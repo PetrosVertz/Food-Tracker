@@ -44,7 +44,9 @@ h1{font-size:var(--fs-title);margin:4px 0 2px}
 .p20cell .ficon{background:none!important;color:var(--t-text)}
 .p20cell.tile .ficon{background:var(--t-sel)!important;border-radius:14px;color:var(--t-accent-ink,var(--t-accent))}
 .p20hit{outline:1px dashed var(--t-accent);outline-offset:-1px}
-#gTplV .card[data-tp]{min-height:96px}   /* a short row (one exercise, one group) would let the QR touch the play button */
+#gTplV .card[data-tp]{min-height:96px}
+#gTplV .card[data-tp] .body{padding-right:52px}
+#gTplV .tpqr{top:50%;right:8px;width:44px;height:44px;transform:translateY(-50%)}   /* round 5: the QR takes the place of the old play button */   /* a short row (one exercise, one group) would let the QR touch the play button */
 .p20fam{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .p20f{display:flex;flex-direction:column;gap:6px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:12px;padding:10px;font-size:12.5px;color:var(--t-muted)}
 .p20f b{color:var(--t-text);font-size:13.5px}
@@ -64,7 +66,7 @@ h1{font-size:var(--fs-title);margin:4px 0 2px}
     <div class="p20seg" role="group" aria-label="Accent" id="acc"></div>
     <div class="p20seg" role="group" aria-label="Hit targets"><button id="hit" aria-pressed="false">Show Hit Areas</button></div>
   </div>
-  <section class="p20sec"><h2>Saved Workouts</h2><small>No play button. Tap the row to edit it, tap the QR (top right) to show its QR. Starting a saved workout is only from Start Workout in Gym Buddy.</small><div id="gTplV"><div class="list" id="rows"></div></div></section>
+  <section class="p20sec"><h2>Saved Workouts</h2><small>No play button. Tap the row to edit it, tap the QR (right, where the play button was) to show its QR. Starting a saved workout is only from Start Workout in Gym Buddy.</small><div id="gTplV"><div class="list" id="rows"></div></div></section>
   <section class="p20sec"><h2>The Memory Card Family</h2><small>One card shape, a different drawing on it. Shown at the three sizes the app uses today: 34 px (saved row), 26 px (start list), 18 px (planner picker).</small><div class="p20fam" id="fam"></div></section>
 </main>
 <script>
@@ -83,7 +85,7 @@ const ICON_SRC = { workouts:'<g transform="rotate(-45 12 12)"><path d="M7.5 12h9
   today:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
   progress:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/>' };
 // glyph drawn at half size inside the card window (stroke doubled so it reads as the same weight)
-const card = (k, s, sw) => svg(CARD_BODY + `<g transform="translate(6.3 9.6) scale(.48)" stroke-width="${(sw * 1.9).toFixed(2)}">${ICON_SRC[k]}</g>`, s, sw);
+const card = (k, s, sw) => svg(CARD_BODY + `<g transform="translate(5.5 9.3) scale(.56)" stroke-width="1.8">${ICON_SRC[k]}</g>`, s, sw);
 const QR = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>';
 const PLAY = '<path d="M7 4.5l13 7.5-13 7.5z"/>';
 const SAMPLES = [
