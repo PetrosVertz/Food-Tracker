@@ -14,6 +14,8 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 00 | 2026-11-29 | `claude/sleepy-volta-e2lcho` (package install + audit, no app code changed) | AUDIT COMPLETE | Package V4.1 installed (104 files, SHA-256 `d4cf8a53…bfa7`), baseline below |
 | 01 | 2026-11-29 | `claude/serene-rubin-ugfhj9` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #35 hardened (exact symptom not reproduced), #56 root cause reproduced + fixed, #57 fixed. Handoff at the end of this file |
 
+| 03 | 2026-11-29 | `claude/loving-lamport-sci9tq` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #53, #55. Handoff at the end of this file |
+
 ## Owner messages received after the package (verbatim, newest last)
 
 | Date | Applies to | Owner text |
@@ -166,9 +168,9 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 50 | 23 | Impl | NOT STARTED | — | — |
 | 51 | 24 | Impl | NOT STARTED | — | — |
 | 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
-| 53 | 03 | Impl | NOT STARTED | Caret set only in 3 places (excustom.js, wire/07, wire/08) | — |
+| 53 | 03 | Impl | IMPLEMENTED & VERIFIED (headless) | Baseline: caret set only in 3 places. Now one shared helper `caretEnd()` in `js/ui.js` (focusin + first tap-end). `tools/caret-e2e.js`: 8 caret cases pass (fail pre-patch). Number boxes excluded (browser gives no caret) | `claude/loving-lamport-sci9tq` |
 | 54 | 04 | Impl | NOT STARTED | — | — |
-| 55 | 03 | Impl | NOT STARTED | ≥8 `type="search"` inputs in index.html, no shared clear button | — |
+| 55 | 03 | Impl | IMPLEMENTED & VERIFIED (headless) | Baseline: X existed on 5 boxes; missing on Food Log (`lSearch`), Fridge (`fSearch`), Rank picker (`rkSearch`), Stats (`stAllSearch`). Now wrapped in the existing `.logfX` X. 39 cases in `tools/caret-e2e.js` pass; test asserts no bare `type=search` box remains | `claude/loving-lamport-sci9tq` |
 | 56 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: the Food Library home decides "fits (no scroll) / scrolls" only on route + window resize (`bentoFit()` js/ui.js). If a tile grows later (late fonts, Greek, larger text, rotating stat) the page stayed locked and the last tile (My Fridge) sat 77–194 px behind the bottom bar with no way to scroll. Fix: a ResizeObserver on `#fBento` and its tiles re-runs `bentoFit()`. Verified at 390×844, 390×700, 360×640, 320×568: page scrolls, last tile ends 10 px above the bar. **Not reproduced:** a hidden My Fridge on the Fridge page itself (its pills end 24 px above the bar at 320–844 wide) | Owner: if My Fridge is still hidden on a real phone, send the screen size / iOS Safari vs PWA |
 | 57 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Before: Create a Workout + Gym Coach spanned x 8–382 at 390 px (bar 16–374), up to 66 px over in Greek. Now: button reads "+ Create" (Greek: "Δημιουργία"; string `createShort`, full name kept as `aria-label`); `coach.js` › `pillPlace()` measures against the bar: slimmer padding (`body.pairtight`), then the coach pill shows only its robot face (`.cpmini`, name for screen readers + tooltip). 44 px tall, no text scaling. 24 cases (320–600 px, EN/GR, dark/light) fit. Same shared fit also fixes the Today pair (Log Food + Food Coach) in Greek | — |
 | 58 | 19 | Impl | NOT STARTED | `openTpl()` js/gym.js | — |
@@ -207,3 +209,13 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Limitations / owner decisions:** (1) #35's exact symptom did not reproduce with clean taps; the two defects found were fixed, please confirm on your phone. (2) Real safe-area insets (notch / home bar) cannot be simulated headless; rail and pills use the existing `env(safe-area-inset-bottom)` formulas, unchanged. (3) Gym Coach shows only the robot face when the pair would not fit (smallest phones, Greek) — owner may prefer a different fallback. (4) Coach docking (Patch 05) not touched.
 **Next eligible:** 02 (needs 01), 03, 06, 13, 34, 36, 41.
+
+## Patch 03 handoff (2026-11-29, branch `claude/loving-lamport-sci9tq`)
+
+**IDs:** 53, 55 — IMPLEMENTED & VERIFIED in headless Chromium (no real phone / real mobile keyboard / IME test).
+**Changed files:** `js/ui.js` (`caretEnd()` + focus listeners), `index.html` (4 search boxes wrapped in `.logfX`), `css/theme.css` (two small rules), `tools/caret-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `docs/architecture/module-map.md` + `test-map.md`.
+**Live wiring:** the focus listeners are document-wide, so every text / search / email / tel / url / password box and textarea gets it; `logfXInit()` (wire/02) adds the X button at load; `logfXTap` handles the tap.
+**Tests:** `node tools/caret-e2e.js` → all ok (4 fail on the pre-patch code).
+**No saved-data change, no migration.** Rollback = revert the commit.
+**Nuances for the owner:** (1) Your note says "whenever the user presses"; per your Q24 answer the caret goes to the end on the first press/focus only, and after that you can move it yourself. (2) Number boxes (weights, kcal…) are not changed: browsers give no caret there. If you want it, say so and those would need to become text boxes with a decimal keypad. (3) Settings search and Exercise picker already had their own X, left as is. (4) Search boxes added later should use `<div class="logfX">`.
+**Next eligible:** 04 (needs 03), 02, 06, 13, 34, 36, 41.
