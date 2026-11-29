@@ -37,7 +37,7 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
     await page.evaluate(([l, ex]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));
       localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.gym.sessions', JSON.stringify(l));
-      localStorage.setItem('ft.weights.v1', JSON.stringify({ [new Date(Date.now() - 864e5).toISOString().slice(0, 10)]: 80 })); if(ex) ex.forEach(([k, v]) => localStorage.setItem(k, v)); }, [list, extra || null]);
+      localStorage.setItem('ft.weights.v1', JSON.stringify({ [new Date(Date.now() - 864e5).toISOString().slice(0, 10)]: 80 })); localStorage.setItem('ft.settings.v1', JSON.stringify({ sbmPeriod: 0 })); if(ex) ex.forEach(([k, v]) => localStorage.setItem(k, v)); }, [list, extra || null]);
     await page.goto(`http://localhost:${port}/?r=${Math.random()}`, { waitUntil: 'load' }); await page.waitForTimeout(500);
   };
 
@@ -94,6 +94,46 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   // ---- no per-muscle figure reaches other systems (static wiring check)
   const users = fs.readdirSync(path.join(root, 'js'), { recursive: true }).filter(f => f.endsWith('.js')).filter(f => /\bsbm(Series|Stat)\b/.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')));
   ok(JSON.stringify(users.sort()) === '["gym.js","progress.js"]', `only the Progress screen and the Gym hub stat read Strength by Muscle: ${users.join(', ')}`);
+  // ---- C: owner answer to Q30 — primary movers only, % per calendar period (default 1 month), graph
+  const pr = await page.evaluate(() => ({ chin: sbmPrimary('chinup'), pd: sbmPrimary('lat_pulldown'), row: sbmPrimary('bb_row'), curl: sbmPrimary('db_curl'), rev: sbmPrimary('reverse_curl'), ham: sbmPrimary('hammer_curl') }));
+  ok(pr.chin.join() === 'back' && pr.pd.join() === 'back' && pr.row.join() === 'back' && pr.curl.join() === 'biceps' && pr.ham.join() === 'biceps' && pr.rev.join() === 'forearms',
+    `primary mover only: chin-up / pulldown / row → back, curls → biceps, reverse curl → forearms (${JSON.stringify(pr)})`);
+  await load(A);
+  const feeds = await page.evaluate(() => sbmStat(sbmMuscles().find(x => x.key === 'biceps')).ex.map(x => x.id));
+  ok(JSON.stringify(feeds) === '["db_curl"]', `biceps line fed by curls only, not chin-ups / pulldowns / rows: ${feeds}`);
+  // period fixture around the start of this month: 20 × 10 and 21 × 10 before it, 22 × 10 today
+  const C = await page.evaluate(() => { const from = new Date(new Date().getFullYear(), new Date().getMonth(), 1), at = d => ({ date: d.toISOString().slice(0, 10), start: d.toISOString(), end: d.toISOString() });
+    const mk = (id, d, w) => ({ id, ...at(d), mins: 30, name: 'Arms', type: 'pull', prs: [], vol: 200, exercises: [{ exId: 'db_curl', sets: [{ id: id + 's', type: 'N', w: String(w), r: '10', done: true }] }] });
+    return [mk('c1', new Date(from - 20 * 864e5), 20), mk('c2', new Date(from - 5 * 864e5), 21), mk('c3', new Date(Date.now() - 6e4), 22)]; });
+  const pad = []; for(let i = 0; i < 9; i++) pad.push(ses(200 + i, [{ exId: 'bench', sets: [S(60, 8)] }]));
+  await load([...C, ...pad], [['ft.settings.v1', '{}']]);
+  const m1 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { per: sbmPeriod(), pct: s.pct, dir: s.dir, t0: s.pts[0].t, from: sbmFrom().toISOString() }; });
+  ok(m1.per === 1 && Math.abs(m1.pct - (22 / 21 - 1) * 100) < 0.01 && m1.t0 === m1.from && m1.dir === 'up', `default 1 month: resets on the 1st, starts from the last workout before it (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
+  await page.evaluate(() => { location.hash = '#gym-prog'; }); await page.waitForTimeout(800);
+  const seg = await page.evaluate(() => [...document.querySelectorAll('#gProgV [data-sbmp]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
+  ok(seg.join(' ') === '1M* 3M 6M 1Y All', `period chooser on Progress: ${seg.join(' ')}`);
+  await page.click('#gProgV [data-sbmp="0"]'); await page.waitForTimeout(200);
+  const m0 = await page.evaluate(() => ({ per: sbmPeriod(), saved: JSON.parse(localStorage.getItem('ft.settings.v1')).sbmPeriod, pct: sbmStat(sbmMuscles().find(x => x.key === 'biceps')).pct, row: $('gProgV').innerText }));
+  ok(m0.per === 0 && m0.saved === 0 && Math.abs(m0.pct - 10) < 0.01 && /\+10%/.test(m0.row), `All: tap saves the choice, % since the first workout (+${m0.pct.toFixed(1)}%) and the row follows`);
+  await page.click('#gProgV [data-sbmp="12"]'); await page.waitForTimeout(200);
+  const m12 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { from: s.from, jan: new Date(new Date().getFullYear(), 0, 1).toISOString(), t0: s.pts[0].t, first: sessions.find(x => x.id === 'c1').start, pct: s.pct }; });
+  ok(m12.from === m12.jan && (m12.first < m12.jan ? m12.t0 === m12.jan : m12.t0 === m12.first && Math.abs(m12.pct - 10) < 0.01), '1 year: the period starts on 1 January (from the last workout before it, or the first workout this year)');
+  await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => sbmPeriod()) === 12, 'the period choice survives a reload');
+  // nothing in this month yet: 0 %, gray
+  await load(C.slice(0, 2).concat(pad), [['ft.settings.v1', '{}']]);
+  const e0 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); renderProgress(); return { pct: s.pct, dir: s.dir, row: $('gProgV').innerText, hub: (ghStats().out.find(x => x.key === 'mus') || null) }; });
+  ok(e0.pct === 0 && e0.dir === 'flat' && /\+0%/.test(e0.row) && !e0.hub, 'no biceps workout yet this month: +0%, gray, no "most improved" claim on the Gym hub');
+  // graph: smooth curve, faint fill, framed; sheet says "Since 1 <month>"
+  await load([...C, ...pad], [['ft.settings.v1', '{}']]);
+  await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
+  const g = await page.evaluate(() => { const sp = document.querySelector('#gProgV .sbmspark'), big = document.querySelector('#sbmBody .sbmchart'), cs = e => getComputedStyle(e);
+    const edge = e => { const d = [...e.querySelectorAll('path')].find(p => p.getAttribute('fill') === 'none').getAttribute('d'), W = e.viewBox.baseVal.width, xs = d.match(/-?[\d.]+(?=,)/g).map(Number); return xs[0] === 0 && Math.abs(xs[xs.length - 1] - W) < 0.2; };
+    const fill = e => [...e.querySelectorAll('path')].some(p => /^url\(#sbmg-/.test(p.getAttribute('fill') || '')), curve = e => [...e.querySelectorAll('path')].some(p => /C/.test(p.getAttribute('d') || ''));
+    return { sp: fill(sp) && curve(sp) && parseFloat(cs(sp).borderTopWidth) >= 1 && edge(sp), big: fill(big) && curve(big) && parseFloat(cs(big).borderTopWidth) >= 1 && edge(big), head: $('sbmBody').innerText.split('\n').slice(0, 2).join(' ') }; });
+  ok(g.sp && g.big, 'row and sheet graphs: smooth curve, faint colour fill under it, a frame around it, the line touching both sides of the frame (no gap)');
+  ok(/Since 1 /.test(g.head), `sheet headline: ${g.head}`);
+
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

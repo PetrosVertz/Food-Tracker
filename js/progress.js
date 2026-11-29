@@ -1,28 +1,37 @@
 // Gym → Progress (0.6.0): body weight chart, compact weigh-in, strength by muscle. (functions only)
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
 //
-// Strength by Muscle (Refinements #7): one row per muscle with a trend line, from your estimated one rep max (e1rm).
-// A muscle gets ONE reading per workout that trained it: each exercise working it (mu share >= SBM_MIN_SHARE) is compared with
-// its own previous workout (best e1rm of its main sets: completed only, no warm-ups, drop sets, skipped sides or the other side of L/R),
-// and the muscle's line moves by the share-weighted average of those changes. An exercise done for the first time only sets its own
-// starting point, so a new exercise blends in and never makes the line jump. The first reading is 1 and the % is latest vs first.
-// Refinement patch 11 (#29): the line is a RELATIVE index only. There is no per-muscle kg: the old one was the share-weighted
-// whole-lift e1rm (a pulldown or chin-up with body weight counted as "biceps kg", e.g. 109 kg), so it was removed at the source and
-// nothing can show it or pass it on. A replacement strength metric is the owner's decision (Q30), not built here.
-// The colour is what is happening NOW: the line today vs SBM_WINDOW_DAYS ago, green / red past SBM_MIN_STEP (relative), else gray;
-// gray too when the muscle was not trained in that window (not training is not getting weaker).
-const SBM_WINDOW_DAYS = 14, SBM_MIN_STEP = 0.01, SBM_MIN_SHARE = 15;
+// Strength by Muscle (Refinements #7, refinement patch 11): one row per muscle with a trend line and a %.
+// Owner (Q30, 2026-11-29): no per-muscle kg is ever shown (estimates are not reliable). A muscle's line only uses exercises where it is a
+// PRIMARY mover (its row has the biggest share of the exercise, sbmPrimary(): biceps = curls, not pull-ups or rows; RECOVERY+ keeps
+// partial credit for the helpers). Each exercise is compared with its own previous workout (best e1rm of its completed main sets: no
+// warm-ups, drop sets, skipped sides or the other side of L/R) and the line moves by the share-weighted average of those changes; an
+// exercise done for the first time only sets its own starting point. The line is a relative index (no kg): the old kg was the share-
+// weighted whole-lift e1rm, so a chin-up with body weight read as "biceps 109 kg".
+// The % resets to 0 at the start of each calendar period (settings.sbmPeriod: 1 / 3 / 6 / 12 months, 0 = all time; default 1):
+// the start point is the last reading before the period, so the first workout in the period already shows the change.
+// Colour: green = up this period, red = down, gray = within SBM_MIN_STEP or nothing to compare yet.
+const SBM_MIN_STEP = 0.01, SBM_PERIODS = [1, 3, 6, 12, 0];
+const SBM_PER_K = { 1: ['sbmPer1', 'sbmPerL1'], 3: ['sbmPer3', 'sbmPerL3'], 6: ['sbmPer6', 'sbmPerL6'], 12: ['sbmPer12', 'sbmPerL12'], 0: ['sbmPer0', 'sbmPerL0'] };   // chooser label, read-aloud name
+const SBM_SPARK_W = 112, SBM_SPARK_H = 44;   // the row graph (its frame is css .sbmspark)
 const SBM = { key: null };   // the muscle open in the bigger chart
+const sbmPeriod = () => { const v = settings && settings.sbmPeriod; return SBM_PERIODS.includes(v) ? v : 1; };
+// the start of the current period (local midnight on the 1st), null = all time
+function sbmFrom(now){ const m = sbmPeriod(); if(!m) return null; const d = now || new Date(); return new Date(d.getFullYear(), Math.floor(d.getMonth() / m) * m, 1); }
 
 // the rows: the app's muscle groups, with Arms and Core split into their own muscles (biceps, triceps, forearms, abs, obliques)
 function sbmMuscles(){
   return Object.keys(GROUPS).filter(g => g !== 'cardio' && g !== 'other').flatMap(g => { const hs = Object.keys(HEADS).filter(h => HEADS[h][2] === g);
     return g === 'arms' || g === 'core' ? hs.map(h => ({ key: h, heads: [h] })) : [{ key: g, heads: hs }]; }).filter(m => m.heads.length);
 }
-function sbmSeries(heads){
-  const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id));
+// the row(s) an exercise mainly trains: the biggest summed share per row (a tie counts for both)
+function sbmPrimary(id){ const mu = exById(id).mu || {}, by = {};
+  Object.keys(mu).forEach(h => { const k = ghKey(h); if(k) by[k] = (by[k] || 0) + (+mu[h] || 0); });
+  const top = Math.max(0, ...Object.values(by)); return top > 0 ? Object.keys(by).filter(k => by[k] === top) : []; }
+function sbmSeries(m){
+  const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id) && sbmPrimary(id).includes(m.key));
   const ex = [], byT = {};
-  ids.forEach(id => { const mu = exById(id).mu || {}, share = heads.reduce((a, h) => a + (+mu[h] || 0), 0); if(share < SBM_MIN_SHARE) return;
+  ids.forEach(id => { const mu = exById(id).mu || {}, share = m.heads.reduce((a, h) => a + (+mu[h] || 0), 0);
     let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id)));
       if(e1 > 0){ n++; (byT[h.start] = byT[h.start] || []).push({ id, e1, share }); } });
     if(n) ex.push({ id, share }); });
@@ -32,50 +41,64 @@ function sbmSeries(heads){
     if(idx === null){ idx = 1; pts.push({ t: tk, v: idx }); }
     else if(ws){ idx *= Math.exp(ls / ws); pts.push({ t: tk, v: idx }); }
     row.forEach(r => { prev[r.id] = r.e1; }); });
-  const lastT = Object.keys(byT).sort().pop() || null;
-  return { pts, ex: ex.sort((a, b) => b.share - a.share), lastT };
+  return { pts, ex: ex.sort((a, b) => b.share - a.share) };
 }
+// the muscle over the chosen period: pts from the period start to today (a last point "now" carries the latest reading, not a workout)
 function sbmStat(m){
-  const s = sbmSeries(m.heads); if(!s.ex.length) return null;
-  const p = s.pts, out = { ...m, ...s, name: ML(m.key) }; if(p.length < 2) return out;
-  const now = Date.now(), win = SBM_WINDOW_DAYS * 864e5, last = p[p.length - 1];
-  out.pct = (last.v / p[0].v - 1) * 100;
-  const then = p.filter(x => new Date(x.t).getTime() <= now - win).pop() || p[0];
-  const d = last.v / then.v - 1, fresh = now - new Date(s.lastT).getTime() <= win;
-  out.dir = !fresh ? 'flat' : d >= SBM_MIN_STEP ? 'up' : d <= -SBM_MIN_STEP ? 'down' : 'flat';
+  const s = sbmSeries(m); if(!s.ex.length || !s.pts.length) return null;
+  const from = sbmFrom(), all = s.pts, out = { ...m, ex: s.ex, name: ML(m.key), from: from ? from.toISOString() : null };
+  let p;
+  if(!from){ if(all.length < 2) return out; p = all.slice(); }
+  else { const before = all.filter(x => new Date(x.t) < from).pop(), inP = all.filter(x => new Date(x.t) >= from);
+    if(before) p = [{ t: from.toISOString(), v: before.v }, ...inP]; else if(inP.length >= 2) p = inP; else return out; }
+  const last = p[p.length - 1], nowIso = new Date().toISOString();
+  if(last.t.slice(0, 10) < nowIso.slice(0, 10)) p.push({ t: nowIso, v: last.v, now: true });
+  out.pts = p; out.pct = (last.v / p[0].v - 1) * 100;
+  out.dir = out.pct >= SBM_MIN_STEP * 100 ? 'up' : out.pct <= -SBM_MIN_STEP * 100 ? 'down' : 'flat';
   return out;
 }
 // one decimal under 10 %, whole numbers from 10 %; always a sign
 const sbmPct = p => { const a = Math.abs(p), v = a < 10 ? Math.round(a * 10) / 10 : Math.round(a); return `${p < 0 && v ? '−' : '+'}${fmt(v)}%`; };
-// a smooth curve (Catmull-Rom as cubic Béziers) through the points, no dots, no axes
-function sbmPath(p, W, H, pad){
+// a smooth curve through the points (monotone cubic: no wiggles or overshoot between workouts), plus the area under it for the fill
+function sbmPath(p, W, H, pad, padX){
+  if(padX === undefined) padX = pad;   // Patch 11: 0 = the line runs from the frame's left side to its right side (no gap)
   const t0 = new Date(p[0].t).getTime(), t1 = new Date(p[p.length - 1].t).getTime(), ks = p.map(x => x.v);
   let lo = Math.min(...ks), hi = Math.max(...ks); if(hi - lo < 1e-6){ lo -= .01; hi += .01; }
-  const P = p.map(x => [pad + (W - 2 * pad) * (t1 > t0 ? (new Date(x.t).getTime() - t0) / (t1 - t0) : .5), pad + (H - 2 * pad) * (1 - (x.v - lo) / (hi - lo))]);
-  let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
-  for(let i = 0; i < P.length - 1; i++){ const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], e = P[i + 2] || c;
-    d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)},${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)},${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`; }
-  return { d, lo, hi, P };
+  const P = p.map(x => [padX + (W - 2 * padX) * (t1 > t0 ? (new Date(x.t).getTime() - t0) / (t1 - t0) : .5), pad + (H - 2 * pad) * (1 - (x.v - lo) / (hi - lo))]);
+  const n = P.length, dl = [], m = [];
+  for(let i = 0; i < n - 1; i++){ const dx = P[i + 1][0] - P[i][0]; dl.push(dx > 0 ? (P[i + 1][1] - P[i][1]) / dx : 0); }
+  for(let i = 0; i < n; i++) m.push(i === 0 ? dl[0] || 0 : i === n - 1 ? dl[n - 2] || 0 : dl[i - 1] * dl[i] <= 0 ? 0 : (dl[i - 1] + dl[i]) / 2);
+  for(let i = 0; i < n - 1; i++){ if(!dl[i]){ m[i] = m[i + 1] = 0; continue; } const a = m[i] / dl[i], b = m[i + 1] / dl[i], h = a * a + b * b;
+    if(h > 9){ const k = 3 / Math.sqrt(h); m[i] = k * a * dl[i]; m[i + 1] = k * b * dl[i]; } }
+  const f = v => v.toFixed(1);
+  let d = `M${f(P[0][0])},${f(P[0][1])}`;
+  if(n === 1) d += `L${f(P[0][0] + .1)},${f(P[0][1])}`;
+  for(let i = 0; i < n - 1; i++){ const dx = (P[i + 1][0] - P[i][0]) / 3;
+    d += `C${f(P[i][0] + dx)},${f(P[i][1] + m[i] * dx)} ${f(P[i + 1][0] - dx)},${f(P[i + 1][1] - m[i + 1] * dx)} ${f(P[i + 1][0])},${f(P[i + 1][1])}`; }
+  const area = `${d}L${f(P[n - 1][0])},${H}L${f(P[0][0])},${H}Z`;
+  return { d, area, lo, hi, P };
 }
+// the faint colour fill under a line (follows the row's green / red / gray through currentColor)
+const sbmFill = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
 const sbmArrow = dir => gymIco(dir === 'down' ? 'arrDown' : 'arrUp', 14, 2.4);
 function sbmRow(st){
   if(st.pct === undefined) return `<div class="sbmrow nodata"><span class="sbmn">${esc(st.name)}</span><span class="sbmnd">${t('sbmNoData')}</span></div>`;
-  const pa = sbmPath(st.pts, 96, 30, 3);
+  const pa = sbmPath(st.pts, SBM_SPARK_W, SBM_SPARK_H, 5, 0);
   return `<button class="sbmrow ${st.dir}" type="button" data-sbm="${st.key}"><span class="sbmn">${esc(st.name)}</span>
-    <svg class="sbmspark" viewBox="0 0 96 30" aria-hidden="true"><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg class="sbmspark" viewBox="0 0 ${SBM_SPARK_W} ${SBM_SPARK_H}" preserveAspectRatio="none" aria-hidden="true">${sbmFill('sbmg-' + st.key)}<path d="${pa.area}" fill="url(#sbmg-${st.key})"/><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b></button>`;
 }
-// the bigger chart for one muscle (the sheet ovSbm): the same line, the dates, and the exercises that feed it
+// the bigger chart for one muscle (the sheet ovSbm): the same line edge to edge inside its frame (% labels sit on the grid lines), the dates, and the exercises that feed it
 function openSbm(key){
   const m = sbmMuscles().find(x => x.key === key), st = m && sbmStat(m); if(!st || st.pct === undefined) return; SBM.key = key;
-  const W = 340, H = 170, L = 38, B = 22, T = 10, pa = sbmPath(st.pts, W - L, H - B - T, 6), loc = lang === 'el' ? 'el-GR' : 'en-GB';
+  const W = 340, H = 190, B = 24, T = 18, pa = sbmPath(st.pts, W, H - B - T, 6, 0), loc = lang === 'el' ? 'el-GR' : 'en-GB';
   const yv = v => T + 6 + (H - B - T - 12) * (1 - (v - pa.lo) / (pa.hi - pa.lo));
-  const ticks = [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].map(v => `<text x="${L - 6}" y="${(yv(v) + 4).toFixed(1)}" text-anchor="end">${sbmPct((v - 1) * 100)}</text><line x1="${L}" x2="${W}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const ticks = [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].map(v => `<text x="8" y="${(yv(v) - 4).toFixed(1)}" text-anchor="start">${sbmPct((v - 1) * 100)}</text><line x1="0" x2="${W}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`).join('');
   const P = pa.P, xi = [...new Set([0, Math.round((P.length - 1) / 2), P.length - 1])];
-  const xl = xi.map(i => `<text x="${(L + P[i][0]).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : i === P.length - 1 ? 'end' : 'middle'}">${esc(new Date(st.pts[i].t).toLocaleDateString(loc, { day: 'numeric', month: 'short' }))}</text>`).join('');
+  const xl = xi.map(i => `<text x="${(i === 0 ? 8 : i === P.length - 1 ? W - 8 : P[i][0]).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === P.length - 1 ? 'end' : 'middle'}">${esc(new Date(st.pts[i].t).toLocaleDateString(loc, { day: 'numeric', month: 'short' }))}</text>`).join('');
   $('sbmT').textContent = st.name;
-  $('sbmBody').innerHTML = `<div class="sbmbig ${st.dir}"><div class="sbmhead"><span><b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b><small>${t('sbmSince')}</small></span></div>
-    <svg class="wtchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(st.name)}">${ticks}<g transform="translate(${L} ${T})"><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>${xl}</svg></div>
+  $('sbmBody').innerHTML = `<div class="sbmbig ${st.dir}"><div class="sbmhead"><span><b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b><small>${st.from ? t('sbmFrom', { d: esc(new Date(st.from).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: sbmPeriod() === 12 ? 'numeric' : undefined })) }) : t('sbmSince')}</small></span></div>
+    <svg class="wtchart sbmchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(st.name)}">${sbmFill('sbmg-big')}${ticks}<g transform="translate(0 ${T})"><path d="${pa.area}" fill="url(#sbmg-big)"/><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>${xl}</svg></div>
     <h3 class="sect">${t('sbmFeeds')}</h3><div class="sbmex">${st.ex.map(x => `<div class="sbmexr"><span>${esc(exName(x.id))}</span><small>${Math.round(x.share)}%</small></div>`).join('')}</div>
     <p class="hint">${t('sbmHow')}</p>`;
   open('ovSbm');
@@ -91,7 +114,8 @@ function renderProgress(){
   const PG_MIN = 10, n = sessions.length;
   if(n < PG_MIN){ el.innerHTML = `<h3 class="sect" style="margin-bottom:0"><span>${t('pgStrength')}</span></h3><div class="pglock">${t('pgLocked', { n: PG_MIN, k: PG_MIN - n })}</div>`; return; }
   const rows = sbmMuscles().map(sbmStat).filter(Boolean);   // never trained: not listed; trained once: "Not Enough Data Yet"
-  el.innerHTML = `<h3 class="sect" style="margin-bottom:0"><span>${t('pgStrength')}</span></h3>` +
+  const per = sbmPeriod(), segB = SBM_PERIODS.map(v => `<button type="button" data-sbmp="${v}" data-v="${v}" class="${v === per ? 'on' : ''}" aria-label="${esc(t(SBM_PER_K[v][1]))}" aria-pressed="${v === per}">${t(SBM_PER_K[v][0])}</button>`).join('');
+  el.innerHTML = `<h3 class="sect" style="margin-bottom:0"><span>${t('pgStrength')}</span></h3><div class="seg sbmper" role="group" aria-label="${esc(t('sbmPerT'))}">${segB}</div>` +
     (rows.length ? `<div class="sbmlist">${rows.map(sbmRow).join('')}</div>` : `<p class="hint">${t('pgNone')}</p>`);
 }
 
