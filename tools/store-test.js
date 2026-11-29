@@ -237,6 +237,15 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(p9.activeRestored && p9.next.active.restT && p9.next.active.restT.end === 1764400000000 && p9.next.active.pg === 2 && p9.next.active.pgTop === 640, 'import: a live workout keeps its saved rest timer and exercise on screen');
   const p9b = B.plan(empty(), JSON.parse(J(file)));
   check(p9b.activeRestored && !('restT' in p9b.next.active) && !('pg' in p9b.next.active), 'import: an older live workout without rest timer / exercise on screen still restores as it was');
+  // Refinement Patch 10 (#25): a corrected past workout carries its live-recorded copy (live) and correction times (edits); both go through a backup
+  // unchanged, and a workout without them (every older backup) imports as it always did. Same id already here = the one on this phone is kept (as before).
+  const edFile = { app: 'tracker', schema: 2, foods: [], gym: { sessions: [{ id: 'e1', date: '2026-11-01', start: '2026-11-01T10:00:00Z', mins: 50, prs: [], exercises: [{ exId: 'bench', sets: [{ id: 'x', w: '62.5', r: '8', done: true }] }],
+    live: { mins: 45, prs: [], vol: 480, kcal: 60, end: '2026-11-01T10:45:00Z', exercises: [{ exId: 'bench', sets: [{ id: 'x', w: '60', r: '8', done: true }] }] }, edits: [{ at: 1764500000000 }] }] } };
+  const p10 = B.plan(empty(), JSON.parse(J(edFile))), e10 = p10.next.sessions[0];
+  check(p10.ok && e10.live && e10.live.exercises[0].sets[0].w === '60' && e10.exercises[0].sets[0].w === '62.5' && e10.edits[0].at === 1764500000000 && e10.date === '2026-11-01',
+    'import: a corrected past workout keeps its live-recorded copy, its correction times and its date');
+  const old10 = empty(); old10.sessions = [{ id: 'e1', date: '2026-11-01', start: '2026-11-01T10:00:00Z', exercises: [] }];
+  check(B.plan(old10, JSON.parse(J(edFile))).next.sessions.length === 1 && !('live' in B.plan(old10, JSON.parse(J(edFile))).next.sessions[0]), 'import: the same workout already on this phone is kept, not duplicated');
   // newer updatedAt wins, older does not
   const have = empty(); have.foods = [{ id: 'f1', name: 'Rice', kcal: 1, updatedAt: '2026-06-01' }];
   const p4 = B.plan(have, { foods: [{ id: 'f1', name: 'Rice', kcal: 2, updatedAt: '2026-01-01' }] });

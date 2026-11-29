@@ -134,6 +134,17 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(g.sp && g.big, 'row and sheet graphs: smooth curve, faint colour fill under it, a frame around it, the line touching both sides of the frame (no gap)');
   ok(/Since 1 /.test(g.head), `sheet headline: ${g.head}`);
 
+  // final regression with Patch 10's real editor (Edit Past Workout): lower today's curl 22 → 18 kg, the % follows at once and after a reload
+  await page.evaluate(() => { document.querySelectorAll('.overlay.show').forEach(o => close(o.id)); showSummary(sessions.find(s => s.id === 'c3')); }); await page.waitForTimeout(300);
+  await page.click('#smBody [data-smedit]'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const el = document.querySelector('#heList .hecard[data-x="0"] .herow[data-s="0"] [data-hf="w"]'); el.focus(); el.value = '18'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#heSave'); await page.waitForTimeout(400);
+  const ed = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); renderProgress(); return { pct: s.pct, dir: s.dir, w: sessions.find(x => x.id === 'c3').exercises[0].sets[0].w, row: $('gProgV').innerText }; });
+  const wantE = (18 / 21 - 1) * 100;
+  ok(ed.w === '18' && Math.abs(ed.pct - wantE) < 0.01 && ed.dir === 'down' && ed.row.includes(Math.round(Math.abs(wantE)) + '%'), `Patch 10 editor: 22 → 18 kg turns biceps to ${ed.pct.toFixed(1)}% (red) straight away`);
+  await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500);
+  ok(Math.abs(await page.evaluate(() => sbmStat(sbmMuscles().find(x => x.key === 'biceps')).pct) - wantE) < 0.01, 'the corrected % is the same after a reload (nothing cached, nothing stale)');
+
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

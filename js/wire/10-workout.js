@@ -78,7 +78,22 @@ $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-
 $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesBody'), cs = bd.querySelectorAll(':scope>.exc'), c = +(bd.dataset.cur || 0);
   if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
-$('smBody').addEventListener('click', e => { if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); } });
+$('smBody').addEventListener('click', e => { if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
+  if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
+// Refinement Patch 10 (#25): Edit Past Workout. Every tap changes only the draft copy (HE.d); Save commits it, Cancel / closing drops it.
+$('heList').addEventListener('input', e => { const f = e.target.closest('[data-hf]'); if(!f || !HE) return; const c = f.closest('[data-x]'), r = f.closest('[data-s]'); if(!c || !r) return;
+  const s = HE.d.exercises[+c.dataset.x].sets[+r.dataset.s]; if(s){ s[f.dataset.hf] = f.value; f.classList.remove('bad'); } });
+$('heList').addEventListener('click', e => { if(!HE) return; const c = e.target.closest('[data-x]'); if(!c) return; const x = HE.d.exercises[+c.dataset.x]; if(!x) return;
+  const r = e.target.closest('[data-s]'), j = r ? +r.dataset.s : -1;
+  if(e.target.closest('[data-hety]') && j >= 0){ Phone.haptic(); heTypeTap(x, j); drawHistEdit(); return; }
+  if(e.target.closest('[data-hedel]') && j >= 0){ Phone.haptic(); const g = heGroup(x, j); x.sets = x.sets.filter((_, k) => !g.includes(k)); drawHistEdit(); return; }
+  if(e.target.closest('[data-headd]')){ Phone.haptic(); heAddSet(x); drawHistEdit(); const n = c.dataset.x; setTimeout(() => { const ins = document.querySelectorAll(`#heList .hecard[data-x="${n}"] .herow:last-of-type [data-hf]`); if(ins[0]) ins[0].focus(); }, 30); return; }
+  if(e.target.closest('[data-herm]')){ Phone.haptic(); HE.d.exercises.splice(+c.dataset.x, 1); drawHistEdit(); } });
+$('heAdd').addEventListener('click', () => { if(!HE) return; openExPick(id => heAddEx(id), { multi: true, done: () => { drawHistEdit(); const l = $('heList').lastElementChild; if(l) setTimeout(() => l.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 120); } }); });
+$('heSave').addEventListener('click', () => { Phone.haptic(); heSave(); });
+$('heMins').addEventListener('input', () => $('heMins').classList.remove('bad'));
+// closing the editor any way but Save (Cancel, the backdrop, Back) throws the draft away
+new MutationObserver(() => { if(!$('ovHistEdit').classList.contains('open')) HE = null; }).observe($('ovHistEdit'), { attributes: true, attributeFilter: ['class'] });
 // save an empty workout for later
 $('svSave').addEventListener('click', saveSessionAsTpl);
 $('svSkip').addEventListener('click', () => { SV = null; close('ovSaveTpl'); });

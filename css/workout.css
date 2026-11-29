@@ -1023,11 +1023,33 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ovExPick .pksearch .pksbox{flex:1 1 0;min-width:0}
 
 /* Patch 08 (#34): FD = failure drop stage: purple fill, red outline, red letters (the dotted Drop button stays separate and unchanged) */
-.setrow.fd{--fdbg:#2d2158}
-:root[data-theme="light"] .setrow.fd{--fdbg:#e3daff}
+.setrow.fd,.herow.fd{--fdbg:#2d2158}
+:root[data-theme="light"] .setrow.fd,:root[data-theme="light"] .herow.fd{--fdbg:#e3daff}
 .setrow.fd .snum.tb,.setrow.done.fd .snum.tb,:root[data-theme="light"] .setrow.done.fd .snum.tb{background:var(--fdbg);border-color:var(--t-fail);color:var(--t-fail);font-size:13px}
 /* Patch 11: Strength by Muscle period chooser and a small frame around each graph (the faint fill is drawn in the SVG) */
 .sbmper{margin-top:var(--s3)}
 .sbmlist .sbmrow{grid-template-columns:minmax(0,1fr) 112px 78px;min-height:64px}
 .sbmlist .sbmspark{width:112px;height:44px;border:1.5px solid var(--t-line);border-radius:10px;box-sizing:border-box;overflow:hidden}
 .sbmbig .sbmchart{border:1.5px solid var(--t-line);border-radius:16px;box-sizing:border-box;overflow:hidden}
+
+/* Patch 10 (#25): Edit Past Workout (index.html #ovHistEdit, drawn by js/gym.js › drawHistEdit()) */
+#ovHistEdit .herow2{display:grid;grid-template-columns:1fr 96px;gap:var(--s2)}
+#ovHistEdit .herow2 input{width:100%;box-sizing:border-box}
+#heAdd{display:flex;align-items:center;justify-content:center;gap:var(--s2)} #heAdd b{font-weight:inherit}
+.hecard{margin-top:12px;padding:10px 10px 6px;border-radius:var(--r-card,16px);background:var(--t-card2);border:1px solid var(--t-line)}
+.heh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.heh b{min-width:0;overflow-wrap:anywhere}
+.herow{display:grid;grid-template-columns:44px repeat(calc(var(--hecols,3) - 1),minmax(0,1fr)) 36px;gap:6px;align-items:center;margin:4px 0}
+.hex{grid-column:2 / -2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.hexf{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;margin:0;font-size:11px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--t-muted);text-align:center}
+.hexf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hexf input{height:32px}
+.herow.hehd span{font-size:var(--fs-label);color:var(--t-muted);text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.herow input{width:100%;min-width:0;box-sizing:border-box;height:38px;padding:0 4px;text-align:center;font-size:16px;border-radius:var(--r-input);background:var(--t-card);border:1px solid var(--t-line);color:var(--t-text)}
+.herow input.bad,#heMins.bad{border-color:var(--t-fail);box-shadow:0 0 0 1px var(--t-fail)}
+.hety{justify-self:center;min-width:34px;height:34px;padding:0 4px;border-radius:8px;border:1.5px solid var(--t-line);background:transparent;color:var(--t-text);font-size:13px;font-weight:var(--w-setter);cursor:pointer}
+.herow.t-W .hety,.herow.t-D .hety,.herow.t-F .hety{border-color:var(--sc);color:var(--sc)}
+.herow.fd .hety{background:var(--fdbg);border-color:var(--t-fail);color:var(--t-fail)}
+.herow.rside .hety{opacity:.85}
+.herm{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;background:none;color:var(--t-muted);cursor:pointer;border-radius:50%}
+.headd{display:inline-flex;align-items:center;gap:4px;margin:4px 0 2px;color:var(--t-accent-ink,var(--t-accent))}

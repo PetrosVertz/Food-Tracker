@@ -159,14 +159,17 @@ const Ach = (() => {
   function boardFirst(exId){
     let d = null; const take = x => { if(x && (!d || x < d)) d = x; };
     ormList().forEach(o => { if(o.exId === exId) take(o.date); });
-    sessions.forEach(s => s.exercises.forEach(x => { if(x.exId === exId && x.attempt && x.sets.some(st => st.done && isMainSet(st) && st.w !== '' && +st.r === 1)) take(s.date); }));
+    liveList().forEach(s => s.exercises.forEach(x => { if(x.exId === exId && x.attempt && x.sets.some(st => st.done && isMainSet(st) && st.w !== '' && +st.r === 1)) take(s.date); }));
     return d;
   }
   const rec = () => (profile.ach && profile.ach.v === 1 && profile.ach.got && typeof profile.ach.got === 'object') ? profile.ach : null;
   const earned = () => (rec() || { got: {} }).got;
   // work out everything, keep what is new. why = 'workout' | 'board' | 'import' | 'seed'. → the new unlocks [{ id, d, w, e }], best first (featured first)
+  // Refinement Patch 10 (owner, Q6): achievements are earned in live workouts only. A corrected past workout keeps how it was recorded live in
+  // s.live (js/gym.js › heSave()); the replay reads that copy, so a correction never unlocks, replays or takes away anything.
+  const liveList = () => (sessions || []).map(s => s && s.live && Array.isArray(s.live.exercises) ? { ...s, ...s.live } : s);
   function record(why){
-    let got; try{ got = scan(sessions, env()); }catch(err){ console.error('achievements', err); return []; }
+    let got; try{ got = scan(liveList(), env()); }catch(err){ console.error('achievements', err); return []; }
     const had = !!rec(), cur = had ? profile.ach : { v: 1, got: {}, seen: 0 }, fresh = [];
     IDS.forEach(id => { if(got[id] && !cur.got[id]){ cur.got[id] = got[id]; fresh.push({ id, ...got[id] }); } });
     if(fresh.length){ profile.ach = cur; saveProfile(); }   // nothing new = nothing written (a profile save is an app-wide event; never at start-up for no reason)
