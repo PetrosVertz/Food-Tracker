@@ -195,8 +195,8 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 46 | 22 | Impl | NOT STARTED | — | — |
 | 47 | 22 | Impl | NOT STARTED | — | — |
 | 48 | 22 | Impl | NOT STARTED | — | — |
-| 49 | 23 | Impl | NOT STARTED | — | — |
-| 50 | 23 | Impl | NOT STARTED | — | — |
+| 49 | 23 | Impl | BLOCKED (prerequisite 22 not done) | Checked 2026-11-29: Patch 22 is NOT STARTED (#6/#46–48 rows above). Today's Log Food row (`lwRow()`/`lwPanel()` js/today.js, handlers wire/03) still logs at once from its own Add button (`lwAdd()`); there is no draft list or Done commit that Q20/Q22 build on. No code changed | Dispatch Patch 22 first, or owner says to build 23 on today's row |
+| 50 | 23 | Impl | BLOCKED (prerequisite 22 not done) | Checked 2026-11-29: Patch 22 is NOT STARTED (#6/#46–48 rows above). Today's Log Food row (`lwRow()`/`lwPanel()` js/today.js, handlers wire/03) still logs at once from its own Add button (`lwAdd()`); there is no draft list or Done commit that Q20/Q22 build on. No code changed | Dispatch Patch 22 first, or owner says to build 23 on today's row |
 | 51 | 24 | Impl | NOT STARTED | — | — |
 | 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
 | 53 | 03 | Impl | IMPLEMENTED & VERIFIED (headless) | Baseline: caret set only in 3 places. Now one shared helper `caretEnd()` in `js/ui.js` (focusin + first tap-end). `tools/caret-e2e.js`: 8 caret cases pass (fail pre-patch). Number boxes excluded (browser gives no caret) | `claude/loving-lamport-sci9tq` |
