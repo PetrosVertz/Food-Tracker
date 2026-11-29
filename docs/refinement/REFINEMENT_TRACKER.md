@@ -86,7 +86,12 @@ recovery 108, athlete 91, gym coach 80, food coach 250 + 37 browser, picker 81 b
 browser import) **except** `tools/bento-e2e.js` › `Week Planner: 7 pills, Total Gym Sessions 4`. It fails again when run alone, and no
 app code was changed in this patch, so it is pre-existing on main `421a037`. Not yet diagnosed; the test seeds dates relative to today
 (2026-11-29 is a Sunday), so it may depend on the date. Any patch touching the Gym hub / Week Planner (02, 27) must not count this as its
-own regression, and should diagnose it. Not covered automatically: real phones (safe areas, gestures, haptics), service
+own regression, and should diagnose it.
+
+**Update (same day, diagnosed and fixed in the test only):** the app was right. The total counts the 4 Gym Days **plus** this week's rest
+days with a logged workout (owner note #4). The test seeds workouts every 3 days back from yesterday, so on some weekdays one lands on a
+rest day, and the hard-coded `'4'` failed (on 2026-11-29 the correct answer is 6). `tools/bento-e2e.js` now works the expected number out
+from its own seed data, independently of app code. `node tools/check.js --boot --strict` → **exit 0, all pass**. No app code changed. Not covered automatically: real phones (safe areas, gestures, haptics), service
 worker on https, real AI answers (`docs/architecture/test-map.md`).
 
 ### Visual references

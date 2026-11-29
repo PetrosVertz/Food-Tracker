@@ -94,7 +94,12 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     must(await p.evaluate(() => { const v = $('ghProg').querySelector('.ghvol'), s = $('ghProg').querySelector('.btstat'); return !!v.querySelector('.ar') && /\b(up|down|flat)\b/.test(v.className) && (!s || /\b(up|down|flat)\b/.test(s.className)); }), 'Progress: filled smooth curve, trend colour class on the stat and the curve');
     const few = await p.evaluate(() => { const keep = sessions; sessions = keep.slice(0, 5); renderGymHub(); const r = { txt: $('ghProg').innerText, line: !!$('ghProg').querySelector('.ghline') }; sessions = keep; renderGymHub(); return r; });
     must(/Finish 8 workouts/.test(few.txt) && /5\/8/.test(few.txt) && !few.line, `Progress: under 8 workouts only a message counts up ("${few.txt.replace(/\n/g, ' ')}")`);
-    must(s.pills === 7 && s.total === '4', 'Week Planner: 7 pills, Total Gym Sessions 4');
+    // the total = the 4 planned Gym Days + this week's rest days that have a logged workout (owner note #4: they get the tick too).
+    // The seeded workouts are every 3 days back from yesterday, so on some weekdays one lands on a rest day: work the number out, never hard-code 4.
+    const wantTotal = (() => { const sd = seed(), plan = sd['ft.gym.plan'], dates = new Set(sd['ft.gym.sessions'].map(x => x.date)), now = new Date();
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+      return String([1, 2, 3, 4, 5, 6, 0].filter((d, i) => plan[d].tpl !== 'rest' || dates.has(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i).toLocaleDateString('en-CA'))).length); })();
+    must(s.pills === 7 && s.total === wantTotal && +wantTotal >= 4, `Week Planner: 7 pills, Total Gym Sessions ${wantTotal} (4 Gym Days + rest days with a workout)`);
     must(s.bars >= 2 && s.bars <= 4 && s.acc === 1, `Workouts: ${s.bars} muscle bars, the top one in the accent colour`);
     must(!!s.stat && s.line, `Progress: rotating stat "${s.stat}" + 8-week line with an end dot`);
     must(s.text === 'RECOVERY+' && s.dots === 0, 'RECOVERY+: only the body, no dots, no numbers');
