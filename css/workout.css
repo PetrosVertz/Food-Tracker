@@ -95,7 +95,16 @@ body:has(#ovCoach.open) .sescoach{visibility:hidden}
 /* 0.7.8: Start Workout window: title on the left, the Gym Coach robot at the right end of the title bar */
 .sthead{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)} .sthead h2{margin:0;min-width:0} .sthead .sescoach{margin-right:-8px;flex:0 0 auto}
 body.noai .sescoach{opacity:.42;filter:grayscale(1)}
-#sesClock{font-size:34px;line-height:1.1;font-weight:var(--w-bold);font-style:italic;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--t-clock)}
+#sesClock{--sg:30px;color:var(--t-clock)}
+/* seven-segment timer face (setDigits() in ui.js): grey rounded surround, lit segments in the theme colour (black in Light), unlit ones faint behind */
+.segbox{--sgon:var(--t-accent);display:inline-flex;align-items:center;padding:6px 10px;border-radius:14px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
+.segbox.sm{--sg:18px;padding:4px 8px;border-radius:10px}
+:root[data-theme="light"] .segbox{--sgon:#000}
+.segbox .seg{display:block;height:var(--sg);width:auto;margin:0;padding:0;overflow:visible}
+.segbox .sgo{fill:var(--sgon)}
+.segbox .sgf{fill:var(--t-clock);opacity:.07}
+:root[data-theme="light"] .segbox .sgf{opacity:.06}
+
 
 /* cards */
 #sesBody .exc{margin-bottom:var(--s4);border-radius:var(--r-card)!important;padding:var(--s4)}
@@ -156,8 +165,11 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .rbfuse{position:absolute;inset:0;pointer-events:none;color:var(--t-rest)}
 
 .rbk .hg{position:relative}
-.rbt{position:relative;font-size:var(--fs-title);font-weight:var(--w-setter);font-style:italic;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:var(--t-text);min-width:52px;transition:color .6s}
-.rbt.last{color:var(--t-rest);animation:pulse 1s ease-in-out infinite}
+/* rest time = the seven-segment face; the last 10 s turn the lit segments rest-blue and pulse (as the old text did) */
+.rbt{position:relative}
+.rbt.last{animation:pulse 1s ease-in-out infinite}
+.rbt.last .sgo{fill:var(--t-rest)}
+@media (prefers-reduced-motion:reduce){.rbt.last{animation:none}}
 .rbsp{flex-grow:1}
 .rbb{position:relative;display:flex;gap:6px}
 .rbb button{width:52px;height:36px;border-radius:var(--r-input);border:0;padding:0;background:rgba(255,255,255,.08);color:var(--t-text);font-size:var(--fs-title);font-weight:var(--w-setter);line-height:1}
@@ -781,7 +793,7 @@ body.inses .coachbub{display:none!important}
   box-shadow:0 -14px 40px -6px color-mix(in srgb,var(--t-accent) 42%,transparent),0 -2px 70px 0 color-mix(in srgb,var(--t-accent) 18%,transparent),0 8px 24px rgba(0,0,0,.28)}   /* the theme-colour glow rises from behind the top edge */
 .dkrow1{display:flex;align-items:center;justify-content:space-between;height:50px}
 .dkrow1 .wclock{padding-left:var(--s2)}
-.sesdock #sesClock{font-size:44px;line-height:1}
+.sesdock #sesClock{--sg:36px}
 .dkrow2{display:flex;align-items:center;gap:var(--s3)}
 .dkrow2 .pillbtn{height:44px;min-width:0;padding:0 10px;font-size:15px;white-space:nowrap}
 .dkrow2 .pillbtn.danger{flex:0 0 96px}
