@@ -30,7 +30,7 @@ h1{font-size:20px;margin:0 0 4px} p.sub{color:var(--muted);margin:0 0 14px}
 .mono-rest{font:700 19px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.5px;color:var(--text)}
 /* seven-segment */
 svg.seg{display:block;height:var(--h);width:auto;overflow:visible}
-.surround{display:inline-flex;padding:6px 10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 5%,transparent);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:inset 0 0 14px color-mix(in srgb,var(--accent) 8%,transparent)}
+.surround{display:inline-flex;padding:6px 10px;border-radius:14px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
 .surround.sm{padding:4px 8px;border-radius:10px}
 .blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.blink{animation:none}}
 .note{color:var(--muted);font-size:13px;margin-top:16px} .note li{margin:3px 0}
@@ -67,7 +67,7 @@ const looks={
  A:{n:'A · Current',d:'Bold italic system font, as the app draws it today.',big:t=>`<span class="cur-big">${t}</span>`,rest:t=>`<span class="cur-rest">${t}</span>`},
  B:{n:'B · Monospace',d:'System monospace, upright, fixed width. Quick and font-free, but still looks like text.',big:t=>`<span class="mono-big">${t}</span>`,rest:t=>`<span class="mono-rest">${t}</span>`},
  C:{n:'C · Seven-Segment',d:'Your reference: unlit segments faded, lit segments in the theme colour.',big:t=>seg(t,44),rest:t=>seg(t,20)},
- D:{n:'D · Seven-Segment + Surround',d:'C inside a faint rounded surround, like a small display window.',big:t=>`<span class="surround">${seg(t,40)}</span>`,rest:t=>`<span class="surround sm">${seg(t,18)}</span>`}};
+ D:{n:'D · Seven-Segment + Surround',d:'C inside a faint grey rounded surround (not theme-coloured), like a small display window.',big:t=>`<span class="surround">${seg(t,40)}</span>`,rest:t=>`<span class="surround sm">${seg(t,18)}</span>`}};
 let theme='dark',accent='#c6f432';
 const grid=document.getElementById('grid');
 function render(){
