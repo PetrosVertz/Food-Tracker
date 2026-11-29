@@ -230,6 +230,13 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   // a backup's live workout that was finished since (it is in sessions) is not brought back
   const done = empty(); done.sessions = [{ id: 'w9', start: '2026-11-21T10:00:00Z', exercises: [] }];
   check(!B.plan(done, JSON.parse(J(file))).activeRestored, 'import: a live workout already finished is not restored');
+  // Refinement Patch 09 (#8): a live workout saved with its rest timer and exercise on screen (restT, pg, pgTop) goes through a backup unchanged,
+  // and one saved before those fields existed still imports (they are optional: missing = no rest running, first exercise)
+  const liveFile = JSON.parse(J(file)); liveFile.gym.active = { ...liveFile.gym.active, restT: { end: 1764400000000, total: 90, xi: 0, si: 1 }, pg: 2, pgTop: 640 };
+  const p9 = B.plan(empty(), JSON.parse(J(liveFile)));
+  check(p9.activeRestored && p9.next.active.restT && p9.next.active.restT.end === 1764400000000 && p9.next.active.pg === 2 && p9.next.active.pgTop === 640, 'import: a live workout keeps its saved rest timer and exercise on screen');
+  const p9b = B.plan(empty(), JSON.parse(J(file)));
+  check(p9b.activeRestored && !('restT' in p9b.next.active) && !('pg' in p9b.next.active), 'import: an older live workout without rest timer / exercise on screen still restores as it was');
   // newer updatedAt wins, older does not
   const have = empty(); have.foods = [{ id: 'f1', name: 'Rice', kcal: 1, updatedAt: '2026-06-01' }];
   const p4 = B.plan(have, { foods: [{ id: 'f1', name: 'Rice', kcal: 2, updatedAt: '2026-01-01' }] });
