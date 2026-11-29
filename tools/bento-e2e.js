@@ -17,7 +17,7 @@ function seed(){ const dk = n => { const d = new Date(); d.setDate(d.getDate() +
     .map(([id, name, cat, kcal, protein, carbs, fat], i) => ({ id, name, cat, kcal, protein, carbs, fat, unit: 'g', createdAt: dk(-20 + i) + 'T10:00:00Z', updatedAt: dk(-2) }));
   const ref = f => ({ type: 'my', id: f.id, name: f.name, unit: 'g', per: { kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat } });
   const log = {}; for(let i = 0; i < 3; i++) log[dk(-i)] = [{ id: 'l' + i, time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 }];
-  const ses = []; for(let i = 1; i < 56; i += 3){ const d = dk(-i); ses.push({ id: 's' + i, date: d, start: d + 'T18:00:00.000Z', vol: 4000 + i * 10, prs: [], exercises: [{ exId: 'bench', sets: [{ w: 80, r: 5, done: true }] }] }); }
+  const ses = []; for(let i = 1; i < 56; i += 3){ const d = dk(-i); ses.push({ id: 's' + i, date: d, start: d + 'T18:00:00.000Z', vol: 4000 + i * 10, prs: [], exercises: [{ exId: 'bench', sets: [{ w: 80, r: 5, done: true }] }, { exId: 'squat', sets: [{ w: 100, r: 5, done: true }] }] }); }
   const plan = {}; [1, 2, 4, 5].forEach(d => { plan[d] = { tpl: 't1' }; }); [3, 6, 0].forEach(d => { plan[d] = { tpl: 'rest' }; });
   return { 'ft.foods.v1': F, 'ft.meals.v1': [{ id: 'm1', name: 'Chicken & rice', ingredients: [{ ref: ref(F[0]), grams: 200 }, { ref: ref(F[1]), grams: 100 }] }, { id: 'm2', name: 'Protein toast', quick: true, cookedWeight: 300, ingredients: [{ ref: ref(F[5]), grams: 300 }] }], 'ft.log.v1': log,
     'ft.supps.v1': [{ id: 's1', name: 'Creatine', dose: 5, unit: 'g', often: 'daily', times: ['any'] }], 'ft.supplog.v1': { [dk(-1)]: { takes: { s1: ['09:00'] } }, [dk(-2)]: { takes: { s1: ['09:00'] } } },
@@ -84,6 +84,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     await p.close();
     // ---- Gym Buddy ----
     p = await open(browser, port, { hash: '#gym', adv: true });
+    await p.evaluate(() => { ui.ghSets = 'all'; renderGymHub(); }); await p.waitForTimeout(200);   // Patch 12: the tile counts completed sets (Weekly by default); All Time is stable for this layout test
     s = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(); return { lib: r('ghLib'), prog: r('ghProg'), rec: r('ghRec'), week: r('ghWeek'), fab: $('fab').getBoundingClientRect(), fabOn: !$('fab').classList.contains('hide'),
       pills: document.querySelectorAll('#ghWeek .wpd').length, total: $('ghWeek').querySelector('.btr b').textContent, scroll: $('pgGym').scrollHeight - $('pgGym').clientHeight,
       bars: $('ghLib').querySelectorAll('.btbar').length, acc: $('ghLib').querySelectorAll('.btbar.acc').length, stat: ($('ghProg').querySelector('.btstat b') || {}).textContent, line: !!$('ghProg').querySelector('.ghline .dot'),
@@ -117,7 +118,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     p = await open(browser, port, { hash: '#gym', reduce: true }); const r0 = await p.evaluate(() => GH_REC.side); await p.waitForTimeout(9600);
     must(await p.evaluate(s0 => GH_REC.side === s0 && !GH_REC.tm, r0), 'Reduce Motion: no automatic switch'); await p.close();
     p = await open(browser, port, { hash: '#gym', empty: true });
-    must(await p.evaluate(() => /No workouts saved yet/.test($('ghLib').innerText) && document.querySelectorAll('#ghWeek .wpd.rest').length === 7), 'Gym, brand-new user: empty states'); await p.close();
+    must(await p.evaluate(() => /No sets done this week/.test($('ghLib').innerText) && document.querySelectorAll('#ghWeek .wpd.rest').length === 7), 'Gym, brand-new user: empty states'); await p.close();
     // ---- streak bubble + My Food Log ----
     p = await open(browser, port, { hash: '#today' });
     s = await p.evaluate(() => ({ pinned: $('pgToday').classList.contains('pinned'), line: document.querySelector('#dBlocks .gdline'), txt: document.querySelector('#dBlocks .gdline') && document.querySelector('#dBlocks .gdline').innerText }));

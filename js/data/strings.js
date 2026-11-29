@@ -698,6 +698,7 @@ Object.assign(S, {
 Object.assign(S, {
   wqShowL: ['Show QR Code', 'Εμφάνιση Κωδικού QR'],
   wqHint: ['Turn your screen brightness up so it scans easily.', 'Ανέβασε τη φωτεινότητα της οθόνης για να σκανάρεται εύκολα.'],
+  tplHoldDel: ['Hold to Delete', 'Κράτα για Διαγραφή'],
   wsT: ['Scan a Workout', 'Σκανάρισμα Προπόνησης'],
   wsSub: ['Point the camera at the workout QR code on the other phone.', 'Στρέψε την κάμερα στον κωδικό QR της προπόνησης στο άλλο κινητό.'],
   wsPhoto: ['Choose a Photo', 'Επιλογή Φωτογραφίας'],
@@ -853,10 +854,13 @@ Object.assign(S, {   // Refinements #7: the body weight chart picks its own leve
   wtLvl_day: ['Daily', 'Ημερήσια'], wtLvl_week: ['Weekly Average', 'Μέσος Όρος Εβδομάδας'], wtLvl_month: ['Monthly Average', 'Μέσος Όρος Μήνα'],
 });
 Object.assign(S, {   // Refinements #7: Strength by Muscle rows with a trend line (Progress)
-  sbmNoData: ['Not Enough Data Yet', 'Δεν Υπάρχουν Ακόμα Αρκετά Δεδομένα'], sbmEst: ['Estimated Strength', 'Εκτιμώμενη Δύναμη'],
+  sbmNoData: ['Not Enough Data Yet', 'Δεν Υπάρχουν Ακόμα Αρκετά Δεδομένα'], sbmSince: ['Since Your First Workout', 'Από Την Πρώτη Σου Προπόνηση'],
+  sbmFrom: ['Since {d}', 'Από {d}'], sbmPerT: ['Strength Period', 'Περίοδος Δύναμης'],
+  sbmPer1: ['1M', '1Μ'], sbmPer3: ['3M', '3Μ'], sbmPer6: ['6M', '6Μ'], sbmPer12: ['1Y', '1Ε'], sbmPer0: ['All', 'Όλα'],
+  sbmPerL1: ['This Month', 'Αυτός Ο Μήνας'], sbmPerL3: ['3 Months', '3 Μήνες'], sbmPerL6: ['6 Months', '6 Μήνες'], sbmPerL12: ['1 Year', '1 Έτος'], sbmPerL0: ['All Time', 'Από Την Αρχή'],
   sbmFeeds: ['Exercises In This Line', 'Ασκήσεις Σε Αυτή Τη Γραμμή'],
-  sbmHow: ['From your estimated one rep max on each exercise, weighted by how much it works this muscle. The % is the change since your first reading. Green or red is the last two weeks; gray means no change, or no workout for this muscle in two weeks.',
-    'Από την εκτιμώμενη μέγιστη επανάληψη σε κάθε άσκηση, ανάλογα με το πόσο δουλεύει αυτόν τον μυ. Το % είναι η αλλαγή από την πρώτη μέτρηση. Πράσινο ή κόκκινο δείχνει τις δύο τελευταίες εβδομάδες· γκρι σημαίνει καμία αλλαγή ή καμία προπόνηση για αυτόν τον μυ σε δύο εβδομάδες.'],
+  sbmHow: ['Your % change on the exercises where this is the main muscle, compared with yourself, from the start of the period you picked (1M, 3M, 6M, 1Y or All). It resets to 0 at the start of each period. Green is up, red is down, gray is no change yet.',
+    'Η % αλλαγή σου στις ασκήσεις όπου αυτός είναι ο κύριος μυς, σε σύγκριση με τον εαυτό σου, από την αρχή της περιόδου που διάλεξες (1Μ, 3Μ, 6Μ, 1Ε ή Όλα). Μηδενίζεται στην αρχή κάθε περιόδου. Πράσινο σημαίνει πάνω, κόκκινο κάτω, γκρι καμία αλλαγή ακόμα.'],
 });
 Object.assign(S, {   // Refinements #8: the Social Hub leaderboard (one rep max only, friends)
   lbNoneYet: ['No One Rep Maxes Yet', 'Δεν Υπάρχουν Ακόμα Μέγιστα'], lbNoneSub: ['Lift a single with the trophy on, or add a 1RM, and the board starts.', 'Σήκωσε ένα μονό με το τρόπαιο ανοιχτό ή πρόσθεσε ένα 1RM και ο πίνακας ξεκινά.'],
@@ -1375,3 +1379,6 @@ Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (every
   heBadNum: ['Check the highlighted number.', 'Έλεγξε τον επισημασμένο αριθμό.'],
   heSaved: ['Workout updated.', 'Η προπόνηση ενημερώθηκε.'], heFail: ['Could not save. Nothing was changed.', 'Δεν αποθηκεύτηκε. Δεν άλλαξε τίποτα.']
 });
+Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
+  ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeW: ['Weekly', 'Εβδομαδιαία'], ghRangeA: ['All Time', 'Συνολικά'],
+  ghNoSetsW: ['No sets done this week', 'Κανένα σετ αυτή την εβδομάδα'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });

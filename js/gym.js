@@ -30,7 +30,7 @@ function exIcon(x, size){
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
   return sessions.filter(s => s.id !== excludeId).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
-    const work = x.sets.filter(st => st.done && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
+    const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
     return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
@@ -849,14 +849,14 @@ function renderTpls(){
     return `<div class="card" data-tp="${x.id}"><div class="ficon lic svic">${gymIco('card', 34, 1.7)}</div><div class="body">
       <div class="name svname">${esc(x.name)}</div><div class="rmeta">${typeLabel_(x.type)} · ${t('nEx', { n: x.exercises.length })}${last ? ' · ' + t('lastDone', { d: fmtDate(last.start) }) : ''}</div>
       <div class="rmeta" style="margin-top:4px">${x.exercises.slice(0, 4).map(e => esc(exName(e.exId))).join(', ')}${x.exercises.length > 4 ? '…' : ''}</div></div>
-      <button class="usebtn qrbtn" data-qr-tp aria-label="${t('wqShowL')}">${gymIco('qr', 18, 2)}</button>
+      <button class="tpqr" data-qr-tp aria-label="${t('wqShowL')}">${gymIco('qr', 20, 2)}</button>
       <button class="usebtn" data-go-tp aria-label="${t('gStartL')}">${svgIcon('play', 18, 2)}</button></div>`; }).join('')}</div>` : `<div class="empty" style="margin-top:6px">${t('libEmpty')}</div>`;
   const past = sessions.slice().sort((a, b) => b.start.localeCompare(a.start));
   const pastHtml = past.length ? `<div class="list" style="margin-top:6px">${past.map(s => `<div class="card" data-ses="${s.id}"><div class="ficon lic">${svgIcon('workouts', 22, 1.8)}</div><div class="body">
       <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${t('nEx', { n: s.exercises.length })}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div></div>`).join('')}</div>`
     : `<p class="hint">${t('noPast')}</p>`;
   const fold = (k, title, n, body) => `<button class="foldh ${LIBF[k] ? 'open' : ''}" data-fold="${k}"><b>${title}</b><span class="fn">${n}</span><i>${svgIcon('down', 18, 2)}</i></button>${LIBF[k] ? `<div class="foldb">${body}</div>` : ''}`;
-  $('gTplV').innerHTML = `<button class="btn wsbtn" type="button" data-wkscan>${gymIco('qr', 18, 2)}<span>${esc(t('wsT'))}</span></button>` + fold('saved', t('savedWorkouts'), tpls.length, saved) +
+  $('gTplV').innerHTML = fold('saved', t('savedWorkouts'), tpls.length, saved) +
     fold('past', t('pastWorkouts'), past.length, pastHtml);
 }
 
@@ -1298,11 +1298,14 @@ function exInfoCustom(x, addCb, keep){
 // Read-only over tpls, sessions, gymPlan; the rotating Progress stat is picked once per visit (never the same as last time: ui.gpStat).
 const GH_MAIN = ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'];
 const ghKey = h => { const g = HEADS[h] && HEADS[h][2]; return !g || g === 'cardio' || g === 'other' ? null : g === 'arms' || g === 'core' ? h : g; };
-// sets × each muscle's share of the exercise, over every exercise of every saved workout
-function ghMuscleSets(){ const tot = {};
-  (tpls || []).forEach(tp => (tp.exercises || []).forEach(x => { const n = +x.sets || 0; if(!n || isCardio(x.exId)) return; const mu = exById(x.exId).mu || {};
-    const sum = Object.values(mu).reduce((a, b) => a + (+b || 0), 0); if(!sum) return;
-    Object.keys(mu).forEach(h => { const k = ghKey(h); if(k) tot[k] = (tot[k] || 0) + n * (+mu[h] || 0) / sum; }); }));
+// Sets per muscle for the Workouts tile (refinement patch 12, #5, owner Q31): COMPLETED sets only, each counted once for the muscle the
+// exercise mainly trains (sbmPrimary(): the biggest share, first row on a tie; no secondary share). Warm-ups, drop stages, the R half of an
+// L/R pair and skipped sides are not counted (isMainSet). range 'week' = this calendar week (Monday to Sunday, like the planner), 'all' = every saved workout.
+const ghSetsRange = () => ui.ghSets === 'all' ? 'all' : 'week';
+function ghMuscleSets(range){ const tot = {}, from = (range || ghSetsRange()) === 'week' ? Streak.monday(todayKey()) : '', prim = {};
+  sessions.forEach(s => { const d = s.date || String(s.start || '').slice(0, 10); if(from && (!d || d < from)) return;
+    (s.exercises || []).forEach(x => { if(isCardio(x.exId)) return; const k = x.exId in prim ? prim[x.exId] : (prim[x.exId] = (sbmPrimary(x.exId) || [])[0] || null); if(!k) return;
+      const n = (x.sets || []).filter(st => st.done && !st.skip && isMainSet(st)).length; if(n) tot[k] = (tot[k] || 0) + n; }); });
   return tot; }
 // weekly training volume (kg) of the last 8 weeks, Monday to Sunday, oldest first
 function ghWeekVol(){ const w0 = Streak.monday(todayKey()), out = Array(8).fill(0);
@@ -1315,8 +1318,9 @@ function ghStats(){ const out = [], wv = ghWeekVol(), a = wv.slice(0, 4).reduce(
   if(a > 0 && b > 0) out.push({ key: 'vol', num: sbmPct(vp), sub: t('ghVol'), dir: vdir });
   const done = sessions.slice().sort((x, y) => String(y.start).localeCompare(String(x.start)));
   for(const s of done){ const pr = (s.prs || []).filter(p => p.kind === 'w' && +p.w > 0).pop(); if(pr){ out.push({ key: 'pr', dir: 'up', num: `${fmt(bwOut(pr.w))} ${bwU()}`, sub: t('ghPr', { n: exName(pr.exId), r: pr.r }) }); break; } }
+  // best lift: completed sets only (Patch 11, #30); warm-ups are type 'W' (no set has a 'warm' field), a skipped side was not lifted
   let best = null; sessions.forEach(s => (s.exercises || []).forEach(x => { if(isCardio(x.exId) || exById(x.exId).e === 'bodyweight') return;
-    (x.sets || []).forEach(st => { if(st.done === false || st.warm) return; const w = +st.w || 0; if(w > 0 && (!best || w > best.w)) best = { w, r: +st.r || 0, id: x.exId }; }); }));
+    (x.sets || []).forEach(st => { if(!st.done || st.skip || st.type === 'W') return; const w = +st.w || 0; if(w > 0 && (!best || w > best.w)) best = { w, r: +st.r || 0, id: x.exId }; }); }));
   if(best) out.push({ key: 'best', dir: 'up', num: `${fmt(bwOut(best.w))} ${bwU()}`, sub: t('ghBest', { n: exName(best.id), r: best.r }) });
   if(sessions.length >= GH_MIN){ const m = sbmMuscles().map(sbmStat).filter(x => x && x.pct !== undefined && x.pct > 0).sort((x, y) => y.pct - x.pct)[0];
     if(m) out.push({ key: 'mus', dir: 'up', num: sbmPct(m.pct), sub: t('ghMus', { n: m.name }) }); }
@@ -1340,11 +1344,12 @@ function ghLine(wv){ const W = 142, H = 44, n = wv.length, sm = wv.map((v, i) =>
 const ghHead = (ic, key, right) => `<div class="bth">${ic ? `<span class="btic">${svgIcon(ic, 18, 2)}</span>` : ''}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
-  // Workouts: which muscles your saved workouts train most
-  { const tot = ghMuscleSets(), keys = Object.keys(tot).sort((a, b) => tot[b] - tot[a]), top = keys.slice(0, 4), mx = top.length ? tot[top[0]] : 1;
+  // Workouts: completed sets per muscle (primary muscle only), this week or all time (toggle remembered in ui.ghSets)
+  { const rg = ghSetsRange(), tot = ghMuscleSets(rg), keys = Object.keys(tot).sort((a, b) => tot[b] - tot[a]), top = keys.slice(0, 4), mx = top.length ? tot[top[0]] : 1;
     const low = GH_MAIN.filter(k => !top.includes(k)).sort((a, b) => (tot[a] || 0) - (tot[b] || 0))[0];
-    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + (top.length ? `<small class="btsub">${esc(t('ghMost'))}</small><div class="btbars">${top.map((k, i) => `<div class="btbar${i ? '' : ' acc'}"><span><em>${esc(ML(k))}</em><b>${Math.round(tot[k])}</b></span><i><u style="transform:scaleX(${(tot[k] / mx).toFixed(3)})"></u></i></div>`).join('')}</div>
-      ${low && top.length >= 2 ? `<em class="btlow">${esc(t('ghLow', { n: ML(low), v: Math.round(tot[low] || 0) }))}</em>` : ''}` : `<p class="btempty">${esc(t('ghNoTpl'))}</p>`)); }
+    const seg = `<div class="ghrange" role="group" aria-label="${esc(t('ghRangeT'))}">${['week', 'all'].map(v => `<button type="button" data-ghr="${v}" class="${v === rg ? 'on' : ''}" aria-pressed="${v === rg}">${esc(t(v === 'week' ? 'ghRangeW' : 'ghRangeA'))}</button>`).join('')}</div>`;
+    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + seg + (top.length ? `<div class="btbars">${top.map((k, i) => `<div class="btbar${i ? '' : ' acc'}"><span><em>${esc(ML(k))}</em><b>${Math.round(tot[k])}</b></span><i><u style="transform:scaleX(${(tot[k] / mx).toFixed(3)})"></u></i></div>`).join('')}</div>
+      ${low && top.length >= 2 ? `<em class="btlow">${esc(t('ghLow', { n: ML(low), v: Math.round(tot[low] || 0) }))}</em>` : ''}` : `<p class="btempty">${esc(t(rg === 'week' ? 'ghNoSetsW' : 'ghNoSets'))}</p>`)); }
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +
@@ -1392,6 +1397,7 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) ghRecS
 function renderGym(){
   const h = location.hash.slice(1), sec = GSEC[h] || null;
   $('gHub').classList.toggle('hide', !!sec);
+  $('gScanBox').classList.toggle('hide', sec !== 'tpl');   // Patch 18 (#27): Scan a Workout is a QR icon next to the title, Workouts only
   $('gBackBtn').classList.toggle('hide', !sec);
   $('gTabs').classList.toggle('hide', !sec);   // Refinements: Recovery is in the carousel too
   if(sec && typeof GYM_CAR === 'object') GYM_CAR.set(h);

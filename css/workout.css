@@ -626,8 +626,16 @@ body.inses .coachbub{display:none!important}
 #ovWkQR .btn.wqclose{flex:0 0 auto;background:var(--qr-paper);color:var(--qr-ink);border:1.5px solid var(--qr-ink);min-width:160px}
 #ovWkQR .sheet.wqsheet{position:relative}
 #ovWkQR .sback{position:absolute!important;top:calc(env(safe-area-inset-top) + var(--topgap) + 10px)!important;left:10px!important;margin:0!important;color:var(--qr-ink)!important;background:none!important}
-.qrbtn{margin-right:6px}
-.wsbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:var(--s2);margin:0 0 var(--s3)}
+/* Patch 18 (#24, #27): the QR is bare in the tile's top right; the memory-card icon is centred on the tile; Delete in the editor fills while held */
+#gTplV .card[data-tp]{position:relative;align-items:center}
+#gTplV .card[data-tp] .body{padding-right:30px;min-width:0}
+#gTplV .ficon.svic{align-self:center;display:flex;align-items:center;justify-content:center;margin:0}
+.tpqr{position:absolute;top:6px;right:6px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tpqr:active{opacity:.6}
+#tpDel{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#tpDel::after{content:'';position:absolute;inset:0;background:var(--danger);opacity:.3;transform:scaleX(0);transform-origin:left;transition:transform .15s}
+#tpDel.holding::after{transform:scaleX(1);transition:transform .9s linear}
+@media(prefers-reduced-motion:reduce){#tpDel.holding::after{transition:none;transform:scaleX(1)}}
 #ovWkScan .wscam .frame{left:22%;right:22%;top:14%;bottom:14%}
 #ovWkScan #wsPhotoBtn{width:100%;margin-top:10px}
 
@@ -1029,6 +1037,12 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .setrow.fd,.herow.fd{--fdbg:#2d2158}
 :root[data-theme="light"] .setrow.fd,:root[data-theme="light"] .herow.fd{--fdbg:#e3daff}
 .setrow.fd .snum.tb,.setrow.done.fd .snum.tb,:root[data-theme="light"] .setrow.done.fd .snum.tb{background:var(--fdbg);border-color:var(--t-fail);color:var(--t-fail);font-size:13px}
+/* Patch 11: Strength by Muscle period chooser and a small frame around each graph (the faint fill is drawn in the SVG) */
+.sbmper{margin-top:var(--s3)}
+.sbmlist{gap:var(--s1)}
+.sbmlist .sbmrow{grid-template-columns:minmax(0,1fr) 96px 72px;min-height:48px;padding-top:var(--s1);padding-bottom:var(--s1)}   /* Patch 12 (#28): smaller rows (was 64 px) */
+.sbmlist .sbmspark{width:96px;height:32px;border:1.5px solid var(--t-line);border-radius:8px;box-sizing:border-box;overflow:hidden}
+.sbmbig .sbmchart{border:1.5px solid var(--t-line);border-radius:16px;box-sizing:border-box;overflow:hidden}
 
 /* Patch 10 (#25): Edit Past Workout (index.html #ovHistEdit, drawn by js/gym.js › drawHistEdit()) */
 #ovHistEdit .herow2{display:grid;grid-template-columns:1fr 96px;gap:var(--s2)}
@@ -1051,3 +1065,10 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .herow.rside .hety{opacity:.85}
 .herm{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;background:none;color:var(--t-muted);cursor:pointer;border-radius:50%}
 .headd{display:inline-flex;align-items:center;gap:4px;margin:4px 0 2px;color:var(--t-accent-ink,var(--t-accent))}
+
+/* Patch 12 (#5): Weekly / All Time on the Workouts home tile (small pill; the hit area is padded to a comfortable size) */
+.ghrange{display:flex;gap:2px;padding:2px;border-radius:var(--r-pill);background:var(--t-card2);align-self:flex-start;max-width:100%}
+.ghrange button{position:relative;border:0;background:none;color:var(--t-muted);font:inherit;font-size:var(--fs-label);font-weight:var(--w-med);line-height:1;padding:5px 9px;border-radius:var(--r-pill);white-space:nowrap;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ghrange button::after{content:"";position:absolute;inset:-8px -2px}
+.ghrange button.on{background:var(--t-accent);color:var(--t-on)}
+.ghrange button:focus-visible{outline:2px solid var(--t-accent);outline-offset:1px}
