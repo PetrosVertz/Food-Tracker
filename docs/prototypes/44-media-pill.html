@@ -61,7 +61,7 @@ h1{font-size:22px;margin:0 0 4px}
 .wname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--t-muted);transition:opacity .22s,transform .32s cubic-bezier(.2,.8,.2,1)}
 .hslot.media .wname{opacity:0;transform:translateY(-10px) scale(.96);pointer-events:none}
 
-.mpill{position:absolute;left:8px;right:8px;top:4px;height:80px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 10px 0 5px;
+.mpill{position:absolute;left:8px;right:8px;top:4px;height:80px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 4px 0 5px;
   background:color-mix(in srgb,var(--t-card2) 50%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
   border:1px solid color-mix(in srgb,var(--t-line) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
   opacity:0;transform:translateY(-14px) scale(.94);pointer-events:none;transition:opacity .24s,transform .34s cubic-bezier(.2,1.3,.4,1)}
@@ -84,11 +84,7 @@ h1{font-size:22px;margin:0 0 4px}
 .disc .hole{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 
 /* song name + faint artist; a name too long for the space scrolls sideways in a loop */
-/* song title runs the full width above the artist AND the buttons; it scrolls only when longer than all of that */
-.mright{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:5px;padding:5px 14px 0 0}
-.mrow{display:flex;align-items:center;gap:8px;min-width:0}
-.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;margin-right:var(--btnw,140px)}
-.mtitle,.mtext{transition:opacity .18s,transform .22s}
+.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;transition:opacity .18s,transform .22s}
 .mq{overflow:hidden;white-space:nowrap}
 .mq .mqi{overflow:hidden;text-overflow:ellipsis}
 .mq .mqi span+span{display:none}
@@ -98,17 +94,16 @@ h1{font-size:22px;margin:0 0 4px}
 .mq.run .mqi span+span{display:inline}
 .hslot:not(.media) .mq.run .mqi{animation-play-state:paused}
 @keyframes mq{0%,10%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-.mtitle{font-size:15px;font-weight:700;line-height:18px}
+.mtitle{font-size:15px;font-weight:700}
 .slanted .mtitle{font-style:italic;font-weight:800;letter-spacing:-.005em}
 .mart{font-size:12.5px;color:var(--t-muted)}
-.swap .mtitle,.swap .mtext{opacity:0;transform:translateY(6px)}
+.swap{opacity:0;transform:translateY(6px)}
 
-/* the buttons sit exactly in the vertical middle of the pill; the title runs above their icons */
-.mctl{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;align-items:center}
-.mbtns{display:flex;align-items:center;gap:2px}
-.mb{width:42px;height:42px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s}
+.mctl{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px}
+.mbtns{display:flex;align-items:center;gap:0}
+.mb{width:36px;height:44px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s}
 .mb:active{transform:scale(.88);background:color-mix(in srgb,var(--t-text) 10%,transparent)}
-.mb.pp{width:46px;height:42px}
+.mb.pp{width:44px;height:48px}
 .mb:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
 .pby{display:flex;align-items:center;gap:3px;margin-top:1px;font-size:8.5px;letter-spacing:.01em;color:var(--t-muted);white-space:nowrap;line-height:11px;overflow:hidden}
 .pby b{font-weight:600;color:var(--t-muted)}
@@ -153,11 +148,10 @@ h1{font-size:22px;margin:0 0 4px}
 .phone{container-type:inline-size}
 @container (max-width:360px){
   .mpill{gap:7px;left:8px;right:8px}
-  .mpill{padding-right:8px}
+  .mpill{padding-right:4px}
   .mpill{gap:6px}
   .disc{flex-basis:62px;width:62px;height:62px}
-  .mbtns{gap:0}.mb{width:32px}.mb.pp{width:38px;height:42px}
-  .mtext{--btnw:110px}
+  .mbtns{gap:0}.mb{width:30px}.mb.pp{width:36px;height:44px}
   .mtitle{font-size:14px}
 }
 .caption{max-width:390px;margin:10px auto 0;font-size:12.5px;color:var(--t-muted);text-align:center;line-height:1.4;min-height:36px}
@@ -191,10 +185,8 @@ li{margin-bottom:4px}
           <div class="disc" id="disc" tabindex="0" role="slider" aria-label="Song position, turn the record to seek" aria-valuemin="0">
             <div class="lift"><div class="spin" id="spin"><div class="lbl" id="lbl"></div></div><div class="sheen"></div><div class="hole"></div></div>
           </div>
-          <div class="mright" id="mright">
-          <div class="mq mtitle" id="mtitle"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
-          <div class="mrow">
           <div class="mtext" id="mtext">
+            <div class="mq mtitle" id="mtitle"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
             <div class="mq mart" id="mart"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
             <div class="pby" id="pby"></div>
           </div>
@@ -204,8 +196,6 @@ li{margin-bottom:4px}
               <button class="mb pp" id="bPlay" type="button" aria-label="Pause"></button>
               <button class="mb" id="bNext" type="button" aria-label="Next Song"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 6.7c0-1 1.1-1.6 1.9-1l7.3 5.3c.7.5.7 1.5 0 2l-7.3 5.3c-.8.6-1.9 0-1.9-1z"/><rect x="16" y="5.4" width="2.8" height="13.2" rx="1.4"/></svg></button>
             </div>
-          </div>
-          </div>
           </div>
         </div>
       </div>
@@ -384,7 +374,7 @@ function renderSong(anim){
   const s = SONGS[S.song];
   const put = () => { for(const [id, v] of [['mtitle', s.t], ['mart', s.a]]) $(id).querySelectorAll('span').forEach(x => x.textContent = v);
     $('lbl').innerHTML = cover(s, S.song); $('disc').setAttribute('aria-valuemax', s.d); marquee(); };
-  if(anim && !reduced()){ $('mright').classList.add('swap'); setTimeout(() => { put(); $('mright').classList.remove('swap'); }, 160); } else put(); }
+  if(anim && !reduced()){ $('mtext').classList.add('swap'); setTimeout(() => { put(); $('mtext').classList.remove('swap'); }, 160); } else put(); }
 function renderPos(){
   const s = SONGS[S.song];
   $('disc').setAttribute('aria-valuenow', Math.round(S.pos)); $('disc').setAttribute('aria-valuetext', `${fmt(S.pos)} of ${fmt(s.d)}`);   // screen readers only; nothing visible
