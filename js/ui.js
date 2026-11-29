@@ -59,7 +59,7 @@ const SEGP = { a:'1.6,.6 8.4,.6 7.2,2.2 2.8,2.2', b:'8.8,1 9.6,1.8 9.6,8 8.4,8.8
 const SEGD = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
 function segSvg(text){
   let x = 0, o = '';
-  for(const c of String(text)){
+  for(const c of String(text).replace(/^(\d):/, '0$1:')){   // a clock: the first group always has two digits (8:15 → 08:15, 1:05:09 → 01:05:09)
     if(c === ':'){ o += `<rect class="sgo" x="${x + 1.2}" y="5.2" width="1.8" height="1.8"/><rect class="sgo" x="${x + 1.2}" y="11" width="1.8" height="1.8"/>`; x += 4.2; continue; }
     const lit = SEGD[c] || '';
     for(const k in SEGP) o += `<polygon class="${lit.includes(k) ? 'sgo' : 'sgf'}" points="${SEGP[k]}" transform="translate(${x} 0)"/>`;

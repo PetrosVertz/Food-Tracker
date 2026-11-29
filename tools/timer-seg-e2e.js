@@ -27,7 +27,7 @@ const workout = ms => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     return page; };
   const info = p => p.evaluate(() => { const c = document.getElementById('sesClock'), r = document.getElementById('restTxt2'), q = (e, s) => e ? e.querySelectorAll(s).length : -1;
     const fill = (e, s) => e && e.querySelector(s) ? getComputedStyle(e.querySelector(s)).fill : '', box = e => e ? e.getBoundingClientRect() : null, dock = document.querySelector('.sesdock').getBoundingClientRect();
-    return { cl: c && c.getAttribute('aria-label'), cLit: q(c, '.sgo'), cFaint: q(c, '.sgf'), cFill: fill(c, '.sgo'), cTxt: c && c.textContent, rl: r && r.getAttribute('aria-label'), rLit: q(r, '.sgo'), rFill: fill(r, '.sgo'), rLast: r && r.classList.contains('last'),
+    return { cl: c && c.getAttribute('aria-label'), cLit: q(c, '.sgo'), cFaint: q(c, '.sgf'), cDig: q(c, 'polygon') / 7, cColons: q(c, 'rect'), rDig: q(r, 'polygon') / 7, cFill: fill(c, '.sgo'), cTxt: c && c.textContent, rl: r && r.getAttribute('aria-label'), rLit: q(r, '.sgo'), rFill: fill(r, '.sgo'), rLast: r && r.classList.contains('last'),
       cBox: box(c) && { l: box(c).left, r: box(c).right, h: box(c).height }, dock: { l: dock.left, r: dock.right }, sw: document.documentElement.scrollWidth, cw: innerWidth }; });
   const shot = async (p, n) => { if(shots) { fs.mkdirSync(shots, { recursive: true }); await p.screenshot({ path: path.join(shots, n + '.png') }); } };
   for(const theme of ['dark', 'light']) {
@@ -35,17 +35,19 @@ const workout = ms => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     let i = await info(p);
     ok(/^8:\d\d$/.test(i.cl) && i.cLit > 0 && i.cFaint > 0 && i.cTxt === '', `${theme}: workout clock is seven-segment SVG (label ${i.cl}, ${i.cLit} lit, ${i.cFaint} faint), no raw text`);
     ok(theme === 'light' ? /0, 0, 0/.test(i.cFill) : !/0, 0, 0\)$/.test(i.cFill) && i.cFill !== '', `${theme}: lit colour ${i.cFill} (${theme === 'light' ? 'black' : 'theme accent'})`);
+    ok(i.cDig === 4 && i.cColons === 2, `${theme}: single-digit minutes show a leading 0 (${i.cl} drawn with ${i.cDig} digits)`);
     await p.waitForTimeout(2300); const j = await info(p); ok(j.cl !== i.cl, `${theme}: clock ticks (${i.cl} → ${j.cl})`);
     await p.click('#sesBody>.exc .setrow[data-s="2"] [data-w]'); await p.fill('#sesBody>.exc .setrow[data-s="2"] [data-w]', '70'); await p.fill('#sesBody>.exc .setrow[data-s="2"] [data-r]', '8');
     await p.click('#sesBody>.exc .setrow[data-s="2"] [data-ok]'); await p.waitForTimeout(700);
-    i = await info(p); ok(!!i.rl && i.rLit > 0 && i.rl.length >= 3, `${theme}: rest timer is seven-segment (${i.rl})`);
+    i = await info(p); ok(i.rDig === 4, `${theme}: rest timer also has a leading 0 (${i.rl} drawn with ${i.rDig} digits)`);
+    ok(!!i.rl && i.rLit > 0 && i.rl.length >= 3, `${theme}: rest timer is seven-segment (${i.rl})`);
     await p.waitForTimeout(2200); const k = await info(p); ok(k.rl !== i.rl, `${theme}: rest timer counts down (${i.rl} → ${k.rl})`);
     await p.evaluate(() => { REST.end = Date.now() + 4500; }); await p.waitForTimeout(700); const l = await info(p);
     ok(l.rLast && l.rFill !== k.rFill, `${theme}: last 10 s turn rest-blue (${k.rFill} → ${l.rFill})`);
     ok(i.cBox.l >= i.dock.l && i.cBox.r <= i.dock.r && i.sw <= i.cw, `${theme}: clock inside its card, no sideways scroll`);
     await shot(p, 'timer_' + theme); await p.close(); }
   { const p = await open({ w: 320, h: 568, theme: 'dark', ms: 3600e3 + 5 * 60e3 + 9e3 }); const i = await info(p);
-    ok(i.cl === '1:05:09' || /^1:05:\d\d$/.test(i.cl), `320 px: long duration ${i.cl}`); ok(i.cBox.l >= i.dock.l && i.cBox.r <= i.dock.r && i.sw <= i.cw, '320 px: 1:05:09 fits inside the card, not clipped'); await shot(p, 'timer_long'); await p.close(); }
+    ok(i.cl === '1:05:09' || /^1:05:\d\d$/.test(i.cl), `320 px: long duration ${i.cl}`); ok(i.cBox.l >= i.dock.l && i.cBox.r <= i.dock.r && i.sw <= i.cw, '320 px: 1:05:09 fits inside the card, not clipped'); ok(i.cDig === 6, `320 px: hours drawn as 01:05:09 (${i.cDig} digits)`); await shot(p, 'timer_long'); await p.close(); }
   { const p = await open({ w: 390, h: 844, theme: 'dark', ms: 5e5, reduce: true }); await p.click('#sesBody>.exc .setrow[data-s="2"] [data-w]'); await p.fill('#sesBody>.exc .setrow[data-s="2"] [data-w]', '70'); await p.fill('#sesBody>.exc .setrow[data-s="2"] [data-r]', '8'); await p.click('#sesBody>.exc .setrow[data-s="2"] [data-ok]');
     await p.waitForTimeout(500); await p.evaluate(() => { REST.end = Date.now() + 4500; }); await p.waitForTimeout(600);
     ok(await p.evaluate(() => getComputedStyle(document.getElementById('restTxt2')).animationName === 'none'), 'reduced motion: the last-seconds pulse is off'); await p.close(); }
