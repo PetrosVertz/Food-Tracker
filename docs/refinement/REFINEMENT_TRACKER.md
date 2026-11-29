@@ -25,7 +25,6 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 10 | 2026-11-29 | `claude/wizardly-hawking-z8bkyw` | IMPLEMENTED, headless-verified | #25. Prerequisites 06, 07, 08, 09 all merged on main (PRs 181–184) before this patch started. Handoff at the end of this file |
 | 12 | 2026-11-29 | `claude/zen-thompson-w23ix7` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #5, #28. Prerequisites 00, 06, 07, 08, 09, 10, 11 all on main (verified in git log and tracker). Handoff at the end of this file |
 | 17 | 2026-11-29 | `claude/brave-hypatia-b08tba` (uncommitted until the owner asks) | PROTOTYPE READY (not shipped) | #18, #45. Prototype only: `docs/prototypes/17-exercise-card-settings.html`. **Prerequisite 13 is NOT STARTED** (see handoff). Handoff at the end of this file |
-
 | 18 | 2026-11-29 | `claude/serene-ride-qh6a1j` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #24, #27. Prerequisites 01 (PR 176) and 10 (PR 186) are on main; 02 is implemented (see its handoff) but has no merge line in this tracker. Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
