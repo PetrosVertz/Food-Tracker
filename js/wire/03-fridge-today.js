@@ -209,8 +209,25 @@ $('lResults').addEventListener('click', e => {
   const ck = e.target.closest('[data-lck]'); if(ck){ st.ck = +ck.dataset.lck; lwUpdate(row, st); return; }
   if(e.target.closest('[data-lopen]')){ const key = st.k + st.i; LW.open = LW.open === key ? null : key;
     document.querySelectorAll('#lResults .lrow.open').forEach(r => { if(r !== row){ r.classList.remove('open'); const p = r.querySelector('.lpn'); if(p) p.remove(); } });
-    row.classList.toggle('open', LW.open === key); const p = row.querySelector('.lpn'); if(p) p.remove(); else row.insertAdjacentHTML('beforeend', lwPanel(st)); }
+    row.classList.toggle('open', LW.open === key); const p = row.querySelector('.lpn'); if(p) p.remove(); else row.insertAdjacentHTML('beforeend', lwPanel(st)); lwHead(row, st);
+    document.querySelectorAll('#lResults .lrow:not(.open)').forEach(r => { const z = lwState(r.dataset.k, +r.dataset.i); if(z) lwHead(r, z); }); }
+  const sb = e.target.closest('[data-lstep]'); if(sb && e.detail === 0) lwStepRow(row, st, +sb.dataset.lstep);   // keyboard (Enter / Space); touch and mouse go through the press handler below
 });
+// Refinement Patch 23 (#49): − / + inside the amount pill; one step on press, then the same step every 500 ms while held
+let LSTEP = null;
+function lwStepStop(){ if(LSTEP){ clearInterval(LSTEP.t); LSTEP = null; } }
+function lwStepRow(row, st, dir){
+  if(!lwStepBy(st, dir)) return false;
+  row.querySelector('.lan').value = fmt(st.n); lwUpdate(row, st); Phone.haptic(); return true; }
+$('lResults').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-lstep]'); if(!b || e.button > 0) return;
+  const row = b.closest('.lrow'), st = row && lwState(row.dataset.k, +row.dataset.i); if(!st) return;
+  e.preventDefault(); lwStepStop(); try{ b.setPointerCapture(e.pointerId); }catch(_){}
+  const dir = +b.dataset.lstep, tick = () => { if(!row.isConnected || !$('ovLog').classList.contains('open') || !lwStepRow(row, st, dir)) lwStepStop(); };
+  tick(); if(LSTEP === null && row.isConnected) LSTEP = { t: setInterval(tick, 500) };
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('lResults').addEventListener(n, lwStepStop, true));
+window.addEventListener('hashchange', lwStepStop); document.addEventListener('visibilitychange', lwStepStop);
 $('lResults').addEventListener('input', e => { if(!e.target.matches('.lan')) return; const row = e.target.closest('.lrow'), st = lwState(row.dataset.k, +row.dataset.i); st.n = +e.target.value || 0; lwUpdate(row, st); });
 $('lResults').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.lan')){ const row = e.target.closest('.lrow'); lwAdd(lwState(row.dataset.k, +row.dataset.i)); } });
 
