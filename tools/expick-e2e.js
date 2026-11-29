@@ -239,6 +239,37 @@ async function run(browser, port){
     must(o.sx && o.seg && o.cols === 2 && o.title === 'Προσθήκη Άσκησης', '320 px Greek: two columns, region labels fit, no sideways scroll ' + (o.sx && o.seg && o.cols === 2 ? '' : JSON.stringify(o)));
     must(!p.errs.length, 'no page errors at 320 px Greek ' + p.errs.join(' | '));
     await p.close(); }
+  // 17. Patch 04 (#14 #20 #54): swipes never flash or pick a tile; taps still do; typing shows a back button that returns to the filters
+  { const p = await page(browser, port, { noSession: true });
+    await p.evaluate(() => openExPick(() => { window.__picked = (window.__picked || 0) + 1; }, {})); await wait(p, 450);
+    const box = await p.evaluate(() => { const r = document.querySelector('#pkGrid .pkcard').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    const fire = (t, x, y) => p.evaluate(([t, x, y]) => { const el = document.querySelector('#pkGrid .pkcard'); el.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0 })); }, [t, x, y]);
+    await fire('pointerdown', box.x, box.y); await fire('pointermove', box.x + 30, box.y); await wait(p, 120);
+    must(await p.evaluate(() => !document.querySelector('.pkcard.pr')), '#20 a swipe never shows the press animation');
+    await fire('pointercancel', box.x + 30, box.y); await p.evaluate(() => document.querySelector('#pkGrid .pkcard').click());
+    must(await p.evaluate(() => !window.__picked), '#20 a cancelled pointer never picks');
+    await fire('pointerdown', box.x, box.y); await wait(p, 120);
+    must(await p.evaluate(() => !!document.querySelector('.pkcard.pr')), '#20 a held tap still shows the press animation');
+    await fire('pointerup', box.x, box.y); await p.evaluate(() => document.querySelector('#pkGrid .pkcard').click());
+    must(await p.evaluate(() => window.__picked === 1), '#20 a real tap still picks');
+    await p.evaluate(() => openExPick(() => {}, {})); await wait(p, 450);
+    await p.evaluate(() => { pkRegion('up'); }); await wait(p, 300);
+    const before = await S(p); await p.fill('#exSearch', 'bench'); await wait(p, 500);
+    must(await p.evaluate(() => getComputedStyle(document.getElementById('pkSBack')).display !== 'none'), '#14 a back button shows while typing');
+    await p.click('#pkSBack'); await wait(p, 400); const after = await S(p);
+    must(after.q === '' && await p.evaluate(() => !$('exSearch').value && $('ovExPick').classList.contains('open') && !$('ovExPick').classList.contains('pksearching')), '#14 back clears the search and keeps the picker open');
+    must(after.region === before.region && after.step === before.step, '#14 back restores the earlier filter');
+    must(await p.evaluate(() => getComputedStyle(document.getElementById('pkSBack')).display === 'none'), '#14 the back button hides when not searching');
+    await p.close(); }
+  // 18. Patch 04 #54: logging a food from the Log Food search clears the search; the logged entry stays
+  { const p = await page(browser, port, { noSession: true });
+    await p.evaluate(() => openLogSearch()); await wait(p, 300); await p.fill('#lSearch', 'banana'); await wait(p, 400);
+    await p.click('#lResults [data-lplus]'); await wait(p, 400);
+    must(await p.evaluate(() => $('lSearch').value === '' && LW.added.length === 1 && $('lAdded').children.length === 1), '#54 food: search cleared after logging, entry kept');
+    await p.evaluate(() => { openLogSearch(); }); await p.fill('#lSearch', 'banana'); await wait(p, 400);
+    await p.evaluate(() => document.querySelector('#lResults [data-lopen]').click()); await wait(p, 200);
+    must(await p.evaluate(() => $('lSearch').value === 'banana'), '#54 food: opening the amount editor does not clear the search');
+    await p.close(); }
   // 12. Exercise Settings (Petros): first gear tap asks; individual = this exercise only (shared ones stay shared); back to all keeps them
   { const p = await page(browser, port, { dark: true });
     await p.evaluate(() => { close('ovExPick'); addToSession('bench'); addToSession('ohp'); renderSession(); }); await wait(p, 600);

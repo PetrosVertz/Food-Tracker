@@ -277,7 +277,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pksech strong{font-size:13px;font-weight:850;letter-spacing:-.2px;color:var(--sc)} .pksech span{font-size:10px;color:var(--pk-muted)}
 .pkcard{position:relative;min-width:0;height:202px;display:flex;flex-direction:column;overflow:hidden;background:var(--pk-paper);border:1px solid var(--pk-line);border-radius:16px;color:var(--pk-text);text-align:left;cursor:pointer;
   box-shadow:0 1px 2px #00000006;transition:transform .14s,box-shadow .18s,border-color .16s;animation:pkCardIn .24s backwards;animation-delay:calc(var(--i,0) * 18ms);-webkit-tap-highlight-color:transparent;outline:none}
-.pkcard:active{transform:scale(.972)}
+.pkcard.pr{transform:scale(.972)}   /* set by pkPress() (js/expick.js): a tap only, never a swipe */
 .pkcard:focus-visible{box-shadow:0 0 0 2px var(--t-accent)}
 .pkcard.added{border-color:var(--t-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--t-accent) 19%,transparent)}
 @keyframes pkCardIn{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -305,7 +305,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkcc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .pkcc strong{font-size:12px;font-weight:850;line-height:15px} .pkcc small{font-size:10px;font-weight:600;line-height:12px;color:var(--pk-muted);text-align:left}
 /* the search pill floating over a soft fade */
-#ovExPick .pksearch{position:absolute;left:0;right:0;bottom:0;z-index:10;padding:29px calc(13px + var(--pkx)) calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--pk-bg) 40%,var(--pk-bg) 100%);pointer-events:none;border:0}
+#ovExPick .pksearch{display:flex;align-items:center;gap:8px;position:absolute;left:0;right:0;bottom:0;z-index:10;padding:29px calc(13px + var(--pkx)) calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--pk-bg) 40%,var(--pk-bg) 100%);pointer-events:none;border:0}
 #ovExPick.kb .pksearch{padding-bottom:10px}
 .pksbox{pointer-events:auto;position:relative;display:flex;margin:0!important;align-items:center;gap:8px;height:48px;padding:0 14px;border:1px solid var(--pk-line);border-radius:999px;background:var(--pk-paper);box-shadow:0 3px 14px #0000000e;transition:border-color .2s,box-shadow .2s}
 .pksbox:focus-within{border-color:var(--t-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--t-accent) 70%,transparent),0 7px 20px #00000014}
@@ -1011,3 +1011,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .stkhow .stkchev{display:inline-flex;color:var(--t-muted);transition:transform .25s cubic-bezier(.2,.9,.25,1)}
 .stkhow[open] .stkchev{transform:rotate(180deg)}
 @media (prefers-reduced-motion: reduce){ .stkhow .stkchev{transition:none} }
+
+/* 0.8.2 #14: a back button beside the search box while typing (clears the search, keeps the filters) */
+.pksbk{pointer-events:auto;flex:none;display:none;place-items:center;width:48px;height:48px;padding:0;border:1px solid var(--pk-line);border-radius:50%;background:var(--pk-paper);color:var(--pk-text);cursor:pointer;box-shadow:0 3px 14px #0000000e;-webkit-tap-highlight-color:transparent}
+.pksbk svg{display:block}
+#ovExPick.pksearching .pksbk{display:grid}
+#ovExPick .pksearch .pksbox{flex:1 1 0;min-width:0}
