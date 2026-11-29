@@ -363,23 +363,32 @@ const LOGO = { 'Spotify': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle c
 
 function setSeg(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
 /* long names scroll sideways in a loop (two copies, moved with transform only); short ones sit still; reduced motion: cut with … */
-/* each line has its own rhythm so they never move in step:
-   title = short pause at the start, then a slow scroll; artists = long pause at the start, then a quick scroll */
-const MQ = { mtitle: { hold: 800, speed: 22 }, mart: { hold: 2500, speed: 42 } };
+/* the two lines share one timeline so they never move together:
+   1. title: short pause at its start, then a slow scroll back round to its start, where it STOPS
+   2. artists: wait (a long rest), then one quick scroll while the title stands still at its start
+   one cycle repeats forever; only the lines that are too long take part */
+const MQ = { titleHold: 800, titleSpeed: 22, artistRest: 8000, artistSpeed: 42, gap: 32 };
 function marquee(){
-  for(const id in MQ){
-    const q = $(id), inner = q.querySelector('.mqi'), sp = q.querySelector('span');
-    const key = sp.textContent + '|' + q.clientWidth + '|' + reduced() + '|' + (S.slant || '');
-    if(q.dataset.mqk === key) continue;                                   // same text and room: keep the running scroll (no restart on Pause etc.)
-    q.dataset.mqk = key;
-    if(q._mq){ q._mq.cancel(); q._mq = null; } q.classList.remove('run');
-    const w = sp.getBoundingClientRect().width;
-    if(reduced() || w <= q.clientWidth + 1) continue;
-    q.classList.add('run');
-    const dist = w + 32, move = dist / MQ[id].speed * 1000, dur = MQ[id].hold + move;   // one loop = pause, then scroll exactly one copy's width
-    q._mq = inner.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: MQ[id].hold / dur }, { transform: `translateX(${-dist}px)`, offset: 1 }],
-      { duration: dur, iterations: Infinity, easing: 'linear' }); }
-  for(const id in MQ){ const a = $(id)._mq; if(a){ if(showPill() && !document.hidden) a.play(); else a.pause(); } } }
+  const T = $('mtitle'), A = $('mart');
+  const key = [T, A].map(q => q.querySelector('span').textContent + '|' + q.clientWidth).join('/') + '|' + reduced() + '|' + (S.slant || '');
+  if(marquee.key !== key){
+    marquee.key = key;
+    for(const q of [T, A]){ if(q._mq){ q._mq.cancel(); q._mq = null; } q.classList.remove('run'); }
+    const len = q => { const w = q.querySelector('span').getBoundingClientRect().width; return !reduced() && w > q.clientWidth + 1 ? w + MQ.gap : 0; };
+    const dT = len(T), dA = len(A);
+    const tMove = dT ? dT / MQ.titleSpeed * 1000 : 0, aMove = dA ? dA / MQ.artistSpeed * 1000 : 0;
+    const tEnd = dT ? MQ.titleHold + tMove : 0;                                // title has finished and is back at its start
+    const aStart = dA ? Math.max(tEnd, MQ.artistRest) : 0;                    // artists move only after the title is done AND after a long rest
+    const P = dA ? aStart + aMove : tEnd;                                     // one full cycle
+    const x = v => ({ transform: `translateX(${v}px)` });
+    if(dT){ T.classList.add('run'); T._mq = T.querySelector('.mqi').animate([
+      { ...x(0), offset: 0 }, { ...x(0), offset: MQ.titleHold / P }, { ...x(-dT), offset: tEnd / P }, { ...x(0), offset: tEnd / P }, { ...x(0), offset: 1 }],
+      { duration: P, iterations: Infinity, easing: 'linear' }); }
+    if(dA){ A.classList.add('run'); A._mq = A.querySelector('.mqi').animate([
+      { ...x(0), offset: 0 }, { ...x(0), offset: aStart / P }, { ...x(-dA), offset: 1 }],
+      { duration: P, iterations: Infinity, easing: 'linear' }); }
+  }
+  for(const q of [T, A]){ const a = q._mq; if(a){ if(showPill() && !document.hidden) a.play(); else a.pause(); } } }
 function renderSong(anim){
   const s = SONGS[S.song];
   const put = () => { for(const [id, v] of [['mtitle', s.t], ['mart', s.a]]) $(id).querySelectorAll('span').forEach(x => x.textContent = v);
