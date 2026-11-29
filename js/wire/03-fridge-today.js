@@ -295,7 +295,6 @@ $('realStart').addEventListener('change', () => { profile.realStart = $('realSta
 
 // Log food sheet: Food Library, yesterday's food (Refinements: its Food Coach button is gone; the pill beside Log Food on Today opens the coach)
 logQWire(); logCalWire(); logFabWire();
-$('lTrack').addEventListener('click', () => { close('ovLog'); go('foods'); });
 $('lYesterday').addEventListener('click', () => { close('ovLog'); $('copyYesterday').click(); });
 // old Add Takeaway sheet: still opens to edit takeaway entries logged before 0.7.1
 document.querySelectorAll('#qaSize button').forEach(b => b.addEventListener('click', () => setSeg('#qaSize', b.dataset.v)));
