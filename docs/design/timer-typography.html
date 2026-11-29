@@ -6,8 +6,8 @@
      SIMULATED: the numbers are fixed samples (nothing ticks except the "Live" row); colours copy the app's theme tokens by hand.
      Not shipped. Production wiring is Patch 15 and needs owner approval of one layout. -->
 <style>
-:root{--bg:#0f1113;--card:#1b1c1e;--line:#2a2c2f;--text:#eef0f2;--muted:#8d9399;--clock:#fff;--accent:#c6f432;--rest:#5fa8f5;--rest-box:#1b1c1e;--ghost:.16;--lit:var(--accent)}
-:root[data-theme=light]{--bg:#f2f3f5;--card:#fff;--line:#d9dce0;--text:#16181b;--muted:#596067;--clock:#000;--accent:#8fbb12;--rest:#1f64b0;--rest-box:#e9ecef;--ghost:.14;--lit:#000}
+:root{--bg:#0f1113;--card:#1b1c1e;--line:#2a2c2f;--text:#eef0f2;--muted:#8d9399;--clock:#fff;--accent:#c6f432;--rest:#5fa8f5;--rest-box:#1b1c1e;--ghost:.07;--lit:var(--accent)}
+:root[data-theme=light]{--bg:#f2f3f5;--card:#fff;--line:#d9dce0;--text:#16181b;--muted:#596067;--clock:#000;--accent:#8fbb12;--rest:#1f64b0;--rest-box:#e9ecef;--ghost:.06;--lit:#000}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:1100px;margin-inline:auto}
 h1{font-size:20px;margin:0 0 4px} p.sub{color:var(--muted);margin:0 0 14px}
@@ -33,11 +33,18 @@ svg.seg{display:block;height:var(--h);width:auto;overflow:visible}
 .surround{display:inline-flex;padding:6px 10px;border-radius:14px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
 .surround.sm{padding:4px 8px;border-radius:10px}
 .blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.blink{animation:none}}
+.mock{max-width:360px;margin:0 auto 18px;background:var(--bg);padding:16px;border-radius:22px}
+.mock .dock{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 -14px 40px -6px color-mix(in srgb,var(--accent) 35%,transparent)}
+.mock .r1{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.mock .pill{height:44px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;padding:0 16px;font-weight:700;color:var(--accent)}
+.mock .rest{margin-top:10px}
 .note{color:var(--muted);font-size:13px;margin-top:16px} .note li{margin:3px 0}
 </style></head><body>
 <h1>Timer Typography Prototype <span style="color:var(--muted);font-weight:400">· Patch 14 / note #15</span></h1>
 <p class="sub">Same sizes, same theme colours, four looks. Big = overall workout clock (44 px high in the app). Small = rest timer (20 px text in the app). Simulated sample numbers; nothing here touches the real app.</p>
 <div class="bar" id="bar"></div>
+<div class="mock" id="mock"><div class="dock"><div class="r1"><span id="mkClock"></span><span class="pill">Gym Coach</span></div>
+<div class="rest"><span id="mkRest"></span><span class="sp"></span><span class="b">&minus;</span><span class="b">+</span></div></div></div>
 <div class="grid" id="grid"></div>
 <ul class="note">
 <li><b>Seven-segment (C)</b> follows your reference (<code>references/digital_clock.jpeg</code>): upright segments, faded unlit 8s behind, lit segments in the theme colour (black in Light mode). It is drawn as inline shapes, so no font is downloaded and it scales to any size.</li>
@@ -80,6 +87,7 @@ function render(){
        <div class="rest" style="margin-top:6px">${L.rest('0:05')}<span class="sp"></span><span class="b">−</span><span class="b">+</span></div></div>`+
      `<div class="row"><label>Live</label><div class="big" id="live${k}"></div></div>`;
     grid.appendChild(c)}
+  document.getElementById('mkClock').innerHTML=looks.D.big('12:34');document.getElementById('mkRest').innerHTML=looks.D.rest('1:08');
   tick()}
 let t0=Date.now();
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
