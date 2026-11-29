@@ -195,7 +195,7 @@ Return ONLY JSON: {"reply": string}`, img);
   // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes
   function closed(){ if(!cur) return; const id = cur; keep(); cur = null; anc = null;
     const b = !HEAD(id) && $('cb-' + id); if(b){ b._home = false; setTimeout(() => { if(!b._home && b.isConnected) glide(b, false); }, rmo() ? 0 : 100); }
-    pillSync(); }
+    pillSync(); AI.areaSync(); }   // Patch 05 (#2): a bubble that waited for its chat to close is re-checked against the page it is on
   // Back: shrink into the bubble
   function minimize(id){
     if(id && HEAD(id)) return;
@@ -228,7 +228,8 @@ Return ONLY JSON: {"reply": string}`, img);
   function bubble(id){
     let b = $('cb-' + id); if(b) return b; const k = kindOf(id);
     b = document.createElement('button'); b.type = 'button'; b.id = 'cb-' + id; b.className = 'aibub coachbub r' + k; b.dataset.coach = id;
-    b.dataset.area = k === 'gym' ? 'gym' : 'food';   // shows only in its coach's area (ai.js areaSync)
+    b.dataset.area = k === 'gym' ? 'gym' : 'food'; if(k !== 'gym') b.dataset.nolib = '1';   // Patch 05 (#2): Food Coach floats on Today only, never in the Food Library (ai.js areaSync)
+      // shows only in its coach's area (ai.js areaSync)
     b.innerHTML = `<span class="rcore">${AI.robot(k, 40)}</span>`; b.setAttribute('aria-label', t('coachBubA', { n: title(id) }));
     document.body.appendChild(b);
     b.addEventListener('click', () => { if(b._dragged){ b._dragged = false; return; } Phone.haptic();
@@ -259,24 +260,33 @@ Return ONLY JSON: {"reply": string}`, img);
   let gh = null;
   function ghostAt(id){ const p = $('cp-' + id), f = $('fab'), pl = PILLS.find(x => x[0] === id);
     return p && f && pl && !f.classList.contains('hide') && f.dataset.action === pl[1] && f.getClientRects().length ? { p, f } : null; }
+  // Patch 05 (#1, #3): where the main button rests, ignoring the translate that sinks it behind the collapsed bar (offsetTop / offsetLeft ignore transforms and translate)
+  const rest = f => ({ left: f.offsetLeft, top: f.offsetTop, w: f.offsetWidth, h: f.offsetHeight });
+  const sunk = () => document.body.classList.contains('pillsunk');
+  // the ghost's spot: where pillPlace() will put the pill (the main button and the pill sit centred together), measured from the current layout and safe area
+  function ghostGeo(g){ const f = g.f, el = g.g, cs = getComputedStyle(f), L = parseFloat(cs.left) || 0, R = parseFloat(cs.right) || 0, W = document.documentElement.clientWidth, pw = el.offsetWidth, ph = el.offsetHeight, fr = rest(f);
+    const right = (L + W - (R + pw + 10)) / 2 + f.offsetWidth / 2, x = right + 10, y = fr.top + (fr.h - ph) / 2;
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = cs.zIndex; g.r = { x, y, w: pw, h: ph }; g.fdx = right - (fr.left + fr.w); }
   function ghostStart(id){ ghostDrop(); const at = ghostAt(id); if(!at) return; const { p, f } = at;
     const g = document.createElement('div'); g.className = 'coachpill cghost'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = p.innerHTML; g.querySelector('.cpl').textContent = title(id);
     document.body.appendChild(g);
-    // where pillPlace() will put the pill: the main button and the pill sit centred together
-    const cs = getComputedStyle(f), L = parseFloat(cs.left) || 0, R = parseFloat(cs.right) || 0, W = document.documentElement.clientWidth, pw = g.offsetWidth, ph = g.offsetHeight, fr = f.getBoundingClientRect();
-    const right = (L + W - (R + pw + 10)) / 2 + f.offsetWidth / 2, x = right + 10, y = fr.top + (fr.height - ph) / 2;
-    g.style.left = x + 'px'; g.style.top = y + 'px'; g.style.zIndex = cs.zIndex;
-    gh = { id, g, f, r: { x, y, w: pw, h: ph }, fdx: right - fr.right, on: false, hot: false }; }
+    gh = { id, g, f, r: null, fdx: 0, on: false, hot: false, sunk: sunk() }; ghostGeo(gh);
+    // Patch 05 (#3): with the bar collapsed the pill's slot is empty and hidden, so its outline shows from the first moment of the drag (a thin outline above the bar)
+    if(gh.sunk){ g.classList.add('sunk', 'on'); gh.on = true; } }
   function ghostMove(cx, cy){ if(!gh) return; const r = gh.r;   // cx / cy: the bubble's centre
     const d = Math.hypot(Math.max(r.x - cx, 0, cx - r.x - r.w), Math.max(r.y - cy, 0, cy - r.y - r.h)), on = d < REACH, hot = d < SNAP;
-    if(on !== gh.on){ gh.on = on; gh.g.classList.toggle('on', on); gh.f.style.transform = on ? `translate3d(${gh.fdx.toFixed(1)}px,0,0)` : ''; }
+    if(on !== gh.on && !gh.sunk){ gh.on = on; gh.g.classList.toggle('on', on); gh.f.style.transform = on ? `translate3d(${gh.fdx.toFixed(1)}px,0,0)` : ''; }
     if(hot !== gh.hot){ gh.hot = hot; gh.g.classList.toggle('hot', hot); if(hot) Phone.haptic(); } }
   function ghostDrop(){ if(!gh) return; const g = gh; gh = null; g.f.style.transform = ''; g.g.classList.remove('on', 'hot'); setTimeout(() => g.g.remove(), 250); }
   function ghostEnd(b, p, s){ if(!gh) return false; if(!gh.hot || !s){ ghostDrop(); return false; }
     const g = gh, id = g.id; gh = null; Phone.haptic();
     b.id = ''; b.classList.add('gone'); b._home = true;   // no longer this coach's bubble: has() is false, so the pill comes back
     // the main button already sits where the pill needs it (by its transform), so the layout change underneath is invisible
+    // Patch 05 (#1): docked with the bar collapsed: the pill row comes up in the same step (the pill and the main button land in their slot at once, no transition,
+    // so the bubble springs into the pill's real face above the bar, never into the sunk one behind it)
+    const was = g.sunk && sunk(), pl0 = $('cp-' + id); if(was){ [pl0, g.f].forEach(e => { if(e) e.style.transition = 'none'; }); document.body.classList.remove('pillsunk'); }
     noRise = true; pillPlace(); noRise = false; g.f.style.transition = 'none'; g.f.style.transform = ''; g.f.offsetWidth; g.f.style.transition = '';
+    if(was) requestAnimationFrame(() => { [pl0, g.f].forEach(e => { if(e) e.style.transition = ''; }); });
     const pill = $('cp-' + id), fc = pill.querySelector('.cpface').getBoundingClientRect(), w = b.offsetWidth;
     pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: rmo() ? 120 : 220, delay: rmo() ? 0 : 90, easing: 'ease-out', fill: 'backwards' });
     g.g.remove();
@@ -318,7 +328,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const cs = getComputedStyle(f), L = parseFloat(cs.left) || 0, R = parseFloat(cs.right) || 0, W = document.documentElement.clientWidth, cpr = R + shown.offsetWidth + 10;
     document.body.style.setProperty('--cpr', cpr + 'px'); document.body.classList.add('has-coachpill');
     const fr = f.getBoundingClientRect(), right = (L + W - cpr) / 2 + f.offsetWidth / 2;
-    shown.style.left = (right + 10) + 'px'; shown.style.top = (fr.top + (fr.height - shown.offsetHeight) / 2) + 'px'; shown.style.zIndex = cs.zIndex;
+    shown.style.left = (right + 10) + 'px'; shown.style.top = (rest(f).top + (f.offsetHeight - shown.offsetHeight) / 2) + 'px'; shown.style.zIndex = cs.zIndex;
     if(anim && shown !== was && !noRise) pillsIn([shown]);   // the pill rises into place (not when a bubble is landing in it: it fades in under the bubble, ghostEnd)
     slide();
   }
@@ -327,7 +337,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function init(){
     pills(); const mo = new MutationObserver(pillSync);
     mo.observe($('fab'), { attributes: true, attributeFilter: ['class', 'data-action'], childList: true, characterData: true, subtree: true });
-    addEventListener('resize', pillSync); addEventListener('hashchange', pillSync); setTimeout(pillSync, 300);
+    addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target setTimeout(pillSync, 300);
     $('coachBack').innerHTML = BACK_SVG;
     $('coachBack').addEventListener('click', () => minimize());
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });

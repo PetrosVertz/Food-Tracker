@@ -16,6 +16,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 02 | 2026-11-29 | `claude/kind-galileo-gibxkx` (not committed until the owner asks) | IMPLEMENTED, headless-verified | #26 + #62 done with one shared CSS pattern, no logic change. Handoff at the end of this file |
 | 03 | 2026-11-29 | `claude/loving-lamport-sci9tq` (PR 178) | IMPLEMENTED, headless-verified | #53, #55. Handoff at the end of this file |
 | 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 was NOT STARTED when this row was written; Patch 03 (PR 178) has since landed** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
+| 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -117,9 +118,9 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 
 | ID | Patch | Mode | Status | Baseline evidence / where | Gate |
 |---|---|---|---|---|---|
-| 1 | 05 | Impl | NOT STARTED | Bubble drag `js/platform/ai.js` (≈130); not reproduced yet | — |
-| 2 | 05 | Impl | NOT STARTED | Coach bubble shown per page; not reproduced yet | — |
-| 3 | 05 | Impl | NOT STARTED | — | — |
+| 1 | 05 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced at 390×844: with the bar collapsed (`body.pillsunk`) the dock outline was invisible (CSS sank every `.coachpill`, including the ghost) and sat 73 px below the bar's top; a bubble let go on that slot sprang to a pill that stayed sunk behind the bar (pill bottom 853 vs bar top 778). Fix in `js/coach.js`: slot measured from the main button's resting position (ignores the sink translate; same fix in `pillPlace()`), ghost exempt from the sink rule (`css/theme.css`), docking removes `pillsunk` in the same step with transitions off so the bubble lands on the real pill. `tools/coach-dock-e2e.js` (390×844, 360×700; fails before, passes now): pill visible above the bar, tappable, bubble/outline gone, no duplicate; far drop and pointercancel leave the bubble above the bar, tappable | Owner: confirm on a real phone (safe areas / touch not covered) |
+| 2 | 05 | Impl | IMPLEMENTED & VERIFIED (headless) | Food Coach bubble (`data-nolib`) now hidden on every Food Library page (#food #store #meals #mymeals #supps; #fridge/#groc were already hidden by their own area): `inLib()` in `js/platform/ai.js` › `areaSync()`. Bubble stays in the page (opacity fade, not touchable), chat/messages untouched; back on Today it returns and the conversation is intact. Gym Coach bubble and the AI-job bubble unchanged. Failed 5 cases before the fix | — |
+| 3 | 05 | Impl | IMPLEMENTED & VERIFIED (headless) | With the bar collapsed, dragging the bubble shows a thin theme-accent outline of the real pill (`.coachpill.cghost.sunk`) from the first moment, above the bar, brighter + a soft ring when close enough to let go; it follows the current layout and safe area (re-measured on resize), is not interactive, and is removed on release, cancel, hashchange or dock. Bar up: the earlier frosted ghost behaves as before | Owner: look at the outline style on a phone |
 | 4 | 27 | Impl | NOT STARTED | Planner day pill `dayPillHtml()` js/today.js; skip `skipGymDay()` wire/06 | confirmed rules |
 | 5 | 12 | Impl | NOT STARTED | Hub muscle sets `ghMuscleSets()` js/gym.js | primary-only (Q31) |
 | 6 | 22 | Impl | NOT STARTED | Log Food window, wire/06 + today.js | — |
@@ -194,7 +195,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 75 | 30 | Impl | NOT STARTED | `js/gym-share.js` | — |
 | 76 | 29 | Impl | NOT STARTED | — | — |
 
-Count (before Patch 02): 75 NOT STARTED (2 of them audited), 1 DEFERRED (#39). Nothing is marked done.
+Count: 69 NOT STARTED (2 of them audited), 6 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #35, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
 
 ## Patch 00 handoff
 
@@ -239,4 +240,15 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **Tests:** `node tools/caret-e2e.js` → all ok (4 fail on the pre-patch code).
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Nuances for the owner:** (1) Your note says "whenever the user presses"; per your Q24 answer the caret goes to the end on the first press/focus only, and after that you can move it yourself. (2) Number boxes (weights, kcal…) are not changed: browsers give no caret there. If you want it, say so and those would need to become text boxes with a decimal keypad. (3) Settings search and Exercise picker already had their own X, left as is. (4) Search boxes added later should use `<div class="logfX">`.
-**Next eligible:** 04 (needs 03), 05 (needs 01 + 02), 06, 13, 34, 36, 41.
+**Next eligible:** 06, 13, 34, 36, 41 (04 and 05 are already merged).
+
+## Patch 05 handoff (2026-11-29, branch `claude/busy-edison-y8pht1`)
+
+**IDs:** 1, 2, 3 — all IMPLEMENTED & VERIFIED in headless Chromium (no real-phone test).
+**Prerequisites:** 01 merged (PR 176). **02 has no entry in this tracker and was not run**; Patch 05 does not depend on its code (fixed headers / planner chrome), so I continued and flag it. Please confirm 02 is done or dispatch it.
+**Changed files:** `js/coach.js` (`ghostGeo()` / `ghostStart()` / `ghostEnd()` / `pillPlace()` / `closed()` / resize + hashchange), `js/platform/ai.js` (`inLib()`, `areaSync()`), `css/theme.css` (ghost exempt from the sink rule; `.cghost.sunk` outline), `tools/coach-dock-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `docs/architecture/module-map.md`, `docs/architecture/test-map.md`.
+**Live wiring:** the bubble's drag helper (`AI.drag` in `bubble()`) calls `ghostStart/ghostMove/ghostEnd`; `areaSync()` runs on every hashchange and when a bubble is created or its chat closes.
+**Tests:** `node tools/coach-dock-e2e.js` → 39 ok (fails on the pre-patch code: outline invisible/behind the bar, pill stuck behind the bar, Food Library pages for #2); `node tools/check.js --boot --strict` → exit 0, all checks pass (incl. coach docking e2e 39, nav 29, bento 44, picker 81, food coach 250 + 37).
+**No saved-data change, no migration.** Rollback = revert the commit.
+**Limitations / decisions:** (1) Real touch, safe-area insets and haptics not tested. (2) Docking with the bar collapsed ends the collapsed state (the bar expands and the pills rise) — chosen so the pill is visible without expanding it by hand; scrolling the food log down collapses it again. (3) The outline also hides while the Food Coach chat is open, as before. (4) Gym Coach bubble untouched except that it shares the dock fix.
+**Next eligible:** 03, 06, 13, 18 (needs 10 too), 31, 34, 36, 41.

@@ -30,8 +30,10 @@ const AI = (() => {
   const AREA = { today: 'food', food: 'food', gym: 'gym', fridge: 'kitchen', profile: 'profile' };
   const areaNow = () => { const h = location.hash.slice(1) || 'today'; if(h === 'fridge' || h === 'groc') return 'kitchen';   // Inventory / Groceries keep their own area inside the Food Library
     return AREA[typeof tabOf === 'function' ? tabOf(h) : 'today'] || 'food'; };
-  function areaSync(){ const a = areaNow();
-    document.querySelectorAll('.aibub[data-area]').forEach(b => { const away = b.dataset.area !== a; if(away === b.classList.contains('away')) return;
+  // Patch 05 (#2): the Food Coach bubble (data-nolib) is also hidden on every Food Library page; its chat and spot stay, it fades back on Today. A bubble whose chat is open (_home) stays.
+  const inLib = () => { const h = location.hash.slice(1) || 'today'; return typeof tabOf === 'function' && tabOf(h) === 'food'; };
+  function areaSync(){ const a = areaNow(), lib = inLib();
+    document.querySelectorAll('.aibub[data-area]').forEach(b => { const away = b.dataset.area !== a || (!!b.dataset.nolib && lib && !b._home); if(away === b.classList.contains('away')) return;
       b.classList.toggle('away', away); b.classList.toggle('back', !away); }); }
   addEventListener('hashchange', areaSync);
   const ROBOT_DEFS = '<g id="rEars"><rect x="9" y="84" width="11" height="22" rx="5" fill="#cfd3d7" stroke="#0f1113" stroke-width="4"/><rect x="100" y="84" width="11" height="22" rx="5" fill="#cfd3d7" stroke="#0f1113" stroke-width="4"/></g>'
