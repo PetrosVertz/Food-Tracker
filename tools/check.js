@@ -645,88 +645,46 @@ async function boot() {
   if (errs.length) [...new Set(errs)].forEach(e => fail('start-up: ' + e)); else ok('boot: app starts with no errors (dark + light)');
 }
 
-// Food Coach 2.0 end to end in the browser with a fake Gemini (--boot only: it needs Playwright)
-function coachE2E() {
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/food-coach-e2e.js'), ...(STRICT ? ['--strict'] : [])], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('food coach e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/food-coach-e2e.js); ' + ((out.match(/^speed[^\n]*/m) || [''])[0])); }
-  catch (e) { fail('food coach e2e: tools/food-coach-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Browser end-to-end files (--boot only: they need Playwright). Each one starts its own server (port 0) and browser, so they can run side by side:
+// CHECK_JOBS at a time (default: the number of CPUs, at most 4). Results are printed in this list's order, whatever finishes first.
+// A new browser test: add one row here (food-coach and bento also get --strict).
+const E2E = [
+  { f: 'tools/food-coach-e2e.js', ok: 'food coach e2e', fail: 'food coach e2e', strict: true, t: 240000, failOnly: true, extra: out => '; ' + ((out.match(/^speed[^\n]*/m) || [''])[0]) },
+  { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },
+  { f: 'tools/ach-e2e.js', ok: 'achievements e2e', fail: 'achievements e2e', strict: false, t: 240000 },
+  { f: 'tools/bento-e2e.js', ok: 'bento homes e2e', fail: 'bento homes e2e', strict: true, t: 240000 },
+  { f: 'tools/nav-e2e.js', ok: 'bottom bar e2e', fail: 'bottom bar e2e', strict: false, t: 240000 },
+  { f: 'tools/drop-fd-e2e.js', ok: 'failure drop (FD) + failure prefill e2e', fail: 'failure drop e2e', strict: false, t: 240000 },
+  { f: 'tools/caret-e2e.js', ok: 'caret + clear-search e2e', fail: 'caret + clear-search e2e', strict: false, t: 240000 },
+  { f: 'tools/logfood-e2e.js', ok: 'Log Food layout + draft e2e', fail: 'Log Food layout + draft e2e', strict: false, t: 240000 },
+  { f: 'tools/foodqty-e2e.js', ok: 'Log Food quantity editor e2e', fail: 'Log Food quantity editor e2e', strict: false, t: 240000 },
+  { f: 'tools/selection-e2e.js', ok: 'Log Food selection + bubbles e2e', fail: 'Log Food selection + bubbles e2e', strict: false, t: 240000 },
+  { f: 'tools/food-inset-e2e.js', ok: 'Food card top inset e2e', fail: 'Food card top inset e2e', strict: false, t: 120000 },
+  { f: 'tools/fillmacros-e2e.js', ok: 'Fill My Macros grey bars + next-day cleanup e2e', fail: 'Fill My Macros grey bars + next-day cleanup e2e', strict: false, t: 180000 },
+  { f: 'tools/resume-e2e.js', ok: 'live workout reopen e2e', fail: 'live workout reopen e2e', strict: false, t: 240000 },
+  { f: 'tools/hist-edit-e2e.js', ok: 'edit past workout e2e', fail: 'edit past workout e2e', strict: false, t: 240000 },
+  { f: 'tools/tpl-del-e2e.js', ok: 'workout QR + template delete e2e', fail: 'workout QR + template delete e2e', strict: false, t: 240000 },
+  { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },
+  { f: 'tools/tpl-editor-e2e.js', ok: 'workout template editor e2e', fail: 'workout template editor e2e', strict: false, t: 240000 },
+  { f: 'tools/coach-dock-e2e.js', ok: 'coach docking e2e', fail: 'coach docking e2e', strict: false, t: 240000 },
+  { f: 'tools/set-memory-e2e.js', ok: 'set memory e2e', fail: 'set memory e2e', strict: false, t: 240000 },
+  { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },
+  { f: 'tools/muscle-sets-e2e.js', ok: 'muscle sets e2e', fail: 'muscle sets e2e', strict: false, t: 240000 },
+  { f: 'tools/uni-e2e.js', ok: 'unilateral e2e', fail: 'unilateral e2e', strict: false, t: 240000 },
+  { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
+  { f: 'tools/chrome-e2e.js', ok: 'fixed page chrome e2e', fail: 'fixed page chrome e2e', strict: false, t: 240000 },
+];
+function e2eAll() {
+  const { execFile } = require('child_process'), jobs = Math.max(1, +process.env.CHECK_JOBS || Math.min(4, require('os').cpus().length));
+  const run = x => new Promise(res => { const t0 = Date.now();
+    execFile(process.execPath, [path.join(root, x.f), ...(x.strict && STRICT ? ['--strict'] : [])], { timeout: x.t, maxBuffer: 64 << 20 }, (err, stdout) => res({ err, out: String(stdout || ''), s: (Date.now() - t0) / 1000 })); });
+  const res = new Array(E2E.length); let next = 0;
+  const worker = async () => { while (next < E2E.length) { const i = next++; res[i] = await run(E2E[i]); } };
+  return Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, worker)).then(() => E2E.forEach((x, i) => { const r = res[i];
+    if (!r.err) ok(`${x.ok}: ${(r.out.match(/^ok /gm) || []).length} browser cases pass (${x.f})${x.extra ? x.extra(r.out) : ''} · ${r.s.toFixed(0)} s`);
+    else fail(`${x.fail}: ${x.f}${r.err.killed ? ` (stopped after ${x.t / 1000} s)` : ''}\n` + (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL') || (!x.failOnly && /Error/.test(l))).join('\n')); }));
 }
-// Exercise Picker V27 + Create Custom Exercise end to end in the browser (--boot only)
-function pickerE2E() {
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/expick-e2e.js')], { stdio: 'pipe', timeout: 300000 }).toString();
-    ok('exercise picker e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/expick-e2e.js)'); }
-  catch (e) { fail('exercise picker e2e: tools/expick-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-}
-// 0.8 bento homes + My Food Log (--boot only)
-function bentoE2E() {
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/ach-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('achievements e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/ach-e2e.js)'); }
-  catch (e) { fail('achievements e2e: tools/ach-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/bento-e2e.js'), ...(STRICT ? ['--strict'] : [])], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('bento homes e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/bento-e2e.js)'); }
-  catch (e) { fail('bento homes e2e: tools/bento-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/nav-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('bottom bar e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/nav-e2e.js)'); }
-  catch (e) { fail('bottom bar e2e: tools/nav-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/drop-fd-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('failure drop (FD) + failure prefill e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/drop-fd-e2e.js)'); }
-  catch (e) { fail('failure drop e2e: tools/drop-fd-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/caret-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('caret + clear-search e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/caret-e2e.js)'); }
-  catch (e) { fail('caret + clear-search e2e: tools/caret-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/logfood-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('Log Food layout + draft e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/logfood-e2e.js)'); }
-  catch (e) { fail('Log Food layout + draft e2e: tools/logfood-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/foodqty-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('Log Food quantity editor e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/foodqty-e2e.js)'); }
-  catch (e) { fail('Log Food quantity editor e2e: tools/foodqty-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/selection-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('Log Food selection + bubbles e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/selection-e2e.js)'); }
-  catch (e) { fail('Log Food selection + bubbles e2e: tools/selection-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/food-inset-e2e.js')], { stdio: 'pipe', timeout: 120000 }).toString();
-    ok('Food card top inset e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/food-inset-e2e.js)'); }
-  catch (e) { fail('Food card top inset e2e: tools/food-inset-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/fillmacros-e2e.js')], { stdio: 'pipe', timeout: 180000 }).toString();
-    ok('Fill My Macros grey bars + next-day cleanup e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/fillmacros-e2e.js)'); }
-  catch (e) { fail('Fill My Macros grey bars + next-day cleanup e2e: tools/fillmacros-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/resume-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('live workout reopen e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/resume-e2e.js)'); }
-  catch (e) { fail('live workout reopen e2e: tools/resume-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/hist-edit-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('edit past workout e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/hist-edit-e2e.js)'); }
-  catch (e) { fail('edit past workout e2e: tools/hist-edit-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/tpl-del-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('workout QR + template delete e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/tpl-del-e2e.js)'); }
-  catch (e) { fail('workout QR + template delete e2e: tools/tpl-del-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/lib-sections-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('workout library sections e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/lib-sections-e2e.js)'); }
-  catch (e) { fail('workout library sections e2e: tools/lib-sections-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/tpl-editor-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('workout template editor e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/tpl-editor-e2e.js)'); }
-  catch (e) { fail('workout template editor e2e: tools/tpl-editor-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/coach-dock-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('coach docking e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/coach-dock-e2e.js)'); }
-  catch (e) { fail('coach docking e2e: tools/coach-dock-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/set-memory-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('set memory e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/set-memory-e2e.js)'); }
-  catch (e) { fail('set memory e2e: tools/set-memory-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/strength-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('strength data e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/strength-e2e.js)'); }
-  catch (e) { fail('strength data e2e: tools/strength-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/muscle-sets-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('muscle sets e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/muscle-sets-e2e.js)'); }
-  catch (e) { fail('muscle sets e2e: tools/muscle-sets-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/uni-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('unilateral e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/uni-e2e.js)'); }
-  catch (e) { fail('unilateral e2e: tools/uni-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/wtitle-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('workout title + Kg/Reps e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/wtitle-e2e.js)'); }
-  catch (e) { fail('workout title + Kg/Reps e2e: tools/wtitle-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/chrome-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
-    ok('fixed page chrome e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/chrome-e2e.js)'); }
-  catch (e) { fail('fixed page chrome e2e: tools/chrome-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
-}
-aiTests().then(() => process.argv.includes('--boot') ? boot().then(coachE2E).then(pickerE2E).then(bentoE2E) : null).then(() => {
+aiTests().then(() => process.argv.includes('--boot') ? boot().then(e2eAll) : null).then(() => {
   const partial = !process.argv.includes('--boot') ? ' (browser checks not run: add --boot)' : '';
   console.log(fails ? `\n${fails} problem(s) to fix.` : '\nAll checks passed.' + partial);
   process.exit(fails ? 1 : 0);

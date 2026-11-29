@@ -3,8 +3,8 @@
 | Command | Time* | Covers |
 |---|---|---|
 | `node tools/check.js` | ~7 s | syntax, offline file list, version/cache, strings EN+GR, ids, exercise library + search, QR, rank (live + v2 off), stats, rank plates, Food Coach meals, **store/import** (`tools/store-test.js`), **service worker** (`tools/sw-test.js`), **AI provider + deadline** (fake clock), docs map paths |
-| `node tools/check.js --boot` | ~15 s | the above + app starts with no errors (dark + light, every tab) + **real import in the browser** (same file twice, odd text, half-failed write) |
-| `node tools/check.js --boot --strict` | ~15 s | same, but a missing browser is a FAIL. **This is the release / CI gate** (`.github/workflows/check.yml`) |
+| `node tools/check.js --boot` | ~4 min | the above + app starts with no errors (dark + light, every tab) + **real import in the browser** (same file twice, odd text, half-failed write) |
+| `node tools/check.js --boot --strict` | ~4 min | same, but a missing browser is a FAIL. **This is the release / CI gate** (`.github/workflows/check.yml`). The browser test files (`E2E` list in check.js) run 4 at a time (`CHECK_JOBS=1` = one by one, for a flaky-looking failure); each result line shows its seconds |
 | `node tools/store-test.js` | <1 s | Store + Backup only (fast loop while working on storage) |
 | `node tools/sw-test.js` | <1 s | sw.js offline/update rules |
 | `node tools/ach-test.js` | <1 s | the 44 achievement rules on fake histories (60 s vs 61 s, DST, exactly 42, missing L/R, unordered sets, comebacks, Perfect Attendance targets) |
