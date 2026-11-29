@@ -156,7 +156,7 @@ const S = {
  recent:['Recent','Πρόσφατα'], leftovers:['leftovers','περισσεύματα'],
  nothingLogged:['<b>Nothing logged yet</b>Tap Log Food after you eat. Search, then the plus button logs your usual amount in one tap.','<b>Δεν έχεις καταγράψει τίποτα</b>Πάτα Καταγραφή αφού φας. Ψάξε και το κουμπί συν καταγράφει τη συνηθισμένη ποσότητα με ένα πάτημα.'],
  ateAt:['Eaten at','Ώρα'], alsoLog:['Also Add to My Food Log','Πρόσθεσέ το και στο Ημερολόγιο Φαγητού'], takeFromFridge:['Take it out of the fridge ({s} there)','Βγάλ’ το από το ψυγείο (υπάρχουν {s})'],
- logged:['Logged {n}','Καταγράφηκε: {n}'], copiedDay:['Copied {n} items from yesterday','Αντιγράφηκαν {n} από χθες'], nothingYesterday:['Nothing logged yesterday','Δεν υπάρχει τίποτα από χθες'],
+ logged:['Logged {n}','Καταγράφηκε: {n}'], loggedN:['Logged {n} · {k} kcal','Καταγράφηκαν {n} · {k} kcal'], lwDiscarded:['Nothing added ({n} discarded)','Δεν προστέθηκε τίποτα ({n} απορρίφθηκαν)'], copiedDay:['Copied {n} items from yesterday','Αντιγράφηκαν {n} από χθες'], nothingYesterday:['Nothing logged yesterday','Δεν υπάρχει τίποτα από χθες'],
  needAmount:['Type an amount','Γράψε ποσότητα'],
  // windows
  winPre:['Pre-workout','Πριν την προπόνηση'], winPost:['Post-workout','Μετά την προπόνηση'], winMorning:['Morning','Πρωί'], winMidday:['Midday','Μεσημέρι'], winEvening:['Evening','Βράδυ'], winWorkout:['Workout','Προπόνηση'],
@@ -537,7 +537,7 @@ Object.assign(S, {
   logAInfo: ['Info', 'Πληροφορίες'], logALock: ['Lock', 'Κλείδωμα'], logATime: ['Time taken', 'Ώρα λήψης'], logATakeRm: ['Remove', 'Αφαίρεση'],
   logAPrevDay: ['Previous day', 'Προηγούμενη μέρα'], logANextDay: ['Next day', 'Επόμενη μέρα'],
   logAPrevMonth: ['Previous month', 'Προηγούμενος μήνας'], logANextMonth: ['Next month', 'Επόμενος μήνας'],
-  logAAmount: ['Amount', 'Ποσότητα'], logAScan: ['Scan a barcode', 'Σάρωση barcode'], logATrack: ['Food Library', 'Βιβλιοθήκη Τροφίμων'],
+  logAAmount: ['Amount', 'Ποσότητα'], logAScan: ['Scan a barcode', 'Σάρωση barcode'],
   // ==== end log ====
   // ==== branch: foods (new My Foods & Search text goes on the lines below) ====
   cookSuggest: ['Suggest a Recipe', 'Πρότεινέ μου συνταγή'], cookOwn: ['My Own Recipe', 'Δική μου συνταγή'],
