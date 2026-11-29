@@ -677,6 +677,9 @@ function bentoE2E() {
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/logfood-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('Log Food layout + draft e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/logfood-e2e.js)'); }
   catch (e) { fail('Log Food layout + draft e2e: tools/logfood-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
+  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/food-inset-e2e.js')], { stdio: 'pipe', timeout: 120000 }).toString();
+    ok('Food card top inset e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/food-inset-e2e.js)'); }
+  catch (e) { fail('Food card top inset e2e: tools/food-inset-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/resume-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('live workout reopen e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/resume-e2e.js)'); }
   catch (e) { fail('live workout reopen e2e: tools/resume-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
