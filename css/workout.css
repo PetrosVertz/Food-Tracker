@@ -1026,6 +1026,11 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .setrow.fd,.herow.fd{--fdbg:#2d2158}
 :root[data-theme="light"] .setrow.fd,:root[data-theme="light"] .herow.fd{--fdbg:#e3daff}
 .setrow.fd .snum.tb,.setrow.done.fd .snum.tb,:root[data-theme="light"] .setrow.done.fd .snum.tb{background:var(--fdbg);border-color:var(--t-fail);color:var(--t-fail);font-size:13px}
+/* Patch 11: Strength by Muscle period chooser and a small frame around each graph (the faint fill is drawn in the SVG) */
+.sbmper{margin-top:var(--s3)}
+.sbmlist .sbmrow{grid-template-columns:minmax(0,1fr) 112px 78px;min-height:64px}
+.sbmlist .sbmspark{width:112px;height:44px;border:1.5px solid var(--t-line);border-radius:10px;box-sizing:border-box;overflow:hidden}
+.sbmbig .sbmchart{border:1.5px solid var(--t-line);border-radius:16px;box-sizing:border-box;overflow:hidden}
 
 /* Patch 10 (#25): Edit Past Workout (index.html #ovHistEdit, drawn by js/gym.js › drawHistEdit()) */
 #ovHistEdit .herow2{display:grid;grid-template-columns:1fr 96px;gap:var(--s2)}

@@ -30,7 +30,7 @@ function exIcon(x, size){
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
   return sessions.filter(s => s.id !== excludeId).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
-    const work = x.sets.filter(st => st.done && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
+    const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
     return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
@@ -1315,8 +1315,9 @@ function ghStats(){ const out = [], wv = ghWeekVol(), a = wv.slice(0, 4).reduce(
   if(a > 0 && b > 0) out.push({ key: 'vol', num: sbmPct(vp), sub: t('ghVol'), dir: vdir });
   const done = sessions.slice().sort((x, y) => String(y.start).localeCompare(String(x.start)));
   for(const s of done){ const pr = (s.prs || []).filter(p => p.kind === 'w' && +p.w > 0).pop(); if(pr){ out.push({ key: 'pr', dir: 'up', num: `${fmt(bwOut(pr.w))} ${bwU()}`, sub: t('ghPr', { n: exName(pr.exId), r: pr.r }) }); break; } }
+  // best lift: completed sets only (Patch 11, #30); warm-ups are type 'W' (no set has a 'warm' field), a skipped side was not lifted
   let best = null; sessions.forEach(s => (s.exercises || []).forEach(x => { if(isCardio(x.exId) || exById(x.exId).e === 'bodyweight') return;
-    (x.sets || []).forEach(st => { if(st.done === false || st.warm) return; const w = +st.w || 0; if(w > 0 && (!best || w > best.w)) best = { w, r: +st.r || 0, id: x.exId }; }); }));
+    (x.sets || []).forEach(st => { if(!st.done || st.skip || st.type === 'W') return; const w = +st.w || 0; if(w > 0 && (!best || w > best.w)) best = { w, r: +st.r || 0, id: x.exId }; }); }));
   if(best) out.push({ key: 'best', dir: 'up', num: `${fmt(bwOut(best.w))} ${bwU()}`, sub: t('ghBest', { n: exName(best.id), r: best.r }) });
   if(sessions.length >= GH_MIN){ const m = sbmMuscles().map(sbmStat).filter(x => x && x.pct !== undefined && x.pct > 0).sort((x, y) => y.pct - x.pct)[0];
     if(m) out.push({ key: 'mus', dir: 'up', num: sbmPct(m.pct), sub: t('ghMus', { n: m.name }) }); }

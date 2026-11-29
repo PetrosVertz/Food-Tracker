@@ -220,7 +220,7 @@ holdButton($('sesFinish'), 800, 'holdEnd', () => finishWorkout());
 async function finishWorkout(auto){
   if(!active) return false;
   if(sessions.some(s => s.id === active.id)){ liveDropSaved(); return true; }   // Patch 09: already in past workouts (closed mid-save): never a second copy
-  if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && s.w !== '' && s.r !== ''){ s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done
+  if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && !s.skip && s.w !== '' && s.r !== ''){ s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done
   const doneSets = active.exercises.flatMap(x => x.sets.filter(s => s.done));
   if(!doneSets.length){ if(!auto) toast(t('noSets')); return false; }
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
@@ -399,7 +399,9 @@ $('gProgV').addEventListener('click', e => { const c = e.target.closest('[data-s
 $('dRec').addEventListener('click', e => { if(e.target.closest('[data-gorec]')){ ui.gtab = 'rec'; saveUI(); go('gym'); } });
 
 // Progress: folds; weight chart Day / Week / Month
-$('gProgV').addEventListener('click', e => { const b = e.target.closest('[data-sbm]'); if(b) openSbm(b.dataset.sbm); });   // Refinements #7: a muscle row opens its bigger chart
+$('gProgV').addEventListener('click', e => { const pb = e.target.closest('[data-sbmp]');   // Patch 11: the period of the % (1 / 3 / 6 / 12 months, 0 = all time)
+  if(pb){ Phone.haptic(); settings.sbmPeriod = +pb.dataset.sbmp; Store.save('settings', settings); renderProgress(); return; }
+  const b = e.target.closest('[data-sbm]'); if(b) openSbm(b.dataset.sbm); });   // Refinements #7: a muscle row opens its bigger chart
 if('wtMode' in ui){ delete ui.wtMode; saveUI(); }   // Refinements #7: the Day / Week / Month choice is gone, the chart picks its own level
 
 // long press to reorder exercises (workout editor + live workout)
