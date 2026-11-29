@@ -176,6 +176,9 @@ html.pwa .rail{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(24px,calc(env
 .hbar em b{font-weight:var(--w-bold)}
 .hbar em.inv{color:var(--t-bar-ink);transition:clip-path .35s cubic-bezier(.2,.9,.25,1)}
 .mrow.hero.hit .hbar i{background:var(--t-done)!important} .mrow.hero.red .hbar i{background:var(--t-danger)!important}
+/* Patch 26 (#63): grey 'would land here' part from the waiting Fill My Macros cards; it sits under the real fill, never in the numbers */
+.hbar .hproj{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--t-muted) 55%,var(--t-track));transition:width .35s cubic-bezier(.2,.9,.25,1)}
+@media (prefers-reduced-motion:reduce){.hbar .hproj{transition:none}}
 #dEatenFold>summary{font-size:var(--fs-title);font-weight:var(--w-bold);letter-spacing:-.4px;margin:var(--s2) 0 var(--s3)}
 #dEatenFold>summary small{font-size:var(--fs-body);font-weight:var(--w-reg);color:var(--t-muted)}
 #dLog{display:flex;flex-direction:column;gap:var(--s2)}
