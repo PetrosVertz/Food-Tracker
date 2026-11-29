@@ -1114,9 +1114,10 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 
 /* Patch 21 (#61): Saved + Past Workouts are always open, each a window of about three rows that scrolls on its own (swipe-delete keeps horizontal; vertical is the list's) */
 #gTplV .libsec{margin-top:14px}
-#gTplV .libh{display:flex;align-items:center;gap:var(--s2);padding:0 4px 2px}
-#gTplV .libh b{flex:1;font-size:16px}
-#gTplV .libh .fn{font-size:12px;color:var(--muted);padding:2px var(--s2);border-radius:999px;background:rgba(255,255,255,.06)}
+#gTplV .libh{display:flex;align-items:center;gap:8px;padding:0 4px 2px}
+#gTplV .libh b{font-size:16px}
+#gTplV .libh .fn{font-size:14px;color:var(--muted);padding:0;background:none;border-radius:0}   /* count: a faint dot, then the number (no circled pill) */
+#gTplV .libh .fn::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--t-text);opacity:.3;margin-right:8px;vertical-align:middle}
 #gTplV .libscroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
 #gTplV .libscroll .list{margin-top:6px}
 #gTplV .libscroll.more{max-height:340px}   /* fallback; libFit() (js/gym.js) sets the real height = first three rows */
