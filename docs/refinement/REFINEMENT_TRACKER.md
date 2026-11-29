@@ -14,6 +14,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 00 | 2026-11-29 | `claude/sleepy-volta-e2lcho` (package install + audit, no app code changed) | AUDIT COMPLETE | Package V4.1 installed (104 files, SHA-256 `d4cf8a53…bfa7`), baseline below |
 | 01 | 2026-11-29 | `claude/serene-rubin-ugfhj9` (merged, PR 176) | IMPLEMENTED, headless-verified | #35 hardened (exact symptom not reproduced), #56 root cause reproduced + fixed, #57 fixed. Handoff at the end of this file |
 | 02 | 2026-11-29 | `claude/kind-galileo-gibxkx` (not committed until the owner asks) | IMPLEMENTED, headless-verified | #26 + #62 done with one shared CSS pattern, no logic change. Handoff at the end of this file |
+| 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 is NOT STARTED in this tracker** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -128,13 +129,13 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 11 | 07 | Impl | NOT STARTED | Reference image bundled; L/R pairs `Lat.newPair` | — |
 | 12 | 07 | Impl | NOT STARTED | `makeUni()` toggle per card, no per-exercise memory found | — |
 | 13 | 16 | Impl | NOT STARTED | — | — |
-| 14 | 04 | Impl | NOT STARTED | Picker `js/expick.js` (`.pksearching`) | — |
+| 14 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Visible back button `#pkSBack` beside the search box while typing (`.pksearching`); it runs the existing `pkBack()` (clear search, keep filters / Select mode, picker stays open). `tools/expick-e2e.js` case 17 | Owner: confirm on a phone with the real keyboard |
 | 15 | 14 | Prototype | NOT STARTED | — | approval |
 | 16 | 13 | Prototype | NOT STARTED | — | prototype only |
 | 17 | 16 | Impl | NOT STARTED | — | — |
 | 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
 | 19 | 43 | Prototype | NOT STARTED | — | prototype only |
-| 20 | 04 | Impl | NOT STARTED | — | — |
+| 20 | 04 | Impl | IMPLEMENTED & VERIFIED (headless, synthetic pointer events) | `.pkcard:active` (fired on every touch, even a swipe) replaced by `.pkcard.pr`, set by `pkPress()` (js/expick.js) only 70 ms after pointer-down and dropped on movement > 8 px, scroll or pointercancel; a moved/cancelled pointer never picks (`PK.moved`). Long press + Select mode untouched. Cases 17 | Not tested with a real finger / 120 Hz; owner to try rapid swipes on the phone |
 | 21 | 08 | Impl | NOT STARTED | Type cycle wire/04 (`data-type`); inheritance to verify | — |
 | 22 | 36 | Impl | NOT STARTED | `gcChangeCard()` js/gym.js | — |
 | 23 | 37 | Impl | NOT STARTED | `GymIntel.recovery()` / Athlete OS context | — |
@@ -168,7 +169,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 51 | 24 | Impl | NOT STARTED | — | — |
 | 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
 | 53 | 03 | Impl | NOT STARTED | Caret set only in 3 places (excustom.js, wire/07, wire/08) | — |
-| 54 | 04 | Impl | NOT STARTED | — | — |
+| 54 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Exercise picker already cleared the search on pick (`pkFinish()`) — VERIFIED EXISTING. Food: Log Food search (`lwAdd()` js/today.js) did not clear — now clears at the logged commit, not on opening the amount editor; ingredient search (`pickIng`) already starts empty on reopen. Cases 17–18 | Food Library / Fridge / Shop searches are not selection pickers, not changed; clear **X** button is Patch 03 |
 | 55 | 03 | Impl | NOT STARTED | ≥8 `type="search"` inputs in index.html, no shared clear button | — |
 | 56 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: the Food Library home decides "fits (no scroll) / scrolls" only on route + window resize (`bentoFit()` js/ui.js). If a tile grows later (late fonts, Greek, larger text, rotating stat) the page stayed locked and the last tile (My Fridge) sat 77–194 px behind the bottom bar with no way to scroll. Fix: a ResizeObserver on `#fBento` and its tiles re-runs `bentoFit()`. Verified at 390×844, 390×700, 360×640, 320×568: page scrolls, last tile ends 10 px above the bar. **Not reproduced:** a hidden My Fridge on the Fridge page itself (its pills end 24 px above the bar at 320–844 wide) | Owner: if My Fridge is still hidden on a real phone, send the screen size / iOS Safari vs PWA |
 | 57 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Before: Create a Workout + Gym Coach spanned x 8–382 at 390 px (bar 16–374), up to 66 px over in Greek. Now: button reads "+ Create" (Greek: "Δημιουργία"; string `createShort`, full name kept as `aria-label`); `coach.js` › `pillPlace()` measures against the bar: slimmer padding (`body.pairtight`), then the coach pill shows only its robot face (`.cpmini`, name for screen readers + tooltip). 44 px tall, no text scaling. 24 cases (320–600 px, EN/GR, dark/light) fit. Same shared fit also fixes the Today pair (Log Food + Food Coach) in Greek | — |
@@ -208,6 +209,16 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Limitations / owner decisions:** (1) #35's exact symptom did not reproduce with clean taps; the two defects found were fixed, please confirm on your phone. (2) Real safe-area insets (notch / home bar) cannot be simulated headless; rail and pills use the existing `env(safe-area-inset-bottom)` formulas, unchanged. (3) Gym Coach shows only the robot face when the pair would not fit (smallest phones, Greek) — owner may prefer a different fallback. (4) Coach docking (Patch 05) not touched.
 **Next eligible:** 02 (needs 01), 03, 06, 13, 34, 36, 41.
+
+## Patch 04 handoff (2026-11-29, branch `claude/dazzling-fermi-mn4a8y`)
+
+**IDs:** 14, 20, 54 (statuses in the per-note table). **Prerequisite:** 03 is not done; nothing here needs its code, but the X clear button (#55) and caret rule (#53) are still missing, so "search clearing follows #54/#55" is only half covered (programmatic clear done, user X not).
+**Changed files:** `js/expick.js` (`pkPress()`, click guard, back-button wiring), `js/today.js` (`lwAdd()` clears `#lSearch`), `index.html` (`#pkSBack`), `css/workout.css` (`.pkcard.pr`, `.pksbk`), `tools/expick-e2e.js` (cases 17–18).
+**Live wiring:** `pkSetup()` (called from wire/04-gym.js) installs `pkPress`; `lwAdd()` is called from the Log Food row buttons in wire/03.
+**Tests:** `node tools/expick-e2e.js` → 91/91; `node tools/check.js` passes; `--boot --strict` result noted below.
+**No saved-data change.** Rollback = revert the commit.
+**Limitations:** pointer events were synthesised (no real touch / scroll gesture or phone keyboard); the new #20 checks were not run against the old code to prove they fail there. Select-mode picks from search keep the search text until Add (N) (that is when the commit happens).
+**Next eligible:** 03 (do it before 22/24/35), 02, 06, 13, 34, 36, 41.
 
 ## Patch 02 handoff (2026-11-29, branch `claude/kind-galileo-gibxkx`)
 
