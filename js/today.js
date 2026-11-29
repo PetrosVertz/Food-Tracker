@@ -155,10 +155,13 @@ function gapDays(){ const d = lastSessionDate(); return d ? -daysUntil(d) : null
 function macrosFor(per, amt){ const x = amt / 100; return { kcal: Math.round((per.kcal || 0) * x), p: r1((per.protein || 0) * x), c: r1((per.carbs || 0) * x), f: r1((per.fat || 0) * x),
   fib: r1((per.fiber || 0) * x), na: Math.round(naOf(per) * x), k: Math.round((per.potassium || 0) * x) }; }
 
-function logEntry(date, info, amt, time){
+function mkEntry(info, amt, time){
   const m = macrosFor(info.per, amt);
-  (dayLog[date] = dayLog[date] || []).push({ id: uid(), time: time || nowHM(), kind: info.meal ? 'meal' : 'food', refId: info.meal ? info.meal.id : info.food.id,
-    name: info.name, icon: info.icon, amt: r1(amt), unit: info.unit, kcal: m.kcal, p: m.p, c: m.c, f: m.f, fib: m.fib, na: m.na, k: m.k });
+  return { id: uid(), time: time || nowHM(), kind: info.meal ? 'meal' : 'food', refId: info.meal ? info.meal.id : info.food.id,
+    name: info.name, icon: info.icon, amt: r1(amt), unit: info.unit, kcal: m.kcal, p: m.p, c: m.c, f: m.f, fib: m.fib, na: m.na, k: m.k };
+}
+function logEntry(date, info, amt, time){
+  (dayLog[date] = dayLog[date] || []).push(mkEntry(info, amt, time));
   saveLog();
 }
 
@@ -277,7 +280,7 @@ function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
   return `${amt} · ${r.kcal} kcal`; }
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i;
   return `<div class="lrow ${open ? 'open' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${esc(lwSub(st))}</small></button>
-    <button class="lplus" type="button" data-lplus aria-label="${t('lwUsual')}">+</button></div>${open ? lwPanel(st) : ''}</div>`; }
+    <button class="lplus" type="button" data-lplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>${open ? lwPanel(st) : ''}</div>`; }
 function lwPanel(st){
   const r = lwCalc(st);
   return `<div class="lpn"><div class="lamt"><input class="lan" type="number" inputmode="decimal" step="any" min="0" value="${fmt(+st.n || 0)}" aria-label="${t('lwAmount')}">
@@ -297,22 +300,40 @@ function lwUpdate(row, st){ const r = lwCalc(st);
   const l = row.querySelector('.ldl'); if(l) l.textContent = lwUnitLbl(st, st.u);
   const mn = row.querySelector('.ldm'); if(mn) mn.innerHTML = lwMenu(st);
   row.querySelectorAll('[data-lck]').forEach(b => b.classList.toggle('on', +b.dataset.lck === st.ck)); }
+// Refinement Patch 22 (Q22): a food added in Log Food is only a DRAFT. Nothing reaches the diary, totals, fridge or
+// unit memory until Done (lwDone). Back discards the drafts.
 function lwAdd(st){
   const r = lwCalc(st); if(!(r.g > 0)){ toast(t('needAmount')); return; }
   let info = st.info;
   if(info.gen) info = fInfo_(saveGeneric(info.gen)); else if(info.online) info = fInfo_(saveOnlineFood(info.online));
   info = { ...info, per: lwPer(st) };
   const ref = lwRef(info), un = st.units[st.u].k;
-  if(un === 'g') ui.logGrams = { ...(ui.logGrams || {}), [ref]: true };   // once in grams, always grams
-  ui.logUnit = { ...(ui.logUnit || {}), [ref]: (ui.logGrams || {})[ref] ? 'g' : un };
-  if(st.cook) ui.logCook = { ...(ui.logCook || {}), [ref]: st.ck }; saveUI();
-  logEntry(curDay, info, r.g, daysUntil(curDay) === 0 ? nowHM() : '13:00');
-  const list = dayLog[curDay], added = list[list.length - 1];
-  const key = info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null, stock = key ? (key.foodId ? stockOf(key.foodId) : mealStock(key.mealId)) : 0;
-  let extra = ''; if(key && stock > 0){ const x = takeFromFridge(key, r.g); if(x && x.added) extra = ' ' + t('toList'); }
-  LW.added.push(added); LW.open = null; if($('lSearch').value){ $('lSearch').value = ''; clearTimeout(LOGON.timer); }   // 0.8.2 #54: the food is logged, so the search starts fresh
-  lwChips(); renderAll(); drawLog();
-  toast(t('logged', { n: info.name }) + ` · ${added.kcal} kcal` + extra, t('undo'), () => { dayLog[curDay] = (dayLog[curDay] || []).filter(x => x !== added); LW.added = LW.added.filter(x => x !== added); saveLog(); lwChips(); renderAll(); });
+  const added = mkEntry(info, r.g, daysUntil(curDay) === 0 ? nowHM() : '13:00');
+  LW.meta = LW.meta || {};
+  LW.meta[added.id] = { ref, un, ck: st.cook ? st.ck : undefined, hasCook: !!st.cook, g: r.g,
+    key: info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null };
+  LW.added.push(added); LW.open = null; if($('lSearch').value){ $('lSearch').value = ''; clearTimeout(LOGON.timer); }   // the pick is in the basket, so the search starts fresh
+  lwChips(); drawLog();
+  Phone.haptic();
+}
+function lwDone(){
+  const day = curDay, list = LW.added.slice(), meta = LW.meta || {};
+  if(list.length){
+    let toList = false;
+    list.forEach(e => { const m = meta[e.id]; if(!m) return;
+      if(m.un === 'g') ui.logGrams = { ...(ui.logGrams || {}), [m.ref]: true };   // once in grams, always grams
+      ui.logUnit = { ...(ui.logUnit || {}), [m.ref]: (ui.logGrams || {})[m.ref] ? 'g' : m.un };
+      if(m.hasCook) ui.logCook = { ...(ui.logCook || {}), [m.ref]: m.ck };
+      const key = m.key, stock = key ? (key.foodId ? stockOf(key.foodId) : mealStock(key.mealId)) : 0;
+      if(key && stock > 0){ const x = takeFromFridge(key, m.g); if(x && x.added) toList = true; } });
+    saveUI();
+    dayLog[day] = (dayLog[day] || []).concat(list); saveLog();   // one write for the whole basket
+    renderAll();
+    const ids = new Set(list.map(z => z.id));
+    toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
+      () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
+  }
+  LW = { rows: {}, open: null, added: [] }; close('ovLog');
 }
 function lwChips(){ $('lAdded').innerHTML = LW.added.map(e => `<span class="lchip">${esc(bareName(e.name))} · ${e.kcal}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`).join('') +
   (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : ''); }
@@ -324,10 +345,9 @@ function comboKcal(c){ return Math.round(c.items.reduce((a, e) => a + (+e.kcal |
 function comboFromEntries(name, list){
   const c = { id: uid(), name: name.trim(), items: list.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'id' && k !== 'time'))), at: new Date().toISOString() };
   combos.unshift(c); saveCombos(); return c; }
-function logCombo(c){ const day = curDay, tm = daysUntil(day) === 0 ? nowHM() : '13:00', added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
-  dayLog[day] = (dayLog[day] || []).concat(added); saveLog(); LW.added.push(...added); lwChips(); renderAll(); drawLog();
-  toast(t('comboLogged', { n: c.name, k: comboKcal(c) }), t('undo'), () => { const ids = new Set(added.map(z => z.id)); dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); LW.added = LW.added.filter(z => !ids.has(z.id)); saveLog(); lwChips(); renderAll(); }); }
-const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">+</button></div>
+function logCombo(c){ const tm = daysUntil(day) === 0 ? nowHM() : '13:00', added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
+  LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
+const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>
   ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(bareName(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
 function drawLog(){
   const q = $('lSearch').value.trim();
@@ -1317,14 +1337,13 @@ function logCalWire(){
 
 // ---------- 0.7.3 Log Food: the X on an added chip removes that entry (with Undo) ----------
 function logChipRm(id){
-  const day = Object.keys(dayLog).find(d => (dayLog[d] || []).some(e => e.id === id)); if(!day) return;
-  const list = dayLog[day], i = list.findIndex(e => e.id === id), e = list[i], j = LW.added.findIndex(x => x.id === id);
-  list.splice(i, 1); if(j > -1) LW.added.splice(j, 1); saveLog(); lwChips(); renderAll();
-  toast(t('removedItem', { n: bareName(e.name) }), t('undo'), () => { (dayLog[day] = dayLog[day] || []).splice(i, 0, e); if(j > -1) LW.added.splice(j, 0, e); saveLog(); lwChips(); renderAll(); });
+  const j = LW.added.findIndex(x => x.id === id); if(j < 0) return;
+  LW.added.splice(j, 1); lwChips();   // a draft: nothing was saved, so nothing to undo
 }
 
 // ---------- Log Food sheet wiring (0.7.4.3: the pill beside Log Food is now the Food Coach pill, js/coach.js) ----------
 function logFabWire(){
-  $('ovLog').querySelector('.lwback').addEventListener('click', goBack);
+  $('ovLog').querySelector('.lwback').addEventListener('click', () => { const n = LW.added.length; if(n) toast(t('lwDiscarded', { n })); goBack(); });
+  $('lwDone').addEventListener('click', lwDone);
   $('lAdded').addEventListener('click', e => { const x = e.target.closest('[data-chiprm]'); if(x){ e.stopPropagation(); logChipRm(x.dataset.chiprm); } });
 }
