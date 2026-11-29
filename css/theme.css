@@ -641,6 +641,8 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .logfXb{position:absolute;right:6px;top:0;bottom:0;margin:auto 0;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--t-muted,var(--muted));cursor:pointer}
 .logfX .search ~ .logfXb{top:4px;bottom:10px}
 .logfX input:placeholder-shown ~ .logfXb{display:none}
+#fridgeView .logfX .search ~ .logfXb{top:0;bottom:var(--s3)}   /* Patch 03: fridge search has no top margin */
+.lwsearch .lwsw{flex:1;min-width:0}
 /* Light: the amber "choose a food" ingredient button sits on the darker page grey, so it needs a slightly deeper amber to read */
 :root[data-theme="light"] .ipick.unset{color:color-mix(in srgb,var(--c) 85%,#000)}
 /* ==== end foods ==== */

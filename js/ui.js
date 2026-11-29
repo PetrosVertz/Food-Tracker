@@ -923,3 +923,19 @@ function springTo(el, from, to, v, o){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return el.animate([keys[keys.length - 1], keys[keys.length - 1]], { duration: 1, fill: o.fill || 'none' });
   return el.animate(keys, { duration: T * 1000, easing: 'linear', fill: o.fill || 'none' });
 }
+
+// ---------- Refinement Patch 03 (#53): first tap/focus in a text / search box puts the caret after the last character ----------
+// Only the FIRST placement after focus is moved (the browser puts it at the tap point, so it is re-set once the tap ends); later taps/arrows are the user's.
+// Left alone: selections (select-all on focus, double-tap word), IME composition, readonly/disabled, number/date/time/range (the browser gives no caret there).
+const CARET_TYPES = /^(text|search|tel|url|email|password)$/;
+function caretEnd(el){ try{
+  if(!el || el.readOnly || el.disabled || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && CARET_TYPES.test(el.type)))) return;
+  if(el._cxComposing || el.selectionStart !== el.selectionEnd) return;
+  const n = el.value.length; if(el.selectionStart !== n) el.setSelectionRange(n, n);
+}catch(e){} }
+document.addEventListener('focusin', e => { const el = e.target; if(!el || !el.tagName) return; el._cxFresh = true; caretEnd(el); requestAnimationFrame(() => caretEnd(el));
+  clearTimeout(el._cxT); el._cxT = setTimeout(() => { el._cxFresh = false; }, 450); });
+['pointerup', 'mouseup', 'touchend'].forEach(ev => document.addEventListener(ev, e => { const el = e.target; if(el && el._cxFresh){ el._cxFresh = false; requestAnimationFrame(() => caretEnd(el)); } }, true));
+document.addEventListener('focusout', e => { if(e.target) e.target._cxFresh = false; });
+document.addEventListener('compositionstart', e => { e.target._cxComposing = true; }, true);
+document.addEventListener('compositionend', e => { e.target._cxComposing = false; }, true);
