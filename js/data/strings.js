@@ -1378,3 +1378,6 @@ Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (every
   heBadNum: ['Check the highlighted number.', 'Έλεγξε τον επισημασμένο αριθμό.'],
   heSaved: ['Workout updated.', 'Η προπόνηση ενημερώθηκε.'], heFail: ['Could not save. Nothing was changed.', 'Δεν αποθηκεύτηκε. Δεν άλλαξε τίποτα.']
 });
+Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
+  ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeW: ['Weekly', 'Εβδομαδιαία'], ghRangeA: ['All Time', 'Συνολικά'],
+  ghNoSetsW: ['No sets done this week', 'Κανένα σετ αυτή την εβδομάδα'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });

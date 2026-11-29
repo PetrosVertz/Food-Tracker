@@ -689,6 +689,9 @@ function bentoE2E() {
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/strength-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('strength data e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/strength-e2e.js)'); }
   catch (e) { fail('strength data e2e: tools/strength-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
+  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/muscle-sets-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
+    ok('muscle sets e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/muscle-sets-e2e.js)'); }
+  catch (e) { fail('muscle sets e2e: tools/muscle-sets-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/uni-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('unilateral e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/uni-e2e.js)'); }
   catch (e) { fail('unilateral e2e: tools/uni-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }

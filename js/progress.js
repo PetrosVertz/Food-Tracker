@@ -13,7 +13,7 @@
 // Colour: green = up this period, red = down, gray = within SBM_MIN_STEP or nothing to compare yet.
 const SBM_MIN_STEP = 0.01, SBM_PERIODS = [1, 3, 6, 12, 0];
 const SBM_PER_K = { 1: ['sbmPer1', 'sbmPerL1'], 3: ['sbmPer3', 'sbmPerL3'], 6: ['sbmPer6', 'sbmPerL6'], 12: ['sbmPer12', 'sbmPerL12'], 0: ['sbmPer0', 'sbmPerL0'] };   // chooser label, read-aloud name
-const SBM_SPARK_W = 112, SBM_SPARK_H = 44;   // the row graph (its frame is css .sbmspark)
+const SBM_SPARK_W = 96, SBM_SPARK_H = 32;   // the row graph (its frame is css .sbmspark)
 const SBM = { key: null };   // the muscle open in the bigger chart
 const sbmPeriod = () => { const v = settings && settings.sbmPeriod; return SBM_PERIODS.includes(v) ? v : 1; };
 // the start of the current period (local midnight on the 1st), null = all time
