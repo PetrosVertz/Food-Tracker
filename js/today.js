@@ -310,7 +310,8 @@ function lwAdd(st){
   const list = dayLog[curDay], added = list[list.length - 1];
   const key = info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null, stock = key ? (key.foodId ? stockOf(key.foodId) : mealStock(key.mealId)) : 0;
   let extra = ''; if(key && stock > 0){ const x = takeFromFridge(key, r.g); if(x && x.added) extra = ' ' + t('toList'); }
-  LW.added.push(added); LW.open = null; lwChips(); renderAll(); drawLog();
+  LW.added.push(added); LW.open = null; if($('lSearch').value){ $('lSearch').value = ''; clearTimeout(LOGON.timer); }   // 0.8.2 #54: the food is logged, so the search starts fresh
+  lwChips(); renderAll(); drawLog();
   toast(t('logged', { n: info.name }) + ` · ${added.kcal} kcal` + extra, t('undo'), () => { dayLog[curDay] = (dayLog[curDay] || []).filter(x => x !== added); LW.added = LW.added.filter(x => x !== added); saveLog(); lwChips(); renderAll(); });
 }
 function lwChips(){ $('lAdded').innerHTML = LW.added.map(e => `<span class="lchip">${esc(bareName(e.name))} · ${e.kcal}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`).join('') +
