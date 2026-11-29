@@ -232,7 +232,7 @@ Object.assign(S, {
  smFood:['Your post-workout window is open until {t}: ~{c} g carbs + 30–40 g protein.','Το παράθυρο μετά την προπόνηση είναι ανοιχτό ως τις {t}: ~{c} g υδατ. + 30–40 g πρωτεΐνη.'],
  noSets:['Log at least one set first','Κατέγραψε πρώτα τουλάχιστον ένα σετ'],
  restDayL:['Rest','Ξεκούραση'],
- planSaved:['Week saved','Η εβδομάδα αποθηκεύτηκε'], nEx:['{n} exercises','{n} ασκήσεις'], nEx1:['{n} exercise','{n} άσκηση'], lastDone:['last {d}','τελευταία {d}'],
+ planSaved:['Week saved','Η εβδομάδα αποθηκεύτηκε'], nEx:['{n} Exercises','{n} ασκήσεις'], nEx1:['{n} Exercise','{n} άσκηση'], lastDone:['last {d}','τελευταία {d}'],
  progNone:['<b>No workouts yet</b>Finish your first workout and your progress shows up here.','<b>Δεν υπάρχουν προπονήσεις</b>Ολοκλήρωσε την πρώτη σου και η πρόοδος θα εμφανιστεί εδώ.'],
  best:['best e1RM','καλύτερο e1RM'],
  breakT:['{n} days since your last workout','{n} μέρες από την τελευταία προπόνηση'],
