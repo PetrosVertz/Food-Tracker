@@ -818,6 +818,7 @@ Object.assign(S, {   // 0.7.10.7 Settings › Theme › Status Bar
 Object.assign(S, {   // Refinements: live workout bottom card, Exercise Settings tabs, Workout Done
   holdEnd: ['Hold To End Workout', 'Κράτα Για Τέλος Προπόνησης'], holdDiscard: ['Hold To Discard', 'Κράτα Για Απόρριψη'],
   sxHalf: ['Half Reps', 'Μισές'], sxNeg: ['Negatives', 'Αρνητικές'],   // the short titles beside the circles on a set
+  setMemL: ['Remembered From Last Time: {v}', 'Από Την Προηγούμενη Φορά: {v}'],   // Refinements #9: aria label of a grey remembered RIR / negatives / half reps value
   swipeAdd: ['Swipe To Add Exercise', 'Σύρε Για Νέα Άσκηση'], swipeNext: ['Swipe For Next Exercise', 'Σύρε Για Επόμενη Άσκηση'], smSaveTpl: ['Save As Workout', 'Αποθήκευση Ως Προπόνηση'],
   exsTabSocial: ['Social', 'Κοινωνικά'], exsTabButtons: ['Buttons', 'Κουμπιά'], exsTabSets: ['Sets', 'Σετ'], exsTabAlerts: ['Alerts', 'Ειδοποιήσεις'],
   // Petros: Exercise Settings for all exercises or each on its own, sections like the main Settings page, Machine (Coming Soon)

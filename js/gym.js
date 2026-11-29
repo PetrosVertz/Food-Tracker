@@ -113,6 +113,51 @@ function cardioRow(x, s, j){
 
 function newSet(type){ return { id: uid(), type: type || 'N', w: '', r: '', done: false }; }
 
+// ---------- Refinements #7 / #9: each set remembers its own last completed values (kg, reps, RIR, negatives, half reps, failure mark) ----------
+// A row's slot = warm-up / main set / drop stage, its number among those, and its side (L / R). The memory of a slot is that slot in the most
+// recent finished workout where it was completed, even an older one. Read only from saved workouts (never written back) and shown as grey draft
+// hints: nothing counts until the set is ticked, and an untouched hint is never saved. No memory for a slot: the set before it in this exercise
+// (as typed, or its own hint); the first set with no memory keeps the old hints (Gym Coach's suggestion). RIR 0 stays 0, a missing RIR stays missing.
+// Typed numbers only carry over with the same meaning (a typed total of two bells is not a per-hand weight). On the set while it is a draft:
+// dx = { rir|hr|ng: 1 } "this hint was cleared" (removed when the set is ticked or saved).
+const SX_KEYS = ['rir', 'hr', 'ng'], SX_ON = { rir: 'rir', hr: 'half', ng: 'neg' };
+const sxHas = (s, k) => k === 'rir' ? s.rir != null && s.rir !== '' && isFinite(+s.rir) : +s[k] > 0;
+function setSlots(sets){ let w = 0, m = 0, dc = {}; return sets.map(s => { const sd = s.side || '';
+  if(s.drop){ dc[sd] = (dc[sd] || 0) + 1; return `M${m}.${dc[sd]}${sd}`; }
+  if(s.type === 'W'){ if(sd !== 'R') w++; return `W${w}${sd}`; }
+  if(sd !== 'R') m++; dc = {}; return `M${m}${sd}`; }); }
+const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l === 'total'; return ta === tb && (!ta || (a.n || 1) === (b.n || 1)); };
+function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
+  sessions.filter(s => s.id !== exclId).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || ''))).forEach(ses => (ses.exercises || []).forEach(z => {
+    if(z.exId !== x.exId || z.attempt || !memCvOk(z.cv, x.cv)) return; const sets = z.sets || [], sl = setSlots(sets);
+    sets.forEach((s, j) => { if(!s || !s.done || s.skip || out[sl[j]] || s.w == null || s.r == null || s.w === '' || s.r === '') return;
+      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(k => { if(sxHas(s, k)) o[k] = +s[k]; }); if(s.type === 'F' && !s.drop) o.f = 1; out[sl[j]] = o; }); }));
+  return out; }
+// the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
+function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId);
+  let prev = null;
+  return x.sets.map((s, j) => { const m = mem[sl[j]];
+    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w, r: prev.r } : (sug && (!sug.first || sug.est) ? { w: sug.w, r: String(sug.r).split('-').pop() } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
+    if(m && sug && sug.cb && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
+    if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
+    const xd = {}; if(s.type !== 'W') SX_KEYS.forEach(k => { const v = m ? m[k] : !s.drop && prev ? prev.x[k] : undefined; if(v !== undefined) xd[k] = v; });
+    if(s.type !== 'W' && !s.drop && (s.w !== '' || s.r !== '' || m)){ const xo = {}; SX_KEYS.forEach(k => { const v = sxHas(s, k) ? +s[k] : s.dx && s.dx[k] ? undefined : xd[k]; if(v !== undefined) xo[k] = v; });
+      prev = { w: s.w || ph.w, r: s.r || ph.r, x: xo }; }
+    return { ph, xd, mem: !!m }; }); }
+// a draft extra still showing on this row (not typed, not cleared)
+const sxDraft = (s, d, k) => !sxHas(s, k) && !(s.dx && s.dx[k]) && d && d.xd[k] !== undefined ? d.xd[k] : undefined;
+// ticking a set: the draft extras that are on screen become the set's values (like the grey kg / reps); hidden extras never invent data
+function setAdopt(x, j){ const s = x.sets[j]; if(!s) return; if(s.type !== 'W' && !isCardio(x.exId)){ const d = setDrafts(x, suggestFor(x.exId, x.reps))[j];
+    SX_KEYS.forEach(k => { const v = sxDraft(s, d, k); if(v !== undefined && gOn(SX_ON[k], x.exId)) s[k] = v; }); }
+  delete s.dx; }
+function sxDismiss(s, k){ s.dx = { ...(s.dx || {}), [k]: 1 }; }
+// new rows: a set that was a failure set last time starts with its F mark again (a draft until ticked; one tap changes it)
+function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
+  rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; }); }
+// a new drop stage with a remembered stage: its kg comes from memory (grey hint) instead of the computed lighter weight
+function memDrop(x, rows){ if(atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
+  rows.forEach(z => { if(!z.done && mem[sl[x.sets.indexOf(z)]]) z.w = ''; }); }
+
 function startSession(tpl){
   const now = new Date(), gap = gapDays();
   if(gap !== null && gap >= 14 && !comeback){
@@ -122,7 +167,8 @@ function startSession(tpl){
   active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [],
     exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
-  active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : isUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
+  active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
+  active.exercises.forEach(x => memTypes(x, x.sets));   // Refinements #7: a set that was a failure set last time starts marked F (draft)
   saveG('act');
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
@@ -273,6 +319,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(s.w === '') s.w = '0';
   if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst')); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
   if(isHold(x.exId) && s.type !== 'W' && !fromHold){ if(HOLDRUN && HOLDRUN.xi === xi && HOLDRUN.si === si) return holdStop(); if(HOLDRUN) HOLDRUN = null; return holdStart(x, xi, si); }   // a hold: the tick starts the countdown; the set is saved when it ends
+  setAdopt(x, si);   // Refinements #9: the draft RIR / negatives / half reps on screen are kept with the set
   s.done = true; s.at = Date.now(); delete s.tw; delete s.tr; Phone.unlockAudio(); if(!x.t0) x.t0 = Date.now();
   coachCheer(x.sets.every(z => z.done) ? 'last' : 'set');
   if(card){   // cardio records: longest time, farthest distance (only against earlier workouts)
@@ -282,7 +329,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   }
   let both = false;   // one tap finishes the pair: this side and its mate (found by pair id, never by position), one set, one rest
   const mi2 = s.side && jointOn(x) ? Lat.mate(x, si) : -1;
-  if(mi2 >= 0 && Lat.open(x.sets[mi2])){ const o = x.sets[mi2]; if(o.w === '') o.w = s.w; if(o.r === '') o.r = s.r; o.done = true; o.at = Date.now(); delete o.tw; delete o.tr; both = true; si = Math.max(si, mi2); }
+  if(mi2 >= 0 && Lat.open(x.sets[mi2])){ const o = x.sets[mi2]; if(o.w === '') o.w = s.w; if(o.r === '') o.r = s.r; setAdopt(x, mi2); o.done = true; o.at = Date.now(); delete o.tw; delete o.tr; both = true; si = Math.max(si, mi2); }
   const waitMate = s.side === 'L' && !both && (() => { const m = Lat.mate(x, si); return m >= 0 && Lat.open(x.sets[m]); })() || (s.side === 'L' && !both && !s.pr && x.uni && x.sets[si + 1] && x.sets[si + 1].side === 'R' && !x.sets[si + 1].done);   // L done, R still to do: the rest starts after R
   if(!card && s.type !== 'W'){
     const hist = exHistory(x.exId, active.id), same = active.exercises.filter(z => z.exId === x.exId);
@@ -309,7 +356,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(s.type !== 'W' && !moreDrop && !waitMate && x.sets.every(z => z.done || z.skip)){   // 0.7.1: the next set is already waiting under the rest timer
     const add = x.uni ? uniPair(failDraft(s) ? s : undefined) : [newSet(failDraft(s) ? 'F' : undefined)]; add.forEach(z => z.auto = true);
     if(atOn(x)) add.forEach(z => { z.r = '1'; z.w = String(r25(+s.w + (exById(x.exId).e === 'dumbbell' ? 2 : 2.5), exById(x.exId).e)); });   // the next single, a step up
-    x.sets.push(...add); saveG('act'); }
+    x.sets.push(...add); memTypes(x, add); saveG('act'); }
   renderSession(); tickRest(); if(typeof restKick === 'function') restKick(); gcNudgeCheck();   // Gym Coach intelligence: rarely, one quiet hint (a dot on the robot)
   if(SSNEXT) setTimeout(() => { const el = document.querySelector(`#sesBody [data-x="${SSNEXT.xi}"] [data-s="${SSNEXT.si}"]`); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
 }
@@ -362,8 +409,8 @@ function chainHasFd(x, j){ for(let k = j; k >= 0 && x.sets[k] && x.sets[k].drop;
 const failDraft = s => !!s && s.type === 'F';
 function addDrop(x, j){ const s = x.sets[j]; Lat.ensurePairs(x); const fd = chainHasFd(x, j);
   if(s.side && s.pr && jointOn(x)){   // a pair: the drop is a lighter PAIR under it, with its own pair id, so no row is ever detached from its mate
-    const end = Math.max(...Lat.pairIdx(x, j)), w = dropWeight(x, s.w || (s.done ? s.w : '')), pair = Lat.newPair('D', uid, true); pair.forEach(z => { z.w = w; if(fd) z.fd = true; }); x.sets.splice(end + 1, 0, ...pair); return; }
-  x.sets.splice(j + 1, 0, { ...newSet('D'), drop: true, ...(fd ? { fd: true } : {}), w: dropWeight(x, s.w || (s.done ? s.w : '')), side: s.side }); if(!x.sets[j + 1].side) delete x.sets[j + 1].side; }
+    const end = Math.max(...Lat.pairIdx(x, j)), w = dropWeight(x, s.w || (s.done ? s.w : '')), pair = Lat.newPair('D', uid, true); pair.forEach(z => { z.w = w; if(fd) z.fd = true; }); x.sets.splice(end + 1, 0, ...pair); memDrop(x, pair); return; }
+  x.sets.splice(j + 1, 0, { ...newSet('D'), drop: true, ...(fd ? { fd: true } : {}), w: dropWeight(x, s.w || (s.done ? s.w : '')), side: s.side }); if(!x.sets[j + 1].side) delete x.sets[j + 1].side; memDrop(x, [x.sets[j + 1]]); }
 
 // ---------- timed holds (dead hang, plank, ...): type the seconds, tap the tick: a 5 s get-ready count, then the hold counts down and a ding says let go ----------
 // HOLDRUN = { xi, si, t0, lead, total, rang } (screen state only). Tapping the tick while holding stops early and saves the seconds really held; during the
@@ -398,14 +445,21 @@ function autoEndMark(t){ if(!active) return; active.idleFrom = Math.max(Date.now
 // The exercise picker (openExPick, pkFit, pkHave …) lives in js/expick.js (V27).
 
 // ---------- exercise details: muscles %, form, common mistakes ----------
-function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(isUni(id)) makeUni(x, true);
-  active.exercises.push(x); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
+function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
+  active.exercises.push(x); memTypes(x, x.sets); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
   const i = active.exercises.length - 1; setTimeout(() => { showCard(document.querySelector(`.exc[data-x="${i}"]`)); }, 60); }
 
 // unilateral exercises: L and R sets in pairs; rest starts after the R side
 const UNI_RE = /single|one[- ]?arm|one[- ]?leg|1[- ]arm|unilateral|bulgarian|split squat|lunge|step[- ]?up|pistol|concentration|kickback|suitcase/i;
 const isUni = id => { const ex = exById(id); return !!ex && !isCardio(id) && (typeof ex.uni === 'boolean' && Array.isArray(ex.mus) ? ex.uni : Lat.info(id) ? Lat.defaultPaired(id, ex) : UNI_RE.test(ex.en || '')); };   // built-ins: the reviewed table (js/data/gym-lat.js); custom: what its creator chose
 const uniPair = s => Lat.newPair(s && s.type, uid);
+// #12 (Patch 07): the L | R pill is remembered per exercise: settings.uniPref[exId] = true / false, written only when the user taps the pill. A new card for
+// that exercise starts with that choice; no choice yet = the built-in default (isUni). Device only, additive; the pill's global on / off (gOn 'uniPill')
+// never touches it, and while the pill is off the default is used (the user cannot see or change the choice). Only the layout of NEW sets follows it;
+// finished sets and past workouts are never rewritten.
+const uniPrefGet = id => { const v = settings.uniPref && settings.uniPref[id]; return typeof v === 'boolean' ? v : undefined; };
+function uniPrefSet(id, v){ if(!id) return; if(!settings.uniPref || typeof settings.uniPref !== 'object') settings.uniPref = {}; settings.uniPref[id] = !!v; Store.save('settings', settings); }
+const wantUni = id => { const v = uniPrefGet(id), ex = exById(id); if(v === undefined || isCardio(id) || !ex || !gOn('uniPill', id)) return isUni(id); return v ? (Lat.canPair(id, ex) || isUni(id)) : false; };
 // one-tap finishing for THIS exercise: an explicit choice (this exercise's own, else the general one, true OR false) always wins; otherwise the card's own snapshot
 // from when it was made (x.jt, new work = on); a workout already running from before this update has no snapshot and keeps the old default (off)
 function uniExplicit(id){ const o = gxOwn(id); if(o && o.uniBoth != null) return !!o.uniBoth; const v = gx().uniBoth; return v === undefined || v === null ? undefined : !!v; }
@@ -943,20 +997,24 @@ const hourglass = (cls, size, delay) => `<svg class="${cls}" width="${size}" hei
 
 // per-set extras (switched on in Exercise Settings): half reps, negatives, reps in reserve 0–5. Optional fields on the set, so old data needs no change.
 // 0.7.9.1: a ticked set shows only the finished row; the values stay saved on the set (recovery, Gym Coach and AI.knows read them). Reopen the set to edit them.
-function extrasHtml(s, j, id){ const G = gx(); if(!(gOn('half', id) || gOn('neg', id) || gOn('rir', id)) || s.type === 'W' || s.done) return '';
+function extrasHtml(s, j, id, d){ const G = gx(); if(!(gOn('half', id) || gOn('neg', id) || gOn('rir', id)) || s.type === 'W' || s.done) return '';
+  // Refinements #9: a remembered (or carried-over) value not typed yet shows as a grey draft (class mem); ticking keeps it, tapping it confirms or clears it
+  const dv = k => sxDraft(s, d, k);
   // 0.7.10.4: half reps / negatives are buttons under the kg and reps columns; tapping one opens the scroll wheel (openSx). Same fields as before: s.hr, s.ng
   // compact brackets in the kg / reps style, right under their own box: [title value]; tap = the 0–30 wheel, Arrow Up / Down = ±1 (wire/04)
-  const num = (k, lbl, v, col) => `<div class="sxn" style="grid-column:${col}"><button type="button" class="sxb${v > 0 ? '' : ' zero'}" data-sxpick="${k}" aria-label="${esc(lbl)}: ${v > 0 ? v : 0}"><span>${lbl}</span><b>${v > 0 ? v : 0}</b></button></div>`;
-  return `<div class="setx${s.drop ? " drop" : ""}" data-sxrow="${j}">${gOn('half', id) ? num('hr', t('sxHalf'), s.hr, 2) : ''}${gOn('neg', id) ? num('ng', t('sxNeg'), s.ng, 3) : ''}${gOn('rir', id) ? `<div class="sxr" role="group" aria-label="${t('rirL')}"><span>${t('rirL')}</span>${[0, 1, 2, 3, 4, 5].map(k => `<button data-rir="${k}" class="${s.rir === k ? 'on' : ''}" aria-pressed="${s.rir === k}">${k}</button>`).join('')}</div>` : ''}</div>`; }
+  const num = (k, lbl, v, col) => { const g = !(v > 0) && dv(k) > 0 ? dv(k) : 0;
+    return `<div class="sxn" style="grid-column:${col}"><button type="button" class="sxb${v > 0 ? '' : g ? ' zero mem' : ' zero'}" data-sxpick="${k}" aria-label="${esc(lbl)}: ${v > 0 ? v : g ? esc(t('setMemL', { v: g })) : 0}"><span>${lbl}</span><b>${v > 0 ? v : g || 0}</b></button></div>`; };
+  const rd = dv('rir');
+  return `<div class="setx${s.drop ? " drop" : ""}" data-sxrow="${j}">${gOn('half', id) ? num('hr', t('sxHalf'), s.hr, 2) : ''}${gOn('neg', id) ? num('ng', t('sxNeg'), s.ng, 3) : ''}${gOn('rir', id) ? `<div class="sxr" role="group" aria-label="${t('rirL')}"><span>${t('rirL')}</span>${[0, 1, 2, 3, 4, 5].map(k => `<button data-rir="${k}" class="${s.rir === k ? 'on' : rd === k ? 'mem' : ''}" aria-pressed="${s.rir === k}"${rd === k ? ` aria-label="${esc(t('setMemL', { v: k }))}"` : ''}>${k}</button>`).join('')}</div>` : ''}</div>`; }
 
 // the 0–30 scroll wheel for half reps / negatives (the same .wheel as the shopping count wheel; its rows are 30 px)
 let SX = null;
-function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; SX = { x, s, k, v: +s[k] > 0 ? +s[k] : null };
+function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; const dv = sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k); SX = { x, s, k, v: +s[k] > 0 ? +s[k] : dv > 0 ? dv : null };   // a draft starts the wheel on its value
   $('sxT').textContent = t(k === 'hr' ? 'halfReps' : 'negReps');
   const w = $('sxWheel'), cur = SX.v || 0; w._set = false;
   w.innerHTML = Array.from({ length: 31 }, (_, i) => `<div data-wn="${i}" class="${i === cur ? 'on' : ''}">${i}</div>`).join('');
   open('ovSx'); w.style.scrollBehavior = 'auto'; requestAnimationFrame(() => { w.scrollTop = cur * 30; w._set = true; }); }
-function sxSave(){ if(!SX) return; const { s, k, v } = SX; if(v > 0) s[k] = v; else delete s[k]; SX = null; saveG('act'); renderSession(); }
+function sxSave(){ if(!SX) return; const { s, k, v } = SX; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } SX = null; saveG('act'); renderSession(); }
 
 // the one Exercise Settings sheet (same for every exercise)
 // Petros: Exercise Settings works like the main Settings page: a list of sections (tap one to open it, Back returns), and on top the
@@ -1003,14 +1061,13 @@ function cardHtml(x, i){
   // 0.6.9: a suggestion line only on an exercise you're doing for the first time ("last time / try" is gone; the grey hints in the boxes stay)
   let info = '';
   if(gOn('tips') && !x.ended && sug && sug.est && !x.sets.some(s => s.done)) info = t('estNew', { w: fmt(sug.w), r: sug.r });
-  let n = 0, prevVals = null, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
+  let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
   if(lastDone > 0 && x.sets[lastDone].side === 'R' && x.sets[lastDone - 1].side === 'L') lastDone--;
+  const drafts = card ? [] : setDrafts(x, sug);   // Refinements #7: each row's own grey hints (its remembered set, else the set before it, else the suggestion)
   const rows = x.sets.map((s, j) => {
     if(isMainSet(s)) n++;
-    let ph = s.type === 'W' ? {} : prevVals ? prevVals : (sug && (!sug.first || sug.est) ? { w: sug.w, r: String(sug.r).split('-').pop() } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
-    if(s.type !== 'W' && (s.w !== '' || s.r !== '')) prevVals = { w: s.w || ph.w, r: s.r || ph.r };
-    if(hold) ph = { ...ph, r: String((prevVals && +prevVals.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
+    let ph = card ? {} : { ...drafts[j].ph };
     if(gymBwDash(x.exId) && !(+ph.w > 0)) ph = { ...ph, w: '–' };   // bodyweight: your weight is counted for you; type only extra (belt) or assistance
     const box = k => `<div class="gymsbox"><button data-step="${k}" data-d="-1" aria-label="${t('gMinusL')}">−</button><input data-${k} inputmode="${k === 'w' ? 'decimal' : 'numeric'}" value="${s[k]}" placeholder="${ph[k] ?? (k === 'w' ? (card ? 'km' : 'kg') : (card ? 'min' : hold ? t('secLbl') : t('repsLbl')))}" aria-label="${k === 'w' ? t('kgLbl') : hold ? t('secLbl') : t('repsLbl')}"><button data-step="${k}" data-d="1" aria-label="${t('gPlusL')}">+</button></div>`;
     const ty = s.drop ? 'D' : s.type, base = s.drop ? (s.fd ? 'FD' : 'D') : ty === 'N' ? n : ty, lbl = s.side ? `${base}/${s.side}` : base;
@@ -1018,7 +1075,7 @@ function cardHtml(x, i){
     const restHere = REST && REST.xi === i && REST.si === j, holdOn = HOLDRUN && HOLDRUN.xi === i ? HOLDRUN.si : -1;
     if(card) return cardioRow(x, s, j) + (restHere ? restBracket() : '');
     const jm = jointOn(x) && s.side && !s.skip ? Lat.mate(x, j) : -1, merge = jm === j + 1 && s.side === 'L' && !x.sets[jm].skip, mate = jm === j - 1 && s.side === 'R' && !x.sets[jm].skip;   // 0.7.9.1: one tall tick spans the L and R rows
-    const xtra = extrasHtml(s, j, x.exId);   // Refinements: half reps / negatives sit right under their own hand's set, also with one tick for both hands
+    const xtra = extrasHtml(s, j, x.exId, drafts[j]);   // Refinements: half reps / negatives sit right under their own hand's set, also with one tick for both hands
     // a finished set older than the newest finished one may be drawn compact when the card is at its height limit (.exc.capped); reopened rows stay full (SET_OPEN: screen state only, never saved)
     const old = s.done && j < lastDone && !SET_OPEN.has(s) ? ' old' : '';
     const sk = !!s.skip, offBtns = '';   // 0.8: no Left Only / Right Only chooser; the L | R pill is a plain on / off switch
@@ -1046,7 +1103,7 @@ function openCv(xi, fromTick){ const x = active && active.exercises[xi]; if(!x |
   CVX = { xi, opts }; open('ovCv'); }
 let CVX = null;
 // a different exercise in an untouched card: fresh sets in its own default layout (Left / Right or one row) and its own load convention
-function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.sets = Array.from({ length: n }, () => newSet()); x.uni = false; delete x.jt; cvInit(x); if(isUni(x.exId)) makeUni(x, true); }
+function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.sets = Array.from({ length: n }, () => newSet()); x.uni = false; delete x.jt; cvInit(x); if(wantUni(x.exId)) makeUni(x, true); }
 function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX.xi], o = CVX.opts[i]; if(!x || !o || (x.sets.some(z => z.done) && !x.cv.ask)) return;
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }

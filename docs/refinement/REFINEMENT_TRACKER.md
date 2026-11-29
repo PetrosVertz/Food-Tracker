@@ -17,7 +17,9 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 03 | 2026-11-29 | `claude/loving-lamport-sci9tq` (PR 178) | IMPLEMENTED, headless-verified | #53, #55. Handoff at the end of this file |
 | 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 was NOT STARTED when this row was written; Patch 03 (PR 178) has since landed** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
 | 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
-| 08 | 2026-11-29 | `claude/quirky-ptolemy-gcd08n` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #21, #34. **Prerequisites 06 and 07 are NOT STARTED in this tracker and were not run**; nothing in 08 needs their code (see handoff). Handoff at the end of this file |
+| 08 | 2026-11-29 | `claude/quirky-ptolemy-gcd08n` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #21, #34. Prerequisites 06 and 07 were not merged when the work began; both have since landed on main and been merged into this branch, checks re-run (see handoff). Handoff at the end of this file |
+| 06 | 2026-11-29 | `claude/optimistic-davinci-64hp5j` | IMPLEMENTED, headless-verified | #7, #9. Prerequisite 00 done. Draft hints only, no saved-data schema change. One owner decision open (drop-set rows). Handoff at the end of this file |
+| 07 | 2026-11-29 | `claude/charming-knuth-m472se` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #11, #12. Prerequisite 06 merged (PR 181). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -125,12 +127,12 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 4 | 27 | Impl | NOT STARTED | Planner day pill `dayPillHtml()` js/today.js; skip `skipGymDay()` wire/06 | confirmed rules |
 | 5 | 12 | Impl | NOT STARTED | Hub muscle sets `ghMuscleSets()` js/gym.js | primary-only (Q31) |
 | 6 | 22 | Impl | NOT STARTED | Log Food window, wire/06 + today.js | — |
-| 7 | 06 | Impl | NOT STARTED | `newSet()` js/gym.js:114 makes empty sets | — |
+| 7 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: every set of a bench template showed the same 80×8 hint. Now `setMemory()` / `setDrafts()` (js/gym.js) give each set slot (warm-up n, set n, drop stage n, side L/R) the most recent completed value of that slot, even from an older workout; no memory → the set before it (Q8); first set with no memory → the old suggestion. Shown as grey hints only: never done, never saved untouched, never written to past workouts. F mark comes back as a draft; a drop stage gets its own remembered kg. `tools/set-memory-e2e.js` 20/20 (12 fail on the old code) | Owner: should a remembered drop set re-create its drop rows automatically? (see Patch 06 handoff) |
 | 8 | 09 | Impl | NOT STARTED | Not existing: start-up `route()` then `checkAbandoned()`; owner re-confirmed 2026-11-29 | — |
-| 9 | 06 | Impl | NOT STARTED | as #7 | — |
+| 9 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | RIR, negatives, half reps remembered per set as grey dashed drafts (`extrasHtml()`); RIR 0 stays 0, no RIR stays none; ticking keeps only the drafts that are visible (a hidden extra adds nothing); tapping a grey RIR keeps it, a second tap clears it and it stays cleared (`dx`, removed on tick/save). Same e2e test | — |
 | 10 | 44 | Prototype | NOT STARTED | No media code exists | feasibility + approval |
-| 11 | 07 | Impl | NOT STARTED | Reference image bundled; L/R pairs `Lat.newPair` | — |
-| 12 | 07 | Impl | NOT STARTED | `makeUni()` toggle per card, no per-exercise memory found | — |
+| 11 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | Reference image inspected; compact-row tall tick 4px too tall fixed (css/workout.css); see Patch 07 handoff — the screenshot's larger overshoot did NOT reproduce | `tools/uni-e2e.js` |
+| 12 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | `settings.uniPref[exId]`, written by the pill tap, read by `wantUni()` | `tools/uni-e2e.js` |
 | 13 | 16 | Impl | NOT STARTED | — | — |
 | 14 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Visible back button `#pkSBack` beside the search box while typing (`.pksearching`); it runs the existing `pkBack()` (clear search, keep filters / Select mode, picker stays open). `tools/expick-e2e.js` case 17 | Owner: confirm on a phone with the real keyboard |
 | 15 | 14 | Prototype | NOT STARTED | — | approval |
@@ -196,7 +198,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 75 | 30 | Impl | NOT STARTED | `js/gym-share.js` | — |
 | 76 | 29 | Impl | NOT STARTED | — | — |
 
-Count: 69 NOT STARTED (2 of them audited), 6 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #35, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
+Count: 65 NOT STARTED (2 of them audited), 10 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #7, #9, #35, #53, #55, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
 
 ## Patch 00 handoff
 
@@ -257,7 +259,7 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 ## Patch 08 handoff (2026-11-29, branch `claude/quirky-ptolemy-gcd08n`)
 
 **IDs:** 21, 34 — IMPLEMENTED & VERIFIED in headless Chromium (no real phone / touch test).
-**Prerequisites:** 06 (per-set memory) and 07 (unilateral memory) are **NOT STARTED** in this tracker. Patch 08 does not use their code, so I continued; the one hook they will need is already respected: new sets keep the ordinary type, and the failure prefill is applied where the app creates a set (`wire/04-gym.js` New Set, `gym.js` `tickSet` queued set). When 06 adds remembered values, remembered *weights/reps* may be used but the F type from the previous set should still win (the owner's Q-note precedence).
+**Prerequisites:** 06 and 07 were NOT STARTED when I began; both are now merged on main and merged into this branch. Interplay: the failure draft (type F from the previous set) is applied first, then 06's `memTypes()` (it only touches plain N sets, so it never overrides F); `addDrop()` keeps 06's `memDrop()` (remembered kg) and adds the FD inheritance.
 **Changed files:** `js/gym.js` (`chainHasFd()`, `failDraft()`, `addDrop()`, badge label / `fd` class / aria label, queued set after a failure set), `js/wire/04-gym.js` (badge on a drop row toggles D ⇄ FD, pairs together; New Set after F), `js/recovery-plus.js` (`setEffort`: finished FD = failure effort; `failSets` counts a finished FD stage), `css/workout.css` (end: `.setrow.fd`), `js/data/strings.js` (`dToFd`, `fdToD`), `tools/drop-fd-e2e.js` (new), `tools/recovery-test.js` (+3 cases), `tools/check.js` (runs the e2e under `--boot`), `docs/architecture/module-map.md`, `test-map.md`.
 **Live wiring:** the click handler on `#sesBody` (wire/04) → drop-row badge toggles `fd`; dotted Drop button (`[data-adddrop]`) → `addDrop()` which inherits FD; render in `exCardHtml` rows (gym.js).
 **Saved data:** one optional flag `fd:true` on drop stages (sets stay whole objects, so it persists through active, finish, history, backup, import). Old data has no flag = plain D. No migration; rollback = revert (the flag is then ignored).
@@ -265,3 +267,27 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **Tests:** `node tools/drop-fd-e2e.js` → 33 ok (fails on pre-patch code); `node tools/recovery-test.js` → 111/111; `node tools/check.js --boot --strict` → exit 0, "All checks passed" (incl. drop-fd e2e 33, nav 29, chrome 118, caret 47, coach dock 39, boot dark + light).
 **Assumptions to confirm:** (1) "After FD the rest are auto FD" read literally: a stage added after one you corrected back to D is still FD because FD appeared earlier in that chain. (2) A finished FD stage adds failure effort for RECOVERY+ (plain drop stages unchanged); profiler / stats percentages were left alone (they count main sets only).
 **Next eligible:** 06 (then 07, then 09 which needs 06, 07 and 08), 13, 36, 41.
+## Patch 06 handoff (2026-11-29, branch `claude/optimistic-davinci-64hp5j`)
+
+**IDs:** 7, 9 — IMPLEMENTED & VERIFIED in headless Chromium (no real-phone test). Prerequisite 00 done.
+**Changed files:** `js/gym.js` (new `setSlots()`, `setMemory()`, `setDrafts()`, `sxDraft()`, `setAdopt()`, `sxDismiss()`, `memTypes()`, `memDrop()`; used by `cardHtml()`, `extrasHtml()`, `openSx()`, `sxSave()`, `tickSet()`, `startSession()`, `addDrop()`, `addToSession()`), `js/wire/04-gym.js` (RIR tap, Arrow keys, Add Set, `finishWorkout()` strips `dx`), `css/workout.css` (`.sxb.mem`, `.sxr button.mem`), `js/data/strings.js` (`setMemL`), `tools/set-memory-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `docs/architecture/module-map.md`, `test-map.md`.
+**Live wiring:** `renderSession()` → `cardHtml()` → `setDrafts()` on every live card; tick button → `tickSet()` → `setAdopt()`; template start → `startSession()` → `memTypes()`.
+**Rules as built:** a set's place = its number among the sets actually completed in that workout (a saved workout keeps only ticked sets, so an unticked middle set shifts the later ones up). Memory only carries across the same load meaning (a typed total of two bells is not mixed with per-hand weights; old workouts without a convention count as plain). After a break (Gym Coach comeback active) the kg hint stays the lighter comeback weight; reps and extras still come from memory. Leaderboard Attempt mode and cardio are unchanged.
+**Behaviour change to know:** the grey kg hint is now last time's value for that set, not Gym Coach's progression target (that stays only for sets with no memory and in the Gym Coach chat).
+**Saved data:** no change to past workouts or backups; one draft-only field `dx` on live (unfinished) sets, removed on tick and before saving. No migration; old backups import unchanged. Rollback = revert the commit.
+**Tests:** `node tools/set-memory-e2e.js` → 20 ok (12 FAIL on the old code); `node tools/check.js --boot --strict` → see PR.
+**Owner decision (open):** Q7 says remember "drop-set structure". Built: each drop stage remembers its own kg / reps once the drop is added. Not built: re-creating the drop rows by themselves at the start, because an untouched drop row stops the rest timer and the auto next set. Want them re-created automatically? (Patch 08 is the natural place.)
+**Next eligible:** 07 (needs 06), 03, 13, 34, 36, 41.
+
+## Patch 07 handoff (2026-11-29, branch `claude/charming-knuth-m472se`)
+
+**IDs:** 11, 12 — IMPLEMENTED & VERIFIED in headless Chromium (no real phone). Original wording untouched in `ORIGINAL_NOTES.md`.
+**Prerequisite 06 (per-set memory):** it was NOT STARTED when I began; it landed on main (PR 181) while I worked, so I merged main in and re-ran everything on top of it. 06's set drafts (`memTypes`, `setDrafts`) and my L | R memory do not touch the same data (06 = per-slot kg/reps hints on sets; 07 = which layout a new card starts in).
+**Reference:** `references/unilateral_overlap.png` opened and inspected. It shows the tall green tick of a finished L/R pair running down past its two rows into the next pair's tick, on compact (older) rows.
+**#11 — what I found and fixed:** older finished rows are drawn compact (28 px) and sit 4 px closer together, but the tall tick was sized as if they were not, so it stuck out 4 px past its pair (reproduced at 375×667 and 320×568 with 3 pairs, 2 done; not at 390×844, where the card is not squeezed). Fix: one CSS variable `--oldpull` now drives both the row pull-up and the tick height (`css/workout.css`, `.exc.capped .setrow.old.lmerge .sok`). Touch size unchanged (tall tick 48 wide, 60–84 tall). Still one Finish action for both sides.
+**Not reproduced:** the screenshot's overshoot is much larger (~20 px, as if the full-size 84 px tick sat on compact rows) and its newest pair shows two separate ticks. I could not produce that in the current code (compact pairs measure 60 px, full pairs 84 px, exactly their rows). It may come from an older build on the phone, or a state I did not hit. **Please check on the phone after this version; if it still overlaps, tell me what you did just before (e.g. reopened a set, added half reps, rest timer running).**
+**#12:** `settings.uniPref[exId]` (true/false), written only when you tap the L | R pill on that exercise (`uniPrefSet()`, wire/04-gym.js); read by `wantUni()` when a card is created: starting a workout from a template without its own L/R flag, Add Exercise (`addToSession`), and exercise swap (`latReset`). No choice yet = the old default (`isUni`). The pill's global on/off never touches the stored choice; while the pill is off the default is used (you could not see or change it). Finished sets and history are never rewritten. Additive key in the existing settings object: no migration, old backups import unchanged. Rollback = revert the commit.
+**Decisions for the owner:** (1) A saved template that explicitly says L/R on or off still wins over the memory (it is a deliberate setup); say if the memory should win. (2) With the pill switched off globally, new exercises use the default, not the memory.
+**Changed files:** `css/workout.css`, `js/gym.js`, `js/wire/04-gym.js`, `tools/uni-e2e.js` (new), `tools/check.js`, `docs/architecture/{module-map,test-map,contracts}.md`.
+**Tests:** `node tools/uni-e2e.js` → all ok (the tick checks fail on the pre-patch CSS: 10 failures); `node tools/check.js --boot --strict` → exit 0, all checks passed (after merging main with Patch 06: set-memory 20, unilateral 182, chrome 118, nav 29, etc.).
+**Next eligible:** 08 (needs 06 + 07), 13, 34, 36, 41.
