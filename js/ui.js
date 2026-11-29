@@ -479,7 +479,7 @@ function carFade(els){   // the content under the carousel: a light cross fade, 
 // flick) and both glide on together with the finger's speed; short of it, both spring back. Only transform changes while moving.
 // page.viewsFor(key) = the elements of that section (in page order), page.prep(key) draws one that is not drawn in the background.
 function swipePages(page, car, stepTo, pills){
-  const NO = 'input,textarea,select,button.stepper,.pcar,.swipebox [data-id],.swipebox .exc,.swipebox .tpcard,.mxr,[data-noswipe],svg.anat,.anatomy';
+  const NO = 'input,textarea,select,button.stepper,.pcar,.swipebox [data-id],.swipebox .exc,.swipebox .tpcard,.swipebox .card[data-tp],.mxr,[data-noswipe],svg.anat,.anatomy';
   let w = 0, vs = [], nb = null, nbDir = 0, top0 = 0;   // nb: the neighbour section being shown { dir, els }
   page.area.style.touchAction = 'pan-y';   // sideways is ours: the phone never starts its own pan (which cancelled the swipe or made the page wobble); rows that scroll sideways inside still do
   if(getComputedStyle(page.area).position === 'static') page.area.style.position = 'relative';   // the neighbour is placed inside the page

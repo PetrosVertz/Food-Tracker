@@ -329,23 +329,28 @@ const GYM_CAR = pillCarousel($('gTabs'), {
     prep: key => { if(key === 'gym-rec') renderRecovery(); else if(key === 'gym-prog' && typeof drawWeigh === 'function') drawWeigh(); } }
 });
 
+// the Start list (also redrawn after a swipe-delete while it is open)
+function fillStartList(){
+  const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
+  // Saved Workouts (0.6.9.3; 0.7.2 memory card): a memory card for each, the name in slanted capitals; Start Empty Workout underneath
+  $('stList').innerHTML = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)).map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${t('nEx', { n: x.exercises.length })}${x === tp ? ' · ' + t('stToday') : ''}</small></span>${x === tp && ui.wpAdv ? `<span class="stplan" role="img" aria-label="${esc(t('stToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
+}
+
 $('gStart').addEventListener('click', () => {
   if(active) return openSession();
   const pick = forcePick; forcePick = false;   // "Other workout" always shows the list
   const pl = planFor(todayKey()), planned = pl && pl.tpl && tpls.find(x => x.id === pl.tpl); if(planned && !pick && !ui.wpAdv) return startSession(planned);   // a planned day starts straight away (with the Advanced Week Planner on, the list opens instead and the planned one carries a gold star)
   if(!tpls.length) return startSession(null);   // nothing saved yet: straight into an empty workout
-  const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
-  // Saved Workouts (0.6.9.3; 0.7.2 memory card): a memory card for each, the name in slanted capitals; Start Empty Workout underneath
-  $('stList').innerHTML = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)).map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${t('nEx', { n: x.exercises.length })}${x === tp ? ' · ' + t('stToday') : ''}</small></span>${x === tp && ui.wpAdv ? `<span class="stplan" role="img" aria-label="${esc(t('stToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
+  fillStartList();
   gymHeadRobot('stCoach'); open('ovStart');
 });
 
 $('stList').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if(b) startSession(tpls.find(x => x.id === b.dataset.st) || null); });
 $('stEmpty').addEventListener('click', () => startSession(null));
 
+$('gScanBtn').addEventListener('click', () => { Phone.haptic(); startWkScan(); });   // Patch 18 (#27): header QR icon (was a wide button in the list)
 $('gTplV').addEventListener('click', e => {
   if(e.target.closest('#tpNew')) return openTpl(null);
-  if(e.target.closest('[data-wkscan]')){ Phone.haptic(); return startWkScan(); }
   const c = e.target.closest('[data-tp]'); if(!c) return; const x = tpls.find(y => y.id === c.dataset.tp);
   if(e.target.closest('[data-qr-tp]')){ Phone.haptic(); return openWkQR(x); }
   if(e.target.closest('[data-go-tp]')){ if(active) return openSession(); return startSession(x); }
@@ -389,8 +394,21 @@ $('tpSave').addEventListener('click', () => {
   saveG('tpl'); close('ovTpl'); renderAll(); toast(t('updated'));
 });
 
-$('tpDel').addEventListener('click', () => { const i = tpls.findIndex(y => y.id === TP.id); if(i === -1) return; const [gone] = tpls.splice(i, 1); saveG('tpl'); close('ovTpl'); renderAll();
-  toast(t('deleted', { n: gone.name }), t('undo'), () => { tpls.splice(i, 0, gone); saveG('tpl'); renderAll(); }); });
+// Patch 18 (#24, Q16): a saved workout is deleted by swiping its row (Saved Workouts and the Start list) or by HOLDING Delete inside the editor.
+// Only the template goes (past workouts keep their records, a running workout is untouched); Undo in the toast puts it back in the same place.
+function delTpl(id){ const i = tpls.findIndex(y => y.id === id); if(i === -1) return false; const [gone] = tpls.splice(i, 1); saveG('tpl'); renderAll();
+  if($('ovStart').classList.contains('open')){ if(tpls.length) fillStartList(); else close('ovStart'); }
+  toast(t('deleted', { n: gone.name }), t('undo'), () => { if(!tpls.some(y => y.id === gone.id)) tpls.splice(Math.min(i, tpls.length), 0, gone); saveG('tpl'); renderAll(); if($('ovStart').classList.contains('open')) fillStartList(); }); return true; }
+makeSwipeDelete($('gTplV'), '.card[data-tp]', c => delTpl(c.dataset.tp), { buttons: true });
+makeSwipeDelete($('stList'), '.strow', c => delTpl(c.dataset.st), { buttons: true });
+(function(){ const b = $('tpDel'); let timer = 0, key = false;
+  const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove('holding'); };
+  const go = () => { if(timer) return; b.classList.add('holding'); timer = setTimeout(() => { stop(); Phone.haptic(); const id = TP && TP.id; close('ovTpl'); if(id) delTpl(id); }, 900); };
+  b.addEventListener('pointerdown', e => { if(e.button) return; go(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, stop));
+  b.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && !e.repeat){ e.preventDefault(); key = true; go(); } });
+  b.addEventListener('keyup', e => { if(key){ key = false; stop(); } });
+  b.addEventListener('blur', stop); b.addEventListener('contextmenu', e => e.preventDefault()); })();
 
 $('gProgV').addEventListener('change', e => { if(e.target.id === 'gLast'){ profile.gymLast = e.target.value || null; saveProfile(); renderGym(); } });
 
