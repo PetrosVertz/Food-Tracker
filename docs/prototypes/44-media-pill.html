@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workout Music Pill</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <!--
   PATCH 44 (note 10) — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file, and it reads or writes
   none of the app's saved data. Self-contained (theme tokens copied from css/theme.css, seven-segment digits copied from segSvg() in js/ui.js)
@@ -17,15 +18,19 @@
   --font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
   --t-bg:#000;--t-card:#161718;--t-card2:#1d1e20;--t-line:#2c2e31;--t-text:#eef0f2;--t-muted:#8d9399;--t-clock:#fff;
   --t-accent:#c8f53a;--t-on:#0f1113;--t-accent-ink:var(--t-accent);--t-danger:#d9443f;--t-go:#55d38a;
-  --sgon:var(--t-accent);--page:#0b0c0d;--panel:#141516;
+  --sgon:var(--t-accent);--page:#0b0c0d;--panel:#141516;color-scheme:dark;
 }
-:root[data-theme="light"]{
+:root[data-theme="light"]{color-scheme:light;
   --t-bg:#e2e3e6;--t-card:#fff;--t-card2:#ebecee;--t-line:#d3d5d9;--t-text:#16181b;--t-muted:#596067;--t-clock:#000;
   --t-accent:#8fbb12;--t-on:#0f1113;--t-accent-ink:#4a6600;--t-danger:#c8322c;--t-go:#2fae68;--sgon:#000;--page:#f2f3f5;--panel:#fff;
 }
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;
+  --t-bg:#e2e3e6;--t-card:#fff;--t-card2:#ebecee;--t-line:#d3d5d9;--t-text:#16181b;--t-muted:#596067;--t-clock:#000;
+  --t-accent:#8fbb12;--t-on:#0f1113;--t-accent-ink:#4a6600;--t-danger:#c8322c;--t-go:#2fae68;--sgon:#000;--page:#f2f3f5;--panel:#fff;
+}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--page);color:var(--t-text);font-family:var(--font);-webkit-font-smoothing:antialiased}
-body{padding:16px 16px 48px}
+body{padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1080px;margin:0 auto;display:grid;gap:20px}
 @media (min-width:900px){.wrap{grid-template-columns:400px 1fr;align-items:start}.phonecol{position:sticky;top:16px}}
 h1{font-size:22px;margin:0 0 4px}
@@ -56,57 +61,52 @@ h1{font-size:22px;margin:0 0 4px}
 .wname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--t-muted);transition:opacity .22s,transform .32s cubic-bezier(.2,.8,.2,1)}
 .hslot.media .wname{opacity:0;transform:translateY(-10px) scale(.96);pointer-events:none}
 
-.mpill{position:absolute;left:10px;right:10px;top:6px;height:80px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 8px;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--t-card2) 92%,#fff 8%),var(--t-card));border:1px solid var(--t-line);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.28);
+.mpill{position:absolute;left:8px;right:8px;top:4px;height:90px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 10px 0 5px;
+  background:color-mix(in srgb,var(--t-card2) 50%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  border:1px solid color-mix(in srgb,var(--t-line) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
   opacity:0;transform:translateY(-14px) scale(.94);pointer-events:none;transition:opacity .24s,transform .34s cubic-bezier(.2,1.3,.4,1)}
-:root[data-theme="light"] .mpill{background:var(--t-card);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+:root[data-theme="light"] .mpill{background:color-mix(in srgb,#fff 50%,transparent);box-shadow:0 6px 20px rgba(0,0,0,.06)}
 .hslot.media .mpill{opacity:1;transform:none;pointer-events:auto}
 
-/* acrylic disc: the cover turns, the clear acrylic shine stays still (as light would) */
-.disc{flex:0 0 66px;width:66px;height:66px;position:relative;border-radius:50%;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;outline:none}
+/* black vinyl record: grooves + the album cover as the small centre label; the shine stays still (as light would) */
+.disc{flex:0 0 80px;width:80px;height:80px;position:relative;border-radius:50%;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;outline:none}
 .disc:focus-visible{box-shadow:0 0 0 2px var(--t-accent)}
-.disc .ring{position:absolute;inset:0;transform:rotate(-90deg)}
-.disc .ring circle{fill:none;stroke-width:2.5}
-.disc .ring .trk{stroke:color-mix(in srgb,var(--t-muted) 28%,transparent)}
-.disc .ring .val{stroke:var(--t-accent);stroke-linecap:round}
-.disc .lift{position:absolute;inset:5px;border-radius:50%;will-change:transform;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
-.disc.grab .lift{transform:scale(1.08);transition:transform .12s}
-.disc .spin{position:absolute;inset:0;border-radius:50%;overflow:hidden;will-change:transform}
-.disc .spin svg{display:block;width:100%;height:100%}
-.disc .acr{position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle at 50% 50%,transparent 0 30%,rgba(255,255,255,.10) 30.5% 31.5%,transparent 32%),
-             conic-gradient(from 210deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.34) 28deg,rgba(255,255,255,0) 70deg,rgba(255,255,255,0) 190deg,rgba(255,255,255,.18) 215deg,rgba(255,255,255,0) 250deg);
-  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),inset 0 0 10px rgba(255,255,255,.10);mix-blend-mode:screen}
-.disc .hole{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--t-card);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 0 0 3px rgba(0,0,0,.18)}
-/* square-cover look (fallback if a service forbids changing the cover) */
-.sq .disc{border-radius:14px;cursor:default}
-.sq .disc .ring{display:none}
-.sq .disc .lift{inset:3px;border-radius:12px}
-.sq .disc .spin{border-radius:12px;transform:none!important}
-.sq .disc .acr,.sq .disc .hole{display:none}
-.sq .mpill .mbar{display:block}
+.disc .lift{position:absolute;inset:0;border-radius:50%;will-change:transform;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.disc.grab .lift{transform:scale(1.06);transition:transform .12s}
+.disc .spin{position:absolute;inset:0;border-radius:50%;will-change:transform;
+  background:radial-gradient(circle,transparent 0 41%,rgba(255,255,255,.06) 41.5% 42.5%,transparent 43%,transparent 93%,rgba(255,255,255,.07) 93.5% 94.5%,transparent 95%),
+    repeating-radial-gradient(circle,#0c0c0d 0 1px,#18191b 1.4px 2px),#0d0d0e;
+  box-shadow:0 0 0 1px rgba(255,255,255,.10),0 4px 14px rgba(0,0,0,.45)}
+.disc .lbl{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.7)}
+.disc .lbl svg{display:block;width:100%;height:100%}
+.disc .sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:conic-gradient(from 20deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.16) 22deg,rgba(255,255,255,0) 50deg,rgba(255,255,255,0) 180deg,rgba(255,255,255,.12) 202deg,rgba(255,255,255,0) 230deg)}
+.disc .hole{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 
-.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;position:relative}
-.mtitle{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s,transform .22s}
-.mart{font-size:12.5px;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msrc{font-size:11px;color:var(--t-muted);display:flex;align-items:center;gap:5px;opacity:.9}
-.msrc .dot{width:7px;height:7px;border-radius:50%;background:var(--t-accent)}
-.mbar{display:none;height:3px;border-radius:2px;background:color-mix(in srgb,var(--t-muted) 28%,transparent);margin-top:4px;overflow:hidden}
-.mbar i{display:block;height:100%;width:0;background:var(--t-accent);border-radius:2px}
-.swap .mtitle{opacity:0;transform:translateY(6px)}
+/* song name + faint artist; a name too long for the space scrolls sideways in a loop */
+.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;transition:opacity .18s,transform .22s}
+.mq{overflow:hidden;white-space:nowrap}
+.mq .mqi{overflow:hidden;text-overflow:ellipsis}
+.mq .mqi span+span{display:none}
+.mq.run{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 12px),transparent)}
+.mq.run .mqi{display:inline-block;overflow:visible;animation:mq var(--mqd,8s) linear infinite;will-change:transform}
+.mq.run .mqi span{padding-right:32px}
+.mq.run .mqi span+span{display:inline}
+.hslot:not(.media) .mq.run .mqi{animation-play-state:paused}
+@keyframes mq{0%,10%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.mtitle{font-size:15px;font-weight:700}
+.mart{font-size:12.5px;color:var(--t-muted)}
+.swap{opacity:0;transform:translateY(6px)}
 
-.mbtns{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.mctl{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px}
+.mbtns{display:flex;align-items:center;gap:2px}
 .mb{width:42px;height:44px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .mb:active{transform:scale(.9)}
 .mb.pp{width:48px;height:48px;background:var(--t-accent);color:var(--t-on)}
 .mb:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
-
-/* seek read-out while turning the disc */
-.seekbub{position:absolute;left:50%;top:94px;transform:translate(-50%,-6px);opacity:0;pointer-events:none;z-index:3;
-  background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;transition:opacity .15s,transform .2s}
-.seekbub.on{opacity:1;transform:translate(-50%,0)}
-.seekbub em{font-style:normal;color:var(--t-accent-ink);margin-left:6px}
+.pby{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--t-muted);white-space:nowrap;line-height:14px}
+.pby b{font-weight:600;color:var(--t-muted)}
+.pby svg{width:12px;height:12px;flex:0 0 auto}
 
 /* ---------- copy of the live exercise card + bottom card ---------- */
 .body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 16px}
@@ -145,10 +145,11 @@ h1{font-size:22px;margin:0 0 4px}
 
 /* small phones (320–360 px): smaller disc and side buttons so the song name keeps room */
 .phone{container-type:inline-size}
-.msrc .dot{flex:0 0 auto}
 @container (max-width:360px){
   .mpill{gap:7px;left:8px;right:8px}
-  .disc{flex-basis:56px;width:56px;height:56px}
+  .mpill{padding-right:14px}
+  .pby{font-size:9px;gap:3px}.pby svg{width:10px;height:10px}
+  .disc{flex-basis:72px;width:72px;height:72px}
   .mb{width:34px}.mb.pp{width:44px;height:44px}
   .mtitle{font-size:14px}
 }
@@ -180,23 +181,22 @@ li{margin-bottom:4px}
       <div class="hslot" id="hslot">
         <div class="wname" id="wname">Push Day</div>
         <div class="mpill" id="mpill" role="region" aria-label="Music">
-          <div class="disc" id="disc" tabindex="0" role="slider" aria-label="Song position, turn to seek" aria-valuemin="0">
-            <svg class="ring" viewBox="0 0 66 66" aria-hidden="true"><circle class="trk" cx="33" cy="33" r="31.5"/><circle class="val" id="ringVal" cx="33" cy="33" r="31.5"/></svg>
-            <div class="lift"><div class="spin" id="spin"></div><div class="acr"></div><div class="hole"></div></div>
+          <div class="disc" id="disc" tabindex="0" role="slider" aria-label="Song position, turn the record to seek" aria-valuemin="0">
+            <div class="lift"><div class="spin" id="spin"><div class="lbl" id="lbl"></div></div><div class="sheen"></div><div class="hole"></div></div>
           </div>
           <div class="mtext" id="mtext">
-            <div class="mtitle" id="mtitle"></div>
-            <div class="mart" id="mart"></div>
-            <div class="msrc"><span class="dot"></span><span id="msrc"></span></div>
-            <div class="mbar"><i id="mbarVal"></i></div>
+            <div class="mq mtitle" id="mtitle"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
+            <div class="mq mart" id="mart"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
           </div>
-          <div class="mbtns">
-            <button class="mb" id="bPrev" type="button" aria-label="Previous Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6.5v11L9.5 12z"/></svg></button>
-            <button class="mb pp" id="bPlay" type="button" aria-label="Pause"></button>
-            <button class="mb" id="bNext" type="button" aria-label="Next Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6.5v11l8.5-5.5z"/></svg></button>
+          <div class="mctl">
+            <div class="mbtns">
+              <button class="mb" id="bPrev" type="button" aria-label="Previous Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6.5v11L9.5 12z"/></svg></button>
+              <button class="mb pp" id="bPlay" type="button" aria-label="Pause"></button>
+              <button class="mb" id="bNext" type="button" aria-label="Next Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6.5v11l8.5-5.5z"/></svg></button>
+            </div>
+            <div class="pby" id="pby"></div>
           </div>
         </div>
-        <div class="seekbub" id="seekbub" aria-hidden="true"></div>
       </div>
 
       <div class="body">
@@ -227,7 +227,7 @@ li{margin-bottom:4px}
     <div>
       <span class="tag">Patch 44 · Prototype only · not in the app</span>
       <h1>Workout Music Pill</h1>
-      <p class="sub">When Spotify or Apple Music is playing, a big pill takes the place of the workout name at the top of the live workout: cover, Previous, Pause, Next. The cover is a clear acrylic disc that spins slowly while music plays; turn it with your finger to scrub through the song. When music stops, the workout name comes back. The name also stays small above the exercise dots in the bottom card (#13). Everything here is pretend: no music service is contacted.</p>
+      <p class="sub">When Spotify or Apple Music is playing, a see-through pill takes the place of the workout name at the top of the live workout. On the left a black vinyl record with the album cover as its centre label spins while music plays; push it forward or back with your finger, like a real record, to move through the song. No times or progress line are shown. Song name and faint artist in the middle (long names scroll); Previous, Pause, Next on the right with “Powered by” the service under them. When music stops, the workout name comes back. The name also stays small above the exercise dots in the bottom card (#13). Everything here is pretend: no music service is contacted.</p>
     </div>
 
     <div class="panel">
@@ -238,13 +238,11 @@ li{margin-bottom:4px}
         <div class="seg" id="segSvc"><button data-v="Spotify">Spotify</button><button data-v="Apple Music">Apple Music</button></div></div>
       <div class="row"><label>Where The App Runs</label>
         <div class="seg" id="segPlat"><button data-v="android">Android App</button><button data-v="ios">iPhone App</button><button data-v="web">Web App (Today)</button></div></div>
-      <div class="row"><label>Cover Look</label>
-        <div class="seg" id="segLook"><button data-v="disc">Acrylic Disc</button><button data-v="square">Square Cover</button></div></div>
       <div class="row"><label>Display</label>
         <div class="seg" id="segTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div>
         <div class="seg" id="segMotion"><button data-v="full">Full Motion</button><button data-v="reduced">Reduced Motion</button></div></div>
       <div class="note" id="platNote"></div>
-      <div class="note"><b>How to use the disc:</b> drag around the cover (or use the arrow keys on it). One full turn moves 30 seconds; clockwise goes forward. A bubble shows where you will land. Previous restarts the song if it is past 3 seconds, otherwise goes to the previous song (how both apps behave).</div>
+      <div class="note"><b>How to use the record:</b> put your finger on it and push it forward (clockwise) or back, like moving a real vinyl; a straight swipe across it works too. Let go with a flick and it coasts a little. One full turn moves 30 seconds. No time is shown on purpose; you feel a light tap every 5 seconds instead. Arrow keys work on a keyboard. Previous restarts the song if it is past 3 seconds, otherwise goes to the previous song (how both apps behave).</div>
     </div>
 
     <div class="panel">
@@ -275,13 +273,13 @@ li{margin-bottom:4px}
       </table></div>
       <div class="note"><b>Two rules that could change the look:</b><br>
         1. iPhone has no general way to see other music apps. Only Apple Music (built in) and Spotify (its own kit) are possible; Tidal, YouTube Music etc. would show the normal workout name.<br>
-        2. Spotify’s design rules ask apps to show its covers unaltered and to show the Spotify name or logo. A round, spinning, cut-to-circle cover may not be allowed with Spotify covers. That is why the <b>Square Cover</b> look is here as a safe fallback. Apple has similar artwork rules. This needs checking against the current rules before release.</div>
+        2. Spotify’s design rules ask apps to show its covers unaltered and to show the Spotify name or logo. Putting the cover as a round label on a spinning record changes it, which may not be allowed with Spotify covers; if so, the Spotify version would need the cover shown square (for example square in the middle of the record). The logos here are drawn stand-ins; the real app must use each service’s official logo files. Apple has similar rules. This needs checking against the current rules before release.</div>
     </div>
 
     <div class="panel">
       <h2>What Petros Needs To Decide</h2>
       <ol>
-        <li><b>The look:</b> Acrylic Disc or Square Cover (or Disc for Apple Music and Square for Spotify if Spotify’s rules require it).</li>
+        <li><b>The look:</b> black vinyl, cover as label, no times, see-through pill, “Powered by” under Play (your round 2 changes). Happy with it, or more changes?</li>
         <li><b>Pill size and place:</b> is this height right, and is the Previous / Pause / Next order right?</li>
         <li><b>When to build:</b> my suggestion is to wait for the native app. In the web app only Spotify Premium users could use it, with a 25-person limit, so it would be a personal test at best.</li>
         <li><b>Which phone first:</b> Android works best (any player, no lag). iPhone works well for Apple Music; Spotify on iPhone is fiddlier.</li>
@@ -319,19 +317,17 @@ function segSvg(text){ let x = 0, o = '';
 
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id);
-const S = { state: 'playing', svc: 'Spotify', plat: 'android', look: 'disc', theme: 'dark', motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
+const S = { state: 'playing', svc: 'Spotify', plat: 'android', theme: document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'), motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
   song: 0, pos: 42, angle: 0, wStart: Date.now() - 10 * 60e3 };
-try { Object.assign(S, JSON.parse(localStorage.getItem('proto44') || '{}'), { pos: 42, angle: 0, wStart: Date.now() - 10 * 60e3 }); } catch(e) {}
-const save = () => { try { localStorage.setItem('proto44', JSON.stringify({ state: S.state, svc: S.svc, plat: S.plat, look: S.look, theme: S.theme, motion: S.motion, song: S.song })); } catch(e) {} };
-const SPIN_DEG_PER_S = 45;      // one turn every 8 s while playing: slow and subtle
-const SEEK_S_PER_TURN = 30;     // turning the disc once moves 30 s
-const RING = 2 * Math.PI * 31.5;
+try { const o = JSON.parse(localStorage.getItem('proto44b') || '{}'); for(const k of ['state', 'svc', 'plat', 'theme', 'motion', 'song']) if(k in o) S[k] = o[k]; } catch(e) {}
+const save = () => { try { localStorage.setItem('proto44b', JSON.stringify({ state: S.state, svc: S.svc, plat: S.plat, theme: S.theme, motion: S.motion, song: S.song })); } catch(e) {} };
+const SPIN_DEG_PER_S = 60;      // one turn every 6 s while playing
+const SEEK_S_PER_TURN = 30;     // pushing the record one full turn moves 30 s
 const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const reduced = () => S.motion === 'reduced';
 /* what the chosen platform really allows (see the feasibility table) */
 function support(){
   if(S.plat === 'web') return S.svc === 'Spotify' ? { ok: true, seek: true, lag: true } : { ok: false };
-  if(S.plat === 'ios' && S.svc === 'Spotify') return { ok: true, seek: true, reconnect: true };
   return { ok: true, seek: true };
 }
 /* owner Q14: pill while playing, and while paused if the session is still there; workout name otherwise */
@@ -339,28 +335,35 @@ const showPill = () => support().ok && (S.state === 'playing' || S.state === 'pa
 
 const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 const PAUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
+/* drawn stand-ins for the service marks (production must use the official logo files) */
+const LOGO = { 'Spotify': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ED760"/><path d="M5.8 9.2c4-1.2 8.6-.8 12.2 1.2M6.5 12.6c3.2-.9 6.9-.6 9.8 1M7.2 15.8c2.6-.7 5.3-.5 7.5.8" stroke="#000" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>',
+  'Apple Music': '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="amg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FA5C74"/><stop offset="1" stop-color="#FA233B"/></linearGradient></defs><rect width="24" height="24" rx="5.5" fill="url(#amg)"/><path d="M16 5.2v9.6a2.3 2.3 0 1 1-1.5-2.1V8.3l-5.2 1.1v7.2a2.3 2.3 0 1 1-1.5-2.1V7.3z" fill="#fff"/></svg>' };
 
 function setSeg(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+/* long names scroll sideways in a loop (two copies, moved with transform only); short ones sit still; reduced motion: cut with … */
+function marquee(){
+  for(const id of ['mtitle', 'mart']){
+    const q = $(id), sp = q.querySelector('span'); q.classList.remove('run');
+    const w = sp.getBoundingClientRect().width;
+    if(!reduced() && w > q.clientWidth + 1){ q.style.setProperty('--mqd', ((w + 32) / 26 / .9).toFixed(1) + 's'); q.classList.add('run'); } } }
 function renderSong(anim){
   const s = SONGS[S.song];
-  const put = () => { $('mtitle').textContent = s.t; $('mart').textContent = s.a; $('spin').innerHTML = cover(s.c, S.song); $('disc').setAttribute('aria-valuemax', s.d); };
+  const put = () => { for(const [id, v] of [['mtitle', s.t], ['mart', s.a]]) $(id).querySelectorAll('span').forEach(x => x.textContent = v);
+    $('lbl').innerHTML = cover(s.c, S.song); $('disc').setAttribute('aria-valuemax', s.d); marquee(); };
   if(anim && !reduced()){ $('mtext').classList.add('swap'); setTimeout(() => { put(); $('mtext').classList.remove('swap'); }, 160); } else put(); }
 function renderPos(){
-  const s = SONGS[S.song], f = Math.min(1, S.pos / s.d);
-  $('ringVal').setAttribute('stroke-dasharray', `${(RING * f).toFixed(1)} ${RING.toFixed(1)}`);
-  $('mbarVal').style.width = (f * 100).toFixed(2) + '%';
-  $('disc').setAttribute('aria-valuenow', Math.round(S.pos)); $('disc').setAttribute('aria-valuetext', `${fmt(S.pos)} of ${fmt(s.d)}`);
-  $('spin').style.transform = S.look === 'disc' ? `rotate(${S.angle.toFixed(2)}deg)` : ''; }
+  const s = SONGS[S.song];
+  $('disc').setAttribute('aria-valuenow', Math.round(S.pos)); $('disc').setAttribute('aria-valuetext', `${fmt(S.pos)} of ${fmt(s.d)}`);   // screen readers only; nothing visible
+  $('spin').style.transform = `rotate(${S.angle.toFixed(2)}deg)`; }
 function render(){
   document.documentElement.dataset.theme = S.theme; document.documentElement.classList.toggle('rm', reduced());
-  ['segState', 'segSvc', 'segPlat', 'segLook', 'segTheme', 'segMotion'].forEach((id, i) => setSeg(id, [S.state, S.svc, S.plat, S.look, S.theme, S.motion][i]));
-  $('phone').classList.toggle('sq', S.look === 'square');
+  ['segState', 'segSvc', 'segPlat', 'segTheme', 'segMotion'].forEach((id, i) => setSeg(id, [S.state, S.svc, S.plat, S.theme, S.motion][i]));
   $('hslot').classList.toggle('media', showPill());
   $('mpill').setAttribute('aria-hidden', String(!showPill()));
   $('bPlay').innerHTML = S.state === 'playing' ? PAUSE : PLAY; $('bPlay').setAttribute('aria-label', S.state === 'playing' ? 'Pause' : 'Play');
-  const sp = support(); $('msrc').textContent = S.svc + (sp.lag ? ' · account link' : '');
-  $('disc').style.cursor = S.look === 'disc' && sp.seek ? '' : 'default';
-  const cap = { playing: 'Music is playing: the pill replaces the workout name.', paused: 'Paused: the pill stays so you can resume (owner choice Q14). The disc stops spinning.',
+  $('pby').innerHTML = `Powered by ${LOGO[S.svc]}<b>${S.svc}</b>`;
+  const sp = support();
+  const cap = { playing: 'Music is playing: the pill replaces the workout name and the record spins.', paused: 'Paused: the pill stays so you can resume (owner choice Q14). The record stops.',
     stopped: 'Music stopped or the player was closed: the workout name is back.', unavailable: 'The player is not connected (or permission was removed): the workout name shows, as today.' }[S.state];
   $('caption').textContent = sp.ok ? cap : `${S.svc} cannot be seen from a web app, so the workout name always shows here.`;
   const pn = { android: `<b>Android app:</b> follows ${S.svc} live through Android's media controls. Song changes, pause and seek show instantly.`,
@@ -369,20 +372,21 @@ function render(){
     web: S.svc === 'Spotify' ? '<b>Web app + Spotify:</b> only with a linked Spotify Premium account; the app asks Spotify every few seconds, so changes show a moment late.'
       : '<b>Web app + Apple Music:</b> not possible; a web page cannot see the Music app. The normal workout name shows.' }[S.plat];
   $('platNote').innerHTML = pn;
-  renderPos(); loop(); save(); }
+  marquee(); renderPos(); loop(); save(); }
 
 /* ---------- playback simulation; the frame loop runs only while something moves ---------- */
-let raf = 0, last = 0, dragging = false;
+let raf = 0, last = 0, held = false;
 function loop(){
   const want = showPill() && S.state === 'playing' && !document.hidden;
   if(want && !raf){ last = performance.now(); raf = requestAnimationFrame(tick); }
   if(!want && raf){ cancelAnimationFrame(raf); raf = 0; } }
 function tick(now){
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if(!dragging){ S.pos += dt; if(!reduced()) S.angle = (S.angle + dt * SPIN_DEG_PER_S) % 360;
+  if(!held){ S.pos += dt; if(!reduced()) S.angle = (S.angle + dt * SPIN_DEG_PER_S) % 360;
     if(S.pos >= SONGS[S.song].d){ S.song = (S.song + 1) % SONGS.length; S.pos = 0; renderSong(true); } renderPos(); }
   raf = requestAnimationFrame(tick); }
 document.addEventListener('visibilitychange', loop);
+addEventListener('resize', marquee);
 setInterval(() => { const e = Math.floor((Date.now() - S.wStart) / 1000); const v = Math.floor(e / 60) + ':' + String(e % 60).padStart(2, '0'); const c = $('clock'); if(c.dataset.v !== v){ c.dataset.v = v; c.innerHTML = segSvg(v); c.setAttribute('aria-label', v); } }, 500);
 
 /* ---------- buttons ---------- */
@@ -390,31 +394,48 @@ const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch(e)
 $('bPlay').onclick = () => { S.state = S.state === 'playing' ? 'paused' : 'playing'; buzz(); render(); };
 $('bNext').onclick = () => { S.song = (S.song + 1) % SONGS.length; S.pos = 0; buzz(); renderSong(true); renderPos(); };
 $('bPrev').onclick = () => { if(S.pos > 3) S.pos = 0; else { S.song = (S.song + SONGS.length - 1) % SONGS.length; S.pos = 0; renderSong(true); } buzz(); renderPos(); };
-for(const [id, key] of [['segState', 'state'], ['segSvc', 'svc'], ['segPlat', 'plat'], ['segLook', 'look'], ['segTheme', 'theme'], ['segMotion', 'motion']])
+for(const [id, key] of [['segState', 'state'], ['segSvc', 'svc'], ['segPlat', 'plat'], ['segTheme', 'theme'], ['segMotion', 'motion']])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S[key] = b.dataset.v; render(); });
 
-/* ---------- disc: follow the finger 1:1 (transform only), spring on release ---------- */
-const disc = $('disc'), bub = $('seekbub');
-let c0x = 0, c0y = 0, a0 = 0, pos0 = 0, turned = 0, lastTick = 0, pid = null;
-const ang = e => Math.atan2(e.clientY - c0y, e.clientX - c0x) * 180 / Math.PI;
-const canSeek = () => S.look === 'disc' && support().seek && showPill();
-function showBub(){ const s = SONGS[S.song], d = S.pos - pos0; bub.innerHTML = `${fmt(S.pos)} / ${fmt(s.d)}<em>${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}</em>`; bub.classList.add('on'); }
+/* ---------- the record: push it like a real vinyl. Follows the finger 1:1 (transform only), coasts on a flick, springs back to size ---------- */
+const disc = $('disc');
+let cx = 0, cy = 0, px = 0, py = 0, tickAt = 0, pid = null, vel = 0, lastT = 0, coastRaf = 0;
+const canSeek = () => support().seek && showPill();
+/* turn the record by d degrees (clockwise = forward) and move the song with it */
+function turn(d){
+  const s = SONGS[S.song], before = S.pos;
+  S.pos = Math.max(0, Math.min(s.d - 1, S.pos + d / 360 * SEEK_S_PER_TURN));
+  if(S.pos === before && d) return false;                                   // at the start / end: the record stops
+  S.angle = (S.angle + d + 360) % 360;
+  const step = Math.floor(S.pos / 5); if(step !== tickAt){ tickAt = step; buzz(); }   // a light tap every 5 s; no time shown
+  renderPos(); return true; }
+function stopCoast(){ if(coastRaf) cancelAnimationFrame(coastRaf); coastRaf = 0; }
 disc.addEventListener('pointerdown', e => {
   if(!canSeek()) return;
-  const r = disc.getBoundingClientRect(); c0x = r.left + r.width / 2; c0y = r.top + r.height / 2;   // one layout read, before moving starts
-  pid = e.pointerId; disc.setPointerCapture(pid); dragging = true; a0 = ang(e); pos0 = S.pos; turned = 0; lastTick = 0;
-  disc.classList.add('grab'); showBub(); e.preventDefault(); });
+  stopCoast();
+  const r = disc.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;   // one layout read, before moving starts
+  pid = e.pointerId; try { disc.setPointerCapture(pid); } catch(_) {}
+  held = true; px = e.clientX; py = e.clientY; vel = 0; lastT = performance.now(); tickAt = Math.floor(S.pos / 5);
+  disc.classList.add('grab'); e.preventDefault(); });
 disc.addEventListener('pointermove', e => {
-  if(!dragging || e.pointerId !== pid) return;
-  let a = ang(e), d = a - a0; if(d > 180) d -= 360; if(d < -180) d += 360; a0 = a; turned += d;
-  S.angle = (S.angle + d + 360) % 360;                                  // the cover turns exactly with the finger
-  S.pos = Math.max(0, Math.min(SONGS[S.song].d - 1, pos0 + turned / 360 * SEEK_S_PER_TURN));
-  const step = Math.trunc((S.pos - pos0) / 5); if(step !== lastTick){ lastTick = step; buzz(); }   // a light tick every 5 s
-  renderPos(); showBub(); });
-const end = e => { if(!dragging || (e && e.pointerId !== pid)) return; dragging = false; disc.classList.remove('grab'); setTimeout(() => bub.classList.remove('on'), 500); last = performance.now(); };
+  if(!held || e.pointerId !== pid) return;
+  const dx = e.clientX - px, dy = e.clientY - py, rx = px - cx, ry = py - cy; px = e.clientX; py = e.clientY;
+  /* how far the surface under the finger was pushed around the centre (works for circles and straight swipes; near the centre a swipe acts on the edge) */
+  const d = (rx * dy - ry * dx) / Math.max(rx * rx + ry * ry, 22 * 22) * 180 / Math.PI;
+  const now = performance.now(), dt = Math.max(1, now - lastT); lastT = now;
+  vel = vel * .6 + (d / dt) * .4;                                           // degrees per ms, smoothed
+  turn(d); });
+const end = e => {
+  if(!held || (e && e.pointerId !== pid)) return;
+  disc.classList.remove('grab');
+  if(reduced() || Math.abs(vel) < .15 || performance.now() - lastT > 80){ held = false; last = performance.now(); return; }
+  vel = Math.max(-.9, Math.min(.9, vel)); let t0 = performance.now();      // a flick: coast and slow down, like a record let go
+  const coast = t => { const dt = Math.min(32, t - t0); t0 = t; vel *= Math.pow(.92, dt / 16);
+    if(Math.abs(vel) < .02 || !turn(vel * dt)){ coastRaf = 0; held = false; last = performance.now(); return; }
+    coastRaf = requestAnimationFrame(coast); };
+  coastRaf = requestAnimationFrame(coast); };
 disc.addEventListener('pointerup', end); disc.addEventListener('pointercancel', end);
-disc.addEventListener('keydown', e => { if(!canSeek()) return; const k = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if(!k) return; e.preventDefault();
-  pos0 = S.pos; S.pos = Math.max(0, Math.min(SONGS[S.song].d - 1, S.pos + k)); S.angle = (S.angle + k / SEEK_S_PER_TURN * 360 + 360) % 360; renderPos(); showBub(); clearTimeout(disc._t); disc._t = setTimeout(() => bub.classList.remove('on'), 900); });
+disc.addEventListener('keydown', e => { if(!canSeek()) return; const k = { ArrowRight: 60, ArrowUp: 60, ArrowLeft: -60, ArrowDown: -60 }[e.key]; if(!k) return; e.preventDefault(); turn(k); });
 
 renderSong(false); render();
 </script>
