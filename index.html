@@ -745,6 +745,21 @@
   <div class="actions" style="margin-top:8px"><button class="btn fillbtn" data-close data-t="done"></button></div>
 </div></div>
 
+<!-- Refinement Patch 10 (#25): correct a past workout (js/gym.js › openHistEdit(), heSave(); taps in js/wire/10-workout.js) -->
+<div class="overlay" id="ovHistEdit" role="dialog" aria-modal="true" aria-labelledby="heTitle"><div class="sheet tall">
+  <h2 id="heTitle" data-t="heTitle"></h2>
+  <p class="sub"><span id="heSub"></span> · <span data-t="heDateNote"></span></p>
+  <div class="herow2"><div><label for="heName" data-t="workoutName"></label><input id="heName" autocomplete="off"></div>
+    <div class="hemins"><label for="heMins" data-t="heMins"></label><input id="heMins" inputmode="numeric" autocomplete="off"></div></div>
+  <div id="heList"></div>
+  <button class="btn" id="heAdd" type="button" style="width:100%;margin-top:8px"><span class="tpaddi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b data-t="heAddEx"></b></button>
+  <p class="hint" data-t="heNote"></p>
+  <div class="actions">
+    <button class="btn" data-close data-t="cancel" type="button"></button>
+    <button class="btn primary" id="heSave" data-t="save" type="button"></button>
+  </div>
+</div></div>
+
 <!-- 0.7.10.2 Rank Up / Rank Changed (js/rank-fx.js fills it) -->
 <div class="overlay center" id="ovRankFx" role="dialog" aria-modal="true"><div class="sheet rkfx" id="rfxBody"></div></div>
 

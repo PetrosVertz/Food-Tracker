@@ -1448,10 +1448,156 @@ function showSummary(ses){
     <h3><span class="ric">${svgIcon('podium', 16, 2)}</span>${t('smPRs')}</h3>${ses.prs.length ? `<ul class="feed">${ses.prs.slice().sort((a, b) => (b.kind === 'v') - (a.kind === 'v')).map(p => p.kind === 'v' ? `<li class="prv"><span class="ric">${svgIcon('trend', 16, 2.2)}</span>${t('prVLine')} · ${esc(exName(p.exId))}: <b>${p.vol.toLocaleString()} kg</b> <small class="rmeta">(${t('prWas', { v: p.prev.toLocaleString() })})</small></li>`
       : p.kind === 't' || p.kind === 'd' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t(p.kind === 't' ? 'prTLine' : 'prDLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.v)} ${p.kind === 't' ? 'min' : 'km'}</b></li>` : p.kind === 'w' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t('prWLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.w)} kg × ${p.r}</b></li>` : `<li>${esc(exName(p.exId))}: <b>${fmt(p.w)} × ${p.r}</b></li>`).join('')}</ul>` : `<p class="hint">${t('smNoPR')}</p>`}
     ${tg && post ? `<div class="alert green" style="cursor:default">${t('smFood', { t: fmtClock(fromMin(post.b + 1)), c: Math.round(post.c) })}</div>` : ''}
-    ${!ses.tplId && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}`;
+    ${!ses.tplId && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}
+    ${sessions.some(s => s.id === ses.id) ? `<button type="button" class="btn smtpl" data-smedit>${svgIcon('edit', 16, 2.2)} ${t('heEdit')}</button>` : ''}`;
   SM_SES = ses;
-  if(ses.prs.length) celebrate();
+  if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment
   open('ovSummary');
+}
+
+// ---------- Refinement Patch 10 (#25): correct a past workout ----------
+// Everything except the date can be corrected: name, minutes, exercises (add a forgotten one, remove a wrong one), sets (add, remove), kg, reps,
+// set type, RIR, half reps, negatives. The editor works on a copy (HE); Cancel / closing throws it away; Save checks it and commits it in ONE save of
+// `sessions` (one change event, so RECOVERY+, Athlete OS, set memory, stats and ranks refresh once). Id, date, start time and set ids never change.
+// Achievements are earned in live workouts only (owner, Q6): the first correction keeps the workout as it was recorded live in `live`, and Ach.record()
+// replays that copy, so a correction can never unlock, replay or take away an achievement. `edits` is the correction log ({ at, src? }).
+// Records (PRs) are worked out again for the changed exercises, in this workout and every later one that has them (same rules as tickSet()).
+let HE = null;   // { id, d: the draft copy, orig: the saved workout as opened }
+const HE_PRK = new Set(['w', 'v', 't', 'd']);   // a set's pr field is also a Left / Right pair id: only these values are records
+const heClone = o => JSON.parse(JSON.stringify(o));
+function openHistEdit(ses){
+  const cur = sessions.find(s => s.id === ses.id); if(!cur) return;
+  HE = { id: cur.id, orig: cur, d: heClone(cur) }; HE.d.exercises.forEach(x => x.sets.forEach(s => { s.done = true; }));
+  $('heSub').textContent = fmtDate(cur.start); $('heName').value = HE.d.name || ''; $('heMins').value = HE.d.mins != null ? String(HE.d.mins) : '';
+  drawHistEdit(); open('ovHistEdit');
+}
+function heLbl(s, n){ const base = s.drop ? (s.fd ? 'FD' : 'D') : s.type === 'N' ? n : s.type; return s.side ? `${base}/${s.side}` : base; }
+function drawHistEdit(){
+  if(!HE) return; const d = HE.d;
+  $('heList').innerHTML = d.exercises.map((x, i) => { const card = isCardio(x.exId), id = x.exId; let n = 0;
+    const f = k => x.sets.some(s => s[k] != null && s[k] !== '' && s[k] !== 0);
+    const rir = !card && (gOn('rir', id) || f('rir')), hr = !card && (gOn('half', id) || f('hr')), ng = !card && (gOn('neg', id) || f('ng'));
+    const flds = card ? cardioFields(id) : ['w', 'r'];
+    const lbl = k => card ? t(CARDIO_LBL[k]) : k === 'w' ? t('heKg') : isHold(id) ? t('heSec') : t('heReps');
+    const inp = (s, j, k, mode) => `<input data-hf="${k}" inputmode="${mode}" value="${esc(s[k] ?? '')}" aria-label="${esc(lbl(k) || t(k === 'rir' ? 'rirL' : k === 'hr' ? 'sxHalf' : 'sxNeg'))}">`;
+    const head = `<div class="herow hehd"><span></span>${flds.map(k => `<span>${esc(lbl(k))}</span>`).join('')}<span></span></div>`;
+    const ext = (s, k, l) => `<label class="hexf"><span>${esc(l)}</span>${inp(s, 0, k, 'numeric')}</label>`;
+    const rows = x.sets.map((s, j) => { if(isMainSet(s)) n++; const ty = s.drop ? 'D' : s.type, more = s.type !== 'W' && (rir || hr || ng);
+      return `<div class="herow t-${ty}${s.drop ? ' drop' : ''}${s.drop && s.fd ? ' fd' : ''}${s.side === 'R' ? ' rside' : ''}" data-s="${j}">
+        ${card ? '<span></span>' : `<button type="button" class="hety" data-hety aria-label="${esc(t('heTypeL'))}">${heLbl(s, n)}</button>`}
+        ${flds.map(k => inp(s, j, k, k === 'w' || k === 'cal' ? 'decimal' : 'numeric')).join('')}
+        <button type="button" class="herm" data-hedel aria-label="${esc(t('heDelSet'))}">${svgIcon('x', 16, 2.2)}</button>
+        ${more ? `<div class="hex">${rir ? ext(s, 'rir', t('rirL')) : ''}${hr ? ext(s, 'hr', t('sxHalf')) : ''}${ng ? ext(s, 'ng', t('sxNeg')) : ''}</div>` : ''}</div>`; }).join('');
+    const cols = 1 + flds.length;
+    return `<div class="hecard" data-x="${i}" style="--hecols:${cols}"><div class="heh"><b>${esc(exName(id))}</b><button type="button" class="herm" data-herm aria-label="${esc(t('heDelEx'))}">${svgIcon('trash', 18, 2)}</button></div>
+      ${x.sets.length ? head + rows : `<p class="hint">${t('heNoSets')}</p>`}<button type="button" class="linkbtn headd" data-headd>${svgIcon('plus', 14, 2.4)} ${t('heAddSet')}</button></div>`; }).join('')
+    || `<p class="hint">${t('nothingHere')}</p>`;
+}
+// the set rows that go together: a Left / Right pair and, under a main set, its drop stages
+function heGroup(x, j){ const S = x.sets, out = new Set(Lat.pairIdx(x, j));
+  if(!S[j].drop){ let k = Math.max(...out) + 1; while(k < S.length && S[k].drop){ out.add(k); k++; } } return [...out].sort((a, b) => a - b); }
+function heTypeTap(x, j){ const s = x.sets[j], rows = s.side ? Lat.pairIdx(x, j) : [j];
+  if(s.drop){ const fd = !s.fd; rows.forEach(k => { if(fd) x.sets[k].fd = true; else delete x.sets[k].fd; }); return; }   // inside a drop chain: D <-> FD only (Patch 08)
+  const nx = { N: 'W', W: 'D', D: 'F', F: 'N' }[s.type] || 'N'; rows.forEach(k => { x.sets[k].type = nx; }); }
+function heAddSet(x){ const last = x.sets.filter(s => !s.drop && s.type !== 'W').pop() || x.sets[x.sets.length - 1];
+  const copy = s => ({ id: uid(), type: s ? (s.type === 'W' ? 'N' : s.type) : 'N', w: s ? s.w : '', r: s ? s.r : '', done: true });
+  if(last && last.side){ const m = Lat.mate(x, x.sets.indexOf(last)), pr = Lat.newPr(), a = x.sets.find(s => s.side === 'L' && s.pr === last.pr) || last, b = m >= 0 ? x.sets[m] : last;
+    x.sets.push({ ...copy(a), side: 'L', pr }, { ...copy(b.side === 'R' ? b : a), side: 'R', pr }); }
+  else x.sets.push(copy(last)); }
+function heAddEx(id){ if(!HE) return; const x = cvInit({ exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [] });
+  x.sets.push({ id: uid(), type: 'N', w: '', r: '', done: true }); HE.d.exercises.push(x); }
+// check the draft → null when good, else { xi, si, k, msg } (the first bad box)
+const heNum = v => v === '' || v == null ? null : +String(v).replace(',', '.');
+function heCheck(d){
+  const m = heNum($('heMins').value); if(m == null || !isFinite(m) || m < 1 || m > 600 || Math.round(m) !== m) return { k: 'mins', msg: 'heBadMins' };
+  if(!d.exercises.some(x => x.sets.length)) return { k: 'all', msg: 'heEmpty' };
+  for(let xi = 0; xi < d.exercises.length; xi++){ const x = d.exercises[xi], card = isCardio(x.exId);
+    for(let si = 0; si < x.sets.length; si++){ const s = x.sets[si], bad = (k, msg) => ({ xi, si, k, msg });
+      if(s.skip) continue;   // the side of a Left / Right pair that was not done stays as it was
+      const r = heNum(s.r); if(r == null || !isFinite(r) || r <= 0 || r > (card ? 1440 : 1000)) return bad('r', card ? 'heBadTime' : 'heBadReps');
+      if(!card){ const w = heNum(s.w); if(w == null ? !gymBwDash(x.exId) : !isFinite(w) || w < 0 || w > 1000) return bad('w', 'heBadKg'); }
+      if(card){ for(const k of ['w', 'cal', 'lvl']){ const v = heNum(s[k]); if(v != null && (!isFinite(v) || v < 0 || v > 10000)) return bad(k, 'heBadNum'); } }
+      const ri = heNum(s.rir); if(ri != null && (!isFinite(ri) || ri < 0 || ri > 5 || Math.round(ri) !== ri)) return bad('rir', 'heBadRir');
+      for(const k of ['hr', 'ng']){ const v = heNum(s[k]); if(v != null && (!isFinite(v) || v < 0 || v > 30 || Math.round(v) !== v)) return bad(k, 'heBadNum'); } } }
+  return null;
+}
+// the sets as they will be saved: numbers as the live workout keeps them (kg / reps text, RIR / half reps / negatives numbers; 0 or empty = not set).
+// The saved workout goes through the same tidy before comparing, so opening and saving without a change writes nothing.
+function heNorm(list){
+  list.forEach(x => x.sets.forEach(s => { s.done = true; if(s.skip) return; const c = k => String(heNum(s[k]));
+    s.r = c('r'); s.w = heNum(s.w) == null ? (isCardio(x.exId) ? '' : '0') : c('w');
+    ['cal', 'lvl'].forEach(k => { if(s[k] != null && s[k] !== '') s[k] = c(k); });
+    const ri = heNum(s.rir); if(ri == null) delete s.rir; else s.rir = ri;
+    ['hr', 'ng'].forEach(k => { const v = heNum(s[k]); if(!v) delete s[k]; else s[k] = v; }); }));
+  return list.filter(x => x.sets.length);
+}
+// what a record depends on, per exercise id (RIR / half reps / negatives / names do not change records)
+function hePrKey(ses){ const o = {}; (ses.exercises || []).forEach(x => { (o[x.exId] = o[x.exId] || []).push(JSON.stringify([x.cv || null, x.sets.map(s => [s.w, s.r, s.type, !!s.done, s.side || '', !!s.drop, !!s.skip])])); }); return o; }
+// records of one saved workout, worked out again for the exercises in `ids` against the workouts BEFORE it (the rules of tickSet(), in set order);
+// other exercises keep the records they have. Changes the workout in place; → true when anything changed.
+function prReplay(ses, ids){
+  const before = (exId) => exHistory(exId, ses.id).filter(h => String(h.start) < String(ses.start));
+  const was = JSON.stringify([ses.prs || [], ses.exercises.map(x => [x.volPR || false, x.sets.map(s => s.side ? '' : s.pr || '')])]);
+  const prs = (ses.prs || []).filter(p => !ids.has(p.exId)), st = {};
+  ses.exercises.forEach(x => { if(!ids.has(x.exId)) return; delete x.volPR; x.sets.forEach(s => { if(!s.side && HE_PRK.has(s.pr)) delete s.pr; }); });
+  ses.exercises.forEach(x => { if(!ids.has(x.exId)) return; const id = x.exId, hist = before(id), card = isCardio(id), o = st[id] || (st[id] = { maxW: 0, vol: 0, vp: false });
+    const mark = (s, k) => { if(!s.side) s.pr = k; };
+    x.sets.forEach(s => { if(!s.done) return;
+      if(card){ if(!hist.length) return; [['t', 'r'], ['d', 'w']].forEach(([kind, k]) => { const prev = Math.max(...hist.flatMap(h => h.sets.map(z => +z[k] || 0))), cur = +s[k] || 0;
+        if(cur > prev && !prs.some(p => p.exId === id && p.kind === kind && p.v >= cur)){ for(let i = prs.length - 1; i >= 0; i--) if(prs[i].exId === id && prs[i].kind === kind) prs.splice(i, 1); prs.push({ exId: id, kind, v: cur }); mark(s, kind); } }); return; }
+      if(s.type === 'W') return;
+      const uw = Lat.unitW(x, s);
+      if(hist.length){ const prevMaxW = Math.max(...hist.flatMap(h => h.sets.map(z => +z.w)));
+        if(exById(id).e !== 'bodyweight' && uw > prevMaxW && uw > o.maxW){ mark(s, 'w'); prs.push({ exId: id, kind: 'w', w: uw, r: +s.r }); } }
+      o.maxW = Math.max(o.maxW, uw); o.vol += exVolBasis(id, [s], x.cv);
+      if(hist.length){ const prevVol = Math.max(...hist.map(z => exVolBasis(id, z.sets.map(q => ({ ...q, done: true })), z.cv)));
+        if(!o.vp && o.vol > prevVol){ o.vp = true; x.volPR = true; mark(s, 'v'); for(let i = prs.length - 1; i >= 0; i--) if(prs[i].exId === id && prs[i].kind === 'v') prs.splice(i, 1); prs.push({ exId: id, kind: 'v', vol: Math.round(o.vol), prev: Math.round(prevVol) }); }
+        else if(o.vp){ const p = prs.find(q => q.exId === id && q.kind === 'v'); if(p) p.vol = Math.round(o.vol); } } }); });
+  ses.prs = prs;
+  return JSON.stringify([ses.prs, ses.exercises.map(x => [x.volPR || false, x.sets.map(s => s.side ? '' : s.pr || '')])]) !== was;
+}
+// keep the workout as it was recorded live, once (before its first change); achievements read only this copy
+const heLive = s => s.live || heClone({ exercises: s.exercises, prs: s.prs || [], mins: s.mins, end: s.end, vol: s.vol, kcal: s.kcal });
+// Save: check, then commit everything at once. → true when saved
+function heSave(){
+  if(!HE) return false; const bad = heCheck(HE.d);
+  $('heList').querySelectorAll('.bad').forEach(el => el.classList.remove('bad')); $('heMins').classList.remove('bad');
+  if(bad){ toast(t(bad.msg)); const el = bad.k === 'mins' ? $('heMins') : bad.k === 'all' ? null : document.querySelector(`#heList .hecard[data-x="${bad.xi}"] .herow[data-s="${bad.si}"] [data-hf="${bad.k}"]`);
+    if(el){ el.classList.add('bad'); el.focus(); } return false; }
+  const orig = HE.orig, d = heClone(HE.d), at = Date.now();
+  d.name = $('heName').value.trim() || orig.name; d.mins = Math.round(heNum($('heMins').value)); d.exercises = heNorm(d.exercises);
+  // never changes: identity and date (owner, Q19); live-only fields are not brought back
+  Object.assign(d, { id: orig.id, date: orig.date, start: orig.start });
+  const on = heNorm(heClone(orig.exercises)), setsChanged = JSON.stringify(on) !== JSON.stringify(d.exercises), minsChanged = +orig.mins !== d.mins;
+  if(!setsChanged) d.exercises = heClone(orig.exercises);   // only the name / minutes changed: the sets stay byte for byte
+  if(!setsChanged && !minsChanged && (orig.name || '') === (d.name || '')){ HE = null; close('ovHistEdit'); return true; }   // nothing changed: nothing written
+  d.live = heLive(orig); d.edits = (orig.edits || []).concat({ at }).slice(-20);
+  if(minsChanged) d.end = new Date(new Date(d.start).getTime() + d.mins * 60000).toISOString();
+  if(setsChanged){ const bw = rank4BwAt(d.date) || bodyW();
+    d.vol = Math.round(d.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
+    d.kcal = Math.round(d.exercises.reduce((a, x) => a + x.sets.reduce((b, s) => b + gymSetKcal(x.exId, s, bw), 0), 0) / 5) * 5; }
+  // records: the exercises whose kg / reps / sets changed, here and in every later workout that has them
+  const k0 = hePrKey({ exercises: on }), k1 = hePrKey(d), ids = new Set([...Object.keys(k0), ...Object.keys(k1)].filter(id => JSON.stringify(k0[id] || null) !== JSON.stringify(k1[id] || null)));
+  const prevList = sessions, next = sessions.map(s => s.id === orig.id ? d : s);
+  const rkIds = [...ids].filter(id => !isCardio(id));
+  try{
+    sessions = next;   // the helpers below (exHistory, recovery) read the global list
+    if(ids.size){ prReplay(d, ids);
+      sessions.forEach((s, i) => { if(s === d || String(s.start) <= String(d.start) || !s.exercises.some(x => ids.has(x.exId))) return;
+        const c = heClone(s); if(prReplay(c, ids)){ c.live = heLive(s);
+          c.edits = (s.edits || []).concat({ at, src: d.id }).slice(-20); sessions[i] = c; } }); }
+    if(setsChanged || minsChanged){ const old = orig.recovEst ? JSON.stringify(orig.recovEst) : null; d.recovEst = estimateRecovery(d);
+      if(!orig.recov || JSON.stringify(orig.recov) === old) d.recov = { ...d.recovEst }; }
+    if(!saveG('ses')) throw new Error('save');
+  }catch(err){ console.error('history edit', err); sessions = prevList; toast(t('heFail')); return false; }
+  // ranks: brought up to date quietly (a correction is not a Rank Up moment); the season record is worked out again from the corrected history
+  if(rkIds.length && typeof RankFx !== 'undefined' && tierBody()){ if(profile.rankSeason) delete profile.rankSeason._d;
+    const now = rankNow(rkIds), seen = { ...(profile.rankSeen || {}) }; rkIds.forEach(id => { if(now[id] != null) seen[id] = now[id]; else delete seen[id]; });
+    profile.rankSeen = seen; saveProfile(); }
+  _recMapV = null; HE = null; close('ovHistEdit');
+  renderAll(); toast(t('heSaved'));
+  if($('ovSummary').classList.contains('open')) showSummary(d);
+  return true;
 }
 
 // ---------- "what next?" button in the exercise picker (0.7.3: the sweatband robot, was a 💡) ----------

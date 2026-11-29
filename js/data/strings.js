@@ -1360,3 +1360,18 @@ Object.assign(S, {   // Social Hub: twelve more Stats (title stt_<id>, subtitle 
 Object.assign(S, {   // Refinement Patch 01 (#57): the short label of the Create a Workout button, so it and the Gym Coach pill fit the width of the bottom bar
   createShort: ['Create', 'Δημιουργία']
 });
+Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (everything except the date; achievements stay as earned live)
+  heEdit: ['Edit Workout', 'Επεξεργασία Προπόνησης'], heTitle: ['Edit Past Workout', 'Επεξεργασία Προηγούμενης Προπόνησης'],
+  heDateNote: ['The date stays as it is.', 'Η ημερομηνία μένει ίδια.'], heMins: ['Minutes', 'Λεπτά'],
+  heKg: ['Kg', 'Κιλά'], heReps: ['Reps', 'Επαν.'], heSec: ['Seconds', 'Δευτ.'], heTypeL: ['Set Type', 'Τύπος Σετ'],
+  heAddSet: ['Add Set', 'Νέο Σετ'], heAddEx: ['Add Exercise', 'Νέα Άσκηση'], heDelSet: ['Remove Set', 'Αφαίρεση Σετ'], heDelEx: ['Remove Exercise', 'Αφαίρεση Άσκησης'],
+  heNoSets: ['No sets: this exercise is left out when you save.', 'Χωρίς σετ: η άσκηση δεν θα αποθηκευτεί.'],
+  heNote: ['Records, ranks, recovery and stats update from your changes. Achievements are only earned in live workouts.', 'Ρεκόρ, κατατάξεις, αποκατάσταση και στατιστικά ενημερώνονται. Τα επιτεύγματα κερδίζονται μόνο σε ζωντανές προπονήσεις.'],
+  heBadMins: ['Minutes must be a whole number from 1 to 600.', 'Τα λεπτά πρέπει να είναι ακέραιος από 1 έως 600.'],
+  heEmpty: ['A workout needs at least one set.', 'Μια προπόνηση χρειάζεται τουλάχιστον ένα σετ.'],
+  heBadReps: ['Reps must be more than 0.', 'Οι επαναλήψεις πρέπει να είναι πάνω από 0.'], heBadTime: ['Time must be more than 0.', 'Ο χρόνος πρέπει να είναι πάνω από 0.'],
+  heBadKg: ['Kg must be a number from 0 to 1000.', 'Τα κιλά πρέπει να είναι αριθμός από 0 έως 1000.'],
+  heBadRir: ['RIR must be a whole number from 0 to 5.', 'Το RIR πρέπει να είναι ακέραιος από 0 έως 5.'],
+  heBadNum: ['Check the highlighted number.', 'Έλεγξε τον επισημασμένο αριθμό.'],
+  heSaved: ['Workout updated.', 'Η προπόνηση ενημερώθηκε.'], heFail: ['Could not save. Nothing was changed.', 'Δεν αποθηκεύτηκε. Δεν άλλαξε τίποτα.']
+});

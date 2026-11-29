@@ -677,6 +677,9 @@ function bentoE2E() {
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/resume-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('live workout reopen e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/resume-e2e.js)'); }
   catch (e) { fail('live workout reopen e2e: tools/resume-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
+  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/hist-edit-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
+    ok('edit past workout e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/hist-edit-e2e.js)'); }
+  catch (e) { fail('edit past workout e2e: tools/hist-edit-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/coach-dock-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('coach docking e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/coach-dock-e2e.js)'); }
   catch (e) { fail('coach docking e2e: tools/coach-dock-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
