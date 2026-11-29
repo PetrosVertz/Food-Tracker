@@ -26,6 +26,12 @@ The owner (Petros) is not a programmer: explain results in plain words, no code 
 - Push, then open a pull request to `main` titled `<branch>: <round> fixes`. In the PR body list what was done, what was skipped and why, and anything Petros must decide.
 - Don't change VERSION (config.js) or CACHE (sw.js); the last branch of a round (shell-2) bumps both.
 
+## Refinement roadmap (V4.1, owner notes 1–76)
+- When asked for a numbered refinement patch (00–44, 99) or its dispatch prompt: read `docs/refinement/MASTER_ROADMAP.md` (index) and `docs/refinement/SHARED_CONTRACT.md`, then only that patch's file in `docs/refinement/patches/`, the owner decisions it names, and its rows in `docs/refinement/REFINEMENT_TRACKER.md`. Do not load every patch file.
+- Owner text is immutable: `ORIGINAL_NOTES.md`, `OWNER_CLARIFICATION_*.md`, `OWNER_FINAL_CLARIFICATION.md`. Never edit any package file; record progress, evidence and new owner messages (verbatim) only in `REFINEMENT_TRACKER.md`. The latest explicit owner clarification wins.
+- One patch per session/branch; PR title `<branch>: refinement patch <NN>`. Stop after the patch's handoff — never start the next one. Prototype/approval gates and "ask owner" points are hard stops. Patch 42 is deferred.
+- The rest of this file (Store only, saved-data rules, strings, icons, drag helper, `check.js --boot --strict`) still applies to every patch.
+
 ## Branch ownership
 - **gym**: gym.js, progress.js, workout.css, data/gym.js, data/gym-anatomy.js, wire/04-gym.js, wire/10-workout.js, gym parts of wire/05.
 - **log**: today.js, supplements.js, Today/Log/supplement parts of wire/02, wire/03 and wire/06.

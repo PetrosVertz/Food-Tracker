@@ -1,0 +1,3 @@
+PATCH 27 — Planner completion & streak engine (Opus)
+
+Execute PATCH 27 only. Read docs/refinement/MASTER_ROADMAP.md, SHARED_CONTRACT.md, patches/27_planner_completion_streak_engine.md and the relevant owner decision/clarification files under docs/refinement/. Original IDs: 4, 31, 32. Mode: Implementation — confirmed rules. Prerequisites: 10. Inspect the existing CLAUDE.md and repository tracker, verify dependencies and use the complete selected patch specification as binding instructions. Preserve every original owner note verbatim. Follow all approval gates; do not execute any unrelated patch. Verify real runtime wiring, run applicable tests, update REFINEMENT_TRACKER.md with evidence and remaining gates, and stop after the handoff.

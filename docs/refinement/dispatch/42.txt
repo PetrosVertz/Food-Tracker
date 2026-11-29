@@ -1,0 +1,3 @@
+PATCH 42 — Coach face and animation lab (Sonnet; deferred)
+
+Do not execute this patch. Read docs/refinement/MASTER_ROADMAP.md and docs/refinement/patches/42_coach_face_and_animation_lab.md. Keep original #39 deferred; do not prototype or modify coach appearances. Update the tracker only if needed. Wait for explicit owner approval to reopen it.

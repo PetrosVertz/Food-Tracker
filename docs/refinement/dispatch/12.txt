@@ -1,0 +1,3 @@
+PATCH 12 — Muscle set range & compact stats (Sonnet)
+
+Execute PATCH 12 only. Read docs/refinement/MASTER_ROADMAP.md, SHARED_CONTRACT.md, patches/12_muscle_set_range_compact_stats.md and the relevant owner decision/clarification files under docs/refinement/. Original IDs: 5, 28. Mode: Implementation. Prerequisites: 11. Inspect the existing CLAUDE.md and repository tracker, verify dependencies and use the complete selected patch specification as binding instructions. Preserve every original owner note verbatim. Follow all approval gates; do not execute any unrelated patch. Verify real runtime wiring, run applicable tests, update REFINEMENT_TRACKER.md with evidence and remaining gates, and stop after the handoff.
