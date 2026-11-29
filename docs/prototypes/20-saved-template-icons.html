@@ -6,7 +6,7 @@
 <title>Saved Workout Rows Prototype</title>
 <!--
   PATCH 20 (note 59), round 3 — PROTOTYPE ONLY. Owner: redraw the cartridge as a microSD memory card (reference photo), put the diagonal dumbbell (svgIcon 'workouts', as on the Gym tab) on it, and make the same card for the other saved things.
-  PATCH 20 round 2 (kept below): row = title, N exercises, colour-coded muscle groups. Owner: keep the current memory-card icon; row = title, number of exercises, muscle groups in the app's colours (no names, no type, no last-done). Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
+  PATCH 20 round 2 (kept below; round 4: no play button, row tap = edit, QR tap = QR): row = title, N exercises, colour-coded muscle groups. Owner: keep the current memory-card icon; row = title, number of exercises, muscle groups in the app's colours (no names, no type, no last-done). Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
   It loads the app's own stylesheets (../../css) and copies the live Saved Workouts row (renderTpls in js/gym.js),
   so "Current" is exactly what the app draws today (the memory-card icon, 34 px) and every candidate sits in the same row.
   The icon drawings are NEW, drawn on the same 24-grid / round-stroke vocabulary as the app's icons (svgIcon / gymIco).
@@ -64,7 +64,7 @@ h1{font-size:var(--fs-title);margin:4px 0 2px}
     <div class="p20seg" role="group" aria-label="Accent" id="acc"></div>
     <div class="p20seg" role="group" aria-label="Hit targets"><button id="hit" aria-pressed="false">Show Hit Areas</button></div>
   </div>
-  <section class="p20sec"><h2>Saved Workouts</h2><small>Row layout from round 2, with the new memory-card icon.</small><div id="gTplV"><div class="list" id="rows"></div></div></section>
+  <section class="p20sec"><h2>Saved Workouts</h2><small>No play button. Tap the row to edit it, tap the QR (top right) to show its QR. Starting a saved workout is only from Start Workout in Gym Buddy.</small><div id="gTplV"><div class="list" id="rows"></div></div></section>
   <section class="p20sec"><h2>The Memory Card Family</h2><small>One card shape, a different drawing on it. Shown at the three sizes the app uses today: 34 px (saved row), 26 px (start list), 18 px (planner picker).</small><div class="p20fam" id="fam"></div></section>
 </main>
 <script>
@@ -96,7 +96,7 @@ const row = x => `<div class="card" data-tp="x"><div class="ficon lic svic">${ca
   <div class="name svname">${x.name}</div><div class="rmeta">${x.n} ${x.n === 1 ? 'exercise' : 'exercises'}</div>
   <div class="p20mg">${x.g.map(k => `<span><i style="background:${GRP[k][1]}"></i>${GRP[k][0]}</span>`).join('')}</div></div>
   <button class="tpqr" aria-label="Show QR">${svg(QR, 20, 2)}</button>
-  <button class="usebtn" aria-label="Start">${svg(PLAY, 18, 2)}</button></div>`;
+  </div>`;
 const FAM = [['workouts','Saved Workout','Workouts tab, planner'],['bowl','Saved Meal','Food Log: saved meals'],['pot','Saved Recipe','Cook tab'],['cart','Saved Shopping List','Shop tab'],['fridge','Saved Fridge List','Fridge tab'],['capsule','Saved Supplement Stack','Supplements'],['today','Saved Day Plan','Planner'],['progress','Saved Progress View','Progress charts']];
 document.getElementById('fam').innerHTML = FAM.map(([k, n, w]) => `<div class="p20f"><div class="sz">${card(k, 34, 1.5)}${card(k, 26, 1.6)}${card(k, 18, 1.8)}</div><b>${n}</b>${w}</div>`).join('');
 document.getElementById('rows').innerHTML = SAMPLES.map(row).join('');
@@ -108,7 +108,7 @@ accBox.innerHTML = '<button aria-pressed="true" data-ac="">Theme</button>' + ACC
 accBox.onclick = e => { const b = e.target.closest('button'); if(!b) return; accBox.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
   if(b.dataset.ac) { root.style.setProperty('--t-accent', b.dataset.ac); root.style.setProperty('--t-accent-ink', b.dataset.ac); } else { root.style.removeProperty('--t-accent'); root.style.removeProperty('--t-accent-ink'); } };
 document.getElementById('hit').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on);
-  document.querySelectorAll('.ficon.svic,.tpqr,.usebtn').forEach(n => n.classList.toggle('p20hit', on)); };
+  document.querySelectorAll('.ficon.svic,.tpqr').forEach(n => n.classList.toggle('p20hit', on)); };
 </script>
 </body>
 </html>
