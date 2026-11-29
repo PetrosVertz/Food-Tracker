@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Saved Workout Rows Prototype</title>
 <!--
-  PATCH 20 (note 59), round 2 — PROTOTYPE ONLY. Owner: keep the current memory-card icon; row = title, number of exercises, muscle groups in the app's colours (no names, no type, no last-done). Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
+  PATCH 20 (note 59), round 3 — PROTOTYPE ONLY. Owner: redraw the cartridge as a microSD memory card (reference photo), put the diagonal dumbbell (svgIcon 'workouts', as on the Gym tab) on it, and make the same card for the other saved things.
+  PATCH 20 round 2 (kept below): row = title, N exercises, colour-coded muscle groups. Owner: keep the current memory-card icon; row = title, number of exercises, muscle groups in the app's colours (no names, no type, no last-done). Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
   It loads the app's own stylesheets (../../css) and copies the live Saved Workouts row (renderTpls in js/gym.js),
   so "Current" is exactly what the app draws today (the memory-card icon, 34 px) and every candidate sits in the same row.
   The icon drawings are NEW, drawn on the same 24-grid / round-stroke vocabulary as the app's icons (svgIcon / gymIco).
@@ -44,6 +45,10 @@ h1{font-size:var(--fs-title);margin:4px 0 2px}
 .p20cell.tile .ficon{background:var(--t-sel)!important;border-radius:14px;color:var(--t-accent-ink,var(--t-accent))}
 .p20hit{outline:1px dashed var(--t-accent);outline-offset:-1px}
 #gTplV .card[data-tp]{min-height:96px}   /* a short row (one exercise, one group) would let the QR touch the play button */
+.p20fam{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.p20f{display:flex;flex-direction:column;gap:6px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:12px;padding:10px;font-size:12.5px;color:var(--t-muted)}
+.p20f b{color:var(--t-text);font-size:13.5px}
+.p20f .sz{display:flex;align-items:flex-end;gap:14px;color:var(--t-text);min-height:38px}
 .p20mg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:var(--fs-label);color:var(--t-text)}
 .p20mg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .p20mg i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
@@ -59,14 +64,26 @@ h1{font-size:var(--fs-title);margin:4px 0 2px}
     <div class="p20seg" role="group" aria-label="Accent" id="acc"></div>
     <div class="p20seg" role="group" aria-label="Hit targets"><button id="hit" aria-pressed="false">Show Hit Areas</button></div>
   </div>
-  <section class="p20sec"><h2>Saved Workouts</h2><small>Same row as the app today, with the changes above.</small><div id="gTplV"><div class="list" id="rows"></div></div></section>
+  <section class="p20sec"><h2>Saved Workouts</h2><small>Row layout from round 2, with the new memory-card icon.</small><div id="gTplV"><div class="list" id="rows"></div></div></section>
+  <section class="p20sec"><h2>The Memory Card Family</h2><small>One card shape, a different drawing on it. Shown at the three sizes the app uses today: 34 px (saved row), 26 px (start list), 18 px (planner picker).</small><div class="p20fam" id="fam"></div></section>
 </main>
 <script>
 'use strict';
 // colours + names = GROUPS in js/data/gym.js (the app's muscle-group colours)
 const GRP = { chest:['Chest','#ff6b8b'], shoulders:['Shoulders','#ffb547'], back:['Back','#5ab0ff'], arms:['Arms','#b388ff'], core:['Core','#7be3a3'], quads:['Quads','#c6f432'], hamstrings:['Hamstrings','#4dd0e1'], glutes:['Glutes','#ff8a65'], calves:['Calves','#9ccc65'], cardio:['Cardio','#90a4ae'] };
 const svg = (inner, s, sw) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-const CARD = '<path d="M7.5 2h7.2L18 5.3v15.2a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5v-17A1.5 1.5 0 0 1 7.5 2z"/><rect x="8.5" y="5" width="6" height="5.5" rx="1"/><path d="M11.5 13.2l1.6 1.8h-3.2z"/><path d="M8.8 18.3v1.7M11 18.3v1.7M13.2 18.3v1.7M15.4 18.3v1.7"/>';
+// microSD outline from the owner's reference: chamfered shoulder, side notch, five contact bars. Drawing area for the glyph: x 6..18, y 10..21.
+const CARD_BODY = '<path d="M7.8 2.5H17.5A1.5 1.5 0 0 1 19 4V20.5A1.5 1.5 0 0 1 17.5 22H5.8A1.5 1.5 0 0 1 4.3 20.5V13.8H5.6V11.8H4.3V10.2L6.3 8V4A1.5 1.5 0 0 1 7.8 2.5Z"/><path d="M8.2 4.6v3.8M10.4 4.6v3.8M12.6 4.6v3.8M14.8 4.6v3.8M17 4.6v3.8" stroke-width="1.4"/>';
+const ICON_SRC = { workouts:'<g transform="rotate(-45 12 12)"><path d="M7.5 12h9"/><rect x="4" y="7.5" width="3.5" height="9" rx="1"/><rect x="16.5" y="7.5" width="3.5" height="9" rx="1"/><path d="M2 10.5v3M22 10.5v3"/></g>',
+  bowl:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 21h8M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
+  pot:'<path d="M4 11h16v4.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2 11h2M20 11h2M8.5 11a3.5 1.5 0 0 1 7 0"/><path d="M10 3.5c-.8.8-.8 1.7 0 2.5s.8 1.7 0 2.5M14 3.5c-.8.8-.8 1.7 0 2.5s.8 1.7 0 2.5"/>',
+  cart:'<path d="M3 4h2.2l2.3 11h10.6l2-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/>',
+  fridge:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12M9 6v1M9 13v3"/>',
+  capsule:'<g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g>',
+  today:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
+  progress:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/>' };
+// glyph drawn at half size inside the card window (stroke doubled so it reads as the same weight)
+const card = (k, s, sw) => svg(CARD_BODY + `<g transform="translate(6.3 9.6) scale(.48)" stroke-width="${(sw * 1.9).toFixed(2)}">${ICON_SRC[k]}</g>`, s, sw);
 const QR = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>';
 const PLAY = '<path d="M7 4.5l13 7.5-13 7.5z"/>';
 const SAMPLES = [
@@ -75,11 +92,13 @@ const SAMPLES = [
   { name:'Morning Run', n:1, g:['cardio'] },
   { name:'Full Body', n:9, g:['chest','back','shoulders','arms','core','quads','hamstrings','glutes'] }
 ];
-const row = x => `<div class="card" data-tp="x"><div class="ficon lic svic">${svg(CARD, 34, 1.7)}</div><div class="body">
+const row = x => `<div class="card" data-tp="x"><div class="ficon lic svic">${card('workouts', 34, 1.5)}</div><div class="body">
   <div class="name svname">${x.name}</div><div class="rmeta">${x.n} ${x.n === 1 ? 'exercise' : 'exercises'}</div>
   <div class="p20mg">${x.g.map(k => `<span><i style="background:${GRP[k][1]}"></i>${GRP[k][0]}</span>`).join('')}</div></div>
   <button class="tpqr" aria-label="Show QR">${svg(QR, 20, 2)}</button>
   <button class="usebtn" aria-label="Start">${svg(PLAY, 18, 2)}</button></div>`;
+const FAM = [['workouts','Saved Workout','Workouts tab, planner'],['bowl','Saved Meal','Food Log: saved meals'],['pot','Saved Recipe','Cook tab'],['cart','Saved Shopping List','Shop tab'],['fridge','Saved Fridge List','Fridge tab'],['capsule','Saved Supplement Stack','Supplements'],['today','Saved Day Plan','Planner'],['progress','Saved Progress View','Progress charts']];
+document.getElementById('fam').innerHTML = FAM.map(([k, n, w]) => `<div class="p20f"><div class="sz">${card(k, 34, 1.5)}${card(k, 26, 1.6)}${card(k, 18, 1.8)}</div><b>${n}</b>${w}</div>`).join('');
 document.getElementById('rows').innerHTML = SAMPLES.map(row).join('');
 const root = document.documentElement;
 document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { root.setAttribute('data-theme', b.dataset.th); document.querySelectorAll('[data-th]').forEach(o => o.setAttribute('aria-pressed', o === b)); });
