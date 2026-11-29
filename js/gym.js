@@ -209,7 +209,7 @@ function openSession(){ if(!active) return; renderSession(); open('ovSession'); 
 function gymHeadRobot(id){ const cb = $(id); if(id === 'sesCoach' && cb.querySelector('svg.robot')) return; cb.innerHTML = AI.robot('gym', id === 'sesCoach' ? 54 : 30); cb.setAttribute('aria-label', t('coachBubA', { n: t('coachGym') })); }
 function renderSession(){
   if(!active) return;
-  $('sesName').textContent = active.name && active.name !== t('emptyWorkout') ? active.name : ''; tickClock();   // 0.7.3: blank until the workout has a name
+  { const nm = active.name && active.name !== t('emptyWorkout') ? active.name : ''; $('sesName').textContent = nm; $('sesDkTitle').textContent = nm; $('sesDkTitle').title = nm; } tickClock();   // #13: the same name, faint, over the dots   // 0.7.3: blank until the workout has a name
   gymHeadRobot('sesCoach');   // 0.7.7: the Gym Coach robot, top right of the header
   const cb = comebackFactor();
   const day = suppLog[todayKey()] || {}, sp = supps.filter(s => s.often === 'training' || s.times.some(x => x === 'pre' || x === 'post'));
