@@ -12,6 +12,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | Patch | Date | Branch / commit | Result | Notes |
 |---|---|---|---|---|
 | 00 | 2026-11-29 | `claude/sleepy-volta-e2lcho` (package install + audit, no app code changed) | AUDIT COMPLETE | Package V4.1 installed (104 files, SHA-256 `d4cf8a53…bfa7`), baseline below |
+| 01 | 2026-11-29 | `claude/serene-rubin-ugfhj9` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #35 hardened (exact symptom not reproduced), #56 root cause reproduced + fixed, #57 fixed. Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -147,7 +148,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 32 | 27 | Impl | NOT STARTED | Monthly/bonus savers conflict with Q5 | migration |
 | 33 | 28 | Impl | NOT STARTED | `drawStreak()`, `openStreak()` js/streak.js | — |
 | 34 | 08 | Impl | NOT STARTED | No FD type exists | — |
-| 35 | 01 | Impl | NOT STARTED | Nav shrink state (`shrunk`, css/theme.css ≈770) | — |
+| 35 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Collapse = `body.pillsunk` (css/theme.css ≈1470, set by a scroll listener in js/wire/03-fridge-today.js, cleared only on `hashchange`). Clean tab taps from the collapsed bar already ended correctly in Chromium (reproduced 3 gaps: 0/60/150 ms) so the exact symptom was **not reproduced**. Two real defects found and fixed in `route()` (js/ui.js): (a) a page change with no `hashchange` (same-hash `go()`, direct `route()`) left the bar collapsed; (b) coming back to Today kept the old food-list offset (300 px) while the pills were up. `tools/nav-e2e.js` (fails on old code, passes now) | Owner: confirm on a real phone (safe areas / gestures are not covered) |
 | 36 | 31 | Impl | NOT STARTED | No marquee code found | — |
 | 37 | 25 | Impl | NOT STARTED | — | — |
 | 38 | 38 | Prototype | NOT STARTED | — | approval |
@@ -168,8 +169,8 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 53 | 03 | Impl | NOT STARTED | Caret set only in 3 places (excustom.js, wire/07, wire/08) | — |
 | 54 | 04 | Impl | NOT STARTED | — | — |
 | 55 | 03 | Impl | NOT STARTED | ≥8 `type="search"` inputs in index.html, no shared clear button | — |
-| 56 | 01 | Impl | NOT STARTED | — | — |
-| 57 | 01 | Impl | NOT STARTED | — | — |
+| 56 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: the Food Library home decides "fits (no scroll) / scrolls" only on route + window resize (`bentoFit()` js/ui.js). If a tile grows later (late fonts, Greek, larger text, rotating stat) the page stayed locked and the last tile (My Fridge) sat 77–194 px behind the bottom bar with no way to scroll. Fix: a ResizeObserver on `#fBento` and its tiles re-runs `bentoFit()`. Verified at 390×844, 390×700, 360×640, 320×568: page scrolls, last tile ends 10 px above the bar. **Not reproduced:** a hidden My Fridge on the Fridge page itself (its pills end 24 px above the bar at 320–844 wide) | Owner: if My Fridge is still hidden on a real phone, send the screen size / iOS Safari vs PWA |
+| 57 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Before: Create a Workout + Gym Coach spanned x 8–382 at 390 px (bar 16–374), up to 66 px over in Greek. Now: button reads "+ Create" (Greek: "Δημιουργία"; string `createShort`, full name kept as `aria-label`); `coach.js` › `pillPlace()` measures against the bar: slimmer padding (`body.pairtight`), then the coach pill shows only its robot face (`.cpmini`, name for screen readers + tooltip). 44 px tall, no text scaling. 24 cases (320–600 px, EN/GR, dark/light) fit. Same shared fit also fixes the Today pair (Log Food + Food Coach) in Greek | — |
 | 58 | 19 | Impl | NOT STARTED | `openTpl()` js/gym.js | — |
 | 59 | 20 | Prototype | NOT STARTED | — | prototype only |
 | 60 | 21 | Impl | NOT STARTED | `renderTpls()` js/gym.js | — |
@@ -196,3 +197,13 @@ Count: 75 NOT STARTED (2 of them audited), 1 DEFERRED (#39). Nothing is marked d
 
 Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Recommended next: **06** (per-set memory, core training chain
 06 → 07 → 08 → 09 → 10 → 11), or **01** to start the navigation foundation.
+
+## Patch 01 handoff (2026-11-29, branch `claude/serene-rubin-ugfhj9`)
+
+**IDs:** 35, 56, 57 — statuses in the per-note table above (all IMPLEMENTED & VERIFIED in headless Chromium; no real-phone test).
+**Changed files:** `js/ui.js` (`route()` clears `pillsunk` + Today list offset on a page change; `bentoFit()` re-run by ResizeObserver; Create button uses `createShort` + aria-label), `js/coach.js` (`pillPlace()` fits button + coach pill to the bar), `css/theme.css` (end: `body.pairtight`, `.coachpill.cpmini`), `js/data/strings.js` (`createShort`), `tools/nav-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `docs/architecture/module-map.md` + `test-map.md`.
+**Live wiring:** `route()` runs on every hash change / `go()`; `pillPlace()` runs from coach.js on resize, hashchange and DOM changes; the ResizeObserver is created at load in ui.js.
+**Tests:** `node tools/nav-e2e.js` → 29 ok (fails 18+ cases on the pre-patch code); `node tools/check.js --boot --strict` → exit 0, all pass (incl. bento 44, picker 81, boot dark + light).
+**No saved-data change, no migration.** Rollback = revert the commit.
+**Limitations / owner decisions:** (1) #35's exact symptom did not reproduce with clean taps; the two defects found were fixed, please confirm on your phone. (2) Real safe-area insets (notch / home bar) cannot be simulated headless; rail and pills use the existing `env(safe-area-inset-bottom)` formulas, unchanged. (3) Gym Coach shows only the robot face when the pair would not fit (smallest phones, Greek) — owner may prefer a different fallback. (4) Coach docking (Patch 05) not touched.
+**Next eligible:** 02 (needs 01), 03, 06, 13, 34, 36, 41.

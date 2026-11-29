@@ -377,6 +377,10 @@ function hubHead(pg, dateId, on){ const p = $(pg); if(!p) return; p.classList.to
 function bentoFit(pg, grid){ pg = $(pg); grid = $(grid); if(!pg || !grid || pg.id === 'pgGym' || pg.classList.contains('hide') || !pg.classList.contains('bentopg')) return;
   pg.classList.remove('bentofree'); const avail = grid.clientHeight; pg.classList.add('bentofree'); const need = grid.offsetHeight;
   pg.classList.toggle('bentofree', need > avail + 1); }
+// Patch 01 (#56): the fit decision is re-made whenever a tile changes size (late fonts, Greek text, larger text, a stat that rotates), not only on route / resize.
+// Before: content that grew after the first measure stayed locked (overflow hidden) and the last tile (My Fridge) sat behind the bottom bar with no way to scroll to it.
+if(typeof ResizeObserver === 'function'){ const refit = () => { cancelAnimationFrame(bentoFit.f); bentoFit.f = requestAnimationFrame(() => { if(typeof $ === 'function' && typeof route === 'function' && route.page) bentoFit('pgFoods', 'fBento'); }); };   // (not before the app has started)
+  const ro = new ResizeObserver(refit), g = document.getElementById('fBento'); if(g){ ro.observe(g); [...g.children].forEach(c => ro.observe(c)); } }
 addEventListener('resize', () => { clearTimeout(bentoFit.tm); bentoFit.tm = setTimeout(() => { bentoFit('pgFoods', 'fBento'); bentoFit('pgGym', 'gBento'); }, 150); });
 // 0.8 performance: looping work stops when it cannot be seen. App in the background: every CSS animation pauses (html.appbg);
 // an element scrolled out of view gets .offscr (its animations pause; JS loops check it). Only transform / opacity animate anyway.
@@ -423,11 +427,13 @@ function route(){
   { const fl = page === 'today' ? t('logFab') : tab === 'fridge' && !fhub ? t('fridgeFab') : tab === 'supps' ? t('addSuppFab') : t('addFoodFab');
     if(page === 'today') fab.textContent = fl; else fab.innerHTML = fabBtn('plus', fl); }
   fab.dataset.action = ['today','gym'].includes(page) ? page : fhub ? 'store' : tab;
-  if(h === 'gym-lib'){ fab.dataset.action = 'gymlib'; fab.innerHTML = fabBtn('plus', t('createWorkout')); }
+  fab.removeAttribute('aria-label');   // Patch 01 (#57): only the short Create button below carries its own full name
+  if(h === 'gym-lib'){ fab.dataset.action = 'gymlib'; fab.innerHTML = fabBtn('plus', t('createShort')); fab.setAttribute('aria-label', t('createWorkout')); }   // "+ Create" (full name for screen readers) so it and the Gym Coach pill fit the bottom bar's width
   else if(page === 'gym') { if(active) fab.textContent = t('resume', { m: Math.floor(sesMs() / 60000) }); else fab.innerHTML = fabBtn('play', t('startWk')); }
   // a section change inside the same page (a pill or a page swipe: Gym sections, Food Library sections) redraws only that page; any other move redraws
   // everything as before. Measured: renderAll() was ~19 ms of a ~25 ms section change at 4× CPU slowdown, the frame the swipe lands on.
   const same = route.page === page && !!route.page; route.page = page;
+  if(!same){ document.body.classList.remove('pillsunk'); const ds = $('dScroll'); if(ds && page === 'today' && !navKeepScroll) ds.scrollTop = 0; }   // Patch 01 (#35): a new page never inherits the collapsed bar / sunk pills or the old list offset, even when no hashchange fired (go() to the same hash, direct route())
   if(same && page === 'gym'){ renderGym(); renderTodayRec(); syncFab2(); }
   else if(same && page === 'foods'){ render(); renderMeals(); renderQuickMeals(); renderSupps(); if(kv === 'fridge') renderFridge(); else if(kv === 'groc') renderGroc(); syncFab2(); }
   else renderAll();

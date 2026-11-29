@@ -1356,3 +1356,6 @@ Object.assign(S, {   // Social Hub: twelve more Stats (title stt_<id>, subtitle 
   stViewAll: ['View All Stats', 'Προβολή Όλων των Στατιστικών'], stAllTitle: ['All Stats', 'Όλα τα Στατιστικά'], stAllSub: ['Pin up to {m} to keep them on your Hub ({n} pinned). The rest change every 24 hours.', 'Καρφίτσωσε έως {m} για να μένουν στο Hub ({n} καρφιτσωμένα). Τα υπόλοιπα αλλάζουν κάθε 24 ώρες.'],
   stSearch: ['Search Stats', 'Αναζήτηση Στατιστικών'], stAllNone: ['No stats match.', 'Κανένα στατιστικό δεν ταιριάζει.']
 });
+Object.assign(S, {   // Refinement Patch 01 (#57): the short label of the Create a Workout button, so it and the Gym Coach pill fit the width of the bottom bar
+  createShort: ['Create', 'Δημιουργία']
+});
