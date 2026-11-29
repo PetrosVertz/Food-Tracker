@@ -649,10 +649,6 @@ body.inses .coachbub{display:none!important}
 .tpmg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:var(--fs-label);color:var(--t-text)}
 .tpmg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .tpmg i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
-#tpDel{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
-#tpDel::after{content:'';position:absolute;inset:0;background:var(--danger);opacity:.3;transform:scaleX(0);transform-origin:left;transition:transform .15s}
-#tpDel.holding::after{transform:scaleX(1);transition:transform .9s linear}
-@media(prefers-reduced-motion:reduce){#tpDel.holding::after{transition:none;transform:scaleX(1)}}
 #ovWkScan .wscam .frame{left:22%;right:22%;top:14%;bottom:14%}
 #ovWkScan #wsPhotoBtn{width:100%;margin-top:10px}
 
@@ -1089,3 +1085,20 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .ghrange button::after{content:"";position:absolute;inset:-8px -2px}
 .ghrange button.on{background:var(--t-accent);color:var(--t-on)}
 .ghrange button:focus-visible{outline:2px solid var(--t-accent);outline-offset:1px}
+
+/* Refinement Patch 19 (#58): compact, symmetric template cards — name + X on top, colour-coded muscle/equipment + Form pill below, Sets and Rest as two equal centred pills */
+.tphead{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s1)} .tphead h2{margin:0}
+.tpkgnote{margin:0 0 var(--s2);font-size:12px;color:var(--t-muted)}
+#ovTpl .sheet.tpsheet label{margin-top:var(--s2)} #ovTpl .sheet.tpsheet h3{margin:var(--s3) 0 var(--s2)}
+#ovTpl .actions{margin-top:var(--s3);flex-wrap:nowrap} #ovTpl .actions .btn,#ovTpl .actions .pillbtn{flex:1 1 0;min-width:0}
+.tpcard{padding:var(--s2) var(--s3)!important;margin-bottom:var(--s2)}
+.tpcard .tph{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.tpcard .tph .tpname{flex:1;min-width:0;overflow-wrap:anywhere}
+.tpcard .tph .tprm{flex:0 0 auto;margin:-4px -8px -4px 0}
+.tpcard .tpmeta{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:2px}
+.tpcard .tpmeta .exmeta{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s1);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpcard .tpmeta .formb{flex:0 0 auto}
+.tpcard .tpsteps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2);margin-top:var(--s2);align-items:start}
+.tpcard .tps{text-align:center} .tpcard .tps small{margin:0 0 var(--s1);text-align:center}
+.tpcard .stepper.pillstep{border-radius:var(--r-pill);height:40px;overflow:hidden;padding:0 3px;align-items:center;gap:2px}
+.tpcard .stepper.pillstep button{border-radius:var(--r-pill);width:34px;height:34px;flex:0 0 34px}

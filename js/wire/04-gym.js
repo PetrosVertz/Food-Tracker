@@ -400,14 +400,8 @@ function delTpl(id){ const i = tpls.findIndex(y => y.id === id); if(i === -1) re
   toast(t('deleted', { n: gone.name }), t('undo'), () => { if(!tpls.some(y => y.id === gone.id)) tpls.splice(Math.min(i, tpls.length), 0, gone); saveG('tpl'); renderAll(); if($('ovStart').classList.contains('open')) fillStartList(); }); return true; }
 makeSwipeDelete($('gTplV'), '.card[data-tp]', c => delTpl(c.dataset.tp), { buttons: true });
 makeSwipeDelete($('stList'), '.strow', c => delTpl(c.dataset.st), { buttons: true });
-(function(){ const b = $('tpDel'); let timer = 0, key = false;
-  const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove('holding'); };
-  const go = () => { if(timer) return; b.classList.add('holding'); timer = setTimeout(() => { stop(); Phone.haptic(); const id = TP && TP.id; close('ovTpl'); if(id) delTpl(id); }, 900); };
-  b.addEventListener('pointerdown', e => { if(e.button) return; go(); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, stop));
-  b.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && !e.repeat){ e.preventDefault(); key = true; go(); } });
-  b.addEventListener('keyup', e => { if(key){ key = false; stop(); } });
-  b.addEventListener('blur', stop); b.addEventListener('contextmenu', e => e.preventDefault()); })();
+// Patch 19 (#58): the same press-and-hold as the live workout's Discard (1 s, fill sweep, haptic, "Hold to Delete" nudge on an early release)
+holdButton($('tpDel'), 1000, 'tplHoldDel', () => { const id = TP && TP.id; close('ovTpl'); if(id) delTpl(id); });
 
 $('gProgV').addEventListener('change', e => { if(e.target.id === 'gLast'){ profile.gymLast = e.target.value || null; saveProfile(); renderGym(); } });
 
