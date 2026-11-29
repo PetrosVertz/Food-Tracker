@@ -511,7 +511,7 @@ Object.assign(S, {
   atNew: ['New leaderboard 1RM: {n} {kg} kg', 'Νέο 1RM στην κατάταξη: {n} {kg} kg'],
   // ==== end gym ====
   // ==== branch: log (new Today & Logging text goes on the lines below) ====
-  logTMeal: ['{n} meal', '{n} γεύμα'], logTMeals: ['{n} meals', '{n} γεύματα'], logTWater: ['{n} ml water', '{n} ml νερό'], logChipRm: ['Remove', 'Αφαίρεση'],
+  logTMeal: ['{n} meal', '{n} γεύμα'], logTMeals: ['{n} meals', '{n} γεύματα'], logTWater: ['{n} ml water', '{n} ml νερό'], logChipRm: ['Remove', 'Αφαίρεση'], lwSelected: ['Added', 'Προστέθηκε'],
   calFood: ['Food', 'Φαγητό'], calWorkout: ['Workout', 'Προπόνηση'], calPickT: ['What Do You Want to Open?', 'Τι θέλεις να ανοίξεις;'], calExercises: ['Exercises', 'Ασκήσεις'], calNoSets: ['No sets recorded', 'Δεν καταγράφηκαν σετ'],
   logCalToday: ['Go to Today', 'Πήγαινε στο σήμερα'],
   logQFind: ['Finding…', 'Ψάχνω…'], logQSugg: ['Here are a few ideas to fill your macros.', 'Μερικές ιδέες για να συμπληρώσεις τα μακρο σου.'],

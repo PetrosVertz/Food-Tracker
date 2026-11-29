@@ -1677,3 +1677,44 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 .lkh small{font-size:var(--fs-label);font-weight:var(--w-med);font-style:normal;color:var(--t-muted)}
 #ovLog .lrow.open .lkh{display:flex}
 .lrh .ls .p{color:var(--t-p)} .lrh .ls .c{color:var(--t-c)} .lrh .ls .f{color:var(--t-f)} .lrh .ls b{font-weight:var(--w-med)}
+
+/* Refinement Patch 24 (#51 #52): selected foods get a green outline and a tick; the basket floats above the search bar as bubbles */
+#ovLog .lrow.sel{border-color:var(--t-done);box-shadow:0 0 0 1px var(--t-done) inset}
+#ovLog .lplus.on{background:var(--t-done-soft)!important;color:var(--t-done)!important;border:1.5px solid var(--t-done)!important;box-shadow:none!important}
+#ovLog .lwfloat{position:absolute;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-direction:column;gap:var(--s2);padding:0 var(--s4);pointer-events:none;max-height:calc(100% - 96px)}
+#ovLog .lwfloat>*{pointer-events:auto}
+#ovLog .lwadded{flex:0 1 auto;max-height:104px;overflow-y:auto;overscroll-behavior:contain;gap:var(--s2);padding:2px 0}
+#ovLog .lwedit:empty{display:none}
+#ovLog .lwedit{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#ovLog .lwedit .lrow.ledit{border-radius:26px;border-color:var(--t-done);padding:var(--s3) var(--s3) var(--s3) var(--s5);background:linear-gradient(var(--t-card),var(--t-card)),var(--t-bg)}
+#ovLog .lwedit .lrow.ledit .lplus{display:none}
+#ovLog .lwedit .lkh{display:flex}
+#ovLog .lwadded .lchip{background:linear-gradient(var(--t-done-soft),var(--t-done-soft)),var(--t-bg);box-shadow:0 4px 14px rgba(0,0,0,.35);max-width:100%;padding:0 var(--s1) 0 0;min-height:36px}
+#ovLog .lwadded .lchip.editing{background:linear-gradient(var(--t-done-soft),var(--t-done-soft)),linear-gradient(var(--t-done-soft),var(--t-done-soft)),var(--t-bg)}
+#ovLog .lwadded .lchipn{font:inherit;color:inherit;background:none;border:0;padding:var(--s2) var(--s2) var(--s2) var(--s3);min-height:36px;cursor:pointer;display:inline-flex;gap:var(--s1);min-width:0;white-space:nowrap;max-width:calc(100vw - 96px)}
+#ovLog .lwadded .lchipn b{font-weight:var(--w-med);overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ovLog .lwadded .lchipn i{font-style:normal;flex:none}
+#ovLog.hasadded .lwlist{padding-bottom:calc(84px + 56px + env(safe-area-inset-bottom))}
+/* Refinement Patch 24 (owner, mid-session): the amount pill and the floating food bubbles are smaller */
+.lapill{height:34px}
+.lapill .lan{height:34px;font-size:var(--fs-label)}
+.lstep{flex:0 0 34px;width:34px;height:34px;position:relative}
+.lstep::before{content:'';position:absolute;inset:-5px}   /* touch area stays ≥ 44px */
+.lstep svg{width:15px;height:15px}
+.lamt.lst .ldb{height:34px}
+#ovLog .lwadded{gap:var(--s1)}
+#ovLog .lwadded .lchip{min-height:28px;font-size:12px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#ovLog .lwadded .lchipn{min-height:28px;padding:var(--s1) var(--s1) var(--s1) var(--s3);font-size:12px}
+#ovLog .lwadded .lchipx{width:18px;height:18px;margin:0 var(--s1) 0 0}
+#ovLog .lwadded .lchipx svg{width:10px;height:10px}
+#ovLog .lwadded .lsave{min-height:28px;font-size:12px;padding:0 var(--s3)}
+#ovLog.hasadded .lwlist{padding-bottom:calc(84px + 44px + env(safe-area-inset-bottom))}
+/* Refinement Patch 24 (owner, mid-session): the − / + amount pill itself is compact, not stretched across the row */
+.lamt.lst{grid-template-columns:auto auto;justify-content:space-between}
+.lapill{width:112px;height:30px}
+.lapill .lan{height:30px;flex:1 1 auto;min-width:0}
+.lstep{flex:0 0 30px;width:30px;height:30px}
+.lstep::before{inset:-7px}
+.lstep svg{width:14px;height:14px}
+.lamt.lst .ldb{height:30px}
+.lamt.lst .ldm{top:34px} .lamt.lst .ldm.up{bottom:34px}

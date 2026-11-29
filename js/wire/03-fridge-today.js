@@ -189,7 +189,7 @@ $('lSearch').addEventListener('input', drawLog);
 $('lAdded').addEventListener('click', e => {
   if(e.target.closest('#lComboBtn')){ LW.naming = true; lwChips(); setTimeout(() => $('lComboName') && $('lComboName').focus(), 50); return; }
   if(e.target.closest('#lComboSave')){ const n = ($('lComboName').value || '').trim(); if(!n){ $('lComboName').focus(); return; }
-    const c = comboFromEntries(n, LW.added); LW.naming = false; LW.added = []; lwChips(); drawLog(); toast(t('comboSaved', { n: c.name })); }
+    const c = comboFromEntries(n, LW.added); LW.naming = false; LW.added = []; LW.edit = null; lwEditBox(); lwChips(); drawLog(); toast(t('comboSaved', { n: c.name })); }
 });
 $('lAdded').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'lComboName') $('lComboSave').click(); });
 $('lResults').addEventListener('click', e => {
@@ -201,7 +201,8 @@ $('lResults').addEventListener('click', e => {
   const dy = e.target.closest('[data-dym]'); if(dy){ $('lSearch').value = dy.dataset.dym; $('lSearch').dispatchEvent(new Event('input')); return; }
   if(e.target.closest('#lTakeaway')){ const q = $('lSearch').value.trim(); close('ovLog'); logQOpenSheet(q); return; }
   const row = e.target.closest('.lrow'); if(!row) return; const st = lwState(row.dataset.k, +row.dataset.i); if(!st) return;
-  if(e.target.closest('[data-lplus]')) return lwAdd(st);                                  // ＋ = the usual amount, one tap
+  if(e.target.closest('[data-lplus]')){ if(lwDraftOf(st.ref)){ Phone.haptic(); return; }   // already selected (tick): a second tap never adds a duplicate; edit it from its bubble, or open the row and Add to add more
+    return lwAdd(st); }                                  // ＋ = the usual amount, one tap
   if(e.target.closest('[data-ladd]')) return lwAdd(st);
   const dd = e.target.closest('[data-ldd]'); if(dd){ lddToggle(row, dd); return; }
   const lu = e.target.closest('[data-lu]'); if(lu){ const j = +lu.dataset.lu, g = (+st.n || 0) * st.units[st.u].size;
@@ -342,3 +343,26 @@ $('faFrozen').addEventListener('change', () => { const b = $('faLoc').querySelec
 // 0.8: My Food Log keeps its top pinned while there is room (today.js todayFit); re-checked when the top or the screen changes size
 if(typeof ResizeObserver === 'function'){ const ro = new ResizeObserver(() => { cancelAnimationFrame(todayFit.f); todayFit.f = requestAnimationFrame(todayFit); });
   ['dBlocks', 'pgToday'].forEach(id => $(id) && ro.observe($(id))); const mc = document.querySelector('#pgToday .macrocard'); if(mc) ro.observe(mc); }
+
+// Refinement Patch 24 (#52): the bubble editor (#lEdit) — the same amount pill / unit list / cooking switch as an opened row, working on a copy (LW.draft)
+// of the selected food, so it works whatever the search shows; Save writes it back to the draft, tapping the bubble again closes it unchanged.
+$('lEdit').addEventListener('click', e => {
+  const row = e.target.closest('.ledit'), st = LW.draft; if(!row || !st) return;
+  if(e.target.closest('[data-leditsave]')) return lwEditSave();
+  const dd = e.target.closest('[data-ldd]'); if(dd){ lddToggle(row, dd); return; }
+  const lu = e.target.closest('[data-lu]'); if(lu){ const j = +lu.dataset.lu, g = (+st.n || 0) * st.units[st.u].size;
+    st.u = j; st.n = st.units[j].k === 'g' ? r1((g || 100) / st.units[j].size) : 1; row.querySelector('.lan').value = fmt(st.n); row.querySelector('.ldm').classList.add('hide'); lwUpdate(row, st); return; }
+  const ck = e.target.closest('[data-lck]'); if(ck){ st.ck = +ck.dataset.lck; lwUpdate(row, st); return; }
+  const sb = e.target.closest('[data-lstep]'); if(sb && e.detail === 0) lwEditStep(row, st, +sb.dataset.lstep);
+});
+function lwEditStep(row, st, dir){ if(!lwStepBy(st, dir)) return false; row.querySelector('.lan').value = fmt(st.n); lwUpdate(row, st); Phone.haptic(); return true; }
+$('lEdit').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-lstep]'); if(!b || e.button > 0) return;
+  const row = b.closest('.ledit'), st = LW.draft; if(!row || !st) return;
+  e.preventDefault(); lwStepStop(); try{ b.setPointerCapture(e.pointerId); }catch(_){}
+  const dir = +b.dataset.lstep, tick = () => { if(!row.isConnected || !$('ovLog').classList.contains('open') || !lwEditStep(row, st, dir)) lwStepStop(); };
+  tick(); if(LSTEP === null && row.isConnected) LSTEP = { t: setInterval(tick, 500) };
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('lEdit').addEventListener(n, lwStepStop, true));
+$('lEdit').addEventListener('input', e => { if(!e.target.matches('.lan') || !LW.draft) return; LW.draft.n = +e.target.value || 0; lwUpdate(e.target.closest('.ledit'), LW.draft); });
+$('lEdit').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.lan')) lwEditSave(); });

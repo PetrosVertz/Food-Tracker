@@ -46,7 +46,7 @@ function carbWindows(d){
   ];
 }
 
-function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; drawLog(); open('ovLog'); setTimeout(() => $('lSearch').focus(), 120); }
+function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); open('ovLog'); setTimeout(() => $('lSearch').focus(), 120); }
 
 // ---------- targets ----------
 // ---------- Fill My Macros (0.7.4.3): its 2–3 suggestions wait greyed at the top of Eaten, looking exactly like Eaten cards, each with Add ----------
@@ -278,9 +278,11 @@ function lwCalc(st){ const g = (+st.n || 0) * st.units[st.u].size; return { g, .
 function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
   const amt = un.k === 'g' ? fmtSize(r.g, st.info.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'} · ${fmtSize(r.g, st.info.unit)}`;
   return `${amt} · ${r.kcal} kcal`; }
-function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i;
-  return `<div class="lrow ${open ? 'open' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${esc(lwSub(st))}</small></button>
-    <button class="lplus" type="button" data-lplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
+// Refinement Patch 24 (#51): a food is "selected" when a draft with the same identity is in the basket (LW.added) — never a cosmetic flag
+const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
+function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
+  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${esc(lwSub(st))}</small></button>
+    <button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
 // Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
 const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
 const lwKcalHead = st => `${lwCalc(st).kcal}<small>kcal</small>`;
@@ -323,11 +325,19 @@ function lwAdd(st){
   if(info.gen) info = fInfo_(saveGeneric(info.gen)); else if(info.online) info = fInfo_(saveOnlineFood(info.online));
   info = { ...info, per: lwPer(st) };
   const ref = lwRef(info), un = st.units[st.u].k;
-  const added = mkEntry(info, r.g, daysUntil(curDay) === 0 ? nowHM() : '13:00');
   LW.meta = LW.meta || {};
-  LW.meta[added.id] = { ref, un, ck: st.cook ? st.ck : undefined, hasCook: !!st.cook, g: r.g,
-    key: info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null };
-  LW.added.push(added); LW.open = null; if($('lSearch').value){ $('lSearch').value = ''; clearTimeout(LOGON.timer); }   // the pick is in the basket, so the search starts fresh
+  const same = LW.added.find(e => { const m = LW.meta[e.id]; return m && m.ref === ref && (m.hasCook ? m.ck : null) === (st.cook ? st.ck : null); });
+  if(same){   // Q23: the same food and preparation twice in one session = one draft with the amounts added up (every unit converts to grams, so units are always compatible)
+    const m = LW.meta[same.id], g = m.g + r.g, snap = m.st, ne = mkEntry({ ...snap.info, per: lwPer(snap) }, g, same.time);
+    Object.assign(same, ne, { id: same.id, time: same.time }); m.g = g; snap.n = r1(g / snap.units[snap.u].size);
+  } else {
+    const added = mkEntry(info, r.g, daysUntil(curDay) === 0 ? nowHM() : '13:00');
+    LW.meta[added.id] = { ref, rowRef: st.ref, un, ck: st.cook ? st.ck : undefined, hasCook: !!st.cook, g: r.g,
+      key: info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null,
+      st: { ...st, info, n: st.n, u: st.u, ck: st.ck } };   // a copy the bubble editor works on
+    LW.added.push(added);
+  }
+  LW.open = null; if($('lSearch').value){ $('lSearch').value = ''; clearTimeout(LOGON.timer); }   // the pick is in the basket, so the search starts fresh
   lwChips(); drawLog();
   Phone.haptic();
 }
@@ -348,10 +358,37 @@ function lwDone(){
     toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
       () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
   }
-  LW = { rows: {}, open: null, added: [] }; close('ovLog');
+  LW = { rows: {}, open: null, added: [] }; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); close('ovLog');
 }
-function lwChips(){ $('lAdded').innerHTML = LW.added.map(e => `<span class="lchip">${esc(bareName(e.name))} · ${e.kcal}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`).join('') +
-  (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : ''); }
+// Refinement Patch 24 (#52): the basket floats above the search bar as bubbles. Tap a bubble = edit that food (its own small editor, even if the
+// search shows something else); X = remove only that one. Everything stays a draft until Done. Combo items have no editor state: X only.
+function lwAmtText(e){ const m = (LW.meta || {})[e.id]; if(!m || !m.st) return fmtSize(e.amt, e.unit);
+  const st = m.st, un = st.units[st.u], n = +st.n || 0;
+  return un.k === 'g' ? fmtSize(e.amt, e.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'}`; }
+function lwChips(){ const x = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  $('lAdded').innerHTML = LW.added.map(e => { const ed = (LW.meta || {})[e.id] && LW.meta[e.id].st;
+    return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(bareName(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
+  (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : '');
+  $('ovLog').classList.toggle('hasadded', LW.added.length > 0); }
+function lwEditBox(){ const id = LW.edit, m = id && (LW.meta || {})[id], e = id && LW.added.find(z => z.id === id), box = $('lEdit');
+  if(!m || !m.st || !e){ LW.edit = null; LW.draft = null; box.innerHTML = ''; box.classList.remove('open'); return; }
+  const st = LW.draft;
+  box.classList.add('open');
+  box.innerHTML = `<div class="lrow open ledit"><div class="lrh"><div class="lrn"><span class="nm">${esc(bareName(e.name))}</span><small class="ls">${lwMacros(lwCalc(st))}</small></div><span class="lkh">${lwKcalHead(st)}</span></div>
+    <div class="lpn">${lwAmtHtml(st)}${st.cook ? `<div class="seg lck">${st.cook.map((c, j) => `<button type="button" data-v="${j}" data-lck="${j}" class="${j === st.ck ? 'on' : ''}">${esc(lwL(c))}</button>`).join('')}</div>` : ''}
+    <button class="lgo" type="button" data-leditsave>${t('save')}</button></div></div>`; }
+function lwEditOpen(id){
+  if(LW.edit === id){ lwEditClose(); return; }
+  const m = (LW.meta || {})[id]; if(!m || !m.st) return;
+  LW.edit = id; LW.draft = { ...m.st }; lwEditBox(); lwChips(); Phone.haptic(); }
+function lwEditClose(){ LW.edit = null; LW.draft = null; lwEditBox(); lwChips(); }
+function lwEditSave(){
+  const id = LW.edit, m = (LW.meta || {})[id], e = LW.added.find(z => z.id === id), st = LW.draft; if(!m || !e || !st) return lwEditClose();
+  const r = lwCalc(st); if(!(r.g > 0)){ toast(t('needAmount')); return; }
+  const info = { ...st.info, per: lwPer(st) };
+  Object.assign(e, mkEntry(info, r.g, e.time), { id: e.id, time: e.time });
+  m.g = r.g; m.un = st.units[st.u].k; m.ck = st.cook ? st.ck : undefined; m.st = { ...st, info };
+  LW.edit = null; LW.draft = null; lwEditBox(); lwChips(); drawLog(); Phone.haptic(); }
 
 // ---------- combos (0.6.9.3): the same few foods you often eat together, logged in one tap ("My breakfast") ----------
 let combos = Store.load('combos', []);
@@ -1353,12 +1390,13 @@ function logCalWire(){
 // ---------- 0.7.3 Log Food: the X on an added chip removes that entry (with Undo) ----------
 function logChipRm(id){
   const j = LW.added.findIndex(x => x.id === id); if(j < 0) return;
-  LW.added.splice(j, 1); lwChips();   // a draft: nothing was saved, so nothing to undo
+  LW.added.splice(j, 1); if(LW.edit === id){ LW.edit = null; LW.draft = null; lwEditBox(); } lwChips(); drawLog();   // the food's tick in the list goes with it   // a draft: nothing was saved, so nothing to undo
 }
 
 // ---------- Log Food sheet wiring (0.7.4.3: the pill beside Log Food is now the Food Coach pill, js/coach.js) ----------
 function logFabWire(){
   $('ovLog').querySelector('.lwback').addEventListener('click', () => { const n = LW.added.length; if(n) toast(t('lwDiscarded', { n })); goBack(); });
   $('lwDone').addEventListener('click', lwDone);
-  $('lAdded').addEventListener('click', e => { const x = e.target.closest('[data-chiprm]'); if(x){ e.stopPropagation(); logChipRm(x.dataset.chiprm); } });
+  $('lAdded').addEventListener('click', e => { const x = e.target.closest('[data-chiprm]'); if(x){ e.stopPropagation(); logChipRm(x.dataset.chiprm); return; }
+    const b = e.target.closest('[data-chipedit]'); if(b){ e.stopPropagation(); lwEditOpen(b.dataset.chipedit); } });
 }
