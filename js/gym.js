@@ -1069,7 +1069,7 @@ function cardHtml(x, i){
     if(isMainSet(s)) n++;
     let ph = card ? {} : { ...drafts[j].ph };
     if(gymBwDash(x.exId) && !(+ph.w > 0)) ph = { ...ph, w: '–' };   // bodyweight: your weight is counted for you; type only extra (belt) or assistance
-    const box = k => `<div class="gymsbox"><button data-step="${k}" data-d="-1" aria-label="${t('gMinusL')}">−</button><input data-${k} inputmode="${k === 'w' ? 'decimal' : 'numeric'}" value="${s[k]}" placeholder="${ph[k] ?? (k === 'w' ? (card ? 'km' : 'kg') : (card ? 'min' : hold ? t('secLbl') : t('repsLbl')))}" aria-label="${k === 'w' ? t('kgLbl') : hold ? t('secLbl') : t('repsLbl')}"><button data-step="${k}" data-d="1" aria-label="${t('gPlusL')}">+</button></div>`;
+    const box = k => `<div class="gymsbox"><button data-step="${k}" data-d="-1" aria-label="${t('gMinusL')}">−</button><input data-${k} inputmode="${k === 'w' ? 'decimal' : 'numeric'}" value="${s[k]}" placeholder="${ph[k] ?? (k === 'w' ? (card ? 'km' : t('kgLbl')) : (card ? 'min' : hold ? t('secLbl') : t('repsLbl')))}" aria-label="${k === 'w' ? t('kgLbl') : hold ? t('secLbl') : t('repsLbl')}"><button data-step="${k}" data-d="1" aria-label="${t('gPlusL')}">+</button></div>`;
     const ty = s.drop ? 'D' : s.type, base = s.drop ? (s.fd ? 'FD' : 'D') : ty === 'N' ? n : ty, lbl = s.side ? `${base}/${s.side}` : base;
     const lastDrop = !hideM('D', x.exId) && s.drop && !(x.sets[j + 1] && x.sets[j + 1].drop) && !x.ended;
     const restHere = REST && REST.xi === i && REST.si === j, holdOn = HOLDRUN && HOLDRUN.xi === i ? HOLDRUN.si : -1;

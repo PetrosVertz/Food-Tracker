@@ -21,6 +21,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 06 | 2026-11-29 | `claude/optimistic-davinci-64hp5j` | IMPLEMENTED, headless-verified | #7, #9. Prerequisite 00 done. Draft hints only, no saved-data schema change. One owner decision open (drop-set rows). Handoff at the end of this file |
 | 07 | 2026-11-29 | `claude/charming-knuth-m472se` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #11, #12. Prerequisite 06 merged (PR 181). Handoff at the end of this file |
 | 09 | 2026-11-29 | `claude/friendly-ptolemy-0n5cr4` | IMPLEMENTED, headless-verified | #8. **Prerequisite 08 NOT STARTED (06 and 07 landed on main during this patch and are merged in)**; restoring does not depend on them (it saves the whole live workout whatever its sets hold), so only 09 was done. One owner check open (auto-end on reopen). Handoff at the end of this file |
+| 16 | 2026-11-29 | `claude/trusting-goldberg-0b0mph` (uncommitted) | PARTIAL, PAUSED | #17 done; #13 blocked until Patch 13 is finished (owner instruction). Stopped |
 | 10 | 2026-11-29 | `claude/wizardly-hawking-z8bkyw` | IMPLEMENTED, headless-verified | #25. Prerequisites 06, 07, 08, 09 all merged on main (PRs 181–184) before this patch started. Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
@@ -136,11 +137,11 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 10 | 44 | Prototype | NOT STARTED | No media code exists | feasibility + approval |
 | 11 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | Reference image inspected; compact-row tall tick 4px too tall fixed (css/workout.css); see Patch 07 handoff — the screenshot's larger overshoot did NOT reproduce | `tools/uni-e2e.js` |
 | 12 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | `settings.uniPref[exId]`, written by the pill tap, read by `wantUni()` | `tools/uni-e2e.js` |
-| 13 | 16 | Impl | NOT STARTED | — | — |
+| 13 | 16 | Impl | BLOCKED (owner: wait for Patch 13) | Not started. Patch 13 (layout sandbox) is NOT STARTED, so prerequisite 13 is unmet; owner said "OKAY WAIT TO FINISH 13" | Patch 13 first |
 | 14 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Visible back button `#pkSBack` beside the search box while typing (`.pksearching`); it runs the existing `pkBack()` (clear search, keep filters / Select mode, picker stays open). `tools/expick-e2e.js` case 17 | Owner: confirm on a phone with the real keyboard |
 | 15 | 14 | Prototype | NOT STARTED | — | approval |
 | 16 | 13 | Prototype | NOT STARTED | — | prototype only |
-| 17 | 16 | Impl | NOT STARTED | — | — |
+| 17 | 16 | Impl | IMPLEMENTED (checks pass; no visual check yet) | Display labels `kgLbl` / `repsLbl` in `js/data/strings.js` now Kg / Reps (Greek Kg / Επαν.); the one hard-coded 'kg' input hint in `js/gym.js` now uses `kgLbl`. Same labels feed the set header, input hints, aria-labels, the weight chip and the diary line in `js/today.js`. Saved data and field names untouched. `node tools/check.js --boot --strict`: All checks passed | Screenshot of set header + unilateral + template editor still to take |
 | 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
 | 19 | 43 | Prototype | NOT STARTED | — | prototype only |
 | 20 | 04 | Impl | IMPLEMENTED & VERIFIED (headless, synthetic pointer events) | `.pkcard:active` (fired on every touch, even a swipe) replaced by `.pkcard.pr`, set by `pkPress()` (js/expick.js) only 70 ms after pointer-down and dropped on movement > 8 px, scroll or pointercancel; a moved/cancelled pointer never picks (`PK.moved`). Long press + Select mode untouched. Cases 17 | Not tested with a real finger / 120 Hz; owner to try rapid swipes on the phone |
