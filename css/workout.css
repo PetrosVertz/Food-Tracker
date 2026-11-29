@@ -809,6 +809,10 @@ body.inses .coachbub{display:none!important}
 .sxb.zero b{color:var(--t-muted);opacity:.7}
 .sxb:not(.zero){border-color:var(--t-accent);background:color-mix(in srgb,var(--t-accent) 12%,var(--t-card2))}
 .sxb:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
+/* Refinements #9: a remembered (draft) half reps / negatives / RIR value: grey like the kg / reps hints, dashed edge; ticking the set keeps it */
+.sxb.mem b{color:var(--t-muted);opacity:1}
+.sxb.mem{border-style:dashed}
+.sxr button.mem{border:1px dashed var(--t-accent-ink,var(--t-accent));color:var(--t-muted)}
 @media(max-width:375px){.sxn{margin:0 -4px}.sxb{padding:0 6px;gap:4px}.sxb span{font-size:11px}.sxb b{font-size:14px}.exc.unib .sethead,.exc.unib .setrow,.exc.unib .setx{grid-template-columns:34px 1fr 1fr 44px!important}.exc.unib .setrow.lmerge .sok{width:44px}}
 /* one tick for both hands: bigger */
 .exc.unib .sethead,.exc.unib .setrow,.exc.unib .setx{grid-template-columns:40px 1fr 1fr 48px!important}

@@ -102,7 +102,8 @@ $('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-
 // keyboard: Arrow Up / Down step half reps / negatives by one (0–30, 0 = none, same fields as the wheel), focus stays on the bracket
 $('sesBody').addEventListener('keydown', e => { if(e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; const b = e.target.closest('[data-sxpick]'); if(!b) return;
   const x = exAt(b), row = b.closest('[data-sxrow]'), j = row ? +row.dataset.sxrow : -1, s = x && x.sets[j], k = b.dataset.sxpick; if(!s) return; e.preventDefault();
-  const v = Math.max(0, Math.min(30, (+s[k] || 0) + (e.key === 'ArrowUp' ? 1 : -1))); if(v === (+s[k] || 0)) return; if(v > 0) s[k] = v; else delete s[k]; saveG('act'); renderSession();
+  const base = +s[k] > 0 ? +s[k] : +sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k) || 0;   // a grey remembered value is the starting point
+  const v = Math.max(0, Math.min(30, base + (e.key === 'ArrowUp' ? 1 : -1))); if(v === (+s[k] || 0) && v > 0) return; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } saveG('act'); renderSession();
   const xi = active.exercises.indexOf(x), nb = document.querySelector(`#sesBody .exc[data-x="${xi}"] [data-sxrow="${j}"] [data-sxpick="${k}"]`); if(nb) nb.focus(); });
 $('sxWheel').addEventListener('scroll', e => { const w = e.target; if(!SX || !w._set) return; const n = Math.max(0, Math.min(30, Math.round(w.scrollTop / 30)));
   if(n !== (SX.v || 0)){ SX.v = n; Phone.vibrate(5); w.querySelectorAll('[data-wn]').forEach(d => d.classList.toggle('on', +d.dataset.wn === n)); } });
@@ -121,7 +122,7 @@ $('sesBody').addEventListener('click', e => {
   const nab = e.target.closest('[data-rankna]'); if(nab){ Phone.haptic(); return showRankNa(nab); }
   // tiers need body weight + sex: open Settings › Body on top of the workout; after Save the cards redraw with their tier
   if(e.target.closest('[data-tierbody]')){ Phone.haptic(); fillSettings(); open('ovSBody'); $('sBodySave').addEventListener('click', () => { if(active) renderSession(); }, { once: true }); return; }
-  const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'), rs2 = rx && rw && rx.sets[+rw.dataset.sxrow]; if(rs2){ const k = +rr.dataset.rir; if(rs2.rir === k) delete rs2.rir; else rs2.rir = k; saveG('act'); renderSession(); } return; }
+  const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'), rs2 = rx && rw && rx.sets[+rw.dataset.sxrow]; if(rs2){ const k = +rr.dataset.rir; if(rs2.rir === k){ delete rs2.rir; sxDismiss(rs2, 'rir'); } else rs2.rir = k; saveG('act'); renderSession(); } return; }   // a grey remembered RIR: first tap keeps it, a second tap clears it
   const dm = e.target.closest('[data-demo]'); if(dm){ const dx = exAt(dm); if(dx) openDemo(dx.exId); return; }
   const x = exAt(e.target); if(!x) return; const xi = active.exercises.indexOf(x), row = e.target.closest('[data-s]'), s = row ? x.sets[+row.dataset.s] : null;
   if(e.target.closest('[data-uni]')){ makeUni(x, !x.uni); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); return; }   // L / R: one side at a time
@@ -137,7 +138,7 @@ $('sesBody').addEventListener('click', e => {
     if(s.type === 'F'){ while(x.sets[j + 1] && x.sets[j + 1].drop && !x.sets[j + 1].done) x.sets.splice(j + 1, 1); }
     saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-ok]') && s){ tickSet(x, s, row, xi, +row.dataset.s); return; }
-  if(e.target.closest('[data-addset]')){ if(!x.t0) x.t0 = Date.now(); if(x.uni) x.sets.push(...uniPair()); else x.sets.push(newSet()); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
+  if(e.target.closest('[data-addset]')){ if(!x.t0) x.t0 = Date.now(); const add = x.uni ? uniPair() : [newSet()]; x.sets.push(...add); memTypes(x, add); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
   if(e.target.closest('[data-endex]')){ if(REST && REST.xi === xi){ REST = null; autoEndMark(0); }   // ending the exercise stops its rest timer
     x.ended = true; if(x.t0 && !x.t1) x.t1 = Date.now(); x.sets = x.sets.filter(z => z.done || (!z.auto && (z.w !== '' || z.r !== ''))); delete active.cur; saveG('act'); renderSession();
     const next = active.exercises.findIndex(z => !z.ended); setTimeout(() => showCard(next >= 0 ? document.querySelector(`.exc[data-x="${next}"]`) : $('sesAddEx')), 60); return; }
@@ -218,7 +219,7 @@ async function finishWorkout(auto){
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
   const bw = bodyW(), kcal = Math.round(active.exercises.reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + gymSetKcal(x.exId, s, bw), 0), 0) / 5) * 5;
   const vol = Math.round(active.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
-  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done) })).filter(x => x.sets.length) };
+  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx) return s; const c = { ...s }; delete c.dx; return c; }) })).filter(x => x.sets.length) };   // dx: a draft-only marker, never saved with the workout
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
   delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };
