@@ -16,6 +16,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 02 | 2026-11-29 | `claude/kind-galileo-gibxkx` (not committed until the owner asks) | IMPLEMENTED, headless-verified | #26 + #62 done with one shared CSS pattern, no logic change. Handoff at the end of this file |
 | 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 is NOT STARTED in this tracker** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
 | 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
+| 06 | 2026-11-29 | `claude/optimistic-davinci-64hp5j` | IMPLEMENTED, headless-verified | #7, #9. Prerequisite 00 done. Draft hints only, no saved-data schema change. One owner decision open (drop-set rows). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -123,9 +124,9 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 4 | 27 | Impl | NOT STARTED | Planner day pill `dayPillHtml()` js/today.js; skip `skipGymDay()` wire/06 | confirmed rules |
 | 5 | 12 | Impl | NOT STARTED | Hub muscle sets `ghMuscleSets()` js/gym.js | primary-only (Q31) |
 | 6 | 22 | Impl | NOT STARTED | Log Food window, wire/06 + today.js | — |
-| 7 | 06 | Impl | NOT STARTED | `newSet()` js/gym.js:114 makes empty sets | — |
+| 7 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: every set of a bench template showed the same 80×8 hint. Now `setMemory()` / `setDrafts()` (js/gym.js) give each set slot (warm-up n, set n, drop stage n, side L/R) the most recent completed value of that slot, even from an older workout; no memory → the set before it (Q8); first set with no memory → the old suggestion. Shown as grey hints only: never done, never saved untouched, never written to past workouts. F mark comes back as a draft; a drop stage gets its own remembered kg. `tools/set-memory-e2e.js` 20/20 (12 fail on the old code) | Owner: should a remembered drop set re-create its drop rows automatically? (see Patch 06 handoff) |
 | 8 | 09 | Impl | NOT STARTED | Not existing: start-up `route()` then `checkAbandoned()`; owner re-confirmed 2026-11-29 | — |
-| 9 | 06 | Impl | NOT STARTED | as #7 | — |
+| 9 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | RIR, negatives, half reps remembered per set as grey dashed drafts (`extrasHtml()`); RIR 0 stays 0, no RIR stays none; ticking keeps only the drafts that are visible (a hidden extra adds nothing); tapping a grey RIR keeps it, a second tap clears it and it stays cleared (`dx`, removed on tick/save). Same e2e test | — |
 | 10 | 44 | Prototype | NOT STARTED | No media code exists | feasibility + approval |
 | 11 | 07 | Impl | NOT STARTED | Reference image bundled; L/R pairs `Lat.newPair` | — |
 | 12 | 07 | Impl | NOT STARTED | `makeUni()` toggle per card, no per-exercise memory found | — |
@@ -194,7 +195,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 75 | 30 | Impl | NOT STARTED | `js/gym-share.js` | — |
 | 76 | 29 | Impl | NOT STARTED | — | — |
 
-Count: 69 NOT STARTED (2 of them audited), 6 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #35, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
+Count: 67 NOT STARTED (2 of them audited), 8 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #7, #9, #35, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
 
 ## Patch 00 handoff
 
@@ -242,3 +243,15 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Limitations / decisions:** (1) Real touch, safe-area insets and haptics not tested. (2) Docking with the bar collapsed ends the collapsed state (the bar expands and the pills rise) — chosen so the pill is visible without expanding it by hand; scrolling the food log down collapses it again. (3) The outline also hides while the Food Coach chat is open, as before. (4) Gym Coach bubble untouched except that it shares the dock fix.
 **Next eligible:** 03, 06, 13, 18 (needs 10 too), 31, 34, 36, 41.
+
+## Patch 06 handoff (2026-11-29, branch `claude/optimistic-davinci-64hp5j`)
+
+**IDs:** 7, 9 — IMPLEMENTED & VERIFIED in headless Chromium (no real-phone test). Prerequisite 00 done.
+**Changed files:** `js/gym.js` (new `setSlots()`, `setMemory()`, `setDrafts()`, `sxDraft()`, `setAdopt()`, `sxDismiss()`, `memTypes()`, `memDrop()`; used by `cardHtml()`, `extrasHtml()`, `openSx()`, `sxSave()`, `tickSet()`, `startSession()`, `addDrop()`, `addToSession()`), `js/wire/04-gym.js` (RIR tap, Arrow keys, Add Set, `finishWorkout()` strips `dx`), `css/workout.css` (`.sxb.mem`, `.sxr button.mem`), `js/data/strings.js` (`setMemL`), `tools/set-memory-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `docs/architecture/module-map.md`, `test-map.md`.
+**Live wiring:** `renderSession()` → `cardHtml()` → `setDrafts()` on every live card; tick button → `tickSet()` → `setAdopt()`; template start → `startSession()` → `memTypes()`.
+**Rules as built:** a set's place = its number among the sets actually completed in that workout (a saved workout keeps only ticked sets, so an unticked middle set shifts the later ones up). Memory only carries across the same load meaning (a typed total of two bells is not mixed with per-hand weights; old workouts without a convention count as plain). After a break (Gym Coach comeback active) the kg hint stays the lighter comeback weight; reps and extras still come from memory. Leaderboard Attempt mode and cardio are unchanged.
+**Behaviour change to know:** the grey kg hint is now last time's value for that set, not Gym Coach's progression target (that stays only for sets with no memory and in the Gym Coach chat).
+**Saved data:** no change to past workouts or backups; one draft-only field `dx` on live (unfinished) sets, removed on tick and before saving. No migration; old backups import unchanged. Rollback = revert the commit.
+**Tests:** `node tools/set-memory-e2e.js` → 20 ok (12 FAIL on the old code); `node tools/check.js --boot --strict` → see PR.
+**Owner decision (open):** Q7 says remember "drop-set structure". Built: each drop stage remembers its own kg / reps once the drop is added. Not built: re-creating the drop rows by themselves at the start, because an untouched drop row stops the rest timer and the auto next set. Want them re-created automatically? (Patch 08 is the natural place.)
+**Next eligible:** 07 (needs 06), 03, 13, 34, 36, 41.
