@@ -204,5 +204,13 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
     ok(c && c.box.every(isFinite) && c.box[2] > 0, `thumbnail crop for ${g} (${sx})`); }); });
   ok(!JSON.stringify(D).match(/vertebra|spine/i), 'no spine / vertebra shapes in the data'); }
 
+// Patch 08 (#34): a finished failure-drop stage (drop:true, fd:true) is failure work; a plain drop stage is not; an unfinished one counts for nothing
+{ const mk = o => ({ type: 'D', drop: true, done: true, w: 50, r: 8, ...o }), d = C.setEffort(mk({}), null), fd = C.setEffort(mk({ fd: true }), null);
+  ok(fd > d, 'recovery: a finished FD stage carries more effort than a plain D stage');
+  ok(C.setEffort(mk({ fd: true, done: false }), null) === 0, 'recovery: an unfinished FD stage counts for nothing (draft)');
+  const x = ses('fd1', 5, [['bench', [set({}), mk({ fd: true })]]]), y = ses('fd2', 5, [['bench', [set({}), mk({})]]]);
+  const fsum = q => Object.values(C.sessionHeadLoads(q, C.indexHistory([q], ex, loadOf), ex, loadOf).heads).reduce((a, h) => a + (h.failSets || 0), 0), fs1 = fsum(x), fs2 = fsum(y);
+  ok(fs1 > fs2, 'recovery: sessionHeadLoads counts the FD stage as a failure set, the plain D stage not (' + fs1 + ' vs ' + fs2 + ')'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);

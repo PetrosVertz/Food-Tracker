@@ -130,14 +130,16 @@ $('sesBody').addEventListener('click', e => {
   if(e.target.closest('[data-info]')) return openExInfo(x.exId);
   if(e.target.closest('[data-adddrop]')){ const j = x.sets.map((z, k) => z.drop ? k : -1).filter(k => k >= 0).pop(); if(j !== undefined) addDrop(x, j); saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-type]') && s){ const j = +row.dataset.s;
-    if(s.drop){ if(!hideM('D', x.exId)){ addDrop(x, j); saveG('act'); renderSession(); } return; }   // ↘ on a drop: one more drop
+    // Patch 08 (#34): inside a drop chain the stage badge only toggles D <-> FD (a pair toggles both rows); the dotted Drop button adds the next stage
+    if(s.drop){ const on = !s.fd; (jointOn(x) && s.side ? Lat.pairIdx(x, j) : [j]).forEach(k => { if(on) x.sets[k].fd = true; else delete x.sets[k].fd; }); Phone.haptic(); saveG('act'); renderSession(); return; }
     const cyc = ['N', 'W', 'D', 'F']; let nt = s.type; for(let q = 0; q < 4; q++){ nt = cyc[(cyc.indexOf(nt) + 1) % 4]; if(nt === 'N' || !hideM(nt, x.exId)) break; }   // skip the markers hidden in Exercise Settings
     if(nt === s.type) return; s.type = nt;
     if(s.type === 'D' && !(x.sets[j + 1] || {}).drop) addDrop(x, j);   // Drop Set: a lighter row appears under it
     if(s.type === 'F'){ while(x.sets[j + 1] && x.sets[j + 1].drop && !x.sets[j + 1].done) x.sets.splice(j + 1, 1); }
     saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-ok]') && s){ tickSet(x, s, row, xi, +row.dataset.s); return; }
-  if(e.target.closest('[data-addset]')){ if(!x.t0) x.t0 = Date.now(); if(x.uni) x.sets.push(...uniPair()); else x.sets.push(newSet()); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
+  if(e.target.closest('[data-addset]')){   // Patch 08 (#21): after a failure set the next one starts as a failure draft
+    if(!x.t0) x.t0 = Date.now(); const prev = x.sets[x.sets.length - 1], fl = failDraft(prev); if(x.uni) x.sets.push(...uniPair(fl ? prev : undefined)); else x.sets.push(newSet(fl ? 'F' : undefined)); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
   if(e.target.closest('[data-endex]')){ if(REST && REST.xi === xi){ REST = null; autoEndMark(0); }   // ending the exercise stops its rest timer
     x.ended = true; if(x.t0 && !x.t1) x.t1 = Date.now(); x.sets = x.sets.filter(z => z.done || (!z.auto && (z.w !== '' || z.r !== ''))); delete active.cur; saveG('act'); renderSession();
     const next = active.exercises.findIndex(z => !z.ended); setTimeout(() => showCard(next >= 0 ? document.querySelector(`.exc[data-x="${next}"]`) : $('sesAddEx')), 60); return; }

@@ -668,6 +668,9 @@ function bentoE2E() {
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/nav-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('bottom bar e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/nav-e2e.js)'); }
   catch (e) { fail('bottom bar e2e: tools/nav-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
+  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/drop-fd-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
+    ok('failure drop (FD) + failure prefill e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/drop-fd-e2e.js)'); }
+  catch (e) { fail('failure drop e2e: tools/drop-fd-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/caret-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('caret + clear-search e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/caret-e2e.js)'); }
   catch (e) { fail('caret + clear-search e2e: tools/caret-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }

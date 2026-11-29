@@ -17,6 +17,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 03 | 2026-11-29 | `claude/loving-lamport-sci9tq` (PR 178) | IMPLEMENTED, headless-verified | #53, #55. Handoff at the end of this file |
 | 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 was NOT STARTED when this row was written; Patch 03 (PR 178) has since landed** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
 | 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
+| 08 | 2026-11-29 | `claude/quirky-ptolemy-gcd08n` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #21, #34. **Prerequisites 06 and 07 are NOT STARTED in this tracker and were not run**; nothing in 08 needs their code (see handoff). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -138,7 +139,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
 | 19 | 43 | Prototype | NOT STARTED | — | prototype only |
 | 20 | 04 | Impl | IMPLEMENTED & VERIFIED (headless, synthetic pointer events) | `.pkcard:active` (fired on every touch, even a swipe) replaced by `.pkcard.pr`, set by `pkPress()` (js/expick.js) only 70 ms after pointer-down and dropped on movement > 8 px, scroll or pointercancel; a moved/cancelled pointer never picks (`PK.moved`). Long press + Select mode untouched. Cases 17 | Not tested with a real finger / 120 Hz; owner to try rapid swipes on the phone |
-| 21 | 08 | Impl | NOT STARTED | Type cycle wire/04 (`data-type`); inheritance to verify | — |
+| 21 | 08 | Impl | IMPLEMENTED & VERIFIED (headless) | Type cycle wire/04 (`data-type`); a set added after a failure set (New Set button, or the set queued when a failure set is ticked) now starts as an F draft; `tools/drop-fd-e2e.js` | Patch 08 |
 | 22 | 36 | Impl | NOT STARTED | `gcChangeCard()` js/gym.js | — |
 | 23 | 37 | Impl | NOT STARTED | `GymIntel.recovery()` / Athlete OS context | — |
 | 24 | 18 | Impl | NOT STARTED | `tpDel` in template editor; QR `js/gym-share.js` | — |
@@ -151,7 +152,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 31 | 27 | Impl | NOT STARTED | `Streak.compute()`; all-rest currently pauses | confirmed rules |
 | 32 | 27 | Impl | NOT STARTED | Monthly/bonus savers conflict with Q5 | migration |
 | 33 | 28 | Impl | NOT STARTED | `drawStreak()`, `openStreak()` js/streak.js | — |
-| 34 | 08 | Impl | NOT STARTED | No FD type exists | — |
+| 34 | 08 | Impl | IMPLEMENTED & VERIFIED (headless) | FD = `fd:true` on a `drop` stage; badge toggles D ⇄ FD; later stages inherit; RECOVERY+ counts finished FD; `tools/drop-fd-e2e.js` | Patch 08 |
 | 35 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Collapse = `body.pillsunk` (css/theme.css ≈1470, set by a scroll listener in js/wire/03-fridge-today.js, cleared only on `hashchange`). Clean tab taps from the collapsed bar already ended correctly in Chromium (reproduced 3 gaps: 0/60/150 ms) so the exact symptom was **not reproduced**. Two real defects found and fixed in `route()` (js/ui.js): (a) a page change with no `hashchange` (same-hash `go()`, direct `route()`) left the bar collapsed; (b) coming back to Today kept the old food-list offset (300 px) while the pills were up. `tools/nav-e2e.js` (fails on old code, passes now) | Owner: confirm on a real phone (safe areas / gestures are not covered) |
 | 36 | 31 | Impl | NOT STARTED | No marquee code found | — |
 | 37 | 25 | Impl | NOT STARTED | — | — |
@@ -252,3 +253,15 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Limitations / decisions:** (1) Real touch, safe-area insets and haptics not tested. (2) Docking with the bar collapsed ends the collapsed state (the bar expands and the pills rise) — chosen so the pill is visible without expanding it by hand; scrolling the food log down collapses it again. (3) The outline also hides while the Food Coach chat is open, as before. (4) Gym Coach bubble untouched except that it shares the dock fix.
 **Next eligible:** 03, 06, 13, 18 (needs 10 too), 31, 34, 36, 41.
+
+## Patch 08 handoff (2026-11-29, branch `claude/quirky-ptolemy-gcd08n`)
+
+**IDs:** 21, 34 — IMPLEMENTED & VERIFIED in headless Chromium (no real phone / touch test).
+**Prerequisites:** 06 (per-set memory) and 07 (unilateral memory) are **NOT STARTED** in this tracker. Patch 08 does not use their code, so I continued; the one hook they will need is already respected: new sets keep the ordinary type, and the failure prefill is applied where the app creates a set (`wire/04-gym.js` New Set, `gym.js` `tickSet` queued set). When 06 adds remembered values, remembered *weights/reps* may be used but the F type from the previous set should still win (the owner's Q-note precedence).
+**Changed files:** `js/gym.js` (`chainHasFd()`, `failDraft()`, `addDrop()`, badge label / `fd` class / aria label, queued set after a failure set), `js/wire/04-gym.js` (badge on a drop row toggles D ⇄ FD, pairs together; New Set after F), `js/recovery-plus.js` (`setEffort`: finished FD = failure effort; `failSets` counts a finished FD stage), `css/workout.css` (end: `.setrow.fd`), `js/data/strings.js` (`dToFd`, `fdToD`), `tools/drop-fd-e2e.js` (new), `tools/recovery-test.js` (+3 cases), `tools/check.js` (runs the e2e under `--boot`), `docs/architecture/module-map.md`, `test-map.md`.
+**Live wiring:** the click handler on `#sesBody` (wire/04) → drop-row badge toggles `fd`; dotted Drop button (`[data-adddrop]`) → `addDrop()` which inherits FD; render in `exCardHtml` rows (gym.js).
+**Saved data:** one optional flag `fd:true` on drop stages (sets stay whole objects, so it persists through active, finish, history, backup, import). Old data has no flag = plain D. No migration; rollback = revert (the flag is then ignored).
+**Rules as built:** the first D (the main set) still cycles N → W → D → F as before. Inside a chain (rows under it) the badge only toggles D ⇄ FD, never F / W. Any earlier FD stage in the chain makes a *newly added* stage FD; earlier stages are never rewritten; each stage can be corrected on its own. A new chain under another set starts plain. For L/R pairs both rows toggle together. FD is purple fill, red outline, red letters (dark 5.7:1, light 4.9:1 — checked); the dotted Drop button is untouched.
+**Tests:** `node tools/drop-fd-e2e.js` → 33 ok (fails on pre-patch code); `node tools/recovery-test.js` → 111/111; `node tools/check.js --boot --strict` → exit 0, "All checks passed" (incl. drop-fd e2e 33, nav 29, chrome 118, caret 47, coach dock 39, boot dark + light).
+**Assumptions to confirm:** (1) "After FD the rest are auto FD" read literally: a stage added after one you corrected back to D is still FD because FD appeared earlier in that chain. (2) A finished FD stage adds failure effort for RECOVERY+ (plain drop stages unchanged); profiler / stats percentages were left alone (they count main sets only).
+**Next eligible:** 06 (then 07, then 09 which needs 06, 07 and 08), 13, 36, 41.

@@ -1017,3 +1017,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .pksbk svg{display:block}
 #ovExPick.pksearching .pksbk{display:grid}
 #ovExPick .pksearch .pksbox{flex:1 1 0;min-width:0}
+
+/* Patch 08 (#34): FD = failure drop stage: purple fill, red outline, red letters (the dotted Drop button stays separate and unchanged) */
+.setrow.fd{--fdbg:#2d2158}
+:root[data-theme="light"] .setrow.fd{--fdbg:#e3daff}
+.setrow.fd .snum.tb,.setrow.done.fd .snum.tb,:root[data-theme="light"] .setrow.done.fd .snum.tb{background:var(--fdbg);border-color:var(--t-fail);color:var(--t-fail);font-size:13px}
