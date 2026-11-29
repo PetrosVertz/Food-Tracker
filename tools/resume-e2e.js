@@ -92,6 +92,14 @@ const workout = o => ({ id: 'live1', date: day(), start: new Date(Date.now() - 6
   await reopen(); await page.waitForTimeout(1200);
   s = await st(); ok(!s.open && !s.active && s.sessions === 1, 'abandoned 40 min ago: not opened on start-up; the existing "left open" rule saved it once');
 
+  // 7b. owner timing (Patch 09 follow-up): 8 min idle → no question yet; 20 min idle → reopens and asks (asked at 10, saved only after 15 more)
+  const idle = async m => { const t0 = Date.now() - m * 60000; await seed(workout({ clock0: t0 - 6e5, start: new Date(t0 - 6e5).toISOString(), idleFrom: t0, last: t0,
+    exercises: [{ exId: 'bench', reps: '8', rest: 90, t0: t0 - 5e5, sets: [{ ...set(0, 1), at: t0 - 60000 }, { ...set(1, 1), at: t0 }] }] })); await reopen(); await page.waitForTimeout(1200);
+    return { ...(await st()), asking: await page.evaluate(() => document.getElementById('ovAsk').classList.contains('open')) }; };
+  s = await idle(8); ok(s.open && s.active && !s.asking && s.sessions === 0, '8 min with nothing logged: workout open, no "Finished Your Workout?" yet');
+  s = await idle(20); ok(s.open && s.active && s.asking && s.sessions === 0, '20 min with nothing logged: workout reopens and asks "Finished Your Workout?", nothing saved');
+  s = await idle(26); ok(!s.open && !s.active && s.sessions === 1, '26 min (10 + 15 with no answer): saved once, ending at the last set');
+
   // 8. coming back to the app after 60 s or more away reopens the live workout; a quick switch does not
   await seed(workout()); await reopen(); await page.evaluate(() => close('ovSession')); await page.waitForTimeout(200);
   const vis = (v, ago) => page.evaluate(([v, ago]) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); Object.defineProperty(document, 'hidden', { value: v === 'hidden', configurable: true });

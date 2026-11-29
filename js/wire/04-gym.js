@@ -249,17 +249,17 @@ async function finishWorkout(auto){
 }
 
 // ---------- 0.7.4.2 auto-end, any number of exercises (replaces the 4-exercise rule) ----------
-// 5 min after the last rest ends or is skipped with nothing new logged: "Finished Your Workout?" (Finish / Resume), over whatever page is open.
-// No answer for 10 more min: saved to past workouts, ending at the last logged set. iPhone web apps don't run in the background,
+// 10 min after the last rest ends or is skipped with nothing new logged: "Finished Your Workout?" (Finish / Resume), over whatever page is open.
+// No answer for 15 more min: saved to past workouts, ending at the last logged set (Petros, Patch 09 follow-up: was 5 + 10 min). iPhone web apps don't run in the background,
 // so with the app closed it's worked out from the saved times when the app opens again.
 // A workout with nothing ticked keeps the old check: after 15 min without a tap, Back to Workout / End It (discards it).
-const AE_ASK = 5 * 60000, AE_END = 10 * 60000, IDLE_MS = 15 * 60000;
+const AE_ASK = 10 * 60000, AE_END = 15 * 60000, IDLE_MS = 15 * 60000;
 let lastMark = 0, AEQ = null;   // AEQ: our question's answer slot, while it's on screen
 function markActive(){ if(!active) return; const now = Date.now(); active.last = now; if(now - lastMark > 15000){ lastMark = now; saveG('act'); } }
 $('ovSession').addEventListener('pointerdown', markActive, true); $('ovSession').addEventListener('input', markActive, true);
 // the time of the last logged set (sets from before 0.7.4.2 have no time: the last tap instead)
 function lastSetAt(){ const ts = active.exercises.flatMap(x => x.sets.filter(s => s.done && s.at).map(s => s.at)); return ts.length ? Math.max(...ts) : active.last || Date.now(); }
-// when "Finished Your Workout?" is asked, and when the workout ends by itself (a question on screen always gets its 10 minutes)
+// when "Finished Your Workout?" is asked, and when the workout ends by itself (a question on screen always gets its 15 minutes)
 function aeTimes(){ const askAt = (active.idleFrom || lastSetAt()) + AE_ASK; return { askAt, due: Math.max(askAt, active.askedAt || 0) + AE_END }; }
 async function checkAbandoned(){
   if(!active) return; const now = Date.now();
