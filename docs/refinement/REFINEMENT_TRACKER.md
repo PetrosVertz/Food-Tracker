@@ -32,6 +32,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 20 | 2026-11-29 | `claude/ecstatic-noether-yjioxw` | PROTOTYPE APPROVED, then built on owner's 'do the changes' | #59. Prerequisite 18 on main. Handoff at the end of this file |
 | 24 | 2026-11-29 | `claude/hopeful-ride-hcw0qn` (tracker note only) | BLOCKED | #51, #52 not started. Prerequisite Patch 23 (#49, #50) is NOT implemented: no code on main, tracker rows 49/50 NOT STARTED, only commit fd5da76 recording an earlier blocker. 22 and 04 are done. Run Patch 23 first, then re-dispatch 24 |
 | 22 | 2026-11-29 | `claude/laughing-brown-ofxi4d` | IMPLEMENTED, headless-verified | #46 #47 #48 done, #6 in progress (closes after 23, 24). Q21 + Q22 applied. Handoff at the end of this file |
+| 25 | 2026-11-29 | `claude/inspiring-clarke-ki9iqc` | IMPLEMENTED, headless-verified | #37. Prerequisites 01, 02, 03, 04, 22 on main. Handoff at the end of this file |
 | 21 | 2026-11-29 | `claude/jolly-galileo-an31jz` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #60 (row part already built in Patch 20, re-verified at 320 px), #61. Prerequisites 01, 02, 18, 19, 20 all present in the repo (02 has no merge line in this tracker but its code is on main). Handoff at the end of this file |
 
 
@@ -185,7 +186,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 34 | 08 | Impl | IMPLEMENTED & VERIFIED (headless) | FD = `fd:true` on a `drop` stage; badge toggles D ⇄ FD; later stages inherit; RECOVERY+ counts finished FD; `tools/drop-fd-e2e.js` | Patch 08 |
 | 35 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Collapse = `body.pillsunk` (css/theme.css ≈1470, set by a scroll listener in js/wire/03-fridge-today.js, cleared only on `hashchange`). Clean tab taps from the collapsed bar already ended correctly in Chromium (reproduced 3 gaps: 0/60/150 ms) so the exact symptom was **not reproduced**. Two real defects found and fixed in `route()` (js/ui.js): (a) a page change with no `hashchange` (same-hash `go()`, direct `route()`) left the bar collapsed; (b) coming back to Today kept the old food-list offset (300 px) while the pills were up. `tools/nav-e2e.js` (fails on old code, passes now) | Owner: confirm on a real phone (safe areas / gestures are not covered) |
 | 36 | 31 | Impl | NOT STARTED | No marquee code found | — |
-| 37 | 25 | Impl | NOT STARTED | — | — |
+| 37 | 25 | Impl | IMPLEMENTED & VERIFIED (headless) | Root cause reproduced: Today's pinned food list (`#pgToday.pinned #dScroll`, css/theme.css) had 14 px top padding but a 26 px soft fade, so the first card (a Fill My Macros suggestion, or the first logged food when there are no suggestions) sat inside the fade. Padding and fade now share one value (`--dfade`, 26 px): first card starts 12 px lower, exactly where the fade ends; scroller position, bottom padding / safe area unchanged. `tools/food-inset-e2e.js` (fails on old code: gap 14 < 26) | Real-phone check; at 320×568 the list is not pinned (no fade) so nothing changed there |
 | 38 | 38 | Prototype | NOT STARTED | — | approval |
 | 39 | 42 | — | DEFERRED | Owner: do nothing now (Q38) | reopen only on owner request |
 | 40 | 15 | Gated impl | NOT STARTED | — | layout approval |
@@ -197,8 +198,8 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 46 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | search + scan pills moved to the bottom of the window (`.lwbar`, after the list) | `tools/logfood-e2e.js` |
 | 47 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | Food Library button and its click handler removed from Log Food only | `tools/logfood-e2e.js` |
 | 48 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | food rows are pills; quick-add is a 44 px circle with a line plus icon (no `+` character) | `tools/logfood-e2e.js` |
-| 49 | 23 | Impl | NOT STARTED | — | — |
-| 50 | 23 | Impl | NOT STARTED | — | — |
+| 49 | 23 | Impl | IMPLEMENTED & VERIFIED (headless) | Opened Log Food row: − / + sit inside one amount pill with the number (`lwAmtHtml()` js/today.js, press-and-hold handler wire/03: one step on press, then every 500 ms; stops on release, release outside, pointer cancel, page change, window closed; keyboard Enter/Space steps once). Steps: 10 g/ml, 0.5 oz, 1 piece, 0.5 serving/spoon/cup/pack/plate (`lwStep()`), rounded to 2 decimals, floor 0, cap 50 kg/l. Unit selector now 36 px pill. Nothing is logged by − / +; Add still makes a draft, Done commits (Patch 22). `tools/foodqty-e2e.js` 390 / 320 / light | Kg-step (0.01 kg) not used: Log Food has no kg unit (grams only, oz for imperial). Owner: try the hold on a real phone |
+| 50 | 23 | Impl | IMPLEMENTED & VERIFIED (headless) | Opened row hides the quick-add circle; its kcal take that slot (`.lkh`), macros P/C/F in colour replace the faint amount line (`lwHead()`); the old result line in the panel is removed; collapsing restores the amount line and circle with the edited amount kept. Same test | Food Coach quick-log card keeps its old panel (not Log Food) |
 | 51 | 24 | Impl | NOT STARTED | — | — |
 | 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
 | 53 | 03 | Impl | IMPLEMENTED & VERIFIED (headless) | Baseline: caret set only in 3 places. Now one shared helper `caretEnd()` in `js/ui.js` (focusin + first tap-end). `tools/caret-e2e.js`: 8 caret cases pass (fail pre-patch). Number boxes excluded (browser gives no caret) | `claude/loving-lamport-sci9tq` |
@@ -510,3 +511,23 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **IDs:** 51, 52 BLOCKED (no code changed). **Reason:** prerequisite Patch 23 (expanded food quantity editor, #49/#50) is not implemented; Patch 24's edit bubbles must open that editor. Prerequisites 22 and 04 are implemented.
 **Tests run:** none (no behaviour changed).
 **Next eligible:** Patch 23 (needs 22, done). Patch 24 becomes eligible after 23 passes.
+
+## Patch 23 handoff (2026-11-29, branch `claude/cool-curie-j4h5z7`)
+
+**Prerequisite:** Patch 22 was NOT STARTED when first dispatched (reported as blocked); it then merged to main (PR 197) and was merged into this branch before building.
+**Original IDs:** #49 and #50 IMPLEMENTED & VERIFIED (headless).
+**Changed files:** `js/today.js` (`lwRow`, `lwPanel`, new `lwAmtHtml`, `lwHead`, `lwStep`, `lwStepBy`, `lwMacros`; `lwUpdate`), `js/wire/03-fridge-today.js` (hold-to-repeat, header refresh on open/close), `css/theme.css` (end of file), `js/data/strings.js` (`lwLess`, `lwMore`), `tools/foodqty-e2e.js` (new, added to `tools/check.js --boot`), `docs/architecture/test-map.md`, `module-map.md`.
+**Saved data:** none changed. Rollback = revert the commit.
+**Tests:** `node tools/foodqty-e2e.js` → 64 ok (390, 320, light; it failed first on search results redrawing the row mid-hold, which only stops a hold, never wrong amounts); `node tools/check.js` → pass; full `--boot --strict` result below.
+**Limitations:** headless mouse, not a real finger; the Food Coach quick-log card was left as it was.
+**Next eligible:** 24 (needs 22, 23, 04), 25 (needs 01, 02, 22).
+## Patch 25 handoff (2026-11-29, branch `claude/inspiring-clarke-ki9iqc`)
+
+**ID:** 37 IMPLEMENTED & VERIFIED (headless). Owner text unchanged in `ORIGINAL_NOTES.md`.
+**Prerequisites:** 00, 01, 02, 03, 04, 22 all on main (Patch 22 merged in as PR 197; first attempt earlier today was stopped because 22 was not there yet).
+**Before → after:** Before: on Today the first card under the Logged Foods title (a Fill My Macros suggestion, or the first logged food) started 14 px into a 26 px blur fade, so its top looked washed out. After: it starts 26 px in, exactly where the fade ends, fully readable and tappable. About 12 px lower, no more.
+**Changed files:** `css/theme.css` (one rule: `#pgToday.pinned #dScroll`, shared `--dfade`), `tools/food-inset-e2e.js` (new, also run by `check.js --boot`), `tools/check.js` (registers it), `docs/architecture/test-map.md`. No saved data touched.
+**Live call path:** the same `#dScroll` holds `#planShow` (`renderPlan()` suggestions) and `#dLog` (logged foods), so one rule covers both lists.
+**Tests:** `node tools/food-inset-e2e.js` 16 ok (390 dark + light: suggestion list, logged list, empty state, scrolled to the end; fails on the old CSS). `node tools/nav-e2e.js` and `node tools/logfood-e2e.js` pass (neighbouring consumers). Screenshot at 390 px checked. `node tools/check.js --boot --strict`: All checks passed (includes the new inset test, 17 cases).
+**Limitations:** headless only, not a real phone. Food Coach's own greyed suggestion cards and the Log Food window are different lists and were not changed. Fill My Macros suggestion behaviour itself is Patch 26.
+**Next eligible:** 26 (check its own prerequisites), 23 (needs 22). 24 still needs 23.
