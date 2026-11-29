@@ -95,6 +95,7 @@ h1{font-size:22px;margin:0 0 4px}
 .hslot:not(.media) .mq.run .mqi{animation-play-state:paused}
 @keyframes mq{0%,10%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 .mtitle{font-size:15px;font-weight:700}
+.slanted .mtitle{font-style:italic;font-weight:800;letter-spacing:-.005em}
 .mart{font-size:12.5px;color:var(--t-muted)}
 .swap{opacity:0;transform:translateY(6px)}
 
@@ -238,6 +239,8 @@ li{margin-bottom:4px}
         <div class="seg" id="segSvc"><button data-v="Spotify">Spotify</button><button data-v="Apple Music">Apple Music</button></div></div>
       <div class="row"><label>Where The App Runs</label>
         <div class="seg" id="segPlat"><button data-v="android">Android App</button><button data-v="ios">iPhone App</button><button data-v="web">Web App (Today)</button></div></div>
+      <div class="row"><label>Song Title</label>
+        <div class="seg" id="segSlant"><button data-v="upright">Upright</button><button data-v="slanted">Slanted</button></div></div>
       <div class="row"><label>Display</label>
         <div class="seg" id="segTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div>
         <div class="seg" id="segMotion"><button data-v="full">Full Motion</button><button data-v="reduced">Reduced Motion</button></div></div>
@@ -306,13 +309,18 @@ li{margin-bottom:4px}
 
 <script>
 /* ---------- simulated songs (made up; covers are drawn here, not real artwork) ---------- */
-const SONGS = [
+/* window.P44_SONGS lets the private review copy swap in a real cover the owner supplied; that image is never committed here */
+const SONGS = window.P44_SONGS || [
   { t: 'Neon Pulse', a: 'Static Bloom', d: 208, c: ['#ff3d7f', '#6a2cff', 'rings'] },
+  { t: 'Everybody On The Remix', a: 'Mara Vale, The Low Kings, Static Bloom, DJ Northside, Juno Reyes', d: 296, c: ['#ff6a3d', '#3d1a8f', 'wave'] },
+  { t: 'Late Set', a: 'Juno Reyes, DJ Northside', d: 222, c: ['#5ad1ff', '#2a2f8f', 'bars'] },
   { t: 'Iron Hour', a: 'The Low Kings', d: 241, c: ['#ffb020', '#d1001f', 'bars'] },
   { t: 'Run It Back', a: 'Mara Vale', d: 187, c: ['#17d1c6', '#0b3d91', 'wave'] },
   { t: 'A Song Title Long Enough To Be Cut Off At The End', a: 'An Artist With A Very Long Name', d: 263, c: ['#c8f53a', '#1d6b3a', 'grid'] },
 ];
-function cover([c1, c2, kind], i){
+function cover(song, i){
+  if(song.img) return `<img src="${song.img}" alt="" style="display:block;width:100%;height:100%;object-fit:cover">`;
+  const [c1, c2, kind] = song.c;
   let art = '';
   if(kind === 'rings') for(let r = 46; r > 4; r -= 9) art += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#fff" stroke-opacity="${.08 + r / 400}" stroke-width="3"/>`;
   if(kind === 'bars') for(let k = 0; k < 9; k++) art += `<rect x="${8 + k * 10}" y="${30 + (k * 37 % 30)}" width="6" height="${40 - (k * 37 % 30)}" rx="3" fill="#fff" fill-opacity=".55"/>`;
@@ -332,10 +340,11 @@ function segSvg(text){ let x = 0, o = '';
 
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id);
-const S = { state: 'playing', svc: 'Spotify', plat: 'android', theme: document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'), motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
+const S = { slant: 'upright', state: 'playing', svc: 'Spotify', plat: 'android', theme: document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'), motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
   song: 0, pos: 42, angle: 0, wStart: Date.now() - 10 * 60e3 };
-try { const o = JSON.parse(localStorage.getItem('proto44b') || '{}'); for(const k of ['state', 'svc', 'plat', 'theme', 'motion', 'song']) if(k in o) S[k] = o[k]; } catch(e) {}
-const save = () => { try { localStorage.setItem('proto44b', JSON.stringify({ state: S.state, svc: S.svc, plat: S.plat, theme: S.theme, motion: S.motion, song: S.song })); } catch(e) {} };
+try { const o = JSON.parse(localStorage.getItem('proto44b') || '{}'); for(const k of ['state', 'svc', 'plat', 'theme', 'motion', 'song', 'slant']) if(k in o) S[k] = o[k]; } catch(e) {}
+if(!(S.song >= 0 && S.song < SONGS.length)) S.song = 0;
+const save = () => { try { localStorage.setItem('proto44b', JSON.stringify({ slant: S.slant, state: S.state, svc: S.svc, plat: S.plat, theme: S.theme, motion: S.motion, song: S.song })); } catch(e) {} };
 const SPIN_DEG_PER_S = 60;      // one turn every 6 s while playing
 const SEEK_S_PER_TURN = 30;     // pushing the record one full turn moves 30 s
 const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -364,7 +373,7 @@ function marquee(){
 function renderSong(anim){
   const s = SONGS[S.song];
   const put = () => { for(const [id, v] of [['mtitle', s.t], ['mart', s.a]]) $(id).querySelectorAll('span').forEach(x => x.textContent = v);
-    $('lbl').innerHTML = cover(s.c, S.song); $('disc').setAttribute('aria-valuemax', s.d); marquee(); };
+    $('lbl').innerHTML = cover(s, S.song); $('disc').setAttribute('aria-valuemax', s.d); marquee(); };
   if(anim && !reduced()){ $('mtext').classList.add('swap'); setTimeout(() => { put(); $('mtext').classList.remove('swap'); }, 160); } else put(); }
 function renderPos(){
   const s = SONGS[S.song];
@@ -372,7 +381,8 @@ function renderPos(){
   $('spin').style.transform = `rotate(${S.angle.toFixed(2)}deg)`; }
 function render(){
   document.documentElement.dataset.theme = S.theme; document.documentElement.classList.toggle('rm', reduced());
-  ['segState', 'segSvc', 'segPlat', 'segTheme', 'segMotion'].forEach((id, i) => setSeg(id, [S.state, S.svc, S.plat, S.theme, S.motion][i]));
+  ['segState', 'segSvc', 'segPlat', 'segTheme', 'segMotion', 'segSlant'].forEach((id, i) => setSeg(id, [S.state, S.svc, S.plat, S.theme, S.motion, S.slant][i]));
+  $('phone').classList.toggle('slanted', S.slant === 'slanted');
   $('hslot').classList.toggle('media', showPill());
   $('mpill').setAttribute('aria-hidden', String(!showPill()));
   $('bPlay').innerHTML = S.state === 'playing' ? PAUSE : PLAY; $('bPlay').setAttribute('aria-label', S.state === 'playing' ? 'Pause' : 'Play');
@@ -409,7 +419,7 @@ const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch(e)
 $('bPlay').onclick = () => { S.state = S.state === 'playing' ? 'paused' : 'playing'; buzz(); render(); };
 $('bNext').onclick = () => { S.song = (S.song + 1) % SONGS.length; S.pos = 0; buzz(); renderSong(true); renderPos(); };
 $('bPrev').onclick = () => { if(S.pos > 3) S.pos = 0; else { S.song = (S.song + SONGS.length - 1) % SONGS.length; S.pos = 0; renderSong(true); } buzz(); renderPos(); };
-for(const [id, key] of [['segState', 'state'], ['segSvc', 'svc'], ['segPlat', 'plat'], ['segTheme', 'theme'], ['segMotion', 'motion']])
+for(const [id, key] of [['segState', 'state'], ['segSvc', 'svc'], ['segPlat', 'plat'], ['segTheme', 'theme'], ['segMotion', 'motion'], ['segSlant', 'slant']])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S[key] = b.dataset.v; render(); });
 
 /* ---------- the record: push it like a real vinyl. Follows the finger 1:1 (transform only), coasts on a flick, springs back to size ---------- */
