@@ -1,116 +1,92 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Exercise Card Settings Prototype</title>
 <!--
-  PATCH 17 (notes 18 + 45) — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
-  Open it directly in a browser (double-click, or serve the folder). It keeps its choices only in this page's own
-  localStorage key "proto17"; it never reads or writes the app's saved data.
-  SIMULATED: the card contents, the "Bench Press / Back Squat" exercises and the sore-muscle / rank data. The tap,
-  long-press, reset, global-vs-own logic and the "live card" preview are the behaviour proposed for production.
+  PATCH 17 (notes 18 + 45), round 2 — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
+  It loads the app's own stylesheets (../../css) and copies the live exercise card's markup (cardHtml / extrasHtml in js/gym.js),
+  so the card is a one-to-one copy with every optional button switched on. Open it from a checkout (css and img/rank are read from the repo).
+  Its choices are kept only in this page's own localStorage key "proto17"; the app's saved data is never read or written.
+  SIMULATED: the sample exercise, the rank / sore-muscle / suggestion values, the haptic. REAL: the tap / long-press / reset / inherit logic.
 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/glass.css">
+<link rel="stylesheet" href="../../css/motion.css">
+<link rel="stylesheet" href="../../css/layout.css">
+<link rel="stylesheet" href="../../css/workout.css">
+<link rel="stylesheet" href="../../css/theme.css">
 <style>
-:root{--bg:#0f1113;--card:#1a1d20;--card2:#22262a;--line:rgba(255,255,255,.12);--tx:#f2f4f5;--mut:#a3abb2;--ac:#c6f432;--ac-ink:#c6f432;--on:#0f1113;--red:#ff6b6b;--blue:#6db3ff}
-@media (prefers-color-scheme:light){:root{--bg:#f1f3f4;--card:#fff;--card2:#e9ecee;--line:rgba(0,0,0,.14);--tx:#14171a;--mut:#4b535a;--ac:#8fbb12;--ac-ink:#4a6600;--red:#b42318;--blue:#0b5cad}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+html,body{background:var(--t-bg);color:var(--t-text);font-family:var(--font);height:auto!important;min-height:100%;overflow:visible!important}   /* the app's layout.css pins the page height; this standalone page scrolls normally */
+body{padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))!important}
 main{max-width:430px;margin:0 auto}
-h1{font-size:19px;margin:4px 0 2px}
-.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
-.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:12px}
-.tabs button{flex:1;border:0;border-radius:999px;background:none;color:var(--mut);font:inherit;font-weight:600;font-size:14px;padding:9px 6px;min-height:40px;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--ac);color:var(--on)}
-.scope{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
-.scope .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.seg{display:flex;gap:4px;background:var(--card2);border-radius:999px;padding:3px}
-.seg button{border:0;border-radius:999px;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:7px 12px;min-height:36px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ac);color:var(--on)}
-.scope small{display:block;color:var(--mut);font-size:12.5px;margin-top:8px}
-.reset{border:1px solid var(--line);background:none;color:var(--ac-ink);font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;min-height:36px;cursor:pointer}
-.reset[disabled]{color:var(--mut);opacity:.55;cursor:default}
-/* the card, drawn like the live .exc card */
-.exc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 12px 14px;position:relative}
-.extop{display:flex;align-items:center;gap:8px;min-height:34px}
-.extop .sp{flex:1}
-.exname{font-weight:700;font-size:20px;margin:6px 2px 0}
-.exmeta{color:var(--mut);font-size:13px;margin:0 2px 8px}
-.expills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-/* every optional control is a .ctl; mandatory ones are .ctl.core */
-.ctl{font:inherit;color:var(--tx);cursor:pointer;position:relative;transition:opacity .15s,filter .15s,border-color .15s;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.ctl:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.pill{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:7px 12px;min-height:36px;font-size:13.5px;font-weight:600}
-.badge{display:inline-flex;align-items:center;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;background:linear-gradient(135deg,#c9ced3,#8d949b);color:#14171a;min-height:34px}
-.warn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--red);color:var(--red);background:none;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;min-height:34px}
-.gear{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;color:var(--mut)}
-.tip{font-size:13.5px;color:var(--ac-ink);background:var(--card2);border-radius:12px;padding:8px 10px;margin:0 0 10px;display:block;width:100%;text-align:left;border:0}
-.sethead,.setrow{display:grid;grid-template-columns:44px 1fr 1fr 48px;gap:8px;align-items:center}
-.sethead{color:var(--mut);font-size:12px;text-align:center;margin-bottom:4px}
-.setrow{margin-bottom:6px}
-.snum{border:1px solid var(--line);background:var(--card2);border-radius:12px;min-height:44px;font-weight:700;display:grid;place-items:center}
-.box{border:1px solid var(--line);background:var(--card2);border-radius:12px;min-height:44px;display:grid;place-items:center;color:var(--mut);font-weight:600}
-.sok{border:0;border-radius:12px;min-height:44px;background:var(--ac);color:var(--on);display:grid;place-items:center}
-.setx{display:grid;grid-template-columns:44px 1fr 1fr 48px;gap:8px;margin:0 0 8px;align-items:center}
-.sxb{border:1px dashed var(--line);background:none;border-radius:10px;min-height:38px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:var(--mut)}
-.sxr{grid-column:2/4;display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mut)}
-.rbwrap{border:0;background:none;padding:0;width:100%;color:inherit}
-.sxr .rb{flex:1;min-height:36px;border:1px solid var(--line);background:var(--card2);border-radius:9px;display:grid;place-items:center;font-size:13px;color:var(--tx)}
-.mk{display:flex;gap:6px;margin:2px 0 8px 52px}
-.mk .pill{padding:5px 10px;min-height:32px}
-.exfoot{display:flex;gap:8px;margin-top:10px}
-.exfoot .ctl{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14.5px}
-.exfoot .endex2{background:var(--ac);color:var(--on);border-color:transparent}
-.hist{font-size:12px;color:var(--mut);margin:8px 2px 0}
-/* settings-preview states */
-.sp-on .ctl:not(.core){box-shadow:0 0 0 0 transparent}
-.sp-on .ctl.off{opacity:.38;filter:grayscale(1);border-style:dashed}
-.sp-on .ctl.off::after{content:"Off";position:absolute;top:-7px;right:-4px;font-size:10px;font-weight:700;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:0 6px;line-height:16px}
-.sp-on .ctl:not(.core):not(.off){outline:1.5px dashed color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:3px}
-.sp-on .ctl.core{cursor:not-allowed}
-.sp-on .ctl.core::before{content:"";position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--mut);opacity:.6}
-.sp-on .ctl.pressing{transform:scale(.97)}
-.live-on .ctl{cursor:default}
+h1{font-size:var(--fs-title);margin:4px 0 2px}
+.sub{color:var(--t-muted);font-size:13px;margin:0 0 12px}
+.p17tabs,.p17seg{display:flex;gap:4px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:3px}
+.p17tabs button,.p17seg button{flex:1;border:0;border-radius:999px;background:none;color:var(--t-muted);font:inherit;font-weight:600;font-size:13.5px;padding:8px 10px;min-height:40px;cursor:pointer}
+.p17tabs button[aria-selected=true],.p17seg button[aria-pressed=true]{background:var(--t-accent);color:var(--t-on)}
+.p17scope{margin:10px 0 12px;display:grid;gap:8px}
+.p17scope .r{display:flex;gap:8px;align-items:center}
+.p17scope .p17seg{flex:1}
+.p17seg button{white-space:nowrap;padding:8px 6px!important}
+.p17reset{border:1px solid var(--t-line);background:none;color:var(--t-accent-ink,var(--t-accent));font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.p17reset[disabled]{color:var(--t-muted);opacity:.5;cursor:default}
+.p17scope small{color:var(--t-muted);font-size:12.5px}
+/* every switchable control is .ctl; always-on ones are .core */
+.ctl{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;transition:opacity .15s,filter .15s,transform .12s}
+.ctl:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:10px}
+.ctl.pressing{transform:scale(.96)}
+/* OFF: grey, with a small faint line through it */
+.sp-on .ctl.off{opacity:.45;filter:grayscale(1)}
+.sp-on .ctl.off::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:0;border-top:1.5px solid var(--t-muted);transform:rotate(-12deg);pointer-events:none}
+.sp-on .ctl.off.wide::after{transform:none}
+.sp-on .core{cursor:default}
 .live-on .ctl.off{display:none}
-.live-on .extop:not(:has(.ctl:not(.off))) .sp{flex:0}
-.shake{animation:shake .32s}
-@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-@media (prefers-reduced-motion:reduce){.shake{animation:none;outline:2px solid var(--red)}.ctl{transition:none}}
-.bubble{position:fixed;z-index:9;max-width:min(300px,calc(100vw - 24px));background:var(--tx);color:var(--bg);border-radius:14px;padding:10px 12px;font-size:13.5px;box-shadow:0 8px 28px rgba(0,0,0,.4)}
-.bubble b{display:block;margin-bottom:2px;font-size:14px}
-.bubble i{display:block;font-style:normal;opacity:.8;margin-top:4px;font-size:12.5px}
-.hint{color:var(--mut);font-size:13px;margin:10px 2px 0}
-.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12.5px;margin:10px 2px 0}
-.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.legend .l1::before{border:1.5px dashed var(--ac)}.legend .l2::before{background:var(--mut);opacity:.4}.legend .l3::before{background:var(--mut);border-radius:50%;width:8px;height:8px;margin-right:7px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px;font-size:13.5px}
-.panel h2{font-size:14px;margin:0 0 6px}
-.panel ul{margin:0;padding-left:18px;color:var(--mut)}
-.panel li{margin:3px 0}
-.status{min-height:20px;color:var(--mut);font-size:12.5px;margin:8px 2px 0}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.live-on .extier:not(:has(.ctl:not(.off))){display:none}
+.shake{animation:p17shake .3s}
+@keyframes p17shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none;outline:2px solid var(--t-muted)}.ctl{transition:none}}
+#stage .exc{margin-bottom:var(--s3)}
+#stage .sxb.p17w{width:auto;padding:0 12px;border-radius:999px;gap:6px;display:flex;align-items:center;justify-content:center}
+#stage .setx{align-items:center}
+#stage .gymsbox input{pointer-events:none}
+.p17sec{background:var(--t-card);border:1px solid var(--t-line);border-radius:var(--r-card);padding:var(--s3) var(--s4);margin-bottom:var(--s3)}
+.p17sec h2{margin:0 0 2px;font-size:15px}
+.p17sec>small{display:block;color:var(--t-muted);font-size:var(--fs-label);margin-bottom:10px}
+.p17chips{display:flex;gap:8px;flex-wrap:wrap}
+.p17chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:14px;font-weight:500}
+.p17chip .snum{width:26px;height:26px;font-size:13px;pointer-events:none;margin:0}
+.p17chip svg{color:var(--t-muted)}
+.p17bubble{position:fixed;z-index:50;max-width:min(290px,calc(100vw - 24px));background:var(--t-sel);color:var(--t-text);border:1px solid var(--t-line);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.p17bubble b{display:block;font-size:14px;font-weight:700;margin-bottom:2px}
+.p17bubble span{display:block;font-size:var(--fs-label);color:var(--t-muted);line-height:1.4}
+.p17stat{min-height:20px;color:var(--t-muted);font-size:12.5px;margin:2px 2px 10px}
+.p17q{background:var(--t-card);border:1px solid var(--t-line);border-radius:var(--r-card);padding:var(--s3) var(--s4);font-size:13.5px}
+.p17q h2{font-size:14px;margin:0 0 6px}.p17q ul{margin:0;padding-left:18px;color:var(--t-muted)}.p17q li{margin:3px 0}
 </style>
 </head>
 <body>
 <main>
   <h1>Exercise Card Settings</h1>
-  <p class="sub">Prototype for notes 18 + 45. Tap a control on the card to switch it off or on. Press and hold to learn what it does.</p>
+  <p class="sub">The real card with every button on. Tap a button to switch it off, press and hold to see what it does.</p>
 
-  <div class="tabs" role="tablist" aria-label="View">
-    <button role="tab" id="tabSet" aria-selected="true" aria-controls="stage">Settings Preview</button>
-    <button role="tab" id="tabLive" aria-selected="false" aria-controls="stage">Active Workout Card</button>
+  <div class="p17tabs" role="tablist" aria-label="View">
+    <button role="tab" id="tabSet" aria-selected="true">Settings</button>
+    <button role="tab" id="tabLive" aria-selected="false">Active Workout Card</button>
   </div>
 
-  <div class="scope">
-    <div class="row">
-      <div class="seg" role="group" aria-label="Whose settings">
+  <div class="p17scope">
+    <div class="r">
+      <div class="p17seg" role="group" aria-label="Whose settings">
         <button id="scAll" aria-pressed="true" type="button">All Exercises</button>
         <button id="scOne" aria-pressed="false" type="button">This Exercise</button>
       </div>
-      <button class="reset" id="reset" type="button">Reset To Global</button>
+      <button class="p17reset" id="reset" type="button">Reset To Global</button>
     </div>
-    <div class="row" id="exRow" style="margin-top:8px;display:none">
-      <div class="seg" role="group" aria-label="Exercise">
+    <div class="r" id="exRow" style="display:none">
+      <div class="p17seg" role="group" aria-label="Exercise">
         <button id="exBench" aria-pressed="true" type="button">Bench Press</button>
         <button id="exSquat" aria-pressed="false" type="button">Back Squat</button>
       </div>
@@ -118,169 +94,149 @@ h1{font-size:19px;margin:4px 0 2px}
     <small id="scopeNote"></small>
   </div>
 
-  <div id="stage" class="sp-on" role="tabpanel"></div>
-  <div class="status" id="status" role="status" aria-live="polite"></div>
-  <div class="legend" id="legend">
-    <span class="l1">On: tap to switch off</span><span class="l2">Off: greyed, tap to switch back on</span><span class="l3">Always on: cannot be switched off</span>
-  </div>
+  <div id="stage" class="sp-on"></div>
+  <div class="p17stat" id="status" role="status" aria-live="polite"></div>
 
-  <div class="panel">
-    <h2>What this prototype proposes</h2>
+  <div class="p17q">
+    <h2>Questions for the owner</h2>
     <ul>
-      <li>One empty card with every optional control. Off controls stay visible but greyed here, and disappear from the Active Workout Card tab.</li>
-      <li>Global choices apply to every exercise. "This Exercise" saves an override for that one exercise only; anything not changed follows the global choice. Reset To Global removes that exercise's overrides.</li>
-      <li>Always on: set number, kg, reps, the tick, New Set, End Exercise, and the gear that opens this screen.</li>
-      <li>Hiding a control never deletes anything: values you already logged with it stay saved (see the grey note under the card).</li>
-      <li>Keyboard: Tab to a control, Enter or Space switches it, press <b>I</b> to hear what it does.</li>
-    </ul>
-    <h2 style="margin-top:12px">Questions for the owner</h2>
-    <ul>
-      <li>Is this the right list of optional controls (13) and the right list of always-on ones (7)? Rank Badge, Leaderboard Attempt and Tips are shared across exercises today; this prototype keeps them global only.</li>
-      <li>Should "Reset To Global" also be offered for all exercises at once?</li>
-      <li>Should the existing section list (Buttons, Sets, Alerts) stay as an extra way in, or be replaced by this card?</li>
+      <li>Is Reset To Global needed for all exercises at once as well?</li>
+      <li>Rank Badge, Leaderboard Attempt, Suggestion Line and Workout Sounds are shared by every exercise today. Keep them global only?</li>
+      <li>Should today's list screen (Buttons, Sets, Alerts) stay as a second way in, or be replaced by this?</li>
     </ul>
   </div>
 </main>
 
 <script>
 'use strict';
-// ---- the controls (key = the key the live app already uses in settings.gx / settings.gxEx) ----
-// own:false = always shared across exercises today (GX_EACH in js/gym.js leaves rank, lbAtt, tips, sound out)
+// key = the key the live app already uses in settings.gx / settings.gxEx (js/gym.js). own:false = shared by all exercises today.
 const CTL = {
-  rank:    { name: 'Rank Badge',            why: 'Your rank for this lift, on the card. Tap it in a workout to see how far the next rank is.', own: false },
-  warnSore:{ name: 'Sore Muscle Warning',   why: 'A red warning on the card while the muscle this exercise trains is still recovering.', own: true },
-  uniPill: { name: 'L | R Pill',            why: 'Switches the exercise to one side at a time: a Left row and a Right row for each set.', own: true },
-  formPill:{ name: 'Form Pill',             why: 'Opens a short demonstration of how to do the exercise.', own: true },
-  swapPill:{ name: 'Swap Pill',             why: 'Swaps this exercise for another one that trains the same muscle.', own: true },
-  tips:    { name: 'Suggestion Line',       why: 'A suggested weight and reps the first time you do an exercise, based on your other lifts.', own: false },
-  mkW:     { name: 'Warm-Up Marker',        why: 'Lets you mark a set as a warm-up so it does not count as a working set.', own: true },
-  mkD:     { name: 'Drop Set Marker',       why: 'Lets you mark a set as a drop set: the same set again with less weight.', own: true },
-  mkF:     { name: 'Failure Marker',        why: 'Lets you mark a set as taken to failure.', own: true },
-  half:    { name: 'Half Reps',             why: 'Adds a box under each set to count extra half repetitions.', own: true },
-  neg:     { name: 'Negatives',             why: 'Adds a box under each set to count slow lowering repetitions.', own: true },
-  rir:     { name: 'Reps In Reserve',       why: 'Adds a 0 to 5 choice under each set: how many more reps you could have done.', own: true },
-  lbAtt:   { name: 'Leaderboard Attempt',   why: 'Adds a trophy button on leaderboard lifts: weight and a tick for each single.', own: false }
+  rank:     { name: 'Rank Badge',             why: 'Your rank for this lift. Tap it in a workout to see how far the next rank is.', own: false },
+  warnSore: { name: 'Sore Muscle Warning',    why: 'A red warning while the muscle this exercise trains is still recovering.', own: true },
+  lbAtt:    { name: 'Leaderboard Attempt',    why: 'A trophy on leaderboard lifts: log a single attempt with its weight and a tick.', own: false },
+  uniPill:  { name: 'L | R Pill',             why: 'Switches the exercise to one side at a time: a Left row and a Right row for each set.', own: true },
+  formPill: { name: 'Form Pill',              why: 'Opens a short demonstration of how to do the exercise.', own: true },
+  swapPill: { name: 'Swap Pill',              why: 'Swaps this exercise for another one that trains the same muscle.', own: true },
+  tips:     { name: 'Suggestion Line',        why: 'A suggested weight and reps the first time you do an exercise, based on your other lifts.', own: false },
+  half:     { name: 'Half Reps',              why: 'A box under each set to count extra half repetitions.', own: true },
+  neg:      { name: 'Negatives',              why: 'A box under each set to count slow lowering repetitions.', own: true },
+  rir:      { name: 'Reps In Reserve',        why: 'A 0 to 5 choice under each set: how many more reps you could have done.', own: true },
+  mkW:      { name: 'Warm-Up',                why: 'Lets you mark a set as a warm-up so it does not count as a working set.', own: true },
+  mkD:      { name: 'Drop Set',               why: 'Lets you mark a set as a drop set: the same set again with less weight.', own: true },
+  mkF:      { name: 'Failure',                why: 'Lets you mark a set as taken to failure.', own: true },
+  uniBoth:  { name: 'Unilateral Set Finishing', why: 'On a Left | Right exercise, one tick finishes both the left and the right set.', own: true },
+  sound:    { name: 'Workout Sounds',         why: 'A boxing bell when the rest ends and a soft tone when the workout is finished. A silent phone stays silent.', own: false }
 };
 const CORE = {
-  setno: { name: 'Set Number', why: 'The number of the set. Tap it to change the set type.' },
-  kg:    { name: 'Kg Box', why: 'The weight you lifted. Needed to log a set.' },
-  reps:  { name: 'Reps Box', why: 'The repetitions you did. Needed to log a set.' },
-  tick:  { name: 'Finish Tick', why: 'Marks the set as done and starts the rest timer.' },
-  add:   { name: 'New Set', why: 'Adds another set to this exercise.' },
-  end:   { name: 'End Exercise', why: 'Finishes the exercise so the next one opens.' },
-  gear:  { name: 'Card Settings', why: 'Opens this settings screen again.' }
+  gear:  { name: 'Exercise Settings', why: 'Opens this screen. Always available.' },
+  name:  { name: 'Exercise Name',     why: 'The exercise. Tap it in a workout for its details. Always on.' },
+  setno: { name: 'Set Number',        why: 'The number of the set. Tap it in a workout to change the set type. Always on.' },
+  kg:    { name: 'Kg Box',            why: 'The weight you lifted, with minus and plus. Needed to log a set, always on.' },
+  reps:  { name: 'Reps Box',          why: 'The repetitions you did, with minus and plus. Needed to log a set, always on.' },
+  tick:  { name: 'Finish Tick',       why: 'Marks the set as done and starts the rest timer. Always on.' },
+  add:   { name: 'New Set',           why: 'Adds another set to this exercise. Always on.' },
+  end:   { name: 'End Exercise',      why: 'Finishes the exercise so the next one opens. Always on.' }
 };
-const DEF = { rank: true, uniPill: true, formPill: true, swapPill: true, warnSore: true, mkW: true, mkD: true, mkF: true,
-              tips: true, half: false, neg: false, rir: false, lbAtt: false };   // prototype defaults (live defaults differ: see tracker)
-const EX = { bench: 'Bench Press', squat: 'Back Squat' };
+const DEF = Object.fromEntries(Object.keys(CTL).map(k => [k, true]));   // opens with everything ON
+const EX = { bench: { n: 'Bench Press', m: 'Chest', e: 'Barbell' }, squat: { n: 'Back Squat', m: 'Quads', e: 'Barbell' } };
 
-// ---- state: { g: {key:bool}, own: {exId:{key:bool}} }, kept only in this page's storage ----
 let S = { g: {}, own: {} }, scope = 'all', ex = 'bench', view = 'set';
 try { const r = JSON.parse(localStorage.getItem('proto17') || 'null'); if(r && r.g && r.own) S = r; } catch(e){}
 const save = () => { try { localStorage.setItem('proto17', JSON.stringify(S)); } catch(e){} };
+const curId = () => scope === 'one' ? ex : null;
 const isOn = (k, id) => { const o = CTL[k].own && id && S.own[id]; if(o && o[k] != null) return !!o[k]; return S.g[k] != null ? !!S.g[k] : !!DEF[k]; };
 const hasOwn = id => !!(S.own[id] && Object.keys(S.own[id]).length);
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const say = m => { $('status').textContent = m; };
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(10); } catch(e){} };
+const ic = (d, s, w) => `<svg width="${s || 20}" height="${s || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {   // the line icons the live card draws (svgIcon in js/ui.js, ICO_* in js/gym.js)
+  warn: '<path d="M12 4l9.5 16.5h-19z"/><path d="M12 10v5M12 18v.01"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  swap: '<path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/>',
+  tick: '<path d="M5 12l5 5 9-10"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/>',
+  sound: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'
+};
 
 function toggle(k){
-  if(CTL[k].own && scope === 'one'){ const o = S.own[ex] || (S.own[ex] = {}); o[k] = !isOn(k, ex); }
-  else S.g[k] = !isOn(k, scope === 'one' ? ex : null);
+  const id = curId();
+  if(CTL[k].own && scope === 'one'){ const o = S.own[ex] || (S.own[ex] = {}); o[k] = !isOn(k, ex); } else S.g[k] = !isOn(k, id);
   save(); buzz(); draw();
-  const f = document.querySelector('#stage [data-k="' + k + '"]'); if(f) f.focus({ preventScroll: true });   // keep keyboard focus on the control after the redraw
-  say(CTL[k].name + (isOn(k, scope === 'one' ? ex : null) ? ' is on.' : ' is off. It is hidden in the workout; values you logged with it stay saved.')); }
+  const f = document.querySelector('#stage [data-k="' + k + '"]'); if(f) f.focus({ preventScroll: true });   // keep keyboard focus after the redraw
+  say(CTL[k].name + (isOn(k, id) ? ' is on.' : ' is off. It is hidden in the workout; anything you logged with it stays saved.')); }
 
-// ---- the card ----
 function draw(){
-  const id = scope === 'one' ? ex : null, live = view === 'live';
-  const c = (k, cls, inner, tag) => { const on = isOn(k, id), off = !on;
-    return `<${tag || 'button'} type="button" class="ctl ${cls}${off ? ' off' : ''}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(CTL[k].name)}, ${on ? 'on' : 'off'}">${inner}</${tag || 'button'}>`; };
-  const core = (k, cls, inner) => `<button type="button" class="ctl core ${cls}" data-core="${k}" aria-label="${esc(CORE[k].name)}, always on">${inner}</button>`;
-  const ico = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const tick = ico('<path d="M5 12l5 5 9-10"/>');
-  const topHas = ['rank', 'warnSore'].some(k => isOn(k, id)) || !live;
-  const half = isOn('half', id), neg = isOn('neg', id), rir = isOn('rir', id), anyX = half || neg || rir || !live;
-  const sh = (ok, k, inner) => (live && !isOn(k, id)) ? '' : inner;
-  const x = `
-    <div class="exc ${live ? 'live-on' : ''}">
-      <div class="extop">
-        ${c('rank', 'badge', 'Gold II', 'span')}${c('warnSore', 'warn', ico('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>') + 'Chest sore', 'span')}
-        <span class="sp"></span>${core('gear', 'gear', ico('<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2L10 21h4l.6-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>'))}
-      </div>
-      <div class="exname">${EX[ex]}</div>
-      <div class="exmeta">Chest · Barbell</div>
-      <div class="expills">
-        ${c('uniPill', 'pill', 'L | R')}${c('formPill', 'pill', ico('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>') + 'Form')}${c('swapPill', 'pill', ico('<path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/>') + 'Swap')}
-        ${c('lbAtt', 'pill', ico('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>') + 'Attempt')}
-      </div>
-      ${c('tips', 'tip', 'Try 60 kg for 8 reps')}
-      <div class="sethead"><span>Set</span><span>Kg</span><span>Reps</span><span></span></div>
-      <div class="setrow">${core('setno', 'snum', '1')}${core('kg', 'box', '60')}${core('reps', 'box', '8')}${core('tick', 'sok', tick)}</div>
-      ${anyX ? `<div class="setx"><span></span>
-        ${half ? c('half', 'sxb', 'Half Reps <b>0</b>', 'button') : (live ? '' : c('half', 'sxb', 'Half Reps <b>0</b>'))}
-        ${neg ? c('neg', 'sxb', 'Negatives <b>0</b>', 'button') : (live ? '' : c('neg', 'sxb', 'Negatives <b>0</b>'))}
-        <span></span>
-        <div class="sxr">${rir ? '' : ''}${live && !rir ? '' : c('rir', 'rbwrap', '<span style="display:flex;gap:4px;width:100%;align-items:center"><span style="width:30px">RIR</span>' + [0, 1, 2, 3, 4, 5].map(n => `<span class="rb" style="flex:1">${n}</span>`).join('') + '</span>', 'button')}</div></div>` : ''}
-      <div class="mk">${c('mkW', 'pill', 'W')}${c('mkD', 'pill', 'D')}${c('mkF', 'pill', 'F')}</div>
-      <div class="exfoot">${core('add', '', 'New Set')}${core('end', 'endex2', 'End Exercise')}</div>
-      <div class="hist">${live ? 'Earlier Bench Press sets keep their Half Reps / Negatives / RIR values, hidden or not.' : 'Hidden controls keep their logged history (e.g. last session: set 2 had RIR 2).'}</div>
-    </div>`;
+  const id = curId(), live = view === 'live', X = EX[ex], on = k => isOn(k, id);
+  const c = (k, tag, cls, inner, extra) => `<${tag} ${tag === 'button' ? 'type="button" ' : ''}class="ctl ${cls || ''}${on(k) ? '' : ' off'}" data-k="${k}" aria-pressed="${on(k)}" aria-label="${esc(CTL[k].name)}, ${on(k) ? 'on' : 'off'}"${extra || ''}>${inner}</${tag}>`;
+  const k0 = (k, tag, cls, inner, extra) => `<${tag} ${tag === 'button' ? 'type="button" ' : ''}class="core ctl ${cls || ''}" data-core="${k}" aria-label="${esc(CORE[k].name)}, always on"${extra || ''}>${inner}</${tag}>`;
+  const box = (k, v, ph) => `<div class="gymsbox core ctl" data-core="${k}" role="group" aria-label="${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">−</button><input value="${v}" placeholder="${ph}" readonly tabindex="-1" aria-hidden="true"><button type="button" tabindex="-1" aria-hidden="true">+</button></div>`;
+  const rankImg = `<img class="rankic" src="../../img/rank/large/gold-II.svg" width="52" height="52" alt="Gold II" draggable="false">`;
+  const top = `<div class="extop has"><span class="extier">${c('rank', 'button', 'tierbadge tr-gold', rankImg)}${c('warnSore', 'button', 'sorewarn', ic(I.warn, 20, 2.2))}</span>${k0('gear', 'button', 'exgear', ic(I.gear, 20, 2))}</div>`;
+  const head = `<div class="exhead">${c('lbAtt', 'button', 'attbtn', ic(I.trophy, 20, 2))}<span class="exnrow">${k0('name', 'b', 'exname', esc(X.n))}</span>
+      <div class="exsub"><small class="exmeta"><span>${X.m}</span> · <span>${X.e}</span></small>
+      <div class="expills">${c('uniPill', 'button', 'pill2 uni', 'L | R')}${c('formPill', 'button', 'pill2', ic(I.eye, 12, 2.4) + 'Form')}${c('swapPill', 'button', 'pill2', ic(I.swap, 12, 2.4) + 'Swap')}</div></div></div>`;
+  const info = c('tips', 'div', 'exinfo wide', 'Try 60 kg for 8 reps', ' role="button" tabindex="0"');
+  const numBtn = (k, lbl, col) => c(k, 'button', 'sxb p17w zero', `<span>${lbl}</span><b>0</b>`, ` style="grid-column:${col}"`);
+  const rirRow = c('rir', 'div', 'sxr wide', '<span>RIR</span>' + [0, 1, 2, 3, 4, 5].map(n => `<button type="button" tabindex="-1" aria-hidden="true">${n}</button>`).join(''), ' role="button" tabindex="0"');
+  const row = n => `<div class="setrow t-N"><button type="button" class="core ctl snum tn" data-core="setno" aria-label="Set Number, always on">${n}</button>${box('kg', '', '60')}${box('reps', '', '8')}${k0('tick', 'button', 'sok', ic(I.tick, 18, 3))}</div>`;
+  const rows = row(1) + `<div class="setx"><span></span>${numBtn('half', 'Half Reps', 2)}${numBtn('neg', 'Negatives', 3)}<span></span>${rirRow}</div>` + row(2);
+  const foot = `<div class="exfoot">${k0('add', 'button', 'newset', '+ New Set')}${k0('end', 'button', 'endex2', 'End Exercise')}</div>`;
+  const card = `<div class="exc open">${top}${head}${info}<div class="setlist"><div class="sethead"><span>Set</span><span>Kg</span><span>Reps</span><span></span></div>${rows}</div>${foot}</div>`;
+  const chip = (k, tag, label) => c(k, 'button', 'p17chip', `<span class="snum tb" style="--sc:var(--t-${tag === 'W' ? 'warm' : tag === 'D' ? 'drop' : 'fail'},var(--t-accent))">${tag}</span>${label}`);
+  const markers = `<div class="p17sec"><h2>Set Markers</h2><small>The marks you can put on a set. Off ones are not offered when you tap a set number.</small><div class="p17chips">${chip('mkW', 'W', 'Warm-Up')}${chip('mkD', 'D', 'Drop Set')}${chip('mkF', 'F', 'Failure')}</div></div>`;
+  const other = `<div class="p17sec"><h2>Other Options</h2><small>Not drawn on the card, but they change how it behaves.</small><div class="p17chips">${c('uniBoth', 'button', 'p17chip', ic('<path d="M3 12l4 4 6-8"/><path d="M11 16l2 2 8-10"/>', 16, 2.4) + 'Unilateral Set Finishing')}${c('sound', 'button', 'p17chip', ic(I.sound, 16, 2) + 'Workout Sounds')}</div></div>`;
+  const offM = [['mkW', 'Warm-Up'], ['mkD', 'Drop Set'], ['mkF', 'Failure']].filter(([k]) => !on(k)).map(x => x[1]);
+  const result = `<div class="p17sec"><h2>Also In Effect</h2><small>${offM.length ? 'Markers not offered: ' + offM.join(', ') : 'All three set markers are offered'} · one tick for both sides: ${on('uniBoth') ? 'on' : 'off'} · sounds: ${on('sound') ? 'on' : 'off'}. Anything logged earlier with a hidden control stays saved.</small></div>`;
   $('stage').className = live ? 'live-on' : 'sp-on';
-  $('stage').innerHTML = x;
+  $('stage').innerHTML = card + (live ? result : markers + other);
   $('tabSet').setAttribute('aria-selected', !live); $('tabLive').setAttribute('aria-selected', live);
-  $('legend').style.display = live ? 'none' : '';
   $('scAll').setAttribute('aria-pressed', scope === 'all'); $('scOne').setAttribute('aria-pressed', scope === 'one');
   $('exRow').style.display = scope === 'one' ? '' : 'none';
   $('exBench').setAttribute('aria-pressed', ex === 'bench'); $('exSquat').setAttribute('aria-pressed', ex === 'squat');
   $('reset').disabled = !(scope === 'one' && hasOwn(ex));
-  $('scopeNote').textContent = scope === 'all' ? 'These choices apply to every exercise that has no choices of its own.'
-    : hasOwn(ex) ? EX[ex] + ' has its own choices (' + Object.keys(S.own[ex]).length + '). Everything else follows the global choice.'
-    : EX[ex] + ' follows the global choice. Switch a control to give it its own.';
+  $('scopeNote').textContent = scope === 'all' ? 'These choices apply to every exercise that has none of its own.'
+    : hasOwn(ex) ? EX[ex].n + ' has ' + Object.keys(S.own[ex]).length + ' choice(s) of its own; the rest follows the global choices.' : EX[ex].n + ' follows the global choices. Change a button to give it its own.';
 }
 
-// ---- tap vs long press (450 ms; moving more than 8 px or scrolling cancels; a long press never toggles) ----
-let bub = null, press = null;
-function hideBub(){ if(bub){ bub.remove(); bub = null; } }
-function explain(el){ hideBub(); const k = el.dataset.k, kc = el.dataset.core, d = k ? CTL[k] : CORE[kc]; if(!d) return;
-  const own = k && !CTL[k].own && scope === 'one' ? 'Shared by all exercises.' : '';
-  bub = document.createElement('div'); bub.className = 'bubble'; bub.setAttribute('role', 'tooltip');
-  bub.innerHTML = `<b>${esc(d.name)}</b>${esc(d.why)}<i>${kc ? 'Always on: cannot be switched off.' : 'Tap to switch ' + (isOn(k, scope === 'one' ? ex : null) ? 'off' : 'on') + '.' + (own ? ' ' + own : '')}</i>`;
+// ---- tap vs long press: 450 ms; moving > 8 px cancels; a long press never toggles ----
+let bub = null, press = null, swallow = null;
+const hideBub = () => { if(bub){ bub.remove(); bub = null; } };
+function explain(el){ hideBub(); const d = el.dataset.k ? CTL[el.dataset.k] : CORE[el.dataset.core]; if(!d) return;
+  bub = document.createElement('div'); bub.className = 'p17bubble'; bub.setAttribute('role', 'tooltip'); bub.innerHTML = `<b>${esc(d.name)}</b><span>${esc(d.why)}</span>`;
   document.body.appendChild(bub);
   const r = el.getBoundingClientRect(), w = bub.offsetWidth, h = bub.offsetHeight;
-  let left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12), top = r.top - h - 8; if(top < 8) top = r.bottom + 8;
-  bub.style.left = left + 'px'; bub.style.top = top + 'px'; say(d.name + ': ' + d.why); }
-function coreTap(el){ const d = CORE[el.dataset.core]; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-  say(d.name + ' is always on. ' + d.why); explain(el); setTimeout(hideBub, 1800); }
-const stage = $('stage');
-stage.addEventListener('contextmenu', e => { if(e.target.closest('.ctl')) e.preventDefault(); });
-stage.addEventListener('pointerdown', e => { const el = e.target.closest('.ctl'); if(!el || view !== 'set') return; hideBub();
+  let top = r.top - h - 8; if(top < 8) top = r.bottom + 8;
+  bub.style.left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12) + 'px'; bub.style.top = top + 'px'; say(d.name + ': ' + d.why); }
+const stage = $('stage'), ctlOf = e => e.target.closest('.ctl');
+stage.addEventListener('contextmenu', e => { if(ctlOf(e)) e.preventDefault(); });
+stage.addEventListener('pointerdown', e => { const el = ctlOf(e); if(!el || view !== 'set') return; hideBub();
   press = { el, x: e.clientX, y: e.clientY, long: false, t: setTimeout(() => { press.long = true; el.classList.remove('pressing'); buzz(); explain(el); }, 450) };
   el.classList.add('pressing'); });
-const endPress = () => { if(!press) return; clearTimeout(press.t); press.el.classList.remove('pressing'); };
+const endPress = () => { if(press){ clearTimeout(press.t); press.el.classList.remove('pressing'); } };
 stage.addEventListener('pointermove', e => { if(press && !press.long && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8){ endPress(); press = null; } });
-let swallow = null;   // set when a long press ends, so the click that follows does not toggle
-['pointerup', 'pointercancel', 'pointerleave'].forEach(n => stage.addEventListener(n, e => { if(!press) return; endPress();
-  if(n === 'pointerup' && press.long){ swallow = press.el; setTimeout(() => { swallow = null; }, 400); }
+['pointerup', 'pointercancel', 'pointerleave'].forEach(n => stage.addEventListener(n, () => { if(!press) return; endPress();
+  if(n === 'pointerup' && press.long){ swallow = press.el; setTimeout(() => { swallow = null; }, 400); }   // the click that follows a long press is ignored
   press = null; }));
-stage.addEventListener('click', e => { const el = e.target.closest('.ctl'); if(!el || view !== 'set') return;
-  if(swallow === el){ swallow = null; return; }   // long press: explanation only, never toggles
+stage.addEventListener('click', e => { const el = ctlOf(e); if(!el || view !== 'set') return;
+  if(swallow === el){ swallow = null; return; }
   hideBub();
-  if(el.dataset.core) return coreTap(el);
+  if(el.dataset.core){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); say(CORE[el.dataset.core].name + ' is always on.'); return; }
   toggle(el.dataset.k); });
 document.addEventListener('pointerdown', e => { if(bub && !e.target.closest('.ctl')) hideBub(); });
-stage.addEventListener('keydown', e => { const el = e.target.closest('.ctl'); if(!el || view !== 'set') return;
-  if(e.key === 'i' || e.key === 'I'){ e.preventDefault(); explain(el); } else if(e.key === 'Escape') hideBub(); });
+stage.addEventListener('keydown', e => { const el = ctlOf(e); if(!el || view !== 'set') return;
+  if(e.key === 'i' || e.key === 'I'){ e.preventDefault(); explain(el); } else if(e.key === 'Escape') hideBub();
+  else if((e.key === 'Enter' || e.key === ' ') && el.tagName !== 'BUTTON'){ e.preventDefault(); el.click(); } });
 addEventListener('scroll', hideBub, { passive: true });
 
-// ---- chrome ----
 $('tabSet').onclick = () => { view = 'set'; hideBub(); draw(); };
-$('tabLive').onclick = () => { view = 'live'; hideBub(); draw(); say('This is how the card looks in a workout with these choices.'); };
+$('tabLive').onclick = () => { view = 'live'; hideBub(); draw(); say('The card as a workout shows it with these choices.'); };
 $('scAll').onclick = () => { scope = 'all'; draw(); };
 $('scOne').onclick = () => { scope = 'one'; draw(); };
 $('exBench').onclick = () => { ex = 'bench'; draw(); };
 $('exSquat').onclick = () => { ex = 'squat'; draw(); };
-$('reset').onclick = () => { if(scope !== 'one') return; delete S.own[ex]; save(); buzz(); draw(); say(EX[ex] + ' now follows the global choices again. Nothing logged was changed.'); };
+$('reset').onclick = () => { if(scope !== 'one') return; delete S.own[ex]; save(); buzz(); draw(); say(EX[ex].n + ' follows the global choices again. Nothing logged was changed.'); };
 draw();
 </script>
 </body>
