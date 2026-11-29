@@ -30,6 +30,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 18 | 2026-11-29 | `claude/serene-ride-qh6a1j` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #24, #27. Prerequisites 01 (PR 176) and 10 (PR 186) are on main; 02 is implemented (see its handoff) but has no merge line in this tracker. Handoff at the end of this file |
 | 19 | 2026-11-29 | `claude/relaxed-allen-2pqnyw` | IMPLEMENTED, headless-verified | #58. Prerequisite 18 merged (PR 190/191), 10 merged. Handoff at the end of the Patch 18 handoff |
 | 20 | 2026-11-29 | `claude/ecstatic-noether-yjioxw` | PROTOTYPE APPROVED, then built on owner's 'do the changes' | #59. Prerequisite 18 on main. Handoff at the end of this file |
+| 24 | 2026-11-29 | `claude/hopeful-ride-hcw0qn` (tracker note only) | BLOCKED | #51, #52 not started. Prerequisite Patch 23 (#49, #50) is NOT implemented: no code on main, tracker rows 49/50 NOT STARTED, only commit fd5da76 recording an earlier blocker. 22 and 04 are done. Run Patch 23 first, then re-dispatch 24 |
 | 22 | 2026-11-29 | `claude/laughing-brown-ofxi4d` | IMPLEMENTED, headless-verified | #46 #47 #48 done, #6 in progress (closes after 23, 24). Q21 + Q22 applied. Handoff at the end of this file |
 | 21 | 2026-11-29 | `claude/jolly-galileo-an31jz` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #60 (row part already built in Patch 20, re-verified at 320 px), #61. Prerequisites 01, 02, 18, 19, 20 all present in the repo (02 has no merge line in this tracker but its code is on main). Handoff at the end of this file |
 
@@ -503,3 +504,9 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Tests:** `node tools/lib-sections-e2e.js` → all ok (0/1/3/10 entries each, long list, scroll collapse/return, all records reachable, tab switch, 320 px). `node tools/tpl-del-e2e.js` → 30 ok. `node tools/check.js --boot --strict` → exit 0, "All checks passed." (after the last change). Real-app screenshots at 390 px looked at.
 **Limitations:** not tested on a real phone / 120 Hz; headless uses programmatic scrolling, not a finger. Saved window height depends on row height, so with long muscle lists it can be taller than 3 x 96 px. Owner changed the layout twice mid-session (equal height above the nav bar, then 3 templates); the final rule is "Saved = 3 full rows, page scrolls to Past".
 **Newly eligible:** none directly unblocked by 21 alone; check Patch 22 (needs 03, 04) and the rest of the roadmap table.
+
+## Patch 24 handoff (2026-11-29, branch `claude/hopeful-ride-hcw0qn`)
+
+**IDs:** 51, 52 BLOCKED (no code changed). **Reason:** prerequisite Patch 23 (expanded food quantity editor, #49/#50) is not implemented; Patch 24's edit bubbles must open that editor. Prerequisites 22 and 04 are implemented.
+**Tests run:** none (no behaviour changed).
+**Next eligible:** Patch 23 (needs 22, done). Patch 24 becomes eligible after 23 passes.
