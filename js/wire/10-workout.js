@@ -98,12 +98,10 @@ new MutationObserver(() => { if(!$('ovHistEdit').classList.contains('open')) HE 
 $('svSave').addEventListener('click', saveSessionAsTpl);
 $('svSkip').addEventListener('click', () => { SV = null; close('ovSaveTpl'); });
 
-// Workout Library: fold / unfold sections, open a past workout
+// Workout Library: open a past workout
 $('gTplV').addEventListener('click', e => {
-  const f = e.target.closest('[data-fold]'); if(f){ LIBF[f.dataset.fold] = !LIBF[f.dataset.fold]; renderTpls(); return; }
   const s = e.target.closest('[data-ses]'); if(s){ const ses = sessions.find(x => x.id === s.dataset.ses); if(ses) showSummary(ses); }
 });
-addEventListener('hashchange', () => { if(location.hash === '#gym-lib' && !LIBF.saved){ LIBF.saved = true; renderTpls(); } });
 
 // after ticking a set, the next set slides to the middle of the screen
 $('sesBody').addEventListener('click', e => { const ok = e.target.closest('[data-ok]'); if(!ok) return;

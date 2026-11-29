@@ -68,7 +68,7 @@ const wkOwn = id => { const c = exCustom.find(x => x.id === id); return c ? norm
 // full-screen QR of one saved workout; the screen stays on while it shows
 function openWkQR(tp){
   if(!tp) return;
-  $('wqName').textContent = tp.name; $('wqMeta').textContent = t('nEx', { n: tp.exercises.length });
+  $('wqName').textContent = tp.name; $('wqMeta').textContent = nExT(tp.exercises.length);
   $('wqSun').innerHTML = gymIco('sun', 18, 2);
   try{ $('wqCode').innerHTML = wkQRSvg(wkPack(tp, wkOwn)); }catch(e){ $('wqCode').innerHTML = `<p class="hint">${esc(t('wqTooBig'))}</p>`; }   // too much for one QR: say so, never crash
   open('ovWkQR'); Phone.keepScreenOn(true);
@@ -150,6 +150,6 @@ async function wkImport(d){
   const code = wkPack(tpl, wkOwn), have = tpls.find(x => x.name === tpl.name && wkPack(x, wkOwn).split('~').slice(3).join('~') === code.split('~').slice(3).join('~'));
   const tp = have || tpl;
   if(!have){ tpls.push(tpl); saveG('tpl'); }
-  LIBF.saved = true; renderAll(); Phone.haptic();
+  renderAll(); Phone.haptic();
   if(await ask(t(have ? 'wsHaveQ' : 'wsSavedQ', { n: tp.name }), t('wsStart'), t('wsNotNow'))){ if(active) return openSession(); startSession(tp); }
 }

@@ -333,7 +333,7 @@ const GYM_CAR = pillCarousel($('gTabs'), {
 function fillStartList(){
   const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
   // Saved Workouts (0.6.9.3; 0.7.2 memory card): a memory card for each, the name in slanted capitals; Start Empty Workout underneath
-  $('stList').innerHTML = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)).map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${t('nEx', { n: x.exercises.length })}${x === tp ? ' · ' + t('stToday') : ''}</small></span>${x === tp && ui.wpAdv ? `<span class="stplan" role="img" aria-label="${esc(t('stToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
+  $('stList').innerHTML = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)).map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${nExT(x.exercises.length)}${x === tp ? ' · ' + t('stToday') : ''}</small></span>${x === tp && ui.wpAdv ? `<span class="stplan" role="img" aria-label="${esc(t('stToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
 }
 
 $('gStart').addEventListener('click', () => {
@@ -475,3 +475,13 @@ $('gRecV').addEventListener('click', e => {
   const o = e.target.closest('[data-recopt]'); if(o){ settings[o.dataset.recopt] = !settings[o.dataset.recopt]; Store.save('settings', settings); RecoveryPlus.invalidate(); Phone.haptic(); renderRecovery(); }
 });
 $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-cvo]'); if(o) cvChoose(+o.dataset.cvo); });
+
+// Patch 21 (#61): Workouts page collapses the nav bar and pills like My Food Log (body.pillsunk) when the page or either library list scrolls down;
+// they return only when the page and both lists are back at the top, or on leaving the page.
+{ const pg = $('pgGym'), unsink = () => document.body.classList.remove('pillsunk'), last = new WeakMap();
+  const atTop = () => pg.scrollTop <= 2 && [...pg.querySelectorAll('.libscroll')].every(l => l.scrollTop <= 2);
+  if(pg) pg.addEventListener('scroll', e => { const el = e.target; if(el !== pg && !(el.classList && el.classList.contains('libscroll'))) return;
+    const y = el.scrollTop, was = last.get(el) || 0; last.set(el, y);
+    if(y > 1 && y > was + 1) document.body.classList.add('pillsunk'); else if(y <= 2 && atTop()) unsink(); }, { capture: true, passive: true });
+  addEventListener('hashchange', () => { unsink(); pg && pg.querySelectorAll('.libscroll').forEach(l => { l.scrollTop = 0; }); });
+}
