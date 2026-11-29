@@ -292,6 +292,12 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   // a broken record in the file is ignored; an old backup without one changes nothing
   check(!B.plan({ ...base(), streak: mine }, { foods: [], streak: { v: 1, since: 'x' } }).changed.includes('streak'), 'streak import: an invalid record in the file is skipped');
   check(!B.plan({ ...base(), streak: mine }, { foods: [] }).changed.includes('streak'), 'streak import: an old backup without a streak record changes nothing');
+  // Patch 27: an older backup (no freeze ledger) wins on history, but the freeze events and all-rest resets already on this phone are kept
+  const mineFz = { v: 1, rules: 2, since: '2026-11-22', epoch: '2026-11-16', base: 0, best: 2, plan: [['', 3]], tg: {}, rs: ['2026-11-25'], fz: { n0: 1, seal: '2026-11-16', ev: { '2026-11-16': { u: '2026-11-22' } } } };
+  const p4 = B.plan({ ...base(), streak: mineFz }, JSON.parse(J(snap)));
+  check(p4.next.streak.since === '2026-10-05' && J(p4.next.streak.fz) === J(mineFz.fz) && J(p4.next.streak.rs) === '["2026-11-25"]', 'streak import: a used freeze and an all-rest reset survive an older backup (no freeze given back)');
+  const p5 = B.plan(p4.next, JSON.parse(J(snap)));
+  check(!p5.changed.includes('streak'), 'streak import with a freeze ledger, twice: nothing changes');
 }
 
 // A stored bar can have different piece, serving and pack weights.

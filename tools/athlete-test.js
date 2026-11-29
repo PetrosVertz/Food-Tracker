@@ -285,7 +285,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.gymPlan[1] = { tpl: 'gym' }; c.gymPlan[3] = { tpl: 'gym' }; c.gymPlan[5] = { tpl: 'gym' }; Store.save('gymPlan', c.gymPlan);
     c.sessions.push(session('s1', TODAY)); Store.save('sessions', c.sessions);
     const gym = SV.context('gym', 'gym');
-    check(/Weekly streak \(app rule:[^)]*\): 1\/\d+ this week/.test(gym) && /Never suggest training against recovery/.test(gym) && A.calls.length === 0, 'streak: the Gym Coach sees this week\'s progress and the recovery-first rule, with zero AI calls');
+    check(/Workout streak \(app rule:[^)]*\): 1\/\d+ this week/.test(gym) && /\d\/1 Streak Freeze held/.test(gym) && /Never suggest training against recovery/.test(gym) && A.calls.length === 0, 'streak: the Gym Coach sees this week\'s progress and the recovery-first rule, with zero AI calls');
     check(!/2026-\d\d-\d\d: (ok|fail|saved)/.test(gym) && gym.length < 4000, 'streak: only the summary goes to the coach, never the week-by-week history');
     const st = A.AthleteState.get('training').streak;
     check(st && st.kind === 'calculated' && typeof st.saversHeld === 'number', 'streak: the training slice carries the streak summary as a calculated fact');
