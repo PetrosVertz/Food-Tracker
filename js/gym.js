@@ -1389,15 +1389,21 @@ function renderGymHub(fresh){
   { const p = $('pgGym'); if(p) p.classList.remove('bentofree'); }   // Gym Buddy home never scrolls (the cards shrink instead)
   if(fresh) bentoRise($('gBento'));
 }
-// Week Planner: Mon … Sun pills (done = green tick, today = accent ring, gym day = raised grey with the gym icon, rest = dark with a dash)
+// Week Planner: Mon … Sun pills (done = green tick, today = accent ring, gym day = raised grey with the gym icon, rest = dark with a dash).
+// Patch 27 (#4): a planned Gym Day that was skipped (Skip on the gym card, or a past planned day with no workout) = red X in the same circle;
+// a Rest Day with a workout logged gets the tick too. "Done" is the streak's own rule (Streak.qualDays: a finished workout saved on that date),
+// so the icons and the streak always agree, and a corrected / added workout changes the icon at once (nothing is stored here).
 function renderGymWeek(){
   const tk = todayKey(), twd = new Date(tk + 'T12:00:00').getDay(), monday = addDays(tk, -((twd + 6) % 7)), adv = !!ui.wpAdv, wd = t('wdShort').split(' ');
+  const qd = Streak.qualDays(sessions);
   let n = 0;
-  const pills = [1, 2, 3, 4, 5, 6, 0].map((d, i) => { const p = gymPlan[d] || {}, date = addDays(monday, i), done = sessions.some(s => s.date === date), gym = !!p.tpl && p.tpl !== 'rest', today = d === twd;
+  const pills = [1, 2, 3, 4, 5, 6, 0].map((d, i) => { const p = gymPlan[d] || {}, date = addDays(monday, i), done = qd.has(date), gym = !!p.tpl && p.tpl !== 'rest', today = d === twd;
+    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest')));
     if(gym || done) n++;
-    const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = !gym && !done ? t('restDayS') : adv ? (tp ? tp.name : t('gymL')) : t('gymL');
-    const ic = done ? svgIcon('check', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
-    return `<span class="wpd ${done ? 'done' : gym ? 'gym' : 'rest'}${today ? ' today' : ''}"><small>${esc((wd[d] || '').charAt(0))}</small><i>${ic}</i><em>${esc(lab)}</em></span>`; }).join('');
+    const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = !gym && !done && !skip ? t('restDayS') : adv ? (tp ? tp.name : t('gymL')) : t('gymL');
+    const ic = done ? svgIcon('check', 18, 3) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
+    const st = done ? 'done' : skip ? 'skip' : gym ? 'gym' : 'rest', aria = done ? ` aria-label="${esc(t('wpDoneA'))}"` : skip ? ` aria-label="${esc(t('wpSkipA'))}"` : '';
+    return `<span class="wpd ${st}${today ? ' today' : ''}"><small>${esc((wd[d] || '').charAt(0))}</small><i${aria ? ' role="img"' + aria : ''}>${ic}</i><em>${esc(lab)}</em></span>`; }).join('');
   pauseOffscreen($('ghWeek'));
   if(!setHTML($('ghWeek'), ghHead('calendar', 'hubWeek', `${esc(t('ghTotal'))} <b>${n}</b>`) + `<div class="wpdays">${pills}</div>`)) return;   // unchanged: the ticker keeps running
 }
