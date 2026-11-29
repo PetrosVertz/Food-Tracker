@@ -115,7 +115,7 @@ route();
   if(msg) setTimeout(() => toast(t(msg)), 900); }
 
 if(!ui.setupDone) openSetup();
-else setTimeout(checkAbandoned, 1200);
+else { resumeLive(); setTimeout(checkAbandoned, 1200); }   // Refinement Patch 09 (#8): a live workout opens on start-up, as it was
 setTimeout(() => AchUI.afterBoot(), 800);   // achievements: the first time with old history, work out what it already earned (one summary)
 // (above) a workout left open for 20+ min ends by itself (4+ exercises) or asks
 

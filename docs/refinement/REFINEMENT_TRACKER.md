@@ -17,6 +17,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 03 | 2026-11-29 | `claude/loving-lamport-sci9tq` (PR 178) | IMPLEMENTED, headless-verified | #53, #55. Handoff at the end of this file |
 | 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 was NOT STARTED when this row was written; Patch 03 (PR 178) has since landed** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
 | 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
+| 09 | 2026-11-29 | `claude/friendly-ptolemy-0n5cr4` | IMPLEMENTED, headless-verified | #8. **Prerequisites 06, 07, 08 were NOT STARTED**; restoring does not depend on them (it saves the whole live workout whatever its sets hold), so only 09 was done. One owner check open (auto-end on reopen). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -125,7 +126,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 5 | 12 | Impl | NOT STARTED | Hub muscle sets `ghMuscleSets()` js/gym.js | primary-only (Q31) |
 | 6 | 22 | Impl | NOT STARTED | Log Food window, wire/06 + today.js | — |
 | 7 | 06 | Impl | NOT STARTED | `newSet()` js/gym.js:114 makes empty sets | — |
-| 8 | 09 | Impl | NOT STARTED | Not existing: start-up `route()` then `checkAbandoned()`; owner re-confirmed 2026-11-29 | — |
+| 8 | 09 | Impl | IMPLEMENTED & VERIFIED (headless) | `resumeLive()` wire/04 called at start-up (wire/08) and on return after ≥ 60 s; rest timer + exercise on screen saved with the workout; no double save. `tools/resume-e2e.js` 20 ok (fails on old code) | Owner: long-abandoned workout on reopen (see Patch 09 handoff) |
 | 9 | 06 | Impl | NOT STARTED | as #7 | — |
 | 10 | 44 | Prototype | NOT STARTED | No media code exists | feasibility + approval |
 | 11 | 07 | Impl | NOT STARTED | Reference image bundled; L/R pairs `Lat.newPair` | — |
@@ -252,3 +253,21 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Limitations / decisions:** (1) Real touch, safe-area insets and haptics not tested. (2) Docking with the bar collapsed ends the collapsed state (the bar expands and the pills rise) — chosen so the pill is visible without expanding it by hand; scrolling the food log down collapses it again. (3) The outline also hides while the Food Coach chat is open, as before. (4) Gym Coach bubble untouched except that it shares the dock fix.
 **Next eligible:** 03, 06, 13, 18 (needs 10 too), 31, 34, 36, 41.
+
+## Patch 09 handoff (2026-11-29, branch `claude/friendly-ptolemy-0n5cr4`)
+
+**ID 8:** IMPLEMENTED & VERIFIED in headless Chromium with real reloads (a reload = app killed and reopened). No real-phone test.
+**Prerequisites:** 06, 07, 08 are **NOT STARTED** in this tracker. Restoring does not depend on them: the whole live workout is saved on every change, so per-set memory, L/R and FD fields (when those patches land) come back the same way. Please still dispatch them; Patch 10 needs all four.
+**What was already there (verified, not rebuilt):** every set, ticked or only typed, and the workout start time were already saved on each change; finishing already cleared the live workout.
+**What was missing and is now done:**
+1. Start-up opened the last page (Resume pill only). Now a live workout opens straight away on start-up, over whatever page was last open, and also when you come back to the app after 60 s or more away (a quick app switch leaves you where you were).
+2. The rest timer lived only in memory and was lost. It is now saved as its end time (`restT`), so a reopened workout shows the rest really left; a rest that ended while the app was closed is simply gone (no late bell).
+3. The exercise you were on was lost (always back to the first). It is saved when a swipe settles (`pg`, `pgTop`) and comes back.
+4. Duplicates: a workout that is already in past workouts (app closed in the middle of finishing) is cleared on start-up instead of being reopened, and finishing can never save the same workout twice.
+5. Nothing is started or finished by reopening. The workout clock counts the time away from its saved start.
+**Changed files:** `js/wire/04-gym.js` (`saveG()` writes `restT`; `finishWorkout()` duplicate guard + live-only fields removed from the saved workout; `aeTimes()` shared with `checkAbandoned()`; new `resumeLive()`, `livePage()`, `liveDropSaved()`, return-to-app listener), `js/wire/08-settings-boot.js` (one line: start-up calls `resumeLive()`), `js/wire/10-workout.js` (one call: `livePage()` when a swipe settles), `tools/resume-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `tools/store-test.js` (2 import cases), `docs/architecture/module-map.md`, `contracts.md`, `test-map.md`.
+**Saved data:** optional fields on the live workout only (`restT` { end, total, xi, si }, `pg`, `pgTop`). Missing = no rest running / first exercise, so older saves and backups work unchanged; nothing is migrated or rewritten; the fields are dropped when the workout is saved to past workouts. Rollback = revert the commit (the extra fields are then ignored).
+**Tests:** `node tools/resume-e2e.js` → 20 ok (fails on the pre-patch code at the first check); `node tools/store-test.js` → 67 ok; `node tools/check.js --boot --strict` → exit 0, all checks pass (incl. live workout reopen e2e 20). Before/after screenshots: reopening mid-rest showed the Food Log with a Resume pill before; now it shows the workout with the rest timer at the time left.
+**Owner decision needed (NEEDS OWNER DECISION, not blocking):** the spec's test line says reopening must never finish the workout automatically. The app already has your 0.7.4.2 rule: 5 min after the last rest with no new set it asks "Finished Your Workout?", and 10 min later it saves the workout ending at your last set, also when the app was closed for that time. I kept that rule. So if you reopen the app more than ~15 min after your last rest ended, the workout is already saved (once) and the app does not open it. If you prefer that reopening always brings the workout back and only asks, say so; it is a small change.
+**Assumptions:** "comes back to the app" = away 60 s or more (on iPhone a closed app usually restarts anyway, which always reopens the workout). A running timed hold (plank etc. countdown) is not restored; its set stays unticked with what you typed.
+**Next eligible:** 06 (then 07, 08, 10), 13, 34, 36, 41.

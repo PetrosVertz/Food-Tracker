@@ -54,7 +54,10 @@ const e1rm = (w, r, id) => { const load_ = loadOf(id, w); return r >= 1 && r <= 
 
 const fmtRest = s => s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`;
 
-const saveG = k => Store.save(GKEY[k], { custom: exCustom, tpl: tpls, plan: gymPlan, ses: sessions, act: active, cb: comeback }[k]);
+// Refinement Patch 09 (#8): every save of the live workout also writes its running rest timer (restT), as clock times, never as a count,
+// so a workout reopened after the app was closed or killed shows the rest that is really left (resumeLive below)
+const saveG = k => { if(k === 'act' && active){ if(REST && active.exercises[REST.xi]) active.restT = { end: REST.end, total: REST.total, xi: REST.xi, si: REST.si }; else delete active.restT; }
+  return Store.save(GKEY[k], { custom: exCustom, tpl: tpls, plan: gymPlan, ses: sessions, act: active, cb: comeback }[k]); };
 
 if(!tpls){
   const mk = (name, type, ids) => ({ id: uid(), name, type, exercises: ids.map(([id, sets]) => ({ exId: id, sets, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest })) });
@@ -212,6 +215,8 @@ holdButton($('sesFinish'), 800, 'holdEnd', () => finishWorkout());
 // save the workout. auto = true: ended by itself (no questions, no summary); 'asked': you answered Finish to "Finished Your Workout?".
 // Both end at your last logged set.
 async function finishWorkout(auto){
+  if(!active) return false;
+  if(sessions.some(s => s.id === active.id)){ liveDropSaved(); return true; }   // Patch 09: already in past workouts (closed mid-save): never a second copy
   if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && s.w !== '' && s.r !== ''){ s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done
   const doneSets = active.exercises.flatMap(x => x.sets.filter(s => s.done));
   if(!doneSets.length){ if(!auto) toast(t('noSets')); return false; }
@@ -220,7 +225,7 @@ async function finishWorkout(auto){
   const vol = Math.round(active.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
   const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done) })).filter(x => x.sets.length) };
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
-  delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
+  delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.restT; delete ses.pg; delete ses.pgTop; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };
   const rkBefore = rankNow(ses.exercises.map(x => x.exId));   // ranks before this workout (rank-fx.js)
   sessions.push(ses); saveG('ses');
@@ -253,12 +258,13 @@ function markActive(){ if(!active) return; const now = Date.now(); active.last =
 $('ovSession').addEventListener('pointerdown', markActive, true); $('ovSession').addEventListener('input', markActive, true);
 // the time of the last logged set (sets from before 0.7.4.2 have no time: the last tap instead)
 function lastSetAt(){ const ts = active.exercises.flatMap(x => x.sets.filter(s => s.done && s.at).map(s => s.at)); return ts.length ? Math.max(...ts) : active.last || Date.now(); }
+// when "Finished Your Workout?" is asked, and when the workout ends by itself (a question on screen always gets its 10 minutes)
+function aeTimes(){ const askAt = (active.idleFrom || lastSetAt()) + AE_ASK; return { askAt, due: Math.max(askAt, active.askedAt || 0) + AE_END }; }
 async function checkAbandoned(){
   if(!active) return; const now = Date.now();
   if(!active.last){ active.last = now; saveG('act'); }
   if(!active.exercises.some(x => x.sets.some(s => s.done))) return checkEmptyIdle(now);
-  const askAt = (active.idleFrom || lastSetAt()) + AE_ASK; if(now < askAt) return;
-  const due = Math.max(askAt, active.askedAt || 0) + AE_END;   // a question on screen always gets its 10 minutes
+  const { askAt, due } = aeTimes(); if(now < askAt) return;
   if(now >= due){ if(AEQ && ASK === AEQ){ askDone('timeout'); return; }   // still on screen: close it
     AEQ = null; await finishWorkout(true); return; }                     // never shown, or another question took its place
   if(AEQ || $('ovAsk').classList.contains('open')) return;   // already asking, or another question is open: try again next check
@@ -277,6 +283,32 @@ async function checkEmptyIdle(now){
   if(active.dayBefore !== undefined){ if(active.dayBefore) days[active.date] = active.dayBefore; else delete days[active.date]; saveDays(); }
   active = null; saveG('act'); REST = null; $('restBar').classList.add('hide'); renderAll(); toast(t('idleDiscarded'));
 }
+// ---------- Refinement Patch 09 (#8): the app always reopens in the live workout ----------
+// Start-up (wire/08) and coming back to the app after 60 s or more away: a live workout opens straight away, as it was: every set, ticked or
+// only typed, the exercise on screen (pg, pgTop) and the rest timer with the time really left (restT). The workout clock counts from its saved start.
+// Nothing new is started and nothing is finished here; a workout already in past workouts is only cleared, and one the "left open" rule
+// would end right now (checkAbandoned) is left to that rule instead of opening and closing again.
+function liveDropSaved(){ active = null; saveG('act'); REST = null; $('restBar').classList.add('hide'); close('ovSession'); }
+function resumeLive(){
+  if(!active || !Array.isArray(active.exercises)) return false;
+  if(sessions.some(s => s.id === active.id)){ liveDropSaved(); renderAll(); return false; }
+  if(active.exercises.some(x => x.sets.some(s => s.done)) && Date.now() >= aeTimes().due) return false;
+  const r = active.restT;
+  if(!REST && r && r.end > Date.now() && active.exercises[r.xi]) REST = { end: r.end, total: r.total, rang: false, xi: r.xi, si: r.si };
+  const pg = active.pg, wasOpen = $('ovSession').classList.contains('open');
+  if(!wasOpen){ openSession();
+    // back to where the swipe had settled (pgTop), once the window has its size; that exercise's card if the page height changed since
+    if(pg > 0) requestAnimationFrame(() => requestAnimationFrame(() => { const bd = $('sesBody'), c = bd.querySelector(`:scope>.exc[data-x="${pg}"]`); if(!c || !active) return;
+      bd.scrollTop = active.pgTop || 0; markPages(); const on = bd.querySelectorAll(':scope>.exc')[+(bd.dataset.cur || 0)];
+      if(on !== c){ c.scrollIntoView({ block: c.matches('.tall') ? 'start' : 'end' }); markPages(); } })); }
+  return true;
+}
+// the exercise on screen, saved when a swipe settles (wire/10) so a reopened workout lands on it again
+function livePage(){ if(!active || !$('ovSession').classList.contains('open')) return; const bd = $('sesBody'), c = bd.querySelectorAll(':scope>.exc')[+(bd.dataset.cur || 0)];
+  const x = c ? +c.dataset.x : null; if(x !== null && (active.pg !== x || active.pgTop !== bd.scrollTop)){ active.pg = x; active.pgTop = bd.scrollTop; saveG('act'); } }
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ hiddenAt = Date.now(); return; }
+  if(hiddenAt && Date.now() - hiddenAt >= 60000 && !$('ovAsk').classList.contains('open')) resumeLive(); hiddenAt = 0; });
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') setTimeout(checkAbandoned, 600); });
 setInterval(checkAbandoned, 15000);
 
