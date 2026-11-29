@@ -6,8 +6,8 @@
      SIMULATED: the numbers are fixed samples (nothing ticks except the "Live" row); colours copy the app's theme tokens by hand.
      Not shipped. Production wiring is Patch 15 and needs owner approval of one layout. -->
 <style>
-:root{--bg:#0f1113;--card:#1b1c1e;--line:#2a2c2f;--text:#eef0f2;--muted:#8d9399;--clock:#fff;--accent:#c6f432;--rest:#5fa8f5;--rest-box:#1b1c1e;--ghost:.16}
-:root[data-theme=light]{--bg:#f2f3f5;--card:#fff;--line:#d9dce0;--text:#16181b;--muted:#596067;--clock:#000;--accent:#8fbb12;--rest:#1f64b0;--rest-box:#e9ecef;--ghost:.14}
+:root{--bg:#0f1113;--card:#1b1c1e;--line:#2a2c2f;--text:#eef0f2;--muted:#8d9399;--clock:#fff;--accent:#c6f432;--rest:#5fa8f5;--rest-box:#1b1c1e;--ghost:.16;--lit:var(--accent)}
+:root[data-theme=light]{--bg:#f2f3f5;--card:#fff;--line:#d9dce0;--text:#16181b;--muted:#596067;--clock:#000;--accent:#8fbb12;--rest:#1f64b0;--rest-box:#e9ecef;--ghost:.14;--lit:#000}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:1100px;margin-inline:auto}
 h1{font-size:20px;margin:0 0 4px} p.sub{color:var(--muted);margin:0 0 14px}
@@ -40,7 +40,7 @@ svg.seg{display:block;height:var(--h);width:auto;overflow:visible}
 <div class="bar" id="bar"></div>
 <div class="grid" id="grid"></div>
 <ul class="note">
-<li><b>Seven-segment (C)</b> follows your reference (<code>references/digital_clock.jpeg</code>): upright segments, faded unlit 8s behind, lit segments in the theme colour. It is drawn as inline shapes, so no font is downloaded and it scales to any size.</li>
+<li><b>Seven-segment (C)</b> follows your reference (<code>references/digital_clock.jpeg</code>): upright segments, faded unlit 8s behind, lit segments in the theme colour (black in Light mode). It is drawn as inline shapes, so no font is downloaded and it scales to any size.</li>
 <li><b>Long durations:</b> the clock widens one digit group at a time (1:05:09 shown). Nothing is clipped; the surround grows with it.</li>
 <li><b>Colon:</b> the two dots are always lit; they blink once a second (steady if reduced motion is on).</li>
 <li><b>Not decided here:</b> where the clock sits on the card (Patch 15). Pick one look for the clock and one for the rest timer; #44 (music controls) reuses the same choice.</li>
@@ -54,11 +54,11 @@ const D={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'
 function digit(ch,x,mode){ // mode: 'full' (ghost 8) | 'thin'
   let o='';const lit=D[ch]||'';
   for(const k in S){const on=lit.includes(k);
-    o+=`<polygon points="${S[k]}" transform="translate(${x} 0)" fill="${on?'var(--accent)':'var(--clock)'}" opacity="${on?1:'var(--ghost)'}"/>`}
+    o+=`<polygon points="${S[k]}" transform="translate(${x} 0)" fill="${on?'var(--lit)':'var(--clock)'}" opacity="${on?1:'var(--ghost)'}"/>`}
   return o}
 function seg(text,h,blink){ // text like "1:08"; unlit 88:88 ghost is drawn for every digit
   let x=0,o='';
-  for(const c of text){ if(c===':'){o+=`<g class="${blink?'blink':''}"><rect x="${x+1.2}" y="5.2" width="1.8" height="1.8" fill="var(--accent)"/><rect x="${x+1.2}" y="11" width="1.8" height="1.8" fill="var(--accent)"/></g>`;x+=4.2}
+  for(const c of text){ if(c===':'){o+=`<g class="${blink?'blink':''}"><rect x="${x+1.2}" y="5.2" width="1.8" height="1.8" fill="var(--lit)"/><rect x="${x+1.2}" y="11" width="1.8" height="1.8" fill="var(--lit)"/></g>`;x+=4.2}
     else {o+=digit(c,x);x+=11.4}}
   return `<svg class="seg" style="--h:${h}px" viewBox="0 0 ${x-1} 18" aria-label="${text}" role="img">${o}</svg>`}
 // pad so every sample shows ghost 8s in all positions the format can use
@@ -66,7 +66,7 @@ const SAMPLES=['0:00','1:08','12:34','1:05:09'];
 const looks={
  A:{n:'A · Current',d:'Bold italic system font, as the app draws it today.',big:t=>`<span class="cur-big">${t}</span>`,rest:t=>`<span class="cur-rest">${t}</span>`},
  B:{n:'B · Monospace',d:'System monospace, upright, fixed width. Quick and font-free, but still looks like text.',big:t=>`<span class="mono-big">${t}</span>`,rest:t=>`<span class="mono-rest">${t}</span>`},
- C:{n:'C · Seven-Segment',d:'Your reference: unlit segments faded, lit segments in the theme colour.',big:t=>seg(t,44),rest:t=>seg(t,20)},
+ C:{n:'C · Seven-Segment',d:'Your reference: unlit segments faded, lit segments in the theme colour (black in Light mode).',big:t=>seg(t,44),rest:t=>seg(t,20)},
  D:{n:'D · Seven-Segment + Surround',d:'C inside a faint grey rounded surround (not theme-coloured), like a small display window.',big:t=>`<span class="surround">${seg(t,40)}</span>`,rest:t=>`<span class="surround sm">${seg(t,18)}</span>`}};
 let theme='dark',accent='#c6f432';
 const grid=document.getElementById('grid');
