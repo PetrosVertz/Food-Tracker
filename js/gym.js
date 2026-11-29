@@ -122,7 +122,7 @@ function startSession(tpl){
   active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [],
     exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
-  active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : isUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
+  active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
   saveG('act');
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
@@ -393,7 +393,7 @@ function autoEndMark(t){ if(!active) return; active.idleFrom = Math.max(Date.now
 // The exercise picker (openExPick, pkFit, pkHave …) lives in js/expick.js (V27).
 
 // ---------- exercise details: muscles %, form, common mistakes ----------
-function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(isUni(id)) makeUni(x, true);
+function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
   active.exercises.push(x); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
   const i = active.exercises.length - 1; setTimeout(() => { showCard(document.querySelector(`.exc[data-x="${i}"]`)); }, 60); }
 
@@ -401,6 +401,13 @@ function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : def
 const UNI_RE = /single|one[- ]?arm|one[- ]?leg|1[- ]arm|unilateral|bulgarian|split squat|lunge|step[- ]?up|pistol|concentration|kickback|suitcase/i;
 const isUni = id => { const ex = exById(id); return !!ex && !isCardio(id) && (typeof ex.uni === 'boolean' && Array.isArray(ex.mus) ? ex.uni : Lat.info(id) ? Lat.defaultPaired(id, ex) : UNI_RE.test(ex.en || '')); };   // built-ins: the reviewed table (js/data/gym-lat.js); custom: what its creator chose
 const uniPair = s => Lat.newPair(s && s.type, uid);
+// #12 (Patch 07): the L | R pill is remembered per exercise: settings.uniPref[exId] = true / false, written only when the user taps the pill. A new card for
+// that exercise starts with that choice; no choice yet = the built-in default (isUni). Device only, additive; the pill's global on / off (gOn 'uniPill')
+// never touches it, and while the pill is off the default is used (the user cannot see or change the choice). Only the layout of NEW sets follows it;
+// finished sets and past workouts are never rewritten.
+const uniPrefGet = id => { const v = settings.uniPref && settings.uniPref[id]; return typeof v === 'boolean' ? v : undefined; };
+function uniPrefSet(id, v){ if(!id) return; if(!settings.uniPref || typeof settings.uniPref !== 'object') settings.uniPref = {}; settings.uniPref[id] = !!v; Store.save('settings', settings); }
+const wantUni = id => { const v = uniPrefGet(id), ex = exById(id); if(v === undefined || isCardio(id) || !ex || !gOn('uniPill', id)) return isUni(id); return v ? (Lat.canPair(id, ex) || isUni(id)) : false; };
 // one-tap finishing for THIS exercise: an explicit choice (this exercise's own, else the general one, true OR false) always wins; otherwise the card's own snapshot
 // from when it was made (x.jt, new work = on); a workout already running from before this update has no snapshot and keeps the old default (off)
 function uniExplicit(id){ const o = gxOwn(id); if(o && o.uniBoth != null) return !!o.uniBoth; const v = gx().uniBoth; return v === undefined || v === null ? undefined : !!v; }
@@ -1041,7 +1048,7 @@ function openCv(xi, fromTick){ const x = active && active.exercises[xi]; if(!x |
   CVX = { xi, opts }; open('ovCv'); }
 let CVX = null;
 // a different exercise in an untouched card: fresh sets in its own default layout (Left / Right or one row) and its own load convention
-function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.sets = Array.from({ length: n }, () => newSet()); x.uni = false; delete x.jt; cvInit(x); if(isUni(x.exId)) makeUni(x, true); }
+function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.sets = Array.from({ length: n }, () => newSet()); x.uni = false; delete x.jt; cvInit(x); if(wantUni(x.exId)) makeUni(x, true); }
 function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX.xi], o = CVX.opts[i]; if(!x || !o || (x.sets.some(z => z.done) && !x.cv.ask)) return;
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }
