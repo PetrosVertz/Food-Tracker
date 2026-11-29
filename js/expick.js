@@ -301,6 +301,20 @@ function pkLongPress(body){
   body.addEventListener('contextmenu', e => { if(e.target.closest('.pkcard')) e.preventDefault(); });
 }
 
+// the press animation (.pr) belongs to a real tap only: it waits 70 ms and is dropped as soon as the finger moves or the list scrolls, so a
+// swipe never flashes a tile and never ends in a pick (PK.moved is read by the click handler)
+function pkPress(body){
+  let tm = 0, card = null, x0 = 0, y0 = 0;
+  const off = () => { clearTimeout(tm); tm = 0; if(card) card.classList.remove('pr'); card = null; };
+  body.addEventListener('pointerdown', e => { off(); PK.moved = false; if(e.button > 0) return;
+    const c = e.target.closest('.pkcard[data-ex]'); if(!c || e.target.closest('[data-exinfo]')) return;
+    card = c; x0 = e.clientX; y0 = e.clientY; tm = setTimeout(() => { tm = 0; if(card) card.classList.add('pr'); }, 70); }, { passive: true });
+  body.addEventListener('pointermove', e => { if(card && Math.hypot(e.clientX - x0, e.clientY - y0) > 8){ PK.moved = true; off(); } }, { passive: true });
+  body.addEventListener('pointerup', () => { if(card && !card.classList.contains('pr')) card.classList.add('pr'); const c = card; card = null; clearTimeout(tm); if(c) setTimeout(() => c.classList.remove('pr'), 140); }, { passive: true });
+  body.addEventListener('pointercancel', () => { PK.moved = true; off(); }, { passive: true });
+  body.addEventListener('scroll', off, { passive: true });
+}
+
 // ---------- search: always over every exercise (filters are kept for when the box is cleared) ----------
 // 0.8 (24 Nov): the search bar stays docked right above the keyboard (pkFit follows the visible screen). Once typing starts, the results panel
 // slides up over the picker and fills everything above the bar; clearing the box (or Done on the keyboard) slides it back down.
@@ -334,8 +348,9 @@ function pkSetup(){
     const inf = e.target.closest('[data-exinfo]'); if(inf){ e.stopPropagation(); const id = inf.dataset.exinfo; openExInfo(id, () => pkPick(id), true); return; }
     if(e.target.closest('#pkMore')){ PK.limit += PK_STEP; pkDrawResults(); return; }
     if(e.target.closest('#pkCustom')){ openExCreate(); return; }
-    const c = e.target.closest('.pkcard[data-ex]'); if(!c) return; if(PK.ate){ PK.ate = false; return; } pkPick(c.dataset.ex); });
-  pkLongPress(body);
+    const c = e.target.closest('.pkcard[data-ex]'); if(!c) return; if(PK.ate){ PK.ate = false; return; } if(PK.moved){ PK.moved = false; return; } pkPick(c.dataset.ex); });
+  pkLongPress(body); pkPress(body);
+  $('pkSBack').innerHTML = svgIcon('back', 20, 2.3); $('pkSBack').addEventListener('click', () => { Phone.haptic(); pkBack(); $('exSearch').blur(); });   // 0.8.2 #14: visible back while typing
   body.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pkcard[data-ex]')){ e.preventDefault(); pkPick(e.target.dataset.ex); } });
   // scrolling the cards folds the filter row away (the region pill stays); back at the top it opens again
   let folded = false;
