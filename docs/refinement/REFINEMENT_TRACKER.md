@@ -144,7 +144,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 12 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | `settings.uniPref[exId]`, written by the pill tap, read by `wantUni()` | `tools/uni-e2e.js` |
 | 13 | 16 | Impl | NOT STARTED | — | — |
 | 14 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Visible back button `#pkSBack` beside the search box while typing (`.pksearching`); it runs the existing `pkBack()` (clear search, keep filters / Select mode, picker stays open). `tools/expick-e2e.js` case 17 | Owner: confirm on a phone with the real keyboard |
-| 15 | 14 | Prototype | PROTOTYPE READY (not shipped) | `docs/design/timer-typography.html`: four looks side by side at the app's real sizes (clock 44 px, rest 20 px), samples 0:00 / 1:08 / 12:34 / 1:05:09, dark + light, 4 accents, a Live row. A current, B monospace, C seven-segment (reference image), D seven-segment + surround. No app code touched | Owner chose D (seven-segment + surround) with the surround GREY, not theme-coloured (applied to the prototype); final layout still to approve; then Patch 15 (also needs 09, 13) |
+| 15 | 14 | Prototype | IMPLEMENTED & VERIFIED (headless) — look only | `docs/design/timer-typography.html`: four looks side by side at the app's real sizes (clock 44 px, rest 20 px), samples 0:00 / 1:08 / 12:34 / 1:05:09, dark + light, 4 accents, a Live row. A current, B monospace, C seven-segment (reference image), D seven-segment + surround. No app code touched | Owner chose D (seven-segment + surround) with the surround GREY, not theme-coloured (applied to the prototype); final layout still to approve; then Patch 15 (also needs 09, 13) |
 | 16 | 13 | Prototype | NOT STARTED | — | prototype only |
 | 17 | 16 | Impl | NOT STARTED | — | — |
 | 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
@@ -392,3 +392,10 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 - Owner reply (2026-11-29, verbatim): `ok not slanted then` — DECIDED: upright. Look D (upright seven-segment, grey surround, black digits in Light mode, faint unlit segments) is the look for both the workout clock and the rest timer. Look E left in the prototype for reference only; not for production.
 - Owner decisions still open: whether to show the full 88:88 ghost; keep the blinking colon or not.
 - Next eligible: 13 (prerequisite 00 only). Patch 15 needs 09 (done), 13 and this approval. Nothing merged.
+
+## Patch 14 — shipped into the app (owner: `add it to the app please`)
+
+- Scope: ONLY the approved look (#15 / Q13 digital timers): look D, upright, grey surround, theme-coloured lit segments (black in Light), faint unlit segments. The rest of Patch 15 is NOT done: glow reduction (#40), the timer-card layout approval, and #44 music controls. Patch 15 still depends on Patch 13 (not started).
+- Code: `segSvg()` / `setDigits()` in `js/ui.js` (new; the name `setSeg` was taken by the segmented-button helper and is untouched); workout clock `#sesClock` (index.html, `tickClock()` js/gym.js); rest timer `#restTxt2` (js/gym.js card, frame loop in js/wire/10-workout.js); CSS `.segbox` / `.sgo` / `.sgf` in css/workout.css (old italic text rules for these two removed). Timer logic unchanged (same values, same ticks). Last 10 s: lit segments rest-blue + the old pulse, off with reduced motion. Screen readers get the time as a label.
+- Tests: `node tools/timer-seg-e2e.js` (new) 18 ok incl. dark/light, tick, countdown, last seconds, 1:05:09 at 320 px, reduced motion, no page errors (it caught a name clash with `setSeg`, fixed). `workout-card-e2e.js` 47 ok, `resume-e2e.js` 23 ok, `node tools/check.js` pass. Real-app screenshots viewed (dark, light, long): found and fixed the clock box being 16 px too tall.
+- Not tested: a real phone, Greek, larger accessibility text. VERSION / CACHE not bumped (rule: last branch of a round). Nothing merged.
