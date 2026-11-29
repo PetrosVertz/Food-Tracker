@@ -280,13 +280,28 @@ function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
   return `${amt} · ${r.kcal} kcal`; }
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i;
   return `<div class="lrow ${open ? 'open' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${esc(lwSub(st))}</small></button>
-    <button class="lplus" type="button" data-lplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>${open ? lwPanel(st) : ''}</div>`; }
+    <button class="lplus" type="button" data-lplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
+// Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
+const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
+const lwKcalHead = st => `${lwCalc(st).kcal}<small>kcal</small>`;
+function lwHead(row, st){
+  const open = row.classList.contains('open'), ls = row.querySelector('.lrh .ls'), kh = row.querySelector('.lkh');
+  if(ls){ if(open) ls.innerHTML = lwMacros(lwCalc(st)); else ls.textContent = lwSub(st); }
+  if(kh) kh.innerHTML = lwKcalHead(st); }
+// Refinement Patch 23 (#49): one step per unit — 10 g / ml, 0.5 oz, 1 piece, 0.5 of a serving, spoon, cup, pack or plate
+function lwStep(st){ const u = st.units[st.u]; if(u.k === 'g') return u.size === 1 ? 10 : .5; return u.k === 'pc' ? 1 : .5; }
+function lwStepBy(st, dir){
+  const step = lwStep(st), size = st.units[st.u].size, n = Math.max(0, Math.round(((+st.n || 0) + dir * step) * 100) / 100);
+  if(dir > 0 && n * size > 50000) return false;   // upper limit (50 kg / l)
+  st.n = n; return true; }
+function lwAmtHtml(st){
+  return `<div class="lamt lst"><div class="lapill"><button class="lstep" type="button" data-lstep="-1" aria-label="${t('lwLess')}">${svgIcon('minus', 18, 2.6)}</button>
+    <input class="lan" type="number" inputmode="decimal" step="any" min="0" value="${fmt(+st.n || 0)}" aria-label="${t('lwAmount')}">
+    <button class="lstep" type="button" data-lstep="1" aria-label="${t('lwMore')}">${svgIcon('plus', 18, 2.6)}</button></div>
+    <div class="ldd"><button class="ldb" type="button" data-ldd aria-haspopup="listbox"><span class="ldl">${esc(lwUnitLbl(st, st.u))}</span>${svgIcon('down', 14, 2.4)}</button><div class="ldm hide" role="listbox">${lwMenu(st)}</div></div></div>`; }
 function lwPanel(st){
-  const r = lwCalc(st);
-  return `<div class="lpn"><div class="lamt"><input class="lan" type="number" inputmode="decimal" step="any" min="0" value="${fmt(+st.n || 0)}" aria-label="${t('lwAmount')}">
-    <div class="ldd"><button class="ldb" type="button" data-ldd aria-haspopup="listbox"><span class="ldl">${esc(lwUnitLbl(st, st.u))}</span>${svgIcon('down', 16, 2.4)}</button><div class="ldm hide" role="listbox">${lwMenu(st)}</div></div></div>
+  return `<div class="lpn">${lwAmtHtml(st)}
     ${st.cook ? `<div class="seg lck">${st.cook.map((c, j) => `<button type="button" data-v="${j}" data-lck="${j}" class="${j === st.ck ? 'on' : ''}">${esc(lwL(c))}</button>`).join('')}</div>` : ''}
-    <div class="lres"><span class="lk">${r.kcal} kcal</span><span class="lm"><b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b></span></div>
     <button class="lgo" type="button" data-ladd>${t('add')}</button></div>`; }
 function lwUnitLbl(st, j){ const u = st.units[j]; return u.k === 'g' ? u.l : `${u.l} (${fmtSize(u.size, st.info.unit)})`; }
 // v2 #6: a custom list — the portion and its weight on the left, its calories on the right (they follow the cooking slider)
@@ -294,9 +309,9 @@ function lwMenu(st){ const per = lwPer(st);
   return st.units.map((u, j) => `<button type="button" class="ldo ${j === st.u ? 'on' : ''}" data-lu="${j}" role="option" aria-selected="${j === st.u}"><span>${esc(lwUnitLbl(st, j))}</span><span>${macrosFor(per, u.k === 'g' && u.size === 1 ? 100 : u.size).kcal} kcal${u.k === 'g' ? (u.size === 1 ? ' / 100 ' + (st.info.unit || 'g') : ' / oz') : ''}</span></button>`).join(''); }
 // v2 #2: only the numbers, the line under the name, the slider and the list change
 function lwUpdate(row, st){ const r = lwCalc(st);
-  row.querySelector('.ls').textContent = lwSub(st);
+  if(row.classList.contains('lrow')) lwHead(row, st); else row.querySelector('.ls').textContent = lwSub(st);
   const k = row.querySelector('.lk'); if(k) k.textContent = r.kcal + ' kcal';
-  const m = row.querySelector('.lm'); if(m) m.innerHTML = `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
+  const m = row.querySelector('.lm'); if(m) m.innerHTML = lwMacros(r);
   const l = row.querySelector('.ldl'); if(l) l.textContent = lwUnitLbl(st, st.u);
   const mn = row.querySelector('.ldm'); if(mn) mn.innerHTML = lwMenu(st);
   row.querySelectorAll('[data-lck]').forEach(b => b.classList.toggle('on', +b.dataset.lck === st.ck)); }

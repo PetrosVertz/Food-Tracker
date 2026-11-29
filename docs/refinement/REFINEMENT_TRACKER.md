@@ -196,8 +196,8 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 46 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | search + scan pills moved to the bottom of the window (`.lwbar`, after the list) | `tools/logfood-e2e.js` |
 | 47 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | Food Library button and its click handler removed from Log Food only | `tools/logfood-e2e.js` |
 | 48 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | food rows are pills; quick-add is a 44 px circle with a line plus icon (no `+` character) | `tools/logfood-e2e.js` |
-| 49 | 23 | Impl | NOT STARTED | — | — |
-| 50 | 23 | Impl | NOT STARTED | — | — |
+| 49 | 23 | Impl | IMPLEMENTED & VERIFIED (headless) | Opened Log Food row: − / + sit inside one amount pill with the number (`lwAmtHtml()` js/today.js, press-and-hold handler wire/03: one step on press, then every 500 ms; stops on release, release outside, pointer cancel, page change, window closed; keyboard Enter/Space steps once). Steps: 10 g/ml, 0.5 oz, 1 piece, 0.5 serving/spoon/cup/pack/plate (`lwStep()`), rounded to 2 decimals, floor 0, cap 50 kg/l. Unit selector now 36 px pill. Nothing is logged by − / +; Add still makes a draft, Done commits (Patch 22). `tools/foodqty-e2e.js` 390 / 320 / light | Kg-step (0.01 kg) not used: Log Food has no kg unit (grams only, oz for imperial). Owner: try the hold on a real phone |
+| 50 | 23 | Impl | IMPLEMENTED & VERIFIED (headless) | Opened row hides the quick-add circle; its kcal take that slot (`.lkh`), macros P/C/F in colour replace the faint amount line (`lwHead()`); the old result line in the panel is removed; collapsing restores the amount line and circle with the edited amount kept. Same test | Food Coach quick-log card keeps its old panel (not Log Food) |
 | 51 | 24 | Impl | NOT STARTED | — | — |
 | 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
 | 53 | 03 | Impl | IMPLEMENTED & VERIFIED (headless) | Baseline: caret set only in 3 places. Now one shared helper `caretEnd()` in `js/ui.js` (focusin + first tap-end). `tools/caret-e2e.js`: 8 caret cases pass (fail pre-patch). Number boxes excluded (browser gives no caret) | `claude/loving-lamport-sci9tq` |
@@ -503,3 +503,13 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Tests:** `node tools/lib-sections-e2e.js` → all ok (0/1/3/10 entries each, long list, scroll collapse/return, all records reachable, tab switch, 320 px). `node tools/tpl-del-e2e.js` → 30 ok. `node tools/check.js --boot --strict` → exit 0, "All checks passed." (after the last change). Real-app screenshots at 390 px looked at.
 **Limitations:** not tested on a real phone / 120 Hz; headless uses programmatic scrolling, not a finger. Saved window height depends on row height, so with long muscle lists it can be taller than 3 x 96 px. Owner changed the layout twice mid-session (equal height above the nav bar, then 3 templates); the final rule is "Saved = 3 full rows, page scrolls to Past".
 **Newly eligible:** none directly unblocked by 21 alone; check Patch 22 (needs 03, 04) and the rest of the roadmap table.
+
+## Patch 23 handoff (2026-11-29, branch `claude/cool-curie-j4h5z7`)
+
+**Prerequisite:** Patch 22 was NOT STARTED when first dispatched (reported as blocked); it then merged to main (PR 197) and was merged into this branch before building.
+**Original IDs:** #49 and #50 IMPLEMENTED & VERIFIED (headless).
+**Changed files:** `js/today.js` (`lwRow`, `lwPanel`, new `lwAmtHtml`, `lwHead`, `lwStep`, `lwStepBy`, `lwMacros`; `lwUpdate`), `js/wire/03-fridge-today.js` (hold-to-repeat, header refresh on open/close), `css/theme.css` (end of file), `js/data/strings.js` (`lwLess`, `lwMore`), `tools/foodqty-e2e.js` (new, added to `tools/check.js --boot`), `docs/architecture/test-map.md`, `module-map.md`.
+**Saved data:** none changed. Rollback = revert the commit.
+**Tests:** `node tools/foodqty-e2e.js` → 64 ok (390, 320, light; it failed first on search results redrawing the row mid-hold, which only stops a hold, never wrong amounts); `node tools/check.js` → pass; full `--boot --strict` result below.
+**Limitations:** headless mouse, not a real finger; the Food Coach quick-log card was left as it was.
+**Next eligible:** 24 (needs 22, 23, 04), 25 (needs 01, 02, 22).
