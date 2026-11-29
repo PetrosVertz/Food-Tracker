@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timer Typography Prototype</title>
+<!-- PATCH 14 (#15) prototype. Standalone: opens by double-click, no network, no app code, no saved data.
+     SIMULATED: the numbers are fixed samples (nothing ticks except the "Live" row); colours copy the app's theme tokens by hand.
+     Not shipped. Production wiring is Patch 15 and needs owner approval of one layout. -->
+<style>
+:root{--bg:#0f1113;--card:#1b1c1e;--line:#2a2c2f;--text:#eef0f2;--muted:#8d9399;--clock:#fff;--accent:#c6f432;--rest:#5fa8f5;--rest-box:#1b1c1e;--ghost:.07;--lit:var(--accent)}
+:root[data-theme=light]{--bg:#f2f3f5;--card:#fff;--line:#d9dce0;--text:#16181b;--muted:#596067;--clock:#000;--accent:#8fbb12;--rest:#1f64b0;--rest-box:#e9ecef;--ghost:.06;--lit:#000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:1100px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px} p.sub{color:var(--muted);margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.bar button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
+.bar button.on{background:var(--accent);color:#0f1113;border-color:transparent}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.col{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.col h2{font-size:14px;margin:0 0 2px} .col small{color:var(--muted);display:block;margin-bottom:10px;min-height:2.6em}
+.row{padding:10px 0;border-top:1px solid var(--line)}
+.row label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.big{min-height:50px;display:flex;align-items:center}
+.rest{height:52px;border-radius:12px;background:var(--rest-box);display:flex;align-items:center;padding:0 12px;gap:10px;color:var(--rest)}
+.rest .sp{flex:1}.rest .b{width:52px;height:36px;border-radius:12px;background:rgba(127,127,127,.15);display:grid;place-items:center;color:var(--text);font-weight:800}
+/* A: the current look (copied from css/workout.css #sesClock / .rbt) */
+.cur-big{font-size:44px;line-height:1;font-weight:700;font-style:italic;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--clock)}
+.cur-rest{font-size:20px;font-weight:800;font-style:italic;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:var(--text)}
+/* D: monospace "timer" face (system font, no download) */
+.mono-big{font:700 40px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:1px;color:var(--clock)}
+.mono-rest{font:700 19px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.5px;color:var(--text)}
+/* seven-segment */
+svg.seg{display:block;height:var(--h);width:auto;overflow:visible}
+.surround{display:inline-flex;padding:6px 10px;border-radius:14px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
+.surround.sm{padding:4px 8px;border-radius:10px}
+.blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.blink{animation:none}}
+.mockrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:18px;background:var(--bg)}.mlab{color:var(--muted);font-size:12px;margin:0 0 8px 2px;text-transform:uppercase;letter-spacing:.04em}
+.mock{width:360px;max-width:100%;background:var(--bg);padding:16px;border-radius:22px}
+.mock .dock{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 -14px 40px -6px color-mix(in srgb,var(--accent) 35%,transparent)}
+.mock .r1{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.mock .pill{height:44px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;padding:0 16px;font-weight:700;color:var(--accent)}
+.mock .rest{margin-top:10px}
+.note{color:var(--muted);font-size:13px;margin-top:16px} .note li{margin:3px 0}
+</style></head><body>
+<h1>Timer Typography Prototype <span style="color:var(--muted);font-weight:400">· Patch 14 / note #15</span></h1>
+<p class="sub">Same sizes, same theme colours, four looks. Big = overall workout clock (44 px high in the app). Small = rest timer (20 px text in the app). Simulated sample numbers; nothing here touches the real app.</p>
+<div class="bar" id="bar"></div>
+<div class="mockrow" id="mock"><div class="mock"><div class="mlab">Upright (D)</div><div class="dock"><div class="r1"><span id="mkClock"></span><span class="pill">Gym Coach</span></div><div class="rest"><span id="mkRest"></span><span class="sp"></span><span class="b">&minus;</span><span class="b">+</span></div></div></div>
+<div class="mock"><div class="mlab">Slanted (E)</div><div class="dock"><div class="r1"><span id="mkClock2"></span><span class="pill">Gym Coach</span></div><div class="rest"><span id="mkRest2"></span><span class="sp"></span><span class="b">&minus;</span><span class="b">+</span></div></div></div></div>
+<div class="grid" id="grid"></div>
+<ul class="note">
+<li><b>Seven-segment (C)</b> follows your reference (<code>references/digital_clock.jpeg</code>): upright segments, faded unlit 8s behind, lit segments in the theme colour (black in Light mode). It is drawn as inline shapes, so no font is downloaded and it scales to any size.</li>
+<li><b>Long durations:</b> the clock widens one digit group at a time (1:05:09 shown). Nothing is clipped; the surround grows with it.</li>
+<li><b>Colon:</b> the two dots are always lit; they blink once a second (steady if reduced motion is on).</li>
+<li><b>Not decided here:</b> where the clock sits on the card (Patch 15). Pick one look for the clock and one for the rest timer; #44 (music controls) reuses the same choice.</li>
+</ul>
+<script>
+// segments a b c d e f g on a 10 x 18 cell; polygon points (flat-ended, slightly pointed)
+const S={a:'1.6,0.6 8.4,0.6 7.2,2.2 2.8,2.2',b:'8.8,1 9.6,1.8 9.6,8 8.4,8.8 7.6,8 7.6,2.4',c:'8.8,9.2 9.6,10 9.6,16.2 8.8,17 7.6,15.6 7.6,10',
+ d:'1.6,17.4 2.8,15.8 7.2,15.8 8.4,17.4',e:'1.2,9.2 2.4,10 2.4,15.6 1.2,17 .4,16.2 .4,10',f:'1.2,1 2.4,2.4 2.4,8 1.2,8.8 .4,8 .4,1.8',
+ g:'1.6,9 2.8,8.2 7.2,8.2 8.4,9 7.2,9.8 2.8,9.8'};
+const D={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+function digit(ch,x,mode){ // mode: 'full' (ghost 8) | 'thin'
+  let o='';const lit=D[ch]||'';
+  for(const k in S){const on=lit.includes(k);
+    o+=`<polygon points="${S[k]}" transform="translate(${x} 0)" fill="${on?'var(--lit)':'var(--clock)'}" opacity="${on?1:'var(--ghost)'}"/>`}
+  return o}
+function seg(text,h,blink,sl){ // text like "1:08"; unlit 88:88 ghost is drawn for every digit
+  let x=0,o='';
+  for(const c of text){ if(c===':'){o+=`<g class="${blink?'blink':''}"><rect x="${x+1.2}" y="5.2" width="1.8" height="1.8" fill="var(--lit)"/><rect x="${x+1.2}" y="11" width="1.8" height="1.8" fill="var(--lit)"/></g>`;x+=4.2}
+    else {o+=digit(c,x);x+=11.4}}
+  return `<svg class="seg" style="--h:${h}px${sl?";transform:skewX(-9deg);transform-origin:50% 100%":""}" viewBox="0 0 ${x-1} 18" aria-label="${text}" role="img">${o}</svg>`}
+// pad so every sample shows ghost 8s in all positions the format can use
+const SAMPLES=['0:00','1:08','12:34','1:05:09'];
+const looks={
+ A:{n:'A · Current',d:'Bold italic system font, as the app draws it today.',big:t=>`<span class="cur-big">${t}</span>`,rest:t=>`<span class="cur-rest">${t}</span>`},
+ B:{n:'B · Monospace',d:'System monospace, upright, fixed width. Quick and font-free, but still looks like text.',big:t=>`<span class="mono-big">${t}</span>`,rest:t=>`<span class="mono-rest">${t}</span>`},
+ C:{n:'C · Seven-Segment',d:'Your reference: unlit segments faded, lit segments in the theme colour (black in Light mode).',big:t=>seg(t,44),rest:t=>seg(t,20)},
+ E:{n:'E · D, Slanted',d:'Same as D with the digits leaning like italic. Surround stays square to the card.',big:t=>`<span class="surround">${seg(t,40,0,1)}</span>`,rest:t=>`<span class="surround sm">${seg(t,18,0,1)}</span>`},
+ D:{n:'D · Seven-Segment + Surround',d:'C inside a faint grey rounded surround (not theme-coloured), like a small display window.',big:t=>`<span class="surround">${seg(t,40)}</span>`,rest:t=>`<span class="surround sm">${seg(t,18)}</span>`}};
+let theme='dark',accent='#c6f432';
+const grid=document.getElementById('grid');
+function render(){
+  grid.innerHTML='';
+  for(const k in looks){const L=looks[k];const c=document.createElement('div');c.className='col';
+    c.innerHTML=`<h2>${L.n}</h2><small>${L.d}</small>`+
+     SAMPLES.map(t=>`<div class="row"><label>Workout clock ${t}</label><div class="big">${L.big(t)}</div></div>`).join('')+
+     `<div class="row"><label>Rest timer, running (1:08) · last seconds (0:05)</label>
+       <div class="rest">${L.rest('1:08')}<span class="sp"></span><span class="b">−</span><span class="b">+</span></div>
+       <div class="rest" style="margin-top:6px">${L.rest('0:05')}<span class="sp"></span><span class="b">−</span><span class="b">+</span></div></div>`+
+     `<div class="row"><label>Live</label><div class="big" id="live${k}"></div></div>`;
+    grid.appendChild(c)}
+  document.getElementById('mkClock').innerHTML=looks.D.big('12:34');document.getElementById('mkRest').innerHTML=looks.D.rest('1:08');document.getElementById('mkClock2').innerHTML=looks.E.big('12:34');document.getElementById('mkRest2').innerHTML=looks.E.rest('1:08');
+  tick()}
+let t0=Date.now();
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`}
+function tick(){const s=Math.floor((Date.now()-t0)/1000)+4*60+55;for(const k in looks){const e=document.getElementById('live'+k);if(e)e.innerHTML=looks[k].big(fmt(s))}}
+setInterval(()=>{if(!document.hidden)tick()},1000);
+const bar=document.getElementById('bar');
+[['dark','Dark'],['light','Light']].forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{theme=v;document.documentElement.dataset.theme=v;document.documentElement.style.removeProperty('--accent');if(accent!=='auto')document.documentElement.style.setProperty('--accent',v==='light'?shade(accent):accent);mark();render()};b.dataset.k='t'+v;bar.appendChild(b)});
+[['#c6f432','Lime'],['#32d5f4','Cyan'],['#f48a32','Orange'],['#e04dd0','Pink']].forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{accent=v;document.documentElement.style.setProperty('--accent',theme==='light'?shade(v):v);mark();render()};b.dataset.k='a'+v;bar.appendChild(b)});
+function shade(h){const n=parseInt(h.slice(1),16);const f=.72;return '#'+[n>>16,(n>>8)&255,n&255].map(x=>Math.round(x*f).toString(16).padStart(2,'0')).join('')}
+function mark(){bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k==='t'+theme||b.dataset.k==='a'+accent))}
+mark();render();
+</script></body></html>

@@ -51,6 +51,21 @@ const ICON = {
   chevR: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>', arrowUp: '<path d="M12 20V5M6 11l6-6 6 6"/>', chevD: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
 };
 const svgIcon = (k, size, sw) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* seven-segment timer face (Patch 14, #15): one helper for the workout clock and the rest timer. Unlit segments sit faint behind every digit,
+   lit ones take the theme colour (black in Light). Pure SVG, no font; setDigits() redraws only when the text changes. */
+const SEGP = { a:'1.6,.6 8.4,.6 7.2,2.2 2.8,2.2', b:'8.8,1 9.6,1.8 9.6,8 8.4,8.8 7.6,8 7.6,2.4', c:'8.8,9.2 9.6,10 9.6,16.2 8.8,17 7.6,15.6 7.6,10',
+  d:'1.6,17.4 2.8,15.8 7.2,15.8 8.4,17.4', e:'1.2,9.2 2.4,10 2.4,15.6 1.2,17 .4,16.2 .4,10', f:'1.2,1 2.4,2.4 2.4,8 1.2,8.8 .4,8 .4,1.8', g:'1.6,9 2.8,8.2 7.2,8.2 8.4,9 7.2,9.8 2.8,9.8' };
+const SEGD = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
+function segSvg(text){
+  let x = 0, o = '';
+  for(const c of String(text).replace(/^(\d):/, '0$1:')){   // a clock: the first group always has two digits (8:15 → 08:15, 1:05:09 → 01:05:09)
+    if(c === ':'){ o += `<rect class="sgo" x="${x + 1.2}" y="5.2" width="1.8" height="1.8"/><rect class="sgo" x="${x + 1.2}" y="11" width="1.8" height="1.8"/>`; x += 4.2; continue; }
+    const lit = SEGD[c] || '';
+    for(const k in SEGP) o += `<polygon class="${lit.includes(k) ? 'sgo' : 'sgf'}" points="${SEGP[k]}" transform="translate(${x} 0)"/>`;
+    x += 11.4; }
+  return `<svg class="seg" viewBox="0 0 ${(x - 1).toFixed(1)} 18" aria-hidden="true">${o}</svg>`; }
+function setDigits(el, text){ if(!el || el.dataset.v === text) return; el.dataset.v = text; el.setAttribute('aria-label', text); el.innerHTML = segSvg(text); }
 const BACK_SVG = svgIcon('back', 28, 2.4);   // every back control is this plain arrow (no box)
 
 // ---------- sliding pills (canvas Main.dc.html): every selector has one knob that glides to the chosen button ----------
