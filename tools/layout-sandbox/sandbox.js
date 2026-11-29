@@ -6,7 +6,8 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const host = location.hostname;
-  if(host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]'){ $('err').style.display = 'flex'; return; }   // never seed demo data anywhere but a local origin
+  const ST = window.__STATIC || null;   // set only in the single-file build: screens are pre-photographed, nothing is seeded anywhere
+  if(!ST && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]'){ $('err').style.display = 'flex'; return; }   // never seed demo data anywhere but a local origin
 
   // ---------- presets ----------
   const DEVICES = [
@@ -88,10 +89,13 @@
     } catch(e) { console.error(e); }
   }
   function loadScene(){
-    S.phase = 1; S.gen = (S.gen || 0) + 1; S.sel = null; S.doc = null; S.win = null; $('selName').textContent = 'Loading the screen…';
+    raf = 0; S.phase = 1; S.gen = (S.gen || 0) + 1; S.sel = null; S.doc = null; S.win = null; $('selName').textContent = 'Loading the screen…';
+    if(ST){ const k = `${S.lang}|${DEVICES.indexOf(S.dev)}|${S.scen.id}`, fx = ST.frags[k] || ST.frags[`en|0|${S.scen.id}`];
+      S.phase = 's'; fr.srcdoc = `<!doctype html><html ${ST.head.ha}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700;1,800&display=swap"><style>${ST.css}</style><style>${ST.head.dyn}</style></head><body ${ST.head.ba}>${fx}</body></html>`; return; }
     fr.src = 'blank.html?' + now();
   }
   fr.addEventListener('load', () => {
+    if(S.phase === 's'){ S.phase = 3; S.win = fr.contentWindow; S.doc = S.win.document; install(); setTimeout(() => { assign(); updateSel(); renderList(); out(); $('selName').textContent = 'Nothing selected. Tap a control on the screen.'; }, 100); return; }
     if(S.phase === 1){ seed(fr.contentWindow); S.phase = 2; fr.src = '/?sandbox=1&t=' + now(); return; }
     if(S.phase === 2){ S.phase = 3; boot(fr.contentWindow, S.gen); }
   });
@@ -150,7 +154,7 @@ html[data-sbx="edit"] #sbx-ov{display:block}
     d.addEventListener('keydown', onKey, true);
     mo = new w.MutationObserver(() => queue(true)); mo.observe(d.getElementById('ovSession'), { childList: true, subtree: true });
   }
-  const queue = re => { if(raf) return; raf = S.win.requestAnimationFrame(() => { raf = 0; if(re) assign(); updateSel(); }); };
+  const queue = re => { if(raf || !S.win) return; raf = S.win.requestAnimationFrame(() => { raf = 0; if(!S.doc) return; if(re) assign(); updateSel(); }); };
   const hitOf = t => (t && t.closest) ? t.closest('#ovSession [data-lk]:not([data-lks]):not([data-lki])') : null;   // an icon drawn inside a button is picked through its button (use Select Icon Inside for the icon alone)
   const blockApp = e => { if(S.mode !== 'edit') return; if(hitOf(e.target) || (e.target.closest && e.target.closest('#sbx-ov'))){ e.stopPropagation(); e.preventDefault(); } };
 
@@ -331,7 +335,7 @@ html[data-sbx="edit"] #sbx-ov{display:block}
   SCEN.forEach(s => { const b = document.createElement('button'); b.className = 'row'; b.dataset.s = s.id; b.innerHTML = `${s.name}<div class="mute">${s.note}</div>`; b.onclick = () => { S.scen = s; markScen(); loadScene(); }; $('scen').appendChild(b); });
   const markScen = () => $('scen').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === S.scen.id));
   DEVICES.forEach((d, i) => { const o = document.createElement('option'); o.value = i; o.textContent = d.name; $('dev').appendChild(o); });
-  $('dev').onchange = () => { S.dev = DEVICES[+$('dev').value]; sizeFrame(); out(); };
+  $('dev').onchange = () => { S.dev = DEVICES[+$('dev').value]; sizeFrame(); out(); if(ST) loadScene(); };
   $('lang').onchange = () => { S.lang = $('lang').value; loadScene(); };
   $('zoom').onchange = sizeFrame; $('safeT').onchange = sizeFrame; window.addEventListener('resize', sizeFrame);
   const setMode = m => { S.mode = m; $('mEdit').classList.toggle('on', m === 'edit'); $('mPlay').classList.toggle('on', m === 'play'); if(S.doc) S.doc.documentElement.setAttribute('data-sbx', m); updateSel(); };
@@ -350,5 +354,6 @@ html[data-sbx="edit"] #sbx-ov{display:block}
 
   // test hook: lets the automated check read the state without scraping
   window.__sbx = { S, spec, assign, elOf, loadScene, setMode, select: k => { S.sel = k; updateSel(); renderList(); } };
+  if(ST){ $('mPlay').style.display = 'none'; $('mEdit').style.gridColumn = '1/3'; }
   markScen(); sizeFrame(); loadScene(); out();
 })();
