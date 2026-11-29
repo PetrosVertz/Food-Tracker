@@ -89,7 +89,10 @@ const Backup = (() => {
     // the streak record: valid shape only; the longer history wins, best = the higher of both
     const sr = data.streak, okRec = r => isObj(r) && r.v === 1 && DAY.test(r.since || '') && DAY.test(r.epoch || '') && Array.isArray(r.plan);
     if(okRec(sr)){ const mine = okRec(next.streak) ? next.streak : null, best = Math.max(+sr.best || 0, mine ? +mine.best || 0 : 0);
-      if(!mine || sr.since < mine.since) next.streak = { ...clone(sr), best };
+      // Patch 27: the file's longer history wins, but freeze events and all-rest resets already written here are never dropped (no freeze minted twice)
+      if(!mine || sr.since < mine.since){ const nx = { ...clone(sr), best };
+        if(mine){ if(mine.fz && !sr.fz) nx.fz = clone(mine.fz); if(Array.isArray(mine.rs)) nx.rs = [...new Set([...(Array.isArray(sr.rs) ? sr.rs : []), ...mine.rs])].sort(); }
+        next.streak = nx; }
       else if(best > (+mine.best || 0)) next.streak = { ...mine, best }; }
     if(isObj(data.profile)) next.profile = { ...clone(data.profile), ...(isObj(next.profile) ? next.profile : {}) };
 

@@ -555,8 +555,8 @@ catch (e) { fail('gym coach: tools/gym-coach-test.js\n' + String(e.stdout || '')
 // Achievements: the 44 unlock rules on fake histories (tools/ach-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/ach-test.js')], { stdio: 'pipe' }).toString(); ok('achievements: ' + (out.match(/^ok /gm) || []).length + ' rule checks pass (tools/ach-test.js)'); }
 catch (e) { fail('achievements: tools/ach-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
-// Changes #12 / #13: weekly streak, Streak Savers, Consistency Challenge, Stats pins + 24 h rotation (tools/streak-test.js)
-try { const out = execFileSync(process.execPath, [path.join(root, 'tools/streak-test.js')], { stdio: 'pipe' }).toString(); ok('streak + stats: ' + (out.match(/^ok /gm) || []).length + ' weekly streak / saver / challenge / pin / rotation checks pass (tools/streak-test.js)'); }
+// Changes #12 / #13 + Patch 27: workout streak, Streak Freeze, all-rest reset, Stats pins + 24 h rotation (tools/streak-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/streak-test.js')], { stdio: 'pipe' }).toString(); ok('streak + stats: ' + (out.match(/^ok /gm) || []).length + ' streak / freeze / all-rest / pin / rotation checks pass (tools/streak-test.js)'); }
 catch (e) { fail('streak + stats: tools/streak-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // RECOVERY+ (js/recovery-plus.js + js/recovery-anatomy.js): engine cases, sleep / food / goal context, snapshot contract, anatomy coverage (tools/recovery-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/recovery-test.js')], { stdio: 'pipe' }).toString(); ok('recovery+: ' + (out.match(/^ok /gm) || []).length + ' engine / context / contract / anatomy checks pass (tools/recovery-test.js)'); }
@@ -689,6 +689,9 @@ function bentoE2E() {
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/hist-edit-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('edit past workout e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/hist-edit-e2e.js)'); }
   catch (e) { fail('edit past workout e2e: tools/hist-edit-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
+  try { const out = execFileSync(process.execPath, [path.join(root, 'tools/streak-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
+    ok('streak + freeze + planner icons e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/streak-e2e.js)'); }
+  catch (e) { fail('streak + freeze + planner icons e2e: tools/streak-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }
   try { const out = execFileSync(process.execPath, [path.join(root, 'tools/tpl-del-e2e.js')], { stdio: 'pipe', timeout: 240000 }).toString();
     ok('workout QR + template delete e2e: ' + (out.match(/^ok /gm) || []).length + ' browser cases pass (tools/tpl-del-e2e.js)'); }
   catch (e) { fail('workout QR + template delete e2e: tools/tpl-del-e2e.js\n' + String(e.stdout || e.message).split('\n').filter(l => l.startsWith('FAIL') || /Error/.test(l)).join('\n')); }

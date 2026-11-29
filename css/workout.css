@@ -956,7 +956,7 @@ body.inses .coachbub{display:none!important}
 .stknum b{font-size:var(--fs-h1,32px);font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-.03em}
 .stknum small{font-size:var(--fs-label);color:var(--t-muted)}
 .stkchip{flex:0 0 auto;font-size:12px;font-weight:var(--w-bold,700);padding:4px 10px;border-radius:999px;background:var(--t-sel);color:var(--t-text)}
-.stkchip.stk-on,.stkchip.stk-last,.stkchip.stk-met{background:var(--t-accent);color:var(--t-on)}
+.stkchip.stk-on,.stkchip.stk-last,.stkchip.stk-met,.stkchip.stk-saved{background:var(--t-accent);color:var(--t-on)}
 .stkchip.stk-reset{background:var(--t-danger-soft);color:var(--t-text)}
 .stkline{margin:0;font-size:var(--fs-body,15px);line-height:1.4;color:var(--t-text)}
 .stkcard{display:flex;flex-direction:column;gap:6px;padding:var(--s3);border-radius:18px;background:var(--t-card);border:1px solid var(--t-edge)}
@@ -974,13 +974,10 @@ body.inses .coachbub{display:none!important}
 .stkbest{flex-direction:row;align-items:center;justify-content:space-between}
 .stkbest>span{font-size:var(--fs-label);color:var(--t-muted)}
 .stkbest b{font-size:var(--fs-title,20px);font-variant-numeric:tabular-nums}
-.stkbar{height:10px;border-radius:999px;background:var(--t-track);overflow:hidden}
-.stkbar i{display:block;height:100%;background:var(--t-accent);transform-origin:left center;transition:transform .4s cubic-bezier(.2,.9,.25,1)}
-.stkchn{font-variant-numeric:tabular-nums}
 .stkhow summary{cursor:pointer;font-weight:var(--w-bold,700);padding:var(--s2) 0;list-style:none}
 .stkhow summary::-webkit-details-marker{display:none}
 .stkhow ul{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-label);line-height:1.4;color:var(--t-text)}
-@media (prefers-reduced-motion: reduce){ .stksv.stkused{animation:none} .stkbar i{transition:none} }
+@media (prefers-reduced-motion: reduce){ .stksv.stkused{animation:none} }
 
 /* Athlete Rank v0.4: an exercise that does not compete keeps its rank slot: a muted empty plate with a small red X */
 .tierbadge.rankna{position:relative}

@@ -27,8 +27,8 @@ const AthleteContext = (() => {
 
   // ---- the parts, each from state slices only ----
   // Change #13: the weekly streak in one line (motivation only). Recovery advice always comes first: the coach never pushes a workout for the streak.
-  const streakLine = k => !k ? '' : !k.tracking ? ' Weekly streak: off (only Rest Days planned this week).'
-    : ` Weekly streak (app rule: planner Gym Days = workouts needed, any days, one per day): ${k.doneThisWeek}/${k.weeklyTarget} this week, ${k.stillNeeded} still needed, ${k.daysLeft} days left; streak ${k.streak} workouts; ${k.saversHeld} Streak Saver(s); consistency challenge ${k.challenge}. Never suggest training against recovery to keep it.`;
+  const streakLine = k => !k ? '' : !k.tracking ? ' Workout streak: off and reset to 0 (only Rest Days planned).'
+    : ` Workout streak (app rule: +1 per training day, one per day; planner Gym Days = weekly workouts needed to keep it, any days): ${k.doneThisWeek}/${k.weeklyTarget} this week, ${k.stillNeeded} still needed, ${k.daysLeft} days left; streak ${k.streak} workouts${k.state === 'saved' ? ' (Streak Freeze protecting this week)' : ''}; ${k.saversHeld}/${k.freezeMax || 1} Streak Freeze held. Never suggest training against recovery to keep it.`;
   const P = {
     now(){ const s = S('schedule'), d = new Date(s.date + 'T12:00:00');
       let st = '';
