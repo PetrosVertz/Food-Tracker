@@ -38,11 +38,22 @@ const tp = (id, name) => ({ id, name, type: 'push', exercises: [{ exId: 'bench',
   await page.evaluate(() => close('ovWkScan')); await page.waitForTimeout(300);
   // #24: tile layout
   const g = await page.evaluate(() => { const c = document.querySelector('#gTplV .card[data-tp="t1"]'), q = c.querySelector('.tpqr'), i = c.querySelector('.ficon'), cr = c.getBoundingClientRect(), qr = q.getBoundingClientRect(), ir = i.getBoundingClientRect(), cs = getComputedStyle(q);
-    return { qTop: qr.top - cr.top, qRight: cr.right - qr.right, qBg: cs.backgroundColor, qBorder: cs.borderTopWidth, dy: Math.abs((ir.top + ir.height / 2) - (cr.top + cr.height / 2)), trash: !!c.querySelector('[data-del],.trash') }; });
-  ok(g.qTop <= 12 && g.qRight <= 12, 'QR is in the tile top right');
+    return { qMid: Math.abs((qr.top + qr.height / 2) - (cr.top + cr.height / 2)), qRight: cr.right - qr.right, qBg: cs.backgroundColor, qBorder: cs.borderTopWidth, dy: Math.abs((ir.top + ir.height / 2) - (cr.top + cr.height / 2)), trash: !!c.querySelector('[data-del],.trash') }; });
+  ok(g.qMid <= 2 && g.qRight <= 12, 'QR sits on the right, vertically centred (where the play button was)');
   ok(g.qBorder === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(g.qBg), 'QR is bare: no bracket / frame / fill');
   ok(g.dy <= 2, 'tile icon is vertically centred (off by ' + g.dy.toFixed(1) + ' px)');
   ok(!g.trash, 'no permanent trash icon on the row');
+  // Patch 20: no play button; title, exercise count, muscle groups; memory-card icon
+  const rowInfo = await page.evaluate(() => { const c = document.querySelector('#gTplV .card[data-tp="t1"]');
+    return { play: !!c.querySelector('.usebtn,[data-go-tp]'), meta: c.querySelector('.rmeta').textContent.trim(), groups: [...c.querySelectorAll('.tpmg span')].map(x => x.textContent), dot: c.querySelector('.tpmg i') && c.querySelector('.tpmg i').style.background, last: /last/i.test(c.textContent), names: /Bench/i.test(c.textContent), icon: !!c.querySelector('.ficon svg path[d^="M7.8 2.5H17.5"]') }; });
+  ok(!rowInfo.play, 'saved workout row has no play button');
+  ok(rowInfo.meta === '1 exercise', 'row shows the exercise count (singular): ' + rowInfo.meta);
+  ok(rowInfo.groups.includes('Chest') && rowInfo.groups.includes('Arms') && !!rowInfo.dot, 'row shows colour-coded muscle groups: ' + rowInfo.groups.join());
+  ok(!rowInfo.last && !rowInfo.names, 'row shows no last-done date and no exercise names');
+  ok(rowInfo.icon, 'row uses the new memory-card icon');
+  await page.click('#gTplV .card[data-tp="t1"] .name'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!document.querySelector('.ov.open #tpSave, #ovTpl.open, #tpTypeShow')) && await page.evaluate(() => !active), 'tapping the row opens the editor and does not start the workout');
+  await page.evaluate(() => close('ovTpl')); await page.waitForTimeout(400);
   await page.click('#gTplV .card[data-tp="t1"] .tpqr'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.getElementById('ovWkQR').classList.contains('open')), 'QR export still opens from the tile'); await page.evaluate(() => close('ovWkQR')); await page.waitForTimeout(300);
   // swipe: short drag springs back
