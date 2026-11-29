@@ -830,7 +830,7 @@ function renderGymPlan(){
 
 // Gym Buddy's own line icons (same stroke style as svgIcon): card = an old-console memory card (game save), work = a work bag
 const GYM_ICON = {
-  card: '<path d="M7.5 2h7.2L18 5.3v15.2a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5v-17A1.5 1.5 0 0 1 7.5 2z"/><rect x="8.5" y="5" width="6" height="5.5" rx="1"/><path d="M11.5 13.2l1.6 1.8h-3.2z"/><path d="M8.8 18.3v1.7M11 18.3v1.7M13.2 18.3v1.7M15.4 18.3v1.7"/>',
+  card: '',   // filled in just below by memCard('workouts'): the memory card with the diagonal dumbbell
   qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v.01M14 20.5h.01M17.2 17.2v3.3h3.3v-3.3z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   arrUp: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>', arrDown: '<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',   // Refinements #7: trend arrows
@@ -840,17 +840,29 @@ const GYM_ICON = {
   minus: '<path d="M5 12h14"/>',
   puzzle: '<path d="M9 3H5a2 2 0 0 0-2 2v4h2a2 2 0 0 1 0 4H3v6a2 2 0 0 0 2 2h5v-2a2 2 0 0 1 4 0v2h5a2 2 0 0 0 2-2v-5h-2a2 2 0 0 1 0-4h2V5a2 2 0 0 0-2-2h-5v2a2 2 0 0 1-4 0V3z"/>',
   work: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12.5h18"/><path d="M10.5 12.5v1.5h3v-1.5"/>' };
+// Patch 20 (#59): saved things are a microSD-style memory card with a line drawing on it. The drawing is one of the app's own svgIcon()
+// shapes, fitted into the card's free area (BB = that icon's box on its 24-grid) and centred with even space round it. Line weight stays 1.0.
+// Only 'workouts' is used today; the others are the approved family for later "save" features (meal, recipe, shopping, fridge, supplements, day plan, progress).
+const MEMCARD_BODY = '<path d="M7.8 2.5H17.5A1.5 1.5 0 0 1 19 4V20.5A1.5 1.5 0 0 1 17.5 22H5.8A1.5 1.5 0 0 1 4.3 20.5V13.8H5.6V11.8H4.3V10.2L6.3 8V4A1.5 1.5 0 0 1 7.8 2.5Z"/><path d="M8.2 4.6v3.8M10.4 4.6v3.8M12.6 4.6v3.8M14.8 4.6v3.8M17 4.6v3.8" stroke-width="1.4"/>';
+const MEMCARD_BB = { workouts: [1.75, 1.75, 20.51, 20.51], bowl: [3, 3.5, 18, 17.5], pot: [2, 3.5, 20, 16.5], cart: [3, 4, 17.1, 16.9], fridge: [6, 3, 12, 18], capsule: [2.81, 2.81, 18.38, 18.38], today: [4, 4, 16, 16], progress: [3, 3, 18, 18] };
+function memCard(k){ const [x, y, w, h] = MEMCARD_BB[k] || MEMCARD_BB.workouts, f = 8.2 / Math.max(w, h);
+  return MEMCARD_BODY + `<g transform="translate(${(12.1 - f * (x + w / 2)).toFixed(2)} ${(15.2 - f * (y + h / 2)).toFixed(2)}) scale(${f.toFixed(3)})" stroke-width="${(1 / f).toFixed(2)}">${ICON[k] || ICON.workouts}</g>`; }
+GYM_ICON.card = memCard('workouts');
 const gymIco = (k, size, sw) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GYM_ICON[k]}</svg>`;
 
 // ---------- Workout Library: starts empty, pick a type ----------
 let LIBF = { saved: true, past: false };
+// Patch 20/21 (#59, #60 row): the muscle groups a saved workout trains, biggest first, in the app's group colours (GROUPS)
+function tplGroups(x){ const g = {}; let tot = 0;
+  (x.exercises || []).forEach(e => { const ex = exById(e.exId); Object.entries((ex && ex.mu) || {}).forEach(([h, v]) => { const k = HEADS[h] && HEADS[h][2]; if(k && GROUPS[k]){ g[k] = (g[k] || 0) + v; tot += v; } }); });
+  return Object.entries(g).filter(([, v]) => v / tot >= .08).sort((a, b) => b[1] - a[1]).map(([k]) => k); }
 function renderTpls(){
-  const saved = tpls.length ? `<div class="list" style="margin-top:6px">${tpls.map(x => { const last = sessions.filter(s => s.tplId === x.id).sort((a, b) => b.start.localeCompare(a.start))[0];
-    return `<div class="card" data-tp="${x.id}"><div class="ficon lic svic">${gymIco('card', 34, 1.7)}</div><div class="body">
-      <div class="name svname">${esc(x.name)}</div><div class="rmeta">${typeLabel_(x.type)} · ${t('nEx', { n: x.exercises.length })}${last ? ' · ' + t('lastDone', { d: fmtDate(last.start) }) : ''}</div>
-      <div class="rmeta" style="margin-top:4px">${x.exercises.slice(0, 4).map(e => esc(exName(e.exId))).join(', ')}${x.exercises.length > 4 ? '…' : ''}</div></div>
-      <button class="tpqr" data-qr-tp aria-label="${t('wqShowL')}">${gymIco('qr', 20, 2)}</button>
-      <button class="usebtn" data-go-tp aria-label="${t('gStartL')}">${svgIcon('play', 18, 2)}</button></div>`; }).join('')}</div>` : `<div class="empty" style="margin-top:6px">${t('libEmpty')}</div>`;
+  const saved = tpls.length ? `<div class="list" style="margin-top:6px">${tpls.map(x => {
+    const n = x.exercises.length, gs = tplGroups(x);
+    return `<div class="card" data-tp="${x.id}"><div class="ficon lic svic">${gymIco('card', 34, 1.5)}</div><div class="body">
+      <div class="name svname">${esc(x.name)}</div><div class="rmeta">${t(n === 1 ? 'nEx1' : 'nEx', { n })}</div>
+      ${gs.length ? `<div class="tpmg">${gs.map(k => `<span><i style="background:${GROUPS[k][3]}"></i>${esc(GROUPS[k][lang === 'el' ? 1 : 0])}</span>`).join('')}</div>` : ''}</div>
+      <button class="tpqr" data-qr-tp aria-label="${t('wqShowL')}">${gymIco('qr', 22, 2)}</button></div>`; }).join('')}</div>` : `<div class="empty" style="margin-top:6px">${t('libEmpty')}</div>`;
   const past = sessions.slice().sort((a, b) => b.start.localeCompare(a.start));
   const pastHtml = past.length ? `<div class="list" style="margin-top:6px">${past.map(s => `<div class="card" data-ses="${s.id}"><div class="ficon lic">${svgIcon('workouts', 22, 1.8)}</div><div class="body">
       <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${t('nEx', { n: s.exercises.length })}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div></div>`).join('')}</div>`
