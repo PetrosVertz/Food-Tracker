@@ -32,6 +32,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 2026-11-29 | #8 / Patch 09 (auto-end decision) | `change it to 10 mins without logging anything , 15 mins no anwser please` |
 | 2026-11-29 | #16 / Patch 13 | `yeah this is for the delopment of the exercise cards not for ther app , giv eme the mock up on the reight side and where ever i place them you keep them in the app` |
 | 2026-11-29 | #16 / Patch 13 | `okay lets scrap patch 13 all together please` |
+| 2026-11-29 | #16 / Patch 13 (dependency) | `no we move 13 was all bout me moving some icons around so itsaot that imporntant in actaullity \` |
 
 (Confirms the existing #8 requirement: on every start-up with a live workout saved, open the live workout. Baseline shows the app does not do this yet.)
 
@@ -336,4 +337,4 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 ## Patch 13 scrapped (2026-11-29, branch `claude/admiring-franklin-0xdbgg`)
 
 The owner asked to scrap Patch 13 altogether (message recorded verbatim in the owner-messages table). The layout sandbox prototype, its test and its two doc rows were removed in a follow-up commit (earlier commits on the branch still contain them). No app file was ever changed by this patch, so nothing in the app needed undoing. Note #16 stays in `ORIGINAL_NOTES.md` unchanged and is marked DEFERRED above. Patches 14, 15, 16 and 17 listed Patch 13 as a prerequisite; with 13 scrapped they need an owner decision on whether that dependency still applies.
-
+**Owner clarification (same day):** Patch 13 was only about moving some icons around and is not important, so it is no longer a prerequisite of Patches 14, 15, 16 and 17. Their remaining prerequisites still apply (14: none; 15: 09 and 14; 16: 09; 17: 06, 07, 08). Owner message recorded verbatim in the owner-messages table.
