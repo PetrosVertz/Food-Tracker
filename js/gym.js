@@ -354,7 +354,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(!card && s.type !== 'W' && +s.r === 1 && x.attempt) boardCheer(x, s);   // Refinements #8: only a single ticked with the trophy on is a leaderboard 1RM
   autoEndMark(REST ? REST.end : 0);   // the auto-end wait starts when this rest ends (or now, with no rest)
   if(s.type !== 'W' && !moreDrop && !waitMate && x.sets.every(z => z.done || z.skip)){   // 0.7.1: the next set is already waiting under the rest timer
-    const add = x.uni ? uniPair() : [newSet()]; add.forEach(z => z.auto = true);
+    const add = x.uni ? uniPair(failDraft(s) ? s : undefined) : [newSet(failDraft(s) ? 'F' : undefined)]; add.forEach(z => z.auto = true);
     if(atOn(x)) add.forEach(z => { z.r = '1'; z.w = String(r25(+s.w + (exById(x.exId).e === 'dumbbell' ? 2 : 2.5), exById(x.exId).e)); });   // the next single, a step up
     x.sets.push(...add); memTypes(x, add); saveG('act'); }
   renderSession(); tickRest(); if(typeof restKick === 'function') restKick(); gcNudgeCheck();   // Gym Coach intelligence: rarely, one quiet hint (a dot on the robot)
@@ -402,10 +402,15 @@ function dropWeight(x, w){
   const h = sessions.slice().reverse().flatMap(s => s.exercises.filter(z => z.exId === x.exId)).find(z => z.sets.some(st => st.drop));
   let ratio = .78; if(h){ const j = h.sets.findIndex(st => st.drop), p = h.sets[j - 1]; if(p && +p.w > 0 && +h.sets[j].w > 0) ratio = Math.min(.95, Math.max(.4, +h.sets[j].w / +p.w)); }
   return w > 0 ? String(Math.max(0, r25(w * ratio, e))) : ''; }
-function addDrop(x, j){ const s = x.sets[j]; Lat.ensurePairs(x);
+// Patch 08 (#34): a drop chain is the rows flagged drop:true under a set. A stage is D (plain) or FD (fd:true = failure drop). Once any stage of the
+// chain is FD, a newly added stage starts as FD (later stages only; earlier ones are never rewritten). A new chain (under another set) starts plain.
+function chainHasFd(x, j){ for(let k = j; k >= 0 && x.sets[k] && x.sets[k].drop; k--) if(x.sets[k].fd) return true; return false; }
+// Patch 08 (#21): a set added after a failure set starts as a failure draft (type F, done stays false, nothing counts until it is ticked)
+const failDraft = s => !!s && s.type === 'F';
+function addDrop(x, j){ const s = x.sets[j]; Lat.ensurePairs(x); const fd = chainHasFd(x, j);
   if(s.side && s.pr && jointOn(x)){   // a pair: the drop is a lighter PAIR under it, with its own pair id, so no row is ever detached from its mate
-    const end = Math.max(...Lat.pairIdx(x, j)), w = dropWeight(x, s.w || (s.done ? s.w : '')), pair = Lat.newPair('D', uid, true); pair.forEach(z => { z.w = w; }); x.sets.splice(end + 1, 0, ...pair); memDrop(x, pair); return; }
-  x.sets.splice(j + 1, 0, { ...newSet('D'), drop: true, w: dropWeight(x, s.w || (s.done ? s.w : '')), side: s.side }); if(!x.sets[j + 1].side) delete x.sets[j + 1].side; memDrop(x, [x.sets[j + 1]]); }
+    const end = Math.max(...Lat.pairIdx(x, j)), w = dropWeight(x, s.w || (s.done ? s.w : '')), pair = Lat.newPair('D', uid, true); pair.forEach(z => { z.w = w; if(fd) z.fd = true; }); x.sets.splice(end + 1, 0, ...pair); memDrop(x, pair); return; }
+  x.sets.splice(j + 1, 0, { ...newSet('D'), drop: true, ...(fd ? { fd: true } : {}), w: dropWeight(x, s.w || (s.done ? s.w : '')), side: s.side }); if(!x.sets[j + 1].side) delete x.sets[j + 1].side; memDrop(x, [x.sets[j + 1]]); }
 
 // ---------- timed holds (dead hang, plank, ...): type the seconds, tap the tick: a 5 s get-ready count, then the hold counts down and a ding says let go ----------
 // HOLDRUN = { xi, si, t0, lead, total, rang } (screen state only). Tapping the tick while holding stops early and saves the seconds really held; during the
@@ -1065,7 +1070,7 @@ function cardHtml(x, i){
     let ph = card ? {} : { ...drafts[j].ph };
     if(gymBwDash(x.exId) && !(+ph.w > 0)) ph = { ...ph, w: '–' };   // bodyweight: your weight is counted for you; type only extra (belt) or assistance
     const box = k => `<div class="gymsbox"><button data-step="${k}" data-d="-1" aria-label="${t('gMinusL')}">−</button><input data-${k} inputmode="${k === 'w' ? 'decimal' : 'numeric'}" value="${s[k]}" placeholder="${ph[k] ?? (k === 'w' ? (card ? 'km' : 'kg') : (card ? 'min' : hold ? t('secLbl') : t('repsLbl')))}" aria-label="${k === 'w' ? t('kgLbl') : hold ? t('secLbl') : t('repsLbl')}"><button data-step="${k}" data-d="1" aria-label="${t('gPlusL')}">+</button></div>`;
-    const ty = s.drop ? 'D' : s.type, base = s.drop ? 'D' : ty === 'N' ? n : ty, lbl = s.side ? `${base}/${s.side}` : base;
+    const ty = s.drop ? 'D' : s.type, base = s.drop ? (s.fd ? 'FD' : 'D') : ty === 'N' ? n : ty, lbl = s.side ? `${base}/${s.side}` : base;
     const lastDrop = !hideM('D', x.exId) && s.drop && !(x.sets[j + 1] && x.sets[j + 1].drop) && !x.ended;
     const restHere = REST && REST.xi === i && REST.si === j, holdOn = HOLDRUN && HOLDRUN.xi === i ? HOLDRUN.si : -1;
     if(card) return cardioRow(x, s, j) + (restHere ? restBracket() : '');
@@ -1075,8 +1080,8 @@ function cardHtml(x, i){
     const old = s.done && j < lastDone && !SET_OPEN.has(s) ? ' old' : '';
     const sk = !!s.skip, offBtns = '';   // 0.8: no Left Only / Right Only chooser; the L | R pill is a plain on / off switch
     const bothBtn = sk ? `<div class="onesd"><button type="button" data-skip data-j="${j}">${t('bothSides')}</button></div>` : '';   // a side skipped before 0.8 can still be brought back
-    return `<div class="setrow t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">
-        <button class="snum ${ty === 'N' ? 'tn' : 'tb'}" data-type aria-label="${t('tapNum')}">${lbl}</button>${box('w')}${atOn(x) && s.type !== 'W' ? '' : holdOn === j ? holdBox() : box('r')}
+    return `<div class="setrow t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">
+        <button class="snum ${ty === 'N' ? 'tn' : 'tb'}" data-type aria-label="${s.drop ? t(s.fd ? 'fdToD' : 'dToFd') : t('tapNum')}"${s.drop ? ` aria-pressed="${!!s.fd}"` : ''}>${lbl}</button>${box('w')}${atOn(x) && s.type !== 'W' ? '' : holdOn === j ? holdBox() : box('r')}
         <button class="sok" data-ok aria-label="${s.done ? t('setDoneL') : t('markDoneL')}"${sk ? ' disabled' : ''}>${ICO_TICK}</button></div>` + (sk ? '' : xtra) + offBtns + bothBtn +
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');

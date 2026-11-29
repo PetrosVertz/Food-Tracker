@@ -61,7 +61,7 @@ const RecoveryCore = (() => {
     if(!z || !z.done || z.type === 'W' || z.side === 'R') return 0;
     const E = CFG.effort, rir = isNum(z.rir) ? Math.max(0, Math.round(z.rir)) : (isNum(+z.rir) && z.rir !== '' && z.rir != null ? Math.max(0, Math.round(+z.rir)) : null);
     let e = rir == null ? (z.type === 'F' ? E.fail : 1) : E.rir[Math.min(4, rir)];
-    if(z.type === 'F') e = Math.max(e, E.fail);
+    if(z.type === 'F' || z.fd) e = Math.max(e, E.fail);   // Patch 08: a finished failure drop (fd) is real failure work
     if(z.type === 'D') e *= E.dropSet;
     const reps = repsOf(z, rec); if(reps >= 20) e *= E.lightReps; else if(reps > 0 && reps <= 5) e *= E.heavyReps;
     if(+z.ng > 0) e *= E.negatives;
@@ -96,6 +96,7 @@ const RecoveryCore = (() => {
         Object.entries(mu).forEach(([h, pc]) => { const o = out[h] = out[h] || { load: 0, sets: 0, rirSets: 0, failSets: 0, dropSets: 0, ex: [] };
           o.load += pc / 100 * e;
           if(pc >= 10 && !z.drop){ o.sets++; if(z.rir != null && z.rir !== '') o.rirSets++; if(z.type === 'F' || z.rir === 0) o.failSets++; if(z.type === 'D') o.dropSets++; }
+          if(pc >= 10 && z.drop && z.fd) o.failSets++;   // Patch 08: a finished failure-drop stage counts as a failure set (plain drops still do not)
           if(!o.ex.includes(x.exId)) o.ex.push(x.exId); }); });
     });
     return { heads: out, unknown };
