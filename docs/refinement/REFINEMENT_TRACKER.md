@@ -448,3 +448,5 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Next eligible:** 19 and 20 (need 18), 21 after 19 + 20, 27's engine patch is Patch 27 (not this one); also 11–17 where their own prerequisites are met.
 
 - Owner reply (2026-11-29, verbatim): `no it needs the 0 at the start as well when its single digit , its soppused to be a  lock` (then `clock`) — both timers now draw the first group with two digits like a real clock: 08:15, 00:04, 01:05:09 (`segSvg()` js/ui.js; screen-reader label and the timer values themselves unchanged). `tools/timer-seg-e2e.js` now 23 checks (digit counts for clock, rest timer and hours).
+
+- Owner reply (2026-11-29, verbatim): `the timer looks like its in a pill check it please` — checked in the real app: the small rest-timer frame had a corner radius (10 px) close to half its height, so it read as a pill. Frame is now a rounded rectangle: radius 9 px (workout clock) and 5 px (rest timer), `.segbox` in css/workout.css; prototype page matched. `tools/timer-seg-e2e.js` 23 ok; real-app dark screenshot viewed. Follow-up branch after PR 188 merged.
