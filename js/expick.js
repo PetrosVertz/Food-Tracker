@@ -46,7 +46,7 @@ function pkFit(){ const ov = $('ovExPick'), vv = window.visualViewport; if(!vv |
   ov.style.setProperty('--pkvh', vv.height + 'px'); ov.style.setProperty('--pkvt', vv.offsetTop + 'px'); ov.classList.toggle('kb', vv.height < innerHeight * .8); }
 // exercises already in the workout this picker adds to
 function pkHave(){ const op = id => $(id).classList.contains('open');
-  const l = op('ovTpl') && TP ? TP.exercises : active && op('ovSession') ? active.exercises : [];
+  const l = op('ovHistEdit') && HE ? HE.d.exercises : op('ovTpl') && TP ? TP.exercises : active && op('ovSession') ? active.exercises : [];
   return new Set(l.map(e => e.exId)); }
 // Back / Escape: a search is cleared first, then Select mode ends; otherwise the window closes (ui.js goBack)
 function pkBack(){ if($('exSearch').value){ $('exSearch').value = ''; pkSearch(); return true; } if(PK.selOn){ pkSelEnd(); return true; } return false; }

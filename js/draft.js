@@ -31,12 +31,14 @@ const Draft = (() => {
     ovFAdd: () => FA ? [FA.mode, id_(FA.food), id_(FA.item)].join('/') : '',
     ovSupp: () => SU && SU.id || '',
     ovTpl: () => TP && TP.id || '',
+    ovHistEdit: () => HE && HE.id || '',   // Refinement Patch 10: Edit Past Workout, per workout
     ovCook: () => D ? [D.mode, D.id || ''].join('/') : '',
     ovQuick: () => QA && QA.id || '',
   };
   // what a window keeps in JS rather than in its fields (lists you added to)
   const EXTRA = {
     ovTpl: { get: () => TP && TP.exercises, set: v => { TP.exercises = v; drawTpl(); } },
+    ovHistEdit: { get: () => HE && HE.d.exercises, set: v => { if(HE){ HE.d.exercises = v; drawHistEdit(); } } },
     ovCook: { get: () => D && D.rows, set: v => { D.rows = v; drawRows(); } },
     ovSupp: { get: () => SU && SU.times, set: v => { SU.times = v; drawSupTimes(); } },
     ovForm: { get: () => ({ packs: F.packs, usual: F.usual }), set: v => { F.packs = v.packs; F.usual = v.usual; drawPacks(); } },
