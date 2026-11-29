@@ -183,7 +183,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 34 | 08 | Impl | IMPLEMENTED & VERIFIED (headless) | FD = `fd:true` on a `drop` stage; badge toggles D ⇄ FD; later stages inherit; RECOVERY+ counts finished FD; `tools/drop-fd-e2e.js` | Patch 08 |
 | 35 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Collapse = `body.pillsunk` (css/theme.css ≈1470, set by a scroll listener in js/wire/03-fridge-today.js, cleared only on `hashchange`). Clean tab taps from the collapsed bar already ended correctly in Chromium (reproduced 3 gaps: 0/60/150 ms) so the exact symptom was **not reproduced**. Two real defects found and fixed in `route()` (js/ui.js): (a) a page change with no `hashchange` (same-hash `go()`, direct `route()`) left the bar collapsed; (b) coming back to Today kept the old food-list offset (300 px) while the pills were up. `tools/nav-e2e.js` (fails on old code, passes now) | Owner: confirm on a real phone (safe areas / gestures are not covered) |
 | 36 | 31 | Impl | NOT STARTED | No marquee code found | — |
-| 37 | 25 | Impl | NOT STARTED | — | — |
+| 37 | 25 | Impl | BLOCKED (2026-11-29) | Patch 25 attempted: prerequisite Patch 22 (#6, #46, #47, #48 — Log Food layout / Quick Add) is NOT STARTED in this tracker and not in the repo (no Patch 22 commits). Prerequisites 00–04 are done. No code changed. | Run Patch 22 first, then re-run Patch 25 (the spacing must be set on the new Log Food layout, not the old one) |
 | 38 | 38 | Prototype | NOT STARTED | — | approval |
 | 39 | 42 | — | DEFERRED | Owner: do nothing now (Q38) | reopen only on owner request |
 | 40 | 15 | Gated impl | NOT STARTED | — | layout approval |
