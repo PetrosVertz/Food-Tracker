@@ -24,6 +24,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 09 | 2026-11-29 | `claude/friendly-ptolemy-0n5cr4` | IMPLEMENTED, headless-verified | #8. **Prerequisite 08 NOT STARTED (06 and 07 landed on main during this patch and are merged in)**; restoring does not depend on them (it saves the whole live workout whatever its sets hold), so only 09 was done. One owner check open (auto-end on reopen). Handoff at the end of this file |
 | 10 | 2026-11-29 | `claude/wizardly-hawking-z8bkyw` | IMPLEMENTED, headless-verified | #25. Prerequisites 06, 07, 08, 09 all merged on main (PRs 181–184) before this patch started. Handoff at the end of this file |
 | 12 | 2026-11-29 | `claude/zen-thompson-w23ix7` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #5, #28. Prerequisites 00, 06, 07, 08, 09, 10, 11 all on main (verified in git log and tracker). Handoff at the end of this file |
+| 17 | 2026-11-29 | `claude/brave-hypatia-b08tba` (uncommitted until the owner asks) | PROTOTYPE READY (not shipped) | #18, #45. Prototype only: `docs/prototypes/17-exercise-card-settings.html`. **Prerequisite 13 is NOT STARTED** (see handoff). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -146,7 +147,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 15 | 14 | Prototype | NOT STARTED | — | approval |
 | 16 | 13 | Prototype | NOT STARTED | — | prototype only |
 | 17 | 16 | Impl | NOT STARTED | — | — |
-| 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
+| 18 | 17 | Prototype→Impl | PROTOTYPE READY (not shipped) | `docs/prototypes/17-exercise-card-settings.html`: empty card with every optional control; tap greys it, still shown in settings; second tab shows the resulting active card. Today's `openExSet()` (js/gym.js) is a list of switches and is untouched | Owner approves layout + which controls are optional |
 | 19 | 43 | Prototype | NOT STARTED | — | prototype only |
 | 20 | 04 | Impl | IMPLEMENTED & VERIFIED (headless, synthetic pointer events) | `.pkcard:active` (fired on every touch, even a swipe) replaced by `.pkcard.pr`, set by `pkPress()` (js/expick.js) only 70 ms after pointer-down and dropped on movement > 8 px, scroll or pointercancel; a moved/cancelled pointer never picks (`PK.moved`). Long press + Select mode untouched. Cases 17 | Not tested with a real finger / 120 Hz; owner to try rapid swipes on the phone |
 | 21 | 08 | Impl | IMPLEMENTED & VERIFIED (headless) | Type cycle wire/04 (`data-type`); a set added after a failure set (New Set button, or the set queued when a failure set is ticked) now starts as an F draft; `tools/drop-fd-e2e.js` | Patch 08 |
@@ -173,7 +174,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 42 | 41 | Impl | NOT STARTED | Fixed lime sweatband, `robot()` js/platform/ai.js | — |
 | 43 | 39 | Impl | NOT STARTED | Gym Coach Apply + undo exists; Food Coach edits missing | — |
 | 44 | 15 | Gated impl | NOT STARTED | Reference image bundled | layout approval |
-| 45 | 17 | Prototype→Impl | NOT STARTED | — | approval |
+| 45 | 17 | Prototype→Impl | PROTOTYPE READY (not shipped) | Same file: tap toggles, 450 ms long press explains without toggling, always-on controls shake + explain, global vs per-exercise with Reset To Global, keyboard (Enter/Space, I). Nothing wired to the live card | Owner approval, then production wiring |
 | 46 | 22 | Impl | NOT STARTED | — | — |
 | 47 | 22 | Impl | NOT STARTED | — | — |
 | 48 | 22 | Impl | NOT STARTED | — | — |
@@ -376,3 +377,16 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Tests:** `node tools/muscle-sets-e2e.js` → 19 ok (all new checks); `node tools/check.js` → all checks passed; `node tools/bento-e2e.js` → exit 0; `node tools/check.js --boot --strict` → All checks passed (exit 0, includes muscle-sets, bento, strength, hist-edit, resume e2e). Screenshots checked by eye (home tile and Progress list at 390 × 844).
 **Limitations / owner checks:** real phone not tested; the Weekly | All Time pill is small (22 px visible, its tap area is padded) so please try it with a thumb.
 **Next eligible:** 13, 18, 27 (needs 10), 29, 34, 36, 41 (all prerequisites on main); 12 done.
+
+## Patch 17 handoff (2026-11-29, branch `claude/brave-hypatia-b08tba`)
+
+**ID 18 and ID 45:** PROTOTYPE READY. Not shipped, not wired into the app. Owner text unchanged in `ORIGINAL_NOTES.md`; Q11 and Q12 ("Agree with recommendation") applied.
+**What the owner can open:** `docs/prototypes/17-exercise-card-settings.html` (double-click it in a browser; on a phone, open it from the repo or any local server). It uses only its own storage key `proto17`; it never touches the app's saved data. No file under `js/`, `css/`, `sw.js`, `index.html` was changed.
+**What it shows:** (1) *Settings Preview* tab: one empty Bench Press card with all 13 optional controls (Rank Badge, Sore Muscle Warning, L | R, Form, Swap, Leaderboard Attempt, Suggestion Line, Warm-Up / Drop / Failure markers, Half Reps, Negatives, Reps In Reserve). Tap one: it greys out with a small "Off" tag and stays on the card so it can be switched back. Hold it for 450 ms: a small bubble says what it does; the tap does not fire afterwards, and moving the finger cancels. (2) The 7 always-on controls (set number, kg, reps, tick, New Set, End Exercise, gear) have a grey dot; tapping or holding them shakes them and explains they cannot be switched off. (3) *Active Workout Card* tab: the same card as a workout would show it, with off controls gone. (4) *All Exercises / This Exercise* (Bench Press, Back Squat): the second saves an override for that exercise only, everything else follows the global choice, *Reset To Global* removes the override. Controls the app keeps shared (Rank Badge, Leaderboard Attempt, Suggestion Line) are global only, as today. (5) A grey note under the card shows that logged values for hidden controls are kept.
+**Simulated:** the exercises, rank / sore / suggestion text, and the haptic (vibrates only where the phone allows). Real behaviour proposed: the tap / long-press / reset / inherit logic.
+**Mapping to the real app (for the approved build):** reuse `settings.gx` and `settings.gxEx[exId]` with `gOn()`, `setGx()`, `GX_EACH` in js/gym.js (the same keys: rank, uniPill, formPill, swapPill, lbAtt, warnSore, tips, uniBoth, half, neg, rir; markers via `hideM`). No schema change is needed, so old backups import unchanged. The prototype's "default on" list differs from today's `GX_DEF` (today half, neg, RIR, tips, sore warning, leaderboard are off): production keeps today's defaults.
+**Tests:** `node /tmp/claude-0/p17.js` (throwaway Playwright script, not added to the repo) 24 checks at 390 and 320 px wide, exit 0: tap on/off, long press explains without toggling, always-on controls stay, live tab hides off controls and keeps kg / End Exercise, per-exercise override and inheritance, reset, reload persistence, keyboard, no sideways scroll, no console errors. `node tools/check.js` → all checks passed (no app code changed; `--boot --strict` not run for the same reason).
+**Prerequisites:** 06, 07, 08 landed on main (set memory, L | R memory, failure / drop state) and the switches they added are the ones above. **Patch 13 (layout sandbox) has no tracker entry and no code in the repo (NOT STARTED).** 17's prototype does not use it, so the work went ahead; flagged because the dispatch lists it as required. Prototype-only, so the gap does not block the approval step.
+**Limitations / owner checks:** not tried on a real phone (long-press feel, haptics). The two screenshots were checked in headless Chromium only.
+**Owner decisions needed before production:** (1) Is the list of 13 optional and 7 always-on controls right? (2) Reset To Global for all exercises at once too? (3) Should today's section list (Buttons, Sets, Alerts) stay as a second way in or be replaced by this card? Not building anything until you approve.
+**Next eligible:** none newly unlocked by 17 (it is a prototype until approved). Still eligible: 13, 18, 27, 29, 34, 36, 41.
