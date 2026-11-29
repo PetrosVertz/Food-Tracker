@@ -196,7 +196,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 75 | 30 | Impl | NOT STARTED | `js/gym-share.js` | — |
 | 76 | 29 | Impl | NOT STARTED | — | — |
 
-Count: 67 NOT STARTED (2 of them audited), 8 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #7, #9, #35, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
+Count: 65 NOT STARTED (2 of them audited), 10 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #7, #9, #35, #53, #55, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
 
 ## Patch 00 handoff
 
