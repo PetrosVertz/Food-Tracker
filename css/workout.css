@@ -640,10 +640,15 @@ body.inses .coachbub{display:none!important}
 #ovWkQR .sback{position:absolute!important;top:calc(env(safe-area-inset-top) + var(--topgap) + 10px)!important;left:10px!important;margin:0!important;color:var(--qr-ink)!important;background:none!important}
 /* Patch 18 (#24, #27): the QR is bare in the tile's top right; the memory-card icon is centred on the tile; Delete in the editor fills while held */
 #gTplV .card[data-tp]{position:relative;align-items:center}
-#gTplV .card[data-tp] .body{padding-right:30px;min-width:0}
+#gTplV .card[data-tp] .body{padding-right:52px;min-width:0}
+#gTplV .card[data-tp]{min-height:96px}
 #gTplV .ficon.svic{align-self:center;display:flex;align-items:center;justify-content:center;margin:0}
-.tpqr{position:absolute;top:6px;right:6px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tpqr{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tpqr:active{opacity:.6}
+/* Patch 20: muscle groups under the exercise count, a dot in the app's group colour + the name in normal text (readable in Light mode) */
+.tpmg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:var(--fs-label);color:var(--t-text)}
+.tpmg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tpmg i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
 #ovWkScan .wscam .frame{left:22%;right:22%;top:14%;bottom:14%}
 #ovWkScan #wsPhotoBtn{width:100%;margin-top:10px}
 
