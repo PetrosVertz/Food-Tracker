@@ -465,3 +465,5 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 - **Saved data:** none changed. Rollback = revert the commit.
 - **Tests:** `node tools/tpl-del-e2e.js` → 30 ok; `node tools/check.js --boot --strict` → exit 0, "All checks passed." (47 ok lines). Real app screenshots at 390 px, dark + light, looked at. Not tested on a real phone.
 - **Limitations:** 18 px (planner picker) shows the drawing only as a rough shape; groups wrap onto several lines for full-body workouts; Greek group names come from `GROUPS` (not visually checked).
+
+**Patch 20 follow-up (owner, same day):** the header QR icon (`#gScanBtn`, index.html) now carries a small accent circle with a plus at its bottom-right corner, to show that QRs are added from the top right. The QR drawing is scaled to 80% so its marks stay intact and the badge sits just outside it (accent fill, `--t-on` plus). Accessible name, click handler and 44 px hit area unchanged. `node tools/tpl-del-e2e.js` → 30 ok; `node tools/check.js --boot --strict` → exit 0. Looked at in headless Chromium at 390 px only.
