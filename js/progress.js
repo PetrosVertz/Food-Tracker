@@ -3,13 +3,15 @@
 //
 // Strength by Muscle (Refinements #7): one row per muscle with a trend line, from your estimated one rep max (e1rm).
 // A muscle gets ONE reading per workout that trained it: each exercise working it (mu share >= SBM_MIN_SHARE) is compared with
-// its own previous workout (best e1rm of its main sets: no warm-ups, drop sets or the other side of L/R), and the muscle's
-// estimate moves by the share-weighted average of those changes. An exercise done for the first time only sets its own
-// starting point, so a new exercise blends in and never makes the line jump. The first reading is fixed (index 1, in kg the
-// share-weighted e1rm of that first workout), so the % (latest vs first) never moves when you add exercises.
-// The colour is what is happening NOW: the estimate today vs SBM_WINDOW_DAYS ago, green / red past SBM_MIN_STEP_KG, else gray;
+// its own previous workout (best e1rm of its main sets: completed only, no warm-ups, drop sets, skipped sides or the other side of L/R),
+// and the muscle's line moves by the share-weighted average of those changes. An exercise done for the first time only sets its own
+// starting point, so a new exercise blends in and never makes the line jump. The first reading is 1 and the % is latest vs first.
+// Refinement patch 11 (#29): the line is a RELATIVE index only. There is no per-muscle kg: the old one was the share-weighted
+// whole-lift e1rm (a pulldown or chin-up with body weight counted as "biceps kg", e.g. 109 kg), so it was removed at the source and
+// nothing can show it or pass it on. A replacement strength metric is the owner's decision (Q30), not built here.
+// The colour is what is happening NOW: the line today vs SBM_WINDOW_DAYS ago, green / red past SBM_MIN_STEP (relative), else gray;
 // gray too when the muscle was not trained in that window (not training is not getting weaker).
-const SBM_WINDOW_DAYS = 14, SBM_MIN_STEP_KG = 0.5, SBM_MIN_SHARE = 15;
+const SBM_WINDOW_DAYS = 14, SBM_MIN_STEP = 0.01, SBM_MIN_SHARE = 15;
 const SBM = { key: null };   // the muscle open in the bigger chart
 
 // the rows: the app's muscle groups, with Arms and Core split into their own muscles (biceps, triceps, forearms, abs, obliques)
@@ -24,11 +26,11 @@ function sbmSeries(heads){
     let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id)));
       if(e1 > 0){ n++; (byT[h.start] = byT[h.start] || []).push({ id, e1, share }); } });
     if(n) ex.push({ id, share }); });
-  const prev = {}, pts = []; let idx = null, base = 0;
+  const prev = {}, pts = []; let idx = null;
   Object.keys(byT).sort().forEach(tk => { const row = byT[tk]; let ws = 0, ls = 0;
     row.forEach(r => { if(prev[r.id]){ ws += r.share; ls += r.share * Math.log(r.e1 / prev[r.id]); } });
-    if(idx === null){ idx = 1; base = row.reduce((a, r) => a + r.e1 * r.share, 0) / row.reduce((a, r) => a + r.share, 0); pts.push({ t: tk, kg: base }); }
-    else if(ws){ idx *= Math.exp(ls / ws); pts.push({ t: tk, kg: base * idx }); }
+    if(idx === null){ idx = 1; pts.push({ t: tk, v: idx }); }
+    else if(ws){ idx *= Math.exp(ls / ws); pts.push({ t: tk, v: idx }); }
     row.forEach(r => { prev[r.id] = r.e1; }); });
   const lastT = Object.keys(byT).sort().pop() || null;
   return { pts, ex: ex.sort((a, b) => b.share - a.share), lastT };
@@ -37,19 +39,19 @@ function sbmStat(m){
   const s = sbmSeries(m.heads); if(!s.ex.length) return null;
   const p = s.pts, out = { ...m, ...s, name: ML(m.key) }; if(p.length < 2) return out;
   const now = Date.now(), win = SBM_WINDOW_DAYS * 864e5, last = p[p.length - 1];
-  out.pct = (last.kg / p[0].kg - 1) * 100;
+  out.pct = (last.v / p[0].v - 1) * 100;
   const then = p.filter(x => new Date(x.t).getTime() <= now - win).pop() || p[0];
-  const d = last.kg - then.kg, fresh = now - new Date(s.lastT).getTime() <= win;
-  out.dir = !fresh ? 'flat' : d >= SBM_MIN_STEP_KG ? 'up' : d <= -SBM_MIN_STEP_KG ? 'down' : 'flat';
+  const d = last.v / then.v - 1, fresh = now - new Date(s.lastT).getTime() <= win;
+  out.dir = !fresh ? 'flat' : d >= SBM_MIN_STEP ? 'up' : d <= -SBM_MIN_STEP ? 'down' : 'flat';
   return out;
 }
 // one decimal under 10 %, whole numbers from 10 %; always a sign
 const sbmPct = p => { const a = Math.abs(p), v = a < 10 ? Math.round(a * 10) / 10 : Math.round(a); return `${p < 0 && v ? '−' : '+'}${fmt(v)}%`; };
 // a smooth curve (Catmull-Rom as cubic Béziers) through the points, no dots, no axes
 function sbmPath(p, W, H, pad){
-  const t0 = new Date(p[0].t).getTime(), t1 = new Date(p[p.length - 1].t).getTime(), ks = p.map(x => x.kg);
-  let lo = Math.min(...ks), hi = Math.max(...ks); if(hi - lo < 1e-6){ lo -= 1; hi += 1; }
-  const P = p.map(x => [pad + (W - 2 * pad) * (t1 > t0 ? (new Date(x.t).getTime() - t0) / (t1 - t0) : .5), pad + (H - 2 * pad) * (1 - (x.kg - lo) / (hi - lo))]);
+  const t0 = new Date(p[0].t).getTime(), t1 = new Date(p[p.length - 1].t).getTime(), ks = p.map(x => x.v);
+  let lo = Math.min(...ks), hi = Math.max(...ks); if(hi - lo < 1e-6){ lo -= .01; hi += .01; }
+  const P = p.map(x => [pad + (W - 2 * pad) * (t1 > t0 ? (new Date(x.t).getTime() - t0) / (t1 - t0) : .5), pad + (H - 2 * pad) * (1 - (x.v - lo) / (hi - lo))]);
   let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
   for(let i = 0; i < P.length - 1; i++){ const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], e = P[i + 2] || c;
     d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)},${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)},${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`; }
@@ -68,11 +70,11 @@ function openSbm(key){
   const m = sbmMuscles().find(x => x.key === key), st = m && sbmStat(m); if(!st || st.pct === undefined) return; SBM.key = key;
   const W = 340, H = 170, L = 38, B = 22, T = 10, pa = sbmPath(st.pts, W - L, H - B - T, 6), loc = lang === 'el' ? 'el-GR' : 'en-GB';
   const yv = v => T + 6 + (H - B - T - 12) * (1 - (v - pa.lo) / (pa.hi - pa.lo));
-  const ticks = [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].map(v => `<text x="${L - 6}" y="${(yv(v) + 4).toFixed(1)}" text-anchor="end">${fmt(Math.round(bwOut(v)))}</text><line x1="${L}" x2="${W}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const ticks = [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].map(v => `<text x="${L - 6}" y="${(yv(v) + 4).toFixed(1)}" text-anchor="end">${sbmPct((v - 1) * 100)}</text><line x1="${L}" x2="${W}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`).join('');
   const P = pa.P, xi = [...new Set([0, Math.round((P.length - 1) / 2), P.length - 1])];
   const xl = xi.map(i => `<text x="${(L + P[i][0]).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : i === P.length - 1 ? 'end' : 'middle'}">${esc(new Date(st.pts[i].t).toLocaleDateString(loc, { day: 'numeric', month: 'short' }))}</text>`).join('');
   $('sbmT').textContent = st.name;
-  $('sbmBody').innerHTML = `<div class="sbmbig ${st.dir}"><div class="sbmhead"><span><b>${fmt(Math.round(bwOut(st.pts[st.pts.length - 1].kg)))} ${bwU()}</b><small>${t('sbmEst')}</small></span><b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b></div>
+  $('sbmBody').innerHTML = `<div class="sbmbig ${st.dir}"><div class="sbmhead"><span><b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b><small>${t('sbmSince')}</small></span></div>
     <svg class="wtchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(st.name)}">${ticks}<g transform="translate(${L} ${T})"><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>${xl}</svg></div>
     <h3 class="sect">${t('sbmFeeds')}</h3><div class="sbmex">${st.ex.map(x => `<div class="sbmexr"><span>${esc(exName(x.id))}</span><small>${Math.round(x.share)}%</small></div>`).join('')}</div>
     <p class="hint">${t('sbmHow')}</p>`;
