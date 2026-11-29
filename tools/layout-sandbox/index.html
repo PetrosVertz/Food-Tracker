@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Active Exercise Layout Sandbox</title>
+<style>
+:root{--bg:#0e0f12;--panel:#17191e;--line:#2a2d35;--text:#eceef2;--mute:#9aa0ac;--acc:#7cc4ff;--ok:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;height:100vh;display:grid;grid-template-columns:260px 1fr 340px;overflow:hidden}
+aside{background:var(--panel);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+aside.left{border-right:1px solid var(--line)}aside.right{border-left:1px solid var(--line)}
+h1{font-size:15px;margin:0}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 6px}
+label{display:flex;align-items:center;gap:8px;margin:3px 0}
+select,button,input,textarea{font:inherit;color:var(--text);background:#22252c;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#04121f;border-color:var(--acc);font-weight:600}
+button.row{display:block;width:100%;text-align:left;margin:3px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mute{color:var(--mute);font-size:12px}.warn{color:var(--warn)}
+main{position:relative;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:16px;background:repeating-conic-gradient(#14161a 0 25%,#101216 0 50%) 0 0/24px 24px}
+#frame{position:relative;transform-origin:0 0;flex:none;box-shadow:0 0 0 2px #333,0 10px 40px #000a;border-radius:28px;overflow:hidden;background:#000}
+#frame iframe{border:0;display:block;background:#000}
+.safe{position:absolute;left:0;right:0;pointer-events:none;background:repeating-linear-gradient(45deg,#ff3b3040 0 6px,#ff3b3018 6px 12px);border:0 dashed #ff6b60;z-index:5;display:none}
+.safe.top{top:0;border-bottom-width:1px}.safe.bot{bottom:0;border-top-width:1px}
+.safe span{position:absolute;left:6px;font-size:10px;color:#ffb3ad;top:2px}
+.on-safe .safe{display:block}
+.num{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 6px;align-items:center}.num input{width:100%}
+#list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+#list button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:3px 6px;font-size:12px;text-align:left}
+#list button.sel{background:#243447}#list button.mod::after{content:"●";color:var(--ok);margin-left:6px}
+textarea{width:100%;height:150px;font:11px/1.35 ui-monospace,Menlo,monospace;resize:vertical;white-space:pre}
+#err{display:none;position:fixed;inset:0;background:#000d;z-index:99;align-items:center;justify-content:center;padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<div id="err"><div><h1>Local use only</h1><p>This sandbox clears the demo data of the app it opens, so it refuses to run anywhere except on your own computer.<br>Start it with <code>node tools/layout-sandbox/serve.js</code> and open the address it prints.</p></div></div>
+
+<aside class="left">
+  <h1>Active Exercise Layout Sandbox</h1>
+  <div class="mute">Design tool only. It opens the real active-workout screen with made-up data, on its own local address. Your real saved data and the live app layout are never touched.</div>
+  <section><h2>Screen state</h2><div id="scen"></div></section>
+  <section><h2>Phone size</h2><select id="dev" style="width:100%"></select>
+    <label>Language <select id="lang"><option value="en">English</option><option value="el">Greek</option></select></label>
+    <label><input type="checkbox" id="safeT"> Show safe-area bands <span class="mute">(drawing only)</span></label>
+    <label>Zoom <select id="zoom"><option value="fit">Fit</option><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label></section>
+  <section><h2>Mode</h2>
+    <div class="grid2"><button id="mEdit" class="on">Edit</button><button id="mPlay">Use App</button></div>
+    <div class="mute">Edit: drag a control, use the 8 handles to resize. Use App: taps work as normal (tick sets, start the hold timer, swipe).</div></section>
+  <section><h2>Snapping</h2>
+    <label><input type="checkbox" id="snapEl" checked> Snap to other controls &amp; screen edges</label>
+    <label><input type="checkbox" id="snapGrid"> Snap to <select id="gridN"><option>2</option><option selected>4</option><option>8</option></select> px grid</label>
+    <label><input type="checkbox" id="outl" checked> Outline every movable control</label>
+    <label><input type="checkbox" id="free" checked> Free placement <span class="mute">(a control may leave its card; the card grows instead of scrolling inside)</span></label>
+    <div class="mute">Hold Alt while dragging to turn snapping off. Shift on a corner keeps the shape.</div></section>
+  <section><h2>Layout</h2>
+    <div class="grid2"><button id="undo">Undo</button><button id="reset">Reset All</button></div>
+    <div class="mute" style="margin-top:6px">Arrow keys nudge 1 px (Shift 10 px). Layout is remembered in this sandbox only.</div></section>
+</aside>
+
+<main id="stage"><div id="frame"><iframe id="fr" title="Active exercise screen"></iframe>
+  <div class="safe top"><span>Top safe area</span></div><div class="safe bot"><span style="top:auto;bottom:2px">Bottom safe area / home bar</span></div></div></main>
+
+<aside class="right">
+  <section><h2>Selected control</h2><div id="selName" class="mute">Nothing selected. Tap a control on the screen.</div>
+    <div class="num" style="margin-top:6px"><span>X</span><input id="nx" type="number" step="1"><span>Y</span><input id="ny" type="number" step="1">
+      <span>W</span><input id="nw" type="number" step="1" min="4"><span>H</span><input id="nh" type="number" step="1" min="4"></div>
+    <label><input type="checkbox" id="lock"> Keep shape when typing W or H</label>
+    <div class="grid2" style="margin-top:6px"><button id="parent">Select Parent</button><button id="child">Select Child</button><button id="resetOne" style="grid-column:1/3">Reset This</button></div></section>
+  <section><h2>All controls on screen</h2><div id="list"></div></section>
+  <section><h2>Export</h2>
+    <div class="grid2"><button id="cp">Copy Spec</button><button id="dl">Download</button></div>
+    <textarea id="out" readonly></textarea>
+    <h2 style="margin-top:8px">Plain words</h2><textarea id="words" readonly style="height:110px"></textarea>
+    <h2 style="margin-top:8px">Import a spec</h2><textarea id="inp" placeholder="Paste an exported spec here" style="height:70px"></textarea>
+    <button id="imp" style="margin-top:6px">Apply Pasted Spec</button><div id="impMsg" class="mute"></div></section>
+</aside>
+<script src="sandbox.js"></script>
+</body>
+</html>
