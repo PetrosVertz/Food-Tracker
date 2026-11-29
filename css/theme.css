@@ -1509,7 +1509,8 @@ body.pillsunk .rail{transform:translateX(-50%) translateY(8px) scale(.78);transi
 /* the foods slide up BEHIND the title: a thin, soft blur band right under it that fades out downwards, plus a short fade on the list's top edge */
 #pgToday.pinned #dEatenFold>summary{position:relative;z-index:3}
 #pgToday.pinned #dEatenFold>summary::before{content:'';position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(#000,#0000);mask-image:linear-gradient(#000,#0000)}
-#pgToday.pinned #dScroll{top:calc(var(--sumh,56px) - 14px);padding-top:14px;-webkit-mask-image:linear-gradient(#0000 0,#000 26px);mask-image:linear-gradient(#0000 0,#000 26px)}
+/* Patch 25 (#37): the first card (Fill My Macros suggestion or logged food) starts exactly where the top fade ends (--dfade), so it is never inside the blur; the scroller itself stays where it was */
+#pgToday.pinned #dScroll{--dfade:26px;top:calc(var(--sumh,56px) - 14px);padding-top:var(--dfade);-webkit-mask-image:linear-gradient(#0000 0,#000 var(--dfade));mask-image:linear-gradient(#0000 0,#000 var(--dfade))}
 @media (prefers-reduced-motion: reduce){ .fmpill,.fmpill .fmt{transition:none} }
 
 /* ======================= 0.8 (24 Nov): pop-ups drop in from the top ======================= */

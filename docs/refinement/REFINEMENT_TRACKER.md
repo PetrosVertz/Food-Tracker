@@ -31,6 +31,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 19 | 2026-11-29 | `claude/relaxed-allen-2pqnyw` | IMPLEMENTED, headless-verified | #58. Prerequisite 18 merged (PR 190/191), 10 merged. Handoff at the end of the Patch 18 handoff |
 | 20 | 2026-11-29 | `claude/ecstatic-noether-yjioxw` | PROTOTYPE APPROVED, then built on owner's 'do the changes' | #59. Prerequisite 18 on main. Handoff at the end of this file |
 | 22 | 2026-11-29 | `claude/laughing-brown-ofxi4d` | IMPLEMENTED, headless-verified | #46 #47 #48 done, #6 in progress (closes after 23, 24). Q21 + Q22 applied. Handoff at the end of this file |
+| 25 | 2026-11-29 | `claude/inspiring-clarke-ki9iqc` | IMPLEMENTED, headless-verified | #37. Prerequisites 01, 02, 03, 04, 22 on main. Handoff at the end of this file |
 | 21 | 2026-11-29 | `claude/jolly-galileo-an31jz` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #60 (row part already built in Patch 20, re-verified at 320 px), #61. Prerequisites 01, 02, 18, 19, 20 all present in the repo (02 has no merge line in this tracker but its code is on main). Handoff at the end of this file |
 
 
@@ -184,7 +185,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 34 | 08 | Impl | IMPLEMENTED & VERIFIED (headless) | FD = `fd:true` on a `drop` stage; badge toggles D ⇄ FD; later stages inherit; RECOVERY+ counts finished FD; `tools/drop-fd-e2e.js` | Patch 08 |
 | 35 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Collapse = `body.pillsunk` (css/theme.css ≈1470, set by a scroll listener in js/wire/03-fridge-today.js, cleared only on `hashchange`). Clean tab taps from the collapsed bar already ended correctly in Chromium (reproduced 3 gaps: 0/60/150 ms) so the exact symptom was **not reproduced**. Two real defects found and fixed in `route()` (js/ui.js): (a) a page change with no `hashchange` (same-hash `go()`, direct `route()`) left the bar collapsed; (b) coming back to Today kept the old food-list offset (300 px) while the pills were up. `tools/nav-e2e.js` (fails on old code, passes now) | Owner: confirm on a real phone (safe areas / gestures are not covered) |
 | 36 | 31 | Impl | NOT STARTED | No marquee code found | — |
-| 37 | 25 | Impl | BLOCKED (2026-11-29) | Patch 25 attempted: prerequisite Patch 22 (#6, #46, #47, #48 — Log Food layout / Quick Add) is NOT STARTED in this tracker and not in the repo (no Patch 22 commits). Prerequisites 00–04 are done. No code changed. | Run Patch 22 first, then re-run Patch 25 (the spacing must be set on the new Log Food layout, not the old one) |
+| 37 | 25 | Impl | IMPLEMENTED & VERIFIED (headless) | Root cause reproduced: Today's pinned food list (`#pgToday.pinned #dScroll`, css/theme.css) had 14 px top padding but a 26 px soft fade, so the first card (a Fill My Macros suggestion, or the first logged food when there are no suggestions) sat inside the fade. Padding and fade now share one value (`--dfade`, 26 px): first card starts 12 px lower, exactly where the fade ends; scroller position, bottom padding / safe area unchanged. `tools/food-inset-e2e.js` (fails on old code: gap 14 < 26) | Real-phone check; at 320×568 the list is not pinned (no fade) so nothing changed there |
 | 38 | 38 | Prototype | NOT STARTED | — | approval |
 | 39 | 42 | — | DEFERRED | Owner: do nothing now (Q38) | reopen only on owner request |
 | 40 | 15 | Gated impl | NOT STARTED | — | layout approval |
@@ -503,3 +504,14 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Tests:** `node tools/lib-sections-e2e.js` → all ok (0/1/3/10 entries each, long list, scroll collapse/return, all records reachable, tab switch, 320 px). `node tools/tpl-del-e2e.js` → 30 ok. `node tools/check.js --boot --strict` → exit 0, "All checks passed." (after the last change). Real-app screenshots at 390 px looked at.
 **Limitations:** not tested on a real phone / 120 Hz; headless uses programmatic scrolling, not a finger. Saved window height depends on row height, so with long muscle lists it can be taller than 3 x 96 px. Owner changed the layout twice mid-session (equal height above the nav bar, then 3 templates); the final rule is "Saved = 3 full rows, page scrolls to Past".
 **Newly eligible:** none directly unblocked by 21 alone; check Patch 22 (needs 03, 04) and the rest of the roadmap table.
+
+## Patch 25 handoff (2026-11-29, branch `claude/inspiring-clarke-ki9iqc`)
+
+**ID:** 37 IMPLEMENTED & VERIFIED (headless). Owner text unchanged in `ORIGINAL_NOTES.md`.
+**Prerequisites:** 00, 01, 02, 03, 04, 22 all on main (Patch 22 merged in as PR 197; first attempt earlier today was stopped because 22 was not there yet).
+**Before → after:** Before: on Today the first card under the Logged Foods title (a Fill My Macros suggestion, or the first logged food) started 14 px into a 26 px blur fade, so its top looked washed out. After: it starts 26 px in, exactly where the fade ends, fully readable and tappable. About 12 px lower, no more.
+**Changed files:** `css/theme.css` (one rule: `#pgToday.pinned #dScroll`, shared `--dfade`), `tools/food-inset-e2e.js` (new, also run by `check.js --boot`), `tools/check.js` (registers it), `docs/architecture/test-map.md`. No saved data touched.
+**Live call path:** the same `#dScroll` holds `#planShow` (`renderPlan()` suggestions) and `#dLog` (logged foods), so one rule covers both lists.
+**Tests:** `node tools/food-inset-e2e.js` 16 ok (390 dark + light: suggestion list, logged list, empty state, scrolled to the end; fails on the old CSS). `node tools/nav-e2e.js` and `node tools/logfood-e2e.js` pass (neighbouring consumers). Screenshot at 390 px checked. `node tools/check.js --boot --strict`: All checks passed (includes the new inset test, 17 cases).
+**Limitations:** headless only, not a real phone. Food Coach's own greyed suggestion cards and the Log Food window are different lists and were not changed. Fill My Macros suggestion behaviour itself is Patch 26.
+**Next eligible:** 26 (check its own prerequisites), 23 (needs 22). 24 still needs 23.
