@@ -1420,7 +1420,7 @@ section.page>header .hbtns{align-items:center}
 #pgToday.pinned #dScroll{position:absolute;left:0;right:0;top:var(--sumh,44px);bottom:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 /* scrolling the foods down tucks Log Food and the coach button into the bar; scrolling up or touching elsewhere brings them back */
 :is(#fab,#fab2,.coachpill){transition:transform .32s cubic-bezier(.34,1.56,.64,1),opacity .15s,translate .3s cubic-bezier(.4,0,.2,1)}
-body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost){translate:0 110px;opacity:0!important;pointer-events:none}
+body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 110px;opacity:0!important;pointer-events:none}
 @media (prefers-reduced-motion: reduce){ :is(#fab,#fab2,.coachpill){transition:none} }
 /* a slimmer hero card */
 #pgToday .macrocard{padding:var(--s3) var(--s4)!important;margin-top:var(--s2)}
@@ -1465,7 +1465,7 @@ html.appbg *,html.appbg *::before,html.appbg *::after,.offscr,.offscr *{animatio
 #pgToday.pinned #dScroll{top:var(--sumh,36px);padding-top:2px;-webkit-mask-image:linear-gradient(#0000 0,#000 3px);mask-image:linear-gradient(#0000 0,#000 6px)}
 /* the pills slide down INTO the navigation bar (they are layered behind it) and fade out as they reach it; coming back they rise out of the bar with the same spring */
 :is(#fab,#fab2,.coachpill){transition:translate .42s cubic-bezier(.34,1.56,.64,1),opacity .12s .05s}
-body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost){translate:0 62px;opacity:0;pointer-events:none;transition:translate .36s cubic-bezier(.4,0,.2,1),opacity .14s .18s}
+body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 62px;opacity:0;pointer-events:none;transition:translate .36s cubic-bezier(.4,0,.2,1),opacity .14s .18s}
 @media (prefers-reduced-motion: reduce){ :is(#fab,#fab2,.coachpill){transition:none!important} }
 
 /* the planned workout in the Start Workout list (Advanced Week Planner): a gold star on the right */
@@ -1627,6 +1627,11 @@ body.pairtight .fab{padding-left:var(--s3)!important;padding-right:var(--s3)!imp
 .coachpill.cpmini{padding:0;width:44px;justify-content:center;gap:0}
 .coachpill.cpmini .cpl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
+/* Patch 05 (#3): with the bottom bar collapsed the Food Coach pill's slot is hidden, so the drag shows a thin outline of the real pill there (above the bar); it brightens when you can let go */
+.coachpill.cghost.sunk{background:transparent;box-shadow:none;border:1.5px solid color-mix(in srgb,var(--t-accent-ink,var(--t-accent)) 55%,transparent);opacity:.9}
+.coachpill.cghost.sunk>*{opacity:.4}
+.coachpill.cghost.sunk.hot{border-color:var(--t-accent-ink,var(--t-accent));box-shadow:0 0 0 4px color-mix(in srgb,var(--t-accent) 22%,transparent);transform:scale(1.04)}
+.coachpill.cghost.sunk.hot>*{opacity:.7}
 /* ======================= Refinement Patch 02 (#26, #62): fixed page chrome =======================
    One shared pattern for every page: the title row, the section carousel (.pcar) and, in the Week Planner, the Advanced switch stay where they are; only the
    content scrolls behind them. Each fixed piece is sticky inside the page's own scroller (section.page, layout.css) and sits on a solid page-coloured band
