@@ -85,9 +85,9 @@ h1{font-size:22px;margin:0 0 4px}
 
 /* song name + faint artist; a name too long for the space scrolls sideways in a loop */
 /* song title runs the full width above the artist AND the buttons; it scrolls only when longer than all of that */
-.mright{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-right:14px}
+.mright{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:3px;padding:9px 14px 0 0}
 .mrow{display:flex;align-items:center;gap:8px;min-width:0}
-.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;margin-right:var(--btnw,140px)}
 .mtitle,.mtext{transition:opacity .18s,transform .22s}
 .mq{overflow:hidden;white-space:nowrap}
 .mq .mqi{overflow:hidden;text-overflow:ellipsis}
@@ -98,12 +98,13 @@ h1{font-size:22px;margin:0 0 4px}
 .mq.run .mqi span+span{display:inline}
 .hslot:not(.media) .mq.run .mqi{animation-play-state:paused}
 @keyframes mq{0%,10%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-.mtitle{font-size:15px;font-weight:700}
+.mtitle{font-size:15px;font-weight:700;line-height:18px}
 .slanted .mtitle{font-style:italic;font-weight:800;letter-spacing:-.005em}
 .mart{font-size:12.5px;color:var(--t-muted)}
 .swap .mtitle,.swap .mtext{opacity:0;transform:translateY(6px)}
 
-.mctl{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px}
+/* the buttons sit exactly in the vertical middle of the pill; the title runs above their icons */
+.mctl{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;align-items:center}
 .mbtns{display:flex;align-items:center;gap:2px}
 .mb{width:42px;height:42px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s}
 .mb:active{transform:scale(.88);background:color-mix(in srgb,var(--t-text) 10%,transparent)}
@@ -156,6 +157,7 @@ h1{font-size:22px;margin:0 0 4px}
   .mpill{gap:6px}
   .disc{flex-basis:62px;width:62px;height:62px}
   .mbtns{gap:0}.mb{width:32px}.mb.pp{width:38px;height:42px}
+  .mtext{--btnw:110px}
   .mtitle{font-size:14px}
 }
 .caption{max-width:390px;margin:10px auto 0;font-size:12.5px;color:var(--t-muted);text-align:center;line-height:1.4;min-height:36px}
