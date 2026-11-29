@@ -698,6 +698,7 @@ Object.assign(S, {
 Object.assign(S, {
   wqShowL: ['Show QR Code', 'Εμφάνιση Κωδικού QR'],
   wqHint: ['Turn your screen brightness up so it scans easily.', 'Ανέβασε τη φωτεινότητα της οθόνης για να σκανάρεται εύκολα.'],
+  tplHoldDel: ['Hold to Delete', 'Κράτα για Διαγραφή'],
   wsT: ['Scan a Workout', 'Σκανάρισμα Προπόνησης'],
   wsSub: ['Point the camera at the workout QR code on the other phone.', 'Στρέψε την κάμερα στον κωδικό QR της προπόνησης στο άλλο κινητό.'],
   wsPhoto: ['Choose a Photo', 'Επιλογή Φωτογραφίας'],
