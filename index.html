@@ -715,8 +715,9 @@
   <button class="btn" type="button" id="wsPhotoBtn" data-t="wsPhoto"></button>
   <input type="file" id="wsPhoto" accept="image/*" class="hide">
 </div></div>
-<div class="overlay" id="ovTpl"><div class="sheet tall">
-  <h2 id="tpTitle"></h2>
+<div class="overlay" id="ovTpl"><div class="sheet tall tpsheet">
+  <div class="tphead"><button class="backarrow" type="button" data-close data-ta="back" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tpTitle"></h2></div>
+  <p class="hint tpkgnote" id="tpKgNote" data-t="tpKgNote"></p>
   <label for="tpName" data-t="workoutName"></label>
   <input id="tpName" autocomplete="off" data-tp="tpNamePh">
   <label data-t="workoutType" class="hide"></label>
@@ -726,8 +727,7 @@
   <div id="tpList"></div>
   <button class="btn" id="tpAdd" style="width:100%;margin-top:8px"><span class="tpaddi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b data-t="addExercise"></b></button>
   <div class="actions">
-    <button class="btn small danger hide" id="tpDel" data-t="tplHoldDel"></button>
-    <button class="btn" data-close data-t="cancel"></button>
+    <button class="pillbtn danger hide" id="tpDel" type="button"><span data-t="tplHoldDel"></span></button>
     <button class="btn primary" id="tpSave" data-t="save"></button>
   </div>
 </div></div>

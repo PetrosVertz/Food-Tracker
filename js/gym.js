@@ -1144,13 +1144,15 @@ function restFit(svg){
 function drawTpl(){
   $('tpTypeShow').innerHTML = `<b>${typeLabel_(TP.type)}</b> <button class="linkbtn" id="tpTypeChg">${t('typeChange')}</button>`;
   normalizeSS(TP.exercises);
+  $('tpKgNote').classList.toggle('hide', !TP.exercises.some(e => !isCardio(e.exId)));   // Patch 19 (#58): said once under the title, not on every card
+  const stp = (k, lab, mid) => `<div class="tps"><small>${lab}</small><div class="stepper pillstep"><button data-${k}d aria-label="${t('gMinusL')}">−</button>${mid}<button data-${k}u aria-label="${t('gPlusL')}">${svgIcon('plus', 16, 2.2)}</button></div></div>`;
   $('tpList').innerHTML = TP.exercises.map((e, i, all) => { const ex = exById(e.exId), card = isCardio(e.exId), sc = e.ss ? ssColor(all, e.ss) : null;
     const reps = String(e.reps);
-    return `<div class="tpcard ${sc ? 'ss' : ''}" data-i="${i}"${sc ? ` style="--ssc:${sc}"` : ''}>${sc ? `<div class="sslbl">${t('superset')}</div>` : ''}<div class="tph"><div class="ttl"><b class="tpname">${esc(exName(ex))}</b><small>${ML(ex.h)} · ${eqIcon(ex.e, 13)} ${EL(ex.e)}</small>${card ? '' : `<small class="tpkg">${t('tpKgNote')}</small>`}</div>
-      <div class="tpb"><button data-demo2 class="pill2 formb" aria-label="${t('formBtn')}">${ICO_EYE}${t('formPill')}</button><button data-rm class="tprm" aria-label="${t('remove')}">${svgIcon('x', 18, 2)}</button></div></div>
-      <div class="tpsteps"><div class="tps"><small>${t('setsL')}</small><div class="stepper"><button data-sd aria-label="${t('gMinusL')}">−</button><b>${e.sets}</b><button data-su aria-label="${t('gPlusL')}">${svgIcon('plus', 16, 2.2)}</button></div></div>
-      ${card ? `<div class="tps"><small>${t('minLbl')}</small><div class="stepper"><button data-rd aria-label="${t('gMinusL')}">−</button><input data-reps value="${esc(reps)}" inputmode="numeric"><button data-ru aria-label="${t('gPlusL')}">${svgIcon('plus', 16, 2.2)}</button></div></div>`
-        : `<div class="tps"><small>${t('restL')}</small><div class="stepper"><button data-rsd aria-label="${t('gMinusL')}">−</button><b>${fmtRest(rest30(e.rest))}</b><button data-rsu aria-label="${t('gPlusL')}">${svgIcon('plus', 16, 2.2)}</button></div></div>`}</div></div>`; }).join('') || `<p class="hint">${t('nothingHere')}</p>`;
+    return `<div class="tpcard ${sc ? 'ss' : ''}" data-i="${i}"${sc ? ` style="--ssc:${sc}"` : ''}>${sc ? `<div class="sslbl">${t('superset')}</div>` : ''}
+      <div class="tph"><b class="tpname">${esc(exName(ex))}</b><button data-rm class="tprm" aria-label="${t('remove')}">${svgIcon('x', 18, 2)}</button></div>
+      <div class="tpmeta"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · ${eqIcon(ex.e, 13)}<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span></small><button data-demo2 class="pill2 formb" aria-label="${t('formBtn')}">${ICO_EYE}${t('formPill')}</button></div>
+      <div class="tpsteps">${stp('s', t('setsL'), `<b>${e.sets}</b>`)}
+      ${card ? stp('r', t('minLbl'), `<input data-reps value="${esc(reps)}" inputmode="numeric">`) : stp('rs', t('restL'), `<b>${fmtRest(rest30(e.rest))}</b>`)}</div></div>`; }).join('') || `<p class="hint">${t('nothingHere')}</p>`;
   if(TP.exercises.filter(e => !isCardio(e.exId)).length > 1) $('tpList').insertAdjacentHTML('beforeend', `<p class="hint">${t('ssHint')}</p>`);
 }
 
