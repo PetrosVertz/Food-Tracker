@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Workout Music Pill</title>
+<!--
+  PATCH 44 (note 10) — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file, and it reads or writes
+  none of the app's saved data. Self-contained (theme tokens copied from css/theme.css, seven-segment digits copied from segSvg() in js/ui.js)
+  so it opens on its own in a browser or side panel.
+  SIMULATED: every song, cover, artist, the player state, the platform, the service and all playback. No music service is contacted.
+  REAL (as it would behave): when the pill shows / hides (owner Q14), disc spin and drag-to-seek (owner Q15), reduced motion, Light mode.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,700;0,800;1,800&amp;display=swap">
+<style>
+:root{
+  --font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --t-bg:#000;--t-card:#161718;--t-card2:#1d1e20;--t-line:#2c2e31;--t-text:#eef0f2;--t-muted:#8d9399;--t-clock:#fff;
+  --t-accent:#c8f53a;--t-on:#0f1113;--t-accent-ink:var(--t-accent);--t-danger:#d9443f;--t-go:#55d38a;
+  --sgon:var(--t-accent);--page:#0b0c0d;--panel:#141516;
+}
+:root[data-theme="light"]{
+  --t-bg:#e2e3e6;--t-card:#fff;--t-card2:#ebecee;--t-line:#d3d5d9;--t-text:#16181b;--t-muted:#596067;--t-clock:#000;
+  --t-accent:#8fbb12;--t-on:#0f1113;--t-accent-ink:#4a6600;--t-danger:#c8322c;--t-go:#2fae68;--sgon:#000;--page:#f2f3f5;--panel:#fff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--t-text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{padding:16px 16px 48px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:20px}
+@media (min-width:900px){.wrap{grid-template-columns:400px 1fr;align-items:start}.phonecol{position:sticky;top:16px}}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--t-muted);font-size:13.5px;line-height:1.45;margin:0}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--t-card2);color:var(--t-muted);border:1px solid var(--t-line);margin-bottom:8px}
+
+/* ---------- control panel ---------- */
+.panel{background:var(--panel);border:1px solid var(--t-line);border-radius:20px;padding:14px 16px;display:grid;gap:12px}
+.panel h2{font-size:15px;margin:0}
+.row{display:grid;gap:6px}
+.row>label{font-size:12px;color:var(--t-muted);font-weight:600}
+.seg{display:flex;gap:3px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{flex:1;border:0;border-radius:999px;background:none;color:var(--t-muted);font:inherit;font-weight:600;font-size:13px;padding:8px 10px;min-height:40px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--t-accent);color:var(--t-on)}
+.seg button:disabled{opacity:.35;cursor:default}
+.note{font-size:12.5px;line-height:1.45;color:var(--t-muted);background:var(--t-card2);border:1px solid var(--t-line);border-radius:12px;padding:9px 11px}
+.note b{color:var(--t-text)}
+
+/* ---------- phone ---------- */
+.phone{width:100%;max-width:390px;height:780px;margin:0 auto;border-radius:44px;border:1px solid var(--t-line);background:var(--t-bg);overflow:hidden;position:relative;display:flex;flex-direction:column;
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--t-line) 60%,transparent),0 20px 60px rgba(0,0,0,.35)}
+.statusbar{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:14px;font-weight:700}
+.statusbar i{display:flex;gap:5px;align-items:center}.statusbar i span{width:16px;height:9px;border-radius:2px;background:var(--t-text);opacity:.85}
+
+/* the header slot: either the workout name (today's look) or the music pill */
+.hslot{flex:0 0 auto;position:relative;height:52px;transition:height .32s cubic-bezier(.2,.8,.2,1)}
+.hslot.media{height:92px}
+.wname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--t-muted);transition:opacity .22s,transform .32s cubic-bezier(.2,.8,.2,1)}
+.hslot.media .wname{opacity:0;transform:translateY(-10px) scale(.96);pointer-events:none}
+
+.mpill{position:absolute;left:10px;right:10px;top:6px;height:80px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 8px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--t-card2) 92%,#fff 8%),var(--t-card));border:1px solid var(--t-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.28);
+  opacity:0;transform:translateY(-14px) scale(.94);pointer-events:none;transition:opacity .24s,transform .34s cubic-bezier(.2,1.3,.4,1)}
+:root[data-theme="light"] .mpill{background:var(--t-card);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.hslot.media .mpill{opacity:1;transform:none;pointer-events:auto}
+
+/* acrylic disc: the cover turns, the clear acrylic shine stays still (as light would) */
+.disc{flex:0 0 66px;width:66px;height:66px;position:relative;border-radius:50%;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;outline:none}
+.disc:focus-visible{box-shadow:0 0 0 2px var(--t-accent)}
+.disc .ring{position:absolute;inset:0;transform:rotate(-90deg)}
+.disc .ring circle{fill:none;stroke-width:2.5}
+.disc .ring .trk{stroke:color-mix(in srgb,var(--t-muted) 28%,transparent)}
+.disc .ring .val{stroke:var(--t-accent);stroke-linecap:round}
+.disc .lift{position:absolute;inset:5px;border-radius:50%;will-change:transform;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.disc.grab .lift{transform:scale(1.08);transition:transform .12s}
+.disc .spin{position:absolute;inset:0;border-radius:50%;overflow:hidden;will-change:transform}
+.disc .spin svg{display:block;width:100%;height:100%}
+.disc .acr{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,transparent 0 30%,rgba(255,255,255,.10) 30.5% 31.5%,transparent 32%),
+             conic-gradient(from 210deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.34) 28deg,rgba(255,255,255,0) 70deg,rgba(255,255,255,0) 190deg,rgba(255,255,255,.18) 215deg,rgba(255,255,255,0) 250deg);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),inset 0 0 10px rgba(255,255,255,.10);mix-blend-mode:screen}
+.disc .hole{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--t-card);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 0 0 3px rgba(0,0,0,.18)}
+/* square-cover look (fallback if a service forbids changing the cover) */
+.sq .disc{border-radius:14px;cursor:default}
+.sq .disc .ring{display:none}
+.sq .disc .lift{inset:3px;border-radius:12px}
+.sq .disc .spin{border-radius:12px;transform:none!important}
+.sq .disc .acr,.sq .disc .hole{display:none}
+.sq .mpill .mbar{display:block}
+
+.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;position:relative}
+.mtitle{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .18s,transform .22s}
+.mart{font-size:12.5px;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msrc{font-size:11px;color:var(--t-muted);display:flex;align-items:center;gap:5px;opacity:.9}
+.msrc .dot{width:7px;height:7px;border-radius:50%;background:var(--t-accent)}
+.mbar{display:none;height:3px;border-radius:2px;background:color-mix(in srgb,var(--t-muted) 28%,transparent);margin-top:4px;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:var(--t-accent);border-radius:2px}
+.swap .mtitle{opacity:0;transform:translateY(6px)}
+
+.mbtns{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.mb{width:42px;height:44px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.mb:active{transform:scale(.9)}
+.mb.pp{width:48px;height:48px;background:var(--t-accent);color:var(--t-on)}
+.mb:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
+
+/* seek read-out while turning the disc */
+.seekbub{position:absolute;left:50%;top:94px;transform:translate(-50%,-6px);opacity:0;pointer-events:none;z-index:3;
+  background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;transition:opacity .15s,transform .2s}
+.seekbub.on{opacity:1;transform:translate(-50%,0)}
+.seekbub em{font-style:normal;color:var(--t-accent-ink);margin-left:6px}
+
+/* ---------- copy of the live exercise card + bottom card ---------- */
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 16px}
+.exc{background:var(--t-card);border:1px solid var(--t-line);border-radius:20px;padding:16px 16px 16px;position:relative}
+.exc .gear{position:absolute;right:14px;top:14px;color:var(--t-muted)}
+.exc h3{margin:26px 0 6px;text-align:center;font-size:27px;font-weight:800;font-style:italic;letter-spacing:-.01em}
+.exmeta{display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;margin-bottom:12px;flex-wrap:wrap}
+.exmeta .mus{color:#ff5a79}:root[data-theme="light"] .exmeta .mus{color:#b4234a}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--t-card2);border-radius:999px;padding:4px 9px;color:var(--t-text)}
+.shead,.srow{display:grid;grid-template-columns:30px 1fr 1fr 38px;gap:8px;align-items:center}
+.shead{font-size:12px;color:var(--t-muted);text-align:center;margin-bottom:6px}
+.srow{margin-bottom:7px}
+.srow b{text-align:center;font-size:15px}
+.stp{height:38px;border:1px solid var(--t-line);border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;color:var(--t-muted);font-size:13px}
+.stp span{font-weight:800;font-style:italic;font-size:15px;color:color-mix(in srgb,var(--t-text) 60%,transparent)}
+.chk{height:38px;border:1px solid var(--t-line);border-radius:10px;display:grid;place-items:center;color:var(--t-muted)}
+.exbtns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.exbtns div{height:36px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:14px}
+.exbtns .ns{background:var(--t-card2);border:1px solid var(--t-line);color:var(--t-accent-ink)}
+.exbtns .ee{background:var(--t-go);color:#0f1113}
+.tip{flex:0 0 auto;text-align:center;font-size:12.5px;font-weight:600;color:var(--t-text);padding:8px 0 6px}
+.dock{flex:0 0 auto;margin:0 16px 14px;border-radius:20px;background:var(--t-card);border:1px solid var(--t-line);padding:8px;display:flex;flex-direction:column;gap:6px;
+  box-shadow:0 -14px 40px -6px color-mix(in srgb,var(--t-accent) 42%,transparent),0 -2px 70px color-mix(in srgb,var(--t-accent) 18%,transparent)}
+.dr1{display:flex;align-items:center;justify-content:space-between;height:50px}
+.segbox{display:inline-flex;align-items:center;padding:6px 10px;border-radius:14px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10);margin-left:8px}
+.segbox svg{height:30px;width:auto;display:block}
+.sgo{fill:var(--sgon)}.sgf{fill:var(--t-clock);opacity:.07}
+.dmid{display:flex;flex-direction:column;align-items:center;gap:5px}
+.dmid small{font-size:11px;color:var(--t-muted);opacity:.7}
+.dots{display:flex;gap:7px;align-items:center}.dots i{width:7px;height:7px;border-radius:4px;background:var(--t-muted);opacity:.5}.dots i.on{width:22px;background:var(--t-accent);opacity:1}
+.bot{width:56px;display:grid;place-items:center;color:var(--t-muted)}
+.dr2{display:flex;gap:10px}
+.dr2 div{height:44px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:15px}
+.dr2 .dc{flex:0 0 96px;background:var(--t-danger);color:#fff}
+.dr2 .ew{flex:1;background:var(--t-accent);color:var(--t-on)}
+
+/* small phones (320–360 px): smaller disc and side buttons so the song name keeps room */
+.phone{container-type:inline-size}
+.msrc .dot{flex:0 0 auto}
+@container (max-width:360px){
+  .mpill{gap:7px;left:8px;right:8px}
+  .disc{flex-basis:56px;width:56px;height:56px}
+  .mb{width:34px}.mb.pp{width:44px;height:44px}
+  .mtitle{font-size:14px}
+}
+.caption{max-width:390px;margin:10px auto 0;font-size:12.5px;color:var(--t-muted);text-align:center;line-height:1.4;min-height:36px}
+
+/* ---------- feasibility table ---------- */
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--t-line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:12.5px;line-height:1.4}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--t-line)}
+th{font-size:11.5px;color:var(--t-muted);font-weight:700;background:var(--t-card2)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;white-space:nowrap}
+.y,.m,.n{display:inline-block;font-weight:700;font-size:11px;padding:2px 7px;border-radius:999px;margin-bottom:3px}
+.y{background:color-mix(in srgb,var(--t-go) 22%,transparent);color:var(--t-text)}
+.m{background:color-mix(in srgb,#e8a530 26%,transparent);color:var(--t-text)}
+.n{background:color-mix(in srgb,var(--t-danger) 24%,transparent);color:var(--t-text)}
+ol,ul{margin:0;padding-left:20px;font-size:13px;line-height:1.5}
+li{margin-bottom:4px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:root.rm *{transition:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phonecol">
+    <div class="phone" id="phone">
+      <div class="statusbar"><span>9:41</span><i><span></span><span></span></i></div>
+      <div class="hslot" id="hslot">
+        <div class="wname" id="wname">Push Day</div>
+        <div class="mpill" id="mpill" role="region" aria-label="Music">
+          <div class="disc" id="disc" tabindex="0" role="slider" aria-label="Song position, turn to seek" aria-valuemin="0">
+            <svg class="ring" viewBox="0 0 66 66" aria-hidden="true"><circle class="trk" cx="33" cy="33" r="31.5"/><circle class="val" id="ringVal" cx="33" cy="33" r="31.5"/></svg>
+            <div class="lift"><div class="spin" id="spin"></div><div class="acr"></div><div class="hole"></div></div>
+          </div>
+          <div class="mtext" id="mtext">
+            <div class="mtitle" id="mtitle"></div>
+            <div class="mart" id="mart"></div>
+            <div class="msrc"><span class="dot"></span><span id="msrc"></span></div>
+            <div class="mbar"><i id="mbarVal"></i></div>
+          </div>
+          <div class="mbtns">
+            <button class="mb" id="bPrev" type="button" aria-label="Previous Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6.5v11L9.5 12z"/></svg></button>
+            <button class="mb pp" id="bPlay" type="button" aria-label="Pause"></button>
+            <button class="mb" id="bNext" type="button" aria-label="Next Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6.5v11l8.5-5.5z"/></svg></button>
+          </div>
+        </div>
+        <div class="seekbub" id="seekbub" aria-hidden="true"></div>
+      </div>
+
+      <div class="body">
+        <div class="exc">
+          <svg class="gear" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <h3>Bench Press</h3>
+          <div class="exmeta"><span class="mus">Mid chest · Barbell</span><span class="chip">Form</span><span class="chip">Swap</span></div>
+          <div class="shead"><span>Set</span><span>Kg</span><span>Reps</span><span></span></div>
+          <div class="srow"><b>1</b><div class="stp">−<span>60</span>+</div><div class="stp">−<span>8</span>+</div><div class="chk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+          <div class="srow"><b>2</b><div class="stp">−<span>60</span>+</div><div class="stp">−<span>8</span>+</div><div class="chk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+          <div class="exbtns"><div class="ns">New Set</div><div class="ee">End Exercise</div></div>
+        </div>
+      </div>
+      <div class="tip">Swipe For Next Exercise</div>
+      <div class="dock">
+        <div class="dr1">
+          <span class="segbox" id="clock"></span>
+          <div class="dmid"><small>Push Day</small><div class="dots"><i class="on"></i><i></i><i></i></div></div>
+          <div class="bot" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="4" r="2" fill="currentColor"/><path d="M20 6v5" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="11" width="26" height="22" rx="10" fill="currentColor" opacity=".55"/><circle cx="15" cy="22" r="4" fill="#0f1113"/><circle cx="25" cy="22" r="4" fill="#0f1113"/><path d="M17 29q3 2 6 0" stroke="#0f1113" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="dr2"><div class="dc">Discard</div><div class="ew">End Workout</div></div>
+      </div>
+    </div>
+    <p class="caption" id="caption"></p>
+  </div>
+
+  <div style="display:grid;gap:16px">
+    <div>
+      <span class="tag">Patch 44 · Prototype only · not in the app</span>
+      <h1>Workout Music Pill</h1>
+      <p class="sub">When Spotify or Apple Music is playing, a big pill takes the place of the workout name at the top of the live workout: cover, Previous, Pause, Next. The cover is a clear acrylic disc that spins slowly while music plays; turn it with your finger to scrub through the song. When music stops, the workout name comes back. The name also stays small above the exercise dots in the bottom card (#13). Everything here is pretend: no music service is contacted.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Try It</h2>
+      <div class="row"><label>Music Player</label>
+        <div class="seg" id="segState"><button data-v="playing">Playing</button><button data-v="paused">Paused</button><button data-v="stopped">Stopped</button><button data-v="unavailable">Not Connected</button></div></div>
+      <div class="row"><label>Service</label>
+        <div class="seg" id="segSvc"><button data-v="Spotify">Spotify</button><button data-v="Apple Music">Apple Music</button></div></div>
+      <div class="row"><label>Where The App Runs</label>
+        <div class="seg" id="segPlat"><button data-v="android">Android App</button><button data-v="ios">iPhone App</button><button data-v="web">Web App (Today)</button></div></div>
+      <div class="row"><label>Cover Look</label>
+        <div class="seg" id="segLook"><button data-v="disc">Acrylic Disc</button><button data-v="square">Square Cover</button></div></div>
+      <div class="row"><label>Display</label>
+        <div class="seg" id="segTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div>
+        <div class="seg" id="segMotion"><button data-v="full">Full Motion</button><button data-v="reduced">Reduced Motion</button></div></div>
+      <div class="note" id="platNote"></div>
+      <div class="note"><b>How to use the disc:</b> drag around the cover (or use the arrow keys on it). One full turn moves 30 seconds; clockwise goes forward. A bubble shows where you will land. Previous restarts the song if it is past 3 seconds, otherwise goes to the previous song (how both apps behave).</div>
+    </div>
+
+    <div class="panel">
+      <h2>Can We Really Build This? (Feasibility)</h2>
+      <p class="sub">Checked against what each platform officially allows (no hacks, no fake system access). Today the app is a web app; a native app (Capacitor) is planned but not built yet.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Where</th><th>Spotify</th><th>Apple Music</th><th>Disc Seek</th><th>What the user must allow</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>Web app<br>(today)</td>
+            <td><span class="m">Partly</span><br>Only through a Spotify account link (Spotify Web API). Controls need <b>Spotify Premium</b>. No live updates, so the app would ask every few seconds while a workout is open (song changes show ~1–3 s late). New Spotify apps are limited to a short allow-list of users (25); wider release needs Spotify’s approval, which since 2025 is only given to large established businesses.</td>
+            <td><span class="n">No</span><br>A web page cannot see or control the Music app. Apple’s web kit (MusicKit JS) only plays music inside the page itself.</td>
+            <td><span class="m">Spotify only</span><br>Seek is allowed, but lag makes the disc feel loose.</td>
+            <td>Log in to Spotify once (two permissions: read what is playing, control playback).</td>
+            <td>Free</td></tr>
+          <tr><td>Android app</td>
+            <td><span class="y">Yes</span><br>Android lets an app follow any music player through its media controls (the same ones shown on the lock screen).</td>
+            <td><span class="y">Yes</span><br>Same route; also works for YouTube Music and others.</td>
+            <td><span class="y">Yes</span><br>Live, no lag. Song, artist, cover, position all provided.</td>
+            <td>Turn on “Notification access” for the app once in Android settings (Android’s warning text for this sounds scary).</td>
+            <td>Play Store: one-time $25 (needed for any Android app)</td></tr>
+          <tr><td>iPhone app</td>
+            <td><span class="m">Partly</span><br>Spotify’s iPhone kit (App Remote) can control the Spotify app, but connecting briefly opens Spotify, needs the Spotify app installed, and the link drops when our app goes to the background, so it reconnects each time you return.</td>
+            <td><span class="y">Yes</span><br>Apple lets apps read and control the Music app (song, cover, pause, skip, seek).</td>
+            <td><span class="y">Yes</span><br>Both services allow setting the position.</td>
+            <td>“Allow access to Apple Music” prompt; for Spotify, approve once in the Spotify app.</td>
+            <td>Apple Developer: $99 / year (needed for any iPhone app)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Two rules that could change the look:</b><br>
+        1. iPhone has no general way to see other music apps. Only Apple Music (built in) and Spotify (its own kit) are possible; Tidal, YouTube Music etc. would show the normal workout name.<br>
+        2. Spotify’s design rules ask apps to show its covers unaltered and to show the Spotify name or logo. A round, spinning, cut-to-circle cover may not be allowed with Spotify covers. That is why the <b>Square Cover</b> look is here as a safe fallback. Apple has similar artwork rules. This needs checking against the current rules before release.</div>
+    </div>
+
+    <div class="panel">
+      <h2>What Petros Needs To Decide</h2>
+      <ol>
+        <li><b>The look:</b> Acrylic Disc or Square Cover (or Disc for Apple Music and Square for Spotify if Spotify’s rules require it).</li>
+        <li><b>Pill size and place:</b> is this height right, and is the Previous / Pause / Next order right?</li>
+        <li><b>When to build:</b> my suggestion is to wait for the native app. In the web app only Spotify Premium users could use it, with a 25-person limit, so it would be a personal test at best.</li>
+        <li><b>Which phone first:</b> Android works best (any player, no lag). iPhone works well for Apple Music; Spotify on iPhone is fiddlier.</li>
+      </ol>
+      <p class="sub">Nothing ships until you approve. No streaming, playlists or music library features: only what is playing now, and Previous / Pause / Next / seek.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- simulated songs (made up; covers are drawn here, not real artwork) ---------- */
+const SONGS = [
+  { t: 'Neon Pulse', a: 'Static Bloom', d: 208, c: ['#ff3d7f', '#6a2cff', 'rings'] },
+  { t: 'Iron Hour', a: 'The Low Kings', d: 241, c: ['#ffb020', '#d1001f', 'bars'] },
+  { t: 'Run It Back', a: 'Mara Vale', d: 187, c: ['#17d1c6', '#0b3d91', 'wave'] },
+  { t: 'A Song Title Long Enough To Be Cut Off At The End', a: 'An Artist With A Very Long Name', d: 263, c: ['#c8f53a', '#1d6b3a', 'grid'] },
+];
+function cover([c1, c2, kind], i){
+  let art = '';
+  if(kind === 'rings') for(let r = 46; r > 4; r -= 9) art += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#fff" stroke-opacity="${.08 + r / 400}" stroke-width="3"/>`;
+  if(kind === 'bars') for(let k = 0; k < 9; k++) art += `<rect x="${8 + k * 10}" y="${30 + (k * 37 % 30)}" width="6" height="${40 - (k * 37 % 30)}" rx="3" fill="#fff" fill-opacity=".55"/>`;
+  if(kind === 'wave') art = `<path d="M0 60 Q 25 30 50 60 T 100 60 V100 H0Z" fill="#fff" fill-opacity=".22"/><path d="M0 70 Q 25 45 50 70 T 100 70" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none"/><circle cx="70" cy="30" r="10" fill="#fff" fill-opacity=".8"/>`;
+  if(kind === 'grid') for(let x = 0; x < 5; x++) for(let y = 0; y < 5; y++) art += `<rect x="${6 + x * 18}" y="${6 + y * 18}" width="14" height="14" rx="3" fill="#fff" fill-opacity="${((x + y) % 3) * .2 + .08}"/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g${i})"/>${art}</svg>`; }
+
+/* ---------- seven-segment clock, copied from segSvg() in js/ui.js ---------- */
+const SEGP = { a:'1.6,.6 8.4,.6 7.2,2.2 2.8,2.2', b:'8.8,1 9.6,1.8 9.6,8 8.4,8.8 7.6,8 7.6,2.4', c:'8.8,9.2 9.6,10 9.6,16.2 8.8,17 7.6,15.6 7.6,10',
+  d:'1.6,17.4 2.8,15.8 7.2,15.8 8.4,17.4', e:'1.2,9.2 2.4,10 2.4,15.6 1.2,17 .4,16.2 .4,10', f:'1.2,1 2.4,2.4 2.4,8 1.2,8.8 .4,8 .4,1.8', g:'1.6,9 2.8,8.2 7.2,8.2 8.4,9 7.2,9.8 2.8,9.8' };
+const SEGD = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
+function segSvg(text){ let x = 0, o = '';
+  for(const c of String(text).replace(/^(\d):/, '0$1:')){
+    if(c === ':'){ o += `<rect class="sgo" x="${x + 1.2}" y="5.2" width="1.8" height="1.8"/><rect class="sgo" x="${x + 1.2}" y="11" width="1.8" height="1.8"/>`; x += 4.2; continue; }
+    const lit = SEGD[c] || ''; for(const k in SEGP) o += `<polygon class="${lit.includes(k) ? 'sgo' : 'sgf'}" points="${SEGP[k]}" transform="translate(${x} 0)"/>`; x += 11.4; }
+  return `<svg viewBox="0 0 ${(x - 1).toFixed(1)} 18" aria-hidden="true">${o}</svg>`; }
+
+/* ---------- state ---------- */
+const $ = id => document.getElementById(id);
+const S = { state: 'playing', svc: 'Spotify', plat: 'android', look: 'disc', theme: 'dark', motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
+  song: 0, pos: 42, angle: 0, wStart: Date.now() - 10 * 60e3 };
+try { Object.assign(S, JSON.parse(localStorage.getItem('proto44') || '{}'), { pos: 42, angle: 0, wStart: Date.now() - 10 * 60e3 }); } catch(e) {}
+const save = () => { try { localStorage.setItem('proto44', JSON.stringify({ state: S.state, svc: S.svc, plat: S.plat, look: S.look, theme: S.theme, motion: S.motion, song: S.song })); } catch(e) {} };
+const SPIN_DEG_PER_S = 45;      // one turn every 8 s while playing: slow and subtle
+const SEEK_S_PER_TURN = 30;     // turning the disc once moves 30 s
+const RING = 2 * Math.PI * 31.5;
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const reduced = () => S.motion === 'reduced';
+/* what the chosen platform really allows (see the feasibility table) */
+function support(){
+  if(S.plat === 'web') return S.svc === 'Spotify' ? { ok: true, seek: true, lag: true } : { ok: false };
+  if(S.plat === 'ios' && S.svc === 'Spotify') return { ok: true, seek: true, reconnect: true };
+  return { ok: true, seek: true };
+}
+/* owner Q14: pill while playing, and while paused if the session is still there; workout name otherwise */
+const showPill = () => support().ok && (S.state === 'playing' || S.state === 'paused');
+
+const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+const PAUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
+
+function setSeg(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+function renderSong(anim){
+  const s = SONGS[S.song];
+  const put = () => { $('mtitle').textContent = s.t; $('mart').textContent = s.a; $('spin').innerHTML = cover(s.c, S.song); $('disc').setAttribute('aria-valuemax', s.d); };
+  if(anim && !reduced()){ $('mtext').classList.add('swap'); setTimeout(() => { put(); $('mtext').classList.remove('swap'); }, 160); } else put(); }
+function renderPos(){
+  const s = SONGS[S.song], f = Math.min(1, S.pos / s.d);
+  $('ringVal').setAttribute('stroke-dasharray', `${(RING * f).toFixed(1)} ${RING.toFixed(1)}`);
+  $('mbarVal').style.width = (f * 100).toFixed(2) + '%';
+  $('disc').setAttribute('aria-valuenow', Math.round(S.pos)); $('disc').setAttribute('aria-valuetext', `${fmt(S.pos)} of ${fmt(s.d)}`);
+  $('spin').style.transform = S.look === 'disc' ? `rotate(${S.angle.toFixed(2)}deg)` : ''; }
+function render(){
+  document.documentElement.dataset.theme = S.theme; document.documentElement.classList.toggle('rm', reduced());
+  ['segState', 'segSvc', 'segPlat', 'segLook', 'segTheme', 'segMotion'].forEach((id, i) => setSeg(id, [S.state, S.svc, S.plat, S.look, S.theme, S.motion][i]));
+  $('phone').classList.toggle('sq', S.look === 'square');
+  $('hslot').classList.toggle('media', showPill());
+  $('mpill').setAttribute('aria-hidden', String(!showPill()));
+  $('bPlay').innerHTML = S.state === 'playing' ? PAUSE : PLAY; $('bPlay').setAttribute('aria-label', S.state === 'playing' ? 'Pause' : 'Play');
+  const sp = support(); $('msrc').textContent = S.svc + (sp.lag ? ' · account link' : '');
+  $('disc').style.cursor = S.look === 'disc' && sp.seek ? '' : 'default';
+  const cap = { playing: 'Music is playing: the pill replaces the workout name.', paused: 'Paused: the pill stays so you can resume (owner choice Q14). The disc stops spinning.',
+    stopped: 'Music stopped or the player was closed: the workout name is back.', unavailable: 'The player is not connected (or permission was removed): the workout name shows, as today.' }[S.state];
+  $('caption').textContent = sp.ok ? cap : `${S.svc} cannot be seen from a web app, so the workout name always shows here.`;
+  const pn = { android: `<b>Android app:</b> follows ${S.svc} live through Android's media controls. Song changes, pause and seek show instantly.`,
+    ios: S.svc === 'Spotify' ? '<b>iPhone app + Spotify:</b> works through Spotify\'s own kit. After coming back to the app it reconnects (about a second) before the pill appears.'
+      : '<b>iPhone app + Apple Music:</b> Apple lets the app read and control the Music app directly.',
+    web: S.svc === 'Spotify' ? '<b>Web app + Spotify:</b> only with a linked Spotify Premium account; the app asks Spotify every few seconds, so changes show a moment late.'
+      : '<b>Web app + Apple Music:</b> not possible; a web page cannot see the Music app. The normal workout name shows.' }[S.plat];
+  $('platNote').innerHTML = pn;
+  renderPos(); loop(); save(); }
+
+/* ---------- playback simulation; the frame loop runs only while something moves ---------- */
+let raf = 0, last = 0, dragging = false;
+function loop(){
+  const want = showPill() && S.state === 'playing' && !document.hidden;
+  if(want && !raf){ last = performance.now(); raf = requestAnimationFrame(tick); }
+  if(!want && raf){ cancelAnimationFrame(raf); raf = 0; } }
+function tick(now){
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if(!dragging){ S.pos += dt; if(!reduced()) S.angle = (S.angle + dt * SPIN_DEG_PER_S) % 360;
+    if(S.pos >= SONGS[S.song].d){ S.song = (S.song + 1) % SONGS.length; S.pos = 0; renderSong(true); } renderPos(); }
+  raf = requestAnimationFrame(tick); }
+document.addEventListener('visibilitychange', loop);
+setInterval(() => { const e = Math.floor((Date.now() - S.wStart) / 1000); const v = Math.floor(e / 60) + ':' + String(e % 60).padStart(2, '0'); const c = $('clock'); if(c.dataset.v !== v){ c.dataset.v = v; c.innerHTML = segSvg(v); c.setAttribute('aria-label', v); } }, 500);
+
+/* ---------- buttons ---------- */
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch(e) {} };   // stands in for Phone.haptic()
+$('bPlay').onclick = () => { S.state = S.state === 'playing' ? 'paused' : 'playing'; buzz(); render(); };
+$('bNext').onclick = () => { S.song = (S.song + 1) % SONGS.length; S.pos = 0; buzz(); renderSong(true); renderPos(); };
+$('bPrev').onclick = () => { if(S.pos > 3) S.pos = 0; else { S.song = (S.song + SONGS.length - 1) % SONGS.length; S.pos = 0; renderSong(true); } buzz(); renderPos(); };
+for(const [id, key] of [['segState', 'state'], ['segSvc', 'svc'], ['segPlat', 'plat'], ['segLook', 'look'], ['segTheme', 'theme'], ['segMotion', 'motion']])
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S[key] = b.dataset.v; render(); });
+
+/* ---------- disc: follow the finger 1:1 (transform only), spring on release ---------- */
+const disc = $('disc'), bub = $('seekbub');
+let c0x = 0, c0y = 0, a0 = 0, pos0 = 0, turned = 0, lastTick = 0, pid = null;
+const ang = e => Math.atan2(e.clientY - c0y, e.clientX - c0x) * 180 / Math.PI;
+const canSeek = () => S.look === 'disc' && support().seek && showPill();
+function showBub(){ const s = SONGS[S.song], d = S.pos - pos0; bub.innerHTML = `${fmt(S.pos)} / ${fmt(s.d)}<em>${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}</em>`; bub.classList.add('on'); }
+disc.addEventListener('pointerdown', e => {
+  if(!canSeek()) return;
+  const r = disc.getBoundingClientRect(); c0x = r.left + r.width / 2; c0y = r.top + r.height / 2;   // one layout read, before moving starts
+  pid = e.pointerId; disc.setPointerCapture(pid); dragging = true; a0 = ang(e); pos0 = S.pos; turned = 0; lastTick = 0;
+  disc.classList.add('grab'); showBub(); e.preventDefault(); });
+disc.addEventListener('pointermove', e => {
+  if(!dragging || e.pointerId !== pid) return;
+  let a = ang(e), d = a - a0; if(d > 180) d -= 360; if(d < -180) d += 360; a0 = a; turned += d;
+  S.angle = (S.angle + d + 360) % 360;                                  // the cover turns exactly with the finger
+  S.pos = Math.max(0, Math.min(SONGS[S.song].d - 1, pos0 + turned / 360 * SEEK_S_PER_TURN));
+  const step = Math.trunc((S.pos - pos0) / 5); if(step !== lastTick){ lastTick = step; buzz(); }   // a light tick every 5 s
+  renderPos(); showBub(); });
+const end = e => { if(!dragging || (e && e.pointerId !== pid)) return; dragging = false; disc.classList.remove('grab'); setTimeout(() => bub.classList.remove('on'), 500); last = performance.now(); };
+disc.addEventListener('pointerup', end); disc.addEventListener('pointercancel', end);
+disc.addEventListener('keydown', e => { if(!canSeek()) return; const k = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if(!k) return; e.preventDefault();
+  pos0 = S.pos; S.pos = Math.max(0, Math.min(SONGS[S.song].d - 1, S.pos + k)); S.angle = (S.angle + k / SEEK_S_PER_TURN * 360 + 360) % 360; renderPos(); showBub(); clearTimeout(disc._t); disc._t = setTimeout(() => bub.classList.remove('on'), 900); });
+
+renderSong(false); render();
+</script>
+</body>
+</html>
