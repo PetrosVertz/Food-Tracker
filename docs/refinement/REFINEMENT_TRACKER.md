@@ -24,6 +24,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 09 | 2026-11-29 | `claude/friendly-ptolemy-0n5cr4` | IMPLEMENTED, headless-verified | #8. **Prerequisite 08 NOT STARTED (06 and 07 landed on main during this patch and are merged in)**; restoring does not depend on them (it saves the whole live workout whatever its sets hold), so only 09 was done. One owner check open (auto-end on reopen). Handoff at the end of this file |
 | 10 | 2026-11-29 | `claude/wizardly-hawking-z8bkyw` | IMPLEMENTED, headless-verified | #25. Prerequisites 06, 07, 08, 09 all merged on main (PRs 181–184) before this patch started. Handoff at the end of this file |
 | 12 | 2026-11-29 | `claude/zen-thompson-w23ix7` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #5, #28. Prerequisites 00, 06, 07, 08, 09, 10, 11 all on main (verified in git log and tracker). Handoff at the end of this file |
+| 14 | 2026-11-29 | `claude/epic-clarke-1aqjqr` (prototype only, not merged) | PROTOTYPE READY, awaiting owner approval | #15. **Prerequisite 13 NOT STARTED** (no layout sandbox in the repo); the typography comparison does not need it, so only that was done. Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -143,7 +144,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 12 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | `settings.uniPref[exId]`, written by the pill tap, read by `wantUni()` | `tools/uni-e2e.js` |
 | 13 | 16 | Impl | NOT STARTED | — | — |
 | 14 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Visible back button `#pkSBack` beside the search box while typing (`.pksearching`); it runs the existing `pkBack()` (clear search, keep filters / Select mode, picker stays open). `tools/expick-e2e.js` case 17 | Owner: confirm on a phone with the real keyboard |
-| 15 | 14 | Prototype | NOT STARTED | — | approval |
+| 15 | 14 | Prototype | PROTOTYPE READY (not shipped) | `docs/design/timer-typography.html`: four looks side by side at the app's real sizes (clock 44 px, rest 20 px), samples 0:00 / 1:08 / 12:34 / 1:05:09, dark + light, 4 accents, a Live row. A current, B monospace, C seven-segment (reference image), D seven-segment + surround. No app code touched | Owner picks one look for clock + rest timer; then Patch 15 (also needs 09, 13) |
 | 16 | 13 | Prototype | NOT STARTED | — | prototype only |
 | 17 | 16 | Impl | NOT STARTED | — | — |
 | 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
@@ -376,3 +377,13 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Tests:** `node tools/muscle-sets-e2e.js` → 19 ok (all new checks); `node tools/check.js` → all checks passed; `node tools/bento-e2e.js` → exit 0; `node tools/check.js --boot --strict` → All checks passed (exit 0, includes muscle-sets, bento, strength, hist-edit, resume e2e). Screenshots checked by eye (home tile and Progress list at 390 × 844).
 **Limitations / owner checks:** real phone not tested; the Weekly | All Time pill is small (22 px visible, its tap area is padded) so please try it with a thumb.
 **Next eligible:** 13, 18, 27 (needs 10), 29, 34, 36, 41 (all prerequisites on main); 12 done.
+
+## Patch 14 handoff
+
+- Patch / IDs: 14 / #15 — PROTOTYPE READY. Not a production change; #15 is not done until the owner approves a look and Patch 15 ships it.
+- Prerequisites: 00 done. **13 is NOT STARTED** (tracker row #16; no sandbox in the repo or on main). Not silently done here; the comparison stands alone.
+- Changed files: `docs/design/timer-typography.html` (new, standalone, no network, no saved data) and this tracker. No app, CSS, strings, VERSION or CACHE change; nothing in the live app calls the prototype.
+- Simulated: all numbers are fixed samples except the Live row (counts up from 4:55); theme colours are copied by hand from `css/theme.css`. The seven-segment digits are inline SVG shapes (no font). Unlit segments are faded behind every shown digit; unused leading positions (e.g. the tens of minutes on 1:08) are not drawn, so a full 88:88 ghost is not shown. Say if you want it.
+- Tests: Playwright (Chromium) opened the file at 1100 px dark, 1100 px light and 390 px phone: no console errors, no sideways scroll, 14 seven-segment displays drawn. Looked at the dark desktop capture only; the light and phone captures were not viewed, and nothing was run on a real phone. `node tools/check.js` was not run (no app code changed).
+- Owner decisions open: which look for the workout clock and which for the rest timer (C or D match your reference); whether to show the full 88:88 ghost; keep the blinking colon or not.
+- Next eligible: 13 (prerequisite 00 only). Patch 15 needs 09 (done), 13 and this approval. Nothing merged.
