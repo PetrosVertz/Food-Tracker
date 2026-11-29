@@ -1,0 +1,3 @@
+# Start here — V4 roadmap workflow
+
+Extract all files together into `docs/refinement/` in the app repository. Do not overwrite existing CLAUDE.md. Give Claude the `MASTER_ROADMAP.md` file as the standing plan. Then select the recommended model and send the individual patch dispatch from the completion tracker, starting with 00. Each dispatch loads its exact detailed specification from `patches/`, so no original wording or implementation detail is lost. `SHARED_CONTRACT.md` is mandatory. The V3 owner wording and approved decisions are unchanged; V4.1 corrects stale derived instructions about bundled reference images and confirmed paused-media behavior. The dispatch workflow remains V4. Patch 42 is deferred.

@@ -1,0 +1,3 @@
+PATCH 15 — Timer card and digital display (Sonnet)
+
+Execute PATCH 15 only. Read docs/refinement/MASTER_ROADMAP.md, SHARED_CONTRACT.md, patches/15_timer_card_and_digital_display.md and the relevant owner decision/clarification files under docs/refinement/. Original IDs: 40, 41, 44. Mode: Approval-gated implementation. Prerequisites: 09,13,14. Inspect the existing CLAUDE.md and repository tracker, verify dependencies and use the complete selected patch specification as binding instructions. Preserve every original owner note verbatim. Follow all approval gates; do not execute any unrelated patch. Verify real runtime wiring, run applicable tests, update REFINEMENT_TRACKER.md with evidence and remaining gates, and stop after the handoff.

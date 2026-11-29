@@ -1,0 +1,188 @@
+# REFINEMENT_TRACKER — authoritative progress record (V4.1 roadmap)
+
+The one place progress on the 76 owner notes is recorded. The owner's notes are **not** copied or paraphrased here: their exact text lives,
+unchanged, in `ORIGINAL_NOTES.md` (answers: `OWNER_CLARIFICATION_ANSWERS.md`, `OWNER_CLARIFICATION_MEDIA.md`, `OWNER_FINAL_CLARIFICATION.md`;
+binding interpretation: `OWNER_DECISIONS.md`). Package files in this folder are immutable; only this tracker is updated.
+
+Statuses: NOT STARTED · IN PROGRESS · VERIFIED EXISTING · IMPLEMENTED & VERIFIED · PROTOTYPE READY · DEFERRED · BLOCKED · TESTS INCOMPLETE.
+A prototype is never counted as a production implementation. "Baseline" = what Patch 00 found in the code; it is evidence, not a fix.
+
+## Patch log
+
+| Patch | Date | Branch / commit | Result | Notes |
+|---|---|---|---|---|
+| 00 | 2026-11-29 | `claude/sleepy-volta-e2lcho` (package install + audit, no app code changed) | AUDIT COMPLETE | Package V4.1 installed (104 files, SHA-256 `d4cf8a53…bfa7`), baseline below |
+
+## Owner messages received after the package (verbatim, newest last)
+
+| Date | Applies to | Owner text |
+|---|---|---|
+| 2026-11-29 | #8 / Patch 09 | `no it should open on start up always it open  the live workout if the user was in alive workout and closed the app` |
+
+(Confirms the existing #8 requirement: on every start-up with a live workout saved, open the live workout. Baseline shows the app does not do this yet.)
+
+## Baseline (Patch 00, 2026-11-29)
+
+**Repository.** `PetrosVertz/Food-Tracker`, app version 0.8.1.1 (`js/data/config.js`), cache `tracker-v0.8.1.1` (`sw.js`); base commit `421a037` (main).
+Plain HTML/CSS/JS PWA, no build step; 71 classic scripts sharing one global scope, loaded in `index.html` order. Routing map:
+`docs/architecture/module-map.md` (source-verified 2026-11-22, still accurate for every path checked below). Saved data only through `Store`
+(`js/platform/store.js`); records listed in `docs/architecture/contracts.md`.
+
+**Live runtime entry points relevant to the roadmap**
+
+| Area | Live code (verified by reading) | Saved data |
+|---|---|---|
+| Start-up / routing | `js/wire/08-settings-boot.js` → `route()` (js/ui.js), then `checkAbandoned()` after 1.2 s | ui.* (device) |
+| Live workout | `js/gym.js` › `startSession()`, `newSet()`, `renderSession()`, `tickSet()`; clicks `js/wire/04-gym.js` (set type cycle, drops, L/R, add set) | active, sessions |
+| Left/Right | `js/gym-lat.js` › `Lat`; `makeUni()` via `[data-uni]` in wire/04 | exercise `uni`, `jt`, `cv`; set `side`, `pr`, `skip` |
+| Templates | `js/gym.js` › `openTpl()` (editor, `tpDel`), `renderTpls()`; QR `js/gym-share.js` | tpls |
+| Strength by muscle | `js/progress.js` › `sbmSeries()`, `sbmStat()`, `openSbm()`; Gym hub stat `js/gym.js` (≈ line 1259) | derived only |
+| Streak | `js/streak.js` › `Streak.compute()` (pure replay) | streak (synced), ui.stk |
+| Fill My Macros | `js/today.js` › `renderPlan()`, `planItemCardHtml()` (pending suggestions live in `plans`, separate from `dayLog`) | plans, dayLog |
+| Supplements | `js/supplements.js` › `renderSuppQ()`, `suppAnswer()` | supps, suppLog (`ans`: yes/no) |
+| Coaches | `js/coach.js` (window), Gym Coach `js/gym.js` › `gymCoachSend()` + `js/gym-intel.js` › `GymIntel.applyOp()` (Apply + undo); Food Coach `js/today.js` › `logQ*`, `js/food-coach.js` | gymCoach, aiKnow, athleteMem |
+| Robots (coach faces) | `js/platform/ai.js` › `robot()`; gym robot has a fixed lime sweatband | — |
+| Athlete OS / RECOVERY+ | `js/athlete/*`, `js/recovery-plus.js` › `RecoveryPlus.snapshot()` | derived / athleteMem |
+| Rank | `js/rank-v04.js` (live), `tierFor()` in gym.js; Social Hub `js/profile.js` | profile.rankSeason |
+
+**Inactive / older implementations to watch:** `js/rank-engine.js` anchor curves (used by v0.4, but its own `loadOf` differs from the app's
+`loadOf` in wire/04); "rank v2 (not live)" kept off by check.js; the old day-by-day streak was replaced by `Streak` (no second engine found).
+No duplicate live engines were found for streak, recovery or set storage.
+
+### Urgent finding — #29 / #30 "Estimated Strength" (data-integrity audit, no data changed)
+
+- **Where the number comes from:** `sbmSeries()` in `js/progress.js`. For a muscle it takes every exercise that works it **at least 15 %**
+  (`SBM_MIN_SHARE`) and, on the first workout, sets the muscle's "kg" to the share-weighted average of those exercises' **whole** estimated
+  1-rep max (`e1rm()` = load × (1 + reps/30), `js/wire/04-gym.js`). So rows, pulldowns and pull-ups count as "biceps kg".
+  For bodyweight exercises `loadOf()` adds the whole body weight (or 75 kg when no weigh-in), so pull-ups alone give ~100 kg+.
+  That is how biceps can read 109 kg: it is a back-exercise number shown as a biceps number.
+- **Does it reach AI / recovery / profile?** No. The per-muscle kg is derived on screen only (Progress sheet `openSbm()`, "% change" row,
+  and the Gym hub "most improved muscle" stat). It is never saved. AI (`js/know.js`), Gym Coach (`js/gym-intel.js`), Profiler and
+  Profile use **per-exercise** e1RM, not this per-muscle figure. RECOVERY+ uses sets/effort, not e1RM. **No stored data is corrupted**,
+  so Patch 11 does not need pulling forward for data safety; it is still the next gym priority because the screen shows a wrong number.
+- **#30 (only done sets):** `exHistory()` (js/gym.js) already keeps only `done` sets, no warm-ups; `isMainSet()` drops drop stages and the
+  R side. Separate bug found: the Gym hub "best lift" stat (js/gym.js ≈1257) skips warm-ups with `st.warm`, a field no set ever has
+  (warm-ups are `type: 'W'`), and counts sets whose `done` is missing. Assign to Patch 11.
+- Replacement metric: **ask owner at Patch 11** (Q30). Do not invent one.
+
+### Conflicts between current code and approved decisions
+
+| Area | Current code | Approved decision | Patch |
+|---|---|---|---|
+| Freezes | Streak Savers: one per calendar month + Consistency Challenge bonus (10 days in two weeks), expire at month end, up to 2 | One initial freeze, +1 for a 5-workout week, max 1, never expires; monthly/bonus rules removed with safe migration (Q5) | 27 |
+| All-rest week | `t <= 0 → 'off'`: "nothing lost" (streak paused) | All-rest disables streaks and resets current streak to 0 (Q4, final clarification) | 27 |
+| Live workout on start-up | Opens last page; live workout only via Resume pill or idle question | Always open live workout on start-up (#8 + owner message above) | 09 |
+| Drop sets | Type cycle N → W → D → F; inside a drop chain the type button adds another drop; no FD | D ↔ FD toggle; only D/FD inside a chain; FD inherits forward (Q9) | 08 |
+| New sets | `newSet()` makes empty sets; grey hints only | Per-set memory of completed values (Q7, Q8) | 06 |
+| Past workouts | No editor for finished workouts found (only template editor) | Edit everything except the date; no achievement changes (Q6, Q19) | 10 |
+| Pending Fill My Macros | Kept per day in `plans`; never counted (good); no grey projection; old days' suggestions never cleaned | Grey projection on bars; cleanup on first confirmed log of a later day (final clarification) | 26 |
+| Sweatband | Fixed lime colour | Follows theme colour | 41 |
+| Food Coach edits | Gym Coach has Apply + undo; no Food Coach edit/delete of logged foods found | Both coaches edit via validated actions with Undo (Q34, Q35) | 39 |
+
+### Baseline tests (2026-11-29, `node tools/check.js --boot --strict`)
+
+See the result line in the Patch 00 handoff below. Not covered automatically: real phones (safe areas, gestures, haptics), service
+worker on https, real AI answers (`docs/architecture/test-map.md`).
+
+### Visual references
+
+`references/unilateral_overlap.png` (#11: the tall merged tick of a finished L/R pair runs down over the next pair's tick) and
+`references/digital_clock.jpeg` (#15/#44: seven-segment digits with faded inactive segments). Both open correctly.
+
+### Rollback strategy (no user data touched)
+
+Each patch on its own branch and PR; `main` changes only by owner-approved merge, so rollback = revert that merge commit. Saved-data changes
+must follow CLAUDE.md: failing case in `tools/store-test.js` first, schema migration that is idempotent and keeps old backups importable,
+never wiping data. Before a storage patch ships, the owner can export a backup (Settings › Export) as a manual restore point.
+
+### Open process questions (not blocking)
+
+- CLAUDE.md says only the last branch of a round bumps VERSION / CACHE. This roadmap has no such branch; suggest Patch 99 (or the owner) decides when to bump.
+
+## Per-note tracker (IDs 1–76; text in ORIGINAL_NOTES.md)
+
+| ID | Patch | Mode | Status | Baseline evidence / where | Gate |
+|---|---|---|---|---|---|
+| 1 | 05 | Impl | NOT STARTED | Bubble drag `js/platform/ai.js` (≈130); not reproduced yet | — |
+| 2 | 05 | Impl | NOT STARTED | Coach bubble shown per page; not reproduced yet | — |
+| 3 | 05 | Impl | NOT STARTED | — | — |
+| 4 | 27 | Impl | NOT STARTED | Planner day pill `dayPillHtml()` js/today.js; skip `skipGymDay()` wire/06 | confirmed rules |
+| 5 | 12 | Impl | NOT STARTED | Hub muscle sets `ghMuscleSets()` js/gym.js | primary-only (Q31) |
+| 6 | 22 | Impl | NOT STARTED | Log Food window, wire/06 + today.js | — |
+| 7 | 06 | Impl | NOT STARTED | `newSet()` js/gym.js:114 makes empty sets | — |
+| 8 | 09 | Impl | NOT STARTED | Not existing: start-up `route()` then `checkAbandoned()`; owner re-confirmed 2026-11-29 | — |
+| 9 | 06 | Impl | NOT STARTED | as #7 | — |
+| 10 | 44 | Prototype | NOT STARTED | No media code exists | feasibility + approval |
+| 11 | 07 | Impl | NOT STARTED | Reference image bundled; L/R pairs `Lat.newPair` | — |
+| 12 | 07 | Impl | NOT STARTED | `makeUni()` toggle per card, no per-exercise memory found | — |
+| 13 | 16 | Impl | NOT STARTED | — | — |
+| 14 | 04 | Impl | NOT STARTED | Picker `js/expick.js` (`.pksearching`) | — |
+| 15 | 14 | Prototype | NOT STARTED | — | approval |
+| 16 | 13 | Prototype | NOT STARTED | — | prototype only |
+| 17 | 16 | Impl | NOT STARTED | — | — |
+| 18 | 17 | Prototype→Impl | NOT STARTED | Exercise Settings `openExSet()` js/gym.js exists | approval |
+| 19 | 43 | Prototype | NOT STARTED | — | prototype only |
+| 20 | 04 | Impl | NOT STARTED | — | — |
+| 21 | 08 | Impl | NOT STARTED | Type cycle wire/04 (`data-type`); inheritance to verify | — |
+| 22 | 36 | Impl | NOT STARTED | `gcChangeCard()` js/gym.js | — |
+| 23 | 37 | Impl | NOT STARTED | `GymIntel.recovery()` / Athlete OS context | — |
+| 24 | 18 | Impl | NOT STARTED | `tpDel` in template editor; QR `js/gym-share.js` | — |
+| 25 | 10 | Impl | NOT STARTED | No finished-workout editor found | date immutable |
+| 26 | 02 | Impl | NOT STARTED | — | — |
+| 27 | 18 | Impl | NOT STARTED | — | — |
+| 28 | 12 | Impl | NOT STARTED | `.sbmlist` rows, css/workout.css | — |
+| 29 | 11 | Audit→Impl | NOT STARTED (audited) | Cause found, display-only, see Urgent finding | ask owner for replacement |
+| 30 | 11 | Audit→Impl | NOT STARTED (audited) | `exHistory()` done-only; hub `st.warm` bug | ask owner for replacement |
+| 31 | 27 | Impl | NOT STARTED | `Streak.compute()`; all-rest currently pauses | confirmed rules |
+| 32 | 27 | Impl | NOT STARTED | Monthly/bonus savers conflict with Q5 | migration |
+| 33 | 28 | Impl | NOT STARTED | `drawStreak()`, `openStreak()` js/streak.js | — |
+| 34 | 08 | Impl | NOT STARTED | No FD type exists | — |
+| 35 | 01 | Impl | NOT STARTED | Nav shrink state (`shrunk`, css/theme.css ≈770) | — |
+| 36 | 31 | Impl | NOT STARTED | No marquee code found | — |
+| 37 | 25 | Impl | NOT STARTED | — | — |
+| 38 | 38 | Prototype | NOT STARTED | — | approval |
+| 39 | 42 | — | DEFERRED | Owner: do nothing now (Q38) | reopen only on owner request |
+| 40 | 15 | Gated impl | NOT STARTED | — | layout approval |
+| 41 | 15 | Gated impl | NOT STARTED | — | layout approval |
+| 42 | 41 | Impl | NOT STARTED | Fixed lime sweatband, `robot()` js/platform/ai.js | — |
+| 43 | 39 | Impl | NOT STARTED | Gym Coach Apply + undo exists; Food Coach edits missing | — |
+| 44 | 15 | Gated impl | NOT STARTED | Reference image bundled | layout approval |
+| 45 | 17 | Prototype→Impl | NOT STARTED | — | approval |
+| 46 | 22 | Impl | NOT STARTED | — | — |
+| 47 | 22 | Impl | NOT STARTED | — | — |
+| 48 | 22 | Impl | NOT STARTED | — | — |
+| 49 | 23 | Impl | NOT STARTED | — | — |
+| 50 | 23 | Impl | NOT STARTED | — | — |
+| 51 | 24 | Impl | NOT STARTED | — | — |
+| 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
+| 53 | 03 | Impl | NOT STARTED | Caret set only in 3 places (excustom.js, wire/07, wire/08) | — |
+| 54 | 04 | Impl | NOT STARTED | — | — |
+| 55 | 03 | Impl | NOT STARTED | ≥8 `type="search"` inputs in index.html, no shared clear button | — |
+| 56 | 01 | Impl | NOT STARTED | — | — |
+| 57 | 01 | Impl | NOT STARTED | — | — |
+| 58 | 19 | Impl | NOT STARTED | `openTpl()` js/gym.js | — |
+| 59 | 20 | Prototype | NOT STARTED | — | prototype only |
+| 60 | 21 | Impl | NOT STARTED | `renderTpls()` js/gym.js | — |
+| 61 | 21 | Impl | NOT STARTED | — | — |
+| 62 | 02 | Impl | NOT STARTED | — | — |
+| 63 | 26 | Impl | NOT STARTED | `plans` kept apart from `dayLog`; no projection/cleanup | — |
+| 64 | 35 | Impl | NOT STARTED | `js/shop.js` | — |
+| 65 | 33 | Impl | NOT STARTED | `js/fridge.js` | — |
+| 66 | 32 | Impl | NOT STARTED | `renderAll()` js/food.js | — |
+| 67 | 32 | Impl | NOT STARTED | — | — |
+| 68 | 31 | Impl | NOT STARTED | No marquee code found | — |
+| 69 | 40 | Impl | NOT STARTED | `suggestRecipe` exists (wire/02 ≈287) | — |
+| 70 | 34 | Audit→Impl | NOT STARTED | Yes/No question exists on the Supplements page (`suppAnswer()`); tile No pill to verify | — |
+| 71 | 35 | Impl | NOT STARTED | — | — |
+| 72 | 29 | Impl | NOT STARTED | `js/profile.js` | — |
+| 73 | 30 | Impl | NOT STARTED | `lbCarMount()` js/profile.js | — |
+| 74 | 30 | Impl | NOT STARTED | — | — |
+| 75 | 30 | Impl | NOT STARTED | `js/gym-share.js` | — |
+| 76 | 29 | Impl | NOT STARTED | — | — |
+
+Count: 75 NOT STARTED (2 of them audited), 1 DEFERRED (#39). Nothing is marked done.
+
+## Patch 00 handoff
+
+Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Recommended next: **06** (per-set memory, core training chain
+06 → 07 → 08 → 09 → 10 → 11), or **01** to start the navigation foundation.

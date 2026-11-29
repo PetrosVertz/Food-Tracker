@@ -1,0 +1,3 @@
+PATCH 39 — Coach action tools & undo (Opus)
+
+Execute PATCH 39 only. Read docs/refinement/MASTER_ROADMAP.md, SHARED_CONTRACT.md, patches/39_coach_action_tools_undo.md and the relevant owner decision/clarification files under docs/refinement/. Original IDs: 43. Mode: Implementation. Prerequisites: 10,11,24,26,37. Inspect the existing CLAUDE.md and repository tracker, verify dependencies and use the complete selected patch specification as binding instructions. Preserve every original owner note verbatim. Follow all approval gates; do not execute any unrelated patch. Verify real runtime wiring, run applicable tests, update REFINEMENT_TRACKER.md with evidence and remaining gates, and stop after the handoff.
