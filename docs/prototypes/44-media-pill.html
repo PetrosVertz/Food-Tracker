@@ -100,13 +100,13 @@ h1{font-size:22px;margin:0 0 4px}
 
 .mctl{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px}
 .mbtns{display:flex;align-items:center;gap:2px}
-.mb{width:42px;height:44px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
-.mb:active{transform:scale(.9)}
-.mb.pp{width:48px;height:48px;background:var(--t-accent);color:var(--t-on)}
+.mb{width:42px;height:44px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s}
+.mb:active{transform:scale(.88);background:color-mix(in srgb,var(--t-text) 10%,transparent)}
+.mb.pp{width:48px;height:48px}
 .mb:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
-.pby{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--t-muted);white-space:nowrap;line-height:14px}
+.pby{display:flex;align-items:center;gap:3px;margin-top:1px;font-size:8.5px;letter-spacing:.01em;color:var(--t-muted);white-space:nowrap;line-height:11px;overflow:hidden}
 .pby b{font-weight:600;color:var(--t-muted)}
-.pby svg{width:12px;height:12px;flex:0 0 auto}
+.pby svg{width:9px;height:9px;flex:0 0 auto}
 
 /* ---------- copy of the live exercise card + bottom card ---------- */
 .body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 16px}
@@ -147,10 +147,10 @@ h1{font-size:22px;margin:0 0 4px}
 .phone{container-type:inline-size}
 @container (max-width:360px){
   .mpill{gap:7px;left:8px;right:8px}
-  .mpill{padding-right:14px}
-  .pby{font-size:9px;gap:3px}.pby svg{width:10px;height:10px}
-  .disc{flex-basis:72px;width:72px;height:72px}
-  .mb{width:34px}.mb.pp{width:44px;height:44px}
+  .mpill{padding-right:8px}
+  .mpill{gap:6px}
+  .disc{flex-basis:70px;width:70px;height:70px}
+  .mbtns{gap:0}.mb{width:32px}.mb.pp{width:38px;height:44px}
   .mtitle{font-size:14px}
 }
 .caption{max-width:390px;margin:10px auto 0;font-size:12.5px;color:var(--t-muted);text-align:center;line-height:1.4;min-height:36px}
@@ -187,14 +187,14 @@ li{margin-bottom:4px}
           <div class="mtext" id="mtext">
             <div class="mq mtitle" id="mtitle"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
             <div class="mq mart" id="mart"><div class="mqi"><span></span><span aria-hidden="true"></span></div></div>
+            <div class="pby" id="pby"></div>
           </div>
           <div class="mctl">
             <div class="mbtns">
-              <button class="mb" id="bPrev" type="button" aria-label="Previous Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6.5v11L9.5 12z"/></svg></button>
+              <button class="mb" id="bPrev" type="button" aria-label="Previous Song"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)"><path d="M4.5 6.7c0-1 1.1-1.6 1.9-1l7.3 5.3c.7.5.7 1.5 0 2l-7.3 5.3c-.8.6-1.9 0-1.9-1z"/><rect x="16" y="5.4" width="2.8" height="13.2" rx="1.4"/></g></svg></button>
               <button class="mb pp" id="bPlay" type="button" aria-label="Pause"></button>
-              <button class="mb" id="bNext" type="button" aria-label="Next Song"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6.5v11l8.5-5.5z"/></svg></button>
+              <button class="mb" id="bNext" type="button" aria-label="Next Song"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 6.7c0-1 1.1-1.6 1.9-1l7.3 5.3c.7.5.7 1.5 0 2l-7.3 5.3c-.8.6-1.9 0-1.9-1z"/><rect x="16" y="5.4" width="2.8" height="13.2" rx="1.4"/></svg></button>
             </div>
-            <div class="pby" id="pby"></div>
           </div>
         </div>
       </div>
@@ -227,7 +227,7 @@ li{margin-bottom:4px}
     <div>
       <span class="tag">Patch 44 · Prototype only · not in the app</span>
       <h1>Workout Music Pill</h1>
-      <p class="sub">When Spotify or Apple Music is playing, a see-through pill takes the place of the workout name at the top of the live workout. On the left a black vinyl record with the album cover as its centre label spins while music plays; push it forward or back with your finger, like a real record, to move through the song. No times or progress line are shown. Song name and faint artist in the middle (long names scroll); Previous, Pause, Next on the right with “Powered by” the service under them. When music stops, the workout name comes back. The name also stays small above the exercise dots in the bottom card (#13). Everything here is pretend: no music service is contacted.</p>
+      <p class="sub">When Spotify or Apple Music is playing, a see-through pill takes the place of the workout name at the top of the live workout. On the left a black vinyl record with the album cover as its centre label spins while music plays; push it forward or back with your finger, like a real record, to move through the song. No times or progress line are shown. Song name and faint artist in the middle (long names scroll); Previous, Pause, Next on the right; a tiny “Powered by” line with the service under the artist. When music stops, the workout name comes back. The name also stays small above the exercise dots in the bottom card (#13). Everything here is pretend: no music service is contacted.</p>
     </div>
 
     <div class="panel">
@@ -277,11 +277,26 @@ li{margin-bottom:4px}
     </div>
 
     <div class="panel">
+      <h2>Ready For The Phone App</h2>
+      <p class="sub">What the phone-app (Capacitor) work will need to build this for real. Kept here so nothing has to be worked out again.</p>
+      <ul>
+        <li><b>One small native plugin, one job:</b> tell the app what is playing (song, artist, cover, playing or paused) and pass on Previous, Play / Pause, Next and seek. It goes behind the existing <b>Phone</b> helper like the camera and haptics, so the workout screen never needs to know which phone it is on.</li>
+        <li><b>Android:</b> Android’s media-session controls with “Notification access”. Works for any player. Show a short explanation before sending the user to Android settings.</li>
+        <li><b>iPhone:</b> Apple Music through Apple’s system music player (needs the Apple Music permission text). Spotify through Spotify’s App Remote kit (needs a free Spotify developer ID and reconnects each time you come back to the app).</li>
+        <li><b>Where it goes:</b> the pill takes the place of the workout name at the top of the live workout. The name stays small above the exercise dots (already built, Patch 16).</li>
+        <li><b>Rules kept from the owner:</b> shows only while music is playing or paused; the name comes back when it stops or disconnects; no times or progress line; push the record to seek, with a light tap every 5 seconds; record stops when paused; no spinning or scrolling with Reduced Motion.</li>
+        <li><b>The web app keeps today’s look</b> (workout name only). Nothing changes there.</li>
+        <li><b>Before release, check:</b> Spotify’s and Apple’s current rules on showing covers (round label on a record) and use their official logo files; Spotify’s user limit for new apps.</li>
+        <li><b>Nothing saved:</b> music info stays on screen only; nothing goes into backups or workout history.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
       <h2>What Petros Needs To Decide</h2>
       <ol>
         <li><b>The look:</b> black vinyl, cover as label, no times, see-through pill, “Powered by” under Play (your round 2 changes). Happy with it, or more changes?</li>
         <li><b>Pill size and place:</b> is this height right, and is the Previous / Pause / Next order right?</li>
-        <li><b>When to build:</b> my suggestion is to wait for the native app. In the web app only Spotify Premium users could use it, with a 25-person limit, so it would be a personal test at best.</li>
+        <li><b>When to build:</b> decided, wait for the phone app (not possible properly in the web app).</li>
         <li><b>Which phone first:</b> Android works best (any player, no lag). iPhone works well for Apple Music; Spotify on iPhone is fiddlier.</li>
       </ol>
       <p class="sub">Nothing ships until you approve. No streaming, playlists or music library features: only what is playing now, and Previous / Pause / Next / seek.</p>
@@ -333,8 +348,8 @@ function support(){
 /* owner Q14: pill while playing, and while paused if the session is still there; workout name otherwise */
 const showPill = () => support().ok && (S.state === 'playing' || S.state === 'paused');
 
-const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
-const PAUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
+const PLAY = '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5.3c0-1.1 1.2-1.8 2.1-1.2l9.6 6.2c.9.6.9 1.9 0 2.4l-9.6 6.2c-.9.6-2.1-.1-2.1-1.2z"/></svg>';
+const PAUSE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.4" height="15" rx="1.6"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6"/></svg>';
 /* drawn stand-ins for the service marks (production must use the official logo files) */
 const LOGO = { 'Spotify': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1ED760"/><path d="M5.8 9.2c4-1.2 8.6-.8 12.2 1.2M6.5 12.6c3.2-.9 6.9-.6 9.8 1M7.2 15.8c2.6-.7 5.3-.5 7.5.8" stroke="#000" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>',
   'Apple Music': '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="amg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FA5C74"/><stop offset="1" stop-color="#FA233B"/></linearGradient></defs><rect width="24" height="24" rx="5.5" fill="url(#amg)"/><path d="M16 5.2v9.6a2.3 2.3 0 1 1-1.5-2.1V8.3l-5.2 1.1v7.2a2.3 2.3 0 1 1-1.5-2.1V7.3z" fill="#fff"/></svg>' };
