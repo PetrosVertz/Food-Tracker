@@ -81,7 +81,12 @@ No duplicate live engines were found for streak, recovery or set storage.
 
 ### Baseline tests (2026-11-29, `node tools/check.js --boot --strict`)
 
-See the result line in the Patch 00 handoff below. Not covered automatically: real phones (safe areas, gestures, haptics), service
+Result: **exit 1, one known failure**, 33 checks ok (3 min 47 s). Everything passes (syntax, strings, ids, store/import 65, streak 86,
+recovery 108, athlete 91, gym coach 80, food coach 250 + 37 browser, picker 81 browser, achievements 31 + 31 browser, boot dark + light,
+browser import) **except** `tools/bento-e2e.js` › `Week Planner: 7 pills, Total Gym Sessions 4`. It fails again when run alone, and no
+app code was changed in this patch, so it is pre-existing on main `421a037`. Not yet diagnosed; the test seeds dates relative to today
+(2026-11-29 is a Sunday), so it may depend on the date. Any patch touching the Gym hub / Week Planner (02, 27) must not count this as its
+own regression, and should diagnose it. Not covered automatically: real phones (safe areas, gestures, haptics), service
 worker on https, real AI answers (`docs/architecture/test-map.md`).
 
 ### Visual references
