@@ -97,8 +97,8 @@ body:has(#ovCoach.open) .sescoach{visibility:hidden}
 body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 #sesClock{--sg:30px;color:var(--t-clock)}
 /* seven-segment timer face (setDigits() in ui.js): grey rounded surround, lit segments in the theme colour (black in Light), unlit ones faint behind */
-.segbox{--sgon:var(--t-accent);display:inline-flex;align-items:center;padding:6px 10px;border-radius:14px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
-.segbox.sm{--sg:18px;padding:4px 8px;border-radius:10px}
+.segbox{--sgon:var(--t-accent);display:inline-flex;align-items:center;padding:6px 10px;border-radius:9px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
+.segbox.sm{--sg:18px;padding:4px 8px;border-radius:5px}
 :root[data-theme="light"] .segbox{--sgon:#000}
 .segbox .seg{display:block;height:var(--sg);width:auto;margin:0;padding:0;overflow:visible}
 .segbox .sgo{fill:var(--sgon)}
