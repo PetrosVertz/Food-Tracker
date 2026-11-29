@@ -405,7 +405,7 @@ function mealLog(m, keep){
   const e = { id: uid(), time: tm, kind: 'meal', refId: saved ? saved.id : null, name: M.title, icon: '', amt: tot.g, unit: 'g',
     kcal: tot.kcal, p: tot.p, c: tot.c, f: tot.f, fib: tot.fib, na: Math.round(ex.na), k: Math.round(ex.k), ai: !M.local,
     parts: on.map(p => ({ n: p.name, g: p.g, kcal: mealPart(p).kcal })) };
-  (dayLog[day] = dayLog[day] || []).push(e); saveLog();
+  (dayLog[day] = dayLog[day] || []).push(e); saveLog(); planRollover();
   if(m.raw && m.mk){ logPhr[m.mk] = m.raw; logQTrim(); logQSavePhr(); }   // the same words next time: no AI call
   const msg = t('mealLogged', { n: M.title, k: tot.kcal }) + (saved ? ' · ' + t('mealSaved', { n: saved.name }) : keep ? ' · ' + t('logQNoMeal') : '');
   let undone = false;

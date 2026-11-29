@@ -515,7 +515,7 @@ Object.assign(S, {
   calFood: ['Food', 'Φαγητό'], calWorkout: ['Workout', 'Προπόνηση'], calPickT: ['What Do You Want to Open?', 'Τι θέλεις να ανοίξεις;'], calExercises: ['Exercises', 'Ασκήσεις'], calNoSets: ['No sets recorded', 'Δεν καταγράφηκαν σετ'],
   logCalToday: ['Go to Today', 'Πήγαινε στο σήμερα'],
   logQFind: ['Finding…', 'Ψάχνω…'], logQSugg: ['Here are a few ideas to fill your macros.', 'Μερικές ιδέες για να συμπληρώσεις τα μακρο σου.'],
-  planAddedOne: ['Added', 'Προστέθηκε'], planDropped: ['Suggestion removed', 'Η πρόταση αφαιρέθηκε'], logQGot: ['Got it, here\'s what I found.', 'Έγινε, να τι βρήκα.'],
+  planAddedOne: ['Added', 'Προστέθηκε'], planDropped: ['Suggestion removed', 'Η πρόταση αφαιρέθηκε'], planProj: ['If You Eat the Suggestions: {n}', 'Αν φας τις προτάσεις: {n}'], logQGot: ['Got it, here\'s what I found.', 'Έγινε, να τι βρήκα.'],
   logQLogged: ['Added {n} foods · {k} kcal', 'Προστέθηκαν {n} τρόφιμα · {k} kcal'],
   logQStd: ['built-in', 'βασικό'], logQEst: ['estimate', 'εκτίμηση'],
   logQWebTag: ['FROM THE WEB', 'ΑΠΟ ΤΟ ΔΙΑΔΙΚΤΥΟ'], logQEstTag: ['AI ESTIMATE', 'ΕΚΤΙΜΗΣΗ AI'],
