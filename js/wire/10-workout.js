@@ -137,7 +137,7 @@ function restLoop(){
     const L = restFit(fz);
     if(L){ const ps = fz.querySelectorAll('path'); ps.forEach(p => p.setAttribute('stroke-dashoffset', String(-L * prog)));   // the lines burn from the left and meet on the right
       const g = $('rbGlow'); if(g){ const f = Math.min(1, Math.max(0, ps[0].getPointAtLength(Math.min(L, L * prog)).x / fz.clientWidth)); g.style.transformOrigin = '100% 50%'; g.style.transform = `scaleX(${(1 - f).toFixed(4)})`; g.style.opacity = .6 + .4 * prog; } }
-    const tx = $('restTxt2'); if(tx){ const v = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); if(tx.textContent !== v) tx.textContent = v; tx.classList.toggle('last', secs <= 10 && left > 0); }
+    const tx = $('restTxt2'); if(tx){ const v = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); setDigits(tx, v); tx.classList.toggle('last', secs <= 10 && left > 0); }
     if(!left) tickRest(); }
   requestAnimationFrame(restLoop); }
 function restKick(){ if(restLoop.on || !REST || document.hidden || !$('rbFuse')) return; restLoop.on = true; requestAnimationFrame(restLoop); }

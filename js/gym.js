@@ -302,7 +302,7 @@ function coachCheer(kind){ const b = $('sesCoach'); if(!b || matchMedia('(prefer
   b.classList.remove('cheer1', 'cheer2', 'cheer3'); void b.offsetWidth; b.classList.add(kind === 'pr' ? 'cheer3' : kind === 'last' ? 'cheer2' : 'cheer1');
   clearTimeout(b._ct); b._ct = setTimeout(() => b.classList.remove('cheer1', 'cheer2', 'cheer3'), 1300); }
 function tickClock(){ if(!active || !$('ovSession').classList.contains('open')) return;
-  $('sesClock').textContent = clk(sesMs()); }
+  setDigits($('sesClock'), clk(sesMs())); }
 
 function focusSet(xi, si){ setTimeout(() => { const el = document.querySelector(`.exc[data-x="${xi}"] .setrow[data-s="${si}"] [data-w]`); if(!el) return;
   if(el.closest('.exc.capped')) listReveal(el.closest('.setlist'), el.closest('.setrow')); else el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); }   // a card at its height limit scrolls only its own set list
@@ -1118,7 +1118,7 @@ function restBracket(){
   // the two fuse lines are built from the box's real width the first frame it is on screen (restFit), so they always run the whole outline
   return `<div class="rbwrap" id="rbWrap"><div class="rbk"><div class="rbglow" id="rbGlow"></div>
     <svg class="rbfuse" id="rbFuse" data-intro="${first ? 1 : ''}" width="100%" height="100%" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-    ${hourglass('hg', 22, Math.max(0, el))}<span class="rbt" id="restTxt2">${clk(Math.max(0, REST.end - Date.now()) + 999)}</span><span class="rbsp"></span>
+    ${hourglass('hg', 22, Math.max(0, el))}${(v => `<span class="rbt segbox sm" id="restTxt2" role="img" data-v="${v}" aria-label="${v}">${segSvg(v)}</span>`)(clk(Math.max(0, REST.end - Date.now()) + 999))}<span class="rbsp"></span>
     <div class="rbb"><button data-rs="-15" aria-label="${t('sub15')}">−</button><button data-rs="15" aria-label="${t('add15')}">+</button><button class="skip" data-rs="skip">${t('skip')}</button></div></div></div>`;
 }
 // where the burning tip is along the top half of the bracket (viewBox 324 × 52, corner radius 12) — the soft blue fill follows it
