@@ -125,7 +125,7 @@ $('sesBody').addEventListener('click', e => {
   const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'), rs2 = rx && rw && rx.sets[+rw.dataset.sxrow]; if(rs2){ const k = +rr.dataset.rir; if(rs2.rir === k){ delete rs2.rir; sxDismiss(rs2, 'rir'); } else rs2.rir = k; saveG('act'); renderSession(); } return; }   // a grey remembered RIR: first tap keeps it, a second tap clears it
   const dm = e.target.closest('[data-demo]'); if(dm){ const dx = exAt(dm); if(dx) openDemo(dx.exId); return; }
   const x = exAt(e.target); if(!x) return; const xi = active.exercises.indexOf(x), row = e.target.closest('[data-s]'), s = row ? x.sets[+row.dataset.s] : null;
-  if(e.target.closest('[data-uni]')){ makeUni(x, !x.uni); saveG('act'); renderSession(); return; }   // L / R: one side at a time
+  if(e.target.closest('[data-uni]')){ makeUni(x, !x.uni); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); return; }   // L / R: one side at a time
   const sk = e.target.closest('[data-skip]'); if(sk){ const t2 = x.sets[+sk.dataset.j]; if(t2 && !t2.done){ if(t2.skip) delete t2.skip; else t2.skip = true; saveG('act'); renderSession(); } return; }   // work done on one side only: the other side is simply not recorded
   if(e.target.closest('[data-cv]')){ Phone.haptic(); return openCv(xi, false); }   // the load convention chip
   if(e.target.closest('[data-info]')) return openExInfo(x.exId);

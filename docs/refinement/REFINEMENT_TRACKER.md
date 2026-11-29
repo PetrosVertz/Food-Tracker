@@ -18,6 +18,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 04 | 2026-11-29 | `claude/dazzling-fermi-mn4a8y` (PR 179) | IMPLEMENTED, headless-verified | #14, #20, #54. **Prerequisite 03 was NOT STARTED when this row was written; Patch 03 (PR 178) has since landed** (no caret / clear-X work in the repo); only 04's parts that do not need it were done. Handoff at the end of this file |
 | 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
 | 06 | 2026-11-29 | `claude/optimistic-davinci-64hp5j` | IMPLEMENTED, headless-verified | #7, #9. Prerequisite 00 done. Draft hints only, no saved-data schema change. One owner decision open (drop-set rows). Handoff at the end of this file |
+| 07 | 2026-11-29 | `claude/charming-knuth-m472se` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #11, #12. Prerequisite 06 merged (PR 181). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -129,8 +130,8 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 8 | 09 | Impl | NOT STARTED | Not existing: start-up `route()` then `checkAbandoned()`; owner re-confirmed 2026-11-29 | — |
 | 9 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | RIR, negatives, half reps remembered per set as grey dashed drafts (`extrasHtml()`); RIR 0 stays 0, no RIR stays none; ticking keeps only the drafts that are visible (a hidden extra adds nothing); tapping a grey RIR keeps it, a second tap clears it and it stays cleared (`dx`, removed on tick/save). Same e2e test | — |
 | 10 | 44 | Prototype | NOT STARTED | No media code exists | feasibility + approval |
-| 11 | 07 | Impl | NOT STARTED | Reference image bundled; L/R pairs `Lat.newPair` | — |
-| 12 | 07 | Impl | NOT STARTED | `makeUni()` toggle per card, no per-exercise memory found | — |
+| 11 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | Reference image inspected; compact-row tall tick 4px too tall fixed (css/workout.css); see Patch 07 handoff — the screenshot's larger overshoot did NOT reproduce | `tools/uni-e2e.js` |
+| 12 | 07 | Impl | IMPLEMENTED & VERIFIED (headless) | `settings.uniPref[exId]`, written by the pill tap, read by `wantUni()` | `tools/uni-e2e.js` |
 | 13 | 16 | Impl | NOT STARTED | — | — |
 | 14 | 04 | Impl | IMPLEMENTED & VERIFIED (headless) | Visible back button `#pkSBack` beside the search box while typing (`.pksearching`); it runs the existing `pkBack()` (clear search, keep filters / Select mode, picker stays open). `tools/expick-e2e.js` case 17 | Owner: confirm on a phone with the real keyboard |
 | 15 | 14 | Prototype | NOT STARTED | — | approval |
@@ -265,3 +266,16 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **Tests:** `node tools/set-memory-e2e.js` → 20 ok (12 FAIL on the old code); `node tools/check.js --boot --strict` → see PR.
 **Owner decision (open):** Q7 says remember "drop-set structure". Built: each drop stage remembers its own kg / reps once the drop is added. Not built: re-creating the drop rows by themselves at the start, because an untouched drop row stops the rest timer and the auto next set. Want them re-created automatically? (Patch 08 is the natural place.)
 **Next eligible:** 07 (needs 06), 03, 13, 34, 36, 41.
+
+## Patch 07 handoff (2026-11-29, branch `claude/charming-knuth-m472se`)
+
+**IDs:** 11, 12 — IMPLEMENTED & VERIFIED in headless Chromium (no real phone). Original wording untouched in `ORIGINAL_NOTES.md`.
+**Prerequisite 06 (per-set memory):** it was NOT STARTED when I began; it landed on main (PR 181) while I worked, so I merged main in and re-ran everything on top of it. 06's set drafts (`memTypes`, `setDrafts`) and my L | R memory do not touch the same data (06 = per-slot kg/reps hints on sets; 07 = which layout a new card starts in).
+**Reference:** `references/unilateral_overlap.png` opened and inspected. It shows the tall green tick of a finished L/R pair running down past its two rows into the next pair's tick, on compact (older) rows.
+**#11 — what I found and fixed:** older finished rows are drawn compact (28 px) and sit 4 px closer together, but the tall tick was sized as if they were not, so it stuck out 4 px past its pair (reproduced at 375×667 and 320×568 with 3 pairs, 2 done; not at 390×844, where the card is not squeezed). Fix: one CSS variable `--oldpull` now drives both the row pull-up and the tick height (`css/workout.css`, `.exc.capped .setrow.old.lmerge .sok`). Touch size unchanged (tall tick 48 wide, 60–84 tall). Still one Finish action for both sides.
+**Not reproduced:** the screenshot's overshoot is much larger (~20 px, as if the full-size 84 px tick sat on compact rows) and its newest pair shows two separate ticks. I could not produce that in the current code (compact pairs measure 60 px, full pairs 84 px, exactly their rows). It may come from an older build on the phone, or a state I did not hit. **Please check on the phone after this version; if it still overlaps, tell me what you did just before (e.g. reopened a set, added half reps, rest timer running).**
+**#12:** `settings.uniPref[exId]` (true/false), written only when you tap the L | R pill on that exercise (`uniPrefSet()`, wire/04-gym.js); read by `wantUni()` when a card is created: starting a workout from a template without its own L/R flag, Add Exercise (`addToSession`), and exercise swap (`latReset`). No choice yet = the old default (`isUni`). The pill's global on/off never touches the stored choice; while the pill is off the default is used (you could not see or change it). Finished sets and history are never rewritten. Additive key in the existing settings object: no migration, old backups import unchanged. Rollback = revert the commit.
+**Decisions for the owner:** (1) A saved template that explicitly says L/R on or off still wins over the memory (it is a deliberate setup); say if the memory should win. (2) With the pill switched off globally, new exercises use the default, not the memory.
+**Changed files:** `css/workout.css`, `js/gym.js`, `js/wire/04-gym.js`, `tools/uni-e2e.js` (new), `tools/check.js`, `docs/architecture/{module-map,test-map,contracts}.md`.
+**Tests:** `node tools/uni-e2e.js` → all ok (the tick checks fail on the pre-patch CSS: 10 failures); `node tools/check.js --boot --strict` → exit 0, all checks passed (after merging main with Patch 06: set-memory 20, unilateral 182, chrome 118, nav 29, etc.).
+**Next eligible:** 08 (needs 06 + 07), 13, 34, 36, 41.
