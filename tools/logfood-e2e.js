@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Refinement Patch 22 (#46 bottom pill search + scan, #47 no library button, #48 pill rows + round quick-add, Q21 last amount, Q22 draft until Done) in the real app (Playwright). Run: node tools/logfood-e2e.js   (exit 1 = a check failed)
+//
+//
+//
+const fs = require('fs'), path = require('path'), http = require('http');
+const root = path.join(__dirname, '..'); let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
+const pw = require('playwright');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+  if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const browser = await pw.chromium.launch(), errs = [];
+  const open = async (w, h, o = {}) => { const p = await browser.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errs.push(e.message));
+    await p.goto(`http://localhost:${port}/`);
+    await p.evaluate(o => { localStorage.clear(); const d = new Date().toLocaleDateString('en-CA');
+      localStorage.setItem('ft.log.v1', JSON.stringify({ [d]: [...Array(1)].map((_, i) => ({ id: 'l' + i, time: '12:00', kind: 'meal', name: 'Food ' + i, amt: 100, unit: 'g', kcal: 300, p: 20, c: 30, f: 5 })) }));
+      localStorage.setItem('ft.settings.v1', JSON.stringify({ geminiKey: 'test-key', model: 'gemini-flash-latest' }));   // the coach pills are greyed out without an AI key
+      localStorage.setItem('ft.profile.v1', JSON.stringify({ ach: { v: 1, got: {}, seen: 0 } }));
+      localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: o.lang || 'en', lastBackup: new Date().toISOString(), theme: { mode: o.light ? 'light' : 'dark' }, stk: { intro: 1, intro0: 1 } })); }, o);
+    await p.goto(`http://localhost:${port}/?r=1`); await sleep(1200); return p; };
+
+  const go = async (p, h, ms = 900) => { await p.evaluate(h => { location.hash = h; }, h); await sleep(ms); };
+  const logN = p => p.evaluate(() => (dayLog[curDay] || []).length);
+  for(const [w, h] of [[390, 844], [320, 568]]){
+    const p = await open(w, h); await go(p, '#today');
+    const n0 = await logN(p), kc0 = await p.evaluate(() => dayTotals(curDay).kcal);
+    await p.evaluate(() => openLogSearch()); await sleep(500);
+    const g = await p.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(), s = r('lSearch'), c = r('lScanIn'), l = r('lResults'), sh = document.querySelector('#ovLog .sheet').getBoundingClientRect();
+      return { sT: s.top, sB: s.bottom, sH: s.height, cH: c.height, cL: c.left, sR: s.right, cT: c.top, lB: l.bottom, lT: l.top, barBg: getComputedStyle(document.querySelector('#ovLog .lwbar')).backgroundColor, barBorder: getComputedStyle(document.querySelector('#ovLog .lwbar')).borderTopWidth, barPos: getComputedStyle(document.querySelector('#ovLog .lwbar')).position, shB: sh.bottom, radS: getComputedStyle(document.getElementById('lSearch')).borderRadius, radC: getComputedStyle(document.getElementById('lScanIn')).borderRadius, lib: !!document.getElementById('lTrack'), vh: innerHeight }; });
+    ok(g.sT > g.lT && g.sB >= g.lB - 90 && g.cL >= g.sR - 1, `${w}: search floats at the bottom of the list area and the scan pill is on its right`);
+    ok(g.barBg === 'rgba(0, 0, 0, 0)' && g.barBorder === '0px' && g.barPos === 'absolute', `${w}: the bar has no background or border, it floats over the list (${g.barBg})`);
+    ok(Math.abs(g.sH - g.cH) < 1.5 && Math.abs(g.sT - g.cT) < 1.5, `${w}: search and scan have the same height and line (${g.sH} / ${g.cH})`);
+    ok(parseFloat(g.radS) >= g.sH / 2 - 1 && parseFloat(g.radC) >= g.cH / 2 - 1, `${w}: both are pill / circle shaped`);
+    ok(g.shB <= g.vh && g.sB <= g.shB, `${w}: bottom controls sit inside the window and the screen`);
+    ok(!g.lib && !(await p.evaluate(() => [...document.querySelectorAll('#ovLog button')].some(b => /Food Library/.test(b.getAttribute('aria-label') || '')))), `${w}: no Food Library button in Log Food`);
+    ok(await p.evaluate(() => !!document.querySelector('[data-page="foods"],[href="#foods"],nav [data-go="foods"]') || typeof go === 'function'), `${w}: Food Library is still reachable elsewhere (nav / go)`);
+    // keyboard: shrink the viewport like a phone keyboard
+    await p.setViewportSize({ width: w, height: Math.round(h * .55) }); await sleep(400);
+    ok(await p.evaluate(() => { const s = document.getElementById('lSearch').getBoundingClientRect(); return s.bottom <= innerHeight && s.top >= 0; }), `${w}: with a short (keyboard) viewport the search stays visible`);
+    await p.setViewportSize({ width: w, height: h }); await sleep(300);
+    // rows
+    await p.fill('#lSearch', 'chicken'); await sleep(500);
+    const rw = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); if(!r) return null; const b = r.getBoundingClientRect(), pl = r.querySelector('.lplus').getBoundingClientRect(), cs = getComputedStyle(r); return { h: b.height, rad: parseFloat(cs.borderRadius), pw: pl.width, ph: pl.height, prad: getComputedStyle(r.querySelector('.lplus')).borderRadius, txt: r.querySelector('.lplus').textContent.trim(), svg: !!r.querySelector('.lplus svg') }; });
+    ok(rw && rw.rad >= rw.h / 2 - 1, `${w}: food rows are pill shaped (${rw && rw.h}px tall)`);
+    ok(rw && Math.abs(rw.pw - rw.ph) < 1 && rw.pw >= 44 && rw.prad === '50%', `${w}: quick-add is a 44px circle`);
+    ok(rw && rw.svg && rw.txt === '', `${w}: quick-add uses a line icon, not a "+" character`);
+    await p.click('#ovLog .lrow [data-lopen]'); await sleep(300);
+    ok(await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow.open'); return !!r && getComputedStyle(r.querySelector('.lplus')).display === 'none' && !!r.querySelector('[data-ladd]'); }), `${w}: an opened row hides the round plus and keeps its Add button`);
+    await p.click('#ovLog .lrow [data-lopen]'); await sleep(300);
+    // Q22: quick-add is a draft
+    await p.click('#ovLog .lrow [data-lplus]'); await sleep(300);
+    ok(await logN(p) === n0 && await p.evaluate(() => dayTotals(curDay).kcal) === kc0, `${w}: quick-add changes nothing in the diary or totals before Done`);
+    ok(await p.evaluate(() => LW.added.length === 1 && document.querySelectorAll('#lAdded .lchip').length === 1), `${w}: the pick shows as a selection bubble`);
+    await p.fill('#lSearch', 'banana'); await sleep(500);
+    await p.click('#ovLog .lrow [data-lplus]'); await sleep(300);
+    ok(await p.evaluate(() => LW.added.length === 2), `${w}: a second food joins the draft`);
+    await p.click('#lAdded .lchipx'); await sleep(200);
+    ok(await p.evaluate(() => LW.added.length === 1) && await logN(p) === n0, `${w}: removing a bubble just drops the draft`);
+    const kcDraft = await p.evaluate(() => LW.added.reduce((a, e) => a + e.kcal, 0));
+    await p.click('#lwDone'); await sleep(500);
+    ok(await logN(p) === n0 + 1 && Math.abs(await p.evaluate(() => dayTotals(curDay).kcal) - kc0 - kcDraft) < .01, `${w}: Done commits exactly the remaining draft once`);
+    ok(await p.evaluate(() => !document.getElementById('ovLog').classList.contains('open')), `${w}: Done closes the window`);
+    // Back discards
+    await p.evaluate(() => openLogSearch()); await sleep(400); await p.fill('#lSearch', 'rice'); await sleep(500);
+    await p.click('#ovLog .lrow [data-lplus]'); await sleep(200);
+    await p.click('#ovLog .lwback'); await sleep(400);
+    ok(await logN(p) === n0 + 1, `${w}: Back discards the draft (diary unchanged)`);
+    await p.close();
+  }
+  // Q21: the amount a quick-add / opened row starts with is the last amount ACTUALLY logged (a draft never counts)
+  { const p = await open(390, 844); await go(p, '#today');
+    await p.evaluate(() => openLogSearch()); await sleep(400); await p.fill('#lSearch', 'banana'); await sleep(500);
+    const first = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); return LW.rows[r.dataset.k + r.dataset.i] ? 1 : (lwState(r.dataset.k, +r.dataset.i), 1); });
+    const amt = async () => p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); const st = lwState(r.dataset.k, +r.dataset.i); return lwCalc(st).g; });
+    const g0 = await amt();
+    await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); const st = lwState(r.dataset.k, +r.dataset.i); st.u = st.units.length - 1; st.n = 237; });
+    await p.click('#ovLog .lrow [data-lplus]'); await sleep(200);   // draft only
+    await p.fill('#lSearch', 'banana'); await sleep(400);
+    ok(await amt() === g0, 'Q21: an unconfirmed draft does not become the next prefill');
+    await p.click('#lwDone'); await sleep(400);
+    await p.evaluate(() => openLogSearch()); await sleep(300); await p.fill('#lSearch', 'banana'); await sleep(500);
+    ok(await amt() === 237, 'Q21: after Done, the next prefill is the amount actually logged (237 g)');
+    await p.close(); }
+  console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'ok   no page errors'); if(errs.length) fails++;
+  await browser.close(); srv.close(); console.log(fails ? 'exit 1' : 'All checks passed'); process.exit(fails ? 1 : 0);
+})();

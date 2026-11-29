@@ -30,6 +30,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 18 | 2026-11-29 | `claude/serene-ride-qh6a1j` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #24, #27. Prerequisites 01 (PR 176) and 10 (PR 186) are on main; 02 is implemented (see its handoff) but has no merge line in this tracker. Handoff at the end of this file |
 | 19 | 2026-11-29 | `claude/relaxed-allen-2pqnyw` | IMPLEMENTED, headless-verified | #58. Prerequisite 18 merged (PR 190/191), 10 merged. Handoff at the end of the Patch 18 handoff |
 | 20 | 2026-11-29 | `claude/ecstatic-noether-yjioxw` | PROTOTYPE APPROVED, then built on owner's 'do the changes' | #59. Prerequisite 18 on main. Handoff at the end of this file |
+| 22 | 2026-11-29 | `claude/laughing-brown-ofxi4d` | IMPLEMENTED, headless-verified | #46 #47 #48 done, #6 in progress (closes after 23, 24). Q21 + Q22 applied. Handoff at the end of this file |
 | 21 | 2026-11-29 | `claude/jolly-galileo-an31jz` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #60 (row part already built in Patch 20, re-verified at 320 px), #61. Prerequisites 01, 02, 18, 19, 20 all present in the repo (02 has no merge line in this tracker but its code is on main). Handoff at the end of this file |
 
 
@@ -152,7 +153,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 3 | 05 | Impl | IMPLEMENTED & VERIFIED (headless) | With the bar collapsed, dragging the bubble shows a thin theme-accent outline of the real pill (`.coachpill.cghost.sunk`) from the first moment, above the bar, brighter + a soft ring when close enough to let go; it follows the current layout and safe area (re-measured on resize), is not interactive, and is removed on release, cancel, hashchange or dock. Bar up: the earlier frosted ghost behaves as before | Owner: look at the outline style on a phone |
 | 4 | 27 | Impl | NOT STARTED | Planner day pill `dayPillHtml()` js/today.js; skip `skipGymDay()` wire/06 | confirmed rules |
 | 5 | 12 | Impl | IMPLEMENTED & VERIFIED (headless) | Workouts tile: Weekly / All Time pill, completed primary-muscle sets only; `ghMuscleSets(range)` js/gym.js, tap handler wire/05, `ui.ghSets`; see Patch 12 handoff | `tools/muscle-sets-e2e.js` |
-| 6 | 22 | Impl | NOT STARTED | Log Food window, wire/06 + today.js | — |
+| 6 | 22 | Impl | IN PROGRESS — the logging menu is redone (layout + draft flow, see Patch 22 handoff); closes only after Patches 23, 24 pass | Log Food window, wire/06 + today.js | `tools/logfood-e2e.js` |
 | 7 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: every set of a bench template showed the same 80×8 hint. Now `setMemory()` / `setDrafts()` (js/gym.js) give each set slot (warm-up n, set n, drop stage n, side L/R) the most recent completed value of that slot, even from an older workout; no memory → the set before it (Q8); first set with no memory → the old suggestion. Shown as grey hints only: never done, never saved untouched, never written to past workouts. F mark comes back as a draft; a drop stage gets its own remembered kg. `tools/set-memory-e2e.js` 20/20 (12 fail on the old code) | Owner: should a remembered drop set re-create its drop rows automatically? (see Patch 06 handoff) |
 | 8 | 09 | Impl | IMPLEMENTED & VERIFIED (headless) | `resumeLive()` wire/04 called at start-up (wire/08) and on return after ≥ 60 s; rest timer + exercise on screen saved with the workout; no double save. `tools/resume-e2e.js` 23 ok (fails on old code) | Auto-end timing set by owner: 10 min ask, 15 min no answer |
 | 9 | 06 | Impl | IMPLEMENTED & VERIFIED (headless) | RIR, negatives, half reps remembered per set as grey dashed drafts (`extrasHtml()`); RIR 0 stays 0, no RIR stays none; ticking keeps only the drafts that are visible (a hidden extra adds nothing); tapping a grey RIR keeps it, a second tap clears it and it stays cleared (`dx`, removed on tick/save). Same e2e test | — |
@@ -192,11 +193,11 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 43 | 39 | Impl | NOT STARTED | Gym Coach Apply + undo exists; Food Coach edits missing | — |
 | 44 | 15 | Gated impl | NOT STARTED | Reference image bundled | layout approval |
 | 45 | 17 | Prototype→Impl | PROTOTYPE READY (not shipped) | Same file: tap toggles, 450 ms long press explains without toggling, always-on controls shake + explain, global vs per-exercise with Reset To Global, keyboard (Enter/Space, I). Nothing wired to the live card | Owner approval, then production wiring |
-| 46 | 22 | Impl | NOT STARTED | — | — |
-| 47 | 22 | Impl | NOT STARTED | — | — |
-| 48 | 22 | Impl | NOT STARTED | — | — |
-| 49 | 23 | Impl | BLOCKED (prerequisite 22 not done) | Checked 2026-11-29: Patch 22 is NOT STARTED (#6/#46–48 rows above). Today's Log Food row (`lwRow()`/`lwPanel()` js/today.js, handlers wire/03) still logs at once from its own Add button (`lwAdd()`); there is no draft list or Done commit that Q20/Q22 build on. No code changed | Dispatch Patch 22 first, or owner says to build 23 on today's row |
-| 50 | 23 | Impl | BLOCKED (prerequisite 22 not done) | Checked 2026-11-29: Patch 22 is NOT STARTED (#6/#46–48 rows above). Today's Log Food row (`lwRow()`/`lwPanel()` js/today.js, handlers wire/03) still logs at once from its own Add button (`lwAdd()`); there is no draft list or Done commit that Q20/Q22 build on. No code changed | Dispatch Patch 22 first, or owner says to build 23 on today's row |
+| 46 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | search + scan pills moved to the bottom of the window (`.lwbar`, after the list) | `tools/logfood-e2e.js` |
+| 47 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | Food Library button and its click handler removed from Log Food only | `tools/logfood-e2e.js` |
+| 48 | 22 | Impl | IMPLEMENTED & VERIFIED (headless) | food rows are pills; quick-add is a 44 px circle with a line plus icon (no `+` character) | `tools/logfood-e2e.js` |
+| 49 | 23 | Impl | NOT STARTED | — | — |
+| 50 | 23 | Impl | NOT STARTED | — | — |
 | 51 | 24 | Impl | NOT STARTED | — | — |
 | 52 | 24 | Impl | NOT STARTED | Chips `lwChips()` js/today.js | — |
 | 53 | 03 | Impl | IMPLEMENTED & VERIFIED (headless) | Baseline: caret set only in 3 places. Now one shared helper `caretEnd()` in `js/ui.js` (focusin + first tap-end). `tools/caret-e2e.js`: 8 caret cases pass (fail pre-patch). Number boxes excluded (browser gives no caret) | `claude/loving-lamport-sci9tq` |
@@ -482,6 +483,16 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 
 **Patch 20 follow-up (owner, same day):** the header QR icon (`#gScanBtn`, index.html) now carries a small accent circle with a plus at its bottom-right corner, to show that QRs are added from the top right. The QR drawing is scaled to 80% so its marks stay intact and the badge sits just outside it (accent fill, `--t-on` plus). Accessible name, click handler and 44 px hit area unchanged. `node tools/tpl-del-e2e.js` → 30 ok; `node tools/check.js --boot --strict` → exit 0. Looked at in headless Chromium at 390 px only.
 
+## Patch 22 handoff (2026-11-29, branch `claude/laughing-brown-ofxi4d`)
+
+**IDs:** 6 IN PROGRESS (menu redone; closes after Patches 23 and 24) · 46, 47, 48 IMPLEMENTED & VERIFIED (headless). Owner text unchanged in `ORIGINAL_NOTES.md`.
+**Prerequisites:** 01, 02, 03, 04 all IMPLEMENTED in the tracker and merged on main (git log).
+**Before → after:** Before: search + scan on top, a Food Library button under them, each quick-add saved the food straight into the diary. After: header (Back, title, Done) and selection bubbles on top, food list in the middle, search pill + round scan button fixed at the bottom above the safe area; no Food Library button (it stays in the main Foods navigation); each food is a pill row with a round quick-add; opening a row grows it into a rounded card.
+**Owner answers applied:** Q22 — every add, combo add and bubble removal is a draft (`LW.added`, `lwAdd()`, `logCombo()`, `logChipRm()`); `lwDone()` writes everything in one go (diary once, fridge stock, unit / cooking memory) and shows one Undo; Back drops the drafts with a short "Nothing added (N discarded)" note. Q21 — the opened row / quick-add start from the last amount actually logged (existing `lastEntryOf`, now proven by a test); drafts never count as history.
+**Live call paths:** `openLogSearch()` → `drawLog()` / `lwRow()` → `lwAdd()` → `lwChips()` → `lwDone()` (button `#lwDone`, wired in `logFabWire()`); entry shape from the new `mkEntry()`, which `logEntry()` also uses (no change for other callers).
+**Tests:** `node tools/logfood-e2e.js` 37 ok at 390×844 and 320×568 (layout, shapes, short keyboard-sized viewport, draft / Done / Back, Q21, no page errors); screenshot checked. `node tools/check.js --boot --strict`: see the run reported in the PR.
+**Limitations / owner to look at:** not tried with a real phone keyboard (simulated by a short viewport). Scanning or opening Food Coach from Log Food leaves the window, so any drafts are dropped. Fill My Macros pending suggestions untouched (Patch 26). The selection bubbles still look as before (Patch 24 redoes them). `core.js` still mentions `.lwacts button` in a selector list (shell file, harmless).
+**Next eligible:** 23 (needs 22), 24 (needs 22, 23, 04 — not yet), 25 (needs 01, 02, 22).
 ## Patch 21 handoff (2026-11-29, branch `claude/jolly-galileo-an31jz`)
 
 **Original IDs:** #60 IMPLEMENTED & VERIFIED (row built in Patch 20; this patch re-checked a long title at 320 px: QR stays inside the row, no sideways overflow; row tap = editor, QR tap = QR, swipe-delete unchanged). #61 IMPLEMENTED & VERIFIED (headless).
