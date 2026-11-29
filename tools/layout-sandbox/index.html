@@ -7,9 +7,9 @@
 <style>
 :root{--bg:#0e0f12;--panel:#17191e;--line:#2a2d35;--text:#eceef2;--mute:#9aa0ac;--acc:#7cc4ff;--ok:#4ade80;--warn:#fbbf24}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;height:100vh;display:grid;grid-template-columns:260px 1fr 340px;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;height:100vh;display:grid;grid-template-columns:260px 340px 1fr;overflow:hidden}
 aside{background:var(--panel);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
-aside.left{border-right:1px solid var(--line)}aside.right{border-left:1px solid var(--line)}
+aside.left{border-right:1px solid var(--line)}aside.right{border-right:1px solid var(--line);order:2}main{order:3}
 h1{font-size:15px;margin:0}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 6px}
 label{display:flex;align-items:center;gap:8px;margin:3px 0}
 select,button,input,textarea{font:inherit;color:var(--text);background:#22252c;border:1px solid var(--line);border-radius:8px;padding:6px 9px}

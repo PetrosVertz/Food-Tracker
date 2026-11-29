@@ -30,6 +30,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 |---|---|---|
 | 2026-11-29 | #8 / Patch 09 | `no it should open on start up always it open  the live workout if the user was in alive workout and closed the app` |
 | 2026-11-29 | #8 / Patch 09 (auto-end decision) | `change it to 10 mins without logging anything , 15 mins no anwser please` |
+| 2026-11-29 | #16 / Patch 13 | `yeah this is for the delopment of the exercise cards not for ther app , giv eme the mock up on the reight side and where ever i place them you keep them in the app` |
 
 (Confirms the existing #8 requirement: on every start-up with a live workout saved, open the live workout. Baseline shows the app does not do this yet.)
 
