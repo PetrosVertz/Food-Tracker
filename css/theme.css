@@ -1619,3 +1619,10 @@ html[lang="el"] #dEatenFold>summary>span[data-t="eaten"]{font-size:clamp(11px,4.
 .askwhole{min-height:40px;border-radius:999px;border:1px dashed var(--t-line);background:transparent;color:var(--t-text);font:inherit;font-size:var(--fs-label);cursor:pointer}
 .askwhole.on{border-style:solid;border-color:var(--t-accent);background:color-mix(in srgb,var(--t-accent) 16%,var(--t-card2))}
 .askest{align-self:flex-start;display:inline-block;margin-bottom:var(--s1);padding:3px 10px;border-radius:999px;border:1px solid var(--t-mid);color:var(--t-text);font-size:var(--fs-label);font-weight:var(--w-bold)}
+
+/* ======================= Refinement Patch 01 (#57): main button + coach pill never wider than the bottom bar ======================= */
+/* coach.js pillPlace() measures against the bar: 1) body.pairtight = slimmer side padding on the main button, 2) .cpmini = the pill is just the robot face
+   (round, 44 px; its name stays in the page for screen readers and shows as a tooltip). Same 44 px height and tap target; text is never scaled down. */
+body.pairtight .fab{padding-left:var(--s3)!important;padding-right:var(--s3)!important}
+.coachpill.cpmini{padding:0;width:44px;justify-content:center;gap:0}
+.coachpill.cpmini .cpl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}

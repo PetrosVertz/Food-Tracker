@@ -306,7 +306,14 @@ Return ONLY JSON: {"reply": string}`, img);
     document.body.classList.remove('has-coachpill');
     const slide = () => { if(!anim || shown === was) return; const dx = f0 - f.getBoundingClientRect().left;
       if(Math.abs(dx) > .5) f.animate([{ transform: `translate3d(${dx}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: PILL_IN, easing: PILL_EASE }); };
-    if(!shown){ slide(); return; }
+    if(!shown){ document.body.classList.remove('pairtight'); slide(); return; }
+    // Patch 01 (#57): the main button and the coach pill together are never wider than the bottom bar. Too wide: first the main button's side padding tightens;
+    // still too wide (long Greek names, the smallest phones): the pill shows only the robot face (its name stays for screen readers). Nothing is scaled down.
+    { const rail = $('rail'), room = rail ? rail.offsetWidth : 0, need = () => f.offsetWidth + 10 + shown.offsetWidth;
+      document.body.classList.remove('pairtight'); PILLS.forEach(([id]) => { const x = $('cp-' + id); if(x) x.classList.remove('cpmini'); });
+      if(room && need() > room) document.body.classList.add('pairtight');
+      if(room && need() > room) shown.classList.add('cpmini');
+      shown.title = shown.classList.contains('cpmini') ? title(shown.dataset.coachPill) : ''; }
     // the main button and the pill sit centred together: the button's right edge moves in by the pill's width
     const cs = getComputedStyle(f), L = parseFloat(cs.left) || 0, R = parseFloat(cs.right) || 0, W = document.documentElement.clientWidth, cpr = R + shown.offsetWidth + 10;
     document.body.style.setProperty('--cpr', cpr + 'px'); document.body.classList.add('has-coachpill');
