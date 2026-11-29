@@ -47,7 +47,7 @@ const tp = (id, name) => ({ id, name, type: 'push', exercises: [{ exId: 'bench',
   const rowInfo = await page.evaluate(() => { const c = document.querySelector('#gTplV .card[data-tp="t1"]');
     return { play: !!c.querySelector('.usebtn,[data-go-tp]'), meta: c.querySelector('.rmeta').textContent.trim(), groups: [...c.querySelectorAll('.tpmg span')].map(x => x.textContent), dot: c.querySelector('.tpmg i') && c.querySelector('.tpmg i').style.background, last: /last/i.test(c.textContent), names: /Bench/i.test(c.textContent), icon: !!c.querySelector('.ficon svg path[d^="M7.8 2.5H17.5"]') }; });
   ok(!rowInfo.play, 'saved workout row has no play button');
-  ok(rowInfo.meta === '1 exercise', 'row shows the exercise count (singular): ' + rowInfo.meta);
+  ok(rowInfo.meta === '1 Exercise', 'row shows the exercise count (singular): ' + rowInfo.meta);
   ok(rowInfo.groups.includes('Chest') && rowInfo.groups.includes('Arms') && !!rowInfo.dot, 'row shows colour-coded muscle groups: ' + rowInfo.groups.join());
   ok(!rowInfo.last && !rowInfo.names, 'row shows no last-done date and no exercise names');
   ok(rowInfo.icon, 'row uses the new memory-card icon');

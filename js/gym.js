@@ -851,7 +851,6 @@ GYM_ICON.card = memCard('workouts');
 const gymIco = (k, size, sw) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GYM_ICON[k]}</svg>`;
 
 // ---------- Workout Library: starts empty, pick a type ----------
-let LIBF = { saved: true, past: false };
 // Patch 20/21 (#59, #60 row): the muscle groups a saved workout trains, biggest first, in the app's group colours (GROUPS)
 function tplGroups(x){ const g = {}; let tot = 0;
   (x.exercises || []).forEach(e => { const ex = exById(e.exId); Object.entries((ex && ex.mu) || {}).forEach(([h, v]) => { const k = HEADS[h] && HEADS[h][2]; if(k && GROUPS[k]){ g[k] = (g[k] || 0) + v; tot += v; } }); });
@@ -860,17 +859,27 @@ function renderTpls(){
   const saved = tpls.length ? `<div class="list" style="margin-top:6px">${tpls.map(x => {
     const n = x.exercises.length, gs = tplGroups(x);
     return `<div class="card" data-tp="${x.id}"><div class="ficon lic svic">${gymIco('card', 34, 1.5)}</div><div class="body">
-      <div class="name svname">${esc(x.name)}</div><div class="rmeta">${t(n === 1 ? 'nEx1' : 'nEx', { n })}</div>
-      ${gs.length ? `<div class="tpmg">${gs.map(k => `<span><i style="background:${GROUPS[k][3]}"></i>${esc(GROUPS[k][lang === 'el' ? 1 : 0])}</span>`).join('')}</div>` : ''}</div>
+      <div class="tpl1"><span class="name svname tpmg tptt"><span class="tpmgi">${esc(x.name)}</span></span><i class="tpdot" aria-hidden="true"></i><span class="rmeta">${nExT(n)}</span></div>
+      ${gs.length ? `<div class="tpmg"><div class="tpmgi">${gs.map(k => `<span><i style="background:${GROUPS[k][3]}"></i>${esc(GROUPS[k][lang === 'el' ? 1 : 0])}</span>`).join('')}</div></div>` : ''}</div>
       <button class="tpqr" data-qr-tp aria-label="${t('wqShowL')}">${gymIco('qr', 22, 2)}</button></div>`; }).join('')}</div>` : `<div class="empty" style="margin-top:6px">${t('libEmpty')}</div>`;
   const past = sessions.slice().sort((a, b) => b.start.localeCompare(a.start));
   const pastHtml = past.length ? `<div class="list" style="margin-top:6px">${past.map(s => `<div class="card" data-ses="${s.id}"><div class="ficon lic">${svgIcon('workouts', 22, 1.8)}</div><div class="body">
-      <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${t('nEx', { n: s.exercises.length })}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div></div>`).join('')}</div>`
+      <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${nExT(s.exercises.length)}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div></div>`).join('')}</div>`
     : `<p class="hint">${t('noPast')}</p>`;
-  const fold = (k, title, n, body) => `<button class="foldh ${LIBF[k] ? 'open' : ''}" data-fold="${k}"><b>${title}</b><span class="fn">${n}</span><i>${svgIcon('down', 18, 2)}</i></button>${LIBF[k] ? `<div class="foldb">${body}</div>` : ''}`;
-  $('gTplV').innerHTML = fold('saved', t('savedWorkouts'), tpls.length, saved) +
-    fold('past', t('pastWorkouts'), past.length, pastHtml);
+  // Patch 21 (#61): both sections are always open; each shows about three rows and scrolls on its own (all records stay reachable)
+  const sec = (k, title, n, body) => `<section class="libsec" data-libsec="${k}"><div class="libh"><b>${title}</b><span class="fn">${n}</span></div><div class="libscroll ${n > 3 ? 'more' : ''}" data-libscroll="${k}" ${n > 3 ? 'tabindex="0" role="region" aria-label="' + title + '"' : ''}>${body}</div></section>`;
+  $('gTplV').innerHTML = sec('saved', t('savedWorkouts'), tpls.length, saved) + sec('past', t('pastWorkouts'), past.length, pastHtml);
+  libFit();
 }
+// the window is exactly the height of its first three rows (rows differ in height with long titles / many muscle groups); redone on resize
+function nExT(n){ return t(n === 1 ? 'nEx1' : 'nEx', { n }); }   // 1 Exercise / 2 Exercises
+function tpmgScroll(){ document.querySelectorAll('#gTplV .tpmg').forEach(m => { const i = m.firstElementChild, d = i ? i.scrollWidth - m.clientWidth : 0;
+  m.classList.toggle('ov', d > 2); if(d > 2){ i.style.setProperty('--tpd', '-' + d + 'px'); i.style.setProperty('--tpt', Math.max(6, d / 12) + 's'); } }); }
+function libFit(){ tpmgScroll(); const ws = [...document.querySelectorAll('#gTplV .libscroll')]; if(!ws.length || !ws[0].offsetParent) return;
+  ws.forEach(w => { w.style.maxHeight = ''; });
+  // each window is exactly its own first three rows tall (Saved shows 3 full templates); the page scrolls down to Past, which stops above the nav bar via the page's bottom padding
+  ws.forEach(w => { const c = w.querySelectorAll('.card'); if(c.length > 3) w.style.maxHeight = Math.ceil(c[2].getBoundingClientRect().bottom - w.getBoundingClientRect().top + w.scrollTop + 2) + 'px'; }); }
+addEventListener('resize', () => { clearTimeout(libFit.tm); libFit.tm = setTimeout(libFit, 150); });
 
 // ---------- "What next?" understands push / pull / bro-split days ----------
 function nextSuggestions(){
@@ -1670,7 +1679,7 @@ function drawBulbTypes(){
 function drawBulbPlan(type){
   const list = buildWorkout(type); BULB = { type, list };
   document.querySelectorAll('#blBody .blchip').forEach(b => b.classList.toggle('on', b.dataset.bt === type));
-  $('blPlan').innerHTML = list.length ? `<h3>${typeLabel_(type)} · ${t('nEx', { n: list.length })}</h3><ol class="blplan">${list.map(e => `<li><b>${esc(exName(e))}</b><small>${esc(ML(e.h))} · ${EL(e.e)} · ${GS_SETS[gymStyle().k]} × ${defReps(e.rest)}</small></li>`).join('')}</ol>
+  $('blPlan').innerHTML = list.length ? `<h3>${typeLabel_(type)} · ${nExT(list.length)}</h3><ol class="blplan">${list.map(e => `<li><b>${esc(exName(e))}</b><small>${esc(ML(e.h))} · ${EL(e.e)} · ${GS_SETS[gymStyle().k]} × ${defReps(e.rest)}</small></li>`).join('')}</ol>
     <div class="actions"><button class="btn primary" id="blAccept">${t('blAccept')}</button></div>` : `<p class="hint">${t('blNone')}</p>`;
   setTimeout(() => $('blPlan').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
 }
@@ -1829,9 +1838,9 @@ function gcWorkoutCards(tpl, base){
   const W = { list: tpl.exercises.slice(), all: [], tpl, done: false };
   W.order = cd => { const k = W.all.indexOf(cd); return W.all.slice(0, k).filter(x => !x.dim).length; };   // where a removed card goes back
   W.cur = () => ({ ...JSON.parse(JSON.stringify(tpl)), exercises: JSON.parse(JSON.stringify(W.list)), type: W.list.length ? (inferType(W.list) === 'cardio' ? 'cardio' : inferDayType(W.list)) : tpl.type });
-  W.sync = ch => { const tp = W.cur(); ch.update(W.head, { sub: `${typeLabel_(tp.type)} · ${t('nEx', { n: W.list.length })}` });
+  W.sync = ch => { const tp = W.cur(); ch.update(W.head, { sub: `${typeLabel_(tp.type)} · ${nExT(W.list.length)}` });
     if(!W.done) ch.update(W.foot, { dim: !W.list.length }); };
-  const head = { title: tpl.name, sub: `${typeLabel_(tpl.type)} · ${t('nEx', { n: tpl.exercises.length })}`, tag: base ? t('gcImproved') : '' };
+  const head = { title: tpl.name, sub: `${typeLabel_(tpl.type)} · ${nExT(tpl.exercises.length)}`, tag: base ? t('gcImproved') : '' };
   const exs = tpl.exercises.map(e => gcExCard(W, e));
   const foot = { cls: 'gcfoot', actions: [
     { label: t('save'), run(card, ch){ if(!W.list.length) return; const tp = { ...W.cur(), id: uid() }; tpls.push(tp); saveG('tpl'); renderAll(); W.done = true;

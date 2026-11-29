@@ -641,12 +641,21 @@ body.inses .coachbub{display:none!important}
 /* Patch 18 (#24, #27): the QR is bare in the tile's top right; the memory-card icon is centred on the tile; Delete in the editor fills while held */
 #gTplV .card[data-tp]{position:relative;align-items:center}
 #gTplV .card[data-tp] .body{padding-right:52px;min-width:0}
-#gTplV .card[data-tp]{min-height:96px}
+#gTplV .card[data-tp]{min-height:64px;padding-top:8px;padding-bottom:8px}
 #gTplV .ficon.svic{align-self:center;display:flex;align-items:center;justify-content:center;margin:0}
 .tpqr{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tpqr:active{opacity:.6}
 /* Patch 20: muscle groups under the exercise count, a dot in the app's group colour + the name in normal text (readable in Light mode) */
-.tpmg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:var(--fs-label);color:var(--t-text)}
+.tpmg{overflow:hidden;margin-top:3px;font-size:var(--fs-label);color:var(--t-text)}   /* one line; slowly scrolls only when the groups do not fit */
+.tpmgi{display:flex;gap:12px;width:max-content}
+.tpmg.ov .tpmgi{animation:tpmgs var(--tpt,8s) ease-in-out 1.2s infinite alternate}
+@keyframes tpmgs{to{transform:translateX(var(--tpd,0))}}
+@media (prefers-reduced-motion: reduce){ .tpmg.ov .tpmgi{animation:none} .tpmg{overflow-x:auto;scrollbar-width:none} }
+.tpl1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.tpl1 .tptt{margin:0;min-width:0;flex:0 1 auto;white-space:nowrap}   /* a long title stops where the count starts (just before the QR) and scrolls inside */
+.tptt .tpmgi{display:block;width:max-content}
+.tpl1 .rmeta{white-space:nowrap;flex:0 0 auto}
+.tpdot{width:4px;height:4px;border-radius:50%;background:var(--t-text);opacity:.3;flex:0 0 4px;align-self:center}
 .tpmg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .tpmg i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
 #ovWkScan .wscam .frame{left:22%;right:22%;top:14%;bottom:14%}
@@ -1102,3 +1111,14 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .tpcard .tps{text-align:center} .tpcard .tps small{margin:0 0 var(--s1);text-align:center}
 .tpcard .stepper.pillstep{border-radius:var(--r-pill);height:40px;overflow:hidden;padding:0 3px;align-items:center;gap:2px}
 .tpcard .stepper.pillstep button{border-radius:var(--r-pill);width:34px;height:34px;flex:0 0 34px}
+
+/* Patch 21 (#61): Saved + Past Workouts are always open, each a window of about three rows that scrolls on its own (swipe-delete keeps horizontal; vertical is the list's) */
+#gTplV .libsec{margin-top:14px}
+#gTplV .libh{display:flex;align-items:center;gap:8px;padding:0 4px 2px}
+#gTplV .libh b{font-size:16px}
+#gTplV .libh .fn{font-size:14px;color:var(--muted);padding:0;background:none;border-radius:0}   /* count: a faint dot, then the number (no circled pill) */
+#gTplV .libh .fn::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--t-text);opacity:.3;margin-right:8px;vertical-align:middle}
+#gTplV .libscroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
+#gTplV .libscroll .list{margin-top:6px}
+#gTplV .libscroll.more{max-height:340px}   /* fallback; libFit() (js/gym.js) sets the real height = first three rows */
+#gTplV .libscroll:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:var(--r-row,14px)}
