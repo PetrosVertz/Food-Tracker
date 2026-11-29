@@ -12,7 +12,8 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | Patch | Date | Branch / commit | Result | Notes |
 |---|---|---|---|---|
 | 00 | 2026-11-29 | `claude/sleepy-volta-e2lcho` (package install + audit, no app code changed) | AUDIT COMPLETE | Package V4.1 installed (104 files, SHA-256 `d4cf8a53…bfa7`), baseline below |
-| 01 | 2026-11-29 | `claude/serene-rubin-ugfhj9` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #35 hardened (exact symptom not reproduced), #56 root cause reproduced + fixed, #57 fixed. Handoff at the end of this file |
+| 01 | 2026-11-29 | `claude/serene-rubin-ugfhj9` (merged, PR 176) | IMPLEMENTED, headless-verified | #35 hardened (exact symptom not reproduced), #56 root cause reproduced + fixed, #57 fixed. Handoff at the end of this file |
+| 02 | 2026-11-29 | `claude/kind-galileo-gibxkx` (not committed until the owner asks) | IMPLEMENTED, headless-verified | #26 + #62 done with one shared CSS pattern, no logic change. Handoff at the end of this file |
 | 05 | 2026-11-29 | `claude/busy-edison-y8pht1` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #1, #3 fixed, #2 fixed. Prerequisite 02 has no tracker entry (see handoff). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
@@ -140,7 +141,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 23 | 37 | Impl | NOT STARTED | `GymIntel.recovery()` / Athlete OS context | — |
 | 24 | 18 | Impl | NOT STARTED | `tpDel` in template editor; QR `js/gym-share.js` | — |
 | 25 | 10 | Impl | NOT STARTED | No finished-workout editor found | date immutable |
-| 26 | 02 | Impl | NOT STARTED | — | — |
+| 26 | 02 | Impl | IMPLEMENTED & VERIFIED (headless) | Before: title row was `position:relative` (0.7.9 "titles scroll away", css/theme.css ≈823) and the carousels (`#gTabs`, `#fTabs`) were plain blocks, so both scrolled away. Now `section.page>header` and `section.page>.pcar` are sticky inside the page scroller, on a solid page-colour band. `tools/chrome-e2e.js` (new): at 390×844, 320×568, 844×390 the title row stays at 0, carousel at the same spot, no card visible in the gaps (pixel check), last card still ends above the bottom bar, light-mode band = page colour; Food Library, Gym Workouts, Profile also checked | Owner: confirm on a real phone (notch, keyboard) |
 | 27 | 18 | Impl | NOT STARTED | — | — |
 | 28 | 12 | Impl | NOT STARTED | `.sbmlist` rows, css/workout.css | — |
 | 29 | 11 | Audit→Impl | NOT STARTED (audited) | Cause found, display-only, see Urgent finding | ask owner for replacement |
@@ -176,7 +177,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 59 | 20 | Prototype | NOT STARTED | — | prototype only |
 | 60 | 21 | Impl | NOT STARTED | `renderTpls()` js/gym.js | — |
 | 61 | 21 | Impl | NOT STARTED | — | — |
-| 62 | 02 | Impl | NOT STARTED | — | — |
+| 62 | 02 | Impl | IMPLEMENTED & VERIFIED (headless) | Week Planner: title, carousel and the Advanced row (`.wpadv`, now a 36 px slim pill, was a 56 px rounded card) stay fixed in simple and advanced mode at the three sizes above; only the day cards scroll. Selected setting (`ui.wpAdv`) unchanged. Week switching: the planner has no week selector (it shows the current Mon–Sun), so nothing to switch | Owner: confirm on a real phone |
 | 63 | 26 | Impl | NOT STARTED | `plans` kept apart from `dayLog`; no projection/cleanup | — |
 | 64 | 35 | Impl | NOT STARTED | `js/shop.js` | — |
 | 65 | 33 | Impl | NOT STARTED | `js/fridge.js` | — |
@@ -192,7 +193,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 75 | 30 | Impl | NOT STARTED | `js/gym-share.js` | — |
 | 76 | 29 | Impl | NOT STARTED | — | — |
 
-Count: 69 NOT STARTED (2 of them audited), 6 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #35, #56, #57), 1 DEFERRED (#39).
+Count: 69 NOT STARTED (2 of them audited), 6 IMPLEMENTED & VERIFIED headless (#1, #2, #3, #35, #56, #57), plus #26, #62 (Patch 02), 1 DEFERRED (#39).
 
 ## Patch 00 handoff
 
@@ -209,6 +210,17 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **Limitations / owner decisions:** (1) #35's exact symptom did not reproduce with clean taps; the two defects found were fixed, please confirm on your phone. (2) Real safe-area insets (notch / home bar) cannot be simulated headless; rail and pills use the existing `env(safe-area-inset-bottom)` formulas, unchanged. (3) Gym Coach shows only the robot face when the pair would not fit (smallest phones, Greek) — owner may prefer a different fallback. (4) Coach docking (Patch 05) not touched.
 **Next eligible:** 02 (needs 01), 03, 06, 13, 34, 36, 41.
 
+## Patch 02 handoff (2026-11-29, branch `claude/kind-galileo-gibxkx`)
+
+**IDs:** 26, 62 — IMPLEMENTED & VERIFIED (headless Chromium only; no real phone). Prerequisite 01 is merged (PR 176) and present.
+**Changed files:** `css/theme.css` (new block at the end: sticky title row, sticky `.pcar`, slim pill `.wpadv`, `--pcarh`/`--chromeTop`), `tools/chrome-e2e.js` (new), `tools/check.js` (runs it under `--boot`), `docs/architecture/test-map.md`. No JS or markup change, no saved data, no migration. Rollback = revert the commit.
+**Live wiring:** pure CSS on elements the app already builds: `section.page>header` (index.html, all six pages), `#gTabs` / `#fTabs` (`pillCarousel()` in js/ui.js adds `.pcar`), `#wpAdv` row from `renderGymPlan()` (js/gym.js). The Advanced click handler (wire/05) and `ui.wpAdv` are untouched.
+**Tests:** `node tools/chrome-e2e.js` → all ok (fails on the pre-patch CSS: title and carousel scroll away); `node tools/check.js --boot --strict` → exit 0, all checks passed (incl. chrome-e2e, nav-e2e, bento, picker, boot dark + light).
+**Audit of pages (what changed / what did not):** title row fixed on Today, Food Library, Gym, Supplements, Profile, Settings (shared header). Carousel fixed on Gym and Food Library, the only pages with a page-level carousel. NOT changed, on purpose: the Leaderboards pill strip (`#lbCar`) inside the Profile page body (it sits under other cards, not at the top of the page); full-screen windows (their sticky titles already exist, Patch 01/0.7.9 rules); Today's food list (already its own pinned scroller). Back arrow already fixed.
+**Limitations:** keyboard-open and rotation were checked only as viewport sizes (844×390 landscape), not with a real on-screen keyboard; the Planner shows the current week only (no week switcher exists), so "switch weeks" had nothing to test; the band behind the carousel is a hard-edged strip (no blur/fade), chosen for smooth scrolling.
+**Owner decisions:** none blocking. Optional: want the Leaderboards pills (Profile) fixed too?
+**Next eligible:** 03, 05 (needs 01 + 02), 06, 13, 18 (needs 10 too), 31, 34, 36, 41.
+
 ## Patch 05 handoff (2026-11-29, branch `claude/busy-edison-y8pht1`)
 
 **IDs:** 1, 2, 3 — all IMPLEMENTED & VERIFIED in headless Chromium (no real-phone test).
@@ -218,4 +230,4 @@ Next eligible patches (prerequisite 00 only): **01, 03, 06, 13, 34, 36, 41**. Re
 **Tests:** `node tools/coach-dock-e2e.js` → 39 ok (fails on the pre-patch code: outline invisible/behind the bar, pill stuck behind the bar, Food Library pages for #2); `node tools/check.js --boot --strict` → exit 0, all checks pass (incl. coach docking e2e 39, nav 29, bento 44, picker 81, food coach 250 + 37).
 **No saved-data change, no migration.** Rollback = revert the commit.
 **Limitations / decisions:** (1) Real touch, safe-area insets and haptics not tested. (2) Docking with the bar collapsed ends the collapsed state (the bar expands and the pills rise) — chosen so the pill is visible without expanding it by hand; scrolling the food log down collapses it again. (3) The outline also hides while the Food Coach chat is open, as before. (4) Gym Coach bubble untouched except that it shares the dock fix.
-**Next eligible:** 03, 06, 13, 34, 36, 41 (02 first if not yet done).
+**Next eligible:** 03, 06, 13, 18 (needs 10 too), 31, 34, 36, 41.

@@ -1632,3 +1632,15 @@ body.pairtight .fab{padding-left:var(--s3)!important;padding-right:var(--s3)!imp
 .coachpill.cghost.sunk>*{opacity:.4}
 .coachpill.cghost.sunk.hot{border-color:var(--t-accent-ink,var(--t-accent));box-shadow:0 0 0 4px color-mix(in srgb,var(--t-accent) 22%,transparent);transform:scale(1.04)}
 .coachpill.cghost.sunk.hot>*{opacity:.7}
+/* ======================= Refinement Patch 02 (#26, #62): fixed page chrome =======================
+   One shared pattern for every page: the title row, the section carousel (.pcar) and, in the Week Planner, the Advanced switch stay where they are; only the
+   content scrolls behind them. Each fixed piece is sticky inside the page's own scroller (section.page, layout.css) and sits on a solid page-coloured band
+   (an oversized shadow clipped to a strip, so it hides the cards without a layer of its own, no blur, no layout reads). Offsets stack:
+   --hpad + 52px (title row) -> +4px -> carousel (--pcarh) -> +8px -> Advanced switch. Windows (z 11+) still cover all of it. */
+:root{--pcarh:52px;--chromeTop:calc(var(--hpad) + 56px)}
+section.page>header{position:sticky;top:0;z-index:5;background:var(--t-bg);box-shadow:0 8px 0 0 var(--t-bg)}   /* the 8px under the title row keeps cards from showing in the gap above the carousel */
+body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section.page>header{box-shadow:none}
+section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0 0 100vmax var(--t-bg)!important;clip-path:inset(-4px -100vmax -12px -100vmax)}
+.wpadv{position:sticky;top:calc(var(--chromeTop) + var(--pcarh) + 8px);z-index:3;margin:8px 0 var(--s3);padding:2px 6px 2px 16px;min-height:36px;border-radius:var(--r-pill);
+  box-shadow:0 0 0 100vmax var(--t-bg);clip-path:inset(-8px -100vmax -10px -100vmax)}   /* slim pill; the band is the same trick as the carousel */
+.wpadv .switch{flex:0 0 40px}
