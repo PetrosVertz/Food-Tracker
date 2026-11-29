@@ -35,6 +35,11 @@
     { id: 'hold', name: 'Timed Hold Running', note: 'Plank countdown (simulated, 10 min hold)', pg: 1, hold: true, ex: () => [
       { exId: 'bench', reps: '8', rest: 90, sets: [set('s1', 'N', '', '', 0)] },
       { exId: 'plank', reps: '600', rest: 60, sets: [set('c1', 'N', '', '600', 0), set('c2', 'N', '', '600', 0)] }] },
+    { id: 'all', name: 'Every Control', note: 'Every optional button switched on: superset, drop, RIR, half reps, negatives, finished card', pg: 0, rest: true, gx: true, ex: () => [
+      { exId: 'bench', reps: '8', rest: 90, ss: 1, sets: [set('a1', 'W', '40', '10', 1), set('a2', 'N', '80', '8', 1), set('a3', 'N', '', '', 0), set('a4', 'D', '', '', 0, { drop: true })] },
+      { exId: 'ohp', reps: '8', rest: 90, ss: 1, cv: { ask: true }, sets: [set('b1', 'N', '', '', 0), set('b2', 'N', '', '', 0)] },
+      { exId: 'pushdown', reps: '10', rest: 90, uni: true, jt: true, sets: pairs(2, 1, '6.8', '10') },
+      { exId: 'row', reps: '10', rest: 90, ended: true, sets: [set('d1', 'N', '60', '10', 1), set('d2', 'N', '60', '10', 1)] }] },
     { id: 'long', name: 'Long Card (Scroll)', note: 'Ten sets, to test scrolling', pg: 0, ex: () => [
       { exId: 'bench', reps: '8', rest: 90, sets: Array.from({ length: 10 }, (_, i) => set('l' + i, 'N', i < 4 ? '80' : '', i < 4 ? '8' : '', i < 4)) },
       { exId: 'ohp', reps: '8', rest: 90, sets: [set('t1', 'N', '', '', 0)] }] },
@@ -84,6 +89,7 @@
     try {
       Object.keys(w.localStorage).filter(k => k.indexOf('ft.') === 0).forEach(k => w.localStorage.removeItem(k));   // only the app's own keys, on this local origin
       w.localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: S.lang, lastBackup: new Date().toISOString(), theme: { mode: 'dark' } }));
+      if(sc.gx) w.localStorage.setItem('ft.settings.v1', JSON.stringify({ gx: { half: true, neg: true, rir: true, warnSore: true, tips: true, lbAtt: true, sound: true } }));
       w.localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'Demo' }));
       w.localStorage.setItem('ft.gym.active', JSON.stringify(a));
     } catch(e) { console.error(e); }

@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..', '..');
 const pw = require('playwright');
 const src = fs.readFileSync(path.join(__dirname, 'sandbox.js'), 'utf8');
 const m = src.match(/const DEVICES = \[([\s\S]*?)\n  \];/), s2 = src.match(/const SCEN = \[([\s\S]*?)\n  \];/);
-const DEVICES = eval('[' + m[1] + ']'), SC_IDS = ['multi', 'uni', 'rest', 'hold', 'long'];
+const DEVICES = eval('[' + m[1] + ']'), SC_IDS = ['multi', 'all', 'uni', 'rest', 'hold', 'long'];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
   if(!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
