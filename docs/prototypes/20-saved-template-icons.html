@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Saved Template Icons Prototype</title>
+<!--
+  PATCH 20 (note 59) — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
+  It loads the app's own stylesheets (../../css) and copies the live Saved Workouts row (renderTpls in js/gym.js),
+  so "Current" is exactly what the app draws today (the memory-card icon, 34 px) and every candidate sits in the same row.
+  The icon drawings are NEW, drawn on the same 24-grid / round-stroke vocabulary as the app's icons (svgIcon / gymIco).
+  SIMULATED: the sample workouts, the theme and accent switches. REAL: sizes, row layout, tile and QR / play hit targets.
+  Nothing is saved. Open it from a checkout (css is read from the repo).
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/glass.css">
+<link rel="stylesheet" href="../../css/motion.css">
+<link rel="stylesheet" href="../../css/layout.css">
+<link rel="stylesheet" href="../../css/workout.css">
+<link rel="stylesheet" href="../../css/theme.css">
+<style>
+html,body{background:var(--t-bg);color:var(--t-text);font-family:var(--font);height:auto!important;min-height:100%;overflow:visible!important}
+body{padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))!important}
+main{max-width:430px;margin:0 auto}
+h1{font-size:var(--fs-title);margin:4px 0 2px}
+.sub{color:var(--t-muted);font-size:13px;margin:0 0 12px}
+.p20bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.p20seg{display:flex;gap:4px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:3px}
+.p20seg button{border:0;border-radius:999px;background:none;color:var(--t-muted);font:inherit;font-weight:600;font-size:13px;padding:8px 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.p20seg button[aria-pressed=true]{background:var(--t-accent);color:var(--t-on)}
+.p20sw{width:40px;height:40px;padding:0!important;position:relative}
+.p20sw i{position:absolute;inset:11px;border-radius:50%;background:var(--c)}
+.p20sec{background:var(--t-card);border:1px solid var(--t-line);border-radius:var(--r-card);padding:var(--s3) var(--s4);margin-bottom:var(--s3)}
+.p20sec h2{margin:0 0 2px;font-size:15px}
+.p20sec>small{display:block;color:var(--t-muted);font-size:var(--fs-label);margin-bottom:10px}
+.p20sec .list{margin:0}
+/* the three candidates */
+.p20b .ficon.svic{color:var(--t-text)}
+.p20c #gTplV .ficon.svic{background:var(--t-sel)!important;border-radius:14px;color:var(--t-accent-ink,var(--t-accent))}
+.p20grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.p20cell{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:12px;padding:8px 2px;font-size:11.5px;color:var(--t-muted)}
+.p20cell .ficon{background:none!important;color:var(--t-text)}
+.p20cell.tile .ficon{background:var(--t-sel)!important;border-radius:14px;color:var(--t-accent-ink,var(--t-accent))}
+.p20hit{outline:1px dashed var(--t-accent);outline-offset:-1px}
+.p20note{color:var(--t-muted);font-size:12.5px;margin:6px 0 0}
+</style>
+</head>
+<body id="p20root">
+<main>
+  <h1>Saved Template Icons</h1>
+  <p class="sub">Note 59: better icons for saved templates. Pick one look (A, B or C) and say if any drawing should change. Nothing here is in the app yet.</p>
+  <div class="p20bar">
+    <div class="p20seg" role="group" aria-label="Theme"><button data-th="dark" aria-pressed="true">Dark</button><button data-th="light" aria-pressed="false">Light</button></div>
+    <div class="p20seg" role="group" aria-label="Accent" id="acc"></div>
+    <div class="p20seg" role="group" aria-label="Hit targets"><button id="hit" aria-pressed="false">Show Hit Areas</button></div>
+  </div>
+  <div id="stage"></div>
+  <section class="p20sec"><h2>Every workout type</h2><small>Candidate A drawings at 34 px, then the same on a tile (C). The last one is the fallback.</small>
+    <div class="p20grid" id="grid"></div></section>
+  <section class="p20sec"><h2>Notes</h2>
+    <p class="p20note">Each saved workout shows the icon for its type (Push, Pull, Upper, Lower, Full body, Legs, Cardio, Chest, Back, Shoulders, Arms, Core, Glutes).</p>
+    <p class="p20note">A workout with a type the app does not know (custom, imported later) shows the dumbbell, so no row is ever blank.</p>
+    <p class="p20note">The old memory-card icon is not replaced by any candidate until you approve. The QR (top right) and the play button keep their size and position.</p></section>
+</main>
+<script>
+'use strict';
+// Drawn on the app's 24-grid, round caps/joins, stroke = currentColor (same as svgIcon / gymIco in js/ui.js, js/gym.js).
+const G = {
+  push:'<path d="M3 12h11M10 7l5 5-5 5"/><path d="M20 5v14"/>',
+  pull:'<path d="M21 12H10M14 7l-5 5 5 5"/><path d="M4 5v14"/>',
+  upper:'<circle cx="12" cy="6.5" r="3"/><path d="M4 21v-3.5A5.5 5.5 0 0 1 9.5 12h5a5.5 5.5 0 0 1 5.5 5.5V21"/>',
+  lower:'<path d="M8 3h8l-1 8 1.5 10h-3.2L12 13l-1.3 8H7.5L9 11z"/>',
+  legs:'<path d="M9.5 3v7.5L8 21M14.5 3v7.5L16 21M9.5 3h5"/><path d="M6.5 21H9.5M14.5 21h3"/>',
+  full:'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+  cardio:'<path d="M2.5 12h4l2.2-5.5 4 11 2.3-5.5h6.5"/>',
+  chest:'<path d="M12 5v14"/><path d="M12 8C10 6 6.5 6 4 8v3c0 3 3 4.5 8 3.5"/><path d="M12 8c2-2 5.500-2 8 0v3c0 3-3 4.500-8 3.500"/>',
+  back:'<path d="M12 3v18"/><path d="M5.500 6.500L12 9l6.500-2.500M5.500 12L12 14.500 18.500 12M7 17.500l5 2 5-2"/>',
+  shoulders:'<path d="M3 17c0-6 4-9.500 9-9.500s9 3.500 9 9.500"/><circle cx="12" cy="4.200" r="1.700"/><path d="M8 17a4 4 0 0 1 8 0"/>',
+  arms:'<path d="M4.500 18c0-5.500 3-10 8.500-10 3 0 5 1.800 5 4s-2 3.200-4.200 3.200H11L9.500 18z"/><path d="M4.500 21h6"/>',
+  core:'<rect x="7" y="3.500" width="10" height="17" rx="3"/><path d="M12 3.500v17M7 9h10M7 14.500h10"/>',
+  glutes:'<path d="M12 5v6"/><path d="M12 11C10.500 8 6 8 4.500 12c-1.200 3.500 1.200 7.500 5 7.500 1.700 0 2.500-1 2.500-3"/><path d="M12 11c1.500-3 6-3 7.500 1 1.200 3.500-1.200 7.500-5 7.500-1.700 0-2.500-1-2.500-3"/>',
+  fallback:'<g transform="rotate(-45 12 12)"><path d="M7.500 12h9"/><rect x="4" y="7.500" width="3.500" height="9" rx="1"/><rect x="16.500" y="7.500" width="3.500" height="9" rx="1"/><path d="M2 10.500v3M22 10.500v3"/></g>'
+};
+const NAMES = { push:'Push', pull:'Pull', upper:'Upper', lower:'Lower', legs:'Legs', full:'Full Body', cardio:'Cardio', chest:'Chest', back:'Back', shoulders:'Shoulders', arms:'Arms', core:'Core', glutes:'Glutes', fallback:'Custom' };
+const CARD = '<path d="M7.5 2h7.2L18 5.3v15.2a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5v-17A1.5 1.5 0 0 1 7.5 2z"/><rect x="8.5" y="5" width="6" height="5.5" rx="1"/><path d="M11.5 13.2l1.6 1.8h-3.2z"/><path d="M8.8 18.3v1.7M11 18.3v1.7M13.2 18.3v1.7M15.4 18.3v1.7"/>';
+const svg = (inner, s, sw) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const QR = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>';
+const PLAY = '<path d="M7 4.500l13 7.500-13 7.500z"/>';
+// A: bare glyph (drop-in swap).  B: memory card kept, type glyph on its window.  C: accent tile.
+const ICO = {
+  cur: k => svg(CARD, 34, 1.7),
+  A:   k => svg(G[k] || G.fallback, 34, 1.7),
+  B:   k => `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 2h7.200L18 5.300v15.200a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 6 20.500v-17A1.500 1.500 0 0 1 7.500 2z"/><g transform="translate(7.800 5.200) scale(.36)" stroke-width="3.600">${G[k] || G.fallback}</g><path d="M9 19.300v1.200M11.200 19.300v1.200M13.400 19.300v1.200M15.600 19.300v1.200"/></svg>`,
+  C:   k => svg(G[k] || G.fallback, 28, 1.9)
+};
+const SAMPLES = [
+  { name:'Push Day',            type:'push',   n:6, ex:'Bench Press, Incline Dumbbell Press, Shoulder Press, Triceps Pushdown', last:'12 Nov' },
+  { name:'Leg Day With A Very Long Template Name', type:'legs', n:5, ex:'Squat, Romanian Deadlift, Leg Press, Calf Raise', last:'' },
+  { name:'Morning Run',         type:'cardio', n:1, ex:'Treadmill', last:'28 Nov' },
+  { name:'Imported From QR',    type:'mystery', n:3, ex:'Cable Row, Lat Pulldown, Curl', last:'' }
+];
+const row = (x, mode) => `<div class="card" data-tp="x"><div class="ficon lic svic">${ICO[mode](x.type)}</div><div class="body">
+  <div class="name svname">${x.name}</div><div class="rmeta">${NAMES[x.type] || 'Custom'} · ${x.n} ${x.n === 1 ? 'exercise' : 'exercises'}${x.last ? ' · Last done ' + x.last : ''}</div>
+  <div class="rmeta" style="margin-top:4px">${x.ex}</div></div>
+  <button class="tpqr" aria-label="Show QR">${svg(QR, 20, 2)}</button>
+  <button class="usebtn" aria-label="Start">${svg(PLAY, 18, 2)}</button></div>`;
+const SECS = [
+  ['cur','Current','Exactly what the app draws today: one memory card for every workout.'],
+  ['A','A · Type Glyph','The memory card is replaced by a line drawing of the workout type, same size and weight.'],
+  ['B','B · Memory Card With Type','Keeps the memory-card idea; the type is drawn on its window. Smaller drawings, so a little busier.'],
+  ['C','C · Accent Tile','Type drawing on a rounded tile in the theme accent, so it matches the tile language elsewhere.']
+];
+document.getElementById('stage').innerHTML = SECS.map(([m, h, s]) =>
+  `<section class="p20sec ${m === 'B' ? 'p20b' : m === 'C' ? 'p20c' : ''}"><h2>${h}</h2><small>${s}</small><div id="gTplV"><div class="list">${SAMPLES.map(x => row(x, m)).join('')}</div></div></section>`).join('');
+document.getElementById('grid').innerHTML = Object.keys(NAMES).map(k =>
+  `<div class="p20cell"><div class="ficon">${ICO.A(k)}</div>${NAMES[k]}</div>`).join('') +
+  ['push','legs','cardio','fallback'].map(k => `<div class="p20cell tile"><div class="ficon">${ICO.C(k)}</div>${NAMES[k]}</div>`).join('');
+// switches
+const root = document.documentElement;
+document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { root.setAttribute('data-theme', b.dataset.th); document.querySelectorAll('[data-th]').forEach(o => o.setAttribute('aria-pressed', o === b)); });
+const ACC = ['#7cc4ff', '#ff7a59', '#9be564', '#d58cff'];
+const accBox = document.getElementById('acc');
+accBox.innerHTML = '<button aria-pressed="true" data-ac="">Theme</button>' + ACC.map(c => `<button class="p20sw" aria-label="Accent ${c}" style="--c:${c}" data-ac="${c}" aria-pressed="false"><i></i></button>`).join('');
+accBox.onclick = e => { const b = e.target.closest('button'); if(!b) return; accBox.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+  if(b.dataset.ac) { root.style.setProperty('--t-accent', b.dataset.ac); root.style.setProperty('--t-accent-ink', b.dataset.ac); } else { root.style.removeProperty('--t-accent'); root.style.removeProperty('--t-accent-ink'); } };
+document.getElementById('hit').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on);
+  document.querySelectorAll('.ficon.svic,.tpqr,.usebtn').forEach(n => n.classList.toggle('p20hit', on)); };
+</script>
+</body>
+</html>

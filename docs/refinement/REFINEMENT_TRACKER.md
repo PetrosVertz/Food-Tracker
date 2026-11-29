@@ -27,6 +27,7 @@ A prototype is never counted as a production implementation. "Baseline" = what P
 | 12 | 2026-11-29 | `claude/zen-thompson-w23ix7` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #5, #28. Prerequisites 00, 06, 07, 08, 09, 10, 11 all on main (verified in git log and tracker). Handoff at the end of this file |
 | 17 | 2026-11-29 | `claude/brave-hypatia-b08tba` (uncommitted until the owner asks) | PROTOTYPE READY (not shipped) | #18, #45. Prototype only: `docs/prototypes/17-exercise-card-settings.html`. **Prerequisite 13 is NOT STARTED** (see handoff). Handoff at the end of this file |
 | 18 | 2026-11-29 | `claude/serene-ride-qh6a1j` (uncommitted until the owner asks) | IMPLEMENTED, headless-verified | #24, #27. Prerequisites 01 (PR 176) and 10 (PR 186) are on main; 02 is implemented (see its handoff) but has no merge line in this tracker. Handoff at the end of this file |
+| 20 | 2026-11-29 | `claude/ecstatic-noether-yjioxw` (uncommitted until the owner asks) | PROTOTYPE READY (not shipped) | #59. Prerequisite 18 is on main (PR 190 merge). Handoff at the end of this file |
 
 ## Owner messages received after the package (verbatim, newest last)
 
@@ -190,7 +191,7 @@ never wiping data. Before a storage patch ships, the owner can export a backup (
 | 56 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Reproduced: the Food Library home decides "fits (no scroll) / scrolls" only on route + window resize (`bentoFit()` js/ui.js). If a tile grows later (late fonts, Greek, larger text, rotating stat) the page stayed locked and the last tile (My Fridge) sat 77–194 px behind the bottom bar with no way to scroll. Fix: a ResizeObserver on `#fBento` and its tiles re-runs `bentoFit()`. Verified at 390×844, 390×700, 360×640, 320×568: page scrolls, last tile ends 10 px above the bar. **Not reproduced:** a hidden My Fridge on the Fridge page itself (its pills end 24 px above the bar at 320–844 wide) | Owner: if My Fridge is still hidden on a real phone, send the screen size / iOS Safari vs PWA |
 | 57 | 01 | Impl | IMPLEMENTED & VERIFIED (headless) | Before: Create a Workout + Gym Coach spanned x 8–382 at 390 px (bar 16–374), up to 66 px over in Greek. Now: button reads "+ Create" (Greek: "Δημιουργία"; string `createShort`, full name kept as `aria-label`); `coach.js` › `pillPlace()` measures against the bar: slimmer padding (`body.pairtight`), then the coach pill shows only its robot face (`.cpmini`, name for screen readers + tooltip). 44 px tall, no text scaling. 24 cases (320–600 px, EN/GR, dark/light) fit. Same shared fit also fixes the Today pair (Log Food + Food Coach) in Greek | — |
 | 58 | 19 | Impl | NOT STARTED | `openTpl()` js/gym.js | — |
-| 59 | 20 | Prototype | NOT STARTED | — | prototype only |
+| 59 | 20 | Prototype | PROTOTYPE READY (not shipped) | `docs/prototypes/20-saved-template-icons.html`: current memory-card icon vs three candidates (A type glyph, B memory card with type, C accent tile) in copies of the real Saved Workouts row, 13 workout types + fallback, dark/light, accent switch, hit-area overlay. App code untouched | Owner picks A, B or C and approves the drawings before Patch 21 (#60) uses them |
 | 60 | 21 | Impl | NOT STARTED | `renderTpls()` js/gym.js | — |
 | 61 | 21 | Impl | NOT STARTED | — | — |
 | 62 | 02 | Impl | IMPLEMENTED & VERIFIED (headless) | Week Planner: title, carousel and the Advanced row (`.wpadv`, now a 36 px slim pill, was a 56 px rounded card) stay fixed in simple and advanced mode at the three sizes above; only the day cards scroll. Selected setting (`ui.wpAdv`) unchanged. Week switching: the planner has no week selector (it shows the current Mon–Sun), so nothing to switch | Owner: confirm on a real phone |
@@ -413,3 +414,13 @@ Files: `js/progress.js`, `js/wire/04-gym.js` (tap handler), `js/data/strings.js`
 **Tests:** `node tools/tpl-del-e2e.js` → 18 ok (the swipe case fails without the ui.js line); full `node tools/check.js --boot --strict` → exit 0, "All checks passed." (46 checks, incl. the new workout QR + template delete e2e). `main` had not moved since this branch started (no conflicts).
 **Limitations / owner checks:** (1) swipe feel and the hold duration (0.9 s) only tested with a mouse, not a real finger; (2) hold-to-delete also works with the keyboard (hold Enter / Space); (3) #60 (Patch 21) will redo the tile layout — QR position and the delete gestures here are what it should keep.
 **Next eligible:** 19 and 20 (need 18), 21 after 19 + 20, 27's engine patch is Patch 27 (not this one); also 11–17 where their own prerequisites are met.
+
+## Patch 20 handoff (2026-11-29, branch `claude/ecstatic-noether-yjioxw`)
+
+**ID:** 59 — PROTOTYPE READY, not shipped. Owner text unchanged in `ORIGINAL_NOTES.md`.
+**Prerequisite:** 18 is merged on main (verified in git log and the tracker); live row = `renderTpls()` in js/gym.js (one memory-card icon, `gymIco('card', 34)`, for every workout).
+**Prototype:** `docs/prototypes/20-saved-template-icons.html` (the only new file; nothing in js/, css/, sw.js or index.html loads it). Shows Current vs A (bare type drawing), B (memory card with the type on its window), C (accent tile), in copies of the real row incl. QR and play buttons, long names, an unknown-type fallback (dumbbell), all 13 workout types, dark/light, 4 accents, hit-area overlay. Simulated: sample workouts and switches. Real: sizes, row layout, theme tokens.
+**Evidence (headless Chromium 390 px, mouse only):** no console errors; 16 template icon boxes all 44×44 with the drawing inside (0 clipped); QR 36×36 and play 44×36 unchanged from the live row. Dark and light screenshots inspected; the light-mode screenshot was captured but not individually reviewed. `node tools/check.js` not run: no app file changed.
+**Not done by design:** the game-carriage / memory-card icon is not replaced in the app; the type-to-icon mapping is not wired to any template.
+**Owner decision needed:** choose A, B or C, and say which drawings to redraw (the Chest, Glutes and Arms drawings are the roughest). Then Patch 21 (#60) may use them.
+**Next eligible:** 19 (needs 18). 21 needs 19 + owner approval of this prototype.
