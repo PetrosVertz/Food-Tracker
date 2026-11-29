@@ -89,11 +89,9 @@ h1{font-size:22px;margin:0 0 4px}
 .mq .mqi{overflow:hidden;text-overflow:ellipsis}
 .mq .mqi span+span{display:none}
 .mq.run{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 12px),transparent)}
-.mq.run .mqi{display:inline-block;overflow:visible;animation:mq var(--mqd,8s) linear infinite;will-change:transform}
+.mq.run .mqi{display:inline-block;overflow:visible;will-change:transform}
 .mq.run .mqi span{padding-right:32px}
 .mq.run .mqi span+span{display:inline}
-.hslot:not(.media) .mq.run .mqi{animation-play-state:paused}
-@keyframes mq{0%,10%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 .mtitle{font-size:15px;font-weight:700}
 .slanted .mtitle{font-style:italic;font-weight:800;letter-spacing:-.005em}
 .mart{font-size:12.5px;color:var(--t-muted)}
@@ -365,11 +363,23 @@ const LOGO = { 'Spotify': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle c
 
 function setSeg(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
 /* long names scroll sideways in a loop (two copies, moved with transform only); short ones sit still; reduced motion: cut with … */
+/* each line has its own rhythm so they never move in step:
+   title = short pause at the start, then a slow scroll; artists = long pause at the start, then a quick scroll */
+const MQ = { mtitle: { hold: 800, speed: 22 }, mart: { hold: 2500, speed: 42 } };
 function marquee(){
-  for(const id of ['mtitle', 'mart']){
-    const q = $(id), sp = q.querySelector('span'); q.classList.remove('run');
+  for(const id in MQ){
+    const q = $(id), inner = q.querySelector('.mqi'), sp = q.querySelector('span');
+    const key = sp.textContent + '|' + q.clientWidth + '|' + reduced() + '|' + (S.slant || '');
+    if(q.dataset.mqk === key) continue;                                   // same text and room: keep the running scroll (no restart on Pause etc.)
+    q.dataset.mqk = key;
+    if(q._mq){ q._mq.cancel(); q._mq = null; } q.classList.remove('run');
     const w = sp.getBoundingClientRect().width;
-    if(!reduced() && w > q.clientWidth + 1){ q.style.setProperty('--mqd', ((w + 32) / 26 / .9).toFixed(1) + 's'); q.classList.add('run'); } } }
+    if(reduced() || w <= q.clientWidth + 1) continue;
+    q.classList.add('run');
+    const dist = w + 32, move = dist / MQ[id].speed * 1000, dur = MQ[id].hold + move;   // one loop = pause, then scroll exactly one copy's width
+    q._mq = inner.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: MQ[id].hold / dur }, { transform: `translateX(${-dist}px)`, offset: 1 }],
+      { duration: dur, iterations: Infinity, easing: 'linear' }); }
+  for(const id in MQ){ const a = $(id)._mq; if(a){ if(showPill() && !document.hidden) a.play(); else a.pause(); } } }
 function renderSong(anim){
   const s = SONGS[S.song];
   const put = () => { for(const [id, v] of [['mtitle', s.t], ['mart', s.a]]) $(id).querySelectorAll('span').forEach(x => x.textContent = v);
@@ -410,7 +420,7 @@ function tick(now){
   if(!held){ S.pos += dt; if(!reduced()) S.angle = (S.angle + dt * SPIN_DEG_PER_S) % 360;
     if(S.pos >= SONGS[S.song].d){ S.song = (S.song + 1) % SONGS.length; S.pos = 0; renderSong(true); } renderPos(); }
   raf = requestAnimationFrame(tick); }
-document.addEventListener('visibilitychange', loop);
+document.addEventListener('visibilitychange', () => { loop(); marquee(); });
 addEventListener('resize', marquee);
 setInterval(() => { const e = Math.floor((Date.now() - S.wStart) / 1000); const v = Math.floor(e / 60) + ':' + String(e % 60).padStart(2, '0'); const c = $('clock'); if(c.dataset.v !== v){ c.dataset.v = v; c.innerHTML = segSvg(v); c.setAttribute('aria-label', v); } }, 500);
 
