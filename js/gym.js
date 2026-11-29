@@ -1298,11 +1298,14 @@ function exInfoCustom(x, addCb, keep){
 // Read-only over tpls, sessions, gymPlan; the rotating Progress stat is picked once per visit (never the same as last time: ui.gpStat).
 const GH_MAIN = ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'];
 const ghKey = h => { const g = HEADS[h] && HEADS[h][2]; return !g || g === 'cardio' || g === 'other' ? null : g === 'arms' || g === 'core' ? h : g; };
-// sets × each muscle's share of the exercise, over every exercise of every saved workout
-function ghMuscleSets(){ const tot = {};
-  (tpls || []).forEach(tp => (tp.exercises || []).forEach(x => { const n = +x.sets || 0; if(!n || isCardio(x.exId)) return; const mu = exById(x.exId).mu || {};
-    const sum = Object.values(mu).reduce((a, b) => a + (+b || 0), 0); if(!sum) return;
-    Object.keys(mu).forEach(h => { const k = ghKey(h); if(k) tot[k] = (tot[k] || 0) + n * (+mu[h] || 0) / sum; }); }));
+// Sets per muscle for the Workouts tile (refinement patch 12, #5, owner Q31): COMPLETED sets only, each counted once for the muscle the
+// exercise mainly trains (sbmPrimary(): the biggest share, first row on a tie; no secondary share). Warm-ups, drop stages, the R half of an
+// L/R pair and skipped sides are not counted (isMainSet). range 'week' = this calendar week (Monday to Sunday, like the planner), 'all' = every saved workout.
+const ghSetsRange = () => ui.ghSets === 'all' ? 'all' : 'week';
+function ghMuscleSets(range){ const tot = {}, from = (range || ghSetsRange()) === 'week' ? Streak.monday(todayKey()) : '', prim = {};
+  sessions.forEach(s => { const d = s.date || String(s.start || '').slice(0, 10); if(from && (!d || d < from)) return;
+    (s.exercises || []).forEach(x => { if(isCardio(x.exId)) return; const k = x.exId in prim ? prim[x.exId] : (prim[x.exId] = (sbmPrimary(x.exId) || [])[0] || null); if(!k) return;
+      const n = (x.sets || []).filter(st => st.done && !st.skip && isMainSet(st)).length; if(n) tot[k] = (tot[k] || 0) + n; }); });
   return tot; }
 // weekly training volume (kg) of the last 8 weeks, Monday to Sunday, oldest first
 function ghWeekVol(){ const w0 = Streak.monday(todayKey()), out = Array(8).fill(0);
@@ -1341,11 +1344,12 @@ function ghLine(wv){ const W = 142, H = 44, n = wv.length, sm = wv.map((v, i) =>
 const ghHead = (ic, key, right) => `<div class="bth">${ic ? `<span class="btic">${svgIcon(ic, 18, 2)}</span>` : ''}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
-  // Workouts: which muscles your saved workouts train most
-  { const tot = ghMuscleSets(), keys = Object.keys(tot).sort((a, b) => tot[b] - tot[a]), top = keys.slice(0, 4), mx = top.length ? tot[top[0]] : 1;
+  // Workouts: completed sets per muscle (primary muscle only), this week or all time (toggle remembered in ui.ghSets)
+  { const rg = ghSetsRange(), tot = ghMuscleSets(rg), keys = Object.keys(tot).sort((a, b) => tot[b] - tot[a]), top = keys.slice(0, 4), mx = top.length ? tot[top[0]] : 1;
     const low = GH_MAIN.filter(k => !top.includes(k)).sort((a, b) => (tot[a] || 0) - (tot[b] || 0))[0];
-    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + (top.length ? `<small class="btsub">${esc(t('ghMost'))}</small><div class="btbars">${top.map((k, i) => `<div class="btbar${i ? '' : ' acc'}"><span><em>${esc(ML(k))}</em><b>${Math.round(tot[k])}</b></span><i><u style="transform:scaleX(${(tot[k] / mx).toFixed(3)})"></u></i></div>`).join('')}</div>
-      ${low && top.length >= 2 ? `<em class="btlow">${esc(t('ghLow', { n: ML(low), v: Math.round(tot[low] || 0) }))}</em>` : ''}` : `<p class="btempty">${esc(t('ghNoTpl'))}</p>`)); }
+    const seg = `<div class="ghrange" role="group" aria-label="${esc(t('ghRangeT'))}">${['week', 'all'].map(v => `<button type="button" data-ghr="${v}" class="${v === rg ? 'on' : ''}" aria-pressed="${v === rg}">${esc(t(v === 'week' ? 'ghRangeW' : 'ghRangeA'))}</button>`).join('')}</div>`;
+    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + seg + (top.length ? `<div class="btbars">${top.map((k, i) => `<div class="btbar${i ? '' : ' acc'}"><span><em>${esc(ML(k))}</em><b>${Math.round(tot[k])}</b></span><i><u style="transform:scaleX(${(tot[k] / mx).toFixed(3)})"></u></i></div>`).join('')}</div>
+      ${low && top.length >= 2 ? `<em class="btlow">${esc(t('ghLow', { n: ML(low), v: Math.round(tot[low] || 0) }))}</em>` : ''}` : `<p class="btempty">${esc(t(rg === 'week' ? 'ghNoSetsW' : 'ghNoSets'))}</p>`)); }
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +
