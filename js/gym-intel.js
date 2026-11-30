@@ -244,7 +244,11 @@ const GymIntel = (() => {
           const stale = !(s.at > 0) || Date.now() - s.at > 6 * 36e5;
           const gl = Object.entries(s.groups).map(([group, v]) => ({ group, state: v && ['recovering', 'ready'].includes(v.state) ? v.state : 'unknown', hoursLeft: v && isFinite(v.hoursLeft) ? Math.round(v.hoursLeft) : null, low: v && v.conf === 'low' }));
           const rd = s.readiness && ['normal', 'reduced', 'low'].includes(s.readiness.level) ? { level: s.readiness.level, note: String(s.readiness.why || '').slice(0, 120) } : { level: 'unknown' };
-          return { src: 'recovery+', stale, groups: gl, readiness: rd, id: s.snapshotId || null, next: s.nextWorkout || null };
+          // Patch 37: per-head states (rear delts apart from the shoulders), and what RECOVERY+ says about sleep and food (when it has them)
+          const heads = {}; Object.entries(s.muscleHeads && typeof s.muscleHeads === 'object' ? s.muscleHeads : {}).forEach(([h, v]) => { if(v) heads[h] = { state: ['recovering', 'ready', 'unknown'].includes(v.state) ? v.state : v.state === 'unknown' ? 'unknown' : v.state ? 'recovering' : 'unknown', conf: ['low', 'medium', 'high'].includes(v.confidence) ? v.confidence : null }; });
+          const sp = s.support || {}, sleep = sp.sleep && sp.sleep.observedNights ? { status: String(sp.sleep.status || 'unknown'), nights: sp.sleep.observedNights } : null,
+            food = sp.nutrition && sp.nutrition.eligibleCompletedDays ? { status: String(sp.nutrition.status || 'unknown'), days: sp.nutrition.eligibleCompletedDays } : null;
+          return { src: 'recovery+', stale, groups: gl, heads, sleep, food, fresh: s.dataFreshness || null, readiness: rd, id: s.snapshotId || null, next: s.nextWorkout || null };
         }
       }
     }catch(e){ console.warn('recovery+', e); }
@@ -262,7 +266,7 @@ const GymIntel = (() => {
     ['next', /\bnext\b|what now|after this|what should i do|επόμεν|τι να κάνω (τώρα|μετά)/i],
     ['progress', /increase|heavier|\bweight|\bkg\b|kilo|progress|stronger|weaker|plateau|stuck|\breps?\b|another set|one more set|αύξ|βάρος|κιλά|δυνατ|αδύναμ|κόλλησ|επαναλήψ|σετ ακόμα|άλλο σετ/i],
     ['volume', /\bsets?\b|volume|too much|enough|frequency|σετ|όγκο|πολύ|αρκετ|συχνότητα/i],
-    ['recovery', /sore|recover|rest day|tired|fatigue|sleep|pain|hurt|πιασ|πόνο|πονάει|κουρασ|ξεκούρ|αποκατάσταση|ύπνο/i],
+    ['recovery', /sore|recover|rest day|tired|fatigue|sleep|pain|hurt|cooked|fried|toast(ed)?\b|wrecked|smoked|destroyed|gassed|burn(ing|s)?\b|exhausted|doms\b|pump(ed)?\b|nuked|blown|torched|fatigued|tight\b|stiff|achy|aching|tweak(ed)?|strain(ed)?|niggle|deload|overtrain|burnt? ?out|no energy|feel (weak|flat|off|heavy)|πιασ|πόνο|πονάει|κουρασ|ξεκούρ|αποκατάσταση|ύπνο|ψήθηκ|κάηκ|καίνε|καίει|διαλύθηκ|ξεθεώθηκ|ψόφησ|τελείωσα|πέθανα|σκοτώθηκ|πιάσιμο|φούσκωμα|τράβηγμα|μουδιά/i],
     ['technique', /form|technique|how (do|to)|cue|grip|stance|τεχνική|πώς κάνω|λαβή|στάση/i],
   ];
   function intentOf(text){ const s = String(text || ''); for(const [k, re] of INTENTS) if(re.test(s)) return k; return 'chat'; }
@@ -282,6 +286,65 @@ const GymIntel = (() => {
       Object.entries(short).forEach(([w, id]) => { if(q.includes(' ' + norm(w)) && exById(id) && !r.includes(id)) r.push(id); });
       if(!r.length) r = hit(EX().filter(x => !isCardio(x.id) && !x.custom).map(x => x.id), 2); }
     return [...new Set(r)].slice(0, 3);
+  }
+
+  // ---------------------------------------------------------------- Patch 37 (#23): the body part a message is about (EN + GR word rules; no AI)
+  // Order matters: a matched phrase is taken out, so "back shoulders" is the rear delts and not also "back".
+  const MUS = [
+    [/rear (delt|shoulder)s?|back (of (my|the) )?(delts?|shoulders?)|posterior delts?|πίσω ώμ\S*|οπίσθι\S* (δελτ|ώμ)\S*/g, ['delt_rear']],
+    [/side delts?|lateral delts?|πλάγι\S* (δελτ|ώμ)\S*/g, ['delt_side']], [/front delts?|front (of (my|the) )?shoulders?|μπροστιν\S* ώμ\S*|πρόσθι\S* δελτ\S*/g, ['delt_front']],
+    [/lower back|μέση\b|οσφυ\S*/g, ['lower_back']], [/upper back|πάνω πλάτη/g, ['upper_back']], [/\btraps?\b|τραπεζ\S*/g, ['traps']], [/\blats?\b|\bwings\b|πλατύ\S*|φτερά/g, ['lats']],
+    [/shoulders?|delts?|boulders?|caps\b|ώμ\S*|δελτοειδ\S*/g, ['delt_front', 'delt_side', 'delt_rear']], [/\bback\b|πλάτη/g, ['lats', 'upper_back', 'traps']],
+    [/chest|pecs?\b|πεκς|στήθ\S*/g, ['chest_upper', 'chest_mid', 'chest_lower']], [/biceps?|bis\b|δικέφαλ\S*/g, ['biceps']], [/triceps?|tris\b|τρικέφαλ\S*/g, ['triceps']],
+    [/forearms?|\bgrip\b|\bwrists?\b|πήχ\S*|καρπ\S*/g, ['forearms']], [/\babs\b|\bcore\b|obliques?|six ?pack|κοιλιακ\S*|φέτες/g, ['abs', 'obliques']], [/hamstrings?|hammies|οπίσθιοι μηρ\S*/g, ['hamstrings']],
+    [/quads?\b|thighs?|τετρακέφαλ\S*|μηρ\S*/g, ['quads']], [/glutes?|butt\b|booty|γλουτ\S*|κώλο\S*/g, ['glutes']], [/calf|calves|γάμπ\S*/g, ['calves']] ];
+  function muscles(text){ let q = ' ' + String(text || '').toLowerCase() + ' '; const out = [];
+    MUS.forEach(([re, hs]) => { re.lastIndex = 0; if(re.test(q)){ hs.forEach(h => { if(HEADS[h] && !out.includes(h)) out.push(h); }); q = q.replace(re, ' '); } re.lastIndex = 0; });
+    return out.slice(0, 6); }
+  const HN = h => (HEADS[h] && HEADS[h][0]) || h;
+  // one exercise's share of a head (library %), and the movement it is (so the AI can talk about pulling vs pressing overlap)
+  const share = (id, h) => { const e = exById(id); return e && e.mu && e.mu[h] ? e.mu[h] : 0; };
+  const MOVE = { press_h: 'horizontal press (push)', press_v: 'overhead press (push)', fly: 'fly', row: 'row (pull)', pulldown: 'pulldown / pull-up (pull)', pullover: 'pullover (pull)', shrug: 'shrug (pull)',
+    raise: 'raise', curl: 'curl', ext: 'extension', squat: 'squat', hinge: 'hinge', lunge: 'lunge', pushup: 'push-up (push)', dip: 'dip (push)', hang: 'hang', carry: 'carry' };
+  const moveOf = id => { const p = exById(id).p; return MOVE[p] || (p ? String(p).replace(/_/g, ' ') : 'other'); };
+  // facts about the muscles in question: this session (done apart from planned), the last 7 days, RECOVERY+, food today/yesterday, and what is unknown
+  function bodyPack(hs, mode){
+    const out = [`The athlete asks about: ${hs.map(HN).join(', ')}.`], unknown = [];
+    const act = mode === 'live' && typeof active !== 'undefined' && active ? active : null;
+    if(act){ const done = [], todo = []; let eff = 0;
+      act.exercises.forEach(x => { const sh = Math.max(0, ...hs.map(h => share(x.exId, h))); if(!sh || isCardio(x.exId)) return;
+        const d = (x.sets || []).filter(z => z.done && isMainSet(z)).length, p = (x.sets || []).filter(z => !z.done && isMainSet(z) && !x.ended).length;
+        if(d){ done.push(`${nm(x.exId)} (${moveOf(x.exId)}): ${d} sets done, works it about ${sh}%`); eff += d * sh / 100; }
+        if(p) todo.push(`${nm(x.exId)} ${p} sets`); });
+      out.push(done.length ? `This workout, COMPLETED sets that train it: ${done.join('; ')}. About ${Math.round(eff * 10) / 10} hard sets' worth for it so far.` : 'This workout: no completed sets that train it yet.');
+      if(todo.length) out.push(`Still PLANNED in this workout (not done; do not count them): ${todo.join('; ')}.`); }
+    // the last 7 days of finished workouts (fractional: a row counts partly for the rear delts), and when it was last trained before today
+    const fin = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.start && s.exercises && (!act || s.id !== act.id));
+    const wk = fin.filter(s => ago(s.start) <= 7), hit = wk.length ? hitsFrom(wk, false) : {};
+    const sets7 = Math.round(hs.reduce((a, h) => Math.max(a, hit[h] || 0), 0) * 10) / 10;
+    const lastS = fin.filter(s => s.exercises.some(x => hs.some(h => share(x.exId, h) >= 20) && (x.sets || []).some(z => z.done && isMainSet(z)))).sort((a, b) => String(b.start).localeCompare(String(a.start)))[0];
+    out.push(`Finished workouts, last 7 days: about ${sets7} hard sets for it (secondary work counted partly).${lastS ? ` Last trained before now: ${lastS.date} (${(n => n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago')(typeof daysUntil === 'function' ? Math.max(0, -daysUntil(lastS.date)) : Math.max(0, Math.round(ago(lastS.start))))}) with ${lastS.exercises.filter(x => hs.some(h => share(x.exId, h) >= 20)).map(x => nm(x.exId)).join(', ')}.` : ' Not trained in any recorded workout before this one.'}`);
+    // RECOVERY+ (the authority): the heads themselves when it has them, else their group
+    const r = recovery();
+    if(r.src === 'none') { out.push('Recovery: no RECOVERY+ data.'); unknown.push('recovery status'); }
+    else { const rows = hs.map(h => { const v = r.heads && r.heads[h], g = r.groups.find(x => x.group === groupOf(h));
+        if(v) return `${HN(h)} ${v.state}${v.conf ? ` (confidence ${v.conf})` : ''}`;
+        return g ? `${HN(h)}: only the ${g.group} group is known, ${g.state}${g.hoursLeft ? ` ~${g.hoursLeft} h` : ''}` : `${HN(h)} unknown`; });
+      out.push(`Recovery (${r.src === 'recovery+' ? 'RECOVERY+' : 'app estimate from logged sets'}${r.stale || r.fresh === 'stale' ? ', may be out of date' : ''}; finished workouts only, not this one): ${rows.join('; ')}.`);
+      if(r.stale || r.fresh === 'stale') unknown.push('whether the recovery reading is current');
+      if(rows.some(x => /unknown/.test(x))) unknown.push('recovery of some of these muscles'); }
+    if(r.sleep) out.push(`Sleep (RECOVERY+, ${r.sleep.nights} nights logged): ${r.sleep.status}.`); else unknown.push('sleep (no sleep data)');
+    // food: today and yesterday as logged; unlogged food is unknown, never a deficit
+    try{ if(typeof dayLog !== 'undefined' && typeof dayTotals === 'function'){ const d = todayKey(), y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA'), tg = typeof targetFor === 'function' ? targetFor(d) : null;
+      const day = (k, lab) => { const n = (dayLog[k] || []).length; if(!n) return `${lab}: nothing logged (unknown, not zero)`; const x = dayTotals(k), last = (dayLog[k] || []).map(e => e && e.time).filter(Boolean).sort().pop();
+        return `${lab}: ${n} entries${last ? `, last at ${last}` : ''}, ${Math.round(x.kcal)} kcal, protein ${Math.round(x.p)} g, carbs ${Math.round(x.c)} g`; };
+      const n = (dayLog[d] || []).length, tot = n ? dayTotals(d) : null, thin = !n || n <= 2 || (tg && tg.k && tot.kcal < tg.k * .4);
+      out.push(`Food as logged — ${day(d, 'today')}; ${day(y, 'yesterday')}${tg ? `. Targets: ${tg.k} kcal, protein ${tg.p} g` : ''}.${thin ? ' Today\'s log looks incomplete: do not conclude they under-ate.' : ''}`);
+      if(thin) unknown.push('how much they really ate today'); } }catch(e){}
+    unknown.push('whether it feels like a pump / burn, soreness or pain', 'any training or activity outside the app');
+    out.push(`Not known from the app: ${[...new Set(unknown)].join('; ')}.`);
+    out.push('How to answer this one: explain it from the facts above in plain words, like a coach who looked at their log (e.g. which of today\'s exercises hit it, pulling and pressing overlap, recent volume, recovery, food). Keep what the records show apart from what you think is likely, and say so ("from your log…", "my guess is…"). Planned sets are not done. If the answer depends on something unknown, ask ONE short follow-up question at the end. If they mention pain that is sharp, in a joint, or with clicking, numbness or swelling: tell them to stop that movement, ask where and what it feels like, and suggest a physio or doctor if it stays; never diagnose. Do not change their workout; offer a change only if they ask.');
+    return out.join('\n');
   }
 
   // ---------------------------------------------------------------- compact context packets (plain text for the prompt)
@@ -334,34 +397,41 @@ const GymIntel = (() => {
   // brief(mode, chatId, text) → { text, intent, focus, chars }: only the parts this kind of message needs. mode 'plan' (planning chats) | 'live'
   const FOCUS = {};
   function brief(mode, id, text){
-    let it = intentOf(text), ids = mentioned(text);
+    let it = intentOf(text), ids = mentioned(text), mus = muscles(text);
     const prev = FOCUS[id];
+    // Patch 37: a question about how a muscle feels ("why are my rear delts cooked?") is about the body, not one lift; a follow-up keeps that subject
+    if(mus.length && (it === 'recovery' || it === 'chat' || (it === 'volume' && !ids.length) || /^(why|how come|γιατί)\b/i.test(norm(text)))) it = 'body';
+    else if(!mus.length && prev && prev.it === 'body' && Date.now() - prev.at < 30 * 6e4 && (it === 'chat' || it === 'recovery' || it === 'volume') && !ids.length){ it = 'body'; mus = prev.mus || []; }
+    if(it === 'body' && !mus.length) it = 'recovery';
     if(!ids.length && prev && Date.now() - prev.at < 30 * 6e4 && (it === 'chat' || it === 'progress' || it === 'volume' || /^(why|how|but|so|really|isn'?t|γιατί|πώς|αλλά|δηλαδή|σίγουρα)\b/i.test(norm(text)))){ ids = prev.ids; if(it === 'chat') it = prev.it; }   // a follow-up ("why?") keeps the subject
     if(!ids.length && mode === 'live' && typeof active !== 'undefined' && active){ const c = typeof active.cur === 'number' ? active.exercises[active.cur] : null, x = c || [...active.exercises].reverse().find(z => z.sets.some(s => s.done));
       if(x && lift(x.exId) && (it === 'progress' || it === 'chat')) ids = [x.exId]; }
-    FOCUS[id] = { ids, it, at: Date.now() };
+    FOCUS[id] = { ids, it, mus, at: Date.now() };
     const parts = [athletePack()];
     if(mode === 'live') parts.push(livePack());
     if(ids.length) parts.push('About the exercises in question:\n' + focusPack(ids));
     if(it === 'workout'){ const eq = equipPack(); parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.`, `Saved workouts:\n${savedPack(10)}`, `Recent workouts (newest first):\n${historyPack(4)}`, weekPack(), progressingPack(), recoveryPack()); }
     else if(it === 'debrief') parts.push(debriefPack());
+    else if(it === 'body'){ parts.push(bodyPack(mus, mode)); if(mode !== 'live') parts.push(`Recent workouts (newest first):\n${historyPack(3)}`); }
     else if(it === 'volume' || it === 'recovery') parts.push(weekPack(), recoveryPack(), ...(mode === 'live' ? [] : [`Recent workouts (newest first):\n${historyPack(3)}`]));
     else if(it === 'next'){ parts.push(recoveryPack()); if(mode !== 'live') parts.push(`Recent workouts (newest first):\n${historyPack(3)}`, weekPack()); }
     else if(!ids.length && mode !== 'live') parts.push(`Recent workouts (newest first):\n${historyPack(3)}`, recoveryPack());
     else if(mode === 'live') parts.push(recoveryPack());
     // free access: whatever the question, the coach also has the week, recovery, recent and saved workouts, and everything food: logged foods with macros, usual day, supplements, fridge
-    if(mode !== 'live' && it !== 'workout'){ if(!parts.some(x => /^Hard sets per muscle/.test(String(x)))) parts.push(weekPack()); if(!ids.length && it !== 'next' && it !== 'volume' && it !== 'recovery') parts.push(`Saved workouts:\n${savedPack(10)}`); }
-    try{ const fd = typeof FoodCoach !== 'undefined' && FoodCoach.facts ? FoodCoach.facts() : ''; if(fd) parts.push(`Food and diet (read-only, from the food side of the app; only logged foods were eaten):\n${fd}`); }catch(e){}
+    if(mode !== 'live' && it !== 'workout' && it !== 'body'){ if(!parts.some(x => /^Hard sets per muscle/.test(String(x)))) parts.push(weekPack()); if(!ids.length && it !== 'next' && it !== 'volume' && it !== 'recovery') parts.push(`Saved workouts:\n${savedPack(10)}`); }
+    try{ const fd = it !== 'body' && typeof FoodCoach !== 'undefined' && FoodCoach.facts ? FoodCoach.facts() : ''; if(fd) parts.push(`Food and diet (read-only, from the food side of the app; only logged foods were eaten):\n${fd}`); }catch(e){}
     const past = pastPack(); if(past) parts.push(past);
     const txt = parts.filter(Boolean).join('\n');
-    return { text: txt, intent: it, focus: ids, chars: txt.length };
+    return { text: txt, intent: it, focus: ids, muscles: mus, chars: txt.length };
   }
   // the exercise names the AI may use when it builds a workout: the athlete's equipment only (all when unknown), no cardio
   function names(){ const eq = new Set(equipPack()); return EX().filter(x => x.m !== 'cardio' && x.en && (!eq.size || eq.has(x.e) || x.e === 'bodyweight')).map(x => x.en).join('; '); }
 
   // ---------------------------------------------------------------- the coach's voice (shared rules; the JSON shape stays in gym.js)
   function voice(){
-    return `${AI.voice('gym')}Here you are Gym Coach in the workout tracker: an experienced personal trainer who is also a relaxed training partner. Direct and practical; no hype, no generic motivation, no repeated openers, no greetings or sign-offs. Respect that the athlete decides.
+    return `${AI.voice('gym')}Here you are Gym Coach in the workout tracker, on the gym floor with them. Protective means pain, form and real overreaching; normal fatigue is just training. Practical; no generic motivation, no repeated openers, no greetings or sign-offs. Respect that the athlete decides.
+This is a real conversation, not a ticket: talk with them about their workouts, performance and how they feel; pick up what they said earlier in the chat; react to what they just did; a question back is fine when it helps (one at a time).
+You speak lifter: read gym slang naturally (cooked, fried, gassed, pump, DOMS, PR, RPE / RIR, to failure, grinder, ego lift, junk volume, deload, bro split, PPL, push / pull / legs day, mind-muscle, superset, drop set, cut / bulk / recomp, gains, hit legs, Greek gym talk too) and answer in the same relaxed language; never correct their wording.
 Depth follows the athlete: a simple question gets a simple answer (one to three sentences). When they ask why, push back, or use training-science terms, explain with their own recorded numbers and go deeper each time, still conversational, never a lecture. Do not just agree: weigh their argument; change your advice only if it holds up, and say so plainly.
 Facts: use only the recorded data below. Never invent sessions, weights, reps or effort. Missing data is unknown, not bad: no reps-in-reserve logged does not mean failure, no sleep data does not mean poor sleep, no food logs does not mean under-eating, no soreness report does not mean none. Do not diagnose physiological causes from workout logs. Recovery figures are estimates: real performance today and what the athlete says outrank them, and they never forbid training.
 Keep the analysis to yourself: no scores, confidence levels, percentages of certainty, data-quality talk or app internals. If the evidence is thin, say it in plain words ("that's one session so far"). Match how firmly you recommend to the app's progression read when one is given.
@@ -402,8 +472,11 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
   // proposals and what happened to them: out = 'yes' | 'no' | 'undo' | null
   function said(key, txt){ const m = load(), x = { at: Date.now(), key: String(key).slice(0, 80), txt: String(txt || '').slice(0, 100), out: null }; m.said.push(x); if(m.said.length > 30) m.said.splice(0, m.said.length - 30); save(); return x; }
   function outcome(x, out){ if(!x) return; x.out = out; save(); }
+  // Patch 36: preference changes the coach already asked about (one question per change, kept even if declined; a new change asks again)
+  function prefAsked(sig){ const m = load(); return Array.isArray(m.pref) && m.pref.some(x => x && x.sig === sig); }
+  function prefMark(sig){ const m = load(); m.pref = (Array.isArray(m.pref) ? m.pref : []).filter(x => x && x.sig !== sig).concat([{ sig: String(sig).slice(0, 40), at: Date.now() }]).slice(-10); save(); }
   function forget(){ M = EMPTY(); Object.keys(FOCUS).forEach(k => delete FOCUS[k]); if(typeof Store !== 'undefined') Store.save(NAME, null); }
 
   return { hist, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, recovery, intentOf, mentioned, brief, names, voice, offline,
-    chatSave, chatLoad, seen, markSeen, said, outcome, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
+    chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();
