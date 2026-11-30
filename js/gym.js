@@ -2178,14 +2178,15 @@ function gymPrefDrift(){
 }
 // ---------- Gym Coach: a muscle problem (owner, 2026-11-30) ----------
 // The user says a muscle hurts. The coach works out which muscle and whether it is a likely injury: a clear message decides at once, otherwise up to three
-// yes / no questions (no AI needed). Likely injury (sudden sharp pain, a pop / tear, swelling, bruising, pain moving it without weight) = RED "Risk of Injury"
-// with a safe recovery time (7 days, 14 with two clear signs); a cramp / tight strain = ORANGE (2 days); normal training soreness = no mark.
+// yes / no questions (no AI needed). RED "Risk of Injury" (7 days) only when the coach is really sure (owner, 2026-11-30): two clear signs (a sudden sharp pain / pop /
+// tear AND swelling, bruising or pain moving it without weight), or one sign plus pain that stays at rest hours later. Otherwise a cramp / strain = ORANGE (2 days);
+// normal training soreness = no mark.
 // Marks live in their own device-only list (Store 'muscleFlags'); one said during a workout shows on the RECOVERY+ map only after that workout ends.
 let injFlags = Store.load('muscleFlags', []);
 const INJ_ME = /\bmy\b|\bi\s+(felt|feel|have|hurt|pulled|tore|tweaked|strained|injured|cramped|think i)|\bi'?m\s+(hurt|injured|in pain|sore)|\bit hurts\b|μου|πονάω|έπαθα|τραυματίστηκα/i;   // the user's own problem, not a general question
 const INJ_GENERAL = /^\s*(how|what|why|should|can|could|is it|are|do|does|which|πώς|τι|γιατί|πρέπει|μπορώ)\b/i;
 const INJ_PAIN = /\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*|ache|aching|sharp|swollen|swelling|bruis\w*|sore)\b|πον|τράβηγμα|τραβήχτηκ|κράμπ|τραυματ|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ/i;
-const INJ_RISK = /\b(pop(ped)?|tear|torn|snap(ped)?|swollen|swelling|bruis\w*|sharp|can'?t move|cannot move)\b|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ|κρακ/gi;
+const INJ_RISK = /\b(pop(ped)?|tear|tore|torn|snap(ped)?|swollen|swelling|bruis\w*|sharp|can'?t move|cannot move)\b|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ|κρακ/gi;
 const INJ_CRAMP = /\b(cramp\w*|tight(ness)?)\b|κράμπ|σφίξιμ/i;
 const INJ_PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
   [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
@@ -2202,12 +2203,14 @@ function injSet(ch, part, level, days){ const f = { id: uid(), group: part.group
 function injQuestions(ch, part){ const nm = injName(part), ans = {};
   const ask = (k, next) => { const card = { title: k === 'injQ1' ? t('injAsk', { m: nm }) : '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], i) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, i); ans[k] = v; next(); } })) };
     ch.cards([card]); };
-  const end = () => { if(ans.injQ1 && ans.injQ2) injSet(ch, part, 'red', 14); else if(ans.injQ1 || ans.injQ2) injSet(ch, part, 'red', 7); else ask('injQ3', () => { if(ans.injQ3) injSet(ch, part, 'orange', 2); else ch.say(t('injFine', { m: nm })); }); };
+  const end = () => { if(ans.injQ1 && ans.injQ2) injSet(ch, part, 'red', 7);   // two clear signs: really sure
+    else if(ans.injQ1 || ans.injQ2) ask('injQ4', () => injSet(ch, part, ans.injQ4 ? 'red' : 'orange', ans.injQ4 ? 7 : 2));   // one sign: red only if it stays painful at rest
+    else ask('injQ3', () => { if(ans.injQ3) injSet(ch, part, 'orange', 2); else ch.say(t('injFine', { m: nm })); }); };
   ask('injQ1', () => ask('injQ2', end)); }
 // a muscle problem in the user's own words: handled here (true) or left to the usual coach (false)
 function injStart(text, ch){ const s = String(text || ''); if(!INJ_PAIN.test(s) || !INJ_ME.test(s) || (INJ_GENERAL.test(s) && !/\bmy\b|μου/i.test(s))) return false;
   const hit = INJ_PART.find(([re]) => re.test(s)), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
-  const decide = part => { if(risk) injSet(ch, part, 'red', risk >= 2 ? 14 : 7); else if(cramp) injSet(ch, part, 'orange', 2); else injQuestions(ch, part); };
+  const decide = part => { if(risk >= 2) injSet(ch, part, 'red', 7); else if(cramp && !risk) injSet(ch, part, 'orange', 2); else injQuestions(ch, part); };   // only two clear signs decide red at once
   if(hit){ decide({ group: hit[1], ...(hit[2] ? { head: hit[2] } : {}) }); return true; }
   if(!/\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*)\b|πον|τράβηγμα|κράμπ|τραυματ/i.test(s)) return false;   // "sore" alone without a muscle: the usual coach
   const card = { title: t('injWhich'), sub: t('injWhichS'), actions: RecoveryCore.GROUPS10.map((g, i) => ({ label: ML(g), run(c){ if(c.picked) return; c.picked = true; gcChoose(c, i, ML(g)); decide({ group: g }); } })) };
