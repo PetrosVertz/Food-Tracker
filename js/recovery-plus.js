@@ -80,10 +80,13 @@ const RecoveryCore = (() => {
     return { list, byEx };
   }
   // per session per head: { load, sets, rirSets, failSets, dropSets, ex:[ids] } + unknown exercises
-  function sessionHeadLoads(s, idx, ex, loadOf){
+  // attMu (optional, handoff part 07): (exId, attachmentKey) -> the split with that attachment ({ head: % }) or null. Not chosen or no shift known = the
+  // exercise's own split, so the numbers are exactly as before. Pure: the caller passes it in; nothing here reads the screen or the store.
+  const muWith = (rec, x, attMu) => { if(attMu && x && x.att && rec){ try{ const m = attMu(x.exId, x.att); if(m) return muOf({ ...rec, mu: m }) || muOf(rec); }catch(e){} } return muOf(rec); };
+  function sessionHeadLoads(s, idx, ex, loadOf, attMu){
     const out = {}, unknown = [], end = sesEnd(s);
     (s.exercises || []).forEach(x => {
-      if(!x || !x.exId) return; const rec = ex(x.exId), mu = muOf(rec);
+      if(!x || !x.exId) return; const rec = ex(x.exId), mu = muWith(rec, x, attMu);
       const counted = (x.sets || []).filter(z => setEffort(z, rec) > 0);
       if(!counted.length) return;
       if(!mu){ if(!rec || rec.m !== 'cardio') unknown.push(x.exId); return; }
@@ -133,7 +136,7 @@ const RecoveryCore = (() => {
       lastAt: past.length ? sesEnd(past[past.length - 1]) : null };
     const contrib = {}, unknownExercises = new Set();
     past.filter(s => now - sesEnd(s) <= CFG.windowH * 36e5).forEach(s => {
-      const r = sessionHeadLoads(s, idx, ex, loadOf); r.unknown.forEach(u => unknownExercises.add(u));
+      const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu); r.unknown.forEach(u => unknownExercises.add(u));
       Object.entries(r.heads).forEach(([h, v]) => { if(v.load < CFG.minLoad) return;
         const f = cal[GROUP[h]] && cal[GROUP[h]].used ? cal[GROUP[h]].f : 1;
         (contrib[h] = contrib[h] || []).push({ sid: s.id, date: s.date, end: sesEnd(s), load: v.load, A: Math.min(1, v.load / CFG.loadFull), T: headHours(h, v.load) * f,
@@ -188,7 +191,7 @@ const RecoveryCore = (() => {
   // ---------------------------------------------------------------- in-workout (acute) fatigue — separate from recovery
   function acuteFatigue(o){
     const a = o.active, now = isNum(o.now) ? o.now : Date.now(), out = {}; if(!a || !Array.isArray(a.exercises)) return out;
-    a.exercises.forEach(x => { const rec = o.ex(x.exId), mu = muOf(rec); if(!mu) return;
+    a.exercises.forEach(x => { const rec = o.ex(x.exId), mu = muWith(rec, x, o.attMu); if(!mu) return;
       (x.sets || []).forEach(z => { const e = setEffort(z, rec); if(!e) return; const at = isNum(z.at) ? z.at : now, mins = Math.max(0, (now - at) / 6e4), k = Math.pow(.5, mins / CFG.acuteHalfMin);
         Object.entries(mu).forEach(([h, pc]) => { out[h] = (out[h] || 0) + pc / 100 * e * k; }); }); });
     Object.keys(out).forEach(h => { out[h] = Math.round((1 - Math.exp(-out[h] / 3)) * 100) / 100; });
@@ -374,6 +377,7 @@ const RecoveryPlus = (() => {
   const DEPS = new Set(['sessions', 'exCustom', 'gymPlan', 'tpls', 'days', 'dayLog', 'targets', 'weights', 'profile', 'settings']);
   if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name)) dirty = true; });
   function invalidate(){ dirty = true; }
+  const attMuFn = (id, k) => { try{ return typeof attShift === 'function' ? attShift(id, k) : null; }catch(e){ return null; } };   // the research table (js/gym.js attShift)
   const exFn = id => { try{ const x = exById(id); return x && x.m === 'other' && !(x.mu && Object.keys(x.mu).length) ? null : x; }catch(e){ return null; } };
   const loadFn = (id, w) => { try{ return loadOf(id, w); }catch(e){ return +w || 0; } };
   // opt-outs (device setting, Settings › AI › RECOVERY+ data; default on): no read, no publish when off
@@ -418,10 +422,10 @@ const RecoveryPlus = (() => {
   }
   // time-dependent part: cheap, recomputed on every read
   function derive(b, now){
-    const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, ex: exFn, loadOf: loadFn, now });
+    const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, ex: exFn, loadOf: loadFn, now, attMu: attMuFn });
     const nextA = b.next ? C.assessWorkout(tr, b.next, exFn) : null;
     const readiness = C.buildOverallReadiness(tr, b.sleep, b.nutr, nextA);
-    const act = typeof active !== 'undefined' && active ? C.acuteFatigue({ active, ex: exFn, now }) : {};
+    const act = typeof active !== 'undefined' && active ? C.acuteFatigue({ active, ex: exFn, now, attMu: attMuFn }) : {};
     return { tr, next: b.next, nextA, sleep: b.sleep, nutr: b.nutr, readiness, acute: act, now };
   }
   // sleep: no sleep source exists in the app today (no watch / Health link; watchSleepHours() was always null). Athlete OS or a future

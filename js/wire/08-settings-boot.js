@@ -88,12 +88,12 @@ $('importInput').addEventListener('change', async e => {
   try{ if(file.size > 25e6) throw new Error('too big'); data = Store.upgradeBackup(JSON.parse(await file.text())); }catch(err){ toast(t('badBackup')); return; }
   let p;
   try{ p = Backup.plan({ foods, meals, supps, suppLog, fridge, groc, dayLog, days, plans, targets, weights, combos, logPhr, foodFix: logFix, profile,
-    sessions, tpls, exCustom, gymPlan, active, streak: Store.load('streak', null) }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
+    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null) }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
   if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup')); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
   const n = p.next;
   foods = n.foods; meals = n.meals; supps = n.supps; suppLog = n.suppLog; fridge = n.fridge; groc = n.groc; dayLog = n.dayLog; days = n.days; plans = n.plans; targets = n.targets;
-  weights = n.weights; combos = n.combos; logPhr = n.logPhr; logFix = n.foodFix; profile = n.profile; sessions = n.sessions; tpls = n.tpls; exCustom = n.exCustom; gymPlan = n.gymPlan; active = n.active;
+  weights = n.weights; combos = n.combos; logPhr = n.logPhr; logFix = n.foodFix; profile = n.profile; sessions = n.sessions; tpls = n.tpls; exCustom = n.exCustom; gymPlan = n.gymPlan; active = n.active; exGear = n.exGear || {};
   renderAll(); toast(t('imported', { a: p.added, u: p.updated })); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
 });

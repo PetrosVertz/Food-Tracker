@@ -22,12 +22,18 @@ $('blBody').addEventListener('click', e => {
   // progress = how far you are along the swipe from where the last exercise rested to the Add page at the top: the menu is fully up exactly when the Add page arrives
   const prog = () => { if(!armed || !active || !active.exercises.length) return 0; const room = bd.scrollHeight - bd.clientHeight - s0; return room < 40 ? 0 : Math.max(0, Math.min(1, (bd.scrollTop - s0) / room)); };
   const put = p => { sh.style.transform = `translate3d(0,${((1 - p) * 100).toFixed(2)}%,0)`; };   // p: 0 = below the screen, 1 = up
+  // owner (2026-11-30): while the finger pushes the last card up, the menu's top rises exactly as far as the card has travelled (it rides with the card);
+  // let go and it springs the rest of the way to full screen. Pixels, not a share of the whole page, so the two stay together.
+  let SH = 0; const travelP = () => { if(!armed) return 0; const H = SH || (SH = sh.offsetHeight || innerHeight); return Math.max(0, Math.min(1, (bd.scrollTop - s0) / H)); };
   const stopAnim = () => { if(anim){ anim.onfinish = null; anim.cancel(); anim = null; } };
   const spring = (p0, p1, vy, done) => { stopAnim(); const H = sh.offsetHeight || innerHeight;
     anim = springTo(sh, { y: (1 - p0) * H }, { y: (1 - p1) * H }, { y: vy || 0 }, { k: 240, damp: .92, fill: 'forwards' }); anim.onfinish = () => { put(p1); stopAnim(); if(done) done(); }; };
   const landed = () => { sh.style.transform = ''; };   // pkdrag stays on while it is open (taking it off would replay the opening animation)
   // the menu drops away: the last exercise comes back down at the same time
-  const drop = (p0, vy) => { cool = Date.now() + 1200; if(onAdd()) showCard(lastCard());
+  // owner (2026-11-30): the reverse of opening: the page is put back on the last card at once (hidden under the menu) and the card rides down with the
+  // menu's top edge, on the same spring, landing in its resting place as the menu leaves (transform only, no scrolling while it moves)
+  const drop = (p0, vy) => { cool = Date.now() + 1200; const H = sh.offsetHeight || innerHeight, c = lastCard();
+    if(onAdd() && c){ showCard(c, false); if(!matchMedia('(prefers-reduced-motion: reduce)').matches) springTo(c, { y: -H * p0 }, { y: 0 }, { y: vy || 0 }, { k: 240, damp: .92 }); }
     spring(p0, 0, vy, () => { pk.classList.add('pkcancel'); close('ovExPick'); }); };   // pkcancel stays while it is closed (the next opening clears it)
   // only your own finger or wheel drives it (not the scroll the app does itself); where the page rested when you started is "0"
   const grab = () => { if(touching) return; touching = true; s0 = bd.scrollTop; armed = +(bd.dataset.cur || 0) === cards().length - 1 && !onAdd(); };
@@ -39,8 +45,8 @@ $('blBody').addEventListener('click', e => {
     if(waitUp){ waitUp = false; clearTimeout(tm); tm = setTimeout(() => settle(), 120); } }, { passive: true }));   // a fling's scrolling resets this wait
   ['touchend', 'pointerup'].forEach(k => bd.addEventListener(k, () => setTimeout(() => { if(!bd.classList.contains('moving')) touching = false; }, 90), { passive: true }));   // a tap, no swipe
   const frame = () => { raf = 0; if(pk.classList.contains('open') && !drag) return; if(!touching || (!drag && Date.now() < cool)) return; const p = prog();
-    if(!drag && p > .02){ drag = true; stopAnim(); pk.classList.remove('pkcancel'); pk.classList.add('pkdrag'); put(0); $('sesAddEx').click(); }
-    if(drag){ pv = p; put(p); } };
+    if(!drag && p > .02){ drag = true; SH = 0; stopAnim(); pk.classList.remove('pkcancel'); pk.classList.add('pkdrag'); put(0); $('sesAddEx').click(); }
+    if(drag){ pv = travelP(); put(pv); } };
   // let go: the page has already snapped (the menu followed it all the way), so the menu just finishes where the page landed
   const settleDrag = () => { if(!drag) return; drag = false; if(onAdd()) spring(pv, 1, 0, landed); else drop(pv, 0); };
   $('sesAddEx').addEventListener('click', () => { if(drag) return; stopAnim(); pk.classList.remove('pkdrag', 'pkcancel'); sh.style.transform = ''; }, true);

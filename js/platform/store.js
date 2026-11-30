@@ -21,7 +21,7 @@ const Store = (() => {
     fridge: ['ft.fridge.v1', 'list', 1], groc: ['ft.groc.v1', 'list', 1], dayLog: ['ft.log.v1', 'days', 1], days: ['ft.days.v1', 'map', 1],
     targets: ['ft.targets.v1', 'one', 1], plans: ['ft.plans.v1', 'map', 1], weights: ['ft.weights.v1', 'map', 1], profile: ['ft.profile.v1', 'one', 1],
     exCustom: ['ft.gym.custom', 'list', 1], tpls: ['ft.gym.tpl', 'list', 1], gymPlan: ['ft.gym.plan', 'map', 1], sessions: ['ft.gym.sessions', 'list', 1],
-    active: ['ft.gym.active', 'one', 1], comeback: ['ft.gym.comeback', 'one', 1], combos: ['ft.combos.v1', 'list', 1],
+    active: ['ft.gym.active', 'one', 1], comeback: ['ft.gym.comeback', 'one', 1], exGear: ['ft.gym.gear', 'map', 1], combos: ['ft.combos.v1', 'list', 1],   // exGear (handoff parts 04-06): per exercise Machine Position { pos: [{ n, v }], note, at } and the chosen attachment att
     logPhr: ['ft.logphr.v1', 'map', 1],   // 0.7.1 Quick Log: typed phrase → food, so repeats need no AI matching
     foodFix: ['ft.foodfix.v1', 'map', 1],
     streak: ['ft.streak.v1', 'one', 1],   // Change #13: the weekly streak's start, carried-over streak, planner-change log, locked week targets, personal best (js/streak.js)   // Athlete OS step 3: Food Coach corrections you made (food words → your portion), so the AI learns your portions
@@ -191,7 +191,7 @@ const Store = (() => {
     return { app: 'tracker', version: VERSION, schema: SCHEMA, exportedAt: new Date().toISOString(), account: Account.current().id,
       foods: g('foods'), meals: g('meals'), supps: g('supps'), suppLog: g('suppLog'), fridge: g('fridge'), groc: g('groc'), dayLog: g('dayLog'), days: g('days'),
       targets: g('targets'), plans: g('plans'), weights: g('weights'), profile: g('profile') || {},
-      gym: { custom: g('exCustom'), tpl: g('tpls') || [], plan: g('gymPlan'), sessions: g('sessions'), comeback: g('comeback'), active: g('active') },
+      gym: { custom: g('exCustom'), tpl: g('tpls') || [], plan: g('gymPlan'), sessions: g('sessions'), comeback: g('comeback'), active: g('active'), gear: g('exGear') },
       combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
   }
 

@@ -212,5 +212,19 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const fsum = q => Object.values(C.sessionHeadLoads(q, C.indexHistory([q], ex, loadOf), ex, loadOf).heads).reduce((a, h) => a + (h.failSets || 0), 0), fs1 = fsum(x), fs2 = fsum(y);
   ok(fs1 > fs2, 'recovery: sessionHeadLoads counts the FD stage as a failure set, the plain D stage not (' + fs1 + ' vs ' + fs2 + ')'); }
 
+// ---- attachments (handoff part 07): an optional attMu(exId, key) input gives the split for an attachment; not chosen = identical numbers to today
+{ const wide = { lats: 30, upper_back: 40, biceps: 12, delt_rear: 13, traps: 5 }, attMu = (id, k) => id === 'row' && k === 'wide' ? wide : null;
+  const S0 = [ses('r1', 30, [['row', [set(), set(), set()]]])], S1 = [ses('r1', 30, [['row', [set(), set(), set()]]].map(([e, z]) => [e, z]))];
+  S1[0].exercises[0].att = 'wide';
+  const base = C.trainingRecovery({ sessions: S0, ex, loadOf, now: NOW }), same = C.trainingRecovery({ sessions: S0, ex, loadOf, now: NOW, attMu });
+  ok(JSON.stringify(base.heads) === JSON.stringify(same.heads), 'attachment not chosen: RECOVERY+ numbers identical to before (byte for byte)');
+  const none = C.trainingRecovery({ sessions: [{ ...S1[0], exercises: [{ ...S1[0].exercises[0], att: 'rope' }] }], ex, loadOf, now: NOW, attMu });
+  ok(JSON.stringify(base.heads) === JSON.stringify(none.heads), 'an attachment the table has no shift for: identical numbers (no guessing)');
+  const wr = C.sessionHeadLoads(S1[0], C.indexHistory(S1, ex, loadOf), ex, loadOf, attMu), w0 = C.sessionHeadLoads(S0[0], C.indexHistory(S0, ex, loadOf), ex, loadOf);
+  const L = (r, h) => r.heads[h] ? r.heads[h].load : 0;
+  ok(L(wr, 'upper_back') > L(w0, 'upper_back') && L(wr, 'lats') < L(w0, 'lats') && L(wr, 'traps') > 0 && !L(w0, 'traps') && L(wr, 'upper_back') - L(w0, 'upper_back') < .2, 'Wide Row Bar on the row: a small shift from the lats to the upper back and traps');
+  const af = C.acuteFatigue({ active: { exercises: [{ exId: 'row', att: 'wide', sets: [set({ at: NOW - 6e4 })] }] }, ex, now: NOW, attMu }), a0 = C.acuteFatigue({ active: { exercises: [{ exId: 'row', sets: [set({ at: NOW - 6e4 })] }] }, ex, now: NOW });
+  ok((af.upper_back || 0) > (a0.upper_back || 0), 'the live workout\'s short-term fatigue uses the same split'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);

@@ -77,6 +77,15 @@ const act = (n, rest) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10
     ok(cut && g.scrollable && g.inView, `after Skip the next set glides fully into view (${cut ? 'it was cut before' : 'it already fitted'}; ${g.gap.toFixed(1)}px from the bottom)`);
     await p.close(); }
 
+  // 4. part 03: End Exercise on the last exercise never jumps to the exercise menu; the clock passing one hour grows its box smoothly (no jump of the name)
+  { const p = await open(act(1)); await p.click('#sesBody [data-endex]'); await sleep(900);
+    ok(await p.evaluate(() => !document.getElementById('ovExPick').classList.contains('open') && !!document.querySelector('#sesBody .exc.ended')), 'End Exercise on the last exercise: the card stays, no exercise menu');
+    await p.evaluate(() => { active.clock0 = Date.now() - (3600 * 1000 - 1500); }); await sleep(400);
+    const w0 = await p.evaluate(() => document.getElementById('sesClock').getBoundingClientRect().width);
+    const path = await p.evaluate(() => new Promise(res => { const out = [], t0 = performance.now(), n = document.getElementById('sesClock'); const f = () => { out.push(+n.style.overflow ? 0 : document.getElementById('sesClock').getBoundingClientRect().width); if(performance.now() - t0 < 2600) requestAnimationFrame(f); else res(out); }; requestAnimationFrame(f); }));
+    const txt = await p.evaluate(() => document.getElementById('sesClock').dataset.v), w1 = await p.evaluate(() => document.getElementById('sesClock').getBoundingClientRect().width);
+    ok(/^\d{1,2}:\d\d:\d\d$/.test(txt) && w1 > w0, `past one hour the clock reads ${txt} and its box grew (${w0.toFixed(0)} → ${w1.toFixed(0)}px)`); await p.close(); }
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });

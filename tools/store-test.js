@@ -335,5 +335,24 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!('settings' in JSON.parse(Store.backup ? J(Store.backup()) : '{}')), 'exercise settings stay on the device (not in a backup)');
 }
 
+// Machine Position + Attachments (handoff parts 04-06): one new synced map exGear = { exId: { pos: [{ n, v }], note, at, att } }. Optional: a phone or a backup
+// without it behaves exactly as before; a backup with it fills only the exercises you have nothing saved for (yours win); old backups import unchanged.
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const g = { leg_ext: { pos: [{ n: 'Seat Height', v: 4 }, { n: 'Back Pad', v: 0 }], note: 'pin clicks', at: '2026-11-30' }, lat_pulldown: { att: 'wide' } };
+  check(Store.save('exGear', g) === true && J(Store.load('exGear', {})) === J(g), 'gear: machine positions + attachment round-trip unchanged');
+  const snap = Store.snapshot();
+  check(J(snap.gym.gear) === J(g), 'gear: included in a backup (gym.gear)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {}, profile: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null };
+  let pl = B.plan({ ...base, exGear: { leg_ext: { pos: [{ n: 'Seat Height', v: 6 }] } } }, { foods: [], gym: { sessions: [] } });
+  check(pl.ok && !pl.changed.includes('exGear') && pl.next.exGear.leg_ext.pos[0].v === 6, 'gear: an old backup without it changes nothing');
+  pl = B.plan({ ...base, exGear: { leg_ext: { pos: [{ n: 'Seat Height', v: 6 }] } } }, { foods: [], gym: { gear: g } });
+  check(pl.ok && pl.changed.includes('exGear') && pl.next.exGear.leg_ext.pos[0].v === 6 && pl.next.exGear.lat_pulldown.att === 'wide', 'gear: a backup fills exercises you have nothing for; yours win');
+  pl = B.plan({ ...base, exGear: {} }, { foods: [], gym: { gear: { bad: 'x', ok_ex: { pos: [{ n: 'A', v: 1.5 }, { n: '', v: 2 }, 'junk'] } } } });
+  check(pl.ok && !('bad' in pl.next.exGear) && J(pl.next.exGear.ok_ex.pos) === J([{ n: 'A', v: 2 }]), 'gear: bad entries are skipped; positions are whole numbers with a name');
+}
+
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);

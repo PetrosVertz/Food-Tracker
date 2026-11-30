@@ -1462,3 +1462,36 @@ Object.assign(S, {   // Exercise Settings redesign (handoff part 02, owner notes
   lpSound: ['Workout Sounds', 'Ήχοι Προπόνησης'], lpSoundS: ['A bell when the rest ends and a soft tone when the workout is finished. A silent phone stays silent.', 'Ένα καμπανάκι όταν τελειώνει το διάλειμμα και ένας απαλός ήχος στο τέλος της προπόνησης. Το αθόρυβο κινητό μένει αθόρυβο.'],
   lpUniBoth: ['Unilateral Set Finishing', 'Ολοκλήρωση Μονόπλευρου Γύρου'], lpUniBothS: ['On a Left | Right exercise, one tick finishes both the left and the right set.', 'Σε άσκηση Αριστερά | Δεξιά, ένα τικ ολοκληρώνει και τον αριστερό και τον δεξί γύρο.'],
   lpKgStep: ['Kg Step', 'Βήμα Kg'], lpKgStepS: ['How much minus and plus change the weight. Auto picks a step that suits the equipment.', 'Πόσο αλλάζουν το βάρος το πλην και το συν. Το Αυτόματο διαλέγει βήμα ανάλογα με τον εξοπλισμό.'] });
+Object.assign(S, {   // Machine Position window (handoff part 04, owner notes G2, H11): names checked against manufacturer and gym guides
+  mpTitle: ['Machine Position', 'Θέση Μηχανήματος'], mpYours: ['Your Positions', 'Οι Θέσεις Σου'], mpYoursS: ['Tap a position below to add it', 'Πάτα μια θέση παρακάτω για να την προσθέσεις'],
+  mpAdd: ['Add Positions', 'Προσθήκη Θέσεων'], mpAddS: ['Suggested for this machine', 'Προτείνονται για αυτό το μηχάνημα'], mpMore: ['More positions', 'Περισσότερες θέσεις'],
+  mpOwn: ['Your Own', 'Δική Σου'], mpOwnPh: ['Name Your Own', 'Δώσε Όνομα'], mpOwnAdd: ['Add', 'Προσθήκη'], mpNote: ['Note', 'Σημείωση'], mpNotePh: ['For example: pull the pin until it clicks', 'Π.χ. τράβα την ασφάλεια μέχρι να κάνει κλικ'],
+  mpSave: ['Save', 'Αποθήκευση'], mpEdit: ['Edit', 'Επεξεργασία'], mpSetAt: ['Set At:', 'Θέση:'], mpEmpty: ['Nothing added yet', 'Δεν έχει προστεθεί τίποτα'], mpNone: ['No positions saved', 'Δεν υπάρχουν αποθηκευμένες θέσεις'],
+  mpSaved: ['Positions saved for {n}', 'Οι θέσεις αποθηκεύτηκαν για {n}'], mpLower: ['Lower {n}', 'Χαμηλότερα {n}'], mpHigher: ['Higher {n}', 'Ψηλότερα {n}'],
+  mp_seat_height: ['Seat Height', 'Ύψος Καθίσματος'], mp_seat_distance: ['Seat Distance', 'Απόσταση Καθίσματος'], mp_seat_angle: ['Seat Angle', 'Κλίση Καθίσματος'],
+  mp_back_pad: ['Back Pad', 'Μαξιλάρι Πλάτης'], mp_backrest_angle: ['Backrest Angle', 'Κλίση Πλάτης'], mp_chest_pad: ['Chest Pad', 'Μαξιλάρι Στήθους'],
+  mp_thigh_pad: ['Thigh Pad', 'Μαξιλάρι Μηρών'], mp_knee_pad: ['Knee Pad', 'Μαξιλάρι Γονάτων'], mp_shin_pad: ['Shin Pad', 'Μαξιλάρι Κνήμης'],
+  mp_foot_plate: ['Foot Plate', 'Πλάκα Ποδιών'], mp_foot_position: ['Foot Position', 'Θέση Ποδιών'], mp_handle_height: ['Handle Height', 'Ύψος Λαβής'],
+  mp_handle_width: ['Handle Width', 'Πλάτος Λαβής'], mp_handle_start: ['Handle Start', 'Αρχή Λαβής'], mp_arm_pad: ['Arm Pad', 'Μαξιλάρι Χεριών'],
+  mp_elbow_pad: ['Elbow Pad', 'Μαξιλάρι Αγκώνων'], mp_shoulder_pad: ['Shoulder Pad', 'Μαξιλάρι Ώμων'], mp_start_position: ['Start Position', 'Αρχική Θέση'],
+  mp_pulley_height: ['Pulley Height', 'Ύψος Τροχαλίας'], mp_bar_height: ['Bar Height', 'Ύψος Μπάρας'], mp_safety_stops: ['Safety Stops', 'Στοπ Ασφαλείας'], mp_bench_angle: ['Bench Angle', 'Κλίση Πάγκου'] });
+Object.assign(S, {   // Attachments menu (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23)
+  attTitle: ['Attachments', 'Εξαρτήματα'], attUsing: ['Using', 'Χρησιμοποιείς'], attNone0: ['Nothing picked yet', 'Δεν έχει επιλεγεί'], attPick: ['Tap one to see what it works.', 'Πάτα ένα για να δεις τι δουλεύει.'],
+  attMain: ['Main Muscle', 'Κύριος Μυς'], attAlso: ['Also Works', 'Δουλεύει Επίσης'], attUse: ['Use This', 'Χρήση'], attRemove: ['Remove', 'Αφαίρεση'],
+  attSaved: ['{n} saved for this exercise', '{n}: αποθηκεύτηκε για αυτή την άσκηση'], attCleared: ['Attachment removed', 'Το εξάρτημα αφαιρέθηκε'],
+  attPlain: ['Plain cable end. Nothing shifts, this is the baseline.', 'Σκέτη άκρη καλωδίου. Δεν αλλάζει τίποτα, είναι η βάση.'],
+  attNote: ['Your choice is remembered for this exercise and shifts its recovery a little. Records and ranks stay as they are.', 'Η επιλογή σου μένει για αυτή την άσκηση και αλλάζει λίγο την αποκατάστασή της. Ρεκόρ και κατάταξη μένουν ίδια.'],
+  att_none: ['No Attachment', 'Χωρίς Εξάρτημα'], att_rope: ['Rope', 'Σχοινί'], att_vbar: ['V-Bar', 'Λαβή V'], att_straight: ['Straight Bar', 'Ίσια Μπάρα'], att_ez: ['EZ Bar', 'Μπάρα EZ'],
+  att_lat: ['Lat Bar', 'Μπάρα Έλξεων'], att_single: ['Single Handle', 'Μονή Λαβή'], att_close: ['Close-Grip Handle', 'Στενή Λαβή'], att_ankle: ['Ankle Strap', 'Περιαστραγαλίδα'], att_wide: ['Wide Row Bar', 'Φαρδιά Μπάρα Κωπηλατικής'] });
+Object.assign(S, {   // Form window: the tip for the attachment you picked (part 08; from docs/attachments-research.md)
+  attCue_rope: ['Rope: split the ends apart at the end of each rep and keep your elbows still.', 'Σχοινί: άνοιξε τις άκρες στο τέλος κάθε επανάληψης και κράτα τους αγκώνες ακίνητους.'],
+  attCue_vbar: ['V-Bar: palms facing each other, elbows close to your body; easier on the wrists.', 'Λαβή V: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά στο σώμα· πιο φιλικό για τους καρπούς.'],
+  attCue_straight: ['Straight Bar: grip about shoulder width, wrists straight, pull or press in a straight line.', 'Ίσια Μπάρα: λαβή στο άνοιγμα των ώμων, ίσιοι καρποί, τράβα ή σπρώξε σε ευθεία.'],
+  attCue_ez: ['EZ Bar: hold the angled parts so your wrists sit half turned; kinder to the elbows.', 'Μπάρα EZ: πιάσε τα κεκλιμένα σημεία ώστε οι καρποί να είναι μισογυρισμένοι· πιο ήπια για τους αγκώνες.'],
+  attCue_lat: ['Lat Bar: grip a little wider than your shoulders and pull your elbows down and back.', 'Μπάρα Έλξεων: λαβή λίγο πιο ανοιχτή από τους ώμους, τράβα τους αγκώνες κάτω και πίσω.'],
+  attCue_single: ['Single Handle: one side at a time; keep your body square and do not twist.', 'Μονή Λαβή: μία πλευρά τη φορά· κράτα το σώμα ίσιο, χωρίς στρίψιμο.'],
+  attCue_close: ['Close-Grip Handle: elbows close to your sides, pull to your belly; more lats.', 'Στενή Λαβή: αγκώνες κοντά στο σώμα, τράβα προς την κοιλιά· περισσότερος πλατύς ραχιαίος.'],
+  attCue_ankle: ['Ankle Strap: strap above the ankle (or on the wrist for raises); move only from the hip.', 'Περιαστραγαλίδα: δέσε την πάνω από τον αστράγαλο (ή στον καρπό για ανυψώσεις)· κίνηση μόνο από το ισχίο.'],
+  attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
+Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
+  attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });

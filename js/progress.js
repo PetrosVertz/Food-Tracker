@@ -32,8 +32,11 @@ function sbmSeries(m){
   const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id) && sbmPrimary(id).includes(m.key));
   const ex = [], byT = {};
   ids.forEach(id => { const mu = exById(id).mu || {}, share = m.heads.reduce((a, h) => a + (+mu[h] || 0), 0);
+    // part 07: a workout done with an attachment counts with that attachment's split (the research table); none chosen = the same share as before
+    const shareAt = st => { const z = sessions.find(q => q.start === st), x = z && z.exercises.find(q => q.exId === id), sh = x && x.att && typeof attShift === 'function' ? attShift(id, x.att) : null;
+      return sh ? m.heads.reduce((a, h) => a + (+sh[h] || 0), 0) : share; };
     let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id)));
-      if(e1 > 0){ n++; (byT[h.start] = byT[h.start] || []).push({ id, e1, share }); } });
+      if(e1 > 0){ n++; (byT[h.start] = byT[h.start] || []).push({ id, e1, share: shareAt(h.start) }); } });
     if(n) ex.push({ id, share }); });
   const prev = {}, pts = []; let idx = null;
   Object.keys(byT).sort().forEach(tk => { const row = byT[tk]; let ws = 0, ls = 0;
