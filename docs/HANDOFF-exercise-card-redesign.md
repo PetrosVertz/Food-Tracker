@@ -1,3 +1,5 @@
+> The ready-to-use package with a prompt per part, mockups, SVGs and data is in `docs/handoff-package/` (start at its README). Notes H22 are the newest owner answers.
+
 # HANDOFF: build the new exercise card, Exercise Settings, Live Workout, Machine Position and Attachments
 
 Written for the model that will do the coding (a stronger model than the one that made the mockups). The owner (Petros) is not a programmer: explain results in plain words, no code talk. The owner's rule: **everything must be perfect on the mockups first, then the app must match them one to one.** Nothing in this package is built in the app yet. The mockups are the design; the app code is yours.

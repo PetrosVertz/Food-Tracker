@@ -255,3 +255,11 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 
 ## H21 — Set marker press menu and Failure Drop Set icons stay as they are (newest)
 - Owner (2026-11-30): "I think we forgot the failure drop set icons when you press on the set. Those should stay as they are." The real app's set-number press menu (W / F / D / FD markers, "Mark As Failure Drop" / "Mark As Plain Drop", the Patch 08 drop-chain rules and their icons) must NOT be changed by this redesign. The mockup does not redraw it. Only the Exercise Settings switch `mkFD` is new/kept (H12).
+
+## H22 — Owner answers (2026-11-30, newest)
+- Attachment list is final (10 tiles). Tip pill: a plain suggestion is a grey pill. Card corner curves: the concentric match is approved.
+- ATTACHMENT FILTER: once an attachment is chosen for an exercise, its name appears in the card's meta line after the equipment: "Triceps · Cable · Rope" (as the equipment name sits next to the muscle). It is set only from inside the exercise (the card's Attachment icon, or the Gym Coach suggestion when the user taps it). It is NOT added to the exercise picker / exercise menu filters.
+- Ranks keep the original default line: an attachment never changes a rank (maybe later, not now). Records / e1RM per attachment (earlier recommendation) stays a coding-model proposal only where it does not touch ranks.
+- Which exercises have attachments: cable exercises (equipment code `c` in `js/data/gym.js`: triceps pushdown / extension, seated cable row, lat pulldown, curls, flies, raises, crunches, kickbacks, etc.; 50 today, list in `docs/handoff-package/data/cable-exercises-in-app.csv`). Lat Pulldown and Seated Cable Row also get the Machine Position icon (both flagged).
+- Machine Position remembers the user's LATEST saved positions for that exercise and machine.
+- Blender (Form videos per attachment, spinning attachment models, icons if redrawn) is done later, in a dedicated month after the app is running. The app must work with only default videos and line icons until then.
