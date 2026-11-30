@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Machine Attachments Lab</title>
+<!--
+  PATCH 43 (note 19, Q32) — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
+  It reads the app's real exercise library (../../js/data/gym.js, LIB_RAW) for every base muscle share, and the real RECOVERY+ figure
+  (../../js/data/recovery-anatomy.js + ../../js/recovery-anatomy.js, raExerciseSVG) for the pictures. Nothing in the app's saved data is
+  read or written: the remembered attachment lives only in this page's own localStorage key "proto43".
+  SIMULATED: the live exercise card (a look-alike, not cardHtml), the past workouts, the RECOVERY+ loop (only "share × sets", the
+  engine's effort factors are left out because an attachment does not change them). REAL (proposed rules): attachment ids, which exercises
+  get a choice, memory per exercise, the snapshot written into a finished workout, the "replace, never add" rule, safe fall-backs.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/theme.css">
+<style>
+:root{--p-ok:#59d38c;--p-warn:#ffb547;--p-off:#8b949c}
+:root[data-theme="light"]{--p-ok:#1f7a45;--p-warn:#8a5600;--p-off:#4f565c}
+html,body{background:var(--t-bg)!important;color:var(--t-text);font-family:var(--font,Inter,system-ui,sans-serif);height:auto!important;min-height:100%;overflow:visible!important}
+body{margin:0;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))!important}
+*,*::before,*::after{box-sizing:border-box}
+main{max-width:460px;margin:0 auto;min-width:0}
+.p43-toprow>div{min-width:0}
+p,td,th,li{overflow-wrap:anywhere}
+table{table-layout:fixed}
+h1{font-size:22px;margin:4px 0 2px}
+h2{font-size:16px;margin:18px 0 8px}
+.p43-sub{color:var(--t-muted);font-size:13px;margin:0 0 12px;line-height:1.45}
+.p43-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.p43-seg{display:flex;gap:4px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:3px;overflow-x:auto;scrollbar-width:none}
+.p43-seg button{flex:1 1 auto;border:0;border-radius:999px;background:none;color:var(--t-muted);font:inherit;font-weight:600;font-size:12.5px;padding:8px 6px;min-height:40px;cursor:pointer;white-space:nowrap}
+.p43-seg button[aria-selected=true]{background:var(--t-accent);color:var(--t-on)}
+.p43-card{background:var(--t-card);border:1px solid var(--t-line);border-radius:18px;padding:14px;margin:10px 0}
+.p43-muted{color:var(--t-muted);font-size:13px;line-height:1.45}
+.p43-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.p43-chip{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:8px 12px;min-height:40px;cursor:pointer}
+.p43-chip[aria-pressed=true]{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on)}
+.p43-lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--t-muted)}
+.p43-exname{font-size:17px;font-weight:800}
+.p43-tag{display:inline-block;border-radius:999px;font-size:12px;font-weight:700;padding:3px 9px;border:1px solid currentColor}
+.p43-tag.ok{color:var(--p-ok)}.p43-tag.warn{color:var(--p-warn)}.p43-tag.off{color:var(--p-off)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--t-line);vertical-align:top}
+th{color:var(--t-muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:14px;background:var(--t-card2);color:var(--t-text);border:1px solid var(--t-line);border-radius:12px;padding:8px 10px;min-height:40px;max-width:100%}
+.p43-btn{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);border-radius:12px;font:inherit;font-weight:600;font-size:13.5px;padding:9px 12px;min-height:40px;cursor:pointer}
+.p43-fig{display:flex;justify-content:center;margin:8px 0}
+.p43-fig svg{max-width:100%;height:auto}
+.p43-tests li{margin:3px 0;font-size:13px}
+.p43-tests .pass{color:var(--p-ok);font-weight:700}.p43-tests .fail{color:#ff5c5c;font-weight:700}
+:root[data-theme="light"] .p43-tests .fail{color:#b3261e}
+.p43-gate{border:1px dashed var(--p-warn);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;margin:10px 0}
+.p43-hidden{display:none}
+.p43-toprow{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+code{font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="p43-toprow">
+    <div>
+      <h1>Machine Attachments Lab</h1>
+      <p class="p43-sub">Prototype for note 19. Not in the app. Pick the handle on cable machines, the app remembers it, and RECOVERY+ only changes muscles where research backs it.</p>
+    </div>
+    <button class="p43-btn" id="themeBtn" type="button">Light</button>
+  </div>
+  <div class="p43-gate"><b>Approval gate.</b> Nothing here is built into the app. Your answers to the questions at the end decide what gets built.</div>
+
+  <div class="p43-seg" role="tablist" id="tabs">
+    <button role="tab" aria-selected="true" data-tab="card">Workout Card</button>
+    <button role="tab" aria-selected="false" data-tab="lab">Recovery Lab</button>
+    <button role="tab" aria-selected="false" data-tab="hist">History</button>
+    <button role="tab" aria-selected="false" data-tab="ev">Evidence</button>
+  </div>
+
+  <!-- 1. live card look-alike -->
+  <section id="t-card">
+    <div class="p43-card">
+      <div class="p43-lbl">Try An Exercise</div>
+      <div class="p43-chips" id="exPick"></div>
+    </div>
+    <div class="p43-card" id="liveCard"></div>
+    <p class="p43-muted">The choice is remembered per exercise (try one, switch exercise, come back). Machines with fixed handles, exercises with only one handle, and your own custom exercises show no attachment row. Ranking is unchanged: cable and machine lifts are already not ranked.</p>
+  </section>
+
+  <!-- 2. recovery lab -->
+  <section id="t-lab" class="p43-hidden">
+    <div class="p43-card">
+      <div class="p43-row"><label class="p43-lbl" for="labEx">Exercise</label><select id="labEx"></select></div>
+      <div class="p43-chips" id="labAtt"></div>
+      <div class="p43-row" style="margin-top:10px"><label class="p43-lbl" for="labSets">Finished Sets</label><select id="labSets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+      <label class="p43-muted" style="margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="labProp"> Use the one proposed change (not approved yet)</label>
+    </div>
+    <div class="p43-card" id="labOut"></div>
+  </section>
+
+  <!-- 3. history -->
+  <section id="t-hist" class="p43-hidden">
+    <p class="p43-muted">Three past Cable Curl workouts. Each finished workout keeps a copy of the attachment it used. Change today's choice or pretend the app's rules were updated later: the past numbers must not move.</p>
+    <div class="p43-row">
+      <button class="p43-btn" id="hChange" type="button">Change Today's Attachment</button>
+      <button class="p43-btn" id="hRules" type="button">Simulate A Later Rule Update</button>
+    </div>
+    <div class="p43-card" id="histOut"></div>
+    <div class="p43-card"><div class="p43-lbl">Built-In Checks</div><ul class="p43-tests" id="p43-tests"></ul></div>
+  </section>
+
+  <!-- 4. evidence -->
+  <section id="t-ev" class="p43-hidden">
+    <div class="p43-card" id="evOut"></div>
+    <div class="p43-card">
+      <div class="p43-lbl">Your Decisions Before Anything Is Built</div>
+      <ol class="p43-muted" style="padding-left:18px">
+        <li>Build the attachment row and memory, with RECOVERY+ keeping the normal muscle split for every handle (what the research supports today)?</li>
+        <li>Allow the one proposed change (Cable Curl with an overhand straight bar counts like Reverse Cable Curl: more forearm)? Or offer "Switch To Reverse Cable Curl" instead?</li>
+        <li>Should records and the grey set hints stay shared across handles (today's behaviour), or be kept per handle?</li>
+        <li>Remember the handle on this phone only (like the L | R choice) or in your synced profile and backups?</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<script src="../../js/data/gym.js"></script>
+<script src="../../js/data/recovery-anatomy.js"></script>
+<script src="../../js/recovery-anatomy.js"></script>
+<script>
+'use strict';
+// ---------- base profiles: the app's own library (never invented here) ----------
+const PROFILE = {};
+(typeof LIB_RAW !== 'undefined' ? LIB_RAW : []).forEach(([id, en, , eq, , mu]) => {
+  const m = {}; mu.split(/\s+/).forEach(p => { const [h, n] = p.split(':'); if(h) m[h] = +n; }); PROFILE[id] = { name: en, eq, mu: m };
+});
+const HEADNAME = h => (typeof HEADS !== 'undefined' && HEADS[h]) ? HEADS[h][0] : h;
+
+// ---------- proposed data (stable ids; additive) ----------
+const ATT = {
+  straight_bar: 'Straight Bar', straight_bar_oh: 'Straight Bar (Overhand)', ez_bar: 'EZ Bar', rope: 'Rope', v_bar: 'V-Bar',
+  v_handle: 'Close V-Handle', wide_bar: 'Wide Bar', wide_neutral: 'Wide Neutral Bar', single_handle: 'Single Handle' };
+// exercise → attachments offered (first = default). Only cable stations where the handle really changes.
+const OFFER = {
+  pushdown: ['straight_bar', 'rope', 'v_bar', 'ez_bar'],
+  lat_pulldown: ['wide_bar', 'wide_neutral', 'v_handle', 'straight_bar'],
+  seated_row: ['v_handle', 'wide_bar', 'wide_neutral', 'rope'],
+  cable_curl: ['straight_bar', 'ez_bar', 'rope', 'straight_bar_oh'] };
+// rules, version 1. 'base' = keep the library split (evidence too weak or the app cannot show the difference).
+// 'as' = use another EXISTING library exercise's split, only when research agrees on the direction. Proposed only, not approved.
+const RULES_V1 = { v: 1, rows: { 'cable_curl:straight_bar_oh': { as: 'reverse_cable_curl', status: 'proposed' } } };
+let RULES = RULES_V1;
+
+// effective split for one exercise + attachment. Never adds: either the base split or a whole replacement.
+function effective(exId, attId, allowProposed){
+  const base = PROFILE[exId];
+  if(!base) return { mu: null, why: 'unmapped' };                                   // custom / unknown exercise: as today
+  if(!attId || !OFFER[exId] || !OFFER[exId].includes(attId)) return { mu: base.mu, why: attId ? 'unknown-att' : 'none' };
+  const r = RULES.rows[exId + ':' + attId];
+  if(r && r.as && PROFILE[r.as] && (r.status === 'approved' || allowProposed)) return { mu: PROFILE[r.as].mu, why: 'shift', as: r.as };
+  return { mu: base.mu, why: r ? 'proposed-off' : 'base' };
+}
+// what a finished workout keeps (Q32): the attachment, the rule version, and a frozen copy of the split only when it differs.
+function snapshot(exId, attId, allowProposed){
+  if(!attId) return null;
+  const e = effective(exId, attId, allowProposed);
+  return { id: attId, rv: RULES.v, mu: e.why === 'shift' ? Object.assign({}, e.mu) : null };
+}
+// what RECOVERY+ would read for a past exercise: its own snapshot first, never today's memory or today's rules.
+function usedSplit(ex){ return (ex.att && ex.att.mu) || (PROFILE[ex.id] ? PROFILE[ex.id].mu : null); }
+function load(sessions){ const t = {}; sessions.forEach(s => s.ex.forEach(ex => { const mu = usedSplit(ex); if(!mu) return;
+  Object.entries(mu).forEach(([h, n]) => { t[h] = +((t[h] || 0) + n / 100 * ex.sets).toFixed(4); }); })); return t; }
+
+// ---------- memory (this page only) ----------
+const KEY = 'proto43';
+let MEM = {}; try { MEM = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ MEM = {}; }
+function remember(exId, attId){ MEM[exId] = attId; try { localStorage.setItem(KEY, JSON.stringify(MEM)); } catch(e){} }
+function current(exId){ const o = OFFER[exId]; if(!o) return null; return o.includes(MEM[exId]) ? MEM[exId] : o[0]; }
+
+// ---------- tab 1: card ----------
+const DEMO = [['pushdown'], ['lat_pulldown'], ['seated_row'], ['cable_curl'], ['face_pull', 'One handle only (rope): no choice to make.'],
+  ['leg_press', 'Machine with fixed handles: no attachment row.'], ['custom_x', 'Your own custom exercise: no attachment row, recovery as today.']];
+let cardEx = 'pushdown';
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function exLabel(id){ return PROFILE[id] ? PROFILE[id].name.replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : 'My Custom Cable Move'; }
+function drawPick(){
+  document.getElementById('exPick').innerHTML = DEMO.map(([id]) => `<button class="p43-chip" type="button" data-ex="${id}" aria-pressed="${id === cardEx}">${esc(exLabel(id))}</button>`).join('');
+}
+function drawCard(){
+  const note = (DEMO.find(d => d[0] === cardEx) || [])[1], o = OFFER[cardEx], cur = current(cardEx), p = PROFILE[cardEx];
+  let h = `<div class="p43-exname">${esc(exLabel(cardEx))}</div><div class="p43-muted">${p ? esc((typeof EQUIP !== 'undefined' && typeof EQ !== 'undefined' && EQUIP[EQ[p.eq]] ? EQUIP[EQ[p.eq]][0] : p.eq)) : 'Custom'} · 3 × 12</div>`;
+  if(o){
+    h += `<div style="margin-top:10px" class="p43-lbl">Attachment</div><div class="p43-chips" role="group" aria-label="Attachment">` +
+      o.map(a => `<button class="p43-chip" type="button" data-att="${a}" aria-pressed="${a === cur}">${esc(ATT[a])}</button>`).join('') + `</div>`;
+    h += `<p class="p43-muted" style="margin:8px 0 0">${MEM[cardEx] ? 'Remembered from last time: ' + esc(ATT[cur]) + '.' : 'First time: the usual handle is picked. Your choice will be remembered.'}</p>`;
+    const e = effective(cardEx, cur, false);
+    h += `<p class="p43-muted" style="margin:6px 0 0">RECOVERY+: ${e.why === 'proposed-off' ? '<span class="p43-tag warn">Proposed Change, Not Approved</span> normal split used for now.' : '<span class="p43-tag off">Normal Split</span> research does not show a clear muscle change for this handle.'}</p>`;
+  } else h += `<p class="p43-muted" style="margin:10px 0 0">${esc(note || '')}</p>`;
+  h += `<div class="p43-muted" style="margin-top:10px">Rank: Ranking Not Available (as today for cable and machine lifts)</div>`;
+  document.getElementById('liveCard').innerHTML = h;
+}
+document.getElementById('exPick').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if(!b) return; cardEx = b.dataset.ex; drawPick(); drawCard(); });
+document.getElementById('liveCard').addEventListener('click', e => { const b = e.target.closest('[data-att]'); if(!b) return; remember(cardEx, b.dataset.att); drawCard(); try { navigator.vibrate && navigator.vibrate(8); } catch(_){} });
+
+// ---------- tab 2: lab ----------
+const LAB_EX = ['pushdown', 'lat_pulldown', 'seated_row', 'cable_curl', 'face_pull', 'leg_press', 'custom_x'];
+let labAtt = null;
+function drawLab(){
+  const sel = document.getElementById('labEx'), ex = sel.value, o = OFFER[ex], sets = +document.getElementById('labSets').value, prop = document.getElementById('labProp').checked;
+  if(!o || !o.includes(labAtt)) labAtt = o ? o[0] : null;
+  document.getElementById('labAtt').innerHTML = o ? o.map(a => `<button class="p43-chip" type="button" data-latt="${a}" aria-pressed="${a === labAtt}">${esc(ATT[a])}</button>`).join('') : '<span class="p43-muted">No attachment choice for this exercise.</span>';
+  const base = PROFILE[ex], e = effective(ex, labAtt, prop);
+  let h = '';
+  if(!e.mu){ h = `<span class="p43-tag off">Not Mapped</span><p class="p43-muted">A custom exercise without muscles: RECOVERY+ treats it exactly as today (it lowers confidence, adds nothing). An attachment can never invent muscles for it.</p>`; }
+  else {
+    const tag = { shift: '<span class="p43-tag warn">Proposed Change Applied (Preview)</span>', 'proposed-off': '<span class="p43-tag warn">Proposed Change Switched Off</span>',
+      base: '<span class="p43-tag ok">Normal Split Kept</span>', none: '<span class="p43-tag ok">Normal Split</span>', 'unknown-att': '<span class="p43-tag ok">Normal Split</span>' }[e.why];
+    const heads = [...new Set([...Object.keys(base.mu), ...Object.keys(e.mu)])];
+    const sb = Object.values(base.mu).reduce((a, b) => a + b, 0), su = Object.values(e.mu).reduce((a, b) => a + b, 0);
+    h = tag + (e.why === 'shift' ? `<p class="p43-muted">Uses the app's existing Reverse Cable Curl split. No new percentage is made up.</p>` : '') +
+      `<table style="margin-top:8px"><thead><tr><th>Muscle</th><th class="n">Normal</th><th class="n">Used</th><th class="n">Sets Counted</th></tr></thead><tbody>` +
+      heads.map(hd => `<tr><td>${esc(HEADNAME(hd))}</td><td class="n">${base.mu[hd] || 0} %</td><td class="n">${e.mu[hd] || 0} %</td><td class="n">${((e.mu[hd] || 0) / 100 * sets).toFixed(2)}</td></tr>`).join('') +
+      `<tr><td><b>Total</b></td><td class="n">${sb} %</td><td class="n">${su} %</td><td class="n"><b>${(su / 100 * sets).toFixed(2)}</b></td></tr></tbody></table>` +
+      `<p class="p43-muted">Total stays ${sets} set${sets > 1 ? 's' : ''}: the handle moves work between muscles, it never adds extra work (no double counting).</p>`;
+    try { h += `<div class="p43-fig" id="labFig">${raExerciseSVG(e.mu, { maxWidth: 300, idPrefix: 'p43', label: 'Muscles used' })}</div>`; } catch(_){ }
+  }
+  document.getElementById('labOut').innerHTML = h;
+}
+document.getElementById('labAtt').addEventListener('click', e => { const b = e.target.closest('[data-latt]'); if(!b) return; labAtt = b.dataset.latt; drawLab(); });
+['labEx', 'labSets', 'labProp'].forEach(id => document.getElementById(id).addEventListener('change', drawLab));
+
+// ---------- tab 3: history ----------
+// mock past workouts. Session 1 is from before the feature (no attachment). Session 3 was saved while the proposed rule was on (preview).
+const HIST = [
+  { d: '2026-10-02', ex: [{ id: 'cable_curl', sets: 3 }] },
+  { d: '2026-10-09', ex: [{ id: 'cable_curl', sets: 3, att: snapshot('cable_curl', 'rope', false) }] },
+  { d: '2026-10-16', ex: [{ id: 'cable_curl', sets: 3, att: snapshot('cable_curl', 'straight_bar_oh', true) }] },
+];
+const FROZEN = JSON.stringify(load(HIST));
+let ruleBumped = false;
+function drawHist(){
+  const rows = HIST.map(s => { const ex = s.ex[0], mu = usedSplit(ex);
+    return `<tr><td>${s.d}</td><td>${ex.att ? esc(ATT[ex.att.id]) : '<span class="p43-muted">none (older workout)</span>'}</td><td>${Object.entries(mu).map(([h, n]) => esc(HEADNAME(h)) + ' ' + n + ' %').join(', ')}</td></tr>`; }).join('');
+  const t = load(HIST);
+  document.getElementById('histOut').innerHTML = `<div class="p43-muted">Today's remembered Cable Curl handle: <b>${esc(ATT[current('cable_curl')])}</b>${ruleBumped ? ' · rules now at version 2' : ''}</div>` +
+    `<table style="margin-top:8px"><thead><tr><th>Date</th><th>Handle</th><th>Split Used</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<p class="p43-muted">Sets counted for these 3 workouts: ${Object.entries(t).map(([h, n]) => esc(HEADNAME(h)) + ' ' + n.toFixed(2)).join(' · ')}. ${JSON.stringify(t) === FROZEN ? '<span class="p43-tag ok">Unchanged</span>' : '<span class="p43-tag warn">Changed</span>'}</p>`;
+  drawTests();
+}
+document.getElementById('hChange').addEventListener('click', () => { const o = OFFER.cable_curl, i = o.indexOf(current('cable_curl')); remember('cable_curl', o[(i + 1) % o.length]); drawHist(); });
+document.getElementById('hRules').addEventListener('click', () => {
+  // a later version that drops the proposed row and maps the rope differently: old workouts must not follow it
+  RULES = { v: 2, rows: { 'cable_curl:rope': { as: 'hammer_curl', status: 'approved' } } }; ruleBumped = true; drawHist();
+});
+
+// ---------- built-in checks (the acceptance list) ----------
+function selfTest(){
+  const out = [], ok = (name, pass) => out.push({ name, pass: !!pass });
+  const saveRules = RULES; RULES = RULES_V1;
+  ok('Older workout with no attachment uses the normal split', usedSplit({ id: 'cable_curl', sets: 3 }) === PROFILE.cable_curl.mu);
+  ok('Unknown attachment id falls back to the normal split', effective('pushdown', 'chain_handle', true).mu === PROFILE.pushdown.mu);
+  ok('Machine with no attachments ignores any attachment', effective('leg_press', 'rope', true).mu === PROFILE.leg_press.mu);
+  ok('Custom (unmapped) exercise stays unmapped', effective('custom_x', 'rope', true).mu === null);
+  let same = true; Object.keys(OFFER).forEach(x => OFFER[x].forEach(a => [false, true].forEach(p => {
+    const s = v => Object.values(v).reduce((q, w) => q + w, 0); if(s(effective(x, a, p).mu) !== s(PROFILE[x].mu)) same = false; })));
+  ok('No double counting: every handle keeps the same total', same);
+  ok('Without approval no handle changes any muscle', Object.keys(OFFER).every(x => OFFER[x].every(a => effective(x, a, false).mu === PROFILE[x].mu)));
+  ok('Proposed change only uses an existing library split', Object.values(RULES_V1.rows).every(r => !!PROFILE[r.as]));
+  RULES = saveRules;
+  ok('Past workouts unchanged after a new choice or rule update', JSON.stringify(load(HIST)) === FROZEN);
+  ok('Snapshot keeps a frozen copy, not a link', HIST[2].ex[0].att.mu && HIST[2].ex[0].att.mu !== PROFILE.reverse_cable_curl.mu);
+  return out;
+}
+function drawTests(){ const r = selfTest(); document.getElementById('p43-tests').innerHTML = r.map(t => `<li><span class="${t.pass ? 'pass' : 'fail'}">${t.pass ? 'Pass' : 'Fail'}</span> ${esc(t.name)}</li>`).join(''); }
+
+// ---------- tab 4: evidence ----------
+const EV = [
+  ['Lat Pulldown: wide vs medium vs narrow bar', 'Andersen et al. 2014, J Strength Cond Res 28(4)', 'Lats, traps, rotator cuff about the same across widths; small biceps difference only in one phase.', 'Keep normal split'],
+  ['Lat Pulldown: overhand vs underhand grip', 'Lusk, Hale & Russell 2010, J Strength Cond Res 24(7)', 'Overhand = somewhat more lats; biceps and mid-traps no different. No usable size of effect.', 'Keep normal split (note: the library\'s Reverse-Grip Pulldown gives biceps 35 %, more than this study supports; not changed here)'],
+  ['Cable Curl: overhand / neutral / underhand', 'Kleiber, Kunz & Disselhorst-Klug 2015, Front Physiol 6:215', 'Overhand grip = more brachioradialis (forearm). Neutral (rope) and underhand: no clear difference; biceps unchanged.', 'Rope, EZ: keep normal split. Overhand: proposed to count like Reverse Cable Curl'],
+  ['Triceps Pushdown: rope vs bar', 'ACE-sponsored EMG study (not peer reviewed); no solid paper found', 'Rope slightly higher on two triceps heads. The app tracks triceps as one muscle, so nothing can move.', 'Keep normal split'],
+  ['Seated Row: V-handle vs wide bar vs rope', 'No direct study found', 'Not enough evidence.', 'Keep normal split'],
+];
+function drawEv(){
+  document.getElementById('evOut').innerHTML = `<div class="p43-lbl">What The Research Allows</div><table style="margin-top:6px"><thead><tr><th>Question</th><th>What It Found</th><th>Rule</th></tr></thead><tbody>` +
+    EV.map(r => `<tr><td><b>${esc(r[0])}</b><div class="p43-muted">${esc(r[1])}</div></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('') + `</tbody></table>` +
+    `<p class="p43-muted">Bottom line: for common handle swaps, studies find small or no differences, and none gives a reliable percentage. So the safe design keeps the normal split and only lets a handle borrow another existing exercise's split when studies agree on the direction.</p>`;
+}
+
+// ---------- tabs, theme, start ----------
+document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(!b) return;
+  document.querySelectorAll('#tabs [data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  ['card', 'lab', 'hist', 'ev'].forEach(t => document.getElementById('t-' + t).classList.toggle('p43-hidden', t !== b.dataset.tab));
+  if(b.dataset.tab === 'lab') drawLab(); if(b.dataset.tab === 'hist') drawHist(); if(b.dataset.tab === 'ev') drawEv(); });
+document.getElementById('themeBtn').addEventListener('click', e => { const r = document.documentElement, l = r.getAttribute('data-theme') !== 'light';
+  r.setAttribute('data-theme', l ? 'light' : 'dark'); e.target.textContent = l ? 'Dark' : 'Light'; });
+document.getElementById('labEx').innerHTML = LAB_EX.map(id => `<option value="${id}">${esc(exLabel(id))}</option>`).join('');
+drawPick(); drawCard();
+window.P43 = { selfTest, effective, snapshot, load, OFFER, ATT };
+</script>
+</body>
+</html>
