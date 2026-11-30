@@ -1738,6 +1738,8 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog.hasadded .lwlist{padding-bottom:calc(84px + 52px + env(safe-area-inset-bottom))}
 /* the window follows the visible screen, so the search bar rides up with the keyboard */
 #ovLog.kbfit{top:var(--lwvt,0px)!important;bottom:auto!important;height:var(--lwvh,var(--appH,100vh))!important}
+/* with the keyboard up the window is sized to what is left of the screen, so the search bar stays above the keyboard */
+#ovLog.kbfit .sheet.logwin{height:min(712px,calc(var(--lwvh,var(--appH,100vh)) - max(52px,calc(env(safe-area-inset-top) + 8px)) - 12px))!important;margin-top:max(12px,calc(env(safe-area-inset-top) + 4px))!important}
 
 /* Refinement Patch 34 (#70): Yes and No side by side on the Supplements tile; the chosen one is filled */
 .btyn{display:flex;gap:var(--s2);align-self:flex-start}
