@@ -22,13 +22,13 @@ main{max-width:430px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0
 @property --fr{syntax:'<length>';inherits:false;initial-value:18px}
 .cap{margin:18px 4px 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-muted);font-weight:700;text-align:center}
 .cap small{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px;margin-top:2px}
-.prow{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 6px 0 18px;border-radius:999px;background:var(--t-card);border:1px solid var(--t-line);margin-bottom:8px}
-.prow b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mprow{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 6px 0 14px;border-radius:999px;background:var(--t-card);border:1px solid var(--t-line);margin-bottom:8px}
+.posic{flex:none;width:26px;display:grid;place-items:center;color:var(--t-accent-ink,var(--t-accent))}
+.mprow b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stp{display:flex;align-items:center;flex:none}
 .stp button{width:40px;height:40px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
-.stp .num{width:44px;text-align:center;font-size:20px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;color:var(--t-muted)}
-.stp .num.mine{color:var(--t-accent-ink,var(--t-accent))}
-.prow.view{padding-right:20px}.prow.view .num2{font-size:20px;font-weight:800;font-style:italic;color:var(--t-text)}
+.stp .num{width:44px;text-align:center;font-size:20px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;color:var(--t-accent-ink,var(--t-accent))}
+.mprow.view{padding-right:20px}.mprow.view .num2{font-size:20px;font-weight:800;font-style:italic;color:var(--t-accent-ink,var(--t-accent))}
 .empty{text-align:center;color:var(--t-muted);padding:14px 10px;border:1.5px dashed var(--t-line);border-radius:999px;font-size:14px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .pl{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:14px;font-weight:600;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
@@ -105,6 +105,7 @@ function mqFit(el){ const a = MQ.anim.get(el); if(a){ a.cancel(); MQ.anim.delete
   MQ.anim.set(el, { cancel(){ a1.cancel(); a2.cancel(); } }); }
 const seat = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/></svg>';
 const pm = plus => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">' + (plus ? '<path d="M12 5v14M5 12h14"/>' : '<path d="M5 12h14"/>') + '</svg>';
+const posIc = '<span class="posic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></span>';   // one general "position" icon for every picked position
 const D = () => draft[cur] || (draft[cur] = { pos: [], note: '' });
 function head(){ const M = MACH[cur], eq = M.e.toLowerCase();
   $('idcard').innerHTML = '<span class="idic">' + seat + '</span><div class="idtx"><span class="idname">' + mqHtml(esc(M.n)) + '</span><span class="idmeta"><span style="color:' + gymInk(EQC[eq] || '#b388ff') + '">' + M.e + '</span> <span style="color:var(--t-muted)">\\u00b7</span> <span style="color:' + gymInk(M.mc) + '">' + M.m + '</span></span></div>' + (EDIT ? '' : '<button class="edpill" id="edBtn" type="button">Edit</button>');
@@ -113,23 +114,23 @@ function draw(){
   const M = MACH[cur], saved = STORE[cur]; EDIT = !saved || EDIT; if(saved && !EDIT_FORCED) EDIT = false;
   head(); $('editPane').hidden = !EDIT; $('viewPane').hidden = EDIT; $('dock').hidden = !EDIT;
   if(EDIT){ const d = D(), has = n => d.pos.some(p => p.n === n);
-    $('rows').innerHTML = d.pos.length ? d.pos.map((p, i) => '<div class="prow" data-i="' + i + '"><b>' + esc(p.n) + '</b><div class="stp"><button type="button" data-d="-1" aria-label="Lower ' + esc(p.n) + '">' + pm(0) + '</button><span class="num' + (p.t ? ' mine' : '') + '">' + p.v + '</span><button type="button" data-d="1" aria-label="Higher ' + esc(p.n) + '">' + pm(1) + '</button></div></div>').join('') : '<div class="empty">Nothing added yet</div>';
+    $('rows').innerHTML = d.pos.length ? d.pos.map((p, i) => '<div class="mprow" data-i="' + i + '">' + posIc + '<b>' + esc(p.n) + '</b><div class="stp"><button type="button" data-d="-1" aria-label="Lower ' + esc(p.n) + '">' + pm(0) + '</button><span class="num' + (p.t ? ' mine' : '') + '">' + p.v + '</span><button type="button" data-d="1" aria-label="Higher ' + esc(p.n) + '">' + pm(1) + '</button></div></div>').join('') : '<div class="empty">Nothing added yet</div>';
     const pill = n => '<button type="button" class="pl' + (has(n) ? ' on' : '') + '" data-p="' + esc(n) + '" aria-pressed="' + has(n) + '">' + esc(n) + '</button>';
     $('recPills').innerHTML = M.rec.map(pill).join('') + '<button type="button" class="pl dash" id="ownBtn">Your Own</button>';
     const more = ALL.filter(n => !M.rec.includes(n)); const extra = d.pos.map(p => p.n).filter(n => !ALL.includes(n));
     $('morePills').innerHTML = more.concat(extra).map(pill).join('');
     $('note').value = d.note; }
-  else { $('vrows').innerHTML = saved.pos.length ? saved.pos.map(p => '<div class="prow view"><b>' + esc(p.n) + '</b><span class="num2">' + p.v + '</span></div>').join('') : '<div class="empty">No positions saved</div>';
+  else { $('vrows').innerHTML = saved.pos.length ? saved.pos.map(p => '<div class="mprow view">' + posIc + '<b>' + esc(p.n) + '</b><span class="num2">' + p.v + '</span></div>').join('') : '<div class="empty">No positions saved</div>';
     $('vnoteBox').hidden = !saved.note; $('vnote').textContent = saved.note; } }
 let EDIT_FORCED = false;
 const toast = m => { const e = $('toast'); e.textContent = m; e.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('in'), 1800); };
 function setMode(edit){ EDIT_FORCED = edit; EDIT = edit; draw(); }
 document.addEventListener('click', e => {
   const eb = e.target.closest('#edBtn'); if(eb){ const s = STORE[cur]; draft[cur] = { pos: s.pos.map(p => ({ ...p, t: true })), note: s.note }; setMode(true); return; }
-  const row = e.target.closest('.prow[data-i]'); if(row){ const b = e.target.closest('[data-d]'); if(!b) return; const p = D().pos[+row.dataset.i]; p.v = Math.max(0, Math.min(99, p.v + +b.dataset.d)); p.t = true; draw(); return; }
-  const p = e.target.closest('[data-p]'); if(p){ const d = D(), n = p.dataset.p, i = d.pos.findIndex(x => x.n === n); if(i >= 0) d.pos.splice(i, 1); else d.pos.push({ n, v: 1, t: false }); draw(); return; }
+  const row = e.target.closest('.mprow[data-i]'); if(row){ const b = e.target.closest('[data-d]'); if(!b) return; const p = D().pos[+row.dataset.i]; p.v = Math.max(0, Math.min(99, p.v + +b.dataset.d)); p.t = true; draw(); return; }
+  const p = e.target.closest('[data-p]'); if(p){ const d = D(), n = p.dataset.p, i = d.pos.findIndex(x => x.n === n); if(i >= 0) d.pos.splice(i, 1); else d.pos.push({ n, v: 0, t: false }); draw(); return; }
   if(e.target.closest('#ownBtn')){ $('custBox').hidden = !$('custBox').hidden; if(!$('custBox').hidden) $('custIn').focus(); return; } });
-const addOwn = () => { const n = $('custIn').value.trim(); if(!n) return; const d = D(); if(!d.pos.some(p => p.n.toLowerCase() === n.toLowerCase())) d.pos.push({ n, v: 1, t: false }); $('custIn').value = ''; draw(); };
+const addOwn = () => { const n = $('custIn').value.trim(); if(!n) return; const d = D(); if(!d.pos.some(p => p.n.toLowerCase() === n.toLowerCase())) d.pos.push({ n, v: 0, t: false }); $('custIn').value = ''; draw(); };
 $('custAdd').onclick = addOwn; $('custIn').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addOwn(); } });
 $('note').addEventListener('input', e => { D().note = e.target.value; });
 $('save').onclick = () => { const d = D(); STORE[cur] = { pos: d.pos.map(p => ({ n: p.n, v: p.v })), note: d.note.trim() }; setMode(false); toast('Saved for this machine'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
