@@ -1221,7 +1221,7 @@ function logEditIn(card, ch, day, list, key){
   LOGQ_ED.key = key; LOGQ_ED.at = Date.now();
   const one = r.rows.length === 1 ? r.rows[0] : null;
   ch.update(card, { title: one ? one.before.name : r.rows.map(o => o.before.name).join(', ').slice(0, 60),
-    sub: one ? (one.after ? `${logEditAmt(one.before)} → ${logEditAmt(one.after)}` : logEditAmt(one.before)) : '',
+    sub: one ? (one.after ? t('fceFromTo', { a: logEditAmt(one.before), b: logEditAmt(one.after) }) : logEditAmt(one.before)) : '',
     done: r.rows.every(o => !o.after) ? t('fceDel') : t('fceChg'), undo: r.undo });
   return true;
 }
@@ -1248,7 +1248,7 @@ function logEditTry(txt, ch){
     if(!(cmd.qty > 0 && cmd.qty <= 5000) || !(e.amt > 0)) return { ask: t('fceBad') };
     const x = cmd.qty / e.amt; return Math.abs(x - 1) < 1e-6 ? { ask: t('fceBad') } : { e, op: 'scale', x }; };
   if(hit.length > 1){ ch.say(t('fceWhich', { n: hit[0].name }));
-    ch.cards([{ title: hit[0].name, sub: t('fceWhich', { n: hit[0].name }), actions: [...hit.map(e => ({ label: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, ''), run(cd, c2){ if(cd.done) return;
+    ch.cards([{ title: hit[0].name, actions: [...hit.map(e => ({ label: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, ''), run(cd, c2){ if(cd.done) return;
       const sp = specOf(e); if(sp.ask){ c2.update(cd, { done: sp.ask }); return; } logEditIn(cd, c2, day, [sp], key); } })),
       { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
     return true; }

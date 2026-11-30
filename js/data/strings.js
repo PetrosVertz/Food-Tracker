@@ -1401,5 +1401,5 @@ Object.assign(S, {   // Refinement Patch 39 (#43): the coaches change logged foo
   fceBad: ['That amount does not look right, so nothing changed.', 'Αυτή η ποσότητα δεν φαίνεται σωστή, οπότε δεν άλλαξε τίποτα.'],
   fceStale: ['That food changed in the meantime, so nothing changed.', 'Αυτό το φαγητό άλλαξε στο μεταξύ, οπότε δεν άλλαξε τίποτα.'],
   fceOff: ['I could not read that change right now, so nothing changed. Try: delete the coffee, I had half the rice, change the chicken to 150 g.', 'Δεν μπόρεσα να διαβάσω αυτή την αλλαγή τώρα, οπότε δεν άλλαξε τίποτα. Δοκίμασε: σβήσε τον καφέ, έφαγα το μισό ρύζι, άλλαξε το κοτόπουλο σε 150 γρ.'],
-  fceToday: ['today', 'σήμερα'], fceYday: ['yesterday', 'χθες'], fceDay: ['this day', 'αυτή τη μέρα']
+  fceFromTo: ['{a} → {b}', '{a} → {b}'], fceToday: ['today', 'σήμερα'], fceYday: ['yesterday', 'χθες'], fceDay: ['this day', 'αυτή τη μέρα']
 });
