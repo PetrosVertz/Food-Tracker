@@ -668,7 +668,7 @@ function renderRecovery(){
     <p class="hint">${t('recHint2')}</p>`;
   clearInterval(REC_T); REC_T = sore.length ? setInterval(recTick, 60000) : 0;
 }
-const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${esc(recName(g, v))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
+const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${mqHtml(esc(recName(g, v)))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
   <span class="rth">${gymIco('clock', 16, 2)}<b>${v.hours}</b><small>${t('recHrs')}</small></span></div>`;
 // one insight at most; a tip shown on each of the last 3 days steps aside for a day (device memory, ui.recIns)
 function recInsight(r){
@@ -1181,7 +1181,6 @@ function openTpl(x, type){
   TP = x ? JSON.parse(JSON.stringify(x)) : { id: null, name: type ? typeLabel_(type) : '', type: type || 'full', exercises: [] };
   $('tpTitle').textContent = x && x.id ? t('editWorkout') : t('newWorkout'); $('tpName').value = TP.name; setSeg('#tpType', TP.type); $('tpType').classList.add('hide');
   $('tpDel').classList.toggle('hide', !(x && x.id)); drawTpl(); open('ovTpl');   // 0.7.4.3: a Gym Coach workout opens here unsaved (no id)
-  if(!x && !type) setTimeout(() => $('tpName').focus(), 150);
 }
 
 // the workout type is worked out from its exercises
