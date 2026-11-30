@@ -93,12 +93,20 @@
   <div class="list" id="fList"></div>
 </div>
   <div id="pgGroc" class="hide">
-  <div class="brandrow" style="margin:6px 0 4px"><input id="gIn" data-tp="gAddPh" autocomplete="off"><button class="btn small primary" id="gAdd" data-t="add"></button></div>
-  <div id="gSugg" class="sres"></div>
   <div class="list" id="gList" style="margin-top:12px"></div>
   <div id="gDone"></div>
 </div>
 </section>
+
+<!-- Refinement Patch 35 (#64, #71): Shopping's search / add bar sits at the bottom above the nav bar, with the Shopping Coach pill -->
+<div id="shopDock" class="shopdock hide">
+  <div id="gSugg" class="sres"></div>
+  <div class="shopbar">
+    <div class="logfX shopsw"><input id="gIn" data-tp="gAddPh" autocomplete="off" enterkeyhint="done"></div>
+    <button class="shopadd" id="gAdd" type="button" data-ta="add"></button>
+    <button class="shopcoach" id="cp-shop" type="button"><span class="cpface" aria-hidden="true"></span><span class="cpl"></span></button>
+  </div>
+</div>
 
 <!-- ============ MY SUPPLEMENTS ============ -->
 <section class="page wrap hide" id="pgSupps">

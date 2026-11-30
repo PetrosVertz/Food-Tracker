@@ -1721,3 +1721,49 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 .lstep svg{width:14px;height:14px}
 .lamt.lst .ldb{height:30px}
 .lamt.lst .ldm{top:34px} .lamt.lst .ldm.up{bottom:34px}
+
+/* Refinement Patch 34 (#70): Yes and No side by side on the Supplements tile; the chosen one is filled */
+.btyn{display:flex;gap:var(--s2);align-self:flex-start}
+.btyn .btyes{margin:2px 0 0}
+.btno{background:var(--t-card2)!important;color:var(--t-text)!important;border:1px solid var(--t-line)!important}
+.btno.on{border-color:var(--t-danger)!important;color:var(--t-danger)!important}
+
+/* ===== Refinement Patch 32 (#66, #67): Food Library total + category pills + My Food Log cards ===== */
+.fltotal{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s2);font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)}
+.fltotal b{font-style:italic;color:var(--t-accent-ink,var(--t-accent))}
+#list .catfold{border-radius:999px!important;padding:var(--s3) var(--s4)}
+#list .catfold b{display:flex;align-items:center;gap:var(--s2);font-size:var(--fs-body);font-weight:var(--w-med)}
+#list .catfold .cico{margin:0;width:20px;height:20px}
+#list .catfold .fn{background:none;padding:0;font-size:var(--fs-title);font-weight:var(--w-bold);font-style:italic;color:var(--t-accent-ink,var(--t-accent))}   /* slanted count, theme colour, no arrow */
+#list .catfold.open{border-color:color-mix(in srgb,var(--t-accent) 55%,transparent)!important}
+#list .card.eatrow{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4)!important;margin:0!important;border-radius:var(--r-row)!important;cursor:pointer}
+#list .eatrow .nmt{display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:hidden}
+#list .eatrow .nmt .cico{flex:none}
+#list .eatrow .nmt .mq{flex:1 1 auto}
+
+/* ===== Refinement Patch 35 (#64, #71): Shopping dock (search pill + round Add + Shopping Coach) above the nav bar; pill rows ===== */
+.shopdock{position:fixed;z-index:12;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),480px);bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--s2);transition:translate .42s cubic-bezier(.34,1.56,.64,1),opacity .12s .05s}
+html.pwa .shopdock{bottom:calc(100vh - var(--appH,100vh) + 72px + max(24px,calc(env(safe-area-inset-bottom) - 10px)))}
+.shopdock.hide{display:none}
+.shopdock .sres{max-height:min(40vh,260px);overflow-y:auto;background:var(--t-card2);border-radius:var(--r-card);padding:0}
+.shopdock .sres:empty{display:none}
+.shopbar{display:flex;align-items:center;gap:var(--s2)}
+.shopsw{flex:1 1 auto;min-width:0}
+.shopsw input{width:100%;height:44px;box-sizing:border-box;border-radius:999px;padding:0 44px 0 var(--s5);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.shopadd{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.shopadd:active{opacity:.7}
+.shopcoach{flex:0 0 auto;height:44px;padding:0 var(--s4) 0 var(--s2);display:inline-flex;align-items:center;gap:6px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font-family:inherit;font-size:14px;font-weight:var(--w-bold);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+.shopcoach .cpface{display:flex}
+@media (max-width:400px){ .shopcoach{padding:0;width:44px;justify-content:center;gap:0} .shopcoach .cpl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap} }
+body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transition:translate .36s cubic-bezier(.4,0,.2,1),opacity .14s .18s}
+@media (prefers-reduced-motion: reduce){ .shopdock{transition:none!important} }
+#pgGroc{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#gList,#gDone .glist{display:flex;flex-direction:column;gap:var(--s2);background:none;border:0;box-shadow:none;padding:0}
+#pgGroc .gitem2{border:1px solid var(--t-line);border-radius:999px;background:var(--t-card2);padding:var(--s2) var(--s4) var(--s2) var(--s3);overflow:hidden}
+#pgGroc .gitem2:last-child{border-bottom:1px solid var(--t-line)}
+#pgGroc .gname .gn{white-space:normal;overflow:visible;text-overflow:clip;display:block}
+#pgGroc .gname{overflow:hidden}
+#pgGroc .gqty{border-radius:999px}
+
+/* Patch 31 (#36): RECOVERY+ tile titles scroll when long (shared .mq) */
+.rectile .rtn .mq{text-align:center} .rectile .rtn .mq:not(.ov){text-align:center} .rectile .rtn .mq.ov{text-align:left}

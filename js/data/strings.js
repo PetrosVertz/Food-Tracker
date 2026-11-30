@@ -1379,3 +1379,8 @@ Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (every
 Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
   ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeW: ['Weekly', 'Εβδομαδιαία'], ghRangeA: ['All Time', 'Συνολικά'],
   ghNoSetsW: ['No sets done this week', 'Κανένα σετ αυτή την εβδομάδα'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });
+
+Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping Coach
+  totSaved: ['Total Saved Foods :', 'Σύνολο Αποθηκευμένων Τροφίμων :'],
+  coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
+  coachShopHi: ['Ask me what to buy: I know your fridge, your usual foods and your goals.', 'Ρώτα με τι να αγοράσεις: ξέρω το ψυγείο σου, τα συνηθισμένα σου τρόφιμα και τους στόχους σου.'] });

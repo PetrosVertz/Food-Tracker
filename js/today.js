@@ -1342,6 +1342,8 @@ function logQWire(){
   Coach.setup('chef', { kind: 'chef', title: () => t('coachFood'), first: () => t('coachFoodHi'), send: logQSend,
     keep: txt => { try{ if(mealDetect(txt).dish) return true; const w = norm(txt).split(' '); return w.some(x => x.length >= 4 && foodWords().has(x)); }catch(e){ return false; } },
     persist: { load: (id, ch) => logQRestore(ch), save: (id, msgs) => msgs ? logQPersist(msgs) : FoodCoach.chatClear() } });   // Food Coach 2.0: the chat survives a restart (coach.js persist)
+  // Patch 35 (#64): the Shopping Coach is the same Food Coach conversation (same memory, fridge and food facts), opened from Shopping with the Fridge AI robot
+  Coach.setup('shop', { kind: 'fridge', share: 'chef', title: () => t('coachShop'), first: () => t('coachShopHi'), send: logQSend });
   const list = $('coachList');
   const msgOf = el => { const b = el.closest('[data-mid]'); const x = b && FC[b.dataset.mid]; return x ? x.m : null; };
   list.addEventListener('click', e => {
