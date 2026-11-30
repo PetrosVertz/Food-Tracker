@@ -66,7 +66,18 @@ function segSvg(text){
     for(const k in SEGP) o += `<polygon class="${lit.includes(k) ? 'sgo' : 'sgf'}" points="${SEGP[k]}" transform="translate(${x} 0)"/>`;
     x += 11.4; }
   return `<svg class="seg" viewBox="0 0 ${(x - 1).toFixed(1)} 18" aria-hidden="true">${o}</svg>`; }
-function setDigits(el, text){ if(!el || el.dataset.v === text) return; el.dataset.v = text; el.setAttribute('aria-label', text); el.innerHTML = segSvg(text); }
+function setDigits(el, text){ if(!el || el.dataset.v === text) return; const was = el.dataset.v || ''; el.dataset.v = text; el.setAttribute('aria-label', text);
+  // owner H5.5: the workout clock passing one hour (59:59 -> 01:00:00): the box eases wider while the old digits stay put and the new hour digits
+  // slide in from the box's left edge (transform only, clipped by the box; no fade); 760 ms. Other clocks and Reduce Motion simply redraw.
+  const grow = el.id === 'sesClock' && was && text.length > was.length && el.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const w0 = grow ? el.getBoundingClientRect().width : 0, row = grow && el.closest('.dkrow1'), sib = row ? [...row.children].filter(c => !c.contains(el)) : [], x0 = sib.map(c => c.getBoundingClientRect().left);
+  el.innerHTML = segSvg(text); if(!grow) return;
+  const w1 = el.getBoundingClientRect().width, d = w1 - w0, svg = el.firstElementChild, E = 'cubic-bezier(.32,0,.12,1)'; if(d <= 0 || !svg) return;
+  el.style.overflow = 'hidden';
+  el.animate([{ clipPath: `inset(0 ${d}px 0 0 round 11px)` }, { clipPath: 'inset(0 0 0 0 round 11px)' }], { duration: 760, easing: E });
+  // whatever sits beside it and was pushed over (the workout name and dots) glides there instead of jumping; things that did not move stay still
+  sib.forEach((c, i) => { const dx = x0[i] - c.getBoundingClientRect().left; if(Math.abs(dx) > .5) c.animate([{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }], { duration: 760, easing: E }); });
+  svg.animate([{ transform: `translateX(${-d}px)` }, { transform: 'translateX(0)' }], { duration: 760, easing: E }).onfinish = () => { el.style.overflow = ''; }; }
 const BACK_SVG = svgIcon('back', 28, 2.4);   // every back control is this plain arrow (no box)
 
 // ---------- sliding pills (canvas Main.dc.html): every selector has one knob that glides to the chosen button ----------

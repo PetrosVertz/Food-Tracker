@@ -43,7 +43,7 @@ const workout = ms => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     ok(!!i.rl && i.rLit > 0 && i.rl.length >= 3, `${theme}: rest timer is seven-segment (${i.rl})`);
     await p.waitForTimeout(2200); const k = await info(p); ok(k.rl !== i.rl, `${theme}: rest timer counts down (${i.rl} → ${k.rl})`);
     await p.evaluate(() => { REST.end = Date.now() + 4500; }); await p.waitForTimeout(700); const l = await info(p);
-    ok(l.rLast && l.rFill !== k.rFill, `${theme}: last 10 s turn rest-blue (${k.rFill} → ${l.rFill})`);
+    ok(l.rLast && l.rFill === k.rFill && /^rgb\(/.test(l.rFill), `${theme}: the rest countdown is the hourglass blue the whole time (owner H2.5), the last 10 s pulse (${k.rFill} → ${l.rFill})`);
     ok(i.cBox.l >= i.dock.l && i.cBox.r <= i.dock.r && i.sw <= i.cw, `${theme}: clock inside its card, no sideways scroll`);
     await shot(p, 'timer_' + theme); await p.close(); }
   { const p = await open({ w: 320, h: 568, theme: 'dark', ms: 3600e3 + 5 * 60e3 + 9e3 }); const i = await info(p);

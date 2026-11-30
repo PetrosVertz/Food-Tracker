@@ -170,7 +170,7 @@ $('sesBody').addEventListener('click', e => {
     if(!x.t0) x.t0 = Date.now(); const prev = x.sets[x.sets.length - 1], fl = failDraft(prev); const add = x.uni ? uniPair(fl ? prev : undefined) : [newSet(fl ? 'F' : undefined)]; x.sets.push(...add); memTypes(x, add); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
   if(e.target.closest('[data-endex]')){ if(REST && REST.xi === xi){ REST = null; autoEndMark(0); }   // ending the exercise stops its rest timer
     x.ended = true; if(x.t0 && !x.t1) x.t1 = Date.now(); x.sets = x.sets.filter(z => z.done || (!z.auto && (z.w !== '' || z.r !== ''))); delete active.cur; saveG('act'); renderSession();
-    const next = active.exercises.findIndex(z => !z.ended); setTimeout(() => showCard(next >= 0 ? document.querySelector(`.exc[data-x="${next}"]`) : $('sesAddEx')), 60); return; }
+    const next = active.exercises.findIndex(z => !z.ended); setTimeout(() => showCard(document.querySelector(`.exc[data-x="${next >= 0 ? next : xi}"]`)), 60); return; }   // owner H2.1: never jumps to the exercise menu; with nothing left to open, this card stays centred
   if(e.target.closest('[data-reopen]')){ x.ended = false; x.t1 = null; saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-rest]')){ const opts = [60, 90, 120, 150, 180, 240, 300]; x.rest = opts[(opts.indexOf(x.rest) + 1) % opts.length] || 90; saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-swap]')){ openSwap(xi); return; }
