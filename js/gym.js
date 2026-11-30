@@ -668,7 +668,7 @@ function renderRecovery(){
     <p class="hint">${t('recHint2')}</p>`;
   clearInterval(REC_T); REC_T = sore.length ? setInterval(recTick, 60000) : 0;
 }
-const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${esc(recName(g, v))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
+const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${mqHtml(esc(recName(g, v)))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
   <span class="rth">${gymIco('clock', 16, 2)}<b>${v.hours}</b><small>${t('recHrs')}</small></span></div>`;
 // one insight at most; a tip shown on each of the last 3 days steps aside for a day (device memory, ui.recIns)
 function recInsight(r){

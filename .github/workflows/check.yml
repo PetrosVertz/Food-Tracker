@@ -5,15 +5,22 @@ on:
   pull_request:
   push:
     branches: [main]
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.48.2-chromium
       - name: Install the test browser (not part of the app)
         run: npm install --no-save --no-package-lock playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: Health check

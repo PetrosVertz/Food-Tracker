@@ -25,7 +25,7 @@ function fhSegAt(ring, x, y){ const segs = [...ring.querySelectorAll('[data-seg]
   return segs.sort((p, q) => dist(p) - dist(q))[0].dataset.seg; }
 $('fHub').addEventListener('click', e => { const ring = e.target.closest('#fhFoods .fring'), seg = ring && fhSegAt(ring, e.clientX, e.clientY);
   if(ring){ e.stopPropagation(); if(!seg) return; Phone.haptic(); fhBubble(FH_BUB.k === seg ? null : seg); return; }   // the ring never opens the Foods page; the same arc again closes the bubble
-  if(e.target.closest('[data-suppyes]')){ e.stopPropagation(); const d = todayKey(), tm = nowHM(); fhSuppLeft().forEach(s => setTakes(d, s.id, [...takesOf(d, s.id), tm].sort())); Phone.haptic(); renderAll(); renderFoodHub(); return; }   // Supplements tile: Yes = took them today
+  if(e.target.closest('[data-suppyes],[data-suppno]')){ e.stopPropagation(); suppAnswer(e.target.closest('[data-suppno]') ? 'no' : 'yes'); renderAll(); renderFoodHub(); return; }   // Supplements tile: Yes = took them today, No = took none (same answer as the Supplements page; No records no dose)
   if(FH_BUB.k){ fhBubble(null); if(e.target.closest('.fring')) return; }
   const b = e.target.closest('[data-fsec]'); if(!b) return;
   if(b.classList.contains('off')){ Phone.haptic(); toast(t('invOffT')); return; } go(b.dataset.fsec); });
@@ -391,7 +391,8 @@ $('supDel').addEventListener('click', () => {
 });
 
 // Food Track: folds per category
-$('list').addEventListener('click', e => { const b = e.target.closest('[data-fcat]'); if(!b) return; FCAT[b.dataset.fcat] = !FCAT[b.dataset.fcat]; render(); });
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-fcat]'); if(!b) return; FCAT.open = FCAT.open === b.dataset.fcat ? null : b.dataset.fcat; render();   // Patch 32: one category open at a time
+  const nb = FCAT.open && document.querySelector('#list [data-fcat="' + FCAT.open + '"]'); if(nb) nb.scrollIntoView({ block: 'nearest' }); });
 // Add food: the other ways hide behind "Can't scan?"
 $('cantScanBtn').addEventListener('click', () => { const c = $('cantScan'), op = c.classList.toggle('hide'); $('cantScanBtn').classList.toggle('open', !op); if(!op) setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); });
 // Add food: Advanced holds everything under the four macros

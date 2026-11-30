@@ -21,7 +21,8 @@ function renderAll(){ render(); renderMeals(); renderQuickMeals(); renderSupps()
 function syncFab2(){ const a = $('fab').dataset.action, hid = $('fab').classList.contains('hide'), on = (a === 'store' || a === 'fridge') && !hid;
   $('fab2').classList.toggle('hide', !on); document.body.classList.toggle('twofab', on);
   const scan = l => `<span class="fabic">${svgIcon('scan', 18)}</span>${esc(l)}`;
-  if(on && a === 'fridge'){ $('fab2').innerHTML = scan(t('scanReceipt')); $('fab').textContent = t('addFridgeFab'); } else $('fab2').innerHTML = scan(t('scanFoodFab')); }
+  if(on && a === 'fridge'){ $('fab2').innerHTML = scan(t('scanReceipt')); $('fab').textContent = t('addFridgeFab'); } else $('fab2').innerHTML = scan(t('scanFoodFab'));
+  if(on) requestAnimationFrame(() => document.documentElement.style.setProperty('--f2w', Math.ceil($('fab2').offsetWidth) + 'px')); }   // Patch 33: the Add pill fills what the Scan pill leaves
 
 // 0.8 (24 Nov): the Food Library home is a bento grid. Six tiles, each a live preview of its own page (tap = that page).
 // Everything here only READS saved data. The rotating Foods stat is picked once per visit (never the same as last time: ui.fhStat).
@@ -89,10 +90,10 @@ function renderFoodHub(fresh){
   { const lg = fhLogged('meal'), top = Object.keys(lg).map(id => [meals.find(m => m.id === id), lg[id]]).filter(x => x[0] && x[0].quick).sort((a, b) => b[1] - a[1]).slice(0, 3), mx = top.length ? top[0][1] : 1;
     setHTML($('fhMeals'), fhHead('bowl', 'tabMyMeals', top.length ? esc(t('fhMonthL')) : '') + (top.length ? `<div class="btbars">${top.map(([m, n], i) => `<div class="btbar"><span><em>${esc(m.name)}</em><b>${n}×</b></span><i><u style="transform:scaleX(${(n / mx).toFixed(3)})"></u></i></div>`).join('')}</div>` : empty(meals.some(m => m.quick) ? 'fhNoMealsMonth' : 'fhNoMeals'))); }
   // Supps: title only, a small question under it with a Yes button that logs today's supplements (wire/02), the last 7 days (a tick = all taken)
-  { const d0 = todayKey(), left = fhSuppLeft().length;
+  { const d0 = todayKey(), left = fhSuppLeft().length, noAns = (suppLog[d0] || {}).ans === 'no';   // Patch 34 (#70): a No pill beside Yes (explicit "took none", never a dose)
     const wd = t('wdShort').split(' '), dots = Array.from({ length: 7 }, (_, i) => { const d = addDays(d0, i - 6), st = suppDayState(d), dw = new Date(d + 'T12:00:00').getDay();
       return `<span class="sdot ${st}${i === 6 ? ' today' : ''}"><i>${st === 'done' ? svgIcon('check', 12, 3) : ''}</i><small>${esc((wd[dw] || '').charAt(0))}</small></span>`; }).join('');
-    setHTML($('fhSupps'), fhHead('capsule', 'tabSupps') + (supps.length ? `<small class="btsub btask">${esc(t(left ? 'fhSuppAsk' : 'fhSuppDone'))}</small>${left ? `<button class="btn primary btyes" type="button" data-suppyes>${esc(t('fhYes'))}</button>` : ''}<div class="sdots">${dots}</div>` : empty('fhNoSupps'))); }
+    setHTML($('fhSupps'), fhHead('capsule', 'tabSupps') + (supps.length ? `<small class="btsub btask">${esc(t(left ? 'fhSuppAsk' : 'fhSuppDone'))}</small>${left ? `<div class="btyn"><button class="btn primary btyes" type="button" data-suppyes>${esc(t('fhYes'))}</button><button class="btn btyes btno${noAns ? ' on' : ''}" type="button" data-suppno aria-pressed="${noAns}">${esc(t('suppNo'))}</button></div>` : ''}<div class="sdots">${dots}</div>` : empty('fhNoSupps'))); }
   // Recipes: one you can cook now
   { const r = fhCookable();
     setHTML($('fhRecipes'), fhHead('pot', 'tabMeals') + (r ? `<div class="btringrow">${fhMiniRing(r.have, r.of, 'acc')}<span class="btsub">${esc(t('fhInFridge'))}</span></div><b class="btname">${esc(r.m.name)}</b><span class="btsub">${esc(r.miss.length ? t('fhMissing', { x: r.miss.map(i => i.ref.name).slice(0, 2).join(', ') }) : t('fhReady'))}</span>`
@@ -114,7 +115,7 @@ function renderFoodHub(fresh){
 }
 
 // ======================= store-bought list =======================
-const FCAT = {};   // open categories in My foods
+const FCAT = { open: null };   // the one open category in My foods (Patch 32: only one at a time)
 function render(){
   const q = norm($('search').value);
   const counts = {}; foods.forEach(f => { const k = f.cat || 'none'; counts[k] = (counts[k]||0) + 1; });
@@ -131,31 +132,25 @@ function render(){
     .sort(ui.sort === 'recent' ? (a,b) => (b.updatedAt||'').localeCompare(a.updatedAt||'') : (a,b) => norm(foodName(a)).localeCompare(norm(foodName(b))) || norm(a.brand).localeCompare(norm(b.brand)));
   if(!foods.length){ $('list').innerHTML = `<div class="empty">${t('noFoods')}</div>`; return; }
   if(!items.length){ $('list').innerHTML = `<div class="empty">${q ? t('nothingMatches', { q: esc($('search').value) }) : t('nothingHere')}</div>`; return; }
+  // Refinement Patch 32 (#67): a saved food uses the same card as My Food Log (.card.eatrow: icon + name, P C F + amount, kcal);
+  // the name scrolls when long (Patch 31). Tapping opens the food to edit; nothing here touches the day's log.
   const cardOf = f => {
     const pt = portion(f), x = pt.amt / 100;
     const sc = v => (v === null || v === undefined || isNaN(v)) ? null : v * x;
-    // Refinements #4 (change 9): the name is the hero; a bigger category icon with the brand quietly beside it (no "No Brand" label);
-    // kcal in the plain text colour; P, C, F in their macro colours (fibre stays in the food's details); basis and fridge stock as muted text
-    const brand = !f.noBrand && f.brand ? `<span class="fbrand">${esc(f.brand)}</span>` : '';
-    return `<div class="card frow" data-id="${f.id}" style="position:relative">
-      <div class="body">
-        <div class="row frhead"><span class="fric">${catIcon(f.cat, 24)}${brand}</span><div class="kcalcol"><div class="kcal">${f.kcal == null ? '–' : Math.round(f.kcal * x)} <small>kcal</small></div>${stockBadge(f)}</div></div>
-        <div class="name">${esc(foodName(f))}${f.checked ? ` <span class="fchk" title="${t('chkTick')}" aria-label="${t('chkTick')}">${svgIcon('check', 10, 3.4)}</span>` : ''}</div>
-        <div class="row frfoot">
-          <div class="macros"><span class="m p">P <b>${fmt(sc(f.protein))}</b></span><span class="m c">C <b>${fmt(sc(f.carbs))}</b></span><span class="m f">F <b>${fmt(sc(f.fat))}</b></span></div>
-          <span class="fbasis">${pt.label}${pt.size ? ' · ' + pt.size : ''}${f.state !== 'ready' ? ' · ' + t(STATE_KEY[f.state]).toLowerCase() : ''}</span>
-        </div>
-      </div></div>`;
+    const chk = f.checked ? `<span class="fchk" title="${t('chkTick')}" aria-label="${t('chkTick')}">${svgIcon('check', 10, 3.4)}</span>` : '';
+    return `<div class="card eatrow" data-id="${f.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(f.cat)}${mqHtml(esc(foodName(f)))}</span>${chk}</span>
+      <small class="esub"><b class="p">P ${fmt(sc(f.protein))}</b> · <b class="c">C ${fmt(sc(f.carbs))}</b> · <b class="f">F ${fmt(sc(f.fat))}</b> · <span class="eamt">${esc(pt.label)}${pt.size ? ' · ' + esc(pt.size) : ''}</span></small></div>
+      <span class="ekc">${f.kcal == null ? '–' : Math.round(f.kcal * x)}<small>kcal</small></span></div>`;
   };
-  // 0.6.1: no search = categories as drop-downs; searching shows the matches straight away
+  // Refinement Patch 32 (#66): no All Foods drop-down. "Total Saved Foods : X", then one pill per category (icon, name, slanted count in the
+  // theme colour, no arrow). A tap opens that category downwards; only one is open at a time (owner Q27). Searching shows the matches straight away.
   if(tokens.length){ $('list').innerHTML = items.map(cardOf).join(''); return; }
   const groups = {}; items.forEach(f => (groups[f.cat || 'none'] = groups[f.cat || 'none'] || []).push(f));
   const order = [...CATS.map(c => c.id).filter(id => groups[id]), ...(groups.none ? ['none'] : [])];
-  const allOpen = !!FCAT.__all;   // 0.6.5.1: everything sits inside one All Foods fold
-  $('list').innerHTML = `<button class="foldh catfold allfold ${allOpen ? 'open' : ''}" data-fcat="__all"><b>${t('allFoods')}</b><span class="fn">${items.length}</span><i>${svgIcon('down', 18)}</i></button>` + (!allOpen ? '' : '<div class="foldb allbody">' + order.map(id => { const c = CATS.find(x => x.id === id), op = !!FCAT[id];
-    return `<button class="foldh catfold ${op ? 'open' : ''}" data-fcat="${id}"><b>${c ? catIcon(c.id) + esc(L(c)) : t('noType')}</b><span class="fn">${groups[id].length}</span><i>${svgIcon('down', 18)}</i></button>` +
-      (op ? `<div class="foldb catbody">${groups[id].map(cardOf).join('')}</div>` : ''); }).join('') + '</div>');
-
+  if(FCAT.open && !groups[FCAT.open]) FCAT.open = null;
+  $('list').innerHTML = `<div class="fltotal"><span>${esc(t('totSaved'))}</span><b>${foods.length}</b></div>` + order.map(id => { const c = CATS.find(x => x.id === id), op = FCAT.open === id;
+    return `<button class="foldh catfold ${op ? 'open' : ''}" data-fcat="${id}" aria-expanded="${op}"><b>${c ? catIcon(c.id) + esc(L(c)) : t('noType')}</b><span class="fn">${groups[id].length}</span></button>` +
+      (op ? `<div class="foldb catbody">${groups[id].map(cardOf).join('')}</div>` : ''); }).join('');
 }
 
 // ======================= type picker =======================

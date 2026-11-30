@@ -425,6 +425,7 @@ function route(){
   const tab = h === 'meals' ? 'meals' : h === 'mymeals' ? 'mymeals' : h === 'supps' ? 'supps' : kv || 'store';   // five Food Library sections (Inventory, Groceries since Petros' change)
   const fhub = page === 'foods' && !['foods', 'meals', 'mymeals', 'supps'].includes(h) && !kv;   // Refinements #4: the Food Library opens on its hub
   $('fridgeView').classList.toggle('hide', fhub || tab !== 'fridge'); $('pgGroc').classList.toggle('hide', fhub || tab !== 'groc');
+  { const sd = $('shopDock'); if(sd){ const on = !fhub && tab === 'groc' && page === 'foods'; sd.classList.toggle('hide', !on); if(on) shopDockInit(); else $('gSugg').innerHTML = ''; } }   // Patch 35
   $('fHub').classList.toggle('hide', !fhub); $('fTabs').classList.toggle('hide', fhub); $('backBtn').classList.toggle('hide', fhub);
   $('pgFoods').querySelector('header h1').textContent = t(fhub ? 'tabFood' : { store: 'tabStore', mymeals: 'tabMyMeals', meals: 'tabMeals', supps: 'tabSupps', fridge: 'tFridge', groc: 'tGroc' }[tab]);
   hubHead('pgFoods', 'fDate', fhub);   // 0.8: bento home = centred title, date under it, streak bubble on the left; no floating buttons
@@ -479,7 +480,7 @@ function carFade(els){   // the content under the carousel: a light cross fade, 
 // flick) and both glide on together with the finger's speed; short of it, both spring back. Only transform changes while moving.
 // page.viewsFor(key) = the elements of that section (in page order), page.prep(key) draws one that is not drawn in the background.
 function swipePages(page, car, stepTo, pills){
-  const NO = 'input,textarea,select,button.stepper,.pcar,.swipebox [data-id],.swipebox .exc,.swipebox .tpcard,.swipebox .card[data-tp],.mxr,[data-noswipe],svg.anat,.anatomy';
+  const NO = 'input,textarea,select,button.stepper,.pcar,.swipebox [data-id],.swipebox .exc,.swipebox .tpcard,.swipebox .card[data-tp],.swipebox .gitem2,.mxr,[data-noswipe],svg.anat,.anatomy';
   let w = 0, vs = [], nb = null, nbDir = 0, top0 = 0;   // nb: the neighbour section being shown { dir, els }
   page.area.style.touchAction = 'pan-y';   // sideways is ours: the phone never starts its own pan (which cancelled the swipe or made the page wobble); rows that scroll sideways inside still do
   if(getComputedStyle(page.area).position === 'static') page.area.style.position = 'relative';   // the neighbour is placed inside the page
@@ -954,3 +955,31 @@ document.addEventListener('focusin', e => { const el = e.target; if(!el || !el.t
 document.addEventListener('focusout', e => { if(e.target) e.target._cxFresh = false; });
 document.addEventListener('compositionstart', e => { e.target._cxComposing = true; }, true);
 document.addEventListener('compositionend', e => { e.target._cxComposing = false; }, true);
+
+// ===== Refinement Patch 31 (#68, #36): one shared "long title scrolls slowly" helper =====
+// mqHtml(inner) wraps a title; if it does not fit it waits 2 s, scrolls slowly to the end, rests, returns, and repeats after the wait.
+// Short titles stay still. One IntersectionObserver: only titles on screen animate. Reduced motion: no animation, swipe the title by hand.
+// The full text always stays in the page (screen readers read it). Used by food cards, RECOVERY+ tiles and Shopping rows.
+const mqHtml = (inner, cls) => `<span class="mq${cls ? ' ' + cls : ''}"><span class="mqi">${inner}</span></span>`;
+const MQ = { io: null, mo: null, anim: new WeakMap(), raf: 0 };
+function mqReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function mqFit(el){   // measure one title and (re)start its animation
+  const a = MQ.anim.get(el); if(a){ a.cancel(); MQ.anim.delete(el); }
+  const i = el.firstElementChild; if(!i || !el.clientWidth) return;
+  const d = Math.ceil(i.scrollWidth - el.clientWidth); el.classList.toggle('ov', d > 2);
+  if(d <= 2 || mqReduced() || !i.animate) return;
+  const move = Math.max(3000, d / 22 * 1000), T = 2000 + move + 1500 + 900;   // wait 2 s · scroll (~22 px/s) · rest 1.5 s · return
+  const an = i.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: 2000 / T, easing: 'ease-in-out' },
+    { transform: `translateX(-${d}px)`, offset: (2000 + move) / T }, { transform: `translateX(-${d}px)`, offset: (2000 + move + 1500) / T, easing: 'ease-in-out' },
+    { transform: 'translateX(0)', offset: 1 }], { duration: T, iterations: Infinity });
+  MQ.anim.set(el, an); if(!el.dataset.mqOn) an.pause(); }
+function mqInit(){
+  if(MQ.io || !window.IntersectionObserver) return;
+  MQ.io = new IntersectionObserver(es => es.forEach(e => { const el = e.target;
+    if(e.isIntersecting){ el.dataset.mqOn = '1'; if(!el.dataset.mqFit){ el.dataset.mqFit = '1'; mqFit(el); } const a = MQ.anim.get(el); if(a) a.play(); }
+    else { delete el.dataset.mqOn; const a = MQ.anim.get(el); if(a) a.pause(); } }), { threshold: 0.01 });
+  const scan = () => { MQ.raf = 0; document.querySelectorAll('.mq:not([data-mq])').forEach(el => { el.dataset.mq = '1'; MQ.io.observe(el); }); };
+  MQ.mo = new MutationObserver(() => { if(!MQ.raf) MQ.raf = requestAnimationFrame(scan); }); MQ.mo.observe(document.body, { childList: true, subtree: true }); scan();
+  // width changes (rotate, resize, text size, language) → measure again, only for titles on screen
+  addEventListener('resize', () => document.querySelectorAll('.mq[data-mq-fit]').forEach(el => { if(el.dataset.mqOn) mqFit(el); else delete el.dataset.mqFit; })); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mqInit); else mqInit();

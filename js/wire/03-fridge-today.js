@@ -135,6 +135,18 @@ $('gSugg').addEventListener('click', e => {
   if(k === 'm') addGroc(GS.mine[i]); else if(k === 's') addGroc(saveGeneric(GS.std[i])); else addGroc(null, $('gIn').value.trim());
 });
 
+// Refinement Patch 35 (#64, #71): the Shopping dock (bottom bar: search / add pill, round Add, Shopping Coach) and swipe-to-delete on the list rows
+let shopDockOn = false;
+function shopDockInit(){
+  if(shopDockOn){ shopDockText(); return; } shopDockOn = true;
+  $('gAdd').innerHTML = svgIcon('plus', 20, 2.4);
+  $('cp-shop').querySelector('.cpface').innerHTML = AI.robot('fridge', 26);   // the existing Fridge AI clerk robot
+  $('cp-shop').addEventListener('click', () => { Phone.haptic(); Coach.open('shop', null, $('cp-shop').querySelector('.cpface').getBoundingClientRect()); });
+  const del = c => { const g = grocById(c); if(!g) return; const i = groc.indexOf(g); groc.splice(i, 1); saveGroc(); renderAll();   // only the shopping entry: a bought item stays in the fridge
+    toast(t('deleted', { n: g.name }), t('undo'), () => { groc.splice(i, 0, g); saveGroc(); renderAll(); }); };
+  makeSwipeDelete($('gList'), '.gitem2', del, { skip: '.gqty,[data-tick]' });
+  shopDockText(); }
+function shopDockText(){ const l = t('coachShop'); $('cp-shop').querySelector('.cpl').textContent = l; $('cp-shop').setAttribute('aria-label', l); }
 document.getElementById('pgGroc').addEventListener('click', e => {
   const g = grocById(e.target);
   if(g && e.target.closest('[data-tick]')){ Phone.vibrate(20); grocTick(g); return; }   // 0.7: ticked = in the fridge (unticking takes it back out)
