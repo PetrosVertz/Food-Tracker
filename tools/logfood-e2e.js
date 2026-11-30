@@ -29,9 +29,9 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.evaluate(() => openLogSearch()); await sleep(500);
     const g = await p.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(), s = r('lSearch'), c = r('lScanIn'), l = r('lResults'), sh = document.querySelector('#ovLog .sheet').getBoundingClientRect();
       return { sT: s.top, sB: s.bottom, sH: s.height, cH: c.height, cL: c.left, sR: s.right, cT: c.top, lB: l.bottom, lT: l.top, barBg: getComputedStyle(document.querySelector('#ovLog .lwbar')).backgroundColor, barBorder: getComputedStyle(document.querySelector('#ovLog .lwbar')).borderTopWidth, barPos: getComputedStyle(document.querySelector('#ovLog .lwbar')).position, shB: sh.bottom, radS: getComputedStyle(document.getElementById('lSearch')).borderRadius, radC: getComputedStyle(document.getElementById('lScanIn')).borderRadius, lib: !!document.getElementById('lTrack'), vh: innerHeight }; });
-    ok(g.sT > g.lT && g.sB >= g.lB - 90 && g.cL >= g.sR - 1, `${w}: search floats at the bottom of the list area and the scan pill is on its right`);
+    ok(g.sT > g.lT && g.sB >= g.lB - 90 && g.cL >= g.sR - 60 && g.cL < g.sR, `${w}: search floats at the bottom of the list area and the scan button sits inside it on the right`);
     ok(g.barBg === 'rgba(0, 0, 0, 0)' && g.barBorder === '0px' && g.barPos === 'absolute', `${w}: the bar has no background or border, it floats over the list (${g.barBg})`);
-    ok(Math.abs(g.sH - g.cH) < 1.5 && Math.abs(g.sT - g.cT) < 1.5, `${w}: search and scan have the same height and line (${g.sH} / ${g.cH})`);
+    ok(g.cH <= g.sH && Math.abs((g.sT + g.sH / 2) - (g.cT + g.cH / 2)) < 1.5, `${w}: the scan button is centred inside the search (${g.sH} / ${g.cH})`);
     ok(parseFloat(g.radS) >= g.sH / 2 - 1 && parseFloat(g.radC) >= g.cH / 2 - 1, `${w}: both are pill / circle shaped`);
     ok(g.shB <= g.vh && g.sB <= g.shB, `${w}: bottom controls sit inside the window and the screen`);
     ok(!g.lib && !(await p.evaluate(() => [...document.querySelectorAll('#ovLog button')].some(b => /Food Library/.test(b.getAttribute('aria-label') || '')))), `${w}: no Food Library button in Log Food`);

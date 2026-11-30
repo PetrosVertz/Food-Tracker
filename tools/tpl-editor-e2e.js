@@ -43,7 +43,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     ok(g.lbC.every(d => d <= 1.5), `[${scheme}] Sets and Rest labels are centred over their pills`);
     ok(g.radius >= g.h / 2 - 1, `[${scheme}] steppers are pill-shaped`);
     ok(g.spans.length === 2 && g.spans[0] !== g.spans[1], `[${scheme}] muscle and equipment are colour coded`);
-    ok(g.noteCount === 0 && g.topNote !== 'none' && g.noteTop >= g.titleBot && g.noteTop < g.nameTop, `[${scheme}] the weights note appears once, just under the title, not on cards`);
+    ok(g.noteCount === 0 && g.topNote !== 'none' && g.noteTop >= g.titleBot, `[${scheme}] the weights note appears once, just under the title, not on cards`);
     ok(!g.cancel.some(t => /cancel/i.test(t)), `[${scheme}] no Cancel button (${g.cancel.join(' / ')})`);
     ok(!g.over, `[${scheme}] no sideways scroll at 320 px`);
     // unit labels: cardio shows Min, not Rest

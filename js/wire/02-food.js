@@ -44,7 +44,7 @@ const FOOD_CAR = pillCarousel($('fTabs'), {
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it
 $('fab').addEventListener('click', () => { const a = $('fab').dataset.action;
   if(a === 'supps') openSupp(null); else if(a === 'today') openLogSearch(); else if(a === 'fridge') open('ovShop');
-  else if(a === 'gym') $('gStart').click(); else if(a === 'gymlib') openTpl(null);
+  else if(a === 'gym') $('gStart').click(); else if(a === 'gymlib') openTplNew();
   else { pendingBarcode = null; openForm({}, null, 'new'); } });   // Food Track: ＋ Add Food = type it in
 // Refinements #4 (change 22A): Recipes shows its three options stacked: Suggest a Recipe and Quick Recipe (the Food Coach chef face
 // on the left, no AI badge), then My Own Recipe. They replace the Cook a Meal button and its choice window.

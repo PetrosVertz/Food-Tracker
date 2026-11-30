@@ -73,10 +73,14 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     // re-add
     await search(p, 'banana'); await p.click('#ovLog .lrow [data-lplus]'); await sleep(250);
     ok(await p.evaluate(() => LW.added.length === 2), `${w}: re-adding a removed food works`);
+    await p.evaluate(() => lwEditClose()); await sleep(150);
+    await search(p, 'banana'); await p.click('#ovLog .lrow [data-lplus]'); await sleep(250);
+    ok(await p.evaluate(() => LW.added.length === 1), `${w}: tapping the tick on a logged food takes it out again`);
+    await search(p, 'banana'); await p.click('#ovLog .lrow [data-lplus]'); await sleep(250);
     // many bubbles stay inside the window
     for(const q of ['rice', 'egg', 'milk', 'bread', 'apple']){ await search(p, q); await sleep(300); await p.evaluate(() => { const b = document.querySelector('#ovLog .lrow [data-lplus]:not(.on)'); if(b) b.click(); }); await sleep(250); }
-    const many = await p.evaluate(() => { const f = document.getElementById('lAdded'), r = f.getBoundingClientRect(), t = document.querySelector('#ovLog .lwtop').getBoundingClientRect(); return { n: LW.added.length, top: r.top, tb: t.bottom, h: r.height, sc: f.scrollHeight >= f.clientHeight }; });
-    ok(many.n >= 4 && many.top >= many.tb - 1 && many.h <= 106, `${w}: ${many.n} bubbles stay in a limited area (${Math.round(many.h)}px) under the header`);
+    const many = await p.evaluate(() => { const f = document.getElementById('lAdded'), r = f.getBoundingClientRect(), t = document.querySelector('#ovLog .lwtop').getBoundingClientRect(); return { n: LW.added.length, top: r.top, tb: t.bottom, tt: t.top, h: r.height, sc: f.scrollHeight >= f.clientHeight }; });
+    ok(many.n >= 4 && many.top >= many.tt && many.top + many.h <= many.tb + 1 && many.h <= 106, `${w}: ${many.n} bubbles stay in a limited area (${Math.round(many.h)}px) under the title`);
     const kcDraft = await p.evaluate(() => LW.added.reduce((a, e) => a + e.kcal, 0)), nd = await p.evaluate(() => LW.added.length);
     await p.click('#lwDone'); await sleep(500);
     ok(await logN(p) === n0 + nd && Math.abs(await p.evaluate(() => dayTotals(curDay).kcal) - kc0 - kcDraft) < .01, `${w}: Done logs the ${nd} foods once, totals = bubbles`);

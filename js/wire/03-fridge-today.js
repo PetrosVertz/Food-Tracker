@@ -213,7 +213,7 @@ $('lResults').addEventListener('click', e => {
   const dy = e.target.closest('[data-dym]'); if(dy){ $('lSearch').value = dy.dataset.dym; $('lSearch').dispatchEvent(new Event('input')); return; }
   if(e.target.closest('#lTakeaway')){ const q = $('lSearch').value.trim(); close('ovLog'); logQOpenSheet(q); return; }
   const row = e.target.closest('.lrow'); if(!row) return; const st = lwState(row.dataset.k, +row.dataset.i); if(!st) return;
-  if(e.target.closest('[data-lplus]')){ if(lwDraftOf(st.ref)){ Phone.haptic(); return; }   // already selected (tick): a second tap never adds a duplicate; edit it from its bubble, or open the row and Add to add more
+  if(e.target.closest('[data-lplus]')){ { const d = lwDraftOf(st.ref); if(d){ logChipRm(d.id); Phone.haptic(); return; } }   // already selected (tick): tapping the tick takes the food out again (never a duplicate); open the row and Add to add more
     return lwAdd(st); }                                  // ＋ = the usual amount, one tap
   if(e.target.closest('[data-ladd]')) return lwAdd(st);
   const dd = e.target.closest('[data-ldd]'); if(dd){ lddToggle(row, dd); return; }
