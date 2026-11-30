@@ -74,7 +74,7 @@ function renderGroc(){
     const meta = [g.done && g.fids && g.fids.length ? `<span class="infr">${t('inFridgeTag')}</span>` : '', size ? fmtSize(size, g.unit || (f && f.unit) || 'g') : '', g.why === 'out' ? t('autoTag') : g.why === 'low' ? t('lowTag') : '', f && f.brand && !f.noBrand ? esc(f.brand) : ''].filter(Boolean).join(' · ');
     return `<div class="gitem2 ${g.done ? 'done' : ''}" data-gid="${g.id}">
       <button class="gtick" type="button" data-tick aria-label="${g.done ? t('undo') : 'Bought'}">${g.done ? svgIcon('check', 16, 3) : ''}</button>
-      <div class="gname"><span class="gn">${esc(f ? foodName(f) : g.name)}</span>${meta ? `<small>${meta}</small>` : ''}</div>
+      <div class="gname"><span class="gn">${mqHtml(esc(f ? foodName(f) : g.name))}</span>${meta ? `<small>${meta}</small>` : ''}</div>
       ${g.done ? `<button class="girm" type="button" data-del aria-label="Remove">${svgIcon('x', 16, 2.2)}</button>` : `<div class="gqty"><button type="button" data-dec aria-label="Less">−</button><b>${g.count}</b><button type="button" data-inc aria-label="More">+</button></div>`}</div>`; };
   $('gList').innerHTML = open_.length ? open_.map(row).join('') : `<div class="empty">${t('emptyGroc')}</div>`;
 
