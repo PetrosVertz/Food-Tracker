@@ -47,6 +47,18 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   await p.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); startSession({ id: 't', name: 'Pull', exercises: [{ exId: 'seated_row', sets: 2, reps: '10', rest: 90 }, { exId: 'lat_pulldown', sets: 2, reps: '10', rest: 90 }] }); }); await sleep(700);
   v = await p.evaluate(() => active.exercises.map(x => x.exId + ':' + (x.att || '-')).join(','));
   ok(v === 'seated_row:wide,lat_pulldown:-', `the next workout starts from the remembered attachment (${v})`);
+  // part 09: the coach suggests the attachment an exercise is built around, only where nothing is picked; Not Now hides it for this workout; only a tap saves it
+  await sleep(300); v = await p.evaluate(() => [0, 1].map(i => { const e = document.querySelector(`#sesBody .exc[data-x="${i}"] .attsug`); return e ? e.querySelector('[data-attsug]').dataset.attsug : '-'; }).join());
+  ok(v === '-,lat', `coach suggestion only where nothing is picked: Seated Row (Wide chosen) none, Lat Pulldown suggests the Lat Bar (${v})`);
+  ok(await p.evaluate(() => !active.exercises[1].att), 'a suggestion saves nothing by itself');
+  await p.evaluate(() => document.querySelector('#sesBody .exc[data-x="1"] [data-attsugno]').click()); await sleep(300);
+  ok(await p.evaluate(() => !document.querySelector('#sesBody .exc[data-x="1"] .attsug') && !active.exercises[1].att), 'Not Now: it goes away for this workout, nothing saved');
+  // part 08: the Form window follows the picked attachment (title, the attachment's tip first; its muscle split on the body map)
+  await p.evaluate(() => openDemo('seated_row')); await sleep(500);
+  v = await p.evaluate(() => ({ title: document.getElementById('dmTitle').textContent, first: (document.querySelector('#dmSteps li') || {}).textContent || '' }));
+  ok(/Wide Row Bar/.test(v.title) && /^Wide Row Bar:/.test(v.first), `Form window follows the attachment: "${v.title}", first tip "${v.first.slice(0, 40)}..."`);
+  await p.evaluate(() => close('ovDemo'));
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });

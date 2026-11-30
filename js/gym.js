@@ -662,7 +662,7 @@ function celebrate(){
 // The sleep multiplier (sleepFactor / watchSleepHours) is retired: sleep never changes muscle hours (RECOVERY+ › sleep context instead),
 // and the AI's hours (ses.recov) are kept only as old saved data: they no longer change any estimate.
 const exRec = id => { const x = exById(id); return x && x.m === 'other' && !(x.mu && Object.keys(x.mu).length) ? null : x; };
-function headLoads(ses){ const idx = RecoveryCore.indexHistory(sessions, exRec, loadOf), r = RecoveryCore.sessionHeadLoads(ses, idx, exRec, loadOf), out = {};
+function headLoads(ses){ const idx = RecoveryCore.indexHistory(sessions, exRec, loadOf), r = RecoveryCore.sessionHeadLoads(ses, idx, exRec, loadOf, attShift), out = {};
   Object.entries(r.heads).forEach(([h, v]) => { out[h] = v.load; }); return out; }
 // hours until each trained group of ONE workout is ready again (saved with the workout as ses.recovEst; a record of that day, not a live clock)
 function estimateRecovery(ses){ const L = headLoads(ses), g = {};
@@ -1269,6 +1269,14 @@ const muParse = s => Object.fromEntries(String(s || '').trim().split(/\s+/).filt
 // the muscle split of an exercise with an attachment: the research table's shift, else the exercise's own split (unchanged numbers); key absent = the default
 function attSplit(id, key){ const row = LIB_RAW.find(r => r[0] === id), base = row ? muParse(row[5]) : (exById(id) || {}).mu || {}, e = typeof ATT_EX !== 'undefined' && ATT_EX[id];
   return key && e && e[2][key] ? muParse(e[2][key]) : base; }
+// Gym Coach suggests an attachment (part 09, owner I4): on a cable exercise with nothing picked, before its first set, at most once per exercise per workout
+// (Not Now hides it for this workout: x.attNo, live only). Offline rule: the attachment the exercise is built around (research table). Only the tap saves it.
+function attSugHtml(x){ if(GXPV || !x || x.att || x.attNo || x.ended || !gOn('attach') || !attCan(x.exId) || x.sets.some(z => z.done)) return ''; const e = ATT_EX[x.exId]; if(!e) return '';
+  const k = e[0]; if(!k || k === 'none') return ''; const a = attName(k);
+  return `<div class="attsug" role="group" aria-label="${esc(t('attSugT', { a }))}"><span class="attsugic" aria-hidden="true">${attIcon(k, 26)}</span><span class="attsugtx"><b>${esc(t('attSugT', { a }))}</b><small>${esc(t('attCue_' + k))}</small></span>
+    <span class="attsugbt"><button type="button" class="pill2" data-attsugno>${t('attSugNo')}</button><button type="button" class="pill2 on" data-attsug="${k}">${esc(t('attSugUse', { a }))}</button></span></div>`; }
+// RECOVERY+ input (part 07): ONLY a real shift from the research table, else null (the engine then uses the exercise's own split: identical numbers)
+function attShift(id, key){ const e = typeof ATT_EX !== 'undefined' && ATT_EX[id]; return key && e && e[2][key] ? muParse(e[2][key]) : null; }
 function attLabels(id, key){ const sp = Object.entries(attSplit(id, key)).filter(([h]) => HEADS[h] && h !== 'cardio').sort((a, b) => b[1] - a[1]);
   return { main: sp[0] ? sp[0][0] : null, also: sp.slice(1).filter(([, v]) => v >= 10).map(([h]) => h) }; }
 const attCan = id => { const ex = exById(id); return !!ex && ex.e === 'cable'; };
@@ -1363,6 +1371,7 @@ function cardHtml(x, i){
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${(PV ? pvOn('uniBoth') : jointOn(x)) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}
     ${info ? `<div class="exinfo tippill tk-${infoKind}${gOff('tips')}" data-gxk="tips">${info}</div>` : ''}
+    ${attSugHtml(x)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
     ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span><button class="linkbtn" data-reopen>${t('reopenEx')}</button></div>`
@@ -1469,11 +1478,15 @@ function demoList(exId){
 }
 
 // ---------- Form page (canvas Gym.dc.html): crossfading photos · How to do it + Common mistakes · fixed muscle map ----------
+// part 08 (owner I2): the Form window follows the attachment picked for this exercise (this workout's entry, else the one remembered for the exercise);
+// a rendered video form/<id>/<attachment>.webm is used when it is listed in FORM_VIDEOS, else form/<id>/default, else the photos as today. Never guessed.
+const FORM_VIDEOS = {};   // exercise id -> the video variants that exist ('default', 'rope', ...); empty until the Blender renders are delivered (docs/blender-manifest.md)
+function demoAtt(exId){ const x = active && active.exercises.find(z => z.exId === exId && z.att); return x ? x.att : ((exGear[exId] || {}).att || null); }
 async function openDemo(exId){
-  DEMO.exId = exId; clearInterval(DEMO.timer); const x = exById(exId), L_ = lang === 'el' ? 1 : 0;
-  $('dmTitle').textContent = exName(exId); $('dmNext').classList.add('hide'); $('dmWrong').classList.add('hide');
+  DEMO.exId = exId; DEMO.att = attCan(exId) ? demoAtt(exId) : null; clearInterval(DEMO.timer); const x = exById(exId), L_ = lang === 'el' ? 1 : 0;
+  $('dmTitle').textContent = exName(exId) + (DEMO.att ? ' · ' + attName(DEMO.att) : ''); $('dmNext').classList.add('hide'); $('dmWrong').classList.add('hide');
   $('dmPhoto').innerHTML = `<span class="fpcap">${t('formLoading')}</span>`;
-  const steps = (CUES[x.p] || []).map(c => c[L_]).concat(SPECIFIC[exId] ? [SPECIFIC[exId][L_]] : []), errs = (MISTAKES[x.p] || []).map(c => c[L_]);
+  const steps = (DEMO.att && DEMO.att !== 'none' ? [t('attCue_' + DEMO.att)] : []).concat((CUES[x.p] || []).map(c => c[L_])).concat(SPECIFIC[exId] ? [SPECIFIC[exId][L_]] : []), errs = (MISTAKES[x.p] || []).map(c => c[L_]);
   const left = `<div class="fpl">${steps.length || lang !== 'el' ? `<div class="fpblk"><b class="fph">${svgIcon('check', 16, 2.4)}${t('howTo')}</b><ol id="dmSteps">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
     ${errs.length ? `<div class="fpblk"><b class="fph warn">${svgIcon('warn', 16, 2.2)}${t('mistakesT')}</b><ul class="fpx">${errs.map(s => `<li><span class="xred">${svgIcon('x', 14, 2.6)}</span>${esc(s)}</li>`).join('')}</ul></div>` : ''}</div>`;
   const map = isCardio(exId) ? '' : `<div class="fpr"><div class="fpsw"><span>${t('formPct')}</span><button class="switch ${ui.formPct === false ? '' : 'on'}" id="dmPct" type="button" role="switch" aria-checked="${ui.formPct !== false}" aria-label="${t('formPct')}"><i></i></button></div>
@@ -1481,6 +1494,8 @@ async function openDemo(exId){
   $('dmBody').classList.toggle('one', !map); $('dmBody').innerHTML = left + map;
   open('ovDemo');
   if(map) requestAnimationFrame(() => formMap(exId));
+  const vids = FORM_VIDEOS[exId] || [], vk = DEMO.att && vids.includes(DEMO.att) ? DEMO.att : vids.includes('default') ? 'default' : null;
+  if(vk){ $('dmPhoto').innerHTML = `<video class="fpvid" src="form/${exId}/${vk}.webm" poster="form/${exId}/${vk}.png" autoplay loop muted playsinline aria-hidden="true"></video>`; return; }   // a rendered video: no photo set needed
   try{ await loadFedb(); }catch(e){ $('dmPhoto').innerHTML = `<span class="fpcap">${t('formFail')}</span>`; return; }
   if(DEMO.exId !== exId) return;
   DEMO.list = demoList(exId); DEMO.i = 0; drawDemo();
@@ -1504,7 +1519,7 @@ function drawDemo(){
 // with a leader line and % for EVERY working muscle. The stage grows taller when there are many labels.
 const FM = { s: 1, x: 0, y: 0 };
 function formMap(exId){
-  const st = $('fmStage'); if(!st) return; const x = exById(exId), mu = x.mu || {}, fem = profile.sex === 'f';
+  const st = $('fmStage'); if(!st) return; const x = exById(exId), sh = DEMO.att ? attShift(exId, DEMO.att) : null, mu = sh || x.mu || {}, fem = profile.sex === 'f';   // part 08: the chosen attachment's split
   const sideHeads = sd => fem ? new Set(ANAT[sd].map(a => a[0])) : gymBmSides[sd];
   const sideSum = sd => [...sideHeads(sd)].reduce((s, h) => s + (mu[h] || 0), 0), side = sideSum('b') > sideSum('f') ? 'b' : 'f';
   const pts = {}, nums = d => d.match(/-?\d+(?:\.\d+)?/g).map(Number);

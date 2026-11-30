@@ -1409,3 +1409,12 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .attdet .attuse.off{background:var(--t-card2);color:var(--t-text);border:1px solid var(--t-line)}
 #attBody .attnote{margin:14px 6px 0;text-align:center;font-size:12.5px;color:var(--t-muted);line-height:1.4}
 :is(#sesBody,#exsPrev) .exmeta .exatt{color:var(--t-text);font-weight:700}
+/* the coach's attachment suggestion on a cable card (part 09) */
+#sesBody .attsug{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 10px;align-items:center;margin:2px 0 4px;padding:10px 12px;border-radius:16px;background:var(--t-card2);border:1px solid var(--t-line)}
+#sesBody .attsug .attsugic{display:grid;place-items:center;color:var(--t-text)}
+#sesBody .attsug .attsugic .attic{transform:rotate(-38deg)}
+#sesBody .attsug .attsugtx{display:flex;flex-direction:column;gap:2px;min-width:0}
+#sesBody .attsug .attsugtx b{font-size:13px}
+#sesBody .attsug .attsugtx small{font-size:12px;color:var(--t-muted);line-height:1.35}
+#sesBody .attsug .attsugbt{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px}
+#sesBody .attsug .pill2.on{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on);font-weight:800}

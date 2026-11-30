@@ -1483,3 +1483,15 @@ Object.assign(S, {   // Attachments menu (handoff parts 05 / 06, owner notes I, 
   attNote: ['Your choice is remembered for this exercise and shifts its recovery a little. Records and ranks stay as they are.', 'Η επιλογή σου μένει για αυτή την άσκηση και αλλάζει λίγο την αποκατάστασή της. Ρεκόρ και κατάταξη μένουν ίδια.'],
   att_none: ['No Attachment', 'Χωρίς Εξάρτημα'], att_rope: ['Rope', 'Σχοινί'], att_vbar: ['V-Bar', 'Λαβή V'], att_straight: ['Straight Bar', 'Ίσια Μπάρα'], att_ez: ['EZ Bar', 'Μπάρα EZ'],
   att_lat: ['Lat Bar', 'Μπάρα Έλξεων'], att_single: ['Single Handle', 'Μονή Λαβή'], att_close: ['Close-Grip Handle', 'Στενή Λαβή'], att_ankle: ['Ankle Strap', 'Περιαστραγαλίδα'], att_wide: ['Wide Row Bar', 'Φαρδιά Μπάρα Κωπηλατικής'] });
+Object.assign(S, {   // Form window: the tip for the attachment you picked (part 08; from docs/attachments-research.md)
+  attCue_rope: ['Rope: split the ends apart at the end of each rep and keep your elbows still.', 'Σχοινί: άνοιξε τις άκρες στο τέλος κάθε επανάληψης και κράτα τους αγκώνες ακίνητους.'],
+  attCue_vbar: ['V-Bar: palms facing each other, elbows close to your body; easier on the wrists.', 'Λαβή V: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά στο σώμα· πιο φιλικό για τους καρπούς.'],
+  attCue_straight: ['Straight Bar: grip about shoulder width, wrists straight, pull or press in a straight line.', 'Ίσια Μπάρα: λαβή στο άνοιγμα των ώμων, ίσιοι καρποί, τράβα ή σπρώξε σε ευθεία.'],
+  attCue_ez: ['EZ Bar: hold the angled parts so your wrists sit half turned; kinder to the elbows.', 'Μπάρα EZ: πιάσε τα κεκλιμένα σημεία ώστε οι καρποί να είναι μισογυρισμένοι· πιο ήπια για τους αγκώνες.'],
+  attCue_lat: ['Lat Bar: grip a little wider than your shoulders and pull your elbows down and back.', 'Μπάρα Έλξεων: λαβή λίγο πιο ανοιχτή από τους ώμους, τράβα τους αγκώνες κάτω και πίσω.'],
+  attCue_single: ['Single Handle: one side at a time; keep your body square and do not twist.', 'Μονή Λαβή: μία πλευρά τη φορά· κράτα το σώμα ίσιο, χωρίς στρίψιμο.'],
+  attCue_close: ['Close-Grip Handle: elbows close to your sides, pull to your belly; more lats.', 'Στενή Λαβή: αγκώνες κοντά στο σώμα, τράβα προς την κοιλιά· περισσότερος πλατύς ραχιαίος.'],
+  attCue_ankle: ['Ankle Strap: strap above the ankle (or on the wrist for raises); move only from the hip.', 'Περιαστραγαλίδα: δέσε την πάνω από τον αστράγαλο (ή στον καρπό για ανυψώσεις)· κίνηση μόνο από το ισχίο.'],
+  attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
+Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
+  attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });

@@ -251,7 +251,7 @@ async function finishWorkout(auto){
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
   const bw = bodyW(), kcal = Math.round(active.exercises.reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + gymSetKcal(x.exId, s, bw), 0), 0) / 5) * 5;
   const vol = Math.round(active.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
-  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length) };   // dx / dm / dmo: draft-only markers, never saved with the workout
+  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length).map(x => { if(!('attNo' in x)) return x; const c = { ...x }; delete c.attNo; return c; }) };   // attNo: live only   // dx / dm / dmo: draft-only markers, never saved with the workout
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
   delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.restT; delete ses.pg; delete ses.pgTop; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };
@@ -552,3 +552,8 @@ $('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-
 $('attGrid').addEventListener('click', e => { if(!ATTM) return; const u = e.target.closest('[data-attuse]'); if(u){ attChoose(u.dataset.attuse); return; }
   const tl = e.target.closest('[data-att]'); if(!tl) return; Phone.haptic(); ATTM.open = ATTM.open === tl.dataset.att ? null : tl.dataset.att; drawAttach(true);
   const d = $('attGrid').querySelector('.attdet'); if(d) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 380); });   // the detail tile glides into view once it has opened
+// the coach's attachment suggestion (part 09): Use saves it like the menu; Not Now hides it for this exercise in this workout
+$('sesBody').addEventListener('click', e => { const u = e.target.closest('[data-attsug]'), n = e.target.closest('[data-attsugno]'); if(!u && !n) return; const c = e.target.closest('.exc'); if(!c || !active) return;
+  const xi = +c.dataset.x, x = active.exercises[xi]; if(!x) return; Phone.haptic();
+  if(n){ x.attNo = 1; saveG('act'); renderSession(); return; }
+  ATTM = { xi, id: x.exId, open: null }; attChoose(u.dataset.attsug); });
