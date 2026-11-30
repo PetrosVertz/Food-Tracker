@@ -234,3 +234,8 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 - Half Reps and Negatives pills now match the Kg / Reps boxes: number on the LEFT, the label on the right ("1 Half Reps", "2 Negatives"), still between the − and +.
 - Ab Strap removed (owner never uses it). Replaced by Wide Row Bar (Main: Mid Back; Also: Lats, Rear Delts, Biceps) so the grid stays at 10 tiles. Owner to confirm the list.
 - Machine Position "Set At:" is the ONLY faint thing: the label is faint, the number stays theme colour (closes the open question).
+
+## H16 — Snap only after the rest timer; softer blur (newest, wins over H13 snap and H10)
+- Scrolling by hand NEVER snaps. The only snap trigger: the rest timer ends or is skipped (after finishing a set and doing nothing else).
+- Then, if the next set is not fully shown, the list glides so the BOTTOM of that next set is the bottom of the visible area (earlier sets move up). If it already fits, nothing moves. Mockup: `snapNext()` in session.js. Measured: next set ends 7 px above the card bottom each time.
+- Blur strips in the card are softer: 20 px tall (was 28), 1 px blur (was 2), gradient at 82% card colour.

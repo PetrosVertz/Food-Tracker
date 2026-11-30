@@ -33,20 +33,18 @@ function setFades(){ const sl = document.querySelector('#sesBody .setlist'); if(
   if(sl.scrollHeight <= sl.clientHeight + 2) return;
   sl.insertAdjacentHTML('afterbegin', '<i class="slf top"></i>'); sl.insertAdjacentHTML('beforeend', '<i class="slf bot"></i>');
   const upd = () => { sl.classList.toggle('st', sl.scrollTop > 2); sl.classList.toggle('sb', sl.scrollTop + sl.clientHeight < sl.scrollHeight - 2); };
-  let tm = 0; const kick = () => { clearTimeout(tm); tm = setTimeout(() => snapSets(sl), 140); };
-  sl.addEventListener('scroll', () => { upd(); if(!SNAPPING) kick(); }, { passive: true }); upd(); }
-// Snap: a set is never left half hidden by the blur. After scrolling stops the list glides to the nearest place where every set is whole (top and bottom).
+  sl.addEventListener('scroll', upd, { passive: true }); upd(); }
+// Snap only when the rest timer ends (or is skipped). Scrolling by hand never snaps.
+// If the next set is cut off by the bottom blur, the list glides up until the BOTTOM of that set is the bottom of what is shown (earlier sets move up).
 let SNAPPING = false;
-function snapSets(sl){ sl = sl || document.querySelector('#sesBody .setlist'); if(!sl || board !== 'session' || TUCK) return;
-  const H = sl.clientHeight, max = sl.scrollHeight - H, base = sl.getBoundingClientRect().top - sl.scrollTop, PAD = 4;
-  const rows = [...sl.querySelectorAll('.setblk')].map(r => { const b = r.getBoundingClientRect(); return [b.top - base, b.bottom - base]; });
-  if(!rows.length || max <= 2) return;
-  const cut = t => rows.filter(([a, z]) => (a < t + PAD && z > t + PAD) || (z > t + H - PAD && a < t + H - PAD)).length;
-  const cand = [0, max]; rows.forEach(([a, z]) => { cand.push(a - PAD, z - H + PAD); });
-  const cur = sl.scrollTop, c0 = cut(cur); if(c0 === 0) return;
-  let best = cur, bc = c0, bd = 1e9; cand.map(t => Math.max(0, Math.min(max, Math.round(t)))).forEach(t => { const c = cut(t), d = Math.abs(t - cur); if(c < bc || (c === bc && d < bd && t !== cur)){ best = t; bc = c; bd = d; } });
-  if(Math.abs(best - cur) < 2) return;
-  SNAPPING = true; if(motionOff()) sl.scrollTop = best; else sl.scrollTo({ top: best, behavior: 'smooth' }); setTimeout(() => { SNAPPING = false; }, 500); }
+function snapNext(si){ const sl = document.querySelector('#sesBody .setlist'); if(!sl || board !== 'session') return;
+  const nx = SETS.findIndex((s, i) => i > si && s.t === 'N' && !s.done); if(nx < 0) return;
+  const row = sl.querySelector('.setblk[data-si="' + nx + '"]'); if(!row) return;
+  const R = sl.getBoundingClientRect(), r = row.getBoundingClientRect(), PAD = 6; let d = 0;
+  if(r.bottom > R.bottom - PAD) d = r.bottom - (R.bottom - PAD); else if(r.top < R.top + PAD) d = r.top - (R.top + PAD);
+  if(Math.abs(d) < 1) return;
+  const to = Math.max(0, Math.min(sl.scrollHeight - sl.clientHeight, sl.scrollTop + d));
+  if(motionOff()) sl.scrollTop = to; else sl.scrollTo({ top: to, behavior: 'smooth' }); }
 function draw(){ const prev = document.querySelector('#sesBody .setlist'), keep = prev && board === 'session' && SCROLLKEY === W.cur ? prev.scrollTop : 0; drawCard();
   if(board === 'session'){ const sl = document.querySelector('#sesBody .setlist'); if(sl && keep) sl.scrollTop = keep; SCROLLKEY = W.cur; setFades(); }
   updateDock(); restKick(); if(board === 'session' && REST && !REST.intro && $('rbWrap')){ REST.intro = true; animateRestIn(); } }
@@ -164,7 +162,7 @@ function bell(){ try{ const A = window.AudioContext || window.webkitAudioContext
 // does not get another. Only a set that has not had its rest yet starts one (it replaces the rest of an earlier set that may still be running).
 function onSetDone(s, si){ if(board !== 'session' || s.rested) return; s.rested = true; const secs = s.t === 'N' && false ? 60 : REST_LEN; REST = { end: Date.now() + secs * 1000, total: secs, rang: false, xi: W.cur, si: +si }; }
 // after the rest timer is gone: if the next set is cut off by the blur, glide the list so the whole set shows (nothing moves if it already fits)
-function revealNext(si){ snapSets(); }
+function revealNext(si){ snapNext(si); }
 function tickRest(){ if(!REST) return; const left = REST.end - Date.now();
   if(left <= 0 && !REST.rang){ REST.rang = true; if(isOn('sound', curId())) bell(); try{ navigator.vibrate && navigator.vibrate([300, 120, 300]); }catch(x){}
     setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ const si = REST.si; REST = null; if(board === 'session'){ draw(); revealNext(si); } } }, 360); }, 900); } }

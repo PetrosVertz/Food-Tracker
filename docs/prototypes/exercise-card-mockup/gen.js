@@ -197,15 +197,15 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesPane2 .dkrow1 .wclock{padding-left:0}
 #sesPane2 .sesdock .segbox{border-radius:11px}
 .slf{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
-.slf::before{content:'';position:absolute;left:-2px;right:-2px;height:28px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.slf::before{content:'';position:absolute;left:-2px;right:-2px;height:20px;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
 .slf.top{top:0;z-index:5;margin-bottom:-8px}
 /* no Set / Kg / Reps header any more: the units sit inside the boxes, only the top blur remains */
 #sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px}
 #sesBody .gymsbox .fld input{flex:none!important;width:auto!important;field-sizing:content;min-width:1ch;height:auto;text-align:center}
 #sesBody .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1}
-.slf.top::before{top:0;background:linear-gradient(var(--t-card),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.slf.top::before{top:0;background:linear-gradient(color-mix(in srgb,var(--t-card) 82%,transparent),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .slf.bot{bottom:0;margin-top:-8px}
-.slf.bot::before{bottom:0;background:linear-gradient(transparent,var(--t-card));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+.slf.bot::before{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card) 82%,transparent));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
 .setlist.st .slf.top,.setlist.sb .slf.bot{opacity:1}
 @property --ft{syntax:'<length>';inherits:true;initial-value:0px}
 @property --fb{syntax:'<length>';inherits:true;initial-value:0px}
