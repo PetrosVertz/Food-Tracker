@@ -270,29 +270,38 @@ async function run(browser, port){
     await p.evaluate(() => document.querySelector('#lResults [data-lopen]').click()); await wait(p, 200);
     must(await p.evaluate(() => $('lSearch').value === 'banana'), '#54 food: opening the amount editor does not clear the search');
     await p.close(); }
-  // 12. Exercise Settings (Petros): first gear tap asks; individual = this exercise only (shared ones stay shared); back to all keeps them
+  // 12. Exercise Settings (handoff part 02): one screen; opens on All Exercises; tap = off / on; This Exercise Only = that exercise's own choices
+  //     (shared ones stay shared); Use All Exercises resets; Set Markers incl. Failure Drop Set; Kg Step drives the kg - / +
   { const p = await page(browser, port, { dark: true });
     await p.evaluate(() => { close('ovExPick'); addToSession('bench'); addToSession('ohp'); renderSession(); }); await wait(p, 600);
     const gear = () => p.evaluate(() => document.querySelector('.exc[data-x="0"] [data-exset]').click());
-    await gear(); await wait(p, 400);
-    must(await p.evaluate(() => $('ovExSetAsk').classList.contains('open') && !$('ovExSet').classList.contains('open')), 'gear, first time: asks Same for All or Individual');
-    await p.click('[data-gxask="each"]'); await wait(p, 400);
-    must(await p.evaluate(() => settings.gxMode === 'each' && $('ovExSet').classList.contains('open') && document.querySelectorAll('#exsBody [data-exsec]').length === 5 && !!document.querySelector('#exsMode [data-gxmode].on')),
-      'Individual: settings open on the list of five sections, the switch on top is on');
-    await p.click('[data-exsec="sets"]'); await p.click('[data-gx="half"]'); await wait(p, 200);
-    let r = await p.evaluate(() => ({ b: gOn('half', 'bench'), o: gOn('half', 'ohp'), g: gOn('half'), box0: !!document.querySelector('.exc[data-x="0"] [data-sxrow]'), box1: !!document.querySelector('.exc[data-x="1"] [data-sxrow]') }));
-    must(r.b && !r.o && !r.g && r.box0 && !r.box1, 'Half Reps on for Bench Press only: its card shows the box, Overhead Press does not ' + JSON.stringify(r));
-    await p.evaluate(() => goBack()); await wait(p, 150);
-    must(await p.evaluate(() => $('ovExSet').classList.contains('open') && !!document.querySelector('#exsBody [data-exsec]')), 'Back leaves the section first, the window stays');
-    await p.click('[data-exsec="social"]'); await p.click('[data-gx="lbAtt"]'); await wait(p, 150);
+    await gear(); await wait(p, 500);
+    let r = await p.evaluate(() => ({ open: $('ovExSet').classList.contains('open'), ask: $('ovExSetAsk').classList.contains('open'), all: !!document.querySelector('#exsMode .exscope:not(.one)'),
+      prev: !!document.querySelector('#exsPrev .exc'), icons: document.querySelectorAll('#exsPrev [data-gxk="machine"], #exsPrev [data-gxk="attach"]').length, mk: document.querySelectorAll('#exsBody [data-hm]').length }));
+    must(r.open && !r.ask && r.all && r.prev && r.icons === 2 && r.mk === 4, 'gear: Exercise Settings opens on All Exercises (no question), live preview, both icons, four markers ' + JSON.stringify(r));
+    await p.click('#exsPrev [data-gxk="half"]'); await wait(p, 250);
+    r = await p.evaluate(() => ({ b: gOn('half', 'bench'), o: gOn('half', 'ohp'), box: !!document.querySelector('.exc[data-x="1"] .hn') }));
+    must(r.b && r.o && r.box, 'All Exercises: Half Reps on for every exercise, the workout cards follow');
+    await p.click('[data-exscope="one"]'); await wait(p, 450);
+    await p.click('#exsPrev [data-gxk="half"]'); await wait(p, 250);
+    r = await p.evaluate(() => ({ b: gOn('half', 'bench'), o: gOn('half', 'ohp'), mode: settings.gxMode, reset: !!document.querySelector('[data-exsreset]') }));
+    must(!r.b && r.o && r.mode === 'each' && r.reset, 'This Exercise Only: Half Reps off for Bench Press only; Use All Exercises appears');
+    await p.click('#exsPrev [data-gxk="lbAtt"]'); await wait(p, 250);
     must(await p.evaluate(() => settings.gx.lbAtt === true && !(settings.gxEx.bench || {}).lbAtt && gOn('lbAtt', 'ohp')), 'Leaderboards stay the same for all exercises');
-    await p.evaluate(() => goBack()); await p.click('[data-exsec="machine"]'); await wait(p, 150);
-    must(await p.evaluate(() => !!document.querySelector('#exsBody .exsoon .switch[disabled]')), 'Machine Position Reminders: shown, Coming Soon, cannot be turned on');
-    await p.click('[data-gxmode]'); await wait(p, 150);
-    r = await p.evaluate(() => ({ m: settings.gxMode, b: gOn('half', 'bench'), kept: settings.gxEx.bench.half }));
-    must(r.m === 'all' && !r.b && r.kept === true, 'switch off: every exercise uses the same settings, Bench Press keeps its own for later');
-    await p.evaluate(() => close('ovExSet')); await wait(p, 350); await gear(); await wait(p, 350);
-    must(await p.evaluate(() => !$('ovExSetAsk').classList.contains('open') && $('ovExSet').classList.contains('open')), 'gear again: no question, settings open (remembered)');
+    await p.click('[data-exsreset]'); await wait(p, 250);
+    must(await p.evaluate(() => gOn('half', 'bench') && !settings.gxEx.bench), 'Use All Exercises: Bench Press follows All Exercises again');
+    await p.click('[data-exscope="all"]'); await wait(p, 450);
+    await p.click('#exsBody [data-hm="FD"]'); await wait(p, 200);
+    must(await p.evaluate(() => hideM('FD', 'bench') && !hideM('D', 'bench')), 'Failure Drop Set has its own marker switch');
+    await p.click('#exsBody [data-kgs="5"]'); await wait(p, 200);
+    r = await p.evaluate(() => ({ k: kgStepOf('bench'), st: stepOf('bench', 'w'), on: document.querySelector('#exsBody .kgo.on').dataset.kgs }));
+    must(r.k === 5 && r.st === 5 && r.on === '5', 'Kg Step 5: the kg - / + now move 5 kg ' + JSON.stringify(r));
+    await p.click('#exsBody [data-kgs="auto"]'); await wait(p, 200);
+    must(await p.evaluate(() => kgStepOf('bench') === 'auto' && stepOf('bench', 'w') === 2.5), 'Kg Step Auto: back to the usual step (2.5 kg on a barbell)');
+    await p.click('#exsPrev [data-gxk="machine"]'); await wait(p, 200);
+    must(await p.evaluate(() => settings.gx.machine === false && !!document.querySelector('#exsPrev [data-gxk="machine"].gxoff')), 'Machine Position icon: switched off for all, shown grey');
+    await p.click('#ovExSet .exsback'); await wait(p, 400);
+    must(await p.evaluate(() => !$('ovExSet').classList.contains('open') && $('ovSession').classList.contains('open')), 'Back returns to the workout');
     must(!p.errs.length, 'no page errors in Exercise Settings ' + p.errs.join(' | '));
     await p.close(); }
   return { ok, bad };

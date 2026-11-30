@@ -98,7 +98,7 @@ const exAt = el => { const c = el.closest('[data-x]'); return c ? active.exercis
 
 $('sesBody').addEventListener('input', e => {
   const x = exAt(e.target), row = e.target.closest('[data-s]'); if(!x || !row) return; const s = x.sets[+row.dataset.s];
-  if(e.target.matches('.fld input')) e.target.size = inSize(e.target.value, e.target.placeholder);   // the box grows with the number (fallback where CSS field-sizing is missing)
+  if(e.target.matches('.fld input')){ e.target.size = inSize(e.target.value, e.target.placeholder); fldFit(e.target.closest('.gymsbox')); }   // the box grows with the number (fallback where CSS field-sizing is missing)
   if(e.target.matches('[data-w]')){ s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w'); } if(e.target.matches('[data-r]')){ s.r = e.target.value; latEdited(x, +row.dataset.s, 'r'); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
 });
 // 0.7.10.4: half reps / negatives are picked on the scroll wheel (openSx in gym.js), not typed

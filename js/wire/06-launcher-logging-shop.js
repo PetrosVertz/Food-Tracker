@@ -131,7 +131,7 @@ function stepSet(b){
     s[k] = String(start); inp.value = s[k]; inp.size = inSize(inp.value, inp.placeholder); latEdited(x, +row.dataset.s, k); saveG('act'); return; }
   const cur = s[k] !== '' ? +s[k] : (hasPh ? +inp.placeholder : 0);
   let v = Math.max(0, r1(cur + st * +b.dataset.d)); if(s[k] === '' && hasPh && +b.dataset.d > 0 && cur === +inp.placeholder) v = cur; // first tap takes the suggestion
-  s[k] = String(v); inp.value = s[k]; inp.size = inSize(inp.value, inp.placeholder); latEdited(x, +row.dataset.s, k); saveG('act');
+  s[k] = String(v); inp.value = s[k]; inp.size = inSize(inp.value, inp.placeholder); if(typeof fldFit === 'function') fldFit(inp.closest('.gymsbox')); latEdited(x, +row.dataset.s, k); saveG('act');
 }
 
 const bumpReps = (r, d) => { const parts = String(r).split('-').map(x => parseInt(x, 10)).filter(n => !isNaN(n)); if(!parts.length) return String(Math.max(1, 10 + d)); return parts.map(n => Math.max(1, n + d)).join('-'); };

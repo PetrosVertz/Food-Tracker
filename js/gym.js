@@ -272,7 +272,10 @@ function fitPages(){ const body = $('sesBody'), add = $('sesAddEx'); if(!body ||
   cards.forEach((c, i) => { if(lh[i] < LISTMIN || c.classList.contains('short')) c.classList.add('tight'); });
   const h0 = cards[0] ? cards[0].offsetHeight : 0;
   body.style.setProperty('--lead', (cards[0] && !cards[0].classList.contains('tall') ? Math.max(0, (room - h0) / 2) : 0) + 'px');   // room above the first card so it can rest centred too (a margin: padding would stretch the page)
-  body.style.paddingBottom = Math.max(0, H - add.offsetHeight - PEEK) + 'px'; listFades(); }
+  body.style.paddingBottom = Math.max(0, H - add.offsetHeight - PEEK) + 'px'; listFades(); fldFit(); }
+// a long number on a narrow phone ("102.5 Kg"): first the unit word and the gap get smaller, then the number; never clipped, never over the - / +
+function fldFit(root){ (root || document).querySelectorAll('#sesBody .gymsbox .fld, #exsPrev .gymsbox .fld').forEach(f => { f.classList.remove('tight', 'tighter', 'nounit'); const over = () => f.scrollWidth > f.clientWidth + .5;
+  if(over()){ f.classList.add('tight'); if(over()){ f.classList.add('tighter'); if(over()) f.classList.add('nounit'); } } }); }   // last resort on a tiny phone: the unit word hides in that one box (the box is still labelled Kg / Reps for screen readers)
 // a set list that scrolls inside its card gets a soft blur strip (20px, 1px blur) at the top once scrolled down and at the bottom until the end (owner H3, H16);
 // static blur only, it fades in and out; nothing changes while the finger drags
 function listFades(){ document.querySelectorAll('#sesBody .exc>.setlist').forEach(l => { const on = l.scrollHeight > l.clientHeight + 2;
@@ -1204,7 +1207,7 @@ function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(
   $('exsMode').innerHTML = `<div class="exscope${one ? ' one' : ''}" role="tablist" aria-label="${esc(t('exSettings'))}"><i class="exsknob" aria-hidden="true"></i>
     <button type="button" role="tab" data-exscope="all" aria-selected="${!one}">${t('exsAll')}</button><button type="button" role="tab" data-exscope="one" aria-selected="${one}"${EXS_EX ? '' : ' disabled'}>${t('exsOne')}</button></div>`;
   const chip = (k, lbl, on, attr) => `<button type="button" class="exschip${on ? '' : ' off'}" ${attr} aria-pressed="${on}">${lbl}</button>`;
-  const mk = ['W', 'F', 'D', 'FD'].map(k => chip(k, `<span class="mkb mk-${k}">${k}</span><span class="ml">${t('mk' + k)}</span>`, !exsHid(k), `data-hm="${k}" data-lpk="lp${k}"`)).join('');
+  const mk = ['W', 'F', 'D', 'FD'].map(k => chip(k, `<span class="mkb mk-${k}">${k}</span><span class="ml">${t({ W: 'mkW', F: 'mkF', D: 'mkD', FD: 'mkFD' }[k])}</span>`, !exsHid(k), `data-hm="${k}" data-lpk="lp${k}"`)).join('');
   const kgOpt = KG_STEPS.map((v, i) => `<button type="button" class="kgo${i === ki ? ' on' : ''}" data-kgs="${v}" aria-pressed="${i === ki}">${v === 'auto' ? t('kgAuto') : fmt(v)}</button>`).join('');
   $('exsBody').innerHTML = `<div class="exscap"><b>${t('exsPrevT')}</b><span>${t('exsPrevS')}</span></div>
     ${one && exsOwnUsed() ? `<div class="exsrst"><button type="button" class="pill2" data-exsreset>${t('exsReset')}</button></div>` : ''}
