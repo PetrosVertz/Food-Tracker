@@ -1319,7 +1319,7 @@ function restBracket(){
 function restFit(svg){
   const W = svg.clientWidth, H = svg.clientHeight; if(!W || !H) return 0;
   if(+svg.dataset.w === W && +svg.dataset.h === H) return +svg.dataset.len;
-  const r = 12, a = 1.5, m = H / 2, R = W - a, B = H - a;
+  const r = 18.5, a = 1.5, m = H / 2, R = W - a, B = H - a;   // the fuse runs on the box's 20px curve (centre line 18.5px)
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const [top, bot] = svg.querySelectorAll('path');
   top.setAttribute('d', `M${a} ${m}V${a + r}Q${a} ${a} ${a + r} ${a}H${R - r}Q${R} ${a} ${R} ${a + r}V${m}`);

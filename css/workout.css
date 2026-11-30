@@ -1316,3 +1316,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :is(#sesBody,#exsPrev) .gymsbox .fld.tighter .un{font-size:9.5px}
 :is(#sesBody,#exsPrev) .gymsbox .fld.nounit .un{display:none}
 @media(max-width:375px){:is(#sesBody,#exsPrev) .setrow .gymsbox button{flex-basis:20px}}
+/* owner (2026-11-30): finished Left / Right rows under one tall tick never touch: compact pairs keep the full 8px gap */
+#ovSession #sesBody>.exc.capped>.setlist>.setrow.old.pair{--oldpull:0px}
+/* owner H5.3 / H4.3: the rest timer box has the card's curve (20px) and the burning outline follows it; the bottom card's clock box is concentric (11px, 9px in from the left and the top) */
+#sesBody .rbk{border-radius:20px}
+#sesDock .segbox,.sesdock .segbox{border-radius:calc(var(--r-card) - 9px)}
+.dkrow1 .wclock{padding-left:0}
