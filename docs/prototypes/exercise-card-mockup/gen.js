@@ -283,7 +283,7 @@ function drawCard(){
 
   const topmid = [(!liveV || SIT.att) && c('lbAtt', 'button', 'attbtn', ic(I.trophy, 20, 2)), (!liveV || SIT.sore) && c('warnSore', 'button', 'sorewarn', ic(I.warn, 20, 2.2))].filter(Boolean).join('');
   const head = \`<div class="exhead"><div class="topmid">\${topmid}</div><span class="exnrow">\${k0('name', 'b', 'exname', mqHtml(esc(X.n)))}</span>
-      <div class="exsub"><small class="exmeta"><span>\${X.m}</span> · <span>\${X.e}</span></small>
+      <div class="exsub"><small class="exmeta"><span>\${X.m}</span> · <span>\${X.e}</span>\${liveV && typeof ATT !== 'undefined' && ATT[ex] ? ' · <span class="attfl">' + esc(ATT[ex]) + '</span>' : ''}</small>
       <div class="expills">\${c('uniPill', 'button', 'pill2 uni', 'L | R')}\${c('formPill', 'button', 'pill2', ic(I.eye, 12, 2.4) + 'Form')}\${c('swapPill', 'button', 'pill2', ic(I.swap, 12, 2.4) + 'Swap')}</div></div></div>\`;
   const info = view === 'live' && anyDone() ? '' : c('tips', 'button', 'exinfo tippill tk-' + TIPK, TIPTXT[TIPK]);
   const numBtn = (k, lbl, col) => c(k, 'div', 'sxb p17w zero hn', '<i class="pm" data-d="-1" data-cnt="' + k + '" role="button" aria-label="Less ' + lbl + '">' + pmI(0) + '</i><span class="pl"><b class="' + (CNT[k] > 0 ? 'nz' : '') + '">' + CNT[k] + '</b><span class="pt">' + lbl + '</span></span><i class="pm" data-d="1" data-cnt="' + k + '" role="button" aria-label="More ' + lbl + '">' + pmI(1) + '</i>', ' role="group" style="grid-column:' + col + ';grid-row:2"');
