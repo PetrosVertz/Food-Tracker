@@ -350,7 +350,7 @@ $('stEmpty').addEventListener('click', () => startSession(null));
 
 $('gScanBtn').addEventListener('click', () => { Phone.haptic(); startWkScan(); });   // Patch 18 (#27): header QR icon (was a wide button in the list)
 $('gTplV').addEventListener('click', e => {
-  if(e.target.closest('#tpNew')) return openTpl(null);
+  if(e.target.closest('#tpNew')) return openTplNew();
   const c = e.target.closest('[data-tp]'); if(!c) return; const x = tpls.find(y => y.id === c.dataset.tp);
   if(e.target.closest('[data-qr-tp]')){ Phone.haptic(); return openWkQR(x); }
   openTpl(x);
@@ -387,11 +387,24 @@ $('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push(
     setTimeout(() => { c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       $('tpList').querySelectorAll('.tpcard').forEach((el, i) => el.classList.toggle('tpnew', i >= first)); }, 260); } }));
 
-$('tpSave').addEventListener('click', () => {
-  TP.type = inferType(TP.exercises); TP.name = $('tpName').value.trim() || typeLabel_(TP.type);
-  if(TP.id){ const i = tpls.findIndex(y => y.id === TP.id); tpls[i] = TP; } else { TP.id = uid(); tpls.push(TP); }
-  saveG('tpl'); close('ovTpl'); renderAll(); toast(t('updated'));
-});
+// Create: Empty Workout (asks for the first exercise) or Use Saved Workout (a copy of one you have, saved as a new one). The name is asked at Save.
+function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); $('tnTitle').textContent = t('tnAdd'); open('ovTplNew'); }
+$('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
+$('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'));
+  $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');
+  $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); $('tnTitle').textContent = t('tnSaved'); });
+$('tnList').addEventListener('click', e => { const b = e.target.closest('[data-tn]'); if(!b) return; const x = tpls.find(y => y.id === b.dataset.tn); if(!x) return;
+  const c = JSON.parse(JSON.stringify(x)); c.id = null; close('ovTplNew'); openTpl(c); $('tpTitle').textContent = t('newWorkout'); });   // a copy: the original stays as it is
+
+function commitTpl(name){
+  TP.type = inferType(TP.exercises); TP.name = name.trim() || typeLabel_(TP.type);
+  if(TP.id){ const i = tpls.findIndex(y => y.id === TP.id); if(i >= 0) tpls[i] = TP; else tpls.push(TP); } else { TP.id = uid(); tpls.push(TP); }
+  saveG('tpl'); close('ovTplName'); close('ovTpl'); renderAll(); toast(t('updated'));
+}
+$('tpSave').addEventListener('click', () => { TP.type = inferType(TP.exercises); $('tnName').value = TP.name || ''; open('ovTplName'); setTimeout(() => $('tnName').focus(), 150); });
+$('tnSave').addEventListener('click', () => commitTpl($('tnName').value));
+$('tnName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commitTpl($('tnName').value); } });
+$('tnBack').addEventListener('click', () => close('ovTplName'));
 
 // Patch 18 (#24, Q16): a saved workout is deleted by swiping its row (Saved Workouts and the Start list) or by HOLDING Delete inside the editor.
 // Only the template goes (past workouts keep their records, a running workout is untouched); Undo in the toast puts it back in the same place.

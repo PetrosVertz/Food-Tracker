@@ -121,7 +121,7 @@ const S = {
  saveFail:['Could not save on this device','Δεν έγινε αποθήκευση στη συσκευή'], lightNA:['Light not available','Δεν υπάρχει φως'],
  // v1.4
  cancelled:['Cancelled','Ακυρώθηκε'], timedOut:['took too long','άργησε πολύ'],
- allBusy:['Every Gemini model is busy or out of free uses right now ({e}). Try again later, or use “Add my own recipe”.','Όλα τα μοντέλα Gemini είναι απασχολημένα ή τελείωσαν οι δωρεάν χρήσεις ({e}). Δοκίμασε αργότερα ή χρησιμοποίησε «Δική μου συνταγή».'],
+ allBusy:['The AI could not answer right now: it is busy, timed out, or out of uses ({e}). Try again later, or use “Add my own recipe”.','Η AI δεν μπόρεσε να απαντήσει τώρα: είναι απασχολημένη, έληξε ο χρόνος ή τελείωσαν οι χρήσεις ({e}). Δοκίμασε αργότερα ή χρησιμοποίησε «Δική μου συνταγή».'],
  keyBad:['The AI key was not accepted ({e}). Check it in Settings › AI.','Το κλειδί AI δεν έγινε δεκτό ({e}). Έλεγξέ το στις Ρυθμίσεις › AI.'],
  ownRecipe:['Add My Own Recipe','Δική μου συνταγή'], ownRecipeT:['Add my own recipe','Δική μου συνταγή'],
  ownRecipeSub:['Type it or paste it from anywhere (Claude, ChatGPT, a website). Amounts like “500 g mince” or “2 tbsp olive oil” are read automatically, no AI needed.','Γράψε ή επικόλλησέ τη από οπουδήποτε (Claude, ChatGPT, κάποιο site). Ποσότητες όπως «500 γρ. κιμάς» ή «2 κ.σ. ελαιόλαδο» διαβάζονται αυτόματα, χωρίς AI.'],
@@ -1384,3 +1384,6 @@ Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping
   totSaved: ['Total Saved Foods :', 'Σύνολο Αποθηκευμένων Τροφίμων :'],
   coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
   coachShopHi: ['Ask me what to buy: I know your fridge, your usual foods and your goals.', 'Ρώτα με τι να αγοράσεις: ξέρω το ψυγείο σου, τα συνηθισμένα σου τρόφιμα και τους στόχους σου.'] });
+Object.assign(S, {   // Create a Workout: Add chooser + name asked at Save
+  tnAdd: ['Add', 'Προσθήκη'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
+  tnNameT: ['Name This Workout', 'Όνομα Προπόνησης'], tnNoSaved: ['No saved workouts yet.', 'Δεν υπάρχουν αποθηκευμένες προπονήσεις ακόμα.'] });

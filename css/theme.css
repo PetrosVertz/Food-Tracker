@@ -1508,9 +1508,9 @@ body.pillsunk .rail{transform:translateX(-50%) translateY(8px) scale(.78);transi
 .fmpill .fmt{display:inline-block;max-width:170px;overflow:hidden;transition:max-width .32s cubic-bezier(.3,1.2,.5,1),opacity .18s}
 .fmpill .tdots{display:none;margin-left:0}
 /* thinking: the words slide away so the pill shrinks sideways; the chef looks around and three dots hop */
-.fmpill.busy{padding:0 var(--s4) 0 var(--s2);gap:4px;background:color-mix(in srgb,var(--t-accent) 14%,var(--t-card2))}
+.fmpill.busy{padding:0 var(--s4) 0 var(--s2);gap:4px;background:#000;color:#fff}   /* thinking: a plain black pill with its outline and the three dots, no theme tint */
 .fmpill.busy .fmt{max-width:0;opacity:0}
-.fmpill.busy .tdots{display:inline-flex}
+.fmpill.busy .tdots{display:inline-flex;color:#fff}
 /* the foods slide up BEHIND the title: a thin, soft blur band right under it that fades out downwards, plus a short fade on the list's top edge */
 #pgToday.pinned #dEatenFold>summary{position:relative;z-index:3}
 #pgToday.pinned #dEatenFold>summary::before{content:'';position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(#000,#0000);mask-image:linear-gradient(#000,#0000)}
