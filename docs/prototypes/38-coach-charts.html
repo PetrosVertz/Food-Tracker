@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Coach Charts Prototype</title>
 <!--
-  PATCH 38 (note 38 + Q36) — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
-  Loads the app's own stylesheets (../../css) so colours, cards and Light / Dark are the real ones. No library, no network except the font:
-  every chart is plain inline SVG drawn by the small functions below (the "reusable local chart components": line, bars, target bars, band, radar).
+  PATCH 38 (note 38 + Q36), round 2 — PROTOTYPE ONLY. Not part of the app: nothing in js/, css/, sw.js or index.html loads this file.
+  Loads the app's own stylesheets (../../css) so colours and Light / Dark are the real ones. No library, no network except the font:
+  every chart is plain inline SVG made by the small components below (lineChart with a smooth curve, bars, target bars, band, calendar, radar).
   ALL NUMBERS ARE SYNTHETIC SAMPLES and every card says so. The page never reads or writes the app's saved data.
-  SIMULATED: the data, the coach messages, the "coach asks" request. REAL (proposed): how a request is checked, how comparable
-  sessions are chosen, how the radar is computed from the set list, the empty / sparse states, keyboard + screen-reader behaviour.
+  SIMULATED: the data, the coach messages, what the coach answers. REAL (proposed): how a request is checked, how comparable sessions are
+  chosen, how the radar is computed from the set list, the curve maths (never overshoots the real values), empty / sparse states, keyboard + screen-reader behaviour.
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap">
 <link rel="stylesheet" href="../../css/base.css">
@@ -23,55 +23,71 @@ html,body{background:var(--t-bg);color:var(--t-text);font-family:var(--font);hei
 body{padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))!important}
 main{max-width:460px;margin:0 auto}
 h1{font-size:var(--fs-title);margin:4px 0 2px}
-h2{font-size:15px;margin:22px 0 8px}
+h2{font-size:15px;margin:22px 0 8px;scroll-margin-top:12px}
 .q38sub{color:var(--t-muted);font-size:13px;margin:0 0 12px;line-height:1.45}
 .q38bar{display:grid;gap:8px;margin:10px 0 4px}
-.p38seg{display:flex;gap:4px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:3px}
-.q38card .p38seg{margin:6px 0}.p38seg{max-width:100%;box-sizing:border-box}
+.q38jump{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.q38jump a{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);border-radius:999px;padding:0 11px;min-height:34px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;text-decoration:none}
+.p38seg{display:flex;gap:4px;background:var(--t-card2);border:1px solid var(--t-line);border-radius:999px;padding:3px;max-width:100%;box-sizing:border-box}
+.q38card .p38seg{margin:6px 0}
 .p38seg button{flex:1 1 0;min-width:0;line-height:1.15;border:0;border-radius:999px;background:none;color:var(--t-muted);font:inherit;font-weight:600;font-size:13px;padding:7px 6px;min-height:40px;cursor:pointer}
 .p38seg button[aria-pressed=true]{background:var(--t-accent);color:var(--t-on)}
-.p38seg button:focus-visible,.pt:focus-visible,.ax:focus-visible,.q38btn:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
+.p38seg button:focus-visible,.q38btn:focus-visible,.q38jump a:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
 .lbl{font-size:12px;color:var(--t-muted);margin:0 2px -4px}
-/* chat */
 .msg{margin:10px 0 4px;font-size:14px;line-height:1.45;max-width:88%;background:var(--t-card2);border:1px solid var(--t-line);border-radius:18px 18px 18px 6px;padding:9px 13px}
 .msg.you{margin-left:auto;border-radius:18px 18px 6px 18px;background:var(--t-sel)}
-.q38card{background:var(--t-card);border:1px solid var(--t-line);border-radius:var(--r-card);padding:12px 14px 12px;margin:6px 0 4px}
+.q38card{background:var(--t-card);border:1px solid var(--t-line);border-radius:var(--r-card);padding:12px 14px;margin:6px 0 4px}
 .q38card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .q38card h3{font-size:14.5px;margin:0}
 .q38tag{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--t-muted);border:1px dashed var(--t-muted);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .q38card .meta{font-size:12px;color:var(--t-muted);margin:2px 0 6px;line-height:1.4}
+.nudge{font-size:12.5px;color:var(--t-accent-ink,var(--t-accent));font-weight:600;margin:2px 0 4px}
 .read{min-height:34px;font-size:13px;margin:6px 0 2px;color:var(--t-text)}
-.read b{font-weight:700}
+.read div{margin:2px 0}.read b{font-weight:700}
 .note{font-size:12px;color:var(--t-muted);margin:6px 0 0;line-height:1.4}
-svg.ch{display:block;width:100%;height:auto;overflow:visible}
+svg.ch{display:block;width:100%;height:auto;overflow:visible;-webkit-tap-highlight-color:transparent}
+svg.ch[data-line]{cursor:pointer;touch-action:manipulation}
 .ch text{fill:var(--t-muted);font-size:10.5px;font-family:inherit}
 .ch .q38grid{stroke:var(--t-line);stroke-width:1}
-.ch .axis{stroke:var(--t-muted);stroke-width:1}
-.ch .q38ln{fill:none;stroke:var(--t-accent-ink,var(--t-accent));stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
-.ch .pt{fill:var(--t-card);stroke:var(--t-accent-ink,var(--t-accent));stroke-width:2.4;cursor:pointer}
-.ch .pt.sel{fill:var(--t-accent-ink,var(--t-accent))}
-.ch .pt.ex{stroke:var(--t-muted);stroke-dasharray:2 2;fill:var(--t-card)}
-.ch .q38hit{fill:transparent;cursor:pointer}
+.ch .base{stroke:var(--t-muted);stroke-width:1;stroke-dasharray:3 3}
+.ch .q38ln{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ch .pt{pointer-events:none;outline:none}
+.ch .pt .dot{stroke:var(--t-card);stroke-width:1}
+.ch .pt.ex .dot{fill:var(--t-card)!important;stroke:var(--t-muted);stroke-dasharray:1.5 1.5}
+.ch .pt.sel .dot{stroke:var(--t-text);stroke-width:2}
+.ch .pt:focus-visible .dot{stroke:var(--t-text);stroke-width:2.5}
 .ch .barf{fill:var(--t-accent-ink,var(--t-accent))}
 .ch .band{fill:var(--t-accent-ink,var(--t-accent));opacity:.16}
 .ch .tgt{stroke:var(--t-text);stroke-width:2}
+.ch .tline{stroke:var(--t-text);stroke-width:1.2;stroke-dasharray:5 4}
 .ch .q38trk{fill:var(--t-track)}
 .ch .ring{fill:none;stroke:var(--t-line);stroke-width:1}
-.ch .poly{fill:var(--t-accent-ink,var(--t-accent));fill-opacity:.2;stroke:var(--t-accent-ink,var(--t-accent));stroke-width:2.2;stroke-linejoin:round}
-.ch .ax{cursor:pointer}
+.ch .poly{fill:var(--t-accent-ink,var(--t-accent));fill-opacity:.12;stroke:var(--t-accent-ink,var(--t-accent));stroke-width:2.2;stroke-linejoin:round}
+.ch .ax{cursor:pointer;outline:none}
 .ch .ax text{fill:var(--t-text);font-size:11px;font-weight:600}
 .ch .ax.sel text{font-weight:800}
-.ch .vtx{fill:var(--t-accent-ink,var(--t-accent))}
-.ch .ax.sel .vtx{r:6;stroke:var(--t-text);stroke-width:2}
+.ch .ax:focus-visible .rowbg,.ch .ax.sel .rowbg{fill:var(--t-sel)}
+.ch .rowbg{fill:transparent}
+.ch .ax:focus-visible text{text-decoration:underline}
+.ch .spk{stroke:transparent;stroke-width:28;stroke-linecap:round;fill:none}
+.ch .spkv{stroke:var(--t-accent-ink,var(--t-accent));stroke-width:4;stroke-linecap:round;opacity:0}
+.ch .ax.sel .spkv{opacity:1}
+.ch .q38hit{fill:transparent;cursor:pointer}
+.ch .cell{stroke:none}
+.ch .ax.sel .cell,.ch .ax:focus-visible .cell{stroke:var(--t-text);stroke-width:2}
+.ch .seg2{stroke:var(--t-card);stroke-width:2}
+.ch .ax.sel .seg2,.ch .ax:focus-visible .seg2{stroke:var(--t-text);stroke-width:2.5}
 .q38empty{display:grid;place-items:center;text-align:center;min-height:120px;color:var(--t-muted);font-size:13px;line-height:1.45;padding:8px 12px;border:1px dashed var(--t-line);border-radius:12px}
 table.dt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
 table.dt th,table.dt td{text-align:left;padding:3px 4px;border-bottom:1px solid var(--t-line)}
 table.dt td:last-child,table.dt th:last-child{text-align:right}
 details.dtw summary{font-size:12px;color:var(--t-accent-ink,var(--t-accent));cursor:pointer;margin-top:6px;min-height:28px;display:flex;align-items:center}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--t-text);margin:2px 0 4px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
 .sec{background:var(--t-card);border:1px solid var(--t-line);border-radius:var(--r-card);padding:12px 14px;margin:8px 0;font-size:13.5px;line-height:1.5}
-.sec ul{margin:4px 0 0;padding-left:18px;color:var(--t-muted)}.sec li{margin:3px 0}
-.sec b{color:var(--t-text)}
+.sec ul{margin:4px 0 0;padding-left:18px;color:var(--t-muted)}.sec li{margin:3px 0}.sec b{color:var(--t-text)}
 .q38btn{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;margin:6px 6px 0 0}
+.q38btn.pri{background:var(--t-accent);color:var(--t-on);border-color:transparent}
 .q38out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;white-space:pre-wrap;background:var(--t-card2);border:1px solid var(--t-line);border-radius:10px;padding:8px 10px;margin:6px 0 0;color:var(--t-text);overflow-x:auto}
 .q38bad{color:var(--t-sore,#dc4436);font-weight:700}
 .good{color:var(--t-accent-ink,var(--t-accent));font-weight:700}
@@ -81,44 +97,80 @@ details.dtw summary{font-size:12px;color:var(--t-accent-ink,var(--t-accent));cur
 <body>
 <main>
   <h1>Coach Charts</h1>
-  <p class="q38sub">Mock-ups of the charts a coach could show in the chat. <b>Every number here is a made-up sample</b> and each card says so. Nothing is connected to the app or your saved data.</p>
+  <p class="q38sub">Mock-ups of the charts a coach could show in the chat. <b>Every number here is a made-up sample</b> and each card says so. Nothing is connected to the app or your saved data. Round 2: smooth curves, tiny tappable dots, a lines-only spider diagram and seven more charts.</p>
 
   <div class="q38bar" aria-label="Preview controls">
     <p class="lbl">Look</p>
     <div class="p38seg" id="segTheme"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light" aria-pressed="false">Light</button></div>
-    <p class="lbl">What the card has to show</p>
+    <p class="lbl">What the cards have to show</p>
     <div class="p38seg" id="segData"><button data-v="full" aria-pressed="true">Plenty Of Data</button><button data-v="sparse" aria-pressed="false">Only A Little</button><button data-v="none" aria-pressed="false">Nothing Yet</button></div>
   </div>
+  <nav class="q38jump" aria-label="Jump to a chart" id="jump"></nav>
 
-  <h2>1 · Strength on one exercise</h2>
+  <h2 id="h1">1 · Strength on one exercise</h2>
   <div class="msg you">How is my bench going?</div>
   <div class="msg" id="m1"></div>
   <div class="q38card" id="c1"></div>
 
-  <h2>2 · Training volume by week</h2>
+  <h2 id="h7">2 · Several lifts side by side</h2>
+  <div class="msg you">Compare my main lifts</div>
+  <div class="msg">Each lift is compared only with its own first session (that session = 100), so a squat is never "stronger" than a bench here. Tap the dots you have questions about.</div>
+  <div class="q38card" id="c7"></div>
+
+  <h2 id="h2">3 · Training volume by week</h2>
   <div class="msg you">Show me my weekly volume</div>
   <div class="msg">Here are your last 8 weeks. The current week is not finished yet, so it is drawn lighter.</div>
   <div class="q38card" id="c2"></div>
 
-  <h2>3 · Food against your targets</h2>
+  <h2 id="h9">4 · Training calendar</h2>
+  <div class="msg you">How consistent have I been?</div>
+  <div class="msg">Each square is a day. Darker means more completed sets. Tap a day to see what you did.</div>
+  <div class="q38card" id="c9"></div>
+
+  <h2 id="h11">5 · This week against last week</h2>
+  <div class="msg you">Did I train anything less than usual this week?</div>
+  <div class="msg">Completed sets per muscle group, this week so far next to last week.</div>
+  <div class="q38card" id="c11"></div>
+
+  <h2 id="h10">6 · Rep ranges</h2>
+  <div class="msg you">What rep ranges do I train in?</div>
+  <div class="msg">Your completed work sets, grouped by how many reps you did.</div>
+  <div class="q38card" id="c10"></div>
+
+  <h2 id="h3">7 · Food against your targets</h2>
   <div class="msg you">Am I hitting my macros?</div>
   <div class="msg">This is what you have logged against your daily targets.</div>
   <div class="q38card" id="c3"></div>
 
-  <h2>4 · Recovery trend</h2>
+  <h2 id="h12">8 · Where the calories come from</h2>
+  <div class="msg you">What is my protein, carb and fat split?</div>
+  <div class="msg">Share of calories from each macro, next to the split your targets would give.</div>
+  <div class="q38card" id="c12"></div>
+
+  <h2 id="h8">9 · Calories or protein over two weeks</h2>
+  <div class="msg you">How has my eating been lately?</div>
+  <div class="msg" id="m8"></div>
+  <div class="q38card" id="c8"></div>
+
+  <h2 id="h6">10 · Body weight trend</h2>
+  <div class="msg you">How is my weight moving?</div>
+  <div class="msg">The line is a 7-day average, because a single weigh-in jumps around with water and food. The small dots are your actual weigh-ins.</div>
+  <div class="q38card" id="c6"></div>
+
+  <h2 id="h4">11 · Recovery trend</h2>
   <div class="msg you">Is my chest ready?</div>
   <div class="msg">Here is how RECOVERY+ has rated it. This is an estimate, not a measurement.</div>
   <div class="q38card" id="c4"></div>
 
-  <h2>5 · Muscle-group spider diagram</h2>
+  <h2 id="h5">12 · Muscle-group spider diagram</h2>
   <div class="msg you">Show me which muscles I have been training</div>
   <div class="msg" id="m5"></div>
   <div class="q38card" id="c5"></div>
 
   <h2>How a coach asks for a chart</h2>
   <div class="sec">
-    <p style="margin:0 0 4px">The coach never writes the numbers. It only says <b>which chart</b> and <b>which filters</b>. The app looks the numbers up in your completed workouts and draws the chart itself.</p>
-    <button class="q38btn" id="bOk">Coach Asks Properly</button><button class="q38btn" id="bBad">Coach Sends Its Own Numbers</button><button class="q38btn" id="bBad2">Coach Asks For A Chart That Does Not Exist</button>
+    <p style="margin:0 0 4px">The coach never writes the numbers. It only says <b>which chart</b>, <b>which filters</b> and, if you tapped dots, <b>which points</b>. The app looks the numbers up in your completed workouts and logs and draws the chart itself.</p>
+    <button class="q38btn" id="bOk">Coach Asks Properly</button><button class="q38btn" id="bBad">Coach Sends Its Own Numbers</button><button class="q38btn" id="bBad2">Coach Asks For A Chart That Does Not Exist</button><button class="q38btn" id="bBad3">Coach Asks About Dots Using Numbers</button>
     <div class="q38out" id="reqOut" aria-live="polite">Press a button to see what the app does with the request.</div>
   </div>
 
@@ -128,40 +180,46 @@ details.dtw summary{font-size:12px;color:var(--t-accent-ink,var(--t-accent));cur
 
 <script>
 'use strict';
-const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SAMPLE = '<span class="q38tag" title="Made-up numbers for this mock-up">Sample Data</span>';
-let theme = 'dark', dataMode = 'full';
-const st = { c1: { metric: 'top', range: '12w', sel: null }, c2: { metric: 'vol', sel: null }, c3: { span: 'today' }, c4: { grp: 'chest' }, c5: { axes: 'main8', metric: 'prim', range: '4w', scale: 'own', sel: null } };
+let dataMode = 'full';
+const A = 'var(--t-accent-ink,var(--t-accent))';
+const st = { c1: { metric: 'top', range: '12w', sel: new Set() }, c2: { metric: 'vol', sel: null }, c3: { span: 'today' }, c4: { grp: 'chest', sel: new Set() }, c5: { axes: 'grp10', metric: 'prim', range: '4w', scale: 'own', sel: null },
+  c6: { range: '8w', sel: new Set() }, c7: { sel: new Set() }, c8: { metric: 'kcal', sel: new Set() }, c9: { sel: null }, c10: { ex: 'all', sel: null }, c11: { sel: null }, c12: { span: 'today', sel: null } };
+
+/* ======================= dates, random, helpers ======================= */
+const D = (y, m, d) => new Date(y, m - 1, d, 12), addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; }, dn = d => Math.round(+d / 864e5);
+const fmtD = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), fmtL = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const TODAY = D(2026, 11, 25);   // the sample "today" (Wednesday); the rest of this week is not drawn
 
 /* ======================= synthetic data (SIMULATED) ======================= */
-// Bench Press sessions, oldest first. impl: 'bar' = barbell, 'smith' = Smith machine (a different setup, not comparable). warm-ups are never in these lists.
-const BENCH = (() => { const d0 = new Date('2026-08-10T12:00:00'), top = [60, 60, 62.5, 62.5, 65, 65, 67.5, 67.5, 70, 67.5, 70, 72.5, 72.5, 75, 72.5, 75, 77.5, 77.5], rep = [8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 6], out = [];
-  top.forEach((w, i) => { const d = new Date(d0); d.setDate(d.getDate() + i * 6 + (i % 3)); out.push({ d, w, r: rep[i], sets: 3 + (i % 2), impl: 'bar' }); });
+const BENCH = (() => { const d0 = D(2026, 8, 10), top = [60, 60, 62.5, 62.5, 65, 65, 67.5, 67.5, 70, 67.5, 70, 72.5, 72.5, 75, 72.5, 75, 77.5, 77.5], rep = [8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 6], out = [];
+  top.forEach((w, i) => out.push({ d: addD(d0, i * 6 + (i % 3)), w, r: rep[i], sets: 3 + (i % 2), impl: 'bar' }));
   out[5].impl = 'smith'; out[11].impl = 'smith'; return out; })();
-const e1 = (w, r) => w * (1 + r / 30);   // same estimate the app already uses (js/wire/04-gym.js e1rm); NOT a new metric
+const e1 = (w, r) => w * (1 + r / 30);   // the estimate the app already uses (js/wire/04-gym.js e1rm); NOT a new metric
 const WEEKS = [{ w: 'Oct 5', v: 9100, s: 41 }, { w: 'Oct 12', v: 10250, s: 45 }, { w: 'Oct 19', v: 9800, s: 43 }, { w: 'Oct 26', v: 11300, s: 49 }, { w: 'Nov 2', v: 8400, s: 36 }, { w: 'Nov 9', v: 11900, s: 52 }, { w: 'Nov 16', v: 12400, s: 54 }, { w: 'Nov 23', v: 7600, s: 33, open: true }];
 const TARGET = { kcal: 2400, p: 160, c: 270, f: 70 };
-const FOOD = { today: { kcal: 1720, p: 118, c: 190, f: 52, items: 5 }, week: { kcal: 2310, p: 151, c: 262, f: 68, items: 31, days: 6 } };   // week = average of the logged days
-// RECOVERY+ style readiness for one muscle group, last 14 days (0–100), with the engine's own confidence. Synthetic.
+const FOOD = { today: { kcal: 1720, p: 118, c: 190, f: 52, items: 5 }, week: { kcal: 2310, p: 151, c: 262, f: 68, items: 31, days: 6 } };
 const REC = { chest: { conf: 'medium', pts: [52, 61, 70, 78, 84, 90, 88, 60, 66, 74, 82, 91, 55, 63] }, back: { conf: 'high', pts: [90, 84, 70, 58, 66, 76, 85, 92, 80, 64, 70, 80, 88, 93] }, quads: { conf: 'low', pts: [] } };
-// a tiny exercise log for the radar: heads share (0–100) like the app's muscle table, sets completed this week / last 4 weeks / ever
 const MU = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', biceps: 'Biceps', triceps: 'Triceps', abs: 'Abs', calves: 'Calves', adductors: 'Adductors' };
+// the sets log behind the radar and the week comparison: heads share (0–100, like the app's muscle table); sets this week / last 4 weeks / ever / last week
 const LOG = [
-  { n: 'Bench Press', mu: { chest: 70, triceps: 40, shoulders: 30 }, w: 9, m: 34, a: 210 }, { n: 'Incline Dumbbell Press', mu: { chest: 65, shoulders: 40, triceps: 25 }, w: 6, m: 22, a: 120 },
-  { n: 'Pull-Up', mu: { back: 80, biceps: 40 }, w: 6, m: 24, a: 140 }, { n: 'Barbell Row', mu: { back: 75, biceps: 30, shoulders: 15 }, w: 6, m: 20, a: 130 },
-  { n: 'Overhead Press', mu: { shoulders: 75, triceps: 35, chest: 15 }, w: 4, m: 16, a: 90 }, { n: 'Lateral Raise', mu: { shoulders: 90 }, w: 4, m: 14, a: 70 },
-  { n: 'Back Squat', mu: { quads: 70, glutes: 50, hamstrings: 20, abs: 10 }, w: 3, m: 18, a: 150 }, { n: 'Romanian Deadlift', mu: { hamstrings: 75, glutes: 50, back: 20 }, w: 0, m: 8, a: 80 },
-  { n: 'Leg Press', mu: { quads: 70, glutes: 35, adductors: 10 }, w: 0, m: 6, a: 70 }, { n: 'Biceps Curl', mu: { biceps: 90 }, w: 4, m: 16, a: 100 },
-  { n: 'Triceps Pushdown', mu: { triceps: 90 }, w: 3, m: 12, a: 80 }, { n: 'Standing Calf Raise', mu: { calves: 90 }, w: 0, m: 4, a: 40 }, { n: 'Plank', mu: { abs: 70 }, w: 2, m: 6, a: 30 }];
+  { n: 'Bench Press', mu: { chest: 70, triceps: 40, shoulders: 30 }, w: 9, m: 34, a: 210, p: 8 }, { n: 'Incline Dumbbell Press', mu: { chest: 65, shoulders: 40, triceps: 25 }, w: 6, m: 22, a: 120, p: 5 },
+  { n: 'Pull-Up', mu: { back: 80, biceps: 40 }, w: 6, m: 24, a: 140, p: 6 }, { n: 'Barbell Row', mu: { back: 75, biceps: 30, shoulders: 15 }, w: 6, m: 20, a: 130, p: 6 },
+  { n: 'Overhead Press', mu: { shoulders: 75, triceps: 35, chest: 15 }, w: 4, m: 16, a: 90, p: 5 }, { n: 'Lateral Raise', mu: { shoulders: 90 }, w: 4, m: 14, a: 70, p: 3 },
+  { n: 'Back Squat', mu: { quads: 70, glutes: 50, hamstrings: 20, abs: 10 }, w: 3, m: 18, a: 150, p: 5 }, { n: 'Romanian Deadlift', mu: { hamstrings: 75, glutes: 50, back: 20 }, w: 0, m: 8, a: 80, p: 4 },
+  { n: 'Leg Press', mu: { quads: 70, glutes: 35, adductors: 10 }, w: 0, m: 6, a: 70, p: 3 }, { n: 'Biceps Curl', mu: { biceps: 90 }, w: 4, m: 16, a: 100, p: 4 },
+  { n: 'Triceps Pushdown', mu: { triceps: 90 }, w: 3, m: 12, a: 80, p: 4 }, { n: 'Standing Calf Raise', mu: { calves: 90 }, w: 0, m: 4, a: 40, p: 2 }, { n: 'Plank', mu: { abs: 70 }, w: 2, m: 6, a: 30, p: 2 }];
 const AXES = { main8: { name: 'The 8 main muscles', keys: ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps'] },
   grp10: { name: 'The 10 muscle groups', keys: ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves'] } };
-const G10 = { biceps: 'arms', triceps: 'arms', abs: 'core' }, GN = { arms: 'Arms', core: 'Core' };
-const gName = k => GN[k] || MU[k] || k;
-const RANGE = { week: ['This Week', 'w'], '4w': ['Last 4 Weeks', 'm'], all: ['All Time', 'a'] };
-/* Radar maths (this is the real proposed calculation, on the sample log).
-   Primary sets  = each completed set counted ONCE for the muscle the exercise mainly trains (same rule as the Workouts tile today).
-   Weighted work = each completed set also counts for its helper muscles, scaled by that muscle's share in the exercise (bench: chest 70 %, triceps 40 %, shoulders 30 %). */
+const G10 = { biceps: 'arms', triceps: 'arms', abs: 'core' }, GN = { arms: 'Arms', core: 'Core' }, gName = k => GN[k] || MU[k] || k;
+const RANGE = { week: ['This Week', 'w'], lw: ['Last Week', 'p'], '4w': ['Last 4 Weeks', 'm'], all: ['All Time', 'a'] };
+/* Radar / week maths (the real proposed calculation, on the sample log).
+   Main Muscle Sets = each completed set counted ONCE for the muscle the exercise mainly trains (the rule the Workouts tile uses today).
+   Shared Credit    = each completed set also counts for its helper muscles, scaled by that muscle's share in the exercise. */
 function radar(axesKey, metric, range) {
   const keys = AXES[axesKey].keys, tot = {}, f = RANGE[range][1], map = k => axesKey === 'grp10' ? (G10[k] || k) : k;
   LOG.forEach(x => { const n = x[f]; if (!n) return; if (metric === 'prim') { const top = Object.keys(x.mu).sort((a, b) => x.mu[b] - x.mu[a])[0], k = map(top); tot[k] = (tot[k] || 0) + n; }
@@ -169,162 +227,321 @@ function radar(axesKey, metric, range) {
   const vals = keys.map(k => +(tot[k] || 0).toFixed(metric === 'prim' ? 0 : 1)), sum = vals.reduce((a, b) => a + b, 0), mx = Math.max(0, ...vals);
   return { keys, vals, sum, mx };
 }
+// body weight: 8 weeks, a weigh-in on most days (some missed), drifting down with day-to-day noise
+const WEIGH = (() => { const out = []; for (let i = 0; i < 56; i++) { if (i % 5 === 3 || i === 20) continue; const d = addD(D(2026, 9, 30), i); out.push({ d, kg: +(85.2 - i * 0.045 + (rnd() - .5) * 1.1).toFixed(1) }); }
+  out.forEach((r, i) => { const w = out.filter(q => dn(r.d) - dn(q.d) < 7 && dn(q.d) <= dn(r.d)); r.avg = +(w.reduce((a, q) => a + q.kg, 0) / w.length).toFixed(2); }); return out; })();
+// several lifts: best estimated 1RM per session, each compared with its own first session
+const LIFTS = [{ n: 'Bench Press', c: A, dash: '', e: [76, 76, 78, 79, 78, 81, 83, 82, 85, 86], off: 0 }, { n: 'Back Squat', c: 'var(--t-p)', dash: '7 4', e: [100, 104, 103, 108, 110, 112, 111, 118, 120, 123], off: 1 },
+  { n: 'Barbell Row', c: 'var(--t-c)', dash: '2 4', e: [70, 72, 72, 75, 74, 77, 79, 80, 81, 84], off: 2 }, { n: 'Overhead Press', c: 'var(--t-f)', dash: '9 3 2 3', e: [48, 48, 50, 49, 51, 52, 53, 52, 55, 56], off: 3 }];
+// food over 14 days (null = nothing logged that day)
+const FD = { kcal: [2210, 2380, null, 2500, 2290, 2130, 1980, 2410, 2350, null, 2260, 2440, 2120, 2300], p: [148, 157, null, 166, 152, 140, 131, 158, 155, null, 149, 163, 144, 151] };
+// training calendar: 12 weeks of days, Monday first
+const NAMES = ['Push Day', 'Pull Day', 'Leg Day', 'Upper Body'];
+const CAL = (() => { const out = []; const w0 = D(2026, 9, 7); for (let w = 0; w < 12; w++) for (let d = 0; d < 7; d++) { const day = addD(w0, w * 7 + d); if (day > TODAY) continue; const on = [0, 1, 3, 5].includes(d) && !(w % 5 === 4 && d === 5) && !(w === 6 && d < 2); out.push({ w, d, day, sets: on ? 11 + Math.floor(rnd() * 14) : 0, name: on ? NAMES[[0, 1, 3, 5].indexOf(d)] : '', ex: on ? 4 + Math.floor(rnd() * 3) : 0 }); } return out; })();
+const REPS = { all: { '1–5': 38, '6–10': 162, '11–15': 84, '16+': 16 }, bench: { '1–5': 14, '6–10': 58, '11–15': 6, '16+': 0 }, squat: { '1–5': 20, '6–10': 30, '11–15': 10, '16+': 0 } };
 
 /* ======================= tiny chart components (inline SVG, no library) ======================= */
-const svg = (w, h, inner, label) => `<svg class="ch" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
-const fmtD = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const svg = (w, h, inner, label, line) => `<svg class="ch"${line ? ' data-line="1"' : ''} viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
 const wrap = (title, meta, body, extra) => `<header><h3>${title}</h3>${SAMPLE}</header><div class="meta">${meta}</div>${body}${extra || ''}`;
 const emptyBox = txt => `<div class="q38empty">${txt}</div>`;
 const table = (heads, rows) => `<details class="dtw"><summary>Show As A Table</summary><table class="dt"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
 const seg = (id, opts, cur) => `<div class="p38seg" id="${id}" role="group">${opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div>`;
+const f1 = v => (+v).toFixed(1);
+
+// A smooth curve through the points that can NEVER bulge above the highest or below the lowest neighbouring value (monotone cubic, Fritsch–Carlson):
+// it looks round, but never invents a peak or a dip the data does not have. pts = [[x, y]] in drawing units, sorted by x.
+function smoothD(pts, cont) {
+  const n = pts.length, f = v => v.toFixed(1); if(!n) return '';
+  if (n < 3) return (cont ? 'L' : 'M') + pts.map(p => f(p[0]) + ' ' + f(p[1])).join(' L');
+  const h = [], d = []; for (let i = 0; i < n - 1; i++) { h.push(pts[i + 1][0] - pts[i][0] || 1e-6); d.push((pts[i + 1][1] - pts[i][1]) / h[i]); }
+  const m = [d[0]]; for (let i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2); m.push(d[n - 2]);
+  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
+  let out = (cont ? 'L' : 'M') + f(pts[0][0]) + ' ' + f(pts[0][1]);
+  for (let i = 0; i < n - 1; i++) { const x0 = pts[i][0], y0 = pts[i][1], x1 = pts[i + 1][0], y1 = pts[i + 1][1], k = h[i] / 3; out += `C${f(x0 + k)} ${f(y0 + m[i] * k)} ${f(x1 - k)} ${f(y1 - m[i + 1] * k)} ${f(x1)} ${f(y1)}`; }
+  return out;
+}
+/* lineChart: one component for every line graph. series[].pts = [{ x, y, key, aria, ex?, lo?, hi? }]. Dots are tiny (2.4); a tap anywhere near one picks the nearest (see bindLine). */
+function lineChart(o) {
+  const W = 320, H = o.H || 170, L = o.L || 34, Rr = 10, T = 12, B = 26, all = o.series.flatMap(s => s.pts), x0 = o.xr ? o.xr[0] : Math.min(...all.map(p => p.x)), x1 = o.xr ? o.xr[1] : Math.max(...all.map(p => p.x));
+  const X = x => x1 === x0 ? (L + W - Rr) / 2 : L + (W - L - Rr) * (x - x0) / (x1 - x0), Y = y => T + (H - T - B) * (1 - (y - o.yr[0]) / (o.yr[1] - o.yr[0]));
+  let g = ''; o.yTicks.forEach(v => { g += `<line class="${v === o.base ? 'base' : 'q38grid'}" x1="${L}" x2="${W - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${L - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${o.yFmt ? o.yFmt(v) : v}</text>`; });
+  if (o.unit) g += `<text x="${L}" y="8">${o.unit}</text>`;
+  (o.xTicks || []).forEach((t, i, a) => { g += `<text x="${X(t.x).toFixed(1)}" y="${H - 6}" text-anchor="${a.length > 1 && i === 0 ? 'start' : a.length > 1 && i === a.length - 1 ? 'end' : 'middle'}">${t.t}</text>`; });
+  if (o.band) { const up = o.band.map(p => [X(p.x), Y(p.hi)]), lo = o.band.map(p => [X(p.x), Y(p.lo)]).reverse(); g += `<path class="band" d="${smoothD(up)}${smoothD(lo, true)}Z"/>`; }
+  if (o.target != null) g += `<line class="tline" x1="${L}" x2="${W - Rr}" y1="${Y(o.target).toFixed(1)}" y2="${Y(o.target).toFixed(1)}"/><text x="${W - Rr}" y="${(Y(o.target) - 4).toFixed(1)}" text-anchor="end" style="fill:var(--t-text)">${o.targetLabel}</text>`;
+  let dots = '';
+  o.series.forEach((s, si) => {
+    const col = s.c || A, linePts = s.pts.filter(p => !p.ex);
+    if (s.line !== false && linePts.length > 1) { const segs = []; let cur = []; linePts.forEach((p, i) => { if (i && o.gap && p.x - linePts[i - 1].x > o.gap) { segs.push(cur); cur = []; } cur.push([X(p.x), Y(p.y)]); }); segs.push(cur);
+      segs.forEach(sg => { if (sg.length > 1) g += `<path class="q38ln" style="stroke:${col}${s.dash ? ';stroke-dasharray:' + s.dash : ''}${s.w ? ';stroke-width:' + s.w : ''}" d="${smoothD(sg)}"/>`; }); }
+    if (s.dots !== false) s.pts.forEach(p => { const sel = o.sel.has(p.key), cx = X(p.x).toFixed(1), cy = Y(p.y).toFixed(1);
+      dots += `<g class="pt${p.ex ? ' ex' : ''}${sel ? ' sel' : ''}" data-k="${esc(p.key)}" data-x="${cx}" data-y="${cy}" tabindex="0" role="button" aria-pressed="${sel}" aria-label="${esc(p.aria)}"><circle class="dot" cx="${cx}" cy="${cy}" r="${sel ? 4.6 : s.r || 2.6}" style="fill:${col}"/></g>`; });
+  });
+  return svg(W, H, g + dots, o.label, true);
+}
+// one tap handler for a whole line chart: the nearest small dot within ~24 px is toggled (so a thumb never has to hit a 5 px dot)
+function bindLine(id, redraw) {
+  const s = st[id], box = $(id), sv = box.querySelector('svg[data-line]'); if (!sv) return;
+  const flip = k => { s.sel.has(k) ? s.sel.delete(k) : s.sel.add(k); s.asked = false; redraw(); const n = [...$(id).querySelectorAll('.pt')].find(e => e.dataset.k === k); n && n.focus(); };
+  sv.onclick = e => { const r = sv.getBoundingClientRect(), k = r.width / 320; let best = null, bd = 24;
+    sv.querySelectorAll('.pt').forEach(p => { const dd = Math.hypot(e.clientX - (r.left + p.dataset.x * k), e.clientY - (r.top + p.dataset.y * k)); if (dd < bd) { bd = dd; best = p.dataset.k; } });
+    if (best) flip(best); };
+  sv.querySelectorAll('.pt').forEach(p => p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(p.dataset.k); } });
+  box.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => { s.asked = true; redraw(); });
+  box.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => { s.sel.clear(); s.asked = false; redraw(); });
+}
+// the selected dots, what the readout says, and the "Ask Coach" button. items = [{ text, packet }]
+function askUI(id, items, chart) {
+  const s = st[id];
+  if (!items.length) return `<div class="read" aria-live="polite">Tap the small dots you have questions about.</div>`;
+  const out = s.asked ? `<div class="q38out" aria-live="polite">The coach receives (the app looked these up, you typed nothing):\n${esc(JSON.stringify({ ask_about_points: chart, points: items.map(i => i.packet) }, null, 1))}</div>` : '';
+  return `<div class="read" aria-live="polite">${items.map(i => `<div>${i.text}</div>`).join('')}</div><div><button class="q38btn pri" data-ask="${id}">Ask Coach About ${items.length === 1 ? 'This Point' : items.length + ' Points'}</button><button class="q38btn" data-clear="${id}">Clear</button></div>${out}`;
+}
+function bind(redraw, s, map, id) { Object.keys(map).forEach(sid => { const el = $(sid); if (!el) return; el.querySelectorAll('button').forEach(b => b.onclick = () => { s[map[sid]] = b.dataset.v; if (s.sel instanceof Set) { s.sel.clear(); s.asked = false; } else if ('sel' in s) s.sel = null; redraw(); const again = $(sid).querySelector(`[data-v="${b.dataset.v}"]`); again && again.focus(); }); }); }
+function bindAx(id, redraw) { $(id).querySelectorAll('.ax').forEach(p => { const go = () => { st[id].sel = +p.dataset.i; redraw(); const n = $(id).querySelector(`.ax[data-i="${st[id].sel}"]`); n && n.focus(); }; p.onclick = go; p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; }); }
+const selItems = (s, byKey) => [...s.sel].map(k => byKey[k]).filter(Boolean);
+const nudge = '<div class="nudge">Coach: tap the dots you have questions about, then press Ask.</div>';
 
 /* ---- 1 · exercise strength ---- */
-function comparable() {   // the proposed comparison rule (below the chart it is written out for the owner)
-  const rows = BENCH.map(s => ({ ...s, ok: s.impl === 'bar' }));
-  if (dataMode === 'sparse') return rows.slice(-2).map(r => ({ ...r, ok: true }));
-  if (dataMode === 'none') return [];
-  const lim = { '4w': 28, '12w': 84, all: 9999 }[st.c1.range], last = rows[rows.length - 1].d;
-  return rows.filter(r => (last - r.d) / 864e5 <= lim);
-}
 function draw1() {
-  const s = st.c1, rows = comparable(), good = rows.filter(r => r.ok), ex = rows.filter(r => !r.ok);
-  const val = r => s.metric === 'top' ? r.w : e1(r.w, r.r), unit = 'kg';
-  $('m1').innerHTML = dataMode === 'none' ? 'You have not logged a Bench Press yet, so there is nothing to draw. Log one and I can show you the trend.' : dataMode === 'sparse' ? 'Only two sessions so far. That is too few to call a trend, but here they are.' : `Your top set went from <b>${good[0].w} kg</b> to <b>${good[good.length - 1].w} kg</b> over ${good.length} comparable sessions. ${ex.length ? `I left out ${ex.length} session${ex.length > 1 ? 's' : ''} done on a different setup.` : ''}`;
-  let body;
+  const s = st.c1, all = BENCH.map(r => ({ ...r, ok: r.impl === 'bar' }));
+  const rows = dataMode === 'none' ? [] : dataMode === 'sparse' ? all.slice(-2).map(r => ({ ...r, ok: true })) : all.filter(r => (all[all.length - 1].d - r.d) / 864e5 <= { '4w': 28, '12w': 84, all: 9999 }[s.range]);
+  const good = rows.filter(r => r.ok), ex = rows.filter(r => !r.ok), val = r => s.metric === 'top' ? r.w : e1(r.w, r.r);
+  $('m1').innerHTML = dataMode === 'none' ? 'You have not logged a Bench Press yet, so there is nothing to draw. Log one and I can show you the trend.' : dataMode === 'sparse' ? 'Only two sessions so far. That is too few to call a trend, but here they are.' : `Your top set went from <b>${good[0].w} kg</b> to <b>${good[good.length - 1].w} kg</b> over ${good.length} comparable sessions. ${ex.length ? `I left out ${ex.length} session${ex.length > 1 ? 's' : ''} done on a different setup.` : ''} Tap the dots you have questions about.`;
+  let body = '', items = [], by = {};
   if (!good.length) body = emptyBox('No Bench Press sessions to compare yet.<br>Finish a workout with it and this chart fills in.');
   else {
-    const W = 320, H = 170, L = 34, R = 10, T = 12, B = 26, vs = rows.map(val), stp = (Math.max(...vs) - Math.min(...vs)) > 24 ? 10 : 5, lo = Math.floor(Math.min(...vs) / stp) * stp - stp, hi = Math.ceil(Math.max(...vs) / stp) * stp + stp,
-      t0 = +rows[0].d, t1 = +rows[rows.length - 1].d || 1, X = d => rows.length < 2 ? (L + W - R) / 2 : L + (W - L - R) * ((+d - t0) / ((t1 - t0) || 1)), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-    let g = ''; for (let v = lo; v <= hi + .01; v += stp) { g += `<line class="q38grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 5}" y="${Y(v) + 3.5}" text-anchor="end">${Math.round(v)}</text>`; }
-    const path = good.map((r, i) => `${i ? 'L' : 'M'}${X(r.d).toFixed(1)} ${Y(val(r)).toFixed(1)}`).join(' ');
-    const pts = rows.map((r, i) => `<circle class="pt${r.ok ? '' : ' ex'}${s.sel === i ? ' sel' : ''}" data-i="${i}" cx="${X(r.d).toFixed(1)}" cy="${Y(val(r)).toFixed(1)}" r="5.5" tabindex="0" role="button" aria-label="${fmtD(r.d)}: ${val(r).toFixed(1)} ${unit}, ${r.r} reps${r.ok ? '' : ', not compared, different setup'}"/>`).join('');
-    const xl = [rows[0], rows[Math.floor(rows.length / 2)], rows[rows.length - 1]].filter((r, i, a) => a.indexOf(r) === i).map((r, i, a) => `<text x="${X(r.d).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 && a.length > 1 ? 'start' : i === a.length - 1 && a.length > 1 ? 'end' : 'middle'}">${fmtD(r.d)}</text>`).join('');
-    body = svg(W, H, g + `<text x="${L}" y="8" text-anchor="start">${unit}</text>` + (good.length > 1 ? `<path class="q38ln" d="${path}"/>` : '') + xl + pts, `Bench Press ${s.metric === 'top' ? 'top set weight' : 'estimated one-rep max'} in kilograms over time, ${good.length} sessions`);
+    const vs = rows.map(val), stp = (Math.max(...vs) - Math.min(...vs)) > 24 ? 10 : 5, lo = Math.floor(Math.min(...vs) / stp) * stp - stp, hi = Math.ceil(Math.max(...vs) / stp) * stp + stp, yt = []; for (let v = lo; v <= hi + .01; v += stp) yt.push(v);
+    const pts = rows.map(r => { const k = iso(r.d), t = `<b>${fmtD(r.d)}</b> · ${f1(val(r))} kg${s.metric === 'top' ? ` × ${r.r} reps` : ` (from ${r.w} × ${r.r})`} · ${r.sets} work sets${r.ok ? '' : ' · <span class="q38bad">not compared</span>: Smith machine'}`;
+      by[k] = { text: t, packet: { date: k, kg: +f1(val(r)), reps: r.r, work_sets: r.sets, compared: r.ok } }; return { x: dn(r.d), y: val(r), key: k, ex: !r.ok, aria: `${fmtD(r.d)}: ${f1(val(r))} kilograms, ${r.r} reps${r.ok ? '' : ', not compared, different setup'}` }; });
+    const mid = rows[Math.floor(rows.length / 2)];
+    body = lineChart({ series: [{ pts }], yr: [lo, hi], yTicks: yt, unit: 'kg', sel: s.sel, xTicks: [{ x: dn(rows[0].d), t: fmtD(rows[0].d) }, ...(rows.length > 2 ? [{ x: dn(mid.d), t: fmtD(mid.d) }] : []), ...(rows.length > 1 ? [{ x: dn(rows[rows.length - 1].d), t: fmtD(rows[rows.length - 1].d) }] : [])],
+      label: `Bench Press ${s.metric === 'top' ? 'top set weight' : 'estimated one-rep max'} in kilograms over time, ${good.length} sessions, smooth line` });
+    items = selItems(s, by);
   }
-  const sel = rows[s.sel], read = sel ? `<b>${fmtD(sel.d)}</b> · ${val(sel).toFixed(1)} ${unit}${s.metric === 'top' ? ` × ${sel.r} reps` : ` (from ${sel.w} × ${sel.r})`} · ${sel.sets} work sets${sel.ok ? '' : ' · <span class="q38bad">not compared</span>: Smith machine'}` : (good.length ? 'Tap a dot to see that day.' : '');
   $('c1').innerHTML = wrap('Bench Press', `Barbell · completed work sets only (no warm-ups, no skipped sets) · ${s.metric === 'top' ? 'heaviest set of the day' : 'estimated best single, the same estimate the app uses'}`,
-    seg('s1m', [['top', 'Top Set'], ['e1', 'Est. 1RM']], s.metric) + seg('s1r', [['4w', '4 Weeks'], ['12w', '12 Weeks'], ['all', 'All']], s.range) + body + `<div class="read" aria-live="polite">${read}</div>`,
-    (good.length ? table(['Date', 'kg', 'Reps', 'Used'], rows.map(r => [fmtD(r.d), val(r).toFixed(1), r.r, r.ok ? 'Yes' : 'No: different setup'])) : '') +
-    `<p class="note">Dashed dot = a session left out because it was done on a different machine or setup, so it is not a fair comparison. Weights are in kg; a "total" typed for two dumbbells is read per dumbbell, like the app already does.</p>`);
-  bind('c1', draw1, s, { s1m: 'metric', s1r: 'range' });
-  $('c1').querySelectorAll('.pt').forEach(p => { const go = () => { s.sel = +p.dataset.i; draw1(); const n = $('c1').querySelector(`.pt[data-i="${s.sel}"]`); n && n.focus(); }; p.onclick = go; p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+    seg('s1m', [['top', 'Top Set'], ['e1', 'Est. 1RM']], s.metric) + seg('s1r', [['4w', '4 Weeks'], ['12w', '12 Weeks'], ['all', 'All']], s.range) + (good.length ? nudge : '') + body + (good.length ? askUI('c1', items, 'exercise_strength') : ''),
+    (good.length ? table(['Date', 'kg', 'Reps', 'Used'], rows.map(r => [fmtD(r.d), f1(val(r)), r.r, r.ok ? 'Yes' : 'No: different setup'])) : '') +
+    `<p class="note">The curve is smooth for the eye, but it passes through your real values and never rises above your best day or dips below your worst. Dashed dot = a session left out because it was done on a different machine or setup. Weights are in kg; a "total" typed for two dumbbells is read per dumbbell, like the app already does.</p>`);
+  bind(draw1, s, { s1m: 'metric', s1r: 'range' }); bindLine('c1', draw1);
+}
+
+/* ---- 7 · several lifts, each against its own start ---- */
+function draw7() {
+  const s = st.c7, n = dataMode === 'none' ? 0 : dataMode === 'sparse' ? 2 : 10, by = {}; let body;
+  if (n < 2) body = emptyBox(n ? 'Only one session per lift so far, so there is nothing to compare yet.' : 'No lifts logged yet.');
+  else {
+    const series = LIFTS.map((l, li) => ({ c: l.c, dash: l.dash, pts: l.e.slice(0, n).map((v, i) => { const d = addD(D(2026, 9, 14), i * 7 + l.off), idx = 100 * v / l.e[0], k = l.n.split(' ')[0].toLowerCase() + ':' + iso(d);
+      by[k] = { text: `<b>${l.n}</b> · ${fmtD(d)} · ${f1(idx)} (${v} kg est. 1RM)`, packet: { exercise: l.n, date: iso(d), est_1rm_kg: v, index_vs_first: +f1(idx) } }; return { x: dn(d), y: idx, key: k, aria: `${l.n}, ${fmtD(d)}: ${f1(idx)}, where 100 is its first session` }; }) }));
+    const ys = series.flatMap(q => q.pts.map(p => p.y)), hi = Math.ceil((Math.max(...ys) + 2) / 10) * 10, lo = 96, yt = []; for (let v = 110; v <= hi; v += 10) yt.push(v);
+    const xs = series[0].pts;
+    body = `<div class="leg" aria-label="Legend">${LIFTS.map(l => `<span><svg width="26" height="8" aria-hidden="true"><line x1="0" x2="26" y1="4" y2="4" stroke="${l.c}" stroke-width="2.4" stroke-dasharray="${l.dash}"/></svg>${l.n}</span>`).join('')}</div>` +
+      lineChart({ series, yr: [lo, hi], yTicks: [100, ...yt.filter(v => v !== 100)], base: 100, sel: s.sel, yFmt: v => v, xTicks: [{ x: xs[0].x, t: fmtD(addD(D(2026, 9, 14), 0)) }, { x: xs[xs.length - 1].x, t: fmtD(addD(D(2026, 9, 14), (n - 1) * 7)) }], label: 'Four lifts, each as a number where its first session is 100, smooth lines' });
+  }
+  $('c7').innerHTML = wrap('Lift Progress, Side By Side', 'Best estimated 1RM per session · 100 = that lift\'s own first session', (n >= 2 ? nudge : '') + body + (n >= 2 ? askUI('c7', selItems(s, by), 'lift_comparison') : ''),
+    (n >= 2 ? table(['Lift', 'First', 'Latest', 'Change'], LIFTS.map(l => [l.n, l.e[0] + ' kg', l.e[n - 1] + ' kg', '+' + f1(100 * l.e[n - 1] / l.e[0] - 100) + ' %'])) : '') + `<p class="note">Each lift is only compared with itself. This is not a ranking of which lift is "better", and the numbers use the same estimate the app already has.</p>`);
+  bindLine('c7', draw7);
 }
 
 /* ---- 2 · weekly volume ---- */
 function draw2() {
-  const s = st.c2, weeks = dataMode === 'none' ? [] : dataMode === 'sparse' ? WEEKS.slice(-2) : WEEKS, key = s.metric === 'vol' ? 'v' : 's';
-  let body;
+  const s = st.c2, weeks = dataMode === 'none' ? [] : dataMode === 'sparse' ? WEEKS.slice(-2) : WEEKS, key = s.metric === 'vol' ? 'v' : 's'; let body;
   if (!weeks.length) body = emptyBox('No finished workouts yet.<br>Weekly bars appear after your first one.');
   else {
-    const W = 320, H = 160, L = 34, B = 24, T = 10, mx = Math.max(...weeks.map(w => w[key])) * 1.1, bw = Math.min(26, (W - L - 8) / weeks.length - 8), step = (W - L - 8) / weeks.length;
-    let g = ''; for (let i = 0; i <= 2; i++) { const v = mx * i / 2, y = T + (H - T - B) * (1 - i / 2); g += `<line class="q38grid" x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}"/><text x="${L - 5}" y="${y + 3.5}" text-anchor="end">${key === 'v' ? (v / 1000).toFixed(1) + 't' : Math.round(v)}</text>`; }
-    const bars = weeks.map((w, i) => { const h = (H - T - B) * w[key] / mx, x = L + step * i + (step - bw) / 2, y = H - B - h;
-      return `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Week of ${w.w}: ${key === 'v' ? w.v + ' kilograms' : w.s + ' sets'}${w.open ? ', week not finished' : ''}"><rect class="barf" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="4" opacity="${w.open ? .4 : 1}"/><rect class="q38hit" x="${(L + step * i).toFixed(1)}" y="${T}" width="${step.toFixed(1)}" height="${H - T}"/><text x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle">${w.w.replace(/^\w+ /, '')}</text></g>`; }).join('');
-    body = svg(W, H, g + bars, `Weekly ${key === 'v' ? 'training volume in kilograms' : 'completed sets'} for ${weeks.length} weeks`);
+    const W = 320, H = 160, L = 34, B = 24, T = 10, mx = Math.max(...weeks.map(w => w[key])) * 1.1, step = (W - L - 8) / weeks.length, bw = Math.min(26, step - 8); let g = '';
+    for (let i = 0; i <= 2; i++) { const v = mx * i / 2, y = T + (H - T - B) * (1 - i / 2); g += `<line class="q38grid" x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}"/><text x="${L - 5}" y="${y + 3.5}" text-anchor="end">${key === 'v' ? (v / 1000).toFixed(1) + 't' : Math.round(v)}</text>`; }
+    body = svg(W, H, g + weeks.map((w, i) => { const h = (H - T - B) * w[key] / mx, x = L + step * i + (step - bw) / 2, y = H - B - h;
+      return `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="Week of ${w.w}: ${key === 'v' ? w.v + ' kilograms' : w.s + ' sets'}${w.open ? ', week not finished' : ''}"><rect class="barf" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="4" opacity="${w.open ? .4 : 1}" ${s.sel === i ? 'style="stroke:var(--t-text);stroke-width:2"' : ''}/><rect class="q38hit" x="${(L + step * i).toFixed(1)}" y="${T}" width="${step.toFixed(1)}" height="${H - T}"/><text x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle">${w.w.replace(/^\w+ /, '')}</text></g>`; }).join(''), `Weekly ${key === 'v' ? 'training volume in kilograms' : 'completed sets'} for ${weeks.length} weeks`);
   }
   const w = weeks[s.sel], read = w ? `<b>Week of ${w.w}</b> · ${key === 'v' ? w.v.toLocaleString('en-GB') + ' kg' : w.s + ' sets'}${w.open ? ' · so far' : ''}` : (weeks.length ? 'Tap a bar to see that week.' : '');
   $('c2').innerHTML = wrap('Weekly Training', 'Monday to Sunday · completed main sets only (the same count the Workouts page already uses)', seg('s2m', [['vol', 'Volume (kg)'], ['sets', 'Sets']], s.metric) + body + `<div class="read" aria-live="polite">${read}</div>`,
     (weeks.length ? table(['Week of', 'kg', 'Sets'], weeks.map(x => [x.w + (x.open ? ' (so far)' : ''), x.v.toLocaleString('en-GB'), x.s])) : '') + `<p class="note">Volume = weight × reps added up. It is not a score and not a goal.</p>`);
-  bind('c2', draw2, s, { s2m: 'metric' });
-  $('c2').querySelectorAll('.ax').forEach(p => { const go = () => { s.sel = +p.dataset.i; draw2(); const n = $('c2').querySelector(`.ax[data-i="${s.sel}"]`); n && n.focus(); }; p.onclick = go; p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  bind(draw2, s, { s2m: 'metric' }); bindAx('c2', draw2);
+}
+
+/* ---- 9 · training calendar ---- */
+function draw9() {
+  const s = st.c9, cells = dataMode === 'none' ? [] : dataMode === 'sparse' ? CAL.filter(c => c.w >= 10) : CAL; let body;
+  if (!cells.length) body = emptyBox('No finished workouts yet.<br>The calendar fills in as you train.');
+  else {
+    const W = 320, cs = 21, gp = 3, L = 24, T = 14, wk = Math.max(...cells.map(c => c.w)) + 1, w0 = Math.min(...cells.map(c => c.w)), lvl = n => n === 0 ? 0 : n <= 12 ? 1 : n <= 18 ? 2 : 3, op = [0, .35, .65, 1]; let g = '';
+    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((t, i) => { g += `<text x="${L - 6}" y="${T + i * (cs + gp) + 15}" text-anchor="end">${t}</text>`; });
+    cells.forEach(c => { if (c.d === 0 && (c.day.getDate() <= 7)) g += `<text x="${L + (c.w - w0) * (cs + gp)}" y="9">${c.day.toLocaleDateString('en-GB', { month: 'short' })}</text>`; });
+    const i0 = cells.indexOf(cells[0]);
+    body = svg(W, T + 7 * (cs + gp), g + cells.map((c, i) => { const x = L + (c.w - w0) * (cs + gp), y = T + c.d * (cs + gp), l = lvl(c.sets);
+      return `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${fmtL(c.day)}: ${c.sets ? c.name + ', ' + c.sets + ' sets' : 'no workout'}"><rect class="cell" x="${x}" y="${y}" width="${cs}" height="${cs}" rx="5" style="fill:${l ? A : 'var(--t-track)'};fill-opacity:${l ? op[l] : 1}"/></g>`; }).join(''), `Training calendar, ${cells.filter(c => c.sets).length} workout days over ${wk - w0} weeks`);
+  }
+  const c = cells[s.sel], days = cells.filter(x => x.sets).length, read = c ? `<b>${fmtL(c.day)}</b> · ${c.sets ? `${c.name} · ${c.sets} completed sets · ${c.ex} exercises` : 'No workout'}` : (cells.length ? 'Tap a day to see it.' : '');
+  $('c9').innerHTML = wrap('Training Calendar', cells.length ? `${days} workout days in ${Math.max(...cells.map(c => c.w)) - Math.min(...cells.map(c => c.w)) + 1} weeks · completed workouts only` : 'Completed workouts only', body +
+    (cells.length ? `<div class="leg" aria-label="Legend"><span>Fewer sets</span><span><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="4" style="fill:var(--t-track)"/></svg>0</span><span><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="4" style="fill:${A};fill-opacity:.35"/></svg>1–12</span><span><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="4" style="fill:${A};fill-opacity:.65"/></svg>13–18</span><span><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="4" style="fill:${A}"/></svg>19+</span><span>More sets</span></div>` : '') + `<div class="read" aria-live="polite">${read}</div>`,
+    (cells.length ? table(['Day', 'Workout', 'Sets'], cells.filter(x => x.sets).slice(-14).map(x => [fmtL(x.day), x.name, x.sets])) + '<p class="note">The table shows the latest 14 workout days. A day with no square colour is a rest day, which is fine: this is not a streak.</p>' : ''));
+  bindAx('c9', draw9);
+}
+
+/* ---- 11 · this week against last week, by muscle group ---- */
+function draw11() {
+  const s = st.c11, empty = dataMode === 'none'; let a = radar('grp10', 'prim', 'week'), b = radar('grp10', 'prim', 'lw');
+  if (dataMode === 'sparse') { a = { ...a, vals: a.vals.map((v, i) => i === 0 ? 2 : 0) }; b = { ...b, vals: b.vals.map((v, i) => i === 0 ? 3 : 0) }; }
+  const keys = a.keys, mx = Math.max(1, ...a.vals, ...b.vals); let body;
+  if (empty || (!a.vals.some(Boolean) && !b.vals.some(Boolean))) body = emptyBox('No completed sets this week or last week.');
+  else {
+    const W = 320, rh = 32, L = 70, bw = 186;
+    body = svg(W, keys.length * rh + 4, keys.map((k, i) => { const y = i * rh + 2;
+      return `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${gName(k)}: ${a.vals[i]} sets this week, ${b.vals[i]} last week"><rect class="rowbg" x="0" y="${y}" width="${W}" height="${rh - 2}" rx="8"/><text x="4" y="${y + 19}">${gName(k)}</text><rect x="${L}" y="${y + 5}" width="${(bw * a.vals[i] / mx).toFixed(1)}" height="9" rx="4.5" class="barf"/><rect x="${L}" y="${y + 16}" width="${(bw * b.vals[i] / mx).toFixed(1)}" height="7" rx="3.5" style="fill:var(--t-muted);fill-opacity:.55"/><text x="${W - 2}" y="${y + 19}" text-anchor="end">${a.vals[i]} · ${b.vals[i]}</text></g>`; }).join(''), 'Completed sets per muscle group, this week and last week');
+  }
+  const i = s.sel, read = i != null && !empty ? `<b>${gName(keys[i])}</b> · ${a.vals[i]} sets this week · ${b.vals[i]} last week${a.vals[i] === b.vals[i] ? '' : ` (${a.vals[i] > b.vals[i] ? '+' : '−'}${Math.abs(a.vals[i] - b.vals[i])})`}` : (!empty ? 'Tap a muscle to see the numbers.' : '');
+  $('c11').innerHTML = wrap('Week Vs Last Week', 'Completed main-muscle sets · this week is not finished yet', `<div class="leg"><span><svg width="18" height="9" aria-hidden="true"><rect width="18" height="9" rx="4.5" fill="${A}"/></svg>This week so far</span><span><svg width="18" height="7" aria-hidden="true"><rect width="18" height="7" rx="3.5" style="fill:var(--t-muted);fill-opacity:.55"/></svg>Last week</span></div>` + body + `<div class="read" aria-live="polite">${read}</div>`,
+    (!empty ? table(['Muscle', 'This week', 'Last week'], keys.map((k, j) => [gName(k), a.vals[j], b.vals[j]])) : '') + `<p class="note">A lower bar this week can simply mean the week is not over. No target is drawn: how many sets you "should" do is your decision, not the chart's.</p>`);
+  bindAx('c11', draw11);
+}
+
+/* ---- 10 · rep ranges ---- */
+function draw10() {
+  const s = st.c10, d = dataMode === 'none' ? null : dataMode === 'sparse' ? { '1–5': 0, '6–10': 5, '11–15': 1, '16+': 0 } : REPS[s.ex], keys = ['1–5', '6–10', '11–15', '16+']; let body = '', tot = 0;
+  if (d) tot = keys.reduce((a, k) => a + d[k], 0);
+  if (!tot) body = emptyBox('No completed work sets yet.');
+  else {
+    const W = 320, H = 150, L = 30, B = 24, T = 10, mx = Math.max(...keys.map(k => d[k])) * 1.15, step = (W - L - 8) / 4, bw = 46; let g = '';
+    for (let i = 0; i <= 2; i++) { const v = mx * i / 2, y = T + (H - T - B) * (1 - i / 2); g += `<line class="q38grid" x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}"/><text x="${L - 5}" y="${y + 3.5}" text-anchor="end">${Math.round(v)}</text>`; }
+    body = svg(W, H, g + keys.map((k, i) => { const h = (H - T - B) * d[k] / mx, x = L + step * i + (step - bw) / 2, y = H - B - h;
+      return `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${k} reps: ${d[k]} sets, ${Math.round(100 * d[k] / tot)} percent"><rect class="barf" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="5" ${s.sel === i ? 'style="stroke:var(--t-text);stroke-width:2"' : ''}/><rect class="q38hit" x="${(L + step * i).toFixed(1)}" y="${T}" width="${step.toFixed(1)}" height="${H - T}"/><text x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle">${k}</text></g>`; }).join(''), 'Completed work sets by rep range');
+  }
+  const k = keys[s.sel], read = tot && k ? `<b>${k} reps</b> · ${d[k]} sets · ${Math.round(100 * d[k] / tot)} % of your sets` : (tot ? 'Tap a bar to see the numbers.' : '');
+  $('c10').innerHTML = wrap('Rep Ranges', `${tot} completed work sets · warm-ups, skipped sets and drop stages are not counted`, seg('s10e', [['all', 'All Lifts'], ['bench', 'Bench Press'], ['squat', 'Back Squat']], s.ex) + body + `<div class="read" aria-live="polite">${read}</div>`,
+    (tot ? table(['Reps', 'Sets', 'Share'], keys.map(x => [x, d[x], Math.round(100 * d[x] / tot) + ' %'])) : '') + `<p class="note">There is no "right" range: heavy low-rep work and lighter high-rep work do different jobs. This only shows what you have done.</p>`);
+  bind(draw10, s, { s10e: 'ex' }); bindAx('c10', draw10);
 }
 
 /* ---- 3 · nutrition vs targets ---- */
 function draw3() {
   const s = st.c3, d = s.span === 'today' ? FOOD.today : FOOD.week, none = dataMode === 'none' || (dataMode === 'sparse' && s.span === 'week');
-  const rows = [['Calories', 'kcal', d.kcal, TARGET.kcal, 'kcal', 'var(--t-accent-ink,var(--t-accent))'], ['Protein', 'p', d.p, TARGET.p, 'g', 'var(--t-p)'], ['Carbs', 'c', d.c, TARGET.c, 'g', 'var(--t-c)'], ['Fat', 'f', d.f, TARGET.f, 'g', 'var(--t-f)']];
-  let body;
+  const rows = [['Calories', d.kcal, TARGET.kcal, 'kcal', A], ['Protein', d.p, TARGET.p, 'g', 'var(--t-p)'], ['Carbs', d.c, TARGET.c, 'g', 'var(--t-c)'], ['Fat', d.f, TARGET.f, 'g', 'var(--t-f)']];
+  const status = (v, t) => { const r = v / t; return r < .9 ? 'Under' : r <= 1.1 ? 'On Target' : 'Over'; }; let body;
   if (none) body = emptyBox(dataMode === 'none' ? 'No food logged yet.<br>Log a meal and I can compare it with your targets.' : 'Only one day is logged this week, so there is no weekly average to show.');
-  else {
-    const W = 320, rh = 36;
-    body = svg(W, rows.length * rh + 4, rows.map((r, i) => { const y = i * rh + 4, mx = Math.max(r[3] * 1.25, r[2] * 1.05), w = 160, x0 = 64, bw = w * Math.min(r[2], mx) / mx, tx = x0 + w * r[3] / mx;
-      return `<g role="img" aria-label="${r[0]}: ${r[2]} of ${r[3]} ${r[4]}, ${Math.round(100 * r[2] / r[3])} percent of target"><text x="0" y="${y + 17}" style="fill:var(--t-text);font-weight:600;font-size:12px">${r[0]}</text><rect class="q38trk" x="${x0}" y="${y + 6}" width="${w}" height="16" rx="8"/><rect x="${x0}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="8" style="fill:${r[5]}"/><line class="tgt" x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${y + 2}" y2="${y + 26}"/><text x="${W}" y="${y + 18}" text-anchor="end">${r[2]} / ${r[3]} ${r[4]}</text></g>`; }).join(''), 'Calories and macros against daily targets');
-  }
+  else { const W = 320, rh = 44;
+    body = svg(W, rows.length * rh + 4, rows.map((r, i) => { const y = i * rh + 4, mx = Math.max(r[2] * 1.25, r[1] * 1.05), bw = W * Math.min(r[1], mx) / mx, tx = W * r[2] / mx, p = Math.round(100 * r[1] / r[2]);
+      return `<g role="img" aria-label="${r[0]}: ${r[1]} of ${r[2]} ${r[3]}, ${p} percent of target, ${status(r[1], r[2])}"><text x="0" y="${y + 11}" style="fill:var(--t-text);font-weight:600;font-size:12px">${r[0]}</text><text x="${W}" y="${y + 11}" text-anchor="end">${r[1]} / ${r[2]} ${r[3]} · ${p} % · ${status(r[1], r[2])}</text><rect class="q38trk" x="0" y="${y + 18}" width="${W}" height="14" rx="7"/><rect x="0" y="${y + 18}" width="${bw.toFixed(1)}" height="14" rx="7" style="fill:${r[4]}"/><line class="tgt" x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${y + 14}" y2="${y + 36}"/></g>`; }).join(''), 'Calories and macros against daily targets'); }
   $('c3').innerHTML = wrap('Food Vs Targets', s.span === 'today' ? `Today · ${FOOD.today.items} foods logged so far (the day is not over)` : `Average of ${FOOD.week.days} logged days this week`, seg('s3r', [['today', 'Today'], ['week', 'This Week']], s.span) + body,
-    (none ? '' : table(['', 'Logged', 'Target'], rows.map(r => [r[0], r[2] + ' ' + r[4], r[3] + ' ' + r[4]]))) + `<p class="note">The upright line is your target. A bar short of it is not "bad": it is just where you are right now. Only foods you logged are counted.</p>`);
-  bind('c3', draw3, s, { s3r: 'span' });
+    (none ? '' : table(['', 'Logged', 'Target', 'Status'], rows.map(r => [r[0], r[1] + ' ' + r[3], r[2] + ' ' + r[3], status(r[1], r[2])]))) + `<p class="note">The upright line is your target. Under / On Target / Over uses within 10 % either side as "on target": that 10 % is a placeholder for you to decide. A short bar is not "bad" while the day is still going. Only foods you logged are counted.</p>`);
+  bind(draw3, s, { s3r: 'span' });
+}
+
+/* ---- 12 · macro split ---- */
+function draw12() {
+  const s = st.c12, d = s.span === 'today' ? FOOD.today : FOOD.week, none = dataMode === 'none' || (dataMode === 'sparse' && s.span === 'week'), M = [['Protein', 'p', 4, 'var(--t-p)'], ['Carbs', 'c', 4, 'var(--t-c)'], ['Fat', 'f', 9, 'var(--t-f)']];
+  const split = o => { const k = M.map(m => o[m[1]] * m[2]), t = k.reduce((a, b) => a + b, 0); return k.map(v => v / t); }; let body;
+  if (none) body = emptyBox(dataMode === 'none' ? 'No food logged yet.' : 'Only one day is logged this week.');
+  else { const a = split(d), b = split(TARGET), W = 320;
+    const bar = (v, y, lab, sel) => { let x = 0; return `<text x="0" y="${y - 4}">${lab}</text>` + v.map((q, i) => { const w = W * q, r = `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${lab}: ${M[i][0]} ${Math.round(q * 100)} percent of calories"><rect class="seg2" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="26" style="fill:${M[i][3]}"/></g>`; x += w; return r; }).join(''); };
+    body = svg(W, 86, bar(a, 14, s.span === 'today' ? 'Logged today' : 'Logged, weekly average') + bar(b, 62, 'Split your targets give'), 'Share of calories from protein, carbs and fat, logged next to targets'); }
+  const i = s.sel, a2 = none ? null : split(d), b2 = none ? null : split(TARGET), read = i != null && a2 ? `<b>${M[i][0]}</b> · ${d[M[i][1]]} g · ${Math.round(a2[i] * 100)} % of calories (your targets give ${Math.round(b2[i] * 100)} %)` : (a2 ? 'Tap a colour to see the numbers.' : '');
+  $('c12').innerHTML = wrap('Calorie Split', 'Protein and carbs 4 kcal per gram, fat 9 kcal per gram', seg('s12r', [['today', 'Today'], ['week', 'This Week']], s.span) + `<div class="leg">${M.map(m => `<span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" style="fill:${m[3]}"/></svg>${m[0]}</span>`).join('')}</div>` + body + `<div class="read" aria-live="polite">${read}</div>`,
+    (a2 ? table(['', 'Logged', 'Target split'], M.map((m, j) => [m[0], Math.round(a2[j] * 100) + ' %', Math.round(b2[j] * 100) + ' %'])) : '') + `<p class="note">This is a plain count of where your logged calories came from. Neither split is "right"; the second bar is just what your own targets add up to. Alcohol and fibre are not shown.</p>`);
+  bind(draw12, s, { s12r: 'span' }); bindAx('c12', draw12);
+}
+
+/* ---- 8 · calories or protein over 14 days ---- */
+function draw8() {
+  const s = st.c8, key = s.metric, vals = FD[key], n = dataMode === 'none' ? 0 : dataMode === 'sparse' ? 3 : 14, start = 14 - n, by = {}; let body = '', logged = 0;
+  const pts = []; for (let i = start; i < 14; i++) if (vals[i] != null) { const d = addD(D(2026, 11, 9), i), k = iso(d), u = key === 'kcal' ? 'kcal' : 'g'; by[k] = { text: `<b>${fmtD(d)}</b> · ${vals[i].toLocaleString('en-GB')} ${u} (target ${TARGET[key === 'kcal' ? 'kcal' : 'p']})`, packet: { date: k, [key === 'kcal' ? 'calories' : 'protein_g']: vals[i], target: TARGET[key === 'kcal' ? 'kcal' : 'p'] } }; pts.push({ x: dn(d), y: vals[i], key: k, aria: `${fmtD(d)}: ${vals[i]} ${u}` }); }
+  logged = pts.length;
+  $('m8').innerHTML = !n ? 'Nothing is logged yet.' : n < 5 ? 'Only a few days are logged, so there is no pattern to show yet.' : `You logged ${logged} of the last ${n} days. Days with nothing logged are left blank, not counted as zero. Tap the dots you have questions about.`;
+  if (logged < 2) body = emptyBox(n ? 'Too few logged days for a line.' : 'No food logged yet.');
+  else { const yr = key === 'kcal' ? [1600, 2800] : [100, 180], yt = key === 'kcal' ? [1600, 2000, 2400, 2800] : [100, 120, 140, 160, 180];
+    body = lineChart({ series: [{ pts }], yr, yTicks: yt, unit: key === 'kcal' ? 'kcal' : 'g', sel: s.sel, gap: 1.5, target: TARGET[key === 'kcal' ? 'kcal' : 'p'], targetLabel: 'Target ' + TARGET[key === 'kcal' ? 'kcal' : 'p'], xTicks: [{ x: pts[0].x, t: fmtD(addD(D(2026, 11, 9), start)) }, { x: dn(D(2026, 11, 22)), t: fmtD(D(2026, 11, 22)) }], label: `${key === 'kcal' ? 'Calories' : 'Protein'} per logged day, smooth line with gaps for unlogged days` }); }
+  $('c8').innerHTML = wrap(key === 'kcal' ? 'Calories By Day' : 'Protein By Day', 'Foods you logged · finished days only (today is not included)', seg('s8m', [['kcal', 'Calories'], ['p', 'Protein']], s.metric) + (logged >= 2 ? nudge : '') + body + (logged >= 2 ? askUI('c8', selItems(s, by), 'nutrition_trend') : ''),
+    (logged >= 2 ? table(['Day', 'Logged'], vals.map((v, i) => [fmtD(addD(D(2026, 11, 9), i)), v == null ? 'not logged' : v]).slice(start)) : '') + `<p class="note">The dashed line is your target. The line breaks where a day has no log, so a missed day is never drawn as zero food.</p>`);
+  bind(draw8, s, { s8m: 'metric' }); bindLine('c8', draw8);
+}
+
+/* ---- 6 · body weight ---- */
+function draw6() {
+  const s = st.c6, last = WEIGH[WEIGH.length - 1].d, rows = dataMode === 'none' ? [] : dataMode === 'sparse' ? WEIGH.slice(-2) : WEIGH.filter(r => dn(last) - dn(r.d) < (s.range === '4w' ? 28 : 56)), by = {}; let body;
+  if (rows.length < 2) body = emptyBox(rows.length ? 'Only one weigh-in so far, so there is no trend yet.' : 'No weigh-ins yet.<br>Add one on the Today page and the trend appears.');
+  else {
+    const all = rows.map(r => r.kg).concat(rows.map(r => r.avg)), lo = Math.floor(Math.min(...all) - .5), hi = Math.ceil(Math.max(...all) + .5), stp = hi - lo > 4 ? 1 : .5, yt = []; for (let v = lo; v <= hi + .01; v += stp) yt.push(+v.toFixed(1));
+    const raw = rows.map(r => { const k = iso(r.d); by[k] = { text: `<b>${fmtD(r.d)}</b> · ${f1(r.kg)} kg weigh-in · 7-day average ${f1(r.avg)} kg`, packet: { date: k, weigh_in_kg: r.kg, seven_day_avg_kg: +f1(r.avg) } }; return { x: dn(r.d), y: r.kg, key: k, aria: `${fmtD(r.d)}: ${f1(r.kg)} kilograms` }; });
+    body = lineChart({ series: [{ pts: rows.map(r => ({ x: dn(r.d), y: r.avg, key: 'a' + iso(r.d) })), dots: false, w: 3 }, { pts: raw, line: false, r: 2.2, c: 'var(--t-muted)' }], yr: [lo, hi], yTicks: yt, unit: 'kg', sel: s.sel, yFmt: v => f1(v), xTicks: [{ x: dn(rows[0].d), t: fmtD(rows[0].d) }, { x: dn(rows[Math.floor(rows.length / 2)].d), t: fmtD(rows[Math.floor(rows.length / 2)].d) }, { x: dn(last), t: fmtD(last) }], label: `Body weight in kilograms over ${rows.length} weigh-ins with a smooth 7-day average line` });
+  }
+  const trend = rows.length > 1 ? rows[rows.length - 1].avg - rows[0].avg : 0;
+  $('c6').innerHTML = wrap('Body Weight', 'Your weigh-ins · line = 7-day average of the weigh-ins in the last week', seg('s6r', [['4w', '4 Weeks'], ['8w', '8 Weeks']], s.range) + (rows.length > 1 ? nudge : '') + body + (rows.length > 1 ? askUI('c6', selItems(s, by), 'body_weight') : ''),
+    (rows.length > 1 ? table(['Date', 'Weigh-in', '7-day avg'], rows.slice(-14).map(r => [fmtD(r.d), f1(r.kg) + ' kg', f1(r.avg) + ' kg'])) + `<p class="note">The average moved ${trend > 0 ? '+' : '−'}${f1(Math.abs(trend))} kg over this period. Day-to-day jumps of a kilo are normal (water, food, timing), which is why the average is the line. The table shows the latest 14 weigh-ins.</p>` : ''));
+  bind(draw6, s, { s6r: 'range' }); bindLine('c6', draw6);
 }
 
 /* ---- 4 · recovery trend ---- */
 function draw4() {
-  const s = st.c4, r = REC[s.grp], none = dataMode === 'none' || !r.pts.length || r.conf === 'low';
-  let body;
-  if (dataMode === 'sparse' && r.pts.length) r.pts = r.pts;   // unchanged: sparse is about workouts, recovery has its own confidence
+  const s = st.c4, r = REC[s.grp], none = dataMode === 'none' || !r.pts.length || r.conf === 'low', by = {}; let body;
   if (none) body = emptyBox(dataMode === 'none' ? 'RECOVERY+ has no workouts to read yet.' : 'RECOVERY+ is not confident about this muscle yet, so I will not draw a trend.<br>It needs a few more logged sessions.');
-  else {
-    const W = 320, H = 150, L = 30, B = 22, T = 10, n = r.pts.length, X = i => L + (W - L - 8) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / 100), spread = r.conf === 'medium' ? 8 : 4;
-    const top = r.pts.map((v, i) => `${X(i).toFixed(1)} ${Y(Math.min(100, v + spread)).toFixed(1)}`), bot = r.pts.map((v, i) => `${X(i).toFixed(1)} ${Y(Math.max(0, v - spread)).toFixed(1)}`).reverse();
-    let g = ''; [0, 50, 100].forEach(v => { g += `<line class="q38grid" x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 5}" y="${Y(v) + 3.5}" text-anchor="end">${v}%</text>`; });
-    body = svg(W, H, g + `<path class="band" d="M${top.join('L')}L${bot.join('L')}Z"/><path class="q38ln" d="${r.pts.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')}"/><text x="${L}" y="${H - 5}" text-anchor="start">14 days ago</text><text x="${W - 8}" y="${H - 5}" text-anchor="end">Today</text>`, `${MU[s.grp]} readiness estimate over 14 days, now ${r.pts[n - 1]} percent, confidence ${r.conf}`);
-  }
-  $('c4').innerHTML = wrap(MU[s.grp] + ' Readiness', 'RECOVERY+ estimate · 100 % = fully recovered', seg('s4g', [['chest', 'Chest'], ['back', 'Back'], ['quads', 'Quads']], s.grp) + body + (none ? '' : `<div class="read">Now about <b>${r.pts[r.pts.length - 1]} %</b> · confidence <b>${r.conf}</b></div>`),
-    `<p class="note">The shaded band is how unsure the estimate is: wider means less certain. Quads is shown as an example of a muscle RECOVERY+ cannot rate yet. The chart only shows what RECOVERY+ already produced; it does its own sums nowhere. Sleep is left out unless RECOVERY+ has it.</p>`);
-  bind('c4', draw4, s, { s4g: 'grp' });
+  else { const n = r.pts.length, sp = r.conf === 'medium' ? 8 : 4, d0 = addD(TODAY, -(n - 1));
+    const pts = r.pts.map((v, i) => { const d = addD(d0, i), k = 'r' + iso(d); by[k] = { text: `<b>${fmtD(d)}</b> · about ${v} % ready (±${sp})`, packet: { date: iso(d), muscle: MU[s.grp], readiness_pct: v, uncertainty_pct: sp, confidence: r.conf } }; return { x: i, y: v, key: k, aria: `${fmtD(d)}: about ${v} percent recovered` }; });
+    body = lineChart({ series: [{ pts }], yr: [0, 100], yTicks: [0, 50, 100], yFmt: v => v + '%', H: 150, sel: s.sel, band: pts.map(p => ({ x: p.x, lo: Math.max(0, p.y - sp), hi: Math.min(100, p.y + sp) })), xTicks: [{ x: 0, t: '14 days ago' }, { x: n - 1, t: 'Today' }], label: `${MU[s.grp]} readiness estimate over 14 days, smooth line, now ${r.pts[n - 1]} percent, confidence ${r.conf}` }); }
+  $('c4').innerHTML = wrap(MU[s.grp] + ' Readiness', 'RECOVERY+ estimate · 100 % = fully recovered', seg('s4g', [['chest', 'Chest'], ['back', 'Back'], ['quads', 'Quads']], s.grp) + (none ? '' : nudge) + body + (none ? '' : askUI('c4', selItems(s, by), 'recovery_trend') + `<div class="read">Now about <b>${r.pts[r.pts.length - 1]} %</b> · confidence <b>${r.conf}</b></div>`),
+    `<p class="note">The shaded band is how unsure the estimate is: wider means less certain. Quads is an example of a muscle RECOVERY+ cannot rate yet. The chart only shows what RECOVERY+ already produced and does no sums of its own. Sleep is left out unless RECOVERY+ has it.</p>`);
+  bind(draw4, s, { s4g: 'grp' }); bindLine('c4', draw4);
 }
 
-/* ---- 5 · spider diagram ---- */
+/* ---- 5 · spider diagram: lines only, no dots ---- */
 function draw5() {
-  const s = st.c5, empty = dataMode === 'none', sparse = dataMode === 'sparse';
-  let R = radar(s.axes, s.metric, s.range);
-  if (sparse) { R = { ...R, vals: R.vals.map((v, i) => i === 0 ? v && Math.min(v, 3) : 0), }; R.sum = R.vals.reduce((a, b) => a + b, 0); R.mx = Math.max(0, ...R.vals); }
-  const n = R.keys.length;
-  $('m5').innerHTML = empty ? 'There are no finished workouts to draw yet.' : sparse ? 'Very little is logged, so this shape means almost nothing yet.' : `Here is where your completed sets went (${RANGE[s.range][0].toLowerCase()}). Bigger does not mean better, and an even shape is not the goal. It just shows where the work went.`;
-  let body;
+  const s = st.c5, empty = dataMode === 'none', sparse = dataMode === 'sparse'; let R = radar(s.axes, s.metric, s.range);
+  if (sparse) { R = { ...R, vals: R.vals.map((v, i) => i === 0 ? v && Math.min(v, 3) : 0) }; R.sum = R.vals.reduce((a, b) => a + b, 0); R.mx = Math.max(0, ...R.vals); }
+  const n = R.keys.length; $('m5').innerHTML = empty ? 'There are no finished workouts to draw yet.' : sparse ? 'Very little is logged, so this shape means almost nothing yet.' : `Here is where your completed sets went (${RANGE[s.range][0].toLowerCase()}). Bigger does not mean better, and an even shape is not the goal. It just shows where the work went. Tap a muscle name to see its number.`;
+  let body; const unit = s.metric === 'prim' ? 'sets' : 'weighted sets', pct = v => s.scale === 'own' ? Math.round(100 * v / (R.mx || 1)) + ' % of your biggest' : Math.round(100 * v / (R.sum || 1)) + ' % of all work';
   if (empty || R.sum === 0) body = emptyBox(R.sum === 0 && !empty ? 'No completed sets in this period.' : 'Nothing logged yet.<br>The diagram draws itself from your finished workouts.');
   else {
-    const W = 320, H = 280, cx = W / 2, cy = 140, rad = 92, scale = s.scale === 'own' ? R.mx : R.sum, den = scale || 1;
-    const ang = i => -Math.PI / 2 + 2 * Math.PI * i / n, P = (i, f) => [cx + rad * f * Math.cos(ang(i)), cy + rad * f * Math.sin(ang(i))];
-    const rings = [.25, .5, .75, 1].map(f => `<polygon class="ring" points="${R.keys.map((_, i) => P(i, f).map(v => v.toFixed(1)).join(',')).join(' ')}"/>`).join('');
+    const W = 320, H = 290, cx = W / 2, cy = 146, rad = 92, den = (s.scale === 'own' ? R.mx : R.sum) || 1, ang = i => -Math.PI / 2 + 2 * Math.PI * i / n, P = (i, f) => [cx + rad * f * Math.cos(ang(i)), cy + rad * f * Math.sin(ang(i))], fv = v => Math.max(0, v / den), pp = a => a.map(v => v.toFixed(1)).join(',');
+    const rings = [.25, .5, .75, 1].map(f => `<polygon class="ring" points="${R.keys.map((_, i) => pp(P(i, f))).join(' ')}"/>`).join('');
     const spokes = R.keys.map((_, i) => { const p = P(i, 1); return `<line class="q38grid" x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}"/>`; }).join('');
-    const f = v => Math.max(0, v / den), poly = R.keys.map((_, i) => P(i, f(R.vals[i])).map(v => v.toFixed(1)).join(',')).join(' ');
-    const unit = s.metric === 'prim' ? 'sets' : 'weighted sets', pct = v => s.scale === 'own' ? Math.round(100 * v / (R.mx || 1)) + ' % of your biggest' : Math.round(100 * v / (R.sum || 1)) + ' % of all work';
-    const lab = R.keys.map((k, i) => { const p = P(i, 1.2), a = ang(i), anchor = Math.abs(Math.cos(a)) < .25 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end', v = P(i, f(R.vals[i]));
-      return `<g class="ax${s.sel === i ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${gName(k)}: ${R.vals[i]} ${unit}, ${pct(R.vals[i])}"><circle class="vtx" cx="${v[0].toFixed(1)}" cy="${v[1].toFixed(1)}" r="4"/><circle class="q38hit" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="20"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="${anchor}">${gName(k)}</text></g>`; }).join('');
+    const poly = R.keys.map((_, i) => pp(P(i, fv(R.vals[i])))).join(' ');
+    const lab = R.keys.map((k, i) => { const p = P(i, 1.2), q = P(i, 1), v = P(i, fv(R.vals[i])), a = ang(i), anchor = Math.abs(Math.cos(a)) < .25 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end', on = s.sel === i;
+      return `<g class="ax${on ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${gName(k)}: ${R.vals[i]} ${unit}, ${pct(R.vals[i])}"><line class="spk" x1="${cx}" y1="${cy}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/><line class="spkv" x1="${cx}" y1="${cy}" x2="${v[0].toFixed(1)}" y2="${v[1].toFixed(1)}"/><circle class="q38hit" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="20"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="${anchor}">${gName(k)}${on ? ' ' + R.vals[i] : ''}</text></g>`; }).join('');
     body = svg(W, H, rings + spokes + `<polygon class="poly" points="${poly}"/>` + lab, `Spider diagram of ${unit} per muscle, ${RANGE[s.range][0]}. ` + R.keys.map((k, i) => `${gName(k)} ${R.vals[i]}`).join(', '));
   }
-  const i = s.sel, read = !empty && R.sum && i != null ? `<b>${gName(R.keys[i])}</b> · ${R.vals[i]} ${s.metric === 'prim' ? 'sets' : 'weighted sets'} · ${s.scale === 'own' ? Math.round(100 * R.vals[i] / (R.mx || 1)) + ' % of your biggest muscle' : Math.round(100 * R.vals[i] / (R.sum || 1)) + ' % of all your work'}` : (!empty && R.sum ? 'Tap a muscle name to see its number.' : '');
+  const i = s.sel, read = !empty && R.sum && i != null ? `<b>${gName(R.keys[i])}</b> · ${R.vals[i]} ${unit} · ${pct(R.vals[i])}` : (!empty && R.sum ? 'Tap a muscle name to see its number.' : '');
   $('c5').innerHTML = wrap('Muscle Training Spread', `${AXES[s.axes].name} · ${RANGE[s.range][0]} · ${s.metric === 'prim' ? 'completed sets, each counted once for its main muscle' : 'completed sets, helper muscles share the credit'}`,
-    seg('s5r', [['week', 'This Week'], ['4w', '4 Weeks'], ['all', 'All Time']], s.range) + seg('s5m', [['prim', 'Main Muscle Sets'], ['wtd', 'Shared Credit']], s.metric) + seg('s5a', [['main8', '8 Muscles'], ['grp10', '10 Groups']], s.axes) + seg('s5s', [['own', 'Vs Biggest'], ['share', 'Share Of Total']], s.scale) + body + `<div class="read" aria-live="polite">${read}</div>`,
+    seg('s5r', [['week', 'This Week'], ['4w', '4 Weeks'], ['all', 'All Time']], s.range) + seg('s5m', [['prim', 'Main Muscle Sets'], ['wtd', 'Shared Credit']], s.metric) + seg('s5a', [['grp10', '10 Groups'], ['main8', '8 Muscles']], s.axes) + seg('s5s', [['own', 'Vs Biggest'], ['share', 'Share Of Total']], s.scale) + body + `<div class="read" aria-live="polite">${read}</div>`,
     (!empty && R.sum ? table(['Muscle', s.metric === 'prim' ? 'Sets' : 'Weighted', 'Share'], R.keys.map((k, j) => [gName(k), R.vals[j], Math.round(100 * R.vals[j] / R.sum) + ' %'])) : '') +
-    `<p class="note">Made only from workouts you finished: warm-ups, skipped sets and planned sets are never counted. There is no "ideal" shape drawn, because an even shape is not automatically better training.</p>`);
-  bind('c5', draw5, s, { s5r: 'range', s5m: 'metric', s5a: 'axes', s5s: 'scale' });
-  $('c5').querySelectorAll('.ax').forEach(p => { const go = () => { s.sel = +p.dataset.i; draw5(); const q = $('c5').querySelector(`.ax[data-i="${s.sel}"]`); q && q.focus(); }; p.onclick = go; p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+    `<p class="note">Lines only: the shape has no dots. Made only from workouts you finished: warm-ups, skipped sets and planned sets are never counted. No "ideal" shape is drawn, because an even shape is not automatically better training.</p>`);
+  bind(draw5, s, { s5r: 'range', s5m: 'metric', s5a: 'axes', s5s: 'scale' }); bindAx('c5', draw5);
 }
 
-function bind(card, redraw, s, map) {
-  Object.keys(map).forEach(id => { const el = $(id); if (!el) return; el.querySelectorAll('button').forEach(b => b.onclick = () => { s[map[id]] = b.dataset.v; if ('sel' in s) s.sel = null; redraw(); const again = $(id).querySelector(`[data-v="${b.dataset.v}"]`); again && again.focus(); }); });
-}
-function all() { draw1(); draw2(); draw3(); draw4(); draw5(); }
+const DRAW = [draw1, draw7, draw2, draw9, draw11, draw10, draw3, draw12, draw8, draw6, draw4, draw5];
+function all() { DRAW.forEach(f => f()); }
 
 /* ---- the request check (SIMULATED coach, REAL proposed rules) ---- */
-const CHARTS = { exercise_strength: { need: ['exId'], opt: ['metric', 'range'] }, weekly_volume: { need: [], opt: ['metric', 'weeks'] }, nutrition_vs_target: { need: [], opt: ['span'] }, recovery_trend: { need: ['group'], opt: [] }, muscle_radar: { need: [], opt: ['axes', 'metric', 'range', 'scale'] } };
+const CHARTS = { exercise_strength: { need: ['exId'], opt: ['metric', 'range', 'ask_points'] }, lift_comparison: { need: [], opt: ['range', 'ask_points'] }, weekly_volume: { need: [], opt: ['metric', 'weeks'] }, training_calendar: { need: [], opt: ['weeks'] },
+  muscle_week_compare: { need: [], opt: [] }, rep_ranges: { need: [], opt: ['exId'] }, nutrition_vs_target: { need: [], opt: ['span'] }, macro_split: { need: [], opt: ['span'] }, nutrition_trend: { need: [], opt: ['metric', 'days', 'ask_points'] },
+  body_weight: { need: [], opt: ['range', 'ask_points'] }, recovery_trend: { need: ['group'], opt: ['ask_points'] }, muscle_radar: { need: [], opt: ['axes', 'metric', 'range', 'scale'] } };
 function check(req) {
-  const def = CHARTS[req.chart]; if (!def) return { ok: false, why: `Unknown chart "${req.chart}". The app only draws the five listed charts.` };
+  const def = CHARTS[req.chart]; if (!def) return { ok: false, why: `Unknown chart "${req.chart}". The app only draws the ${Object.keys(CHARTS).length} listed charts.` };
   const bad = Object.keys(req).filter(k => k !== 'chart' && !def.need.includes(k) && !def.opt.includes(k)); if (bad.length) return { ok: false, why: `Rejected: "${bad.join('", "')}" is not something a coach may send. The coach cannot supply data, only a chart name and filters. Nothing was drawn.` };
+  if ('ask_points' in req && !(Array.isArray(req.ask_points) && req.ask_points.every(p => typeof p === 'string' && /^[a-z]*:?\d{4}-\d{2}-\d{2}$/.test(p)))) return { ok: false, why: 'Rejected: ask_points may only be point ids (dates) the user tapped, never numbers. The app looks the values up itself.' };
   const miss = def.need.filter(k => !(k in req)); if (miss.length) return { ok: false, why: `Missing "${miss.join('", "')}". The app would ask the coach which one.` };
-  return { ok: true, why: 'Accepted. The app now reads your finished workouts itself and draws the chart. If there is not enough data it draws the "not enough yet" card instead.' };
+  return { ok: true, why: 'Accepted. The app now reads your finished workouts and logs itself and draws the chart. If there is not enough data it draws the "not enough yet" card instead.' };
 }
 function showReq(req) { const r = check(req); $('reqOut').innerHTML = esc(JSON.stringify(req, null, 1)) + '\n\n→ ' + (r.ok ? '<span class="good">' : '<span class="q38bad">') + esc(r.why) + '</span>'; }
-$('bOk').onclick = () => showReq({ chart: 'exercise_strength', exId: 'bench_press', metric: 'top', range: '12w' });
+$('bOk').onclick = () => showReq({ chart: 'exercise_strength', exId: 'bench_press', metric: 'top', range: '12w', ask_points: ['2026-10-21'] });
 $('bBad').onclick = () => showReq({ chart: 'exercise_strength', exId: 'bench_press', points: [[1, 60], [2, 80], [3, 110]] });
 $('bBad2').onclick = () => showReq({ chart: 'body_fat_forecast' });
+$('bBad3').onclick = () => showReq({ chart: 'body_weight', ask_points: [83.4, 82.9] });
 
 /* ---- owner questions ---- */
 $('qs').innerHTML = `<b>Nothing here goes into the app until you answer these.</b><ul>
-<li><b>Strength line:</b> plot the <i>heaviest set</i> (plain fact) or the <i>estimated best single</i> (the same estimate the app already uses, but you asked earlier not to pick a new strength score without you)? This mock-up lets you flip between them.</li>
-<li><b>Fair comparison:</b> OK to leave out sessions done on a different machine or setup (shown as dashed dots), and to compare only the same exercise?</li>
-<li><b>Spider diagram, what each point means:</b> main-muscle sets (one set = one count, like the Workouts page now) or shared credit (a bench set also counts for triceps and shoulders)?</li>
-<li><b>Spider diagram, which muscles:</b> the 8 main muscles, or the 10 groups (arms and core combined)?</li>
-<li><b>Spider diagram, size of the shape:</b> compared with your own biggest muscle, or as a share of all your work? Should there be a fixed range instead (e.g. 0 to 20 sets)?</li>
-<li><b>Time period:</b> this week, 4 weeks, all time: keep all three?</li>
-<li><b>Recovery chart:</b> show it only when RECOVERY+ is confident (as drawn)?</li>
-<li><b>Food chart:</b> OK that it only counts what you logged and says so?</li>
+<li><b>Which of the 12 charts do you want?</b> Keep, drop or change any. Every one is only drawn from your own logged data.</li>
+<li><b>Curved lines:</b> OK that the curve is smooth but never rises above your best day or dips below your worst (so it cannot invent a peak)?</li>
+<li><b>Tappable dots:</b> OK that you can pick several dots and press Ask Coach, and the coach then receives those exact points (looked up by the app)?</li>
+<li><b>Spider diagram:</b> now the 10 groups come first, lines only. Keep the faint fill inside the shape, or lines with no fill at all? Main-muscle sets or shared credit? Compared with your biggest muscle, a share of the total, or a fixed range such as 0 to 20 sets?</li>
+<li><b>Targets:</b> for the food bars I added Under / On Target / Over, with "on target" meaning within 10 % either side. Is that what you meant by targets, and is 10 % right? Or did you mean strength or training targets (for example a goal weight on a lift)? Tell me which and I will add them.</li>
+<li><b>Strength line:</b> heaviest set (plain fact) or estimated best single (the app's existing estimate)? You asked earlier not to pick a new strength score without you.</li>
+<li><b>Fair comparison:</b> compare only the same exercise on the same setup, leaving other sessions out (dashed dots)?</li>
+<li><b>Recovery chart:</b> only when RECOVERY+ is confident (as drawn)?</li>
 <li><b>When a coach may draw a chart on its own:</b> only when you ask, or also when it clearly helps the answer (never decoration)?</li></ul>`;
 
-/* ---- look + data switches ---- */
+/* ---- jump list + look + data switches ---- */
+$('jump').innerHTML = [['h1', 'Strength'], ['h7', 'Lifts'], ['h2', 'Volume'], ['h9', 'Calendar'], ['h11', 'Week Vs Week'], ['h10', 'Reps'], ['h3', 'Targets'], ['h12', 'Calorie Split'], ['h8', 'Food Trend'], ['h6', 'Body Weight'], ['h4', 'Recovery'], ['h5', 'Spider']].map(x => `<a href="#${x[0]}">${x[1]}</a>`).join('');
 function seg2(id, set) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.v); $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }); }
-seg2('segTheme', v => { theme = v; document.documentElement.setAttribute('data-theme', v); });
-seg2('segData', v => { dataMode = v; Object.values(st).forEach(s => { if ('sel' in s) s.sel = null; }); all(); });
+seg2('segTheme', v => document.documentElement.setAttribute('data-theme', v));
+seg2('segData', v => { dataMode = v; Object.values(st).forEach(s => { if (s.sel instanceof Set) { s.sel.clear(); s.asked = false; } else if ('sel' in s) s.sel = null; }); all(); });
 all();
 </script>
 </body>
