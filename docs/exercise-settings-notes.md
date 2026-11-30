@@ -3,6 +3,10 @@
 Working notes from the mockup sessions. This file is the list to build from; the mockup alone is not enough.
 Mockup (private artifact, may be re-published): https://claude.ai/artifact/WVYkJC1aK1PjCKbFGgCPqZ
 Mockup source is generated from the app's own CSS and card markup (`css/*.css`, `docs/prototypes/17-exercise-card-settings.html`, `cardHtml()` in `js/gym.js`), so spacing and classes match the real card.
+Mockup source (so it can be rebuilt or compared one-to-one, not only looked at): `docs/prototypes/exercise-card-mockup/` (generator + card script + live workout script + README). Run `node docs/prototypes/exercise-card-mockup/gen.js <output folder>`.
+
+Contents: A Exercise Settings screen, B Set Markers / Sounds / Unilateral / Kg Step, C Card layout (C2 live card, C3 demo behaviour, C4 micro adjustments, C5 finish / reopen animation incl. build traps, C5b long-press card, C6 set memory), D must not change, E Food Library (not started), H Live Workout board (mock of the whole session), G Machine Position window (own mockup).
+Build order suggestion: (1) card layout + opaque boxes + grey / colour rule (C, C4), (2) Half Reps / Negatives / RIR pills and the tall tick (C), (3) set memory in the pills and markers (C6), (4) finish / reopen animation (C5), (5) Exercise Settings screen with the preview built from the SAME card function (A, B), (6) Kg Step and machine icon settings after the owner OK, (7) Machine Position window (G). Every step: failing test first for saved-data changes, `node tools/check.js --boot --strict`, module-map row update.
 Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message wins if two notes disagree.
 
 ## A. Exercise Settings screen (replaces today's list of 5 sub-pages + "Settings Set Individually" switch + first-time question)
@@ -103,3 +107,10 @@ What the redesign must do with it (build, do not drop):
 
 ## E. Not started: Food Library tabs
 Rough mockup exists on the first artifact page (pill strip with counts, or icon tab bar). The owner has not given direction yet. Do not build.
+
+## H. Live Workout board (second tab of the mockup: a whole live session around the new card)
+Purpose: the owner can use the card inside a real-feeling workout. Settings made in the Exercise Settings tab show up in the live card (the gear on the card jumps to Exercise Settings for that exercise, the back arrow returns to the workout).
+What is COPIED from the app (rebuild from the real code, do not redraw): the dock card (`.sesdock`: seven-segment total clock, workout name with page dots, Gym Coach button, Discard, End Workout), the "Swipe For Next Exercise" tip, the rest bracket after a ticked set (burning fuse line, hourglass, seven-segment countdown, minus 15 / plus 15 / Skip; `restBracket()`, `restFit()`, `restLoop()`), the bell when the rest ends (only if Workout Sounds is on), the rest folding away after the bell.
+What is MOCK ONLY (placeholder, the real screens exist or are separate): the Add Exercise picker (real one is `js/expick.js`), exercise info sheet, Form video sheet, Swap sheet (real: `openSwap()`), Gym Coach reply, End Workout summary, "Rest: 20 s / 90 s" demo switch (real rest comes from the exercise, 60 s for warm-ups).
+Behaviour in the mockup: three exercises (Bench Press with set memory, Overhead Press, Incline Dumbbell Press with a Left / Right pair), swipe up / down on the title or tap the tip to go to the next / earlier exercise, the last page is Add Exercise, tapping a name opens its info, Form and Swap pills open their sheets, Machine / Rank / Attempt icons show a one-line hint, Discard and End Workout ask first, sets and the clock keep running.
+Real app differences to keep in mind: the real session scrolls all cards in one vertical snap list (`#sesBody`), the last page is an invisible landing spot (`visibility:hidden`) and Add Exercise is reached from the bottom card; the mock shows one card at a time and makes the last page visible. Per-exercise state in the mock (`W.items[]`) maps to `active.exercises[]`.
