@@ -243,3 +243,6 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 ## H17 — Machine Position and Attachment icons always visible in Exercise Settings (newest)
 - In Exercise Settings the card preview ALWAYS shows both icons (Machine Position and Attachment) left of the gear, whatever the equipment, so each can be tapped grey = switched off for every exercise (they are global switches).
 - In the Live Workout card the equipment rule (H7) still decides which icon shows.
+
+## H18 — Kg / Reps turn faint green on a finished set (newest)
+- On a finished set the "Kg" and "Reps" words turn the finished-set green at about 65% strength (faint green), not grey. Unfinished sets keep them grey.

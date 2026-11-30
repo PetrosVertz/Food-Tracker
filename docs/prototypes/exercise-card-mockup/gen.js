@@ -202,6 +202,7 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 /* no Set / Kg / Reps header any more: the units sit inside the boxes, only the top blur remains */
 #sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px}
 #sesBody .gymsbox .fld input{flex:none!important;width:auto!important;field-sizing:content;min-width:1ch;height:auto;text-align:center}
+#sesBody .setrow.done .gymsbox .un{color:var(--t-done);opacity:.65}
 #sesBody .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1}
 .slf.top::before{top:0;background:linear-gradient(color-mix(in srgb,var(--t-card) 82%,transparent),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .slf.bot{bottom:0;margin-top:-8px}
