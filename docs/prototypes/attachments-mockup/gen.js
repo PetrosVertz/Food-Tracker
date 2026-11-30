@@ -31,6 +31,10 @@ main{max-width:430px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0
 .detail h3{margin:0;font-size:16px}
 .detail .big{height:96px;border-radius:14px;background:linear-gradient(160deg,var(--t-card2),var(--t-sel));display:grid;place-items:center;color:var(--t-muted);position:relative}
 .detail .big small{position:absolute;left:8px;bottom:5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.detail .big{perspective:420px}
+.spin{display:grid;place-items:center;animation:spin3d 5s linear infinite;transform-style:preserve-3d;color:var(--t-text)}
+@keyframes spin3d{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .detail .hits{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-muted);font-weight:700}
 .mus{display:grid;gap:3px}
 .mus span{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
@@ -54,7 +58,7 @@ const body = `
   <div class="idcard" id="idcard"></div>
   <div class="cap">Pick Your Attachment<small>Tap one to see which muscles it works more</small></div>
   <div class="grid" id="grid"></div>
-  <p class="note">Pictures and muscle numbers are placeholders for now.</p>
+  <p class="note">Icons, the spinning 3D model and the muscle numbers are placeholders for now.</p>
   <details class="democtl"><summary>Mockup Controls</summary><div class="r" id="exSel"></div><div class="r"><button id="clearAll" type="button">Clear The Choice</button></div></details>
 </main>
 <div class="toast2" id="toast" role="status"></div>`;
@@ -82,9 +86,9 @@ const seat = icn('<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V
 let cur = 'push', open = null; const chosen = {};   // chosen[exercise] = attachment key
 function head(){ const E = EXS[cur], ch = ATT.find(a => a.k === chosen[cur]);
   $('idcard').innerHTML = '<span class="idic">' + seat + '</span><div class="idtx"><span class="idname">' + esc(E.n) + '</span><span class="idmeta"><span style="color:' + gymInk('#4dd0e1') + '">Cable</span> <span style="color:var(--t-muted)">\\u00b7</span> <span style="color:' + gymInk(E.mc) + '">' + E.m + '</span></span></div><div class="cur">' + (ch ? 'Using<b>' + esc(ch.n) + '</b>' : 'Nothing picked yet') + '</div>'; }
-function tile(a){ const sel = chosen[cur] === a.k; return '<button type="button" class="tile' + (sel ? ' sel' : '') + (open === a.k ? ' open' : '') + '" data-a="' + a.k + '" data-key="' + a.k + '" style="--r:0"><span class="pic">' + icn(a.ic, 46) + '<small>Photo</small></span><span class="nm"><span>' + esc(a.n) + '</span>' + (sel ? '<span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>' : '') + '</span></button>'; }
+function tile(a){ const sel = chosen[cur] === a.k; return '<button type="button" class="tile' + (sel ? ' sel' : '') + (open === a.k ? ' open' : '') + '" data-a="' + a.k + '" data-key="' + a.k + '" style="--r:0"><span class="pic">' + icn(a.ic, 46) + '<small>Icon</small></span><span class="nm"><span>' + esc(a.n) + '</span>' + (sel ? '<span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>' : '') + '</span></button>'; }
 function detail(a){ const sel = chosen[cur] === a.k;
-  return '<div class="detail" data-key="detail"><h3>' + esc(a.n) + '</h3><div class="big">' + icn(a.ic, 56) + '<small>Photo</small></div><div class="hits">Works more</div>' + a.hits.map(h => '<div class="mus"><span><b style="color:' + gymInk(MC[h[0]] || '#8b949c') + '">' + h[0] + '</b><em style="font-style:normal;color:var(--t-muted)">' + h[1] + '%</em></span><i><u style="width:' + h[1] + '%;background:' + (MC[h[0]] || '#8b949c') + '"></u></i></div>').join('') + '<button type="button" class="use' + (sel ? ' off' : '') + '" data-use="' + a.k + '">' + (sel ? 'Remove' : 'Use This') + '</button></div>'; }
+  return '<div class="detail" data-key="detail"><h3>' + esc(a.n) + '</h3><div class="big"><span class="spin">' + icn(a.ic, 60) + '</span><small>3D spin from Blender</small></div><div class="hits">Works more</div>' + a.hits.map(h => '<div class="mus"><span><b style="color:' + gymInk(MC[h[0]] || '#8b949c') + '">' + h[0] + '</b><em style="font-style:normal;color:var(--t-muted)">' + h[1] + '%</em></span><i><u style="width:' + h[1] + '%;background:' + (MC[h[0]] || '#8b949c') + '"></u></i></div>').join('') + '<button type="button" class="use' + (sel ? ' off' : '') + '" data-use="' + a.k + '">' + (sel ? 'Remove' : 'Use This') + '</button></div>'; }
 function draw(animate){
   const g = $('grid'), before = {}; g.querySelectorAll('[data-key]').forEach(e => { before[e.dataset.key] = e.getBoundingClientRect(); });
   head();
