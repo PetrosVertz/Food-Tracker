@@ -1020,13 +1020,17 @@ const hourglass = (cls, size, delay) => `<svg class="${cls}" width="${size}" hei
 // 0.7.9.1: a ticked set shows only the finished row; the values stay saved on the set (recovery, Gym Coach and AI.knows read them). Reopen the set to edit them.
 function extrasHtml(s, j, id, d){ const G = gx(); if(!(gOn('half', id) || gOn('neg', id) || gOn('rir', id)) || s.type === 'W' || s.done) return '';
   // Refinements #9: a remembered (or carried-over) value not typed yet shows as a grey draft (class mem); ticking keeps it, tapping it confirms or clears it
-  const dv = k => sxDraft(s, d, k);
-  // 0.7.10.4: half reps / negatives are buttons under the kg and reps columns; tapping one opens the scroll wheel (openSx). Same fields as before: s.hr, s.ng
-  // compact brackets in the kg / reps style, right under their own box: [title value]; tap = the 0–30 wheel, Arrow Up / Down = ±1 (wire/04)
-  const num = (k, lbl, v, col) => { const g = !(v > 0) && dv(k) > 0 ? dv(k) : 0;
-    return `<div class="sxn" style="grid-column:${col}"><button type="button" class="sxb${v > 0 ? '' : g ? ' zero mem' : ' zero'}" data-sxpick="${k}" aria-label="${esc(lbl)}: ${v > 0 ? v : g ? esc(t('setMemL', { v: g })) : 0}"><span>${lbl}</span><b>${v > 0 ? v : g || 0}</b></button></div>`; };
-  const rd = dv('rir');
-  return `<div class="setx${s.drop ? " drop" : ""}" data-sxrow="${j}">${gOn('half', id) ? num('hr', t('sxHalf'), s.hr, 2) : ''}${gOn('neg', id) ? num('ng', t('sxNeg'), s.ng, 3) : ''}${gOn('rir', id) ? `<div class="sxr" role="group" aria-label="${t('rirL')}"><span>${t('rirL')}</span>${[0, 1, 2, 3, 4, 5].map(k => `<button data-rir="${k}" class="${s.rir === k ? 'on' : rd === k ? 'mem' : ''}" aria-pressed="${s.rir === k}"${rd === k ? ` aria-label="${esc(t('setMemL', { v: k }))}"` : ''}>${k}</button>`).join('')}</div>` : ''}</div>`; }
+  const dv = k => sxDraft(s, d, k), hn = gOn('half', id) || gOn('neg', id), rr = gOn('rir', id);
+  // card redesign (owner notes C, C4, H15): Half Reps under Kg and Negatives under Reps as 34px pills: [-] number label [+]; the number is grey until you set it, then theme colour.
+  // Tapping the number still opens the 0-30 scroll wheel (openSx); Arrow Up / Down = +-1 (wire/04). Same fields as before: s.hr, s.ng
+  const num = (k, lbl, v, col) => { const g = !(v > 0) && dv(k) > 0 ? dv(k) : 0, st = v > 0 ? '' : g ? ' zero mem' : ' zero';
+    return `<div class="sxb hn${st}" role="group" aria-label="${esc(lbl)}" style="grid-column:${col};grid-row:2"><button type="button" class="pm" data-sxstep="${k}" data-d="-1" aria-label="${t('gMinusL')} ${esc(lbl)}">${svgIcon('minus', 13, 2.6)}</button><button type="button" class="pl${st}" data-sxpick="${k}" aria-label="${esc(lbl)}: ${v > 0 ? v : g ? esc(t('setMemL', { v: g })) : 0}"><b class="${v > 0 ? 'nz' : ''}">${v > 0 ? v : g || 0}</b><span class="pt">${lbl}</span></button><button type="button" class="pm" data-sxstep="${k}" data-d="1" aria-label="${t('gPlusL')} ${esc(lbl)}">${svgIcon('plus', 13, 2.6)}</button></div>`; };
+  // RIR: one slim pill the width of both boxes, a marker you tap or slide (the shared drag helper, wire/04); grey at 0 / untouched, theme colour above 0
+  const rd = dv('rir'), rv = s.rir != null ? s.rir : rd != null ? rd : 0, rz = !(s.rir > 0);
+  const rir = rr ? `<div class="rirp" role="group" aria-label="${t('rirL')}" style="grid-column:2 / 4;grid-row:${hn ? 3 : 2}"><span class="rl">${t('rirL')}</span><div class="rtrack${rz ? ' z' : ''}" style="--ri:${rv}"><i class="rknob"></i>${[0, 1, 2, 3, 4, 5].map(k => `<button type="button" data-rir="${k}" class="rn${s.rir === k ? ' on' : rd === k && s.rir == null ? ' mem' : ''}${rv === k ? ' at' : ''}" aria-pressed="${s.rir === k}"${rd === k && s.rir == null ? ` aria-label="${esc(t('setMemL', { v: k }))}"` : ''}>${k}</button>`).join('')}</div></div>` : '';
+  return `<div class="setx${s.drop ? " drop" : ""}" data-sxrow="${j}">${gOn('half', id) ? num('hr', t('sxHalf'), s.hr, 2) : ''}${gOn('neg', id) ? num('ng', t('sxNeg'), s.ng, 3) : ''}${rir}</div>`; }
+// how many grid rows a set's block uses (kg / reps, then Half Reps / Negatives, then RIR): the tall tick spans them all
+const extrasRows = (s, id) => s.type === 'W' || s.done ? 1 : 1 + ((gOn('half', id) || gOn('neg', id)) ? 1 : 0) + (gOn('rir', id) ? 1 : 0);
 
 // the 0–30 scroll wheel for half reps / negatives (the same .wheel as the shopping count wheel; its rows are 30 px)
 let SX = null;
@@ -1105,14 +1109,14 @@ function cardHtml(x, i){
     const restHere = REST && REST.xi === i && REST.si === j, holdOn = HOLDRUN && HOLDRUN.xi === i ? HOLDRUN.si : -1;
     if(card) return cardioRow(x, s, j) + (restHere ? restBracket() : '');
     const jm = jointOn(x) && s.side && !s.skip ? Lat.mate(x, j) : -1, merge = jm === j + 1 && s.side === 'L' && !x.sets[jm].skip, mate = jm === j - 1 && s.side === 'R' && !x.sets[jm].skip;   // 0.7.9.1: one tall tick spans the L and R rows
-    const xtra = extrasHtml(s, j, x.exId, drafts[j]);   // Refinements: half reps / negatives sit right under their own hand's set, also with one tick for both hands
+    const xtra = extrasHtml(s, j, x.exId, drafts[j]), inRow = !!xtra && !s.side && !s.skip, span = inRow ? extrasRows(s, x.exId) : 1;   // one grid per set: the pills sit under the boxes and the tick grows beside them (owner C)   // Refinements: half reps / negatives sit right under their own hand's set, also with one tick for both hands
     // a finished set older than the newest finished one may be drawn compact when the card is at its height limit (.exc.capped); reopened rows stay full (SET_OPEN: screen state only, never saved)
     const old = s.done && j < lastDone && !SET_OPEN.has(s) ? ' old' : '';
     const sk = !!s.skip, offBtns = '';   // 0.8: no Left Only / Right Only chooser; the L | R pill is a plain on / off switch
     const bothBtn = sk ? `<div class="onesd"><button type="button" data-skip data-j="${j}">${t('bothSides')}</button></div>` : '';   // a side skipped before 0.8 can still be brought back
-    return `<div class="setrow t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">
+    return `<div class="setrow${inRow ? ' setblk' : ''} t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">
         <button class="snum ${ty === 'N' ? 'tn' : 'tb'}" data-type aria-label="${s.drop ? t(s.fd ? 'fdToD' : 'dToFd') : t('tapNum')}"${s.drop ? ` aria-pressed="${!!s.fd}"` : ''}>${lbl}</button>${box('w')}${atOn(x) && s.type !== 'W' ? '' : holdOn === j ? holdBox() : box('r')}
-        <button class="sok" data-ok aria-label="${s.done ? t('setDoneL') : t('markDoneL')}"${sk ? ' disabled' : ''}>${ICO_TICK}</button></div>` + (sk ? '' : xtra) + offBtns + bothBtn +
+        <button class="sok${inRow && span > 1 ? ' tall' : ''}" data-ok aria-label="${s.done ? t('setDoneL') : t('markDoneL')}"${sk ? ' disabled' : ''}${inRow && span > 1 ? ` style="grid-column:4;grid-row:1 / span ${span}"` : ''}>${ICO_TICK}</button>${inRow ? xtra : ''}</div>` + (sk || inRow ? '' : xtra) + offBtns + bothBtn +
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${jointOn(x) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}

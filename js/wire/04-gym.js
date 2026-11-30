@@ -104,11 +104,28 @@ $('sesBody').addEventListener('input', e => {
 // 0.7.10.4: half reps / negatives are picked on the scroll wheel (openSx in gym.js), not typed
 $('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-sxpick]'); if(!b) return; const x = exAt(b), row = b.closest('[data-sxrow]'); if(!x || !row) return; Phone.haptic(); openSx(x, +row.dataset.sxrow, b.dataset.sxpick); });
 // keyboard: Arrow Up / Down step half reps / negatives by one (0–30, 0 = none, same fields as the wheel), focus stays on the bracket
+// one step up or down for half reps / negatives (0-30, 0 = none); a grey remembered value is the starting point. Returns false when nothing changed
+function sxStep(x, j, k, d){ const s = x && x.sets[j]; if(!s) return false;
+  const base = +s[k] > 0 ? +s[k] : +sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k) || 0;
+  const v = Math.max(0, Math.min(30, base + d)); if(v === (+s[k] || 0) && v > 0) return false; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } saveG('act'); renderSession(); return true; }
 $('sesBody').addEventListener('keydown', e => { if(e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; const b = e.target.closest('[data-sxpick]'); if(!b) return;
-  const x = exAt(b), row = b.closest('[data-sxrow]'), j = row ? +row.dataset.sxrow : -1, s = x && x.sets[j], k = b.dataset.sxpick; if(!s) return; e.preventDefault();
-  const base = +s[k] > 0 ? +s[k] : +sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k) || 0;   // a grey remembered value is the starting point
-  const v = Math.max(0, Math.min(30, base + (e.key === 'ArrowUp' ? 1 : -1))); if(v === (+s[k] || 0) && v > 0) return; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } saveG('act'); renderSession();
+  const x = exAt(b), row = b.closest('[data-sxrow]'), j = row ? +row.dataset.sxrow : -1, k = b.dataset.sxpick; if(!x || !x.sets[j]) return; e.preventDefault();
+  if(!sxStep(x, j, k, e.key === 'ArrowUp' ? 1 : -1)) return;
   const xi = active.exercises.indexOf(x), nb = document.querySelector(`#sesBody .exc[data-x="${xi}"] [data-sxrow="${j}"] [data-sxpick="${k}"]`); if(nb) nb.focus(); });
+// the - / + inside the Half Reps and Negatives pills (owner C4)
+$('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-sxstep]'); if(!b) return; const x = exAt(b), row = b.closest('[data-sxrow]'); if(!x || !row) return;
+  Phone.haptic(); sxStep(x, +row.dataset.sxrow, b.dataset.sxstep, +b.dataset.d); });
+// RIR marker: tap a number, or slide the marker with the finger (shared drag helper: 1:1 with transform only, springs to the nearest number on release)
+let RIRD = null;
+const rirAt = (x, t) => Math.max(0, Math.min(5, Math.floor((x - t.l) / t.w * 6)));
+function rirSet(rx, j, n, tap){ const s = rx && rx.sets[j]; if(!s) return; if(tap && s.rir === n){ delete s.rir; sxDismiss(s, 'rir'); } else s.rir = n; saveG('act'); }   // RIR 0 is a real answer (no reps left), not "none"; tapping the chosen number again clears it
+dragger($('sesBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.rtrack'),
+  start: st => { const tk = st.it, r = tk.getBoundingClientRect(), k = tk.querySelector('.rknob'), kr = k.getBoundingClientRect(), row = tk.closest('[data-sxrow]');
+    RIRD = { tk, k, l: r.left, w: r.width, k0: kr.left - r.left, x: exAt(tk), j: row ? +row.dataset.sxrow : -1, n: -1 }; tk.classList.add('drag'); },
+  move: st => { const d = RIRD; if(!d) return; const kw = d.w / 6, px = Math.max(0, Math.min(d.w - kw, d.k0 + st.dx)); d.k.style.transform = `translateX(${px}px)`;
+    const n = rirAt(d.l + px + kw / 2, d); if(n !== d.n){ d.n = n; d.tk.style.setProperty('--ri', n); d.tk.classList.toggle('z', n === 0); d.tk.querySelectorAll('.rn').forEach(b => b.classList.toggle('at', +b.dataset.rir === n)); Phone.vibrate(5); } },
+  end: () => { const d = RIRD; RIRD = null; if(!d) return; d.tk.classList.remove('drag'); d.k.style.transform = '';   // the CSS transition springs it from where the finger let go to the number
+    if(d.n >= 0) rirSet(d.x, d.j, d.n); setTimeout(() => { if(active) renderSession(); }, 320); } });
 $('sxWheel').addEventListener('scroll', e => { const w = e.target; if(!SX || !w._set) return; const n = Math.max(0, Math.min(30, Math.round(w.scrollTop / 30)));
   if(n !== (SX.v || 0)){ SX.v = n; Phone.vibrate(5); w.querySelectorAll('[data-wn]').forEach(d => d.classList.toggle('on', +d.dataset.wn === n)); } });
 $('sxWheel').addEventListener('click', e => { const d = e.target.closest('[data-wn]'); if(d) $('sxWheel').scrollTo({ top: +d.dataset.wn * 30, behavior: 'smooth' }); });
@@ -126,7 +143,7 @@ $('sesBody').addEventListener('click', e => {
   const nab = e.target.closest('[data-rankna]'); if(nab){ Phone.haptic(); return showRankNa(nab); }
   // tiers need body weight + sex: open Settings › Body on top of the workout; after Save the cards redraw with their tier
   if(e.target.closest('[data-tierbody]')){ Phone.haptic(); fillSettings(); open('ovSBody'); $('sBodySave').addEventListener('click', () => { if(active) renderSession(); }, { once: true }); return; }
-  const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'), rs2 = rx && rw && rx.sets[+rw.dataset.sxrow]; if(rs2){ const k = +rr.dataset.rir; if(rs2.rir === k){ delete rs2.rir; sxDismiss(rs2, 'rir'); } else rs2.rir = k; saveG('act'); renderSession(); } return; }   // a grey remembered RIR: first tap keeps it, a second tap clears it
+  const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'); if(rx && rw){ Phone.haptic(); rirSet(rx, +rw.dataset.sxrow, +rr.dataset.rir, true); renderSession(); } return; }   // a tap sets it (a grey remembered RIR is kept by tapping it); the same number again clears it
   const dm = e.target.closest('[data-demo]'); if(dm){ const dx = exAt(dm); if(dx) openDemo(dx.exId); return; }
   const x = exAt(e.target); if(!x) return; const xi = active.exercises.indexOf(x), row = e.target.closest('[data-s]'), s = row ? x.sets[+row.dataset.s] : null;
   if(e.target.closest('[data-uni]')){ makeUni(x, !x.uni); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); return; }   // L / R: one side at a time

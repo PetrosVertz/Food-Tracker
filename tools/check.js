@@ -677,6 +677,7 @@ const E2E = [
   { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },
   { f: 'tools/muscle-sets-e2e.js', ok: 'muscle sets e2e', fail: 'muscle sets e2e', strict: false, t: 240000 },
   { f: 'tools/uni-e2e.js', ok: 'unilateral e2e', fail: 'unilateral e2e', strict: false, t: 240000 },
+  { f: 'tools/card-pills-e2e.js', ok: 'exercise card layout + pills e2e', fail: 'exercise card layout + pills e2e', strict: false, t: 240000 },
   { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
   { f: 'tools/chrome-e2e.js', ok: 'fixed page chrome e2e', fail: 'fixed page chrome e2e', strict: false, t: 240000 },
 ];
