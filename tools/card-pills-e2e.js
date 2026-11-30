@@ -22,11 +22,11 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
     const page = await browser.newPage({ viewport: { width: o.w || 390, height: o.h || 844 }, colorScheme: o.theme || 'dark', hasTouch: !!o.touch, isMobile: !!o.touch });
     page.on('pageerror', e => errs.push(e.message));
     await page.goto(`http://localhost:${port}/`);
-    await page.evaluate(([a, gx, theme]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), theme: { mode: theme } }));
-      localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.settings.v1', JSON.stringify({ gx })); localStorage.setItem('ft.gym.active', JSON.stringify(a)); },
-      [a, o.gx || { half: true, neg: true, rir: true }, o.theme || 'dark']);
+    await page.evaluate(([a, gx, theme, ses]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), theme: { mode: theme } }));
+      localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.settings.v1', JSON.stringify({ gx })); if(a) localStorage.setItem('ft.gym.active', JSON.stringify(a)); if(ses) localStorage.setItem('ft.gym.sessions', JSON.stringify(ses)); },
+      [a, o.gx || { half: true, neg: true, rir: true }, o.theme || 'dark', o.ses]);
     await page.goto(`http://localhost:${port}/?r=1`); await sleep(400);
-    await page.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(700);
+    if(o.tpl) await page.evaluate(t => startSession(t), o.tpl); else await page.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(700);
     return page; };
   const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem('ft.gym.active')).exercises[0].sets);
   const geo = p => p.evaluate(() => { const R = e => e ? e.getBoundingClientRect() : null, c = document.querySelector('#sesBody>.exc'), cr = R(c), row = c.querySelector('.setrow');
@@ -98,6 +98,20 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
     ok(g.setx && g.gap === 8 && g.lbl.join() === '1L,1R', `Left / Right: pills under each side's row 8px below it, labels ${g.lbl.join(' ')}`); await p.close(); }
   { const p = await open(act('bench', [S('a')]), { w: 320, h: 568 }), g = await geo(p);
     ok(!g.wide && !g.numCut, '320 x 568: no sideways scroll; the pill numbers are whole (only a label may shorten with an ellipsis, owner C4)'); if(shots) await p.screenshot({ path: path.join(shots, 'pills-320.png') }); await p.close(); }
+
+  // 7. memory (owner C6.4, H5.2): a set that ended in a Failure Drop last time gets that drop row back by itself, grey, marked FD; nothing typed
+  { const d = new Date(Date.now() - 3 * 864e5), D2 = (id, w, r, ex) => ({ id, type: 'N', w: String(w), r: String(r), done: true, at: 1, ...ex });
+    const ses = [{ id: 'p1', date: d.toISOString().slice(0, 10), start: d.toISOString(), end: d.toISOString(), mins: 30, name: 'Push', prs: [], exercises: [{ exId: 'bench', reps: '8', rest: 90,
+      sets: [D2('a', 80, 8), D2('b', 80, 7, { type: 'F' }), D2('c', 60, 6, { type: 'D', drop: true, fd: true }), D2('e', 45, 5, { type: 'D', drop: true, fd: true })] }] }];
+    const p = await open(null, { ses, tpl: { id: 't', name: 'Push', exercises: [{ exId: 'bench', sets: 2, reps: '8', rest: 90 }] } });
+    const r = await p.evaluate(() => ({ sets: active.exercises[0].sets.map(s => (s.drop ? (s.fd ? 'FD' : 'D') : s.type) + (s.w || '') + (s.done ? '!' : '')), lbl: [...document.querySelectorAll('#sesBody .snum')].map(e => e.textContent),
+      ph: [...document.querySelectorAll('#sesBody .setrow [data-w]')].map(e => e.placeholder) }));
+    ok(r.sets.join() === 'N,F,FD,FD' && r.lbl.join() === '1,F,FD,FD' && r.ph.join() === '80,80,60,45', `remembered failure set and its two Failure Drop stages come back as grey drafts: ${r.lbl.join(' ')} (${r.ph.join(', ')} kg hints)`);
+    await p.close(); }
+  // 8. owner H24: a never-done exercise starts at a grey 0 / 0 even when Gym Coach can estimate a weight (the estimate stays in the tip)
+  { const p = await open(act('incline_bench', [S('a')]), { gx: {} }); await p.evaluate(() => { localStorage.setItem('ft.weights.v1', '{}'); });
+    const ph = await p.evaluate(() => [...document.querySelectorAll('#sesBody .setrow [data-w], #sesBody .setrow [data-r]')].map(e => e.placeholder).join());
+    ok(ph === '0,0', `never done: grey 0 Kg / 0 Reps (${ph})`); await p.close(); }
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);

@@ -131,16 +131,17 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   sessions.filter(s => s.id !== exclId).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || ''))).forEach(ses => (ses.exercises || []).forEach(z => {
     if(z.exId !== x.exId || z.attempt || !memCvOk(z.cv, x.cv)) return; const sets = z.sets || [], sl = setSlots(sets);
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || out[sl[j]] || s.w == null || s.r == null || s.w === '' || s.r === '') return;
-      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(k => { if(sxHas(s, k)) o[k] = +s[k]; }); if(s.type === 'F' && !s.drop) o.f = 1; out[sl[j]] = o; }); }));
+      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(k => { if(sxHas(s, k)) o[k] = +s[k]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id }); out[sl[j]] = o; }); }));
   return out; }
 // the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
 function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId);
   let prev = null;
   return x.sets.map((s, j) => { const m = mem[sl[j]];
-    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w, r: prev.r } : (sug && (!sug.first || sug.est) ? { w: sug.w, r: String(sug.r).split('-').pop() } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
+    // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
+    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: String(sug.r).split('-').pop() } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
     if(m && sug && sug.cb && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
     if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
-    const xd = {}; if(s.type !== 'W') SX_KEYS.forEach(k => { const v = m ? m[k] : !s.drop && prev ? prev.x[k] : undefined; if(v !== undefined) xd[k] = v; });
+    const xd = {}; if(s.type !== 'W' && m) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
     if(s.type !== 'W' && !s.drop && (s.w !== '' || s.r !== '' || m)){ const xo = {}; SX_KEYS.forEach(k => { const v = sxHas(s, k) ? +s[k] : s.dx && s.dx[k] ? undefined : xd[k]; if(v !== undefined) xo[k] = v; });
       prev = { w: s.w || ph.w, r: s.r || ph.r, x: xo }; }
     return { ph, xd, mem: !!m }; }); }
@@ -153,7 +154,17 @@ function setAdopt(x, j){ const s = x.sets[j]; if(!s) return; if(s.type !== 'W' &
 function sxDismiss(s, k){ s.dx = { ...(s.dx || {}), [k]: 1 }; }
 // new rows: a set that was a failure set last time starts with its F mark again (a draft until ticked; one tap changes it)
 function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
-  rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; }); }
+  rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; });
+  memDropRows(x, rows, mem, sl); }
+// owner C6.4 / H5.2: a set that had a drop set last time shows its remembered drop stages again, automatically, as grey draft rows under it
+// (dm = a remembered draft stage; dmo on the main row = already offered once, so a stage swiped away does not come back). Live state only: unfinished rows are
+// never saved and both flags are removed when the workout is saved. Left / Right pairs keep the drop button (a remembered stage there is added by hand).
+function memDropRows(x, rows, mem, sl){ if(hideM('D', x.exId)) return;
+  [...rows].reverse().forEach(z => { const j = x.sets.indexOf(z); if(j < 0 || z.done || z.drop || z.type === 'W' || z.side || z.dmo) return;
+    const base = sl[j]; z.dmo = 1; if(x.sets[j + 1] && x.sets[j + 1].drop) return;
+    const m0 = mem[base], add = []; if(!m0) return;   // "had a drop set LAST time": only stages from the same workout as this set's own memory
+    for(let k = 1; mem[`${base}.${k}`] && mem[`${base}.${k}`].sid === m0.sid; k++) add.push({ ...newSet('D'), drop: true, dm: 1, ...(mem[`${base}.${k}`].fd ? { fd: true } : {}) });
+    if(add.length) x.sets.splice(j + 1, 0, ...add); }); }
 // a new drop stage with a remembered stage: its kg comes from memory (grey hint) instead of the computed lighter weight
 function memDrop(x, rows){ if(atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
   rows.forEach(z => { if(!z.done && mem[sl[x.sets.indexOf(z)]]) z.w = ''; }); }
