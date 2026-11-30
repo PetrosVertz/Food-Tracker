@@ -39,8 +39,16 @@ function openExPick(cb, o){
     step: m ? (pkHeadsOf(m).length ? 'head' : 'equipment') : 'region', collapsed: false, user: true, limit: PK_STEP, q: '', last: null, hist: pkHistory() };
   if(!m && o.group === 'arms') PK.region = 'up';
   $('exSearch').value = ''; pkClr(); pkToastHide(); pkSelBar();
-  pkDraw(); open('ovExPick'); pkFit(); $('pkBody').scrollTop = 0; pkSegPut(false);
+  const wk = !m && o.multi ? pkWarmKey() : null; if(!(wk && PK_WARMED === wk)) pkDraw(); PK_WARMED = null;   // the menu built in the background is reused when nothing changed
+  open('ovExPick'); pkFit(); $('pkBody').scrollTop = 0; pkSegPut(false);
 }
+// phone smoothness (owner, 2026-11-30): build the exercise menu once while nothing else happens (the window stays closed, so nothing is laid out),
+// so the first swipe up into it does not stall while the phone prepares that code for the first time
+let PK_WARMED = null;   // the key of the menu drawn in the background (null = must be drawn when it opens)
+const pkWarmKey = () => [...pkHave()].sort().join(',') + '|' + (typeof lang !== 'undefined' ? lang : '');
+function pkPrewarm(){ if($('ovExPick').classList.contains('open')) return; const was = PK;
+  try { PK = { cb: () => {}, multi: true, done: null, sel: [], selOn: false, region: 'all', muscle: null, head: null, eq: null, step: 'region', collapsed: false, user: true, limit: PK_STEP, q: '', last: null, hist: pkHistory() }; pkDraw(); PK_WARMED = pkWarmKey(); $('exSearch').value = ''; $('pkBody').scrollTop = 0; }
+  catch(e){ PK_WARMED = null; } finally { PK = was; } }
 // the window always matches the visible screen, so the search strip sits right above the keyboard while typing
 function pkFit(){ const ov = $('ovExPick'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
   ov.style.setProperty('--pkvh', vv.height + 'px'); ov.style.setProperty('--pkvt', vv.offsetTop + 'px'); ov.classList.toggle('kb', vv.height < innerHeight * .8); }

@@ -1322,3 +1322,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sesBody .rbk{border-radius:20px}
 #sesDock .segbox,.sesdock .segbox{border-radius:calc(var(--r-card) - 9px)}
 .dkrow1 .wclock{padding-left:0}
+/* phone smoothness (owner, 2026-11-30): exercise cards in the menu that are off screen are not laid out or painted until they scroll in, so the menu opens without a stall */
+#pkBody .pkcard{content-visibility:auto;contain-intrinsic-size:auto 202px}
+#ovExPick>.sheet{contain:layout paint}

@@ -223,7 +223,11 @@ let EMPTY_START = false;
 function gymEmptyBack(){ if(!EMPTY_START) return; EMPTY_START = false;
   setTimeout(() => { if(!active || active.exercises.length) return; gymDropEmpty(); close('ovSession'); renderAll(); }, 0); }
 
-function openSession(){ if(!active) return; renderSession(); open('ovSession'); fitPages(); revealLists(); keepAwake(true); }   // fitPages after open: the window only has a height once it is showing
+let PK_WARM = false;   // the exercise menu has been built once in the background (phone smoothness)
+function warmPicker(){ if(PK_WARM || typeof pkPrewarm !== 'function') return; const b = $('sesBody');
+  if(b && b.classList.contains('moving')){ setTimeout(warmPicker, 800); return; }   // never while the finger moves the page
+  PK_WARM = true; pkPrewarm(); }
+function openSession(){ if(!PK_WARM) (window.requestIdleCallback || (f => setTimeout(f, 600)))(warmPicker, { timeout: 2500 }); if(!active) return; renderSession(); open('ovSession'); fitPages(); revealLists(); keepAwake(true); }   // fitPages after open: the window only has a height once it is showing
 
 // the sweatband robot in a title bar (live workout header, Start Workout window)
 function gymHeadRobot(id){ const cb = $(id); if(id === 'sesCoach' && cb.querySelector('svg.robot')) return; cb.innerHTML = AI.robot('gym', id === 'sesCoach' ? 54 : 30); cb.setAttribute('aria-label', t('coachBubA', { n: t('coachGym') })); }
@@ -396,10 +400,12 @@ function cardUntuck(row, s){
     setTimeout(() => { rp.classList.remove('chip'); if(g.rv) g.rv.remove(); rp.getAnimations({ subtree: true }).forEach(a => a.cancel()); }, totR + 30); } }
 // the rest timer arrives: a small square drops out from under the tick (380 ms), then grows to the left into the full bracket (960 ms)
 function restArrive(){ if(!REST || !REST.fresh) return; delete REST.fresh; const w = $('rbWrap'), k = w && w.querySelector('.rbk'); if(!k || caOff()) return;
-  const fullW = k.offsetWidth, E = 'cubic-bezier(.32,0,.12,1)'; k.style.marginLeft = 'auto';
+  // phone smoothness (owner, 2026-11-30): the box keeps its real size the whole time (so the burning outline is drawn once, not every frame); it is
+  // revealed from the right with a clip and dropped with a transform, both cheap for the phone to animate
+  const fullW = k.offsetWidth, E = 'cubic-bezier(.32,0,.12,1)', cut = Math.max(0, fullW - 48);
   w.animate([{ maxHeight: '0px' }, { maxHeight: '60px' }], { duration: 360, easing: E });
   k.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: E, fill: 'backwards' });
-  k.animate([{ width: '48px', offset: 0 }, { width: '48px', offset: .3 }, { width: fullW + 'px', offset: 1 }], { duration: 960, easing: E, fill: 'backwards' }).onfinish = () => { k.style.marginLeft = ''; }; }
+  k.animate([{ clipPath: `inset(0 0 0 ${cut}px round 20px)`, offset: 0 }, { clipPath: `inset(0 0 0 ${cut}px round 20px)`, offset: .3 }, { clipPath: 'inset(0 0 0 0 round 20px)', offset: 1 }], { duration: 960, easing: E, fill: 'backwards' }); }
 // after the rest ends or is skipped (the ONLY snap, owner H16 / H19): if the next set is not fully shown, glide the list so its bottom is the bottom of the
 // visible area; slow start and finish, 650 to 1100 ms by distance; a touch or the wheel stops it at once (the finger wins). Scrolling by hand never snaps.
 let SNAPID = 0;
