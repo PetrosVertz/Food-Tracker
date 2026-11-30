@@ -1499,6 +1499,7 @@ Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questio
   injWhich: ['Which muscle is it?', 'Ποιος μυς είναι;'], injWhichS: ['Tap the one that hurts.', 'Πάτα αυτόν που πονάει.'],
   injQ1: ['Did it start suddenly, with a sharp pain, a pop or a tearing feeling?', 'Ξεκίνησε ξαφνικά, με σουβλιά, ένα «κρακ» ή αίσθηση σκισίματος;'],
   injQ2: ['Is it swollen or bruised, or does it hurt to move or stretch it without any weight?', 'Είναι πρησμένο ή μελανιασμένο, ή πονάει όταν το κουνάς ή το τεντώνεις χωρίς βάρος;'],
+  injQ4: ['Is the pain still there when you rest, as bad or worse, hours later?', 'Ο πόνος παραμένει όταν ξεκουράζεσαι, το ίδιο ή χειρότερα, ώρες μετά;'],
   injQ3: ['Is it more like a cramp or a tight, pulling feeling that eases with rest or stretching?', 'Μοιάζει περισσότερο με κράμπα ή σφίξιμο που υποχωρεί με ξεκούραση ή διάταση;'],
   injYes: ['Yes', 'Ναι'], injNo: ['No', 'Όχι'], injAsk: ['Let me check this so you train safely. {m}:', 'Ας το ελέγξουμε για να προπονηθείς με ασφάλεια. {m}:'],
   injRiskT: ['Risk of Injury', 'Κίνδυνος Τραυματισμού'], injMinorT: ['Strain or Cramp', 'Τράβηγμα ή Κράμπα'],

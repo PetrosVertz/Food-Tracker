@@ -28,10 +28,18 @@ const port = srv.address().port;
   // 1. unclear: questions; Yes then No = red, 7 days
   await say('my hamstring hurts'); ok(await p.evaluate(() => __ch.cardsL.length === 1 && /sharp pain/.test(__ch.cardsL[0].sub)), 'unclear: the coach asks first (sudden, sharp, a pop?)');
   await tap('injQ1', 'Yes'); await tap('injQ2', 'No'); await sleep(100);
-  ok(await flags() === 'hamstrings:red:7' && await p.evaluate(() => /possible injury/.test(__ch.said.join(' '))), 'Yes / No: red "Risk of Injury" for the hamstrings, rest about 7 days');
+  ok(await p.evaluate(() => __ch.cardsL.some(c => c.sub === t('injQ4'))) && !(await flags()), 'only one sign: not red yet, the coach asks if it still hurts at rest (owner: red must be really sure)');
+  await tap('injQ4', 'No'); await sleep(100);
+  ok(await flags() === 'hamstrings:orange:2', 'one sign, fine at rest: orange (strain), about 2 days');
+  await say('my hamstring hurts again'); await tap('injQ1', 'Yes'); await tap('injQ2', 'Yes'); await sleep(100);
+  ok(await flags() === 'hamstrings:red:7' && await p.evaluate(() => /possible injury/.test(__ch.said.join(' '))), 'two clear signs: red "Risk of Injury" for the hamstrings, rest about 7 days');
+  await say('I have a sharp pain in my shoulder'); ok(await p.evaluate(() => __ch.cardsL.length === 1) && !/shoulders/.test(await flags()), 'one danger word alone ("sharp") does not decide red: the coach asks');
+  await tap('injQ1', 'Yes'); await tap('injQ2', 'No'); await tap('injQ4', 'Yes'); await sleep(100);
+  ok(/shoulders:red:7/.test(await flags()), 'one sign that stays painful at rest: red, 7 days');
+  await p.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft.gym.flags')).filter(f => f.group !== 'shoulders'); localStorage.setItem('ft.gym.flags', JSON.stringify(l)); injFlags = l; });
   ok(await p.evaluate(() => recHeadColors(RecoveryPlus.compute().tr).hamstrings === '#e5484d'), 'the RECOVERY+ map paints the hamstrings red');
   // 2. clear: two danger signs = red at once, 14 days
-  await say('I felt a pop in my chest and now it is swollen'); ok(/chest:red:14/.test(await flags()) && await p.evaluate(() => __ch.cardsL.length === 0), 'clear (a pop + swelling): red at once, 14 days, no questions');
+  await say('I felt a pop in my chest and now it is swollen'); ok(/chest:red:7/.test(await flags()) && await p.evaluate(() => __ch.cardsL.length === 0), 'clear (a pop + swelling): red at once, 7 days, no questions');
   // 3. cramp = orange; normal soreness = nothing
   await say('my calf cramped up'); ok(/calves:orange:2/.test(await flags()), 'a cramp: orange, about 2 days');
   await say('my back is sore'); await tap('injQ1', 'No'); await tap('injQ2', 'No'); await tap('injQ3', 'No'); await sleep(100);
