@@ -37,10 +37,20 @@ const live = () => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   const drag = async (x0, y0, dx, dy, ms) => { await touch('touchStart', x0, y0); const n = Math.round(ms / 8), t0 = Date.now();
     for(let i = 1; i <= n; i++){ const p = i / n, e = 1 - Math.pow(1 - p, 2); await touch('touchMove', x0 + dx * e, y0 + dy * e); const wait = t0 + i * 8 - Date.now(); if(wait > 0) await sleep(wait); }
     await touch('touchEnd'); };
-  const measure = async (name, fn, settle) => { await page.evaluate(() => { __lt.length = 0; __rec = []; }); await fn(); await sleep(settle || 700);
+  // --strict: also record every main-thread task during the gesture (browser trace). A task longer than 8.3 ms blocks a 120 Hz frame,
+  // whatever refresh rate this headless browser runs at. Busy = tasks over 8.3 ms; worst = the longest single task.
+  const strict = process.argv.includes('--strict'), HZ120 = 1000 / 120;
+  const traceStart = () => cdp.send('Tracing.start', { transferMode: 'ReturnAsStream', traceConfig: { includedCategories: ['disabled-by-default-devtools.timeline', 'devtools.timeline'] } });
+  const traceStop = async () => { const done = new Promise(res => cdp.once('Tracing.tracingComplete', res)); await cdp.send('Tracing.end'); const { stream } = await done; let txt = '';
+    for(;;){ const c = await cdp.send('IO.read', { handle: stream }); txt += c.data; if(c.eof) break; } await cdp.send('IO.close', { handle: stream });
+    const ev = (JSON.parse(txt).traceEvents || JSON.parse(txt)), mains = new Set(ev.filter(e => e.ph === 'M' && e.name === 'thread_name' && e.args && e.args.name === 'CrRendererMain').map(e => e.pid + ':' + e.tid));
+    const tasks = ev.filter(e => e.ph === 'X' && e.name === 'RunTask' && mains.has(e.pid + ':' + e.tid)).map(e => e.dur / 1000);
+    return { over: tasks.filter(x => x > HZ120).length, worstTask: +(Math.max(0, ...tasks)).toFixed(1) }; };
+  const measure = async (name, fn, settle) => { await page.evaluate(() => { __lt.length = 0; __rec = []; }); if(strict) await traceStart(); await fn(); await sleep(settle || 700);
+    const tr = strict ? await traceStop() : null;
     const r = await page.evaluate(() => { const a = __rec; __rec = null; return { d: a.slice(1).map((t, i) => t - a[i]), lt: __lt.slice() }; });
     const d = r.d.slice().sort((x, y) => x - y), q = k => d.length ? d[Math.min(d.length - 1, Math.floor(d.length * k))] : 0;
-    rows.push({ gesture: name, frames: d.length, median: +q(.5).toFixed(1), p95: +q(.95).toFixed(1), dropped: r.d.filter(x => x > budget * 1.5).length, worst: +(d[d.length - 1] || 0).toFixed(1), longTasks: r.lt.length }); };
+    rows.push({ gesture: name, frames: d.length, median: +q(.5).toFixed(1), p95: +q(.95).toFixed(1), dropped: r.d.filter(x => x > budget * 1.5).length, worst: +(d[d.length - 1] || 0).toFixed(1), longTasks: r.lt.length, ...(tr ? { over8: tr.over, worstTask: tr.worstTask } : {}) }); };
 
   await page.evaluate(() => { location.hash = 'gym-prog'; }); await sleep(800);
   let b = await page.locator('#gTabs .pcrow').boundingBox();
@@ -57,9 +67,9 @@ const live = () => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
 
   const env = { browser: 'Chromium ' + browser.version() + ' headless (Playwright), 390×844 @3x, touch', refreshHz: hz, budgetMs: +budget.toFixed(1), cpuSlowdown: cpu };
   console.log(`${env.browser} · measured refresh ${hz} Hz (budget ${env.budgetMs} ms) · CPU slowdown ${cpu}×`);
-  console.log('gesture'.padEnd(44) + 'frames  median  p95    dropped  worst   long tasks');
-  rows.forEach(r => console.log(r.gesture.padEnd(44) + String(r.frames).padEnd(8) + String(r.median).padEnd(8) + String(r.p95).padEnd(7) + String(r.dropped).padEnd(9) + String(r.worst).padEnd(8) + r.longTasks));
-  console.log('120 Hz (8.3 ms) not verifiable here: needs a real 120 Hz device.');
+  console.log('gesture'.padEnd(44) + 'frames  median  p95    dropped  worst   long tasks' + (strict ? '  tasks>8.3ms  longest task' : ''));
+  rows.forEach(r => console.log(r.gesture.padEnd(44) + String(r.frames).padEnd(8) + String(r.median).padEnd(8) + String(r.p95).padEnd(7) + String(r.dropped).padEnd(9) + String(r.worst).padEnd(8) + String(r.longTasks).padEnd(12) + (strict ? String(r.over8).padEnd(13) + r.worstTask : '')));
+  console.log(strict ? 'Strict: a main-thread task over 8.3 ms would miss a 120 Hz frame. Real 120 Hz screens still need a device check.' : '120 Hz (8.3 ms) not verifiable here: needs a real 120 Hz device (try --strict).');
   if(arg('--json')) fs.writeFileSync(arg('--json'), JSON.stringify({ env, rows }, null, 1));
   if(errs.length) console.log('page errors: ' + errs.join(' | '));
   await browser.close(); srv.close(); process.exit(errs.length ? 1 : 0);
