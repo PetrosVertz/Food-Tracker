@@ -56,6 +56,11 @@ The card in the mockup (Workout View) is exactly how the card should look and be
 - The tip pill disappears as soon as any set is finished.
 - Not in the demo: the rest timer, warm-up / drop / failure marker cycling on the set number, PR celebrations.
 
+## C4. Micro adjustments (latest)
+- Plus and minus on the kg, reps, Half Reps and Negatives boxes are NOT faint: full text colour, full opacity (today `.gymsbox button` is muted at opacity .7), and exactly centred in the box. Draw them as small line icons (svgIcon style, 13px, stroke 2.6), not "+" and "-" text glyphs, so they centre properly. On a finished (green) set they take the green.
+- Half Reps / Negatives pill: label and number are spaced apart (about 7px) with the label shrinking with an ellipsis if needed, never the number.
+- Symmetry: the gap from the card's left edge to the set-number badge equals the gap from the finish tick's right edge to the card's right edge, and the New Set / End Exercise buttons use the same two edges. Measured in the mockup at 390px: 17px on both sides (card padding 16 + 1). The set number badge is left-aligned in its column (not centred in 40px) and the "Set" header is centred over it. Re-measure after building.
+
 ## D. Things that must not change
 - Saved workouts and sets (`sessions`, `gymPlan`): nothing about logged sets changes. Hiding a control only hides it; anything logged earlier with it stays saved.
 - Existing settings keys keep their meaning: `settings.gx`, `settings.gxMode`, `settings.gxEx[exId]`. Adding `mkFD` needs the owner's OK first (see B7). `settings.gxMode` ('all' / 'each') becomes the All Exercises / This Exercise Only choice; old values must still read correctly.
