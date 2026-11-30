@@ -121,11 +121,11 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesBody .topmid .attbtn,#sesBody .topmid .sorewarn{margin:0;width:38px;height:38px}
 #sesBody .topmid .machbtn{color:var(--t-muted)}
 #sesBody .exc .exname{margin-bottom:0;min-width:0;max-width:100%}
-#sesBody .tippill.progress{--tc:var(--t-accent)}
-#sesBody .tippill.recover{--tc:var(--t-fail,#e5484d)}
-#sesBody .tippill.progress,#sesBody .tippill.recover{background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border-color:color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
-#sesBody .tippill.progress{color:var(--t-accent-ink,var(--t-accent))}
-#sesBody .tippill.plain{background:var(--t-card2);border-color:var(--t-line);color:var(--t-muted)}
+#sesBody .tippill.tk-progress{--tc:var(--t-accent)}
+#sesBody .tippill.tk-recover{--tc:var(--t-fail,#e5484d)}
+#sesBody .tippill.tk-progress,#sesBody .tippill.tk-recover{background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border-color:color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
+#sesBody .tippill.tk-progress{color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .tippill.tk-plain{background:var(--t-card2);border-color:var(--t-line);color:var(--t-muted)}
 
 #sesBody .exright{position:absolute;top:9px;right:9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:0}
 #sesBody .exright .exgear{margin:0}
@@ -268,7 +268,7 @@ function drawCard(){
   const k0 = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="core ctl \${cls || ''}" data-core="\${k}" aria-label="\${esc(CORE[k].name)}, always on"\${extra || ''}>\${inner}</\${tag}>\`;
   const box = (k, v, ph) => \`<div class="gymsbox core ctl" data-core="\${k}" role="group" aria-label="\${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(0)}</button><input value="\${v}" placeholder="\${ph}" readonly tabindex="-1" aria-hidden="true"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(1)}</button></div>\`;
   const rankImg = '<img class="rankic" src="' + RANKS[RK].src + '" width="46" height="46" alt="' + RANKS[RK].name + '" draggable="false">';
-  const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<circle cx="12" cy="5" r="2.4"/><path d="M12 7.4V11M4.5 11h15M4.5 11v3.5M19.5 11v3.5"/>', 20, 2);
+  const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>', 20, 2);
   // top right, a column: the gear, then the Machine Position icon, then the Attachment menu icon (each only when it applies in the workout)
   const stack = k0('gear', 'button', 'exgear', ic(I.gear, 20, 2)) + ((!liveV || SIT.mach) ? c('machine', 'button', 'attbtn machbtn', mach) : '') + ((!liveV || SIT.attach) ? c('attach', 'button', 'attbtn machbtn', attachIc) : '');
   const top = \`<div class="extop has"><span class="extier">\${c('rank', 'button', 'tierbadge tr-' + RANKS[RK].tr, rankImg)}</span></div><div class="exright">\${stack}</div>\`;
@@ -278,7 +278,7 @@ function drawCard(){
   const head = \`<div class="exhead"><div class="topmid">\${topmid}</div><span class="exnrow">\${k0('name', 'b', 'exname', mqHtml(esc(X.n)))}</span>
       <div class="exsub"><small class="exmeta"><span>\${X.m}</span> · <span>\${X.e}</span></small>
       <div class="expills">\${c('uniPill', 'button', 'pill2 uni', 'L | R')}\${c('formPill', 'button', 'pill2', ic(I.eye, 12, 2.4) + 'Form')}\${c('swapPill', 'button', 'pill2', ic(I.swap, 12, 2.4) + 'Swap')}</div></div></div>\`;
-  const info = view === 'live' && anyDone() ? '' : c('tips', 'button', 'exinfo tippill ' + TIPK, TIPTXT[TIPK]);
+  const info = view === 'live' && anyDone() ? '' : c('tips', 'button', 'exinfo tippill tk-' + TIPK, TIPTXT[TIPK]);
   const numBtn = (k, lbl, col) => c(k, 'div', 'sxb p17w zero hn', '<i class="pm" data-d="-1" data-cnt="' + k + '" role="button" aria-label="Less ' + lbl + '">' + pmI(0) + '</i><span class="pl"><span class="pt">' + lbl + '</span><b class="' + (CNT[k] > 0 ? 'nz' : '') + '">' + CNT[k] + '</b></span><i class="pm" data-d="1" data-cnt="' + k + '" role="button" aria-label="More ' + lbl + '">' + pmI(1) + '</i>', ' role="group" style="grid-column:' + col + ';grid-row:2"');
   const rirPill = c('rir', 'div', 'rirp', '<span class="rl">RIR</span><div class="rtrack' + (RIR === 0 ? ' z' : '') + '" id="rtrack" style="--ri:' + RIR + '"><i class="rknob" id="rknob"></i>' + [0,1,2,3,4,5].map(n => '<button type="button" class="rn' + (n === RIR ? ' on' : '') + '" data-rn="' + n + '" tabindex="-1">' + n + '</button>').join('') + '</div>', ' role="group" style="grid-column:2 / 4;grid-row:var(--rr,3)"');
   const tick = ic(I.tick, 18, 3);

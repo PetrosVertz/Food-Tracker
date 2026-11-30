@@ -23,7 +23,7 @@ main{max-width:430px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0
 .cap{margin:18px 4px 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-muted);font-weight:700;text-align:center}
 .cap small{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px;margin-top:2px}
 .mprow{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 6px 0 14px;border-radius:999px;background:var(--t-card);border:1px solid var(--t-line);margin-bottom:8px}
-.posic{flex:none;width:26px;display:grid;place-items:center;color:var(--t-accent-ink,var(--t-accent))}
+.posic{flex:none;width:26px;display:grid;place-items:center;color:var(--t-text)}
 .mprow b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stp{display:flex;align-items:center;flex:none}
 .stp button{width:40px;height:40px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
