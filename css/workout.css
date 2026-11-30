@@ -1188,7 +1188,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sesBody .setrow.setblk .sok.tall{height:auto;min-height:38px;align-self:stretch;margin:0}
 #sesBody .sok.tall svg{width:22px;height:22px}
 #sesBody .exc .setx:not(:empty){margin:0}
-#sesBody .setx .sxb.hn{position:relative;z-index:1;margin:8px 0 0;width:auto;min-width:0;height:34px;padding:0 2px;display:flex;align-items:center;justify-content:space-between;gap:0;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line)}
+#sesBody .setx .sxb.hn{position:relative;z-index:1;margin:8px 0 0;align-self:start;width:auto;min-width:0;height:34px;padding:0 2px;display:flex;align-items:center;justify-content:space-between;gap:0;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line)}
 #sesBody .setx .sxb.hn::after{display:none}
 #sesBody .setx .sxb.hn:not(.zero){border-color:var(--t-line);background:var(--t-card2)}
 #sesBody .setx .sxb.hn.mem{border-style:solid}
@@ -1217,3 +1217,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sesBody .setlist>.setx>.sxb.hn{grid-row:1!important}
 #sesBody .setlist>.setx>.rirp{grid-row:auto!important}
 #sesBody .setlist>.setx>.sxb.hn,#sesBody .setlist>.setx>.rirp:first-child{margin-top:0}
+/* ===== phase 4: the small "RIR n" pill while a set is finished / reopened (owner C5) ===== */
+#sesBody .setblk .rirp.chip{overflow:hidden;white-space:nowrap;justify-self:end;z-index:1;padding:0 2px 0 9px}
+#sesBody .setblk .rirp.chip .rl{font-size:10.5px}
+#sesBody .rirp .rv{position:absolute;right:9px;top:50%;margin-top:-7px;line-height:14px;font-size:11px;font-style:italic;color:var(--t-accent-ink,var(--t-accent));pointer-events:none}
+#sesBody .rirp .rv.z{color:var(--t-muted)}

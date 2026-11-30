@@ -319,6 +319,94 @@ function focusSet(xi, si){ setTimeout(() => { const el = document.querySelector(
   if(el.closest('.exc.capped')) listReveal(el.closest('.setlist'), el.closest('.setrow')); else el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); }   // a card at its height limit scrolls only its own set list
 
 // records: a WEIGHT record (heaviest set) and a VOLUME record (total kg moved across all sets) — volume counts more
+// ---------- Exercise card redesign, phase 4 (owner notes C5, H4, H16, H19; mockup tuckThen() / untuck() / tipAnim() / snapNext() / animateRestIn()) ----------
+// Finishing a set that has Half Reps / Negatives / RIR open: step 1 (320 ms) the tip pill shrinks behind the line above and RIR narrows into a small
+// "RIR n" pill over the reps box; step 2 (500 ms) everything slides up behind the kg / reps boxes together while the rows close (grid-template-rows);
+// the boxes turn green only after that (300 ms), then the set is saved as before (tickSet). Reopening is the reverse. Transform for the pills, nothing is
+// clipped or faded except the RIR digits; taps are ignored while it plays; Reduce Motion = instant.
+const CA = { T1: 320, T2: 500, E1: 'cubic-bezier(.4,0,.2,1)', E2: 'cubic-bezier(.4,0,.15,1)', CW: 56, CH: 20, TIP: 560 };
+let CARDANIM = 0;   // > Date.now(): an animation is playing, taps wait
+const caOff = () => !document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function caTip(tip, reverse, delay){   // the tip pill shrinks to the width of the line above it, slides up behind it and fades; the space it held closes
+  const cs = getComputedStyle(tip), H = tip.offsetHeight, W0 = tip.offsetWidth, gap = parseFloat(getComputedStyle(tip.parentElement).rowGap) || 0, mt = parseFloat(cs.marginTop) || 0, mb0 = parseFloat(cs.marginBottom) || 0;
+  const sub = tip.parentElement.querySelector('.exsub'), items = sub ? [...sub.querySelectorAll('.exmeta, .pill2')].filter(e => e.offsetWidth > 0) : [];
+  const Wt = items.length ? Math.max(48, Math.min(W0, Math.max(...items.map(e => e.getBoundingClientRect().right)) - Math.min(...items.map(e => e.getBoundingClientRect().left)))) : W0, mbE = -(mt + H + gap);
+  tip.style.overflow = 'hidden'; tip.style.whiteSpace = 'nowrap'; tip.style.boxSizing = 'border-box';
+  const fr = (w, y, o, m, off) => ({ width: w + 'px', transform: `translateY(${y}px)`, opacity: o, marginBottom: m + 'px', offset: off });
+  let kf = [fr(W0, 0, 1, mb0, 0), fr(W0 + (Wt - W0) * .65, 0, 1, mb0, .28), fr(Wt, -H * .2, .85, mb0 + (mbE - mb0) * .3, .5), fr(Wt, -(H + 6), 0, mbE, 1)];
+  if(reverse) kf = kf.map(k => ({ ...k, offset: 1 - k.offset })).reverse();
+  const a = tip.animate(kf, { duration: CA.TIP, delay: delay || 0, easing: CA.E2, fill: reverse ? 'backwards' : 'forwards' });
+  if(reverse) a.onfinish = () => { tip.style.overflow = ''; tip.style.whiteSpace = ''; tip.style.boxSizing = ''; }; return a; }
+function caPills(row, reverse, delay){   // Half Reps / Negatives end where their centre meets the box centre: -(margin + box height / 2 + pill height / 2)
+  const bh = row.querySelector('.gymsbox').offsetHeight;
+  row.querySelectorAll('.hn').forEach(p => { const hide = `translateY(-${parseFloat(getComputedStyle(p).marginTop) + bh / 2 + p.offsetHeight / 2}px)`, show = 'translateY(0)';
+    p.animate(reverse ? [{ transform: hide }, { transform: show }] : [{ transform: show }, { transform: hide }], { duration: CA.T2, delay: delay || 0, easing: CA.E2, fill: reverse ? 'backwards' : 'forwards' }); }); }
+function caChip(row, rp, s){   // RIR turns into a small "RIR n" pill (n grey at 0 / untouched, theme colour above 0) sitting over the reps box
+  const bb = row.querySelectorAll('.gymsbox')[1].getBoundingClientRect(), rr = rp.getBoundingClientRect(), n = s.rir != null ? +s.rir : 0;
+  rp.classList.add('chip'); rp.insertAdjacentHTML('beforeend', `<b class="rv${n > 0 ? '' : ' z'}" aria-hidden="true">${n}</b>`);
+  return { W: rp.offsetWidth, tx: bb.left + bb.width / 2 - (rr.right - CA.CW / 2), rv: rp.querySelector('.rv'), tk: rp.querySelector('.rtrack'), rm: parseFloat(getComputedStyle(rp).marginTop) || 0 }; }
+// finish: plays, then calls fin() (which saves the set); false = nothing to animate (fin() is not called)
+function cardTuck(row, s, fin){
+  const tr = getComputedStyle(row).gridTemplateRows.split(' '), rp = row.querySelector('.rirp'), card = row.closest('.exc'), tip = card && card.querySelector('.tippill');
+  if(caOff() || !row.matches('.setblk') || tr.length < 2) return false;
+  const to = tr.map((v, i) => i ? '0px' : v).join(' '), lead = Math.max(tip ? CA.TIP : 0, rp ? CA.T1 : 0), bh = row.querySelector('.gymsbox').offsetHeight;
+  CARDANIM = Date.now() + lead + CA.T2 + 400; row.classList.add('tucking');
+  if(tip) caTip(tip, false, 0);
+  if(rp){ const g = caChip(row, rp, s); rp.style.width = g.W + 'px';
+    g.rv.animate([{ opacity: 0 }, { opacity: 0, offset: .55 }, { opacity: 1 }], { duration: CA.T1, easing: CA.E1, fill: 'both' });
+    if(g.tk) g.tk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CA.T1 * .55, fill: 'forwards' });
+    rp.animate([{ width: g.W + 'px', height: '24px', transform: 'translate(0,0)' }, { width: CA.CW + 'px', height: CA.CH + 'px', transform: `translate(${g.tx}px,0)` }], { duration: CA.T1, easing: CA.E1, fill: 'forwards' });
+    rp.animate([{ transform: `translate(${g.tx}px,0)` }, { transform: `translate(${g.tx}px,-${g.rm + bh / 2 + CA.CH / 2}px)` }], { duration: CA.T2, delay: lead, easing: CA.E2, fill: 'forwards', composite: 'replace' }); }
+  caPills(row, false, lead);
+  row.animate([{ gridTemplateRows: tr.join(' ') }, { gridTemplateRows: to }], { duration: CA.T2, delay: lead, easing: CA.E2, fill: 'forwards' });
+  setTimeout(() => { row.querySelectorAll('.hn, .rirp').forEach(e => { e.style.visibility = 'hidden'; }); row.classList.add('done'); setTimeout(fin, 300); }, lead + CA.T2);   // green only once it has collapsed (the green is see-through, so the pills are hidden first)
+  return true; }
+// reopen: the row was just drawn open again (grey at once); play the collapse backwards
+function cardUntuck(row, s){
+  if(caOff() || !row || !row.matches('.setblk')) return;
+  const tr = getComputedStyle(row).gridTemplateRows.split(' '); if(tr.length < 2) return;
+  const rp = row.querySelector('.rirp'), card = row.closest('.exc'), tip = card && card.querySelector('.tippill'), from = tr.map((v, i) => i ? '0px' : v).join(' '), tail = Math.max(tip ? CA.TIP : 0, rp ? CA.T1 : 0), totR = CA.T2 + CA.T1, bh = row.querySelector('.gymsbox').offsetHeight;
+  CARDANIM = Date.now() + CA.T2 + tail + 60;
+  row.animate([{ gridTemplateRows: from }, { gridTemplateRows: tr.join(' ') }], { duration: CA.T2, easing: CA.E2, fill: 'backwards' });
+  caPills(row, true, 0);
+  if(tip) caTip(tip, true, CA.T2);
+  if(rp){ const g = caChip(row, rp, s), f2 = CA.T2 / totR;
+    g.rv.animate([{ opacity: 1 }, { opacity: 1, offset: f2 }, { opacity: 0, offset: f2 + (1 - f2) * .3 }, { opacity: 0 }], { duration: totR, fill: 'both' });
+    if(g.tk) g.tk.animate([{ opacity: 0 }, { opacity: 0, offset: f2 + (1 - f2) * .3 }, { opacity: 1 }], { duration: totR, fill: 'both' });
+    rp.animate([{ width: CA.CW + 'px', height: CA.CH + 'px', transform: `translate(${g.tx}px,-${g.rm + bh / 2 + CA.CH / 2}px)`, offset: 0, easing: CA.E2 },
+      { width: CA.CW + 'px', height: CA.CH + 'px', transform: `translate(${g.tx}px,0)`, offset: f2, easing: CA.E1 }, { width: g.W + 'px', height: '24px', transform: 'translate(0,0)', offset: 1 }], { duration: totR, fill: 'both' });
+    setTimeout(() => { rp.classList.remove('chip'); if(g.rv) g.rv.remove(); rp.getAnimations({ subtree: true }).forEach(a => a.cancel()); }, totR + 30); } }
+// the rest timer arrives: a small square drops out from under the tick (380 ms), then grows to the left into the full bracket (960 ms)
+function restArrive(){ if(!REST || !REST.fresh) return; delete REST.fresh; const w = $('rbWrap'), k = w && w.querySelector('.rbk'); if(!k || caOff()) return;
+  const fullW = k.offsetWidth, E = 'cubic-bezier(.32,0,.12,1)'; k.style.marginLeft = 'auto';
+  w.animate([{ maxHeight: '0px' }, { maxHeight: '60px' }], { duration: 360, easing: E });
+  k.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: E, fill: 'backwards' });
+  k.animate([{ width: '48px', offset: 0 }, { width: '48px', offset: .3 }, { width: fullW + 'px', offset: 1 }], { duration: 960, easing: E, fill: 'backwards' }).onfinish = () => { k.style.marginLeft = ''; }; }
+// after the rest ends or is skipped (the ONLY snap, owner H16 / H19): if the next set is not fully shown, glide the list so its bottom is the bottom of the
+// visible area; slow start and finish, 650 to 1100 ms by distance; a touch or the wheel stops it at once (the finger wins). Scrolling by hand never snaps.
+let SNAPID = 0;
+function snapNext(xi, si){ const card = document.querySelector(`#sesBody .exc[data-x="${xi}"]`), sl = card && card.querySelector(':scope>.setlist'); if(!sl || sl.scrollHeight <= sl.clientHeight + 1) return;
+  const x = active && active.exercises[xi]; if(!x) return; const nx = x.sets.findIndex((z, j) => j > si && !z.done && !z.skip); if(nx < 0) return;
+  const row = sl.querySelector(`.setrow[data-s="${nx}"]`); if(!row) return;
+  let bot = row.getBoundingClientRect().bottom; for(let n = row.nextElementSibling; n && !n.matches('.setrow'); n = n.nextElementSibling) bot = Math.max(bot, n.getBoundingClientRect().bottom);   // Left / Right pills under it come along
+  const R = sl.getBoundingClientRect(), top = row.getBoundingClientRect().top, PAD = 6; let d = 0;
+  if(bot > R.bottom - PAD) d = bot - (R.bottom - PAD); else if(top < R.top + PAD) d = top - (R.top + PAD); if(Math.abs(d) < 1) return;
+  const to = Math.max(0, Math.min(sl.scrollHeight - sl.clientHeight, sl.scrollTop + d));
+  if(caOff()){ sl.scrollTop = to; return; }
+  const from = sl.scrollTop, dur = Math.min(1100, 650 + Math.abs(to - from) * 2), t0 = performance.now(), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, my = ++SNAPID;
+  const stop = () => { if(my === SNAPID) SNAPID++; }; sl.addEventListener('wheel', stop, { once: true, passive: true }); sl.addEventListener('touchstart', stop, { once: true, passive: true }); sl.addEventListener('pointerdown', stop, { once: true, passive: true });
+  const step = now => { if(my !== SNAPID) return; const t = Math.min(1, (now - t0) / dur); sl.scrollTop = from + (to - from) * ease(t); if(t < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+// the card is drawn again after a set is saved (and the rest timer arrives under it), so it re-centres: slide it from where it was to its new place
+// (transform only, 450 ms) instead of jumping
+function cardGlide(xi, draw, si){ const q = () => document.querySelector(`#sesBody .exc[data-x="${xi}"]`), at = c => (si != null && c.querySelector(`.setrow[data-s="${si}"]`)) || c;   // anchor: the set just finished (its list may scroll back when redrawn)
+  const c0 = q(), y0 = c0 && at(c0).getBoundingClientRect().top; draw();
+  const c1 = q(); if(!c1 || y0 == null || caOff()) return; const d = y0 - at(c1).getBoundingClientRect().top; if(Math.abs(d) < 1) return;
+  c1.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: 450, easing: 'cubic-bezier(.32,0,.12,1)' }); }
+// is a tick going to be accepted? (the same checks tickSet makes before it saves; used so the finish animation only plays for a set that will really finish)
+function tickWillFinish(x, s, row){ const wi = row.querySelector('[data-w]'), ri = row.querySelector('[data-r]'), card = isCardio(x.exId), num = i => i && i.placeholder && !i.dataset.zero && !isNaN(+i.placeholder);
+  if(s.done || card || isHold(x.exId) || atOn(x)) return false; if(x.cv && x.cv.ask && !x.uni && !s.side && s.type !== 'W') return false;
+  return (s.r !== '' || num(ri)) && (s.w !== '' || num(wi) || gymBwDash(x.exId)); }
+
 function tickSet(x, s, row, xi, si, fromHold){
   Lat.ensurePairs(x);
   if(s.done){ const mi = jointOn(x) ? Lat.mate(x, si) : -1, mt = mi >= 0 && x.sets[mi].done ? x.sets[mi] : null; if(mt){ mt.done = false; mt.pr = null; delete mt.at; }   // the tall tick reopens both sides (the recorded values stay as they were)
@@ -360,7 +448,8 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(!card && !waitMate && !moreDrop){
     const go = s.type === 'W' ? null : ssNext(xi);   // superset: straight to the partner's next set
     if(go) SSNEXT = go;
-    else { const rest = s.type === 'W' ? 60 : ssRest(x); REST = { end: Date.now() + rest * 1000, total: rest, rang: false, xi, si }; }
+    else if(!s.rested){ const rest = s.type === 'W' ? 60 : ssRest(x); REST = { end: Date.now() + rest * 1000, total: rest, rang: false, xi, si, fresh: 1 }; }   // owner H4: a set's rest comes once (unticking keeps a running timer, ticking again never starts a second)
+    s.rested = 1;
   }
   if(!card && s.type !== 'W' && +s.r === 1 && x.attempt) boardCheer(x, s);   // Refinements #8: only a single ticked with the trophy on is a leaderboard 1RM
   autoEndMark(REST ? REST.end : 0);   // the auto-end wait starts when this rest ends (or now, with no rest)
@@ -368,7 +457,7 @@ function tickSet(x, s, row, xi, si, fromHold){
     const add = x.uni ? uniPair(failDraft(s) ? s : undefined) : [newSet(failDraft(s) ? 'F' : undefined)]; add.forEach(z => z.auto = true);
     if(atOn(x)) add.forEach(z => { z.r = '1'; z.w = String(r25(+s.w + (exById(x.exId).e === 'dumbbell' ? 2 : 2.5), exById(x.exId).e)); });   // the next single, a step up
     x.sets.push(...add); memTypes(x, add); saveG('act'); }
-  renderSession(); tickRest(); if(typeof restKick === 'function') restKick(); gcNudgeCheck();   // Gym Coach intelligence: rarely, one quiet hint (a dot on the robot)
+  cardGlide(xi, () => { renderSession(); restArrive(); }, si); tickRest(); if(typeof restKick === 'function') restKick(); gcNudgeCheck();   // Gym Coach intelligence: rarely, one quiet hint (a dot on the robot)
   if(SSNEXT) setTimeout(() => { const el = document.querySelector(`#sesBody [data-x="${SSNEXT.xi}"] [data-s="${SSNEXT.si}"]`); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
 }
 
@@ -444,10 +533,10 @@ function tickHold(){ if(!HOLDRUN) return; if(!active){ HOLDRUN = null; return; }
 function tickRest(){
   if(!REST) return; const left = REST.end - Date.now();
   if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'));
-    setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ REST = null; if(active && $('ovSession').classList.contains('open')) renderSession(); } }, 360); }, 900); }
+    setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ const r0 = REST; REST = null; if(active && $('ovSession').classList.contains('open')){ renderSession(); snapNext(r0.xi, r0.si); } } }, 360); }, 900); }
 }
 
-function restAdjust(v){ if(!REST) return; if(v === 'skip'){ REST = null; autoEndMark(0); renderSession(); return; }
+function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; autoEndMark(0); renderSession(); snapNext(r0.xi, r0.si); return; }
   REST.end = Math.max(Date.now() + 1000, REST.end + +v * 1000); REST.total = Math.max(REST.total, Math.round((REST.end - Date.now()) / 1000)); REST.rang = false; autoEndMark(REST.end); tickRest(); }
 // 0.7.4.2 auto-end: saved with the workout, so it also works out right after the app was closed. idleFrom = when the last rest ends or
 // was skipped (or the last set, with no rest); a new set, a rest change or Resume starts the wait again.

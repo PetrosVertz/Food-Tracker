@@ -134,6 +134,7 @@ $('sxClear').addEventListener('click', () => { if(SX) SX.v = null; close('ovSx')
 $('ovSx').addEventListener('click', e => { if(e.target === $('ovSx')) sxSave(); });   // tapping outside saves (the generic handler closes the window)
 
 
+$('sesBody').addEventListener('click', e => { if(CARDANIM > Date.now() && e.target.closest('.exc')){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // the finish / reopen animation plays: taps wait (~3/4 s)
 $('sesBody').addEventListener('click', e => {
   const ab = e.target.closest('[data-attempt]'); if(ab) return atToggle(+ab.closest('.exc').dataset.x);   // trophy: Leaderboard Attempt on this exercise
   const rs = e.target.closest('[data-rs]'); if(rs) return restAdjust(rs.dataset.rs);
@@ -159,7 +160,11 @@ $('sesBody').addEventListener('click', e => {
     if(s.type === 'D' && !(x.sets[j + 1] || {}).drop) addDrop(x, j);   // Drop Set: a lighter row appears under it
     if(s.type === 'F'){ while(x.sets[j + 1] && x.sets[j + 1].drop && !x.sets[j + 1].done) x.sets.splice(j + 1, 1); }
     saveG('act'); renderSession(); return; }
-  if(e.target.closest('[data-ok]') && s){ tickSet(x, s, row, xi, +row.dataset.s); return; }
+  if(e.target.closest('[data-ok]') && s){ const si = +row.dataset.s, was = s.done;   // owner C5: a set with Half Reps / Negatives / RIR open tucks them away first, then turns green and is saved
+    if(!was && tickWillFinish(x, s, row) && cardTuck(row, s, () => { if(active) tickSet(x, s, document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${si}"]`) || row, xi, si); })) return;
+    tickSet(x, s, row, xi, si);
+    if(was && !s.done) cardUntuck(document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${si}"]`), s);   // reopened: grey at once, the pills come back down
+    return; }
   if(e.target.closest('[data-addset]')){   // Patch 08 (#21): after a failure set the next one starts as a failure draft
     if(!x.t0) x.t0 = Date.now(); const prev = x.sets[x.sets.length - 1], fl = failDraft(prev); const add = x.uni ? uniPair(fl ? prev : undefined) : [newSet(fl ? 'F' : undefined)]; x.sets.push(...add); memTypes(x, add); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
   if(e.target.closest('[data-endex]')){ if(REST && REST.xi === xi){ REST = null; autoEndMark(0); }   // ending the exercise stops its rest timer
@@ -244,7 +249,7 @@ async function finishWorkout(auto){
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
   const bw = bodyW(), kcal = Math.round(active.exercises.reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + gymSetKcal(x.exId, s, bw), 0), 0) / 5) * 5;
   const vol = Math.round(active.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
-  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; return c; }) })).filter(x => x.sets.length) };   // dx / dm / dmo: draft-only markers, never saved with the workout
+  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length) };   // dx / dm / dmo: draft-only markers, never saved with the workout
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
   delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.restT; delete ses.pg; delete ses.pgTop; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };

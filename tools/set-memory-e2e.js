@@ -67,7 +67,7 @@ const TPL = { id: 't1', name: 'Push', type: 'push', exercises: [{ exId: 'bench',
   await page.evaluate(() => { active.exercises[0].sets.splice(3, 1); saveG('act'); renderSession(); }); await page.waitForTimeout(200);
 
   // tick set 2: kg / reps from the hints, RIR 0 and negatives 2 kept
-  await page.click('#sesBody .exc[data-x="0"] .setrow[data-s="1"] [data-ok]'); await page.waitForTimeout(400);
+  await page.click('#sesBody .exc[data-x="0"] .setrow[data-s="1"] [data-ok]'); await page.waitForTimeout(1500);
   A = await page.evaluate(() => active.exercises[0].sets[1]);
   ok(A.done && A.w === '70' && A.r === '8' && A.rir === 0 && A.ng === 2 && A.hr === undefined && !A.dx, `ticking keeps the draft on screen: ${A.w}×${A.r}, RIR ${A.rir}, neg ${A.ng}`);
 
@@ -80,13 +80,13 @@ const TPL = { id: 't1', name: 'Push', type: 'push', exercises: [{ exId: 'bench',
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await page.waitForTimeout(500);
   R = await rows(); A = await page.evaluate(() => active.exercises[0].sets.map(s => ({ w: s.w, done: s.done, rir: s.rir })));
   ok(A[1].done && A[1].rir === 0 && JSON.stringify(R[0].rir) === '[]' && R[2].w === '80' && R[4].w === '75', 'reload: done values, the cleared draft and the remaining hints are all kept');
-  await page.click('#sesBody .exc[data-x="0"] .setrow[data-s="0"] [data-ok]'); await page.waitForTimeout(400);
+  await page.click('#sesBody .exc[data-x="0"] .setrow[data-s="0"] [data-ok]'); await page.waitForTimeout(1500);
   A = await page.evaluate(() => active.exercises[0].sets[0]);
   ok(A.done && A.w === '60' && A.r === '10' && A.rir === undefined && A.hr === 1 && !A.dx, `set 1 saved without the cleared RIR, half reps 1 kept (rir ${A.rir})`);
 
   // RIR hidden in Exercise Settings: ticking set 4 (draft RIR 1 from memory) adds no RIR
   await page.evaluate(() => { settings.gx.rir = false; renderSession(); });
-  await page.click('#sesBody .exc[data-x="0"] .setrow[data-s="3"] [data-ok]'); await page.waitForTimeout(400);
+  await page.click('#sesBody .exc[data-x="0"] .setrow[data-s="3"] [data-ok]'); await page.waitForTimeout(1500);
   A = await page.evaluate(() => active.exercises[0].sets[3]);
   ok(A.done && A.w === '75' && A.rir === undefined && A.hr === 3, `hidden RIR adds no data (rir ${A.rir}); visible half reps kept (${A.hr})`);
   await page.evaluate(() => { settings.gx.rir = true; });

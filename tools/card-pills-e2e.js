@@ -69,7 +69,7 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
     await p.click('#sesBody .setrow[data-s="0"] [data-rir="0"]'); await sleep(150); s = await saved(p); ok(s[0].rir === 0, 'tapping 0 records RIR 0 (no reps left), not "none"');
     await p.click('#sesBody .setrow[data-s="0"] [data-rir="0"]'); await sleep(150); s = await saved(p); ok(!('rir' in s[0]), 'tapping the chosen number again clears it');
     // 4. finished set: the pills go, the tick shrinks back to one row, the values stay saved
-    await p.click('#sesBody .setrow[data-s="0"] [data-ok]'); await sleep(400);
+    await p.click('#sesBody .setrow[data-s="0"] [data-ok]'); await sleep(1500);
     const d = await p.evaluate(() => { const r = document.querySelector('#sesBody .setrow[data-s="0"]'), tk = r.querySelector('.sok').getBoundingClientRect(), b = r.querySelector('.gymsbox').getBoundingClientRect();
       return { pills: r.querySelectorAll('.hn,.rirp').length, h: Math.round(tk.height), bh: Math.round(b.height) }; }); s = await saved(p);
     ok(s[0].done && d.pills === 0 && d.h === d.bh && s[0].ng === 2, 'a finished set shows only its row, the tick shrinks back, negatives stay saved');
