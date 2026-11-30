@@ -259,7 +259,7 @@ Return ONLY JSON: {"reply": string}`, img);
   const REACH = 140, SNAP = 40;   // px from the ghost's edge: it shows / you can let go there
   let gh = null;
   function ghostAt(id){ const p = $('cp-' + id), f = $('fab'), pl = PILLS.find(x => x[0] === id);
-    return p && f && pl && !f.classList.contains('hide') && f.dataset.action === pl[1] && f.getClientRects().length ? { p, f } : null; }
+    return p && f && pl && !f.classList.contains('hide') && [].concat(pl[1]).includes(f.dataset.action) && f.getClientRects().length ? { p, f } : null; }
   // Patch 05 (#1, #3): where the main button rests, ignoring the translate that sinks it behind the collapsed bar (offsetTop / offsetLeft ignore transforms and translate)
   const rest = f => ({ left: f.offsetLeft, top: f.offsetTop, w: f.offsetWidth, h: f.offsetHeight });
   const sunk = () => document.body.classList.contains('pillsunk');
@@ -298,7 +298,7 @@ Return ONLY JSON: {"reply": string}`, img);
 
   // ---- the coach pills beside the main button (Food Coach next to Log Food, Gym Coach next to Create a Workout) ----
   // the pills show the robot's face instead of the AI badge: a robot face means a chat, the AI badge means a one-tap AI action
-  const PILLS = [['chef', 'today'], ['gym', 'gymlib']];   // [chat id, the main button's data-action it sits beside]
+  const PILLS = [['chef', 'today'], ['gym', ['gym', 'gymlib']]];   // [chat id, the main button's data-action(s) it sits beside]; owner (2026-11-30): the Gym Coach pill also sits on the Gym Buddy home page
   function pills(){ PILLS.forEach(([id]) => { if($('cp-' + id)) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'cp-' + id; b.className = 'coachpill hide'; b.dataset.coachPill = id;
     b.innerHTML = `<span class="cpface" aria-hidden="true">${AI.robot(kindOf(id), 24)}</span><span class="cpl"></span>`;
@@ -311,7 +311,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const was = PILLS.map(([id]) => $('cp-' + id)).find(b => b && !b.classList.contains('hide')) || null;
     const anim = !rmo() && !document.body.classList.contains('pillswap') && !f.classList.contains('hide') && f.getClientRects().length > 0, f0 = anim ? f.getBoundingClientRect().left : 0;
     PILLS.forEach(([id, act]) => { const b = $('cp-' + id); if(!b) return;
-      const on = !f.classList.contains('hide') && f.dataset.action === act && cur !== id && !has(id);   // while its bubble is out, the pill steps aside
+      const on = !f.classList.contains('hide') && [].concat(act).includes(f.dataset.action) && cur !== id && !has(id);   // while its bubble is out, the pill steps aside
       b.classList.toggle('hide', !on); if(on){ shown = b; b.querySelector('.cpl').textContent = title(id); } });
     document.body.classList.remove('has-coachpill');
     const slide = () => { if(!anim || shown === was) return; const dx = f0 - f.getBoundingClientRect().left;

@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Gym Coach muscle problems (owner, 2026-11-30) + the Gym Coach pill on the Gym Buddy home page.
+// A muscle problem is checked with up to three yes / no questions when unclear; likely injury = red "Risk of Injury" + safe recovery time on the RECOVERY+
+// map, a cramp / strain = orange, normal soreness = nothing; a mark said during a workout shows only after it ends; the next workout warns on cards that
+// train that muscle; Mark As Healed removes it; works with no AI key.   Run: node tools/injury-e2e.js [--shots DIR]
+const fs = require('fs'), path = require('path'), http = require('http');
+const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+const root = path.join(__dirname, '..'), shots = arg('--shots'), sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
+const pw = require('playwright');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+  if(!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const port = srv.address().port;
+(async () => {
+  const browser = await pw.chromium.launch(), errs = [];
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); p.on('pageerror', e => errs.push(e.message));
+  await p.route(/generativelanguage|googleapis\.com\/v1/, r => r.abort());   // no AI: everything here works on the phone
+  await p.goto(`http://localhost:${port}/`);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() })); localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); });
+  await p.goto(`http://localhost:${port}/?r=1`); await sleep(700); await p.evaluate(() => { location.hash = 'gym'; }); await sleep(900);
+  ok(await p.evaluate(() => { const b = document.getElementById('cp-gym'); return !!b && !b.classList.contains('hide') && document.getElementById('fab').dataset.action === 'gym'; }), 'Gym Buddy home page: the Gym Coach pill sits beside the main button');
+  if(shots) await p.screenshot({ path: path.join(shots, 'inj-home.png') });
+  const say = async txt => { await p.evaluate(x => { const ch = { id: 'gym', said: [], cardsL: [], say(t2){ this.said.push(t2); }, cards(l){ this.cardsL.push(...l); l.forEach(c => { c.cid = 'c' + Math.random(); }); return l; }, status(){} };
+    window.__ch = ch; return gymCoachSend(x, ch); }, txt); await sleep(100); };
+  const tap = (k, label) => p.evaluate(([k2, l]) => { const c = __ch.cardsL.find(c2 => c2.sub === t(k2) || c2.title === t(k2)); const a = c && c.actions.find(a2 => a2.label === l); if(a) a.run(c); return !!a; }, [k, label]);
+  const flags = () => p.evaluate(() => JSON.parse(localStorage.getItem('ft.gym.flags') || '[]').map(f => `${f.group}${f.head ? '/' + f.head : ''}:${f.level}:${f.days}`).join(','));
+  // 1. unclear: questions; Yes then No = red, 7 days
+  await say('my hamstring hurts'); ok(await p.evaluate(() => __ch.cardsL.length === 1 && /sharp pain/.test(__ch.cardsL[0].sub)), 'unclear: the coach asks first (sudden, sharp, a pop?)');
+  await tap('injQ1', 'Yes'); await tap('injQ2', 'No'); await sleep(100);
+  ok(await flags() === 'hamstrings:red:7' && await p.evaluate(() => /possible injury/.test(__ch.said.join(' '))), 'Yes / No: red "Risk of Injury" for the hamstrings, rest about 7 days');
+  ok(await p.evaluate(() => recHeadColors(RecoveryPlus.compute().tr).hamstrings === '#e5484d'), 'the RECOVERY+ map paints the hamstrings red');
+  // 2. clear: two danger signs = red at once, 14 days
+  await say('I felt a pop in my chest and now it is swollen'); ok(/chest:red:14/.test(await flags()) && await p.evaluate(() => __ch.cardsL.length === 0), 'clear (a pop + swelling): red at once, 14 days, no questions');
+  // 3. cramp = orange; normal soreness = nothing
+  await say('my calf cramped up'); ok(/calves:orange:2/.test(await flags()), 'a cramp: orange, about 2 days');
+  await say('my back is sore'); await tap('injQ1', 'No'); await tap('injQ2', 'No'); await tap('injQ3', 'No'); await sleep(100);
+  ok(!/back/.test(await flags()) && await p.evaluate(() => /normal training soreness/.test(__ch.said.join(' '))), 'normal soreness: no mark, a calm answer');
+  ok(await p.evaluate(() => { let c = 0; __ch.cardsL = []; return gymCoachSend('how do I avoid injuries?', { id: 'gym', say(){}, cards(){ c++; return []; }, status(){}, ask: () => Promise.reject(new Error('x')) }).catch(() => {}).then(() => c === 0); }), 'a general question about injuries is not taken as a problem');
+  // 4. the Recovery page lists the marks with their safe time; Mark As Healed removes one
+  await p.evaluate(() => { location.hash = 'gym-rec'; }); await sleep(800);
+  let v = await p.evaluate(() => [...document.querySelectorAll('#gRecV .injal')].map(e => e.className.split(' ')[1] + ':' + e.querySelector('b').textContent + ':' + e.querySelector('small').textContent));
+  ok(v.length === 3 && v.some(x => /^red:Risk of Injury · Hamstrings:Safe to train in 7 days$/.test(x)), 'Recovery page: Muscle Alerts with "Risk of Injury" and the safe time ' + JSON.stringify(v));
+  if(shots) await p.screenshot({ path: path.join(shots, 'inj-recovery.png'), fullPage: false });
+  await p.click('#gRecV .injal.orange [data-injheal]'); await sleep(250); ok(!/calves/.test(await flags()), 'Mark As Healed removes the mark');
+  // 5. during a workout: the mark waits until the workout ends; the next workout warns on cards that train that muscle
+  await p.evaluate(() => { startSession({ id: 't', name: 'Legs', exercises: [{ exId: 'leg_ext', sets: 2, reps: '10', rest: 90 }, { exId: 'lying_curl', sets: 2, reps: '10', rest: 90 }] }); }); await sleep(700);
+  await say('I tore something in my quad, sharp pain'); await sleep(100);
+  ok(await p.evaluate(() => !recHeadColors(RecoveryPlus.compute().tr).quads && /when this workout ends/.test(__ch.said.join(' '))), 'said during a workout: not on the map yet ("when this workout ends")');
+  await p.evaluate(() => { active.exercises[0].sets[0].w = '40'; active.exercises[0].sets[0].r = '10'; active.exercises[0].sets[0].done = true; active.exercises[0].sets[0].at = Date.now(); finishWorkout(); }); await sleep(700);
+  ok(await p.evaluate(() => recHeadColors(RecoveryPlus.compute().tr).quads === '#e5484d'), 'after the workout ends the quads turn red');
+  await p.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); startSession({ id: 't2', name: 'Legs', exercises: [{ exId: 'leg_ext', sets: 2, reps: '10', rest: 90 }, { exId: 'lat_pulldown', sets: 2, reps: '8', rest: 90 }] }); }); await sleep(800);
+  v = await p.evaluate(() => [0, 1].map(i => { const w = document.querySelector(`#sesBody .exc[data-x="${i}"] .sorewarn.inj`); return w ? w.className.split(' ').pop() : '-'; }).join());
+  ok(v === 'red,-', `next workout: Leg Extension carries the red warning, Lat Pulldown (no marked muscle) none (${v})`);
+  ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); srv.close(); process.exit(1); });

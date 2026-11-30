@@ -1495,3 +1495,17 @@ Object.assign(S, {   // Form window: the tip for the attachment you picked (part
   attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
 Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
   attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });
+Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questions when it is unclear, then red (risk of injury) or orange (cramp / strain) on the RECOVERY+ map
+  injWhich: ['Which muscle is it?', 'Ποιος μυς είναι;'], injWhichS: ['Tap the one that hurts.', 'Πάτα αυτόν που πονάει.'],
+  injQ1: ['Did it start suddenly, with a sharp pain, a pop or a tearing feeling?', 'Ξεκίνησε ξαφνικά, με σουβλιά, ένα «κρακ» ή αίσθηση σκισίματος;'],
+  injQ2: ['Is it swollen or bruised, or does it hurt to move or stretch it without any weight?', 'Είναι πρησμένο ή μελανιασμένο, ή πονάει όταν το κουνάς ή το τεντώνεις χωρίς βάρος;'],
+  injQ3: ['Is it more like a cramp or a tight, pulling feeling that eases with rest or stretching?', 'Μοιάζει περισσότερο με κράμπα ή σφίξιμο που υποχωρεί με ξεκούραση ή διάταση;'],
+  injYes: ['Yes', 'Ναι'], injNo: ['No', 'Όχι'], injAsk: ['Let me check this so you train safely. {m}:', 'Ας το ελέγξουμε για να προπονηθείς με ασφάλεια. {m}:'],
+  injRiskT: ['Risk of Injury', 'Κίνδυνος Τραυματισμού'], injMinorT: ['Strain or Cramp', 'Τράβηγμα ή Κράμπα'],
+  injRisk: ['{m}: this sounds like a possible injury. Rest it for about {d} days: no training that loads it, no stretching into pain. If it is not clearly better in a few days, or it is badly swollen, see a doctor or physio.', '{m}: ακούγεται σαν πιθανός τραυματισμός. Ξεκούρασέ τον περίπου {d} ημέρες: καμία άσκηση που τον φορτώνει, καμία διάταση μέχρι πόνου. Αν δεν είναι φανερά καλύτερα σε λίγες μέρες ή είναι πολύ πρησμένο, δες γιατρό ή φυσιοθεραπευτή.'],
+  injMinor: ['{m}: this sounds like a cramp or a mild strain. Go easy on it for about {d} days and train it again once it feels normal.', '{m}: ακούγεται σαν κράμπα ή ελαφρύ τράβηγμα. Χαλάρωσέ τον περίπου {d} ημέρες και προπόνησέ τον ξανά όταν νιώθει φυσιολογικά.'],
+  injFine: ['{m}: that sounds like normal training soreness. RECOVERY+ already counts it; light movement helps.', '{m}: ακούγεται σαν φυσιολογικός πόνος προπόνησης. Το RECOVERY+ ήδη τον υπολογίζει· η ελαφριά κίνηση βοηθάει.'],
+  injAfter: ['It shows on your recovery map when this workout ends.', 'Θα φανεί στον χάρτη αποκατάστασης όταν τελειώσει αυτή η προπόνηση.'], injMapNow: ['It is marked on your recovery map.', 'Σημειώθηκε στον χάρτη αποκατάστασης.'],
+  injSafe: ['Safe to train in {d} days', 'Ασφαλές για προπόνηση σε {d} ημέρες'], injSafe1: ['Safe to train tomorrow', 'Ασφαλές για προπόνηση αύριο'], injSafe0: ['Safe to train again', 'Ασφαλές για προπόνηση ξανά'],
+  injHealed: ['Mark As Healed', 'Σήμανση Ως Επουλωμένο'], injAlertsT: ['Muscle Alerts', 'Ειδοποιήσεις Μυών'], injCleared: ['Marked as healed', 'Σημειώθηκε ως επουλωμένο'],
+  injWarnLive: ['{m}: {t}. Consider skipping or going very light.', '{m}: {t}. Σκέψου να το παραλείψεις ή να πας πολύ ελαφριά.'] });
