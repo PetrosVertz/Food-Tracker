@@ -269,13 +269,13 @@ function drawCard(){
   const id = curId(), X = EX[ex], on = k => isOn(k, id);
   const c = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="ctl \${cls || ''}\${on(k) ? '' : ' off'}" data-k="\${k}" aria-pressed="\${on(k)}" aria-label="\${esc(CTL[k].name)}, \${on(k) ? 'on' : 'off'}"\${extra || ''}>\${inner}</\${tag}>\`;
   const k0 = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="core ctl \${cls || ''}" data-core="\${k}" aria-label="\${esc(CORE[k].name)}, always on"\${extra || ''}>\${inner}</\${tag}>\`;
-  const UN = { w: 'Kg', r: 'Reps' };
+  const UN = { kg: 'Kg', reps: 'Reps' };
   const box = (k, v, ph) => \`<div class="gymsbox core ctl" data-core="\${k}" role="group" aria-label="\${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(0)}</button><span class="fld"><input value="\${v}" placeholder="\${ph}" size="\${Math.max(1, String(v || ph).length)}" readonly tabindex="-1" aria-hidden="true"><em class="un">\${UN[k] || ''}</em></span><button type="button" tabindex="-1" aria-hidden="true">\${pmI(1)}</button></div>\`;
   const rankImg = '<img class="rankic" src="' + RANKS[RK].src + '" width="46" height="46" alt="' + RANKS[RK].name + '" draggable="false">';
   const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>', 20, 2);
   // top right, a column: the gear, then the Machine Position icon, then the Attachment menu icon (each only when it applies in the workout)
   // Machines have positions, cables have attachments; barbell, dumbbell and bodyweight exercises have neither. A machine that takes both (flag both) shows both. They sit in a row to the LEFT of the gear, next to it.
-  const eqk = (X.e || '').toLowerCase(), showMach = !!X.both || eqk === 'machine', showAtt = !!X.both || eqk === 'cable';
+  const eqk = (X.e || '').toLowerCase(), showMach = !liveV || !!X.both || eqk === 'machine', showAtt = !liveV || !!X.both || eqk === 'cable';   // Exercise Settings always shows both icons so the owner can switch them off; the live card follows the equipment rule
   const stack = (showMach && (!liveV || SIT.mach) ? c('machine', 'button', 'attbtn machbtn', mach) : '') + (showAtt && (!liveV || SIT.attach) ? c('attach', 'button', 'attbtn machbtn', attachIc) : '') + k0('gear', 'button', 'exgear', ic(I.gear, 20, 2));
   const top = \`<div class="extop has"><span class="extier">\${c('rank', 'button', 'tierbadge tr-' + RANKS[RK].tr, rankImg)}</span></div><div class="exright">\${stack}</div>\`;
   // the middle of the top row: Attempt, sore-muscle warning, machine position. In the workout only the ones that apply are drawn (a muscle is not always sore, a lift is not always a leaderboard lift, a machine is not always used) and the ones left are centred together.

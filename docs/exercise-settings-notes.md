@@ -239,3 +239,7 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 - Scrolling by hand NEVER snaps. The only snap trigger: the rest timer ends or is skipped (after finishing a set and doing nothing else).
 - Then, if the next set is not fully shown, the list glides so the BOTTOM of that next set is the bottom of the visible area (earlier sets move up). If it already fits, nothing moves. Mockup: `snapNext()` in session.js. Measured: next set ends 7 px above the card bottom each time.
 - Blur strips in the card are softer: 20 px tall (was 28), 1 px blur (was 2), gradient at 82% card colour.
+
+## H17 — Machine Position and Attachment icons always visible in Exercise Settings (newest)
+- In Exercise Settings the card preview ALWAYS shows both icons (Machine Position and Attachment) left of the gear, whatever the equipment, so each can be tapped grey = switched off for every exercise (they are global switches).
+- In the Live Workout card the equipment rule (H7) still decides which icon shows.
