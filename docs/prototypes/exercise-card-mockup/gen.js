@@ -32,8 +32,8 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 .mknote{display:block;margin-top:8px}
 
 #sesBody.sp-on .ctl.off{opacity:.6;filter:grayscale(1)}
-[data-k=rank].off::after,[data-k=lbAtt].off::after,[data-k=warnSore].off::after,[data-k=machine].off::after{display:none!important}
-#sesBody.sp-on [data-k=rank].off,#sesBody.sp-on [data-k=lbAtt].off,#sesBody.sp-on [data-k=warnSore].off,#sesBody.sp-on [data-k=machine].off{opacity:.55;filter:grayscale(1) brightness(.7)}
+[data-k=rank].off::after,[data-k=lbAtt].off::after,[data-k=warnSore].off::after,[data-k=machine].off::after,[data-k=attach].off::after{display:none!important}
+#sesBody.sp-on [data-k=rank].off,#sesBody.sp-on [data-k=lbAtt].off,#sesBody.sp-on [data-k=warnSore].off,#sesBody.sp-on [data-k=machine].off,#sesBody.sp-on [data-k=attach].off{opacity:.55;filter:grayscale(1) brightness(.7)}
 #sesBody.sp-on .ctl.off::after{content:"";position:absolute;inset:0;left:0;right:0;top:0;height:auto;border:0;border-radius:inherit;transform:none;pointer-events:none;
   background:color-mix(in srgb,var(--t-bg) 45%,transparent)}
 #sesBody .setx .sxb.p17w{margin:0 12px;width:auto;height:30px}

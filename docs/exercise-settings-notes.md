@@ -249,3 +249,6 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 
 ## H19 — Slower, smoother snap (newest)
 - The snap after the rest timer uses its own eased scroll (slow start, slow finish, about 650 to 1100 ms depending on distance) instead of the browser's quick smooth scroll. If the user touches or wheels the list while it glides, the glide stops at once (finger wins). Mockup: `snapNext()`.
+
+## H20 — Attachment icon greys like the others (newest)
+- In Exercise Settings the Attachment icon, when switched off, greys the icon only (same as Machine Position, rank, trophy, soreness): no dark square behind it. Rule: every icon-only control in the card's top row uses the same "off" look (grey icon, no box).
