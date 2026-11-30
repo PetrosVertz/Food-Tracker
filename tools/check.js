@@ -546,6 +546,9 @@ catch (e) { fail('store: tools/store-test.js\n' + String(e.stdout || '').split('
 // Left / Right + load convention (js/data/gym-lat.js, js/gym-lat.js): every built-in exercise reviewed, named exercises, equal volume for equal work, pair round trip, drop pairs (tools/lat-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/lat-test.js')], { stdio: 'pipe' }).toString(); ok('left / right: ' + (out.match(/^ok /gm) || []).length + ' coverage / conversion / pair / drop checks pass (tools/lat-test.js)'); }
 catch (e) { fail('left / right: tools/lat-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Attachments (js/data/gym.js ATT_EX): every cable exercise has a reviewed entry, valid small splits, default = today's numbers, research pool lists every exercise (tools/attach-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/attach-test.js')], { stdio: 'pipe' }).toString(); ok('attachments: ' + (out.match(/^ok /gm) || []).length + ' table / split / research pool checks pass (tools/attach-test.js)'); }
+catch (e) { fail('attachments: tools/attach-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Beta profiler (js/profiler.js): report, progress indicators, forecast check, bounded log (tools/profiler-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/profiler-test.js')], { stdio: 'pipe' }).toString(); ok('beta profiler: ' + (out.match(/^ok /gm) || []).length + ' report / progress / forecast / bounded-log checks pass (tools/profiler-test.js)'); }
 catch (e) { fail('beta profiler: tools/profiler-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
