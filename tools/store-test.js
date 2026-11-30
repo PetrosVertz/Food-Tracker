@@ -300,6 +300,20 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!p5.changed.includes('streak'), 'streak import with a freeze ledger, twice: nothing changes');
 }
 
+// 9. Refinement Patch 36: profile.gymPrefAt (the Gym Coach Intensity / Rep Range were set once) is in backups and survives an import;
+//    an older backup without it imports unchanged, and the phone's own choices are never overwritten by the file
+{
+  const BSRC = fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8');
+  const { Store, c } = boot({ 'ft.schema': '2', 'ft.profile.v1': J({ sex: 'm', gymReps: '8-12', gymPrefAt: 1764500000000 }) });
+  const snap = Store.snapshot();
+  check(snap.profile && snap.profile.gymPrefAt === 1764500000000 && snap.profile.gymReps === '8-12', 'gym prefs: the "set once" mark is in the backup with the choice');
+  c.normFood = f => f; vm.runInContext(BSRC + '\n;this.__B = Backup;', c); const B = c.__B;
+  const p1 = B.plan({ foods: [], sessions: [], profile: {} }, JSON.parse(J(snap)));
+  check(p1.ok && p1.next.profile.gymPrefAt === 1764500000000 && p1.next.profile.gymReps === '8-12', 'gym prefs: a new phone gets the mark and the choice from the backup');
+  const p2 = B.plan({ foods: [], sessions: [], profile: { gymStyle: 'low' } }, { foods: [], profile: { sex: 'm', gymStyle: 'high' } });
+  check(p2.ok && p2.next.profile.gymStyle === 'low' && !('gymPrefAt' in p2.next.profile), 'gym prefs: an older backup (no mark) imports; the phone\'s own style wins');
+}
+
 // A stored bar can have different piece, serving and pack weights.
 {
   const { Store } = boot();

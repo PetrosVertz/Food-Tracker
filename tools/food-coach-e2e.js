@@ -212,14 +212,12 @@ function answer(prompt){
   r = await send('had a gyro pita broken'); if(r.calls !== 1 || !(await last()) ) fail(`unusable dish answer: ${r.calls} request(s) (want 1, then the offline reading)`); else ok(`unusable dish answer: no second request, offline reading instead ("${r.text.slice(0, 60)}")`);
   r = await send('is a gyro ok before the gym?'); if(r.calls !== 1 || !/fries/.test(r.text)) fail(`question about a dish: ${r.calls} request(s), "${r.text}"`); else ok('a question that names a dish ("is a gyro ok before the gym?"): answered from 1 request');
   r = await send('efaga ena gyro pita'); if(r.calls !== 1) fail(`Greeklish dish: ${r.calls} request(s)`); else ok('Greeklish "efaga ena gyro pita": 1 request');
-  { AI.mealPrompts = []; const outs = [];
-    for(const pref of [{ base: 'balanced', humor: 'low', len: 'concise' }, { base: 'motivator', humor: 'playful', len: 'detailed' }]){
-      await page.evaluate(p => { Persona.set(p); Object.keys(FC).forEach(k => delete FC[k]); logQPrev = null; Object.keys(logPhr).filter(k => k.startsWith('meal:')).forEach(k => delete logPhr[k]); }, pref);
-      await send('had a chicken gyro pita from the new place near work'); outs.push(AI.mealPrompts.pop() || ''); }
-    const words = s => (s.match(/for "answer" at most (\d+) words/) || [])[1];
-    if(!outs[0] || !outs[1] || outs[0] === outs[1] || words(outs[0]) === words(outs[1]) || !/no emoji/i.test(outs[1])) fail(`personality: the recognised-dish prompt must change with style / humour / length (answer words ${words(outs[0])} → ${words(outs[1])})`);
-    else ok(`personality reaches the recognised-dish prompt: style, humour and length change it (answer limit ${words(outs[0])} → ${words(outs[1])} words); no-emoji rule kept`);
-    await page.evaluate(() => Persona.set({ base: 'balanced', humor: 'natural', len: 'adaptive' })); }
+  { AI.mealPrompts = [];   // owner decision 2026-11-30: one fixed personality, no settings
+    await page.evaluate(() => { Object.keys(FC).forEach(k => delete FC[k]); logQPrev = null; Object.keys(logPhr).filter(k => k.startsWith('meal:')).forEach(k => delete logPhr[k]); });
+    await send('had a chicken gyro pita from the new place near work'); const out = AI.mealPrompts.pop() || '';
+    const set = await page.evaluate(() => typeof Persona.set === 'undefined' && !document.getElementById('perBase'));
+    if(!/15 years in the gym/.test(out) || !/no emoji/i.test(out) || !set) fail('personality: the recognised-dish prompt must carry the one shared coach personality, and the settings must be gone');
+    else ok('one shared personality reaches the recognised-dish prompt (young coach, 15 years in the gym; no-emoji rule); no personality settings left'); }
   { const c0 = AI.calls; await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'two bananas and milk'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); ta.value = 'two bananas and milk'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
     await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 });
     if(AI.calls - c0 !== 1) fail(`rapid double send: ${AI.calls - c0} requests`); else ok('rapid double send: the second tap waits ("still working"), 1 request'); }

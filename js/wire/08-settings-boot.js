@@ -57,12 +57,6 @@ $('aiMem').addEventListener('click', e => {
   const gone = AthleteMemory.remove(b.dataset.memx); if(MEM_EDIT === b.dataset.memx) MEM_EDIT = null; drawAiMem(); if(gone) toast(t('memDeleted'), t('undo'), () => { AthleteMemory.restore([gone]); drawAiMem(); }); });
 $('aiMem').addEventListener('keydown', e => { const i = e.target.closest('[data-memin]'); if(!i) return;
   if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); memSave(i.dataset.memin); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); MEM_EDIT = null; drawAiMem(); } });
-// Athlete OS · persona: Settings › AI › Coach Personality (one setting for every coach; saved in settings.coach on this phone)
-function drawPersona(){ if(typeof Persona === 'undefined') return; const p = Persona.prefs();
-  setSeg('#perBase', p.base); setSeg('#perHumor', p.humor); setSeg('#perLen', p.len); const c = $('perCustom'); if(c && document.activeElement !== c) c.value = p.custom; }
-[['perBase', 'base'], ['perHumor', 'humor'], ['perLen', 'len']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;
-  Phone.haptic(); if(Persona.set({ [k]: b.dataset.v })) toast(t('perSaved')); drawPersona(); }));
-$('perCustom').addEventListener('change', e => { const v = e.target.value; if(Persona.set({ custom: v })) toast(t('perSaved')); e.target.value = Persona.prefs().custom; });
 $('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied')); });
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone')); });   // Athlete OS step 1: Settings › AI › Usage
 $('saveSettings').addEventListener('click', () => { const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();

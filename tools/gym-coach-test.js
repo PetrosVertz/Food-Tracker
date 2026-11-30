@@ -39,8 +39,9 @@ const SRC = [
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
-    'gcActive', 'gcWorkout', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps'], 'gym.js'),
-  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet'], 'wire/04'),
+    'gcActive', 'gcWorkout', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
+    'GC_LIVE', 'GC_PHOTO', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
+  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
   read('js/athlete/persona.js').replace(/^const /gm, 'var '),   // the shared coach personality (AI.voice)
@@ -56,12 +57,12 @@ function boot(o) {
   const ls = o.ls || fakeStorage(); if (!o.ls) ls.setItem('ft.schema', '2');
   const c = {
     localStorage: ls, console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, Map, Set, String, Number, Error, RegExp, Promise, isFinite, isNaN, parseInt, parseFloat, structuredClone, queueMicrotask,
-    setTimeout: () => 0, clearTimeout: () => {}, addEventListener() {}, document: { visibilityState: 'visible' }, toast() {}, VERSION: 'test',
+    setTimeout: () => 0, clearTimeout: () => {}, addEventListener() {}, document: { visibilityState: 'visible', querySelector: () => null }, toast() {}, VERSION: 'test',
     lang: o.lang || 'en', todayKey: () => TODAY, profile: {}, targets: { goal: 'bulk' }, settings: {}, weights: {}, exCustom: [], tpls: o.tpls || [], comeback: null,
     sessions: o.sessions || [], active: o.active || null, bodyW: () => 80,
     recMapNow: () => o.rec || {}, gymIsAssistX: null,
     AI: { knows: () => '', dietRules: () => '', voice: id => c.Persona.voice(id) + '\n', words: n => c.Persona.words(n) }, inferDayType: () => 'push', typeLabel_: k => k,
-    saveG() {}, renderSession() {}, $: () => null,
+    saveG() {}, renderSession() {}, $: () => null, saveProfile() { c.saved = (c.saved || 0) + 1; },
   };
   vm.createContext(c);
   vm.runInContext(SRC + '\n;this.__ok = true;', c);
@@ -304,6 +305,74 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     check(!pq.includes('Exercise list') && pq.length < 7000, `prompt size: a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
     check(pw.includes('Exercise list') && pw.length > pq.length, `prompt size: a workout request carries the (filtered) exercise list: ${pw.length} letters`);
     check(ms < 150, `speed: building the prompt over 200 workouts takes ${ms} ms`);
+  }
+  // ================================================================ 22. Refinement Patch 36 (#22): Intensity / Rep Range cards only until set
+  {
+    const chat = n => { const o = { cards: [], said: [], history: () => Array.from({ length: n }, () => ({ who: 'me', text: 'x' })) }; o.ch = { history: o.history, cards: l => { o.cards.push(...l); return l; }, say: x => o.said.push(x) }; return o; };
+    const c = boot(); let o = chat(1);
+    c.gcStyleAfter({ reply: 'hi' }, o.ch, 'build me a push day');
+    check(o.cards.length === 2 && o.cards[0].title === 'Intensity' && o.cards[1].title === 'Rep Range', 'pref cards: first chat, nothing set yet → Intensity + Rep Range cards shown');
+    o.cards[1].actions[2].run(o.cards[1]);   // taps 8-12
+    check(c.profile.gymReps === '8-12' && c.profile.gymPrefAt > 0 && c.gymPrefSet(), 'pref cards: a tap saves the choice and remembers that it was set');
+    o = chat(1); c.gcStyleAfter({ reply: 'hi' }, o.ch, 'build me a pull day');
+    check(o.cards.length === 0 && o.said.length === 0, 'pref cards: a new chat after setting them → no cards');
+    const c2 = boot(); c2.profile = { gymPrefAt: c.profile.gymPrefAt, gymReps: '8-12' }; o = chat(1); c2.gcStyleAfter({ reply: 'hi' }, o.ch, 'hello');
+    check(o.cards.length === 0, 'pref cards: after a restart (same saved profile) → still no cards');
+    const c3 = boot(); c3.profile = { gymStyle: 'low' }; o = chat(1); c3.gcStyleAfter({ reply: 'hi' }, o.ch, 'hello');
+    check(o.cards.length === 0 && JSON.stringify(c3.profile) === '{"gymStyle":"low"}' && !c3.saved, 'pref cards: a choice saved before this update counts as set; the saved profile is not rewritten');
+    o = chat(3); c.gcStyleAfter({ reply: 'sure' }, o.ch, 'can I change my rep range?');
+    check(o.cards.length === 2, 'pref cards: asking for them ("change my rep range") shows them once, mid-chat');
+    o = chat(4); c.gcStyleAfter({ reply: 'ok' }, o.ch, 'thanks');
+    check(o.cards.length === 0, 'pref cards: the next message does not repeat them');
+    const c4 = boot({ lang: 'el' }); o = chat(2); c4.gcStyleAfter({ reply: 'ok' }, o.ch, 'θέλω να αλλάξω την ένταση');
+    check(o.cards.length === 2, 'pref cards: asked in Greek ("ένταση") → shown');
+    o = chat(1); c.gcStyleAfter({ reply: 'got it', style: 'high' }, o.ch, 'I train high volume now');
+    check(c.profile.gymStyle === 'high' && o.cards.length === 1, 'pref cards: a style typed in the chat is the user\'s own correction: saved, one Intensity card confirms it');
+    // changed training: the user chose 12-15, but 3 of the last 4 workouts were heavy 5-6 rep work → asked once, nothing changed
+    const heavy = d => ses(d, [['bench', [[100, 5], [100, 5], [100, 6]]], ['squat', [[140, 5], [140, 5]]]]), light = d => ses(d, [['bench', [[60, 14], [60, 13], [60, 12]]]]);
+    const c5 = boot({ sessions: [light(12), heavy(9), heavy(6), heavy(2)] }); c5.profile = { gymReps: '12-15', gymPrefAt: 1 };
+    o = chat(1); c5.gcStyleAfter({ reply: 'hey' }, o.ch, 'hey');
+    check(o.said.length === 1 && /mostly do 5-8 reps, not the 12-15/.test(o.said[0]) && o.cards.length === 1 && o.cards[0].title === 'Rep Range' && c5.profile.gymReps === '12-15', 'pref drift: repeated heavier work → the coach asks once with the Rep Range card; the choice is NOT changed');
+    o = chat(1); c5.gcStyleAfter({ reply: 'hey' }, o.ch, 'hey');
+    check(o.said.length === 0 && o.cards.length === 0, 'pref drift: the same change is not asked again (no repeated cards)');
+    const c6 = boot({ sessions: [light(12), light(9), heavy(6), light(2)] }); c6.profile = { gymReps: '12-15', gymPrefAt: 1 };
+    o = chat(1); c6.gcStyleAfter({ reply: 'hey' }, o.ch, 'hey');
+    check(o.said.length === 0 && o.cards.length === 0 && c6.gymPrefDrift() === null, 'pref drift: one heavy outlier session → no question');
+    const c7 = boot({ sessions: [heavy(9), heavy(6), heavy(2)] }); c7.profile = { gymPrefAt: 1 };
+    check(c7.gymPrefDrift() === null, 'pref drift: on Auto (no own choice) nothing is asked: Auto already follows the training');
+  }
+  // ================================================================ 23. Refinement Patch 37 (#23): "why are my back shoulders cooked?" mid-session
+  {
+    const snap = (o) => ({ version: 'recovery.v1', at: o.at || Date.now(), dataFreshness: o.fresh || 'current', groups: { shoulders: { state: 'recovering', hoursLeft: 20, conf: 'medium' } },
+      muscleHeads: o.noHeads ? {} : { delt_rear: { state: 'recovering', confidence: 'low' } }, readiness: { level: 'unknown' }, support: o.sleep ? { sleep: { status: 'short', observedNights: 3 } } : {} });
+    const A = live([['seated_row', [[60, 10, 1], [60, 10, 1], [60, 9, 1]]], ['face_pull', [[25, 15, 1], [25, 12, 1], [25, '', 0]]], ['bench', [[80, '', 0], [80, '', 0]]]], { cur: 1 });
+    const S = [ses(2, [['reverse_pec', [[40, 12], [40, 12], [40, 10]]], ['lat_pulldown', [[60, 10]]]]), ses(5, [['bench', [[80, 8]]]])];
+    const food = (c, entries) => { c.dayLog = { [TODAY]: entries }; c.curDay = TODAY; c.dayTotals = k => (c.dayLog[k] || []).reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: 0 }), { kcal: 0, p: 0, c: 0, f: 0 }); c.targetFor = () => ({ k: 2800, p: 160 }); };
+    const c = boot({ sessions: S, active: A }); c.RecoveryPlus = { snapshot: () => snap({}) }; food(c, [{ name: 'Oats', time: '08:10', kcal: 350, p: 12, c: 60 }]);
+    const before = JSON.stringify([c.active, c.sessions, c.dayLog]);
+    const b = c.GymIntel.brief('live', 'gymlive', 'why are my back shoulders cooked?'), T = b.text;
+    check(b.intent === 'body' && JSON.stringify(b.muscles) === '["delt_rear"]', 'context: "back shoulders cooked" → a body question about the rear delts (not the whole back)');
+    check(/COMPLETED sets that train it: Seated cable row \(row \(pull\)\): 3 sets done[^;]*; Face pull \(row \(pull\)\): 2 sets done/.test(T), 'context: the completed sets that hit the rear delts this session, with the pulling movement named');
+    check(/Still PLANNED[^\n]*Face pull 1 sets/.test(T) && !/Bench Press \(horizontal/.test(T), 'context: planned sets are listed apart (not counted); bench has no rear-delt share so it is left out');
+    check(/last 7 days: about [\d.]+ hard sets[^\n]*Last trained before now: [\d-]+ \(2 days ago\) with Reverse pec deck/.test(T), 'context: recent rear-delt work from finished workouts (2 days ago, reverse pec deck)');
+    check(/Rear delts recovering \(confidence low\)/.test(T) && /RECOVERY\+/.test(T), 'context: RECOVERY+ head state and its confidence, as RECOVERY+ says it');
+    check(/today: 1 entries, last at 08:10, 350 kcal, protein 12 g/.test(T) && /looks incomplete: do not conclude they under-ate/.test(T) && /yesterday: nothing logged \(unknown, not zero\)/.test(T), 'context: incomplete food log is cited and flagged as incomplete, missing day = unknown');
+    check(/Not known from the app: [^\n]*sleep \(no sleep data\)[^\n]*pump \/ burn, soreness or pain/.test(T) && /ask ONE short follow-up/.test(T) && /stop that movement/.test(T) && /never diagnose/.test(T), 'answer rules: unknowns named, one follow-up question, pain → stop and ask, no diagnosis');
+    check(!/Logged foods \(the only foods/.test(T) && b.chars < 3500, `context: selective and bounded (${b.chars} letters, no full food diary)`);
+    check(JSON.stringify([c.active, c.sessions, c.dayLog]) === before, 'context: building it changes no workout, history or food data');
+    const f = c.GymIntel.brief('live', 'gymlive', 'I slept like 5 hours');
+    check(f.intent === 'body' && /Rear delts/.test(f.text), 'follow-up: "I slept like 5 hours" stays on the rear-delt question');
+    const c2 = boot({ sessions: S, active: A }); food(c2, []); const T2 = c2.GymIntel.brief('live', 'g2', 'my rear delts are fried').text;
+    check(/Rear delts unknown/.test(T2) && /recovery of some of these muscles/.test(T2) && /today: nothing logged/.test(T2), 'missing RECOVERY+ data and no food: both said to be unknown, nothing invented');
+    const c3 = boot({ sessions: S, active: A }); c3.RecoveryPlus = { snapshot: () => snap({ at: Date.now() - 9 * 36e5, noHeads: true, sleep: true }) }; const T3 = c3.GymIntel.brief('live', 'g3', 'rear delts feel dead tired').text;
+    check(/may be out of date/.test(T3) && /only the shoulders group is known, recovering ~20 h/.test(T3) && /Sleep \(RECOVERY\+, 3 nights logged\): short/.test(T3), 'stale RECOVERY+ and group-only data: flagged out of date, falls back to the group, sleep from RECOVERY+ cited');
+    const c4 = boot({ sessions: S }); const b4 = c4.GymIntel.brief('plan', 'gym', 'my shoulders are sore after yesterday');
+    check(b4.intent === 'body' && !/This workout/.test(b4.text) && /Recent workouts/.test(b4.text) && b4.muscles.length === 3, 'no workout running: no "this workout" facts, recent workouts instead; all three delt heads');
+    check(c.GymIntel.brief('live', 'g5', 'γιατί έχουν ψηθεί οι πίσω ώμοι μου;').muscles.join() === 'delt_rear' && c.GymIntel.brief('live', 'g6', 'my bis are fried').muscles.join() === 'biceps' && c.GymIntel.brief('live', 'g7', 'got crazy DOMS in my hammies').intent === 'body', 'slang and Greek: "πίσω ώμοι", "bis fried", "DOMS in my hammies" understood');
+    check(c.GymIntel.intentOf('how do I do a dead hang') !== 'recovery', 'slang words do not hijack other questions ("dead hang" is not fatigue)');
+    const ch = { id: 'gymlive', transcript: () => 'User: why are my back shoulders cooked?', history: () => [{ who: 'me', text: 'why are my back shoulders cooked?' }] };
+    const P = c.gcPrompt(ch, null, 'why are my back shoulders cooked?');
+    check(/15 years in the gym/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 9000, `prompt: one shared personality, slang and conversation rules (${P.length} letters)`);
   }
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
