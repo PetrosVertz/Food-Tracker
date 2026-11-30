@@ -171,6 +171,16 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 .sumgrid div{background:var(--t-card);border:1px solid var(--t-line);border-radius:16px;padding:12px;text-align:center}
 .sumgrid b{display:block;font-size:20px}.sumgrid small{color:var(--t-muted)}
 .sesdock{margin-top:6px}
+#setTop{position:sticky;top:0;z-index:6;background:var(--t-bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:2px;margin-inline:-16px;padding-inline:16px}
+#setTop .pcar{margin-bottom:6px}
+.rstrow{display:flex;justify-content:center}.rstrow .p17reset:not([hidden]){margin:2px 0 4px}
+.cap3{text-align:center;margin:6px 4px 6px;display:grid;gap:2px}
+.cap3 b{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-text)}
+.cap3 span{font-size:12.5px;color:var(--t-muted)}
+.democtl{margin-top:22px;border:1px dashed var(--t-line);border-radius:16px;padding:8px 12px;color:var(--t-muted)}
+.democtl summary{cursor:pointer;font-size:12.5px;font-weight:600}
+.democtl .ctrls{margin-top:10px}
+
 #ovSession #sesBody>.addexbig{visibility:visible!important}
 body.bs #sesStage{display:flex;flex-direction:column;height:calc(100dvh - 118px);min-height:560px;max-height:780px}
 body.bs #ovSession{flex:1 1 auto;min-height:0;display:flex}
@@ -281,20 +291,23 @@ const out=`<title>Exercise Settings Mockup</title>
 <main>
   <div class="boardbar"><div class="p17seg" role="group" aria-label="Board"><button id="bSettings" type="button" aria-pressed="true">Exercise Settings</button><button id="bSession" type="button" aria-pressed="false">Live Workout</button></div></div>
   <div class="themebar"><button id="thD" type="button" aria-pressed="true">Dark</button><button id="thL" type="button" aria-pressed="false">Light</button></div>
-  <div id="setPane">
+  <div id="setTop">
   <div class="exh"><button class="exback" type="button" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Exercise Settings</h1><span></span></div>
   <div class="pcar" id="scopeCar" role="tablist" aria-label="Apply to"><span class="pcknob" aria-hidden="true"></span><div class="pcrow">
     <button type="button" role="tab" id="cAll" class="on" aria-selected="true"><span class="pcf"><b>All Exercises</b></span></button>
     <button type="button" role="tab" id="cOne" aria-selected="false"><span class="pcf"><b>This Exercise Only</b></span></button></div></div>
-  <div class="cap2"><span id="scopeNote"></span><button class="p17reset" id="reset" type="button" hidden>Use All Exercises</button></div>
-  <div class="cap2"><b>Live Preview</b><span>Tap an item to turn it off. Hold to see what it does. In Workout View everything works like the app: type or step kg and reps, tick sets, use the Half Reps, Negatives and RIR controls, add a set, end the exercise.</span></div>
-  <div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true">Machine</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div>
+  </div>
+  <div id="setPane">
+  <span id="scopeNote" hidden></span><div class="rstrow"><button class="p17reset" id="reset" type="button" hidden>Use All Exercises</button></div>
+  <div class="cap3"><b>Live Preview</b><span>Tap an item to turn it off. Hold to see what it does.</span></div>
   </div>
   <div id="sesStage"><div id="sesPane" hidden><div class="seshead3 sesh2"><h2 id="sesName">Push</h2></div><div class="sesctl"><button id="restLen" type="button" class="p17reset">Rest: 20 s</button><span class="muted2">Rest length for the demo. Tick a set to start the rest timer.</span></div></div>
   <div id="ovSession"><div id="sesBody" class="sp-on"></div></div>
   <div id="sesPane2" hidden><button class="swipetip" id="sesTip" type="button"><svg class="swarr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>Swipe For Next Exercise</span><svg class="swarr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="sesdock" id="sesDock"><div class="dkrow1"><span class="wclock"><span id="sesClock" class="segbox" role="img" aria-label="0:00"></span></span><div class="dkmid"><span class="dktitle" id="sesDkTitle"></span><div class="dkdots" id="sesDots"></div></div><button class="sescoach" id="sesCoach" type="button" aria-label="Gym Coach"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="22" height="16" rx="6"/><circle cx="12" cy="17" r="2.2"/><circle cx="20" cy="17" r="2.2"/><path d="M16 9V5M3 17v3M29 17v3"/></svg></button></div>
       <div class="dkrow2"><button class="pillbtn danger" id="sesDiscard" type="button"><span>Discard</span></button><button class="pillbtn primary" id="sesFinish" type="button"><span>End Workout</span></button></div></div></div></div>
+
+  <details class="democtl" id="demoCtl"><summary>Mockup Controls</summary><div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true">Machine</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div></details>
   <div class="p17stat" id="status" role="status" aria-live="polite"></div>
 </main>
 <script>${js}</script>`;

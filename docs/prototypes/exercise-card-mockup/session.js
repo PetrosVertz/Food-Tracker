@@ -37,7 +37,7 @@ function showBoard(b, viaGear){
   if(b === 'session'){ if(!viaGear && DEMO) { /* demo state kept */ } board = 'session'; view = 'live'; loadCur(); }
   else { if(!viaGear){ DEMO = DEMO || cap(); } board = 'settings'; view = viaGear ? 'set' : (view || 'set'); if(!viaGear && DEMO){ applyState(DEMO); } else { loadCur(); } }
   cameFromSession = !!viaGear;
-  $('setPane').hidden = board !== 'settings'; $('sesPane').hidden = board !== 'session'; $('sesPane2').hidden = board !== 'session';
+  $('setPane').hidden = board !== 'settings'; $('setTop').hidden = board !== 'settings'; $('demoCtl').hidden = board !== 'settings'; $('sesPane').hidden = board !== 'session'; $('sesPane2').hidden = board !== 'session';
   $('bSettings').setAttribute('aria-pressed', board === 'settings'); $('bSession').setAttribute('aria-pressed', board === 'session');
   document.querySelector('.exback').hidden = board === 'settings' && !viaGear && false;
   draw(); }
@@ -47,7 +47,7 @@ document.querySelector('.exback').addEventListener('click', () => { if(cameFromS
 
 // ---------- dock: clock, dots, coach, Discard, End Workout ----------
 const sesMs = () => Date.now() - W.t0;
-function updateDock(){ if(board !== 'session') return; const atEnd = W.cur >= W.items.length - 1; document.querySelector('#sesTip span').textContent = atEnd ? 'Swipe Up To Add An Exercise' : 'Swipe For Next Exercise'; document.body.classList.toggle('bs', board === 'session'); setDigits($('sesClock'), clk(sesMs())); $('sesDkTitle').textContent = W.name; $('sesName').textContent = W.name;
+function updateDock(){ document.body.classList.toggle('bs', board === 'session'); if(board !== 'session') return; const atEnd = W.cur >= W.items.length - 1; document.querySelector('#sesTip span').textContent = atEnd ? 'Swipe Up To Add An Exercise' : 'Swipe For Next Exercise'; setDigits($('sesClock'), clk(sesMs())); $('sesDkTitle').textContent = W.name; $('sesName').textContent = W.name;
   const n = W.items.length + 1; $('sesDots').innerHTML = Array.from({ length: n }, (_, i) => '<i class="' + (i === W.cur ? 'on' : '') + (i === n - 1 ? ' plus' : '') + '"></i>').join(''); }
 setInterval(() => { if(board === 'session' && W) setDigits($('sesClock'), clk(sesMs())); tickRest(); restKick(); }, 500);
 
@@ -84,7 +84,7 @@ $('sesBody').addEventListener('click', e => { if(board !== 'session') return;
   
   const core = e.target.closest('[data-core]'), k = e.target.closest('[data-k]');
   if(core && core.dataset.core === 'name') return infoSheet(ex);
-  if(core && core.dataset.core === 'gear'){ DEMO = DEMO || cap(); scope = 'one'; saveCur(); showBoard('settings', true); return; }
+  if(core && core.dataset.core === 'gear'){ DEMO = DEMO || cap(); scope = 'all'; saveCur(); showBoard('settings', true); return; }
   if(k && k.dataset.k === 'formPill') return demoSheet(ex);
   if(k && k.dataset.k === 'swapPill') return swapSheet();
   if(k && k.dataset.k === 'machine') return say('Machine Position opens its own window (see the second mockup).');

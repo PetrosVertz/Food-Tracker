@@ -12,7 +12,7 @@ Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message 
 ## A. Exercise Settings screen (replaces today's list of 5 sub-pages + "Settings Set Individually" switch + first-time question)
 1. Header: plain back arrow on the left (no circle, no X), title "Exercise Settings" centred.
 2. Under it: the app's own tab pill with its sliding animation: `All Exercises` | `This Exercise Only`. Opens on All Exercises.
-3. Note line under the pill: "Changes apply to every exercise." / for one exercise: it follows All Exercises until something is changed.
+3. (REMOVED by the owner, see A2: no note line under the pill.) Note line under the pill: "Changes apply to every exercise." / for one exercise: it follows All Exercises until something is changed.
    - In "This Exercise Only" a reset button "Use All Exercises" appears once the exercise has its own choices.
    - Rank, leaderboard Attempt, Suggestion (tip) and Workout Sounds are shared by all exercises today (see `GX_EACH` in `js/gym.js`): they keep applying to all, and the screen says so when tapped. (Assumed; owner has not objected.)
 4. Under that: "Live Preview" = the real card of the exercise whose gear was pressed, with EVERY optional item switched on and in its real place. Tap an item to turn it off, tap again to turn it back on. Press and hold explains what it is.
@@ -22,6 +22,13 @@ Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message 
 6b. Long press (owner, latest): in the settings preview, pressing and holding any item that can be switched off (rank, Attempt, sore warning, machine icon, L | R, Form, Swap, tip, Half Reps, Negatives, RIR, the four set markers, Workout Sounds, Unilateral Set Finishing) shows a small bubble with its name and a plain-words explanation, and does NOT switch it off or on; a normal tap does. The bubble opens after about 450ms, moving the finger more than 8px cancels it, it closes on the next tap or scroll, and keyboard users get it with the I key. Already working in the mockup (copied from `docs/prototypes/17-exercise-card-settings.html`; tested on all 17 items). In the app the texts live in `js/data/strings.js` (English + Greek) and the bubble uses the shared drag/press helpers where they exist. The items that are always on show a short "always on" line in the same bubble and shake.
 7. Items that are always on (set number, kg, reps, tick, name, gear, New Set, End Exercise): tapping gives a small shake, never turns off.
 8. Preview has two helper switches (mockup only, optional for the app): Settings View / Workout View (shows the card as the workout would, off items hidden), and Short Name / Long Name.
+
+## A2. Exercise Settings screen: final layout (owner, latest; this wins over A where they differ)
+1. Pressing the gear on an exercise opens Exercise Settings with "All Exercises" already selected (not "This Exercise Only").
+2. The header (back arrow, centred title "Exercise Settings") and the two-option pill under it are FIXED at the top and never scroll. Everything else scrolls behind them (the card, Set Markers, Sounds, Unilateral Set Finishing, Kg Step) on a solid page-colour band so nothing shows between them. Same sticky pattern the app already uses for page title rows (`section.page>header` in css/theme.css); in a window, the same idea.
+3. Under the pill, in this order and nothing else: "LIVE PREVIEW" centred, ONE centred line "Tap an item to turn it off. Hold to see what it does.", then the card as close under that text as possible. Nothing about "changes apply to every exercise", for both options of the pill (the "Use All Exercises" reset button only appears, centred, while "This Exercise Only" has its own choices).
+4. The preview always shows the biggest rank plate (Diamond I) and the name of the exercise whose gear was pressed. No Settings View / Workout View switch, no Attempt Lift / Muscle Sore / Machine buttons, no rank-size, name-length, Set Memory or Reset Workout buttons: those were mockup-only helpers and do not exist in the app. In the mockup they sit in a collapsed "Mockup Controls" box at the very bottom.
+5. In the app the preview is the Settings View of the card: every icon shown (greyed if off), nothing slides or counts.
 
 ## B. Under the preview card: Set Markers section (same tab, below the card)
 1. Title "Set Markers" and its line are centred. Every pill inside is centred.
