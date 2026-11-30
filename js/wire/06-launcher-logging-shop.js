@@ -119,7 +119,7 @@ $('chkList').addEventListener('click', e => { const r = e.target.closest('[data-
 $('gOther').addEventListener('click', () => { forcePick = true; $('gStart').click(); });
 
 // ---------- gym: big, labelled − / + steppers instead of empty boxes ----------
-const stepOf = (exId, k) => isCardio(exId) ? (k === 'w' ? .5 : k === 'cal' ? 10 : 1) : k === 'r' ? (isHold(exId) ? 5 : 1) : ({ dumbbell: 2, kettlebell: 4, bodyweight: 2.5, band: 1 }[exById(exId).e] || 2.5);
+const stepOf = (exId, k) => isCardio(exId) ? (k === 'w' ? .5 : k === 'cal' ? 10 : 1) : k === 'r' ? (isHold(exId) ? 5 : 1) : (kgStepOf(exId) !== 'auto' ? +kgStepOf(exId) : ({ dumbbell: 2, kettlebell: 4, bodyweight: 2.5, band: 1 }[exById(exId).e] || 2.5));   // Kg Step in Exercise Settings (Auto = this rule)
 
 // − / + steppers: the first tap on an empty box starts from a sensible number (or takes the suggestion)
 function stepSet(b){

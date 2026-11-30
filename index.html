@@ -688,11 +688,11 @@
   <div class="wheelw sxw"><div class="wheel" id="sxWheel" role="listbox"></div></div>
   <div class="actions"><button class="btn" id="sxClear" data-t="sxClear"></button><button class="btn primary" id="sxDone" data-t="done"></button></div>
 </div></div>
-<div class="overlay" id="ovExSet"><div class="sheet">
-  <h2 data-t="exSettings"></h2>
-  <div id="exsMode"></div>
+<!-- Exercise Settings (handoff part 02): fixed header + All Exercises / This Exercise Only pill; the live preview card, Set Markers, Sounds, Unilateral and Kg Step scroll under it (js/gym.js › drawExSet) -->
+<div class="overlay" id="ovExSet"><div class="sheet exsheet" role="dialog" aria-modal="true" aria-labelledby="exsTitle">
+  <div class="exstop"><div class="exshd"><button class="exsback" type="button" data-close aria-label="Back"></button><h2 id="exsTitle" data-t="exSettings"></h2><span></span></div>
+    <div id="exsMode"></div></div>
   <div id="exsBody"></div>
-  <div class="actions"><button class="btn" data-close data-t="close"></button></div>
 </div></div>
 <!-- Petros: the first tap on a card's gear asks how Exercise Settings are kept (js/gym.js › openExSet, exSetChoose) -->
 <div class="overlay" id="ovExSetAsk"><div class="sheet">

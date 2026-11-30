@@ -1446,3 +1446,19 @@ Object.assign(S, {   // Exercise card redesign (owner note C5b): press and hold 
   tipSore: ['{m} is still recovering: go lighter today', '{m}: ακόμα αναρρώνει, πιο ελαφριά σήμερα'],
   lpbTip: ['Tip', 'Συμβ.'], lpbHalf: ['Half', 'Μισές'], lpbNeg: ['Neg', 'Αρν.'],
   lpEnd: ['End Exercise', 'Τέλος Άσκησης'], lpEndS: ['Finishes this exercise. You can reopen it later.', 'Τελειώνει αυτή την άσκηση. Μπορείς να την ξανανοίξεις αργότερα.'] });
+Object.assign(S, {   // Exercise Settings redesign (handoff part 02, owner notes A2, B, B6, H12, H17)
+  exsBackL: ['Back', 'Πίσω'], exsAll: ['All Exercises', 'Όλες Οι Ασκήσεις'], exsOne: ['This Exercise Only', 'Μόνο Αυτή Η Άσκηση'], exsReset: ['Use All Exercises', 'Χρήση Όλων Των Ασκήσεων'],
+  exsPrevT: ['Live Preview', 'Ζωντανή Προεπισκόπηση'], exsPrevS: ['Tap an item to turn it off. Hold to see what it does.', 'Πάτα ένα στοιχείο για να το κλείσεις. Κράτα το για να δεις τι κάνει.'],
+  exsMarksT: ['Set Markers', 'Σήματα Γύρων'], exsMarksH: ['Tap a marker to stop offering it when you tap a set number.', 'Πάτα ένα σήμα για να μην προσφέρεται όταν πατάς τον αριθμό γύρου.'],
+  mkFD: ['Failure Drop Set', 'Drop Set Μέχρι Αποτυχία'], exsSoundC: ['Workout Sounds', 'Ήχοι Προπόνησης'], exsUniC: ['Unilateral Set Finishing', 'Ολοκλήρωση Μονόπλευρου Γύρου'],
+  exsUniNote: ['Unilateral Set Finishing combines the two ticks into one that finishes both sides.', 'Η Ολοκλήρωση Μονόπλευρου Γύρου ενώνει τα δύο τικ σε ένα που ολοκληρώνει και τις δύο πλευρές.'],
+  kgStepT: ['Kg Step', 'Βήμα Kg'], kgAuto: ['Auto', 'Αυτόμ.'], exsSharedT: ['This applies to all exercises.', 'Αυτό ισχύει για όλες τις ασκήσεις.'], lpAlways: ['Always on.', 'Πάντα ενεργό.'],
+  lpMach: ['Machine Position', 'Θέση Μηχανήματος'], lpMachS: ['Your saved seat and lever positions for this machine. Switching it off hides it on every exercise.', 'Οι αποθηκευμένες θέσεις καθίσματος και μοχλών για αυτό το μηχάνημα. Αν το κλείσεις, κρύβεται σε όλες τις ασκήσεις.'],
+  lpAttach: ['Attachment', 'Εξάρτημα'], lpAttachS: ['The handle or bar you use on this exercise (rope, V-bar, straight bar and so on). Switching it off hides it on every exercise.', 'Η λαβή ή μπάρα που χρησιμοποιείς σε αυτή την άσκηση (σχοινί, λαβή V, ίσια μπάρα κ.λπ.). Αν το κλείσεις, κρύβεται σε όλες τις ασκήσεις.'],
+  lpW: ['Warm-Up', 'Προθέρμανση'], lpWS: ['Lets you mark a set as a warm-up so it does not count as a working set.', 'Σημειώνεις έναν γύρο ως προθέρμανση για να μη μετράει ως κανονικός.'],
+  lpF: ['Failure', 'Αποτυχία'], lpFS: ['Lets you mark a set as taken to failure.', 'Σημειώνεις έναν γύρο ως γύρο μέχρι αποτυχία.'],
+  lpD: ['Drop Set', 'Drop Set'], lpDS: ['Lets you mark a drop set: the same set again with less weight.', 'Σημειώνεις drop set: ο ίδιος γύρος ξανά με λιγότερο βάρος.'],
+  lpFD: ['Failure Drop Set', 'Drop Set Μέχρι Αποτυχία'], lpFDS: ['Lets you mark a drop set that is taken to failure.', 'Σημειώνεις drop set που πάει μέχρι αποτυχία.'],
+  lpSound: ['Workout Sounds', 'Ήχοι Προπόνησης'], lpSoundS: ['A bell when the rest ends and a soft tone when the workout is finished. A silent phone stays silent.', 'Ένα καμπανάκι όταν τελειώνει το διάλειμμα και ένας απαλός ήχος στο τέλος της προπόνησης. Το αθόρυβο κινητό μένει αθόρυβο.'],
+  lpUniBoth: ['Unilateral Set Finishing', 'Ολοκλήρωση Μονόπλευρου Γύρου'], lpUniBothS: ['On a Left | Right exercise, one tick finishes both the left and the right set.', 'Σε άσκηση Αριστερά | Δεξιά, ένα τικ ολοκληρώνει και τον αριστερό και τον δεξί γύρο.'],
+  lpKgStep: ['Kg Step', 'Βήμα Kg'], lpKgStepS: ['How much minus and plus change the weight. Auto picks a step that suits the equipment.', 'Πόσο αλλάζουν το βάρος το πλην και το συν. Το Αυτόματο διαλέγει βήμα ανάλογα με τον εξοπλισμό.'] });
