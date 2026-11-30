@@ -1462,3 +1462,16 @@ Object.assign(S, {   // Exercise Settings redesign (handoff part 02, owner notes
   lpSound: ['Workout Sounds', 'Ήχοι Προπόνησης'], lpSoundS: ['A bell when the rest ends and a soft tone when the workout is finished. A silent phone stays silent.', 'Ένα καμπανάκι όταν τελειώνει το διάλειμμα και ένας απαλός ήχος στο τέλος της προπόνησης. Το αθόρυβο κινητό μένει αθόρυβο.'],
   lpUniBoth: ['Unilateral Set Finishing', 'Ολοκλήρωση Μονόπλευρου Γύρου'], lpUniBothS: ['On a Left | Right exercise, one tick finishes both the left and the right set.', 'Σε άσκηση Αριστερά | Δεξιά, ένα τικ ολοκληρώνει και τον αριστερό και τον δεξί γύρο.'],
   lpKgStep: ['Kg Step', 'Βήμα Kg'], lpKgStepS: ['How much minus and plus change the weight. Auto picks a step that suits the equipment.', 'Πόσο αλλάζουν το βάρος το πλην και το συν. Το Αυτόματο διαλέγει βήμα ανάλογα με τον εξοπλισμό.'] });
+Object.assign(S, {   // Machine Position window (handoff part 04, owner notes G2, H11): names checked against manufacturer and gym guides
+  mpTitle: ['Machine Position', 'Θέση Μηχανήματος'], mpYours: ['Your Positions', 'Οι Θέσεις Σου'], mpYoursS: ['Tap a position below to add it', 'Πάτα μια θέση παρακάτω για να την προσθέσεις'],
+  mpAdd: ['Add Positions', 'Προσθήκη Θέσεων'], mpAddS: ['Suggested for this machine', 'Προτείνονται για αυτό το μηχάνημα'], mpMore: ['More positions', 'Περισσότερες θέσεις'],
+  mpOwn: ['Your Own', 'Δική Σου'], mpOwnPh: ['Name Your Own', 'Δώσε Όνομα'], mpOwnAdd: ['Add', 'Προσθήκη'], mpNote: ['Note', 'Σημείωση'], mpNotePh: ['For example: pull the pin until it clicks', 'Π.χ. τράβα την ασφάλεια μέχρι να κάνει κλικ'],
+  mpSave: ['Save', 'Αποθήκευση'], mpEdit: ['Edit', 'Επεξεργασία'], mpSetAt: ['Set At:', 'Θέση:'], mpEmpty: ['Nothing added yet', 'Δεν έχει προστεθεί τίποτα'], mpNone: ['No positions saved', 'Δεν υπάρχουν αποθηκευμένες θέσεις'],
+  mpSaved: ['Positions saved for {n}', 'Οι θέσεις αποθηκεύτηκαν για {n}'], mpLower: ['Lower {n}', 'Χαμηλότερα {n}'], mpHigher: ['Higher {n}', 'Ψηλότερα {n}'],
+  mp_seat_height: ['Seat Height', 'Ύψος Καθίσματος'], mp_seat_distance: ['Seat Distance', 'Απόσταση Καθίσματος'], mp_seat_angle: ['Seat Angle', 'Κλίση Καθίσματος'],
+  mp_back_pad: ['Back Pad', 'Μαξιλάρι Πλάτης'], mp_backrest_angle: ['Backrest Angle', 'Κλίση Πλάτης'], mp_chest_pad: ['Chest Pad', 'Μαξιλάρι Στήθους'],
+  mp_thigh_pad: ['Thigh Pad', 'Μαξιλάρι Μηρών'], mp_knee_pad: ['Knee Pad', 'Μαξιλάρι Γονάτων'], mp_shin_pad: ['Shin Pad', 'Μαξιλάρι Κνήμης'],
+  mp_foot_plate: ['Foot Plate', 'Πλάκα Ποδιών'], mp_foot_position: ['Foot Position', 'Θέση Ποδιών'], mp_handle_height: ['Handle Height', 'Ύψος Λαβής'],
+  mp_handle_width: ['Handle Width', 'Πλάτος Λαβής'], mp_handle_start: ['Handle Start', 'Αρχή Λαβής'], mp_arm_pad: ['Arm Pad', 'Μαξιλάρι Χεριών'],
+  mp_elbow_pad: ['Elbow Pad', 'Μαξιλάρι Αγκώνων'], mp_shoulder_pad: ['Shoulder Pad', 'Μαξιλάρι Ώμων'], mp_start_position: ['Start Position', 'Αρχική Θέση'],
+  mp_pulley_height: ['Pulley Height', 'Ύψος Τροχαλίας'], mp_bar_height: ['Bar Height', 'Ύψος Μπάρας'], mp_safety_stops: ['Safety Stops', 'Στοπ Ασφαλείας'], mp_bench_angle: ['Bench Angle', 'Κλίση Πάγκου'] });

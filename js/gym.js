@@ -1224,6 +1224,38 @@ function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(
     <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgt"><svg width="30" height="18" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h9M6.5 7.5v9M14 20L18 4M21 12h9"/></svg><b>${t('kgStepT')}</b></span><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
     <p class="exsnote">${t('exsUniNote')}</p>`; }
 
+// ---------- Machine Position (handoff part 04, owner notes G2, H6, H11) ----------
+// Opened from the Machine Position icon on the card. Nothing saved for this exercise: it opens in edit mode. After Save: read only with an Edit pill in the
+// name card. Positions are whole numbers starting at 0, the number always in the theme colour; "Set At:" is the only faint text. Saved per exercise (exGear,
+// the latest save wins); never guessed from anyone or anything else. Position names are stored as keys (mp_<key>) or the user's own text.
+let MP = null;
+const mpName = n => MP_ALL.includes(n) ? t('mp_' + n) : n;
+const MP_IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
+function mpRec(id){ const ex = exById(id); return (ex && MP_REC[ex.p]) || MP_ALL.slice(0, 4); }
+function openMachPos(id){ if(!exById(id)) return; const g = exGear[id] || {}, saved = Array.isArray(g.pos) && (g.pos.length || g.note);
+  MP = { id, edit: !saved, own: false, d: { pos: (g.pos || []).map(p => ({ n: p.n, v: Math.round(+p.v) || 0 })), note: g.note || '' } }; drawMachPos(); open('ovMachPos'); }
+function gearSave(id, patch){ const cur = { ...(exGear[id] || {}), ...patch }; Object.keys(cur).forEach(k => { if(cur[k] == null || (Array.isArray(cur[k]) && !cur[k].length && k === 'pos' && !cur.note)) delete cur[k]; });
+  if(Object.keys(cur).length) exGear[id] = cur; else delete exGear[id]; return Store.save('exGear', exGear); }
+function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on = n => d.pos.some(p => p.n === n), ed = MP.edit;
+  document.querySelector('#ovMachPos .mpback').innerHTML = svgIcon('back', 24, 2.2);
+  const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
+  const id = `<div class="mpid"><span class="mpidic" aria-hidden="true">${svgIcon('machpos', 30, 2)}</span><span class="mpidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span>${ed ? '' : `<button type="button" class="mpedit" data-mpedit>${t('mpEdit')}</button>`}</div>`;
+  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${t('mpSetAt')}</span>${ed
+    ? `<span class="mpstp"><button type="button" data-mpstep="${i}" data-d="-1" aria-label="${esc(t('mpLower', { n: mpName(p.n) }))}">${svgIcon('minus', 16, 2.6)}</button><span class="mpnum">${p.v}</span><button type="button" data-mpstep="${i}" data-d="1" aria-label="${esc(t('mpHigher', { n: mpName(p.n) }))}">${svgIcon('plus', 16, 2.6)}</button></span>`
+    : `<span class="mpnum mpview">${p.v}</span>`}</div>`;
+  const rows = d.pos.length ? d.pos.map(row).join('') : `<div class="mpempty">${t(ed ? 'mpEmpty' : 'mpNone')}</div>`;
+  const rec = mpRec(MP.id), more = MP_ALL.filter(n => !rec.includes(n)), own = d.pos.filter(p => !MP_ALL.includes(p.n));
+  const pill = n => `<button type="button" class="mppill${on(n) ? ' on' : ''}" data-mppos="${esc(n)}" aria-pressed="${on(n)}">${esc(mpName(n))}</button>`;
+  $('mpBody').innerHTML = id + (ed ? `<div class="mpcap">${t('mpYours')}<small>${t('mpYoursS')}</small></div>${rows}
+    <div class="mpcap">${t('mpAdd')}<small>${t('mpAddS')}</small></div><div class="mppills">${rec.map(pill).join('')}</div>
+    <div class="mpsub">${t('mpMore')}</div><div class="mppills">${more.map(pill).join('')}${own.map(p => pill(p.n)).join('')}<button type="button" class="mppill dash" data-mpown>${t('mpOwn')}</button></div>
+    ${MP.own ? `<div class="mpcust"><input id="mpOwnIn" type="text" maxlength="24" autocomplete="off" placeholder="${esc(t('mpOwnPh'))}"><button type="button" class="btn primary" data-mpownadd>${t('mpOwnAdd')}</button></div>` : ''}
+    <div class="mpcap">${t('mpNote')}</div><textarea class="mpnote" id="mpNote" maxlength="500" placeholder="${esc(t('mpNotePh'))}">${esc(d.note)}</textarea>`
+    : `<div class="mpcap">${t('mpYours')}</div>${rows}${d.note ? `<div class="mpcap">${t('mpNote')}</div><div class="mpnoteview">${esc(d.note)}</div>` : ''}`);
+  $('mpDock').hidden = !ed; if(MP.own) setTimeout(() => { const i = $('mpOwnIn'); if(i) i.focus(); }, 30); }
+function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value.trim(); const pos = MP.d.pos.map(p => ({ n: p.n, v: Math.round(+p.v) || 0 }));
+  if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }
+
 // an input's width follows its text (CSS field-sizing: content; the size attribute is the fallback where that is missing, e.g. older Safari)
 const inSize = (v, ph) => Math.max(1, String(v || ph || '').length);
 function cardHtml(x, i){
@@ -1240,7 +1272,9 @@ function cardHtml(x, i){
   const soreB = PV ? `<button type="button" class="sorewarn${gOff('warnSore')}" data-gxk="warnSore" aria-label="${esc(t('lpSore'))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
   const attB = PV || atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}${gOff('lbAtt')}" data-gxk="lbAtt" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : '';
   const pvRank = `<button type="button" class="tierbadge tr-diamond${gOff('rank')}" data-gxk="rank" aria-label="${esc(t('lpRank'))}">${rankIcon('diamond', 14, 52)}</button>`;
-  const icons = PV ? `<span class="exicons"><button type="button" class="exico${gOff('machine')}" data-gxk="machine" aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button><button type="button" class="exico${gOff('attach')}" data-gxk="attach" aria-label="${esc(t('lpAttach'))}">${svgIcon('attach', 20, 2)}</button></span>` : '';
+  const hasMp = !PV && !card && gOn('machine') && (ex.e === 'machine' || (typeof ATT_BOTH !== 'undefined' && ATT_BOTH.includes(x.exId))), gearOf = exGear[x.exId] || {};
+  const liveIcons = hasMp ? `<span class="exicons"><button type="button" class="exico${gearOf.pos && gearOf.pos.length ? ' set' : ''}" data-mpopen aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button></span>` : '';
+  const icons = !PV ? liveIcons : `<span class="exicons"><button type="button" class="exico${gOff('machine')}" data-gxk="machine" aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button><button type="button" class="exico${gOff('attach')}" data-gxk="attach" aria-label="${esc(t('lpAttach'))}">${svgIcon('attach', 20, 2)}</button></span>`;
   const head = `<div class="extop${PV || rk || na ? ' has' : ''}"><span class="extier" data-tier>${PV ? pvRank : rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : ''}</span>${icons}<button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead"><div class="topmid">${attB}${soreB}</div><span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
       ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span></small>
       <div class="expills">${uniPill}${gShow('formPill', x.exId) ? `<button class="pill2${gOff('formPill')}" data-gxk="formPill" data-demo>${ICO_EYE}${t('formPill')}</button>` : ''}${card || !gShow('swapPill', x.exId) ? '' : `<button class="pill2${gOff('swapPill')}" data-gxk="swapPill" data-swap>${ICO_SWAP}${t('swapPill')}</button>`}</div></div></div>`;

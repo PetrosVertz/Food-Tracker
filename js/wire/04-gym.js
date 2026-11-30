@@ -13,6 +13,7 @@ const HEAVY = new Set(['bench','incline_bench','squat','front_squat','deadlift',
 const LIB = LIB_RAW.map(([id, en, el, eq, p, mu]) => { const m_ = parseMu(mu), th = topHead(m_);
   return { id, en, el, al: ALSO[id] || [], e: EQ[eq], p, mu: m_, h: th, m: HEADS[th] ? HEADS[th][2] : 'other', rest: HEAVY.has(id) ? 180 : REST_BY_PATTERN[p] ?? 90, ...(HOLD[id] ? { hold: HOLD[id] } : {}) }; });
 
+let exGear = Store.load('exGear', {});   // Machine Position + attachment per exercise (handoff parts 04-06); one owner: gearSave() in js/gym.js
 let exCustom = cxRestore(Store.load('exCustom', [])), tpls = Store.load('tpls', null), gymPlan = Store.load('gymPlan', {}), sessions = Store.load('sessions', []), active = Store.load('active', null), comeback = Store.load('comeback', null);
 
 // V27: keyed on the list, its length AND its last id (removing one and importing another keeps the length the same)
@@ -535,3 +536,14 @@ $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-c
   document.addEventListener('pointerdown', e => { if($('lpCard') && !e.target.closest('#sesBody')) lpHide(); }, true);
   document.addEventListener('keydown', e => { if(e.key === 'Escape') lpHide(); }); }
 $('sesBody').addEventListener('scroll', e => { if(e.target.matches && e.target.matches('.exc>.setlist')) listFadeUpd(e.target); }, { capture: true, passive: true });   // the set list's blur strips
+// Machine Position (handoff part 04): the icon on the card opens the window; positions add / remove with their pills; - / + whole numbers 0-99; Save; Edit
+$('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-mpopen]'); if(!b) return; const x = exAt(b); if(!x) return; Phone.haptic(); openMachPos(x.exId); });
+$('mpBody').addEventListener('click', e => { if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value;
+  const st = e.target.closest('[data-mpstep]'); if(st){ const p = MP.d.pos[+st.dataset.mpstep]; if(!p) return; p.v = Math.max(0, Math.min(99, (Math.round(+p.v) || 0) + +st.dataset.d)); Phone.haptic();
+    const el = st.parentElement.querySelector('.mpnum'); if(el) el.textContent = p.v; return; }   // only the number changes: no redraw under the finger
+  const pp = e.target.closest('[data-mppos]'); if(pp){ const k = pp.dataset.mppos, i = MP.d.pos.findIndex(p => p.n === k); if(i >= 0) MP.d.pos.splice(i, 1); else MP.d.pos.push({ n: k, v: 0 }); Phone.haptic(); drawMachPos(); return; }
+  if(e.target.closest('[data-mpown]')){ MP.own = !MP.own; drawMachPos(); return; }
+  if(e.target.closest('[data-mpownadd]')){ const v = ($('mpOwnIn').value || '').trim().slice(0, 24); if(v && !MP.d.pos.some(p => p.n.toLowerCase() === v.toLowerCase())) MP.d.pos.push({ n: v, v: 0 }); MP.own = false; drawMachPos(); return; }
+  if(e.target.closest('[data-mpedit]')){ MP.edit = true; Phone.haptic(); drawMachPos(); } });
+$('mpBody').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'mpOwnIn'){ e.preventDefault(); const b = document.querySelector('[data-mpownadd]'); if(b) b.click(); } });
+$('mpSave').addEventListener('click', mpSave);

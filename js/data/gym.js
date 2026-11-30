@@ -1180,3 +1180,10 @@ const ATT_EX = {
  cable_abduction:['ankle','ankle single',{},'N'], cable_adduction:['ankle','ankle single',{},'N'] };
 // exercises that show both the Attachment and the Machine Position icon (owner H22)
 const ATT_BOTH = ['lat_pulldown', 'seated_row'];
+// Machine Position (handoff part 04, owner G2 / H11): the position names (strings mp_<key>) and which ones a kind of machine suggests first (by movement pattern)
+const MP_ALL = ['seat_height', 'seat_distance', 'seat_angle', 'back_pad', 'backrest_angle', 'chest_pad', 'thigh_pad', 'knee_pad', 'shin_pad', 'foot_plate', 'foot_position', 'handle_height', 'handle_width', 'handle_start', 'arm_pad', 'elbow_pad', 'shoulder_pad', 'start_position', 'pulley_height', 'bar_height', 'safety_stops', 'bench_angle'];
+const MP_REC = { press_h: ['seat_height', 'handle_start', 'back_pad'], press_v: ['seat_height', 'handle_start', 'back_pad'], dip: ['seat_height', 'handle_width', 'start_position'], fly: ['seat_height', 'arm_pad', 'start_position'],
+  legext: ['back_pad', 'shin_pad', 'knee_pad', 'start_position'], legcurl: ['back_pad', 'thigh_pad', 'shin_pad', 'start_position'], row: ['seat_height', 'chest_pad', 'foot_plate', 'handle_height'],
+  pulldown: ['seat_height', 'thigh_pad', 'handle_width'], squat: ['back_pad', 'seat_distance', 'foot_position', 'safety_stops'], lunge: ['bar_height', 'safety_stops', 'foot_position'],
+  calf: ['shoulder_pad', 'foot_position', 'safety_stops'], hip: ['back_pad', 'foot_position', 'start_position'], hinge: ['thigh_pad', 'foot_plate', 'bench_angle'], curl: ['seat_height', 'arm_pad', 'elbow_pad'],
+  ext: ['seat_height', 'arm_pad', 'elbow_pad'], raise: ['seat_height', 'handle_height', 'chest_pad'], shrug: ['handle_height', 'foot_position'], pullover: ['seat_height', 'elbow_pad', 'start_position'], core_flex: ['seat_height', 'chest_pad', 'foot_position'] };

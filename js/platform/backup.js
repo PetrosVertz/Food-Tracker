@@ -15,6 +15,7 @@
 //   NEW records without an id (very old backups) are matched by their content, so importing the same file twice adds nothing twice.
 //   NEW streak (Change #13)            the record with the longer history (earlier `since`) wins; the higher personal best is kept.
 //                                       Savers and weekly results are worked out again from the workouts, so an import can never grant twice.
+//   NEW gym.gear (Machine Position + attachment per exercise): yours win; the file fills the exercises you have nothing saved for.
 //   NEW bad records are skipped, not fatal: non-objects, sessions without a start time, diary days that are not dates.
 
 const Backup = (() => {
@@ -104,6 +105,13 @@ const Backup = (() => {
       addMissing('tpls', g.tpl, t_ => Array.isArray(t_.exercises), x => x && JSON.stringify([x.name, x.exercises]));
       addMissing('exCustom', g.custom, x => typeof x.id === 'string' || typeof x.en === 'string', x => x && JSON.stringify([x.en, x.el]));
       if(isObj(g.plan) && !Object.keys(next.gymPlan || {}).length) next.gymPlan = clone(g.plan);
+      // NEW gym.gear (Machine Position + attachment per exercise): yours win; the file fills only exercises you have nothing saved for
+      if(isObj(g.gear)){ const cur = isObj(next.exGear) ? next.exGear : {};
+        for(const [id, v] of Object.entries(g.gear)){ if(!isObj(v) || cur[id]) continue; const e = {};
+          if(Array.isArray(v.pos)) e.pos = v.pos.filter(p => isObj(p) && typeof p.n === 'string' && p.n.trim() && isFinite(+p.v)).map(p => ({ n: p.n.trim().slice(0, 32), v: Math.round(+p.v) }));
+          if(typeof v.note === 'string') e.note = v.note.slice(0, 500); if(typeof v.at === 'string') e.at = v.at; if(typeof v.att === 'string') e.att = v.att.slice(0, 16);
+          if(Object.keys(e).length){ cur[id] = e; added++; } }
+        next.exGear = cur; }
       if(isObj(g.active) && Array.isArray(g.active.exercises)){
         const inSessions = next.sessions.some(s => s.id === g.active.id || (g.active.start && s.start === g.active.start));
         if(!next.active && !inSessions){ next.active = clone(g.active); activeRestored = true; } else activeSkipped = !inSessions;
