@@ -31,7 +31,8 @@ function loadCur(){ if(W.cur < W.items.length){ const it = W.items[W.cur]; ex = 
 let SCROLLKEY = -1;
 function setFades(){ const sl = document.querySelector('#sesBody .setlist'); if(!sl) return; sl.querySelectorAll('.slf').forEach(e => e.remove());
   if(sl.scrollHeight <= sl.clientHeight + 2) return;
-  sl.classList.add('hasf'); sl.insertAdjacentHTML('afterbegin', '<i class="slf top"></i>'); sl.insertAdjacentHTML('beforeend', '<i class="slf bot"></i>');
+  const sh = sl.querySelector('.sethead'); if(sh){ sl.style.setProperty('--shh', sh.offsetHeight + 'px'); sh.insertAdjacentHTML('afterend', '<i class="slf top"></i>'); } else sl.insertAdjacentHTML('afterbegin', '<i class="slf top"></i>');
+  sl.insertAdjacentHTML('beforeend', '<i class="slf bot"></i>');
   const upd = () => { sl.classList.toggle('st', sl.scrollTop > 2); sl.classList.toggle('sb', sl.scrollTop + sl.clientHeight < sl.scrollHeight - 2); };
   sl.addEventListener('scroll', upd, { passive: true }); upd(); }
 function draw(){ const prev = document.querySelector('#sesBody .setlist'), keep = prev && board === 'session' && SCROLLKEY === W.cur ? prev.scrollTop : 0; drawCard();

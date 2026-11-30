@@ -197,16 +197,16 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesPane2 .dkrow1 .wclock{padding-left:0}
 #sesPane2 .sesdock .segbox{border-radius:11px}
 .slf{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
-.slf::before{content:'';position:absolute;left:-2px;right:-2px;height:18px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.slf.top{top:0;margin-bottom:-8px}
+.slf::before{content:'';position:absolute;left:-2px;right:-2px;height:28px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.slf.top{top:var(--shh,17px);z-index:5;margin-bottom:-8px}
+#sesBody .setlist>.sethead{position:sticky;top:0;z-index:6;background:var(--t-card);padding-bottom:2px;margin-top:-2px}
 .slf.top::before{top:0;background:linear-gradient(var(--t-card),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .slf.bot{bottom:0;margin-top:-8px}
 .slf.bot::before{bottom:0;background:linear-gradient(transparent,var(--t-card));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
 .setlist.st .slf.top,.setlist.sb .slf.bot{opacity:1}
 @property --ft{syntax:'<length>';inherits:true;initial-value:0px}
 @property --fb{syntax:'<length>';inherits:true;initial-value:0px}
-.setlist.hasf{--ft:0px;--fb:0px;-webkit-mask-image:linear-gradient(transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);transition:--ft .22s,--fb .22s}
-.setlist.hasf.st{--ft:26px}.setlist.hasf.sb{--fb:26px}
+/* the top and bottom fades are the .slf strips (gradient + tiny blur); the Set / Kg / Reps header sticks above them */
 .attlist{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .attlist button{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:14px;font-weight:600;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}
 .attlist button.on{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on);font-weight:800}
