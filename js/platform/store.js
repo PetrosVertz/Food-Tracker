@@ -28,6 +28,7 @@ const Store = (() => {
     aiKnow: ['ft.aiknow.v1', 'one', 0],   // 0.7.9 what the AI has learned from your logs (js/know.js); this device only, rebuilt daily
     drafts: ['ft.drafts.v1', 'one', 0],   // Refinements: what you typed in a window, kept 3 minutes after it closes (js/draft.js); this device only, never in backups
     athleteMem: ['ft.athletemem.v1', 'one', 0],   // Athlete OS: notes the user told a coach + the decision ledger (js/athlete/memory.js); this device only, never in backups
+    muscleFlags: ['ft.gym.flags', 'list', 0],   // owner (2026-11-30): the Gym Coach's muscle problem marks (red = risk of injury, orange = cramp / strain) with a safe recovery time (js/gym.js injFlags); this device only
     gymCoach: ['ft.gymcoach.v1', 'one', 0],   // Gym Coach: recent chat lines, hints already shown, past proposals and what you did with them (js/gym-intel.js); this device only, never in backups
     coachChat: ['ft.coachchat.v1', 'one', 0],   // Food Coach 2.0: the Food Coach chat kept 7 days (last 200 messages) + answer times (js/food-coach.js); this device only, never in backups
     profiler: ['ft.profiler.v1', 'one', 0],   // beta profiler: opens, saved RECOVERY+ forecasts, caught errors (js/profiler.js); this device only, never in backups

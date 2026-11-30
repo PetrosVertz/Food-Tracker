@@ -724,7 +724,7 @@ const recFill = m => Object.fromEntries(Object.entries(m).filter(([, v]) => v.co
 // Dark mode only: the figure's green / orange / red are softened toward the dark background (they were too bright against it); Light mode is unchanged
 // green stays softened a little less than before (.30, was .42); orange and red are barely softened so they read bright against the dark body
 const recDim = (c, h) => document.documentElement.getAttribute('data-theme') === 'dark' ? recMix(c, '#2a2f33', h <= 0 ? .30 : h <= 24 ? .30 - .24 * (h / 24) : Math.max(0, .06 - .06 * ((h - 24) / 48))) : c;
-function recHeadColors(tr){ const out = {}; RecoveryCore.HEADS21.forEach(h => { const v = tr.heads[h]; if(v.state !== 'unknown') out[h] = recDim(recColor(v.hours), v.hours); }); return out; }
+function recHeadColors(tr){ const out = {}; RecoveryCore.HEADS21.forEach(h => { const v = tr.heads[h]; if(v.state !== 'unknown') out[h] = recDim(recColor(v.hours), v.hours); }); return injColors(out); }   // + the coach's muscle marks
 
 function tplGroups(tp){ const s = new Set(); tp.exercises.forEach(e => Object.entries(exById(e.exId).mu).forEach(([h, v]) => { if(v >= 40 && HEADS[h] && HEADS[h][2] !== 'cardio') s.add(HEADS[h][2]); })); return [...s]; }
 
@@ -799,6 +799,7 @@ function renderRecovery(){
   $('gRecV').innerHTML = recNextCard(r) + `<div class="reccard"><div id="recFig">${recFigure(r)}</div>
       <div class="recgrad" aria-hidden="true"><i style="background:linear-gradient(90deg,${C.ok},${C.mid},${C.low})"></i><span><small class="ok">${t('recReady')}</small><small class="mid">${t('recMid')}</small><small class="low">${t('recLow')}</small></span></div>
       ${unk ? `<small class="recunk"><i></i>${t('recUnknownKey')}</small>` : ''}</div>
+    ${injAlertsHtml()}
     ${sore.length ? `<h3 class="rech">${t('recWatchT')}</h3><div class="rectiles" id="recTiles">${sore.map(recTile).join('')}</div>` : none}
     ${ins ? `<div class="recins"><span class="rnic">${svgIcon('bolt', 16, 2.2)}</span><div><b>${t('recInsightT')}</b><p>${esc(ins.text)}</p></div></div>` : ''}
     <div class="wpadv recadv"><span>${t('advancedT')}</span><button class="switch ${adv ? 'on' : ''}" id="recAdvSw" type="button" role="switch" aria-checked="${adv}" aria-label="${t('advancedT')}"><i></i></button></div>
@@ -1319,10 +1320,11 @@ function cardHtml(x, i){
   const PV = GXPV, tf = card ? null : tierFor(x.exId), tierNeed = !PV && tf && tf.need ? `<button class="tierneed" type="button" data-tierbody>${t('tierNeedBody')}</button>` : '';
   const uniPill = !PV && (card || (!Lat.canPair(x.exId, ex) && !x.uni) || !gOn('uniPill', x.exId)) ? '' : `<button class="pill2 uni ${x.uni ? 'on' : ''}${gOff('uniPill')}" data-gxk="uniPill" data-uni aria-pressed="${!!x.uni}" aria-label="${t('uniT')}">L | R</button>`;
   const sore = PV ? { head: ex.h, h: 24 } : !card && gOn('warnSore', x.exId) ? exSore(x.exId) : null;
+  const inj = PV || card ? null : injFor(x.exId);   // a muscle the coach marked: always warned (safety), in the mark's colour
   // 0.7.10: the top row of the card: on the left the rank badge, then the sore-muscle warning (each only if switched on); the gear stays top right. The title gets the full width below
   // exercise card redesign (owner notes C, H6, H7): rank plate top left, gear top right, the Attempt trophy and the sore warning centred between them; the title sits right under that row and scrolls when long
   const rk = tf && tf.label && gOn('rank'), na = !rk && tf && tf.na && gOn('rank');
-  const soreB = PV ? `<button type="button" class="sorewarn${gOff('warnSore')}" data-gxk="warnSore" aria-label="${esc(t('lpSore'))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
+  const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : PV ? `<button type="button" class="sorewarn${gOff('warnSore')}" data-gxk="warnSore" aria-label="${esc(t('lpSore'))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
   const attB = PV || atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}${gOff('lbAtt')}" data-gxk="lbAtt" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : '';
   const pvRank = `<button type="button" class="tierbadge tr-diamond${gOff('rank')}" data-gxk="rank" aria-label="${esc(t('lpRank'))}">${rankIcon('diamond', 14, 52)}</button>`;
   const hasMp = !PV && !card && gOn('machine') && (ex.e === 'machine' || (typeof ATT_BOTH !== 'undefined' && ATT_BOTH.includes(x.exId))), gearOf = exGear[x.exId] || {};
@@ -2174,8 +2176,57 @@ function gymPrefDrift(){
       if(to !== rr) return { kind: 'reps', from: rr, to, n: last.length, sig: `reps:${rr}>${to}` }; } }
   return null;
 }
+// ---------- Gym Coach: a muscle problem (owner, 2026-11-30) ----------
+// The user says a muscle hurts. The coach works out which muscle and whether it is a likely injury: a clear message decides at once, otherwise up to three
+// yes / no questions (no AI needed). Likely injury (sudden sharp pain, a pop / tear, swelling, bruising, pain moving it without weight) = RED "Risk of Injury"
+// with a safe recovery time (7 days, 14 with two clear signs); a cramp / tight strain = ORANGE (2 days); normal training soreness = no mark.
+// Marks live in their own device-only list (Store 'muscleFlags'); one said during a workout shows on the RECOVERY+ map only after that workout ends.
+let injFlags = Store.load('muscleFlags', []);
+const INJ_ME = /\bmy\b|\bi\s+(felt|feel|have|hurt|pulled|tore|tweaked|strained|injured|cramped|think i)|\bi'?m\s+(hurt|injured|in pain|sore)|\bit hurts\b|μου|πονάω|έπαθα|τραυματίστηκα/i;   // the user's own problem, not a general question
+const INJ_GENERAL = /^\s*(how|what|why|should|can|could|is it|are|do|does|which|πώς|τι|γιατί|πρέπει|μπορώ)\b/i;
+const INJ_PAIN = /\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*|ache|aching|sharp|swollen|swelling|bruis\w*|sore)\b|πον|τράβηγμα|τραβήχτηκ|κράμπ|τραυματ|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ/i;
+const INJ_RISK = /\b(pop(ped)?|tear|torn|snap(ped)?|swollen|swelling|bruis\w*|sharp|can'?t move|cannot move)\b|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ|κρακ/gi;
+const INJ_CRAMP = /\b(cramp\w*|tight(ness)?)\b|κράμπ|σφίξιμ/i;
+const INJ_PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
+  [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
+  [/chest|\bpecs?\b|στήθ/i, 'chest'], [/shoulder|delt|rotator|ώμ/i, 'shoulders'], [/bicep|tricep|forearm|elbow|wrist|\barms?\b|δικέφαλ|τρικέφαλ|πήχ|αγκών|καρπ|χέρι/i, 'arms'],
+  [/\babs\b|\bcore\b|stomach|oblique|κοιλιακ/i, 'core'], [/\bback\b|\blats?\b|\btraps?\b|neck|πλάτη|τραπεζ|αυχέν/i, 'back']];
+const injName = f => f.head && HEADS[f.head] ? HEADS[f.head][lang === 'el' ? 1 : 0] : ML(f.group);
+const injVisible = f => !!f && Date.now() < f.at + f.days * 864e5 && !(f.ses && active && active.id === f.ses);   // during the workout it was said in: not yet
+const injShown = () => injFlags.filter(injVisible);
+function injSave(){ injFlags = injFlags.filter(f => Date.now() < f.at + f.days * 864e5); Store.save('muscleFlags', injFlags); if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }
+function injSet(ch, part, level, days){ const f = { id: uid(), group: part.group, ...(part.head ? { head: part.head } : {}), level, days, at: Date.now(), ses: active ? active.id : null };
+  injFlags = injFlags.filter(x => !(x.group === f.group && (x.head || '') === (f.head || ''))).concat(f); injSave();
+  ch.say(t(level === 'red' ? 'injRisk' : 'injMinor', { m: injName(f), d: days }) + ' ' + t(f.ses ? 'injAfter' : 'injMapNow'));
+  if(typeof renderRecovery === 'function' && $('gRecV') && !$('gRecV').classList.contains('hide')) renderRecovery(); }
+function injQuestions(ch, part){ const nm = injName(part), ans = {};
+  const ask = (k, next) => { const card = { title: k === 'injQ1' ? t('injAsk', { m: nm }) : '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], i) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, i); ans[k] = v; next(); } })) };
+    ch.cards([card]); };
+  const end = () => { if(ans.injQ1 && ans.injQ2) injSet(ch, part, 'red', 14); else if(ans.injQ1 || ans.injQ2) injSet(ch, part, 'red', 7); else ask('injQ3', () => { if(ans.injQ3) injSet(ch, part, 'orange', 2); else ch.say(t('injFine', { m: nm })); }); };
+  ask('injQ1', () => ask('injQ2', end)); }
+// a muscle problem in the user's own words: handled here (true) or left to the usual coach (false)
+function injStart(text, ch){ const s = String(text || ''); if(!INJ_PAIN.test(s) || !INJ_ME.test(s) || (INJ_GENERAL.test(s) && !/\bmy\b|μου/i.test(s))) return false;
+  const hit = INJ_PART.find(([re]) => re.test(s)), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
+  const decide = part => { if(risk) injSet(ch, part, 'red', risk >= 2 ? 14 : 7); else if(cramp) injSet(ch, part, 'orange', 2); else injQuestions(ch, part); };
+  if(hit){ decide({ group: hit[1], ...(hit[2] ? { head: hit[2] } : {}) }); return true; }
+  if(!/\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*)\b|πον|τράβηγμα|κράμπ|τραυματ/i.test(s)) return false;   // "sore" alone without a muscle: the usual coach
+  const card = { title: t('injWhich'), sub: t('injWhichS'), actions: RecoveryCore.GROUPS10.map((g, i) => ({ label: ML(g), run(c){ if(c.picked) return; c.picked = true; gcChoose(c, i, ML(g)); decide({ group: g }); } })) };
+  ch.cards([card]); return true; }
+// the RECOVERY+ map: a marked muscle is red (risk of injury) or orange (cramp / strain) until it is safe again
+const INJ_COL = { red: '#e5484d', orange: '#f59e0b' };
+function injColors(out){ injShown().forEach(f => RecoveryCore.HEADS21.forEach(h => { if(f.head ? h === f.head : RecoveryCore.GROUP[h] === f.group) out[h] = INJ_COL[f.level]; })); return out; }
+const injLeft = f => Math.max(0, Math.ceil((f.at + f.days * 864e5 - Date.now()) / 864e5));
+const injSafeTxt = f => { const d = injLeft(f); return d > 1 ? t('injSafe', { d }) : d === 1 ? t('injSafe1') : t('injSafe0'); };
+function injAlertsHtml(){ const l = injShown(); if(!l.length) return '';
+  return `<h3 class="rech">${t('injAlertsT')}</h3><div class="injlist">${l.map(f => `<div class="injal ${f.level}"><span class="injic" aria-hidden="true">${svgIcon('warn', 20, 2.2)}</span><span class="injtx"><b>${t(f.level === 'red' ? 'injRiskT' : 'injMinorT')} · ${esc(injName(f))}</b><small>${esc(injSafeTxt(f))}</small></span><button type="button" class="pill2" data-injheal="${f.id}">${t('injHealed')}</button></div>`).join('')}</div>`; }
+// the live card: an exercise that trains a marked muscle gets the warning in the mark's colour
+function injFor(exId){ const ex = exById(exId); if(!ex || isCardio(exId)) return null; const mu = ex.mu || {}, l = injShown(); if(!l.length) return null;
+  const hits = l.filter(f => Object.entries(mu).some(([h, v]) => v >= 25 && (f.head ? h === f.head : (HEADS[h] && (RecoveryCore.GROUP[h] || HEADS[h][2]) === f.group))));
+  return hits.sort((a, b) => (b.level === 'red') - (a.level === 'red'))[0] || null; }
+
 async function gymCoachSend(text, ch, img){
   if(active && !img && text && typeof GymIntel !== 'undefined'){ const c = GymIntel.command(text, active); if(c){ gcCommand(c, ch, text); return; } }   // Patch 39: a clear instruction, read on the phone
+  if(!img && text && injStart(text, ch)) return;   // a muscle problem: the coach checks it (owner, 2026-11-30); a clear instruction above still goes first
   ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook')); gcShow(await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'), ch, text); }
 // Gym Coach intelligence: the one AI request for this message. If it fails (offline, no key, every model busy), a question the app can answer
 // from your own log (next weight, what's next) still gets a plain answer; otherwise the usual "couldn't answer" line.

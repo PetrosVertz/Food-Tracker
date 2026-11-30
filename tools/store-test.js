@@ -354,5 +354,14 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(pl.ok && !('bad' in pl.next.exGear) && J(pl.next.exGear.ok_ex.pos) === J([{ n: 'A', v: 2 }]), 'gear: bad entries are skipped; positions are whole numbers with a name');
 }
 
+// Muscle problem marks (owner, 2026-11-30): the Gym Coach's red / orange marks live in their own device-only list muscleFlags; never in a backup
+{
+  const { Store } = boot({ 'ft.schema': '2' });
+  const f = [{ id: 'f1', group: 'hamstrings', level: 'red', days: 7, at: 1, from: 2, ses: null }];
+  check(Store.save('muscleFlags', f) === true && J(Store.load('muscleFlags', [])) === J(f), 'muscle marks: round-trip unchanged');
+  check(!('muscleFlags' in Store.snapshot()) && !J(Store.snapshot()).includes('hamstrings'), 'muscle marks: device only (not in a backup)');
+  check(Store.deviceNames().includes('muscleFlags'), 'muscle marks: listed as device data');
+}
+
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);
