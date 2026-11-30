@@ -216,3 +216,6 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 - Machine Position is saved per exercise, per machine. Keep it simple: niche feature.
 - Which exercises show BOTH icons (Machine Position + Attachment): owner does not know; web check done. Real cases are cable stations that also have an adjustable seat / thigh pad: Lat Pulldown (seat + leg hold-down, swappable bar), Seated Cable Row (seat/chest pad + swappable handle), and Cable Crossover/Functional Trainer when used with a bolt-on lat seat. Everything else is one icon only. Treat the list as a flag on the exercise (editable in the data), not hard-coded: start with Lat Pulldown and Seated Cable Row.
 - Open: where the real "muscle percentages" for each attachment come from (see owner question explained in chat).
+
+## H12 — Failure Drop Set has its own switch (newest)
+- Owner: Failure Drop Set gets its own on/off switch in Exercise Settings, like the other switches that already exist in the app's settings (`mkFD` saved flag, global, same pattern as Drop Set). It does not just follow Drop Set. Open question closed.
