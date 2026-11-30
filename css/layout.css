@@ -348,3 +348,18 @@ html.pwa .fab{top:calc(var(--appH,100vh) - 58px - max(6px, env(safe-area-inset-b
 body.twofab #fab2{height:44px;padding:0 var(--s4)!important;font-size:14px!important;font-weight:var(--w-bold)!important;width:max-content!important;display:inline-flex;align-items:center;gap:6px;margin:0 0 4px!important}
 html.pwa body.twofab #fab2{margin:4px 0 0!important}
 body.twofab #fab2 .fabic{display:inline-flex}
+
+/* Patch 40 (#69): preset recipe tiles + the recipe sheet (servings stepper, nutrition label) */
+.rpgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.rptile{display:flex;flex-direction:column;gap:4px;text-align:left;min-height:96px;padding:12px;border-radius:var(--r-card,18px);border:1px solid var(--line,rgba(255,255,255,.1));background:var(--card);color:var(--text);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rptile b{font-size:var(--fs-body);font-weight:var(--w-med);line-height:1.25;overflow-wrap:anywhere}
+.rptile small{color:var(--muted);font-size:13px}
+.rptile .rpk{margin-top:auto;font-size:13px;color:var(--text)}
+.rvstep{display:flex;align-items:center;gap:10px;margin:8px 0}
+.rvstep .rvl{flex:1;color:var(--muted);font-size:14px}
+.rvstep button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.14));background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.rvstep button:disabled{opacity:.4}
+.rvstep output{min-width:28px;text-align:center;font-weight:var(--w-med);font-size:18px}
+.rvnut{margin:4px 0 10px;font-size:13px;color:var(--muted);line-height:1.35}
+.rvnut.est{color:var(--t-accent-ink,var(--t-accent))}
+.rvx{margin-bottom:10px}.rvx.hide{display:none}
