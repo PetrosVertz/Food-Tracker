@@ -798,18 +798,18 @@ const logQGenInfo = g => ({ ...fInfo_({ ...g, unit: g.unit }), name: L(g), icon:
 // Food Coach 2.0: ONE AI call per message. It decides what the message is and, for food, splits it into items with a per-100 g estimate.
 // The app does the rest without AI: your remembered foods, My Foods, the built-in list, deterministic checks (FoodCoach.check), the maths.
 // The prompt is short on purpose: the context is one line (FoodCoach.context), the chat is the last 4 lines, the library only what shares a word.
-function logQPrompt(txt, ch, fix){
+function logQPrompt(txt, ch, fix, ed){
   const ln = lang === 'el' ? 'Greek' : 'English', conv = logQConv(ch);
   return `${AI.voice('chef')}Here you are Food Coach, the chef robot in the food tracker, for someone who lifts weights. No lectures, no talk about how you calculate. If something is unknown, say so.
 Context: ${FoodCoach.context()}
 ${conv ? `Recent chat:\n${conv}\n` : ''}User: """${txt}"""
 Only the logged foods in Context count as eaten: never treat foods you suggested or listed in this chat as eaten until they appear there. You can see every logged food with its macros and the user's usual day, so use them to explain totals (e.g. why fat is high today). Talk like a normal conversation. If they repeat or re-ask something already in the chat or on the list on screen, answer it again in full: you may say you had it before ("like I said, …"), then give the whole answer and the full list again. Never refuse, never point them back to an earlier message. Stay on food, nutrition, supplements, drinks, cooking and how eating affects their training and body goals; for anything else say in one friendly line that you are the food coach and leave it.
-intent: "log" = they say what they ate or drank (even if they also ask something), or correct the list; "suggest" = they ask what to eat to fit their targets; "answer" = a food or nutrition question; "chat" = anything else.
+intent: "log" = they say what they ate or drank (even if they also ask something), or correct the list; "suggest" = they ask what to eat to fit their targets; "answer" = a food or nutrition question; "chat" = anything else.${ed ? logEditAsk(ed) : ''}
 reply: ${ln}, plain text, at most ${AI.words(60)} words, no markdown. For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
 meals (only for "suggest", else []): 1-3 simple meals or snacks that fit what is left of the day's targets in Context (never over it), from common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
-Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat","reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
+Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edits":[{"n":number,"op":"delete"|"scale"|"set","factor":number|null,"amount":number|null}]' : ''},"reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
@@ -1097,13 +1097,20 @@ async function logQAnswer(txt, ch, how){
   if(q && (q.kind !== 'last' || (prev && prev.items.length))){ how.path = 'local'; ch.say(logQQuick(q, prev)); return; }
   // 2. a small change to the list on screen: "make it 200g", "add another toast", "remove the bar", "I meant cooked"
   if(prev && prev.items.length){ const cmd = FoodCoach.correction(txt, logQRows(prev)); if(cmd && logQApplyCmd(prev, cmd, ch)){ how.path = 'local'; return; } }
+  // 2b. Patch 39: a clear change to a food already logged ("I had half the rice", "delete the coffee"): done now with Undo, or one question (no AI)
+  if(logEditTry(txt, ch)){ how.path = 'local'; return; }
   const mk = 'm:' + norm(txt);
   // 3. (removed) the same message again is answered again, like in a normal conversation: the AI may say it had it before, and the card comes back
-  const fix = prev && prev.items.length && logQIsFix(txt) ? prev : null;
+  // Patch 39: a change that names a food already logged (and nothing on the list on screen) is about the log, not a correction of that list
+  const logged = FoodCoach.edity(txt) && (dayLog[curDay] || []).length && FoodCoach.pick(txt, dayLog[curDay]).length && !(prev && FoodCoach.pick(txt, logQRows(prev)).length);
+  const fix = prev && prev.items.length && logQIsFix(txt) && !logged ? prev : null;
   // 4. a message you added before: the same foods and amounts, no AI
   const mem = !fix && Array.isArray(logPhr[mk]) ? logPhr[mk] : null;
   if(mem && mem.length){ how.path = 'memory'; logQShow(txt, ch, mem.map(p => ({ ...p, src: p.ref ? 'mem' : p.src })), t('logQGot')); return; }
   let ai = await logQAIOk(), err = null, parts = null, reply = '';
+  // Patch 39: it sounds like a change to the logged foods but the phone could not read it: the AI gets the numbered list and may answer "edit"
+  const edDay = curDay, ed = !fix && FoodCoach.edity(txt) && (dayLog[edDay] || []).length ? (dayLog[edDay] || []).slice() : null;
+  if(ed && !ai){ how.path = 'local'; ch.say(t('fceOff')); return; }   // never offered as a new food to add
   // 4b. a clear "what should I eat?": the suggestion request itself is the one request (no classification request before it)
   if(!fix && FoodCoach.wantsIdeas(txt)){ how.path = 'suggest';
     if(!ai){ ch.say(AI.hasKey() ? t('logQSuggOff') : t('aiErrNoKey')); return; }
@@ -1116,14 +1123,16 @@ async function logQAnswer(txt, ch, how){
   if(!fix){ const det = mealDetect(txt); if(det.dish){ const r = await mealSend(txt, ch, det, ai); if(r === true) return; if(r && (r.err || r.spent)){ if(r.err) err = r.err; ai = false; } } }
   // 6. the one AI call: what the message is, the reply, and the foods with an estimate each
   if(ai){
-    try{ const r = await ch.ask(logQPrompt(txt, ch, fix), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {}, intent = String(r.intent || 'log');
+    try{ const r = await ch.ask(logQPrompt(txt, ch, fix, ed), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {}, intent = String(r.intent || 'log');
       reply = logQReply(r.reply);
+      if(ed && intent === 'edit'){ logEditAI(r, ed, edDay, ch, reply, txt); return; }
       if(intent === 'suggest'){ await logQSuggest(ch, reply, Array.isArray(r.meals) && r.meals.length ? r.meals : null); return; }   // the ideas come in the same answer
       if(intent !== 'log'){ ch.say(reply || t('aiErrOther')); return; }
       parts = logQClean(r.items); if(!(parts && parts.length)) parts = null;
       if(parts && r.complex === true && !fix){ const mi = mealFromItems(parts, r); if(mi && mealShow(txt, ch, mealDetect(txt), mi)) return; }
     }catch(e){ if(e.cancelled) throw e; err = e; }
   }
+  if(ed && err){ how.path = 'offline'; ch.say(t('fceOff')); return; }
   // 7. no AI (no key, offline, quota used up, or it failed): the app reads the message itself and matches what it can
   let note = reply || t('logQGot');
   if(!parts){
@@ -1179,6 +1188,89 @@ function logQApplyCmd(prev, cmd, ch){
   if(m !== prev){ logQPrev = m; ch.say(t('logQFixedNew')); logQCard(m, ch); }
   else { ch.say(t('logQFixed')); logQRedraw(m); }
   return true;
+}
+// ---------- Refinement Patch 39 (#43): Food Coach changes foods already logged, when the user clearly asks ----------
+// Q34: a clear request ("I had half the rice", "delete the coffee", "change the chicken to 150g") is done at once through ONE checked change
+// (logEdit) and shown as a done card with Undo; an unclear food (logged more than once) gets one question with a button per entry; an unclear
+// amount asks for grams. Ids stay the same, so totals, Today, the streak and Athlete OS (nutrition.meal_edited / _deleted via Store) follow it.
+// The AI never writes: its "edit" answer goes through the same checks. Nothing is said to be done before the diary is saved.
+// The same request again within 10 minutes asks first (a repeated message never halves twice by accident).
+const LOGQ_ED = { key: '', at: 0 };
+const logEditScale = (e, x) => ({ ...e, amt: r1(e.amt * x), kcal: Math.round((e.kcal || 0) * x), p: r1((e.p || 0) * x), c: r1((e.c || 0) * x), f: r1((e.f || 0) * x),
+  fib: r1((e.fib || 0) * x), na: Math.round((e.na || 0) * x), k: Math.round((e.k || 0) * x) });
+// list: [{ e (the entry as seen), op: 'delete' | 'scale', x }] → { rows, undo } | null (nothing changed: an entry is gone or changed since, a bad factor, or the save failed)
+function logEdit(day, list){
+  const l = dayLog[day]; if(!Array.isArray(l) || !list.length || new Set(list.map(z => z.e && z.e.id)).size !== list.length) return null;
+  const rows = list.map(z => ({ z, i: l.indexOf(z.e) }));
+  if(rows.some(r => r.i < 0 || (r.z.op !== 'delete' && !(r.z.op === 'scale' && isFinite(r.z.x) && r.z.x > 0 && r.z.x <= 5 && r.z.x !== 1 && r.z.e.amt > 0)))) return null;
+  const out = rows.map(({ z, i }) => ({ before: z.e, i, after: z.op === 'delete' ? null : logEditScale(z.e, z.x) })).sort((a, b) => a.i - b.i);
+  if(out.some(o => o.after && !(o.after.amt > 0))) return null;
+  const put = () => { out.forEach(o => { if(o.after) l[o.i] = o.after; }); out.slice().reverse().forEach(o => { if(!o.after) l.splice(o.i, 1); }); };
+  const back = () => { const L2 = dayLog[day] = dayLog[day] || [];
+    out.forEach(o => { if(o.after){ const k = L2.indexOf(o.after); if(k > -1) L2[k] = o.before; } else if(!L2.some(e => e.id === o.before.id)) L2.splice(Math.min(o.i, L2.length), 0, o.before); }); };
+  put(); if(saveLog() === false){ back(); return null; }
+  renderAll();
+  let done = false;
+  return { rows: out, undo(){ if(done) return; done = true; back(); saveLog(); renderAll(); } };
+}
+const logEditDayName = day => day === todayKey() ? t('fceToday') : day === addDays(todayKey(), -1) ? t('fceYday') : t('fceDay');
+const logEditAmt = e => `${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal || 0)} kcal`;
+// do it and turn the card into the result (done + Undo); a card tapped later checks again (stale → nothing changes)
+function logEditIn(card, ch, day, list, key){
+  const r = logEdit(day, list); if(!r){ ch.update(card, { done: t('fceStale') }); return false; }
+  LOGQ_ED.key = key; LOGQ_ED.at = Date.now();
+  const one = r.rows.length === 1 ? r.rows[0] : null;
+  ch.update(card, { title: one ? one.before.name : r.rows.map(o => o.before.name).join(', ').slice(0, 60),
+    sub: one ? (one.after ? `${logEditAmt(one.before)} → ${logEditAmt(one.after)}` : logEditAmt(one.before)) : '',
+    done: r.rows.every(o => !o.after) ? t('fceDel') : t('fceChg'), undo: r.undo });
+  return true;
+}
+function logEditGo(ch, day, list, key, lead){
+  if(LOGQ_ED.key === key && Date.now() - LOGQ_ED.at < 6e5){ ch.say(t('gcaAgainQ'));
+    ch.cards([{ title: list.map(z => z.e.name).join(', ').slice(0, 60), sub: list.length === 1 ? logEditAmt(list[0].e) : '',
+      actions: [{ label: t('gcaAgain'), primary: true, run(cd, c2){ if(!cd.done) logEditIn(cd, c2, day, list, key); } }, { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
+    return; }
+  const [c] = ch.cards([{ title: list.map(z => z.e.name).join(', ').slice(0, 60) }]);
+  if(logEditIn(c, ch, day, list, key) && lead) ch.say(lead);
+}
+// FoodCoach.edit's reading → which entry, which change. true = handled here (done, asked or refused); false = not a change to a logged food
+function logEditTry(txt, ch){
+  const cmd = FoodCoach.edit(txt); if(!cmd) return false;
+  const day = cmd.yday ? addDays(todayKey(), -1) : curDay, l = dayLog[day] || [];
+  let hit = FoodCoach.pick(cmd.what, l.map(e => ({ name: e.name }))).map(i => l[i]);
+  if(!hit.length){ if(cmd.op === 'scale') return false; ch.say(t('fceNone', { n: cmd.what, d: logEditDayName(day) })); return true; }   // "half the pizza" with no pizza logged = a new food
+  if(cmd.nth != null && hit.length > 1){ const s2 = hit.slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')) || l.indexOf(a) - l.indexOf(b)); hit = [cmd.nth < 0 ? s2[s2.length - 1] : s2[cmd.nth - 1]].filter(Boolean); if(!hit.length){ ch.say(t('fceNone', { n: cmd.what, d: logEditDayName(day) })); return true; } }
+  const key = `${day}|${norm(txt)}`;
+  const specOf = e => { if(cmd.op === 'delete') return { e, op: 'delete' }; if(cmd.op === 'scale') return { e, op: 'scale', x: cmd.x };
+    if(cmd.unit == null && cmd.qty < 20) return { ask: t('fceQty') };   // "change the eggs to 2": 2 what? asked, never guessed
+    if(cmd.unit != null && cmd.unit !== 'g' && cmd.unit !== 'ml') return { ask: t('fceQty') };
+    const u = cmd.unit || e.unit; if(u !== e.unit) return { ask: t('fceUnit', { n: e.name, u: e.unit }) };
+    if(!(cmd.qty > 0 && cmd.qty <= 5000) || !(e.amt > 0)) return { ask: t('fceBad') };
+    const x = cmd.qty / e.amt; return Math.abs(x - 1) < 1e-6 ? { ask: t('fceBad') } : { e, op: 'scale', x }; };
+  if(hit.length > 1){ ch.say(t('fceWhich', { n: hit[0].name }));
+    ch.cards([{ title: hit[0].name, sub: t('fceWhich', { n: hit[0].name }), actions: [...hit.map(e => ({ label: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, ''), run(cd, c2){ if(cd.done) return;
+      const sp = specOf(e); if(sp.ask){ c2.update(cd, { done: sp.ask }); return; } logEditIn(cd, c2, day, [sp], key); } })),
+      { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
+    return true; }
+  const sp = specOf(hit[0]); if(sp.ask){ ch.say(sp.ask); return true; }
+  logEditGo(ch, day, [sp], key);
+  return true;
+}
+// the numbered list for the AI (only when the message sounds like a change and the phone could not read it)
+function logEditAsk(ed){
+  return `\nintent "edit" = they clearly tell you to change or delete foods ALREADY LOGGED (below), e.g. "the souvlaki was a small one, make it two thirds". Then edits: one per food, n = its number below, op "delete", or "scale" with factor (0.5 = half), or "set" with amount = the new amount in that food's unit. If which food or how much is unclear, ask in reply and give no edits. Never say in reply that it is done: the app checks, changes it and shows the result.\nLogged (${ed.length}):\n` + ed.slice(0, 40).map((e, i) => `${i + 1}. ${e.time || ''} ${String(e.name).slice(0, 40)}: ${fmtSize(e.amt, e.unit)}, ${Math.round(e.kcal || 0)} kcal`).join('\n');
+}
+// the AI's "edit": every row checked (number, operation, range, unit); any bad row → nothing changes
+function logEditAI(r, ed, day, ch, reply, txt){
+  const raw = Array.isArray(r.edits) ? r.edits.slice(0, 5) : [];
+  if(!raw.length){ ch.say(reply || t('fceQty')); return; }
+  const list = raw.map(x => { const n = +(x && x.n), e = Number.isInteger(n) ? ed[n - 1] : null; if(!e) return null; const op = String(x.op || '');
+    if(op === 'delete') return { e, op };
+    if(op === 'scale'){ const f = +x.factor; return f > 0 && f <= 5 && f !== 1 ? { e, op: 'scale', x: f } : null; }
+    if(op === 'set'){ const a = +x.amount; return a > 0 && a <= 5000 && e.amt > 0 && a !== e.amt ? { e, op: 'scale', x: a / e.amt } : null; }
+    return null; });
+  if(list.some(z => !z) || new Set(list.map(z => z.e.id)).size !== list.length){ ch.say(t('fceBad')); return; }
+  logEditGo(ch, day, list, `${day}|${norm(txt)}`, reply);
 }
 // 0.8: a message that is just talking (no food words, no amounts) and no AI to chat: a short answer in the coach's personality, no card
 function logQTalk(){ const b = (typeof Persona === 'object' && Persona.prefs && Persona.prefs().base) || 'balanced'; return t('logQTalk_' + (['balanced', 'motivator', 'analytical'].includes(b) ? b : 'balanced')); }
