@@ -119,7 +119,7 @@ $('chkList').addEventListener('click', e => { const r = e.target.closest('[data-
 $('gOther').addEventListener('click', () => { forcePick = true; $('gStart').click(); });
 
 // ---------- gym: big, labelled − / + steppers instead of empty boxes ----------
-const stepOf = (exId, k) => isCardio(exId) ? (k === 'w' ? .5 : k === 'cal' ? 10 : 1) : k === 'r' ? (isHold(exId) ? 5 : 1) : ({ dumbbell: 2, kettlebell: 4, bodyweight: 2.5, band: 1 }[exById(exId).e] || 2.5);
+const stepOf = (exId, k) => isCardio(exId) ? (k === 'w' ? .5 : k === 'cal' ? 10 : 1) : k === 'r' ? (isHold(exId) ? 5 : 1) : (kgStepOf(exId) !== 'auto' ? +kgStepOf(exId) : ({ dumbbell: 2, kettlebell: 4, bodyweight: 2.5, band: 1 }[exById(exId).e] || 2.5));   // Kg Step in Exercise Settings (Auto = this rule)
 
 // − / + steppers: the first tap on an empty box starts from a sensible number (or takes the suggestion)
 function stepSet(b){
@@ -131,7 +131,7 @@ function stepSet(b){
     s[k] = String(start); inp.value = s[k]; inp.size = inSize(inp.value, inp.placeholder); latEdited(x, +row.dataset.s, k); saveG('act'); return; }
   const cur = s[k] !== '' ? +s[k] : (hasPh ? +inp.placeholder : 0);
   let v = Math.max(0, r1(cur + st * +b.dataset.d)); if(s[k] === '' && hasPh && +b.dataset.d > 0 && cur === +inp.placeholder) v = cur; // first tap takes the suggestion
-  s[k] = String(v); inp.value = s[k]; inp.size = inSize(inp.value, inp.placeholder); latEdited(x, +row.dataset.s, k); saveG('act');
+  s[k] = String(v); inp.value = s[k]; inp.size = inSize(inp.value, inp.placeholder); if(typeof fldFit === 'function') fldFit(inp.closest('.gymsbox')); latEdited(x, +row.dataset.s, k); saveG('act');
 }
 
 const bumpReps = (r, d) => { const parts = String(r).split('-').map(x => parseInt(x, 10)).filter(n => !isNaN(n)); if(!parts.length) return String(Math.max(1, 10 + d)); return parts.map(n => Math.max(1, n + d)).join('-'); };

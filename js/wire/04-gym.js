@@ -98,7 +98,7 @@ const exAt = el => { const c = el.closest('[data-x]'); return c ? active.exercis
 
 $('sesBody').addEventListener('input', e => {
   const x = exAt(e.target), row = e.target.closest('[data-s]'); if(!x || !row) return; const s = x.sets[+row.dataset.s];
-  if(e.target.matches('.fld input')) e.target.size = inSize(e.target.value, e.target.placeholder);   // the box grows with the number (fallback where CSS field-sizing is missing)
+  if(e.target.matches('.fld input')){ e.target.size = inSize(e.target.value, e.target.placeholder); fldFit(e.target.closest('.gymsbox')); }   // the box grows with the number (fallback where CSS field-sizing is missing)
   if(e.target.matches('[data-w]')){ s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w'); } if(e.target.matches('[data-r]')){ s.r = e.target.value; latEdited(x, +row.dataset.s, 'r'); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
 });
 // 0.7.10.4: half reps / negatives are picked on the scroll wheel (openSx in gym.js), not typed
@@ -154,7 +154,8 @@ $('sesBody').addEventListener('click', e => {
   if(e.target.closest('[data-adddrop]')){ const j = x.sets.map((z, k) => z.drop ? k : -1).filter(k => k >= 0).pop(); if(j !== undefined) addDrop(x, j); saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-type]') && s){ const j = +row.dataset.s;
     // Patch 08 (#34): inside a drop chain the stage badge only toggles D <-> FD (a pair toggles both rows); the dotted Drop button adds the next stage
-    if(s.drop){ const on = !s.fd; (jointOn(x) && s.side ? Lat.pairIdx(x, j) : [j]).forEach(k => { if(on) x.sets[k].fd = true; else delete x.sets[k].fd; }); Phone.haptic(); saveG('act'); renderSession(); return; }
+    if(s.drop){ const on = !s.fd; if(on && hideM('FD', x.exId)) return;   // Failure Drop Set switched off in Exercise Settings: a stage can still go back to a plain drop
+      (jointOn(x) && s.side ? Lat.pairIdx(x, j) : [j]).forEach(k => { if(on) x.sets[k].fd = true; else delete x.sets[k].fd; }); Phone.haptic(); saveG('act'); renderSession(); return; }
     const cyc = ['N', 'W', 'D', 'F']; let nt = s.type; for(let q = 0; q < 4; q++){ nt = cyc[(cyc.indexOf(nt) + 1) % 4]; if(nt === 'N' || !hideM(nt, x.exId)) break; }   // skip the markers hidden in Exercise Settings
     if(nt === s.type) return; s.type = nt;
     if(s.type === 'D' && !(x.sets[j + 1] || {}).drop) addDrop(x, j);   // Drop Set: a lighter row appears under it

@@ -322,5 +322,18 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(J(Store.load('foods', [])[0]) === J(food), 'a per-bar weight remains distinct from serving and pack size');
 }
 
+// Exercise Settings redesign (part 02): new optional keys inside settings.gx / gxEx (kgStep, machine, attach, hideM.FD) round-trip unchanged;
+// settings written before them load exactly as they were (absent = today's behaviour); they stay device-only (never in a backup)
+{
+  const old = { gxMode: 'each', gx: { half: true, hideM: { W: true } }, gxEx: { bench: { rir: true, hideM: { D: true } } } };
+  const { Store } = boot({ 'ft.schema': '2', 'ft.settings.v1': J(old) });
+  check(J(Store.load('settings', {})) === J(old), 'exercise settings saved before the redesign load unchanged (no new keys invented)');
+  const nu = { ...old, gx: { ...old.gx, machine: false, attach: true, hideM: { W: true, FD: true } }, gxEx: { bench: { ...old.gxEx.bench, kgStep: 5 }, ohp: { kgStep: 'auto' } } };
+  Store.save('settings', nu);
+  const back = Store.load('settings', {});
+  check(J(back) === J(nu) && back.gxEx.bench.kgStep === 5 && back.gx.hideM.FD === true && back.gx.machine === false, 'new keys (kgStep, machine, attach, Failure Drop marker) round-trip unchanged');
+  check(!('settings' in JSON.parse(Store.backup ? J(Store.backup()) : '{}')), 'exercise settings stay on the device (not in a backup)');
+}
+
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);

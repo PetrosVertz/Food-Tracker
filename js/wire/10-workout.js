@@ -150,12 +150,37 @@ $('sesCoach').addEventListener('click', () => { Phone.haptic(); gcOpenLive(); })
 
 // Exercise Settings (Petros): switches save at once and the open workout redraws. The list of sections opens one at a time (Back returns);
 // the switch on top changes all ↔ individual; with individual on, the card's exercise keeps its own choices (shared ones stay shared).
-$('exsMode').addEventListener('click', e => { if(!e.target.closest('[data-gxmode]')) return; Phone.haptic(); setGxMode(gxEach() ? 'all' : 'each'); drawExSet(); if(active) renderSession(); });
+$('exsMode').addEventListener('click', e => { const b = e.target.closest('[data-exscope]'); if(!b || b.disabled) return; const v = b.dataset.exscope; if(v === EXS_SCOPE) return;
+  Phone.haptic(); EXS_SCOPE = v; const sc = $('exsMode').querySelector('.exscope'); sc.classList.toggle('one', v === 'one'); setTimeout(drawExSet, 280); });   // the knob slides, then the screen follows the scope
+// tap an optional item in the preview, a marker or a chip: off / on (always-on parts give a small shake); the workout card follows at once
+const exsChanged = () => { drawExSet(); if(active) renderSession(); };
 $('exsBody').addEventListener('click', e => {
-  const sec = e.target.closest('[data-exsec]'); if(sec){ Phone.haptic(); EXS_SEC = sec.dataset.exsec; EXS_MK = false; drawExSet(); $('exsBody').scrollTop = 0; return; }
-  if(e.target.closest('[data-hmopen]')){ EXS_MK = !EXS_MK; Phone.haptic(); drawExSet(); return; }
-  const hm = e.target.closest('[data-hm]'); if(hm){ Phone.haptic(); toggleHideM(hm.dataset.hm, EXS_EX); drawExSet(); if(active) renderSession(); return; }
-  const b = e.target.closest('[data-gx]'); if(!b) return; Phone.haptic(); setGx(b.dataset.gx, !gOn(b.dataset.gx, EXS_EX), EXS_EX); drawExSet(); if(active) renderSession(); });
+  if(e.target.closest('[data-exsreset]')){ Phone.haptic(); if(settings.gxEx) delete settings.gxEx[EXS_EX]; Store.save('settings', settings); return exsChanged(); }
+  const hm = e.target.closest('[data-hm]'); if(hm){ Phone.haptic(); exsToggleM(hm.dataset.hm); return exsChanged(); }
+  const kg = e.target.closest('[data-kgs]'); if(kg){ Phone.haptic(); const v = kg.dataset.kgs === 'auto' ? 'auto' : +kg.dataset.kgs; exsSetKg(v); exsKgPaint(v); return; }   // never redraws the card
+  const g = e.target.closest('[data-gxk]'); if(g){ const k = g.dataset.gxk; Phone.haptic();
+    if(exsOne() && !GX_EACH.includes(k)) toast(t('exsSharedT'));   // shared by all exercises: changed for all
+    exsSet(k, !exsOn(k)); return exsChanged(); }
+  const core = e.target.closest('#exsPrev .snum, #exsPrev .gymsbox, #exsPrev .sok, #exsPrev [data-exset], #exsPrev [data-info], #exsPrev .newset, #exsPrev .endex2');
+  if(core && core.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) core.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 300 }); });
+// Kg Step marker: tap a choice or slide it (shared drag helper: 1:1 with transform only, springs to the nearest choice on release)
+function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); if(!seg) return; const i = KG_STEPS.indexOf(v); seg.style.setProperty('--ki', i); seg.querySelectorAll('.kgo').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); }); }
+{ let K = null;
+  dragger($('exsBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.kgseg'),
+    start: st => { const sg = st.it, r = sg.getBoundingClientRect(), k = sg.querySelector('.kgknob'); K = { sg, k, l: r.left, w: r.width, k0: k.getBoundingClientRect().left - r.left, n: -1 }; sg.classList.add('drag'); },
+    move: st => { if(!K) return; const kw = K.w / 5, px = Math.max(0, Math.min(K.w - kw, K.k0 + st.dx)); K.k.style.transform = `translateX(${px}px)`; const n = Math.max(0, Math.min(4, Math.floor((px + kw / 2) / kw)));
+      if(n !== K.n){ K.n = n; K.sg.querySelectorAll('.kgo').forEach((b, j) => b.classList.toggle('on', j === n)); Phone.vibrate(5); } },
+    end: () => { if(!K) return; const { sg, k, n } = K; K = null; sg.classList.remove('drag'); k.style.transform = ''; if(n >= 0){ exsSetKg(KG_STEPS[n]); exsKgPaint(KG_STEPS[n]); } } }); }
+// press and hold in Exercise Settings: the same explanation card as the workout card (items with data-lpk, or a card part)
+{ let lp = null, ate = false; const cancel = () => { if(lp){ clearTimeout(lp.tm); lp = null; } };
+  $('exsBody').addEventListener('pointerdown', e => { if($('lpCard')){ lpHide(); ate = true; return; } cancel(); ate = false; if(e.button > 0) return;
+    const el = e.target.closest('[data-lpk]'), p = el ? { m: el, k: el.dataset.lpk, ic: el.matches('.kgpill') ? 't:kgStepT' : el.matches('[data-hm]') ? 't:mk' + el.dataset.hm : 't:' + el.dataset.lpk } : lpPart(e.target); if(!p) return;
+    if(!el){ const g = e.target.closest('[data-gxk]'); if(g){ const M = { machine: ['lpMach', 'svg'], attach: ['lpAttach', 'svg'], tips: ['lpTip', 't:lpbTip'] }; if(M[g.dataset.gxk]){ p.k = M[g.dataset.gxk][0]; p.ic = M[g.dataset.gxk][1]; p.m = g; } } }
+    lp = { x: e.clientX, y: e.clientY, tm: setTimeout(() => { lp = null; ate = true; lpShow(p); }, 450) }; });
+  $('exsBody').addEventListener('pointermove', e => { if(lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) cancel(); });
+  ['pointerup', 'pointercancel'].forEach(n => $('exsBody').addEventListener(n, cancel));
+  $('exsBody').addEventListener('click', e => { if(ate){ ate = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  $('exsBody').addEventListener('scroll', () => { cancel(); lpHide(); }, { passive: true }); }
 $('ovExSetAsk').addEventListener('click', e => { const b = e.target.closest('[data-gxask]'); if(b) exSetChoose(b.dataset.gxask); });
 
 // 0.7.9.6 Pick Exercise: the back arrow sits in the title row of the solid top strip

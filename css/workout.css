@@ -1127,101 +1127,101 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* ===== Exercise card redesign, phase 1: layout and look (owner notes C, C4, H3, H6, H13, H15, H18, H20; mockup docs/handoff-package/mockups/) =====
    Measured in the mockup at 390 x 844: card side padding 16; rows 30px | 1fr | 1fr | 48px with 8px gaps; set number and tick 17px from the card edges;
    rank plate and gear inset 9px; Attempt + sore warning centred above the title; units inside the boxes; no Set / Kg / Reps header. */
-#sesBody .exc{padding:10px 16px 16px}
-#sesBody .exc>.extop{position:absolute;top:9px;left:9px;right:9px;height:50px;margin:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:2}
-#sesBody .exc>.extop>*{pointer-events:auto}
-#sesBody .exc>.extop .extier{margin:0}
-#sesBody .exc>.extop .extier:empty{display:flex}
-#sesBody .exc>.extop .exgear{margin:0 0 0 auto}
-#sesBody .extop .tierbadge{width:50px;height:50px}
-#sesBody .extop .rankic{width:46px;height:46px}
-#sesBody .exc .topmid{display:flex;justify-content:center;align-items:center;gap:6px;height:44px;margin:0 auto}
-#sesBody .exc .topmid .attbtn,#sesBody .exc .topmid .sorewarn{margin:0;width:38px;height:38px}
-#sesBody .exc .exhead{gap:var(--s1);margin-bottom:0}
-#sesBody .exc .exnrow{width:100%;padding:0 2px;min-width:0}
-#sesBody .exc .exname{display:block;min-width:0;max-width:100%;margin-bottom:0;white-space:nowrap}
-#sesBody .exc .exname .mq{max-width:100%}
+:is(#sesBody,#exsPrev) .exc{padding:10px 16px 16px}
+:is(#sesBody,#exsPrev) .exc>.extop{position:absolute;top:9px;left:9px;right:9px;height:50px;margin:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:2}
+:is(#sesBody,#exsPrev) .exc>.extop>*{pointer-events:auto}
+:is(#sesBody,#exsPrev) .exc>.extop .extier{margin:0}
+:is(#sesBody,#exsPrev) .exc>.extop .extier:empty{display:flex}
+:is(#sesBody,#exsPrev) .exc>.extop .exgear{margin:0 0 0 auto}
+:is(#sesBody,#exsPrev) .extop .tierbadge{width:50px;height:50px}
+:is(#sesBody,#exsPrev) .extop .rankic{width:46px;height:46px}
+:is(#sesBody,#exsPrev) .exc .topmid{display:flex;justify-content:center;align-items:center;gap:6px;height:44px;margin:0 auto}
+:is(#sesBody,#exsPrev) .exc .topmid .attbtn,:is(#sesBody,#exsPrev) .exc .topmid .sorewarn{margin:0;width:38px;height:38px}
+:is(#sesBody,#exsPrev) .exc .exhead{gap:var(--s1);margin-bottom:0}
+:is(#sesBody,#exsPrev) .exc .exnrow{width:100%;padding:0 2px;min-width:0}
+:is(#sesBody,#exsPrev) .exc .exname{display:block;min-width:0;max-width:100%;margin-bottom:0;white-space:nowrap}
+:is(#sesBody,#exsPrev) .exc .exname .mq{max-width:100%}
 /* tip pill: one small rounded pill; grey = ordinary suggestion, theme colour = ready to progress, red = recover / injury risk */
-#sesBody .exinfo.tippill{display:flex;width:fit-content;max-width:100%;margin:4px auto 2px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.4;text-align:center}
-#sesBody .tippill.tk-plain{background:var(--t-card2);border:1px solid var(--t-line);color:var(--t-muted)}
-#sesBody .tippill.tk-progress{--tc:var(--t-accent);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--t-accent-ink,var(--t-accent))}
-#sesBody .tippill.tk-recover{--tc:var(--t-fail,#e5484d);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
+:is(#sesBody,#exsPrev) .exinfo.tippill{display:flex;width:fit-content;max-width:100%;margin:4px auto 2px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.4;text-align:center}
+:is(#sesBody,#exsPrev) .tippill.tk-plain{background:var(--t-card2);border:1px solid var(--t-line);color:var(--t-muted)}
+:is(#sesBody,#exsPrev) .tippill.tk-progress{--tc:var(--t-accent);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--t-accent-ink,var(--t-accent))}
+:is(#sesBody,#exsPrev) .tippill.tk-recover{--tc:var(--t-fail,#e5484d);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
 /* rows: 30px set number column, 48px tick, 8px gaps, symmetric 17px edges */
-#sesBody .exc .setrow,#sesBody .exc.unib .setrow,#sesBody .exc .setx,#sesBody .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 48px!important;gap:var(--s2)!important}
-#sesBody .exc .setrow.attset{grid-template-columns:30px minmax(0,1fr) 48px!important}
-#sesBody .exc .setrow>*{min-width:0}
-#sesBody .exc .setrow .snum,#sesBody .exc .setrow.pair .snum{justify-self:start;width:auto;min-width:30px;padding:0 2px;font-size:15px;white-space:nowrap}
-#sesBody .setrow .snum .sd{font-style:normal;font-size:inherit;font-weight:800;color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
-#sesBody .setrow.done .snum .sd{color:inherit}
-#sesBody .exc .sok{width:100%;border-radius:var(--r-input)}
-#sesBody .exc.unib .setrow.lmerge .sok{width:100%;border-radius:var(--r-input)}
-#sesBody .exc.unib .setrow.lmerge .sok svg{width:22px;height:22px}
+:is(#sesBody,#exsPrev) .exc .setrow,:is(#sesBody,#exsPrev) .exc.unib .setrow,:is(#sesBody,#exsPrev) .exc .setx,:is(#sesBody,#exsPrev) .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 48px!important;gap:var(--s2)!important}
+:is(#sesBody,#exsPrev) .exc .setrow.attset{grid-template-columns:30px minmax(0,1fr) 48px!important}
+:is(#sesBody,#exsPrev) .exc .setrow>*{min-width:0}
+:is(#sesBody,#exsPrev) .exc .setrow .snum,:is(#sesBody,#exsPrev) .exc .setrow.pair .snum{justify-self:start;width:auto;min-width:30px;padding:0 2px;font-size:15px;white-space:nowrap}
+:is(#sesBody,#exsPrev) .setrow .snum .sd{font-style:normal;font-size:inherit;font-weight:800;color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
+:is(#sesBody,#exsPrev) .setrow.done .snum .sd{color:inherit}
+:is(#sesBody,#exsPrev) .exc .sok{width:100%;border-radius:var(--r-input)}
+:is(#sesBody,#exsPrev) .exc.unib .setrow.lmerge .sok{width:100%;border-radius:var(--r-input)}
+:is(#sesBody,#exsPrev) .exc.unib .setrow.lmerge .sok svg{width:22px;height:22px}
 /* kg / reps boxes: opaque; number then unit; only the number slanted; plus / minus line icons in full colour */
-#sesBody .gymsbox{background:var(--t-card2)}
-#sesBody .setrow .gymsbox button{flex:0 0 28px;display:grid;place-items:center;opacity:1;color:var(--t-text);font-size:0;line-height:0}
-#sesBody .setrow .gymsbox button svg{display:block}
-#sesBody .setrow.done .gymsbox button{color:var(--t-done)}
-#sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px;overflow:hidden}
-#sesBody .gymsbox .fld input{flex:none;width:auto;field-sizing:content;min-width:1ch;max-width:100%;height:auto;text-align:center;color:var(--t-muted)}
-#sesBody .gymsbox .fld input:not(:placeholder-shown){color:var(--t-accent-ink,var(--t-accent))}
-#sesBody .setrow.done .gymsbox .fld input{color:var(--t-done)}
-#sesBody .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1;flex:none}
-#sesBody .setrow.done .gymsbox .un{color:color-mix(in srgb,var(--t-done) 65%,var(--t-muted))}   /* faint green (owner H18) mixed with grey instead of see-through, so it still reads at 4.5:1 in Light */
-#sesBody .cvchip{align-self:center}
+:is(#sesBody,#exsPrev) .gymsbox{background:var(--t-card2)}
+:is(#sesBody,#exsPrev) .setrow .gymsbox button{flex:0 0 28px;display:grid;place-items:center;opacity:1;color:var(--t-text);font-size:0;line-height:0}
+:is(#sesBody,#exsPrev) .setrow .gymsbox button svg{display:block}
+:is(#sesBody,#exsPrev) .setrow.done .gymsbox button{color:var(--t-done)}
+:is(#sesBody,#exsPrev) .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px;overflow:hidden}
+:is(#sesBody,#exsPrev) .gymsbox .fld input{flex:none;width:auto;field-sizing:content;min-width:1ch;max-width:100%;height:auto;text-align:center;color:var(--t-muted)}
+:is(#sesBody,#exsPrev) .gymsbox .fld input:not(:placeholder-shown){color:var(--t-accent-ink,var(--t-accent))}
+:is(#sesBody,#exsPrev) .setrow.done .gymsbox .fld input{color:var(--t-done)}
+:is(#sesBody,#exsPrev) .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1;flex:none}
+:is(#sesBody,#exsPrev) .setrow.done .gymsbox .un{color:color-mix(in srgb,var(--t-done) 65%,var(--t-muted))}   /* faint green (owner H18) mixed with grey instead of see-through, so it still reads at 4.5:1 in Light */
+:is(#sesBody,#exsPrev) .cvchip{align-self:center}
 @media(max-width:375px){
-  #sesBody .exc{padding:10px 12px 14px}
-  #sesBody .exc .setrow,#sesBody .exc.unib .setrow,#sesBody .exc .setx,#sesBody .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px!important;gap:6px!important}
-  #sesBody .setrow .gymsbox button{flex-basis:22px}
-  #sesBody .gymsbox .un{font-size:11px} }
+  :is(#sesBody,#exsPrev) .exc{padding:10px 12px 14px}
+  :is(#sesBody,#exsPrev) .exc .setrow,:is(#sesBody,#exsPrev) .exc.unib .setrow,:is(#sesBody,#exsPrev) .exc .setx,:is(#sesBody,#exsPrev) .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px!important;gap:6px!important}
+  :is(#sesBody,#exsPrev) .setrow .gymsbox button{flex-basis:22px}
+  :is(#sesBody,#exsPrev) .gymsbox .un{font-size:11px} }
 /* long exercise title: the shared slow scroll (mqHtml / mqFit) plus an edge fade only on the side that has hidden text (owner note C4; --fl / --fr move with the scroll) */
 @property --fl{syntax:'<length>';inherits:false;initial-value:0px}
 @property --fr{syntax:'<length>';inherits:false;initial-value:22px}
-#sesBody .exname .mq.mqfade.ov{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+:is(#sesBody,#exsPrev) .exname .mq.mqfade.ov{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
 
 /* ===== Exercise card redesign, phase 2: Half Reps / Negatives / RIR pills and the tall tick (owner notes C, C4, H15) =====
    One grid per set: kg | reps on row 1, Half Reps | Negatives on row 2 (34px), RIR across both boxes on the next row (24px); the tick spans every row.
    Row gap 0 + margin-top 8px on the pills, so the finish animation (phase 4) can close the gap. Left / Right rows keep the pills on their own row below. */
-#sesBody .setrow.setblk{row-gap:0!important;align-items:start}
-#sesBody .setrow.setblk>.setx{display:contents}
-#sesBody .setrow.setblk>.snum{align-self:start;margin-top:4px}
-#sesBody .setrow.setblk .gymsbox{position:relative;z-index:2}
-#sesBody .setrow.setblk .sok.tall{height:auto;min-height:38px;align-self:stretch;margin:0}
-#sesBody .sok.tall svg{width:22px;height:22px}
-#sesBody .exc .setx:not(:empty){margin:0}
-#sesBody .setx .sxb.hn{position:relative;z-index:1;margin:8px 0 0;align-self:start;width:auto;min-width:0;height:34px;padding:0 2px;display:flex;align-items:center;justify-content:space-between;gap:0;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line)}
-#sesBody .setx .sxb.hn::after{display:none}
-#sesBody .setx .sxb.hn:not(.zero){border-color:var(--t-line);background:var(--t-card2)}
-#sesBody .setx .sxb.hn.mem{border-style:solid}
-#sesBody .hn .pm{flex:none;width:18px;height:100%;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#sesBody .hn .pm svg{display:block}
-#sesBody .hn .pl{flex:1;min-width:0;height:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0;border:0;background:none;font:inherit;color:var(--t-muted);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
-#sesBody .hn .pl b{flex:none;font-size:11.5px;font-weight:var(--w-setter);font-style:italic;line-height:1;color:var(--t-muted);opacity:1}
-#sesBody .hn .pl b.nz{color:var(--t-accent-ink,var(--t-accent))}
-#sesBody .hn .pl .pt{min-width:0;font-size:10.5px;letter-spacing:-.1px;font-weight:var(--w-med);line-height:1.1;color:var(--t-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sesBody .hn .pl:focus-visible,#sesBody .hn .pm:focus-visible{outline:2px solid var(--t-accent);outline-offset:-2px;border-radius:999px}
-#sesBody .rirp{margin:8px 0 0;height:24px;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line);display:flex;align-items:center;gap:6px;padding:0 2px 0 10px;position:relative;min-width:0;align-self:start}
-#sesBody .rirp .rl{flex:none;font-size:11px;line-height:1;font-weight:500;color:var(--t-muted)}
-#sesBody .rtrack{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,1fr);height:20px;touch-action:none;cursor:grab}
-#sesBody .rknob{position:absolute;top:0;bottom:0;left:0;width:calc(100% / 6);border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ri,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
-#sesBody .rtrack.drag .rknob{transition:none}
-#sesBody .rtrack.z .rknob{background:var(--t-sel);box-shadow:inset 0 0 0 1px var(--t-line)}
-#sesBody .rtrack .rn{position:relative;z-index:1;width:auto;height:auto;min-width:0;border:0;border-radius:999px;background:none;color:var(--t-text);font:inherit;font-size:11px;line-height:1;font-weight:600;padding:0;cursor:pointer}
-#sesBody .rtrack .rn.at{color:var(--t-on)}
-#sesBody .rtrack.z .rn.at{color:var(--t-text)}
-#sesBody .rtrack .rn.mem{border:0;color:var(--t-muted)}
-#sesBody .rtrack .rn.mem.at{color:var(--t-text)}
-#sesBody .rtrack .rn:focus-visible{outline:2px solid var(--t-accent);outline-offset:1px}
-@media (prefers-reduced-motion:reduce){#sesBody .rknob{transition:none}}
+:is(#sesBody,#exsPrev) .setrow.setblk{row-gap:0!important;align-items:start}
+:is(#sesBody,#exsPrev) .setrow.setblk>.setx{display:contents}
+:is(#sesBody,#exsPrev) .setrow.setblk>.snum{align-self:start;margin-top:4px}
+:is(#sesBody,#exsPrev) .setrow.setblk .gymsbox{position:relative;z-index:2}
+:is(#sesBody,#exsPrev) .setrow.setblk .sok.tall{height:auto;min-height:38px;align-self:stretch;margin:0}
+:is(#sesBody,#exsPrev) .sok.tall svg{width:22px;height:22px}
+:is(#sesBody,#exsPrev) .exc .setx:not(:empty){margin:0}
+:is(#sesBody,#exsPrev) .setx .sxb.hn{position:relative;z-index:1;margin:8px 0 0;align-self:start;width:auto;min-width:0;height:34px;padding:0 2px;display:flex;align-items:center;justify-content:space-between;gap:0;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line)}
+:is(#sesBody,#exsPrev) .setx .sxb.hn::after{display:none}
+:is(#sesBody,#exsPrev) .setx .sxb.hn:not(.zero){border-color:var(--t-line);background:var(--t-card2)}
+:is(#sesBody,#exsPrev) .setx .sxb.hn.mem{border-style:solid}
+:is(#sesBody,#exsPrev) .hn .pm{flex:none;width:18px;height:100%;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+:is(#sesBody,#exsPrev) .hn .pm svg{display:block}
+:is(#sesBody,#exsPrev) .hn .pl{flex:1;min-width:0;height:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0;border:0;background:none;font:inherit;color:var(--t-muted);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+:is(#sesBody,#exsPrev) .hn .pl b{flex:none;font-size:11.5px;font-weight:var(--w-setter);font-style:italic;line-height:1;color:var(--t-muted);opacity:1}
+:is(#sesBody,#exsPrev) .hn .pl b.nz{color:var(--t-accent-ink,var(--t-accent))}
+:is(#sesBody,#exsPrev) .hn .pl .pt{min-width:0;font-size:10.5px;letter-spacing:-.1px;font-weight:var(--w-med);line-height:1.1;color:var(--t-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#sesBody,#exsPrev) .hn .pl:focus-visible,:is(#sesBody,#exsPrev) .hn .pm:focus-visible{outline:2px solid var(--t-accent);outline-offset:-2px;border-radius:999px}
+:is(#sesBody,#exsPrev) .rirp{margin:8px 0 0;height:24px;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line);display:flex;align-items:center;gap:6px;padding:0 2px 0 10px;position:relative;min-width:0;align-self:start}
+:is(#sesBody,#exsPrev) .rirp .rl{flex:none;font-size:11px;line-height:1;font-weight:500;color:var(--t-muted)}
+:is(#sesBody,#exsPrev) .rtrack{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,1fr);height:20px;touch-action:none;cursor:grab}
+:is(#sesBody,#exsPrev) .rknob{position:absolute;top:0;bottom:0;left:0;width:calc(100% / 6);border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ri,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+:is(#sesBody,#exsPrev) .rtrack.drag .rknob{transition:none}
+:is(#sesBody,#exsPrev) .rtrack.z .rknob{background:var(--t-sel);box-shadow:inset 0 0 0 1px var(--t-line)}
+:is(#sesBody,#exsPrev) .rtrack .rn{position:relative;z-index:1;width:auto;height:auto;min-width:0;border:0;border-radius:999px;background:none;color:var(--t-text);font:inherit;font-size:11px;line-height:1;font-weight:600;padding:0;cursor:pointer}
+:is(#sesBody,#exsPrev) .rtrack .rn.at{color:var(--t-on)}
+:is(#sesBody,#exsPrev) .rtrack.z .rn.at{color:var(--t-text)}
+:is(#sesBody,#exsPrev) .rtrack .rn.mem{border:0;color:var(--t-muted)}
+:is(#sesBody,#exsPrev) .rtrack .rn.mem.at{color:var(--t-text)}
+:is(#sesBody,#exsPrev) .rtrack .rn:focus-visible{outline:2px solid var(--t-accent);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){:is(#sesBody,#exsPrev) .rknob{transition:none}}
 /* Left / Right rows: the pills sit on their own grid under that side's row (no empty first row) */
-#sesBody .setlist>.setx{row-gap:0!important;margin:0}
-#sesBody .setlist>.setx>.sxb.hn{grid-row:1!important}
-#sesBody .setlist>.setx>.rirp{grid-row:auto!important}
-#sesBody .setlist>.setx>.sxb.hn,#sesBody .setlist>.setx>.rirp:first-child{margin-top:0}
+:is(#sesBody,#exsPrev) .setlist>.setx{row-gap:0!important;margin:0}
+:is(#sesBody,#exsPrev) .setlist>.setx>.sxb.hn{grid-row:1!important}
+:is(#sesBody,#exsPrev) .setlist>.setx>.rirp{grid-row:auto!important}
+:is(#sesBody,#exsPrev) .setlist>.setx>.sxb.hn,:is(#sesBody,#exsPrev) .setlist>.setx>.rirp:first-child{margin-top:0}
 /* ===== phase 4: the small "RIR n" pill while a set is finished / reopened (owner C5) ===== */
-#sesBody .setblk .rirp.chip{overflow:hidden;white-space:nowrap;justify-self:end;z-index:1;padding:0 2px 0 9px}
-#sesBody .setblk .rirp.chip .rl{font-size:10.5px}
-#sesBody .rirp .rv{position:absolute;right:9px;top:50%;margin-top:-7px;line-height:14px;font-size:11px;font-style:italic;color:var(--t-accent-ink,var(--t-accent));pointer-events:none}
-#sesBody .rirp .rv.z{color:var(--t-muted)}
+:is(#sesBody,#exsPrev) .setblk .rirp.chip{overflow:hidden;white-space:nowrap;justify-self:end;z-index:1;padding:0 2px 0 9px}
+:is(#sesBody,#exsPrev) .setblk .rirp.chip .rl{font-size:10.5px}
+:is(#sesBody,#exsPrev) .rirp .rv{position:absolute;right:9px;top:50%;margin-top:-7px;line-height:14px;font-size:11px;font-style:italic;color:var(--t-accent-ink,var(--t-accent));pointer-events:none}
+:is(#sesBody,#exsPrev) .rirp .rv.z{color:var(--t-muted)}
 /* press-and-hold explanation card at the bottom (owner C5b; mockup .p17bubble.sheetb) */
 .lpcard{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:406px;background:var(--t-sel);border:1px solid var(--t-line);border-radius:20px;padding:14px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;transform:translateY(26px);opacity:0;transition:transform .24s cubic-bezier(.3,.9,.3,1),opacity .18s;box-shadow:0 12px 36px rgba(0,0,0,.45);z-index:300;pointer-events:none}
 .lpcard.in{transform:none;opacity:1}
@@ -1235,13 +1235,90 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .lpcard .lpt span{display:block;font-size:13px;color:var(--t-muted);line-height:1.4}
 @media (prefers-reduced-motion:reduce){.lpcard{transition:none}}
 /* soft blur strips where sets scroll under the top / bottom edge of the list (owner H3, H16): 20px, 1px blur, card colour at 82% fading out */
-#sesBody .setlist>.slfade{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
-#sesBody .setlist>.slfade::before{content:'';position:absolute;left:-2px;right:-2px;height:20px;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
-#sesBody .setlist>.slfade.top{top:0;z-index:5}
-#sesBody .setlist>.slfade.top::before{top:0;background:linear-gradient(color-mix(in srgb,var(--t-card) 82%,transparent),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
-#sesBody .setlist>.slfade.bot{bottom:0}
-#sesBody .setlist>.slfade.bot::before{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card) 82%,transparent));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
-#sesBody .setlist.st>.slfade.top,#sesBody .setlist.sb>.slfade.bot{opacity:1}
-@media (prefers-reduced-motion:reduce){#sesBody .setlist>.slfade{transition:none}}
+:is(#sesBody,#exsPrev) .setlist>.slfade{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+:is(#sesBody,#exsPrev) .setlist>.slfade::before{content:'';position:absolute;left:-2px;right:-2px;height:20px;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+:is(#sesBody,#exsPrev) .setlist>.slfade.top{top:0;z-index:5}
+:is(#sesBody,#exsPrev) .setlist>.slfade.top::before{top:0;background:linear-gradient(color-mix(in srgb,var(--t-card) 82%,transparent),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+:is(#sesBody,#exsPrev) .setlist>.slfade.bot{bottom:0}
+:is(#sesBody,#exsPrev) .setlist>.slfade.bot::before{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card) 82%,transparent));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+:is(#sesBody,#exsPrev) .setlist.st>.slfade.top,:is(#sesBody,#exsPrev) .setlist.sb>.slfade.bot{opacity:1}
+@media (prefers-reduced-motion:reduce){:is(#sesBody,#exsPrev) .setlist>.slfade{transition:none}}
 #ovSession #sesBody>.exc>.setlist>.slfade.top{margin-bottom:calc(-1 * var(--s2))}
 #ovSession #sesBody>.exc>.setlist>.slfade.bot{margin-top:calc(-1 * var(--s2))}
+
+/* ===== Exercise Settings screen (handoff part 02, owner notes A2, B, B6, H17, H20) ===== */
+#ovExSet{align-items:stretch}
+#ovExSet .sheet.exsheet{height:100%;max-height:100%;max-width:520px;margin:0 auto;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden;background:var(--t-bg);border:0}
+#ovExSet .exstop{flex:none;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 8px;background:color-mix(in srgb,var(--t-bg) 78%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);position:relative;z-index:3}
+#ovExSet .exstop::after{content:'';position:absolute;left:0;right:0;top:100%;height:14px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--t-bg) 70%,transparent),transparent)}
+#ovExSet .exshd{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+#ovExSet .exshd h2{margin:0;text-align:center;font-size:var(--fs-title)}
+#ovExSet .exsback{width:44px;height:44px;margin-left:-8px;padding:0;border:0;background:none;color:var(--t-text);display:grid;place-items:center;cursor:pointer}
+#ovExSet .exscope{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:6px;padding:4px;border-radius:999px;background:var(--t-card);border:1px solid var(--t-line)}
+#ovExSet .exscope button{position:relative;z-index:1;min-height:40px;border:0;background:none;border-radius:999px;font:inherit;font-size:14px;font-weight:700;color:var(--t-muted);cursor:pointer;transition:color .25s}
+#ovExSet .exscope button[aria-selected=true]{color:var(--t-on)}
+#ovExSet .exscope button:disabled{opacity:.45;cursor:default}
+#ovExSet .exsknob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--t-accent);transition:transform .32s cubic-bezier(.3,.9,.3,1)}
+#ovExSet .exscope.one .exsknob{transform:translateX(100%)}
+#ovExSet .exscope:not(.one) [data-exscope=all],#ovExSet .exscope.one [data-exscope=one]{color:var(--t-on)}
+#ovExSet .exscope.one [data-exscope=all],#ovExSet .exscope:not(.one) [data-exscope=one]{color:var(--t-muted)}
+#exsBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+#exsBody .exscap{display:grid;gap:2px;text-align:center;margin:2px 4px 8px}
+#exsBody .exscap b{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-text)}
+#exsBody .exscap span{font-size:12.5px;color:var(--t-muted)}
+#exsBody .exsrst{display:flex;justify-content:center;margin:0 0 8px}
+#exsPrev .exc{margin:0;border-radius:var(--r-card)!important;padding:10px 16px 16px}
+#exsPrev .exc *{cursor:pointer}
+#exsPrev .gxoff{opacity:.55;filter:grayscale(1) brightness(.75)}
+#exsPrev .tierbadge.gxoff,#exsPrev .attbtn.gxoff,#exsPrev .sorewarn.gxoff,#exsPrev .exico.gxoff{background:none!important;box-shadow:none!important}
+#exsPrev .exicons,:is(#sesBody,#exsPrev) .exicons{display:flex;align-items:center;margin-left:auto}
+.exico{width:38px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--t-muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+:is(#sesBody,#exsPrev) .exc>.extop .exicons+.exgear{margin-left:0}
+#exsBody .exsmks{text-align:center;margin-top:18px}
+#exsBody .exsmks h3{margin:0;font-size:var(--fs-title,20px)}
+#exsBody .exsmks small{display:block;margin:2px 0 10px;color:var(--t-muted);font-size:12.5px}
+#exsBody .exsgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#exsBody .exschip{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:13px;font-weight:600;line-height:1.15;text-align:center;cursor:pointer}
+#exsBody .exschip.off{opacity:.55;filter:grayscale(1)}
+#exsBody .mkb{flex:none;display:grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:8px;border:1.5px solid currentColor;font-size:12px;font-weight:800}
+#exsBody .mk-W{color:var(--t-warm)} #exsBody .mk-D{color:var(--t-drop)} #exsBody .mk-F,#exsBody .mk-FD{color:var(--t-fail,#e5484d)}
+#exsBody .exsdiv{height:1px;background:var(--t-line);margin:14px 0 12px}
+#exsBody .kgpill{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:36px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);padding:3px 4px 3px 14px;color:var(--t-text)}
+#exsBody .kgt{display:inline-flex;align-items:center;gap:6px;flex:none}
+#exsBody .kgt svg{color:var(--t-muted);flex:none}
+#exsBody .kgt b{font-size:13px;font-weight:600;white-space:nowrap}
+#exsBody .kgseg{position:relative;display:grid;grid-template-columns:repeat(5,1fr);flex:1;min-width:0;touch-action:none;cursor:grab}
+#exsBody .kgknob{position:absolute;top:1px;bottom:1px;left:0;width:20%;border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ki,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+#exsBody .kgseg.drag .kgknob{transition:none}
+#exsBody .kgo{position:relative;z-index:1;min-width:0;border:0;background:none;color:var(--t-text);font:inherit;font-size:12px;font-weight:600;min-height:28px;padding:0 4px;border-radius:999px;cursor:pointer}
+#exsBody .kgo.on{color:var(--t-on)}
+#exsBody .exsnote{margin:10px 4px 0;font-size:12px;color:var(--t-muted);text-align:center;line-height:1.4}
+@media (prefers-reduced-motion:reduce){#ovExSet .exsknob,#exsBody .kgknob{transition:none}}
+#ovExSet .sheet>.sback{display:none}   /* the window has its own back arrow in the fixed header */
+#exsPrev .exc>.setlist{display:flex;flex-direction:column;gap:var(--s2)}
+/* owner (2026-11-30, newest, replaces H15 "only the numbers slanted"): the words Kg, Reps, Half Reps, Negatives and RIR are slanted like the numbers */
+:is(#sesBody,#exsPrev) .gymsbox .un,:is(#sesBody,#exsPrev) .hn .pl .pt,:is(#sesBody,#exsPrev) .rirp .rl{font-style:italic}
+/* owner (2026-11-30): in every box and pill the minus, the number, the unit word and the plus sit centred on ONE horizontal line */
+:is(#sesBody,#exsPrev) .gymsbox .fld{align-items:center}
+:is(#sesBody,#exsPrev) .gymsbox .fld input,:is(#sesBody,#exsPrev) .gymsbox .un{line-height:1}
+:is(#sesBody,#exsPrev) .gymsbox .fld input{height:20px;padding:0}
+:is(#sesBody,#exsPrev) .gymsbox .un{display:block}
+:is(#sesBody,#exsPrev) .hn .pl{align-items:center}
+:is(#sesBody,#exsPrev) .hn .pl b,:is(#sesBody,#exsPrev) .hn .pl .pt{line-height:1;display:block}
+:is(#sesBody,#exsPrev) .rirp .rl{line-height:1}
+:is(#sesBody,#exsPrev) .gymsbox .un,:is(#sesBody,#exsPrev) .hn .pl .pt,:is(#sesBody,#exsPrev) .rirp .rl{padding-right:2px}   /* slanted letters lean out of their box: never clip the last one */
+:is(#sesBody,#exsPrev) .gymsbox .fld input{padding-right:1px}
+:is(#sesBody,#exsPrev) .setrow .gymsbox button{flex-basis:24px}
+:is(#sesBody,#exsPrev) .gymsbox .fld{gap:3px}
+:is(#sesBody,#exsPrev) .gymsbox .fld.tight{gap:2px}
+:is(#sesBody,#exsPrev) .gymsbox .fld.tight .un{font-size:10px;padding-right:1px}
+:is(#sesBody,#exsPrev) .gymsbox .fld.tighter input{font-size:13.5px}
+:is(#sesBody,#exsPrev) .gymsbox .fld.tighter .un{font-size:9.5px}
+:is(#sesBody,#exsPrev) .gymsbox .fld.nounit .un{display:none}
+@media(max-width:375px){:is(#sesBody,#exsPrev) .setrow .gymsbox button{flex-basis:20px}}
+/* owner (2026-11-30): finished Left / Right rows under one tall tick never touch: compact pairs keep the full 8px gap */
+#ovSession #sesBody>.exc.capped>.setlist>.setrow.old.pair{--oldpull:0px}
+/* owner H5.3 / H4.3: the rest timer box has the card's curve (20px) and the burning outline follows it; the bottom card's clock box is concentric (11px, 9px in from the left and the top) */
+#sesBody .rbk{border-radius:20px}
+#sesDock .segbox,.sesdock .segbox{border-radius:calc(var(--r-card) - 9px)}
+.dkrow1 .wclock{padding-left:0}
