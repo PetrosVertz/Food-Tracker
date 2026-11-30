@@ -182,6 +182,7 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesBody .setrow .snum .sd{font-style:normal;font-size:inherit;font-weight:800;color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
 #sesBody .setrow.done .snum .sd{color:inherit}
 #sesPane2 .dkrow1 .wclock{padding-left:0}
+#sesPane2 .sesdock .segbox{border-radius:11px}
 .slf{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
 .slf::before{content:'';position:absolute;left:-2px;right:-2px;height:18px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .slf.top{top:0;margin-bottom:-8px}

@@ -146,3 +146,9 @@ Open questions for the owner: which suggestions; whole numbers only or halves; w
 2. The rest arrival animation is a little smoother: drop about 380ms, grow to the left about 960ms, easing cubic-bezier(.32,0,.12,1).
 3. The big seven-segment clock in the bottom card: the gap from the card's left edge to the clock box equals its gap from the card's top edge (9px each, measured), so the box lines up with the Discard button below it (the extra 8px left padding of `.wclock` in css/workout.css is removed).
 4. Mockup bug found while testing (not an app rule): opening the workout from the settings tab used to overwrite the workout's sets with the demo sets; fixed.
+
+## H5. Owner answers (2026-11-30, latest; these close earlier open questions)
+1. Kg Step keeps the "Auto" choice (Auto, 1, 2.5, 5, 10).
+2. Drop sets DO appear automatically when the last time had them: a set that had a drop set last time shows its remembered drop stages as grey draft rows (grey rule from C6), in the same place a drop stage normally appears; they can be finished, changed (becomes normal) or dismissed. Same for the remembered Failure / Failure Drop Set marks. (Closes the question at C6.4.)
+3. Bottom timer card clock: the dark rounded box around the big digits has the same curvature as the card itself: its corner is concentric with the card's corner. The card radius is 20px (`--r-card`) and the box sits 9px in (1px border + 8px padding), so the box radius is 11px (today `.segbox` is 9px). The rest bracket already uses 20px. In the app: `.sesdock .segbox{border-radius: calc(var(--r-card) - 9px)}`.
+4. Still waiting for the owner: the new saved on/off settings (Failure Drop Set, Machine icon) and the Machine Position window review (mockup link in G).
