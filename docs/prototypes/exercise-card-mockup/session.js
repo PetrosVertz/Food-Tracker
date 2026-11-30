@@ -38,17 +38,18 @@ function draw(){ const prev = document.querySelector('#sesBody .setlist'), keep 
   updateDock(); restKick(); if(board === 'session' && REST && !REST.intro && $('rbWrap')){ REST.intro = true; animateRestIn(); } }
 // The rest timer arrives after the set has finished (collapsed, then green): a small blue-outlined square with the hourglass, the same shape as the tick above it, drops out from under
 // the tick, then grows to the left (right to left) into the full bracket with the clock and the buttons.
-function animateRestIn(){ const w = $('rbWrap'); if(!w || motionOff() || !w.animate) return; const k = w.querySelector('.rbk'); if(!k) return; const fullW = k.offsetWidth, E = 'cubic-bezier(.4,0,.15,1)';
+function animateRestIn(){ const w = $('rbWrap'); if(!w || motionOff() || !w.animate) return; const k = w.querySelector('.rbk'); if(!k) return; const fullW = k.offsetWidth, E = 'cubic-bezier(.32,0,.12,1)';
   k.style.marginLeft = 'auto';
-  w.animate([{ maxHeight: '0px' }, { maxHeight: '60px' }], { duration: 300, easing: E });
-  k.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 300, easing: E, fill: 'backwards' });
-  k.animate([{ width: '48px', offset: 0 }, { width: '48px', offset: .34 }, { width: fullW + 'px', offset: 1 }], { duration: 780, easing: E, fill: 'backwards' }).onfinish = () => { k.style.marginLeft = ''; }; }
+  w.animate([{ maxHeight: '0px' }, { maxHeight: '60px' }], { duration: 360, easing: E });
+  k.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: E, fill: 'backwards' });
+  k.animate([{ width: '48px', offset: 0 }, { width: '48px', offset: .3 }, { width: fullW + 'px', offset: 1 }], { duration: 960, easing: E, fill: 'backwards' }).onfinish = () => { k.style.marginLeft = ''; }; }
 function drawAddPage(){ $('sesBody').className = 'live-on'; $('sesBody').innerHTML = '<button class="addexbig" id="addExBig" type="button">' + ic('<path d="M12 5v14M5 12h14"/>', 22, 2.2) + '<b>Add Exercise</b></button><p class="addhint">Tap to pick one. Swipe back to keep training.</p>'; }
 
 // ---------- boards ----------
 function showBoard(b, viaGear){
   if(board === b) return;
-  saveCur(); hideBub();
+  if(board === 'session' || cameFromSession) saveCur();   // the sets on screen belong to the workout only while in the workout (or in its settings, opened with the gear)
+  hideBub();
   if(b === 'session'){ if(!viaGear && DEMO) { /* demo state kept */ } board = 'session'; view = 'live'; loadCur(); }
   else { if(!viaGear){ DEMO = DEMO || cap(); } board = 'settings'; view = viaGear ? 'set' : (view || 'set'); if(!viaGear && DEMO){ applyState(DEMO); } else { loadCur(); } }
   cameFromSession = !!viaGear;
@@ -132,7 +133,9 @@ function openPicker(from){ if(PICK) return; let reg = 'all', q = ''; const card 
 
 // ---------- the rest timer (the app's own bracket: burning fuse, hourglass, seven-segment time, -15 / +15 / Skip) ----------
 function bell(){ try{ const A = window.AudioContext || window.webkitAudioContext; if(!A) return; wbell = wbell || new A(); const o = wbell.createOscillator(), g = wbell.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, wbell.currentTime); g.gain.exponentialRampToValueAtTime(.2, wbell.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, wbell.currentTime + .9); o.connect(g); g.connect(wbell.destination); o.start(); o.stop(wbell.currentTime + .95); }catch(x){} }
-function onSetDone(s, si){ if(board !== 'session') return; const secs = s.t === 'N' && false ? 60 : REST_LEN; REST = { end: Date.now() + secs * 1000, total: secs, rang: false, xi: W.cur, si: +si }; }
+// Every set remembers whether its own rest has been used (`rested`). Unticking a set leaves a running timer alone; ticking it again never starts a second one, and a set whose rest already finished
+// does not get another. Only a set that has not had its rest yet starts one (it replaces the rest of an earlier set that may still be running).
+function onSetDone(s, si){ if(board !== 'session' || s.rested) return; s.rested = true; const secs = s.t === 'N' && false ? 60 : REST_LEN; REST = { end: Date.now() + secs * 1000, total: secs, rang: false, xi: W.cur, si: +si }; }
 function tickRest(){ if(!REST) return; const left = REST.end - Date.now();
   if(left <= 0 && !REST.rang){ REST.rang = true; if(isOn('sound', curId())) bell(); try{ navigator.vibrate && navigator.vibrate([300, 120, 300]); }catch(x){}
     setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ REST = null; if(board === 'session') draw(); } }, 360); }, 900); } }

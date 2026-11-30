@@ -179,8 +179,9 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 .cap3 span{font-size:12.5px;color:var(--t-muted)}
 
 #setTop::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--t-bg) 70%,transparent),transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
-#sesBody .setrow .snum .sd{font-style:normal;font-size:10px;font-weight:800;color:var(--t-muted);margin-left:2px}
-#sesBody .setrow.done .snum .sd{color:inherit;opacity:.75}
+#sesBody .setrow .snum .sd{font-style:normal;font-size:inherit;font-weight:800;color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
+#sesBody .setrow.done .snum .sd{color:inherit}
+#sesPane2 .dkrow1 .wclock{padding-left:0}
 .slf{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
 .slf::before{content:'';position:absolute;left:-2px;right:-2px;height:18px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .slf.top{top:0;margin-bottom:-8px}
