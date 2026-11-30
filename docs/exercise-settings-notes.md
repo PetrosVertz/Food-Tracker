@@ -13,6 +13,7 @@ Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message 
    - Rank, leaderboard Attempt, Suggestion (tip) and Workout Sounds are shared by all exercises today (see `GX_EACH` in `js/gym.js`): they keep applying to all, and the screen says so when tapped. (Assumed; owner has not objected.)
 4. Under that: "Live Preview" = the real card of the exercise whose gear was pressed, with EVERY optional item switched on and in its real place. Tap an item to turn it off, tap again to turn it back on. Press and hold explains what it is.
 5. Turned-off item look: greyed AND shaded (darker), NO X, no line through it. (Earlier idea of an X was dropped.)
+5b. Items that are only an icon (rank plate, leaderboard Attempt trophy, sore-muscle warning): grey the icon itself and darken it a little. Do NOT draw a grey square or box behind it. Pills, boxes and chips with a background get the shading over their own shape.
 6. A turned-off item is removed from the card in the live workout.
 7. Items that are always on (set number, kg, reps, tick, name, gear, New Set, End Exercise): tapping gives a small shake, never turns off.
 8. Preview has two helper switches (mockup only, optional for the app): Settings View / Workout View (shows the card as the workout would, off items hidden), and Short Name / Long Name.
@@ -28,6 +29,7 @@ Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message 
 
 ## C. Exercise card layout (live workout card AND preview; the same change applies to the real card)
 1. Top row: rank plate top-left, gear top-right. Rank plate centre and gear centre sit the same distance from the top edge and from their side edge (equal inset, about 8px plus half the icon). Owner wording: centre the plate on the point where the card's corner curves stop.
+1b. Rank plate size: the 15 plates are different sizes by design (Bronze III 5 kg is the smallest, Diamond I 25 kg the biggest, all in a 64x64 viewBox; `img/rank/README.md`). The card must work for all of them. Checked in the mockup with Bronze III, Gold II and Diamond I (use the Smallest / Gold II / Biggest switch). With the 52px plate, Diamond I almost touched a long title, so the plate is drawn at 46px inside a 50px button and the top row is inset 9px (was 56px button, 52px plate). The gear mirrors the plate: same distance from the top and from its side edge. Check Diamond I against a long title and the card's rounded corner when building.
 2. Between them, centred: leaderboard Attempt (trophy) button, and to its right the sore-muscle warning. If only one of the two is on, it moves to the exact centre. If both are off, the row is empty.
 3. Exercise title sits directly under this row (much higher than today) to give room to the useful parts.
 4. Long title: fades out at the left and right edges and scrolls slowly like other titles in the app (`mqHtml` / `mqFit`, `.mq` in css/layout.css). Fade only when it does not fit. The fade only exists on a side that has hidden text: at the start the first letter on the left is crisp (no fade) and the left fade grows as it scrolls; at the end the last letter on the right is crisp (no fade). Mockup does this with two animated variables `--fl` / `--fr` (registered with `@property`) driven by the same timing as the scroll in `mqFit`; the real `mqFit` / `.mq` in js/ui.js and css/layout.css would need the same change, and it is shared by other titles (Food Library cards, Shopping rows, RECOVERY+ tiles), so apply it only to the exercise title unless the owner says otherwise.
@@ -41,6 +43,9 @@ Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message 
 7. Finish tick height follows what is open: only kg and reps = the normal small rounded square; Half Reps and/or Negatives = tall enough for kg row + that row; plus RIR = taller again. Same idea as the existing Left/Right tall tick (`.setrow.lmerge .sok`).
 8. All tall ticks (set 1 and the Left/Right merged tick) share the same corner curve as the normal tick (`--r-input`) and the same check icon size (22px for tall ones, 18px for normal). Today the Left/Right tick has a rounder 14px corner and a 24px icon (`.exc.unib .setrow.lmerge .sok` in css/workout.css): make it match.
 9. Set markers (W / D / FD) rows are shown in the workout only when used; they are no longer part of the settings preview card.
+
+## C2. This is also the live workout card
+The card in the mockup (Workout View) is exactly how the card should look and behave inside the real workout. The Settings View differs only in that off items stay visible (greyed) and nothing can be slid or counted. The same card markup and CSS serve both, so the settings preview must be built from the same card function as the workout, not a copy.
 
 ## D. Things that must not change
 - Saved workouts and sets (`sessions`, `gymPlan`): nothing about logged sets changes. Hiding a control only hides it; anything logged earlier with it stays saved.
