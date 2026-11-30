@@ -75,6 +75,8 @@
   </div>
   <div id="mealsView" class="hide">
     <div class="recOpts" id="recOpts"><button class="opt bigopt" id="cookSuggestBtn" type="button"><span class="recFace" aria-hidden="true"></span><span><b data-t="cookSuggest"></b><small data-t="cookSuggestSub"></small></span></button><button class="opt bigopt" id="cookQuickBtn" type="button"><span class="recFace" aria-hidden="true"></span><span><b data-t="foodsQrOpt"></b><small data-t="foodsQrOptSub"></small></span></button><button class="opt bigopt" id="cookOwnBtn" type="button"><span><b data-t="cookOwn"></b><small data-t="cookOwnSub"></small></span></button></div>
+    <h3 class="sect"><span data-t="rpPresets"></span></h3>
+    <div class="rpgrid" id="rpGrid"></div>
     <div class="logfX"><input class="search" id="mSearch" type="search" data-tp="searchMeals" autocomplete="off"></div>
     <div class="bar"><span id="mCount"></span></div>
     <div class="list" id="mList"></div>
@@ -515,6 +517,7 @@
   <h2 data-t="recipeIdea"></h2>
   <p class="sub" data-t="recipeIdeaSub"></p>
   <div id="rBody"></div>
+  <div class="actions rvx" id="rvx"><button class="btn" id="rShop" type="button" data-t="rpShop"></button><button class="btn" id="rLog" type="button" data-t="rpLog"></button></div>
   <div class="actions">
     <button class="btn" id="rNo" data-t="noThanks"></button>
     <button class="btn primary" id="rYes" data-t="useRecipe"></button>
@@ -583,6 +586,7 @@
     <button class="btn" id="mdCookAgain" data-t="cookAgain"></button>
     <button class="btn" id="mdEdit" data-t="edit"></button>
   </div>
+  <div class="actions hide" id="mdLogRow" style="margin-top:10px"><button class="btn primary" id="mdLog" type="button" data-t="rpLog"></button></div>
   <div class="actions" style="margin-top:10px"><button class="btn" id="mdMove"></button></div>
   <div class="actions" style="margin-top:10px"><button class="btn" data-close data-t="close"></button></div>
 </div></div>
@@ -911,6 +915,7 @@
 <script src="js/data/strings.js"></script>
 <script src="js/data/foods.js"></script>
 <script src="js/data/foods-more.js"></script>
+<script src="js/data/recipes.js"></script>
 <script src="js/data/foods-sr.js"></script>
 <script src="js/data/foods-survey.js"></script>
 <script src="js/data/foods-labels.js"></script>
@@ -932,6 +937,7 @@
 <script src="js/food-coach.js"></script>
 <script src="js/today.js"></script>
 <script src="js/meal.js"></script>
+<script src="js/recipes.js"></script>
 <script src="js/fridge.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/receipt.js"></script>
