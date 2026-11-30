@@ -279,17 +279,65 @@ Dish: "${name}". Write ALL text in ${lang === 'el' ? 'Greek' : 'English'}.
 Return ONLY JSON: {"title":string,"servings":number,"minutes":number,"ingredients":[{"name":string,"name_en":string,"grams":number,"note":string|null}],"steps":[string]}
 Rules: amounts in grams for the whole batch (liquids: 1 ml = 1 g), weighed raw as they go in (dry pasta and rice, raw meat). Include cooking oil explicitly. 3–10 ingredients, 4–10 short clear steps. name_en is a plain generic English food name (e.g. "chicken breast", "olive oil", "onion", "beef mince").
 Foods the user already has (prefer them when they fit): ${have || 'none listed'}${AI.dietRules()}${AI.knows('food', 'fridge')}`, null, { onTry, signal: ctl.signal });   // Athlete OS: Fridge AI (recipe for a dish)
-    if(!r || !Array.isArray(r.steps) || !r.steps.length) throw new Error('empty recipe');
-    pendingRecipe = r;
-    $('rBody').innerHTML = recipeHtml(r, false);
-    open('ovRecipe');
+    const v = Recipes.validate(r); if(!v.ok) throw new Error(t('rpBad'));
+    showRecipe(v.recipe, 'ai', true);
   }catch(err){ if(!err.cancelled){ $('suggestHint').textContent = t('recipeFail', { e: err.message }); $('suggestHint').classList.add('warn'); } }
   finally{ recCtl = null; btn.textContent = t('suggestRecipe'); }
 });
 
-$('rNo').addEventListener('click', () => { pendingRecipe = null; close('ovRecipe'); });
+// ---------- Patch 40: the recipe sheet (preset tile or AI suggestion) ----------
+let RV = null;   // { r, n, src: 'preset' | 'ai', cook: opened from the Cook form, savedId }
+const rvFmt = g => fmtSize(g, 'g');
+function showRecipe(r, src, cook){
+  RV = { r, n: r.servings || 1, src, cook: !!cook, savedId: null }; pendingRecipe = r; drawRecipeSheet(); open('ovRecipe'); }
+function drawRecipeSheet(){
+  const { r, n, cook } = RV, nu = Recipes.nutrition(r, n), k = n / (r.servings || 1), step = (d, ic, lbl) => `<button type="button" data-rvn="${d}" aria-label="${esc(t(lbl))}" ${(d < 0 && n <= 1) || (d > 0 && n >= 12) ? 'disabled' : ''}>${svgIcon(ic, 18, 2.6)}</button>`;
+  const nut = nu.complete ? `<div class="rvnut">${t('rpNutFull')}</div>` : `<div class="rvnut est">${nu.missing.length === nu.rows.length ? t('rpNutNone') : t('rpNutEst', { m: esc(nu.missing.join(', ')) })}</div>`;
+  $('rBody').innerHTML = `<div class="recipe"><b>${esc(r.title)}</b>
+    <div class="rmeta">${[RV.src === 'ai' ? t('rpAi') : t('rpPreset'), r.minutes ? t('minutes', { n: r.minutes }) : ''].filter(Boolean).join(' · ')}</div></div>
+    ${cook ? '' : `<div class="rvstep"><span class="rvl">${t('rpServings')}</span>${step(-1, 'minus', 'rpMore')}<output aria-live="polite">${n}</output>${step(1, 'plus', 'rpLess')}</div>`}
+    ${nu.kcal || nu.protein ? `<div class="macroline"><span class="m kc"><b>${nu.kcal}</b> kcal</span><span class="m p">P <b>${fmt(nu.protein)}</b></span><span class="m c">C <b>${fmt(nu.carbs)}</b></span><span class="m f">F <b>${fmt(nu.fat)}</b></span> <small class="rmeta">${nu.complete ? '' : '≈ '}${t('rpPerServing')}</small></div>` : ''}${nut}
+    <div class="recipe"><div class="sgroup">${t('ingredients')}</div><ul>${r.ingredients.map(i => `<li>${esc(i.name)} — ${rvFmt(Math.round(i.grams * k * 10) / 10)}${i.note ? ` (${esc(i.note)})` : ''}</li>`).join('')}</ul>
+    <div class="sgroup">${t('steps')}</div><ol>${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+  $('rvx').classList.toggle('hide', cook); $('rShop').classList.toggle('hide', !kitchenOn()); $('rLog').classList.toggle('hide', !nu.complete);
+  $('rYes').textContent = t(cook ? 'useRecipe' : 'rpSave');
+}
+$('rBody').addEventListener('click', e => { const b = e.target.closest('[data-rvn]'); if(!b || !RV) return; RV.n = Math.min(12, Math.max(1, RV.n + (+b.dataset.rvn))); Phone.haptic(); drawRecipeSheet(); });
+// Save as an ordinary Recipes record. A recipe with an ingredient the food list can't find goes to the Cook form instead, so the person picks it (nothing is guessed or dropped).
+function saveRecipeNow(){
+  if(RV.savedId) return meals.find(x => x.id === RV.savedId) || null;
+  const rec = Recipes.toMeal(RV.r, RV.n, RV.src); if(!rec) return null;
+  meals.push(rec); if(!saveMeals()){ meals.pop(); return null; } RV.savedId = rec.id; return rec; }
+function openRecipeInCook(){
+  const r = { ...RV.r, servings: RV.n, ingredients: RV.r.ingredients.map(i => ({ ...i, grams: Math.round(i.grams * RV.n / (RV.r.servings || 1) * 10) / 10 })) };
+  close('ovRecipe'); openCook(null, 'new'); $('cName').value = r.title; applyRecipe(r, false); toast(t('rpSaveFix')); }
+$('rShop').addEventListener('click', () => { if(!RV) return; const o = Recipes.shop(RV.r, RV.n); renderAll(); Phone.haptic(); toast(t('rpShopDone', { a: o.added, s: o.skipped })); });
+$('rLog').addEventListener('click', async () => {
+  if(!RV) return; const nu = Recipes.nutrition(RV.r, RV.n); if(!nu.complete) return;
+  if(!(await ask(t('rpLogQ', { n: RV.r.title, k: nu.kcal })))) return;
+  const m = saveRecipeNow(); if(!m) return; logServing(m); close('ovRecipe'); renderAll(); });
+function logServing(m){
+  const g = Recipes.servingGrams(m); if(!(g > 0)) return; const d = todayKey(), n = (dayLog[d] || []).length;
+  logEntry(d, { name: m.name, icon: mealIcon(m), unit: 'g', per: m, meal: m, piece: null }, g); planRollover(); Phone.haptic(); renderAll();
+  toast(t('rpLogged', { n: m.name }), t('undo'), () => { if(dayLog[d] && dayLog[d].length > n){ dayLog[d].pop(); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } });
+}
+$('mdLog').addEventListener('click', async () => { const m = meals.find(x => x.id === openMealId); if(!m) return; const g = Recipes.servingGrams(m);
+  if(!(await ask(t('rpLogQ', { n: m.name, k: Math.round(m.kcal * g / 100) })))) return; close('ovMeal'); logServing(m); });
+// Preset tiles
+let rpKey = '', rpHtml = '';
+function renderRecipeTiles(){
+  const box = $('rpGrid'); if(!box) return; const key = lang + '|' + foods.length;
+  if(key !== rpKey){ rpKey = key; rpHtml = Recipes.presets().map(r => { const nu = Recipes.nutrition(r, r.servings);
+    return `<button class="rptile" type="button" data-rp="${r.id}"><b>${esc(r.title)}</b><small>${t('minutes', { n: r.minutes })} · ${t('serves', { n: r.servings })}</small>${nu.kcal ? `<span class="rpk">${nu.complete ? '' : '≈ '}${nu.kcal} kcal · P ${fmt(nu.protein)}</span>` : ''}</button>`; }).join(''); }
+  box.innerHTML = rpHtml; }
+$('rpGrid').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if(!b) return; Phone.haptic(); const r = Recipes.presets().find(x => x.id === b.dataset.rp); if(r) showRecipe(r, 'preset', false); });
+
+$('rNo').addEventListener('click', () => { pendingRecipe = null; RV = null; close('ovRecipe'); });
 
 $('rYes').addEventListener('click', () => {
+  if(RV && !RV.cook){   // Recipes tab: explicit save (nothing is saved or logged by itself)
+    const m = saveRecipeNow(); if(!m){ openRecipeInCook(); return; }
+    close('ovRecipe'); go('meals'); renderAll(); toast(t('rpSaved', { n: m.name })); return; }
   if(pendingRecipe){ const r = pendingRecipe; if(!$('ovCook').classList.contains('open')){ openCook(null, 'new'); if(r.title) $('cName').value = r.title; }
     applyRecipe(r, false); pendingRecipe = null; }
   close('ovRecipe'); if(D && D.recipe && (D.recipe.servings || 1) <= 1) $('cLeft').checked = false; });   // one-plate recipes: no leftovers by default

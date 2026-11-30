@@ -638,6 +638,7 @@ function readOwn(){
 function mealIcon(m){ return ''; }   // food-type emojis are gone (0.7.4.0.5); kept because other parts call it
 
 function renderMeals(){
+  renderRecipeTiles();   // Patch 40: preset tiles (wire/02-food.js)
   const q = norm($('mSearch').value), tokens = q.split(' ').filter(Boolean);
   const recs = meals.filter(m => !m.quick);
   const items = recs.filter(m => !tokens.length || tokens.every(tk => norm(m.name + ' ' + m.ingredients.map(i => i.name).join(' ')).includes(tk)))
@@ -704,6 +705,7 @@ function openMeal(id){
   $('mdMeta').textContent = t('mealMeta', { d: fmtDate(m.cookedAt), s: fmtSize(m.cookedWeight, 'g') }) + (m.timesCooked > 1 ? ' · ' + t('timesCooked', { n: m.timesCooked }) : '');
   { const w = q ? mealWhole(m) : m; $('mdStats').innerHTML = `<div><b>${w.kcal}</b><small>kcal</small></div><div><b style="color:var(--p)">${fmt(w.protein)}</b><small>${t('protein')}</small></div><div><b style="color:var(--c)">${fmt(w.carbs)}</b><small>${t('carbs')}</small></div><div><b style="color:var(--f)">${fmt(w.fat)}</b><small>${t('fat')}</small></div>`; }
   $('mdPlate').value = ''; $('mdPlateRes').classList.remove('show');
+  $('mdLogRow').classList.toggle('hide', q || !(Recipes.servingGrams(m) > 0));   // Patch 40: one serving of a saved recipe, one tap + confirmation
   $('mdIngs').innerHTML = `<ul style="color:var(--text)">${m.ingredients.map(i => `<li>${esc(i.ref.name)} — ${fmtSize(i.grams, i.ref.unit)}</li>`).join('')}</ul>`;
   $('mdRecipe').innerHTML = m.recipe ? `<h3>${t('recipeT')}</h3>` + recipeHtml(m.recipe, true) : `<p class="hint">${t('noRecipe')}</p>`;
   open('ovMeal');

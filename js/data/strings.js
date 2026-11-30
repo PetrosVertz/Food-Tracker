@@ -371,7 +371,7 @@ Object.assign(S, {
   optPhoto: ['<span class="aiafter">Photo of Nutrition Label</span><small>Read by the AI (free Gemini key in Settings)</small>', '<span class="aiafter">Φωτογραφία διατροφικής ετικέτας</span><small>Τη διαβάζει το AI (δωρεάν κλειδί Gemini στις ρυθμίσεις)</small>'],
   geminiKey: ['Gemini API Key', 'Κλειδί Gemini API'],
   mealName: ['Recipe title', 'Τίτλος συνταγής'],
-  sgPh: ['Give food name', 'Δώσε όνομα φαγητού'], sgIngT: ['Ingredients', 'Υλικά'], sgTimeT: ['Time available', 'Διαθέσιμος χρόνος'],
+  sgPh: ['Tell the AI what you want, e.g. high-protein, no oven, 20 minutes', 'Πες στο AI τι θέλεις, π.χ. πολλή πρωτεΐνη, χωρίς φούρνο, 20 λεπτά'], sgIngT: ['Ingredients', 'Υλικά'], sgTimeT: ['Time available', 'Διαθέσιμος χρόνος'],
   sgQuick: ['Quick ≤20 min', 'Γρήγορο ≤20′'], sgMid: ['20–60 min', '20–60′'], sgLong: ['60+ min', '60+′'], sgAdult: ['One normal adult portion per serving.', 'Μία κανονική μερίδα ενήλικα ανά μερίδα.'],
   cWeighLink: ['Weighed the Cooked Food? (Optional)', 'Ζύγισες το μαγειρεμένο φαγητό; (προαιρετικό)'],
   cqDone: ['Added {n} ingredients. Check the amounts.', 'Μπήκαν {n} υλικά. Έλεγξε τις ποσότητες.'],
@@ -1380,6 +1380,17 @@ Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
   ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeW: ['Weekly', 'Εβδομαδιαία'], ghRangeA: ['All Time', 'Συνολικά'],
   ghNoSetsW: ['No sets done this week', 'Κανένα σετ αυτή την εβδομάδα'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });
 
+Object.assign(S, {   // Refinement patch 40: Recipes 2.0 (preset tiles, Suggest Recipe, servings, shopping, logging)
+  rpPresets: ['Preset Recipes', 'Έτοιμες Συνταγές'], rpPerServing: ['Per serving', 'Ανά μερίδα'], rpServings: ['Servings', 'Μερίδες'],
+  rpNutFull: ['Calories and macros are worked out from your food list.', 'Οι θερμίδες και τα macros υπολογίζονται από τη λίστα τροφίμων σου.'],
+  rpNutEst: ['Estimate: not found in your food list, so left out: {m}.', 'Εκτίμηση: δεν βρέθηκαν στη λίστα τροφίμων και παραλείφθηκαν: {m}.'],
+  rpNutNone: ['No calories or macros: none of the ingredients were found in your food list.', 'Χωρίς θερμίδες ή macros: κανένα υλικό δεν βρέθηκε στη λίστα τροφίμων σου.'],
+  rpSave: ['Save Recipe', 'Αποθήκευση Συνταγής'], rpSaved: ['{n} saved to Recipes', 'Η συνταγή {n} αποθηκεύτηκε'], rpSaveFix: ['Pick the foods that were not found, then save.', 'Διάλεξε τα τρόφιμα που δεν βρέθηκαν και μετά αποθήκευσε.'],
+  rpShop: ['Add To Shopping List', 'Προσθήκη στη Λίστα Αγορών'], rpShopDone: ['{a} added to Shopping · {s} already covered', '{a} προστέθηκαν στις Αγορές · {s} ήδη καλύπτονται'],
+  rpLog: ['Log One Serving', 'Καταγραφή Μίας Μερίδας'], rpLogQ: ['Log one serving of {n} (about {k} kcal)?', 'Να καταγραφεί μία μερίδα {n} (περίπου {k} kcal);'], rpLogged: ['One serving of {n} logged', 'Καταγράφηκε μία μερίδα {n}'],
+  rpBad: ['That answer was not a usable recipe, so nothing was saved. Try again.', 'Η απάντηση δεν ήταν έγκυρη συνταγή, οπότε δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'],
+  rpMore: ['Fewer servings', 'Λιγότερες μερίδες'], rpLess: ['More servings', 'Περισσότερες μερίδες'], rpAi: ['AI recipe', 'Συνταγή AI'], rpPreset: ['Preset', 'Έτοιμη'],
+});
 Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping Coach
   totSaved: ['Total Saved Foods :', 'Σύνολο Αποθηκευμένων Τροφίμων :'],
   coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
