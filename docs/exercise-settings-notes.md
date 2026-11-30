@@ -61,6 +61,9 @@ The card in the mockup (Workout View) is exactly how the card should look and be
 - Half Reps / Negatives pill: label and number are spaced apart (about 7px) with the label shrinking with an ellipsis if needed, never the number.
 - Symmetry: the gap from the card's left edge to the set-number badge equals the gap from the finish tick's right edge to the card's right edge, and the New Set / End Exercise buttons use the same two edges. Measured in the mockup at 390px: 17px on both sides (card padding 16 + 1). The set number badge is left-aligned in its column (not centred in 40px) and the "Set" header is centred over it. Re-measure after building.
 
+- Kg and reps numbers: a value the user typed or stepped (not the dim suggestion) is drawn in the user's theme colour (`--t-accent-ink`, readable in Light too); the suggestion stays dim grey; a finished set is green as before. (Mockup: `input:not(:placeholder-shown)`.)
+- Column widths: the set-number column is 30px (the badge width) instead of 40px, so the gap between the set number and the kg box is the same 8px as between kg and reps and between reps and the tick. The kg, reps, Half Reps, Negatives and RIR boxes therefore grow about 5px each and start further left. Applies to the Set header too. Row template: `30px 1fr 1fr 48px`, gap 8px. Replaces the 40px column in `.exc.unib .setrow` / `.sethead` in css/workout.css.
+
 ## D. Things that must not change
 - Saved workouts and sets (`sessions`, `gymPlan`): nothing about logged sets changes. Hiding a control only hides it; anything logged earlier with it stays saved.
 - Existing settings keys keep their meaning: `settings.gx`, `settings.gxMode`, `settings.gxEx[exId]`. Adding `mkFD` needs the owner's OK first (see B7). `settings.gxMode` ('all' / 'each') becomes the All Exercises / This Exercise Only choice; old values must still read correctly.
