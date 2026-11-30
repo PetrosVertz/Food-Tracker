@@ -176,7 +176,7 @@ const GymIntel = (() => {
   const fmtW = w => typeof fmt === 'function' ? fmt(w) : String(w);
 
   // ---------------------------------------------------------------- proposed changes: check, apply (only on the user's tap), undo
-  const OPS = ['weight', 'reps', 'sets', 'swap', 'add'];
+  const OPS = ['weight', 'reps', 'range', 'sets', 'swap', 'add'];   // range: Refinement Patch 39, the exercise's rep target ("8-12")
   const num = (v, lo, hi) => { const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*\d+(?:[.,]\d+)?\s*$/.test(v) ? +v.replace(',', '.') : NaN; return isFinite(n) && n >= lo && n <= hi ? n : null; };
   const findEx = name => { if(!name || typeof exByName !== 'function') return null; const x = exByName(String(name).slice(0, 80)); return x && x.id ? x : null; };
   // raw = what the AI returned in "change"; act = the running workout. → a normalized op, or null when anything does not check out
@@ -194,9 +194,12 @@ const GymIntel = (() => {
     const x = act.exercises[xi], undone = x.sets.filter(z => !z.done && z.type !== 'W' && !z.drop), done = x.sets.filter(z => z.done && isMainSet(z)).length;
     if(type === 'weight'){ const w = num(raw.w, 0, 500); if(w === null || Math.round(w * 4) !== w * 4 || !undone.length || isCardio(x.exId)) return null; return { type, xi, exId: x.exId, w, why }; }
     if(type === 'reps'){ const r = num(raw.r, 1, 50); if(r === null || r % 1 || !undone.length) return null; return { type, xi, exId: x.exId, r, why }; }
+    if(type === 'range'){ const m = String(raw.reps == null ? '' : raw.reps).trim().match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})$/); if(!m || isCardio(x.exId)) return null;
+      const lo = +m[1], hi = +m[2]; if(lo < 1 || hi > 50 || lo >= hi || hi - lo > 20 || `${lo}-${hi}` === String(x.reps)) return null; return { type, xi, exId: x.exId, reps: `${lo}-${hi}`, why }; }
     if(type === 'sets'){ const n = num(raw.n, 1, 10); if(n === null || n % 1 || n < done || n === x.sets.filter(isMainSet).length) return null; return { type, xi, exId: x.exId, n, why }; }
     const to = findEx(raw.to); if(!to || to.id === x.exId || isCardio(to.id) !== isCardio(x.exId)) return null;   // swap
-    return { type, xi, exId: x.exId, to: to.id, why, after: done > 0 };   // with sets already done, the new one goes after it instead
+    // Q35: with sets already done, those stay on this exercise and the sets still to do move to the new one, right after it; none left = ask (none)
+    return { type, xi, exId: x.exId, to: to.id, why, after: done > 0, ...(done > 0 && !undone.length ? { none: true } : {}) };
   }
   // the op still fits the workout as it is now (the user may have changed things since the card was shown)
   function stillFits(op, act){ if(!act) return false; if(op.type === 'add') return !act.exercises.some(x => x.exId === op.exId && !x.ended);
@@ -205,9 +208,16 @@ const GymIntel = (() => {
   function applyOp(op, act){
     if(!stillFits(op, act)) return null;
     const mk = typeof newSet === 'function' ? newSet : () => ({ id: Math.random().toString(36).slice(2), type: 'N', w: '', r: '', done: false });
-    if(op.type === 'add'){ const id = op.exId, e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : defReps(e.rest), rest: e.rest, sets: [mk(), mk(), mk()] };
+    // a new exercise card with ITS OWN defaults (rep target from its rest, its rest, load convention, L | R pairs, remembered set types), like adding it by hand
+    const fresh = (id, n) => { const e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : defReps(e.rest), rest: e.rest, sets: Array.from({ length: Math.max(1, n) }, () => mk()) };
+      if(typeof cvInit === 'function') cvInit(x); if(typeof wantUni === 'function' && typeof makeUni === 'function' && wantUni(id)) makeUni(x, true);
+      if(typeof memTypes === 'function') try{ memTypes(x, x.sets); }catch(e2){}
+      return x; };
+    const curWas = act.cur, shift = at => { if(act.cur != null && act.cur >= at) act.cur++; };
+    if(op.type === 'add'){ const x = fresh(op.exId, 3);
       act.exercises.push(x); return () => { const i = act.exercises.indexOf(x); if(i > -1 && !x.sets.some(z => z.done)) act.exercises.splice(i, 1); }; }
     const x = act.exercises[op.xi], open = x.sets.filter(z => !z.done && z.type !== 'W' && !z.drop);
+    if(op.type === 'range'){ const was = x.reps; x.reps = op.reps; return () => { if(x.reps === op.reps) x.reps = was; }; }
     if(op.type === 'weight' || op.type === 'reps'){ const k = op.type === 'weight' ? 'w' : 'r', old = open.map(z => [z, z[k]]); open.forEach(z => { z[k] = String(op[k]); });
       return () => old.forEach(([z, v]) => { if(!z.done) z[k] = v; }); }
     if(op.type === 'sets'){ const have = x.sets.filter(isMainSet).length;
@@ -216,19 +226,103 @@ const GymIntel = (() => {
       const gone = []; for(let i = x.sets.length - 1; i >= 0 && x.sets.filter(isMainSet).length > op.n; i--){ const z = x.sets[i]; if(!z.done && isMainSet(z)){ gone.unshift([i, z]); x.sets.splice(i, 1); } }
       return () => gone.forEach(([i, z]) => x.sets.splice(Math.min(i, x.sets.length), 0, z)); }
     if(op.type === 'swap'){ const e = exById(op.to);
-      if(x.sets.some(z => z.done)){ const n = { exId: op.to, reps: x.reps, rest: e.rest || x.rest, sets: open.map(() => mk()) }; if(!n.sets.length) n.sets.push(mk());
-        act.exercises.splice(op.xi + 1, 0, n); return () => { const i = act.exercises.indexOf(n); if(i > -1 && !n.sets.some(z => z.done)) act.exercises.splice(i, 1); }; }
-      const was = { exId: x.exId, rest: x.rest, uni: x.uni }; x.exId = op.to; x.rest = e.rest || x.rest; x.sets.forEach(z => { if(!z.done){ z.w = ''; } }); if(!x.sets.some(z => z.done) && typeof latReset === 'function'){ was.cv = x.cv; was.sets = x.sets; was.uni2 = x.uni; was.jt = x.jt; latReset(x); }
-      return () => { if(!x.sets.some(z => z.done)){ x.exId = was.exId; x.rest = was.rest; if(was.sets){ x.sets = was.sets; x.uni = was.uni2; x.jt = was.jt; if(was.cv) x.cv = was.cv; else delete x.cv; } else if(was.uni) x.uni = was.uni; } }; }
+      if(x.sets.some(z => z.done)){   // Q35: the done sets keep their exercise; the sets still to do leave it and the new exercise gets that many, with its own defaults
+        const gone = open.map(z => [x.sets.indexOf(z), z]), left = open.filter(z => z.side !== 'R').length;
+        for(let k = gone.length - 1; k >= 0; k--) x.sets.splice(gone[k][0], 1);
+        const n = fresh(op.to, left || 3); act.exercises.splice(op.xi + 1, 0, n); shift(op.xi + 1); if(curWas === op.xi && left) act.cur = op.xi + 1;
+        return () => { const i = act.exercises.indexOf(n); if(i < 0 || n.sets.some(z => z.done)) return;   // Undo puts back only what was still to do
+          act.exercises.splice(i, 1); if(act.cur != null && act.cur > i) act.cur--; else if(act.cur === i) act.cur = curWas;
+          gone.forEach(([k, z]) => { if(!x.sets.includes(z)) x.sets.splice(Math.min(k, x.sets.length), 0, z); }); }; }
+      const was = { exId: x.exId, rest: x.rest, uni: x.uni, reps: x.reps, ws: x.sets.map(z => [z, z.w]) }; x.exId = op.to; x.rest = e.rest || x.rest; if(!isCardio(op.to)) x.reps = defReps(e.rest); x.sets.forEach(z => { if(!z.done){ z.w = ''; } }); if(!x.sets.some(z => z.done) && typeof latReset === 'function'){ was.cv = x.cv; was.sets = x.sets; was.uni2 = x.uni; was.jt = x.jt; latReset(x); }
+      return () => { if(!x.sets.some(z => z.done)){ x.exId = was.exId; x.rest = was.rest; x.reps = was.reps; was.ws.forEach(([z, w]) => { z.w = w; }); if(was.sets){ x.sets = was.sets; x.uni = was.uni2; x.jt = was.jt; if(was.cv) x.cv = was.cv; else delete x.cv; } else if(was.uni) x.uni = was.uni; } }; }
     return null;
   }
+  // ---------------------------------------------------------------- Refinement Patch 39 (#43): the athlete's own clear instruction, read on the phone
+  // Q34: "swap bench for dumbbell press", "change the reps to 10", "make it 4 sets", "6-8 reps on squats", "add face pulls" is done at once (with Undo)
+  // through the same checks as a proposal (proposal / applyOp); no AI needed, so it also works offline. Anything unclear asks (ask: which exercise),
+  // anything out of range says so (error) and changes nothing. A question ("should I swap bench?") is not an instruction: the AI answers it.
+  // directive(text): the message tells the coach to change something (not asks whether to) → true. Used for the AI's "change" as well.
+  const LEADW = /^(?:(?:ok(?:ay)?|hey|yo|coach|please|pls|now|so|and|actually|σε παρακαλω|ρε|λοιπον|οκ|και)\s+|(?:can|could|would|will) you\s+|μπορεισ να\s+|let'?s\s+|i want to\s+|θελω να\s+)+/;
+  const VERB = /^(?:swap|switch|replace|sub(?:stitute)?|change|set|make|put|do|use|go|add|remove|drop|delete|lower|raise|increase|decrease|bump|cut|give me|αλλαξε|αντικατεστησε|βαλε|κανε|προσθεσε|αφαιρεσε|βγαλε|ανεβασε|κατεβασε|δωσε μου)(?![\p{L}\p{N}])/u;
+  const clean = txt => norm(String(txt || '')).replace(/[.!]+$/, '').trim().replace(LEADW, '');
+  function directive(txt){ const raw = norm(String(txt || '')).trim(), s = clean(txt);
+    if(!s || s.length > 160) return false;
+    if(/\?$/.test(raw) && !/^(?:(?:ok(?:ay)?|hey|coach|please)\s+)*(?:can|could|would|will) you\s|^μπορεισ να\s/.test(raw)) return false;   // "should I…?" asks; "can you…?" tells
+    if(/^(?:should|shall|would it|is it|do you think|what if|why|how|πρεπει|λεσ να|γιατι|πωσ)(?![\p{L}\p{N}])/u.test(s)) return false;
+    return VERB.test(s) || /^instead of\s|^αντι για\s/.test(s)
+      || /^(?:\d{1,3}(?:\s*(?:-|–|to)\s*\d{1,3})?|one more|another|an extra|one less|one fewer|ακομα ενα|ακομα μια|αλλο ενα)\s+(?:reps?|sets?|σετ|επαναληψεισ?)\s+(?:on|for|στο|στη|στην|στα|για)\s/.test(s)
+      || /^\d{1,3}(?:[.,]\d{1,2})?\s*(?:kg|κιλα)\s+(?:on|for|στο|στη|στην|στα|για)\s/.test(s); }
+  const NUMW = { a: 1, an: 1, one: 1, another: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ενα: 1, μια: 1, δυο: 2, τρια: 3, τεσσερα: 4, πεντε: 5, εξι: 6 };
+  const SELF = /^(?:it|this|this one|this exercise|that|that one|the current one|current|αυτο|αυτη|αυτην|αυτη την ασκηση|αυτη τη ασκηση|την τρεχουσα)$/;
+  const FILL = /(?<![\p{L}\p{N}])(?:the|my|on|for|in|of|to|at|this|that|please|working|ones?|στο|στη|στην|στα|στον|στισ|για|το|τη|την|τα|τον|τισ|του|τησ|των|σε)(?![\p{L}\p{N}])/gu;
+  // the exercises in this workout that a few words name → [xi]; '' / "it" → the current one (or the only one still open)
+  function inWk(q, act){
+    const open = act.exercises.map((x, i) => [x, i]).filter(([x]) => !x.ended);
+    q = norm(q).replace(FILL, ' ').replace(/\s+/g, ' ').trim();
+    if(!q || SELF.test(q)){ if(act.cur != null && act.exercises[act.cur] && !act.exercises[act.cur].ended) return [act.cur]; return open.length === 1 ? [open[0][1]] : open.map(([, i]) => i); }
+    const names = x => { const e = exById(x.exId); return [e.en, e.el, ...(e.al || [])].filter(Boolean).map(n => norm(n)); };
+    let hit = open.filter(([x]) => names(x).includes(q));
+    if(!hit.length) hit = open.filter(([x]) => names(x).some(n => (q.length >= 3 && n.includes(q)) || (n.length >= 4 && q.includes(n))));
+    if(!hit.length){ const ws = q.split(' ').filter(w => w.length >= 3), st = w => w.slice(0, Math.max(3, w.length - 2));
+      const sc = open.map(([x, i]) => [i, ws.filter(w => names(x).some(n => n.split(/[^\p{L}\p{N}]+/u).some(y => y.startsWith(st(w)) || w.startsWith(st(y))))).length]);
+      hit = ws.length ? sc.filter(z => z[1] === ws.length).map(([i]) => [act.exercises[i], i]) : []; }   // every word must fit ("leg press" is not Bench Press)
+    return hit.map(([, i]) => i);
+  }
+  const named = (act, xi) => exById(act.exercises[xi].exId).en;
+  // → null (not an instruction the phone can read: the AI answers) | { raw } (a change, checked by proposal()) | { ask: 'which', xs, raw } | { error, q? }
+  function command(txt, act){
+    if(!act || !Array.isArray(act.exercises) || !directive(txt)) return null;
+    const s = clean(txt);
+    const out = (type, q, extra) => { const xs = inWk(q, act); if(!xs.length) return q && !SELF.test(norm(q)) ? { error: 'none', q } : { error: 'none' };
+      const raw = { type, ...extra }; if(xs.length > 1) return { ask: 'which', xs, raw }; return { raw: { ...raw, exercise: named(act, xs[0]) } }; };
+    const rest = (re) => s.replace(re, ' ').trim().replace(VERB, ' ').replace(/(?<![\p{L}\p{N}])(?:reps?|repetitions?|rep range|range|sets?|working sets?|weight|kg|kilos?|κιλα|επαναληψεισ?|σετ|βαροσ|to|into|σε|με)(?![\p{L}\p{N}])/gu, ' ').replace(/\s+/g, ' ').trim();
+    // reps: "8-12 reps", "6 to 8 reps", "10 reps"
+    let m = s.match(/(\d{1,3})(?:\s*(?:-|–|to|εωσ|με|ωσ)\s*(\d{1,3}))?\s*(?:reps?|repetitions?|επαναληψεισ?|επαν)(?![\p{L}\p{N}])/u) || s.match(/(?:reps?|rep range|επαναληψεισ?)\s+(?:to|at|σε|στισ)?\s*(\d{1,3})(?:\s*(?:-|–|to|εωσ|με)\s*(\d{1,3}))?(?![\p{L}\p{N}])/u);
+    if(m){ const lo = +m[1], hi = m[2] != null ? +m[2] : null;
+      if(lo < 1 || lo > 50 || (hi != null && (hi > 50 || hi <= lo || hi - lo > 20))) return { error: 'reps' };
+      return out(hi != null ? 'range' : 'reps', rest(new RegExp(m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))), hi != null ? { reps: `${lo}-${hi}` } : { r: lo }); }
+    // sets: "4 sets", "one more set", "add a set", "drop a set"
+    m = s.match(/(?:^|\s)(\d{1,2}|one|two|three|four|five|six|ενα|μια|δυο|τρια|τεσσερα|πεντε|εξι)\s+(?:working\s+)?(?:sets?|σετ)(?![\p{L}\p{N}])/u);
+    const more = /(?:one more|another|an extra|add (?:a|one|another)|ακομα (?:ενα|μια)|αλλο ενα|βαλε (?:ακομα )?ενα|προσθεσε (?:ακομα )?ενα)\s+(?:sets?|σετ)(?![\p{L}\p{N}])/u.test(s);
+    const less = /(?:one less|one fewer|(?:remove|drop|cut|take off|delete) (?:a|one|the last)|(?:βγαλε|αφαιρεσε) (?:ενα|το τελευταιο))\s+(?:sets?|σετ)(?![\p{L}\p{N}])/u.test(s);
+    if(more || less || (m && !/(?:\d+\s*(?:kg|κιλα))/.test(s))){
+      const q = rest(/(?:\d{1,2}|one more|one less|one fewer|one|two|three|four|five|six|another|an extra|a|the last|ακομα|αλλο|ενα|μια|δυο|τρια|τεσσερα|πεντε|εξι)\s+(?:working\s+)?(?:sets?|σετ)/u).replace(/(?<![\p{L}\p{N}])(?:add|remove|drop|cut|take off|delete|ακομα|αλλο|βαλε|βγαλε|αφαιρεσε|προσθεσε)(?![\p{L}\p{N}])/gu, ' ').trim();
+      const r0 = out('sets', q, {}); if(!r0.raw && !r0.ask) return r0;
+      const xs = r0.raw ? [inWk(q, act)[0]] : r0.xs, nOf = xi => { const have = act.exercises[xi].sets.filter(isMainSet).length; return more ? have + 1 : less ? have - 1 : NUMW[m[1]] || +m[1]; };
+      const n = nOf(xs[0]), done = act.exercises[xs[0]].sets.filter(z => z.done && isMainSet(z)).length;
+      if(!(n >= 1 && n <= 10)) return { error: 'sets' };
+      if(r0.raw && n < done) return { error: 'setsDone', n: done };
+      if(r0.ask) return { ask: 'which', xs, raw: { type: 'sets', delta: more ? 1 : less ? -1 : 0, n: more || less ? null : n } };
+      return { raw: { ...r0.raw, n } }; }
+    // weight: "100 kg", "put 62.5kg on bench"
+    m = s.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:kg|kilos?|κιλα)(?![\p{L}\p{N}])/u);
+    if(m){ const w = +m[1].replace(',', '.'); if(!(w >= 0 && w <= 500) || Math.round(w * 4) !== w * 4) return { error: 'weight' };
+      return out('weight', rest(new RegExp(m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))), { w }); }
+    // swap: "swap A for B", "replace A with B", "do B instead of A", "instead of A do B", "swap it for B"
+    let a = null, b = null;
+    m = s.match(/^(?:swap|switch|replace|sub(?:stitute)?|change|αλλαξε|αντικατεστησε)\s+(?:out\s+)?(.*?)\s*(?:for|with|to|into|με|σε)\s+(.+)$/u);
+    if(m){ a = m[1]; b = m[2]; }
+    if(!m && (m = s.match(/^(?:do|use|βαλε|κανε)\s+(.+?)\s+(?:instead of|instead|αντι για|αντι)\s+(.+)$/u))){ b = m[1]; a = m[2]; }
+    if(!m && (m = s.match(/^(?:instead of|αντι για)\s+(.+?)\s*,?\s+(?:do|use|βαλε|κανε)\s+(.+)$/u))){ a = m[1]; b = m[2]; }
+    if(b != null){ b = b.replace(/^(?:a|an|the|some|το|τη|την|τα|τον|ενα|μια)\s+/, '').replace(/\s+(?:instead|please|αντι)$/, '').trim(); if(/\d/.test(b)) return null;
+      const to = findEx(b); if(!to) return { error: 'unknown', q: b };
+      return out('swap', a || '', { to: to.en }); }
+    // add: "add face pulls", "add a lateral raise at the end"
+    m = s.match(/^(?:add|προσθεσε|βαλε)\s+(?:a\s+|an\s+|some\s+|ενα\s+|μια\s+|και\s+)?(.+?)(?:\s+(?:to|in|at the end of|at the end|στην|στο|στο τελοσ)(?:\s+(?:the|my|this|τη|την))?(?:\s+(?:workout|session|προπονηση))?)?$/u);
+    if(m && !/\d/.test(m[1]) && !/^(?:workout|session|προπονηση)$/.test(m[1])){ const to = findEx(m[1]); if(!to) return { error: 'unknown', q: m[1] };
+      if(act.exercises.some(x => x.exId === to.id && !x.ended)) return { error: 'have', q: to.en };
+      return { raw: { type: 'add', to: to.en } }; }
+    return null;
+  }
+
   // one line describing the op (for the card): english-free, built from strings
   function describe(op, act){
     const x = op.xi != null && act ? act.exercises[op.xi] : null, cur = k => { const z = x && x.sets.find(s => !s.done && s.type !== 'W' && !s.drop); return z && z[k] !== '' ? z[k] : null; };
     if(op.type === 'weight'){ const c = cur('w'); return c != null ? t('gciOpW', { a: fmtW(+c), b: fmtW(op.w) }) : t('gciOpW0', { b: fmtW(op.w) }); }
     if(op.type === 'reps'){ const c = cur('r'); return c != null ? t('gciOpR', { a: c, b: op.r }) : t('gciOpR0', { b: op.r }); }
+    if(op.type === 'range') return t('gciOpRange', { a: x ? x.reps || '–' : '–', b: op.reps });
     if(op.type === 'sets') return t('gciOpS', { a: x ? x.sets.filter(isMainSet).length : '–', b: op.n });
-    if(op.type === 'swap') return t(op.after ? 'gciOpAfter' : 'gciOpSwap', { n: exName(op.to) });
+    if(op.type === 'swap') return t(op.none ? 'gciOpAfter' : op.after ? 'gciOpRest' : 'gciOpSwap', { n: exName(op.to), a: x ? x.sets.filter(z => z.done && isMainSet(z)).length : 0 });
     return t('gciOpAdd', { n: exName(op.exId) });
   }
 
@@ -477,6 +571,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
   function prefMark(sig){ const m = load(); m.pref = (Array.isArray(m.pref) ? m.pref : []).filter(x => x && x.sig !== sig).concat([{ sig: String(sig).slice(0, 40), at: Date.now() }]).slice(-10); save(); }
   function forget(){ M = EMPTY(); Object.keys(FOCUS).forEach(k => delete FOCUS[k]); if(typeof Store !== 'undefined') Store.save(NAME, null); }
 
-  return { hist, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, recovery, intentOf, mentioned, brief, names, voice, offline,
+  return { hist, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();

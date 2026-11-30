@@ -168,6 +168,62 @@ const FoodCoach = (() => {
     return null;
   }
 
+  // ---- 2b. Refinement Patch 39 (#43): a clear change to foods ALREADY LOGGED (not the list on screen): "I had half the rice", "delete the coffee",
+  // "change the chicken to 150g", "I didn't eat the bar", «σβήσε τον καφέ», «έφαγα το μισό ρύζι», «άλλαξε το κοτόπουλο σε 150 γρ».
+  // → { op: 'delete' | 'scale' | 'set', what (words naming the food), x (scale factor), qty + unit (set; unit null = not written), nth, yday } or null.
+  // "half an avocado" / «μισό αβοκάντο» (no "the") is a new food, not a change. Matching to the diary is pick(); the change itself is the app's (today.js).
+  const FRAC = { 'half': .5, 'a half': .5, 'a third': 1 / 3, 'one third': 1 / 3, 'a quarter': .25, 'one quarter': .25, 'two thirds': 2 / 3, 'three quarters': .75, 'double': 2, 'twice': 2,
+    'μισο': .5, 'μιση': .5, 'μισα': .5, 'το μισο': .5, 'τη μιση': .5, 'την μιση': .5, 'τα μισα': .5, 'το τριτο': 1 / 3, 'ενα τριτο': 1 / 3, 'το ενα τριτο': 1 / 3, 'το τεταρτο': .25, 'ενα τεταρτο': .25, 'διπλο': 2, 'διπλη': 2, 'διπλα': 2 };
+  const FR = Object.keys(FRAC).sort((a, b) => b.length - a.length).map(k => k.replace(/ /g, '\\s+')).join('|');
+  const DET = '(?:the|my|that|this|those|these|το|τη|την|τα|τον|τισ|τουσ|ο|η|οι)';
+  const NUMU = '(\\d+(?:[.,]\\d+)?)\\s*(g|gr|grams?|γρ|γραμμαρια|kg|ml|l|lt|litres?|liters?|λιτρα?|pieces?|pcs|slices?|τεμ\\p{L}*|φετεσ|φετα)?';
+  const LOG_TAIL = /\s+(?:from|off|out of|απο)\s+(?:my\s+|the\s+|today'?s?\s+|το\s+|τη\s+|την\s+)?(?:food\s+)?(?:log|diary|list|today|foods|ημερολογιο|λιστα|σημερα|καταγραφη)$/;
+  const ORD = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, last: -1, latest: -1, πρωτο: 1, πρωτη: 1, πρωτοσ: 1, δευτερο: 2, δευτερη: 2, δευτεροσ: 2, τριτο: 3, τελευταιο: -1, τελευταια: -1, τελευταιοσ: -1 };
+  function whatOf(w){
+    let nth = null; const ws = N(w).replace(LOG_TAIL, '').replace(/(?<![\p{L}\p{N}])(?:yesterday|today|earlier|this morning|χθεσ|χτεσ|σημερα|νωριτερα)(?![\p{L}\p{N}])/gu, ' ').replace(/['’]s(?![\p{L}\p{N}])/gu, ' ')
+      .split(/\s+/).filter(Boolean).filter(x => { if(ORD[x] != null && nth == null){ nth = ORD[x]; return false; } return true; });
+    while(ws.length && /^(the|my|that|this|those|these|of|one|ones|some|το|τη|την|τα|τον|τισ|τουσ|ο|η|οι|απο|ενα|μια)$/.test(ws[0])) ws.shift();
+    while(ws.length && /^(one|ones|please|too|also|i had|i ate|i logged|παρακαλω|που εφαγα|που ηπια|που καταγραψα)$/.test(ws[ws.length - 1])) ws.pop();
+    return { what: ws.join(' ').replace(/\s+(?:i|that i|που)\s+(?:had|ate|logged|εφαγα|ηπια|εβαλα)$/, '').trim(), nth };
+  }
+  function edit(txt){
+    let s = N(txt).replace(/[.!]+$/, '').trim(); if(!s || s.length > 140 || /\?$/.test(s)) return null;
+    s = s.replace(/^(?:(?:oh|ok(?:ay)?|sorry|actually|hey|coach|please|pls|no|wait|οχι|συγγνωμη|σε παρακαλω|ρε|λοιπον|για την ακριβεια)[\s,]+)+/, '').replace(/^(?:can|could) you\s+|^μπορεισ να\s+/, '');
+    const yday = /(?<![\p{L}\p{N}])(yesterday|χθεσ|χτεσ)(?![\p{L}\p{N}])/u.test(s);
+    const R = (op, w, more) => { const o = whatOf(w); return o.what && !/\d/.test(o.what) ? { op, what: o.what, nth: o.nth, yday, ...more } : null; };
+    let m;
+    // delete
+    if((m = s.match(/^(?:delete|remove|erase|take out|take off|drop|scratch|get rid of|undo|σβησε|βγαλε|αφαιρεσε|διαγραψε)\s+(.+)$/))) return R('delete', m[1]);
+    if((m = s.match(/^i\s+(?:didn'?t|did not|never)\s+(?:eat|have|drink|finish)\s+(.+)$/)) || (m = s.match(/^δεν\s+(?:εφαγα|ηπια)\s+(.+)$/))) return R('delete', m[1]);
+    // half / a third / double of a logged food: needs "the / my / that" (or "only")
+    if((m = s.match(new RegExp(`^(?:i\\s+)?(?:only\\s+)?(?:had|ate|drank|finished|eaten)?\\s*(?:only\\s+)?(${FR})\\s+(?:of\\s+)?(${DET}\\s+.+)$`, 'u')))) return R('scale', m[2], { x: FRAC[m[1].replace(/\s+/g, ' ')] });
+    if((m = s.match(new RegExp(`^(?:i\\s+)?only\\s+(?:had|ate|drank)\\s+(${FR})\\s+(?:of\\s+)?(?:an?\\s+)?(.+)$`, 'u')))) return R('scale', m[2], { x: FRAC[m[1].replace(/\s+/g, ' ')] });
+    if((m = s.match(new RegExp(`^(?:εφαγα|ηπια)?\\s*(?:μονο\\s+)?(το μισο|τη μιση|την μιση|τα μισα|το τριτο|το ενα τριτο|το τεταρτο)\\s+(?:απο\\s+)?(.+)$`, 'u')))) return R('scale', m[2], { x: FRAC[m[1]] });
+    if((m = s.match(/^(?:εφαγα|ηπια)\s+μονο\s+(μισο|μιση|μισα)\s+(.+)$/))) return R('scale', m[2], { x: .5 });
+    if((m = s.match(new RegExp(`^(halve|double)\\s+(${DET}\\s+.+)$`)))) return R('scale', m[2], { x: m[1] === 'halve' ? .5 : 2 });
+    if((m = s.match(new RegExp(`^cut\\s+(${DET}\\s+.+?)\\s+in\\s+half$`)))) return R('scale', m[1], { x: .5 });
+    if((m = s.match(new RegExp(`^(?:make|change|κανε|αλλαξε)\\s+(${DET}\\s+.+?)\\s+(?:to\\s+|σε\\s+)?(${FR})$`, 'u')))) return R('scale', m[1], { x: FRAC[m[2].replace(/\s+/g, ' ')] });
+    if((m = s.match(new RegExp(`^(${DET}\\s+.+?)\\s+(?:was|were|ηταν)\\s+(?:only\\s+|μονο\\s+)?(${FR})(?:\\s+(?:of it|portion|a portion|μεριδα))?$`, 'u')))) return R('scale', m[1], { x: FRAC[m[2].replace(/\s+/g, ' ')] });
+    // a new amount
+    const amt = (q, u, o) => { const n = parseFloat(String(q).replace(',', '.')), uu = u ? unitOf(u) : null; if(!(n > 0)) return null;
+      return { ...o, qty: uu && (uu[0] === 'g' || uu[0] === 'ml') ? n * uu[1] : n, unit: uu ? uu[0] : null }; };
+    const NOT = '(?:\\s*,?\\s+(?:not|instead of|οχι)\\s+\\d+(?:[.,]\\d+)?\\s*\\p{L}*)?';
+    if((m = s.match(new RegExp(`^(?:change|make|set|correct|fix|update|edit|αλλαξε|κανε|διορθωσε)\\s+(.+?)\\s+(?:to|into|=|σε|στα)\\s+${NUMU}${NOT}$`, 'u')))){ const r = R('set', m[1]); return r && amt(m[2], m[3], r); }
+    if((m = s.match(new RegExp(`^(${DET}\\s+.+?)\\s+(?:was|were|should be|should have been|is|ηταν|ειναι)\\s+(?:only\\s+|actually\\s+|just\\s+|μονο\\s+)?${NUMU}${NOT}$`, 'u')))){ const r = R('set', m[1]); return r && amt(m[2], m[3], r); }
+    if((m = s.match(new RegExp(`^(?:i\\s+)?(?:only\\s+)?(?:had|ate|drank)\\s+(?:only\\s+)?${NUMU}\\s+(?:of\\s+)?(${DET}\\s+.+?)${NOT}$`, 'u')))){ const r = R('set', m[3]); return r && m[2] && amt(m[1], m[2], r); }
+    return null;
+  }
+  // the message sounds like a change to what is logged (for the AI and for "couldn't read it" when there is no AI); a new food is not
+  const edity = txt => { const s = N(txt); return !/\?$/.test(s.trim()) && /(?<![\p{L}\p{N}])(delete|remove|erase|take (?:out|off)|get rid of|didn'?t (?:eat|have|drink|finish)|did not (?:eat|have|drink)|only (?:had|ate|drank)|halve|half (?:of )?(?:the|my|that)|change (?:the|my)|correct|edit (?:the|my)|should (?:have )?be(?:en)?|was (?:actually|only)|σβησε|βγαλε|αφαιρεσε|διαγραψε|δεν εφαγα|δεν ηπια|αλλαξε|διορθωσε|το μισο|τη μιση|τα μισα|μονο μισ\p{L}*)(?![\p{L}\p{N}])/u.test(s); };
+  // which logged foods the words name: [indexes], all equally good ([] = none). rows: [{ name }]
+  function pick(what, rows){
+    const ws = words(what).filter(w => !/^(food|foods|thing|entry|item|φαγητο|φαγητα)$/.test(w)); if(!ws.length || !rows.length) return [];
+    const al = alias(what), sc = rows.map(r => { const rw = words(r.name || ''), hit = ws.filter(w => rw.some(x => x.startsWith(stem(w)) || w.startsWith(stem(x)))).length;
+      return hit + (al && N(r.name).includes(al) ? 1 : 0) - (hit && rw.length > ws.length + 2 ? .1 : 0); });
+    const best = Math.max(...sc); if(!(best >= .9)) return [];
+    return sc.map((x, i) => [x, i]).filter(([x]) => x === best).map(([, i]) => i);
+  }
+
   // ---- 3. answered without AI ----
   function quick(txt){
     const s = N(txt).replace(/[!.\s]+$/, '').trim();
@@ -264,5 +320,5 @@ const FoodCoach = (() => {
     const row = a => ({ n: a.ms.length, p50: pct(a.ms, 50), p95: pct(a.ms, 95), callsPerAnswer: a.ms.length ? Math.round(a.calls / a.ms.length * 100) / 100 : 0 });
     return { all: row({ ms: l.map(x => x[1]), calls: l.reduce((a, x) => a + x[2], 0) }), ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, row(v)])) }; }
 
-  return { parse, correction, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
+  return { parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
 })();
