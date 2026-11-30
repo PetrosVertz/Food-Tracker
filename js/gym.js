@@ -263,7 +263,13 @@ function fitPages(){ const body = $('sesBody'), add = $('sesAddEx'); if(!body ||
   cards.forEach((c, i) => { if(lh[i] < LISTMIN || c.classList.contains('short')) c.classList.add('tight'); });
   const h0 = cards[0] ? cards[0].offsetHeight : 0;
   body.style.setProperty('--lead', (cards[0] && !cards[0].classList.contains('tall') ? Math.max(0, (room - h0) / 2) : 0) + 'px');   // room above the first card so it can rest centred too (a margin: padding would stretch the page)
-  body.style.paddingBottom = Math.max(0, H - add.offsetHeight - PEEK) + 'px'; }
+  body.style.paddingBottom = Math.max(0, H - add.offsetHeight - PEEK) + 'px'; listFades(); }
+// a set list that scrolls inside its card gets a soft blur strip (20px, 1px blur) at the top once scrolled down and at the bottom until the end (owner H3, H16);
+// static blur only, it fades in and out; nothing changes while the finger drags
+function listFades(){ document.querySelectorAll('#sesBody .exc>.setlist').forEach(l => { const on = l.scrollHeight > l.clientHeight + 2;
+  if(on && !l.querySelector(':scope>.slfade')){ l.insertAdjacentHTML('afterbegin', '<i class="slfade top" aria-hidden="true"></i>'); l.insertAdjacentHTML('beforeend', '<i class="slfade bot" aria-hidden="true"></i>'); }
+  if(!on) l.querySelectorAll(':scope>.slfade').forEach(e => e.remove()); listFadeUpd(l); }); }
+function listFadeUpd(l){ const on = l.scrollHeight > l.clientHeight + 2; l.classList.toggle('st', on && l.scrollTop > 2); l.classList.toggle('sb', on && l.scrollTop + l.clientHeight < l.scrollHeight - 2); }
 // scroll a card's own set list (never the page) so `row` (default: the first unfinished set, else the last) is fully in view
 // (on a phone on its side the whole card is the scroller and its pinned buttons cover the foot)
 function listReveal(list, row){ if(!list) return; const card = list.closest('.exc'), sc = card.classList.contains('short') ? card : list; if(sc.scrollHeight <= sc.clientHeight + 1) return;
@@ -402,6 +408,20 @@ function cardGlide(xi, draw, si){ const q = () => document.querySelector(`#sesBo
   const c0 = q(), y0 = c0 && at(c0).getBoundingClientRect().top; draw();
   const c1 = q(); if(!c1 || y0 == null || caOff()) return; const d = y0 - at(c1).getBoundingClientRect().top; if(Math.abs(d) < 1) return;
   c1.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: 450, easing: 'cubic-bezier(.32,0,.12,1)' }); }
+// ---------- press and hold a part of the exercise card: an explanation card slides up at the bottom (owner note C5b) ----------
+// The pressed item's icon (or a short badge) in a rounded box, its name in bold and what it does. Closes on the next tap, a scroll or Escape.
+const LP_PARTS = [['.extier', 'lpRank', 'img'], ['[data-attempt]', 'lpAtt', 'svg'], ['.sorewarn', 'lpSore', 'svg'], ['[data-exset]', 'lpGear', 'svg'], ['[data-info]', 'lpName', 'info'],
+  ['[data-uni]', 'lpUni', 'b:L | R'], ['[data-demo]', 'lpForm', 'svg'], ['[data-swap]', 'lpSwap', 'svg'], ['.tippill', 'lpTip', 't:lpbTip'], ['.snum', 'lpSet', 'snum'],
+  ['.hn [data-sxpick="hr"], .hn:has([data-sxpick="hr"])', 'lpHalf', 't:lpbHalf'], ['.hn [data-sxpick="ng"], .hn:has([data-sxpick="ng"])', 'lpNeg', 't:lpbNeg'], ['.rirp', 'lpRir', 't:rirL'],
+  ['.gymsbox:has([data-w])', 'lpKg', 't:kgLbl'], ['.gymsbox:has([data-r])', 'lpReps', 't:repsLbl'], ['[data-ok]', 'lpTick', 'svg'], ['[data-addset]', 'lpAdd', 'plus'], ['[data-endex]', 'lpEnd', 'check']];
+function lpPart(el){ for(const [sel, k, ic] of LP_PARTS){ const m = el.closest(sel); if(m && m.closest('#sesBody .exc')) return { m, k, ic }; } return null; }
+function lpShow(p){ lpHide(); const { m, k, ic } = p, col = getComputedStyle(m).color, svg = m.querySelector('img, svg'), badge = v => `<span class="lpbadge">${esc(v)}</span>`;
+  const icon = ic === 'img' && svg ? svg.outerHTML : ic === 'svg' && svg && svg.tagName.toLowerCase() === 'svg' ? `<span style="color:${col};display:grid">${svg.outerHTML.replace(/width="\d+"/, 'width="26"').replace(/height="\d+"/, 'height="26"')}</span>`
+    : ic === 'snum' ? `<span class="lpsnum">${m.innerHTML}</span>` : ic.startsWith('b:') ? badge(ic.slice(2)) : ic.startsWith('t:') ? badge(t(ic.slice(2))) : svgIcon(ic, 26, 2);
+  const c = document.createElement('div'); c.className = 'lpcard'; c.id = 'lpCard'; c.setAttribute('role', 'status');
+  c.innerHTML = `<span class="lpi" aria-hidden="true">${icon}</span><span class="lpt"><b>${t(k)}</b><span>${t(k + 'S')}</span></span>`;
+  document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('in')); Phone.haptic(); }
+function lpHide(){ const c = $('lpCard'); if(!c) return; c.id = ''; c.classList.remove('in'); setTimeout(() => c.remove(), 260); }
 // is a tick going to be accepted? (the same checks tickSet makes before it saves; used so the finish animation only plays for a set that will really finish)
 function tickWillFinish(x, s, row){ const wi = row.querySelector('[data-w]'), ri = row.querySelector('[data-r]'), card = isCardio(x.exId), num = i => i && i.placeholder && !i.dataset.zero && !isNaN(+i.placeholder);
   if(s.done || card || isHold(x.exId) || atOn(x)) return false; if(x.cv && x.cv.ask && !x.uni && !s.side && s.type !== 'W') return false;
@@ -1191,8 +1211,14 @@ function cardHtml(x, i){
       <div class="expills">${uniPill}${gOn('formPill', x.exId) ? `<button class="pill2" data-demo>${ICO_EYE}${t('formPill')}</button>` : ''}${card || !gOn('swapPill', x.exId) ? '' : `<button class="pill2" data-swap>${ICO_SWAP}${t('swapPill')}</button>`}</div></div></div>`;
   // 0.6.9: a suggestion line only on an exercise you're doing for the first time ("last time / try" is gone; the grey hints in the boxes stay)
   // tip pill colour (owner H6.4, H22): 'progress' = theme colour, 'recover' = warning red, 'plain' = grey; the first-time estimate is a plain tip
+  // Shown only until the first set of the exercise is finished; the kind comes from Gym Coach's progression (GymIntel.progression().act) and RECOVERY+ (exSore)
   let info = '', infoKind = 'plain';
-  if(gOn('tips') && !x.ended && sug && sug.est && !x.sets.some(s => s.done)) { info = t('estNew', { w: fmt(sug.w), r: sug.r }); infoKind = sug.kind || 'plain'; }
+  if(gOn('tips') && !x.ended && !card && !x.sets.some(s => s.done)){ const sr = sore, rr = sug && String(sug.r).split('-').pop();
+    if(sr){ info = t('tipSore', { m: ML(sr.head) }); infoKind = 'recover'; }
+    else if(sug && sug.est) info = t('estNew', { w: fmt(sug.w), r: sug.r });
+    else if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)){ info = t('tipUp', { w: fmt(sug.w), r: rr }); infoKind = 'progress'; }
+    else if(sug && sug.w != null && sug.act === 'lighten'){ info = t('tipLight', { w: fmt(sug.w), r: rr }); infoKind = 'recover'; }
+    else if(sug && sug.w != null && sug.act === 'comeback'){ info = t('tipBack', { w: fmt(sug.w), r: rr }); infoKind = 'recover'; } }
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
   if(lastDone > 0 && x.sets[lastDone].side === 'R' && x.sets[lastDone - 1].side === 'L') lastDone--;

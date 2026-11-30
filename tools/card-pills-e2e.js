@@ -113,6 +113,35 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
     const ph = await p.evaluate(() => [...document.querySelectorAll('#sesBody .setrow [data-w], #sesBody .setrow [data-r]')].map(e => e.placeholder).join());
     ok(ph === '0,0', `never done: grey 0 Kg / 0 Reps (${ph})`); await p.close(); }
 
+  // 9. press and hold (owner C5b): the explanation card slides up at the bottom with the part's name; the tap after the hold does nothing else; next tap closes it
+  { const p = await open(act('bench', [S('a', { w: '60', r: '8' }), S('b')]), { touch: true }), cdp = await p.context().newCDPSession(p);
+    const hold = async (sel, ms) => { const b = await p.locator(sel).first().boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await sleep(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(350); };
+    await hold('#sesBody .setrow[data-s="0"] [data-ok]', 650);
+    let c = await p.evaluate(() => { const e = document.getElementById('lpCard'); if(!e) return null; const r = e.getBoundingClientRect(); return { txt: e.textContent, bottom: innerHeight - r.bottom, on: getComputedStyle(e).opacity }; });
+    let S0 = await saved(p);
+    ok(c && /Finish Set/.test(c.txt) && c.bottom < 40 && +c.on > .9 && !S0[0].done, `holding the tick: "Finish Set" card at the bottom; the set was not ticked`);
+    await hold('#sesBody .exc', 60); c = await p.evaluate(() => !document.getElementById('lpCard')); ok(c, 'the next tap closes it');
+    await hold('#sesBody .setrow[data-s="0"] .rirp', 650); c = await p.evaluate(() => (document.getElementById('lpCard') || {}).textContent || ''); ok(/Reps In Reserve/.test(c), 'holding RIR explains Reps In Reserve');
+    await p.keyboard.press('Escape'); await sleep(300); await p.close(); }
+  // 10. a long set list: blur strip at the bottom only, then at the top once scrolled; no extra gap from the strips
+  { const many = Array.from({ length: 9 }, (_, i) => S('m' + i, { w: '60', r: '8' })), p = await open(act('bench', many), { h: 640 });
+    const st = () => p.evaluate(() => { const l = document.querySelector('#sesBody .exc>.setlist'); return { sc: l.scrollHeight > l.clientHeight, top: getComputedStyle(l.querySelector('.slfade.top')).opacity, bot: getComputedStyle(l.querySelector('.slfade.bot')).opacity }; });
+    await p.evaluate(() => { document.querySelector('#sesBody .exc>.setlist').scrollTop = 0; }); await sleep(350); let a = await st();
+    ok(a.sc && a.top === '0' && a.bot === '1', 'a long list: soft strip at the bottom only while there is more below');
+    await p.evaluate(() => { const l = document.querySelector('#sesBody .exc>.setlist'); l.scrollTop = l.scrollHeight; }); await sleep(350); a = await st();
+    ok(a.top === '1' && a.bot === '0', 'scrolled to the end: strip at the top only');
+    const gap = await p.evaluate(() => { const r = [...document.querySelectorAll('#sesBody .setrow')].map(e => e.getBoundingClientRect()); return Math.round(r[1].top - r[0].bottom); });
+    ok(gap === 8, `the strips add no gap between sets (${gap}px)`); await p.close(); }
+
+  // 11. tip colours (owner H6.4, H22): ready to go up = theme colour, back after a break / go lighter = red; only before the first set is finished
+  { const d = n => new Date(Date.now() - n * 864e5), W = (id, n, w, r) => ({ id, date: d(n).toISOString().slice(0, 10), start: d(n).toISOString(), end: d(n).toISOString(), mins: 30, name: 'Push', prs: [],
+      exercises: [{ exId: 'bench', reps: '8', rest: 90, sets: [1, 2, 3].map(k => ({ id: id + k, type: 'N', w: String(w), r: String(r), done: true, at: 1, rir: 3 })) }] });
+    const kindOf = async (ses) => { const p = await open(act('bench', [S('a')]), { ses, gx: { tips: true, warnSore: false } }); const k = await p.evaluate(() => { const e = document.querySelector('#sesBody .tippill'); return e ? [...e.classList].find(c => c.startsWith('tk-')) + ' | ' + e.textContent : 'none'; }); await p.close(); return k; };
+    const up = await kindOf([W('w1', 9, 60, 8), W('w2', 6, 60, 8), W('w3', 3, 60, 8)]), back = await kindOf([W('w1', 80, 80, 8), W('w2', 75, 80, 8)]);
+    ok(/^tk-progress \| Ready to go up: try 62\.5 kg for 8 reps$/.test(up), `steady sessions with reps to spare: theme-colour tip "${up}"`);
+    ok(/^tk-recover \| Back after a break/.test(back), `back after a long break: red tip "${back}"`); }
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });

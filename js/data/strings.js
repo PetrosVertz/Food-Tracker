@@ -1422,3 +1422,27 @@ Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping
 Object.assign(S, {   // Create a Workout: Add chooser + name asked at Save
   tnAdd: ['Add', 'Προσθήκη'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
   tnNameT: ['Name This Workout', 'Όνομα Προπόνησης'], tnNoSaved: ['No saved workouts yet.', 'Δεν υπάρχουν αποθηκευμένες προπονήσεις ακόμα.'] });
+Object.assign(S, {   // Exercise card redesign (owner note C5b): press and hold a part of the exercise card for this explanation card at the bottom
+  lpRank: ['Rank Badge', 'Σήμα Κατάταξης'], lpRankS: ['Your rank for this lift. Tap it to see how far the next rank is.', 'Η κατάταξή σου σε αυτή την άσκηση. Πάτα το για να δεις πόσο απέχει η επόμενη.'],
+  lpAtt: ['Leaderboard Attempt', 'Προσπάθεια Κατάταξης'], lpAttS: ['Turn it on to log a single all-out attempt for the leaderboard.', 'Άναψέ το για να καταγράψεις μία μέγιστη προσπάθεια για την κατάταξη.'],
+  lpSore: ['Sore Muscle Warning', 'Προειδοποίηση Πονεμένου Μυός'], lpSoreS: ['The muscle this exercise trains is still recovering. Tap it for how long.', 'Ο μυς που δουλεύει αυτή η άσκηση ακόμα αναρρώνει. Πάτα το για να δεις πόσο.'],
+  lpGear: ['Exercise Settings', 'Ρυθμίσεις Άσκησης'], lpGearS: ['Choose what this card shows: rank, pills, set markers, sounds and more.', 'Διάλεξε τι δείχνει η κάρτα: κατάταξη, κουμπιά, σημάδια γύρων, ήχους και άλλα.'],
+  lpName: ['Exercise Name', 'Όνομα Άσκησης'], lpNameS: ['Tap it for the exercise details.', 'Πάτα το για τις λεπτομέρειες της άσκησης.'],
+  lpUni: ['L | R Pill', 'Κουμπί L | R'], lpUniS: ['One side at a time: a Left row and a Right row for each set.', 'Μία πλευρά τη φορά: μια γραμμή Αριστερά και μια Δεξιά σε κάθε γύρο.'],
+  lpForm: ['Form', 'Τεχνική'], lpFormS: ['How to do the exercise, the common mistakes and the muscles it works.', 'Πώς γίνεται η άσκηση, τα συνηθισμένα λάθη και οι μύες που δουλεύει.'],
+  lpSwap: ['Swap', 'Αλλαγή'], lpSwapS: ['Swap this exercise for another one that trains the same muscle.', 'Άλλαξε την άσκηση με άλλη που δουλεύει τον ίδιο μυ.'],
+  lpTip: ['Suggestion', 'Πρόταση'], lpTipS: ['A suggested weight and reps. Grey is a plain suggestion, your colour means ready to go up, red means go lighter.', 'Προτεινόμενο βάρος και επαναλήψεις. Γκρι είναι απλή πρόταση, το χρώμα σου σημαίνει έτοιμος να ανέβεις, κόκκινο σημαίνει πιο ελαφριά.'],
+  lpSet: ['Set Number', 'Αριθμός Γύρου'], lpSetS: ['Tap it to mark the set as a warm-up, failure or drop set.', 'Πάτα το για να σημειώσεις τον γύρο ως ζέσταμα, αποτυχία ή drop set.'],
+  lpKg: ['Kg', 'Κιλά'], lpKgS: ['The weight you lift, with minus and plus. Grey is a hint from last time; your colour is what you typed.', 'Το βάρος που σηκώνεις, με πλην και συν. Γκρι είναι υπόδειξη από την προηγούμενη φορά· το χρώμα σου είναι ό,τι έγραψες.'],
+  lpReps: ['Reps', 'Επαναλήψεις'], lpRepsS: ['The repetitions you do, with minus and plus. Grey is a hint; your colour is what you typed.', 'Οι επαναλήψεις που κάνεις, με πλην και συν. Γκρι είναι υπόδειξη· το χρώμα σου είναι ό,τι έγραψες.'],
+  lpHalf: ['Half Reps', 'Μισές Επαναλήψεις'], lpHalfS: ['Extra half repetitions at the end of the set. Tap the number for the wheel.', 'Επιπλέον μισές επαναλήψεις στο τέλος του γύρου. Πάτα τον αριθμό για τη ρόδα.'],
+  lpNeg: ['Negatives', 'Αρνητικές'], lpNegS: ['Slow lowering repetitions after the set. Tap the number for the wheel.', 'Αργές επαναλήψεις κατεβάσματος μετά τον γύρο. Πάτα τον αριθμό για τη ρόδα.'],
+  lpRir: ['Reps In Reserve', 'Εφεδρικές Επαναλήψεις'], lpRirS: ['How many more reps you could have done: tap a number or slide the marker.', 'Πόσες ακόμα επαναλήψεις θα μπορούσες να κάνεις: πάτα έναν αριθμό ή σύρε τον δείκτη.'],
+  lpTick: ['Finish Set', 'Τέλος Γύρου'], lpTickS: ['Saves the set and starts its rest timer. Tap again to reopen it.', 'Αποθηκεύει τον γύρο και ξεκινά το διάλειμμα. Πάτα ξανά για να τον ανοίξεις.'],
+  lpAdd: ['New Set', 'Νέος Γύρος'], lpAddS: ['Adds another set to this exercise.', 'Προσθέτει έναν ακόμα γύρο στην άσκηση.'],
+  tipUp: ['Ready to go up: try {w} kg for {r} reps', 'Έτοιμος να ανέβεις: δοκίμασε {w} kg για {r} επαναλήψεις'],
+  tipLight: ['Go lighter today: {w} kg for {r} reps', 'Πιο ελαφριά σήμερα: {w} kg για {r} επαναλήψεις'],
+  tipBack: ['Back after a break: start with {w} kg for {r} reps', 'Επιστροφή μετά από διάλειμμα: ξεκίνα με {w} kg για {r} επαναλήψεις'],
+  tipSore: ['{m} is still recovering: go lighter today', '{m}: ακόμα αναρρώνει, πιο ελαφριά σήμερα'],
+  lpbTip: ['Tip', 'Συμβ.'], lpbHalf: ['Half', 'Μισές'], lpbNeg: ['Neg', 'Αρν.'],
+  lpEnd: ['End Exercise', 'Τέλος Άσκησης'], lpEndS: ['Finishes this exercise. You can reopen it later.', 'Τελειώνει αυτή την άσκηση. Μπορείς να την ξανανοίξεις αργότερα.'] });

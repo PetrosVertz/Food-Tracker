@@ -1222,3 +1222,26 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sesBody .setblk .rirp.chip .rl{font-size:10.5px}
 #sesBody .rirp .rv{position:absolute;right:9px;top:50%;margin-top:-7px;line-height:14px;font-size:11px;font-style:italic;color:var(--t-accent-ink,var(--t-accent));pointer-events:none}
 #sesBody .rirp .rv.z{color:var(--t-muted)}
+/* press-and-hold explanation card at the bottom (owner C5b; mockup .p17bubble.sheetb) */
+.lpcard{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:406px;background:var(--t-sel);border:1px solid var(--t-line);border-radius:20px;padding:14px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;transform:translateY(26px);opacity:0;transition:transform .24s cubic-bezier(.3,.9,.3,1),opacity .18s;box-shadow:0 12px 36px rgba(0,0,0,.45);z-index:300;pointer-events:none}
+.lpcard.in{transform:none;opacity:1}
+.lpcard .lpi{width:48px;height:48px;border-radius:14px;background:var(--t-card);display:grid;place-items:center;overflow:hidden;color:var(--t-text)}
+.lpcard .lpi img{width:40px;height:40px;display:block}
+.lpcard .lpi svg{display:block}
+.lpcard .lpbadge{font-size:12px;font-weight:800;color:var(--t-text);letter-spacing:.02em;white-space:nowrap}
+.lpcard .lpsnum{font-size:15px;font-weight:var(--w-setter);color:var(--t-text)}
+.lpcard .lpsnum .sd{color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
+.lpcard .lpt b{display:block;font-size:15px;margin-bottom:2px;color:var(--t-text)}
+.lpcard .lpt span{display:block;font-size:13px;color:var(--t-muted);line-height:1.4}
+@media (prefers-reduced-motion:reduce){.lpcard{transition:none}}
+/* soft blur strips where sets scroll under the top / bottom edge of the list (owner H3, H16): 20px, 1px blur, card colour at 82% fading out */
+#sesBody .setlist>.slfade{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+#sesBody .setlist>.slfade::before{content:'';position:absolute;left:-2px;right:-2px;height:20px;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+#sesBody .setlist>.slfade.top{top:0;z-index:5}
+#sesBody .setlist>.slfade.top::before{top:0;background:linear-gradient(color-mix(in srgb,var(--t-card) 82%,transparent),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+#sesBody .setlist>.slfade.bot{bottom:0}
+#sesBody .setlist>.slfade.bot::before{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card) 82%,transparent));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+#sesBody .setlist.st>.slfade.top,#sesBody .setlist.sb>.slfade.bot{opacity:1}
+@media (prefers-reduced-motion:reduce){#sesBody .setlist>.slfade{transition:none}}
+#ovSession #sesBody>.exc>.setlist>.slfade.top{margin-bottom:calc(-1 * var(--s2))}
+#ovSession #sesBody>.exc>.setlist>.slfade.bot{margin-top:calc(-1 * var(--s2))}

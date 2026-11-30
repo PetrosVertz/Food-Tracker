@@ -521,3 +521,16 @@ $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-c
     if(y > 1 && y > was + 1) document.body.classList.add('pillsunk'); else if(y <= 2 && atTop()) unsink(); }, { capture: true, passive: true });
   addEventListener('hashchange', () => { unsink(); pg && pg.querySelectorAll('.libscroll').forEach(l => { l.scrollTop = 0; }); });
 }
+
+// press and hold a part of the exercise card (500 ms, finger still): its explanation card (owner C5b); the tap that follows a hold does nothing else
+{ let lp = null, ate = false; const cancel = () => { if(lp){ clearTimeout(lp.tm); lp = null; } };
+  $('sesBody').addEventListener('pointerdown', e => { if($('lpCard')) { lpHide(); ate = true; return; } cancel(); ate = false; if(e.button > 0) return; const p = lpPart(e.target); if(!p) return;
+    lp = { x: e.clientX, y: e.clientY, tm: setTimeout(() => { lp = null; ate = true; lpShow(p); }, 500) }; });
+  $('sesBody').addEventListener('pointermove', e => { if(lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) cancel(); });
+  ['pointerup', 'pointercancel'].forEach(n => $('sesBody').addEventListener(n, cancel));
+  $('sesBody').addEventListener('click', e => { if(ate){ ate = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  $('sesBody').addEventListener('contextmenu', e => { if(lpPart(e.target)) e.preventDefault(); });
+  document.addEventListener('scroll', () => { cancel(); lpHide(); }, true);
+  document.addEventListener('pointerdown', e => { if($('lpCard') && !e.target.closest('#sesBody')) lpHide(); }, true);
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') lpHide(); }); }
+$('sesBody').addEventListener('scroll', e => { if(e.target.matches && e.target.matches('.exc>.setlist')) listFadeUpd(e.target); }, { capture: true, passive: true });   // the set list's blur strips
