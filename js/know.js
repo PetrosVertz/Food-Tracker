@@ -53,6 +53,7 @@ const Know = (() => {
     const skip = {};
     window_(FOOD_DAYS, since).forEach(d => ((plans[d] && plans[d].meals) || []).forEach(m => { if(m.logged) return;
       (m.items || []).forEach(it => { const n = String(it.name || '').trim(); if(n && !names[norm(n)]) skip[n] = (skip[n] || 0) + 1; }); }));
+    window_(FOOD_DAYS, since).forEach(d => ((plans[d] && plans[d].skip) || []).forEach(n => { if(n && !names[norm(n)]) skip[n] = (skip[n] || 0) + 1; }));   // Patch 26: cards deleted the next day leave their names here
     const k = Math.round(avg(kc)), p = Math.round(avg(pr)), K = Math.round(avg(tk)), P = Math.round(avg(tp));
     const lines = [
       `Food (last ${ds.length} logged days): usually ~${k} kcal${K ? ` (target ~${K}, ${pct(k, K)}%)` : ''}, protein ~${p} g${P ? ` (target ~${P}, ${pct(p, P)}%; reached on ${hitP} of ${ds.length} days)` : ''}.`

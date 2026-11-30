@@ -230,6 +230,14 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   // a backup's live workout that was finished since (it is in sessions) is not brought back
   const done = empty(); done.sessions = [{ id: 'w9', start: '2026-11-21T10:00:00Z', exercises: [] }];
   check(!B.plan(done, JSON.parse(J(file))).activeRestored, 'import: a live workout already finished is not restored');
+  // Refinement Patch 26 (#63): a Fill My Macros day cleaned the next day keeps only added cards + the left-out names (skip); it goes through a backup unchanged,
+  // and an older day without skip (still holding waiting cards) imports as it was
+  { const pf = JSON.parse(J(file)); pf.plans = { '2026-11-01': { meals: [{ time: '12:00', items: [{ name: 'Rice', grams: 150, logged: true }], logged: true }], skip: ['Banana'] },
+      '2026-11-02': { meals: [{ time: '13:00', items: [{ name: 'Banana', grams: 100 }] }] } };
+    const p26 = B.plan(empty(), JSON.parse(J(pf)));
+    check(p26.ok && J(p26.next.plans['2026-11-01']) === J(pf.plans['2026-11-01']) && J(p26.next.plans['2026-11-02']) === J(pf.plans['2026-11-02']), 'import: Fill My Macros days with and without the skip list come through unchanged');
+    const mineP = empty(); mineP.plans = { '2026-11-01': { meals: [], skip: ['Oats'] } };
+    check(J(B.plan(mineP, JSON.parse(J(pf))).next.plans['2026-11-01']) === J(mineP.plans['2026-11-01']), 'import: a cleaned day on this phone is not overwritten by the file (yours win)'); }
   // Refinement Patch 09 (#8): a live workout saved with its rest timer and exercise on screen (restT, pg, pgTop) goes through a backup unchanged,
   // and one saved before those fields existed still imports (they are optional: missing = no rest running, first exercise)
   const liveFile = JSON.parse(J(file)); liveFile.gym.active = { ...liveFile.gym.active, restT: { end: 1764400000000, total: 90, xi: 0, si: 1 }, pg: 2, pgTop: 640 };
@@ -290,6 +298,20 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(p4.next.streak.since === '2026-10-05' && J(p4.next.streak.fz) === J(mineFz.fz) && J(p4.next.streak.rs) === '["2026-11-25"]', 'streak import: a used freeze and an all-rest reset survive an older backup (no freeze given back)');
   const p5 = B.plan(p4.next, JSON.parse(J(snap)));
   check(!p5.changed.includes('streak'), 'streak import with a freeze ledger, twice: nothing changes');
+}
+
+// 9. Refinement Patch 36: profile.gymPrefAt (the Gym Coach Intensity / Rep Range were set once) is in backups and survives an import;
+//    an older backup without it imports unchanged, and the phone's own choices are never overwritten by the file
+{
+  const BSRC = fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8');
+  const { Store, c } = boot({ 'ft.schema': '2', 'ft.profile.v1': J({ sex: 'm', gymReps: '8-12', gymPrefAt: 1764500000000 }) });
+  const snap = Store.snapshot();
+  check(snap.profile && snap.profile.gymPrefAt === 1764500000000 && snap.profile.gymReps === '8-12', 'gym prefs: the "set once" mark is in the backup with the choice');
+  c.normFood = f => f; vm.runInContext(BSRC + '\n;this.__B = Backup;', c); const B = c.__B;
+  const p1 = B.plan({ foods: [], sessions: [], profile: {} }, JSON.parse(J(snap)));
+  check(p1.ok && p1.next.profile.gymPrefAt === 1764500000000 && p1.next.profile.gymReps === '8-12', 'gym prefs: a new phone gets the mark and the choice from the backup');
+  const p2 = B.plan({ foods: [], sessions: [], profile: { gymStyle: 'low' } }, { foods: [], profile: { sex: 'm', gymStyle: 'high' } });
+  check(p2.ok && p2.next.profile.gymStyle === 'low' && !('gymPrefAt' in p2.next.profile), 'gym prefs: an older backup (no mark) imports; the phone\'s own style wins');
 }
 
 // A stored bar can have different piece, serving and pack weights.

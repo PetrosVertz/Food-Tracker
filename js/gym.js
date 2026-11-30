@@ -1855,7 +1855,7 @@ function gcWorkoutCards(tpl, base){
       const tp = W.cur(); Coach.minimize(); setTimeout(() => startSession(tp), 260); } } ] };
   return { W, list: [head, ...exs, foot] };
 }
-function gcShow(r, ch){
+function gcShow(r, ch, text){
   const reply = String((r && r.reply) || '').trim(), w = gcWorkout(r && r.workout), m = r && r.machine && (r.machine.name || r.machine.exercise) ? r.machine : null,
     op = active && r && r.change ? GymIntel.proposal(r.change, active) : null;   // checked; an invalid or unknown change is simply not shown
   if(reply || (!w && !m && !op)) ch.say(reply || t('coachFail', { e: '?' }));
@@ -1863,12 +1863,47 @@ function gcShow(r, ch){
     W.head = cs[0]; W.all = cs.slice(1, -1); W.foot = cs[cs.length - 1]; }
   if(m) ch.cards([gcMachineCard(m)]);
   if(op) ch.cards([gcChangeCard(op, op.why)]);
-  gcStyleAfter(r, ch);
+  gcStyleAfter(r, ch, text);
 }
-// the training style (Intensity) and Rep Range show with the chat's first answer; "style" in the answer = the user corrected it by text
-function gcStyleAfter(r, ch){ const k = r && r.style; if(['low', 'mid', 'high'].includes(k) && k !== gymStyle().k){ gymStyleSet(k, null, ch); return; }
-  if(ch.history().filter(h => h.who === 'me').length === 1) ch.cards([gymStyleCard(), gymRepsCard()]); }
-async function gymCoachSend(text, ch, img){ ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook')); gcShow(await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'), ch); }
+// Refinement Patch 36 (#22): the training style (Intensity) and Rep Range cards show with a chat's first answer only until the user has set them
+// (profile.gymPrefAt, or an older saved own style / rep range). After that they come back only when asked (gcPrefAsked) or, once per change, when
+// several recent workouts show a different way of training than the one chosen (gymPrefDrift): then the coach asks; nothing changes unless a card is tapped.
+// "style" in the answer = the user corrected it by text (their own words): saved, and the Intensity card shows the new choice.
+function gcStyleAfter(r, ch, text){ const k = r && r.style; if(['low', 'mid', 'high'].includes(k) && k !== gymStyle().k){ gymStyleSet(k, null, ch); return; }
+  const first = ch.history().filter(h => h.who === 'me').length === 1;
+  if((first && !gymPrefSet()) || gcPrefAsked(text)){ ch.cards([gymStyleCard(), gymRepsCard()]); return; }
+  if(!first || typeof GymIntel === 'undefined') return;
+  const d = gymPrefDrift(); if(!d || GymIntel.prefAsked(d.sig)) return;
+  GymIntel.prefMark(d.sig);
+  ch.say(d.kind === 'style' ? t('gcPrefDriftS', { a: gsName(d.from), b: gsName(d.to), n: d.n }) : t('gcPrefDriftR', { a: d.from, b: d.to, n: d.n }));
+  ch.cards([d.kind === 'style' ? gymStyleCard() : gymRepsCard()]); }
+// the user has set their Intensity / Rep Range at least once (a tap on a card, a style typed in the chat, or a choice saved before Patch 36)
+const gymPrefSet = () => !!(profile.gymPrefAt || ['low', 'mid', 'high'].includes(profile.gymStyle) || gymReps());
+const gymPrefMark = () => { profile.gymPrefAt = Date.now(); };
+// the user asks for the cards in words (EN + GR)
+const GC_PREF_RE = /\b(intensity|rep ?ranges?|training style|how many reps|change (my )?(reps|style))\b|ένταση|εύρος επαναλήψεων|στυλ προπόνησης|πόσες επαναλήψεις/i;
+const gcPrefAsked = text => GC_PREF_RE.test(String(text || ''));
+// has the way they train really changed? Only against a choice the user made, only with repeated evidence: at least 3 of their last 4 lifting
+// workouts (in the last 4 weeks) read differently, the same way, and the 8-week reading agrees for Intensity. One odd session never counts.
+// → null | { kind: 'style' | 'reps', from, to, n, sig }
+function gymPrefDrift(){
+  const since = Date.now() - 28 * 864e5, last = sessions.filter(s => s && s.start && new Date(s.start).getTime() >= since && (s.exercises || []).some(x => !isCardio(x.exId)))
+    .sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, 4);
+  if(last.length < 3) return null;
+  const own = ['low', 'mid', 'high'].includes(profile.gymStyle) ? profile.gymStyle : null;
+  if(own){ const all = gymStyleRead(), per = last.map(s => gymStyleRead([s], true)).filter(Boolean), other = per.filter(x => x.k !== own);
+    const to = other.length ? other[0].k : null;
+    if(all && to && all.k === to && other.filter(x => x.k === to).length >= 3) return { kind: 'style', from: own, to, n: last.length, sig: `style:${own}>${to}` }; }
+  const rr = gymReps();
+  if(rr){ const [lo, hi] = rr.split('-').map(Number), med = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+    const m = last.map(s => med(s.exercises.filter(x => { const e = exById(x.exId); return !isCardio(x.exId) && e.m !== 'core' && e.e !== 'bodyweight' && !(typeof isHold === 'function' && isHold(x.exId)); })
+      .flatMap(x => x.sets.filter(z => z.done && isMainSet(z) && +z.r > 0).map(z => +z.r)))).filter(v => v != null);
+    const below = m.filter(v => v < lo - 1).length, above = m.filter(v => v > hi + 1).length;
+    if(m.length >= 3 && (below >= 3 || above >= 3)){ const x = med(m), to = x <= 7 ? '5-8' : x >= 13 ? '12-15' : '8-12';
+      if(to !== rr) return { kind: 'reps', from: rr, to, n: last.length, sig: `reps:${rr}>${to}` }; } }
+  return null;
+}
+async function gymCoachSend(text, ch, img){ ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook')); gcShow(await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'), ch, text); }
 // Gym Coach intelligence: the one AI request for this message. If it fails (offline, no key, every model busy), a question the app can answer
 // from your own log (next weight, what's next) still gets a plain answer; otherwise the usual "couldn't answer" line.
 async function gcAsk(ch, prompt, img, text, mode){
@@ -1944,9 +1979,10 @@ const GS_RULE = {
   mid: 'in between: 3 working sets per exercise, 8-12 reps, stop 1-2 reps short of failure (last set may go to failure), 90-120 s rest, about 10-15 sets per muscle a week',
   high: 'high volume, lower intensity: 3-5 sets per exercise, 10-15 reps, 2-3 reps short of failure, 60-90 s rest, about 15-22 sets per muscle a week' };
 const GS_SETS = { low: 2, mid: 3, high: 4 };
-function gymStyleRead(){
-  const since = Date.now() - 56 * 864e5, list = sessions.filter(s => new Date(s.start).getTime() >= since && s.exercises.some(x => !isCardio(x.exId)));
-  if(list.length < 3) return null;
+// gymStyleRead(list?, one?): the last 8 weeks (at least 3 workouts) by default; Patch 36 also reads single workouts (one = true) to see a change
+function gymStyleRead(only, one){
+  const since = Date.now() - 56 * 864e5, list = only || sessions.filter(s => new Date(s.start).getTime() >= since && s.exercises.some(x => !isCardio(x.exId)));
+  if(list.length < (one ? 1 : 3)) return null;
   const reps = [], rests = []; let sets = 0, fail = 0;
   list.forEach(s => s.exercises.forEach(x => { if(isCardio(x.exId)) return; const d = x.sets.filter(z => z.done && isMainSet(z)); if(!d.length) return;
     rests.push(+x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
@@ -1957,7 +1993,7 @@ function gymStyleRead(){
   const med = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
   const r = med(reps), fp = fail / sets, rest = Math.round(rests.reduce((a, v) => a + v, 0) / rests.length);
   // points toward low (−) or high (+) volume
-  const pts = (perWk < 9 ? -1 : perWk >= 15 ? 1 : 0) + (r && r <= 7 ? -1 : r >= 12 ? 1 : 0) + (fp >= .35 ? -1 : fp < .1 ? .5 : 0) + (rest >= 150 ? -.5 : rest <= 75 ? .5 : 0);
+  const pts = (one ? 0 : perWk < 9 ? -1 : perWk >= 15 ? 1 : 0) + (r && r <= 7 ? -1 : r >= 12 ? 1 : 0) + (fp >= .35 ? -1 : fp < .1 ? .5 : 0) + (rest >= 150 ? -.5 : rest <= 75 ? .5 : 0);
   return { k: pts <= -1.5 ? 'low' : pts >= 1.5 ? 'high' : 'mid', perWk: Math.round(perWk), reps: r, fail: Math.round(fp * 100), rest, n: list.length };
 }
 function gymStyle(){ const read = gymStyleRead(), own = ['low', 'mid', 'high'].includes(profile.gymStyle) ? profile.gymStyle : null; return { ...(read || {}), read, own, k: own || (read && read.k) || 'mid' }; }
@@ -1984,7 +2020,7 @@ function gymStyleCard(){
 }
 // the chat corrected it by text (no card): save it and show the Intensity card with the new choice
 function gymStyleSet(k, card, ch){
-  profile.gymStyle = k; saveProfile();
+  profile.gymStyle = k; gymPrefMark(); saveProfile();
   if(ch) ch.cards([{ ...gymStyleCard(), sub: gsName(k) }]);
 }
 // Rep Range for working sets: Auto (follows Intensity) or a fixed range. profile.gymReps = '5-8' | '8-12' | '12-15' (absent = Auto)
@@ -1993,5 +2029,5 @@ const gymReps = () => GC_REPS.includes(profile.gymReps) && profile.gymReps ? pro
 function gymRepsCard(){
   const cur = gymReps(), name = v => v ? t('gcRepsN', { r: v }) : t('gcRepsAuto');
   return { title: t('gcRepRange'), sub: name(cur), body: `<span class="gspick" hidden></span>`,
-    actions: GC_REPS.map((v, i) => ({ label: v || t('auto'), primary: v === cur, run(card){ if(v) profile.gymReps = v; else delete profile.gymReps; saveProfile(); gcChoose(card, i, name(v)); } })) };
+    actions: GC_REPS.map((v, i) => ({ label: v || t('auto'), primary: v === cur, run(card){ if(v) profile.gymReps = v; else delete profile.gymReps; gymPrefMark(); saveProfile(); gcChoose(card, i, name(v)); } })) };
 }

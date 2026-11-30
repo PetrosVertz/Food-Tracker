@@ -488,6 +488,9 @@ Object.assign(S, {
   gcWLast: ['You\'ve done this: try {w} kg × {r} today', 'Το έχεις κάνει: δοκίμασε {w} kg × {r} σήμερα'],
   gcWNone: ['Start light: a weight you can lift 15 times with good form', 'Ξεκίνα ελαφριά: ένα βάρος που σηκώνεις 15 φορές σωστά'],
   gcStyleT: ['Intensity', 'Ένταση'],
+  // Refinement Patch 36: asked once when several recent workouts read differently from the user's own choice
+  gcPrefDriftS: ['Your last {n} workouts look more like {b} than the {a} you picked. Want to switch? Nothing changes unless you tap.', 'Οι τελευταίες {n} προπονήσεις σου μοιάζουν περισσότερο με «{b}» παρά με «{a}» που διάλεξες. Θες να το αλλάξεις; Δεν αλλάζει τίποτα αν δεν πατήσεις.'],
+  gcPrefDriftR: ['Lately you mostly do {b} reps, not the {a} you picked. Want to update your rep range? Nothing changes unless you tap.', 'Τελευταία κάνεις κυρίως {b} επαναλήψεις, όχι {a} που διάλεξες. Θες να αλλάξεις το εύρος; Δεν αλλάζει τίποτα αν δεν πατήσεις.'],
   gsLow: ['Low Volume, High Intensity', 'Λίγος όγκος, υψηλή ένταση'], gsMid: ['In Between', 'Ενδιάμεσο'], gsHigh: ['High Volume, Lower Intensity', 'Πολύς όγκος, χαμηλότερη ένταση'],
   gsLowS: ['Low', 'Χαμηλό'], gsMidS: ['Medium', 'Μεσαίο'], gsHighS: ['High', 'Υψηλό'],
   gsSets: ['Sets per Muscle a Week', 'Σετ ανά μυ την εβδομάδα'], gsReps: ['Usual Reps', 'Συνήθεις επαναλήψεις'], gsFail: ['Sets to Failure', 'Σετ μέχρι αποτυχία'],
@@ -515,7 +518,7 @@ Object.assign(S, {
   calFood: ['Food', 'Φαγητό'], calWorkout: ['Workout', 'Προπόνηση'], calPickT: ['What Do You Want to Open?', 'Τι θέλεις να ανοίξεις;'], calExercises: ['Exercises', 'Ασκήσεις'], calNoSets: ['No sets recorded', 'Δεν καταγράφηκαν σετ'],
   logCalToday: ['Go to Today', 'Πήγαινε στο σήμερα'],
   logQFind: ['Finding…', 'Ψάχνω…'], logQSugg: ['Here are a few ideas to fill your macros.', 'Μερικές ιδέες για να συμπληρώσεις τα μακρο σου.'],
-  planAddedOne: ['Added', 'Προστέθηκε'], planDropped: ['Suggestion removed', 'Η πρόταση αφαιρέθηκε'], logQGot: ['Got it, here\'s what I found.', 'Έγινε, να τι βρήκα.'],
+  planAddedOne: ['Added', 'Προστέθηκε'], planDropped: ['Suggestion removed', 'Η πρόταση αφαιρέθηκε'], planProj: ['If You Eat the Suggestions: {n}', 'Αν φας τις προτάσεις: {n}'], logQGot: ['Got it, here\'s what I found.', 'Έγινε, να τι βρήκα.'],
   logQLogged: ['Added {n} foods · {k} kcal', 'Προστέθηκαν {n} τρόφιμα · {k} kcal'],
   logQStd: ['built-in', 'βασικό'], logQEst: ['estimate', 'εκτίμηση'],
   logQWebTag: ['FROM THE WEB', 'ΑΠΟ ΤΟ ΔΙΑΔΙΚΤΥΟ'], logQEstTag: ['AI ESTIMATE', 'ΕΚΤΙΜΗΣΗ AI'],
@@ -949,13 +952,6 @@ Object.assign(S, {   // Food Coach 2.0: plain-words AI errors (every coach), off
 });
 
 Object.assign(S, {   // ==== Athlete OS · persona: Settings › AI › Coach Personality (js/athlete/persona.js; one setting for Food Coach, Gym Coach and Fridge AI)
-  perT: ['Coach Personality', 'Προσωπικότητα Coach'],
-  perSub: ['One personality for Food Coach, Gym Coach and Fridge AI. It changes how they talk, never the facts or safety.', 'Μία προσωπικότητα για Food Coach, Gym Coach και Fridge AI. Αλλάζει το πώς μιλάνε, ποτέ τα στοιχεία ή την ασφάλεια.'],
-  perBase: ['Style', 'Ύφος'], perBal: ['Balanced', 'Ισορροπημένο'], perMot: ['Motivator', 'Ενθαρρυντικό'], perAna: ['Analytical', 'Αναλυτικό'],
-  perHumor: ['Humor', 'Χιούμορ'], perLow: ['Low', 'Λίγο'], perNat: ['Natural', 'Φυσικό'], perPlay: ['Playful', 'Παιχνιδιάρικο'],
-  perLen: ['Answer Length', 'Μήκος Απαντήσεων'], perCon: ['Concise', 'Σύντομες'], perAda: ['Adaptive', 'Ανάλογα'], perDet: ['Detailed', 'Αναλυτικές'],
-  perCustomT: ['Your Own Instructions', 'Δικές σου Οδηγίες'], perCustomPh: ['Optional, e.g. Skip the small talk, keep it British', 'Προαιρετικά, π.χ. Χωρίς πολλές κουβέντες, μίλα μου στον ενικό'],
-  perSaved: ['Coach personality saved', 'Η προσωπικότητα του coach αποθηκεύτηκε'],
 });
 
 Object.assign(S, {   // ==== branch: gym — Changes #12 / #13: Stats pins + daily rotation, weekly workout streak, Streak Savers, Consistency Challenge (js/streak.js, js/profile.js)
