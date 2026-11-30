@@ -27,7 +27,7 @@ const saveCur = () => { if(W && W.cur < W.items.length){ W.items[W.cur].sets = S
 function loadCur(){ if(W.cur < W.items.length){ const it = W.items[W.cur]; ex = it.k; SETS = it.sets; ENDED = it.ended; } }
 
 // ---------- the draw wrapper: one exercise card, or the Add Exercise page at the end ----------
-function draw(){ if(board === 'session' && W.cur >= W.items.length){ drawAddPage(); } else drawCard(); updateDock(); restKick(); }
+function draw(){ drawCard(); updateDock(); restKick(); }
 function drawAddPage(){ $('sesBody').className = 'live-on'; $('sesBody').innerHTML = '<button class="addexbig" id="addExBig" type="button">' + ic('<path d="M12 5v14M5 12h14"/>', 22, 2.2) + '<b>Add Exercise</b></button><p class="addhint">Tap to pick one. Swipe back to keep training.</p>'; }
 
 // ---------- boards ----------
@@ -47,7 +47,7 @@ document.querySelector('.exback').addEventListener('click', () => { if(cameFromS
 
 // ---------- dock: clock, dots, coach, Discard, End Workout ----------
 const sesMs = () => Date.now() - W.t0;
-function updateDock(){ if(board !== 'session') return; const atEnd = W.cur >= W.items.length; document.querySelector('#sesTip span').textContent = atEnd ? 'Swipe Back To Keep Training' : 'Swipe For Next Exercise'; setDigits($('sesClock'), clk(sesMs())); $('sesDkTitle').textContent = W.name; $('sesName').textContent = W.name;
+function updateDock(){ if(board !== 'session') return; const atEnd = W.cur >= W.items.length - 1; document.querySelector('#sesTip span').textContent = atEnd ? 'Swipe Up To Add An Exercise' : 'Swipe For Next Exercise'; document.body.classList.toggle('bs', board === 'session'); setDigits($('sesClock'), clk(sesMs())); $('sesDkTitle').textContent = W.name; $('sesName').textContent = W.name;
   const n = W.items.length + 1; $('sesDots').innerHTML = Array.from({ length: n }, (_, i) => '<i class="' + (i === W.cur ? 'on' : '') + (i === n - 1 ? ' plus' : '') + '"></i>').join(''); }
 setInterval(() => { if(board === 'session' && W) setDigits($('sesClock'), clk(sesMs())); tickRest(); restKick(); }, 500);
 
@@ -55,12 +55,18 @@ setInterval(() => { if(board === 'session' && W) setDigits($('sesClock'), clk(se
 let SLIDE = 0;
 function goEx(i, dir){ if(i < 0 || i > W.items.length || i === W.cur) return; saveCur(); W.cur = i; loadCur(); hideBub(); draw();
   const el = $('sesBody').firstElementChild; if(el && el.animate && !motionOff()) el.animate([{ transform: 'translateY(' + (dir || 1) * 46 + 'px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
-$('sesTip').addEventListener('click', () => goEx(W.cur >= W.items.length ? W.cur - 1 : W.cur + 1, W.cur >= W.items.length ? -1 : 1));
-// a vertical swipe on the title area or the tip moves to the next or the earlier exercise
-{ let sw = null; const area = $('sesPane').parentElement;
-  document.addEventListener('pointerdown', e => { if(board !== 'session') return; const hit = e.target.closest('.exhead, #sesTip, .addhint, #addExBig'); if(!hit || e.target.closest('button:not(#sesTip):not(#addExBig), .ctl:not(.exname)')) return; sw = { y: e.clientY, x: e.clientX }; });
-  document.addEventListener('pointerup', e => { if(!sw) return; const dy = e.clientY - sw.y, dx = e.clientX - sw.x; sw = null; if(Math.abs(dy) > 54 && Math.abs(dy) > Math.abs(dx) * 1.5) goEx(W.cur + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1); });
-  document.addEventListener('pointercancel', () => { sw = null; }); }
+$('sesTip').addEventListener('click', () => { if(W.cur >= W.items.length - 1) openPicker(); else goEx(W.cur + 1, 1); });
+// A vertical swipe on the card's title area or the tip: the card follows the finger 1:1 (transform only), and springs back or commits on release.
+// Swiping up on the LAST exercise opens the exercise menu (the picker); pressing End Exercise never does.
+{ let sw = null; const cardEl = () => $('sesBody').firstElementChild;
+  document.addEventListener('pointerdown', e => { if(board !== 'session' || PICK) return; const hit = e.target.closest('.exhead, #sesTip'); if(!hit || e.target.closest('button:not(#sesTip), .ctl:not(.exname)')) return; sw = { y: e.clientY, x: e.clientX, dy: 0, el: cardEl(), go: false }; });
+  document.addEventListener('pointermove', e => { if(!sw || !sw.el) return; const dy = e.clientY - sw.y, dx = e.clientX - sw.x; if(!sw.go){ if(Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return; sw.go = true; }
+    const last = W.cur >= W.items.length - 1, first = W.cur === 0, damp = (dy < 0 && last) || (dy > 0 && first) ? .35 : .7; sw.dy = dy; sw.el.style.transform = 'translateY(' + (dy * damp) + 'px)'; });
+  const end = () => { if(!sw) return; const s0 = sw; sw = null; if(!s0.go || !s0.el) return; const dy = s0.dy, el = s0.el, from = dy * (((dy < 0 && W.cur >= W.items.length - 1) || (dy > 0 && W.cur === 0)) ? .35 : .7);
+    el.style.transform = '';
+    if(Math.abs(dy) > 70){ if(dy < 0 && W.cur >= W.items.length - 1){ openPicker(from); return; } if(dy < 0 && W.cur < W.items.length - 1){ goEx(W.cur + 1, 1); return; } if(dy > 0 && W.cur > 0){ goEx(W.cur - 1, -1); return; } }
+    if(el.animate && !motionOff()) el.animate([{ transform: 'translateY(' + from + 'px)' }, { transform: 'translateY(0)' }], { duration: 380, easing: 'cubic-bezier(.2,1.2,.3,1)' }); };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); }
 
 // ---------- sheets ----------
 function sheet(id, html){ const old = document.getElementById(id); if(old) old.remove(); const o = document.createElement('div'); o.className = 'overlay open'; o.id = id; o.innerHTML = '<div class="sheet">' + html + '</div>';
@@ -75,7 +81,7 @@ function swapSheet(){ const cur = exById(ex), alts = LIB.filter(l => l[2] === cu
   o.addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if(!b) return; W.items[W.cur] = mkItem(b.dataset.sw); loadCur(); o.remove(); REST = null; draw(); say('Swapped to ' + exById(b.dataset.sw).n + '.'); }); }
 function removeCur(){ if(W.items.length <= 1){ say('A workout needs at least one exercise in this mockup.'); return; } W.items.splice(W.cur, 1); REST = null; W.cur = Math.min(W.cur, W.items.length - 1); loadCur(); draw(); }
 $('sesBody').addEventListener('click', e => { if(board !== 'session') return;
-  if(e.target.closest('#addExBig')) return openPicker();
+  
   const core = e.target.closest('[data-core]'), k = e.target.closest('[data-k]');
   if(core && core.dataset.core === 'name') return infoSheet(ex);
   if(core && core.dataset.core === 'gear'){ DEMO = DEMO || cap(); scope = 'one'; saveCur(); showBoard('settings', true); return; }
@@ -84,12 +90,30 @@ $('sesBody').addEventListener('click', e => { if(board !== 'session') return;
   if(k && k.dataset.k === 'machine') return say('Machine Position opens its own window (see the second mockup).');
   if(k && k.dataset.k === 'rank') return say('Rank: Diamond I. Tap shows how far the next rank is.');
   if(k && k.dataset.k === 'lbAtt') return say('Leaderboard Attempt: logs one attempt with its weight and a tick.'); });
-function openPicker(){ let reg = 'all', q = '';
-  const o = sheet('mkPick', '<div class="pkh"><h2>Add Exercise</h2><button class="btn" data-close type="button">Close</button></div><div class="p17seg pkreg2" role="group"><button type="button" data-r="up">Upper</button><button type="button" data-r="all" aria-pressed="true">All Muscles</button><button type="button" data-r="lo">Lower</button></div><div class="swlist" id="pkList"></div><label class="pksbox2"><input id="pkQ" type="search" placeholder="Search exercises" autocomplete="off"></label>');
-  const list = () => { const have = W.items.map(i => i.k); $('pkList').innerHTML = LIB.filter(l => (reg === 'all' || l[4] === reg) && (!q || (l[1] + ' ' + l[2] + ' ' + l[3]).toLowerCase().includes(q))).map(l => '<button class="swrow" type="button" data-add="' + l[0] + '"><b>' + esc(l[1]) + '</b><small>' + l[2] + ' · ' + l[3] + (have.includes(l[0]) ? ' · In Workout' : '') + '</small></button>').join('') || '<p class="hint">Nothing matches.</p>'; };
+let PICK = null;
+// The exercise menu (picker): a full-screen panel. It slides up while the last card moves up; closing it (back arrow, or dragging the title bar down) slides it away
+// and the card glides back down to the centre where it was.
+function openPicker(from){ if(PICK) return; let reg = 'all', q = ''; const card = $('sesBody').firstElementChild, up = -56;
+  const o = document.createElement('div'); o.className = 'pkfull'; o.id = 'mkPick';
+  o.innerHTML = '<div class="pkhead" id="pkHead"><button class="mpback2" id="pkBack" type="button" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Add Exercise</h2><span></span></div><div class="pkbody"><div class="p17seg pkreg2" role="group"><button type="button" data-r="up">Upper</button><button type="button" data-r="all" aria-pressed="true">All Muscles</button><button type="button" data-r="lo">Lower</button></div><div class="swlist" id="pkList"></div></div><label class="pksbox2"><input id="pkQ" type="search" placeholder="Search exercises" autocomplete="off"></label>';
+  document.body.appendChild(o); PICK = o; o.style.transform = 'translateY(100%)';
+  const list = () => { const have = W.items.map(i => i.k); $('pkList').innerHTML = LIB.filter(l => (reg === 'all' || l[4] === reg) && (!q || (l[1] + ' ' + l[2] + ' ' + l[3]).toLowerCase().includes(q))).map(l => '<button class="swrow" type="button" data-add="' + l[0] + '"><b>' + esc(l[1]) + '</b><small>' + l[2] + ' \u00b7 ' + l[3] + (have.includes(l[0]) ? ' \u00b7 In Workout' : '') + '</small></button>').join('') || '<p class="hint">Nothing matches.</p>'; };
   list(); $('pkQ').oninput = e => { q = e.target.value.trim().toLowerCase(); list(); };
+  const E = 'cubic-bezier(.2,.9,.25,1)', anim = (el, kf, ms) => el && el.animate && !motionOff() ? el.animate(kf, { duration: ms, easing: E, fill: 'forwards' }) : null;
+  requestAnimationFrame(() => { o.style.transition = 'transform .34s ' + E; o.style.transform = 'translateY(0)'; });
+  if(card){ card.style.transform = 'translateY(' + up + 'px)'; if(card.animate && !motionOff()) card.animate([{ transform: 'translateY(' + (from || 0) + 'px)' }, { transform: 'translateY(' + up + 'px)' }], { duration: 340, easing: E }); }
+  const close = (dragFrom) => { if(!PICK) return; PICK = null; o.style.transition = 'transform .32s ' + E; o.style.transform = 'translateY(100%)'; setTimeout(() => o.remove(), 340);
+    const c = $('sesBody').firstElementChild; if(c){ c.style.transform = ''; if(c.animate && !motionOff()) c.animate([{ transform: 'translateY(' + up + 'px)' }, { transform: 'translateY(0)' }], { duration: 420, easing: E }); } };
+  $('pkBack').onclick = () => close();
+  // dragging the title bar down closes it (follows the finger, springs back if let go early)
+  { let dg = null; const head = $('pkHead');
+    head.addEventListener('pointerdown', e => { if(e.target.closest('button')) return; dg = { y: e.clientY, dy: 0 }; try{ head.setPointerCapture(e.pointerId); }catch(x){} o.style.transition = 'none'; });
+    head.addEventListener('pointermove', e => { if(!dg) return; dg.dy = Math.max(0, e.clientY - dg.y); o.style.transform = 'translateY(' + dg.dy + 'px)'; const c = $('sesBody').firstElementChild; if(c) c.style.transform = 'translateY(' + (up * (1 - Math.min(1, dg.dy / 300))) + 'px)'; });
+    const up2 = () => { if(!dg) return; const d = dg; dg = null; if(d.dy > 110) close(); else { o.style.transition = 'transform .32s cubic-bezier(.2,1.2,.3,1)'; o.style.transform = 'translateY(0)'; const c = $('sesBody').firstElementChild; if(c) c.style.transform = 'translateY(' + up + 'px)'; } };
+    head.addEventListener('pointerup', up2); head.addEventListener('pointercancel', up2); }
   o.addEventListener('click', e => { const r = e.target.closest('[data-r]'); if(r){ reg = r.dataset.r; o.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b === r)); list(); return; }
-    const a = e.target.closest('[data-add]'); if(!a) return; saveCur(); W.items.push(mkItem(a.dataset.add)); W.cur = W.items.length - 1; loadCur(); o.remove(); draw(); say(exById(a.dataset.add).n + ' added.'); }); }
+    const a2 = e.target.closest('[data-add]'); if(!a2) return; saveCur(); W.items.push(mkItem(a2.dataset.add)); W.cur = W.items.length - 1; loadCur(); PICK = null; o.style.transition = 'transform .32s ' + E; o.style.transform = 'translateY(100%)'; setTimeout(() => o.remove(), 340); draw();
+    const c = $('sesBody').firstElementChild; if(c && c.animate && !motionOff()) c.animate([{ transform: 'translateY(46px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 360, easing: E }); say(exById(a2.dataset.add).n + ' added.'); }); }
 
 // ---------- the rest timer (the app's own bracket: burning fuse, hourglass, seven-segment time, -15 / +15 / Skip) ----------
 function bell(){ try{ const A = window.AudioContext || window.webkitAudioContext; if(!A) return; wbell = wbell || new A(); const o = wbell.createOscillator(), g = wbell.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, wbell.currentTime); g.gain.exponentialRampToValueAtTime(.2, wbell.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, wbell.currentTime + .9); o.connect(g); g.connect(wbell.destination); o.start(); o.stop(wbell.currentTime + .95); }catch(x){} }

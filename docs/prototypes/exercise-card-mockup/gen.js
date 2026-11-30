@@ -172,10 +172,27 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 .sumgrid b{display:block;font-size:20px}.sumgrid small{color:var(--t-muted)}
 .sesdock{margin-top:6px}
 #ovSession #sesBody>.addexbig{visibility:visible!important}
+body.bs #sesStage{display:flex;flex-direction:column;height:calc(100dvh - 118px);min-height:560px;max-height:780px}
+body.bs #ovSession{flex:1 1 auto;min-height:0;display:flex}
+body.bs #ovSession #sesBody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:visible;padding:0;scroll-snap-type:none}
+body.bs #ovSession #sesBody>.exc{flex:0 1 auto;min-height:0;max-height:100%;display:flex;flex-direction:column;margin:0}
+body.bs #ovSession #sesBody>.exc>.setlist{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin-inline:-2px;padding-inline:2px}
+body.bs #sesPane2{flex:0 0 auto}
+body.bs #sesBody .rbk{border-radius:20px}
+#sesBody .rbk .sgo,#sesBody .rbt .sgo{fill:var(--t-rest)}
+#sesPane2 .sesdock{margin-inline:-8px;box-shadow:0 -12px 22px -14px color-mix(in srgb,var(--t-accent) 30%,transparent),0 8px 24px rgba(0,0,0,.28)}
+.pkfull{position:fixed;inset:0;z-index:40;background:var(--t-bg);display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));will-change:transform}
+.pkfull>*{max-width:430px;width:100%;margin-inline:auto}
+.pkhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;touch-action:none;cursor:grab;padding-bottom:6px}
+.pkhead h2{margin:0;text-align:center;font-size:var(--fs-title)}
+.mpback2{background:none;border:0;color:var(--t-text);width:44px;height:44px;display:grid;place-items:center;padding:0;cursor:pointer;margin-left:-8px}
+.pkbody{flex:1;min-height:0;overflow-y:auto}
+
 @media (prefers-reduced-motion:reduce){.pcknob,.rknob,.kgknob{transition:none}}
 `;
 const grab=(f,re,endRe)=>{const L=fs.readFileSync(R+f,'utf8').split('\n');const s=L.findIndex(l=>re.test(l));if(s<0)throw new Error('grab '+re);let e=s;if(endRe){e=L.findIndex((l,i)=>i>=s&&endRe.test(l));}return L.slice(s,e+1).join('\n')};
-const PORT=[grab('js/ui.js',/^const SEGP/,/^function setDigits/),grab('js/gym.js',/^const clk =/),grab('js/gym.js',/^const hourglass/,/;\s*$/),grab('js/gym.js',/^function restBracket/,/^}/),grab('js/gym.js',/^function restFit/,/^}/),grab('js/wire/10-workout.js',/^function restLoop/,/^  requestAnimationFrame\(restLoop\); }/),grab('js/wire/10-workout.js',/^function restKick/)].join('\n');
+const PORT0=[grab('js/ui.js',/^const SEGP/,/^function setDigits/),grab('js/gym.js',/^const clk =/),grab('js/gym.js',/^const hourglass/,/;\s*$/),grab('js/gym.js',/^function restBracket/,/^}/),grab('js/gym.js',/^function restFit/,/^}/),grab('js/wire/10-workout.js',/^function restLoop/,/^  requestAnimationFrame\(restLoop\); }/),grab('js/wire/10-workout.js',/^function restKick/)].join('\n');
+const PORT=PORT0.replace('const r = 12, a = 1.5','const r = 18.5, a = 1.5');
 const LIVE=fs.readFileSync(__dirname+'/live.js','utf8')+fs.readFileSync(__dirname+'/session.js','utf8').split('${PORT}').join(PORT);
 const js=`
 'use strict';
@@ -273,11 +290,11 @@ const out=`<title>Exercise Settings Mockup</title>
   <div class="cap2"><b>Live Preview</b><span>Tap an item to turn it off. Hold to see what it does. In Workout View everything works like the app: type or step kg and reps, tick sets, use the Half Reps, Negatives and RIR controls, add a set, end the exercise.</span></div>
   <div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true">Machine</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div>
   </div>
-  <div id="sesPane" hidden><div class="seshead3 sesh2"><h2 id="sesName">Push</h2></div><div class="sesctl"><button id="restLen" type="button" class="p17reset">Rest: 20 s</button><span class="muted2">Rest length for the demo. Tick a set to start the rest timer.</span></div></div>
+  <div id="sesStage"><div id="sesPane" hidden><div class="seshead3 sesh2"><h2 id="sesName">Push</h2></div><div class="sesctl"><button id="restLen" type="button" class="p17reset">Rest: 20 s</button><span class="muted2">Rest length for the demo. Tick a set to start the rest timer.</span></div></div>
   <div id="ovSession"><div id="sesBody" class="sp-on"></div></div>
   <div id="sesPane2" hidden><button class="swipetip" id="sesTip" type="button"><svg class="swarr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>Swipe For Next Exercise</span><svg class="swarr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="sesdock" id="sesDock"><div class="dkrow1"><span class="wclock"><span id="sesClock" class="segbox" role="img" aria-label="0:00"></span></span><div class="dkmid"><span class="dktitle" id="sesDkTitle"></span><div class="dkdots" id="sesDots"></div></div><button class="sescoach" id="sesCoach" type="button" aria-label="Gym Coach"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="22" height="16" rx="6"/><circle cx="12" cy="17" r="2.2"/><circle cx="20" cy="17" r="2.2"/><path d="M16 9V5M3 17v3M29 17v3"/></svg></button></div>
-      <div class="dkrow2"><button class="pillbtn danger" id="sesDiscard" type="button"><span>Discard</span></button><button class="pillbtn primary" id="sesFinish" type="button"><span>End Workout</span></button></div></div></div>
+      <div class="dkrow2"><button class="pillbtn danger" id="sesDiscard" type="button"><span>Discard</span></button><button class="pillbtn primary" id="sesFinish" type="button"><span>End Workout</span></button></div></div></div></div>
   <div class="p17stat" id="status" role="status" aria-live="polite"></div>
 </main>
 <script>${js}</script>`;
