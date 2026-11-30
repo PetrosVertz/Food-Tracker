@@ -211,9 +211,9 @@ section.page>header>:not(.left),section.page>header .left>:not(h1){position:rela
 body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section.page>header{z-index:auto;isolation:auto}
 /* Food Track: two buttons side by side */
 body.twofab .fab{margin:0!important;width:auto!important;min-width:0;padding-left:14px;padding-right:14px;font-size:16px}
-body.twofab #fab{left:calc(50% + 5px)!important;right:16px!important}
-body.twofab #fab2{left:16px!important;right:calc(50% + 5px)!important}
-@media(min-width:700px){body.twofab #fab{left:calc(50% + 5px)!important;right:calc(50% - 215px)!important} body.twofab #fab2{left:calc(50% - 215px)!important;right:calc(50% + 5px)!important}}
+body.twofab #fab{left:16px!important;right:calc(26px + var(--f2w,150px))!important}
+body.twofab #fab2{left:auto!important;right:16px!important}
+@media(min-width:700px){body.twofab #fab{left:calc(50% - 215px)!important;right:calc(50% - 205px + var(--f2w,150px))!important} body.twofab #fab2{left:auto!important;right:calc(50% - 215px)!important}}
 /* half body in the exercise picker */
 /* short pop-ups float in the middle */
 .overlay.measure .sheet{height:auto!important}
@@ -331,18 +331,20 @@ html.pwa .fab{top:calc(var(--appH,100vh) - 58px - max(6px, env(safe-area-inset-b
 .recOpts .opt small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.3}
 .recFace{display:inline-flex;flex:0 0 auto}
 /* Refinements #4 (change 9): Food Library rows, calmer */
-.frow .frhead{align-items:flex-start;min-height:0}
-.frow .fric{display:flex;align-items:center;gap:8px;min-width:0;color:var(--t-muted)}
-.frow .fric .cico{width:24px;height:24px;margin:0;vertical-align:0}
-.frow .fbrand{font-size:12px;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.frow .name{font-size:17px!important;font-weight:var(--w-med,500)!important;line-height:1.25;margin-top:4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.frow .frfoot{margin-top:4px;align-items:baseline;gap:8px}
-.frow .m.p,.frow .m.p b{color:var(--p)} .frow .m.c,.frow .m.c b{color:var(--c)} .frow .m.f,.frow .m.f b{color:var(--f)}
-.frow .fbasis{font-size:12px;color:var(--t-muted);white-space:nowrap;margin-left:auto}
-.frow .stock,.frow .stock.warn{background:none!important;border:0!important;padding:0!important;font-weight:400!important;font-size:12px!important;color:var(--t-muted)!important}
 
 /* beta profiler (Settings › User Profile (Beta)) */
 .betatxt{white-space:pre-wrap;word-break:break-word;font:13px/1.45 var(--font);color:var(--t-text);background:var(--t-card,rgba(127,127,127,.12));border-radius:14px;padding:12px;margin:8px 0 12px;max-height:46vh;overflow:auto}
 
 /* Coach chat: the button that shows the earlier (hidden) messages */
 .coachmore{display:block;margin:2px auto 14px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--t-accent-ink,var(--t-accent));font:600 13px/1.2 inherit;font-family:inherit}
+
+/* Refinement Patch 31 (#68, #36): shared scrolling title (js/ui.js mqHtml). Fits = fixed; overflows = slow scroll, driven by the Web Animations API */
+.mq{display:block;overflow:hidden;white-space:nowrap;min-width:0;max-width:100%}
+.mqi{display:inline-block;white-space:nowrap;will-change:auto}
+.mq.ov .mqi{will-change:transform}
+@media (prefers-reduced-motion: reduce){ .mq.ov{overflow-x:auto;scrollbar-width:none} .mq.ov::-webkit-scrollbar{display:none} }
+
+/* Refinement Patch 33 (#65): My Fridge + Foods pair swapped (Add on the left, Scan on the right); the Scan pill is the Food Coach pill's size (44 high, 14 px bold, content width) and sits on the Add button's centre line */
+body.twofab #fab2{height:44px;padding:0 var(--s4)!important;font-size:14px!important;font-weight:var(--w-bold)!important;width:max-content!important;display:inline-flex;align-items:center;gap:6px;margin:0 0 4px!important}
+html.pwa body.twofab #fab2{margin:4px 0 0!important}
+body.twofab #fab2 .fabic{display:inline-flex}

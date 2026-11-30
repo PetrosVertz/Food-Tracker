@@ -121,7 +121,7 @@ const S = {
  saveFail:['Could not save on this device','Δεν έγινε αποθήκευση στη συσκευή'], lightNA:['Light not available','Δεν υπάρχει φως'],
  // v1.4
  cancelled:['Cancelled','Ακυρώθηκε'], timedOut:['took too long','άργησε πολύ'],
- allBusy:['Every Gemini model is busy or out of free uses right now ({e}). Try again later, or use “Add my own recipe”.','Όλα τα μοντέλα Gemini είναι απασχολημένα ή τελείωσαν οι δωρεάν χρήσεις ({e}). Δοκίμασε αργότερα ή χρησιμοποίησε «Δική μου συνταγή».'],
+ allBusy:['The AI could not answer right now: it is busy, timed out, or out of uses ({e}). Try again later, or use “Add my own recipe”.','Η AI δεν μπόρεσε να απαντήσει τώρα: είναι απασχολημένη, έληξε ο χρόνος ή τελείωσαν οι χρήσεις ({e}). Δοκίμασε αργότερα ή χρησιμοποίησε «Δική μου συνταγή».'],
  keyBad:['The AI key was not accepted ({e}). Check it in Settings › AI.','Το κλειδί AI δεν έγινε δεκτό ({e}). Έλεγξέ το στις Ρυθμίσεις › AI.'],
  ownRecipe:['Add My Own Recipe','Δική μου συνταγή'], ownRecipeT:['Add my own recipe','Δική μου συνταγή'],
  ownRecipeSub:['Type it or paste it from anywhere (Claude, ChatGPT, a website). Amounts like “500 g mince” or “2 tbsp olive oil” are read automatically, no AI needed.','Γράψε ή επικόλλησέ τη από οπουδήποτε (Claude, ChatGPT, κάποιο site). Ποσότητες όπως «500 γρ. κιμάς» ή «2 κ.σ. ελαιόλαδο» διαβάζονται αυτόματα, χωρίς AI.'],
@@ -1379,3 +1379,35 @@ Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (every
 Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
   ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeW: ['Weekly', 'Εβδομαδιαία'], ghRangeA: ['All Time', 'Συνολικά'],
   ghNoSetsW: ['No sets done this week', 'Κανένα σετ αυτή την εβδομάδα'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });
+Object.assign(S, {   // Refinement Patch 39 (#43): the coaches change logged foods / the running workout when clearly asked (Undo on the card)
+  gciOpRange: ['Rep range: {b} (now {a})', 'Εύρος επαναλήψεων: {b} (τώρα {a})'],
+  gciOpRest: ['{n} for the sets still to do; the {a} done stay', '{n} για τα σετ που μένουν· τα {a} που έγιναν μένουν'],
+  gcaWhich: ['Which exercise?', 'Ποια άσκηση;'], gcaAgainQ: ['I just did that. Do it again?', 'Μόλις το έκανα. Να το ξανακάνω;'], gcaAgain: ['Do It Again', 'Ξανά'],
+  gcaNoEx: ['{q} is not in this workout, so nothing changed.', 'Το {q} δεν είναι σε αυτή την προπόνηση, οπότε δεν άλλαξε τίποτα.'],
+  gcaNoCur: ['No exercise is still open in this workout, so nothing changed.', 'Καμία άσκηση δεν είναι ανοιχτή σε αυτή την προπόνηση, οπότε δεν άλλαξε τίποτα.'],
+  gcaUnknown: ['I do not know an exercise called {q}, so nothing changed.', 'Δεν ξέρω άσκηση με το όνομα {q}, οπότε δεν άλλαξε τίποτα.'],
+  gcaHave: ['{q} is already in this workout.', 'Το {q} είναι ήδη σε αυτή την προπόνηση.'],
+  gcaBadReps: ['Reps need to be 1 to 50 (or a range like 8-12), so nothing changed.', 'Οι επαναλήψεις πρέπει να είναι 1 έως 50 (ή εύρος όπως 8-12), οπότε δεν άλλαξε τίποτα.'],
+  gcaBadSets: ['Sets need to be 1 to 10, so nothing changed.', 'Τα σετ πρέπει να είναι 1 έως 10, οπότε δεν άλλαξε τίποτα.'],
+  gcaSetsDone: ['{n} sets are already done, so it cannot go below {n}. Nothing changed.', 'Έχουν γίνει ήδη {n} σετ, οπότε δεν γίνεται λιγότερα από {n}. Δεν άλλαξε τίποτα.'],
+  gcaBadW: ['That weight does not look right (0 to 500 kg), so nothing changed.', 'Αυτό το βάρος δεν φαίνεται σωστό (0 έως 500 κιλά), οπότε δεν άλλαξε τίποτα.'],
+  gcaCant: ['That change does not fit this workout, so nothing changed.', 'Αυτή η αλλαγή δεν ταιριάζει σε αυτή την προπόνηση, οπότε δεν άλλαξε τίποτα.'],
+  gcaNoneLeft: ['All sets of {a} are done, so there is nothing left to swap. Add {b} as a new exercise?', 'Όλα τα σετ του {a} έγιναν, οπότε δεν μένει κάτι να αλλάξει. Να προστεθεί το {b} ως νέα άσκηση;'],
+  fceDel: ['Deleted', 'Διαγράφηκε'], fceChg: ['Changed', 'Άλλαξε'], fceThis: ['This One', 'Αυτό'],
+  fceWhich: ['You logged {n} more than once. Which one?', 'Έχεις καταγράψει {n} πάνω από μία φορά. Ποιο από όλα;'],
+  fceNone: ['I cannot find {n} in the foods logged for {d}, so nothing changed.', 'Δεν βρίσκω {n} στα φαγητά που καταγράφηκαν για {d}, οπότε δεν άλλαξε τίποτα.'],
+  fceQty: ['How much was it, in grams? Or say half. Nothing changed yet.', 'Πόσο ήταν, σε γραμμάρια; Ή πες μισό. Δεν άλλαξε τίποτα ακόμα.'],
+  fceUnit: ['{n} is logged in {u}, so tell me the amount in {u}. Nothing changed.', 'Το {n} είναι καταγραμμένο σε {u}, οπότε πες μου την ποσότητα σε {u}. Δεν άλλαξε τίποτα.'],
+  fceBad: ['That amount does not look right, so nothing changed.', 'Αυτή η ποσότητα δεν φαίνεται σωστή, οπότε δεν άλλαξε τίποτα.'],
+  fceStale: ['That food changed in the meantime, so nothing changed.', 'Αυτό το φαγητό άλλαξε στο μεταξύ, οπότε δεν άλλαξε τίποτα.'],
+  fceOff: ['I could not read that change right now, so nothing changed. Try: delete the coffee, I had half the rice, change the chicken to 150 g.', 'Δεν μπόρεσα να διαβάσω αυτή την αλλαγή τώρα, οπότε δεν άλλαξε τίποτα. Δοκίμασε: σβήσε τον καφέ, έφαγα το μισό ρύζι, άλλαξε το κοτόπουλο σε 150 γρ.'],
+  fceFromTo: ['{a} → {b}', '{a} → {b}'], fceToday: ['today', 'σήμερα'], fceYday: ['yesterday', 'χθες'], fceDay: ['this day', 'αυτή τη μέρα']
+});
+
+Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping Coach
+  totSaved: ['Total Saved Foods :', 'Σύνολο Αποθηκευμένων Τροφίμων :'],
+  coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
+  coachShopHi: ['Ask me what to buy: I know your fridge, your usual foods and your goals.', 'Ρώτα με τι να αγοράσεις: ξέρω το ψυγείο σου, τα συνηθισμένα σου τρόφιμα και τους στόχους σου.'] });
+Object.assign(S, {   // Create a Workout: Add chooser + name asked at Save
+  tnAdd: ['Add', 'Προσθήκη'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
+  tnNameT: ['Name This Workout', 'Όνομα Προπόνησης'], tnNoSaved: ['No saved workouts yet.', 'Δεν υπάρχουν αποθηκευμένες προπονήσεις ακόμα.'] });

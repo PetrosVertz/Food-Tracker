@@ -259,5 +259,20 @@ const pct = n => Math.round(n / ext.items * 1000) / 10;
   .forEach(([m, d, tk]) => { const w = F.when(m); w.day === d && w.takeaway === tk ? ok() : fail(`when "${m}": ${JSON.stringify(w)}`); });
 [['how are you doing today', false], ['τι κάνεις;', false], ['250γ ρύζι', true], ['a slice of bread', true], ['δύο αυγά', true]]
   .forEach(([m, a]) => F.hasAmount(m) === a ? ok() : fail(`hasAmount "${m}" = ${F.hasAmount(m)}`));
+// ---- Refinement Patch 39 (#43): a clear change to foods already logged (no AI). [message, op, what, extra] ; null = not a change ----
+[['I had half the rice', 'scale', 'rice', { x: .5 }], ['I only had half of the chicken breast.', 'scale', 'chicken breast', { x: .5 }], ['halve the pasta', 'scale', 'pasta', { x: .5 }],
+ ['the souvlaki was half', 'scale', 'souvlaki', { x: .5 }], ['έφαγα το μισό ρύζι', 'scale', 'ρυζι', { x: .5 }], ['delete the coffee', 'delete', 'coffee', {}],
+ ['remove the second coffee from my log', 'delete', 'coffee', { nth: 2 }], ['Actually, delete the last coffee', 'delete', 'coffee', { nth: -1 }], ["delete yesterday's coffee", 'delete', 'coffee', { yday: true }],
+ ["I didn't eat the protein bar", 'delete', 'protein bar', {}], ['σβήσε τον καφέ', 'delete', 'καφε', {}], ['δεν έφαγα την μπάρα', 'delete', 'μπαρα', {}],
+ ['change the chicken to 150g', 'set', 'chicken', { qty: 150, unit: 'g' }], ['the rice was 150 g, not 250', 'set', 'rice', { qty: 150, unit: 'g' }], ['άλλαξε το κοτόπουλο σε 150 γρ', 'set', 'κοτοπουλο', { qty: 150, unit: 'g' }],
+ ['change the eggs to 2', 'set', 'eggs', { qty: 2, unit: null }],
+ ['I had half an avocado', null], ['μισό αβοκάντο', null], ['should I delete the coffee?', null], ['200g chicken and rice', null], ['how much protein today', null]]
+  .forEach(([m, op, what, x]) => { const g = F.edit(m); const good = op === null ? g === null : g && g.op === op && g.what === what && Object.entries(x).every(([k, v]) => g[k] === v);
+    good ? ok() : fail(`edit "${m}": ${JSON.stringify(g)}`); });
+[['I had half the rice', true], ['delete the coffee', true], ['please correct the chicken, it was smaller', true], ['I had half an avocado', false], ['what should I eat?', false]]
+  .forEach(([m, w]) => F.edity(m) === w ? ok() : fail(`edity "${m}" = ${F.edity(m)}`));
+{ const rows = [{ name: 'Coffee' }, { name: 'Cooked White Rice' }, { name: 'Coffee' }, { name: 'Chicken Breast' }, { name: 'Chicken Soup With Rice And Vegetables' }];
+  [['coffee', [0, 2]], ['rice', [1]], ['chicken breast', [3]], ['chicken', [3]], ['pizza', []], ['the food', []]]
+    .forEach(([w, want]) => eq(F.pick(w, rows), want) ? ok() : fail(`pick "${w}": ${JSON.stringify(F.pick(w, rows))}, want ${JSON.stringify(want)}`)); }
 console.log(`food coach: ${pass} ok, ${fails} failed · extraction ${pct(ext.names)} % names, ${pct(ext.qty)} % quantities over ${ext.items} foods in ${P.length} messages · built-in kcal error vs reference ${(errSum / errN * 100).toFixed(1)} % (n=${errN})`);
 process.exit(fails ? 1 : 0);

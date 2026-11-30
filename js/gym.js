@@ -668,7 +668,7 @@ function renderRecovery(){
     <p class="hint">${t('recHint2')}</p>`;
   clearInterval(REC_T); REC_T = sore.length ? setInterval(recTick, 60000) : 0;
 }
-const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${esc(recName(g, v))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
+const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${mqHtml(esc(recName(g, v)))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
   <span class="rth">${gymIco('clock', 16, 2)}<b>${v.hours}</b><small>${t('recHrs')}</small></span></div>`;
 // one insight at most; a tip shown on each of the last 3 days steps aside for a day (device memory, ui.recIns)
 function recInsight(r){
@@ -1181,7 +1181,6 @@ function openTpl(x, type){
   TP = x ? JSON.parse(JSON.stringify(x)) : { id: null, name: type ? typeLabel_(type) : '', type: type || 'full', exercises: [] };
   $('tpTitle').textContent = x && x.id ? t('editWorkout') : t('newWorkout'); $('tpName').value = TP.name; setSeg('#tpType', TP.type); $('tpType').classList.add('hide');
   $('tpDel').classList.toggle('hide', !(x && x.id)); drawTpl(); open('ovTpl');   // 0.7.4.3: a Gym Coach workout opens here unsaved (no id)
-  if(!x && !type) setTimeout(() => $('tpName').focus(), 150);
 }
 
 // the workout type is worked out from its exercises
@@ -1862,7 +1861,7 @@ function gcShow(r, ch, text){
   if(w){ const { W, list } = gcWorkoutCards(w.tpl, w.base), cs = ch.cards(list);   // the chat keeps copies: edit those
     W.head = cs[0]; W.all = cs.slice(1, -1); W.foot = cs[cs.length - 1]; }
   if(m) ch.cards([gcMachineCard(m)]);
-  if(op) ch.cards([gcChangeCard(op, op.why)]);
+  if(op){ if(GymIntel.directive(text)) gcOrder(op, ch, text, op.why); else ch.cards([gcChangeCard(op, op.why)]); }   // Patch 39 (Q34): asked clearly → done now, with Undo
   gcStyleAfter(r, ch, text);
 }
 // Refinement Patch 36 (#22): the training style (Intensity) and Rep Range cards show with a chat's first answer only until the user has set them
@@ -1903,7 +1902,9 @@ function gymPrefDrift(){
       if(to !== rr) return { kind: 'reps', from: rr, to, n: last.length, sig: `reps:${rr}>${to}` }; } }
   return null;
 }
-async function gymCoachSend(text, ch, img){ ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook')); gcShow(await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'), ch, text); }
+async function gymCoachSend(text, ch, img){
+  if(active && !img && text && typeof GymIntel !== 'undefined'){ const c = GymIntel.command(text, active); if(c){ gcCommand(c, ch, text); return; } }   // Patch 39: a clear instruction, read on the phone
+  ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook')); gcShow(await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'), ch, text); }
 // Gym Coach intelligence: the one AI request for this message. If it fails (offline, no key, every model busy), a question the app can answer
 // from your own log (next weight, what's next) still gets a plain answer; otherwise the usual "couldn't answer" line.
 async function gcAsk(ch, prompt, img, text, mode){
@@ -1920,7 +1921,7 @@ function gcActive(){
 const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment) {"name": the machine\'s usual name, "exercise": the exact English name from the exercise list that this machine is used for (the main one), or null, "how": one or two sentences on how the machine works (what moves, what to adjust), "steps": 3 to 5 short steps to do the exercise, "mistakes": 2 to 4 short common mistakes}';
 // Gym Coach intelligence: a proposed change to the running workout is data, never an action. The app checks it (GymIntel.proposal: the exercise
 // must be in this workout, numbers in range, a swap must exist in the library) and shows it as a card; only Apply changes the workout (with Undo).
-const GC_CHANGE = '"change": null, or (only when you propose one concrete change to the running workout; if they agree to something you proposed earlier, propose it again here so they can apply it) {"type": "weight"|"reps"|"sets"|"swap"|"add", "exercise": the English name of an exercise in this workout (not for add), "w": kg for the sets still to do (weight), "r": reps for the sets still to do (reps), "n": total working sets (sets), "to": English name of the new exercise (swap, add), "why": a few words}';
+const GC_CHANGE = '"change": null, or (only when you propose one concrete change to the running workout, or they clearly tell you to make one: then exactly that change; if they agree to something you proposed earlier, propose it again here so they can apply it) {"type": "weight"|"reps"|"range"|"sets"|"swap"|"add", "exercise": the English name of an exercise in this workout (not for add), "w": kg for the sets still to do (weight), "r": reps for the sets still to do (reps), "reps": the new rep range like "6-8" (range), "n": total working sets (sets), "to": English name of the new exercise (swap, add), "why": a few words}. Never say in "reply" that a change is done: the app checks it, makes it and shows the result. Only sets still to do can change; finished sets and past workouts never';
 // the card for a checked change: what changes, why, Apply (with Undo) or Not Now. Both answers are remembered (GymIntel.said) so a declined idea is not pushed again.
 function gcChangeCard(op, why, key){
   const rec = GymIntel.said(key || `${active ? active.id : ''}:${op.type}:${op.exId}`, `${op.type} ${gcEx(op.exId)}${op.w != null ? ' ' + op.w + ' kg' : op.r != null ? ' ' + op.r + ' reps' : op.n != null ? ' ' + op.n + ' sets' : op.to ? ' to ' + gcEx(op.to) : ''}`), wid = active && active.id;
@@ -1934,6 +1935,51 @@ function gcChangeCard(op, why, key){
         ch.update(cd, { done: t('gciApplied'), undo(){ if(active && active.id === wid){ undo(); saveG('act'); renderSession(); } GymIntel.outcome(rec, 'undo'); } }); } },
       { label: t('gciNotNow'), run(cd, ch){ if(cd.done) return; GymIntel.outcome(rec, 'no'); ch.update(cd, { done: t('gciKept') }); } } ] };
   return card;
+}
+// ---- Refinement Patch 39 (#43): the athlete tells the Gym Coach to change the running workout ----
+// Q34: a clear instruction (read on the phone by GymIntel.command, or the AI's "change" when the message is an instruction: GymIntel.directive)
+// is done at once through the same checks (proposal → applyOp) and shown as a done card with Undo. Only sets still to do and the exercise's plan
+// change; finished sets and saved workouts never. Unclear exercise → one question with buttons; impossible → says why, nothing changes.
+// Q35: a swap after done sets keeps them on the old exercise and moves only the sets still to do (applyOp); nothing left → asks to add instead.
+// The same instruction again within 10 minutes asks first (no double change from a repeated message).
+const GC_DID = { key: '', at: 0 };
+const gcDidKey = text => `${active ? active.id : ''}|${norm(text)}`;
+const gcAgain = text => GC_DID.key === gcDidKey(text) && Date.now() - GC_DID.at < 6e5;
+// do it and turn the card into the result (done + Undo); a card tapped later checks again that it still fits this same workout
+function gcDoIn(card, ch, op, text){
+  if(!active || active.id !== op.wid || !GymIntel.stillFits(op, active)){ ch.update(card, { done: t('gciStale') }); return false; }
+  const wid = active.id, sub = GymIntel.describe(op, active), u = GymIntel.applyOp(op, active);
+  if(!u){ ch.update(card, { done: t('gcaCant') }); return false; }
+  saveG('act'); renderSession(); GC_DID.key = gcDidKey(text); GC_DID.at = Date.now();   // saved before the card says so
+  ch.update(card, { title: exName(op.exId), sub, done: t('gciApplied'), undo(){ if(active && active.id === wid){ u(); saveG('act'); renderSession(); } } });
+  return true;
+}
+const gcNo = () => ({ label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } });
+function gcOrder(op, ch, text, why){
+  op.wid = active && active.id;
+  if(op.type === 'swap' && op.none){ const add = GymIntel.proposal({ type: 'add', to: exById(op.to).en }, active);
+    ch.say(t('gcaNoneLeft', { a: exName(op.exId), b: exName(op.to) }));
+    if(add){ add.wid = op.wid; ch.cards([{ title: exName(op.to), sub: GymIntel.describe(add, active), actions: [{ label: t('gcAddWk'), primary: true, run(cd, c2){ if(!cd.done) gcDoIn(cd, c2, add, text); } }, gcNo()] }]); }
+    return; }
+  const card = { title: exName(op.exId), sub: GymIntel.describe(op, active), body: why ? `<p class="gchow">${esc(why)}</p>` : '' };
+  if(gcAgain(text)){ ch.say(t('gcaAgainQ')); ch.cards([{ ...card, actions: [{ label: t('gcaAgain'), primary: true, run(cd, c2){ if(!cd.done) gcDoIn(cd, c2, op, text); } }, gcNo()] }]); return; }
+  const [c] = ch.cards([card]); gcDoIn(c, ch, op, text);
+}
+// GymIntel.command's answer: an error (said, nothing changes), a question (which exercise: one button each), or a change
+function gcCommand(c, ch, text){
+  if(c.error){ ch.say(t({ none: c.q ? 'gcaNoEx' : 'gcaNoCur', unknown: 'gcaUnknown', have: 'gcaHave', reps: 'gcaBadReps', sets: 'gcaBadSets', setsDone: 'gcaSetsDone', weight: 'gcaBadW' }[c.error] || 'gcaCant', { q: c.q || '', n: c.n })); return; }
+  const opOf = (raw, xi) => { const x = active.exercises[xi]; if(!x) return null; let r = { ...raw, exercise: exById(x.exId).en };
+      if(r.type === 'sets' && r.n == null) r.n = x.sets.filter(isMainSet).length + (r.delta || 0);
+      const op = GymIntel.proposal(r, active); if(op && op.xi != null && op.exId === x.exId) op.xi = xi; return op; };
+  if(c.ask){ const wid = active.id; ch.say(t('gcaWhich'));
+    ch.cards([{ title: t('gcaWhich'), actions: [...c.xs.map(xi => ({ label: exName(active.exercises[xi].exId), run(cd, c2){ if(cd.done) return;
+      if(!active || active.id !== wid){ c2.update(cd, { done: t('gciStale') }); return; }
+      const op = opOf(c.raw, xi); if(!op){ c2.update(cd, { done: t('gcaCant') }); return; }
+      if(op.type === 'swap' && op.none){ c2.update(cd, { done: exName(op.exId) }); gcOrder(op, c2, text); return; }
+      op.wid = wid; gcDoIn(cd, c2, op, text); } })), gcNo()] }]);
+    return; }
+  const op = GymIntel.proposal(c.raw, active); if(!op){ ch.say(t('gcaCant')); return; }
+  gcOrder(op, ch, text, '');
 }
 const gcList = (a, n) => (Array.isArray(a) ? a : []).map(s => String(s || '').trim()).filter(Boolean).slice(0, n);
 // a first-time weight: your history on this exercise, else the app's estimate from your other lifts (estimateNew)

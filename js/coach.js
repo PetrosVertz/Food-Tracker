@@ -337,7 +337,8 @@ Return ONLY JSON: {"reply": string}`, img);
   function init(){
     pills(); const mo = new MutationObserver(pillSync);
     mo.observe($('fab'), { attributes: true, attributeFilter: ['class', 'data-action'], childList: true, characterData: true, subtree: true });
-    addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target setTimeout(pillSync, 300);
+    addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target
+    pillSync(); setTimeout(pillSync, 300);   // first open: place the pill now and again once fonts and the main button have settled (pillsBoot in ui.js waits for this)
     $('coachBack').innerHTML = BACK_SVG;
     $('coachBack').addEventListener('click', () => minimize());
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });
