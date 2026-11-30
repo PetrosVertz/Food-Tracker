@@ -964,7 +964,7 @@ const mqHtml = (inner, cls) => `<span class="mq${cls ? ' ' + cls : ''}"><span cl
 const MQ = { io: null, mo: null, anim: new WeakMap(), raf: 0 };
 function mqReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 function mqFit(el){   // measure one title and (re)start its animation
-  const a = MQ.anim.get(el); if(a){ a.cancel(); MQ.anim.delete(el); }
+  const a = MQ.anim.get(el); if(a){ a.cancel(); MQ.anim.delete(el); } if(el._mqf){ el._mqf.cancel(); el._mqf = null; }
   const i = el.firstElementChild; if(!i || !el.clientWidth) return;
   const d = Math.ceil(i.scrollWidth - el.clientWidth); el.classList.toggle('ov', d > 2);
   if(d <= 2 || mqReduced() || !i.animate) return;
@@ -972,12 +972,16 @@ function mqFit(el){   // measure one title and (re)start its animation
   const an = i.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: 2000 / T, easing: 'ease-in-out' },
     { transform: `translateX(-${d}px)`, offset: (2000 + move) / T }, { transform: `translateX(-${d}px)`, offset: (2000 + move + 1500) / T, easing: 'ease-in-out' },
     { transform: 'translateX(0)', offset: 1 }], { duration: T, iterations: Infinity });
+  // opt-in (class mqfade, the exercise card title, owner note C4): the edge fade exists only on a side that has hidden text, moving in step with the scroll
+  if(el.classList.contains('mqfade')){ const F = 22, k = (fl, fr, o, e) => ({ '--fl': fl + 'px', '--fr': fr + 'px', offset: o, ...(e ? { easing: e } : {}) });
+    try { el._mqf = el.animate([k(0, F, 0), k(0, F, 2000 / T, 'ease-in-out'), k(F, 0, (2000 + move) / T), k(F, 0, (2000 + move + 1500) / T, 'ease-in-out'), k(0, F, 1)], { duration: T, iterations: Infinity }); } catch(e){ el._mqf = null; }
+    if(el._mqf && !el.dataset.mqOn) el._mqf.pause(); }
   MQ.anim.set(el, an); if(!el.dataset.mqOn) an.pause(); }
 function mqInit(){
   if(MQ.io || !window.IntersectionObserver) return;
   MQ.io = new IntersectionObserver(es => es.forEach(e => { const el = e.target;
-    if(e.isIntersecting){ el.dataset.mqOn = '1'; if(!el.dataset.mqFit){ el.dataset.mqFit = '1'; mqFit(el); } const a = MQ.anim.get(el); if(a) a.play(); }
-    else { delete el.dataset.mqOn; const a = MQ.anim.get(el); if(a) a.pause(); } }), { threshold: 0.01 });
+    if(e.isIntersecting){ el.dataset.mqOn = '1'; if(!el.dataset.mqFit){ el.dataset.mqFit = '1'; mqFit(el); } const a = MQ.anim.get(el); if(a) a.play(); if(el._mqf) el._mqf.play(); }
+    else { delete el.dataset.mqOn; const a = MQ.anim.get(el); if(a) a.pause(); if(el._mqf) el._mqf.pause(); } }), { threshold: 0.01 });
   const scan = () => { MQ.raf = 0; document.querySelectorAll('.mq:not([data-mq])').forEach(el => { el.dataset.mq = '1'; MQ.io.observe(el); }); };
   MQ.mo = new MutationObserver(() => { if(!MQ.raf) MQ.raf = requestAnimationFrame(scan); }); MQ.mo.observe(document.body, { childList: true, subtree: true }); scan();
   // width changes (rotate, resize, text size, language) → measure again, only for titles on screen

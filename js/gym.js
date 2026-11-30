@@ -314,7 +314,7 @@ function tickSet(x, s, row, xi, si, fromHold){
     s.done = false; if(s.pr === 't' || s.pr === 'd') active.prs = active.prs.filter(p => !(p.exId === x.exId && p.kind === s.pr)); s.pr = null; delete s.at; if(x.volPR && exVolBasis(x.exId, x.sets, x.cv) <= bestVolBefore(x.exId)){ x.volPR = false; active.prs = active.prs.filter(p => !(p.exId === x.exId && p.kind === 'v')); } saveG('act'); renderSession(); return; }
   const wi = row.querySelector('[data-w]'), ri = row.querySelector('[data-r]'), card = isCardio(x.exId);
   if(atOn(x) && s.type !== 'W') s.r = '1';   // attempt mode: a ticked set is a single
-  if(s.w === '' && wi.placeholder && !isNaN(+wi.placeholder)) s.w = wi.placeholder; if(s.r === '' && ri && ri.placeholder && !isNaN(+ri.placeholder)) s.r = ri.placeholder;
+  if(s.w === '' && wi.placeholder && !wi.dataset.zero && !isNaN(+wi.placeholder)) s.w = wi.placeholder; if(s.r === '' && ri && ri.placeholder && !ri.dataset.zero && !isNaN(+ri.placeholder)) s.r = ri.placeholder;
   if(s.r === '' || (!card && s.w === '' && !gymBwDash(x.exId))){ toast(t(card ? 'needCardio' : 'needSetVals')); (s.w === '' && !card ? wi : ri).focus(); return; }
   if(s.w === '') s.w = '0';
   if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst')); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
@@ -1067,6 +1067,8 @@ function drawExSet(){
     : EXS_SEC === 'alerts' ? row('warnSore', 'exsWarn', 'exsWarnS') + row('tips', 'exsTips', 'exsTipsS') + row('sound', 'exsSound', 'exsSoundS')
     : `<div class="exsrow exsoon" aria-disabled="true"><div><b>${t('exsMachT')}</b><small>${t('exsMachS')}</small><small class="exsall">${t('carSoon')}</small></div><button class="switch" type="button" role="switch" aria-checked="false" aria-disabled="true" disabled aria-label="${t('exsMachT')}"><i></i></button></div>`); }
 
+// an input's width follows its text (CSS field-sizing: content; the size attribute is the fallback where that is missing, e.g. older Safari)
+const inSize = (v, ph) => Math.max(1, String(v || ph || '').length);
 function cardHtml(x, i){
   const ex = exById(x.exId), card = isCardio(x.exId), sc = x.ss ? ssColor(active.exercises, x.ss) : null;
   const hold = isHold(x.exId), doneN = x.sets.filter(s => s.done && isMainSet(s)).length, fresh = !x.ended && !x.sets.some(s => s.done);
@@ -1076,12 +1078,17 @@ function cardHtml(x, i){
   const uniPill = card || (!Lat.canPair(x.exId, ex) && !x.uni) || !gOn('uniPill', x.exId) ? '' : `<button class="pill2 uni ${x.uni ? 'on' : ''}" data-uni aria-pressed="${!!x.uni}" aria-label="${t('uniT')}">L | R</button>`;
   const sore = !card && gOn('warnSore', x.exId) ? exSore(x.exId) : null;
   // 0.7.10: the top row of the card: on the left the rank badge, then the sore-muscle warning (each only if switched on); the gear stays top right. The title gets the full width below
-  const rk = tf && tf.label && gOn('rank'), na = !rk && tf && tf.na && gOn('rank'), head = `<div class="extop${rk || na || sore ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : ''}${sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : ''}</span><button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead">${atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : ''}<span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${esc(exName(ex))}</b></span>
+  // exercise card redesign (owner notes C, H6, H7): rank plate top left, gear top right, the Attempt trophy and the sore warning centred between them; the title sits right under that row and scrolls when long
+  const rk = tf && tf.label && gOn('rank'), na = !rk && tf && tf.na && gOn('rank');
+  const soreB = sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
+  const attB = atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : '';
+  const head = `<div class="extop${rk || na ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : ''}</span><button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead"><div class="topmid">${attB}${soreB}</div><span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
       ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span></small>
       <div class="expills">${uniPill}${gOn('formPill', x.exId) ? `<button class="pill2" data-demo>${ICO_EYE}${t('formPill')}</button>` : ''}${card || !gOn('swapPill', x.exId) ? '' : `<button class="pill2" data-swap>${ICO_SWAP}${t('swapPill')}</button>`}</div></div></div>`;
   // 0.6.9: a suggestion line only on an exercise you're doing for the first time ("last time / try" is gone; the grey hints in the boxes stay)
-  let info = '';
-  if(gOn('tips') && !x.ended && sug && sug.est && !x.sets.some(s => s.done)) info = t('estNew', { w: fmt(sug.w), r: sug.r });
+  // tip pill colour (owner H6.4, H22): 'progress' = theme colour, 'recover' = warning red, 'plain' = grey; the first-time estimate is a plain tip
+  let info = '', infoKind = 'plain';
+  if(gOn('tips') && !x.ended && sug && sug.est && !x.sets.some(s => s.done)) { info = t('estNew', { w: fmt(sug.w), r: sug.r }); infoKind = sug.kind || 'plain'; }
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
   if(lastDone > 0 && x.sets[lastDone].side === 'R' && x.sets[lastDone - 1].side === 'L') lastDone--;
@@ -1090,8 +1097,10 @@ function cardHtml(x, i){
     if(isMainSet(s)) n++;
     let ph = card ? {} : { ...drafts[j].ph };
     if(gymBwDash(x.exId) && !(+ph.w > 0)) ph = { ...ph, w: '–' };   // bodyweight: your weight is counted for you; type only extra (belt) or assistance
-    const box = k => `<div class="gymsbox"><button data-step="${k}" data-d="-1" aria-label="${t('gMinusL')}">−</button><input data-${k} inputmode="${k === 'w' ? 'decimal' : 'numeric'}" value="${s[k]}" placeholder="${ph[k] ?? (k === 'w' ? (card ? 'km' : t('kgLbl')) : (card ? 'min' : hold ? t('secLbl') : t('repsLbl')))}" aria-label="${k === 'w' ? t('kgLbl') : hold ? t('secLbl') : t('repsLbl')}"><button data-step="${k}" data-d="1" aria-label="${t('gPlusL')}">+</button></div>`;
-    const ty = s.drop ? 'D' : s.type, base = s.drop ? (s.fd ? 'FD' : 'D') : ty === 'N' ? n : ty, lbl = s.side ? `${base}/${s.side}` : base;
+    // owner H13 / H15 / C4: the unit lives inside the box ("60 Kg", "8 Reps"); only the number is slanted; plus / minus are line icons in full colour
+    const box = k => { const un = k === 'w' ? t('kgLbl') : hold ? t('secLbl') : t('repsLbl'), pv = String(ph[k] ?? '0'), z = ph[k] == null;   // owner: an exercise never done shows a grey 0 Kg / 0 Reps (display only: data-zero keeps it from being saved or stepped from)
+      return `<div class="gymsbox"><button data-step="${k}" data-d="-1" aria-label="${t('gMinusL')}">${svgIcon('minus', 13, 2.6)}</button><span class="fld"><input data-${k} inputmode="${k === 'w' ? 'decimal' : 'numeric'}" value="${s[k]}" placeholder="${esc(pv)}"${z ? ' data-zero="1"' : ''} size="${inSize(s[k], pv)}" aria-label="${un}"><em class="un" aria-hidden="true">${un}</em></span><button data-step="${k}" data-d="1" aria-label="${t('gPlusL')}">${svgIcon('plus', 13, 2.6)}</button></div>`; };
+    const ty = s.drop ? 'D' : s.type, base = s.drop ? (s.fd ? 'FD' : 'D') : ty === 'N' ? n : ty, lbl = s.side ? `${base}<span class="sd">${s.side}</span>` : base;
     const lastDrop = !hideM('D', x.exId) && s.drop && !(x.sets[j + 1] && x.sets[j + 1].drop) && !x.ended;
     const restHere = REST && REST.xi === i && REST.si === j, holdOn = HOLDRUN && HOLDRUN.xi === i ? HOLDRUN.si : -1;
     if(card) return cardioRow(x, s, j) + (restHere ? restBracket() : '');
@@ -1107,8 +1116,8 @@ function cardHtml(x, i){
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${jointOn(x) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}
-    ${info ? `<div class="exinfo">${info}</div>` : ''}
-    <div class="setlist" data-sl="${i}">${cvChip(x)}${x.sets.length && !card ? `<div class="sethead${atOn(x) ? ' attset' : ''}"><span>${t('setLbl')}</span>${x.cv && Lat.options(x).length ? `<button type="button" class="kgh" data-cv aria-label="${esc(t('cvT'))}">${t('kgLbl')}${svgIcon('chevD', 10, 2.6)}</button>` : `<span>${t('kgLbl')}</span>`}${atOn(x) ? '' : `<span>${card ? t('minLbl') : hold ? t('secLbl') : t('repsLbl')}</span>`}<span></span></div>` : ''}
+    ${info ? `<div class="exinfo tippill tk-${infoKind}">${info}</div>` : ''}
+    <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
     ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span><button class="linkbtn" data-reopen>${t('reopenEx')}</button></div>`
       : `<div class="exfoot">${card ? '' : `<button class="newset" data-addset>${t('newSetPill')}</button>`}<button class="endex2" data-endex>${t('endExPill')}</button></div>`}</div>`;
@@ -1116,7 +1125,9 @@ function cardHtml(x, i){
 
 // the load convention beside the weight: what the typed number means (per hand, total of both bells, bar, stack) and whether reps are counted per side
 function cvText(cv, rows){ if(!cv) return ''; const k = Lat.labelKey(cv, rows); if(!k) return ''; return t(k) + (!rows && cv.rp === 'side' ? ' · ' + t('cvRepsSide') : !rows && cv.rp === 'both' && cv.n === 2 && (cv.l === 'hand' || cv.l === 'total') ? ' · ' + t('cvRepsBoth') : ''); }
-function cvChip(x){ if(isCardio(x.exId) || !x.cv || !x.sets.length || !(x.cv.ask && !x.uni)) return ''; const txt = t('cvPick');
+function cvChip(x){ if(isCardio(x.exId) || !x.cv || !x.sets.length) return '';
+  if(!(x.cv.ask && !x.uni)){ const txt = cvText(x.cv, !!x.uni); return txt && Lat.options(x).length ? `<button type="button" class="cvchip" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : ''; }
+  const txt = t('cvPick');
   return Lat.options(x).length ? `<button type="button" class="cvchip need" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static"><span>${t('kgLbl')} · ${esc(txt)}</span></div>`; }
 function openCv(xi, fromTick){ const x = active && active.exercises[xi]; if(!x || !x.cv) return; const opts = Lat.options(x), locked = x.sets.some(z => z.done) && !x.cv.ask; /* a first choice still pending can be made even after Left / Right rows were finished */
   $('cvT').textContent = t('cvT'); $('cvSub').textContent = locked ? t('cvLocked') : exName(x.exId);
@@ -1131,7 +1142,7 @@ function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX
 // typing in the Left row fills the Right row that has not been touched by hand, visibly and as you type; editing Right by hand ends that field's mirroring
 function latEdited(x, j, k){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; if(s.side === 'R'){ s['t' + k] = true; return; }
   const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip || o['t' + k]) return; o[k] = s[k];
-  const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el) el.value = s[k]; }
+  const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00
 function restBracket(){

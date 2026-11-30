@@ -1123,3 +1123,57 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* editor: the remove (X) on each exercise is a plain icon, no pill behind it */
 .tpcard .tph .tprm{background:none!important;border:0!important;box-shadow:none!important;width:32px;height:32px;padding:0;color:var(--t-muted)!important;display:inline-flex;align-items:center;justify-content:center}
 #tnChoose .btn{display:block;width:100%}
+
+/* ===== Exercise card redesign, phase 1: layout and look (owner notes C, C4, H3, H6, H13, H15, H18, H20; mockup docs/handoff-package/mockups/) =====
+   Measured in the mockup at 390 x 844: card side padding 16; rows 30px | 1fr | 1fr | 48px with 8px gaps; set number and tick 17px from the card edges;
+   rank plate and gear inset 9px; Attempt + sore warning centred above the title; units inside the boxes; no Set / Kg / Reps header. */
+#sesBody .exc{padding:10px 16px 16px}
+#sesBody .exc>.extop{position:absolute;top:9px;left:9px;right:9px;height:50px;margin:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:2}
+#sesBody .exc>.extop>*{pointer-events:auto}
+#sesBody .exc>.extop .extier{margin:0}
+#sesBody .exc>.extop .extier:empty{display:flex}
+#sesBody .exc>.extop .exgear{margin:0 0 0 auto}
+#sesBody .extop .tierbadge{width:50px;height:50px}
+#sesBody .extop .rankic{width:46px;height:46px}
+#sesBody .exc .topmid{display:flex;justify-content:center;align-items:center;gap:6px;height:44px;margin:0 auto}
+#sesBody .exc .topmid .attbtn,#sesBody .exc .topmid .sorewarn{margin:0;width:38px;height:38px}
+#sesBody .exc .exhead{gap:var(--s1);margin-bottom:0}
+#sesBody .exc .exnrow{width:100%;padding:0 2px;min-width:0}
+#sesBody .exc .exname{display:block;min-width:0;max-width:100%;margin-bottom:0;white-space:nowrap}
+#sesBody .exc .exname .mq{max-width:100%}
+/* tip pill: one small rounded pill; grey = ordinary suggestion, theme colour = ready to progress, red = recover / injury risk */
+#sesBody .exinfo.tippill{display:flex;width:fit-content;max-width:100%;margin:4px auto 2px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.4;text-align:center}
+#sesBody .tippill.tk-plain{background:var(--t-card2);border:1px solid var(--t-line);color:var(--t-muted)}
+#sesBody .tippill.tk-progress{--tc:var(--t-accent);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .tippill.tk-recover{--tc:var(--t-fail,#e5484d);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
+/* rows: 30px set number column, 48px tick, 8px gaps, symmetric 17px edges */
+#sesBody .exc .setrow,#sesBody .exc.unib .setrow,#sesBody .exc .setx,#sesBody .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 48px!important;gap:var(--s2)!important}
+#sesBody .exc .setrow.attset{grid-template-columns:30px minmax(0,1fr) 48px!important}
+#sesBody .exc .setrow>*{min-width:0}
+#sesBody .exc .setrow .snum,#sesBody .exc .setrow.pair .snum{justify-self:start;width:auto;min-width:30px;padding:0 2px;font-size:15px;white-space:nowrap}
+#sesBody .setrow .snum .sd{font-style:normal;font-size:inherit;font-weight:800;color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
+#sesBody .setrow.done .snum .sd{color:inherit}
+#sesBody .exc .sok{width:100%;border-radius:var(--r-input)}
+#sesBody .exc.unib .setrow.lmerge .sok{width:100%;border-radius:var(--r-input)}
+#sesBody .exc.unib .setrow.lmerge .sok svg{width:22px;height:22px}
+/* kg / reps boxes: opaque; number then unit; only the number slanted; plus / minus line icons in full colour */
+#sesBody .gymsbox{background:var(--t-card2)}
+#sesBody .setrow .gymsbox button{flex:0 0 28px;display:grid;place-items:center;opacity:1;color:var(--t-text);font-size:0;line-height:0}
+#sesBody .setrow .gymsbox button svg{display:block}
+#sesBody .setrow.done .gymsbox button{color:var(--t-done)}
+#sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px;overflow:hidden}
+#sesBody .gymsbox .fld input{flex:none;width:auto;field-sizing:content;min-width:1ch;max-width:100%;height:auto;text-align:center;color:var(--t-muted)}
+#sesBody .gymsbox .fld input:not(:placeholder-shown){color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .setrow.done .gymsbox .fld input{color:var(--t-done)}
+#sesBody .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1;flex:none}
+#sesBody .setrow.done .gymsbox .un{color:color-mix(in srgb,var(--t-done) 65%,var(--t-muted))}   /* faint green (owner H18) mixed with grey instead of see-through, so it still reads at 4.5:1 in Light */
+#sesBody .cvchip{align-self:center}
+@media(max-width:375px){
+  #sesBody .exc{padding:10px 12px 14px}
+  #sesBody .exc .setrow,#sesBody .exc.unib .setrow,#sesBody .exc .setx,#sesBody .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px!important;gap:6px!important}
+  #sesBody .setrow .gymsbox button{flex-basis:22px}
+  #sesBody .gymsbox .un{font-size:11px} }
+/* long exercise title: the shared slow scroll (mqHtml / mqFit) plus an edge fade only on the side that has hidden text (owner note C4; --fl / --fr move with the scroll) */
+@property --fl{syntax:'<length>';inherits:false;initial-value:0px}
+@property --fr{syntax:'<length>';inherits:false;initial-value:22px}
+#sesBody .exname .mq.mqfade.ov{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}

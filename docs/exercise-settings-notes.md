@@ -269,3 +269,12 @@ Owner, verbatim: "You figure out the main muscles on the attachments depending o
 - Attachment muscles are PER EXERCISE, from research: pool `docs/attachments-research.md`, app data `ATT_EX` in `js/data/gym.js` (replaces the per-attachment placeholder numbers in `docs/handoff-package/data/attachments.json`). The Main Muscle / Also Works labels come from the exercise's split with that attachment.
 - Records, e1RM and strength lines are NOT split per attachment (closes the open question: part 07 point "per-attachment history line" is dropped for now). Ranks unchanged as before.
 - Tip pill colours confirmed (plain grey, progress theme colour, recovery red). Concentric corners confirmed. Everything else in the handoff approved.
+
+## H24 — Empty boxes show 0 (2026-11-30, newest)
+Owner, verbatim: "When the user hasn't used an exercise, have 0 kilograms, 0 reps. Don't have it empty, please."
+- Built: a set with no hint at all shows a grey "0 Kg" / "0 Reps". It is display only: ticking still asks for values, and the first + starts from the usual sensible weight, never from 0.
+
+## Build progress (coding sessions)
+- Part 01, phase 1 (card layout and look) DONE on branch `claude/beautiful-mayer-5zia81`: top row (rank left, Attempt + sore centred, gear right, 9px inset), title right under it with the slow scroll and a side-only edge fade, tip pill (plain grey; progress / recover colours ready, waiting for Gym Coach to send a kind), rows 30 | 1fr | 1fr | 48 with 8px gaps and 17px edges, opaque boxes with the unit inside, only the number slanted, line-icon plus / minus, typed numbers in the theme colour, "2L" / "2R", no Set / Kg / Reps header, faint green units on a finished set (green mixed with grey so it passes 4.5:1 in Light).
+- A dumbbell exercise whose load convention can be changed keeps a small "Kg · Per Hand" chip above the sets (it used to be the arrow in the removed header).
+- Not yet built (next phases of part 01): Half Reps / Negatives / RIR pills and the tall tick (phase 2), set memory changes (phase 3), finish / reopen animation, rest timer arrival and the snap (phase 4), long-press bottom card, Machine Position and Attachment icons (parts 04 / 05).
