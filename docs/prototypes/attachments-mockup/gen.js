@@ -42,6 +42,9 @@ main{max-width:430px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0
 .mus span{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
 .mus i{display:block;height:6px;border-radius:999px;background:var(--t-track)}
 .mus u{display:block;height:100%;border-radius:999px;text-decoration:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.mchip{border:1px solid var(--t-line);background:var(--t-card2);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700}
+.mchip.pri{border-color:var(--mc)}
 .use{margin-top:auto;border:0;border-radius:999px;min-height:42px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:var(--t-accent);color:var(--t-on)}
 .use.off{background:var(--t-card2);color:var(--t-text);border:1px solid var(--t-line)}
 .toast2{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);background:var(--t-sel);border:1px solid var(--t-line);border-radius:999px;padding:10px 18px;font-weight:600;opacity:0;transition:transform .25s,opacity .2s;pointer-events:none;z-index:20}
@@ -58,9 +61,9 @@ const body = `
   <div class="themebar"><button id="thD" type="button" aria-pressed="true">Dark</button><button id="thL" type="button" aria-pressed="false">Light</button></div>
   <div class="mph"><button class="mpback" type="button" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Attachments</h1><span></span></div>
   <div class="idcard" id="idcard"></div>
-  <div class="cap">Pick Your Attachment<small>Tap one to see which muscles it works more</small></div>
+  <div class="cap">Pick Your Attachment<small>Tap one to see which muscles it works</small></div>
   <div class="grid" id="grid"></div>
-  <p class="note">Icons, the spinning 3D model and the muscle numbers are placeholders for now.</p>
+  <p class="note">Icons, the spinning 3D model and the muscle groups are a good-enough estimate, not exact for now.</p>
   <details class="democtl"><summary>Mockup Controls</summary><div class="r" id="exSel"></div><div class="r"><button id="clearAll" type="button">Clear The Choice</button></div></details>
 </main>
 <div class="toast2" id="toast" role="status"></div>`;
@@ -92,8 +95,9 @@ let cur = 'push', open = null; const chosen = {};   // chosen[exercise] = attach
 function head(){ const E = EXS[cur], ch = ATT.find(a => a.k === chosen[cur]);
   $('idcard').innerHTML = '<span class="idic">' + seat + '</span><div class="idtx"><span class="idname">' + esc(E.n) + '</span><span class="idmeta"><span style="color:' + gymInk('#4dd0e1') + '">Cable</span> <span style="color:var(--t-muted)">\\u00b7</span> <span style="color:' + gymInk(E.mc) + '">' + E.m + '</span></span></div><div class="cur">' + (ch ? 'Using<b>' + esc(ch.n) + '</b>' : 'Nothing picked yet') + '</div>'; }
 function tile(a){ const sel = chosen[cur] === a.k; return '<button type="button" class="tile' + (sel ? ' sel' : '') + (open === a.k ? ' open' : '') + '" data-a="' + a.k + '" data-key="' + a.k + '" style="--r:0"><span class="pic">' + ico(a.ic, 74) + '<small>Icon</small></span><span class="nm"><span>' + esc(a.n) + '</span>' + (sel ? '<span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>' : '') + '</span></button>'; }
-function detail(a){ const sel = chosen[cur] === a.k;
-  return '<div class="detail" data-key="detail"><h3>' + esc(a.n) + '</h3><div class="big"><span class="spin">' + ico(a.ic, 66) + '</span><small>3D spin from Blender</small></div>' + (a.hits.length ? '<div class="hits">Works more</div>' : '<div class="hits">Plain cable end. No muscle shift, this is the baseline.</div>') + a.hits.map(h => '<div class="mus"><span><b style="color:' + gymInk(MC[h[0]] || '#8b949c') + '">' + h[0] + '</b><em style="font-style:normal;color:var(--t-muted)">' + h[1] + '%</em></span><i><u style="width:' + h[1] + '%;background:' + (MC[h[0]] || '#8b949c') + '"></u></i></div>').join('') + '<button type="button" class="use' + (sel ? ' off' : '') + '" data-use="' + a.k + '">' + (sel ? 'Remove' : 'Use This') + '</button></div>'; }
+function detail(a){ const sel = chosen[cur] === a.k, chip = (n, p) => '<span class="mchip' + (p ? ' pri' : '') + '" style="--mc:' + (MC[n] || '#8b949c') + '"><b style="color:' + gymInk(MC[n] || '#8b949c') + '">' + n + '</b></span>';
+  const body = a.hits.length ? '<div class="hits">Main Muscle</div><div class="chips">' + chip(a.hits[0][0], 1) + '</div><div class="hits">Also Works</div><div class="chips">' + a.hits.slice(1).map(h => chip(h[0])).join('') + '</div>' : '<div class="hits">Plain cable end. Nothing shifts, this is the baseline.</div>';
+  return '<div class="detail" data-key="detail"><h3>' + esc(a.n) + '</h3><div class="big"><span class="spin">' + ico(a.ic, 66) + '</span><small>3D spin from Blender</small></div>' + body + '<button type="button" class="use' + (sel ? ' off' : '') + '" data-use="' + a.k + '">' + (sel ? 'Remove' : 'Use This') + '</button></div>'; }
 function draw(animate){
   const g = $('grid'), before = {}; g.querySelectorAll('[data-key]').forEach(e => { before[e.dataset.key] = e.getBoundingClientRect(); });
   head();

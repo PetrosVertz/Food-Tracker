@@ -28,7 +28,7 @@ let SETS = [], ENDED = false;
 function liveReset(){ SETS = [newS({ w: '60', r: '8' }, MEMON ? { t: 'N', mh: 1, mn: 2, mr: 3 } : { t: 'N' }), { t: 'P', l: newS({ w: '22', r: '10' }), r: newS({ w: '22', r: '10' }) }]; ENDED = false; }
 liveReset();
 const anyDone = () => SETS.some(s => s.t === 'P' ? (s.l.done || s.r.done) : s.done);
-const liveBox = (k, s) => '<div class="gymsbox"><button type="button" tabindex="-1" data-step="' + k + '" data-d="-1" aria-label="Less">' + pmI(0) + '</button><input data-' + k + ' inputmode="' + (k === 'w' ? 'decimal' : 'numeric') + '" value="' + s[k] + '" placeholder="' + s.ph[k] + '"' + (ENDED ? ' disabled' : '') + '><button type="button" tabindex="-1" data-step="' + k + '" data-d="1" aria-label="More">' + pmI(1) + '</button></div>';
+const liveBox = (k, s) => '<div class="gymsbox"><button type="button" tabindex="-1" data-step="' + k + '" data-d="-1" aria-label="Less">' + pmI(0) + '</button><span class="fld"><input data-' + k + ' inputmode="' + (k === 'w' ? 'decimal' : 'numeric') + '" value="' + s[k] + '" placeholder="' + s.ph[k] + '" size="' + Math.max(1, String(s[k] !== '' ? s[k] : s.ph[k]).length) + '"' + (ENDED ? ' disabled' : '') + '><em class="un">' + (k === 'w' ? 'kg' : 'reps') + '</em></span><button type="button" tabindex="-1" data-step="' + k + '" data-d="1" aria-label="More">' + pmI(1) + '</button></div>';
 const snumB = lbl => '<button type="button" class="core ctl snum tn" data-core="setno" aria-label="Set Number, always on">' + lbl + '</button>';
 function liveBlock(H, s, si){
   const on = H.on, val = rirV(s), open = !s.done && !ENDED, hnRow = open && (on('half') || on('neg')), rirRow = open && on('rir'), span = 1 + (hnRow ? 1 : 0) + (rirRow ? 1 : 0);
@@ -156,3 +156,4 @@ function explain(el){ hideBub(); const k = el.dataset.k, d = k ? CTL[k] : CORE[e
   bub = document.createElement('div'); bub.className = 'p17bubble sheetb'; bub.setAttribute('role', 'status');
   bub.innerHTML = '<span class="bi">' + bubIcon(el) + '</span><span class="btx"><b>' + esc(d.name) + '</b><span>' + esc(d.why) + '</span></span>';
   document.body.appendChild(bub); requestAnimationFrame(() => bub && bub.classList.add('in')); say(d.name + ': ' + d.why); }
+sesB.addEventListener('input', e => { const i = e.target; if(i.matches && i.matches('.gymsbox .fld input')) i.size = Math.max(1, (i.value || i.placeholder || '').length); });

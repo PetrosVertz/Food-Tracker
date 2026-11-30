@@ -198,8 +198,11 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesPane2 .sesdock .segbox{border-radius:11px}
 .slf{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
 .slf::before{content:'';position:absolute;left:-2px;right:-2px;height:28px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.slf.top{top:var(--shh,17px);z-index:5;margin-bottom:-8px}
-#sesBody .setlist>.sethead{position:sticky;top:0;z-index:6;background:var(--t-card);padding-bottom:2px;margin-top:-2px}
+.slf.top{top:0;z-index:5;margin-bottom:-8px}
+/* no Set / Kg / Reps header any more: the units sit inside the boxes, only the top blur remains */
+#sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px}
+#sesBody .gymsbox .fld input{flex:none!important;width:auto!important;field-sizing:content;min-width:1ch;height:auto;text-align:center}
+#sesBody .gymsbox .un{font-size:12px;font-weight:600;color:var(--t-muted);line-height:1}
 .slf.top::before{top:0;background:linear-gradient(var(--t-card),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .slf.bot{bottom:0;margin-top:-8px}
 .slf.bot::before{bottom:0;background:linear-gradient(transparent,var(--t-card));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
@@ -266,7 +269,8 @@ function drawCard(){
   const id = curId(), X = EX[ex], on = k => isOn(k, id);
   const c = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="ctl \${cls || ''}\${on(k) ? '' : ' off'}" data-k="\${k}" aria-pressed="\${on(k)}" aria-label="\${esc(CTL[k].name)}, \${on(k) ? 'on' : 'off'}"\${extra || ''}>\${inner}</\${tag}>\`;
   const k0 = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="core ctl \${cls || ''}" data-core="\${k}" aria-label="\${esc(CORE[k].name)}, always on"\${extra || ''}>\${inner}</\${tag}>\`;
-  const box = (k, v, ph) => \`<div class="gymsbox core ctl" data-core="\${k}" role="group" aria-label="\${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(0)}</button><input value="\${v}" placeholder="\${ph}" readonly tabindex="-1" aria-hidden="true"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(1)}</button></div>\`;
+  const UN = { w: 'kg', r: 'reps' };
+  const box = (k, v, ph) => \`<div class="gymsbox core ctl" data-core="\${k}" role="group" aria-label="\${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(0)}</button><span class="fld"><input value="\${v}" placeholder="\${ph}" size="\${Math.max(1, String(v || ph).length)}" readonly tabindex="-1" aria-hidden="true"><em class="un">\${UN[k] || ''}</em></span><button type="button" tabindex="-1" aria-hidden="true">\${pmI(1)}</button></div>\`;
   const rankImg = '<img class="rankic" src="' + RANKS[RK].src + '" width="46" height="46" alt="' + RANKS[RK].name + '" draggable="false">';
   const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>', 20, 2);
   // top right, a column: the gear, then the Machine Position icon, then the Attachment menu icon (each only when it applies in the workout)
@@ -293,7 +297,7 @@ function drawCard(){
     + row('2<i class="sd">L</i>', 't-N pair' + (merged ? ' lmerge' : ''), '22', '10', null, both) + row('2<i class="sd">R</i>', 't-N pair rside' + (merged ? ' rmate' : ''), '22', '10', null, k0('tick', 'button', 'sok', tick));
   const foot = \`<div class="exfoot">\${k0('add', 'button', 'newset', '+ New Set')}\${k0('end', 'button', 'endex2', 'End Exercise')}</div>\`;
   const mkc = (k, tag, cls, label) => c(k, 'button', 'p17chip', '<span class="setrow ' + cls + '" style="display:contents"><span class="snum tb">' + tag + '</span></span><span class="ml">' + label + '</span>');
-  $('sesBody').innerHTML = \`<div class="exc open unib">\${top}\${head}\${info}<div class="setlist"><div class="sethead"><span>Set</span><span>Kg</span><span>Reps</span><span></span></div>\${rows}</div>\${lv ? liveFoot() : foot}</div>\`
+  $('sesBody').innerHTML = \`<div class="exc open unib">\${top}\${head}\${info}<div class="setlist">\${rows}</div>\${lv ? liveFoot() : foot}</div>\`
     + '<div class="p17sec mksec"><h2>Set Markers</h2><small>Tap a marker to stop offering it when you tap a set number.</small><div class="mkgrid">' + mkc('mkW', 'W', 't-W', 'Warm-Up') + mkc('mkF', 'F', 't-F', 'Failure') + mkc('mkD', 'D', 't-D drop', 'Drop Set') + mkc('mkFD', 'FD', 't-D drop fd', 'Failure Drop Set') + '</div><div class="mkdiv"></div><div class="mkgrid">' + c('sound', 'button', 'p17chip', ic(I.sound, 16, 2) + '<span class=\"ml\">Workout Sounds</span>') + c('uniBoth', 'button', 'p17chip', ic('<path d="M3 12l4 4 6-8"/><path d="M11 16l2 2 8-10"/>', 16, 2.4) + 'Unilateral Set Finishing') + '</div>' + kgRow() + '<small class="mknote">Unilateral Set Finishing combines the two ticks into one that finishes both sides.</small></div>';
   $('sesBody').className = view === 'live' ? 'live-on' : 'sp-on';
   document.querySelectorAll('.tipK').forEach(b => { b.textContent = TIPN[TIPK]; });

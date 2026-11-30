@@ -219,3 +219,12 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 
 ## H12 — Failure Drop Set has its own switch (newest)
 - Owner: Failure Drop Set gets its own on/off switch in Exercise Settings, like the other switches that already exist in the app's settings (`mkFD` saved flag, global, same pattern as Drop Set). It does not just follow Drop Set. Open question closed.
+
+## H13 — No column header; units inside the boxes; snap (newest, wins over H8 and H10)
+- The pinned "Set / Kg / Reps" header is REMOVED (the word "Set" is gone too). Only the top blur remains; everything moves up so the list has more room.
+- Units live inside the boxes: Kg box shows "60 kg", Reps box shows "8 reps" (number in its normal colour, unit small, grey, next to it, centred between the − and +). The input must size to its content (`field-sizing: content`; give Safari a JS size fallback).
+- The list stays scrollable. SNAP: when scrolling stops (about 140 ms), if any set is cut by the top or bottom blur, the list glides to the nearest position where every set is whole. Also runs after the rest timer disappears (replaces H10's reveal). If one set is taller than the visible area it just aligns to its top. Mockup code: `snapSets()` in session.js.
+
+## H14 — Attachment muscles: groups, not percentages (newest, wins over H9 percentages)
+- Attachment detail shows labels only: "Main Muscle" (one) and "Also Works" (the rest), no percentages. Good-enough estimate, not exact.
+- Percentages stay behind the scenes for RECOVERY+ and growth only (mostly recovery): a different attachment shifts recovery slightly toward other muscle groups. Tiny shift, no precision needed. The mockup's old percentage numbers are kept in `ATT[].hits` order (first = main) and can seed that table.
