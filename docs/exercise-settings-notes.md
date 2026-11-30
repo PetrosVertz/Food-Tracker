@@ -210,3 +210,9 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 - When a set is finished, its animations play, then the rest timer plays and disappears. Only after the rest timer is gone: if the next set is whole inside the visible part of the card, nothing moves. If it is cut off by the blur (bottom), the set list glides (smooth scroll) just far enough that the whole next set is visible. Same if the rest is skipped.
 - The Set / Kg / Reps titles stay pinned above the blur the whole time. Sets that scroll up under the titles disappear into the top blur; the top blur only shows once the list is scrolled (and goes away again at the top).
 - Mockup code: `revealNext(si)` in session.js (visible area = below the pinned header + 6 px to 6 px above the card bottom). Measured: next set bottom gap 6 px after each set in a 5-set list.
+
+## H11 — Owner answers on Machine Position and "both" machines (newest)
+- Machine Position uses WHOLE numbers only (no halves).
+- Machine Position is saved per exercise, per machine. Keep it simple: niche feature.
+- Which exercises show BOTH icons (Machine Position + Attachment): owner does not know; web check done. Real cases are cable stations that also have an adjustable seat / thigh pad: Lat Pulldown (seat + leg hold-down, swappable bar), Seated Cable Row (seat/chest pad + swappable handle), and Cable Crossover/Functional Trainer when used with a bolt-on lat seat. Everything else is one icon only. Treat the list as a flag on the exercise (editable in the data), not hard-coded: start with Lat Pulldown and Seated Cable Row.
+- Open: where the real "muscle percentages" for each attachment come from (see owner question explained in chat).
