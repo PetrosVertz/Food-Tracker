@@ -151,10 +151,18 @@ function bell(){ try{ const A = window.AudioContext || window.webkitAudioContext
 // Every set remembers whether its own rest has been used (`rested`). Unticking a set leaves a running timer alone; ticking it again never starts a second one, and a set whose rest already finished
 // does not get another. Only a set that has not had its rest yet starts one (it replaces the rest of an earlier set that may still be running).
 function onSetDone(s, si){ if(board !== 'session' || s.rested) return; s.rested = true; const secs = s.t === 'N' && false ? 60 : REST_LEN; REST = { end: Date.now() + secs * 1000, total: secs, rang: false, xi: W.cur, si: +si }; }
+// after the rest timer is gone: if the next set is cut off by the blur, glide the list so the whole set shows (nothing moves if it already fits)
+function revealNext(si){ const sl = document.querySelector('#sesBody .setlist'); if(!sl || board !== 'session') return;
+  const nx = SETS.findIndex((s, i) => i > si && s.t === 'N' && !s.done); if(nx < 0) return;
+  const row = sl.querySelector('.setblk[data-si="' + nx + '"]'); if(!row) return;
+  const sh = sl.querySelector('.sethead'), top = sl.getBoundingClientRect().top + (sh ? sh.offsetHeight : 0) + 6, bot = sl.getBoundingClientRect().bottom - 6, r = row.getBoundingClientRect(); let d = 0;
+  if(r.bottom > bot) d = r.bottom - bot; else if(r.top < top) d = r.top - top; if(Math.abs(d) < 1) return;
+  const to = Math.max(0, Math.min(sl.scrollHeight - sl.clientHeight, sl.scrollTop + d));
+  if(motionOff()){ sl.scrollTop = to; return; } sl.scrollTo({ top: to, behavior: 'smooth' }); }
 function tickRest(){ if(!REST) return; const left = REST.end - Date.now();
   if(left <= 0 && !REST.rang){ REST.rang = true; if(isOn('sound', curId())) bell(); try{ navigator.vibrate && navigator.vibrate([300, 120, 300]); }catch(x){}
-    setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ REST = null; if(board === 'session') draw(); } }, 360); }, 900); } }
-function restAdjust(v){ if(!REST) return; if(v === 'skip'){ REST = null; draw(); return; }
+    setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ const si = REST.si; REST = null; if(board === 'session'){ draw(); revealNext(si); } } }, 360); }, 900); } }
+function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const si = REST.si; REST = null; draw(); revealNext(si); return; }
   REST.end = Math.max(Date.now() + 1000, REST.end + +v * 1000); REST.total = Math.max(REST.total, Math.round((REST.end - Date.now()) / 1000)); REST.rang = false; tickRest(); }
 $('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-rs]'); if(b) restAdjust(b.dataset.rs); });
 $('restLen').onclick = () => { REST_LEN = REST_LEN === 20 ? 90 : 20; $('restLen').textContent = 'Rest: ' + REST_LEN + ' s'; };

@@ -205,3 +205,8 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 - Tiles now: No Attachment, Rope, V-Bar, Straight Bar, EZ Bar, Lat Bar, Single Handle, Close-Grip Handle, Ankle Strap, Ab Strap (new, hits Abs/Obliques). Icons are 48x48 line drawings with a cable clip on top, tilted -38 degrees (tile and spinning model).
 - "No Attachment" is an explicit saved choice (plain cable end, baseline, no muscle shift). It is different from "not set" (nothing saved = app never guesses). "Remove" returns to not set.
 - Ab Strap name/percentages are placeholders; owner to confirm the final list.
+
+## H10 — Next set glides into view after the rest timer (newest)
+- When a set is finished, its animations play, then the rest timer plays and disappears. Only after the rest timer is gone: if the next set is whole inside the visible part of the card, nothing moves. If it is cut off by the blur (bottom), the set list glides (smooth scroll) just far enough that the whole next set is visible. Same if the rest is skipped.
+- The Set / Kg / Reps titles stay pinned above the blur the whole time. Sets that scroll up under the titles disappear into the top blur; the top blur only shows once the list is scrolled (and goes away again at the top).
+- Mockup code: `revealNext(si)` in session.js (visible area = below the pinned header + 6 px to 6 px above the card bottom). Measured: next set bottom gap 6 px after each set in a 5-set list.
