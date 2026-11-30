@@ -1,0 +1,163 @@
+[
+  {
+    "key": "none",
+    "name": "No Attachment",
+    "mainMuscle": null,
+    "alsoWorks": [],
+    "approxSplit": {},
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "rope",
+    "name": "Rope",
+    "mainMuscle": "Triceps",
+    "alsoWorks": [
+      "Rear Delts",
+      "Biceps",
+      "Forearms"
+    ],
+    "approxSplit": {
+      "Triceps": 90,
+      "Rear Delts": 65,
+      "Biceps": 55,
+      "Forearms": 45
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "vbar",
+    "name": "V-Bar",
+    "mainMuscle": "Lats",
+    "alsoWorks": [
+      "Mid Back",
+      "Biceps",
+      "Triceps"
+    ],
+    "approxSplit": {
+      "Lats": 85,
+      "Mid Back": 80,
+      "Biceps": 55,
+      "Triceps": 50
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "straight",
+    "name": "Straight Bar",
+    "mainMuscle": "Triceps",
+    "alsoWorks": [
+      "Biceps",
+      "Lats",
+      "Forearms"
+    ],
+    "approxSplit": {
+      "Triceps": 80,
+      "Biceps": 75,
+      "Lats": 70,
+      "Forearms": 40
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "ez",
+    "name": "EZ Bar",
+    "mainMuscle": "Biceps",
+    "alsoWorks": [
+      "Triceps",
+      "Forearms",
+      "Shoulders"
+    ],
+    "approxSplit": {
+      "Biceps": 85,
+      "Triceps": 70,
+      "Forearms": 55,
+      "Shoulders": 30
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "lat",
+    "name": "Lat Bar",
+    "mainMuscle": "Lats",
+    "alsoWorks": [
+      "Upper Back",
+      "Biceps",
+      "Rear Delts"
+    ],
+    "approxSplit": {
+      "Lats": 95,
+      "Upper Back": 70,
+      "Biceps": 45,
+      "Rear Delts": 40
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "single",
+    "name": "Single Handle",
+    "mainMuscle": "Biceps",
+    "alsoWorks": [
+      "Triceps",
+      "Chest",
+      "Shoulders"
+    ],
+    "approxSplit": {
+      "Biceps": 70,
+      "Triceps": 65,
+      "Chest": 60,
+      "Shoulders": 55
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "close",
+    "name": "Close-Grip Handle",
+    "mainMuscle": "Mid Back",
+    "alsoWorks": [
+      "Lats",
+      "Biceps",
+      "Rear Delts"
+    ],
+    "approxSplit": {
+      "Mid Back": 90,
+      "Lats": 75,
+      "Biceps": 55,
+      "Rear Delts": 45
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "ankle",
+    "name": "Ankle Strap",
+    "mainMuscle": "Glutes",
+    "alsoWorks": [
+      "Quads",
+      "Hamstrings",
+      "Adductors"
+    ],
+    "approxSplit": {
+      "Glutes": 90,
+      "Quads": 70,
+      "Hamstrings": 65,
+      "Adductors": 55
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  },
+  {
+    "key": "wide",
+    "name": "Wide Row Bar",
+    "mainMuscle": "Mid Back",
+    "alsoWorks": [
+      "Lats",
+      "Rear Delts",
+      "Biceps"
+    ],
+    "approxSplit": {
+      "Mid Back": 85,
+      "Lats": 75,
+      "Rear Delts": 60,
+      "Biceps": 45
+    },
+    "note": "seed values only, owner wants good-enough estimates"
+  }
+]

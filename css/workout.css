@@ -1123,3 +1123,125 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* editor: the remove (X) on each exercise is a plain icon, no pill behind it */
 .tpcard .tph .tprm{background:none!important;border:0!important;box-shadow:none!important;width:32px;height:32px;padding:0;color:var(--t-muted)!important;display:inline-flex;align-items:center;justify-content:center}
 #tnChoose .btn{display:block;width:100%}
+
+/* ===== Exercise card redesign, phase 1: layout and look (owner notes C, C4, H3, H6, H13, H15, H18, H20; mockup docs/handoff-package/mockups/) =====
+   Measured in the mockup at 390 x 844: card side padding 16; rows 30px | 1fr | 1fr | 48px with 8px gaps; set number and tick 17px from the card edges;
+   rank plate and gear inset 9px; Attempt + sore warning centred above the title; units inside the boxes; no Set / Kg / Reps header. */
+#sesBody .exc{padding:10px 16px 16px}
+#sesBody .exc>.extop{position:absolute;top:9px;left:9px;right:9px;height:50px;margin:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:2}
+#sesBody .exc>.extop>*{pointer-events:auto}
+#sesBody .exc>.extop .extier{margin:0}
+#sesBody .exc>.extop .extier:empty{display:flex}
+#sesBody .exc>.extop .exgear{margin:0 0 0 auto}
+#sesBody .extop .tierbadge{width:50px;height:50px}
+#sesBody .extop .rankic{width:46px;height:46px}
+#sesBody .exc .topmid{display:flex;justify-content:center;align-items:center;gap:6px;height:44px;margin:0 auto}
+#sesBody .exc .topmid .attbtn,#sesBody .exc .topmid .sorewarn{margin:0;width:38px;height:38px}
+#sesBody .exc .exhead{gap:var(--s1);margin-bottom:0}
+#sesBody .exc .exnrow{width:100%;padding:0 2px;min-width:0}
+#sesBody .exc .exname{display:block;min-width:0;max-width:100%;margin-bottom:0;white-space:nowrap}
+#sesBody .exc .exname .mq{max-width:100%}
+/* tip pill: one small rounded pill; grey = ordinary suggestion, theme colour = ready to progress, red = recover / injury risk */
+#sesBody .exinfo.tippill{display:flex;width:fit-content;max-width:100%;margin:4px auto 2px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.4;text-align:center}
+#sesBody .tippill.tk-plain{background:var(--t-card2);border:1px solid var(--t-line);color:var(--t-muted)}
+#sesBody .tippill.tk-progress{--tc:var(--t-accent);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .tippill.tk-recover{--tc:var(--t-fail,#e5484d);background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border:1px solid color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
+/* rows: 30px set number column, 48px tick, 8px gaps, symmetric 17px edges */
+#sesBody .exc .setrow,#sesBody .exc.unib .setrow,#sesBody .exc .setx,#sesBody .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 48px!important;gap:var(--s2)!important}
+#sesBody .exc .setrow.attset{grid-template-columns:30px minmax(0,1fr) 48px!important}
+#sesBody .exc .setrow>*{min-width:0}
+#sesBody .exc .setrow .snum,#sesBody .exc .setrow.pair .snum{justify-self:start;width:auto;min-width:30px;padding:0 2px;font-size:15px;white-space:nowrap}
+#sesBody .setrow .snum .sd{font-style:normal;font-size:inherit;font-weight:800;color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
+#sesBody .setrow.done .snum .sd{color:inherit}
+#sesBody .exc .sok{width:100%;border-radius:var(--r-input)}
+#sesBody .exc.unib .setrow.lmerge .sok{width:100%;border-radius:var(--r-input)}
+#sesBody .exc.unib .setrow.lmerge .sok svg{width:22px;height:22px}
+/* kg / reps boxes: opaque; number then unit; only the number slanted; plus / minus line icons in full colour */
+#sesBody .gymsbox{background:var(--t-card2)}
+#sesBody .setrow .gymsbox button{flex:0 0 28px;display:grid;place-items:center;opacity:1;color:var(--t-text);font-size:0;line-height:0}
+#sesBody .setrow .gymsbox button svg{display:block}
+#sesBody .setrow.done .gymsbox button{color:var(--t-done)}
+#sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px;overflow:hidden}
+#sesBody .gymsbox .fld input{flex:none;width:auto;field-sizing:content;min-width:1ch;max-width:100%;height:auto;text-align:center;color:var(--t-muted)}
+#sesBody .gymsbox .fld input:not(:placeholder-shown){color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .setrow.done .gymsbox .fld input{color:var(--t-done)}
+#sesBody .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1;flex:none}
+#sesBody .setrow.done .gymsbox .un{color:color-mix(in srgb,var(--t-done) 65%,var(--t-muted))}   /* faint green (owner H18) mixed with grey instead of see-through, so it still reads at 4.5:1 in Light */
+#sesBody .cvchip{align-self:center}
+@media(max-width:375px){
+  #sesBody .exc{padding:10px 12px 14px}
+  #sesBody .exc .setrow,#sesBody .exc.unib .setrow,#sesBody .exc .setx,#sesBody .exc.unib .setx{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px!important;gap:6px!important}
+  #sesBody .setrow .gymsbox button{flex-basis:22px}
+  #sesBody .gymsbox .un{font-size:11px} }
+/* long exercise title: the shared slow scroll (mqHtml / mqFit) plus an edge fade only on the side that has hidden text (owner note C4; --fl / --fr move with the scroll) */
+@property --fl{syntax:'<length>';inherits:false;initial-value:0px}
+@property --fr{syntax:'<length>';inherits:false;initial-value:22px}
+#sesBody .exname .mq.mqfade.ov{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+
+/* ===== Exercise card redesign, phase 2: Half Reps / Negatives / RIR pills and the tall tick (owner notes C, C4, H15) =====
+   One grid per set: kg | reps on row 1, Half Reps | Negatives on row 2 (34px), RIR across both boxes on the next row (24px); the tick spans every row.
+   Row gap 0 + margin-top 8px on the pills, so the finish animation (phase 4) can close the gap. Left / Right rows keep the pills on their own row below. */
+#sesBody .setrow.setblk{row-gap:0!important;align-items:start}
+#sesBody .setrow.setblk>.setx{display:contents}
+#sesBody .setrow.setblk>.snum{align-self:start;margin-top:4px}
+#sesBody .setrow.setblk .gymsbox{position:relative;z-index:2}
+#sesBody .setrow.setblk .sok.tall{height:auto;min-height:38px;align-self:stretch;margin:0}
+#sesBody .sok.tall svg{width:22px;height:22px}
+#sesBody .exc .setx:not(:empty){margin:0}
+#sesBody .setx .sxb.hn{position:relative;z-index:1;margin:8px 0 0;align-self:start;width:auto;min-width:0;height:34px;padding:0 2px;display:flex;align-items:center;justify-content:space-between;gap:0;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line)}
+#sesBody .setx .sxb.hn::after{display:none}
+#sesBody .setx .sxb.hn:not(.zero){border-color:var(--t-line);background:var(--t-card2)}
+#sesBody .setx .sxb.hn.mem{border-style:solid}
+#sesBody .hn .pm{flex:none;width:18px;height:100%;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sesBody .hn .pm svg{display:block}
+#sesBody .hn .pl{flex:1;min-width:0;height:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0;border:0;background:none;font:inherit;color:var(--t-muted);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#sesBody .hn .pl b{flex:none;font-size:11.5px;font-weight:var(--w-setter);font-style:italic;line-height:1;color:var(--t-muted);opacity:1}
+#sesBody .hn .pl b.nz{color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .hn .pl .pt{min-width:0;font-size:10.5px;letter-spacing:-.1px;font-weight:var(--w-med);line-height:1.1;color:var(--t-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sesBody .hn .pl:focus-visible,#sesBody .hn .pm:focus-visible{outline:2px solid var(--t-accent);outline-offset:-2px;border-radius:999px}
+#sesBody .rirp{margin:8px 0 0;height:24px;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line);display:flex;align-items:center;gap:6px;padding:0 2px 0 10px;position:relative;min-width:0;align-self:start}
+#sesBody .rirp .rl{flex:none;font-size:11px;line-height:1;font-weight:500;color:var(--t-muted)}
+#sesBody .rtrack{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,1fr);height:20px;touch-action:none;cursor:grab}
+#sesBody .rknob{position:absolute;top:0;bottom:0;left:0;width:calc(100% / 6);border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ri,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+#sesBody .rtrack.drag .rknob{transition:none}
+#sesBody .rtrack.z .rknob{background:var(--t-sel);box-shadow:inset 0 0 0 1px var(--t-line)}
+#sesBody .rtrack .rn{position:relative;z-index:1;width:auto;height:auto;min-width:0;border:0;border-radius:999px;background:none;color:var(--t-text);font:inherit;font-size:11px;line-height:1;font-weight:600;padding:0;cursor:pointer}
+#sesBody .rtrack .rn.at{color:var(--t-on)}
+#sesBody .rtrack.z .rn.at{color:var(--t-text)}
+#sesBody .rtrack .rn.mem{border:0;color:var(--t-muted)}
+#sesBody .rtrack .rn.mem.at{color:var(--t-text)}
+#sesBody .rtrack .rn:focus-visible{outline:2px solid var(--t-accent);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){#sesBody .rknob{transition:none}}
+/* Left / Right rows: the pills sit on their own grid under that side's row (no empty first row) */
+#sesBody .setlist>.setx{row-gap:0!important;margin:0}
+#sesBody .setlist>.setx>.sxb.hn{grid-row:1!important}
+#sesBody .setlist>.setx>.rirp{grid-row:auto!important}
+#sesBody .setlist>.setx>.sxb.hn,#sesBody .setlist>.setx>.rirp:first-child{margin-top:0}
+/* ===== phase 4: the small "RIR n" pill while a set is finished / reopened (owner C5) ===== */
+#sesBody .setblk .rirp.chip{overflow:hidden;white-space:nowrap;justify-self:end;z-index:1;padding:0 2px 0 9px}
+#sesBody .setblk .rirp.chip .rl{font-size:10.5px}
+#sesBody .rirp .rv{position:absolute;right:9px;top:50%;margin-top:-7px;line-height:14px;font-size:11px;font-style:italic;color:var(--t-accent-ink,var(--t-accent));pointer-events:none}
+#sesBody .rirp .rv.z{color:var(--t-muted)}
+/* press-and-hold explanation card at the bottom (owner C5b; mockup .p17bubble.sheetb) */
+.lpcard{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:406px;background:var(--t-sel);border:1px solid var(--t-line);border-radius:20px;padding:14px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;transform:translateY(26px);opacity:0;transition:transform .24s cubic-bezier(.3,.9,.3,1),opacity .18s;box-shadow:0 12px 36px rgba(0,0,0,.45);z-index:300;pointer-events:none}
+.lpcard.in{transform:none;opacity:1}
+.lpcard .lpi{width:48px;height:48px;border-radius:14px;background:var(--t-card);display:grid;place-items:center;overflow:hidden;color:var(--t-text)}
+.lpcard .lpi img{width:40px;height:40px;display:block}
+.lpcard .lpi svg{display:block}
+.lpcard .lpbadge{font-size:12px;font-weight:800;color:var(--t-text);letter-spacing:.02em;white-space:nowrap}
+.lpcard .lpsnum{font-size:15px;font-weight:var(--w-setter);color:var(--t-text)}
+.lpcard .lpsnum .sd{color:var(--t-accent-ink,var(--t-accent));margin-left:1px}
+.lpcard .lpt b{display:block;font-size:15px;margin-bottom:2px;color:var(--t-text)}
+.lpcard .lpt span{display:block;font-size:13px;color:var(--t-muted);line-height:1.4}
+@media (prefers-reduced-motion:reduce){.lpcard{transition:none}}
+/* soft blur strips where sets scroll under the top / bottom edge of the list (owner H3, H16): 20px, 1px blur, card colour at 82% fading out */
+#sesBody .setlist>.slfade{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+#sesBody .setlist>.slfade::before{content:'';position:absolute;left:-2px;right:-2px;height:20px;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+#sesBody .setlist>.slfade.top{top:0;z-index:5}
+#sesBody .setlist>.slfade.top::before{top:0;background:linear-gradient(color-mix(in srgb,var(--t-card) 82%,transparent),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+#sesBody .setlist>.slfade.bot{bottom:0}
+#sesBody .setlist>.slfade.bot::before{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card) 82%,transparent));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+#sesBody .setlist.st>.slfade.top,#sesBody .setlist.sb>.slfade.bot{opacity:1}
+@media (prefers-reduced-motion:reduce){#sesBody .setlist>.slfade{transition:none}}
+#ovSession #sesBody>.exc>.setlist>.slfade.top{margin-bottom:calc(-1 * var(--s2))}
+#ovSession #sesBody>.exc>.setlist>.slfade.bot{margin-top:calc(-1 * var(--s2))}
