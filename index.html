@@ -819,12 +819,13 @@
 <!-- ============ LOG FOOD SEARCH ============ -->
 <div class="overlay" id="ovLog"><div class="sheet logwin">
   <div class="lwtop">
-    <div class="lwrow"><div class="lwtl"><button class="sback lwback" type="button" data-ta="back" aria-label="Back" data-ta="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="lwTitle"></h2></div><button class="lwdone" id="lwDone" type="button" data-t="done"></button></div>
+    <div class="lwrow"><div class="lwtl"><button class="sback lwback" type="button" data-ta="back" aria-label="Back" data-ta="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="lwTitle"></h2></div></div>
+    <div class="lwadded" id="lAdded"></div>
     <button class="hide" id="lYesterday" type="button"></button><button class="hide" id="lScan" type="button"></button>
   </div>
   <div class="lwlist" id="lResults"></div>
-  <div class="lwfloat" id="lFloat"><div class="lwedit" id="lEdit"></div><div class="lwadded" id="lAdded"></div></div>
-    <div class="lwsearch lwbar"><div class="logfX lwsw"><input id="lSearch" type="search" data-tp="logSearchPh" autocomplete="off" data-ta="logQSwapPh" aria-label="Search foods"></div><button class="lwscan" id="lScanIn" type="button" data-ta="logAScan" aria-label="Scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></button></div>
+  <div class="lwfloat" id="lFloat"><div class="lwedit" id="lEdit"></div><div class="lwdonewrap"><button class="lwdone" id="lwDone" type="button" data-t="done"></button></div></div>
+    <div class="lwsearch lwbar"><div class="logfX lwsw"><input id="lSearch" type="search" data-tp="logSearchPh" autocomplete="off" data-ta="logQSwapPh" aria-label="Search foods"><button class="lwscan" id="lScanIn" type="button" data-ta="logAScan" aria-label="Scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></button></div></div>
 </div></div>
 
 <!-- ============ SUGGEST A RECIPE ============ -->

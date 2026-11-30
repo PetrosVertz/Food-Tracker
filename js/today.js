@@ -46,7 +46,11 @@ function carbWindows(d){
   ];
 }
 
-function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); open('ovLog'); setTimeout(() => $('lSearch').focus(), 120); }
+// the Log Food window follows the visible screen, so the search bar sits right above the keyboard
+function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
+  ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
+if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
+function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
 
 // ---------- targets ----------
 // ---------- Fill My Macros (0.7.4.3): its 2–3 suggestions wait greyed at the top of Eaten, looking exactly like Eaten cards, each with Add ----------

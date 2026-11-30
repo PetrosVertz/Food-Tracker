@@ -1722,6 +1722,23 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 .lamt.lst .ldb{height:30px}
 .lamt.lst .ldm{top:34px} .lamt.lst .ldm.up{bottom:34px}
 
+/* ===== Log Food: full-width search with the scan button inside it, bubbles under the title, Done pill above the search bar ===== */
+#ovLog .lwbar{padding:var(--s2) var(--s3) calc(var(--s2) + env(safe-area-inset-bottom))}   /* the bar runs the whole width, as low as it can go */
+#ovLog .lwbar input{padding:0 96px 0 var(--s5)}
+#ovLog .lwbar .lwscan{position:absolute;right:5px;top:50%;margin-top:-19px;flex:none;width:38px;height:38px;border-radius:50%;box-shadow:none}
+#ovLog .lwbar .logfXb{right:48px;top:0;bottom:0}
+#ovLog .lwtop .lwadded{max-height:96px}
+#ovLog .lwtop .lwadded .lchip{box-shadow:none}
+#ovLog .lwfloat{bottom:calc(64px + env(safe-area-inset-bottom))}
+#ovLog .lwdonewrap{display:flex;justify-content:center;pointer-events:none}
+#ovLog .lwdonewrap .lwdone{pointer-events:auto;border-radius:999px;min-height:40px;padding:0 var(--s6,28px);box-shadow:0 6px 18px rgba(0,0,0,.35);
+  opacity:0;visibility:hidden;transform:translateY(18px);transition:transform .22s cubic-bezier(.2,.9,.3,1.2),opacity .18s,visibility 0s .22s}
+#ovLog.hasadded .lwdonewrap .lwdone{opacity:1;visibility:visible;transform:none;transition:transform .22s cubic-bezier(.2,.9,.3,1.2),opacity .18s,visibility 0s}
+@media (prefers-reduced-motion:reduce){#ovLog .lwdonewrap .lwdone{transition:opacity .15s}}
+#ovLog.hasadded .lwlist{padding-bottom:calc(84px + 52px + env(safe-area-inset-bottom))}
+/* the window follows the visible screen, so the search bar rides up with the keyboard */
+#ovLog.kbfit{top:var(--lwvt,0px)!important;bottom:auto!important;height:var(--lwvh,var(--appH,100vh))!important}
+
 /* Refinement Patch 34 (#70): Yes and No side by side on the Supplements tile; the chosen one is filled */
 .btyn{display:flex;gap:var(--s2);align-self:flex-start}
 .btyn .btyes{margin:2px 0 0}
