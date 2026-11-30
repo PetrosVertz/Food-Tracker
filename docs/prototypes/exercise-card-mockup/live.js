@@ -41,7 +41,7 @@ function liveBlock(H, s, si){
 }
 function livePair(H, p, si){
   const merged = H.on('uniBoth');
-  const row = (side, s, lbl, cls, tk) => '<div class="setrow t-N pair' + (side === 'r' ? ' rside' : '') + cls + (s.done ? ' done' : '') + '" data-si="' + si + '" data-side="' + side + '">' + snumB(lbl) + liveBox('w', s) + liveBox('r', s) + tk + '</div>';
+  const row = (side, s, lbl, cls, tk) => '<div class="setrow t-N pair' + (side === 'r' ? ' rside' : '') + cls + (s.done ? ' done' : '') + '" data-si="' + si + '" data-side="' + side + '">' + snumB((si + 1) + '<i class="sd">' + lbl + '</i>') + liveBox('w', s) + liveBox('r', s) + tk + '</div>';
   const tk = (cls) => H.k0('tick', 'button', 'sok' + cls, H.tick, ' data-ok aria-label="Finish set"');
   return row('l', p.l, 'L', merged ? ' lmerge' : '', tk('')) + row('r', p.r, 'R', merged ? ' rmate' : '', tk(''));
 }

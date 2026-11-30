@@ -171,12 +171,24 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 .sumgrid div{background:var(--t-card);border:1px solid var(--t-line);border-radius:16px;padding:12px;text-align:center}
 .sumgrid b{display:block;font-size:20px}.sumgrid small{color:var(--t-muted)}
 .sesdock{margin-top:6px}
-#setTop{position:sticky;top:0;z-index:6;background:var(--t-bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:2px;margin-inline:-16px;padding-inline:16px}
+#setTop{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--t-bg) 78%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding-top:env(safe-area-inset-top,0px);padding-bottom:2px;margin-inline:-16px;padding-inline:16px}
 #setTop .pcar{margin-bottom:6px}
 .rstrow{display:flex;justify-content:center}.rstrow .p17reset:not([hidden]){margin:2px 0 4px}
 .cap3{text-align:center;margin:6px 4px 6px;display:grid;gap:2px}
 .cap3 b{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-text)}
 .cap3 span{font-size:12.5px;color:var(--t-muted)}
+
+#setTop::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--t-bg) 70%,transparent),transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+#sesBody .setrow .snum .sd{font-style:normal;font-size:10px;font-weight:800;color:var(--t-muted);margin-left:2px}
+#sesBody .setrow.done .snum .sd{color:inherit;opacity:.75}
+.slf{display:block;position:sticky;height:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+.slf::before{content:'';position:absolute;left:-2px;right:-2px;height:18px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.slf.top{top:0;margin-bottom:-8px}
+.slf.top::before{top:0;background:linear-gradient(var(--t-card),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.slf.bot{bottom:0;margin-top:-8px}
+.slf.bot::before{bottom:0;background:linear-gradient(transparent,var(--t-card));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+.setlist.st .slf.top,.setlist.sb .slf.bot{opacity:1}
+@media (prefers-reduced-motion:reduce){.slf{transition:none}}
 .democtl{margin-top:22px;border:1px dashed var(--t-line);border-radius:16px;padding:8px 12px;color:var(--t-muted)}
 .democtl summary{cursor:pointer;font-size:12.5px;font-weight:600}
 .democtl .ctrls{margin-top:10px}
@@ -251,7 +263,7 @@ function drawCard(){
   const blk = '<div class="setrow setblk t-N' + (lv && DONE1 ? ' done' : '') + '" style="--rr:' + rrRow + '"><button type="button" class="core ctl snum tn" data-core="setno" aria-label="Set Number, always on">1</button>' + box('kg', '', '60') + box('reps', '', '8')
     + k0('tick', 'button', 'sok' + (span > 1 ? ' tall' : ''), tick, ' data-first="1" style="grid-row:1 / span ' + span + ';grid-column:4"') + numBtn('half', 'Half Reps', 2) + numBtn('neg', 'Negatives', 3) + rirPill + '</div>';
   const rows = lv ? liveRows({ c, k0, on, tick }) : blk
-    + row('L', 't-N pair' + (merged ? ' lmerge' : ''), '22', '10', null, both) + row('R', 't-N pair rside' + (merged ? ' rmate' : ''), '22', '10', null, k0('tick', 'button', 'sok', tick));
+    + row('2<i class="sd">L</i>', 't-N pair' + (merged ? ' lmerge' : ''), '22', '10', null, both) + row('2<i class="sd">R</i>', 't-N pair rside' + (merged ? ' rmate' : ''), '22', '10', null, k0('tick', 'button', 'sok', tick));
   const foot = \`<div class="exfoot">\${k0('add', 'button', 'newset', '+ New Set')}\${k0('end', 'button', 'endex2', 'End Exercise')}</div>\`;
   const mkc = (k, tag, cls, label) => c(k, 'button', 'p17chip', '<span class="setrow ' + cls + '" style="display:contents"><span class="snum tb">' + tag + '</span></span><span class="ml">' + label + '</span>');
   $('sesBody').innerHTML = \`<div class="exc open unib">\${top}\${head}\${info}<div class="setlist"><div class="sethead"><span>Set</span><span>Kg</span><span>Reps</span><span></span></div>\${rows}</div>\${lv ? liveFoot() : foot}</div>\`

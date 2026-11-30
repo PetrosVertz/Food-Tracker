@@ -27,7 +27,15 @@ const saveCur = () => { if(W && W.cur < W.items.length){ W.items[W.cur].sets = S
 function loadCur(){ if(W.cur < W.items.length){ const it = W.items[W.cur]; ex = it.k; SETS = it.sets; ENDED = it.ended; } }
 
 // ---------- the draw wrapper: one exercise card, or the Add Exercise page at the end ----------
-function draw(){ drawCard(); updateDock(); restKick(); if(board === 'session' && REST && !REST.intro && $('rbWrap')){ REST.intro = true; animateRestIn(); } }
+let SCROLLKEY = -1;
+function setFades(){ const sl = document.querySelector('#sesBody .setlist'); if(!sl) return; sl.querySelectorAll('.slf').forEach(e => e.remove());
+  if(sl.scrollHeight <= sl.clientHeight + 2) return;
+  sl.insertAdjacentHTML('afterbegin', '<i class="slf top"></i>'); sl.insertAdjacentHTML('beforeend', '<i class="slf bot"></i>');
+  const upd = () => { sl.classList.toggle('st', sl.scrollTop > 2); sl.classList.toggle('sb', sl.scrollTop + sl.clientHeight < sl.scrollHeight - 2); };
+  sl.addEventListener('scroll', upd, { passive: true }); upd(); }
+function draw(){ const prev = document.querySelector('#sesBody .setlist'), keep = prev && board === 'session' && SCROLLKEY === W.cur ? prev.scrollTop : 0; drawCard();
+  if(board === 'session'){ const sl = document.querySelector('#sesBody .setlist'); if(sl && keep) sl.scrollTop = keep; SCROLLKEY = W.cur; setFades(); }
+  updateDock(); restKick(); if(board === 'session' && REST && !REST.intro && $('rbWrap')){ REST.intro = true; animateRestIn(); } }
 // The rest timer arrives after the set has finished (collapsed, then green): a small blue-outlined square with the hourglass, the same shape as the tick above it, drops out from under
 // the tick, then grows to the left (right to left) into the full bracket with the clock and the buttons.
 function animateRestIn(){ const w = $('rbWrap'); if(!w || motionOff() || !w.animate) return; const k = w.querySelector('.rbk'); if(!k) return; const fullW = k.offsetWidth, E = 'cubic-bezier(.4,0,.15,1)';
