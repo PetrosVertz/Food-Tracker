@@ -27,7 +27,14 @@ const saveCur = () => { if(W && W.cur < W.items.length){ W.items[W.cur].sets = S
 function loadCur(){ if(W.cur < W.items.length){ const it = W.items[W.cur]; ex = it.k; SETS = it.sets; ENDED = it.ended; } }
 
 // ---------- the draw wrapper: one exercise card, or the Add Exercise page at the end ----------
-function draw(){ drawCard(); updateDock(); restKick(); }
+function draw(){ drawCard(); updateDock(); restKick(); if(board === 'session' && REST && !REST.intro && $('rbWrap')){ REST.intro = true; animateRestIn(); } }
+// The rest timer arrives after the set has finished (collapsed, then green): a small blue-outlined square with the hourglass, the same shape as the tick above it, drops out from under
+// the tick, then grows to the left (right to left) into the full bracket with the clock and the buttons.
+function animateRestIn(){ const w = $('rbWrap'); if(!w || motionOff() || !w.animate) return; const k = w.querySelector('.rbk'); if(!k) return; const fullW = k.offsetWidth, E = 'cubic-bezier(.4,0,.15,1)';
+  k.style.marginLeft = 'auto';
+  w.animate([{ maxHeight: '0px' }, { maxHeight: '60px' }], { duration: 300, easing: E });
+  k.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 300, easing: E, fill: 'backwards' });
+  k.animate([{ width: '48px', offset: 0 }, { width: '48px', offset: .34 }, { width: fullW + 'px', offset: 1 }], { duration: 780, easing: E, fill: 'backwards' }).onfinish = () => { k.style.marginLeft = ''; }; }
 function drawAddPage(){ $('sesBody').className = 'live-on'; $('sesBody').innerHTML = '<button class="addexbig" id="addExBig" type="button">' + ic('<path d="M12 5v14M5 12h14"/>', 22, 2.2) + '<b>Add Exercise</b></button><p class="addhint">Tap to pick one. Swipe back to keep training.</p>'; }
 
 // ---------- boards ----------
