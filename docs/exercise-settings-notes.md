@@ -1,0 +1,52 @@
+# Exercise Settings + Exercise Card redesign: owner notes (Petros)
+
+Working notes from the mockup sessions. This file is the list to build from; the mockup alone is not enough.
+Mockup (private artifact, may be re-published): https://claude.ai/artifact/WVYkJC1aK1PjCKbFGgCPqZ
+Mockup source is generated from the app's own CSS and card markup (`css/*.css`, `docs/prototypes/17-exercise-card-settings.html`, `cardHtml()` in `js/gym.js`), so spacing and classes match the real card.
+Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message wins if two notes disagree.
+
+## A. Exercise Settings screen (replaces today's list of 5 sub-pages + "Settings Set Individually" switch + first-time question)
+1. Header: plain back arrow on the left (no circle, no X), title "Exercise Settings" centred.
+2. Under it: the app's own tab pill with its sliding animation: `All Exercises` | `This Exercise Only`. Opens on All Exercises.
+3. Note line under the pill: "Changes apply to every exercise." / for one exercise: it follows All Exercises until something is changed.
+   - In "This Exercise Only" a reset button "Use All Exercises" appears once the exercise has its own choices.
+   - Rank, leaderboard Attempt, Suggestion (tip) and Workout Sounds are shared by all exercises today (see `GX_EACH` in `js/gym.js`): they keep applying to all, and the screen says so when tapped. (Assumed; owner has not objected.)
+4. Under that: "Live Preview" = the real card of the exercise whose gear was pressed, with EVERY optional item switched on and in its real place. Tap an item to turn it off, tap again to turn it back on. Press and hold explains what it is.
+5. Turned-off item look: greyed AND shaded (darker), NO X, no line through it. (Earlier idea of an X was dropped.)
+6. A turned-off item is removed from the card in the live workout.
+7. Items that are always on (set number, kg, reps, tick, name, gear, New Set, End Exercise): tapping gives a small shake, never turns off.
+8. Preview has two helper switches (mockup only, optional for the app): Settings View / Workout View (shows the card as the workout would, off items hidden), and Short Name / Long Name.
+
+## B. Under the preview card: Set Markers section (same tab, below the card)
+1. Title "Set Markers" and its line are centred. Every pill inside is centred.
+2. Four pills in 2 x 2: Warm-Up (W), Failure (F), Drop Set (D), Failure Drop Set (FD). Tap = off/on. Off = not offered when tapping a set number.
+3. A thin divider, then two pills side by side: `Workout Sounds` and `Unilateral Set Finishing`.
+4. Small note under: Unilateral Set Finishing combines the two ticks into one tick that finishes both sides.
+5. The set rows W / D / FD are NOT drawn on the preview card any more (card is shorter).
+6. Unilateral Set Finishing off = Left and Right show two separate normal ticks. On = one tall tick spanning both.
+7. OPEN QUESTION (ask owner): Failure Drop Set has no setting today (only W, D, F exist as `mkW`, `mkD`, `mkF`). A new key `mkFD` would be a new saved setting. Needs owner OK (saved-data rule) or make FD follow Drop Set.
+
+## C. Exercise card layout (live workout card AND preview; the same change applies to the real card)
+1. Top row: rank plate top-left, gear top-right. Rank plate centre and gear centre sit the same distance from the top edge and from their side edge (equal inset, about 8px plus half the icon). Owner wording: centre the plate on the point where the card's corner curves stop.
+2. Between them, centred: leaderboard Attempt (trophy) button, and to its right the sore-muscle warning. If only one of the two is on, it moves to the exact centre. If both are off, the row is empty.
+3. Exercise title sits directly under this row (much higher than today) to give room to the useful parts.
+4. Long title: fades out at the left and right edges and scrolls slowly like other titles in the app (`mqHtml` / `mqFit`, `.mq` in css/layout.css). Fade only when it does not fit. The fade only exists on a side that has hidden text: at the start the first letter on the left is crisp (no fade) and the left fade grows as it scrolls; at the end the last letter on the right is crisp (no fade). Mockup does this with two animated variables `--fl` / `--fr` (registered with `@property`) driven by the same timing as the scroll in `mqFit`; the real `mqFit` / `.mq` in js/ui.js and css/layout.css would need the same change, and it is shared by other titles (Food Library cards, Shopping rows, RECOVERY+ tiles), so apply it only to the exercise title unless the owner says otherwise.
+5. Tip line: a smaller, faint rounded pill (accent tint, thin outline) so it looks pressable. Shown only on the first set, only for an exercise done for the first time, and gone once the first set is finished. The app already does this (`gOn('tips') && !x.ended && sug && sug.est && !x.sets.some(s => s.done)` in `cardHtml()`); only the look changes.
+6. Set 1 block, columns: set number | kg | reps | finish tick.
+   - Under kg and reps, when enabled: Half Reps (under kg) and Negatives (under reps) pills, then a RIR pill on its own row.
+   - Half Reps / Negatives pills: full width of the box above them (same left/right edges), height about 34px, a minus on the left and a plus on the right (like the kg/reps boxes), label and number in the middle. Number is grey at 0 and the user's theme colour above 0. Whole pill can be turned off in settings.
+   - RIR: one slim big pill (about 24px high), same width as the kg+reps boxes together, "RIR" label then 0 to 5. Starts on 0. The marker is grey at 0 and the user's theme colour on 1 to 5. In the live workout a number can be tapped, or the marker slid with the finger (use the shared drag helper in js/ui.js: follow the finger 1:1 with transform only, spring on release).
+   - In the SETTINGS preview the RIR pill is one big button: tapping any part of it (label, numbers) only turns RIR off/on. No sliding, no selecting a number, no plus/minus counting there. Those only work in the live workout.
+   - RIR enabled while Half Reps and Negatives are disabled: in the live workout RIR takes the place of the Half Reps / Negatives row (no gap) and the finish tick is sized for the rows that exist. (Settings preview may keep the fixed layout.)
+7. Finish tick height follows what is open: only kg and reps = the normal small rounded square; Half Reps and/or Negatives = tall enough for kg row + that row; plus RIR = taller again. Same idea as the existing Left/Right tall tick (`.setrow.lmerge .sok`).
+8. All tall ticks (set 1 and the Left/Right merged tick) share the same corner curve as the normal tick (`--r-input`) and the same check icon size (22px for tall ones, 18px for normal). Today the Left/Right tick has a rounder 14px corner and a 24px icon (`.exc.unib .setrow.lmerge .sok` in css/workout.css): make it match.
+9. Set markers (W / D / FD) rows are shown in the workout only when used; they are no longer part of the settings preview card.
+
+## D. Things that must not change
+- Saved workouts and sets (`sessions`, `gymPlan`): nothing about logged sets changes. Hiding a control only hides it; anything logged earlier with it stays saved.
+- Existing settings keys keep their meaning: `settings.gx`, `settings.gxMode`, `settings.gxEx[exId]`. Adding `mkFD` needs the owner's OK first (see B7). `settings.gxMode` ('all' / 'each') becomes the All Exercises / This Exercise Only choice; old values must still read correctly.
+- Drag/slide: shared drag helper only. Haptics: `Phone.haptic()`. Visible text in `js/data/strings.js` (English + Greek), Title Case, no emoji or text glyph icons (the mockup's "−" and "+" must use the same glyphs/icons as the kg boxes in the real card).
+- Workflow: one branch, tests (`node tools/check.js --boot --strict`), change the module-map row for Exercise Settings in `docs/architecture/module-map.md` in the same branch.
+
+## E. Not started: Food Library tabs
+Rough mockup exists on the first artifact page (pill strip with counts, or icon tab bar). The owner has not given direction yet. Do not build.
