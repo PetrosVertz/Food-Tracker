@@ -26,8 +26,9 @@ main{max-width:430px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0
 .posic{flex:none;width:26px;display:grid;place-items:center;color:var(--t-text)}
 .mprow b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stp{display:flex;align-items:center;flex:none}
-.stp button{width:40px;height:40px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
-.stp .num{width:44px;text-align:center;font-size:20px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;color:var(--t-accent-ink,var(--t-accent))}
+.setat{flex:none;color:var(--t-muted);font-size:12.5px;font-weight:600;margin-left:6px}
+.stp button{width:36px;height:40px;border:0;background:none;color:var(--t-text);display:grid;place-items:center;border-radius:50%;cursor:pointer;padding:0}
+.stp .num{width:38px;text-align:center;font-size:20px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;color:var(--t-accent-ink,var(--t-accent))}
 .mprow.view{padding-right:20px}.mprow.view .num2{font-size:20px;font-weight:800;font-style:italic;color:var(--t-accent-ink,var(--t-accent))}
 .empty{text-align:center;color:var(--t-muted);padding:14px 10px;border:1.5px dashed var(--t-line);border-radius:999px;font-size:14px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -114,13 +115,13 @@ function draw(){
   const M = MACH[cur], saved = STORE[cur]; EDIT = !saved || EDIT; if(saved && !EDIT_FORCED) EDIT = false;
   head(); $('editPane').hidden = !EDIT; $('viewPane').hidden = EDIT; $('dock').hidden = !EDIT;
   if(EDIT){ const d = D(), has = n => d.pos.some(p => p.n === n);
-    $('rows').innerHTML = d.pos.length ? d.pos.map((p, i) => '<div class="mprow" data-i="' + i + '">' + posIc + '<b>' + esc(p.n) + '</b><div class="stp"><button type="button" data-d="-1" aria-label="Lower ' + esc(p.n) + '">' + pm(0) + '</button><span class="num' + (p.t ? ' mine' : '') + '">' + p.v + '</span><button type="button" data-d="1" aria-label="Higher ' + esc(p.n) + '">' + pm(1) + '</button></div></div>').join('') : '<div class="empty">Nothing added yet</div>';
+    $('rows').innerHTML = d.pos.length ? d.pos.map((p, i) => '<div class="mprow" data-i="' + i + '">' + posIc + '<b>' + esc(p.n) + '</b><span class="setat">Set At:</span><div class="stp"><button type="button" data-d="-1" aria-label="Lower ' + esc(p.n) + '">' + pm(0) + '</button><span class="num' + (p.t ? ' mine' : '') + '">' + p.v + '</span><button type="button" data-d="1" aria-label="Higher ' + esc(p.n) + '">' + pm(1) + '</button></div></div>').join('') : '<div class="empty">Nothing added yet</div>';
     const pill = n => '<button type="button" class="pl' + (has(n) ? ' on' : '') + '" data-p="' + esc(n) + '" aria-pressed="' + has(n) + '">' + esc(n) + '</button>';
     $('recPills').innerHTML = M.rec.map(pill).join('') + '<button type="button" class="pl dash" id="ownBtn">Your Own</button>';
     const more = ALL.filter(n => !M.rec.includes(n)); const extra = d.pos.map(p => p.n).filter(n => !ALL.includes(n));
     $('morePills').innerHTML = more.concat(extra).map(pill).join('');
     $('note').value = d.note; }
-  else { $('vrows').innerHTML = saved.pos.length ? saved.pos.map(p => '<div class="mprow view">' + posIc + '<b>' + esc(p.n) + '</b><span class="num2">' + p.v + '</span></div>').join('') : '<div class="empty">No positions saved</div>';
+  else { $('vrows').innerHTML = saved.pos.length ? saved.pos.map(p => '<div class="mprow view">' + posIc + '<b>' + esc(p.n) + '</b><span class="setat">Set At:</span><span class="num2">' + p.v + '</span></div>').join('') : '<div class="empty">No positions saved</div>';
     $('vnoteBox').hidden = !saved.note; $('vnote').textContent = saved.note; } }
 let EDIT_FORCED = false;
 const toast = m => { const e = $('toast'); e.textContent = m; e.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('in'), 1800); };
