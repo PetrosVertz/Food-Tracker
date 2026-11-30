@@ -127,10 +127,10 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesBody .tippill.tk-progress{color:var(--t-accent-ink,var(--t-accent))}
 #sesBody .tippill.tk-plain{background:var(--t-card2);border-color:var(--t-line);color:var(--t-muted)}
 
-#sesBody .exright{position:absolute;top:9px;right:9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:0}
+#sesBody .exright{position:absolute;top:9px;right:9px;height:50px;z-index:3;display:flex;flex-direction:row;align-items:center;gap:0}
 #sesBody .exright .exgear{margin:0}
-#sesBody .exright .attbtn{margin:0;width:44px;height:36px}
-#sesBody .exc .exnrow{padding-inline:48px}
+#sesBody .exright .attbtn{margin:0;width:42px;height:44px}
+#sesBody .exc .exnrow{padding-inline:2px}
 #sesBody .extop .exgear{display:none}
 .exright .exgear{display:grid}
 
@@ -240,7 +240,7 @@ const PORT=PORT0.replace('const r = 12, a = 1.5','const r = 18.5, a = 1.5');
 const LIVE=fs.readFileSync(__dirname+'/live.js','utf8')+fs.readFileSync(__dirname+'/session.js','utf8').split('${PORT}').join(PORT);
 const js=`
 'use strict';
-${defs.replace(/(\n  uniBoth:)/,"\n  attach:   { name: 'Attachment', why: 'Pick the handle or bar you use on this exercise (rope, V-bar, straight bar and so on) so the app remembers it.', own: true },\n  machine:  { name: 'Machine Position', why: 'Shows the seat and lever positions you saved for this machine, so you set it up the same way each time.', own: true },\n  mkFD:     { name: 'Failure Drop Set', why: 'Lets you mark a drop set that is taken to failure.', own: true },$1").replace(/let S = \{ g: \{\}, own: \{\} \}[\s\S]*?const save = [^\n]*\n/,'let S = { g: {}, own: {} }, scope = \'all\', ex = \'bench\';\nconst save = () => {};\n')}
+${defs.replace(/(\n  uniBoth:)/,"\n  attach:   { name: 'Attachment', why: 'Pick the handle or bar you use on this exercise (rope, V-bar, straight bar and so on) so the app remembers it. Switching it off hides it on every exercise.', own: false },\n  machine:  { name: 'Machine Position', why: 'Shows the seat and lever positions you saved for this machine, so you set it up the same way each time. Switching it off hides it on every exercise.', own: false },\n  mkFD:     { name: 'Failure Drop Set', why: 'Lets you mark a drop set that is taken to failure.', own: true },$1").replace(/let S = \{ g: \{\}, own: \{\} \}[\s\S]*?const save = [^\n]*\n/,'let S = { g: {}, own: {} }, scope = \'all\', ex = \'bench\';\nconst save = () => {};\n')}
 const toggle = k => { const id = curId();
   if(CTL[k].own && scope === 'one'){ const o = S.own[ex] || (S.own[ex] = {}); o[k] = !isOn(k, id); } else S.g[k] = !isOn(k, id);
   buzz(); draw(); const f = document.querySelector('#stage [data-k="' + k + '"]'); if(f) f.focus({ preventScroll: true });
@@ -270,7 +270,9 @@ function drawCard(){
   const rankImg = '<img class="rankic" src="' + RANKS[RK].src + '" width="46" height="46" alt="' + RANKS[RK].name + '" draggable="false">';
   const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>', 20, 2);
   // top right, a column: the gear, then the Machine Position icon, then the Attachment menu icon (each only when it applies in the workout)
-  const stack = k0('gear', 'button', 'exgear', ic(I.gear, 20, 2)) + ((!liveV || SIT.mach) ? c('machine', 'button', 'attbtn machbtn', mach) : '') + ((!liveV || SIT.attach) ? c('attach', 'button', 'attbtn machbtn', attachIc) : '');
+  // Machines have positions, cables have attachments; barbell, dumbbell and bodyweight exercises have neither. A machine that takes both (flag both) shows both. They sit in a row to the LEFT of the gear, next to it.
+  const eqk = (X.e || '').toLowerCase(), showMach = !!X.both || eqk === 'machine', showAtt = !!X.both || eqk === 'cable';
+  const stack = (showMach && (!liveV || SIT.mach) ? c('machine', 'button', 'attbtn machbtn', mach) : '') + (showAtt && (!liveV || SIT.attach) ? c('attach', 'button', 'attbtn machbtn', attachIc) : '') + k0('gear', 'button', 'exgear', ic(I.gear, 20, 2));
   const top = \`<div class="extop has"><span class="extier">\${c('rank', 'button', 'tierbadge tr-' + RANKS[RK].tr, rankImg)}</span></div><div class="exright">\${stack}</div>\`;
   // the middle of the top row: Attempt, sore-muscle warning, machine position. In the workout only the ones that apply are drawn (a muscle is not always sore, a lift is not always a leaderboard lift, a machine is not always used) and the ones left are centred together.
 
@@ -295,6 +297,7 @@ function drawCard(){
     + '<div class="p17sec mksec"><h2>Set Markers</h2><small>Tap a marker to stop offering it when you tap a set number.</small><div class="mkgrid">' + mkc('mkW', 'W', 't-W', 'Warm-Up') + mkc('mkF', 'F', 't-F', 'Failure') + mkc('mkD', 'D', 't-D drop', 'Drop Set') + mkc('mkFD', 'FD', 't-D drop fd', 'Failure Drop Set') + '</div><div class="mkdiv"></div><div class="mkgrid">' + c('sound', 'button', 'p17chip', ic(I.sound, 16, 2) + '<span class=\"ml\">Workout Sounds</span>') + c('uniBoth', 'button', 'p17chip', ic('<path d="M3 12l4 4 6-8"/><path d="M11 16l2 2 8-10"/>', 16, 2.4) + 'Unilateral Set Finishing') + '</div>' + kgRow() + '<small class="mknote">Unilateral Set Finishing combines the two ticks into one that finishes both sides.</small></div>';
   $('sesBody').className = view === 'live' ? 'live-on' : 'sp-on';
   document.querySelectorAll('.tipK').forEach(b => { b.textContent = TIPN[TIPK]; });
+  [['xBench', ex === 'bench'], ['xMach', ex === 'chestm'], ['xCable', ex === 'pushdown'], ['xBoth', ex === 'pulldown']].forEach(([i, v]) => $(i).setAttribute('aria-pressed', v));
   [['mMem', MEMON], ['sAtt', SIT.att], ['sSore', SIT.sore], ['sMach', SIT.mach], ['sAttach', SIT.attach], ['rSm', RK === 'small'], ['rMid', RK === 'mid'], ['rBig', RK === 'big'], ['vSet', view === 'set'], ['vLive', view === 'live'], ['nShort', ex === 'bench'], ['nLong', ex === 'long']].forEach(([i, v]) => $(i).setAttribute('aria-pressed', v));
   requestAnimationFrame(() => document.querySelectorAll('#sesBody .mq').forEach(mqFit));
   $('scopeCar').classList.toggle('one', scope === 'one');
@@ -307,6 +310,7 @@ const stage = $('sesBody'), ctlOf = e => (view === 'live' && e.target.closest('.
 let view = 'set';
 ${bubbleJs.replace("const stage = $('stage'), ctlOf = e => e.target.closest('.ctl');",'')}
 document.querySelectorAll('.tipK').forEach(b => { b.onclick = () => { TIPK = TIPK === 'progress' ? 'recover' : TIPK === 'recover' ? 'plain' : 'progress'; draw(); }; });
+[['xBench', 'bench'], ['xMach', 'chestm'], ['xCable', 'pushdown'], ['xBoth', 'pulldown']].forEach(([id, k]) => { $(id).onclick = () => { if(board === 'session') return; ex = k; draw(); }; });
 $('sAtt').onclick = () => { SIT.att = !SIT.att; draw(); }; $('sSore').onclick = () => { SIT.sore = !SIT.sore; draw(); }; $('sMach').onclick = () => { SIT.mach = !SIT.mach; draw(); }; $('sAttach').onclick = () => { SIT.attach = !SIT.attach; draw(); };
 $('rSm').onclick = () => { RK = 'small'; draw(); }; $('rMid').onclick = () => { RK = 'mid'; draw(); }; $('rBig').onclick = () => { RK = 'big'; draw(); };
 $('vSet').onclick = () => { view = 'set'; draw(); }; $('vLive').onclick = () => { view = 'live'; hideBub(); draw(); say('The card as a workout shows it with these choices.'); };
@@ -346,7 +350,7 @@ const out=`<title>Exercise Settings Mockup</title>
     <div class="sesdock" id="sesDock"><div class="dkrow1"><span class="wclock"><span id="sesClock" class="segbox" role="img" aria-label="0:00"></span></span><div class="dkmid"><span class="dktitle" id="sesDkTitle"></span><div class="dkdots" id="sesDots"></div></div><button class="sescoach" id="sesCoach" type="button" aria-label="Gym Coach"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="22" height="16" rx="6"/><circle cx="12" cy="17" r="2.2"/><circle cx="20" cy="17" r="2.2"/><path d="M16 9V5M3 17v3M29 17v3"/></svg></button></div>
       <div class="dkrow2"><button class="pillbtn danger" id="sesDiscard" type="button"><span>Discard</span></button><button class="pillbtn primary" id="sesFinish" type="button"><span>End Workout</span></button></div></div></div></div>
 
-  <details class="democtl" id="demoCtl"><summary>Mockup Controls</summary><div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true">Machine</button><button id="sAttach" type="button" aria-pressed="true">Attachment</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button class="p17reset tipK" type="button">Tip: Progress</button><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div></details>
+  <details class="democtl" id="demoCtl"><summary>Mockup Controls</summary><div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true" hidden>Machine</button><button id="sAttach" type="button" aria-pressed="true" hidden>Attachment</button></div><div class="p17seg" role="group" aria-label="Exercise type"><button id="xBench" type="button" aria-pressed="true">Barbell</button><button id="xMach" type="button" aria-pressed="false">Machine</button><button id="xCable" type="button" aria-pressed="false">Cable</button><button id="xBoth" type="button" aria-pressed="false">Both</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button class="p17reset tipK" type="button">Tip: Progress</button><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div></details>
   <div class="p17stat" id="status" role="status" aria-live="polite"></div>
 </main>
 <script>${js}</script>`;

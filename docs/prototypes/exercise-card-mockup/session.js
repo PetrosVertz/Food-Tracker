@@ -12,6 +12,7 @@ const LIB = [
   ['curl', 'Barbell Curl', 'Biceps', 'Barbell', 'up'], ['squat', 'Back Squat', 'Quads', 'Barbell', 'lo'], ['legpress', 'Leg Press', 'Quads', 'Machine', 'lo'],
   ['rdl', 'Romanian Deadlift', 'Hamstrings', 'Barbell', 'lo'], ['calf', 'Standing Calf Raise', 'Calves', 'Machine', 'lo']];
 LIB.forEach(([k, n, m, e]) => { EX[k] = { n, m, e }; });
+EX.pulldown.both = true;   // a machine that can take positions AND attachments: shows both icons
 const PHS = { bench: ['60', '8'], incdb: ['22', '10'], ohp: ['40', '8'], chestm: ['45', '10'] };
 function mkSets(k){ const ph = PHS[k] || ['20', '10'], n = () => newS({ w: ph[0], r: ph[1] }, { t: 'N' });
   if(k === 'bench') return [newS({ w: ph[0], r: ph[1] }, { t: 'N', mh: 1, mn: 2, mr: 3 }), n(), n()];
