@@ -81,10 +81,10 @@ $('amSave').addEventListener('click', () => {
     const it = fridge.find(x => x.id === AM.item.id);
     if(it){ const d = Math.min(it.qty, a); it.qty = r1(it.qty - d); if(it.qty <= 0.05) fridge = fridge.filter(x => x !== it); saveFridge();
       if(it.foodId && checkRestock(it.foodId)) extra = ' ' + t('toList'); }
-    if($('amLog').checked) logEntry(todayKey(), info, a, time);
+    if($('amLog').checked){ logEntry(todayKey(), info, a, time); planRollover(); }
     close('ovAmt'); renderAll(); toast(t('usedToast', { a: fmtSize(a, info.unit), n: info.name }) + extra);
   } else if(AM.mode === 'log'){
-    logEntry(curDay, info, a, time);
+    logEntry(curDay, info, a, time); planRollover();
     if(!$('amFridgeWrap').classList.contains('hide') && $('amFridge').checked){
       const r = takeFromFridge(info.meal ? { mealId: info.meal.id } : { foodId: info.food.id }, a); if(r.added) extra = ' ' + t('toList'); }
     close('ovAmt'); renderAll(); toast(t('logged', { n: info.name }) + extra);
@@ -191,7 +191,7 @@ $('copyYesterday').addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();   // it sits in the header; don't fold the list
   const y = dayLog[addDays(curDay, -1)] || []; if(!y.length){ toast(t('nothingYesterday')); return; }
   const day = curDay, added = y.map(z => ({ ...z, id: uid() }));
-  dayLog[day] = (dayLog[day] || []).concat(added); saveLog(); renderAll();
+  dayLog[day] = (dayLog[day] || []).concat(added); saveLog(); planRollover(); renderAll();
   toast(t('copiedDay', { n: y.length }), t('undo'), () => { const ids = new Set(added.map(z => z.id)); dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
 });
 

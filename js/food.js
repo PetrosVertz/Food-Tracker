@@ -678,7 +678,7 @@ function logQuickMeal(id){
   const m = meals.find(x => x.id === id); if(!m || !(m.cookedWeight > 0)) return;
   const d = todayKey(), n = (dayLog[d] || []).length;
   logEntry(d, { name: m.name, icon: mealIcon(m), unit: 'g', per: m, meal: m, piece: null }, m.cookedWeight);
-  Phone.haptic(); renderAll();
+  planRollover(); Phone.haptic(); renderAll();
   toast(t('mealLogged', { n: m.name }), t('undo'), () => { if(dayLog[d] && dayLog[d].length > n){ dayLog[d].pop(); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } });
 }
 // Move a saved meal between Recipes and Meals. A weighed batch becomes one plate: its numbers are scaled so the whole raw total is one meal. Undo restores the original.

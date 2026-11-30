@@ -230,6 +230,14 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   // a backup's live workout that was finished since (it is in sessions) is not brought back
   const done = empty(); done.sessions = [{ id: 'w9', start: '2026-11-21T10:00:00Z', exercises: [] }];
   check(!B.plan(done, JSON.parse(J(file))).activeRestored, 'import: a live workout already finished is not restored');
+  // Refinement Patch 26 (#63): a Fill My Macros day cleaned the next day keeps only added cards + the left-out names (skip); it goes through a backup unchanged,
+  // and an older day without skip (still holding waiting cards) imports as it was
+  { const pf = JSON.parse(J(file)); pf.plans = { '2026-11-01': { meals: [{ time: '12:00', items: [{ name: 'Rice', grams: 150, logged: true }], logged: true }], skip: ['Banana'] },
+      '2026-11-02': { meals: [{ time: '13:00', items: [{ name: 'Banana', grams: 100 }] }] } };
+    const p26 = B.plan(empty(), JSON.parse(J(pf)));
+    check(p26.ok && J(p26.next.plans['2026-11-01']) === J(pf.plans['2026-11-01']) && J(p26.next.plans['2026-11-02']) === J(pf.plans['2026-11-02']), 'import: Fill My Macros days with and without the skip list come through unchanged');
+    const mineP = empty(); mineP.plans = { '2026-11-01': { meals: [], skip: ['Oats'] } };
+    check(J(B.plan(mineP, JSON.parse(J(pf))).next.plans['2026-11-01']) === J(mineP.plans['2026-11-01']), 'import: a cleaned day on this phone is not overwritten by the file (yours win)'); }
   // Refinement Patch 09 (#8): a live workout saved with its rest timer and exercise on screen (restT, pg, pgTop) goes through a backup unchanged,
   // and one saved before those fields existed still imports (they are optional: missing = no rest running, first exercise)
   const liveFile = JSON.parse(J(file)); liveFile.gym.active = { ...liveFile.gym.active, restT: { end: 1764400000000, total: 90, xi: 0, si: 1 }, pg: 2, pgTop: 640 };

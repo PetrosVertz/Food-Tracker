@@ -119,7 +119,7 @@ function planLogItems(day, m, its, all){
   if(!added.length){ toast(t('planUnmatched', { n: miss })); return null; }
   marked.forEach(it => { it.logged = true; });
   m.logged = (m.items || []).every(it => it.logged || !(Number(it.grams) > 0));
-  Store.save('plans', plans); renderAll();
+  Store.save('plans', plans); planRollover(); renderAll();
   let undone = false;
   const undo = () => { if(undone) return; undone = true; const ids = new Set(added.map(e => e.id));
     dayLog[day] = (dayLog[day] || []).filter(e => !ids.has(e.id)); saveLog(); marked.forEach(it => { it.logged = false; }); m.logged = false; Store.save('plans', plans); renderAll(); planChatSync(); };
@@ -136,6 +136,33 @@ function planAddItem(i, j){
   const p = plans[curDay], m = p && p.meals[i], it = m && (m.items || [])[j]; if(!it) return;
   const r = planLogItems(curDay, m, [it]); if(!r) return; Phone.haptic(); planChatSync();
   toast(t(r.n === 1 ? 'planLoggedOne' : 'planLogged', { n: r.n }) + (r.miss ? ' · ' + t('planUnmatched', { n: r.miss }) : ''), t('undo'), r.undo);
+}
+// Patch 26 (#63): what the Fill My Macros cards still waiting for Add would bring if eaten (the same cards renderPlan shows).
+// Only for the grey "would land here" part of the bars: never counted as eaten, never in totals, history, Athlete OS or RECOVERY+.
+function planPending(d){
+  const s = { kcal: 0, p: 0, c: 0, f: 0, fib: 0 }, p = plans[d];
+  ((p && p.meals) || []).forEach(m => { if(m.logged) return; (m.items || []).forEach(it => { if(it.logged || !(Number(it.grams) > 0)) return;
+    const info = planItemInfo(it, false); if(!info) return; const x = macrosFor(info.per, Number(it.grams));
+    s.kcal += x.kcal; s.p += x.p; s.c += x.c; s.f += x.f; s.fib += x.fib; }); });
+  return s;
+}
+// Patch 26 (#63): after a real food log (something actually added to the diary), the cards still waiting for Add from EARLIER days are deleted.
+// Added ones stay (they are in the diary). Today's and later days' cards stay. Runs again harmlessly: nothing left to delete = no write.
+// The names of the left-out foods are kept per day (skip) so "suggested before but never eaten" (know.js) still learns from them.
+function planRollover(){
+  const today = todayKey(); let ch = false;
+  Object.keys(plans).forEach(d => { if(!(d < today)) return; const p = plans[d]; if(!p || !Array.isArray(p.meals)) return;
+    const skip = Array.isArray(p.skip) ? p.skip.slice() : [], meals = []; let dc = false;
+    p.meals.forEach(m => { if(!m) return; const its = m.items || [], kept = its.filter(it => it.logged === true);
+      if(kept.length !== its.length){ dc = true;
+        if(!m.logged) its.forEach(it => { if(it.logged !== true){ const n = String(it.name || '').trim(); if(n) skip.push(n); } });
+        m.items = kept; m.logged = true; }   // in place: an open Undo or Food Coach card keeps pointing at the same meal
+      if(kept.length || !its.length) meals.push(m); });
+    if(!dc) return; ch = true;
+    if(!meals.length && !skip.length) delete plans[d];
+    else { p.meals = meals; if(skip.length) p.skip = skip; } });
+  if(!ch) return false;
+  Store.save('plans', plans); renderPlan(); planChatSync(); return true;
 }
 // swipe one suggested food away (Undo in the toast)
 function planDropItem(i, j){ const p = plans[curDay], m = p && p.meals[i], it = m && (m.items || [])[j]; if(!it) return; it.logged = 'dropped';
@@ -353,7 +380,7 @@ function lwDone(){
       if(key && stock > 0){ const x = takeFromFridge(key, m.g); if(x && x.added) toList = true; } });
     saveUI();
     dayLog[day] = (dayLog[day] || []).concat(list); saveLog();   // one write for the whole basket
-    renderAll();
+    planRollover(); renderAll();
     const ids = new Set(list.map(z => z.id));
     toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
       () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
@@ -541,7 +568,7 @@ async function saveQuick(){
   if(QAbusy) return;
   const time = QA ? QA.time : daysUntil(curDay) === 0 ? nowHM() : '13:00';
   const dropOld = () => { if(QA){ const l = dayLog[curDay] || [], i = l.indexOf(QA); if(i > -1) l.splice(i, 1); } };
-  const done = (entry, label) => { const l = dayLog[curDay] = dayLog[curDay] || []; l.push(entry); saveLog(); close('ovQuick'); renderAll();
+  const done = (entry, label) => { const l = dayLog[curDay] = dayLog[curDay] || []; l.push(entry); saveLog(); planRollover(); close('ovQuick'); renderAll();
     toast(t('qaLogged', { n: label, k: entry.kcal }), t('undo'), () => { dayLog[curDay] = (dayLog[curDay] || []).filter(x => x !== entry); saveLog(); renderAll(); }); };
   const loc = qaLocal(q);
   if(loc){
@@ -588,14 +615,17 @@ function renderToday(){
     new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   setSeg('#dType', di.type); $('gymBox').classList.toggle('hide', di.type !== 'gym'); setSeg('#dWork', di.work || ''); $('dTime').value = di.time || ''; syncClocks();
   // hero bars (0.6.8.2): slim, fully round; "112 / 160 g" sits inside at the right end; where the fill reaches the letters they flip colour (two text layers, one clipped to the fill)
-  const mrow = (cls, label, a, b, u, st) => { const w = b ? Math.min(100, a / b * 100) : 0, txt = `<b>${Math.round(a)}</b> / ${b ? Math.round(b) : '–'}${u.trim()}`;
-    return `<div class="mrow hero ${cls} ${st || ''}"><small>${label}</small><span class="hbar"><i style="width:${w}%"></i><em>${txt}</em><em class="inv" style="clip-path:inset(0 ${100 - w}% 0 0)">${txt}</em></span></div>`; };
+  // Patch 26 (#63): pa = what the waiting Fill My Macros cards would add: a grey part from the end of the fill to where it would land (numbers stay eaten-only)
+  const pend = planPending(d);
+  const mrow = (cls, label, a, b, u, st, pa) => { const w = b ? Math.min(100, a / b * 100) : 0, txt = `<b>${Math.round(a)}</b> / ${b ? Math.round(b) : '–'}${u.trim()}`;
+    const pw = b && pa >= 0.5 ? Math.min(100, (a + pa) / b * 100) : 0, proj = pw > w ? `<span class="hproj" style="width:${pw}%"></span>` : '';
+    return `<div class="mrow hero ${cls} ${st || ''}${proj ? ' hasproj' : ''}"><small>${label}</small><span class="hbar">${proj}<i style="width:${w}%"></i><em>${txt}</em><em class="inv" style="clip-path:inset(0 ${100 - w}% 0 0)">${txt}</em>${proj ? `<span class="sr">${t('planProj', { n: Math.round(a + pa) + u.trim() })}</span>` : ''}</span></div>`; };
   const usedUp = !!tg && Math.round(tot.kcal) >= tg.k, ms = k => tg ? macroState(k, { p: tot.p, c: tot.c, f: tot.f }[k], tg[k], usedUp) : '';
   const pill = dayPillHtml(d);
   $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${pill}</div>` +
-    mrow('p', t('protein'), tot.p, tg && tg.p, ' g', ms('p')) + mrow('c', t('carbs'), tot.c, tg && tg.c, ' g', ms('c')) + mrow('f', t('fat'), tot.f, tg && tg.f, ' g', ms('f'));
+    mrow('p', t('protein'), tot.p, tg && tg.p, ' g', ms('p'), pend.p) + mrow('c', t('carbs'), tot.c, tg && tg.c, ' g', ms('c'), pend.c) + mrow('f', t('fat'), tot.f, tg && tg.f, ' g', ms('f'), pend.f);
   const fT = fibTarget(tg);
-  $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '') + elecHtml(tot);
+  $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
   // carb timing
   const wins = carbWindows(d), nowM = diff === 0 ? toMin(nowHM()) : -1;
   const eatenIn = w => entries.filter(e => { const m = toMin(e.time); if(w.k === 'other') return !wins.some(x => x.a !== null && m >= x.a && m <= x.b); return m >= w.a && m <= w.b; }).reduce((s, e) => s + e.c, 0);
@@ -1287,7 +1317,7 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   const k = Math.round(added.reduce((a, e) => a + e.kcal, 0)), msg = t('logQLogged', { n: added.length, k }) + (meal ? ' · ' + t('mealSaved', { n: meal.name }) : keep ? ' · ' + t('logQNoMeal') : '');
   m.added = { day, ids: added.map(e => e.id), meal: meal ? meal.id : null };
   const undo = logQUndoOf(m, m.added);
-  m.undo = undo; m.state = 'logged'; x.card.body = fcHtml(m); x.ch.update(x.card, { done: msg, undo }); renderAll();
+  m.undo = undo; m.state = 'logged'; x.card.body = fcHtml(m); x.ch.update(x.card, { done: msg, undo }); planRollover(); renderAll();
   toast(msg, t('undo'), undo);
 }
 // a found food saved to My Foods (marked as from Food Coach); the same name + values already saved by Food Coach is not saved twice

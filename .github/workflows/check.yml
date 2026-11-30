@@ -5,8 +5,9 @@ on:
   pull_request:
   push:
     branches: [main]
+# a newer push to the same pull request / branch stops the older run (no duplicate runs)
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   check:
@@ -17,11 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/cache@v4
+      - name: Reuse the downloaded test browser
+        uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-1.48.2-chromium
+          key: playwright-1.48.2-chromium-${{ runner.os }}
       - name: Install the test browser (not part of the app)
         run: npm install --no-save --no-package-lock playwright@1.48.2 && npx playwright install --with-deps chromium
-      - name: Health check
+      - name: Health check (browser tests run 4 at a time)
         run: node tools/check.js --boot --strict
