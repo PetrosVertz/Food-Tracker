@@ -1119,3 +1119,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #gTplV .libscroll .list{margin-top:6px}
 #gTplV .libscroll.more{max-height:340px}   /* fallback; libFit() (js/gym.js) sets the real height = first three rows */
 #gTplV .libscroll:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:var(--r-row,14px)}
+
+/* editor: the remove (X) on each exercise is a plain icon, no pill behind it */
+.tpcard .tph .tprm{background:none!important;border:0!important;box-shadow:none!important;width:32px;height:32px;padding:0;color:var(--t-muted)!important;display:inline-flex;align-items:center;justify-content:center}
+#tnChoose .btn{display:block;width:100%}
