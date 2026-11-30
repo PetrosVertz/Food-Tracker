@@ -65,7 +65,11 @@ document.querySelector('.exback').addEventListener('click', () => { if(cameFromS
 const sesMs = () => Date.now() - W.t0;
 function updateDock(){ document.body.classList.toggle('bs', board === 'session'); if(board !== 'session') return; const atEnd = W.cur >= W.items.length - 1; document.querySelector('#sesTip span').textContent = atEnd ? 'Swipe Up To Add An Exercise' : 'Swipe For Next Exercise'; setDigits($('sesClock'), clk(sesMs())); $('sesDkTitle').textContent = W.name; $('sesName').textContent = W.name;
   const n = W.items.length + 1; $('sesDots').innerHTML = Array.from({ length: n }, (_, i) => '<i class="' + (i === W.cur ? 'on' : '') + (i === n - 1 ? ' plus' : '') + '"></i>').join(''); }
-setInterval(() => { if(board === 'session' && W) setDigits($('sesClock'), clk(sesMs())); tickRest(); restKick(); }, 500);
+// The clock box grows (smoothly) when the time passes one hour: 59:59 becomes 1:00:00 (the first group always has two digits, so 01:00:00).
+function clockTick(){ const box = $('sesClock'); if(!box) return; const w0 = box.offsetWidth, v = clk(sesMs()); setDigits(box, v); const w1 = box.offsetWidth;
+  if(w0 && Math.abs(w1 - w0) > 2 && box.animate && !motionOff()){ box.style.overflow = 'hidden'; const sv = box.firstElementChild; if(sv && sv.animate) sv.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 560, easing: 'ease-out' }); box.animate([{ width: w0 + 'px' }, { width: w1 + 'px' }], { duration: 520, easing: 'cubic-bezier(.32,0,.12,1)' }).onfinish = () => { box.style.overflow = ''; }; } }
+$('clkJump').onclick = () => { W.t0 -= 59 * 60 * 1000 + 50 * 1000; clockTick(); };
+setInterval(() => { if(board === 'session' && W) clockTick(); tickRest(); restKick(); }, 500);
 
 // ---------- going to another exercise (the card slides in) ----------
 let SLIDE = 0;
