@@ -47,6 +47,15 @@ Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message 
 ## C2. This is also the live workout card
 The card in the mockup (Workout View) is exactly how the card should look and behave inside the real workout. The Settings View differs only in that off items stay visible (greyed) and nothing can be slid or counted. The same card markup and CSS serve both, so the settings preview must be built from the same card function as the workout, not a copy.
 
+## C3. How the Workout View demo behaves (copies what the app already does; do not change the logic)
+- kg and reps boxes: grey dim placeholder = suggestion; typed or stepped value = opaque grey italic; a finished set = green boxes and a green tick.
+- Steps: kg 2.5, reps 1; the first plus on an empty box takes the suggestion itself (`stepSet()` in js/wire/06).
+- Ticking a set with empty boxes uses the suggestions; ticking again reopens it (`tickSet()` in js/gym.js). A finished set hides its Half Reps / Negatives / RIR row, so its tick shrinks back to one row (`extrasHtml()` returns '' when the set is done). The draft values are kept with the set.
+- With the merged Left/Right tick one tap finishes both sides; with Unilateral Set Finishing off each side has its own tick.
+- New Set adds a set whose suggestion is the last set's values. End Exercise turns the card into the "Exercise Done" line; Reopen undoes it.
+- The tip pill disappears as soon as any set is finished.
+- Not in the demo: the rest timer, warm-up / drop / failure marker cycling on the set number, PR celebrations.
+
 ## D. Things that must not change
 - Saved workouts and sets (`sessions`, `gymPlan`): nothing about logged sets changes. Hiding a control only hides it; anything logged earlier with it stays saved.
 - Existing settings keys keep their meaning: `settings.gx`, `settings.gxMode`, `settings.gxEx[exId]`. Adding `mkFD` needs the owner's OK first (see B7). `settings.gxMode` ('all' / 'each') becomes the All Exercises / This Exercise Only choice; old values must still read correctly.
