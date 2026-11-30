@@ -246,3 +246,6 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 
 ## H18 — Kg / Reps turn faint green on a finished set (newest)
 - On a finished set the "Kg" and "Reps" words turn the finished-set green at about 65% strength (faint green), not grey. Unfinished sets keep them grey.
+
+## H19 — Slower, smoother snap (newest)
+- The snap after the rest timer uses its own eased scroll (slow start, slow finish, about 650 to 1100 ms depending on distance) instead of the browser's quick smooth scroll. If the user touches or wheels the list while it glides, the glide stops at once (finger wins). Mockup: `snapNext()`.

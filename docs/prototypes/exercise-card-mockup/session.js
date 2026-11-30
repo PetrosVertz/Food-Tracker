@@ -44,7 +44,12 @@ function snapNext(si){ const sl = document.querySelector('#sesBody .setlist'); i
   if(r.bottom > R.bottom - PAD) d = r.bottom - (R.bottom - PAD); else if(r.top < R.top + PAD) d = r.top - (R.top + PAD);
   if(Math.abs(d) < 1) return;
   const to = Math.max(0, Math.min(sl.scrollHeight - sl.clientHeight, sl.scrollTop + d));
-  if(motionOff()) sl.scrollTop = to; else sl.scrollTo({ top: to, behavior: 'smooth' }); }
+  if(motionOff()){ sl.scrollTop = to; return; }
+  const from = sl.scrollTop, dur = Math.min(1100, 650 + Math.abs(to - from) * 2), t0 = performance.now(), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // slow, soft start and finish
+  const my = SNAPID = (typeof SNAPID === 'number' ? SNAPID : 0) + 1;
+  const stop = () => { SNAPID++; }; sl.addEventListener('wheel', stop, { once: true, passive: true }); sl.addEventListener('touchstart', stop, { once: true, passive: true });   // the finger always wins
+  const step = now => { if(my !== SNAPID) return; const t = Math.min(1, (now - t0) / dur); sl.scrollTop = from + (to - from) * ease(t); if(t < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+var SNAPID = 0;
 function draw(){ const prev = document.querySelector('#sesBody .setlist'), keep = prev && board === 'session' && SCROLLKEY === W.cur ? prev.scrollTop : 0; drawCard();
   if(board === 'session'){ const sl = document.querySelector('#sesBody .setlist'); if(sl && keep) sl.scrollTop = keep; SCROLLKEY = W.cur; setFades(); }
   updateDock(); restKick(); if(board === 'session' && REST && !REST.intro && $('rbWrap')){ REST.intro = true; animateRestIn(); } }
