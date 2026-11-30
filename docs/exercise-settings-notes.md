@@ -5,7 +5,7 @@ Mockup (private artifact, may be re-published): https://claude.ai/artifact/WVYkJ
 Mockup source is generated from the app's own CSS and card markup (`css/*.css`, `docs/prototypes/17-exercise-card-settings.html`, `cardHtml()` in `js/gym.js`), so spacing and classes match the real card.
 Mockup source (so it can be rebuilt or compared one-to-one, not only looked at): `docs/prototypes/exercise-card-mockup/` (generator + card script + live workout script + README). Run `node docs/prototypes/exercise-card-mockup/gen.js <output folder>`.
 
-Contents: A Exercise Settings screen, B Set Markers / Sounds / Unilateral / Kg Step, C Card layout (C2 live card, C3 demo behaviour, C4 micro adjustments, C5 finish / reopen animation incl. build traps, C5b long-press card, C6 set memory), D must not change, E Food Library (not started), H Live Workout board (mock of the whole session), G Machine Position window (own mockup).
+Contents: A Exercise Settings screen, B Set Markers / Sounds / Unilateral / Kg Step, C Card layout (C2 live card, C3 demo behaviour, C4 micro adjustments, C5 finish / reopen animation incl. build traps, C5b long-press card, C6 set memory), D must not change, E Food Library (not started), H Live Workout board (mock of the whole session), G Machine Position window (own mockup), G2 / H7 / H11 machine position, I to I4 attachments, then H8 to H21 = the newest final-state decisions (set list without header, units in boxes, snap after rest, soft blur, icons in settings, markers menu unchanged). READ H8 to H21 LAST: they win.
 Build order suggestion: (1) card layout + opaque boxes + grey / colour rule (C, C4), (2) Half Reps / Negatives / RIR pills and the tall tick (C), (3) set memory in the pills and markers (C6), (4) finish / reopen animation (C5), (5) Exercise Settings screen with the preview built from the SAME card function (A, B), (6) Kg Step and machine icon settings after the owner OK, (7) Machine Position window (G). Every step: failing test first for saved-data changes, `node tools/check.js --boot --strict`, module-map row update.
 Status: DESIGN ONLY. Nothing here is built in the app yet. Latest owner message wins if two notes disagree.
 
@@ -252,3 +252,6 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 
 ## H20 — Attachment icon greys like the others (newest)
 - In Exercise Settings the Attachment icon, when switched off, greys the icon only (same as Machine Position, rank, trophy, soreness): no dark square behind it. Rule: every icon-only control in the card's top row uses the same "off" look (grey icon, no box).
+
+## H21 — Set marker press menu and Failure Drop Set icons stay as they are (newest)
+- Owner (2026-11-30): "I think we forgot the failure drop set icons when you press on the set. Those should stay as they are." The real app's set-number press menu (W / F / D / FD markers, "Mark As Failure Drop" / "Mark As Plain Drop", the Patch 08 drop-chain rules and their icons) must NOT be changed by this redesign. The mockup does not redraw it. Only the Exercise Settings switch `mkFD` is new/kept (H12).

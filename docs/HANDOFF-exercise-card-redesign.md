@@ -8,7 +8,7 @@ Written for the model that will do the coding (a stronger model than the one tha
 
 ## 1. Order of authority
 
-1. The owner's latest message (verbatim ones are in `docs/exercise-settings-notes.md`, which has a contents list at the top). If two notes disagree, the later section wins (A2 over A, H5 over C6, H7 over H6, G2 over G).
+1. The owner's latest message (the newest notes sections H8 to H21 are the final state of the screens and win over older sections) (verbatim ones are in `docs/exercise-settings-notes.md`, which has a contents list at the top). If two notes disagree, the later section wins (A2 over A, H5 over C6, H7 over H6, G2 over G).
 2. The mockups (they use the app's own CSS and markup, so spacing, classes and colours are real).
 3. `CLAUDE.md` and `docs/architecture/*` (Store only, Phone.* only, AI.* only, strings in `js/data/strings.js` English + Greek, no emoji or text-glyph icons, shared drag helper for anything draggable, `fetchT()` not `fetch()`, colours from theme variables at 4.5:1 in Light too).
 4. The existing code: **the code wins over the module map if they disagree**; fix the map row in the same branch.
@@ -80,15 +80,13 @@ Proposed design (confirm the product questions in section 8 first):
 
 ## 8. Open points: ask the owner before you build these
 
-Answered by the owner: Kg Step keeps Auto; drop sets appear automatically when last time had them; icons by equipment (machines: positions, cables: attachments, both only on flagged machines, bench / dumbbell / bodyweight: none); the two icons switch off globally; attachments change RECOVERY+, strength and progress and are never guessed.
+Answered by the owner (all closed, details in the notes H5, H7, H11, H12, H14, H15): Kg Step keeps Auto; drop sets appear automatically when last time had them; icons by equipment (machines: positions, cables: attachments, both only on flagged exercises such as Lat Pulldown and Seated Cable Row, bench / dumbbell / bodyweight: none); both icons are global switches and ALWAYS show in Exercise Settings; attachments change RECOVERY+, strength and progress and are never guessed; Machine Position = whole numbers, saved per exercise per machine; Failure Drop Set has its own switch (`mkFD`); attachment muscles are shown as Main Muscle / Also Works labels, no percentages (percentages only run quietly inside RECOVERY+ and growth as a tiny shift).
 
-Not answered yet:
-1. Failure Drop Set: its own on / off switch (new saved key `mkFD`) or follow Drop Set.
-2. Machine Position: whole numbers or halves; positions per machine (exercise) or per gym; what the icon does with nothing saved (suggested: opens edit mode, which is already the first-time rule); the final list of suggested names.
-3. Attachments: final list and names; real pictures; the real muscle numbers and their source; which exercises can take attachments (cable only, plus a "both" flag list for rare machines); per-attachment records and strength lines or merged with a mark.
-4. The top-left curve wording: the owner wants the dock clock box and the card curvature the same: implemented as concentric (11px inside 20px); confirm if "exactly equal radius" was meant.
-5. Tip pill: an ordinary suggestion is a plain grey pill (assumption); progress = theme colour; recovery / injury = warning red.
-6. The Machine / Attachment helper behaviour in the preview: only the icon(s) the exercise has are shown (so the Attachment icon is switched off from a cable exercise's settings).
+Still open (ask or take the stated default, then tell the owner):
+1. Final attachment list and names (current 10 tiles: No Attachment, Rope, V-Bar, Straight Bar, EZ Bar, Lat Bar, Single Handle, Close-Grip Handle, Ankle Strap, Wide Row Bar), the real pictures (Blender) and the exact main / also-works muscles per attachment.
+2. Per-attachment records and strength lines, or merged with a mark.
+3. Tip pill: an ordinary suggestion is a plain grey pill (assumption); progress = theme colour; recovery / injury = warning red.
+4. Dock clock box and card curvature are concentric (11px inside 20px); confirm if "exactly equal radius" was meant.
 
 ## 9. Do and do not
 
@@ -99,3 +97,12 @@ Not answered yet:
 - Anything draggable or swipeable (the exercise swipe, the picker drag, RIR and Kg Step sliders, the Attachment tile glide) uses the shared drag helper in `js/ui.js`: transform only, no blur and no layout reads while moving, spring on release; check frames with `tools/gesture-frames.js`.
 - Update `docs/architecture/module-map.md` (Exercise Settings row, card rows, new rows for Machine Position and Attachments), `contracts.md` for any new saved key and `test-map.md` for new tests, in the same branch.
 - Known mockup-only helpers that do NOT exist in the app: Settings View / Workout View switch, Attempt Lift / Muscle Sore buttons, rank size switch, name length switch, Set Memory and Reset Workout buttons, Tip kind button, Clock jump button, Rest 20 s / 90 s switch, the Mockup Controls boxes, the simplified Add Exercise picker and the info / Form / Swap / Coach sheets of the Live Workout tab (the app already has real ones).
+
+## 10. Final-state checklist (read last; these are the things most easily missed)
+
+- **Failure Drop Set markers and the set-number press menu stay exactly as in the real app today** (owner, 2026-11-30: "those should stay as they are"). Pressing a set number still opens the existing marker choices (Warm-Up W, Failure F, Drop Set D, and in a drop chain D <-> FD via "Mark As Failure Drop" / "Mark As Plain Drop"; Patch 08 logic in `js/gym.js`: `heLbl()`, the drop-chain code around "a drop chain is the rows flagged drop:true"). The mockup does not redraw that menu. Do not restyle, move or remove it. Only the Exercise Settings Set Markers section keeps its own switch for FD (`mkFD`).
+- Set list in the card: no Set / Kg / Reps header; units live inside the boxes ("60 Kg", "8 Reps": upright capitalised unit, only the number slanted; unit grey, faint green on a finished set); Half Reps / Negatives pills show the number first, then the label; only a top and bottom soft blur (20 px, 1 px blur); the list scrolls freely and NEVER snaps by hand; the only snap runs after the rest timer ends or is skipped, gliding (eased, 650 to 1100 ms, touch cancels it) so the bottom of the next set is the bottom of the visible area (H13, H16, H19).
+- Top row: rank left; Attempt and sore centred; Machine Position and Attachment icons left of the gear (equipment rule in the live card, always both in Exercise Settings); icon-only grey when off, no box (H17, H20).
+- Machine Position: "Set At:" is the only faint text; numbers theme colour starting at 0, whole numbers (G2, H11). Attachments: 10 tiles, diagonal detailed icons, "No Attachment" is a real saved choice and is not the same as "not set" (H9, H14).
+- Greek strings for every new visible text; Title Case; no emoji; Light mode contrast 4.5:1.
+- Final proof: build each phase, then compare 1:1 against the three mockups with Playwright at 390 x 844 (dark and Light), and run `node tools/check.js --boot --strict`.
