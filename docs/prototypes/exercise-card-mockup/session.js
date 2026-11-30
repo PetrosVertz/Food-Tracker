@@ -30,7 +30,7 @@ function loadCur(){ if(W.cur < W.items.length){ const it = W.items[W.cur]; ex = 
 let SCROLLKEY = -1;
 function setFades(){ const sl = document.querySelector('#sesBody .setlist'); if(!sl) return; sl.querySelectorAll('.slf').forEach(e => e.remove());
   if(sl.scrollHeight <= sl.clientHeight + 2) return;
-  sl.insertAdjacentHTML('afterbegin', '<i class="slf top"></i>'); sl.insertAdjacentHTML('beforeend', '<i class="slf bot"></i>');
+  sl.classList.add('hasf'); sl.insertAdjacentHTML('afterbegin', '<i class="slf top"></i>'); sl.insertAdjacentHTML('beforeend', '<i class="slf bot"></i>');
   const upd = () => { sl.classList.toggle('st', sl.scrollTop > 2); sl.classList.toggle('sb', sl.scrollTop + sl.clientHeight < sl.scrollHeight - 2); };
   sl.addEventListener('scroll', upd, { passive: true }); upd(); }
 function draw(){ const prev = document.querySelector('#sesBody .setlist'), keep = prev && board === 'session' && SCROLLKEY === W.cur ? prev.scrollTop : 0; drawCard();
@@ -103,6 +103,10 @@ function demoSheet(k){ sheet('mkDemo', '<h2>' + esc(exById(k).n) + ' Form</h2><d
 function swapSheet(){ const cur = exById(ex), alts = LIB.filter(l => l[2] === cur.m && l[0] !== ex);
   const o = sheet('mkSwap', '<h2>Swap Exercise</h2><p class="hint">Same muscle: ' + esc(cur.m) + '. Your sets here are not carried over.</p><div class="swlist">' + (alts.length ? alts.map(l => '<button class="swrow" type="button" data-sw="' + l[0] + '"><b>' + esc(l[1]) + '</b><small>' + l[3] + '</small></button>').join('') : '<p class="hint">No other exercise for this muscle in this mockup.</p>') + '</div><div class="actions"><button class="btn" data-close type="button">Close</button></div>');
   o.addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if(!b) return; W.items[W.cur] = mkItem(b.dataset.sw); loadCur(); o.remove(); REST = null; draw(); say('Swapped to ' + exById(b.dataset.sw).n + '.'); }); }
+const ATT = {}, ATTL = ['Rope', 'V-Bar', 'Straight Bar', 'EZ Bar', 'Lat Bar', 'Single Handle', 'D-Handle', 'Ankle Strap'];
+// The Attachment menu (first idea): pick the handle or bar used for this exercise; it is remembered for next time. Design still open.
+function attachSheet(){ const o = sheet('mkAtt', '<h2>Attachment</h2><p class="hint">What you use on ' + esc(exById(ex).n) + '. It is remembered for next time.</p><div class="attlist">' + ATTL.map(a => '<button type="button" data-a="' + a + '" class="' + (ATT[ex] === a ? 'on' : '') + '">' + a + '</button>').join('') + '</div><div class="actions"><button class="btn" data-close type="button">Close</button></div>');
+  o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b) return; ATT[ex] = ATT[ex] === b.dataset.a ? null : b.dataset.a; o.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', x === b && ATT[ex])); say(ATT[ex] ? 'Attachment: ' + ATT[ex] + '.' : 'No attachment chosen.'); }); }
 function removeCur(){ if(W.items.length <= 1){ say('A workout needs at least one exercise in this mockup.'); return; } W.items.splice(W.cur, 1); REST = null; W.cur = Math.min(W.cur, W.items.length - 1); loadCur(); draw(); }
 $('sesBody').addEventListener('click', e => { if(board !== 'session') return;
   
@@ -112,6 +116,7 @@ $('sesBody').addEventListener('click', e => { if(board !== 'session') return;
   if(k && k.dataset.k === 'formPill') return demoSheet(ex);
   if(k && k.dataset.k === 'swapPill') return swapSheet();
   if(k && k.dataset.k === 'machine') return say('Machine Position opens its own window (see the second mockup).');
+  if(k && k.dataset.k === 'attach') return attachSheet();
   if(k && k.dataset.k === 'rank') return say('Rank: Diamond I. Tap shows how far the next rank is.');
   if(k && k.dataset.k === 'lbAtt') return say('Leaderboard Attempt: logs one attempt with its weight and a tick.'); });
 let PICK = null;

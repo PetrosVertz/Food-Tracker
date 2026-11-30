@@ -121,6 +121,19 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 #sesBody .topmid .attbtn,#sesBody .topmid .sorewarn{margin:0;width:38px;height:38px}
 #sesBody .topmid .machbtn{color:var(--t-muted)}
 #sesBody .exc .exname{margin-bottom:0;min-width:0;max-width:100%}
+#sesBody .tippill.progress{--tc:var(--t-accent)}
+#sesBody .tippill.recover{--tc:var(--t-fail,#e5484d)}
+#sesBody .tippill.progress,#sesBody .tippill.recover{background:color-mix(in srgb,var(--tc) 10%,var(--t-card));border-color:color-mix(in srgb,var(--tc) 34%,transparent);color:var(--tc)}
+#sesBody .tippill.progress{color:var(--t-accent-ink,var(--t-accent))}
+#sesBody .tippill.plain{background:var(--t-card2);border-color:var(--t-line);color:var(--t-muted)}
+
+#sesBody .exright{position:absolute;top:9px;right:9px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:0}
+#sesBody .exright .exgear{margin:0}
+#sesBody .exright .attbtn{margin:0;width:44px;height:36px}
+#sesBody .exc .exnrow{padding-inline:48px}
+#sesBody .extop .exgear{display:none}
+.exright .exgear{display:grid}
+
 .exnrow .exname .mq{max-width:100%}
 @property --fl{syntax:'<length>';inherits:false;initial-value:0px}
 @property --fr{syntax:'<length>';inherits:false;initial-value:22px}
@@ -190,6 +203,13 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 .slf.bot{bottom:0;margin-top:-8px}
 .slf.bot::before{bottom:0;background:linear-gradient(transparent,var(--t-card));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
 .setlist.st .slf.top,.setlist.sb .slf.bot{opacity:1}
+@property --ft{syntax:'<length>';inherits:true;initial-value:0px}
+@property --fb{syntax:'<length>';inherits:true;initial-value:0px}
+.setlist.hasf{--ft:0px;--fb:0px;-webkit-mask-image:linear-gradient(transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);transition:--ft .22s,--fb .22s}
+.setlist.hasf.st{--ft:26px}.setlist.hasf.sb{--fb:26px}
+.attlist{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.attlist button{border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:14px;font-weight:600;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}
+.attlist button.on{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on);font-weight:800}
 @media (prefers-reduced-motion:reduce){.slf{transition:none}}
 .democtl{margin-top:22px;border:1px dashed var(--t-line);border-radius:16px;padding:8px 12px;color:var(--t-muted)}
 .democtl summary{cursor:pointer;font-size:12.5px;font-weight:600}
@@ -220,14 +240,14 @@ const PORT=PORT0.replace('const r = 12, a = 1.5','const r = 18.5, a = 1.5');
 const LIVE=fs.readFileSync(__dirname+'/live.js','utf8')+fs.readFileSync(__dirname+'/session.js','utf8').split('${PORT}').join(PORT);
 const js=`
 'use strict';
-${defs.replace(/(\n  uniBoth:)/,"\n  machine:  { name: 'Machine Position', why: 'Shows the seat and lever positions you saved for this machine, so you set it up the same way each time.', own: true },\n  mkFD:     { name: 'Failure Drop Set', why: 'Lets you mark a drop set that is taken to failure.', own: true },$1").replace(/let S = \{ g: \{\}, own: \{\} \}[\s\S]*?const save = [^\n]*\n/,'let S = { g: {}, own: {} }, scope = \'all\', ex = \'bench\';\nconst save = () => {};\n')}
+${defs.replace(/(\n  uniBoth:)/,"\n  attach:   { name: 'Attachment', why: 'Pick the handle or bar you use on this exercise (rope, V-bar, straight bar and so on) so the app remembers it.', own: true },\n  machine:  { name: 'Machine Position', why: 'Shows the seat and lever positions you saved for this machine, so you set it up the same way each time.', own: true },\n  mkFD:     { name: 'Failure Drop Set', why: 'Lets you mark a drop set that is taken to failure.', own: true },$1").replace(/let S = \{ g: \{\}, own: \{\} \}[\s\S]*?const save = [^\n]*\n/,'let S = { g: {}, own: {} }, scope = \'all\', ex = \'bench\';\nconst save = () => {};\n')}
 const toggle = k => { const id = curId();
   if(CTL[k].own && scope === 'one'){ const o = S.own[ex] || (S.own[ex] = {}); o[k] = !isOn(k, id); } else S.g[k] = !isOn(k, id);
   buzz(); draw(); const f = document.querySelector('#stage [data-k="' + k + '"]'); if(f) f.focus({ preventScroll: true });
   say(CTL[k].name + (isOn(k, id) ? ' is on.' : ' is off. It is hidden in the workout.') + (scope === 'one' && !CTL[k].own ? ' This one applies to all exercises.' : '')); };
 const pmI = plus => '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">' + (plus ? '<path d="M12 5v14M5 12h14"/>' : '<path d="M5 12h14"/>') + '</svg>';
 const RANKS = ${JSON.stringify(RANKS)}; let RK = 'big';
-let RIR = 0, DONE1 = false; const SIT = { att: true, sore: true, mach: true }; const CNT = { half: 0, neg: 0 };
+let RIR = 0, DONE1 = false; const SIT = { att: true, sore: true, mach: true, attach: true }; let TIPK = 'progress'; const TIPTXT = { progress: 'Ready to go up: try 62.5 kg for 8 reps', recover: 'Chest is sore. Go lighter: 55 kg for 8 reps', plain: 'Try 60 kg for 8 reps' }, TIPN = { progress: 'Tip: Progress', recover: 'Tip: Recover', plain: 'Tip: Plain' }; const CNT = { half: 0, neg: 0 };
 EX.long = { n: 'Incline Dumbbell Fly With Neutral Grip', m: 'Chest', e: 'Dumbbell' };
 const mqHtml = (inner, cls) => '<span class="mq' + (cls ? ' ' + cls : '') + '"><span class="mqi">' + inner + '</span></span>';
 const MQ = { anim: new WeakMap() };
@@ -248,14 +268,17 @@ function drawCard(){
   const k0 = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="core ctl \${cls || ''}" data-core="\${k}" aria-label="\${esc(CORE[k].name)}, always on"\${extra || ''}>\${inner}</\${tag}>\`;
   const box = (k, v, ph) => \`<div class="gymsbox core ctl" data-core="\${k}" role="group" aria-label="\${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(0)}</button><input value="\${v}" placeholder="\${ph}" readonly tabindex="-1" aria-hidden="true"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(1)}</button></div>\`;
   const rankImg = '<img class="rankic" src="' + RANKS[RK].src + '" width="46" height="46" alt="' + RANKS[RK].name + '" draggable="false">';
-  const top = \`<div class="extop has"><span class="extier">\${c('rank', 'button', 'tierbadge tr-' + RANKS[RK].tr, rankImg)}</span>\${k0('gear', 'button', 'exgear', ic(I.gear, 20, 2))}</div>\`;
+  const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<circle cx="12" cy="5" r="2.4"/><path d="M12 7.4V11M4.5 11h15M4.5 11v3.5M19.5 11v3.5"/>', 20, 2);
+  // top right, a column: the gear, then the Machine Position icon, then the Attachment menu icon (each only when it applies in the workout)
+  const stack = k0('gear', 'button', 'exgear', ic(I.gear, 20, 2)) + ((!liveV || SIT.mach) ? c('machine', 'button', 'attbtn machbtn', mach) : '') + ((!liveV || SIT.attach) ? c('attach', 'button', 'attbtn machbtn', attachIc) : '');
+  const top = \`<div class="extop has"><span class="extier">\${c('rank', 'button', 'tierbadge tr-' + RANKS[RK].tr, rankImg)}</span></div><div class="exright">\${stack}</div>\`;
   // the middle of the top row: Attempt, sore-muscle warning, machine position. In the workout only the ones that apply are drawn (a muscle is not always sore, a lift is not always a leaderboard lift, a machine is not always used) and the ones left are centred together.
-  const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live';
-  const topmid = [(!liveV || SIT.att) && c('lbAtt', 'button', 'attbtn', ic(I.trophy, 20, 2)), (!liveV || SIT.sore) && c('warnSore', 'button', 'sorewarn', ic(I.warn, 20, 2.2)), (!liveV || SIT.mach) && c('machine', 'button', 'attbtn machbtn', mach)].filter(Boolean).join('');
+
+  const topmid = [(!liveV || SIT.att) && c('lbAtt', 'button', 'attbtn', ic(I.trophy, 20, 2)), (!liveV || SIT.sore) && c('warnSore', 'button', 'sorewarn', ic(I.warn, 20, 2.2))].filter(Boolean).join('');
   const head = \`<div class="exhead"><div class="topmid">\${topmid}</div><span class="exnrow">\${k0('name', 'b', 'exname', mqHtml(esc(X.n)))}</span>
       <div class="exsub"><small class="exmeta"><span>\${X.m}</span> · <span>\${X.e}</span></small>
       <div class="expills">\${c('uniPill', 'button', 'pill2 uni', 'L | R')}\${c('formPill', 'button', 'pill2', ic(I.eye, 12, 2.4) + 'Form')}\${c('swapPill', 'button', 'pill2', ic(I.swap, 12, 2.4) + 'Swap')}</div></div></div>\`;
-  const info = view === 'live' && anyDone() ? '' : c('tips', 'button', 'exinfo tippill', 'Try 60 kg for 8 reps');
+  const info = view === 'live' && anyDone() ? '' : c('tips', 'button', 'exinfo tippill ' + TIPK, TIPTXT[TIPK]);
   const numBtn = (k, lbl, col) => c(k, 'div', 'sxb p17w zero hn', '<i class="pm" data-d="-1" data-cnt="' + k + '" role="button" aria-label="Less ' + lbl + '">' + pmI(0) + '</i><span class="pl"><span class="pt">' + lbl + '</span><b class="' + (CNT[k] > 0 ? 'nz' : '') + '">' + CNT[k] + '</b></span><i class="pm" data-d="1" data-cnt="' + k + '" role="button" aria-label="More ' + lbl + '">' + pmI(1) + '</i>', ' role="group" style="grid-column:' + col + ';grid-row:2"');
   const rirPill = c('rir', 'div', 'rirp', '<span class="rl">RIR</span><div class="rtrack' + (RIR === 0 ? ' z' : '') + '" id="rtrack" style="--ri:' + RIR + '"><i class="rknob" id="rknob"></i>' + [0,1,2,3,4,5].map(n => '<button type="button" class="rn' + (n === RIR ? ' on' : '') + '" data-rn="' + n + '" tabindex="-1">' + n + '</button>').join('') + '</div>', ' role="group" style="grid-column:2 / 4;grid-row:var(--rr,3)"');
   const tick = ic(I.tick, 18, 3);
@@ -271,7 +294,8 @@ function drawCard(){
   $('sesBody').innerHTML = \`<div class="exc open unib">\${top}\${head}\${info}<div class="setlist"><div class="sethead"><span>Set</span><span>Kg</span><span>Reps</span><span></span></div>\${rows}</div>\${lv ? liveFoot() : foot}</div>\`
     + '<div class="p17sec mksec"><h2>Set Markers</h2><small>Tap a marker to stop offering it when you tap a set number.</small><div class="mkgrid">' + mkc('mkW', 'W', 't-W', 'Warm-Up') + mkc('mkF', 'F', 't-F', 'Failure') + mkc('mkD', 'D', 't-D drop', 'Drop Set') + mkc('mkFD', 'FD', 't-D drop fd', 'Failure Drop Set') + '</div><div class="mkdiv"></div><div class="mkgrid">' + c('sound', 'button', 'p17chip', ic(I.sound, 16, 2) + '<span class=\"ml\">Workout Sounds</span>') + c('uniBoth', 'button', 'p17chip', ic('<path d="M3 12l4 4 6-8"/><path d="M11 16l2 2 8-10"/>', 16, 2.4) + 'Unilateral Set Finishing') + '</div>' + kgRow() + '<small class="mknote">Unilateral Set Finishing combines the two ticks into one that finishes both sides.</small></div>';
   $('sesBody').className = view === 'live' ? 'live-on' : 'sp-on';
-  [['mMem', MEMON], ['sAtt', SIT.att], ['sSore', SIT.sore], ['sMach', SIT.mach], ['rSm', RK === 'small'], ['rMid', RK === 'mid'], ['rBig', RK === 'big'], ['vSet', view === 'set'], ['vLive', view === 'live'], ['nShort', ex === 'bench'], ['nLong', ex === 'long']].forEach(([i, v]) => $(i).setAttribute('aria-pressed', v));
+  document.querySelectorAll('.tipK').forEach(b => { b.textContent = TIPN[TIPK]; });
+  [['mMem', MEMON], ['sAtt', SIT.att], ['sSore', SIT.sore], ['sMach', SIT.mach], ['sAttach', SIT.attach], ['rSm', RK === 'small'], ['rMid', RK === 'mid'], ['rBig', RK === 'big'], ['vSet', view === 'set'], ['vLive', view === 'live'], ['nShort', ex === 'bench'], ['nLong', ex === 'long']].forEach(([i, v]) => $(i).setAttribute('aria-pressed', v));
   requestAnimationFrame(() => document.querySelectorAll('#sesBody .mq').forEach(mqFit));
   $('scopeCar').classList.toggle('one', scope === 'one');
   $('cAll').classList.toggle('on', scope === 'all'); $('cOne').classList.toggle('on', scope === 'one');
@@ -282,7 +306,8 @@ function drawCard(){
 const stage = $('sesBody'), ctlOf = e => (view === 'live' && e.target.closest('.rtrack, [data-d]')) ? null : e.target.closest('.ctl');
 let view = 'set';
 ${bubbleJs.replace("const stage = $('stage'), ctlOf = e => e.target.closest('.ctl');",'')}
-$('sAtt').onclick = () => { SIT.att = !SIT.att; draw(); }; $('sSore').onclick = () => { SIT.sore = !SIT.sore; draw(); }; $('sMach').onclick = () => { SIT.mach = !SIT.mach; draw(); };
+document.querySelectorAll('.tipK').forEach(b => { b.onclick = () => { TIPK = TIPK === 'progress' ? 'recover' : TIPK === 'recover' ? 'plain' : 'progress'; draw(); }; });
+$('sAtt').onclick = () => { SIT.att = !SIT.att; draw(); }; $('sSore').onclick = () => { SIT.sore = !SIT.sore; draw(); }; $('sMach').onclick = () => { SIT.mach = !SIT.mach; draw(); }; $('sAttach').onclick = () => { SIT.attach = !SIT.attach; draw(); };
 $('rSm').onclick = () => { RK = 'small'; draw(); }; $('rMid').onclick = () => { RK = 'mid'; draw(); }; $('rBig').onclick = () => { RK = 'big'; draw(); };
 $('vSet').onclick = () => { view = 'set'; draw(); }; $('vLive').onclick = () => { view = 'live'; hideBub(); draw(); say('The card as a workout shows it with these choices.'); };
 $('nShort').onclick = () => { ex = 'bench'; draw(); }; $('nLong').onclick = () => { ex = 'long'; draw(); };
@@ -315,13 +340,13 @@ const out=`<title>Exercise Settings Mockup</title>
   <span id="scopeNote" hidden></span><div class="rstrow"><button class="p17reset" id="reset" type="button" hidden>Use All Exercises</button></div>
   <div class="cap3"><b>Live Preview</b><span>Tap an item to turn it off. Hold to see what it does.</span></div>
   </div>
-  <div id="sesStage"><div id="sesPane" hidden><div class="seshead3 sesh2"><h2 id="sesName">Push</h2></div><div class="sesctl"><button id="restLen" type="button" class="p17reset">Rest: 20 s</button><button id="clkJump" type="button" class="p17reset">Clock: Jump To 59:50</button><span class="muted2">Rest length for the demo. Tick a set to start the rest timer.</span></div></div>
+  <div id="sesStage"><div id="sesPane" hidden><div class="seshead3 sesh2"><h2 id="sesName">Push</h2></div><div class="sesctl"><button id="restLen" type="button" class="p17reset">Rest: 20 s</button><button class="p17reset tipK" type="button">Tip: Progress</button><button id="clkJump" type="button" class="p17reset">Clock: Jump To 59:50</button><span class="muted2">Rest length for the demo. Tick a set to start the rest timer.</span></div></div>
   <div id="ovSession"><div id="sesBody" class="sp-on"></div></div>
   <div id="sesPane2" hidden><button class="swipetip" id="sesTip" type="button"><svg class="swarr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>Swipe For Next Exercise</span><svg class="swarr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="sesdock" id="sesDock"><div class="dkrow1"><span class="wclock"><span id="sesClock" class="segbox" role="img" aria-label="0:00"></span></span><div class="dkmid"><span class="dktitle" id="sesDkTitle"></span><div class="dkdots" id="sesDots"></div></div><button class="sescoach" id="sesCoach" type="button" aria-label="Gym Coach"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="22" height="16" rx="6"/><circle cx="12" cy="17" r="2.2"/><circle cx="20" cy="17" r="2.2"/><path d="M16 9V5M3 17v3M29 17v3"/></svg></button></div>
       <div class="dkrow2"><button class="pillbtn danger" id="sesDiscard" type="button"><span>Discard</span></button><button class="pillbtn primary" id="sesFinish" type="button"><span>End Workout</span></button></div></div></div></div>
 
-  <details class="democtl" id="demoCtl"><summary>Mockup Controls</summary><div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true">Machine</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div></details>
+  <details class="democtl" id="demoCtl"><summary>Mockup Controls</summary><div class="ctrls"><div class="p17seg" role="group" aria-label="Top row in Workout View"><button id="sAtt" type="button" aria-pressed="true">Attempt Lift</button><button id="sSore" type="button" aria-pressed="true">Muscle Sore</button><button id="sMach" type="button" aria-pressed="true">Machine</button><button id="sAttach" type="button" aria-pressed="true">Attachment</button></div><div class="p17seg" role="group" aria-label="View"><button id="vSet" type="button" aria-pressed="true">Settings View</button><button id="vLive" type="button" aria-pressed="false">Workout View</button></div><div class="p17seg" role="group" aria-label="Rank size"><button id="rSm" type="button" aria-pressed="false">Smallest Rank</button><button id="rMid" type="button" aria-pressed="false">Gold II</button><button id="rBig" type="button" aria-pressed="true">Biggest Rank</button></div><button class="p17reset tipK" type="button">Tip: Progress</button><button id="mMem" type="button" class="p17reset" aria-pressed="true">Set Memory</button><button id="lReset" type="button" class="p17reset">Reset Workout</button><div class="p17seg" role="group" aria-label="Exercise name"><button id="nShort" type="button" aria-pressed="true">Short Name</button><button id="nLong" type="button" aria-pressed="false">Long Name</button></div></div></details>
   <div class="p17stat" id="status" role="status" aria-live="polite"></div>
 </main>
 <script>${js}</script>`;
