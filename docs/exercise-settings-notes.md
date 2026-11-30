@@ -228,3 +228,9 @@ G2 addendum (owner, latest): every added position row says on the right, before 
 ## H14 — Attachment muscles: groups, not percentages (newest, wins over H9 percentages)
 - Attachment detail shows labels only: "Main Muscle" (one) and "Also Works" (the rest), no percentages. Good-enough estimate, not exact.
 - Percentages stay behind the scenes for RECOVERY+ and growth only (mostly recovery): a different attachment shifts recovery slightly toward other muscle groups. Tiny shift, no precision needed. The mockup's old percentage numbers are kept in `ATT[].hits` order (first = main) and can seed that table.
+
+## H15 — Units capitalised, number first in the small pills, Ab Strap removed (newest)
+- Units are written "Kg" and "Reps" (capital K, capital R). Only the numbers are slanted (italic); the unit words are upright.
+- Half Reps and Negatives pills now match the Kg / Reps boxes: number on the LEFT, the label on the right ("1 Half Reps", "2 Negatives"), still between the − and +.
+- Ab Strap removed (owner never uses it). Replaced by Wide Row Bar (Main: Mid Back; Also: Lats, Rear Delts, Biceps) so the grid stays at 10 tiles. Owner to confirm the list.
+- Machine Position "Set At:" is the ONLY faint thing: the label is faint, the number stays theme colour (closes the open question).

@@ -202,7 +202,7 @@ main{max-width:430px;margin:0 auto;padding-bottom:40px}
 /* no Set / Kg / Reps header any more: the units sit inside the boxes, only the top blur remains */
 #sesBody .gymsbox .fld{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px}
 #sesBody .gymsbox .fld input{flex:none!important;width:auto!important;field-sizing:content;min-width:1ch;height:auto;text-align:center}
-#sesBody .gymsbox .un{font-size:12px;font-weight:600;color:var(--t-muted);line-height:1}
+#sesBody .gymsbox .un{font-style:normal;font-size:12px;font-weight:600;color:var(--t-muted);line-height:1}
 .slf.top::before{top:0;background:linear-gradient(var(--t-card),transparent);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .slf.bot{bottom:0;margin-top:-8px}
 .slf.bot::before{bottom:0;background:linear-gradient(transparent,var(--t-card));-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
@@ -269,7 +269,7 @@ function drawCard(){
   const id = curId(), X = EX[ex], on = k => isOn(k, id);
   const c = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="ctl \${cls || ''}\${on(k) ? '' : ' off'}" data-k="\${k}" aria-pressed="\${on(k)}" aria-label="\${esc(CTL[k].name)}, \${on(k) ? 'on' : 'off'}"\${extra || ''}>\${inner}</\${tag}>\`;
   const k0 = (k, tag, cls, inner, extra) => \`<\${tag} \${tag === 'button' ? 'type="button" ' : ''}class="core ctl \${cls || ''}" data-core="\${k}" aria-label="\${esc(CORE[k].name)}, always on"\${extra || ''}>\${inner}</\${tag}>\`;
-  const UN = { w: 'kg', r: 'reps' };
+  const UN = { w: 'Kg', r: 'Reps' };
   const box = (k, v, ph) => \`<div class="gymsbox core ctl" data-core="\${k}" role="group" aria-label="\${esc(CORE[k].name)}, always on"><button type="button" tabindex="-1" aria-hidden="true">\${pmI(0)}</button><span class="fld"><input value="\${v}" placeholder="\${ph}" size="\${Math.max(1, String(v || ph).length)}" readonly tabindex="-1" aria-hidden="true"><em class="un">\${UN[k] || ''}</em></span><button type="button" tabindex="-1" aria-hidden="true">\${pmI(1)}</button></div>\`;
   const rankImg = '<img class="rankic" src="' + RANKS[RK].src + '" width="46" height="46" alt="' + RANKS[RK].name + '" draggable="false">';
   const mach = ic('<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', 20, 2), liveV = view === 'live', attachIc = ic('<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>', 20, 2);
@@ -285,7 +285,7 @@ function drawCard(){
       <div class="exsub"><small class="exmeta"><span>\${X.m}</span> · <span>\${X.e}</span></small>
       <div class="expills">\${c('uniPill', 'button', 'pill2 uni', 'L | R')}\${c('formPill', 'button', 'pill2', ic(I.eye, 12, 2.4) + 'Form')}\${c('swapPill', 'button', 'pill2', ic(I.swap, 12, 2.4) + 'Swap')}</div></div></div>\`;
   const info = view === 'live' && anyDone() ? '' : c('tips', 'button', 'exinfo tippill tk-' + TIPK, TIPTXT[TIPK]);
-  const numBtn = (k, lbl, col) => c(k, 'div', 'sxb p17w zero hn', '<i class="pm" data-d="-1" data-cnt="' + k + '" role="button" aria-label="Less ' + lbl + '">' + pmI(0) + '</i><span class="pl"><span class="pt">' + lbl + '</span><b class="' + (CNT[k] > 0 ? 'nz' : '') + '">' + CNT[k] + '</b></span><i class="pm" data-d="1" data-cnt="' + k + '" role="button" aria-label="More ' + lbl + '">' + pmI(1) + '</i>', ' role="group" style="grid-column:' + col + ';grid-row:2"');
+  const numBtn = (k, lbl, col) => c(k, 'div', 'sxb p17w zero hn', '<i class="pm" data-d="-1" data-cnt="' + k + '" role="button" aria-label="Less ' + lbl + '">' + pmI(0) + '</i><span class="pl"><b class="' + (CNT[k] > 0 ? 'nz' : '') + '">' + CNT[k] + '</b><span class="pt">' + lbl + '</span></span><i class="pm" data-d="1" data-cnt="' + k + '" role="button" aria-label="More ' + lbl + '">' + pmI(1) + '</i>', ' role="group" style="grid-column:' + col + ';grid-row:2"');
   const rirPill = c('rir', 'div', 'rirp', '<span class="rl">RIR</span><div class="rtrack' + (RIR === 0 ? ' z' : '') + '" id="rtrack" style="--ri:' + RIR + '"><i class="rknob" id="rknob"></i>' + [0,1,2,3,4,5].map(n => '<button type="button" class="rn' + (n === RIR ? ' on' : '') + '" data-rn="' + n + '" tabindex="-1">' + n + '</button>').join('') + '</div>', ' role="group" style="grid-column:2 / 4;grid-row:var(--rr,3)"');
   const tick = ic(I.tick, 18, 3);
   const row = (lbl, cls, w, r, mk, extra) => \`<div class="setrow \${cls}">\${mk ? c(mk, 'button', 'snum tb', lbl) : \`<button type="button" class="core ctl snum tn" data-core="setno" aria-label="Set Number, always on">\${lbl}</button>\`}\${box('kg', '', w)}\${box('reps', '', r)}\${extra || k0('tick', 'button', 'sok', tick)}</div>\`;
