@@ -1475,3 +1475,11 @@ Object.assign(S, {   // Machine Position window (handoff part 04, owner notes G2
   mp_handle_width: ['Handle Width', 'Πλάτος Λαβής'], mp_handle_start: ['Handle Start', 'Αρχή Λαβής'], mp_arm_pad: ['Arm Pad', 'Μαξιλάρι Χεριών'],
   mp_elbow_pad: ['Elbow Pad', 'Μαξιλάρι Αγκώνων'], mp_shoulder_pad: ['Shoulder Pad', 'Μαξιλάρι Ώμων'], mp_start_position: ['Start Position', 'Αρχική Θέση'],
   mp_pulley_height: ['Pulley Height', 'Ύψος Τροχαλίας'], mp_bar_height: ['Bar Height', 'Ύψος Μπάρας'], mp_safety_stops: ['Safety Stops', 'Στοπ Ασφαλείας'], mp_bench_angle: ['Bench Angle', 'Κλίση Πάγκου'] });
+Object.assign(S, {   // Attachments menu (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23)
+  attTitle: ['Attachments', 'Εξαρτήματα'], attUsing: ['Using', 'Χρησιμοποιείς'], attNone0: ['Nothing picked yet', 'Δεν έχει επιλεγεί'], attPick: ['Tap one to see what it works.', 'Πάτα ένα για να δεις τι δουλεύει.'],
+  attMain: ['Main Muscle', 'Κύριος Μυς'], attAlso: ['Also Works', 'Δουλεύει Επίσης'], attUse: ['Use This', 'Χρήση'], attRemove: ['Remove', 'Αφαίρεση'],
+  attSaved: ['{n} saved for this exercise', '{n}: αποθηκεύτηκε για αυτή την άσκηση'], attCleared: ['Attachment removed', 'Το εξάρτημα αφαιρέθηκε'],
+  attPlain: ['Plain cable end. Nothing shifts, this is the baseline.', 'Σκέτη άκρη καλωδίου. Δεν αλλάζει τίποτα, είναι η βάση.'],
+  attNote: ['Your choice is remembered for this exercise and shifts its recovery a little. Records and ranks stay as they are.', 'Η επιλογή σου μένει για αυτή την άσκηση και αλλάζει λίγο την αποκατάστασή της. Ρεκόρ και κατάταξη μένουν ίδια.'],
+  att_none: ['No Attachment', 'Χωρίς Εξάρτημα'], att_rope: ['Rope', 'Σχοινί'], att_vbar: ['V-Bar', 'Λαβή V'], att_straight: ['Straight Bar', 'Ίσια Μπάρα'], att_ez: ['EZ Bar', 'Μπάρα EZ'],
+  att_lat: ['Lat Bar', 'Μπάρα Έλξεων'], att_single: ['Single Handle', 'Μονή Λαβή'], att_close: ['Close-Grip Handle', 'Στενή Λαβή'], att_ankle: ['Ankle Strap', 'Περιαστραγαλίδα'], att_wide: ['Wide Row Bar', 'Φαρδιά Μπάρα Κωπηλατικής'] });

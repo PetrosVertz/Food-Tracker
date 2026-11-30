@@ -212,6 +212,7 @@ const GymIntel = (() => {
     const fresh = (id, n) => { const e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : defReps(e.rest), rest: e.rest, sets: Array.from({ length: Math.max(1, n) }, () => mk()) };
       if(typeof cvInit === 'function') cvInit(x); if(typeof wantUni === 'function' && typeof makeUni === 'function' && wantUni(id)) makeUni(x, true);
       if(typeof memTypes === 'function') try{ memTypes(x, x.sets); }catch(e2){}
+      if(typeof attInit === 'function') try{ attInit(x); }catch(e3){}
       return x; };
     const curWas = act.cur, shift = at => { if(act.cur != null && act.cur >= at) act.cur++; };
     if(op.type === 'add'){ const x = fresh(op.exId, 3);

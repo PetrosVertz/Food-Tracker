@@ -547,3 +547,8 @@ $('mpBody').addEventListener('click', e => { if(!MP) return; const n = $('mpNote
   if(e.target.closest('[data-mpedit]')){ MP.edit = true; Phone.haptic(); drawMachPos(); } });
 $('mpBody').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'mpOwnIn'){ e.preventDefault(); const b = document.querySelector('[data-mpownadd]'); if(b) b.click(); } });
 $('mpSave').addEventListener('click', mpSave);
+// Attachments (handoff parts 05 / 06): the icon on a cable card opens the menu; a tile opens its detail tile (tap again closes); Use This / Remove
+$('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-attopen]'); if(!b) return; const c = b.closest('.exc'); if(!c) return; Phone.haptic(); openAttach(+c.dataset.x); });
+$('attGrid').addEventListener('click', e => { if(!ATTM) return; const u = e.target.closest('[data-attuse]'); if(u){ attChoose(u.dataset.attuse); return; }
+  const tl = e.target.closest('[data-att]'); if(!tl) return; Phone.haptic(); ATTM.open = ATTM.open === tl.dataset.att ? null : tl.dataset.att; drawAttach(true);
+  const d = $('attGrid').querySelector('.attdet'); if(d) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 380); });   // the detail tile glides into view once it has opened

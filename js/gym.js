@@ -188,7 +188,7 @@ function startSession(tpl){
     exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
   active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
-  active.exercises.forEach(x => memTypes(x, x.sets));   // Refinements #7: a set that was a failure set last time starts marked F (draft)
+  active.exercises.forEach(x => { memTypes(x, x.sets); attInit(x); });   // Refinements #7 (+ the attachment remembered for the exercise, part 06): a set that was a failure set last time starts marked F (draft)
   saveG('act');
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
@@ -584,7 +584,7 @@ function autoEndMark(t){ if(!active) return; active.idleFrom = Math.max(Date.now
 
 // ---------- exercise details: muscles %, form, common mistakes ----------
 function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
-  active.exercises.push(x); memTypes(x, x.sets); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
+  active.exercises.push(x); memTypes(x, x.sets); attInit(x); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
   const i = active.exercises.length - 1; setTimeout(() => { showCard(document.querySelector(`.exc[data-x="${i}"]`)); }, 60); }
 
 // unilateral exercises: L and R sets in pairs; rest starts after the R side
@@ -1256,6 +1256,51 @@ function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on =
 function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value.trim(); const pos = MP.d.pos.map(p => ({ n: p.n, v: Math.round(+p.v) || 0 }));
   if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }
 
+// ---------- Attachments (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23) ----------
+// The menu: 10 tiles in a 2-column grid; tapping one opens a tall detail tile in the OPPOSITE column (tiles glide, transform only) with the name, a slowly
+// spinning model (the line icon until the Blender models arrive: ATT_MODELS lists the delivered ones), Main Muscle / Also Works labels for THIS exercise
+// (from the research table ATT_EX; never percentages) and Use This / Remove. The choice is saved per exercise (exGear[id].att, the last one used) and on the
+// workout's exercise entry (x.att). "No Attachment" is a real choice; Remove = not set. Never guessed from weights, reps or history.
+const ATT_MODELS = [];   // attachment keys whose Blender model files exist (attach/<key>.webm / .mp4 / .png); none yet, so the line icon spins
+let ATTM = null;   // { xi, id, open: key | null }
+const attName = k => t('att_' + k);
+const attIcon = (k, size) => `<svg class="attic" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ATT_ICON[k] || ''}</svg>`;
+const muParse = s => Object.fromEntries(String(s || '').trim().split(/\s+/).filter(Boolean).map(p => { const [k, v] = p.split(':'); return [k, +v]; }));
+// the muscle split of an exercise with an attachment: the research table's shift, else the exercise's own split (unchanged numbers); key absent = the default
+function attSplit(id, key){ const row = LIB_RAW.find(r => r[0] === id), base = row ? muParse(row[5]) : (exById(id) || {}).mu || {}, e = typeof ATT_EX !== 'undefined' && ATT_EX[id];
+  return key && e && e[2][key] ? muParse(e[2][key]) : base; }
+function attLabels(id, key){ const sp = Object.entries(attSplit(id, key)).filter(([h]) => HEADS[h] && h !== 'cardio').sort((a, b) => b[1] - a[1]);
+  return { main: sp[0] ? sp[0][0] : null, also: sp.slice(1).filter(([, v]) => v >= 10).map(([h]) => h) }; }
+const attCan = id => { const ex = exById(id); return !!ex && ex.e === 'cable'; };
+// a workout's exercise starts from the attachment remembered for it (so the label and recovery use it at once); the user can change it any time
+function attInit(x){ if(!x || x.att || !attCan(x.exId)) return; const g = exGear[x.exId]; if(g && g.att && ATTACH_KEYS.includes(g.att)) x.att = g.att; }
+function openAttach(xi){ const x = active && active.exercises[xi]; if(!x) return; ATTM = { xi, id: x.exId, open: null }; drawAttach(false); open('ovAttach'); }
+function attHeadChip(h, pri){ const g = HEADS[h][2], c = gymInk((GROUPS[g] || [])[3]) || 'var(--t-line)'; return `<span class="attchip${pri ? ' pri' : ''}" style="--mc:${c}">${esc(HEADS[h][lang === 'el' ? 1 : 0])}</span>`; }
+function drawAttach(animate){ if(!ATTM) return; const x = active && active.exercises[ATTM.xi], id = ATTM.id, ex = exById(id), cur = x && x.att, g = $('attGrid');
+  document.querySelector('#ovAttach .mpback').innerHTML = svgIcon('back', 24, 2.2);
+  const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
+  $('attHead').innerHTML = `<div class="mpid"><span class="mpidic" aria-hidden="true">${svgIcon('attach', 28, 2)}</span><span class="mpidtx attidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span><span class="attcur">${cur ? `${t('attUsing')}<b>${esc(attName(cur))}</b>` : esc(t('attNone0'))}</span></div><p class="attpick">${t('attPick')}</p>`;
+  const before = {}; if(animate) g.querySelectorAll('[data-akey]').forEach(e => { before[e.dataset.akey] = e.getBoundingClientRect(); });
+  const oi = ATTM.open ? ATTACH_KEYS.indexOf(ATTM.open) : -1, rowN = Math.floor(oi / 2) + 1, col = oi % 2, opp = col === 0 ? 2 : 1;
+  const tile = k => `<button type="button" class="atttile${k === cur ? ' sel' : ''}${k === ATTM.open ? ' open' : ''}" data-att="${k}" data-akey="${k}" aria-pressed="${k === ATTM.open}" aria-label="${esc(attName(k))}${k === cur ? ', ' + esc(t('attUsing')) : ''}"${k === ATTM.open ? ` style="grid-row:${rowN};grid-column:${col + 1}"` : ''}>
+      <span class="attpic">${attIcon(k, 74)}</span><span class="attnm"><span>${esc(attName(k))}</span>${k === cur ? `<i class="attck" aria-hidden="true">${svgIcon('check', 13, 3)}</i>` : ''}</span></button>`;
+  let html = ATTACH_KEYS.map(tile).join('');
+  if(oi >= 0){ const k = ATTM.open, L = attLabels(id, k), model = ATT_MODELS.includes(k)
+      ? `<video class="attvid" src="attach/${k}.webm" poster="attach/${k}.png" autoplay loop muted playsinline aria-hidden="true"></video>` : `<span class="attspin">${attIcon(k, 64)}</span>`;
+    html += `<div class="attdet" data-akey="detail" style="grid-row:${rowN} / span 2;grid-column:${opp};--to:${opp === 2 ? 'left' : 'right'}" role="region" aria-label="${esc(attName(k))}"><h3>${esc(attName(k))}</h3><div class="attbig">${model}</div>
+      ${k === 'none' ? `<p class="attplain">${t('attPlain')}</p>` : `<div class="atthits">${t('attMain')}</div><div class="attchips">${L.main ? attHeadChip(L.main, true) : ''}</div>${L.also.length ? `<div class="atthits">${t('attAlso')}</div><div class="attchips">${L.also.map(h => attHeadChip(h)).join('')}</div>` : ''}`}
+      <button type="button" class="attuse${k === cur ? ' off' : ''}" data-attuse="${k}">${t(k === cur ? 'attRemove' : 'attUse')}</button></div>`; }
+  g.innerHTML = html;
+  if(!animate || caOff()) return; const E = 'cubic-bezier(.32,0,.12,1)';
+  g.querySelectorAll('[data-akey]').forEach(e => { const k = e.dataset.akey, b = before[k], r = e.getBoundingClientRect();
+    if(k === 'detail'){ e.animate([{ opacity: 0, transform: 'scaleX(.55)' }, { opacity: 1, transform: 'scaleX(1)' }], { duration: 360, easing: E }); return; }
+    if(b && (Math.abs(b.left - r.left) > 1 || Math.abs(b.top - r.top) > 1)) e.animate([{ transform: `translate(${b.left - r.left}px,${b.top - r.top}px)` }, { transform: 'translate(0,0)' }], { duration: 360, easing: E }); }); }
+// Use This / Remove: saved for this exercise (the last one used) and on this workout's entry; Remove returns both to "not set"
+function attChoose(k){ if(!ATTM || !active) return; const x = active.exercises[ATTM.xi]; if(!x) return;
+  if(x.att === k){ delete x.att; gearSave(ATTM.id, { att: null }); toast(t('attCleared')); }
+  else { x.att = k; gearSave(ATTM.id, { att: k }); toast(t('attSaved', { n: attName(k) })); }
+  Phone.haptic(); saveG('act'); ATTM.open = null; drawAttach(true); renderSession(); }
+
 // an input's width follows its text (CSS field-sizing: content; the size attribute is the fallback where that is missing, e.g. older Safari)
 const inSize = (v, ph) => Math.max(1, String(v || ph || '').length);
 function cardHtml(x, i){
@@ -1273,10 +1318,11 @@ function cardHtml(x, i){
   const attB = PV || atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}${gOff('lbAtt')}" data-gxk="lbAtt" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : '';
   const pvRank = `<button type="button" class="tierbadge tr-diamond${gOff('rank')}" data-gxk="rank" aria-label="${esc(t('lpRank'))}">${rankIcon('diamond', 14, 52)}</button>`;
   const hasMp = !PV && !card && gOn('machine') && (ex.e === 'machine' || (typeof ATT_BOTH !== 'undefined' && ATT_BOTH.includes(x.exId))), gearOf = exGear[x.exId] || {};
-  const liveIcons = hasMp ? `<span class="exicons"><button type="button" class="exico${gearOf.pos && gearOf.pos.length ? ' set' : ''}" data-mpopen aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button></span>` : '';
+  const hasAt = !PV && !card && gOn('attach') && attCan(x.exId);
+  const liveIcons = hasMp || hasAt ? `<span class="exicons">${hasMp ? `<button type="button" class="exico${gearOf.pos && gearOf.pos.length ? ' set' : ''}" data-mpopen aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button>` : ''}${hasAt ? `<button type="button" class="exico${x.att ? ' set' : ''}" data-attopen aria-label="${esc(t('lpAttach'))}${x.att ? ': ' + esc(attName(x.att)) : ''}">${svgIcon('attach', 20, 2)}</button>` : ''}</span>` : '';
   const icons = !PV ? liveIcons : `<span class="exicons"><button type="button" class="exico${gOff('machine')}" data-gxk="machine" aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button><button type="button" class="exico${gOff('attach')}" data-gxk="attach" aria-label="${esc(t('lpAttach'))}">${svgIcon('attach', 20, 2)}</button></span>`;
   const head = `<div class="extop${PV || rk || na ? ' has' : ''}"><span class="extier" data-tier>${PV ? pvRank : rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : ''}</span>${icons}<button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead"><div class="topmid">${attB}${soreB}</div><span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
-      ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span></small>
+      ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small>
       <div class="expills">${uniPill}${gShow('formPill', x.exId) ? `<button class="pill2${gOff('formPill')}" data-gxk="formPill" data-demo>${ICO_EYE}${t('formPill')}</button>` : ''}${card || !gShow('swapPill', x.exId) ? '' : `<button class="pill2${gOff('swapPill')}" data-gxk="swapPill" data-swap>${ICO_SWAP}${t('swapPill')}</button>`}</div></div></div>`;
   // 0.6.9: a suggestion line only on an exercise you're doing for the first time ("last time / try" is gone; the grey hints in the boxes stay)
   // tip pill colour (owner H6.4, H22): 'progress' = theme colour, 'recover' = warning red, 'plain' = grey; the first-time estimate is a plain tip
