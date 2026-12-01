@@ -18,7 +18,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
 const REAL = process.argv.includes('--real'), MODEL = (process.argv[process.argv.indexOf('--model') + 1] || 'gemini-2.5-flash');
 let fails = 0, passes = 0;

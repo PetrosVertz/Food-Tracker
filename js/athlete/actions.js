@@ -1,0 +1,122 @@
+// Athlete OS 2.0 · actions: every change a coach proposes, as a card with Discard / Apply (owner decision D18). Plain code, no AI.
+// Food Track · Gym Buddy — plain browser script, after rechist.js. Used by Supervisor (the answer's "actions" field) and coach.js (shows the cards).
+//
+// The AI never writes saved data. Its answer may carry  "actions": [{ "id": <action id>, "args": {…}, "why": "one short line" }].
+// For each one, plain code here checks it (the item exists, numbers in range, the day exists, never removes an allergy) BEFORE a card is shown;
+// an invalid proposal is never shown, and the coach says plainly it could not do it. Only the card's Apply writes, through the owning feature's
+// own data and save function (Store only), and Apply always leaves Undo. Ignored or Discarded = nothing happens.
+// Registry entry: { coach: 'food' | 'gym' | 'both', desc (for the prompt), check(args) → { title, sub, body?, apply() → undo() | null } | { error } }.
+// Never available, even with a card: deleting whole histories, backups, unrelated settings, the API key, removing allergies.
+
+const AthleteActions = (() => {
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const g = n => { try{ return REF[n] ? REF[n]() : undefined; }catch(e){ return undefined; } };
+  const REF = {
+    dayLog: () => typeof dayLog !== 'undefined' ? dayLog : undefined, saveLog: () => typeof saveLog !== 'undefined' ? saveLog : undefined,
+    groc: () => typeof groc !== 'undefined' ? groc : undefined, saveGroc: () => typeof saveGroc !== 'undefined' ? saveGroc : undefined,
+    profile: () => typeof profile !== 'undefined' ? profile : undefined, saveProfile: () => typeof saveProfile !== 'undefined' ? saveProfile : undefined,
+    targets: () => typeof targets !== 'undefined' ? targets : undefined,
+    supps: () => typeof supps !== 'undefined' ? supps : undefined, suppLog: () => typeof suppLog !== 'undefined' ? suppLog : undefined,
+    gymPlan: () => typeof gymPlan !== 'undefined' ? gymPlan : undefined, tpls: () => typeof tpls !== 'undefined' ? tpls : undefined, saveG: () => typeof saveG !== 'undefined' ? saveG : undefined,
+    injFlags: () => typeof injFlags !== 'undefined' ? injFlags : undefined, injSave: () => typeof injSave !== 'undefined' ? injSave : undefined,
+    renderAll: () => typeof renderAll !== 'undefined' ? renderAll : undefined, todayKey: () => typeof todayKey !== 'undefined' ? todayKey : undefined,
+    nowHM: () => typeof nowHM !== 'undefined' ? nowHM : undefined, uid: () => typeof uid !== 'undefined' ? uid : undefined,
+  };
+  const T = (k, o) => typeof t === 'function' ? t(k, o) : k;
+  const redraw = () => { const r = g('renderAll'); try{ if(typeof r === 'function') r(); }catch(e){} };
+  const nm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const clean = (s, n) => String(s || '').replace(/<[^>]*>/g, '').replace(/[<>`{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 60);
+  const r1 = v => Math.round(v * 10) / 10;
+  const entryOf = (day, id) => { const l = (g('dayLog') || {})[day]; return Array.isArray(l) ? l.find(e => e && e.id === id) || null : null; };
+  const scale = (e, x) => ({ ...e, amt: r1(e.amt * x), kcal: Math.round((e.kcal || 0) * x), p: r1((e.p || 0) * x), c: r1((e.c || 0) * x), f: r1((e.f || 0) * x),
+    fib: r1((e.fib || 0) * x), na: Math.round((e.na || 0) * x), k: Math.round((e.k || 0) * x) });
+  const amt = e => `${r1(e.amt)} ${e.unit || 'g'} · ${Math.round(e.kcal || 0)} kcal`;
+  const WD = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+  const A = {
+    // ---------------- Food Coach ----------------
+    changeFood: { coach: 'food', desc: 'change the amount of a food already logged on any day {day, entry: the #id from the diary tool, amount: new amount in its unit}', check(a){
+      const e = DAY.test(a.day || '') && entryOf(a.day, a.entry); if(!e) return { error: 'entry' };
+      const n = +a.amount; if(!(n > 0 && n <= 5000 && e.amt > 0) || Math.abs(n - e.amt) < 1e-6) return { error: 'amount' };
+      const after = scale(e, n / e.amt);
+      return { title: T('actChangeFood', { n: e.name }), sub: T('actFromTo', { a: amt(e), b: amt(after) }), apply(){ const l = g('dayLog')[a.day], i = l.indexOf(e); if(i < 0) return null;
+        l[i] = after; if(g('saveLog')() === false){ l[i] = e; return null; } redraw();
+        return () => { const L = g('dayLog')[a.day] || [], k = L.indexOf(after); if(k > -1){ L[k] = e; g('saveLog')(); redraw(); } }; } }; } },
+    deleteFood: { coach: 'food', desc: 'delete a food already logged on any day {day, entry: #id from the diary tool}', check(a){
+      const e = DAY.test(a.day || '') && entryOf(a.day, a.entry); if(!e) return { error: 'entry' };
+      return { title: T('actDeleteFood', { n: e.name }), sub: `${a.day} · ${amt(e)}`, apply(){ const l = g('dayLog')[a.day], i = l.indexOf(e); if(i < 0) return null;
+        l.splice(i, 1); if(g('saveLog')() === false){ l.splice(i, 0, e); return null; } redraw();
+        return () => { const L = g('dayLog')[a.day] = g('dayLog')[a.day] || []; if(!L.includes(e)){ L.splice(Math.min(i, L.length), 0, e); g('saveLog')(); redraw(); } }; } }; } },
+    moveFood: { coach: 'food', desc: 'move a logged food to another day {day, entry: #id, to: "YYYY-MM-DD"} (e.g. a late-night snack to yesterday)', check(a){
+      const e = DAY.test(a.day || '') && entryOf(a.day, a.entry); if(!e) return { error: 'entry' };
+      if(!DAY.test(a.to || '') || a.to === a.day || a.to > g('todayKey')()) return { error: 'day' };
+      return { title: T('actMoveFood', { n: e.name }), sub: T('actFromTo', { a: a.day, b: a.to }), apply(){ const D = g('dayLog'), l = D[a.day], i = l ? l.indexOf(e) : -1; if(i < 0) return null;
+        l.splice(i, 1); const L = D[a.to] = D[a.to] || []; L.push(e); if(g('saveLog')() === false){ L.splice(L.indexOf(e), 1); l.splice(i, 0, e); return null; } redraw();
+        return () => { const L2 = D[a.to] || [], k = L2.indexOf(e); if(k > -1){ L2.splice(k, 1); (D[a.day] = D[a.day] || []).splice(Math.min(i, D[a.day].length), 0, e); g('saveLog')(); redraw(); } }; } }; } },
+    addShopping: { coach: 'food', desc: 'add items to the shopping list {items: ["name", …]} (max 15)', check(a){
+      const have = new Set((g('groc') || []).map(x => nm(x.name))), items = (Array.isArray(a.items) ? a.items : []).map(x => clean(x, 40)).filter(x => x && !have.has(nm(x)) && (have.add(nm(x)), true)).slice(0, 15);
+      if(!items.length || !g('groc')) return { error: 'items' };
+      return { title: T('actShop', { n: items.length }), sub: items.join(', '), apply(){ const G = g('groc'), add = items.map(n => ({ id: g('uid')(), name: n })); G.push(...add);
+        if(g('saveGroc')() === false){ add.forEach(x => G.splice(G.indexOf(x), 1)); return null; } redraw();
+        return () => { add.forEach(x => { const k = G.indexOf(x); if(k > -1) G.splice(k, 1); }); g('saveGroc')(); redraw(); }; } }; } },
+    addAllergy: { coach: 'food', desc: 'add an allergy or a food they avoid to the official food rules (Fill My Macros, Fridge AI and every coach follow it) {allergy: "name"} or {avoid: "name"}; never removes one', check(a){
+      const al = clean(a.allergy, 40), av = clean(a.avoid, 40); if(!al && !av) return { error: 'items' }; const P = g('profile'); if(!P) return { error: 'items' };
+      const fp = P.foodPrefs || { allergies: [], allergyText: '', avoid: [], avoidText: '' }, key = al ? 'allergyText' : 'avoidText', word = al || av;
+      if(nm(fp[key] || '').split(/[,;\n]/).map(s => s.trim()).includes(nm(word))) return { error: 'have' };
+      return { title: T(al ? 'actAllergy' : 'actAvoid', { n: word }), sub: T('actAllergySub'), apply(){ const P2 = g('profile'), was = P2.foodPrefs ? JSON.parse(JSON.stringify(P2.foodPrefs)) : undefined;
+        const f = P2.foodPrefs = Object.assign({ allergies: [], allergyText: '', avoid: [], avoidText: '' }, P2.foodPrefs || {}); f[key] = [f[key], word].filter(Boolean).join(', ');
+        if(g('saveProfile')() === false){ if(was) P2.foodPrefs = was; else delete P2.foodPrefs; return null; } redraw();
+        return () => { if(was) P2.foodPrefs = was; else delete P2.foodPrefs; g('saveProfile')(); redraw(); }; } }; } },
+    setTargets: { coach: 'food', desc: 'new daily targets {gym: {k, p, c, f}, rest: {k, p, c, f}} (kcal, protein, carbs, fat in g; only the day types you change)', check(a){
+      const tg = g('targets'); if(!tg) return { error: 'targets' };
+      const ok = x => x && [x.k, x.p, x.c, x.f].every(v => isFinite(+v)) && +x.k >= 1000 && +x.k <= 6000 && +x.p >= 30 && +x.p <= 400 && +x.c >= 0 && +x.c <= 900 && +x.f >= 20 && +x.f <= 300;
+      const next = {}; ['gym', 'rest'].forEach(k => { if(a[k] != null){ if(!ok(a[k])) next.bad = true; else next[k] = { ...(tg[k] || {}), k: Math.round(+a[k].k), p: Math.round(+a[k].p), c: Math.round(+a[k].c), f: Math.round(+a[k].f) }; } });
+      if(next.bad || (!next.gym && !next.rest)) return { error: 'amount' };
+      const line = (w, x) => x ? `${T(w)} ${x.k} kcal · P ${x.p} · C ${x.c} · F ${x.f}` : '';
+      return { title: T('actTargets'), sub: [line('actGymDay', next.gym), line('actRestDay', next.rest)].filter(Boolean).join(' / '), apply(){ const was = JSON.parse(JSON.stringify(g('targets'))), cur = g('targets');
+        if(next.gym) cur.gym = next.gym; if(next.rest) cur.rest = next.rest; if(!Store.save('targets', cur)){ Object.assign(cur, was); return null; } redraw();
+        return () => { const c2 = g('targets'); Object.keys(c2).forEach(k => delete c2[k]); Object.assign(c2, was); Store.save('targets', c2); redraw(); }; } }; } },
+    logSupplement: { coach: 'food', desc: 'tick a supplement as taken {name, day (default today)}', check(a){
+      const s = (g('supps') || []).find(x => nm(x.name) === nm(a.name)) || (g('supps') || []).find(x => nm(x.name).includes(nm(a.name)) && nm(a.name).length > 2); if(!s) return { error: 'entry' };
+      const day = DAY.test(a.day || '') ? a.day : g('todayKey')(); if(day > g('todayKey')()) return { error: 'day' };
+      return { title: T('actSupp', { n: s.name }), sub: day, apply(){ const L = g('suppLog'), d = L[day] = L[day] || {}, was = JSON.stringify(d); d.takes = d.takes || {}; d.takes[s.id] = [...(d.takes[s.id] || []), g('nowHM')()].sort(); if(d.ans === 'no') delete d.ans;
+        if(!Store.save('suppLog', L)){ L[day] = JSON.parse(was); return null; } redraw();
+        return () => { L[day] = JSON.parse(was); Store.save('suppLog', L); redraw(); }; } }; } },
+    // ---------------- Gym Coach ----------------
+    setWeekPlan: { coach: 'gym', desc: 'set the weekly plan {days: {"Mon": "<saved workout name>" | "rest" | "none", …}} (only the days you change)', check(a){
+      const P = g('gymPlan'), TP = g('tpls') || []; if(!P || !a.days || typeof a.days !== 'object') return { error: 'items' };
+      const ch = []; for(const [k, v] of Object.entries(a.days).slice(0, 7)){ const wd = WD[nm(k).slice(0, 3)]; if(wd == null) return { error: 'day' };
+        const val = nm(v); const tp = val === 'rest' || val === 'none' ? null : TP.find(x => nm(x.name) === val); if(!tp && val !== 'rest' && val !== 'none') return { error: 'entry' };
+        ch.push({ wd, tpl: val === 'rest' ? 'rest' : val === 'none' ? null : tp.id, label: tp ? tp.name : T(val === 'rest' ? 'actRest' : 'actNone'), k }); }
+      if(!ch.length) return { error: 'items' };
+      return { title: T('actPlan'), sub: ch.map(c => `${c.k}: ${c.label}`).join(' · '), apply(){ const was = JSON.parse(JSON.stringify(P));
+        ch.forEach(c => { if(c.tpl) P[c.wd] = { ...(P[c.wd] || {}), tpl: c.tpl }; else delete P[c.wd]; }); if(g('saveG')('plan') === false){ Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); return null; } redraw();
+        return () => { Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); g('saveG')('plan'); redraw(); }; } }; } },
+    markHealed: { coach: 'gym', desc: 'clear a muscle problem mark because the user says it is better {muscle}', check(a){
+      const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q))); if(!f) return { error: 'entry' };
+      return { title: T('actHealed', { n: f.head || f.group }), sub: T('actHealedSub'), apply(){ const L = g('injFlags'), i = L.indexOf(f); if(i < 0) return null; L.splice(i, 1); g('injSave')(); redraw();
+        return () => { const L2 = g('injFlags'); if(!L2.includes(f)){ L2.push(f); g('injSave')(); redraw(); } }; } }; } },
+  };
+
+  // a generic Discard / Apply card. spec: { title, sub, body, why, apply() → undo | null, onDone(result) }
+  function card(spec){
+    const why = spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '';
+    return { cls: 'actcard', title: spec.title, sub: spec.sub || '', tag: T('actProposed'), body: (spec.body || '') + why,
+      actions: [
+        { label: T('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: T('actDiscarded') }); if(spec.onDone) spec.onDone('discard'); } },
+        { label: T('actApply'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; let u = null; try{ u = spec.apply(); }catch(e){ console.warn('action', e); }
+          if(!u){ ch.update(cd, { done: T('actStale') }); return; } ch.update(cd, { done: T('actDone'), undo: u }); if(spec.onDone) spec.onDone('apply'); } } ] };
+  }
+  // the AI's proposals → cards (checked first). coach: 'food' | 'gym'. → { cards, refused: n }
+  function propose(list, coach){
+    const cards = []; let refused = 0;
+    (Array.isArray(list) ? list : []).slice(0, 4).forEach(p => { const a = p && A[String(p.id || '')];
+      if(!a || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
+      let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
+      if(!c || c.error){ refused++; return; }
+      cards.push(card({ ...c, why: clean(p.why, 160) })); });
+    return { cards, refused };
+  }
+  const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');
+  return { card, propose, list, ids: () => Object.keys(A), _A: A };
+})();

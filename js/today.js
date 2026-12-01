@@ -1213,7 +1213,6 @@ function logQApplyCmd(prev, cmd, ch){
 // amount asks for grams. Ids stay the same, so totals, Today, the streak and Athlete OS (nutrition.meal_edited / _deleted via Store) follow it.
 // The AI never writes: its "edit" answer goes through the same checks. Nothing is said to be done before the diary is saved.
 // The same request again within 10 minutes asks first (a repeated message never halves twice by accident).
-const LOGQ_ED = { key: '', at: 0 };
 const logEditScale = (e, x) => ({ ...e, amt: r1(e.amt * x), kcal: Math.round((e.kcal || 0) * x), p: r1((e.p || 0) * x), c: r1((e.c || 0) * x), f: r1((e.f || 0) * x),
   fib: r1((e.fib || 0) * x), na: Math.round((e.na || 0) * x), k: Math.round((e.k || 0) * x) });
 // list: [{ e (the entry as seen), op: 'delete' | 'scale', x }] → { rows, undo } | null (nothing changed: an entry is gone or changed since, a bad factor, or the save failed)
@@ -1233,23 +1232,13 @@ function logEdit(day, list){
 }
 const logEditDayName = day => day === todayKey() ? t('fceToday') : day === addDays(todayKey(), -1) ? t('fceYday') : t('fceDay');
 const logEditAmt = e => `${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal || 0)} kcal`;
-// do it and turn the card into the result (done + Undo); a card tapped later checks again (stale → nothing changes)
-function logEditIn(card, ch, day, list, key){
-  const r = logEdit(day, list); if(!r){ ch.update(card, { done: t('fceStale') }); return false; }
-  LOGQ_ED.key = key; LOGQ_ED.at = Date.now();
-  const one = r.rows.length === 1 ? r.rows[0] : null;
-  ch.update(card, { title: one ? one.before.name : r.rows.map(o => o.before.name).join(', ').slice(0, 60),
-    sub: one ? (one.after ? t('fceFromTo', { a: logEditAmt(one.before), b: logEditAmt(one.after) }) : logEditAmt(one.before)) : '',
-    done: r.rows.every(o => !o.after) ? t('fceDel') : t('fceChg'), undo: r.undo });
-  return true;
-}
+// Coaches 2.0 (D18): a change to logged foods is never done at once, even when asked clearly: it is a Discard / Apply card (Apply → logEdit, with Undo)
 function logEditGo(ch, day, list, key, lead){
-  if(LOGQ_ED.key === key && Date.now() - LOGQ_ED.at < 6e5){ ch.say(t('gcaAgainQ'));
-    ch.cards([{ title: list.map(z => z.e.name).join(', ').slice(0, 60), sub: list.length === 1 ? logEditAmt(list[0].e) : '',
-      actions: [{ label: t('gcaAgain'), primary: true, run(cd, c2){ if(!cd.done) logEditIn(cd, c2, day, list, key); } }, { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
-    return; }
-  const [c] = ch.cards([{ title: list.map(z => z.e.name).join(', ').slice(0, 60) }]);
-  if(logEditIn(c, ch, day, list, key) && lead) ch.say(lead);
+  const one = list.length === 1 ? list[0] : null, del = list.every(z => z.op === 'delete');
+  const sub = one ? (one.op === 'delete' ? logEditAmt(one.e) : t('fceFromTo', { a: logEditAmt(one.e), b: logEditAmt(logEditScale(one.e, one.x)) })) : '';
+  if(lead) ch.say(lead);
+  ch.cards([AthleteActions.card({ title: (del ? t('fceDelQ') : t('fceChgQ')) + ': ' + list.map(z => z.e.name).join(', ').slice(0, 60), sub: (day !== curDay ? logEditDayName(day) + ' · ' : '') + sub,
+    apply(){ const r = logEdit(day, list); return r ? r.undo : null; } })]);
 }
 // FoodCoach.edit's reading → which entry, which change. true = handled here (done, asked or refused); false = not a change to a logged food
 function logEditTry(txt, ch){
@@ -1267,7 +1256,7 @@ function logEditTry(txt, ch){
     const x = cmd.qty / e.amt; return Math.abs(x - 1) < 1e-6 ? { ask: t('fceBad') } : { e, op: 'scale', x }; };
   if(hit.length > 1){ ch.say(t('fceWhich', { n: hit[0].name }));
     ch.cards([{ title: hit[0].name, actions: [...hit.map(e => ({ label: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, ''), run(cd, c2){ if(cd.done) return;
-      const sp = specOf(e); if(sp.ask){ c2.update(cd, { done: sp.ask }); return; } logEditIn(cd, c2, day, [sp], key); } })),
+      const sp = specOf(e); if(sp.ask){ c2.update(cd, { done: sp.ask }); return; } c2.update(cd, { done: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, '') }); logEditGo(c2, day, [sp], key); } })),
       { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
     return true; }
   const sp = specOf(hit[0]); if(sp.ask){ ch.say(sp.ask); return true; }

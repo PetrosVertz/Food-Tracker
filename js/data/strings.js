@@ -1526,3 +1526,21 @@ Object.assign(S, {   // Coaches 2.0 step 2: RECOVERY+ check on a workout the Gym
   gcRecOk: ['RECOVERY+: your muscles are ready for this.', 'RECOVERY+: οι μύες σου είναι έτοιμοι για αυτό.'],
   gcRecAdj: ['RECOVERY+: still recovering: {m}. Consider lighter work for them.', 'RECOVERY+: ακόμα σε αποκατάσταση: {m}. Σκέψου πιο ελαφριά δουλειά για αυτούς.'],
 });
+Object.assign(S, {   // Coaches 2.0 step 3: every coach change is a Discard / Apply card (owner, 2026-12-01)
+  actProposed: ['Proposed', 'Πρόταση'], actDiscard: ['Discard', 'Απόρριψη'], actApply: ['Apply', 'Εφαρμογή'], actDiscarded: ['Discarded, nothing changed', 'Απορρίφθηκε, δεν άλλαξε τίποτα'],
+  actDone: ['Done', 'Έγινε'], actStale: ['Things changed since, so nothing was done', 'Κάτι άλλαξε στο μεταξύ, οπότε δεν έγινε τίποτα'],
+  actCant: ['I couldn\'t set that up, so nothing will change.', 'Δεν μπόρεσα να το ετοιμάσω, οπότε δεν θα αλλάξει τίποτα.'],
+  actFromTo: ['{a} → {b}', '{a} → {b}'], actChangeFood: ['Change {n}', 'Αλλαγή: {n}'], actDeleteFood: ['Delete {n}', 'Διαγραφή: {n}'], actMoveFood: ['Move {n}', 'Μετακίνηση: {n}'],
+  actShop: ['Add {n} To Shopping', 'Προσθήκη {n} Στα Ψώνια'], actAllergy: ['Add Allergy: {n}', 'Προσθήκη Αλλεργίας: {n}'], actAvoid: ['Avoid: {n}', 'Αποφυγή: {n}'],
+  actAllergySub: ['Every coach, Fill My Macros and Fridge AI will follow it', 'Θα το ακολουθούν όλοι οι coach, το Fill My Macros και το Fridge AI'],
+  actTargets: ['New Daily Targets', 'Νέοι Ημερήσιοι Στόχοι'], actGymDay: ['Gym day', 'Μέρα γυμναστηρίου'], actRestDay: ['Rest day', 'Μέρα ξεκούρασης'],
+  actSupp: ['Taken: {n}', 'Το πήρα: {n}'], actPlan: ['Change Week Plan', 'Αλλαγή Προγράμματος Εβδομάδας'], actRest: ['Rest', 'Ξεκούραση'], actNone: ['Not set', 'Χωρίς'],
+  actHealed: ['Mark As Healed: {n}', 'Σήμανση Ως Επουλωμένο: {n}'], actHealedSub: ['The muscle problem mark is removed', 'Αφαιρείται η σήμανση προβλήματος μυός'],
+  fceDelQ: ['Delete', 'Διαγραφή'], fceChgQ: ['Change', 'Αλλαγή'],
+});
+Object.assign(S, {   // Coaches 2.0 step 3: the late-night "which day?" bubble
+  ldQ: ['Is This Food For…', 'Αυτό Το Φαγητό Είναι Για…'], ldY: ['Yesterday ({d})', 'Χθες ({d})'], ldT: ['Today ({d})', 'Σήμερα ({d})'],
+  ldCancelled: ['Not logged', 'Δεν καταγράφηκε'], ldToY: ['Logged for yesterday ({d})', 'Καταγράφηκε για χθες ({d})'], ldToT: ['Logged for today ({d})', 'Καταγράφηκε για σήμερα ({d})'],
+  lateReset: ['Ask Me Again At Night', 'Ρώτα Με Ξανά Τη Νύχτα'], lateResetDone: ['The late-night question will ask again', 'Η νυχτερινή ερώτηση θα ρωτάει ξανά'],
+  lateResetSub: ['Between midnight and 5 am the first food asks whether it is for yesterday or today; it learns your habit.', 'Από τα μεσάνυχτα ως τις 5 το πρώτο φαγητό ρωτά αν είναι για χθες ή σήμερα· μαθαίνει τη συνήθειά σου.'],
+});

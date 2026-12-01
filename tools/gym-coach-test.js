@@ -40,11 +40,12 @@ const SRC = [
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
-    'GC_LIVE', 'GC_PHOTO', 'GC_DID', 'gcDidKey', 'gcAgain', 'gcDoIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'gymCoachSend', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
+    'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'gymCoachSend', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
   read('js/athlete/persona.js').replace(/^const /gm, 'var '),   // the shared coach personality (AI.voice)
+  read('js/athlete/actions.js').replace(/^const /gm, 'var '),   // Coaches 2.0: the Discard / Apply card
 ].join('\n;\n');
 
 const DAY = 864e5, dk = d => d.toLocaleDateString('en-CA'), TODAY = dk(new Date());
@@ -227,12 +228,12 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   vm.runInContext('active = this.__a', Object.assign(c, { __a: a }));
   const card = c.gcChangeCard(op, op.why);
   check(JSON.stringify(c.active) === before, 'approval: showing the proposal card changes nothing');
-  const card2 = c.gcChangeCard(op, op.why); card2.actions[1].run(card2, ch);
-  check(JSON.stringify(c.active) === before && card2.done, 'approval: Not Now leaves the workout exactly as it was');
-  card.actions[0].run(card, ch);
+  const card2 = c.gcChangeCard(op, op.why); card2.actions[0].run(card2, ch);   // Coaches 2.0: Discard first, Apply second (pills)
+  check(JSON.stringify(c.active) === before && card2.done, 'approval: Discard leaves the workout exactly as it was');
+  card.actions[1].run(card, ch);
   const x = c.active.exercises[0];
   check(x.sets[0].w === '60' && x.sets[0].done && x.sets[1].w === '62.5' && x.sets[2].w === '62.5', 'approval: Apply changes only the sets still to do (the finished set keeps 60 kg)');
-  card.actions[0].run(card, ch);
+  card.actions[1].run(card, ch);
   check(c.active.exercises.length === 2 && x.sets.length === 3, 'approval: a second tap on Apply does nothing (no duplicate change)');
   card.undo();
   check(JSON.stringify(c.active) === before, 'approval: Undo puts the workout back');
@@ -241,7 +242,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(/declined/.test(G.brief('live', 'gymlive', 'bench?').text), 'memory: the AI is told what was declined so it is not pushed again');
   // stale: the exercise was finished before Apply
   const op2 = G.proposal({ type: 'reps', exercise: 'Squat', r: 6 }, c.active), card3 = c.gcChangeCard(op2, '');
-  c.active.exercises[1].ended = true; card3.actions[0].run(card3, ch);
+  c.active.exercises[1].ended = true; card3.actions[1].run(card3, ch);
   check(c.active.exercises[1].sets[0].r === '' && /changed since/.test(card3.done), 'approval: if the workout changed since, Apply applies nothing and says so');
   // a swap after sets are done goes after it; completed history untouched
   const sw = G.proposal({ type: 'swap', exercise: 'Bench Press', to: 'Dumbbell Bench Press' }, c.active);
@@ -259,56 +260,61 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     'directive: clear instructions (EN, GR, "can you …?") count');
   check(!G.directive('should I swap bench for dumbbell press?') && !G.directive('what do you think about squats') && !G.directive('why are my rear delts cooked'), 'directive: questions and talk are not instructions');
   check(G.command('change reps to 10', null) === null && G.command('how is my bench going?', c.active) === null, 'command: no workout running, or not an instruction → null (the AI answers)');
+  // Coaches 2.0 (D18): a clear instruction is still read on the phone (no AI call, works offline), but it becomes a Discard / Apply card;
+  // nothing changes until Apply. ap(): press Apply on the newest card.
+  const ap = h => { const k = h.cs[h.cs.length - 1]; k.actions[k.actions.length - 1].run(k, h); return k; };
   // Q35: swap after a completed set → done set stays on Bench, the 2 sets still to do become the new exercise with its own defaults; Undo restores only the draft
   const before = JSON.stringify(c.active), benchSets = c.active.exercises[0].sets.slice();
   let ch = fakeCh(); c.gymCoachSend('swap bench for dumbbell bench press', ch);
-  const A = c.active, nx = A.exercises[1], db = c.exByName('Dumbbell Bench Press');
-  check(ch.asked === 0 && ch.cs.length === 1 && ch.cs[0].done && typeof ch.cs[0].undo === 'function', 'swap: a clear instruction is done at once on the phone (no AI call, works offline), card shows the result with Undo');
+  const db = c.exByName('Dumbbell Bench Press');
+  check(ch.asked === 0 && ch.cs.length === 1 && !ch.cs[0].done && JSON.stringify(c.active) === before && ch.cs[0].actions.map(x => x.label).join() === [c.t('actDiscard'), c.t('actApply')].join(), 'swap: a clear instruction becomes a Discard / Apply card (no AI call, works offline); nothing changed yet');
+  ap(ch); const A = c.active, nx = A.exercises[1];
+  check(ch.cs[0].done && typeof ch.cs[0].undo === 'function', 'swap: Apply does it and leaves Undo');
   check(A.exercises[0].exId === 'bench' && A.exercises[0].sets.length === 1 && A.exercises[0].sets[0].done && A.exercises[0].sets[0].w === '60' && A.exercises[0].sets[0].r === '10', 'Q35: the completed set stays under Bench Press, unchanged');
   check(nx.exId === db.id && nx.sets.length === 2 && nx.sets.every(z => !z.done) && nx.reps === c.defReps(db.rest) && nx.rest === db.rest && A.exercises[2].exId === 'squat' && A.cur === 1, 'Q35: only the 2 remaining sets move to the new exercise, with its own rep target and rest; it becomes the current one');
   ch.cs[0].undo();
   check(JSON.stringify(c.active) === before && c.active.exercises[0].sets.every((z, i) => z === benchSets[i]), 'Q35 undo: the remaining draft sets come back on Bench and the new exercise goes; completed set untouched');
   // swap with nothing done: in place, its own defaults; undo
   c = boot({ active: live([['bench', [[60, '', 0], [60, '', 0]]]], { cur: 0 }) }); ch = fakeCh();
-  const b2 = JSON.stringify(c.active); c.gcCommand(c.GymIntel.command('replace it with dumbbell bench press', c.active), ch, 'replace it with dumbbell bench press');
+  const b2 = JSON.stringify(c.active); c.gcCommand(c.GymIntel.command('replace it with dumbbell bench press', c.active), ch, 'replace it with dumbbell bench press'); ap(ch);
   check(c.active.exercises.length === 1 && c.active.exercises[0].exId === db.id && c.active.exercises[0].reps === c.defReps(db.rest) && ch.cs[0].done, 'swap before any set: replaced in place ("it" = the current exercise), its defaults applied');
   ch.cs[0].undo(); check(JSON.stringify(c.active) === b2, 'swap undo: back exactly as it was');
   // every set done → ask whether to add it instead (nothing changes until tapped)
   c = boot({ active: live([['bench', [[60, 10, 1], [60, 9, 1]]]], { cur: 0 }) }); ch = fakeCh();
   const b3 = JSON.stringify(c.active); c.gymCoachSend('swap bench for dumbbell bench press', ch);
   check(JSON.stringify(c.active) === b3 && /nothing left to swap/.test(ch.said[0]) && ch.cs.length === 1 && !ch.cs[0].done, 'Q35: no sets left → asks whether to add the new exercise; nothing changed yet');
-  ch.cs[0].actions[0].run(ch.cs[0], ch);
-  check(c.active.exercises.length === 2 && c.active.exercises[0].sets.length === 2 && c.active.exercises[1].exId === db.id && ch.cs[0].done, 'Q35: tapping Add adds it as a new exercise; Bench and its sets untouched');
-  // invalid values: said, nothing changes
+  ap(ch);
+  check(c.active.exercises.length === 2 && c.active.exercises[0].sets.length === 2 && c.active.exercises[1].exId === db.id && ch.cs[0].done, 'Q35: Apply adds it as a new exercise; Bench and its sets untouched');
+  // invalid values: said, nothing changes, no card
   c = boot({ active: fresh() }); const b4 = JSON.stringify(c.active);
-  for (const [msg, re] of [['change reps to 0', /1 to 50/], ['do 120 reps on squats', /1 to 50/], ['make bench 12-8 reps', /1 to 50/], ['make it 15 sets', /1 to 10/], ['put 900 kg on squat', /0 to 500/], ['swap bench for unicorn laser press', /do not know/], ['change leg press reps to 10', /not in this workout/], ['add bench press', /already in this workout/]]) {
+  for (const [msg, re] of [['change reps to 0', /1 to 50/], ['do 120 reps on squats', /1 to 50/], ['make bench 12-8 reps', /1 to 50/], ['make it 15 sets', /1 to 10/], ['put 900 kg on squat', /0 to 500/], ['swap bench for unicorn laser press', /do not know/]]) {
     ch = fakeCh(); c.gymCoachSend(msg, ch);
-    check(JSON.stringify(c.active) === b4 && re.test(ch.said.join(' ')) && ch.asked === 0, `invalid "${msg}": says why, nothing changed`); }
+    check(JSON.stringify(c.active) === b4 && re.test(ch.said.join(' ')) && ch.asked === 0 && !ch.cs.length, `invalid "${msg}": says why, nothing changed, no card`); }
   // the rep range (#43 "rep ranges"): the exercise's target changes, finished sets keep their reps
-  ch = fakeCh(); c.gymCoachSend('make squats 6-8 reps', ch);
+  ch = fakeCh(); c.gymCoachSend('make squats 6-8 reps', ch); check(c.active.exercises[1].reps === '8-12' && !ch.cs[0].done, 'range: nothing changes before Apply'); ap(ch);
   check(c.active.exercises[1].reps === '6-8' && c.active.exercises[0].reps === '8-12' && ch.cs[0].done && /6-8/.test(ch.cs[0].sub), 'range: "make squats 6-8 reps" sets that exercise\'s rep range only');
   ch.cs[0].undo(); check(c.active.exercises[1].reps === '8-12', 'range undo');
-  ch = fakeCh(); c.gymCoachSend('one more set on squats', ch);
-  check(c.active.exercises[1].sets.length === 3 && ch.cs[0].done, 'sets: "one more set on squats" adds one set to Squat');
-  ch = fakeCh(); c.gymCoachSend('one more set on squats', ch);
-  check(c.active.exercises[1].sets.length === 3 && /Do it again/.test(ch.said[0]) && !ch.cs[0].done, 'repeat: the same instruction again soon after asks first (no double change)');
-  ch.cs[0].actions[0].run(ch.cs[0], ch); check(c.active.exercises[1].sets.length === 4, 'repeat: Do It Again then applies it once more');
+  ch = fakeCh(); c.gymCoachSend('one more set on squats', ch); ap(ch);
+  check(c.active.exercises[1].sets.length === 3 && ch.cs[0].done, 'sets: "one more set on squats" adds one set to Squat after Apply');
+  ch = fakeCh(); c.gymCoachSend('one more set on squats', ch); ch.cs[0].actions[0].run(ch.cs[0], ch);
+  check(c.active.exercises[1].sets.length === 3 && ch.cs[0].done === c.t('actDiscarded'), 'repeat: Discard leaves it exactly as it was (no double change)');
   // which exercise? (no current one, two open) → buttons; stale workout → nothing
   c = boot({ active: live([['bench', [[60, '', 0]]], ['squat', [[100, '', 0]]]]) }); ch = fakeCh();
   c.gymCoachSend('change the reps to 10', ch);
-  check(ch.cs.length === 1 && ch.cs[0].actions.length === 3 && !ch.cs[0].done && c.active.exercises.every(x => x.sets[0].r === ''), 'ambiguous: no current exercise → asks which (one button each + Not Now), nothing changed');
+  check(ch.cs.length === 1 && ch.cs[0].actions.length === 3 && !ch.cs[0].done && c.active.exercises.every(x => x.sets[0].r === ''), 'ambiguous: no current exercise → asks which (one button each + Discard), nothing changed');
   ch.cs[0].actions[1].run(ch.cs[0], ch);
-  check(c.active.exercises[1].sets[0].r === '10' && c.active.exercises[0].sets[0].r === '' && ch.cs[0].done, 'ambiguous: the tapped exercise (Squat) changes, Bench does not');
+  check(c.active.exercises.every(x => x.sets[0].r === '') && ch.cs.length === 2, 'ambiguous: the tapped exercise gets its own Apply card; still nothing changed');
+  ap(ch); check(c.active.exercises[1].sets[0].r === '10' && c.active.exercises[0].sets[0].r === '' && ch.cs[1].done, 'ambiguous: after Apply the tapped exercise (Squat) changes, Bench does not');
   ch = fakeCh(); c.gymCoachSend('change the weight to 50kg', ch);
-  vm.runInContext('active = this.__b', Object.assign(c, { __b: live([['bench', [[60, '', 0]]], ['squat', [[100, '', 0]]]], { id: 'live2' }) }));
   ch.cs[0].actions[0].run(ch.cs[0], ch);
-  check(/changed since/.test(ch.cs[0].done) && c.active.exercises[0].sets[0].w === '60', 'stale: a question answered after the workout changed applies nothing and says so');
-  // the AI's change: done at once only when the message is an instruction; a question gets the Apply card; never claims before the change
+  vm.runInContext('active = this.__b', Object.assign(c, { __b: live([['bench', [[60, '', 0]]], ['squat', [[100, '', 0]]]], { id: 'live2' }) }));
+  ap(ch);
+  check(ch.cs[ch.cs.length - 1].done === c.t('actStale') && c.active.exercises[0].sets[0].w === '60', 'stale: Apply after the workout changed applies nothing and says so');
+  // the AI's change: always the Apply card (an instruction no longer changes anything at once); never claims before the change
   c = boot({ active: fresh() }); ch = fakeCh();
   c.gcShow({ reply: 'Lighter it is.', change: { type: 'weight', exercise: 'Squat', w: 90 } }, ch, 'make the squats lighter');
-  check(c.active.exercises[1].sets.every(z => z.w === '90') && ch.cs[0].done && ch.cs[0].undo, 'AI change + clear instruction ("make the squats lighter") → done at once with Undo');
-  ch = fakeCh(); c.gcShow({ reply: 'Maybe go a bit lighter.', change: { type: 'weight', exercise: 'Squat', w: 85 } }, ch, 'what do you think about my squats');
-  check(c.active.exercises[1].sets.every(z => z.w === '90') && !ch.cs[0].done && ch.cs[0].actions.length === 2, 'AI change from a question → only the Apply / Not Now card, nothing changed');
+  check(c.active.exercises[1].sets.every(z => z.w !== '90') && !ch.cs[0].done && ch.cs[0].actions.length === 2, 'AI change + clear instruction → a Discard / Apply card, nothing changed yet');
+  ap(ch); check(c.active.exercises[1].sets.every(z => z.w === '90') && ch.cs[0].done && ch.cs[0].undo, 'AI change: Apply does it with Undo');
   ch = fakeCh(); c.gcShow({ reply: 'Done!', change: { type: 'reps', exercise: 'Squat', r: 0 } }, ch, 'make squats 0 reps');
   check(c.active.exercises[1].sets.every(z => z.r === '') && !ch.cs.length, 'AI change with an invalid value → nothing changed and no card claiming it');
   check(/Never say in "reply" that a change is done/.test(c.GC_CHANGE), 'prompt: the AI is told never to claim a change is done');

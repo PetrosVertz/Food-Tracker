@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteState, AthleteContext, Persona, Supervisor };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteState, AthleteContext, Persona, Supervisor };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -366,6 +366,44 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const l = H.list(3);
     check(l.length === 1 && l[0].overall === 'ready' && l[0].felt === 'legs still wrecked', 'recovery history: one small record per day (latest read wins) with what the user reported');
     check(/recoveryHistory/.test(T.list()) && /2026|20\d\d-\d\d-\d\d: ready/.test(await T.run('recoveryHistory', { days: 7 })), 'recovery history: readable through the recoveryHistory tool');
+  }
+
+  {
+    // 11. Coaches 2.0 step 3: the action registry — checked before a card shows; only Apply writes (through Store); Undo puts it back
+    const A = boot(), X = A.AthleteActions, c = A.c, saves = [];
+    c.dayLog[TODAY] = [entry('e1', 'Rice', 400, 10), entry('e2', 'Coffee', 4, 0)]; c.dayLog[TODAY][0].amt = 200; c.dayLog[TODAY][0].unit = 'g';
+    c.saveLog = () => { saves.push('log'); return A.Store.save('dayLog', c.dayLog); }; c.groc = []; c.saveGroc = () => A.Store.save('groc', c.groc); c.uid = () => 'u' + Math.random().toString(36).slice(2, 7);
+    c.saveProfile = () => A.Store.save('profile', c.profile); c.renderAll = () => {}; c.nowHM = () => '12:00';
+    const before = JSON.stringify(c.dayLog);
+    let r = X.propose([{ id: 'changeFood', args: { day: TODAY, entry: 'e1', amount: 100 }, why: 'smaller portion' }, { id: 'deleteFood', args: { day: TODAY, entry: 'nope' } }, { id: 'setWeekPlan', args: { days: { Mon: 'rest' } } }, { id: 'hack', args: {} }], 'food');
+    check(r.cards.length === 1 && r.refused === 3 && JSON.stringify(c.dayLog) === before && !saves.length, 'actions: only valid proposals for THIS coach become cards (missing entry, other coach\'s action, unknown id refused); nothing written yet');
+    const ch = { update(cd, p) { Object.assign(cd, p); } }, cd = r.cards[0];
+    check(cd.actions.map(a => a.label).join() === 'actDiscard,actApply' && cd.actions.every(a => a.pill), 'actions: the card has two pills, Discard then Apply');
+    cd.actions[1].run(cd, ch);
+    check(c.dayLog[TODAY][0].amt === 100 && c.dayLog[TODAY][0].kcal === 200 && cd.done === 'actDone' && typeof cd.undo === 'function', 'actions: Apply writes through the diary\'s own save, with Undo');
+    cd.undo(); check(JSON.stringify(c.dayLog) === before, 'actions: Undo puts the day back exactly');
+    r = X.propose([{ id: 'moveFood', args: { day: TODAY, entry: 'e2', to: addDays(TODAY, -1) } }], 'food'); r.cards[0].actions[0].run(r.cards[0], ch);
+    check(JSON.stringify(c.dayLog) === before && r.cards[0].done === 'actDiscarded', 'actions: Discard changes nothing');
+    check(X.propose([{ id: 'moveFood', args: { day: TODAY, entry: 'e2', to: addDays(TODAY, 3) } }], 'food').refused === 1, 'actions: a move into the future is refused');
+    r = X.propose([{ id: 'addAllergy', args: { allergy: 'sesame' } }], 'food'); r.cards[0].actions[1].run(r.cards[0], ch);
+    check(/sesame/.test(c.profile.foodPrefs.allergyText) && JSON.parse(A.ls.getItem('ft.profile.v1')).foodPrefs.allergyText === 'sesame', 'actions: an allergy from the chat goes to the official food rules after Apply');
+    check(X.propose([{ id: 'addAllergy', args: { allergy: 'Sesame' } }], 'food').refused === 1 && !X.ids().some(id => /remove/i.test(id)), 'actions: the same allergy twice is refused; no action can remove an allergy');
+    r = X.propose([{ id: 'setTargets', args: { gym: { k: 9000, p: 10, c: 1, f: 1 } } }, { id: 'setTargets', args: { rest: { k: 2300, p: 170, c: 240, f: 70 } } }], 'food');
+    check(r.refused === 1 && r.cards.length === 1, 'actions: targets out of range are refused, sensible ones become a card');
+    r = X.propose([{ id: 'addShopping', args: { items: ['Eggs', 'eggs', '<b>x</b>', 'Oats'] } }], 'food'); r.cards[0].actions[1].run(r.cards[0], ch);
+    check(c.groc.map(x => x.name).join() === 'Eggs,x,Oats', 'actions: shopping items are cleaned and added once each');
+    check(/changeFood/.test(X.list('food')) && !/setWeekPlan/.test(X.list('food')) && /setWeekPlan/.test(X.list('gym')), 'actions: each coach is told only its own actions');
+  }
+
+  {
+    // 12. Coaches 2.0 step 3: the late-night "which day?" rules (pure)
+    const L = boot().LateDay, at = h => new Date(`${TODAY}T${String(h).padStart(2, '0')}:30:00`).getTime();
+    check(L.shouldAsk(at(1), { h: {} }) && L.shouldAsk(at(4), { h: {} }) && !L.shouldAsk(at(5), { h: {} }) && !L.shouldAsk(at(13), { h: {} }), 'late night: asks between 00:00 and 05:00 only');
+    check(!L.shouldAsk(at(2), { h: {}, s: { pick: 'y', last: at(2) - 36e5 } }) && L.shouldAsk(at(2), { h: {}, s: { pick: 'y', last: at(2) - 3 * 36e5 } }), 'late night: the answer holds for the session, until away more than 2 hours');
+    check(L.likely(at(1), at(1) - 30 * 6e4) === 'y' && L.likely(at(4), at(4) - 5 * 36e5) === 't' && L.likely(at(4), at(4) - 36e5) === 'y', 'late night: pre-selected answer = Yesterday when active in the last 2 h, Today when quiet and after 04:00');
+    const h = { 3: { y: 0, t: 2 }, 4: { y: 0, t: 2 } };
+    check(L.skipFrom(h) === 3 && !L.shouldAsk(at(3), { h }) && L.shouldAsk(at(2), { h }), 'late night: always Today after 03:00 (3+ answers) → stops asking from then');
+    check(L.windowEnd({ 4: { y: 3, t: 0 } }) === 6 && L.shouldAsk(at(5), { h: { 4: { y: 3, t: 0 } } }), 'late night: always Yesterday at 04:00 (night shift) → the window stretches to 06:00');
   }
 
   // ---------------------------------------------------------------- 8. provider: a specialist's model goes first, switching providers

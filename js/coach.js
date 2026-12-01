@@ -96,7 +96,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function cardHtml(x){
     const tag = x.tag ? ` <span class="ctag ${esc(x.tagKind || '')}">${esc(x.tag)}</span>` : '';
     const acts = x.done ? `<div class="ccdone">${svgIcon('check', 16, 2.6)}<span>${esc(x.done)}</span>${x.undo ? `<button type="button" class="ccundo" data-cundo>${t('undo')}</button>` : ''}</div>`
-      : (x.actions || []).length ? `<div class="ccacts">${x.actions.map((a, i) => `<button type="button" class="ccbtn${a.primary ? ' pri' : ''}" data-ca="${i}"${a.off && a.off() ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '';
+      : (x.actions || []).length ? `<div class="ccacts">${x.actions.map((a, i) => `<button type="button" class="ccbtn${a.primary ? ' pri' : ''}${a.pill ? ' pill' : ''}" data-ca="${i}"${a.off && a.off() ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '';
     return `<div class="ccard${x.cls ? ' ' + esc(x.cls) : ''}${x.dim && !x.done ? ' dim' : ''}${x.done ? ' done' : ''}" data-cid="${x.cid}">
       ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.body || ''}${acts}</div>`;
   }
@@ -159,6 +159,10 @@ Return ONLY JSON: {"reply": string}`, img);
     catch(err){ if(!(err && err.cancelled)) ch.say(AI.friendly(err)); }   // Food Coach 2.0: plain words, never the provider's error text
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
       const mem = done && done.mem; if(mem) memNote(c, mem);
+      // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
+      if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food');
+        const ac = api(c, x.sp !== id && sp && Supervisor.spec(id) && sp.topic !== Supervisor.spec(id).topic ? x.sp : null, id);
+        if(r.cards.length) ac.cards(r.cards); if(r.refused) ac.say(t('actCant', { n: r.refused })); });
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       if(cur === id) draw(); else { const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
   }

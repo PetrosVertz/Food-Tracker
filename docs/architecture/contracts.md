@@ -48,6 +48,8 @@ Sync = included in backups and future sync. "Main writers" is a starting point, 
 | coachChat | ft.coachchat.v1 | one | no (device) | food-coach.js (`chatSave`, `track`), today.js (`logQPersist`) | never | — |
 | (Store internal) | ft.schema, ft.sync.v1, ft.journal.v1, ft.corrupt.* | — | — | store.js | sync table yes; corrupt bytes as `recovery` | — |
 
+`profile.lateDay` (Coaches 2.0 step 3, inside the profile record: synced, in backups, yours win): `{ s: { pick: 'y' | 't', at, last } | null, h: { <hour 0-5>: { y, t } } }` — the late-night "which day?" session answer and the learned habit (js/athlete/lateday.js); Settings › AI › Ask Me Again At Night deletes it.
+
 `profile.ach` (inside the profile record, so synced and in backups; no new Store name): `{ v: 1, got: { <achievement id>: { d: earning date, w: workout id | null, e: evidence data } }, seen }`. Written only by `Ach.record()` (js/achievements.js), only when something new is earned; never rewritten, so duplicate saves / imports / repaints change nothing. Evidence is data (exercise ids, kg, counts, dates), words and units are made at draw time. Order evidence = the per-set tick time `s.at`.
 
 Re-importing the same file adds nothing (by id; records without an id are matched by content). Bad records are skipped, not fatal.
@@ -115,6 +117,6 @@ The one recovery owner. Read-only, computed locally (no AI, no network), cached 
 
 ## Planned — compatibility only (DO NOT IMPLEMENT without their own prompt)
 - **Athlete Rank v0.4**: BUILT and live (see the section below); still planned: community recalibration from an opt-in dataset, a screen to import a reviewed benchmark version (the season mechanism already accepts one at the next boundary).
-- **Athlete OS**: built (see above). Still planned on top of it: Experiments, a Not Now button on coach cards, cloud sync of memory (it is device-only today). (Hand-off of clear other-domain questions is built: Routing above.)
+- **Athlete OS**: built (see above). Still planned on top of it: Experiments, cloud sync of memory. (The Discard / Apply coach card was built in Coaches 2.0 step 3: `AthleteActions`; memory is in backups since step 1.) (Hand-off of clear other-domain questions is built: Routing above.)
 - **Coaches / Fridge AI**: propose, never write without the user's Apply; no emojis; go through `AIProvider`.
 - **Integrations (Health, watches, Strava, cloud)**: adapter → permission → validation → normalized facts → the owning domain's save. No direct writes to other keys. Sync can use `ft.sync.v1` (`upd`/`tomb` per record id).

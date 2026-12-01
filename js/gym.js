@@ -2155,7 +2155,7 @@ function gcShow(r, ch, text){
   if(w){ const { W, list } = gcWorkoutCards(w.tpl, w.base), cs = ch.cards(list);   // the chat keeps copies: edit those
     W.head = cs[0]; W.all = cs.slice(1, -1); W.foot = cs[cs.length - 1]; }
   if(m) ch.cards([gcMachineCard(m)]);
-  if(op){ if(GymIntel.directive(text)) gcOrder(op, ch, text, op.why); else ch.cards([gcChangeCard(op, op.why)]); }   // Patch 39 (Q34): asked clearly → done now, with Undo
+  if(op) ch.cards([gcChangeCard(op, op.why)]);   // Coaches 2.0 (D18): even a clear instruction is a Discard / Apply card (it used to be done at once)
   gcStyleAfter(r, ch, text);
 }
 // Refinement Patch 36 (#22): the training style (Intensity) and Rep Range cards show with a chat's first answer only until the user has set them
@@ -2274,43 +2274,33 @@ function gcChangeCard(op, why, key){
   const card = { title: exName(op.exId), sub: GymIntel.describe(op, active), tag: t('gciProposed'),
     body: why ? `<p class="gchow">${esc(why)}</p>` : '',
     actions: [
-      { label: t('gciApply'), primary: true, run(cd, ch){ if(cd.done) return;
+      { label: t('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; GymIntel.outcome(rec, 'no'); ch.update(cd, { done: t('actDiscarded') }); } },
+      { label: t('actApply'), primary: true, pill: true, run(cd, ch){ if(cd.done) return;
         if(!active || active.id !== wid || !GymIntel.stillFits(op, active)){ ch.update(cd, { done: t('gciStale') }); GymIntel.outcome(rec, null); return; }
         const undo = GymIntel.applyOp(op, active); if(!undo){ ch.update(cd, { done: t('gciStale') }); return; }
         saveG('act'); renderSession(); GymIntel.outcome(rec, 'yes');
-        ch.update(cd, { done: t('gciApplied'), undo(){ if(active && active.id === wid){ undo(); saveG('act'); renderSession(); } GymIntel.outcome(rec, 'undo'); } }); } },
-      { label: t('gciNotNow'), run(cd, ch){ if(cd.done) return; GymIntel.outcome(rec, 'no'); ch.update(cd, { done: t('gciKept') }); } } ] };
+        ch.update(cd, { done: t('gciApplied'), undo(){ if(active && active.id === wid){ undo(); saveG('act'); renderSession(); } GymIntel.outcome(rec, 'undo'); } }); } } ] };
   return card;
 }
-// ---- Refinement Patch 39 (#43): the athlete tells the Gym Coach to change the running workout ----
-// Q34: a clear instruction (read on the phone by GymIntel.command, or the AI's "change" when the message is an instruction: GymIntel.directive)
-// is done at once through the same checks (proposal → applyOp) and shown as a done card with Undo. Only sets still to do and the exercise's plan
-// change; finished sets and saved workouts never. Unclear exercise → one question with buttons; impossible → says why, nothing changes.
-// Q35: a swap after done sets keeps them on the old exercise and moves only the sets still to do (applyOp); nothing left → asks to add instead.
-// The same instruction again within 10 minutes asks first (no double change from a repeated message).
-const GC_DID = { key: '', at: 0 };
-const gcDidKey = text => `${active ? active.id : ''}|${norm(text)}`;
-const gcAgain = text => GC_DID.key === gcDidKey(text) && Date.now() - GC_DID.at < 6e5;
-// do it and turn the card into the result (done + Undo); a card tapped later checks again that it still fits this same workout
-function gcDoIn(card, ch, op, text){
-  if(!active || active.id !== op.wid || !GymIntel.stillFits(op, active)){ ch.update(card, { done: t('gciStale') }); return false; }
-  const wid = active.id, sub = GymIntel.describe(op, active), u = GymIntel.applyOp(op, active);
-  if(!u){ ch.update(card, { done: t('gcaCant') }); return false; }
-  saveG('act'); renderSession(); GC_DID.key = gcDidKey(text); GC_DID.at = Date.now();   // saved before the card says so
-  ch.update(card, { title: exName(op.exId), sub, done: t('gciApplied'), undo(){ if(active && active.id === wid){ u(); saveG('act'); renderSession(); } } });
-  return true;
+// ---- Refinement Patch 39 (#43): the athlete tells the Gym Coach to change the running workout (only sets still to do; finished sets and saved
+// workouts never; unclear exercise → one question with buttons; impossible → says why). Q35: a swap after done sets moves only the sets still to do.
+// Coaches 2.0 (D18): the instruction is read on the phone as before (GymIntel.command), but the change is a Discard / Apply card, never done at once.
+// Apply checks again that it still fits this same workout (only sets still to do), then applies through GymIntel.applyOp with Undo.
+function gcApplyIn(op){
+  if(!active || active.id !== op.wid || !GymIntel.stillFits(op, active)) return null;
+  const wid = active.id, u = GymIntel.applyOp(op, active); if(!u) return null;
+  saveG('act'); renderSession();
+  return () => { if(active && active.id === wid){ u(); saveG('act'); renderSession(); } };
 }
-const gcNo = () => ({ label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } });
 function gcOrder(op, ch, text, why){
   op.wid = active && active.id;
   if(op.type === 'swap' && op.none){ const add = GymIntel.proposal({ type: 'add', to: exById(op.to).en }, active);
     ch.say(t('gcaNoneLeft', { a: exName(op.exId), b: exName(op.to) }));
-    if(add){ add.wid = op.wid; ch.cards([{ title: exName(op.to), sub: GymIntel.describe(add, active), actions: [{ label: t('gcAddWk'), primary: true, run(cd, c2){ if(!cd.done) gcDoIn(cd, c2, add, text); } }, gcNo()] }]); }
+    if(add){ add.wid = op.wid; ch.cards([AthleteActions.card({ title: exName(op.to), sub: GymIntel.describe(add, active), apply: () => gcApplyIn(add) })]); }
     return; }
-  const card = { title: exName(op.exId), sub: GymIntel.describe(op, active), body: why ? `<p class="gchow">${esc(why)}</p>` : '' };
-  if(gcAgain(text)){ ch.say(t('gcaAgainQ')); ch.cards([{ ...card, actions: [{ label: t('gcaAgain'), primary: true, run(cd, c2){ if(!cd.done) gcDoIn(cd, c2, op, text); } }, gcNo()] }]); return; }
-  const [c] = ch.cards([card]); gcDoIn(c, ch, op, text);
+  ch.cards([AthleteActions.card({ title: exName(op.exId), sub: GymIntel.describe(op, active), why, apply: () => gcApplyIn(op) })]);
 }
+const gcNo = () => ({ label: t('actDiscard'), pill: true, run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('actDiscarded') }); } });
 // GymIntel.command's answer: an error (said, nothing changes), a question (which exercise: one button each), or a change
 function gcCommand(c, ch, text){
   if(c.error){ ch.say(t({ none: c.q ? 'gcaNoEx' : 'gcaNoCur', unknown: 'gcaUnknown', have: 'gcaHave', reps: 'gcaBadReps', sets: 'gcaBadSets', setsDone: 'gcaSetsDone', weight: 'gcaBadW' }[c.error] || 'gcaCant', { q: c.q || '', n: c.n })); return; }
@@ -2321,8 +2311,7 @@ function gcCommand(c, ch, text){
     ch.cards([{ title: t('gcaWhich'), actions: [...c.xs.map(xi => ({ label: exName(active.exercises[xi].exId), run(cd, c2){ if(cd.done) return;
       if(!active || active.id !== wid){ c2.update(cd, { done: t('gciStale') }); return; }
       const op = opOf(c.raw, xi); if(!op){ c2.update(cd, { done: t('gcaCant') }); return; }
-      if(op.type === 'swap' && op.none){ c2.update(cd, { done: exName(op.exId) }); gcOrder(op, c2, text); return; }
-      op.wid = wid; gcDoIn(cd, c2, op, text); } })), gcNo()] }]);
+      c2.update(cd, { done: exName(op.exId) }); gcOrder(op, c2, text, ''); } })), gcNo()] }]);
     return; }
   const op = GymIntel.proposal(c.raw, active); if(!op){ ch.say(t('gcaCant')); return; }
   gcOrder(op, ch, text, '');

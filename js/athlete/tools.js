@@ -80,7 +80,7 @@ const AthleteTools = (() => {
       for(let d = from, i = 0; d <= to && i < 14; i++){ const l = dl[d] || [];
         const tot = l.reduce((s, e) => ({ k: s.k + (+e.kcal || 0), p: s.p + (+e.p || 0), c: s.c + (+e.c || 0), f: s.f + (+e.f || 0) }), { k: 0, p: 0, c: 0, f: 0 });
         let tg = null; try{ tg = typeof tf === 'function' ? tf(d) : null; }catch(e){}
-        out.push(l.length ? `${d}: ${l.map(e => `${e.time || ''} ${e.name} ${r1(e.amt)}${e.unit || 'g'} ${r0(e.kcal)}kcal P${r0(e.p)} C${r0(e.c)} F${r0(e.f)}`.trim()).join('; ')} | total ${r0(tot.k)} kcal P${r0(tot.p)} C${r0(tot.c)} F${r0(tot.f)}${tg ? ` (target ${tg.k} kcal P${tg.p} C${tg.c} F${tg.f})` : ''}` : `${d}: nothing logged (unknown, not zero eaten)`);
+        out.push(l.length ? `${d}: ${l.map(e => `#${e.id} ${e.time || ''} ${e.name} ${r1(e.amt)}${e.unit || 'g'} ${r0(e.kcal)}kcal P${r0(e.p)} C${r0(e.c)} F${r0(e.f)}`.trim()).join('; ')} | total ${r0(tot.k)} kcal P${r0(tot.p)} C${r0(tot.c)} F${r0(tot.f)}${tg ? ` (target ${tg.k} kcal P${tg.p} C${tg.c} F${tg.f})` : ''}` : `${d}: nothing logged (unknown, not zero eaten)`);
         const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); d = dk(x); }
       return out.join('\n'); } },
     targets: { desc: 'calorie and macro targets (gym day / rest day) and the goal', run(){
@@ -95,7 +95,7 @@ const AthleteTools = (() => {
     supplements: { desc: 'supplements and which were taken in a date range {from,to}', run(a){
       const sp = G('supps') || [], sl = G('suppLog') || {}, { from, to } = range(a, 7); if(!sp.length) return 'No supplements set up.';
       const days = Object.keys(sl).filter(d => d >= from && d <= to).sort();
-      return `Supplements: ${sp.map(s => s.name + (s.dose ? ' ' + s.dose : '')).join(', ')}.` + (days.length ? '\n' + days.map(d => `${d}: ${Object.keys(sl[d] || {}).filter(k => sl[d][k]).map(k => (sp.find(s => s.id === k) || {}).name || k).join(', ') || 'none ticked'}`).join('\n') : ' No ticks in that range.'); } },
+      return `Supplements: ${sp.map(s => s.name + (s.dose ? ' ' + s.dose : '')).join(', ')}.` + (days.length ? '\n' + days.map(d => { const tk = (sl[d] && sl[d].takes) || {}; return `${d}: ${Object.keys(tk).filter(k => (tk[k] || []).length).map(k => `${(sp.find(s => s.id === k) || {}).name || k} at ${tk[k].join(', ')}`).join('; ') || (sl[d] && sl[d].ans === 'no' ? 'said none taken' : 'none ticked')}`; }).join('\n') : ' No ticks in that range.'); } },
     fridge: { desc: 'what is in the Inventory (fridge) list', run(){
       const s = G('settings') || {}, f = G('fridge') || []; if(G('ui') && G('ui').noKitchen) return 'Inventory is switched off (unknown).';
       return f.length ? f.slice(0, 60).map(x => x.name + (x.qty ? ` ${x.qty}${x.unit || ''}` : '')).join(', ') : 'Inventory list is empty or not kept (unknown).'; } },
