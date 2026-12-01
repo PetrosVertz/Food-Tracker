@@ -18,7 +18,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
 const REAL = process.argv.includes('--real'), MODEL = (process.argv[process.argv.indexOf('--model') + 1] || 'gemini-2.5-flash');
 let fails = 0, passes = 0;
@@ -116,6 +116,9 @@ const Q = [
   ['gym', 'γιατί έχουν ψηθεί οι πίσω ώμοι μου;', /Muscle problem marks/],
   ['gym', 'να ανεβάσω κιλά στο πάγκο;', /Training:/],
   ['gym', 'με πονάει το γόνατο', /Athlete context/, { remember: [{ kind: 'injury', topic: 'gym', key: 'injury:knee', text: 'πονάει το γόνατο' }] }],
+  ['gym', 'when will my legs be ready?', /Recovery/, { need: [{ tool: 'recoveryForecast', args: { muscle: 'legs' } }] }],
+  ['gym', 'legs still wrecked from Monday', /Recovery/, { remember: [{ kind: 'reported', topic: 'gym', key: 'feel:legs', text: 'legs still wrecked' }] }],
+  ['chef', 'is my food helping my recovery?', /Recovery/, { need: [{ tool: 'recoverySupport' }] }],
   ['gym', 'what did I say about my knee?', /Athlete context/, { need: [{ tool: 'memories', args: { query: 'knee' } }] }],
 ];
 

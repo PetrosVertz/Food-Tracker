@@ -1522,3 +1522,7 @@ Object.assign(S, {   // Coaches 2.0 step 1 (Athlete OS 2.0 core): memories in th
   memSaid: ['Said {d}', 'Ειπώθηκε {d}'], memInjOpen: ['Injury, still open', 'Τραυματισμός, ακόμα ανοιχτός'], memInjHealed: ['Injury, healed {d}', 'Τραυματισμός, έγινε καλά {d}'], memPref: ['How you like coaching', 'Πώς θες την καθοδήγηση'],
   aiuStore: ['Chat archive: {d} chat days, about {kb} KB on this phone (in backups too).', 'Αρχείο συνομιλιών: {d} ημέρες, περίπου {kb} KB σε αυτό το κινητό (και στα αντίγραφα ασφαλείας).'],
 });
+Object.assign(S, {   // Coaches 2.0 step 2: RECOVERY+ check on a workout the Gym Coach built
+  gcRecOk: ['RECOVERY+: your muscles are ready for this.', 'RECOVERY+: οι μύες σου είναι έτοιμοι για αυτό.'],
+  gcRecAdj: ['RECOVERY+: still recovering: {m}. Consider lighter work for them.', 'RECOVERY+: ακόμα σε αποκατάσταση: {m}. Σκέψου πιο ελαφριά δουλειά για αυτούς.'],
+});

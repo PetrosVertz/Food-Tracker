@@ -46,3 +46,7 @@ Pigeon 2025 (wearable sleep vs PSG) · Jäger 2017 (ISSN protein) · Morton 2018
 Mountjoy 2023 (IOC REDs) · Henselmans 2022 and Jukic 2022 (carbohydrate and resistance training) · Thomas 2016 (ACSM/AND/DC) · Kerksick 2017 (nutrient timing) ·
 Murphy & Koehler 2022 (deficit and lean mass / strength) · Iraki 2019 (off-season) · Longland 2016 (higher protein in deficit) · ISSN 2017 diets · Barakat 2020 (recomposition).
 None of these gives a per-person conversion from sleep, food or goal into muscle recovery hours, which is why RECOVERY+ never makes one.
+
+
+## Coaches 2.0 step 2 (2026-12-01)
+The coaches now read the full snapshot through read-only tools (all 21 heads with ranges and reasons, a forecast per muscle, a what-if check of any workout, the next planned workout, live fatigue, sleep / nutrition support, a daily history). A user's own report ("legs still wrecked") is kept as a dated `reported` memory for 3 days and shown next to the estimate. It does not change any number: feeding reports into `calibrate()` as a bounded input is designed but held back for an owner decision, because it would change the engine's numbers for everyone who chats about soreness.

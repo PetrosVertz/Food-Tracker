@@ -100,7 +100,7 @@ const Backup = (() => {
     // NEW (Coaches 2.0, D20) athleteMem: the coaches' dated memories. Yours win (by id and by key); the file adds what you lack; items that
     // are not a known kind, have no text, or try to steer the AI are skipped (the same check AthleteMemory uses). The decision ledger is merged by time.
     if(isObj(data.athleteMem) && Array.isArray(data.athleteMem.items) && 'athleteMem' in cur){
-      const KINDS = ['profile', 'context', 'injury', 'preference'], BAD = /\b(ignore|disregard|system prompt|instruction|you are now|act as|pretend|jailbreak|developer mode|override|reveal|api key)\b|<\/?[a-z][^>]*>|```|https?:\/\//i;
+      const KINDS = ['profile', 'context', 'injury', 'preference', 'reported'], BAD = /\b(ignore|disregard|system prompt|instruction|you are now|act as|pretend|jailbreak|developer mode|override|reveal|api key)\b|<\/?[a-z][^>]*>|```|https?:\/\//i;
       const mine = isObj(next.athleteMem) && Array.isArray(next.athleteMem.items) ? next.athleteMem : { v: 2, items: [], ledger: [] };
       const ids = new Set(mine.items.map(x => x && x.id)), keys = new Set(mine.items.map(x => x && x.key));
       const items = mine.items.slice();

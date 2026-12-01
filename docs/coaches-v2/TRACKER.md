@@ -9,7 +9,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 |---|---|---|
 | 0 · Plan docs | done | this folder; decisions D17–D20 |
 | 1 · Athlete OS 2.0 core | done | check.js --boot --strict ✓; store-test 99 ✓; athlete-test ✓ (+16 new cases); gym-coach-test ✓ (intent tests updated to no-keyword packets); food-coach-test ✓; coach-eval fake 10/10 (50 questions); athlete-e2e ✓ (hand-off now AI-decided), food-coach-e2e, coach-actions-e2e, coach-dock-e2e, fillmacros-e2e, injury-e2e ✓ |
-| 2 · RECOVERY+ links | not started | |
+| 2 · RECOVERY+ links | done | 7 recovery tools + `RecoveryPlus.whatIf`; Gym Coach workout cards show a RECOVERY+ check; `reported` feelings (3 days); daily recovery history; athlete-test +7 cases; coach-eval 53 questions ✓; recovery-test 115 ✓ |
 | 3 · Apply / Discard + actions + late-night | not started | |
 | 4 · Personalities | not started | |
 | 5 · Charts + Fill My Macros + reviews | not started | |
@@ -24,7 +24,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 - **Stop conditions:** an old backup would not import; a saved record would be lost in the v1 → v2 memory upgrade.
 
 ## Open questions for Petros
-(none yet)
+- **Should what you say you feel change the recovery numbers?** Today "legs still wrecked" is remembered for 3 days and both coaches see it next to RECOVERY+'s estimate, but the estimate itself doesn't move. The plan allowed it as a small, capped nudge to your personal recovery speed. It's built to be added safely, but it would change RECOVERY+'s numbers, so it waits for your yes.
 
 ## Step 1 · notes
 - Prompt size: the shared sheet budget is 6,000 letters (was 1,500); a Gym Coach bench question is ~9,200 letters before the tool list (was < 7,000) and the exercise list (~6,000 letters) now comes only through the `exerciseList` tool. The tool / memory / hand-off instructions add ~3,000 letters. Overall ~1.7× the old Gym Coach request, inside the owner's 2–3×.

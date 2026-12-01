@@ -2126,13 +2126,20 @@ function gcExActs(W, c){
         if(i > -1) W.list[i] = e; ch.update(card, { _e: e, title: exName(id), sub: gcExSub(e), body: gcSugg(id, e.reps) }); W.sync(ch); },
         { muscle: g && !isCardio(card._e.exId) ? exmOf(exById(card._e.exId)) : null, cardio: isCardio(card._e.exId) }); } } ];
 }
+// Coaches 2.0 step 2: every workout the coach builds is checked against RECOVERY+ before its card shows (advice only, the athlete decides)
+function gcRecCheck(list){
+  let r = null; try{ r = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.whatIf ? RecoveryPlus.whatIf(list.map(e => e.exId), Date.now()) : null; }catch(e){}
+  if(!r || r.assessment === 'unknown') return '';
+  const nm = h => { const x = typeof HEADS !== 'undefined' && HEADS[h]; return x ? x[lang === 'el' ? 1 : 0] : h; };
+  return `<p class="gcrec">${esc(r.assessment === 'proceed' ? t('gcRecOk') : t('gcRecAdj', { m: r.limiting.slice(0, 3).map(nm).join(', ') }))}</p>`;
+}
 function gcWorkoutCards(tpl, base){
   const W = { list: tpl.exercises.slice(), all: [], tpl, done: false };
   W.order = cd => { const k = W.all.indexOf(cd); return W.all.slice(0, k).filter(x => !x.dim).length; };   // where a removed card goes back
   W.cur = () => ({ ...JSON.parse(JSON.stringify(tpl)), exercises: JSON.parse(JSON.stringify(W.list)), type: W.list.length ? (inferType(W.list) === 'cardio' ? 'cardio' : inferDayType(W.list)) : tpl.type });
   W.sync = ch => { const tp = W.cur(); ch.update(W.head, { sub: `${typeLabel_(tp.type)} · ${nExT(W.list.length)}` });
     if(!W.done) ch.update(W.foot, { dim: !W.list.length }); };
-  const head = { title: tpl.name, sub: `${typeLabel_(tpl.type)} · ${nExT(tpl.exercises.length)}`, tag: base ? t('gcImproved') : '' };
+  const head = { title: tpl.name, sub: `${typeLabel_(tpl.type)} · ${nExT(tpl.exercises.length)}`, tag: base ? t('gcImproved') : '', body: gcRecCheck(tpl.exercises) };
   const exs = tpl.exercises.map(e => gcExCard(W, e));
   const foot = { cls: 'gcfoot', actions: [
     { label: t('save'), run(card, ch){ if(!W.list.length) return; const tp = { ...W.cur(), id: uid() }; tpls.push(tp); saveG('tpl'); renderAll(); W.done = true;

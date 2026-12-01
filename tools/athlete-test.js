@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteState, AthleteContext, Persona, Supervisor };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteState, AthleteContext, Persona, Supervisor };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -335,6 +335,37 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(/Bench Press 80x8 80x8/.test(w) && /Bench Press: 80x8/.test(h), 'tools: workouts and exercise history list real sets');
     check(/Rice/.test(d) && /nothing logged \(unknown, not zero eaten\)/.test(d) && /unknown/.test(wt), 'tools: diary says a day with no logs is unknown; no weigh-ins is unknown');
     check(T.names().length >= 18 && /chatSearch/.test(T.list()), `tools: ${T.names().length} read-only tools listed for the prompt`);
+  }
+
+  {
+    // 10. Coaches 2.0 step 2: RECOVERY+ links (read-only tools over the snapshot; RECOVERY+ stays the owner), reported feelings, daily history
+    const A = boot(), T = A.AthleteTools, now = Date.now();
+    const snap = { v: 1, at: now, engineVersion: 'recplus-2.0.0', dataFreshness: 'current',
+      groups: { quads: { state: 'recovering', detail: 'needs_rest', hoursLeft: 40, heads: ['quads'] }, chest: { state: 'ready', detail: 'ready', hoursLeft: 0, heads: ['chest_mid'] } },
+      muscleHeads: { quads: { state: 'needs_rest', confidence: 'medium', remainingHoursRange: [30, 40], reasons: ['recent_hard_sets'] }, chest_mid: { state: 'ready', confidence: 'high', reasons: [] } },
+      overall: { assessment: 'caution', confidence: 'medium', reasons: ['big_muscles_recovering'] },
+      nextWorkout: { scheduledAt: new Date(now + 864e5).toISOString(), assessment: 'consider_adjustment', limitingMuscles: ['quads'], suggestionCodes: ['reduce_volume_optional'] },
+      activeSession: { acuteFatigueByHead: { chest_mid: 0.4 }, kind: 'estimated' },
+      support: { nutrition: { status: 'possible_concern', confidence: 'low', goalContext: 'bulk', goalAssessment: 'below_goal', reasons: ['protein_low'], eligibleCompletedDays: 3 } } };
+    let wi = null; A.c.RecoveryPlus = { snapshot: () => snap, whatIf: (ids, at) => { wi = { ids, at }; return { assessment: 'consider_adjustment', limiting: ['quads'], suggestionCodes: ['reduce_volume_optional'] }; } };
+    A.c.exByName = n => /squat/i.test(n) ? { id: 'squat' } : null;
+    const full = await T.run('recoveryFull'), fc = await T.run('recoveryForecast', { muscle: 'legs' }), wf = await T.run('recoveryWhatIf', { exercises: ['Back Squat', 'Nonsense'], when: 2 });
+    const nx = await T.run('nextWorkoutCheck'), lf = await T.run('liveFatigue'), su = await T.run('recoverySupport');
+    check(/quads needs_rest 30-40 h \(medium; recent_hard_sets\)/.test(full) && /caution/.test(full) && /estimates, never a ban/.test(full), 'recovery tools: recoveryFull lists heads with ranges, confidence and reasons, plus the overall verdict');
+    check(/quads: ready ~\w{3} (morning|afternoon|evening) \(40 h\)/.test(fc) && !/chest/.test(fc), 'recovery tools: recoveryForecast says when legs are ready ("ready ~Thu evening"), only the asked muscles');
+    check(wi && wi.ids.join() === 'squat' && Math.abs(wi.at - (now + 2 * 36e5)) < 5000 && /consider_adjustment/.test(wf) && /not found in the library: 1/.test(wf) && /Advice only/.test(wf), 'recovery tools: recoveryWhatIf checks a workout at a time via RECOVERY+ (library names only)');
+    check(/consider_adjustment; limiting: quads/.test(nx) && /chest_mid/.test(lf) && /possible_concern/.test(su) && /no sleep data \(unknown, not poor\)/.test(su), 'recovery tools: next workout, live fatigue, nutrition support; no sleep data is unknown, not poor');
+    A.c.RecoveryPlus = undefined; check(/unknown/.test(await T.run('recoveryFull')), 'recovery tools: without RECOVERY+ the answer is unknown, never invented');
+    // reported feelings: a memory kind with a short life, shown as context next to the estimate
+    const r = A.AthleteMemory.accept([{ kind: 'reported', topic: 'gym', key: 'feel:legs', text: 'legs still wrecked' }], 'gym', { mid: 'f1' });
+    const it = r.added[0];
+    check(it && it.until > now + 2.9 * 864e5 && it.until < now + 3.1 * 864e5 && /felt, reported/.test(A.Supervisor.context('gym', 'gym')), 'reported feeling: kept 3 days by default, shown next to RECOVERY+ (never instead of it)');
+    // history: one record per day, the latest read wins
+    await A.Store.big.ready(); const H = A.AthleteRecHist;
+    H.note(snap, now); H.note({ ...snap, overall: { assessment: 'ready', confidence: 'high', reasons: [] } }, now);
+    const l = H.list(3);
+    check(l.length === 1 && l[0].overall === 'ready' && l[0].felt === 'legs still wrecked', 'recovery history: one small record per day (latest read wins) with what the user reported');
+    check(/recoveryHistory/.test(T.list()) && /2026|20\d\d-\d\d-\d\d: ready/.test(await T.run('recoveryHistory', { days: 7 })), 'recovery history: readable through the recoveryHistory tool');
   }
 
   // ---------------------------------------------------------------- 8. provider: a specialist's model goes first, switching providers

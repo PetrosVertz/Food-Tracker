@@ -21,7 +21,7 @@
 
 const AthleteMemory = (() => {
   const NAME = 'athleteMem', MAX = 300, LEDGER_MAX = 200, TEXT_MAX = 160, DAY = 864e5;
-  const KINDS = ['profile', 'context', 'injury', 'preference'];
+  const KINDS = ['profile', 'context', 'injury', 'preference', 'reported'];   // reported (step 2): how a muscle / the body FEELS today, next to the RECOVERY+ estimate
   const nm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ς/g, 'σ').replace(/\s+/g, ' ').trim();
   let mem = null, ver = 0;
 
@@ -139,9 +139,9 @@ const AthleteMemory = (() => {
         if(nm(was.text) === nm(text)){ was.n = (was.n || 1) + 1; was.last = now; if(kind === 'injury' && was.open === false){ was.open = true; delete was.closedAt; } save(); return; }   // said again: more confident
         if(r.replace !== true){ out.conflicts.push({ was, now: text }); return; }   // a contradiction: the coach asks first, never a silent overwrite
         out.dropped.push(...m.items.splice(i, 1)); }
-      const days = Math.max(1, Math.min(60, Math.round(+r.days) || 7));
+      const days = Math.max(1, Math.min(60, Math.round(+r.days) || (kind === 'reported' ? 3 : 7)));
       const it = { id: Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7), kind, topic, key, text, src: 'ai', sp: String(sp || '').slice(0, 12), at: now, day: dayOf(now),
-        mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1, until: kind === 'context' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}) };
+        mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1, until: kind === 'context' || kind === 'reported' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}) };
       m.items.push(it); out.added.push(it);
     });
     if(out.added.length || out.dropped.length || out.closed.length){ trim(m); save(); }
@@ -149,7 +149,7 @@ const AthleteMemory = (() => {
   }
   const dayOf = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // over MAX: expired / healed first, then the oldest temporary note, then the oldest preference; profile notes and open injuries go last
-  function trim(m){ const rank = x => x.kind === 'injury' && x.open === false ? 0 : x.kind === 'context' ? 1 : x.kind === 'preference' ? 2 : 3;
+  function trim(m){ const rank = x => x.kind === 'injury' && x.open === false ? 0 : x.kind === 'context' || x.kind === 'reported' ? 1 : x.kind === 'preference' ? 2 : 3;
     while(m.items.length > MAX){ let j = 0; m.items.forEach((x, k) => { const a = m.items[j]; if(rank(x) < rank(a) || (rank(x) === rank(a) && x.at < a.at)) j = k; }); m.items.splice(j, 1); } }
   // every memory (in force or not) matching words, newest first, for the memories() tool and Settings
   function search(q, n){ const w = nm(q).split(' ').filter(x => x.length > 2);
@@ -174,7 +174,7 @@ const AthleteMemory = (() => {
   }
   // the notes in force now; topic 'food' | 'gym' also includes 'all'
   function list(topic, now){ now = now || Date.now();
-    const order = { injury: 0, profile: 1, preference: 2, context: 3 };
+    const order = { injury: 0, reported: 1, profile: 2, preference: 3, context: 4 };
     return load().items.filter(x => live(x, now) && (!topic || x.topic === topic || x.topic === 'all')).sort((a, b) => (order[a.kind] - order[b.kind]) || b.at - a.at); }
   function remove(id){ const m = load(), i = m.items.findIndex(x => x.id === id); if(i < 0) return null; const [g] = m.items.splice(i, 1); save(); return g; }
   function restore(items){ const m = load(); [].concat(items || []).forEach(it => { if(ok(it) && !m.items.some(x => x.id === it.id)){ const j = m.items.findIndex(x => x.key === it.key); if(j > -1) m.items.splice(j, 1); m.items.push(it); } }); save(); }

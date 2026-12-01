@@ -433,11 +433,17 @@ const RecoveryPlus = (() => {
   function sleepRecords(){ const f = g('athleteSleepRecords'); try{ return typeof f === 'function' ? (f() || []) : []; }catch(e){ return []; } }
   // next = the planned workout's assessment, plan = the planned workout (before: the plan was passed as `next`, so with any planned workout the
   // snapshot threw and Gym Coach / Athlete OS silently fell back to the old estimate)
-  function snapshot(){ const r = compute(); return C.snapshot({ ...r, next: r.nextA, plan: r.next, shareSleep: useSleep(), shareFood: useFood() }); }
+  function snapshot(){ const r = compute(), s = C.snapshot({ ...r, next: r.nextA, plan: r.next, shareSleep: useSleep(), shareFood: useFood() });
+    try{ if(typeof AthleteRecHist !== 'undefined') AthleteRecHist.note(s); }catch(e){}   // Coaches 2.0 step 2: one small daily copy of the verdict (trends), never a recompute
+    return s; }
+  // Coaches 2.0 step 2: a coach-built workout checked against the forecast before its card shows (read-only; the same assessWorkout as the
+  // next planned workout). exIds: library ids; at: when (ms). → { assessment, limiting, suggestionCodes, perExercise } | null
+  function whatIf(exIds, at){ const ids = (exIds || []).filter(id => exFn(id)); if(!ids.length) return null; const r = compute();
+    return C.assessWorkout(r.tr, { at: +at || Date.now(), exercises: ids }, exFn); }
   // the legacy map shape every older caller understands: { group: { h, st: 'ok' | 'mid' | 'low' | 'unk', col, p, heads } }
   function legacyMap(){ const r = compute(), out = {};
     C.GROUPS10.forEach(gr => { const v = r.tr.groups[gr]; const st = C.legacySt(v.state), h = v.hours || 0;
       out[gr] = { h, st, col: st === 'unk' ? null : recColor(h), p: v.state === 'unknown' ? null : Math.min(...v.all.map(x => r.tr.heads[x].p)), heads: v.heads.slice(), conf: v.conf }; });
     return out; }
-  return { compute, snapshot, legacyMap, invalidate, nextPlan };
+  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan };
 })();

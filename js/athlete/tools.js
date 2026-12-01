@@ -35,6 +35,9 @@ const AthleteTools = (() => {
     AthleteMemory: () => typeof AthleteMemory !== 'undefined' ? AthleteMemory : undefined,
     AthleteChats: () => typeof AthleteChats !== 'undefined' ? AthleteChats : undefined,
     GymIntel: () => typeof GymIntel !== 'undefined' ? GymIntel : undefined,
+    RecoveryPlus: () => typeof RecoveryPlus !== 'undefined' ? RecoveryPlus : undefined,
+    exByName: () => typeof exByName !== 'undefined' ? exByName : undefined,
+    AthleteRecHist: () => typeof AthleteRecHist !== 'undefined' ? AthleteRecHist : undefined,
   };
   const G = n => { try{ return REF[n] ? REF[n]() : undefined; }catch(e){ return undefined; } };
   const dk = d => { const x = d instanceof Date ? d : new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
@@ -49,6 +52,7 @@ const AthleteTools = (() => {
   const setsTxt = x => (x.sets || []).filter(st => st.done !== false && (st.r || st.reps || st.w)).map(st => `${st.w != null ? r1(st.w) : '-'}x${st.r != null ? st.r : st.reps != null ? st.reps : '?'}${st.rir != null ? '@' + st.rir + 'RIR' : ''}`).join(' ');
   const range = (a, defBack) => { let from = isDay(a && a.from) ? a.from : back(defBack), to = isDay(a && a.to) ? a.to : today(); if(from > to) [from, to] = [to, from];
     const span = (new Date(to) - new Date(from)) / DAY; if(span > 92) from = dk(new Date(new Date(to + 'T12:00:00') - 92 * DAY)); return { from, to }; };
+  const recSnap = () => { const R = G('RecoveryPlus'); try{ const s = R && R.snapshot ? R.snapshot() : null; return s && s.v === 1 ? s : null; }catch(e){ return null; } };
   const cut = s => { s = String(s || ''); return s.length > LIMIT ? s.slice(0, LIMIT - 20).replace(/[^\n]*$/, '') + '… (cut)' : s; };
 
   const T = {
@@ -127,6 +131,38 @@ const AthleteTools = (() => {
       const M = G('AthleteMemory'); if(!M || !M.ledger) return 'No history.'; const l = M.ledger(null, 40); if(!l.length) return 'No suggestions decided yet.';
       const by = {}; l.forEach(x => { const k = x.sp || '?'; by[k] = by[k] || { apply: 0, undo: 0, dismiss: 0, other: 0 }; by[k][x.act in by[k] ? x.act : 'other']++; });
       return Object.entries(by).map(([k, v]) => `${k}: applied ${v.apply}, undone ${v.undo}, dismissed ${v.dismiss}`).join('; '); } },
+    // ---- Coaches 2.0 step 2: RECOVERY+ links (read-only; RECOVERY+ stays the one owner of recovery numbers: these only read and phrase them) ----
+    recoveryFull: { desc: 'RECOVERY+ in full: all 21 muscle heads with state, hours-left range, confidence and reason codes; 10 groups; overall readiness; data freshness', run(){
+      const s = recSnap(); if(!s) return 'RECOVERY+ unknown (no data).';
+      const heads = Object.entries(s.muscleHeads || {}).map(([h, v]) => `${h} ${v.state}${v.remainingHoursRange ? ` ${v.remainingHoursRange[0]}-${v.remainingHoursRange[1]} h` : ''} (${v.confidence}${v.reasons && v.reasons.length ? '; ' + v.reasons.slice(0, 3).join(', ') : ''})`).join('\n');
+      const groups = Object.entries(s.groups || {}).map(([g, v]) => `${g} ${v.detail || v.state}${v.hoursLeft ? ' ~' + Math.round(v.hoursLeft) + ' h' : ''}`).join('; ');
+      return `RECOVERY+ (${s.engineVersion}, data ${s.dataFreshness}; estimates, never a ban on training):\nGroups: ${groups}\nOverall: ${s.overall ? s.overall.assessment + ' (' + s.overall.confidence + (s.overall.reasons.length ? '; ' + s.overall.reasons.join(', ') : '') + ')' : 'unknown'}\nHeads:\n${heads}`; } },
+    recoveryForecast: { desc: 'when a muscle or group will be ready {muscle} (e.g. legs, quads, rear delts): ready time per head', run(a){
+      const s = recSnap(); if(!s) return 'RECOVERY+ unknown (no data).'; const q = nm(a && (a.muscle || a.group)).replace(/\s+/g, '_');
+      const ALIAS = { legs: ['quads', 'hamstrings', 'glutes', 'adductors', 'calves'], arms: ['arms'], delts: ['shoulders'], rear_delts: ['delt_rear'], side_delts: ['delt_side'], front_delts: ['delt_front'], chest: ['chest'], back: ['back'] };
+      const want = ALIAS[q] || (q ? [q] : []), now = s.at || Date.now(), W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const when = h => { if(!(h > 0)) return 'ready now'; const d = new Date(now + h * 36e5), hr = d.getHours(); return `ready ~${W[d.getDay()]} ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'} (${Math.round(h)} h)`; };
+      const rows = Object.entries(s.muscleHeads || {}).filter(([h]) => { const g = (s.groups && Object.entries(s.groups).find(([, v]) => (v.heads || []).includes(h)) || [])[0]; return !want.length || want.some(w => h.includes(w) || g === w); })
+        .map(([h, v]) => `${h}: ${v.state === 'unknown' ? 'unknown' : when(v.remainingHoursRange ? v.remainingHoursRange[1] : 0)}`);
+      return rows.length ? rows.join('; ') : `No muscle matches "${(a && a.muscle) || ''}".`; } },
+    recoveryWhatIf: { desc: 'check a workout against RECOVERY+ before suggesting it {exercises: [exact exercise names], when: "YYYY-MM-DDTHH:MM" or hours from now}', run(a){
+      const R = G('RecoveryPlus'); if(!R || !R.whatIf) return 'RECOVERY+ unknown.'; const names = Array.isArray(a && a.exercises) ? a.exercises.slice(0, 12) : [];
+      const ids = names.map(n => { const f = G('exByName'); try{ const x = typeof f === 'function' ? f(n) : null; return x ? x.id : null; }catch(e){ return null; } }).filter(Boolean);
+      const at = typeof (a && a.when) === 'number' ? Date.now() + a.when * 36e5 : (a && a.when && !isNaN(Date.parse(a.when))) ? Date.parse(a.when) : Date.now();
+      const r = R.whatIf(ids, at); if(!r) return 'RECOVERY+ unknown.';
+      return `Assessment for ${new Date(at).toISOString().slice(0, 16)}: ${r.assessment}${r.limiting.length ? '; limiting: ' + r.limiting.join(', ') : ''}; advice: ${r.suggestionCodes.join(', ')}${names.length > ids.length ? `; not found in the library: ${names.length - ids.length}` : ''}. Advice only; the user decides.`; } },
+    nextWorkoutCheck: { desc: 'RECOVERY+ check of the next planned workout: proceed or consider adjustment, limiting muscles', run(){
+      const s = recSnap(); if(!s || !s.nextWorkout) return 'No planned workout (or RECOVERY+ unknown).'; const n = s.nextWorkout;
+      return `Next planned workout ${n.scheduledAt.slice(0, 16)}: ${n.assessment}${n.limitingMuscles.length ? '; limiting: ' + n.limitingMuscles.join(', ') : ''}; advice: ${n.suggestionCodes.join(', ')}.`; } },
+    liveFatigue: { desc: 'short-term fatigue per muscle inside the workout running now (normal within-session fatigue, not recovery)', run(){
+      const s = recSnap(); if(!s || !s.activeSession) return 'No workout running (or no fatigue yet).';
+      return Object.entries(s.activeSession.acuteFatigueByHead).sort((x, y) => (+y[1].fatigue || +y[1] || 0) - (+x[1].fatigue || +x[1] || 0)).slice(0, 10).map(([h, v]) => `${h} ${typeof v === 'object' ? JSON.stringify(v) : r1(v)}`).join('; '); } },
+    recoverySupport: { desc: 'RECOVERY+ sleep and nutrition support: is food / sleep supporting recovery, goal assessment, reason codes', run(){
+      const s = recSnap(); if(!s) return 'RECOVERY+ unknown.'; const n = s.support && s.support.nutrition, sl = s.support && s.support.sleep;
+      return `Nutrition for recovery: ${n ? `${n.status} (${n.confidence}; goal ${n.goalContext || '?'}: ${n.goalAssessment || 'unknown'}; ${n.reasons.join(', ') || 'no reasons'}; ${n.eligibleCompletedDays} finished days)` : 'not shared / unknown'}. Sleep: ${sl ? `${sl.status} (${sl.observedNights} nights; ${sl.reasons.join(', ')})` : 'no sleep data (unknown, not poor)'}.`; } },
+    recoveryHistory: { desc: 'daily RECOVERY+ summaries for the last {days} days (default 21): readiness and which groups were still recovering', run(a){
+      const C = G('AthleteRecHist'); if(!C) return 'No recovery history yet.'; const l = C.list(Math.max(3, Math.min(90, +(a && a.days) || 21)));
+      return l.length ? l.map(x => `${x.day}: ${x.overall}; recovering ${x.rec.join(', ') || 'none'}${x.felt ? '; user said: ' + x.felt : ''}`).join('\n') : 'No recovery history yet.'; } },
   };
 
   const list = () => Object.entries(T).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
