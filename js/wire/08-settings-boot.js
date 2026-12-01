@@ -57,6 +57,23 @@ $('aiMem').addEventListener('click', e => {
   const gone = AthleteMemory.remove(b.dataset.memx); if(MEM_EDIT === b.dataset.memx) MEM_EDIT = null; drawAiMem(); if(gone) toast(t('memDeleted'), t('undo'), () => { AthleteMemory.restore([gone]); drawAiMem(); }); });
 $('aiMem').addEventListener('keydown', e => { const i = e.target.closest('[data-memin]'); if(!i) return;
   if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); memSave(i.dataset.memin); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); MEM_EDIT = null; drawAiMem(); } });
+// Coaches 2.0 step 4: Settings › AI › Coach Style — pick a style per coach (Default or one from the library), preview, share code, import a friend's, delete
+function drawAiStyle(){ const el = $('aiStyle'); if(!el || typeof Persona === 'undefined') return; const S = Persona.styles();
+  const sel = coach => `<label for="sty_${coach}">${esc(t(coach === 'gym' ? 'coachGym' : 'coachFood'))}</label><select id="sty_${coach}" data-sty="${coach}"><option value="">${esc(t('styDefault'))}</option>${S.lib.map(x => `<option value="${esc(x.id)}"${S[coach] === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`
+    + `<p class="hint">${esc(S[coach] ? (S.lib.find(x => x.id === S[coach]) || {}).text || '' : t(coach === 'gym' ? 'styDefGym' : 'styDefFood'))}</p>`;
+  el.innerHTML = sel('food') + sel('gym')
+    + (S.lib.length ? `<ul class="aimem">${S.lib.map(x => `<li><span>${esc(x.name)}<small>${esc(x.text)}</small></span><button type="button" class="aimemx" data-styshare="${esc(x.id)}" aria-label="${esc(t('styShare'))}">${svgIcon('share', 18, 2)}</button><button type="button" class="aimemx" data-styx="${esc(x.id)}" aria-label="${esc(t('memDel'))}">${svgIcon('trash', 18, 2)}</button></li>`).join('')}</ul>` : '')
+    + `<label for="styCode">${esc(t('styImportT'))}</label><input id="styCode" type="text" autocomplete="off" placeholder="FS1~…"><div class="status" id="styStatus"></div><div class="actions"><button type="button" class="btn small" id="styImport">${esc(t('styImport'))}</button></div>`;
+}
+$('aiStyle').addEventListener('change', e => { const s = e.target.closest('[data-sty]'); if(!s) return; Phone.haptic(); Persona.pick(s.dataset.sty, s.value || null); drawAiStyle(); toast(t('stySaved')); });
+$('aiStyle').addEventListener('click', async e => {
+  const sh = e.target.closest('[data-styshare]'); if(sh){ Phone.haptic(); await Phone.copy(Persona.pack(sh.dataset.styshare)); toast(t('styCopied')); return; }
+  const x = e.target.closest('[data-styx]'); if(x){ Phone.haptic(); Persona.removeStyle(x.dataset.styx); drawAiStyle(); return; }
+  if(e.target.closest('#styImport')){ const st = $('styStatus'), r = Persona.unpack($('styCode').value);
+    if(r.error){ status(st, t(r.error === 'newer' ? 'styNewer' : r.error === 'bad' && !/^FS\d+~/.test($('styCode').value.trim()) ? 'styBadCode' : 'styRefused'), true); return; }
+    if(!(await ask(t('styPreview', { n: r.name, x: r.text }), t('styAdd')))) return;
+    Persona.addStyle(r.name, r.text, 'import'); Phone.haptic(); drawAiStyle(); toast(t('styAdded', { n: r.name })); }
+});
 $('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied')); });
 $('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone')); });   // Coaches 2.0: the late-night question forgets the habit it learned
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone')); });   // Athlete OS step 1: Settings › AI › Usage

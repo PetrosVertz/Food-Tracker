@@ -193,7 +193,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(b3.focus.join() === 'bench', 'disagreement: the next challenge still has the bench data');
   const v = G.voice();
   check(/Do not just agree/.test(v) && /go deeper each time/.test(v) && /never a lecture/.test(v), 'personality: weighs arguments, deepens on demand, never a lecture');
-  check(/No emojis/.test(v) && !/[\u{1F300}-\u{1FAFF}]/u.test(v), 'personality: no emojis');
+  check(/no emojis/i.test(v) && !/[\u{1F300}-\u{1FAFF}]/u.test(v), 'personality: no emojis');
   check(/no scores, confidence levels/.test(v), 'invisible intelligence: no scores or confidence talk in answers');
   check(/You advise; the athlete decides\. Never say you changed/.test(v), 'control: the coach never claims it changed anything');
 }
@@ -442,7 +442,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     check(c.GymIntel.intentOf('how do I do a dead hang') !== 'recovery', 'slang words do not hijack other questions ("dead hang" is not fatigue)');
     const ch = { id: 'gymlive', transcript: () => 'User: why are my back shoulders cooked?', history: () => [{ who: 'me', text: 'why are my back shoulders cooked?' }] };
     const P = c.gcPrompt(ch, null, 'why are my back shoulders cooked?');
-    check(/15 years in the gym/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: one shared personality, slang and conversation rules (${P.length} letters)`);
+    check(/analyst/.test(P) && /gym humour/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: the Gym Coach's own personality (Coaches 2.0: analyst, gym humour), slang and conversation rules (${P.length} letters)`);
   }
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

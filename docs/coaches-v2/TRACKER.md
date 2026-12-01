@@ -11,7 +11,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 | 1 · Athlete OS 2.0 core | done | check.js --boot --strict ✓; store-test 99 ✓; athlete-test ✓ (+16 new cases); gym-coach-test ✓ (intent tests updated to no-keyword packets); food-coach-test ✓; coach-eval fake 10/10 (50 questions); athlete-e2e ✓ (hand-off now AI-decided), food-coach-e2e, coach-actions-e2e, coach-dock-e2e, fillmacros-e2e, injury-e2e ✓ |
 | 2 · RECOVERY+ links | done | 7 recovery tools + `RecoveryPlus.whatIf`; Gym Coach workout cards show a RECOVERY+ check; `reported` feelings (3 days); daily recovery history; athlete-test +7 cases; coach-eval 53 questions ✓; recovery-test 115 ✓ |
 | 3 · Apply / Discard + actions + late-night | done | `AthleteActions` (10 actions, validated, Undo) + AI "actions" field; Food Coach log edits and Gym Coach live orders now always a card; late-night bubble (`LateDay`) on every logging path; athlete-test +16, gym-coach-test (approval block rewritten), coach-actions-e2e (Apply step added), new lateday-e2e ✓ |
-| 4 · Personalities | not started | |
+| 4 · Personalities | done | two voices in `Persona` (foodie Food Coach, analyst Gym Coach, mood-matched humour); tone-only styles with guardrails, quoted as data; chat `setStyle` / `resetStyle` Apply cards; Settings › AI › Coach Style (per coach, library, share code FS1, import with preview, delete, Default); in backups (profile.coachStyle); athlete-test persona block rewritten (+11), store-test +3 |
 | 5 · Charts + Fill My Macros + reviews | not started | |
 | 6 · Abilities + check-ins + outcomes | not started | |
 
@@ -38,3 +38,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 - Actions the coaches can propose now: Food Coach — change / delete / move a logged food on any day, add to the shopping list, add an allergy or avoided food to the official food rules, new targets, tick a supplement; Gym Coach — the running-workout change (existing), week plan, mark a muscle problem healed. Saving a coach-built workout keeps its existing Save card. Never possible: deleting histories, backups, unrelated settings, the API key, removing an allergy.
 - Late-night bubble: it hooks the single diary save, so every logging path is covered without touching each one. Technically the food is saved first and then moved (Yesterday) or removed (Back) within the same second; the end result is exactly what the owner described.
 - Still to come in later steps (§6 list): multi-week programmes, deload planner, meal plan → shopping list, warm-up sets, rest / superset tweaks, streak-protection plan, eating-out mode, the workout-at-00:40 choice.
+
+## Step 4 · notes
+- Analysis depth: when the user asks the Gym Coach for more detail, the coach saves a `preference` memory (step 1 memory) and the Gym Coach's personality text says to keep detailed analysis up whenever such a preference is remembered.
+- Style guardrails are plain-code word checks (sexual / explicit, swearing, insults and body shaming, dangerous eating, anything that talks about rules, safety, allergies, JSON or keys) plus a 280-letter cap; the text is then quoted in the prompt as tone-only data. A borderline style may be refused; the user then sees "That style cannot be used".

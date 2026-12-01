@@ -96,6 +96,15 @@ const AthleteActions = (() => {
       const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q))); if(!f) return { error: 'entry' };
       return { title: T('actHealed', { n: f.head || f.group }), sub: T('actHealedSub'), apply(){ const L = g('injFlags'), i = L.indexOf(f); if(i < 0) return null; L.splice(i, 1); g('injSave')(); redraw();
         return () => { const L2 = g('injFlags'); if(!L2.includes(f)){ L2.push(f); g('injSave')(); redraw(); } }; } }; } },
+    // ---------------- both coaches: their own style (tone only, checked by Persona.checkStyle) ----------------
+    setStyle: { coach: 'both', desc: 'change a coach\'s personality style because the user asked {coach: "food" | "gym", name: "short name", text: "how to talk, tone only, max 280 letters"} (no explicit content, swearing or insults; never changes rules)', check(a){
+      if(typeof Persona === 'undefined') return { error: 'bad' }; const coach = a.coach === 'gym' ? 'gym' : a.coach === 'food' ? 'food' : null; if(!coach) return { error: 'bad' };
+      const c = Persona.checkStyle(a.text, a.name); if(!c.ok) return { error: c.why };
+      return { title: T('actStyle', { c: T(coach === 'gym' ? 'coachGym' : 'coachFood'), n: c.name }), sub: c.text, apply(){ const was = Persona.styles()[coach], id = Persona.addStyle(c.name, c.text, 'chat'); if(!id || !Persona.pick(coach, id)) return null;
+        return () => { Persona.pick(coach, was); }; } }; } },
+    resetStyle: { coach: 'both', desc: 'put a coach back to its default personality {coach: "food" | "gym"}', check(a){
+      if(typeof Persona === 'undefined') return { error: 'bad' }; const coach = a.coach === 'gym' ? 'gym' : a.coach === 'food' ? 'food' : null; if(!coach || !Persona.styles()[coach]) return { error: 'have' };
+      return { title: T('actStyleReset', { c: T(coach === 'gym' ? 'coachGym' : 'coachFood') }), sub: '', apply(){ const was = Persona.styles()[coach]; if(!Persona.pick(coach, null)) return null; return () => { Persona.pick(coach, was); }; } }; } },
   };
 
   // a generic Discard / Apply card. spec: { title, sub, body, why, apply() → undo | null, onDone(result) }

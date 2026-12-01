@@ -1544,3 +1544,13 @@ Object.assign(S, {   // Coaches 2.0 step 3: the late-night "which day?" bubble
   lateReset: ['Ask Me Again At Night', 'Ρώτα Με Ξανά Τη Νύχτα'], lateResetDone: ['The late-night question will ask again', 'Η νυχτερινή ερώτηση θα ρωτάει ξανά'],
   lateResetSub: ['Between midnight and 5 am the first food asks whether it is for yesterday or today; it learns your habit.', 'Από τα μεσάνυχτα ως τις 5 το πρώτο φαγητό ρωτά αν είναι για χθες ή σήμερα· μαθαίνει τη συνήθειά σου.'],
 });
+Object.assign(S, {   // Coaches 2.0 step 4: two personalities and the style library (Settings › AI › Coach Style)
+  styT: ['Coach Style', 'Στυλ Coach'], stySub: ['Each coach has its own personality. Pick a style for each, import a friend\'s with its code, or share yours. A style only changes how they talk, never the safety or allergy rules.', 'Κάθε coach έχει τη δική του προσωπικότητα. Διάλεξε στυλ για τον καθένα, φέρε ενός φίλου με τον κωδικό του ή μοιράσου το δικό σου. Το στυλ αλλάζει μόνο τον τρόπο που μιλάνε, ποτέ τους κανόνες ασφάλειας ή αλλεργιών.'],
+  styDefault: ['Default', 'Προεπιλογή'], styDefFood: ['Default: your foodie friend, warm and cheeky, all about your macros.', 'Προεπιλογή: ο φίλος σου ο καλοφαγάς, ζεστός και πειραχτήριο, όλα για τα macros σου.'],
+  styDefGym: ['Default: your gym friend with an analyst\'s eye and dry humour.', 'Προεπιλογή: ο φίλος σου στο γυμναστήριο με ματιά αναλυτή και ξερό χιούμορ.'],
+  styShare: ['Copy Share Code', 'Αντιγραφή Κωδικού'], styCopied: ['Share code copied', 'Ο κωδικός αντιγράφηκε'], stySaved: ['Coach style saved', 'Το στυλ αποθηκεύτηκε'],
+  styImportT: ['Import A Friend\'s Style', 'Εισαγωγή Στυλ Φίλου'], styImport: ['Import', 'Εισαγωγή'], styAdd: ['Add To My Styles', 'Προσθήκη Στα Στυλ Μου'], styAdded: ['Added: {n}', 'Προστέθηκε: {n}'],
+  styPreview: ['{n}: "{x}"', '{n}: «{x}»'], styBadCode: ['That is not a style code', 'Αυτός δεν είναι κωδικός στυλ'], styNewer: ['That code is from a newer version of the app', 'Ο κωδικός είναι από νεότερη έκδοση της εφαρμογής'],
+  styRefused: ['That style cannot be used (too long, or not just about tone)', 'Αυτό το στυλ δεν μπορεί να χρησιμοποιηθεί (πολύ μεγάλο ή όχι μόνο για τον τόνο)'],
+  actStyle: ['New Style For {c}: {n}', 'Νέο Στυλ Για {c}: {n}'], actStyleReset: ['{c} Back To Default', '{c} Πίσω Στην Προεπιλογή'],
+});

@@ -406,6 +406,22 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(pl.next.athleteMem.items.length === 1 && pl.next.athleteMem.items[0].key === 'food:mushrooms', 'memory: a v1 file imports into an empty phone');
 }
 
+// Coaches 2.0 steps 3-4: profile.lateDay (late-night habit) and profile.coachStyle (coach styles) ride in the profile record: in backups, yours win
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', lateDay: { s: null, h: { 1: { y: 2, t: 0 } } }, coachStyle: { food: null, gym: 's1', lib: [{ id: 's1', name: 'Goblin', text: 'shouts in caps, no cursing', by: 'chat', at: '2026-12-01' }] } };
+  Store.save('profile', pf);
+  const snap = Store.snapshot();
+  check(snap.profile.coachStyle.gym === 's1' && snap.profile.lateDay.h['1'].y === 2, 'styles + late-night habit: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  let pl = B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf });
+  check(pl.next.profile.coachStyle.lib[0].name === 'Goblin' && pl.next.profile.lateDay.h['1'].y === 2, 'styles + late-night habit: a backup fills a phone that has none');
+  pl = B.plan({ ...base, profile: { sex: 'm', coachStyle: { food: null, gym: null, lib: [] } } }, { foods: [], profile: pf });
+  check(pl.next.profile.coachStyle.gym === null, 'styles: yours win on import');
+}
+
 setTimeout(() => {
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);
