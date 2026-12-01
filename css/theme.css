@@ -1871,3 +1871,12 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
   #ovAmt .amnewbox .lkh{margin-right:14px!important}
   #ovAmt .amnewbox .lrh::after{margin-left:0}
 }
+/* Discard / Save as wide as the pills above; tighter spacing all through the card */
+#ovAmt .amnewbox .actions{margin:0 0 0 var(--s2)}
+#ovAmt .amnewbox .actions .btn{height:44px;min-height:44px}
+#ovAmt .amnewbox .lrow.ledit{gap:var(--s3);padding:var(--s4) var(--s4) var(--s4) var(--s3)}
+#ovAmt .amnewbox .lpn{gap:var(--s3)}
+#ovAmt .amnewbox .lrn .ls,#ovAmt .amnewbox .lkh{margin-top:0!important}
+#ovAmt .amnewbox .lrh::after{margin-top:0}
+#ovAmt .amnewbox .lrh{row-gap:var(--s1)}
+@media (max-width:360px){#ovAmt .amnewbox .actions{margin-left:0}}
