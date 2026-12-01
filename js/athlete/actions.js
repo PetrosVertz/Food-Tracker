@@ -92,6 +92,12 @@ const AthleteActions = (() => {
       return { title: T('actPlan'), sub: ch.map(c => `${c.k}: ${c.label}`).join(' · '), apply(){ const was = JSON.parse(JSON.stringify(P));
         ch.forEach(c => { if(c.tpl) P[c.wd] = { ...(P[c.wd] || {}), tpl: c.tpl }; else delete P[c.wd]; }); if(g('saveG')('plan') === false){ Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); return null; } redraw();
         return () => { Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); g('saveG')('plan'); redraw(); }; } }; } },
+    saveWorkout: { coach: 'gym', desc: 'save a workout to their saved workouts {name, type: push|pull|legs|upper|lower|full, exercises: [{name: exact library name, sets, reps: "8-12", rest: seconds}]} — use several (plus setWeekPlan) for a multi-week programme or a deload week (lighter copies); a warm-up set is just an extra light set in the plan', check(a){
+      if(typeof gcWorkout !== 'function') return { error: 'bad' }; const r = gcWorkout({ name: clean(a.name, 40), type: a.type, exercises: Array.isArray(a.exercises) ? a.exercises.slice(0, 10) : [] }); if(!r || !r.tpl) return { error: 'entry' };
+      const tp = r.tpl, names = tp.exercises.map(e => `${typeof exName === 'function' ? exName(e.exId) : e.exId} ${e.sets}×${e.reps}`).join(', ');
+      return { title: T('actSaveWk', { n: tp.name }), sub: names, body: typeof gcRecCheck === 'function' ? gcRecCheck(tp.exercises) : '', apply(){ const TP = g('tpls'); if(!TP) return null; const x = { ...JSON.parse(JSON.stringify(tp)), id: g('uid')() }; TP.push(x);
+        if(g('saveG')('tpl') === false){ TP.splice(TP.indexOf(x), 1); return null; } redraw();
+        return () => { const k = TP.indexOf(x); if(k > -1){ TP.splice(k, 1); g('saveG')('tpl'); redraw(); } }; } }; } },
     markHealed: { coach: 'gym', desc: 'clear a muscle problem mark because the user says it is better {muscle}', check(a){
       const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q))); if(!f) return { error: 'entry' };
       return { title: T('actHealed', { n: f.head || f.group }), sub: T('actHealedSub'), apply(){ const L = g('injFlags'), i = L.indexOf(f); if(i < 0) return null; L.splice(i, 1); g('injSave')(); redraw();
@@ -123,7 +129,7 @@ const AthleteActions = (() => {
       if(!a || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
       let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
       if(!c || c.error){ refused++; return; }
-      cards.push(card({ ...c, why: clean(p.why, 160) })); });
+      cards.push({ ...card({ ...c, why: clean(p.why, 160) }), kind: String(p.id) }); });
     return { cards, refused };
   }
   const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');

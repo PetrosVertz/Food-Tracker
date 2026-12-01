@@ -179,6 +179,18 @@ Return ONLY JSON: {"reply": string}`, img);
       const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } });
   }
 
+  // Coaches 2.0 step 6: a check-in from AthleteCheckins, as a card: "Ask" sends its question to the coach (a normal message, so a user action),
+  // Dismiss never shows that one again. A chart from the app's records may come with it.
+  function checkin(id){
+    if(typeof AthleteCheckins === 'undefined' || !cfg(id).send) return; const c = chat(id), coach = kindOf(id) === 'gym' ? 'gym' : 'food';
+    if(c.busy || c.msgs.some(m => m.ci)) return;
+    const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach);
+    const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart) : null;
+    c.msgs.push({ who: 'bot', ci: true, cards: [{ cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', actions: [
+      { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] });
+  }
+
   // ---- open / shrink into the bubble (Refinements, change 13) ----
   // ONE component for both coaches: Food Coach (pill beside Log Food) and Gym Coach (pill beside Create a Workout) behave the same.
   // Tap the pill: it turns into the robot bubble. Tap the bubble (wherever it rests): it glides to a fixed spot at the top right and the
@@ -193,6 +205,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function open_(id, first, from){
     const c = chat(id), ov = $('ovCoach'), sh = ov.querySelector('.sheet'), again = ov.classList.contains('open');
     dayReset(id);   // Coaches 2.0: a new day (and away > 2 hours after midnight) → a fresh chat
+    checkin(id);   // Coaches 2.0 step 6: at most one check-in per coach per day (plain-code rules, no AI call)
     if(!c.msgs.length && cfg(id).persist){ try{ const m = cfg(id).persist.load(id, api(c)); if(Array.isArray(m) && m.length) c.msgs = m; }catch(e){ console.warn('coach persist', e); } }   // back after a restart (Food Coach 2.0: load gets the chat, for its cards)
     if(!c.msgs.length || (first && c.msgs.length === 1 && c.msgs[0].first)) c.msgs = [{ who: 'bot', text: first || firstMsg(id), first: true }];
     else if(cfg(id).share){ const hi = first || firstMsg(id), last = c.msgs[c.msgs.length - 1];   // another door into the same conversation: its own opening message (and chips) comes in, the talk goes on
@@ -385,9 +398,9 @@ Return ONLY JSON: {"reply": string}`, img);
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];
       const card = c.msgs.flatMap(m => m.cards || []).find(x => x.cid === el.dataset.cid); if(!card) return;
       const id = cur;
-      if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0); keepMsgs(id); return; }
+      if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0, card.kind); keepMsgs(id); return; }
       const a = e.target.closest('[data-ca]'); if(!a || a.disabled) return; const act = (card.actions || [])[+a.dataset.ca]; if(!act || !act.run || (act.off && act.off())) return;   // Food Coach 2.0: an action that is off does nothing
-      Phone.haptic(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, act.primary ? 'apply' : 'other', +a.dataset.ca);   // decision ledger (no text)
+      Phone.haptic(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, act.primary ? 'apply' : act.pill ? 'dismiss' : 'other', +a.dataset.ca, card.kind);   // decision ledger (no text)
       Promise.resolve(act.run(card, api(c))).catch(err => api(c).say(AI.friendly(err))).finally(() => keepMsgs(id));
     });
     if(window.visualViewport){

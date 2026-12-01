@@ -181,7 +181,7 @@ const AthleteMemory = (() => {
   function edit(id, text){ const m = load(), x = m.items.find(y => y.id === id), c = clean(text); if(!x || !safe(c)) return false; x.text = c; x.at = Date.now(); save(); return true; }
   function clear(){ mem = { v: 2, items: [], ledger: [] }; save(); }
   // decision history: a coach card action was applied / undone / dismissed (no text: which coach, which kind, which button)
-  function decide(sp, act, i){ const m = load(); m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0 }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
+  function decide(sp, act, i, k){ const m = load(); m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0, ...(/^[a-zA-Z]{2,24}$/.test(k || '') ? { k } : {}) }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);

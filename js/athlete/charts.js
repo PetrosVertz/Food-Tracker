@@ -2,7 +2,7 @@
 // Food Track · Gym Buddy — plain browser script, after lateday.js. The AI never draws or sends numbers for a chart: every value here is read
 // from the app (weights, diary, targets, workouts, RECOVERY+). Missing data → no chart (the coach's words still come).
 // Kinds: weight (the Progress weight chart, progress.js weightChart()), kcal / protein (last N days vs target), macros (today vs target),
-//        strength (one exercise's estimated 1RM over time, or a muscle's strength index from progress.js sbmStat), sets (hard sets per muscle
+//        strength (one exercise's estimated 1RM over time; the per-muscle Strength index stays on the Progress screen only), sets (hard sets per muscle
 //        group this week), recovery (hours left per muscle group, RECOVERY+).
 // render(spec) → { title, html } | null. Theme vars only; Light mode contrast comes from the theme tokens.
 
@@ -47,13 +47,9 @@ const CoachCharts = (() => {
     macros(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') return null; const d = todayKey(), x = dayTotals(d), tg = typeof targetFor === 'function' ? targetFor(d) : null;
       if(!x.kcal) return null; return { title: T_('chMacros'), html: bars([{ lbl: T_('chP'), v: x.p, target: tg && tg.p }, { lbl: T_('chC'), v: x.c, target: tg && tg.c }, { lbl: T_('chF'), v: x.f, target: tg && tg.f }], T_('chMacros'), ' g') }; },
     strength(a){
-      const q = a && (a.exercise || a.muscle);
       if(a && a.exercise && typeof exHistory === 'function' && typeof e1rm === 'function'){ const x = exOf(a.exercise); if(!x) return null;
         const pts = exHistory(x.id).slice().sort((p, q2) => String(p.start).localeCompare(String(q2.start))).map(h => ({ lbl: short(String(h.start).slice(0, 10)), v: Math.max(0, ...h.sets.filter(s => typeof isMainSet !== 'function' || isMainSet(s)).map(s => e1rm(+s.w, +s.r, x.id))) })).filter(p => p.v > 0).slice(-30);
         if(pts.length < 2) return null; const n = typeof exName === 'function' ? exName(x.id) : x.en; return { title: T_('chStrength', { n }), html: line(pts.map(p => ({ ...p, v: Math.round(p.v * 10) / 10 })), T_('chStrength', { n })) }; }
-      if(q && typeof sbmMuscles === 'function' && typeof sbmStat === 'function'){ const m = sbmMuscles().find(z => nm(z.key) === nm(q).replace(/\s+/g, '_') || nm(typeof ML === 'function' ? ML(z.key) : z.key) === nm(q)); if(!m) return null;
-        const st = sbmStat(m); if(!st || !st.pts || st.pts.length < 2) return null;
-        return { title: T_('chStrength', { n: st.name }), html: line(st.pts.map(p => ({ lbl: short(String(p.t).slice(0, 10)), v: Math.round((p.v - 1) * 1000) / 10 })), T_('chStrength', { n: st.name })) }; }
       return null; },
     sets(){ let hs = null; try{ hs = AthleteState.get('training').hardSets7; }catch(e){} if(!hs || !hs.byGroup) return null;
       const items = Object.entries(hs.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v }));

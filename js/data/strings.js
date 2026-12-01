@@ -1559,3 +1559,17 @@ Object.assign(S, {   // Coaches 2.0 step 5: charts the coaches show in the chat 
   chP: ['Protein', 'Πρωτεΐνη'], chC: ['Carbs', 'Υδατάνθρακες'], chF: ['Fat', 'Λιπαρά'], chStrength: ['Strength: {n}', 'Δύναμη: {n}'], chSets: ['Hard Sets This Week', 'Δύσκολα Σετ Αυτή Την Εβδομάδα'],
   chRecovery: ['Still Recovering (Hours)', 'Ακόμα Σε Αποκατάσταση (Ώρες)'], chAllReady: ['Every muscle group is ready.', 'Όλες οι μυϊκές ομάδες είναι έτοιμες.'],
 });
+Object.assign(S, {   // Coaches 2.0 step 6: check-ins (the coach speaks first, at most once a day, never again after Dismiss) and bigger plans
+  ciTitle: ['Check-In', 'Check-In'], ciAsk: ['Ask', 'Ρώτα'], ciDismiss: ['Dismiss', 'Απόρριψη'], ciDismissed: ['Got it, I won\'t bring that up again', 'Εντάξει, δεν θα το ξαναπώ'], ciAsked: ['Asked', 'Ρωτήθηκε'],
+  ciProtein: ['Protein has been under target on your last 4 logged days.', 'Η πρωτεΐνη ήταν κάτω από τον στόχο τις τελευταίες 4 μέρες που κατέγραψες.'],
+  ciProteinAsk: ['My protein has been low for 4 days. How do I fix it without blowing my calories?', 'Η πρωτεΐνη μου είναι χαμηλή 4 μέρες. Πώς το φτιάχνω χωρίς να ξεφύγω στις θερμίδες;'],
+  ciLegs: ['No leg work for {n} days.', 'Καθόλου πόδια εδώ και {n} μέρες.'], ciLegsAsk: ['I haven\'t trained legs in a while. Where should they go this week?', 'Έχω καιρό να κάνω πόδια. Πού να τα βάλω αυτή την εβδομάδα;'],
+  ciFlatCut: ['Your weight has been flat for 3 weeks on a cut.', 'Το βάρος σου είναι σταθερό 3 εβδομάδες ενώ κάνεις cut.'], ciFlatBulk: ['Your weight has been flat for 3 weeks on a bulk.', 'Το βάρος σου είναι σταθερό 3 εβδομάδες ενώ κάνεις bulk.'],
+  ciFlatAsk: ['My weight has been flat for 3 weeks. Should my targets change?', 'Το βάρος μου είναι σταθερό 3 εβδομάδες. Να αλλάξουν οι στόχοι μου;'],
+  ciStuck: ['{n} hasn\'t moved in your last 5 sessions.', 'Το {n} δεν έχει προχωρήσει στις τελευταίες 5 προπονήσεις.'], ciStuckAsk: ['My {n} is stuck. How do I break the plateau?', 'Το {n} μου έχει κολλήσει. Πώς σπάω το plateau;'],
+  ciDeload: ['RECOVERY+ flagged caution on {n} of the last {d} days.', 'Το RECOVERY+ έδειξε προσοχή σε {n} από τις τελευταίες {d} μέρες.'], ciDeloadAsk: ['Do I need a deload week? Plan one if so.', 'Χρειάζομαι εβδομάδα αποφόρτισης; Αν ναι, φτιάξε μία.'],
+  ciInjury: ['You mentioned: "{x}". How is it now?', 'Είχες πει: «{x}». Πώς είναι τώρα;'], ciInjuryAsk: ['About "{x}": here is how it feels now.', 'Για το «{x}»: να πώς είναι τώρα.'],
+  ciWeekFood: ['New week: here is how last week\'s eating went.', 'Νέα εβδομάδα: έτσι πήγε η διατροφή της προηγούμενης.'], ciWeekFoodAsk: ['Give me my weekly food review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση διατροφής.'],
+  ciWeekGym: ['New week: here is last week\'s training.', 'Νέα εβδομάδα: αυτή ήταν η προπόνηση της προηγούμενης.'], ciWeekGymAsk: ['Give me my weekly training review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση προπόνησης.'],
+  actSaveWk: ['Save Workout: {n}', 'Αποθήκευση Προπόνησης: {n}'],
+});

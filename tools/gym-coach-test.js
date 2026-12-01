@@ -39,7 +39,7 @@ const SRC = [
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
-    'gcActive', 'gcWorkout', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
+    'gcActive', 'gcWorkout', 'gcRecCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'gymCoachSend', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
@@ -318,6 +318,16 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   ch = fakeCh(); c.gcShow({ reply: 'Done!', change: { type: 'reps', exercise: 'Squat', r: 0 } }, ch, 'make squats 0 reps');
   check(c.active.exercises[1].sets.every(z => z.r === '') && !ch.cs.length, 'AI change with an invalid value → nothing changed and no card claiming it');
   check(/Never say in "reply" that a change is done/.test(c.GC_CHANGE), 'prompt: the AI is told never to claim a change is done');
+}
+// ================================================================ Coaches 2.0 step 6: saveWorkout (programmes, deload weeks) is a checked Apply card
+{
+  const c = boot({ tpls: [] }); let saved = 0; c.saveG = () => { saved++; return true; }; c.uid = () => 'tz'; c.renderAll = () => {};
+  const r = c.AthleteActions.propose([{ id: 'saveWorkout', args: { name: 'Deload Push', type: 'push', exercises: [{ name: 'Bench Press', sets: 2, reps: '8-10', rest: 120 }, { name: 'Unicorn Laser Press', sets: 3, reps: '10' }] } },
+    { id: 'saveWorkout', args: { name: 'Nothing', exercises: [{ name: 'Unicorn Laser Press', sets: 3 }] } }], 'gym');
+  check(r.cards.length === 1 && r.refused === 1 && c.tpls.length === 0 && /Bench/i.test(r.cards[0].sub) && !/Unicorn/.test(r.cards[0].sub), 'saveWorkout: library exercises only (unknown ones dropped, none left = refused); nothing saved before Apply');
+  const cd = r.cards[0]; cd.actions[1].run(cd, { update(x, p) { Object.assign(x, p); } });
+  check(c.tpls.length === 1 && c.tpls[0].name === 'Deload Push' && c.tpls[0].exercises[0].sets === 2 && saved === 1 && typeof cd.undo === 'function', 'saveWorkout: Apply saves it through the gym save, with Undo');
+  cd.undo(); check(c.tpls.length === 0, 'saveWorkout: Undo removes it');
 }
 // ================================================================ 19. conversation persistence across restarts
 {

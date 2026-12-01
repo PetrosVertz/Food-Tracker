@@ -1,0 +1,58 @@
+// Coaches 2.0 step 6 · check-ins: the coaches speak first, rarely. Plain-code rules over the app's records spot something worth saying; the
+// coach shows it as a small message when its chat is opened (no AI call: the user taps "Ask" to talk about it, or Dismiss).
+// Food Track · Gym Buddy — plain browser script, after charts.js.
+// Rules: at most ONE check-in per coach per day; a dismissed one never comes back (per key); missing data never triggers one (unknown ≠ bad).
+// Kinds (key → coach): protein low 4 logged days (food) · no leg work for 10+ days while training (gym) · weight flat 3 weeks on a cut / bulk (food)
+//   · a stuck lift (4 sessions, no better estimated 1RM) (gym) · many caution days in RECOVERY+'s history → deload? (gym) · an open injury not
+//   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
+// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' } }.
+
+const AthleteCheckins = (() => {
+  const DAY = 864e5;
+  const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const today = () => typeof todayKey === 'function' ? todayKey() : dk(new Date());
+  const back = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() - n); return dk(d); };
+  const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
+  const P = () => (typeof profile !== 'undefined' && profile) ? profile : null;
+  const rec = () => { const p = P(); if(!p) return null; if(!p.checkins || typeof p.checkins !== 'object') p.checkins = { day: {}, off: {} }; p.checkins.day = p.checkins.day || {}; p.checkins.off = p.checkins.off || {}; return p.checkins; };
+  const save = () => { try{ if(typeof saveProfile === 'function') saveProfile(); }catch(e){} };
+  const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
+  const sday = s => s.date || String(s.start || '').slice(0, 10);
+
+  const RULES = [
+    { key: 'protein', coach: 'food', test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
+      const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
+      const low = ds.filter(d => { const tg = targetFor(d), l = dayLog[d], k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); return tg && k >= tg.k * .6 && p < tg.p * .8; });
+      return low.length === 4 ? { key: 'protein:' + ds[3], text: T_('ciProtein'), ask: T_('ciProteinAsk'), chart: { kind: 'protein', days: 7 } } : null; } },
+    { key: 'legs', coach: 'gym', test(){ const ss = S().filter(s => sday(s) >= back(28)); if(ss.length < 4) return null;
+      let legs = null; try{ legs = S().filter(s => (s.exercises || []).some(x => { const e = typeof exById === 'function' ? exById(x.exId) : null; return e && ['quads', 'hamstrings', 'glutes', 'legs'].includes(e.m); })).map(sday).sort().pop() || null; }catch(e){ return null; }
+      const ago = legs ? Math.round((new Date(today()) - new Date(legs)) / DAY) : 99; return ago >= 10 ? { key: 'legs:' + (legs || 'never'), text: T_('ciLegs', { n: ago >= 99 ? '10+' : ago }), ask: T_('ciLegsAsk') } : null; } },
+    { key: 'weight', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || (tg.goal !== 'cut' && tg.goal !== 'bulk') || typeof weights === 'undefined') return null;
+      const ds = Object.keys(weights).filter(d => d >= back(21) && +(weights[d]) > 30).sort(); if(ds.length < 4 || ds[0] > back(17)) return null;
+      const ch = +weights[ds[ds.length - 1]] - +weights[ds[0]]; return Math.abs(ch) < .3 ? { key: 'weight:' + ds[ds.length - 1].slice(0, 7), text: T_(tg.goal === 'cut' ? 'ciFlatCut' : 'ciFlatBulk'), ask: T_('ciFlatAsk'), chart: { kind: 'weight' } } : null; } },
+    { key: 'stuck', coach: 'gym', test(){ if(typeof exHistory !== 'function' || typeof e1rm !== 'function') return null;
+      const ids = [...new Set(S().slice(-20).flatMap(s => (s.exercises || []).map(x => x.exId)))];
+      for(const id of ids){ const h = exHistory(id).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(-5); if(h.length < 5 || String(h[0].start).slice(0, 10) < back(56)) continue;
+        const best = x => Math.max(0, ...x.sets.map(s => e1rm(+s.w, +s.r, id))); const first = best(h[0]); if(!(first > 0)) continue;
+        if(h.slice(1).every(x => best(x) <= first * 1.005)){ const n = typeof exName === 'function' ? exName(id) : id; return { key: 'stuck:' + id + ':' + String(h[4].start).slice(0, 10), text: T_('ciStuck', { n }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; } }
+      return null; } },
+    { key: 'deload', coach: 'gym', test(){ const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : []; if(H.length < 14) return null;
+      const c = H.filter(r => r.overall === 'caution').length; return c >= 10 ? { key: 'deload:' + today().slice(0, 7), text: T_('ciDeload', { n: c, d: H.length }), ask: T_('ciDeloadAsk'), chart: { kind: 'recovery' } } : null; } },
+    { key: 'injury', coach: 'gym', test(){ if(typeof AthleteMemory === 'undefined') return null;
+      const i = AthleteMemory.list().filter(x => x.kind === 'injury' && x.open !== false && Date.now() - (x.last || x.at) > 14 * DAY)[0];
+      return i ? { key: 'injury:' + i.id, text: T_('ciInjury', { x: i.text }), ask: T_('ciInjuryAsk', { x: i.text }) } : null; } },
+    { key: 'weekly', coach: 'both', test(coach){ if(new Date(today() + 'T12:00:00').getDay() !== 1) return null;
+      if(typeof AthleteTools === 'undefined') return null;
+      return { key: 'weekly:' + coach + ':' + today(), text: T_(coach === 'gym' ? 'ciWeekGym' : 'ciWeekFood'), ask: T_(coach === 'gym' ? 'ciWeekGymAsk' : 'ciWeekFoodAsk'), chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 7 } }; } },
+  ];
+  // the one check-in for this coach today, or null (does not mark it shown)
+  function next(coach){
+    const r = rec(); if(!r || r.day[coach] === today()) return null;
+    for(const R of RULES){ if(R.coach !== coach && R.coach !== 'both') continue; let c = null; try{ c = R.test(coach); }catch(e){ c = null; }
+      if(c && !r.off[c.key]) return { ...c, coach }; }
+    return null;
+  }
+  function shown(coach){ const r = rec(); if(!r) return; r.day[coach] = today(); save(); }
+  function dismiss(key){ const r = rec(); if(!r) return; r.off[key] = today(); const ks = Object.keys(r.off); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
+  return { next, shown, dismiss, rules: () => RULES.map(r => r.key) };
+})();

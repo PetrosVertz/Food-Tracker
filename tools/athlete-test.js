@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteState, AthleteContext, Persona, Supervisor };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteContext, Persona, Supervisor };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -224,7 +224,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const A = boot(), { Supervisor: SV, AthleteMemory: M, c, Store, AthleteContext: X } = A;
     ['apply', 'undo', 'apply', 'undo', 'undo'].forEach(a => SV.decide('gym', a, 0));
     check(M.ledger('gym').length === 5 && !JSON.stringify(M.ledger()).match(/[a-z]{12,}/), 'ledger: card actions recorded per coach, no text');
-    check(/undid 3 of the last 5/.test(SV.context('gym', 'gym')), 'ledger: after repeated undos the coach is told to stay closer to what the user does');
+    check(/undid 3 of the last 10 coach suggestions/.test(SV.context('gym', 'gym')), 'ledger: after repeated undos the coach is told to stay closer to what the user does');
     // two years of history
     for (let i = 0; i < 700; i++) { const d = addDays(TODAY, -i); c.dayLog[d] = [entry('a' + i, 'Food', 800, 50), entry('b' + i, 'Food', 900, 60)]; }
     for (let i = 0; i < 300; i++) c.sessions.push(session('h' + i, addDays(TODAY, -i * 2 - 1)));
@@ -418,6 +418,26 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const h = { 3: { y: 0, t: 2 }, 4: { y: 0, t: 2 } };
     check(L.skipFrom(h) === 3 && !L.shouldAsk(at(3), { h }) && L.shouldAsk(at(2), { h }), 'late night: always Today after 03:00 (3+ answers) → stops asking from then');
     check(L.windowEnd({ 4: { y: 3, t: 0 } }) === 6 && L.shouldAsk(at(5), { h: { 4: { y: 3, t: 0 } } }), 'late night: always Yesterday at 04:00 (night shift) → the window stretches to 06:00');
+  }
+
+  {
+    // 13. Coaches 2.0 step 6: check-ins (rules over the records, no AI call; once a day per coach; never again after Dismiss) and what worked
+    const A = boot(), C = A.AthleteCheckins, c = A.c; c.saveProfile = () => A.Store.save('profile', c.profile);
+    for (let i = 1; i <= 4; i++) c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Pasta', 900, 20), entry('b' + i, 'Bread', 900, 20), entry('c' + i, 'Juice', 600, 10)];
+    let ci = C.next('food');
+    check(ci && /^protein:/.test(ci.key) && ci.chart.kind === 'protein' && A.calls.length === 0, 'check-in: protein under target on the last 4 logged days → a Food Coach check-in with a chart, no AI call');
+    check(C.next('gym') === null || !/^protein/.test(C.next('gym').key), 'check-in: a food check-in is never the Gym Coach\'s');
+    C.shown('food'); check(C.next('food') === null, 'check-in: at most one per coach per day');
+    c.profile.checkins.day.food = '2000-01-01'; C.dismiss(ci.key); check(C.next('food') === null || C.next('food').key !== ci.key, 'check-in: a dismissed one never comes back');
+    const B = boot(); B.c.saveProfile = () => B.Store.save('profile', B.c.profile);
+    check(B.AthleteCheckins.next('food') === null || /^weekly/.test(B.AthleteCheckins.next('food').key), 'check-in: missing data never triggers one (unknown is not bad)');
+    B.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:shoulder', text: 'shoulder hurts on bench' }], 'gym', {});
+    B.AthleteMemory.all()[0].at = Date.now() - 20 * DAY; B.AthleteMemory.all()[0].last = undefined;
+    const inj = B.AthleteCheckins.next('gym'); check(inj && /^(injury|weekly)/.test(inj.key), 'check-in: an open injury not mentioned for 14+ days → the Gym Coach asks how it is');
+    // what worked: card answers by action id reach both coaches
+    ['apply', 'apply', 'dismiss'].forEach((a, i) => B.Supervisor.decide('chef', a, 0, i < 2 ? 'addShopping' : 'setTargets'));
+    const sh = B.Supervisor.context('food', 'chef');
+    check(/What worked with this user[^.]*addShopping: applied 2[^.]*setTargets: applied 0, discarded 1/.test(sh) && sh === B.Supervisor.context('gym', 'gym'), 'what worked: both coaches see which kinds of suggestion this user applies or discards');
   }
 
   // ---------------------------------------------------------------- 8. provider: a specialist's model goes first, switching providers

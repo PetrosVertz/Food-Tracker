@@ -13,7 +13,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 | 3 · Apply / Discard + actions + late-night | done | `AthleteActions` (10 actions, validated, Undo) + AI "actions" field; Food Coach log edits and Gym Coach live orders now always a card; late-night bubble (`LateDay`) on every logging path; athlete-test +16, gym-coach-test (approval block rewritten), coach-actions-e2e (Apply step added), new lateday-e2e ✓ |
 | 4 · Personalities | done | two voices in `Persona` (foodie Food Coach, analyst Gym Coach, mood-matched humour); tone-only styles with guardrails, quoted as data; chat `setStyle` / `resetStyle` Apply cards; Settings › AI › Coach Style (per coach, library, share code FS1, import with preview, delete, Default); in backups (profile.coachStyle); athlete-test persona block rewritten (+11), store-test +3 |
 | 5 · Charts + Fill My Macros + reviews | done (reviews moved into step 6 check-ins) | `CoachCharts` 7 kinds + AI "chart" field; Fill My Macros prompt = Food Coach voice + shared sheet as chef + today's Food Coach chat; coach-charts-e2e ✓; food-coach-e2e ✓ |
-| 6 · Abilities + check-ins + outcomes | not started | |
+| 6 · Abilities + check-ins + outcomes | done (first set) | `saveWorkout` action (programmes = saveWorkout + setWeekPlan; deload = lighter copies; checked against RECOVERY+ on the card); prompt guidance for bigger plans, meal plan → shopping, PR celebrations; `AthleteCheckins` (protein low 4 days, no legs 10 days, weight flat 3 weeks, stuck lift, deload due, injury not mentioned 14 days, Monday weekly review with a chart); ledger keeps the action id → "what worked" in the shared sheet; athlete-test +8, gym-coach-test +3 |
 
 ## Step 1 · pre-edit statement
 - **Owner (branch areas):** shell (js/athlete/*, js/platform/store.js, backup.js, ai.js, ai-usage.js, js/coach.js), log (js/food-coach.js, js/today.js prompt line), gym (js/gym-intel.js `brief`). This step crosses areas by design.
@@ -48,3 +48,10 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 - Fill My Macros now starts with the Food Coach's personality, gets the same shared fact sheet and memories as the Food Coach, and reads what you said in today's Food Coach chat.
 - The weekly food and training review is built as a Monday check-in in step 6 (a local summary + charts, no AI call), so it follows the check-in rules (once, dismissible).
 - The late-night bubble ignores automated test browsers (all other browser tests run at any hour, including at night in the cloud); its own test opts in.
+
+## Step 6 · notes
+- Check-ins are plain-code rules (no AI call). One shows as a small card when the coach's chat opens: "Ask" sends its question to the coach as your message (so the AI is only used when you tap), "Dismiss" means that one never comes back. At most one per coach per day.
+- Weekly reviews: on Mondays each coach's first open shows a review check-in with a chart (Food Coach: calories vs target over the week; Gym Coach: hard sets per muscle group); "Ask" gets the full review from the coach (it uses the weeklyDigest tool).
+- "What worked": every card answer (applied / undone / discarded) is kept with the action's id (never any text), and both coaches see a one-line summary, e.g. "addShopping: applied 3; setTargets: discarded 2", so they offer more of what you use.
+- Not built yet (left for a follow-up, nothing blocks it): an outcome tracker that also follows what happened AFTER an applied card (the lift's next sessions, next days' macros); rank coaching; eating-out / travel mode as its own switch (today it is a remembered note); the 00:40 workout "which day?" choice; rest-time / superset tweaks as their own actions.
+- Flaky test seen once (passes on repeat, also passes on main): foodqty-e2e "390: macros replace the faint amount line" — the first page of the run is sometimes slower than its wait.
