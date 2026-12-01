@@ -13,11 +13,13 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
 const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }], usageMetadata: { promptTokenCount: 500, candidatesTokenCount: 60, totalTokenCount: 560 } });
 (async () => {
   const browser = await pw.chromium.launch(), errs = [];
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); let sawProtocol = false;
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); let sawProtocol = false, mode = 'food';
   await ctx.route(u => !u.href.startsWith(`http://localhost:${port}`), async (route, req) => {
     const u = req.url(); if(!/generativelanguage/.test(u)) return route.abort();
     if(req.method() === 'GET') return route.fulfill({ json: { models: [{ name: 'models/gemini-flash-latest', supportedGenerationMethods: ['generateContent'] }] } });
     const p = (((JSON.parse(req.postData() || '{}').contents || [])[0] || {}).parts || [])[0].text || ''; if(/"chart": \{"kind"/.test(p)) sawProtocol = true;
+    if(mode === 'gym2') return route.fulfill({ json: gem({ reply: 'Here is where your muscles stand and how the last session went.', workout: null, style: null, charts: [{ kind: 'recovery' }, { kind: 'workout' }] }) });
+    if(mode === 'none') return route.fulfill({ json: gem({ reply: 'Looking at your training, you are doing fine.', workout: null, style: null }) });
     return route.fulfill({ json: gem({ intent: 'answer', reply: 'Here is your protein this week.', complex: false, items: [], meals: [], chart: { kind: 'protein', days: 7, kcal: 99999 } }) });
   });
   const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
@@ -27,15 +29,35 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     localStorage.setItem('ft.settings.v1', JSON.stringify({ geminiKey: 'test-key', model: 'gemini-flash-latest' }));
     localStorage.setItem('ft.targets.v1', JSON.stringify({ goal: 'bulk', bw: 80, gym: { k: 2800, p: 180, c: 320, f: 80 }, rest: { k: 2400, p: 170, c: 250, f: 75 } }));
     const log = {}; for(let i = 0; i < 5; i++) log[d(i)] = [{ id: 'e' + i, time: '12:00', kind: 'meal', name: 'Chicken', amt: 200, unit: 'g', kcal: 600 + i * 50, p: 120 + i * 10, c: 50, f: 20 }];
-    localStorage.setItem('ft.log.v1', JSON.stringify(log)); const w = {}; for(let i = 0; i < 4; i++) w[d(i * 3)] = 80 + i * .4; localStorage.setItem('ft.weights.v1', JSON.stringify(w)); });
+    localStorage.setItem('ft.log.v1', JSON.stringify(log)); const w = {}; for(let i = 0; i < 4; i++) w[d(i * 3)] = 80 + i * .4; localStorage.setItem('ft.weights.v1', JSON.stringify(w));
+    const ses = [5, 3, 1].map((n, i) => { const st = new Date(Date.now() - n * 864e5 + (n === 1 ? 20 * 36e5 : 0)); return { id: 's' + i, date: st.toLocaleDateString('en-CA'), start: new Date(st - 36e5).toISOString(), end: st.toISOString(), mins: 55, vol: 3200 + i * 200, name: 'Push', type: 'push',
+      exercises: [{ exId: 'bench', sets: [1, 2, 3].map(k => ({ id: 'x' + i + k, type: 'N', w: String(80 + i * 2.5), r: '8', done: true })) }] }; });
+    localStorage.setItem('ft.gym.sessions', JSON.stringify(ses)); });
   await page.goto(`http://localhost:${port}/?r=1`); await sleep(500);
-  const kinds = await page.evaluate(() => Object.fromEntries(['weight', 'kcal', 'protein', 'macros', 'recovery', 'sets', 'strength'].map(k => { const r = CoachCharts.render({ kind: k, days: 7, exercise: 'bench press' }); return [k, r ? (/<svg/.test(r.html) ? 'svg' : 'text') : null]; })));
+  const kinds = await page.evaluate(() => Object.fromEntries(['weight', 'kcal', 'protein', 'macros', 'recovery', 'sets', 'strength'].map(k => { const r = CoachCharts.render({ kind: k, days: 7, exercise: 'squat' }); return [k, r ? (/<svg/.test(r.html) ? 'svg' : 'text') : null]; })));
   ok(kinds.weight === 'svg' && kinds.kcal === 'svg' && kinds.protein === 'svg' && kinds.macros === 'svg', `charts from the app's records: weight, kcal, protein, macros draw (${JSON.stringify(kinds)})`);
   ok(kinds.strength === null && await page.evaluate(() => CoachCharts.render({ kind: 'nonsense' }) === null), 'no data or an unknown kind → no chart (never invented)');
   await page.evaluate(() => { Coach.open('chef'); const ta = $('coachIn'); ta.value = 'how is my protein this week?'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(200);
   const card = await page.evaluate(() => { const c = document.querySelector('#coachList .ccard.chartcard'); return c ? { title: c.querySelector('.cchead b').textContent, svg: !!c.querySelector('svg'), txt: c.textContent } : null; });
   ok(sawProtocol && card && /Protein vs Target/.test(card.title) && card.svg && !/99999/.test(card.txt) && /160 g \/ 170/.test(card.txt), 'chat: the coach picked "protein"; the card is drawn from the diary and targets (the AI\'s own numbers are ignored)');
+  // Coach chat spec follow-up: the gym chat shows two cards in one answer (recovery as words, the last workout); chips always bring their card
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); location.hash = '#gym'; });
+  await sleep(500); mode = 'gym2';
+  await page.evaluate(() => { Coach.open('gym'); const ta = $('coachIn'); ta.value = 'how am I recovering?'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(300);
+  const g = await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].map(c => ({ t: c.querySelector('.cchead b').textContent, x: c.textContent })));
+  const rec = g.find(c => /Muscle Recovery/.test(c.t)), wk = g.find(c => /Last Workout: Push/.test(c.t));
+  ok(rec && /(Fresh|Recovering|Fatigued)/.test(rec.x) && !/\d+\s?h\b/.test(rec.x) && wk && /3 sets/.test(wk.x) && /55/.test(wk.x), `gym chat: two cards in one answer, recovery as Fresh / Recovering / Fatigued (no hours) and the last workout (${g.map(c => c.t).join(' + ')})`);
+  ok(await page.evaluate(() => { const r = CoachCharts.render({ kind: 'strength' }); return !!(r && /Bench/i.test(r.title) && /<svg/.test(r.html)); }), 'strength card with no exercise named: your most-trained lift');
+  mode = 'none'; const n0 = g.length;
+  await page.click('#coachChips [data-cg="recovery"]');
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(300);
+  const n1 = await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].filter(c => /Muscle Recovery/.test(c.textContent)).length);
+  ok(n1 === 2, `a quick-reply chip brings its card even when the AI picked none ("Am I Recovered?" → recovery card; ${n0} → ${n1} recovery cards)`);
+  await page.click('#coachChips [data-cg="strength"]');
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(300);
+  ok(await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.chartcard')].some(c => /Strength/.test(c.textContent) && c.querySelector('svg'))), '"How Am I Progressing?" brings a strength progression chart');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');
