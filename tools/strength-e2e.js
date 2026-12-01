@@ -127,7 +127,7 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   // graph: smooth curve, faint fill, framed; sheet says "Since 1 <month>"
   await load([...C, ...pad], [['ft.settings.v1', '{}']]);
   await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
-  const g = await page.evaluate(() => { const sp = document.querySelector('#gProgV .sbmspark'), big = document.querySelector('#sbmBody .sbmchart'), cs = e => getComputedStyle(e);
+  const g = await page.evaluate(() => { const sp = document.querySelector('#gProgV [data-sbm="biceps"] .sbmspark'), big = document.querySelector('#sbmBody .sbmchart'), cs = e => getComputedStyle(e);
     const edge = e => { const d = [...e.querySelectorAll('path')].find(p => p.getAttribute('fill') === 'none').getAttribute('d'), W = e.viewBox.baseVal.width, xs = d.match(/-?[\d.]+(?=,)/g).map(Number); return xs[0] === 0 && Math.abs(xs[xs.length - 1] - W) < 0.2; };
     const fill = e => [...e.querySelectorAll('path')].some(p => /^url\(#sbmg-/.test(p.getAttribute('fill') || '')), curve = e => [...e.querySelectorAll('path')].some(p => /C/.test(p.getAttribute('d') || ''));
     return { sp: fill(sp) && curve(sp) && parseFloat(cs(sp).borderTopWidth) >= 1 && edge(sp), big: fill(big) && curve(big) && parseFloat(cs(big).borderTopWidth) >= 1 && edge(big), head: $('sbmBody').innerText.split('\n').slice(0, 2).join(' ') }; });
