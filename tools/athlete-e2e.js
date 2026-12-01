@@ -22,8 +22,12 @@ const F = { prompts: [] };
     if(req.method() === 'GET') return route.fulfill({ json: { models: [{ name: 'models/gemini-flash-latest', supportedGenerationMethods: ['generateContent'] }] } });
     const body = JSON.parse(req.postData() || '{}'), parts = ((body.contents || [])[0] || {}).parts || [], p = (parts[0] || {}).text || '';
     F.prompts.push({ p, img: parts.length > 1 });
-    if(/(Here )?you are Gym Coach/i.test(p)) return route.fulfill({ json: gem({ reply: 'Gym Coach here: 10 to 20 hard sets a week for chest works well.', workout: null, style: null }) });
-    if(/Here you are Food Coach/.test(p)) return route.fulfill({ json: gem({ intent: 'answer', reply: 'Food Coach here: around 1.6 to 2.2 g per kg works for you.', complex: false, items: [], meals: [] }) });
+    // Coaches 2.0: the fake AI decides the hand-off itself (the app has no word rules for it any more): a pure training question in the Food Coach
+    // and a pure food question in the Gym Coach are passed on, with a fact remembered when the user stated one
+    const said = ((p.match(/User: (?:\"\"\")?([^\n"]+)/g) || []).pop() || '').replace(/^User: (\"\"\")?/, ''), knee = /mornings/i.test(said) ? { remember: [{ kind: 'profile', topic: 'gym', key: 'routine:train', text: 'trains in the mornings' }] } : {};
+    const offersHandoff = /"handoff"/.test(p);
+    if(/(Here )?you are Gym Coach/i.test(p)) return route.fulfill({ json: gem(offersHandoff && /protein should I eat/i.test(said) ? { reply: 'Food Coach has this one.', handoff: 'food' } : { reply: 'Gym Coach here: 10 to 20 hard sets a week for chest works well.', workout: null, style: null }) });
+    if(/Here you are Food Coach/.test(p)) return route.fulfill({ json: gem(offersHandoff && /how many sets/i.test(said) && !/ate|had/i.test(said) ? { intent: 'chat', reply: 'Passing this to the Gym Coach.', handoff: 'gym', ...knee } : { intent: 'answer', reply: 'Food Coach here: around 1.6 to 2.2 g per kg works for you.', complex: false, items: [], meals: [] }) });
     return route.fulfill({ json: gem({ reply: 'ok' }) });
   });
   const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
@@ -36,19 +40,19 @@ const F = { prompts: [] };
   const send = async (id, text, img) => { const n0 = F.prompts.length; const s0 = await page.evaluate(() => Supervisor.stats());
     await page.evaluate(([id, text, img]) => { Coach.open(id); const ta = $('coachIn'); ta.value = text; ta.dispatchEvent(new Event('input')); if(img){ const c = Object.values(Coach)['_'] ; } $('coachForm').requestSubmit(); }, [id, text, img]);
     await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(150);
-    const r = await page.evaluate(() => { const bots = [...document.querySelectorAll('#coachList .cmsg.bot')], b = bots[bots.length - 1]; const by = b && b.querySelector('.cby');
+    const r = await page.evaluate(() => { const bots = [...document.querySelectorAll('#coachList .cmsg.bot:not(.cnote)')], b = bots[bots.length - 1]; const by = b && b.querySelector('.cby');
       return { by: by ? by.textContent : '', text: b ? b.innerText : '', stats: Supervisor.stats() }; });
     const calls = k => ((r.stats[k] || {}).calls || 0) - ((s0[k] || {}).calls || 0);
     return { ...r, n: F.prompts.length - n0, prompt: (F.prompts[F.prompts.length - 1] || {}).p || '', calls }; };
 
   // 1. Food Coach → Gym Coach
   let r = await send('chef', 'How many sets should I do for chest each week?');
-  ok(r.n === 1 && /Gym Coach/.test(r.by) && /you are Gym Coach/i.test(r.prompt) && r.calls('gym') === 1 && r.calls('chef') === 0 && await page.evaluate(() => /10 to 20/.test(document.getElementById('coachList').innerText)),
-    `Food Coach → "${r.by}" answered a clear training question in the same chat: 1 request, Gym Coach prompt and answer check (gym ${r.calls('gym')}, chef ${r.calls('chef')})`);
+  ok(r.n === 2 && /Gym Coach/.test(r.by) && /you are Gym Coach/i.test(r.prompt) && r.calls('gym') === 1 && r.calls('chef') === 1 && await page.evaluate(() => /10 to 20/.test(document.getElementById('coachList').innerText)),
+    `Food Coach → "${r.by}": the AI handed a clear training question over; the Gym Coach answered in the same chat (gym ${r.calls('gym')}, chef ${r.calls('chef')}, ${r.n} requests)`);
   // 2. Gym Coach → Food Coach
   r = await send('gym', 'How much protein should I eat per day?');
-  ok(r.n === 1 && /Food Coach/.test(r.by) && /Here you are Food Coach/.test(r.prompt) && r.calls('chef') === 1 && r.calls('gym') === 0,
-    `Gym Coach → "${r.by}" answered a clear food question in the same chat: 1 request, Food Coach prompt (chef ${r.calls('chef')}, gym ${r.calls('gym')})`);
+  ok(r.n === 2 && /Food Coach/.test(r.by) && /Here you are Food Coach/.test(r.prompt) && r.calls('chef') === 1 && r.calls('gym') === 1,
+    `Gym Coach → "${r.by}": the AI handed a clear food question over; the Food Coach answered (chef ${r.calls('chef')}, gym ${r.calls('gym')}, ${r.n} requests)`);
   // 3. mixed: stays, with the other domain's context
   r = await send('chef', 'I ate a big lunch, should I still train legs today?');
   ok(r.n === 1 && !r.by && /Here you are Food Coach/.test(r.prompt) && r.calls('chef') === 1, 'a mixed food + training question stays with Food Coach (1 request, no handoff)');
@@ -57,9 +61,9 @@ const F = { prompts: [] };
   ok(!r.by && r.calls('gym') === 0, 'a food log that mentions the gym stays with Food Coach');
   // 5. memory is read once when a message is handed over
   const m0 = await page.evaluate(() => AthleteMemory.list().length);
-  r = await send('chef', 'My left knee hurts on squats. How many sets of squats should I do?');
-  const m1 = await page.evaluate(() => AthleteMemory.list().filter(x => /knee/i.test(x.text)).length);
-  ok(/Gym Coach/.test(r.by) && r.n === 1 && m1 === 1, `handed over with a fact in it: one note kept (${m1}), one request`);
+  r = await send('chef', 'I usually train in the mornings. How many sets of squats should I do?');
+  const m1 = await page.evaluate(() => AthleteMemory.list().filter(x => /mornings/i.test(x.text)).length);
+  ok(/Gym Coach/.test(r.by) && r.n === 2 && m1 === 1 && await page.evaluate(() => /Remembered: trains in the mornings/.test(document.getElementById('coachList').innerText)), `handed over with a fact in it: the AI's memory kept once (${m1}), a "Remembered" note in the chat`);
   // 6. a photo stays with the coach it was sent to (only the live workout chat has a camera): a food-only question with a photo is not handed over
   { await page.evaluate(() => { active = { id: 'a1', date: todayKey(), start: new Date().toISOString(), clock0: Date.now(), name: 'Push', type: 'push', prs: [], exercises: [{ exId: 'bench', reps: '8', rest: 90, sets: [{ type: 'N', w: '60', r: '8', done: true }] }] }; saveG('act'); Coach.open('gymlive'); });
     await sleep(300);
@@ -82,7 +86,7 @@ const F = { prompts: [] };
 
   // 8. Settings › AI: edit a note
   await page.evaluate(() => { openSettings(); fillSettings(); open('ovSAI'); }); await sleep(400);
-  const note = await page.evaluate(() => AthleteMemory.list().find(x => /knee/i.test(x.text)));
+  const note = await page.evaluate(() => AthleteMemory.list().find(x => /mornings/i.test(x.text)));
   const ctx0 = await page.evaluate(() => AthleteContext.build(Supervisor.spec('gym'), { text: 'squats' }).text);
   await page.click(`[data-memed="${note.id}"]`); await sleep(150);
   await page.fill('[data-memin]', 'My left knee hurts on deep squats only'); await page.click(`[data-memsave="${note.id}"]`); await sleep(200);

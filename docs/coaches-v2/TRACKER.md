@@ -8,7 +8,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 | Step | Status | Evidence |
 |---|---|---|
 | 0 · Plan docs | done | this folder; decisions D17–D20 |
-| 1 · Athlete OS 2.0 core | in progress | |
+| 1 · Athlete OS 2.0 core | done | check.js --boot --strict ✓; store-test 99 ✓; athlete-test ✓ (+16 new cases); gym-coach-test ✓ (intent tests updated to no-keyword packets); food-coach-test ✓; coach-eval fake 10/10 (50 questions); athlete-e2e ✓ (hand-off now AI-decided), food-coach-e2e, coach-actions-e2e, coach-dock-e2e, fillmacros-e2e, injury-e2e ✓ |
 | 2 · RECOVERY+ links | not started | |
 | 3 · Apply / Discard + actions + late-night | not started | |
 | 4 · Personalities | not started | |
@@ -25,3 +25,10 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 
 ## Open questions for Petros
 (none yet)
+
+## Step 1 · notes
+- Prompt size: the shared sheet budget is 6,000 letters (was 1,500); a Gym Coach bench question is ~9,200 letters before the tool list (was < 7,000) and the exercise list (~6,000 letters) now comes only through the `exerciseList` tool. The tool / memory / hand-off instructions add ~3,000 letters. Overall ~1.7× the old Gym Coach request, inside the owner's 2–3×.
+- Tool calls use a JSON "need" round (works with Gemini, Anthropic, OpenAI and OpenRouter alike); the providers' native function calling is not used, so no provider-specific code was needed. Measured cost: one extra request only when the AI asks.
+- A shared chat window (Start Workout, live workout) now answers as its own specialist (gymlive / gymstart) instead of the shared chat's id; the Food Coach's Groceries door still answers as the Food Coach.
+- Kept as the offline fallback only: the memory word rules (`AthleteMemory.observe`) and `GymIntel.intentOf` (offline Gym Coach answers).
+- Deferred to Step 3 by design: an allergy said in chat gets an Apply card for the official allergy list (needs the action registry).

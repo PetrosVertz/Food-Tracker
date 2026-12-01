@@ -49,8 +49,8 @@ const Coach = (() => {
   // ---- the chat object handed to send() ----
   // by: the coach that answers when a question was handed over (Supervisor.handoff): its id for its own logic, prompt, context and answer
   // check; the messages still go into this chat (c), marked with that coach
-  function api(c, by){
-    const push = m => { if(by) m.by = by; c.msgs.push(m); draw(); return m; }, sid = by || c.id;
+  function api(c, by, as){   // as: the window it was asked in (a shared chat's door, e.g. gymlive): its own specialist, no label
+    const push = m => { if(by) m.by = by; c.msgs.push(m); draw(); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
     return {
       id: sid,
       say: text => { push({ who: 'bot', text: String(text || '') }); },
@@ -151,7 +151,7 @@ Return ONLY JSON: {"reply": string}`, img);
     // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
     // whether the other coach should answer (Supervisor.ask); no word rules here.
     if(text && typeof Supervisor !== 'undefined') Supervisor.begin(id, text, { mid, day: typeof AthleteChats !== 'undefined' ? AthleteChats.dayOf(at) : null });
-    let ch = api(c, null), f = cfg(id), done = null;
+    let ch = api(c, null, id), f = cfg(id), done = null;
     try{ await (f.send || talk)(text, ch, img);
       // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
       const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
