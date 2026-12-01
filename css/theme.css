@@ -1832,3 +1832,5 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .lrn{min-height:0;justify-content:flex-start;gap:2px}
 #ovAmt .amnewbox .lrn .nm{font-size:22px;line-height:40px}
 #ovAmt .amnewbox .lkh{line-height:40px}
+#ovAmt .amnewbox .lkh{font-size:22px;height:40px;line-height:40px;align-items:baseline;padding-top:0}
+#ovAmt .amnewbox .lkh small{line-height:40px}
