@@ -91,7 +91,7 @@ const tabOf = h => h === 'profile' || h === 'settings' ? 'profile' : h === 'toda
 document.querySelectorAll('.overlay .sheet').forEach(sh => { const ov = sh.parentElement.id; if(ov === 'ovLang' || ov === 'ovSession' || ov === 'ovAsk' || ov === 'ovPick' || ov === 'ovTpl') return;   // ovTpl draws its own back arrow in its header
   const b = document.createElement('button'); b.className = 'sback'; b.type = 'button'; b.setAttribute('aria-label', t('back')); b.dataset.ta = 'back'; b.innerHTML = BACK_SVG; b.addEventListener('click', goBack); sh.prepend(b); });
 
-$('gBento').addEventListener('click', e => { const r = e.target.closest('[data-ghr]'); if(r){ Phone.haptic(); ui.ghSets = r.dataset.ghr === 'all' ? 'all' : 'week'; saveUI(); renderGymHub(); return; }   // Patch 12 (#5): Weekly / All Time on the Workouts tile stays on the home
+$('gBento').addEventListener('click', e => { 
   const b = e.target.closest('[data-sec]'); if(b) go(b.dataset.sec); });
 $('gBento').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sec]') && !e.target.closest('[data-ghr]')){ e.preventDefault(); e.target.click(); } });
 

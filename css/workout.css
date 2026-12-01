@@ -1453,3 +1453,21 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .swpill{position:absolute;top:-9px;right:-7px;z-index:3;padding:7px 11px;border-radius:999px;background:var(--pk-sheet);color:var(--pk-text);border:1px solid var(--pk-line);box-shadow:0 3px 10px #0000002e;font-size:12.5px;font-weight:850;line-height:1;white-space:nowrap}
 .swpill.top{background:var(--t-accent);border-color:transparent;color:var(--t-on)}
 #ovSwap .pkempty{padding:40px 12px;text-align:center}
+
+/* Workouts tile spider chart: one spoke per muscle, the shape grows with completed sets; each label = name + set count (accent) */
+#ghLib .btspi,#ghLib .btempty{flex:1 1 0;min-height:0}
+.btspi{position:relative;width:100%;max-height:100%;aspect-ratio:1/1;align-self:center;margin-top:-2px}
+.btspi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.btspi .rg{fill:none;stroke:color-mix(in srgb,var(--t-text) 16%,var(--t-edge));stroke-width:1}
+.btspi .sp{stroke:color-mix(in srgb,var(--t-text) 16%,var(--t-edge));stroke-width:1}
+.btspi .sh{fill:color-mix(in srgb,var(--t-accent) 40%,transparent);stroke:var(--t-accent);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--t-accent) 55%,transparent));stroke-linejoin:round;transform-origin:100px 100px;animation:gsGrow .6s cubic-bezier(.2,.9,.3,1.1) both}
+.btspi .dt{fill:var(--t-accent)}
+.gsl{position:absolute;width:max-content;display:flex;align-items:baseline;gap:3px;line-height:1;pointer-events:none;white-space:nowrap}
+.gsl.r{transform:translate(6px,-50%)}.gsl.l{transform:translate(calc(-100% - 6px),-50%)}.gsl.gtop{transform:translate(-50%,calc(-100% - 6px))}.gsl.gbot{transform:translate(-50%,6px)}
+.gsl i{width:2px;height:2px;border-radius:50%;background:var(--t-text);opacity:.35;flex:0 0 auto;align-self:center}
+.gsl em{font-style:normal;font-size:8px;font-weight:var(--w-med);color:var(--t-text);line-height:1}
+.gsl em .mq{max-width:46px;line-height:1.1}.gsl.gtop em .mq,.gsl.gbot em .mq{max-width:72px}
+.gsl b{font-size:10px;font-weight:800;font-style:italic;color:var(--t-text);line-height:1}
+.gsl.on b{color:var(--t-accent-ink,var(--t-accent))}
+@keyframes gsGrow{from{transform:scale(.2);opacity:.2}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.btspi .sh{animation:none}}
