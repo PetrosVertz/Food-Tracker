@@ -78,7 +78,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(parseFloat(s.pill) >= 20 && s.ih === 44 && parseFloat(s.rr) >= 20, `#71 search + rows are pill shaped (${s.pill}, ${s.rr})`);
   ok(s.ov === 1, '#71 the long shopping title scrolls (marquee), the short one does not');
   await p.click('#cp-shop'); await sleep(900); s = await p.evaluate(() => ({ open: Coach.isOpen(), t: (document.querySelector('#coachTitle,.coachtitle') || {}).textContent })); ok(s.open, '#64 Shopping Coach pill opens the coach window');
-  s = await p.evaluate(() => document.getElementById('coachT').textContent); ok(/Shopping Coach/.test(s), `#64 window is titled "${s}" (same Food Coach chat)`); await p.click('#coachBack'); await sleep(700);
+  s = await p.evaluate(() => document.getElementById('coachT').textContent); ok(/^\S+, \d{1,2} \S+/.test(s), `#64 window is titled with the chat's date "${s}" (same Coach chat; Coach chat spec 1 Dec 2026)`); await p.click('#coachBack'); await sleep(700);
   // type to add
   await p.fill('#gIn', 'Bread'); await sleep(300); await p.click('#gAdd'); await sleep(400); s = await p.evaluate(() => groc.some(g => g.name === 'Bread')); ok(s, '#71 search bar still adds an item');
   // swipe delete (touch-like with mouse events on the helper)

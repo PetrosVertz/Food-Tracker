@@ -108,7 +108,7 @@ const Store = (() => {
   // IndexedDB ('ft-big' / 'kv') in the browser; when it is missing or fails, each record falls back to localStorage under 'ft.big.<key>'.
   // Every record is also kept in memory (a mirror loaded once at start), so get / list / bytes are instant and a backup (snapshot) can carry
   // them. Store stays the only owner: nothing else in the app touches IndexedDB. Safari may clear a site's storage after ~7 days unused when it
-  // is not added to the Home Screen; backups carry the archive. Keys: 'chat:<coach>:<day>' (js/athlete/chats.js), 'chatmeta:<coach>'.
+  // is not added to the Home Screen; backups carry the archive. Keys: 'chat:<coach>:<day>' (js/athlete/chats.js), 'chatmeta:<coach>', 'kw:<lang>:<id>' (Coach keyword answers, js/coach.js; a cache, not in backups).
   const BIG = 'ft.big.', mirror = new Map();
   let idb = null, bigReady = null;
   function bigOpen(){

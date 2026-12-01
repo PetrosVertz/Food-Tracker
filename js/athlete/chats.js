@@ -34,7 +34,7 @@ const AthleteChats = (() => {
 
   // keep the chat as it is now in the archive (called after each answer; replaces that day's record for this coach)
   const slim = x => ({ who: x.who === 'me' ? 'me' : 'bot', text: String(x.text || (x.cards ? x.cards.map(c => c.title || '').filter(Boolean).join(' · ') : '')).slice(0, CUT), at: x.at || null,
-    ...(x.mid ? { mid: String(x.mid).slice(0, 24) } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}) });
+    ...(x.mid ? { mid: String(x.mid).slice(0, 24) } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}) });   // kw: a keyword question bubble (Coach chat spec)
   function archive(id, msgs, now){
     const b = big(); if(!b || !Array.isArray(msgs)) return;
     const m = metaOf(id), day = (m && m.day) || dayOf(now || Date.now());
@@ -74,6 +74,11 @@ const AthleteChats = (() => {
   // today's open chat of one coach, the user's own lines (Fill My Macros reads the Food Coach's chat: same brain)
   function today(id, n){ const m = metaOf(id), b = big(); if(!m || !b) return ''; const r = b.get(`chat:${id}:${m.day}`); if(!r) return '';
     return r.msgs.filter(x => x.who === 'me').slice(-(n || 6)).map(x => '"' + x.text.replace(/\s+/g, ' ').slice(0, 120) + '"').join('; '); }
+  // Coach chat spec (1 Dec 2026): the dated chats in the chat window. current(id): the day of the open chat (today, or yesterday inside the 2-hour grace);
+  // days(id): every day that has a saved chat for that section; get(id, day): that day's saved chat (read-only view), or null
+  function current(id, now){ now = now || Date.now(); const m = metaOf(id); return m && m.day && !stale(m, now) ? m.day : dayOf(now); }
+  const days = id => records().filter(r => r.id === id && r.msgs.length).map(r => r.day).sort();
+  function get(id, day){ const b = big(); const r = b && b.get(`chat:${id}:${day}`); return r && Array.isArray(r.msgs) ? r : null; }
   const stats = () => ({ days: records().length, bytes: big() ? big().bytes() : 0, where: big() ? big().where() : 'none' });
-  return { GRACE, today, stale, touch, shouldReset, archive, search, recap, importAll, stats, dayOf, records };
+  return { GRACE, today, current, days, get, stale, touch, shouldReset, archive, search, recap, importAll, stats, dayOf, records };
 })();

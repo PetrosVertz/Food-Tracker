@@ -76,7 +76,7 @@ function answer(prompt){
   async function send(txt){
     const c0 = AI.calls, w0 = AI.web, t0 = Date.now();
     await page.evaluate(x => { const ta = $('coachIn'); ta.value = x; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); }, txt);
-    await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList [data-streaming]'), null, { timeout: 30000 });
     const ms = Date.now() - t0;
     const st = await page.evaluate(() => ({ cards: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .lqcard').length), text: [...document.querySelectorAll('#coachList .cmsg.bot .ctext')].map(e => e.textContent).pop() || '' }));
     return { ms, calls: AI.calls - c0 - (AI.web - w0), ...st };   // blocking calls only (the label check runs in the background)
@@ -216,10 +216,10 @@ function answer(prompt){
     await page.evaluate(() => { Object.keys(FC).forEach(k => delete FC[k]); logQPrev = null; Object.keys(logPhr).filter(k => k.startsWith('meal:')).forEach(k => delete logPhr[k]); });
     await send('had a chicken gyro pita from the new place near work'); const out = AI.mealPrompts.pop() || '';
     const set = await page.evaluate(() => typeof Persona.set === 'undefined' && !document.getElementById('perBase'));
-    if(!/Food Coach/.test(out) || !/foodie/.test(out) || !/no emojis/i.test(out) || !set) fail('personality: the recognised-dish prompt must carry the Food Coach personality (Coaches 2.0: its own voice), and the old settings must be gone');
+    if(!/You are Coach/.test(out) || !/section \(food\)/.test(out) || !/no emojis/i.test(out) || !set) fail('personality: the recognised-dish prompt must carry the Coach personality (one Coach, food section), and the old settings must be gone');
     else ok('one shared personality reaches the recognised-dish prompt (young coach, 15 years in the gym; no-emoji rule); no personality settings left'); }
   { const c0 = AI.calls; await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'two bananas and milk'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); ta.value = 'two bananas and milk'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
-    await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList [data-streaming]'), null, { timeout: 30000 });
     if(AI.calls - c0 !== 1) fail(`rapid double send: ${AI.calls - c0} requests`); else ok('rapid double send: the second tap waits ("still working"), 1 request'); }
   { AI.mode = 'slow'; const c0 = AI.calls; await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'cancel me pasta'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
     await page.waitForTimeout(400); await page.evaluate(() => Coach.dismiss('chef')); await page.waitForTimeout(300);

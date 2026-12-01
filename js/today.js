@@ -825,7 +825,7 @@ Context: ${FoodCoach.context()}
 ${conv ? `Recent chat:\n${conv}\n` : ''}User: """${txt}"""
 Only the logged foods in Context count as eaten: never treat foods you suggested or listed in this chat as eaten until they appear there. You can see every logged food with its macros and the user's usual day, so use them to explain totals (e.g. why fat is high today). Talk like a normal conversation. If they repeat or re-ask something already in the chat or on the list on screen, answer it again in full: you may say you had it before ("like I said, …"), then give the whole answer and the full list again. Never refuse, never point them back to an earlier message. Stay on food, nutrition, supplements, drinks, cooking and how eating affects their training and body goals; for anything else say in one friendly line that you are the food coach and leave it.
 intent: "log" = they say what they ate or drank (even if they also ask something), or correct the list; "suggest" = they ask what to eat to fit their targets; "answer" = a food or nutrition question; "chat" = anything else.${ed ? logEditAsk(ed) : ''}
-reply: ${ln}, plain text, at most ${AI.words(60)} words, no markdown. For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
+reply: ${ln}, at most ${AI.words(60)} words (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
 meals (only for "suggest", else []): 1-3 simple meals or snacks that fit what is left of the day's targets in Context (never over it), from common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
@@ -1134,7 +1134,7 @@ async function logQAnswer(txt, ch, how){
   // 4b. a clear "what should I eat?": the suggestion request itself is the one request (no classification request before it)
   if(!fix && FoodCoach.wantsIdeas(txt)){ how.path = 'suggest';
     if(!ai){ ch.say(AI.hasKey() ? t('logQSuggOff') : t('aiErrNoKey')); return; }
-    try{ await logQSuggest(ch, ''); }catch(e){ if(e.cancelled) throw e; ch.say(AI.friendly(e)); }
+    await logQSuggest(ch, '');   // a failure goes up to the chat window: friendly words + Retry (Coach chat spec)
     return; }
   // 5. a known dish: one AI call, one meal card (js/meal.js); a dish you added before needs none.
   // The request budget is one per message: a dish answer that could not be used ({ spent }) or failed ({ err }) goes to the offline reading, never to a second request.
@@ -1440,7 +1440,7 @@ function logQUndoOf(m, a){
 // wiring (called once from wire/03, where the Log Food sheet is wired): Food Coach answers with logQSend; the rows inside its cards
 function logQWire(){
   // keep: a message that names a dish or a food the app knows stays with Food Coach even if it also says "gym" (no handoff; Athlete OS routing)
-  Coach.setup('chef', { kind: 'chef', title: () => t('coachFood'), first: () => t('coachFoodHi'), send: logQSend,
+  Coach.setup('chef', { kind: 'chef', first: () => t('coachFoodHi'), send: logQSend,
     keep: txt => { try{ if(mealDetect(txt).dish) return true; const w = norm(txt).split(' '); return w.some(x => x.length >= 4 && foodWords().has(x)); }catch(e){ return false; } },
     persist: { load: (id, ch) => logQRestore(ch), save: (id, msgs) => msgs ? logQPersist(msgs) : FoodCoach.chatClear() } });   // Food Coach 2.0: the chat survives a restart (coach.js persist)
   // Patch 35 (#64): the Shopping Coach is the same Food Coach conversation (same memory, fridge and food facts), opened from Shopping with the Fridge AI robot
@@ -1480,13 +1480,21 @@ function logQWire(){
 
 // ---------- 0.7.2 month calendar: tap the date on Today's Food, tap a day to jump to it ----------
 let logCalM = null;   // the month on show, 'YYYY-MM'
-function logCalOpen(){ logCalM = curDay.slice(0, 7); logCalDraw(); open('ovCal'); }
+// Coach chat spec (1 Dec 2026): the same calendar picks a coach chat. mode = { day (on show), live (today's chat), has: Set of days with a chat,
+// sec: 'food' | 'gym' (the dot colour), pick(day) }: dots on days with a chat, every other day dimmed and not tappable; Today goes back to the live chat.
+let logCalMode = null;
+function logCalOpen(mode){ logCalMode = mode && mode.pick ? mode : null; logCalM = (logCalMode ? logCalMode.day : curDay).slice(0, 7); logCalDraw(); open('ovCal'); }
 function logCalShift(n){ const [y, m] = logCalM.split('-').map(Number), d = new Date(y, m - 1 + n, 1); logCalM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; logCalDraw(); }
 function logCalDraw(){
   const [y, m] = logCalM.split('-').map(Number), loc = lang === 'el' ? 'el-GR' : 'en-GB', first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7, today = todayKey();
   const ttl = first.toLocaleDateString(loc, { month: 'long', year: 'numeric' }); $('calT').textContent = ttl.charAt(0).toUpperCase() + ttl.slice(1);
   $('calWk').innerHTML = [...Array(7)].map((_, i) => `<span>${new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'narrow' })}</span>`).join('');   // 1 Jan 2024 was a Monday
-  const wkDays = new Set(sessions.map(x => x.date)); let h = '<span></span>'.repeat(lead);
+  const cm = logCalMode; $('ovCal').classList.toggle('cmode', !!cm); $('ovCal').dataset.sec = cm ? cm.sec : '';
+  const wkDays = new Set(cm ? [] : sessions.map(x => x.date)); let h = '<span></span>'.repeat(lead);
+  if(cm){ const on = cm.day;
+    for(let d = 1; d <= n; d++){ const k = `${logCalM}-${String(d).padStart(2, '0')}`, ok = cm.has.has(k), cls = [k === today ? 'today' : '', k === on ? 'on' : '', ok ? 'has' : 'off'].join(' ');
+      h += `<button type="button" class="calday ${cls}" data-cald="${k}"${ok ? '' : ' disabled'} aria-label="${new Date(k + 'T12:00:00').toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}"${k === on ? ' aria-current="date"' : ''}>${d}</button>`; }
+    $('calDays').innerHTML = h; $('calNow').classList.toggle('hide', on === cm.live); return; }
   for(let d = 1; d <= n; d++){ const k = `${logCalM}-${String(d).padStart(2, '0')}`, cls = [k === today ? 'today' : '', k === curDay ? 'on' : '', (dayLog[k] || []).length ? 'has' : '', wkDays.has(k) ? 'wk' : ''].join(' ');
     h += `<button type="button" class="calday ${cls}" data-cald="${k}" aria-label="${new Date(k + 'T12:00:00').toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}"${k === curDay ? ' aria-current="date"' : ''}>${d}${wkDays.has(k) ? `<span class="calwkic">${svgIcon('workouts', 11, 2)}</span>` : ''}</button>`; }
   $('calDays').innerHTML = h;
@@ -1494,6 +1502,7 @@ function logCalDraw(){
 }
 // tap a day: Food and Workout both there → ask; only one → open it; neither → Food Log
 function logCalTap(k){
+  if(logCalMode){ const m = logCalMode; if(!m.has.has(k)) return; close('ovCal'); m.pick(k); return; }   // a coach chat day
   const wk = sessions.filter(x => x.date === k), food = (dayLog[k] || []).length > 0;
   if(wk.length && food){ calPickDay = k; $('calPickT').textContent = new Date(k + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); close('ovCal'); open('ovCalPick'); }
   else if(wk.length) logCalSession(k);
@@ -1517,7 +1526,7 @@ function logCalWire(){
   $('calDays').addEventListener('click', e => { const b = e.target.closest('[data-cald]'); if(b) logCalTap(b.dataset.cald); });
   $('calPickFood').addEventListener('click', () => { close('ovCalPick'); logCalGo(calPickDay); });
   $('calPickWk').addEventListener('click', () => { close('ovCalPick'); logCalSession(calPickDay); });
-  $('calNow').addEventListener('click', () => logCalGo(todayKey()));
+  $('calNow').addEventListener('click', () => { if(logCalMode){ const m = logCalMode; close('ovCal'); m.pick(m.live); return; } logCalGo(todayKey()); });
 }
 
 // ---------- 0.7.3 Log Food: the X on an added chip removes that entry (with Undo) ----------

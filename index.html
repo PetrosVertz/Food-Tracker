@@ -315,7 +315,7 @@
 <div class="overlay" id="ovSData"><div class="sheet tall setpage"><h2 data-t="stData"></h2><p class="sub" data-t="yourDataSub"></p><div class="actions" style="margin-top:0"><button class="btn primary" id="copyClaude" data-t="copyClaude"></button></div><div class="actions" style="margin-top:10px">
     <button class="btn" id="exportJson" data-t="download"></button>
     <button class="btn" id="importBtn" data-t="import"></button>
-  </div><input type="file" id="importInput" accept="application/json,.json" class="hide"></div></div>
+  </div><input type="file" id="importInput" accept="application/json,.json" class="hide"><p class="hint" data-t="chatBackupHint"></p></div></div>
 <div class="overlay" id="ovSBeta"><div class="sheet tall setpage"><h2 data-t="stBeta"></h2><p class="hint" data-t="betaSub"></p><pre class="betatxt" id="betaTxt"></pre><button class="btn primary" id="betaExport" type="button" data-t="betaExport"></button><p class="hint" id="betaMsg"></p></div></div>
 <div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button></div></div>
 
@@ -903,9 +903,10 @@
 <!-- ==== end shop ==== -->
 <!-- ==== branch: shell (new App Shell & Settings sheets go on the lines below) ==== -->
 <div class="overlay" id="ovCoach"><div class="sheet coachwin">
-  <div class="chead"><button class="cback" type="button" id="coachBack" data-ta="back" aria-label="Back"></button><h2 id="coachT"></h2></div>
+  <div class="chead"><button class="cback" type="button" id="coachBack" data-ta="back" aria-label="Back"></button><h2 class="ctitle"><button type="button" class="cdate" id="coachT"></button></h2></div>
   <div class="clist" id="coachList" aria-live="polite"></div>
-  <form class="cbar" id="coachForm"><div class="cprev hide" id="coachPrev"></div><div class="cbox"><button class="ccam hide" type="button" id="coachCam" data-ta="coachPhoto" aria-label="Photo"></button><textarea id="coachIn" rows="1" enterkeyhint="send" autocomplete="off"></textarea><button class="csend" type="submit" id="coachSend" data-ta="coachSend" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div><input type="file" id="coachFile" accept="image/*" capture="environment" hidden></form>
+  <div class="cbar cold hide" id="coachOld"><button type="button" class="btn primary cbacktoday" id="coachToday" data-t="coachBackToday"></button></div>
+  <form class="cbar" id="coachForm"><div class="cchips" id="coachChips" role="group"></div><div class="cprev hide" id="coachPrev"></div><div class="cbox"><button class="ccam hide" type="button" id="coachCam" data-ta="coachPhoto" aria-label="Photo"></button><textarea id="coachIn" rows="1" enterkeyhint="send" autocomplete="off"></textarea><button class="csend" type="submit" id="coachSend" data-ta="coachSend" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div><input type="file" id="coachFile" accept="image/*" capture="environment" hidden></form>
 </div></div>
 <!-- ==== end shell ==== -->
 
@@ -926,6 +927,7 @@
 <script src="js/platform/ai-usage.js"></script>
 <script src="js/platform/ai.js"></script>
 <script src="js/data/strings.js"></script>
+<script src="js/data/coach-kw.js"></script>
 <script src="js/data/foods.js"></script>
 <script src="js/data/foods-more.js"></script>
 <script src="js/data/recipes.js"></script>
