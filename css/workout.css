@@ -167,6 +167,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .rbk .hg{position:relative}
 /* rest time = the seven-segment face; the last 10 s turn the lit segments rest-blue and pulse (as the old text did) */
 .rbt{position:relative}
+.rbk .segbox{border-radius:var(--r-card)}
 .rbt.last{animation:pulse 1s ease-in-out infinite}
 .rbt.last .sgo{fill:var(--t-rest)}
 @media (prefers-reduced-motion:reduce){.rbt.last{animation:none}}
