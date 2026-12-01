@@ -1848,3 +1848,16 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .lrn .ls{font-size:16px}
 #ovAmt .amnewbox .lkh{font-size:21px}
 #ovAmt .amnewbox .lkh small{font-size:14px}
+#ovAmt .amnewbox .lrn .ls,#ovAmt .amnewbox .lkh{border:1px solid var(--t-line,rgba(255,255,255,.2));border-radius:999px;padding:6px 16px;margin-top:var(--s2);box-sizing:border-box}
+#ovAmt .amnewbox .lrn .ls{margin-left:var(--s2)}
+#ovAmt .amnewbox .lkh{margin-right:var(--s1)}
+#ovAmt .amnewbox .lapill{min-width:132px}
+@media (max-width:360px){
+  #ovAmt.amnew .sheet{padding-left:var(--s2);padding-right:var(--s2)}
+  #ovAmt .amnewbox .lrow.ledit{padding:var(--s4) var(--s3)}
+  #ovAmt .amnewbox .lrn .ls{font-size:13px;padding:5px 10px;margin-left:0}
+  #ovAmt .amnewbox .lkh{font-size:17px;padding:5px 10px;margin-right:0}
+  #ovAmt .amnewbox .lkh small{font-size:12px}
+  #ovAmt .amnewbox .lrn .nm{font-size:20px}
+  #ovAmt .amnewbox .lpn{padding-left:0}
+}
