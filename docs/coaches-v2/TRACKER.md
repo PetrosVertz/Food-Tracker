@@ -55,3 +55,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 - "What worked": every card answer (applied / undone / discarded) is kept with the action's id (never any text), and both coaches see a one-line summary, e.g. "addShopping: applied 3; setTargets: discarded 2", so they offer more of what you use.
 - Not built yet (left for a follow-up, nothing blocks it): an outcome tracker that also follows what happened AFTER an applied card (the lift's next sessions, next days' macros); rank coaching; eating-out / travel mode as its own switch (today it is a remembered note); the 00:40 workout "which day?" choice; rest-time / superset tweaks as their own actions.
 - Flaky test seen once (passes on repeat, also passes on main): foodqty-e2e "390: macros replace the faint amount line" — the first page of the run is sometimes slower than its wait.
+
+## Final check (end of the build session)
+- `check.js --boot --strict` after step 6: everything passes except `tpl-del-e2e` once, which passes when run alone and passed in the two earlier full runs (timing flake, files it covers were not touched). `foodqty-e2e` flaked the same way once earlier.
+- Status: steps 0–6 built on one branch, one pull request for review.
