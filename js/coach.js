@@ -571,6 +571,8 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachList').addEventListener('click', e => {
       const more = e.target.closest('[data-more]'); if(more && cur){ Phone.haptic(); const l = $('coachList'), h0 = l.scrollHeight, y0 = l.scrollTop; CH[cur].showAll = true; draw(); l.scrollTop = y0 + (l.scrollHeight - h0); return; }   // earlier messages come in above, what you were reading stays where it is
       const sc = e.target.closest('[data-cst]'); if(sc && cur){ Phone.haptic(); $('coachIn').value = sc.dataset.cst; send(); return; }
+      // buttons inside a card: the app's own windows (the form demo, the exercise info), opened over the chat
+      const cx = e.target.closest('[data-cxdemo],[data-cxinfo]'); if(cx){ Phone.haptic(); try{ if(cx.dataset.cxdemo && typeof openDemo === 'function') openDemo(cx.dataset.cxdemo); else if(cx.dataset.cxinfo && typeof openExInfo === 'function') openExInfo(cx.dataset.cxinfo); }catch(err){ console.warn('coach card', err); } return; }
       const kw = e.target.closest('[data-kw]'); if(kw && cur){ Phone.haptic(); kwAsk(kw.dataset.kw, kw.textContent); return; }
       const rt = e.target.closest('[data-retry]'); if(rt && cur){ Phone.haptic(); retry(rt.dataset.retry); return; }
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];

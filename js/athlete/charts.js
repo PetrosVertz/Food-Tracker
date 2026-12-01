@@ -5,6 +5,11 @@
 //        strength (one exercise's estimated 1RM over time; the per-muscle Strength index stays on the Progress screen only), sets (hard sets per muscle
 //        group this week), recovery (each trained muscle group as Fresh / Recovering / Fatigued from RECOVERY+'s state, which follows when it was
 //        last trained; no hour countdowns, Coach chat spec 1 Dec 2026), workout (the last finished workout: time, volume, sets, exercises).
+//        Owner follow-up (1 Dec 2026): pictures the app already draws, so Coach can use them mid-workout or after —
+//        body (the RECOVERY+ figure, coloured by recovery and your soreness ratings), muscles (which muscles an exercise works, the exercise picture,
+//        with Watch Form / Exercise Info buttons), form (how-to cues and common mistakes + Watch Form), attachment (the attachment with its spinning
+//        model and the muscles it shifts to), macropie (protein / carbs / fat split of the day's or the last days' calories), foodpie (where the
+//        day's calories came from, by food). Buttons inside cards open the app's own windows (coach.js data-cxdemo / data-cxinfo).
 // render(spec) → { title, html } | null. Theme vars only; Light mode contrast comes from the theme tokens.
 
 const CoachCharts = (() => {
@@ -39,6 +44,27 @@ const CoachCharts = (() => {
         + `<text x="${lw + bw + 6}" y="${y + 14}">${E(F(Math.round(it.v)) + (unit || ''))}${it.target ? E(' / ' + F(Math.round(it.target))) : ''}</text>`; }).join('');
     return `<svg class="wtchart ccchart" viewBox="0 0 ${W} ${h}" role="img" aria-label="${E(label)}">${rows}</svg>`;
   }
+  // a donut: [{ lbl, v, col }] → svg + legend (value text and share); the centre shows a total
+  function donut(items, label, mid, sub2){
+    const tot = items.reduce((a, x) => a + x.v, 0); if(!(tot > 0)) return '';
+    const R = 46, C = 2 * Math.PI * R, gap = items.filter(x => x.v > 0).length > 1 ? 4 : 0; let off = 0;
+    const arcs = items.filter(x => x.v > 0).map(x => { const len = C * x.v / tot, d = Math.max(.5, len - gap);
+      const a = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${x.col}" stroke-width="16" stroke-linecap="butt" stroke-dasharray="${d.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off - gap / 2).toFixed(1)}"/>`; off += len; return a; }).join('');
+    const leg = items.filter(x => x.v > 0).map(x => `<li><i style="background:${x.col}" aria-hidden="true"></i><span>${E(x.lbl)}</span><b>${E(x.txt || F(Math.round(x.v)))}</b><small>${Math.round(x.v / tot * 100)}%</small></li>`).join('');
+    return `<div class="ccpie"><svg viewBox="0 0 120 120" role="img" aria-label="${E(label)}"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--t-line)" stroke-width="16"/><g transform="rotate(-90 60 60)">${arcs}</g>`
+      + `<text x="60" y="58" text-anchor="middle" class="pmid">${E(mid || '')}</text><text x="60" y="76" text-anchor="middle" class="psub">${E(sub2 || '')}</text></svg><ul class="ccleg">${leg}</ul></div>`;
+  }
+  // the day(s) the food pies read: days=1 (default) today, else the last N days that have a log
+  function foodDays(a){ if(typeof dayLog === 'undefined') return []; const n = Math.max(1, Math.min(28, +(a && a.days) || 1)), out = [];
+    for(let i = 0; i < 60 && out.length < n; i++){ const d = back(i); if((dayLog[d] || []).length) out.push(d); else if(n === 1) break; } return out; }
+  // what Coach calls a muscle group → the RECOVERY+ groups (chest, shoulders, back, arms, core, quads, hamstrings, glutes, adductors, calves)
+  const GW = { legs: ['quads', 'hamstrings', 'glutes', 'calves'], leg: ['quads', 'hamstrings', 'glutes', 'calves'], lower: ['quads', 'hamstrings', 'glutes', 'calves'], upper: ['chest', 'shoulders', 'back', 'arms'],
+    pecs: ['chest'], delts: ['shoulders'], lats: ['back'], traps: ['back'], biceps: ['arms'], triceps: ['arms'], forearms: ['arms'], abs: ['core'], obliques: ['core'], butt: ['glutes'], hams: ['hamstrings'], quad: ['quads'], calf: ['calves'], adductor: ['adductors'],
+    'ποδια': ['quads', 'hamstrings', 'glutes', 'calves'], 'στηθος': ['chest'], 'ωμοι': ['shoulders'], 'πλατη': ['back'], 'χερια': ['arms'], 'κοιλιακοι': ['core'], 'γλουτοι': ['glutes'], 'γαμπες': ['calves'] };
+  const G10 = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves'];
+  const groupsOf = q => [...new Set(String(q || '').split(/[,;/&+]|\band\b|\bκαι\b/).map(nm).filter(Boolean).flatMap(w => G10.includes(w) ? [w] : G10.includes(w + 's') ? [w + 's'] : GW[w] || GW[w.replace(/s$/, '')] || []))];
+  const exPick = a => { const x = a && a.exercise ? exOf(a.exercise) : null; return x && x.mu ? x : null; };
+  const btns = id => `<div class="ccacts ccx"><button type="button" class="ccbtn pill" data-cxinfo="${E(id)}">${E(T_('coachExInfo'))}</button><button type="button" class="ccbtn pill pri" data-cxdemo="${E(id)}">${E(T_('coachWatchForm'))}</button></div>`;
   const exOf = q => { try{ if(typeof exByName === 'function'){ const x = exByName(q); if(x) return x; } }catch(e){} return null; };
 
   const K = {
@@ -73,6 +99,57 @@ const CoachCharts = (() => {
       const ex = ses.exercises.filter(x => (x.sets || []).some(main)).map(x => { const n = (x.sets || []).filter(main).length; return `<li><span>${E(typeof exName === 'function' ? exName(x.exId) : x.exId)}</span><b>${n} ${E(T_('smSets'))}</b></li>`; }).join('');
       const nm = ses.name || T_('gymAny'), when = short(ses.date);
       return { title: T_('chWorkout', { n: nm }), html: `<p class="hint">${E(when)}</p><div class="statgrid"><div><b>${E(F(ses.mins || 0))}</b><small>${E(T_('smDur'))}</small></div><div><b>${E((ses.vol || 0).toLocaleString())}</b><small>${E(T_('smVol'))}</small></div><div><b>${sets}</b><small>${E(T_('smSets'))}</small></div></div><ul class="ccrec">${ex}</ul>` }; },
+    // RECOVERY+ in pieces (owner: never the whole map): only the muscle groups Coach is talking about ("muscle": "legs" / "chest, shoulders" …),
+    // each cut from the same artwork in its own state colour (your soreness ratings already count). None named: the groups that are not fresh.
+    body(a){ if(typeof RecoveryPlus === 'undefined' || typeof recoveryAnatomySVG !== 'function' || typeof raCropFor !== 'function') return null; let r = null; try{ r = RecoveryPlus.compute(); }catch(e){ return null; }
+      if(!r || !r.tr || !r.tr.groups) return null; const G = r.tr.groups, ST = { ready: ['fresh', 'recFresh'], recovering: ['recovering', 'recRecovering'], needs_rest: ['fatigued', 'recFatigued'] };
+      let gs = groupsOf(a && a.muscle).filter(g => G[g] && G[g].state !== 'unknown');
+      if(!gs.length) gs = Object.keys(G).filter(g => G[g].state === 'recovering' || G[g].state === 'needs_rest').sort((p, q2) => (G[q2].hours || 0) - (G[p].hours || 0));
+      if(!gs.length) return Object.values(G).some(v => v.state !== 'unknown') ? { title: T_('chRecovery'), html: `<p class="hint">${E(T_('chAllReady'))}</p>` } : null;
+      const sex = typeof recSex === 'function' ? recSex() : 'm', uq = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const tile = g => { const v = G[g], hs = v.heads.length ? v.heads : v.all, c = raCropFor(sex, hs); if(!c) return '';
+        const cols = {}; hs.forEach(h => { const x = r.tr.heads[h]; if(x && x.state !== 'unknown') cols[h] = typeof recDim === 'function' ? recDim(recColor(x.hours), x.hours) : recColor(x.hours); });
+        const st = ST[v.state] || ST.recovering;
+        return `<div class="ccbt"><div class="ccbtf">${recoveryAnatomySVG({ sex, view: c.fig === 'f' ? 'front' : 'back', colorsByHead: cols, only: hs, crop: c.box, idPrefix: 'cb' + g + uq })}</div><b>${E(typeof ML === 'function' ? ML(g) : g)}</b><small class="rs-${st[0]}">${E(T_(st[1]))}</small></div>`; };
+      const html = gs.slice(0, 6).map(tile).join(''); if(!html) return null;
+      return { title: T_('chBody'), html: `<div class="ccbody${gs.length === 1 ? ' one' : ''}">${html}</div>` }; },
+    // which muscles an exercise works: the exercise picture + the main ones
+    muscles(a){ const x = exPick(a); if(!x || typeof raExerciseSVG !== 'function') return null; const n = typeof exName === 'function' ? exName(x.id) : x.en;
+      const top = Object.entries(x.mu).filter(([h]) => typeof HEADS === 'undefined' || HEADS[h]).sort((p, q2) => q2[1] - p[1]).slice(0, 4);
+      return { title: T_('chMuscles', { n }), html: `<div class="ccfig">${raExerciseSVG(x.mu, { sex: typeof recSex === 'function' ? recSex() : 'm', colours: typeof HEAD_COL !== 'undefined' ? HEAD_COL : null, idPrefix: 'cm' + String(x.id).replace(/\W/g, '') + Date.now().toString(36), maxWidth: 300 })}</div>`
+        + `<ul class="ccrec">${top.map(([h, v], k) => `<li><span>${E(typeof ML === 'function' ? ML(h) : h)}</span><b>${E(k ? T_('chAlso') : T_('chMain'))}</b></li>`).join('')}</ul>${btns(x.id)}` }; },
+    // how to do it: the app's own cues and common mistakes for the exercise
+    form(a){ const x = exPick(a); if(!x) return null; const L = typeof lang !== 'undefined' && lang === 'el' ? 1 : 0, n = typeof exName === 'function' ? exName(x.id) : x.en;
+      const cues = (typeof CUES !== 'undefined' && CUES[x.p] || []).map(c => c[L]).concat(typeof SPECIFIC !== 'undefined' && SPECIFIC[x.id] ? [SPECIFIC[x.id][L]] : []), errs = (typeof MISTAKES !== 'undefined' && MISTAKES[x.p] || []).map(c => c[L]);
+      if(!cues.length && !errs.length) return null;
+      return { title: T_('chForm', { n }), html: (cues.length ? `<p class="cch">${E(T_('howTo'))}</p><ul class="ccul">${cues.slice(0, 5).map(c => `<li>${E(c)}</li>`).join('')}</ul>` : '')
+        + (errs.length ? `<p class="cch warn">${E(T_('mistakesT'))}</p><ul class="ccul">${errs.slice(0, 4).map(c => `<li>${E(c)}</li>`).join('')}</ul>` : '') + btns(x.id) }; },
+    // an attachment for a cable exercise, as a tile: the spinning model, then Main Muscle / Also Works as lists, colour-coded by muscle group
+    // (the research table; never guessed)
+    attachment(a){ const x = exPick(a); if(!x || typeof ATT_EX === 'undefined' || typeof attLabels !== 'function' || !ATT_EX[x.id]) return null;
+      const keys = typeof ATTACH_KEYS !== 'undefined' ? ATTACH_KEYS : [], k = a.attachment && keys.includes(a.attachment) ? a.attachment : ATT_EX[x.id][0]; if(!k || k === 'none') return null;
+      const L = attLabels(x.id, k), nm = typeof attName === 'function' ? attName(k) : k, n = typeof exName === 'function' ? exName(x.id) : x.en;
+      const model = typeof ATT_MODELS !== 'undefined' && ATT_MODELS.includes(k) ? `<video class="attvid" src="attach/${k}.webm" poster="attach/${k}.png" autoplay loop muted playsinline aria-hidden="true"></video>` : `<span class="attspin">${attIcon(k, 72)}</span>`;
+      const col = h => { const g = typeof HEADS !== 'undefined' && HEADS[h] ? HEADS[h][2] : null, c = g && typeof GROUPS !== 'undefined' && GROUPS[g] ? GROUPS[g][3] : null; return c ? (typeof gymInk === 'function' ? gymInk(c) : c) : 'var(--t-muted)'; };
+      const li = h => `<li style="--mc:${col(h)}"><i aria-hidden="true"></i><span>${E(typeof ML === 'function' ? ML(h) : h)}</span></li>`;
+      const fits = String(ATT_EX[x.id][1] || '').split(/\s+/).filter(Boolean).filter(z => z !== k && z !== 'none').slice(0, 4);
+      return { title: T_('chAttach', { a: nm, n }), html: `<div class="ccatt"><div class="ccattm">${model}</div><div class="ccattl">`
+        + (L.main ? `<p class="ccmh">${E(T_('attMain'))}</p><ul class="ccmus">${li(L.main)}</ul>` : '')
+        + (L.also.length ? `<p class="ccmh">${E(T_('attAlso'))}</p><ul class="ccmus">${L.also.slice(0, 4).map(li).join('')}</ul>` : '') + `</div></div>`
+        + (fits.length ? `<p class="hint">${E(T_('chAttFits', { x: fits.map(z => attName(z)).join(', ') }))}</p>` : '') }; },
+    // the macro split of the calories (protein and carbs 4 kcal / g, fat 9), today or the last N logged days
+    macropie(a){ const ds = foodDays(a); if(!ds.length) return null; let p = 0, c = 0, f = 0; ds.forEach(d => (dayLog[d] || []).forEach(e => { p += +e.p || 0; c += +e.c || 0; f += +e.f || 0; }));
+      const n = ds.length, kc = p * 4 + c * 4 + f * 9; if(!(kc > 0)) return null; const g = v => F(Math.round(v / n)) + ' g';
+      const title = n > 1 ? T_('chMacroPieN', { n }) : T_('chMacroPie');
+      return { title, html: donut([{ lbl: T_('chP'), v: p * 4, col: 'var(--t-p)', txt: g(p) }, { lbl: T_('chC'), v: c * 4, col: 'var(--t-c)', txt: g(c) }, { lbl: T_('chF'), v: f * 9, col: 'var(--t-f)', txt: g(f) }], title, F(Math.round(kc / n)), 'kcal') }; },
+    // where the calories came from, by food (the 5 biggest + the rest)
+    foodpie(a){ const ds = foodDays(a); if(!ds.length) return null; const by = {};
+      ds.forEach(d => (dayLog[d] || []).forEach(e => { const k = String(e.name || '?').trim(); by[k] = (by[k] || 0) + (+e.kcal || 0); }));
+      const all = Object.entries(by).filter(([, v]) => v > 0).sort((p, q2) => q2[1] - p[1]); if(!all.length) return null;
+      const PAL = ['var(--t-accent)', 'var(--t-p)', 'var(--t-c)', 'var(--t-f)', 'var(--kw-sci)', 'var(--t-muted)'], top = all.slice(0, 5), rest = all.slice(5).reduce((s2, [, v]) => s2 + v, 0);
+      const items = top.map(([l, v], k) => ({ lbl: l, v, col: PAL[k], txt: F(Math.round(v)) + ' kcal' })).concat(rest > 0 ? [{ lbl: T_('chOther'), v: rest, col: PAL[5], txt: F(Math.round(rest)) + ' kcal' }] : []);
+      const title = ds.length > 1 ? T_('chFoodPieN', { n: ds.length }) : T_('chFoodPie'), tot = all.reduce((s2, [, v]) => s2 + v, 0);
+      return { title, html: donut(items, title, F(Math.round(tot)), 'kcal') }; },
   };
   function dayBars(a, key, tkey, title, unit){
     if(typeof dayLog === 'undefined') return null; const n = Math.max(3, Math.min(28, +(a && a.days) || 7)), items = [];

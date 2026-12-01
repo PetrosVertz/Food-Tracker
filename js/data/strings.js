@@ -1597,3 +1597,10 @@ Object.assign(S, {   // Coach chat spec (owner, 1 Dec 2026): one Coach, dated ch
   chRecovery: ['Muscle Recovery', 'Αποκατάσταση Μυών'], chWorkout: ['Last Workout: {n}', 'Τελευταία Προπόνηση: {n}'],
   chatBackupHint: ['Coach chats are in the backup too. On iPhone, Safari can clear this app\'s data after 7 days without use if it isn\'t added to the Home Screen, so download a backup now and then.', 'Οι συζητήσεις με τον Coach μπαίνουν κι αυτές στο αντίγραφο. Στο iPhone, το Safari μπορεί να σβήσει τα δεδομένα της εφαρμογής μετά από 7 μέρες χωρίς χρήση, αν δεν έχει προστεθεί στην Οθόνη Αφετηρίας, οπότε κατέβαζε αντίγραφο πού και πού.'],
 });
+Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and pies in the chat (js/athlete/charts.js)
+  chBody: ['Recovery Map', 'Χάρτης Αποκατάστασης'], chMuscles: ['Muscles: {n}', 'Μύες: {n}'], chMain: ['Main', 'Κύριος'], chAlso: ['Also Works', 'Δουλεύει Επίσης'],
+  chForm: ['Form: {n}', 'Τεχνική: {n}'], chAttach: ['{a} · {n}', '{a} · {n}'], chAttFits: ['Also fits: {x}', 'Ταιριάζει επίσης: {x}'],
+  chMacroPie: ['Macro Split Today', 'Κατανομή Μακροθρεπτικών Σήμερα'], chMacroPieN: ['Macro Split, Last {n} Days (Daily Average)', 'Κατανομή Μακροθρεπτικών, {n} Τελευταίες Μέρες (Μέσος Όρος)'],
+  chFoodPie: ['Calories by Food Today', 'Θερμίδες ανά Τρόφιμο Σήμερα'], chFoodPieN: ['Calories by Food, Last {n} Days', 'Θερμίδες ανά Τρόφιμο, {n} Τελευταίες Μέρες'], chOther: ['Other', 'Άλλα'],
+  coachExInfo: ['Exercise Info', 'Πληροφορίες Άσκησης'], coachWatchForm: ['Watch Form', 'Δες την Τεχνική'],
+});
