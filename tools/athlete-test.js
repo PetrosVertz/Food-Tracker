@@ -440,6 +440,20 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(/What worked with this user[^.]*addShopping: applied 2[^.]*setTargets: applied 0, discarded 1/.test(sh) && sh === B.Supervisor.context('gym', 'gym'), 'what worked: both coaches see which kinds of suggestion this user applies or discards');
   }
 
+  {
+    // 14. owner 2026-12-01: "legs wrecked" while RECOVERY+ says ready → a soreness slider card; the rating (after Apply) adjusts RECOVERY+ (bounded)
+    const A = boot(), X = A.AthleteActions, ch = { update(c, p) { Object.assign(c, p); } };
+    const r = X.propose([{ id: 'reportSoreness', args: { group: 'legs' }, why: 'RECOVERY+ says ready, you say wrecked' }, { id: 'reportSoreness', args: { group: 'elbows' } }], 'gym');
+    const cd = r.cards[0];
+    check(r.cards.length === 1 && r.refused === 1 && /class="strack none"/.test(cd.body) && (cd.body.match(/data-sv=/g) || []).length === 11 && cd.actions[1].off(), 'soreness: a card with a 0-10 slider; Apply stays disabled until a value is chosen; unknown muscle refused');
+    check(X.soreSet(cd, 8) && /data-sv="8">/.test(cd.body) && /class="sn at" data-sv="8"/.test(cd.body) && !cd.actions[1].off() && !A.AthleteMemory.list().some(x => x.kind === 'reported'), 'soreness: sliding to 8 marks it; nothing saved before Apply');
+    cd.actions[1].run(cd, ch); const m = A.AthleteMemory.list().find(x => x.kind === 'reported');
+    check(m && m.score === 8 && m.group === 'legs' && m.until > Date.now() && cd.done === 'actDone' && typeof cd.undo === 'function', 'soreness: Apply keeps the rating (group, score 8, dated, short-lived) with Undo');
+    check(!X.soreSet(cd, 2), 'soreness: a finished card cannot be changed');
+    cd.undo(); check(!A.AthleteMemory.list().some(x => x.kind === 'reported'), 'soreness: Undo removes the rating');
+    check(/reportSoreness/.test(X.list('gym')) && /reportSoreness/.test(X.list('food')), 'soreness: both coaches can offer it');
+  }
+
   // ---------------------------------------------------------------- 8. provider: a specialist's model goes first, switching providers
   {
     const c = { console: { warn() {} }, settings: { model: 'gemini-default' }, DEFAULT_MODEL: 'gemini-x', t: k => k, Store: { load: () => null, save() {} }, fetchT: async () => { throw new Error('offline'); }, Date, Math, Promise, setTimeout, clearTimeout, JSON, Object, Array, Set, Error };

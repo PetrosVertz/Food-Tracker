@@ -98,6 +98,14 @@ const AthleteActions = (() => {
       return { title: T('actSaveWk', { n: tp.name }), sub: names, body: typeof gcRecCheck === 'function' ? gcRecCheck(tp.exercises) : '', apply(){ const TP = g('tpls'); if(!TP) return null; const x = { ...JSON.parse(JSON.stringify(tp)), id: g('uid')() }; TP.push(x);
         if(g('saveG')('tpl') === false){ TP.splice(TP.indexOf(x), 1); return null; } redraw();
         return () => { const k = TP.indexOf(x); if(k > -1){ TP.splice(k, 1); g('saveG')('tpl'); redraw(); } }; } }; } },
+    reportSoreness: { coach: 'both', desc: 'when the user says a muscle feels different from what RECOVERY+ shows (e.g. "legs still wrecked" while it says ready, or fresh while it says recovering), offer a soreness slider card {group: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves|legs}; their rating adjusts the RECOVERY+ estimate for 1-2 days (bounded)', check(a){
+      const G = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves', 'legs'], grp = nm(a.group).replace(/\s+/g, '_'); if(!G.includes(grp)) return { error: 'entry' };
+      if(typeof AthleteMemory === 'undefined') return { error: 'bad' };
+      const name = grp === 'legs' ? T('soreLegs') : (typeof ML === 'function' ? ML(grp) : grp), st = { v: null };
+      return { title: T('soreTitle', { g: name }), sub: T('soreSub'), sore: st, body: soreHtml(null), off: () => st.v == null, apply(){ if(st.v == null) return null;
+        const r = AthleteMemory.accept([{ kind: 'reported', topic: 'gym', key: 'feel:' + grp, text: T('soreText', { g: name, n: st.v }), days: 2, replace: true, score: st.v, group: grp }], 'gym', {});
+        if(!r.added.length) return null; redraw();
+        return () => { r.added.forEach(x => AthleteMemory.remove(x.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped); redraw(); }; } }; } },
     markHealed: { coach: 'gym', desc: 'clear a muscle problem mark because the user says it is better {muscle}', check(a){
       const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q))); if(!f) return { error: 'entry' };
       return { title: T('actHealed', { n: f.head || f.group }), sub: T('actHealedSub'), apply(){ const L = g('injFlags'), i = L.indexOf(f); if(i < 0) return null; L.splice(i, 1); g('injSave')(); redraw();
@@ -113,13 +121,17 @@ const AthleteActions = (() => {
       return { title: T('actStyleReset', { c: T(coach === 'gym' ? 'coachGym' : 'coachFood') }), sub: '', apply(){ const was = Persona.styles()[coach]; if(!Persona.pick(coach, null)) return null; return () => { Persona.pick(coach, was); }; } }; } },
   };
 
-  // a generic Discard / Apply card. spec: { title, sub, body, why, apply() → undo | null, onDone(result) }
+  // the soreness slider (0-10) inside a reportSoreness card; coach.js moves it with the shared drag helper and calls soreSet()
+  function soreHtml(v){ return `<div class="sorebox"><div class="strack${v == null ? ' none' : ''}" style="--sv:${v == null ? 0 : v}" role="slider" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v == null ? '' : v}" aria-label="${T('soreAria')}"><span class="sknob"></span>`
+    + Array.from({ length: 11 }, (_, i) => `<button type="button" class="sn${v === i ? ' at' : ''}" data-sv="${i}">${i}</button>`).join('') + `</div><div class="sends"><small>${T('soreLo')}</small><small>${T('soreHi')}</small></div></div>`; }
+  function soreSet(cd, v){ if(!cd || !cd.sore || cd.done) return false; cd.sore.v = Math.max(0, Math.min(10, Math.round(v))); cd.body = soreHtml(cd.sore.v) + (cd._why || ''); return true; }
+  // a generic Discard / Apply card. spec: { title, sub, body, why, apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
   function card(spec){
     const why = spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '';
-    return { cls: 'actcard', title: spec.title, sub: spec.sub || '', tag: T('actProposed'), body: (spec.body || '') + why,
+    return { cls: 'actcard', title: spec.title, sub: spec.sub || '', tag: T('actProposed'), body: (spec.body || '') + why, _why: why, ...(spec.sore ? { sore: spec.sore } : {}),
       actions: [
         { label: T('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: T('actDiscarded') }); if(spec.onDone) spec.onDone('discard'); } },
-        { label: T('actApply'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; let u = null; try{ u = spec.apply(); }catch(e){ console.warn('action', e); }
+        { label: T('actApply'), primary: true, pill: true, ...(spec.off ? { off: spec.off } : {}), run(cd, ch){ if(cd.done) return; let u = null; try{ u = spec.apply(); }catch(e){ console.warn('action', e); }
           if(!u){ ch.update(cd, { done: T('actStale') }); return; } ch.update(cd, { done: T('actDone'), undo: u }); if(spec.onDone) spec.onDone('apply'); } } ] };
   }
   // the AI's proposals → cards (checked first). coach: 'food' | 'gym'. → { cards, refused: n }
@@ -133,5 +145,5 @@ const AthleteActions = (() => {
     return { cards, refused };
   }
   const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');
-  return { card, propose, list, ids: () => Object.keys(A), _A: A };
+  return { card, propose, list, soreSet, ids: () => Object.keys(A), _A: A };
 })();

@@ -184,6 +184,27 @@ const RecoveryCore = (() => {
         heads: not, all: hs, range: heads[worst].range }; });
     return out;
   }
+  // ---------------------------------------------------------------- what the user reported (Coaches 2.0, owner 2026-12-01)
+  // reports: [{ group (one of the 10), score 0-10 (the coach card's soreness slider), at (ms) }]. A BOUNDED input next to the estimate, never a
+  // replacement: the newest rating per group counts; 6-10 ("still sore") keeps that group's known heads recovering for at most (score-4)×6 h
+  // from the rating (≤ 36 h), counted for 48 h; 0-3 ("fresh") shortens hours left by at most half, counted for 24 h; 4-5 changes nothing.
+  // Unknown heads stay unknown. Returns a copy (tr is not changed); reasons say 'user_reported_sore' / 'user_reported_fresh'.
+  function applyReports(tr, reports, now){
+    now = isNum(now) ? now : Date.now(); const latest = {};
+    (Array.isArray(reports) ? reports : []).forEach(r => { if(!r || !GROUPS10.includes(r.group) || !isNum(+r.score) || !isNum(r.at) || r.at > now + 6e4) return;
+      const sc = Math.max(0, Math.min(10, Math.round(+r.score))), age = (now - r.at) / 36e5; if(age > 48 || (sc <= 3 && age > 24)) return;
+      if(!latest[r.group] || r.at > latest[r.group].at) latest[r.group] = { score: sc, at: r.at, age }; });
+    const used = Object.entries(latest).filter(([, r]) => r.score >= 6 || r.score <= 3); if(!used.length) return tr;
+    const heads = { ...tr.heads };
+    used.forEach(([g, r]) => HEADS21.filter(h => GROUP[h] === g).forEach(h => { const v = heads[h]; if(!v || v.state === 'unknown') return;
+      let hours = v.hours, why = '';
+      if(r.score >= 6){ const tgt = Math.min(36, (r.score - 4) * 6) - r.age; if(tgt > hours){ hours = Math.ceil(tgt); why = 'user_reported_sore'; } }
+      else if(hours > 0){ hours = Math.ceil(hours * (.5 + r.score / 6 * .5)); why = 'user_reported_fresh'; }
+      if(!why) return;
+      heads[h] = { ...v, hours, state: stateOfH(hours), readyAt: now + hours * 36e5, reasons: [...v.reasons.filter(x => x !== 'recovered_since_last_workout' && x !== 'not_trained_recently'), why],
+        range: hours > 0 ? [Math.max(1, Math.round(hours * .75)), Math.round(hours * 1.25)] : [0, 0], source: 'estimated+reported' }; }));
+    return { ...tr, heads, groups: groupsOf(heads), reported: used.map(([g, r]) => ({ group: g, score: r.score, at: r.at })) };
+  }
   // head state at a future time (no new workouts assumed): hours left shrink with the clock
   function stateAt(tr, h, t){ const v = tr.heads[h]; if(!v || v.state === 'unknown') return { state: 'unknown', hours: null };
     const hrs = Math.max(0, Math.ceil((v.readyAt - t) / 36e5 - 1e-6)); return { state: stateOfH(hrs), hours: hrs }; }
@@ -350,7 +371,7 @@ const RecoveryCore = (() => {
       groups, muscleHeads: head,
       readiness: { level: readiness.assessment === 'caution' ? 'reduced' : readiness.assessment === 'ready' ? 'normal' : 'unknown', conf: readiness.confidence, why: readiness.reasons.join(', ') },
       overall: { assessment: readiness.assessment, confidence: readiness.confidence, reasons: readiness.reasons.slice() },
-      provenance: { observedWorkouts: tr.evidence.sessionsTotal > 0, selfReportAvailable: false, optionalSleepAvailable: !!(sleep && sleep.observedNights) },
+      provenance: { observedWorkouts: tr.evidence.sessionsTotal > 0, selfReportAvailable: !!(tr.reported && tr.reported.length), optionalSleepAvailable: !!(sleep && sleep.observedNights) },
       support: { evaluatedAt: new Date(now).toISOString(), overallReadinessReasons: readiness.reasons.slice(), cautionScope: readiness.cautionScope } };
     if(next && plan) s.nextWorkout = { workoutId: plan.id || '', scheduledAt: new Date(plan.at).toISOString(), assessment: next.assessment, limitingMuscles: next.limiting.slice(), suggestionCodes: next.suggestionCodes.slice() };
     if(acute && Object.keys(acute).length) s.activeSession = { acuteFatigueByHead: acute, kind: 'estimated' };
@@ -367,7 +388,7 @@ const RecoveryCore = (() => {
     return s;
   }
   return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, calibrate, trainingRecovery, stateAt, acuteFatigue,
-    evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
+    applyReports, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
 // ================================================================ app adapter (reads the app's globals; nothing here writes saved data)
@@ -421,8 +442,12 @@ const RecoveryPlus = (() => {
     return derive(cache.base, now);
   }
   // time-dependent part: cheap, recomputed on every read
+  // Coaches 2.0: soreness ratings the user gave on a coach's slider card (AthleteMemory kind 'reported' with group + score), read on every
+  // derive so a new rating shows at once. 'legs' = quads, hamstrings and glutes.
+  function reportsNow(){ try{ if(typeof AthleteMemory === 'undefined' || !AthleteMemory.all) return [];
+    return AthleteMemory.all().filter(x => x.kind === 'reported' && x.group && isFinite(+x.score)).flatMap(x => (x.group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [x.group]).map(g => ({ group: g, score: +x.score, at: x.at }))); }catch(e){ return []; } }
   function derive(b, now){
-    const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, ex: exFn, loadOf: loadFn, now, attMu: attMuFn });
+    const tr0 = C.trainingRecovery({ idx: b.idx, calib: b.calib, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), reps = reportsNow(), tr = reps.length ? C.applyReports(tr0, reps, now) : tr0;
     const nextA = b.next ? C.assessWorkout(tr, b.next, exFn) : null;
     const readiness = C.buildOverallReadiness(tr, b.sleep, b.nutr, nextA);
     const act = typeof active !== 'undefined' && active ? C.acuteFatigue({ active, ex: exFn, now, attMu: attMuFn }) : {};

@@ -1885,3 +1885,11 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 .ldpills{display:flex;gap:10px}
 .ldpill{flex:1 1 0;min-height:48px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-weight:var(--w-bold);cursor:pointer}
 .ldpill.on{background:var(--t-accent);color:var(--t-on);border-color:transparent}
+/* Coaches 2.0: the soreness slider on a coach card (0-10); the knob follows the finger 1:1 (transform only), the transition settles it */
+.sorebox{margin:4px 0 10px}
+.strack{position:relative;display:grid;grid-template-columns:repeat(11,1fr);height:36px;border-radius:999px;background:var(--t-sel);touch-action:none;cursor:grab}
+.strack .sknob{position:absolute;top:2px;left:0;width:calc(100% / 11);height:32px;border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--sv) * 100%));transition:transform .22s cubic-bezier(.3,1.3,.6,1);pointer-events:none}
+.strack.none .sknob{opacity:0} .strack.live .sknob{opacity:1} .strack.drag .sknob{transition:none}
+.strack .sn{position:relative;z-index:1;border:0;background:none;color:var(--t-text);font:inherit;font-size:13px;font-weight:var(--w-bold);cursor:pointer;font-variant-numeric:tabular-nums}
+.strack .sn.at{color:var(--t-on)}
+.sorebox .sends{display:flex;justify-content:space-between;margin-top:4px;color:var(--t-muted)}

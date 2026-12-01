@@ -29,3 +29,7 @@ Copied unchanged from the owner's planning chat with Claude on 2026-12-01. Never
 > hello So I will go to sleep now. You have about 80% of usage for the 5-hour limit, and 20% of my weekly limit on all models. 20. Do your thing. Split this update into parts and make a part, finish it, check it, and then move on to the next one. But basically have like you finish one part, you move to the next. You finish the next part, you move to the next without asking me. You will not speak to me now. We will speak in the morning when I wake up. So you do your work and you give me a finalized merge with everything if you have finished. And if you haven't finished, I know you cannot see the usage, but maybe at some point, if you deem it needed, have a merge pull request done in the meantime, like when you think you're close to finishing off all my tokens.
 
 > Also, my 5-hour limit resets at 6:50 a.m. So if you reach that and you haven't reached the weekly one, you will continue at 6:50 a.m. with the work.
+
+## 2026-12-01 (morning, after the build)
+
+> Well if the user implies the legs are wrecked 3 even though the estimate says otherwise he can get a card with a soreness slider to give info to the ai so it can change the recovery+ estimate

@@ -179,6 +179,20 @@ Return ONLY JSON: {"reply": string}`, img);
       const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } });
   }
 
+  // Coaches 2.0: the soreness slider on a reportSoreness card — tap a number, or slide the knob with the shared drag helper (1:1, transform only;
+  // the CSS transition settles it on the nearest number when let go)
+  const cardById = cid => { const c = cur && CH[cur]; if(!c) return null; for(const m of c.msgs) for(const x of (m.cards || [])) if(x.cid === cid) return x; return null; };
+  let SORE = null;
+  function soreWire(){ const list = $('coachList'); if(!list || typeof AthleteActions === 'undefined') return;
+    list.addEventListener('click', e => { const b = e.target.closest('.strack [data-sv]'); if(!b) return; const cd = cardById(b.closest('.ccard').dataset.cid);
+      if(AthleteActions.soreSet(cd, +b.dataset.sv)){ Phone.haptic(); draw(); } });
+    dragger(list, { axis: 'x', slop: 4, item: e => { const tk = e.target.closest('.strack'); return tk && !tk.closest('.ccard.done') ? tk : null; },
+      start: st => { const tk = st.it, r = tk.getBoundingClientRect(), k = tk.querySelector('.sknob'), kr = k.getBoundingClientRect(); SORE = { tk, k, l: r.left, w: r.width, k0: kr.left - r.left, n: -1, cid: tk.closest('.ccard').dataset.cid }; tk.classList.add('drag', 'live'); },
+      move: st => { const d = SORE; if(!d) return; const kw = d.w / 11, px = Math.max(0, Math.min(d.w - kw, d.k0 + st.dx)); d.k.style.transform = `translateX(${px}px)`;
+        const n = Math.max(0, Math.min(10, Math.floor((px + kw / 2) / kw))); if(n !== d.n){ d.n = n; d.tk.querySelectorAll('.sn').forEach(b => b.classList.toggle('at', +b.dataset.sv === n)); Phone.vibrate(5); } },
+      end: () => { const d = SORE; SORE = null; if(!d) return; d.tk.classList.remove('drag'); if(d.n >= 0 && AthleteActions.soreSet(cardById(d.cid), d.n)) draw(); } });
+  }
+
   // Coaches 2.0 step 6: a check-in from AthleteCheckins, as a card: "Ask" sends its question to the coach (a normal message, so a user action),
   // Dismiss never shows that one again. A chart from the app's records may come with it.
   function checkin(id){
@@ -387,6 +401,7 @@ Return ONLY JSON: {"reply": string}`, img);
     $('coachIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){ e.preventDefault(); send(); } });
     $('coachIn').addEventListener('input', grow);
     $('coachList').addEventListener('scroll', e => { const l = e.target, c = cur && CH[cur]; if(!c || !$('ovCoach').classList.contains('open')) return; c.sy = l.scrollTop; c.end = l.scrollHeight - l.scrollTop - l.clientHeight < 80; }, { passive: true });   // remembered for the next open
+    soreWire();
     $('coachCam').innerHTML = svgIcon('camera', 24, 2);
     $('coachCam').addEventListener('click', () => { $('coachFile').value = ''; $('coachFile').click(); });
     $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return;

@@ -226,5 +226,26 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const af = C.acuteFatigue({ active: { exercises: [{ exId: 'row', att: 'wide', sets: [set({ at: NOW - 6e4 })] }] }, ex, now: NOW, attMu }), a0 = C.acuteFatigue({ active: { exercises: [{ exId: 'row', sets: [set({ at: NOW - 6e4 })] }] }, ex, now: NOW });
   ok((af.upper_back || 0) > (a0.upper_back || 0), 'the live workout\'s short-term fatigue uses the same split'); }
 
+// Coaches 2.0 (owner, 2026-12-01): a soreness rating the user gave on a coach's slider card is a BOUNDED input next to the estimate
+{ const legs = [ses('l1', 70, [['squat', sets(4)]])], t = TR(legs), q0 = t.heads.quads;
+  ok(typeof C.applyReports === 'function', 'reports: RecoveryCore.applyReports exists');
+  const r8 = C.applyReports(t, [{ group: 'quads', score: 8, at: NOW - 2 * H }], NOW), q8 = r8.heads.quads;
+  ok(q0.state === 'ready' && q8.state !== 'ready' && q8.hours === 22 && q8.reasons.includes('user_reported_sore') && r8.groups.quads.state !== 'ready', 'reports: "legs still wrecked" (8/10, 2 h ago) on quads the estimate calls ready → still recovering ~22 h (capped at (8-4)×6 h from the report)');
+  ok(t.heads.quads.state === 'ready' && t.groups.quads.state === 'ready', 'reports: the original estimate object is not changed (the report is applied on a copy)');
+  const old = C.applyReports(t, [{ group: 'quads', score: 10, at: NOW - 50 * H }], NOW);
+  ok(old.heads.quads.state === 'ready', 'reports: a rating older than 48 h no longer counts');
+  const mid = C.applyReports(t, [{ group: 'quads', score: 5, at: NOW - H }], NOW);
+  ok(JSON.stringify(mid.heads.quads) === JSON.stringify(t.heads.quads), 'reports: 4–5 / 10 agrees with "about as expected": nothing changes');
+  const fresh = TR([ses('b1', 10, [['bench', sets(5)]])]), f0 = fresh.heads.chest_mid.hours, f1 = C.applyReports(fresh, [{ group: 'chest', score: 0, at: NOW - H }], NOW).heads.chest_mid;
+  ok(f0 > 0 && f1.hours === Math.ceil(f0 * .5) && f1.reasons.includes('user_reported_fresh'), 'reports: "feels completely fresh" (0/10) shortens the hours left by at most half');
+  const lo = C.applyReports(fresh, [{ group: 'chest', score: 2, at: NOW - 30 * H }], NOW).heads.chest_mid;
+  ok(lo.hours === f0, 'reports: a "fresh" rating counts for 24 h only');
+  const unk = C.applyReports(TR([]), [{ group: 'quads', score: 9, at: NOW }], NOW);
+  ok(unk.heads.quads.state === 'unknown', 'reports: never turns unknown (no history) into a number');
+  const two = C.applyReports(t, [{ group: 'quads', score: 9, at: NOW - 10 * H }, { group: 'quads', score: 4, at: NOW - H }], NOW);
+  ok(two.heads.quads.state === 'ready', 'reports: the newest rating for a group wins');
+  const big = C.applyReports(t, [{ group: 'quads', score: 99, at: NOW }, { group: 'nope', score: 9, at: NOW }, null], NOW);
+  ok(big.heads.quads.hours <= 36, 'reports: odd values are clamped (at most 36 h added) and unknown groups are ignored'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);

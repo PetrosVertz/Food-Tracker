@@ -141,7 +141,8 @@ const AthleteMemory = (() => {
         out.dropped.push(...m.items.splice(i, 1)); }
       const days = Math.max(1, Math.min(60, Math.round(+r.days) || (kind === 'reported' ? 3 : 7)));
       const it = { id: Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7), kind, topic, key, text, src: 'ai', sp: String(sp || '').slice(0, 12), at: now, day: dayOf(now),
-        mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1, until: kind === 'context' || kind === 'reported' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}) };
+        mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1,
+        ...(kind === 'reported' && isFinite(+r.score) && /^[a-z_]{2,20}$/.test(r.group || '') ? { score: Math.max(0, Math.min(10, Math.round(+r.score))), group: r.group } : {}), until: kind === 'context' || kind === 'reported' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}) };
       m.items.push(it); out.added.push(it);
     });
     if(out.added.length || out.dropped.length || out.closed.length){ trim(m); save(); }

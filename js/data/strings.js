@@ -1573,3 +1573,9 @@ Object.assign(S, {   // Coaches 2.0 step 6: check-ins (the coach speaks first, a
   ciWeekGym: ['New week: here is last week\'s training.', 'Νέα εβδομάδα: αυτή ήταν η προπόνηση της προηγούμενης.'], ciWeekGymAsk: ['Give me my weekly training review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση προπόνησης.'],
   actSaveWk: ['Save Workout: {n}', 'Αποθήκευση Προπόνησης: {n}'],
 });
+Object.assign(S, {   // Coaches 2.0 (owner, 2026-12-01): the soreness slider card — the rating adjusts RECOVERY+ for 1-2 days
+  soreTitle: ['How Sore Are Your {g}?', 'Πόσο Πιασμένοι Είναι: {g};'], soreSub: ['Slide to rate it; RECOVERY+ adjusts its estimate for the next day or two.', 'Σύρε για να το βαθμολογήσεις· το RECOVERY+ προσαρμόζει την εκτίμησή του για τη μέρα ή δύο που έρχονται.'],
+  soreLegs: ['Legs', 'Πόδια'], soreText: ['{g}: soreness {n}/10', '{g}: πιάσιμο {n}/10'], soreAria: ['Soreness from 0 to 10', 'Πιάσιμο από 0 έως 10'],
+  recDYouSore: ['You rated it sore, so it is kept recovering a little longer', 'Το βαθμολόγησες πιασμένο, οπότε μένει λίγο ακόμα σε αποκατάσταση'], recDYouFresh: ['You rated it fresh, so the wait is shorter', 'Το βαθμολόγησες φρέσκο, οπότε η αναμονή είναι μικρότερη'],
+  soreLo: ['Fresh', 'Φρέσκος'], soreHi: ['Wrecked', 'Διαλυμένος'],
+});

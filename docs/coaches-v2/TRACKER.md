@@ -24,7 +24,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 - **Stop conditions:** an old backup would not import; a saved record would be lost in the v1 → v2 memory upgrade.
 
 ## Open questions for Petros
-- **Should what you say you feel change the recovery numbers?** Today "legs still wrecked" is remembered for 3 days and both coaches see it next to RECOVERY+'s estimate, but the estimate itself doesn't move. The plan allowed it as a small, capped nudge to your personal recovery speed. It's built to be added safely, but it would change RECOVERY+'s numbers, so it waits for your yes.
+- ~~Should what you say you feel change the recovery numbers?~~ Answered by the owner (2026-12-01 morning, OWNER_NOTES): yes, through a soreness slider card. Built, see below.
 
 ## Step 1 · notes
 - Prompt size: the shared sheet budget is 6,000 letters (was 1,500); a Gym Coach bench question is ~9,200 letters before the tool list (was < 7,000) and the exercise list (~6,000 letters) now comes only through the `exerciseList` tool. The tool / memory / hand-off instructions add ~3,000 letters. Overall ~1.7× the old Gym Coach request, inside the owner's 2–3×.
@@ -59,3 +59,8 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 ## Final check (end of the build session)
 - `check.js --boot --strict` after step 6: everything passes except `tpl-del-e2e` once, which passes when run alone and passed in the two earlier full runs (timing flake, files it covers were not touched). `foodqty-e2e` flaked the same way once earlier.
 - Status: steps 0–6 built on one branch, one pull request for review.
+
+## Owner follow-up (2026-12-01 morning): the soreness slider
+- When the user says a muscle feels different from what RECOVERY+ shows, either coach can offer a `reportSoreness` card: a 0-10 slider (tap a number or slide the knob with the shared drag helper), Discard / Apply; Apply is disabled until a value is chosen.
+- Apply keeps the rating as a dated `reported` memory (group + score, 2 days, in backups). RECOVERY+ reads it on every estimate (`RecoveryCore.applyReports`, bounded): 6-10 keeps that group recovering for at most (score-4)×6 h from the rating (≤ 36 h), counted 48 h; 0-3 shortens the hours left by at most half, counted 24 h; 4-5 changes nothing; unknown stays unknown. The recovery detail says "You rated it sore / fresh". Undo puts RECOVERY+ back.
+- Tests: recovery-test +10 (written first), athlete-test +6, new soreness-e2e (real drag in the browser) ✓.
