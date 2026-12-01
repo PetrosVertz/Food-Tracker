@@ -567,6 +567,9 @@ catch (e) { fail('recovery+: tools/recovery-test.js\n' + String(e.stdout || '').
 // Athlete OS (js/athlete/*): events from saves, state, context budget + permissions, memory rules, supervisor (tools/athlete-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/athlete-test.js')], { stdio: 'pipe' }).toString(); ok('athlete os: ' + (out.match(/^ok /gm) || []).length + ' event / state / context / memory / supervisor checks pass (tools/athlete-test.js)'); }
 catch (e) { fail('athlete os: tools/athlete-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Coach chat keywords (owner spec, 1 Dec 2026): the 44 terms and the matcher (tools/coach-kw-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/coach-kw-test.js')], { stdio: 'pipe' }).toString(); ok('coach keywords: ' + (out.match(/^ok /gm) || []).length + ' list / matcher checks pass (tools/coach-kw-test.js)'); }
+catch (e) { fail('coach keywords: tools/coach-kw-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 
 // Offline + update rules of sw.js (V3 hardening): errors never replace the offline copy, only app files cached, other sites untouched (tools/sw-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/sw-test.js')], { stdio: 'pipe' }).toString(); ok('service worker: ' + (out.match(/^ok /gm) || []).length + ' offline / update checks pass (tools/sw-test.js)'); }
@@ -673,6 +676,7 @@ const E2E = [
   { f: 'tools/tpl-del-e2e.js', ok: 'workout QR + template delete e2e', fail: 'workout QR + template delete e2e', strict: false, t: 240000 },
   { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-editor-e2e.js', ok: 'workout template editor e2e', fail: 'workout template editor e2e', strict: false, t: 240000 },
+  { f: 'tools/coach-chat-e2e.js', ok: 'Coach chat e2e (date, calendar, keywords, retry, copy)', fail: 'Coach chat e2e', strict: true, t: 240000 },
   { f: 'tools/coach-dock-e2e.js', ok: 'coach docking e2e', fail: 'coach docking e2e', strict: false, t: 240000 },
   { f: 'tools/set-memory-e2e.js', ok: 'set memory e2e', fail: 'set memory e2e', strict: false, t: 240000 },
   { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },

@@ -452,7 +452,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     check(c.GymIntel.intentOf('how do I do a dead hang') !== 'recovery', 'slang words do not hijack other questions ("dead hang" is not fatigue)');
     const ch = { id: 'gymlive', transcript: () => 'User: why are my back shoulders cooked?', history: () => [{ who: 'me', text: 'why are my back shoulders cooked?' }] };
     const P = c.gcPrompt(ch, null, 'why are my back shoulders cooked?');
-    check(/analyst/.test(P) && /gym humour/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: the Gym Coach's own personality (Coaches 2.0: analyst, gym humour), slang and conversation rules (${P.length} letters)`);
+    check(/You are Coach/.test(P) && /humour/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: Coach's personality (one Coach, humour), slang and conversation rules (${P.length} letters)`);
   }
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

@@ -235,10 +235,10 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
   }
   // ---------------------------------------------------------------- 9. persona: one personality, shared settings, no extra AI calls
   {
-    // Coaches 2.0 step 4 (D17 supersedes the 2026-11-30 one-personality decision): two distinct personalities; styles are tone only, checked, quoted
+    // Coach chat spec (D21, 1 Dec 2026, supersedes the two voices of D17): one Coach in both sections; styles are tone only, checked, quoted
     const A = boot({ settings: { geminiKey: 'k', coach: { base: 'motivator', humor: 'playful', len: 'detailed', custom: 'Be blunt.' } } }), P = A.Persona, B0 = boot();
     const ids = ['chef', 'gym', 'gymlive', 'fridge'], vs = ids.map(id => P.voice(id));
-    check(/Food Coach/.test(vs[0]) && /foodie/.test(vs[0]) && /Gym Coach/.test(vs[1]) && /analyst/.test(vs[1]) && vs[0] !== vs[1] && vs[1] === vs[2] && /Fridge AI/.test(vs[3]), 'persona: two distinct personalities (Food Coach foodie, Gym Coach analyst); every Gym Coach window sounds the same');
+    check(/You are Coach/.test(vs[0]) && /You are Coach/.test(vs[1]) && vs[0].split('In this section')[0] === vs[1].split('In this section')[0] && /section \(food\)/.test(vs[0]) && /section \(gym\)/.test(vs[1]) && /"- "/.test(vs[0]) && /\*\*bold\*\*/.test(vs[1]) && vs[1] === vs[2] && /Fridge AI/.test(vs[3]), 'persona: one Coach in both sections (one shared prompt + formatting rules, only the section focus differs); every gym window sounds the same');
     check(vs.every(v => /no emojis/.test(v) && !/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(v)) && /none at all when they are frustrated, hurting/.test(vs[0]) && /more detailed analysis, give it every time/.test(vs[1]), 'persona: humour matches the mood (none when frustrated, hurt or on health); the Gym Coach keeps detailed analysis once asked');
     check(/unknown, not zero/.test(vs[0]) && /calorie deficit/.test(vs[1]) && /never assume others/.test(vs[3]) && /real pain or injury is never brushed off/.test(vs[1]), 'persona: missing logs are unknown; pain is never brushed off; Fridge AI never assumes unlisted food');
     check(vs[0] === B0.Persona.voice('chef') && !/Be blunt/.test(vs.join('')) && P.words(60) === 60 && A.c.settings.coach.custom === 'Be blunt.', 'persona: the old saved personality settings are ignored and never rewritten');

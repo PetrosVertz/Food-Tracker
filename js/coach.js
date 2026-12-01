@@ -29,6 +29,11 @@
 //   chat.ask(prompt, img, o)  the AI call for this chat (gemini, quiet: the chat shows its own thinking dots, AI.dots; Back cancels nothing)
 //   chat.transcript()         the last few messages as plain lines, to put in a prompt (kept short to save AI use)
 //   chat.history()            the same as a list: [{ who: 'me' | 'bot', text }]
+// Coach chat spec (owner, 1 Dec 2026): one character, "Coach" (chef's hat in food, sweatband in gym); the entry point is "My Coach"; replies carry a
+// faint COACH label with his face (first of back-to-back replies only), are formatted (paragraphs, "- " bullets, numbered lines, **bold**) and appear
+// word by word; up to 4 keywords (js/data/coach-kw.js) are coloured and a tap asks Coach in the chat (answers cached per keyword + language in
+// Store.big 'kw:<lang>:<id>', this device only); quick-reply chips above the box; long-press a message to copy; a failed answer gets Retry.
+// The title is the chat's date: tap it for the calendar of chats (dots on days with a chat); an old day opens read-only with "Back to Today".
 // A card: { title, sub, tag, tagKind, cls (extra class for its look), body (html), dim (greyed until added), actions: [{ label, primary, off(), run(card, chat) }], done (text once handled), undo() }
 //   off()  Food Coach 2.0: true → that button is shown disabled (e.g. Add while a row has no food)
 const Coach = (() => {
@@ -39,7 +44,7 @@ const Coach = (() => {
   const rmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const kindOf = id => (CFG[id] && CFG[id].kind) || (/^gym/.test(id) ? 'gym' : 'chef');
   const cfg = id => CFG[id] || {};
-  const title = id => val(cfg(id).title) || t(kindOf(id) === 'gym' ? 'coachGym' : 'coachFood');
+  const title = id => val(cfg(id).title) || t('coachMy');   // Coach chat spec: one Coach, "My Coach" everywhere he is opened from
   const firstMsg = id => val(cfg(id).first) || t(kindOf(id) === 'gym' ? 'coachGymHi' : 'coachFoodHi');
   // cfg.share: windows that are only different doors to ONE conversation (Gym Coach: Create a Workout, Start a Workout, the live workout): they get the same chat
   // object (messages, memory, answers); each keeps its own opening message, chips and bubble
@@ -53,7 +58,7 @@ const Coach = (() => {
     const push = m => { if(by) m.by = by; c.msgs.push(m); draw(); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
     return {
       id: sid,
-      say: text => { push({ who: 'bot', text: String(text || '') }); },
+      say: (text, o) => { const m = push({ who: 'bot', text: String(text || ''), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}) }); stream(c, m); },
       cards: list => { const cs = (list || []).map(x => ({ ...x, cid: uid() })); push({ who: 'bot', cards: cs }); return cs; },
       status: text => { const w = c.work; if(!w) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
       update(card, patch){ Object.assign(card, patch || {}); draw(); keepMsgs(c.id); },
@@ -69,21 +74,21 @@ const Coach = (() => {
   function older(c){ const ms = c.msgs.filter(m => !m.work), old = ms.slice(0, Math.max(0, ms.length - KEEP)).filter(m => m.who === 'me' && m.text).slice(-6);
     return old.length ? `(Earlier in this chat the user said: ${old.map(m => '"' + m.text.replace(/\s+/g, ' ').slice(0, 70) + '"').join('; ')})\n` : ''; }
   // the coach's own persistence (cfg.persist), never for a chat that is still answering
-  function keepMsgs(id){ const c = CH[id]; if(!c) return; const ms = c.msgs.filter(m => !m.work && !m.note);
+  function keepMsgs(id){ const c = CH[id]; if(!c) return; const ms = c.msgs.filter(m => !m.work && !m.note && !m.err);
     if(typeof AthleteChats !== 'undefined') try{ AthleteChats.archive(c.id, ms); }catch(e){ console.warn('chat archive', e); }   // Coaches 2.0: the full chat, kept in the large store
     const p = cfg(id).persist; if(!p) return; try{ p.save(id, ms); }catch(e){ console.warn('coach persist', e); } }
   // Coaches 2.0: a fresh chat each day (2-hour grace after midnight, AthleteChats). The old chat is already in the archive; the coaches can still read it.
   function dayReset(id){ const c = chat(id); if(typeof AthleteChats === 'undefined' || c.busy || !AthleteChats.shouldReset(c.id)) return false;
     c.msgs = []; c.showAll = false; Object.keys(CFG).forEach(k => { if(chat(k) === c){ const p = cfg(k).persist; if(p) try{ p.save(k, null); }catch(e){} } }); return true; }
   function hist(c){
-    return c.msgs.filter(m => !m.work && !m.note).slice(-KEEP).map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
+    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP)   // keyword questions and their general answers are not the conversation.map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
   }
 
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
     const gym = kindOf(ch.id) === 'gym';
     const role = gym ? 'Here you are Gym Coach, in the workout tracker.' : 'Here you are Food Coach, in the food tracker, for someone who lifts weights.';
-    const r = await ch.ask(`${AI.voice(gym ? 'gym' : 'chef')}${role} Answer the user's last message in ${lang === 'el' ? 'Greek' : 'English'}, briefly (at most ${AI.words(120)} words), plain text with no markdown.${AI.dietRules()}${AI.knows(gym ? 'gym' : 'food', ch.id)}
+    const r = await ch.ask(`${AI.voice(gym ? 'gym' : 'chef')}${role} Answer the user's last message in ${lang === 'el' ? 'Greek' : 'English'}, briefly (at most ${AI.words(120)} words), following the formatting rules.${AI.dietRules()}${AI.knows(gym ? 'gym' : 'food', ch.id)}
 Conversation so far:
 ${ch.transcript()}
 ${img ? 'The user also sent the attached photo.' : ''}
@@ -92,7 +97,9 @@ Return ONLY JSON: {"reply": string}`, img);
   }
 
   // ---- drawing ----
-  const face = (k, s) => `<span class="cav" aria-hidden="true">${AI.robot(k, s || 26)}</span>`;
+  const face = (k, s) => `<span class="cav" aria-hidden="true">${AI.robot(k, s || 18)}</span>`;
+  // the faint COACH label with his face, above the first of back-to-back replies (Coach chat spec)
+  const lbl = k => `<div class="clbl">${face(k)}<span>${esc(t('coachLbl'))}</span></div>`;
   function cardHtml(x){
     const tag = x.tag ? ` <span class="ctag ${esc(x.tagKind || '')}">${esc(x.tag)}</span>` : '';
     const acts = x.done ? `<div class="ccdone">${svgIcon('check', 16, 2.6)}<span>${esc(x.done)}</span>${x.undo ? `<button type="button" class="ccundo" data-cundo>${t('undo')}</button>` : ''}</div>`
@@ -100,35 +107,92 @@ Return ONLY JSON: {"reply": string}`, img);
     return `<div class="ccard${x.cls ? ' ' + esc(x.cls) : ''}${x.dim && !x.done ? ' dim' : ''}${x.done ? ' done' : ''}" data-cid="${x.cid}">
       ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.body || ''}${acts}</div>`;
   }
-  function msgHtml(m, prev, k){
-    const by = m.by && kindOf(m.by) !== k ? m.by : null; if(by){ k = kindOf(by); prev = prev && prev.by === m.by ? prev : null; }   // a handed-over answer: that coach's face and name
-    const from = by ? `<small class="cby">${esc(title(by))}</small>` : '';
-    if(m.who === 'me') return `<div class="cmsg me"><div class="cme">${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`;
-    const lead = !prev || prev.who !== 'bot' || (prev.by || null) !== (m.by || null) ? face(k) : '<span class="cav"></span>';
-    if(m.work) return `<div class="cmsg bot"><span class="cav" aria-hidden="true">${AI.robot(k, 26, true)}</span><div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
-    if(m.cards) return `<div class="cmsg bot${by ? ' byother' : ''}">${lead}<div class="ccards">${from}${m.cards.map(cardHtml).join('')}</div></div>`;
-    if(m.note) return `<div class="cmsg bot cnote"><span class="cav"></span><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
-    const st = m.first ? starters(m) : '';
-    return `<div class="cmsg bot${by ? ' byother' : ''}">${lead}<div class="ctext">${from}${esc(m.text)}</div></div>${st}`;
+  // a reply as html: paragraphs, "- " bullets, "1. " numbered lines, **bold**; kw → up to 4 coloured keywords (taps = buttons unless ro, read-only)
+  const KS = '', KM = '', KE = '';
+  function fmtReply(text, kw, ro, skip){   // skip: a keyword id not to colour (the one this answer explains)
+    let s = String(text || '').replace(/[-]/g, '').replace(/\r/g, '');
+    if(kw && typeof CoachKw !== 'undefined') CoachKw.find(s, 5).filter(h => h.id !== skip).slice(0, 4).reverse().forEach(h => { s = s.slice(0, h.start) + KS + h.id + KM + s.slice(h.start, h.end) + KE + s.slice(h.end); });
+    const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '').replace(new RegExp(KS + '([a-z0-9]+)' + KM + '([^' + KE + ']*)' + KE, 'g'), (m, id, w) => {
+      const k = typeof CoachKw !== 'undefined' && CoachKw.byId(id); if(!k) return w;
+      return ro ? `<span class="ckw kw-${k.cat}">${w}</span>` : `<button type="button" class="ckw kw-${k.cat}" data-kw="${id}" aria-label="${esc(t('coachKwA', { x: w }))}">${w}</button>`; });
+    const out = []; let para = [], list = null;
+    const endPara = () => { if(para.length) out.push(`<p>${para.map(inl).join('<br>')}</p>`); para = []; };
+    const endList = () => { if(list) out.push(`<${list.tag}>${list.items.map(x => `<li>${inl(x)}</li>`).join('')}</${list.tag}>`); list = null; };
+    s.split('\n').forEach(line => {
+      const ul = line.match(/^\s*[-•*]\s+(.*)$/), ol = !ul && line.match(/^\s*\d{1,2}[.)]\s+(.*)$/);
+      if(ul || ol){ endPara(); const tag = ul ? 'ul' : 'ol'; if(list && list.tag !== tag) endList(); if(!list) list = { tag, items: [] }; list.items.push((ul || ol)[1]); return; }
+      if(!line.trim()){ endPara(); endList(); return; }
+      endList(); para.push(line.trim()); });
+    endPara(); endList();
+    return out.join('');
   }
-  // 0.7.9.6: the opening message's suggestion chips (cfg.starters), only while nothing has been written yet
-  function starters(m){ const c = cur && CH[cur]; if(!c || c.msgs[c.msgs.length - 1] !== m) return '';   // under the newest opening message, until something is written
-    const l = val(cfg(cur).starters) || []; if(!l.length) return '';
-    return `<div class="cstart">${l.map(s => `<button type="button" class="cschip" data-cst="${esc(s)}">${esc(s)}</button>`).join('')}</div>`; }
+  // replies come in word by word (Reduce Motion: at once); the keywords are coloured once the reply is complete
+  function stream(c, m){
+    if(rmo() || !m.text || cur !== c.id && !(cur && chat(cur) === c)) return;
+    const parts = m.text.split(/(\s+)/); if(parts.length < 6) return;
+    m.sw = 0; const step = Math.max(2, Math.ceil(parts.length / 120)) * 2;   // long replies go a little faster (about 2 s at most)
+    const el = () => document.querySelector(`#coachList [data-mk="${m.mk}"]`);
+    const tick = () => { if(m.sw == null) return; m.sw = Math.min(parts.length, m.sw + step); const e = el(), l = $('coachList');
+      const stick = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80;
+      if(m.sw >= parts.length){ delete m.sw; if(e) e.innerHTML = fmtReply(m.text, true, false, m.kwa); }
+      else if(e) e.innerHTML = fmtReply(parts.slice(0, m.sw).join(''), false);
+      if(stick && l) l.scrollTop = l.scrollHeight;
+      if(m.sw != null) setTimeout(tick, 35); };
+    setTimeout(tick, 35);
+  }
+  const isBot = m => m && m.who === 'bot';
+  function msgHtml(m, prev, k, ro){
+    if(m.who === 'me'){
+      if(m.kw) return `<div class="cmsg me"><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
+      return `<div class="cmsg me"><div class="cme" data-copy>${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
+    const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
+    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
+    if(m.cards) return `<div class="cmsg bot">${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
+    if(m.note) return `<div class="cmsg bot cnote"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
+    if(!m.mk) m.mk = uid();
+    const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
+    const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>` : '';
+    return `<div class="cmsg bot">${head}<div class="ctext" data-copy data-mk="${m.mk}">${body}</div>${retry}</div>`;
+  }
+  // the quick-reply chips above the box (cfg.starters, or the section's own); a tap sends its question
+  function chips(){ const el = $('coachChips'); if(!el) return; const c = cur && CH[cur];
+    const own = (val(cfg(cur).starters) || []).map(x => typeof x === 'string' ? { l: x, q: x } : x), l = [...QR[kindOf(cur) === 'gym' ? 'gym' : 'chef'](), ...own].filter((x, i, a) => a.findIndex(y => y.l === x.l) === i).slice(0, 5);
+    el.innerHTML = !c || c.view ? '' : l.map(x => `<button type="button" class="cschip" data-cst="${esc(x.q)}">${esc(x.l)}</button>`).join('');
+    el.classList.toggle('hide', !el.childElementCount); el.setAttribute('aria-label', t('coachMy')); }
+  const QR = { chef: () => [['qrLogToday', 'qrLogTodayQ'], ['qrMacros', 'qrMacrosQ'], ['qrEat', 'qrEatQ']].map(([l, q]) => ({ l: t(l), q: t(q) })),
+    gym: () => [['qrDeload', 'qrDeloadQ'], ['qrProgress', 'qrProgressQ'], ['qrRecovered', 'qrRecoveredQ']].map(([l, q]) => ({ l: t(l), q: t(q) })) };
+  // an old day's chat (read-only): what was saved that day, from the archive (cards come back as their titles)
+  function oldMsgs(c){ const r = typeof AthleteChats !== 'undefined' ? AthleteChats.get(c.id, c.view) : null;
+    return r ? r.msgs.map(x => ({ who: x.who, text: x.text, kw: x.kw || null })) : []; }
   function draw(){
     if(!cur) return; const c = CH[cur], el = $('coachList'); if(!c || !el) return;
     const k = kindOf(cur), stick = el.scrollHeight - el.scrollTop - el.clientHeight < 80 || !el.childElementCount;
+    if(c.view){ const ms = oldMsgs(c);
+      el.innerHTML = ms.length ? ms.map((m, i) => msgHtml(m, ms[i - 1], k, true)).join('') : `<p class="hint cempty">${esc(t('coachOldEmpty'))}</p>`; return; }
     const from = c.showAll ? 0 : Math.max(0, c.msgs.length - VIS);   // older messages stay in the chat (and with the AI), they are just not drawn
     el.innerHTML = (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + c.msgs.slice(from).map((m, i) => msgHtml(m, c.msgs[from + i - 1], k)).join('');
     if(stick) requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
   }
-  function head(){ $('coachT').textContent = title(cur);   // 0.7.9.2: no robot face in the title (it is the bubble, and beside its answers)
+  // the title: the chat's date ("Tue, 1 Dec"; the year only when it is not this year); a tap opens the calendar of chats
+  const liveDay = c => typeof AthleteChats !== 'undefined' ? AthleteChats.current(c.id) : (typeof todayKey === 'function' ? todayKey() : new Date().toISOString().slice(0, 10));
+  function dayLabel(k){ const d = new Date(k + 'T12:00:00'), loc = lang === 'el' ? 'el-GR' : 'en-GB', cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+    const wd = cap(d.toLocaleDateString(loc, { weekday: 'short' }).replace(/\.$/, '')), mo = cap(d.toLocaleDateString(loc, { month: 'short' }).replace(/\.$/, ''));
+    return `${wd}, ${d.getDate()} ${mo}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; }
+  function head(){ const c = CH[cur], day = c.view || liveDay(c), tb = $('coachT'); tb.textContent = dayLabel(day); tb.setAttribute('aria-label', t('coachDateA', { d: dayLabel(day) }));
     const f = cfg(cur), ph = val(f.placeholder) || t('coachPh'); $('coachIn').placeholder = ph; $('coachIn').setAttribute('aria-label', ph);
     $('coachCam').classList.toggle('hide', !f.camera); $('coachForm').classList.toggle('cam', !!f.camera);
+    // an old day: read-only, the box is replaced by Back to Today
+    $('coachForm').classList.toggle('hide', !!c.view); $('coachOld').classList.toggle('hide', !c.view); chips();
     // the Gym Coach chats opened from a header robot fill the screen; his face sits in the top right corner of the title row
     const hd = document.querySelector('#ovCoach .chead'); let rb = hd.querySelector('.chrobot');
     if(HEAD(cur)){ if(!rb){ rb = document.createElement('span'); rb.className = 'chrobot'; rb.setAttribute('aria-hidden', 'true'); hd.appendChild(rb); } if(!rb.firstChild) rb.innerHTML = AI.robot(kindOf(cur), 46); }
     else if(rb) rb.remove(); }
+  // the calendar of chats (today.js logCalOpen in chat mode): dots on days with a chat, other days dimmed; a day opens read-only, today goes back
+  function calendar(){ if(!cur || typeof logCalOpen !== 'function') return; const c = CH[cur], live = liveDay(c);
+    const has = new Set(typeof AthleteChats !== 'undefined' ? AthleteChats.days(c.id) : []); has.add(live);
+    Phone.haptic(); logCalOpen({ day: c.view || live, live, has, sec: kindOf(cur) === 'gym' ? 'gym' : 'food', pick: k => view(k === live ? null : k) }); }
+  function view(day){ if(!cur) return; const c = CH[cur]; if(c.view === (day || null)) return; c.view = day || null; head(); draw();
+    requestAnimationFrame(() => { const l = $('coachList'); l.scrollTop = c.view ? 0 : l.scrollHeight; }); }
 
   // ---- the box: grows with the text up to about 6 lines; send is dimmed until there is something to send ----
   function grow(){ const ta = $('coachIn'); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 6 * 21 + 22) + 'px';
@@ -139,14 +203,19 @@ Return ONLY JSON: {"reply": string}`, img);
     p.innerHTML = c && c.img ? `<span class="cpimg"><img src="data:image/jpeg;base64,${c.img}" alt=""><button type="button" data-cpx aria-label="${esc(t('remove'))}">${svgIcon('x', 14, 2.6)}</button></span>` : '';
     p.classList.toggle('hide', !(c && c.img)); grow(); }
 
-  async function send(){
-    if(!cur) return; const id = cur, c = CH[id], ta = $('coachIn'), text = ta.value.trim(), img = c.img;
+  // again: { text, img } to send once more (Retry), instead of what is in the box
+  async function send(again){
+    if(!cur) return; const id = cur, c = CH[id], ta = $('coachIn'); if(c.view) return;
+    const text = again ? again.text : ta.value.trim(), img = again ? again.img : c.img;
     if(!text && !img) return;
     if(c.busy){ toast(t('aiStill')); return; }
-    ta.value = ''; c.draft = ''; c.img = null; preview();
-    if(dayReset(id)) c.msgs = [];   // the first message of a new day starts a fresh chat (the old one is in the archive)
+    if(!again){ ta.value = ''; c.draft = ''; c.img = null; preview(); }
+    if(dayReset(id)){ c.msgs = []; head(); }   // the first message of a new day starts a fresh chat (the old one is in the archive)
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
-    c.msgs.push({ who: 'me', text, img, at, mid }); const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
+    c.msgs.push({ who: 'me', text, img, at, mid });
+    // offline: a friendly line with Retry, no AI call
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){ c.msgs.push({ who: 'bot', text: t('coachOffline'), err: true, rt: { text, img, mid } }); draw(); keepMsgs(id); return; }
+    const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
     if(typeof AthleteChats !== 'undefined') try{ AthleteChats.touch(c.id, at); }catch(e){}   // the 2-hour grace starts / extends
     // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
     // whether the other coach should answer (Supervisor.ask); no word rules here.
@@ -156,7 +225,7 @@ Return ONLY JSON: {"reply": string}`, img);
       // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
       const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
       if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
-    catch(err){ if(!(err && err.cancelled)) ch.say(AI.friendly(err)); }   // Food Coach 2.0: plain words, never the provider's error text
+    catch(err){ if(!(err && err.cancelled)) c.msgs.push({ who: 'bot', text: AI.friendly(err), err: true, rt: { text, img, mid } }); }   // plain words, never the provider's error text; Retry sends it again
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
       const mem = done && done.mem; if(mem) memNote(c, mem);
       // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
@@ -205,6 +274,39 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] });
   }
 
+  // ---- Retry: the failed answer and its question go, and the question is sent again ----
+  function retry(mk){ const c = cur && CH[cur]; if(!c || c.busy || c.kwBusy) return; const e = c.msgs.find(x => x.err && x.mk === mk); if(!e || !e.rt) return;
+    c.msgs = c.msgs.filter(x => x !== e && !(x.who === 'me' && x.mid && x.mid === e.rt.mid));
+    if(e.rt.kw) kwAsk(e.rt.kw, e.rt.text); else send({ text: e.rt.text, img: e.rt.img }); }
+
+  // ---- keywords: a tap asks Coach in the chat (a faint outlined question + his answer); answers cached per keyword + language ----
+  async function kwAsk(id, word){
+    const c = cur && CH[cur]; if(!c || c.view || typeof CoachKw === 'undefined' || !CoachKw.byId(id)) return;
+    if(c.kwBusy) return; const lg = lang === 'el' ? 'el' : 'en', key = `kw:${lg}:${id}`, big = typeof Store !== 'undefined' && Store.big ? Store.big : null;
+    const q = String(word || CoachKw.label(id, lg)).trim(), ch = api(c, null, cur);
+    const qm = uid(); c.msgs.push({ who: 'me', text: q, kw: id, at: Date.now(), mid: qm });
+    const hit = big && big.get(key);
+    if(hit && hit.text){ ch.say(hit.text, { kwa: id }); keepMsgs(c.id); return; }   // cached: no AI call
+    const w = { who: 'bot', work: true, status: t('aiThinking') }; c.msgs.push(w); c.kwBusy = true; draw();
+    let text = null;
+    try{ const r = await gemini(`${AI.voice(kindOf(cur) === 'gym' ? 'gym' : 'chef')}In ${lg === 'el' ? 'Greek' : 'English'}, explain what "${CoachKw.label(id, lg)}" means for someone who tracks food and lifts weights: 2 to 4 short sentences in plain words, then one practical tip. Keep it general (not about this user), so the same answer fits every time.
+Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'coachKw' });
+      text = r && typeof r.reply === 'string' ? r.reply.trim().slice(0, 1200) : null; }
+    catch(err){ c.msgs.push({ who: 'bot', text: AI.friendly(err), err: true, rt: { kw: id, text: q, mid: qm } }); }
+    finally{ c.kwBusy = false; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1); }
+    if(text){ if(big) big.put(key, { text, at: Date.now() }).catch(() => {}); ch.say(text, { kwa: id }); } else draw();
+    keepMsgs(c.id);
+  }
+
+  // ---- long-press a message to copy it (no thumbs up / down) ----
+  function copyWire(){ const list = $('coachList'); let tm = 0, x0 = 0, y0 = 0;
+    const stop = () => { clearTimeout(tm); tm = 0; };
+    list.addEventListener('pointerdown', e => { const el = e.target.closest('[data-copy]'); if(!el || e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; stop();
+      tm = setTimeout(() => { tm = 0; const txt = (el.innerText || '').trim(); if(!txt) return; Phone.haptic(); Phone.copy(txt); toast(t('coachCopied')); el.classList.add('copied'); setTimeout(() => el.classList.remove('copied'), 400); }, 500); });
+    list.addEventListener('pointermove', e => { if(tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); }, { passive: true });
+    ['pointerup', 'pointercancel', 'scroll'].forEach(n => list.addEventListener(n, stop, { passive: true }));
+    list.addEventListener('contextmenu', e => { if(e.target.closest('[data-copy]')) e.preventDefault(); }); }
+
   // ---- open / shrink into the bubble (Refinements, change 13) ----
   // ONE component for both coaches: Food Coach (pill beside Log Food) and Gym Coach (pill beside Create a Workout) behave the same.
   // Tap the pill: it turns into the robot bubble. Tap the bubble (wherever it rests): it glides to a fixed spot at the top right and the
@@ -225,7 +327,7 @@ Return ONLY JSON: {"reply": string}`, img);
     else if(cfg(id).share){ const hi = first || firstMsg(id), last = c.msgs[c.msgs.length - 1];   // another door into the same conversation: its own opening message (and chips) comes in, the talk goes on
       const was = c.entry && c.entry !== id ? (val(cfg(c.entry).first) || firstMsg(c.entry)) : null;   // the door you came from greets the same: nothing new to say
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
-    c.entry = id;
+    c.entry = id; c.view = null;   // always opens on the live chat
     if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
     const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new'); }
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
@@ -396,6 +498,10 @@ Return ONLY JSON: {"reply": string}`, img);
     addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target
     pillSync(); setTimeout(pillSync, 300);   // first open: place the pill now and again once fonts and the main button have settled (pillsBoot in ui.js waits for this)
     $('coachBack').innerHTML = BACK_SVG;
+    $('coachT').addEventListener('click', calendar);
+    $('coachToday').addEventListener('click', () => { Phone.haptic(); view(null); });
+    $('coachChips').addEventListener('click', e => { const b = e.target.closest('[data-cst]'); if(!b || !cur) return; Phone.haptic(); send({ text: b.dataset.cst, img: null }); });
+    copyWire();
     $('coachBack').addEventListener('click', () => minimize());
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });
     $('coachIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){ e.preventDefault(); send(); } });
@@ -410,6 +516,8 @@ Return ONLY JSON: {"reply": string}`, img);
     $('coachList').addEventListener('click', e => {
       const more = e.target.closest('[data-more]'); if(more && cur){ Phone.haptic(); const l = $('coachList'), h0 = l.scrollHeight, y0 = l.scrollTop; CH[cur].showAll = true; draw(); l.scrollTop = y0 + (l.scrollHeight - h0); return; }   // earlier messages come in above, what you were reading stays where it is
       const sc = e.target.closest('[data-cst]'); if(sc && cur){ Phone.haptic(); $('coachIn').value = sc.dataset.cst; send(); return; }
+      const kw = e.target.closest('[data-kw]'); if(kw && cur){ Phone.haptic(); kwAsk(kw.dataset.kw, kw.textContent); return; }
+      const rt = e.target.closest('[data-retry]'); if(rt && cur){ Phone.haptic(); retry(rt.dataset.retry); return; }
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];
       const card = c.msgs.flatMap(m => m.cards || []).find(x => x.cid === el.dataset.cid); if(!card) return;
       const id = cur;

@@ -3,7 +3,8 @@
 // from the app (weights, diary, targets, workouts, RECOVERY+). Missing data → no chart (the coach's words still come).
 // Kinds: weight (the Progress weight chart, progress.js weightChart()), kcal / protein (last N days vs target), macros (today vs target),
 //        strength (one exercise's estimated 1RM over time; the per-muscle Strength index stays on the Progress screen only), sets (hard sets per muscle
-//        group this week), recovery (hours left per muscle group, RECOVERY+).
+//        group this week), recovery (each trained muscle group as Fresh / Recovering / Fatigued from RECOVERY+'s state, which follows when it was
+//        last trained; no hour countdowns, Coach chat spec 1 Dec 2026), workout (the last finished workout: time, volume, sets, exercises).
 // render(spec) → { title, html } | null. Theme vars only; Light mode contrast comes from the theme tokens.
 
 const CoachCharts = (() => {
@@ -55,8 +56,20 @@ const CoachCharts = (() => {
       const items = Object.entries(hs.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v }));
       return items.length ? { title: T_('chSets'), html: bars(items, T_('chSets'), '') } : null; },
     recovery(){ let s = null; try{ s = typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : null; }catch(e){} if(!s || !s.groups) return null;
-      const items = Object.entries(s.groups).filter(([, v]) => v.state === 'recovering' && v.hoursLeft > 0).sort((a, b) => b[1].hoursLeft - a[1].hoursLeft).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v: v.hoursLeft }));
-      return items.length ? { title: T_('chRecovery'), html: bars(items, T_('chRecovery'), ' h') } : { title: T_('chRecovery'), html: `<p class="hint">${E(T_('chAllReady'))}</p>` }; },
+      // RECOVERY+ owns the state; this only names it: ready → Fresh, recovering → Recovering, needs_rest → Fatigued (unknown groups are left out)
+      const ST = { ready: ['fresh', 'recFresh'], recovering: ['recovering', 'recRecovering'], needs_rest: ['fatigued', 'recFatigued'] }, ORD = { fatigued: 0, recovering: 1, fresh: 2 };
+      const rows = Object.entries(s.groups).map(([g, v]) => { const st = ST[v.detail] || (v.state === 'ready' ? ST.ready : v.state === 'recovering' ? ST.recovering : null); return st ? { g, k: st[0], l: T_(st[1]) } : null; })
+        .filter(Boolean).sort((a, b) => ORD[a.k] - ORD[b.k]);
+      if(!rows.length) return null;
+      return { title: T_('chRecovery'), html: `<ul class="ccrec" aria-label="${E(T_('chRecovery'))}">${rows.map(r => `<li><span>${E(typeof ML === 'function' ? ML(r.g) : r.g)}</span><b class="rs-${r.k}">${E(r.l)}</b></li>`).join('')}</ul>` }; },
+    // the last finished workout, only from the saved session (nothing made up)
+    workout(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null;
+      const ses = sessions.filter(x => x && x.date && Array.isArray(x.exercises)).slice().sort((a, b) => String(b.start || b.date).localeCompare(String(a.start || a.date)))[0]; if(!ses) return null;
+      const main = st => st.done && (typeof isMainSet !== 'function' || isMainSet(st)), sets = ses.exercises.reduce((a, x) => a + (x.sets || []).filter(main).length, 0);
+      if(!sets) return null;
+      const ex = ses.exercises.filter(x => (x.sets || []).some(main)).map(x => { const n = (x.sets || []).filter(main).length; return `<li><span>${E(typeof exName === 'function' ? exName(x.exId) : x.exId)}</span><b>${n} ${E(T_('smSets'))}</b></li>`; }).join('');
+      const nm = ses.name || T_('gymAny'), when = short(ses.date);
+      return { title: T_('chWorkout', { n: nm }), html: `<p class="hint">${E(when)}</p><div class="statgrid"><div><b>${E(F(ses.mins || 0))}</b><small>${E(T_('smDur'))}</small></div><div><b>${E((ses.vol || 0).toLocaleString())}</b><small>${E(T_('smVol'))}</small></div><div><b>${sets}</b><small>${E(T_('smSets'))}</small></div></div><ul class="ccrec">${ex}</ul>` }; },
   };
   function dayBars(a, key, tkey, title, unit){
     if(typeof dayLog === 'undefined') return null; const n = Math.max(3, Math.min(28, +(a && a.days) || 7)), items = [];

@@ -1,5 +1,6 @@
 // ---------- icons (canvas Phones.dc.html): line icons, stroke = currentColor ----------
 const ICON = {
+  qmark: '<path d="M8 8a3.5 3 0 0 1 3.5-3h1a3.5 3 0 0 1 3.5 3 3 3 0 0 1-2 3 3 4 0 0 0-2 4M12 19v.01"/>',   // Coach chat: a keyword question bubble (tabler question-mark, no circle)
   today: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
   gym: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
   food: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
