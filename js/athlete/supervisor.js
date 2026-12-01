@@ -87,7 +87,7 @@ ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — whe
 "handoff": "${other(id)}" — only when the whole message is clearly for the ${other(id) === 'gym' ? 'Gym Coach (training, exercises, workouts)' : 'Food Coach (food, diet, logging meals)'}; then "reply" is one short friendly line saying you pass it on. A mixed question you answer yourself with the shared facts. null otherwise.${typeof AthleteActions !== 'undefined' ? `
 "actions": [{"id": action id, "args": {…}, "why": "one short line"}] — when a change to their app would help (or they ask for one), PROPOSE it here; it shows as a card and nothing changes unless they tap Apply. Never say you changed anything. Use exact ids from the tools (e.g. a diary entry's #id). Bigger plans are several actions in one answer (at most 4), e.g. a programme = saveWorkout cards + setWeekPlan; a deload week = lighter saveWorkout copies; a meal plan = your reply + addShopping for what is missing. Celebrate a new personal record in your own style when the facts show one.
 Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === 'gym' ? 'gym' : 'food')}` : ''}${typeof CoachCharts !== 'undefined' ? `
-"chart": {"kind": ${CoachCharts.kinds().map(k => '"' + k + '"').join(' | ')}, "days": number (kcal / protein), "exercise": "name" (strength)} — show one of the app's own charts under your reply when a picture helps (progress, trends, today vs target; "macros" = today vs macro targets, "strength" = an exercise's progression, "workout" = their last workout's summary, "recovery" = each muscle group fresh / recovering / fatigued; never say recovery in hours). You never write the numbers for it: the app draws it from their records. null otherwise.` : ''}`;
+"chart": {"kind": ${CoachCharts.kinds().map(k => '"' + k + '"').join(' | ')}, "days": number (kcal / protein), "exercise": "name" (strength)} — the app's own charts and cards, shown under your reply. Use them often: whenever the answer is about progress, trends, today vs target, macros, recovery or a workout, add the matching one (you may send "charts": [ {…}, {…} ] for two). ( "macros" = today vs macro targets, "strength" = an exercise's progression, "workout" = their last workout's summary, "recovery" = each muscle group fresh / recovering / fatigued; never say recovery in hours). You never write the numbers for it: the app draws it from their records. null otherwise.` : ''}`;
   }
   async function toolsRound(r, ctx){
     const res = await AthleteTools.runAll(r.need, ctx);
@@ -149,8 +149,9 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     const h = r.handoff === 'gym' ? 'gym' : r.handoff === 'food' ? 'chef' : null;
     if(h && !cur.from && spec(h) && spec(h).topic !== spec(id).topic) cur.handoff = h;
     if(Array.isArray(r.actions) && r.actions.length) cur.actions.push({ sp: id, list: r.actions.slice(0, 4) });
-    if(r.chart && typeof r.chart === 'object' && !Array.isArray(r.chart)) cur.charts.push({ sp: id, spec: { kind: String(r.chart.kind || '').slice(0, 20), days: +r.chart.days || null, exercise: r.chart.exercise ? String(r.chart.exercise).slice(0, 60) : null, muscle: r.chart.muscle ? String(r.chart.muscle).slice(0, 30) : null } });
-    delete r.remember; delete r.handoff; delete r.actions; delete r.chart;
+    [].concat(r.chart && typeof r.chart === 'object' ? r.chart : [], Array.isArray(r.charts) ? r.charts : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 2)   // "chart" or "charts" (2 at most)
+      .forEach(x => cur.charts.push({ sp: id, spec: { kind: String(x.kind || '').slice(0, 20), days: +x.days || null, exercise: x.exercise ? String(x.exercise).slice(0, 60) : null, muscle: x.muscle ? String(x.muscle).slice(0, 30) : null } }));
+    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts;
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k){ try{ AthleteMemory.decide(id, act, i, k); }catch(e){} }

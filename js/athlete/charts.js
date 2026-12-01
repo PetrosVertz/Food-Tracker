@@ -48,6 +48,9 @@ const CoachCharts = (() => {
     macros(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') return null; const d = todayKey(), x = dayTotals(d), tg = typeof targetFor === 'function' ? targetFor(d) : null;
       if(!x.kcal) return null; return { title: T_('chMacros'), html: bars([{ lbl: T_('chP'), v: x.p, target: tg && tg.p }, { lbl: T_('chC'), v: x.c, target: tg && tg.c }, { lbl: T_('chF'), v: x.f, target: tg && tg.f }], T_('chMacros'), ' g') }; },
     strength(a){
+      // no exercise named: the lift you have trained most often (strength progression card, Coach chat spec)
+      if(!(a && a.exercise) && typeof sessions !== 'undefined' && typeof exById === 'function'){ const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if((e.sets || []).some(st => st.done && +st.w > 0)) n[e.exId] = (n[e.exId] || 0) + 1; }));
+        const top = Object.entries(n).sort((p, q2) => q2[1] - p[1])[0]; if(!top || top[1] < 2) return null; const xx = exById(top[0]); a = { ...(a || {}), exercise: (xx && xx.en) || top[0] }; }
       if(a && a.exercise && typeof exHistory === 'function' && typeof e1rm === 'function'){ const x = exOf(a.exercise); if(!x) return null;
         const pts = exHistory(x.id).slice().sort((p, q2) => String(p.start).localeCompare(String(q2.start))).map(h => ({ lbl: short(String(h.start).slice(0, 10)), v: Math.max(0, ...h.sets.filter(s => typeof isMainSet !== 'function' || isMainSet(s)).map(s => e1rm(+s.w, +s.r, x.id))) })).filter(p => p.v > 0).slice(-30);
         if(pts.length < 2) return null; const n = typeof exName === 'function' ? exName(x.id) : x.en; return { title: T_('chStrength', { n }), html: line(pts.map(p => ({ ...p, v: Math.round(p.v * 10) / 10 })), T_('chStrength', { n })) }; }

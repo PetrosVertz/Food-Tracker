@@ -148,21 +148,23 @@ Return ONLY JSON: {"reply": string}`, img);
       return `<div class="cmsg me"><div class="cme" data-copy>${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
     if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
-    if(m.cards) return `<div class="cmsg bot">${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
+    const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
+    if(m.cards) return `<div class="cmsg bot"${byA}>${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
     if(m.note) return `<div class="cmsg bot cnote"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
     if(!m.mk) m.mk = uid();
     const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
     const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>` : '';
-    return `<div class="cmsg bot">${head}<div class="ctext" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
+    return `<div class="cmsg bot"${byA}>${head}<div class="ctext" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
   }
   // the quick-reply chips above the box (cfg.starters, or the section's own); a tap sends its question
   function chips(){ const el = $('coachChips'); if(!el) return; const c = cur && CH[cur];
     const own = (val(cfg(cur).starters) || []).map(x => typeof x === 'string' ? { l: x, q: x } : x), l = [...QR[kindOf(cur) === 'gym' ? 'gym' : 'chef'](), ...own].filter((x, i, a) => a.findIndex(y => y.l === x.l) === i).slice(0, 5);
-    el.innerHTML = !c || c.view ? '' : l.map(x => `<button type="button" class="cschip" data-cst="${esc(x.q)}">${esc(x.l)}</button>`).join('');
+    el.innerHTML = !c || c.view ? '' : l.map(x => `<button type="button" class="cschip" data-cst="${esc(x.q)}"${x.g ? ` data-cg="${esc(x.g)}"` : ''}>${esc(x.l)}</button>`).join('');
     el.classList.toggle('hide', !el.childElementCount); el.setAttribute('aria-label', t('coachMy')); }
-  const QR = { chef: () => [['qrLogToday', 'qrLogTodayQ'], ['qrMacros', 'qrMacrosQ'], ['qrEat', 'qrEatQ']].map(([l, q]) => ({ l: t(l), q: t(q) })),
-    gym: () => [['qrDeload', 'qrDeloadQ'], ['qrProgress', 'qrProgressQ'], ['qrRecovered', 'qrRecoveredQ']].map(([l, q]) => ({ l: t(l), q: t(q) })) };
+  // [label, question, the card that always comes with its answer (drawn from your records; none when the data is missing)]
+  const QR = { chef: () => [['qrLogToday', 'qrLogTodayQ', 'macros'], ['qrMacros', 'qrMacrosQ', 'kcal'], ['qrEat', 'qrEatQ', 'macros']].map(([l, q, g]) => ({ l: t(l), q: t(q), g })),
+    gym: () => [['qrDeload', 'qrDeloadQ', 'recovery'], ['qrProgress', 'qrProgressQ', 'strength'], ['qrRecovered', 'qrRecoveredQ', 'recovery']].map(([l, q, g]) => ({ l: t(l), q: t(q), g })) };
   // an old day's chat (read-only): what was saved that day, from the archive (cards come back as their titles)
   function oldMsgs(c){ const r = typeof AthleteChats !== 'undefined' ? AthleteChats.get(c.id, c.view) : null;
     return r ? r.msgs.map(x => ({ who: x.who, text: x.text, kw: x.kw || null })) : []; }
@@ -222,12 +224,12 @@ Return ONLY JSON: {"reply": string}`, img);
     // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
     // whether the other coach should answer (Supervisor.ask); no word rules here.
     if(text && typeof Supervisor !== 'undefined') Supervisor.begin(id, text, { mid, day: typeof AthleteChats !== 'undefined' ? AthleteChats.dayOf(at) : null });
-    let ch = api(c, null, id), f = cfg(id), done = null;
+    let ch = api(c, null, id), f = cfg(id), done = null, ok = true;
     try{ await (f.send || talk)(text, ch, img);
       // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
       const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
       if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
-    catch(err){ if(!(err && err.cancelled)) c.msgs.push({ who: 'bot', text: AI.friendly(err), err: true, rt: { text, img, mid } }); }   // plain words, never the provider's error text; Retry sends it again
+    catch(err){ ok = false; if(!(err && err.cancelled)) c.msgs.push({ who: 'bot', text: AI.friendly(err), err: true, rt: { text, img, mid } }); }   // plain words, never the provider's error text; Retry sends it again
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
       const mem = done && done.mem; if(mem) memNote(c, mem);
       // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
@@ -235,7 +237,10 @@ Return ONLY JSON: {"reply": string}`, img);
         const ac = api(c, x.sp !== id && sp && Supervisor.spec(id) && sp.topic !== Supervisor.spec(id).topic ? x.sp : null, id);
         if(r.cards.length) ac.cards(r.cards); if(r.refused) ac.say(t('actCant', { n: r.refused })); });
       // Coaches 2.0 step 5: a chart the AI picked, drawn from the app's own records (no numbers from the AI); none when the data is missing
-      if(done && done.charts && done.charts.length && typeof CoachCharts !== 'undefined') done.charts.slice(0, 2).forEach(x => { const g = CoachCharts.render(x.spec); if(g) api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); });
+      // a quick-reply chip's own card comes too when the AI picked none of that kind (the chip asked for it)
+      const specs = done && done.charts ? done.charts.map(x => x.spec) : [];
+      if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
+      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       if(cur === id) draw(); else { const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
   }
@@ -502,7 +507,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachBack').innerHTML = BACK_SVG;
     $('coachT').addEventListener('click', calendar);
     $('coachToday').addEventListener('click', () => { Phone.haptic(); view(null); });
-    $('coachChips').addEventListener('click', e => { const b = e.target.closest('[data-cst]'); if(!b || !cur) return; Phone.haptic(); send({ text: b.dataset.cst, img: null }); });
+    $('coachChips').addEventListener('click', e => { const b = e.target.closest('[data-cst]'); if(!b || !cur) return; Phone.haptic(); send({ text: b.dataset.cst, img: null, chart: b.dataset.cg || null }); });
     copyWire();
     $('coachBack').addEventListener('click', () => minimize());
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });

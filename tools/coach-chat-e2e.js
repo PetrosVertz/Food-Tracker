@@ -121,6 +121,12 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   ok(Object.values(con).every(v => v >= 4.5) && !/rgba\(\d+, \d+, \d+, 0\.\d/.test(bgc), 'keyword colours read at >= 4.5:1 in Light mode: ' + JSON.stringify(con) + ' on ' + bgc);
   ok(await page.evaluate(() => /var\(--t-accent/.test((document.querySelector('#rGymBase .rant') || {}).getAttribute ? document.querySelector('#rGymBase .rant').getAttribute('style') : '')), 'the gym robot\'s antenna uses the theme colour');
 
+  // after a restart: keyword questions are still outlined questions, and the keyword answers stay out of what the AI reads
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.goto(`http://localhost:${port}/?r=2`); await sleep(500);
+  await page.evaluate(() => { location.hash = '#gym'; }); await sleep(300); await page.evaluate(() => Coach.open('gym')); await sleep(400);
+  const back = await page.evaluate(() => ({ q: document.querySelectorAll('#coachList .cme.cq').length, plain: [...document.querySelectorAll('#coachList .cme:not(.cq)')].some(e => e.textContent.trim() === 'calorie deficit'),
+    self: [...document.querySelectorAll('#coachList .ctext[data-mk]')].filter(e => /less energy than you burn/.test(e.textContent)).some(e => e.querySelector('.ckw[data-kw="deficit"]')) }));
+  ok(back.q >= 1 && !back.plain && !back.self, `after a restart the keyword questions keep their look (${back.q}) and answers don't colour their own keyword`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');
