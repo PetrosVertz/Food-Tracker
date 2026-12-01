@@ -1834,3 +1834,11 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .lkh{line-height:40px}
 #ovAmt .amnewbox .lkh{font-size:22px;height:40px;line-height:40px;align-items:baseline;padding-top:0}
 #ovAmt .amnewbox .lkh small{line-height:40px}
+/* header: arrow left, title centred, macros + kcal on one centred line below */
+#ovAmt .amnewbox .lrh{display:grid;grid-template-columns:40px 1fr auto auto 1fr 40px;grid-template-rows:auto auto;align-items:center;column-gap:0;row-gap:2px}
+#ovAmt .amnewbox .lrn{display:contents}
+#ovAmt .amnewbox .amback{grid-column:1;grid-row:1}
+#ovAmt .amnewbox .lrn .nm{grid-column:2/6;grid-row:1;text-align:center;justify-self:stretch}
+#ovAmt .amnewbox .lrn .ls{grid-column:3;grid-row:2;font-size:14px;padding:0}
+#ovAmt .amnewbox .lkh{grid-column:4;grid-row:2;height:auto;line-height:1.2;font-size:17px;padding:0 0 0 var(--s3);align-items:baseline}
+#ovAmt .amnewbox .lkh small{line-height:1.2}
