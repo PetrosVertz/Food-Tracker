@@ -1826,3 +1826,4 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .actions #amSave{background-color:var(--t-accent)!important}
 #ovAmt .amnewbox #amTimeRow{justify-content:flex-start;gap:var(--s3)}
 #ovAmt .amnewbox #amTimeRow .wptime{background:var(--t-sel)!important}
+#ovAmt .amnewbox #amTimeRow{justify-content:center}
