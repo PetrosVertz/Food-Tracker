@@ -199,9 +199,14 @@ pkSetup(); cxSetup();
 $('sesAddEx').addEventListener('click', () => openExPick(addToSession, { multi: true }));
 
 
+$('ovSwap').querySelector('.pksi').innerHTML = svgIcon('search', 19, 2.1); $('swClr').innerHTML = svgIcon('x', 13, 2.6);
+$('swSearch').addEventListener('input', () => { SW.q = $('swSearch').value; $('swClr').classList.toggle('hide', !SW.q.trim()); drawSwap(); $('swList').scrollTop = 0; });
+$('swSearch').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('swSearch').blur(); } });
+$('swClr').addEventListener('click', () => { $('swSearch').value = ''; SW.q = ''; $('swClr').classList.add('hide'); drawSwap(); $('swSearch').focus(); });
+if(window.visualViewport){ visualViewport.addEventListener('resize', swFit); visualViewport.addEventListener('scroll', swFit); }
 $('swList').addEventListener('click', e => {
   const inf = e.target.closest('[data-exinfo]'); if(inf){ e.stopPropagation(); openExInfo(inf.dataset.exinfo); return; }
-  const b = e.target.closest('[data-ex]'); if(!b) return; const x = active.exercises[SW.xi], nx = exById(b.dataset.ex);
+  const b = e.target.closest('[data-ex]'); if(!b) return; $('swSearch').blur(); const x = active.exercises[SW.xi], nx = exById(b.dataset.ex);
   const hadDone = x.sets.some(s => s.done); x.exId = nx.id; x.rest = nx.rest; x.volPR = false; x.sets = x.sets.filter(s => s.done).length ? x.sets.filter(s => !s.done).length ? x.sets.map(s => s.done ? s : newSet()) : [...x.sets, newSet()] : x.sets.filter(s => s.type !== 'W').map(() => newSet());
   if(!x.sets.length) x.sets = [newSet()];
   if(!hadDone) latReset(x);   // nothing finished yet: the new exercise starts from its own reviewed layout and load convention (finished sets keep the meaning they were typed with)
