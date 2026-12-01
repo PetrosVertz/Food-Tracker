@@ -489,35 +489,29 @@ const GymIntel = (() => {
   function pastPack(){ const said = load().said.filter(x => Date.now() - x.at < 21 * DAY).slice(-4); if(!said.length) return '';
     return `Your earlier proposals and what the athlete did: ${said.map(x => `${x.txt}: ${x.out === 'yes' ? 'applied' : x.out === 'no' ? 'declined' : x.out === 'undo' ? 'applied then undone' : 'no answer'}`).join('; ')}. Do not push a declined one again unless asked.`; }
 
-  // brief(mode, chatId, text) → { text, intent, focus, chars }: only the parts this kind of message needs. mode 'plan' (planning chats) | 'live'
+  // brief(mode, chatId, text) → { text, intent, focus, muscles, chars }. Coaches 2.0: no word rules pick the parts any more — every message gets the
+  // same full packet (athlete, live workout, equipment, saved and recent workouts, the week, progressing lifts, recovery, the last workout, food)
+  // and the AI picks what it uses; more comes through the data tools (AthleteTools). Exercise and muscle NAMES in the message are still looked
+  // up (that is parsing, not routing): their detail packs go in, and a follow-up within 30 minutes keeps them. intent is always 'all' now.
   const FOCUS = {};
   function brief(mode, id, text){
-    let it = intentOf(text), ids = mentioned(text), mus = muscles(text);
-    const prev = FOCUS[id];
-    // Patch 37: a question about how a muscle feels ("why are my rear delts cooked?") is about the body, not one lift; a follow-up keeps that subject
-    if(mus.length && (it === 'recovery' || it === 'chat' || (it === 'volume' && !ids.length) || /^(why|how come|γιατί)\b/i.test(norm(text)))) it = 'body';
-    else if(!mus.length && prev && prev.it === 'body' && Date.now() - prev.at < 30 * 6e4 && (it === 'chat' || it === 'recovery' || it === 'volume') && !ids.length){ it = 'body'; mus = prev.mus || []; }
-    if(it === 'body' && !mus.length) it = 'recovery';
-    if(!ids.length && prev && Date.now() - prev.at < 30 * 6e4 && (it === 'chat' || it === 'progress' || it === 'volume' || /^(why|how|but|so|really|isn'?t|γιατί|πώς|αλλά|δηλαδή|σίγουρα)\b/i.test(norm(text)))){ ids = prev.ids; if(it === 'chat') it = prev.it; }   // a follow-up ("why?") keeps the subject
+    let ids = mentioned(text), mus = muscles(text);
+    const prev = FOCUS[id], recent = prev && Date.now() - prev.at < 30 * 6e4;
+    if(!ids.length && recent) ids = prev.ids;
+    if(!mus.length && recent && !mentioned(text).length) mus = prev.mus || [];
     if(!ids.length && mode === 'live' && typeof active !== 'undefined' && active){ const c = typeof active.cur === 'number' ? active.exercises[active.cur] : null, x = c || [...active.exercises].reverse().find(z => z.sets.some(s => s.done));
-      if(x && lift(x.exId) && (it === 'progress' || it === 'chat')) ids = [x.exId]; }
-    FOCUS[id] = { ids, it, mus, at: Date.now() };
-    const parts = [athletePack()];
+      if(x && lift(x.exId)) ids = [x.exId]; }
+    FOCUS[id] = { ids, mus, at: Date.now() };
+    const eq = equipPack(), parts = [athletePack()];
     if(mode === 'live') parts.push(livePack());
     if(ids.length) parts.push('About the exercises in question:\n' + focusPack(ids));
-    if(it === 'workout'){ const eq = equipPack(); parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.`, `Saved workouts:\n${savedPack(10)}`, `Recent workouts (newest first):\n${historyPack(4)}`, weekPack(), progressingPack(), recoveryPack()); }
-    else if(it === 'debrief') parts.push(debriefPack());
-    else if(it === 'body'){ parts.push(bodyPack(mus, mode)); if(mode !== 'live') parts.push(`Recent workouts (newest first):\n${historyPack(3)}`); }
-    else if(it === 'volume' || it === 'recovery') parts.push(weekPack(), recoveryPack(), ...(mode === 'live' ? [] : [`Recent workouts (newest first):\n${historyPack(3)}`]));
-    else if(it === 'next'){ parts.push(recoveryPack()); if(mode !== 'live') parts.push(`Recent workouts (newest first):\n${historyPack(3)}`, weekPack()); }
-    else if(!ids.length && mode !== 'live') parts.push(`Recent workouts (newest first):\n${historyPack(3)}`, recoveryPack());
-    else if(mode === 'live') parts.push(recoveryPack());
-    // free access: whatever the question, the coach also has the week, recovery, recent and saved workouts, and everything food: logged foods with macros, usual day, supplements, fridge
-    if(mode !== 'live' && it !== 'workout' && it !== 'body'){ if(!parts.some(x => /^Hard sets per muscle/.test(String(x)))) parts.push(weekPack()); if(!ids.length && it !== 'next' && it !== 'volume' && it !== 'recovery') parts.push(`Saved workouts:\n${savedPack(10)}`); }
-    try{ const fd = it !== 'body' && typeof FoodCoach !== 'undefined' && FoodCoach.facts ? FoodCoach.facts() : ''; if(fd) parts.push(`Food and diet (read-only, from the food side of the app; only logged foods were eaten):\n${fd}`); }catch(e){}
+    if(mus.length) parts.push(bodyPack(mus, mode));
+    parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.`, `Saved workouts:\n${savedPack(10)}`, `Recent workouts (newest first):\n${historyPack(4)}`, weekPack(), progressingPack(), recoveryPack());
+    if(mode !== 'live') parts.push(debriefPack());
+    try{ const fd = typeof FoodCoach !== 'undefined' && FoodCoach.facts ? FoodCoach.facts() : ''; if(fd) parts.push(`Food and diet (read-only, from the food side of the app; only logged foods were eaten):\n${fd}`); }catch(e){}
     const past = pastPack(); if(past) parts.push(past);
     const txt = parts.filter(Boolean).join('\n');
-    return { text: txt, intent: it, focus: ids, muscles: mus, chars: txt.length };
+    return { text: txt, intent: 'all', focus: ids, muscles: mus, chars: txt.length };
   }
   // the exercise names the AI may use when it builds a workout: the athlete's equipment only (all when unknown), no cardio
   function names(){ const eq = new Set(equipPack()); return EX().filter(x => x.m !== 'cardio' && x.en && (!eq.size || eq.has(x.e) || x.e === 'bodyweight')).map(x => x.en).join('; '); }

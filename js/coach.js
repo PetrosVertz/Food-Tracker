@@ -32,7 +32,8 @@
 // A card: { title, sub, tag, tagKind, cls (extra class for its look), body (html), dim (greyed until added), actions: [{ label, primary, off(), run(card, chat) }], done (text once handled), undo() }
 //   off()  Food Coach 2.0: true → that button is shown disabled (e.g. Add while a row has no food)
 const Coach = (() => {
-  const CH = {}, CFG = {}, KEEP = 12, CUT = 280, VIS = 15;   // the AI sees the last KEEP messages in full, each cut to CUT letters; the window shows the last VIS ("Show Earlier Messages" shows the rest; everything kept stays in the chat)
+  const CH = {}, CFG = {}, KEEP = 20, CUT = 400, VIS = 15;   // Coaches 2.0: today's chat goes to the AI in fuller form (was 12 × 280)
+    // the AI sees the last KEEP messages in full, each cut to CUT letters; the window shows the last VIS ("Show Earlier Messages" shows the rest; everything kept stays in the chat)
   let cur = null, anc = null;   // anc: what the open window hangs from (its bubble, or the header robot that opened it)
   const val = v => typeof v === 'function' ? v() : v;
   const rmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,9 +69,14 @@ const Coach = (() => {
   function older(c){ const ms = c.msgs.filter(m => !m.work), old = ms.slice(0, Math.max(0, ms.length - KEEP)).filter(m => m.who === 'me' && m.text).slice(-6);
     return old.length ? `(Earlier in this chat the user said: ${old.map(m => '"' + m.text.replace(/\s+/g, ' ').slice(0, 70) + '"').join('; ')})\n` : ''; }
   // the coach's own persistence (cfg.persist), never for a chat that is still answering
-  function keepMsgs(id){ const p = cfg(id).persist, c = CH[id]; if(!p || !c) return; try{ p.save(id, c.msgs.filter(m => !m.work)); }catch(e){ console.warn('coach persist', e); } }
+  function keepMsgs(id){ const c = CH[id]; if(!c) return; const ms = c.msgs.filter(m => !m.work && !m.note);
+    if(typeof AthleteChats !== 'undefined') try{ AthleteChats.archive(c.id, ms); }catch(e){ console.warn('chat archive', e); }   // Coaches 2.0: the full chat, kept in the large store
+    const p = cfg(id).persist; if(!p) return; try{ p.save(id, ms); }catch(e){ console.warn('coach persist', e); } }
+  // Coaches 2.0: a fresh chat each day (2-hour grace after midnight, AthleteChats). The old chat is already in the archive; the coaches can still read it.
+  function dayReset(id){ const c = chat(id); if(typeof AthleteChats === 'undefined' || c.busy || !AthleteChats.shouldReset(c.id)) return false;
+    c.msgs = []; c.showAll = false; Object.keys(CFG).forEach(k => { if(chat(k) === c){ const p = cfg(k).persist; if(p) try{ p.save(k, null); }catch(e){} } }); return true; }
   function hist(c){
-    return c.msgs.filter(m => !m.work).slice(-KEEP).map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
+    return c.msgs.filter(m => !m.work && !m.note).slice(-KEEP).map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
   }
 
   // without a send() of its own: a short, friendly AI conversation in the coach's role
@@ -101,6 +107,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const lead = !prev || prev.who !== 'bot' || (prev.by || null) !== (m.by || null) ? face(k) : '<span class="cav"></span>';
     if(m.work) return `<div class="cmsg bot"><span class="cav" aria-hidden="true">${AI.robot(k, 26, true)}</span><div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
     if(m.cards) return `<div class="cmsg bot${by ? ' byother' : ''}">${lead}<div class="ccards">${from}${m.cards.map(cardHtml).join('')}</div></div>`;
+    if(m.note) return `<div class="cmsg bot cnote"><span class="cav"></span><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
     const st = m.first ? starters(m) : '';
     return `<div class="cmsg bot${by ? ' byother' : ''}">${lead}<div class="ctext">${from}${esc(m.text)}</div></div>${st}`;
   }
@@ -137,18 +144,33 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!text && !img) return;
     if(c.busy){ toast(t('aiStill')); return; }
     ta.value = ''; c.draft = ''; c.img = null; preview();
-    c.msgs.push({ who: 'me', text, img }); const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
-    // Athlete OS: this coach is now answering this message (its context follows it); a fact the user stated about themselves is remembered (rules, no AI)
-    const mem = text && typeof Supervisor !== 'undefined' ? Supervisor.begin(id, text) : null;
-    if(mem && (mem.added.length || mem.dropped.length)) toast(t(mem.added.length ? 'memSaved' : 'memForgot'), t('undo'), () => { mem.added.forEach(x => AthleteMemory.remove(x.id)); AthleteMemory.restore(mem.dropped); });
-    // a clear question for the other coach (no photo: photos stay with the coach that reads them) is answered by that coach, here in this chat
-    const keep = cfg(id).keep, to = text && !img && !(keep && keep(text)) && typeof Supervisor !== 'undefined' && Supervisor.handoff ? Supervisor.handoff(text, id, k => !!(CFG[k] && CFG[k].send)) : null;   // keep: the coach recognises its own subject in it
-    if(to){ w.status = t('coachHandoff', { n: title(to) }); draw(); }
-    const ch = api(c, to), f = cfg(to || id);
-    try{ await (f.send || talk)(text, ch, img); }
+    if(dayReset(id)) c.msgs = [];   // the first message of a new day starts a fresh chat (the old one is in the archive)
+    const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
+    c.msgs.push({ who: 'me', text, img, at, mid }); const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
+    if(typeof AthleteChats !== 'undefined') try{ AthleteChats.touch(c.id, at); }catch(e){}   // the 2-hour grace starts / extends
+    // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
+    // whether the other coach should answer (Supervisor.ask); no word rules here.
+    if(text && typeof Supervisor !== 'undefined') Supervisor.begin(id, text, { mid, day: typeof AthleteChats !== 'undefined' ? AthleteChats.dayOf(at) : null });
+    let ch = api(c, null), f = cfg(id), done = null;
+    try{ await (f.send || talk)(text, ch, img);
+      // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
+      const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
+      if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
     catch(err){ if(!(err && err.cancelled)) ch.say(AI.friendly(err)); }   // Food Coach 2.0: plain words, never the provider's error text
-    finally{ if(typeof Supervisor !== 'undefined') Supervisor.end(); c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
+    finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
+      const mem = done && done.mem; if(mem) memNote(c, mem);
+      c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       if(cur === id) draw(); else { const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
+  }
+
+  // Coaches 2.0: what was remembered from this message, as a small note in the chat ("Remembered: …"), with Undo in the toast
+  function memNote(c, mem){
+    const add = mem.added || [], drop = mem.dropped || [], closed = mem.closed || [];
+    if(!add.length && !drop.length && !closed.length) return;
+    const txt = add.length ? t('memNoted', { x: add.map(x => x.text).join('; ') }) : closed.length ? t('memHealed', { x: closed.map(x => x.text).join('; ') }) : t('memForgot');
+    c.msgs.push({ who: 'bot', note: true, text: txt });
+    toast(t(add.length ? 'memSaved' : 'memForgot'), t('undo'), () => { add.forEach(x => AthleteMemory.remove(x.id)); AthleteMemory.restore(drop); closed.forEach(x => { x.open = true; delete x.closedAt; AthleteMemory.restore([]); });
+      const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } });
   }
 
   // ---- open / shrink into the bubble (Refinements, change 13) ----
@@ -164,6 +186,7 @@ Return ONLY JSON: {"reply": string}`, img);
   let spot = null;   // the bubble's top-left at the top right corner while its chat is open (set by lay)
   function open_(id, first, from){
     const c = chat(id), ov = $('ovCoach'), sh = ov.querySelector('.sheet'), again = ov.classList.contains('open');
+    dayReset(id);   // Coaches 2.0: a new day (and away > 2 hours after midnight) → a fresh chat
     if(!c.msgs.length && cfg(id).persist){ try{ const m = cfg(id).persist.load(id, api(c)); if(Array.isArray(m) && m.length) c.msgs = m; }catch(e){ console.warn('coach persist', e); } }   // back after a restart (Food Coach 2.0: load gets the chat, for its cards)
     if(!c.msgs.length || (first && c.msgs.length === 1 && c.msgs[0].first)) c.msgs = [{ who: 'bot', text: first || firstMsg(id), first: true }];
     else if(cfg(id).share){ const hi = first || firstMsg(id), last = c.msgs[c.msgs.length - 1];   // another door into the same conversation: its own opening message (and chips) comes in, the talk goes on

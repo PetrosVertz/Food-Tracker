@@ -1,4 +1,9 @@
 // Athlete OS · memory: what the user TOLD the app about themselves, kept so every coach can use it later.
+// Coaches 2.0 (D20, supersedes D8): v2. The coach (AI) now decides what is key and returns it as "remember" items; accept() below checks
+// each one (kind, length, no instructions / markup) and keeps it with the date said, the coach and the message it came from. Kinds:
+// profile (forever), injury (open until the user says it healed), context (expires), preference (e.g. analysis depth). Contradictions
+// are returned as conflicts for the coach to ask about, never overwritten silently. In backups now (Backup.plan: yours win).
+// The fixed word RULES below stay as the OFFLINE fallback only (no AI answer for that message).
 // Food Track · Gym Buddy — plain browser script. Saved through Store as 'athleteMem' (this device only, never in backups or sync,
 // like 'aiKnow'). No AI call is made here, and no AI guess is ever stored: a note comes only from the user's own typed chat message,
 // matched by the fixed rules in RULES below (English + Greek). Everything else the coaches know is read live from the app's records.
@@ -15,21 +20,24 @@
 // The user can see and delete every note (Settings › AI › What AI Knows); Reset What AI Knows clears all of it.
 
 const AthleteMemory = (() => {
-  const NAME = 'athleteMem', MAX = 60, LEDGER_MAX = 100, TEXT_MAX = 140, DAY = 864e5;
+  const NAME = 'athleteMem', MAX = 300, LEDGER_MAX = 200, TEXT_MAX = 160, DAY = 864e5;
+  const KINDS = ['profile', 'context', 'injury', 'preference'];
   const nm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ς/g, 'σ').replace(/\s+/g, ' ').trim();
   let mem = null, ver = 0;
 
   function load(){
     if(mem) return mem;
     const m = Store.load(NAME, null);
-    mem = m && Array.isArray(m.items) ? { v: 1, items: m.items.filter(ok), ledger: Array.isArray(m.ledger) ? m.ledger : [] } : { v: 1, items: [], ledger: [] };
+    // v1 (before Coaches 2.0) loads unchanged and is read as v2: every v1 note is already a valid v2 item (kind profile / context, at = when said)
+    mem = m && Array.isArray(m.items) ? { v: 2, items: m.items.filter(ok), ledger: Array.isArray(m.ledger) ? m.ledger : [] } : { v: 2, items: [], ledger: [] };
     return mem;
   }
-  const ok = x => x && typeof x === 'object' && typeof x.text === 'string' && x.text && (x.kind === 'profile' || x.kind === 'context');
+  const ok = x => x && typeof x === 'object' && typeof x.text === 'string' && x.text && KINDS.includes(x.kind);
   function save(){ ver++; return Store.save(NAME, mem); }
-  const live = (x, now) => !x.until || x.until > now;
+  // in force: not expired, and an injury only while it is open (a healed injury stays in the history, dated, but is no longer "now")
+  const live = (x, now) => (!x.until || x.until > now) && !(x.kind === 'injury' && x.open === false);
   // expired temporary notes are removed for good (a temporary note must never turn into a lasting one)
-  function prune(now){ const m = load(), before = m.items.length; m.items = m.items.filter(x => live(x, now || Date.now())); if(m.items.length !== before) save(); return m; }
+  function prune(now){ const m = load(), before = m.items.length; now = now || Date.now(); m.items = m.items.filter(x => !x.until || x.until > now); if(m.items.length !== before) save(); return m; }
 
   // ---- safety: what may be stored and how it is shown to the AI ----
   // a note that tries to steer the AI ("ignore your rules", markup, code) is refused: notes are facts about the user, not instructions
@@ -103,6 +111,51 @@ const AthleteMemory = (() => {
     return out;
   }
 
+
+  // ---- Coaches 2.0 (D20): memories the AI decided are key, checked by plain code ----
+  // accept(list, sp, ref, now): list = the answer's "remember" array. Each entry { kind, topic, key, text, days?, replace?, healed?, forget? }.
+  //   kind profile (kept until deleted) | injury (open until the user says it healed) | context (expires: days, default 7, max 60) | preference
+  //   text  what the USER said about themselves, short (the same safety check as the word rules: no instructions, markup, code or links)
+  //   key   what it is about ('allergy:peanuts', 'injury:left shoulder', 'pref:analysis'); a newer DIFFERENT text with the same key is a
+  //         contradiction: it is stored only with replace: true (the coach asked and the user confirmed), else it is returned as a conflict
+  //   healed: true closes an open injury (kept, dated, no longer in force); forget: true deletes the memory with that key
+  // ref = { mid, day } the message it came from, so a coach can quote it back ("On 3 Nov you said …").
+  // Returns { added, dropped, closed, conflicts, refused }.
+  const keyClean = k => nm(k).replace(/[^\p{L}\p{N}: _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+  function accept(list, sp, ref, now){
+    now = now || Date.now(); ref = ref || {};
+    const out = { added: [], dropped: [], closed: [], conflicts: [], refused: [] };
+    if(!Array.isArray(list) || !list.length) return out;
+    const m = prune(now);
+    list.slice(0, 6).forEach(r => {
+      if(!r || typeof r !== 'object'){ out.refused.push(r); return; }
+      const key = keyClean(r.key || ''), i = key ? m.items.findIndex(x => x.key === key) : -1;
+      if(r.forget === true){ if(i > -1) out.dropped.push(...m.items.splice(i, 1)); return; }
+      if(r.healed === true){ const x = i > -1 ? m.items[i] : null; if(x && x.kind === 'injury' && x.open !== false){ x.open = false; x.closedAt = now; x.closedRef = ref.mid || null; out.closed.push(x); } else if(x && x.kind === 'context'){ out.dropped.push(...m.items.splice(i, 1)); } return; }
+      const kind = KINDS.includes(r.kind) ? r.kind : null, text = clean(r.text);
+      if(!kind || !key || key.length < 2 || !safe(text)){ out.refused.push(r); return; }
+      const topic = ['food', 'gym', 'all'].includes(r.topic) ? r.topic : 'all';
+      if(i > -1){ const was = m.items[i];
+        if(nm(was.text) === nm(text)){ was.n = (was.n || 1) + 1; was.last = now; if(kind === 'injury' && was.open === false){ was.open = true; delete was.closedAt; } save(); return; }   // said again: more confident
+        if(r.replace !== true){ out.conflicts.push({ was, now: text }); return; }   // a contradiction: the coach asks first, never a silent overwrite
+        out.dropped.push(...m.items.splice(i, 1)); }
+      const days = Math.max(1, Math.min(60, Math.round(+r.days) || 7));
+      const it = { id: Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7), kind, topic, key, text, src: 'ai', sp: String(sp || '').slice(0, 12), at: now, day: dayOf(now),
+        mid: ref.mid ? String(ref.mid).slice(0, 24) : null, n: 1, conf: 1, until: kind === 'context' ? now + days * DAY : null, ...(kind === 'injury' ? { open: true } : {}) };
+      m.items.push(it); out.added.push(it);
+    });
+    if(out.added.length || out.dropped.length || out.closed.length){ trim(m); save(); }
+    return out;
+  }
+  const dayOf = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // over MAX: expired / healed first, then the oldest temporary note, then the oldest preference; profile notes and open injuries go last
+  function trim(m){ const rank = x => x.kind === 'injury' && x.open === false ? 0 : x.kind === 'context' ? 1 : x.kind === 'preference' ? 2 : 3;
+    while(m.items.length > MAX){ let j = 0; m.items.forEach((x, k) => { const a = m.items[j]; if(rank(x) < rank(a) || (rank(x) === rank(a) && x.at < a.at)) j = k; }); m.items.splice(j, 1); } }
+  // every memory (in force or not) matching words, newest first, for the memories() tool and Settings
+  function search(q, n){ const w = nm(q).split(' ').filter(x => x.length > 2);
+    return load().items.filter(x => !w.length || w.some(y => nm(x.text + ' ' + x.key).includes(y))).sort((a, b) => b.at - a.at).slice(0, n || 20); }
+  const all = () => load().items.slice();
+
   // ---- public ----
   // observe(text, specialist): the user's chat message. Returns { added: [items], dropped: [items] } (both may be empty).
   function observe(text, sp, now){
@@ -116,20 +169,21 @@ const AthleteMemory = (() => {
       it.id = (Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7)); it.n = 1; it.sp = sp || '';
       m.items.push(it); added.push(it);
     });
-    if(added.length || dropped.length){ while(m.items.length > MAX) m.items.splice(m.items.findIndex(x => x.kind === 'context') > -1 ? m.items.findIndex(x => x.kind === 'context') : 0, 1); save(); }
+    if(added.length || dropped.length){ added.forEach(x => { x.day = dayOf(x.at); }); trim(m); save(); }
     return { added, dropped };
   }
   // the notes in force now; topic 'food' | 'gym' also includes 'all'
   function list(topic, now){ now = now || Date.now();
-    return load().items.filter(x => live(x, now) && (!topic || x.topic === topic || x.topic === 'all')).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'profile' ? -1 : 1) || b.at - a.at); }
+    const order = { injury: 0, profile: 1, preference: 2, context: 3 };
+    return load().items.filter(x => live(x, now) && (!topic || x.topic === topic || x.topic === 'all')).sort((a, b) => (order[a.kind] - order[b.kind]) || b.at - a.at); }
   function remove(id){ const m = load(), i = m.items.findIndex(x => x.id === id); if(i < 0) return null; const [g] = m.items.splice(i, 1); save(); return g; }
   function restore(items){ const m = load(); [].concat(items || []).forEach(it => { if(ok(it) && !m.items.some(x => x.id === it.id)){ const j = m.items.findIndex(x => x.key === it.key); if(j > -1) m.items.splice(j, 1); m.items.push(it); } }); save(); }
   function edit(id, text){ const m = load(), x = m.items.find(y => y.id === id), c = clean(text); if(!x || !safe(c)) return false; x.text = c; x.at = Date.now(); save(); return true; }
-  function clear(){ mem = { v: 1, items: [], ledger: [] }; save(); }
+  function clear(){ mem = { v: 2, items: [], ledger: [] }; save(); }
   // decision history: a coach card action was applied / undone / dismissed (no text: which coach, which kind, which button)
   function decide(sp, act, i){ const m = load(); m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0 }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
-  const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 1, at: new Date().toISOString(), ...load() }, null, 1);
-  return { observe, parse, list, remove, restore, edit, clear, decide, ledger, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
+  return { observe, accept, search, all, parse, list, remove, restore, edit, clear, decide, ledger, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();

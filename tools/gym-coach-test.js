@@ -185,7 +185,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const S = [ses(5, [['bench', [[60, 12], [60, 12], [60, 12]]], ['squat', [[100, 8]]]])];
   const c = boot({ sessions: S }), G = c.GymIntel;
   const b1 = G.brief('plan', 'gym', 'Should I increase the weight on bench?');
-  check(b1.focus.includes('bench') && b1.intent === 'progress', 'follow-up: first question is about bench progression');
+  check(b1.focus.includes('bench') && b1.intent === 'all', 'follow-up: first question names bench (Coaches 2.0: no word-rule intent, the full packet goes in)');
   const b2 = G.brief('plan', 'gym', "Why? Isn't it too early?");
   check(b2.focus.join() === 'bench' && /Bench press/i.test(b2.text), 'follow-up: "Why? Isn\'t it too early?" keeps bench and its recorded sets in context');
   const b3 = G.brief('plan', 'gym', "But wouldn't lowering my reps hurt progressive overload?");
@@ -201,7 +201,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const S = [ses(3, [['bench', [[60, 10]]], ['lat_pulldown', [[50, 10]]]])];
   const c = boot({ sessions: S, tpls: [{ id: 't1', name: 'My Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '8-12', rest: 120 }] }] });
   const b = c.GymIntel.brief('plan', 'gym', 'Build me a push workout for 45 minutes');
-  check(b.intent === 'workout' && /Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text) && /Recovery/.test(b.text), 'workout request: saved workouts, equipment and recovery go in');
+  check(/Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text) && /Recovery/.test(b.text), 'workout request: saved workouts, equipment and recovery go in');
   const names = c.GymIntel.names();
   check(!/Treadmill/i.test(names) && !/Dumbbell Curl/.test(names) && /Bench press/i.test(names), 'workout request: the exercise list is only their equipment (no dumbbells for a barbell + cable athlete)');
   const w = c.gcWorkout({ name: 'Push', exercises: [{ name: 'Bench Press', sets: 4, reps: '8-12' }, { name: 'Bench Press', sets: 3 }, { name: 'Smith Machine Bench Press', sets: 3 }, { name: 'Moon Laser Press', sets: 3 }, { name: 'Overhead Press', sets: 20 }] });
@@ -366,8 +366,8 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const t0 = Date.now(); const pq = c.gcPrompt(ch('Should I increase the weight on bench?'), null, 'Should I increase the weight on bench?'); const ms = Date.now() - t0;
     const pw = c.gcPrompt(ch('Build me a push workout'), null, 'Build me a push workout');
     const all = c.gcNames().length;
-    check(!pq.includes('Exercise list') && pq.length < 7000, `prompt size: a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
-    check(pw.includes('Exercise list') && pw.length > pq.length, `prompt size: a workout request carries the (filtered) exercise list: ${pw.length} letters`);
+    check(!pq.includes('Exercise list') && pq.length < 11000, `prompt size (Coaches 2.0: one full packet, ≤ ~1.6× the old 7,000): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
+    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 11000, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
     check(ms < 150, `speed: building the prompt over 200 workouts takes ${ms} ms`);
   }
   // ================================================================ 22. Refinement Patch 36 (#22): Intensity / Rep Range cards only until set
@@ -415,7 +415,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const c = boot({ sessions: S, active: A }); c.RecoveryPlus = { snapshot: () => snap({}) }; food(c, [{ name: 'Oats', time: '08:10', kcal: 350, p: 12, c: 60 }]);
     const before = JSON.stringify([c.active, c.sessions, c.dayLog]);
     const b = c.GymIntel.brief('live', 'gymlive', 'why are my back shoulders cooked?'), T = b.text;
-    check(b.intent === 'body' && JSON.stringify(b.muscles) === '["delt_rear"]', 'context: "back shoulders cooked" → a body question about the rear delts (not the whole back)');
+    check(JSON.stringify(b.muscles) === '["delt_rear"]' && /Rear delts/.test(T), 'context: "back shoulders cooked" → the rear-delt facts go in (not the whole back)');
     check(/COMPLETED sets that train it: Seated cable row \(row \(pull\)\): 3 sets done[^;]*; Face pull \(row \(pull\)\): 2 sets done/.test(T), 'context: the completed sets that hit the rear delts this session, with the pulling movement named');
     check(/Still PLANNED[^\n]*Face pull 1 sets/.test(T) && !/Bench Press \(horizontal/.test(T), 'context: planned sets are listed apart (not counted); bench has no rear-delt share so it is left out');
     check(/last 7 days: about [\d.]+ hard sets[^\n]*Last trained before now: [\d-]+ \(2 days ago\) with Reverse pec deck/.test(T), 'context: recent rear-delt work from finished workouts (2 days ago, reverse pec deck)');
@@ -425,18 +425,18 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     check(!/Logged foods \(the only foods/.test(T) && b.chars < 3500, `context: selective and bounded (${b.chars} letters, no full food diary)`);
     check(JSON.stringify([c.active, c.sessions, c.dayLog]) === before, 'context: building it changes no workout, history or food data');
     const f = c.GymIntel.brief('live', 'gymlive', 'I slept like 5 hours');
-    check(f.intent === 'body' && /Rear delts/.test(f.text), 'follow-up: "I slept like 5 hours" stays on the rear-delt question');
+    check(/Rear delts/.test(f.text), 'follow-up: "I slept like 5 hours" stays on the rear-delt question');
     const c2 = boot({ sessions: S, active: A }); food(c2, []); const T2 = c2.GymIntel.brief('live', 'g2', 'my rear delts are fried').text;
     check(/Rear delts unknown/.test(T2) && /recovery of some of these muscles/.test(T2) && /today: nothing logged/.test(T2), 'missing RECOVERY+ data and no food: both said to be unknown, nothing invented');
     const c3 = boot({ sessions: S, active: A }); c3.RecoveryPlus = { snapshot: () => snap({ at: Date.now() - 9 * 36e5, noHeads: true, sleep: true }) }; const T3 = c3.GymIntel.brief('live', 'g3', 'rear delts feel dead tired').text;
     check(/may be out of date/.test(T3) && /only the shoulders group is known, recovering ~20 h/.test(T3) && /Sleep \(RECOVERY\+, 3 nights logged\): short/.test(T3), 'stale RECOVERY+ and group-only data: flagged out of date, falls back to the group, sleep from RECOVERY+ cited');
     const c4 = boot({ sessions: S }); const b4 = c4.GymIntel.brief('plan', 'gym', 'my shoulders are sore after yesterday');
-    check(b4.intent === 'body' && !/This workout/.test(b4.text) && /Recent workouts/.test(b4.text) && b4.muscles.length === 3, 'no workout running: no "this workout" facts, recent workouts instead; all three delt heads');
-    check(c.GymIntel.brief('live', 'g5', 'γιατί έχουν ψηθεί οι πίσω ώμοι μου;').muscles.join() === 'delt_rear' && c.GymIntel.brief('live', 'g6', 'my bis are fried').muscles.join() === 'biceps' && c.GymIntel.brief('live', 'g7', 'got crazy DOMS in my hammies').intent === 'body', 'slang and Greek: "πίσω ώμοι", "bis fried", "DOMS in my hammies" understood');
+    check(!/This workout/.test(b4.text) && /Recent workouts/.test(b4.text) && b4.muscles.length === 3, 'no workout running: no "this workout" facts, recent workouts instead; all three delt heads');
+    check(c.GymIntel.brief('live', 'g5', 'γιατί έχουν ψηθεί οι πίσω ώμοι μου;').muscles.join() === 'delt_rear' && c.GymIntel.brief('live', 'g6', 'my bis are fried').muscles.join() === 'biceps' && c.GymIntel.brief('live', 'g7', 'got crazy DOMS in my hammies').muscles.length > 0, 'slang and Greek: "πίσω ώμοι", "bis fried", "DOMS in my hammies" understood');
     check(c.GymIntel.intentOf('how do I do a dead hang') !== 'recovery', 'slang words do not hijack other questions ("dead hang" is not fatigue)');
     const ch = { id: 'gymlive', transcript: () => 'User: why are my back shoulders cooked?', history: () => [{ who: 'me', text: 'why are my back shoulders cooked?' }] };
     const P = c.gcPrompt(ch, null, 'why are my back shoulders cooked?');
-    check(/15 years in the gym/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 9000, `prompt: one shared personality, slang and conversation rules (${P.length} letters)`);
+    check(/15 years in the gym/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: one shared personality, slang and conversation rules (${P.length} letters)`);
   }
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

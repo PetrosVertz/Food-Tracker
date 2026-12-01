@@ -2074,7 +2074,7 @@ const GC_PHOTO = 'They sent a photo, most likely of a gym machine they are not s
 const GC_LIVE = 'Within-session fatigue is normal (a few reps fewer each set at the same weight); do not treat it as a recovery problem. Respect their planned order unless there is a good reason.';
 function gcPrompt(ch, img, text){
   const live = !!active, said = text || (ch.history().filter(h => h.who === 'me').pop() || {}).text || '';
-  const P = img ? null : GymIntel.brief(live ? 'live' : 'plan', ch.id, said), build = !!P && P.intent === 'workout';
+  const P = img ? null : GymIntel.brief(live ? 'live' : 'plan', ch.id, said);   // Coaches 2.0: no word rules; the exact exercise list comes through the exerciseList tool when the AI wants it
   return `${GymIntel.voice()}
 ${live ? 'The athlete is mid-workout (data below); any training question is fine.' : 'Any training question is fine.'} Answer their last message in ${gcLang()}.
 ${gcReply()}
@@ -2082,7 +2082,7 @@ ${GC_BUILD}
 ${img ? GC_PHOTO : live ? GC_LIVE : ''}
 ${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${AI.knows('gym')}
 ${P ? P.text : (live ? gcActive() : '')}
-${img ? `Exercise list (use these exact English names): ${gcNames()}.` : build ? `Exercise list (use these exact English names): ${GymIntel.names()}.` : 'Name exercises by their usual English names.'}
+${img ? `Exercise list (use these exact English names): ${gcNames()}.` : 'Name exercises by their usual English names (for a workout, the exerciseList tool gives the exact names of the exercises they can do).'}
 Conversation so far (latest last):
 ${ch.transcript()}
 ${img ? 'The athlete also sent the attached photo.\n' : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : live ? ', ' + GC_CHANGE : ''}, "style": null | "low" | "mid" | "high"}`;

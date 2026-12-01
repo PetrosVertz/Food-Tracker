@@ -1512,3 +1512,13 @@ Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questio
   injWarnLive: ['{m}: {t}. Consider skipping or going very light.', '{m}: {t}. Σκέψου να το παραλείψεις ή να πας πολύ ελαφριά.'] });
 Object.assign(S, {   // Swap Exercise: tiles like the exercise menu, a match pill, search at the bottom (owner, 2026-12-01)
   swMatch: ['{p}% Match', '{p}% Ταίριασμα'], swSearchPh: ['Search Any Exercise…', 'Αναζήτηση Οποιασδήποτε Άσκησης…'], swSearchSub: ['Search results, with how close each one is', 'Αποτελέσματα αναζήτησης, με το πόσο κοντά είναι'] });
+Object.assign(S, {   // Coaches 2.0 step 1 (Athlete OS 2.0 core): memories in the chat, the daily AI cap, the chat archive size
+  memNoted: ['Remembered: {x}', 'Το θυμάμαι: {x}'], memHealed: ['Marked as healed: {x}', 'Σημειώθηκε ότι έγινε καλά: {x}'],
+  aiErrCap: ['Today\'s AI limit is reached. You can raise it in Settings › AI › Usage.', 'Έφτασες το σημερινό όριο AI. Μπορείς να το αυξήσεις στις Ρυθμίσεις › AI › Χρήση.'],
+  aiCapNear: ['AI use today: {n} of {c} requests', 'Χρήση AI σήμερα: {n} από {c} αιτήματα'],
+  aiuCapT: ['Daily Limit', 'Ημερήσιο Όριο'], aiuCapN: ['{n} Requests A Day', '{n} Αιτήματα Την Ημέρα'], aiuCapOff: ['No Limit', 'Χωρίς Όριο'],
+  aiuCapUsed: ['Used today: {a} of {b}. Past the limit the coaches answer only what the phone can work out.', 'Σήμερα: {a} από {b}. Μετά το όριο οι coach απαντούν μόνο ό,τι μπορεί να βγάλει το κινητό.'],
+  aiuCapNone: ['No daily limit is set.', 'Δεν έχει οριστεί ημερήσιο όριο.'],
+  memSaid: ['Said {d}', 'Ειπώθηκε {d}'], memInjOpen: ['Injury, still open', 'Τραυματισμός, ακόμα ανοιχτός'], memInjHealed: ['Injury, healed {d}', 'Τραυματισμός, έγινε καλά {d}'], memPref: ['How you like coaching', 'Πώς θες την καθοδήγηση'],
+  aiuStore: ['Chat archive: {d} chat days, about {kb} KB on this phone (in backups too).', 'Αρχείο συνομιλιών: {d} ημέρες, περίπου {kb} KB σε αυτό το κινητό (και στα αντίγραφα ασφαλείας).'],
+});

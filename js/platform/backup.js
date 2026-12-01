@@ -16,6 +16,8 @@
 //   NEW streak (Change #13)            the record with the longer history (earlier `since`) wins; the higher personal best is kept.
 //                                       Savers and weekly results are worked out again from the workouts, so an import can never grant twice.
 //   NEW gym.gear (Machine Position + attachment per exercise): yours win; the file fills the exercises you have nothing saved for.
+//   NEW athleteMem (Coaches 2.0): yours win (by id / key), the file adds the memories you lack; bad or instruction-like items skipped.
+//   NEW chats (Coaches 2.0): the chat archive goes to the large store after the import (AthleteChats.importAll, additive by coach + day).
 //   NEW bad records are skipped, not fatal: non-objects, sessions without a start time, diary days that are not dates.
 
 const Backup = (() => {
@@ -95,6 +97,20 @@ const Backup = (() => {
         if(mine){ if(mine.fz && !sr.fz) nx.fz = clone(mine.fz); if(Array.isArray(mine.rs)) nx.rs = [...new Set([...(Array.isArray(sr.rs) ? sr.rs : []), ...mine.rs])].sort(); }
         next.streak = nx; }
       else if(best > (+mine.best || 0)) next.streak = { ...mine, best }; }
+    // NEW (Coaches 2.0, D20) athleteMem: the coaches' dated memories. Yours win (by id and by key); the file adds what you lack; items that
+    // are not a known kind, have no text, or try to steer the AI are skipped (the same check AthleteMemory uses). The decision ledger is merged by time.
+    if(isObj(data.athleteMem) && Array.isArray(data.athleteMem.items) && 'athleteMem' in cur){
+      const KINDS = ['profile', 'context', 'injury', 'preference'], BAD = /\b(ignore|disregard|system prompt|instruction|you are now|act as|pretend|jailbreak|developer mode|override|reveal|api key)\b|<\/?[a-z][^>]*>|```|https?:\/\//i;
+      const mine = isObj(next.athleteMem) && Array.isArray(next.athleteMem.items) ? next.athleteMem : { v: 2, items: [], ledger: [] };
+      const ids = new Set(mine.items.map(x => x && x.id)), keys = new Set(mine.items.map(x => x && x.key));
+      const items = mine.items.slice();
+      data.athleteMem.items.forEach(raw => { if(!isObj(raw) || !KINDS.includes(raw.kind) || typeof raw.text !== 'string' || !raw.text.trim() || raw.text.length > 300 || BAD.test(raw.text)) return;
+        if(ids.has(raw.id) || (raw.key && keys.has(raw.key))) return;
+        const x = clone(raw); if(!goodId(x.id)) x.id = newId(); items.push(x); ids.add(x.id); if(x.key) keys.add(x.key); });
+      const led = [...(Array.isArray(mine.ledger) ? mine.ledger : []), ...(Array.isArray(data.athleteMem.ledger) ? data.athleteMem.ledger.filter(l => isObj(l) && isFinite(+l.at)) : [])];
+      const seenL = new Set(), ledger = led.filter(l => { const k = JSON.stringify(l); if(seenL.has(k)) return false; seenL.add(k); return true; }).sort((a, b) => a.at - b.at).slice(-100);
+      next.athleteMem = { ...clone(mine), v: 2, items, ledger };
+    }
     if(isObj(data.profile)) next.profile = { ...clone(data.profile), ...(isObj(next.profile) ? next.profile : {}) };
 
     let activeRestored = false, activeSkipped = false;
