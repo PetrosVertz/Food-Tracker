@@ -1510,3 +1510,5 @@ Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questio
   injSafe: ['Safe to train in {d} days', 'Ασφαλές για προπόνηση σε {d} ημέρες'], injSafe1: ['Safe to train tomorrow', 'Ασφαλές για προπόνηση αύριο'], injSafe0: ['Safe to train again', 'Ασφαλές για προπόνηση ξανά'],
   injHealed: ['Mark As Healed', 'Σήμανση Ως Επουλωμένο'], injAlertsT: ['Muscle Alerts', 'Ειδοποιήσεις Μυών'], injCleared: ['Marked as healed', 'Σημειώθηκε ως επουλωμένο'],
   injWarnLive: ['{m}: {t}. Consider skipping or going very light.', '{m}: {t}. Σκέψου να το παραλείψεις ή να πας πολύ ελαφριά.'] });
+Object.assign(S, {   // Swap Exercise: tiles like the exercise menu, a match pill, search at the bottom (owner, 2026-12-01)
+  swMatch: ['{p}% Match', '{p}% Ταίριασμα'], swSearchPh: ['Search Any Exercise…', 'Αναζήτηση Οποιασδήποτε Άσκησης…'], swSearchSub: ['Search results, with how close each one is', 'Αποτελέσματα αναζήτησης, με το πόσο κοντά είναι'] });

@@ -198,9 +198,9 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 /* ---------- Exercise Picker V27 (js/expick.js) + Create Custom Exercise (js/excreate.js) ----------
    Geometry, type and motion follow the V27 reference (Exercise_Picker_V27 handoff). Colours: the app's theme tokens; V27's own greys where they
    read at 4.5:1, the app's muted text tokens where V27's lighter grey would not (Light mode rule). Full screen, content centred past 640 px. */
-#ovExPick,#ovExCreate{--pk-bg:var(--t-bg);--pk-paper:var(--t-card);--pk-text:var(--t-text);--pk-muted:#aaafb4;--pk-faint:var(--t-muted);--pk-deco:#777e87;
+#ovExPick,#ovExCreate,#ovSwap{--pk-bg:var(--t-bg);--pk-paper:var(--t-card);--pk-text:var(--t-text);--pk-muted:#aaafb4;--pk-faint:var(--t-muted);--pk-deco:#777e87;
   --pk-line:rgba(255,255,255,.1);--pk-pill:#282b2e;--pk-sheet:#111315;--pk-active:var(--t-accent);--pk-ink:var(--t-on);--pkx:max(0px,calc((100% - 640px) / 2))}
-:root[data-theme="light"] :is(#ovExPick,#ovExCreate){--pk-muted:var(--t-muted);--pk-faint:#6b7178;--pk-deco:#93989f;--pk-line:rgba(50,55,60,.1);--pk-pill:#eceef0;--pk-sheet:#eef0f1;--pk-active:#191c20;--pk-ink:var(--t-mp-text)}
+:root[data-theme="light"] :is(#ovExPick,#ovExCreate,#ovSwap){--pk-muted:var(--t-muted);--pk-faint:#6b7178;--pk-deco:#93989f;--pk-line:rgba(50,55,60,.1);--pk-pill:#eceef0;--pk-sheet:#eef0f1;--pk-active:#191c20;--pk-ink:var(--t-mp-text)}
 #ovExPick{align-items:stretch!important;top:var(--pkvt,0px)!important;bottom:auto!important;height:var(--pkvh,var(--appH,100vh))!important}
 #ovExPick.overlay>.sheet.pksheet,#ovExCreate.overlay>.sheet.cxsheet{position:relative;display:flex;flex-direction:column;overflow:hidden;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;padding:0!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--pk-bg)!important;color:var(--pk-text);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -1431,3 +1431,24 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :is(#sesBody,#exsPrev) .sorewarn.inj.orange{color:#f59e0b}
 :root[data-theme="light"] :is(#sesBody,#exsPrev) .sorewarn.inj.orange{color:#9a5b00}
 .injal .pill2{white-space:nowrap;font-size:13px}
+
+/* Swap Exercise (owner, 2026-12-01): a tall window of exercise-menu tiles, "NN% Match" top right, search bar at the bottom */
+#ovSwap{align-items:stretch!important;top:var(--swvt,0px)!important;bottom:auto!important;height:var(--swvh,var(--appH,100vh))!important}
+#ovSwap.overlay>.sheet.swapsheet{position:relative;display:flex;flex-direction:column;gap:0;overflow:hidden;width:calc(100% - 16px)!important;max-width:520px!important;height:calc(100% - 8px)!important;max-height:none!important;margin:auto auto 8px!important;
+  padding:0!important;border-radius:32px!important;background:var(--pk-bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#ovSwap.kb.overlay>.sheet.swapsheet{margin-bottom:0;border-radius:24px 24px 0 0!important}
+#ovSwap .swhead{display:flex;flex-direction:column;gap:var(--s1);flex:none;padding:20px 20px 12px} #ovSwap .swhead h2{margin:0;padding-right:36px} #ovSwap .swhead .sub{font-size:var(--fs-label);color:var(--pk-faint);margin:0}
+#ovSwap #swList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 18px calc(96px + env(safe-area-inset-bottom))}
+#ovSwap.kb #swList{padding-bottom:84px}
+#ovSwap .pkgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+#ovSwap .swsearch{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;padding:29px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--pk-bg) 40%,var(--pk-bg) 100%);pointer-events:none}
+#ovSwap.kb .swsearch{padding-bottom:10px}
+#ovSwap .swsearch .pksbox{flex:1 1 0;min-width:0}
+#ovSwap #swSearch{flex:1 1 0;min-width:0;width:auto;height:22px;margin:0!important;padding:0 2px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:0;color:var(--pk-text)}
+#ovSwap #swSearch::placeholder{color:var(--pk-faint)} #ovSwap #swSearch::-webkit-search-cancel-button{display:none}
+.swcell{position:relative;min-width:0;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;animation:pkCardIn .24s backwards;animation-delay:calc(var(--i,0) * 18ms)}
+.swcell:focus-visible .swcard{box-shadow:0 0 0 2px var(--t-accent)} .swcell:active .swcard{transform:scale(.972)}
+#ovSwap .swcard{animation:none}
+.swpill{position:absolute;top:-9px;right:-7px;z-index:3;padding:7px 11px;border-radius:999px;background:var(--pk-sheet);color:var(--pk-text);border:1px solid var(--pk-line);box-shadow:0 3px 10px #0000002e;font-size:12.5px;font-weight:850;line-height:1;white-space:nowrap}
+.swpill.top{background:var(--t-accent);border-color:transparent;color:var(--t-on)}
+#ovSwap .pkempty{padding:40px 12px;text-align:center}

@@ -610,18 +610,31 @@ function cvInit(x){ if(!isCardio(x.exId)){ const c = Lat.defaultCv(x.exId, exByI
 function swapMatch(a, b){ let d = 0, na = 0, nb = 0; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { const x = a[k] || 0, y = b[k] || 0; d += x * y; na += x * x; nb += y * y; });
   return na && nb ? d / Math.sqrt(na * nb) : 0; }
 function openSwap(xi){
-  const x = active.exercises[xi], ex = exById(x.exId); SW = { xi };
+  const x = active.exercises[xi], ex = exById(x.exId); SW = { xi, q: '' };
   $('swTitle').textContent = t('swapT', { n: exName(ex) });
-  drawSwap(); open('ovSwap');
+  $('swSearch').value = ''; $('swClr').classList.add('hide'); drawSwap(); open('ovSwap'); $('swList').scrollTop = 0; swFit();
 }
-
+// the window follows the visible screen, so the search bar rides above the keyboard (same idea as the exercise menu)
+function swFit(){ const ov = $('ovSwap'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
+  ov.style.setProperty('--swvh', vv.height + 'px'); ov.style.setProperty('--swvt', vv.offsetTop + 'px'); ov.classList.toggle('kb', vv.height < innerHeight * .8); }
+// one tile: the same look as the exercise menu's cards, with how close it is to the exercise being swapped in the top right corner
+function swTile(a, m, i, top){
+  const hi = Object.entries(a.mu || {}).sort((p, q) => q[1] - p[1])[0], nm = exName(a);
+  return `<div class="swcell" data-ex="${a.id}" role="button" tabindex="0" aria-label="${esc(t('swapT', { n: nm }))}" style="--i:${Math.min(i, 9)}"><div class="pkcard swcard">`
+    + `<div class="pkctop"><span class="pkeq"><span>${esc(exTitle(EL(a.e)))}</span>${eqIcon(a.e, 14)}</span></div>`
+    + `<div class="pkart" aria-hidden="true">${pkArt(a)}</div>`
+    + `<div class="pkcbot"><span class="pkname">${esc(nm)}</span>${hi ? `<span class="pkuse">${esc(ML(hi[0]))} ${Math.round(hi[1])}%</span>` : ''}</div></div>`
+    + `<span class="swpill${top ? ' top' : ''}">${esc(t('swMatch', { p: m }))}</span></div>`;   // the bubble is its own piece, hanging off the tile's top right corner
+}
 function drawSwap(){
-  const x = active.exercises[SW.xi], ex = exById(x.exId), mu = ex.mu || {};
-  const alts = EX().filter(a => a.id !== ex.id && !isCardio(a.id)).map(a => ({ a, m: Math.round(swapMatch(mu, a.mu || {}) * 100) })).filter(z => z.m >= 40)
-    .sort((p, q) => q.m - p.m || (exHistory(q.a.id).length - exHistory(p.a.id).length)).slice(0, 8);
-  $('swList').innerHTML = alts.length ? alts.map(({ a, m }, i) => { const top = Object.entries(a.mu || {}).sort((p, q) => q[1] - p[1])[0];
-    return `<button class="swrow" data-ex="${a.id}"><span class="swt"><span class="swn">${esc(exName(a))}</span><small>${EL(a.e)}${top ? ` · ${esc(ML(top[0]))} ${Math.round(top[1])}%` : ''}</small></span><span class="swm ${i < 2 ? 'top' : ''}">${m}%</span></button>`; }).join('')
-    : `<p class="hint">${t('nothingHere')}</p>`;
+  const x = active.exercises[SW.xi], ex = exById(x.exId), mu = ex.mu || {}, q = (SW.q || '').trim(), cardio = isCardio(ex.id);
+  const pool = EX().filter(a => a.id !== ex.id && isCardio(a.id) === cardio);
+  const score = a => Math.round(swapMatch(mu, a.mu || {}) * 100);
+  let alts;
+  if(q){ const r = ExSearch.query(q, { list: pool, lang, sessions }); alts = r.items.map(i => i.x).filter(Boolean).slice(0, 40).map(a => ({ a, m: score(a) })); }   // any exercise, best name match first
+  else alts = pool.map(a => ({ a, m: score(a) })).filter(z => z.m >= 40).sort((p, q2) => q2.m - p.m || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
+  $('swSub').textContent = t(q ? 'swSearchSub' : 'swapSub');
+  $('swList').innerHTML = alts.length ? `<div class="pkgrid">${alts.map(({ a, m }, i) => swTile(a, m, i, !q && i < 2)).join('')}</div>` : `<div class="pkempty"><b>${esc(t('pkNoMatch'))}</b>${esc(t('pkNoMatchSub'))}</div>`;
 }
 
 // ---------- what next? muscles you haven't hit yet (free) + Gemini ----------
