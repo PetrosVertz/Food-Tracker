@@ -87,4 +87,4 @@ const tp = (id, name) => ({ id, name, type: 'push', exercises: [{ exId: 'bench',
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `\n${fails} check(s) failed` : '\nAll checks passed'); process.exit(fails ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.log('FAIL crashed: ' + String(e && e.message || e).split('\n')[0]); process.exit(1); });   // stdout, so check.js shows why
