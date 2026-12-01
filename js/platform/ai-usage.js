@@ -65,14 +65,27 @@ const AIUsage = (() => {
   function draw(){
     const el = typeof $ === 'function' && $('aiUsage'); if(!el) return;
     const a = sum(1), b = sum(7), rows = [t('aiuReq'), t('aiuFail'), t('aiuTries'), t('aiuTime'), t('aiuTok'), t('aiuBad')], ca = cells(a), cb = cells(b);
-    if(!b.calls){ el.innerHTML = `<p class="hint">${esc(t('aiuNone'))}</p>`; return; }
+    if(!b.calls){ el.innerHTML = capRow(0) + `<p class="hint">${esc(t('aiuNone'))}</p>`; capWire(el); return; }
     const kinds = Object.entries(b.kind).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${esc(t('aiuK_' + k))} ${nf(n)}`).join(' · ');
     const partial = b.tokTries && b.tokTries < b.tries ? `<p class="hint">${esc(t('aiuTokNote', { a: b.tokTries, b: b.tries }))}</p>` : '';
-    el.innerHTML = `<div class="aiu"><span></span><b>${esc(t('aiuToday'))}</b><b>${esc(t('aiu7'))}</b>`
+    el.innerHTML = capRow(a.calls) + `<div class="aiu"><span></span><b>${esc(t('aiuToday'))}</b><b>${esc(t('aiu7'))}</b>`
       + rows.map((r, i) => `<span>${esc(r)}</span><span>${esc(ca[i])}</span><span>${esc(cb[i])}</span>`).join('') + '</div>'
       + (kinds ? `<p class="hint">${esc(t('aiuFailBy'))}: ${kinds}</p>` : '') + partial;
+    capWire(el);
   }
-  return { record, sum, byTask, draw, reset };
+  // ---- Coaches 2.0: a daily cap on AI requests (questions can be bigger now), with a warning near it; storage use of the chat archive ----
+  // settings.aiCap: requests per day (0 = no cap); default CAP. AI.ask refuses a request past it (kind 'cap', said in plain words).
+  const CAP = 200, CAPS = [0, 100, 200, 400, 800];
+  const cap = () => { const s = typeof settings !== 'undefined' && settings ? settings.aiCap : undefined; return s === 0 ? 0 : (+s > 0 ? +s : CAP); };
+  const usedToday = () => sum(1).calls;
+  function capRow(n){
+    const c = cap(), st = typeof AthleteChats !== 'undefined' ? AthleteChats.stats() : null;
+    const opts = CAPS.map(v => `<option value="${v}"${v === c ? ' selected' : ''}>${esc(v ? t('aiuCapN', { n: v }) : t('aiuCapOff'))}</option>`).join('');
+    return `<label for="aiuCap">${esc(t('aiuCapT'))}</label><select id="aiuCap">${opts}</select><p class="hint">${esc(c ? t('aiuCapUsed', { a: nf(n), b: nf(c) }) : t('aiuCapNone'))}</p>`
+      + (st ? `<p class="hint">${esc(t('aiuStore', { d: nf(st.days), kb: nf(Math.ceil(st.bytes / 1024)) }))}</p>` : '');
+  }
+  function capWire(el){ const s = el.querySelector('#aiuCap'); if(!s) return; s.onchange = () => { if(typeof Phone !== 'undefined') Phone.haptic(); settings.aiCap = +s.value; Store.save('settings', settings); draw(); }; }
+  return { record, sum, byTask, draw, reset, cap, usedToday };
 })();
 
 AIProvider.onDone = AIUsage.record;

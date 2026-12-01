@@ -27,7 +27,7 @@ function answer(prompt){
     return gem({ intent: 'log', reply: 'Classic. Here is the pita split up.', complex: true, title: 'Pork Gyro Pita', assumed: 'medium pita, no tzatziki', range: true,
       parts: [{ name: 'pita bread', role: 'bread', grams: 75, cook: 'grilled', optional: false, kcal: 218, protein: 6, carbs: 37.5, fat: 4.5 }, { name: 'pork gyro', role: 'meat', grams: 90, cook: 'grilled', optional: false, kcal: 230, protein: 18, carbs: 2, fat: 17 },
         { name: 'fries', role: 'fries', grams: 40, cook: 'fried', optional: false, kcal: 125, protein: 1.5, carbs: 16, fat: 6 }] }); }
-  if(/You plan a day of eating/.test(prompt)) return gem(plan(2));
+  if(/You plan a day of eating|you plan the rest of the day's eating/.test(prompt)) return gem(plan(2));
   if(/Find these branded foods/.test(prompt)){ AI.web++; return gem({ items: [{ i: 0, found: true, name: 'White Chocolate Protein Bar', brand: 'Snickers', kcal: 368, protein: 35, carbs: 33, fat: 14, fiber: 2, unit: 'g', assumed: '1 bar = 57 g' }] }); }
   const msg = (prompt.match(/User: """([\s\S]*?)"""/) || [])[1] || '';
   AI.last = msg;
@@ -216,7 +216,7 @@ function answer(prompt){
     await page.evaluate(() => { Object.keys(FC).forEach(k => delete FC[k]); logQPrev = null; Object.keys(logPhr).filter(k => k.startsWith('meal:')).forEach(k => delete logPhr[k]); });
     await send('had a chicken gyro pita from the new place near work'); const out = AI.mealPrompts.pop() || '';
     const set = await page.evaluate(() => typeof Persona.set === 'undefined' && !document.getElementById('perBase'));
-    if(!/15 years in the gym/.test(out) || !/no emoji/i.test(out) || !set) fail('personality: the recognised-dish prompt must carry the one shared coach personality, and the settings must be gone');
+    if(!/Food Coach/.test(out) || !/foodie/.test(out) || !/no emojis/i.test(out) || !set) fail('personality: the recognised-dish prompt must carry the Food Coach personality (Coaches 2.0: its own voice), and the old settings must be gone');
     else ok('one shared personality reaches the recognised-dish prompt (young coach, 15 years in the gym; no-emoji rule); no personality settings left'); }
   { const c0 = AI.calls; await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'two bananas and milk'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); ta.value = 'two bananas and milk'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
     await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 });

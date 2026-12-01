@@ -86,7 +86,9 @@ function planPrompt(){
   const fl = foods.slice(0, 70).map(f => `${foodName(f)} (${f.kcal}kcal P${f.protein} C${f.carbs} F${f.fat} per 100${f.unit}${f.state === 'uncooked' ? ', weighed raw' : ''})`).join('; ');
   const ml = meals.map(m => `${m.name} (per 100 g cooked: ${m.kcal}kcal P${m.protein} C${m.carbs} F${m.fat})`).join('; ');
   const eaten = (dayLog[curDay] || []).map(e => `${e.time} ${e.name} ${e.amt}${e.unit}`).join('; ');
-  return `You plan a day of eating for someone who lifts weights. Write all text in ${lang === 'el' ? 'Greek' : 'English'}.
+  // Coaches 2.0 step 5: Fill My Macros IS the Food Coach (owner): same voice, same shared facts and memories (AI.knows as 'chef'), and what was said in today's Food Coach chat
+  const said = typeof AthleteChats !== 'undefined' ? AthleteChats.today('chef', 6) : '';
+  return `${AI.voice('chef')}Here you are the Food Coach answering the Fill My Macros button: you plan the rest of the day's eating for someone who lifts weights. Write all text in ${lang === 'el' ? 'Greek' : 'English'}.${said ? `\nWhat they told you in today's chat (respect it): ${said}` : ''}
 Day: ${di.type === 'gym' ? `GYM DAY, ${di.work || 'upper'} workout at ${di.time || '18:00'}` : 'REST DAY'}. Goal: ${targets.goal}.
 Targets for the whole day: ${tg.k} kcal, protein ${tg.p} g, carbs ${tg.c} g, fat ${tg.f} g, fibre ${fibTarget(tg)} g.
 Electrolytes so far: sodium ${Math.round(tot.na || 0)} mg (guideline ~2300), potassium ${Math.round(tot.k || 0)} mg (aim ~3400): include potassium-rich foods${di.type === 'gym' ? ', and a potassium-rich carb such as a banana 30-60 min before training' : ''}.
@@ -98,7 +100,7 @@ Their home-cooked meals: ${ml || 'none'}.
 Carb timing: ${di.type !== 'gym' ? 'spread carbs evenly; protein every 3-4 h.' : di.work === 'legs' || di.work === 'full' ? 'put most carbs in the meals 2-3 h before and within 2 h after the workout.' : di.work === 'cardio' ? 'light carb snack 1-2 h before, normal carbs after; remind to hydrate.' : 'moderate carbs before and after, rest spread out.'}
 REMAINING for the rest of today (plan exactly this, NEVER more): ${Math.max(0, Math.round(tg.k - tot.kcal))} kcal, protein ${Math.max(0, Math.round(tg.p - tot.p))} g, carbs ${Math.max(0, Math.round(tg.c - tot.c))} g, fat ${Math.max(0, Math.round(tg.f - tot.f))} g.
 Rules: land a little under the REMAINING numbers, never over. Use the exact food and meal names from the lists above. Grams are as weighed (raw for foods marked weighed raw, cooked weight for home-cooked meals). 1–3 meals or snacks: easy food combos or one simple plate each. Keep it realistic and simple.
-Return ONLY JSON: {"meals":[{"time":"HH:MM","title":string,"items":[{"name":string,"name_en":string,"grams":number,"from":"fridge"|"foods"|"meal"}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"tip":string}${AI.dietRules()}${AI.knows('food')}`;
+Return ONLY JSON: {"meals":[{"time":"HH:MM","title":string,"items":[{"name":string,"name_en":string,"grams":number,"from":"fridge"|"foods"|"meal"}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"tip":string}${AI.dietRules()}${AI.knows('food', 'chef')}`;
 }
 // a new plan: never over what's left, saved for the day, shown on Today
 function planKeep(r){
@@ -831,7 +833,7 @@ Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edit
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
-  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-10) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 160)}`);
+  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
   const p = logQPrev && FC[logQPrev.id] ? logQPrev : null;
   if(p && p.items.length) out.push(`List on screen (${p.state === 'logged' ? 'added' : 'not added yet'}): ` + p.items.map(it => { const r = it.st ? lwCalc(it.st) : null; return `${it.st ? it.st.info.name : it.name}${r ? ` ${Math.round(r.g)} g ${r.kcal} kcal` : ' (not found)'}`; }).join('; '));
   return out.join('\n');
@@ -1213,7 +1215,6 @@ function logQApplyCmd(prev, cmd, ch){
 // amount asks for grams. Ids stay the same, so totals, Today, the streak and Athlete OS (nutrition.meal_edited / _deleted via Store) follow it.
 // The AI never writes: its "edit" answer goes through the same checks. Nothing is said to be done before the diary is saved.
 // The same request again within 10 minutes asks first (a repeated message never halves twice by accident).
-const LOGQ_ED = { key: '', at: 0 };
 const logEditScale = (e, x) => ({ ...e, amt: r1(e.amt * x), kcal: Math.round((e.kcal || 0) * x), p: r1((e.p || 0) * x), c: r1((e.c || 0) * x), f: r1((e.f || 0) * x),
   fib: r1((e.fib || 0) * x), na: Math.round((e.na || 0) * x), k: Math.round((e.k || 0) * x) });
 // list: [{ e (the entry as seen), op: 'delete' | 'scale', x }] → { rows, undo } | null (nothing changed: an entry is gone or changed since, a bad factor, or the save failed)
@@ -1233,23 +1234,13 @@ function logEdit(day, list){
 }
 const logEditDayName = day => day === todayKey() ? t('fceToday') : day === addDays(todayKey(), -1) ? t('fceYday') : t('fceDay');
 const logEditAmt = e => `${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal || 0)} kcal`;
-// do it and turn the card into the result (done + Undo); a card tapped later checks again (stale → nothing changes)
-function logEditIn(card, ch, day, list, key){
-  const r = logEdit(day, list); if(!r){ ch.update(card, { done: t('fceStale') }); return false; }
-  LOGQ_ED.key = key; LOGQ_ED.at = Date.now();
-  const one = r.rows.length === 1 ? r.rows[0] : null;
-  ch.update(card, { title: one ? one.before.name : r.rows.map(o => o.before.name).join(', ').slice(0, 60),
-    sub: one ? (one.after ? t('fceFromTo', { a: logEditAmt(one.before), b: logEditAmt(one.after) }) : logEditAmt(one.before)) : '',
-    done: r.rows.every(o => !o.after) ? t('fceDel') : t('fceChg'), undo: r.undo });
-  return true;
-}
+// Coaches 2.0 (D18): a change to logged foods is never done at once, even when asked clearly: it is a Discard / Apply card (Apply → logEdit, with Undo)
 function logEditGo(ch, day, list, key, lead){
-  if(LOGQ_ED.key === key && Date.now() - LOGQ_ED.at < 6e5){ ch.say(t('gcaAgainQ'));
-    ch.cards([{ title: list.map(z => z.e.name).join(', ').slice(0, 60), sub: list.length === 1 ? logEditAmt(list[0].e) : '',
-      actions: [{ label: t('gcaAgain'), primary: true, run(cd, c2){ if(!cd.done) logEditIn(cd, c2, day, list, key); } }, { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
-    return; }
-  const [c] = ch.cards([{ title: list.map(z => z.e.name).join(', ').slice(0, 60) }]);
-  if(logEditIn(c, ch, day, list, key) && lead) ch.say(lead);
+  const one = list.length === 1 ? list[0] : null, del = list.every(z => z.op === 'delete');
+  const sub = one ? (one.op === 'delete' ? logEditAmt(one.e) : t('fceFromTo', { a: logEditAmt(one.e), b: logEditAmt(logEditScale(one.e, one.x)) })) : '';
+  if(lead) ch.say(lead);
+  ch.cards([AthleteActions.card({ title: (del ? t('fceDelQ') : t('fceChgQ')) + ': ' + list.map(z => z.e.name).join(', ').slice(0, 60), sub: (day !== curDay ? logEditDayName(day) + ' · ' : '') + sub,
+    apply(){ const r = logEdit(day, list); return r ? r.undo : null; } })]);
 }
 // FoodCoach.edit's reading → which entry, which change. true = handled here (done, asked or refused); false = not a change to a logged food
 function logEditTry(txt, ch){
@@ -1267,7 +1258,7 @@ function logEditTry(txt, ch){
     const x = cmd.qty / e.amt; return Math.abs(x - 1) < 1e-6 ? { ask: t('fceBad') } : { e, op: 'scale', x }; };
   if(hit.length > 1){ ch.say(t('fceWhich', { n: hit[0].name }));
     ch.cards([{ title: hit[0].name, actions: [...hit.map(e => ({ label: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, ''), run(cd, c2){ if(cd.done) return;
-      const sp = specOf(e); if(sp.ask){ c2.update(cd, { done: sp.ask }); return; } logEditIn(cd, c2, day, [sp], key); } })),
+      const sp = specOf(e); if(sp.ask){ c2.update(cd, { done: sp.ask }); return; } c2.update(cd, { done: `${e.time || ''} · ${fmtSize(e.amt, e.unit)}`.replace(/^ · /, '') }); logEditGo(c2, day, [sp], key); } })),
       { label: t('gciNotNow'), run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('gciKept') }); } }] }]);
     return true; }
   const sp = specOf(hit[0]); if(sp.ask){ ch.say(sp.ask); return true; }

@@ -34,12 +34,12 @@ $('aiKnowReset').addEventListener('click', async () => { Phone.haptic(); if(!(aw
 // Each note can be edited in place (AthleteMemory.edit: the same checks as a note from the chat; its id, kind, topic and end date stay).
 let MEM_EDIT = null;   // the id of the note being edited (this page only)
 function drawAiMem(){ const el = $('aiMem'); if(!el || typeof AthleteMemory === 'undefined') return;
-  const ns = AthleteMemory.list(), day = ms => new Date(ms).toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'short' });
+  const ns = (AthleteMemory.all ? AthleteMemory.all().filter(x => !x.until || x.until > Date.now()).sort((a, b) => b.at - a.at) : AthleteMemory.list()), day = ms => new Date(ms).toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'short' });
   if(MEM_EDIT && !ns.some(x => x.id === MEM_EDIT)) MEM_EDIT = null;
   el.innerHTML = ns.length ? `<ul class="aimem">${ns.map(x => x.id === MEM_EDIT
     ? `<li class="editing"><div class="aimemed"><input type="text" data-memin="${esc(x.id)}" value="${esc(x.text)}" maxlength="160" aria-label="${esc(t('memEditL'))}" enterkeyhint="done" autocomplete="off">`
       + `<div class="actions"><button type="button" class="btn small" data-memcancel>${esc(t('cancel'))}</button><button type="button" class="btn small primary" data-memsave="${esc(x.id)}">${esc(t('save'))}</button></div><div class="status" data-memst></div></div></li>`
-    : `<li><span>${esc(x.text)}<small>${esc(x.kind === 'context' ? t('memUntil', { d: day(x.until) }) : t('memKeep'))}</small></span>`
+    : `<li><span>${esc(x.text)}<small>${esc([t('memSaid', { d: day(x.at) }), x.kind === 'injury' ? (x.open === false ? t('memInjHealed', { d: day(x.closedAt || x.at) }) : t('memInjOpen')) : x.kind === 'preference' ? t('memPref') : x.kind === 'context' ? t('memUntil', { d: day(x.until) }) : t('memKeep')].join(' · '))}</small></span>`
     + `<button type="button" class="aimemx" data-memed="${esc(x.id)}" aria-label="${esc(t('memEditL'))}">${svgIcon('edit', 18, 2)}</button>`
     + `<button type="button" class="aimemx" data-memx="${esc(x.id)}" aria-label="${esc(t('memDel'))}">${svgIcon('trash', 18, 2)}</button></li>`).join('')}</ul>` : `<p class="hint">${esc(t('memNone'))}</p>`;
   const inp = MEM_EDIT && el.querySelector('[data-memin]'); if(inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){} } }
@@ -57,7 +57,25 @@ $('aiMem').addEventListener('click', e => {
   const gone = AthleteMemory.remove(b.dataset.memx); if(MEM_EDIT === b.dataset.memx) MEM_EDIT = null; drawAiMem(); if(gone) toast(t('memDeleted'), t('undo'), () => { AthleteMemory.restore([gone]); drawAiMem(); }); });
 $('aiMem').addEventListener('keydown', e => { const i = e.target.closest('[data-memin]'); if(!i) return;
   if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); memSave(i.dataset.memin); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); MEM_EDIT = null; drawAiMem(); } });
+// Coaches 2.0 step 4: Settings › AI › Coach Style — pick a style per coach (Default or one from the library), preview, share code, import a friend's, delete
+function drawAiStyle(){ const el = $('aiStyle'); if(!el || typeof Persona === 'undefined') return; const S = Persona.styles();
+  const sel = coach => `<label for="sty_${coach}">${esc(t(coach === 'gym' ? 'coachGym' : 'coachFood'))}</label><select id="sty_${coach}" data-sty="${coach}"><option value="">${esc(t('styDefault'))}</option>${S.lib.map(x => `<option value="${esc(x.id)}"${S[coach] === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`
+    + `<p class="hint">${esc(S[coach] ? (S.lib.find(x => x.id === S[coach]) || {}).text || '' : t(coach === 'gym' ? 'styDefGym' : 'styDefFood'))}</p>`;
+  el.innerHTML = sel('food') + sel('gym')
+    + (S.lib.length ? `<ul class="aimem">${S.lib.map(x => `<li><span>${esc(x.name)}<small>${esc(x.text)}</small></span><button type="button" class="aimemx" data-styshare="${esc(x.id)}" aria-label="${esc(t('styShare'))}">${svgIcon('share', 18, 2)}</button><button type="button" class="aimemx" data-styx="${esc(x.id)}" aria-label="${esc(t('memDel'))}">${svgIcon('trash', 18, 2)}</button></li>`).join('')}</ul>` : '')
+    + `<label for="styCode">${esc(t('styImportT'))}</label><input id="styCode" type="text" autocomplete="off" placeholder="FS1~…"><div class="status" id="styStatus"></div><div class="actions"><button type="button" class="btn small" id="styImport">${esc(t('styImport'))}</button></div>`;
+}
+$('aiStyle').addEventListener('change', e => { const s = e.target.closest('[data-sty]'); if(!s) return; Phone.haptic(); Persona.pick(s.dataset.sty, s.value || null); drawAiStyle(); toast(t('stySaved')); });
+$('aiStyle').addEventListener('click', async e => {
+  const sh = e.target.closest('[data-styshare]'); if(sh){ Phone.haptic(); await Phone.copy(Persona.pack(sh.dataset.styshare)); toast(t('styCopied')); return; }
+  const x = e.target.closest('[data-styx]'); if(x){ Phone.haptic(); Persona.removeStyle(x.dataset.styx); drawAiStyle(); return; }
+  if(e.target.closest('#styImport')){ const st = $('styStatus'), r = Persona.unpack($('styCode').value);
+    if(r.error){ status(st, t(r.error === 'newer' ? 'styNewer' : r.error === 'bad' && !/^FS\d+~/.test($('styCode').value.trim()) ? 'styBadCode' : 'styRefused'), true); return; }
+    if(!(await ask(t('styPreview', { n: r.name, x: r.text }), t('styAdd')))) return;
+    Persona.addStyle(r.name, r.text, 'import'); Phone.haptic(); drawAiStyle(); toast(t('styAdded', { n: r.name })); }
+});
 $('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied')); });
+$('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone')); });   // Coaches 2.0: the late-night question forgets the habit it learned
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone')); });   // Athlete OS step 1: Settings › AI › Usage
 $('saveSettings').addEventListener('click', () => { const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
   if(SPROV === 'gemini'){ if(key !== settings.geminiKey) Store.save('models', null); settings.geminiKey = key; settings.model = model || DEFAULT_MODEL; if(adv) settings.modelAdvanced = adv; else delete settings.modelAdvanced; }
@@ -88,12 +106,14 @@ $('importInput').addEventListener('change', async e => {
   try{ if(file.size > 25e6) throw new Error('too big'); data = Store.upgradeBackup(JSON.parse(await file.text())); }catch(err){ toast(t('badBackup')); return; }
   let p;
   try{ p = Backup.plan({ foods, meals, supps, suppLog, fridge, groc, dayLog, days, plans, targets, weights, combos, logPhr, foodFix: logFix, profile,
-    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null) }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
+    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null) }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
   if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup')); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
   const n = p.next;
   foods = n.foods; meals = n.meals; supps = n.supps; suppLog = n.suppLog; fridge = n.fridge; groc = n.groc; dayLog = n.dayLog; days = n.days; plans = n.plans; targets = n.targets;
   weights = n.weights; combos = n.combos; logPhr = n.logPhr; logFix = n.foodFix; profile = n.profile; sessions = n.sessions; tpls = n.tpls; exCustom = n.exCustom; gymPlan = n.gymPlan; active = n.active; exGear = n.exGear || {};
+  if(p.changed.includes('athleteMem') && typeof AthleteMemory !== 'undefined') AthleteMemory._reset();   // Coaches 2.0: memories from the file are read again
+  if(Array.isArray(data.chats) && typeof AthleteChats !== 'undefined') AthleteChats.importAll(data.chats).catch(e => console.warn('chat import', e));   // the chat archive goes to the large store (additive)
   renderAll(); toast(t('imported', { a: p.added, u: p.updated })); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
 });

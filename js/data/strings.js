@@ -1512,3 +1512,70 @@ Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questio
   injWarnLive: ['{m}: {t}. Consider skipping or going very light.', '{m}: {t}. Σκέψου να το παραλείψεις ή να πας πολύ ελαφριά.'] });
 Object.assign(S, {   // Swap Exercise: tiles like the exercise menu, a match pill, search at the bottom (owner, 2026-12-01)
   swMatch: ['{p}% Match', '{p}% Ταίριασμα'], swSearchPh: ['Search Any Exercise…', 'Αναζήτηση Οποιασδήποτε Άσκησης…'], swSearchSub: ['Search results, with how close each one is', 'Αποτελέσματα αναζήτησης, με το πόσο κοντά είναι'] });
+Object.assign(S, {   // Coaches 2.0 step 1 (Athlete OS 2.0 core): memories in the chat, the daily AI cap, the chat archive size
+  memNoted: ['Remembered: {x}', 'Το θυμάμαι: {x}'], memHealed: ['Marked as healed: {x}', 'Σημειώθηκε ότι έγινε καλά: {x}'],
+  aiErrCap: ['Today\'s AI limit is reached. You can raise it in Settings › AI › Usage.', 'Έφτασες το σημερινό όριο AI. Μπορείς να το αυξήσεις στις Ρυθμίσεις › AI › Χρήση.'],
+  aiCapNear: ['AI use today: {n} of {c} requests', 'Χρήση AI σήμερα: {n} από {c} αιτήματα'],
+  aiuCapT: ['Daily Limit', 'Ημερήσιο Όριο'], aiuCapN: ['{n} Requests A Day', '{n} Αιτήματα Την Ημέρα'], aiuCapOff: ['No Limit', 'Χωρίς Όριο'],
+  aiuCapUsed: ['Used today: {a} of {b}. Past the limit the coaches answer only what the phone can work out.', 'Σήμερα: {a} από {b}. Μετά το όριο οι coach απαντούν μόνο ό,τι μπορεί να βγάλει το κινητό.'],
+  aiuCapNone: ['No daily limit is set.', 'Δεν έχει οριστεί ημερήσιο όριο.'],
+  memSaid: ['Said {d}', 'Ειπώθηκε {d}'], memInjOpen: ['Injury, still open', 'Τραυματισμός, ακόμα ανοιχτός'], memInjHealed: ['Injury, healed {d}', 'Τραυματισμός, έγινε καλά {d}'], memPref: ['How you like coaching', 'Πώς θες την καθοδήγηση'],
+  aiuStore: ['Chat archive: {d} chat days, about {kb} KB on this phone (in backups too).', 'Αρχείο συνομιλιών: {d} ημέρες, περίπου {kb} KB σε αυτό το κινητό (και στα αντίγραφα ασφαλείας).'],
+});
+Object.assign(S, {   // Coaches 2.0 step 2: RECOVERY+ check on a workout the Gym Coach built
+  gcRecOk: ['RECOVERY+: your muscles are ready for this.', 'RECOVERY+: οι μύες σου είναι έτοιμοι για αυτό.'],
+  gcRecAdj: ['RECOVERY+: still recovering: {m}. Consider lighter work for them.', 'RECOVERY+: ακόμα σε αποκατάσταση: {m}. Σκέψου πιο ελαφριά δουλειά για αυτούς.'],
+});
+Object.assign(S, {   // Coaches 2.0 step 3: every coach change is a Discard / Apply card (owner, 2026-12-01)
+  actProposed: ['Proposed', 'Πρόταση'], actDiscard: ['Discard', 'Απόρριψη'], actApply: ['Apply', 'Εφαρμογή'], actDiscarded: ['Discarded, nothing changed', 'Απορρίφθηκε, δεν άλλαξε τίποτα'],
+  actDone: ['Done', 'Έγινε'], actStale: ['Things changed since, so nothing was done', 'Κάτι άλλαξε στο μεταξύ, οπότε δεν έγινε τίποτα'],
+  actCant: ['I couldn\'t set that up, so nothing will change.', 'Δεν μπόρεσα να το ετοιμάσω, οπότε δεν θα αλλάξει τίποτα.'],
+  actFromTo: ['{a} → {b}', '{a} → {b}'], actChangeFood: ['Change {n}', 'Αλλαγή: {n}'], actDeleteFood: ['Delete {n}', 'Διαγραφή: {n}'], actMoveFood: ['Move {n}', 'Μετακίνηση: {n}'],
+  actShop: ['Add {n} To Shopping', 'Προσθήκη {n} Στα Ψώνια'], actAllergy: ['Add Allergy: {n}', 'Προσθήκη Αλλεργίας: {n}'], actAvoid: ['Avoid: {n}', 'Αποφυγή: {n}'],
+  actAllergySub: ['Every coach, Fill My Macros and Fridge AI will follow it', 'Θα το ακολουθούν όλοι οι coach, το Fill My Macros και το Fridge AI'],
+  actTargets: ['New Daily Targets', 'Νέοι Ημερήσιοι Στόχοι'], actGymDay: ['Gym day', 'Μέρα γυμναστηρίου'], actRestDay: ['Rest day', 'Μέρα ξεκούρασης'],
+  actSupp: ['Taken: {n}', 'Το πήρα: {n}'], actPlan: ['Change Week Plan', 'Αλλαγή Προγράμματος Εβδομάδας'], actRest: ['Rest', 'Ξεκούραση'], actNone: ['Not set', 'Χωρίς'],
+  actHealed: ['Mark As Healed: {n}', 'Σήμανση Ως Επουλωμένο: {n}'], actHealedSub: ['The muscle problem mark is removed', 'Αφαιρείται η σήμανση προβλήματος μυός'],
+  fceDelQ: ['Delete', 'Διαγραφή'], fceChgQ: ['Change', 'Αλλαγή'],
+});
+Object.assign(S, {   // Coaches 2.0 step 3: the late-night "which day?" bubble
+  ldQ: ['Is This Food For…', 'Αυτό Το Φαγητό Είναι Για…'], ldY: ['Yesterday ({d})', 'Χθες ({d})'], ldT: ['Today ({d})', 'Σήμερα ({d})'],
+  ldCancelled: ['Not logged', 'Δεν καταγράφηκε'], ldToY: ['Logged for yesterday ({d})', 'Καταγράφηκε για χθες ({d})'], ldToT: ['Logged for today ({d})', 'Καταγράφηκε για σήμερα ({d})'],
+  lateReset: ['Ask Me Again At Night', 'Ρώτα Με Ξανά Τη Νύχτα'], lateResetDone: ['The late-night question will ask again', 'Η νυχτερινή ερώτηση θα ρωτάει ξανά'],
+  lateResetSub: ['Between midnight and 5 am the first food asks whether it is for yesterday or today; it learns your habit.', 'Από τα μεσάνυχτα ως τις 5 το πρώτο φαγητό ρωτά αν είναι για χθες ή σήμερα· μαθαίνει τη συνήθειά σου.'],
+});
+Object.assign(S, {   // Coaches 2.0 step 4: two personalities and the style library (Settings › AI › Coach Style)
+  styT: ['Coach Style', 'Στυλ Coach'], stySub: ['Each coach has its own personality. Pick a style for each, import a friend\'s with its code, or share yours. A style only changes how they talk, never the safety or allergy rules.', 'Κάθε coach έχει τη δική του προσωπικότητα. Διάλεξε στυλ για τον καθένα, φέρε ενός φίλου με τον κωδικό του ή μοιράσου το δικό σου. Το στυλ αλλάζει μόνο τον τρόπο που μιλάνε, ποτέ τους κανόνες ασφάλειας ή αλλεργιών.'],
+  styDefault: ['Default', 'Προεπιλογή'], styDefFood: ['Default: your foodie friend, warm and cheeky, all about your macros.', 'Προεπιλογή: ο φίλος σου ο καλοφαγάς, ζεστός και πειραχτήριο, όλα για τα macros σου.'],
+  styDefGym: ['Default: your gym friend with an analyst\'s eye and dry humour.', 'Προεπιλογή: ο φίλος σου στο γυμναστήριο με ματιά αναλυτή και ξερό χιούμορ.'],
+  styShare: ['Copy Share Code', 'Αντιγραφή Κωδικού'], styCopied: ['Share code copied', 'Ο κωδικός αντιγράφηκε'], stySaved: ['Coach style saved', 'Το στυλ αποθηκεύτηκε'],
+  styImportT: ['Import A Friend\'s Style', 'Εισαγωγή Στυλ Φίλου'], styImport: ['Import', 'Εισαγωγή'], styAdd: ['Add To My Styles', 'Προσθήκη Στα Στυλ Μου'], styAdded: ['Added: {n}', 'Προστέθηκε: {n}'],
+  styPreview: ['{n}: "{x}"', '{n}: «{x}»'], styBadCode: ['That is not a style code', 'Αυτός δεν είναι κωδικός στυλ'], styNewer: ['That code is from a newer version of the app', 'Ο κωδικός είναι από νεότερη έκδοση της εφαρμογής'],
+  styRefused: ['That style cannot be used (too long, or not just about tone)', 'Αυτό το στυλ δεν μπορεί να χρησιμοποιηθεί (πολύ μεγάλο ή όχι μόνο για τον τόνο)'],
+  actStyle: ['New Style For {c}: {n}', 'Νέο Στυλ Για {c}: {n}'], actStyleReset: ['{c} Back To Default', '{c} Πίσω Στην Προεπιλογή'],
+});
+Object.assign(S, {   // Coaches 2.0 step 5: charts the coaches show in the chat (drawn from the app's own records)
+  chWeight: ['Weight Trend', 'Πορεία Βάρους'], chKcal: ['Calories vs Target', 'Θερμίδες vs Στόχος'], chProtein: ['Protein vs Target', 'Πρωτεΐνη vs Στόχος'], chMacros: ['Macros Today', 'Μακροθρεπτικά Σήμερα'],
+  chP: ['Protein', 'Πρωτεΐνη'], chC: ['Carbs', 'Υδατάνθρακες'], chF: ['Fat', 'Λιπαρά'], chStrength: ['Strength: {n}', 'Δύναμη: {n}'], chSets: ['Hard Sets This Week', 'Δύσκολα Σετ Αυτή Την Εβδομάδα'],
+  chRecovery: ['Still Recovering (Hours)', 'Ακόμα Σε Αποκατάσταση (Ώρες)'], chAllReady: ['Every muscle group is ready.', 'Όλες οι μυϊκές ομάδες είναι έτοιμες.'],
+});
+Object.assign(S, {   // Coaches 2.0 step 6: check-ins (the coach speaks first, at most once a day, never again after Dismiss) and bigger plans
+  ciTitle: ['Check-In', 'Check-In'], ciAsk: ['Ask', 'Ρώτα'], ciDismiss: ['Dismiss', 'Απόρριψη'], ciDismissed: ['Got it, I won\'t bring that up again', 'Εντάξει, δεν θα το ξαναπώ'], ciAsked: ['Asked', 'Ρωτήθηκε'],
+  ciProtein: ['Protein has been under target on your last 4 logged days.', 'Η πρωτεΐνη ήταν κάτω από τον στόχο τις τελευταίες 4 μέρες που κατέγραψες.'],
+  ciProteinAsk: ['My protein has been low for 4 days. How do I fix it without blowing my calories?', 'Η πρωτεΐνη μου είναι χαμηλή 4 μέρες. Πώς το φτιάχνω χωρίς να ξεφύγω στις θερμίδες;'],
+  ciLegs: ['No leg work for {n} days.', 'Καθόλου πόδια εδώ και {n} μέρες.'], ciLegsAsk: ['I haven\'t trained legs in a while. Where should they go this week?', 'Έχω καιρό να κάνω πόδια. Πού να τα βάλω αυτή την εβδομάδα;'],
+  ciFlatCut: ['Your weight has been flat for 3 weeks on a cut.', 'Το βάρος σου είναι σταθερό 3 εβδομάδες ενώ κάνεις cut.'], ciFlatBulk: ['Your weight has been flat for 3 weeks on a bulk.', 'Το βάρος σου είναι σταθερό 3 εβδομάδες ενώ κάνεις bulk.'],
+  ciFlatAsk: ['My weight has been flat for 3 weeks. Should my targets change?', 'Το βάρος μου είναι σταθερό 3 εβδομάδες. Να αλλάξουν οι στόχοι μου;'],
+  ciStuck: ['{n} hasn\'t moved in your last 5 sessions.', 'Το {n} δεν έχει προχωρήσει στις τελευταίες 5 προπονήσεις.'], ciStuckAsk: ['My {n} is stuck. How do I break the plateau?', 'Το {n} μου έχει κολλήσει. Πώς σπάω το plateau;'],
+  ciDeload: ['RECOVERY+ flagged caution on {n} of the last {d} days.', 'Το RECOVERY+ έδειξε προσοχή σε {n} από τις τελευταίες {d} μέρες.'], ciDeloadAsk: ['Do I need a deload week? Plan one if so.', 'Χρειάζομαι εβδομάδα αποφόρτισης; Αν ναι, φτιάξε μία.'],
+  ciInjury: ['You mentioned: "{x}". How is it now?', 'Είχες πει: «{x}». Πώς είναι τώρα;'], ciInjuryAsk: ['About "{x}": here is how it feels now.', 'Για το «{x}»: να πώς είναι τώρα.'],
+  ciWeekFood: ['New week: here is how last week\'s eating went.', 'Νέα εβδομάδα: έτσι πήγε η διατροφή της προηγούμενης.'], ciWeekFoodAsk: ['Give me my weekly food review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση διατροφής.'],
+  ciWeekGym: ['New week: here is last week\'s training.', 'Νέα εβδομάδα: αυτή ήταν η προπόνηση της προηγούμενης.'], ciWeekGymAsk: ['Give me my weekly training review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση προπόνησης.'],
+  actSaveWk: ['Save Workout: {n}', 'Αποθήκευση Προπόνησης: {n}'],
+});
+Object.assign(S, {   // Coaches 2.0 (owner, 2026-12-01): the soreness slider card — the rating adjusts RECOVERY+ for 1-2 days
+  soreTitle: ['How Sore Are Your {g}?', 'Πόσο Πιασμένοι Είναι: {g};'], soreSub: ['Slide to rate it; RECOVERY+ adjusts its estimate for the next day or two.', 'Σύρε για να το βαθμολογήσεις· το RECOVERY+ προσαρμόζει την εκτίμησή του για τη μέρα ή δύο που έρχονται.'],
+  soreLegs: ['Legs', 'Πόδια'], soreText: ['{g}: soreness {n}/10', '{g}: πιάσιμο {n}/10'], soreAria: ['Soreness from 0 to 10', 'Πιάσιμο από 0 έως 10'],
+  recDYouSore: ['You rated it sore, so it is kept recovering a little longer', 'Το βαθμολόγησες πιασμένο, οπότε μένει λίγο ακόμα σε αποκατάσταση'], recDYouFresh: ['You rated it fresh, so the wait is shorter', 'Το βαθμολόγησες φρέσκο, οπότε η αναμονή είναι μικρότερη'],
+  soreLo: ['Fresh', 'Φρέσκος'], soreHi: ['Wrecked', 'Διαλυμένος'],
+});

@@ -27,7 +27,7 @@ const Store = (() => {
     streak: ['ft.streak.v1', 'one', 1],   // Change #13: the weekly streak's start, carried-over streak, planner-change log, locked week targets, personal best (js/streak.js)   // Athlete OS step 3: Food Coach corrections you made (food words → your portion), so the AI learns your portions
     aiKnow: ['ft.aiknow.v1', 'one', 0],   // 0.7.9 what the AI has learned from your logs (js/know.js); this device only, rebuilt daily
     drafts: ['ft.drafts.v1', 'one', 0],   // Refinements: what you typed in a window, kept 3 minutes after it closes (js/draft.js); this device only, never in backups
-    athleteMem: ['ft.athletemem.v1', 'one', 0],   // Athlete OS: notes the user told a coach + the decision ledger (js/athlete/memory.js); this device only, never in backups
+    athleteMem: ['ft.athletemem.v1', 'one', 0],   // Athlete OS: dated memories the coaches keep + the decision ledger (js/athlete/memory.js); not synced, but IN backups since Coaches 2.0 (D20)
     muscleFlags: ['ft.gym.flags', 'list', 0],   // owner (2026-11-30): the Gym Coach's muscle problem marks (red = risk of injury, orange = cramp / strain) with a safe recovery time (js/gym.js injFlags); this device only
     gymCoach: ['ft.gymcoach.v1', 'one', 0],   // Gym Coach: recent chat lines, hints already shown, past proposals and what you did with them (js/gym-intel.js); this device only, never in backups
     coachChat: ['ft.coachchat.v1', 'one', 0],   // Food Coach 2.0: the Food Coach chat kept 7 days (last 200 messages) + answer times (js/food-coach.js); this device only, never in backups
@@ -101,6 +101,47 @@ const Store = (() => {
   function notify(name, ch, how){ for(const f of subs){ try{ f(name, ch, how); }catch(e){ try{ console.warn('Store listener', e); }catch(_){} } } }
   function onChange(fn){ subs.push(fn); return () => { const i = subs.indexOf(fn); if(i > -1) subs.splice(i, 1); }; }
   addEventListener('pagehide', flushMeta); addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flushMeta(); });
+
+
+  // ---------- Coaches 2.0 (D19): the large store ----------
+  // Store.big: an async area for big records (first: the full coach chat archive), kept OUT of localStorage's ~5 MB that the whole app shares.
+  // IndexedDB ('ft-big' / 'kv') in the browser; when it is missing or fails, each record falls back to localStorage under 'ft.big.<key>'.
+  // Every record is also kept in memory (a mirror loaded once at start), so get / list / bytes are instant and a backup (snapshot) can carry
+  // them. Store stays the only owner: nothing else in the app touches IndexedDB. Safari may clear a site's storage after ~7 days unused when it
+  // is not added to the Home Screen; backups carry the archive. Keys: 'chat:<coach>:<day>' (js/athlete/chats.js), 'chatmeta:<coach>'.
+  const BIG = 'ft.big.', mirror = new Map();
+  let idb = null, bigReady = null;
+  function bigOpen(){
+    return new Promise(res => {
+      let db = null; try{ if(typeof indexedDB === 'undefined' || !indexedDB) return res(null); const rq = indexedDB.open('ft-big', 1);
+        rq.onupgradeneeded = () => { try{ rq.result.createObjectStore('kv'); }catch(e){} };
+        rq.onsuccess = () => { db = rq.result; res(db); }; rq.onerror = () => res(null); rq.onblocked = () => res(null); }catch(e){ res(null); }
+    });
+  }
+  const tx = (mode, f) => new Promise((res, rej) => { try{ const t_ = idb.transaction('kv', mode), st = t_.objectStore('kv'), r = f(st); t_.oncomplete = () => res(r && r.result); t_.onerror = t_.onabort = () => rej(t_.error || new Error('idb')); }catch(e){ rej(e); } });
+  function ready(){
+    if(bigReady) return bigReady;
+    // the fallback copies first (also what an older start without IndexedDB left behind)
+    try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith(BIG)){ const v = read(k); if(v !== undefined) mirror.set(k.slice(BIG.length), v); } } }catch(e){}
+    bigReady = bigOpen().then(db => { idb = db; if(!db) return;
+      return new Promise(res => { try{ const t_ = db.transaction('kv', 'readonly'), st = t_.objectStore('kv'), rk = st.getAllKeys(), rv = st.getAll();
+        t_.oncomplete = () => { (rk.result || []).forEach((k, i) => { if(!mirror.has(k)) mirror.set(k, rv.result[i]); }); res(); }; t_.onerror = t_.onabort = () => res(); }catch(e){ res(); } });
+    }).catch(() => {});
+    return bigReady;
+  }
+  async function bigPut(k, v){
+    k = String(k); mirror.set(k, v); await ready();
+    if(idb){ try{ await tx('readwrite', st => st.put(v, k)); try{ localStorage.removeItem(BIG + k); }catch(e){} return true; }catch(e){ /* falls back below */ } }
+    return write(BIG + k, v, true);
+  }
+  async function bigDel(k){ k = String(k); mirror.delete(k); await ready(); if(idb){ try{ await tx('readwrite', st => st.delete(k)); }catch(e){} } try{ localStorage.removeItem(BIG + k); }catch(e){} return true; }
+  const big = {
+    ready, put: bigPut, del: bigDel,
+    get: k => mirror.get(String(k)),
+    list: prefix => [...mirror.keys()].filter(k => !prefix || k.startsWith(prefix)).sort(),
+    bytes: () => { let n = 0; mirror.forEach((v, k) => { n += k.length + JSON.stringify(v).length; }); return n; },
+    where: () => idb ? 'indexeddb' : 'localstorage',
+  };
 
   // ---------- public ----------
   function load(k, fb){ const v = read(keyOf(k)); return v === undefined || v === null ? fb : v; }
@@ -182,7 +223,7 @@ const Store = (() => {
   }
 
   // backup = all synced data (same flat layout as before 0.6.6, plus profile, schema and the sync table).
-  // Added (all optional, older versions ignore them): gym.active (the live workout), logPhr, foodFix, streak (Change #13), recovery (bytes of saved data that could not be read).
+  // Added (all optional, older versions ignore them): athleteMem + chats (Coaches 2.0, D19/D20), gym.active (the live workout), logPhr, foodFix, streak (Change #13), recovery (bytes of saved data that could not be read).
   function snapshot(){
     const g = n => load(n, C[n][1] === 'list' ? [] : C[n][1] === 'one' ? null : {});
     flushMeta();
@@ -193,9 +234,9 @@ const Store = (() => {
       foods: g('foods'), meals: g('meals'), supps: g('supps'), suppLog: g('suppLog'), fridge: g('fridge'), groc: g('groc'), dayLog: g('dayLog'), days: g('days'),
       targets: g('targets'), plans: g('plans'), weights: g('weights'), profile: g('profile') || {},
       gym: { custom: g('exCustom'), tpl: g('tpls') || [], plan: g('gymPlan'), sessions: g('sessions'), comeback: g('comeback'), active: g('active'), gear: g('exGear') },
-      combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
+      combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), athleteMem: load('athleteMem', null), chats: big.list('chat:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
   }
 
-  return { SCHEMA, load, save, saveMany, onChange, snapshot, upgradeBackup, backupTooNew, newId, meta: M, flush: flushMeta, problems: () => problems.slice(),
+  return { SCHEMA, big, load, save, saveMany, onChange, snapshot, upgradeBackup, backupTooNew, newId, meta: M, flush: flushMeta, problems: () => problems.slice(),
     dataNames: () => Object.keys(C).filter(n => C[n][2]), deviceNames: () => Object.keys(C).filter(n => !C[n][2]) };
 })();

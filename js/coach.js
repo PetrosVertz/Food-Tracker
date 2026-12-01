@@ -32,7 +32,8 @@
 // A card: { title, sub, tag, tagKind, cls (extra class for its look), body (html), dim (greyed until added), actions: [{ label, primary, off(), run(card, chat) }], done (text once handled), undo() }
 //   off()  Food Coach 2.0: true → that button is shown disabled (e.g. Add while a row has no food)
 const Coach = (() => {
-  const CH = {}, CFG = {}, KEEP = 12, CUT = 280, VIS = 15;   // the AI sees the last KEEP messages in full, each cut to CUT letters; the window shows the last VIS ("Show Earlier Messages" shows the rest; everything kept stays in the chat)
+  const CH = {}, CFG = {}, KEEP = 20, CUT = 400, VIS = 15;   // Coaches 2.0: today's chat goes to the AI in fuller form (was 12 × 280)
+    // the AI sees the last KEEP messages in full, each cut to CUT letters; the window shows the last VIS ("Show Earlier Messages" shows the rest; everything kept stays in the chat)
   let cur = null, anc = null;   // anc: what the open window hangs from (its bubble, or the header robot that opened it)
   const val = v => typeof v === 'function' ? v() : v;
   const rmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,8 +49,8 @@ const Coach = (() => {
   // ---- the chat object handed to send() ----
   // by: the coach that answers when a question was handed over (Supervisor.handoff): its id for its own logic, prompt, context and answer
   // check; the messages still go into this chat (c), marked with that coach
-  function api(c, by){
-    const push = m => { if(by) m.by = by; c.msgs.push(m); draw(); return m; }, sid = by || c.id;
+  function api(c, by, as){   // as: the window it was asked in (a shared chat's door, e.g. gymlive): its own specialist, no label
+    const push = m => { if(by) m.by = by; c.msgs.push(m); draw(); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
     return {
       id: sid,
       say: text => { push({ who: 'bot', text: String(text || '') }); },
@@ -68,9 +69,14 @@ const Coach = (() => {
   function older(c){ const ms = c.msgs.filter(m => !m.work), old = ms.slice(0, Math.max(0, ms.length - KEEP)).filter(m => m.who === 'me' && m.text).slice(-6);
     return old.length ? `(Earlier in this chat the user said: ${old.map(m => '"' + m.text.replace(/\s+/g, ' ').slice(0, 70) + '"').join('; ')})\n` : ''; }
   // the coach's own persistence (cfg.persist), never for a chat that is still answering
-  function keepMsgs(id){ const p = cfg(id).persist, c = CH[id]; if(!p || !c) return; try{ p.save(id, c.msgs.filter(m => !m.work)); }catch(e){ console.warn('coach persist', e); } }
+  function keepMsgs(id){ const c = CH[id]; if(!c) return; const ms = c.msgs.filter(m => !m.work && !m.note);
+    if(typeof AthleteChats !== 'undefined') try{ AthleteChats.archive(c.id, ms); }catch(e){ console.warn('chat archive', e); }   // Coaches 2.0: the full chat, kept in the large store
+    const p = cfg(id).persist; if(!p) return; try{ p.save(id, ms); }catch(e){ console.warn('coach persist', e); } }
+  // Coaches 2.0: a fresh chat each day (2-hour grace after midnight, AthleteChats). The old chat is already in the archive; the coaches can still read it.
+  function dayReset(id){ const c = chat(id); if(typeof AthleteChats === 'undefined' || c.busy || !AthleteChats.shouldReset(c.id)) return false;
+    c.msgs = []; c.showAll = false; Object.keys(CFG).forEach(k => { if(chat(k) === c){ const p = cfg(k).persist; if(p) try{ p.save(k, null); }catch(e){} } }); return true; }
   function hist(c){
-    return c.msgs.filter(m => !m.work).slice(-KEEP).map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
+    return c.msgs.filter(m => !m.work && !m.note).slice(-KEEP).map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
   }
 
   // without a send() of its own: a short, friendly AI conversation in the coach's role
@@ -90,7 +96,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function cardHtml(x){
     const tag = x.tag ? ` <span class="ctag ${esc(x.tagKind || '')}">${esc(x.tag)}</span>` : '';
     const acts = x.done ? `<div class="ccdone">${svgIcon('check', 16, 2.6)}<span>${esc(x.done)}</span>${x.undo ? `<button type="button" class="ccundo" data-cundo>${t('undo')}</button>` : ''}</div>`
-      : (x.actions || []).length ? `<div class="ccacts">${x.actions.map((a, i) => `<button type="button" class="ccbtn${a.primary ? ' pri' : ''}" data-ca="${i}"${a.off && a.off() ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '';
+      : (x.actions || []).length ? `<div class="ccacts">${x.actions.map((a, i) => `<button type="button" class="ccbtn${a.primary ? ' pri' : ''}${a.pill ? ' pill' : ''}" data-ca="${i}"${a.off && a.off() ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '';
     return `<div class="ccard${x.cls ? ' ' + esc(x.cls) : ''}${x.dim && !x.done ? ' dim' : ''}${x.done ? ' done' : ''}" data-cid="${x.cid}">
       ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.body || ''}${acts}</div>`;
   }
@@ -101,6 +107,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const lead = !prev || prev.who !== 'bot' || (prev.by || null) !== (m.by || null) ? face(k) : '<span class="cav"></span>';
     if(m.work) return `<div class="cmsg bot"><span class="cav" aria-hidden="true">${AI.robot(k, 26, true)}</span><div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
     if(m.cards) return `<div class="cmsg bot${by ? ' byother' : ''}">${lead}<div class="ccards">${from}${m.cards.map(cardHtml).join('')}</div></div>`;
+    if(m.note) return `<div class="cmsg bot cnote"><span class="cav"></span><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
     const st = m.first ? starters(m) : '';
     return `<div class="cmsg bot${by ? ' byother' : ''}">${lead}<div class="ctext">${from}${esc(m.text)}</div></div>${st}`;
   }
@@ -137,18 +144,65 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!text && !img) return;
     if(c.busy){ toast(t('aiStill')); return; }
     ta.value = ''; c.draft = ''; c.img = null; preview();
-    c.msgs.push({ who: 'me', text, img }); const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
-    // Athlete OS: this coach is now answering this message (its context follows it); a fact the user stated about themselves is remembered (rules, no AI)
-    const mem = text && typeof Supervisor !== 'undefined' ? Supervisor.begin(id, text) : null;
-    if(mem && (mem.added.length || mem.dropped.length)) toast(t(mem.added.length ? 'memSaved' : 'memForgot'), t('undo'), () => { mem.added.forEach(x => AthleteMemory.remove(x.id)); AthleteMemory.restore(mem.dropped); });
-    // a clear question for the other coach (no photo: photos stay with the coach that reads them) is answered by that coach, here in this chat
-    const keep = cfg(id).keep, to = text && !img && !(keep && keep(text)) && typeof Supervisor !== 'undefined' && Supervisor.handoff ? Supervisor.handoff(text, id, k => !!(CFG[k] && CFG[k].send)) : null;   // keep: the coach recognises its own subject in it
-    if(to){ w.status = t('coachHandoff', { n: title(to) }); draw(); }
-    const ch = api(c, to), f = cfg(to || id);
-    try{ await (f.send || talk)(text, ch, img); }
+    if(dayReset(id)) c.msgs = [];   // the first message of a new day starts a fresh chat (the old one is in the archive)
+    const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
+    c.msgs.push({ who: 'me', text, img, at, mid }); const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
+    if(typeof AthleteChats !== 'undefined') try{ AthleteChats.touch(c.id, at); }catch(e){}   // the 2-hour grace starts / extends
+    // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
+    // whether the other coach should answer (Supervisor.ask); no word rules here.
+    if(text && typeof Supervisor !== 'undefined') Supervisor.begin(id, text, { mid, day: typeof AthleteChats !== 'undefined' ? AthleteChats.dayOf(at) : null });
+    let ch = api(c, null, id), f = cfg(id), done = null;
+    try{ await (f.send || talk)(text, ch, img);
+      // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
+      const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
+      if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
     catch(err){ if(!(err && err.cancelled)) ch.say(AI.friendly(err)); }   // Food Coach 2.0: plain words, never the provider's error text
-    finally{ if(typeof Supervisor !== 'undefined') Supervisor.end(); c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
+    finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
+      const mem = done && done.mem; if(mem) memNote(c, mem);
+      // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
+      if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food');
+        const ac = api(c, x.sp !== id && sp && Supervisor.spec(id) && sp.topic !== Supervisor.spec(id).topic ? x.sp : null, id);
+        if(r.cards.length) ac.cards(r.cards); if(r.refused) ac.say(t('actCant', { n: r.refused })); });
+      // Coaches 2.0 step 5: a chart the AI picked, drawn from the app's own records (no numbers from the AI); none when the data is missing
+      if(done && done.charts && done.charts.length && typeof CoachCharts !== 'undefined') done.charts.slice(0, 2).forEach(x => { const g = CoachCharts.render(x.spec); if(g) api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); });
+      c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       if(cur === id) draw(); else { const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
+  }
+
+  // Coaches 2.0: what was remembered from this message, as a small note in the chat ("Remembered: …"), with Undo in the toast
+  function memNote(c, mem){
+    const add = mem.added || [], drop = mem.dropped || [], closed = mem.closed || [];
+    if(!add.length && !drop.length && !closed.length) return;
+    const txt = add.length ? t('memNoted', { x: add.map(x => x.text).join('; ') }) : closed.length ? t('memHealed', { x: closed.map(x => x.text).join('; ') }) : t('memForgot');
+    c.msgs.push({ who: 'bot', note: true, text: txt });
+    toast(t(add.length ? 'memSaved' : 'memForgot'), t('undo'), () => { add.forEach(x => AthleteMemory.remove(x.id)); AthleteMemory.restore(drop); closed.forEach(x => { x.open = true; delete x.closedAt; AthleteMemory.restore([]); });
+      const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } });
+  }
+
+  // Coaches 2.0: the soreness slider on a reportSoreness card — tap a number, or slide the knob with the shared drag helper (1:1, transform only;
+  // the CSS transition settles it on the nearest number when let go)
+  const cardById = cid => { const c = cur && CH[cur]; if(!c) return null; for(const m of c.msgs) for(const x of (m.cards || [])) if(x.cid === cid) return x; return null; };
+  let SORE = null;
+  function soreWire(){ const list = $('coachList'); if(!list || typeof AthleteActions === 'undefined') return;
+    list.addEventListener('click', e => { const b = e.target.closest('.strack [data-sv]'); if(!b) return; const cd = cardById(b.closest('.ccard').dataset.cid);
+      if(AthleteActions.soreSet(cd, +b.dataset.sv)){ Phone.haptic(); draw(); } });
+    dragger(list, { axis: 'x', slop: 4, item: e => { const tk = e.target.closest('.strack'); return tk && !tk.closest('.ccard.done') ? tk : null; },
+      start: st => { const tk = st.it, r = tk.getBoundingClientRect(), k = tk.querySelector('.sknob'), kr = k.getBoundingClientRect(); SORE = { tk, k, l: r.left, w: r.width, k0: kr.left - r.left, n: -1, cid: tk.closest('.ccard').dataset.cid }; tk.classList.add('drag', 'live'); },
+      move: st => { const d = SORE; if(!d) return; const kw = d.w / 11, px = Math.max(0, Math.min(d.w - kw, d.k0 + st.dx)); d.k.style.transform = `translateX(${px}px)`;
+        const n = Math.max(0, Math.min(10, Math.floor((px + kw / 2) / kw))); if(n !== d.n){ d.n = n; d.tk.querySelectorAll('.sn').forEach(b => b.classList.toggle('at', +b.dataset.sv === n)); Phone.vibrate(5); } },
+      end: () => { const d = SORE; SORE = null; if(!d) return; d.tk.classList.remove('drag'); if(d.n >= 0 && AthleteActions.soreSet(cardById(d.cid), d.n)) draw(); } });
+  }
+
+  // Coaches 2.0 step 6: a check-in from AthleteCheckins, as a card: "Ask" sends its question to the coach (a normal message, so a user action),
+  // Dismiss never shows that one again. A chart from the app's records may come with it.
+  function checkin(id){
+    if(typeof AthleteCheckins === 'undefined' || !cfg(id).send) return; const c = chat(id), coach = kindOf(id) === 'gym' ? 'gym' : 'food';
+    if(c.busy || c.msgs.some(m => m.ci)) return;
+    const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach);
+    const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart) : null;
+    c.msgs.push({ who: 'bot', ci: true, cards: [{ cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', actions: [
+      { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] });
   }
 
   // ---- open / shrink into the bubble (Refinements, change 13) ----
@@ -164,6 +218,8 @@ Return ONLY JSON: {"reply": string}`, img);
   let spot = null;   // the bubble's top-left at the top right corner while its chat is open (set by lay)
   function open_(id, first, from){
     const c = chat(id), ov = $('ovCoach'), sh = ov.querySelector('.sheet'), again = ov.classList.contains('open');
+    dayReset(id);   // Coaches 2.0: a new day (and away > 2 hours after midnight) → a fresh chat
+    checkin(id);   // Coaches 2.0 step 6: at most one check-in per coach per day (plain-code rules, no AI call)
     if(!c.msgs.length && cfg(id).persist){ try{ const m = cfg(id).persist.load(id, api(c)); if(Array.isArray(m) && m.length) c.msgs = m; }catch(e){ console.warn('coach persist', e); } }   // back after a restart (Food Coach 2.0: load gets the chat, for its cards)
     if(!c.msgs.length || (first && c.msgs.length === 1 && c.msgs[0].first)) c.msgs = [{ who: 'bot', text: first || firstMsg(id), first: true }];
     else if(cfg(id).share){ const hi = first || firstMsg(id), last = c.msgs[c.msgs.length - 1];   // another door into the same conversation: its own opening message (and chips) comes in, the talk goes on
@@ -345,6 +401,7 @@ Return ONLY JSON: {"reply": string}`, img);
     $('coachIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){ e.preventDefault(); send(); } });
     $('coachIn').addEventListener('input', grow);
     $('coachList').addEventListener('scroll', e => { const l = e.target, c = cur && CH[cur]; if(!c || !$('ovCoach').classList.contains('open')) return; c.sy = l.scrollTop; c.end = l.scrollHeight - l.scrollTop - l.clientHeight < 80; }, { passive: true });   // remembered for the next open
+    soreWire();
     $('coachCam').innerHTML = svgIcon('camera', 24, 2);
     $('coachCam').addEventListener('click', () => { $('coachFile').value = ''; $('coachFile').click(); });
     $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return;
@@ -356,9 +413,9 @@ Return ONLY JSON: {"reply": string}`, img);
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];
       const card = c.msgs.flatMap(m => m.cards || []).find(x => x.cid === el.dataset.cid); if(!card) return;
       const id = cur;
-      if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0); keepMsgs(id); return; }
+      if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0, card.kind); keepMsgs(id); return; }
       const a = e.target.closest('[data-ca]'); if(!a || a.disabled) return; const act = (card.actions || [])[+a.dataset.ca]; if(!act || !act.run || (act.off && act.off())) return;   // Food Coach 2.0: an action that is off does nothing
-      Phone.haptic(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, act.primary ? 'apply' : 'other', +a.dataset.ca);   // decision ledger (no text)
+      Phone.haptic(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, act.primary ? 'apply' : act.pill ? 'dismiss' : 'other', +a.dataset.ca, card.kind);   // decision ledger (no text)
       Promise.resolve(act.run(card, api(c))).catch(err => api(c).say(AI.friendly(err))).finally(() => keepMsgs(id));
     });
     if(window.visualViewport){

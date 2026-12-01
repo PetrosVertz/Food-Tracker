@@ -199,6 +199,10 @@ const AI = (() => {
   const words = n => typeof Persona !== 'undefined' ? Persona.words(n) : n;
 
   async function ask(prompt, img, onTry, outer, opts){
+    // Coaches 2.0: the daily cap (Settings › AI › Usage). Past it nothing is sent; near it (80%) one warning a day.
+    if(typeof AIUsage !== 'undefined' && AIUsage.cap){ const c = AIUsage.cap(), n = AIUsage.usedToday();
+      if(c && n >= c) throw Object.assign(new Error(t('aiErrCap')), { kind: 'cap' });
+      if(c && n >= Math.floor(c * .8) && !(ui.ai && ui.ai.capW === todayKey())){ ui.ai = Object.assign(ui.ai || {}, { capW: todayKey() }); saveUI(); setTimeout(() => toast(t('aiCapNear', { n, c })), 300); } }
     count();
     if(opts && opts.quiet) return call(prompt, img, onTry, outer, opts);   // background jobs (recovery check) stay invisible
     const ctl = new AbortController(); if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort', () => ctl.abort()); }
@@ -218,6 +222,7 @@ const AI = (() => {
     const k = err && err.kind;
     if(k === 'unsupported' && (err.nosearch || err.nophoto)) return err.message;   // already says what the picked provider can't do and where to change it
     if(err && err.nokey) return t('aiErrNoKey');
+    if(k === 'cap') return t('aiErrCap');
     if(err && err.nomodel) return t('aiErrModel');
     // a request the provider turned down (HTTP 4xx other than key / quota / model) is something to fix in Settings, so its short reason is shown
     if(k === 'other' && err.status >= 400 && err.status < 500 && (err.why || err.message)) return t('aiErrOther') + ' (' + String(err.why || err.message).slice(0, 90) + ')';
