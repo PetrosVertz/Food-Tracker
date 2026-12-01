@@ -527,7 +527,7 @@ function openAmt(o){
 function amNewOpen(){
   const info = AM.info, units = lwUnits(info), g = units.length - 1;
   AM.st = { info, units, u: g, n: r1(AM.entry.amt / units[g].size), cook: null, ck: null };
-  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${esc(bareName(info.name))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
+  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${mqHtml(esc(bareName(info.name)))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
   $('amNew').querySelector('.lrow').appendChild(document.querySelector('#ovAmt .actions'));
   $('amNew').querySelector('.lpn').appendChild($('amTimeRow')); $('amTimeRow').classList.remove('hide'); syncClocks(); }
 function amNewSync(row){ const st = AM.st; lwUpdate(row, st); $('amAmt').value = r1(lwCalc(st).g); amRes(); }

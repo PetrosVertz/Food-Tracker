@@ -1880,3 +1880,7 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .lrh::after{margin-top:0}
 #ovAmt .amnewbox .lrh{row-gap:var(--s1)}
 @media (max-width:360px){#ovAmt .amnewbox .actions{margin-left:0}}
+/* a long food title scrolls (shared .mq) and fades into the card at both ends */
+#ovAmt .amnewbox .lrn .nm{overflow:visible;text-overflow:clip;min-width:0}
+#ovAmt .amnewbox .lrn .nm .mq{text-align:center}
+#ovAmt .amnewbox .lrn .nm .mq.ov{text-align:left;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
