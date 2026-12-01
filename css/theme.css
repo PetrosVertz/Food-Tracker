@@ -1814,3 +1814,8 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .actions{display:flex;flex-wrap:nowrap;gap:var(--s3);margin:var(--s1) 0 0}
 #ovAmt .amnewbox .actions .btn{flex:1 1 0;min-width:0;height:48px;min-height:48px;border-radius:999px;font-size:16px;font-weight:var(--w-bold)}
 #ovAmt .amnewbox .actions #amSave,#ovAmt .amnewbox .actions .btn{border-radius:999px!important}
+#ovAmt .amnewbox .actions [data-close]{background:var(--t-danger-soft,color-mix(in srgb,var(--t-danger) 18%,var(--t-card2)))!important;color:var(--t-danger)!important;border:1px solid color-mix(in srgb,var(--t-danger) 45%,transparent)!important}
+#ovAmt .amnewbox .lamt.lst .ldd,#ovAmt .amnewbox #amTimeRow .wptime{flex:0 0 118px!important;width:118px;min-width:118px;max-width:118px;box-sizing:border-box}
+#ovAmt .amnewbox .lamt.lst .ldb{justify-content:center}
+#ovAmt .amnewbox #amTimeRow .wptime{padding:0}
+#ovAmt .amnewbox #amTimeRow{padding:0}
