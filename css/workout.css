@@ -1453,3 +1453,34 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .swpill{position:absolute;top:-9px;right:-7px;z-index:3;padding:7px 11px;border-radius:999px;background:var(--pk-sheet);color:var(--pk-text);border:1px solid var(--pk-line);box-shadow:0 3px 10px #0000002e;font-size:12.5px;font-weight:850;line-height:1;white-space:nowrap}
 .swpill.top{background:var(--t-accent);border-color:transparent;color:var(--t-on)}
 #ovSwap .pkempty{padding:40px 12px;text-align:center}
+
+/* Workouts tile spider chart: one spoke per muscle, the shape grows with completed sets; each label = name + set count (accent) */
+#ghLib .btempty{flex:1 1 0;min-height:0}
+#ghLib .btspi{flex:0 0 auto;margin-block:auto}   /* exactly square: the drawing and the labels share one box, so labels sit true to their points */
+.btspi{position:relative;width:100%;aspect-ratio:1/1;align-self:center}
+.btspi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.btspi .rg{fill:none;stroke:color-mix(in srgb,var(--t-text) 16%,var(--t-edge));stroke-width:1}
+.btspi .sp{stroke:color-mix(in srgb,var(--t-text) 16%,var(--t-edge));stroke-width:1}
+.btspi .sh{fill:color-mix(in srgb,var(--t-accent) 40%,transparent);stroke:var(--t-accent);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--t-accent) 55%,transparent));stroke-linejoin:round;transform-origin:100px 108px;animation:gsGrow .6s cubic-bezier(.2,.9,.3,1.1) both}
+.btspi .dt{fill:var(--t-accent)}
+.gsl{position:absolute;width:max-content;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1;pointer-events:none;white-space:nowrap}
+.gsl.gtop{transform:translate(-50%,calc(-100% - 4px))}.gsl.gbot{transform:translate(-50%,3px)}   /* about 5px of clear space from every point (and its dot) to its label: the number's bottom / the name's top carry a little empty line space, hence the different offsets */
+.gsl.r{transform:translate(5px,-50%);align-items:flex-start}.gsl.l{transform:translate(calc(-100% - 5px),-50%);align-items:flex-end}
+.gsl em{font-style:normal;font-size:8px;font-weight:var(--w-med);color:var(--t-text);line-height:1}
+.gsl em{min-width:0;flex:0 1 auto}.gsl em .mq{line-height:1.1}.gsl em .mq{max-width:64px}
+.gsl b{font-size:10px;font-weight:800;font-style:italic;color:var(--t-text);line-height:1}
+.gsl.on b{color:var(--t-accent-ink,var(--t-accent))}
+@keyframes gsGrow{from{transform:scale(.2);opacity:.2}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.btspi .sh{animation:none}}
+
+/* Workouts tile: tighter padding + the slidable vertical U (over) L pill in the top-right corner, beside the title */
+#ghLib{padding:8px 10px 8px 12px;gap:2px}
+#ghLib .bth{gap:5px;padding-right:28px}
+.ghul{position:absolute;top:8px;right:10px;z-index:2;display:grid;grid-template-rows:1fr 1fr;width:23px;height:46px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 12%,var(--t-card));box-shadow:inset 0 0 0 1px var(--t-edge);touch-action:none;cursor:grab}
+.gulk{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--t-accent);transform:translateY(calc(var(--ki,0) * 23px));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+.ghul.drag .gulk{transition:none}
+.ghul button{position:relative;z-index:1;border:0;background:none;color:var(--t-muted);font:inherit;font-size:11px;font-weight:var(--w-bold);padding:0;border-radius:999px;cursor:pointer;line-height:1}
+.ghul button::after{content:"";position:absolute;inset:-2px -8px}
+.ghul button.on{color:var(--t-on)}
+.ghsets{position:absolute;top:57px;right:10px;width:23px;text-align:center;font-size:8px;font-weight:var(--w-med);line-height:1;color:var(--t-muted);opacity:.55;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.gulk{transition:none}}

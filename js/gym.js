@@ -1163,7 +1163,7 @@ function tierFor(exId, e1, noLive){ if(typeof RANK4 !== 'undefined' && RANK4.on)
 
 // ---------- live workout (canvas: Phones.dc.html / Gym.dc.html) ----------
 // one exercise is open at a time (plus its superset partners); the others are short cards: name, muscle · equipment · N sets
-const ICO_EYE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICO_EYE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.6"/></svg>';
 const ICO_SWAP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/></svg>';
 const ICO_TICK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 // line hourglass; the sand drains and it flips every `period` seconds (delay = seconds already gone, so a redraw doesn't restart it)
@@ -1611,8 +1611,10 @@ const ghKey = h => { const g = HEADS[h] && HEADS[h][2]; return !g || g === 'card
 // Sets per muscle for the Workouts tile (refinement patch 12, #5, owner Q31): COMPLETED sets only, each counted once for the muscle the
 // exercise mainly trains (sbmPrimary(): the biggest share, first row on a tie; no secondary share). Warm-ups, drop stages, the R half of an
 // L/R pair and skipped sides are not counted (isMainSet). range 'week' = this calendar week (Monday to Sunday, like the planner), 'all' = every saved workout.
-const ghSetsRange = () => ui.ghSets === 'all' ? 'all' : 'week';
-function ghMuscleSets(range){ const tot = {}, from = (range || ghSetsRange()) === 'week' ? Streak.monday(todayKey()) : '', prim = {};
+// Spider tile: the period is a Settings choice: week = last 7 days, month = last 30, year = last 365 (rolling, so the tile is never empty on the 1st), all = every saved workout; unknown = month.
+const GH_DAYS = { week: 7, month: 30, year: 365 };
+const ghSetsRange = () => ui.ghSets in GH_DAYS || ui.ghSets === 'all' ? ui.ghSets : 'month';   // chosen in Settings › Customize › Workouts Chart Period
+function ghMuscleSets(range){ const rg = range || ghSetsRange(), tot = {}, from = GH_DAYS[rg] ? addDays(todayKey(), 1 - GH_DAYS[rg]) : '', prim = {};
   sessions.forEach(s => { const d = s.date || String(s.start || '').slice(0, 10); if(from && (!d || d < from)) return;
     (s.exercises || []).forEach(x => { if(isCardio(x.exId)) return; const k = x.exId in prim ? prim[x.exId] : (prim[x.exId] = (sbmPrimary(x.exId) || [])[0] || null); if(!k) return;
       const n = (x.sets || []).filter(st => st.done && !st.skip && isMainSet(st)).length; if(n) tot[k] = (tot[k] || 0) + n; }); });
@@ -1652,14 +1654,28 @@ function ghLine(wv){ const W = 142, H = 44, n = wv.length, sm = wv.map((v, i) =>
   const L = P[n - 1];
   return `<svg class="ghline" viewBox="-5 0 ${W + 10} ${H}" aria-hidden="true"><path d="${c}L${W},${H - 0.5}L0,${H - 0.5}Z" class="ar"/><line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" class="base"/><path d="${c}" class="ln"/><circle cx="${f(L[0])}" cy="${f(L[1])}" r="4" class="dot"/></svg>`; }
 const ghHead = (ic, key, right) => `<div class="bth">${ic ? `<span class="btic">${svgIcon(ic, 18, 2)}</span>` : ''}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
+// the Workouts spider shows one half of the body at a time (the U / L pill beside the title, remembered in ui.ghUL): fewer spokes, so the chart can be big
+// Shoulders (a long name with no nickname) sits at the bottom of the upper spider, never at a side
+const GH_UP = ['chest', 'biceps', 'triceps', 'shoulders', 'back', 'core'], GH_LO = ['quads', 'hamstrings', 'glutes', 'adductors', 'calves'];
+const ghUL = () => ui.ghUL === 'lower' ? 'lower' : 'upper';
+const ghSpokes = () => ghUL() === 'lower' ? GH_LO : GH_UP;
+// the Workouts spider: one spoke per muscle, the shape grows outward with its completed sets (the busiest muscle reaches the outer ring); each name has its set count beside it in the theme colour. Core = abs + obliques
+function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obliques || 0) }, n = keys.length, mx = Math.max(1, ...keys.map(k => tot[k] || 0)), C = 100, CY = 108, R = 66, f = x => x.toFixed(1),
+    ang = i => -Math.PI / 2 + 2 * Math.PI * i / n, pt = (i, r) => [C + R * r * Math.cos(ang(i)), CY + R * r * Math.sin(ang(i))];
+  const ring = r => keys.map((_, i) => pt(i, r).map(f).join(',')).join(' '), at = (k, i) => pt(i, 0.06 + 0.94 * (tot[k] || 0) / mx);
+  // placement rules (one fixed gap to the point everywhere): a point on the vertical line gets its label centred above / below it; every other point gets its label beside it
+  // (right of it on the right half, left of it on the left half) centred on the point's own height, so mirrored points share a row and equal gaps
+  const labels = keys.map((k, i) => { const [x, y] = pt(i, 1), c = Math.cos(ang(i)), v = Math.round(tot[k] || 0), pos = Math.abs(c) < 0.2 ? (Math.sin(ang(i)) < 0 ? 'gtop' : 'gbot') : c > 0 ? 'r' : 'l';
+    return `<span class="gsl ${pos}${v ? ' on' : ''}" style="left:${(x / 2).toFixed(1)}%;top:${(y / 2).toFixed(1)}%"><em>${mqHtml(esc(k === 'hamstrings' ? t('ghHams') : ML(k)))}</em><b>${v}</b></span>`; }).join('');
+  return `<div class="btspi"><svg viewBox="0 0 200 200" aria-hidden="true">${[1 / 3, 2 / 3, 1].map(r => `<polygon class="rg" points="${ring(r)}"/>`).join('')}${keys.map((_, i) => `<line class="sp" x1="${C}" y1="${CY}" x2="${f(pt(i, 1)[0])}" y2="${f(pt(i, 1)[1])}"/>`).join('')}<polygon class="sh" points="${keys.map((k, i) => at(k, i).map(f).join(',')).join(' ')}"/>${keys.map((k, i) => tot[k] ? `<circle class="dt" cx="${f(at(k, i)[0])}" cy="${f(at(k, i)[1])}" r="3.6"/>` : '').join('')}</svg>${labels}</div>`; }
+// the slidable Upper / Lower pill (tap, or slide the knob: wire/05 uses the shared drag helper)
+const ghULPill = () => { const u = ghUL(), i = u === 'lower' ? 1 : 0;
+  return `<span class="ghul" role="group" aria-label="${esc(t('ghULT'))}" style="--ki:${i}"><i class="gulk"></i>${['upper', 'lower'].map((v, j) => `<button type="button" data-gulv="${v}" class="${j === i ? 'on' : ''}" aria-pressed="${j === i}" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${esc(t(v === 'upper' ? 'ghUp' : 'ghLo'))}</button>`).join('')}</span><small class="ghsets" aria-hidden="true">${esc(t('ghSetsL'))}</small>`; };
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
-  // Workouts: completed sets per muscle (primary muscle only), this week or all time (toggle remembered in ui.ghSets)
-  { const rg = ghSetsRange(), tot = ghMuscleSets(rg), keys = Object.keys(tot).sort((a, b) => tot[b] - tot[a]), top = keys.slice(0, 4), mx = top.length ? tot[top[0]] : 1;
-    const low = GH_MAIN.filter(k => !top.includes(k)).sort((a, b) => (tot[a] || 0) - (tot[b] || 0))[0];
-    const seg = `<div class="ghrange" role="group" aria-label="${esc(t('ghRangeT'))}">${['week', 'all'].map(v => `<button type="button" data-ghr="${v}" class="${v === rg ? 'on' : ''}" aria-pressed="${v === rg}">${esc(t(v === 'week' ? 'ghRangeW' : 'ghRangeA'))}</button>`).join('')}</div>`;
-    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + seg + (top.length ? `<div class="btbars">${top.map((k, i) => `<div class="btbar${i ? '' : ' acc'}"><span><em>${esc(ML(k))}</em><b>${Math.round(tot[k])}</b></span><i><u style="transform:scaleX(${(tot[k] / mx).toFixed(3)})"></u></i></div>`).join('')}</div>
-      ${low && top.length >= 2 ? `<em class="btlow">${esc(t('ghLow', { n: ML(low), v: Math.round(tot[low] || 0) }))}</em>` : ''}` : `<p class="btempty">${esc(t(rg === 'week' ? 'ghNoSetsW' : 'ghNoSets'))}</p>`)); }
+  // Workouts: spider chart of completed sets per muscle (primary muscle only), upper or lower body (pill, ui.ghUL), over the period chosen in Settings (ui.ghSets)
+  { const rg = ghSetsRange(), tot = ghMuscleSets(rg), keys = ghSpokes(), any = keys.some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]);
+    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + ghULPill() + (any ? ghSpider(tot, keys) : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`)); }
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +

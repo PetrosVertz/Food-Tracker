@@ -87,7 +87,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     await p.evaluate(() => { ui.ghSets = 'all'; renderGymHub(); }); await p.waitForTimeout(200);   // Patch 12: the tile counts completed sets (Weekly by default); All Time is stable for this layout test
     s = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(); return { lib: r('ghLib'), prog: r('ghProg'), rec: r('ghRec'), week: r('ghWeek'), fab: $('fab').getBoundingClientRect(), fabOn: !$('fab').classList.contains('hide'),
       pills: document.querySelectorAll('#ghWeek .wpd').length, total: $('ghWeek').querySelector('.btr b').textContent, scroll: $('pgGym').scrollHeight - $('pgGym').clientHeight,
-      bars: $('ghLib').querySelectorAll('.btbar').length, acc: $('ghLib').querySelectorAll('.btbar.acc').length, stat: ($('ghProg').querySelector('.btstat b') || {}).textContent, line: !!$('ghProg').querySelector('.ghline .dot'),
+      bars: [...$('ghLib').querySelectorAll('.gsl.on')].length, acc: $('ghLib').querySelectorAll('.btspi .sh').length, stat: ($('ghProg').querySelector('.btstat b') || {}).textContent, line: !!$('ghProg').querySelector('.ghline .dot'),
       text: $('ghRec').innerText.replace(/\s+/g, ' ').trim(), dots: $('ghRec').querySelectorAll('.ghdots i').length, label: [...document.querySelectorAll('#ghWeek .wpd em')].map(e => e.textContent) }; });
     must(Math.abs(s.rec.top - s.lib.top) < 2 && Math.abs(s.rec.bottom - s.prog.bottom) < 2 && s.rec.left > s.lib.right, 'Gym: RECOVERY+ is one tall tile beside Workouts + Progress');
     must(s.week.bottom <= s.fab.top && s.fab.top - s.week.bottom <= 8 && s.fabOn && s.scroll <= 1, `Week Planner ends 6-8 px above the Start Workout pill (${Math.round(s.fab.top - s.week.bottom)} px), no scroll`);
@@ -101,7 +101,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
       const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
       return String([1, 2, 3, 4, 5, 6, 0].filter((d, i) => plan[d].tpl !== 'rest' || dates.has(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i).toLocaleDateString('en-CA'))).length); })();
     must(s.pills === 7 && s.total === wantTotal && +wantTotal >= 4, `Week Planner: 7 pills, Total Gym Sessions ${wantTotal} (4 Gym Days + rest days with a workout)`);
-    must(s.bars >= 2 && s.bars <= 4 && s.acc === 1, `Workouts: ${s.bars} muscle bars, the top one in the accent colour`);
+    must(s.bars >= 1 && s.acc === 1, `Workouts: spider chart with ${s.bars} muscles that have sets, one accent-coloured shape`);
     must(!!s.stat && s.line, `Progress: rotating stat "${s.stat}" + 8-week line with an end dot`);
     must(s.text === 'RECOVERY+' && s.dots === 0, 'RECOVERY+: only the body, no dots, no numbers');
     must(s.label.some(x => /Long Workout/.test(x)) && s.label.includes('Rest'), 'advanced mode: workout names under the pills');
@@ -118,7 +118,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     p = await open(browser, port, { hash: '#gym', reduce: true }); const r0 = await p.evaluate(() => GH_REC.side); await p.waitForTimeout(9600);
     must(await p.evaluate(s0 => GH_REC.side === s0 && !GH_REC.tm, r0), 'Reduce Motion: no automatic switch'); await p.close();
     p = await open(browser, port, { hash: '#gym', empty: true });
-    must(await p.evaluate(() => /No sets done this week/.test($('ghLib').innerText) && document.querySelectorAll('#ghWeek .wpd.rest').length === 7), 'Gym, brand-new user: empty states'); await p.close();
+    must(await p.evaluate(() => /No sets done in this period/.test($('ghLib').innerText) && document.querySelectorAll('#ghWeek .wpd.rest').length === 7), 'Gym, brand-new user: empty states'); await p.close();
     // ---- streak bubble + My Food Log ----
     p = await open(browser, port, { hash: '#today' });
     s = await p.evaluate(() => ({ pinned: $('pgToday').classList.contains('pinned'), line: document.querySelector('#dBlocks .gdline'), txt: document.querySelector('#dBlocks .gdline') && document.querySelector('#dBlocks .gdline').innerText }));

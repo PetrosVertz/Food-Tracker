@@ -1377,8 +1377,8 @@ Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (every
   heSaved: ['Workout updated.', 'Η προπόνηση ενημερώθηκε.'], heFail: ['Could not save. Nothing was changed.', 'Δεν αποθηκεύτηκε. Δεν άλλαξε τίποτα.']
 });
 Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
-  ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeW: ['Weekly', 'Εβδομαδιαία'], ghRangeA: ['All Time', 'Συνολικά'],
-  ghNoSetsW: ['No sets done this week', 'Κανένα σετ αυτή την εβδομάδα'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });
+  ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeM: ['Monthly', 'Μηνιαία'], ghHams: ['Hams', 'Οπίσθιοι'], ghSetsL: ['Sets', 'Σετ'], ghULT: ['Upper Or Lower Body', 'Άνω Ή Κάτω Σώμα'], ghUpper: ['Upper Body', 'Άνω Σώμα'], ghLower: ['Lower Body', 'Κάτω Σώμα'], ghUp: ['U', 'Α'], ghLo: ['L', 'Κ'], spiderT: ['Workouts Chart Period', 'Περίοδος Γραφήματος Προπόνησης'], spWeek: ['Weekly', 'Εβδομαδιαία'], spMonth: ['Monthly', 'Μηνιαία'], spYear: ['Yearly', 'Ετήσια'], spiderNote: ['Sets counted on the Workouts spider chart: the last 7 days, 30 days, 365 days, or every workout you have saved. Only completed sets count.', 'Σετ στο γράφημα Προπόνησης: οι τελευταίες 7, 30, 365 ημέρες ή όλες οι αποθηκευμένες προπονήσεις. Μετρούν μόνο τα ολοκληρωμένα σετ.'], ghRangeA: ['All Time', 'Συνολικά'],
+  ghNoSetsM: ['No sets done in this period', 'Κανένα σετ σε αυτή την περίοδο'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });
 Object.assign(S, {   // Refinement Patch 39 (#43): the coaches change logged foods / the running workout when clearly asked (Undo on the card)
   gciOpRange: ['Rep range: {b} (now {a})', 'Εύρος επαναλήψεων: {b} (τώρα {a})'],
   gciOpRest: ['{n} for the sets still to do; the {a} done stay', '{n} για τα σετ που μένουν· τα {a} που έγιναν μένουν'],

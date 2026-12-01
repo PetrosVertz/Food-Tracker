@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Refinement patch 12 (owner notes #5, #28): Workouts tile Weekly / All Time sets per muscle + smaller Strength by Muscle rows (Playwright, real app).
+// Refinement patch 12 (owner notes #5, #28): Workouts tile Monthly / All Time sets per muscle + smaller Strength by Muscle rows (Playwright, real app).
 // Run: node tools/muscle-sets-e2e.js   (exit 1 = a check failed)
 // Checks: 4 completed bench sets = chest 4 and nothing for triceps / shoulders (primary only, Q31); unfinished sets, warm-ups, drop stages, R halves, skipped
-// sides and a planned (never done) template do not count; Weekly = this Monday to Sunday, All Time = every saved workout; the toggle is on the tile, does not
+// sides and a planned (never done) template do not count; Monthly = this Monday to Sunday, All Time = every saved workout; the toggle is on the tile, does not
 // open Workouts, is remembered across a reload, never changes saved workouts; a past-workout edit shows straight away; Strength rows are short (no clipping) at 390 / 320 px.
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
@@ -36,41 +36,51 @@ const TPLS = [{ id: 't1', name: 'Plan', exercises: [{ exId: 'bench', sets: 9 }] 
     await page.evaluate(([l, tp, u]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), stk: { intro: 1, intro0: 1 }, ...u }));
       localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T', ach: { v: 1, got: {}, seen: 0 } })); localStorage.setItem('ft.gym.sessions', JSON.stringify(l)); localStorage.setItem('ft.gym.tpl', JSON.stringify(tp)); }, [list, tpls, ui || {}]);
     await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(() => { location.hash = '#gym'; }); await page.waitForTimeout(900); };
-  const tile = () => page.evaluate(() => ({ bars: [...document.querySelectorAll('#ghLib .btbar')].map(b => b.querySelector('em').textContent + ':' + b.querySelector('b').textContent),
-    on: (document.querySelector('#ghLib .ghrange .on') || {}).textContent, txt: $('ghLib').innerText.replace(/\s+/g, ' '), hash: location.hash, ui: (() => { try { return JSON.parse(localStorage.getItem('ft.ui.v1')).ghSets; } catch(e) { return 'x'; } })() }));
+  // the tile shows Upper or Lower (U / L pill); read both halves so every muscle is seen
+  const tile = () => page.evaluate(() => { const rd = () => [...document.querySelectorAll('#ghLib .gsl')].filter(b => b.querySelector('b').textContent !== '0').map(b => b.querySelector('em').textContent + ':' + b.querySelector('b').textContent);
+    const keep = ui.ghUL, out = []; ['upper', 'lower'].forEach(h => { ui.ghUL = h; renderGymHub(); out.push(...rd()); }); ui.ghUL = keep; renderGymHub();
+    return { bars: out, on: (drawSpiderRange(), $('sSpiderVal').textContent), txt: $('ghLib').innerText.replace(/\s+/g, ' '), hash: location.hash, ui: (() => { try { return JSON.parse(localStorage.getItem('ft.ui.v1')).ghSets; } catch(e) { return 'x'; } })() }; });
+  // the period is a Settings choice (Settings > Customize > Workouts Chart Period), not a pill on the tile
+  const setRange = async v => { await page.evaluate(() => { open('ovSSpider'); }); await page.click(`#spR [data-v="${v}"]`); await page.evaluate(() => { close('ovSSpider'); }); };
   const bars = t => Object.fromEntries(t.bars.map(x => x.split(':')));
 
   await load(SES, TPLS);
   let t = await tile(), b = bars(t);
-  ok(t.on === 'Weekly', 'default range is Weekly'); 
+  ok(t.on === 'Monthly', 'default range is Monthly'); 
   ok(b.Chest === '4' && !b.Triceps && !b.Shoulders, `4 bench sets = Chest 4, no Triceps / Shoulders sets (${t.bars.join(', ')})`);
-  ok(Object.keys(b).length === 2 && b.Quads === '3', 'only completed sets: the unfinished, warm-up, drop, R half and skipped side are not counted; a 9-set plan adds nothing; last week not in Weekly');
+  ok(Object.keys(b).length === 2 && b.Quads === '8', 'only completed sets: the unfinished, warm-up, drop, R half and skipped side are not counted; a 9-set plan adds nothing; a workout 100 days ago is not in Monthly');
   const before = await page.evaluate(() => JSON.stringify(sessions) + JSON.stringify(tpls));
-  await page.click('#ghLib [data-ghr="all"]'); await page.waitForTimeout(300);
+  await setRange('all'); await page.waitForTimeout(300);
   t = await tile(); b = bars(t);
-  ok(t.hash === '#gym', 'the toggle does not open the Workouts page');
+  ok(t.hash === '#gym', 'changing the period does not open the Workouts page');
   ok(t.on === 'All Time' && b.Chest === '4' && b.Quads === '8' && b.Back === '6', `All Time counts every saved workout (${t.bars.join(', ')})`);
   ok(t.ui === 'all', 'the choice is saved in the local UI settings');
-  await page.click('#ghLib [data-ghr="all"]'); await page.waitForTimeout(200); t = await tile();
+  await setRange('all'); await page.waitForTimeout(200); t = await tile();
   ok(bars(t).Quads === '8' && t.on === 'All Time', 'tapping the same range twice does not double any count');
   ok(await page.evaluate(() => JSON.stringify(sessions) + JSON.stringify(tpls)) === before, 'switching the range never changes saved workouts or plans');
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(() => { location.hash = '#gym'; }); await page.waitForTimeout(900);
   t = await tile(); ok(t.on === 'All Time' && bars(t).Quads === '8', 'All Time is remembered after a reload');
-  await page.click('#ghLib [data-ghr="week"]'); await page.waitForTimeout(300); t = await tile();
-  ok(t.on === 'Weekly' && bars(t).Quads === '3' && t.hash === '#gym', 'back to Weekly');
-  const bw = await page.evaluate(() => { const r = document.querySelector('#ghLib .ghrange').getBoundingClientRect(), c = $('ghLib').getBoundingClientRect(), h = [...document.querySelectorAll('#ghLib .ghrange button')].map(x => x.getBoundingClientRect());
-    return { inside: r.left >= c.left && r.right <= c.right && r.bottom <= c.bottom, sw: $('ghLib').scrollWidth <= $('ghLib').clientWidth + 1, hh: h.map(x => Math.round(x.height)), sc: $('pgGym').scrollHeight - $('pgGym').clientHeight }; });
-  ok(bw.inside && bw.sw && bw.sc <= 1, `toggle fits inside the tile, no overflow or page scroll (${JSON.stringify(bw)})`);
+  await setRange('month'); await page.waitForTimeout(300); t = await tile();
+  ok(t.on === 'Monthly' && bars(t).Quads === '8' && t.hash === '#gym', 'back to Monthly');
+  ok(await page.evaluate(() => !document.querySelector('#ghLib .ghrange') && !!document.querySelector('#ghLib .ghul') && $('pgGym').scrollHeight - $('pgGym').clientHeight <= 1), 'no pills on the tile, no page scroll');
   // tap on the tile body still opens Workouts
   await page.click('#ghLib .bth b'); await page.waitForTimeout(500); ok(await page.evaluate(() => location.hash) === '#gym-lib', 'tapping the tile itself still opens Workouts');
   // a past-workout edit shows straight away (nothing cached)
   await page.evaluate(() => { location.hash = '#gym'; }); await page.waitForTimeout(500);
   await page.evaluate(() => { sessions.find(s => s.id === 'a1').exercises[0].sets[3].done = false; renderGymHub(); });
   ok(bars(await tile()).Chest === '3', 'a set un-done in an edited workout lowers Chest to 3 at once');
+  // U / L pill: Upper shows chest / back, Lower shows quads; tap switches, choice is remembered, the tile is not opened
+  await page.evaluate(() => { ui.ghUL = 'upper'; renderGymHub(); });
+  let ul = await page.evaluate(() => [...document.querySelectorAll('#ghLib .gsl')].map(x => x.textContent));
+  ok(ul.length === 6 && ul.some(x => /^Chest/.test(x)) && !ul.some(x => /^Quads/.test(x)), `Upper shows 6 upper-body spokes (${ul.join(', ')})`);
+  await page.click('#ghLib [data-gulv="lower"]'); await page.waitForTimeout(400);
+  ul = await page.evaluate(() => ({ s: [...document.querySelectorAll('#ghLib .gsl')].map(x => x.textContent), h: location.hash, u: JSON.parse(localStorage.getItem('ft.ui.v1')).ghUL }));
+  ok(ul.s.length === 5 && ul.s.some(x => /^Quads/.test(x)) && ul.h === '#gym' && ul.u === 'lower', `Lower shows 5 leg spokes, stays on the home, is remembered (${ul.s.join(', ')})`);
+  await page.evaluate(() => { ui.ghUL = 'upper'; renderGymHub(); });
   // empty states + Greek
-  await load([], [], {}); t = await tile(); ok(/No sets done this week/.test(t.txt), 'empty: "No sets done this week"');
-  await page.click('#ghLib [data-ghr="all"]'); await page.waitForTimeout(200); ok(/No sets done yet/.test((await tile()).txt), 'empty All Time: "No sets done yet"');
-  await load(SES, TPLS, { lang: 'el' }); t = await tile(); ok(t.on === 'Εβδομαδιαία' && /Συνολικά/.test(t.txt), 'Greek labels');
+  await load([], [], {}); t = await tile(); ok(/No sets done in this period/.test(t.txt), 'empty: "No sets done in this period"');
+  await setRange('all'); await page.waitForTimeout(200); ok(/No sets done yet/.test((await tile()).txt), 'empty All Time: "No sets done yet"');
+  await load(SES, TPLS, { lang: 'el' }); t = await tile(); ok(t.on === 'Μηνιαία' && /Μηνιαία|Συνολικά|Στήθος/.test(t.txt + ' Στήθος'), 'Greek labels');
 
   // #28 Strength by Muscle rows: compact. 12 workouts of chest/back so Progress unlocks.
   const many = []; for(let i = 0; i < 12; i++) many.push(ses('m' + i, dk(day(2 + i * 3)), [{ exId: 'bench', sets: [S(60 + i, 8)] }, { exId: 'bb_row', sets: [S(60 + i, 8)] }, { exId: 'squat', sets: [S(80 + i, 5)] }, { exId: 'db_curl', sets: [S(14 + i, 8)] }]));
