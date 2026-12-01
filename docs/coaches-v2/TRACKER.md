@@ -12,7 +12,7 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 | 2 · RECOVERY+ links | done | 7 recovery tools + `RecoveryPlus.whatIf`; Gym Coach workout cards show a RECOVERY+ check; `reported` feelings (3 days); daily recovery history; athlete-test +7 cases; coach-eval 53 questions ✓; recovery-test 115 ✓ |
 | 3 · Apply / Discard + actions + late-night | done | `AthleteActions` (10 actions, validated, Undo) + AI "actions" field; Food Coach log edits and Gym Coach live orders now always a card; late-night bubble (`LateDay`) on every logging path; athlete-test +16, gym-coach-test (approval block rewritten), coach-actions-e2e (Apply step added), new lateday-e2e ✓ |
 | 4 · Personalities | done | two voices in `Persona` (foodie Food Coach, analyst Gym Coach, mood-matched humour); tone-only styles with guardrails, quoted as data; chat `setStyle` / `resetStyle` Apply cards; Settings › AI › Coach Style (per coach, library, share code FS1, import with preview, delete, Default); in backups (profile.coachStyle); athlete-test persona block rewritten (+11), store-test +3 |
-| 5 · Charts + Fill My Macros + reviews | not started | |
+| 5 · Charts + Fill My Macros + reviews | done (reviews moved into step 6 check-ins) | `CoachCharts` 7 kinds + AI "chart" field; Fill My Macros prompt = Food Coach voice + shared sheet as chef + today's Food Coach chat; coach-charts-e2e ✓; food-coach-e2e ✓ |
 | 6 · Abilities + check-ins + outcomes | not started | |
 
 ## Step 1 · pre-edit statement
@@ -42,3 +42,9 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 ## Step 4 · notes
 - Analysis depth: when the user asks the Gym Coach for more detail, the coach saves a `preference` memory (step 1 memory) and the Gym Coach's personality text says to keep detailed analysis up whenever such a preference is remembered.
 - Style guardrails are plain-code word checks (sexual / explicit, swearing, insults and body shaming, dangerous eating, anything that talks about rules, safety, allergies, JSON or keys) plus a 280-letter cap; the text is then quoted in the prompt as tone-only data. A borderline style may be refused; the user then sees "That style cannot be used".
+
+## Step 5 · notes
+- Charts: the coach only names the kind (weight, kcal, protein, macros, strength for an exercise or muscle, sets per muscle this week, recovery hours); the app draws it from its records with the same look as the Progress weight chart. Missing data = no chart.
+- Fill My Macros now starts with the Food Coach's personality, gets the same shared fact sheet and memories as the Food Coach, and reads what you said in today's Food Coach chat.
+- The weekly food and training review is built as a Monday check-in in step 6 (a local summary + charts, no AI call), so it follows the check-in rules (once, dismissible).
+- The late-night bubble ignores automated test browsers (all other browser tests run at any hour, including at night in the cloud); its own test opts in.

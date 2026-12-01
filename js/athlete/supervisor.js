@@ -57,7 +57,7 @@ const Supervisor = (() => {
   // begin(id, text, ref): a user message arrived in coach `id`. ref = { mid, day } of that message (memories link back to it).
   // Coaches 2.0: nothing is read from the words here any more; the AI decides what to remember (ask()). Returns an empty result (old callers).
   function begin(id, text, ref){
-    cur = { id, text: String(text || ''), at: Date.now(), ref: ref || {}, aiOk: false, mem: { added: [], dropped: [], closed: [], conflicts: [] }, handoff: null, tools: [], actions: [] };
+    cur = { id, text: String(text || ''), at: Date.now(), ref: ref || {}, aiOk: false, mem: { added: [], dropped: [], closed: [], conflicts: [] }, handoff: null, tools: [], actions: [], charts: [] };
     return { added: [], dropped: [] };
   }
   // end() → what was remembered for this message. Offline fallback: when no AI answer came for it, the old fixed word rules read the message.
@@ -85,7 +85,8 @@ const Supervisor = (() => {
     return `\n\nExtra optional JSON fields (add them to the same JSON object):
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "handoff": "${other(id)}" — only when the whole message is clearly for the ${other(id) === 'gym' ? 'Gym Coach (training, exercises, workouts)' : 'Food Coach (food, diet, logging meals)'}; then "reply" is one short friendly line saying you pass it on. A mixed question you answer yourself with the shared facts. null otherwise.${typeof AthleteActions !== 'undefined' ? `
-"actions": [{"id": action id, "args": {…}, "why": "one short line"}] — when a change to their app would help (or they ask for one), PROPOSE it here; it shows as a card and nothing changes unless they tap Apply. Never say you changed anything. Use exact ids from the tools (e.g. a diary entry's #id). Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === 'gym' ? 'gym' : 'food')}` : ''}`;
+"actions": [{"id": action id, "args": {…}, "why": "one short line"}] — when a change to their app would help (or they ask for one), PROPOSE it here; it shows as a card and nothing changes unless they tap Apply. Never say you changed anything. Use exact ids from the tools (e.g. a diary entry's #id). Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === 'gym' ? 'gym' : 'food')}` : ''}${typeof CoachCharts !== 'undefined' ? `
+"chart": {"kind": ${CoachCharts.kinds().map(k => '"' + k + '"').join(' | ')}, "days": number (kcal / protein), "exercise": "name" or "muscle": "name" (strength)} — show one of the app's own charts under your reply when a picture helps (progress, trends, today vs target). You never write the numbers for it: the app draws it from their records. null otherwise.` : ''}`;
   }
   async function toolsRound(r, ctx){
     const res = await AthleteTools.runAll(r.need, ctx);
@@ -147,7 +148,8 @@ ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — whe
     const h = r.handoff === 'gym' ? 'gym' : r.handoff === 'food' ? 'chef' : null;
     if(h && !cur.from && spec(h) && spec(h).topic !== spec(id).topic) cur.handoff = h;
     if(Array.isArray(r.actions) && r.actions.length) cur.actions.push({ sp: id, list: r.actions.slice(0, 4) });
-    delete r.remember; delete r.handoff; delete r.actions;
+    if(r.chart && typeof r.chart === 'object' && !Array.isArray(r.chart)) cur.charts.push({ sp: id, spec: { kind: String(r.chart.kind || '').slice(0, 20), days: +r.chart.days || null, exercise: r.chart.exercise ? String(r.chart.exercise).slice(0, 60) : null, muscle: r.chart.muscle ? String(r.chart.muscle).slice(0, 30) : null } });
+    delete r.remember; delete r.handoff; delete r.actions; delete r.chart;
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i){ try{ AthleteMemory.decide(id, act, i); }catch(e){} }

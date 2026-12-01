@@ -16,6 +16,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   await page.clock.install({ time: night }); await page.clock.resume();
   await page.goto(`http://localhost:${port}/`);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() })); });
+  await page.addInitScript(() => { window.__lateDayTest = true; });   // the bubble ignores automated browsers unless a test opts in
   await page.goto(`http://localhost:${port}/?r=1`); await sleep(500);
   const add = name => page.evaluate(n => { const d = todayKey(); (dayLog[d] = dayLog[d] || []).push({ id: 'x' + Math.random().toString(36).slice(2, 7), time: nowHM(), kind: 'meal', name: n, amt: 100, unit: 'g', kcal: 200, p: 10, c: 20, f: 5 }); saveLog(); renderAll(); }, name);
   const where = name => page.evaluate(n => { const t = todayKey(), y = addDays(t, -1); return (dayLog[t] || []).some(e => e.name === n) ? 'today' : (dayLog[y] || []).some(e => e.name === n) ? 'yesterday' : 'none'; }, name);

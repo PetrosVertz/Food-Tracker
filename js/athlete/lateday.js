@@ -37,6 +37,7 @@ const LateDay = (() => {
   // new entries for today were just saved: ask, or follow the session's answer
   function onSave(name, ch, how){
     if(name !== 'dayLog' || how !== 'save' || busy || !ch || !ch.added || !ch.added.length || typeof todayKey !== 'function') return;
+    if(typeof navigator !== 'undefined' && navigator.webdriver && !(typeof window !== 'undefined' && window.__lateDayTest)) return;   // automated test browsers (the other e2e tests run at any hour); tools/lateday-e2e.js opts in
     const now = Date.now(), today = todayKey(), r = rec(); if(!r) return;
     const ids = ch.added.map(([k]) => k).filter(k => k.startsWith(today + '/')).map(k => k.slice(today.length + 1)); if(!ids.length) return;
     if(typeof curDay !== 'undefined' && curDay !== today) return;   // viewing another day: obvious

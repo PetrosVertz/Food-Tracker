@@ -71,6 +71,9 @@ const AthleteChats = (() => {
       await b.put(k, { id: r.id, day: r.day, at: (have && have.at) || r.at || Date.now(), msgs: msgs.slice(-MAX_MSGS) }); }
     return n;
   }
+  // today's open chat of one coach, the user's own lines (Fill My Macros reads the Food Coach's chat: same brain)
+  function today(id, n){ const m = metaOf(id), b = big(); if(!m || !b) return ''; const r = b.get(`chat:${id}:${m.day}`); if(!r) return '';
+    return r.msgs.filter(x => x.who === 'me').slice(-(n || 6)).map(x => '"' + x.text.replace(/\s+/g, ' ').slice(0, 120) + '"').join('; '); }
   const stats = () => ({ days: records().length, bytes: big() ? big().bytes() : 0, where: big() ? big().where() : 'none' });
-  return { GRACE, stale, touch, shouldReset, archive, search, recap, importAll, stats, dayOf, records };
+  return { GRACE, today, stale, touch, shouldReset, archive, search, recap, importAll, stats, dayOf, records };
 })();

@@ -163,6 +163,8 @@ Return ONLY JSON: {"reply": string}`, img);
       if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food');
         const ac = api(c, x.sp !== id && sp && Supervisor.spec(id) && sp.topic !== Supervisor.spec(id).topic ? x.sp : null, id);
         if(r.cards.length) ac.cards(r.cards); if(r.refused) ac.say(t('actCant', { n: r.refused })); });
+      // Coaches 2.0 step 5: a chart the AI picked, drawn from the app's own records (no numbers from the AI); none when the data is missing
+      if(done && done.charts && done.charts.length && typeof CoachCharts !== 'undefined') done.charts.slice(0, 2).forEach(x => { const g = CoachCharts.render(x.spec); if(g) api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); });
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       if(cur === id) draw(); else { const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
   }

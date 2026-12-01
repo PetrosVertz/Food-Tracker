@@ -1554,3 +1554,8 @@ Object.assign(S, {   // Coaches 2.0 step 4: two personalities and the style libr
   styRefused: ['That style cannot be used (too long, or not just about tone)', 'Αυτό το στυλ δεν μπορεί να χρησιμοποιηθεί (πολύ μεγάλο ή όχι μόνο για τον τόνο)'],
   actStyle: ['New Style For {c}: {n}', 'Νέο Στυλ Για {c}: {n}'], actStyleReset: ['{c} Back To Default', '{c} Πίσω Στην Προεπιλογή'],
 });
+Object.assign(S, {   // Coaches 2.0 step 5: charts the coaches show in the chat (drawn from the app's own records)
+  chWeight: ['Weight Trend', 'Πορεία Βάρους'], chKcal: ['Calories vs Target', 'Θερμίδες vs Στόχος'], chProtein: ['Protein vs Target', 'Πρωτεΐνη vs Στόχος'], chMacros: ['Macros Today', 'Μακροθρεπτικά Σήμερα'],
+  chP: ['Protein', 'Πρωτεΐνη'], chC: ['Carbs', 'Υδατάνθρακες'], chF: ['Fat', 'Λιπαρά'], chStrength: ['Strength: {n}', 'Δύναμη: {n}'], chSets: ['Hard Sets This Week', 'Δύσκολα Σετ Αυτή Την Εβδομάδα'],
+  chRecovery: ['Still Recovering (Hours)', 'Ακόμα Σε Αποκατάσταση (Ώρες)'], chAllReady: ['Every muscle group is ready.', 'Όλες οι μυϊκές ομάδες είναι έτοιμες.'],
+});
