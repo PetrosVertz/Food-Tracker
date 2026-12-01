@@ -132,9 +132,10 @@ Return ONLY JSON: {"reply": string}`, img);
     const parts = m.text.split(/(\s+)/); if(parts.length < 6) return;
     m.sw = 0; const step = Math.max(2, Math.ceil(parts.length / 120)) * 2;   // long replies go a little faster (about 2 s at most)
     const el = () => document.querySelector(`#coachList [data-mk="${m.mk}"]`);
+    { const e = el(); if(e){ e.innerHTML = ''; e.setAttribute('data-streaming', ''); } }   // drawn in full a moment ago: start from nothing
     const tick = () => { if(m.sw == null) return; m.sw = Math.min(parts.length, m.sw + step); const e = el(), l = $('coachList');
       const stick = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80;
-      if(m.sw >= parts.length){ delete m.sw; if(e) e.innerHTML = fmtReply(m.text, true, false, m.kwa); }
+      if(m.sw >= parts.length){ delete m.sw; if(e){ e.innerHTML = fmtReply(m.text, true, false, m.kwa); e.removeAttribute('data-streaming'); } }
       else if(e) e.innerHTML = fmtReply(parts.slice(0, m.sw).join(''), false);
       if(stick && l) l.scrollTop = l.scrollHeight;
       if(m.sw != null) setTimeout(tick, 35); };
@@ -150,9 +151,10 @@ Return ONLY JSON: {"reply": string}`, img);
     if(m.cards) return `<div class="cmsg bot">${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
     if(m.note) return `<div class="cmsg bot cnote"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
     if(!m.mk) m.mk = uid();
+    const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
     const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>` : '';
-    return `<div class="cmsg bot">${head}<div class="ctext" data-copy data-mk="${m.mk}">${body}</div>${retry}</div>`;
+    return `<div class="cmsg bot">${head}<div class="ctext" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
   }
   // the quick-reply chips above the box (cfg.starters, or the section's own); a tap sends its question
   function chips(){ const el = $('coachChips'); if(!el) return; const c = cur && CH[cur];
