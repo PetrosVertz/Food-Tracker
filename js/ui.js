@@ -55,8 +55,8 @@ const svgIcon = (k, size, sw) => `<svg width="${size || 22}" height="${size || 2
 
 /* seven-segment timer face (Patch 14, #15): one helper for the workout clock and the rest timer. Unlit segments sit faint behind every digit,
    lit ones take the theme colour (black in Light). Pure SVG, no font; setDigits() redraws only when the text changes. */
-const SEGP = { a:'1.6,.6 8.4,.6 7.2,2.2 2.8,2.2', b:'8.8,1 9.6,1.8 9.6,8 8.4,8.8 7.6,8 7.6,2.4', c:'8.8,9.2 9.6,10 9.6,16.2 8.8,17 7.6,15.6 7.6,10',
-  d:'1.6,17.4 2.8,15.8 7.2,15.8 8.4,17.4', e:'1.2,9.2 2.4,10 2.4,15.6 1.2,17 .4,16.2 .4,10', f:'1.2,1 2.4,2.4 2.4,8 1.2,8.8 .4,8 .4,1.8', g:'1.6,9 2.8,8.2 7.2,8.2 8.4,9 7.2,9.8 2.8,9.8' };
+const SEGP = { a:'1.1,.95 2.05,0 7.95,0 8.9,.95 7.95,1.9 2.05,1.9', b:'9.05,1.1 10,2.05 10,7.95 9.05,8.9 8.1,7.95 8.1,2.05', c:'9.05,9.15 10,10.1 10,16 9.05,16.95 8.1,16 8.1,10.1',
+  d:'1.1,17.05 2.05,16.1 7.95,16.1 8.9,17.05 7.95,18 2.05,18', e:'.95,9.15 1.9,10.1 1.9,16 .95,16.95 0,16 0,10.1', f:'.95,1.1 1.9,2.05 1.9,7.95 .95,8.9 0,7.95 0,2.05', g:'1.1,9 2.05,8.05 7.95,8.05 8.9,9 7.95,9.95 2.05,9.95' };
 const SEGD = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
 function segSvg(text){
   let x = 0, o = '';
