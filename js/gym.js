@@ -1660,17 +1660,14 @@ const GH_UP = ['chest', 'biceps', 'triceps', 'shoulders', 'back', 'core'], GH_LO
 const ghUL = () => ui.ghUL === 'lower' ? 'lower' : 'upper';
 const ghSpokes = () => ghUL() === 'lower' ? GH_LO : GH_UP;
 // the Workouts spider: one spoke per muscle, the shape grows outward with its completed sets (the busiest muscle reaches the outer ring); each name has its set count beside it in the theme colour. Core = abs + obliques
-function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obliques || 0) }, n = keys.length, mx = Math.max(1, ...keys.map(k => tot[k] || 0)), C = 100, CY = 108, R = 70, f = x => x.toFixed(1),
+function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obliques || 0) }, n = keys.length, mx = Math.max(1, ...keys.map(k => tot[k] || 0)), C = 100, CY = 108, R = 66, f = x => x.toFixed(1),
     ang = i => -Math.PI / 2 + 2 * Math.PI * i / n, pt = (i, r) => [C + R * r * Math.cos(ang(i)), CY + R * r * Math.sin(ang(i))];
   const ring = r => keys.map((_, i) => pt(i, r).map(f).join(',')).join(' '), at = (k, i) => pt(i, 0.06 + 0.94 * (tot[k] || 0) / mx);
-  const labels = keys.map((k, i) => { const [x, y] = pt(i, 1), v = Math.round(tot[k] || 0);
-    return `<span class="gsl${v ? ' on' : ''}" data-dx="${Math.cos(ang(i)).toFixed(3)}" data-dy="${Math.sin(ang(i)).toFixed(3)}" style="left:${(x / 2).toFixed(1)}%;top:${(y / 2).toFixed(1)}%"><em>${mqHtml(esc(k === 'hamstrings' ? t('ghHams') : ML(k)))}</em><b>${v}</b></span>`; }).join('');
+  // placement rules (one fixed gap to the point everywhere): a point on the vertical line gets its label centred above / below it; every other point gets its label beside it
+  // (right of it on the right half, left of it on the left half) centred on the point's own height, so mirrored points share a row and equal gaps
+  const labels = keys.map((k, i) => { const [x, y] = pt(i, 1), c = Math.cos(ang(i)), v = Math.round(tot[k] || 0), pos = Math.abs(c) < 0.2 ? (Math.sin(ang(i)) < 0 ? 'gtop' : 'gbot') : c > 0 ? 'r' : 'l';
+    return `<span class="gsl ${pos}${v ? ' on' : ''}" style="left:${(x / 2).toFixed(1)}%;top:${(y / 2).toFixed(1)}%"><em>${mqHtml(esc(k === 'hamstrings' ? t('ghHams') : ML(k)))}</em><b>${v}</b></span>`; }).join('');
   return `<div class="btspi"><svg viewBox="0 0 200 200" aria-hidden="true">${[1 / 3, 2 / 3, 1].map(r => `<polygon class="rg" points="${ring(r)}"/>`).join('')}${keys.map((_, i) => `<line class="sp" x1="${C}" y1="${CY}" x2="${f(pt(i, 1)[0])}" y2="${f(pt(i, 1)[1])}"/>`).join('')}<polygon class="sh" points="${keys.map((k, i) => at(k, i).map(f).join(',')).join(' ')}"/>${keys.map((k, i) => tot[k] ? `<circle class="dt" cx="${f(at(k, i)[0])}" cy="${f(at(k, i)[1])}" r="3.6"/>` : '').join('')}</svg>${labels}</div>`; }
-// each label sits ON its spoke: the middle of the label (between the name and the number) is on the line from the centre through the point, pushed out just far enough
-// that the label clears the point by GAP px  (measured once after the tile is drawn)
-function ghSpiderFit(){ const GAP = 3;
-  document.querySelectorAll('#ghLib .gsl').forEach(l => { const dx = +l.dataset.dx, dy = +l.dataset.dy, w = l.offsetWidth, h = l.offsetHeight, d = Math.abs(dx) * w / 2 + Math.abs(dy) * h / 2 + GAP;
-    l.style.transform = `translate(calc(-50% + ${(dx * d).toFixed(1)}px), calc(-50% + ${(dy * d).toFixed(1)}px))`; }); }
 // the slidable Upper / Lower pill (tap, or slide the knob: wire/05 uses the shared drag helper)
 const ghULPill = () => { const u = ghUL(), i = u === 'lower' ? 1 : 0;
   return `<span class="ghul" role="group" aria-label="${esc(t('ghULT'))}" style="--ki:${i}"><i class="gulk"></i>${['upper', 'lower'].map((v, j) => `<button type="button" data-gulv="${v}" class="${j === i ? 'on' : ''}" aria-pressed="${j === i}" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${esc(t(v === 'upper' ? 'ghUp' : 'ghLo'))}</button>`).join('')}</span><small class="ghsets" aria-hidden="true">${esc(t('ghSetsL'))}</small>`; };
@@ -1678,7 +1675,7 @@ function renderGymHub(fresh){
   if(!$('ghLib')) return;
   // Workouts: spider chart of completed sets per muscle (primary muscle only), upper or lower body (pill, ui.ghUL), over the period chosen in Settings (ui.ghSets)
   { const rg = ghSetsRange(), tot = ghMuscleSets(rg), keys = ghSpokes(), any = keys.some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]);
-    if(setHTML($('ghLib'), ghHead('workouts', 'hubLib') + ghULPill() + (any ? ghSpider(tot, keys) : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`)) && any){ ghSpiderFit(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(ghSpiderFit); } }
+    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + ghULPill() + (any ? ghSpider(tot, keys) : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`)); }
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +
