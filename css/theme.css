@@ -1843,3 +1843,5 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 #ovAmt .amnewbox .lkh{grid-column:4;grid-row:2;height:auto;line-height:1.2;font-size:17px;padding:0 0 0 var(--s3);align-items:baseline}
 #ovAmt .amnewbox .lkh small{line-height:1.2}
 #ovAmt .amnewbox .lkh{color:var(--t-accent-ink,var(--t-accent))}
+#ovAmt .amnewbox .lrn .ls{grid-column:1/4;justify-self:start;padding-left:var(--s2)}
+#ovAmt .amnewbox .lkh{grid-column:4/7;justify-self:end;padding:0 var(--s1) 0 0}
