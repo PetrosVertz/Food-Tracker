@@ -490,7 +490,13 @@ function openAmt(o){
   $('amTimeRow').classList.toggle('hide', o.mode === 'use' && !$('amLog').checked);
   $('amFinish').classList.toggle('hide', o.mode === 'log'); $('amFinish').textContent = o.mode === 'use' ? t('finishedIt') : t('delete');
   $('amFinish').classList.toggle('danger', o.mode === 'editlog');
-  amUnits(o); amRes(); open('ovAmt'); setTimeout(() => $('amN').focus(), 120);
+  amUnits(o); amRes();
+  { const ac = document.querySelector('#ovAmt .actions'), sh = $('amNew').parentNode; if(ac.parentNode !== sh) sh.appendChild(ac); }   // Discard / Save go back to the sheet bottom for the other sheets
+  $('amTimeRow').parentNode !== $('amNew').parentNode && $('amNew').parentNode.insertBefore($('amTimeRow'), $('amLogWrap'));   // the time row goes back to its place for the other sheets
+  $('ovAmt').classList.toggle('amnew', o.mode === 'editlog'); $('amNew').innerHTML = '';
+  document.querySelector('#ovAmt .actions [data-close]').textContent = t(o.mode === 'editlog' ? 'discardBtn' : 'cancel');
+  if(o.mode === 'editlog') amNewOpen();   // a logged food opens the same editor as Log Food (pill amount, unit list, macros on top)
+  open('ovAmt'); if(o.mode !== 'editlog') setTimeout(() => $('amN').focus(), 120);
   
   if(o.mode === 'log'){
     const ref = info.meal ? info.meal.id : info.food ? info.food.id : null, last = ref && lastEntryOf(ref);
@@ -517,6 +523,14 @@ function openAmt(o){
 }
 
 // amount picker: a number + a unit (g/ml, slices or pieces, packs, plates); the grams behind it are what gets saved
+// Logged-food editor = the Log Food bubble editor (lwAmtHtml / lwUpdate). The hidden amAmt field still carries the grams, so Save, Delete and a meal's parts work as before.
+function amNewOpen(){
+  const info = AM.info, units = lwUnits(info), g = units.length - 1;
+  AM.st = { info, units, u: g, n: r1(AM.entry.amt / units[g].size), cook: null, ck: null };
+  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${mqHtml(esc(bareName(info.name)))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
+  $('amNew').querySelector('.lrow').appendChild(document.querySelector('#ovAmt .actions'));
+  $('amNew').querySelector('.lpn').appendChild($('amTimeRow')); $('amTimeRow').classList.remove('hide'); syncClocks(); }
+function amNewSync(row){ const st = AM.st; lwUpdate(row, st); $('amAmt').value = r1(lwCalc(st).g); amRes(); }
 function amUnits(o){
   const info = AM.info, f = info.food, u = [{ k: 'g', size: 1, l: info.unit }];
   u.push(...foodMeasures(info));

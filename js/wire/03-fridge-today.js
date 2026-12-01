@@ -356,6 +356,26 @@ $('faFrozen').addEventListener('change', () => { const b = $('faLoc').querySelec
 if(typeof ResizeObserver === 'function'){ const ro = new ResizeObserver(() => { cancelAnimationFrame(todayFit.f); todayFit.f = requestAnimationFrame(todayFit); });
   ['dBlocks', 'pgToday'].forEach(id => $(id) && ro.observe($(id))); const mc = document.querySelector('#pgToday .macrocard'); if(mc) ro.observe(mc); }
 
+// Logged food cards (My Food Log) open the same editor as the Log Food bubbles, inside the Edit sheet (#amNew, js/today.js amNewOpen)
+$('amNew').addEventListener('click', e => {
+  const row = e.target.closest('.ledit'), st = AM && AM.st; if(!row || !st) return;
+  if(e.target.closest('.amback')){ goBack(); return; }
+  const dd = e.target.closest('[data-ldd]'); if(dd){ lddToggle(row, dd); return; }
+  const lu = e.target.closest('[data-lu]'); if(lu){ const j = +lu.dataset.lu, g = (+st.n || 0) * st.units[st.u].size;
+    st.u = j; st.n = st.units[j].k === 'g' ? r1((g || 100) / st.units[j].size) : 1; row.querySelector('.lan').value = fmt(st.n); row.querySelector('.ldm').classList.add('hide'); amNewSync(row); return; }
+  const sb = e.target.closest('[data-lstep]'); if(sb && e.detail === 0) amNewStep(row, st, +sb.dataset.lstep);
+});
+function amNewStep(row, st, dir){ if(!lwStepBy(st, dir)) return false; row.querySelector('.lan').value = fmt(st.n); amNewSync(row); Phone.haptic(); return true; }
+$('amNew').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-lstep]'); if(!b || e.button > 0) return;
+  const row = b.closest('.ledit'), st = AM && AM.st; if(!row || !st) return;
+  e.preventDefault(); lwStepStop(); try{ b.setPointerCapture(e.pointerId); }catch(_){}
+  const dir = +b.dataset.lstep, tick = () => { if(!row.isConnected || !$('ovAmt').classList.contains('open') || !amNewStep(row, st, dir)) lwStepStop(); };
+  tick(); if(LSTEP === null && row.isConnected) LSTEP = { t: setInterval(tick, 500) };
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('amNew').addEventListener(n, lwStepStop, true));
+$('amNew').addEventListener('input', e => { if(!e.target.matches('.lan') || !AM || !AM.st) return; AM.st.n = +e.target.value || 0; amNewSync(e.target.closest('.ledit')); });
+
 // Refinement Patch 24 (#52): the bubble editor (#lEdit) — the same amount pill / unit list / cooking switch as an opened row, working on a copy (LW.draft)
 // of the selected food, so it works whatever the search shows; Save writes it back to the draft, tapping the bubble again closes it unchanged.
 $('lEdit').addEventListener('click', e => {

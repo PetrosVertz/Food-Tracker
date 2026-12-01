@@ -1786,3 +1786,101 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 
 /* Patch 31 (#36): RECOVERY+ tile titles scroll when long (shared .mq) */
 .rectile .rtn .mq{text-align:center} .rectile .rtn .mq:not(.ov){text-align:center} .rectile .rtn .mq.ov{text-align:left}
+
+/* Logged food cards: the Edit sheet is just the Log Food editor card (#amNew); the time pill and the Discard / Save pills live inside it */
+#ovAmt.amnew .amrow,#ovAmt.amnew #amQuick,#ovAmt.amnew #amRes,#ovAmt.amnew #amTitle,#ovAmt.amnew #amSub,#ovAmt.amnew #amFinish{display:none!important}
+#ovAmt.amnew .sheet{background:none!important;border:0!important;box-shadow:none!important;padding:0 var(--s4) calc(var(--s5) + env(safe-area-inset-bottom));overflow:visible}
+#ovAmt.amnew .sheet>.sback{display:none!important}
+#ovAmt .amnewbox:empty{display:none}
+#ovAmt .amnewbox .lrow.ledit{border-radius:30px;border-color:var(--t-done);padding:var(--s5) var(--s5) var(--s5) var(--s4);gap:var(--s5);background:var(--t-card)!important;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#ovAmt .amnewbox .lkh{display:flex;font-size:26px}
+#ovAmt .amnewbox .lkh small{font-size:var(--fs-label)}
+#ovAmt .amnewbox .lrh{gap:var(--s2)}
+#ovAmt .amnewbox .lrn{min-height:48px;justify-content:center;gap:4px}
+#ovAmt .amnewbox .lrn .nm{font-size:18px;font-weight:var(--w-bold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovAmt .amnewbox .lrn .ls{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovAmt .amnewbox .amback{float:none;margin:0 0 0 -4px;flex:0 0 40px;width:40px;height:48px}
+#ovAmt .amnewbox .lpn{padding:0 0 0 var(--s2);gap:var(--s4)}
+#ovAmt .amnewbox .lapill{height:42px;width:auto}
+#ovAmt .amnewbox .lapill .lan{height:42px;font-size:17px;font-weight:var(--w-bold)}
+#ovAmt .amnewbox .lstep{flex:0 0 42px;width:42px;height:42px}
+#ovAmt .amnewbox .lstep svg{width:17px;height:17px}
+#ovAmt .amnewbox .lamt.lst{grid-template-columns:minmax(0,1fr) auto;gap:var(--s3)}
+#ovAmt .amnewbox .lamt.lst .ldb{height:42px;font-size:15px;padding:0 var(--s4)}
+#ovAmt .amnewbox .lamt.lst .ldm{top:46px}
+#ovAmt .amnewbox #amTimeRow{display:flex;align-items:center;justify-content:space-between;margin:0!important;gap:var(--s3)}
+#ovAmt .amnewbox #amTimeRow>label:first-child{flex:0 0 auto!important;color:var(--t-muted);font-size:15px;text-transform:none;letter-spacing:0;font-weight:var(--w-med)}
+#ovAmt .amnewbox #amTimeRow .wptime{flex:0 0 auto!important;min-height:42px;height:42px;padding:0 var(--s5);border-radius:999px;background:var(--t-bg);border:0;font-size:17px;font-weight:var(--w-bold)}
+#ovAmt .amnewbox .actions{display:flex;flex-wrap:nowrap;gap:var(--s3);margin:var(--s1) 0 0}
+#ovAmt .amnewbox .actions .btn{flex:1 1 0;min-width:0;height:48px;min-height:48px;border-radius:999px;font-size:16px;font-weight:var(--w-bold)}
+#ovAmt .amnewbox .actions #amSave,#ovAmt .amnewbox .actions .btn{border-radius:999px!important}
+#ovAmt .amnewbox .actions [data-close]{background:var(--t-danger-soft,color-mix(in srgb,var(--t-danger) 18%,var(--t-card2)))!important;color:var(--t-danger)!important;border:1px solid color-mix(in srgb,var(--t-danger) 45%,transparent)!important}
+#ovAmt .amnewbox .lamt.lst .ldd,#ovAmt .amnewbox #amTimeRow .wptime{flex:0 0 118px!important;width:118px;min-width:118px;max-width:118px;box-sizing:border-box}
+#ovAmt .amnewbox .lamt.lst .ldb{justify-content:center}
+#ovAmt .amnewbox #amTimeRow .wptime{padding:0}
+#ovAmt .amnewbox #amTimeRow{padding:0}
+#ovAmt .amnewbox .lrow.ledit{border-color:transparent!important}
+#ovAmt .amnewbox .actions [data-close]{border:0!important}
+#ovAmt .amnewbox .actions .btn{box-shadow:none!important;border:0!important;background-image:none!important}
+#ovAmt .amnewbox .actions [data-close]{background-color:color-mix(in srgb,var(--t-danger) 18%,var(--t-card2))!important}
+#ovAmt .amnewbox .actions #amSave{background-color:var(--t-accent)!important}
+#ovAmt .amnewbox #amTimeRow{justify-content:flex-start;gap:var(--s3)}
+#ovAmt .amnewbox #amTimeRow .wptime{background:var(--t-sel)!important}
+#ovAmt .amnewbox #amTimeRow{justify-content:center}
+#ovAmt .amnewbox .lrh{align-items:flex-start}
+#ovAmt .amnewbox .amback{height:40px}
+#ovAmt .amnewbox .lrn{min-height:0;justify-content:flex-start;gap:2px}
+#ovAmt .amnewbox .lrn .nm{font-size:22px;line-height:40px}
+#ovAmt .amnewbox .lkh{line-height:40px}
+#ovAmt .amnewbox .lkh{font-size:22px;height:40px;line-height:40px;align-items:baseline;padding-top:0}
+#ovAmt .amnewbox .lkh small{line-height:40px}
+/* header: arrow left, title centred, macros + kcal on one centred line below */
+#ovAmt .amnewbox .lrh{display:grid;grid-template-columns:40px 1fr auto auto 1fr 40px;grid-template-rows:auto auto;align-items:center;column-gap:0;row-gap:2px}
+#ovAmt .amnewbox .lrn{display:contents}
+#ovAmt .amnewbox .amback{grid-column:1;grid-row:1}
+#ovAmt .amnewbox .lrn .nm{grid-column:2/6;grid-row:1;text-align:center;justify-self:stretch}
+#ovAmt .amnewbox .lrn .ls{grid-column:3;grid-row:2;font-size:14px;padding:0}
+#ovAmt .amnewbox .lkh{grid-column:4;grid-row:2;height:auto;line-height:1.2;font-size:17px;padding:0 0 0 var(--s3);align-items:baseline}
+#ovAmt .amnewbox .lkh small{line-height:1.2}
+#ovAmt .amnewbox .lkh{color:var(--t-accent-ink,var(--t-accent))}
+#ovAmt .amnewbox .lrn .ls{grid-column:1/4;justify-self:start;padding-left:var(--s2)}
+#ovAmt .amnewbox .lkh{grid-column:4/7;justify-self:end;padding:0 var(--s1) 0 0}
+#ovAmt .amnewbox .lrn .ls{font-size:16px}
+#ovAmt .amnewbox .lkh{font-size:21px}
+#ovAmt .amnewbox .lkh small{font-size:14px}
+#ovAmt .amnewbox .lrn .ls,#ovAmt .amnewbox .lkh{border:1px solid var(--t-line,rgba(255,255,255,.2));border-radius:999px;padding:6px 16px;margin-top:var(--s2);box-sizing:border-box}
+#ovAmt .amnewbox .lrn .ls{margin-left:var(--s2)}
+#ovAmt .amnewbox .lkh{margin-right:var(--s1)}
+#ovAmt .amnewbox .lapill{min-width:132px}
+@media (max-width:360px){
+  #ovAmt.amnew .sheet{padding-left:var(--s2);padding-right:var(--s2)}
+  #ovAmt .amnewbox .lrow.ledit{padding:var(--s4) var(--s3)}
+  #ovAmt .amnewbox .lrn .ls{font-size:13px;padding:5px 10px;margin-left:0}
+  #ovAmt .amnewbox .lkh{font-size:17px;padding:5px 10px;margin-right:0}
+  #ovAmt .amnewbox .lkh small{font-size:12px}
+  #ovAmt .amnewbox .lrn .nm{font-size:20px}
+  #ovAmt .amnewbox .lpn{padding-left:0}
+}
+/* one outlined pill, as wide as the amount + unit row, holds the macros (left) and kcal (right) */
+#ovAmt .amnewbox .lrn .ls,#ovAmt .amnewbox .lkh{border:0!important;border-radius:0;margin:var(--s2) 0 0!important;padding:8px 0!important;position:relative;z-index:1}
+#ovAmt .amnewbox .lrn .ls{margin-left:calc(var(--s2) + 18px)!important}
+#ovAmt .amnewbox .lkh{margin-right:18px!important}
+#ovAmt .amnewbox .lrh::after{content:'';grid-column:1/-1;grid-row:2;align-self:stretch;margin:var(--s2) 0 0 var(--s2);border:1px solid var(--t-line,rgba(255,255,255,.2));border-radius:999px;z-index:0;pointer-events:none}
+@media (max-width:360px){
+  #ovAmt .amnewbox .lrn .ls{margin-left:14px!important}
+  #ovAmt .amnewbox .lkh{margin-right:14px!important}
+  #ovAmt .amnewbox .lrh::after{margin-left:0}
+}
+/* Discard / Save as wide as the pills above; tighter spacing all through the card */
+#ovAmt .amnewbox .actions{margin:0 0 0 var(--s2)}
+#ovAmt .amnewbox .actions .btn{height:44px;min-height:44px}
+#ovAmt .amnewbox .lrow.ledit{gap:var(--s3);padding:var(--s4) var(--s4) var(--s4) var(--s3)}
+#ovAmt .amnewbox .lpn{gap:var(--s3)}
+#ovAmt .amnewbox .lrn .ls,#ovAmt .amnewbox .lkh{margin-top:0!important}
+#ovAmt .amnewbox .lrh::after{margin-top:0}
+#ovAmt .amnewbox .lrh{row-gap:var(--s1)}
+@media (max-width:360px){#ovAmt .amnewbox .actions{margin-left:0}}
+/* a long food title scrolls (shared .mq) and fades into the card at both ends */
+#ovAmt .amnewbox .lrn .nm{overflow:visible;text-overflow:clip;min-width:0}
+#ovAmt .amnewbox .lrn .nm .mq{text-align:center}
+#ovAmt .amnewbox .lrn .nm .mq.ov{text-align:left;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
