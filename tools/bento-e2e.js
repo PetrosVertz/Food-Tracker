@@ -75,10 +75,10 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     must(/2/.test(s.inv) && /items/.test(s.inv) && /Meat 1/.test(s.inv) && /Rice 1/.test(s.inv) && !/Protein/.test(s.inv), 'My Fridge: item count + bar and legend by Food Library category');
     await tap(p, '#fhGroc'); await p.waitForTimeout(500); must(await p.evaluate(() => location.hash === '#groc' && !$('pgGroc').classList.contains('hide')), 'a tile opens its page (Shopping List)');
     must(!p.errs.length, 'no page errors (Food Library) ' + p.errs.slice(0, 2).join(' | ')); await p.close();
-    // small screen: falls back to normal scrolling; brand-new user: six empty states
+    // small screen: still locked (1 Dec, owner: the tiles shrink, the page never scrolls); brand-new user: six empty states
     p = await open(browser, port, { hash: '#food', w: 320, h: 568 });
     s = await p.evaluate(() => ({ free: $('pgFoods').classList.contains('bentofree'), scroll: $('pgFoods').scrollHeight > $('pgFoods').clientHeight }));
-    must(s.free && s.scroll, '320×568: the grid does not fit, so the page scrolls normally'); await p.close();
+    must(!s.free && !s.scroll, '320×568: the Food Library stays locked (tiles shrink, no scrolling)'); await p.close();
     p = await open(browser, port, { hash: '#food', empty: true });
     must(await p.evaluate(() => document.querySelectorAll('#fBento .btempty').length === 6 && $('pgFoods').scrollHeight <= $('pgFoods').clientHeight + 1), 'brand-new user: six empty states, still fills the screen');
     await p.close();
