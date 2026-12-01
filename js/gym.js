@@ -620,10 +620,11 @@ function swFit(){ const ov = $('ovSwap'), vv = window.visualViewport; if(!vv || 
 // one tile: the same look as the exercise menu's cards, with how close it is to the exercise being swapped in the top right corner
 function swTile(a, m, i, top){
   const hi = Object.entries(a.mu || {}).sort((p, q) => q[1] - p[1])[0], nm = exName(a);
-  return `<div class="pkcard swcard" data-ex="${a.id}" role="button" tabindex="0" aria-label="${esc(t('swapT', { n: nm }))}" style="--i:${Math.min(i, 9)}">`
-    + `<div class="pkctop"><span class="pkeq"><span>${esc(exTitle(EL(a.e)))}</span>${eqIcon(a.e, 14)}</span><span class="swpill${top ? ' top' : ''}">${esc(t('swMatch', { p: m }))}</span></div>`
+  return `<div class="swcell" data-ex="${a.id}" role="button" tabindex="0" aria-label="${esc(t('swapT', { n: nm }))}" style="--i:${Math.min(i, 9)}"><div class="pkcard swcard">`
+    + `<div class="pkctop"><span class="pkeq"><span>${esc(exTitle(EL(a.e)))}</span>${eqIcon(a.e, 14)}</span></div>`
     + `<div class="pkart" aria-hidden="true">${pkArt(a)}</div>`
-    + `<div class="pkcbot"><span class="pkname">${esc(nm)}</span>${hi ? `<span class="pkuse">${esc(ML(hi[0]))} ${Math.round(hi[1])}%</span>` : ''}</div></div>`;
+    + `<div class="pkcbot"><span class="pkname">${esc(nm)}</span>${hi ? `<span class="pkuse">${esc(ML(hi[0]))} ${Math.round(hi[1])}%</span>` : ''}</div></div>`
+    + `<span class="swpill${top ? ' top' : ''}">${esc(t('swMatch', { p: m }))}</span></div>`;   // the bubble is its own piece, hanging off the tile's top right corner
 }
 function drawSwap(){
   const x = active.exercises[SW.xi], ex = exById(x.exId), mu = ex.mu || {}, q = (SW.q || '').trim(), cardio = isCardio(ex.id);

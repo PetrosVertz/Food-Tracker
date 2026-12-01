@@ -1438,14 +1438,17 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
   padding:0!important;border-radius:32px!important;background:var(--pk-bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #ovSwap.kb.overlay>.sheet.swapsheet{margin-bottom:0;border-radius:24px 24px 0 0!important}
 #ovSwap .swhead{display:flex;flex-direction:column;gap:var(--s1);flex:none;padding:20px 20px 12px} #ovSwap .swhead h2{margin:0;padding-right:36px} #ovSwap .swhead .sub{font-size:var(--fs-label);color:var(--pk-faint);margin:0}
-#ovSwap #swList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 14px calc(96px + env(safe-area-inset-bottom))}
+#ovSwap #swList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 18px calc(96px + env(safe-area-inset-bottom))}
 #ovSwap.kb #swList{padding-bottom:84px}
-#ovSwap .pkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ovSwap .pkgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
 #ovSwap .swsearch{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;padding:29px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--pk-bg) 40%,var(--pk-bg) 100%);pointer-events:none}
 #ovSwap.kb .swsearch{padding-bottom:10px}
 #ovSwap .swsearch .pksbox{flex:1 1 0;min-width:0}
 #ovSwap #swSearch{flex:1 1 0;min-width:0;width:auto;height:22px;margin:0!important;padding:0 2px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:0;color:var(--pk-text)}
 #ovSwap #swSearch::placeholder{color:var(--pk-faint)} #ovSwap #swSearch::-webkit-search-cancel-button{display:none}
-.swpill{flex:none;padding:4px 8px;border-radius:999px;background:var(--pk-pill);color:var(--pk-text);font-size:10px;font-weight:800;line-height:1;white-space:nowrap}
-.swpill.top{background:var(--t-accent);color:var(--t-on)}
+.swcell{position:relative;min-width:0;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;animation:pkCardIn .24s backwards;animation-delay:calc(var(--i,0) * 18ms)}
+.swcell:focus-visible .swcard{box-shadow:0 0 0 2px var(--t-accent)} .swcell:active .swcard{transform:scale(.972)}
+#ovSwap .swcard{animation:none}
+.swpill{position:absolute;top:-9px;right:-7px;z-index:3;padding:7px 11px;border-radius:999px;background:var(--pk-sheet);color:var(--pk-text);border:1px solid var(--pk-line);box-shadow:0 3px 10px #0000002e;font-size:12.5px;font-weight:850;line-height:1;white-space:nowrap}
+.swpill.top{background:var(--t-accent);border-color:transparent;color:var(--t-on)}
 #ovSwap .pkempty{padding:40px 12px;text-align:center}
