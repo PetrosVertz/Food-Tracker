@@ -28,7 +28,7 @@ const workout = ms => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
   const info = p => p.evaluate(() => { const c = document.getElementById('sesClock'), r = document.getElementById('restTxt2'), q = (e, s) => e ? e.querySelectorAll(s).length : -1;
     const fill = (e, s) => e && e.querySelector(s) ? getComputedStyle(e.querySelector(s)).fill : '', box = e => e ? e.getBoundingClientRect() : null, dock = document.querySelector('.sesdock').getBoundingClientRect();
     return { cl: c && c.getAttribute('aria-label'), cLit: q(c, '.sgo'), cFaint: q(c, '.sgf'), cDig: q(c, 'polygon') / 7, cColons: q(c, 'rect'), rDig: q(r, 'polygon') / 7, cFill: fill(c, '.sgo'), cTxt: c && c.textContent, rl: r && r.getAttribute('aria-label'), rLit: q(r, '.sgo'), rFill: fill(r, '.sgo'), rLast: r && r.classList.contains('last'),
-      cBox: box(c) && { l: box(c).left, r: box(c).right, h: box(c).height }, dock: { l: dock.left, r: dock.right }, sw: document.documentElement.scrollWidth, cw: innerWidth }; });
+      rRad: r ? parseFloat(getComputedStyle(r).borderTopLeftRadius) : -1, rH: r ? r.getBoundingClientRect().height : 0, cBox: box(c) && { l: box(c).left, r: box(c).right, h: box(c).height }, dock: { l: dock.left, r: dock.right }, sw: document.documentElement.scrollWidth, cw: innerWidth }; });
   const shot = async (p, n) => { if(shots) { fs.mkdirSync(shots, { recursive: true }); await p.screenshot({ path: path.join(shots, n + '.png') }); } };
   for(const theme of ['dark', 'light']) {
     const p = await open({ w: 390, h: 844, theme, ms: 8 * 60 * 1000 + 8000 });
@@ -40,6 +40,7 @@ const workout = ms => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     await p.click('#sesBody>.exc .setrow[data-s="2"] [data-w]'); await p.fill('#sesBody>.exc .setrow[data-s="2"] [data-w]', '70'); await p.fill('#sesBody>.exc .setrow[data-s="2"] [data-r]', '8');
     await p.click('#sesBody>.exc .setrow[data-s="2"] [data-ok]'); await p.waitForTimeout(700);
     i = await info(p); ok(i.rDig === 4, `${theme}: rest timer also has a leading 0 (${i.rl} drawn with ${i.rDig} digits)`);
+    ok(i.rRad < i.rH / 2 - 4, `${theme}: rest timer box is a rounded rectangle, not a pill (radius ${i.rRad}px, height ${i.rH}px)`);
     ok(!!i.rl && i.rLit > 0 && i.rl.length >= 3, `${theme}: rest timer is seven-segment (${i.rl})`);
     await p.waitForTimeout(2200); const k = await info(p); ok(k.rl !== i.rl, `${theme}: rest timer counts down (${i.rl} → ${k.rl})`);
     await p.evaluate(() => { REST.end = Date.now() + 4500; }); await p.waitForTimeout(700); const l = await info(p);

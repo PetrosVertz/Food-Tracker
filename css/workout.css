@@ -167,7 +167,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .rbk .hg{position:relative}
 /* rest time = the seven-segment face; the last 10 s turn the lit segments rest-blue and pulse (as the old text did) */
 .rbt{position:relative}
-.rbk .segbox{border-radius:var(--r-card)}
+.rbk .segbox{border-radius:5px}   /* owner: a rounded rectangle, never a pill (the card curve of 20px made this short box read as a pill) */
 .rbt.last{animation:pulse 1s ease-in-out infinite}
 .rbt.last .sgo{fill:var(--t-rest)}
 @media (prefers-reduced-motion:reduce){.rbt.last{animation:none}}
@@ -1470,6 +1470,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .gsl em{min-width:0;flex:0 1 auto}.gsl em .mq{line-height:1.1}.gsl em .mq{max-width:64px}
 .gsl b{font-size:10px;font-weight:800;font-style:italic;color:var(--t-text);line-height:1}
 .gsl.on b{color:var(--t-accent-ink,var(--t-accent))}
+/* very small phones (iPhone 13 mini and smaller, 380px wide or less): the spider is a little smaller so the bottom label (Shoulders) is not cut off */
+@media (max-width:380px){#ghLib .btspi{width:82%;margin-inline:auto}}
+@media (max-width:340px){#ghLib .btspi{width:68%}}
 @keyframes gsGrow{from{transform:scale(.2);opacity:.2}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.btspi .sh{animation:none}}
 
