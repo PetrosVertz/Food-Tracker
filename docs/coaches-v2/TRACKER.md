@@ -64,3 +64,5 @@ The start prompt said "Step 0 and Step 1 only, then stop". The owner's later mes
 - When the user says a muscle feels different from what RECOVERY+ shows, either coach can offer a `reportSoreness` card: a 0-10 slider (tap a number or slide the knob with the shared drag helper), Discard / Apply; Apply is disabled until a value is chosen.
 - Apply keeps the rating as a dated `reported` memory (group + score, 2 days, in backups). RECOVERY+ reads it on every estimate (`RecoveryCore.applyReports`, bounded): 6-10 keeps that group recovering for at most (score-4)×6 h from the rating (≤ 36 h), counted 48 h; 0-3 shortens the hours left by at most half, counted 24 h; 4-5 changes nothing; unknown stays unknown. The recovery detail says "You rated it sore / fresh". Undo puts RECOVERY+ back.
 - Tests: recovery-test +10 (written first), athlete-test +6, new soreness-e2e (real drag in the browser) ✓.
+
+- Final `check.js --boot --strict` after the soreness slider: **all checks passed**. tpl-del-e2e now prints a crash reason on stdout (it used to fail silently under load).
