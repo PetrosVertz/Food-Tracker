@@ -56,7 +56,7 @@ function answer(prompt) {
 
   const send = async (txt, id) => { const c0 = AI.calls;
     await page.evaluate(x => { const ta = $('coachIn'); ta.value = x; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); }, txt);
-    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList [data-streaming]'), null, { timeout: 20000 }); await page.waitForTimeout(80);
+    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 20000 }); await page.waitForTimeout(80);
     return page.evaluate(c0 => { const bots = [...document.querySelectorAll('#coachList .cmsg.bot')], last = bots[bots.length - 1];
       const cards = [...document.querySelectorAll('#coachList .ccard')], lc = cards[cards.length - 1];
       return { text: [...document.querySelectorAll('#coachList .cmsg.bot .ctext')].map(e => e.textContent).slice(-2).join(' | '),

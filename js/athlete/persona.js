@@ -37,7 +37,7 @@ const Persona = (() => {
     gym: 'In this section (gym): supporting them, good practical tips, helping them progress and recover outside the gym. Read their food too when it matters (protein, a deficit, energy).',
   };
   // how replies are written (the chat draws "- " bullets, numbered lines and **bold**; nothing else is formatted)
-  const FORMAT = 'Formatting: casual chat stays as short paragraphs. When you list things, use bullet lines starting with "- ". Use a numbered list ("1. ") only if the user asks for one. Use **bold** sparingly, for the one or two things that matter most. No headings, tables, links, code or other markdown; no emojis.';
+  const FORMAT = 'Formatting (the chat shows it): give the text breathing room. Paragraphs are short, 1 to 3 sentences, with a blank line between them (write \\n\\n inside the JSON string); never one long block. Whenever you give 3 or more tips, steps, foods, exercises or reasons, put them as bullet lines starting with "- ", one per line, short. Use a numbered list ("1. ") only if the user asks for one. Use **bold** sparingly, for the one or two things that matter most. Casual chat stays as one or two short paragraphs. No headings, tables, links, code or other markdown; no emojis.';
   const BASE = {
     food: [...COACH, FOCUS.food, FORMAT],
     gym: [...COACH, FOCUS.gym, FORMAT],

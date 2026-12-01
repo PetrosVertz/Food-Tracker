@@ -50,6 +50,8 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
     if(!st.w && st.n > 0 && st.n < full - 20 && !st.kw) partial = true; if(!st.w && st.kw) break; await sleep(10); }
   await sleep(300);
   ok(partial, 'the reply comes in word by word (seen part way, keywords not yet coloured)');
+  const pin = await page.evaluate(() => { const l = $('coachList'), me = [...l.querySelectorAll('.cmsg.me')].pop(); return { d: Math.round(me.getBoundingClientRect().top - l.getBoundingClientRect().top), end: l.scrollHeight - l.scrollTop - l.clientHeight }; });
+  ok(pin.d >= 0 && pin.d < 40, `your question glides to the top and stays there while the answer is written under it (${pin.d}px from the top)`);
   const r = await page.evaluate(() => { const ms = [...document.querySelectorAll('#coachList .cmsg.bot')].filter(m => m.querySelector('.ctext[data-mk]')), last = ms[ms.length - 1], e = last.querySelector('.ctext');
     const kws = [...e.querySelectorAll('.ckw')];
     return { lbl: last.querySelector('.clbl') ? last.querySelector('.clbl').textContent : null, lblCase: last.querySelector('.clbl') && getComputedStyle(last.querySelector('.clbl')).textTransform,
@@ -61,7 +63,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   ok(r.li === 3 && r.b === 1, `bullets and bold are drawn (${r.li} bullets, ${r.b} bold)`);
   ok(r.kws.length === 4 && r.kws[0][0] === 'calorie deficit' && /kw-nut/.test(r.kws[0][1]) && r.kws.every(k => k[2] === 'BUTTON' && /tap/.test(k[3])), `4 coloured keywords at most, first ones only, tappable for screen readers (${r.kws.map(k => k[0]).join(', ')})`);
   ok(r.kwStyle && r.kwStyle.fs === r.fs && r.kwStyle.fw === '500' && r.kwStyle.td === 'none' && r.kwStyle.bd === '0px' && /0\)$|transparent/.test(r.kwStyle.bg), 'keywords: same size as the text, weight 500, colour only');
-  ok(r.fs === '16px' && Math.abs(parseFloat(r.lh) / 16 - 1.5) < .05, `body text 16px, line height 1.5 (${r.fs} / ${r.lh})`);
+  ok(r.fs === '16px' && parseFloat(r.lh) / 16 >= 1.45 && parseFloat(r.lh) / 16 <= 1.65, `body text 16px, line height about 1.5-1.6 for breathing room (${r.fs} / ${r.lh})`);
   ok(r.me.mw === '85%' && parseFloat(r.me.br) < parseFloat(r.me.bl) && r.me.sh === 'none', 'your bubble: up to 85% wide, smaller bottom-right corner, no shadow');
 
   // ---- keyword tap: a question bubble + Coach's answer in the chat; the second tap uses the cache ----
@@ -78,7 +80,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   ok(lbls === 0, 'the COACH label shows only on the first of back-to-back Coach messages');
 
   // ---- long-press to copy ----
-  const box = await page.evaluate(() => { const r = document.querySelector('#coachList .cmsg.me .cme:not(.cq)').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const box = await page.evaluate(() => { const r = [...document.querySelectorAll('#coachList .cmsg.me .cme')].pop().getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await page.mouse.move(box.x, box.y); await page.mouse.down(); await sleep(700); await page.mouse.up(); await sleep(100);
   ok(await page.evaluate(() => /Message copied/.test($('toastMsg').textContent)), 'long-press a message copies it');
 
@@ -90,7 +92,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   ok(er.txt.length > 5 && !er.raw, `a failed answer shows friendly words with Retry ("${er.txt.slice(0, 60)}")`);
   mode = 'ok';
   await page.click('#coachList [data-retry]');
-  await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList [data-retry]'), null, { timeout: 30000 }); await sleep(1500);
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]') && !document.querySelector('#coachList [data-retry]'), null, { timeout: 30000 }); await sleep(1500);
   const rt = await page.evaluate(() => ({ mine: [...document.querySelectorAll('#coachList .cme')].filter(e => e.textContent.trim() === 'plan my week').length, ans: /Nice work/.test([...document.querySelectorAll('#coachList .ctext[data-mk]')].pop().textContent) }));
   ok(rt.mine === 1 && rt.ans, 'Retry: the error goes, your message stays once and Coach answers');
 
