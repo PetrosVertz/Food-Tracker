@@ -42,8 +42,9 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     const e = await p.evaluate(() => (dayLog[curDay] || []).find(x => x.id === 'zz1'));
     ok(e && e.amt > 100, `${w}: Save writes the new amount (${e && e.amt})`);
     await p.evaluate(() => document.querySelector('#dLog [data-eid="zz1"]').click()); await sleep(400);
-    await p.click('#amFinish'); await sleep(300);
-    ok(await p.evaluate(() => !(dayLog[curDay] || []).some(x => x.id === 'zz1')), `${w}: Delete still removes the entry`);
+    ok(await p.evaluate(() => [...document.querySelectorAll('#ovAmt .sback')].filter(b => b.offsetParent).length === 1 && /Discard/.test(document.querySelector('#ovAmt .actions [data-close]').textContent) && !document.getElementById('amTitle').offsetParent && !!document.querySelector('#amNew #amTimeRow') && !!document.querySelector('#amNew .actions #amSave')), `${w}: one back arrow (in the card), Discard + Save pills, time pill inside the card, no sheet title`);
+    await p.fill('#amNew .lan', '200'); await p.click('#ovAmt .actions [data-close]'); await sleep(300);
+    ok(await p.evaluate(() => (dayLog[curDay] || []).find(x => x.id === 'zz1').amt === 110), `${w}: Discard keeps the old amount`);
     await p.close();
   }
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));

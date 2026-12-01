@@ -359,6 +359,7 @@ if(typeof ResizeObserver === 'function'){ const ro = new ResizeObserver(() => { 
 // Logged food cards (My Food Log) open the same editor as the Log Food bubbles, inside the Edit sheet (#amNew, js/today.js amNewOpen)
 $('amNew').addEventListener('click', e => {
   const row = e.target.closest('.ledit'), st = AM && AM.st; if(!row || !st) return;
+  if(e.target.closest('.amback')){ goBack(); return; }
   const dd = e.target.closest('[data-ldd]'); if(dd){ lddToggle(row, dd); return; }
   const lu = e.target.closest('[data-lu]'); if(lu){ const j = +lu.dataset.lu, g = (+st.n || 0) * st.units[st.u].size;
     st.u = j; st.n = st.units[j].k === 'g' ? r1((g || 100) / st.units[j].size) : 1; row.querySelector('.lan').value = fmt(st.n); row.querySelector('.ldm').classList.add('hide'); amNewSync(row); return; }
