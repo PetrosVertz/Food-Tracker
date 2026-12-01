@@ -179,5 +179,5 @@ function ghSetUL(v){ v = v === 'lower' ? 'lower' : 'upper'; if(ui.ghUL === v) re
 { let K = null;
   dragger($('gBento'), { axis: 'y', slop: 3, item: e => e.target.closest('.ghul'),
     start: st => { const sg = st.it, r = sg.getBoundingClientRect(), k = sg.querySelector('.gulk'); K = { sg, k, h: r.height, k0: k.getBoundingClientRect().top - r.top - 2, n: -1 }; sg.classList.add('drag'); },
-    move: st => { if(!K) return; const mx = K.h / 2 - 2, py = Math.max(0, Math.min(mx, K.k0 + st.dy)); K.k.style.transform = `translateY(${py}px)`; K.n = py > mx / 2 ? 1 : 0; },
+    move: st => { if(!K) return; const mx = K.h / 2, py = Math.max(0, Math.min(mx, K.k0 + st.dy)); K.k.style.transform = `translateY(${py}px)`; K.n = py > mx / 2 ? 1 : 0; },
     end: () => { if(!K) return; const { sg, k, n } = K; K = null; sg.classList.remove('drag'); k.style.transform = ''; if(n >= 0){ Phone.haptic(); ghSetUL(n ? 'lower' : 'upper'); } } }); }
