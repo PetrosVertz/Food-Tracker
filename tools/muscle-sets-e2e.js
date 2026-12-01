@@ -36,8 +36,10 @@ const TPLS = [{ id: 't1', name: 'Plan', exercises: [{ exId: 'bench', sets: 9 }] 
     await page.evaluate(([l, tp, u]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), stk: { intro: 1, intro0: 1 }, ...u }));
       localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T', ach: { v: 1, got: {}, seen: 0 } })); localStorage.setItem('ft.gym.sessions', JSON.stringify(l)); localStorage.setItem('ft.gym.tpl', JSON.stringify(tp)); }, [list, tpls, ui || {}]);
     await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(() => { location.hash = '#gym'; }); await page.waitForTimeout(900); };
-  const tile = () => page.evaluate(() => ({ bars: [...document.querySelectorAll('#ghLib .gsl')].filter(b => b.querySelector('b').textContent !== '0').map(b => b.querySelector('em').textContent + ':' + b.querySelector('b').textContent),
-    on: (drawSpiderRange(), $('sSpiderVal').textContent), txt: $('ghLib').innerText.replace(/\s+/g, ' '), hash: location.hash, ui: (() => { try { return JSON.parse(localStorage.getItem('ft.ui.v1')).ghSets; } catch(e) { return 'x'; } })() }));
+  // the tile shows Upper or Lower (U / L pill); read both halves so every muscle is seen
+  const tile = () => page.evaluate(() => { const rd = () => [...document.querySelectorAll('#ghLib .gsl')].filter(b => b.querySelector('b').textContent !== '0').map(b => b.querySelector('em').textContent + ':' + b.querySelector('b').textContent);
+    const keep = ui.ghUL, out = []; ['upper', 'lower'].forEach(h => { ui.ghUL = h; renderGymHub(); out.push(...rd()); }); ui.ghUL = keep; renderGymHub();
+    return { bars: out, on: (drawSpiderRange(), $('sSpiderVal').textContent), txt: $('ghLib').innerText.replace(/\s+/g, ' '), hash: location.hash, ui: (() => { try { return JSON.parse(localStorage.getItem('ft.ui.v1')).ghSets; } catch(e) { return 'x'; } })() }; });
   // the period is a Settings choice (Settings > Customize > Workouts Chart Period), not a pill on the tile
   const setRange = async v => { await page.evaluate(() => { open('ovSSpider'); }); await page.click(`#spR [data-v="${v}"]`); await page.evaluate(() => { close('ovSSpider'); }); };
   const bars = t => Object.fromEntries(t.bars.map(x => x.split(':')));
@@ -60,13 +62,21 @@ const TPLS = [{ id: 't1', name: 'Plan', exercises: [{ exId: 'bench', sets: 9 }] 
   t = await tile(); ok(t.on === 'All Time' && bars(t).Quads === '8', 'All Time is remembered after a reload');
   await setRange('month'); await page.waitForTimeout(300); t = await tile();
   ok(t.on === 'Monthly' && bars(t).Quads === '8' && t.hash === '#gym', 'back to Monthly');
-  ok(await page.evaluate(() => !document.querySelector('#ghLib .ghrange') && $('pgGym').scrollHeight - $('pgGym').clientHeight <= 1), 'no pills on the tile, no page scroll');
+  ok(await page.evaluate(() => !document.querySelector('#ghLib .ghrange') && !!document.querySelector('#ghLib .ghul') && $('pgGym').scrollHeight - $('pgGym').clientHeight <= 1), 'no pills on the tile, no page scroll');
   // tap on the tile body still opens Workouts
   await page.click('#ghLib .bth b'); await page.waitForTimeout(500); ok(await page.evaluate(() => location.hash) === '#gym-lib', 'tapping the tile itself still opens Workouts');
   // a past-workout edit shows straight away (nothing cached)
   await page.evaluate(() => { location.hash = '#gym'; }); await page.waitForTimeout(500);
   await page.evaluate(() => { sessions.find(s => s.id === 'a1').exercises[0].sets[3].done = false; renderGymHub(); });
   ok(bars(await tile()).Chest === '3', 'a set un-done in an edited workout lowers Chest to 3 at once');
+  // U / L pill: Upper shows chest / back, Lower shows quads; tap switches, choice is remembered, the tile is not opened
+  await page.evaluate(() => { ui.ghUL = 'upper'; renderGymHub(); });
+  let ul = await page.evaluate(() => [...document.querySelectorAll('#ghLib .gsl')].map(x => x.textContent));
+  ok(ul.length === 6 && ul.some(x => /^Chest/.test(x)) && !ul.some(x => /^Quads/.test(x)), `Upper shows 6 upper-body spokes (${ul.join(', ')})`);
+  await page.click('#ghLib [data-gulv="lower"]'); await page.waitForTimeout(400);
+  ul = await page.evaluate(() => ({ s: [...document.querySelectorAll('#ghLib .gsl')].map(x => x.textContent), h: location.hash, u: JSON.parse(localStorage.getItem('ft.ui.v1')).ghUL }));
+  ok(ul.s.length === 5 && ul.s.some(x => /^Quads/.test(x)) && ul.h === '#gym' && ul.u === 'lower', `Lower shows 5 leg spokes, stays on the home, is remembered (${ul.s.join(', ')})`);
+  await page.evaluate(() => { ui.ghUL = 'upper'; renderGymHub(); });
   // empty states + Greek
   await load([], [], {}); t = await tile(); ok(/No sets done in this period/.test(t.txt), 'empty: "No sets done in this period"');
   await setRange('all'); await page.waitForTimeout(200); ok(/No sets done yet/.test((await tile()).txt), 'empty All Time: "No sets done yet"');

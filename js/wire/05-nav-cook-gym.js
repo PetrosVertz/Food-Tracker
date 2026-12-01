@@ -91,9 +91,9 @@ const tabOf = h => h === 'profile' || h === 'settings' ? 'profile' : h === 'toda
 document.querySelectorAll('.overlay .sheet').forEach(sh => { const ov = sh.parentElement.id; if(ov === 'ovLang' || ov === 'ovSession' || ov === 'ovAsk' || ov === 'ovPick' || ov === 'ovTpl') return;   // ovTpl draws its own back arrow in its header
   const b = document.createElement('button'); b.className = 'sback'; b.type = 'button'; b.setAttribute('aria-label', t('back')); b.dataset.ta = 'back'; b.innerHTML = BACK_SVG; b.addEventListener('click', goBack); sh.prepend(b); });
 
-$('gBento').addEventListener('click', e => { 
+$('gBento').addEventListener('click', e => { const u = e.target.closest('[data-gulv]'); if(u){ Phone.haptic(); ghSetUL(u.dataset.gulv); return; }   // the U / L pill on the Workouts tile stays on the home
   const b = e.target.closest('[data-sec]'); if(b) go(b.dataset.sec); });
-$('gBento').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sec]') && !e.target.closest('[data-ghr]')){ e.preventDefault(); e.target.click(); } });
+$('gBento').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sec]') && !e.target.closest('.ghul')){ e.preventDefault(); e.target.click(); } });
 
 // 0.8: the streak bubble (top left of the main pages) opens the streak history
 document.addEventListener('click', e => { if(e.target.closest('.stkbub')){ Phone.haptic(); openStreak(); } });
@@ -173,3 +173,11 @@ document.querySelectorAll('#sgTime button').forEach(b => b.addEventListener('cli
 // My Own Recipe: the cooked weight is worked out from the ingredients; weighing it yourself is optional and folded away
 $('cWeighLink').addEventListener('click', () => $('cWeighBox').classList.toggle('hide'));
 
+
+// Workouts tile U / L pill: tap U or L, or slide the knob up / down (shared drag helper: follows the finger 1:1 with transform only, springs to the nearer side on release)
+function ghSetUL(v){ v = v === 'lower' ? 'lower' : 'upper'; if(ui.ghUL === v) return; ui.ghUL = v; saveUI(); renderGymHub(); }
+{ let K = null;
+  dragger($('gBento'), { axis: 'y', slop: 3, item: e => e.target.closest('.ghul'),
+    start: st => { const sg = st.it, r = sg.getBoundingClientRect(), k = sg.querySelector('.gulk'); K = { sg, k, h: r.height, k0: k.getBoundingClientRect().top - r.top - 2, n: -1 }; sg.classList.add('drag'); },
+    move: st => { if(!K) return; const mx = K.h / 2 - 2, py = Math.max(0, Math.min(mx, K.k0 + st.dy)); K.k.style.transform = `translateY(${py}px)`; K.n = py > mx / 2 ? 1 : 0; },
+    end: () => { if(!K) return; const { sg, k, n } = K; K = null; sg.classList.remove('drag'); k.style.transform = ''; if(n >= 0){ Phone.haptic(); ghSetUL(n ? 'lower' : 'upper'); } } }); }

@@ -1460,14 +1460,26 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .btspi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .btspi .rg{fill:none;stroke:color-mix(in srgb,var(--t-text) 16%,var(--t-edge));stroke-width:1}
 .btspi .sp{stroke:color-mix(in srgb,var(--t-text) 16%,var(--t-edge));stroke-width:1}
-.btspi .sh{fill:color-mix(in srgb,var(--t-accent) 40%,transparent);stroke:var(--t-accent);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--t-accent) 55%,transparent));stroke-linejoin:round;transform-origin:100px 100px;animation:gsGrow .6s cubic-bezier(.2,.9,.3,1.1) both}
+.btspi .sh{fill:color-mix(in srgb,var(--t-accent) 40%,transparent);stroke:var(--t-accent);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--t-accent) 55%,transparent));stroke-linejoin:round;transform-origin:100px 108px;animation:gsGrow .6s cubic-bezier(.2,.9,.3,1.1) both}
 .btspi .dt{fill:var(--t-accent)}
-.gsl{position:absolute;width:max-content;display:flex;align-items:baseline;gap:3px;line-height:1;pointer-events:none;white-space:nowrap}
+.gsl{position:absolute;width:max-content;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1;pointer-events:none;white-space:nowrap}
 .gsl.r{transform:translate(6px,-50%)}.gsl.l{transform:translate(calc(-100% - 6px),-50%)}.gsl.gtop{transform:translate(-50%,calc(-100% - 6px))}.gsl.gbot{transform:translate(-50%,6px)}
-.gsl i{width:2px;height:2px;border-radius:50%;background:var(--t-text);opacity:.35;flex:0 0 auto;align-self:center}
 .gsl em{font-style:normal;font-size:8px;font-weight:var(--w-med);color:var(--t-text);line-height:1}
-.gsl em .mq{max-width:46px;line-height:1.1}.gsl.gtop em .mq,.gsl.gbot em .mq{max-width:72px}
+.gsl em{min-width:0;flex:0 1 auto}.gsl em .mq{line-height:1.1}.gsl.r{max-width:calc((100 - var(--lx)) * 1% + 6px)}.gsl.l{max-width:calc(var(--lx) * 1% + 6px)}   /* a name that does not fit scrolls (shared marquee) instead of leaving the tile */
+.gsl.gtop em .mq,.gsl.gbot em .mq{max-width:64px}
 .gsl b{font-size:10px;font-weight:800;font-style:italic;color:var(--t-text);line-height:1}
 .gsl.on b{color:var(--t-accent-ink,var(--t-accent))}
 @keyframes gsGrow{from{transform:scale(.2);opacity:.2}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.btspi .sh{animation:none}}
+
+/* Workouts tile: tighter padding + the slidable vertical U (over) L pill in the top-right corner, beside the title */
+#ghLib{padding:8px 10px 8px 12px;gap:2px}
+#ghLib .bth{gap:5px;padding-right:28px}
+.ghul{position:absolute;top:8px;right:10px;z-index:2;display:grid;grid-template-rows:1fr 1fr;width:23px;height:46px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 12%,var(--t-card));box-shadow:inset 0 0 0 1px var(--t-edge);touch-action:none;cursor:grab}
+.gulk{position:absolute;top:2px;left:2px;right:2px;height:calc(50% - 2px);border-radius:999px;background:var(--t-accent);transform:translateY(calc(var(--ki,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+.ghul.drag .gulk{transition:none}
+.ghul button{position:relative;z-index:1;border:0;background:none;color:var(--t-muted);font:inherit;font-size:11px;font-weight:var(--w-bold);padding:0;border-radius:999px;cursor:pointer;line-height:1}
+.ghul button::after{content:"";position:absolute;inset:-2px -8px}
+.ghul button.on{color:var(--t-on)}
+@media (prefers-reduced-motion:reduce){.gulk{transition:none}}
+.gsl.gtop.gxr{transform:translate(calc(-50% + 7px),calc(-100% - 5px))}.gsl.gtop.gxl{transform:translate(calc(-50% - 7px),calc(-100% - 5px))}.gsl.gbot.gxr{transform:translate(calc(-50% + 7px),5px)}.gsl.gbot.gxl{transform:translate(calc(-50% - 7px),5px)}
