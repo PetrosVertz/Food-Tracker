@@ -1256,8 +1256,8 @@ section.page.wrap.bentopg,#pgFoods.bentopg{display:flex;flex-direction:column;pa
 section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}   /* fits the screen: nothing to scroll, so the page never moves */
 .bentopg #fHub,.bentopg #gHub{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .bentopg #fHub.hide,.bentopg #gHub.hide{display:none}
-.bento{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:2px}
-.fbento{grid-template-rows:minmax(min-content,196fr) minmax(min-content,140fr) minmax(min-content,140fr) minmax(min-content,118fr)}
+.bento{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}   /* 10px: clear of the header's 8px page-coloured band, so the top tiles are not clipped */
+.fbento{grid-template-rows:minmax(0,196fr) minmax(0,140fr) minmax(0,140fr) minmax(0,118fr)}   /* Food Library home never scrolls either: the tiles shrink to fit (owner, 1 Dec; before, min-content rows unlocked the page) */
 .gbento{grid-template-rows:minmax(0,189fr) minmax(0,189fr) minmax(0,162fr)}   /* Gym Buddy home never scrolls: cards shrink to fit */
 .bt-foods,.bt-wide{grid-column:1/-1}
 .bentofree #fHub,.bentofree #gHub,.bentofree .bento{flex:0 0 auto}
@@ -1983,3 +1983,9 @@ button.ckw:focus-visible{outline:2px solid currentColor;outline-offset:2px;borde
 .ccmh{margin:0;font-weight:var(--w-bold);font-size:var(--fs-body);color:var(--t-text)} .ccmh+.ccmus+.ccmh{margin-top:6px}
 .ccmus{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .ccmus li{display:flex;align-items:center;gap:10px;font-weight:var(--w-bold);color:var(--mc)} .ccmus li i{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:var(--mc)}
+
+/* ===== 1 Dec (owner): the main button beside a coach pill is as slim as the pill (44 high), icon + text centred, and the pair a bit smaller than the bottom bar ===== */
+body.has-coachpill #fab{height:44px;min-height:0;padding:0 var(--s4)!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px!important;line-height:1;width:max-content}
+body.has-coachpill #fab .fabic{display:inline-flex;align-items:center;margin:0;vertical-align:baseline}
+body.has-coachpill #fab svg{margin:0;vertical-align:baseline}
+html.pwa body.has-coachpill #fab{margin-top:7px!important}   /* the button is top-anchored in the installed app: keep its bottom edge where it was */

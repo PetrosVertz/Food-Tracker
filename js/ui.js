@@ -400,15 +400,8 @@ function hubHead(pg, dateId, on){ const p = $(pg); if(!p) return; p.classList.to
   const d = $(dateId); if(d){ d.classList.toggle('hide', !on); if(on) d.textContent = hubDate(); }
   const b = p.querySelector('header .stkbub'); if(b) b.classList.toggle('hide', !on);
   const hd = p.querySelector('header'), h1 = hd && hd.querySelector('h1'); if(hd) hd.classList.toggle('longtitle', on && !!h1 && h1.textContent.length > 14); }
-// does it fit? The grid is measured once in its screen-filling form and once at its natural size; when the natural size is taller than the
-// space (iPhone SE, larger text) the page falls back to normal scrolling (.bentofree). Two layout reads per draw / resize, never while moving.
-function bentoFit(pg, grid){ pg = $(pg); grid = $(grid); if(!pg || !grid || pg.id === 'pgGym' || pg.classList.contains('hide') || !pg.classList.contains('bentopg')) return;
-  pg.classList.remove('bentofree'); const avail = grid.clientHeight; pg.classList.add('bentofree'); const need = grid.offsetHeight;
-  pg.classList.toggle('bentofree', need > avail + 1); }
-// Patch 01 (#56): the fit decision is re-made whenever a tile changes size (late fonts, Greek text, larger text, a stat that rotates), not only on route / resize.
-// Before: content that grew after the first measure stayed locked (overflow hidden) and the last tile (My Fridge) sat behind the bottom bar with no way to scroll to it.
-if(typeof ResizeObserver === 'function'){ const refit = () => { cancelAnimationFrame(bentoFit.f); bentoFit.f = requestAnimationFrame(() => { if(typeof $ === 'function' && typeof route === 'function' && route.page) bentoFit('pgFoods', 'fBento'); }); };   // (not before the app has started)
-  const ro = new ResizeObserver(refit), g = document.getElementById('fBento'); if(g){ ro.observe(g); [...g.children].forEach(c => ro.observe(c)); } }
+// 1 Dec (owner): the hub homes are locked, they never scroll. Rows are minmax(0, …fr) so tiles shrink to fit; this only clears the old unlock class.
+function bentoFit(pg){ pg = $(pg); if(pg) pg.classList.remove('bentofree'); }   // 1 Dec (owner): the hub homes never unlock; the tiles shrink instead (css .fbento / .gbento rows are minmax(0, …))
 addEventListener('resize', () => { clearTimeout(bentoFit.tm); bentoFit.tm = setTimeout(() => { bentoFit('pgFoods', 'fBento'); bentoFit('pgGym', 'gBento'); }, 150); });
 // 0.8 performance: looping work stops when it cannot be seen. App in the background: every CSS animation pauses (html.appbg);
 // an element scrolled out of view gets .offscr (its animations pause; JS loops check it). Only transform / opacity animate anyway.
@@ -454,7 +447,7 @@ function route(){
   const fab = $('fab');
   fab.classList.toggle('hide', (page === 'foods' && (fhub || tab === 'meals' || tab === 'mymeals' || tab === 'groc')) || page === 'settings' || page === 'profile' || (page === 'gym' && !!GSEC[h] && GSEC[h] !== 'tpl'));
   { const fl = page === 'today' ? t('logFab') : tab === 'fridge' && !fhub ? t('fridgeFab') : tab === 'supps' ? t('addSuppFab') : t('addFoodFab');
-    if(page === 'today') fab.textContent = fl; else fab.innerHTML = fabBtn('plus', fl); }
+    fab.innerHTML = fabBtn('plus', fl); }   // Log Food gets the plus too (1 Dec, owner)
   fab.dataset.action = ['today','gym'].includes(page) ? page : fhub ? 'store' : tab;
   fab.removeAttribute('aria-label');   // Patch 01 (#57): only the short Create button below carries its own full name
   if(h === 'gym-lib'){ fab.dataset.action = 'gymlib'; fab.innerHTML = fabBtn('plus', t('createShort')); fab.setAttribute('aria-label', t('createWorkout')); }   // "+ Create" (full name for screen readers) so it and the Gym Coach pill fit the bottom bar's width

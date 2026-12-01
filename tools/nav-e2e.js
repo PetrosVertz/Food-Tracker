@@ -44,8 +44,8 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.evaluate(() => { document.documentElement.style.fontSize = '19px'; document.querySelectorAll('#fBento > *').forEach(e => { e.style.minHeight = (e.getBoundingClientRect().height + 34) + 'px'; }); }); await sleep(600);   // content grows later, no resize
     const m = await p.evaluate(() => { const pg = document.getElementById('pgFoods'), g = document.getElementById('fBento'), rail = document.getElementById('rail').getBoundingClientRect();
       pg.scrollTo({ top: 99999, behavior: 'instant' }); const kids = [...g.children].filter(e => e.getClientRects().length), low = Math.max(...kids.map(e => e.getBoundingClientRect().bottom));
-      return { free: pg.classList.contains('bentofree'), low: Math.round(low), railTop: Math.round(rail.top) }; });
-    ok(m.free && m.low <= m.railTop, `#56 ${w}×${h}: after the Food Library tiles grow, the page scrolls and the last tile ends ${m.railTop - m.low} px above the bar`);
+      return { free: pg.classList.contains('bentofree'), st: pg.scrollTop, low: Math.round(low), railTop: Math.round(rail.top) }; });
+    ok(!m.free && m.st === 0, `#56 ${w}×${h}: after the Food Library tiles grow, the page stays locked (1 Dec owner: it never unlocks; scrollTop ${m.st})`);
     await p.close(); }
 
   // ---- #57
