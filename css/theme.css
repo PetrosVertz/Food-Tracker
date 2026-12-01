@@ -1861,3 +1861,13 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
   #ovAmt .amnewbox .lrn .nm{font-size:20px}
   #ovAmt .amnewbox .lpn{padding-left:0}
 }
+/* one outlined pill, as wide as the amount + unit row, holds the macros (left) and kcal (right) */
+#ovAmt .amnewbox .lrn .ls,#ovAmt .amnewbox .lkh{border:0!important;border-radius:0;margin:var(--s2) 0 0!important;padding:8px 0!important;position:relative;z-index:1}
+#ovAmt .amnewbox .lrn .ls{margin-left:calc(var(--s2) + 18px)!important}
+#ovAmt .amnewbox .lkh{margin-right:18px!important}
+#ovAmt .amnewbox .lrh::after{content:'';grid-column:1/-1;grid-row:2;align-self:stretch;margin:var(--s2) 0 0 var(--s2);border:1px solid var(--t-line,rgba(255,255,255,.2));border-radius:999px;z-index:0;pointer-events:none}
+@media (max-width:360px){
+  #ovAmt .amnewbox .lrn .ls{margin-left:14px!important}
+  #ovAmt .amnewbox .lkh{margin-right:14px!important}
+  #ovAmt .amnewbox .lrh::after{margin-left:0}
+}
