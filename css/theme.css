@@ -1786,3 +1786,11 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 
 /* Patch 31 (#36): RECOVERY+ tile titles scroll when long (shared .mq) */
 .rectile .rtn .mq{text-align:center} .rectile .rtn .mq:not(.ov){text-align:center} .rectile .rtn .mq.ov{text-align:left}
+
+/* Logged food cards: the Edit sheet shows the Log Food editor (#amNew) instead of the old amount row */
+#ovAmt.amnew .amrow,#ovAmt.amnew #amQuick,#ovAmt.amnew #amRes{display:none!important}
+#ovAmt .amnewbox:empty{display:none}
+#ovAmt .amnewbox{margin:var(--s3) 0}
+#ovAmt .amnewbox .lrow.ledit{border-radius:26px;border-color:var(--t-done);padding:var(--s3) var(--s3) var(--s3) var(--s5)}
+#ovAmt .amnewbox .lkh{display:flex}
+#ovAmt .amnewbox .lrn .nm,#ovAmt .amnewbox .lrn .ls{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
