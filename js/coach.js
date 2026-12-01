@@ -148,13 +148,14 @@ Return ONLY JSON: {"reply": string}`, img);
       return `<div class="cmsg me"><div class="cme" data-copy>${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
     if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
-    if(m.cards) return `<div class="cmsg bot">${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
+    const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
+    if(m.cards) return `<div class="cmsg bot"${byA}>${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
     if(m.note) return `<div class="cmsg bot cnote"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
     if(!m.mk) m.mk = uid();
     const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
     const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>` : '';
-    return `<div class="cmsg bot">${head}<div class="ctext" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
+    return `<div class="cmsg bot"${byA}>${head}<div class="ctext" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
   }
   // the quick-reply chips above the box (cfg.starters, or the section's own); a tap sends its question
   function chips(){ const el = $('coachChips'); if(!el) return; const c = cur && CH[cur];

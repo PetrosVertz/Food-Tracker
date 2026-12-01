@@ -1313,14 +1313,14 @@ function logQPersist(msgs){
   const out = [];
   (msgs || []).forEach(x => { if(x.work) return;
     if(x.cards){ x.cards.forEach(c => { const f = Object.values(FC).find(z => z.card === c); if(f && !f.m.meal && !f.m.ask) out.push({ who: 'bot', fc: { mk: f.m.mk, at: f.m.at || todayKey(), state: f.m.state, items: logQSer(f.m), added: f.m.added || null }, done: c.done || '' }); }); return; }
-    if(x.text) out.push({ who: x.who, text: String(x.text).slice(0, 600), ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}) }); });   // by: a handed-over answer (Athlete OS)
+    if(x.text) out.push({ who: x.who, text: String(x.text).slice(0, 600), ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}) }); });   // kw / kwa: a keyword question / its answer (Coach chat spec)   // by: a handed-over answer (Athlete OS)
   FoodCoach.chatSave(out);
 }
 function logQRestore(ch){
   const c = FoodCoach.chatLoad(); if(!c || !c.msgs.length) return null;
   const today = todayKey(), out = [], api = logQCh(ch);
   c.msgs.forEach(x => {
-    if(!x.fc){ if(x.text) out.push({ who: x.who === 'me' ? 'me' : 'bot', text: x.text, ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}) }); return; }
+    if(!x.fc){ if(x.text) out.push({ who: x.who === 'me' ? 'me' : 'bot', text: x.text, ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}) }); return; }
     if(x.fc.at !== today) return;
     const m = { id: uid(), items: logQRebuild(x.fc.items), mk: x.fc.mk, state: x.fc.state === 'logged' ? 'logged' : 'ready', at: x.fc.at, fixOf: null, added: x.fc.added };
     const off = () => !logQCanAdd(m), card = { cid: uid(), body: '', actions: [{ label: t('add'), primary: true, off, run: () => logQLogAll(m) }, { label: t('logQAddSave'), off, run: () => logQNameAsk(m) }] };
@@ -1489,7 +1489,7 @@ function logCalDraw(){
   const [y, m] = logCalM.split('-').map(Number), loc = lang === 'el' ? 'el-GR' : 'en-GB', first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7, today = todayKey();
   const ttl = first.toLocaleDateString(loc, { month: 'long', year: 'numeric' }); $('calT').textContent = ttl.charAt(0).toUpperCase() + ttl.slice(1);
   $('calWk').innerHTML = [...Array(7)].map((_, i) => `<span>${new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'narrow' })}</span>`).join('');   // 1 Jan 2024 was a Monday
-  const cm = logCalMode; $('ovCal').classList.toggle('cmode', !!cm); $('ovCal').dataset.sec = cm ? cm.sec : '';
+  const cm = logCalMode; $('ovCal').classList.toggle('cmode', !!cm);
   const wkDays = new Set(cm ? [] : sessions.map(x => x.date)); let h = '<span></span>'.repeat(lead);
   if(cm){ const on = cm.day;
     for(let d = 1; d <= n; d++){ const k = `${logCalM}-${String(d).padStart(2, '0')}`, ok = cm.has.has(k), cls = [k === today ? 'today' : '', k === on ? 'on' : '', ok ? 'has' : 'off'].join(' ');
