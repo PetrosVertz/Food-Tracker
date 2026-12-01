@@ -55,10 +55,11 @@ const Coach = (() => {
   // by: the coach that answers when a question was handed over (Supervisor.handoff): its id for its own logic, prompt, context and answer
   // check; the messages still go into this chat (c), marked with that coach
   function api(c, by, as){   // as: the window it was asked in (a shared chat's door, e.g. gymlive): its own specialist, no label
-    const push = m => { if(by) m.by = by; c.msgs.push(m); draw(); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
+    // everything Coach says during an answer waits its turn (reveal): text writes out, then a card pops in, then the next part
+    const push = m => { if(by) m.by = by; m.hold = true; c.msgs.push(m); if(!c.busy) reveal(c); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
     return {
       id: sid,
-      say: (text, o) => { const m = push({ who: 'bot', text: String(text || ''), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}) }); stream(c, m); },
+      say: (text, o) => { push({ who: 'bot', text: airy(String(text || '')), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}) }); },
       cards: list => { const cs = (list || []).map(x => ({ ...x, cid: uid() })); push({ who: 'bot', cards: cs }); return cs; },
       status: text => { const w = c.work; if(!w) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
       update(card, patch){ Object.assign(card, patch || {}); draw(); keepMsgs(c.id); },
@@ -126,31 +127,60 @@ Return ONLY JSON: {"reply": string}`, img);
     endPara(); endList();
     return out.join('');
   }
-  // replies come in word by word (Reduce Motion: at once); the keywords are coloured once the reply is complete
-  function stream(c, m){
-    if(rmo() || !m.text || cur !== c.id && !(cur && chat(cur) === c)) return;
-    const parts = m.text.split(/(\s+)/); if(parts.length < 6) return;
+  // a reply that came as one long block gets breathing room: short paragraphs of about 2 sentences (lists and paragraphs Coach wrote stay as they are)
+  function airy(t0){ const s = String(t0 || '').trim(); if(s.includes('\n') || s.length < 260) return s;
+    const ss = s.split(/(?<=[.!?;])\s+(?=[\p{Lu}\p{N}"«(])/u); if(ss.length < 3) return s;
+    const out = []; let p = ''; ss.forEach(x => { if(p && (p.length + x.length > 220 || p.split(/[.!?;]\s/).length > 2)){ out.push(p); p = x; } else p = p ? p + ' ' + x : x; }); if(p) out.push(p);
+    return out.join('\n\n'); }
+  // replies come in word by word (Reduce Motion: at once); the keywords are coloured once the reply is complete. done() when it is all there.
+  function stream(c, m, done){
+    const fin = () => { if(done) done(); };
+    if(rmo() || !m.text || cur !== c.id && !(cur && chat(cur) === c)){ fin(); return; }
+    const parts = m.text.split(/(\s+)/); if(parts.length < 6){ fin(); return; }
     m.sw = 0; const step = Math.max(2, Math.ceil(parts.length / 120)) * 2;   // long replies go a little faster (about 2 s at most)
     const el = () => document.querySelector(`#coachList [data-mk="${m.mk}"]`);
     { const e = el(); if(e){ e.innerHTML = ''; e.setAttribute('data-streaming', ''); } }   // drawn in full a moment ago: start from nothing
-    const tick = () => { if(m.sw == null) return; m.sw = Math.min(parts.length, m.sw + step); const e = el(), l = $('coachList');
-      const stick = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80;
+    const tick = () => { if(m.sw == null) return; m.sw = Math.min(parts.length, m.sw + step); const e = el();
       if(m.sw >= parts.length){ delete m.sw; if(e){ e.innerHTML = fmtReply(m.text, true, false, m.kwa); e.removeAttribute('data-streaming'); } }
       else if(e) e.innerHTML = fmtReply(parts.slice(0, m.sw).join(''), false);
-      if(stick && l) l.scrollTop = l.scrollHeight;
-      if(m.sw != null) setTimeout(tick, 35); };
+      pinKeep();   // the question stays at the top; the answer grows under it (nothing jumps to the end)
+      if(m.sw != null) setTimeout(tick, 35); else fin(); };
     setTimeout(tick, 35);
   }
+  // ---- one thing at a time: the next held message is shown when the one before it is done (text written out / card animation finished) ----
+  const POP = 420;   // a card's entrance (theme.css .cpop)
+  function reveal(c){
+    if(c.rv) return; c.rv = true; const l = $('coachList'); if(l) l.setAttribute('data-revealing', '');
+    const end = () => { c.rv = false; const l2 = $('coachList'); if(l2 && !c.msgs.some(x => x.hold)) l2.removeAttribute('data-revealing'); if(cur && chat(cur) === c) pinKeep(); };
+    const step = () => {
+      if(c.busy){ end(); return; }   // still answering: the rest comes once the answer is complete
+      const m = c.msgs.find(x => x.hold); if(!m){ end(); return; }
+      if(!(cur && chat(cur) === c)){ c.msgs.forEach(x => { delete x.hold; delete x.sw; }); end(); return; }   // not on screen: everything at once
+      delete m.hold;
+      if(m.cards || m.note){ m.pop = !rmo(); draw(); if(!m.pop){ step(); return; } setTimeout(() => { delete m.pop; const e = document.querySelector(`#coachList [data-pk="${m.pk}"]`); if(e) e.classList.remove('cpop'); step(); }, POP); return; }
+      draw(); stream(c, m, step); };
+    step();
+  }
+  // ---- the question at the top: after you send, your message glides to the top and stays there while the answer is written under it;
+  // a scroll of your own lets go. A blank space at the end makes room for it (so short answers can sit under the question too). ----
+  function pinTo(c, mid, smooth){ c.pin = mid; c.pinS = !!smooth; pinKeep(); }
+  function pinKeep(){ const c = cur && CH[cur], l = $('coachList'); if(!c || !l || !c.pin || c.view) return;
+    const me = l.querySelector(`[data-mid="${c.pin}"]`); if(!me){ return; }
+    let sp = l.querySelector('.cspace'); if(!sp){ sp = document.createElement('div'); sp.className = 'cspace'; sp.setAttribute('aria-hidden', 'true'); l.appendChild(sp); }
+    sp.style.height = '0px'; const pt = parseFloat(getComputedStyle(l).paddingTop) || 0, top = Math.max(0, me.offsetTop - pt);
+    const h = Math.max(0, l.clientHeight - (l.scrollHeight - top)); sp.style.height = h + 'px'; c.spH = h;
+    if(Math.abs(l.scrollTop - top) > 1){ if(c.pinS && !rmo()){ c.pinS = false; c.pinMoving = true; l.scrollTo({ top, behavior: 'smooth' }); setTimeout(() => { c.pinMoving = false; pinKeep(); }, 450); } else if(!c.pinMoving) l.scrollTop = top; } }
+  function unpin(){ const c = cur && CH[cur]; if(c && c.pin){ c.pin = null; } }
   const isBot = m => m && m.who === 'bot';
   function msgHtml(m, prev, k, ro){
     if(m.who === 'me'){
-      if(m.kw) return `<div class="cmsg me"><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
-      return `<div class="cmsg me"><div class="cme" data-copy>${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
+      if(m.kw) return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
+      return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme" data-copy>${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
     if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
     const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
-    if(m.cards) return `<div class="cmsg bot"${byA}>${head}<div class="ccards">${m.cards.map(cardHtml).join('')}</div></div>`;
-    if(m.note) return `<div class="cmsg bot cnote"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`;   // Coaches 2.0: "Remembered: …"
+    if(m.cards){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot${m.pop ? ' cpop' : ''}"${byA} data-pk="${m.pk}">${head}<div class="ccards">`+ `${m.cards.map(cardHtml).join('')}</div></div>`; }
+    if(m.note){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot cnote${m.pop ? ' cpop' : ''}" data-pk="${m.pk}"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`; }   // Coaches 2.0: "Remembered: …"
     if(!m.mk) m.mk = uid();
     const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
@@ -174,8 +204,11 @@ Return ONLY JSON: {"reply": string}`, img);
     if(c.view){ const ms = oldMsgs(c);
       el.innerHTML = ms.length ? ms.map((m, i) => msgHtml(m, ms[i - 1], k, true)).join('') : `<p class="hint cempty">${esc(t('coachOldEmpty'))}</p>`; return; }
     const from = c.showAll ? 0 : Math.max(0, c.msgs.length - VIS);   // older messages stay in the chat (and with the AI), they are just not drawn
-    el.innerHTML = (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + c.msgs.slice(from).map((m, i) => msgHtml(m, c.msgs[from + i - 1], k)).join('');
-    if(stick) requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    const ms = c.msgs.slice(from).filter(m => !m.hold);   // held = not its turn yet (reveal)
+    el.innerHTML = (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
+      + (c.spH ? `<div class="cspace" aria-hidden="true" style="height:${c.spH}px"></div>` : '');
+    if(c.rv || c.msgs.some(x => x.hold)) el.setAttribute('data-revealing', ''); else el.removeAttribute('data-revealing');
+    if(c.pin) pinKeep(); else if(stick && !c.spH) requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
   }
   // the title: the chat's date ("Tue, 1 Dec"; the year only when it is not this year); a tap opens the calendar of chats
   const liveDay = c => typeof AthleteChats !== 'undefined' ? AthleteChats.current(c.id) : (typeof todayKey === 'function' ? todayKey() : new Date().toISOString().slice(0, 10));
@@ -216,10 +249,10 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!again){ ta.value = ''; c.draft = ''; c.img = null; preview(); }
     if(dayReset(id)){ c.msgs = []; head(); }   // the first message of a new day starts a fresh chat (the old one is in the archive)
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
-    c.msgs.push({ who: 'me', text, img, at, mid });
+    c.msgs.push({ who: 'me', text, img, at, mid }); const i0 = c.msgs.length;
     // offline: a friendly line with Retry, no AI call
     if(typeof navigator !== 'undefined' && navigator.onLine === false){ c.msgs.push({ who: 'bot', text: t('coachOffline'), err: true, rt: { text, img, mid } }); draw(); keepMsgs(id); return; }
-    const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; draw();
+    const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; c.spH = 0; draw(); pinTo(c, mid, true);
     if(typeof AthleteChats !== 'undefined') try{ AthleteChats.touch(c.id, at); }catch(e){}   // the 2-hour grace starts / extends
     // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
     // whether the other coach should answer (Supervisor.ask); no word rules here.
@@ -242,15 +275,27 @@ Return ONLY JSON: {"reply": string}`, img);
       if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
       if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
-      if(cur === id) draw(); else { const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
+      place(c, i0);   // charts the reply marked with [[chart]] go between its paragraphs
+      if(cur === id){ draw(); reveal(c); } else { c.msgs.forEach(x => { delete x.hold; }); const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
   }
+
+  // "[[chart]]" lines in a reply: the answer's chart cards go there, in order (text, chart, text, chart); the rest stay after the text
+  const MARK = /\n?[ \t]*\[\[chart\]\][ \t]*\n?/;
+  function place(c, i0){
+    const part = c.msgs.slice(i0), charts = part.filter(m => m.cards && m.cards.some(x => x.cls === 'chartcard'));
+    const texts = part.filter(m => m.text && !m.cards && MARK.test(m.text)); if(!texts.length) return;
+    const left = charts.slice(); charts.forEach(m => { const k = c.msgs.indexOf(m); if(k > -1) c.msgs.splice(k, 1); });
+    texts.forEach(m => { const segs = m.text.split(MARK).map(x => x.trim()), out = [];
+      segs.forEach((sg, n) => { if(sg) out.push({ ...m, text: sg, mk: uid() }); if(n < segs.length - 1 && left.length) out.push(left.shift()); });
+      const k = c.msgs.indexOf(m); if(k > -1) c.msgs.splice(k, 1, ...out); });
+    if(left.length) c.msgs.push(...left); }
 
   // Coaches 2.0: what was remembered from this message, as a small note in the chat ("Remembered: …"), with Undo in the toast
   function memNote(c, mem){
     const add = mem.added || [], drop = mem.dropped || [], closed = mem.closed || [];
     if(!add.length && !drop.length && !closed.length) return;
     const txt = add.length ? t('memNoted', { x: add.map(x => x.text).join('; ') }) : closed.length ? t('memHealed', { x: closed.map(x => x.text).join('; ') }) : t('memForgot');
-    c.msgs.push({ who: 'bot', note: true, text: txt });
+    c.msgs.push({ who: 'bot', note: true, text: txt, hold: true });
     toast(t(add.length ? 'memSaved' : 'memForgot'), t('undo'), () => { add.forEach(x => AthleteMemory.remove(x.id)); AthleteMemory.restore(drop); closed.forEach(x => { x.open = true; delete x.closedAt; AthleteMemory.restore([]); });
       const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } });
   }
@@ -291,7 +336,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const c = cur && CH[cur]; if(!c || c.view || typeof CoachKw === 'undefined' || !CoachKw.byId(id)) return;
     if(c.kwBusy) return; const lg = lang === 'el' ? 'el' : 'en', key = `kw:${lg}:${id}`, big = typeof Store !== 'undefined' && Store.big ? Store.big : null;
     const q = String(word || CoachKw.label(id, lg)).trim(), ch = api(c, null, cur);
-    const qm = uid(); c.msgs.push({ who: 'me', text: q, kw: id, at: Date.now(), mid: qm });
+    const qm = uid(); c.msgs.push({ who: 'me', text: q, kw: id, at: Date.now(), mid: qm }); c.spH = 0; draw(); pinTo(c, qm, true);
     const hit = big && big.get(key);
     if(hit && hit.text){ ch.say(hit.text, { kwa: id }); keepMsgs(c.id); return; }   // cached: no AI call
     const w = { who: 'bot', work: true, status: t('aiThinking') }; c.msgs.push(w); c.kwBusy = true; draw();
@@ -334,7 +379,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     else if(cfg(id).share){ const hi = first || firstMsg(id), last = c.msgs[c.msgs.length - 1];   // another door into the same conversation: its own opening message (and chips) comes in, the talk goes on
       const was = c.entry && c.entry !== id ? (val(cfg(c.entry).first) || firstMsg(c.entry)) : null;   // the door you came from greets the same: nothing new to say
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
-    c.entry = id; c.view = null;   // always opens on the live chat
+    c.entry = id; c.view = null; c.pin = null; c.spH = 0;   // always opens on the live chat, nothing held at the top
     if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
     const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new'); }
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
@@ -509,6 +554,9 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachToday').addEventListener('click', () => { Phone.haptic(); view(null); });
     $('coachChips').addEventListener('click', e => { const b = e.target.closest('[data-cst]'); if(!b || !cur) return; Phone.haptic(); send({ text: b.dataset.cst, img: null, chart: b.dataset.cg || null }); });
     copyWire();
+    // a scroll of your own frees the view (the question stops being held at the top)
+    ['wheel', 'touchmove'].forEach(n => $('coachList').addEventListener(n, unpin, { passive: true }));
+    $('coachList').addEventListener('keydown', e => { if(/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) unpin(); });
     $('coachBack').addEventListener('click', () => minimize());
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });
     $('coachIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){ e.preventDefault(); send(); } });

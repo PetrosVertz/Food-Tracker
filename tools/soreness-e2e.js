@@ -32,10 +32,11 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   ok(q0.st === 'ready' && !q0.self, `before: RECOVERY+ says the quads are ready (${q0.st})`);
   await page.evaluate(() => { location.hash = '#gym'; }); await sleep(300);
   await page.evaluate(() => { Coach.open('gym'); const ta = $('coachIn'); ta.value = 'my legs are still wrecked from the other day'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
-  await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(250);
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(250);
   const sel = '#coachList .ccard.actcard', c0 = await page.evaluate(s => { const c = document.querySelector(s); return c ? { title: c.querySelector('.cchead b').textContent, n: c.querySelectorAll('.strack .sn').length, apply: !c.querySelectorAll('.ccacts .ccbtn')[1].disabled } : null; }, sel);
   ok(c0 && /How Sore Are Your Legs\?/.test(c0.title) && c0.n === 11 && !c0.apply, `the coach offers the soreness slider card (0-10); Apply is disabled until you choose (${c0 && c0.title})`);
   // drag the knob with the finger (mouse) to about 8
+  { const lb = await page.evaluate(() => { const r = $('coachList').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); await page.mouse.move(lb.x, lb.y); await page.mouse.wheel(0, 2000); await sleep(400); }   // scroll down to the card, as a person would (frees the question held at the top)
   const tr = await page.evaluate(s => { const r = document.querySelector(s + ' .strack').getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; }, sel);
   const cell = tr.w / 11; await page.mouse.move(tr.x + cell / 2, tr.y); await page.mouse.down();
   for(let i = 1; i <= 8; i++){ await page.mouse.move(tr.x + cell / 2 + i * cell, tr.y); await sleep(20); }

@@ -1947,3 +1947,12 @@ button.ckw:focus-visible{outline:2px solid currentColor;outline-offset:2px;borde
 .chartcard .statgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);margin:0;padding:0}
 .chartcard .statgrid>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:var(--t-sel);min-height:0}
 .chartcard .statgrid b{font-size:var(--fs-sub,20px);font-weight:var(--w-bold);line-height:1.1} .chartcard .statgrid small{color:var(--t-muted);font-size:var(--fs-label)}
+/* Coach chat (owner, 1 Dec 2026 follow-up): more breathing room in replies; cards animate in after the text before them */
+.clist{position:relative}
+.cmsg.bot .ctext{line-height:1.6}
+.ctext p+p,.ctext p+ul,.ctext p+ol,.ctext ul+p,.ctext ol+p,.ctext ul+ul,.ctext ol+ol{margin-top:.95em}
+.ctext ul,.ctext ol{padding-left:1.25em} .ctext li{padding-left:.15em} .ctext li+li{margin-top:.5em} .ctext li::marker{color:var(--t-muted)}
+.cspace{flex:0 0 auto;pointer-events:none}
+@keyframes cardPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.cmsg.cpop{animation:cardPop .38s cubic-bezier(.2,.9,.3,1.15) both;transform-origin:top left}
+@media (prefers-reduced-motion: reduce){ .cmsg.cpop{animation:none} }

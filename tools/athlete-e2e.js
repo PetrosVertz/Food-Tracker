@@ -39,7 +39,7 @@ const F = { prompts: [] };
   // send in coach `id`; returns { n: requests, prompt, by: label on the newest bot message, text, stats }
   const send = async (id, text, img) => { const n0 = F.prompts.length; const s0 = await page.evaluate(() => Supervisor.stats());
     await page.evaluate(([id, text, img]) => { Coach.open(id); const ta = $('coachIn'); ta.value = text; ta.dispatchEvent(new Event('input')); if(img){ const c = Object.values(Coach)['_'] ; } $('coachForm').requestSubmit(); }, [id, text, img]);
-    await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(150);
+    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(150);
     const r = await page.evaluate(() => { const bots = [...document.querySelectorAll('#coachList .cmsg.bot:not(.cnote)')], b = bots[bots.length - 1]; 
       return { by: b ? b.dataset.by || '' : '', text: b ? b.innerText : '', stats: Supervisor.stats() }; });
     const calls = k => ((r.stats[k] || {}).calls || 0) - ((s0[k] || {}).calls || 0);
@@ -72,7 +72,7 @@ const F = { prompts: [] };
       const inp = $('coachFile'); inp.files = dt.files; inp.dispatchEvent(new Event('change')); });
     await sleep(400); const n0 = F.prompts.length, s0 = await page.evaluate(() => Supervisor.stats());
     await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'How much protein is in this?'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
-    await page.waitForFunction(() => !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(150);
+    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(150);
     const st = await page.evaluate(() => Supervisor.stats()), last = F.prompts[F.prompts.length - 1] || {};
     const by = await page.evaluate(() => { const b = [...document.querySelectorAll('#coachList .cmsg.bot')].pop(); return b ? b.dataset.by || '' : ''; });
     ok(F.prompts.length - n0 === 1 && last.img && !by && ((st.gymlive || {}).calls || 0) - ((s0.gymlive || {}).calls || 0) === 1 && ((st.chef || {}).calls || 0) === ((s0.chef || {}).calls || 0),
