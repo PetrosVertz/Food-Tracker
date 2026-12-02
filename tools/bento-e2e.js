@@ -82,6 +82,12 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     p = await open(browser, port, { hash: '#food', empty: true });
     must(await p.evaluate(() => document.querySelectorAll('#fBento .btempty').length === 6 && $('pgFoods').scrollHeight <= $('pgFoods').clientHeight + 1), 'brand-new user: six empty states, still fills the screen');
     await p.close();
+    // iPhone 13 mini (375 wide) and smaller: the Workouts spider is a little smaller so no label (Shoulders) is cut off by its tile
+    for(const [w, h] of [[375, 812]]) {
+      p = await open(browser, port, { hash: '#gym', adv: true, w, h });
+      const sp = await p.evaluate(() => { const t = $('ghLib').getBoundingClientRect(), L = [...$('ghLib').querySelectorAll('.gsl')].map(e => e.getBoundingClientRect()); return { n: L.length, clip: L.filter(r => r.bottom > t.bottom + 0.5 || r.top < t.top - 0.5 || r.left < t.left - 0.5 || r.right > t.right + 0.5).length }; });
+      must(sp.n > 0 && sp.clip === 0, `${w}×${h}: every spider label sits inside the Workouts tile (${sp.n} labels, ${sp.clip} cut off)`); await p.close();
+    }
     // ---- Gym Buddy ----
     p = await open(browser, port, { hash: '#gym', adv: true });
     await p.evaluate(() => { ui.ghSets = 'all'; renderGymHub(); }); await p.waitForTimeout(200);   // Patch 12: the tile counts completed sets (Weekly by default); All Time is stable for this layout test
