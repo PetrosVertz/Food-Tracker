@@ -66,7 +66,7 @@ function segSvg(text){
     const lit = SEGD[c] || '';
     for(const k in SEGP) o += `<polygon class="${lit.includes(k) ? 'sgo' : 'sgf'}" points="${SEGP[k]}" transform="translate(${x} 0)"/>`;
     x += 11.4; }
-  return `<svg class="seg" viewBox="0 0 ${(x - 1).toFixed(1)} 18" aria-hidden="true">${o}</svg>`; }
+  return `<svg class="sg7" viewBox="0 0 ${(x - 1).toFixed(1)} 18" aria-hidden="true">${o}</svg>`; }
 function setDigits(el, text){ if(!el || el.dataset.v === text) return; const was = el.dataset.v || ''; el.dataset.v = text; el.setAttribute('aria-label', text);
   // owner H5.5: the workout clock passing one hour (59:59 -> 01:00:00): the box eases wider while the old digits stay put and the new hour digits
   // slide in from the box's left edge (transform only, clipped by the box; no fade); 760 ms. Other clocks and Reduce Motion simply redraw.

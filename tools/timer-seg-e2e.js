@@ -41,6 +41,7 @@ const workout = ms => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     await p.click('#sesBody>.exc .setrow[data-s="2"] [data-ok]'); await p.waitForTimeout(700);
     i = await info(p); ok(i.rDig === 4, `${theme}: rest timer also has a leading 0 (${i.rl} drawn with ${i.rDig} digits)`);
     ok(i.rRad < i.rH / 2 - 4, `${theme}: rest timer box is a rounded rectangle, not a pill (radius ${i.rRad}px, height ${i.rH}px)`);
+    ok(await p.evaluate(() => [...document.querySelectorAll('.segbox svg')].every(v => { const c = getComputedStyle(v); return c.display === 'block' && parseFloat(c.borderTopLeftRadius) === 0 && c.backgroundColor === 'rgba(0, 0, 0, 0)'; })), `${theme}: timer digits do not pick up the sliding-pill control style (no pill background / rounding)`);
     ok(!!i.rl && i.rLit > 0 && i.rl.length >= 3, `${theme}: rest timer is seven-segment (${i.rl})`);
     await p.waitForTimeout(2200); const k = await info(p); ok(k.rl !== i.rl, `${theme}: rest timer counts down (${i.rl} → ${k.rl})`);
     await p.evaluate(() => { REST.end = Date.now() + 4500; }); await p.waitForTimeout(700); const l = await info(p);
