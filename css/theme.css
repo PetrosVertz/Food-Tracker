@@ -1755,6 +1755,8 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 .shopdock{position:fixed;z-index:12;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),480px);bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--s2);transition:translate .42s cubic-bezier(.34,1.56,.64,1),opacity .12s .05s}
 html.pwa .shopdock{bottom:calc(100vh - var(--appH,100vh) + 72px + max(24px,calc(env(safe-area-inset-bottom) - 10px)))}
 .shopdock.hide{display:none}
+/* keyboard up: the shopping search sits right on top of it, not behind it */
+html.kbup .shopdock,html.pwa.kbup .shopdock{bottom:calc(var(--kbh,0px) + 8px)}
 .shopdock .sres{max-height:min(40vh,260px);overflow-y:auto;background:var(--t-card2);border-radius:var(--r-card);padding:0}
 .shopdock .sres:empty{display:none}
 .shopbar{display:flex;align-items:center;gap:var(--s2)}

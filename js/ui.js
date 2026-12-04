@@ -993,3 +993,10 @@ function mqInit(){
   // width changes (rotate, resize, text size, language) → measure again, only for titles on screen
   addEventListener('resize', () => document.querySelectorAll('.mq[data-mq-fit]').forEach(el => { if(el.dataset.mqOn) mqFit(el); else delete el.dataset.mqFit; })); }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mqInit); else mqInit();
+
+// ---------- on-screen keyboard: html.kbup + --kbh (its height) so bottom-pinned bars (the shopping search) ride right above it ----------
+if(window.visualViewport){ const vv = window.visualViewport, root = document.documentElement; let raf = 0;
+  const kbMeasure = () => { raf = 0; const h = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)), up = h > 80;
+    root.classList.toggle('kbup', up); root.style.setProperty('--kbh', up ? h + 'px' : '0px'); };
+  const kbQueue = () => { if(!raf) raf = requestAnimationFrame(kbMeasure); };
+  vv.addEventListener('resize', kbQueue); vv.addEventListener('scroll', kbQueue); }
