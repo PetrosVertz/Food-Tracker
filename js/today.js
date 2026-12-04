@@ -48,7 +48,9 @@ function carbWindows(d){
 
 // the Log Food window follows the visible screen, so the search bar sits right above the keyboard
 function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
-  ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
+  ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit');
+  // keyboard up: the home-bar strip is covered, so the search bar drops its extra bottom space and sits right on the keyboard
+  ov.classList.toggle('kbopen', window.innerHeight - vv.height - vv.offsetTop > 80); }
 if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
 function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
 
