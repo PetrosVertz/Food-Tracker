@@ -1071,7 +1071,7 @@ const TIER_VARIANT = {
   rope_pushdown: ['pushdown', 0.9],
 };
 // tiers low → high; each has levels 3 → 1 (Bronze 3 lowest, Diamond 1 highest). Colours live in workout.css (--tier-*).
-const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond'];
+const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'titan'];   // titan: one level (n 15), benchmarks 0.5.0 on
 
 // ---------- 0.7.10 rank rating: the one place for the rank maths (pure: no app state, tools/check.js tests it) ----------
 // One rating per exercise, in "standard units" (estimated 1RM ÷ body weight at the reference body weight, the same scale as TIER_STD).

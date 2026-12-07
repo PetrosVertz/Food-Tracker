@@ -5,7 +5,7 @@
 // the last rank shown per exercise, so each change shows once and never again after a reload.
 // Motion: CSS keyframes started by one class; no layout reads while it plays. Reduce Motion: a plain cross-fade between the two plates.
 
-// before / after: { exId: n (0–14) } → [{ exId, from, to, kind: 'first' | 'up' | 'tierup' | 'down' }]; same rank or no rank now → nothing
+// before / after: { exId: n (0–14; 15 = Titan from benchmarks 0.5.0) } → [{ exId, from, to, kind: 'first' | 'up' | 'tierup' | 'down' }]; same rank or no rank now → nothing
 function rankChanges(before, after, ids){
   before = before || {}; after = after || {};
   return (ids || Object.keys(after)).map(id => { const a = after[id], b = before[id];
@@ -22,12 +22,12 @@ function rankNow(ids){ const out = {}; ids.forEach(id => { const tf = tierFor(id
 const RankFx = (() => {
   // the coin (Petros's design: rank-change.js / rank-change.css, "Rank Icons" › Anim): the plate face on a 3D edge of 21 rings
   // and a back disc, in the plate's metal; sizes from the plate (III 5 kg … I 25 kg)
-  const COL = { bronze: ['#c98a5a', '#7a4a28'], silver: ['#c4ccd6', '#7d8794'], gold: ['#f2c14e', '#a87a12'], platinum: ['#5fe3c8', '#1f8f7c'], diamond: ['#7fb8ff', '#2f63b8'] };
+  const COL = { bronze: ['#c98a5a', '#7a4a28'], silver: ['#c4ccd6', '#7d8794'], gold: ['#f2c14e', '#a87a12'], platinum: ['#5fe3c8', '#1f8f7c'], diamond: ['#7fb8ff', '#2f63b8'], titan: ['#ff7a45', '#8a1c1c'] };
   const R64 = { III: 17, II: 22.5, I: 26.5 }, TH = { III: 8, II: 11, I: 14 }, SIZE = 168, NL = 21, W = 280;   // W: the window slides in first
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let timers = [], busy = Promise.resolve();
   const tierOfN = n => TIERS[Math.floor(n / 3)];
-  function coin(n){ const m = tierOfN(n), s = ROMAN[n % 3], [main, dark] = COL[m];
+  function coin(n){ const m = tierOfN(n), s = n >= 15 ? 'I' : ROMAN[n % 3], [main, dark] = COL[m];   // Titan: one level, the largest plate
     const R = (R64[s] + 1) * SIZE / 64, T = TH[s], off = Math.round(SIZE / 2 - R), dia = Math.round(R * 2), hole = Math.round(3.3 * SIZE / 64), box = `left:${off}px;top:${off}px;width:${dia}px;height:${dia}px`;
     let h = '';
     for(let k = 0; k < NL; k++){ const shade = (k < 2 || k > NL - 3 || k % 5 === 3) ? main : dark;
@@ -91,7 +91,7 @@ const RankFx = (() => {
     const order = { tierup: 0, up: 1, first: 2, down: 3 }; return ch.sort((a, b) => order[a.kind] - order[b.kind] || b.to - a.to); }
   // Athlete Rank v0.4: a new engine or benchmark version re-scores every exercise at once. That is not news: the seen ranks are set to the new
   // ones quietly (no Rank Up / Rank Changed windows), once per version. base: the ranks to start from (a workout just being saved: as before it).
-  const SEEN_V = () => typeof RANK04 !== 'undefined' && RANK4.on ? 'v04:' + RANK04.version : 'legacy';
+  const SEEN_V = () => typeof RANK04 !== 'undefined' && RANK4.on ? 'v04:' + rank4Data().version : 'legacy';   // 1 Jan 2027: 0.5.0 → quiet rebase, re-ranks start from nothing
   function rebase(base){ if(profile.rankSeenV === SEEN_V()) return false;
     profile.rankSeen = { ...rankNow(rankIds()), ...(base || {}) }; profile.rankSeenV = SEEN_V(); saveProfile(); return true; }
   // the app opens: ranks never seen are noted quietly; a rank higher than last seen too (it was shown when it happened);

@@ -7,8 +7,8 @@
 // Seasons: two a year (UTC); a new benchmark version starts only at a season boundary; an established lifter's benchmark-only drop is limited
 // to two levels (protected); the old season's rank stays as a badge. Data: js/data/rank-v04.js (+ the anchor curves in js/data/rank-bench.js).
 const RankV4Core = (() => {
-  const TOP = 14;
-  function create(D, eng){
+  const TOP = 14;   // Diamond I: the top of benchmarks 0.4.0; a version with `top` (0.5.0: 15 = Titan) goes one higher
+  function create(D, eng){ const TOP = D.top || 14;
     const tbl = (name, r) => { const t = D.repTable[name] || D.repTable.upper, x = Math.min(20, Math.max(1, r)); let i = 1; while(i < t.length - 1 && x > t[i][0]) i++;
       const [x0, y0] = t[i - 1], [x1, y1] = t[i]; return x <= x0 ? y0 : x >= x1 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); };
     // classify(id, ex) → { eng: 'load', anchor, f, table, proto, q } | { eng: 'bw', base, mult, q } | { excluded: code } | { prOnly: code } | null (cardio)
@@ -66,29 +66,43 @@ const RankV4Core = (() => {
           if(!best || x.n > best.n || (x.n === best.n && x.frac > best.frac)){ best = { ...x, date: s.date, before: st.before || 0 }; bestBody = body; } }); });
       if(!best) return { none: true, checks };
       return { n: best.n, frac: best.frac, best, next: nextFor(c, bestBody, best), checks, q: c.q }; }
-    return { classify, scoreSet, evaluate, loadTarget, bwReps, bwAdd, nextFor, refMax, tbl };
+    return { classify, scoreSet, evaluate, loadTarget, bwReps, bwAdd, nextFor, refMax, tbl, TOP, D };
   }
+  // the anchor curves with this version's ladder (0.5.0: 16 levels, where each starts as the source's percentile); 0.4.0 keeps the bench file's own
+  const bench = (B, D) => !D.ladder ? B : { ...B, ranks: D.ladder.map((from, n) => ({ n, from, tier: n >= 15 ? 'titan' : ['bronze', 'silver', 'gold', 'platinum', 'diamond'][Math.floor(n / 3)] })) };
+  // the version in force at `now`: the last whose `from` season has started
+  const versionAt = (list, now) => { const sid = seasonOf(now); return list.filter(v => (v.from || '') <= sid).pop() || list[0]; };
+  // the first day of a season id ('2027-H1' → '2027-01-01'), compared with the workouts' local dates
+  const seasonStart = sid => sid.slice(0, 4) + (sid.slice(-1) === '1' ? '-01-01' : '-07-01');
   // ---- seasons (pure): two a year, UTC
   const seasonOf = ms => { const d = new Date(ms); return d.getUTCFullYear() + '-H' + (d.getUTCMonth() < 6 ? 1 : 2); };
   // rec: { v: 1, sid, bv, vis: { exId: n }, floor: { exId: n }, badges: { sid: { exId: n } } } | null; raws: { exId: raw n } under the version in use.
   // A new season (also several missed while offline) archives the old visible ranks as badges, freezes the new benchmark version, and gives an
   // established lifter a floor `protect` levels under last season's visible rank (a benchmark-only drop); a genuine improvement shows at once;
   // a new lifter gets the raw result. Same input → same output (safe to run on every start, after an import, after a restore).
-  function seasonStep(rec, now, bv, raws, protect){
+  // rerank (from season 2027-H1, owner 7 Dec 2026): an exercise ranked last season shows nothing until it is done again this season
+  // ("Re-Rank This Season"); once done, the floor still holds. Without it, the floor shows at once (the old behaviour).
+  function seasonStep(rec, now, bv, raws, protect, rerank){
     const sid = seasonOf(now); raws = raws || {};
     if(!rec || rec.v !== 1) return { v: 1, sid, bv, vis: { ...raws }, floor: {}, badges: {} };
     const r = { v: 1, sid: rec.sid, bv: rec.bv, vis: { ...(rec.vis || {}) }, floor: { ...(rec.floor || {}) }, badges: { ...(rec.badges || {}) } };
     if(r.sid !== sid){ r.badges[r.sid] = { ...r.vis }; r.floor = {}; Object.entries(r.vis).forEach(([id, n]) => { if(n != null) r.floor[id] = Math.max(0, n - protect); }); r.sid = sid; r.bv = bv; }
     const vis = {}; new Set([...Object.keys(raws), ...Object.keys(r.floor)]).forEach(id => { const raw = raws[id], fl = r.floor[id];
-      if(raw == null && fl == null) return; vis[id] = Math.max(raw == null ? -1 : raw, fl == null ? -1 : fl); });
+      if(raw == null && (fl == null || rerank)) return; vis[id] = Math.max(raw == null ? -1 : raw, fl == null ? -1 : fl); });
     r.vis = vis; return r; }
-  return { create, seasonOf, seasonStep, TOP };
+  // the exercises waiting to be re-ranked this season → { exId: last season's visible rank }
+  function pending(rec){ if(!rec || rec.v !== 1) return {}; const last = Object.keys(rec.badges || {}).filter(k => k < rec.sid).sort().pop(), b = last ? rec.badges[last] : {}, out = {};
+    Object.keys(rec.floor || {}).forEach(id => { if(!(id in (rec.vis || {})) && b[id] != null) out[id] = b[id]; }); return out; }
+  return { create, seasonOf, seasonStep, pending, bench, versionAt, seasonStart, TOP };
 })();
 if(typeof module !== 'undefined') module.exports = RankV4Core;
 
 // ---------- the app adapter ----------
 const RANK4 = { on: true };   // the production switch (tools/check.js runs the production path; the old tierFor body is kept only as tierForLegacy)
-let _rank4 = null; const rank4 = () => _rank4 || (_rank4 = RankV4Core.create(RANK04, RankEngine.create(RANK_BENCH)));
+// the benchmark version in force (RANK_VERSIONS in js/data/rank-v04.js: 0.4.0 until 31 Dec 2026, 0.5.0 from season 2027-H1); RANK4.now: tests only
+const rank4Now = () => RANK4.now || Date.now();
+const rank4Data = () => typeof RANK_VERSIONS !== 'undefined' ? RankV4Core.versionAt(RANK_VERSIONS, rank4Now()) : RANK04;
+const _rank4 = new Map(); const rank4 = () => { const D = rank4Data(); if(!_rank4.has(D.version)) _rank4.set(D.version, RankV4Core.create(D, RankEngine.create(RankV4Core.bench(RANK_BENCH, D)))); return _rank4.get(D.version); };
 // body weight as of a set's date: the last weigh-in on or before it, else the first after it, else the target body weight (never made up)
 function rank4BwAt(date){ const w = typeof weights === 'object' && weights ? weights : {}, ks = Object.keys(w).filter(k => +w[k] > 30).sort();
   let k = null; for(const d of ks){ if(d <= date) k = d; else { if(!k) k = d; break; } }
@@ -103,23 +117,26 @@ function rank4Sessions(exId, noLive){ const out = [], mu = (exById(exId) || {}).
     if(sets.length) out.push({ date: s.date, bw: rank4BwAt(s.date), sets }); };
   sessions.forEach(add); if(typeof active !== 'undefined' && active && !noLive) add(active); return out; }
 // the season record (profile.rankSeason, synced with the profile, in backups): brought up to date once per day / after workouts and imports
-function rank4Season(){ const now = Date.now(), rec = profile.rankSeason;
+function rank4Season(){ const now = rank4Now(), rec = profile.rankSeason, D = rank4Data();
   if(rec && rec.v === 1 && rec.sid === RankV4Core.seasonOf(now) && rec._d === todayKey()) return rec;
   const raws = {}; rankIds().forEach(id => { const r = rank4Raw(id, true); if(r && r.n != null) raws[id] = r.n; });
-  const nx = RankV4Core.seasonStep(rec, now, RANK04.version, raws, RANK04.season.protect); nx._d = todayKey();
+  const nx = RankV4Core.seasonStep(rec, now, D.version, raws, D.season.protect, !!D.rerank); nx._d = todayKey();
   profile.rankSeason = nx; if(typeof saveProfile === 'function') saveProfile(); return nx; }
 function rank4Raw(exId, noLive){ const E = rank4(), c = E.classify(exId, exById(exId)); if(!c || !c.eng) return c;
   const sex = profile && profile.sex; if(sex !== 'm' && sex !== 'f') return { need: true, why: 'sex' };
-  const list = rank4Sessions(exId, noLive); if(list.some(s => !(s.bw > 30))) return { need: true, why: 'bodyweight' };
+  let list = rank4Sessions(exId, noLive); if(E.D.rerank){ const from = RankV4Core.seasonStart(RankV4Core.seasonOf(rank4Now())); list = list.filter(s => s.date >= from); }   // re-rank: this season's sets only
+  if(list.some(s => !(s.bw > 30))) return { need: true, why: 'bodyweight' };
   return E.evaluate(c, sex, list); }
 // tierFor()'s shapes, plus: excluded / prOnly (the slot shows "Ranking not available"), raw (before season protection), protected, q (sourced |
 // provisional), next.{ w, r } | { reps } | { add, r } (what to do), fatigue (sets for the same muscles before the best set; context only)
 function rank4For(exId, noLive){
   const r = rank4Raw(exId, noLive); if(!r) return null;
   if(r.excluded || r.prOnly) return { na: r.excluded || r.prOnly };
-  if(r.need) return { need: true, why: r.why }; if(r.none) return { none: true, checks: r.checks };
+  if(r.need) return { need: true, why: r.why };
+  if(r.none){ const last = rank4Data().rerank ? RankV4Core.pending(rank4Season())[exId] : null;   // ranked last season, not done yet this season
+    return last != null ? { rerank: true, last, lastTier: TIERS[Math.floor(last / 3)], lastLabel: tierName(last), checks: r.checks } : { none: true, checks: r.checks }; }
   const season = rank4Season(), fl = season.floor && season.floor[exId], n = fl != null && fl > r.n ? fl : r.n, prot = n > r.n;
   const res = { n, tier: TIERS[Math.floor(n / 3)], label: tierName(n), frac: prot ? 0 : r.frac, raw: r.n, protected: prot, q: r.q, checks: r.checks, best: r.best, fatigue: { before: r.best.before } };
   if(r.next && !prot){ const nx = r.next; res.next = { n: nx.n, tier: TIERS[Math.floor(nx.n / 3)], label: tierName(nx.n), kg: nx.kg, w: nx.w, r: nx.r, reps: nx.reps, add: nx.add, sec: nx.sec }; }
-  else if(n < RankV4Core.TOP){ const nn = n + 1; res.next = { n: nn, tier: TIERS[Math.floor(nn / 3)], label: tierName(nn), kg: null, beat: true }; }
+  else if(n < rank4().TOP){ const nn = n + 1; res.next = { n: nn, tier: TIERS[Math.floor(nn / 3)], label: tierName(nn), kg: null, beat: true }; }
   return res; }

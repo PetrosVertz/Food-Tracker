@@ -607,9 +607,9 @@ body.inses .coachbub{display:none!important}
 /* 0.7.10.2 tier colours, taken from the rank plates (img/rank): --tier-x for bars, lines and glows, --tier-x-ink for text.
    Dark: the plate's own metal (≥ 6.4:1 on every dark card). Light: a deeper metal (≥ 4.6:1 on white, card2 and the page), ink deeper still. */
 :root{--tier-bronze:#d9a070;--tier-silver:#c4ccd6;--tier-gold:#f2c14e;--tier-platinum:#5fe3c8;--tier-diamond:#7fb8ff;
-  --tier-bronze-ink:#d9a070;--tier-silver-ink:#c4ccd6;--tier-gold-ink:#f2c14e;--tier-platinum-ink:#5fe3c8;--tier-diamond-ink:#7fb8ff}
+  --tier-bronze-ink:#d9a070;--tier-silver-ink:#c4ccd6;--tier-gold-ink:#f2c14e;--tier-platinum-ink:#5fe3c8;--tier-diamond-ink:#7fb8ff;--tier-titan:#ff8a5c;--tier-titan-ink:#ff8a5c}
 :root[data-theme="light"]{--tier-bronze:#8f4f22;--tier-silver:#5b6573;--tier-gold:#7a5800;--tier-platinum:#0b6f5c;--tier-diamond:#1d5fb8;
-  --tier-bronze-ink:#7a4019;--tier-silver-ink:#4b5461;--tier-gold-ink:#654900;--tier-platinum-ink:#075a4a;--tier-diamond-ink:#164f9c}
+  --tier-bronze-ink:#7a4019;--tier-silver-ink:#4b5461;--tier-gold-ink:#654900;--tier-platinum-ink:#075a4a;--tier-diamond-ink:#164f9c;--tier-titan:#b3261e;--tier-titan-ink:#9a1f18}
 /* 0.7.10 rank bubble: [current icon] bar in the current tier's colour [next icon]; the kg still needed once, above */
 .tiergap{width:min(260px,calc(100vw - 32px))}
 .tiergap .tgkg{display:block;text-align:center;font-weight:var(--w-bold);margin-bottom:6px}
@@ -619,7 +619,7 @@ body.inses .coachbub{display:none!important}
 .tgbar{flex:1;height:8px;border-radius:var(--r-pill);background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);overflow:hidden;margin-bottom:16px}
 .tgbar i{display:block;height:100%;background:var(--trc);transform-origin:left center;border-radius:inherit}
 .tr-bronze{--trc:var(--tier-bronze);--trci:var(--tier-bronze-ink)}.tr-silver{--trc:var(--tier-silver);--trci:var(--tier-silver-ink)}
-.tr-gold{--trc:var(--tier-gold);--trci:var(--tier-gold-ink)}.tr-platinum{--trc:var(--tier-platinum);--trci:var(--tier-platinum-ink)}.tr-diamond{--trc:var(--tier-diamond);--trci:var(--tier-diamond-ink)}
+.tr-gold{--trc:var(--tier-gold);--trci:var(--tier-gold-ink)}.tr-platinum{--trc:var(--tier-platinum);--trci:var(--tier-platinum-ink)}.tr-diamond{--trc:var(--tier-diamond);--trci:var(--tier-diamond-ink)}.tr-titan{--trc:var(--tier-titan);--trci:var(--tier-titan-ink)}   /* Titan (n 15, 7 Dec 2026): ember red, 6.0:1 dark / 6.0:1 light */
 /* Social Hub: a leaderboard row gets a stripe in its tier colour; the Highest Rank card a tier-coloured edge and the rank name in tier ink */
 .pfpr[class*="tr-"]{border-color:color-mix(in srgb,var(--trc) 55%,var(--t-edge))}
 :root:not([data-theme="light"]) .pfpr[class*="tr-"]{box-shadow:var(--t-shadow),0 0 18px -6px color-mix(in srgb,var(--trc) 55%,transparent)}
@@ -987,6 +987,11 @@ body.inses .coachbub{display:none!important}
 /* Athlete Rank v0.4: an exercise that does not compete keeps its rank slot: a muted empty plate with a small red X */
 .tierbadge.rankna{position:relative}
 .tierbadge.rankna img,.tierbadge.rankna svg:not(.rnax svg){filter:grayscale(1);opacity:.35}
+/* rank recalibration (7 Dec 2026): a rank from last season waiting to be re-earned: that plate in grey + a small re-rank arrow */
+.tierbadge.rerank{position:relative}.tierbadge.rerank .rankic{filter:grayscale(1);opacity:.45}
+.tierbadge .rrk{position:absolute;right:2px;bottom:2px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--t-accent);color:var(--t-on);box-shadow:0 0 0 2px var(--t-card)}
+/* "Plates + Bar Weight": the one-time tag above the kg box on a barbell-type exercise */
+.tippop.bartip{background:var(--t-accent)!important;color:var(--t-on)!important;border-color:transparent!important;font-weight:var(--w-bold);padding:6px 11px;border-radius:12px;white-space:nowrap}
 .rnax{position:absolute;right:6px;bottom:6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--t-card);color:#d93025;box-shadow:0 0 0 1.5px var(--t-card)}
 :root[data-theme="dark"] .rnax{color:#ff5b4f}
 .rankna-pop{width:min(280px,calc(100vw - 32px))} .rankna-pop b{display:block;margin-bottom:4px} .rankna-pop p{margin:0} .rankna-pop:focus{outline:none}

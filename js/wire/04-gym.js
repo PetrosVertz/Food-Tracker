@@ -100,7 +100,7 @@ const exAt = el => { const c = el.closest('[data-x]'); return c ? active.exercis
 $('sesBody').addEventListener('input', e => {
   const x = exAt(e.target), row = e.target.closest('[data-s]'); if(!x || !row) return; const s = x.sets[+row.dataset.s];
   if(e.target.matches('.fld input')){ e.target.size = inSize(e.target.value, e.target.placeholder); fldFit(e.target.closest('.gymsbox')); }   // the box grows with the number (fallback where CSS field-sizing is missing)
-  if(e.target.matches('[data-w]')){ s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w'); } if(e.target.matches('[data-r]')){ s.r = e.target.value; latEdited(x, +row.dataset.s, 'r'); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
+  if(e.target.matches('[data-w]')){ s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w'); barTipOnce(e.target, x.exId); } if(e.target.matches('[data-r]')){ s.r = e.target.value; latEdited(x, +row.dataset.s, 'r'); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
 });
 // 0.7.10.4: half reps / negatives are picked on the scroll wheel (openSx in gym.js), not typed
 $('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-sxpick]'); if(!b) return; const x = exAt(b), row = b.closest('[data-sxrow]'); if(!x || !row) return; Phone.haptic(); openSx(x, +row.dataset.sxrow, b.dataset.sxpick); });
@@ -142,6 +142,7 @@ $('sesBody').addEventListener('click', e => {
   const sp = e.target.closest('[data-step]'); if(sp) return stepSet(sp);
   if(e.target.closest('[data-exset]')){ Phone.haptic(); const ex = exAt(e.target); return openExSet(ex && ex.exId); }   // Petros: this card's exercise (individual settings)
   const tb = e.target.closest('[data-tierinfo]'); if(tb){ Phone.haptic(); return showTierGap(tb); }
+  const rrk = e.target.closest('[data-rerank]'); if(rrk){ Phone.haptic(); return showRerank(rrk); }
   const nab = e.target.closest('[data-rankna]'); if(nab){ Phone.haptic(); return showRankNa(nab); }
   // tiers need body weight + sex: open Settings › Body on top of the workout; after Save the cards redraw with their tier
   if(e.target.closest('[data-tierbody]')){ Phone.haptic(); fillSettings(); open('ovSBody'); $('sBodySave').addEventListener('click', () => { if(active) renderSession(); }, { once: true }); return; }
