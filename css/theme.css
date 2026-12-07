@@ -170,14 +170,14 @@ html.pwa .rail{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(24px,calc(env
 .mrow.hero{display:grid;grid-template-columns:64px 1fr;gap:var(--s2);align-items:center;margin:var(--s3) 0 0}
 .mrow.hero>small{font-size:var(--fs-label);font-weight:var(--w-reg);color:var(--t-muted)}
 .hbar{position:relative;display:block;height:20px;border-radius:var(--r-pill);overflow:hidden;box-shadow:none}
-.hbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:var(--r-pill);transition:width .35s cubic-bezier(.2,.9,.25,1)}
+.hbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:var(--r-pill);transition:width .5s var(--ease-out)}
 .hbar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 10px;font-style:normal;font-size:var(--fs-label);font-weight:var(--w-med);
   color:var(--t-text);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .hbar em b{font-weight:var(--w-bold)}
 .hbar em.inv{color:var(--t-bar-ink);transition:clip-path .35s cubic-bezier(.2,.9,.25,1)}
 .mrow.hero.hit .hbar i{background:var(--t-done)!important} .mrow.hero.red .hbar i{background:var(--t-danger)!important}
 /* Patch 26 (#63): grey 'would land here' part from the waiting Fill My Macros cards; it sits under the real fill, never in the numbers */
-.hbar .hproj{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--t-muted) 55%,var(--t-track));transition:width .35s cubic-bezier(.2,.9,.25,1)}
+.hbar .hproj{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--t-muted) 55%,var(--t-track));transition:width .5s var(--ease-out)}
 @media (prefers-reduced-motion:reduce){.hbar .hproj{transition:none}}
 #dEatenFold>summary{font-size:var(--fs-title);font-weight:var(--w-bold);letter-spacing:-.4px;margin:var(--s2) 0 var(--s3)}
 #dEatenFold>summary small{font-size:var(--fs-body);font-weight:var(--w-reg);color:var(--t-muted)}
