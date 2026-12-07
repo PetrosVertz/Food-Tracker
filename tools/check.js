@@ -683,6 +683,7 @@ const E2E = [
   { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },
   { f: 'tools/muscle-sets-e2e.js', ok: 'muscle sets e2e', fail: 'muscle sets e2e', strict: false, t: 240000 },
   { f: 'tools/uni-e2e.js', ok: 'unilateral e2e', fail: 'unilateral e2e', strict: false, t: 240000 },
+  { f: 'tools/live-fixes-e2e.js', ok: 'live workout fixes e2e', fail: 'live workout fixes e2e', strict: false, t: 240000 },
   { f: 'tools/injury-e2e.js', ok: 'Gym Coach muscle problems e2e', fail: 'Gym Coach muscle problems e2e', strict: false, t: 240000 },
   { f: 'tools/attach-e2e.js', ok: 'Attachments menu e2e', fail: 'Attachments menu e2e', strict: false, t: 240000 },
   { f: 'tools/machpos-e2e.js', ok: 'Machine Position e2e', fail: 'Machine Position e2e', strict: false, t: 240000 },

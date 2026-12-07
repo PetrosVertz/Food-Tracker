@@ -100,7 +100,7 @@ const exAt = el => { const c = el.closest('[data-x]'); return c ? active.exercis
 $('sesBody').addEventListener('input', e => {
   const x = exAt(e.target), row = e.target.closest('[data-s]'); if(!x || !row) return; const s = x.sets[+row.dataset.s];
   if(e.target.matches('.fld input')){ e.target.size = inSize(e.target.value, e.target.placeholder); fldFit(e.target.closest('.gymsbox')); }   // the box grows with the number (fallback where CSS field-sizing is missing)
-  if(e.target.matches('[data-w]')){ s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w'); } if(e.target.matches('[data-r]')){ s.r = e.target.value; latEdited(x, +row.dataset.s, 'r'); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
+  if(e.target.matches('[data-w]')){ const old = s.w; s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w', old); } if(e.target.matches('[data-r]')){ const old = s.r; s.r = e.target.value; latEdited(x, +row.dataset.s, 'r', old); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
 });
 // 0.7.10.4: half reps / negatives are picked on the scroll wheel (openSx in gym.js), not typed
 $('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-sxpick]'); if(!b) return; const x = exAt(b), row = b.closest('[data-sxrow]'); if(!x || !row) return; Phone.haptic(); openSx(x, +row.dataset.sxrow, b.dataset.sxpick); });
@@ -470,9 +470,12 @@ makeSwipeDelete($('sesBody'), '.exc', c => { const i = +c.dataset.x, gone = acti
   saveG('act'); renderSession(); toast(t('exRemoved', { n: exName(gone.exId) }), t('undo'), () => { active.exercises.splice(i, 0, gone); if(rest && rest.xi >= i && REST) REST.xi++; saveG('act'); renderSession(); }); });
 makeSwipeDelete($('tpList'), '.tpcard', c => { const i = +c.dataset.i, gone = TP.exercises.splice(i, 1)[0]; if(!gone) return; drawTpl();
   toast(t('exRemoved', { n: exName(gone.exId) }), t('undo'), () => { TP.exercises.splice(i, 0, gone); drawTpl(); }); });
-makeSwipeDelete($('sesBody'), '.setrow', row => { const xi = +row.closest('[data-x]').dataset.x, si = +row.dataset.s, x = active.exercises[xi]; if(!x) return; const gone = x.sets.splice(si, 1)[0];
-  if(REST && REST.xi === xi){ if(REST.si === si){ REST = null; $('restBar').classList.add('hide'); } else if(REST.si > si) REST.si--; }
-  saveG('act'); renderSession(); toast(t('setRemoved'), t('undo'), () => { x.sets.splice(si, 0, gone); saveG('act'); renderSession(); }); });
+makeSwipeDelete($('sesBody'), '.setrow', row => { const xi = +row.closest('[data-x]').dataset.x, si = +row.dataset.s, x = active.exercises[xi]; if(!x || !x.sets[si]) return;
+  // a Left / Right set is ONE set: both of its rows go together (and come back together with Undo), so no lone arm is left behind to throw the numbers off
+  Lat.ensurePairs(x); const idx = x.sets[si].side ? Lat.pairIdx(x, si) : [si], gone = idx.map(k => x.sets[k]);
+  [...idx].reverse().forEach(k => x.sets.splice(k, 1));
+  if(REST && REST.xi === xi){ if(idx.includes(REST.si)){ REST = null; $('restBar').classList.add('hide'); } else REST.si -= idx.filter(k => k < REST.si).length; }
+  saveG('act'); renderSession(); toast(t('setRemoved'), t('undo'), () => { idx.forEach((k, n) => x.sets.splice(Math.min(k, x.sets.length), 0, gone[n])); saveG('act'); renderSession(); }); });
 
 // ---------- 0.7.4.3 Gym Coach (the shared coach chat, sweatband robot) ----------
 // 0.7.9.6: suggestion chips under the opening message (Improve only once there is a saved workout)

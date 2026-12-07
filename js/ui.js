@@ -215,12 +215,14 @@ function applyLang(){
   setSeg('#sLang', lang);
 }
 
-// The small icon on the left says where the message comes from: the page you are on (Food Log, Meals, Supplements, Inventory, Groceries,
-// Gym, Progress, Settings, Profile). A caller can also name it: toast(msg, label, undo, 'capsule').
+// The small icon on the left says which part of the app the message comes from: four icons, one per main page.
+// My Food Log (a bowl), Gym (a dumbbell), the Food Library with Inventory and Groceries (a fridge), the Social Hub and Settings (a person).
+// A message from the live workout window is always a Gym one. A caller can still name an icon: toast(msg, label, undo, 'capsule').
 function toastKind(){
-  const h = location.hash.replace('#', '');
-  return h === 'meals' ? 'pot' : h === 'mymeals' ? 'bowl' : h === 'supps' ? 'capsule' : h === 'fridge' ? 'fridge' : h === 'groc' ? 'cart' : h === 'gym-prog' ? 'trend' : h.startsWith('gym') ? 'gym'
-    : h === 'settings' ? 'settings' : h === 'profile' ? 'user' : 'bowl';
+  const ov = document.getElementById('ovSession');
+  if(ov && ov.classList.contains('open')) return 'gym';
+  const tab = tabOf(location.hash.replace('#', ''));
+  return tab === 'gym' ? 'gym' : tab === 'food' ? 'fridge' : tab === 'profile' ? 'user' : 'bowl';
 }
 function toast(msg, actLabel, act, kind){
   $('toastIc').innerHTML = svgIcon(ICON[kind] ? kind : toastKind(), 18, 2);
