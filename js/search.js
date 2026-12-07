@@ -32,6 +32,11 @@ const Search = (() => {
   const words = text => { let s = ' ' + norm(text).replace(/[^\p{L}\p{N}%]+/gu, ' ') + ' ';
     SYN_PHRASES.forEach(([a, b]) => { s = s.split(' ' + a + ' ').join(' ' + b + ' '); });
     return s.split(' ').filter(w => w && !STOP.has(w)).map(stem); };
+  // Greeklish: one spelling for a word however it was typed, Greek letters or Latin ("γιώτης", "giotis", "yiotis" all fold to the same). Used for food names AND brands here, and by the exercise search.
+  const GRL = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'ks', ο: 'o', π: 'p', ρ: 'r', σ: 's', τ: 't', υ: 'y', φ: 'f', χ: 'x', ψ: 'ps', ω: 'o' };
+  const canon = w => w.replace(/th/g, '8').replace(/[gy](?=[ie])/g, 'j').replace(/ch|kh|ks|h/g, 'x').replace(/ph/g, 'f').replace(/o[uy]/g, 'u').replace(/ai/g, 'e').replace(/[eoy]i/g, 'i')
+    .replace(/mp/g, 'b').replace(/nt/g, 'd').replace(/g[kg]/g, 'g').replace(/[yw]/g, c => c === 'y' ? 'i' : 'o').replace(/c/g, 'k').replace(/(.)\1+/g, '$1');
+  const fold = w => canon([...norm(w)].map(c => GRL[c] || c).join(''));
   SYN_GROUPS.forEach(g => { const ws = g.split(' ').map(stem); ws.forEach(w => { SYN[w] = [...new Set([...(SYN[w] || []), ...ws.filter(x => x !== w)])]; }); });
 
   // Damerau–Levenshtein, stops early past `max`
@@ -60,10 +65,16 @@ const Search = (() => {
       for(const w of idx.list){ if(b >= .9) break; const s = wordScore(qq, w) * (idx.name.has(w) ? 1 : .8); if(s > b) b = s; } return b * f; };
     let best = one(q, 1); if(best >= 1) return best;
     for(const alt of SYN[q] || []) best = Math.max(best, one(alt, .9));
+    // the same word in Greeklish: Greek or Latin, any spelling (names, brands, other names)
+    const fq = fold(q);
+    if(fq.length >= 3 && best < .9){ if(idx.fname.has(fq)) return Math.max(best, .92); let b = idx.fset.has(fq) ? .75 : 0;
+      for(const w of idx.fl){ if(b >= .85) break; const s = wordScore(fq, w) * (idx.fname.has(w) ? 1 : .8) * .92; if(s > b) b = s; }
+      best = Math.max(best, b); }
     return best;
   }
   const mkIdx = (names, extra) => { const nw = names.flatMap(n => words(n || '')), all = [...new Set([...nw, ...words(extra || '')])];
-    return { list: all, set: new Set(all), name: new Set(nw), first: nw[0] || '', len: (names[0] || '').length }; };
+    const fl = [...new Set(all.map(fold))];
+    return { list: all, set: new Set(all), name: new Set(nw), fl, fset: new Set(fl), fname: new Set(nw.map(fold)), first: nw[0] || '', len: (names[0] || '').length }; };
 
   // index cache: built-in foods once; your foods until they change
   const cache = new Map();
@@ -117,6 +128,11 @@ const Search = (() => {
     const ml = opts.meals ? rank(meals, 'm', m => habitBonus(m.id)).slice(0, 10) : [];
     return { mine, std, meals: ml };
   }
+
+  // ONE filter for every plain search bar (Settings, meals, fridge, stats …): `textsOf(item)` → the texts to look in (name first, then brand / other names).
+  // Same understanding as the food search (word order, plurals, typos, accents, Greeklish), keeps the list's own order. Empty search keeps everything.
+  const filter = (items, text, textsOf) => { const qw = words(text); if(!qw.length) return items.slice(); const qn = qw.join(' ');
+    return items.filter(x => { const tx = [].concat(textsOf(x) || []).filter(Boolean).map(String); return score(qw, mkIdx(tx.slice(0, 1), tx.slice(1).join(' ')), qn) > 0; }); };
 
   // Food Track list filter: same understanding, keeps the list's own order
   const matches = (text, f) => { const qw = words(text); return !qw.length || score(qw, idxOf('f', f), qw.join(' ')) > 0; };
@@ -186,7 +202,7 @@ const Search = (() => {
     return out.slice(0, 30);
   }
 
-  return { words, local, matches, didYouMean, online, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
+  return { words, local, matches, filter, fold, canon, didYouMean, online, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
 })();
 
 // the names the rest of the app uses

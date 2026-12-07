@@ -80,9 +80,14 @@ const Supervisor = (() => {
   // ---- Coaches 2.0: the extra answer fields every coach may use (tools, memory, hand-off) ----
   const COACH = new Set(['chef', 'gym', 'gymstart', 'gymlive']), MAX_ROUNDS = 2;
   const other = id => spec(id) && spec(id).topic === 'gym' ? 'food' : 'gym';
+  // an answer is "empty" when it is not an object, or every field in it is null / "" / [] / {} (a number or true counts as an answer)
+  const empty0 = r => !r || typeof r !== 'object' || Array.isArray(r) || !Object.values(r).some(v => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length));
+  const RETRY_NOTE = '\n\nYour last answer was empty: you did not answer. Answer the user\'s latest message now, directly, in the JSON format above, with a real "reply".';
+  // item 4: listening. Time-stamped chat lines + this rule are what make a coach take a correction on board instead of repeating itself.
+  const LISTEN = '\nListening: each line of the chat above starts with its time, and what you already said there counts as said: do not contradict it or repeat it word for word. When the user corrects, clarifies or changes something (a food, an amount, an exercise, a number, what they meant), accept it as true, use the corrected fact at once, and answer again on that basis; never defend an earlier answer against a correction about their own meal, body or equipment. If you cannot tell what they meant, ask ONE short question.';
   function protocol(id, round){
     const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list() : '';
-    return `\n\nExtra optional JSON fields (add them to the same JSON object):
+    return `\n${LISTEN}\n\nExtra optional JSON fields (add them to the same JSON object):
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "handoff": "${other(id)}" — only when the whole message is clearly for the ${other(id) === 'gym' ? 'Gym Coach (training, exercises, workouts)' : 'Food Coach (food, diet, logging meals)'}; then "reply" is one short friendly line saying you pass it on. A mixed question you answer yourself with the shared facts. null otherwise.${typeof AthleteActions !== 'undefined' ? `
 "actions": [{"id": action id, "args": {…}, "why": "one short line"}] — when a change to their app would help (or they ask for one), PROPOSE it here; it shows as a card and nothing changes unless they tap Apply. Never say you changed anything. Use exact ids from the tools (e.g. a diary entry's #id). Bigger plans are several actions in one answer (at most 4), e.g. a programme = saveWorkout cards + setWeekPlan; a deload week = lighter saveWorkout copies; a meal plan = your reply + addShopping for what is missing. Celebrate a new personal record in your own style when the facts show one.
@@ -121,7 +126,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     if(s.model && !o.model) o.model = s.model; if(s.tier === 'advanced') o.best = true;
     st.calls++; st.ctx += o.ctx;
     try{
-      const coach = COACH.has(s.id) && !opts.plain; let p = coach ? prompt + protocol(s.id, 0) : prompt, r = null, round = 0;
+      const coach = COACH.has(s.id) && !opts.plain; let p = coach ? prompt + protocol(s.id, 0) : prompt, r = null, round = 0, esc = false;
       // Coaches 2.0: at most MAX_ROUNDS "need" rounds (the app runs the read-only tools and asks again); the last request must answer
       for(;;){
         r = await gemini(p, img, opts.onTry, opts.signal, round ? { ...o, task: o.task + '-tools' } : o);
@@ -132,10 +137,15 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       if(coach && r && typeof r === 'object') delete r.need;
       let v = s.schema ? validate(s.schema, r) : { ok: true };
       if(!v.ok){ st.invalid++;
-        if(s.escalate && !o.best && !(opts.signal && opts.signal.aborted)){ st.escalated++;   // the one stronger retry
+        if(s.escalate && !o.best && !(opts.signal && opts.signal.aborted)){ st.escalated++; esc = true;   // the one stronger retry
           const first = r && typeof r === 'object' ? r : {};
           r = await gemini(p, img, opts.onTry, opts.signal, { ...o, best: true, quiet: true, task: o.task + '-retry' }); if(coach && r && typeof r === 'object'){ delete r.need; ['remember', 'handoff'].forEach(k => { if(r[k] == null && first[k] != null) r[k] = first[k]; }); }   // what the first answer said about the user is not lost
           v = validate(s.schema, r); if(!v.ok) st.invalid++; } }
+      // item 4: a coach that gave NO answer (nothing, or only empty fields) is asked once more, in the same chat, saying so; never more than one extra request,
+      // and not after the stronger-tier retry above (that was already the retry)
+      if(coach && empty0(r) && !esc && !(opts.signal && opts.signal.aborted)){ st.retried = (st.retried || 0) + 1;
+        r = await gemini(p + RETRY_NOTE, img, opts.onTry, opts.signal, { ...o, quiet: true, task: o.task + '-retry' }); if(coach && r && typeof r === 'object') delete r.need;
+        v = s.schema ? validate(s.schema, r) : { ok: true }; }
       if(!v.ok && s.strict) throw Object.assign(new Error((typeof t === 'function' && t('aiBadAnswer') !== 'aiBadAnswer' ? t('aiBadAnswer') : 'unusable answer')), { kind: 'bad_output', errors: v.errors });
       if(coach && cur) after(s.id, r);
       st.ok++; return r;

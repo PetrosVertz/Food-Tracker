@@ -259,7 +259,7 @@ function statCards(){
 // View All: every card that has data, searchable, each with its pin. Pinning here uses the same togglePin() and saved order as the grid.
 const statAllList = () => { const c = statsCtx(); return STATS.filter(x => !STAT_HUB_HIDE.has(x.id)).map(x => ({ id: x.id, r: x.calc(c) })).filter(x => x.r); };
 function drawStatAll(){
-  const q = ($('stAllSearch').value || '').trim().toLowerCase(), pins = statPins(), all = statAllList().filter(x => !q || t('stt_' + x.id).toLowerCase().includes(q));
+  const q = ($('stAllSearch').value || '').trim().toLowerCase(), pins = statPins(), all = Search.filter(statAllList(), q, x => [t('stt_' + x.id)]);
   $('stAllSub').textContent = t('stAllSub', { m: STAT_PIN_MAX, n: pins.length });
   $('stAllList').innerHTML = all.length ? `<div class="pfstatgrid">${all.map(x => { const on = pins.includes(x.id), r = x.r;
     return `<div class="pfstat${on ? ' pinned' : ''}"><button class="pfpin" type="button" data-statpin2="${x.id}" aria-pressed="${on}" aria-label="${esc(t(on ? 'stUnpin' : 'stPin'))}: ${esc(t('stt_' + x.id))}">${pfIcon(ICO_PIN, 16)}</button>

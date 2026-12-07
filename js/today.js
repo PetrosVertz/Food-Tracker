@@ -844,7 +844,7 @@ Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edit
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
-  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
+  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.at ? '[' + new Date(x.at).toTimeString().slice(0, 5) + '] ' : ''}${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
   const p = logQPrev && FC[logQPrev.id] ? logQPrev : null;
   if(p && p.items.length) out.push(`List on screen (${p.state === 'logged' ? 'added' : 'not added yet'}): ` + p.items.map(it => { const r = it.st ? lwCalc(it.st) : null; return `${it.st ? it.st.info.name : it.name}${r ? ` ${Math.round(r.g)} g ${r.kcal} kcal` : ' (not found)'}`; }).join('; '));
   return out.join('\n');

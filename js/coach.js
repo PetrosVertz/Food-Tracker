@@ -68,9 +68,11 @@ const Coach = (() => {
         return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
       history: () => hist(c),
       earlier: () => older(c),   // the user's own older lines (before the last KEEP messages) as one short line, for a prompt
-      transcript: () => older(c) + hist(c).map(h => `${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
+      transcript: () => older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
     };
   }
+  // item 4: each line of the chat a coach reads starts with its time "[14:05] ", so it knows when it said something
+  const hhmm = at => at ? `[${new Date(at).toTimeString().slice(0, 5)}] ` : '';
   // Athlete OS continuity: messages older than the last KEEP are not sent in full; the user's last few older ones go as one short line
   function older(c){ const ms = c.msgs.filter(m => !m.work), old = ms.slice(0, Math.max(0, ms.length - KEEP)).filter(m => m.who === 'me' && m.text).slice(-6);
     return old.length ? `(Earlier in this chat the user said: ${old.map(m => '"' + m.text.replace(/\s+/g, ' ').slice(0, 70) + '"').join('; ')})\n` : ''; }
@@ -82,7 +84,7 @@ const Coach = (() => {
   function dayReset(id){ const c = chat(id); if(typeof AthleteChats === 'undefined' || c.busy || !AthleteChats.shouldReset(c.id)) return false;
     c.msgs = []; c.showAll = false; Object.keys(CFG).forEach(k => { if(chat(k) === c){ const p = cfg(k).persist; if(p) try{ p.save(k, null); }catch(e){} } }); return true; }
   function hist(c){
-    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP)   // keyword questions and their general answers are not the conversation.map(m => ({ who: m.who, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
+    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP)   // keyword questions and their general answers are not the conversation.map(m => ({ who: m.who, at: m.at, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
   }
 
   // without a send() of its own: a short, friendly AI conversation in the coach's role

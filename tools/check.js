@@ -561,6 +561,9 @@ catch (e) { fail('achievements: tools/ach-test.js\n' + String(e.stdout || '').sp
 // Changes #12 / #13 + Patch 27: workout streak, Streak Freeze, all-rest reset, Stats pins + 24 h rotation (tools/streak-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/streak-test.js')], { stdio: 'pipe' }).toString(); ok('streak + stats: ' + (out.match(/^ok /gm) || []).length + ' streak / freeze / all-rest / pin / rotation checks pass (tools/streak-test.js)'); }
 catch (e) { fail('streak + stats: tools/streak-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Shared search: Greeklish + brands in food search, Search.filter for plain search bars (tools/search-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/search-test.js')], { stdio: 'pipe' }).toString(); ok('shared search: ' + (out.match(/^ok /gm) || []).length + ' checks'); }
+catch (e) { fail('shared search: tools/search-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Calorie targets history: old days keep the targets they had (tools/targets-hist-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/targets-hist-test.js')], { stdio: 'pipe' }).toString(); ok('targets history: ' + (out.match(/^ok /gm) || []).length + ' checks'); }
 catch (e) { fail('targets history: tools/targets-hist-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }

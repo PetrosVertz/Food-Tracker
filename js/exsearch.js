@@ -21,12 +21,9 @@
 // It reads only what it is given; the index is built once per exercise list and kept.
 const ExSearch = (() => {
   // ---------- words ----------
-  const GR = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'ks', ο: 'o', π: 'p', ρ: 'r', σ: 's', τ: 't', υ: 'y', φ: 'f', χ: 'x', ψ: 'ps', ω: 'o' };
   const greekRe = /[α-ω]/, latinRe = /^[a-z0-9]+$/;
-  // one spelling for Greeklish, whichever way it was typed ("ou"/"u", "ei"/"i", "mp"/"b", "th", "ch"/"x"/"h", "ks"/"x", doubled letters)
-  const canon = w => w.replace(/th/g, '8').replace(/ch|kh|ks|h/g, 'x').replace(/ph/g, 'f').replace(/o[uy]/g, 'u').replace(/ai/g, 'e').replace(/[eoy]i/g, 'i')
-    .replace(/mp/g, 'b').replace(/nt/g, 'd').replace(/g[kg]/g, 'g').replace(/[yw]/g, (c) => c === 'y' ? 'i' : 'o').replace(/c/g, 'k').replace(/(.)\1+/g, '$1');
-  const greeklish = w => canon([...w].map(c => GR[c] || c).join(''));
+  // one spelling for Greeklish, whichever way it was typed: the shared rule lives in js/search.js (Search.canon / Search.fold), also used by the food search
+  const canon = Search.canon, greeklish = Search.fold;
   // Greek words: the ending dropped, so "κάμψη" and "κάμψεις" meet; English: the food search's plural rule
   const grStem = w => { const m = w.length >= 5 && w.match(/^(.{3,}?)(εισ|εσ|οσ|ου|ων|ια|ησ|ασ|α|η|ι|ο|ε|σ)$/); return m ? m[1] : w; };
   const prep = n => { const s = latinRe.test(n) ? Search.stem(n) : greekRe.test(n) ? grStem(n) : n; return EX_WORDS[n] || EX_WORDS[s] || s; };
