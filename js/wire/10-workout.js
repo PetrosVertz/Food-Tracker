@@ -134,14 +134,18 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 
 // rest bar glides (updated every frame, not once a second). 0.8: the loop runs only while a rest is on screen and the app is visible
 // (restKick() starts it: the 500 ms tick and coming back to the app); the glow shrinks with transform (scaleX from the right), not left.
-function restLoop(){
+function restLoop(ts){
   const fz = REST && $('rbFuse');
   if(!fz || document.hidden){ restLoop.on = false; return; }
+  // the burn moves a fraction of a pixel per frame, so it is drawn about 30 times a second, and the box is measured only now and then (not every frame)
+  if(!(ts - (restLoop.last || 0) >= 30)){ requestAnimationFrame(restLoop); return; }
+  restLoop.last = ts;
   { const left = Math.max(0, REST.end - Date.now()), prog = Math.min(1, 1 - left / (REST.total * 1000)), secs = Math.ceil(left / 1000);
-    const L = restFit(fz);
-    if(L){ const ps = fz.querySelectorAll('path'); ps.forEach(p => p.setAttribute('stroke-dashoffset', String(-L * prog)));   // the lines burn from the left and meet on the right
-      const g = $('rbGlow'); if(g){ const f = Math.min(1, Math.max(0, ps[0].getPointAtLength(Math.min(L, L * prog)).x / fz.clientWidth)); g.style.transformOrigin = '100% 50%'; g.style.transform = `scaleX(${(1 - f).toFixed(4)})`; g.style.opacity = .6 + .4 * prog; } }
-    const tx = $('restTxt2'); if(tx){ const v = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); setDigits(tx, v); tx.classList.toggle('last', secs <= 10 && left > 0); }
+    if(!(ts - (restLoop.fit || 0) < 500) || fz !== restLoop.el){ restLoop.fit = ts; restLoop.el = fz; restLoop.L = restFit(fz); }
+    const L = restLoop.L, W = +fz.dataset.w;
+    if(L && W){ const ps = fz.querySelectorAll('path'), off = String((-L * prog).toFixed(2)); ps.forEach(p => p.setAttribute('stroke-dashoffset', off));   // the lines burn from the left and meet on the right
+      const g = $('rbGlow'); if(g){ const f = Math.min(1, Math.max(0, ps[0].getPointAtLength(Math.min(L, L * prog)).x / W)); g.style.transformOrigin = '100% 50%'; g.style.transform = `scaleX(${(1 - f).toFixed(3)})`; g.style.opacity = (.6 + .4 * prog).toFixed(2); } }
+    const tx = $('restTxt2'); if(tx){ const v = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); setDigits(tx, v); const last = secs <= 10 && left > 0; if(tx.classList.contains('last') !== last) tx.classList.toggle('last', last); }
     if(!left) tickRest(); }
   requestAnimationFrame(restLoop); }
 function restKick(){ if(restLoop.on || !REST || document.hidden || !$('rbFuse')) return; restLoop.on = true; requestAnimationFrame(restLoop); }

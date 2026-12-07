@@ -273,8 +273,8 @@ html{transition:background-color .3s}
 .lrn{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1);border:0;background:none;padding:0;text-align:left;color:var(--t-text);font-family:inherit;cursor:pointer}
 .lrn .nm{font-size:var(--fs-body);font-weight:var(--w-med)} .lrn .ls{font-size:var(--fs-label);color:var(--t-muted)}
 .lplus{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:12px;font-size:20px;font-weight:var(--w-bold);cursor:pointer;font-family:inherit}
-.lpn{display:flex;flex-direction:column;gap:var(--s3);animation:lpIn .2s ease-out}
-@keyframes lpIn{from{opacity:0;transform:translateY(-4px)}}
+.lpn{display:flex;flex-direction:column;gap:var(--s3);animation:lpIn .26s var(--ease-out)}
+@keyframes lpIn{from{opacity:0;transform:translate3d(0,-4px,0)}}
 .lamt{display:grid;grid-template-columns:72px 1fr;gap:var(--s2)}
 .lan{height:44px;border-radius:12px;border:0;background:var(--t-bg);color:var(--t-text);text-align:center;font-family:inherit;font-size:var(--fs-body);font-weight:var(--w-med);padding:0;width:100%}
 .ldd{position:relative;min-width:0}
@@ -564,7 +564,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .mlhead:disabled{cursor:default}
 .mlt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} .mlmac{font-size:var(--fs-label)} .mlname{font-size:var(--fs-body);font-weight:var(--w-bold);line-height:1.25}
 .mlk{display:flex;align-items:baseline;gap:3px;white-space:nowrap} .mlkn{font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)} .mlk small{color:var(--t-muted);font-size:var(--fs-label)}
-.mlchev{display:flex;color:var(--t-muted);transition:transform .2s ease} .mlhead[aria-expanded="true"] .mlchev{transform:rotate(180deg)}
+.mlchev{display:flex;color:var(--t-muted);transition:transform .3s var(--ease-out)} .mlhead[aria-expanded="true"] .mlchev{transform:rotate(180deg)}
 .mlq{display:block;color:var(--t-muted);font-size:var(--fs-label);line-height:1.35}
 .mlsize{margin:6px 0 0}
 .mlparts{display:flex;flex-direction:column;margin-top:4px}
@@ -642,11 +642,11 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .fhead{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:var(--s3) var(--s4);border:0;background:none;color:var(--t-text);font-family:var(--font);text-align:left;cursor:pointer}
 .fnm{display:flex;align-items:center;gap:6px;flex:1;min-width:0} .fnm .sttag{flex:0 0 auto;margin:0}
 .fnt{font-size:var(--fs-body);font-weight:var(--w-med);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.fnm svg{flex:0 0 auto;color:var(--t-muted);transition:transform .2s} .fcard.open .fnm svg{transform:rotate(180deg)}
+.fnm svg{flex:0 0 auto;color:var(--t-muted);transition:transform .3s var(--ease-out)} .fcard.open .fnm svg{transform:rotate(180deg)}
 .famt{flex:0 0 auto;font-size:var(--fs-body);font-weight:var(--w-med);color:var(--t-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sttag.frozen{background:color-mix(in srgb,var(--t-rest) 16%,transparent);color:var(--t-rest);border:1px solid color-mix(in srgb,var(--t-rest) 45%,transparent)}
 .sttag.lo{background:var(--t-sel);color:var(--t-muted);border:1px solid var(--t-line)}
-.fmenu{display:flex;flex-direction:column;gap:10px;padding:2px var(--s4) var(--s4);border-top:1px solid var(--t-line);padding-top:var(--s3);animation:fmenuIn .18s ease-out}
+.fmenu{display:flex;flex-direction:column;gap:10px;padding:2px var(--s4) var(--s4);border-top:1px solid var(--t-line);padding-top:var(--s3);animation:fmenuIn .26s var(--ease-out)}
 @keyframes fmenuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fmenu{animation:none}}
 .fmrow{display:flex;align-items:center;gap:var(--s2)}
@@ -1104,16 +1104,16 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .sbmexr{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--t-line)} .sbmexr small{color:var(--t-muted)}
 /* Refinements #7: Recovery tiles, two per row, only for muscles that are not ready (most hours left first) */
 .rectiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-bottom:var(--s4)}
-.rectile{display:flex;flex-direction:column;align-items:center;gap:var(--s2);min-width:0;padding:var(--s3);animation:recTileIn .32s ease-out both;transition:opacity .22s,transform .22s}
+.rectile{display:flex;flex-direction:column;align-items:center;gap:var(--s2);min-width:0;padding:var(--s3);animation:recTileIn .38s var(--ease-out) both;transition:opacity .22s,transform .22s var(--ease-out)}
 .rectile:active{transform:scale(.98)} .rectile.out{opacity:0;transform:scale(.96)}
 .rectile .rtn{align-self:stretch;font-size:var(--fs-body);font-weight:var(--w-med);color:var(--t-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rtpic{width:100%;height:96px;display:flex;justify-content:center} .rtpic svg{display:block;width:100%;height:100%;pointer-events:none}
 .rth{display:inline-flex;align-items:center;gap:var(--s1);font-variant-numeric:tabular-nums}
 .rth b{font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)} .rth small{font-size:var(--fs-label);color:var(--t-muted)}
 .rectile.mid .rth svg{color:var(--t-mid)} .rectile.low .rth svg{color:var(--t-sore)}
-.recall{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;padding:var(--s5) var(--s4);margin-bottom:var(--s4);color:var(--t-text);animation:recTileIn .32s ease-out both}
+.recall{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;padding:var(--s5) var(--s4);margin-bottom:var(--s4);color:var(--t-text);animation:recTileIn .38s var(--ease-out) both}
 .recall svg{color:var(--t-done)} .recall b{font-size:var(--fs-body);font-weight:var(--w-bold)}
-@keyframes recTileIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes recTileIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 
 /* ======================= V3 · Scan Food pill (#fab2 only) ================
    Dark: a clean white pill with black text and black line icon (≈ 19:1). Light: the same white pill, edge a touch stronger so it
@@ -1146,7 +1146,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .lbcar.meas .pcrow>button b{white-space:nowrap;display:block}
 .lblist{padding:4px var(--s3) var(--s3);transition:opacity .14s ease,transform .14s ease}
 .lblist.lbout{opacity:0;transform:translateY(4px)}
-.lblist.lbin{animation:lbIn .22s ease both}
+.lblist.lbin{animation:lbIn .28s var(--ease-out) both}
 @keyframes lbIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .lbrow{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto;align-items:center;gap:var(--s2);width:100%;min-height:56px;padding:6px var(--s2);margin:0;border:0;border-bottom:1px solid var(--t-line);
   border-radius:0;background:none;color:var(--t-text);font:inherit;text-align:left;cursor:pointer}
@@ -1455,7 +1455,7 @@ html.appbg *,html.appbg *::before,html.appbg *::after,.offscr,.offscr *{animatio
 #pgToday.pinned #dEatenWrap{margin-top:calc(var(--s2) * -1)}
 #pgToday.pinned #dScroll{top:var(--sumh,36px);padding-top:2px;-webkit-mask-image:linear-gradient(#0000 0,#000 3px);mask-image:linear-gradient(#0000 0,#000 6px)}
 /* the pills slide down INTO the navigation bar (they are layered behind it) and fade out as they reach it; coming back they rise out of the bar with the same spring */
-:is(#fab,#fab2,.coachpill){transition:translate .42s cubic-bezier(.34,1.56,.64,1),opacity .12s .05s}
+:is(#fab,#fab2,.coachpill){transition:translate .45s cubic-bezier(.22,1.2,.36,1),opacity .14s .05s}
 body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 62px;opacity:0;pointer-events:none;transition:translate .36s cubic-bezier(.4,0,.2,1),opacity .14s .18s}
 @media (prefers-reduced-motion: reduce){ :is(#fab,#fab2,.coachpill){transition:none!important} }
 
@@ -1494,7 +1494,7 @@ body.pillsunk .rail{transform:translateX(-50%) translateY(8px) scale(.78);transi
 .fmpill{margin-left:auto;flex:0 0 auto;height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 var(--s4) 0 var(--s2);border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font-family:inherit;font-size:var(--fs-label);font-weight:var(--w-bold);letter-spacing:0;cursor:pointer;white-space:nowrap;transition:padding .32s cubic-bezier(.3,1.2,.5,1),background .2s}
 .fmpill:active{transform:scale(.97)}
 .fmpill .fmface{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center} .fmpill .fmface .robot{display:block;margin-top:2px}
-.fmpill .fmt{display:inline-block;max-width:170px;overflow:hidden;transition:max-width .32s cubic-bezier(.3,1.2,.5,1),opacity .18s}
+.fmpill .fmt{display:inline-block;max-width:170px;overflow:hidden;transition:max-width .34s var(--ease-out),opacity .2s}
 .fmpill .tdots{display:none;margin-left:0}
 /* thinking: the words slide away so the pill shrinks sideways; the chef looks around and three dots hop */
 .fmpill.busy{padding:0 var(--s4) 0 var(--s2);gap:4px;background:#000;color:#fff}   /* thinking: a plain black pill with its outline and the three dots, no theme tint */
@@ -1750,7 +1750,7 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #list .eatrow .nmt .mq{flex:1 1 auto}
 
 /* ===== Refinement Patch 35 (#64, #71): Shopping dock (search pill + round Add + Shopping Coach) above the nav bar; pill rows ===== */
-.shopdock{position:fixed;z-index:12;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),480px);bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--s2);transition:translate .42s cubic-bezier(.34,1.56,.64,1),opacity .12s .05s}
+.shopdock{position:fixed;z-index:12;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),480px);bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--s2);transition:translate .45s cubic-bezier(.22,1.2,.36,1),opacity .14s .05s}
 html.pwa .shopdock{bottom:calc(100vh - var(--appH,100vh) + 72px + max(24px,calc(env(safe-area-inset-bottom) - 10px)))}
 .shopdock.hide{display:none}
 .shopdock .sres{max-height:min(40vh,260px);overflow-y:auto;background:var(--t-card2);border-radius:var(--r-card);padding:0}

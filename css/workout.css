@@ -163,8 +163,8 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .rbwrap{overflow:hidden;max-height:60px;opacity:1;margin-top:0;transition:max-height .35s var(--ease-out),opacity .3s ease,margin-top .35s var(--ease-out)}
 .rbwrap.fold{max-height:0;opacity:0;margin-top:-8px}
 .rbk{position:relative;height:52px;border-radius:12px;background:var(--t-rest-box);overflow:hidden;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s2) 0 var(--s3);color:var(--t-rest)}
-.rbglow{position:absolute;top:0;bottom:0;right:0;left:0;background:linear-gradient(90deg,rgba(95,168,245,0) 0%,rgba(95,168,245,.04) 40%,rgba(95,168,245,.10) 100%);pointer-events:none}
-.rbfuse{position:absolute;inset:0;pointer-events:none;color:var(--t-rest)}
+.rbglow{position:absolute;top:0;bottom:0;right:0;left:0;background:linear-gradient(90deg,rgba(95,168,245,0) 0%,rgba(95,168,245,.04) 40%,rgba(95,168,245,.10) 100%);pointer-events:none;will-change:transform,opacity}
+.rbfuse{position:absolute;inset:0;pointer-events:none;color:var(--t-rest);transform:translateZ(0)}   /* its own layer: the burning line repaints just itself, not the whole card */
 
 .rbk .hg{position:relative}
 /* rest time = the seven-segment face; the last 10 s turn the lit segments rest-blue and pulse (as the old text did) */
