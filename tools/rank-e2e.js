@@ -65,13 +65,14 @@ const ses = (id, n, exs) => ({ id, date: day(n), start: new Date(NOW + n * 864e5
   p = await open({ active: live }); await p.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(500);
   await p.fill('#sesBody>.exc:nth-child(2) [data-w]', '120'); await sleep(150);
   const tipM = await p.evaluate(() => !!document.querySelector('.tippop.bartip'));
-  await p.fill('#sesBody>.exc:nth-child(1) [data-w]', '70'); await sleep(150);
-  const tip = await p.evaluate(() => { const e = document.querySelector('.tippop.bartip'); return e ? { txt: e.textContent, role: e.getAttribute('role'), btn: !!e.querySelector('button'), flag: ui.barTip } : null; });
-  ok(!tipM && tip && tip.txt === 'Plates + Bar Weight' && tip.role === 'status' && !tip.btn && tip.flag === 1, `bar tip: not on the leg press; on incline bench "${tip && tip.txt}", no buttons, remembered on this phone`);
+  await p.fill('#sesBody>.exc:nth-child(1) [data-w]', '70'); await sleep(400);   // the outline fades in over 0.2 s
+  const tip = await p.evaluate(() => { const e = document.querySelector('.tippop.bartip'); if(!e) return null; const c = document.querySelector('#sesBody>.exc:nth-child(1)'), r = e.getBoundingClientRect(), pl = c.querySelector('.extier').getBoundingClientRect(), g = c.querySelector('.exgear').getBoundingClientRect();
+    return { txt: e.textContent, role: e.getAttribute('role'), btn: !!e.querySelector('button'), flag: ui.barTip, icon: !!e.querySelector('svg'), hl: (() => { const b = c.querySelector('[data-w]').closest('.barhl'); return !!b && getComputedStyle(b).borderTopColor === getComputedStyle(e).backgroundColor; })(), between: r.left >= pl.right - 1 && r.right <= g.left + 1 && r.top < g.bottom && r.bottom > g.top }; });
+  ok(!tipM && tip && tip.txt === "Plates + Bar Weight" && tip.icon && tip.between && tip.hl && tip.role === "status" && !tip.btn && tip.flag === 1, `bar tip: not on the leg press; on incline bench "${tip && tip.txt}" with an exclamation icon and the kg box outlined in its colour, in the top row between the rank plate and the gear, no buttons, remembered on this phone`);
   if(shots) await p.screenshot({ path: path.join(shots, 'rank_bar_tip.png') });
-  await sleep(4200); const gone = await p.evaluate(() => !document.querySelector('.tippop.bartip'));
+  await sleep(4200); const gone = await p.evaluate(() => !document.querySelector('.tippop.bartip') && !document.querySelector('.barhl'));
   await p.fill('#sesBody>.exc:nth-child(1) [data-w]', '72.5'); await sleep(150);
-  ok(gone && await p.evaluate(() => !document.querySelector('.tippop.bartip')), 'bar tip: goes away by itself and is never shown again'); await p.close();
+  ok(gone && await p.evaluate(() => !document.querySelector('.tippop.bartip')), 'bar tip: goes away by itself (the kg outline with it) and is never shown again'); await p.close();
   p = await open({ active: live, lang: 'el' }); await p.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(500);
   await p.fill('#sesBody>.exc:nth-child(1) [data-w]', '70'); await sleep(150);
   ok(await p.evaluate(() => (document.querySelector('.tippop.bartip') || {}).textContent === 'Δίσκοι + Βάρος Μπάρας'), 'bar tip in Greek: «Δίσκοι + Βάρος Μπάρας»'); await p.close();

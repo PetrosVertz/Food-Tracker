@@ -1133,12 +1133,19 @@ function showRerank(btn){ hideTip(); const n = +btn.dataset.rerank, p = document
   const esc_ = e => { if(e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); hideTip(); btn.focus(); };
   document.addEventListener('keydown', esc_, true); new MutationObserver((m, o) => { if(!p.isConnected){ document.removeEventListener('keydown', esc_, true); o.disconnect(); } }).observe(document.body, { childList: true }); }
 // "Plates + Bar Weight" (owner, 7 Dec 2026): once per phone, the first time kg is typed on a barbell-type exercise (barbell, EZ bar, trap bar,
-// landmine, Smith). Ranks read the typed kg as the total, bar included. Goes away by itself or on a tap; no buttons. Flag: ui.barTip (this phone only).
+// landmine, Smith). Ranks read the typed kg as the total, bar included. A pop-up with an exclamation mark in the card's top row, between the rank
+// plate and the gear. Goes away by itself or on a tap; no buttons. Flag: ui.barTip (this phone only).
 const barType = exId => { const ex = exById(exId); return !!ex && (ex.e === 'barbell' || /smith|landmine/.test(exId)); };
 function barTipOnce(inp, exId){ if(ui.barTip || !barType(exId) || !String(inp.value).trim()) return; ui.barTip = 1; saveUI();
-  hideTip(); const p = document.createElement('div'); p.className = 'tippop bartip'; p.id = 'tipPop'; p.setAttribute('role', 'status'); p.textContent = t('barTip'); p.style.zIndex = zTop + 50;
-  document.body.appendChild(p); const r = inp.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
-  p.style.left = Math.max(16, Math.min(innerWidth - w - 16, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = Math.max(16, r.top - h - 8) + 'px';
+  hideTip(); const p = document.createElement('div'); p.className = 'tippop bartip'; p.id = 'tipPop'; p.setAttribute('role', 'status'); p.style.zIndex = zTop + 50;
+  p.innerHTML = `${svgIcon('alert', 18, 2.4)}<span>${esc(t('barTip'))}</span>`;
+  document.body.appendChild(p); const card = inp.closest('.exc'), row = card && card.querySelector('.extop'), w = p.offsetWidth, h = p.offsetHeight;
+  const lo = row && row.querySelector('.extier'), hi = row && row.querySelector('.exgear'), rr = (row || inp).getBoundingClientRect();
+  const a = lo && lo.offsetWidth ? lo.getBoundingClientRect().right : rr.left, b = hi ? hi.getBoundingClientRect().left : rr.right;
+  p.style.left = Math.max(16, Math.min(innerWidth - w - 16, (a + b) / 2 - w / 2)) + 'px'; p.style.top = Math.max(16, row ? rr.top + rr.height / 2 - h / 2 : rr.top - h - 8) + 'px';
+  // the kg box is outlined in the tag's colour while it shows (owner, 7 Dec 2026); the outline goes with the tag, however it closes
+  const box = inp.closest('.gymsbox') || inp.closest('.fld') || inp; box.classList.add('barhl');
+  new MutationObserver((m, o) => { if(!p.isConnected){ box.classList.remove('barhl'); o.disconnect(); } }).observe(document.body, { childList: true });
   const gone = () => { if(p.isConnected) p.remove(); }; p.addEventListener('click', gone); setTimeout(gone, 4000); }
 const RANK_NA_TXT = { machine_cable: 'rankNaMachine', other_equipment: 'rankNaOther', insufficient_benchmark: 'rankNaData', protocol: 'rankNaProtocol', assisted: 'rankNaAssist' };
 function showRankNa(btn){ hideTip(); const code = btn.dataset.rankna, p = document.createElement('div');
