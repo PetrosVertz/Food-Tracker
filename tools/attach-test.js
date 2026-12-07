@@ -10,7 +10,7 @@ const { LIB_RAW, HEADS, ATTACH_KEYS, ATT_EX, ATT_BOTH } = ctx.G;
 const parse = s => Object.fromEntries(s.trim().split(/\s+/).map(p => { const [k, v] = p.split(':'); return [k, +v]; }));
 const cable = LIB_RAW.filter(r => r[3] === 'c').map(r => r[0]), ids = Object.keys(ATT_EX), mu = id => parse(LIB_RAW.find(r => r[0] === id)[5]);
 
-ok(ATTACH_KEYS.length === 10 && new Set(ATTACH_KEYS).size === 10 && ATTACH_KEYS[0] === 'none', '10 attachment tiles, unique keys, No Attachment first');
+ok(ATTACH_KEYS.length === 15 && new Set(ATTACH_KEYS).size === 15 && ATTACH_KEYS[0] === 'none', '15 attachment tiles, unique keys, No Attachment first');
 ok(cable.length === 50 && cable.every(i => ATT_EX[i]), 'every cable exercise (' + cable.length + ') has an entry' + cable.filter(i => !ATT_EX[i]).map(i => ' missing ' + i).join(''));
 ok(ids.every(i => cable.includes(i)), 'no entry for a non-cable or unknown exercise' + ids.filter(i => !cable.includes(i)).map(i => ' ' + i).join(''));
 ok(ATT_BOTH.every(i => ATT_EX[i] && LIB_RAW.some(r => r[0] === i)), 'both-icon exercises are real cable exercises');

@@ -1127,8 +1127,8 @@ function rankGap(parts, body, std){ const steps = rankSteps(body, std), sc = ran
 
 // Attachments for cable exercises (owner notes I, H14, H22; research pool: docs/attachments-research.md). Data only: nothing reads it until the
 // Attachments menu and RECOVERY+ parts are built. Rules: an attachment never changes a rank; "not set" (no saved key) always means today's numbers.
-// ATTACH_KEYS: the 10 tiles in menu order ('none' = No Attachment, an explicit choice; it is not the same as "not set").
-const ATTACH_KEYS = ['none', 'rope', 'vbar', 'straight', 'ez', 'lat', 'single', 'close', 'ankle', 'wide'];
+// ATTACH_KEYS: the tiles in menu order ('none' = No Attachment, an explicit choice; it is not the same as "not set").
+const ATTACH_KEYS = ['none', 'rope', 'vbar', 'straight', 'ez', 'lat', 'single', 'close', 'ankle', 'wide', 'angl', 'angm', 'angs', 'angc', 'neut'];   // 15 tiles; the last five are the black angled bars (3 widths) and handles (item 7, Dec 2026)
 // ATT_EX[exerciseId] = [default, fits, shifts, evidence]
 //   default   the attachment the exercise is built around: choosing it gives exactly the exercise's own split (LIB_RAW), no shift
 //   fits      attachments that suit this exercise (the coach may suggest only these); any other tile = the exercise's own split, no shift
@@ -1148,15 +1148,15 @@ const ATT_EX = {
  face_pull:['rope','rope straight single',{ straight:'delt_rear:50 upper_back:35 traps:15' },'M'],
  rope_face_pull_high:['rope','rope straight single',{ straight:'delt_rear:55 upper_back:30 traps:15' },'M'],
  // back: rows shift with grip width (wide = upper back / traps, close = lats); pulldowns barely shift with width
- seated_row:['close','close vbar wide lat straight ez rope',{ wide:'lats:30 upper_back:40 biceps:12 delt_rear:13 traps:5', lat:'lats:33 upper_back:38 biceps:13 delt_rear:12 traps:4',
+ seated_row:['close','close vbar wide lat straight ez rope angm angs angc neut',{ wide:'lats:30 upper_back:40 biceps:12 delt_rear:13 traps:5', lat:'lats:33 upper_back:38 biceps:13 delt_rear:12 traps:4',
    straight:'lats:36 upper_back:37 biceps:14 delt_rear:13', ez:'lats:40 upper_back:33 biceps:17 delt_rear:10', rope:'lats:37 upper_back:36 biceps:15 delt_rear:12' },'S'],
  single_arm_cable_row:['single','single none rope',{},'N'],
- lat_pulldown:['lat','lat wide straight vbar close ez rope single',{ wide:'lats:60 upper_back:18 biceps:17 delt_rear:5', straight:'lats:60 biceps:21 upper_back:14 delt_rear:5',
+ lat_pulldown:['lat','lat wide straight vbar close ez rope single angl angm',{ wide:'lats:60 upper_back:18 biceps:17 delt_rear:5', straight:'lats:60 biceps:21 upper_back:14 delt_rear:5',
    vbar:'lats:58 biceps:22 upper_back:15 delt_rear:5', close:'lats:58 biceps:22 upper_back:15 delt_rear:5', ez:'lats:57 biceps:24 upper_back:14 delt_rear:5',
    rope:'lats:58 biceps:21 upper_back:16 delt_rear:5', single:'lats:65 biceps:20 upper_back:12 delt_rear:3' },'S'],
- wide_pulldown:['lat','lat wide straight',{ straight:'lats:63 upper_back:18 biceps:19' },'S'],
- close_pulldown:['vbar','vbar close rope lat straight ez',{ lat:'lats:62 biceps:20 upper_back:18', straight:'lats:61 biceps:22 upper_back:17', ez:'lats:58 biceps:27 upper_back:15' },'S'],
- neutral_pulldown:['vbar','vbar close rope',{},'N'],
+ wide_pulldown:['lat','lat wide straight angl angm',{ straight:'lats:63 upper_back:18 biceps:19' },'S'],
+ close_pulldown:['vbar','vbar close rope lat straight ez angc neut angs',{ lat:'lats:62 biceps:20 upper_back:18', straight:'lats:61 biceps:22 upper_back:17', ez:'lats:58 biceps:27 upper_back:15' },'S'],
+ neutral_pulldown:['vbar','vbar close rope neut angc',{},'N'],
  reverse_grip_pulldown:['straight','straight ez lat',{ ez:'lats:56 biceps:34 upper_back:10' },'S'],
  single_pulldown:['single','single none rope',{},'N'],
  straight_arm:['straight','straight rope lat ez',{},'N'], lat_prayer:['rope','rope straight',{},'N'],
@@ -1188,7 +1188,7 @@ const MP_REC = { press_h: ['seat_height', 'handle_start', 'back_pad'], press_v: 
   calf: ['shoulder_pad', 'foot_position', 'safety_stops'], hip: ['back_pad', 'foot_position', 'start_position'], hinge: ['thigh_pad', 'foot_plate', 'bench_angle'], curl: ['seat_height', 'arm_pad', 'elbow_pad'],
   ext: ['seat_height', 'arm_pad', 'elbow_pad'], raise: ['seat_height', 'handle_height', 'chest_pad'], shrug: ['handle_height', 'foot_position'], pullover: ['seat_height', 'elbow_pad', 'start_position'], core_flex: ['seat_height', 'chest_pad', 'foot_position'] };
 
-// the 10 attachment line icons (48 x 48, stroke 1.6, from the owner-approved mockup docs/prototypes/attachments-mockup; tiles draw them tilted -38 degrees)
+// the attachment line icons (48 x 48, stroke 1.6, from the owner-approved mockup docs/prototypes/attachments-mockup; tiles draw them tilted -38 degrees)
 const ATT_ICON = {
  none: "<path d=\"M24 4a6 6 0 0 1 6 6v6H18v-6a6 6 0 0 1 6-6z\" fill=\"currentColor\" fill-opacity=\".16\"/><rect x=\"15\" y=\"16\" width=\"18\" height=\"6\" rx=\"2\"/><path d=\"M24 22v6\"/><path d=\"M17 36a7 7 0 0 1 14 0 7 7 0 0 1-14 0z\" fill=\"currentColor\" fill-opacity=\".16\"/><circle cx=\"24\" cy=\"36\" r=\"2\"/>",
  rope: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6\"/><rect x=\"19\" y=\"15\" width=\"10\" height=\"7\" rx=\"2\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M22 22C12 26 13 34 15 43M26 22C36 26 35 34 33 43\"/><path d=\"M19 27l4-1M17 32l4-1M15 37l4-1M29 26l4 1M31 31l4 1M32 36l3 1\" opacity=\".55\"/><circle cx=\"15\" cy=\"44\" r=\"2.6\" fill=\"currentColor\" fill-opacity=\".3\"/><circle cx=\"33\" cy=\"44\" r=\"2.6\" fill=\"currentColor\" fill-opacity=\".3\"/>",
@@ -1199,4 +1199,9 @@ const ATT_ICON = {
  single: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v7\"/><rect x=\"19\" y=\"16\" width=\"10\" height=\"5\" rx=\"2\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M13 25h22a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V28a3 3 0 0 1 3-3z\" fill=\"currentColor\" fill-opacity=\".1\"/><rect x=\"15\" y=\"29\" width=\"18\" height=\"10\" rx=\"5\"/><path d=\"M19 29v10M24 29v10M29 29v10\" opacity=\".45\"/>",
  close: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6\"/><path d=\"M24 15L9 44h30z\" fill=\"currentColor\" fill-opacity=\".1\"/><path d=\"M24 15L9 44M24 15l15 29\"/><rect x=\"14\" y=\"33\" width=\"20\" height=\"5\" rx=\"2.5\" fill=\"currentColor\" fill-opacity=\".3\"/><path d=\"M18 33v5M24 33v5M30 33v5\" opacity=\".5\"/><path d=\"M9 44h30\"/>",
  ankle: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6\"/><path d=\"M19 15h10v5H19z\" fill=\"currentColor\" fill-opacity=\".16\"/><rect x=\"9\" y=\"22\" width=\"30\" height=\"20\" rx=\"10\" fill=\"currentColor\" fill-opacity=\".1\"/><rect x=\"13\" y=\"26\" width=\"22\" height=\"12\" rx=\"6\"/><rect x=\"29\" y=\"30\" width=\"7\" height=\"8\" rx=\"1.5\" fill=\"currentColor\" fill-opacity=\".3\"/><path d=\"M31.5 30v8\" opacity=\".6\"/><path d=\"M13 32h6\" opacity=\".5\"/>",
- wide: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6M24 15L12 26M24 15l12 11\"/><path d=\"M4 31h40\" stroke-width=\"5\" opacity=\".3\"/><path d=\"M4 31h40\"/><path d=\"M4 31l-1.5 6M44 31l1.5 6\" stroke-width=\"3.2\"/><path d=\"M9 31v-0M14 28.5v5M34 28.5v5\" opacity=\".55\"/>" };
+ wide: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6M24 15L12 26M24 15l12 11\"/><path d=\"M4 31h40\" stroke-width=\"5\" opacity=\".3\"/><path d=\"M4 31h40\"/><path d=\"M4 31l-1.5 6M44 31l1.5 6\" stroke-width=\"3.2\"/><path d=\"M9 31v-0M14 28.5v5M34 28.5v5\" opacity=\".55\"/>",
+ angl: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v5\"/><path d=\"M2 31L24 14l22 17\" stroke-width=\"5\" opacity=\".3\"/><path d=\"M2 31L24 14l22 17\"/><path d=\"M2 31v8M46 31v8\" stroke-width=\"3.4\"/>",
+ angm: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v5\"/><path d=\"M11 27L24 14l13 13\" stroke-width=\"5\" opacity=\".3\"/><path d=\"M11 27L24 14l13 13\"/><path d=\"M11 27v8M37 27v8\" stroke-width=\"3.4\"/>",
+ angs: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v5\"/><path d=\"M17 23L24 14l7 9\" stroke-width=\"5\" opacity=\".3\"/><path d=\"M17 23L24 14l7 9\"/><path d=\"M17 23v8M31 23v8\" stroke-width=\"3.4\"/>",
+ angc: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6\"/><path d=\"M24 15L15 27M24 15l9 12\"/><rect x=\"9\" y=\"27\" width=\"8\" height=\"14\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".18\" transform=\"rotate(-18 13 34)\"/><rect x=\"31\" y=\"27\" width=\"8\" height=\"14\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".18\" transform=\"rotate(18 35 34)\"/>",
+ neut: "<circle cx=\"24\" cy=\"6\" r=\"3\"/><path d=\"M24 9v6\"/><path d=\"M24 15H16v6M24 15h8v6\"/><rect x=\"12\" y=\"21\" width=\"8\" height=\"20\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".18\"/><rect x=\"28\" y=\"21\" width=\"8\" height=\"20\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".18\"/>" };

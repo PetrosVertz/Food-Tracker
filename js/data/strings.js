@@ -1482,7 +1482,9 @@ Object.assign(S, {   // Attachments menu (handoff parts 05 / 06, owner notes I, 
   attPlain: ['Plain cable end. Nothing shifts, this is the baseline.', 'Σκέτη άκρη καλωδίου. Δεν αλλάζει τίποτα, είναι η βάση.'],
   attNote: ['Your choice is remembered for this exercise and shifts its recovery a little. Records and ranks stay as they are.', 'Η επιλογή σου μένει για αυτή την άσκηση και αλλάζει λίγο την αποκατάστασή της. Ρεκόρ και κατάταξη μένουν ίδια.'],
   att_none: ['No Attachment', 'Χωρίς Εξάρτημα'], att_rope: ['Rope', 'Σχοινί'], att_vbar: ['V-Bar', 'Λαβή V'], att_straight: ['Straight Bar', 'Ίσια Μπάρα'], att_ez: ['EZ Bar', 'Μπάρα EZ'],
-  att_lat: ['Lat Bar', 'Μπάρα Έλξεων'], att_single: ['Single Handle', 'Μονή Λαβή'], att_close: ['Close-Grip Handle', 'Στενή Λαβή'], att_ankle: ['Ankle Strap', 'Περιαστραγαλίδα'], att_wide: ['Wide Row Bar', 'Φαρδιά Μπάρα Κωπηλατικής'] });
+  att_lat: ['Lat Bar', 'Μπάρα Έλξεων'], att_single: ['Single Handle', 'Μονή Λαβή'], att_close: ['Close-Grip Handle', 'Στενή Λαβή'], att_ankle: ['Ankle Strap', 'Περιαστραγαλίδα'], att_wide: ['Wide Row Bar', 'Φαρδιά Μπάρα Κωπηλατικής'],
+  att_angl: ['Angled Bar, Wide', 'Λοξή Μπάρα, Φαρδιά'], att_angm: ['Angled Bar, Medium', 'Λοξή Μπάρα, Μεσαία'], att_angs: ['Angled Bar, Short', 'Λοξή Μπάρα, Κοντή'],
+  att_angc: ['Angled Handle', 'Λοξή Λαβή'], att_neut: ['Neutral-Grip Handle', 'Ουδέτερη Λαβή'] });
 Object.assign(S, {   // Form window: the tip for the attachment you picked (part 08; from docs/attachments-research.md)
   attCue_rope: ['Rope: split the ends apart at the end of each rep and keep your elbows still.', 'Σχοινί: άνοιξε τις άκρες στο τέλος κάθε επανάληψης και κράτα τους αγκώνες ακίνητους.'],
   attCue_vbar: ['V-Bar: palms facing each other, elbows close to your body; easier on the wrists.', 'Λαβή V: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά στο σώμα· πιο φιλικό για τους καρπούς.'],
@@ -1492,6 +1494,11 @@ Object.assign(S, {   // Form window: the tip for the attachment you picked (part
   attCue_single: ['Single Handle: one side at a time; keep your body square and do not twist.', 'Μονή Λαβή: μία πλευρά τη φορά· κράτα το σώμα ίσιο, χωρίς στρίψιμο.'],
   attCue_close: ['Close-Grip Handle: elbows close to your sides, pull to your belly; more lats.', 'Στενή Λαβή: αγκώνες κοντά στο σώμα, τράβα προς την κοιλιά· περισσότερος πλατύς ραχιαίος.'],
   attCue_ankle: ['Ankle Strap: strap above the ankle (or on the wrist for raises); move only from the hip.', 'Περιαστραγαλίδα: δέσε την πάνω από τον αστράγαλο (ή στον καρπό για ανυψώσεις)· κίνηση μόνο από το ισχίο.'],
+  attCue_angl: ['Angled Bar, Wide: the bent bar keeps your wrists straight; grip wide and pull your elbows down and back.', 'Λοξή Μπάρα, Φαρδιά: η λυγισμένη μπάρα κρατά τους καρπούς ίσιους· πιάσε φαρδιά και τράβα τους αγκώνες κάτω και πίσω.'],
+  attCue_angm: ['Angled Bar, Medium: a little narrower than the wide one; the angle is kind to wrists and elbows.', 'Λοξή Μπάρα, Μεσαία: λίγο πιο στενή από τη φαρδιά· η γωνία είναι ήπια για καρπούς και αγκώνες.'],
+  attCue_angs: ['Angled Bar, Short: hands closer together, elbows nearer your sides; more lats.', 'Λοξή Μπάρα, Κοντή: χέρια πιο κοντά, αγκώνες πιο κοντά στο σώμα· περισσότερος πλατύς ραχιαίος.'],
+  attCue_angc: ['Angled Handle: hands angled in, elbows by your sides, pull to your belly.', 'Λοξή Λαβή: χέρια γωνιασμένα προς τα μέσα, αγκώνες στα πλάγια, τράβα προς την κοιλιά.'],
+  attCue_neut: ['Neutral-Grip Handle: palms face each other, elbows close; easy on the wrists and shoulders.', 'Ουδέτερη Λαβή: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά· ήπια για καρπούς και ώμους.'],
   attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
 Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
   attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });
@@ -1603,4 +1610,5 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   chMacroPie: ['Macro Split Today', 'Κατανομή Μακροθρεπτικών Σήμερα'], chMacroPieN: ['Macro Split, Last {n} Days (Daily Average)', 'Κατανομή Μακροθρεπτικών, {n} Τελευταίες Μέρες (Μέσος Όρος)'],
   chFoodPie: ['Calories by Food Today', 'Θερμίδες ανά Τρόφιμο Σήμερα'], chFoodPieN: ['Calories by Food, Last {n} Days', 'Θερμίδες ανά Τρόφιμο, {n} Τελευταίες Μέρες'], chOther: ['Other', 'Άλλα'],
   coachExInfo: ['Exercise Info', 'Πληροφορίες Άσκησης'], coachWatchForm: ['Watch Form', 'Δες την Τεχνική'],
+  smUpdTpl: ['Save Changes To Workout', 'Αποθήκευση Αλλαγών Στην Προπόνηση'], tplUpdatedT: ['Updated “{n}” with your changes', 'Το «{n}» ενημερώθηκε με τις αλλαγές σου'],
 });

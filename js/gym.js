@@ -1272,7 +1272,7 @@ function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.va
   if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }
 
 // ---------- Attachments (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23) ----------
-// The menu: 10 tiles in a 2-column grid; tapping one opens a tall detail tile in the OPPOSITE column (tiles glide, transform only) with the name, a slowly
+// The menu: 15 tiles in a 2-column grid; tapping one opens a tall detail tile in the OPPOSITE column (tiles glide, transform only) with the name, a slowly
 // spinning model (the line icon until the Blender models arrive: ATT_MODELS lists the delivered ones), Main Muscle / Also Works labels for THIS exercise
 // (from the research table ATT_EX; never percentages) and Use This / Remove. The choice is saved per exercise (exGear[id].att, the last one used) and on the
 // workout's exercise entry (x.att). "No Attachment" is a real choice; Remove = not set. Never guessed from weights, reps or history.
@@ -1777,7 +1777,17 @@ function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : [
   return `<h3><span class="ric">${svgIcon('medal', 16, 2)}</span>${esc(t(L.length === 1 ? 'smRankUp1' : 'smRankUps'))}</h3><div class="smranks">${L.map(c =>
     `<div class="smrank tr-${TIERS[Math.floor(c.to / 3)]}"><b>${esc(exName(c.exId))}</b><span class="smrk">${c.from == null ? '' : `<span class="smold">${plate(c.from)}</span>${svgIcon('chevR', 14, 2.4)}`}${plate(c.to)}<small>${esc(tierName(c.to))}</small></span></div>`).join('')}</div>`; }
 let SM_SES = null;
-function showSummary(ses){
+// item 6: a workout that was started from a saved workout and changed on the way (other exercises, order, reps, rest, more sets) offers to save those changes back.
+// Returns the changed exercise list in the template's shape, or null when nothing differs (skipped sets never count as a change).
+function tplChangeOf(ses){
+  const tp = ses && ses.tplId && tpls.find(x => x.id === ses.tplId); if(!tp) return null;
+  const main = x => x.sets.filter(isMainSet).length, old = id => tp.exercises.find(e => e.exId === id);
+  const next = ses.exercises.map(x => { const o = old(x.exId);
+    return { ...(o || {}), exId: x.exId, sets: Math.max(o ? o.sets : 0, main(x)) || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}) }; });
+  const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null]));
+  return key(next) !== key(tp.exercises) ? next : null;
+}
+function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   $('smBody').innerHTML = `<h2>${t('smTitle')}</h2><p class="sub">${esc(ses.name)} · ${fmtDate(ses.start)}</p>
     <div class="statgrid"><div><b>${ses.mins}</b><small>${t('smDur')}</small></div><div><b>${ses.vol.toLocaleString()}</b><small>${t('smVol')}</small></div>
@@ -1787,6 +1797,7 @@ function showSummary(ses){
       : p.kind === 't' || p.kind === 'd' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t(p.kind === 't' ? 'prTLine' : 'prDLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.v)} ${p.kind === 't' ? 'min' : 'km'}</b></li>` : p.kind === 'w' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t('prWLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.w)} kg × ${p.r}</b></li>` : `<li>${esc(exName(p.exId))}: <b>${fmt(p.w)} × ${p.r}</b></li>`).join('')}</ul>` : `<p class="hint">${t('smNoPR')}</p>`}
     ${tg && post ? `<div class="alert green" style="cursor:default">${t('smFood', { t: fmtClock(fromMin(post.b + 1)), c: Math.round(post.c) })}</div>` : ''}
     ${!ses.tplId && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}
+    ${fresh && tplChangeOf(ses) ? `<button type="button" class="btn smtpl" data-smtplupd>${svgIcon('check', 16, 2.4)} ${t('smUpdTpl')}</button>` : ''}
     ${sessions.some(s => s.id === ses.id) ? `<button type="button" class="btn smtpl" data-smedit>${svgIcon('edit', 16, 2.2)} ${t('heEdit')}</button>` : ''}`;
   SM_SES = ses;
   if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment
