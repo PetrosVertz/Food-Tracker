@@ -155,7 +155,7 @@ header .left h1,header>h1{position:absolute;left:0;right:0;top:0;bottom:0;margin
 .card,.exc,.tpcard,.macrocard,.prog{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.18)!important}
 h1,h2{letter-spacing:-.3px;font-weight:750} h3{letter-spacing:-.1px}
 .kcnum,.pct,.kcal,.mrow b,.wthead b,.mxrow b{font-variant-numeric:tabular-nums}
-.btn{border-radius:14px;transition:transform .14s var(--ease-out,cubic-bezier(.22,1,.36,1)),background-color .18s,box-shadow .18s}
+.btn{border-radius:14px;transition:transform .14s cubic-bezier(.3,1.4,.6,1),background-color .18s,box-shadow .18s}
 .overlay.open .sheet{animation-duration:.34s!important;animation-timing-function:cubic-bezier(.16,1,.3,1)!important}
 .sheet{box-shadow:0 -4px 16px rgba(0,0,0,.28)}   /* 0.7.9.2: a small shadow is cheap to carry while a window slides */
 input,textarea,select{transition:border-color .18s,box-shadow .18s}
@@ -262,7 +262,7 @@ html.pwa .aibub{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(10px, env(sa
 /* dragging (ai.js drag()): follows the finger, snaps to the nearest side; over the trash it glows red and the eyes turn to X's */
 .aibub{touch-action:none;-webkit-user-select:none;user-select:none}
 button.aibub.aibub:active{opacity:1;transform:none}   /* no press-dim or press-shrink on a bubble you are about to drag (no jump when you let go) */   /* 0.7.9.1: moves only by transform (ui.js dragger / springTo), never by left/top transitions */
-.aibub.drag .rcore{transform:scale(1.08);box-shadow:0 16px 40px rgba(0,0,0,.55)} .aibub .rcore{transition:transform .2s var(--ease-out,cubic-bezier(.22,1,.36,1)),box-shadow .2s}
+.aibub.drag .rcore{transform:scale(1.08);box-shadow:0 16px 40px rgba(0,0,0,.55)} .aibub .rcore{transition:transform .15s,box-shadow .15s}
 .aibub.kill .robot .rft,.aibub.kill .robot .rfi,.aibub.kill .robot .rfi0{display:none} .aibub.kill .robot .rfx{display:inline} .aibub.kill .robot .rtilt{animation:none}
 .aibub.kill .rglow{animation:none;background:rgba(255,77,77,.85)} .aibub.kill .rcore{box-shadow:0 0 0 2px #ff4d4d,0 0 26px 8px rgba(255,77,77,.55)}
 .aibub.gone{pointer-events:none}
