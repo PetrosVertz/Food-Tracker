@@ -1512,6 +1512,11 @@ body.pillsunk .rail{transform:translateX(-50%) translateY(8px) scale(.78);transi
 .toast.show,html.pwa .toast.show{transform:translateX(-50%) translateY(0)!important;opacity:1}
 .toast:not(.show){transition:transform .38s cubic-bezier(.5,0,.75,0),opacity .3s .1s!important}
 @media (prefers-reduced-motion: reduce){ .toast,html.pwa .toast,.toast:not(.show){transform:translateX(-50%)!important;transition:opacity .2s!important} }
+/* a message with an Undo pill (remove / delete): drops in slowly, lifts away slowly, and the Undo is a small pill on the right */
+.toast.slow{transition:transform 1s cubic-bezier(.22,1,.36,1),opacity .9s ease!important}
+.toast.slow:not(.show){transition:transform 1.2s cubic-bezier(.4,0,.6,1),opacity 1.2s ease!important}
+@media (prefers-reduced-motion: reduce){ .toast.slow,.toast.slow:not(.show){transition:opacity .8s ease!important} }
+.toast.slow #toastAct{margin-left:auto;padding:5px 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.2px;color:var(--t-toast-act,#3d6b00);background:color-mix(in srgb,var(--t-toast-act,#3d6b00) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-toast-act,#3d6b00) 45%,transparent)}
 
 /* the Workout / Resume pill on the Gym Day / Rest Day line: smaller, hugging its word */
 #dBlocks .gdline .gymstartbtn{height:28px;padding:0 12px;font-size:13px;line-height:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;letter-spacing:0}

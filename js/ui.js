@@ -229,8 +229,9 @@ function toast(msg, actLabel, act, kind){
   $('toastMsg').textContent = msg; const b = $('toastAct');
   if(actLabel){ b.textContent = actLabel; b.classList.remove('hide'); b.onclick = () => { $('toast').classList.remove('show'); act(); }; }
   else { b.classList.add('hide'); b.onclick = null; }
-  $('toast').classList.add('show'); clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), actLabel ? 7000 : 4200);
+  // a message with an Undo pill (every remove / delete) comes in and goes out slowly and stays longer, so there is time to change your mind
+  $('toast').classList.toggle('slow', !!actLabel); $('toast').classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), actLabel ? 9000 : 4200);
 }
 
 // Swipe the pop-up up (towards the top edge) to send it away at once. Uses the shared drag helper: follows the finger 1:1 with transform only, springs on release.

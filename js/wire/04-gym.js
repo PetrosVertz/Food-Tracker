@@ -566,4 +566,4 @@ $('sesBody').addEventListener('click', e => { const u = e.target.closest('[data-
   if(n){ x.attNo = 1; saveG('act'); renderSession(); return; }
   ATTM = { xi, id: x.exId, open: null }; attChoose(u.dataset.attsug); });
 // a muscle the coach marked: "Mark As Healed" removes the mark (the map goes back to the usual recovery colours)
-$('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared')); renderRecovery(); });
+$('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }); renderRecovery(); });

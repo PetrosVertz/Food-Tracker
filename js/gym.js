@@ -1332,7 +1332,7 @@ function drawAttach(animate){ if(!ATTM) return; const x = active && active.exerc
     if(b && (Math.abs(b.left - r.left) > 1 || Math.abs(b.top - r.top) > 1)) e.animate([{ transform: `translate(${b.left - r.left}px,${b.top - r.top}px)` }, { transform: 'translate(0,0)' }], { duration: 360, easing: E }); }); }
 // Use This / Remove: saved for this exercise (the last one used) and on this workout's entry; Remove returns both to "not set"
 function attChoose(k){ if(!ATTM || !active) return; const x = active.exercises[ATTM.xi]; if(!x) return;
-  if(x.att === k){ delete x.att; gearSave(ATTM.id, { att: null }); toast(t('attCleared')); }
+  if(x.att === k){ delete x.att; const mid = ATTM.id; gearSave(mid, { att: null }); toast(t('attCleared'), t('undo'), () => { if(!active || !active.exercises.includes(x)) return; x.att = k; gearSave(mid, { att: k }); saveG('act'); renderSession(); }); }
   else { x.att = k; gearSave(ATTM.id, { att: k }); toast(t('attSaved', { n: attName(k) })); }
   Phone.haptic(); saveG('act'); ATTM.open = null; drawAttach(true); renderSession(); }
 
