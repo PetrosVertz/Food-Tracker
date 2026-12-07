@@ -228,11 +228,11 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkseg>button:active{transform:none;opacity:1}
 .pkseg>button.on{color:var(--pk-ink)}
 /* the progressive filter strip */
-.pkfil{position:relative;z-index:5;isolation:isolate;padding:6px calc(15px + var(--pkx)) 5px;background:var(--pk-bg);transition:padding .22s}
+.pkfil{position:relative;z-index:5;isolation:isolate;padding:6px calc(15px + var(--pkx)) 5px;background:var(--pk-bg);transition:padding .3s var(--ease-out)}
 .pkfil::after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:-24px;height:27px;pointer-events:none;
   background:linear-gradient(to bottom,var(--pk-bg) 0%,color-mix(in srgb,var(--pk-bg) 62%,transparent) 38%,color-mix(in srgb,var(--pk-bg) 22%,transparent) 75%,transparent 100%)}
-.pkstage{max-height:116px;opacity:1;transform:translateY(0);overflow:hidden;transition:max-height .24s ease,opacity .2s ease,transform .25s,margin .25s}
-.pkfil.compact .pkstage{max-height:0;opacity:0;transform:translateY(-8px);pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%)}
+.pkstage{max-height:116px;opacity:1;transform:translate3d(0,0,0);overflow:hidden;contain:layout paint;transition:max-height .34s var(--ease-out),opacity .22s ease-out,transform .3s var(--ease-out),margin .3s var(--ease-out)}
+.pkfil.compact .pkstage{max-height:0;opacity:0;transform:translate3d(0,-8px,0);transition-timing-function:cubic-bezier(.4,0,.2,1),ease-in,cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1);pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%)}
 .pkstt{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:22px;margin:3px 0 7px}
 .pkstt.hide{display:none}
 .pkstt strong{font-size:12px;font-weight:850;letter-spacing:-.1px;color:var(--pk-text)}
@@ -259,7 +259,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkdot{display:block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 2px color-mix(in srgb,var(--dc) 17%,transparent);transition:box-shadow .18s,background .18s}
 #ovExPick .pkpill.mus.sel .pkdot,#ovExPick .pkpill.head.sel .pkdot{box-shadow:0 0 0 1.5px var(--sink),0 0 0 3px color-mix(in srgb,var(--sink) 24%,transparent)}
 .pkpi{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px} .pkpi svg{display:block;width:16px;height:16px;overflow:visible}
-.pkskip{max-height:0;margin:0;padding:0;overflow:hidden;opacity:0;transform:translateY(-4px);font-size:10px;color:var(--pk-muted);transition:max-height .22s cubic-bezier(.2,.8,.2,1),opacity .16s,transform .2s,padding .2s}
+.pkskip{max-height:0;margin:0;padding:0;overflow:hidden;opacity:0;transform:translate3d(0,-4px,0);font-size:10px;color:var(--pk-muted);transition:max-height .3s var(--ease-out),opacity .2s,transform .3s var(--ease-out),padding .3s var(--ease-out)}
 .pkskip.on{max-height:24px;opacity:1;padding:5px 0 0;transform:translateY(0)}
 .pkfh{display:flex;align-items:center;justify-content:center;padding:7px 0 0;text-align:center}
 .pkft{padding:1px 0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:1.1px;color:var(--pk-muted)}
@@ -269,16 +269,17 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkdotsep{flex:none;padding:0 5px;font-size:12px;color:var(--pk-deco)}
 .pkfold{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:hidden}
 .pkrow.folding{visibility:hidden}
-.pkstage.entering .pkrow{animation:pkPillsIn .24s cubic-bezier(.2,.85,.2,1) both}
-.pkstage.entering .pkstt{animation:pkTitleIn .2s cubic-bezier(.2,.8,.2,1) both}
+.pkfold>.pkpill{will-change:transform,opacity;backface-visibility:hidden;-webkit-font-smoothing:antialiased}
+.pkstage.entering .pkrow{animation:pkPillsIn .3s var(--ease-out) both}
+.pkstage.entering .pkstt{animation:pkTitleIn .26s var(--ease-out) both}
 .pkstage.entering .pkskip{animation:pkTitleIn .21s .02s ease-out both}
-.pkstage.revealing .pkrow{transform-origin:center center;animation:pkReveal .36s cubic-bezier(.2,.8,.2,1) both}
+.pkstage.revealing .pkrow{animation:pkReveal .34s var(--ease-out) both}
 .pkstage.revealing .pkstt{animation:pkTitleIn .27s .07s ease-out both}
 .pkfil.updated .pkpath{animation:pkPathIn .34s ease-out both}
-@keyframes pkPillsIn{0%{opacity:0;transform:translateY(-10px) scale(.92);clip-path:inset(0 48% 0 48% round 99px)}65%{opacity:1;transform:translateY(1px) scale(1.012);clip-path:inset(0 0 0 0 round 99px)}100%{opacity:1;transform:translateY(0) scale(1);clip-path:inset(0 0 0 0 round 0)}}
-@keyframes pkReveal{0%{clip-path:inset(0 45% 0 45% round 40px);transform:scaleX(.86);opacity:.35}70%{clip-path:inset(0 0 0 0 round 24px);transform:scaleX(1.012);opacity:1}100%{clip-path:inset(0 0 0 0 round 0);transform:scaleX(1);opacity:1}}
-@keyframes pkTitleIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pkPathIn{from{opacity:.25;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pkPillsIn{0%{opacity:0;transform:translate3d(0,-8px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkReveal{0%{opacity:0;transform:translate3d(0,-8px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkTitleIn{from{opacity:0;transform:translate3d(0,-5px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkPathIn{from{opacity:.25;transform:translate3d(0,-4px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 /* the cards */
 #ovExPick #pkBody{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px calc(13px + var(--pkx)) 112px}
 .pkrtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:center;column-gap:8px;margin:0 2px 11px}

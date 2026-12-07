@@ -199,9 +199,9 @@ async function pkPickPill(st, v, btn){
     const c = p.cloneNode(true), me = p === btn; c.removeAttribute('data-c'); c.removeAttribute('data-v'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; if(me) c.classList.add('sel');
     Object.assign(c.style, { position: 'absolute', left: (r.left - P.left) + 'px', top: (r.top - P.top) + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', zIndex: me ? '2' : '1' });
     layer.appendChild(c); const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-    const k = me ? [{ offset: 0, transform: 'translate(0,0) scale(1)', opacity: 1 }, { offset: .66, transform: 'translate(0,0) scale(1.08)', opacity: 1 }, { offset: 1, transform: 'translate(0,-3px) scale(.83)', opacity: 0 }]
-      : [{ offset: 0, transform: 'translate(0,0) scale(1)', opacity: 1 }, { offset: .7, transform: `translate(${dx * .88}px,${dy * .88}px) scale(.65)`, opacity: .7 }, { offset: 1, transform: `translate(${dx}px,${dy}px) scale(.24)`, opacity: 0 }];
-    anims.push(c.animate(k, { duration: 250, easing: 'cubic-bezier(.22,.85,.22,1)', fill: 'forwards' }).finished.catch(() => {})); });
+    const k = me ? [{ offset: 0, transform: 'translate(0,0) scale(1)', opacity: 1 }, { offset: .6, transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }, { offset: 1, transform: 'translate3d(0,-4px,0) scale(1)', opacity: 0 }]
+      : [{ offset: 0, transform: 'translate(0,0) scale(1)', opacity: 1 }, { offset: .6, transform: `translate3d(${dx * .8}px,${dy * .8}px,0) scale(.7)`, opacity: .5 }, { offset: 1, transform: `translate3d(${dx}px,${dy}px,0) scale(.4)`, opacity: 0 }];
+    anims.push(c.animate(k, { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }).finished.catch(() => {})); });
   row.classList.add('folding');
   try{ await new Promise(r => setTimeout(r, 150)); if(n !== PK_ANIM.n) return; pkChoose(st, v); pkEnter(); await Promise.all(anims); }
   finally{ if(n === PK_ANIM.n){ layer.remove(); PK_ANIM.layer = null; row.classList.remove('folding'); PK_ANIM.on = false; } }
