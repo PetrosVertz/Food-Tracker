@@ -2292,7 +2292,7 @@ function gcActive(){
   return `Workout running now: ${active.name || active.type || 'workout'}, ${Math.round(sesMs() / 60000)} min in. Exercises so far: ${active.exercises.map(x => {
     const d = x.sets.filter(z => z.done && isMainSet(z)); return `${gcEx(x.exId)} (${d.length}/${x.sets.filter(isMainSet).length} sets done${d.length ? `, last ${d[d.length - 1].w}kg x ${d[d.length - 1].r}` : ''})`; }).join(', ') || 'none yet'}.`;
 }
-const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment) {"name": the machine\'s usual name, "exercise": the exact English name from the exercise list that this machine is used for (the main one), or null, "how": one or two sentences on how the machine works (what moves, what to adjust), "steps": 3 to 5 short steps to do the exercise, "mistakes": 2 to 4 short common mistakes}';
+const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment) {"name": the machine\'s usual name, "exercise": the exact English name from the exercise list that this machine is used for (the main one), or null, "custom": null, or ONLY when "exercise" is null because no exercise in the list fits this machine: {"name": the exercise done on it, short, "muscles": 1 to 3 of chest, back, shoulders, biceps, triceps, forearms, core, quads, hamstrings, glutes, adductors, abductors, calves (the main one first), "equipment": "machine" | "cable" | "barbell" | "dumbbell" | "bodyweight" | "kettlebell" | "band", "each_side": true when one side is trained at a time} (the app only offers it; the athlete decides), "how": one or two sentences on how the machine works (what moves, what to adjust), "steps": 3 to 5 short steps to do the exercise, "mistakes": 2 to 4 short common mistakes}';
 // Gym Coach intelligence: a proposed change to the running workout is data, never an action. The app checks it (GymIntel.proposal: the exercise
 // must be in this workout, numbers in range, a swap must exist in the library) and shows it as a card; only Apply changes the workout (with Undo).
 const GC_CHANGE = '"change": null, or (only when you propose one concrete change to the running workout, or they clearly tell you to make one: then exactly that change; if they agree to something you proposed earlier, propose it again here so they can apply it) {"type": "weight"|"reps"|"range"|"sets"|"swap"|"add", "exercise": the English name of an exercise in this workout (not for add), "w": kg for the sets still to do (weight), "r": reps for the sets still to do (reps), "reps": the new rep range like "6-8" (range), "n": total working sets (sets), "to": English name of the new exercise (swap, add), "why": a few words}. Never say in "reply" that a change is done: the app checks it, makes it and shows the result. Only sets still to do can change; finished sets and past workouts never';
@@ -2354,13 +2354,32 @@ function gcWeight(exId){
   if(s.w) return t('gcWEst', { w: fmt(s.w), r: s.r });
   return t('gcWNone');
 }
+// item 9: a machine that is not in the app: the coach may offer ONE custom exercise for it. Checked here with the creator's own rules (cxRecord); null when anything is missing.
+function gcMachineSpec(m){
+  const c = m && m.custom; if(!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const spec = { name: cxClean(String(c.name || m.name || '')), mus: (Array.isArray(c.muscles) ? c.muscles : []).map(String).slice(0, 3), heads: [], e: String(c.equipment || ''), uni: c.each_side === true };
+  return spec.name && cxRecord(spec, 'x') ? spec : null;
+}
+// Add / Add To Workout / Discard: nothing is created before a tap; Undo takes the new exercise away again (only while no workout uses it)
+function gcMachineOffer(card, ch, spec, toWorkout){
+  if(card.done) return; const r = cxAdopt(exCustom, spec, () => 'c_' + uid()); if(!r) return; if(r.added) saveG('custom');
+  let add = null; if(toWorkout && active){ addToSession(r.id); add = active.exercises[active.exercises.length - 1]; }
+  const nm = exName(exById(r.id)); Phone.haptic();
+  ch.update(card, { done: t(toWorkout && active ? 'gcAddedWk' : 'gcMachSaved', { n: nm }), undo(){
+    if(add && active){ const i = active.exercises.indexOf(add); if(i > -1){ active.exercises.splice(i, 1); if(active.cur >= active.exercises.length) active.cur = null; saveG('act'); renderSession(); } }
+    const used = sessions.some(s => (s.exercises || []).some(e => e.exId === r.id)) || tpls.some(tp => (tp.exercises || []).some(e => e.exId === r.id)) || (active && active.exercises.some(e => e.exId === r.id));
+    if(r.added && !used){ const i = exCustom.findIndex(c => c.id === r.id); if(i > -1){ exCustom.splice(i, 1); saveG('custom'); } } } });
+}
 function gcMachineCard(m){
-  const x = exByName(m.exercise), steps = gcList(m.steps, 6), errs = gcList(m.mistakes, 5), w = x ? gcWeight(x.id) : '';
-  const acts = x ? [
+  const x = exByName(m.exercise), steps = gcList(m.steps, 6), errs = gcList(m.mistakes, 5), w = x ? gcWeight(x.id) : '', cs = !x ? gcMachineSpec(m) : null;
+  const acts = cs ? [
+    { label: t('gcMachAdd'), primary: !active, run(card, ch){ gcMachineOffer(card, ch, cs, false); } },
+    ...(active ? [{ label: t('gcAddWk'), primary: true, run(card, ch){ gcMachineOffer(card, ch, cs, true); } }] : []),
+    { label: t('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('actDiscarded') }); } } ] : x ? [
     ...(active ? [{ label: t('gcAddWk'), primary: true, run(card, ch){ addToSession(x.id); const add = active.exercises[active.exercises.length - 1];
       ch.update(card, { done: t('gcAddedWk', { n: exName(x) }), undo(){ const i = active ? active.exercises.indexOf(add) : -1; if(i > -1){ active.exercises.splice(i, 1); if(active.cur >= active.exercises.length) active.cur = null; saveG('act'); renderSession(); } } }); } }] : []),
     { label: t('formPill'), run(){ openDemo(x.id); } } ] : [];
-  return { title: String(m.name || (x && exName(x)) || '').trim().slice(0, 60), sub: x ? `${exName(x)} · ${EL(x.e)}` : '',
+  return { title: String(m.name || (x && exName(x)) || (cs && cs.name) || '').trim().slice(0, 60), sub: x ? `${exName(x)} · ${EL(x.e)}` : cs ? `${t('gcMachNew')} · ${cs.name} · ${EL(cs.e)}` : '',
     body: `${m.how ? `<p class="gchow">${esc(String(m.how).slice(0, 300))}</p>` : ''}
       ${steps.length ? `<div class="gcblk"><b class="fph">${svgIcon('check', 16, 2.4)}${t('howTo')}</b><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
       ${errs.length ? `<div class="gcblk"><b class="fph warn">${svgIcon('warn', 16, 2.2)}${t('mistakesT')}</b><ul class="fpx">${errs.map(s => `<li><span class="xred">${svgIcon('x', 14, 2.6)}</span>${esc(s)}</li>`).join('')}</ul></div>` : ''}
