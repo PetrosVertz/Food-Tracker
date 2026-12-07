@@ -298,11 +298,16 @@ function listReveal(list, row){ if(!list) return; const card = list.closest('.ex
   if(top < v0) sc.scrollTop = top - top0; else if(bot > v1) sc.scrollTop += Math.min(bot - v1, top - v0); }
 // bring an exercise (or the Add page) to where it rests
 function showCard(el, smooth){ if(!el) return; el.scrollIntoView({ behavior: smooth === false ? 'auto' : 'smooth', block: el.matches('.exc:not(.tall)') ? 'center' : 'start' }); }
-// at rest only the card you are on (and the bottom of the one above) shows; the cards below fade in while you swipe (opacity only).
+// at rest only the card you are on shows (owner 2026-12-07: not even the bottom of the one above); its neighbours fade in while you swipe (opacity only),
+// and the ones further away stay hidden even then, so the card after the next never shows behind a snap (.far).
 // The tip above the bottom card says Swipe For Next when there is another exercise below, else Swipe To Add.
 function markPages(){ const body = $('sesBody'); if(!body) return; const r = body.getBoundingClientRect(), line = r.bottom - DOCKGAP - 24, cards = [...body.querySelectorAll(':scope>.exc')];
-  let cur = 0; cards.forEach((c, i) => { if(c.getBoundingClientRect().top <= line) cur = i; });   // the card you are on = the lowest one that has come up past the line near the bottom
-  cards.forEach((c, i) => c.classList.toggle('after', i > cur));
+  // the card you are on = the one filling most of the resting area (between the top gap and the timer); the next card's top peeking under the timer
+  // no longer counts. Past the last card (the Add page) nothing fills it: then the lowest one that has come up past the line near the bottom.
+  const a0 = r.top + CARDTOP, a1 = r.bottom - DOCKGAP; let cur = 0, best = 0;
+  cards.forEach((c, i) => { const b = c.getBoundingClientRect(), o = Math.min(b.bottom, a1) - Math.max(b.top, a0); if(o > best + 1){ best = o; cur = i; } });
+  if(best < 48) cards.forEach((c, i) => { if(c.getBoundingClientRect().top <= line) cur = i; });
+  cards.forEach((c, i) => { c.classList.toggle('after', i > cur); c.classList.toggle('before', i < cur); c.classList.toggle('far', Math.abs(i - cur) > 1); });
   const tip = $('sesTip').querySelector('span'), k = cur < cards.length - 1 ? 'swipeNext' : 'swipeAdd'; if(tip.dataset.t !== k){ tip.dataset.t = k; tip.textContent = t(k); }
   // where you are: one small dot per exercise in the bottom card (the one you're on is a longer accent pill, finished ones green); 13 or more = "3 / 14"
   const dots = $('sesDots'), n = cards.length, ex = active ? active.exercises : [];
