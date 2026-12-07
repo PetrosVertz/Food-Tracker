@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Attachments (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23): icon only on cable exercises; 10 tiles; a tile opens a detail tile in the other column with
+// Attachments (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23): icon only on cable exercises; 15 tiles; a tile opens a detail tile in the other column with
 // Main Muscle / Also Works for THIS exercise (no percentages); Use This saves it for the exercise and the workout entry, the card meta reads "... · Cable · Wide Row Bar";
 // Remove = not set; the next workout starts from the remembered attachment; the saved workout keeps att; never guessed.   Run: node tools/attach-e2e.js [--shots DIR]
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -24,7 +24,7 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   ok(await p.evaluate(() => !active.exercises.some(x => x.att)), 'nothing chosen: no attachment on any exercise (never guessed)');
   await p.click('#sesBody .exc[data-x="0"] [data-attopen]'); await sleep(400);
   let v = await p.evaluate(() => ({ n: document.querySelectorAll('#attGrid .atttile').length, cur: document.querySelector('#attHead .attcur').textContent }));
-  ok(v.n === 10 && /Nothing picked yet/.test(v.cur), `10 tiles; the name card says "${v.cur}"`);
+  ok(v.n === 15 && /Nothing picked yet/.test(v.cur), `15 tiles; the name card says "${v.cur}"`);
   await p.click('#attGrid [data-att="wide"]'); await sleep(450);
   v = await p.evaluate(() => { const d = document.querySelector('#attGrid .attdet'), t = document.querySelector('#attGrid [data-att="wide"]'); return { det: !!d, main: d && d.querySelector('.attchip.pri').textContent, pct: d && /%/.test(d.textContent),
     opp: d && t && (getComputedStyle(d).gridColumnStart !== getComputedStyle(t).gridColumnStart) }; });

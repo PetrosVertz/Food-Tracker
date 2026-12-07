@@ -26,7 +26,18 @@ function dayStatus(d){
 function dayPillHtml(d){ const s = dayStatus(d), tm = s.type === 'gym' && toMin(s.time) !== null ? fmtClock(s.time) : '';
   return `<span class="daypill">${t(s.type === 'gym' ? 'gymDay' : 'restDay')}${tm ? `<span class="dpsub"><span class="dpsep"> · </span>${esc(tm)}</span>` : ''}</span>`; }
 
-function targetFor(d){ if(!targets) return null; const di = dayInfo(d); return targets[di.type === 'gym' ? 'gym' : 'rest'] || null; }
+// Targets keep their history: `targets.hist` = [{ before: 'YYYY-MM-DD', goal, gym, rest, fib }], each step = the numbers that were in force for days BEFORE that date.
+// So switching Recomp → Cut changes today and later only; older days keep what they had. No new saved key (it lives inside `targets`, so backups carry it).
+function targetsOn(d){ if(!targets) return null; const h = (targets.hist || []).filter(x => x && x.before > d).sort((a, b) => (a.before < b.before ? -1 : 1))[0]; return h || targets; }
+// call with the old and the new targets object right before saving the new one: returns the new one with the old numbers added as a history step
+function targetsStamp(oldT, newT){
+  const snap = x => JSON.stringify([x.goal || '', x.gym || null, x.rest || null, x.fib || null]);
+  const hist = Array.isArray(oldT && oldT.hist) ? oldT.hist.filter(x => x && x.before) : [], today = todayKey();
+  if(oldT && oldT.gym && oldT.rest && snap(oldT) !== snap(newT) && !hist.some(x => x.before === today)) hist.push({ before: today, goal: oldT.goal, gym: oldT.gym, rest: oldT.rest, fib: oldT.fib || null });
+  if(hist.length) newT.hist = hist.slice(-60); else delete newT.hist;
+  return newT;
+}
+function targetFor(d){ const tg = targetsOn(d); if(!tg) return null; const di = dayInfo(d); return tg[di.type === 'gym' ? 'gym' : 'rest'] || null; }
 
 // carb windows around the workout (minutes since midnight)
 function carbWindows(d){
@@ -833,7 +844,7 @@ Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edit
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
-  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
+  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.at ? '[' + new Date(x.at).toTimeString().slice(0, 5) + '] ' : ''}${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
   const p = logQPrev && FC[logQPrev.id] ? logQPrev : null;
   if(p && p.items.length) out.push(`List on screen (${p.state === 'logged' ? 'added' : 'not added yet'}): ` + p.items.map(it => { const r = it.st ? lwCalc(it.st) : null; return `${it.st ? it.st.info.name : it.name}${r ? ` ${Math.round(r.g)} g ${r.kcal} kcal` : ' (not found)'}`; }).join('; '));
   return out.join('\n');

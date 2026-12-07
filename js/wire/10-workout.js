@@ -85,6 +85,8 @@ $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesB
   if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
 $('smBody').addEventListener('click', e => { if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
+  const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
+    if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name })); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Refinement Patch 10 (#25): Edit Past Workout. Every tap changes only the draft copy (HE.d); Save commits it, Cancel / closing drops it.
 $('heList').addEventListener('input', e => { const f = e.target.closest('[data-hf]'); if(!f || !HE) return; const c = f.closest('[data-x]'), r = f.closest('[data-s]'); if(!c || !r) return;

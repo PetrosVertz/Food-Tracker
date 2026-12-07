@@ -144,7 +144,7 @@ function renderFridge(){
   const all = liveItems();
   if(!all.length){ $('fList').innerHTML = `<div class="empty">${t('emptyFridge')}</div>`; return; }
   const groups = new Map();
-  all.filter(x => loc === 'all' || x.it.loc === loc).filter(x => !q || norm(x.info.name).includes(q))
+  all.filter(x => loc === 'all' || x.it.loc === loc).filter(x => !q || Search.filter([x], $('fSearch').value, y => [y.info.name, y.info.brand]).length)
     .forEach(x => { const k = shopFKey(x.it); if(!groups.has(k)) groups.set(k, { key: k, info: x.info, list: [] }); groups.get(k).list.push(x.it); });
   const rows = [...groups.values()].sort((a, b) => norm(bareName(a.info.name)).localeCompare(norm(bareName(b.info.name))) || a.key.localeCompare(b.key));
   if(!rows.length){ $('fList').innerHTML = `<div class="empty">${t('nothingHere')}</div>`; return; }

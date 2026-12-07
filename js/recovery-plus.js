@@ -253,6 +253,10 @@ const RecoveryCore = (() => {
   // Rules: logged food is a LOWER BOUND; a day with nothing logged is unknown (not zero); today is incomplete until confirmed; deficiency or
   // energy-relation calls use only confirmed-complete days in the last 7, since the goal was last changed.
   const GOALS = { bulk: 'bulk', gain: 'bulk', recomp: 'recomp', cut: 'cut', lose: 'cut', maintain: 'maintain' };
+  // D13: a past day with at least 3 foods and 60% of that day's calorie target (1,200 kcal when there is no target) counts as a finished day by itself, so logging
+  // every day is enough. Today never does (it may still grow), and a thin day stays unknown, never "under-eating". An explicit foodDone mark still wins.
+  function foodDayDone(e, tgK, isToday){ if(!e) return false; if(e.complete) return true; if(isToday) return false;
+    return (+e.n || 0) >= 3 && (+e.kcal || 0) >= (isNum(tgK) && tgK > 0 ? .6 * tgK : 1200); }
   function evaluateNutritionSupport(o){
     const now = isNum(o.now) ? o.now : Date.now(), goal = GOALS[o.goal] || 'unknown';
     const out = { evaluatedAt: now, status: 'unknown', confidence: 'unknown', reasonCodes: [], protein: { status: 'unknown', eligibleDays: 0 },
@@ -388,7 +392,7 @@ const RecoveryCore = (() => {
     return s;
   }
   return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, calibrate, trainingRecovery, stateAt, acuteFatigue,
-    applyReports, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
+    applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
 // ================================================================ app adapter (reads the app's globals; nothing here writes saved data)
@@ -419,7 +423,9 @@ const RecoveryPlus = (() => {
     const out = {}, L = typeof dayLog !== 'undefined' ? dayLog : {}, D = typeof days !== 'undefined' ? days : {};
     for(let i = 0; i <= 8; i++){ const d = addDays(today, -i), es = Array.isArray(L[d]) ? L[d] : [];
       out[d] = { n: es.length, kcal: es.reduce((a, e) => a + (+e.kcal || 0), 0), p: es.reduce((a, e) => a + (+e.p || 0), 0), c: es.reduce((a, e) => a + (+e.c || 0), 0),
-        complete: !!(D[d] && D[d].foodDone) }; }   // days[d].foodDone: an explicit "finished logging" mark, only if the app ever records one
+        complete: !!(D[d] && D[d].foodDone) };
+      let tk = null; try{ const x = typeof targetFor === 'function' ? targetFor(d) : null; tk = x ? +x.k : null; }catch(e){}
+      out[d].complete = C.foodDayDone(out[d], tk, d === today); }   // an explicit days[d].foodDone mark still wins; otherwise a full-looking past day counts (D13)
     return out;
   }
   function demand(now, next){

@@ -130,6 +130,16 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const N = (days, goal, extra) => C.evaluateNutritionSupport({ days, today, targetFor: tf, goal, bodyKg: 80, now: NOW, ...(extra || {}) });
   const back = (i) => { const x = new Date(today + 'T12:00:00'); x.setDate(x.getDate() - i); return x.toISOString().slice(0, 10); };
   const full = (kcal, p, k = 5) => Object.fromEntries(Array.from({ length: k }, (_, i) => [back(i + 1), { n: 4, kcal, p, c: 250, complete: true }]));
+  // D13 (owner: "logging food daily isn't taken into account"): a PAST day counts as finished by itself when it clearly looks like a full day; today never does
+  { const fd = C.foodDayDone; ok(typeof fd === 'function', 'foodDayDone exists');
+    if(typeof fd === 'function'){
+      ok(fd({ n: 4, kcal: 2400 }, 2500, false) === true, 'past day, 4 foods, 96% of target: finished');
+      ok(fd({ n: 4, kcal: 1000 }, 2500, false) === false, 'past day at 40% of target: NOT finished (could be a partial log)');
+      ok(fd({ n: 2, kcal: 2400 }, 2500, false) === false, 'past day with only 2 foods: not finished');
+      ok(fd({ n: 5, kcal: 2400 }, 2500, true) === false, 'today is never finished by itself');
+      ok(fd({ n: 4, kcal: 1500 }, null, false) === true && fd({ n: 4, kcal: 600 }, null, false) === false, 'no target: 1,200 kcal and 3 foods is the floor');
+      ok(fd({ n: 1, kcal: 100, complete: true }, 2500, false) === true, 'an explicit finished mark (foodDone) still wins');
+    } }
   const r0 = N({}, 'bulk'); ok(r0.status === 'unknown' && r0.reasonCodes.includes('no_food_logged'), '10 days no food: unknown, not "low"');
   const r1 = N({ [today]: { n: 1, kcal: 700, p: 40, c: 60 } }, 'bulk'); ok(r1.energy.observation === 'unknown' && r1.status === 'unknown', 'one 700 kcal meal today: unknown, not a deficit');
   const r2 = N({ [today]: { n: 2, kcal: 900, p: 160, c: 60 } }, 'bulk'); ok(r2.reasonCodes.includes('protein_today_recorded_adequate') && r2.energy.observation === 'unknown', 'partial day with protein over target: protein OK, calories unknown');

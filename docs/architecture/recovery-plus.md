@@ -29,7 +29,7 @@ No sleep source exists in the app today, so the result is "unknown" and nothing 
 
 ## Food and goal context (`evaluateNutritionSupport`)
 - Logged food is a **lower bound**. Nothing logged = unknown. Today is incomplete until marked finished.
-- Calorie comparisons and protein **gaps** only use days marked finished (`days[d].foodDone`). The app has no such mark yet (decision below), so in practice these stay unknown and RECOVERY+ says so. Protein **adequacy** can be shown from logged amounts alone (lower bound).
+- Calorie comparisons and protein **gaps** only use days marked finished (`days[d].foodDone`). The app has no such button; instead a past day counts as finished by itself when it has at least 3 foods and 60% of that day's target (D13, `foodDayDone()`). Today never counts. Protein **adequacy** can be shown from logged amounts alone (lower bound).
 - Goal (`targets.goal`: bulk / recomp / cut) shapes interpretation only. A cut below maintenance is expected; concern only far below the user's own cut target (< 75 %) on several finished days. Bulk below target on finished days = a goal-mismatch note. Recomp / maintain: no surplus / deficit assumption.
 - `targets.goalAt` (new, additive): the day the goal last changed (set by Body and Goals Save and by setup). Food days before it are not judged against the new goal.
 - Carbohydrate is only relevant after an observed big session (≥ 20 working sets or ≥ 75 min within 24 h) with another planned session (≥ 4 exercises) within 12 h.
