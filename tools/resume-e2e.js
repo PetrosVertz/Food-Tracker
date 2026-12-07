@@ -49,7 +49,7 @@ const workout = o => ({ id: 'live1', date: day(), start: new Date(Date.now() - 6
   s = await st(); const restEnd = s.rest && s.rest.end;
   ok(!!restEnd && s.bar && s.saved.restT && s.saved.restT.end === restEnd, 'ticking a set: the rest timer runs and its end time is saved with the workout');
   const box = await page.locator('#sesBody').boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);   // a real swipe (wheel) to the next exercise
-  await page.mouse.wheel(0, 330); await page.waitForTimeout(900);
+  await page.evaluate(() => showCard(document.querySelectorAll('#sesBody>.exc')[1])); await page.waitForTimeout(900);   // the wheel over a card's set list scrolled that list, not the page, so it only 'passed' because the old page rule named the exercise peeking below as the one on screen
   await page.fill('#sesBody>.exc[data-x="1"] .setrow[data-s="1"] [data-w]', '42.5'); await page.fill('#sesBody>.exc[data-x="1"] .setrow[data-s="1"] [data-r]', '7'); await page.waitForTimeout(200);
   s = await st(); const onX = s.onX; ok(onX >= 1 && s.saved.pg === onX, `swiping on: the exercise on screen is saved (pg = ${s.saved.pg}, on screen ${onX + 1})`);
   const before = s.sets;
