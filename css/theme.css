@@ -273,7 +273,7 @@ html{transition:background-color .3s}
 .lrn{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1);border:0;background:none;padding:0;text-align:left;color:var(--t-text);font-family:inherit;cursor:pointer}
 .lrn .nm{font-size:var(--fs-body);font-weight:var(--w-med)} .lrn .ls{font-size:var(--fs-label);color:var(--t-muted)}
 .lplus{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:12px;font-size:20px;font-weight:var(--w-bold);cursor:pointer;font-family:inherit}
-.lpn{display:flex;flex-direction:column;gap:var(--s3);animation:lpIn .26s var(--ease-out)}
+.lpn{display:flex;flex-direction:column;gap:var(--s3);animation:lpIn .2s var(--ease-out)}
 @keyframes lpIn{from{opacity:0;transform:translate3d(0,-4px,0)}}
 .lamt{display:grid;grid-template-columns:72px 1fr;gap:var(--s2)}
 .lan{height:44px;border-radius:12px;border:0;background:var(--t-bg);color:var(--t-text);text-align:center;font-family:inherit;font-size:var(--fs-body);font-weight:var(--w-med);padding:0;width:100%}
@@ -646,7 +646,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .famt{flex:0 0 auto;font-size:var(--fs-body);font-weight:var(--w-med);color:var(--t-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sttag.frozen{background:color-mix(in srgb,var(--t-rest) 16%,transparent);color:var(--t-rest);border:1px solid color-mix(in srgb,var(--t-rest) 45%,transparent)}
 .sttag.lo{background:var(--t-sel);color:var(--t-muted);border:1px solid var(--t-line)}
-.fmenu{display:flex;flex-direction:column;gap:10px;padding:2px var(--s4) var(--s4);border-top:1px solid var(--t-line);padding-top:var(--s3);animation:fmenuIn .26s var(--ease-out)}
+.fmenu{display:flex;flex-direction:column;gap:10px;padding:2px var(--s4) var(--s4);border-top:1px solid var(--t-line);padding-top:var(--s3);animation:fmenuIn .18s var(--ease-out)}
 @keyframes fmenuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fmenu{animation:none}}
 .fmrow{display:flex;align-items:center;gap:var(--s2)}
@@ -1104,14 +1104,14 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .sbmexr{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--t-line)} .sbmexr small{color:var(--t-muted)}
 /* Refinements #7: Recovery tiles, two per row, only for muscles that are not ready (most hours left first) */
 .rectiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-bottom:var(--s4)}
-.rectile{display:flex;flex-direction:column;align-items:center;gap:var(--s2);min-width:0;padding:var(--s3);animation:recTileIn .38s var(--ease-out) both;transition:opacity .22s,transform .22s var(--ease-out)}
+.rectile{display:flex;flex-direction:column;align-items:center;gap:var(--s2);min-width:0;padding:var(--s3);animation:recTileIn .32s var(--ease-out) both;transition:opacity .22s,transform .22s var(--ease-out)}
 .rectile:active{transform:scale(.98)} .rectile.out{opacity:0;transform:scale(.96)}
 .rectile .rtn{align-self:stretch;font-size:var(--fs-body);font-weight:var(--w-med);color:var(--t-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rtpic{width:100%;height:96px;display:flex;justify-content:center} .rtpic svg{display:block;width:100%;height:100%;pointer-events:none}
 .rth{display:inline-flex;align-items:center;gap:var(--s1);font-variant-numeric:tabular-nums}
 .rth b{font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)} .rth small{font-size:var(--fs-label);color:var(--t-muted)}
 .rectile.mid .rth svg{color:var(--t-mid)} .rectile.low .rth svg{color:var(--t-sore)}
-.recall{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;padding:var(--s5) var(--s4);margin-bottom:var(--s4);color:var(--t-text);animation:recTileIn .38s var(--ease-out) both}
+.recall{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;padding:var(--s5) var(--s4);margin-bottom:var(--s4);color:var(--t-text);animation:recTileIn .32s var(--ease-out) both}
 .recall svg{color:var(--t-done)} .recall b{font-size:var(--fs-body);font-weight:var(--w-bold)}
 @keyframes recTileIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 
@@ -1146,7 +1146,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .lbcar.meas .pcrow>button b{white-space:nowrap;display:block}
 .lblist{padding:4px var(--s3) var(--s3);transition:opacity .14s ease,transform .14s ease}
 .lblist.lbout{opacity:0;transform:translateY(4px)}
-.lblist.lbin{animation:lbIn .28s var(--ease-out) both}
+.lblist.lbin{animation:lbIn .22s var(--ease-out) both}
 @keyframes lbIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .lbrow{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto;align-items:center;gap:var(--s2);width:100%;min-height:56px;padding:6px var(--s2);margin:0;border:0;border-bottom:1px solid var(--t-line);
   border-radius:0;background:none;color:var(--t-text);font:inherit;text-align:left;cursor:pointer}
