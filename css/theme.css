@@ -2070,4 +2070,6 @@ html.bgfx section.page:has(>.pcar:not(.hide))::before{content:'';display:block;p
 .thlooks .lk-aurora{background:linear-gradient(170deg,#8ab4e8 0%,#9ad4a8 30%,#3a9a5a 55%,#14502c 78%,#06120c 100%)}
 .thlooks .lk-lantern{background:linear-gradient(170deg,#262c48 0%,#5a5878 32%,#a890b0 55%,#f0d9a8 80%,#e8a860 100%)}
 .thlooks .lk-persimmon{background:linear-gradient(170deg,#dfe8ec 0%,#f0d0c0 38%,#f0a080 62%,#e8603a 85%,#d44a24 100%)}
+/* while a window is open the layer is covered or dimmed: its drift pauses (unnoticeable at this speed), so the window's own motion gets the phone's full frame budget */
+body.ovopen #bgfx>*{animation-play-state:paused}
 @media (prefers-reduced-motion: reduce){ #bgfx>*{animation:none!important} }
