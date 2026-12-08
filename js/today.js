@@ -230,6 +230,14 @@ function remainingToday(){ const tg = targetFor(todayKey()); if(!tg) return null
 
 function lastEntryOf(refId){ const ds = Object.keys(dayLog).sort().reverse(); for(const d of ds){ const l = dayLog[d] || []; for(let i = l.length - 1; i >= 0; i--) if(l[i].refId === refId) return l[i]; } return null; }
 
+// Coaches 3.0 D6: the time this food or meal is usually eaten (the middle time of its last 10 entries, 2+ needed), for adding it to a PAST
+// day (today keeps the time now); else the fallback (13:00 as before). Read from the diary only: no new saved data.
+function usualTimeOf(refId, fb){ const ts = []; if(refId){ const ds = Object.keys(dayLog).sort().reverse();
+    for(const d of ds){ (dayLog[d] || []).forEach(e => { if(e && e.refId === refId){ const v = toMin(e.time); if(v != null) ts.push(v); } }); if(ts.length >= 10) break; } }
+  if(ts.length < 2) return fb === undefined ? '13:00' : fb; ts.sort((a, b) => a - b); const v = ts[Math.floor(ts.length / 2)];
+  return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); }
+const logTimeFor = (d, refId) => daysUntil(d) === 0 ? nowHM() : usualTimeOf(refId);
+
 function usuals(){
   const now = Date.now(), m = {};
   Object.keys(dayLog).sort().slice(-60).forEach(d => { const age = (now - new Date(d + 'T12:00:00')) / 864e5; (dayLog[d] || []).forEach(e => { if(!e.refId || e.kind === 'quick') return;
@@ -376,7 +384,7 @@ function lwAdd(st){
     const m = LW.meta[same.id], g = m.g + r.g, snap = m.st, ne = mkEntry({ ...snap.info, per: lwPer(snap) }, g, same.time);
     Object.assign(same, ne, { id: same.id, time: same.time }); m.g = g; snap.n = r1(g / snap.units[snap.u].size);
   } else {
-    const added = mkEntry(info, r.g, daysUntil(curDay) === 0 ? nowHM() : '13:00');
+    const added = mkEntry(info, r.g, logTimeFor(curDay, (info.meal || info.food || {}).id));   // D6: a past day gets the usual time
     LW.meta[added.id] = { ref, rowRef: st.ref, un, ck: st.cook ? st.ck : undefined, hasCook: !!st.cook, g: r.g,
       key: info.meal ? { mealId: info.meal.id } : info.food ? { foodId: info.food.id } : null,
       st: { ...st, info, n: st.n, u: st.u, ck: st.ck } };   // a copy the bubble editor works on
@@ -442,7 +450,7 @@ function comboKcal(c){ return Math.round(c.items.reduce((a, e) => a + (+e.kcal |
 function comboFromEntries(name, list){
   const c = { id: uid(), name: name.trim(), items: list.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'id' && k !== 'time'))), at: new Date().toISOString() };
   combos.unshift(c); saveCombos(); return c; }
-function logCombo(c){ const tm = daysUntil(day) === 0 ? nowHM() : '13:00', added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
+function logCombo(c){ const tm = logTimeFor(curDay, (c.items[0] || {}).refId), added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
   LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
 const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>
   ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(bareName(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
@@ -1445,7 +1453,9 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   if(m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
   if(!logQCanAdd(m)){ toast(t(m.items.length ? 'logQPickRows' : 'logQNothing')); return; }   // never a silent skip
   const fx = m.fixOf; if(fx && fx.state === 'logged' && fx.undo) fx.undo();   // a correction replaces the list it corrects
-  const day = m.day || curDay, tm = daysUntil(day) === 0 ? nowHM() : '13:00', added = [], rows = [];   // 0.8: "yesterday" in the message = yesterday
+  const day = m.day || curDay, added = [], rows = [];   // 0.8: "yesterday" in the message = yesterday
+  // D6: a past day gets the usual time of the first food in the message that has one (one time for the whole message), else 13:00
+  const tm = daysUntil(day) === 0 ? nowHM() : m.items.map(it => it.st && it.st.info && (it.st.info.meal || it.st.info.food)).filter(Boolean).map(x => usualTimeOf(x.id, null)).find(Boolean) || '13:00';
   m.items.forEach(it => { const st = it.st, r = lwCalc(st); if(!(r.g > 0)) return;
     let info = st.info;
     if(info.gen) info = fInfo_(saveGeneric(info.gen));

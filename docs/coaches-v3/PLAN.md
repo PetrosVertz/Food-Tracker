@@ -115,7 +115,7 @@ answer what was asked.
 - [x] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
       anything shared (Social Hub).
 - [x] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
-- [ ] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
+- [x] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
       `usuals` / last-used values; no new owner of that data).
 - [ ] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
       Coaches 2.0 analysis-depth memory to both coaches.
@@ -364,6 +364,12 @@ answer what was asked.
   recent ones (the first left out past the 30-note cap). Never fading (safety): allergies, intolerances, coeliac, vegan / vegetarian,
   halal / kosher, diabetes (English and Greek words). Healed injuries were already out of the notes (in force = open only) and are in
   the timeline (C6) as "healed". Nothing is deleted or rewritten: the fading is only in what the AI reads. Tests: athlete-test +4.
+- D6 done (2026-12-08). Already in place and reused (no new owner): usual foods first by time of day (`usuals()`), the last amount of
+  each food / meal pre-filled everywhere (`lastEntryOf()`: Log Food rows, the amount sheet, Quick Log items without an amount), the
+  Quick Log's remembered words with their amount (D3). New: adding to a PAST day used a fixed 13:00; now it is the time that food is
+  usually eaten (`usualTimeOf()`: the middle time of its last 10 entries, 2+ needed; else 13:00) in Log Food, saved combos and the
+  Quick Log (one time per message, from its first known food). Fixed on the way: a saved combo's + threw (`day` did not exist there)
+  and added nothing. Read from the diary only, no new saved data. Tests: food-coach-test +2, logfood-e2e +2.
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
