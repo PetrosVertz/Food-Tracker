@@ -460,6 +460,14 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(mk({ kg: 'x' }) === null && mk({ kg: 900 }) === null && mk(null) === null, 'goal weight: a damaged or missing one is ignored');
 }
 
+// Coaches 3.0 C1: a memory note keeps the day it was last followed up (fu: 'YYYY-MM-DD', additive) — in backups like the rest of athleteMem
+{
+  const { Store } = boot({ 'ft.schema': '2' });
+  const mem = { v: 2, items: [{ id: 'k1', kind: 'injury', topic: 'gym', text: 'sore left knee', key: 'pain:knee', src: 'user', conf: 1, at: 1765000000000, until: null, fu: '2026-12-07' }], ledger: [] };
+  Store.save('athleteMem', mem);
+  check(Store.snapshot().athleteMem.items[0].fu === '2026-12-07', 'memory follow-up day: in a backup');
+}
+
 // Coaches 3.0 B4: profile.thinksOff (lines of "What Your Coach Thinks Of You" the user said are not right) rides in the profile; CoachThinks reads it
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

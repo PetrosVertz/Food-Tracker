@@ -86,7 +86,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 **Guiding rule (owner, message 8): everything works in the background.** The user just talks to the coaches; they use what they know to
 help, and never parade the profile ("according to your profile…", "I've noticed you…" lists). Personal facts come up only when they
 answer what was asked.
-- [ ] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
+- [x] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
 - [ ] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
       protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
 - [ ] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
@@ -251,6 +251,12 @@ answer what was asked.
   usual), never a number. When raised the coaches get one background line: calm tone, no extra volume or harder plan, never name
   stress or a number unless the user does. Off switch ready: settings.recNoStress (device only; the Settings row comes with the
   watch). Nothing shown anywhere. Tests: athlete-test (+8).
+
+- C1 done (2026-12-08). An open injury or a temporary note ("a hard week", travel) said on an earlier day is handed to the coach at
+  the first chat message after it is due, with: pick up at most ONE, briefly and naturally, only if it fits; then let it go; never list
+  them. Each topic once, then not again for 3 days (the day is kept with the note: `fu`, so a restart does not repeat it), for that
+  coach's topic (a knee to the Gym Coach, "a hard week" to both), 2 at a time. Never outside a chat message. Lasting facts ("no
+  mushrooms") are not follow-ups. Tests: store-test (+1, coverage), athlete-test (+7).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

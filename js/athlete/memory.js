@@ -177,6 +177,11 @@ const AthleteMemory = (() => {
   function list(topic, now){ now = now || Date.now();
     const order = { injury: 0, reported: 1, profile: 2, preference: 3, context: 4 };
     return load().items.filter(x => live(x, now) && (!topic || x.topic === topic || x.topic === 'all')).sort((a, b) => (order[a.kind] - order[b.kind]) || b.at - a.at); }
+  // Coaches 3.0 C1: open topics to pick up — an open injury or a temporary note ("a hard week", travel) said on an EARLIER day, for that
+  // coach's topic; each one at most every 3 days (x.fu = the day it was last handed to a coach), 2 at a time
+  function followUps(topic, now){ now = now || Date.now(); const td = dayOf(now), cut = dayOf(now - 3 * DAY);
+    return list(topic, now).filter(x => (x.kind === 'injury' || x.kind === 'context') && x.at && dayOf(x.at) < td && !(typeof x.fu === 'string' && x.fu > cut)).slice(0, 2); }
+  function followed(ids, now){ const d = dayOf(now || Date.now()), m = load(); let n = 0; m.items.forEach(x => { if(ids.includes(x.id)){ x.fu = d; n++; } }); if(n) save(); return n; }
   function remove(id){ const m = load(), i = m.items.findIndex(x => x.id === id); if(i < 0) return null; const [g] = m.items.splice(i, 1); save(); return g; }
   function restore(items){ const m = load(); [].concat(items || []).forEach(it => { if(ok(it) && !m.items.some(x => x.id === it.id)){ const j = m.items.findIndex(x => x.key === it.key); if(j > -1) m.items.splice(j, 1); m.items.push(it); } }); save(); }
   function edit(id, text){ const m = load(), x = m.items.find(y => y.id === id), c = clean(text); if(!x || !safe(c)) return false; x.text = c; x.at = Date.now(); save(); return true; }
@@ -233,5 +238,5 @@ const AthleteMemory = (() => {
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
-  return { answers, observe, accept, search, all, parse, list, remove, restore, edit, clear, decide, ledger, resting, restingAll, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  return { answers, observe, accept, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();

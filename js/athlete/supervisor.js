@@ -73,7 +73,12 @@ const Supervisor = (() => {
     const c = cur && Date.now() - cur.at < 120e3 && spec(cur.id) ? cur : null;
     const s = spec(id) || (c && spec(c.id)) || spec(topic === 'gym' ? 'gymtool' : 'food');
     const b = AthleteContext.build(s, { text: c ? c.text : '' });
-    last[s.id] = b.chars; return b.text;
+    // Coaches 3.0 C1: the first chat message after a topic is due (an open injury, a hard week said on an earlier day) → the coach may pick
+    // ONE up briefly; handed over once, then not again for 3 days (kept with the note, so a restart does not repeat it)
+    let fu = ''; if(c && COACH.has(s.id) && AthleteMemory.followUps){ let f = []; try{ f = AthleteMemory.followUps(s.topic === 'gym' ? 'gym' : 'food'); }catch(e){}
+      if(f.length){ fu = '\nOpen topics from earlier days (pick up at most ONE, briefly and naturally, e.g. "How is the knee today?", only if it fits what they asked; then let it go unless they continue; never list these): '
+        + f.map(x => `"${String(x.text).replace(/"/g, "'")}" (said ${new Date(x.at).toLocaleDateString('en-CA')})`).join('; ') + '.'; AthleteMemory.followed(f.map(x => x.id)); } }
+    last[s.id] = b.chars + fu.length; return b.text + fu;
   }
   const last = {};
 
