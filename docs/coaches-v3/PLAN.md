@@ -61,7 +61,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 ## Part B — The app learns the user (from message 2; order agreed)
 - [x] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
       complete?"). A smoothed trend weight is used for every decision; the coach can explain day-to-day water swings.
-- [ ] **B2 · Real maintenance + auto target updates + age.** From complete days and trend weight, work out real maintenance; every
+- [x] **B2 · Real maintenance + auto target updates + age.** From complete days and trend weight, work out real maintenance; every
       ~2 weeks the Food Coach offers a target change as an Apply card. Ask age once (saved-data change, test first). No outside
       activity question.
 - [ ] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
@@ -194,6 +194,15 @@ answer what was asked.
   weight (a daily moving average) is what the coaches use for decisions; they are told day-to-day swings are mostly water. The "weight
   flat on a cut / bulk" check-in now looks at the trend. Also fixed: check-in cards had no id, so their Ask / Dismiss buttons did
   nothing. Tests: athlete-test (+14), store-test (+5), coach-charts-e2e (+2, real browser).
+
+- B2 done (2026-12-08). Real maintenance = the average of the complete days in the last 4 weeks plus what the weight trend did (a
+  straight line through the weigh-ins; 7,700 kcal per kg). Needs 10 complete days and 2 weeks of weigh-ins, otherwise unknown. The
+  coaches know it. About every 2 weeks (never within 2 weeks of a target change), when the targets are 150+ kcal off what the goal
+  needs (bulk +250, recomp 0, cut −450 a day vs maintenance), the Food Coach's check-in offers the change: Show Me puts the usual New
+  Daily Targets card (Apply / Discard, Undo) in the chat; at most 400 kcal at a time, carbs take the change. The age is asked once
+  (after 5 logged days; a number box, Skip never asks again), kept in the profile, editable in Settings › Your Body, and used by the
+  target calculator (it assumed 25). Also fixed: a coach's target card skipped the targets' change history, so past days took the new
+  targets. Tests: store-test (+3, written first), athlete-test (+13), coach-charts-e2e (+4, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

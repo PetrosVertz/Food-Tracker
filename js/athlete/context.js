@@ -43,7 +43,9 @@ const AthleteContext = (() => {
       return a + y; },
     goals(){ const gl = S('goals'); if(!gl.goal && !gl.gymDay) return '';
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
-      return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`; },
+      let mt = null; try{ mt = AthleteState.maintenance ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2
+      return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
+        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : ''); },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
       const tr = (b.trendKg && b.weightKg && Math.abs(b.trendKg - b.weightKg) >= .1 ? `, trend weight ${fmt1(b.trendKg)} kg (smoothed; use it for decisions: day-to-day swings of 1-2 kg are mostly water and food)` : '')
