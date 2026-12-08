@@ -67,6 +67,7 @@ const AthleteCheckins = (() => {
       // the last real change: the targets' own history (targetsStamp keeps the day before each change; a weigh-in re-saves targets, so the save time does not tell)
       const last = [...(Array.isArray(tg.hist) ? tg.hist.map(x => x && x.before) : []), tg.goalAt].filter(d => typeof d === 'string').sort().pop(); if(last && last > back(14)) return null;
       if(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) return null;   // B4: the user said the maintenance is not right
+      if(typeof AthleteCycle !== 'undefined' && AthleteCycle.quiet()) return null;   // B7: around a period a weigh-in can read high from water: wait
       const mt = AthleteState.maintenance(); if(!mt) return null;
       const gd = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length || 3 : 3;
       const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal] - avg) / 50) * 50; if(Math.abs(sh) < 150) return null; sh = Math.max(-400, Math.min(400, sh));
@@ -84,6 +85,7 @@ const AthleteCheckins = (() => {
       let legs = null; try{ legs = S().filter(s => (s.exercises || []).some(x => { const e = typeof exById === 'function' ? exById(x.exId) : null; return e && ['quads', 'hamstrings', 'glutes', 'legs'].includes(e.m); })).map(sday).sort().pop() || null; }catch(e){ return null; }
       const ago = legs ? Math.round((new Date(today()) - new Date(legs)) / DAY) : 99; return ago >= 10 ? { key: 'legs:' + (legs || 'never'), text: T_('ciLegs', { n: ago >= 99 ? '10+' : ago }), ask: T_('ciLegsAsk') } : null; } },
     { key: 'weight', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || (tg.goal !== 'cut' && tg.goal !== 'bulk') || typeof weights === 'undefined') return null;
+      if(typeof AthleteCycle !== 'undefined' && AthleteCycle.quiet()) return null;   // Coaches 3.0 B7: not around a period (water weight)
       const ds = Object.keys(weights).filter(d => d >= back(21) && +(weights[d]) > 30).sort(); if(ds.length < 4 || ds[0] > back(17)) return null;
       // Coaches 3.0 B1: the change of the smoothed trend weight when there is one (a single light or heavy weigh-in does not decide it)
       const tw = typeof AthleteState !== 'undefined' && AthleteState.trendWeight ? AthleteState.trendWeight(weights, 30) : null, at = d => { const p = tw && tw.pts.find(x => x.d === d); return p ? p.kg : null; };

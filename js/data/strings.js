@@ -1624,6 +1624,14 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciAge: ['How old are you? It makes your calorie targets fit you better.', 'Πόσων χρονών είσαι; Έτσι οι στόχοι θερμίδων σου ταιριάζουν καλύτερα.'], ciAgeAsk: ['Does my age change my targets?', 'Αλλάζει η ηλικία μου τους στόχους μου;'],
   ciAgeLbl: ['Age', 'Ηλικία'], ciAgeSkip: ['Skip', 'Παράλειψη'], ciAgeSave: ['Save', 'Αποθήκευση'], ciAgeSkipped: ['Okay, I won\'t ask again', 'Εντάξει, δεν θα ξαναρωτήσω'],
   ciAgeSaved: ['Saved: {n}', 'Αποθηκεύτηκε: {n}'], ciAgeBad: ['Type an age between 13 and 100', 'Γράψε ηλικία από 13 έως 100'],
+  // Coaches 3.0 B7: optional cycle tracking (Settings › Body, js/athlete/cycle.js)
+  cycT: ['Cycle Tracking', 'Παρακολούθηση Κύκλου'], cycSw: ['Track My Cycle', 'Παρακολούθηση του Κύκλου μου'],
+  cycHint: ['Optional and private. It helps your coaches read weight swings around your period and go easier when energy is lower. They never bring it up, and it is only sent to the AI on those few days. Stays in your profile and backups.', 'Προαιρετικό και ιδιωτικό. Βοηθά τους coach σου να καταλαβαίνουν τις αυξομειώσεις βάρους γύρω από την περίοδο και να το πάνε πιο χαλαρά όταν η ενέργεια είναι χαμηλότερη. Δεν το αναφέρουν ποτέ πρώτοι, και στέλνεται στο AI μόνο εκείνες τις λίγες μέρες. Μένει στο προφίλ και στα αντίγραφα ασφαλείας σου.'],
+  cycLast: ['First Day of Last Period', 'Πρώτη Μέρα Τελευταίας Περιόδου'], cycLen: ['Cycle Length', 'Διάρκεια Κύκλου'],
+  cycToday: ['My Period Started Today', 'Η Περίοδός μου Ξεκίνησε Σήμερα'], cycNow: ['Day {d} of a cycle of about {l} days', 'Μέρα {d} σε κύκλο περίπου {l} ημερών'],
+  cycSaved: ['Saved', 'Αποθηκεύτηκε'], cycBad: ['Pick a day in the last year, not in the future', 'Διάλεξε μια μέρα του τελευταίου χρόνου, όχι στο μέλλον'],
+  cycDel: ['Delete Cycle Data', 'Διαγραφή Δεδομένων Κύκλου'], cycDelQ: ['Delete all your cycle data from this app?', 'Να διαγραφούν όλα τα δεδομένα του κύκλου σου από την εφαρμογή;'],
+  cycDelYes: ['Delete', 'Διαγραφή'], cycDeleted: ['Cycle data deleted', 'Τα δεδομένα του κύκλου διαγράφηκαν'],
   // Coaches 3.0 C10: experience level (What Your Coach Thinks Of You)
   thkExpB: ['Fairly new to lifting: weights can go up quickly', 'Λίγος καιρός στα βάρη: τα κιλά μπορούν να ανεβαίνουν γρήγορα'],
   thkExpI: ['Intermediate lifter: steady progress week to week', 'Μεσαίο επίπεδο: σταθερή πρόοδος από εβδομάδα σε εβδομάδα'],

@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -699,6 +699,25 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     M.c.gymPlan = { [at(0, 0).getDay()]: { tpl: 'rest' }, [(at(0, 0).getDay() + 1) % 7]: { tpl: 'x' } }; check(!M.AthleteCheckins.due('gym', at(17, 15)), 'B6: not on a rest day of the plan');
     M.AthleteCheckins.shown('food'); check(!M.AthleteCheckins.due('food', at(12, 20)), 'B6: not once today\'s check-in was shown');
     M.c.todayKey = () => '2027-01-05'; M.c.profile.checkins.day = {}; check(!(M.AthleteCheckins.next('food') || { key: '' }).key.startsWith('monthly'), 'B6: only in the first 3 days of a month');
+  }
+  // Coaches 3.0 B7: cycle tracking — off by default; when on, one private line on the days around a period only; the weight / target
+  // check-ins wait then; start days correct or add; the average length; Delete removes it all; never on About You
+  {
+    const A = boot(), { c, AthleteCycle: Y } = A; c.saveProfile = () => A.Store.save('profile', c.profile); c.profile = { sex: 'f', height: 168, age: 30 };
+    c.targets.goal = 'cut'; for(let i = 0; i <= 20; i += 2) c.weights[addDays(TODAY, -i)] = 70;
+    const ctx = () => A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text, key = () => (A.AthleteCheckins.next('food') || { key: '' }).key;
+    check(Y.now() === null && !/cycle tracking/.test(ctx()) && /^weight:/.test(key()), 'B7: off by default: nothing used, the weight check-in as before');
+    check(Y.setStart(addDays(TODAY, -2)) && Y.now() === null, 'B7: a start day alone does not turn it on');
+    check(Y.setOn(true) && Y.now().day === 3 && Y.now().phase === 'period', 'B7: turned on: day 3 → the first days of a period');
+    check(/Private \(the user turned on cycle tracking; never mention it[^\n]*period started in the last few days[^\n]*do not treat a jump as fat gain/.test(ctx()), 'B7: the coaches get one private line (never mention it; read weigh-ins kindly)');
+    check(!/^weight:/.test(key()), 'B7: the weight check-in waits around a period');
+    check(Y.setStart(addDays(TODAY, -12)) && Y.starts().length === 1 && Y.now().phase === 'mid' && !/cycle tracking/.test(ctx()), 'B7: a day within 10 days corrects the last start; mid-cycle nothing is sent');
+    check(/^weight:/.test(key()), 'B7: … and the check-in is back');
+    Y.setStart(addDays(TODAY, -12 - 60)); Y.setStart(addDays(TODAY, -12 - 30)); check(Y.starts().length === 3 && Y.length() === 30, `B7: the usual length from the start days (${Y.length()})`);
+    check(Y.setStart(addDays(TODAY, 3)) === false && Y.setStart('nonsense') === false, 'B7: no future or broken days');
+    c.profile.sex = 'm'; check(Y.now() === null, 'B7: only used when the profile says female'); c.profile.sex = 'f';
+    check(!A.CoachThinks.lines().some(x => /cyc/i.test(x.key + x.text)) && !/cyc/i.test(JSON.stringify(A.CoachThinks.meter())), 'B7: never on About You');
+    check(Y.del() && !('cycle' in c.profile) && Y.now() === null, 'B7: Delete Cycle Data removes it all');
   }
   // Coaches 3.0 B8: background stress, ready for the watch (athleteStressRecords) — never a number, only a tone hint when it is raised for them
   {

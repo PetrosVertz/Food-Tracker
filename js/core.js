@@ -165,6 +165,7 @@ const SHELL_SETS = [
   { k: 'stBody', go: ['[data-sp="ovSBody"]'] },
   { k: 'shSex', g: 'stBody', kw: 'male female man woman άνδρας γυναίκα', go: ['[data-sp="ovSBody"]'], hl: '#sSex' },
   { k: 'suHeight', g: 'stBody', kw: 'tall cm ft ψηλός', go: ['[data-sp="ovSBody"]'], hl: '#sH' },
+  { k: 'cycT', g: 'stBody', kw: 'cycle period menstrual κύκλος περίοδος', go: ['[data-sp="ovSBody"]'], hl: '#cycBox' },
   { k: 'bodyweight', g: 'stBody', kw: 'weight kg lb weigh κιλά ζύγισμα', go: ['[data-sp="ovSBody"]'], hl: '#sW' },
   { k: 'dailyTargets', g: 'stBody', kw: 'calories kcal protein carbs fat fibre fiber macros goal bulk cut recomp θερμίδες πρωτεΐνη υδατάνθρακες λιπαρά στόχος όγκος γράμμωση', go: ['[data-sp="ovSBody"]'], hl: '#tgBox' },
   { k: 'stFoodPrefs', kw: 'allergy allergies diet vegetarian vegan dislike avoid αλλεργία διατροφή χορτοφάγος', go: ['[data-sp="ovSFood"]'] },

@@ -460,6 +460,26 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(mk({ kg: 'x' }) === null && mk({ kg: 900 }) === null && mk(null) === null, 'goal weight: a damaged or missing one is ignored');
 }
 
+// Coaches 3.0 B7: profile.cycle ({ on, starts: ['YYYY-MM-DD'], len }: optional cycle tracking, off by default) rides in the profile: in backups,
+// an old backup without it imports and keeps yours; AthleteCycle.now() reads it only when it is on and the profile says female, and ignores damage
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'f', cycle: { on: true, starts: ['2026-11-12', '2026-12-08'], len: 28 } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.cycle.starts[1] === '2026-12-08', 'cycle: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'f' } }, { foods: [], profile: pf }).next.profile.cycle.on === true, 'cycle: a backup fills a phone that has none');
+  check(B.plan({ ...base, profile: pf }, { foods: [], profile: { sex: 'f' } }).next.profile.cycle.on === true, 'cycle: an old backup without it imports and keeps yours');
+  const f = path.join(root, 'js/athlete/cycle.js'), src = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  const mk = p => { const cx = { profile: p, todayKey: () => '2026-12-10', console, Date, Math, JSON, Object, Array, String, Number, Set, isFinite };
+    vm.createContext(cx); try { vm.runInContext(src + ';this.C = AthleteCycle;', cx); } catch (e) {} return cx.C && cx.C.now ? cx.C.now() : undefined; };
+  const n = mk(pf);
+  check(!!n && n.day === 3 && n.len === 28 && n.phase === 'period', `cycle: day 3 of 28 → the first days (${n && JSON.stringify(n)})`);
+  check(mk({ ...pf, sex: 'm' }) === null && mk({ ...pf, cycle: { ...pf.cycle, on: false } }) === null && mk({ sex: 'f' }) === null && mk({ sex: 'f', cycle: { on: true, starts: ['x', 5] } }) === null, 'cycle: off, not female, missing or damaged → nothing');
+}
+
 // Coaches 3.0 C13: profile.strengthGoals ([{ exId, kg, reps, by?, at }], at most 3: goals the user stated in a coach chat, saved from an
 // Apply card) ride in the profile: in backups, an old backup without them imports and keeps yours; AthleteState reads them, ignores damaged ones
 {
