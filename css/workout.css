@@ -868,7 +868,9 @@ body.inses .coachbub{display:none!important}
 
 /* the cards below the one you are on show only while you swipe */
 #ovSession #sesBody>.exc{transition:opacity .24s var(--ease-out),transform .24s var(--ease-out),box-shadow .24s}
-#ovSession #sesBody:not(.moving)>.exc.after{opacity:0;pointer-events:none}
+#ovSession #sesBody:not(.moving)>.exc:is(.after,.before),#ovSession #sesBody>.exc.far{opacity:0;pointer-events:none}
+#ovSession #sesBody>.exc.exride{transition:none!important;will-change:transform}   /* the last card riding with the exercise menu (wire/10): moved by an inline transform each frame, then a spring */
+#ovSession #sesBody.ride{scroll-snap-type:none}   /* while it rides, the page must not snap after the moving card (the browser would scroll the page along with it) */
 #ovSession #sesBody>.exc.enter{animation-fill-mode:backwards}   /* the slide-in must not hold opacity 1 afterwards (it hid nothing: the card below peeked under the tip) */
 /* "Swipe To Add Exercise" / "Swipe For Next Exercise": one slim line resting on the bottom card (frosted behind it); the glow rises from behind the card */
 .swipetip{flex:0 0 auto;position:relative;height:34px;margin:-34px calc(-1 * var(--s4)) 0;padding:0 0 4px;display:flex;align-items:flex-end;justify-content:center;gap:var(--s2);border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -904,6 +906,8 @@ body.inses .coachbub{display:none!important}
 #ovExPick.pkdrag:not(.closing)::before{animation:none!important;opacity:0}
 #ovExPick.pkdrag:not(.closing)>.sheet{animation:none!important;will-change:transform}   /* moved by an inline transform each frame (wire/10), then a spring */
 #ovExPick.pkcancel{display:none!important}
+#ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
+#ovExPick.pkready:not(.open):not(.closing)>.sheet{transform:translate3d(0,100%,0);animation:none!important}
 /* live workout: pulling the menu down from its top strip (or its list at the top) drops it; the browser keeps only the other directions as scrolls */
 #ovExPick.pklive .pktop{touch-action:pan-x}
 #ovExPick.pklive.pkattop #pkBody{touch-action:pan-x pan-down}
