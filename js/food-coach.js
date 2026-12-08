@@ -328,5 +328,15 @@ const FoodCoach = (() => {
     const row = a => ({ n: a.ms.length, p50: pct(a.ms, 50), p95: pct(a.ms, 95), callsPerAnswer: a.ms.length ? Math.round(a.calls / a.ms.length * 100) / 100 : 0 });
     return { all: row({ ms: l.map(x => x[1]), calls: l.reduce((a, x) => a + x[2], 0) }), ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, row(v)])) }; }
 
-  return { ciKeep, ciLoad, parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
+  // Coaches 3.0 A5: known food brands in a message (Greek letters, Latin or Greeklish, any spelling) → [{ name, what }] (at most 4)
+  function brands(txt){
+    if(typeof FOOD_BRANDS === 'undefined') return [];
+    const f = typeof Search !== 'undefined' && Search.fold ? Search.fold : N, fw = s => ' ' + String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(f).join(' ') + ' ';
+    const s = fw(txt), out = [];
+    FOOD_BRANDS.forEach(b => { if(out.length < 4 && b.al.some(a => s.includes(fw(a)))) out.push({ name: b.name, what: b.what }); });
+    return out;
+  }
+  // the prompt line for the brands found ('' when none)
+  const brandHint = txt => { const b = brands(txt); return b.length ? `\nBrands the message may name (what they make; use that brand's real product for estimates): ${b.map(x => `${x.name} = ${x.what}`).join('; ')}.` : ''; };
+  return { brands, brandHint, ciKeep, ciLoad, parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
 })();

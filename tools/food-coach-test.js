@@ -274,5 +274,13 @@ const pct = n => Math.round(n / ext.items * 1000) / 10;
 { const rows = [{ name: 'Coffee' }, { name: 'Cooked White Rice' }, { name: 'Coffee' }, { name: 'Chicken Breast' }, { name: 'Chicken Soup With Rice And Vegetables' }];
   [['coffee', [0, 2]], ['rice', [1]], ['chicken breast', [3]], ['chicken', [3]], ['pizza', []], ['the food', []]]
     .forEach(([w, want]) => eq(F.pick(w, rows), want) ? ok() : fail(`pick "${w}": ${JSON.stringify(F.pick(w, rows))}, want ${JSON.stringify(want)}`)); }
+// Coaches 3.0 A5: food brands in Greek, English and Greeklish (search.js + portions.js loaded for Search.fold and FOOD_BRANDS)
+{ const bc = { console }; vm.createContext(bc);
+  vm.runInContext(read('js/core.js').match(/function norm\(s\)\{[^\n]*\}/)[0] + '\n' + read('js/search.js') + '\n' + read('js/data/portions.js') + '\n' + read('js/food-coach.js') + ';this.F = FoodCoach;', bc);
+  const B = bc.F;
+  [['efaga ena fage total', ['Fage']], ['ήπια ένα γάλα Δέλτα', ['Delta']], ['kri kri giaourti', ['Kri Kri']], ['μπάρμπα στάθης αρακάς', ['Barba Stathis']],
+   ['a myprotein shake and 2 eggs', ['Myprotein']], ['mia lacta kai ena frappe', ['Lacta', 'Nescafé']], ['rear delts are fried', []], ['2 eggs and toast', []]]
+    .forEach(([m, want]) => eq(B.brands(m).map(x => x.name), want) ? ok() : fail(`A5 brands "${m}": ${JSON.stringify(B.brands(m).map(x => x.name))}, want ${JSON.stringify(want)}`));
+  /Fage = Greek dairy/.test(B.brandHint('2 fage total')) && B.brandHint('2 eggs') === '' ? ok() : fail('A5 brandHint: the prompt line names the brand and what it makes, nothing when none'); }
 console.log(`food coach: ${pass} ok, ${fails} failed · extraction ${pct(ext.names)} % names, ${pct(ext.qty)} % quantities over ${ext.items} foods in ${P.length} messages · built-in kcal error vs reference ${(errSum / errN * 100).toFixed(1)} % (n=${errN})`);
 process.exit(fails ? 1 : 0);
