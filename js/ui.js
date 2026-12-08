@@ -216,20 +216,23 @@ function applyLang(){
   setSeg('#sLang', lang);
 }
 
-// The small icon on the left says where the message comes from: the page you are on (Food Log, Meals, Supplements, Inventory, Groceries,
-// Gym, Progress, Settings, Profile). A caller can also name it: toast(msg, label, undo, 'capsule').
+// The small icon on the left says which part of the app the message comes from: four icons, one per main page.
+// My Food Log (a bowl), Gym (a dumbbell), the Food Library with Inventory and Groceries (a fridge), the Social Hub and Settings (a person).
+// A message from the live workout window is always a Gym one. A caller can still name an icon: toast(msg, label, undo, 'capsule').
 function toastKind(){
-  const h = location.hash.replace('#', '');
-  return h === 'meals' ? 'pot' : h === 'mymeals' ? 'bowl' : h === 'supps' ? 'capsule' : h === 'fridge' ? 'fridge' : h === 'groc' ? 'cart' : h === 'gym-prog' ? 'trend' : h.startsWith('gym') ? 'gym'
-    : h === 'settings' ? 'settings' : h === 'profile' ? 'user' : 'bowl';
+  const ov = document.getElementById('ovSession');
+  if(ov && ov.classList.contains('open')) return 'gym';
+  const tab = tabOf(location.hash.replace('#', ''));
+  return tab === 'gym' ? 'gym' : tab === 'food' ? 'fridge' : tab === 'profile' ? 'user' : 'bowl';
 }
 function toast(msg, actLabel, act, kind){
   $('toastIc').innerHTML = svgIcon(ICON[kind] ? kind : toastKind(), 18, 2);
   $('toastMsg').textContent = msg; const b = $('toastAct');
   if(actLabel){ b.textContent = actLabel; b.classList.remove('hide'); b.onclick = () => { $('toast').classList.remove('show'); act(); }; }
   else { b.classList.add('hide'); b.onclick = null; }
-  $('toast').classList.add('show'); clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), actLabel ? 7000 : 4200);
+  // a message with an Undo pill (every remove / delete) comes in and goes out slowly and stays longer, so there is time to change your mind
+  $('toast').classList.toggle('slow', !!actLabel); $('toast').classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), actLabel ? 9000 : 4200);
 }
 
 // Swipe the pop-up up (towards the top edge) to send it away at once. Uses the shared drag helper: follows the finger 1:1 with transform only, springs on release.
