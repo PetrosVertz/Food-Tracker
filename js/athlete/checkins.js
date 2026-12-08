@@ -60,6 +60,21 @@ const AthleteCheckins = (() => {
         const best = x => Math.max(0, ...x.sets.map(s => e1rm(+s.w, +s.r, id))); const first = best(h[0]); if(!(first > 0)) continue;
         if(h.slice(1).every(x => best(x) <= first * 1.005)){ const n = typeof exName === 'function' ? exName(id) : id; return { key: 'stuck:' + id + ':' + String(h[4].start).slice(0, 10), text: T_('ciStuck', { n }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; } }
       return null; } },
+    // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2 of the 3 most-done lifts below 95% of their best of the
+    // last 6 weeks at their latest session → Show Me puts a lighter copy (about 60% of the sets) of the most-used saved workout as an Apply card
+    { key: 'lighter', coach: 'gym', test(){ if(typeof e1rm !== 'function' || typeof exById !== 'function' || typeof tpls === 'undefined' || !Array.isArray(tpls)) return null;
+      const ss = S().filter(s => sday(s) >= back(42) && sday(s) < today());
+      for(let w = 0; w < 5; w++) if(ss.filter(s => sday(s) >= back(7 * w + 7) && sday(s) < back(7 * w)).length < 2) return null;
+      const per = {}; ss.forEach(s => (s.exercises || []).forEach(x => { const b = Math.max(0, ...(x.sets || []).filter(st => st && st.done && !st.skip && st.type !== 'W').map(st => e1rm(+st.w, +st.r, x.exId) || 0));
+        if(b > 0) (per[x.exId] = per[x.exId] || []).push({ d: sday(s), b }); }));
+      const top = Object.values(per).filter(l => l.length >= 3).sort((a, b) => b.length - a.length).slice(0, 3);
+      const down = top.filter(l => { l.sort((a, b) => a.d.localeCompare(b.d)); return l[l.length - 1].b < Math.max(...l.slice(0, -1).map(z => z.b)) * .95; }).length;
+      if(top.length < 2 || down < 2) return null;
+      const cnt = {}; ss.forEach(s => { if(s.tplId) cnt[s.tplId] = (cnt[s.tplId] || 0) + 1; });
+      const tp = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id]) => tpls.find(x => x && x.id === id)).find(x => x && (x.exercises || []).length); if(!tp) return null;
+      const exs = tp.exercises.map(e => { const x = exById(e.exId); return x ? { name: x.en, sets: Math.max(1, Math.round((+e.sets || 3) * .6)), reps: e.reps, rest: e.rest } : null; }).filter(Boolean); if(!exs.length) return null;
+      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: T_('ciLight', { n: down }), ask: T_('ciLightAsk'),
+        act: { id: 'saveWorkout', args: { name: T_('ciLightName', { n: tp.name }).slice(0, 40), type: tp.type, exercises: exs }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
     { key: 'deload', coach: 'gym', test(){ const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : []; if(H.length < 14) return null;
       const c = H.filter(r => r.overall === 'caution').length; return c >= 10 ? { key: 'deload:' + today().slice(0, 7), text: T_('ciDeload', { n: c, d: H.length }), ask: T_('ciDeloadAsk'), chart: { kind: 'recovery' } } : null; } },
     { key: 'injury', coach: 'gym', test(){ if(typeof AthleteMemory === 'undefined') return null;

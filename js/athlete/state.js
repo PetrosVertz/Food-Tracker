@@ -36,6 +36,11 @@ const AthleteState = (() => {
     kitchenOn: () => typeof kitchenOn !== 'undefined' ? kitchenOn : undefined,
     liveItems: () => typeof liveItems !== 'undefined' ? liveItems : undefined,
     Streak: () => typeof Streak !== 'undefined' ? Streak : undefined,
+    exById: () => typeof exById !== 'undefined' ? exById : undefined,
+    e1rm: () => typeof e1rm !== 'undefined' ? e1rm : undefined,
+    tpls: () => typeof tpls !== 'undefined' ? tpls : undefined,
+    Profiler: () => typeof Profiler !== 'undefined' ? Profiler : undefined,
+    gymPlan: () => typeof gymPlan !== 'undefined' ? gymPlan : undefined,
   };
   const g = n => G[n] ? G[n]() : undefined;
   const num = v => v === '' || v === null || v === undefined || !isFinite(+v) ? null : +v;
@@ -97,6 +102,41 @@ const AthleteState = (() => {
       const done = new Set((g('sessions') || []).filter(s => s && s.date > D).map(s => s.date)).size;
       if(pl) out.push(`Week plan from a coach card on ${D}: ${pl} workouts a week planned, ${r1_(done / (since(wp) / 7))} a week done since.`); }
     return out.slice(0, 5); }
+
+  // ---- Coaches 3.0 B5: training habits from the workouts (last 12 weeks) — what the user skips or swaps in their saved workouts, the rep
+  // range they progress best in, real vs planned training days, and a recovery-speed label (bounded: RECOVERY+'s numbers never change;
+  // the label only says whether lifting a bit before RECOVERY+'s "ready" usually went fine). Missing data → that part is absent.
+  let HAB = null;   // cached per day and per change of workouts / saved workouts / plan
+  function habits(){ const hk = [today(), (g('sessions') || []).length, JSON.stringify((g('tpls') || []).map(x => x.id)), JSON.stringify(g('gymPlan') || {})].join('|'); if(HAB && HAB.k === hk) return HAB.v;
+    const v = habits_(); HAB = { k: hk, v }; return v; }
+  function habits_(){ const ss = (g('sessions') || []).filter(s => s && s.date && s.date >= addD(today(), -84)).sort((a, b) => String(a.start || a.date).localeCompare(String(b.start || b.date)));
+    const ex = id => { try{ return g('exById') ? g('exById')(id) : null; }catch(e){ return null; } }, nm = id => { const x = ex(id); return (x && x.en) || id; };
+    const work = x => (x.sets || []).filter(st => st && st.done && !st.skip && st.type !== 'W' && +st.w > 0 && +st.r > 0);
+    const E1 = (w, r, id) => { try{ return g('e1rm') ? g('e1rm')(+w, +r, id) : +w * (1 + +r / 30); }catch(e){ return 0; } };
+    const out = { skips: [], swaps: [], reps: [], plan: null, real: null, recov: null };
+    // skipped / swapped: per saved workout still there, each of its exercises vs the sessions started from it (3+ sessions)
+    (g('tpls') || []).forEach(tp => { const from = ss.filter(s => s.tplId === tp.id); if(from.length < 3) return;
+      (tp.exercises || []).forEach(te => { const miss = from.filter(s => { const x = (s.exercises || []).find(y => y.exId === te.exId); return !x || !work(x).length; }); if(miss.length < 3 || miss.length < from.length * .66) return;
+        const grp = (ex(te.exId) || {}).m, inst = {}; miss.forEach(s => (s.exercises || []).forEach(y => { if(!(tp.exercises || []).some(z => z.exId === y.exId) && work(y).length && grp && (ex(y.exId) || {}).m === grp) inst[y.exId] = (inst[y.exId] || 0) + 1; }));
+        const best = Object.entries(inst).sort((a, b) => b[1] - a[1])[0];
+        if(best && best[1] >= 2) out.swaps.push({ from: te.exId, to: best[0], name: nm(te.exId), toName: nm(best[0]), n: miss.length, tpl: tp.name || '' }); else out.skips.push({ id: te.exId, name: nm(te.exId), n: miss.length, of: from.length, tpl: tp.name || '' }); }); });
+    // best rep range: for the most-done exercises (6+ sessions), the bracket of the sessions that raised the estimated 1RM most on average
+    const BR = [[1, 5, '3-5'], [6, 8, '6-8'], [9, 12, '8-12'], [13, 30, '12-20']], byEx = {};
+    ss.forEach(s => (s.exercises || []).forEach(x => { const w = work(x); if(!w.length) return; const reps = w.map(st => +st.r).sort((a, b) => a - b), med = reps[Math.floor(reps.length / 2)];
+      (byEx[x.exId] = byEx[x.exId] || []).push({ e: Math.max(...w.map(st => E1(st.w, st.r, x.exId))), b: (BR.find(b => med >= b[0] && med <= b[1]) || BR[3])[2] }); }));
+    Object.entries(byEx).filter(([, l]) => l.length >= 6).sort((a, b) => b[1].length - a[1].length).slice(0, 5).forEach(([id, l]) => { const gain = {};
+      for(let i = 1; i < l.length; i++){ const k = l[i].b, gn = (l[i].e - Math.max(...l.slice(Math.max(0, i - 3), i).map(z => z.e))) / Math.max(1, l[i - 1].e); (gain[k] = gain[k] || []).push(gn); }
+      const best = Object.entries(gain).filter(([, v]) => v.length >= 2).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1])[0];
+      if(best && best[1] > 0 && Object.keys(gain).length >= 2) out.reps.push({ id, name: nm(id), range: best[0] }); });
+    // real vs planned training days (last 8 weeks, at least 4 workouts)
+    const s8 = ss.filter(s => s.date >= addD(today(), -56) && s.date < today()), first = s8.map(s => s.date).sort()[0], plan = g('gymPlan') || {};
+    const pl = [0, 1, 2, 3, 4, 5, 6].filter(d => plan[d] && plan[d].tpl && plan[d].tpl !== 'rest').length; if(pl) out.plan = pl;
+    if(s8.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY / 7) || 1)); out.real = r1_(new Set(s8.map(s => s.date)).size / wks); }
+    // recovery speed: early retests from the profiler's RECOVERY+ forecasts (when it runs): 4+ of them, lifted at or above their own norm → 'faster'; mostly clearly worse → 'slower'
+    try{ const P = g('Profiler'), r = P && P.report ? P.report() : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
+      if(rows.length >= 4){ const v = rows.map(x => +x.e1rmVsOwnRecentNormPct).filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)], worse = v.filter(x => x < -5).length;
+        out.recov = med >= -2 && worse <= v.length * .25 ? 'faster' : worse >= v.length * .6 ? 'slower' : 'normal'; } }catch(e){}
+    return out; }
 
   // ---- the slices: deps = Store names that change it; day = rebuilt when the date changes; ttl = ms (time-dependent values) ----
   const SLICES = {
@@ -233,5 +273,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

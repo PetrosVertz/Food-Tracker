@@ -72,7 +72,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       self-contained section so it can move later; a quiet page the user opens, never pushed. Do NOT remove Fridge / Shopping here.
       Content: recovery speed, real training days, hard days, real
       maintenance, best rep ranges … each line correctable or removable ("Forget This"), plus the "how well do I know you" meter.
-- [ ] **B5 · Training habits.** Exercises you always swap / skip stop being suggested; best rep range per exercise; real training
+- [x] **B5 · Training habits.** Exercises you always swap / skip stop being suggested; best rep range per exercise; real training
       days vs planned → realistic plan; personal recovery speed (from RECOVERY+ vs how you actually lifted, bounded); lighter-week
       detector as an Apply card.
 - [ ] **B6 · Goal timeline + monthly report + right-time nudges.** "At this pace you reach X around <date>" (honest when too fast /
@@ -220,6 +220,17 @@ answer what was asked.
   future "your database" tab. Fridge / Shopping untouched. Recovery speed and best rep ranges come with B5. Also: the carousel-e2e
   pill order was already out of date on main (not in check.js); updated with the new pill. Tests: store-test (+3, the CoachThinks
   one written first), athlete-test (+8), coach-charts-e2e (+3, real browser).
+
+- B5 done (2026-12-08). `AthleteState.habits()` (last 12 weeks of workouts, worked out once a day / per change): exercises of a saved
+  workout left out in 2 of 3 sessions or more (3+ times) — a swap when another exercise for the same muscle group was done instead;
+  the rep range (3-5 / 6-8 / 8-12 / 12-20) where the estimated max went up most, for the 5 most-done lifts; real vs planned days a
+  week; a recovery label from the profiler's early retests (4+: went fine → "faster", mostly clearly worse → "slower"; a label only,
+  RECOVERY+ numbers unchanged). The coaches get one quiet "Training habits" line (new context part `habits`); About You shows them
+  under Training, each with Not Right (keys skip, swap, reps, recov). Lighter-week check-in (Gym Coach): 5 weeks in a row with 2+
+  workouts each and 2 of the 3 most-done lifts below 95% of their 6-week best at their last session → Not Now / Show Me; Show Me puts
+  the usual saved-workout Apply card (Undo) for "Lighter <most-used saved workout>", about 60% of the sets. No new saved data (the
+  check-in uses the existing profile.checkins; Not Right the existing profile.thinksOff). Tests: athlete-test (+15),
+  coach-charts-e2e (+2, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

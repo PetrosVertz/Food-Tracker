@@ -620,6 +620,40 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     K.restore('maint'); check(K.lines().some(x => x.key === 'maint') && !c.profile.thinksOff, 'B4: Undo brings it back (nothing left in the profile)');
     check(!K.forget('nonsense') && !K.forget('<img>'), 'B4: only known lines can be hidden');
   }
+  // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
+  {
+    const EX = { bench: { id: 'bench', en: 'Bench press', m: 'chest' }, cable_fly: { id: 'cable_fly', en: 'Cable fly', m: 'chest' }, dips: { id: 'dips', en: 'Chest dips', m: 'chest' },
+      leg_curl: { id: 'leg_curl', en: 'Leg curl', m: 'hamstrings' }, squat: { id: 'squat', en: 'Back squat', m: 'quads' } };
+    const setup = (mode, prof) => { const A = boot(), { c } = A; c.saveProfile = () => A.Store.save('profile', c.profile); c.exById = id => EX[id] || null; c.e1rm = (w, r) => r >= 1 && r <= 20 && w > 0 ? w * (1 + r / 30) : 0; c.exName = id => (EX[id] || {}).en || id;
+      if(prof) c.Profiler = { report: () => ({ progress: { earlyRetests: { rows: prof.map(v => ({ e1rmVsOwnRecentNormPct: v })) } } }) };
+      c.tpls = [{ id: 'tA', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 120 }, { exId: 'cable_fly', sets: 3, reps: '10-12', rest: 60 }, { exId: 'leg_curl', sets: 3, reps: '10-12', rest: 60 }] }];
+      c.gymPlan = { 0: { tpl: 'tA' }, 1: { tpl: 'tA' }, 3: { tpl: 'tA' }, 5: { tpl: 'tA' }, 6: { tpl: 'tA' } };
+      let k = 0; for(let n = 49; n >= 1; n -= 3, k++){ const d = addDays(TODAY, -n), drop = mode === 'drop' && n === 1 ? .85 : 1, S = (w, r) => [1, 2, 3].map(() => ({ w: Math.round(w * drop * 10) / 10, r, done: true }));
+        const b = mode === 'reps' ? (k % 2 ? S(80, 10) : S(100 + k * 2, 5)) : S(100 + k * 1.5, 8);
+        c.sessions.push(session('h' + k, d, { tplId: 'tA', exercises: [{ exId: 'bench', sets: b }, { exId: 'dips', sets: S(40 + k, 8) }, { exId: 'squat', sets: [{ w: 120 + k, r: 5, done: true }] }] })); }
+      return A; };
+    const A = setup('reps', [1, 3, 0, -1, 2]), h = A.AthleteState.habits();
+    check(h.skips.length === 1 && h.skips[0].id === 'leg_curl' && h.skips[0].n === 17 && h.skips[0].of === 17 && h.skips[0].tpl === 'Push Day', `B5: an exercise of a saved workout never done is "left out" (${JSON.stringify(h.skips)})`);
+    check(h.swaps.length === 1 && h.swaps[0].from === 'cable_fly' && h.swaps[0].to === 'dips', `B5: one done instead (same muscle group) is a swap (${JSON.stringify(h.swaps)})`);
+    check(h.reps.length === 1 && h.reps[0].id === 'bench' && h.reps[0].range === '3-5', `B5: the rep range where the estimated max went up most (${JSON.stringify(h.reps)})`);
+    check(h.plan === 5 && h.real === 2.4, `B5: real vs planned days a week (${h.plan} planned, ${h.real} done)`);
+    check(h.recov === 'faster', 'B5: lifting before RECOVERY+ said ready went fine → the "faster" label');
+    check(A.AthleteState.habits() === h, 'B5: worked out once and reused until the workouts change');
+    const ctx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Training habits[^\n]*leaves out Leg curl[^\n]*swaps Cable fly for Chest dips[^\n]*3-5 reps on Bench press[^\n]*plans 5 workouts a week but does about 2\.4[^\n]*RECOVERY\+ states still rule/.test(ctx), 'B5: the habits reach the coaches as one quiet line');
+    const L = A.CoachThinks.lines(), ks = L.map(x => x.key);
+    check(['skip', 'swap', 'reps', 'recov'].every(k => ks.includes(k)), `B5: About You shows the habits (${ks.join(', ')})`);
+    check(A.CoachThinks.forget('skip') && !A.CoachThinks.lines().some(x => x.key === 'skip'), 'B5: Not Right hides a habit line');
+    const ctx2 = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(!/leaves out/.test(ctx2) && /swaps Cable fly/.test(ctx2) && /exercises they usually leave out/.test(ctx2), 'B5: … and the coaches stop using it');
+    check(!(A.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: no lighter week while the main lifts are fine');
+    const B = setup('steady'); check(!(B.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && B.AthleteState.habits().reps.length === 0 && B.AthleteState.habits().recov === null, 'B5: steady progress → no lighter week, no rep-range or recovery line without the data');
+    const C = setup('drop'), lc = C.AthleteCheckins.next('gym');
+    check(lc && /^lighter:/.test(lc.key) && lc.act && lc.act.id === 'saveWorkout' && lc.act.coach === 'gym', `B5: 5 weeks of training and 2 main lifts below 95% of their best → the lighter-week check-in (${lc && lc.key})`);
+    const ex = lc && lc.act.args.exercises;
+    check(ex && ex.map(x => `${x.name} ${x.sets}`).join(', ') === 'Bench press 2, Cable fly 2, Leg curl 2' && ex[0].reps === '6-8', `B5: a lighter copy of the most-used saved workout, about 60% of the sets (${ex && JSON.stringify(ex)})`);
+    C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
