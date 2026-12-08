@@ -99,7 +99,7 @@ answer what was asked.
 - [x] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
       lighter-week (deload) recommendation (B5).
 - [x] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
-- [ ] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
+- [x] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
 - [ ] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
 - [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
 - [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
@@ -309,6 +309,13 @@ answer what was asked.
   existing 0.85–1.2 bounds. A head's hours use the load-weighted factor of the exercises that trained it. The exercises that tire
   them more are published as `exerciseFatigue` and reach the coaches as one line ("Back squat +12% recovery time"). Tests:
   recovery-test (+5), athlete-test (+1).
+
+- C10 done (2026-12-08). `AthleteState.experience()`: beginner / intermediate / advanced / unknown, from strength for body weight
+  (best estimated 1RM of 90 days against the app's own TIER_STD standards, median over 2+ measured lifts) and calendar months with 4+
+  workouts (12+ = at least intermediate). Never "beginner" without strength numbers (a lifter new to the app stays unknown). It sets
+  how fast weights go up in `GymIntel.progression()`: a beginner goes up once the top set reaches the top of the range; advanced
+  needs every set there and twice in a row (or room logged); intermediate / unknown as before. One line for the coaches (context
+  part `experience`) and one on About You (key `exp`); Not Right turns it off everywhere. Tests: athlete-test (+8), gym-coach-test (+5).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

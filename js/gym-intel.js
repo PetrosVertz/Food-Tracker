@@ -111,7 +111,13 @@ const GymIntel = (() => {
     const allHit = atW.length >= 2 && atW.every(r => r >= hi);
     const prevSame = h.length >= 2 ? h[h.length - 2] : null, twice = !!prevSame && prevSame.top.w === W && prevSame.top.r >= hi;
     const room = B.topSet && B.topSet.rir != null && B.topSet.rir >= 2;   // only when logged; a missing value is never read as 0
-    if(topHit && (allHit || twice || room)){
+    // Coaches 3.0 C10: the experience level sets how fast weights go up — a beginner goes up once the top set reaches the top of the range;
+    // an advanced lifter needs every set there AND it twice in a row (or room logged); intermediate / unknown: as before
+    let lvl = 'unknown'; try{ lvl = typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? AthleteState.experience().level : 'unknown'; }catch(e){}
+    const upOk = lvl === 'beginner' ? true : lvl === 'advanced' ? allHit && (twice || room) : allHit || twice || room;
+    if(topHit && upOk){
+      if(lvl === 'beginner' && !(allHit || twice || room)) why.push('new to lifting: weights can go up as soon as the top set reaches the top of the range');
+      if(lvl === 'advanced') why.push('advanced: going up only once every set holds the top of the range');
       why.push(allHit ? `all ${atW.length} sets at ${kg(W)} reached ${hi}+ reps` : twice ? `top of ${range} reached two sessions in a row at ${kg(W)}` : `top of ${range} reached with ${B.topSet.rir} reps in reserve logged`);
       if(bw(exId)) return { ...base, act: 'harder', w: W, r: range, why };
       const nw = assist(exId) ? Math.max(0, round(W - step(exId), exId)) : round(W + step(exId), exId);

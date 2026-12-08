@@ -43,6 +43,8 @@ const AthleteState = (() => {
     settings: () => typeof settings !== 'undefined' ? settings : undefined,
     athleteStressRecords: () => typeof athleteStressRecords !== 'undefined' ? athleteStressRecords : undefined,
     gymPlan: () => typeof gymPlan !== 'undefined' ? gymPlan : undefined,
+    tierStd: () => typeof tierStd !== 'undefined' ? tierStd : undefined, isMainSet: () => typeof isMainSet !== 'undefined' ? isMainSet : undefined,
+    latestWeight: () => typeof latestWeight !== 'undefined' ? latestWeight : undefined,
   };
   const g = n => G[n] ? G[n]() : undefined;
   const num = v => v === '' || v === null || v === undefined || !isFinite(+v) ? null : +v;
@@ -86,6 +88,26 @@ const AthleteState = (() => {
   // and when the trend weight reaches it at the current pace. status: 'reached' (within 0.5 kg) | 'on' (a date) | 'fast' (a date, but faster
   // than is easy to keep: over 1% of body weight a week when losing, 0.5% when gaining) | 'slow' (over 2 years) | 'away' | 'flat' | 'unknown'
   // (no trend yet: 2 weeks of weigh-ins). kg: a goal to try (the Apply card's preview), else the saved one. A damaged one is ignored.
+  // Coaches 3.0 C10: experience level from the history → how fast weights go up (GymIntel.progression) and how the coaches talk.
+  // strength: best estimated 1RM of the last 90 days ÷ body weight against the app's own standards (TIER_STD: Beginner, Novice,
+  // Intermediate, Advanced, Elite), the median over the measured lifts (2+ needed); months: calendar months with 4+ workouts.
+  // advanced = median at Advanced or above · intermediate = median at Intermediate, or 12+ active months · beginner = measured below
+  // Intermediate with under 12 active months · unknown otherwise (a lifter new to the app is never called a beginner without numbers).
+  // Not Right on About You (key 'exp') turns it off everywhere. Cached per day and workout count.
+  let EXP = null;
+  function experience(){ const k = [today(), (g('sessions') || []).length, (g('profile') || {}).sex || '', g('latestWeight') ? g('latestWeight')() : ''].join('|');
+    if(EXP && EXP.k === k) return EXP.v; let v = null; try{ v = experience_(); }catch(e){ v = { level: 'unknown' }; } EXP = { k, v }; return v; }
+  function experience_(){ const S = (g('sessions') || []).filter(s => s && s.date), mon = {}; S.forEach(s => { const m = s.date.slice(0, 7); mon[m] = (mon[m] || 0) + 1; });
+    const months = Object.values(mon).filter(n => n >= 4).length, sex = (g('profile') || {}).sex, bw = +(g('latestWeight') ? g('latestWeight')() : 0) || 0;
+    const ts = g('tierStd'), e1 = g('e1rm'), main = g('isMainSet') || (z => z.type !== 'W'), from = addD(today(), -90), idxs = [];
+    if(ts && e1 && bw > 30 && (sex === 'm' || sex === 'f')){ const best = {}, cnt = {};
+      S.filter(s => s.date >= from).forEach(s => (s.exercises || []).forEach(x => { if(!x || !ts(x.exId)) return; cnt[x.exId] = (cnt[x.exId] || 0) + 1;
+        (x.sets || []).forEach(z => { if(z && z.done && main(z) && +z.w > 0 && +z.r >= 1 && +z.r <= 12){ const v = e1(+z.w, +z.r, x.exId); if(v > (best[x.exId] || 0)) best[x.exId] = v; } }); }));
+      Object.entries(best).filter(([id]) => cnt[id] >= 2).forEach(([id, v]) => { const st = ts(id), row = st && st.s && st.s[sex]; if(!row) return;
+        const r = v / bw / (st.k || 1); let i = -1; row.forEach((x, j) => { if(r >= x) i = j; }); idxs.push(i); }); }
+    const med = idxs.length >= 2 ? idxs.slice().sort((a, b) => a - b)[Math.floor((idxs.length - 1) / 2)] : null;
+    const level = med != null && med >= 3 ? 'advanced' : (med != null && med >= 2) || months >= 12 ? 'intermediate' : med != null && months < 12 ? 'beginner' : 'unknown';
+    return { level, months, lifts: idxs.length, basis: med != null ? 'strength' : months >= 12 ? 'history' : 'none' }; }
   function goalWeight(){ const gw = (g('profile') || {}).goalWeight, kg = gw && typeof gw === 'object' ? num(gw.kg) : null;
     return kg != null && kg >= 30 && kg <= 300 ? { kg: Math.round(kg * 10) / 10, at: typeof gw.at === 'string' ? gw.at.slice(0, 10) : null } : null; }
   function goalEta(kg){ const gw = kg != null ? (num(kg) >= 30 && num(kg) <= 300 ? { kg: Math.round(num(kg) * 10) / 10, at: null } : null) : goalWeight(); if(!gw) return null;
@@ -316,5 +338,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();
