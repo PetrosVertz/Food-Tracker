@@ -35,7 +35,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       Food Coach: food, macros, eating for recovery, sleep. Gym Coach: the live workout, workouts and plans, exercises, form,
       recovery. Sleep and recovery questions can be answered by either (each from its own angle); the hand-off stays for clearly other
       questions. Fewer "I can't" answers, fewer fixed templates.
-- [ ] **A7 · "Which exercise do you mean?"** When the user describes an exercise (e.g. a lat pullover described in words), the Gym
+- [x] **A7 · "Which exercise do you mean?"** When the user describes an exercise (e.g. a lat pullover described in words), the Gym
       Coach shows the **several closest exercises** as cards (name + moving picture) and asks **one question** underneath; each answer
       narrows the list; at 1–3 left each card has **Watch Form**. Uses the form pictures we have now (`openDemo`); Blender form
       videos replace them automatically when delivered (reminder in `docs/blender-manifest.md`).
@@ -162,6 +162,13 @@ answer what was asked.
   cravings. Gym Coach: the running workout, workouts and plans, exercises, form, equipment, progress, recovery and rest, sleep for
   training, warm-ups, avoiding injury. Sleep and recovery belong to both (never handed over). Also fixed a slip from A5: the kitchen
   AI (Fridge) had lost its "never shame food choices" line; a test now guards it. Tests: athlete-test (+2).
+
+- A7 done (2026-12-08). When you describe an exercise and the Gym Coach isn't sure which one you mean, it shows up to 5 close matches
+  as tiles (picture of the muscles + name), its one question UNDER them, and the answers as buttons. Tapping an answer sends it as your
+  message, so the next answer narrows the list. At 1-3 left each tile has Watch Form (the moving form pictures for now; the Blender
+  form videos show there by themselves once delivered) and Exercise Info. Made-up names are dropped. Tests: gym-coach-test (+5),
+  coach-chat-e2e (+3, real browser: tiles, tap to narrow, Watch Form opens). Gym Coach prompt budget in the test raised from 11,000
+  to 12,500 letters (~1.8× the old prompt; the owner allows 2-3×).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

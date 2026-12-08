@@ -40,7 +40,7 @@ const SRC = [
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
-    'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
+    'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
@@ -382,8 +382,8 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const t0 = Date.now(); const pq = c.gcPrompt(ch('Should I increase the weight on bench?'), null, 'Should I increase the weight on bench?'); const ms = Date.now() - t0;
     const pw = c.gcPrompt(ch('Build me a push workout'), null, 'Build me a push workout');
     const all = c.gcNames().length;
-    check(!pq.includes('Exercise list') && pq.length < 11000, `prompt size (Coaches 2.0: one full packet, ≤ ~1.6× the old 7,000): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
-    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 11000, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
+    check(!pq.includes('Exercise list') && pq.length < 12500, `prompt size (Coaches 2.0: one full packet, ≤ ~1.8× the old 7,000; owner allows 2–3×): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
+    check(!pw.includes('Exercise list') && /exerciseList tool/.test(pw) && pw.length < 12500, `prompt size: a workout request no longer carries the exercise list (the exerciseList tool gives it): ${pw.length} letters`);
     check(ms < 150, `speed: building the prompt over 200 workouts takes ${ms} ms`);
   }
   // ================================================================ 22. Refinement Patch 36 (#22): Intensity / Rep Range cards only until set
@@ -453,6 +453,20 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const ch = { id: 'gymlive', transcript: () => 'User: why are my back shoulders cooked?', history: () => [{ who: 'me', text: 'why are my back shoulders cooked?' }] };
     const P = c.gcPrompt(ch, null, 'why are my back shoulders cooked?');
     check(/You are Coach/.test(P) && /humour/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: Coach's personality (one Coach, humour), slang and conversation rules (${P.length} letters)`);
+  }
+  // Coaches 3.0 A7: "which exercise do you mean?" — the closest exercises as tiles with the coach's question and answer buttons; Watch Form at 1-3 left
+  {
+    const c = boot({});
+    const m4 = c.gcMatchCard({ exercises: ['Straight-arm pulldown', 'Dumbbell pullover', 'Pullover machine', 'Lat pulldown', 'Made Up Laser Row'], question: 'Arms straight the whole time?', options: ['Yes, straight', 'No, they bend'] });
+    check(m4 && (m4.body.match(/class="gcmt"/g) || []).length === 4 && !/data-cxdemo/.test(m4.body) && m4.actions.length === 2 && /<p class="gcmq">Arms straight the whole time\?<\/p>/.test(m4.body) && /Exercises shown: .*Lat pulldown/i.test(m4.ctx),
+      'A7: 4 close exercises → 4 tiles (made-up names dropped), the question underneath, its answers as buttons, no Watch Form yet');
+    const m2 = c.gcMatchCard({ exercises: ['Straight-arm pulldown', 'Dumbbell pullover'], question: 'Cable or dumbbell?', options: ['Cable', 'Dumbbell'] });
+    check(m2 && (m2.body.match(/data-cxdemo="(straight_arm|pullover_db)"/g) || []).length === 2 && m2.actions.length === 2, 'A7: at 2 left each tile gets Watch Form (and Exercise Info)');
+    const m1 = c.gcMatchCard({ exercises: ['Dumbbell pullover'], question: '', options: ['x'] });
+    check(m1 && /data-cxdemo="pullover_db"/.test(m1.body) && m1.actions.length === 0, 'A7: one left: Watch Form, no more questions');
+    check(c.gcMatchCard({ exercises: ['Nope'] }) === null && c.gcMatchCard(null) === null && c.gcMatchCard({ exercises: 'x' }) === null, 'A7: nothing usable → no card');
+    const ch = { id: 'gym', history: () => [{ who: 'me', text: 'that cable one where you pull the bar down with straight arms' }], transcript: () => '' };
+    check(/"match": null, or/.test(c.gcPrompt(ch, null, 'that cable one with straight arms')) && !/"match"/.test(c.gcPrompt(ch, 'IMG', 'what is this')), 'A7: the Gym Coach is offered the "match" answer (not with a photo)');
   }
   // Coaches 3.0 A2: with the AI there, only a change the phone is sure of is read on the phone; questions go to the AI with the chat
   {

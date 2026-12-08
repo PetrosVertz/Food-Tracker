@@ -23,6 +23,9 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
     calls++; const body = req.postData() || '';
     if(/explain what/.test(body)){ kwCalls++; return route.fulfill({ json: gem({ reply: KW_REPLY }) }); }
     if(mode === 'fail') return route.fulfill({ status: 500, json: { error: { message: 'boom', status: 'INTERNAL' } } });
+    // Coaches 3.0 A7: the exercise-match answers (the user's last line decides which)
+    if(body.includes('User: Cable')) return route.fulfill({ json: gem({ reply: 'Then it is one of these two.', match: { exercises: ['Straight-arm pulldown', 'Pullover machine'], question: 'Which one looks right?', options: [] } }) });
+    if(/arms stay straight/.test(body)) return route.fulfill({ json: gem({ reply: 'A few fit that. Quick question to narrow it down.', match: { exercises: ['Straight-arm pulldown', 'Dumbbell pullover', 'Pullover machine', 'Lat pulldown'], question: 'Cable or dumbbell?', options: ['Cable', 'Dumbbell'] } }) });
     return route.fulfill({ json: gem({ reply: REPLY, workout: null, style: null }) });
   });
   const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
@@ -97,6 +100,20 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]') && !document.querySelector('#coachList [data-retry]'), null, { timeout: 30000 }); await sleep(1500);
   const rt = await page.evaluate(() => ({ mine: [...document.querySelectorAll('#coachList .cme')].filter(e => e.textContent.trim() === 'plan my week').length, ans: /Nice work/.test([...document.querySelectorAll('#coachList .ctext[data-mk]')].pop().textContent) }));
   ok(rt.mine === 1 && rt.ans, 'Retry: the error goes, your message stays once and Coach answers');
+
+  // ---- Coaches 3.0 A7: "which exercise do you mean?" → tiles + question + answer buttons; an answer narrows; Watch Form at 1-3 ----
+  await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'that exercise where my arms stay straight and I pull down'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
+  await page.waitForSelector('#coachList .ccard.gcmatch', { timeout: 30000 }); await sleep(1500);
+  const m1 = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard.gcmatch')].pop(); return { tiles: c.querySelectorAll('.gcmt').length, figs: c.querySelectorAll('.gcmt svg').length, demo: c.querySelectorAll('[data-cxdemo]').length, btns: [...c.querySelectorAll('[data-ca]')].map(b => b.textContent.trim()), q: (c.querySelector('.gcmq') || {}).textContent || '' }; });
+  ok(m1.tiles === 4 && m1.figs >= 4 && m1.demo === 0 && m1.btns.join() === 'Cable,Dumbbell' && /Cable or dumbbell/.test(m1.q), `A7: 4 close exercises as tiles with pictures, the question and its answers as buttons (${JSON.stringify(m1)})`);
+  await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/a7-match.png' : '/dev/null' }).catch(() => {});
+  await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard.gcmatch')].pop(); c.querySelector('[data-ca="0"]').click(); });
+  await page.waitForFunction(() => document.querySelectorAll('#coachList .ccard.gcmatch').length === 2 && !document.querySelector('#coachList .cwork'), null, { timeout: 30000 }); await sleep(1500);
+  const m2 = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard.gcmatch')].pop(); return { tiles: c.querySelectorAll('.gcmt').length, demo: c.querySelectorAll('[data-cxdemo]').length, mine: [...document.querySelectorAll('#coachList .cme')].some(e => e.textContent.trim() === 'Cable') }; });
+  ok(m2.mine && m2.tiles === 2 && m2.demo === 2, `A7: tapping "Cable" sends it as your message; the next answer narrows to 2, each with Watch Form (${JSON.stringify(m2)})`);
+  await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard.gcmatch')].pop().querySelector('[data-cxdemo]').click()); await sleep(600);
+  ok(await page.evaluate(() => $('ovDemo').classList.contains('open') && /pulldown|pullover/i.test($('dmTitle').textContent)), 'A7: Watch Form opens the form window for that exercise');
+  await page.evaluate(() => close('ovDemo')); await sleep(400);
 
   // ---- the calendar of chats; an old day read-only; Back to Today ----
   await page.click('#coachT'); await sleep(400);
