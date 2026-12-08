@@ -25,6 +25,13 @@ const AthleteCheckins = (() => {
 
   let AT = null; const clock = () => AT || new Date();   // the time a rule is judged at (next(coach, at); tests and the right-time nudge)
   const RULES = [
+    // owner 8 Dec 2026 (items 5-6): an odd jump in a workout finished today (GymIntel.odd) → asked once: Recalibrate / Keep As Is; comes first, with a "!" on the coach
+    { key: 'odd', coach: 'gym', now: true, alert: true, test(){ if(typeof GymIntel === 'undefined' || !GymIntel.odd) return null; const td = today(), r = rec();
+      const ss = S().filter(s => sday(s) === td).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
+      for(const s of ss){ const o = GymIntel.odd(s).find(x => !(r && r.off['odd:' + s.id + ':' + x.exId])); if(!o) continue;
+        const n = typeof exName === 'function' ? exName(o.exId) : o.exId, f = v => (typeof fmt === 'function' ? fmt(+v.w) : +v.w) + ' kg × ' + v.r;
+        return { key: 'odd:' + s.id + ':' + o.exId, text: T_(o.up ? 'ciOddUp' : 'ciOddDown', { n, p: o.pct, a: f(o.from), b: f(o.to) }), odd: { exId: o.exId, day: o.day, n } }; }
+      return null; } },
     // Coaches 3.0 C2: short comments right after things happen (they take that coach's one check-in of the day; now: true → the dot shows
     // at once, not only at the usual hour). A workout finished today with a new best weight (or volume) → one line about it.
     { key: 'pr', coach: 'gym', now: true, test(){ const td = today(), ss = S().filter(s => sday(s) === td && Array.isArray(s.prs) && s.prs.length); if(!ss.length) return null;
@@ -130,7 +137,7 @@ const AthleteCheckins = (() => {
   function next_(coach){
     const r = rec(); if(!r || r.day[coach] === today()) return null;
     for(const R of RULES){ if(R.coach !== coach && R.coach !== 'both') continue; if(rests(r, R.key)) continue; let c = null; try{ c = R.test(coach); }catch(e){ c = null; }
-      if(c && !r.off[c.key]) return { ...c, coach, ...(R.now ? { now: true } : {}) }; }
+      if(c && !r.off[c.key]) return { ...c, coach, ...(R.now ? { now: true } : {}), ...(R.alert ? { alert: true } : {}) }; }
     return null;
   }
   // Coaches 3.0 B1: the user's answer to "Was that everything?" — 1 complete, 0 not; profile.dayFull (in backups, inside profile), 120 days kept

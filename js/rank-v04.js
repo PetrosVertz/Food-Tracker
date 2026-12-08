@@ -118,7 +118,7 @@ function rank4Sessions(exId, noLive){ const out = [], mu = (exById(exId) || {}).
       (x.sets || []).forEach(st => { if(!st.done) return; if(x.exId === exId && isMainSet(st) && st.r !== '' && +st.r >= 1) sets.push({ w: st.w === '' ? 0 : +st.w || 0, r: +st.r, ok: !!st.ok, before });
         if(hits && isMainSet(st)) before++; }); });
     if(sets.length) out.push({ date: s.date, bw: rank4BwAt(s.date), sets }); };
-  sessions.forEach(add); if(typeof active !== 'undefined' && active && !noLive) add(active); return out; }
+  sessions.forEach(s => { if(typeof exCalibOk !== 'function' || exCalibOk(exId, s)) add(s); }); if(typeof active !== 'undefined' && active && !noLive) add(active); return out; }
 // the season record (profile.rankSeason, synced with the profile, in backups): brought up to date once per day / after workouts and imports
 function rank4Season(){ const now = rank4Now(), rec = profile.rankSeason, D = rank4Data();
   if(rec && rec.v === 1 && rec.sid === RankV4Core.seasonOf(now) && rec._d === todayKey()) return rec;

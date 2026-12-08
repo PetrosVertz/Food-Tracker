@@ -29,7 +29,7 @@ function exIcon(x, size){
 
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
-  return sessions.filter(s => s.id !== excludeId).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
+  return sessions.filter(s => s.id !== excludeId && exCalibOk(exId, s)).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
@@ -123,8 +123,8 @@ function cardioRow(x, s, j){
 function newSet(type){ return { id: uid(), type: type || 'N', w: '', r: '', done: false }; }
 
 // ---------- Refinements #7 / #9: each set remembers its own last completed values (kg, reps, RIR, negatives, half reps, failure mark) ----------
-// A row's slot = warm-up / main set / drop stage, its number among those, and its side (L / R). The memory of a slot is that slot in the most
-// recent finished workout where it was completed, even an older one. Read only from saved workouts (never written back) and shown as grey draft
+// A row's slot = warm-up / main set / drop stage, its number among those, and its side (L / R). The memory of a slot: see setMemory (best while
+// training regularly, most recent after a break). Read only from saved workouts (never written back) and shown as grey draft
 // hints: nothing counts until the set is ticked, and an untouched hint is never saved. No memory for a slot: the set before it in this exercise
 // (as typed, or its own hint); the first set with no memory keeps the old hints (Gym Coach's suggestion). RIR 0 stays 0, a missing RIR stays missing.
 // Typed numbers only carry over with the same meaning (a typed total of two bells is not a per-hand weight). On the set while it is a draft:
@@ -136,11 +136,24 @@ function setSlots(sets){ let w = 0, m = 0, dc = {}; return sets.map(s => { const
   if(s.type === 'W'){ if(sd !== 'R') w++; return `W${w}${sd}`; }
   if(sd !== 'R') m++; dc = {}; return `M${m}${sd}`; }); }
 const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l === 'total'; return ta === tb && (!ta || (a.n || 1) === (b.n || 1)); };
+// owner 8 Dec 2026 (item 1): while you train an exercise regularly each slot remembers your BEST set (highest estimated strength since your last
+// long break); after MEM_BREAK_D days or more without it (strength and feel fade from about three weeks: detraining studies) each slot comes from
+// your MOST RECENT session instead, so old PRs are not asked of every set. Gym Coach's comeback weight still applies on top (setDrafts).
+const MEM_BREAK_D = 21, memDay = ses => Date.parse(String(ses.start || ses.date || '').slice(0, 10)) || 0;
+const memScore = s => { const w = +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };
 function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
-  sessions.filter(s => s.id !== exclId).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || ''))).forEach(ses => (ses.exercises || []).forEach(z => {
-    if(z.exId !== x.exId || z.attempt || !memCvOk(z.cv, x.cv)) return; const sets = z.sets || [], sl = setSlots(sets);
-    sets.forEach((s, j) => { if(!s || !s.done || s.skip || out[sl[j]] || s.w == null || s.r == null || s.w === '' || s.r === '') return;
-      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(k => { if(sxHas(s, k)) o[k] = +s[k]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id }); out[sl[j]] = o; }); }));
+  const list = sessions.filter(s => s.id !== exclId && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
+    .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
+  if(!list.length) return out;
+  const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
+  // the run of sessions since the last long gap (newest first)
+  let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
+  const best = {};
+  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets);
+    sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
+      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
+      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      out[k] = o; best[k] = memScore(s); }); }));
   return out; }
 // the reps hint from a suggestion: a range ('12-20') is never shown as its top (owner 8 Dec 2026: cable laterals always said 20) — after a weight
 // increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
@@ -1205,7 +1218,7 @@ function tierList(exId, noLive){ const out = [];
     s.exercises.forEach(x => { if(x.exId !== exId) return; x.sets.forEach(st => { if(!st.done || !isMainSet(st) || st.w === '' || st.r === '' || +st.r < 1) return;
       vol += loadOf(exId, st.w) * (+st.r); if(+st.r <= 12) e1s.push(e1rm(+st.w, +st.r, exId)); }); });
     if(e1s.length || vol > 0) out.push({ ago: Math.max(0, -daysUntil(s.date)), e1s, vol }); };
-  sessions.forEach(add); if(active && !noLive) add(active); return out; }
+  sessions.forEach(s => { if(exCalibOk(exId, s)) add(s); }); if(active && !noLive) add(active); return out; }
 const ROMAN = ['III', 'II', 'I'];   // level 3 … 1 inside a tier; n % 3 = 0 → III
 const tierName = n => n >= 15 ? t('tier_titan') : `${t('tier_' + TIERS[Math.floor(n / 3)])} ${ROMAN[n % 3]}`;   // Titan has no III / II / I
 // 0.7.10.2: rank plates (img/rank, 15 ranks × large/small). n = 0…14 (Bronze III … Diamond I). An <img>, not inline SVG, so each file's

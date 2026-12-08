@@ -372,6 +372,12 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: 'setTargets', args: ci.tgt, why: t('ciTgtWhy') }], 'food') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
+    // owner 8 Dec 2026: an odd jump → Recalibrate (profile.exCalib, with Undo) or Keep As Is; nothing sent to the AI
+    if(ci.odd && ci.odd.exId) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, odd: ci.odd }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
+      { label: t('ciOddKeep'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciOddKeepDone') }); } },
+      { label: t('ciOddCal'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const o = ci.odd, m = profile.exCalib && typeof profile.exCalib === 'object' && !Array.isArray(profile.exCalib) ? profile.exCalib : (profile.exCalib = {}), was = m[o.exId];
+        m[o.exId] = o.day; saveProfile(); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciOddCalDone', { n: o.n }) });
+        toast(t('ciOddCalDone', { n: o.n }), t('undo'), () => { if(was) m[o.exId] = was; else delete m[o.exId]; saveProfile(); }); } } ] }] };
     // Coaches 3.0 B5: a ready coach action (the lighter week) → Show Me puts its Discard / Apply card (with Undo) in the chat
     if(ci.act && ci.act.id) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, act: ci.act }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
@@ -443,7 +449,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
     c.entry = id; c.view = null; c.pin = null; c.spH = 0;   // always opens on the live chat, nothing held at the top
     if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
-    const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new');   // B6: the dot goes once opened
+    const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new', 'alert'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new', 'alert');   // B6: the dot goes once opened
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
     cur = id; head(); $('coachIn').value = c.draft || ''; preview(); draw();
     sh.getAnimations().forEach(a => a.cancel()); sh.style.transform = '';
@@ -611,8 +617,8 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   const NUD = {};
   function nudge(){ if(typeof AthleteCheckins === 'undefined' || !AthleteCheckins.due || document.visibilityState === 'hidden') return; const d = todayKey();
     PILLS.forEach(([id]) => { if(NUD[id] === d || cur === id || !cfg(id).send || (CH[id] && CH[id].msgs.some(m => m.ci))) return;
-      let due = false; try{ due = AthleteCheckins.due(kindOf(id) === 'gym' ? 'gym' : 'food'); }catch(e){} if(!due) return;
-      NUD[id] = d; [$('cp-' + id), $('cb-' + id)].forEach(e => { if(e) e.classList.add('new'); }); }); }
+      let due = false, al = false; try{ const k = kindOf(id) === 'gym' ? 'gym' : 'food'; due = AthleteCheckins.due(k); al = due && !!(AthleteCheckins.next(k) || {}).alert; }catch(e){} if(!due) return;
+      NUD[id] = d; [$('cp-' + id), $('cb-' + id)].forEach(e => { if(e){ e.classList.add('new'); e.classList.toggle('alert', al); } }); }); }   // owner 8 Dec 2026: an important one (odd jump) shows "!"
   function init(){
     setInterval(nudge, 5 * 60e3); document.addEventListener('visibilitychange', nudge); setTimeout(nudge, 3000);
     if(typeof AthleteEvents !== 'undefined') AthleteEvents.on('*', ev => { if(ev.type === 'workout.completed' || ev.type === 'nutrition.meal_logged') setTimeout(nudge, 1500); });   // C2: a comment on what just happened

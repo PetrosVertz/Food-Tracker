@@ -1695,6 +1695,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciMonthFoodAsk: ['Give me a short look back at {m}: food, protein and weight. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): φαγητό, πρωτεΐνη και βάρος. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
   ciMonthGym: ['A new month. Want a short look back at {m} and one thing to focus on?', 'Νέος μήνας. Θες μια σύντομη ματιά στον μήνα που πέρασε ({m}) και ένα πράγμα να προσέξεις;'],
   ciMonthGymAsk: ['Give me a short look back at {m}: workouts, strength and recovery. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): προπονήσεις, δύναμη και αποκατάσταση. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
+  // owner 8 Dec 2026 (items 5-6): an odd jump in one exercise → Recalibrate / Keep As Is
+  ciOddUp: ['{n} jumped {p}% in one workout: {a} → {b}. If your earlier numbers were off, recalibrate so your stats start from today.', 'Το {n} ανέβηκε {p}% σε μία προπόνηση: {a} → {b}. Αν τα προηγούμενα νούμερα ήταν λάθος, κάνε επαναρύθμιση ώστε τα στατιστικά να ξεκινούν από σήμερα.'],
+  ciOddDown: ['{n} dropped {p}% in one workout: {a} → {b}. If your earlier numbers were off, recalibrate so your stats start from today.', 'Το {n} έπεσε {p}% σε μία προπόνηση: {a} → {b}. Αν τα προηγούμενα νούμερα ήταν λάθος, κάνε επαναρύθμιση ώστε τα στατιστικά να ξεκινούν από σήμερα.'],
+  ciOddCal: ['Recalibrate', 'Επαναρύθμιση'], ciOddKeep: ['Keep As Is', 'Κράτα Τα'], ciOddCalDone: ['Recalibrated: {n} counts from today', 'Έγινε: το {n} μετράει από σήμερα'], ciOddKeepDone: ['Kept as is', 'Έμειναν όπως ήταν'],
   // Coaches 3.0 C2: short comments right after a workout / a meal
   ciPrW: ['Nice session. New best on {n}: {w} kg × {r}.', 'Ωραία προπόνηση. Νέο ρεκόρ στο {n}: {w} kg × {r}.'], ciPrV: ['Nice session. Your most volume yet on {n}.', 'Ωραία προπόνηση. Ο μεγαλύτερος όγκος σου μέχρι τώρα στο {n}.'],
   ciPrAsk: ['How do I keep {n} going up?', 'Πώς θα συνεχίσει να ανεβαίνει το {n};'],
