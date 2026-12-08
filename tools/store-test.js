@@ -480,6 +480,34 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(mk({ ...pf, sex: 'm' }) === null && mk({ ...pf, cycle: { ...pf.cycle, on: false } }) === null && mk({ sex: 'f' }) === null && mk({ sex: 'f', cycle: { on: true, starts: ['x', 5] } }) === null, 'cycle: off, not female, missing or damaged → nothing');
 }
 
+// Coaches 3.0 C13: profile.strengthGoals ([{ exId, kg, reps, by?, at }], at most 3: goals the user stated in a coach chat, saved from an
+// Apply card) ride in the profile: in backups, an old backup without them imports and keeps yours; AthleteState reads them, ignores damaged ones
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', strengthGoals: [{ exId: 'bench', kg: 100, reps: 1, by: '2027-06-01', at: '2026-12-08' }] };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.strengthGoals[0].kg === 100, 'strength goals: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.strengthGoals[0].exId === 'bench', 'strength goals: a backup fills a phone that has none');
+  check(B.plan({ ...base, profile: pf }, { foods: [], profile: { sex: 'm' } }).next.profile.strengthGoals[0].kg === 100, 'strength goals: an old backup without them imports and keeps yours');
+  const src = fs.readFileSync(path.join(root, 'js/athlete/state.js'), 'utf8');
+  const mk = sg => { const cx = { profile: { sex: 'm', strengthGoals: sg }, sessions: [], todayKey: () => '2026-12-09', e1rm: (w, r) => w * (1 + r / 30), console, Date, Math, JSON, Object, Array, String, Number, Set, Map, isFinite };
+    vm.createContext(cx); try { vm.runInContext(src + ';this.S = AthleteState;', cx); } catch (e) {} return cx.S && cx.S.strengthGoals ? cx.S.strengthGoals() : undefined; };
+  const ok = mk(pf.strengthGoals); check(Array.isArray(ok) && ok.length === 1 && ok[0].exId === 'bench', 'strength goals: read back');
+  const bad = mk([null, { exId: 5, kg: 100 }, { exId: 'squat', kg: 'x' }, { exId: 'ohp', kg: 9000 }, 'bench']);
+  check(Array.isArray(bad) && bad.length === 0 && Array.isArray(mk('nope')) && mk('nope').length === 0, 'strength goals: damaged entries are ignored');
+}
+
+// Coaches 3.0 C1: a memory note keeps the day it was last followed up (fu: 'YYYY-MM-DD', additive) — in backups like the rest of athleteMem
+{
+  const { Store } = boot({ 'ft.schema': '2' });
+  const mem = { v: 2, items: [{ id: 'k1', kind: 'injury', topic: 'gym', text: 'sore left knee', key: 'pain:knee', src: 'user', conf: 1, at: 1765000000000, until: null, fu: '2026-12-07' }], ledger: [] };
+  Store.save('athleteMem', mem);
+  check(Store.snapshot().athleteMem.items[0].fu === '2026-12-07', 'memory follow-up day: in a backup');
+}
+
 // Coaches 3.0 B4: profile.thinksOff (lines of "What Your Coach Thinks Of You" the user said are not right) rides in the profile; CoachThinks reads it
 {
   const { Store, c } = boot({ 'ft.schema': '2' });
@@ -508,6 +536,21 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
     sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
   check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.checkins.no.protein[1] === '2026-12-01', 'check-ins turned down: a backup fills a phone that has none');
   check(!('no' in B.plan({ ...base, profile: { sex: 'm', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'm' } }).next.profile.checkins), 'check-ins turned down: an old backup without them imports unchanged');
+}
+
+// Coaches 3.0 D2: profile.checkins.q (the day a coach last asked a question about the user; one a day across both coaches) rides in
+// the profile record; old profiles have none, and a backup without it imports unchanged
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'f', checkins: { day: {}, off: {}, q: '2026-12-08' } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.checkins.q === '2026-12-08', 'question asked today: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'f' } }, { foods: [], profile: pf }).next.profile.checkins.q === '2026-12-08', 'question asked today: a backup fills a phone that has none');
+  check(!('q' in B.plan({ ...base, profile: { sex: 'f', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'f' } }).next.profile.checkins), 'question asked today: an old backup without it imports unchanged');
+  check(B.plan({ ...base, profile: { sex: 'f', checkins: { day: {}, off: {}, q: '2026-12-07' } } }, { foods: [], profile: pf }).next.profile.checkins.q === '2026-12-07', 'question asked today: the phone\'s own day wins over the file');
 }
 
 // Coaches 3.0 B2: profile.age (asked once by the Food Coach) rides in the profile; calcTargets uses it (no age → 25 as before)

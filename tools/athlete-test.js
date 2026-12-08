@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -657,6 +657,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const ex = lc && lc.act.args.exercises;
     check(ex && ex.map(x => `${x.name} ${x.sets}`).join(', ') === 'Bench press 2, Cable fly 2, Leg curl 2' && ex[0].reps === '6-8', `B5: a lighter copy of the most-used saved workout, about 60% of the sets (${ex && JSON.stringify(ex)})`);
     C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
+    // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) also leads to the lighter week, even when the lifts are fine
+    const E = setup('steady'); E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'accumulating', hardWeeksInRow: 6, kind: 'estimated' } }) };
+    const le = E.AthleteCheckins.next('gym'); check(le && /^lighter:/.test(le.key) && le.text === 'ciLightWk' && le.act && le.act.id === 'saveWorkout', `C8: 6 hard weeks in a row → the lighter-week check-in, with its own words (${le && le.text})`);
+    E.AthleteState._clear(); E.AthleteContext._clear();
+    check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
+    E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
+    check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
   }
   // Coaches 3.0 B6: the goal timeline (goal weight told to a coach → a date at the current pace), the monthly look back, the usual hours
   {
@@ -711,6 +718,245 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.profile.sex = 'm'; check(Y.now() === null, 'B7: only used when the profile says female'); c.profile.sex = 'f';
     check(!A.CoachThinks.lines().some(x => /cyc/i.test(x.key + x.text)) && !/cyc/i.test(JSON.stringify(A.CoachThinks.meter())), 'B7: never on About You');
     check(Y.del() && !('cycle' in c.profile) && Y.now() === null, 'B7: Delete Cycle Data removes it all');
+  }
+  // Coaches 3.0 B8: background stress, ready for the watch (athleteStressRecords) — never a number, only a tone hint when it is raised for them
+  {
+    const A = boot(), { c } = A, ctx = () => A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text, at = (n, h) => new Date(addDays(TODAY, -n) + 'T' + String(h).padStart(2, '0') + ':00:00').getTime();
+    check(A.AthleteState.stress().status === 'unknown' && !/their watch/.test(ctx()), 'B8: no watch → unknown, nothing said');
+    const mk = (recent, n) => () => { const r = []; for(let i = n || 20; i >= 3; i--) [9, 15].forEach(h => r.push({ at: at(i, h), level: 30 + (i % 3), source: 'wearable' }));
+      recent.forEach((v, i) => r.push({ at: at(i, 12), level: v, source: 'wearable' })); return r; };
+    c.athleteStressRecords = mk([61, 66, 57]); const s = A.AthleteState.stress();
+    check(s.status === 'raised' && !JSON.stringify(s).match(/6[16]|57|level/), `B8: 2+ of the last 3 days well above their own usual → raised, no numbers kept (${JSON.stringify(s)})`);
+    A.Store.save('weights', { [TODAY]: 80 });   // a fresh context
+    const t = ctx(); check(/their watch; never mention stress or any number[^\n]*calm[^\n]*do not add extra volume/.test(t) && !/\b6[16]\b|\b57\b/.test(t), 'B8: the coaches get a quiet tone hint, never a number');
+    c.athleteStressRecords = mk([34, 31, 66]); check(A.AthleteState.stress().status === 'usual', 'B8: one high day is not raised');
+    c.athleteStressRecords = mk([61, 66, 57], 9); check(A.AthleteState.stress().status === 'unknown' && A.AthleteState.stress().reason === 'learning', 'B8: under 10 days to learn their usual → unknown');
+    c.athleteStressRecords = () => [{ at: at(8, 9), level: 90 }, { at: 'nonsense', level: 50 }, { at: at(1, 9), level: 'x' }]; check(A.AthleteState.stress().status === 'unknown', 'B8: old or broken records → unknown');
+    c.athleteStressRecords = () => { throw new Error('watch'); }; check(A.AthleteState.stress().status === 'unknown', 'B8: a failing watch link → unknown, no crash');
+    c.athleteStressRecords = mk([61, 66, 57]); c.settings.recNoStress = true; check(A.AthleteState.stress().reason === 'opted_out', 'B8: switched off on this phone → not read');
+  }
+  // Coaches 3.0 C1: follow-ups — an open topic said on an earlier day is handed to the coach once, at the first chat after it is due
+  {
+    const A = boot(), M = A.AthleteMemory, S = A.Supervisor;
+    M.accept([{ kind: 'injury', topic: 'gym', text: 'sore left knee', key: 'pain:knee' }, { kind: 'context', topic: 'all', text: 'a hard week at work', key: 'life:week', days: 7 }, { kind: 'profile', topic: 'food', text: 'no mushrooms', key: 'food:mushrooms' }], 'gym', {});
+    S.begin('gym', 'what should I train?'); check(!/Open topics/.test(S.context('gym', 'gym')), 'C1: nothing to follow up on the day it was said'); S.end();
+    M.list().forEach(x => { x.at -= 2 * 864e5; });
+    S.begin('gym', 'what should I train?'); const t = S.context('gym', 'gym'); S.end();
+    check(/Open topics from earlier days \(pick up at most ONE[^\n]*"sore left knee"[^\n]*"a hard week at work"/.test(t) && !/Open topics[^\n]*mushrooms/.test(t), 'C1: the next day: the open injury and the hard week are handed to the coach (not lasting facts)');
+    S.begin('gym', 'and tomorrow?'); check(!/Open topics/.test(S.context('gym', 'gym')), 'C1: once — not again in the next message'); S.end();
+    S.begin('chef', 'lunch ideas?'); check(!/Open topics/.test(S.context('food', 'chef')), 'C1: … nor by the other coach the same day'); S.end();
+    check(M.list().filter(x => x.fu).length === 2, 'C1: the follow-up day is kept with the note (a restart does not repeat it)');
+    check(!/Open topics/.test(S.context('gym', 'gym')), 'C1: never outside a chat message (tools, Fill My Macros)');
+    M.list().forEach(x => { if(x.fu) x.fu = addDays(TODAY, -4); });
+    S.begin('chef', 'lunch ideas?'); const t2 = S.context('food', 'chef'); S.end(); check(/"a hard week at work"/.test(t2) && !/sore left knee/.test(t2.split('Open topics')[1] || ''), 'C1: after 3 days it may come up again, for that coach\'s topic only');
+  }
+  // Coaches 3.0 C2: short comments right after things happen — a new best in today's workout; an evening protein gap with a usual food
+  {
+    const A = boot(), { c } = A, C = A.AthleteCheckins, at = h => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(h, 0, 0, 0); return d; };
+    c.profile.age = 30; c.exName = id => ({ bench: 'Bench press' })[id] || id; c.exById = id => ({ id, en: 'Bench press', m: 'chest' });
+    c.sessions.push(session('t1', TODAY)); check(!(C.next('gym') || { key: '' }).key.startsWith('pr'), 'C2: a workout without a new best → no comment');
+    c.sessions.push(session('t2', TODAY, { prs: [{ exId: 'bench', kind: 'w', w: 100, r: 5 }] })); const g = C.next('gym');
+    check(g && g.key === 'pr:t2' && g.text === 'ciPrW' && g.now === true && g.chart.kind === 'strength', `C2: a new best weight → one short line with a strength chart (${g && g.key})`);
+    check(C.due('gym', at(3)) === true, 'C2: … and the dot shows at once, not only at the usual hour');
+    C.shown('gym'); check(!C.next('gym') && !C.due('gym', at(3)), 'C2: it is that coach\'s one check-in of the day');
+    for(let i = 1; i <= 6; i++) c.dayLog[addDays(TODAY, -i)] = [entry('h' + i, 'Chicken breast', 300, 45)];
+    c.dayLog[TODAY] = [entry('a', 'Toast', 300, 50), entry('b', 'Pasta', 700, 50)];
+    check(!(C.next('food', at(12)) || { key: '' }).key.startsWith('protgap'), 'C2: no protein comment before the evening');
+    const f = C.next('food', at(18)); check(f && f.key === 'protgap:' + TODAY && /ciProtGap ciProtGapF/.test(f.text) && f.now, `C2: in the evening, 70 g to go → the line and a usual food that covers most of it (${f && f.text})`);
+    c.dayLog[TODAY].push(entry('c', 'Steak', 500, 40)); check(!(C.next('food', at(18)) || { key: '' }).key.startsWith('protgap'), 'C2: close enough to the target → nothing');
+  }
+  // Coaches 3.0 C3: how they sound — the coaches are told to go warmer / lighter when a message sounds tired; "mood": "low" leaves a 1-day
+  // background note that the stress signal reads (no watch needed), never a follow-up topic, never shown in the reply
+  {
+    const A = boot({ answers: [{ reply: 'Take it easy today.', mood: 'low' }] }), SV = A.Supervisor;
+    SV.begin('gym', 'so tired today, rough week'); const r = await SV.ask('gym', 'prompt', null, { quiet: true }); SV.end();
+    check(/How they sound: when a message sounds tired, stressed[^\n]*never point out that they sound tired[^\n]*"mood": "low"/.test(A.calls[0].prompt), 'C3: both coaches are told how to answer someone who sounds tired or stressed');
+    check(r && !('mood' in r) && A.AthleteMemory.list().some(x => x.key === 'mood:low' && x.text === 'moodLow' && x.until - x.at <= 864e5), 'C3: "mood": "low" → a 1-day note (not in the reply)');
+    const s = A.AthleteState.stress(); check(s.status === 'raised' && s.basis === 'said', 'C3: … read as a background stress signal without a watch');
+    A.Store.save('weights', { [TODAY]: 80 });
+    check(/they sounded tired or stressed in a chat in the last day[^\n]*do not add extra volume/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text), 'C3: both coaches go gentler for the day');
+    A.AthleteMemory.list().forEach(x => { x.at -= 864e5 * .9; }); check(!A.AthleteMemory.followUps('gym', Date.now() + 864e5 * .05).some(x => x.key === 'mood:low'), 'C3: never a follow-up topic ("you sounded tired yesterday")');
+    check(A.AthleteState.stress(Date.now() + 2 * 864e5).status !== 'raised' || A.AthleteState.stress(Date.now() + 2 * 864e5).basis !== 'said', 'C3: gone after a day');
+  }
+  // Coaches 3.0 D2: one question about them, only when it matters; at most one a day across both coaches (the age card counts)
+  {
+    const A = boot({ answers: [{ reply: 'Push-ups work well. Do you have dumbbells at home?', asks: 'profile' }, { reply: 'Squats at home.' }] }), SV = A.Supervisor;
+    SV.begin('gym', 'what can I do at home'); const r = await SV.ask('gym', 'prompt', null, { quiet: true }); SV.end();
+    check(/Questions about them: when a fact about them[^\n]*ONE short question[^\n]*"asks": "profile"/.test(A.calls[0].prompt), 'D2: a coach may ask one question about them when it matters');
+    check(r && !('asks' in r) && A.AthleteCheckins.asked() && A.c.profile.checkins.q === TODAY, 'D2: … and that uses today\'s one question (saved in the profile)');
+    SV.begin('chef', 'what should I cook'); await SV.ask('chef', 'prompt', null, { quiet: true }); SV.end();
+    check(/Questions about them: one was already asked today, so ask nothing more/.test(A.calls[1].prompt) && !/"asks": "profile"/.test(A.calls[1].prompt), 'D2: the other coach asks nothing more about them today');
+    const G = boot(); for(let i = 1; i <= 6; i++) G.c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Food', 2400, 150)]; G.c.profile = { sex: 'm', height: 180 };
+    const g = G.AthleteCheckins.next('food');
+    if(g && g.age) G.AthleteCheckins.shown('food', g); check(g && g.age && G.AthleteCheckins.asked(), 'D2: the age card is today\'s one question');
+    const H = boot(); for(let i = 1; i <= 6; i++) H.c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Food', 2400, 150)]; H.c.profile = { sex: 'm', height: 180, checkins: { day: {}, off: {}, q: TODAY } };
+    check(!(H.AthleteCheckins.next('food') || { key: '' }).key.startsWith('age'), 'D2: no age card on a day a coach already asked something in a chat');
+  }
+  // Coaches 3.0 D5: old facts fade (said over 6 months ago → marked, after the recent ones); allergies never fade; healed injuries leave the notes
+  {
+    const A = boot(), M = A.AthleteMemory, now = Date.now(), ago = d => now - d * DAY;
+    M.accept([{ kind: 'profile', topic: 'gym', key: 'sched:mornings', text: 'trains at 6 in the morning' }], 'gym', {}, ago(400));
+    M.accept([{ kind: 'preference', topic: 'all', key: 'pref:short', text: 'likes short answers' }], 'gym', {}, ago(200));
+    M.accept([{ kind: 'profile', topic: 'food', key: 'allergy:peanuts', text: 'allergic to peanuts' }], 'chef', {}, ago(500));
+    M.accept([{ kind: 'profile', topic: 'gym', key: 'sched:evenings', text: 'trains after work now' }], 'gym', {}, ago(10));
+    M.accept([{ kind: 'injury', topic: 'gym', key: 'injury:knee', text: 'sore left knee' }], 'gym', {}, ago(300)); M.accept([{ key: 'injury:knee', healed: true }], 'gym', {}, ago(250));
+    A.AthleteContext._clear(); const tx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text, ln = s => (tx.split('\n').find(l => l.includes(s)) || '');
+    check(/over a year ago: may have changed, weigh it less/.test(ln('trains at 6')) && /over 6 months ago: may have changed/.test(ln('short answers')), 'D5: facts said long ago are marked as possibly changed');
+    check(ln('after work') && !/may have changed/.test(ln('after work')) && tx.indexOf('after work') < tx.indexOf('trains at 6'), 'D5: … and come after the recent ones');
+    check(ln('allergic to peanuts') && !/may have changed/.test(ln('allergic to peanuts')), 'D5: an allergy never fades');
+    const nl = tx.split('\n'), hi = nl.findIndex(l => l.startsWith('What the user told the coaches')), notes = []; for(let i = hi + 1; hi > -1 && i < nl.length && nl[i].startsWith('- '); i++) notes.push(nl[i]);
+    check(notes.length === 4 && !notes.some(l => /knee/.test(l)) && A.AthleteTimeline.list({ kinds: ['healed'] }).some(e => /Sore left knee|sore left knee/i.test(e.text || '')), 'D5: a healed injury leaves the notes and is in the timeline');
+  }
+  // Coaches 3.0 D7: answer length learned per coach from reactions ("too long" / "more detail") → that coach's word limit
+  {
+    const A = boot(), SV = A.Supervisor, P = A.Persona;
+    SV.begin('gym', 'too long, shorter please'); const g1 = P.words(100); SV.end();
+    SV.begin('chef', 'what should I eat tonight'); const f1 = P.words(100); SV.end();
+    check(g1 === 60 && f1 === 100 && P.lengthPref('gym') === 'short' && !P.lengthPref('food'), 'D7: "too long" → shorter answers from the Gym Coach only');
+    SV.begin('gym', 'can you go deeper, more detail'); const g2 = P.words(100); SV.end();
+    check(g2 === 180 && A.AthleteMemory.list().filter(x => x.key === 'pref:length:gym').length === 1, 'D7: "more detail" later → longer answers (the newer reaction wins)');
+    SV.begin('chef', 'πιο σύντομα σε παρακαλώ'); const f2 = P.words(100); SV.end();
+    check(f2 === 60 && P.words(100) === 100, 'D7: Greek works too; outside a coach answer the limit is unchanged');
+    SV.begin('gym', 'my rest between sets felt too long yesterday, and the bench was heavy, what should I change for next time'); SV.end();
+    SV.begin('gym', 'rest felt too long'); SV.end();
+    check(P.lengthPref('gym') === 'long', 'D7: a long message, or "too long" about rest or a workout, changes nothing');
+    check(/pref:length:food or pref:length:gym\) counts only in that section/.test(P.voice('gym')), 'D7: the coaches are told the length preference is per section');
+  }
+  // Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used, from the app's own data (+ the tools the coach looked up)
+  {
+    const A = boot({ answers: [{ need: [{ tool: 'diary', args: {} }, { tool: 'weightTrend', args: {} }] }, { reply: 'Try this.', actions: [{ id: 'setTargets', args: { rest: { k: 2300, p: 170, c: 240, f: 70 } }, why: 'a bit less on rest days' }] }] });
+    const { c } = A; for(let i = 1; i <= 5; i++) c.dayLog[addDays(TODAY, -i)] = [entry('d' + i, 'Rice', 2000, 150)];
+    c.weights[addDays(TODAY, -20)] = 82; c.weights[addDays(TODAY, -1)] = 81; c.sessions.push(session('w1', addDays(TODAY, -3)), session('w2', addDays(TODAY, -40)));
+    A.Supervisor.begin('chef', 'should I eat less?'); await A.Supervisor.ask('chef', 'prompt', null, { quiet: true }); const done = A.Supervisor.end();
+    const x = done.actions[0]; check(x && x.tools.includes('diary') && x.tools.includes('weightTrend'), 'C4: the proposal carries the records the coach looked up');
+    const r = A.AthleteActions.propose(x.list, 'food', { tools: x.tools }), b = r.cards[0] && r.cards[0].body || '';
+    check(/<details class="actwhy"><summary><span>whyBtn<\/span>/.test(b) && /a bit less on rest days<\/p><details/.test(b), 'C4: the card has a "Why?" fold under the coach\'s one line');
+    check(/whyTgNow/.test(b) && /whyIntake/.test(b) && /whyWeight/.test(b) && /whyTrend/.test(b) && /whyWk/.test(b) && /whyLooked/.test(b), `C4: new targets → current targets, 14-day intake, weight and its trend, workouts, what was looked up (${b.replace(/<[^>]+>/g, ' ').slice(0, 160)})`);
+    const ii = A.AthleteActions.basis('setTargets', {}, []); check(ii.length === 5 && ii[1] === 'whyIntake', 'C4: … read from the records (5 days logged, weight, 1 workout in 4 weeks)');
+    c.dayLog[TODAY] = [entry('e1', 'Toast', 300, 10)];
+    check(A.AthleteActions.basis('deleteFood', { day: TODAY, entry: 'e1' })[0] === 'whyDiary' && A.AthleteActions.basis('setStyle', {})[0] === 'whySaid', 'C4: a diary change shows the diary line; a style change: "what you said"');
+    check(A.AthleteActions.basis('setTargets', {}, ['hack', 'recoveryFull', 'recoveryWhatIf']).filter(l => l === 'whyLooked').length === 1 && !A.AthleteActions.basis('nope', {}, []).length, 'C4: unknown tools and actions add nothing; RECOVERY+ named once');
+  }
+  // Coaches 3.0 C5: one plan for the day shared by both coaches (tomorrow is leg day → more carbs tonight; the Gym Coach keeps today easy on the legs)
+  {
+    const A = boot(), { c } = A, C = A.AthleteCheckins, TM = addDays(TODAY, 1), at = h => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(h, 0, 0, 0); return d; };
+    c.tpls = [{ id: 'tL', name: 'Leg Day', type: 'legs', exercises: [] }]; c.days[TODAY] = { type: 'rest' }; c.days[TM] = { type: 'gym', work: 'legs', tpl: 'tL' }; A.AthleteState._clear();
+    const tm = A.AthleteState.get('schedule').tomorrow; check(tm.work === 'legs' && tm.name === 'Leg Day', 'C5: the schedule knows tomorrow is Leg Day (legs)');
+    const f = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text, g = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text, line = x => (x.match(/Shared day plan[^\n]*/) || [''])[0];
+    check(/Tomorrow: gym \(Leg Day, legs\)/.test(f) && /tomorrow is a big leg day: a dinner with more carbs tonight helps; keep today easy on the legs/.test(line(f)), `C5: the day plan says it (${line(f).slice(0, 120)})`);
+    check(line(f) && line(f) === line(g), 'C5: … the same line for both coaches');
+    c.dayLog[TODAY] = [entry('a', 'Chicken', 400, 150)]; c.dayLog[TODAY][0].c = 20;
+    check(!(C.next('food', at(12)) || { key: '' }).key.startsWith('carbtmr'), 'C5: no dinner line before the afternoon');
+    const k = C.next('food', at(17)); check(k && k.key === 'carbtmr:' + TODAY && k.text === 'ciCarbLegs' && k.ask === 'ciCarbAsk', `C5: in the evening, few carbs so far → one line about dinner (${k && k.key})`);
+    c.dayLog[TODAY][0].c = 250; check(!(C.next('food', at(17)) || { key: '' }).key.startsWith('carbtmr'), 'C5: enough carbs already → nothing');
+    c.days[TM] = { type: 'rest' }; A.AthleteState._clear(); A.AthleteContext._clear();
+    check(/tomorrow is a rest day: no need to load up on carbs tonight/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text) && !(C.next('food', at(17)) || { key: '' }).key.startsWith('carbtmr'), 'C5: tomorrow rest → no carb loading, no dinner line');
+  }
+  // Coaches 3.0 C6: the athlete timeline — one dated history read from the records that own them (nothing saved)
+  {
+    const A = boot(), { c } = A, TL = A.AthleteTimeline, D = i => addDays(TODAY, -i);
+    c.exName = id => ({ bench: 'Bench press' })[id] || id;
+    c.sessions.push(session('a', D(40)), session('b', D(10), { prs: [{ exId: 'bench', kind: 'w', w: 100, r: 5 }] }));
+    c.weights[D(40)] = 84; c.weights[D(38)] = 83.6; c.weights[D(10)] = 82; c.targets = { ...c.targets, goal: 'cut', hist: [{ before: D(30), goal: 'bulk', gym: { k: 3000, p: 180 }, rest: { k: 2700, p: 170 } }] };
+    c.profile.goalWeight = { kg: 78, at: D(29) };
+    A.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'knee', text: 'Sore left knee' }, { kind: 'profile', topic: 'food', key: 'veg', text: 'Vegetarian since November' }], 'gym', {});
+    A.AthleteMemory.all().filter(x => x.kind === 'injury').forEach(x => { x.open = false; x.closedAt = Date.now() - 864e5; });
+    const L = TL.list();
+    check(L[0].d >= L[L.length - 1].d && L.every((e, i) => !i || L[i - 1].d >= e.d), 'C6: one list, newest first');
+    const has = (k, re) => L.some(e => e.kind === k && re.test(e.text));
+    check(has('workout', /^Push, 2 sets, 55 min$/) && has('pr', /new best: Bench press 100 kg × 5/) && has('goal', /goal changed: bulk → cut/) && has('targets', /gym day 3000 → 2800 kcal/), 'C6: workouts, new bests, goal and target changes');
+    check(L.filter(e => e.kind === 'weight').length === 2 && has('weight', /weight 83.6 kg/) && has('goalWeight', /78 kg/) && has('injury', /Sore left knee/) && has('healed', /healed: Sore left knee/) && has('note', /Vegetarian/), 'C6: weight (last of each week), goal weight, injury said and healed, lasting facts');
+    check(TL.list({ kinds: ['pr'] }).length === 1 && TL.list({ from: D(5) }).every(e => e.d >= D(5)), 'C6: filter by kind and date');
+    const sm = TL.summary(6); check(sm.length >= 2 && /^\d{4}-\d{2}: /.test(sm[0]) && sm.some(l => /1 new best \(Bench press 100 kg × 5\)/.test(l)), `C6: a month-by-month summary (${sm[0]})`);
+    check(/Timeline \(their dated history[^\n]*Bench press 100 kg × 5/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'C6: the coaches see the timeline (context part)');
+    const tr = await A.AthleteTools.runAll([{ tool: 'timeline', args: { kind: 'healed' } }], {}); check(tr[0] && /healed: Sore left knee/.test(tr[0].text) && !/Bench/.test(tr[0].text), 'C6: … and can look up any part of it (tool)');
+    c.sessions.push(session('c', TODAY, { prs: [{ exId: 'bench', kind: 'w', w: 105, r: 3 }] })); check(TL.list({ kinds: ['pr'] }).length === 2, 'C6: a new workout shows at once (no stale cache)');
+  }
+  // Coaches 3.0 C7: phases (bulk / cut / recomp) with dates — background for the coaches; a review check-in when one runs long
+  {
+    const A = boot(), { c } = A, TL = A.AthleteTimeline, C = A.AthleteCheckins, D = i => addDays(TODAY, -i);
+    const at = () => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(11, 0, 0, 0); return d; };
+    c.weights[D(300)] = 76; c.targets = { ...c.targets, goal: 'cut', hist: [{ before: D(130), goal: 'bulk', gym: { k: 3200 }, rest: { k: 2900 } }, { before: D(60), goal: 'cut', gym: { k: 2600 }, rest: { k: 2300 } }] };
+    const ph = TL.phases(); check(ph.length === 2 && ph[0].goal === 'cut' && ph[0].from === D(130) && !ph[0].to && ph[0].weeks === 18 && ph[0].known, `C7: cutting since the goal changed (18 weeks; a macro change inside the cut does not split it) (${JSON.stringify(ph[0])})`);
+    check(ph[1].goal === 'bulk' && ph[1].from === D(300) && ph[1].to === D(130) && !ph[1].known, 'C7: the bulk before it: "at least since" the first record');
+    check(/Phase \(background; bring it up only when it helps\): cut since [\d-]+ \(18 weeks\); before that bulk for 24 weeks/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'C7: both coaches see the phase as background');
+    const k = C.next('food', at()); check(k && k.key === `phase:cut:${D(130)}:0` && k.text === 'ciPhaseCut' && k.ask === 'ciPhaseCutAsk' && k.chart.kind === 'weight', `C7: a cut of 16+ weeks → one review line with the weight chart (${k && k.key})`);
+    c.targets.hist[0].before = D(100); A.AthleteContext._clear(); check(!(C.next('food', at()) || { key: '' }).key.startsWith('phase'), 'C7: 14 weeks → nothing yet');
+    c.targets = { ...c.targets, goal: 'bulk', hist: [{ before: D(170), goal: 'cut' }] };
+    check(TL.phases()[0].weeks === 24 && (C.next('food', at()) || { key: '' }).key === `phase:bulk:${D(170)}:0`, 'C7: a bulk of 24+ weeks → the review too');
+    c.targets = { ...c.targets, goal: 'recomp', hist: [{ before: D(400), goal: 'cut' }] }; check(!(C.next('food', at()) || { key: '' }).key.startsWith('phase'), 'C7: recomp has no time limit');
+  }
+  // Coaches 3.0 C9: the exercises that tire them more than usual (RECOVERY+) reach the coaches as one line
+  {
+    const A = boot(), { c } = A; c.exName = id => ({ squat: 'Back squat' })[id] || id;
+    c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { quads: { state: 'ready' } }, exerciseFatigue: [{ exId: 'squat', factor: 1.12, kind: 'estimated' }, { exId: 'curl', factor: 1.02, kind: 'estimated' }] }) };
+    const t = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Exercises that tire them more than usual \(RECOVERY\+ already counts it in the hours[^\n]*Back squat \(\+12% recovery time\)/.test(t) && !/curl \(/.test(t), 'C9: the coaches know which exercises tire them more (small ones left out)');
+  }
+  // Coaches 3.0 C10: experience level from the history (strength for body weight vs the app's standards; months of training)
+  {
+    const mk = (bench, squat) => { const A = boot(), { c } = A; c.profile.sex = 'm'; c.latestWeight = () => 80; c.e1rm = (w, r) => w * (1 + r / 30);
+      c.tierStd = id => ({ bench: { s: { m: [.5, .75, 1.25, 1.75, 2] }, k: 1 }, squat: { s: { m: [.75, 1.25, 1.5, 2.25, 2.75] }, k: 1 } })[id] || null;
+      const st = w => [{ w, r: 1, done: true }]; [20, 10].forEach((d, i) => c.sessions.push({ id: 'x' + i, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: st(bench) }, { exId: 'squat', sets: st(squat) }] }));
+      return A; };
+    const lv = (b, q) => { const A = mk(b, q); return A.AthleteState.experience(); };
+    check(lv(97, 120).level === 'intermediate' && lv(97, 120).basis === 'strength', 'C10: bench and squat at the Intermediate standard → intermediate');
+    check(lv(58, 77).level === 'beginner', 'C10: below Intermediate, a few months → beginner');
+    check(lv(145, 184).level === 'advanced', 'C10: at the Advanced standard → advanced');
+    const U = boot(); U.c.sessions.push(session('u', TODAY)); check(U.AthleteState.experience().level === 'unknown', 'C10: new to the app with no strength numbers → unknown (never "beginner" without numbers)');
+    const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
+    check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
+    const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
+    check(/Experience \(estimated from their strength for their body weight; they may know better\): beginner; weights can go up most sessions/.test(t()), 'C10: the coaches know the level');
+    check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
+    A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
+  }
+  // Coaches 3.0 C11: About You shows the equipment learned from what they log (Not Right → GymIntel stops filtering)
+  {
+    const A = boot(), { c } = A; c.EL = e => e; c.GymIntel = { equipment: () => ({ types: ['barbell', 'machine'], machines: ['machine_press'] }) };
+    for(let i = 0; i < 4; i++) c.sessions.push(session('q' + i, addDays(TODAY, -i)));
+    check(!A.CoachThinks.lines().some(x => x.key === 'equip'), 'C11: not after only a few workouts');
+    c.sessions.push(session('q5', addDays(TODAY, -6))); const l = A.CoachThinks.lines().find(x => x.key === 'equip');
+    check(l && l.text === 'thkEquip' && l.sub === 'thkEquipSubM', 'C11: About You: the equipment you use, with the machines you have used');
+    A.CoachThinks.forget('equip'); check(A.CoachThinks.off().includes('equip') && !A.CoachThinks.lines().some(x => x.key === 'equip'), 'C11: Not Right is remembered (GymIntel reads it)');
+  }
+  // Coaches 3.0 C12: food preferences from the diary — Greek dishes, how they cook → meal ideas that fit (never listed back)
+  {
+    const A = boot(), { c } = A, gk = ['Γεμιστά', 'Souvlaki pita', 'Fasolada', 'Μουσακάς'];
+    for(let i = 1; i <= 12; i++){ const l = [entry('a' + i, 'Greek yogurt', 150, 15)]; if(i % 3 === 0) l.push(entry('g' + i, gk[i % 4], 500, 25));
+      if(i % 2 === 0) l.push({ ...entry('m' + i, 'My chicken rice', 600, 50), kind: 'meal' }); c.dayLog[addDays(TODAY, -i)] = l; }
+    const f = A.AthleteState.foodPrefs(); check(f && f.greekDays === 4 && f.greek.length === 3 && f.cook === 'own', `C12: Greek dishes on 4 of 12 days, own saved meals on half → found (${JSON.stringify(f)})`);
+    check(!f.greek.includes('Greek yogurt'), 'C12: "Greek yogurt" is not a Greek dish');
+    const t = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
+    check(/Food preferences \(from their diary; shape meal ideas to fit[^\n]*Greek dishes \([^)]*\)[^\n]*cook their own saved meals/.test(t), 'C12: the coaches shape meal ideas to fit');
+    const L = A.CoachThinks.lines(); check(L.some(x => x.key === 'greek' && x.text === 'thkGreek') && L.some(x => x.key === 'cook' && x.text === 'thkCookOwn'), 'C12: About You shows them');
+    A.CoachThinks.forget('greek'); A.AthleteContext._clear(); const t2 = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
+    check(!/Greek dishes \(/.test(t2) && /cook their own saved meals/.test(t2), 'C12: Not Right leaves that one out');
+    const B = boot(); for(let i = 1; i <= 5; i++) B.c.dayLog[addDays(TODAY, -i)] = [entry('x' + i, 'Souvlaki', 500, 30)];
+    check(B.AthleteState.foodPrefs() === null, 'C12: under 10 logged days → nothing yet');
+  }
+  // Coaches 3.0 C13: a strength goal only when stated in a chat (an Apply card), then an honest timeline from their own sessions
+  {
+    const A = boot(), { c } = A, X = A.AthleteActions, ch = { update(cd, o){ Object.assign(cd, o); } };
+    c.saveProfile = () => A.Store.save('profile', c.profile); c.renderAll = () => {}; c.e1rm = (w, r) => w * (1 + r / 30);
+    c.exByName = n => /bench/i.test(n) ? { id: 'bench', en: 'Bench press' } : null; c.exName = id => ({ bench: 'Bench press' })[id] || id;
+    const bs = (id, d, w) => ({ id, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: [{ w, r: 5, done: true }] }] });
+    [[56, 80], [42, 82], [28, 84], [14, 86], [3, 88]].forEach(([d, w], i) => c.sessions.push(bs('sb' + i, d, w)));
+    check(X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Moon press', kg: 100 } }, { id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 9000 } }], 'gym').refused === 2, 'C13: an unknown exercise or an odd weight is refused');
+    const r = X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 100, by: addDays(TODAY, 300) } }], 'gym'), cd = r.cards[0];
+    check(cd && cd.title === 'actSGoal' && !c.profile.strengthGoals, 'C13: shown as a card; nothing saved before Apply');
+    cd.actions[1].run(cd, ch); const sg = c.profile.strengthGoals; check(sg && sg.length === 1 && sg[0].exId === 'bench' && sg[0].kg === 100 && sg[0].by === addDays(TODAY, 300), 'C13: Apply saves it in the profile');
+    const e = A.AthleteState.strengthEta(sg[0]); check(e.status === 'on' && e.cur > 100 && e.cur < 103 && e.perWeek > .5 && e.perWeek < 1.5 && e.eta <= addDays(TODAY, 300), `C13: an honest timeline from the sessions (${JSON.stringify(e)})`);
+    const t = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Strength goals \(they said them in a chat\): Bench press 100 kg by [\d-]+; now ~[\d.]+ kg estimated 1RM \(goal ~103\.3\): about [\d-]+ at the current \+[\d.]+ kg a week \(on track\)\. Be honest about the timeline/.test(t), 'C13: the coaches know it, with the honest line');
+    check(A.CoachThinks.lines().some(x => x.key === 'sgoal' && x.text === 'thkSGoal') && A.AthleteTimeline.list({ kinds: ['strengthGoal'] }).length === 1, 'C13: About You and the timeline show it');
+    cd.undo(); check(!c.profile.strengthGoals, 'C13: Undo removes it');
+    c.profile.strengthGoals = [{ exId: 'bench', kg: 80, reps: 1, at: TODAY }]; check(A.AthleteState.strengthEta(c.profile.strengthGoals[0]).status === 'reached', 'C13: already there → reached');
+    c.sessions.splice(0, c.sessions.length, ...[[56, 80], [42, 80], [28, 80], [3, 80]].map(([d, w], i) => bs('f' + i, d, w)));
+    check(A.AthleteState.strengthEta({ exId: 'bench', kg: 100 }).status === 'flat', 'C13: no gain in 12 weeks → no date (flat)');
+    c.sessions.splice(0, c.sessions.length, bs('u', 3, 80)); check(A.AthleteState.strengthEta({ exId: 'bench', kg: 100 }).status === 'unknown', 'C13: one session → not enough for a date');
+    const off = X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 0 } }], 'gym').cards[0]; off.actions[1].run(off, ch);
+    check(off.title === 'actSGoalOff' && !c.profile.strengthGoals, 'C13: kg 0 removes it (when they ask)');
   }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);

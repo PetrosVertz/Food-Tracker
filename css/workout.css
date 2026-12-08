@@ -805,7 +805,7 @@ body.inses .coachbub{display:none!important}
 .exc.tight .exhead{gap:2px;margin-bottom:0}
 .exc.tight .tierneed{display:none}
 #ovSession #sesBody>.exc:first-child{margin-top:var(--lead,0px)}
-#ovSession #sesBody>.addexbig{visibility:hidden;border:0;min-height:88px}   /* the last page is only the landing spot for the swipe; the tip above the bottom card is what you see */
+#ovSession #sesBody>.addexbig{visibility:hidden;border:0;min-height:88px;scroll-snap-align:none}   /* the last page is only the landing spot for the swipe; the tip above the bottom card is what you see */
 #ovSession #sesBody>.empty{display:grid;place-items:center;min-height:96px;margin:0 0 var(--s3)}
 /* the bottom card: slim, the workout time big on the left, the Gym Coach on the right on the same line */
 .sesdock{flex:0 0 auto;position:relative;display:flex;flex-direction:column;gap:6px;padding:var(--s2);margin:0 0 max(10px,env(safe-area-inset-bottom));border-radius:var(--r-card);background:var(--t-card);border:1px solid var(--t-line);
@@ -815,7 +815,10 @@ body.inses .coachbub{display:none!important}
 .sesdock #sesClock{--sg:36px}
 .dkrow2{display:flex;align-items:center;gap:var(--s3)}
 .dkrow2 .pillbtn{height:44px;min-width:0;padding:0 10px;font-size:15px;white-space:nowrap}
-.dkrow2 .pillbtn.danger{flex:0 0 96px}
+.dkrow2 .pillbtn.danger{flex:0 0 var(--clkw,96px)}   /* owner 2026-12-08: as wide as the timer above it (wire/04 measures it) */
+.dkrow2 .pillbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.dkrow2 .pillbtn .dkic{display:inline-flex;flex:0 0 auto} .dkrow2 .pillbtn .dkic svg{display:block}
+.dkrow2 .pillbtn>span:not(.dkic,.hlbl){min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dkrow2 .pillbtn.primary{flex:1 1 0}
 .dkrow1 .sescoach{position:relative;flex:0 0 56px;width:56px;height:50px;min-height:0;margin:0 var(--s1) 0 0;justify-self:auto;overflow:visible}
 .dkrow1 .sescoach svg.robot{display:block;position:relative;top:var(--rbt,-21px)}   /* the drawing's top third is antenna and air: shift it so the robot's body is level with the digits */
@@ -918,7 +921,7 @@ body.inses .coachbub{display:none!important}
 #ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
 #ovExPick.pkready:not(.open):not(.closing)>.sheet{transform:translate3d(0,100%,0);animation:none!important}
 /* live workout: pulling the menu down from its top strip (or its list at the top) drops it; the browser keeps only the other directions as scrolls */
-#ovExPick.pklive .pktop{touch-action:pan-x}
+#ovExPick.pklive .pktop,#ovExPick.pklive .pkreg,#ovExPick.pklive #pkFil{touch-action:pan-x}   /* owner 2026-12-08: a pull down anywhere above the tiles puts the menu away */
 #ovExPick.pklive.pkattop #pkBody{touch-action:pan-x pan-down}
 
 
@@ -1510,9 +1513,10 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
    Press and drag to a slice (the one under the finger grows, the rest grey out), or tap the button and then a slice. It spins out of the button. */
 :root{--att-ink:#b9a3ff;--att-tint:rgba(155,125,255,.24)}
 :root[data-theme="light"]{--att-ink:#5b3fc4;--att-tint:rgba(91,63,196,.16)}
+/* owner 2026-12-08: the wheel button is the colour of the exercise card it sits on (--ew-btn0 / --ew-btn1 = --t-card) */
 .exwbtn{flex:0 0 44px;width:44px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ew-btnfg);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(180deg,var(--ew-btn0),var(--ew-btn1));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px var(--ew-btnsh);transition:transform .45s cubic-bezier(.34,1.45,.5,1),box-shadow .3s}
-.exwbtn.on{transform:rotate(120deg) scale(.9);box-shadow:0 0 0 2px var(--t-accent),0 0 18px color-mix(in srgb,var(--t-accent) 45%,transparent)}
+.exwbtn.on{transform:rotate(120deg) scale(.9);box-shadow:0 0 0 2px var(--fb-fill),0 0 18px color-mix(in srgb,var(--fb-fill) 45%,transparent)}
 .exc.ssarm .exwbtn{visibility:hidden}
 /* the title: red while the muscle is sore (injury colours as the triangle), gold with LB Attempt on, a shine when it is switched on */
 :is(#sesBody,#exsPrev) .exname.warnt{color:var(--t-fail,#e5484d)}
@@ -1521,54 +1525,60 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .exname.shine{background:linear-gradient(105deg,#e0a03a 0%,#f2bd4b 38%,#fff6d2 50%,#f2bd4b 62%,#e0a03a 100%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transform-origin:left center;animation:exshine 1.5s cubic-bezier(.3,0,.2,1) 1 both}
 @keyframes exshine{0%{background-position:110% 0;transform:scale(1)}25%{transform:scale(1.045)}55%{transform:scale(1)}100%{background-position:-30% 0}}
 :root[data-theme="light"] .exname.shine{background-image:linear-gradient(105deg,#654900 0%,#8a6400 38%,#e0b040 50%,#8a6400 62%,#654900 100%)}
-/* the wheel itself: one-to-one with the approved mock-up (D2 Wheel Live), dark values from it; Light mode keeps the same build in light materials */
-:root{--ew-btn0:#2c2e32;--ew-btn1:#18191b;--ew-btnfg:#f2f2f2;--ew-btnsh:rgba(0,0,0,.5);
-  --ew-bg:radial-gradient(circle at 50% 42%,rgba(18,22,8,.8),rgba(0,0,0,.92) 70%);--ew-disc:#0c0d0e;--ew-discsh:rgba(0,0,0,.75);
-  --ew-sl0:#17181a;--ew-sl1:#2e3034;--ew-ink:#c9cbcf;--ew-act0:#9fcc12;--ew-act1:#e4ff8a;--ew-actink:#11140a;
-  --ew-on0:#1a1f0c;--ew-on1:#36421a;--ew-onink:#c6f432;--ew-att0:#8e72f0;--ew-att1:#ddd2ff;--ew-attink:#160d33;
+/* the wheel itself: one-to-one with the approved mock-up (D2 Wheel Live). Its lime is the app's theme colour: the End Workout button's own fill
+   (--fb-fill) and ink (--fb-ink), so it follows every theme. Light mode keeps the same build in light materials.
+   Smoothness: each slice is its own layer; only transform and opacity change while it moves (no filter, gradient or shadow is redrawn per frame). */
+:root{--ew-btn0:var(--t-card);--ew-btn1:var(--t-card);--ew-btnfg:#f2f2f2;--ew-btnsh:rgba(0,0,0,.5);
+  --ew-bg:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--fb-fill) 7%,rgba(10,12,8,.82)),rgba(0,0,0,.92) 70%);--ew-disc:#0c0d0e;--ew-discsh:rgba(0,0,0,.75);
+  --ew-sl0:#17181a;--ew-sl1:#2e3034;--ew-ink:#c9cbcf;
+  --ew-act0:color-mix(in srgb,var(--fb-fill) 80%,#000);--ew-act1:color-mix(in srgb,var(--fb-fill) 52%,#fff);--ew-actink:var(--fb-ink,#11140a);--ew-glow:color-mix(in srgb,var(--fb-fill) 45%,transparent);
+  --ew-on0:color-mix(in srgb,var(--fb-fill) 8%,#141414);--ew-on1:color-mix(in srgb,var(--fb-fill) 24%,#262626);--ew-onink:var(--t-accent-ink,var(--t-accent));
+  --ew-att0:#8e72f0;--ew-att1:#ddd2ff;--ew-attink:#160d33;
   --ew-gold0:#d9962a;--ew-gold1:#ffe3a0;--ew-goldink:#2a1a00;--ew-goldon0:#1f1708;--ew-goldon1:#47361a;--ew-goldon:#f2bd4b;
-  --ew-hub0:#2c2e32;--ew-hub1:#111214;--ew-hubfg:#f2f2f2;--ew-hubsub:#c6f432;--ew-hint:#a6a8ad}
-:root[data-theme="light"]{--ew-btn0:#ffffff;--ew-btn1:#eceef1;--ew-btnfg:#1c1d20;--ew-btnsh:rgba(0,0,0,.16);
-  --ew-bg:radial-gradient(circle at 50% 42%,rgba(240,246,224,.82),rgba(20,22,24,.55) 70%);--ew-disc:#ffffff;--ew-discsh:rgba(0,0,0,.28);
-  --ew-sl0:#f7f8f9;--ew-sl1:#e3e5e9;--ew-ink:#3f434a;--ew-on0:#f3f9de;--ew-on1:#dcef9a;--ew-onink:#3d5200;
-  --ew-goldon0:#fdf6e3;--ew-goldon1:#f3dfa6;--ew-goldon:#654900;--ew-hub0:#ffffff;--ew-hub1:#e9ebee;--ew-hubfg:#1c1d20;--ew-hubsub:#3d5200;--ew-hint:#15171a}
+  --ew-hub0:#2c2e32;--ew-hub1:#111214;--ew-hubfg:#f2f2f2;--ew-hubsub:var(--t-accent-ink,var(--t-accent));--ew-hint:#a6a8ad}
+:root[data-theme="light"]{--ew-btn0:var(--t-card);--ew-btn1:var(--t-card);--ew-btnfg:#1c1d20;--ew-btnsh:rgba(0,0,0,.16);
+  --ew-bg:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--fb-fill) 14%,rgba(240,242,236,.8)),rgba(20,22,24,.55) 70%);--ew-disc:#ffffff;--ew-discsh:rgba(0,0,0,.28);
+  --ew-sl0:#f7f8f9;--ew-sl1:#e3e5e9;--ew-ink:#3f434a;--ew-on0:color-mix(in srgb,var(--fb-fill) 8%,#fff);--ew-on1:color-mix(in srgb,var(--fb-fill) 36%,#fff);
+  --ew-goldon0:#fdf6e3;--ew-goldon1:#f3dfa6;--ew-goldon:#654900;--ew-hub0:#ffffff;--ew-hub1:#e9ebee;--ew-hubfg:#1c1d20;--ew-hint:#15171a}
 .exwheel{position:fixed;inset:0;z-index:1200;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit}
 .exwheel[hidden]{display:none}
-.exwheel .ewbg{position:absolute;inset:0;background:var(--ew-bg);opacity:0;transition:opacity .25s ease}
+.exwheel .ewbg{position:absolute;inset:0;background:var(--ew-bg);opacity:0;transition:opacity .25s ease;will-change:opacity}
 .exwheel.open .ewbg{opacity:1}
-.exwheel .ewbox{position:absolute;transform:scale(.18) rotate(-75deg);opacity:0;transition:transform .24s cubic-bezier(.5,0,.75,0),opacity .2s .05s;will-change:transform}
+.exwheel .ewbox{position:absolute;transform:scale(.18) rotate(-75deg);opacity:0;transition:transform .24s cubic-bezier(.5,0,.75,0),opacity .2s .05s;will-change:transform,opacity}
 .exwheel.open .ewbox{transform:none;opacity:1;transition:transform .55s cubic-bezier(.3,1.35,.45,1),opacity .2s}
-.exwheel .wsvg{display:block;width:100%;height:100%;overflow:visible}
-.exwheel .wdisc{fill:var(--ew-disc);filter:drop-shadow(0 16px 22px var(--ew-discsh))}
+.exwheel .wdefs{position:absolute;width:0;height:0;overflow:hidden}
+.exwheel .wdisc{position:absolute;inset:2.78%;border-radius:50%;background:var(--ew-disc);box-shadow:0 16px 22px var(--ew-discsh)}
+.exwheel .wly{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* a slice: closed = small and clear; open = full; the one under the finger moves out 7 and grows to 1.08, the rest shrink to .96 at .42 */
-.exwheel .wsl{cursor:pointer;transform-box:view-box;transform-origin:180px 180px;transform:scale(.55);opacity:0;transition:transform .2s ease-in,opacity .22s ease}
+.exwheel .wsl{position:absolute;inset:0;cursor:pointer;transform:scale(.55);opacity:0;transition:transform .2s ease-in,opacity .22s ease;will-change:transform,opacity}
 .exwheel.open .wsl{transform:none;opacity:1;transition:transform .42s cubic-bezier(.34,1.5,.5,1),opacity .22s ease}
 .exwheel.open.opening .wsl{transition-delay:calc(60ms + var(--wi) * 38ms)}
 .exwheel.open.hasHot .wsl{transform:scale(.96);opacity:.42}
-.exwheel.open .wsl.hot{transform:translate(calc(var(--mx) * 7px),calc(var(--my) * 7px)) scale(1.08);opacity:1}
-.exwheel .wsl.na{filter:grayscale(1)}
-.exwheel.open .wsl.na,.exwheel.open.hasHot .wsl.na{opacity:.26}
+.exwheel.open .wsl.hot{transform:translate(calc(var(--mx) * 7px),calc(var(--my) * 7px)) scale(1.08);opacity:1;z-index:1}
+.exwheel .wsl.na .wa,.exwheel .wsl.na .wo{display:none}   /* never lit, never on */
+.exwheel .wsl.na .wic{stroke:var(--t-muted)} .exwheel .wsl.na .wt,.exwheel .wsl.na .wlr{fill:var(--t-muted)}
+.exwheel.open .wsl.na,.exwheel.open.hasHot .wsl.na{opacity:.5}
 .exwheel .wp{stroke:var(--ew-disc);stroke-linejoin:round}
 .exwheel .wh{fill:none;stroke:rgba(255,255,255,.1);stroke-width:1;stroke-linecap:round}
 .exwheel .wic{stroke:var(--ew-ink)}
 .exwheel .wlr{fill:var(--ew-ink);font-size:19px;font-weight:800}
 .exwheel .wt{fill:var(--ew-ink);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
-/* the "on" layer: L | R lime, LB Attempt gold (fades in and out) */
+/* the "on" layer: L | R in the theme colour, LB Attempt gold (fades in and out) */
 .exwheel .wo{opacity:0;transition:opacity .25s ease}
 .exwheel .wsl.on .wo{opacity:1}
 .exwheel .k-uni .wo .wlr,.exwheel .k-uni .wo .wt{fill:var(--ew-onink)}
 .exwheel .k-lb .wo .wic{stroke:var(--ew-goldon)} .exwheel .k-lb .wo .wt{fill:var(--ew-goldon)}
 /* an attachment picked: its name and icon in violet */
 .exwheel .k-att.on .wb .wic{stroke:var(--att-ink)} .exwheel .k-att.on .wb .wt{fill:var(--att-ink)}
-/* the lit layer: glows in under the finger */
-.exwheel .wa{transform-box:view-box;transform-origin:180px 180px;opacity:0;transform:scale(.86);filter:drop-shadow(0 0 14px rgba(198,244,50,.45));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1)}
+/* the lit layer: glows in under the finger (the glow is drawn once; only its opacity and scale change) */
+.exwheel .wa{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 14px var(--ew-glow));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}
 .exwheel .wsl.hot .wa{opacity:1;transform:none;transition:opacity .12s ease,transform .45s cubic-bezier(.34,1.6,.5,1)}
 .exwheel .wa .wh{stroke:rgba(255,255,255,.6);stroke-width:1.5}
 .exwheel .wa .wic{stroke:var(--ew-actink)} .exwheel .wa .wlr,.exwheel .wa .wt{fill:var(--ew-actink);font-weight:800}
 .exwheel .k-att .wa{filter:drop-shadow(0 0 14px rgba(185,163,255,.5))} .exwheel .k-att .wa .wic{stroke:var(--ew-attink)} .exwheel .k-att .wa .wt{fill:var(--ew-attink)}
 .exwheel .k-lb .wa{filter:drop-shadow(0 0 14px rgba(242,189,75,.5))} .exwheel .k-lb .wa .wic{stroke:var(--ew-goldink)} .exwheel .k-lb .wa .wt{fill:var(--ew-goldink)}
 /* the centre: 112 of 360 */
-.exwheel .whub{position:absolute;left:50%;top:50%;width:31.1%;height:31.1%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;
+.exwheel .whub{position:absolute;left:50%;top:50%;width:31.1%;height:31.1%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;z-index:2;
   background:radial-gradient(circle at 50% 35%,var(--ew-hub0),var(--ew-hub1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 :root[data-theme="light"] .exwheel .whub{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .exwheel .whub b{max-width:82%;font-size:14px;font-weight:700;line-height:1.15;color:var(--ew-hubfg);text-wrap:balance}

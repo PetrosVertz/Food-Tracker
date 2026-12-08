@@ -40,7 +40,11 @@ const AthleteState = (() => {
     e1rm: () => typeof e1rm !== 'undefined' ? e1rm : undefined,
     tpls: () => typeof tpls !== 'undefined' ? tpls : undefined,
     Profiler: () => typeof Profiler !== 'undefined' ? Profiler : undefined,
+    settings: () => typeof settings !== 'undefined' ? settings : undefined,
+    athleteStressRecords: () => typeof athleteStressRecords !== 'undefined' ? athleteStressRecords : undefined,
     gymPlan: () => typeof gymPlan !== 'undefined' ? gymPlan : undefined,
+    tierStd: () => typeof tierStd !== 'undefined' ? tierStd : undefined, isMainSet: () => typeof isMainSet !== 'undefined' ? isMainSet : undefined,
+    latestWeight: () => typeof latestWeight !== 'undefined' ? latestWeight : undefined,
   };
   const g = n => G[n] ? G[n]() : undefined;
   const num = v => v === '' || v === null || v === undefined || !isFinite(+v) ? null : +v;
@@ -84,6 +88,66 @@ const AthleteState = (() => {
   // and when the trend weight reaches it at the current pace. status: 'reached' (within 0.5 kg) | 'on' (a date) | 'fast' (a date, but faster
   // than is easy to keep: over 1% of body weight a week when losing, 0.5% when gaining) | 'slow' (over 2 years) | 'away' | 'flat' | 'unknown'
   // (no trend yet: 2 weeks of weigh-ins). kg: a goal to try (the Apply card's preview), else the saved one. A damaged one is ignored.
+  // Coaches 3.0 C10: experience level from the history → how fast weights go up (GymIntel.progression) and how the coaches talk.
+  // strength: best estimated 1RM of the last 90 days ÷ body weight against the app's own standards (TIER_STD: Beginner, Novice,
+  // Intermediate, Advanced, Elite), the median over the measured lifts (2+ needed); months: calendar months with 4+ workouts.
+  // advanced = median at Advanced or above · intermediate = median at Intermediate, or 12+ active months · beginner = measured below
+  // Intermediate with under 12 active months · unknown otherwise (a lifter new to the app is never called a beginner without numbers).
+  // Not Right on About You (key 'exp') turns it off everywhere. Cached per day and workout count.
+  let EXP = null;
+  function experience(){ const k = [today(), (g('sessions') || []).length, (g('profile') || {}).sex || '', g('latestWeight') ? g('latestWeight')() : ''].join('|');
+    if(EXP && EXP.k === k) return EXP.v; let v = null; try{ v = experience_(); }catch(e){ v = { level: 'unknown' }; } EXP = { k, v }; return v; }
+  function experience_(){ const S = (g('sessions') || []).filter(s => s && s.date), mon = {}; S.forEach(s => { const m = s.date.slice(0, 7); mon[m] = (mon[m] || 0) + 1; });
+    const months = Object.values(mon).filter(n => n >= 4).length, sex = (g('profile') || {}).sex, bw = +(g('latestWeight') ? g('latestWeight')() : 0) || 0;
+    const ts = g('tierStd'), e1 = g('e1rm'), main = g('isMainSet') || (z => z.type !== 'W'), from = addD(today(), -90), idxs = [];
+    if(ts && e1 && bw > 30 && (sex === 'm' || sex === 'f')){ const best = {}, cnt = {};
+      S.filter(s => s.date >= from).forEach(s => (s.exercises || []).forEach(x => { if(!x || !ts(x.exId)) return; cnt[x.exId] = (cnt[x.exId] || 0) + 1;
+        (x.sets || []).forEach(z => { if(z && z.done && main(z) && +z.w > 0 && +z.r >= 1 && +z.r <= 12){ const v = e1(+z.w, +z.r, x.exId); if(v > (best[x.exId] || 0)) best[x.exId] = v; } }); }));
+      Object.entries(best).filter(([id]) => cnt[id] >= 2).forEach(([id, v]) => { const st = ts(id), row = st && st.s && st.s[sex]; if(!row) return;
+        const r = v / bw / (st.k || 1); let i = -1; row.forEach((x, j) => { if(r >= x) i = j; }); idxs.push(i); }); }
+    const med = idxs.length >= 2 ? idxs.slice().sort((a, b) => a - b)[Math.floor((idxs.length - 1) / 2)] : null;
+    const level = med != null && med >= 3 ? 'advanced' : (med != null && med >= 2) || months >= 12 ? 'intermediate' : med != null && months < 12 ? 'beginner' : 'unknown';
+    return { level, months, lifts: idxs.length, basis: med != null ? 'strength' : months >= 12 ? 'history' : 'none' }; }
+  // Coaches 3.0 C12: food preferences from the diary (last 60 days, 10+ logged days): Greek dishes (a word list, Latin + Greek letters,
+  // accents ignored; 3+ days and 10%+ of logged days) and how they cook (their saved meals on 30%+ of days = cooks their own; mostly
+  // single ready foods = quick). The foods they eat most and the suggestions they skip already come from Know.food(); likes / dislikes /
+  // cooking time said in a chat are coach notes. Not Right on About You (keys greek, cook) leaves a line out.
+  const GREEK = ['souvlak', 'gyro', 'mousak', 'pastits', 'gemist', 'yemist', 'fasolad', 'fakes', 'spanakopit', 'tiropit', 'horiatik', 'greek salad', 'tzatzik', 'keftede', 'soutzoukak',
+    'stifad', 'kleftik', 'briam', 'giouvets', 'dolmad', 'avgolemon', 'revithi', 'gigantes', 'bougats', 'koulour', 'horta', 'fava', 'taramosalat', 'kokkinist', 'kritharot', 'hilopit', 'fasolakia', 'bamies',
+    'σουβλακ', 'γυρο', 'μουσακ', 'παστιτσ', 'γεμιστ', 'φασολαδ', 'φακες', 'σπανακοπιτ', 'τυροπιτ', 'χωριατικ', 'τζατζικ', 'κεφτεδ', 'σουτζουκακ', 'στιφαδ', 'κλεφτικ', 'μπριαμ',
+    'γιουβετσ', 'ντολμαδ', 'αυγολεμον', 'ρεβιθ', 'γιγαντες', 'μπουγατσ', 'κουλουρ', 'χορτα', 'φαβα', 'ταραμοσαλατ', 'κοκκινιστ', 'κριθαροτ', 'χυλοπιτ', 'φασολακια', 'μπαμιες'];
+  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+  const GK = GREEK.map(fold);
+  let FP = null;
+  function foodPrefs(){ const D = g('dayLog') || {}, k = [today(), Object.keys(D).length, JSON.stringify(Object.values(D).slice(-3).map(l => (l || []).length))].join('|'); if(FP && FP.k === k) return FP.v;
+    let v = null; try{ v = foodPrefs_(D); }catch(e){} FP = { k, v }; return v; }
+  function foodPrefs_(D){ const from = addD(today(), -60), ds = Object.keys(D).filter(d => d >= from && d < today() && (D[d] || []).length); if(ds.length < 10) return null;
+    const gr = {}, grDays = new Set(); let mealDays = 0, items = 0, singles = 0;
+    ds.forEach(d => { let meal = false; D[d].forEach(e => { if(!e) return; items++; if(e.kind === 'meal') meal = true; else singles++;
+      const n = fold(e.name); const hit = GK.findIndex(w => n.includes(w)); if(hit > -1){ grDays.add(d); const nm_ = String(e.name).trim(); gr[nm_] = (gr[nm_] || 0) + 1; } }); if(meal) mealDays++; });
+    const greek = grDays.size >= 3 && grDays.size >= ds.length * .1 ? Object.entries(gr).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n) : [];
+    const cook = mealDays >= ds.length * .3 ? 'own' : items && singles / items >= .9 && mealDays === 0 ? 'quick' : null;
+    return { days: ds.length, greek, greekDays: grDays.size, cook }; }
+  // Coaches 3.0 C13: strength goals, only the ones the user stated in a coach chat (saved by the setStrengthGoal Apply card in
+  // profile.strengthGoals: [{ exId, kg, reps, by?, at }], at most 3). strengthEta(goal): an honest timeline from their own sessions —
+  // best estimated 1RM per session of the last 12 weeks (3+ sessions over 2+ weeks), the pace = the least-squares slope per week, now =
+  // the best of the last 3 weeks (else the last session). reached · on (by the date) · behind · far (> 2 years) · flat (no gain) ·
+  // unknown (not enough sessions). Damaged entries are ignored.
+  function strengthGoals(){ const L = (g('profile') || {}).strengthGoals; return Array.isArray(L) ? L.filter(x => x && typeof x === 'object' && typeof x.exId === 'string' && +x.kg > 0 && +x.kg <= 500).slice(0, 3) : []; }
+  function strengthEta(goal, now){ const e1 = g('e1rm'); if(!goal || !e1) return null; const td = today(), D = 864e5, main = g('isMainSet') || (z => z.type !== 'W');
+    const target = Math.round(e1(+goal.kg, Math.max(1, +goal.reps || 1), goal.exId) * 10) / 10, from = addD(td, -84), pts = [];
+    (g('sessions') || []).filter(s => s && s.date && s.date >= from && s.date <= td).forEach(s => { let b = 0;
+      (s.exercises || []).forEach(x => { if(x && x.exId === goal.exId) (x.sets || []).forEach(z => { if(z && z.done && main(z) && +z.w > 0 && +z.r >= 1 && +z.r <= 12) b = Math.max(b, e1(+z.w, +z.r, x.exId)); }); });
+      if(b > 0) pts.push({ t: (new Date(s.date + 'T12:00:00') - new Date(td + 'T12:00:00')) / D, b }); });
+    const base = { exId: goal.exId, kg: +goal.kg, reps: +goal.reps || 1, by: goal.by || null, target };
+    if(pts.length < 3 || pts[pts.length - 1].t - pts[0].t < 14) return { ...base, status: 'unknown', cur: pts.length ? Math.round(Math.max(...pts.map(p => p.b)) * 10) / 10 : null };
+    pts.sort((a, b) => a.t - b.t); const rec = pts.filter(p => p.t >= -21), cur = Math.round((rec.length ? Math.max(...rec.map(p => p.b)) : pts[pts.length - 1].b) * 10) / 10;
+    const mt = pts.reduce((a, p) => a + p.t, 0) / pts.length, mb = pts.reduce((a, p) => a + p.b, 0) / pts.length;
+    const slope = pts.reduce((a, p) => a + (p.t - mt) * (p.b - mb), 0) / (pts.reduce((a, p) => a + (p.t - mt) ** 2, 0) || 1) * 7, perWeek = Math.round(slope * 10) / 10;
+    if(cur >= target) return { ...base, status: 'reached', cur, perWeek };
+    if(slope < .1) return { ...base, status: 'flat', cur, perWeek };
+    const weeks = Math.ceil((target - cur) / slope), eta = addD(td, weeks * 7);
+    return { ...base, status: weeks > 104 ? 'far' : goal.by ? (eta <= goal.by ? 'on' : 'behind') : 'on', cur, perWeek, weeks, eta }; }
   function goalWeight(){ const gw = (g('profile') || {}).goalWeight, kg = gw && typeof gw === 'object' ? num(gw.kg) : null;
     return kg != null && kg >= 30 && kg <= 300 ? { kg: Math.round(kg * 10) / 10, at: typeof gw.at === 'string' ? gw.at.slice(0, 10) : null } : null; }
   function goalEta(kg){ const gw = kg != null ? (num(kg) >= 30 && num(kg) <= 300 ? { kg: Math.round(num(kg) * 10) / 10, at: null } : null) : goalWeight(); if(!gw) return null;
@@ -96,6 +160,26 @@ const AthleteState = (() => {
     const wk = diff / r; if(wk > 104) return { ...out, status: 'slow', weeks: Math.round(wk) };
     const fast = r < 0 ? -r > tw.kg * .01 : r > tw.kg * .005;
     return { ...out, status: fast ? 'fast' : 'on', weeks: Math.round(wk * 10) / 10, date: addD(today(), Math.round(wk * 7)) }; }
+
+  // ---- Coaches 3.0 B8: background stress, ready for the watch. The slot: a global athleteStressRecords() (a future Health / watch adapter,
+  // like athleteSleepRecords for sleep, decision D14) returning [{ at: ms or ISO time, level: 0-100 (the watch's own stress score), source }].
+  // Never shown, never a number to the user or the AI: only 'raised' (2 of the last 3 days with data at least 15 above the person's own usual
+  // and 50+), 'usual', or 'unknown' (no source, under 10 days to learn the usual, nothing in the last 3 days, or switched off:
+  // settings.recNoStress, device only). It changes only the coaches' tone and how hard they push; RECOVERY+, targets and the workout schedule never change.
+  function stressWatch(now){ now = now || Date.now(); const off = !!((g('settings') || {}).recNoStress), f = g('athleteStressRecords');
+    if(off) return { status: 'unknown', reason: 'opted_out' }; let recs = []; try{ recs = typeof f === 'function' ? (f() || []) : []; }catch(e){ recs = []; }
+    const by = {}; recs.forEach(r => { const t = typeof r.at === 'number' ? r.at : Date.parse(r.at), v = num(r.level); if(!isFinite(t) || v == null || v < 0 || v > 100 || t > now + 36e5 || now - t > 28 * DAY) return;
+      const d = new Date(t).toLocaleDateString('en-CA'); (by[d] = by[d] || []).push(v); });
+    const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }, days = Object.keys(by).sort(), td = new Date(now).toLocaleDateString('en-CA');
+    const recent = days.filter(d => d >= addD(td, -2)), older = days.filter(d => d < addD(td, -2));
+    if(!recent.length) return { status: 'unknown', reason: days.length ? 'stale' : 'no_data' };
+    if(older.length < 10) return { status: 'unknown', reason: 'learning', days: days.length };
+    const base = med(older.map(d => med(by[d]))), hi = recent.filter(d => { const v = med(by[d]); return v >= base + 15 && v >= 50; }).length;
+    return { status: hi >= 2 ? 'raised' : 'usual', days: days.length, basis: 'personal_baseline' }; }
+  // Coaches 3.0 C3: the watch first; when it does not say raised, a coach heard them sound tired / stressed in the last day (a 1-day note)
+  function stress(now){ const w = stressWatch(now); if(w.status === 'raised' || w.reason === 'opted_out') return w;
+    let said = false; try{ said = typeof AthleteMemory !== 'undefined' && AthleteMemory.list(null, now).some(x => x.key === 'mood:low'); }catch(e){}
+    return said ? { status: 'raised', basis: 'said' } : w; }
 
   // ---- Coaches 3.0 B3: what happened after the cards the user applied (last 60 days, not undone), read from the records → short English lines.
   // setTargets (the latest, 10+ days ago): how close they ate to the new target on complete days + the weight trend since; saveWorkout
@@ -189,17 +273,19 @@ const AthleteState = (() => {
 
     // the schedule, with conflicts settled by priority: a finished workout today (measured) wins over the plan (reported), which wins
     // over a guess from last week (inferred). A workout running now wins over both.
-    schedule: { deps: ['days', 'gymPlan', 'sessions', 'active'], day: true, fn(){
+    schedule: { deps: ['days', 'gymPlan', 'tpls', 'sessions', 'active'], day: true, fn(){
       const d = today(), di = g('dayInfo') ? g('dayInfo')(d) : null, tm = g('dayInfo') ? g('dayInfo')(addD(d, 1)) : null;
       const done = (g('sessions') || []).filter(s => s && s.date === d).sort((a, b) => String(a.start).localeCompare(String(b.start))), act = g('active');
-      const plan = di ? { type: di.type || 'rest', kind: di.guessed ? 'inferred' : 'reported', src: di.guessed ? 'gymPlan' : 'days' } : null;
+      // Coaches 3.0 C5: what kind of session (legs / upper / full …) and the saved workout's name, for the shared day plan
+      const wk = x => x && x.type === 'gym' ? { work: x.work || null, name: (x.tpl && ((g('tpls') || []).find(t => t && t.id === x.tpl) || {}).name) || null } : {};
+      const plan = di ? { type: di.type || 'rest', kind: di.guessed ? 'inferred' : 'reported', src: di.guessed ? 'gymPlan' : 'days', ...wk(di) } : null;
       let status = plan ? (plan.type === 'gym' ? 'planned_gym' : 'rest') : 'unknown', note = null;
       if(done.length){ if(plan && plan.type !== 'gym') note = 'plan_said_rest'; status = 'trained'; }
       if(act && act.exercises){ status = 'training_now'; }
       return { date: d, status, note, plan,
         trained: done.map(s => ({ id: s.id, name: s.name || s.type || null, type: s.type || null, mins: num(s.mins), endedAt: s.end || null, kind: 'measured', src: 'sessions' })),
         live: act && act.exercises ? { name: act.name || act.type || null, exercises: act.exercises.length, startedAt: act.start || null, kind: 'measured', src: 'active' } : null,
-        tomorrow: tm ? { type: tm.type || 'rest', kind: tm.guessed ? 'inferred' : 'reported' } : null }; } },
+        tomorrow: tm ? { type: tm.type || 'rest', kind: tm.guessed ? 'inferred' : 'reported', ...wk(tm) } : null }; } },
 
     training: { deps: ['sessions', 'active', 'gymPlan', 'streak'], day: true, fn(){
       const list = (g('sessions') || []).filter(s => s && s.date).slice().sort((a, b) => String(b.start || b.date).localeCompare(String(a.start || a.date)));
@@ -225,6 +311,8 @@ const AthleteState = (() => {
           const groups = Object.entries(s.groups).filter(([, v]) => v.state === 'recovering').map(([gr, v]) => ({ group: gr, hoursLeft: v.hoursLeft, heads: v.heads || [], conf: v.conf })).sort((a, b) => b.hoursLeft - a.hoursLeft);
           const sp = s.support || {};
           return { known, recovering: groups, kind: 'calculated', src: 'recovery+', snapshotId: s.snapshotId || null, version: s.version || null, at: s.at, _exp: s.validUntil || Date.now() + 10 * 60e3, readiness: s.overall, next: s.nextWorkout || null,
+            weeks: s.weeksLoad || null,   // Coaches 3.0 C8: fatigue over weeks (RECOVERY+)
+            tiring: Array.isArray(s.exerciseFatigue) ? s.exerciseFatigue : [],   // C9: the exercises that tire them more than usual
             sleep: sp.sleep ? { status: sp.sleep.status, conf: sp.sleep.confidence } : null, food: sp.nutrition ? { status: sp.nutrition.status, reasons: sp.nutrition.reasons, goal: sp.nutrition.goalContext } : null }; } }catch(e){ console.warn('recovery+ snapshot', e); } }   // never silent: a broken snapshot once hid behind this fallback
       // legacy fallback (RECOVERY+ not loaded): the old map, re-read every 10 min
       const f = g('recMapNow') || g('recMap'); if(!f) return { known: false, _exp: Date.now() + 10 * 60e3 };
@@ -290,5 +378,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, goalWeight, goalEta, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, foodPrefs, strengthGoals, strengthEta, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

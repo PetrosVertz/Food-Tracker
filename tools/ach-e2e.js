@@ -97,6 +97,11 @@ const set = (w, r, at) => ({ type: 'N', w: String(w), r: String(r), done: true, 
     all: statAllList().map(x => x.id), big3: (statAllList().find(x => x.id === 'big3') || {}).r, titles: ['bestDay', 'couch'].map(id => t('stt_' + id)) }));
   ok(sv.eligible === 37 && sv.hidden.length === 1 && sv.hidden[0] === 'ratio', `Stats: 37 eligible cards, the body-weight ratio stays hidden (${sv.eligible})`);
   ok(sv.grid === 6, 'Stats: the grid still shows six cards');
+  // Coaches 3.0 D4: sensitive things never show in the Social Hub (body weight, an open injury the coaches know about)
+  const quiet = await p.evaluate(() => { weights[todayKey()] = 87.3; Store.save('weights', weights);
+    try{ AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:left shoulder', text: 'left shoulder hurts on presses' }], 'gym'); }catch(e){}
+    renderProfile(); return { txt: document.getElementById('pfBody').innerText, inj: AthleteMemory.list().some(x => x.key === 'injury:left shoulder') }; });
+  ok(quiet.inj && !/87[.,]3|shoulder hurts|injur/i.test(quiet.txt), 'D4: the Social Hub never shows body weight or an injury');
   ok(sv.titles[0] === 'Heaviest Session' && sv.titles[1] === 'Between Chapters', 'Stats: the two renames (Heaviest Session, Between Chapters)');
   ok(sv.big3 && sv.big3.v === '380 kg' && !/body/i.test(JSON.stringify(sv.big3)), 'Big Three Total: sum of the real singles, no body-weight wording');
   await p.click('[data-statall]'); await sleep(500);

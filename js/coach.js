@@ -133,7 +133,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const acts = x.done ? `<div class="ccdone">${svgIcon('check', 16, 2.6)}<span>${esc(x.done)}</span>${x.undo ? `<button type="button" class="ccundo" data-cundo>${t('undo')}</button>` : ''}</div>`
       : (x.actions || []).length ? `<div class="ccacts">${x.actions.map((a, i) => `<button type="button" class="ccbtn${a.primary ? ' pri' : ''}${a.pill ? ' pill' : ''}" data-ca="${i}"${a.off && a.off() ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '';
     return `<div class="ccard${x.cls ? ' ' + esc(x.cls) : ''}${x.dim && !x.done ? ' dim' : ''}${x.done ? ' done' : ''}" data-cid="${x.cid}">
-      ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.body || ''}${acts}</div>`;
+      ${x.title || x.sub ? `<div class="cchead"><b>${esc(x.title || '')}${tag}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>` : ''}${x.whyOpen ? String(x.body || '').replace('<details class="actwhy">', '<details class="actwhy" open>') : x.body || ''}${acts}</div>`;   // C4: the "Why?" fold stays open across redraws
   }
   // a reply as html: paragraphs, "- " bullets, "1. " numbered lines, **bold**; kw → up to 4 coloured keywords (taps = buttons unless ro, read-only)
   const KS = '', KM = '', KE = '';
@@ -303,7 +303,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(ok && done && done.reuse && text && !img && typeof AthleteMemory !== 'undefined' && AthleteMemory.answers) try{ AthleteMemory.answers.add(memKind(id), text, done.reuse, lang); }catch(e){}   // A8: kept for next time
       const mem = done && done.mem; if(mem) memNote(c, mem);
       // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
-      if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food');
+      if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food', { tools: x.tools });
         const ac = api(c, x.sp !== id && sp && Supervisor.spec(id) && sp.topic !== Supervisor.spec(id).topic ? x.sp : null, id);
         if(r.cards.length) ac.cards(r.cards); if(r.refused) ac.say(t('actCant', { n: r.refused })); });
       // Coaches 2.0 step 5: a chart the AI picked, drawn from the app's own records (no numbers from the AI); none when the data is missing
@@ -357,7 +357,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function checkin(id){
     if(typeof AthleteCheckins === 'undefined' || !cfg(id).send) return; const c = chat(id), coach = kindOf(id) === 'gym' ? 'gym' : 'food';
     if(c.busy || c.msgs.some(m => m.ci)) return;
-    const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach);
+    const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach, ci);
     c.msgs.push(ciMsg(ci)); keepMsgs(id);   // saved with the chat at once: it is shown once a day, a restart must not lose it
   }
   // the check-in message: m.ci keeps its data ({ key, text, ask, chart }) so a chat's persist can save it and rebuild it after a restart (done = its answer)
@@ -615,6 +615,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       NUD[id] = d; [$('cp-' + id), $('cb-' + id)].forEach(e => { if(e) e.classList.add('new'); }); }); }
   function init(){
     setInterval(nudge, 5 * 60e3); document.addEventListener('visibilitychange', nudge); setTimeout(nudge, 3000);
+    if(typeof AthleteEvents !== 'undefined') AthleteEvents.on('*', ev => { if(ev.type === 'workout.completed' || ev.type === 'nutrition.meal_logged') setTimeout(nudge, 1500); });   // C2: a comment on what just happened
     pills(); const mo = new MutationObserver(pillSync);
     mo.observe($('fab'), { attributes: true, attributeFilter: ['class', 'data-action'], childList: true, characterData: true, subtree: true });
     addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target
@@ -647,6 +648,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       const rt = e.target.closest('[data-retry]'); if(rt && cur){ Phone.haptic(); retry(rt.dataset.retry); return; }
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];
       const card = c.msgs.flatMap(m => m.cards || []).find(x => x.cid === el.dataset.cid); if(!card) return;
+      const wy = e.target.closest('.actwhy > summary'); if(wy){ Phone.haptic(); card.whyOpen = !wy.parentNode.open; return; }   // C4: "Why?" (the details element opens itself)
       const id = cur;
       if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0, card.kind, card.ref); keepMsgs(id); return; }
       const a = e.target.closest('[data-ca]'); if(!a || a.disabled) return; const act = (card.actions || [])[+a.dataset.ca]; if(!act || !act.run || (act.off && act.off())) return;   // Food Coach 2.0: an action that is off does nothing

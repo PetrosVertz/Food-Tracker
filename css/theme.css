@@ -737,6 +737,12 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .ccacts{display:flex;justify-content:flex-end;gap:var(--s2)}
 .ccbtn{min-height:40px;padding:0 18px;border-radius:999px;border:1px solid transparent;color:var(--t-text);font-family:inherit;font-size:14px;font-weight:var(--w-bold);cursor:pointer}
 .ccard.actcard .ccacts .ccbtn.pill{flex:1 1 0;min-height:44px}
+/* Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used */
+.actwhy summary{display:inline-flex;align-items:center;gap:4px;min-height:32px;cursor:pointer;list-style:none;color:var(--t-accent-ink,var(--t-accent));font-size:var(--fs-label);font-weight:var(--w-bold)}
+.actwhy summary::-webkit-details-marker{display:none}
+.actwhy .whychev{display:inline-flex;transition:transform .25s cubic-bezier(.2,.9,.25,1)} .actwhy[open] .whychev{transform:rotate(180deg)}
+.actwhy ul{margin:4px 0 0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-label);line-height:1.4;color:var(--t-text)}
+@media (prefers-reduced-motion: reduce){ .actwhy .whychev{transition:none} }
 .cschip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--t-line);background:none;color:var(--t-text);font-family:inherit;font-size:14px;font-weight:var(--w-med);cursor:pointer;text-align:left}
 .cschip:active{background:var(--t-sel)}
 /* 0.7.9.6: cards stand out from the solid window in Dark; your messages stand out in Light; Send is plain grey until there is something to send */
@@ -758,6 +764,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .ccam{flex:0 0 48px;width:48px;height:48px;margin:-4px 0;padding:0;border:0;border-radius:50%;background:var(--t-sel);color:var(--t-text);display:grid;place-items:center;cursor:pointer} .ccam.hide{display:none}
 /* the chat's robot bubble (sits above the AI-job bubble); a dot when an answer came in while it was shrunk */
 .aibub.coachbub,html.pwa .aibub.coachbub{top:calc(env(safe-area-inset-top) + 140px);bottom:auto;transition:opacity .18s}   /* its first resting spot, near the top right; drag it anywhere (the chat opens from the top right either way) */
+html:root .aibub.coachbub .rcore{background:color-mix(in srgb,var(--t-card2) 72%,var(--t-bg))}   /* owner 2026-12-08: a coach's bubble is the colour of its chat window (.sheet in this file) */
 @keyframes bubFade{from{opacity:0}} .coachbub{animation:bubFade .25s ease-out}   /* fade only, so it never fights the drag's transform */
 /* 0.7.9.2: a robot bubble outside its own area fades away where it is and fades back in on return (ai.js areaSync) */
 @keyframes bubAway{to{opacity:0}}
@@ -1041,12 +1048,16 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .endex2{--fb-own:color-mix(in srgb,var(--t-done) 18%,var(--t-card2))}
 .btn:not(.primary):not(.fillbtn):not(.wqclose),.fab2,.ccbtn:not(.pri),.chkbtn,.lqswapbtn,.csend:disabled,.newset,.pillbtn.danger,.endex2{
   background:linear-gradient(180deg,var(--fb-n-hi),transparent 55%),var(--fb-own)!important;box-shadow:var(--fb-n-edge)!important;border-color:transparent!important}
-/* Petros: Discard (Active Workout) looked washed out, worst in Light: a stronger red. Light = solid red with white text (white on #c93a3a ≈ 4.9:1);
-   Dark = a deeper red tint. The hold fill darkens it so the sweep still shows. */
-#sesDiscard{--fb-own:color-mix(in srgb,var(--t-danger) 50%,#a00000);color:#fff!important;--fb-n-hi:rgba(255,255,255,.10);--fb-n-edge:inset 0 0 0 1px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.18)}   /* Dark too: a full red, not a tint (white on it ≈ 4.8:1) */
-#sesDiscard .hfill{background:rgba(0,0,0,.24)}
-:root[data-theme="light"] #sesDiscard{--fb-own:var(--t-danger);color:#fff!important;--fb-n-hi:rgba(255,255,255,.22);--fb-n-edge:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.12)}
-:root[data-theme="light"] #sesDiscard .hfill{background:rgba(0,0,0,.22)}
+/* owner 2026-12-08: Discard is a grey pill with red words and a trash can (like New Set); press and hold sweeps a full red fill across it, and the words
+   it passes turn white (.hlbl: a white copy of the label in the red, uncovered left to right with the fill). Red on grey ≥ 4.5:1 in both themes. */
+#sesDiscard{--fb-own:color-mix(in srgb,var(--t-card) 93%,#fff);color:var(--t-danger)!important}
+:root[data-theme="light"] #sesDiscard{--fb-own:var(--t-sel);color:#b02a2a!important}
+#sesDiscard .hfill{display:none}
+#sesDiscard .hlbl{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:inherit;pointer-events:none;
+  background:color-mix(in srgb,var(--t-danger) 50%,#a00000);color:#fff;clip-path:inset(0 100% 0 0);transition:clip-path .32s var(--ease-out)}
+:root[data-theme="light"] #sesDiscard .hlbl{background:#c93a3a}
+#sesDiscard.holding .hlbl{clip-path:inset(0 0 0 0);transition:clip-path var(--hold,1000ms) linear}
+@media(prefers-reduced-motion:reduce){#sesDiscard.holding .hlbl{transition:clip-path var(--hold,1000ms) steps(4)}}
 /* Petros: End Exercise in pale frosted green did not look good: a full green button with the green's own ink (dark text on bright green in Dark,
    white on deep green in Light), with the same soft highlight and edge as every button */
 /* Petros: and exactly the green of a finished set's tick: no white sheen over it */

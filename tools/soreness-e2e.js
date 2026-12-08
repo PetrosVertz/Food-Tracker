@@ -45,8 +45,14 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   ok(/translateX/.test(mid.tf) && mid.at === '8', `the knob follows the finger (transform only) and lights up the number under it (${mid.at})`);
   const c1 = await page.evaluate(s => { const c = document.querySelector(s); return { at: (c.querySelector('.sn.at') || {}).textContent, apply: !c.querySelectorAll('.ccacts .ccbtn')[1].disabled }; }, sel);
   ok(c1.at === '8' && c1.apply && (await quads()).st === 'ready', 'let go on 8: it settles there and Apply is enabled; RECOVERY+ unchanged until Apply');
+  // Coaches 3.0 C4: "Why?" under the coach's line opens the records the advice used; it stays open while the card redraws
+  await page.click(`${sel} .actwhy summary`); await sleep(150);
+  const wy = await page.evaluate(s => { const d = document.querySelector(s + ' .actwhy'); return { open: d.open, li: [...d.querySelectorAll('li')].map(x => x.textContent), h: d.querySelector('summary').getBoundingClientRect().height }; }, sel);
+  ok(wy.open && wy.li.includes('What you said in this chat') && wy.h >= 32, `C4: "Why?" opens the records behind the card (${wy.li.join(' | ')})`);
+  if(process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.click(`${sel} .strack [data-sv="7"]`); await sleep(150);
   ok(await page.evaluate(s => document.querySelector(s + ' .sn.at').textContent === '7', sel), 'tapping a number sets it too (7)');
+  ok(await page.evaluate(s => document.querySelector(s + ' .actwhy').open, sel), 'C4: … and "Why?" stays open when the card redraws');
   await page.click(`${sel} .ccacts .ccbtn.pri`); await sleep(300);
   const q1 = await quads();
   ok(q1.st !== 'ready' && q1.h > 0 && q1.h <= 18 && q1.r.includes('user_reported_sore') && q1.self, `after Apply: RECOVERY+ keeps the quads recovering ~${q1.h} h (bounded: (7-4)×6 h), reason "user reported", self-report noted`);

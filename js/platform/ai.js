@@ -99,7 +99,7 @@ const AI = (() => {
   // the robot as an <svg>: kind 'chef' | 'gym' | 'fridge' | 'tour'; think = gliding eyes + sway (Reduce Motion shows the idle face); every robot also carries the X-eyes face for the trash drag
   function robot(kind, size, think){ robotDefs(); const base = { gym: 'rGymBase', fridge: 'rClerkBase', tour: 'rTourBase' }[kind] || 'rChefBase', w = size || 40, h = Math.round(w * 146 / 120);
     const face = (think ? FACE_T + '<use class="rfi" href="#rFaceIdle"/>' : FACE_I) + '<use class="rfx" href="#rFaceX"/>';
-    return `<svg class="robot" width="${w}" height="${h}" viewBox="0 -6 120 146" style="--rd:-${(Math.random() * 7).toFixed(1)}s;--rb:-${(Math.random() * 5).toFixed(1)}s" aria-hidden="true"><g${think ? ' class="rtilt"' : ''}><use href="#${base}"/>${face}</g></svg>`; }
+    return `<svg class="robot rk-${kind === 'gym' || kind === 'tour' ? kind : 'x'}" width="${w}" height="${h}" viewBox="0 -6 120 146" style="--rd:-${(Math.random() * 7).toFixed(1)}s;--rb:-${(Math.random() * 5).toFixed(1)}s" aria-hidden="true"><g${think ? ' class="rtilt"' : ''}><use href="#${base}"/>${face}</g></svg>`; }
   const OK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function bubble(st){ let b = $('aiBub');
     if(st === 'hide'){ if(b) b.remove(); bubTrash(false); return; }

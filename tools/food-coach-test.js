@@ -282,5 +282,18 @@ const pct = n => Math.round(n / ext.items * 1000) / 10;
    ['a myprotein shake and 2 eggs', ['Myprotein']], ['mia lacta kai ena frappe', ['Lacta', 'Nescafé']], ['rear delts are fried', []], ['2 eggs and toast', []]]
     .forEach(([m, want]) => eq(B.brands(m).map(x => x.name), want) ? ok() : fail(`A5 brands "${m}": ${JSON.stringify(B.brands(m).map(x => x.name))}, want ${JSON.stringify(want)}`));
   /Fage = Greek dairy/.test(B.brandHint('2 fage total')) && B.brandHint('2 eggs') === '' ? ok() : fail('A5 brandHint: the prompt line names the brand and what it makes, nothing when none'); }
+// ---- Coaches 3.0 D3: their own words ("my usual shake") → the AI keeps them as one item; just a food's own name is not sent ----
+{ const wc = { logPhr: { 'i:my usual shake': { ref: 'm:1', g: 350 }, 'i:shake': { ref: 'm:1', g: 300 }, 'i:chicken breast': { ref: 'f:2', g: 200 }, 'i:big salad': { ref: 'f:9', g: 400 }, 'i:gone thing': { ref: 'f:404' } },
+    logQInfoOf: ref => ({ 'm:1': { name: 'Protein Shake', unit: 'ml' }, 'f:2': { name: 'Chicken breast', unit: 'g' }, 'f:9': { name: 'Greek salad', unit: 'g' } })[ref] || null };
+  vm.createContext(wc); vm.runInContext(read('js/core.js').match(/function norm\(s\)\{[^\n]*\}/)[0] + '\n' + drop + '\n' + key + '\n' + today.match(/^function logQPersonal\(txt\)\{[\s\S]*?\n\}/m)[0] + ';this.W = logQPersonal;', wc);
+  const h = wc.W('my usual shake and 200g chicken breast, the big salad'), n = (h.match(/" = /g) || []).length;
+  /"my usual shake" = Protein Shake \(usually 350 ml\)/.test(h) && /"big salad" = Greek salad \(usually 400 g\)/.test(h) && n === 2 && !/chicken/i.test(h) ? ok() : fail('D3 their own words: ' + h);
+  wc.W('2 eggs and toast') === '' && wc.W('the gone thing') === '' ? ok() : fail('D3 their own words: nothing when none in the message (or the food is gone)'); }
+// ---- Coaches 3.0 D6: a past day gets the time the food is usually eaten (2+ earlier entries), today the time now ----
+{ const tc = { dayLog: { '2026-12-01': [{ refId: 'oats', time: '07:40' }, { refId: 'rice', time: '14:00' }], '2026-12-02': [{ refId: 'oats', time: '08:10' }], '2026-12-03': [{ refId: 'oats', time: '07:55' }, { refId: 'x', time: '' }] },
+    daysUntil: d => d === '2026-12-08' ? 0 : -1, nowHM: () => '19:05' };
+  vm.createContext(tc); vm.runInContext(read('js/wire/03-fridge-today.js').match(/^const toMin = [^\n]*$/m)[0] + '\n' + today.slice(today.indexOf('function usualTimeOf('), today.indexOf('\nfunction usuals(){')) + ';this.U = usualTimeOf; this.L = logTimeFor;', tc);
+  tc.L('2026-12-07', 'oats') === '07:55' && tc.L('2026-12-08', 'oats') === '19:05' ? ok() : fail(`D6 usual time: ${tc.L('2026-12-07', 'oats')} / ${tc.L('2026-12-08', 'oats')}`);
+  tc.L('2026-12-07', 'rice') === '13:00' && tc.L('2026-12-07', undefined) === '13:00' && tc.U('rice', null) === null ? ok() : fail('D6 usual time: one entry or no food → 13:00 as before'); }
 console.log(`food coach: ${pass} ok, ${fails} failed · extraction ${pct(ext.names)} % names, ${pct(ext.qty)} % quantities over ${ext.items} foods in ${P.length} messages · built-in kcal error vs reference ${(errSum / errN * 100).toFixed(1)} % (n=${errN})`);
 process.exit(fails ? 1 : 0);

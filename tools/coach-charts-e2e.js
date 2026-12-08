@@ -193,6 +193,14 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   await page.evaluate(() => $('cycDel').click()); await sleep(300); await page.evaluate(() => $('askYes').click()); await sleep(300);
   ok(await page.evaluate(() => !profile.cycle && !$('cycOn').checked && !/cycle tracking/.test(AthleteContext.build(Supervisor.spec('chef'), {}).text)), 'B7: Delete Cycle Data (after asking) removes it all');
   await page.evaluate(() => close('ovSBody'));
+  // Coaches 3.0 C2: a finished workout with a new best → the dot on the Gym Coach at once; opening it shows one short line about it
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); Coach.dismiss('gym'); profile.checkins.day.gym = null; location.hash = '#gym';
+    sessions.push({ id: 'c2s', date: todayKey(), start: todayKey() + 'T07:00:00', name: 'Push', type: 'push', prs: [{ exId: 'bench', kind: 'w', w: 102.5, r: 5 }], exercises: [{ exId: 'bench', sets: [{ type: 'N', w: '102.5', r: '5', done: true }] }] }); saveG('ses'); });
+  await sleep(2200);
+  ok(await page.evaluate(() => $('cp-gym').classList.contains('new')), 'C2: a new best → a dot on the Gym Coach right away');
+  await page.evaluate(() => Coach.open('gym')); await sleep(700);
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return !!c && /New best on Bench press: 102.5 kg × 5/i.test(c.textContent) && !!c.querySelector('svg'); }), 'C2: the Gym Coach says it in one line, with the strength chart');
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); });
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

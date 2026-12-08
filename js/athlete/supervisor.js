@@ -26,7 +26,7 @@ const Supervisor = (() => {
   const SP = {};
   const BASE = ['now', 'usage', 'notes', 'goals', 'body', 'changes', 'ledger', 'patterns'];
   // Coaches 2.0: ONE full shared fact sheet (every part, ~6,000 letters) for Food Coach, Gym Coach, Fill My Macros and the gym tools; each picks what it uses
-  const ALL = ['now', 'usage', 'notes', 'chats', 'nutrition', 'goals', 'body', 'cycle', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'habits', 'patterns'], SHEET = 6000;
+  const ALL = ['now', 'dayplan', 'usage', 'notes', 'chats', 'nutrition', 'goals', 'body', 'cycle', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'experience', 'foodprefs', 'habits', 'timeline', 'patterns'], SHEET = 6000;
   function register(id, spec){ SP[id] = Object.assign({ id, topic: 'food', scopes: BASE, skip: [], cross: [], budget: 1400, tier: 'default', task: id, schema: null, strict: false, escalate: false }, spec, { id }); return SP[id]; }
 
   // ---- the specialists today (their task rules stay in their own files; the shared personality is js/athlete/persona.js via AI.voice) ----
@@ -58,8 +58,19 @@ const Supervisor = (() => {
   // Coaches 2.0: nothing is read from the words here any more; the AI decides what to remember (ask()). Returns an empty result (old callers).
   function begin(id, text, ref){
     cur = { id, text: String(text || ''), at: Date.now(), ref: ref || {}, aiOk: false, mem: { added: [], dropped: [], closed: [], conflicts: [] }, handoff: null, tools: [], actions: [], charts: [], options: null };
+    lengthReact(id, cur.text, ref);
     return { added: [], dropped: [] };
   }
+  // Coaches 3.0 D7: a short reaction about answer length ("too long", "shorter please", "more detail", "πιο αναλυτικά") → that coach's
+  // length preference (a preference note, pref:length:<topic>, visible and deletable in What You Told the Coaches); the newer one wins
+  const LEN_SHORT = /\b(too long|(?:a bit |much )?shorter(?: please| answers?| replies)?|tl;? ?dr|less text|too much text|keep (?:it|them|answers) (?:short|brief)|briefer|be brief)\b|πολυ (?:μεγαλο|μακρυ|κειμενο)|πιο συντομ|λιγοτερα λογια|λιγοτερο κειμενο/;
+  const LEN_NOT = /\b(rest|sets?|workout|session|wait|run|cardio|walk|sleep|day|week|reps?)\b|ξεκουρ|διαλειμ|προπον|σετ|υπνο|επαναληψ/;   // "the rest felt too long" is not about answers
+  const LEN_LONG = /\b(more detail(?:s|ed)?|in (?:more )?depth|go deeper|more analysis|explain (?:it )?(?:in (?:more )?detail|further)|more in-depth|longer answers?)\b|πιο αναλυτικ|περισσοτερες λεπτομερει|αναλυσε (?:το )?(?:περισσοτερο|καλυτερα)|εξηγησε (?:το )?(?:περισσοτερο|αναλυτικα)/;
+  function lengthReact(id, text, ref){ const s = spec(id), topic = s && (s.topic === 'gym' || s.topic === 'food') ? s.topic : null; if(!topic || !COACH.has(id)) return;
+    const f = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ'); if(f.split(/\s+/).filter(Boolean).length > 12) return;
+    const want = LEN_SHORT.test(f) && !LEN_NOT.test(f) ? 'short' : LEN_LONG.test(f) ? 'long' : null; if(!want) return;
+    const k = want === 'short' ? 'lenShort' : 'lenLong', txt = typeof t === 'function' && t(k) !== k ? t(k) : want === 'short' ? 'shorter answers' : 'more detail in answers';
+    try{ AthleteMemory.accept([{ kind: 'preference', topic, key: 'pref:length:' + topic, text: txt, replace: true }], id, ref || {}); }catch(e){} }
   // end() → what was remembered for this message. Offline fallback: when no AI answer came for it, the old fixed word rules read the message.
   function end(){
     const c = cur; cur = null; if(!c) return null;
@@ -73,7 +84,12 @@ const Supervisor = (() => {
     const c = cur && Date.now() - cur.at < 120e3 && spec(cur.id) ? cur : null;
     const s = spec(id) || (c && spec(c.id)) || spec(topic === 'gym' ? 'gymtool' : 'food');
     const b = AthleteContext.build(s, { text: c ? c.text : '' });
-    last[s.id] = b.chars; return b.text;
+    // Coaches 3.0 C1: the first chat message after a topic is due (an open injury, a hard week said on an earlier day) → the coach may pick
+    // ONE up briefly; handed over once, then not again for 3 days (kept with the note, so a restart does not repeat it)
+    let fu = ''; if(c && COACH.has(s.id) && AthleteMemory.followUps){ let f = []; try{ f = AthleteMemory.followUps(s.topic === 'gym' ? 'gym' : 'food'); }catch(e){}
+      if(f.length){ fu = '\nOpen topics from earlier days (pick up at most ONE, briefly and naturally, e.g. "How is the knee today?", only if it fits what they asked; then let it go unless they continue; never list these): '
+        + f.map(x => `"${String(x.text).replace(/"/g, "'")}" (said ${new Date(x.at).toLocaleDateString('en-CA')})`).join('; ') + '.'; AthleteMemory.followed(f.map(x => x.id)); } }
+    last[s.id] = b.chars + fu.length; return b.text + fu;
   }
   const last = {};
 
@@ -85,9 +101,19 @@ const Supervisor = (() => {
   const RETRY_NOTE = '\n\nYour last answer was empty: you did not answer. Answer the user\'s latest message now, directly, in the JSON format above, with a real "reply".';
   // item 4: listening. Time-stamped chat lines + this rule are what make a coach take a correction on board instead of repeating itself.
   const LISTEN = '\nListening: each line of the chat above starts with its time, and what you already said there counts as said: do not contradict it or repeat it word for word. When the user corrects, clarifies or changes something (a food, an amount, an exercise, a number, what they meant), accept it as true, use the corrected fact at once, and answer again on that basis; never defend an earlier answer against a correction about their own meal, body or equipment. If you cannot tell what they meant, ask ONE short question.';
+  // Coaches 3.0 C3: how they sound — tired, stressed or a rough day → warmer, shorter, less push; "mood": "low" feeds the background signal (B8)
+  const TONE = '\nHow they sound: when a message sounds tired, stressed, low or like a rough day, drop the jokes, keep it short and warm, push less (no extra sets, no harder plan, no strict food talk; a lighter option is fine), and never point out that they sound tired. Then also add "mood": "low" to the JSON.';
+  // Coaches 3.0 D1 (owner: everything in the background): use what you know, never announce it
+  const QUIET = '\nUse what you know, never announce it: the advice simply fits them. Never say "according to your profile / data / history", "based on your logs", "I\'ve noticed you…" or "I know you…", never list what you know about them, and bring up a personal fact only when it answers what they asked.';
+  // Coaches 3.0 D4: sensitive things stay quiet (body weight, injuries and pain, the cycle): used where they change the advice, never small talk
+  const SENSITIVE = '\nSensitive things stay quiet: their body weight, injuries or pain, and their menstrual cycle are never brought up unprompted in casual chat (greetings, small talk, jokes, praise, a question about something else). Use them silently where they change the advice (e.g. no exercise that loads an injured shoulder) and talk about them only when they raise them or the question is about them.';
+  // Coaches 3.0 D2: one question about them, only when it matters, at most one a day across both coaches (profile.checkins.q)
+  function ASK(){ let done = false; try{ done = typeof AthleteCheckins !== 'undefined' && AthleteCheckins.asked(); }catch(e){}
+    return done ? '\nQuestions about them: one was already asked today, so ask nothing more about them (equipment, schedule, cooking, likes, habits) today; answer with sensible defaults.'
+      : '\nQuestions about them: when a fact about them that is not in the facts above would really change this answer (e.g. the equipment they have, whether they cook, when they can train), you may end your reply with ONE short question about it, after giving your best answer, and add "asks": "profile" to the JSON. Never ask what you already know, never ask in casual chat, and never ask about their weight or body unprompted.'; }
   function protocol(id, round){
     const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list() : '';
-    return `\n${LISTEN}\n\nExtra optional JSON fields (add them to the same JSON object):
+    return `\n${LISTEN}${TONE}${QUIET}${SENSITIVE}${ASK()}\n\nExtra optional JSON fields (add them to the same JSON object):
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "options": ["short answer", …] — when you ask them a question with clear choices, 2-4 tappable answers (a few words each); else omit.
 "reuse": true — only when your reply is general advice that would be the same for this person on any day (no numbers from their log, nothing about today or a running workout); else omit.
@@ -164,14 +190,19 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       && !(Array.isArray(r.meals) && r.meals.length) && !(Array.isArray(r.actions) && r.actions.length) && !r.chart && !r.charts && !r.options && !r.handoff && (!r.intent || r.intent === 'answer' || r.intent === 'chat')) cur.reuse = r.reply.trim();
     const h = r.handoff === 'gym' ? 'gym' : r.handoff === 'food' ? 'chef' : null;
     if(h && !cur.from && spec(h) && spec(h).topic !== spec(id).topic) cur.handoff = h;
-    if(Array.isArray(r.actions) && r.actions.length) cur.actions.push({ sp: id, list: r.actions.slice(0, 4) });
+    if(Array.isArray(r.actions) && r.actions.length) cur.actions.push({ sp: id, list: r.actions.slice(0, 4), tools: [...cur.tools] });   // tools: the "Why?" fold (C4)
     [].concat(r.chart && typeof r.chart === 'object' ? r.chart : [], Array.isArray(r.charts) ? r.charts : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 3)   // "chart" or "charts" (3 at most, Coaches 3.0 A9)
       .forEach(x => cur.charts.push({ sp: id, spec: { kind: String(x.kind || '').slice(0, 20), days: +x.days || null, exercise: x.exercise ? String(x.exercise).slice(0, 60) : null, muscle: x.muscle ? String(x.muscle).slice(0, 60) : null, attachment: x.attachment ? String(x.attachment).slice(0, 20).toLowerCase() : null,
         exercise2: x.exercise2 ? String(x.exercise2).slice(0, 60) : null, list: Array.isArray(x.list) ? x.list.slice(0, 3).map(v => String(v).slice(0, 60)).join('|') : x.list ? String(x.list).slice(0, 190) : null,   // Coaches 3.0 A9
         title: x.title ? String(x.title).slice(0, 60) : null, steps: Array.isArray(x.steps) ? x.steps.slice(0, 8).map(v => String(v).slice(0, 160)) : null } }));
     // Coaches 3.0 A9: tappable answers for a question the coach asks (a tap sends that text as the user's reply)
     if(Array.isArray(r.options)) cur.options = r.options.map(v => String(v || '').trim().slice(0, 40)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options;
+    // Coaches 3.0 C3: they sounded tired / stressed → a 1-day note (visible and deletable in What You Told the Coaches; never shown in the chat);
+    // AthleteState.stress() reads it as a background signal next to the watch (B8)
+    if(r.mood === 'low') try{ AthleteMemory.accept([{ kind: 'context', topic: 'all', key: 'mood:low', days: 1, text: typeof t === 'function' ? t('moodLow') : 'Sounded tired or stressed in a chat' }], cur.from || id, cur.ref); }catch(e){}
+    // Coaches 3.0 D2: the coach asked a question about them → today's one question is used (both coaches)
+    if(r.asks === 'profile' || r.asks === true) try{ AthleteCheckins.markAsked(); }catch(e){}
+    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options; delete r.mood; delete r.asks;
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }

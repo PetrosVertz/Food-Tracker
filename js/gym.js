@@ -539,22 +539,23 @@ const wheelLbl = (x, k) => k === 'uni' ? t(x.uni ? 'whOnS' : 'whOffS') : k === '
 const wheelName = (x, k) => k === 'uni' ? t('whUniN') : k === 'form' ? t('formPill') : k === 'swap' ? t('swapPill') : k === 'mach' ? t('lpMach')
   : k === 'att' ? (x.att ? attName(x.att) : t('lpAttach')) : k === 'lb' ? t('lpAtt') : t('exSettings');
 const wheelHint = (x, k) => k === 'uni' || k === 'lb' ? t(wheelOn(x, k) ? 'whTurnOff' : 'whTurnOn') : k === 'att' && x.att ? t('whChange') : t('whOpen');
-// one-to-one with the owner's approved mock-up (D2 Wheel Live): each slice = a shaded base, a coloured "on" layer (L | R lime, LB Attempt gold)
-// and a lit layer that glows in when the finger is on it (lime; Attachment violet; LB Attempt gold). Colours: css/workout.css (.exwheel --ew-*)
+// one-to-one with the owner's approved mock-up (D2 Wheel Live): each slice = a shaded base, a coloured "on" layer (L | R in the theme colour, LB Attempt gold)
+// and a lit layer that glows in when the finger is on it (theme colour; Attachment violet; LB Attempt gold). Colours: css/workout.css (.exwheel --ew-*).
+// Smoothness: every slice is its own layer (an <svg> per layer inside a <div> per slice), so growing / dimming / glowing is moved by the phone's
+// graphics chip (transform + opacity only) instead of redrawing the whole wheel each frame. The gradients sit once in a hidden <svg> (WHEEL_DEFS).
+const WHEEL_DEFS = (() => { const gr = (id, r, a, b) => `<radialGradient id="${id}" cx="180" cy="180" r="${r}" gradientUnits="userSpaceOnUse"><stop offset=".35" style="stop-color:var(${a})"/><stop offset="1" style="stop-color:var(${b})"/></radialGradient>`;
+  return `<svg class="wdefs" width="0" height="0" aria-hidden="true"><defs>${gr('ewSl', 175, '--ew-sl0', '--ew-sl1')}${gr('ewAct', 185, '--ew-act0', '--ew-act1')}${gr('ewOn', 175, '--ew-on0', '--ew-on1')}${gr('ewAtt', 185, '--ew-att0', '--ew-att1')}${gr('ewGold', 185, '--ew-gold0', '--ew-gold1')}${gr('ewGoldOn', 175, '--ew-goldon0', '--ew-goldon1')}</defs></svg>`; })();
 function wheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (C + r * Math.cos(a)).toFixed(1) + ',' + (C + r * Math.sin(a)).toFixed(1);
-  const gr = (id, r, a, b) => `<radialGradient id="${id}" cx="180" cy="180" r="${r}" gradientUnits="userSpaceOnUse"><stop offset=".35" style="stop-color:var(${a})"/><stop offset="1" style="stop-color:var(${b})"/></radialGradient>`;
-  const defs = `<defs>${gr('ewSl', 175, '--ew-sl0', '--ew-sl1')}${gr('ewAct', 185, '--ew-act0', '--ew-act1')}${gr('ewOn', 175, '--ew-on0', '--ew-on1')}${gr('ewAtt', 185, '--ew-att0', '--ew-att1')}${gr('ewGold', 185, '--ew-gold0', '--ew-gold1')}${gr('ewGoldOn', 175, '--ew-goldon0', '--ew-goldon1')}</defs>`;
   const sl = WHEEL_KEYS.map((k, i) => { const a0 = -Math.PI / 2 - Math.PI / N + i * 2 * Math.PI / N, a1 = a0 + 2 * Math.PI / N, m = (a0 + a1) / 2, rm = (R0 + R1) / 2 + 4;
     const d = `M${pt(R0, a0)}L${pt(R1, a0)}A${R1},${R1} 0 0 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0},${R0} 0 0 0 ${pt(R0, a0)}Z`, hl = `M${pt(165, a0 + .08)}A165,165 0 0 1 ${pt(165, a1 - .08)}`;
     const lx = C + rm * Math.cos(m), ly = C + rm * Math.sin(m), can = wheelCan(x, k), on = can && wheelOn(x, k), lbl = esc(can ? wheelLbl(x, k) : t('whUnav'));   // a slice that does not apply: "Unavailable", greyed, never grows
     const ic = k === 'uni' ? `<text class="wlr" x="${lx.toFixed(1)}" y="${(ly + 1).toFixed(1)}" text-anchor="middle">L | R</text>`
       : `<g class="wic" transform="translate(${(lx - 13).toFixed(1)},${(ly - 22).toFixed(1)}) scale(1.08)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[WHEEL_IC[k][0]]}</g>`;
     const tx = `<text class="wt" x="${lx.toFixed(1)}" y="${(ly + 20).toFixed(1)}" text-anchor="middle">${k === 'uni' && can ? esc(t(x.uni ? 'whOnS' : 'whOffS')) : lbl}</text>`;
-    const layer = (cls, fill, sw) => `<g class="${cls}"><path class="wp" d="${d}" fill="url(#${fill})" stroke-width="${sw}"/><path class="wh" d="${hl}"/>${ic}${tx}</g>`;
+    const layer = (cls, fill, sw) => `<svg class="wly ${cls}" viewBox="0 0 360 360" aria-hidden="true"><path class="wp" d="${d}" fill="url(#${fill})" stroke-width="${sw}"/><path class="wh" d="${hl}"/>${ic}${tx}</svg>`;
     const onL = k === 'uni' ? layer('wo', 'ewOn', 5) : k === 'lb' ? layer('wo', 'ewGoldOn', 5) : '';
-    return `<g class="wsl k-${k}${on ? ' on' : ''}${can ? '' : ' na'}" data-wk="${k}" role="menuitem" tabindex="-1" aria-disabled="${!can}" aria-label="${esc(wheelName(x, k))}" style="--wi:${i};--mx:${Math.cos(m).toFixed(3)};--my:${Math.sin(m).toFixed(3)}">
-      ${layer('wb', 'ewSl', 5)}${onL}${layer('wa', k === 'att' ? 'ewAtt' : k === 'lb' ? 'ewGold' : 'ewAct', 2)}</g>`; }).join('');
-  return `<svg class="wsvg" viewBox="0 0 360 360" aria-hidden="false">${defs}<circle class="wdisc" cx="180" cy="180" r="170"/>${sl}</svg>
+    return `<div class="wsl k-${k}${on ? ' on' : ''}${can ? '' : ' na'}" data-wk="${k}" role="menuitem" tabindex="-1" aria-disabled="${!can}" aria-label="${esc(wheelName(x, k))}" style="--wi:${i};--mx:${Math.cos(m).toFixed(3)};--my:${Math.sin(m).toFixed(3)}">${layer('wb', 'ewSl', 5)}${onL}${layer('wa', k === 'att' ? 'ewAtt' : k === 'lb' ? 'ewGold' : 'ewAct', 2)}</div>`; }).join('');
+  return `${WHEEL_DEFS}<div class="wdisc"></div>${sl}
     <div class="whub" aria-live="polite"><b id="whName">${esc(t('whPick'))}</b><small id="whHint">${esc(t('whCancel'))}</small></div>`; }
 function wheelEl(){ let w = $('exWheel'); if(w) return w;
   w = document.createElement('div'); w.id = 'exWheel'; w.className = 'exwheel'; w.hidden = true;
@@ -571,8 +572,9 @@ function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || 
 function wheelClose(){ const w = $('exWheel'); if(WHEEL && WHEEL.btn) WHEEL.btn.classList.remove('on'); document.querySelectorAll('#sesBody .exwbtn.on').forEach(b => b.classList.remove('on'));
   WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; }, caOff() ? 0 : 260); }
 // the finger at (px, py): which slice is under it (null in the centre or far outside)
-function wheelAt(px, py){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
-  if(d < 58 || d > 230) return null; let a = Math.atan2(dy, dx) + Math.PI / 2; if(a < 0) a += 2 * Math.PI; return WHEEL_KEYS[Math.round(a / (2 * Math.PI / 7)) % 7]; }
+// far = true: past the outer edge still counts (a quick flick that went through a slice and out, owner 2026-12-08); the centre never does
+function wheelAt(px, py, far){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
+  if(d < 58 || (d > 230 && !far)) return null; let a = Math.atan2(dy, dx) + Math.PI / 2; if(a < 0) a += 2 * Math.PI; return WHEEL_KEYS[Math.round(a / (2 * Math.PI / 7)) % 7]; }
 function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWheel'), x = active && active.exercises[WHEEL.xi]; if(!w || !x) return;
   const g = k && w.querySelector(`.wsl[data-wk="${k}"]`); if(g && g.classList.contains('na')) k = null;
   WHEEL.hot = k; if(k) WHEEL.went = true; w.classList.toggle('hasHot', !!k);

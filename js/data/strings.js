@@ -1632,6 +1632,28 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   cycSaved: ['Saved', 'Αποθηκεύτηκε'], cycBad: ['Pick a day in the last year, not in the future', 'Διάλεξε μια μέρα του τελευταίου χρόνου, όχι στο μέλλον'],
   cycDel: ['Delete Cycle Data', 'Διαγραφή Δεδομένων Κύκλου'], cycDelQ: ['Delete all your cycle data from this app?', 'Να διαγραφούν όλα τα δεδομένα του κύκλου σου από την εφαρμογή;'],
   cycDelYes: ['Delete', 'Διαγραφή'], cycDeleted: ['Cycle data deleted', 'Τα δεδομένα του κύκλου διαγράφηκαν'],
+  // Coaches 3.0 C10: experience level (What Your Coach Thinks Of You)
+  thkExpB: ['Fairly new to lifting: weights can go up quickly', 'Λίγος καιρός στα βάρη: τα κιλά μπορούν να ανεβαίνουν γρήγορα'],
+  thkExpI: ['Intermediate lifter: steady progress week to week', 'Μεσαίο επίπεδο: σταθερή πρόοδος από εβδομάδα σε εβδομάδα'],
+  thkExpA: ['Advanced lifter: progress is slower and earned', 'Προχωρημένο επίπεδο: η πρόοδος είναι πιο αργή και κερδίζεται'],
+  thkExpSubS: ['From your strength for your body weight. Weight suggestions follow it.', 'Από τη δύναμή σου σε σχέση με το βάρος σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  thkExpSubH: ['From your months of training. Weight suggestions follow it.', 'Από τους μήνες προπόνησής σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  // Coaches 3.0 C11: equipment learned from what you log (What Your Coach Thinks Of You)
+  thkEquip: ['Equipment you use: {x}', 'Εξοπλισμός που χρησιμοποιείς: {x}'],
+  thkEquipSub: ['From what you log. The coaches suggest exercises for it.', 'Από όσα καταγράφεις. Οι προπονητές προτείνουν ασκήσεις γι\' αυτόν.'],
+  thkEquipSubM: ['From what you log, with the {n} machines you have used. The coaches suggest only those machines.', 'Από όσα καταγράφεις, με τα {n} μηχανήματα που έχεις χρησιμοποιήσει. Οι προπονητές προτείνουν μόνο αυτά.'],
+  // Coaches 3.0 C12: food preferences from the diary (What Your Coach Thinks Of You)
+  thkGreek: ['You often eat Greek dishes: {x}', 'Τρως συχνά ελληνικά φαγητά: {x}'], thkGreekSub: ['Meal ideas lean that way.', 'Οι ιδέες για γεύματα πάνε προς τα εκεί.'],
+  thkCookOwn: ['You often cook your own saved meals', 'Μαγειρεύεις συχνά τα δικά σου αποθηκευμένα γεύματα'], thkCookQuick: ['You mostly eat quick, ready foods', 'Τρως κυρίως γρήγορα, έτοιμα φαγητά'],
+  thkCookSub: ['From your diary. Meal ideas fit how you cook.', 'Από το ημερολόγιό σου. Οι ιδέες για γεύματα ταιριάζουν με το πώς μαγειρεύεις.'],
+  // Coaches 3.0 C13: strength goals stated in a chat, with an honest timeline
+  actSGoal: ['Strength Goal: {n} {w}', 'Στόχος Δύναμης: {n} {w}'], actSGoalOff: ['Remove Strength Goal: {n}', 'Αφαίρεση Στόχου Δύναμης: {n}'],
+  thkSGoal: ['{n} {w}: about {d} at your current pace', '{n} {w}: περίπου {d} με τον τωρινό σου ρυθμό'],
+  thkSGoalLate: ['{n} {w}: about {d} at your current pace, later than you wanted', '{n} {w}: περίπου {d} με τον τωρινό σου ρυθμό, αργότερα απ\' ό,τι ήθελες'],
+  thkSGoalDone: ['{n} {w}: you are already there', '{n} {w}: το έχεις ήδη πετύχει'], thkSGoalFar: ['{n} {w}: more than 2 years away at your current pace', '{n} {w}: πάνω από 2 χρόνια μακριά με τον τωρινό σου ρυθμό'],
+  thkSGoalFlat: ['{n} {w}: no progress in the last 12 weeks, so no date yet', '{n} {w}: καμία πρόοδος τις τελευταίες 12 εβδομάδες, οπότε ακόμα καμία ημερομηνία'],
+  thkSGoalWait: ['{n} {w}: a few more sessions and there will be a date', '{n} {w}: λίγες προπονήσεις ακόμα και θα υπάρχει ημερομηνία'],
+  thkSGoalSub: ['The goal you told the Gym Coach. Progress usually slows near a goal.', 'Ο στόχος που είπες στον Gym Coach. Η πρόοδος συνήθως επιβραδύνεται κοντά στον στόχο.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
   tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],
@@ -1671,6 +1693,43 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciMonthFoodAsk: ['Give me a short look back at {m}: food, protein and weight. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): φαγητό, πρωτεΐνη και βάρος. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
   ciMonthGym: ['A new month. Want a short look back at {m} and one thing to focus on?', 'Νέος μήνας. Θες μια σύντομη ματιά στον μήνα που πέρασε ({m}) και ένα πράγμα να προσέξεις;'],
   ciMonthGymAsk: ['Give me a short look back at {m}: workouts, strength and recovery. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): προπονήσεις, δύναμη και αποκατάσταση. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
+  // Coaches 3.0 C2: short comments right after a workout / a meal
+  ciPrW: ['Nice session. New best on {n}: {w} kg × {r}.', 'Ωραία προπόνηση. Νέο ρεκόρ στο {n}: {w} kg × {r}.'], ciPrV: ['Nice session. Your most volume yet on {n}.', 'Ωραία προπόνηση. Ο μεγαλύτερος όγκος σου μέχρι τώρα στο {n}.'],
+  ciPrAsk: ['How do I keep {n} going up?', 'Πώς θα συνεχίσει να ανεβαίνει το {n};'],
+  ciProtGap: ['About {g} g protein to go today.', 'Λείπουν περίπου {g} g πρωτεΐνης για σήμερα.'], ciProtGapF: ['Your usual {f} has about {g} g.', 'Το {f} που τρως συχνά έχει περίπου {g} g.'],
+  ciProtGapAsk: ['What can I eat tonight for about {g} g more protein?', 'Τι να φάω απόψε για περίπου {g} g πρωτεΐνη ακόμα;'],
+  // Coaches 3.0 C3: the 1-day note when a coach heard them sound tired / stressed (What You Told the Coaches)
+  moodLow: ['Sounded tired or stressed in a chat', 'Ακούστηκε κούραση ή άγχος σε μια συζήτηση'],
+  // Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used
+  whyBtn: ['Why?', 'Γιατί;'], whySaid: ['What you said in this chat', 'Όσα είπες σε αυτή τη συζήτηση'],
+  whyDiary: ['Your diary, {d}: {n}, {a}', 'Το ημερολόγιό σου, {d}: {n}, {a}'],
+  whyIntake: ['Last 14 days ({n} days logged): about {k} kcal and {p} g protein a day', 'Τελευταίες 14 μέρες ({n} μέρες καταγραφής): περίπου {k} kcal και {p} g πρωτεΐνη τη μέρα'],
+  whyWeight: ['Latest weigh-in: {w} ({d})', 'Τελευταίο ζύγισμα: {w} ({d})'], whyTrend: ['Weight over the last 4 weeks: {a} → {b}', 'Βάρος τις τελευταίες 4 εβδομάδες: {a} → {b}'],
+  whyWk: ['Workouts in the last 4 weeks: {n}', 'Προπονήσεις τις τελευταίες 4 εβδομάδες: {n}'], whyTgNow: ['Your targets now: {x}', 'Οι στόχοι σου τώρα: {x}'],
+  whyPlanNow: ['Your plan now: {x}', 'Το πρόγραμμά σου τώρα: {x}'], whyPlanNone: ['No weekly plan set yet', 'Δεν έχεις ορίσει ακόμα εβδομαδιαίο πρόγραμμα'],
+  whyShop: ['Your shopping list has {n} items; these were not on it', 'Η λίστα αγορών σου έχει {n} είδη· αυτά δεν ήταν μέσα'],
+  whyRules: ['Your food rules now: {x}', 'Οι κανόνες φαγητού σου τώρα: {x}'], whyRulesNone: ['No food rules saved yet', 'Δεν έχεις αποθηκεύσει ακόμα κανόνες φαγητού'],
+  whySupp: ['{d}: {n} of {m} supplements ticked', '{d}: {n} από {m} συμπληρώματα σημειωμένα'], whySaved: ['Saved workouts: {n}', 'Αποθηκευμένες προπονήσεις: {n}'],
+  whyFlag: ['Problem mark on {n} since {d}', 'Σημάδι προβλήματος στο {n} από {d}'],
+  whyLooked: ['The coach looked at: {x}', 'Ο προπονητής κοίταξε: {x}'],
+  whyTWk: ['your workouts', 'τις προπονήσεις σου'], whyTEx: ['that exercise\'s history', 'το ιστορικό της άσκησης'], whyTPlan: ['your weekly plan', 'το εβδομαδιαίο πρόγραμμα'],
+  whyTSaved: ['your saved workouts', 'τις αποθηκευμένες προπονήσεις'], whyTDiary: ['your food diary', 'το ημερολόγιο φαγητού'], whyTTg: ['your targets', 'τους στόχους σου'],
+  whyTW: ['your weigh-ins', 'τα ζυγίσματά σου'], whyTSupp: ['your supplements', 'τα συμπληρώματά σου'], whyTFridge: ['your fridge', 'το ψυγείο σου'], whyTShop: ['your shopping list', 'τη λίστα αγορών'],
+  whyTMeals: ['your saved meals', 'τα αποθηκευμένα γεύματα'], whyTFoods: ['your foods', 'τα φαγητά σου'], whyTWeeks: ['your last few weeks', 'τις τελευταίες εβδομάδες σου'],
+  whyTFlags: ['your problem marks', 'τα σημάδια προβλημάτων'], whyTMem: ['what you told the coaches', 'όσα είπες στους προπονητές'], whyTChats: ['earlier chats', 'παλιότερες συζητήσεις'],
+  whyTRec: ['RECOVERY+', 'RECOVERY+'],
+  // Coaches 3.0 C5: the shared day plan (tomorrow is leg day → more carbs tonight)
+  ciCarbLegs: ['Leg day tomorrow{n}. A dinner with more carbs tonight (rice, pasta, potatoes) helps you train well.', 'Αύριο έχεις πόδια{n}. Ένα βραδινό με περισσότερους υδατάνθρακες απόψε (ρύζι, ζυμαρικά, πατάτες) θα σε βοηθήσει να προπονηθείς καλά.'],
+  ciCarbFull: ['Full-body workout tomorrow{n}. A dinner with more carbs tonight (rice, pasta, potatoes) helps you train well.', 'Αύριο έχεις προπόνηση όλου του σώματος{n}. Ένα βραδινό με περισσότερους υδατάνθρακες απόψε (ρύζι, ζυμαρικά, πατάτες) θα σε βοηθήσει να προπονηθείς καλά.'],
+  ciCarbAsk: ['What should I eat tonight before tomorrow\'s workout?', 'Τι να φάω απόψε πριν από την αυριανή προπόνηση;'],
+  // Coaches 3.0 C7: a phase that has run long → a review
+  ciPhaseCut: ['You\'ve been cutting for {w} weeks (since {d}). A good moment to look at it: keep going, take a few weeks at maintenance, or change the goal?', 'Κάνεις γράμμωση εδώ και {w} εβδομάδες (από {d}). Καλή στιγμή να το δούμε: συνεχίζεις, κάνεις λίγες εβδομάδες συντήρηση ή αλλάζεις στόχο;'],
+  ciPhaseBulk: ['You\'ve been bulking for {w} weeks (since {d}). A good moment to look at it: keep going, take a few weeks at maintenance, or change the goal?', 'Κάνεις όγκο εδώ και {w} εβδομάδες (από {d}). Καλή στιγμή να το δούμε: συνεχίζεις, κάνεις λίγες εβδομάδες συντήρηση ή αλλάζεις στόχο;'],
+  ciPhaseCutAsk: ['Should I take a break from cutting?', 'Να κάνω ένα διάλειμμα από τη γράμμωση;'], ciPhaseBulkAsk: ['Should I keep bulking?', 'Να συνεχίσω τον όγκο;'],
+  // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) → the lighter-week check-in
+  ciLightWk: ['{n} hard weeks in a row without an easier one. Tiredness builds up over weeks even when every muscle looks ready; a lighter week now helps you come back stronger.', '{n} δύσκολες εβδομάδες στη σειρά χωρίς μια πιο ελαφριά. Η κούραση μαζεύεται με τις εβδομάδες ακόμα κι όταν κάθε μυς δείχνει έτοιμος· μια πιο ελαφριά εβδομάδα τώρα σε βοηθά να επιστρέψεις με περισσότερη δύναμη.'],
+  // Coaches 3.0 D7: the answer length they like, per coach (a preference note; the text starts with "more" for more detail)
+  lenShort: ['shorter answers', 'πιο σύντομες απαντήσεις'], lenLong: ['more detail in answers', 'πιο αναλυτικές απαντήσεις'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],

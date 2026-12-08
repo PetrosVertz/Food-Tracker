@@ -79,45 +79,45 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       slow); a monthly look back with one focus; check-ins at the hours you usually eat / train.
 - [x] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
       some days. Women only by choice; never shown to anyone else; in backups. Needs its own short design pass with the owner.
-- [ ] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
+- [x] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
       add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
 
 ## Part C — extra ideas the owner approved (message 8), built after Part B
 **Guiding rule (owner, message 8): everything works in the background.** The user just talks to the coaches; they use what they know to
 help, and never parade the profile ("according to your profile…", "I've noticed you…" lists). Personal facts come up only when they
 answer what was asked.
-- [ ] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
-- [ ] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
+- [x] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
+- [x] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
       protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
-- [ ] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
-- [ ] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
-- [ ] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
-- [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
+- [x] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
+- [x] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
+- [x] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
+- [x] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
       progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
       from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
-- [ ] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
-- [ ] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
+- [x] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
+- [x] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
       lighter-week (deload) recommendation (B5).
-- [ ] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
-- [ ] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
-- [ ] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
-- [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
-- [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
+- [x] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
+- [x] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
+- [x] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
+- [x] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
+- [x] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
       honest timeline.
 - Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
 
 ## Part D — background-first ideas the owner approved (messages 9–10), built after Part C
-- [ ] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
+- [x] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
       advice simply fits. A coach-eval case checks it.
-- [ ] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
+- [x] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
       coach may ask once inside the normal chat; at most one such question per day across both coaches.
-- [ ] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
-- [ ] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
+- [x] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
+- [x] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
       anything shared (Social Hub).
-- [ ] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
-- [ ] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
+- [x] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
+- [x] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
       `usuals` / last-used values; no new owner of that data).
-- [ ] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
+- [x] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
       Coaches 2.0 analysis-depth memory to both coaches.
 
 ## Open questions for the owner
@@ -252,6 +252,141 @@ answer what was asked.
   weight, energy; never mention it unless the user does); nothing on other days. The weight and target-change check-ins wait on
   those days. Never on About You or in a share. Tests: store-test (+5, written first), athlete-test (+12), coach-charts-e2e (+5).
   Also found and fixed separately (PR "events fix"): an Undo back to an earlier state did not reach the coaches' cached context.
+- B8 done (2026-12-08). Sleep: the slot was already there (RECOVERY+ `evaluateSleepSupport`, filled by a future global
+  `athleteSleepRecords`, decision D14) and already reaches the coaches through the recovery line. Stress: a new slot, a global
+  `athleteStressRecords` for the watch project ([{ at, level 0-100, source }]); `AthleteState.stress()` keeps only "raised" /
+  "usual" / "unknown" (raised = 2 of the last 3 days at least 15 above the person's own usual and 50+; needs 10 days to learn the
+  usual), never a number. When raised the coaches get one background line: calm tone, no extra volume or harder plan, never name
+  stress or a number unless the user does. Off switch ready: settings.recNoStress (device only; the Settings row comes with the
+  watch). Nothing shown anywhere. Tests: athlete-test (+8).
+
+- C1 done (2026-12-08). An open injury or a temporary note ("a hard week", travel) said on an earlier day is handed to the coach at
+  the first chat message after it is due, with: pick up at most ONE, briefly and naturally, only if it fits; then let it go; never list
+  them. Each topic once, then not again for 3 days (the day is kept with the note: `fu`, so a restart does not repeat it), for that
+  coach's topic (a knee to the Gym Coach, "a hard week" to both), 2 at a time. Never outside a chat message. Lasting facts ("no
+  mushrooms") are not follow-ups. Tests: store-test (+1, coverage), athlete-test (+7).
+
+- C2 done (2026-12-08). Two new check-ins that comment on what just happened, each taking that coach's one check-in of the day (never
+  more): Gym Coach — a workout finished today with a new best weight (or volume): "Nice session. New best on Bench Press: 102.5 kg × 5."
+  with the strength chart; Food Coach — from 17:00, after 2+ things logged today, 30+ g of protein still to go (under 75% of the
+  target): "About 70 g protein to go today. Your usual Chicken Breast has about 45 g." (a food they logged 2+ times in 4 weeks that
+  covers at least half). These show the dot on the coach at once (a workout saved / a meal logged wakes the check), not only at the
+  usual hour. Tests: athlete-test (+7), coach-charts-e2e (+2, real browser).
+
+- C3 done (2026-12-08). Both coaches' instructions now say: when a message sounds tired, stressed, low or like a rough day, drop the
+  jokes, keep it short and warm, push less (no extra sets, no harder plan, no strict food talk; a lighter option is fine), never
+  point out that they sound tired, and add "mood": "low". That leaves a 1-day note (key mood:low, visible and deletable in What You
+  Told the Coaches, never shown in the chat) which `AthleteState.stress()` reads as a background signal next to the watch (B8): both
+  coaches go gentler for the day. Never a follow-up topic. Tests: athlete-test (+6).
+
+- C4 done (2026-12-08). Every proposed card (from a chat or a check-in) has a small "Why?" fold under the coach's one line. It lists
+  the records the advice rests on, read by plain code from the app's own data, never numbers from the AI: the diary entry for a food
+  change; current targets, 14-day intake, latest weigh-in and 4-week change, workouts in 4 weeks for new targets; the current plan
+  for a plan change; "what you said in this chat" for a style, soreness, goal weight or allergy; plus one line naming what the coach
+  looked up for that answer (`AthleteActions.basis()`). It stays open while the card redraws. Nothing is saved.
+  Tests: athlete-test (+6), soreness-e2e (+2, real browser).
+
+- C5 done (2026-12-08). The schedule now knows what kind of session today and tomorrow are (legs / upper / full, and the saved
+  workout's name). A new context part `dayplan`, right after Now, gives both coaches the SAME "Shared day plan" line, built by plain
+  rules: training today → carbs before, protein after; trained today → protein and carbs in the next meal, no extra hard session;
+  tomorrow a big leg / full-body day → more carbs at dinner tonight, and today easy on the legs (unless today is legs too); tomorrow
+  rest → no carb loading. A small budget drops the part whole. New Food Coach check-in `carbtmr`: from 15:00, a leg / full-body day
+  tomorrow and under 60% of today's carbs so far → one line about dinner (+ a question chip). Tests: athlete-test (+7).
+
+- C6 done (2026-12-08). New `js/athlete/timeline.js` › `AthleteTimeline`: one dated history, newest first — workouts and new bests
+  (sessions), weight (last weigh-in of each week), target and goal changes (`targets.hist`), the goal weight, injuries said and
+  healed and lasting facts told to the coaches (`AthleteMemory`), muscle problem marks. Nothing is saved: every event is read from
+  the record that owns it and cached until one of them changes. `list({ from, to, kinds })` and `summary(months)`. The coaches get a
+  month-by-month line (context part `timeline`, 4 months) and a `timeline` tool for any dated detail. C7 (phases) and later
+  About You read from it. Tests: athlete-test (+8).
+
+- C7 done (2026-12-08). `AthleteTimeline.phases()`: bulk / cut / recomp periods with dates, from the goal kept in `targets.hist` and
+  the goal now (a macro change inside a phase does not split it; a phase that began before the first recorded change says "at least
+  since" the app's first record). The coaches get one background line in the goals part ("cut since …, 18 weeks; before that bulk
+  for 24 weeks"). New Food Coach check-in `phase`: a cut of 16+ weeks or a bulk of 24+ weeks → one review line (keep going, a few
+  weeks at maintenance, or change the goal) with the weight chart, again every 8 weeks. Recomp has no limit. Tests: athlete-test (+7).
+
+- C8 done (2026-12-08). RECOVERY+ (the one owner) now also counts fatigue over weeks: `RecoveryCore.weeksLoad()` sums each rolling
+  week's effective load (same per-set effort as recovery); 5+ hard weeks in a row (≥ 85 % of the personal median week) with no lighter
+  week (< 60 %) = accumulating. Published in the snapshot as `weeksLoad`; muscle hours, groups, readiness and the snapshot id are
+  unchanged. The Gym Coach's lighter-week check-in (B5) now also fires on it (its own words, "6 hard weeks in a row …"), and the
+  coaches get one line when it builds. Tests: recovery-test (+5), athlete-test (+3).
+
+- C9 done (2026-12-08). RECOVERY+ `exerciseFactors()`: a bounded personal factor per exercise (0.9–1.15, 3 telling pairs needed), from
+  the same evidence as the group calibration but relative to it, so nothing is counted twice; group × exercise stays within the
+  existing 0.85–1.2 bounds. A head's hours use the load-weighted factor of the exercises that trained it. The exercises that tire
+  them more are published as `exerciseFatigue` and reach the coaches as one line ("Back squat +12% recovery time"). Tests:
+  recovery-test (+5), athlete-test (+1).
+
+- C10 done (2026-12-08). `AthleteState.experience()`: beginner / intermediate / advanced / unknown, from strength for body weight
+  (best estimated 1RM of 90 days against the app's own TIER_STD standards, median over 2+ measured lifts) and calendar months with 4+
+  workouts (12+ = at least intermediate). Never "beginner" without strength numbers (a lifter new to the app stays unknown). It sets
+  how fast weights go up in `GymIntel.progression()`: a beginner goes up once the top set reaches the top of the range; advanced
+  needs every set there and twice in a row (or room logged); intermediate / unknown as before. One line for the coaches (context
+  part `experience`) and one on About You (key `exp`); Not Right turns it off everywhere. Tests: athlete-test (+8), gym-coach-test (+5).
+
+- C11 done (2026-12-08). `GymIntel.equipment()`: the equipment types they use AND, for machines, the exact machines, from saved
+  workouts + the last 180 days (at least the last 20 workouts). The exercise names a coach may use (`GymIntel.names()`, also the
+  exerciseList tool) now offer machines one by one (one chest press logged no longer opens every machine); the workout brief names the
+  machines and says to ask before suggesting another. About You shows "Equipment you use: …" (after 5 workouts, key `equip`);
+  Not Right removes the filter. Tests: gym-coach-test (+5), athlete-test (+3).
+
+- C12 done (2026-12-08). The foods eaten most and the suggestions skipped already came from `Know.food()`; likes, dislikes and
+  cooking time said in a chat are coach notes. New `AthleteState.foodPrefs()` adds, from the last 60 days of the diary (10+ logged
+  days): Greek dishes (a word list in Latin and Greek letters, accents ignored; 3+ days and 10%+ of days; "Greek yogurt" is not a
+  dish) and how they cook (their saved meals on 30%+ of days = cooks their own; only single ready foods = quick). Context part
+  `foodprefs` tells the coaches (and Fill My Macros, which reads the same sheet) to shape meal ideas to fit, never listing them back;
+  About You shows both (keys `greek`, `cook`) with Not Right. Tests: athlete-test (+6).
+
+- C13 done (2026-12-08). New Gym Coach action `setStrengthGoal` {exercise, kg, reps, by?}: only when the user states a goal in the
+  chat; an Apply card (Undo; kg 0 removes). Saved additively in `profile.strengthGoals` (max 3; store-test case first: in backups,
+  old backups import, damaged entries ignored). `AthleteState.strengthEta()`: an honest timeline from their own sessions (best
+  estimated 1RM per session of the last 12 weeks, 3+ sessions over 2+ weeks; pace = least-squares slope per week): reached / on /
+  behind / far / flat / unknown. The coaches get one line each ("…about 2027-04 at the current +0.9 kg a week (on track). Be honest
+  about the timeline: progress usually slows near a goal; never promise a date."), About You shows it (key `sgoal`), the timeline
+  has a `strengthGoal` event. Tests: store-test (+5), athlete-test (+11).
+
+- D1 done (2026-12-08). Every coach's instructions (Food Coach, Gym Coach, the workout-start and live coaches) now carry one rule:
+  use what you know, never announce it — no "according to your profile / data / history", "based on your logs", "I've noticed
+  you…", "I know you…", no lists of what the app knows; a personal fact only when it answers what was asked. coach-eval: the rule is
+  in every coach prompt, and the real-key score (now out of 6) marks down a reply that announces the profile (English and Greek).
+- D2 done (2026-12-08). Both coaches may end a reply with ONE short question about the user when an unknown fact would really change
+  the answer (equipment, cooking, when they can train), after giving their best answer; never what is already known, never in casual
+  chat, never about weight or body unprompted. The answer says `"asks": "profile"` → `AthleteCheckins.markAsked()` writes the day to
+  `profile.checkins.q` (additive, inside the profile; store-test case). Once a question was asked today (either coach, or the age
+  card) the other coach is told to ask nothing more about the user and use sensible defaults; the age card waits for another day.
+  Tests: athlete-test +5, store-test +4.
+- D3 done (2026-12-08). Learning was already there: when they add a food after saying it, the Quick Log keeps their words for it
+  (`logPhr` 'i:<words>' → that food and their amount; next time no guess, no AI estimate). New: `logQPersonal()` sends the AI the
+  personal words found in the message ("my usual shake" = Protein Shake, usually 350 ml; never a word that is just the food's own
+  name; longest first, at most 4), so it keeps each as ONE item with exactly that text and the app finds the food. No new saved data.
+  Tests: food-coach-test +2.
+- D4 done (2026-12-08). Every coach's instructions now say: body weight, injuries or pain and the menstrual cycle are never brought
+  up unprompted in casual chat (greetings, small talk, jokes, praise, a question about something else); they are used silently where
+  they change the advice and talked about only when the user raises them or asks about them. (D2's question rule already never asks
+  about weight or body.) Social Hub: it already left out body weight (Refinements #8); a new check proves an open injury and the
+  body weight never show there. The planned check-ins about an open injury / a flat weight stay (they are coaching, not small talk).
+  Tests: coach-eval +1, ach-e2e +1.
+- D5 done (2026-12-08). In the coaches' notes (context part `notes`), a lasting fact or preference told over 6 months ago is marked
+  "said over 6 months / over a year ago: may have changed, weigh it less than recent notes and their records" and goes after the
+  recent ones (the first left out past the 30-note cap). Never fading (safety): allergies, intolerances, coeliac, vegan / vegetarian,
+  halal / kosher, diabetes (English and Greek words). Healed injuries were already out of the notes (in force = open only) and are in
+  the timeline (C6) as "healed". Nothing is deleted or rewritten: the fading is only in what the AI reads. Tests: athlete-test +4.
+- D6 done (2026-12-08). Already in place and reused (no new owner): usual foods first by time of day (`usuals()`), the last amount of
+  each food / meal pre-filled everywhere (`lastEntryOf()`: Log Food rows, the amount sheet, Quick Log items without an amount), the
+  Quick Log's remembered words with their amount (D3). New: adding to a PAST day used a fixed 13:00; now it is the time that food is
+  usually eaten (`usualTimeOf()`: the middle time of its last 10 entries, 2+ needed; else 13:00) in Log Food, saved combos and the
+  Quick Log (one time per message, from its first known food). Fixed on the way: a saved combo's + threw (`day` did not exist there)
+  and added nothing. Read from the diary only, no new saved data. Tests: food-coach-test +2, logfood-e2e +2.
+- D7 done (2026-12-08). A short reaction about answer length (12 words or fewer; "too long", "shorter please", "tl;dr", "keep it
+  short" / "more detail", "go deeper", "in depth", "explain in more detail"; Greek "πιο σύντομα", "πολύ μεγάλο", "πιο αναλυτικά",
+  "περισσότερες λεπτομέρειες"; "too long" about rest, sets or a workout does not count) becomes that coach's length preference: a
+  preference note `pref:length:food` / `pref:length:gym` (the existing memory, visible and deletable in What You Told the Coaches;
+  the newer reaction replaces the older). While that coach answers, its word limit is 0.6 × (shorter) or 1.8 × (more detail)
+  (`Persona.words`), and the shared Coach rules say the preference counts only in its own section. This extends the Coaches 2.0
+  "more detailed analysis" memory to both coaches. No new saved-data shape (a memory note like any other). Tests: athlete-test +5.
+
+**Part D complete.**
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

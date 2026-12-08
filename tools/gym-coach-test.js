@@ -111,6 +111,18 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const p = boot({ sessions: S }).GymIntel.progression('bench', '8-12');
   check(p.act === 'increase' && p.w === 62.5 && p.why.some(w => /two sessions in a row/.test(w)), 'repeated progression: 12 reps at 60 kg two sessions running → 62.5 kg');
 }
+// ================================================================ Coaches 3.0 C10: the experience level sets how fast weights go up
+{
+  const one = [ses(4, [['bench', [[60, 10], [60, 9], [60, 9]]]]), ses(1, [['bench', [[60, 12], [60, 10], [60, 9]]]])];   // top set at 12 once
+  const at = (lvl, S, off) => { const c = boot({ sessions: S }); c.AthleteState = { experience: () => ({ level: lvl }) }; if(off) c.CoachThinks = { off: () => ['exp'] }; return c.GymIntel.progression('bench', '8-12'); };
+  check(at('unknown', one).act === 'consolidate', 'C10: no level → as before (top set reached once → stay)');
+  const b = at('beginner', one); check(b.act === 'increase' && b.w === 62.5 && b.why.some(w => /new to lifting/.test(w)), 'C10: a beginner goes up as soon as the top set reaches 12');
+  check(at('beginner', one, true).act === 'consolidate', 'C10: Not Right on the level → as before');
+  const twice = [ses(5, [['bench', [[60, 12], [60, 10], [60, 9]]]]), ses(2, [['bench', [[60, 12], [60, 10], [60, 9]]]])];
+  check(at('intermediate', twice).act === 'increase' && at('advanced', twice).act === 'consolidate', 'C10: top set twice in a row: intermediate goes up, advanced waits for every set');
+  const all2 = [ses(5, [['bench', [[60, 12], [60, 12], [60, 12]]]]), ses(2, [['bench', [[60, 12], [60, 12], [60, 12]]]])];
+  const a = at('advanced', all2); check(a.act === 'increase' && a.why.some(w => /advanced/.test(w)), 'C10: advanced: every set at 12, twice → up');
+}
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
 {
   const S = [ses(4, [['bench', [[80, 7, { rir: 1 }], [80, 7, { rir: 0 }]]]]), ses(1, [['bench', [[80, 8, { rir: 3 }], [80, 7, { rir: 1 }]]]])];
@@ -196,6 +208,19 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(/no emojis/i.test(v) && !/[\u{1F300}-\u{1FAFF}]/u.test(v), 'personality: no emojis');
   check(/no scores, confidence levels/.test(v), 'invisible intelligence: no scores or confidence talk in answers');
   check(/You advise; the athlete decides\. Never say you changed/.test(v), 'control: the coach never claims it changed anything');
+}
+// ================================================================ Coaches 3.0 C11: equipment learned from what they log — machines one by one
+{
+  const S = [ses(3, [['bench', [[60, 10]]], ['machine_press', [[50, 10]]]])];
+  const c = boot({ sessions: S }), n = c.GymIntel.names();
+  check(/Chest press machine/.test(n) && !/Smith machine bench press/.test(n) && !/Pec deck/.test(n) && /Bench press/.test(n), 'C11: one machine logged → that machine only, not every machine');
+  const b = c.GymIntel.brief('plan', 'gym', 'Build me a chest workout');
+  check(/Equipment they use: barbell, machine\. Machines: only the ones they have used \(Chest press machine\); ask before suggesting another machine\./.test(b.text), 'C11: the coach is told which machines, and to ask before another');
+  check(JSON.stringify(c.GymIntel.equipment()) === JSON.stringify({ types: ['barbell', 'machine'], machines: ['machine_press'] }), 'C11: equipment() for About You');
+  c.CoachThinks = { off: () => ['equip'] }; const all = c.GymIntel.names();
+  check(/Pec deck/.test(all) && /Dumbbell/i.test(all) && /unknown \(assume a normal gym\)/.test(c.GymIntel.brief('plan', 'gym', 'Build me a chest workout').text), 'C11: Not Right → every exercise again');
+  const old = [ses(400, [['pec_deck', [[40, 10]]]])].concat(Array.from({ length: 20 }, (_, i) => ses(10 + i, [['bench', [[60, 10]]]])));
+  check(!/Pec deck/.test(boot({ sessions: old }).GymIntel.names()), 'C11: a machine last used over 6 months and 20 workouts ago no longer counts');
 }
 // ================================================================ 15. workout-generation constraints
 {

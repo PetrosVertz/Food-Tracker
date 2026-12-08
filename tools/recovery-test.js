@@ -257,5 +257,31 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const big = C.applyReports(t, [{ group: 'quads', score: 99, at: NOW }, { group: 'nope', score: 9, at: NOW }, null], NOW);
   ok(big.heads.quads.hours <= 36, 'reports: odd values are clamped (at most 36 h added) and unknown groups are ignored'); }
 
+// ---- Coaches 3.0 C8: fatigue over weeks — hard weeks add up even when every muscle is ready; never touches muscle hours or readiness
+{ const D = 24, wk = (weeks, light) => { const out = []; for(let w = 0; w < weeks; w++) [1, 3, 5].forEach((d, i) => { const k = light && light.includes(w) ? 1 : 4;
+    out.push(ses(`w${w}-${i}`, (w * 7 + d) * D, [['bench', sets(k)], ['squat', sets(k)]])); }); return out; };
+  const WL = ss => C.weeksLoad({ sessions: ss, ex, loadOf, now: NOW });
+  const a = WL(wk(10)); ok(a.status === 'accumulating' && a.hardWeeksInRow === 8 && a.lighterWeek === -1, `weeks: 10 steady hard weeks → accumulating, 8 in a row (the window), no lighter week (${a.status} ${a.hardWeeksInRow})`);
+  const b = WL(wk(10, [2])); ok(b.status === 'ok' && b.hardWeeksInRow === 2 && b.lighterWeek === 2, `weeks: a lighter week 2 weeks ago resets the count (${b.hardWeeksInRow}, lighter ${b.lighterWeek})`);
+  const c = WL(wk(10, [5])); ok(c.status === 'accumulating' && c.hardWeeksInRow === 5, 'weeks: 5 hard weeks since the last lighter one → accumulating');
+  ok(WL(wk(4)).status === 'unknown' && WL([]).status === 'unknown', 'weeks: under 6 weeks of history → unknown');
+  const t = TR(wk(10)), rd = C.buildOverallReadiness(t, null, null, null), s0 = C.snapshot({ tr: t, readiness: rd, now: NOW }), s1 = C.snapshot({ tr: t, readiness: rd, now: NOW, weeks: a });
+  ok(s1.weeksLoad && s1.weeksLoad.status === 'accumulating' && s1.weeksLoad.hardWeeksInRow === 8 && !s0.weeksLoad && s1.snapshotId === s0.snapshotId && JSON.stringify(s1.overall) === JSON.stringify(s0.overall) && JSON.stringify(s1.groups) === JSON.stringify(s0.groups),
+    'weeks: published as weeksLoad (estimated); readiness, groups and the snapshot id are unchanged (separate signal)'); }
+
+// ---- Coaches 3.0 C9: which exercises tire this person most — a bounded factor per exercise, relative to its group's calibration
+{ const ex2 = id => id === 'fly' ? { id: 'fly', mu: { chest_mid: 80, delt_front: 20 }, p: 'fly' } : ex(id);
+  // bench: 72 h apart (the model says ready) and weaker every time → slower; fly: 30 h apart (still recovering) and just as strong → faster
+  const S = [100, 92, 85, 78].map((w, i) => ses('b' + i, 600 - i * 72, [['bench', sets(3, { w })]])).concat([0, 1, 2, 3].map(i => ses('f' + i, 400 - i * 30, [['fly', sets(3, { w: 40 })]])));
+  const idx = C.indexHistory(S, ex2, loadOf), cal = C.calibrate(idx, ex2, NOW), xf = C.exerciseFactors(idx, ex2, NOW, cal);
+  ok(cal.chest && cal.chest.f === 1, `exercise: the chest group as a whole evens out (${cal.chest && cal.chest.f})`);
+  ok(xf.bench && xf.bench.f === 1.12 && xf.fly && xf.fly.f === C.EXF.min && !xf.squat, `exercise: bench tires them more (×${xf.bench && xf.bench.f}), fly less (bounded at ×${xf.fly && xf.fly.f})`);
+  const now2 = [ses('n', 2, [['bench', sets(4)]])], all = S.concat(now2), idx2 = C.indexHistory(all, ex2, loadOf);
+  const withF = C.trainingRecovery({ idx: idx2, ex: ex2, loadOf, now: NOW }), noF = C.trainingRecovery({ idx: idx2, ex: ex2, loadOf, now: NOW, exf: {} });
+  ok(withF.heads.chest_mid.hours > noF.heads.chest_mid.hours && withF.heads.chest_mid.hours <= Math.ceil(noF.heads.chest_mid.hours * C.CFG.calib.max / (cal.chest.f || 1)) + 1, `exercise: a bench session now takes longer to recover (${noF.heads.chest_mid.hours} → ${withF.heads.chest_mid.hours} h), bounded`);
+  const few = C.exerciseFactors(C.indexHistory(S.slice(0, 3), ex2, loadOf), ex2, NOW, {}); ok(!few.bench, 'exercise: under 3 telling pairs → no factor');
+  const t = withF, rd = C.buildOverallReadiness(t, null, null, null), sn = C.snapshot({ tr: t, readiness: rd, now: NOW, exf: C.exerciseFactors(idx2, ex2, NOW, C.calibrate(idx2, ex2, NOW)) });
+  ok(Array.isArray(sn.exerciseFatigue) && sn.exerciseFatigue[0].exId === 'bench' && !sn.exerciseFatigue.some(x => x.exId === 'fly'), 'exercise: the snapshot names the exercises that tire them more (exerciseFatigue)'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);

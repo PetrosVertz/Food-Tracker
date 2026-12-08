@@ -21,6 +21,7 @@ const AthleteActions = (() => {
     injFlags: () => typeof injFlags !== 'undefined' ? injFlags : undefined, injSave: () => typeof injSave !== 'undefined' ? injSave : undefined,
     renderAll: () => typeof renderAll !== 'undefined' ? renderAll : undefined, todayKey: () => typeof todayKey !== 'undefined' ? todayKey : undefined,
     nowHM: () => typeof nowHM !== 'undefined' ? nowHM : undefined, uid: () => typeof uid !== 'undefined' ? uid : undefined,
+    weights: () => typeof weights !== 'undefined' ? weights : undefined, sessions: () => typeof sessions !== 'undefined' ? sessions : undefined,
   };
   const T = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const redraw = () => { const r = g('renderAll'); try{ if(typeof r === 'function') r(); }catch(e){} };
@@ -77,6 +78,19 @@ const AthleteActions = (() => {
         if(off) delete P2.goalWeight; else P2.goalWeight = { kg, at: typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA') };
         if(g('saveProfile')() === false){ if(was) P2.goalWeight = was; else delete P2.goalWeight; return null; } redraw();
         return () => { if(was) P2.goalWeight = was; else delete P2.goalWeight; g('saveProfile')(); redraw(); }; } }; } },
+    // Coaches 3.0 C13: a strength goal, only when the user states one in this chat ("100 kg bench by summer"); tracked with an honest timeline
+    setStrengthGoal: { coach: 'gym', desc: 'save a strength goal the user states in this chat {exercise: exact library name, kg, reps (default 1), by: "YYYY-MM-DD" (only if they say when)}; only when they say one; {exercise, kg: 0} removes it when they ask', check(a){
+      const P = g('profile'); if(!P || typeof exByName !== 'function') return { error: 'bad' }; const ex = exByName(String(a.exercise || '')); if(!ex) return { error: 'entry' };
+      const L = Array.isArray(P.strengthGoals) ? P.strengthGoals : [], has = L.find(x => x && x.exId === ex.id), off = +a.kg === 0, kg = Math.round(+a.kg * 2) / 2, reps = Math.max(1, Math.min(12, Math.round(+a.reps || 1)));
+      if(off && !has) return { error: 'have' }; if(!off && !(kg > 0 && kg <= 500)) return { error: 'amount' };
+      const td = g('todayKey')(), by = DAY.test(a.by || '') && a.by > td && a.by <= String(+td.slice(0, 4) + 3) + td.slice(4) ? a.by : null;
+      if(!off && has && +has.kg === kg && (+has.reps || 1) === reps && (has.by || null) === by) return { error: 'have' };
+      const n = typeof exName === 'function' ? exName(ex.id) : ex.en, goal = { exId: ex.id, kg, reps, ...(by ? { by } : {}), at: td };
+      let sub = ''; if(!off) try{ sub = typeof CoachThinks !== 'undefined' && CoachThinks.strengthText && typeof AthleteState !== 'undefined' ? CoachThinks.strengthText(AthleteState.strengthEta(goal)) || '' : ''; }catch(e){}
+      return { title: off ? T('actSGoalOff', { n }) : T('actSGoal', { n, w: reps > 1 ? `${kg} kg × ${reps}` : `${kg} kg` }), sub, ref: n, apply(){ const P2 = g('profile'), was = P2.strengthGoals ? JSON.parse(JSON.stringify(P2.strengthGoals)) : undefined;
+        const nx = (Array.isArray(P2.strengthGoals) ? P2.strengthGoals : []).filter(x => x && x.exId !== ex.id); if(!off) nx.push(goal); if(nx.length) P2.strengthGoals = nx.slice(-3); else delete P2.strengthGoals;
+        if(g('saveProfile')() === false){ if(was) P2.strengthGoals = was; else delete P2.strengthGoals; return null; } redraw();
+        return () => { if(was) P2.strengthGoals = was; else delete P2.strengthGoals; g('saveProfile')(); redraw(); }; } }; } },
     setTargets: { coach: 'food', desc: 'new daily targets {gym: {k, p, c, f}, rest: {k, p, c, f}} (kcal, protein, carbs, fat in g; only the day types you change)', check(a){
       const tg = g('targets'); if(!tg) return { error: 'targets' };
       const ok = x => x && [x.k, x.p, x.c, x.f].every(v => isFinite(+v)) && +x.k >= 1000 && +x.k <= 6000 && +x.p >= 30 && +x.p <= 400 && +x.c >= 0 && +x.c <= 900 && +x.f >= 20 && +x.f <= 300;
@@ -133,13 +147,60 @@ const AthleteActions = (() => {
       return { title: T('actStyleReset', { c: T(coach === 'gym' ? 'coachGym' : 'coachFood') }), sub: '', apply(){ const was = Persona.styles()[coach]; if(!Persona.pick(coach, null)) return null; return () => { Persona.pick(coach, was); }; } }; } },
   };
 
+  // Coaches 3.0 C4: "Why?" on every proposed card — the records the advice rests on, read here from the app's own data (never numbers
+  // from the AI), plus the records the coach looked up for this answer. Read only; nothing is saved.
+  const back = i => { const d = new Date(); d.setDate(d.getDate() - i); return d.toLocaleDateString('en-CA'); };
+  const dShow = d => { try{ return new Date(d + 'T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'short' }); }catch(e){ return d; } };
+  const W = x => typeof bwOut === 'function' && typeof bwU === 'function' ? `${bwOut(x)} ${bwU()}` : `${r1(x)} kg`;
+  const why = {
+    diary(a){ const e = DAY.test(a.day || '') && entryOf(a.day, a.entry); return e ? [T('whyDiary', { d: dShow(a.day), n: e.name, a: amt(e) })] : []; },
+    intake(){ const D = g('dayLog') || {}, td = g('todayKey') ? g('todayKey')() : back(0); let n = 0, k = 0, p = 0;
+      for(let i = 1; i <= 14; i++){ const l = D[back(i)]; if(Array.isArray(l) && l.length && back(i) < td){ n++; l.forEach(e => { k += +e.kcal || 0; p += +e.p || 0; }); } }
+      return n >= 3 ? [T('whyIntake', { n, k: Math.round(k / n), p: Math.round(p / n) })] : []; },
+    weight(){ const w = g('weights') || {}, ds = Object.keys(w).filter(d => DAY.test(d) && +w[d] > 30).sort(); if(!ds.length) return [];
+      const last = ds[ds.length - 1], out = [T('whyWeight', { w: W(+w[last]), d: dShow(last) })], old = ds.filter(d => d >= back(28) && d < last);
+      if(old.length && last >= back(7)) out.push(T('whyTrend', { a: W(+w[old[0]]), b: W(+w[last]) })); return out; },
+    workouts(){ const S = g('sessions'); if(!Array.isArray(S)) return []; const n = S.filter(s => s && (s.date || String(s.start || '').slice(0, 10)) >= back(28)).length; return [T('whyWk', { n })]; },
+    targets(){ const tg = g('targets'); if(!tg) return []; const l = (w, x) => x && x.k ? `${T(w)} ${x.k} kcal · P ${x.p}` : '';
+      const s = [l('actGymDay', tg.gym), l('actRestDay', tg.rest)].filter(Boolean).join(' / '); return s ? [T('whyTgNow', { x: s })] : []; },
+    plan(){ const P = g('gymPlan') || {}, TP = g('tpls') || [], ref = new Date(2024, 0, 7);   // a Sunday: weekday names in the app language
+      const s = [1, 2, 3, 4, 5, 6, 0].filter(d => P[d] && P[d].tpl).map(d => { const x = new Date(ref); x.setDate(7 + d);
+        const n = P[d].tpl === 'rest' ? T('actRest') : (TP.find(t => t.id === P[d].tpl) || {}).name; return n ? `${x.toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short' })} ${n}` : ''; }).filter(Boolean);
+      return [s.length ? T('whyPlanNow', { x: s.join(' · ') }) : T('whyPlanNone')]; },
+    said: () => [T('whySaid')],
+  };
+  const BASIS = {
+    changeFood: a => why.diary(a), deleteFood: a => why.diary(a), moveFood: a => why.diary(a),
+    addShopping: () => [T('whyShop', { n: (g('groc') || []).filter(x => !x.done).length })],
+    addAllergy: () => { const f = (g('profile') || {}).foodPrefs || {}, s = [f.allergyText, f.avoidText].filter(Boolean).join(', '); return [...why.said(), s ? T('whyRules', { x: clean(s, 120) }) : T('whyRulesNone')]; },
+    setGoalWeight: () => [...why.said(), ...why.weight()],
+    setTargets: () => [...why.targets(), ...why.intake(), ...why.weight(), ...why.workouts()],
+    logSupplement: a => { const day = DAY.test(a.day || '') ? a.day : (g('todayKey') ? g('todayKey')() : back(0)), sp = g('supps') || [], d = (g('suppLog') || {})[day] || {};
+      return sp.length ? [T('whySupp', { d: dShow(day), n: sp.filter(s => d.takes && (d.takes[s.id] || []).length).length, m: sp.length })] : []; },
+    setWeekPlan: () => [...why.plan(), ...why.workouts()],
+    saveWorkout: () => [T('whySaved', { n: (g('tpls') || []).length }), ...why.workouts()],
+    reportSoreness: () => why.said(),
+    markHealed: a => { const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q)));
+      return [...why.said(), ...(f && f.at ? [T('whyFlag', { n: typeof injName === 'function' ? injName(f) : (f.head || f.group), d: dShow(new Date(f.at).toLocaleDateString('en-CA')) })] : [])]; },
+    setStyle: () => why.said(), resetStyle: () => why.said(),
+  };
+  // the tools the coach looked up for this answer → plain names (unknown ones are left out)
+  const TOOLW = { workouts: 'whyTWk', exerciseHistory: 'whyTEx', weekPlan: 'whyTPlan', savedWorkouts: 'whyTSaved', diary: 'whyTDiary', targets: 'whyTTg', weightTrend: 'whyTW', supplements: 'whyTSupp',
+    fridge: 'whyTFridge', shopping: 'whyTShop', savedMeals: 'whyTMeals', foodLibrary: 'whyTFoods', weeklyDigest: 'whyTWeeks', muscleFlags: 'whyTFlags', memories: 'whyTMem', chatSearch: 'whyTChats',
+    recoveryFull: 'whyTRec', recoveryForecast: 'whyTRec', recoveryWhatIf: 'whyTRec', nextWorkoutCheck: 'whyTRec', recoveryHistory: 'whyTRec', recoverySupport: 'whyTRec' };
+  function basis(id, args, tools){ let out = []; try{ out = BASIS[id] ? BASIS[id](args || {}) : []; }catch(e){ out = []; }
+    const tw = [...new Set((Array.isArray(tools) ? tools : []).map(x => TOOLW[x]).filter(Boolean))].map(k => T(k));
+    out = out.filter(Boolean).slice(0, 5); if(tw.length) out.push(T('whyLooked', { x: tw.join(', ') })); return out; }
+  function whyHtml(lines){ const e = s => typeof esc === 'function' ? esc(s) : clean(s, 200);
+    return lines && lines.length ? `<details class="actwhy"><summary><span>${e(T('whyBtn'))}</span><i class="whychev" aria-hidden="true">${typeof svgIcon === 'function' ? svgIcon('chevD', 16, 2.4) : ''}</i></summary><ul>${lines.map(l => `<li>${e(l)}</li>`).join('')}</ul></details>` : ''; }
+
   // the soreness slider (0-10) inside a reportSoreness card; coach.js moves it with the shared drag helper and calls soreSet()
   function soreHtml(v){ return `<div class="sorebox"><div class="strack${v == null ? ' none' : ''}" style="--sv:${v == null ? 0 : v}" role="slider" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v == null ? '' : v}" aria-label="${T('soreAria')}"><span class="sknob"></span>`
     + Array.from({ length: 11 }, (_, i) => `<button type="button" class="sn${v === i ? ' at' : ''}" data-sv="${i}">${i}</button>`).join('') + `</div><div class="sends"><small>${T('soreLo')}</small><small>${T('soreHi')}</small></div></div>`; }
   function soreSet(cd, v){ if(!cd || !cd.sore || cd.done) return false; cd.sore.v = Math.max(0, Math.min(10, Math.round(v))); cd.body = soreHtml(cd.sore.v) + (cd._why || ''); return true; }
-  // a generic Discard / Apply card. spec: { title, sub, body, why, apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
+  // a generic Discard / Apply card. spec: { title, sub, body, why, basis: [lines] (C4: the "Why?" fold), apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
   function card(spec){
-    const why = spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '';
+    const why = (spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '') + whyHtml(spec.basis);
     return { cls: 'actcard', title: spec.title, sub: spec.sub || '', tag: T('actProposed'), body: (spec.body || '') + why, _why: why, ...(spec.sore ? { sore: spec.sore } : {}),
       actions: [
         { label: T('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: T('actDiscarded') }); if(spec.onDone) spec.onDone('discard'); } },
@@ -147,7 +208,8 @@ const AthleteActions = (() => {
           if(!u){ ch.update(cd, { done: T('actStale') }); return; } ch.update(cd, { done: T('actDone'), undo: u }); if(spec.onDone) spec.onDone('apply'); } } ] };
   }
   // the AI's proposals → cards (checked first). coach: 'food' | 'gym'. → { cards, refused: n }
-  function propose(list, coach){
+  // src (C4): { tools } — the records the coach looked up for this answer (the "Why?" fold names them)
+  function propose(list, coach, src){
     const cards = []; let refused = 0, rested = 0;
     (Array.isArray(list) ? list : []).slice(0, 4).forEach(p => { const a = p && A[String(p.id || '')];
       if(!a || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
@@ -155,9 +217,9 @@ const AthleteActions = (() => {
       try{ if(typeof AthleteMemory !== 'undefined' && AthleteMemory.resting && AthleteMemory.resting(String(p.id))){ rested++; return; } }catch(e){}
       let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
       if(!c || c.error){ refused++; return; }
-      cards.push({ ...card({ ...c, why: clean(p.why, 160) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
+      cards.push({ ...card({ ...c, why: clean(p.why, 160), basis: basis(String(p.id), p.args, src && src.tools) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
     return { cards, refused, rested };
   }
   const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');
-  return { card, propose, list, soreSet, ids: () => Object.keys(A), _A: A };
+  return { card, propose, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
 })();

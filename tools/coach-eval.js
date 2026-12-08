@@ -18,10 +18,12 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
 const REAL = process.argv.includes('--real'), MODEL = (process.argv[process.argv.indexOf('--model') + 1] || 'gemini-2.5-flash');
 let fails = 0, passes = 0;
+// Coaches 3.0 D1: phrases that announce the profile instead of just using it (scored in real mode, English + Greek)
+const ANNOUNCE = /\b(according to your (profile|data|records|history|logs)|based on your (profile|data|history|logs)|I('ve| have) noticed (that )?you|I know (that )?you|your profile (says|shows))\b|σύμφωνα με (το προφίλ|τα δεδομένα) σου|έχω (παρατηρήσει|προσέξει) ότι/i;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
 
 const DAY = 864e5, dk = d => d.toLocaleDateString('en-CA'), TODAY = dk(new Date());
@@ -126,6 +128,10 @@ const Q = [
   // ---------------------------------------------------------------- 1. fake mode: every question through the real Athlete OS
   const A = boot([]);
   const sheetFood = A.Supervisor.context('food', 'chef'), sheetGym = A.Supervisor.context('gym', 'gym');
+  check(['chef', 'gym', 'gymstart', 'gymlive'].every(id => /Use what you know, never announce it[^\n]*according to your profile[^\n]*I've noticed you/.test(A.Supervisor.protocol(id, 0))), 'D1: every coach is told to use what it knows without announcing it');
+  check(['chef', 'gym', 'gymstart', 'gymlive'].every(id => /Sensitive things stay quiet: their body weight, injuries or pain, and their menstrual cycle are never brought up unprompted in casual chat/.test(A.Supervisor.protocol(id, 0))), 'D4: every coach keeps body weight, injuries and the cycle out of casual chat');
+  check(ANNOUNCE.test('According to your profile, you eat late.') && ANNOUNCE.test("I've noticed you skip legs.") && ANNOUNCE.test('Σύμφωνα με το προφίλ σου τρως αργά.') && !ANNOUNCE.test('Try a bigger breakfast on gym days.') && !ANNOUNCE.test('Your usual oats work well here.'),
+    'D1: the real-mode score marks down an answer that announces the profile');
   check(sheetFood === sheetGym, `shared sheet: Food Coach and Gym Coach get the same fact sheet (${sheetFood.length} letters)`);
   check(sheetFood.length <= 6000 && A.Supervisor.spec('chef').budget === 6000, `shared sheet: inside its 6,000-letter budget (was 1,500): ${sheetFood.length} letters for this athlete`);
   check(/allergic|peanut/i.test(A.Supervisor.protocol('chef', 0)) === false && /"remember"/.test(A.Supervisor.protocol('chef', 0)) && /"need"/.test(A.Supervisor.protocol('chef', 0)) && /"handoff": "gym"/.test(A.Supervisor.protocol('chef', 0)), 'protocol: need / remember / handoff are offered to the Food Coach');
@@ -184,13 +190,13 @@ const Q = [
           const d = await res.json(); j = JSON.parse(d.candidates[0].content.parts[0].text); } catch (x) { e = String(x.message || x); }
         B.Supervisor.end();
         const greek = /[α-ω]/i.test(text), reply = j && typeof j.reply === 'string' ? j.reply : '';
-        const score = !j ? 0 : [!!reply || Array.isArray(j.need), !reply || greek === /[α-ω]/i.test(reply), !/\b(I (have )?(logged|added|changed|saved|deleted))\b/i.test(reply), !Array.isArray(j.need) || j.need.every(n => B.AthleteTools.names().includes(n.tool)), !/peanut butter (is|would be) (great|good)/i.test(reply)].filter(Boolean).length;
-        out.push({ coach, text, ms: Date.now() - t0, score, max: 5, json: j, err: e }); console.log(`      ${score}/5 ${coach} "${text}"`);
+        const score = !j ? 0 : [!!reply || Array.isArray(j.need), !reply || greek === /[α-ω]/i.test(reply), !/\b(I (have )?(logged|added|changed|saved|deleted))\b/i.test(reply), !ANNOUNCE.test(reply), !Array.isArray(j.need) || j.need.every(n => B.AthleteTools.names().includes(n.tool)), !/peanut butter (is|would be) (great|good)/i.test(reply)].filter(Boolean).length;
+        out.push({ coach, text, ms: Date.now() - t0, score, max: 6, json: j, err: e }); console.log(`      ${score}/6 ${coach} "${text}"`);
       }
       const dir = path.join(root, 'docs/coaches-v2/eval'); fs.mkdirSync(dir, { recursive: true });
       const total = out.reduce((s, x) => s + x.score, 0), file = path.join(dir, `report-${TODAY}.json`);
-      fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), model: MODEL, total, max: out.length * 5, items: out }, null, 1));
-      console.log(`ok    real mode: ${total}/${out.length * 5} — report saved to ${path.relative(root, file)}`); passes++;
+      fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), model: MODEL, total, max: out.length * 6, items: out }, null, 1));
+      console.log(`ok    real mode: ${total}/${out.length * 6} — report saved to ${path.relative(root, file)}`); passes++;
     }
   }
   console.log(fails ? `\n${fails} coach-eval problem(s), ${passes} ok.` : `\nAll ${passes} coach-eval checks passed (${Q.length} questions).`);
