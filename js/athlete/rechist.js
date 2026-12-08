@@ -36,5 +36,10 @@ const AthleteRecHist = (() => {
       b.put('rechist:' + r.day, x).catch(() => {}); n++; });
     const ks = b.list('rechist:'); if(ks.length > KEEP) ks.slice(0, ks.length - KEEP).forEach(k => b.del(k).catch(() => {}));
     return n; }
-  return { note, list, trend, importAll };
+  // Athlete Profile part 3: a day the user opens the app but asks no coach anything is still recorded (once, a few seconds after start, when idle),
+  // so the trend and the lighter-week check-in see every day the app was used
+  function daily(){ const b = big(); if(!b || b.get('rechist:' + dayOf(Date.now()))) return false;
+    try{ if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot){ RecoveryPlus.snapshot(); return true; } }catch(e){} return false; }
+  if(typeof setTimeout === 'function') setTimeout(() => { try{ daily(); }catch(e){} }, 6000);
+  return { note, list, trend, importAll, daily };
 })();
