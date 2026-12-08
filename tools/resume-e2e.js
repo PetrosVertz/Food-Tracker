@@ -48,8 +48,8 @@ const workout = o => ({ id: 'live1', date: day(), start: new Date(Date.now() - 6
   await page.click('#sesBody>.exc[data-x="0"] .setrow[data-s="2"] [data-ok]'); await page.waitForTimeout(400);
   s = await st(); const restEnd = s.rest && s.rest.end;
   ok(!!restEnd && s.bar && s.saved.restT && s.saved.restT.end === restEnd, 'ticking a set: the rest timer runs and its end time is saved with the workout');
-  const box = await page.locator('#sesBody').boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);   // a real swipe (wheel) to the next exercise
-  await page.mouse.wheel(0, 330); await page.waitForTimeout(900);
+  // the page moved on to the next exercise (a headless page without touch ignores a mouse wheel here, so the page itself is scrolled; it snaps like a swipe)
+  await page.evaluate(() => document.getElementById('sesBody').scrollBy(0, 330)); await page.waitForTimeout(900);
   await page.fill('#sesBody>.exc[data-x="1"] .setrow[data-s="1"] [data-w]', '42.5'); await page.fill('#sesBody>.exc[data-x="1"] .setrow[data-s="1"] [data-r]', '7'); await page.waitForTimeout(200);
   s = await st(); const onX = s.onX; ok(onX >= 1 && s.saved.pg === onX, `swiping on: the exercise on screen is saved (pg = ${s.saved.pg}, on screen ${onX + 1})`);
   const before = s.sets;
