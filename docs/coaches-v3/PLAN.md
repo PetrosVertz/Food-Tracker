@@ -78,6 +78,30 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 - [ ] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
       add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
 
+## Part C — extra ideas the owner approved (message 8), built after Part B
+**Guiding rule (owner, message 8): everything works in the background.** The user just talks to the coaches; they use what they know to
+help, and never parade the profile ("according to your profile…", "I've noticed you…" lists). Personal facts come up only when they
+answer what was asked.
+- [ ] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
+- [ ] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
+      protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
+- [ ] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
+- [ ] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
+- [ ] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
+- [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
+      progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
+      from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
+- [ ] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
+- [ ] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
+      lighter-week (deload) recommendation (B5).
+- [ ] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
+- [ ] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
+- [ ] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
+- [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
+- [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
+      honest timeline.
+- Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
+
 ## Open questions for the owner
 1. ~~Greeklish or a brand list?~~ Both (message 4).
 2. Cycle tracking (B7): a short design talk before building (what to ask, what it changes).
@@ -100,5 +124,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
   food-coach-e2e (+1).
 
 ## Reminders
+- **"Everything the app knows about me"** (see / export / fix / delete what the app learned): owner wants it LATER — he has an idea
+  where it goes. Do not build until he says where.
 - Blender form videos: when delivered, they must also show in the Gym Coach's "Which exercise do you mean?" cards (A7) — listed in
   `docs/blender-manifest.md`.
