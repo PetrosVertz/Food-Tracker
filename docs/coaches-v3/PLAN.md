@@ -100,7 +100,7 @@ answer what was asked.
       lighter-week (deload) recommendation (B5).
 - [x] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
 - [x] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
-- [ ] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
+- [x] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
 - [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
 - [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
       honest timeline.
@@ -316,6 +316,12 @@ answer what was asked.
   how fast weights go up in `GymIntel.progression()`: a beginner goes up once the top set reaches the top of the range; advanced
   needs every set there and twice in a row (or room logged); intermediate / unknown as before. One line for the coaches (context
   part `experience`) and one on About You (key `exp`); Not Right turns it off everywhere. Tests: athlete-test (+8), gym-coach-test (+5).
+
+- C11 done (2026-12-08). `GymIntel.equipment()`: the equipment types they use AND, for machines, the exact machines, from saved
+  workouts + the last 180 days (at least the last 20 workouts). The exercise names a coach may use (`GymIntel.names()`, also the
+  exerciseList tool) now offer machines one by one (one chest press logged no longer opens every machine); the workout brief names the
+  machines and says to ask before suggesting another. About You shows "Equipment you use: …" (after 5 workouts, key `equip`);
+  Not Right removes the filter. Tests: gym-coach-test (+5), athlete-test (+3).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

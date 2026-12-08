@@ -848,6 +848,15 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
   }
+  // Coaches 3.0 C11: About You shows the equipment learned from what they log (Not Right → GymIntel stops filtering)
+  {
+    const A = boot(), { c } = A; c.EL = e => e; c.GymIntel = { equipment: () => ({ types: ['barbell', 'machine'], machines: ['machine_press'] }) };
+    for(let i = 0; i < 4; i++) c.sessions.push(session('q' + i, addDays(TODAY, -i)));
+    check(!A.CoachThinks.lines().some(x => x.key === 'equip'), 'C11: not after only a few workouts');
+    c.sessions.push(session('q5', addDays(TODAY, -6))); const l = A.CoachThinks.lines().find(x => x.key === 'equip');
+    check(l && l.text === 'thkEquip' && l.sub === 'thkEquipSubM', 'C11: About You: the equipment you use, with the machines you have used');
+    A.CoachThinks.forget('equip'); check(A.CoachThinks.off().includes('equip') && !A.CoachThinks.lines().some(x => x.key === 'equip'), 'C11: Not Right is remembered (GymIntel reads it)');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
