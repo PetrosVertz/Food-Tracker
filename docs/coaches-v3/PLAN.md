@@ -28,7 +28,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       instead of an error; one quiet second try only when nothing is usable.
 - [x] **A4 · Conversation memory.** The last messages AND what each card was (foods on it, exercise it named, what was applied) go
       into the prompt, so "that", "the second one", "no, the other" resolve. Test set: follow-up questions in `tools/coach-eval.js`.
-- [ ] **A5 · Greek, English and Greeklish.** Both coaches understand Greek, English, Greeklish (Greek in Latin letters, e.g.
+- [x] **A5 · Greek, English and Greeklish.** Both coaches understand Greek, English, Greeklish (Greek in Latin letters, e.g.
       "efaga 2 avga") and mixed messages, and answer in the app language. Plus a list of Greek and English food brands and places the
       coaches recognise (owner: both, message 4).
 - [ ] **A6 · Freedom inside each coach's area.**
@@ -150,6 +150,12 @@ answer what was asked.
   chat (food lists, Apply cards, workouts), and long messages were never shortened. Now every card goes into the chat the coach reads
   in words: food lists numbered with amounts and whether they were added, Apply cards with what happened (Applied / Discarded /
   Undone). "The second one", "no, the other", "that" now have something to point at. Tests: coach-actions-e2e (+1).
+
+- A5 done (2026-12-08). Both coaches are told the user may write English, Greek, Greeklish (any spelling) or a mix, with Greek and
+  gym slang, and never to correct spelling. A list of ~70 Greek and international food brands (Fage, Delta, Kri Kri, Barba Stathis,
+  Lacta, Myprotein, Barebells …) is recognised in any spelling; when a message names one, the Food Coach is told what that brand makes
+  so it estimates the right product (a hint, never a nutrition value). Brand list: `FOOD_BRANDS` in js/data/portions.js (add more
+  there). Tests: food-coach-test (+9).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
