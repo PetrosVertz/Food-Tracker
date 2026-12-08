@@ -2249,9 +2249,13 @@ function gcExActs(W, c){
 // Coaches 2.0 step 2: every workout the coach builds is checked against RECOVERY+ before its card shows (advice only, the athlete decides)
 function gcRecCheck(list){
   let r = null; try{ r = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.whatIf ? RecoveryPlus.whatIf(list.map(e => e.exId), Date.now()) : null; }catch(e){}
-  if(!r || r.assessment === 'unknown') return '';
   const nm = h => { const x = typeof HEADS !== 'undefined' && HEADS[h]; return x ? x[lang === 'el' ? 1 : 0] : h; };
-  return `<p class="gcrec">${esc(r.assessment === 'proceed' ? t('gcRecOk') : t('gcRecAdj', { m: r.limiting.slice(0, 3).map(nm).join(', ') }))}</p>`;
+  // Athlete Profile part 2: the answer checker — an exercise that loads a marked muscle, or one the user said hurts, is named first (one list: AthleteGuard)
+  let risk = []; try{ risk = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(list.map(e => e.exId)) : []; }catch(e){}
+  const inj = risk.slice(0, 2).map(x => `<p class="gcrec">${esc(t(x.level === 'red' ? 'gcRecInj' : x.level === 'said' ? 'gcRecSaid' : 'gcRecStrain', { e: exName(x.exId), m: x.head ? nm(x.head) : ML(x.group) }))}</p>`).join('');
+  if(!r || r.assessment === 'unknown') return inj;
+  if(r.assessment === 'proceed' && risk.length) return inj;   // "ready" next to an injury warning would contradict it
+  return inj + `<p class="gcrec">${esc(r.assessment === 'proceed' ? t('gcRecOk') : t('gcRecAdj', { m: r.limiting.slice(0, 3).map(nm).join(', ') }))}</p>`;
 }
 function gcWorkoutCards(tpl, base){
   const W = { list: tpl.exercises.slice(), all: [], tpl, done: false };

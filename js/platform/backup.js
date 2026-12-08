@@ -17,6 +17,8 @@
 //                                       Savers and weekly results are worked out again from the workouts, so an import can never grant twice.
 //   NEW gym.gear (Machine Position + attachment per exercise): yours win; the file fills the exercises you have nothing saved for.
 //   NEW athleteMem (Coaches 2.0): yours win (by id / key), the file adds the memories you lack; bad or instruction-like items skipped.
+//   NEW muscleFlags (Athlete Profile part 2): yours win; the file adds the marks you lack that are still in force.
+//   NEW rechist (part 2): the recovery history goes to the large store after the import (AthleteRecHist.importAll, days you lack only).
 //   NEW chats (Coaches 2.0): the chat archive goes to the large store after the import (AthleteChats.importAll, additive by coach + day).
 //   NEW bad records are skipped, not fatal: non-objects, sessions without a start time, diary days that are not dates.
 
@@ -110,6 +112,18 @@ const Backup = (() => {
       const led = [...(Array.isArray(mine.ledger) ? mine.ledger : []), ...(Array.isArray(data.athleteMem.ledger) ? data.athleteMem.ledger.filter(l => isObj(l) && isFinite(+l.at)) : [])];
       const seenL = new Set(), ledger = led.filter(l => { const k = JSON.stringify(l); if(seenL.has(k)) return false; seenL.add(k); return true; }).sort((a, b) => a.at - b.at).slice(-100);
       next.athleteMem = { ...clone(mine), v: 2, items, ledger };
+    }
+    // NEW (Athlete Profile part 2) muscleFlags: the Gym Coach's muscle problem marks. Yours win (by id, and by the same muscle); the file adds the
+    // marks you lack that are still in force (an expired one would only be dropped again). Bad records are skipped.
+    if(Array.isArray(data.muscleFlags) && 'muscleFlags' in cur){
+      const G = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves'], now = Date.now();
+      const mine = Array.isArray(next.muscleFlags) ? next.muscleFlags : [], ids = new Set(mine.map(x => x && x.id)), spot = new Set(mine.map(x => x && x.group + '|' + (x.head || '')));
+      const out = mine.slice();
+      data.muscleFlags.forEach(raw => { if(!isObj(raw) || !G.includes(raw.group) || !['red', 'orange'].includes(raw.level) || !(+raw.days > 0 && +raw.days <= 60) || !isFinite(+raw.at)) return;
+        if(raw.head != null && !/^[a-z_]{2,30}$/.test(String(raw.head))) return;
+        if(now >= +raw.at + +raw.days * 864e5 || ids.has(raw.id) || spot.has(raw.group + '|' + (raw.head || ''))) return;
+        const x = clone(raw); if(!goodId(x.id)) x.id = newId(); x.ses = null; out.push(x); ids.add(x.id); spot.add(x.group + '|' + (x.head || '')); });
+      if(out.length !== mine.length) next.muscleFlags = out;
     }
     if(isObj(data.profile)) next.profile = { ...clone(data.profile), ...(isObj(next.profile) ? next.profile : {}) };
 

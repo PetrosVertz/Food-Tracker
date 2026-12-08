@@ -55,7 +55,8 @@ const AthleteActions = (() => {
         l.splice(i, 1); const L = D[a.to] = D[a.to] || []; L.push(e); if(g('saveLog')() === false){ L.splice(L.indexOf(e), 1); l.splice(i, 0, e); return null; } redraw();
         return () => { const L2 = D[a.to] || [], k = L2.indexOf(e); if(k > -1){ L2.splice(k, 1); (D[a.day] = D[a.day] || []).splice(Math.min(i, D[a.day].length), 0, e); g('saveLog')(); redraw(); } }; } }; } },
     addShopping: { coach: 'food', desc: 'add items to the shopping list {items: ["name", …]} (max 15)', check(a){
-      const have = new Set((g('groc') || []).map(x => nm(x.name))), items = (Array.isArray(a.items) ? a.items : []).map(x => clean(x, 40)).filter(x => x && !have.has(nm(x)) && (have.add(nm(x)), true)).slice(0, 15);
+      const have = new Set((g('groc') || []).map(x => nm(x.name))), items = (Array.isArray(a.items) ? a.items : []).map(x => clean(x, 40)).filter(x => x && !have.has(nm(x)) && (have.add(nm(x)), true))
+        .filter(x => typeof AthleteGuard === 'undefined' || !AthleteGuard.foodHits(x).length).slice(0, 15);   // part 2: nothing on the allergy / avoid list goes on the list
       if(!items.length || !g('groc')) return { error: 'items' };
       return { title: T('actShop', { n: items.length }), sub: items.join(', '), apply(){ const G = g('groc'), add = items.map(n => ({ id: g('uid')(), name: n })); G.push(...add);
         if(g('saveGroc')() === false){ add.forEach(x => G.splice(G.indexOf(x), 1)); return null; } redraw();
@@ -133,7 +134,8 @@ const AthleteActions = (() => {
         if(!r.added.length) return null; redraw();
         return () => { r.added.forEach(x => AthleteMemory.remove(x.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped); redraw(); }; } }; } },
     markHealed: { coach: 'gym', desc: 'clear a muscle problem mark because the user says it is better {muscle}', check(a){
-      const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q))); if(!f) return { error: 'entry' };
+      const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q)));
+      if(!f) return healedSaid(a);   // part 2 (one injury list): an injury they told a coach about, with no mark
       return { title: T('actHealed', { n: f.head || f.group }), sub: T('actHealedSub'), apply(){ const L = g('injFlags'), i = L.indexOf(f); if(i < 0) return null; L.splice(i, 1); g('injSave')(); redraw();
         return () => { const L2 = g('injFlags'); if(!L2.includes(f)){ L2.push(f); g('injSave')(); redraw(); } }; } }; } },
     // ---------------- both coaches: their own style (tone only, checked by Persona.checkStyle) ----------------
@@ -198,6 +200,15 @@ const AthleteActions = (() => {
   function soreHtml(v){ return `<div class="sorebox"><div class="strack${v == null ? ' none' : ''}" style="--sv:${v == null ? 0 : v}" role="slider" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v == null ? '' : v}" aria-label="${T('soreAria')}"><span class="sknob"></span>`
     + Array.from({ length: 11 }, (_, i) => `<button type="button" class="sn${v === i ? ' at' : ''}" data-sv="${i}">${i}</button>`).join('') + `</div><div class="sends"><small>${T('soreLo')}</small><small>${T('soreHi')}</small></div></div>`; }
   function soreSet(cd, v){ if(!cd || !cd.sore || cd.done) return false; cd.sore.v = Math.max(0, Math.min(10, Math.round(v))); cd.body = soreHtml(cd.sore.v) + (cd._why || ''); return true; }
+  // part 2: markHealed for an open injury the user told a coach (memory kind 'injury'), found by its muscle; Undo opens it again
+  function healedSaid(a){
+    if(typeof AthleteMemory === 'undefined' || typeof AthleteGuard === 'undefined') return { error: 'entry' };
+    const p = AthleteGuard.partOf(String(a.muscle || '').replace(/_/g, ' ')), x = p && AthleteMemory.all().find(m => m.kind === 'injury' && m.key && m.open !== false && (AthleteGuard.partOf((m.key || '') + ' ' + m.text) || {}).group === p.group);
+    if(!x) return { error: 'entry' };
+    return { title: T('actHealed', { n: clean(x.text, 40) }), sub: T('actHealedSub'), apply(){ const y = AthleteMemory.all().find(m => m.id === x.id); if(!y || y.open === false) return null;
+      const r = AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text, healed: true }], 'gym', {}); if(!r || !r.closed || !r.closed.length) return null; redraw();
+      return () => { AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text }], 'gym', {}); redraw(); }; } };
+  }
   // a generic Discard / Apply card. spec: { title, sub, body, why, basis: [lines] (C4: the "Why?" fold), apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
   function card(spec){
     const why = (spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '') + whyHtml(spec.basis);

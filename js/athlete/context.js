@@ -115,8 +115,10 @@ const AthleteContext = (() => {
     // Coaches 2.0: what was said in earlier chats (both coaches; today's open chat is in the prompt itself). More with the chatSearch tool.
     chats(){ const r = typeof AthleteChats !== 'undefined' ? AthleteChats.recap() : ''; return r ? 'Earlier chats (the user\'s own lines, newest day first; chatSearch finds more):\n' + r : ''; },
     // muscle problem marks the Gym Coach set (red = injury risk, orange = cramp / strain)
-    flags(){ let f = []; try{ f = (typeof injFlags !== 'undefined' ? injFlags : Store.load('muscleFlags', [])).filter(x => x && Date.now() < x.at + x.days * 864e5); }catch(e){}
-      return f.length ? 'Muscle problem marks: ' + f.map(x => `${x.head || x.group} ${x.level === 'red' ? 'red (injury risk)' : 'orange (cramp / strain)'} since ${dshort(x.at)}`).join('; ') + '.' : ''; },
+    // Athlete Profile part 2: one list — the marks plus open injuries the user told a coach (AthleteGuard.injuries); avoid loading these muscles
+    flags(){ let f = []; try{ f = typeof AthleteGuard !== 'undefined' ? AthleteGuard.injuries() : (typeof injFlags !== 'undefined' ? injFlags : Store.load('muscleFlags', [])).filter(x => x && Date.now() < x.at + x.days * 864e5); }catch(e){}
+      const lv = x => x.level === 'red' ? 'red (injury risk)' : x.level === 'said' ? 'they said it hurts (open)' : 'orange (cramp / strain)';
+      return f.length ? 'Muscle problems (one list; never load these in a workout, offer swaps): ' + f.map(x => `${x.head || x.group} ${lv(x)} since ${dshort(x.at)}`).join('; ') + '.' : ''; },
     ledger(){ const l = AthleteMemory.ledger(null, 60), undo = l.slice(-10).filter(x => x.act === 'undo').length;   // Coaches 2.0: both coaches' cards (one shared picture)
       const by = {}; l.filter(x => x.k).forEach(x => { const b = by[x.k] = by[x.k] || { apply: 0, undo: 0, dismiss: 0 }; if(x.act in b) b[x.act]++; });
       const kinds = Object.entries(by).map(([k, b]) => `${k}: applied ${b.apply}${b.undo ? `, undone ${b.undo}` : ''}${b.dismiss ? `, discarded ${b.dismiss}` : ''}`).join('; ');

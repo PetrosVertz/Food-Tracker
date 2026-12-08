@@ -28,7 +28,7 @@ const Store = (() => {
     aiKnow: ['ft.aiknow.v1', 'one', 0],   // 0.7.9 what the AI has learned from your logs (js/know.js); this device only, rebuilt daily
     drafts: ['ft.drafts.v1', 'one', 0],   // Refinements: what you typed in a window, kept 3 minutes after it closes (js/draft.js); this device only, never in backups
     athleteMem: ['ft.athletemem.v1', 'one', 0],   // Athlete OS: dated memories the coaches keep + the decision ledger (js/athlete/memory.js); not synced, but IN backups since Coaches 2.0 (D20)
-    muscleFlags: ['ft.gym.flags', 'list', 0],   // owner (2026-11-30): the Gym Coach's muscle problem marks (red = risk of injury, orange = cramp / strain) with a safe recovery time (js/gym.js injFlags); this device only
+    muscleFlags: ['ft.gym.flags', 'list', 0],   // owner (2026-11-30): the Gym Coach's muscle problem marks (red = risk of injury, orange = cramp / strain) with a safe recovery time (js/gym.js injFlags); in backups since Athlete Profile part 2
     gymCoach: ['ft.gymcoach.v1', 'one', 0],   // Gym Coach: recent chat lines, hints already shown, past proposals and what you did with them (js/gym-intel.js); this device only, never in backups
     coachChat: ['ft.coachchat.v1', 'one', 0],   // Food Coach 2.0: the Food Coach chat kept 7 days (last 200 messages) + answer times (js/food-coach.js); this device only, never in backups
     profiler: ['ft.profiler.v1', 'one', 0],   // beta profiler: opens, saved RECOVERY+ forecasts, caught errors (js/profiler.js); this device only, never in backups
@@ -223,7 +223,7 @@ const Store = (() => {
   }
 
   // backup = all synced data (same flat layout as before 0.6.6, plus profile, schema and the sync table).
-  // Added (all optional, older versions ignore them): athleteMem + chats (Coaches 2.0, D19/D20), gym.active (the live workout), logPhr, foodFix, streak (Change #13), recovery (bytes of saved data that could not be read).
+  // Added (all optional, older versions ignore them): athleteMem + chats (Coaches 2.0, D19/D20), gym.active (the live workout), logPhr, foodFix, streak (Change #13), muscleFlags + rechist (Athlete Profile part 2), recovery (bytes of saved data that could not be read).
   function snapshot(){
     const g = n => load(n, C[n][1] === 'list' ? [] : C[n][1] === 'one' ? null : {});
     flushMeta();
@@ -234,7 +234,8 @@ const Store = (() => {
       foods: g('foods'), meals: g('meals'), supps: g('supps'), suppLog: g('suppLog'), fridge: g('fridge'), groc: g('groc'), dayLog: g('dayLog'), days: g('days'),
       targets: g('targets'), plans: g('plans'), weights: g('weights'), profile: g('profile') || {},
       gym: { custom: g('exCustom'), tpl: g('tpls') || [], plan: g('gymPlan'), sessions: g('sessions'), comeback: g('comeback'), active: g('active'), gear: g('exGear') },
-      combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), athleteMem: load('athleteMem', null), chats: big.list('chat:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
+      combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), athleteMem: load('athleteMem', null), chats: big.list('chat:').map(k => mirror.get(k)).filter(Boolean),
+      muscleFlags: g('muscleFlags'), rechist: big.list('rechist:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };
   }
 
   return { SCHEMA, big, load, save, saveMany, onChange, snapshot, upgradeBackup, backupTooNew, newId, meta: M, flush: flushMeta, problems: () => problems.slice(),

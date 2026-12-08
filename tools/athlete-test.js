@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -957,6 +957,41 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.sessions.splice(0, c.sessions.length, bs('u', 3, 80)); check(A.AthleteState.strengthEta({ exId: 'bench', kg: 100 }).status === 'unknown', 'C13: one session → not enough for a date');
     const off = X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 0 } }], 'gym').cards[0]; off.actions[1].run(off, ch);
     check(off.title === 'actSGoalOff' && !c.profile.strengthGoals, 'C13: kg 0 removes it (when they ask)');
+  }
+  // ---------------------------------------------------------------- Athlete Profile part 2: the answer checker (js/athlete/guard.js)
+  {
+    const A = boot(), { c } = A, G = A.AthleteGuard;
+    c.profile.foodPrefs = { allergies: ['peanuts', 'milk'], allergyText: 'kiwi', avoid: ['pork'], avoidText: '' };
+    check(G.foodHits('Peanut butter on toast').some(h => h.key === 'peanuts' && h.strict), 'guard: an allergen in a food name is found');
+    check(G.foodHits('Greek yogurt with honey').some(h => h.key === 'milk'), 'guard: a dairy food is found for a milk allergy');
+    check(!G.foodHits('Coconut water').length && !G.foodHits('Almond milk').length, 'guard: look-alikes are not hits (coconut, almond milk)');
+    check(!G.foodHits('Sunflower seed butter').length && G.foodHits('Peanut butter').every(h => h.key === 'peanuts'), 'guard: a seed / nut butter is not dairy');
+    check(G.foodHits('kiwis').some(h => h.key === 'kiwi'), 'guard: a typed allergy is found (plural too)');
+    check(G.foodHits('Ham sandwich').some(h => h.key === 'pork' && !h.strict), 'guard: an avoided food is found as a soft rule');
+    check(G.foodHits('Γιαούρτι με μέλι').some(h => h.key === 'milk'), 'guard: Greek food words are found');
+    check(G.reply('Try a peanut butter shake after training.') === 'guardAllergy', 'guard: a reply that suggests an allergen gets a note');
+    check(G.reply('Avoid peanuts, try sunflower seed butter instead.') === '', 'guard: a reply that says to avoid it gets no note');
+    check(G.reply('Chicken, rice and broccoli.') === '', 'guard: a safe reply gets no note');
+    // the reply note reaches the coach answer, and an allergen never goes on the shopping list
+    c.groc = []; c.saveGroc = () => true; c.uid = () => 'u' + Math.random();
+    const sc = A.AthleteActions.propose([{ id: 'addShopping', args: { items: ['Peanut butter', 'Oats', 'Whole milk'] } }], 'food').cards[0];
+    check(sc && sc.sub === 'Oats', 'guard: allergen items are left off a shopping card (' + (sc && sc.sub) + ')');
+    // one injury list: a mark + an open injury the user told a coach, on another muscle; a said injury on a marked muscle is not repeated
+    c.injFlags = [{ id: 'f1', group: 'shoulders', level: 'red', days: 7, at: Date.now() - 3600e3 }];
+    A.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:left knee', text: 'my left knee hurts on squats' }, { kind: 'injury', topic: 'gym', key: 'injury:shoulder', text: 'shoulder pain' }], 'gym', {});
+    const L = G.injuries();
+    check(L.length === 2 && L[0].src === 'mark' && L[1].group === 'quads' && L[1].level === 'said', 'guard: one injury list from marks + what they said ' + JSON.stringify(L.map(x => [x.group, x.level])));
+    // a workout that loads them: worst first, ≥ 20% of the exercise only
+    c.RecoveryCore = { GROUP: { delt_front: 'shoulders', chest_mid: 'chest', quads: 'quads', triceps: 'arms' } };
+    c.exById = id => ({ ohp: { mu: { delt_front: 70, triceps: 30 } }, bench: { mu: { chest_mid: 80, delt_front: 10, triceps: 10 } }, squat: { mu: { quads: 60 } } })[id];
+    const R = G.workoutRisk(['bench', 'squat', 'ohp']);
+    check(R.length === 2 && R[0].exId === 'ohp' && R[0].level === 'red' && R[1].exId === 'squat', 'guard: workout risk names the exercises that load them, worst first ' + JSON.stringify(R));
+    // markHealed closes a said injury too (one list), with Undo
+    c.redraw = () => {}; const hc = A.AthleteActions.propose([{ id: 'markHealed', args: { muscle: 'knee' } }], 'gym').cards[0];
+    const ch = { update(cd, o){ Object.assign(cd, o); } };
+    check(hc && hc.kind === 'markHealed', 'guard: markHealed is offered for a said injury');
+    if (hc) { hc.actions[1].run(hc, ch); check(G.injuries().length === 1, 'guard: healed: the said injury leaves the list');
+      hc.undo(); check(G.injuries().length === 2, 'guard: Undo opens it again'); }
   }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
