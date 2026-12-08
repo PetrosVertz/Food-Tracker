@@ -92,7 +92,7 @@ answer what was asked.
 - [x] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
 - [x] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
 - [x] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
-- [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
+- [x] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
       progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
       from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
 - [ ] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
@@ -284,6 +284,13 @@ answer what was asked.
   tomorrow a big leg / full-body day → more carbs at dinner tonight, and today easy on the legs (unless today is legs too); tomorrow
   rest → no carb loading. A small budget drops the part whole. New Food Coach check-in `carbtmr`: from 15:00, a leg / full-body day
   tomorrow and under 60% of today's carbs so far → one line about dinner (+ a question chip). Tests: athlete-test (+7).
+
+- C6 done (2026-12-08). New `js/athlete/timeline.js` › `AthleteTimeline`: one dated history, newest first — workouts and new bests
+  (sessions), weight (last weigh-in of each week), target and goal changes (`targets.hist`), the goal weight, injuries said and
+  healed and lasting facts told to the coaches (`AthleteMemory`), muscle problem marks. Nothing is saved: every event is read from
+  the record that owns it and cached until one of them changes. `list({ from, to, kinds })` and `summary(months)`. The coaches get a
+  month-by-month line (context part `timeline`, 4 months) and a `timeline` tool for any dated detail. C7 (phases) and later
+  About You read from it. Tests: athlete-test (+8).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
