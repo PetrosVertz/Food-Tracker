@@ -693,6 +693,22 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     M.AthleteCheckins.shown('food'); check(!M.AthleteCheckins.due('food', at(12, 20)), 'B6: not once today\'s check-in was shown');
     M.c.todayKey = () => '2027-01-05'; M.c.profile.checkins.day = {}; check(!(M.AthleteCheckins.next('food') || { key: '' }).key.startsWith('monthly'), 'B6: only in the first 3 days of a month');
   }
+  // Coaches 3.0 B8: background stress, ready for the watch (athleteStressRecords) — never a number, only a tone hint when it is raised for them
+  {
+    const A = boot(), { c } = A, ctx = () => A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text, at = (n, h) => new Date(addDays(TODAY, -n) + 'T' + String(h).padStart(2, '0') + ':00:00').getTime();
+    check(A.AthleteState.stress().status === 'unknown' && !/their watch/.test(ctx()), 'B8: no watch → unknown, nothing said');
+    const mk = (recent, n) => () => { const r = []; for(let i = n || 20; i >= 3; i--) [9, 15].forEach(h => r.push({ at: at(i, h), level: 30 + (i % 3), source: 'wearable' }));
+      recent.forEach((v, i) => r.push({ at: at(i, 12), level: v, source: 'wearable' })); return r; };
+    c.athleteStressRecords = mk([61, 66, 57]); const s = A.AthleteState.stress();
+    check(s.status === 'raised' && !JSON.stringify(s).match(/6[16]|57|level/), `B8: 2+ of the last 3 days well above their own usual → raised, no numbers kept (${JSON.stringify(s)})`);
+    A.Store.save('weights', { [TODAY]: 80 });   // a fresh context
+    const t = ctx(); check(/their watch; never mention stress or any number[^\n]*calm[^\n]*do not add extra volume/.test(t) && !/\b6[16]\b|\b57\b/.test(t), 'B8: the coaches get a quiet tone hint, never a number');
+    c.athleteStressRecords = mk([34, 31, 66]); check(A.AthleteState.stress().status === 'usual', 'B8: one high day is not raised');
+    c.athleteStressRecords = mk([61, 66, 57], 9); check(A.AthleteState.stress().status === 'unknown' && A.AthleteState.stress().reason === 'learning', 'B8: under 10 days to learn their usual → unknown');
+    c.athleteStressRecords = () => [{ at: at(8, 9), level: 90 }, { at: 'nonsense', level: 50 }, { at: at(1, 9), level: 'x' }]; check(A.AthleteState.stress().status === 'unknown', 'B8: old or broken records → unknown');
+    c.athleteStressRecords = () => { throw new Error('watch'); }; check(A.AthleteState.stress().status === 'unknown', 'B8: a failing watch link → unknown, no crash');
+    c.athleteStressRecords = mk([61, 66, 57]); c.settings.recNoStress = true; check(A.AthleteState.stress().reason === 'opted_out', 'B8: switched off on this phone → not read');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
