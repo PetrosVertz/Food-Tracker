@@ -74,7 +74,7 @@ const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
       await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForTimeout(80);
       const t = await p.evaluate(() => [WHEEL.cx, WHEEL.cy - 115 * WHEEL.k]);
       for(let s = 1; s <= 8; s++) await p.mouse.move(r[0] + (t[0] - r[0]) * s / 8, r[1] + (t[1] - r[1]) * s / 8);
-      if(!(await p.evaluate(() => WHEEL && WHEEL.hot === 'uni'))) throw new Error('L | R slice not lit under the finger');
+      await p.waitForFunction(() => WHEEL && WHEEL.hot === 'uni', null, { timeout: 3000 }).catch(() => { throw new Error('L | R slice not lit under the finger'); });   // the wheel follows on the next frame
       await p.mouse.up(); await p.waitForTimeout(300); };
     const a = await add('dbcurl'), b = await add('pushdown');
     const a0 = await uniOf(a), b0 = await uniOf(b);
