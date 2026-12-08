@@ -1171,7 +1171,9 @@ async function logQAnswer(txt, ch, how){
   if(!fix){ const det = mealDetect(txt); if(det.dish){ const r = await mealSend(txt, ch, det, ai); if(r === true) return; if(r && (r.err || r.spent)){ if(r.err) err = r.err; ai = false; } } }
   // 6. the one AI call: what the message is, the reply, and the foods with an estimate each
   if(ai){
-    try{ const r = await ch.ask(logQPrompt(txt, ch, fix, ed), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {}, intent = String(r.intent || 'log');
+    try{ const r = await ch.ask(logQPrompt(txt, ch, fix, ed), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {};
+      // Coaches 3.0 A3: a plain-text answer (no JSON) is a reply; it is a log only when the message itself has amounts (the phone then reads the foods)
+      const intent = String(r.intent || (Array.isArray(r.items) && r.items.length ? 'log' : r.prose ? (FoodCoach.hasAmount(txt) ? 'log' : 'chat') : 'log'));
       reply = logQReply(r.reply);
       if(ed && intent === 'edit'){ logEditAI(r, ed, edDay, ch, reply, txt); return; }
       if(intent === 'suggest'){ await logQSuggest(ch, reply, Array.isArray(r.meals) && r.meals.length ? r.meals : null); return; }   // the ideas come in the same answer

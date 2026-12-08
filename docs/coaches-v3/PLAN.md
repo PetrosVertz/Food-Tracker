@@ -24,7 +24,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 - [x] **A2 · AI first, word-rules as backup.** When the AI is available, the message goes to the AI with the whole conversation;
       the phone rules run only offline / without a key, or as a fast path for exact, unambiguous cases (a number change on the list on
       screen). The phone reader may still pre-read numbers and foods and hand them to the AI as hints, never decide alone.
-- [ ] **A3 · Forgiving answers.** If the model's answer is not in the exact form, salvage what is usable (the text reply at least)
+- [x] **A3 · Forgiving answers.** If the model's answer is not in the exact form, salvage what is usable (the text reply at least)
       instead of an error; one quiet second try only when nothing is usable.
 - [ ] **A4 · Conversation memory.** The last messages AND what each card was (foods on it, exercise it named, what was applied) go
       into the prompt, so "that", "the second one", "no, the other" resolve. Test set: follow-up questions in `tools/coach-eval.js`.
@@ -140,6 +140,11 @@ answer what was asked.
   card, its "which one?" buttons and "that number is not possible" answers). When the AI then fails, the phone's reading is used after
   all (Food Coach edits, Gym Coach instructions); otherwise A1's Repeat. Tests: gym-coach-test (+4), coach-actions-e2e (+2, 1 updated),
   food-coach-e2e (+1).
+
+- A3 done (2026-12-08). An AI answer in a slightly wrong form is no longer an error: JSON after other text, extra commas, and an
+  answer cut off half way keep their usable part (a half-written name or number is dropped, a half-written reply is kept with "…"). A
+  coach answer in plain words (no JSON) is shown as the reply; the Food Coach still reads foods from the message itself when it has
+  amounts. No extra request. Tests: check.js AI provider (+6), food-coach-e2e (+2).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

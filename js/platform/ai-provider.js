@@ -27,11 +27,45 @@ function aiError(kind, message, extra){
   return Object.assign(new Error(message), { kind, retryable: !!(AIKinds[kind] || {}).retry }, kind === 'cancelled' ? { cancelled: true } : null, extra);
 }
 
-// the answer text → an object (plain JSON, JSON in a ```fence, or JSON inside other text); null when there is none
+// the answer text → an object (plain JSON, JSON in a ```fence, or JSON inside other text); null when there is none.
+// Coaches 3.0 A3 (forgiving answers): also a fence in the middle of the text, trailing commas, and an answer cut off half way (the open
+// string, lists and objects are closed, an unfinished last field is dropped) — what is usable is kept instead of becoming an error.
 function aiParseJSON(txt){
-  try{ return JSON.parse(String(txt).replace(/^\s*```(json)?|```\s*$/g, '').trim()); }catch(e){}
-  try{ const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if(a !== -1 && b > a) return JSON.parse(txt.slice(a, b + 1)); }catch(e){}
+  txt = String(txt == null ? '' : txt);
+  try{ return JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g, '').trim()); }catch(e){}
+  const f = txt.match(/```(?:json)?\s*([\s\S]*?)```/); if(f) try{ return JSON.parse(f[1].trim()); }catch(e){}
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  if(a !== -1 && b > a){ const s = txt.slice(a, b + 1); try{ return JSON.parse(s); }catch(e){}
+    try{ return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); }catch(e){} }
+  return a !== -1 ? aiCloseJSON(txt.slice(a)) : null;
+}
+// an answer cut off half way: close what is open, dropping an unfinished last field; null when nothing usable is left
+function aiCloseJSON(s){
+  let cut = s.length;
+  for(let n = 0; n < 60 && cut > 1; n++){
+    const part = s.slice(0, cut), st = []; let q = false, esc = false;
+    for(const ch of part){
+      if(q){ if(esc) esc = false; else if(ch === '\\') esc = true; else if(ch === '"') q = false; continue; }
+      if(ch === '"') q = true; else if(ch === '{') st.push('}'); else if(ch === '[') st.push(']'); else if(ch === '}' || ch === ']') st.pop(); }
+    // a number or word cut off at the very end (120 cut to 12) could be wrong: dropped too
+    if(!n && !q && /[\w.\-]$/.test(part.trimEnd())){ const k = Math.max(part.lastIndexOf(','), part.lastIndexOf('{'), part.lastIndexOf('[')); if(k <= 0) break; cut = k; continue; }
+    // a value cut off inside its text is dropped (a half name would be wrong data) — except the coach's reply, kept with "…"
+    if(q && !/"reply"\s*:\s*"(?:[^"\\]|\\.)*$/.test(part)){ const k = Math.max(part.lastIndexOf(',', cut - 1), part.lastIndexOf('{', cut - 1), part.lastIndexOf('[', cut - 1)); if(k <= 0) break; cut = k; continue; }
+    const body = (part + (q ? '…"' : '')).replace(/[,:\s]+$/, '').replace(/,\s*([}\]])/g, '$1');
+    try{ const o = JSON.parse(body + st.reverse().join('')); if(o && typeof o === 'object') return o; }catch(e){}
+    const k = Math.max(part.lastIndexOf(',', cut - 2), part.lastIndexOf('{', cut - 2), part.lastIndexOf('[', cut - 2)); if(k <= 0) break;
+    cut = k; }   // back to before the last comma / opening: the unfinished field (or empty object) goes
   return null;
+}
+// Coaches 3.0 A3: a coach answer that is plain text instead of JSON is still an answer: { reply } from the "reply" field of broken JSON,
+// or the text itself; null when there are no words in it
+function aiProse(txt){
+  let s = String(txt == null ? '' : txt).replace(/```(?:json)?/g, '').trim();
+  const m = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/);
+  if(m){ try{ s = JSON.parse('"' + m[1] + '"'); }catch(e){ s = m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'); } }
+  else if(/^[\[{]/.test(s)) return null;
+  s = s.trim().slice(0, 2000);
+  return /\p{L}{2}/u.test(s) ? s : null;
 }
 
 const GeminiProvider = (() => {
@@ -289,7 +323,9 @@ const AIProvider = (() => {
           try{
             const g = await p.generate({ ...req, timeoutMs: Math.max(1000, Math.min(perTry, left())) }, models[i], outer); a.usage = g.usage || null;
             let json = null;
-            if(req.json !== false){ json = aiParseJSON(g.text); if(json == null){ a.valid = false; throw aiError('bad_output', 'unreadable answer'); } a.valid = true; }
+            if(req.json !== false){ json = aiParseJSON(g.text);
+              if(json == null && req.prose){ const p = aiProse(g.text); if(p) json = { reply: p, prose: true }; }   // A3: a coach's plain-text answer is kept
+              if(json == null){ a.valid = false; throw aiError('bad_output', 'unreadable answer'); } a.valid = true; }
             a.ms = Date.now() - a.t0; a.ok = true; trace.tries.push(a);
             const res = { text: g.text, json, usage: g.usage || null, model: models[i], provider: p.id, ms: Date.now() - t0, tries: trace.tries.length };
             done(res); return res;
