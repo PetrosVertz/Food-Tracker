@@ -91,7 +91,7 @@ answer what was asked.
       protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
 - [x] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
 - [x] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
-- [ ] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
+- [x] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
 - [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
       progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
       from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
@@ -277,6 +277,13 @@ answer what was asked.
   for a plan change; "what you said in this chat" for a style, soreness, goal weight or allergy; plus one line naming what the coach
   looked up for that answer (`AthleteActions.basis()`). It stays open while the card redraws. Nothing is saved.
   Tests: athlete-test (+6), soreness-e2e (+2, real browser).
+
+- C5 done (2026-12-08). The schedule now knows what kind of session today and tomorrow are (legs / upper / full, and the saved
+  workout's name). A new context part `dayplan`, right after Now, gives both coaches the SAME "Shared day plan" line, built by plain
+  rules: training today → carbs before, protein after; trained today → protein and carbs in the next meal, no extra hard session;
+  tomorrow a big leg / full-body day → more carbs at dinner tonight, and today easy on the legs (unless today is legs too); tomorrow
+  rest → no carb loading. A small budget drops the part whole. New Food Coach check-in `carbtmr`: from 15:00, a leg / full-body day
+  tomorrow and under 60% of today's carbs so far → one line about dinner (+ a question chip). Tests: athlete-test (+7).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

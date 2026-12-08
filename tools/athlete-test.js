@@ -767,6 +767,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(A.AthleteActions.basis('deleteFood', { day: TODAY, entry: 'e1' })[0] === 'whyDiary' && A.AthleteActions.basis('setStyle', {})[0] === 'whySaid', 'C4: a diary change shows the diary line; a style change: "what you said"');
     check(A.AthleteActions.basis('setTargets', {}, ['hack', 'recoveryFull', 'recoveryWhatIf']).filter(l => l === 'whyLooked').length === 1 && !A.AthleteActions.basis('nope', {}, []).length, 'C4: unknown tools and actions add nothing; RECOVERY+ named once');
   }
+  // Coaches 3.0 C5: one plan for the day shared by both coaches (tomorrow is leg day → more carbs tonight; the Gym Coach keeps today easy on the legs)
+  {
+    const A = boot(), { c } = A, C = A.AthleteCheckins, TM = addDays(TODAY, 1), at = h => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(h, 0, 0, 0); return d; };
+    c.tpls = [{ id: 'tL', name: 'Leg Day', type: 'legs', exercises: [] }]; c.days[TODAY] = { type: 'rest' }; c.days[TM] = { type: 'gym', work: 'legs', tpl: 'tL' }; A.AthleteState._clear();
+    const tm = A.AthleteState.get('schedule').tomorrow; check(tm.work === 'legs' && tm.name === 'Leg Day', 'C5: the schedule knows tomorrow is Leg Day (legs)');
+    const f = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text, g = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text, line = x => (x.match(/Shared day plan[^\n]*/) || [''])[0];
+    check(/Tomorrow: gym \(Leg Day, legs\)/.test(f) && /tomorrow is a big leg day: a dinner with more carbs tonight helps; keep today easy on the legs/.test(line(f)), `C5: the day plan says it (${line(f).slice(0, 120)})`);
+    check(line(f) && line(f) === line(g), 'C5: … the same line for both coaches');
+    c.dayLog[TODAY] = [entry('a', 'Chicken', 400, 150)]; c.dayLog[TODAY][0].c = 20;
+    check(!(C.next('food', at(12)) || { key: '' }).key.startsWith('carbtmr'), 'C5: no dinner line before the afternoon');
+    const k = C.next('food', at(17)); check(k && k.key === 'carbtmr:' + TODAY && k.text === 'ciCarbLegs' && k.ask === 'ciCarbAsk', `C5: in the evening, few carbs so far → one line about dinner (${k && k.key})`);
+    c.dayLog[TODAY][0].c = 250; check(!(C.next('food', at(17)) || { key: '' }).key.startsWith('carbtmr'), 'C5: enough carbs already → nothing');
+    c.days[TM] = { type: 'rest' }; A.AthleteState._clear(); A.AthleteContext._clear();
+    check(/tomorrow is a rest day: no need to load up on carbs tonight/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text) && !(C.next('food', at(17)) || { key: '' }).key.startsWith('carbtmr'), 'C5: tomorrow rest → no carb loading, no dinner line');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

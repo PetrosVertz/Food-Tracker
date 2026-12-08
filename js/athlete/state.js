@@ -211,17 +211,19 @@ const AthleteState = (() => {
 
     // the schedule, with conflicts settled by priority: a finished workout today (measured) wins over the plan (reported), which wins
     // over a guess from last week (inferred). A workout running now wins over both.
-    schedule: { deps: ['days', 'gymPlan', 'sessions', 'active'], day: true, fn(){
+    schedule: { deps: ['days', 'gymPlan', 'tpls', 'sessions', 'active'], day: true, fn(){
       const d = today(), di = g('dayInfo') ? g('dayInfo')(d) : null, tm = g('dayInfo') ? g('dayInfo')(addD(d, 1)) : null;
       const done = (g('sessions') || []).filter(s => s && s.date === d).sort((a, b) => String(a.start).localeCompare(String(b.start))), act = g('active');
-      const plan = di ? { type: di.type || 'rest', kind: di.guessed ? 'inferred' : 'reported', src: di.guessed ? 'gymPlan' : 'days' } : null;
+      // Coaches 3.0 C5: what kind of session (legs / upper / full …) and the saved workout's name, for the shared day plan
+      const wk = x => x && x.type === 'gym' ? { work: x.work || null, name: (x.tpl && ((g('tpls') || []).find(t => t && t.id === x.tpl) || {}).name) || null } : {};
+      const plan = di ? { type: di.type || 'rest', kind: di.guessed ? 'inferred' : 'reported', src: di.guessed ? 'gymPlan' : 'days', ...wk(di) } : null;
       let status = plan ? (plan.type === 'gym' ? 'planned_gym' : 'rest') : 'unknown', note = null;
       if(done.length){ if(plan && plan.type !== 'gym') note = 'plan_said_rest'; status = 'trained'; }
       if(act && act.exercises){ status = 'training_now'; }
       return { date: d, status, note, plan,
         trained: done.map(s => ({ id: s.id, name: s.name || s.type || null, type: s.type || null, mins: num(s.mins), endedAt: s.end || null, kind: 'measured', src: 'sessions' })),
         live: act && act.exercises ? { name: act.name || act.type || null, exercises: act.exercises.length, startedAt: act.start || null, kind: 'measured', src: 'active' } : null,
-        tomorrow: tm ? { type: tm.type || 'rest', kind: tm.guessed ? 'inferred' : 'reported' } : null }; } },
+        tomorrow: tm ? { type: tm.type || 'rest', kind: tm.guessed ? 'inferred' : 'reported', ...wk(tm) } : null }; } },
 
     training: { deps: ['sessions', 'active', 'gymPlan', 'streak'], day: true, fn(){
       const list = (g('sessions') || []).filter(s => s && s.date).slice().sort((a, b) => String(b.start || b.date).localeCompare(String(a.start || a.date)));

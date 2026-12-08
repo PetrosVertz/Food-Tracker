@@ -1688,6 +1688,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   whyTMeals: ['your saved meals', 'τα αποθηκευμένα γεύματα'], whyTFoods: ['your foods', 'τα φαγητά σου'], whyTWeeks: ['your last few weeks', 'τις τελευταίες εβδομάδες σου'],
   whyTFlags: ['your problem marks', 'τα σημάδια προβλημάτων'], whyTMem: ['what you told the coaches', 'όσα είπες στους προπονητές'], whyTChats: ['earlier chats', 'παλιότερες συζητήσεις'],
   whyTRec: ['RECOVERY+', 'RECOVERY+'],
+  // Coaches 3.0 C5: the shared day plan (tomorrow is leg day → more carbs tonight)
+  ciCarbLegs: ['Leg day tomorrow{n}. A dinner with more carbs tonight (rice, pasta, potatoes) helps you train well.', 'Αύριο έχεις πόδια{n}. Ένα βραδινό με περισσότερους υδατάνθρακες απόψε (ρύζι, ζυμαρικά, πατάτες) θα σε βοηθήσει να προπονηθείς καλά.'],
+  ciCarbFull: ['Full-body workout tomorrow{n}. A dinner with more carbs tonight (rice, pasta, potatoes) helps you train well.', 'Αύριο έχεις προπόνηση όλου του σώματος{n}. Ένα βραδινό με περισσότερους υδατάνθρακες απόψε (ρύζι, ζυμαρικά, πατάτες) θα σε βοηθήσει να προπονηθείς καλά.'],
+  ciCarbAsk: ['What should I eat tonight before tomorrow\'s workout?', 'Τι να φάω απόψε πριν από την αυριανή προπόνηση;'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],
