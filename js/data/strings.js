@@ -1638,6 +1638,14 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkGreek: ['You often eat Greek dishes: {x}', 'Τρως συχνά ελληνικά φαγητά: {x}'], thkGreekSub: ['Meal ideas lean that way.', 'Οι ιδέες για γεύματα πάνε προς τα εκεί.'],
   thkCookOwn: ['You often cook your own saved meals', 'Μαγειρεύεις συχνά τα δικά σου αποθηκευμένα γεύματα'], thkCookQuick: ['You mostly eat quick, ready foods', 'Τρως κυρίως γρήγορα, έτοιμα φαγητά'],
   thkCookSub: ['From your diary. Meal ideas fit how you cook.', 'Από το ημερολόγιό σου. Οι ιδέες για γεύματα ταιριάζουν με το πώς μαγειρεύεις.'],
+  // Coaches 3.0 C13: strength goals stated in a chat, with an honest timeline
+  actSGoal: ['Strength Goal: {n} {w}', 'Στόχος Δύναμης: {n} {w}'], actSGoalOff: ['Remove Strength Goal: {n}', 'Αφαίρεση Στόχου Δύναμης: {n}'],
+  thkSGoal: ['{n} {w}: about {d} at your current pace', '{n} {w}: περίπου {d} με τον τωρινό σου ρυθμό'],
+  thkSGoalLate: ['{n} {w}: about {d} at your current pace, later than you wanted', '{n} {w}: περίπου {d} με τον τωρινό σου ρυθμό, αργότερα απ\' ό,τι ήθελες'],
+  thkSGoalDone: ['{n} {w}: you are already there', '{n} {w}: το έχεις ήδη πετύχει'], thkSGoalFar: ['{n} {w}: more than 2 years away at your current pace', '{n} {w}: πάνω από 2 χρόνια μακριά με τον τωρινό σου ρυθμό'],
+  thkSGoalFlat: ['{n} {w}: no progress in the last 12 weeks, so no date yet', '{n} {w}: καμία πρόοδος τις τελευταίες 12 εβδομάδες, οπότε ακόμα καμία ημερομηνία'],
+  thkSGoalWait: ['{n} {w}: a few more sessions and there will be a date', '{n} {w}: λίγες προπονήσεις ακόμα και θα υπάρχει ημερομηνία'],
+  thkSGoalSub: ['The goal you told the Gym Coach. Progress usually slows near a goal.', 'Ο στόχος που είπες στον Gym Coach. Η πρόοδος συνήθως επιβραδύνεται κοντά στον στόχο.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
   tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],

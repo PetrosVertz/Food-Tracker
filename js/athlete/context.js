@@ -37,6 +37,15 @@ const AthleteContext = (() => {
     if(big) out.push(`tomorrow is a big ${tm.work === 'legs' ? 'leg' : 'full-body'} day${tm.kind === 'inferred' ? ' (if they train as usual)' : ''}: a dinner with more carbs tonight helps${legsToday ? '' : '; keep today easy on the legs'}`);
     else if(tm && tm.type === 'rest' && s.status !== 'planned_gym') out.push('tomorrow is a rest day: no need to load up on carbs tonight');
     return out.length ? ` Shared day plan (both coaches follow it, so food and training advice agree; mention it only when it fits what they ask): ${out.join('; ')}.` : ''; }
+  // Coaches 3.0 C13: strength goals they stated in a chat, with an honest timeline at their current pace (never a promise)
+  function strengthLine(){ let L = []; try{ L = AthleteState.strengthGoals ? AthleteState.strengthGoals() : []; }catch(e){} if(!L.length) return '';
+    const nm = id => { try{ return typeof exName === 'function' ? exName(id) || id : id; }catch(e){ return id; } };
+    return ' Strength goals (they said them in a chat): ' + L.map(gl => { let e = null; try{ e = AthleteState.strengthEta(gl); }catch(x){} if(!e) return '';
+      const what = `${nm(gl.exId)} ${e.kg} kg${e.reps > 1 ? ` × ${e.reps}` : ''}${e.by ? ` by ${e.by}` : ''}`;
+      const now = e.cur != null ? `; now ~${e.cur} kg estimated 1RM (goal ~${e.target})` : '';
+      const st = { reached: 'already reached', on: `about ${e.eta} at the current +${e.perWeek} kg a week${e.by ? ' (on track)' : ''}`, behind: `about ${e.eta} at the current +${e.perWeek} kg a week, after the date they want`,
+        far: 'more than 2 years away at the current pace', flat: 'no gain in the last 12 weeks, so no date at this pace', unknown: 'not enough recent sessions for a timeline' }[e.status];
+      return `${what}${now}: ${st}`; }).filter(Boolean).join('; ') + '. Be honest about the timeline: progress usually slows near a goal; never promise a date.'; }
   // Coaches 3.0 C7: the phase (bulk / cut / recomp) with its start and the one before it — background for the coaches, never announced
   function phaseLine(){ let ph = []; try{ ph = typeof AthleteTimeline !== 'undefined' ? AthleteTimeline.phases() : []; }catch(e){} const c = ph[0]; if(!c || c.to) return '';
     const p = ph[1]; return ` Phase (background; bring it up only when it helps): ${c.goal} ${c.known ? 'since' : 'at least since'} ${c.from} (${c.weeks} weeks)${p ? `; before that ${p.goal} for ${p.weeks} weeks` : ''}.`; }
@@ -63,7 +72,7 @@ const AthleteContext = (() => {
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
       let mt = null; try{ mt = AthleteState.maintenance && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2 (not when the user said it is not right, B4)
       return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
-        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : '') + goalLine() + phaseLine(); },
+        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : '') + goalLine() + phaseLine() + strengthLine(); },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
       const tr = (b.trendKg && b.weightKg && Math.abs(b.trendKg - b.weightKg) >= .1 ? `, trend weight ${fmt1(b.trendKg)} kg (smoothed; use it for decisions: day-to-day swings of 1-2 kg are mostly water and food)` : '')

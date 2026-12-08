@@ -872,6 +872,29 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const B = boot(); for(let i = 1; i <= 5; i++) B.c.dayLog[addDays(TODAY, -i)] = [entry('x' + i, 'Souvlaki', 500, 30)];
     check(B.AthleteState.foodPrefs() === null, 'C12: under 10 logged days → nothing yet');
   }
+  // Coaches 3.0 C13: a strength goal only when stated in a chat (an Apply card), then an honest timeline from their own sessions
+  {
+    const A = boot(), { c } = A, X = A.AthleteActions, ch = { update(cd, o){ Object.assign(cd, o); } };
+    c.saveProfile = () => A.Store.save('profile', c.profile); c.renderAll = () => {}; c.e1rm = (w, r) => w * (1 + r / 30);
+    c.exByName = n => /bench/i.test(n) ? { id: 'bench', en: 'Bench press' } : null; c.exName = id => ({ bench: 'Bench press' })[id] || id;
+    const bs = (id, d, w) => ({ id, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: [{ w, r: 5, done: true }] }] });
+    [[56, 80], [42, 82], [28, 84], [14, 86], [3, 88]].forEach(([d, w], i) => c.sessions.push(bs('sb' + i, d, w)));
+    check(X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Moon press', kg: 100 } }, { id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 9000 } }], 'gym').refused === 2, 'C13: an unknown exercise or an odd weight is refused');
+    const r = X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 100, by: addDays(TODAY, 300) } }], 'gym'), cd = r.cards[0];
+    check(cd && cd.title === 'actSGoal' && !c.profile.strengthGoals, 'C13: shown as a card; nothing saved before Apply');
+    cd.actions[1].run(cd, ch); const sg = c.profile.strengthGoals; check(sg && sg.length === 1 && sg[0].exId === 'bench' && sg[0].kg === 100 && sg[0].by === addDays(TODAY, 300), 'C13: Apply saves it in the profile');
+    const e = A.AthleteState.strengthEta(sg[0]); check(e.status === 'on' && e.cur > 100 && e.cur < 103 && e.perWeek > .5 && e.perWeek < 1.5 && e.eta <= addDays(TODAY, 300), `C13: an honest timeline from the sessions (${JSON.stringify(e)})`);
+    const t = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Strength goals \(they said them in a chat\): Bench press 100 kg by [\d-]+; now ~[\d.]+ kg estimated 1RM \(goal ~103\.3\): about [\d-]+ at the current \+[\d.]+ kg a week \(on track\)\. Be honest about the timeline/.test(t), 'C13: the coaches know it, with the honest line');
+    check(A.CoachThinks.lines().some(x => x.key === 'sgoal' && x.text === 'thkSGoal') && A.AthleteTimeline.list({ kinds: ['strengthGoal'] }).length === 1, 'C13: About You and the timeline show it');
+    cd.undo(); check(!c.profile.strengthGoals, 'C13: Undo removes it');
+    c.profile.strengthGoals = [{ exId: 'bench', kg: 80, reps: 1, at: TODAY }]; check(A.AthleteState.strengthEta(c.profile.strengthGoals[0]).status === 'reached', 'C13: already there → reached');
+    c.sessions.splice(0, c.sessions.length, ...[[56, 80], [42, 80], [28, 80], [3, 80]].map(([d, w], i) => bs('f' + i, d, w)));
+    check(A.AthleteState.strengthEta({ exId: 'bench', kg: 100 }).status === 'flat', 'C13: no gain in 12 weeks → no date (flat)');
+    c.sessions.splice(0, c.sessions.length, bs('u', 3, 80)); check(A.AthleteState.strengthEta({ exId: 'bench', kg: 100 }).status === 'unknown', 'C13: one session → not enough for a date');
+    const off = X.propose([{ id: 'setStrengthGoal', args: { exercise: 'Bench press', kg: 0 } }], 'gym').cards[0]; off.actions[1].run(off, ch);
+    check(off.title === 'actSGoalOff' && !c.profile.strengthGoals, 'C13: kg 0 removes it (when they ask)');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

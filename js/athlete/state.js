@@ -128,6 +128,26 @@ const AthleteState = (() => {
     const greek = grDays.size >= 3 && grDays.size >= ds.length * .1 ? Object.entries(gr).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n) : [];
     const cook = mealDays >= ds.length * .3 ? 'own' : items && singles / items >= .9 && mealDays === 0 ? 'quick' : null;
     return { days: ds.length, greek, greekDays: grDays.size, cook }; }
+  // Coaches 3.0 C13: strength goals, only the ones the user stated in a coach chat (saved by the setStrengthGoal Apply card in
+  // profile.strengthGoals: [{ exId, kg, reps, by?, at }], at most 3). strengthEta(goal): an honest timeline from their own sessions —
+  // best estimated 1RM per session of the last 12 weeks (3+ sessions over 2+ weeks), the pace = the least-squares slope per week, now =
+  // the best of the last 3 weeks (else the last session). reached · on (by the date) · behind · far (> 2 years) · flat (no gain) ·
+  // unknown (not enough sessions). Damaged entries are ignored.
+  function strengthGoals(){ const L = (g('profile') || {}).strengthGoals; return Array.isArray(L) ? L.filter(x => x && typeof x === 'object' && typeof x.exId === 'string' && +x.kg > 0 && +x.kg <= 500).slice(0, 3) : []; }
+  function strengthEta(goal, now){ const e1 = g('e1rm'); if(!goal || !e1) return null; const td = today(), D = 864e5, main = g('isMainSet') || (z => z.type !== 'W');
+    const target = Math.round(e1(+goal.kg, Math.max(1, +goal.reps || 1), goal.exId) * 10) / 10, from = addD(td, -84), pts = [];
+    (g('sessions') || []).filter(s => s && s.date && s.date >= from && s.date <= td).forEach(s => { let b = 0;
+      (s.exercises || []).forEach(x => { if(x && x.exId === goal.exId) (x.sets || []).forEach(z => { if(z && z.done && main(z) && +z.w > 0 && +z.r >= 1 && +z.r <= 12) b = Math.max(b, e1(+z.w, +z.r, x.exId)); }); });
+      if(b > 0) pts.push({ t: (new Date(s.date + 'T12:00:00') - new Date(td + 'T12:00:00')) / D, b }); });
+    const base = { exId: goal.exId, kg: +goal.kg, reps: +goal.reps || 1, by: goal.by || null, target };
+    if(pts.length < 3 || pts[pts.length - 1].t - pts[0].t < 14) return { ...base, status: 'unknown', cur: pts.length ? Math.round(Math.max(...pts.map(p => p.b)) * 10) / 10 : null };
+    pts.sort((a, b) => a.t - b.t); const rec = pts.filter(p => p.t >= -21), cur = Math.round((rec.length ? Math.max(...rec.map(p => p.b)) : pts[pts.length - 1].b) * 10) / 10;
+    const mt = pts.reduce((a, p) => a + p.t, 0) / pts.length, mb = pts.reduce((a, p) => a + p.b, 0) / pts.length;
+    const slope = pts.reduce((a, p) => a + (p.t - mt) * (p.b - mb), 0) / (pts.reduce((a, p) => a + (p.t - mt) ** 2, 0) || 1) * 7, perWeek = Math.round(slope * 10) / 10;
+    if(cur >= target) return { ...base, status: 'reached', cur, perWeek };
+    if(slope < .1) return { ...base, status: 'flat', cur, perWeek };
+    const weeks = Math.ceil((target - cur) / slope), eta = addD(td, weeks * 7);
+    return { ...base, status: weeks > 104 ? 'far' : goal.by ? (eta <= goal.by ? 'on' : 'behind') : 'on', cur, perWeek, weeks, eta }; }
   function goalWeight(){ const gw = (g('profile') || {}).goalWeight, kg = gw && typeof gw === 'object' ? num(gw.kg) : null;
     return kg != null && kg >= 30 && kg <= 300 ? { kg: Math.round(kg * 10) / 10, at: typeof gw.at === 'string' ? gw.at.slice(0, 10) : null } : null; }
   function goalEta(kg){ const gw = kg != null ? (num(kg) >= 30 && num(kg) <= 300 ? { kg: Math.round(num(kg) * 10) / 10, at: null } : null) : goalWeight(); if(!gw) return null;
@@ -358,5 +378,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, foodPrefs, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, foodPrefs, strengthGoals, strengthEta, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

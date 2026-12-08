@@ -460,6 +460,26 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(mk({ kg: 'x' }) === null && mk({ kg: 900 }) === null && mk(null) === null, 'goal weight: a damaged or missing one is ignored');
 }
 
+// Coaches 3.0 C13: profile.strengthGoals ([{ exId, kg, reps, by?, at }], at most 3: goals the user stated in a coach chat, saved from an
+// Apply card) ride in the profile: in backups, an old backup without them imports and keeps yours; AthleteState reads them, ignores damaged ones
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', strengthGoals: [{ exId: 'bench', kg: 100, reps: 1, by: '2027-06-01', at: '2026-12-08' }] };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.strengthGoals[0].kg === 100, 'strength goals: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.strengthGoals[0].exId === 'bench', 'strength goals: a backup fills a phone that has none');
+  check(B.plan({ ...base, profile: pf }, { foods: [], profile: { sex: 'm' } }).next.profile.strengthGoals[0].kg === 100, 'strength goals: an old backup without them imports and keeps yours');
+  const src = fs.readFileSync(path.join(root, 'js/athlete/state.js'), 'utf8');
+  const mk = sg => { const cx = { profile: { sex: 'm', strengthGoals: sg }, sessions: [], todayKey: () => '2026-12-09', e1rm: (w, r) => w * (1 + r / 30), console, Date, Math, JSON, Object, Array, String, Number, Set, Map, isFinite };
+    vm.createContext(cx); try { vm.runInContext(src + ';this.S = AthleteState;', cx); } catch (e) {} return cx.S && cx.S.strengthGoals ? cx.S.strengthGoals() : undefined; };
+  const ok = mk(pf.strengthGoals); check(Array.isArray(ok) && ok.length === 1 && ok[0].exId === 'bench', 'strength goals: read back');
+  const bad = mk([null, { exId: 5, kg: 100 }, { exId: 'squat', kg: 'x' }, { exId: 'ohp', kg: 9000 }, 'bench']);
+  check(Array.isArray(bad) && bad.length === 0 && Array.isArray(mk('nope')) && mk('nope').length === 0, 'strength goals: damaged entries are ignored');
+}
+
 // Coaches 3.0 C1: a memory note keeps the day it was last followed up (fu: 'YYYY-MM-DD', additive) — in backups like the rest of athleteMem
 {
   const { Store } = boot({ 'ft.schema': '2' });
