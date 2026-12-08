@@ -1624,6 +1624,12 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciAge: ['How old are you? It makes your calorie targets fit you better.', 'Πόσων χρονών είσαι; Έτσι οι στόχοι θερμίδων σου ταιριάζουν καλύτερα.'], ciAgeAsk: ['Does my age change my targets?', 'Αλλάζει η ηλικία μου τους στόχους μου;'],
   ciAgeLbl: ['Age', 'Ηλικία'], ciAgeSkip: ['Skip', 'Παράλειψη'], ciAgeSave: ['Save', 'Αποθήκευση'], ciAgeSkipped: ['Okay, I won\'t ask again', 'Εντάξει, δεν θα ξαναρωτήσω'],
   ciAgeSaved: ['Saved: {n}', 'Αποθηκεύτηκε: {n}'], ciAgeBad: ['Type an age between 13 and 100', 'Γράψε ηλικία από 13 έως 100'],
+  // Coaches 3.0 C10: experience level (What Your Coach Thinks Of You)
+  thkExpB: ['Fairly new to lifting: weights can go up quickly', 'Λίγος καιρός στα βάρη: τα κιλά μπορούν να ανεβαίνουν γρήγορα'],
+  thkExpI: ['Intermediate lifter: steady progress week to week', 'Μεσαίο επίπεδο: σταθερή πρόοδος από εβδομάδα σε εβδομάδα'],
+  thkExpA: ['Advanced lifter: progress is slower and earned', 'Προχωρημένο επίπεδο: η πρόοδος είναι πιο αργή και κερδίζεται'],
+  thkExpSubS: ['From your strength for your body weight. Weight suggestions follow it.', 'Από τη δύναμή σου σε σχέση με το βάρος σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  thkExpSubH: ['From your months of training. Weight suggestions follow it.', 'Από τους μήνες προπόνησής σου. Οι προτάσεις κιλών το ακολουθούν.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
   tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],

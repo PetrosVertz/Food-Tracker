@@ -830,6 +830,24 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const t = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
     check(/Exercises that tire them more than usual \(RECOVERY\+ already counts it in the hours[^\n]*Back squat \(\+12% recovery time\)/.test(t) && !/curl \(/.test(t), 'C9: the coaches know which exercises tire them more (small ones left out)');
   }
+  // Coaches 3.0 C10: experience level from the history (strength for body weight vs the app's standards; months of training)
+  {
+    const mk = (bench, squat) => { const A = boot(), { c } = A; c.profile.sex = 'm'; c.latestWeight = () => 80; c.e1rm = (w, r) => w * (1 + r / 30);
+      c.tierStd = id => ({ bench: { s: { m: [.5, .75, 1.25, 1.75, 2] }, k: 1 }, squat: { s: { m: [.75, 1.25, 1.5, 2.25, 2.75] }, k: 1 } })[id] || null;
+      const st = w => [{ w, r: 1, done: true }]; [20, 10].forEach((d, i) => c.sessions.push({ id: 'x' + i, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: st(bench) }, { exId: 'squat', sets: st(squat) }] }));
+      return A; };
+    const lv = (b, q) => { const A = mk(b, q); return A.AthleteState.experience(); };
+    check(lv(97, 120).level === 'intermediate' && lv(97, 120).basis === 'strength', 'C10: bench and squat at the Intermediate standard → intermediate');
+    check(lv(58, 77).level === 'beginner', 'C10: below Intermediate, a few months → beginner');
+    check(lv(145, 184).level === 'advanced', 'C10: at the Advanced standard → advanced');
+    const U = boot(); U.c.sessions.push(session('u', TODAY)); check(U.AthleteState.experience().level === 'unknown', 'C10: new to the app with no strength numbers → unknown (never "beginner" without numbers)');
+    const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
+    check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
+    const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
+    check(/Experience \(estimated from their strength for their body weight; they may know better\): beginner; weights can go up most sessions/.test(t()), 'C10: the coaches know the level');
+    check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
+    A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
