@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none.
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip', 'greek', 'cook'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal'];
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
@@ -39,6 +39,9 @@ const CoachThinks = (() => {
     if(tw && tw.kgPerWeek != null && tw.weeks >= 2){ const r = Math.round(Math.abs(tw.kgPerWeek) * 10) / 10;
       out.push({ key: 'pace', group: 'body', text: r < .1 ? T_('thkSteady') : T_(tw.kgPerWeek > 0 ? 'thkUp' : 'thkDown', { x: F(r) }), sub: T_('thkPaceSub', { kg: F(tw.kg) }) }); }
     let ge = null; try{ ge = St && St.goalEta ? St.goalEta() : null; }catch(e){} const gt = goalText(ge); if(gt) out.push({ key: 'goal', group: 'body', text: gt.text, sub: T_('thkGoalSub') });   // Coaches 3.0 B6
+    // Coaches 3.0 C13: the strength goals they stated, with the honest timeline (one line each)
+    let sg = []; try{ sg = St && St.strengthGoals ? St.strengthGoals() : []; }catch(e){}
+    sg.forEach(x => { let e = null; try{ e = St.strengthEta(x); }catch(err){} const s = strengthText(e); if(s) out.push({ key: 'sgoal', group: 'gym', text: s, sub: T_('thkSGoalSub') }); });
     const ss = S().filter(s => s.date >= addD(today(), -56) && s.date < today()), first = ss.map(s => s.date).sort()[0];
     if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY / 7) || 1)), days = new Set(ss.map(s => s.date)).size;
       const plan = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0;
@@ -77,6 +80,11 @@ const CoachThinks = (() => {
     const k = { reached: 'thkGoalReached', on: 'thkGoal', fast: 'thkGoalFast', slow: 'thkGoalSlow', away: 'thkGoalAway', flat: 'thkGoalFlat', unknown: 'thkGoalWait' }[e.status];
     return k ? { text: T_(k, { kg: W, d }) } : null; }
 
+  function strengthText(e){ if(!e) return ''; const n = typeof exName === 'function' ? exName(e.exId) : e.exId, w = e.reps > 1 ? `${e.kg} kg × ${e.reps}` : `${e.kg} kg`;
+    const d = e.eta ? new Date(e.eta + 'T12:00:00').toLocaleDateString(loc(), e.weeks <= 8 ? { day: 'numeric', month: 'long' } : { month: 'long', year: 'numeric' }) : '';
+    const k = { reached: 'thkSGoalDone', on: 'thkSGoal', behind: 'thkSGoalLate', far: 'thkSGoalFar', flat: 'thkSGoalFlat', unknown: 'thkSGoalWait' }[e.status];
+    return k ? T_(k, { n, w, d }) : ''; }
+
   // ---- how well the app knows you, 0-100: the basics, weigh-ins, complete food days, workouts, what you told the coaches, chats ----
   function meter(){ const p = P() || {}, St = typeof AthleteState !== 'undefined' ? AthleteState : null; let s = 0;
     s += (p.sex ? 4 : 0) + (+p.height > 0 ? 4 : 0) + (+p.age > 0 ? 4 : 0) + (typeof targets !== 'undefined' && targets && targets.goal ? 3 : 0);   // 15
@@ -105,7 +113,7 @@ const CoachThinks = (() => {
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
-  const NAMES = { greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
+  const NAMES = { sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
   const aiOff = () => { const o = off(); return o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : ''; };
-  return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, keys: () => KEYS.slice() };
+  return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, strengthText, keys: () => KEYS.slice() };
 })();

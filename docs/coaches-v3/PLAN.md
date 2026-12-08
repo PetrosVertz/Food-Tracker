@@ -102,7 +102,7 @@ answer what was asked.
 - [x] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
 - [x] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
 - [x] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
-- [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
+- [x] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
       honest timeline.
 - Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
 
@@ -329,6 +329,14 @@ answer what was asked.
   dish) and how they cook (their saved meals on 30%+ of days = cooks their own; only single ready foods = quick). Context part
   `foodprefs` tells the coaches (and Fill My Macros, which reads the same sheet) to shape meal ideas to fit, never listing them back;
   About You shows both (keys `greek`, `cook`) with Not Right. Tests: athlete-test (+6).
+
+- C13 done (2026-12-08). New Gym Coach action `setStrengthGoal` {exercise, kg, reps, by?}: only when the user states a goal in the
+  chat; an Apply card (Undo; kg 0 removes). Saved additively in `profile.strengthGoals` (max 3; store-test case first: in backups,
+  old backups import, damaged entries ignored). `AthleteState.strengthEta()`: an honest timeline from their own sessions (best
+  estimated 1RM per session of the last 12 weeks, 3+ sessions over 2+ weeks; pace = least-squares slope per week): reached / on /
+  behind / far / flat / unknown. The coaches get one line each ("…about 2027-04 at the current +0.9 kg a week (on track). Be honest
+  about the timeline: progress usually slows near a goal; never promise a date."), About You shows it (key `sgoal`), the timeline
+  has a `strengthGoal` event. Tests: store-test (+5), athlete-test (+11).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

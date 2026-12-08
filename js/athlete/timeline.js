@@ -16,7 +16,7 @@ const AthleteTimeline = (() => {
     injFlags: () => typeof injFlags !== 'undefined' ? injFlags : undefined, todayKey: () => typeof todayKey !== 'undefined' ? todayKey : undefined,
     exName: () => typeof exName !== 'undefined' ? exName : undefined, isMainSet: () => typeof isMainSet !== 'undefined' ? isMainSet : undefined,
   };
-  const DAY = /^\d{4}-\d{2}-\d{2}$/, KINDS = ['workout', 'pr', 'weight', 'targets', 'goal', 'goalWeight', 'injury', 'healed', 'note', 'flag'];
+  const DAY = /^\d{4}-\d{2}-\d{2}$/, KINDS = ['workout', 'pr', 'weight', 'targets', 'goal', 'goalWeight', 'strengthGoal', 'injury', 'healed', 'note', 'flag'];
   const day = ms => new Date(ms).toLocaleDateString('en-CA'), r1 = v => Math.round(v * 10) / 10;
   const today = () => { const f = g('todayKey'); return typeof f === 'function' ? f() : day(Date.now()); };
   const exn = id => { const f = g('exName'); try{ return typeof f === 'function' ? f(id) || id : id; }catch(e){ return id; } };
@@ -41,6 +41,9 @@ const AthleteTimeline = (() => {
       ['gym', 'rest'].forEach(k => { const a = h[k] && +h[k].p, b = nx[k] && +nx[k].p; if(a && b && Math.round(a) !== Math.round(b) && !parts.length) parts.push(`${k} day protein ${Math.round(a)} → ${Math.round(b)} g`); });
       if(parts.length) add(h.before, 'targets', `targets changed: ${parts.join(', ')}`, 'targets');
       if(h.goal && nx.goal && h.goal !== nx.goal) add(h.before, 'goal', `goal changed: ${h.goal} → ${nx.goal}`, 'targets'); });
+    // strength goals they stated (C13)
+    const sg = g('profile') && Array.isArray(g('profile').strengthGoals) ? g('profile').strengthGoals : [];
+    sg.forEach(x => { if(x && x.exId && +x.kg > 0) add(x.at, 'strengthGoal', `strength goal set: ${exn(x.exId)} ${+x.kg} kg${+x.reps > 1 ? ` × ${+x.reps}` : ''}${x.by ? ` by ${x.by}` : ''}`, 'profile'); });
     // the goal weight (B6)
     const p = g('profile'), gw = p && p.goalWeight; if(gw && +gw.kg > 0) add(gw.at, 'goalWeight', `goal weight set: ${r1(+gw.kg)} kg`, 'profile');
     // what they told the coaches: injuries (said, healed) and lasting facts (kind profile); temporary notes are not history

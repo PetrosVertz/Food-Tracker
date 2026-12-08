@@ -78,6 +78,19 @@ const AthleteActions = (() => {
         if(off) delete P2.goalWeight; else P2.goalWeight = { kg, at: typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA') };
         if(g('saveProfile')() === false){ if(was) P2.goalWeight = was; else delete P2.goalWeight; return null; } redraw();
         return () => { if(was) P2.goalWeight = was; else delete P2.goalWeight; g('saveProfile')(); redraw(); }; } }; } },
+    // Coaches 3.0 C13: a strength goal, only when the user states one in this chat ("100 kg bench by summer"); tracked with an honest timeline
+    setStrengthGoal: { coach: 'gym', desc: 'save a strength goal the user states in this chat {exercise: exact library name, kg, reps (default 1), by: "YYYY-MM-DD" (only if they say when)}; only when they say one; {exercise, kg: 0} removes it when they ask', check(a){
+      const P = g('profile'); if(!P || typeof exByName !== 'function') return { error: 'bad' }; const ex = exByName(String(a.exercise || '')); if(!ex) return { error: 'entry' };
+      const L = Array.isArray(P.strengthGoals) ? P.strengthGoals : [], has = L.find(x => x && x.exId === ex.id), off = +a.kg === 0, kg = Math.round(+a.kg * 2) / 2, reps = Math.max(1, Math.min(12, Math.round(+a.reps || 1)));
+      if(off && !has) return { error: 'have' }; if(!off && !(kg > 0 && kg <= 500)) return { error: 'amount' };
+      const td = g('todayKey')(), by = DAY.test(a.by || '') && a.by > td && a.by <= String(+td.slice(0, 4) + 3) + td.slice(4) ? a.by : null;
+      if(!off && has && +has.kg === kg && (+has.reps || 1) === reps && (has.by || null) === by) return { error: 'have' };
+      const n = typeof exName === 'function' ? exName(ex.id) : ex.en, goal = { exId: ex.id, kg, reps, ...(by ? { by } : {}), at: td };
+      let sub = ''; if(!off) try{ sub = typeof CoachThinks !== 'undefined' && CoachThinks.strengthText && typeof AthleteState !== 'undefined' ? CoachThinks.strengthText(AthleteState.strengthEta(goal)) || '' : ''; }catch(e){}
+      return { title: off ? T('actSGoalOff', { n }) : T('actSGoal', { n, w: reps > 1 ? `${kg} kg × ${reps}` : `${kg} kg` }), sub, ref: n, apply(){ const P2 = g('profile'), was = P2.strengthGoals ? JSON.parse(JSON.stringify(P2.strengthGoals)) : undefined;
+        const nx = (Array.isArray(P2.strengthGoals) ? P2.strengthGoals : []).filter(x => x && x.exId !== ex.id); if(!off) nx.push(goal); if(nx.length) P2.strengthGoals = nx.slice(-3); else delete P2.strengthGoals;
+        if(g('saveProfile')() === false){ if(was) P2.strengthGoals = was; else delete P2.strengthGoals; return null; } redraw();
+        return () => { if(was) P2.strengthGoals = was; else delete P2.strengthGoals; g('saveProfile')(); redraw(); }; } }; } },
     setTargets: { coach: 'food', desc: 'new daily targets {gym: {k, p, c, f}, rest: {k, p, c, f}} (kcal, protein, carbs, fat in g; only the day types you change)', check(a){
       const tg = g('targets'); if(!tg) return { error: 'targets' };
       const ok = x => x && [x.k, x.p, x.c, x.f].every(v => isFinite(+v)) && +x.k >= 1000 && +x.k <= 6000 && +x.p >= 30 && +x.p <= 400 && +x.c >= 0 && +x.c <= 900 && +x.f >= 20 && +x.f <= 300;
