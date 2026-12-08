@@ -129,6 +129,7 @@ const Q = [
   const A = boot([]);
   const sheetFood = A.Supervisor.context('food', 'chef'), sheetGym = A.Supervisor.context('gym', 'gym');
   check(['chef', 'gym', 'gymstart', 'gymlive'].every(id => /Use what you know, never announce it[^\n]*according to your profile[^\n]*I've noticed you/.test(A.Supervisor.protocol(id, 0))), 'D1: every coach is told to use what it knows without announcing it');
+  check(['chef', 'gym', 'gymstart', 'gymlive'].every(id => /Sensitive things stay quiet: their body weight, injuries or pain, and their menstrual cycle are never brought up unprompted in casual chat/.test(A.Supervisor.protocol(id, 0))), 'D4: every coach keeps body weight, injuries and the cycle out of casual chat');
   check(ANNOUNCE.test('According to your profile, you eat late.') && ANNOUNCE.test("I've noticed you skip legs.") && ANNOUNCE.test('Σύμφωνα με το προφίλ σου τρως αργά.') && !ANNOUNCE.test('Try a bigger breakfast on gym days.') && !ANNOUNCE.test('Your usual oats work well here.'),
     'D1: the real-mode score marks down an answer that announces the profile');
   check(sheetFood === sheetGym, `shared sheet: Food Coach and Gym Coach get the same fact sheet (${sheetFood.length} letters)`);

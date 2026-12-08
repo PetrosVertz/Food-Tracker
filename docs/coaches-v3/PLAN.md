@@ -112,7 +112,7 @@ answer what was asked.
 - [x] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
       coach may ask once inside the normal chat; at most one such question per day across both coaches.
 - [x] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
-- [ ] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
+- [x] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
       anything shared (Social Hub).
 - [ ] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
 - [ ] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
@@ -353,6 +353,12 @@ answer what was asked.
   personal words found in the message ("my usual shake" = Protein Shake, usually 350 ml; never a word that is just the food's own
   name; longest first, at most 4), so it keeps each as ONE item with exactly that text and the app finds the food. No new saved data.
   Tests: food-coach-test +2.
+- D4 done (2026-12-08). Every coach's instructions now say: body weight, injuries or pain and the menstrual cycle are never brought
+  up unprompted in casual chat (greetings, small talk, jokes, praise, a question about something else); they are used silently where
+  they change the advice and talked about only when the user raises them or asks about them. (D2's question rule already never asks
+  about weight or body.) Social Hub: it already left out body weight (Refinements #8); a new check proves an open injury and the
+  body weight never show there. The planned check-ins about an open injury / a flat weight stay (they are coaching, not small talk).
+  Tests: coach-eval +1, ach-e2e +1.
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
