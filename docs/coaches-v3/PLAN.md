@@ -107,7 +107,7 @@ answer what was asked.
 - Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
 
 ## Part D — background-first ideas the owner approved (messages 9–10), built after Part C
-- [ ] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
+- [x] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
       advice simply fits. A coach-eval case checks it.
 - [ ] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
       coach may ask once inside the normal chat; at most one such question per day across both coaches.
@@ -337,6 +337,11 @@ answer what was asked.
   behind / far / flat / unknown. The coaches get one line each ("…about 2027-04 at the current +0.9 kg a week (on track). Be honest
   about the timeline: progress usually slows near a goal; never promise a date."), About You shows it (key `sgoal`), the timeline
   has a `strengthGoal` event. Tests: store-test (+5), athlete-test (+11).
+
+- D1 done (2026-12-08). Every coach's instructions (Food Coach, Gym Coach, the workout-start and live coaches) now carry one rule:
+  use what you know, never announce it — no "according to your profile / data / history", "based on your logs", "I've noticed
+  you…", "I know you…", no lists of what the app knows; a personal fact only when it answers what was asked. coach-eval: the rule is
+  in every coach prompt, and the real-key score (now out of 6) marks down a reply that announces the profile (English and Greek).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
