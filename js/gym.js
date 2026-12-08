@@ -1761,7 +1761,7 @@ function renderGymHub(fresh){
   // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
   { const rg = ghSetsRange(), tot = ghMuscleSets(rg), any = [...GH_UP, ...GH_LO].some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]), box = $('ghLib');
     const html = ghHead('workouts', 'hubLib') + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`);
-    if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_REC.side)); }
+    if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_LIB.side)); }
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +
@@ -1798,20 +1798,22 @@ function renderGymWeek(){
 }
 // the RECOVERY+ tile switches sides every 9 s: the body slides out to the left and fades; only when it is almost gone does the other side fade in from the right (never one pushing the other).
 // Only while the Gym home shows and the app is visible; Reduce Motion = no automatic switch.
-const GH_REC = { side: 0, tm: 0 };
-function ghRecStop(){ clearTimeout(GH_REC.tm); GH_REC.tm = 0; }
+const GH_REC = { side: 0, tm: 0 }, GH_LIB = { side: 0, tm: 0 };   // GH_LIB = the Workouts spiders (upper / lower): same 9 s rhythm, half a cycle (4.5 s) after the body so the two never move together
+function ghRecStop(){ clearTimeout(GH_REC.tm); GH_REC.tm = 0; clearTimeout(GH_LIB.tm); GH_LIB.tm = 0; }
 function ghRecArm(){ ghRecStop(); if(matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return; GH_REC.tm = setTimeout(ghRecFlip, 9000); }
-function ghRecFlip(){ GH_REC.tm = 0; const box = $('ghRec'); if(!box || document.hidden || box.offsetParent === null || $('gHub').classList.contains('hide')) return;
+// slide one tile's two figures over (state = GH_REC or GH_LIB)
+function ghSlide(box, st){ const figs = box && box.querySelectorAll('.ghfig'); if(!figs || figs.length < 2) return; const old = st.side, dir = old ? -1 : 1, from = figs[old], to = figs[1 - old]; st.side = 1 - old;
+  if(box.classList.contains('offscr')){ from.classList.add('off'); to.classList.remove('off'); return; }   // scrolled out of view: switch without a slide
+  const OUT = 900, IN = 1000, GAP = OUT * .8;   // the new side starts when the old one is ~80 % gone
+  from.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-dir * 60}%,0,0)`, opacity: 0 }], { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { from.classList.add('off'); from.getAnimations().forEach(a => a.cancel()); };
+  to.style.opacity = '0'; to.classList.remove('off');
+  to.animate([{ transform: `translate3d(${dir * 60}%,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: IN, delay: GAP, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => { to.style.opacity = ''; to.getAnimations().forEach(a => a.cancel()); }; }
+const ghShowing = box => box && !document.hidden && box.offsetParent !== null && !$('gHub').classList.contains('hide');
+function ghRecFlip(){ GH_REC.tm = 0; const box = $('ghRec'); if(!ghShowing(box)) return;
   if(box.classList.contains('offscr')){ ghRecArm(); return; }   // scrolled out of view: wait, no slide
-  const old = GH_REC.side, dir = old ? -1 : 1; GH_REC.side = 1 - old;
-  // the RECOVERY+ body and the Workouts spiders slide together (front = upper, back = lower)
-  [$('ghRec'), $('ghLib')].forEach(bx => { const figs = bx && bx.querySelectorAll('.ghfig'); if(!figs || figs.length < 2) return; const from = figs[old], to = figs[1 - old];
-    if(bx.classList.contains('offscr')){ from.classList.add('off'); to.classList.remove('off'); return; }
-    const OUT = 900, IN = 1000, GAP = OUT * .8;   // the new side starts when the old one is ~80 % gone
-    from.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-dir * 60}%,0,0)`, opacity: 0 }], { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { from.classList.add('off'); from.getAnimations().forEach(a => a.cancel()); };
-    to.style.opacity = '0'; to.classList.remove('off');
-    to.animate([{ transform: `translate3d(${dir * 60}%,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: IN, delay: GAP, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => { to.style.opacity = ''; to.getAnimations().forEach(a => a.cancel()); }; });
-  ghRecArm(); }
+  ghSlide(box, GH_REC);
+  ghRecArm(); GH_LIB.tm = setTimeout(ghLibFlip, 4500); }   // (armed after ghRecArm, which clears both timers) the spiders follow half a cycle later
+function ghLibFlip(){ GH_LIB.tm = 0; const box = $('ghLib'); if(ghShowing(box)) ghSlide(box, GH_LIB); }
 document.addEventListener('visibilitychange', () => { if(document.hidden) ghRecStop(); else if($('ghRec') && !$('gHub').classList.contains('hide') && !$('pgGym').classList.contains('hide')) ghRecArm(); });
 
 function renderGym(){

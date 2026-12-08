@@ -117,12 +117,14 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     const side0 = await p.evaluate(() => GH_REC.side); await p.waitForTimeout(9700);
     s = await p.evaluate(() => ({ side: GH_REC.side}));
     must(s.side !== side0, 'RECOVERY+ switches sides after 9 s');
-    await p.evaluate(() => { location.hash = '#gym-prog'; }); await p.waitForTimeout(400); must(await p.evaluate(() => !GH_REC.tm), 'the slide stops when the Gym home is not showing');
+    must(await p.evaluate(() => GH_LIB.side === 0), 'Workouts spiders have not moved yet when the body switches (offset)');
+    await p.waitForTimeout(4600); must(await p.evaluate(() => GH_LIB.side === 1), 'Workouts spiders switch about 4.5 s after the body');
+    await p.evaluate(() => { location.hash = '#gym-prog'; }); await p.waitForTimeout(400); must(await p.evaluate(() => !GH_REC.tm && !GH_LIB.tm), 'the slide stops when the Gym home is not showing');
     await p.evaluate(() => { location.hash = '#gym'; }); await p.waitForTimeout(500);
     await tap(p, '#ghWeek'); await p.waitForTimeout(400); must(await p.evaluate(() => location.hash === '#gym-week'), 'Week Planner tile opens the planner');
     must(!p.errs.length, 'no page errors (Gym Buddy) ' + p.errs.slice(0, 2).join(' | ')); await p.close();
     p = await open(browser, port, { hash: '#gym', reduce: true }); const r0 = await p.evaluate(() => GH_REC.side); await p.waitForTimeout(9600);
-    must(await p.evaluate(s0 => GH_REC.side === s0 && !GH_REC.tm, r0), 'Reduce Motion: no automatic switch'); await p.close();
+    must(await p.evaluate(s0 => GH_REC.side === s0 && !GH_REC.tm && !GH_LIB.tm, r0), 'Reduce Motion: no automatic switch'); await p.close();
     p = await open(browser, port, { hash: '#gym', empty: true });
     must(await p.evaluate(() => /No sets done in this period/.test($('ghLib').innerText) && document.querySelectorAll('#ghWeek .wpd.rest').length === 7), 'Gym, brand-new user: empty states'); await p.close();
     // ---- streak bubble + My Food Log ----
