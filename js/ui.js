@@ -104,36 +104,68 @@ const hIn = v => { if(UN().h !== 'ft') return +v; const m = String(v).match(/(\d
 
 // ---------- Settings › Theme (canvas ThemeMenu.dc.html): Dark / Light / Automatic + nine accent presets on one neutral grey base ----------
 // [id, name, dark accent, dark text-on-accent, light accent, light text-on-accent, light accent-as-text (≥ 4.5:1 on the Light page)]. A device setting (ui.theme), not synced.
+// Special Looks (Petros, 8 Dec 2026): ten more entries carry [7] = their one fixed look ('dark' / 'light', Dark / Light / Automatic don't apply) and [8] = the strings key
+// of their name. They also change the page, card and line colours (theme.css :root[data-look]) and draw their own slow gradient haze behind the pages (#bgfx).
 const THEMES = [
   ['lime', 'Lime', '#c8f53a', '#0f1113', '#8cbb0d', '#0f1113', '#476300'], ['ocean', 'Ocean', '#40d9e6', '#061316', '#087f8c', '#ffffff', '#095f69'],
   ['sunset', 'Sunset', '#ff9150', '#1a0d06', '#ea6a2a', '#1a0d06', '#a3400d'], ['violet', 'Violet', '#b8a1ff', '#120d22', '#7355ea', '#ffffff', '#5a3fd0'],
   ['mono', 'Mono', '#f1f3f5', '#0a0a0b', '#1d1f22', '#f4f4f5', '#1d1f22'], ['red', 'Racing Red', '#ff5454', '#1a0606', '#d42a2a', '#ffffff', '#ad1d1d'],
   ['gold', 'Gold', '#f5c750', '#1a1306', '#c28d08', '#1a1306', '#7b5700'], ['mint', 'Mint', '#5ce8b4', '#04170f', '#14a572', '#04170f', '#096946'],
-  ['pink', 'Soft Pink', '#ff9fc8', '#2a0a18', '#cf3c7f', '#ffffff', '#a3255c'] ];
-const THEME_WARM = ['sunset', 'red', 'gold', 'pink'];   // "Ready" muscles use green in these so they don't look like "Sore"
+  ['pink', 'Soft Pink', '#ff9fc8', '#2a0a18', '#cf3c7f', '#ffffff', '#a3255c'],
+  // Special Looks: [7] fixed look, [8] name key, [9] page colour (phone status bar tint)
+  ['kyoto', 'Kyoto Dusk', '#ff9a52', '#1a0d06', '#ea6a2a', '#1a0d06', '#a3400d', 'dark', 'thKyoto', '#0a1029'],
+  ['moon', 'Moon Haze', '#cfd8e8', '#10141b', '#3b4a63', '#ffffff', '#34425a', 'light', 'thMoon', '#d8dce4'],
+  ['plum', 'Plum Ember', '#5fd0d6', '#061a1c', '#0f7f88', '#ffffff', '#0b5f66', 'dark', 'thPlum', '#1a0a16'],
+  ['horizon', 'Red Horizon', '#ff7f9e', '#2a0a14', '#cf3c64', '#ffffff', '#a3254a', 'dark', 'thHorizon', '#0b0809'],
+  ['shrine', 'Shrine Gate', '#ff6b45', '#1a0806', '#d0401c', '#ffffff', '#a3300f', 'dark', 'thShrine', '#110d1b'],
+  ['lowtide', 'Low Tide', '#7fd6dc', '#06191b', '#0e6f7a', '#ffffff', '#0b5b64', 'light', 'thLowTide', '#dce9e7'],
+  ['kelp', 'Kelp Forest', '#d9cf7c', '#151505', '#8a7f1a', '#ffffff', '#6a6110', 'dark', 'thKelp', '#0a1812'],
+  ['aurora', 'Aurora Field', '#7ee59a', '#05180c', '#1e9a4c', '#ffffff', '#127a3a', 'dark', 'thAurora', '#06110d'],
+  ['lantern', 'Lantern Dusk', '#f5c66e', '#1a1306', '#b8861c', '#1a1306', '#7b5700', 'dark', 'thLantern', '#141626'],
+  ['persimmon', 'Persimmon Haze', '#ff8a5c', '#1a0d06', '#c4471f', '#ffffff', '#862c0c', 'light', 'thPersimmon', '#ece4df'] ];
+const THEME_WARM = ['sunset', 'red', 'gold', 'pink', 'kyoto', 'horizon', 'shrine', 'lantern', 'persimmon'];   // "Ready" muscles use green in these so they don't look like "Sore"
+const themeName = p => p[8] ? t(p[8]) : p[1];
 function themeNow(){ const th = (typeof ui === 'object' && ui && ui.theme) || {}, mode = ['dark', 'light', 'auto'].includes(th.mode) ? th.mode : 'auto', p = THEMES.find(x => x[0] === th.preset) || THEMES[0];
-  return { mode, p, look: mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode }; }
+  return { mode, p, fixed: !!p[7], icons: !p[7] && th.icons !== 'off', look: p[7] || (mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode) }; }
 // 0.7.9.2: the icon on the selected-tab marker uses whichever of the theme's text-on-accent, white or near-black reads best (≥ 4.5:1) on the accent
 const lumHex = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(parseInt(c.slice(1, 3), 16)) + .7152 * f(parseInt(c.slice(3, 5), 16)) + .0722 * f(parseInt(c.slice(5, 7), 16)); };
 const contrastHex = (a, b) => { const x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 function bestOn(acc){ return contrastHex(acc, '#000000') >= contrastHex(acc, '#ffffff') ? '#000000' : '#ffffff'; }   // letters on a coloured button: pure black or pure white, whichever reads better
+// Background behind the pages (#bgfx, one fixed layer under everything, pointer-events none, transform-only motion, paused with the app in the background and
+// with Reduce Motion): the normal themes get faint line icons scattered on a jittered grid that drift a few px over a minute or more (Settings › Theme ›
+// Background Icons, on unless turned off); a Special Look gets its own soft gradient haze + fine grain instead, never the icons.
+const BGFX_IC = ['gym', 'food', 'bowl', 'flame', 'scale', 'capsule', 'workouts', 'trend', 'medal', 'pot', 'bolt', 'star', 'cart', 'progress', 'calendar', 'bag'];
+function bgfxIcons(){ let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [];
+  for(let r = 0; r < 6; r++) for(let c = 0; c < 4; c++){ if(rnd() < .22) continue;
+    const k = BGFX_IC[(r * 4 + c) % BGFX_IC.length], sz = Math.round(26 + rnd() * 18), r0 = Math.round(rnd() * 40 - 20), dir = rnd() < .5 ? -1 : 1;
+    out.push(`<span style="left:${(c * 25 + 3 + rnd() * 16).toFixed(1)}%;top:${(r * 16.6 + 2 + rnd() * 10).toFixed(1)}%;--r0:${r0}deg;--r1:${r0 + dir * Math.round(4 + rnd() * 6)}deg;` +
+      `--dx:${Math.round((rnd() * 2 - 1) * 14)}px;--dy:${Math.round((rnd() * 2 - 1) * 14)}px;animation-duration:${Math.round(60 + rnd() * 40)}s;animation-delay:-${Math.round(rnd() * 60)}s">${svgIcon(k, sz, 1.6)}</span>`); }
+  return out.join(''); }
+function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = document.documentElement;
+  r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'bgfx'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
+  if(el.dataset.k === kind) return; el.dataset.k = kind; el.className = kind === 'icons' ? 'bgicons' : 'bglook';
+  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; }
 function applyTheme(){
-  const { p, look } = themeNow(), L = look === 'light', mono = p[0] === 'mono', r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
-  r.setAttribute('data-theme', look);
+  const { p, look, fixed, icons } = themeNow(), L = look === 'light', mono = p[0] === 'mono', r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
+  r.setAttribute('data-theme', look); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');
   set('--t-accent', L ? p[4] : p[2]); set('--t-on', L ? p[5] : p[3]); set('--t-knob-on', bestOn(L ? p[4] : p[2])); set('--t-accent-ink', L ? p[6] : p[2]);
   set('--t-toast-act', L ? (mono ? '#ffffff' : p[2]) : p[6]);              // toast is near-black in Light (bright accent), near-white in Dark (dark ink)
   set('--t-mp-text', mono ? (L ? '#ffffff' : '#0a0a0b') : p[2]);                 // the main pill keeps the bright accent (on black in Light)
   set('--t-mp-stroke', !L && !mono ? '1.2px #0b0d0f' : '0');
   set('--t-ready', THEME_WARM.includes(p[0]) ? 'var(--t-done)' : 'var(--t-accent)');
-  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', L ? '#e2e3e6' : '#000000');
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', p[9] || (L ? '#e2e3e6' : '#000000'));
+  if(document.body) applyBgfx(fixed ? p[0] : icons ? 'icons' : '');
   pillsAll && pillsAll();
 }
 function drawTheme(){
-  const { mode, p, look } = themeNow(), L = look === 'light';
-  setSeg('#thMode', mode); $('thNote').textContent = t(mode === 'auto' ? 'thAutoNote' : 'thLightNote');
+  const { mode, p, look, fixed, icons } = themeNow(), L = look === 'light';
+  setSeg('#thMode', fixed ? '' : mode); $('thNote').textContent = fixed ? t('thFixedNote', { n: themeName(p) }) : t(mode === 'auto' ? 'thAutoNote' : 'thLightNote');
   setSeg('#thBar', ((typeof ui === 'object' && ui && ui.theme) || {}).bar === 'solid' ? 'solid' : 'clear');   // 0.7.10.7: read at start-up by index.html
-  $('thSw').innerHTML = THEMES.map(x => `<button type="button" data-preset="${x[0]}" class="${x[0] === p[0] ? 'on' : ''}" style="--sw:${L ? x[4] : x[2]}" aria-label="${x[1]}" aria-pressed="${x[0] === p[0]}"><i></i><span>${x[1]}</span></button>`).join('');
-  const v = $('sThemeVal'); if(v) v.textContent = `${t({ dark: 'thDark', light: 'thLight', auto: 'thAuto' }[mode])} · ${p[1]}`;
+  $('thSw').innerHTML = THEMES.filter(x => !x[7]).map(x => `<button type="button" data-preset="${x[0]}" class="${x[0] === p[0] ? 'on' : ''}" style="--sw:${L ? x[4] : x[2]}" aria-label="${x[1]}" aria-pressed="${x[0] === p[0]}"><i></i><span>${x[1]}</span></button>`).join('');
+  $('thLooks').innerHTML = THEMES.filter(x => x[7]).map(x => `<button type="button" data-preset="${x[0]}" class="lk-${x[0]}${x[7] === 'light' ? ' lt' : ''}${x[0] === p[0] ? ' on' : ''}" aria-pressed="${x[0] === p[0]}"><span>${esc(themeName(x))}</span></button>`).join('');
+  document.querySelectorAll('#ovTheme .thic').forEach(e => e.classList.toggle('hide', fixed)); setSeg('#thIcons', icons ? 'on' : 'off');
+  const v = $('sThemeVal'); if(v) v.textContent = fixed ? themeName(p) : `${t({ dark: 'thDark', light: 'thLight', auto: 'thAuto' }[mode])} · ${p[1]}`;
 }
 // ---------- 0.6.9.3: what the app is used for — "mainly gym work" puts Gym Buddy first (nothing is hidden) ----------
 // Petros: Inventory (the old Fridge) and Groceries live in the Food Library, as two pills of its carousel; there is no Kitchen tab.
@@ -153,6 +185,9 @@ function applyTabOrder(){
 const fabBtn = (icon, label) => `<span class="fabic">${svgIcon(icon, 18, 2.4)}</span>${esc(label)}`;   // main button: line icon before the text
 const homeHash = () => '#' + TAB_ROOT[TABS3[0]];
 function setTheme(ch){ ui.theme = { ...(ui.theme || {}), ...ch }; saveUI(); applyTheme(); drawTheme(); if(location.hash.slice(1) === 'gym-rec' && typeof renderRecovery === 'function') renderRecovery(); }
+// Special Looks: picking one remembers the colour theme you had (ui.theme.prev); tapping Dark / Light / Automatic while on one goes back to that colour
+function pickPreset(id){ const { p, fixed } = themeNow(), to = THEMES.find(x => x[0] === id); if(!to) return; setTheme(to[7] && !fixed ? { preset: id, prev: p[0] } : { preset: id }); }
+function pickMode(mode){ const th = ui.theme || {}; setTheme(themeNow().fixed ? { mode, preset: (THEMES.find(x => x[0] === th.prev && !x[7]) || THEMES[0])[0] } : { mode }); }
 try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if(themeNow().mode === 'auto') setTheme({}); }); }catch(e){}
 
 // 0.7.4.0.5: every .ibtn (info button) shows the info line icon in a round chip (layout.css .ibtn); a leftover text glyph is replaced

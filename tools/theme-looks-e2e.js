@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// Settings › Theme: Special Looks + the background layer (Playwright, real app). Run: node tools/theme-looks-e2e.js   (exit 1 = a check failed)
+// Every Special Look: its own fixed Dark / Light (also before first paint: index.html's list must match THEMES), page / card / text colours with text,
+// secondary text and accent ≥ 4.5:1, the layer = haze + texture (never icons), the title band blends (no box edge). Normal themes: faint icons that
+// drift slowly (60 s+), the Off switch removes them, Reduce Motion stops them. Dark / Light / Automatic from a look returns to the colour you had;
+// an unknown preset falls back to Lime; the names are translated.
+const fs = require('fs'), path = require('path'), http = require('http');
+const root = path.join(__dirname, '..');
+let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
+const pw = require('playwright');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
+  if(!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const port = srv.address().port, URL0 = `http://localhost:${port}/`;
+(async () => {
+  const browser = await pw.chromium.launch(), errs = [];
+  const open = async (theme, o = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
+    await ctx.addInitScript(([theme, lang]) => { if(sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', 1);
+      localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang, lastBackup: new Date().toISOString(), stk: { intro: true }, theme }));
+      localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T', kcal: 2600 })); }, [theme, o.lang || 'en']);
+    const page = await ctx.newPage(); await page.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+    page.on('pageerror', e => errs.push(e.message));
+    await page.goto(URL0 + '#today', { waitUntil: 'load' }); await page.waitForTimeout(700);
+    return { page, ctx }; };
+  // the pre-paint list in index.html must name exactly the fixed looks of THEMES, with the same Dark / Light
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), m = html.match(/fx = (\{[^}]*\})\[th\.preset\]/);
+  const pre = m ? Function('return ' + m[1])() : {};
+  const { page: p0, ctx: c0 } = await open({ mode: 'dark', preset: 'lime' });
+  const looks = await p0.evaluate(() => THEMES.filter(x => x[7]).map(x => ({ id: x[0], look: x[7], key: x[8], bg: x[9] })));
+  ok(looks.length === 10, `ten Special Looks (${looks.map(l => l.id).join(', ')})`);
+  ok(looks.every(l => pre[l.id] === l.look) && Object.keys(pre).length === looks.length, 'index.html pre-paint list matches THEMES');
+  // normal theme: icons layer
+  let g = await p0.evaluate(() => { const b = document.getElementById('bgfx'), s = b ? [...b.children] : [], cs = b && getComputedStyle(b);
+    return { cls: b && b.className, n: s.length, op: cs ? +cs.opacity : 1, dur: s.length ? Math.min(...s.map(e => parseFloat(getComputedStyle(e).animationDuration))) : 0,
+      look: document.documentElement.getAttribute('data-look'), bodyBg: getComputedStyle(document.body).backgroundColor }; });
+  ok(g.cls === 'bgicons' && g.n >= 12 && g.op <= .1, `normal theme: ${g.n} faint icons (opacity ${g.op})`);
+  ok(g.dur >= 60, `icons drift slowly (shortest cycle ${g.dur}s)`);
+  ok(!g.look && g.bodyBg === 'rgba(0, 0, 0, 0)', 'no data-look; the page lets the layer show');
+  await p0.evaluate(() => { document.querySelector('section.page:not(.hide)').classList.add('pgnew'); });
+  ok(await p0.evaluate(() => getComputedStyle(document.querySelector('.pgnew')).backgroundColor === 'rgba(0, 0, 0, 0)'), 'a page sliding in stays see-through over the layer');
+  await p0.evaluate(() => { document.querySelector('.pgnew').classList.remove('pgnew'); drawTheme(); open('ovTheme'); }); await p0.waitForTimeout(300);
+  await p0.click('#thIcons [data-v="off"]'); await p0.waitForTimeout(200);
+  g = await p0.evaluate(() => ({ b: !!document.getElementById('bgfx'), u: ui.theme.icons, bodyBg: getComputedStyle(document.body).backgroundColor }));
+  ok(!g.b && g.u === 'off' && g.bodyBg !== 'rgba(0, 0, 0, 0)', 'Background Icons Off: layer removed, solid page again');
+  // pick a look from the Theme page, then go back with Dark / Light
+  await p0.click('#thIcons [data-v="on"]'); await p0.click('#thSw [data-preset="ocean"]'); await p0.click('#thLooks [data-preset="kyoto"]'); await p0.waitForTimeout(200);
+  g = await p0.evaluate(() => ({ th: { ...ui.theme }, dt: document.documentElement.getAttribute('data-theme'), dl: document.documentElement.getAttribute('data-look'),
+    hide: [...document.querySelectorAll('#ovTheme .thic')].every(e => e.classList.contains('hide')), modeOn: !!document.querySelector('#thMode button.on'), note: document.getElementById('thNote').textContent }));
+  ok(g.th.preset === 'kyoto' && g.th.prev === 'ocean' && g.dt === 'dark' && g.dl === 'kyoto', 'Kyoto Dusk picked: fixed Dark, remembers Ocean');
+  ok(g.hide && !g.modeOn && /Kyoto Dusk/.test(g.note), 'on a look: icons switch hidden, no mode selected, note names the look');
+  await p0.click('#thMode [data-v="light"]'); await p0.waitForTimeout(200);
+  g = await p0.evaluate(() => ({ th: { ...ui.theme }, dt: document.documentElement.getAttribute('data-theme'), dl: document.documentElement.getAttribute('data-look') }));
+  ok(g.th.preset === 'ocean' && g.th.mode === 'light' && g.dt === 'light' && !g.dl, 'Light from a look: back to Ocean in Light');
+  await c0.close();
+  // every look
+  for(const l of looks){
+    const { page, ctx } = await open({ mode: l.look === 'dark' ? 'light' : 'dark', preset: l.id });   // the opposite mode is ignored
+    const r = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim(), b = document.getElementById('bgfx');
+      const hx = c => { const d = document.createElement('i'); d.style.color = c; document.body.appendChild(d); const m = getComputedStyle(d).color.match(/\d+/g).map(Number); d.remove(); return '#' + m.slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join(''); };
+      const c = (a, b2) => contrastHex(hx(a), hx(b2)), card = v('--t-card'), card2 = v('--t-card2'), bg = v('--t-bg'), text = v('--t-text'), muted = v('--t-muted');
+      return { dt: cs.colorScheme && document.documentElement.getAttribute('data-theme'), dl: document.documentElement.getAttribute('data-look'), cls: b && b.className, kids: b ? [...b.children].map(e => e.className) : [],
+        min: Math.min(c(text, card), c(muted, card), c(muted, card2), c(text, bg), c(muted, bg), c(v('--t-accent-ink'), card), c(v('--t-on'), v('--t-accent'))),
+        meta: document.querySelector('meta[name="theme-color"]').content, name: document.getElementById('sThemeVal') ? (drawTheme(), document.getElementById('sThemeVal').textContent) : '',
+        hdr: (() => { const h = document.querySelector('section.page:not(.hide)>header'); return h ? { bg: getComputedStyle(h).backgroundColor, b: h.getBoundingClientRect().bottom } : null; })() }; });
+    ok(r.dt === l.look && r.dl === l.id, `${l.id}: fixed ${l.look}`);
+    ok(r.cls === 'bglook' && r.kids.join() === 'bgh h1,bgh h2,bgh h3,bgtex', `${l.id}: haze + texture, no icons`);
+    ok(r.min >= 4.5, `${l.id}: text, secondary text and accent ≥ 4.5:1 (lowest ${r.min.toFixed(2)})`);
+    ok(r.meta === l.bg, `${l.id}: phone status bar tint ${r.meta}`);
+    // the title band: same colour just outside and just inside the page margin (no box edge)
+    const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 120 } });
+    const px = await page.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+      const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const at = (a, b) => [...x.getImageData(a, b, 1, 1).data].slice(0, 3); return [at(3, 8), at(13, 8), at(3, 70), at(13, 70), at(386, 70), at(377, 70)]; }, shot.toString('base64'));
+    const d = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    ok(r.hdr && r.hdr.bg === 'rgba(0, 0, 0, 0)' && d(px[0], px[1]) <= 8 && d(px[2], px[3]) <= 8 && d(px[4], px[5]) <= 8, `${l.id}: title band blends into the background (edge diff ${Math.max(d(px[0], px[1]), d(px[2], px[3]), d(px[4], px[5]))})`);
+    await ctx.close();
+  }
+  // pages with the sticky tab pills: no band edge under them either
+  for(const id of ['kyoto', 'persimmon']){ const { page, ctx } = await open({ mode: 'dark', preset: id });
+    await page.evaluate(() => { location.hash = 'foods'; }); await page.waitForTimeout(800);
+    const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 260 } });
+    const jump = await page.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+      const x = cv.getContext('2d'); x.drawImage(im, 0, 0); let worst = 0, prev = null; for(let y = 4; y < 256; y += 2){ const c = [...x.getImageData(3, y, 1, 1).data].slice(0, 3); if(prev) worst = Math.max(worst, ...c.map((v, i) => Math.abs(v - prev[i]))); prev = c; } return worst; }, shot.toString('base64'));
+    ok(jump <= 8, `${id}: Foods title + tab pills blend into the background (largest step ${jump})`); await ctx.close(); }
+  // reload keeps the look before any script runs
+  { const { page, ctx } = await open({ mode: 'dark', preset: 'persimmon' });
+    await ctx.addInitScript(() => { document.addEventListener('readystatechange', () => { if(document.readyState === 'interactive') window.__pre = document.documentElement.getAttribute('data-look') + '/' + document.documentElement.getAttribute('data-theme'); }); });
+    await page.reload({ waitUntil: 'load' }); ok(await page.evaluate(() => window.__pre) === 'persimmon/light', 'reload: Persimmon Haze applied before first paint'); await ctx.close(); }
+  { const { page, ctx } = await open({ mode: 'dark', preset: 'mint' }, { reduce: true });
+    ok(await page.evaluate(() => [...document.querySelectorAll('#bgfx > *')].every(e => getComputedStyle(e).animationName === 'none')), 'Reduce Motion: the icons stay still'); await ctx.close(); }
+  { const { page, ctx } = await open({ mode: 'dark', preset: 'nope' });
+    ok(await page.evaluate(() => themeNow().p[0] === 'lime' && !document.documentElement.getAttribute('data-look')), 'unknown preset falls back to Lime'); await ctx.close(); }
+  { const { page, ctx } = await open({ mode: 'dark', preset: 'aurora' }, { lang: 'el' });
+    const n = await page.evaluate(() => { drawTheme(); return [[...document.querySelectorAll('#thLooks button')].map(b => b.textContent), S.thAurora[1], document.getElementById('sThemeVal').textContent]; });
+    ok(n[0].includes(n[1]) && n[2] === n[1], `Greek names (${n[1]})`); await ctx.close(); }
+  ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  await browser.close(); srv.close();
+  console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
+})();

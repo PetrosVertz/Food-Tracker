@@ -205,9 +205,11 @@ setTimeout(async () => {
 // ---------- 0.6.8.2: Settings › Theme ----------
 applyTheme(); drawTheme();
 $('sThemeBtn').addEventListener('click', () => { drawTheme(); open('ovTheme'); });
-$('thMode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ mode: b.dataset.v }); });
+$('thMode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) pickMode(b.dataset.v); });
 $('thBar').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ bar: b.dataset.v }); });   // 0.7.10.7: Status Bar (takes effect at the next launch)
-$('thSw').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if(b) setTheme({ preset: b.dataset.preset }); });
+$('thSw').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if(b) pickPreset(b.dataset.preset); });
+$('thLooks').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if(b) pickPreset(b.dataset.preset); });   // Special Looks (Kyoto Dusk, Moon Haze)
+$('thIcons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ icons: b.dataset.v }); });   // Background Icons (normal themes only)
 
 // ---------- 0.6.9: Settings in groups — each row opens its own page ----------
 document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); open(r.dataset.sp); });
