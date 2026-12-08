@@ -334,7 +334,7 @@ function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
 // an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
-  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
+  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(foodTitle(st.info.name))}${nameTag(st.info.name, (st.info.food || st.info.gen || {}).state)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
     <button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
 // Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
 const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
@@ -420,14 +420,14 @@ function lwAmtText(e){ const m = (LW.meta || {})[e.id]; if(!m || !m.st) return f
   return un.k === 'g' ? fmtSize(e.amt, e.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'}`; }
 function lwChips(){ const x = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   $('lAdded').innerHTML = LW.added.map(e => { const ed = (LW.meta || {})[e.id] && LW.meta[e.id].st;
-    return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(bareName(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
+    return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(foodTitle(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
   (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : '');
   $('ovLog').classList.toggle('hasadded', LW.added.length > 0); }
 function lwEditBox(){ const id = LW.edit, m = id && (LW.meta || {})[id], e = id && LW.added.find(z => z.id === id), box = $('lEdit');
   if(!m || !m.st || !e){ LW.edit = null; LW.draft = null; box.innerHTML = ''; box.classList.remove('open'); return; }
   const st = LW.draft;
   box.classList.add('open');
-  box.innerHTML = `<div class="lrow open ledit"><div class="lrh"><div class="lrn"><span class="nm">${esc(bareName(e.name))}</span><small class="ls">${lwMacros(lwCalc(st))}</small></div><span class="lkh">${lwKcalHead(st)}</span></div>
+  box.innerHTML = `<div class="lrow open ledit"><div class="lrh"><div class="lrn"><span class="nm">${esc(foodTitle(e.name))}${nameTag(e.name)}</span><small class="ls">${lwMacros(lwCalc(st))}</small></div><span class="lkh">${lwKcalHead(st)}</span></div>
     <div class="lpn">${lwAmtHtml(st)}${st.cook ? `<div class="seg lck">${st.cook.map((c, j) => `<button type="button" data-v="${j}" data-lck="${j}" class="${j === st.ck ? 'on' : ''}">${esc(lwL(c))}</button>`).join('')}</div>` : ''}
     <button class="lgo" type="button" data-leditsave>${t('save')}</button></div></div>`; }
 function lwEditOpen(id){
@@ -453,7 +453,7 @@ function comboFromEntries(name, list){
 function logCombo(c){ const tm = logTimeFor(curDay, (c.items[0] || {}).refId), added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
   LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
 const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>
-  ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(bareName(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
+  ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(foodTitle(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
 function drawLog(){
   const q = $('lSearch').value.trim();
   if(LW.q !== q){ LW.rows = {}; LW.open = null; LW.q = q; }
@@ -492,7 +492,7 @@ function openAmt(o){
   AM = o;
   const info = o.mode === 'use' ? itemInfo(o.item) : o.mode === 'editlog' ? (infoOfEntry(o.entry) || { name: o.entry.name, icon: o.entry.icon, unit: o.entry.unit, per: { kcal: o.entry.kcal / o.entry.amt * 100, protein: o.entry.p / o.entry.amt * 100, carbs: o.entry.c / o.entry.amt * 100, fat: o.entry.f / o.entry.amt * 100 } }) : o.info;
   if(!info) return; AM.info = info;
-  $('amTitle').textContent = o.mode === 'use' ? t('useT', { n: info.name }) : bareName(info.name);
+  $('amTitle').textContent = o.mode === 'use' ? t('useT', { n: foodTitle(info.name) }) : foodTitle(info.name);
   $('amSub').textContent = o.mode === 'use' ? t('useSub') + ' · ' + t('left', { a: fmtAmt(o.item.qty, info) }) : (o.mode === 'editlog' ? t('edit') : t('logFood'));
   const chips = [];
   if(info.piece && info.pw) [1, 2, 3].forEach(n => chips.push([n * info.piece, `${n} ${n === 1 ? W(info.pw) : WS(info.pw)}`]));
@@ -533,7 +533,7 @@ function openAmt(o){
     }   // your usual amount, in the unit it fits
     const stock = info.meal ? mealStock(info.meal.id) : info.food ? stockOf(info.food.id) : 0;
     $('amFridgeTxt').textContent = t('fromFridge', { s: fmtAmt(stock, info) }); $('amFridge').checked = true;
-    $('amTitle').innerHTML = `${esc(bareName(info.name))} ${stTag((info.food || {}).state)}`;
+    $('amTitle').innerHTML = `${esc(foodTitle(info.name))} ${stTag((info.food || {}).state)}`;
   }
   if(o.mode === 'use'){ $('amLog').checked = false; $('amLogWrap').classList.add('hide'); $('amTimeRow').classList.add('hide');
     $('amTitle').textContent = t('takeOutT', { n: info.name }); $('amSub').textContent = t('takeOutSub') + ' · ' + t('left', { a: fmtAmt(o.item.qty, info) }); }
@@ -549,7 +549,7 @@ function openAmt(o){
 function amNewOpen(){
   const info = AM.info, units = lwUnits(info), g = units.length - 1;
   AM.st = { info, units, u: g, n: r1(AM.entry.amt / units[g].size), cook: null, ck: null };
-  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${mqHtml(esc(bareName(info.name)))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
+  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${mqHtml(esc(foodTitle(info.name)))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
   $('amNew').querySelector('.lrow').appendChild(document.querySelector('#ovAmt .actions'));
   $('amNew').querySelector('.lpn').appendChild($('amTimeRow')); $('amTimeRow').classList.remove('hide'); syncClocks(); }
 function amNewSync(row){ const st = AM.st; lwUpdate(row, st); $('amAmt').value = r1(lwCalc(st).g); amRes(); }
@@ -681,7 +681,7 @@ function renderToday(){
   // The time shows only when you tap the row (the edit sheet).
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
-  $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(bareName(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
+  $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
     : `<div class="empty">${t('nothingLogged')}</div>`;
   $('copyYesterday').classList.toggle('hide', !!entries.length || !(dayLog[addDays(d, -1)] || []).length);
   renderPlan();
@@ -1086,7 +1086,7 @@ function logQRowHtml(m, it, i){
   const done = m.state === 'logged', tag = it.src === 'std' ? `<span class="sttag lq std">${t('logQStd')}</span>` : it.src === 'web' ? `<span class="ctag web">${t('logQWebTag')}</span>` : it.src === 'est' ? `<span class="ctag est">${t('logQEstTag')}</span>` : '';
   const nm = it.st ? it.st.info.name : (it.name || it.text), sub = it.busy ? t('logQFind') : it.st ? lwSub(it.st) : t('logQNone');
   return `<div class="lqrow ${it.open && !done ? 'open' : ''} ${it.busy ? 'busy' : ''} ${!it.busy && !it.st ? 'miss' : ''}" data-qi="${i}">
-    <div class="lrh"><button class="lrn" type="button" data-qopen ${done || it.busy ? 'disabled' : ''}><span class="nm">${esc(bareName(nm))}${tag ? ' ' + tag : ''}</span><small class="ls">${it.busy ? AI.dots(sub) : esc(sub)}</small>${it.assumed && it.st ? `<small class="ls aiassume">${esc(it.assumed)}</small>` : ''}${it.doubt && it.st && !done ? `<small class="ls aiassume lqdoubt">${t('logQDoubt')}</small>` : ''}${it.chk && !done ? `<small class="ls aiassume">${AI.dots(t('logQChecking'))}</small>` : ''}</button>
+    <div class="lrh"><button class="lrn" type="button" data-qopen ${done || it.busy ? 'disabled' : ''}><span class="nm">${esc(foodTitle(nm))}${nameTag(nm, it.st && (it.st.info.food || it.st.info.gen || {}).state)}${tag ? ' ' + tag : ''}</span><small class="ls">${it.busy ? AI.dots(sub) : esc(sub)}</small>${it.assumed && it.st ? `<small class="ls aiassume">${esc(it.assumed)}</small>` : ''}${it.doubt && it.st && !done ? `<small class="ls aiassume lqdoubt">${t('logQDoubt')}</small>` : ''}${it.chk && !done ? `<small class="ls aiassume">${AI.dots(t('logQChecking'))}</small>` : ''}</button>
     ${done ? '' : `<button class="lqx" type="button" data-qrm aria-label="${t('logQRm')}">${svgIcon('x', 14, 2.6)}</button>`}</div>
     ${it.open && !done ? logQPanel(it) : ''}</div>`;
 }

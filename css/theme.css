@@ -1668,6 +1668,7 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog .lrow.open{border-radius:26px;padding:var(--s3) var(--s3) var(--s3) var(--s5)}
 #ovLog .lrow .lrn{min-height:44px;justify-content:center}
 #ovLog .lrow .lrn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovLog .lrow .lrn .nm .sttag,.lqrow .lrn .nm .sttag{margin:0 0 0 var(--s1)}
 #ovLog .lrow .lrn .ls{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ovLog .lrow .lpn{padding-right:var(--s2)}
 #ovLog .lplus{flex:0 0 44px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}

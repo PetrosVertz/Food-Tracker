@@ -34,9 +34,9 @@ const RankV4Core = (() => {
         w6 = a > 0 && c > 0 && base > 0 ? base * a / c : null; derived = true; }
       const v = w6 > 0 ? w6 / t6 : null; memo.set(k, v); return v; }
     // load target: the kg (as this exercise is entered) a set of r reps needs for level n
-    // bwSoft (0.5.0+, owner 8 Dec 2026): a provisional exercise counts body weight at half strength around the reference body (two lifters moving
-    // the same weight sit about two levels apart at 70 vs 90 kg, not five); the four sourced anchors keep the real data's body-weight curve.
-    const bodyBw = (c, body) => { const s = D.bwSoft, ref = D.refBw[body.sex]; return s && c.q !== 'sourced' && ref ? ref + (body.bw - ref) * s.k : body.bw; };
+    // bwSoft (0.5.0+, owner 8 Dec 2026): every ranked load exercise (the four sourced anchors too) counts body weight at half strength around the
+    // reference body: two lifters moving the same weight at 70 vs 90 kg sit about two levels apart, not five.
+    const bodyBw = (c, body) => { const s = D.bwSoft, ref = D.refBw[body.sex]; return s && ref ? ref + (body.bw - ref) * s.k : body.bw; };
     const loadTarget = (c, body, n, r) => { if(n <= 0) return 0; const m = refMax(c.anchor, body.sex, bodyBw(c, body), n); return m == null ? null : m * c.f * tbl(c.table, r); };
     // bodyweight: reps needed at level n with no added weight; added kg needed for r reps (reference side: the level's reps turned into a load with Epley)
     const tab = c => D.bw[c.base] || D.holdBw[c.base];   // a hold's table is in seconds
