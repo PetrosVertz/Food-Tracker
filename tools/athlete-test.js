@@ -823,6 +823,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(TL.phases()[0].weeks === 24 && (C.next('food', at()) || { key: '' }).key === `phase:bulk:${D(170)}:0`, 'C7: a bulk of 24+ weeks → the review too');
     c.targets = { ...c.targets, goal: 'recomp', hist: [{ before: D(400), goal: 'cut' }] }; check(!(C.next('food', at()) || { key: '' }).key.startsWith('phase'), 'C7: recomp has no time limit');
   }
+  // Coaches 3.0 C9: the exercises that tire them more than usual (RECOVERY+) reach the coaches as one line
+  {
+    const A = boot(), { c } = A; c.exName = id => ({ squat: 'Back squat' })[id] || id;
+    c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { quads: { state: 'ready' } }, exerciseFatigue: [{ exId: 'squat', factor: 1.12, kind: 'estimated' }, { exId: 'curl', factor: 1.02, kind: 'estimated' }] }) };
+    const t = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Exercises that tire them more than usual \(RECOVERY\+ already counts it in the hours[^\n]*Back squat \(\+12% recovery time\)/.test(t) && !/curl \(/.test(t), 'C9: the coaches know which exercises tire them more (small ones left out)');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

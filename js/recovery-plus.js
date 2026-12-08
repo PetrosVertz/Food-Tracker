@@ -83,7 +83,7 @@ const RecoveryCore = (() => {
   // attMu (optional, handoff part 07): (exId, attachmentKey) -> the split with that attachment ({ head: % }) or null. Not chosen or no shift known = the
   // exercise's own split, so the numbers are exactly as before. Pure: the caller passes it in; nothing here reads the screen or the store.
   const muWith = (rec, x, attMu) => { if(attMu && x && x.att && rec){ try{ const m = attMu(x.exId, x.att); if(m) return muOf({ ...rec, mu: m }) || muOf(rec); }catch(e){} } return muOf(rec); };
-  function sessionHeadLoads(s, idx, ex, loadOf, attMu){
+  function sessionHeadLoads(s, idx, ex, loadOf, attMu, exf){   // exf (C9): { exId: { f } } → o.fl = the load weighted by each exercise's factor
     const out = {}, unknown = [], end = sesEnd(s);
     (s.exercises || []).forEach(x => {
       if(!x || !x.exId) return; const rec = ex(x.exId), mu = muWith(rec, x, attMu);
@@ -97,7 +97,7 @@ const RecoveryCore = (() => {
       counted.forEach(z => { let e = setEffort(z, rec) * nov * ecc;
         if(best > 0){ const v = e1(loadOf ? loadOf(x.exId, +z.w || 0) : (+z.w || 0), repsOf(z, rec)); if(v > 0){ const r = v / best; if(r >= CFG.relInt.hi) e *= CFG.relInt.hiX; else if(r < CFG.relInt.lo) e *= CFG.relInt.loX; } }
         Object.entries(mu).forEach(([h, pc]) => { const o = out[h] = out[h] || { load: 0, sets: 0, rirSets: 0, failSets: 0, dropSets: 0, ex: [] };
-          o.load += pc / 100 * e;
+          o.load += pc / 100 * e; if(exf) o.fl = (o.fl || 0) + pc / 100 * e * (exf[x.exId] ? exf[x.exId].f : 1);
           if(pc >= 10 && !z.drop){ o.sets++; if(z.rir != null && z.rir !== '') o.rirSets++; if(z.type === 'F' || z.rir === 0) o.failSets++; if(z.type === 'D') o.dropSets++; }
           if(pc >= 10 && z.drop && z.fd) o.failSets++;   // Patch 08: a finished failure-drop stage counts as a failure set (plain drops still do not)
           if(!o.ex.includes(x.exId)) o.ex.push(x.exId); }); });
@@ -126,19 +126,40 @@ const RecoveryCore = (() => {
     return out;
   }
 
+  // Coaches 3.0 C9: which exercises tire this person more (or less) than the model expects — the same evidence as calibrate() (the next
+  // session of that exercise: still strong while "recovering" = faster; weaker although "ready" = slower), per exercise and RELATIVE to
+  // its muscle group's own calibration (so nothing is counted twice). Needs 3 telling pairs; bounded 0.9–1.15; the combined personal factor
+  // on a head's hours stays within CFG.calib min–max. → { exId: { f, n } } (only the ones in use)
+  const EXF = { min: .9, max: 1.15, needN: 3, step: .04 };
+  function exerciseFactors(idx, ex, now, cal){
+    const out = {}, from = now - CFG.calib.days * 864e5;
+    Object.entries(idx.byEx).forEach(([id, arr]) => {
+      const mu = muOf(ex(id)); if(!mu) return; const [h, pc] = Object.entries(mu).sort((a, b) => b[1] - a[1])[0]; if(pc < CFG.primary) return;
+      let fast = 0, slow = 0, n = 0;
+      for(let i = 1; i < arr.length; i++){ const A = arr[i - 1], B = arr[i]; if(B.end < from || !(A.best > 0) || !(B.best > 0)) continue;
+        const gap = (B.end - A.end) / 36e5; if(gap < 24 || gap > 120) continue; const expectedReady = gap >= headHours(h, 3) * (1 - CFG.readyAt); n++;
+        if(!expectedReady && B.best >= A.best * .98) fast++; else if(expectedReady && B.best < A.best * .93) slow++; }
+      if(fast + slow < EXF.needN) return;
+      const gf = cal && cal[GROUP[h]] && cal[GROUP[h]].used ? cal[GROUP[h]].f : 1;
+      const f = Math.round(Math.max(EXF.min, Math.min(EXF.max, (1 + EXF.step * (slow - fast)) / gf)) * 100) / 100;
+      if(Math.abs(f - 1) >= .02) out[id] = { f, n }; });
+    return out;
+  }
+
   // ---------------------------------------------------------------- local muscle recovery
   // o: { sessions, ex, loadOf, now, calib? } → { heads, groups, evidence, unknownExercises, contrib }
   function trainingRecovery(o){
     const now = isNum(o.now) ? o.now : Date.now(), ex = o.ex, loadOf = o.loadOf;
-    const idx = o.idx || indexHistory(o.sessions, ex, loadOf), cal = o.calib || calibrate(idx, ex, now);
+    const idx = o.idx || indexHistory(o.sessions, ex, loadOf), cal = o.calib || calibrate(idx, ex, now), exf = o.exf || exerciseFactors(idx, ex, now, cal);
     const past = idx.list.filter(s => sesEnd(s) <= now + 6e4);
     const evidence = { sessionsTotal: past.length, recent14: past.filter(s => now - sesEnd(s) <= 14 * 864e5).length,
       lastAt: past.length ? sesEnd(past[past.length - 1]) : null };
     const contrib = {}, unknownExercises = new Set();
     past.filter(s => now - sesEnd(s) <= CFG.windowH * 36e5).forEach(s => {
-      const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu); r.unknown.forEach(u => unknownExercises.add(u));
+      const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu, exf); r.unknown.forEach(u => unknownExercises.add(u));
       Object.entries(r.heads).forEach(([h, v]) => { if(v.load < CFG.minLoad) return;
-        const f = cal[GROUP[h]] && cal[GROUP[h]].used ? cal[GROUP[h]].f : 1;
+        const fg = cal[GROUP[h]] && cal[GROUP[h]].used ? cal[GROUP[h]].f : 1, fx = v.fl > 0 && v.load > 0 ? v.fl / v.load : 1;
+        const f = Math.max(CFG.calib.min, Math.min(CFG.calib.max, fg * fx));   // C9: group × exercise, bounded together
         (contrib[h] = contrib[h] || []).push({ sid: s.id, date: s.date, end: sesEnd(s), load: v.load, A: Math.min(1, v.load / CFG.loadFull), T: headHours(h, v.load) * f,
           sets: v.sets, rirSets: v.rirSets, failSets: v.failSets, dropSets: v.dropSets, ex: v.ex, unknown: r.unknown.length > 0 }); }); });
     const fatigueAt = (h, t) => Math.min(1, (contrib[h] || []).reduce((a, c) => a + c.A * Math.max(0, 1 - (t - c.end) / 36e5 / c.T), 0));
@@ -386,7 +407,7 @@ const RecoveryCore = (() => {
   // ---------------------------------------------------------------- the published snapshot (recovery.v1; also the v:1 shape Gym Coach reads)
   const fingerprint = s => { let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };   // FNV-1a, no crypto needed
   function snapshot(o){
-    const { tr, sleep, nutr, next, plan, readiness, acute, now, shareSleep, shareFood, weeks } = o;
+    const { tr, sleep, nutr, next, plan, readiness, acute, now, shareSleep, shareFood, weeks, exf } = o;
     const head = {}; HEADS21.forEach(h => { const v = tr.heads[h];
       head[h] = { state: v.state, confidence: v.conf, remainingHoursRange: v.state !== 'unknown' && v.hours > 0 ? v.range : undefined, reasons: v.reasons.slice(), source: v.source }; });
     const groups = {}; GROUPS10.forEach(g => { const v = tr.groups[g];
@@ -400,6 +421,7 @@ const RecoveryCore = (() => {
       support: { evaluatedAt: new Date(now).toISOString(), overallReadinessReasons: readiness.reasons.slice(), cautionScope: readiness.cautionScope } };
     if(next && plan) s.nextWorkout = { workoutId: plan.id || '', scheduledAt: new Date(plan.at).toISOString(), assessment: next.assessment, limitingMuscles: next.limiting.slice(), suggestionCodes: next.suggestionCodes.slice() };
     if(acute && Object.keys(acute).length) s.activeSession = { acuteFatigueByHead: acute, kind: 'estimated' };
+    if(exf){ const L = Object.entries(exf).filter(([, v]) => v.f > 1).sort((a, b) => b[1].f - a[1].f).slice(0, 5); if(L.length) s.exerciseFatigue = L.map(([exId, v]) => ({ exId, factor: v.f, kind: 'estimated' })); }   // C9
     if(weeks) s.weeksLoad = { status: weeks.status, hardWeeksInRow: weeks.hardWeeksInRow, kind: 'estimated' };   // C8: fatigue over weeks (never in readiness)
     if(sleep && shareSleep !== false) s.support.sleep = { status: sleep.status, confidence: sleep.confidence, observedNights: sleep.observedNights, reasons: sleep.reasonCodes.slice(),
       sourceKind: sleep.sourceQuality === 'none' ? 'none' : sleep.sourceQuality, freshness: sleep.observedNights ? 'current' : 'unknown' };
@@ -413,7 +435,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, calibrate, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, calibrate, exerciseFactors, EXF, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
@@ -466,8 +488,8 @@ const RecoveryPlus = (() => {
     const sleep = C.evaluateSleepSupport({ records: useSleep() ? sleepRecords() : [], optOut: !useSleep(), now });
     const nutr = C.evaluateNutritionSupport({ optOut: !useFood(), days: useFood() ? foodDays(tk) : {}, today: tk, targetFor: d => { try{ const x = targetFor(d); return x ? { k: +x.k, p: +x.p, c: +x.c } : null; }catch(e){ return null; } },
       goal: tg && tg.goal, goalSince: tg && tg.goalAt, bodyKg: typeof bodyW === 'function' ? bodyW() : null, weights: typeof weights !== 'undefined' ? weights : {}, demand: demand(now, next), now });
-    const weeks = C.weeksLoad({ idx, ex: exFn, loadOf: loadFn, now, attMu: attMuFn });   // C8
-    cache = { base: { at: now, day: tk, idx, calib, next, sleep, nutr, weeks } }; dirty = false;
+    const weeks = C.weeksLoad({ idx, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), exf = C.exerciseFactors(idx, exFn, now, calib);   // C8, C9
+    cache = { base: { at: now, day: tk, idx, calib, exf, next, sleep, nutr, weeks } }; dirty = false;
     return derive(cache.base, now);
   }
   // time-dependent part: cheap, recomputed on every read
@@ -476,11 +498,11 @@ const RecoveryPlus = (() => {
   function reportsNow(){ try{ if(typeof AthleteMemory === 'undefined' || !AthleteMemory.all) return [];
     return AthleteMemory.all().filter(x => x.kind === 'reported' && x.group && isFinite(+x.score)).flatMap(x => (x.group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [x.group]).map(g => ({ group: g, score: +x.score, at: x.at }))); }catch(e){ return []; } }
   function derive(b, now){
-    const tr0 = C.trainingRecovery({ idx: b.idx, calib: b.calib, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), reps = reportsNow(), tr = reps.length ? C.applyReports(tr0, reps, now) : tr0;
+    const tr0 = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), reps = reportsNow(), tr = reps.length ? C.applyReports(tr0, reps, now) : tr0;
     const nextA = b.next ? C.assessWorkout(tr, b.next, exFn) : null;
     const readiness = C.buildOverallReadiness(tr, b.sleep, b.nutr, nextA);
     const act = typeof active !== 'undefined' && active ? C.acuteFatigue({ active, ex: exFn, now, attMu: attMuFn }) : {};
-    return { tr, next: b.next, nextA, sleep: b.sleep, nutr: b.nutr, readiness, acute: act, now, weeks: b.weeks };
+    return { tr, next: b.next, nextA, sleep: b.sleep, nutr: b.nutr, readiness, acute: act, now, weeks: b.weeks, exf: b.exf };
   }
   // sleep: no sleep source exists in the app today (no watch / Health link; watchSleepHours() was always null). Athlete OS or a future
   // Health adapter may hand records here; nothing is invented.

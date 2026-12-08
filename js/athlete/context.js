@@ -40,6 +40,10 @@ const AthleteContext = (() => {
   // Coaches 3.0 C7: the phase (bulk / cut / recomp) with its start and the one before it — background for the coaches, never announced
   function phaseLine(){ let ph = []; try{ ph = typeof AthleteTimeline !== 'undefined' ? AthleteTimeline.phases() : []; }catch(e){} const c = ph[0]; if(!c || c.to) return '';
     const p = ph[1]; return ` Phase (background; bring it up only when it helps): ${c.goal} ${c.known ? 'since' : 'at least since'} ${c.from} (${c.weeks} weeks)${p ? `; before that ${p.goal} for ${p.weeks} weeks` : ''}.`; }
+  // Coaches 3.0 C9: the exercises that tire this person more than RECOVERY+'s usual estimate (already in its hours; personal, bounded)
+  function tiringLine(r){ const L = (r && r.tiring || []).filter(x => x && x.factor >= 1.04); if(!L.length) return '';
+    const nm = id => { try{ return typeof exName === 'function' ? exName(id) || id : id; }catch(e){ return id; } };
+    return ` Exercises that tire them more than usual (RECOVERY+ already counts it in the hours; use it when planning or spacing hard days): ${L.map(x => `${nm(x.exId)} (+${Math.round((x.factor - 1) * 100)}% recovery time)`).join(', ')}.`; }
   const P = {
     now(){ const s = S('schedule'), d = new Date(s.date + 'T12:00:00');
       let st = '';
@@ -78,7 +82,7 @@ const AthleteContext = (() => {
       const ctx = [r.sleep && r.sleep.status !== 'unknown' ? `sleep ${r.sleep.status}` : '', r.food && r.food.status !== 'unknown' ? `food ${r.food.status}${r.food.reasons && r.food.reasons.length ? ` (${r.food.reasons.slice(0, 3).join(', ')})` : ''}` : ''].filter(Boolean).join('; ');
       const hist = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.trend() : '';
       const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
-      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}`; },
+      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}${tiringLine(r)}`; },
     // how complete each record is (Athlete OS usage slice), so the coach knows which data can carry a claim. Fridge AI: food + fridge only.
     usage(spec){ const u = S('usage'); if(!u || u.error) return '';
       const when = a => a === 0 ? 'today' : a === 1 ? 'yesterday' : `${a} days ago`;

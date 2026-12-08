@@ -98,7 +98,7 @@ answer what was asked.
 - [x] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
 - [x] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
       lighter-week (deload) recommendation (B5).
-- [ ] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
+- [x] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
 - [ ] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
 - [ ] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
 - [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
@@ -303,6 +303,12 @@ answer what was asked.
   week (< 60 %) = accumulating. Published in the snapshot as `weeksLoad`; muscle hours, groups, readiness and the snapshot id are
   unchanged. The Gym Coach's lighter-week check-in (B5) now also fires on it (its own words, "6 hard weeks in a row …"), and the
   coaches get one line when it builds. Tests: recovery-test (+5), athlete-test (+3).
+
+- C9 done (2026-12-08). RECOVERY+ `exerciseFactors()`: a bounded personal factor per exercise (0.9–1.15, 3 telling pairs needed), from
+  the same evidence as the group calibration but relative to it, so nothing is counted twice; group × exercise stays within the
+  existing 0.85–1.2 bounds. A head's hours use the load-weighted factor of the exercises that trained it. The exercises that tire
+  them more are published as `exerciseFatigue` and reach the coaches as one line ("Back squat +12% recovery time"). Tests:
+  recovery-test (+5), athlete-test (+1).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
