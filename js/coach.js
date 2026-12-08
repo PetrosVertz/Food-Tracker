@@ -369,7 +369,7 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciDayYes'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.markDay(day, true); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDayYesDone') }); } } ] }] };
     // Coaches 3.0 B2: a target change from the real maintenance → Show Me puts the usual Discard / Apply card (with Undo) in the chat
     if(ci.tgt && ci.tgt.gym && ci.tgt.rest) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, tgt: ci.tgt }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
-      { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: 'setTargets', args: ci.tgt, why: t('ciTgtWhy') }], 'food') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
     // Coaches 3.0 B2: the age, once — a number box in the card; Skip never asks again
@@ -379,7 +379,7 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciAgeSave'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const el = document.querySelector(`#coachList [data-cid="${cd.cid}"] .ciage`);
         if(!el || !AthleteCheckins.setAge(el.value)){ toast(t('ciAgeBad')); if(el) el.focus(); return; } AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSaved', { n: Math.round(+el.value) }), body: '' }); } } ] }] };
     return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', ...(done ? { done } : {}), actions: [
-      { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] }; }
 
   // ---- Retry: the failed answer and its question go, and the question is sent again ----
@@ -635,9 +635,9 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];
       const card = c.msgs.flatMap(m => m.cards || []).find(x => x.cid === el.dataset.cid); if(!card) return;
       const id = cur;
-      if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0, card.kind); keepMsgs(id); return; }
+      if(e.target.closest('[data-cundo]')){ const u = card.undo; card.done = ''; card.undo = null; draw(); if(u) u(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, 'undo', 0, card.kind, card.ref); keepMsgs(id); return; }
       const a = e.target.closest('[data-ca]'); if(!a || a.disabled) return; const act = (card.actions || [])[+a.dataset.ca]; if(!act || !act.run || (act.off && act.off())) return;   // Food Coach 2.0: an action that is off does nothing
-      Phone.haptic(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, act.primary ? 'apply' : act.pill ? 'dismiss' : 'other', +a.dataset.ca, card.kind);   // decision ledger (no text)
+      Phone.haptic(); if(typeof Supervisor !== 'undefined') Supervisor.decide(cur, act.primary ? 'apply' : act.pill ? 'dismiss' : 'other', +a.dataset.ca, card.kind, card.ref);   // decision ledger (no text)
       Promise.resolve(act.run(card, api(c))).catch(err => api(c).say(AI.friendly(err))).finally(() => keepMsgs(id));
     });
     if(window.visualViewport){

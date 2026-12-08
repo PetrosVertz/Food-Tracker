@@ -64,7 +64,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 - [x] **B2 · Real maintenance + auto target updates + age.** From complete days and trend weight, work out real maintenance; every
       ~2 weeks the Food Coach offers a target change as an Apply card. Ask age once (saved-data change, test first). No outside
       activity question.
-- [ ] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
+- [x] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
       that lift, next days' macros, weight trend) and feed it back; advice turned down ~3 times rests for a while.
 - [ ] **B4 · "What Your Coach Thinks Of You"** — placement (owner, message 9, replaces "in Progress"): it belongs in the Food Library
       tab, which will become the general "your database" tab (your foods, what the coaches think of you, …), and later takes the place
@@ -203,6 +203,13 @@ answer what was asked.
   (after 5 logged days; a number box, Skip never asks again), kept in the profile, editable in Settings › Your Body, and used by the
   target calculator (it assumed 25). Also fixed: a coach's target card skipped the targets' change history, so past days took the new
   targets. Tests: store-test (+3, written first), athlete-test (+13), coach-charts-e2e (+4, real browser).
+
+- B3 done (2026-12-08). The coaches now see what happened after cards the user applied (last 60 days, not undone), read from the
+  records: after a target change, how close they ate to the new target on complete days and what the weight trend did; a workout
+  saved from a card, how often it was done since; a week plan from a card, planned vs done workouts a week. Advice turned down: a card
+  kind discarded 3 times in 45 days (no Apply since) rests 21 days — it is quietly not offered and the coaches are told until when; a
+  check-in kind dismissed 3 times in 60 days rests 30 days (answering a check-in is not a refusal). Tests: athlete-test (+13),
+  store-test (+3; they passed from the start because the profile is carried whole — kept as coverage).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

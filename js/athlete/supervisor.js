@@ -174,6 +174,6 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options;
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
-  function decide(id, act, i, k){ try{ AthleteMemory.decide(id, act, i, k); }catch(e){} }
+  function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }
   return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
 })();

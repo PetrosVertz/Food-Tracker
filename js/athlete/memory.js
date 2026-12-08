@@ -220,9 +220,18 @@ const AthleteMemory = (() => {
   function ansDrop(c, id){ const l = ansList(c), k = l.filter(y => y.id !== id); if(k.length !== l.length) Store.big.put(ANS_KEY(c), k); }
   const answers = { add: ansAdd, find: ansFind, used: ansUsed, drop: ansDrop, list: ansList, words: ansWords, isQuestion };
   // decision history: a coach card action was applied / undone / dismissed (no text: which coach, which kind, which button)
-  function decide(sp, act, i, k){ const m = load(); m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0, ...(/^[a-zA-Z]{2,24}$/.test(k || '') ? { k } : {}) }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
+  // Coaches 3.0 B3: x = a short detail of the card (e.g. the saved workout's name), one line, at most 60 letters
+  function decide(sp, act, i, k, x){ const m = load(); x = x == null ? '' : String(x).replace(/\s+/g, ' ').trim().slice(0, 60);
+    m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0, ...(/^[a-zA-Z]{2,24}$/.test(k || '') ? { k } : {}), ...(x ? { x } : {}) }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
+  // Coaches 3.0 B3: a kind of card turned down 3 times in the last 45 days (with no Apply since) rests 21 days from the last refusal.
+  // resting(k) → 'YYYY-MM-DD' (until) or null; restingAll() → [{ k, until }]
+  const REST_N = 3, REST_DAYS = 21, REST_WINDOW = 45;
+  function resting(k){ if(!k) return null; const now = Date.now(), l = load().ledger.filter(x => x.k === k && now - x.at <= REST_WINDOW * DAY);
+    const lastApply = Math.max(0, ...l.filter(x => x.act === 'apply').map(x => x.at)), no = l.filter(x => x.act === 'dismiss' && x.at > lastApply);
+    if(no.length < REST_N) return null; const until = no[no.length - 1].at + REST_DAYS * DAY; return until > now ? new Date(until).toLocaleDateString('en-CA') : null; }
+  const restingAll = () => [...new Set(load().ledger.filter(x => x.k && x.act === 'dismiss').map(x => x.k))].map(k => ({ k, until: resting(k) })).filter(x => x.until);
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
-  return { answers, observe, accept, search, all, parse, list, remove, restore, edit, clear, decide, ledger, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  return { answers, observe, accept, search, all, parse, list, remove, restore, edit, clear, decide, ledger, resting, restingAll, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();
