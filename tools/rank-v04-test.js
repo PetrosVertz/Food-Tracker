@@ -6,10 +6,10 @@ const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(r
 let fails = 0, n = 0; const ok = (c, m) => { n++; if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(read('js/data/gym.js').replace(/^(const|let) /gm, 'var ') + '\n' + read('js/rank-engine.js') + '\n' + read('js/data/rank-bench.js').replace(/^const /gm, 'var ') + '\n' + read('js/data/rank-v04.js').replace(/^const /gm, 'var ')
-  + '\n' + read('js/rank-v04.js').split('// ---------- the app adapter ----------')[0].replace(/^const /gm, 'var ') + ';this.X = { LIB_RAW, EQ, RankEngine, RANK_BENCH, RANK04, RankV4Core };', ctx);
-const { LIB_RAW, EQ, RankEngine, RANK_BENCH, RANK04, RankV4Core } = ctx.X;
+  + '\n' + read('js/rank-v04.js').split('// ---------- the app adapter ----------')[0].replace(/^const /gm, 'var ') + ';this.X = { LIB_RAW, EQ, RankEngine, RANK_BENCH, RANK04, RANK05, RANK_VERSIONS, RankV4Core };', ctx);
+const { LIB_RAW, EQ, RankEngine, RANK_BENCH, RANK04, RANK05, RANK_VERSIONS, RankV4Core } = ctx.X;
 const E = RankV4Core.create(RANK04, RankEngine.create(RANK_BENCH));
-const NAMES = ['Bronze III', 'Bronze II', 'Bronze I', 'Silver III', 'Silver II', 'Silver I', 'Gold III', 'Gold II', 'Gold I', 'Platinum III', 'Platinum II', 'Platinum I', 'Diamond III', 'Diamond II', 'Diamond I'];
+const NAMES = ['Bronze III', 'Bronze II', 'Bronze I', 'Silver III', 'Silver II', 'Silver I', 'Gold III', 'Gold II', 'Gold I', 'Platinum III', 'Platinum II', 'Platinum I', 'Diamond III', 'Diamond II', 'Diamond I', 'Titan'];
 const LIB = Object.fromEntries(LIB_RAW.map(([id, en, el, eq, p]) => [id, { id, en, e: EQ[eq], p, m: p === 'cardio' ? 'cardio' : 'x' }]));
 const cls = id => E.classify(id, LIB[id]);
 const rank = (id, sex, bw, sets, extra) => { const c = cls(id); if(!c || !c.eng) return c; return E.evaluate(c, sex, [{ date: '2026-11-20', bw, sets: sets.map(s => ({ w: s[0], r: s[1], ...(s[2] || {}) })) }, ...(extra || [])]); };
@@ -81,6 +81,26 @@ ok(JSON.stringify(again.vis) === JSON.stringify(rec.vis) && again.bv === '0.5.0'
 const skip = RankV4Core.seasonStep(rec, Date.UTC(2027, 7, 1), '0.5.0', {}, 2);
 ok(skip.sid === '2027-H2' && skip.badges['2026-H2'].bench === 6 && skip.vis.bench === 4, 'season: offline across seasons: one step to the current season, last badge kept, protection from the last visible rank');
 ok(RankV4Core.seasonOf(Date.UTC(2026, 5, 30, 23, 59, 59)) === '2026-H1' && RankV4Core.seasonOf(Date.UTC(2026, 6, 1)) === '2026-H2', 'season ids change exactly at 1 July / 1 January 00:00 UTC');
+
+// 13. Benchmarks 0.5.0 (owner-approved recalibration, 7 Dec 2026; live from season 2027-H1). Above: 0.4.0, still live until 31 Dec 2026.
+{ const E5 = RankV4Core.create(RANK05, RankEngine.create(RankV4Core.bench(RANK_BENCH, RANK05))), c5 = id => E5.classify(id, LIB[id]);
+  const r5 = (id, sex, bw, w, r) => E5.evaluate(c5(id), sex, [{ date: '2027-01-10', bw, sets: [{ w, r, ok: true }] }]).n;
+  ok(RankV4Core.versionAt(RANK_VERSIONS, Date.UTC(2026, 11, 31, 23, 59)).version === '0.4.0' && RankV4Core.versionAt(RANK_VERSIONS, Date.UTC(2027, 0, 1)).version === '0.5.0',
+    'versions: 0.4.0 until 31 Dec 2026, 0.5.0 from 1 Jan 2027 00:00 UTC (never mid-season)');
+  ok(E5.TOP === 15 && E.TOP === 14 && RANK05.ladder.length === 16, '0.5.0 has 16 levels (Titan = 15); 0.4.0 keeps 15');
+  // the owner's before / after table (approved 7 Dec 2026), with Gold from the top 25% of regular lifters (his yes to that choice)
+  const T = [['incline_bench', 'm', 70, 70, 8, 'Platinum II'], ['bench', 'm', 70, 60, 8, 'Silver I'], ['incline_bench', 'm', 80, 100, 7, 'Diamond I'], ['bench', 'm', 90, 100, 7, 'Platinum I'],
+    ['squat', 'm', 80, 100, 5, 'Silver I'], ['deadlift', 'm', 90, 140, 5, 'Platinum III'], ['squat', 'f', 60, 60, 5, 'Silver I'], ['bench', 'f', 60, 40, 8, 'Gold III'],
+    ['bb_curl', 'm', 80, 40, 8, 'Gold I'], ['bb_row', 'm', 80, 70, 8, 'Gold II'], ['lateral_db', 'm', 75, 12, 10, 'Gold I'], ['db_bench', 'm', 80, 30, 8, 'Silver I'], ['pullup', 'm', 75, 0, 12, 'Silver II']];
+  T.forEach(([id, sx, bw, w, r, want]) => { const got = NAMES[r5(id, sx, bw, w, r)]; ok(got === want, `0.5.0: ${bw} kg ${sx === 'm' ? 'man' : 'woman'} ${id} ${w ? w + ' × ' + r : r + ' reps'} → ${got} (approved: ${want})`); });
+  // every provisional row is tighter, every sourced anchor unchanged; body-weight tables need more
+  const loose = Object.keys(RANK05.load).filter(id => RANK05.load[id][4] !== 'sourced' && !(RANK05.load[id][1] > RANK04.load[id][1]));
+  ok(!loose.length && ['bench', 'squat', 'deadlift', 'ohp'].every(a => RANK05.load[a][1] === 1), 'every provisional exercise is tightened; the four sourced anchors move only through the ladder' + (loose.length ? ': ' + loose.join(', ') : ''));
+  ok(Object.values(RANK05.bw).every(t => t.m.length === 16 && t.m[14] > RANK04.bw.pullup.m[14] * 0 && t.m[15] > t.m[14]) && RANK05.bw.pullup.m[14] > RANK04.bw.pullup.m[14], 'body-weight and hold tables: more reps / seconds, plus a Titan entry');
+  // Titan: reachable, above Diamond I, top 1% of regular lifters (bench 80 kg man ≈ 116 × 8)
+  const tb = E5.loadTarget(c5('bench'), { sex: 'm', bw: 80 }, 15, 8), d1 = E5.loadTarget(c5('bench'), { sex: 'm', bw: 80 }, 14, 8);
+  ok(tb > d1 && tb > 110 && tb < 125 && NAMES[r5('bench', 'm', 80, 120, 8)] === 'Titan', `Titan: bench 80 kg man needs ${tb.toFixed(1)} kg × 8 (Diamond I ${d1.toFixed(1)}); 120 × 8 → Titan`);
+  ok(RANK05.rerank === true && !RANK04.rerank, 're-rank applies from 0.5.0 only'); }
 
 // coverage inventory
 const rows = Object.values(LIB).map(x => { const c = cls(x.id); return { x, c, kind: !c ? 'cardio' : c.eng ? 'ranked' : c.excluded ? 'excluded' : 'pr_only' }; });
