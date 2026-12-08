@@ -1224,7 +1224,7 @@ function barTipOnce(inp, exId){ if(ui.barTip || !barType(exId) || !String(inp.va
   hideTip(); const p = document.createElement('div'); p.className = 'tippop bartip'; p.id = 'tipPop'; p.setAttribute('role', 'status'); p.style.zIndex = zTop + 50;
   p.innerHTML = `${svgIcon('alert', 18, 2.4)}<span>${esc(t('barTip'))}</span>`;
   document.body.appendChild(p); const card = inp.closest('.exc'), row = card && card.querySelector('.extop'), w = p.offsetWidth, h = p.offsetHeight;
-  const lo = row && row.querySelector('.extier'), hi = row && row.querySelector('.exgear'), rr = (row || inp).getBoundingClientRect();
+  const lo = row && row.querySelector('.extier'), hi = row && row.querySelector('.exwbtn'), rr = (row || inp).getBoundingClientRect();
   const a = lo && lo.offsetWidth ? lo.getBoundingClientRect().right : rr.left, b = hi ? hi.getBoundingClientRect().left : rr.right;
   p.style.left = Math.max(16, Math.min(innerWidth - w - 16, (a + b) / 2 - w / 2)) + 'px'; p.style.top = Math.max(16, row ? rr.top + rr.height / 2 - h / 2 : rr.top - h - 8) + 'px';
   // the kg box is outlined in the tag's colour while it shows (owner, 7 Dec 2026); the outline goes with the tag, however it closes
