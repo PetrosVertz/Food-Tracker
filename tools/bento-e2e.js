@@ -43,10 +43,11 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     let p = await open(browser, port, { hash: '#food' });
     let s = await p.evaluate(() => ({ tiles: [...document.querySelectorAll('#fBento > .bt')].map(e => e.id), scroll: $('pgFoods').scrollHeight - $('pgFoods').clientHeight, fab: !$('fab').classList.contains('hide') || !$('fab2').classList.contains('hide'),
       title: document.querySelector('#pgFoods header h1').textContent, date: $('fDate').textContent, bub: !document.querySelector('#pgFoods .stkbub').classList.contains('hide'), scan: $('fScanBtn').offsetWidth,
-      railTop: $('rail').getBoundingClientRect().top, last: $('fhInv').getBoundingClientRect().bottom, first: $('fhFoods').getBoundingClientRect().height, mid: $('fhMeals').getBoundingClientRect().height }));
+      railTop: $('rail').getBoundingClientRect().top, last: $('fhProf').getBoundingClientRect().bottom, shown: [...document.querySelectorAll('#fBento > .bt')].filter(e => e.offsetHeight).map(e => e.id).join(), first: $('fhFoods').getBoundingClientRect().height, mid: $('fhMeals').getBoundingClientRect().height }));
     must(s.tiles.join() === 'fhFoods,fhMeals,fhSupps,fhRecipes,fhProf,fhGroc,fhInv', 'Food Library: seven tiles in order ' + s.tiles.join());
+    must(s.shown === 'fhFoods,fhMeals,fhSupps,fhProf', 'owner 8 Dec: Recipes, Shopping and My Fridge are hidden; four tiles show ' + s.shown);
     must(s.scroll <= 1 && s.last < s.railTop && s.railTop - s.last <= 24 && s.first > s.mid, `Food Library: fills the screen, no scroll, small gap above the bar (${Math.round(s.railTop - s.last)} px), Foods is the tallest`);
-    must(!s.fab && s.title === 'Food Library' && s.date.length > 5 && s.bub && s.scan >= 46, `header: centred title + date "${s.date}", streak bubble, scan ${s.scan} px; no floating buttons`);
+    must(!s.fab && s.title === 'Database' && s.date.length > 5 && s.bub && s.scan >= 46, `header: centred title + date "${s.date}", streak bubble, scan ${s.scan} px; no floating buttons`);
     s = await p.evaluate(() => ({ n: $('fhFoods').querySelector('.btnum').textContent, segs: [...document.querySelectorAll('#fhFoods [data-seg]')].map(e => e.dataset.seg).join(), stat: $('fhFoods').querySelector('.btstat b').textContent,
       chev: !!$('fHub').querySelector('.chev,[class*="chevron"]'), chips: !!$('fhFoods').querySelector('.mchip'), names: [...document.querySelectorAll('#fBento .bth b')].map(e => e.textContent).join('|') }));
     must(s.n === '8' && s.segs === 'p,c,f' && !!s.stat && !s.chev, `Foods: 8 saved, rotating stat "${s.stat}", ring split p/c/f, no chevron`);
@@ -73,7 +74,11 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     must(/2\/2/.test(s.rec) && /Chicken & rice/.test(s.rec), 'Recipes: a recipe you can cook now, 2/2 in the fridge');
     must(/1\/2/.test(s.groc) && /1 left to buy/.test(s.groc) && /Eggs/.test(s.groc), 'Shopping List: ticked ring, left to buy, next item');
     must(/2/.test(s.inv) && /items/.test(s.inv) && /Meat 1/.test(s.inv) && /Rice 1/.test(s.inv) && !/Protein/.test(s.inv), 'My Fridge: item count + bar and legend by Food Library category');
-    await tap(p, '#fhGroc'); await p.waitForTimeout(500); must(await p.evaluate(() => location.hash === '#groc' && !$('pgGroc').classList.contains('hide')), 'a tile opens its page (Shopping List)');
+    await tap(p, '#fhProf'); await p.waitForTimeout(500); must(await p.evaluate(() => location.hash === '#knows' && !$('knowsView').classList.contains('hide')), 'a tile opens its page (Athlete Profile)');
+    s = await p.evaluate(() => ({ pills: [...document.querySelectorAll('#fTabs .pcrow>button[data-car]')].map(b => b.dataset.car).join() }));
+    must(!s.pills.split(',').some(k => ['meals', 'fridge', 'groc'].includes(k)), 'hidden sections have no pill: ' + s.pills);
+    for(const h of ['groc', 'fridge', 'meals']){ await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(300);
+      must(await p.evaluate(() => location.hash === '#food'), `an old #${h} link opens the Food Library hub instead`); }
     must(!p.errs.length, 'no page errors (Food Library) ' + p.errs.slice(0, 2).join(' | ')); await p.close();
     // small screen: still locked (1 Dec, owner: the tiles shrink, the page never scrolls); brand-new user: six empty states
     p = await open(browser, port, { hash: '#food', w: 320, h: 568 });

@@ -288,7 +288,7 @@ Object.assign(S, {
 
 // ======================= 0.5.4 =======================
 Object.assign(S, {
-  ok_:['OK','OK'], tabFood:['Food Library','Βιβλιοθήκη Τροφίμων'], fridgeFab:['Add Shopping','Πρόσθεσε ψώνια'],
+  ok_:['OK','OK'], tabFood:['Database','Βάση Δεδομένων'], fridgeFab:['Add Shopping','Πρόσθεσε ψώνια'],
   suWelcome:['Welcome','Καλώς ήρθες'], suWelcomeSub:['A quick setup, only once. You can change everything later.','Γρήγορο στήσιμο, μόνο μία φορά. Όλα αλλάζουν αργότερα.'],
   suNext:['Next','Επόμενο'], suBack:['Back','Πίσω'], suSkip:['Skip','Παράλειψη'], suFinish:['Let\'s go','Πάμε'],
   suAbout:['About you','Για σένα'], suWeight:['Body weight','Βάρος σώματος'], suGoal:['Goal','Στόχος'],
@@ -383,7 +383,7 @@ Object.assign(S, {
   startWk: ['Start workout', 'Έναρξη προπόνησης'], entryDel: ['Deleted {n}', 'Διαγράφηκε: {n}'],
   suSex: ['Sex (calories and macros differ)', 'Φύλο (οι θερμίδες διαφέρουν)'], suMale: ['Male', 'Άνδρας'], suFemale: ['Female', 'Γυναίκα'], suHeight: ['Height', 'Ύψος'],
   shopCam: ['Take Photo', 'Βγάλε Φωτογραφία'], shopCamSub: ['Photograph your receipt or lay the items out on a table', 'Φωτογράφισε την απόδειξη ή άπλωσε τα προϊόντα σε τραπέζι'],
-  scanSaved: ['Saved to Food Library too, so next time it\'s instant', 'Μπήκε και στη Βιβλιοθήκη Τροφίμων, την επόμενη φορά είναι άμεσο'],
+  scanSaved: ['Saved to your Database too, so next time it\'s instant', 'Μπήκε και στη Βάση Δεδομένων σου, την επόμενη φορά είναι άμεσο'],
   bkAskOld: ['Your data only lives on this phone. Last backup was {d} days ago. Back up now?', 'Τα δεδομένα σου είναι μόνο σε αυτό το κινητό. Τελευταίο αντίγραφο πριν {d} μέρες. Αντίγραφο τώρα;'],
   bkAskNever: ['Your data only lives on this phone and you haven\'t backed it up yet. Back up now?', 'Τα δεδομένα σου είναι μόνο σε αυτό το κινητό και δεν έχεις κρατήσει αντίγραφο. Αντίγραφο τώρα;'],
   bkYes: ['Back Up Now', 'Αντίγραφο τώρα'],

@@ -112,6 +112,8 @@ function renderFoodHub(fresh){
     setHTML($('fhInv'), fhHead('fridge', 'tFridge', low.length ? `<em class="btlow">${esc(t('fhLow', { x: low.slice(0, 2).join(', ') }))}</em>` : '') + (!on ? empty('invOff') : its.length ? `<div class="bthero"><b class="btnum">${its.length}</b><span>${esc(t(its.length === 1 ? 'fhItem1' : 'fhItems'))}</span></div>
       <div class="fstack">${ks.map(k => `<i class="kc-${k}" style="flex:${cnt[k]}"></i>`).join('')}</div><div class="flegend">${ks.map(k => `<span><i class="kc-${k}"></i>${esc(L(CAT[k]) || t('fhOther'))} ${cnt[k]}</span>`).join('')}</div>` : empty('fhNoFridge'))); }
   ['fhInv', 'fhGroc'].forEach(id => { $(id).classList.toggle('off', !on); $(id).setAttribute('aria-disabled', String(!on)); });
+  document.querySelectorAll('#fBento [data-fsec]').forEach(el => el.classList.toggle('hide', !libShown(el.dataset.fsec)));   // hidden sections (config.js LIB_HIDDEN)
+  $('fBento').classList.toggle('fb4', !libShown('meals') && !libShown('fridge') && !libShown('groc'));
   [['fhMeals', 'tabMyMeals'], ['fhSupps', 'tabSupps'], ['fhRecipes', 'tabMeals'], ['fhProf', 'fhProfT'], ['fhGroc', 'tGroc'], ['fhInv', 'tFridge']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
   bentoFit('pgFoods', 'fBento');
   if(fresh) bentoRise($('fBento'));

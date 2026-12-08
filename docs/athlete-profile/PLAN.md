@@ -32,5 +32,5 @@ Each part is its own branch and pull request, merged on its own before the next 
 
 ## Later (reminders, not now)
 - Setup chat + tutorial for first-time users (#25).
-- Shopping, Recipes and My Fridge leave the Food Library, which becomes a database page; the Athlete Profile takes Shopping's place.
+- Shopping, Recipes and My Fridge leave the Food Library, which becomes a database page; the Athlete Profile takes Shopping's place. **Step 1 done (owner, 8 Dec: "Hide recipes, fridge and shopping")**: hidden through `LIB_HIDDEN` in js/data/config.js (no tile, no pill, old links → the hub, no Add To Shopping card); their saved data and code are untouched and still in backups. Empty the list to bring them back.
 - Watch / band data (#15, #18): planned, not built early.
