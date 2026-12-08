@@ -21,6 +21,9 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     if(mode === 'gym2') return route.fulfill({ json: gem({ reply: 'Here is where your muscles stand and how the last session went.', workout: null, style: null, charts: [{ kind: 'recovery' }, { kind: 'workout' }] }) });
     if(mode === 'mark') return route.fulfill({ json: gem({ reply: 'Part one about your chest.\n[[chart]]\nPart two about the session you did.\n[[chart]]\nPart three, the plan.', workout: null, style: null, charts: [{ kind: 'recovery' }, { kind: 'workout' }] }) });
     if(mode === 'pics') return route.fulfill({ json: gem({ reply: 'Here is how bench press works.', workout: null, style: null, charts: [{ kind: 'muscles', exercise: 'Bench Press' }, { kind: 'form', exercise: 'Bench Press' }] }) });
+    if(mode === 'a9') return route.fulfill({ json: gem({ reply: 'Bench and deadlift side by side, your two weeks, and how to brace. Want a lighter week?', workout: null, style: null, options: ['Yes, Lighter', 'No, Keep Going', 'Yes, Lighter'],
+      charts: [{ kind: 'compare', exercise: 'Bench Press', exercise2: 'Deadlift' }, { kind: 'weeks' }, { kind: 'steps', title: 'How To Brace', steps: ['Breathe into your belly', 'Tighten like a punch is coming', 'Keep it through the rep'] }] }) });
+    if(mode === 'a9b') return route.fulfill({ json: gem({ reply: 'Got it, we keep going.', workout: null, style: null }) });
     if(mode === 'none') return route.fulfill({ json: gem({ reply: 'Looking at your training, you are doing fine.', workout: null, style: null }) });
     return route.fulfill({ json: gem({ intent: 'answer', reply: 'Here is your protein this week.', complex: false, items: [], meals: [], chart: { kind: 'protein', days: 7, kcal: 99999 } }) });
   });
@@ -89,6 +92,30 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   await page.evaluate(() => [...document.querySelectorAll('#coachList [data-cxdemo]')].pop().click()); await sleep(600);
   ok(await page.evaluate(() => $('ovDemo').classList.contains('open') && $('ovCoach').classList.contains('open')), 'Watch Form opens the form demo over the chat (the chat stays open behind it)');
   await page.evaluate(() => close('ovDemo')); await sleep(300);
+  // Coaches 3.0 A9: more pieces — two lifts compared, two weeks as a table, progress bars, sets vs a good range, an exercise's sessions, exercises side by side, steps
+  const a9 = await page.evaluate(() => { sessions.forEach((s, i) => s.exercises.push({ exId: 'deadlift', sets: [{ id: 'd' + i, type: 'N', w: String(120 + i * 5), r: '5', done: true }] })); gymPlan[1] = { tpl: 't1' }; gymPlan[4] = { tpl: 't1' };
+    const r = k => CoachCharts.render(k), d = document.createElement('div'), n = (h, q) => { d.innerHTML = h; return d.querySelectorAll(q).length; }, tx = h => { d.innerHTML = h; return d.textContent; };
+    const cmp = r({ kind: 'compare', exercise: 'Bench Press', exercise2: 'Deadlift' }), wk = r({ kind: 'weeks' }), gl = r({ kind: 'goals' }), st = r({ kind: 'sets' }), hi = r({ kind: 'history', exercise: 'Deadlift' }),
+      ex = r({ kind: 'exercises', list: 'Bench Press|Deadlift|Squat' }), sp = r({ kind: 'steps', title: 'Brace', steps: ['One', 'Two'] });
+    return { cmp: !!cmp && n(cmp.html, 'svg path') === 2 && /Bench/.test(cmp.html) && /Deadlift/.test(cmp.html) && (tx(cmp.html).match(/\+\d/g) || []).length === 2,
+      same: r({ kind: 'compare', exercise: 'Bench Press', exercise2: 'Bench Press' }) === null && r({ kind: 'compare', exercise: 'Bench Press', exercise2: 'Squat' }) === null,
+      wk: !!wk && n(wk.html, 'tbody tr') === 4 && /Workouts/.test(wk.html), gl: !!gl && n(gl.html, '[role="progressbar"]') === 3 && /\/ 2[48]00 kcal/.test(tx(gl.html)) && /\/ 2/.test(tx(gl.html)),
+      st: !!st && n(st.html, '.ccband') > 0 && /10–20/.test(st.html), hi: !!hi && n(hi.html, 'tbody tr') === 3 && /130 kg × 5/.test(tx(hi.html)), hi0: r({ kind: 'history', exercise: 'Squat' }) === null,
+      ex: !!ex && n(ex.html, '.gcmt') === 3 && n(ex.html, '[data-cxdemo]') === 3, ex1: r({ kind: 'exercises', list: 'Bench Press|zzzz nothing' }) === null,
+      sp: !!sp && sp.title === 'Brace' && n(sp.html, 'ol li') === 2, sp1: r({ kind: 'steps', steps: ['Only one'] }) === null }; });
+  ok(a9.cmp && a9.same, `A9 compare: two lifts' estimated 1RM on one chart with their change; the same lift twice or one with no history → no chart (${JSON.stringify({ c: a9.cmp, s: a9.same })})`);
+  ok(a9.wk && a9.gl && a9.st, `A9 this week vs last week table, progress bars toward today's targets and the week's planned workouts, sets with the 10-20 band (${JSON.stringify({ w: a9.wk, g: a9.gl, s: a9.st })})`);
+  ok(a9.hi && a9.hi0 && a9.ex && a9.ex1 && a9.sp && a9.sp1, `A9 an exercise's recent sessions as a table, exercises side by side (Watch Form on each; fewer than two known → none), numbered steps (${JSON.stringify(a9)})`);
+  mode = 'a9';
+  await page.evaluate(() => { const ta = $('coachIn'); ta.value = 'compare my bench and deadlift'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(300);
+  const a9c = await page.evaluate(() => { const ms = [...document.querySelectorAll('#coachList .cmsg')], i = ms.findIndex(m => /compare my bench and deadlift/.test(m.textContent)), after = ms.slice(i + 1);
+    return { t: after.filter(m => m.querySelector('.chartcard')).map(m => m.querySelector('.cchead b').textContent), opts: [...document.querySelectorAll('#coachList .copts [data-cst]')].map(b => b.textContent), last: after.length && after[after.length - 1].classList.contains('copts') }; });
+  ok(a9c.t.length === 3 && /Strength Compared/.test(a9c.t[0]) && /This Week/.test(a9c.t[1]) && /How To Brace/.test(a9c.t[2]) && a9c.opts.join('|') === 'Yes, Lighter|No, Keep Going' && a9c.last, `in the chat: three pieces in one answer, then the answer buttons last (no repeats) (${JSON.stringify(a9c)})`);
+  mode = 'a9b';
+  await page.click('#coachList .copts [data-cst="No, Keep Going"]');
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(300);
+  ok(await page.evaluate(() => !document.querySelector('#coachList .copts') && [...document.querySelectorAll('#coachList .cmsg.me')].pop().textContent.includes('No, Keep Going') && /we keep going/.test($('coachList').textContent)), 'a tap on an answer button sends it as your reply; the buttons go away');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

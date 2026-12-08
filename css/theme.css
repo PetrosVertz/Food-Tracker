@@ -2081,3 +2081,14 @@ html.bgfx section.page:has(>.pcar:not(.hide))::before{content:'';display:block;p
 /* while a window is open the layer is covered or dimmed: its drift pauses (unnoticeable at this speed), so the window's own motion gets the phone's full frame budget */
 body.ovopen #bgfx>*{animation-play-state:paused}
 @media (prefers-reduced-motion: reduce){ #bgfx>*{animation:none!important} }
+/* Coaches 3.0 A9: more pieces in the answers — small tables, progress bars, steps, the sets "good range" band, answer buttons */
+.cctab{width:100%;border-collapse:collapse;font-size:var(--fs-label);font-variant-numeric:tabular-nums}
+.cctab th,.cctab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--t-line)} .cctab th:first-child,.cctab td:first-child{text-align:left}
+.cctab thead th{color:var(--t-muted);font-weight:var(--w-med)} .cctab tbody th{font-weight:var(--w-med);color:var(--t-text)} .cctab tr:last-child>*{border-bottom:0}
+.ccgoal{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-body)}
+.ccgoal li{display:grid;grid-template-columns:1fr auto;gap:4px var(--s3)} .ccgoal b{font-weight:var(--w-med);font-variant-numeric:tabular-nums}
+.ccbar{grid-column:1/-1;display:block;height:8px;border-radius:99px;background:var(--t-line);overflow:hidden} .ccbar>i{display:block;height:100%;border-radius:inherit;background:var(--t-accent)}
+.ccsteps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:.5em;line-height:1.45} .ccsteps li::marker{color:var(--t-muted);font-weight:var(--w-bold)}
+.ccchart .ccband{fill:var(--t-sel)}
+.copts .ccacts{flex-wrap:wrap;justify-content:flex-start;gap:var(--s2)}
+.gcmt small{color:var(--t-muted);font-size:var(--fs-label)}
