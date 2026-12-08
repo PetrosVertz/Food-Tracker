@@ -788,6 +788,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const nl = tx.split('\n'), hi = nl.findIndex(l => l.startsWith('What the user told the coaches')), notes = []; for(let i = hi + 1; hi > -1 && i < nl.length && nl[i].startsWith('- '); i++) notes.push(nl[i]);
     check(notes.length === 4 && !notes.some(l => /knee/.test(l)) && A.AthleteTimeline.list({ kinds: ['healed'] }).some(e => /Sore left knee|sore left knee/i.test(e.text || '')), 'D5: a healed injury leaves the notes and is in the timeline');
   }
+  // Coaches 3.0 D7: answer length learned per coach from reactions ("too long" / "more detail") → that coach's word limit
+  {
+    const A = boot(), SV = A.Supervisor, P = A.Persona;
+    SV.begin('gym', 'too long, shorter please'); const g1 = P.words(100); SV.end();
+    SV.begin('chef', 'what should I eat tonight'); const f1 = P.words(100); SV.end();
+    check(g1 === 60 && f1 === 100 && P.lengthPref('gym') === 'short' && !P.lengthPref('food'), 'D7: "too long" → shorter answers from the Gym Coach only');
+    SV.begin('gym', 'can you go deeper, more detail'); const g2 = P.words(100); SV.end();
+    check(g2 === 180 && A.AthleteMemory.list().filter(x => x.key === 'pref:length:gym').length === 1, 'D7: "more detail" later → longer answers (the newer reaction wins)');
+    SV.begin('chef', 'πιο σύντομα σε παρακαλώ'); const f2 = P.words(100); SV.end();
+    check(f2 === 60 && P.words(100) === 100, 'D7: Greek works too; outside a coach answer the limit is unchanged');
+    SV.begin('gym', 'my rest between sets felt too long yesterday, and the bench was heavy, what should I change for next time'); SV.end();
+    SV.begin('gym', 'rest felt too long'); SV.end();
+    check(P.lengthPref('gym') === 'long', 'D7: a long message, or "too long" about rest or a workout, changes nothing');
+    check(/pref:length:food or pref:length:gym\) counts only in that section/.test(P.voice('gym')), 'D7: the coaches are told the length preference is per section');
+  }
   // Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used, from the app's own data (+ the tools the coach looked up)
   {
     const A = boot({ answers: [{ need: [{ tool: 'diary', args: {} }, { tool: 'weightTrend', args: {} }] }, { reply: 'Try this.', actions: [{ id: 'setTargets', args: { rest: { k: 2300, p: 170, c: 240, f: 70 } }, why: 'a bit less on rest days' }] }] });

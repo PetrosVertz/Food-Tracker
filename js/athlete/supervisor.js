@@ -58,8 +58,19 @@ const Supervisor = (() => {
   // Coaches 2.0: nothing is read from the words here any more; the AI decides what to remember (ask()). Returns an empty result (old callers).
   function begin(id, text, ref){
     cur = { id, text: String(text || ''), at: Date.now(), ref: ref || {}, aiOk: false, mem: { added: [], dropped: [], closed: [], conflicts: [] }, handoff: null, tools: [], actions: [], charts: [], options: null };
+    lengthReact(id, cur.text, ref);
     return { added: [], dropped: [] };
   }
+  // Coaches 3.0 D7: a short reaction about answer length ("too long", "shorter please", "more detail", "πιο αναλυτικά") → that coach's
+  // length preference (a preference note, pref:length:<topic>, visible and deletable in What You Told the Coaches); the newer one wins
+  const LEN_SHORT = /\b(too long|(?:a bit |much )?shorter(?: please| answers?| replies)?|tl;? ?dr|less text|too much text|keep (?:it|them|answers) (?:short|brief)|briefer|be brief)\b|πολυ (?:μεγαλο|μακρυ|κειμενο)|πιο συντομ|λιγοτερα λογια|λιγοτερο κειμενο/;
+  const LEN_NOT = /\b(rest|sets?|workout|session|wait|run|cardio|walk|sleep|day|week|reps?)\b|ξεκουρ|διαλειμ|προπον|σετ|υπνο|επαναληψ/;   // "the rest felt too long" is not about answers
+  const LEN_LONG = /\b(more detail(?:s|ed)?|in (?:more )?depth|go deeper|more analysis|explain (?:it )?(?:in (?:more )?detail|further)|more in-depth|longer answers?)\b|πιο αναλυτικ|περισσοτερες λεπτομερει|αναλυσε (?:το )?(?:περισσοτερο|καλυτερα)|εξηγησε (?:το )?(?:περισσοτερο|αναλυτικα)/;
+  function lengthReact(id, text, ref){ const s = spec(id), topic = s && (s.topic === 'gym' || s.topic === 'food') ? s.topic : null; if(!topic || !COACH.has(id)) return;
+    const f = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ'); if(f.split(/\s+/).filter(Boolean).length > 12) return;
+    const want = LEN_SHORT.test(f) && !LEN_NOT.test(f) ? 'short' : LEN_LONG.test(f) ? 'long' : null; if(!want) return;
+    const k = want === 'short' ? 'lenShort' : 'lenLong', txt = typeof t === 'function' && t(k) !== k ? t(k) : want === 'short' ? 'shorter answers' : 'more detail in answers';
+    try{ AthleteMemory.accept([{ kind: 'preference', topic, key: 'pref:length:' + topic, text: txt, replace: true }], id, ref || {}); }catch(e){} }
   // end() → what was remembered for this message. Offline fallback: when no AI answer came for it, the old fixed word rules read the message.
   function end(){
     const c = cur; cur = null; if(!c) return null;
