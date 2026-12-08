@@ -1612,6 +1612,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   chForm: ['Form: {n}', 'Τεχνική: {n}'], chAttach: ['{a} · {n}', '{a} · {n}'], chAttFits: ['Also fits: {x}', 'Ταιριάζει επίσης: {x}'],
   chMacroPie: ['Macro Split Today', 'Κατανομή Μακροθρεπτικών Σήμερα'], chMacroPieN: ['Macro Split, Last {n} Days (Daily Average)', 'Κατανομή Μακροθρεπτικών, {n} Τελευταίες Μέρες (Μέσος Όρος)'],
   chFoodPie: ['Calories by Food Today', 'Θερμίδες ανά Τρόφιμο Σήμερα'], chFoodPieN: ['Calories by Food, Last {n} Days', 'Θερμίδες ανά Τρόφιμο, {n} Τελευταίες Μέρες'], chOther: ['Other', 'Άλλα'],
+  // Coaches 3.0 B1: "Was yesterday complete?" (a light log is unknown, never "ate little")
+  ciDayLight: ['Yesterday\'s log has {k} kcal, well under your target. Was that everything you ate?', 'Χθες κατέγραψες {k} kcal, πολύ κάτω από τον στόχο σου. Ήταν αυτά όλα όσα έφαγες;'],
+  ciDayAsk: ['Was yesterday\'s log everything I ate?', 'Ήταν η χθεσινή καταγραφή όλα όσα έφαγα;'], ciDayYes: ['Yes, That Was All', 'Ναι, Αυτά Ήταν'], ciDayNo: ['No, I Missed Some', 'Όχι, Ξέχασα Κάποια'],
+  ciDayYesDone: ['Got it, a full day', 'Εντάξει, πλήρης μέρα'], ciDayNoDone: ['Got it, I\'ll leave that day out of your averages', 'Εντάξει, δεν θα μετρήσω αυτή τη μέρα στους μέσους όρους'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],

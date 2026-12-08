@@ -59,7 +59,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       invented, and missing data means no picture. Several pieces per answer, placed between paragraphs.
 
 ## Part B — The app learns the user (from message 2; order agreed)
-- [ ] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
+- [x] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
       complete?"). A smoothed trend weight is used for every decision; the coach can explain day-to-day water swings.
 - [ ] **B2 · Real maintenance + auto target updates + age.** From complete days and trend weight, work out real maintenance; every
       ~2 weeks the Food Coach offers a target change as an Apply card. Ask age once (saved-data change, test first). No outside
@@ -186,6 +186,14 @@ answer what was asked.
   add 2-4 answers; a tap sends it as your reply and the buttons go. All numbers come from the app's records (the AI only picks the
   piece). Not built: a weight timeline with a goal weight, because the app has no goal weight yet (the weight chart stays as it is);
   the body figure with muscles highlighted already existed (`body`, `muscles`). Tests: coach-charts-e2e (+5, real browser).
+
+- B1 done (2026-12-08). A day's food log is now "complete", "looks half-logged" or "unknown", never "ate little": a day well under its
+  calorie target (under 55%, or under 1,000 kcal with no target) that nobody confirmed is left out of the averages the coaches learn
+  from, and the coach is told it is unknown. The next morning the Food Coach asks once "Was that everything you ate?" with
+  No, I Missed Some / Yes, That Was All (its one check-in of the day; the answer is saved in the profile, in backups). A smoothed trend
+  weight (a daily moving average) is what the coaches use for decisions; they are told day-to-day swings are mostly water. The "weight
+  flat on a cut / bulk" check-in now looks at the trend. Also fixed: check-in cards had no id, so their Ask / Dismiss buttons did
+  nothing. Tests: athlete-test (+14), store-test (+5), coach-charts-e2e (+2, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

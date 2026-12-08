@@ -361,8 +361,13 @@ Return ONLY JSON: {"reply": string}`, img);
     c.msgs.push(ciMsg(ci)); keepMsgs(id);   // saved with the chat at once: it is shown once a day, a restart must not lose it
   }
   // the check-in message: m.ci keeps its data ({ key, text, ask, chart }) so a chat's persist can save it and rebuild it after a restart (done = its answer)
+  // every card needs its own cid for its buttons to work (Coaches 3.0 B1: check-in cards had none, so Ask / Dismiss did nothing)
   function ciMsg(ci, done){ const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart) : null;
-    return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null }, cards: [{ cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', ...(done ? { done } : {}), actions: [
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(ci.day || '') ? ci.day : null;   // Coaches 3.0 B1: "Was that everything?" → Yes / No, nothing sent to the AI
+    if(day) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, day }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
+      { label: t('ciDayNo'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.markDay(day, false); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDayNoDone') }); } },
+      { label: t('ciDayYes'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.markDay(day, true); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDayYesDone') }); } } ] }] };
+    return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', ...(done ? { done } : {}), actions: [
       { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] }; }
 

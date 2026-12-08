@@ -500,6 +500,36 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(d1 && /Oat milk is fine/.test(d1.reuse || '') && d2 && !d2.reuse, 'A8: an answer the AI marks general is offered to the memory; one that came with a card (a workout) never is');
     check(/"reuse": true — only when your reply is general advice/.test(S.protocol('chef', 0)), 'A8: the coaches are asked to mark general answers');
   }
+  // Coaches 3.0 B1: a half-logged day is unknown (never "ate little"); the smoothed trend weight is what decisions use
+  {
+    const A = boot(), { c, AthleteState: St, AthleteCheckins: CI } = A, y = addDays(TODAY, -1), y2 = addDays(TODAY, -2), y3 = addDays(TODAY, -3);
+    c.dayLog[y] = [entry('a', 'Toast', 400, 15)]; c.dayLog[y2] = [entry('b', 'Rice', 1400, 60), entry('c', 'Chicken', 1200, 110)]; c.dayLog[TODAY] = [entry('d', 'Eggs', 300, 20)];
+    check(St.dayStatus(y) === 'low' && St.dayStatus(y2) === 'ok' && St.dayStatus(y3) === 'none' && St.dayStatus(TODAY) === 'open', 'B1: day status — light and unconfirmed = looks half-logged; full enough = ok; nothing = unknown; today = still going');
+    check(!St.counts(y) && St.counts(y2) && !St.counts(y3), 'B1: only complete-looking days count for averages');
+    const ci = CI.next('food');
+    check(ci && ci.key === 'dayfull:' + y && ci.day === y && /ciDayLight/.test(ci.text), 'B1: the Food Coach asks "Was that everything?" about a light yesterday (first check-in of the day)');
+    check(CI.markDay(y, true) && c.profile.dayFull[y] === 1 && St.dayStatus(y) === 'full' && St.counts(y), 'B1: "Yes, that was all" → a full day (counts)');
+    CI.markDay(y, false); check(c.profile.dayFull[y] === 0 && St.dayStatus(y) === 'part' && !St.counts(y), 'B1: "No, I missed some" → half-logged (left out)');
+    check(!CI.markDay('nonsense', true) && Object.keys(c.profile.dayFull).length === 1, 'B1: a bad date is never saved');
+    for(let i = 0; i < 130; i++) CI.markDay(addDays(TODAY, -10 - i), true); check(Object.keys(c.profile.dayFull).length === 120 && c.profile.dayFull[y] === 0, 'B1: at most 120 answers kept (the newest)');
+    const A2 = boot(); A2.c.dayLog[y] = [entry('a', 'Toast', 400, 15)]; A2.c.profile.dayFull = { [y]: 1 };
+    check(!(A2.AthleteCheckins.next('food') || { key: '' }).key.startsWith('dayfull'), 'B1: an answered day is never asked again');
+    // the context and the diary tool say "half-logged", never a low day
+    const A3 = boot(); A3.c.dayLog[y] = [entry('a', 'Toast', 400, 15)]; A3.c.dayLog[TODAY] = [entry('d', 'Eggs', 300, 20)];
+    const ctx = A3.AthleteContext.build(A3.Supervisor.spec('chef'), {}).text;
+    check(/Yesterday: 400\/2500 kcal[^.]*looks half-logged/.test(ctx), 'B1: the coach is told yesterday looks half-logged (unknown, not a low day)');
+    const dia = await A3.AthleteTools.run('diary', { from: y, to: y }, {});
+    check(/looks half-logged/.test(typeof dia === 'string' ? dia : JSON.stringify(dia)), 'B1: the diary tool marks the half-logged day');
+    // trend weight: a smoothed line; one heavy weigh-in moves it a little, not a lot
+    const w = {}; for(let i = 28; i >= 0; i -= 2) w[addDays(TODAY, -i)] = 80 - (28 - i) * .03; w[TODAY] = 81.5;
+    const tw = St.trendWeight(w);
+    check(tw && tw.raw === 81.5 && tw.kg < 80.2 && tw.kg > 79.2 && tw.swing > 1, `B1: trend weight ignores a single heavy weigh-in (raw 81.5, trend ${tw && tw.kg}, swing ${tw && tw.swing})`);
+    const w2 = {}; for(let i = 42; i >= 0; i -= 3) w2[addDays(TODAY, -i)] = 85 - (42 - i) / 7 * .5; const t2 = St.trendWeight(w2);
+    check(t2 && t2.kgPerWeek < -.3 && t2.kgPerWeek > -.6 && t2.weeks === 4, `B1: the trend rate follows a steady cut (−0.5 kg/week → ${t2 && t2.kgPerWeek})`);
+    check(St.trendWeight({}) === null && St.trendWeight({ [TODAY]: 80 }).kgPerWeek === null, 'B1: no weigh-ins → no trend; one weigh-in → no rate');
+    const A4 = boot(); A4.c.weights = w; const b = A4.AthleteState.get('body'), bt = A4.AthleteContext.build(A4.Supervisor.spec('chef'), {}).text;
+    check(b.trendKg === tw.kg && b.trend && b.trend.smoothed && /trend weight 79\.\d kg \(smoothed/.test(bt), 'B1: the body slice and the coach context carry the trend weight');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

@@ -46,6 +46,11 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(200);
   const card = await page.evaluate(() => { const c = document.querySelector('#coachList .ccard.chartcard'); return c ? { title: c.querySelector('.cchead b').textContent, svg: !!c.querySelector('svg'), txt: c.textContent } : null; });
   ok(sawProtocol && card && /Protein vs Target/.test(card.title) && card.svg && !/99999/.test(card.txt) && /160 g \/ 170/.test(card.txt), 'chat: the coach picked "protein"; the card is drawn from the diary and targets (the AI\'s own numbers are ignored)');
+  // Coaches 3.0 B1: yesterday's log (650 kcal of 2,400) looks half-logged → "Was that everything?" with Yes / No; the answer is kept in the profile
+  { const ci = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].find(e => /Was that everything you ate/.test(e.textContent)); return c ? [...c.querySelectorAll('button')].map(b => b.textContent) : null; });
+    ok(ci && ci.join('|') === 'No, I Missed Some|Yes, That Was All', `B1: the Food Coach asks whether yesterday's light log was everything (${JSON.stringify(ci)})`);
+    await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => /Yes, That Was All/.test(b.textContent)).click()); await sleep(300);
+    ok(await page.evaluate(() => { const y = new Date(); y.setDate(y.getDate() - 1); const k = y.toLocaleDateString('en-CA'); return profile.dayFull && profile.dayFull[k] === 1 && AthleteState.dayStatus(k) === 'full' && /a full day/.test($('coachList').textContent); }), 'B1: "Yes, That Was All" marks it a full day (saved in the profile)'); }
   // Coach chat spec follow-up: the gym chat shows two cards in one answer (recovery as words, the last workout); chips always bring their card
   await page.evaluate(() => { Coach.minimize(); close('ovCoach'); location.hash = '#gym'; });
   await sleep(500); mode = 'gym2';

@@ -314,7 +314,8 @@ const FoodCoach = (() => {
   const CI_CHART = ['kcal', 'protein', 'recovery', 'sets', 'strength', 'weight'], str = (v, n) => typeof v === 'string' && v ? v.slice(0, n) : null;
   function ciLoad(x){ const c = x && x.ci; if(!c || typeof c !== 'object') return null; const key = str(c.key, 120), text = str(c.text, 600), ask = str(c.ask, 600); if(!key || !text || !ask) return null;
     const ch = c.chart && CI_CHART.includes(c.chart.kind) ? { kind: c.chart.kind, ...(c.chart.days > 0 && c.chart.days <= 90 ? { days: Math.round(c.chart.days) } : {}) } : null;
-    return { key, text, ask, chart: ch, done: str(c.done, 80) || '' }; }
+    const day = typeof c.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.day) ? c.day : null;   // Coaches 3.0 B1: the "Was that everything?" day
+    return { key, text, ask, chart: ch, done: str(c.done, 80) || '', ...(day ? { day } : {}) }; }
   const ciKeep = (ci, done) => { const d = ciLoad({ ci: { ...(ci || {}), done } }); return d ? { who: 'bot', ci: d } : null; };
   const chatClear = () => { const c = Store.load('coachChat', null); Store.save('coachChat', c && c.lat ? { lat: c.lat, at: 0, msgs: [] } : null); };
 
