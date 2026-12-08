@@ -16,7 +16,7 @@
 
 const AthleteEvents = (() => {
   const V = 1, LOG_MAX = 200, SEEN_MAX = 2000;
-  const subs = {}, log = [], seen = new Set(), seenQ = [];
+  const subs = {}, log = [], seen = new Set(), seenQ = [], lastF = new Map();   // lastF: each record's last fingerprint per event kind
   let n = 0, seq = 0;   // n = events delivered since start (tests and the debug view); seq = ids for app events
 
   // Store name → event type per kind of change (null = no event). '*' = the same type for every kind.
@@ -74,7 +74,11 @@ const AthleteEvents = (() => {
     const m = MAP[name];
     ['added', 'changed', 'removed'].forEach(kind => {
       const type = kind in m ? m[kind] : m['*']; if(!type) return;
-      ch[kind].forEach(([key, f]) => emit(type, { name, key, change: kind, ...detail(name, key) }, { id: `${type}|${name}|${key}|${kind}|${f}`, src: how }));
+      // Coaches 3.0: a record that goes back to an earlier state (Undo, a deleted setting) is a real change: the same id twice in a row is a
+      // replay (ignored); an id seen before but not the record's last one gets a fresh suffix, so the caches hear about it
+      ch[kind].forEach(([key, f]) => { const k = `${type}|${name}|${key}|${kind}`; if(lastF.get(k) === f) return; let id = `${k}|${f}`; if(seen.has(id)) id += '|r' + (++seq).toString(36);
+        lastF.delete(k); lastF.set(k, f); if(lastF.size > SEEN_MAX) lastF.delete(lastF.keys().next().value);
+        emit(type, { name, key, change: kind, ...detail(name, key) }, { id, src: how }); });
     });
   }
   if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(fromStore);
