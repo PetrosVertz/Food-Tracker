@@ -114,7 +114,7 @@ answer what was asked.
 - [x] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
 - [x] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
       anything shared (Social Hub).
-- [ ] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
+- [x] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
 - [ ] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
       `usuals` / last-used values; no new owner of that data).
 - [ ] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
@@ -359,6 +359,11 @@ answer what was asked.
   about weight or body.) Social Hub: it already left out body weight (Refinements #8); a new check proves an open injury and the
   body weight never show there. The planned check-ins about an open injury / a flat weight stay (they are coaching, not small talk).
   Tests: coach-eval +1, ach-e2e +1.
+- D5 done (2026-12-08). In the coaches' notes (context part `notes`), a lasting fact or preference told over 6 months ago is marked
+  "said over 6 months / over a year ago: may have changed, weigh it less than recent notes and their records" and goes after the
+  recent ones (the first left out past the 30-note cap). Never fading (safety): allergies, intolerances, coeliac, vegan / vegetarian,
+  halal / kosher, diabetes (English and Greek words). Healed injuries were already out of the notes (in force = open only) and are in
+  the timeline (C6) as "healed". Nothing is deleted or rewritten: the fading is only in what the AI reads. Tests: athlete-test +4.
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
