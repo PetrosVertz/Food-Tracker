@@ -39,6 +39,8 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(g.ubH < 44 && g.ubL >= g.pillR - 1, `${tag}: the unit selector is smaller (${g.ubH}px) and separate from the pill`);
     ok(g.plusHidden && g.khW > 20 && g.khR <= g.hdR + 1 && /kcal/.test(g.lkTxt), `${tag}: the opened row hides the quick-add circle and shows calories in its place (${g.lkTxt})`);
     ok(/P \d/.test(g.lsTxt) && /C \d/.test(g.lsTxt) && /F \d/.test(g.lsTxt) && !/kcal/.test(g.lsTxt) && /class="p"/.test(g.lsHtml) && /class="c"/.test(g.lsHtml) && /class="f"/.test(g.lsHtml), `${tag}: macros (colour coded) replace the faint amount line under the name (${g.lsTxt})`);
+    { const rd = await p.evaluate(() => { drawLog(); const r = document.querySelector('#ovLog .lrow.open'), ls = r && r.querySelector('.lrh .ls'); return ls ? ls.innerHTML : null; });   // the list redrawn while the row is open (late search results)
+      ok(rd && /class="p"/.test(rd) && !/kcal/.test(rd), `${tag}: the list redrawn while a row is open keeps its macros line`); }
     ok(!g.res && g.hasAdd && !g.over, `${tag}: the panel no longer repeats the result line, Add is still there, no sideways overflow`);
     // press and hold
     const v0 = await val(p), kc = () => p.evaluate(() => { const r = document.querySelector('#ovLog .lrow.open'); return +r.querySelector('.lkh').textContent.replace(/[^0-9]/g, ''); });

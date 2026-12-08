@@ -324,8 +324,9 @@ function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
   return `${amt} · ${r.kcal} kcal`; }
 // Refinement Patch 24 (#51): a food is "selected" when a draft with the same identity is in the basket (LW.added) — never a cosmetic flag
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
+// an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
-  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${esc(lwSub(st))}</small></button>
+  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
     <button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
 // Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
 const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
