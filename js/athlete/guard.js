@@ -86,6 +86,9 @@ const AthleteGuard = (() => {
     M.forEach(x => { if(!x || x.kind !== 'injury' || x.open === false) return; const p = partOf((x.key || '') + ' ' + x.text); if(!p) return;
       if(out.some(o => o.group === p.group && (!p.head || !o.head || o.head === p.head))) return;
       out.push({ ...p, level: 'said', src: 'memory', at: x.at, id: x.id, text: String(x.text).slice(0, 80) }); });
+    // Athlete Profile part 5: limits they typed in the profile ("bad left knee") count too, as said injuries, until they remove them
+    try{ const L = typeof AthleteProfile !== 'undefined' ? AthleteProfile.visible().limits : ''; String(L || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).forEach(txt => { const p = partOf(txt); if(!p) return;
+      if(out.some(o => o.group === p.group && (!p.head || !o.head || o.head === p.head))) return; out.push({ ...p, level: 'said', src: 'profile', at: 0, id: 'profile', text: txt.slice(0, 80) }); }); }catch(e){}
     return out;
   }
   // exercises of a workout that load a muscle on the list → [{ exId, group, head?, level, share }] (worst level first)

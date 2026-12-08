@@ -484,7 +484,7 @@ function route(){
   $('myMealsView').classList.toggle('hide', fhub || tab !== 'mymeals');
   $('mealsView').classList.toggle('hide', fhub || tab !== 'meals');
   $('foodSupps').classList.toggle('hide', fhub || tab !== 'supps');
-  { const kn = $('knowsView'); if(kn){ kn.classList.toggle('hide', fhub || tab !== 'knows'); if(!fhub && tab === 'knows' && typeof CoachThinks !== 'undefined') CoachThinks.render(); } }
+  { const kn = $('knowsView'); if(kn){ kn.classList.toggle('hide', fhub || tab !== 'knows'); if(!fhub && tab === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); } }
   if(fhub) bentoFit('pgFoods', 'fBento');   // 0.8: measured once the other sections are hidden
   const ft = tabOf(h); markRail(ft);
   ui['lastIn_' + ft] = h; saveUI();

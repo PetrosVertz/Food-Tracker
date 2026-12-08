@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteProfile, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -999,6 +999,26 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(hc && hc.kind === 'markHealed', 'guard: markHealed is offered for a said injury');
     if (hc) { hc.actions[1].run(hc, ch); check(G.injuries().length === 1, 'guard: healed: the said injury leaves the list');
       hc.undo(); check(G.injuries().length === 2, 'guard: Undo opens it again'); }
+  }
+  // ---------------------------------------------------------------- Athlete Profile part 5: one profile, visible (typed) + background (worked out)
+  {
+    const A = boot(), { c } = A, AP = A.AthleteProfile;
+    check(AP.line() === '' && AP.filled().n >= 2, 'profile: nothing typed yet → no profile line (sex + height from the old setup still count)');
+    Object.assign(c.profile, { age: 52, expSelf: 'new', trainAt: 'home', limits: 'bad left knee' });
+    c.gymPlan = { 1: { tpl: 'a' }, 3: { tpl: 'b' }, 5: { tpl: 'c' } };
+    const v = AP.visible();
+    check(v.age === 52 && v.experience === 'new' && v.trainAt === 'home' && v.trainDays === 3 && v.limits === 'bad left knee', 'profile: the visible part reads what they typed ' + JSON.stringify(v));
+    c.profile.trainAt = 'moon'; c.profile.expSelf = 'x'; check(AP.visible().trainAt === null && AP.visible().experience === null, 'profile: a damaged value is ignored, never trusted');
+    Object.assign(c.profile, { expSelf: 'new', trainAt: 'home' });
+    const ln = AP.line();
+    check(/new to training/.test(ln) && /at home/.test(ln) && /3 training days/.test(ln) && /bad left knee/.test(ln), 'profile: the coaches get one short line ' + ln);
+    A.AthleteContext._clear(); const sheet = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Athlete Profile \(typed by them\)/.test(sheet), 'profile: the line is in the shared fact sheet');
+    // the visible profile feeds the systems: a limit is on the one injury list; experience falls back to what they typed
+    check(A.AthleteGuard.injuries().some(i => i.group === 'quads' && i.src === 'profile'), 'profile: a limit they typed is on the one injury list');
+    check(AP.experienceLevel().level === 'beginner' && AP.experienceLevel().src === 'profile', 'profile: no history yet → the engines use the typed experience');
+    check(Array.isArray(AP.background()), 'profile: the background part is a list of facts');
+    c.profile.limits = ''; check(!A.AthleteGuard.injuries().some(i => i.src === 'profile'), 'profile: removing the limit removes it from the list');
   }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);

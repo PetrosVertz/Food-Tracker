@@ -24,6 +24,10 @@ Each part is its own branch and pull request, merged on its own before the next 
 7. **Cards and check-ins** — add a mark, fix a logged workout (Apply + Undo), injury card.
 8. **Coach knowledge everywhere** — the coaches' memory used across the app.
 
+## Progress
+- Part 1 merged (PR 284), part 2 merged (PR 285), part 3 merged (PR 286), part 4 merged (PR 287).
+- Parts 5 + 6 go out together (they share index.html, sw.js and strings): `AthleteProfile` (js/athlete/profile.js) + the page (js/athlete/profile-ui.js). The tile sits just before Shopping for now; Shopping, Recipes and My Fridge stay until the "Later" move.
+
 ## Later (reminders, not now)
 - Setup chat + tutorial for first-time users (#25).
 - Shopping, Recipes and My Fridge leave the Food Library, which becomes a database page; the Athlete Profile takes Shopping's place.

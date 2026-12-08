@@ -2119,3 +2119,11 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .thkoff{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--t-line);background:none;color:var(--t-muted);font:inherit;font-size:var(--fs-label);font-weight:var(--w-med)}
 .thkoff:active{background:var(--t-sel)}
 .thkh{margin:12px 2px 0;font-size:var(--fs-sub,20px);font-weight:var(--w-bold);color:var(--t-text)}
+/* Athlete Profile part 6: Your Info on the Athlete Profile page (#apForm, js/athlete/profile-ui.js), above What Your Coach Thinks Of You */
+.apform{display:flex;flex-direction:column;gap:6px;padding-bottom:var(--s4);margin-bottom:var(--s2);border-bottom:1px solid var(--t-line)}
+.apform label{display:block;margin:10px 2px 2px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)}
+.apform input,.apform textarea{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-sel);color:var(--t-text);font:inherit;font-size:var(--fs-body)}
+.apform textarea{resize:vertical}
+.apform .apfill{margin:2px 2px 0}
+.apro{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:12px 14px;margin-top:8px;border-radius:18px;background:var(--t-card,var(--t-sel))}
+.apro span{color:var(--t-muted);font-size:var(--fs-label)} .apro b{color:var(--t-text);font-weight:var(--w-med);text-align:right} .apro small{grid-column:1/-1;color:var(--t-muted);font-size:var(--fs-label)}
