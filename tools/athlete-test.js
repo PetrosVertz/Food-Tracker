@@ -773,6 +773,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const H = boot(); for(let i = 1; i <= 6; i++) H.c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Food', 2400, 150)]; H.c.profile = { sex: 'm', height: 180, checkins: { day: {}, off: {}, q: TODAY } };
     check(!(H.AthleteCheckins.next('food') || { key: '' }).key.startsWith('age'), 'D2: no age card on a day a coach already asked something in a chat');
   }
+  // Coaches 3.0 D5: old facts fade (said over 6 months ago → marked, after the recent ones); allergies never fade; healed injuries leave the notes
+  {
+    const A = boot(), M = A.AthleteMemory, now = Date.now(), ago = d => now - d * DAY;
+    M.accept([{ kind: 'profile', topic: 'gym', key: 'sched:mornings', text: 'trains at 6 in the morning' }], 'gym', {}, ago(400));
+    M.accept([{ kind: 'preference', topic: 'all', key: 'pref:short', text: 'likes short answers' }], 'gym', {}, ago(200));
+    M.accept([{ kind: 'profile', topic: 'food', key: 'allergy:peanuts', text: 'allergic to peanuts' }], 'chef', {}, ago(500));
+    M.accept([{ kind: 'profile', topic: 'gym', key: 'sched:evenings', text: 'trains after work now' }], 'gym', {}, ago(10));
+    M.accept([{ kind: 'injury', topic: 'gym', key: 'injury:knee', text: 'sore left knee' }], 'gym', {}, ago(300)); M.accept([{ key: 'injury:knee', healed: true }], 'gym', {}, ago(250));
+    A.AthleteContext._clear(); const tx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text, ln = s => (tx.split('\n').find(l => l.includes(s)) || '');
+    check(/over a year ago: may have changed, weigh it less/.test(ln('trains at 6')) && /over 6 months ago: may have changed/.test(ln('short answers')), 'D5: facts said long ago are marked as possibly changed');
+    check(ln('after work') && !/may have changed/.test(ln('after work')) && tx.indexOf('after work') < tx.indexOf('trains at 6'), 'D5: … and come after the recent ones');
+    check(ln('allergic to peanuts') && !/may have changed/.test(ln('allergic to peanuts')), 'D5: an allergy never fades');
+    const nl = tx.split('\n'), hi = nl.findIndex(l => l.startsWith('What the user told the coaches')), notes = []; for(let i = hi + 1; hi > -1 && i < nl.length && nl[i].startsWith('- '); i++) notes.push(nl[i]);
+    check(notes.length === 4 && !notes.some(l => /knee/.test(l)) && A.AthleteTimeline.list({ kinds: ['healed'] }).some(e => /Sore left knee|sore left knee/i.test(e.text || '')), 'D5: a healed injury leaves the notes and is in the timeline');
+  }
   // Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used, from the app's own data (+ the tools the coach looked up)
   {
     const A = boot({ answers: [{ need: [{ tool: 'diary', args: {} }, { tool: 'weightTrend', args: {} }] }, { reply: 'Try this.', actions: [{ id: 'setTargets', args: { rest: { k: 2300, p: 170, c: 240, f: 70 } }, why: 'a bit less on rest days' }] }] });
