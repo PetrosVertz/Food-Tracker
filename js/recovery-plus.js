@@ -444,8 +444,11 @@ const RecoveryPlus = (() => {
   const C = RecoveryCore, g = n => { try{ return (0, eval)(n); }catch(e){ return undefined; } };
   let cache = null, dirty = true;
   const DEPS = new Set(['sessions', 'exCustom', 'gymPlan', 'tpls', 'days', 'dayLog', 'targets', 'weights', 'profile', 'settings']);
-  if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name)) dirty = true; });
-  function invalidate(){ dirty = true; }
+  // Athlete Profile part 3 (one reading per message): snapshot() is kept for SNAP_MS while nothing it reads has changed, so the fact sheet, the Gym
+  // brain and the data tools of one coach answer all see the same verdict (same snapshotId) instead of three slightly different hour counts
+  let gen = 0, snap = null; const SNAP_MS = 30000;
+  if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name) || name === 'athleteMem' || name === 'muscleFlags' || name === 'active'){ dirty = true; gen++; } });
+  function invalidate(){ dirty = true; gen++; }
   const attMuFn = (id, k) => { try{ return typeof attShift === 'function' ? attShift(id, k) : null; }catch(e){ return null; } };   // the research table (js/gym.js attShift)
   const exFn = id => { try{ const x = exById(id); return x && x.m === 'other' && !(x.mu && Object.keys(x.mu).length) ? null : x; }catch(e){ return null; } };
   const loadFn = (id, w) => { try{ return loadOf(id, w); }catch(e){ return +w || 0; } };
@@ -509,8 +512,14 @@ const RecoveryPlus = (() => {
   function sleepRecords(){ const f = g('athleteSleepRecords'); try{ return typeof f === 'function' ? (f() || []) : []; }catch(e){ return []; } }
   // next = the planned workout's assessment, plan = the planned workout (before: the plan was passed as `next`, so with any planned workout the
   // snapshot threw and Gym Coach / Athlete OS silently fell back to the old estimate)
-  function snapshot(){ const r = compute(), s = C.snapshot({ ...r, next: r.nextA, plan: r.next, shareSleep: useSleep(), shareFood: useFood() });
+  function snapKey(){ let m = 0, a = ''; try{ m = typeof AthleteMemory !== 'undefined' ? AthleteMemory.version() : 0; }catch(e){}
+    try{ const A = g('active'); a = A ? A.id + ':' + (A.exercises || []).reduce((n, e) => n + (e.sets || []).filter(z => z && z.done).length, 0) : ''; }catch(e){}
+    return gen + '|' + m + '|' + a + '|' + todayKey(); }
+  function snapshot(){ const k = snapKey(), now = Date.now();
+    if(snap && snap.k === k && now - snap.t < SNAP_MS && now >= snap.t && now < snap.until) return JSON.parse(snap.json);
+    const r = compute(), s = C.snapshot({ ...r, next: r.nextA, plan: r.next, shareSleep: useSleep(), shareFood: useFood() });
     try{ if(typeof AthleteRecHist !== 'undefined') AthleteRecHist.note(s); }catch(e){}   // Coaches 2.0 step 2: one small daily copy of the verdict (trends), never a recompute
+    try{ snap = { k, t: now, until: +s.validUntil || now, json: JSON.stringify(s) }; }catch(e){ snap = null; }
     return s; }
   // Coaches 2.0 step 2: a coach-built workout checked against the forecast before its card shows (read-only; the same assessWorkout as the
   // next planned workout). exIds: library ids; at: when (ms). → { assessment, limiting, suggestionCodes, perExercise } | null

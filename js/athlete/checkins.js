@@ -3,7 +3,7 @@
 // Food Track · Gym Buddy — plain browser script, after charts.js.
 // Rules: at most ONE check-in per coach per day; a dismissed one never comes back (per key); missing data never triggers one (unknown ≠ bad).
 // Kinds (key → coach): protein low 4 logged days (food) · no leg work for 10+ days while training (gym) · weight flat 3 weeks on a cut / bulk (food)
-//   · a stuck lift (4 sessions, no better estimated 1RM) (gym) · many caution days in RECOVERY+'s history → deload? (gym) · an open injury not
+//   · a stuck lift (4 sessions, no better estimated 1RM) (gym) · (part 3: many caution days in RECOVERY+'s history are one more reason for the lighter-week check-in, not a check-in of their own) · an open injury not
 //   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
 // Coaches 3.0 B1: "Was yesterday complete?" (food) comes first when yesterday's log looks half-logged; the answer goes to profile.dayFull.
 // Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
@@ -107,14 +107,15 @@ const AthleteCheckins = (() => {
       const down = top.filter(l => { l.sort((a, b) => a.d.localeCompare(b.d)); return l[l.length - 1].b < Math.max(...l.slice(0, -1).map(z => z.b)) * .95; }).length;
       // Coaches 3.0 C8: or RECOVERY+ says fatigue has built up over weeks (5+ hard weeks in a row, no lighter week), even with no lift down yet
       let wl = null; try{ wl = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot ? RecoveryPlus.snapshot().weeksLoad : null; }catch(e){}
-      const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built) return null;
+      // Athlete Profile part 3 (one lighter-week signal): the recovery history (10+ of the last 14-21 recorded days with a caution verdict) is a third
+      // reason for the SAME check-in, with the same Apply card; there is no separate "deload" check-in any more
+      const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : [], hc = H.length >= 14 ? H.filter(r => r.overall === 'caution').length : 0, hist = hc >= 10;
+      const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built && !hist) return null;
       const cnt = {}; ss.forEach(s => { if(s.tplId) cnt[s.tplId] = (cnt[s.tplId] || 0) + 1; });
       const tp = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id]) => tpls.find(x => x && x.id === id)).find(x => x && (x.exercises || []).length); if(!tp) return null;
       const exs = tp.exercises.map(e => { const x = exById(e.exId); return x ? { name: x.en, sets: Math.max(1, Math.round((+e.sets || 3) * .6)), reps: e.reps, rest: e.rest } : null; }).filter(Boolean); if(!exs.length) return null;
-      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : T_('ciLightWk', { n: wl.hardWeeksInRow }), ask: T_('ciLightAsk'),
+      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_('ciLightWk', { n: wl.hardWeeksInRow }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'saveWorkout', args: { name: T_('ciLightName', { n: tp.name }).slice(0, 40), type: tp.type, exercises: exs }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
-    { key: 'deload', coach: 'gym', test(){ const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : []; if(H.length < 14) return null;
-      const c = H.filter(r => r.overall === 'caution').length; return c >= 10 ? { key: 'deload:' + today().slice(0, 7), text: T_('ciDeload', { n: c, d: H.length }), ask: T_('ciDeloadAsk'), chart: { kind: 'recovery' } } : null; } },
     { key: 'injury', coach: 'gym', test(){ if(typeof AthleteMemory === 'undefined') return null;
       const i = AthleteMemory.list().filter(x => x.kind === 'injury' && x.open !== false && Date.now() - (x.last || x.at) > 14 * DAY)[0];
       return i ? { key: 'injury:' + i.id, text: T_('ciInjury', { x: i.text }), ask: T_('ciInjuryAsk', { x: i.text }) } : null; } },

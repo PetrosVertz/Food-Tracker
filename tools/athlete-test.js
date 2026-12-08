@@ -664,6 +664,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
     check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
+    // Athlete Profile part 3: ONE lighter-week signal — many caution days in the recovery history lead to the same check-in (with its Apply card); no "deload" check-in
+    const F = setup('steady'); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
+    F.AthleteRecHist.importAll(Array.from({ length: 15 }, (_, i) => ({ day: addDays(TODAY, -i - 1), at: Date.now() - (i + 1) * DAY, overall: i < 11 ? 'caution' : 'ready', rec: [] })));
+    const lf = F.AthleteCheckins.next('gym');
+    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'saveWorkout', `part 3: 11 caution days of 15 → the one lighter-week check-in, with Apply (${lf && lf.key})`);
+    F.AthleteCheckins.dismiss(lf.key, true); F.c.profile.checkins.day.gym = null;
+    check(!(F.AthleteCheckins.next('gym') || { key: '' }).key.match(/^(lighter|deload)/), 'part 3: Not Now → neither a lighter week nor a separate deload check-in');
   }
   // Coaches 3.0 B6: the goal timeline (goal weight told to a coach → a date at the current pace), the monthly look back, the usual hours
   {
