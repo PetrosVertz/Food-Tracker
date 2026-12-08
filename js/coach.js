@@ -9,7 +9,8 @@
 //   Coach.setup(id, { kind, title, first, placeholder, camera, send })   once, to say how that coach answers (all optional)
 //     kind  'chef' | 'gym' (the robot; ids starting with 'gym' default to the gym robot)
 //     title / first / placeholder   text or a function returning text (the window title, the opening message, the box hint)
-//     camera   true → a big camera button inside the chat box; the photo comes to send() as img (base64 JPEG)
+//     camera   true → a big camera circle left of the chat box; photos wait above the box (up to 4, with a comment) and come to send()
+//              as img: one base64 JPEG, or a list of them when there are several
 //     send(text, chat, img)   answers one message; without it the coach just talks (a short AI conversation)
 //     starters   a list of short questions (or a function returning one) shown as chips under the opening message until you write; a tap sends it
 //     share      another id: this window is a second door into that id's conversation (same messages, memory and answers); first / starters / camera stay its own
@@ -202,7 +203,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function msgHtml(m, prev, k, ro){
     if(m.who === 'me'){
       if(m.kw) return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
-      return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme" data-copy>${m.img ? `<img class="cimg" src="data:image/jpeg;base64,${m.img}" alt="">` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
+      return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme" data-copy>${imgsOf(m).length ? `<span class="cimgs${imgsOf(m).length > 1 ? ' many' : ''}">${imgsOf(m).map(d => `<img class="cimg" src="data:image/jpeg;base64,${d}" alt="">`).join('')}</span>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
     if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
     const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
@@ -263,20 +264,25 @@ Return ONLY JSON: {"reply": string}`, img);
 
   // ---- the box: grows with the text up to about 6 lines; send is dimmed until there is something to send ----
   function grow(){ const ta = $('coachIn'); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 6 * 21 + 22) + 'px';
-    $('coachSend').disabled = !ta.value.trim() && !(cur && CH[cur] && CH[cur].img); }
+    $('coachSend').disabled = !ta.value.trim() && !(cur && CH[cur] && CH[cur].imgs && CH[cur].imgs.length); }
   function fit(){ const ov = $('ovCoach'), vv = window.visualViewport; if(!ov) return; if(!vv){ lay(); return; }   // the box stays above the keyboard
     ov.style.setProperty('--cvh', vv.height + 'px'); ov.style.setProperty('--cvt', vv.offsetTop + 'px'); ov.classList.toggle('kb', vv.height < window.innerHeight * .8); lay(); }
-  function preview(){ const c = cur && CH[cur], p = $('coachPrev');
-    p.innerHTML = c && c.img ? `<span class="cpimg"><img src="data:image/jpeg;base64,${c.img}" alt=""><button type="button" data-cpx aria-label="${esc(t('remove'))}">${svgIcon('x', 14, 2.6)}</button></span>` : '';
-    p.classList.toggle('hide', !(c && c.img)); grow(); }
+  // photos waiting above the box (item 14): each with a remove button, and one more tile to add another (up to PHOTOS)
+  const PHOTOS = 4;
+  function preview(){ const c = cur && CH[cur], p = $('coachPrev'), im = c && c.imgs || [];
+    p.innerHTML = im.map((d, i) => `<span class="cpimg"><img src="data:image/jpeg;base64,${d}" alt=""><button type="button" data-cpx="${i}" aria-label="${esc(t('remove'))}">${svgIcon('x', 12, 2.6)}</button></span>`).join('')
+      + (im.length && im.length < PHOTOS ? `<button type="button" class="cpadd" data-cpadd aria-label="${esc(t('coachAddPhoto'))}">${svgIcon('plus', 20, 2.2)}</button>` : '');
+    p.classList.toggle('hide', !im.length);
+    const ph = im.length ? t('coachPhCmt') : val(cur && cfg(cur).placeholder) || t('coachPh'); $('coachIn').placeholder = ph; grow(); }
+  const imgsOf = m => [].concat(m && m.img || []);
 
   // again: { text, img } to send once more (Retry), instead of what is in the box
   async function send(again){
     if(!cur) return; const id = cur, c = CH[id], ta = $('coachIn'); if(c.view) return;
-    const text = again ? again.text : ta.value.trim(), img = again ? again.img : c.img;
+    const text = again ? again.text : ta.value.trim(), ims = again ? imgsOf(again) : (c.imgs || []).slice(), img = ims.length ? (ims.length === 1 ? ims[0] : ims) : null;   // one photo stays one string, several go as a list
     if(!text && !img) return;
     if(c.busy){ toast(t('aiStill')); return; }
-    if(!again){ ta.value = ''; c.draft = ''; c.img = null; preview(); }
+    if(!again){ ta.value = ''; c.draft = ''; c.imgs = []; preview(); }
     if(dayReset(id)){ c.msgs = []; head(); }   // the first message of a new day starts a fresh chat (the old one is in the archive)
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
     c.msgs.forEach(m => { if(m.opts) m.gone = true; });   // Coaches 3.0 A9: the last answer buttons go once you write (kept for the coach as words)
@@ -640,11 +646,13 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachIn').addEventListener('input', grow);
     $('coachList').addEventListener('scroll', e => { const l = e.target, c = cur && CH[cur]; if(!c || !$('ovCoach').classList.contains('open')) return; c.sy = l.scrollTop; c.end = l.scrollHeight - l.scrollTop - l.clientHeight < 80; }, { passive: true });   // remembered for the next open
     soreWire();
-    $('coachCam').innerHTML = svgIcon('camera', 24, 2);
+    $('coachCam').innerHTML = svgIcon('camera', 28, 2);
     $('coachCam').addEventListener('click', () => { $('coachFile').value = ''; $('coachFile').click(); });
-    $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return;
-      try{ CH[cur].img = await shrink(f, 1600, .85); preview(); }catch(x){ toast(t('coachFail', { e: x.message })); } });
-    $('coachPrev').addEventListener('click', e => { if(e.target.closest('[data-cpx]') && cur){ CH[cur].img = null; preview(); } });
+    $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return; const c = CH[cur];
+      try{ const d = await shrink(f, 1600, .85); c.imgs = (c.imgs || []).concat(d).slice(-PHOTOS); preview(); $('coachIn').focus({ preventScroll: true }); }catch(x){ toast(t('coachFail', { e: x.message })); } });
+    $('coachPrev').addEventListener('click', e => { if(!cur) return; const c = CH[cur];
+      const x = e.target.closest('[data-cpx]'); if(x){ Phone.haptic(); (c.imgs || []).splice(+x.dataset.cpx, 1); preview(); return; }
+      if(e.target.closest('[data-cpadd]')){ $('coachFile').value = ''; $('coachFile').click(); } });
     $('coachList').addEventListener('click', e => {
       const more = e.target.closest('[data-more]'); if(more && cur){ Phone.haptic(); const l = $('coachList'), h0 = l.scrollHeight, y0 = l.scrollTop; CH[cur].showAll = true; draw(); l.scrollTop = y0 + (l.scrollHeight - h0); return; }   // earlier messages come in above, what you were reading stays where it is
       const sc = e.target.closest('[data-cst]'); if(sc && cur){ Phone.haptic(); $('coachIn').value = sc.dataset.cst; send(); return; }

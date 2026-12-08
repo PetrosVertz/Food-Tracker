@@ -1146,9 +1146,9 @@ const logQJustNames = txt => { const s = String(txt || '').trim(); return !!s &&
 // Coaches 3.0 A1: an answer the coach could not make → "I didn't catch that, can you repeat?" + Repeat (coach.js › miss)
 const logQMiss = (ch, err) => ch.miss ? ch.miss(err) : ch.say(err ? AI.friendly(err) : t('coachMiss'));
 const logQCh = ch => ({ ...ch, ask: (p, img, o) => { logQCalls++; return ch.ask(p, img, { ...LOGQ_AI, ...(o || {}) }); } });
-async function logQSend(txt, ch){
+async function logQSend(txt, ch, img){
   const t0 = Date.now(), n0 = logQCalls, how = { path: 'ai' };
-  try{ await logQAnswer(txt, logQCh(ch), how); }
+  try{ await (img ? logQPhoto(txt, logQCh(ch), img, how) : logQAnswer(txt, logQCh(ch), how)); }
   finally{ FoodCoach.track(how.path, Date.now() - t0, logQCalls - n0); }
 }
 async function logQAnswer(txt, ch, how){
@@ -1218,11 +1218,22 @@ async function logQAnswer(txt, ch, how){
   }
   logQShow(txt, ch, parts, note, parts && !how.path.startsWith('off') ? fix : null);
 }
+// items 15/16 (owner, 8 Dec 2026): a photo of a meal, a plate or a label (with or without words): one AI call reads the foods and
+// estimates each amount and its macros; the usual card follows (Add / Add & Save). Photos need the AI: offline it says so, nothing guessed.
+async function logQPhoto(txt, ch, img, how){
+  if(!(await logQAIOk())){ how.path = 'local'; ch.say(AI.hasKey() ? t('fcPhotoOff') : t('aiErrNoKey')); return; }
+  ch.status(t('coachStPhoto'));
+  const r = await ch.ask(logQPrompt(txt || '(no words, only the photo)', ch, null, null) + '\n' + FC_PHOTO, img, { task: 'food-coach-photo', deadlineMs: 35000, timeoutMs: 30000 }) || {};
+  const reply = logQReply(r.reply), parts = String(r.intent || 'log') === 'log' ? logQClean(r.items) : null;
+  if(!(parts && parts.length)){ if(reply) ch.say(reply); else logQMiss(ch); return; }
+  logQShow(txt, ch, parts, reply || t('logQGot'), null, true);
+}
+const FC_PHOTO = `The user sent one or more photos with this message. Read what is in them: a meal or plate, a packaged food, a nutrition label, a menu. For a meal or plate: list every food you can see as its own item, estimate the amount eaten in grams from what you see (plate and cutlery size, how full, pieces), and count visible oil, sauce and cheese; use their words above for anything they say (an amount, what it is, that they ate half). For a nutrition label: use its numbers per 100 g. intent is "log" when the photo shows food or drink, else "chat" with a short reply saying what you see. If a food is unclear, name your best guess and say in reply that they can correct it. Never say you added anything.`;
 // one list on screen: rows found on the phone at once, the background label check for branded estimates
-function logQShow(txt, ch, parts, note, fixOf){
+function logQShow(txt, ch, parts, note, fixOf, photo){
   // 0.8: "yesterday / χθες" logs to yesterday; "takeaway / delivery / παρήγγειλα" makes a food without an amount one restaurant portion
   const wh = FoodCoach.when(txt); if(wh.takeaway) parts = parts.map(p => p.ref || p.tmp ? p : p.qty == null ? { ...p, qty: 1, unit: 'serving', rest: true } : { ...p, rest: true });
-  const m = { id: uid(), items: logQRebuild(parts), mk: 'm:' + norm(txt), state: 'ready', fixOf: fixOf || null, at: todayKey(), day: wh.day ? addDays(todayKey(), wh.day) : null };
+  const m = { id: uid(), items: logQRebuild(parts), mk: photo ? null : 'm:' + norm(txt), state: 'ready', fixOf: fixOf || null, at: todayKey(), day: wh.day ? addDays(todayKey(), wh.day) : null };
   if(m.day) note += ' ' + t('logQYest');
   logQResolve(m);
   ch.say(note + (m.fixOf && m.fixOf.state === 'logged' ? ' ' + t('logQFixNote') : ''));
@@ -1501,7 +1512,7 @@ function logQUndoOf(m, a){
 // wiring (called once from wire/03, where the Log Food sheet is wired): Food Coach answers with logQSend; the rows inside its cards
 function logQWire(){
   // keep: a message that names a dish or a food the app knows stays with Food Coach even if it also says "gym" (no handoff; Athlete OS routing)
-  Coach.setup('chef', { kind: 'chef', first: () => t('coachFoodHi'), send: logQSend,
+  Coach.setup('chef', { kind: 'chef', first: () => t('coachFoodHi'), send: logQSend, camera: true,
     keep: txt => { try{ if(mealDetect(txt).dish) return true; const w = norm(txt).split(' '); return w.some(x => x.length >= 4 && foodWords().has(x)); }catch(e){ return false; } },
     persist: { load: (id, ch) => logQRestore(ch), save: (id, msgs) => msgs ? logQPersist(msgs) : FoodCoach.chatClear() } });   // Food Coach 2.0: the chat survives a restart (coach.js persist)
   // Patch 35 (#64): the Shopping Coach is the same Food Coach conversation (same memory, fridge and food facts), opened from Shopping with the Fridge AI robot

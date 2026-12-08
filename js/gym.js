@@ -2211,7 +2211,11 @@ const GC_BUILD = 'Workouts: only when they ask for one (or for an improved one).
 // ONE conversation for every Gym Coach window (Create a Workout, Start a Workout, the live workout): they differ only in their opening message and chips.
 // Whatever is asked is answered in whichever window it is asked: a workout to build, a plan, technique, progress, recovery, food for training; a workout that
 // is running right now only adds its live data (and lets the answer propose one change to it); a photo is read as gym equipment.
-const GC_PHOTO = 'They sent a photo, most likely of a gym machine they are not sure about. Name it only from what you can see; if you are not sure which machine it is, say so plainly. Do not invent settings or details that are not visible, and do not judge technique from a still photo of equipment. If the photo is not gym equipment, say so briefly in "reply" and set "machine" to null.';
+const GC_PHOTO = 'They sent a photo, often of a gym machine they are not sure about. Name it only from what you can see; if you are not sure which machine it is, say so plainly. Do not invent settings or details that are not visible, and do not judge technique from a still photo of equipment. If the photo is not gym equipment or weights, say so briefly in "reply" and set "machine" to null.';
+// items 12/16 (owner, 8 Dec 2026): mid-workout photos of a loaded bar, an EZ bar, plates, dumbbells or a weight stack; and every machine scale
+// that shows both kg and lb is read in kg only (the app counts in kg)
+const GC_UNITS = 'Units: the athlete counts everything in kg. Many machines, stacks and plates show both kg and lb (or only lb): read the kg numbers when they are there, else convert lb to kg (1 lb = 0.4536 kg) and round to the nearest 0.5 kg. Say weights in kg only, never in lb.';
+const GC_PHOTO_LIVE = 'Mid-workout they may photograph the weight they are using: a loaded barbell or EZ bar, plates, dumbbells, a kettlebell or a pin in a weight stack. Then read the total: count every plate on each side from its printed number and colour (do not assume both sides match if you can see they do not), add the bar (Olympic barbell 20 kg, women\'s 15 kg, EZ bar usually 7-10 kg, a fixed bar its printed number; say which you assumed), plus collars only if marked. Say the total in "reply" with a one-line breakdown. If the numbers cannot be read, say which part is unclear instead of guessing. When it clearly belongs to an exercise in this workout and differs from the planned weight for its sets still to do, propose it as a "weight" change.';
 const GC_LIVE = 'Within-session fatigue is normal (a few reps fewer each set at the same weight); do not treat it as a recovery problem. Respect their planned order unless there is a good reason.';
 function gcPrompt(ch, img, text){
   const live = !!active, said = text || (ch.history().filter(h => h.who === 'me').pop() || {}).text || '';
@@ -2220,13 +2224,13 @@ function gcPrompt(ch, img, text){
 ${live ? 'The athlete is mid-workout (data below); any training question is fine.' : 'Any training question is fine.'} Answer their last message in ${gcLang()}.
 ${gcReply()}
 ${GC_BUILD}
-${img ? GC_PHOTO : live ? GC_LIVE : ''}
+${img ? GC_PHOTO + ' ' + GC_UNITS + (live ? ' ' + GC_PHOTO_LIVE : '') : live ? GC_LIVE : ''}
 ${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${AI.knows('gym')}
 ${P ? P.text : (live ? gcActive() : '')}
 ${img ? `Exercise list (use these exact English names): ${gcNames()}.` : 'Name exercises by their usual English names (for a workout, the exerciseList tool gives the exact names of the exercises they can do).'}
 Conversation so far (latest last):
 ${ch.transcript()}
-${img ? 'The athlete also sent the attached photo.\n' : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : live ? ', ' + GC_CHANGE : ''}${img ? '' : ', ' + GC_MATCH}, "style": null | "low" | "mid" | "high"}`;
+${img ? `The athlete also sent the attached photo${Array.isArray(img) && img.length > 1 ? 's (' + img.length + ', read them together)' : ''}.\n` : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : ''}${live ? ', ' + GC_CHANGE : ''}${img ? '' : ', ' + GC_MATCH}, "style": null | "low" | "mid" | "high"}`;
 }
 // the AI's workout → a workout in the app's shape (exercises it named that we don't have are left out)
 function gcWorkout(w){

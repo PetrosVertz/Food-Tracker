@@ -722,6 +722,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .cmsg{display:flex;gap:10px;align-items:flex-start} .cmsg.me{justify-content:flex-end}
 .cme{max-width:82%;display:flex;flex-direction:column;gap:var(--s2);padding:10px var(--s4);border-radius:22px;background:var(--t-sel);color:var(--t-text);font-size:var(--fs-body);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .cimg{display:block;max-width:220px;max-height:220px;border-radius:14px;object-fit:cover}
+.cimgs{display:block} .cimgs.many{display:grid;grid-template-columns:repeat(2,104px);gap:6px} .cimgs.many .cimg{width:104px;height:104px}
 .cav{flex:0 0 28px;width:28px;display:flex;justify-content:center}
 .ctext{flex:1;min-width:0;padding-top:var(--s1);font-size:var(--fs-body);line-height:1.55;color:var(--t-text);white-space:pre-wrap;overflow-wrap:anywhere}
 .cwork{display:flex;align-items:center;min-height:32px;padding-top:0;color:var(--t-muted);font-size:var(--fs-label)}
@@ -751,17 +752,20 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .ccdone{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-done)}
 .ccundo{margin-left:auto;min-height:36px;padding:0 6px;border:0;background:none;color:var(--t-accent-ink,var(--t-accent));font-family:inherit;font-size:var(--fs-label);font-weight:var(--w-bold);cursor:pointer}
 .cbar{flex:0 0 auto;padding:8px 12px 12px}
-.cprev{display:flex;padding:var(--s1) 6px 10px} .cprev.hide{display:none}
-.cpimg{position:relative;display:inline-block} .cpimg img{display:block;width:64px;height:64px;object-fit:cover;border-radius:12px}
-.cpimg button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer}
+.cprev{display:flex;flex-wrap:wrap;gap:10px;padding:var(--s2) 6px 10px} .cprev.hide{display:none} .cbar.cam .cprev{padding-left:44px}
+.cpimg{position:relative;display:inline-block} .cpimg img{display:block;width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid var(--t-line)}
+.cpadd{width:56px;height:56px;padding:0;border:1.5px dashed var(--t-line);border-radius:12px;background:none;color:var(--t-muted);display:grid;place-items:center;cursor:pointer}
+.cpimg button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer}
 .cbox{display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 18px;border-radius:24px;background:var(--t-card);border:1px solid var(--t-line);box-shadow:0 4px 18px rgba(0,0,0,.18)}
-.cbar.cam .cbox{padding-left:6px}
+/* item 13 (owner mock-up, 8 Dec 2026): a big camera circle on the left; the pill starts behind it and ends with Send inside */
+.crow{position:relative} .cbar.cam .cbox{margin-left:32px;padding-left:42px}
 .cbox:focus-within{border-color:color-mix(in srgb,var(--t-text) 30%,var(--t-line))}
 .cbox textarea{flex:1;width:auto;min-width:0;min-height:40px;max-height:148px;resize:none;margin:0;padding:9px 0;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;outline:0!important;color:var(--t-text);font-size:16px;line-height:21px;overflow-y:auto;scrollbar-width:none}
 .cbox textarea::-webkit-scrollbar{display:none}
 .csend{flex:0 0 40px;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:opacity .15s}
 .csend:disabled{color:var(--t-muted);cursor:default}
-.ccam{flex:0 0 48px;width:48px;height:48px;margin:-4px 0;padding:0;border:0;border-radius:50%;background:var(--t-sel);color:var(--t-text);display:grid;place-items:center;cursor:pointer} .ccam.hide{display:none}
+.ccam{position:absolute;left:0;bottom:-5px;z-index:1;width:64px;height:64px;padding:0;border:1px solid var(--t-line);border-radius:50%;background:color-mix(in srgb,var(--t-accent) 22%,var(--t-card));color:var(--t-text);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)} .ccam.hide{display:none}
+.ccam:active{transform:scale(.94)}
 /* the chat's robot bubble (sits above the AI-job bubble); a dot when an answer came in while it was shrunk */
 .aibub.coachbub,html.pwa .aibub.coachbub{top:calc(env(safe-area-inset-top) + 140px);bottom:auto;transition:opacity .18s}   /* its first resting spot, near the top right; drag it anywhere (the chat opens from the top right either way) */
 html:root .aibub.coachbub .rcore{background:color-mix(in srgb,var(--t-card2) 72%,var(--t-bg))}   /* owner 2026-12-08: a coach's bubble is the colour of its chat window (.sheet in this file) */
