@@ -249,7 +249,7 @@ function renderSession(){
   SES_ADD = SES_ADD || $('sesAddEx'); body.appendChild(SES_ADD);   // Add Exercise is the last page, under the last exercise
   body.scrollTop = st; fitUniTicks(); fitPages();
   body.querySelectorAll('.setlist').forEach(l => { if(lst[l.dataset.sl] !== undefined){ l.scrollTop = lst[l.dataset.sl]; l.parentElement.scrollTop = cst[l.dataset.sl]; } });
-  revealLists(); markPages();
+  revealLists(); markPages(); gcTipDot();
 }
 // a set was added, finished or removed (or the workout was just opened / resumed): bring the set you work on next into its list's view.
 // Never when only a value changed, so reading old sets is not interrupted. A list with no size yet (window still closed) does not count as seen.
@@ -443,8 +443,8 @@ function cardGlide(xi, draw, si){ const q = () => document.querySelector(`#sesBo
   c1.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: 450, easing: 'cubic-bezier(.32,0,.12,1)' }); }
 // ---------- press and hold a part of the exercise card: an explanation card slides up at the bottom (owner note C5b) ----------
 // The pressed item's icon (or a short badge) in a rounded box, its name in bold and what it does. Closes on the next tap, a scroll or Escape.
-const LP_PARTS = [['.extier', 'lpRank', 'img'], ['[data-attempt]', 'lpAtt', 'svg'], ['.sorewarn', 'lpSore', 'svg'], ['[data-exset]', 'lpGear', 'svg'], ['[data-info]', 'lpName', 'info'],
-  ['[data-uni]', 'lpUni', 'b:L | R'], ['[data-demo]', 'lpForm', 'svg'], ['[data-swap]', 'lpSwap', 'svg'], ['.tippill', 'lpTip', 't:lpbTip'], ['.snum', 'lpSet', 'snum'],
+const LP_PARTS = [['.extier', 'lpRank', 'img'], ['.sorewarn', 'lpSore', 'svg'], ['[data-info]', 'lpName', 'info'],
+  ['.tippill', 'lpTip', 't:lpbTip'], ['.snum', 'lpSet', 'snum'],
   ['.hn [data-sxpick="hr"], .hn:has([data-sxpick="hr"])', 'lpHalf', 't:lpbHalf'], ['.hn [data-sxpick="ng"], .hn:has([data-sxpick="ng"])', 'lpNeg', 't:lpbNeg'], ['.rirp', 'lpRir', 't:rirL'],
   ['.gymsbox:has([data-w])', 'lpKg', 't:kgLbl'], ['.gymsbox:has([data-r])', 'lpReps', 't:repsLbl'], ['[data-ok]', 'lpTick', 'svg'], ['[data-addset]', 'lpAdd', 'plus'], ['[data-endex]', 'lpEnd', 'check']];
 function lpPart(el){ for(const [sel, k, ic] of LP_PARTS){ const m = el.closest(sel); if(m && m.closest('#sesBody .exc, #exsPrev .exc')) return { m, k, ic }; } return null; }
@@ -522,6 +522,75 @@ const atAvail = x => gOn('lbAtt') && isBoardLift(x.exId) && !isCardio(x.exId);
 const atOn = x => atAvail(x) && !!x.attempt;
 function atToggle(xi){ const x = active && active.exercises[xi]; if(!x || !atAvail(x)) return;
   if(x.attempt) delete x.attempt; else x.attempt = true; saveG('act'); Phone.haptic(); renderSession(); }
+// ---------- Tools wheel (owner, Dec 2026): ONE button top right on a live card holds L | R, Form, Swap, Machine Position, Attachment,
+// LB Attempt and Settings. Press it and drag to a slice, let go = pick (L | R and LB Attempt switch at once with Undo; the others open their
+// own windows); let go in the centre = nothing. A plain tap opens it too, then tap a slice. Slices never move: one that does not apply is greyed.
+// Screen state only (WHEEL), never saved. Taps / drag: js/wire/04-gym.js (shared drag helper). Styles: css/workout.css (.exwheel)
+const WHEEL_KEYS = ['uni', 'form', 'swap', 'mach', 'att', 'lb', 'set'];
+const WHEEL_IC = { form: ['eye', 1.6], swap: ['swap', 1.6], mach: ['machpos', 1.6], att: ['attach', 1.6], lb: ['trophy', 1.6], set: ['settings', 1.5] };
+let WHEEL = null;   // { xi, hot, went, el, cx, cy, k }
+function wheelCan(x, k){ const ex = exById(x.exId), card = isCardio(x.exId); if(!ex) return false;
+  return k === 'uni' ? !card && (Lat.canPair(x.exId, ex) || !!x.uni) : k === 'swap' ? !card
+    : k === 'mach' ? !card && (ex.e === 'machine' || (typeof ATT_BOTH !== 'undefined' && ATT_BOTH.includes(x.exId))) : k === 'att' ? !card && attCan(x.exId)
+    : k === 'lb' ? atAvail(x) : true; }
+const wheelOn = (x, k) => k === 'uni' ? !!x.uni : k === 'lb' ? atOn(x) : k === 'att' ? !!x.att : false;
+const wheelLbl = (x, k) => k === 'uni' ? t(x.uni ? 'whOnS' : 'whOffS') : k === 'form' ? t('formPill') : k === 'swap' ? t('swapPill') : k === 'mach' ? t('whMach')
+  : k === 'att' ? (x.att ? attName(x.att) : t('whAtt')) : k === 'lb' ? t('whLb') : t('whSet');
+const wheelName = (x, k) => k === 'uni' ? t('whUniN') : k === 'form' ? t('formPill') : k === 'swap' ? t('swapPill') : k === 'mach' ? t('lpMach')
+  : k === 'att' ? (x.att ? attName(x.att) : t('lpAttach')) : k === 'lb' ? t('lpAtt') : t('exSettings');
+const wheelHint = (x, k) => k === 'uni' || k === 'lb' ? t(wheelOn(x, k) ? 'whTurnOff' : 'whTurnOn') : k === 'att' && x.att ? t('whChange') : t('whOpen');
+// one-to-one with the owner's approved mock-up (D2 Wheel Live): each slice = a shaded base, a coloured "on" layer (L | R lime, LB Attempt gold)
+// and a lit layer that glows in when the finger is on it (lime; Attachment violet; LB Attempt gold). Colours: css/workout.css (.exwheel --ew-*)
+function wheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (C + r * Math.cos(a)).toFixed(1) + ',' + (C + r * Math.sin(a)).toFixed(1);
+  const gr = (id, r, a, b) => `<radialGradient id="${id}" cx="180" cy="180" r="${r}" gradientUnits="userSpaceOnUse"><stop offset=".35" style="stop-color:var(${a})"/><stop offset="1" style="stop-color:var(${b})"/></radialGradient>`;
+  const defs = `<defs>${gr('ewSl', 175, '--ew-sl0', '--ew-sl1')}${gr('ewAct', 185, '--ew-act0', '--ew-act1')}${gr('ewOn', 175, '--ew-on0', '--ew-on1')}${gr('ewAtt', 185, '--ew-att0', '--ew-att1')}${gr('ewGold', 185, '--ew-gold0', '--ew-gold1')}${gr('ewGoldOn', 175, '--ew-goldon0', '--ew-goldon1')}</defs>`;
+  const sl = WHEEL_KEYS.map((k, i) => { const a0 = -Math.PI / 2 - Math.PI / N + i * 2 * Math.PI / N, a1 = a0 + 2 * Math.PI / N, m = (a0 + a1) / 2, rm = (R0 + R1) / 2 + 4;
+    const d = `M${pt(R0, a0)}L${pt(R1, a0)}A${R1},${R1} 0 0 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0},${R0} 0 0 0 ${pt(R0, a0)}Z`, hl = `M${pt(165, a0 + .08)}A165,165 0 0 1 ${pt(165, a1 - .08)}`;
+    const lx = C + rm * Math.cos(m), ly = C + rm * Math.sin(m), can = wheelCan(x, k), on = can && wheelOn(x, k), lbl = esc(can ? wheelLbl(x, k) : t('whUnav'));   // a slice that does not apply: "Unavailable", greyed, never grows
+    const ic = k === 'uni' ? `<text class="wlr" x="${lx.toFixed(1)}" y="${(ly + 1).toFixed(1)}" text-anchor="middle">L | R</text>`
+      : `<g class="wic" transform="translate(${(lx - 13).toFixed(1)},${(ly - 22).toFixed(1)}) scale(1.08)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[WHEEL_IC[k][0]]}</g>`;
+    const tx = `<text class="wt" x="${lx.toFixed(1)}" y="${(ly + 20).toFixed(1)}" text-anchor="middle">${k === 'uni' && can ? esc(t(x.uni ? 'whOnS' : 'whOffS')) : lbl}</text>`;
+    const layer = (cls, fill, sw) => `<g class="${cls}"><path class="wp" d="${d}" fill="url(#${fill})" stroke-width="${sw}"/><path class="wh" d="${hl}"/>${ic}${tx}</g>`;
+    const onL = k === 'uni' ? layer('wo', 'ewOn', 5) : k === 'lb' ? layer('wo', 'ewGoldOn', 5) : '';
+    return `<g class="wsl k-${k}${on ? ' on' : ''}${can ? '' : ' na'}" data-wk="${k}" role="menuitem" tabindex="-1" aria-disabled="${!can}" aria-label="${esc(wheelName(x, k))}" style="--wi:${i};--mx:${Math.cos(m).toFixed(3)};--my:${Math.sin(m).toFixed(3)}">
+      ${layer('wb', 'ewSl', 5)}${onL}${layer('wa', k === 'att' ? 'ewAtt' : k === 'lb' ? 'ewGold' : 'ewAct', 2)}</g>`; }).join('');
+  return `<svg class="wsvg" viewBox="0 0 360 360" aria-hidden="false">${defs}<circle class="wdisc" cx="180" cy="180" r="170"/>${sl}</svg>
+    <div class="whub" aria-live="polite"><b id="whName">${esc(t('whPick'))}</b><small id="whHint">${esc(t('whCancel'))}</small></div>`; }
+function wheelEl(){ let w = $('exWheel'); if(w) return w;
+  w = document.createElement('div'); w.id = 'exWheel'; w.className = 'exwheel'; w.hidden = true;
+  w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div><p class="ewhint"></p>'; document.body.appendChild(w); return w; }
+// opens over the card, centred on the screen's width, a little below the button; it grows out of the button (transform-origin = the button)
+function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || !btn) return; const w = wheelEl(), box = w.querySelector('.ewbox');
+  clearTimeout(w._tm); box.innerHTML = wheelHtml(x); w.querySelector('.ewhint').textContent = t('whHint');
+  const b = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, sz = Math.min(340, vw - 24, vh - 120), left = (vw - sz) / 2, top = Math.max(12, Math.min(b.bottom + 6, vh - sz - 60));
+  Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
+  w.querySelector('.ewhint').style.top = (top + sz + 10) + 'px';
+  WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
+  w.hidden = false; w.classList.remove('open', 'opening'); void w.offsetWidth; w.classList.add('open', 'opening'); btn.classList.add('on');
+  w._op = setTimeout(() => w.classList.remove('opening'), 560); Phone.haptic(); }
+function wheelClose(){ const w = $('exWheel'); if(WHEEL && WHEEL.btn) WHEEL.btn.classList.remove('on'); document.querySelectorAll('#sesBody .exwbtn.on').forEach(b => b.classList.remove('on'));
+  WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; }, caOff() ? 0 : 260); }
+// the finger at (px, py): which slice is under it (null in the centre or far outside)
+function wheelAt(px, py){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
+  if(d < 58 || d > 230) return null; let a = Math.atan2(dy, dx) + Math.PI / 2; if(a < 0) a += 2 * Math.PI; return WHEEL_KEYS[Math.round(a / (2 * Math.PI / 7)) % 7]; }
+function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWheel'), x = active && active.exercises[WHEEL.xi]; if(!w || !x) return;
+  const g = k && w.querySelector(`.wsl[data-wk="${k}"]`); if(g && g.classList.contains('na')) k = null;
+  WHEEL.hot = k; if(k) WHEEL.went = true; w.classList.toggle('hasHot', !!k);
+  w.querySelectorAll('.wsl').forEach(e => e.classList.toggle('hot', e.dataset.wk === k));
+  $('whName').textContent = !k ? t('whPick') : k === 'uni' ? wheelName(x, k) + ' ' + t(x.uni ? 'whOnS' : 'whOffS') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : t('whCancel'); if(k) Phone.haptic(); }
+function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = active.exercises[xi];
+  if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
+  wheelClose(); if(!x || !k) return;
+  Phone.haptic();
+  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); };
+    flip(to); toast(t(to ? 'whUniOn' : 'whUniOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.uni === to) flip(!to); }); return; }
+  if(k === 'lb'){ const to = !x.attempt; atToggle(xi); if(!!x.attempt !== to) return; if(to) wheelShine(xi);
+    toast(t(to ? 'whLbOn' : 'whLbOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.attempt === to) atToggle(xi); }); return; }
+  setTimeout(() => { if(!active || active.exercises[xi] !== x) return;
+    if(k === 'form') openDemo(x.exId); else if(k === 'swap') openSwap(xi); else if(k === 'mach') openMachPos(x.exId); else if(k === 'att') openAttach(xi); else if(k === 'set') openExSet(x.exId); }, caOff() ? 0 : 140); }
+// the name turns gold with a light sweeping across it (css .exname.shine; once, never on later redraws)
+function wheelShine(xi){ const n = document.querySelector(`#sesBody .exc[data-x="${xi}"] .exname`); if(!n || caOff()) return; n.classList.remove('shine'); void n.offsetWidth; n.classList.add('shine');
+  n.addEventListener('animationend', () => n.classList.remove('shine'), { once: true }); }
 function boardCheer(x, s){
   if(!isBoardLift(x.exId)) return; const kg = loadOf(x.exId, s.w); if(!(kg > 0)) return;
   const prev = boardBest(x.exId, s); if(prev && kg <= prev.kg) return;
@@ -607,12 +676,12 @@ const UNI_RE = /single|one[- ]?arm|one[- ]?leg|1[- ]arm|unilateral|bulgarian|spl
 const isUni = id => { const ex = exById(id); return !!ex && !isCardio(id) && (typeof ex.uni === 'boolean' && Array.isArray(ex.mus) ? ex.uni : Lat.info(id) ? Lat.defaultPaired(id, ex) : UNI_RE.test(ex.en || '')); };   // built-ins: the reviewed table (js/data/gym-lat.js); custom: what its creator chose
 const uniPair = s => Lat.newPair(s && s.type, uid);
 // #12 (Patch 07): the L | R pill is remembered per exercise: settings.uniPref[exId] = true / false, written only when the user taps the pill. A new card for
-// that exercise starts with that choice; no choice yet = the built-in default (isUni). Device only, additive; the pill's global on / off (gOn 'uniPill')
-// never touches it, and while the pill is off the default is used (the user cannot see or change the choice). Only the layout of NEW sets follows it;
+// that exercise starts with that choice; no choice yet = the built-in default (isUni). Device only, additive; L | R is always offered in the
+// card's tools wheel (the old pill switch gOn 'uniPill' no longer applies). Only the layout of NEW sets follows it;
 // finished sets and past workouts are never rewritten.
 const uniPrefGet = id => { const v = settings.uniPref && settings.uniPref[id]; return typeof v === 'boolean' ? v : undefined; };
 function uniPrefSet(id, v){ if(!id) return; if(!settings.uniPref || typeof settings.uniPref !== 'object') settings.uniPref = {}; settings.uniPref[id] = !!v; Store.save('settings', settings); }
-const wantUni = id => { const v = uniPrefGet(id), ex = exById(id); if(v === undefined || isCardio(id) || !ex || !gOn('uniPill', id)) return isUni(id); return v ? (Lat.canPair(id, ex) || isUni(id)) : false; };
+const wantUni = id => { const v = uniPrefGet(id), ex = exById(id); if(v === undefined || isCardio(id) || !ex) return isUni(id); return v ? (Lat.canPair(id, ex) || isUni(id)) : false; };
 // one-tap finishing for THIS exercise: an explicit choice (this exercise's own, else the general one, true OR false) always wins; otherwise the card's own snapshot
 // from when it was made (x.jt, new work = on); a workout already running from before this update has no snapshot and keeps the old default (off)
 function uniExplicit(id){ const o = gxOwn(id); if(o && o.uniBoth != null) return !!o.uniBoth; const v = gx().uniBoth; return v === undefined || v === null ? undefined : !!v; }
@@ -1239,7 +1308,7 @@ function sxSave(){ if(!SX) return; const { s, k, v } = SX; if(v > 0) s[k] = v; e
 // EXS_EX: the exercise whose card opened it (null = the general settings). EXS_SEC: the open section (null = the list).
 let EXS_EX = null, EXS_SEC = null;
 // Exercise Settings (handoff part 02, owner notes A2, B, B6, H12, H17, H20): one screen. A fixed header with the All Exercises / This Exercise Only pill,
-// then the live preview = the real card (cardHtml in Settings View, GXPV), Set Markers (W, F, D, FD), Workout Sounds + Unilateral Set Finishing, Kg Step.
+// then Set Markers (W, F, D, FD), Set Extras (Half Reps, Negatives, RIR), Leaderboard Attempts, Workout Sounds + Unilateral Set Finishing, Kg Step, Gym Coach Tips (the sample card is gone: the tools wheel holds the card buttons).
 // Tap an item to switch it off / on (grey = off); hold it for what it does. All Exercises edits gx(); This Exercise Only edits that exercise's own choices
 // (settings.gxEx[id], switched on by settings.gxMode = 'each' exactly as before, so choices saved earlier read the same). Rank, Attempt, Suggestion, Sounds,
 // Machine Position and Attachment are shared by all exercises (not in GX_EACH).
@@ -1258,10 +1327,6 @@ function exsToggleM(k){ if(exsOne()){ setGxMode('each'); toggleHideM(k, EXS_EX);
 function exsKg(){ return exsOne() ? kgStepOf(EXS_EX) : (KG_STEPS.includes(gx().kgStep) ? gx().kgStep : 'auto'); }
 function exsSetKg(v){ if(exsOne()){ setGxMode('each'); gxOwn(EXS_EX, true).kgStep = v; } else gx().kgStep = v; Store.save('settings', settings); }
 function exsOwnUsed(){ const o = EXS_EX && settings.gxEx && settings.gxEx[EXS_EX]; return !!(o && Object.keys(o).length); }
-function exsPreviewHtml(){ const id = exsId(), pr = Lat.newPair('N', uid);
-  const x = { exId: id, reps: '8', rest: 90, uni: true, jt: true, sets: [{ ...newSet(), hr: 1, ng: 2, rir: 3 }, ...pr] };
-  GXPV = { id, scope: exsOne() ? 'one' : 'all' }; let h = '';
-  try { h = cardHtml(x, -1); } finally { GXPV = null; } return h; }
 function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(kg);
   document.querySelector('#ovExSet .exsback').innerHTML = svgIcon('back', 24, 2.2); document.querySelector('#ovExSet .exsback').setAttribute('aria-label', t('exsBackL'));
   $('exsMode').innerHTML = `<div class="exscope${one ? ' one' : ''}" role="tablist" aria-label="${esc(t('exSettings'))}"><i class="exsknob" aria-hidden="true"></i>
@@ -1269,14 +1334,13 @@ function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(
   const chip = (k, lbl, on, attr) => `<button type="button" class="exschip${on ? '' : ' off'}" ${attr} aria-pressed="${on}">${lbl}</button>`;
   const mk = ['W', 'F', 'D', 'FD'].map(k => chip(k, `<span class="mkb mk-${k}">${k}</span><span class="ml">${t({ W: 'mkW', F: 'mkF', D: 'mkD', FD: 'mkFD' }[k])}</span>`, !exsHid(k), `data-hm="${k}" data-lpk="lp${k}"`)).join('');
   const kgOpt = KG_STEPS.map((v, i) => `<button type="button" class="kgo${i === ki ? ' on' : ''}" data-kgs="${v}" aria-pressed="${i === ki}">${v === 'auto' ? t('kgAuto') : fmt(v)}</button>`).join('');
-  $('exsBody').innerHTML = `<div class="exscap"><b>${t('exsPrevT')}</b><span>${t('exsPrevS')}</span></div>
-    ${one && exsOwnUsed() ? `<div class="exsrst"><button type="button" class="pill2" data-exsreset>${t('exsReset')}</button></div>` : ''}
-    <div id="exsPrev" class="exsprev">${exsPreviewHtml()}</div>
-    <section class="exsmks"><h3>${t('exsMarksT')}</h3><small>${t('exsMarksH')}</small><div class="exsgrid">${mk}</div></section>
+  $('exsBody').innerHTML = `${one && exsOwnUsed() ? `<div class="exsrst"><button type="button" class="pill2" data-exsreset>${t('exsReset')}</button></div>` : ''}
+    <section class="exsmks"><h3>${t('exsMarksT')}</h3><div class="exsgrid">${mk}</div></section>
+    <section class="exsmks"><h3>${t('exsExtrasT')}</h3><div class="exsgrid exs3">${chip('half', t('sxHalf'), exsOn('half'), 'data-gxk="half" data-lpk="lpHalf"')}${chip('neg', t('sxNeg'), exsOn('neg'), 'data-gxk="neg" data-lpk="lpNeg"')}${chip('rir', t('rirL'), exsOn('rir'), 'data-gxk="rir" data-lpk="lpRir"')}</div></section>
     <div class="exsdiv"></div>
-    <div class="exsgrid">${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
+    <div class="exsgrid">${chip('lbAtt', t('exsLbC'), exsOn('lbAtt'), 'data-gxk="lbAtt" data-lpk="lpAtt"')}${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
     <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgt"><svg width="30" height="18" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h9M6.5 7.5v9M14 20L18 4M21 12h9"/></svg><b>${t('kgStepT')}</b></span><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
-    <p class="exsnote">${t('exsUniNote')}</p>`; }
+    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>`; }
 
 // ---------- Machine Position (handoff part 04, owner notes G2, H6, H11) ----------
 // Opened from the Machine Position icon on the card. Nothing saved for this exercise: it opens in edit mode. After Save: read only with an Edit pill in the
@@ -1371,33 +1435,16 @@ function cardHtml(x, i){
   const ssl = sc ? `<div class="sslbl">${t('superset')}</div>` : '', ssStyle = sc ? ` style="--ssc:${sc}"` : '';
   Lat.ensurePairs(x); const sug = suggestFor(x.exId, x.reps), vol = Math.round(exVol(x.exId, x.sets, x.cv));
   const PV = GXPV, tf = card ? null : tierFor(x.exId), tierNeed = !PV && tf && tf.need ? `<button class="tierneed" type="button" data-tierbody>${t('tierNeedBody')}</button>` : '';
-  const uniPill = !PV && (card || (!Lat.canPair(x.exId, ex) && !x.uni) || !gOn('uniPill', x.exId)) ? '' : `<button class="pill2 uni ${x.uni ? 'on' : ''}${gOff('uniPill')}" data-gxk="uniPill" data-uni aria-pressed="${!!x.uni}" aria-label="${t('uniT')}">L | R</button>`;
-  const sore = PV ? { head: ex.h, h: 24 } : !card && gOn('warnSore', x.exId) ? exSore(x.exId) : null;
+  // tools wheel (owner, Dec 2026): L | R, Form, Swap, Machine Position, Attachment, LB Attempt and Settings all live behind ONE button top right (wheelOpen);
+  // the rank stays top left, the sore / injury warning above the name (always shown: safety), the name turns red with it and gold for a Leaderboard Attempt
+  const sore = PV ? { head: ex.h, h: 24 } : !card ? exSore(x.exId) : null;
   const inj = PV || card ? null : injFor(x.exId);   // a muscle the coach marked: always warned (safety), in the mark's colour
-  // 0.7.10: the top row of the card: on the left the rank badge, then the sore-muscle warning (each only if switched on); the gear stays top right. The title gets the full width below
-  // exercise card redesign (owner notes C, H6, H7): rank plate top left, gear top right, the Attempt trophy and the sore warning centred between them; the title sits right under that row and scrolls when long
-  const rk = tf && tf.label && gOn('rank'), na = !rk && tf && tf.na && gOn('rank'), rr = !rk && !na && tf && tf.rerank && gOn('rank');
-  const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : PV ? `<button type="button" class="sorewarn${gOff('warnSore')}" data-gxk="warnSore" aria-label="${esc(t('lpSore'))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
-  const attB = PV || atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}${gOff('lbAtt')}" data-gxk="lbAtt" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : '';
-  const pvRank = `<button type="button" class="tierbadge tr-diamond${gOff('rank')}" data-gxk="rank" aria-label="${esc(t('lpRank'))}">${rankIcon('diamond', 14, 52)}</button>`;
-  const hasMp = !PV && !card && gOn('machine') && (ex.e === 'machine' || (typeof ATT_BOTH !== 'undefined' && ATT_BOTH.includes(x.exId))), gearOf = exGear[x.exId] || {};
-  const hasAt = !PV && !card && gOn('attach') && attCan(x.exId);
-  const liveIcons = hasMp || hasAt ? `<span class="exicons">${hasMp ? `<button type="button" class="exico${gearOf.pos && gearOf.pos.length ? ' set' : ''}" data-mpopen aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button>` : ''}${hasAt ? `<button type="button" class="exico${x.att ? ' set' : ''}" data-attopen aria-label="${esc(t('lpAttach'))}${x.att ? ': ' + esc(attName(x.att)) : ''}">${svgIcon('attach', 20, 2)}</button>` : ''}</span>` : '';
-  const icons = !PV ? liveIcons : `<span class="exicons"><button type="button" class="exico${gOff('machine')}" data-gxk="machine" aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button><button type="button" class="exico${gOff('attach')}" data-gxk="attach" aria-label="${esc(t('lpAttach'))}">${svgIcon('attach', 20, 2)}</button></span>`;
-  const head = `<div class="extop${PV || rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${PV ? pvRank : rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${icons}<button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead"><div class="topmid">${attB}${soreB}</div><span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
-      ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small>
-      <div class="expills">${uniPill}${gShow('formPill', x.exId) ? `<button class="pill2${gOff('formPill')}" data-gxk="formPill" data-demo>${ICO_EYE}${t('formPill')}</button>` : ''}${card || !gShow('swapPill', x.exId) ? '' : `<button class="pill2${gOff('swapPill')}" data-gxk="swapPill" data-swap>${ICO_SWAP}${t('swapPill')}</button>`}</div></div></div>`;
-  // 0.6.9: a suggestion line only on an exercise you're doing for the first time ("last time / try" is gone; the grey hints in the boxes stay)
-  // tip pill colour (owner H6.4, H22): 'progress' = theme colour, 'recover' = warning red, 'plain' = grey; the first-time estimate is a plain tip
-  // Shown only until the first set of the exercise is finished; the kind comes from Gym Coach's progression (GymIntel.progression().act) and RECOVERY+ (exSore)
-  let info = '', infoKind = 'plain';
-  if(PV){ info = t('tipUp', { w: fmt(62.5), r: 8 }); infoKind = 'progress'; }   // the preview shows a sample tip to switch on / off
-  else if(gOn('tips') && !x.ended && !card && !x.sets.some(s => s.done)){ const sr = sore, rr = sug && String(sug.r).split('-').pop();
-    if(sr){ info = t('tipSore', { m: ML(sr.head) }); infoKind = 'recover'; }
-    else if(sug && sug.est) info = t('estNew', { w: fmt(sug.w), r: sug.r });
-    else if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)){ info = t('tipUp', { w: fmt(sug.w), r: rr }); infoKind = 'progress'; }
-    else if(sug && sug.w != null && sug.act === 'lighten'){ info = t('tipLight', { w: fmt(sug.w), r: rr }); infoKind = 'recover'; }
-    else if(sug && sug.w != null && sug.act === 'comeback'){ info = t('tipBack', { w: fmt(sug.w), r: rr }); infoKind = 'recover'; } }
+  const rk = tf && tf.label, na = !rk && tf && tf.na, rr = !rk && !na && tf && tf.rerank;
+  const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
+  const warnT = atOn(x) ? ' gold' : inj ? ' warnt inj ' + inj.level : sore ? ' warnt' : '';
+  const wheelB = PV ? '' : `<button type="button" class="exwbtn" data-wheel aria-label="${esc(t('whBtnL'))}" aria-haspopup="menu">${svgIcon('wheel', 26, 1.1)}</button>`;
+  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
+      ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small></div></div>`;
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
   if(lastDone > 0 && x.sets[lastDone].side === 'R' && x.sets[lastDone - 1].side === 'L') lastDone--;
@@ -1425,7 +1472,6 @@ function cardHtml(x, i){
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${(PV ? pvOn('uniBoth') : jointOn(x)) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}
-    ${info ? `<div class="exinfo tippill tk-${infoKind}${gOff('tips')}" data-gxk="tips">${info}</div>` : ''}
     ${attSugHtml(x)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
@@ -2428,6 +2474,22 @@ function gcMachineCard(m){
       ${w ? `<div class="gcw"><small>${t('gcWFirst')}</small><b>${esc(w)}</b></div>` : ''}`,
     actions: acts };
 }
+// ---- Gym Coach tips (owner, Dec 2026): no longer a line on the card. The exercise you are on (the first one not ended) may have ONE tip until its
+// first set is finished; it shows as a coloured dot on the header robot: red = recover (sore / lighten / comeback), green = progress (add weight / reps),
+// grey = keep steady (first-time estimate). General hints keep the accent dot. Opening the chat shows the tip once. Switch: Exercise Settings › Gym Coach Tips.
+// tip colour kinds as before (owner H6.4, H22): 'progress' / 'recover' / 'plain'; the kind comes from Gym Coach's progression (suggestFor) and RECOVERY+ (exSore)
+function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.done)) return null;
+  const sug = suggestFor(x.exId, x.reps), sr = exSore(x.exId), rr = sug && String(sug.r).split('-').pop();
+  if(sr) return { text: t('tipSore', { m: ML(sr.head) }), kind: 'recover' };
+  if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
+  if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };
+  if(sug && sug.w != null && sug.act === 'lighten') return { text: t('tipLight', { w: fmt(sug.w), r: rr }), kind: 'recover' };
+  if(sug && sug.w != null && sug.act === 'comeback') return { text: t('tipBack', { w: fmt(sug.w), r: rr }), kind: 'recover' };
+  return null; }
+const GC_TIP_SEEN = new Set();   // screen state only: tips already shown in the chat this session
+function gcTipNow(){ if(!active || !gOn('tips')) return null; const x = active.exercises.find(z => !z.ended && !isCardio(z.exId)); const tp = exTip(x);
+  if(!tp) return null; tp.key = active.id + '|' + x.exId + '|' + tp.kind; return GC_TIP_SEEN.has(tp.key) ? null : tp; }
+function gcTipDot(){ const b = $('sesCoach'); if(!b) return; const tp = gcTipNow(); b.classList.toggle('tipdot', !!tp); if(tp) b.dataset.tk = tp.kind; else delete b.dataset.tk; }
 // ---- quiet proactive coaching: after a set, plain rules (GymIntel.nudge, no AI) may find ONE useful thing. Then a small dot appears on the
 // header robot; nothing pops up. Opening the chat shows it, with a change card when there is something to apply. Each hint once per workout.
 let GC_NUDGE = null;
@@ -2437,8 +2499,9 @@ function gcNudgeCheck(){
   const b = $('sesCoach'); if(b) b.classList.toggle('nudge', !!GC_NUDGE);
 }
 function gcOpenLive(){
-  const n = GC_NUDGE; GC_NUDGE = null; const b = $('sesCoach'); if(b) b.classList.remove('nudge');
+  const n = GC_NUDGE, tp = gcTipNow(); GC_NUDGE = null; const b = $('sesCoach'); if(b) b.classList.remove('nudge');
   Coach.open('gymlive');
+  if(tp){ GC_TIP_SEEN.add(tp.key); Coach.post('gymlive', tp.text, null, { tone: tp.kind }); gcTipDot(); }
   if(n && active) Coach.post('gymlive', t(n.text[0], n.text[1]), n.op && GymIntel.stillFits(n.op, active) ? [gcChangeCard(n.op, '', n.key)] : null);
 }
 

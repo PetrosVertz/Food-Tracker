@@ -245,8 +245,7 @@ $('exsBody').addEventListener('click', e => {
   const g = e.target.closest('[data-gxk]'); if(g){ const k = g.dataset.gxk; Phone.haptic();
     if(exsOne() && !GX_EACH.includes(k)) toast(t('exsSharedT'));   // shared by all exercises: changed for all
     exsSet(k, !exsOn(k)); return exsChanged(); }
-  const core = e.target.closest('#exsPrev .snum, #exsPrev .gymsbox, #exsPrev .sok, #exsPrev [data-exset], #exsPrev [data-info], #exsPrev .newset, #exsPrev .endex2');
-  if(core && core.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) core.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 300 }); });
+});
 // Kg Step marker: tap a choice or slide it (shared drag helper: 1:1 with transform only, springs to the nearest choice on release)
 function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); if(!seg) return; const i = KG_STEPS.indexOf(v); seg.style.setProperty('--ki', i); seg.querySelectorAll('.kgo').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); }); }
 { let K = null;

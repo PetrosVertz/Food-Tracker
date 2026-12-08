@@ -19,10 +19,14 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   await p.evaluate(a => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));
     localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.gym.active', JSON.stringify(a)); }, act(['seated_row', 'bench', 'lat_pulldown']));
   await p.goto(`http://localhost:${port}/?r=1`); await sleep(400); await p.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(700);
-  const ic = await p.evaluate(() => [0, 1, 2].map(i => !!document.querySelector(`#sesBody .exc[data-x="${i}"] [data-attopen]`)));
-  ok(ic.join() === 'true,false,true', `Attachment icon on the cable exercises only (${ic})`);
+  // the card's tools wheel: tap the button, then tap the slice (its centre, from the wheel's own geometry)
+  const pick = async (i, k) => { await p.click(`#sesBody .exc[data-x="${i}"] [data-wheel]`); await sleep(600);
+    const xy = await p.evaluate(k => { const a = -Math.PI / 2 + WHEEL_KEYS.indexOf(k) * 2 * Math.PI / 7; return [WHEEL.cx + Math.cos(a) * 115 * WHEEL.k, WHEEL.cy + Math.sin(a) * 115 * WHEEL.k]; }, k);
+    await p.mouse.click(xy[0], xy[1]); await sleep(150); };
+  const ic = await p.evaluate(() => [0, 1, 2].map(i => wheelCan(active.exercises[i], 'att')));
+  ok(ic.join() === 'true,false,true', `Attachment slice live on the cable exercises only (${ic})`);
   ok(await p.evaluate(() => !active.exercises.some(x => x.att)), 'nothing chosen: no attachment on any exercise (never guessed)');
-  await p.click('#sesBody .exc[data-x="0"] [data-attopen]'); await sleep(400);
+  await pick(0, 'att'); await sleep(400);
   let v = await p.evaluate(() => ({ n: document.querySelectorAll('#attGrid .atttile').length, cur: document.querySelector('#attHead .attcur').textContent }));
   ok(v.n === 15 && /Nothing picked yet/.test(v.cur), `15 tiles; the name card says "${v.cur}"`);
   await p.click('#attGrid [data-att="wide"]'); await sleep(450);
@@ -34,7 +38,7 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   v = await p.evaluate(() => ({ x: active.exercises[0].att, g: JSON.parse(localStorage.getItem('ft.gym.gear') || '{}').seated_row, meta: document.querySelector('#sesBody .exc[data-x="0"] .exmeta').textContent, cur: document.querySelector('#attHead .attcur').textContent }));
   ok(v.x === 'wide' && v.g && v.g.att === 'wide' && /Cable · Wide Row Bar/.test(v.meta) && /Wide Row Bar/.test(v.cur), `Use This: saved for the exercise and this workout; card reads "${v.meta.trim()}"`);
   await p.evaluate(() => close('ovAttach')); await sleep(300);
-  await p.click('#sesBody .exc[data-x="2"] [data-attopen]'); await sleep(400); await p.click('#attGrid [data-att="wide"]'); await sleep(450);
+  await pick(2, 'att'); await sleep(400); await p.click('#attGrid [data-att="wide"]'); await sleep(450);
   v = await p.evaluate(() => document.querySelector('#attGrid .attdet .attchip.pri').textContent); ok(v === 'Lats', `the same bar on the Lat Pulldown: Main Muscle ${v} (per exercise)`);
   await p.click('#attGrid [data-att="none"]'); await sleep(450); await p.click('#attGrid [data-attuse="none"]'); await sleep(400);
   ok(await p.evaluate(() => active.exercises[2].att === 'none'), '"No Attachment" is a real saved choice');
