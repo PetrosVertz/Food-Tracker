@@ -101,7 +101,7 @@ answer what was asked.
 - [x] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
 - [x] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
 - [x] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
-- [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
+- [x] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
 - [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
       honest timeline.
 - Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
@@ -322,6 +322,13 @@ answer what was asked.
   exerciseList tool) now offer machines one by one (one chest press logged no longer opens every machine); the workout brief names the
   machines and says to ask before suggesting another. About You shows "Equipment you use: …" (after 5 workouts, key `equip`);
   Not Right removes the filter. Tests: gym-coach-test (+5), athlete-test (+3).
+
+- C12 done (2026-12-08). The foods eaten most and the suggestions skipped already came from `Know.food()`; likes, dislikes and
+  cooking time said in a chat are coach notes. New `AthleteState.foodPrefs()` adds, from the last 60 days of the diary (10+ logged
+  days): Greek dishes (a word list in Latin and Greek letters, accents ignored; 3+ days and 10%+ of days; "Greek yogurt" is not a
+  dish) and how they cook (their saved meals on 30%+ of days = cooks their own; only single ready foods = quick). Context part
+  `foodprefs` tells the coaches (and Fill My Macros, which reads the same sheet) to shape meal ideas to fit, never listing them back;
+  About You shows both (keys `greek`, `cook`) with Not Right. Tests: athlete-test (+6).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

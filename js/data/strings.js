@@ -1634,6 +1634,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkEquip: ['Equipment you use: {x}', 'Εξοπλισμός που χρησιμοποιείς: {x}'],
   thkEquipSub: ['From what you log. The coaches suggest exercises for it.', 'Από όσα καταγράφεις. Οι προπονητές προτείνουν ασκήσεις γι\' αυτόν.'],
   thkEquipSubM: ['From what you log, with the {n} machines you have used. The coaches suggest only those machines.', 'Από όσα καταγράφεις, με τα {n} μηχανήματα που έχεις χρησιμοποιήσει. Οι προπονητές προτείνουν μόνο αυτά.'],
+  // Coaches 3.0 C12: food preferences from the diary (What Your Coach Thinks Of You)
+  thkGreek: ['You often eat Greek dishes: {x}', 'Τρως συχνά ελληνικά φαγητά: {x}'], thkGreekSub: ['Meal ideas lean that way.', 'Οι ιδέες για γεύματα πάνε προς τα εκεί.'],
+  thkCookOwn: ['You often cook your own saved meals', 'Μαγειρεύεις συχνά τα δικά σου αποθηκευμένα γεύματα'], thkCookQuick: ['You mostly eat quick, ready foods', 'Τρως κυρίως γρήγορα, έτοιμα φαγητά'],
+  thkCookSub: ['From your diary. Meal ideas fit how you cook.', 'Από το ημερολόγιό σου. Οι ιδέες για γεύματα ταιριάζουν με το πώς μαγειρεύεις.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
   tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],

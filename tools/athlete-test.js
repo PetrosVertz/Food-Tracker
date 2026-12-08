@@ -857,6 +857,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(l && l.text === 'thkEquip' && l.sub === 'thkEquipSubM', 'C11: About You: the equipment you use, with the machines you have used');
     A.CoachThinks.forget('equip'); check(A.CoachThinks.off().includes('equip') && !A.CoachThinks.lines().some(x => x.key === 'equip'), 'C11: Not Right is remembered (GymIntel reads it)');
   }
+  // Coaches 3.0 C12: food preferences from the diary — Greek dishes, how they cook → meal ideas that fit (never listed back)
+  {
+    const A = boot(), { c } = A, gk = ['Γεμιστά', 'Souvlaki pita', 'Fasolada', 'Μουσακάς'];
+    for(let i = 1; i <= 12; i++){ const l = [entry('a' + i, 'Greek yogurt', 150, 15)]; if(i % 3 === 0) l.push(entry('g' + i, gk[i % 4], 500, 25));
+      if(i % 2 === 0) l.push({ ...entry('m' + i, 'My chicken rice', 600, 50), kind: 'meal' }); c.dayLog[addDays(TODAY, -i)] = l; }
+    const f = A.AthleteState.foodPrefs(); check(f && f.greekDays === 4 && f.greek.length === 3 && f.cook === 'own', `C12: Greek dishes on 4 of 12 days, own saved meals on half → found (${JSON.stringify(f)})`);
+    check(!f.greek.includes('Greek yogurt'), 'C12: "Greek yogurt" is not a Greek dish');
+    const t = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
+    check(/Food preferences \(from their diary; shape meal ideas to fit[^\n]*Greek dishes \([^)]*\)[^\n]*cook their own saved meals/.test(t), 'C12: the coaches shape meal ideas to fit');
+    const L = A.CoachThinks.lines(); check(L.some(x => x.key === 'greek' && x.text === 'thkGreek') && L.some(x => x.key === 'cook' && x.text === 'thkCookOwn'), 'C12: About You shows them');
+    A.CoachThinks.forget('greek'); A.AthleteContext._clear(); const t2 = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
+    check(!/Greek dishes \(/.test(t2) && /cook their own saved meals/.test(t2), 'C12: Not Right leaves that one out');
+    const B = boot(); for(let i = 1; i <= 5; i++) B.c.dayLog[addDays(TODAY, -i)] = [entry('x' + i, 'Souvlaki', 500, 30)];
+    check(B.AthleteState.foodPrefs() === null, 'C12: under 10 logged days → nothing yet');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

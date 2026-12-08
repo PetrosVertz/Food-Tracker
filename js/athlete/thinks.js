@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none.
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip', 'greek', 'cook'];
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
@@ -52,6 +52,10 @@ const CoachThinks = (() => {
       const main = st => st && st.done && (typeof isMainSet !== 'function' || isMainSet(st)), per = {}; ss.forEach(s => { const wd = new Date(s.date + 'T12:00:00').getDay(), n = (s.exercises || []).reduce((a, x) => a + (x.sets || []).filter(main).length, 0); (per[wd] = per[wd] || []).push(n); });
       const avg = Object.entries(per).filter(([, v]) => v.length >= 2).map(([wd, v]) => [+wd, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]);
       if(avg.length >= 2 && avg[0][1] >= avg[1][1] * 1.2) out.push({ key: 'hard', group: 'gym', text: T_('thkHard', { d: wdName(avg[0][0], true) }), sub: T_('thkHardSub', { n: Math.round(avg[0][1]) }) }); }
+    // Coaches 3.0 C12: food preferences from the diary (Greek dishes, how they cook)
+    let fp = null; try{ fp = St && St.foodPrefs ? St.foodPrefs() : null; }catch(e){}
+    if(fp && fp.greek.length) out.push({ key: 'greek', group: 'food', text: T_('thkGreek', { x: list(fp.greek) }), sub: T_('thkGreekSub') });
+    if(fp && fp.cook) out.push({ key: 'cook', group: 'food', text: T_(fp.cook === 'own' ? 'thkCookOwn' : 'thkCookQuick'), sub: T_('thkCookSub') });
     // Coaches 3.0 B5: training habits (AthleteState.habits: saved workouts, rep ranges, recovery label)
     let h = null; try{ h = St && St.habits ? St.habits() : null; }catch(e){}
     if(h){ const xn = id => typeof exName === 'function' ? exName(id) : id;
@@ -101,7 +105,7 @@ const CoachThinks = (() => {
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
-  const NAMES = { equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
+  const NAMES = { greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
   const aiOff = () => { const o = off(); return o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : ''; };
   return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, keys: () => KEYS.slice() };
 })();

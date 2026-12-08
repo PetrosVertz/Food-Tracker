@@ -108,6 +108,26 @@ const AthleteState = (() => {
     const med = idxs.length >= 2 ? idxs.slice().sort((a, b) => a - b)[Math.floor((idxs.length - 1) / 2)] : null;
     const level = med != null && med >= 3 ? 'advanced' : (med != null && med >= 2) || months >= 12 ? 'intermediate' : med != null && months < 12 ? 'beginner' : 'unknown';
     return { level, months, lifts: idxs.length, basis: med != null ? 'strength' : months >= 12 ? 'history' : 'none' }; }
+  // Coaches 3.0 C12: food preferences from the diary (last 60 days, 10+ logged days): Greek dishes (a word list, Latin + Greek letters,
+  // accents ignored; 3+ days and 10%+ of logged days) and how they cook (their saved meals on 30%+ of days = cooks their own; mostly
+  // single ready foods = quick). The foods they eat most and the suggestions they skip already come from Know.food(); likes / dislikes /
+  // cooking time said in a chat are coach notes. Not Right on About You (keys greek, cook) leaves a line out.
+  const GREEK = ['souvlak', 'gyro', 'mousak', 'pastits', 'gemist', 'yemist', 'fasolad', 'fakes', 'spanakopit', 'tiropit', 'horiatik', 'greek salad', 'tzatzik', 'keftede', 'soutzoukak',
+    'stifad', 'kleftik', 'briam', 'giouvets', 'dolmad', 'avgolemon', 'revithi', 'gigantes', 'bougats', 'koulour', 'horta', 'fava', 'taramosalat', 'kokkinist', 'kritharot', 'hilopit', 'fasolakia', 'bamies',
+    'σουβλακ', 'γυρο', 'μουσακ', 'παστιτσ', 'γεμιστ', 'φασολαδ', 'φακες', 'σπανακοπιτ', 'τυροπιτ', 'χωριατικ', 'τζατζικ', 'κεφτεδ', 'σουτζουκακ', 'στιφαδ', 'κλεφτικ', 'μπριαμ',
+    'γιουβετσ', 'ντολμαδ', 'αυγολεμον', 'ρεβιθ', 'γιγαντες', 'μπουγατσ', 'κουλουρ', 'χορτα', 'φαβα', 'ταραμοσαλατ', 'κοκκινιστ', 'κριθαροτ', 'χυλοπιτ', 'φασολακια', 'μπαμιες'];
+  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+  const GK = GREEK.map(fold);
+  let FP = null;
+  function foodPrefs(){ const D = g('dayLog') || {}, k = [today(), Object.keys(D).length, JSON.stringify(Object.values(D).slice(-3).map(l => (l || []).length))].join('|'); if(FP && FP.k === k) return FP.v;
+    let v = null; try{ v = foodPrefs_(D); }catch(e){} FP = { k, v }; return v; }
+  function foodPrefs_(D){ const from = addD(today(), -60), ds = Object.keys(D).filter(d => d >= from && d < today() && (D[d] || []).length); if(ds.length < 10) return null;
+    const gr = {}, grDays = new Set(); let mealDays = 0, items = 0, singles = 0;
+    ds.forEach(d => { let meal = false; D[d].forEach(e => { if(!e) return; items++; if(e.kind === 'meal') meal = true; else singles++;
+      const n = fold(e.name); const hit = GK.findIndex(w => n.includes(w)); if(hit > -1){ grDays.add(d); const nm_ = String(e.name).trim(); gr[nm_] = (gr[nm_] || 0) + 1; } }); if(meal) mealDays++; });
+    const greek = grDays.size >= 3 && grDays.size >= ds.length * .1 ? Object.entries(gr).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n) : [];
+    const cook = mealDays >= ds.length * .3 ? 'own' : items && singles / items >= .9 && mealDays === 0 ? 'quick' : null;
+    return { days: ds.length, greek, greekDays: grDays.size, cook }; }
   function goalWeight(){ const gw = (g('profile') || {}).goalWeight, kg = gw && typeof gw === 'object' ? num(gw.kg) : null;
     return kg != null && kg >= 30 && kg <= 300 ? { kg: Math.round(kg * 10) / 10, at: typeof gw.at === 'string' ? gw.at.slice(0, 10) : null } : null; }
   function goalEta(kg){ const gw = kg != null ? (num(kg) >= 30 && num(kg) <= 300 ? { kg: Math.round(num(kg) * 10) / 10, at: null } : null) : goalWeight(); if(!gw) return null;
@@ -338,5 +358,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, foodPrefs, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();
