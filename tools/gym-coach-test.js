@@ -209,6 +209,19 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(/no scores, confidence levels/.test(v), 'invisible intelligence: no scores or confidence talk in answers');
   check(/You advise; the athlete decides\. Never say you changed/.test(v), 'control: the coach never claims it changed anything');
 }
+// ================================================================ Coaches 3.0 C11: equipment learned from what they log — machines one by one
+{
+  const S = [ses(3, [['bench', [[60, 10]]], ['machine_press', [[50, 10]]]])];
+  const c = boot({ sessions: S }), n = c.GymIntel.names();
+  check(/Chest press machine/.test(n) && !/Smith machine bench press/.test(n) && !/Pec deck/.test(n) && /Bench press/.test(n), 'C11: one machine logged → that machine only, not every machine');
+  const b = c.GymIntel.brief('plan', 'gym', 'Build me a chest workout');
+  check(/Equipment they use: barbell, machine\. Machines: only the ones they have used \(Chest press machine\); ask before suggesting another machine\./.test(b.text), 'C11: the coach is told which machines, and to ask before another');
+  check(JSON.stringify(c.GymIntel.equipment()) === JSON.stringify({ types: ['barbell', 'machine'], machines: ['machine_press'] }), 'C11: equipment() for About You');
+  c.CoachThinks = { off: () => ['equip'] }; const all = c.GymIntel.names();
+  check(/Pec deck/.test(all) && /Dumbbell/i.test(all) && /unknown \(assume a normal gym\)/.test(c.GymIntel.brief('plan', 'gym', 'Build me a chest workout').text), 'C11: Not Right → every exercise again');
+  const old = [ses(400, [['pec_deck', [[40, 10]]]])].concat(Array.from({ length: 20 }, (_, i) => ses(10 + i, [['bench', [[60, 10]]]])));
+  check(!/Pec deck/.test(boot({ sessions: old }).GymIntel.names()), 'C11: a machine last used over 6 months and 20 workouts ago no longer counts');
+}
 // ================================================================ 15. workout-generation constraints
 {
   const S = [ses(3, [['bench', [[60, 10]]], ['lat_pulldown', [[50, 10]]]])];

@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none.
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip'];
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
@@ -61,6 +61,9 @@ const CoachThinks = (() => {
       if(h.recov && h.recov !== 'normal') out.push({ key: 'recov', group: 'gym', text: T_(h.recov === 'faster' ? 'thkRecFast' : 'thkRecSlow'), sub: T_('thkRecSub') }); }
     // Coaches 3.0 C10: the experience level (Not Right → the weight suggestions and the coaches stop using it)
     let xp = null; try{ xp = St && St.experience ? St.experience() : null; }catch(e){}
+    // Coaches 3.0 C11: the equipment they use, learned from what they log (Not Right → no equipment filter for suggestions)
+    let eqU = null; try{ eqU = typeof GymIntel !== 'undefined' && GymIntel.equipment && (typeof sessions !== 'undefined' ? sessions : []).length >= 5 ? GymIntel.equipment() : null; }catch(e){}
+    if(eqU && eqU.types.length) out.push({ key: 'equip', group: 'gym', text: T_('thkEquip', { x: list(eqU.types.map(e => typeof EL === 'function' ? EL(e) : e)) }), sub: eqU.machines.length ? T_('thkEquipSubM', { n: eqU.machines.length }) : T_('thkEquipSub') });
     if(xp && xp.level !== 'unknown') out.push({ key: 'exp', group: 'gym', text: T_({ beginner: 'thkExpB', intermediate: 'thkExpI', advanced: 'thkExpA' }[xp.level]), sub: T_(xp.basis === 'strength' ? 'thkExpSubS' : 'thkExpSubH') });
     const o = off(); return out.filter(x => !o.includes(x.key)); }
 
@@ -98,7 +101,7 @@ const CoachThinks = (() => {
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
-  const NAMES = { exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
+  const NAMES = { equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
   const aiOff = () => { const o = off(); return o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : ''; };
   return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, keys: () => KEYS.slice() };
 })();

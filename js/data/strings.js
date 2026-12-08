@@ -1630,6 +1630,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkExpA: ['Advanced lifter: progress is slower and earned', 'Προχωρημένο επίπεδο: η πρόοδος είναι πιο αργή και κερδίζεται'],
   thkExpSubS: ['From your strength for your body weight. Weight suggestions follow it.', 'Από τη δύναμή σου σε σχέση με το βάρος σου. Οι προτάσεις κιλών το ακολουθούν.'],
   thkExpSubH: ['From your months of training. Weight suggestions follow it.', 'Από τους μήνες προπόνησής σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  // Coaches 3.0 C11: equipment learned from what you log (What Your Coach Thinks Of You)
+  thkEquip: ['Equipment you use: {x}', 'Εξοπλισμός που χρησιμοποιείς: {x}'],
+  thkEquipSub: ['From what you log. The coaches suggest exercises for it.', 'Από όσα καταγράφεις. Οι προπονητές προτείνουν ασκήσεις γι\' αυτόν.'],
+  thkEquipSubM: ['From what you log, with the {n} machines you have used. The coaches suggest only those machines.', 'Από όσα καταγράφεις, με τα {n} μηχανήματα που έχεις χρησιμοποιήσει. Οι προπονητές προτείνουν μόνο αυτά.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
   tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],
