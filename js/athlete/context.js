@@ -93,7 +93,12 @@ const AthleteContext = (() => {
       const ctx = [r.sleep && r.sleep.status !== 'unknown' ? `sleep ${r.sleep.status}` : '', r.food && r.food.status !== 'unknown' ? `food ${r.food.status}${r.food.reasons && r.food.reasons.length ? ` (${r.food.reasons.slice(0, 3).join(', ')})` : ''}` : ''].filter(Boolean).join('; ');
       const hist = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.trend() : '';
       const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
-      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}${tiringLine(r)}`; },
+      // Athlete Profile part 4: the one personal recovery speed (RECOVERY+ learned it, or a gentle start from age / experience)
+      let pers = ''; try{ const pg = typeof RecoveryPlus !== 'undefined' ? ((RecoveryPlus.snapshot() || {}).personal || {}).groups || {} : {}, E = Object.entries(pg);
+        const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f})`), st = E.some(([, v]) => v.basis === 'start');
+        if(lrn.length) pers = ` Personal recovery speed learned by RECOVERY+ from their workouts${E.some(([, v]) => v.basis === 'workouts_and_ratings') ? ' and soreness ratings' : ''}: ${lrn.slice(0, 6).join(', ')}.`;
+        if(st) pers += ' Groups with no evidence yet start a little slower, from their age or experience.'; }catch(e){}
+      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''}${pers} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}${tiringLine(r)}`; },
     // how complete each record is (Athlete OS usage slice), so the coach knows which data can carry a claim. Fridge AI: food + fridge only.
     usage(spec){ const u = S('usage'); if(!u || u.error) return '';
       const when = a => a === 0 ? 'today' : a === 1 ? 'yesterday' : `${a} days ago`;

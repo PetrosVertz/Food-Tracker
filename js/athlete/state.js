@@ -233,8 +233,12 @@ const AthleteState = (() => {
     const s8 = ss.filter(s => s.date >= addD(today(), -56) && s.date < today()), first = s8.map(s => s.date).sort()[0], plan = g('gymPlan') || {};
     const pl = [0, 1, 2, 3, 4, 5, 6].filter(d => plan[d] && plan[d].tpl && plan[d].tpl !== 'rest').length; if(pl) out.plan = pl;
     if(s8.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY / 7) || 1)); out.real = r1_(new Set(s8.map(s => s.date)).size / wks); }
+    // Athlete Profile part 4 (one recovery-speed answer): RECOVERY+'s own personal speed (learned per muscle group from their workouts and ratings) when it
+    // has learned 3+ groups; the profiler's early retests below only when RECOVERY+ has not learned enough yet
+    try{ const R = g('RecoveryPlus'), pg = R && R.snapshot ? ((R.snapshot() || {}).personal || {}).groups || {} : {}, fs = Object.values(pg).filter(x => x && x.basis !== 'start').map(x => +x.f).filter(isFinite);
+      if(fs.length >= 3){ const avg = fs.reduce((a, b) => a + b, 0) / fs.length; out.recov = avg <= .97 ? 'faster' : avg >= 1.03 ? 'slower' : 'normal'; out.recovBasis = 'recovery+'; } }catch(e){}
     // recovery speed: early retests from the profiler's RECOVERY+ forecasts (when it runs): 4+ of them, lifted at or above their own norm → 'faster'; mostly clearly worse → 'slower'
-    try{ const P = g('Profiler'), r = P && P.report ? P.report() : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
+    if(!out.recov) try{ const P = g('Profiler'), r = P && P.report ? P.report() : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
       if(rows.length >= 4){ const v = rows.map(x => +x.e1rmVsOwnRecentNormPct).filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)], worse = v.filter(x => x < -5).length;
         out.recov = med >= -2 && worse <= v.length * .25 ? 'faster' : worse >= v.length * .6 ? 'slower' : 'normal'; } }catch(e){}
     return out; }

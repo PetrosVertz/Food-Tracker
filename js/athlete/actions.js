@@ -130,9 +130,10 @@ const AthleteActions = (() => {
       if(typeof AthleteMemory === 'undefined') return { error: 'bad' };
       const name = grp === 'legs' ? T('soreLegs') : (typeof ML === 'function' ? ML(grp) : grp), st = { v: null };
       return { title: T('soreTitle', { g: name }), sub: T('soreSub'), sore: st, body: soreHtml(null), off: () => st.v == null, apply(){ if(st.v == null) return null;
+        try{ if(typeof AthleteRecHist !== 'undefined' && AthleteRecHist.noteSore) AthleteRecHist.noteSore(grp, st.v); }catch(e){}   // part 4: RECOVERY+ may learn from it (bounded)
         const r = AthleteMemory.accept([{ kind: 'reported', topic: 'gym', key: 'feel:' + grp, text: T('soreText', { g: name, n: st.v }), days: 2, replace: true, score: st.v, group: grp }], 'gym', {});
         if(!r.added.length) return null; redraw();
-        return () => { r.added.forEach(x => AthleteMemory.remove(x.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped); redraw(); }; } }; } },
+        return () => { r.added.forEach(x => AthleteMemory.remove(x.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped); try{ if(typeof AthleteRecHist !== 'undefined' && AthleteRecHist.dropSore) AthleteRecHist.dropSore(grp); }catch(e){} redraw(); }; } }; } },
     markHealed: { coach: 'gym', desc: 'clear a muscle problem mark because the user says it is better {muscle}', check(a){
       const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q)));
       if(!f) return healedSaid(a);   // part 2 (one injury list): an injury they told a coach about, with no mark

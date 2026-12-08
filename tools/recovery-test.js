@@ -283,5 +283,26 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const t = withF, rd = C.buildOverallReadiness(t, null, null, null), sn = C.snapshot({ tr: t, readiness: rd, now: NOW, exf: C.exerciseFactors(idx2, ex2, NOW, C.calibrate(idx2, ex2, NOW)) });
   ok(Array.isArray(sn.exerciseFatigue) && sn.exerciseFatigue[0].exId === 'bench' && !sn.exerciseFatigue.some(x => x.exId === 'fly'), 'exercise: the snapshot names the exercises that tire them more (exerciseFatigue)'); }
 
+// Athlete Profile part 4: a gentle start from age / experience (only without evidence), soreness ratings as evidence (bounded), the one personal speed
+{ const one = [ses('a', 30, [['bench', sets(5)]])];
+  const base = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW }), idx = C.indexHistory(one, ex, loadOf);
+  const pr = C.calibrate(idx, ex, NOW, { prior: 1.1 }), withP = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW, idx, calib: pr });
+  const hb = base.groups.chest.hours, hp = withP.groups.chest.hours;
+  ok(pr.chest && !pr.chest.used && pr.chest.prior === 1.1 && hp > hb, `start: with no evidence, an older lifter's chest takes a little longer (${hb && hb.toFixed(1)} → ${hp && hp.toFixed(1)} h)`);
+  ok(withP.heads.chest_mid ? withP.heads.chest_mid.conf === base.heads.chest_mid.conf : true, 'start: it never raises confidence');
+  ok(!(C.calibrate(idx, ex, NOW, { prior: 5 }).chest.prior > C.CFG.calib.max) && !C.calibrate(idx, ex, NOW, { prior: .5 }).chest, 'start: bounded (never above the max, never faster than the model)');
+  const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', [set({ w: best, r: 5 })]]]));
+  const own = C.calibrate(C.indexHistory(mk(6, 30, 100), ex, loadOf), ex, NOW, { prior: 1.15 });
+  ok(own.chest.used && own.chest.f < 1 && !own.chest.prior, 'start: their own evidence always replaces it');
+  const felt = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 3 } } });
+  ok(felt.chest.used && felt.chest.f > 1 && felt.chest.felt === 3, 'ratings: 3 "still sore while ready" make the chest a bit slower');
+  const capped = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 99 } } });
+  ok(capped.chest.f <= C.CFG.calib.max && capped.chest.felt === 6, 'ratings: bounded (at most 6 count, never past the max)');
+  ok(!C.calibrate(idx, ex, NOW, { extra: { nonsense: { slow: 3 } } }).nonsense, 'ratings: an unknown group is ignored');
+  const t = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW, idx, calib: felt }), sn = C.snapshot({ tr: t, readiness: C.buildOverallReadiness(t, null, null, null), now: NOW });
+  ok(sn.personal && sn.personal.groups.chest && sn.personal.groups.chest.basis === 'workouts_and_ratings' && sn.personal.groups.chest.f > 1, 'snapshot: the one personal speed is in it (personal.groups)');
+  const t2 = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW, idx, calib: pr }), sn2 = C.snapshot({ tr: t2, readiness: C.buildOverallReadiness(t2, null, null, null), now: NOW });
+  ok(sn2.personal && sn2.personal.groups.chest.basis === 'start', 'snapshot: a start from age / experience is labelled as such'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);
