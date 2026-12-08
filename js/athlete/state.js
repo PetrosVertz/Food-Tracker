@@ -104,7 +104,7 @@ const AthleteState = (() => {
   // Never shown, never a number to the user or the AI: only 'raised' (2 of the last 3 days with data at least 15 above the person's own usual
   // and 50+), 'usual', or 'unknown' (no source, under 10 days to learn the usual, nothing in the last 3 days, or switched off:
   // settings.recNoStress, device only). It changes only the coaches' tone and how hard they push; RECOVERY+, targets and the workout schedule never change.
-  function stress(now){ now = now || Date.now(); const off = !!((g('settings') || {}).recNoStress), f = g('athleteStressRecords');
+  function stressWatch(now){ now = now || Date.now(); const off = !!((g('settings') || {}).recNoStress), f = g('athleteStressRecords');
     if(off) return { status: 'unknown', reason: 'opted_out' }; let recs = []; try{ recs = typeof f === 'function' ? (f() || []) : []; }catch(e){ recs = []; }
     const by = {}; recs.forEach(r => { const t = typeof r.at === 'number' ? r.at : Date.parse(r.at), v = num(r.level); if(!isFinite(t) || v == null || v < 0 || v > 100 || t > now + 36e5 || now - t > 28 * DAY) return;
       const d = new Date(t).toLocaleDateString('en-CA'); (by[d] = by[d] || []).push(v); });
@@ -114,6 +114,10 @@ const AthleteState = (() => {
     if(older.length < 10) return { status: 'unknown', reason: 'learning', days: days.length };
     const base = med(older.map(d => med(by[d]))), hi = recent.filter(d => { const v = med(by[d]); return v >= base + 15 && v >= 50; }).length;
     return { status: hi >= 2 ? 'raised' : 'usual', days: days.length, basis: 'personal_baseline' }; }
+  // Coaches 3.0 C3: the watch first; when it does not say raised, a coach heard them sound tired / stressed in the last day (a 1-day note)
+  function stress(now){ const w = stressWatch(now); if(w.status === 'raised' || w.reason === 'opted_out') return w;
+    let said = false; try{ said = typeof AthleteMemory !== 'undefined' && AthleteMemory.list(null, now).some(x => x.key === 'mood:low'); }catch(e){}
+    return said ? { status: 'raised', basis: 'said' } : w; }
 
   // ---- Coaches 3.0 B3: what happened after the cards the user applied (last 60 days, not undone), read from the records → short English lines.
   // setTargets (the latest, 10+ days ago): how close they ate to the new target on complete days + the weight trend since; saveWorkout

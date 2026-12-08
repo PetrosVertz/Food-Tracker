@@ -180,7 +180,7 @@ const AthleteMemory = (() => {
   // Coaches 3.0 C1: open topics to pick up — an open injury or a temporary note ("a hard week", travel) said on an EARLIER day, for that
   // coach's topic; each one at most every 3 days (x.fu = the day it was last handed to a coach), 2 at a time
   function followUps(topic, now){ now = now || Date.now(); const td = dayOf(now), cut = dayOf(now - 3 * DAY);
-    return list(topic, now).filter(x => (x.kind === 'injury' || x.kind === 'context') && x.at && dayOf(x.at) < td && !(typeof x.fu === 'string' && x.fu > cut)).slice(0, 2); }
+    return list(topic, now).filter(x => (x.kind === 'injury' || x.kind === 'context') && !/^mood:/.test(x.key || '') && x.at && dayOf(x.at) < td && !(typeof x.fu === 'string' && x.fu > cut)).slice(0, 2); }
   function followed(ids, now){ const d = dayOf(now || Date.now()), m = load(); let n = 0; m.items.forEach(x => { if(ids.includes(x.id)){ x.fu = d; n++; } }); if(n) save(); return n; }
   function remove(id){ const m = load(), i = m.items.findIndex(x => x.id === id); if(i < 0) return null; const [g] = m.items.splice(i, 1); save(); return g; }
   function restore(items){ const m = load(); [].concat(items || []).forEach(it => { if(ok(it) && !m.items.some(x => x.id === it.id)){ const j = m.items.findIndex(x => x.key === it.key); if(j > -1) m.items.splice(j, 1); m.items.push(it); } }); save(); }

@@ -1668,6 +1668,8 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciPrAsk: ['How do I keep {n} going up?', 'Πώς θα συνεχίσει να ανεβαίνει το {n};'],
   ciProtGap: ['About {g} g protein to go today.', 'Λείπουν περίπου {g} g πρωτεΐνης για σήμερα.'], ciProtGapF: ['Your usual {f} has about {g} g.', 'Το {f} που τρως συχνά έχει περίπου {g} g.'],
   ciProtGapAsk: ['What can I eat tonight for about {g} g more protein?', 'Τι να φάω απόψε για περίπου {g} g πρωτεΐνη ακόμα;'],
+  // Coaches 3.0 C3: the 1-day note when a coach heard them sound tired / stressed (What You Told the Coaches)
+  moodLow: ['Sounded tired or stressed in a chat', 'Ακούστηκε κούραση ή άγχος σε μια συζήτηση'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],
