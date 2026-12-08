@@ -259,6 +259,10 @@ html.pwa .aibub{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(10px, env(sa
 .robot.gz .ridle,.robot.gz .rgi,.robot.gz .reye,.robot.gz .rgl{animation-play-state:paused}
 .robot .rlook,.robot .rgz{transform-box:view-box}
 .sescoach .robot{touch-action:manipulation}
+/* owner 2026-12-08: the gym (and tour) robot is drawn low in its box (antenna room above): lift it 11% of its height so the face sits in the middle of every
+   pill, bubble and button (a translate: no layout change). The workout's bottom card keeps its own hand-set place (workout.css .dkrow1 --rbt) */
+svg.robot:is(.rk-gym,.rk-tour){translate:0 -11.1%}
+.dkrow1 .sescoach svg.robot{translate:none}
 /* dragging (ai.js drag()): follows the finger, snaps to the nearest side; over the trash it glows red and the eyes turn to X's */
 .aibub{touch-action:none;-webkit-user-select:none;user-select:none}
 button.aibub.aibub:active{opacity:1;transform:none}   /* no press-dim or press-shrink on a bubble you are about to drag (no jump when you let go) */   /* 0.7.9.1: moves only by transform (ui.js dragger / springTo), never by left/top transitions */

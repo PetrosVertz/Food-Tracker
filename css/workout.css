@@ -805,7 +805,7 @@ body.inses .coachbub{display:none!important}
 .exc.tight .exhead{gap:2px;margin-bottom:0}
 .exc.tight .tierneed{display:none}
 #ovSession #sesBody>.exc:first-child{margin-top:var(--lead,0px)}
-#ovSession #sesBody>.addexbig{visibility:hidden;border:0;min-height:88px}   /* the last page is only the landing spot for the swipe; the tip above the bottom card is what you see */
+#ovSession #sesBody>.addexbig{visibility:hidden;border:0;min-height:88px;scroll-snap-align:none}   /* the last page is only the landing spot for the swipe; the tip above the bottom card is what you see */
 #ovSession #sesBody>.empty{display:grid;place-items:center;min-height:96px;margin:0 0 var(--s3)}
 /* the bottom card: slim, the workout time big on the left, the Gym Coach on the right on the same line */
 .sesdock{flex:0 0 auto;position:relative;display:flex;flex-direction:column;gap:6px;padding:var(--s2);margin:0 0 max(10px,env(safe-area-inset-bottom));border-radius:var(--r-card);background:var(--t-card);border:1px solid var(--t-line);
@@ -815,7 +815,10 @@ body.inses .coachbub{display:none!important}
 .sesdock #sesClock{--sg:36px}
 .dkrow2{display:flex;align-items:center;gap:var(--s3)}
 .dkrow2 .pillbtn{height:44px;min-width:0;padding:0 10px;font-size:15px;white-space:nowrap}
-.dkrow2 .pillbtn.danger{flex:0 0 96px}
+.dkrow2 .pillbtn.danger{flex:0 0 var(--clkw,96px)}   /* owner 2026-12-08: as wide as the timer above it (wire/04 measures it) */
+.dkrow2 .pillbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.dkrow2 .pillbtn .dkic{display:inline-flex;flex:0 0 auto} .dkrow2 .pillbtn .dkic svg{display:block}
+.dkrow2 .pillbtn>span:not(.dkic,.hlbl){min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dkrow2 .pillbtn.primary{flex:1 1 0}
 .dkrow1 .sescoach{position:relative;flex:0 0 56px;width:56px;height:50px;min-height:0;margin:0 var(--s1) 0 0;justify-self:auto;overflow:visible}
 .dkrow1 .sescoach svg.robot{display:block;position:relative;top:var(--rbt,-21px)}   /* the drawing's top third is antenna and air: shift it so the robot's body is level with the digits */
@@ -918,7 +921,7 @@ body.inses .coachbub{display:none!important}
 #ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
 #ovExPick.pkready:not(.open):not(.closing)>.sheet{transform:translate3d(0,100%,0);animation:none!important}
 /* live workout: pulling the menu down from its top strip (or its list at the top) drops it; the browser keeps only the other directions as scrolls */
-#ovExPick.pklive .pktop{touch-action:pan-x}
+#ovExPick.pklive .pktop,#ovExPick.pklive .pkreg,#ovExPick.pklive #pkFil{touch-action:pan-x}   /* owner 2026-12-08: a pull down anywhere above the tiles puts the menu away */
 #ovExPick.pklive.pkattop #pkBody{touch-action:pan-x pan-down}
 
 
@@ -1510,6 +1513,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
    Press and drag to a slice (the one under the finger grows, the rest grey out), or tap the button and then a slice. It spins out of the button. */
 :root{--att-ink:#b9a3ff;--att-tint:rgba(155,125,255,.24)}
 :root[data-theme="light"]{--att-ink:#5b3fc4;--att-tint:rgba(91,63,196,.16)}
+/* owner 2026-12-08: the wheel button is the colour of the exercise card it sits on (--ew-btn0 / --ew-btn1 = --t-card) */
 .exwbtn{flex:0 0 44px;width:44px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ew-btnfg);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(180deg,var(--ew-btn0),var(--ew-btn1));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px var(--ew-btnsh);transition:transform .45s cubic-bezier(.34,1.45,.5,1),box-shadow .3s}
 .exwbtn.on{transform:rotate(120deg) scale(.9);box-shadow:0 0 0 2px var(--fb-fill),0 0 18px color-mix(in srgb,var(--fb-fill) 45%,transparent)}
@@ -1524,7 +1528,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* the wheel itself: one-to-one with the approved mock-up (D2 Wheel Live). Its lime is the app's theme colour: the End Workout button's own fill
    (--fb-fill) and ink (--fb-ink), so it follows every theme. Light mode keeps the same build in light materials.
    Smoothness: each slice is its own layer; only transform and opacity change while it moves (no filter, gradient or shadow is redrawn per frame). */
-:root{--ew-btn0:#2c2e32;--ew-btn1:#18191b;--ew-btnfg:#f2f2f2;--ew-btnsh:rgba(0,0,0,.5);
+:root{--ew-btn0:var(--t-card);--ew-btn1:var(--t-card);--ew-btnfg:#f2f2f2;--ew-btnsh:rgba(0,0,0,.5);
   --ew-bg:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--fb-fill) 7%,rgba(10,12,8,.82)),rgba(0,0,0,.92) 70%);--ew-disc:#0c0d0e;--ew-discsh:rgba(0,0,0,.75);
   --ew-sl0:#17181a;--ew-sl1:#2e3034;--ew-ink:#c9cbcf;
   --ew-act0:color-mix(in srgb,var(--fb-fill) 80%,#000);--ew-act1:color-mix(in srgb,var(--fb-fill) 52%,#fff);--ew-actink:var(--fb-ink,#11140a);--ew-glow:color-mix(in srgb,var(--fb-fill) 45%,transparent);
@@ -1532,7 +1536,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
   --ew-att0:#8e72f0;--ew-att1:#ddd2ff;--ew-attink:#160d33;
   --ew-gold0:#d9962a;--ew-gold1:#ffe3a0;--ew-goldink:#2a1a00;--ew-goldon0:#1f1708;--ew-goldon1:#47361a;--ew-goldon:#f2bd4b;
   --ew-hub0:#2c2e32;--ew-hub1:#111214;--ew-hubfg:#f2f2f2;--ew-hubsub:var(--t-accent-ink,var(--t-accent));--ew-hint:#a6a8ad}
-:root[data-theme="light"]{--ew-btn0:#ffffff;--ew-btn1:#eceef1;--ew-btnfg:#1c1d20;--ew-btnsh:rgba(0,0,0,.16);
+:root[data-theme="light"]{--ew-btn0:var(--t-card);--ew-btn1:var(--t-card);--ew-btnfg:#1c1d20;--ew-btnsh:rgba(0,0,0,.16);
   --ew-bg:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--fb-fill) 14%,rgba(240,242,236,.8)),rgba(20,22,24,.55) 70%);--ew-disc:#ffffff;--ew-discsh:rgba(0,0,0,.28);
   --ew-sl0:#f7f8f9;--ew-sl1:#e3e5e9;--ew-ink:#3f434a;--ew-on0:color-mix(in srgb,var(--fb-fill) 8%,#fff);--ew-on1:color-mix(in srgb,var(--fb-fill) 36%,#fff);
   --ew-goldon0:#fdf6e3;--ew-goldon1:#f3dfa6;--ew-goldon:#654900;--ew-hub0:#ffffff;--ew-hub1:#e9ebee;--ew-hubfg:#1c1d20;--ew-hint:#15171a}

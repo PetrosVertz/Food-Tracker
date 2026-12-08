@@ -572,8 +572,9 @@ function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || 
 function wheelClose(){ const w = $('exWheel'); if(WHEEL && WHEEL.btn) WHEEL.btn.classList.remove('on'); document.querySelectorAll('#sesBody .exwbtn.on').forEach(b => b.classList.remove('on'));
   WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; }, caOff() ? 0 : 260); }
 // the finger at (px, py): which slice is under it (null in the centre or far outside)
-function wheelAt(px, py){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
-  if(d < 58 || d > 230) return null; let a = Math.atan2(dy, dx) + Math.PI / 2; if(a < 0) a += 2 * Math.PI; return WHEEL_KEYS[Math.round(a / (2 * Math.PI / 7)) % 7]; }
+// far = true: past the outer edge still counts (a quick flick that went through a slice and out, owner 2026-12-08); the centre never does
+function wheelAt(px, py, far){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
+  if(d < 58 || (d > 230 && !far)) return null; let a = Math.atan2(dy, dx) + Math.PI / 2; if(a < 0) a += 2 * Math.PI; return WHEEL_KEYS[Math.round(a / (2 * Math.PI / 7)) % 7]; }
 function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWheel'), x = active && active.exercises[WHEEL.xi]; if(!w || !x) return;
   const g = k && w.querySelector(`.wsl[data-wk="${k}"]`); if(g && g.classList.contains('na')) k = null;
   WHEEL.hot = k; if(k) WHEEL.went = true; w.classList.toggle('hasHot', !!k);
