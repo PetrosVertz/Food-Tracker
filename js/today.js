@@ -840,7 +840,7 @@ intent: "log" = they say what they ate or drank (even if they also ask something
 reply: ${ln}, at most ${AI.words(60)} words (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
-meals (only for "suggest", else []): 1-3 simple meals or snacks that fit what is left of the day's targets in Context (never over it), from common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
+meals (only for "suggest", else []): 1-3 simple meals or snacks that fit what is left of the day's targets in Context (never over it), from common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
 Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edits":[{"n":number,"op":"delete"|"scale"|"set","factor":number|null,"amount":number|null}]' : ''},"reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
@@ -966,6 +966,17 @@ function logQInfoOf(ref){
 }
 const logQMemKey = it => { const k = logQKey([it.brand, it.text || it.name].filter(Boolean).join(' ')); return k ? 'i:' + k : ''; };
 function logQMem(it){ const v = logPhr[logQMemKey(it)]; if(!v || !v.ref) return null; const info = logQInfoOf(v.ref); return info ? { info, g: v.g } : null; }
+// Coaches 3.0 D3: their own words for a food ("my usual shake", "the big salad"), learned when they add a food after saying it (logPhr
+// 'i:<words>' → that food + their amount; logQMem finds it next time without a guess). The ones in this message that are not just the food's
+// own name go to the AI, so it keeps each as ONE item with exactly that text (longest first; never more than 4).
+function logQPersonal(txt){
+  const m = ' ' + logQKey(txt) + ' ', out = [], used = [];
+  Object.keys(logPhr).filter(k => k.startsWith('i:')).map(k => k.slice(2)).filter(w => w && m.includes(' ' + w + ' ')).sort((a, b) => b.split(' ').length - a.split(' ').length || b.length - a.length)
+    .forEach(w => { if(out.length >= 4 || used.some(u => (' ' + u + ' ').includes(' ' + w + ' '))) return; const v = logPhr['i:' + w], info = v && v.ref ? logQInfoOf(v.ref) : null; if(!info) return;
+      const nw = new Set(logQKey(info.name).split(' ')); if(w.split(' ').every(x => nw.has(x))) return;   // just the food's own name: nothing personal
+      used.push(w); out.push(`"${w}" = ${String(info.name).slice(0, 40)}${v.g > 0 ? ` (usually ${Math.round(v.g)} ${info.unit === 'ml' ? 'ml' : 'g'})` : ''}`); });
+  return out.length ? `\nTheir own words in this message (each means ONE food they added before: keep it as one item whose text is exactly those words): ${out.join('; ')}.` : '';
+}
 const LOGQ_SAME = [[/^(boiled|steamed|βραστ\p{L}*|μαγειρεμεν\p{L}*)$/u, 'cooked'], [/^(fresh|homemade|plain|organic|natural|σπιτικ\p{L}*|φρεσκ\p{L}*)$/u, '']];
 function logQLocal(it){
   const tidy = s => norm(s || '').split(' ').map(w => { const r = LOGQ_SAME.find(([re]) => re.test(w)); return r ? r[1] : w; }).filter(Boolean).join(' ');
