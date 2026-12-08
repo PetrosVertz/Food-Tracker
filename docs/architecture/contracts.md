@@ -9,7 +9,7 @@ Implemented contracts first; the **Planned** section is compatibility notes only
 - `Store.problems()` → `[{ kind: 'corrupt' | 'migration' | 'rolledBack' | 'rollbackFailed' | 'tooNew', … }]`. Start-up shows one toast for new problems (`wire/08`).
 - Migrations: `SCHEMA` + `MIGRATIONS[n]`. A migration must throw on any failed write (`mustWrite`), be safe to rerun, and copy before deleting. The schema number advances only after success. Data with a schema **above** ours is never migrated down.
 - Backups: `Store.snapshot()` (export), `Store.upgradeBackup(d)` (older → current; newer left alone), `Store.backupTooNew(d)`.
-- Exception (documented): `index.html` reads `ft.ui.v1` directly for the theme before scripts load.
+- Exception (documented): `index.html` reads `ft.ui.v1` directly for the theme before scripts load (mode, Status Bar, and the Special Look's fixed Dark/Light + `data-look`; its preset → look list must match `THEMES` in js/ui.js).
 
 ### Persistence inventory
 Sync = included in backups and future sync. "Main writers" is a starting point, not a full list: find every writer with `rg "Store.save\('<name>'|save<Name>\(\)|saveG\(" js`.

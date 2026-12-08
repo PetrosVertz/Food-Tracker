@@ -1616,3 +1616,11 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   gcMachAdd: ['Add To My Exercises', 'Προσθήκη Στις Ασκήσεις Μου'], gcMachSaved: ['“{n}” is in your exercises', 'Το «{n}» μπήκε στις ασκήσεις σου'], gcMachNew: ['New Exercise For This Machine', 'Νέα Άσκηση Για Αυτό Το Μηχάνημα'],
   smUpdTpl: ['Save Changes To Workout', 'Αποθήκευση Αλλαγών Στην Προπόνηση'], tplUpdatedT: ['Updated “{n}” with your changes', 'Το «{n}» ενημερώθηκε με τις αλλαγές σου'],
 });
+Object.assign(S, {   // Settings › Theme: two Special Looks with their own fixed background (Kyoto Dusk, Moon Haze) + faint drifting icons behind the normal themes
+  thLooks: ['Special Looks', 'Ειδικές Εμφανίσεις'], thKyoto: ['Kyoto Dusk', 'Σούρουπο Στο Κιότο'], thMoon: ['Moon Haze', 'Φεγγαρίσια Ομίχλη'], thPlum: ['Plum Ember', 'Δαμασκηνί Θράκα'],
+  thHorizon: ['Red Horizon', 'Κόκκινος Ορίζοντας'], thShrine: ['Shrine Gate', 'Πύλη Του Ναού'], thLowTide: ['Low Tide', 'Άμπωτη'], thKelp: ['Kelp Forest', 'Δάσος Φυκιών'],
+  thAurora: ['Aurora Field', 'Λιβάδι Του Σέλαος'], thLantern: ['Lantern Dusk', 'Σούρουπο Με Φανάρια'], thPersimmon: ['Persimmon Haze', 'Ομίχλη Λωτού'],
+  thFixedNote: ['{n} has its own fixed look. Tap Dark, Light or Automatic to go back to your colour.', 'Η εμφάνιση «{n}» είναι σταθερή. Πάτα Σκούρο, Ανοιχτό ή Αυτόματο για να γυρίσεις στο χρώμα σου.'],
+  thIcons: ['Background Icons', 'Εικονίδια Φόντου'], thIconsOff: ['Off', 'Ανενεργά'], thIconsOn: ['On', 'Ενεργά'],
+  thIconsNote: ['Faint icons drift slowly behind the pages.', 'Αχνά εικονίδια κινούνται αργά πίσω από τις σελίδες.'],
+});

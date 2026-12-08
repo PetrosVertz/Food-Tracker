@@ -672,6 +672,7 @@ const E2E = [
   { f: 'tools/logged-edit-e2e.js', ok: 'Logged food edit sheet e2e', fail: 'Logged food edit sheet e2e', strict: false, t: 120000 },
   { f: 'tools/logfood-e2e.js', ok: 'Log Food layout + draft e2e', fail: 'Log Food layout + draft e2e', strict: false, t: 240000 },
   { f: 'tools/recipes-e2e.js', ok: 'Recipes 2.0 e2e', fail: 'Recipes 2.0 e2e', strict: false, t: 180000 },
+  { f: 'tools/theme-looks-e2e.js', ok: 'Theme Special Looks + background layer e2e', fail: 'Theme Special Looks e2e', strict: false, t: 180000 },
   { f: 'tools/foodqty-e2e.js', ok: 'Log Food quantity editor e2e', fail: 'Log Food quantity editor e2e', strict: false, t: 240000 },
   { f: 'tools/selection-e2e.js', ok: 'Log Food selection + bubbles e2e', fail: 'Log Food selection + bubbles e2e', strict: false, t: 240000 },
   { f: 'tools/food-inset-e2e.js', ok: 'Food card top inset e2e', fail: 'Food card top inset e2e', strict: false, t: 120000 },

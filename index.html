@@ -14,7 +14,8 @@
 <script>
 // 0.6.9 theme (device setting in ft.ui.v1): applied before the first paint so there's no flash. The full logic is THEME in js/ui.js.
 (function(){ try{ var raw = localStorage.getItem('ft.ui.v1'), u = JSON.parse(raw || '{}'), th = u.theme || {}, m = th.mode || (raw ? 'dark' : 'auto');
-  var look = m === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m; document.documentElement.setAttribute('data-theme', look);
+  var look = m === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m, fx = { moon: 'light', lowtide: 'light', persimmon: 'light', kyoto: 'dark', plum: 'dark', horizon: 'dark', shrine: 'dark', kelp: 'dark', aurora: 'dark', lantern: 'dark' }[th.preset];   // Special Looks: a fixed look (THEMES in js/ui.js)
+  if(fx){ look = fx; document.documentElement.setAttribute('data-look', th.preset); } document.documentElement.setAttribute('data-theme', look);
   // 0.7.10.7 Settings › Theme › Status Bar: Solid = the solid black status bar, so the page starts below the clock (iPhone reads this only when the app opens)
   if(th.bar === 'solid'){ document.documentElement.classList.add('sbsolid'); var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if(sb) sb.setAttribute('content', 'black'); } }catch(e){} })();
 </script>
@@ -331,6 +332,11 @@
   <span class="thl" data-t="thBarNote"></span>
   <span class="thl" data-t="thColour"></span>
   <div class="thsw" id="thSw"></div>
+  <span class="thl thic" data-t="thIcons"></span>
+  <div class="mpill thic" id="thIcons"><button data-v="off" data-t="thIconsOff"></button><button data-v="on" data-t="thIconsOn"></button></div>
+  <span class="thl thic" data-t="thIconsNote"></span>
+  <span class="thl" data-t="thLooks"></span>
+  <div class="thlooks" id="thLooks"></div>
   <span class="thl" data-t="thPreview"></span>
   <div class="thprev"><div class="kchead"><span class="kcnum">1,846<small>/ 2,900 kcal</small></span></div><span class="thbar"><i></i></span><button class="btn primary thlog" type="button" tabindex="-1">+ Log Food</button></div>
 </div></div>
