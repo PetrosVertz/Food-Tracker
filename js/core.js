@@ -188,8 +188,8 @@ function shellSearch(q){
   const box = $('sResults'), main = $('sMain'), nq = shellNorm(q); $('sSearchX').classList.toggle('hide', !q);
   if(!nq){ box.classList.add('hide'); main.classList.remove('hide'); box.innerHTML = ''; return; }
   const words = nq.split(' '), hits = SHELL_SETS.map((e, i) => { const all = [e.k, e.g].filter(Boolean).map(k => (S[k] || []).join(' ')).join(' ') + ' ' + (e.kw || '');
-    const hw = shellNorm(all).split(' '), lw = shellNorm((S[e.k] || []).join(' ')).split(' ');
-    if(!words.every(w => hw.some(h => h.startsWith(w)))) return null;
+    const lw = shellNorm((S[e.k] || []).join(' ')).split(' ');
+    if(!Search.filter([e], q, () => [(S[e.k] || []).join(' '), all]).length) return null;   // the shared search (typos, Greeklish, both languages)
     return { i, sc: (e.g ? 0 : 1) + words.filter(w => lw.some(h => h.startsWith(w))).length * 2 }; }).filter(Boolean).sort((a, b) => b.sc - a.sc);
   main.classList.add('hide'); box.classList.remove('hide');
   box.innerHTML = hits.length ? hits.map(h => { const e = SHELL_SETS[h.i];

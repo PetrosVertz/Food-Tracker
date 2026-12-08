@@ -641,7 +641,7 @@ function renderMeals(){
   renderRecipeTiles();   // Patch 40: preset tiles (wire/02-food.js)
   const q = norm($('mSearch').value), tokens = q.split(' ').filter(Boolean);
   const recs = meals.filter(m => !m.quick);
-  const items = recs.filter(m => !tokens.length || tokens.every(tk => norm(m.name + ' ' + m.ingredients.map(i => i.name).join(' ')).includes(tk)))
+  const items = Search.filter(recs, $('mSearch').value, m => [m.name, m.ingredients.map(i => i.name).join(' ')])   // the shared search: typos, Greeklish, brands
     .sort((a,b) => (b.cookedAt||'').localeCompare(a.cookedAt||''));
   $('mCount').textContent = recs.length ? (items.length === 1 ? t('nMeal') : t('nMeals', { n: items.length })) : '';
   if(!recs.length){ $('mList').innerHTML = `<div class="empty">${t('noMeals')}</div>`; return; }
@@ -664,7 +664,7 @@ function mealWhole(m){ const w = +m.cookedWeight || 0, x = w / 100, g = k => (+m
 function renderQuickMeals(){
   const box = $('qmList'); if(!box) return;
   const all = meals.filter(m => m.quick), tokens = norm($('qmSearch').value).split(' ').filter(Boolean);
-  const items = all.filter(m => !tokens.length || tokens.every(tk => norm(m.name + ' ' + (m.ingredients || []).map(i => (i.ref && i.ref.name) || i.name || '').join(' ')).includes(tk)))
+  const items = Search.filter(all, $('qmSearch').value, m => [m.name, (m.ingredients || []).map(i => (i.ref && i.ref.name) || i.name || '').join(' ')])   // the shared search
     .sort((a, b) => (b.updatedAt || b.cookedAt || '').localeCompare(a.updatedAt || a.cookedAt || ''));
   $('qmCount').textContent = all.length ? (items.length === 1 ? t('nMeal') : t('nMeals', { n: items.length })) : '';
   if(!all.length){ box.innerHTML = `<div class="empty">${t('noQMeals')}</div>`; return; }

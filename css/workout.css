@@ -38,7 +38,7 @@
 .wismall .brandrow{gap:var(--s2);align-items:center} .wismall label{margin:0;flex:1;font-size:13px;text-transform:none;letter-spacing:0}
 .wismall input{flex:0 0 84px;padding:var(--s2) 10px;font-size:16px} .wismall .btn.small{padding:var(--s2) var(--s3)}
 /* 0.6.1 · long press to reorder */
-.tpcard,.exc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s}
+.tpcard,.exc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .22s var(--ease-out),box-shadow .22s}
 .tpcard input,.exc input{-webkit-user-select:text;user-select:text}
 .tpcard.dragging,.exc.dragging{transition:none;z-index:5;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px var(--accent)!important}
 body.sorting{overscroll-behavior:none}
@@ -134,7 +134,9 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .sethead,.setrow{display:grid!important;grid-template-columns:40px 1fr 1fr 38px!important;gap:var(--s2)!important;align-items:center}
 .sethead span{font-size:var(--fs-label);color:var(--t-muted);text-align:center}
 .setrow{margin:0;padding:0;border-radius:0;background:none!important;box-shadow:none!important}
-.snum{justify-self:center;width:30px;height:30px;box-sizing:border-box;padding:0;border-radius:8px;border:1.5px solid transparent;background:transparent;font-size:15px;font-weight:var(--w-setter);display:flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;color:var(--t-text);transition:background .2s,color .2s,border-color .2s}
+.snum{justify-self:center;width:30px;height:30px;box-sizing:border-box;padding:0;border-radius:8px;border:1.5px solid transparent;background:transparent;font-size:15px;font-weight:var(--w-setter);display:flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;color:var(--t-text);transition:background-color .28s var(--ease-out),color .22s,border-color .28s var(--ease-out),transform .2s var(--ease-out)}
+.setrow .gymsbox,.setrow .sok,.cardrow .gymsbox,.cardrow .sok{transition:background-color .28s var(--ease-out),border-color .28s var(--ease-out),color .22s,transform .2s var(--ease-out)}
+.setrow .sok:active,.cardrow .sok:active{transform:scale(.9)}
 .snum.tb{border-color:var(--sc);color:var(--sc)}
 .t-W{--sc:var(--t-warm)} .t-D{--sc:var(--t-drop)} .t-F{--sc:var(--t-fail)}
 .setrow.done .snum.tb{background:var(--sc);color:#000}
@@ -158,17 +160,17 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .adddrop{border-color:var(--t-drop)!important;color:var(--t-drop)!important}
 
 /* rest bracket */
-.rbwrap{overflow:hidden;max-height:60px;opacity:1;margin-top:0;transition:max-height .35s ease,opacity .35s ease,margin-top .35s ease}
+.rbwrap{overflow:hidden;max-height:60px;opacity:1;margin-top:0;transition:max-height .35s var(--ease-out),opacity .3s ease,margin-top .35s var(--ease-out)}
 .rbwrap.fold{max-height:0;opacity:0;margin-top:-8px}
 .rbk{position:relative;height:52px;border-radius:12px;background:var(--t-rest-box);overflow:hidden;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s2) 0 var(--s3);color:var(--t-rest)}
-.rbglow{position:absolute;top:0;bottom:0;right:0;left:0;background:linear-gradient(90deg,rgba(95,168,245,0) 0%,rgba(95,168,245,.04) 40%,rgba(95,168,245,.10) 100%);pointer-events:none}
-.rbfuse{position:absolute;inset:0;pointer-events:none;color:var(--t-rest)}
+.rbglow{position:absolute;top:0;bottom:0;right:0;left:0;background:linear-gradient(90deg,rgba(95,168,245,0) 0%,rgba(95,168,245,.04) 40%,rgba(95,168,245,.10) 100%);pointer-events:none;will-change:transform,opacity}
+.rbfuse{position:absolute;inset:0;pointer-events:none;color:var(--t-rest);transform:translateZ(0)}   /* its own layer: the burning line repaints just itself, not the whole card */
 
 .rbk .hg{position:relative}
 /* rest time = the seven-segment face; the last 10 s turn the lit segments rest-blue and pulse (as the old text did) */
 .rbt{position:relative}
 .rbk .segbox{border-radius:5px}   /* owner: a rounded rectangle, never a pill (the card curve of 20px made this short box read as a pill) */
-.rbt.last{animation:pulse 1s ease-in-out infinite}
+.rbt.last{animation:pulse 1.1s var(--ease-io) infinite;will-change:transform}
 .rbt.last .sgo{fill:var(--t-rest)}
 @media (prefers-reduced-motion:reduce){.rbt.last{animation:none}}
 .rbsp{flex-grow:1}
@@ -226,11 +228,11 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkseg>button:active{transform:none;opacity:1}
 .pkseg>button.on{color:var(--pk-ink)}
 /* the progressive filter strip */
-.pkfil{position:relative;z-index:5;isolation:isolate;padding:6px calc(15px + var(--pkx)) 5px;background:var(--pk-bg);transition:padding .22s}
+.pkfil{position:relative;z-index:5;isolation:isolate;padding:6px calc(15px + var(--pkx)) 5px;background:var(--pk-bg);transition:padding .3s var(--ease-out)}
 .pkfil::after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:-24px;height:27px;pointer-events:none;
   background:linear-gradient(to bottom,var(--pk-bg) 0%,color-mix(in srgb,var(--pk-bg) 62%,transparent) 38%,color-mix(in srgb,var(--pk-bg) 22%,transparent) 75%,transparent 100%)}
-.pkstage{max-height:116px;opacity:1;transform:translateY(0);overflow:hidden;transition:max-height .24s ease,opacity .2s ease,transform .25s,margin .25s}
-.pkfil.compact .pkstage{max-height:0;opacity:0;transform:translateY(-8px);pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%)}
+.pkstage{max-height:116px;opacity:1;transform:translate3d(0,0,0);overflow:hidden;contain:layout paint;transition:max-height .34s var(--ease-out),opacity .22s ease-out,transform .3s var(--ease-out),margin .3s var(--ease-out)}
+.pkfil.compact .pkstage{max-height:0;opacity:0;transform:translate3d(0,-8px,0);transition-timing-function:cubic-bezier(.4,0,.2,1),ease-in,cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1);pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%)}
 .pkstt{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:22px;margin:3px 0 7px}
 .pkstt.hide{display:none}
 .pkstt strong{font-size:12px;font-weight:850;letter-spacing:-.1px;color:var(--pk-text)}
@@ -257,7 +259,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkdot{display:block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 2px color-mix(in srgb,var(--dc) 17%,transparent);transition:box-shadow .18s,background .18s}
 #ovExPick .pkpill.mus.sel .pkdot,#ovExPick .pkpill.head.sel .pkdot{box-shadow:0 0 0 1.5px var(--sink),0 0 0 3px color-mix(in srgb,var(--sink) 24%,transparent)}
 .pkpi{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px} .pkpi svg{display:block;width:16px;height:16px;overflow:visible}
-.pkskip{max-height:0;margin:0;padding:0;overflow:hidden;opacity:0;transform:translateY(-4px);font-size:10px;color:var(--pk-muted);transition:max-height .22s cubic-bezier(.2,.8,.2,1),opacity .16s,transform .2s,padding .2s}
+.pkskip{max-height:0;margin:0;padding:0;overflow:hidden;opacity:0;transform:translate3d(0,-4px,0);font-size:10px;color:var(--pk-muted);transition:max-height .3s var(--ease-out),opacity .2s,transform .3s var(--ease-out),padding .3s var(--ease-out)}
 .pkskip.on{max-height:24px;opacity:1;padding:5px 0 0;transform:translateY(0)}
 .pkfh{display:flex;align-items:center;justify-content:center;padding:7px 0 0;text-align:center}
 .pkft{padding:1px 0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:1.1px;color:var(--pk-muted)}
@@ -267,16 +269,17 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pkdotsep{flex:none;padding:0 5px;font-size:12px;color:var(--pk-deco)}
 .pkfold{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:hidden}
 .pkrow.folding{visibility:hidden}
-.pkstage.entering .pkrow{animation:pkPillsIn .24s cubic-bezier(.2,.85,.2,1) both}
-.pkstage.entering .pkstt{animation:pkTitleIn .2s cubic-bezier(.2,.8,.2,1) both}
+.pkfold>.pkpill{will-change:transform,opacity;backface-visibility:hidden;-webkit-font-smoothing:antialiased}
+.pkstage.entering .pkrow{animation:pkPillsIn .3s var(--ease-out) both}
+.pkstage.entering .pkstt{animation:pkTitleIn .26s var(--ease-out) both}
 .pkstage.entering .pkskip{animation:pkTitleIn .21s .02s ease-out both}
-.pkstage.revealing .pkrow{transform-origin:center center;animation:pkReveal .36s cubic-bezier(.2,.8,.2,1) both}
+.pkstage.revealing .pkrow{animation:pkReveal .34s var(--ease-out) both}
 .pkstage.revealing .pkstt{animation:pkTitleIn .27s .07s ease-out both}
 .pkfil.updated .pkpath{animation:pkPathIn .34s ease-out both}
-@keyframes pkPillsIn{0%{opacity:0;transform:translateY(-10px) scale(.92);clip-path:inset(0 48% 0 48% round 99px)}65%{opacity:1;transform:translateY(1px) scale(1.012);clip-path:inset(0 0 0 0 round 99px)}100%{opacity:1;transform:translateY(0) scale(1);clip-path:inset(0 0 0 0 round 0)}}
-@keyframes pkReveal{0%{clip-path:inset(0 45% 0 45% round 40px);transform:scaleX(.86);opacity:.35}70%{clip-path:inset(0 0 0 0 round 24px);transform:scaleX(1.012);opacity:1}100%{clip-path:inset(0 0 0 0 round 0);transform:scaleX(1);opacity:1}}
-@keyframes pkTitleIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pkPathIn{from{opacity:.25;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pkPillsIn{0%{opacity:0;transform:translate3d(0,-8px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkReveal{0%{opacity:0;transform:translate3d(0,-8px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkTitleIn{from{opacity:0;transform:translate3d(0,-5px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkPathIn{from{opacity:.25;transform:translate3d(0,-4px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 /* the cards */
 #ovExPick #pkBody{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px calc(13px + var(--pkx)) 112px}
 .pkrtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:center;column-gap:8px;margin:0 2px 11px}
@@ -289,11 +292,11 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 .pksech{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 1px 9px}
 .pksech strong{font-size:13px;font-weight:850;letter-spacing:-.2px;color:var(--sc)} .pksech span{font-size:10px;color:var(--pk-muted)}
 .pkcard{position:relative;min-width:0;height:202px;display:flex;flex-direction:column;overflow:hidden;background:var(--pk-paper);border:1px solid var(--pk-line);border-radius:16px;color:var(--pk-text);text-align:left;cursor:pointer;
-  box-shadow:0 1px 2px #00000006;transition:transform .14s,box-shadow .18s,border-color .16s;animation:pkCardIn .24s backwards;animation-delay:calc(var(--i,0) * 18ms);-webkit-tap-highlight-color:transparent;outline:none}
+  box-shadow:0 1px 2px #00000006;transition:transform .2s var(--ease-out),box-shadow .2s,border-color .16s;animation:pkCardIn .3s var(--ease-out) backwards;animation-delay:calc(var(--i,0) * 18ms);-webkit-tap-highlight-color:transparent;outline:none}
 .pkcard.pr{transform:scale(.972)}   /* set by pkPress() (js/expick.js): a tap only, never a swipe */
 .pkcard:focus-visible{box-shadow:0 0 0 2px var(--t-accent)}
 .pkcard.added{border-color:var(--t-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--t-accent) 19%,transparent)}
-@keyframes pkCardIn{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pkCardIn{from{opacity:.35;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .pkctop{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:9px 10px 0;flex:0 0 auto}
 .pkeq{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 0;color:var(--pk-muted);font-size:10px;font-weight:800;line-height:1;white-space:nowrap}
 .pkeq span{overflow:hidden;text-overflow:ellipsis} .pkeq svg{flex:none;width:14px;height:14px}
@@ -342,7 +345,7 @@ body.noai .sescoach{opacity:.42;filter:grayscale(1)}
 
 /* Petros: Select mode (long press a card): order numbers on the chosen cards, a bar with Cancel · N Selected · Add (N) */
 .pkcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.pkcard.pressing{transform:scale(.955);transition:transform .45s ease-out}
+.pkcard.pressing{transform:scale(.955);transition:transform .35s var(--ease-out)}
 .pkcard.sel{border-color:var(--t-accent);box-shadow:0 0 0 2px var(--t-accent)}
 .pksn{position:absolute;z-index:3;right:7px;bottom:7px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--t-accent);color:var(--t-on);font-size:12px;font-weight:850;line-height:1;box-shadow:0 0 0 2px var(--pk-paper)}
 .pksn:empty{display:none}
@@ -864,8 +867,10 @@ body.inses .coachbub{display:none!important}
 .smtpl{width:100%;display:flex;align-items:center;justify-content:center;gap:var(--s2);margin-top:var(--s3)}
 
 /* the cards below the one you are on show only while you swipe */
-#ovSession #sesBody>.exc{transition:opacity .22s ease,transform .18s ease,box-shadow .18s}
-#ovSession #sesBody:not(.moving)>.exc.after{opacity:0;pointer-events:none}
+#ovSession #sesBody>.exc{transition:opacity .24s var(--ease-out),transform .24s var(--ease-out),box-shadow .24s}
+#ovSession #sesBody:not(.moving)>.exc:is(.after,.before),#ovSession #sesBody>.exc.far{opacity:0;pointer-events:none}
+#ovSession #sesBody>.exc.exride{transition:none!important;will-change:transform}   /* the last card riding with the exercise menu (wire/10): moved by an inline transform each frame, then a spring */
+#ovSession #sesBody.ride{scroll-snap-type:none}   /* while it rides, the page must not snap after the moving card (the browser would scroll the page along with it) */
 #ovSession #sesBody>.exc.enter{animation-fill-mode:backwards}   /* the slide-in must not hold opacity 1 afterwards (it hid nothing: the card below peeked under the tip) */
 /* "Swipe To Add Exercise" / "Swipe For Next Exercise": one slim line resting on the bottom card (frosted behind it); the glow rises from behind the card */
 .swipetip{flex:0 0 auto;position:relative;height:34px;margin:-34px calc(-1 * var(--s4)) 0;padding:0 0 4px;display:flex;align-items:flex-end;justify-content:center;gap:var(--s2);border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -898,7 +903,7 @@ body.inses .coachbub{display:none!important}
 .dkcount{font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);font-variant-numeric:tabular-nums}
 /* hold to end / discard: the fill sweeps left to right while you hold (transform only) */
 .holdbtn{position:relative;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-.hfill{position:absolute;inset:0;z-index:-1;display:block;transform:scaleX(0);transform-origin:left center;transition:transform .25s ease-out;pointer-events:none}
+.hfill{position:absolute;inset:0;z-index:-1;display:block;transform:scaleX(0);transform-origin:left center;transition:transform .32s var(--ease-out);will-change:transform;pointer-events:none}
 .holdbtn.holding .hfill{transform:scaleX(1);transition:transform var(--hold,800ms) linear}
 .pillbtn.primary .hfill{background:color-mix(in srgb,var(--t-on) 24%,transparent)}
 .pillbtn.danger .hfill{background:color-mix(in srgb,var(--t-danger) 30%,transparent)}
@@ -909,6 +914,8 @@ body.inses .coachbub{display:none!important}
 #ovExPick.pkdrag:not(.closing)::before{animation:none!important;opacity:0}
 #ovExPick.pkdrag:not(.closing)>.sheet{animation:none!important;will-change:transform}   /* moved by an inline transform each frame (wire/10), then a spring */
 #ovExPick.pkcancel{display:none!important}
+#ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
+#ovExPick.pkready:not(.open):not(.closing)>.sheet{transform:translate3d(0,100%,0);animation:none!important}
 /* live workout: pulling the menu down from its top strip (or its list at the top) drops it; the browser keeps only the other directions as scrolls */
 #ovExPick.pklive .pktop{touch-action:pan-x}
 #ovExPick.pklive.pkattop #pkBody{touch-action:pan-x pan-down}
@@ -1212,7 +1219,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :is(#sesBody,#exsPrev) .rirp{margin:8px 0 0;height:24px;border-radius:999px;background:var(--t-card2);border:1px solid var(--t-line);display:flex;align-items:center;gap:6px;padding:0 2px 0 10px;position:relative;min-width:0;align-self:start}
 :is(#sesBody,#exsPrev) .rirp .rl{flex:none;font-size:11px;line-height:1;font-weight:500;color:var(--t-muted)}
 :is(#sesBody,#exsPrev) .rtrack{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,1fr);height:20px;touch-action:none;cursor:grab}
-:is(#sesBody,#exsPrev) .rknob{position:absolute;top:0;bottom:0;left:0;width:calc(100% / 6);border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ri,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+:is(#sesBody,#exsPrev) .rknob{position:absolute;top:0;bottom:0;left:0;width:calc(100% / 6);border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ri,0) * 100%));transition:transform .38s cubic-bezier(.34,1.25,.5,1);will-change:transform;pointer-events:none}
 :is(#sesBody,#exsPrev) .rtrack.drag .rknob{transition:none}
 :is(#sesBody,#exsPrev) .rtrack.z .rknob{background:var(--t-sel);box-shadow:inset 0 0 0 1px var(--t-line)}
 :is(#sesBody,#exsPrev) .rtrack .rn{position:relative;z-index:1;width:auto;height:auto;min-width:0;border:0;border-radius:999px;background:none;color:var(--t-text);font:inherit;font-size:11px;line-height:1;font-weight:600;padding:0;cursor:pointer}
@@ -1298,7 +1305,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #exsBody .kgt svg{color:var(--t-muted);flex:none}
 #exsBody .kgt b{font-size:13px;font-weight:600;white-space:nowrap}
 #exsBody .kgseg{position:relative;display:grid;grid-template-columns:repeat(5,1fr);flex:1;min-width:0;touch-action:none;cursor:grab}
-#exsBody .kgknob{position:absolute;top:1px;bottom:1px;left:0;width:20%;border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ki,0) * 100%));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+#exsBody .kgknob{position:absolute;top:1px;bottom:1px;left:0;width:20%;border-radius:999px;background:var(--t-accent);transform:translateX(calc(var(--ki,0) * 100%));transition:transform .38s cubic-bezier(.34,1.25,.5,1);will-change:transform;pointer-events:none}
 #exsBody .kgseg.drag .kgknob{transition:none}
 #exsBody .kgo{position:relative;z-index:1;min-width:0;border:0;background:none;color:var(--t-text);font:inherit;font-size:12px;font-weight:600;min-height:28px;padding:0 4px;border-radius:999px;cursor:pointer}
 #exsBody .kgo.on{color:var(--t-on)}
@@ -1488,10 +1495,13 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ghLib{padding:8px 10px 8px 12px;gap:2px}
 #ghLib .bth{gap:5px;padding-right:28px}
 .ghul{position:absolute;top:8px;right:10px;z-index:2;display:grid;grid-template-rows:1fr 1fr;width:23px;height:46px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 12%,var(--t-card));box-shadow:inset 0 0 0 1px var(--t-edge);touch-action:none;cursor:grab}
-.gulk{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--t-accent);transform:translateY(calc(var(--ki,0) * 23px));transition:transform .3s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+.gulk{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--t-accent);transform:translateY(calc(var(--ki,0) * 23px));transition:transform .38s cubic-bezier(.34,1.25,.5,1);will-change:transform;pointer-events:none}
 .ghul.drag .gulk{transition:none}
 .ghul button{position:relative;z-index:1;border:0;background:none;color:var(--t-muted);font:inherit;font-size:11px;font-weight:var(--w-bold);padding:0;border-radius:999px;cursor:pointer;line-height:1}
 .ghul button::after{content:"";position:absolute;inset:-2px -8px}
 .ghul button.on{color:var(--t-on)}
 .ghsets{position:absolute;top:57px;right:10px;width:23px;text-align:center;font-size:8px;font-weight:var(--w-med);line-height:1;color:var(--t-muted);opacity:.55;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.gulk{transition:none}}
+/* Swap window: the Back arrow gets its own row with room (it was pushed into the rounded corner and half cut off) */
+#ovSwap.overlay>.sheet.swapsheet>.sback{float:none;align-self:flex-start;flex:none;position:relative;z-index:3;margin:calc(8px + env(safe-area-inset-top,0px) * 0) 0 -6px 10px;color:var(--pk-text)}
+#ovSwap .swhead{padding-top:6px}

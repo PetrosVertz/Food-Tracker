@@ -275,7 +275,7 @@ async function finishWorkout(auto){
   renderAll();
   // Refinements #8 change 23: a Rank Up screen per exercise first (Next is the only way on), then Workout Done; no rank up = straight to Workout Done
   const achNew = AchUI.afterWorkout();   // achievements: worked out once, from the saved workout; the pop-up comes after Workout Done is on screen
-  const done = () => { showSummary(ses); if(downs.length) RankFx.play(downs.slice(0, 3)); if(achNew.length) setTimeout(() => AchUI.announce(achNew), 450); };
+  const done = () => { showSummary(ses, true); if(downs.length) RankFx.play(downs.slice(0, 3)); if(achNew.length) setTimeout(() => AchUI.announce(achNew), 450); };
   if(ups.length) RankFx.ups(ups).then(done, done); else done();
   return true;
 }

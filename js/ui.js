@@ -697,7 +697,7 @@ function calcTargets(bw, goal, sex, hcm){
 
 function finishSetup(){
   if(SUP.sex) profile.sex = SUP.sex; if(SUP.h > 120) profile.height = SUP.h; if(SUP.bw > 30 && !Object.keys(weights || {}).length){ weights[todayKey()] = SUP.bw; Store.save('weights', weights); }
-  const tg = calcTargets(SUP.bw, SUP.goal), gAt = targets && targets.goal === tg.goal && targets.goalAt ? targets.goalAt : todayKey(); targets = { ...(targets || {}), ...tg, goalAt: gAt }; Store.save('targets', targets);   // goalAt: RECOVERY+ judges food only since the goal's last change
+  const tg = calcTargets(SUP.bw, SUP.goal), gAt = targets && targets.goal === tg.goal && targets.goalAt ? targets.goalAt : todayKey(); targets = targetsStamp(targets, { ...(targets || {}), ...tg, goalAt: gAt }); Store.save('targets', targets);   // goalAt: RECOVERY+ judges food only since the goal's last change
   if(SUP.fp) saveFoodPrefs(SUP.fp);
   profile.gymTime = SUP.time; WD1().forEach(d => { const p = { ...(gymPlan[d] || {}) };
     if(SUP.gym.has(d)){ if(!p.tpl || p.tpl === 'rest') p.tpl = 'gym'; p.time = p.time || SUP.time; } else if(p.tpl === 'gym') delete p.tpl;
@@ -749,7 +749,7 @@ function close(id){ AI.noteClose(id); const el = $(id); if(!el) return; const wa
   // body.ovopen stays on until the 200 ms close animation ends, so a sliding-out sheet never passes under the title bar
   const sync = () => document.body.classList.toggle('ovopen', !!document.querySelector('.overlay.open,.overlay.closing'));
   stripSync();
-  if(was && !matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('closing'); if(pose) glide(el, pose, { tf: 'translateY(60px)', op: '0', bo: '0' }, 200, 'ease-in'); clearTimeout(el._ct);
+  if(was && !matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('closing'); if(pose) glide(el, pose, { tf: 'translate3d(0,48px,0)', op: '0', bo: '0' }, 200, 'cubic-bezier(.4,0,1,1)'); clearTimeout(el._ct);
     el._ct = setTimeout(() => { if(el._ra){ el._ra.stop(); el._ra = null; } el.classList.remove('closing', 'reopen'); sync(); }, 200); }
   sync(); }
 
@@ -794,7 +794,7 @@ function open(id){
   const el = $(id), live = el.classList.contains('open'), pose = !live && el.classList.contains('closing') && !reducedMotion() ? sheetPose(el) : null;
   if(el._ra){ el._ra.stop(); el._ra = null; }
   el.classList.remove('closing'); clearTimeout(el._ct); el.style.zIndex = ++zTop; if(!live) Draft.opened(id); el.classList.add('open'); document.body.classList.add('ovopen'); stripSync();
-  if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 220, 'cubic-bezier(.2,.9,.25,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
+  if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);

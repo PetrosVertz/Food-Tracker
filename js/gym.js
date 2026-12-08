@@ -307,13 +307,16 @@ function dotsDraw(box, done, cur){ const n = done.length; if(!box) return;
     d.classList.toggle('far', more && (i < start || i >= start + DOTS_SHOWN)); }   // outside the five in view: out of sight
   box.classList.toggle('dkmore', more); box.classList.toggle('fl', more && start > 0); box.classList.toggle('fr', more && start + DOTS_SHOWN < n);
   box.style.setProperty('--dkw', (Math.min(n, DOTS_SHOWN) * DOT_W + 10) + 'px'); tr.style.transform = more ? `translateX(${-start * DOT_W}px)` : ''; }
-// at rest only the card you are on (and the bottom of the one above) shows; the cards below fade in while you swipe (opacity only).
+// at rest only the card you are on shows (owner 2026-12-07: not even the bottom of the one above); its neighbours fade in while you swipe (opacity only),
+// and the ones further away stay hidden even then, so the card after the next never shows behind a snap (.far).
 // The tip above the bottom card says Swipe For Next when there is another exercise below, else Swipe To Add.
-function markPages(){ const body = $('sesBody'); if(!body) return; const r = body.getBoundingClientRect(), cards = [...body.querySelectorAll(':scope>.exc')];
-  // the card you are on = the one whose middle is nearest the middle of the page (a card rests centred). The old rule (the lowest card that has come up past a line near the
-  // bottom) picked the NEXT card whenever the cards were short, so the dots, the tip and the faded cards below all pointed one exercise too far.
-  let cur = 0, best = Infinity, mid = (r.top + r.bottom) / 2; cards.forEach((c, i) => { const b = c.getBoundingClientRect(), d = Math.abs((b.top + b.bottom) / 2 - mid); if(d < best){ best = d; cur = i; } });
-  cards.forEach((c, i) => c.classList.toggle('after', i > cur));
+function markPages(){ const body = $('sesBody'); if(!body) return; const r = body.getBoundingClientRect(), line = r.bottom - DOCKGAP - 24, cards = [...body.querySelectorAll(':scope>.exc')];
+  // the card you are on = the one filling most of the resting area (between the top gap and the timer); the next card's top peeking under the timer
+  // no longer counts. Past the last card (the Add page) nothing fills it: then the lowest one that has come up past the line near the bottom.
+  const a0 = r.top + CARDTOP, a1 = r.bottom - DOCKGAP; let cur = 0, best = 0;
+  cards.forEach((c, i) => { const b = c.getBoundingClientRect(), o = Math.min(b.bottom, a1) - Math.max(b.top, a0); if(o > best + 1){ best = o; cur = i; } });
+  if(best < 48) cards.forEach((c, i) => { if(c.getBoundingClientRect().top <= line) cur = i; });
+  cards.forEach((c, i) => { c.classList.toggle('after', i > cur); c.classList.toggle('before', i < cur); c.classList.toggle('far', Math.abs(i - cur) > 1); });
   const tip = $('sesTip').querySelector('span'), k = cur < cards.length - 1 ? 'swipeNext' : 'swipeAdd'; if(tip.dataset.t !== k){ tip.dataset.t = k; tip.textContent = t(k); }
   // where you are: one small dot per exercise in the bottom card (the one you're on is a longer accent pill, finished ones green). Five dots show at a time:
   // with more exercises the row slides like a carousel to keep your dot in view, and the dots at the cut-off ends fade away
@@ -1284,7 +1287,7 @@ function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.va
   if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }
 
 // ---------- Attachments (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23) ----------
-// The menu: 10 tiles in a 2-column grid; tapping one opens a tall detail tile in the OPPOSITE column (tiles glide, transform only) with the name, a slowly
+// The menu: 15 tiles in a 2-column grid; tapping one opens a tall detail tile in the OPPOSITE column (tiles glide, transform only) with the name, a slowly
 // spinning model (the line icon until the Blender models arrive: ATT_MODELS lists the delivered ones), Main Muscle / Also Works labels for THIS exercise
 // (from the research table ATT_EX; never percentages) and Use This / Remove. The choice is saved per exercise (exGear[id].att, the last one used) and on the
 // workout's exercise entry (x.att). "No Attachment" is a real choice; Remove = not set. Never guessed from weights, reps or history.
@@ -1794,7 +1797,17 @@ function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : [
   return `<h3><span class="ric">${svgIcon('medal', 16, 2)}</span>${esc(t(L.length === 1 ? 'smRankUp1' : 'smRankUps'))}</h3><div class="smranks">${L.map(c =>
     `<div class="smrank tr-${TIERS[Math.floor(c.to / 3)]}"><b>${esc(exName(c.exId))}</b><span class="smrk">${c.from == null ? '' : `<span class="smold">${plate(c.from)}</span>${svgIcon('chevR', 14, 2.4)}`}${plate(c.to)}<small>${esc(tierName(c.to))}</small></span></div>`).join('')}</div>`; }
 let SM_SES = null;
-function showSummary(ses){
+// item 6: a workout that was started from a saved workout and changed on the way (other exercises, order, reps, rest, more sets) offers to save those changes back.
+// Returns the changed exercise list in the template's shape, or null when nothing differs (skipped sets never count as a change).
+function tplChangeOf(ses){
+  const tp = ses && ses.tplId && tpls.find(x => x.id === ses.tplId); if(!tp) return null;
+  const main = x => x.sets.filter(isMainSet).length, old = id => tp.exercises.find(e => e.exId === id);
+  const next = ses.exercises.map(x => { const o = old(x.exId);
+    return { ...(o || {}), exId: x.exId, sets: Math.max(o ? o.sets : 0, main(x)) || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}) }; });
+  const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null]));
+  return key(next) !== key(tp.exercises) ? next : null;
+}
+function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   $('smBody').innerHTML = `<h2>${t('smTitle')}</h2><p class="sub">${esc(ses.name)} · ${fmtDate(ses.start)}</p>
     <div class="statgrid"><div><b>${ses.mins}</b><small>${t('smDur')}</small></div><div><b>${ses.vol.toLocaleString()}</b><small>${t('smVol')}</small></div>
@@ -1804,6 +1817,7 @@ function showSummary(ses){
       : p.kind === 't' || p.kind === 'd' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t(p.kind === 't' ? 'prTLine' : 'prDLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.v)} ${p.kind === 't' ? 'min' : 'km'}</b></li>` : p.kind === 'w' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t('prWLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.w)} kg × ${p.r}</b></li>` : `<li>${esc(exName(p.exId))}: <b>${fmt(p.w)} × ${p.r}</b></li>`).join('')}</ul>` : `<p class="hint">${t('smNoPR')}</p>`}
     ${tg && post ? `<div class="alert green" style="cursor:default">${t('smFood', { t: fmtClock(fromMin(post.b + 1)), c: Math.round(post.c) })}</div>` : ''}
     ${!ses.tplId && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}
+    ${fresh && tplChangeOf(ses) ? `<button type="button" class="btn smtpl" data-smtplupd>${svgIcon('check', 16, 2.4)} ${t('smUpdTpl')}</button>` : ''}
     ${sessions.some(s => s.id === ses.id) ? `<button type="button" class="btn smtpl" data-smedit>${svgIcon('edit', 16, 2.2)} ${t('heEdit')}</button>` : ''}`;
   SM_SES = ses;
   if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment
@@ -2298,7 +2312,7 @@ function gcActive(){
   return `Workout running now: ${active.name || active.type || 'workout'}, ${Math.round(sesMs() / 60000)} min in. Exercises so far: ${active.exercises.map(x => {
     const d = x.sets.filter(z => z.done && isMainSet(z)); return `${gcEx(x.exId)} (${d.length}/${x.sets.filter(isMainSet).length} sets done${d.length ? `, last ${d[d.length - 1].w}kg x ${d[d.length - 1].r}` : ''})`; }).join(', ') || 'none yet'}.`;
 }
-const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment) {"name": the machine\'s usual name, "exercise": the exact English name from the exercise list that this machine is used for (the main one), or null, "how": one or two sentences on how the machine works (what moves, what to adjust), "steps": 3 to 5 short steps to do the exercise, "mistakes": 2 to 4 short common mistakes}';
+const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment) {"name": the machine\'s usual name, "exercise": the exact English name from the exercise list that this machine is used for (the main one), or null, "custom": null, or ONLY when "exercise" is null because no exercise in the list fits this machine: {"name": the exercise done on it, short, "muscles": 1 to 3 of chest, back, shoulders, biceps, triceps, forearms, core, quads, hamstrings, glutes, adductors, abductors, calves (the main one first), "equipment": "machine" | "cable" | "barbell" | "dumbbell" | "bodyweight" | "kettlebell" | "band", "each_side": true when one side is trained at a time} (the app only offers it; the athlete decides), "how": one or two sentences on how the machine works (what moves, what to adjust), "steps": 3 to 5 short steps to do the exercise, "mistakes": 2 to 4 short common mistakes}';
 // Gym Coach intelligence: a proposed change to the running workout is data, never an action. The app checks it (GymIntel.proposal: the exercise
 // must be in this workout, numbers in range, a swap must exist in the library) and shows it as a card; only Apply changes the workout (with Undo).
 const GC_CHANGE = '"change": null, or (only when you propose one concrete change to the running workout, or they clearly tell you to make one: then exactly that change; if they agree to something you proposed earlier, propose it again here so they can apply it) {"type": "weight"|"reps"|"range"|"sets"|"swap"|"add", "exercise": the English name of an exercise in this workout (not for add), "w": kg for the sets still to do (weight), "r": reps for the sets still to do (reps), "reps": the new rep range like "6-8" (range), "n": total working sets (sets), "to": English name of the new exercise (swap, add), "why": a few words}. Never say in "reply" that a change is done: the app checks it, makes it and shows the result. Only sets still to do can change; finished sets and past workouts never';
@@ -2360,13 +2374,32 @@ function gcWeight(exId){
   if(s.w) return t('gcWEst', { w: fmt(s.w), r: s.r });
   return t('gcWNone');
 }
+// item 9: a machine that is not in the app: the coach may offer ONE custom exercise for it. Checked here with the creator's own rules (cxRecord); null when anything is missing.
+function gcMachineSpec(m){
+  const c = m && m.custom; if(!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const spec = { name: cxClean(String(c.name || m.name || '')), mus: (Array.isArray(c.muscles) ? c.muscles : []).map(String).slice(0, 3), heads: [], e: String(c.equipment || ''), uni: c.each_side === true };
+  return spec.name && cxRecord(spec, 'x') ? spec : null;
+}
+// Add / Add To Workout / Discard: nothing is created before a tap; Undo takes the new exercise away again (only while no workout uses it)
+function gcMachineOffer(card, ch, spec, toWorkout){
+  if(card.done) return; const r = cxAdopt(exCustom, spec, () => 'c_' + uid()); if(!r) return; if(r.added) saveG('custom');
+  let add = null; if(toWorkout && active){ addToSession(r.id); add = active.exercises[active.exercises.length - 1]; }
+  const nm = exName(exById(r.id)); Phone.haptic();
+  ch.update(card, { done: t(toWorkout && active ? 'gcAddedWk' : 'gcMachSaved', { n: nm }), undo(){
+    if(add && active){ const i = active.exercises.indexOf(add); if(i > -1){ active.exercises.splice(i, 1); if(active.cur >= active.exercises.length) active.cur = null; saveG('act'); renderSession(); } }
+    const used = sessions.some(s => (s.exercises || []).some(e => e.exId === r.id)) || tpls.some(tp => (tp.exercises || []).some(e => e.exId === r.id)) || (active && active.exercises.some(e => e.exId === r.id));
+    if(r.added && !used){ const i = exCustom.findIndex(c => c.id === r.id); if(i > -1){ exCustom.splice(i, 1); saveG('custom'); } } } });
+}
 function gcMachineCard(m){
-  const x = exByName(m.exercise), steps = gcList(m.steps, 6), errs = gcList(m.mistakes, 5), w = x ? gcWeight(x.id) : '';
-  const acts = x ? [
+  const x = exByName(m.exercise), steps = gcList(m.steps, 6), errs = gcList(m.mistakes, 5), w = x ? gcWeight(x.id) : '', cs = !x ? gcMachineSpec(m) : null;
+  const acts = cs ? [
+    { label: t('gcMachAdd'), primary: !active, run(card, ch){ gcMachineOffer(card, ch, cs, false); } },
+    ...(active ? [{ label: t('gcAddWk'), primary: true, run(card, ch){ gcMachineOffer(card, ch, cs, true); } }] : []),
+    { label: t('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('actDiscarded') }); } } ] : x ? [
     ...(active ? [{ label: t('gcAddWk'), primary: true, run(card, ch){ addToSession(x.id); const add = active.exercises[active.exercises.length - 1];
       ch.update(card, { done: t('gcAddedWk', { n: exName(x) }), undo(){ const i = active ? active.exercises.indexOf(add) : -1; if(i > -1){ active.exercises.splice(i, 1); if(active.cur >= active.exercises.length) active.cur = null; saveG('act'); renderSession(); } } }); } }] : []),
     { label: t('formPill'), run(){ openDemo(x.id); } } ] : [];
-  return { title: String(m.name || (x && exName(x)) || '').trim().slice(0, 60), sub: x ? `${exName(x)} · ${EL(x.e)}` : '',
+  return { title: String(m.name || (x && exName(x)) || (cs && cs.name) || '').trim().slice(0, 60), sub: x ? `${exName(x)} · ${EL(x.e)}` : cs ? `${t('gcMachNew')} · ${cs.name} · ${EL(cs.e)}` : '',
     body: `${m.how ? `<p class="gchow">${esc(String(m.how).slice(0, 300))}</p>` : ''}
       ${steps.length ? `<div class="gcblk"><b class="fph">${svgIcon('check', 16, 2.4)}${t('howTo')}</b><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
       ${errs.length ? `<div class="gcblk"><b class="fph warn">${svgIcon('warn', 16, 2.2)}${t('mistakesT')}</b><ul class="fpx">${errs.map(s => `<li><span class="xred">${svgIcon('x', 14, 2.6)}</span>${esc(s)}</li>`).join('')}</ul></div>` : ''}

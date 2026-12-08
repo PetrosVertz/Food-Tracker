@@ -200,6 +200,16 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     A = boot({ answers: [{ nothing: true }] });
     { const r = await A.Supervisor.ask('chef', 'p', null, {});
       check(A.calls.length === 1 && r.nothing, 'Food Coach never escalates (its own checks and one retry stay as they were)'); }
+    // item 4 (7 Dec 2026): a coach that gives no answer is asked once more, and every coach prompt carries the "listen to corrections" rule
+    A = boot({ answers: [{ reply: '' }, { reply: 'Here you go.' }] });
+    { const r = await A.Supervisor.ask('chef', 'p', null, {});
+      check(A.calls.length === 2 && r.reply === 'Here you go.' && /did not answer/i.test(A.calls[1].prompt) && A.calls[1].o.task === 'coach-food-retry', 'empty answer: ONE retry that says the last answer was empty'); }
+    A = boot({ answers: [{ reply: '', items: [] }, {}] });
+    { await A.Supervisor.ask('chef', 'p', null, {}); check(A.calls.length === 2, 'empty answer twice: never more than one retry'); }
+    A = boot({ answers: [null, { reply: 'Back.' }] });
+    { const r = await A.Supervisor.ask('gym', 'p', null, {}); check(A.calls.length === 2 && r && r.reply === 'Back.', 'no answer at all (null): asked again once'); }
+    A = boot({ answers: [{ reply: 'Fine.' }] });
+    { await A.Supervisor.ask('chef', 'p', null, {}); check(A.calls.length === 1 && /corrects, clarifies or changes/i.test(A.calls[0].prompt), 'a good answer is not retried; the prompt carries the correction rule'); }
     A = boot({ answers: [{ title: 'X', steps: [], ingredients: [] }, { title: 'X', steps: ['a'], ingredients: [{ name: 'rice', grams: 99999 }] }] });
     { let err = null; try { await A.Supervisor.ask('fridge', 'p', null, {}); } catch (e) { err = e; }
       check(err && err.kind === 'bad_output' && A.calls.length === 2, 'Fridge AI: an empty recipe, then 99999 g of rice (out of range) → error, not shown as a recipe'); }
