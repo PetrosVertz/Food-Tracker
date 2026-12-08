@@ -439,6 +439,23 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!!dl && dl.day === '2026-12-07' && !!bad && !('day' in bad), 'food coach chat: the "Was that everything?" card keeps its day; a damaged day is dropped');
 }
 
+// Coaches 3.0 B4: profile.thinksOff (lines of "What Your Coach Thinks Of You" the user said are not right) rides in the profile; CoachThinks reads it
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', thinksOff: { maint: '2026-12-08' } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.thinksOff.maint === '2026-12-08', 'coach view, forgotten lines: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.thinksOff.maint === '2026-12-08', 'coach view, forgotten lines: a backup fills a phone that has none');
+  const src = fs.existsSync(path.join(root, 'js/athlete/thinks.js')) ? fs.readFileSync(path.join(root, 'js/athlete/thinks.js'), 'utf8') : '';
+  const cx = { profile: { thinksOff: { maint: '2026-12-08', pace: '2026-01-01', '<b>': 'x' } }, todayKey: () => '2026-12-09', console, Date, Math, JSON, Object, Array, String, Number, Set };
+  vm.createContext(cx); try { vm.runInContext(src + ';this.T = CoachThinks;', cx); } catch (e) {}
+  const off = cx.T && cx.T.off ? cx.T.off() : null;
+  check(!!off && off.includes('maint') && !off.includes('pace') && !off.includes('<b>'), 'coach view: a forgotten line stays forgotten 60 days; old or damaged entries are ignored');
+}
+
 // Coaches 3.0 B3: profile.checkins.no (check-ins the user turned down, by kind) rides in the profile record; old profiles have none
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

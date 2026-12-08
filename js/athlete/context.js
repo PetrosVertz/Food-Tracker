@@ -43,7 +43,7 @@ const AthleteContext = (() => {
       return a + y; },
     goals(){ const gl = S('goals'); if(!gl.goal && !gl.gymDay) return '';
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
-      let mt = null; try{ mt = AthleteState.maintenance ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2
+      let mt = null; try{ mt = AthleteState.maintenance && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2 (not when the user said it is not right, B4)
       return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
         + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : ''); },
     body(){ const b = S('body'), id = S('identity');
@@ -87,6 +87,7 @@ const AthleteContext = (() => {
         l.length >= 4 && undo >= 3 ? `Recently the user undid ${undo} of the last 10 coach suggestions: stay closer to what they already do.` : '',
         // Coaches 3.0 B3: what happened after applied cards (from the records), and the kinds turned down 3 times (resting: not offered for now)
         (() => { let o = []; try{ o = AthleteState.outcomes ? AthleteState.outcomes() : []; }catch(e){} return o.length ? `Results of coach cards they applied (use them to judge what works for this person): ${o.join(' ')}` : ''; })(),
+        (() => { try{ return typeof CoachThinks !== 'undefined' ? CoachThinks.aiOff() : ''; }catch(e){ return ''; } })(),   // Coaches 3.0 B4
         (() => { let r = []; try{ r = AthleteMemory.restingAll ? AthleteMemory.restingAll() : []; }catch(e){} return r.length ? `Resting (turned down 3 times; do not propose these until the date): ${r.map(x => `${x.k} until ${x.until}`).join(', ')}.` : ''; })()].filter(Boolean).join(' '); },
     changes(spec){ const m = Store.meta ? Store.meta() : null; if(!m || !m.upd) return '';
       const lastOf = n => Math.max(0, ...Object.values(m.upd[n] || {})), since = Date.now() - 3 * 864e5, out = [];
