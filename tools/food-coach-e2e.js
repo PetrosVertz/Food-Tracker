@@ -182,10 +182,17 @@ function answer(prompt){
   AI.mode = 'ok';
 
   // 7. app restart: the chat and today's lists come back; an added list can still be undone
-  const beforeReload = await page.evaluate(() => (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .cmsg').length));
+  // The chat keeps every written line (yours and the Coach's). Lists the Coach only asked about, notes ("Remembered") and error lines with Retry are never saved (coach.js keepMsgs,
+  // today.js logQPersist), so the check follows the written lines, not a bare count; it first waits for the last reply to finish appearing (a slow runner reloaded mid-reply).
+  const lines = () => page.evaluate(() => { const b = document.querySelector('#coachList [data-more]'); if (b) b.click();
+    return [...document.querySelectorAll('#coachList .cmsg:not(.cnote)')].filter(e => !e.querySelector('.lqcard,.ccard,[data-retry]')).map(e => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 80)); });
+  await page.waitForTimeout(1500);
+  const wrote = await lines();
   await page.reload({ waitUntil: 'load' }); await page.evaluate(() => Coach.open('chef')); await page.waitForTimeout(400);
-  const back = await page.evaluate(() => ({ msgs: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .cmsg').length), cards: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .lqcard').length), undo: document.querySelectorAll('#coachList [data-cundo]').length }));
-  if (back.msgs < beforeReload - 2 || !back.cards) fail(`restart: chat not restored (${back.msgs}/${beforeReload} messages, ${back.cards} cards)`); else ok(`restart: ${back.msgs} messages and ${back.cards} cards back (${back.undo} with Undo)`);
+  const linesBack = await lines();
+  const back = await page.evaluate(() => ({ cards: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .lqcard').length), undo: document.querySelectorAll('#coachList [data-cundo]').length }));
+  const lost = wrote.filter(x => !linesBack.includes(x));
+  if (lost.length || !back.cards) fail(`restart: chat not restored (${lost.length} of ${wrote.length} written lines lost${lost[0] ? ': "' + lost[0] + '"' : ''}, ${back.cards} cards)`); else ok(`restart: all ${wrote.length} written lines and ${back.cards} cards back (${back.undo} with Undo)`);
   r = await send('how much protein today?'); if (r.calls || !/170 g/.test(r.text)) fail(`"how much protein today?" → "${r.text}"`); else ok(`after restart: "${r.text}"`);
 
   // the window shows the last 15 messages; "Show Earlier Messages" brings the rest in above; nothing is deleted
