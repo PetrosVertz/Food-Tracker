@@ -137,12 +137,12 @@ function bestOn(acc){ return contrastHex(acc, '#000000') >= contrastHex(acc, '#f
 // Background behind the pages (#bgfx, one fixed layer under everything, pointer-events none, transform-only motion, paused with the app in the background and
 // with Reduce Motion): the normal themes get faint line icons scattered on a jittered grid that drift a few px over a minute or more (Settings › Theme ›
 // Background Icons, on unless turned off); a Special Look gets its own soft gradient haze + fine grain instead, never the icons.
-const BGFX_IC = ['gym', 'food', 'bowl', 'flame', 'scale', 'capsule', 'workouts', 'trend', 'medal', 'pot', 'bolt', 'star', 'cart', 'progress', 'calendar', 'bag'];
-function bgfxIcons(){ let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [];
-  for(let r = 0; r < 6; r++) for(let c = 0; c < 4; c++){ if(rnd() < .22) continue;
-    const k = BGFX_IC[(r * 4 + c) % BGFX_IC.length], sz = Math.round(26 + rnd() * 18), r0 = Math.round(rnd() * 40 - 20), dir = rnd() < .5 ? -1 : 1;
-    out.push(`<span style="left:${(c * 25 + 3 + rnd() * 16).toFixed(1)}%;top:${(r * 16.6 + 2 + rnd() * 10).toFixed(1)}%;--r0:${r0}deg;--r1:${r0 + dir * Math.round(4 + rnd() * 6)}deg;` +
-      `--dx:${Math.round((rnd() * 2 - 1) * 14)}px;--dy:${Math.round((rnd() * 2 - 1) * 14)}px;animation-duration:${Math.round(60 + rnd() * 40)}s;animation-delay:-${Math.round(rnd() * 60)}s">${svgIcon(k, sz, 1.6)}</span>`); }
+const BGFX_IC = ['gym', 'food', 'bowl', 'flame', 'scale', 'capsule', 'workouts', 'trend', 'medal', 'pot', 'bolt', 'star', 'cart', 'progress', 'calendar', 'bag', 'today', 'fridge', 'dial', 'podium', 'snow', 'camera'];
+function bgfxIcons(){ let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [];   // Petros: "way more, fill it up": a 6 × 10 jittered grid, ~54 icons
+  for(let r = 0; r < 10; r++) for(let c = 0; c < 6; c++){ if(rnd() < .1) continue;
+    const k = BGFX_IC[Math.floor(rnd() * BGFX_IC.length)], sz = Math.round(20 + rnd() * 16), r0 = Math.round(rnd() * 40 - 20), dir = rnd() < .5 ? -1 : 1;
+    out.push(`<span style="left:${(c * 16.6 + 1 + rnd() * 8).toFixed(1)}%;top:${(r * 10 + 1 + rnd() * 5).toFixed(1)}%;--r0:${r0}deg;--r1:${r0 + dir * Math.round(4 + rnd() * 6)}deg;` +
+      `--dx:${Math.round((rnd() * 2 - 1) * 12)}px;--dy:${Math.round((rnd() * 2 - 1) * 12)}px;animation-duration:${Math.round(60 + rnd() * 40)}s;animation-delay:-${Math.round(rnd() * 60)}s">${svgIcon(k, sz, 1.6)}</span>`); }
   return out.join(''); }
 function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = document.documentElement;
   r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); return; }
