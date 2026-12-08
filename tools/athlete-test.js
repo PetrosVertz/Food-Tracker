@@ -64,6 +64,10 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(types(A).includes('recovery.state_updated'), 'events: a finished workout marks recovery as changed (recovery.state_updated)');
     const n = E.count(); Store.save('sessions', c.sessions);
     check(E.count() === n, 'events: saving the same data again gives no event (no duplicate processing)');
+    // a record that goes back to an earlier state (Undo, a deleted setting) is a real change: it must reach the caches too
+    { const P = c.profile = { sex: 'm' }; Store.save('profile', P); const k0 = E.count(); for(let i = 0; i < 2; i++){ P.goalWeight = { kg: 75 }; Store.save('profile', P); delete P.goalWeight; Store.save('profile', P); }
+      const k1 = E.count(); Store.save('profile', P);
+      check(k1 === k0 + 4 && E.count() === k1, `events: a change back to an earlier state is an event too, every time (${k1 - k0} of 4), saving it again is not`); }
     c.sessions[0].mins = 60; Store.save('sessions', c.sessions);
     check(E.recent('workout.edited').length === 1, 'events: editing a workout gives workout.edited');
     c.sessions.splice(0, 1); Store.save('sessions', c.sessions);
