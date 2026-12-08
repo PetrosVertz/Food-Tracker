@@ -324,8 +324,9 @@ function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
   return `${amt} · ${r.kcal} kcal`; }
 // Refinement Patch 24 (#51): a food is "selected" when a draft with the same identity is in the basket (LW.added) — never a cosmetic flag
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
+// an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
-  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${esc(lwSub(st))}</small></button>
+  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
     <button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
 // Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
 const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
@@ -1323,6 +1324,7 @@ function logQRebuild(list){
 function logQPersist(msgs){
   const out = [];
   (msgs || []).forEach(x => { if(x.work) return;
+    if(x.ci && typeof x.ci === 'object'){ const k = FoodCoach.ciKeep(x.ci, (x.cards && x.cards[0] && x.cards[0].done) || ''); if(k) out.push(k); return; }   // a check-in card: as data
     if(x.cards){ x.cards.forEach(c => { const f = Object.values(FC).find(z => z.card === c); if(f && !f.m.meal && !f.m.ask) out.push({ who: 'bot', fc: { mk: f.m.mk, at: f.m.at || todayKey(), state: f.m.state, items: logQSer(f.m), added: f.m.added || null }, done: c.done || '' }); }); return; }
     if(x.text) out.push({ who: x.who, text: String(x.text).slice(0, 600), ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}) }); });   // kw / kwa: a keyword question / its answer (Coach chat spec)   // by: a handed-over answer (Athlete OS)
   FoodCoach.chatSave(out);
@@ -1331,6 +1333,7 @@ function logQRestore(ch){
   const c = FoodCoach.chatLoad(); if(!c || !c.msgs.length) return null;
   const today = todayKey(), out = [], api = logQCh(ch);
   c.msgs.forEach(x => {
+    if(x.ci){ const d = FoodCoach.ciLoad(x); if(d && Coach.ciMsg) out.push(Coach.ciMsg(d, d.done)); return; }   // a check-in card comes back with its buttons (or its answer)
     if(!x.fc){ if(x.text) out.push({ who: x.who === 'me' ? 'me' : 'bot', text: x.text, ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}) }); return; }
     if(x.fc.at !== today) return;
     const m = { id: uid(), items: logQRebuild(x.fc.items), mk: x.fc.mk, state: x.fc.state === 'logged' ? 'logged' : 'ready', at: x.fc.at, fixOf: null, added: x.fc.added };

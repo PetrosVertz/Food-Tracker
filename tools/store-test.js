@@ -422,6 +422,20 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(pl.next.profile.coachStyle.gym === null, 'styles: yours win on import');
 }
 
+// 11. Food Coach chat (Store 'coachChat', this phone only): a check-in card (e.g. Monday's "New week") is kept with the chat, so a restart
+//     does not lose it (it is shown once a day). Older chats without it load unchanged; a damaged check-in entry is dropped, never shown.
+{
+  const mem = {}, c = { console, Date, Math, JSON, Store: { load: (k, d) => (k in mem ? JSON.parse(JSON.stringify(mem[k])) : d), save: (k, v) => { if (v == null) delete mem[k]; else mem[k] = JSON.parse(JSON.stringify(v)); return true; } } };
+  vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(root, 'js/core.js'), 'utf8').match(/function norm\(s\)\{[^\n]*\}/)[0] + '\n' + fs.readFileSync(path.join(root, 'js/food-coach.js'), 'utf8') + ';this.F = FoodCoach;', c);
+  const F = c.F, ci = { key: 'weekly:food:2026-12-07', text: 'New week: here is how last week went.', ask: 'How did my eating go last week?', chart: { kind: 'kcal', days: 7 } };
+  const e = typeof F.ciKeep === 'function' ? F.ciKeep(ci, '') : null;
+  F.chatSave([{ who: 'bot', text: 'Hi', first: true }, e, { who: 'me', text: 'eggs' }].filter(Boolean));
+  const back = F.chatLoad(), got = back && back.msgs.find(x => x.ci), ld = got && typeof F.ciLoad === 'function' ? F.ciLoad(got) : null;
+  check(!!ld && ld.key === ci.key && ld.text === ci.text && ld.ask === ci.ask && ld.chart.kind === 'kcal' && ld.done === '', 'food coach chat: a check-in card is saved with the chat and comes back after a restart');
+  check(!!F.ciLoad && F.ciLoad({ who: 'bot', ci: { key: 5, text: null } }) === null && F.ciLoad({ who: 'bot', ci: { key: 'k', text: 't', ask: 'a', chart: { kind: '<img onerror>' } } }).chart === null, 'food coach chat: a damaged check-in entry is dropped (or its chart), never shown');
+  F.chatSave([{ who: 'bot', text: 'Hi', first: true }, { who: 'me', text: 'eggs' }]); check(F.chatLoad().msgs.length === 2, 'food coach chat: an older chat without check-ins loads unchanged');
+}
+
 // 10. Rank recalibration (season 2027-H1): profile.rankSeason crosses into a re-rank season. Nothing is wiped: last season's ranks stay
 //     as badges, the protection floor is kept, an exercise not done yet this season waits ("Re-Rank This Season") instead of showing an
 //     old rank, and once it is done its rank is at most 2 levels under last season's. Same input → same output (restart, import).
