@@ -34,7 +34,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(g.cH <= g.sH && Math.abs((g.sT + g.sH / 2) - (g.cT + g.cH / 2)) < 1.5, `${w}: the scan button is centred inside the search (${g.sH} / ${g.cH})`);
     ok(parseFloat(g.radS) >= g.sH / 2 - 1 && parseFloat(g.radC) >= g.cH / 2 - 1, `${w}: both are pill / circle shaped`);
     ok(g.shB <= g.vh && g.sB <= g.shB, `${w}: bottom controls sit inside the window and the screen`);
-    ok(!g.lib && !(await p.evaluate(() => [...document.querySelectorAll('#ovLog button')].some(b => /Food Library/.test(b.getAttribute('aria-label') || '')))), `${w}: no Food Library button in Log Food`);
+    ok(!g.lib && !(await p.evaluate(() => [...document.querySelectorAll('#ovLog button')].some(b => /Food Library|Database/.test(b.getAttribute('aria-label') || '')))), `${w}: no Food Library button in Log Food`);
     ok(await p.evaluate(() => !!document.querySelector('[data-page="foods"],[href="#foods"],nav [data-go="foods"]') || typeof go === 'function'), `${w}: Food Library is still reachable elsewhere (nav / go)`);
     // keyboard: shrink the viewport like a phone keyboard
     await p.setViewportSize({ width: w, height: Math.round(h * .55) }); await sleep(400);

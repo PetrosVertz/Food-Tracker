@@ -3,6 +3,11 @@
 
 const VERSION = '0.8.2.2.2';
 
+// Food Library sections hidden for now (owner, 2026-12-08: "Hide recipes, fridge and shopping"). Their saved data stays untouched and in
+// backups; empty this list to bring them back. Hidden = no hub tile, no pill, an old link opens the Food Library hub, no coach card adds to them.
+const LIB_HIDDEN = typeof window !== 'undefined' && window.__libAll ? [] : ['meals', 'fridge', 'groc'];   // __libAll: the tests of the hidden sections only
+const libShown = key => !LIB_HIDDEN.includes(key);
+
 const DEFAULT_MODEL = 'gemini-flash-latest';
 
 const KEY_URL = 'https://aistudio.google.com/apikey';

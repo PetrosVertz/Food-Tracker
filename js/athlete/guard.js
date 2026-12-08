@@ -71,6 +71,32 @@ const AthleteGuard = (() => {
     return al.length ? t('guardAllergy', { n: al.join(', ') }) : t('guardAvoid', { n: av.join(', ') });
   }
 
+  // ---- Athlete Profile part 8: numbers vs the app's own. A reply that states the user's CURRENT calorie / protein target or body weight, and
+  // gets it wrong, gets one plain note with the app's numbers (the reply is never changed). Only plain statements ("your target is 2,500 kcal",
+  // "you weigh 82 kg"); a reply that proposes new targets (a setTargets card) is not checked for targets. '' when nothing is off.
+  const NUM = {
+    k: [/\byour\s+(?:daily\s+|current\s+)?(?:calorie\s+|kcal\s+)?target\s+(?:is|of)\s+(?:about\s+|around\s+|~\s?)?(\d[\d,.]{2,5})\s*(?:kcal|calories)/i, /ο\s+(?:ημερήσιος\s+)?στόχος\s+σου\s+(?:είναι\s+)?(?:περίπου\s+)?(\d[\d,.]{2,5})\s*(?:kcal|θερμίδ)/i],
+    p: [/\byour\s+(?:daily\s+)?protein\s+target\s+(?:is|of)\s+(?:about\s+|around\s+|~\s?)?(\d{2,3})\s*g\b/i, /στόχος\s+πρωτεΐνης\s+(?:σου\s+)?(?:είναι\s+)?(?:περίπου\s+)?(\d{2,3})\s*g/i],
+    w: [/\byou(?:'re|\s+are)?\s+(?:currently\s+|now\s+)?(?:weigh(?:ing)?|at)\s+(?:about\s+|around\s+|~\s?)?(\d{2,3}(?:[.,]\d)?)\s*kg\b/i, /ζυγίζεις\s+(?:τώρα\s+)?(?:περίπου\s+)?(\d{2,3}(?:[.,]\d)?)\s*(?:kg|κιλ)/i],
+  };
+  const said = (text, k) => { for(const re of NUM[k]){ const m = re.exec(text); if(m) return m[1]; } return null; };
+  function numbers(text, actions){
+    const s = String(text || ''); if(!s) return ''; const out = [];
+    const tg = typeof targets !== 'undefined' && targets ? targets : null, tk = typeof todayKey === 'function' ? todayKey() : null;
+    const proposes = Array.isArray(actions) && actions.some(a => a && a.id === 'setTargets');
+    if(tg && !proposes){ const days = [tg.gym, tg.rest].filter(x => x && +x.k > 0); let now = null; try{ now = typeof targetFor === 'function' && tk ? targetFor(tk) : null; }catch(e){}
+      const show = now && +now.k > 0 ? now : days[0];
+      const k = said(s, 'k'); if(k != null && days.length){ const v = +String(k).replace(/[.,]/g, ''); if(v > 500 && !days.some(d => Math.abs(v - d.k) <= d.k * .04)) out.push(t('guardNK', { k: Math.round(show.k) })); }
+      const p = said(s, 'p'); if(p != null && days.length){ const v = +p; if(!days.some(d => Math.abs(v - (+d.p || 0)) <= 8)) out.push(t('guardNP', { p: Math.round(+show.p || 0) })); } }
+    const w = said(s, 'w'); if(w != null && typeof weights !== 'undefined' && weights){
+      const kg = d => { const x = weights[d]; return +(x && typeof x === 'object' ? x.kg : x) || 0; };
+      const ds = Object.keys(weights).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && kg(d) > 30).sort(), last = ds[ds.length - 1];
+      if(last && (!tk || (new Date(tk) - new Date(last)) / 864e5 <= 14)){ const v = +String(w).replace(',', '.'), real = kg(last); let trw = null;
+        try{ const tr = typeof AthleteState !== 'undefined' && AthleteState.trendWeight ? AthleteState.trendWeight(weights) : null; trw = tr && tr.kg > 30 ? tr.kg : null; }catch(e){}
+        if(Math.abs(v - real) > 1.5 && !(trw && Math.abs(v - trw) <= 1.5)) out.push(t('guardNW', { w: typeof bwOut === 'function' && typeof bwU === 'function' ? `${bwOut(real)} ${bwU()}` : `${real} kg` })); } }
+    return out.length ? t('guardNums', { x: out.join(' · ') }) : '';
+  }
+
   // ---- injuries: one list, read from both places ----
   const PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
     [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
@@ -103,5 +129,5 @@ const AthleteGuard = (() => {
       if(best) out.push({ exId: id, group: best.inj.group, ...(best.inj.head ? { head: best.inj.head } : {}), level: best.inj.level, share: Math.min(100, Math.round(best.share)) }); });
     return out.sort((a, b) => rank[a.level] - rank[b.level]);
   }
-  return { injuries, workoutRisk, foodRules, foodHits, reply, partOf, _WORDS: WORDS };
+  return { injuries, workoutRisk, foodRules, foodHits, reply, numbers, partOf, _WORDS: WORDS };
 })();

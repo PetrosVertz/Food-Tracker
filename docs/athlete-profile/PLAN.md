@@ -27,9 +27,10 @@ Each part is its own branch and pull request, merged on its own before the next 
 ## Progress
 - Part 1 merged (PR 284), part 2 merged (PR 285), part 3 merged (PR 286), part 4 merged (PR 287).
 - Part 7: injuries heard by the Gym Coach → an Apply card; new cards Add Mark, Save To Profile, Fix Workout (Apply + Undo, one shared past-workout save); food check-in after a hard workout; Why? names the RECOVERY+ reading.
+- Part 8: the numbers check (a wrong target or body weight in a coach reply → one note with the app's numbers). Coach knowledge: every coach-style AI feature already gets the shared fact sheet (`AI.knows`); the plain-data readers (labels, barcodes, recipes) stay without it on purpose. The coach exam / token cuts need real AI calls (paid): left for Petros to approve.
 - Parts 5 + 6 go out together (they share index.html, sw.js and strings): `AthleteProfile` (js/athlete/profile.js) + the page (js/athlete/profile-ui.js). The tile sits just before Shopping for now; Shopping, Recipes and My Fridge stay until the "Later" move.
 
 ## Later (reminders, not now)
 - Setup chat + tutorial for first-time users (#25).
-- Shopping, Recipes and My Fridge leave the Food Library, which becomes a database page; the Athlete Profile takes Shopping's place.
+- Shopping, Recipes and My Fridge leave the Food Library, which becomes a database page; the Athlete Profile takes Shopping's place. **Step 1 done (owner, 8 Dec: "Hide recipes, fridge and shopping")**: hidden through `LIB_HIDDEN` in js/data/config.js (no tile, no pill, old links → the hub, no Add To Shopping card); their saved data and code are untouched and still in backups. Empty the list to bring them back.
 - Watch / band data (#15, #18): planned, not built early.

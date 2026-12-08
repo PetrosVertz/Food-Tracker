@@ -272,7 +272,7 @@ const AthleteActions = (() => {
   function propose(list, coach, src){
     const cards = []; let refused = 0, rested = 0;
     (Array.isArray(list) ? list : []).slice(0, 4).forEach(p => { const a = p && A[String(p.id || '')];
-      if(!a || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
+      if(!a || hiddenAct(String(p.id)) || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
       // Coaches 3.0 B3: a kind the user turned down 3 times rests a while: quietly not offered (no "could not" message)
       try{ if(typeof AthleteMemory !== 'undefined' && AthleteMemory.resting && AthleteMemory.resting(String(p.id))){ rested++; return; } }catch(e){}
       let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
@@ -280,6 +280,7 @@ const AthleteActions = (() => {
       cards.push({ ...card({ ...c, why: clean(p.why, 160), basis: basis(String(p.id), p.args, src && src.tools) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
     return { cards, refused, rested };
   }
-  const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');
+  const hiddenAct = k => typeof libShown === 'function' && ((k === 'addShopping' && !libShown('groc')));   // no card that adds to a hidden list
+  const list = coach => Object.entries(A).filter(([k, v]) => !hiddenAct(k) && (v.coach === coach || v.coach === 'both')).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
   return { card, propose, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
 })();
