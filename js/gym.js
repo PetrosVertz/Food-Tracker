@@ -298,6 +298,15 @@ function listReveal(list, row){ if(!list) return; const card = list.closest('.ex
   if(top < v0) sc.scrollTop = top - top0; else if(bot > v1) sc.scrollTop += Math.min(bot - v1, top - v0); }
 // bring an exercise (or the Add page) to where it rests
 function showCard(el, smooth){ if(!el) return; el.scrollIntoView({ behavior: smooth === false ? 'auto' : 'smooth', block: el.matches('.exc:not(.tall)') ? 'center' : 'start' }); }
+const DOTS_SHOWN = 5, DOT_W = 16;   // five dots in view; each dot's slot is 16px wide (14 + the 2px gap), the one you are on is 10px wider
+function dotsDraw(box, done, cur){ const n = done.length; if(!box) return;
+  if(n < 2){ box.innerHTML = ''; box._n = 0; return; }
+  let tr = box.firstElementChild; if(!tr || box._n !== n){ box.innerHTML = `<div class="dktrack">${done.map((_, i) => `<button type="button" class="dkdot" data-dot="${i}" aria-label="${i + 1} / ${n}"></button>`).join('')}</div>`; tr = box.firstElementChild; box._n = n; }
+  const dots = tr.children, start = Math.max(0, Math.min(cur - (DOTS_SHOWN >> 1), n - DOTS_SHOWN)), more = n > DOTS_SHOWN;
+  for(let i = 0; i < n; i++){ const d = dots[i]; d.classList.toggle('on', i === cur); d.classList.toggle('done', !!done[i]);
+    d.classList.toggle('far', more && (i < start || i >= start + DOTS_SHOWN)); }   // outside the five in view: out of sight
+  box.classList.toggle('dkmore', more); box.classList.toggle('fl', more && start > 0); box.classList.toggle('fr', more && start + DOTS_SHOWN < n);
+  box.style.setProperty('--dkw', (Math.min(n, DOTS_SHOWN) * DOT_W + 10) + 'px'); tr.style.transform = more ? `translateX(${-start * DOT_W}px)` : ''; }
 // at rest only the card you are on shows (owner 2026-12-07: not even the bottom of the one above); its neighbours fade in while you swipe (opacity only),
 // and the ones further away stay hidden even then, so the card after the next never shows behind a snap (.far).
 // The tip above the bottom card says Swipe For Next when there is another exercise below, else Swipe To Add.
@@ -309,9 +318,10 @@ function markPages(){ const body = $('sesBody'); if(!body) return; const r = bod
   if(best < 48) cards.forEach((c, i) => { if(c.getBoundingClientRect().top <= line) cur = i; });
   cards.forEach((c, i) => { c.classList.toggle('after', i > cur); c.classList.toggle('before', i < cur); c.classList.toggle('far', Math.abs(i - cur) > 1); });
   const tip = $('sesTip').querySelector('span'), k = cur < cards.length - 1 ? 'swipeNext' : 'swipeAdd'; if(tip.dataset.t !== k){ tip.dataset.t = k; tip.textContent = t(k); }
-  // where you are: one small dot per exercise in the bottom card (the one you're on is a longer accent pill, finished ones green); 13 or more = "3 / 14"
-  const dots = $('sesDots'), n = cards.length, ex = active ? active.exercises : [];
-  dots.innerHTML = n < 2 ? '' : n > 12 ? `<span class="dkcount">${cur + 1} / ${n}</span>` : cards.map((c, i) => `<button type="button" class="dkdot${i === cur ? ' on' : ''}${ex[+c.dataset.x] && ex[+c.dataset.x].ended ? ' done' : ''}" data-dot="${i}" aria-label="${i + 1} / ${n}"></button>`).join('');
+  // where you are: one small dot per exercise in the bottom card (the one you're on is a longer accent pill, finished ones green). Five dots show at a time:
+  // with more exercises the row slides like a carousel to keep your dot in view, and the dots at the cut-off ends fade away
+  const ex = active ? active.exercises : [];
+  dotsDraw($('sesDots'), cards.map(c => !!(ex[+c.dataset.x] && ex[+c.dataset.x].ended)), cur);
   body.dataset.cur = cur; return cur; }
 // press and hold (End Workout, Discard): a fill sweeps across the button and the action runs when it is full. Letting go early does nothing
 // (a quick tap shows how it works). Enter / Space still work for keyboards.
@@ -1325,7 +1335,7 @@ function drawAttach(animate){ if(!ATTM) return; const x = active && active.exerc
     if(b && (Math.abs(b.left - r.left) > 1 || Math.abs(b.top - r.top) > 1)) e.animate([{ transform: `translate(${b.left - r.left}px,${b.top - r.top}px)` }, { transform: 'translate(0,0)' }], { duration: 360, easing: E }); }); }
 // Use This / Remove: saved for this exercise (the last one used) and on this workout's entry; Remove returns both to "not set"
 function attChoose(k){ if(!ATTM || !active) return; const x = active.exercises[ATTM.xi]; if(!x) return;
-  if(x.att === k){ delete x.att; gearSave(ATTM.id, { att: null }); toast(t('attCleared')); }
+  if(x.att === k){ delete x.att; const mid = ATTM.id; gearSave(mid, { att: null }); toast(t('attCleared'), t('undo'), () => { if(!active || !active.exercises.includes(x)) return; x.att = k; gearSave(mid, { att: k }); saveG('act'); renderSession(); }); }
   else { x.att = k; gearSave(ATTM.id, { att: k }); toast(t('attSaved', { n: attName(k) })); }
   Phone.haptic(); saveG('act'); ATTM.open = null; drawAttach(true); renderSession(); }
 
@@ -1416,8 +1426,13 @@ function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }
 // typing in the Left row fills the Right row that has not been touched by hand, visibly and as you type; editing Right by hand ends that field's mirroring
-function latEdited(x, j, k){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; if(s.side === 'R'){ s['t' + k] = true; return; }
-  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip || o['t' + k]) return; o[k] = s[k];
+// Typing in the Left row fills the Right row that has not been touched by hand (one hand at a time). With ONE tick for both hands (jointOn) the pair is one
+// set, so changing either hand changes the other while the two were the same before the change (`old` = this box before it changed); two different numbers
+// the person set on purpose are left alone.
+function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; const joint = jointOn(x);
+  if(!joint && s.side === 'R'){ s['t' + k] = true; return; }
+  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip) return;
+  if(joint ? !(o[k] === '' || String(o[k]) === String(old ?? '')) : o['t' + k]) return; o[k] = s[k];
   const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00

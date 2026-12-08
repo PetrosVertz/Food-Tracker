@@ -43,7 +43,7 @@ const act = (name, nEx) => ({ id: 'a1', date: new Date().toISOString().slice(0, 
   let p = await open({ name: 'An Extremely Long Workout Name That Cannot Possibly Fit Here', w: 320, h: 568 }); let g = await info(p);
   ok(g.cut && g.ti.r <= g.dock.r && g.ti.l >= g.dock.l && !hit(g.ti, g.clock) && !hit(g.ti, g.coach), 'long name: cut with …, stays between clock and coach'); await p.close();
   p = await open({ name: '', n: 3 }); g = await info(p); ok(!g.shown && g.hdr === '', 'unnamed workout: no title, no empty gap'); await p.close();
-  p = await open({ name: 'Push Day', n: 14 }); g = await info(p); ok(g.shown && /\d+ \/ 14/.test(await p.textContent('#sesDots')) && !hit(g.ti, g.dots), '14 exercises: counter + title fine'); await p.close();
+  p = await open({ name: 'Push Day', n: 14 }); g = await info(p); ok(g.shown && await p.evaluate(() => { const d = document.querySelectorAll('#sesDots .dkdot'); return d.length === 14 && [...d].filter(x => x.classList.contains('on')).length === 1; }) && !hit(g.ti, g.dots), '14 exercises: 14 carousel dots (five in view), one lit, title fine'); await p.close();
   p = await open({ name: 'Push Day', lang: 'el' }); g = await info(p); ok(g.shown && g.kg[1] === 'Επαν.', `Greek: title shown, boxes read ${g.kg.join('/')}`); await p.close();
   p = await open({ name: 'Push Day', theme: 'light' }); g = await info(p); ok(g.shown, 'light theme: title shown'); if(shots) await p.screenshot({ path: path.join(shots, 'title-light.png') }); await p.close();
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
