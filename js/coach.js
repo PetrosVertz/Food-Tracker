@@ -367,6 +367,17 @@ Return ONLY JSON: {"reply": string}`, img);
     if(day) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, day }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
       { label: t('ciDayNo'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.markDay(day, false); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDayNoDone') }); } },
       { label: t('ciDayYes'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.markDay(day, true); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDayYesDone') }); } } ] }] };
+    // Coaches 3.0 B2: a target change from the real maintenance → Show Me puts the usual Discard / Apply card (with Undo) in the chat
+    if(ci.tgt && ci.tgt.gym && ci.tgt.rest) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, tgt: ci.tgt }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
+      { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: 'setTargets', args: ci.tgt, why: t('ciTgtWhy') }], 'food') : { cards: [] };
+        AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
+    // Coaches 3.0 B2: the age, once — a number box in the card; Skip never asks again
+    if(ci.age) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, age: true }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, ...(done ? { done } : {}),
+      body: done ? '' : `<label class="ciagel"><span>${esc(t('ciAgeLbl'))}</span><input class="ciage" type="number" inputmode="numeric" min="13" max="100" step="1" aria-label="${esc(t('ciAgeLbl'))}"></label>`, actions: [
+      { label: t('ciAgeSkip'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSkipped'), body: '' }); } },
+      { label: t('ciAgeSave'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const el = document.querySelector(`#coachList [data-cid="${cd.cid}"] .ciage`);
+        if(!el || !AthleteCheckins.setAge(el.value)){ toast(t('ciAgeBad')); if(el) el.focus(); return; } AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSaved', { n: Math.round(+el.value) }), body: '' }); } } ] }] };
     return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', ...(done ? { done } : {}), actions: [
       { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] }; }

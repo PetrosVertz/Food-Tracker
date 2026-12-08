@@ -723,8 +723,8 @@ function readSetup(){ const v = id => $(id) ? $(id).value : null;
 
 function calcTargets(bw, goal, sex, hcm){
   sex = sex || profile.sex; hcm = hcm || profile.height;
-  if(sex && hcm > 120){   // 0.6.2: from sex + height + weight (age ~25 assumed), lightly active + training
-    const maint = (10 * bw + 6.25 * hcm - 5 * 25 + (sex === 'f' ? -161 : 5)) * 1.5, gymK = maint + { bulk: 250, recomp: 0, cut: -450 }[goal];
+  if(sex && hcm > 120){   // 0.6.2: from sex + height + weight, lightly active + training; Coaches 3.0 B2: your age when given (else ~25 assumed)
+    const age = +profile.age >= 13 && +profile.age <= 100 ? +profile.age : 25, maint = (10 * bw + 6.25 * hcm - 5 * age + (sex === 'f' ? -161 : 5)) * 1.5, gymK = maint + { bulk: 250, recomp: 0, cut: -450 }[goal];
     const prot = Math.round(bw * (goal === 'cut' ? 2.2 : 2) / 5) * 5, fpk = sex === 'f' ? .1 : 0;
     const mk = (k, fatPerKg) => { const f = Math.round(bw * fatPerKg / 5) * 5, kk = Math.round(k / 50) * 50; return { k: kk, p: prot, f, c: Math.max(0, Math.round((kk - prot * 4 - f * 9) / 4 / 5) * 5) }; };
     return { goal, bw, sex, h: hcm, gym: mk(gymK, .9 + fpk), rest: mk(gymK - (goal === 'cut' ? 200 : 250), 1 + fpk) };
@@ -847,7 +847,7 @@ function open(id){
 // 0.7.7: Settings is a page inside the Profile tab (the gear at the top right of Profile); Back returns to Profile
 function fillSettings(){ if(typeof drawAiProv === 'function') drawAiProv(null, true); setSeg('#sLang', lang); status($('keyStatus'), ''); $('keyStatus').style.color = '';
   $('keySteps').innerHTML = KEY_STEPS[lang === 'el' ? 'el' : 'en'].map(x => `<li>${x}</li>`).join('');
-  setSeg('#sSex', profile.sex || ''); $('sH').type = UN().h === 'ft' ? 'text' : 'number'; $('sH').placeholder = UN().h === 'ft' ? `5'10` : 'cm'; $('sH').value = hOut(profile.height); $('sW').placeholder = bwU(); $('sW').value = bwOut(latestWeight() || (targets && targets.bw) || ''); AIUsage.draw(); if(typeof drawAiMem === 'function') drawAiMem(); if(typeof drawAiStyle === 'function') drawAiStyle(); fillTargets(); }
+  setSeg('#sSex', profile.sex || ''); $('sH').type = UN().h === 'ft' ? 'text' : 'number'; $('sH').placeholder = UN().h === 'ft' ? `5'10` : 'cm'; $('sH').value = hOut(profile.height); if($('sAge')) $('sAge').value = +profile.age > 0 ? profile.age : ''; $('sW').placeholder = bwU(); $('sW').value = bwOut(latestWeight() || (targets && targets.bw) || ''); AIUsage.draw(); if(typeof drawAiMem === 'function') drawAiMem(); if(typeof drawAiStyle === 'function') drawAiStyle(); fillTargets(); }
 function openSettings(){ document.querySelectorAll('.overlay.open').forEach(o => close(o.id)); fillSettings(); const h = location.hash.slice(1); if(h === 'settings') return;
   if(tabOf(h) === 'profile') go('settings'); else { ui.lastIn_profile = 'settings'; saveUI(); switchTab(0, 'profile'); } }
 

@@ -143,7 +143,9 @@ window.__ft = { openSetup, searchLocal, usuals, weightTrend, demoMatches, loadFe
 document.querySelectorAll('#sSex button').forEach(b => b.addEventListener('click', () => setSeg('#sSex', b.dataset.v)));
 $('sBodySave').addEventListener('click', async () => {
   const sx = (document.querySelector('#sSex .on') || {}).dataset?.v || null, hh = Math.round(hIn($('sH').value) || 0), w = r1(bwIn(num('sW')));
-  if(sx) profile.sex = sx; if(hh > 120 && hh < 230) profile.height = hh; saveProfile();
+  if(sx) profile.sex = sx; if(hh > 120 && hh < 230) profile.height = hh;
+  { const ag = Math.round(num('sAge') || 0); if(ag >= 13 && ag <= 100) profile.age = ag; else if($('sAge') && $('sAge').value === '') delete profile.age; }   // Coaches 3.0 B2: age (calcTargets uses it)
+  saveProfile();
   if(w > 30 && w < 300){ weights[todayKey()] = w; Store.save('weights', weights); if(targets){ targets.bw = w; Store.save('targets', targets); } }
   renderAll(); toast(t('bodySaved'));
   const bw = w > 30 ? w : latestWeight() || (targets && targets.bw);

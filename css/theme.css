@@ -2092,3 +2092,6 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .ccchart .ccband{fill:var(--t-sel)}
 .copts .ccacts{flex-wrap:wrap;justify-content:flex-start;gap:var(--s2)}
 .gcmt small{color:var(--t-muted);font-size:var(--fs-label)}
+/* Coaches 3.0 B2: the age box in its check-in card */
+.ciagel{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0 0;font-size:var(--fs-body);color:var(--t-text)}
+.ciagel .ciage{width:96px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-sel);color:var(--t-text);font:inherit;font-variant-numeric:tabular-nums}

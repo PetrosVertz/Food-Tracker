@@ -121,6 +121,26 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   await page.click('#coachList .copts [data-cst="No, Keep Going"]');
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(300);
   ok(await page.evaluate(() => !document.querySelector('#coachList .copts') && [...document.querySelectorAll('#coachList .cmsg.me')].pop().textContent.includes('No, Keep Going') && /we keep going/.test($('coachList').textContent)), 'a tap on an answer button sends it as your reply; the buttons go away');
+  // Coaches 3.0 B2: 4 weeks of complete days while losing 0.5 kg/week on a bulk → a target change is offered; Show Me → the usual Apply card
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); location.hash = '#today'; });
+  await page.evaluate(() => { const t0 = new Date(), d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
+    for(let i = 1; i <= 28; i++) dayLog[d(i)] = [{ id: 'm' + i, time: '13:00', kind: 'meal', name: 'Rice Bowl', amt: 500, unit: 'g', kcal: 2500, p: 170, c: 300, f: 70 }];
+    Object.keys(weights).forEach(k => delete weights[k]); for(let i = 35; i >= 1; i -= 2) weights[d(i)] = 82 - (35 - i) / 7 * .5;
+    delete profile.age; profile.checkins.day.food = null; Coach.dismiss('chef'); });   // a fresh chat (one check-in per chat a day)
+  await sleep(300); await page.evaluate(() => Coach.open('chef')); await sleep(600);
+  const tc = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return c ? { t: c.textContent, b: [...c.querySelectorAll('button')].map(b => b.textContent) } : null; });
+  ok(tc && /you burn about/.test(tc.t) && /go up/.test(tc.t) && tc.b.join('|') === 'Not Now|Show Me', `B2: the Food Coach offers a target change from the real maintenance (${tc && tc.t.replace(/\s+/g, ' ').slice(0, 140)})`);
+  await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => b.textContent === 'Show Me').click()); await sleep(700);
+  const k0 = await page.evaluate(() => targets.gym.k);
+  const ap = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard')].find(x => /New Daily Targets/.test(x.textContent) && x.querySelector('.ccbtn.pri')); if(!c) return null; const t = c.textContent; c.querySelector('.ccbtn.pri').click(); return t; }); await sleep(400);
+  const k1 = await page.evaluate(() => targets.gym.k);
+  ok(ap && k1 === k0 + 400, `B2: Show Me → the New Daily Targets card; Apply changes the targets (gym day ${k0} → ${k1} kcal)`);
+  // the age, once: the next day's check-in (with the target change done) asks for it
+  await page.evaluate(() => { profile.checkins.day.food = null; Coach.minimize(); close('ovCoach'); Coach.dismiss('chef'); }); await sleep(300); await page.evaluate(() => Coach.open('chef')); await sleep(600);
+  const ag = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return c && c.querySelector('.ciage') ? c.textContent : null; });
+  ok(ag && /How old are you/.test(ag), 'B2: the Food Coach asks for the age once, with a number box');
+  await page.fill('#coachList .cicard .ciage', '34'); await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => b.textContent === 'Save').click()); await sleep(300);
+  ok(await page.evaluate(() => profile.age === 34 && /Saved: 34/.test($('coachList').textContent) && JSON.parse(localStorage.getItem('ft.profile.v1') || '{}').age === 34), 'B2: Save keeps the age in the profile');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

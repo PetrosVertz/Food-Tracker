@@ -530,6 +530,42 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const A4 = boot(); A4.c.weights = w; const b = A4.AthleteState.get('body'), bt = A4.AthleteContext.build(A4.Supervisor.spec('chef'), {}).text;
     check(b.trendKg === tw.kg && b.trend && b.trend.smoothed && /trend weight 79\.\d kg \(smoothed/.test(bt), 'B1: the body slice and the coach context carry the trend weight');
   }
+  // Coaches 3.0 B2: real maintenance from complete days + the trend weight; a target change offered (as a card) about every 2 weeks; age asked once
+  {
+    const mk = (kcal, wkRate, extra) => { const A = boot(); A.c.gymPlan = { 1: { tpl: 'a' }, 3: { tpl: 'a' }, 5: { tpl: 'a' } };
+      for(let i = 1; i <= 28; i++){ const d = addDays(TODAY, -i); if(i % 4 !== 0) A.c.dayLog[d] = [entry('e' + i, 'Food', kcal, 150)]; }
+      for(let i = 35; i >= 1; i -= 2) A.c.weights[addDays(TODAY, -i)] = 80 + (35 - i) / 7 * wkRate;
+      if(extra) extra(A); return A; };
+    const A = mk(2400, -.5), m = A.AthleteState.maintenance && A.AthleteState.maintenance();
+    check(m && m.days === 21 && m.intake === 2400 && m.kcal >= 2850 && m.kcal <= 3050, `B2: real maintenance = what they eat on complete days + what the trend weight says (2,400 kcal while losing 0.5 kg/week → ${m && m.kcal})`);
+    const ci = A.AthleteCheckins.next('food');
+    check(ci && /^targets:/.test(ci.key) && ci.tgt && ci.tgt.gym.k === 3200 && ci.tgt.rest.k === 2900 && ci.tgt.gym.c === 420 && ci.tgt.gym.p === 180, `B2: on a bulk, targets are offered up, at most 400 kcal at a time, carbs take the change (${JSON.stringify(ci && ci.tgt)})`);
+    const B = mk(2400, .25), cb = B.AthleteCheckins.next('food');
+    check(cb && cb.tgt && cb.tgt.gym.k === 2550 && cb.tgt.rest.k === 2250, `B2: gaining faster than a bulk needs → a lower target is offered (${JSON.stringify(cb && cb.tgt)})`);
+    const C = mk(2400, .02, X => { X.c.targets = { goal: 'bulk', gym: { k: 2750, p: 180, c: 320, f: 80 }, rest: { k: 2600, p: 170, c: 260, f: 80 } }; });
+    check(!(C.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B2: targets already close to what the numbers say → nothing offered');
+    const D = mk(2400, -.5, X => { for(let i = 1; i <= 28; i++) if(i % 4 === 0) X.c.dayLog[addDays(TODAY, -i)] = [entry('h' + i, 'Toast', 300, 10)]; });
+    check(D.AthleteState.maintenance().days === 21 && D.AthleteState.maintenance().intake === 2400, 'B2: half-logged days never pull the maintenance down');
+    const E = mk(2400, -.5, X => { for(let i = 1; i <= 28; i++) if(i > 12) delete X.c.dayLog[addDays(TODAY, -i)]; });
+    check(E.AthleteState.maintenance() === null, 'B2: fewer than 10 complete days → no maintenance (unknown, nothing offered)');
+    const F = mk(2400, -.5); F.c.targets.hist = [{ before: addDays(TODAY, -5), goal: 'bulk', gym: F.c.targets.gym, rest: F.c.targets.rest }];
+    check(!(F.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B2: targets changed in the last 2 weeks → no offer');
+    const ctx = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
+    check(/Real maintenance[^.]*~?2,?9\d0 kcal/.test(ctx) || /Real maintenance[^.]*~?3,?0\d0 kcal/.test(ctx), 'B2: the coaches know the real maintenance');
+    // a coach's target card keeps the day's history like every other target change (past days keep their targets); Undo puts it all back
+    { const T = mk(2400, -.5); vm.runInContext(read('js/today.js').match(/function targetsStamp\(oldT, newT\)\{[\s\S]*?\n\}/)[0], T.c); const g0 = JSON.stringify(T.c.targets);
+      const r = T.AthleteActions.propose([{ id: 'setTargets', args: { gym: { k: 3200, p: 180, c: 420, f: 80 } } }], 'food'), u = r.cards[0] && r.cards[0].actions.find(a => a.primary).run(r.cards[0], { update(cd, p){ Object.assign(cd, p); }, say(){} });
+      await Promise.resolve(u); const h = T.c.targets.hist || [];
+      check(T.c.targets.gym.k === 3200 && h.length === 1 && h[0].before === TODAY && h[0].gym.k === 2800, 'B2: a target card from a coach keeps the change history (past days keep 2,800)');
+      const un = r.cards[0].undo; if(typeof un === 'function') un(); check(JSON.stringify(T.c.targets) === g0, 'B2: Undo puts the targets and their history back exactly'); }
+    // age: asked once, when the app has been used a while and nothing more important is waiting
+    const G = mk(2400, 0, X => { X.c.weights = {}; });
+    const ga = G.AthleteCheckins.next('food');
+    check(ga && ga.key === 'age' && ga.age === true, 'B2: no age yet → the Food Coach asks for it once');
+    check(G.AthleteCheckins.setAge && G.AthleteCheckins.setAge(34) && G.c.profile.age === 34 && !G.AthleteCheckins.setAge(7) && G.c.profile.age === 34, 'B2: an age 13-100 is saved in the profile; a wrong one never');
+    const H = boot(); H.c.dayLog[addDays(TODAY, -1)] = [entry('x', 'Food', 2600, 150)];
+    check(!(H.AthleteCheckins.next('food') || { key: '' }).key.startsWith('age'), 'B2: not asked on the first days');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

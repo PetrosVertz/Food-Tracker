@@ -74,7 +74,9 @@ const AthleteActions = (() => {
       if(next.bad || (!next.gym && !next.rest)) return { error: 'amount' };
       const line = (w, x) => x ? `${T(w)} ${x.k} kcal · P ${x.p} · C ${x.c} · F ${x.f}` : '';
       return { title: T('actTargets'), sub: [line('actGymDay', next.gym), line('actRestDay', next.rest)].filter(Boolean).join(' / '), apply(){ const was = JSON.parse(JSON.stringify(g('targets'))), cur = g('targets');
-        if(next.gym) cur.gym = next.gym; if(next.rest) cur.rest = next.rest; if(!Store.save('targets', cur)){ Object.assign(cur, was); return null; } redraw();
+        // Coaches 3.0 B2: through targetsStamp, like every other target change, so past days keep the targets they had (targetFor reads tg.hist)
+        const nt = { ...cur, ...(next.gym ? { gym: next.gym } : {}), ...(next.rest ? { rest: next.rest } : {}) }, st = typeof targetsStamp === 'function' ? targetsStamp(was, nt) : nt;
+        Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, st); if(!Store.save('targets', cur)){ Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, was); return null; } redraw();
         return () => { const c2 = g('targets'); Object.keys(c2).forEach(k => delete c2[k]); Object.assign(c2, was); Store.save('targets', c2); redraw(); }; } }; } },
     logSupplement: { coach: 'food', desc: 'tick a supplement as taken {name, day (default today)}', check(a){
       const s = (g('supps') || []).find(x => nm(x.name) === nm(a.name)) || (g('supps') || []).find(x => nm(x.name).includes(nm(a.name)) && nm(a.name).length > 2); if(!s) return { error: 'entry' };

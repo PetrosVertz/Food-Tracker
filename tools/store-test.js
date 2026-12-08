@@ -439,6 +439,21 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!!dl && dl.day === '2026-12-07' && !!bad && !('day' in bad), 'food coach chat: the "Was that everything?" card keeps its day; a damaged day is dropped');
 }
 
+// Coaches 3.0 B2: profile.age (asked once by the Food Coach) rides in the profile; calcTargets uses it (no age → 25 as before)
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  Store.save('profile', { sex: 'f', height: 168, age: 41 });
+  check(Store.snapshot().profile.age === 41, 'age: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'f', age: 41 } }, { foods: [], profile: { sex: 'f' } }).next.profile.age === 41, 'age: an old backup without it imports and keeps yours');
+  const src = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8').match(/function calcTargets\(bw, goal, sex, hcm\)\{[\s\S]*?\n\}/)[0];
+  const cx = { profile: { sex: 'm', height: 180 }, Math }; vm.createContext(cx); vm.runInContext(src + ';this.f = calcTargets;', cx);
+  const k25 = cx.f(80, 'recomp').gym.k; cx.profile.age = 45; const k45 = cx.f(80, 'recomp').gym.k;
+  check(k25 === 2700 && k45 === 2550, `age: calcTargets uses it (80 kg, 180 cm man, recomp: 25 y → ${k25}, 45 y → ${k45} kcal on gym days)`);
+}
+
 // Coaches 3.0 B1: profile.dayFull (the answers to "Was that everything?") rides in the profile record: in backups, yours win, old backups import
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

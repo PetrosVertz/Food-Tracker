@@ -54,16 +54,26 @@ const AthleteState = (() => {
     return k < (tg && tg.k > 0 ? tg.k * LOW : LOW_NO_TARGET) ? 'low' : 'ok'; }
   const counts = d => { const s = dayStatus(d); return s === 'full' || s === 'ok'; };   // the days averages and maintenance may use
   // the trend weight: a daily moving average (each day 10% of the new weigh-in, gaps filled in a straight line) over the last 90 days.
-  // kg = the trend at the last weigh-in; kgPerWeek = how the trend moved over the last 28 days (at least 7); swing = last weigh-in − trend.
+  // kg = the trend at the last weigh-in; kgPerWeek = the fitted rate over the last 28 days (see below); swing = last weigh-in − trend.
   function trendWeight(w, n){ w = w || {}; const v = d => { const x = w[d]; return num(x && typeof x === 'object' ? x.kg : x); };
     const ds = Object.keys(w).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && v(d) > 30 && ago(d) <= (n || 90) && ago(d) >= 0).sort(); if(!ds.length) return null;
     const pts = []; let tr = v(ds[0]);
     for(let i = 0; i < ds.length; i++){ const a = ds[i], b = ds[i + 1], va = v(a); if(i) tr += .1 * (va - tr); pts.push({ d: a, kg: Math.round(tr * 100) / 100 });
       if(!b) break; const gap = Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY), vb = v(b);
       for(let k = 1; k < gap; k++){ tr += .1 * (va + (vb - va) * k / gap - tr); pts.push({ d: addD(a, k), kg: Math.round(tr * 100) / 100 }); } }
-    const end = pts[pts.length - 1], back28 = pts.filter(p => ago(p.d) - ago(end.d) <= 28), first = back28[0], span = ago(first.d) - ago(end.d);
+    // the rate: a straight line fitted through the weigh-ins of the last 28 days (no lag, one odd weigh-in moves it little); 3+ weigh-ins over 7+ days
+    const end = pts[pts.length - 1], rw = ds.filter(d => ago(d) - ago(end.d) <= 28), span = rw.length ? ago(rw[0]) - ago(end.d) : 0;
+    let rate = null; if(rw.length >= 3 && span >= 7){ const xs = rw.map(d => -ago(d)), ys = rw.map(v), mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+      const den = xs.reduce((a, x) => a + (x - mx) ** 2, 0); if(den > 0) rate = Math.round(xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / den * 7 * 100) / 100; }
     return { kg: r1_(end.kg), raw: v(ds[ds.length - 1]), swing: r1_(v(ds[ds.length - 1]) - end.kg), n: ds.length, pts,
-      kgPerWeek: span >= 7 ? Math.round((end.kg - first.kg) / span * 7 * 100) / 100 : null, weeks: span >= 7 ? Math.round(span / 7) : null }; }
+      kgPerWeek: rate, weeks: rate != null ? Math.round(span / 7) : null }; }
+
+  // ---- Coaches 3.0 B2: real maintenance = the average of the complete days in the last 28 + what the trend weight did meanwhile
+  // (7,700 kcal per kg). Needs 10 complete days and a trend over at least 2 weeks; otherwise unknown (null). Rounded to 50 kcal.
+  function maintenance(){ const ds = []; for(let i = 1; i <= 28; i++){ const d = addD(today(), -i); if(counts(d)) ds.push(d); } if(ds.length < 10) return null;
+    const tw = trendWeight(g('weights'), 35); if(!tw || tw.kgPerWeek == null || tw.weeks < 2) return null;
+    const intake = ds.reduce((a, d) => a + ((g('dayLog') || {})[d] || []).reduce((s, e) => s + (+e.kcal || 0), 0), 0) / ds.length;
+    return { kcal: Math.round((intake - tw.kgPerWeek * 1100) / 50) * 50, intake: Math.round(intake), kgPerWeek: tw.kgPerWeek, days: ds.length, weeks: tw.weeks, kind: 'calculated' }; }
 
   // ---- the slices: deps = Store names that change it; day = rebuilt when the date changes; ttl = ms (time-dependent values) ----
   const SLICES = {
@@ -200,5 +210,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

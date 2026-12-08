@@ -6,6 +6,7 @@
 //   · a stuck lift (4 sessions, no better estimated 1RM) (gym) · many caution days in RECOVERY+'s history → deload? (gym) · an open injury not
 //   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
 // Coaches 3.0 B1: "Was yesterday complete?" (food) comes first when yesterday's log looks half-logged; the answer goes to profile.dayFull.
+// Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
 // Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' } }.
 
 const AthleteCheckins = (() => {
@@ -17,6 +18,7 @@ const AthleteCheckins = (() => {
   const P = () => (typeof profile !== 'undefined' && profile) ? profile : null;
   const rec = () => { const p = P(); if(!p) return null; if(!p.checkins || typeof p.checkins !== 'object') p.checkins = { day: {}, off: {} }; p.checkins.day = p.checkins.day || {}; p.checkins.off = p.checkins.off || {}; return p.checkins; };
   const save = () => { try{ if(typeof saveProfile === 'function') saveProfile(); }catch(e){} };
+  const OFF = { bulk: 250, recomp: 0, cut: -450 };   // Coaches 3.0 B2: the goal's daily average vs real maintenance (as calcTargets)
   const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
   const sday = s => s.date || String(s.start || '').slice(0, 10);
 
@@ -25,6 +27,20 @@ const AthleteCheckins = (() => {
     { key: 'dayfull', coach: 'food', test(){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus || typeof dayLog === 'undefined') return null;
       const y = back(1); if(AthleteState.dayStatus(y) !== 'low') return null; const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
       return { key: 'dayfull:' + y, day: y, text: T_('ciDayLight', { k: typeof fmt === 'function' ? fmt(k) : k }), ask: T_('ciDayAsk') }; } },
+    // Coaches 3.0 B2: the real maintenance says the targets are off for the goal → offer the change (a card to look at, then Apply / Discard);
+    // about every 2 weeks at most, never within 2 weeks of a target change, at most 400 kcal at a time, carbs take the change
+    { key: 'targets', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || !OFF.hasOwnProperty(tg.goal) || !tg.gym || !tg.rest || typeof AthleteState === 'undefined' || !AthleteState.maintenance) return null;
+      // the last real change: the targets' own history (targetsStamp keeps the day before each change; a weigh-in re-saves targets, so the save time does not tell)
+      const last = [...(Array.isArray(tg.hist) ? tg.hist.map(x => x && x.before) : []), tg.goalAt].filter(d => typeof d === 'string').sort().pop(); if(last && last > back(14)) return null;
+      const mt = AthleteState.maintenance(); if(!mt) return null;
+      const gd = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length || 3 : 3;
+      const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal] - avg) / 50) * 50; if(Math.abs(sh) < 150) return null; sh = Math.max(-400, Math.min(400, sh));
+      const nx = x => ({ k: Math.round((+x.k + sh) / 50) * 50, p: +x.p, c: Math.max(0, Math.round((+x.c + sh / 4) / 5) * 5), f: +x.f }), fm = v => typeof fmt === 'function' ? fmt(v) : v;
+      const per = Math.floor(new Date(today() + 'T12:00:00').getTime() / (14 * DAY));
+      return { key: 'targets:' + per, tgt: { gym: nx(tg.gym), rest: nx(tg.rest) }, text: T_(sh > 0 ? 'ciTgtUp' : 'ciTgtDown', { n: mt.days, m: fm(mt.kcal), s: fm(Math.abs(sh)) }), ask: T_('ciTgtAsk') }; } },
+    // Coaches 3.0 B2: the age, once (it makes the calculated targets fit); only after a few logged days, and never again once answered or skipped
+    { key: 'age', coach: 'food', test(){ const p = P(); if(!p || +p.age > 0 || typeof dayLog === 'undefined') return null;
+      return Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length).length >= 5 ? { key: 'age', age: true, text: T_('ciAge'), ask: T_('ciAgeAsk') } : null; } },
     { key: 'protein', coach: 'food', test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
       const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
       const low = ds.filter(d => { const tg = targetFor(d), l = dayLog[d], k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); return tg && k >= tg.k * .6 && p < tg.p * .8; });
@@ -63,7 +79,9 @@ const AthleteCheckins = (() => {
   function markDay(d, full){ const p = P(); if(!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return false;
     const m = p.dayFull && typeof p.dayFull === 'object' && !Array.isArray(p.dayFull) ? p.dayFull : (p.dayFull = {}); m[d] = full ? 1 : 0;
     const ks = Object.keys(m).sort(); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete m[k]); save(); return true; }
+  // Coaches 3.0 B2: the age from the check-in card (13-100), into the profile (in backups)
+  function setAge(n){ const p = P(), a = Math.round(+n); if(!p || !(a >= 13 && a <= 100)) return false; p.age = a; save(); return true; }
   function shown(coach){ const r = rec(); if(!r) return; r.day[coach] = today(); save(); }
-  function dismiss(key){ const r = rec(); if(!r) return; r.off[key] = today(); const ks = Object.keys(r.off); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
-  return { next, shown, dismiss, markDay, rules: () => RULES.map(r => r.key) };
+  function dismiss(key){ const r = rec(); if(!r) return; r.off[key] = today(); const ks = Object.keys(r.off).filter(k => k !== 'age'); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
+  return { next, shown, dismiss, markDay, setAge, rules: () => RULES.map(r => r.key) };
 })();
