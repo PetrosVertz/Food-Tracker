@@ -88,11 +88,15 @@ ok(RankV4Core.seasonOf(Date.UTC(2026, 5, 30, 23, 59, 59)) === '2026-H1' && RankV
   ok(RankV4Core.versionAt(RANK_VERSIONS, Date.UTC(2026, 11, 31, 23, 59)).version === '0.4.0' && RankV4Core.versionAt(RANK_VERSIONS, Date.UTC(2027, 0, 1)).version === '0.5.0',
     'versions: 0.4.0 until 31 Dec 2026, 0.5.0 from 1 Jan 2027 00:00 UTC (never mid-season)');
   ok(E5.TOP === 15 && E.TOP === 14 && RANK05.ladder.length === 16, '0.5.0 has 16 levels (Titan = 15); 0.4.0 keeps 15');
-  // the owner's before / after table (approved 7 Dec 2026), with Gold from the top 25% of regular lifters (his yes to that choice)
+  // the owner's before / after table (approved 7 Dec 2026; bb_curl / bb_row at 80 kg moved up one level with bwSoft, owner 8 Dec 2026), with Gold from the top 25% of regular lifters (his yes to that choice)
   const T = [['incline_bench', 'm', 70, 70, 8, 'Platinum II'], ['bench', 'm', 70, 60, 8, 'Silver I'], ['incline_bench', 'm', 80, 100, 7, 'Diamond I'], ['bench', 'm', 90, 100, 7, 'Platinum I'],
     ['squat', 'm', 80, 100, 5, 'Silver I'], ['deadlift', 'm', 90, 140, 5, 'Platinum III'], ['squat', 'f', 60, 60, 5, 'Silver I'], ['bench', 'f', 60, 40, 8, 'Gold III'],
-    ['bb_curl', 'm', 80, 40, 8, 'Gold I'], ['bb_row', 'm', 80, 70, 8, 'Gold II'], ['lateral_db', 'm', 75, 12, 10, 'Gold I'], ['db_bench', 'm', 80, 30, 8, 'Silver I'], ['pullup', 'm', 75, 0, 12, 'Silver II']];
+    ['bb_curl', 'm', 80, 40, 8, 'Platinum III'], ['bb_row', 'm', 80, 70, 8, 'Gold I'], ['lateral_db', 'm', 75, 12, 10, 'Gold I'], ['db_bench', 'm', 80, 30, 8, 'Silver I'], ['pullup', 'm', 75, 0, 12, 'Silver II']];
   T.forEach(([id, sx, bw, w, r, want]) => { const got = NAMES[r5(id, sx, bw, w, r)]; ok(got === want, `0.5.0: ${bw} kg ${sx === 'm' ? 'man' : 'woman'} ${id} ${w ? w + ' × ' + r : r + ' reps'} → ${got} (approved: ${want})`); });
+  // bwSoft (owner 8 Dec 2026): the same EZ preacher set at 70 vs 90 kg is at most two levels apart (was five); sourced anchors keep the data's body-weight curve
+  { const p70 = r5('ez_preacher', 'm', 70, 35, 7), p90 = r5('ez_preacher', 'm', 90, 35, 7);
+    ok(p70 === 10 && p70 - p90 <= 2 && p90 < p70, `bwSoft: EZ preacher 35 × 7 → 70 kg ${NAMES[p70]}, 90 kg ${NAMES[p90]} (at most two levels apart)`);
+    ok(r5('bench', 'm', 90, 100, 7) === 11 && RANK04.bwSoft === undefined, 'bwSoft: the sourced bench keeps its curve; 0.4.0 (live this season) is unchanged'); }
   // every provisional row is tighter, every sourced anchor unchanged; body-weight tables need more
   const loose = Object.keys(RANK05.load).filter(id => RANK05.load[id][4] !== 'sourced' && !(RANK05.load[id][1] > RANK04.load[id][1]));
   ok(!loose.length && ['bench', 'squat', 'deadlift', 'ohp'].every(a => RANK05.load[a][1] === 1), 'every provisional exercise is tightened; the four sourced anchors move only through the ladder' + (loose.length ? ': ' + loose.join(', ') : ''));

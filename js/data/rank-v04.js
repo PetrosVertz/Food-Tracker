@@ -102,7 +102,8 @@ const RANK05 = (() => {
   Object.entries(D.load).forEach(([id, l]) => { if(l[4] !== 'sourced') l[1] = Math.round(l[1] * (TIGHT.includes(id) ? 1.12 : 1.05) * 1000) / 1000; });
   const more = a => { const b = a.map(v => Math.ceil(v * 1.1)); return [...b, Math.ceil(b[14] * 1.2)]; };
   [D.bw, D.holdBw].forEach(T => Object.values(T).forEach(t => { t.m = more(t.m); t.f = more(t.f); }));
-  return Object.assign(D, { version: '0.5.0', reviewed: '2026-12-07', from: '2027-H1', top: 15, rerank: true, tightened: TIGHT,
+  // 4. (owner 8 Dec 2026) Body weight matters less on provisional exercises: bwSoft.k = 0.5 around refBw (see RankV4Core loadTarget).
+  return Object.assign(D, { version: '0.5.0', reviewed: '2026-12-08', bwSoft: { k: .5 }, from: '2027-H1', top: 15, rerank: true, tightened: TIGHT,
     ladder: [0, 20, 35, 50, 62.5, 75, 87.5, 89.17, 90.83, 92.5, 93.75, 95, 96.25, 97.33, 98.42, 99.5] });
 })();
 // the versions in order; the one in force is the last whose `from` season has started (a version never changes inside a season)
