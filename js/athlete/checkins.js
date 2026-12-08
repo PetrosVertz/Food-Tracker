@@ -37,6 +37,12 @@ const AthleteCheckins = (() => {
       const cnt = {}; for(let i = 1; i <= 28; i++) (dayLog[back(i)] || []).forEach(e => { if(e && e.name && +e.p >= 20){ const k = String(e.name).trim(); (cnt[k] = cnt[k] || { n: 0, p: 0 }).n++; cnt[k].p += +e.p; } });
       const best = Object.entries(cnt).filter(([, v]) => v.n >= 2 && v.p / v.n >= gap * .5).sort((a, b) => b[1].n - a[1].n)[0];
       return { key: 'protgap:' + td, text: T_('ciProtGap', { g: gap }) + (best ? ' ' + T_('ciProtGapF', { f: best[0], g: Math.round(best[1].p / best[1].n) }) : ''), ask: T_('ciProtGapAsk', { g: gap }), chart: { kind: 'protein', days: 7 } }; } },
+    // Coaches 3.0 C5: the shared day plan — from 15:00, a big leg / full-body day tomorrow and few carbs so far → one line about dinner
+    { key: 'carbtmr', coach: 'food', test(){ if(clock().getHours() < 15 || typeof AthleteState === 'undefined' || typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
+      let s = null; try{ s = AthleteState.get('schedule'); }catch(e){} const tm = s && s.tomorrow; if(!tm || tm.type !== 'gym' || (tm.work !== 'legs' && tm.work !== 'full')) return null;
+      const td = today(), l = dayLog[td] || []; if(!l.length) return null; let tg = null; try{ tg = targetFor(td); }catch(e){} if(!tg || !(+tg.c > 0)) return null;
+      if(l.reduce((a, e) => a + (+e.c || 0), 0) >= tg.c * .6) return null;
+      return { key: 'carbtmr:' + td, text: T_(tm.work === 'legs' ? 'ciCarbLegs' : 'ciCarbFull', { n: tm.name ? ` (${tm.name})` : '' }), ask: T_('ciCarbAsk') }; } },
     // Coaches 3.0 B1: yesterday's log is well under its target and nobody said whether it was everything → ask once (Yes / No buttons)
     { key: 'dayfull', coach: 'food', test(){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus || typeof dayLog === 'undefined') return null;
       const y = back(1); if(AthleteState.dayStatus(y) !== 'low') return null; const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
