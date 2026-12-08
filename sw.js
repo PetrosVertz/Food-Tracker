@@ -66,12 +66,12 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'img/rank/large/silver-III.svg', 'img/rank/large/silver-II.svg', 'img/rank/large/silver-I.svg',
   'img/rank/large/gold-III.svg', 'img/rank/large/gold-II.svg', 'img/rank/large/gold-I.svg',
   'img/rank/large/platinum-III.svg', 'img/rank/large/platinum-II.svg', 'img/rank/large/platinum-I.svg',
-  'img/rank/large/diamond-III.svg', 'img/rank/large/diamond-II.svg', 'img/rank/large/diamond-I.svg',
+  'img/rank/large/diamond-III.svg', 'img/rank/large/diamond-II.svg', 'img/rank/large/diamond-I.svg', 'img/rank/large/titan.svg',
   'img/rank/small/bronze-III.svg', 'img/rank/small/bronze-II.svg', 'img/rank/small/bronze-I.svg',
   'img/rank/small/silver-III.svg', 'img/rank/small/silver-II.svg', 'img/rank/small/silver-I.svg',
   'img/rank/small/gold-III.svg', 'img/rank/small/gold-II.svg', 'img/rank/small/gold-I.svg',
   'img/rank/small/platinum-III.svg', 'img/rank/small/platinum-II.svg', 'img/rank/small/platinum-I.svg',
-  'img/rank/small/diamond-III.svg', 'img/rank/small/diamond-II.svg', 'img/rank/small/diamond-I.svg'];
+  'img/rank/small/diamond-III.svg', 'img/rank/small/diamond-II.svg', 'img/rank/small/diamond-I.svg', 'img/rank/small/titan.svg'];
 
 // Update policy (V3 hardening, deliberate): a new version installs and takes over at once (skipWaiting + clients.claim). An open page is
 // NOT reloaded: it keeps the code it already loaded, so a live workout carries on; the new version is used at the next start.
