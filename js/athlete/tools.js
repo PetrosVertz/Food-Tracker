@@ -122,6 +122,11 @@ const AthleteTools = (() => {
     chatSearch: { desc: 'search earlier chats with both coaches {query, from, to}: date, who said it, the words', run(a){
       const C = G('AthleteChats'); if(!C) return 'No chat archive.'; const r = C.search(a && a.query, { from: isDay(a && a.from) ? a.from : null, to: isDay(a && a.to) ? a.to : null, n: 12 });
       return r.length ? r.map(x => `${x.day} ${x.coach === 'gym' ? 'Gym Coach chat' : 'Food Coach chat'} — ${x.who === 'me' ? 'User' : 'Coach'}: "${x.text.replace(/\s+/g, ' ').slice(0, 200)}"`).join('\n') : 'Nothing found in earlier chats.'; } },
+    // Coaches 3.0 C6: the athlete timeline (one dated history read from the records that own it)
+    timeline: { desc: 'the athlete\'s dated history {from, to, kind?: workout|pr|weight|targets|goal|goalWeight|injury|healed|note|flag}: one line per event, newest first (new bests, weight by week, target and goal changes, injuries and healing)', run(a){
+      if(typeof AthleteTimeline === 'undefined') return 'unknown';
+      const L = AthleteTimeline.list({ from: /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') ? a.from : null, to: /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') ? a.to : null, kinds: a.kind ? [String(a.kind)] : null, limit: 150 });
+      return L.length ? L.map(e => `${e.d} ${e.kind}: ${e.text}`).join('\n') : 'Nothing in that range.'; } },
     weeklyDigest: { desc: 'week-by-week summary for the last {n} weeks (default 4): workouts, sets, average kcal / protein on logged days vs target, weight', run(a){
       const n = Math.max(1, Math.min(12, +(a && a.n) || 4)), dl = G('dayLog') || {}, w = G('weights') || {}, tf = G('targetFor'), out = [];
       for(let k = 0; k < n; k++){ const to = back(k * 7), from = back(k * 7 + 6);

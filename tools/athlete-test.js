@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteContext, Persona, Supervisor, CoachThinks };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -781,6 +781,26 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.dayLog[TODAY][0].c = 250; check(!(C.next('food', at(17)) || { key: '' }).key.startsWith('carbtmr'), 'C5: enough carbs already → nothing');
     c.days[TM] = { type: 'rest' }; A.AthleteState._clear(); A.AthleteContext._clear();
     check(/tomorrow is a rest day: no need to load up on carbs tonight/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text) && !(C.next('food', at(17)) || { key: '' }).key.startsWith('carbtmr'), 'C5: tomorrow rest → no carb loading, no dinner line');
+  }
+  // Coaches 3.0 C6: the athlete timeline — one dated history read from the records that own them (nothing saved)
+  {
+    const A = boot(), { c } = A, TL = A.AthleteTimeline, D = i => addDays(TODAY, -i);
+    c.exName = id => ({ bench: 'Bench press' })[id] || id;
+    c.sessions.push(session('a', D(40)), session('b', D(10), { prs: [{ exId: 'bench', kind: 'w', w: 100, r: 5 }] }));
+    c.weights[D(40)] = 84; c.weights[D(38)] = 83.6; c.weights[D(10)] = 82; c.targets = { ...c.targets, goal: 'cut', hist: [{ before: D(30), goal: 'bulk', gym: { k: 3000, p: 180 }, rest: { k: 2700, p: 170 } }] };
+    c.profile.goalWeight = { kg: 78, at: D(29) };
+    A.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'knee', text: 'Sore left knee' }, { kind: 'profile', topic: 'food', key: 'veg', text: 'Vegetarian since November' }], 'gym', {});
+    A.AthleteMemory.all().filter(x => x.kind === 'injury').forEach(x => { x.open = false; x.closedAt = Date.now() - 864e5; });
+    const L = TL.list();
+    check(L[0].d >= L[L.length - 1].d && L.every((e, i) => !i || L[i - 1].d >= e.d), 'C6: one list, newest first');
+    const has = (k, re) => L.some(e => e.kind === k && re.test(e.text));
+    check(has('workout', /^Push, 2 sets, 55 min$/) && has('pr', /new best: Bench press 100 kg × 5/) && has('goal', /goal changed: bulk → cut/) && has('targets', /gym day 3000 → 2800 kcal/), 'C6: workouts, new bests, goal and target changes');
+    check(L.filter(e => e.kind === 'weight').length === 2 && has('weight', /weight 83.6 kg/) && has('goalWeight', /78 kg/) && has('injury', /Sore left knee/) && has('healed', /healed: Sore left knee/) && has('note', /Vegetarian/), 'C6: weight (last of each week), goal weight, injury said and healed, lasting facts');
+    check(TL.list({ kinds: ['pr'] }).length === 1 && TL.list({ from: D(5) }).every(e => e.d >= D(5)), 'C6: filter by kind and date');
+    const sm = TL.summary(6); check(sm.length >= 2 && /^\d{4}-\d{2}: /.test(sm[0]) && sm.some(l => /1 new best \(Bench press 100 kg × 5\)/.test(l)), `C6: a month-by-month summary (${sm[0]})`);
+    check(/Timeline \(their dated history[^\n]*Bench press 100 kg × 5/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'C6: the coaches see the timeline (context part)');
+    const tr = await A.AthleteTools.runAll([{ tool: 'timeline', args: { kind: 'healed' } }], {}); check(tr[0] && /healed: Sore left knee/.test(tr[0].text) && !/Bench/.test(tr[0].text), 'C6: … and can look up any part of it (tool)');
+    c.sessions.push(session('c', TODAY, { prs: [{ exId: 'bench', kind: 'w', w: 105, r: 3 }] })); check(TL.list({ kinds: ['pr'] }).length === 2, 'C6: a new workout shows at once (no stale cache)');
   }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
