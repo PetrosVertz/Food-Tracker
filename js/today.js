@@ -1116,6 +1116,10 @@ function logQTrim(){
 // Everything that can be answered on the phone is: thanks, totals, small corrections, a message you added before, foods you have.
 const LOGQ_AI = { deadlineMs: 12000, timeoutMs: 9000, maxModels: 3 };   // after that: the offline answer, never minutes of dots
 let logQCalls = 0;
+// Coaches 3.0 A2: does the message itself name the foods a remembered message had? (so "yes" / "same" / "that one" never reuse one)
+const logQOwnWords = (txt, mem) => { const s = ' ' + norm(txt) + ' '; return mem.some(p => { const w = norm(p.text || p.name || ''); return w.length > 2 && s.includes(w); }); };
+// Coaches 3.0 A2: a short message that only names something ("a burger", "pizza from Domino's"), not a question or a reply to the chat
+const logQJustNames = txt => { const s = String(txt || '').trim(); return !!s && !/[?;;]\s*$/.test(s) && s.split(/\s+/).length <= 8 && !/^(?:and|also|but|no|yes|yeah|ok|the|that|this|it|same|και|αλλα|οχι|ναι|το|αυτο|ιδιο)(?![\p{L}\p{N}])/iu.test(norm(s)); };
 // Coaches 3.0 A1: an answer the coach could not make → "I didn't catch that, can you repeat?" + Repeat (coach.js › miss)
 const logQMiss = (ch, err) => ch.miss ? ch.miss(err) : ch.say(err ? AI.friendly(err) : t('coachMiss'));
 const logQCh = ch => ({ ...ch, ask: (p, img, o) => { logQCalls++; return ch.ask(p, img, { ...LOGQ_AI, ...(o || {}) }); } });
@@ -1126,22 +1130,31 @@ async function logQSend(txt, ch){
 }
 async function logQAnswer(txt, ch, how){
   const prev = logQPrev && FC[logQPrev.id] && !logQPrev.meal ? logQPrev : null;
-  // 1. answered on the phone: thanks, hello, "how much protein was that?", "how much protein today?"
+  // Coaches 3.0 A2 (owner, 2026-12-08: "they don't understand context"): when the AI can answer, it reads the message together with the whole
+  // chat and the list on screen. The phone readers below answer on their own only when the AI can't (offline, no key, limit), or as a fast
+  // path for a message that cannot mean anything else (it names exactly one food on the list, or the list has one food). Anything less sure,
+  // and every follow-up ("that one", "no, the other", "make that two"), goes to the AI.
+  let ai = await logQAIOk(), err = null, parts = null, reply = '', fixAI = null;
+  // 1. answered on the phone: thanks, hello, "how much protein was that?", "how much protein today?" (exact numbers from your own log)
   const q = FoodCoach.quick(txt);
   if(q && (q.kind !== 'last' || (prev && prev.items.length))){ how.path = 'local'; ch.say(logQQuick(q, prev)); return; }
   // 2. a small change to the list on screen: "make it 200g", "add another toast", "remove the bar", "I meant cooked"
-  if(prev && prev.items.length){ const cmd = FoodCoach.correction(txt, logQRows(prev)); if(cmd && logQApplyCmd(prev, cmd, ch)){ how.path = 'local'; return; } }
-  // 2b. Patch 39: a clear change to a food already logged ("I had half the rice", "delete the coffee"): done now with Undo, or one question (no AI)
-  if(logEditTry(txt, ch)){ how.path = 'local'; return; }
+  if(prev && prev.items.length){ const rows = logQRows(prev), cmd = FoodCoach.correction(txt, rows);
+    if(cmd && (!ai || rows.length === 1 || FoodCoach.pick(txt, rows).length === 1) && logQApplyCmd(prev, cmd, ch)){ how.path = 'local'; return; }
+    if(cmd && ai) fixAI = prev; }   // it reads like a change to the list but could mean more than one food: the AI corrects the list
+  // 2b. Patch 39: a clear change to a food already logged ("I had half the rice", "delete the coffee"): a Discard / Apply card (no AI).
+  // With the AI there, only when the message names a food that is in the log; otherwise ("delete it", "the pizza" when none is logged)
+  // the AI reads it with the chat.
+  if(logEditTry(txt, ch, !!ai)){ how.path = 'local'; return; }
   const mk = 'm:' + norm(txt);
   // 3. (removed) the same message again is answered again, like in a normal conversation: the AI may say it had it before, and the card comes back
   // Patch 39: a change that names a food already logged (and nothing on the list on screen) is about the log, not a correction of that list
   const logged = FoodCoach.edity(txt) && (dayLog[curDay] || []).length && FoodCoach.pick(txt, dayLog[curDay]).length && !(prev && FoodCoach.pick(txt, logQRows(prev)).length);
-  const fix = prev && prev.items.length && logQIsFix(txt) && !logged ? prev : null;
-  // 4. a message you added before: the same foods and amounts, no AI
+  const fix = fixAI || (prev && prev.items.length && logQIsFix(txt) && !logged ? prev : null);
+  // 4. a message you added before: the same foods and amounts, no AI. Coaches 3.0 A2: with the AI there, only when the message itself names
+  // those foods ("2 eggs and toast" again), never for a short reply that only means something after the chat ("yes", "same", "that one")
   const mem = !fix && Array.isArray(logPhr[mk]) ? logPhr[mk] : null;
-  if(mem && mem.length){ how.path = 'memory'; logQShow(txt, ch, mem.map(p => ({ ...p, src: p.ref ? 'mem' : p.src })), t('logQGot')); return; }
-  let ai = await logQAIOk(), err = null, parts = null, reply = '';
+  if(mem && mem.length && (!ai || logQOwnWords(txt, mem))){ how.path = 'memory'; logQShow(txt, ch, mem.map(p => ({ ...p, src: p.ref ? 'mem' : p.src })), t('logQGot')); return; }
   // Patch 39: it sounds like a change to the logged foods but the phone could not read it: the AI gets the numbered list and may answer "edit"
   const edDay = curDay, ed = !fix && FoodCoach.edity(txt) && (dayLog[edDay] || []).length ? (dayLog[edDay] || []).slice() : null;
   if(ed && !ai){ how.path = 'local'; ch.say(t('fceOff')); return; }   // never offered as a new food to add
@@ -1153,7 +1166,8 @@ async function logQAnswer(txt, ch, how){
   // 5. a known dish: one AI call, one meal card (js/meal.js); a dish you added before needs none.
   // The request budget is one per message: a dish answer that could not be used ({ spent }) or failed ({ err }) goes to the offline reading, never to a second request.
   // 4c. a takeaway dish with no details (burger, pizza, crepe): one small card to tick what was in it; no AI (js/meal.js › askShow)
-  if(!fix){ const det = mealDetect(txt), ask = askMatch(txt, det); if(ask){ how.path = 'local'; await askShow(txt, ch, ask, det); return; } }
+  // Coaches 3.0 A2: with the AI there, only for a short message that just names the dish (not a question about it, not a follow-up)
+  if(!fix && (!ai || logQJustNames(txt))){ const det = mealDetect(txt), ask = askMatch(txt, det); if(ask){ how.path = 'local'; await askShow(txt, ch, ask, det); return; } }
   if(!fix){ const det = mealDetect(txt); if(det.dish){ const r = await mealSend(txt, ch, det, ai); if(r === true) return; if(r && (r.err || r.spent)){ if(r.err) err = r.err; ai = false; } } }
   // 6. the one AI call: what the message is, the reply, and the foods with an estimate each
   if(ai){
@@ -1166,7 +1180,7 @@ async function logQAnswer(txt, ch, how){
       if(parts && r.complex === true && !fix){ const mi = mealFromItems(parts, r); if(mi && mealShow(txt, ch, mealDetect(txt), mi)) return; }
     }catch(e){ if(e.cancelled) throw e; err = e; }
   }
-  if(ed && err){ how.path = 'offline'; logQMiss(ch, err); return; }   // Coaches 3.0 A1: Repeat may get it next time
+  if(ed && err){ how.path = 'offline'; if(!logEditTry(txt, ch)) logQMiss(ch, err); return; }   // A2: the AI failed → the phone's reading after all; A1: else Repeat
   // 7. no AI (no key, offline, quota used up, or it failed): the app reads the message itself and matches what it can
   let note = reply || t('logQGot');
   if(!parts){
@@ -1257,12 +1271,14 @@ function logEditGo(ch, day, list, key, lead){
     apply(){ const r = logEdit(day, list); return r ? r.undo : null; } })]);
 }
 // FoodCoach.edit's reading → which entry, which change. true = handled here (done, asked or refused); false = not a change to a logged food
-function logEditTry(txt, ch){
+// sure (Coaches 3.0 A2, the AI can answer): only when the message names a food that is in the log; otherwise false (the AI reads it with the chat)
+function logEditTry(txt, ch, sure){
   const cmd = FoodCoach.edit(txt); if(!cmd) return false;
   const day = cmd.yday ? addDays(todayKey(), -1) : curDay, l = dayLog[day] || [];
   let hit = FoodCoach.pick(cmd.what, l.map(e => ({ name: e.name }))).map(i => l[i]);
+  if(sure && !hit.length) return false;
   if(!hit.length){ if(cmd.op === 'scale') return false; ch.say(t('fceNone', { n: cmd.what, d: logEditDayName(day) })); return true; }   // "half the pizza" with no pizza logged = a new food
-  if(cmd.nth != null && hit.length > 1){ const s2 = hit.slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')) || l.indexOf(a) - l.indexOf(b)); hit = [cmd.nth < 0 ? s2[s2.length - 1] : s2[cmd.nth - 1]].filter(Boolean); if(!hit.length){ ch.say(t('fceNone', { n: cmd.what, d: logEditDayName(day) })); return true; } }
+  if(cmd.nth != null && hit.length > 1){ const s2 = hit.slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')) || l.indexOf(a) - l.indexOf(b)); hit = [cmd.nth < 0 ? s2[s2.length - 1] : s2[cmd.nth - 1]].filter(Boolean); if(!hit.length){ if(sure) return false; ch.say(t('fceNone', { n: cmd.what, d: logEditDayName(day) })); return true; } }
   const key = `${day}|${norm(txt)}`;
   const specOf = e => { if(cmd.op === 'delete') return { e, op: 'delete' }; if(cmd.op === 'scale') return { e, op: 'scale', x: cmd.x };
     if(cmd.unit == null && cmd.qty < 20) return { ask: t('fceQty') };   // "change the eggs to 2": 2 what? asked, never guessed

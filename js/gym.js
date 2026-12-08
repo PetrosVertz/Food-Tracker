@@ -2366,9 +2366,19 @@ function injFor(exId){ const ex = exById(exId); if(!ex || isCardio(exId)) return
   return hits.sort((a, b) => (b.level === 'red') - (a.level === 'red'))[0] || null; }
 
 async function gymCoachSend(text, ch, img){
-  if(active && !img && text && typeof GymIntel !== 'undefined'){ const c = GymIntel.command(text, active); if(c){ gcCommand(c, ch, text); return; } }   // Patch 39: a clear instruction, read on the phone
+  // Patch 39: a clear instruction, read on the phone (always a Discard / Apply card). Coaches 3.0 A2 (owner, 2026-12-08): when the AI can
+  // answer, the phone acts alone only when it knows which exercise is meant (a change, or a clear "that number is not possible"); when it
+  // would have to ask "which exercise?" or could not find one, the AI reads the message with the whole chat (so "the same for the next one"
+  // or "no, the other" work). If the AI then fails, the phone's reading is used after all.
+  const cmd = active && !img && text && typeof GymIntel !== 'undefined' ? GymIntel.command(text, active) : null, ai = gcAIOk();
+  if(cmd && (!ai || !(cmd.ask || cmd.error === 'none' || cmd.error === 'unknown'))){ gcCommand(cmd, ch, text); return; }
   if(!img && text && injStart(text, ch)) return;   // a muscle problem: the coach checks it (owner, 2026-11-30); a clear instruction above still goes first
-  ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook')); gcShow(await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'), ch, text); }
+  ch.status(t(img ? 'coachStPhoto' : active ? 'aiThinking' : 'gcStLook'));
+  let r; try{ r = await gcAsk(ch, gcPrompt(ch, img, text), img, text, active ? 'live' : 'plan'); }
+  catch(e){ if(cmd && !(e && e.cancelled)){ gcCommand(cmd, ch, text); return; } throw e; }
+  gcShow(r, ch, text); }
+// Coaches 3.0 A2: can the AI answer right now? (a key, online, today's limit not reached) — no request is made to find out
+function gcAIOk(){ try{ return AI.hasKey() && !(typeof navigator !== 'undefined' && navigator.onLine === false) && !(typeof AIUsage !== 'undefined' && AIUsage.cap && AIUsage.cap() > 0 && AIUsage.usedToday() >= AIUsage.cap()); }catch(e){ return false; } }
 // Gym Coach intelligence: the one AI request for this message. If it fails (offline, no key, every model busy), a question the app can answer
 // from your own log (next weight, what's next) still gets a plain answer; otherwise the usual "couldn't answer" line.
 async function gcAsk(ch, prompt, img, text, mode){

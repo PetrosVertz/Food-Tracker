@@ -114,8 +114,12 @@ function answer(prompt) {
   await undo(r.card.cid);
   // 7. invalid unit / unclear amount / absurd amount / not logged: said, nothing changes
   const L1 = JSON.stringify(await log());
-  for (const [m, re] of [['change the last coffee to 100g', /logged in ml/], ['change the chicken to 2', /in grams/], ['change the chicken to 9000g', /does not look right/], ['delete the pizza', /cannot find pizza/]]) {
+  for (const [m, re] of [['change the last coffee to 100g', /logged in ml/], ['change the chicken to 2', /in grams/], ['change the chicken to 9000g', /does not look right/]]) {
     r = await send(m); chk(JSON.stringify(await log()) === L1 && re.test(r.text) && r.calls === 0, `invalid "${m}": says why, nothing changed`); }
+  // Coaches 3.0 A2: a food that is not in the log ("the pizza") may mean something from the chat: with the AI there, the AI reads it
+  r = await send('delete the pizza'); chk(JSON.stringify(await log()) === L1 && r.calls >= 1 && !/cannot find pizza/.test(r.text), 'A2: "delete the pizza" with no pizza logged goes to the AI (with the chat); nothing changed');
+  AI.mode = 'down'; r = await send('delete the pizza'); AI.mode = 'ok';
+  chk(JSON.stringify(await log()) === L1 && /cannot find pizza/.test(r.text), 'A2: the AI fails → the phone\'s reading after all: "cannot find pizza", nothing changed');
   // 8. a set amount
   r = await send('the chicken was 150g, not 210'); r = await apply(r); L = await log();
   chk(L.find(e => e.id === 'e4').amt === 150 && L.find(e => e.id === 'e4').kcal === 248 && r.card.undo, '"the chicken was 150g, not 210": 150 g, macros scaled');

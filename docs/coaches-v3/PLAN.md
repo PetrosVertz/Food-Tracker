@@ -21,7 +21,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       shows "I didn't catch that, can you repeat?" with a **Repeat** button that resends the same question (with any photo). EN + GR.
       Repeat already exists (`coach.js` › `retry()`); this step changes the words, makes it cover every failure path, and logs the
       real reason for the Beta profiler.
-- [ ] **A2 · AI first, word-rules as backup.** When the AI is available, the message goes to the AI with the whole conversation;
+- [x] **A2 · AI first, word-rules as backup.** When the AI is available, the message goes to the AI with the whole conversation;
       the phone rules run only offline / without a key, or as a fast path for exact, unambiguous cases (a number change on the list on
       screen). The phone reader may still pre-read numbers and foods and hand them to the AI as hints, never decide alone.
 - [ ] **A3 · Forgiving answers.** If the model's answer is not in the exact form, salvage what is usable (the text reply at least)
@@ -46,6 +46,9 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       is left today", "what weight next set") are never reused as text: only their shape is, with the numbers filled in fresh from the
       app. Allergies / avoided foods are re-checked on every reused answer; an answer you Repeat, correct or dislike is dropped. It is a
       smart memory, not a real AI on the phone (an on-device model means a 1–2 GB download and is slow on phones; revisit later).
+      **Owner, message 7: a smart memory, not a "dumb AI" — and not only for chat answers.** The same memory serves Athlete OS for
+      every part of the app, mostly the user profile: what the coaches learned about the user (B2–B5), RECOVERY+ readings, past
+      answers — one shared, dated store that Athlete OS hands to each part that needs it (built on `AthleteMemory`, no second owner).
       Builds on what exists: keyword-answer cache (`kw:`), remembered foods (`logPhr`), `GymIntel.offline`. Comes after A1–A7 so it
       learns from good answers, not robotic ones.
 - [ ] **A9 · More pictures in the answers** (owner, message 6). Both coaches may use more of the app's own visual pieces when they make
@@ -85,6 +88,16 @@ or an error. The AI answer is also forced into a strict form; when the model wri
   Repeat cannot fix them: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
   provider refused, offline. Tests: coach-chat-e2e (+1), coach-actions-e2e (offline case updated). `check.js --boot --strict`: all pass
   except foodqty-e2e "320" once (known flaky, TRACKER coaches-v2 notes; passes 2/2 alone).
+
+- A2 done (2026-12-08). With the AI there, these now go to the AI together with the whole chat instead of a phone rule:
+  Food Coach — a change to a logged food that names no food in the log ("delete it", "the pizza" when none is logged); a remembered
+  message reused only when the message itself names its foods (never "yes", "same", "that one"); the takeaway tick card only for a
+  short message that just names the dish (not a question or a reply); a correction to the list on screen that could mean more than
+  one food. Gym Coach (live) — "which exercise?" and "couldn't find that exercise" are left to the AI. Kept on the phone (exact, no
+  token cost): "how much protein today / was that", thanks / hello, a change that names a food or exercise (still a Discard / Apply
+  card, its "which one?" buttons and "that number is not possible" answers). When the AI then fails, the phone's reading is used after
+  all (Food Coach edits, Gym Coach instructions); otherwise A1's Repeat. Tests: gym-coach-test (+4), coach-actions-e2e (+2, 1 updated),
+  food-coach-e2e (+1).
 
 ## Reminders
 - Blender form videos: when delivered, they must also show in the Gym Coach's "Which exercise do you mean?" cards (A7) — listed in

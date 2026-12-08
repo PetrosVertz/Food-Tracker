@@ -19,3 +19,6 @@ Owner's own words, verbatim (voice-typed). Immutable: never edit; add new owner 
 
 ## 2026-12-08 · message 6
 > Also, can you give the API in both coaches more freedom to use graphs and UI elements and anything that can make understanding for the user easier?
+
+## 2026-12-08 · message 7
+> Okay, then we will not make a dumb AI. We will have a smart memory for past answers. Perfect. I like this idea. And this can also apply into the profile of the user, Athlete OS, Recovery Plus, everywhere basically. So mostly the user profile actually, but yeah, you get my drift. It can be used by Athlete OS for different parts of the app. Continue to the next step and keep in mind what I told you just now.

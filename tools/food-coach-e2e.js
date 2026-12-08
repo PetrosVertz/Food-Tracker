@@ -138,6 +138,12 @@ function answer(prompt){
   AI.mode = 'down'; r = await send('protein toast and a coffee'); L = await last(); AI.mode = 'ok';
   if (!L.rows.some(x => /toast/i.test(x.name) && x.src === 'mem')) fail('remembered food: "protein toast" should come from what you added before: ' + JSON.stringify(L.rows)); else ok('remembered food inside a new message, even with the AI down');
 
+  // Coaches 3.0 A2: a short reply that only means something after the chat ("yes") never reuses a remembered list, even if one was saved under it
+  await page.evaluate(() => { logPhr['m:' + norm('yes')] = logPhr['m:' + norm('Had 250g chicken breast in tomato sauce, a white chocolate Snickers protein bar with 20g protein, and one protein toast.')]; });
+  r = await send('yes');
+  if (!r.calls) fail('A2: "yes" was answered from a remembered list without reading the chat'); else ok('A2: "yes" goes to the AI with the chat (no remembered list reused)');
+  await page.evaluate(() => { delete logPhr['m:' + norm('yes')]; });
+
   // 5. log + question in one message: reply answers, card offered, nothing saved
   const n0 = await page.evaluate(() => (dayLog[curDay] || []).length);
   r = await send('I ate chicken and rice after the gym. Was that a good meal?'); rec('ai', r.ms);
