@@ -1612,6 +1612,13 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   chForm: ['Form: {n}', 'Τεχνική: {n}'], chAttach: ['{a} · {n}', '{a} · {n}'], chAttFits: ['Also fits: {x}', 'Ταιριάζει επίσης: {x}'],
   chMacroPie: ['Macro Split Today', 'Κατανομή Μακροθρεπτικών Σήμερα'], chMacroPieN: ['Macro Split, Last {n} Days (Daily Average)', 'Κατανομή Μακροθρεπτικών, {n} Τελευταίες Μέρες (Μέσος Όρος)'],
   chFoodPie: ['Calories by Food Today', 'Θερμίδες ανά Τρόφιμο Σήμερα'], chFoodPieN: ['Calories by Food, Last {n} Days', 'Θερμίδες ανά Τρόφιμο, {n} Τελευταίες Μέρες'], chOther: ['Other', 'Άλλα'],
+  // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
+  chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
+  chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],
+  chLoggedDays: ['Daily averages over the days you logged food ({a} and {b} days).', 'Μέσοι όροι στις μέρες που κατέγραψες φαγητό ({a} και {b} μέρες).'],
+  chGoals: ['Your Targets So Far', 'Οι Στόχοι σου Μέχρι Τώρα'], chKcal1: ['Calories', 'Θερμίδες'], chHistory: ['Recent Sessions: {n}', 'Πρόσφατες Προπονήσεις: {n}'],
+  chDate: ['Date', 'Ημερομηνία'], chBest: ['Best Set', 'Καλύτερο Σετ'], chE1: ['Est. 1RM', 'Εκτ. 1RM'], chExercises: ['Exercises Side by Side', 'Ασκήσεις Δίπλα Δίπλα'], chSteps: ['Step by Step', 'Βήμα Βήμα'],
+  chSetsBand: ['The shaded band is a common weekly range for growth: about {a}–{b} hard sets per muscle group.', 'Η σκιασμένη ζώνη είναι ένα συνηθισμένο εβδομαδιαίο εύρος για ανάπτυξη: περίπου {a}–{b} σκληρά σετ ανά μυϊκή ομάδα.'],
   gcmTitle: ['Which Exercise Do You Mean?', 'Ποια Άσκηση Εννοείς;'], gcmFew: ['Is It One of These?', 'Μήπως Είναι Μία από Αυτές;'],
   coachExInfo: ['Exercise Info', 'Πληροφορίες Άσκησης'], coachWatchForm: ['Watch Form', 'Δες την Τεχνική'],
   gcMachAdd: ['Add To My Exercises', 'Προσθήκη Στις Ασκήσεις Μου'], gcMachSaved: ['“{n}” is in your exercises', 'Το «{n}» μπήκε στις ασκήσεις σου'], gcMachNew: ['New Exercise For This Machine', 'Νέα Άσκηση Για Αυτό Το Μηχάνημα'],

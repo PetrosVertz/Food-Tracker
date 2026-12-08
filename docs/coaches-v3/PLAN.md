@@ -51,7 +51,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       answers — one shared, dated store that Athlete OS hands to each part that needs it (built on `AthleteMemory`, no second owner).
       Builds on what exists: keyword-answer cache (`kw:`), remembered foods (`logPhr`), `GymIntel.offline`. Comes after A1–A7 so it
       learns from good answers, not robotic ones.
-- [ ] **A9 · More pictures in the answers** (owner, message 6). Both coaches may use more of the app's own visual pieces when they make
+- [x] **A9 · More pictures in the answers** (owner, message 6). Both coaches may use more of the app's own visual pieces when they make
       an answer easier: more chart kinds (compare two lifts / two weeks, goal progress bars, a timeline of weight with targets, macros
       today vs target, sets per muscle vs a good range), small tables, step-by-step cards (form cues, a meal plan day), exercise
       comparison cards (with A7), tappable answer buttons for a question the coach asks, and a body figure with muscles highlighted. Same
@@ -177,6 +177,15 @@ answer what was asked.
   past answer and gets a fresh one; Reset What AI Knows clears it. Built inside `AthleteMemory` (the one memory owner; the profile,
   timeline and learned facts of Parts B–D go there too, per owner message 7). Not in backups (rebuilt by use). Tests: athlete-test
   (+11), coach-chat-e2e (+4, real browser incl. offline).
+
+- A9 done (2026-12-08). New pieces the coaches can add to an answer (up to three per answer, between paragraphs with [[chart]]):
+  two lifts compared on one chart (with each one's change), this week next to last week as a small table, progress bars toward
+  today's calorie / protein targets and the week's planned workouts, an exercise's recent sessions as a table, two or three
+  exercises side by side (picture, main muscle, Watch Form), the coach's own numbered steps (form cues, a day's meals), and a faint
+  10-20 "good range" band on the weekly sets chart. Tappable answer buttons: when the coach asks a question with clear choices it may
+  add 2-4 answers; a tap sends it as your reply and the buttons go. All numbers come from the app's records (the AI only picks the
+  piece). Not built: a weight timeline with a goal weight, because the app has no goal weight yet (the weight chart stays as it is);
+  the body figure with muscles highlighted already existed (`body`, `muscles`). Tests: coach-charts-e2e (+5, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

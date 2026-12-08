@@ -94,7 +94,7 @@ const Coach = (() => {
   function older(c){ const ms = c.msgs.filter(m => !m.work), old = ms.slice(0, Math.max(0, ms.length - KEEP)).filter(m => m.who === 'me' && m.text).slice(-6);
     return old.length ? `(Earlier in this chat the user said: ${old.map(m => '"' + m.text.replace(/\s+/g, ' ').slice(0, 70) + '"').join('; ')})\n` : ''; }
   // the coach's own persistence (cfg.persist), never for a chat that is still answering
-  function keepMsgs(id){ const c = CH[id]; if(!c) return; const ms = c.msgs.filter(m => !m.work && !m.note && !m.err);
+  function keepMsgs(id){ const c = CH[id]; if(!c) return; const ms = c.msgs.filter(m => !m.work && !m.note && !m.err && !m.opts);
     if(typeof AthleteChats !== 'undefined') try{ AthleteChats.archive(c.id, ms); }catch(e){ console.warn('chat archive', e); }   // Coaches 2.0: the full chat, kept in the large store
     const p = cfg(id).persist; if(!p) return; try{ p.save(id, ms); }catch(e){ console.warn('coach persist', e); } }
   // Coaches 2.0: a fresh chat each day (2-hour grace after midnight, AthleteChats). The old chat is already in the archive; the coaches can still read it.
@@ -103,7 +103,7 @@ const Coach = (() => {
   function hist(c){
     // keyword questions and their general answers are not the conversation. Coaches 3.0 A4: this comment used to sit in the middle of the
     // line and hid the .map() below, so cards were never in the chat the coach read and long messages were never shortened
-    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP).map(m => ({ who: m.who, at: m.at, text: (m.text || cardWords(m.cards) || (m.img ? '[photo]' : '')).slice(0, m.text ? CUT : CUT * 2) }));
+    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP).map(m => ({ who: m.who, at: m.at, text: (m.text || cardWords(m.cards) || (m.opts ? '[answer buttons] ' + m.opts.join(' / ') : '') || (m.img ? '[photo]' : '')).slice(0, m.text ? CUT : CUT * 2) }));
   }
   // Coaches 3.0 A4: a card in the chat, in words — its title, line, what the feature says is on it (ctx: e.g. a numbered food list) and
   // what happened to it (Applied / Discarded / Undone …), so "that one", "the second one", "no, the other" resolve against it
@@ -206,6 +206,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
     if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
     const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
+    if(m.opts) return m.gone || ro ? '' : `<div class="cmsg bot copts"><div class="ccacts">${m.opts.map(o => `<button type="button" class="cschip" data-cst="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;   // Coaches 3.0 A9
     if(m.cards){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot${m.pop ? ' cpop' : ''}"${byA} data-pk="${m.pk}">${head}<div class="ccards">`+ `${m.cards.map(cardHtml).join('')}</div></div>`; }
     if(m.note){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot cnote${m.pop ? ' cpop' : ''}" data-pk="${m.pk}"><div class="ctext"><small>${svgIcon('check', 12, 2.4)} ${esc(m.text)}</small></div></div>`; }   // Coaches 2.0: "Remembered: …"
     if(!m.mk) m.mk = uid();
@@ -278,6 +279,7 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!again){ ta.value = ''; c.draft = ''; c.img = null; preview(); }
     if(dayReset(id)){ c.msgs = []; head(); }   // the first message of a new day starts a fresh chat (the old one is in the archive)
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
+    c.msgs.forEach(m => { if(m.opts) m.gone = true; });   // Coaches 3.0 A9: the last answer buttons go once you write (kept for the coach as words)
     c.msgs.push({ who: 'me', text, img, at, mid }); const i0 = c.msgs.length; c.q = { text, img, mid };   // what Repeat sends again
     // offline: a friendly line with Retry, no AI call
     if(typeof navigator !== 'undefined' && navigator.onLine === false){ const h = !img && memHit(id, text);   // A8: offline, a past answer to the same question
@@ -311,6 +313,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       place(c, i0);   // charts the reply marked with [[chart]] go between its paragraphs
+      if(ok && done && done.options && done.options.length >= 2) c.msgs.push({ who: 'bot', opts: done.options, hold: true });   // Coaches 3.0 A9: tappable answers to the coach's question, last
       if(cur === id){ draw(); reveal(c); } else { c.msgs.forEach(x => { delete x.hold; }); const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
   }
 
