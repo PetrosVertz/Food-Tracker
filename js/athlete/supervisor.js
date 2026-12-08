@@ -171,7 +171,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       && !(Array.isArray(r.meals) && r.meals.length) && !(Array.isArray(r.actions) && r.actions.length) && !r.chart && !r.charts && !r.options && !r.handoff && (!r.intent || r.intent === 'answer' || r.intent === 'chat')) cur.reuse = r.reply.trim();
     const h = r.handoff === 'gym' ? 'gym' : r.handoff === 'food' ? 'chef' : null;
     if(h && !cur.from && spec(h) && spec(h).topic !== spec(id).topic) cur.handoff = h;
-    if(Array.isArray(r.actions) && r.actions.length) cur.actions.push({ sp: id, list: r.actions.slice(0, 4) });
+    if(Array.isArray(r.actions) && r.actions.length) cur.actions.push({ sp: id, list: r.actions.slice(0, 4), tools: [...cur.tools] });   // tools: the "Why?" fold (C4)
     [].concat(r.chart && typeof r.chart === 'object' ? r.chart : [], Array.isArray(r.charts) ? r.charts : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 3)   // "chart" or "charts" (3 at most, Coaches 3.0 A9)
       .forEach(x => cur.charts.push({ sp: id, spec: { kind: String(x.kind || '').slice(0, 20), days: +x.days || null, exercise: x.exercise ? String(x.exercise).slice(0, 60) : null, muscle: x.muscle ? String(x.muscle).slice(0, 60) : null, attachment: x.attachment ? String(x.attachment).slice(0, 20).toLowerCase() : null,
         exercise2: x.exercise2 ? String(x.exercise2).slice(0, 60) : null, list: Array.isArray(x.list) ? x.list.slice(0, 3).map(v => String(v).slice(0, 60)).join('|') : x.list ? String(x.list).slice(0, 190) : null,   // Coaches 3.0 A9

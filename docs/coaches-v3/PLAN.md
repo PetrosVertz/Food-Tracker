@@ -90,7 +90,7 @@ answer what was asked.
 - [x] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
       protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
 - [x] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
-- [ ] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
+- [x] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
 - [ ] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
 - [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
       progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
@@ -270,6 +270,13 @@ answer what was asked.
   point out that they sound tired, and add "mood": "low". That leaves a 1-day note (key mood:low, visible and deletable in What You
   Told the Coaches, never shown in the chat) which `AthleteState.stress()` reads as a background signal next to the watch (B8): both
   coaches go gentler for the day. Never a follow-up topic. Tests: athlete-test (+6).
+
+- C4 done (2026-12-08). Every proposed card (from a chat or a check-in) has a small "Why?" fold under the coach's one line. It lists
+  the records the advice rests on, read by plain code from the app's own data, never numbers from the AI: the diary entry for a food
+  change; current targets, 14-day intake, latest weigh-in and 4-week change, workouts in 4 weeks for new targets; the current plan
+  for a plan change; "what you said in this chat" for a style, soreness, goal weight or allergy; plus one line naming what the coach
+  looked up for that answer (`AthleteActions.basis()`). It stays open while the card redraws. Nothing is saved.
+  Tests: athlete-test (+6), soreness-e2e (+2, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
