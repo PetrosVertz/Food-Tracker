@@ -31,7 +31,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 - [x] **A5 · Greek, English and Greeklish.** Both coaches understand Greek, English, Greeklish (Greek in Latin letters, e.g.
       "efaga 2 avga") and mixed messages, and answer in the app language. Plus a list of Greek and English food brands and places the
       coaches recognise (owner: both, message 4).
-- [ ] **A6 · Freedom inside each coach's area.**
+- [x] **A6 · Freedom inside each coach's area.**
       Food Coach: food, macros, eating for recovery, sleep. Gym Coach: the live workout, workouts and plans, exercises, form,
       recovery. Sleep and recovery questions can be answered by either (each from its own angle); the hand-off stays for clearly other
       questions. Fewer "I can't" answers, fewer fixed templates.
@@ -156,6 +156,12 @@ answer what was asked.
   Lacta, Myprotein, Barebells …) is recognised in any spelling; when a message names one, the Food Coach is told what that brand makes
   so it estimates the right product (a hint, never a nutrition value). Brand list: `FOOD_BRANDS` in js/data/portions.js (add more
   there). Tests: food-coach-test (+9).
+
+- A6 done (2026-12-08). Each coach is told its whole area and to answer it fully and freely, without refusing, sending the user
+  elsewhere or stock phrases. Food Coach: macros, diet, eating and drinking for recovery, sleep, supplements, hydration, energy and
+  cravings. Gym Coach: the running workout, workouts and plans, exercises, form, equipment, progress, recovery and rest, sleep for
+  training, warm-ups, avoiding injury. Sleep and recovery belong to both (never handed over). Also fixed a slip from A5: the kitchen
+  AI (Fridge) had lost its "never shame food choices" line; a test now guards it. Tests: athlete-test (+2).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
