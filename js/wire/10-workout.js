@@ -16,8 +16,8 @@ $('blBody').addEventListener('click', e => {
 // Owner (2026-12-07): the finger drives the last card and the menu together (shared drag helper, inline transforms in the same frame, no page scrolling, no blur):
 // the card goes up 1:1, the menu's top closes the gap under it in the first stretch and then rides just under the card's bottom; let go and both finish on one spring.
 // Pulling the menu down (its top strip, or its list at the top) or its Back arrow brings the last card down with the menu's top edge; the timer stays where it is, behind the menu.
-{ const bd = $('sesBody'), pk = $('ovExPick'), sh = pk.querySelector(':scope>.sheet'), GAP = 14;
-  let tm = 0, atAdd = false, cool = 0, touching = false, armed = false;
+{ const bd = $('sesBody'), sesSheet = $('ovSession').querySelector(':scope>.sheet'), pk = $('ovExPick'), sh = pk.querySelector(':scope>.sheet'), GAP = 14;
+  let cool = 0;
   let R = null, riding = false, dropping = false, cardA = null, menuA = null;   // R: the ride's geometry, read once when it starts (never while moving)
   const cards = () => bd.querySelectorAll(':scope>.exc'), lastCard = () => { const cs = cards(); return cs[cs.length - 1]; };
   const onAdd = () => { const a = $('sesAddEx'); return !!(active && a.isConnected && active.exercises.length && a.getBoundingClientRect().top - bd.getBoundingClientRect().top <= PEEK + 24); };
@@ -54,13 +54,6 @@ $('blBody').addEventListener('click', e => {
   // an open menu (any way it was opened) gets the last card ready under its top edge: the page is put on the last card at once, out of sight under the menu
   const rideOpen = () => { if(R) return true; const c = lastCard(); if(!c) return false; if(onAdd() || +(bd.dataset.cur || 0) !== cards().length - 1){ showCard(c, false); markPages(); }
     R = geo(c); stopAnim(); R.c.style.transform = cardY(-(R.cb + GAP)); pk.classList.add('pkdrag'); return true; };
-  // only your own finger or wheel counts (not the scroll the app does itself)
-  const grab = () => { if(touching) return; touching = true; armed = +(bd.dataset.cur || 0) === cards().length - 1 && !onAdd(); };
-  ['touchstart', 'pointerdown', 'wheel'].forEach(k => bd.addEventListener(k, grab, { passive: true }));
-  // the last card lifts only from a resting page, and not when the finger is in a set list that can still scroll up by itself
-  const canScroll = el => { for(let n = el; n && n !== bd; n = n.parentElement) if(n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY) && n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true; return false; };
-  const ready = el => !!(active && active.exercises.length && $('ovSession').classList.contains('open') && !pk.classList.contains('open') && !riding && !dropping
-    && !bd.classList.contains('moving') && Date.now() >= cool && +(bd.dataset.cur || 0) === cards().length - 1 && !onAdd() && el && el.closest('#sesBody>.exc') === lastCard() && !canScroll(el));
   // phone smoothness (owner 2026-12-07): while you rest on the last exercise the menu is built and laid out out of sight (invisible, below the screen, no taps),
   // so a swipe up starts at once instead of stalling while the phone lays the whole menu out for the first time
   const prep = () => { const on = !!(active && active.exercises.length && $('ovSession').classList.contains('open') && !pk.classList.contains('open') && !pk.classList.contains('closing')
@@ -69,34 +62,69 @@ $('blBody').addEventListener('click', e => {
       const vv = window.visualViewport; if(vv){ pk.style.setProperty('--pkvh', vv.height + 'px'); pk.style.setProperty('--pkvt', vv.offsetTop + 'px'); } if(PK_WARMED !== pkWarmKey()) (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if(pk.classList.contains('pkready')) pkPrewarm(); }, { timeout: 1500 }); }
     pk.classList.toggle('pkready', on); };
   new MutationObserver(() => setTimeout(prep, 0)).observe($('ovSession'), { attributes: true, attributeFilter: ['class'] });
-  // the browser is told on the first move that an upward swipe on the last card is ours, not a scroll (a downward one still goes back to the earlier exercises)
-  let up = false, uy = 0, ux = 0;
-  bd.addEventListener('touchstart', e => { const p = e.touches[0]; uy = p.clientY; ux = p.clientX; up = e.touches.length === 1 && ready(e.target); }, { passive: true });
-  bd.addEventListener('touchmove', e => { if(!up || !e.cancelable || e.touches.length > 1) return; const p = e.touches[0], dy = p.clientY - uy, dx = p.clientX - ux;
-    if(dy < 0 && -dy > Math.abs(dx)) e.preventDefault(); else if(Math.abs(dy) + Math.abs(dx) > 6) up = false; }, { passive: false });
-  dragger(bd, { axis: 'y', slop: 8,
-    item: e => ready(e.target) ? lastCard() : null,
-    claim: (dx, dy) => dy < 0,
-    start: () => { stopAnim(); riding = true; pk.classList.remove('pkcancel'); pk.classList.add('pkdrag'); sh.style.transform = 'translate3d(0,100%,0)'; $('sesAddEx').click(); R = geo(lastCard()); },
-    move: s => { if(!R) return; const d = Math.max(0, -s.dy); put(-d, menuAt(d)); },
-    end: (s, ok) => { if(!R){ riding = false; return; } const d = Math.max(0, -s.dy);
+  // Owner (2026-12-08): the live workout is not a scrolling window. One swipe anywhere on the page (a card or the dark space around it) moves exactly one
+  // exercise and snaps; nothing scrolls freely. The finger moves the card you are on and its two neighbours 1:1 (shared drag helper, transform only), let go
+  // and they spring to the next / previous exercise; the moment it lands the page is put there and the cards around it are hidden at once (no fade).
+  // Only a set list longer than its card still scrolls by itself, until its end; past that the same swipe turns the page. The page itself is still moved
+  // by the app (dots, the tip, reopening) with an ordinary smooth scroll.
+  const canScrollDir = (el, dy) => { for(let n = el; n && n !== bd && n !== sesSheet; n = n.parentElement){ if(n.scrollHeight <= n.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(n).overflowY)) continue;
+    if(dy < 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true; } return false; };
+  const curIx = () => Math.min(cards().length - 1, +(bd.dataset.cur || 0));
+  const onPage = el => !!(el && (bd.contains(el) || el === $('sesTip') || $('sesTip').contains(el) || el === sesSheet));   // the cards, the space around them, the tip (not the header or the bottom card)
+  const canPage = el => !!(active && active.exercises.length && $('ovSession').classList.contains('open') && !pk.classList.contains('open') && !riding && !dropping && !PG && onPage(el));
+  const canRide = () => Date.now() >= cool && curIx() === cards().length - 1;
+  // where the page must stand for card c to rest where the snapping puts it (centred between the top gap and the bottom card; a too-tall card by its top)
+  const restTop = c => { const b = bd.getBoundingClientRect(), r = c.getBoundingClientRect(), H = bd.clientHeight, max = Math.max(0, bd.scrollHeight - H);
+    const y = c.classList.contains('tall') ? r.top - PEEK - (b.top + bd.clientTop + CARDTOP) : r.top + r.height / 2 - (b.top + bd.clientTop + CARDTOP + (H - CARDTOP - DOCKGAP) / 2);
+    return Math.max(0, Math.min(max, bd.scrollTop + y)); };
+  let PG = null, pgA = [];   // PG: one page turn (the cards that move and where each neighbour rests), read once when it starts
+  const pgStop = () => { pgA.forEach(a => { a.onfinish = null; a.cancel(); }); pgA = []; };
+  const pgPut = y => { const tf = cardY(y); PG.els.forEach(c => { c.style.transform = tf; }); };
+  const pgStart = () => { pgStop(); bd.scrollTop = bd.scrollTop;   // stops a smooth scroll the app had started
+    const cs = [...cards()], i = curIx(), s0 = bd.scrollTop, els = [cs[i - 1], cs[i], cs[i + 1]].filter(Boolean);
+    PG = { cs, i, s0, els, up: cs[i + 1] ? restTop(cs[i + 1]) - s0 : 0, dn: cs[i - 1] ? restTop(cs[i - 1]) - s0 : 0 };
+    bd.classList.add('moving', 'ride', 'paging'); els.forEach(c => c.classList.remove('far')); };
+  const pgMove = dy => { if(!PG) return; let y = dy;
+    if(y > 0 && !PG.dn) y = rubber(y, bd.clientHeight) * .35; if(y < 0 && !PG.up) y = rubber(y, bd.clientHeight) * .35;   // nothing that way: it gives a little and comes back
+    if(y > 0 && PG.dn && y > -PG.dn) y = -PG.dn + rubber(y + PG.dn, bd.clientHeight) * .35; if(y < 0 && PG.up && -y > PG.up) y = -PG.up + rubber(y + PG.up, bd.clientHeight) * .35;   // one exercise per swipe
+    pgPut(y); return y; };
+  const pgEnd = (s, ok) => { if(!PG) return; const y = pgMove(s.dy), i = PG.i; let to = i;
+    if(ok && y < 0 && PG.up && (-y > PG.up * .2 || s.vy < -.35)) to = i + 1; else if(ok && y > 0 && PG.dn && (y > -PG.dn * .2 || s.vy > .35)) to = i - 1;
+    const shift = to > i ? -PG.up : to < i ? -PG.dn : 0, other = to > i ? PG.cs[i - 1] : to < i ? PG.cs[i + 1] : null; if(other) other.classList.add('far');   // the neighbour you are not going to: hidden at once
+    if(to !== i) Phone.haptic();   // a tiny buzz when a new exercise snaps in
+    const P = PG; pgStop(); pgA = P.els.map(c => springTo(c, { y }, { y: shift }, { y: s.vy }, { k: 260, damp: .9, fill: 'forwards' }));
+    pgA[0].onfinish = () => { pgStop(); P.els.forEach(c => { c.style.transform = ''; }); bd.scrollTop = P.s0 - shift;   // the page is put where the cards landed, in the same frame
+      markPages(); bd.classList.remove('ride', 'paging', 'moving'); PG = null; livePage(); prep(); }; };
+  // the browser is told on the first move that a vertical swipe is ours, not a scroll (unless a set list can still scroll that way)
+  let tsy = 0, tsx = 0, dec = '', tEl = null;
+  sesSheet.addEventListener('touchstart', e => { const p = e.touches[0]; tsy = p.clientY; tsx = p.clientX; tEl = e.target; dec = e.touches.length === 1 && canPage(e.target) ? '' : 'native'; }, { passive: true });
+  sesSheet.addEventListener('touchmove', e => { if(dec === 'native' || e.touches.length > 1) return; const p = e.touches[0], dy = p.clientY - tsy, dx = p.clientX - tsx;
+    if(!dec){ if(Math.abs(dy) + Math.abs(dx) < 3) return; dec = Math.abs(dy) > Math.abs(dx) && !canScrollDir(tEl, dy) ? 'mine' : 'native'; }
+    if(dec === 'mine' && e.cancelable) e.preventDefault(); }, { passive: false });
+  let mode = '', pEl = null;
+  dragger(sesSheet, { axis: 'y', slop: 8,
+    item: e => { if(!canPage(e.target)) return null; pEl = e.target; return sesSheet; },
+    claim: (dx, dy) => !canScrollDir(pEl, dy),
+    start: s => { mode = s.dy < 0 && canRide() ? 'ride' : 'page';
+      if(mode === 'ride'){ stopAnim(); riding = true; pk.classList.remove('pkcancel'); pk.classList.add('pkdrag'); sh.style.transform = 'translate3d(0,100%,0)'; $('sesAddEx').click(); R = geo(lastCard()); }
+      else pgStart(); },
+    move: s => { if(mode === 'page'){ pgMove(s.dy); return; } if(!R) return; const d = Math.max(0, -s.dy); put(-d, menuAt(d)); },
+    end: (s, ok) => { if(mode === 'page'){ pgEnd(s, ok); return; } if(!R){ riding = false; return; } const d = Math.max(0, -s.dy);
       if(ok && s.vy < .3 && (d > Math.min(140, R.cb * .22) || (s.vy < -.45 && d > 24))){ Phone.haptic();
         pair('card', -d, Math.min(-d, -(R.cb + GAP)), s.vy, () => { riding = false; }); }   // open: the card waits up out of sight, the menu is an ordinary window again
       else { cool = Date.now() + 600; pair('card', -d, 0, s.vy, () => { land(); riding = false; pk.classList.add('pkcancel'); close('ovExPick'); }); } } });
+  // a mouse wheel or trackpad (computer): one notch, one exercise; down on the last one opens the menu
+  let wAcc = 0, wCool = 0;
+  bd.addEventListener('wheel', e => { if(!canPage(e.target) || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); const now = Date.now(); if(now < wCool) return;
+    wAcc += e.deltaY; if(Math.abs(wAcc) < 40) return; const cs = cards(), i = curIx(), to = i + Math.sign(wAcc); wAcc = 0; wCool = now + 450;
+    if(to >= cs.length){ $('sesAddEx').click(); return; } if(to >= 0) showCard(cs[to]); }, { passive: false });
   $('sesAddEx').addEventListener('click', () => { if(riding) return; stopAnim(); pk.classList.remove('pkdrag', 'pkcancel'); sh.style.transform = ''; }, true);
-  // Petros: nothing settles while the finger is still on the glass; it waits for the lift
-  let down = false, waitUp = false, settle = () => {};
-  bd.addEventListener('touchstart', () => { down = true; }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(k => bd.addEventListener(k, e => { if(e.touches.length) return; down = false;
-    if(waitUp){ waitUp = false; clearTimeout(tm); tm = setTimeout(() => settle(), 120); } }, { passive: true }));   // a fling's scrolling resets this wait
-  ['touchend', 'pointerup'].forEach(k => bd.addEventListener(k, () => setTimeout(() => { if(!bd.classList.contains('moving')) touching = false; }, 90), { passive: true }));   // a tap, no swipe
-  bd.addEventListener('scrollend', () => { if(bd.classList.contains('moving')){ clearTimeout(tm); settle(); } }, { passive: true });   // where the phone tells us the page has stopped: no extra wait
-  bd.addEventListener('scroll', () => { if(!bd.classList.contains('moving')) bd.classList.add('moving');   /* only a real change: the same class written again on every scroll event woke every class watcher */ clearTimeout(tm); tm = setTimeout(settle = () => { if(down){ waitUp = true; return; } const was = bd.dataset.cur; if(was !== undefined && markPages() !== +was) Phone.haptic(); else markPages(); livePage(); bd.classList.remove('moving');   // a tiny buzz when a new exercise snaps in
-    const mine = touching, fromLast = armed; touching = false;
-    prep();
-    if(pk.classList.contains('open')) return; const on = onAdd();
-    if(on && mine && !fromLast){ showCard(lastCard()); return; }   // flung past the last exercise from an earlier one: back to the last exercise, no menu
-    if(on && !atAdd){ atAdd = true; $('sesAddEx').click(); } else if(!on) atAdd = false; }, 120); }, { passive: true });   // a wheel or keyboard that reaches the Add page still opens the menu
+  // the app's own scrolling (dots, the tip, reopening, a card growing): when it stops, the card on screen is worked out again
+  let tm = 0, settle = () => {};
+  bd.addEventListener('scrollend', () => { if(bd.classList.contains('moving') && !PG){ clearTimeout(tm); settle(); } }, { passive: true });
+  bd.addEventListener('scroll', () => { if(PG) return; if(!bd.classList.contains('moving')) bd.classList.add('moving'); clearTimeout(tm);
+    tm = setTimeout(settle = () => { if(PG) return; markPages(); livePage(); bd.classList.remove('moving'); prep();
+      if(!pk.classList.contains('open') && onAdd() && Date.now() >= cool) showCard(lastCard()); }, 120); }, { passive: true });   // never left resting on the empty Add page
   // the browser is told before the finger lands that a downward pull on the top strip (and on the list while it is at the top) is ours, not a scroll
   const markLive = () => { pk.classList.toggle('pklive', live()); pk.classList.toggle('pkattop', $('pkBody').scrollTop <= 0); };
   $('pkBody').addEventListener('scroll', () => { const t = $('pkBody').scrollTop <= 0; if(t !== pk.classList.contains('pkattop')) pk.classList.toggle('pkattop', t); }, { passive: true });
