@@ -752,6 +752,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     A.AthleteMemory.list().forEach(x => { x.at -= 864e5 * .9; }); check(!A.AthleteMemory.followUps('gym', Date.now() + 864e5 * .05).some(x => x.key === 'mood:low'), 'C3: never a follow-up topic ("you sounded tired yesterday")');
     check(A.AthleteState.stress(Date.now() + 2 * 864e5).status !== 'raised' || A.AthleteState.stress(Date.now() + 2 * 864e5).basis !== 'said', 'C3: gone after a day');
   }
+  // Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used, from the app's own data (+ the tools the coach looked up)
+  {
+    const A = boot({ answers: [{ need: [{ tool: 'diary', args: {} }, { tool: 'weightTrend', args: {} }] }, { reply: 'Try this.', actions: [{ id: 'setTargets', args: { rest: { k: 2300, p: 170, c: 240, f: 70 } }, why: 'a bit less on rest days' }] }] });
+    const { c } = A; for(let i = 1; i <= 5; i++) c.dayLog[addDays(TODAY, -i)] = [entry('d' + i, 'Rice', 2000, 150)];
+    c.weights[addDays(TODAY, -20)] = 82; c.weights[addDays(TODAY, -1)] = 81; c.sessions.push(session('w1', addDays(TODAY, -3)), session('w2', addDays(TODAY, -40)));
+    A.Supervisor.begin('chef', 'should I eat less?'); await A.Supervisor.ask('chef', 'prompt', null, { quiet: true }); const done = A.Supervisor.end();
+    const x = done.actions[0]; check(x && x.tools.includes('diary') && x.tools.includes('weightTrend'), 'C4: the proposal carries the records the coach looked up');
+    const r = A.AthleteActions.propose(x.list, 'food', { tools: x.tools }), b = r.cards[0] && r.cards[0].body || '';
+    check(/<details class="actwhy"><summary><span>whyBtn<\/span>/.test(b) && /a bit less on rest days<\/p><details/.test(b), 'C4: the card has a "Why?" fold under the coach\'s one line');
+    check(/whyTgNow/.test(b) && /whyIntake/.test(b) && /whyWeight/.test(b) && /whyTrend/.test(b) && /whyWk/.test(b) && /whyLooked/.test(b), `C4: new targets → current targets, 14-day intake, weight and its trend, workouts, what was looked up (${b.replace(/<[^>]+>/g, ' ').slice(0, 160)})`);
+    const ii = A.AthleteActions.basis('setTargets', {}, []); check(ii.length === 5 && ii[1] === 'whyIntake', 'C4: … read from the records (5 days logged, weight, 1 workout in 4 weeks)');
+    c.dayLog[TODAY] = [entry('e1', 'Toast', 300, 10)];
+    check(A.AthleteActions.basis('deleteFood', { day: TODAY, entry: 'e1' })[0] === 'whyDiary' && A.AthleteActions.basis('setStyle', {})[0] === 'whySaid', 'C4: a diary change shows the diary line; a style change: "what you said"');
+    check(A.AthleteActions.basis('setTargets', {}, ['hack', 'recoveryFull', 'recoveryWhatIf']).filter(l => l === 'whyLooked').length === 1 && !A.AthleteActions.basis('nope', {}, []).length, 'C4: unknown tools and actions add nothing; RECOVERY+ named once');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
