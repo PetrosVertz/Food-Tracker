@@ -69,7 +69,13 @@ const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
     // start both in the live workout, then tap the pill on each one by one
     const add = id => p.evaluate(id => { addToSession(id); return active.exercises.length - 1; }, id);
     const uniOf = i => p.evaluate(i => !!active.exercises[i].uni, i);
-    const pill = async i => { await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-uni]`); if(!c) throw new Error('no pill'); c.click(); }, i); await p.waitForTimeout(250); };
+    // the L | R slice on the card's tools wheel: press the wheel button and slide to the slice (the real drag), let go = switched at once
+    const pill = async i => { const r = await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-wheel]`); if(!c) throw new Error('no wheel button'); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i);
+      await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForTimeout(80);
+      const t = await p.evaluate(() => [WHEEL.cx, WHEEL.cy - 115 * WHEEL.k]);
+      for(let s = 1; s <= 8; s++) await p.mouse.move(r[0] + (t[0] - r[0]) * s / 8, r[1] + (t[1] - r[1]) * s / 8);
+      await p.waitForFunction(() => WHEEL && WHEEL.hot === 'uni', null, { timeout: 3000 }).catch(() => { throw new Error('L | R slice not lit under the finger'); });   // the wheel follows on the next frame
+      await p.mouse.up(); await p.waitForTimeout(300); };
     const a = await add('dbcurl'), b = await add('pushdown');
     const a0 = await uniOf(a), b0 = await uniOf(b);
     await pill(a);   // flip A only
@@ -91,9 +97,9 @@ const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
     await q.evaluate(() => { active = { id: 'a2', date: todayKey(), start: new Date().toISOString(), clock0: Date.now(), name: '', type: 'full', prs: [], exercises: [] }; });
     const viaAdd = await q.evaluate(() => { addToSession('dbcurl'); addToSession('pushdown'); return active.exercises.map(x => !!x.uni); });
     ok(viaAdd[0] === !a0 && viaAdd[1] === b0, 'addToSession() uses the memory: ' + JSON.stringify(viaAdd));
-    // global pill switch off: the memory stays, the default is used; back on: the memory applies again
-    const g = await q.evaluate(() => { const gx0 = JSON.stringify(settings.uniPref); setGx('uniPill', false); const off = wantUni('dbcurl') === isUni('dbcurl'), kept = JSON.stringify(settings.uniPref) === gx0; setGx('uniPill', true); return { off, kept, on: wantUni('dbcurl') }; });
-    ok(g.off && g.kept && g.on === !a0, 'pill switched off: default used and memory kept; switched on: memory back');
+    // the old L | R pill switch is gone (the tools wheel always offers L | R): an old saved 'off' no longer hides the memory
+    const g = await q.evaluate(() => { setGx('uniPill', false); const on = wantUni('dbcurl'); setGx('uniPill', true); return on; });
+    ok(g === !a0, 'an old "pill off" setting is ignored: the remembered choice still applies');
     // past workouts and finished sets are never rewritten by a changed preference
     const hist = await q.evaluate(() => { const x = { exId: 'dbcurl', sets: [{ id: 'h1', type: 'N', w: '10', r: '8', done: true }], uni: false }; const before = JSON.stringify(x.sets); uniPrefSet('dbcurl', true); return before === JSON.stringify(x.sets); });
     ok(hist, 'changing the memory leaves finished sets as they were'); await q.close(); }

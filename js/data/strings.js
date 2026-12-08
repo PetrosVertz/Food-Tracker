@@ -869,7 +869,7 @@ Object.assign(S, {   // Refinements #8: the Social Hub leaderboard (one rep max 
   lbNoneYet: ['No One Rep Maxes Yet', 'Δεν Υπάρχουν Ακόμα Μέγιστα'], lbNoneSub: ['Lift a single with the trophy on, or add a 1RM, and the board starts.', 'Σήκωσε ένα μονό με το τρόπαιο ανοιχτό ή πρόσθεσε ένα 1RM και ο πίνακας ξεκινά.'],
   lbNoFriends: ['Friends join this board once accounts arrive. For now it shows you.', 'Οι φίλοι μπαίνουν εδώ μόλις έρθουν οι λογαριασμοί. Για τώρα δείχνει εσένα.'],
   lbJoin: ['Tick One Rep Max On A Set To Join', 'Σημείωσε Μέγιστη Επανάληψη Σε Ένα Σετ Για Να Μπεις'],
-  lbJoinHow: ['Turn on Leaderboard Attempt in Exercise Settings, then tap the trophy on the lift.', 'Άνοιξε την Προσπάθεια Κατάταξης στις Ρυθμίσεις Ασκήσεων και πάτα το τρόπαιο στην άσκηση.'],
+  lbJoinHow: ['Turn on Leaderboard Attempts in Exercise Settings, then pick LB Attempt in the lift\'s tools wheel.', 'Άνοιξε τις Προσπάθειες Κατάταξης στις Ρυθμίσεις Άσκησης και διάλεξε LB Προσπάθεια στον τροχό εργαλείων της άσκησης.'],
 });
 Object.assign(S, {   // Refinements #8: the Social Hub profile
   pfRankMore: ['Train more lifts to fill the empty slots.', 'Κάνε περισσότερες ασκήσεις για να γεμίσουν τα κενά.'],
@@ -1623,4 +1623,19 @@ Object.assign(S, {   // Settings › Theme: two Special Looks with their own fix
   thFixedNote: ['{n} has its own fixed look. Tap Dark, Light or Automatic to go back to your colour.', 'Η εμφάνιση «{n}» είναι σταθερή. Πάτα Σκούρο, Ανοιχτό ή Αυτόματο για να γυρίσεις στο χρώμα σου.'],
   thIcons: ['Background Icons', 'Εικονίδια Φόντου'], thIconsOff: ['Off', 'Ανενεργά'], thIconsOn: ['On', 'Ενεργά'],
   thIconsNote: ['Faint icons drift slowly behind the pages.', 'Αχνά εικονίδια κινούνται αργά πίσω από τις σελίδες.'],
+});
+
+// Exercise card tools wheel (owner, Dec 2026): one button top right holds L | R, Form, Swap, Machine Position, Attachment, LB Attempt and Settings (js/gym.js › wheel*)
+Object.assign(S, {
+  whBtnL: ['Exercise Tools', 'Εργαλεία Άσκησης'],
+  whMach: ['Machine', 'Μηχάνημα'], whAtt: ['Attachment', 'Εξάρτημα'], whLb: ['LB Attempt', 'LB Προσπάθεια'], whSet: ['Settings', 'Ρυθμίσεις'],
+  whOnS: ['On', 'On'], whOffS: ['Off', 'Off'],
+  whUniN: ['Left / Right', 'Αριστερά / Δεξιά'],
+  whUnav: ['Unavailable', 'Μη Διαθέσιμο'], whPick: ['Drag To Pick', 'Σύρε Για Επιλογή'], whCancel: ['Centre Cancels', 'Το Κέντρο Ακυρώνει'],
+  whTurnOn: ['Let Go To Turn On', 'Άφησε Για Ενεργό'], whTurnOff: ['Let Go To Turn Off', 'Άφησε Για Ανενεργό'],
+  whOpen: ['Let Go To Open', 'Άφησε Για Άνοιγμα'], whChange: ['Let Go To Change', 'Άφησε Για Αλλαγή'],
+  whHint: ['Slide back to the centre to cancel', 'Γύρνα στο κέντρο για ακύρωση'],
+  whUniOn: ['Left / Right On', 'Αριστερά / Δεξιά Ενεργό'], whUniOff: ['Left / Right Off', 'Αριστερά / Δεξιά Ανενεργό'],
+  whLbOn: ['Leaderboard Attempt On', 'Προσπάθεια Κατάταξης Ενεργή'], whLbOff: ['Leaderboard Attempt Off', 'Προσπάθεια Κατάταξης Ανενεργή'],
+  exsExtrasT: ['Set Extras', 'Επιπλέον Σετ'], exsTipsC: ['Gym Coach Tips', 'Συμβουλές Gym Coach'], exsLbC: ['Leaderboard Attempts', 'Προσπάθειες Κατάταξης'],
 });

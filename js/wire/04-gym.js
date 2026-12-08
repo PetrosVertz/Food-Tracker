@@ -137,19 +137,16 @@ $('ovSx').addEventListener('click', e => { if(e.target === $('ovSx')) sxSave(); 
 
 $('sesBody').addEventListener('click', e => { if(CARDANIM > Date.now() && e.target.closest('.exc')){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // the finish / reopen animation plays: taps wait (~3/4 s)
 $('sesBody').addEventListener('click', e => {
-  const ab = e.target.closest('[data-attempt]'); if(ab) return atToggle(+ab.closest('.exc').dataset.x);   // trophy: Leaderboard Attempt on this exercise
+  const wb = e.target.closest('[data-wheel]'); if(wb){ if(!WHEEL){ const c = wb.closest('.exc'); if(c) wheelOpen(+c.dataset.x, wb); } return; }   // tools wheel: a tap (or Enter) opens it and leaves it open; a press-and-drag is handled below
   const rs = e.target.closest('[data-rs]'); if(rs) return restAdjust(rs.dataset.rs);
   const sp = e.target.closest('[data-step]'); if(sp) return stepSet(sp);
-  if(e.target.closest('[data-exset]')){ Phone.haptic(); const ex = exAt(e.target); return openExSet(ex && ex.exId); }   // Petros: this card's exercise (individual settings)
   const tb = e.target.closest('[data-tierinfo]'); if(tb){ Phone.haptic(); return showTierGap(tb); }
   const rrk = e.target.closest('[data-rerank]'); if(rrk){ Phone.haptic(); return showRerank(rrk); }
   const nab = e.target.closest('[data-rankna]'); if(nab){ Phone.haptic(); return showRankNa(nab); }
   // tiers need body weight + sex: open Settings › Body on top of the workout; after Save the cards redraw with their tier
   if(e.target.closest('[data-tierbody]')){ Phone.haptic(); fillSettings(); open('ovSBody'); $('sBodySave').addEventListener('click', () => { if(active) renderSession(); }, { once: true }); return; }
   const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'); if(rx && rw){ Phone.haptic(); rirSet(rx, +rw.dataset.sxrow, +rr.dataset.rir, true); renderSession(); } return; }   // a tap sets it (a grey remembered RIR is kept by tapping it); the same number again clears it
-  const dm = e.target.closest('[data-demo]'); if(dm){ const dx = exAt(dm); if(dx) openDemo(dx.exId); return; }
   const x = exAt(e.target); if(!x) return; const xi = active.exercises.indexOf(x), row = e.target.closest('[data-s]'), s = row ? x.sets[+row.dataset.s] : null;
-  if(e.target.closest('[data-uni]')){ makeUni(x, !x.uni); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); return; }   // L / R: one side at a time
   const sk = e.target.closest('[data-skip]'); if(sk){ const t2 = x.sets[+sk.dataset.j]; if(t2 && !t2.done){ if(t2.skip) delete t2.skip; else t2.skip = true; saveG('act'); renderSession(); } return; }   // work done on one side only: the other side is simply not recorded
   if(e.target.closest('[data-cv]')){ Phone.haptic(); return openCv(xi, false); }   // the load convention chip
   if(e.target.closest('[data-info]')) return openExInfo(x.exId);
@@ -175,7 +172,6 @@ $('sesBody').addEventListener('click', e => {
     const next = active.exercises.findIndex(z => !z.ended); setTimeout(() => showCard(document.querySelector(`.exc[data-x="${next >= 0 ? next : xi}"]`)), 60); return; }   // owner H2.1: never jumps to the exercise menu; with nothing left to open, this card stays centred
   if(e.target.closest('[data-reopen]')){ x.ended = false; x.t1 = null; saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-rest]')){ const opts = [60, 90, 120, 150, 180, 240, 300]; x.rest = opts[(opts.indexOf(x.rest) + 1) % opts.length] || 90; saveG('act'); renderSession(); return; }
-  if(e.target.closest('[data-swap]')){ openSwap(xi); return; }
   if(e.target.closest('[data-xrm]')){ active.exercises.splice(xi, 1); if(REST && REST.xi === xi) REST = null; saveG('act'); renderSession(); return; }
 });
 
@@ -546,7 +542,6 @@ $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-c
   document.addEventListener('keydown', e => { if(e.key === 'Escape') lpHide(); }); }
 $('sesBody').addEventListener('scroll', e => { if(e.target.matches && e.target.matches('.exc>.setlist')) listFadeUpd(e.target); }, { capture: true, passive: true });   // the set list's blur strips
 // Machine Position (handoff part 04): the icon on the card opens the window; positions add / remove with their pills; - / + whole numbers 0-99; Save; Edit
-$('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-mpopen]'); if(!b) return; const x = exAt(b); if(!x) return; Phone.haptic(); openMachPos(x.exId); });
 $('mpBody').addEventListener('click', e => { if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value;
   const st = e.target.closest('[data-mpstep]'); if(st){ const p = MP.d.pos[+st.dataset.mpstep]; if(!p) return; p.v = Math.max(0, Math.min(99, (Math.round(+p.v) || 0) + +st.dataset.d)); Phone.haptic();
     const el = st.parentElement.querySelector('.mpnum'); if(el) el.textContent = p.v; return; }   // only the number changes: no redraw under the finger
@@ -557,7 +552,6 @@ $('mpBody').addEventListener('click', e => { if(!MP) return; const n = $('mpNote
 $('mpBody').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'mpOwnIn'){ e.preventDefault(); const b = document.querySelector('[data-mpownadd]'); if(b) b.click(); } });
 $('mpSave').addEventListener('click', mpSave);
 // Attachments (handoff parts 05 / 06): the icon on a cable card opens the menu; a tile opens its detail tile (tap again closes); Use This / Remove
-$('sesBody').addEventListener('click', e => { const b = e.target.closest('[data-attopen]'); if(!b) return; const c = b.closest('.exc'); if(!c) return; Phone.haptic(); openAttach(+c.dataset.x); });
 $('attGrid').addEventListener('click', e => { if(!ATTM) return; const u = e.target.closest('[data-attuse]'); if(u){ attChoose(u.dataset.attuse); return; }
   const tl = e.target.closest('[data-att]'); if(!tl) return; Phone.haptic(); ATTM.open = ATTM.open === tl.dataset.att ? null : tl.dataset.att; drawAttach(true);
   const d = $('attGrid').querySelector('.attdet'); if(d) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 380); });   // the detail tile glides into view once it has opened
@@ -568,3 +562,25 @@ $('sesBody').addEventListener('click', e => { const u = e.target.closest('[data-
   ATTM = { xi, id: x.exId, open: null }; attChoose(u.dataset.attsug); });
 // a muscle the coach marked: "Mark As Healed" removes the mark (the map goes back to the usual recovery colours)
 $('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }); renderRecovery(); });
+
+// ---------- Tools wheel (js/gym.js › wheelOpen): press the card's wheel button and it opens at once; drag to a slice and let go to pick it,
+// let go in the centre (or after leaving every slice) to cancel. The shared drag helper tracks the finger (capture on the card list, so a redraw
+// under the finger never loses it); nothing moves with the finger, the slice under it springs out (css). A plain tap leaves the wheel open: then a
+// slice is picked with a tap (or a press-and-slide on the wheel itself), and a tap anywhere else closes it.
+$('sesBody').addEventListener('pointerdown', e => { const wb = e.target.closest('[data-wheel]'); if(!wb || (e.pointerType === 'mouse' && e.button > 0)) return;
+  const c = wb.closest('.exc'); if(!c) return; if(WHEEL && WHEEL.xi === +c.dataset.x) return; wheelOpen(+c.dataset.x, wb);
+  try{ wb.setPointerCapture(e.pointerId); }catch(x){} }, true);   // the press stays with the button (a mouse too), so the slide is followed under the wheel
+dragger($('sesBody'), { slop: 6, item: e => e.target.closest('[data-wheel]'),
+  move: st => { if(WHEEL) wheelHover(wheelAt(st.x, st.y)); },
+  end: (st, ok) => { if(!WHEEL) return; if(ok && WHEEL.hot) return wheelAct(WHEEL.hot); if(!ok || WHEEL.went) wheelClose(); } });
+{ let down = false;
+  const on = (n, f, o) => document.addEventListener(n, e => { if(WHEEL && e.target.closest && e.target.closest('#exWheel')) f(e); }, o);
+  on('pointerdown', e => { down = true; wheelHover(wheelAt(e.clientX, e.clientY)); if(e.cancelable) e.preventDefault(); });
+  on('pointermove', e => { if(down || e.pointerType === 'mouse') wheelHover(wheelAt(e.clientX, e.clientY)); });
+  on('pointerup', e => { if(!down) return; down = false; const k = wheelAt(e.clientX, e.clientY); if(k) wheelAct(k); else wheelClose(); });
+  on('pointercancel', () => { down = false; wheelHover(null); });
+  on('touchmove', e => { if(e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', e => { if(!WHEEL) return; if(e.key === 'Escape'){ e.preventDefault(); return wheelClose(); }   // keyboard: arrows move round the slices, Enter / Space picks
+    if(/^Arrow/.test(e.key)){ e.preventDefault(); const ks = WHEEL_KEYS.filter(k => !document.querySelector(`#exWheel .wsl.na[data-wk="${k}"]`)), d = /Right|Down/.test(e.key) ? 1 : -1, n = ks.length, i = ks.indexOf(WHEEL.hot); if(n) wheelHover(ks[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n]); return; }
+    if((e.key === 'Enter' || e.key === ' ') && WHEEL.hot){ e.preventDefault(); wheelAct(WHEEL.hot); } });
+  window.addEventListener('resize', () => { if(WHEEL) wheelClose(); }); }

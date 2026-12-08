@@ -94,7 +94,7 @@ body.sorting{overscroll-behavior:none}
 body:has(#ovCoach.open) .sescoach{visibility:hidden}
 /* 0.7.8: Start Workout window: title on the left, the Gym Coach robot at the right end of the title bar */
 .sthead{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)} .sthead h2{margin:0;min-width:0} .sthead .sescoach{margin-right:-8px;flex:0 0 auto}
-body.noai .sescoach{opacity:.42;filter:grayscale(1)}
+body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip dot keeps its colour (tips need no AI) */
 #sesClock{--sg:30px;color:var(--t-clock)}
 /* seven-segment timer face (setDigits() in ui.js): grey rounded surround, lit segments in the theme colour (black in Light), unlit ones faint behind */
 .segbox{--sgon:var(--t-accent);display:inline-flex;align-items:center;padding:6px 10px;border-radius:9px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.38);box-shadow:inset 0 0 14px rgba(127,127,127,.10)}
@@ -1288,9 +1288,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ovExSet .exscope:not(.one) [data-exscope=all],#ovExSet .exscope.one [data-exscope=one]{color:var(--t-on)}
 #ovExSet .exscope.one [data-exscope=all],#ovExSet .exscope:not(.one) [data-exscope=one]{color:var(--t-muted)}
 #exsBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 16px calc(28px + env(safe-area-inset-bottom,0px))}
-#exsBody .exscap{display:grid;gap:2px;text-align:center;margin:2px 4px 8px}
-#exsBody .exscap b{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--t-text)}
-#exsBody .exscap span{font-size:12.5px;color:var(--t-muted)}
 #exsBody .exsrst{display:flex;justify-content:center;margin:0 0 8px}
 #exsPrev .exc{margin:0;border-radius:var(--r-card)!important;padding:10px 16px 16px}
 #exsPrev .exc *{cursor:pointer}
@@ -1433,7 +1430,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .attdet .attuse{margin-top:auto;border:0;border-radius:999px;min-height:42px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:var(--t-accent);color:var(--t-on)}
 .attdet .attuse.off{background:var(--t-card2);color:var(--t-text);border:1px solid var(--t-line)}
 #attBody .attnote{margin:14px 6px 0;text-align:center;font-size:12.5px;color:var(--t-muted);line-height:1.4}
-:is(#sesBody,#exsPrev) .exmeta .exatt{color:var(--t-text);font-weight:700}
+:is(#sesBody,#exsPrev) .exmeta .exatt{color:var(--att-ink,#b9a3ff);font-weight:700}
 /* the coach's attachment suggestion on a cable card (part 09) */
 #sesBody .attsug{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 10px;align-items:center;margin:2px 0 4px;padding:10px 12px;border-radius:16px;background:var(--t-card2);border:1px solid var(--t-line)}
 #sesBody .attsug .attsugic{display:grid;place-items:center;color:var(--t-text)}
@@ -1508,3 +1505,89 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* Swap window: the Back arrow gets its own row with room (it was pushed into the rounded corner and half cut off) */
 #ovSwap.overlay>.sheet.swapsheet>.sback{float:none;align-self:flex-start;flex:none;position:relative;z-index:3;margin:calc(8px + env(safe-area-inset-top,0px) * 0) 0 -6px 10px;color:var(--pk-text)}
 #ovSwap .swhead{padding-top:6px}
+
+/* ---- Exercise tools wheel: one button top right of the live card holds L | R, Form, Swap, Machine, Attachment, LB Attempt, Settings ----
+   Press and drag to a slice (the one under the finger grows, the rest grey out), or tap the button and then a slice. It spins out of the button. */
+:root{--att-ink:#b9a3ff;--att-tint:rgba(155,125,255,.24)}
+:root[data-theme="light"]{--att-ink:#5b3fc4;--att-tint:rgba(91,63,196,.16)}
+.exwbtn{flex:0 0 44px;width:44px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ew-btnfg);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(180deg,var(--ew-btn0),var(--ew-btn1));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px var(--ew-btnsh);transition:transform .45s cubic-bezier(.34,1.45,.5,1),box-shadow .3s}
+.exwbtn.on{transform:rotate(120deg) scale(.9);box-shadow:0 0 0 2px var(--t-accent),0 0 18px color-mix(in srgb,var(--t-accent) 45%,transparent)}
+.exc.ssarm .exwbtn{visibility:hidden}
+/* the title: red while the muscle is sore (injury colours as the triangle), gold with LB Attempt on, a shine when it is switched on */
+:is(#sesBody,#exsPrev) .exname.warnt{color:var(--t-fail,#e5484d)}
+:is(#sesBody,#exsPrev) .exname.warnt.inj.orange{color:#f59e0b}
+:root[data-theme="light"] :is(#sesBody,#exsPrev) .exname.warnt.inj.orange{color:#9a5b00}
+.exname.shine{background:linear-gradient(105deg,#e0a03a 0%,#f2bd4b 38%,#fff6d2 50%,#f2bd4b 62%,#e0a03a 100%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transform-origin:left center;animation:exshine 1.5s cubic-bezier(.3,0,.2,1) 1 both}
+@keyframes exshine{0%{background-position:110% 0;transform:scale(1)}25%{transform:scale(1.045)}55%{transform:scale(1)}100%{background-position:-30% 0}}
+:root[data-theme="light"] .exname.shine{background-image:linear-gradient(105deg,#654900 0%,#8a6400 38%,#e0b040 50%,#8a6400 62%,#654900 100%)}
+/* the wheel itself: one-to-one with the approved mock-up (D2 Wheel Live), dark values from it; Light mode keeps the same build in light materials */
+:root{--ew-btn0:#2c2e32;--ew-btn1:#18191b;--ew-btnfg:#f2f2f2;--ew-btnsh:rgba(0,0,0,.5);
+  --ew-bg:radial-gradient(circle at 50% 42%,rgba(18,22,8,.8),rgba(0,0,0,.92) 70%);--ew-disc:#0c0d0e;--ew-discsh:rgba(0,0,0,.75);
+  --ew-sl0:#17181a;--ew-sl1:#2e3034;--ew-ink:#c9cbcf;--ew-act0:#9fcc12;--ew-act1:#e4ff8a;--ew-actink:#11140a;
+  --ew-on0:#1a1f0c;--ew-on1:#36421a;--ew-onink:#c6f432;--ew-att0:#8e72f0;--ew-att1:#ddd2ff;--ew-attink:#160d33;
+  --ew-gold0:#d9962a;--ew-gold1:#ffe3a0;--ew-goldink:#2a1a00;--ew-goldon0:#1f1708;--ew-goldon1:#47361a;--ew-goldon:#f2bd4b;
+  --ew-hub0:#2c2e32;--ew-hub1:#111214;--ew-hubfg:#f2f2f2;--ew-hubsub:#c6f432;--ew-hint:#a6a8ad}
+:root[data-theme="light"]{--ew-btn0:#ffffff;--ew-btn1:#eceef1;--ew-btnfg:#1c1d20;--ew-btnsh:rgba(0,0,0,.16);
+  --ew-bg:radial-gradient(circle at 50% 42%,rgba(240,246,224,.82),rgba(20,22,24,.55) 70%);--ew-disc:#ffffff;--ew-discsh:rgba(0,0,0,.28);
+  --ew-sl0:#f7f8f9;--ew-sl1:#e3e5e9;--ew-ink:#3f434a;--ew-on0:#f3f9de;--ew-on1:#dcef9a;--ew-onink:#3d5200;
+  --ew-goldon0:#fdf6e3;--ew-goldon1:#f3dfa6;--ew-goldon:#654900;--ew-hub0:#ffffff;--ew-hub1:#e9ebee;--ew-hubfg:#1c1d20;--ew-hubsub:#3d5200;--ew-hint:#15171a}
+.exwheel{position:fixed;inset:0;z-index:1200;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit}
+.exwheel[hidden]{display:none}
+.exwheel .ewbg{position:absolute;inset:0;background:var(--ew-bg);opacity:0;transition:opacity .25s ease}
+.exwheel.open .ewbg{opacity:1}
+.exwheel .ewbox{position:absolute;transform:scale(.18) rotate(-75deg);opacity:0;transition:transform .24s cubic-bezier(.5,0,.75,0),opacity .2s .05s;will-change:transform}
+.exwheel.open .ewbox{transform:none;opacity:1;transition:transform .55s cubic-bezier(.3,1.35,.45,1),opacity .2s}
+.exwheel .wsvg{display:block;width:100%;height:100%;overflow:visible}
+.exwheel .wdisc{fill:var(--ew-disc);filter:drop-shadow(0 16px 22px var(--ew-discsh))}
+/* a slice: closed = small and clear; open = full; the one under the finger moves out 7 and grows to 1.08, the rest shrink to .96 at .42 */
+.exwheel .wsl{cursor:pointer;transform-box:view-box;transform-origin:180px 180px;transform:scale(.55);opacity:0;transition:transform .2s ease-in,opacity .22s ease}
+.exwheel.open .wsl{transform:none;opacity:1;transition:transform .42s cubic-bezier(.34,1.5,.5,1),opacity .22s ease}
+.exwheel.open.opening .wsl{transition-delay:calc(60ms + var(--wi) * 38ms)}
+.exwheel.open.hasHot .wsl{transform:scale(.96);opacity:.42}
+.exwheel.open .wsl.hot{transform:translate(calc(var(--mx) * 7px),calc(var(--my) * 7px)) scale(1.08);opacity:1}
+.exwheel .wsl.na{filter:grayscale(1)}
+.exwheel.open .wsl.na,.exwheel.open.hasHot .wsl.na{opacity:.26}
+.exwheel .wp{stroke:var(--ew-disc);stroke-linejoin:round}
+.exwheel .wh{fill:none;stroke:rgba(255,255,255,.1);stroke-width:1;stroke-linecap:round}
+.exwheel .wic{stroke:var(--ew-ink)}
+.exwheel .wlr{fill:var(--ew-ink);font-size:19px;font-weight:800}
+.exwheel .wt{fill:var(--ew-ink);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+/* the "on" layer: L | R lime, LB Attempt gold (fades in and out) */
+.exwheel .wo{opacity:0;transition:opacity .25s ease}
+.exwheel .wsl.on .wo{opacity:1}
+.exwheel .k-uni .wo .wlr,.exwheel .k-uni .wo .wt{fill:var(--ew-onink)}
+.exwheel .k-lb .wo .wic{stroke:var(--ew-goldon)} .exwheel .k-lb .wo .wt{fill:var(--ew-goldon)}
+/* an attachment picked: its name and icon in violet */
+.exwheel .k-att.on .wb .wic{stroke:var(--att-ink)} .exwheel .k-att.on .wb .wt{fill:var(--att-ink)}
+/* the lit layer: glows in under the finger */
+.exwheel .wa{transform-box:view-box;transform-origin:180px 180px;opacity:0;transform:scale(.86);filter:drop-shadow(0 0 14px rgba(198,244,50,.45));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1)}
+.exwheel .wsl.hot .wa{opacity:1;transform:none;transition:opacity .12s ease,transform .45s cubic-bezier(.34,1.6,.5,1)}
+.exwheel .wa .wh{stroke:rgba(255,255,255,.6);stroke-width:1.5}
+.exwheel .wa .wic{stroke:var(--ew-actink)} .exwheel .wa .wlr,.exwheel .wa .wt{fill:var(--ew-actink);font-weight:800}
+.exwheel .k-att .wa{filter:drop-shadow(0 0 14px rgba(185,163,255,.5))} .exwheel .k-att .wa .wic{stroke:var(--ew-attink)} .exwheel .k-att .wa .wt{fill:var(--ew-attink)}
+.exwheel .k-lb .wa{filter:drop-shadow(0 0 14px rgba(242,189,75,.5))} .exwheel .k-lb .wa .wic{stroke:var(--ew-goldink)} .exwheel .k-lb .wa .wt{fill:var(--ew-goldink)}
+/* the centre: 112 of 360 */
+.exwheel .whub{position:absolute;left:50%;top:50%;width:31.1%;height:31.1%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;
+  background:radial-gradient(circle at 50% 35%,var(--ew-hub0),var(--ew-hub1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+:root[data-theme="light"] .exwheel .whub{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.exwheel .whub b{max-width:82%;font-size:14px;font-weight:700;line-height:1.15;color:var(--ew-hubfg);text-wrap:balance}
+.exwheel .whub small{max-width:84%;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.2;text-transform:uppercase;color:var(--ew-hubsub)}
+.exwheel .ewhint{position:absolute;left:0;right:0;margin:0;text-align:center;font-size:12px;color:var(--ew-hint);opacity:0;transition:opacity .3s .2s;pointer-events:none}
+.exwheel.open .ewhint{opacity:1}
+@media (prefers-reduced-motion:reduce){.exwheel .ewbox,.exwheel.open .ewbox,.exwheel .wsl,.exwheel.open .wsl,.exwheel .wa,.exwheel .wsl.hot .wa,.exwbtn{transition:none}.exname.shine{animation:none;-webkit-text-fill-color:currentColor;background:none}}
+/* Gym Coach face in the live header: a dot when a tip is waiting in the chat (red sore, green progress, grey keep steady; accent = a general note) */
+.sescoach.tipdot{position:relative}
+.sescoach.tipdot:not(.nudge)::before{content:'';position:absolute;top:2px;right:6px;width:11px;height:11px;border-radius:50%;background:var(--t-muted);border:2px solid var(--t-bg);pointer-events:none;z-index:1}
+.sescoach.tipdot[data-tk="recover"]:not(.nudge)::before{background:var(--t-fail,#e5484d)}
+.sescoach.tipdot[data-tk="progress"]:not(.nudge)::before{background:var(--t-done)}
+/* the tip itself, in the Gym Coach chat: a box coloured the same way */
+.cmsg.bot .ctext.ctone{padding:10px 12px;border-radius:14px;border:1px solid var(--t-line);border-left:4px solid var(--t-muted);background:var(--t-card2)}
+.cmsg.bot .ctext.ctone.t-recover{border-left-color:var(--t-fail,#e5484d);background:color-mix(in srgb,var(--t-fail,#e5484d) 12%,var(--t-card2))}
+.cmsg.bot .ctext.ctone.t-progress{border-left-color:var(--t-done);background:color-mix(in srgb,var(--t-done) 12%,var(--t-card2))}
+/* Exercise Settings: three Set Extras chips in a row; Gym Coach Tips as an On / Off row */
+#exsBody .exsgrid.exs3{grid-template-columns:repeat(3,1fr)}
+#exsBody .exstog{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:8px;min-height:44px;padding:6px 8px 6px 14px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:13px;cursor:pointer}
+#exsBody .exstog b{font-weight:600}
+#exsBody .exstog .tg{min-width:52px;padding:6px 10px;border-radius:999px;background:var(--t-line);color:var(--t-muted);font-weight:700;text-align:center}
+#exsBody .exstog.on .tg{background:var(--t-accent);color:var(--t-on)}

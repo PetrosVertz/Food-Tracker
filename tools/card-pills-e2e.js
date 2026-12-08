@@ -134,13 +134,21 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
     const gap = await p.evaluate(() => { const r = [...document.querySelectorAll('#sesBody .setrow')].map(e => e.getBoundingClientRect()); return Math.round(r[1].top - r[0].bottom); });
     ok(gap === 8, `the strips add no gap between sets (${gap}px)`); await p.close(); }
 
-  // 11. tip colours (owner H6.4, H22): ready to go up = theme colour, back after a break / go lighter = red; only before the first set is finished
+  // 11. Gym Coach tips (owner, tools-wheel round): no tip on the card any more; a dot on the Gym Coach face in the live header (red = sore / back after a break / go lighter,
+  //     green = go up, grey = keep steady) and the tip itself waits in the Gym Coach chat, in a box of the same colour; only before the first set is finished
   { const d = n => new Date(Date.now() - n * 864e5), W = (id, n, w, r) => ({ id, date: d(n).toISOString().slice(0, 10), start: d(n).toISOString(), end: d(n).toISOString(), mins: 30, name: 'Push', prs: [],
       exercises: [{ exId: 'bench', reps: '8', rest: 90, sets: [1, 2, 3].map(k => ({ id: id + k, type: 'N', w: String(w), r: String(r), done: true, at: 1, rir: 3 })) }] });
-    const kindOf = async (ses) => { const p = await open(act('bench', [S('a')]), { ses, gx: { tips: true, warnSore: false } }); const k = await p.evaluate(() => { const e = document.querySelector('#sesBody .tippill'); return e ? [...e.classList].find(c => c.startsWith('tk-')) + ' | ' + e.textContent : 'none'; }); await p.close(); return k; };
-    const up = await kindOf([W('w1', 9, 60, 8), W('w2', 6, 60, 8), W('w3', 3, 60, 8)]), back = await kindOf([W('w1', 80, 80, 8), W('w2', 75, 80, 8)]);
-    ok(/^tk-progress \| Ready to go up: try 62\.5 kg for 8 reps$/.test(up), `steady sessions with reps to spare: theme-colour tip "${up}"`);
-    ok(/^tk-recover \| Back after a break/.test(back), `back after a long break: red tip "${back}"`); }
+    const kindOf = async (ses, tips = true) => { const p = await open(act('bench', [S('a')]), { ses, gx: { tips } }); await sleep(300);
+      const k = await p.evaluate(() => { const b = document.getElementById('sesCoach'), dot = b && b.classList.contains('tipdot') ? b.dataset.tk + ' ' + getComputedStyle(b, '::before').backgroundColor : 'none';
+        const card = !!document.querySelector('#sesBody .tippill, #sesBody .exinfo'); if(b && b.classList.contains('tipdot')) gcOpenLive();
+        const box = [...document.querySelectorAll('.cmsg.bot .ctext.ctone')].pop(); return { dot, card, box: box ? box.className.split(' ').find(c => c.startsWith('t-')) + ' | ' + box.textContent.trim() : 'none',
+          after: !!(b && b.classList.contains('tipdot')), green: getComputedStyle(document.documentElement).getPropertyValue('--t-done').trim() }; });
+      await p.close(); return k; };
+    const up = await kindOf([W('w1', 9, 60, 8), W('w2', 6, 60, 8), W('w3', 3, 60, 8)]), back = await kindOf([W('w1', 80, 80, 8), W('w2', 75, 80, 8)]), off = await kindOf([W('w1', 9, 60, 8), W('w2', 6, 60, 8), W('w3', 3, 60, 8)], false);
+    ok(!up.card && !back.card, 'no tip pill on the card');
+    ok(/^progress rgb\(89, 211, 140\)$/.test(up.dot) && /^t-progress \| Ready to go up: try 62\.5 kg for 8 reps$/.test(up.box) && !up.after, `go up: green dot (End Exercise green), green box in the chat "${up.box}", dot gone once read`);
+    ok(/^recover rgb/.test(back.dot) && /^t-recover \| Back after a break/.test(back.box), `back after a long break: red dot, red box "${back.box}"`);
+    ok(off.dot === 'none' && off.box === 'none', 'Gym Coach Tips switched off: no dot, nothing posted'); }
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);

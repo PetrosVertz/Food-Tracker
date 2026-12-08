@@ -187,7 +187,8 @@ Return ONLY JSON: {"reply": string}`, img);
     const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
     const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>` : '';
-    return `<div class="cmsg bot"${byA}>${head}<div class="ctext" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
+    const tone = /^(recover|progress|plain)$/.test(m.tone || '') ? ` ctone t-${m.tone}` : '';   // a coloured Gym Coach tip
+    return `<div class="cmsg bot"${byA}>${head}<div class="ctext${tone}" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
   }
   // the quick-reply chips above the box (cfg.starters, or the section's own); a tap sends its question
   function chips(){ const el = $('coachChips'); if(!el) return; const c = cur && CH[cur];
@@ -595,9 +596,10 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   }
 
   // a local message (no AI): text and/or cards from the coach, e.g. a quiet hint found by plain rules
-  function post(id, text, cards){ const c = chat(id);
+  // o.tone ('recover' red · 'progress' green · 'plain' grey): a coloured tip box (the Gym Coach's set tips)
+  function post(id, text, cards, o){ const c = chat(id);
     if(!c.msgs.length){ const p = cfg(id).persist; try{ const m = p && p.load(id, api(c)); if(Array.isArray(m) && m.length) c.msgs = m; }catch(e){} if(!c.msgs.length) c.msgs = [{ who: 'bot', text: firstMsg(id), first: true }]; }
-    if(text) c.msgs.push({ who: 'bot', text: String(text) });
+    if(text) c.msgs.push({ who: 'bot', text: String(text), ...(o && /^(recover|progress|plain)$/.test(o.tone || '') ? { tone: o.tone } : {}) });
     if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })) });
     if(cur === id) draw(); keepMsgs(id); }
   return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, isOpen: () => !!cur };
