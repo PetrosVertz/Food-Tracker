@@ -71,7 +71,8 @@ $('blBody').addEventListener('click', e => {
     if(dy < 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true; } return false; };
   const curIx = () => Math.min(cards().length - 1, +(bd.dataset.cur || 0));
   const onPage = el => !!(el && (bd.contains(el) || el === $('sesTip') || $('sesTip').contains(el) || el === sesSheet));   // the cards, the space around them, the tip (not the header or the bottom card)
-  const canPage = el => !!(active && active.exercises.length && $('ovSession').classList.contains('open') && !pk.classList.contains('open') && !riding && !dropping && !PG && onPage(el));
+  const canPage = el => !!(active && active.exercises.length && $('ovSession').classList.contains('open') && !pk.classList.contains('open') && !riding && !dropping && !PG && onPage(el)
+    && !WHEEL && !(el.closest && el.closest('[data-wheel]')));   // the tools wheel button and an open wheel keep the finger (two drags on one finger got one stuck)
   const canRide = () => Date.now() >= cool && curIx() === cards().length - 1;
   // where the page must stand for card c to rest where the snapping puts it (centred between the top gap and the bottom card; a too-tall card by its top)
   const restTop = c => { const b = bd.getBoundingClientRect(), r = c.getBoundingClientRect(), H = bd.clientHeight, max = Math.max(0, bd.scrollHeight - H);
