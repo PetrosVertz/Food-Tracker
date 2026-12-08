@@ -1766,4 +1766,10 @@ Object.assign(S, {
   whUniOn: ['Left / Right On', 'Αριστερά / Δεξιά Ενεργό'], whUniOff: ['Left / Right Off', 'Αριστερά / Δεξιά Ανενεργό'],
   whLbOn: ['Leaderboard Attempt On', 'Προσπάθεια Κατάταξης Ενεργή'], whLbOff: ['Leaderboard Attempt Off', 'Προσπάθεια Κατάταξης Ανενεργή'],
   exsExtrasT: ['Set Extras', 'Επιπλέον Σετ'], exsTipsC: ['Gym Coach Tips', 'Συμβουλές Gym Coach'], exsLbC: ['Leaderboard Attempts', 'Προσπάθειες Κατάταξης'],
+  // Athlete Profile part 2: the answer checker (js/athlete/guard.js)
+  guardAllergy: ['Heads up: this mentions {n}, which is on your allergy list. Skip it or pick a safe swap.', 'Προσοχή: εδώ αναφέρεται {n}, που είναι στις αλλεργίες σου. Παράλειψέ το ή διάλεξε μια ασφαλή εναλλακτική.'],
+  guardAvoid: ['Note: this mentions {n}, which you said you avoid. Swap it for something you eat.', 'Σημείωση: εδώ αναφέρεται {n}, που είπες ότι αποφεύγεις. Άλλαξέ το με κάτι που τρως.'],
+  gcRecInj: ['Careful: {e} works your {m}, marked as a risk of injury. Pick another exercise until it heals.', 'Προσοχή: το {e} δουλεύει περιοχή με σήμανση κινδύνου τραυματισμού ({m}). Διάλεξε άλλη άσκηση μέχρι να επουλωθεί.'],
+  gcRecStrain: ['Go easy: {e} works your {m}, marked as strained. Keep it light or swap it.', 'Με προσοχή: το {e} δουλεύει περιοχή με σήμανση καταπόνησης ({m}). Κράτα το ελαφρύ ή άλλαξέ το.'],
+  gcRecSaid: ['You said your {m} hurts: {e} works it. Keep it light or swap it.', 'Είπες ότι σε πονάει εδώ: {m}. Το {e} το δουλεύει, οπότε κράτα το ελαφρύ ή άλλαξέ το.'],
 });

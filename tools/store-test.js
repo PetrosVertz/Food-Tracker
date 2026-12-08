@@ -359,7 +359,7 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   const { Store } = boot({ 'ft.schema': '2' });
   const f = [{ id: 'f1', group: 'hamstrings', level: 'red', days: 7, at: 1, from: 2, ses: null }];
   check(Store.save('muscleFlags', f) === true && J(Store.load('muscleFlags', [])) === J(f), 'muscle marks: round-trip unchanged');
-  check(!('muscleFlags' in Store.snapshot()) && !J(Store.snapshot()).includes('hamstrings'), 'muscle marks: device only (not in a backup)');
+  check(Array.isArray(Store.snapshot().muscleFlags) && J(Store.snapshot().muscleFlags).includes('hamstrings'), 'muscle marks: in a backup (owner, Athlete Profile part 2; was device only)');
   check(Store.deviceNames().includes('muscleFlags'), 'muscle marks: listed as device data');
 }
 
@@ -404,6 +404,26 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(pl.changed.includes('athleteMem') && it.length === 2 && it[0].text === 'left shoulder hurts on bench' && it[1].id === 'm2', 'memory: yours win, the file adds what you lack, bad items skipped');
   pl = B.plan({ ...base, athleteMem: null }, { foods: [], athleteMem: { v: 1, items: [{ id: 'o1', kind: 'profile', topic: 'food', key: 'food:mushrooms', text: "I don't eat mushrooms", at: 4, src: 'user' }] } });
   check(pl.next.athleteMem.items.length === 1 && pl.next.athleteMem.items[0].key === 'food:mushrooms', 'memory: a v1 file imports into an empty phone');
+}
+
+// Athlete Profile part 2 (safety): the Gym Coach's muscle marks (muscleFlags) and the recovery history (rechist) are in backups now.
+// Marks: yours win (by id), the file adds the ones you lack that are still in force; bad or expired ones are skipped; an old backup changes nothing.
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const now = Date.now(), mark = { id: 'f1', group: 'shoulders', level: 'red', days: 7, at: now - 864e5, ses: null };
+  Store.save('muscleFlags', [mark]);
+  check(J(Store.snapshot().muscleFlags) === J([mark]), 'marks: muscleFlags are in a backup');
+  check(Array.isArray(Store.snapshot().rechist), 'marks: the recovery history list is in a backup');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {}, profile: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {}, athleteMem: null };
+  let pl = B.plan({ ...base, muscleFlags: [mark] }, { foods: [] });
+  check(pl.ok && !pl.changed.includes('muscleFlags'), 'marks: an old backup without them changes nothing');
+  const file = [{ ...mark, level: 'orange' }, { id: 'f2', group: 'quads', level: 'orange', days: 2, at: now - 3600e3 }, { id: 'f3', group: 'calves', level: 'red', days: 7, at: now - 30 * 864e5 },
+    { id: 'f4', group: 'nonsense', level: 'red', days: 7, at: now }, { id: 'f5', group: 'back', head: 'lower_back', level: 'purple', days: 7, at: now }, 'junk'];
+  pl = B.plan({ ...base, muscleFlags: [mark] }, { foods: [], muscleFlags: file });
+  const m = pl.next.muscleFlags;
+  check(pl.changed.includes('muscleFlags') && m.length === 2 && m[0].level === 'red' && m[1].id === 'f2', 'marks: yours win, the file adds marks still in force, bad or expired ones skipped ' + J(m));
 }
 
 // Coaches 2.0 steps 3-4: profile.lateDay (late-night habit) and profile.coachStyle (coach styles) ride in the profile record: in backups, yours win

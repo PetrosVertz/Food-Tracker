@@ -106,13 +106,15 @@ $('importInput').addEventListener('change', async e => {
   try{ if(file.size > 25e6) throw new Error('too big'); data = Store.upgradeBackup(JSON.parse(await file.text())); }catch(err){ toast(t('badBackup')); return; }
   let p;
   try{ p = Backup.plan({ foods, meals, supps, suppLog, fridge, groc, dayLog, days, plans, targets, weights, combos, logPhr, foodFix: logFix, profile,
-    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null) }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
+    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null), muscleFlags: injFlags }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
   if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup')); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
   const n = p.next;
   foods = n.foods; meals = n.meals; supps = n.supps; suppLog = n.suppLog; fridge = n.fridge; groc = n.groc; dayLog = n.dayLog; days = n.days; plans = n.plans; targets = n.targets;
   weights = n.weights; combos = n.combos; logPhr = n.logPhr; logFix = n.foodFix; profile = n.profile; sessions = n.sessions; tpls = n.tpls; exCustom = n.exCustom; gymPlan = n.gymPlan; active = n.active; exGear = n.exGear || {};
+  if(p.changed.includes('muscleFlags')){ injFlags = n.muscleFlags; if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }   // Athlete Profile part 2: marks from the file
   if(p.changed.includes('athleteMem') && typeof AthleteMemory !== 'undefined') AthleteMemory._reset();   // Coaches 2.0: memories from the file are read again
+  if(Array.isArray(data.rechist) && typeof AthleteRecHist !== 'undefined') AthleteRecHist.importAll(data.rechist);   // part 2: recovery history, days you lack only
   if(Array.isArray(data.chats) && typeof AthleteChats !== 'undefined') AthleteChats.importAll(data.chats).catch(e => console.warn('chat import', e));   // the chat archive goes to the large store (additive)
   renderAll(); toast(t('imported', { a: p.added, u: p.updated })); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
