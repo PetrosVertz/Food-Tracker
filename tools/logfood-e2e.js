@@ -83,6 +83,17 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.evaluate(() => openLogSearch()); await sleep(300); await p.fill('#lSearch', 'banana'); await sleep(500);
     ok(await amt() === 237, 'Q21: after Done, the next prefill is the amount actually logged (237 g)');
     await p.close(); }
+  // Coaches 3.0 D6: a saved combo's + works (it threw before) and takes the time now today; on a past day the usual time of its food
+  { const p = await open(390, 844); await go(p, '#today');
+    const r = await p.evaluate(() => { const y = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
+      [3, 4].forEach(n => { dayLog[y(n)] = [{ id: 'u' + n, refId: 'fz', kind: 'food', time: n === 3 ? '07:30' : '07:50', name: 'Oats', amt: 50, unit: 'g', kcal: 190, p: 7, c: 33, f: 3 }]; });
+      combos.length = 0; combos.push({ id: 'c1', name: 'Breakfast', items: [{ refId: 'fz', kind: 'food', name: 'Oats', amt: 50, unit: 'g', kcal: 190, p: 7, c: 33, f: 3 }] });
+      openLogSearch(); let err = ''; LW.added = []; try{ logCombo(combos[0]); }catch(e){ err = e.message; } const now = nowHM(), a = LW.added.slice(-1)[0];
+      const keep = curDay; curDay = y(1); LW.added = []; try{ logCombo(combos[0]); }catch(e){ err += e.message; } const b = LW.added.slice(-1)[0]; curDay = keep; LW.added = [];
+      return { err, t1: a && a.time, now, t2: b && b.time }; });
+    ok(!r.err && r.t1 === r.now, `D6: a saved combo's + adds it today at the time now (${r.err || r.t1})`);
+    ok(r.t2 === '07:50', `D6: on a past day it gets the usual time of its food (${r.t2})`);
+    await p.close(); }
   console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'ok   no page errors'); if(errs.length) fails++;
   await browser.close(); srv.close(); console.log(fails ? 'exit 1' : 'All checks passed'); process.exit(fails ? 1 : 0);
 })();
