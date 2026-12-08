@@ -40,6 +40,8 @@ const AthleteState = (() => {
     e1rm: () => typeof e1rm !== 'undefined' ? e1rm : undefined,
     tpls: () => typeof tpls !== 'undefined' ? tpls : undefined,
     Profiler: () => typeof Profiler !== 'undefined' ? Profiler : undefined,
+    settings: () => typeof settings !== 'undefined' ? settings : undefined,
+    athleteStressRecords: () => typeof athleteStressRecords !== 'undefined' ? athleteStressRecords : undefined,
     gymPlan: () => typeof gymPlan !== 'undefined' ? gymPlan : undefined,
   };
   const g = n => G[n] ? G[n]() : undefined;
@@ -96,6 +98,22 @@ const AthleteState = (() => {
     const wk = diff / r; if(wk > 104) return { ...out, status: 'slow', weeks: Math.round(wk) };
     const fast = r < 0 ? -r > tw.kg * .01 : r > tw.kg * .005;
     return { ...out, status: fast ? 'fast' : 'on', weeks: Math.round(wk * 10) / 10, date: addD(today(), Math.round(wk * 7)) }; }
+
+  // ---- Coaches 3.0 B8: background stress, ready for the watch. The slot: a global athleteStressRecords() (a future Health / watch adapter,
+  // like athleteSleepRecords for sleep, decision D14) returning [{ at: ms or ISO time, level: 0-100 (the watch's own stress score), source }].
+  // Never shown, never a number to the user or the AI: only 'raised' (2 of the last 3 days with data at least 15 above the person's own usual
+  // and 50+), 'usual', or 'unknown' (no source, under 10 days to learn the usual, nothing in the last 3 days, or switched off:
+  // settings.recNoStress, device only). It changes only the coaches' tone and how hard they push; RECOVERY+, targets and the workout schedule never change.
+  function stress(now){ now = now || Date.now(); const off = !!((g('settings') || {}).recNoStress), f = g('athleteStressRecords');
+    if(off) return { status: 'unknown', reason: 'opted_out' }; let recs = []; try{ recs = typeof f === 'function' ? (f() || []) : []; }catch(e){ recs = []; }
+    const by = {}; recs.forEach(r => { const t = typeof r.at === 'number' ? r.at : Date.parse(r.at), v = num(r.level); if(!isFinite(t) || v == null || v < 0 || v > 100 || t > now + 36e5 || now - t > 28 * DAY) return;
+      const d = new Date(t).toLocaleDateString('en-CA'); (by[d] = by[d] || []).push(v); });
+    const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }, days = Object.keys(by).sort(), td = new Date(now).toLocaleDateString('en-CA');
+    const recent = days.filter(d => d >= addD(td, -2)), older = days.filter(d => d < addD(td, -2));
+    if(!recent.length) return { status: 'unknown', reason: days.length ? 'stale' : 'no_data' };
+    if(older.length < 10) return { status: 'unknown', reason: 'learning', days: days.length };
+    const base = med(older.map(d => med(by[d]))), hi = recent.filter(d => { const v = med(by[d]); return v >= base + 15 && v >= 50; }).length;
+    return { status: hi >= 2 ? 'raised' : 'usual', days: days.length, basis: 'personal_baseline' }; }
 
   // ---- Coaches 3.0 B3: what happened after the cards the user applied (last 60 days, not undone), read from the records → short English lines.
   // setTargets (the latest, 10+ days ago): how close they ate to the new target on complete days + the weight trend since; saveWorkout
@@ -290,5 +308,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, goalWeight, goalEta, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

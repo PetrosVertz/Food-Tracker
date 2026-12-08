@@ -79,7 +79,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       slow); a monthly look back with one focus; check-ins at the hours you usually eat / train.
 - [ ] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
       some days. Women only by choice; never shown to anyone else; in backups. Needs its own short design pass with the owner.
-- [ ] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
+- [x] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
       add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
 
 ## Part C — extra ideas the owner approved (message 8), built after Part B
@@ -243,6 +243,14 @@ answer what was asked.
   a plan), a quiet dot on that coach's pill (and bubble), once a day; opening the coach clears it. No sound, no phone notification.
   The weight chart is unchanged (no goal line yet). Tests: store-test (+5, written first: 2 failed before the code), athlete-test
   (+17), coach-charts-e2e (+4, real browser).
+
+- B8 done (2026-12-08). Sleep: the slot was already there (RECOVERY+ `evaluateSleepSupport`, filled by a future global
+  `athleteSleepRecords`, decision D14) and already reaches the coaches through the recovery line. Stress: a new slot, a global
+  `athleteStressRecords` for the watch project ([{ at, level 0-100, source }]); `AthleteState.stress()` keeps only "raised" /
+  "usual" / "unknown" (raised = 2 of the last 3 days at least 15 above the person's own usual and 50+; needs 10 days to learn the
+  usual), never a number. When raised the coaches get one background line: calm tone, no extra volume or harder plan, never name
+  stress or a number unless the user does. Off switch ready: settings.recNoStress (device only; the Settings row comes with the
+  watch). Nothing shown anywhere. Tests: athlete-test (+8).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
