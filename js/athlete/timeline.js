@@ -73,5 +73,16 @@ const AthleteTimeline = (() => {
       ['goal', 'targets', 'goalWeight', 'injury', 'healed', 'note'].forEach(k => n(k).slice(0, 2).forEach(e => bits.push(`${e.text} (${e.d.slice(8)})`)));
       return bits.length ? `${m}: ${bits.join('; ')}` : ''; }).filter(Boolean); }
 
-  return { list, summary, KINDS, _clear(){ cache = null; ckey = ''; } };
+  // Coaches 3.0 C7: phases (bulk / cut / recomp) with dates, from the goal in targets.hist (the goal in force before each change day) and
+  // the goal now. → [{ goal, from, to (null = now), weeks, known }], newest first. known: false = it started before the first recorded
+  // change, so `from` is the first day the app has any record ("at least since").
+  function phases(){ const tg = g('targets'); if(!tg || !tg.goal) return [];
+    const H = Array.isArray(tg.hist) ? tg.hist.filter(x => x && DAY.test(x.before || '')).sort((a, b) => a.before.localeCompare(b.before)) : [], segs = [];
+    let from = null; H.forEach(h => { if(h.goal){ const L = segs[segs.length - 1]; if(L && L.goal === h.goal) L.to = h.before; else segs.push({ goal: h.goal, from, to: h.before }); } from = h.before; });
+    const L = segs[segs.length - 1]; if(L && L.goal === tg.goal){ segs.pop(); segs.push({ goal: tg.goal, from: L.from, to: null }); } else segs.push({ goal: tg.goal, from, to: null });
+    const first = () => { const ds = [...Object.keys(g('weights') || {}), ...(g('sessions') || []).map(s => s && sday(s)), ...Object.keys(typeof dayLog !== 'undefined' && dayLog ? dayLog : {}).filter(d => (dayLog[d] || []).length)].filter(d => DAY.test(d || '')).sort(); return ds[0] || null; };
+    const td = today(), wks = (a, b) => Math.max(0, Math.floor((new Date((b || td) + 'T12:00:00') - new Date(a + 'T12:00:00')) / (7 * 864e5)));
+    return segs.map(s => { const known = !!s.from, f = s.from || first(); return f ? { goal: s.goal, from: f, to: s.to, weeks: wks(f, s.to), known } : null; }).filter(Boolean).reverse(); }
+
+  return { list, summary, phases, KINDS, _clear(){ cache = null; ckey = ''; } };
 })();

@@ -1692,6 +1692,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciCarbLegs: ['Leg day tomorrow{n}. A dinner with more carbs tonight (rice, pasta, potatoes) helps you train well.', 'Αύριο έχεις πόδια{n}. Ένα βραδινό με περισσότερους υδατάνθρακες απόψε (ρύζι, ζυμαρικά, πατάτες) θα σε βοηθήσει να προπονηθείς καλά.'],
   ciCarbFull: ['Full-body workout tomorrow{n}. A dinner with more carbs tonight (rice, pasta, potatoes) helps you train well.', 'Αύριο έχεις προπόνηση όλου του σώματος{n}. Ένα βραδινό με περισσότερους υδατάνθρακες απόψε (ρύζι, ζυμαρικά, πατάτες) θα σε βοηθήσει να προπονηθείς καλά.'],
   ciCarbAsk: ['What should I eat tonight before tomorrow\'s workout?', 'Τι να φάω απόψε πριν από την αυριανή προπόνηση;'],
+  // Coaches 3.0 C7: a phase that has run long → a review
+  ciPhaseCut: ['You\'ve been cutting for {w} weeks (since {d}). A good moment to look at it: keep going, take a few weeks at maintenance, or change the goal?', 'Κάνεις γράμμωση εδώ και {w} εβδομάδες (από {d}). Καλή στιγμή να το δούμε: συνεχίζεις, κάνεις λίγες εβδομάδες συντήρηση ή αλλάζεις στόχο;'],
+  ciPhaseBulk: ['You\'ve been bulking for {w} weeks (since {d}). A good moment to look at it: keep going, take a few weeks at maintenance, or change the goal?', 'Κάνεις όγκο εδώ και {w} εβδομάδες (από {d}). Καλή στιγμή να το δούμε: συνεχίζεις, κάνεις λίγες εβδομάδες συντήρηση ή αλλάζεις στόχο;'],
+  ciPhaseCutAsk: ['Should I take a break from cutting?', 'Να κάνω ένα διάλειμμα από τη γράμμωση;'], ciPhaseBulkAsk: ['Should I keep bulking?', 'Να συνεχίσω τον όγκο;'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],

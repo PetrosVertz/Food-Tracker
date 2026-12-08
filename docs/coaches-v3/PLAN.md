@@ -95,7 +95,7 @@ answer what was asked.
 - [x] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
       progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
       from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
-- [ ] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
+- [x] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
 - [ ] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
       lighter-week (deload) recommendation (B5).
 - [ ] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
@@ -291,6 +291,12 @@ answer what was asked.
   the record that owns it and cached until one of them changes. `list({ from, to, kinds })` and `summary(months)`. The coaches get a
   month-by-month line (context part `timeline`, 4 months) and a `timeline` tool for any dated detail. C7 (phases) and later
   About You read from it. Tests: athlete-test (+8).
+
+- C7 done (2026-12-08). `AthleteTimeline.phases()`: bulk / cut / recomp periods with dates, from the goal kept in `targets.hist` and
+  the goal now (a macro change inside a phase does not split it; a phase that began before the first recorded change says "at least
+  since" the app's first record). The coaches get one background line in the goals part ("cut since …, 18 weeks; before that bulk
+  for 24 weeks"). New Food Coach check-in `phase`: a cut of 16+ weeks or a bulk of 24+ weeks → one review line (keep going, a few
+  weeks at maintenance, or change the goal) with the weight chart, again every 8 weeks. Recomp has no limit. Tests: athlete-test (+7).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
