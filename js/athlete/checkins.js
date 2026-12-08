@@ -5,6 +5,7 @@
 // Kinds (key → coach): protein low 4 logged days (food) · no leg work for 10+ days while training (gym) · weight flat 3 weeks on a cut / bulk (food)
 //   · a stuck lift (4 sessions, no better estimated 1RM) (gym) · many caution days in RECOVERY+'s history → deload? (gym) · an open injury not
 //   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
+// Coaches 3.0 B1: "Was yesterday complete?" (food) comes first when yesterday's log looks half-logged; the answer goes to profile.dayFull.
 // Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' } }.
 
 const AthleteCheckins = (() => {
@@ -20,6 +21,10 @@ const AthleteCheckins = (() => {
   const sday = s => s.date || String(s.start || '').slice(0, 10);
 
   const RULES = [
+    // Coaches 3.0 B1: yesterday's log is well under its target and nobody said whether it was everything → ask once (Yes / No buttons)
+    { key: 'dayfull', coach: 'food', test(){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus || typeof dayLog === 'undefined') return null;
+      const y = back(1); if(AthleteState.dayStatus(y) !== 'low') return null; const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
+      return { key: 'dayfull:' + y, day: y, text: T_('ciDayLight', { k: typeof fmt === 'function' ? fmt(k) : k }), ask: T_('ciDayAsk') }; } },
     { key: 'protein', coach: 'food', test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
       const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
       const low = ds.filter(d => { const tg = targetFor(d), l = dayLog[d], k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); return tg && k >= tg.k * .6 && p < tg.p * .8; });
@@ -29,7 +34,9 @@ const AthleteCheckins = (() => {
       const ago = legs ? Math.round((new Date(today()) - new Date(legs)) / DAY) : 99; return ago >= 10 ? { key: 'legs:' + (legs || 'never'), text: T_('ciLegs', { n: ago >= 99 ? '10+' : ago }), ask: T_('ciLegsAsk') } : null; } },
     { key: 'weight', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || (tg.goal !== 'cut' && tg.goal !== 'bulk') || typeof weights === 'undefined') return null;
       const ds = Object.keys(weights).filter(d => d >= back(21) && +(weights[d]) > 30).sort(); if(ds.length < 4 || ds[0] > back(17)) return null;
-      const ch = +weights[ds[ds.length - 1]] - +weights[ds[0]]; return Math.abs(ch) < .3 ? { key: 'weight:' + ds[ds.length - 1].slice(0, 7), text: T_(tg.goal === 'cut' ? 'ciFlatCut' : 'ciFlatBulk'), ask: T_('ciFlatAsk'), chart: { kind: 'weight' } } : null; } },
+      // Coaches 3.0 B1: the change of the smoothed trend weight when there is one (a single light or heavy weigh-in does not decide it)
+      const tw = typeof AthleteState !== 'undefined' && AthleteState.trendWeight ? AthleteState.trendWeight(weights, 30) : null, at = d => { const p = tw && tw.pts.find(x => x.d === d); return p ? p.kg : null; };
+      const ch = at(ds[0]) != null && at(ds[ds.length - 1]) != null ? at(ds[ds.length - 1]) - at(ds[0]) : +weights[ds[ds.length - 1]] - +weights[ds[0]]; return Math.abs(ch) < .3 ? { key: 'weight:' + ds[ds.length - 1].slice(0, 7), text: T_(tg.goal === 'cut' ? 'ciFlatCut' : 'ciFlatBulk'), ask: T_('ciFlatAsk'), chart: { kind: 'weight' } } : null; } },
     { key: 'stuck', coach: 'gym', test(){ if(typeof exHistory !== 'function' || typeof e1rm !== 'function') return null;
       const ids = [...new Set(S().slice(-20).flatMap(s => (s.exercises || []).map(x => x.exId)))];
       for(const id of ids){ const h = exHistory(id).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(-5); if(h.length < 5 || String(h[0].start).slice(0, 10) < back(56)) continue;
@@ -52,7 +59,11 @@ const AthleteCheckins = (() => {
       if(c && !r.off[c.key]) return { ...c, coach }; }
     return null;
   }
+  // Coaches 3.0 B1: the user's answer to "Was that everything?" — 1 complete, 0 not; profile.dayFull (in backups, inside profile), 120 days kept
+  function markDay(d, full){ const p = P(); if(!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return false;
+    const m = p.dayFull && typeof p.dayFull === 'object' && !Array.isArray(p.dayFull) ? p.dayFull : (p.dayFull = {}); m[d] = full ? 1 : 0;
+    const ks = Object.keys(m).sort(); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete m[k]); save(); return true; }
   function shown(coach){ const r = rec(); if(!r) return; r.day[coach] = today(); save(); }
   function dismiss(key){ const r = rec(); if(!r) return; r.off[key] = today(); const ks = Object.keys(r.off); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
-  return { next, shown, dismiss, rules: () => RULES.map(r => r.key) };
+  return { next, shown, dismiss, markDay, rules: () => RULES.map(r => r.key) };
 })();

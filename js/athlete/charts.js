@@ -176,7 +176,7 @@ const CoachCharts = (() => {
         return `<li><span>${E(nmx(xs[k]))}</span><b>${E(F(s[s.length - 1].v) + ' kg')} <small class="${ch > 0 ? 'rs-fresh' : ch < 0 ? 'rs-fatigued' : ''}">${E((ch > 0 ? '+' : '') + F(Math.round(ch * 10) / 10))}</small></b></li>`; }).join('')}</ul>` }; },
     // weeks: the last 7 days next to the 7 before (daily average kcal and protein on logged days, workouts, main sets)
     weeks(){ const wk = o => { const ds = []; for(let i = o; i < o + 7; i++) ds.push(back(i));
-        const fd = typeof dayLog === 'undefined' ? [] : ds.filter(d => (dayLog[d] || []).length), sum = k => fd.reduce((s, d) => s + dayLog[d].reduce((a, e) => a + (+e[k] || 0), 0), 0);
+        const ok = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true, fd = typeof dayLog === 'undefined' ? [] : ds.filter(d => (dayLog[d] || []).length && (d === back(0) || ok(d))), sum = k => fd.reduce((s, d) => s + dayLog[d].reduce((a, e) => a + (+e[k] || 0), 0), 0);
         const ss = typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions.filter(s => s && ds.includes(s.date)) : [], main = st => st.done && (typeof isMainSet !== 'function' || isMainSet(st));
         return { n: fd.length, k: fd.length ? sum('kcal') / fd.length : null, p: fd.length ? sum('p') / fd.length : null, w: ss.length, s: ss.reduce((a, s) => a + (s.exercises || []).reduce((b, x) => b + (x.sets || []).filter(main).length, 0), 0) }; };
       const A = wk(0), B = wk(7); if(!A.n && !B.n && !A.w && !B.w) return null;

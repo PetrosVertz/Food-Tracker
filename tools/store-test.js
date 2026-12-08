@@ -434,6 +434,27 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!!ld && ld.key === ci.key && ld.text === ci.text && ld.ask === ci.ask && ld.chart.kind === 'kcal' && ld.done === '', 'food coach chat: a check-in card is saved with the chat and comes back after a restart');
   check(!!F.ciLoad && F.ciLoad({ who: 'bot', ci: { key: 5, text: null } }) === null && F.ciLoad({ who: 'bot', ci: { key: 'k', text: 't', ask: 'a', chart: { kind: '<img onerror>' } } }).chart === null, 'food coach chat: a damaged check-in entry is dropped (or its chart), never shown');
   F.chatSave([{ who: 'bot', text: 'Hi', first: true }, { who: 'me', text: 'eggs' }]); check(F.chatLoad().msgs.length === 2, 'food coach chat: an older chat without check-ins loads unchanged');
+  // Coaches 3.0 B1: the "Was that everything?" card keeps its day across a restart; a bad day is dropped (the card stays an ordinary check-in)
+  const dl = F.ciLoad({ who: 'bot', ci: { key: 'dayfull:2026-12-07', text: 'Was that everything?', ask: 'a', day: '2026-12-07' } }), bad = F.ciLoad({ who: 'bot', ci: { key: 'k', text: 't', ask: 'a', day: '<b>' } });
+  check(!!dl && dl.day === '2026-12-07' && !!bad && !('day' in bad), 'food coach chat: the "Was that everything?" card keeps its day; a damaged day is dropped');
+}
+
+// Coaches 3.0 B1: profile.dayFull (the answers to "Was that everything?") rides in the profile record: in backups, yours win, old backups import
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', dayFull: { '2026-12-06': 1, '2026-12-07': 0 } };
+  Store.save('profile', pf);
+  const snap = Store.snapshot();
+  check(snap.profile.dayFull['2026-12-06'] === 1 && snap.profile.dayFull['2026-12-07'] === 0, 'day answers: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  let pl = B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf });
+  check(pl.next.profile.dayFull['2026-12-07'] === 0, 'day answers: a backup fills a phone that has none');
+  pl = B.plan({ ...base, profile: { sex: 'm', dayFull: { '2026-12-07': 1 } } }, { foods: [], profile: pf });
+  check(pl.next.profile.dayFull['2026-12-07'] === 1, 'day answers: yours win on import');
+  pl = B.plan({ ...base, profile: { sex: 'm', dayFull: { '2026-12-07': 1 } } }, { foods: [], profile: { sex: 'm' } });
+  check(pl.next.profile.dayFull['2026-12-07'] === 1, 'day answers: an old backup without them imports and keeps yours');
 }
 
 // 10. Rank recalibration (season 2027-H1): profile.rankSeason crosses into a re-rank season. Nothing is wiped: last season's ranks stay

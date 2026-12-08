@@ -44,6 +44,27 @@ const AthleteState = (() => {
   const addD = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
   const ago = d => Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / DAY);
 
+  // ---- Coaches 3.0 B1: a day's food log is complete, half-logged or unknown — never "ate nothing" ----
+  // 'none' nothing logged (unknown) · 'open' today (still going) · 'full' / 'part' the user said it was / was not everything
+  // (profile.dayFull, written by AthleteCheckins.markDay) · 'low' unconfirmed and well under the day's target (looks half-logged) · 'ok' looks complete
+  const LOW = .55, LOW_NO_TARGET = 1000;
+  function dayStatus(d){ const l = ((g('dayLog') || {})[d]) || []; if(!l.length) return 'none'; if(d >= today()) return 'open';
+    const said = ((g('profile') || {}).dayFull || {})[d]; if(said === 1) return 'full'; if(said === 0) return 'part';
+    const k = l.reduce((a, e) => a + (+e.kcal || 0), 0); let tg = null; try{ tg = g('targetFor') ? g('targetFor')(d) : null; }catch(e){}
+    return k < (tg && tg.k > 0 ? tg.k * LOW : LOW_NO_TARGET) ? 'low' : 'ok'; }
+  const counts = d => { const s = dayStatus(d); return s === 'full' || s === 'ok'; };   // the days averages and maintenance may use
+  // the trend weight: a daily moving average (each day 10% of the new weigh-in, gaps filled in a straight line) over the last 90 days.
+  // kg = the trend at the last weigh-in; kgPerWeek = how the trend moved over the last 28 days (at least 7); swing = last weigh-in − trend.
+  function trendWeight(w, n){ w = w || {}; const v = d => { const x = w[d]; return num(x && typeof x === 'object' ? x.kg : x); };
+    const ds = Object.keys(w).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && v(d) > 30 && ago(d) <= (n || 90) && ago(d) >= 0).sort(); if(!ds.length) return null;
+    const pts = []; let tr = v(ds[0]);
+    for(let i = 0; i < ds.length; i++){ const a = ds[i], b = ds[i + 1], va = v(a); if(i) tr += .1 * (va - tr); pts.push({ d: a, kg: Math.round(tr * 100) / 100 });
+      if(!b) break; const gap = Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY), vb = v(b);
+      for(let k = 1; k < gap; k++){ tr += .1 * (va + (vb - va) * k / gap - tr); pts.push({ d: addD(a, k), kg: Math.round(tr * 100) / 100 }); } }
+    const end = pts[pts.length - 1], back28 = pts.filter(p => ago(p.d) - ago(end.d) <= 28), first = back28[0], span = ago(first.d) - ago(end.d);
+    return { kg: r1_(end.kg), raw: v(ds[ds.length - 1]), swing: r1_(v(ds[ds.length - 1]) - end.kg), n: ds.length, pts,
+      kgPerWeek: span >= 7 ? Math.round((end.kg - first.kg) / span * 7 * 100) / 100 : null, weeks: span >= 7 ? Math.round(span / 7) : null }; }
+
   // ---- the slices: deps = Store names that change it; day = rebuilt when the date changes; ttl = ms (time-dependent values) ----
   const SLICES = {
     identity: { deps: ['profile'], fn(){ const p = g('profile') || {};
@@ -56,6 +77,8 @@ const AthleteState = (() => {
       const last = ds[ds.length - 1], from = ds.filter(d => ago(d) <= 56), out = { weightKg: num(w[last]), weighedOn: last, ageDays: ago(last), kind: 'measured', src: 'weights' };
       if(from.length >= 2){ const a = from[0], b = from[from.length - 1], wk = Math.max(1, (ago(a) - ago(b)) / 7);
         if(ago(a) - ago(b) >= 7) out.trend = { kgPerWeek: r1_((num(w[b]) - num(w[a])) / wk), weeks: Math.round(wk), kind: 'calculated' }; }
+      // Coaches 3.0 B1: the smoothed trend weight is what decisions use (day-to-day weigh-ins swing with water and food)
+      const tw = trendWeight(w); if(tw){ out.trendKg = tw.kg; out.swingKg = tw.swing; if(tw.kgPerWeek != null) out.trend = { kgPerWeek: tw.kgPerWeek, weeks: tw.weeks, kind: 'calculated', smoothed: true }; }
       return out; } },
 
     goals: { deps: ['targets'], fn(){ const tg = g('targets');
@@ -64,7 +87,7 @@ const AthleteState = (() => {
       return { goal: tg.goal || null, gymDay: pick(tg.gym), restDay: pick(tg.rest), kind: 'reported', src: 'targets' }; } },
 
     // today's eating: totals are calculated from the diary; the target is the user's for today's day type
-    nutrition: { deps: ['dayLog', 'targets', 'days', 'gymPlan', 'sessions'], day: true, fn(){
+    nutrition: { deps: ['dayLog', 'targets', 'days', 'gymPlan', 'sessions', 'profile'], day: true, fn(){
       const d = today(), log = (g('dayLog') || {})[d] || [], tot = g('dayTotals') ? g('dayTotals')(d) : null, tg = g('targetFor') ? g('targetFor')(d) : null;
       const y = addD(d, -1), ylog = (g('dayLog') || {})[y] || [], ytot = ylog.length && g('dayTotals') ? g('dayTotals')(y) : null, ytg = g('targetFor') ? g('targetFor')(y) : null;
       const times = log.map(e => e.time).filter(Boolean).sort();
@@ -72,7 +95,7 @@ const AthleteState = (() => {
         eaten: tot && log.length ? { kcal: r0(tot.kcal), protein: r0(tot.p), carbs: r0(tot.c), fat: r0(tot.f), kind: 'calculated', src: 'dayLog' } : null,
         target: tg ? { kcal: r0(tg.k), protein: r0(tg.p), carbs: r0(tg.c), fat: r0(tg.f), kind: 'reported', src: 'targets' } : null,
         left: tg && tot ? { kcal: r0(tg.k - tot.kcal), protein: r0(tg.p - tot.p), kind: 'calculated' } : null,
-        yesterday: ytot ? { kcal: r0(ytot.kcal), protein: r0(ytot.p), targetKcal: ytg ? r0(ytg.k) : null, targetProtein: ytg ? r0(ytg.p) : null, kind: 'calculated' } : null }; } },
+        yesterday: ytot ? { kcal: r0(ytot.kcal), protein: r0(ytot.p), targetKcal: ytg ? r0(ytg.k) : null, targetProtein: ytg ? r0(ytg.p) : null, status: dayStatus(y), kind: 'calculated' } : null }; } },
 
     // the schedule, with conflicts settled by priority: a finished workout today (measured) wins over the plan (reported), which wins
     // over a guess from last week (inferred). A workout running now wins over both.
@@ -177,5 +200,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

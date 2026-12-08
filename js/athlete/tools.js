@@ -75,12 +75,14 @@ const AthleteTools = (() => {
     savedWorkouts: { desc: 'the saved workouts (templates) with exercises, sets x reps', run(){
       const tp = G('tpls') || []; if(!tp.length) return 'No saved workouts.';
       return tp.slice(0, 20).map(x => `"${x.name}" (${x.type || '?'}): ` + (x.exercises || []).map(e => `${exn(e.exId)} ${e.sets}x${e.reps}`).join(', ')).join('\n'); } },
+    // Coaches 3.0 B1: each day says whether it was complete (AthleteState.dayStatus)
     diary: { desc: 'the food diary for days {from,to} (max 14 days): each food with grams/amount and macros, plus day totals vs target', run(a){
-      const { from, to } = range(a, 2), dl = G('dayLog') || {}, out = [], tf = G('targetFor');
+      const { from, to } = range(a, 2), dl = G('dayLog') || {}, out = [], tf = G('targetFor'), st = d => typeof AthleteState !== 'undefined' && AthleteState.dayStatus ? AthleteState.dayStatus(d) : '';
+      const DST = { low: ' — looks half-logged (not confirmed): unknown, not a low day', part: ' — they said this is not everything they ate: unknown', full: ' — confirmed complete' };
       for(let d = from, i = 0; d <= to && i < 14; i++){ const l = dl[d] || [];
         const tot = l.reduce((s, e) => ({ k: s.k + (+e.kcal || 0), p: s.p + (+e.p || 0), c: s.c + (+e.c || 0), f: s.f + (+e.f || 0) }), { k: 0, p: 0, c: 0, f: 0 });
         let tg = null; try{ tg = typeof tf === 'function' ? tf(d) : null; }catch(e){}
-        out.push(l.length ? `${d}: ${l.map(e => `#${e.id} ${e.time || ''} ${e.name} ${r1(e.amt)}${e.unit || 'g'} ${r0(e.kcal)}kcal P${r0(e.p)} C${r0(e.c)} F${r0(e.f)}`.trim()).join('; ')} | total ${r0(tot.k)} kcal P${r0(tot.p)} C${r0(tot.c)} F${r0(tot.f)}${tg ? ` (target ${tg.k} kcal P${tg.p} C${tg.c} F${tg.f})` : ''}` : `${d}: nothing logged (unknown, not zero eaten)`);
+        out.push(l.length ? `${d}: ${l.map(e => `#${e.id} ${e.time || ''} ${e.name} ${r1(e.amt)}${e.unit || 'g'} ${r0(e.kcal)}kcal P${r0(e.p)} C${r0(e.c)} F${r0(e.f)}`.trim()).join('; ')} | total ${r0(tot.k)} kcal P${r0(tot.p)} C${r0(tot.c)} F${r0(tot.f)}${tg ? ` (target ${tg.k} kcal P${tg.p} C${tg.c} F${tg.f})` : ''}${DST[st(d)] || ''}` : `${d}: nothing logged (unknown, not zero eaten)`);
         const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); d = dk(x); }
       return out.join('\n'); } },
     targets: { desc: 'calorie and macro targets (gym day / rest day) and the goal', run(){
@@ -90,8 +92,10 @@ const AthleteTools = (() => {
       const w = G('weights') || {}, n = Math.max(7, Math.min(365, +(a && a.days) || 60)), from = back(n);
       const ds = Object.keys(w).filter(d => isDay(d) && d >= from).sort(), v = d => +(w[d] && typeof w[d] === 'object' ? w[d].kg : w[d]) || 0;
       const pts = ds.filter(d => v(d) > 30); if(!pts.length) return `No weigh-ins in the last ${n} days (unknown).`;
+      const tw = typeof AthleteState !== 'undefined' && AthleteState.trendWeight ? AthleteState.trendWeight(w, n) : null;   // Coaches 3.0 B1
       const first = pts[0], last = pts[pts.length - 1], wk = (new Date(last) - new Date(first)) / DAY / 7;
-      return `${pts.length} weigh-ins: ` + pts.slice(-12).map(d => `${d} ${r1(v(d))}`).join(', ') + (wk >= 1 ? `. Change ${r1(v(last) - v(first))} kg over ${r1(wk)} weeks (${r1((v(last) - v(first)) / wk)} kg/week).` : '.'); } },
+      return `${pts.length} weigh-ins: ` + pts.slice(-12).map(d => `${d} ${r1(v(d))}`).join(', ') + (wk >= 1 ? `. Change ${r1(v(last) - v(first))} kg over ${r1(wk)} weeks (${r1((v(last) - v(first)) / wk)} kg/week).` : '.')
+        + (tw && tw.n >= 3 ? ` Trend weight (smoothed, use this for decisions; single weigh-ins swing with water): ${r1(tw.kg)} kg${tw.kgPerWeek != null ? `, ${tw.kgPerWeek > 0 ? '+' : ''}${tw.kgPerWeek} kg/week over ${tw.weeks} weeks` : ''}.` : ''); } },
     supplements: { desc: 'supplements and which were taken in a date range {from,to}', run(a){
       const sp = G('supps') || [], sl = G('suppLog') || {}, { from, to } = range(a, 7); if(!sp.length) return 'No supplements set up.';
       const days = Object.keys(sl).filter(d => d >= from && d <= to).sort();

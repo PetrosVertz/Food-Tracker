@@ -25,7 +25,9 @@ const Know = (() => {
 
   // ---- food ----
   function food(since){
-    const ds = window_(FOOD_DAYS, since).filter(d => (dayLog[d] || []).length);
+    // Coaches 3.0 B1: half-logged days (the user said so, or well under target and not confirmed) are left out of the averages
+    const logged = window_(FOOD_DAYS, since).filter(d => (dayLog[d] || []).length), ok = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true;
+    const ds = logged.filter(d => ok(d)), half = logged.length - ds.length;
     if(ds.length < 3) return null;
     const kc = [], pr = [], tk = [], tp = [], gym = [], rest = [], times = [], firsts = [], lasts = [], occ = [], favs = {}, names = {}, brands = {};
     let hitP = 0; const trained = new Set(sessions.map(s => s.date));
@@ -56,7 +58,7 @@ const Know = (() => {
     window_(FOOD_DAYS, since).forEach(d => ((plans[d] && plans[d].skip) || []).forEach(n => { if(n && !names[norm(n)]) skip[n] = (skip[n] || 0) + 1; }));   // Patch 26: cards deleted the next day leave their names here
     const k = Math.round(avg(kc)), p = Math.round(avg(pr)), K = Math.round(avg(tk)), P = Math.round(avg(tp));
     const lines = [
-      `Food (last ${ds.length} logged days): usually ~${k} kcal${K ? ` (target ~${K}, ${pct(k, K)}%)` : ''}, protein ~${p} g${P ? ` (target ~${P}, ${pct(p, P)}%; reached on ${hitP} of ${ds.length} days)` : ''}.`
+      `Food (last ${ds.length} complete logged days${half ? `; ${half} half-logged left out` : ''}): usually ~${k} kcal${K ? ` (target ~${K}, ${pct(k, K)}%)` : ''}, protein ~${p} g${P ? ` (target ~${P}, ${pct(p, P)}%; reached on ${hitP} of ${ds.length} days)` : ''}.`
         + (gym.length >= 2 && rest.length >= 2 ? ` Gym days ~${Math.round(avg(gym))} kcal, rest days ~${Math.round(avg(rest))} kcal.` : ''),
       occ.length ? `Meals: about ${med(occ)} a day, first ~${hm(med(firsts))}, last ~${hm(med(lasts))}${peaks.length ? `, usually around ${peaks.map(h => hm(h * 60)).join(', ')}` : ''}.` : '',
       top(favs, 10, 2).length ? `Eats most often: ${top(favs, 10, 2).map(([n]) => n).join(', ')}.` : '',

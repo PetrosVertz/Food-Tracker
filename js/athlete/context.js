@@ -19,6 +19,8 @@ const AthleteContext = (() => {
   const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const q = s => '"' + String(s).replace(/"/g, "'") + '"';
   const fmt1 = v => (Math.round(v * 10) / 10).toString();
+  // Coaches 3.0 B1: yesterday's log as complete / half-logged / unknown (AthleteState.dayStatus), so a light log is never read as "ate little"
+  const YST = { low: ' (looks half-logged, not confirmed: treat it as unknown, not as a low day)', part: ' (they said it was not everything they ate: unknown)', full: ' (they confirmed it was everything)' };
   const dshort = ms => new Date(ms).toLocaleDateString('en-CA').slice(5);
 
   // ---- the parts, each from state slices only ----
@@ -37,14 +39,15 @@ const AthleteContext = (() => {
       return `Now: ${s.date} (${WD[d.getDay()]}); ${st}.${s.tomorrow ? ` Tomorrow: ${s.tomorrow.type === 'gym' ? 'gym' : 'rest'}${s.tomorrow.kind === 'inferred' ? ' (guess)' : ''}.` : ''}`; },
     nutrition(){ const n = S('nutrition');
       const a = n.eaten ? `Food today so far: ${n.eaten.kcal}${n.target ? ` of ${n.target.kcal}` : ''} kcal, protein ${n.eaten.protein}${n.target ? `/${n.target.protein}` : ''} g${n.lastAt ? `, last eaten ${n.lastAt}` : ''}.` : `Food today: nothing logged yet${n.target ? ` (target ${n.target.kcal} kcal, protein ${n.target.protein} g)` : ''}.`;
-      const y = n.yesterday ? ` Yesterday: ${n.yesterday.kcal}${n.yesterday.targetKcal ? `/${n.yesterday.targetKcal}` : ''} kcal, protein ${n.yesterday.protein}${n.yesterday.targetProtein ? `/${n.yesterday.targetProtein}` : ''} g.` : '';
+      const y = n.yesterday ? ` Yesterday: ${n.yesterday.kcal}${n.yesterday.targetKcal ? `/${n.yesterday.targetKcal}` : ''} kcal, protein ${n.yesterday.protein}${n.yesterday.targetProtein ? `/${n.yesterday.targetProtein}` : ''} g${YST[n.yesterday.status] || ''}.` : '';
       return a + y; },
     goals(){ const gl = S('goals'); if(!gl.goal && !gl.gymDay) return '';
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
       return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`; },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
-      const tr = b.trend ? `, ${b.trend.kgPerWeek > 0 ? '+' : ''}${b.trend.kgPerWeek} kg/week over ${b.trend.weeks} weeks` : '';
+      const tr = (b.trendKg && b.weightKg && Math.abs(b.trendKg - b.weightKg) >= .1 ? `, trend weight ${fmt1(b.trendKg)} kg (smoothed; use it for decisions: day-to-day swings of 1-2 kg are mostly water and food)` : '')
+        + (b.trend ? `, ${b.trend.kgPerWeek > 0 ? '+' : ''}${b.trend.kgPerWeek} kg/week${b.trend.smoothed ? ' (trend)' : ''} over ${b.trend.weeks} weeks` : '');
       const who = [id.sex === 'm' ? 'male' : id.sex === 'f' ? 'female' : '', id.heightCm ? id.heightCm + ' cm' : '', id.age ? id.age + ' y' : ''].filter(Boolean).join(', ');
       return `Body: ${w}${tr}${who ? '; ' + who : ''}.`; },
     training(){ const t = S('training'); if(!t.last.length) return 'Training: no workouts recorded yet.';

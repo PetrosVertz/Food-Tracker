@@ -51,6 +51,7 @@ Sync = included in backups and future sync. "Main writers" is a starting point, 
 | (Store internal) | ft.schema, ft.sync.v1, ft.journal.v1, ft.corrupt.* | — | — | store.js | sync table yes; corrupt bytes as `recovery` | — |
 
 `profile.checkins` (Coaches 2.0 step 6, inside the profile record: synced, in backups, yours win): `{ day: { food: 'YYYY-MM-DD', gym: 'YYYY-MM-DD' }, off: { <check-in key>: 'YYYY-MM-DD' } }` — at most one check-in per coach per day; a dismissed key never shows again (max 80 kept). The decision ledger in `athleteMem` now also keeps the action id (`k`, no text) so the coaches see which kinds of suggestion the user applies or discards.
+`profile.dayFull` (Coaches 3.0 B1, inside the profile record: synced, in backups, yours win): `{ 'YYYY-MM-DD': 1 | 0 }` — the user's answer to "Was that everything?" (1 = the day's log was complete, 0 = not); written only by `AthleteCheckins.markDay()`, the newest 120 kept. Read by `AthleteState.dayStatus()` / `counts()`: a day not answered is 'low' (looks half-logged: unknown, left out of averages) when under 55% of its calorie target (1,000 kcal with no target), else 'ok'. Old profiles without it read every day as unanswered.
 
 `profile.coachStyle` (Coaches 2.0 step 4, inside the profile record: synced, in backups, yours win): `{ food: styleId | null, gym: styleId | null, lib: [{ id, name, text (tone only, ≤ 280, checked by `Persona.checkStyle`), by: 'me' | 'chat' | 'import', at }] }` (max 30); share code `FS1~<base64 {n, t}>`.
 
