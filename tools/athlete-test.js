@@ -654,6 +654,41 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(ex && ex.map(x => `${x.name} ${x.sets}`).join(', ') === 'Bench press 2, Cable fly 2, Leg curl 2' && ex[0].reps === '6-8', `B5: a lighter copy of the most-used saved workout, about 60% of the sets (${ex && JSON.stringify(ex)})`);
     C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
   }
+  // Coaches 3.0 B6: the goal timeline (goal weight told to a coach → a date at the current pace), the monthly look back, the usual hours
+  {
+    const A = boot(), { c } = A; c.saveProfile = () => A.Store.save('profile', c.profile); c.renderAll = () => {};
+    for(let i = 0; i <= 28; i += 2) c.weights[addDays(TODAY, -i)] = 80 + i / 7 * .5;
+    check(A.AthleteState.goalEta() === null && !/Goal weight/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text), 'B6: no goal weight → no timeline');
+    c.profile.goalWeight = { kg: 75, at: TODAY }; A.Store.save('profile', c.profile);
+    const e = A.AthleteState.goalEta();
+    check(e && e.status === 'on' && e.weeks > 9 && e.weeks < 13 && e.date > addDays(TODAY, 60), `B6: losing ~0.5 kg a week from ~80 kg → 75 kg in about 11 weeks (${JSON.stringify(e)})`);
+    check(/Goal weight 75 kg.*reach it around \d{4}-\d{2}-\d{2}/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text), 'B6: the coaches know the goal and its date (an estimate)');
+    const gl = A.CoachThinks.lines().find(x => x.key === 'goal'); check(gl && gl.text === 'thkGoal' && gl.group === 'body', 'B6: About You shows the goal timeline');
+    check(A.AthleteState.goalEta(85).status === 'away' && A.AthleteState.goalEta(80.4).status === 'reached' && A.AthleteState.goalEta(68).status === 'on', 'B6: honest when the weight moves away, is already there, or the goal is years away');
+    const F = boot(); for(let i = 0; i <= 28; i += 2) F.c.weights[addDays(TODAY, -i)] = 80 + i / 7 * 1.2;
+    const SL = boot(); for(let i = 0; i <= 28; i += 2) SL.c.weights[addDays(TODAY, -i)] = 80 + i / 7 * .1;
+    check(SL.AthleteState.goalEta(60).status === 'slow' && SL.AthleteState.goalEta(60).date === null, 'B6: a goal over 2 years away at this pace gets no date');
+    check(F.AthleteState.goalEta(70).status === 'fast', 'B6: losing 1.2 kg a week at 80 kg is "faster than is easy to keep"');
+    const r = A.AthleteActions.propose([{ id: 'setGoalWeight', args: { kg: 72 } }], 'food'), cd = r.cards[0];
+    check(cd && cd.title === 'actGoalW', `B6: a goal weight the user states becomes an Apply card (${cd && cd.title})`);
+    await Promise.resolve(cd.actions.find(a => a.primary).run(cd, { update(x, p){ Object.assign(x, p); }, say(){} }));
+    check(c.profile.goalWeight.kg === 72 && c.profile.goalWeight.at === TODAY, 'B6: Apply saves it in the profile');
+    if(typeof cd.undo === 'function') cd.undo(); check(c.profile.goalWeight.kg === 75, 'B6: Undo puts the old one back');
+    check(!A.AthleteActions.propose([{ id: 'setGoalWeight', args: { kg: 900 } }], 'food').cards.length && !A.AthleteActions.propose([{ id: 'setGoalWeight', args: { kg: 75 } }], 'gym').cards.length, 'B6: no card for an impossible goal or the same one');
+    // the first days of a month: a look back at last month (enough records) — and the hour they usually eat / train
+    const M = boot(), J = '2027-01-02', back = n => { const x = new Date(J + 'T12:00:00'); x.setDate(x.getDate() - n); return dk(x); };
+    M.c.todayKey = () => J; M.c.profile.age = 30;
+    for(let i = 2; i <= 22; i += 2){ const d = back(i); M.c.dayLog[d] = [entry('m' + i, 'Lunch', 800, 50), { ...entry('n' + i, 'Dinner', 900, 60), time: '20:10' }, { ...entry('o' + i, 'Snack', 200, 10), time: '12:05' }];
+      if(i <= 14) M.c.sessions.push(session('w' + i, d)); }
+    const mf = M.AthleteCheckins.next('food'), mg = M.AthleteCheckins.next('gym');
+    check(mf && mf.key === 'monthly:food:2026-12' && /ciMonthFood/.test(mf.text) && mf.chart.kind === 'kcal' && mg && mg.key === 'monthly:gym:2026-12', `B6: on the 2nd: a look back at December for both coaches (${mf && mf.key}, ${mg && mg.key})`);
+    check(M.AthleteCheckins.usual('food') === 12 && M.AthleteCheckins.usual('gym') === 18, `B6: the usual hours: eating ${M.AthleteCheckins.usual('food')}, training ${M.AthleteCheckins.usual('gym')}`);
+    const at = (h, m) => new Date(2027, 0, 2, h, m);
+    check(M.AthleteCheckins.due('food', at(12, 20)) && !M.AthleteCheckins.due('food', at(16, 0)) && M.AthleteCheckins.due('gym', at(17, 15)) && !M.AthleteCheckins.due('gym', at(19, 0)), 'B6: a waiting check-in is "due" only around those hours');
+    M.c.gymPlan = { [at(0, 0).getDay()]: { tpl: 'rest' }, [(at(0, 0).getDay() + 1) % 7]: { tpl: 'x' } }; check(!M.AthleteCheckins.due('gym', at(17, 15)), 'B6: not on a rest day of the plan');
+    M.AthleteCheckins.shown('food'); check(!M.AthleteCheckins.due('food', at(12, 20)), 'B6: not once today\'s check-in was shown');
+    M.c.todayKey = () => '2027-01-05'; M.c.profile.checkins.day = {}; check(!(M.AthleteCheckins.next('food') || { key: '' }).key.startsWith('monthly'), 'B6: only in the first 3 days of a month');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

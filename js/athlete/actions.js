@@ -67,6 +67,16 @@ const AthleteActions = (() => {
         const f = P2.foodPrefs = Object.assign({ allergies: [], allergyText: '', avoid: [], avoidText: '' }, P2.foodPrefs || {}); f[key] = [f[key], word].filter(Boolean).join(', ');
         if(g('saveProfile')() === false){ if(was) P2.foodPrefs = was; else delete P2.foodPrefs; return null; } redraw();
         return () => { if(was) P2.foodPrefs = was; else delete P2.foodPrefs; g('saveProfile')(); redraw(); }; } }; } },
+    // Coaches 3.0 B6: the goal weight, only when the user says a number they want to reach (kept in the profile; the coaches use it for the goal timeline)
+    setGoalWeight: { coach: 'both', desc: 'save the goal body weight the user says they want to reach {kg} (in kg, 30-300; only when they state a number; {kg: 0} removes it when they ask)', check(a){
+      const P = g('profile'); if(!P) return { error: 'bad' }; const kg = Math.round(+a.kg * 10) / 10, off = +a.kg === 0;
+      if(!off && !(kg >= 30 && kg <= 300)) return { error: 'amount' }; if(off && !P.goalWeight) return { error: 'have' }; if(!off && P.goalWeight && +P.goalWeight.kg === kg) return { error: 'have' };
+      const W = x => typeof bwOut === 'function' && typeof bwU === 'function' ? `${bwOut(x)} ${bwU()}` : `${x} kg`;
+      let sub = ''; if(!off) try{ sub = typeof CoachThinks !== 'undefined' && typeof AthleteState !== 'undefined' ? (CoachThinks.goalText(AthleteState.goalEta(kg)) || {}).text || '' : ''; }catch(e){}
+      return { title: off ? T('actGoalWOff') : T('actGoalW', { n: W(kg) }), sub, apply(){ const P2 = g('profile'), was = P2.goalWeight ? JSON.parse(JSON.stringify(P2.goalWeight)) : undefined;
+        if(off) delete P2.goalWeight; else P2.goalWeight = { kg, at: typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA') };
+        if(g('saveProfile')() === false){ if(was) P2.goalWeight = was; else delete P2.goalWeight; return null; } redraw();
+        return () => { if(was) P2.goalWeight = was; else delete P2.goalWeight; g('saveProfile')(); redraw(); }; } }; } },
     setTargets: { coach: 'food', desc: 'new daily targets {gym: {k, p, c, f}, rest: {k, p, c, f}} (kcal, protein, carbs, fat in g; only the day types you change)', check(a){
       const tg = g('targets'); if(!tg) return { error: 'targets' };
       const ok = x => x && [x.k, x.p, x.c, x.f].every(v => isFinite(+v)) && +x.k >= 1000 && +x.k <= 6000 && +x.p >= 30 && +x.p <= 400 && +x.c >= 0 && +x.c <= 900 && +x.f >= 20 && +x.f <= 300;

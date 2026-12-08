@@ -164,6 +164,22 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   const sw = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard')].find(x => /Lighter Push Day/.test(x.textContent) && x.querySelector('.ccbtn.pri')); if(!c) return null; const t = c.textContent; c.querySelector('.ccbtn.pri').click(); return t; }); await sleep(400);
   const nt = await page.evaluate(() => { const x = tpls.find(tp => tp.name === 'Lighter Push Day'); return { n: tpls.length, sets: x ? x.exercises.map(e => e.sets).join(',') : '' }; });
   ok(sw && nt.n === nb5 + 1 && nt.sets === '2,2', `B5: Show Me → the saved-workout card; Apply saves the lighter copy (sets ${nt.sets})`);
+  // Coaches 3.0 B6: a check-in waits and it is the hour this person usually eats → a quiet dot on the Food Coach pill; opening it clears the dot
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); Coach.dismiss('gym'); Coach.dismiss('chef'); location.hash = '#today'; const t0 = new Date(), hm = String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
+    const d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
+    for(let i = 2; i <= 20; i++) dayLog[d(i)] = [{ id: 'n' + i, time: hm, kind: 'meal', name: 'Rice Bowl', amt: 500, unit: 'g', kcal: 2500, p: 170, c: 300, f: 70 }];
+    dayLog[d(1)] = [{ id: 'n1', time: hm, kind: 'meal', name: 'Apple', amt: 150, unit: 'g', kcal: 300, p: 2, c: 70, f: 1 }]; profile.checkins.day.food = null; delete profile.checkins.off['dayfull:' + d(1)]; if(profile.dayFull) delete profile.dayFull[d(1)]; });
+  await sleep(700);
+  const dot = await page.evaluate(() => { Coach.nudge(); const p = $('cp-chef'); return { vis: p && !p.classList.contains('hide'), dot: p && p.classList.contains('new'), bg: p ? getComputedStyle(p, '::after').backgroundColor : '' }; });
+  ok(dot.vis && dot.dot && dot.bg && dot.bg !== 'rgba(0, 0, 0, 0)', `B6: at your usual eating hour a waiting check-in puts a dot on the Food Coach pill (${JSON.stringify(dot)})`);
+  await page.evaluate(() => $('cp-chef').click()); await sleep(800);
+  ok(await page.evaluate(() => !$('cp-chef').classList.contains('new') && !!document.querySelector('#coachList .cicard') && /Was that everything/i.test([...document.querySelectorAll('#coachList .cicard')].pop().textContent)), 'B6: opening the coach clears the dot and shows the check-in');
+  await page.evaluate(() => { Coach.nudge(); }); ok(await page.evaluate(() => !$('cp-chef').classList.contains('new')), 'B6: once a day (no second dot)');
+  // the goal weight on About You
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); const t0 = new Date(); Object.keys(weights).forEach(k => delete weights[k]);
+    for(let i = 28; i >= 0; i -= 2){ const x = new Date(t0); x.setDate(x.getDate() - i); weights[x.toLocaleDateString('en-CA')] = 80 + i / 7 * .5; } profile.goalWeight = { kg: 75, at: todayKey() }; saveProfile(); location.hash = '#knows'; });
+  await sleep(800);
+  ok(await page.evaluate(() => /At this pace you reach 75 kg around/.test($('knowsView').textContent) && !!document.querySelector('#knowsView [data-thkoff="goal"]')), 'B6: About You shows when you reach your goal weight at this pace');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');
