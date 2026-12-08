@@ -236,6 +236,13 @@ Reply in ${lang === 'el' ? 'Greek' : 'English'} for the "why". Return ONLY JSON:
 function gymDropEmpty(){ if(!active || active.exercises.length) return; if(active.dayBefore !== undefined){ if(active.dayBefore) days[active.date] = active.dayBefore; else delete days[active.date]; saveDays(); }
   active = null; saveG('act'); REST = null; $('restBar').classList.add('hide'); keepAwake(false); }
 
+// owner 2026-12-08: Discard is grey with red words and a trash can, as wide as the timer above it; holding it sweeps a red fill across with the words in white
+// (.hlbl: a white copy of the label, uncovered by the fill). End Workout carries a chequered flag.
+$('sesDiscard').insertAdjacentHTML('afterbegin', `<span class="dkic">${svgIcon('trash', 18, 2.2)}</span>`);
+$('sesFinish').insertAdjacentHTML('afterbegin', `<span class="dkic">${svgIcon('flagchk', 18, 2)}</span>`);
+{ const b = $('sesDiscard'), l = document.createElement('span'); l.className = 'hlbl'; l.setAttribute('aria-hidden', 'true');
+  l.innerHTML = [...b.children].map(c => c.outerHTML).join(''); b.appendChild(l);
+  const ck = $('sesClock'), dk = $('sesDock'); if(ck && dk && window.ResizeObserver) new ResizeObserver(() => { const w = ck.offsetWidth; if(w) dk.style.setProperty('--clkw', w + 'px'); }).observe(ck); }
 holdButton($('sesDiscard'), 1000, 'holdDiscard', () => {   // the hold is the confirmation: no second question
   if(active && active.dayBefore !== undefined){ if(active.dayBefore) days[active.date] = active.dayBefore; else delete days[active.date]; saveDays(); }   // the day goes back to how it was
   active = null; saveG('act'); REST = null; $('restBar').classList.add('hide'); close('ovSession'); renderAll(); });
@@ -250,6 +257,8 @@ async function finishWorkout(auto){
   if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && !s.skip && s.w !== '' && s.r !== ''){ s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done
   const doneSets = active.exercises.flatMap(x => x.sets.filter(s => s.done));
   if(!doneSets.length){ if(!auto) toast(t('noSets')); return false; }
+  // owner 2026-12-08: End Exercise is not needed. Ending the workout ends every exercise that has finished sets (as End Exercise would, at its last set); its sets are kept
+  active.exercises.forEach(x => { if(x.ended || !x.sets.some(s => s.done)) return; x.ended = true; const at = Math.max(0, ...x.sets.filter(s => s.done && s.at).map(s => s.at)); if(x.t0 && !x.t1) x.t1 = at || Date.now(); });
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
   const bw = bodyW(), kcal = Math.round(active.exercises.reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + gymSetKcal(x.exId, s, bw), 0), 0) / 5) * 5;
   const vol = Math.round(active.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
@@ -568,11 +577,21 @@ $('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-in
 // under the finger never loses it); nothing moves with the finger, the slice under it springs out (css). A plain tap leaves the wheel open: then a
 // slice is picked with a tap (or a press-and-slide on the wheel itself), and a tap anywhere else closes it.
 $('sesBody').addEventListener('pointerdown', e => { const wb = e.target.closest('[data-wheel]'); if(!wb || (e.pointerType === 'mouse' && e.button > 0)) return;
-  const c = wb.closest('.exc'); if(!c) return; if(WHEEL && WHEEL.xi === +c.dataset.x) return; wheelOpen(+c.dataset.x, wb);
+  const c = wb.closest('.exc'); if(!c) return; if(WHEEL && WHEEL.xi === +c.dataset.x) return; wheelOpen(+c.dataset.x, wb); if(WHEEL) WHEEL.pid = e.pointerId;
   try{ wb.setPointerCapture(e.pointerId); }catch(x){} }, true);   // the press stays with the button (a mouse too), so the slide is followed under the wheel
 dragger($('sesBody'), { slop: 6, item: e => e.target.closest('[data-wheel]'),
   move: st => { if(WHEEL) wheelHover(wheelAt(st.x, st.y)); },
-  end: (st, ok) => { if(!WHEEL) return; if(ok && WHEEL.hot) return wheelAct(WHEEL.hot); if(!ok || WHEEL.went) wheelClose(); } });
+  end: (st, ok) => { if(!WHEEL) return; if(ok && WHEEL.hot) return wheelAct(WHEEL.hot);
+    // owner 2026-12-08: a fast swipe registers too. The slices are still where they were (same distances); a flick that crossed a slice and let go past
+    // the wheel's edge picks the slice in the direction it went
+    const far = ok && WHEEL.went && Math.hypot(st.vx, st.vy) > .5 && wheelAt(st.x, st.y, true);   // only a flick: a slow drag let go outside still cancels
+    if(far && !wheelAt(st.x, st.y) && Math.hypot(st.x - WHEEL.cx, st.y - WHEEL.cy) > 58 * WHEEL.k){ const g = $('exWheel').querySelector(`.wsl[data-wk="${far}"]`); if(g && !g.classList.contains('na')) return wheelAct(far); }
+    if(!ok || WHEEL.went) wheelClose(); } });
+// a quick finger moves further between two frames than a slice is wide: every pointer sample (also the ones the phone bundles) is checked, not one per frame,
+// so a slice the finger crossed is never missed
+$('sesBody').addEventListener('pointermove', e => { if(!WHEEL || WHEEL.pid !== e.pointerId) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; let k = null; (evs.length ? evs : [e]).forEach(v => { const h = wheelAt(v.clientX, v.clientY); if(h) k = h; });
+  if(k) wheelHover(k); }, true);
 { let down = false;
   const on = (n, f, o) => document.addEventListener(n, e => { if(WHEEL && e.target.closest && e.target.closest('#exWheel')) f(e); }, o);
   on('pointerdown', e => { down = true; wheelHover(wheelAt(e.clientX, e.clientY)); if(e.cancelable) e.preventDefault(); });
