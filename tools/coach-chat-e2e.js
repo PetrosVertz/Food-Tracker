@@ -23,6 +23,8 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
     calls++; const body = req.postData() || '';
     if(/explain what/.test(body)){ kwCalls++; return route.fulfill({ json: gem({ reply: KW_REPLY }) }); }
     if(mode === 'fail') return route.fulfill({ status: 500, json: { error: { message: 'boom', status: 'INTERNAL' } } });
+    // Coaches 3.0 A8: a general answer the AI marks for reuse
+    if(/creatine/i.test(body)) return route.fulfill({ json: gem({ reply: 'Creatine is safe for most healthy people: 3 to 5 g a day, any time of day, every day.', reuse: true, workout: null, style: null }) });
     // Coaches 3.0 A7: the exercise-match answers (the user's last line decides which)
     if(body.includes('User: Cable')) return route.fulfill({ json: gem({ reply: 'Then it is one of these two.', match: { exercises: ['Straight-arm pulldown', 'Pullover machine'], question: 'Which one looks right?', options: [] } }) });
     if(/arms stay straight/.test(body)) return route.fulfill({ json: gem({ reply: 'A few fit that. Quick question to narrow it down.', match: { exercises: ['Straight-arm pulldown', 'Dumbbell pullover', 'Pullover machine', 'Lat pulldown'], question: 'Cable or dumbbell?', options: ['Cable', 'Dumbbell'] } }) });
@@ -115,6 +117,21 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   ok(await page.evaluate(() => $('ovDemo').classList.contains('open') && /pulldown|pullover/i.test($('dmTitle').textContent)), 'A7: Watch Form opens the form window for that exercise');
   await page.evaluate(() => close('ovDemo')); await sleep(400);
 
+  // ---- Coaches 3.0 A8: the answer memory — same question again: from memory, no request; Ask The Coach: a fresh one; offline: memory ----
+  const ask = async q => { await page.evaluate(x => { const ta = $('coachIn'); ta.value = x; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); }, q);
+    await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(900); };
+  const lastBot = () => page.evaluate(() => { const m = [...document.querySelectorAll('#coachList .cmsg.bot')].pop(); return { text: m.querySelector('.ctext').textContent, mem: !!m.querySelector('.cmemtag'), fresh: !!m.querySelector('.cmemrow [data-retry]') }; });
+  let c0 = calls; await ask('Is creatine safe to take every day?'); let lb = await lastBot();
+  ok(calls - c0 === 1 && /Creatine is safe/.test(lb.text) && !lb.mem, 'A8: the first time, the coach answers (1 request)');
+  c0 = calls; await ask('Is creatine safe to take every day?'); lb = await lastBot();
+  ok(calls === c0 && /Creatine is safe/.test(lb.text) && lb.mem && lb.fresh, `A8: the same question again → the past answer, "From Memory" + Ask The Coach, no request (${calls - c0})`);
+  c0 = calls; await page.evaluate(() => [...document.querySelectorAll('#coachList .cmemrow [data-retry]')].pop().click());
+  await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(900); lb = await lastBot();
+  ok(calls - c0 === 1 && !lb.mem, 'A8: Ask The Coach gets a fresh answer (1 request)');
+  await ctx.setOffline(true); c0 = calls; await ask('creatine every day safe'); lb = await lastBot(); await ctx.setOffline(false);
+  ok(calls === c0 && /Creatine is safe/.test(lb.text) && lb.mem, 'A8: offline, a similar question is answered from memory');
+  await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/a8-memory.png' : '/dev/null' }).catch(() => {});
+
   // ---- the calendar of chats; an old day read-only; Back to Today ----
   await page.click('#coachT'); await sleep(400);
   if(past.slice(0, 7) !== (await page.evaluate(() => todayKey().slice(0, 7)))){ await page.click('#calPrev'); await sleep(200); }
@@ -145,6 +162,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   // after a restart: keyword questions are still outlined questions, and the keyword answers stay out of what the AI reads
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.goto(`http://localhost:${port}/?r=2`); await sleep(500);
   await page.evaluate(() => { location.hash = '#gym'; }); await sleep(300); await page.evaluate(() => Coach.open('gym')); await sleep(400);
+  await page.evaluate(() => { const m = document.querySelector('#coachList [data-more]'); if(m) m.click(); }); await sleep(300);   // the earlier messages (more than fit on screen)
   const back = await page.evaluate(() => ({ q: document.querySelectorAll('#coachList .cme.cq').length, plain: [...document.querySelectorAll('#coachList .cme:not(.cq)')].some(e => e.textContent.trim() === 'calorie deficit'),
     self: [...document.querySelectorAll('#coachList .ctext[data-mk]')].filter(e => /less energy than you burn/.test(e.textContent)).some(e => e.querySelector('.ckw[data-kw="deficit"]')) }));
   ok(back.q >= 1 && !back.plain && !back.self, `after a restart the keyword questions keep their look (${back.q}) and answers don't colour their own keyword`);

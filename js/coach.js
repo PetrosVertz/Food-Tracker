@@ -64,7 +64,9 @@ const Coach = (() => {
       status: text => { const w = c.work; if(!w) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
       update(card, patch){ Object.assign(card, patch || {}); draw(); keepMsgs(c.id); },
       // Coaches 3.0 A1: an answer that could not be made → "I didn't catch that, can you repeat?" + Repeat (sends the same question again)
-      miss: err => { push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
+      miss: err => { const h = c.q && !c.q.img ? memHit(c.id, c.q.text) : null;   // A8: a past answer to the same question before "I didn't catch that"
+        if(h){ push(memMsg(c.id, h, { ...c.q })); return; }
+        push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
       // Athlete OS: through the Supervisor (this coach's context, answer check, per-coach numbers); still one gemini() request per message
       ask: (prompt, img, o) => { c.ctl = c.ctl || new AbortController();
         return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
@@ -76,6 +78,12 @@ const Coach = (() => {
   // Coaches 3.0 A1 (owner, 2026-12-08): a failed answer says "I didn't catch that, can you repeat?" with Repeat. Only a failure that Repeat
   // cannot fix keeps its own words: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
   // provider turned down, and being offline.
+  // Coaches 3.0 A8: the answer memory (AthleteMemory.answers) — the closest past answer for this question, said as "From Memory" with
+  // Ask The Coach (Repeat's button, which then drops that past answer and asks for a fresh one). o.online: a clear question, nearly the same words.
+  const memKind = id => kindOf(id) === 'gym' ? 'gym' : 'food';
+  function memHit(id, q, o){ try{ return q && typeof AthleteMemory !== 'undefined' && AthleteMemory.answers ? AthleteMemory.answers.find(memKind(id), q, lang, o) : null; }catch(e){ return null; } }
+  function memMsg(id, hit, rt){ try{ AthleteMemory.answers.used(memKind(id), hit.id); }catch(e){}
+    return { who: 'bot', text: airy(hit.reply), mem: hit.id, memC: memKind(id), at: Date.now(), mk: uid(), rt }; }
   function missText(err){ const k = err && err.kind;
     if(err && (err.nokey || err.nomodel || k === 'cap' || k === 'auth' || k === 'rate' || k === 'unsupported' || (k === 'other' && err.status >= 400 && err.status < 500))) return AI.friendly(err);
     if(typeof navigator !== 'undefined' && navigator.onLine === false) return t('coachOffline');
@@ -203,7 +211,8 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!m.mk) m.mk = uid();
     const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
-    const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>` : '';
+    const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>`
+      : m.mem && !ro ? `<div class="ccacts cmemrow"><small class="cmemtag">${esc(t('coachMemTag'))}</small><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachAskFresh'))}</button></div>` : '';   // Coaches 3.0 A8
     const tone = /^(recover|progress|plain)$/.test(m.tone || '') ? ` ctone t-${m.tone}` : '';   // a coloured Gym Coach tip
     return `<div class="cmsg bot"${byA}>${head}<div class="ctext${tone}" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
   }
@@ -271,7 +280,11 @@ Return ONLY JSON: {"reply": string}`, img);
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
     c.msgs.push({ who: 'me', text, img, at, mid }); const i0 = c.msgs.length; c.q = { text, img, mid };   // what Repeat sends again
     // offline: a friendly line with Retry, no AI call
-    if(typeof navigator !== 'undefined' && navigator.onLine === false){ c.msgs.push({ who: 'bot', text: t('coachOffline'), err: true, rt: { text, img, mid } }); draw(); keepMsgs(id); return; }
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){ const h = !img && memHit(id, text);   // A8: offline, a past answer to the same question
+      c.msgs.push(h ? memMsg(id, h, { text, img, mid }) : { who: 'bot', text: t('coachOffline'), err: true, rt: { text, img, mid } }); draw(); keepMsgs(id); return; }
+    // A8: online, a clear question asked before almost word for word → the past answer, no request (Ask The Coach gets a fresh one)
+    { const h = !img && !again && cfg(id).send && AI.hasKey() ? memHit(id, text, { online: true }) : null;
+      if(h){ c.msgs.push(memMsg(id, h, { text, img, mid })); draw(); pinTo(c, mid, true); keepMsgs(id); return; } }
     const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; c.spH = 0; draw(); pinTo(c, mid, true);
     if(typeof AthleteChats !== 'undefined') try{ AthleteChats.touch(c.id, at); }catch(e){}   // the 2-hour grace starts / extends
     // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
@@ -282,8 +295,10 @@ Return ONLY JSON: {"reply": string}`, img);
       // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
       const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
       if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
-    catch(err){ ok = false; if(!(err && err.cancelled)) c.msgs.push({ who: 'bot', text: missText(err), err: true, rt: { text, img, mid } }); }   // plain words, never the provider's error text; Repeat sends it again
+    catch(err){ ok = false; if(!(err && err.cancelled)){ const h = !img && memHit(id, text);   // A8: a past answer before "I didn't catch that"
+        c.msgs.push(h ? memMsg(id, h, { text, img, mid }) : { who: 'bot', text: missText(err), err: true, rt: { text, img, mid } }); } }   // plain words, never the provider's error text; Repeat sends it again
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
+      if(ok && done && done.reuse && text && !img && typeof AthleteMemory !== 'undefined' && AthleteMemory.answers) try{ AthleteMemory.answers.add(memKind(id), text, done.reuse, lang); }catch(e){}   // A8: kept for next time
       const mem = done && done.mem; if(mem) memNote(c, mem);
       // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
       if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food');
@@ -349,7 +364,8 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] }; }
 
   // ---- Retry: the failed answer and its question go, and the question is sent again ----
-  function retry(mk){ const c = cur && CH[cur]; if(!c || c.busy || c.kwBusy) return; const e = c.msgs.find(x => x.err && x.mk === mk); if(!e || !e.rt) return;
+  function retry(mk){ const c = cur && CH[cur]; if(!c || c.busy || c.kwBusy) return; const e = c.msgs.find(x => (x.err || x.mem) && x.mk === mk); if(!e || !e.rt) return;
+    if(e.mem) try{ AthleteMemory.answers.drop(e.memC, e.mem); }catch(x){}   // A8: Ask The Coach — the past answer was not good enough: it goes, a fresh one comes
     c.msgs = c.msgs.filter(x => x !== e && !(x.who === 'me' && x.mid && x.mid === e.rt.mid));
     if(e.rt.kw) kwAsk(e.rt.kw, e.rt.text); else send({ text: e.rt.text, img: e.rt.img }); }
 

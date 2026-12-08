@@ -180,11 +180,49 @@ const AthleteMemory = (() => {
   function remove(id){ const m = load(), i = m.items.findIndex(x => x.id === id); if(i < 0) return null; const [g] = m.items.splice(i, 1); save(); return g; }
   function restore(items){ const m = load(); [].concat(items || []).forEach(it => { if(ok(it) && !m.items.some(x => x.id === it.id)){ const j = m.items.findIndex(x => x.key === it.key); if(j > -1) m.items.splice(j, 1); m.items.push(it); } }); save(); }
   function edit(id, text){ const m = load(), x = m.items.find(y => y.id === id), c = clean(text); if(!x || !safe(c)) return false; x.text = c; x.at = Date.now(); save(); return true; }
-  function clear(){ mem = { v: 2, items: [], ledger: [] }; save(); }
+  function clear(){ mem = { v: 2, items: [], ledger: [] }; save(); ['food', 'gym'].forEach(c => { try{ if(Store.big) Store.big.del(ANS_KEY(c)); }catch(e){} }); }
+
+  // ---- Coaches 3.0 A8 (owner, 2026-12-08: "a smart memory of past answers", not a second AI) ----
+  // Every coach answer the AI marks as general (the same advice on any day: no numbers from today's log, no running workout) is kept on
+  // this phone with the question that got it. It answers again (a) when the AI can't — offline, no key, it failed — from the closest past
+  // question, and (b) online, only for a clear QUESTION that matches a past one almost word for word, saving the request. Either way it is
+  // labelled "From Memory" with Ask The Coach (a fresh answer; the old one is then dropped). Never kept or reused: questions about today /
+  // now / what is left (live data), and any answer that names one of the user's allergies or avoided foods (checked again on every reuse).
+  // Large store `ans:<food|gym>` = [{ id, w (folded key words), q, reply, lang, at, uses }] (300 each, newest first; not in backups: it is
+  // rebuilt by use). Reset What AI Knows clears it.
+  const ANS_KEY = c => 'ans:' + (c === 'gym' ? 'gym' : 'food'), ANS_MAX = 300, ANS_AGE = 120 * DAY;
+  const ANS_STOP = new Set('a an the and or but of to in on for at by with is are was were be am do does did i me my you your it its this that these those what how why when which who can could should would will shall may might much many any some more most very so just about from as if than then there here please hey hi ok και η ο το τα οι τη την του της των με σε για απο να θα ειναι ειμαι εχω μου σου μας τι πως γιατι ποτε ποιο ποια ποιος ποσο ποσα πολυ λιγο αυτο αυτα εγω εσυ μπορω πρεπει'.split(' '));
+  const ANS_LIVE = /(?<![\p{L}\p{N}])(today|tonight|now|left|remaining|so far|yesterday|this (workout|session|week|morning|evening)|next set|my (log|diary|plan)|σημερα|αποψε|τωρα|μενουν|απομενουν|χθεσ|μεχρι τωρα)(?![\p{L}\p{N}])/u;
+  const fold = w => typeof Search !== 'undefined' && Search.fold ? Search.fold(w) : w;
+  const ansWords = s => [...new Set(nm(s).replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter(w => w.length > 1 && !ANS_STOP.has(w)).map(fold))];
+  const jac = (a, b) => { if(!a.length || !b.length) return 0; const B = new Set(b); let n = 0; a.forEach(w => { if(B.has(w)) n++; }); return n / (a.length + b.length - n); };
+  // the user's allergies and avoided foods, in both languages, as plain words (a reused answer naming one is never shown)
+  function ansAvoid(){ try{ const fp = (typeof profile !== 'undefined' && profile && profile.foodPrefs) || {}, out = [];
+      [...(fp.allergies || []).map(k => 'fpA_' + k), ...(fp.avoid || []).map(k => 'fpD_' + k)].forEach(k => { if(typeof S !== 'undefined' && S[k]) S[k].forEach(x => out.push(x)); else if(typeof t === 'function') out.push(t(k)); });
+      String((fp.allergyText || '') + ',' + (fp.avoidText || '')).split(/[,;\n]/).forEach(x => out.push(x));
+      return out.map(nm).filter(x => x.length > 2); }catch(e){ return []; } }
+  const ansOk = reply => { const r = nm(reply); return !ansAvoid().some(w => r.includes(w)); };
+  const isQuestion = s => /[?;;]\s*$/.test(String(s || '').trim()) || /^(what|how|why|when|which|who|should|can|could|is|are|does|do|will|would|τι|πως|γιατι|ποτε|ποιο|ποια|ποιος|ποσο|ποσα|πρεπει|μπορω|ειναι|αξιζει|καλο)(?![\p{L}\p{N}])/u.test(nm(s));
+  function ansList(c){ const l = Store.big ? Store.big.get(ANS_KEY(c)) : null; return Array.isArray(l) ? l : []; }
+  function ansAdd(c, q, reply, lang){
+    q = String(q || ''); reply = String(reply || '').trim(); if(!Store.big || !q || reply.length < 8 || ANS_LIVE.test(nm(q))) return false;
+    const w = ansWords(q); if(w.length < 2) return false; lang = lang === 'el' ? 'el' : 'en';
+    const l = ansList(c).filter(x => !(x.lang === lang && jac(x.w, w) >= .99) && Date.now() - x.at < ANS_AGE);
+    l.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), w, q: q.slice(0, 200), reply: reply.slice(0, 1500), lang, at: Date.now(), uses: 0 });
+    Store.big.put(ANS_KEY(c), l.slice(0, ANS_MAX)); return true; }
+  // the closest past answer for this question → { id, reply, score, q } | null. o.online: only a clear question, nearly the same words.
+  function ansFind(c, q, lang, o){
+    o = o || {}; q = String(q || ''); if(!q || ANS_LIVE.test(nm(q))) return null; if(o.online && !isQuestion(q)) return null;
+    const w = ansWords(q), min = o.online ? .8 : .45; if(w.length < (o.online ? 3 : 2)) return null; lang = lang === 'el' ? 'el' : 'en';
+    let best = null; ansList(c).forEach(x => { if(x.lang !== lang || Date.now() - x.at > ANS_AGE) return; const s = jac(x.w, w); if(s >= min && (!best || s > best.score) && ansOk(x.reply)) best = { id: x.id, reply: x.reply, q: x.q, score: s }; });
+    return best; }
+  function ansUsed(c, id){ const l = ansList(c), x = l.find(y => y.id === id); if(!x) return; x.uses = (x.uses || 0) + 1; Store.big.put(ANS_KEY(c), l); }
+  function ansDrop(c, id){ const l = ansList(c), k = l.filter(y => y.id !== id); if(k.length !== l.length) Store.big.put(ANS_KEY(c), k); }
+  const answers = { add: ansAdd, find: ansFind, used: ansUsed, drop: ansDrop, list: ansList, words: ansWords, isQuestion };
   // decision history: a coach card action was applied / undone / dismissed (no text: which coach, which kind, which button)
   function decide(sp, act, i, k){ const m = load(); m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0, ...(/^[a-zA-Z]{2,24}$/.test(k || '') ? { k } : {}) }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
-  return { observe, accept, search, all, parse, list, remove, restore, edit, clear, decide, ledger, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  return { answers, observe, accept, search, all, parse, list, remove, restore, edit, clear, decide, ledger, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();

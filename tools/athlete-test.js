@@ -476,6 +476,30 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(c.__P.AIProvider.active().id === 'anthropic' && err && err.kind === 'auth' && err.nokey, 'provider switch is one setting; the Anthropic adapter without a key refuses instead of pretending (Food Coach 2.0: adapter built)');
   }
 
+  // Coaches 3.0 A8: the answer memory — general answers kept, the closest one found offline, online only for a near-identical question
+  {
+    const A = boot({}); await A.Store.big.ready(); const M = A.AthleteMemory.answers;
+    check(M.add('food', 'Is greek yogurt good for protein?', 'Yes, strained Greek yogurt has about 10 g of protein per 100 g.', 'en') === true, 'A8: a general answer is kept with its question');
+    check(M.add('food', 'How much protein is left today?', 'You have 40 g left.', 'en') === false && M.add('gym', 'what weight for my next set?', 'Try 60 kg.', 'en') === false, 'A8: questions about today / next set (live data) are never kept');
+    const off = M.find('food', 'greek yogurt protein good', 'en'), on1 = M.find('food', 'Is greek yogurt good for protein?', 'en', { online: true });
+    check(off && /10 g of protein/.test(off.reply) && on1 && on1.score > .99, 'A8: found offline from a similar question, and online for the same question');
+    check(M.find('food', 'greek yogurt protein good', 'en', { online: true }) === null && M.find('food', 'Is greek yogurt good before bed?', 'en', { online: true }) === null, 'A8: online it needs a clear question with nearly the same words (no request saved on a guess)');
+    check(M.find('food', 'Is greek yogurt good for protein?', 'el') === null && M.find('gym', 'Is greek yogurt good for protein?', 'en') === null, 'A8: kept per coach and per language');
+    check(M.find('food', 'Γιατί ψήνω;', 'el') === null && M.find('food', 'how much protein is left today?', 'en') === null, 'A8: live-data questions are never answered from memory');
+    A.c.profile.foodPrefs = { allergies: [], allergyText: 'yogurt' };
+    check(M.find('food', 'Is greek yogurt good for protein?', 'en') === null, 'A8: a past answer naming an allergy / avoided food is never reused');
+    A.c.profile.foodPrefs = {};
+    M.drop('food', on1.id); check(M.find('food', 'Is greek yogurt good for protein?', 'en') === null, 'A8: Ask The Coach drops that past answer');
+    M.add('gym', 'how do I brace for squats?', 'Big breath into your belly, brace like someone will poke you, then descend.', 'en');
+    A.AthleteMemory.clear(); check(M.find('gym', 'how do I brace for squats?', 'en') === null, 'A8: Reset What AI Knows clears the answer memory');
+    // the AI marks a general answer; one that came with a card is never kept
+    const S = A.Supervisor; A.c.gemini = async () => ({ reply: 'Oat milk is fine, a bit lower in protein.', reuse: true, intent: 'answer' });
+    S.begin('chef', 'is oat milk ok?', {}); await S.ask('chef', 'p'); const d1 = S.end();
+    A.c.gemini = async () => ({ reply: 'Here is a workout.', reuse: true, workout: { name: 'x' } });
+    S.begin('gym', 'make me a workout', {}); await S.ask('gym', 'p'); const d2 = S.end();
+    check(d1 && /Oat milk is fine/.test(d1.reuse || '') && d2 && !d2.reuse, 'A8: an answer the AI marks general is offered to the memory; one that came with a card (a workout) never is');
+    check(/"reuse": true — only when your reply is general advice/.test(S.protocol('chef', 0)), 'A8: the coaches are asked to mark general answers');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
