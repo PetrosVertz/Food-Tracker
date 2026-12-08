@@ -1116,6 +1116,8 @@ function logQTrim(){
 // Everything that can be answered on the phone is: thanks, totals, small corrections, a message you added before, foods you have.
 const LOGQ_AI = { deadlineMs: 12000, timeoutMs: 9000, maxModels: 3 };   // after that: the offline answer, never minutes of dots
 let logQCalls = 0;
+// Coaches 3.0 A1: an answer the coach could not make → "I didn't catch that, can you repeat?" + Repeat (coach.js › miss)
+const logQMiss = (ch, err) => ch.miss ? ch.miss(err) : ch.say(err ? AI.friendly(err) : t('coachMiss'));
 const logQCh = ch => ({ ...ch, ask: (p, img, o) => { logQCalls++; return ch.ask(p, img, { ...LOGQ_AI, ...(o || {}) }); } });
 async function logQSend(txt, ch){
   const t0 = Date.now(), n0 = logQCalls, how = { path: 'ai' };
@@ -1159,12 +1161,12 @@ async function logQAnswer(txt, ch, how){
       reply = logQReply(r.reply);
       if(ed && intent === 'edit'){ logEditAI(r, ed, edDay, ch, reply, txt); return; }
       if(intent === 'suggest'){ await logQSuggest(ch, reply, Array.isArray(r.meals) && r.meals.length ? r.meals : null); return; }   // the ideas come in the same answer
-      if(intent !== 'log'){ ch.say(reply || t('aiErrOther')); return; }
+      if(intent !== 'log'){ if(reply) ch.say(reply); else logQMiss(ch); return; }
       parts = logQClean(r.items); if(!(parts && parts.length)) parts = null;
       if(parts && r.complex === true && !fix){ const mi = mealFromItems(parts, r); if(mi && mealShow(txt, ch, mealDetect(txt), mi)) return; }
     }catch(e){ if(e.cancelled) throw e; err = e; }
   }
-  if(ed && err){ how.path = 'offline'; ch.say(t('fceOff')); return; }
+  if(ed && err){ how.path = 'offline'; logQMiss(ch, err); return; }   // Coaches 3.0 A1: Repeat may get it next time
   // 7. no AI (no key, offline, quota used up, or it failed): the app reads the message itself and matches what it can
   let note = reply || t('logQGot');
   if(!parts){
@@ -1172,7 +1174,7 @@ async function logQAnswer(txt, ch, how){
     // 0.8: only confident matches. A row counts when it closely matches a real food (or a Greek alias), or when you wrote an amount for it;
     // the rest ("how are you", "a plate of … with some …" leftovers) is ignored. No food words and no amounts = just talking: no card.
     parts = parts.filter(p => p.qty != null || p.stated || logQMem(p) || logQLocal(p));
-    if(!parts.length){ if(!FoodCoach.hasAmount(txt)){ how.path = 'local'; ch.say(logQTalk()); return; } ch.say(err ? AI.friendly(err) : reply || t('logQFail')); return; }
+    if(!parts.length){ if(!FoodCoach.hasAmount(txt)){ how.path = 'local'; ch.say(logQTalk()); return; } if(reply && !err) ch.say(reply); else if(err || ai) logQMiss(ch, err); else ch.say(t('logQFail')); return; }
     note = err && (err.kind === 'auth' || err.kind === 'other' || err.nomodel || err.nokey) ? AI.friendly(err) + ' ' + t('logQLocalOnly') : err || !ai ? (AI.hasKey() ? t('logQOffline') : t('logQLocalOnly')) : reply || t('logQGot');   // a failed AI call says why (key / quota / busy / the provider's own reason), not only "can't reach"
   }
   logQShow(txt, ch, parts, note, parts && !how.path.startsWith('off') ? fix : null);

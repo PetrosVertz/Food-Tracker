@@ -135,7 +135,7 @@ function answer(prompt) {
   // 11. offline: a change the phone cannot read is never offered as a new food
   AI.mode = 'down';
   r = await send('please correct the chicken, it was a smaller one');
-  chk(JSON.stringify(await log()) === L1 && /could not read that change/.test(r.text) && await page.evaluate(() => !logQPrev || !/correct/.test(logQPrev.mk || '')), 'offline: says it could not do it, nothing changed, no Add card');
+  chk(JSON.stringify(await log()) === L1 && /didn.t catch that, can you repeat/i.test(r.text) && await page.evaluate(() => !logQPrev || !/correct/.test(logQPrev.mk || '')), 'offline (AI failed): "I didn\'t catch that, can you repeat?" (Coaches 3.0 A1), nothing changed, no Add card');
   r = await send('delete the chicken'); r = await apply(r); L = await log();
   chk(!L.some(e => e.id === 'e4') && r.calls === 0, 'offline: a clear change still works on the phone');
   await undo(r.card.cid); AI.mode = 'ok';

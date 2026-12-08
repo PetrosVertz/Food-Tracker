@@ -2269,7 +2269,7 @@ function gcWorkoutCards(tpl, base){
 function gcShow(r, ch, text){
   const reply = String((r && r.reply) || '').trim(), w = gcWorkout(r && r.workout), m = r && r.machine && (r.machine.name || r.machine.exercise) ? r.machine : null,
     op = active && r && r.change ? GymIntel.proposal(r.change, active) : null;   // checked; an invalid or unknown change is simply not shown
-  if(reply || (!w && !m && !op)) ch.say(reply || t('coachFail', { e: '?' }));
+  if(reply) ch.say(reply); else if(!w && !m && !op) ch.miss ? ch.miss() : ch.say(t('coachMiss'));   // Coaches 3.0 A1: nothing usable → Repeat
   if(w){ const { W, list } = gcWorkoutCards(w.tpl, w.base), cs = ch.cards(list);   // the chat keeps copies: edit those
     W.head = cs[0]; W.all = cs.slice(1, -1); W.foot = cs[cs.length - 1]; }
   if(m) ch.cards([gcMachineCard(m)]);

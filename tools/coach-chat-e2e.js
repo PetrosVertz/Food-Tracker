@@ -90,6 +90,8 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
   await page.waitForSelector('#coachList [data-retry]', { timeout: 30000 }); await sleep(200);
   const er = await page.evaluate(() => { const b = document.querySelector('#coachList [data-retry]'); return { txt: b.closest('.cmsg').querySelector('.ctext').textContent, raw: /boom|INTERNAL|500/.test(document.querySelector('#coachList').textContent) }; });
   ok(er.txt.length > 5 && !er.raw, `a failed answer shows friendly words with Retry ("${er.txt.slice(0, 60)}")`);
+  const rp = await page.evaluate(() => ({ miss: /didn.t catch that, can you repeat/i.test(document.querySelector('#coachList [data-retry]').closest('.cmsg').textContent), lbl: document.querySelector('#coachList [data-retry]').textContent.trim() }));
+  ok(rp.miss && rp.lbl === 'Repeat', `Coaches 3.0 A1: a failed answer says "I didn't catch that, can you repeat?" with a Repeat button (${rp.lbl})`);
   mode = 'ok';
   await page.click('#coachList [data-retry]');
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]') && !document.querySelector('#coachList [data-retry]'), null, { timeout: 30000 }); await sleep(1500);

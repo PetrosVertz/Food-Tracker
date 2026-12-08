@@ -63,6 +63,8 @@ const Coach = (() => {
       cards: list => { const cs = (list || []).map(x => ({ ...x, cid: uid() })); push({ who: 'bot', cards: cs }); return cs; },
       status: text => { const w = c.work; if(!w) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
       update(card, patch){ Object.assign(card, patch || {}); draw(); keepMsgs(c.id); },
+      // Coaches 3.0 A1: an answer that could not be made → "I didn't catch that, can you repeat?" + Repeat (sends the same question again)
+      miss: err => { push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
       // Athlete OS: through the Supervisor (this coach's context, answer check, per-coach numbers); still one gemini() request per message
       ask: (prompt, img, o) => { c.ctl = c.ctl || new AbortController();
         return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
@@ -71,6 +73,13 @@ const Coach = (() => {
       transcript: () => older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
     };
   }
+  // Coaches 3.0 A1 (owner, 2026-12-08): a failed answer says "I didn't catch that, can you repeat?" with Repeat. Only a failure that Repeat
+  // cannot fix keeps its own words: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
+  // provider turned down, and being offline.
+  function missText(err){ const k = err && err.kind;
+    if(err && (err.nokey || err.nomodel || k === 'cap' || k === 'auth' || k === 'rate' || k === 'unsupported' || (k === 'other' && err.status >= 400 && err.status < 500))) return AI.friendly(err);
+    if(typeof navigator !== 'undefined' && navigator.onLine === false) return t('coachOffline');
+    return t('coachMiss'); }
   // item 4: each line of the chat a coach reads starts with its time "[14:05] ", so it knows when it said something
   const hhmm = at => at ? `[${new Date(at).toTimeString().slice(0, 5)}] ` : '';
   // Athlete OS continuity: messages older than the last KEEP are not sent in full; the user's last few older ones go as one short line
@@ -96,7 +105,7 @@ Conversation so far:
 ${ch.transcript()}
 ${img ? 'The user also sent the attached photo.' : ''}
 Return ONLY JSON: {"reply": string}`, img);
-    ch.say((r && r.reply) || t('coachFail', { e: '?' }));
+    if(r && r.reply) ch.say(r.reply); else ch.miss();
   }
 
   // ---- drawing ----
@@ -252,7 +261,7 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!again){ ta.value = ''; c.draft = ''; c.img = null; preview(); }
     if(dayReset(id)){ c.msgs = []; head(); }   // the first message of a new day starts a fresh chat (the old one is in the archive)
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
-    c.msgs.push({ who: 'me', text, img, at, mid }); const i0 = c.msgs.length;
+    c.msgs.push({ who: 'me', text, img, at, mid }); const i0 = c.msgs.length; c.q = { text, img, mid };   // what Repeat sends again
     // offline: a friendly line with Retry, no AI call
     if(typeof navigator !== 'undefined' && navigator.onLine === false){ c.msgs.push({ who: 'bot', text: t('coachOffline'), err: true, rt: { text, img, mid } }); draw(); keepMsgs(id); return; }
     const w = { who: 'bot', work: true, status: t(img ? 'coachStPhoto' : 'aiThinking') }; c.work = w; c.msgs.push(w); c.busy = true; c.spH = 0; draw(); pinTo(c, mid, true);
@@ -265,7 +274,7 @@ Return ONLY JSON: {"reply": string}`, img);
       // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
       const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
       if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
-    catch(err){ ok = false; if(!(err && err.cancelled)) c.msgs.push({ who: 'bot', text: AI.friendly(err), err: true, rt: { text, img, mid } }); }   // plain words, never the provider's error text; Retry sends it again
+    catch(err){ ok = false; if(!(err && err.cancelled)) c.msgs.push({ who: 'bot', text: missText(err), err: true, rt: { text, img, mid } }); }   // plain words, never the provider's error text; Repeat sends it again
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
       const mem = done && done.mem; if(mem) memNote(c, mem);
       // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
@@ -349,7 +358,7 @@ Return ONLY JSON: {"reply": string}`, img);
     try{ const r = await gemini(`${AI.voice(kindOf(cur) === 'gym' ? 'gym' : 'chef')}In ${lg === 'el' ? 'Greek' : 'English'}, explain what "${CoachKw.label(id, lg)}" means for someone who tracks food and lifts weights: 2 to 4 short sentences in plain words, then one practical tip. Keep it general (not about this user), so the same answer fits every time.
 Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'coachKw' });
       text = r && typeof r.reply === 'string' ? r.reply.trim().slice(0, 1200) : null; }
-    catch(err){ c.msgs.push({ who: 'bot', text: AI.friendly(err), err: true, rt: { kw: id, text: q, mid: qm } }); }
+    catch(err){ c.msgs.push({ who: 'bot', text: missText(err), err: true, rt: { kw: id, text: q, mid: qm } }); }
     finally{ c.kwBusy = false; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1); }
     if(text){ if(big) big.put(key, { text, at: Date.now() }).catch(() => {}); ch.say(text, { kwa: id }); } else draw();
     keepMsgs(c.id);

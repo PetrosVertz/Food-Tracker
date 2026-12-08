@@ -17,7 +17,7 @@ corrections, edit reader, remembered phrases, takeaway card, dish detection; Gym
 like "make that two" or "no, the other one" is often caught by a rule that does not know the conversation, so the answer is robotic
 or an error. The AI answer is also forced into a strict form; when the model writes it slightly differently it becomes an error.
 
-- [ ] **A1 · "I Didn't Catch That" + Repeat.** Every coach failure (except no key / daily cap / offline, which need a different action)
+- [x] **A1 · "I Didn't Catch That" + Repeat.** Every coach failure (except no key / daily cap / offline, which need a different action)
       shows "I didn't catch that, can you repeat?" with a **Repeat** button that resends the same question (with any photo). EN + GR.
       Repeat already exists (`coach.js` › `retry()`); this step changes the words, makes it cover every failure path, and logs the
       real reason for the Beta profiler.
@@ -48,6 +48,12 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       smart memory, not a real AI on the phone (an on-device model means a 1–2 GB download and is slow on phones; revisit later).
       Builds on what exists: keyword-answer cache (`kw:`), remembered foods (`logPhr`), `GymIntel.offline`. Comes after A1–A7 so it
       learns from good answers, not robotic ones.
+- [ ] **A9 · More pictures in the answers** (owner, message 6). Both coaches may use more of the app's own visual pieces when they make
+      an answer easier: more chart kinds (compare two lifts / two weeks, goal progress bars, a timeline of weight with targets, macros
+      today vs target, sets per muscle vs a good range), small tables, step-by-step cards (form cues, a meal plan day), exercise
+      comparison cards (with A7), tappable answer buttons for a question the coach asks, and a body figure with muscles highlighted. Same
+      rule as today: the AI only picks WHICH piece and WHAT to show; the app draws it from its own records, so numbers are never
+      invented, and missing data means no picture. Several pieces per answer, placed between paragraphs.
 
 ## Part B — The app learns the user (from message 2; order agreed)
 - [ ] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
@@ -72,6 +78,13 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 ## Open questions for the owner
 1. ~~Greeklish or a brand list?~~ Both (message 4).
 2. Cycle tracking (B7): a short design talk before building (what to ask, what it changes).
+
+## Progress log
+- A1 done (2026-12-08): every failed coach answer (Food Coach, Gym Coach, chat, keyword answers, dish answers) says "I didn't catch that,
+  can you repeat?" (EN + GR) with a **Repeat** button that sends the same question again (photo too). Kept their own words, because
+  Repeat cannot fix them: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
+  provider refused, offline. Tests: coach-chat-e2e (+1), coach-actions-e2e (offline case updated). `check.js --boot --strict`: all pass
+  except foodqty-e2e "320" once (known flaky, TRACKER coaches-v2 notes; passes 2/2 alone).
 
 ## Reminders
 - Blender form videos: when delivered, they must also show in the Gym Coach's "Which exercise do you mean?" cards (A7) — listed in

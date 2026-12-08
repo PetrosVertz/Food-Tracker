@@ -13,3 +13,9 @@ Owner's own words, verbatim (voice-typed). Immutable: never edit; add new owner 
 
 ## 2026-12-08 · message 4 (answer to "Greeklish, a brand list, or both?": "Yes" — read as both)
 > Yes, and actually, you can have the both the AIs, the actual AI, the API that's going to be used in both Gym Coach and Food Coach, uh, have like generate an offline AI personality. So as they answer the user's questions, these answers get fed to that part of the app, and it makes for probably a dumber version of the API that can answer offline questions that the user might have, but it gets smarter and more accustomed to the user as the user uses more of the AI, basically. So even in offline mode, or maybe if you deem it appropriate, if it gets smart enough, it can answer questions by itself without using the usage from how's it called? The API tokens. So it uses less tokens basically. It can still read the message, but it might not need the answers because the answer is already done by the dumber AI.
+
+## 2026-12-08 · message 5
+> Wait though, do you think it's possible for this idea to work?
+
+## 2026-12-08 · message 6
+> Also, can you give the API in both coaches more freedom to use graphs and UI elements and anything that can make understanding for the user easier?
