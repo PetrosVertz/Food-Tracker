@@ -7,7 +7,8 @@
 //   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
 // Coaches 3.0 B1: "Was yesterday complete?" (food) comes first when yesterday's log looks half-logged; the answer goes to profile.dayFull.
 // Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
-// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' } }.
+// Coaches 3.0 D2: at most ONE question about the user a day across both coaches (the age card or a question inside a chat): profile.checkins.q.
+// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD' }.
 
 const AthleteCheckins = (() => {
   const DAY = 864e5;
@@ -73,7 +74,7 @@ const AthleteCheckins = (() => {
       const per = Math.floor(new Date(today() + 'T12:00:00').getTime() / (14 * DAY));
       return { key: 'targets:' + per, tgt: { gym: nx(tg.gym), rest: nx(tg.rest) }, text: T_(sh > 0 ? 'ciTgtUp' : 'ciTgtDown', { n: mt.days, m: fm(mt.kcal), s: fm(Math.abs(sh)) }), ask: T_('ciTgtAsk') }; } },
     // Coaches 3.0 B2: the age, once (it makes the calculated targets fit); only after a few logged days, and never again once answered or skipped
-    { key: 'age', coach: 'food', test(){ const p = P(); if(!p || +p.age > 0 || typeof dayLog === 'undefined') return null;
+    { key: 'age', coach: 'food', test(){ const p = P(); if(!p || +p.age > 0 || typeof dayLog === 'undefined' || asked()) return null;   // D2: one question about them a day
       return Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length).length >= 5 ? { key: 'age', age: true, text: T_('ciAge'), ask: T_('ciAgeAsk') } : null; } },
     { key: 'protein', coach: 'food', test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
       const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
@@ -135,7 +136,10 @@ const AthleteCheckins = (() => {
     const ks = Object.keys(m).sort(); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete m[k]); save(); return true; }
   // Coaches 3.0 B2: the age from the check-in card (13-100), into the profile (in backups)
   function setAge(n){ const p = P(), a = Math.round(+n); if(!p || !(a >= 13 && a <= 100)) return false; p.age = a; save(); return true; }
-  function shown(coach){ const r = rec(); if(!r) return; r.day[coach] = today(); save(); }
+  function shown(coach, ci){ const r = rec(); if(!r) return; r.day[coach] = today(); if(ci && ci.age) r.q = today(); save(); }   // D2: the age card is today's question
+  // Coaches 3.0 D2: a coach asked a question about the user today (the age card or one inside a chat) → no other one until tomorrow
+  function asked(){ const p = P(); return !!(p && p.checkins && p.checkins.q === today()); }
+  function markAsked(){ const r = rec(); if(!r || r.q === today()) return; r.q = today(); save(); }
   // no = true: the user turned it down (Dismiss / Not Now / Skip), not answered it → profile.checkins.no[kind] keeps the last 5 dates (Coaches 3.0 B3)
   function dismiss(key, no){ const r = rec(); if(!r) return; r.off[key] = today();
     if(no){ const k = String(key).split(':')[0]; r.no = r.no && typeof r.no === 'object' ? r.no : {}; r.no[k] = [...(Array.isArray(r.no[k]) ? r.no[k] : []), today()].slice(-5); } const ks = Object.keys(r.off).filter(k => k !== 'age'); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
@@ -155,5 +159,5 @@ const AthleteCheckins = (() => {
     if(!(coach === 'gym' ? x >= h - 1 && x <= h + .25 : x >= h - .5 && x <= h + 1)) return false;
     if(coach === 'gym' && typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')){ const p = gymPlan[n.getDay()]; if(!p || !p.tpl || p.tpl === 'rest') return false; }
     return true; }
-  return { next, shown, dismiss, markDay, setAge, usual, due, rules: () => RULES.map(r => r.key) };
+  return { next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, rules: () => RULES.map(r => r.key) };
 })();

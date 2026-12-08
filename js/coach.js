@@ -357,7 +357,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function checkin(id){
     if(typeof AthleteCheckins === 'undefined' || !cfg(id).send) return; const c = chat(id), coach = kindOf(id) === 'gym' ? 'gym' : 'food';
     if(c.busy || c.msgs.some(m => m.ci)) return;
-    const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach);
+    const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach, ci);
     c.msgs.push(ciMsg(ci)); keepMsgs(id);   // saved with the chat at once: it is shown once a day, a restart must not lose it
   }
   // the check-in message: m.ci keeps its data ({ key, text, ask, chart }) so a chat's persist can save it and rebuild it after a restart (done = its answer)
