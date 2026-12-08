@@ -657,6 +657,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const ex = lc && lc.act.args.exercises;
     check(ex && ex.map(x => `${x.name} ${x.sets}`).join(', ') === 'Bench press 2, Cable fly 2, Leg curl 2' && ex[0].reps === '6-8', `B5: a lighter copy of the most-used saved workout, about 60% of the sets (${ex && JSON.stringify(ex)})`);
     C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
+    // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) also leads to the lighter week, even when the lifts are fine
+    const E = setup('steady'); E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'accumulating', hardWeeksInRow: 6, kind: 'estimated' } }) };
+    const le = E.AthleteCheckins.next('gym'); check(le && /^lighter:/.test(le.key) && le.text === 'ciLightWk' && le.act && le.act.id === 'saveWorkout', `C8: 6 hard weeks in a row → the lighter-week check-in, with its own words (${le && le.text})`);
+    E.AthleteState._clear(); E.AthleteContext._clear();
+    check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
+    E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
+    check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
   }
   // Coaches 3.0 B6: the goal timeline (goal weight told to a coach → a date at the current pace), the monthly look back, the usual hours
   {

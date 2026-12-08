@@ -257,5 +257,17 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const big = C.applyReports(t, [{ group: 'quads', score: 99, at: NOW }, { group: 'nope', score: 9, at: NOW }, null], NOW);
   ok(big.heads.quads.hours <= 36, 'reports: odd values are clamped (at most 36 h added) and unknown groups are ignored'); }
 
+// ---- Coaches 3.0 C8: fatigue over weeks — hard weeks add up even when every muscle is ready; never touches muscle hours or readiness
+{ const D = 24, wk = (weeks, light) => { const out = []; for(let w = 0; w < weeks; w++) [1, 3, 5].forEach((d, i) => { const k = light && light.includes(w) ? 1 : 4;
+    out.push(ses(`w${w}-${i}`, (w * 7 + d) * D, [['bench', sets(k)], ['squat', sets(k)]])); }); return out; };
+  const WL = ss => C.weeksLoad({ sessions: ss, ex, loadOf, now: NOW });
+  const a = WL(wk(10)); ok(a.status === 'accumulating' && a.hardWeeksInRow === 8 && a.lighterWeek === -1, `weeks: 10 steady hard weeks → accumulating, 8 in a row (the window), no lighter week (${a.status} ${a.hardWeeksInRow})`);
+  const b = WL(wk(10, [2])); ok(b.status === 'ok' && b.hardWeeksInRow === 2 && b.lighterWeek === 2, `weeks: a lighter week 2 weeks ago resets the count (${b.hardWeeksInRow}, lighter ${b.lighterWeek})`);
+  const c = WL(wk(10, [5])); ok(c.status === 'accumulating' && c.hardWeeksInRow === 5, 'weeks: 5 hard weeks since the last lighter one → accumulating');
+  ok(WL(wk(4)).status === 'unknown' && WL([]).status === 'unknown', 'weeks: under 6 weeks of history → unknown');
+  const t = TR(wk(10)), rd = C.buildOverallReadiness(t, null, null, null), s0 = C.snapshot({ tr: t, readiness: rd, now: NOW }), s1 = C.snapshot({ tr: t, readiness: rd, now: NOW, weeks: a });
+  ok(s1.weeksLoad && s1.weeksLoad.status === 'accumulating' && s1.weeksLoad.hardWeeksInRow === 8 && !s0.weeksLoad && s1.snapshotId === s0.snapshotId && JSON.stringify(s1.overall) === JSON.stringify(s0.overall) && JSON.stringify(s1.groups) === JSON.stringify(s0.groups),
+    'weeks: published as weeksLoad (estimated); readiness, groups and the snapshot id are unchanged (separate signal)'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);

@@ -96,7 +96,7 @@ answer what was asked.
       progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
       from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
 - [x] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
-- [ ] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
+- [x] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
       lighter-week (deload) recommendation (B5).
 - [ ] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
 - [ ] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
@@ -297,6 +297,12 @@ answer what was asked.
   since" the app's first record). The coaches get one background line in the goals part ("cut since …, 18 weeks; before that bulk
   for 24 weeks"). New Food Coach check-in `phase`: a cut of 16+ weeks or a bulk of 24+ weeks → one review line (keep going, a few
   weeks at maintenance, or change the goal) with the weight chart, again every 8 weeks. Recomp has no limit. Tests: athlete-test (+7).
+
+- C8 done (2026-12-08). RECOVERY+ (the one owner) now also counts fatigue over weeks: `RecoveryCore.weeksLoad()` sums each rolling
+  week's effective load (same per-set effort as recovery); 5+ hard weeks in a row (≥ 85 % of the personal median week) with no lighter
+  week (< 60 %) = accumulating. Published in the snapshot as `weeksLoad`; muscle hours, groups, readiness and the snapshot id are
+  unchanged. The Gym Coach's lighter-week check-in (B5) now also fires on it (its own words, "6 hard weeks in a row …"), and the
+  coaches get one line when it builds. Tests: recovery-test (+5), athlete-test (+3).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
