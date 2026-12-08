@@ -1,0 +1,70 @@
+# Coaches 3.0 — natural coaches + the app learns the user
+
+Owner's words: `OWNER_NOTES.md` (immutable). This file is the work list, done **in order, one step per branch**, each step tested
+(`node tools/check.js --boot --strict`) before the next. Tick a box only with evidence. Builds on Coaches 2.0 (`docs/coaches-v2/`).
+
+## Rules for every step
+- Everything in the Coaches 2.0 rules still holds: the AI never writes saved data, every change is a Discard / Apply card with Undo,
+  allergies strict, RECOVERY+ the only recovery owner, Store / Phone / AI only, strings EN + GR, Title Case, no emoji.
+- Saved-data changes: failing case in `tools/store-test.js` first, additive only, old backups still import.
+- Owner decisions: **no outside-activity question** (running, football … are not this app's business; activity comes from what the
+  user sets in the app). **Stress is background only** (never shown as a number to the user). **Watch / Health link is its own
+  project** (contracts.md › Planned): here we only prepare the slots it will fill.
+
+## Part A — Coaches that talk like people (first: the owner's biggest pain)
+Finding (2026-12-08): both coaches run a chain of phone word-rules BEFORE the AI sees a message (Food Coach: quick answers,
+corrections, edit reader, remembered phrases, takeaway card, dish detection; Gym Coach: instruction reader, injury reader). A follow-up
+like "make that two" or "no, the other one" is often caught by a rule that does not know the conversation, so the answer is robotic
+or an error. The AI answer is also forced into a strict form; when the model writes it slightly differently it becomes an error.
+
+- [ ] **A1 · "I Didn't Catch That" + Repeat.** Every coach failure (except no key / daily cap / offline, which need a different action)
+      shows "I didn't catch that, can you repeat?" with a **Repeat** button that resends the same question (with any photo). EN + GR.
+      Repeat already exists (`coach.js` › `retry()`); this step changes the words, makes it cover every failure path, and logs the
+      real reason for the Beta profiler.
+- [ ] **A2 · AI first, word-rules as backup.** When the AI is available, the message goes to the AI with the whole conversation;
+      the phone rules run only offline / without a key, or as a fast path for exact, unambiguous cases (a number change on the list on
+      screen). The phone reader may still pre-read numbers and foods and hand them to the AI as hints, never decide alone.
+- [ ] **A3 · Forgiving answers.** If the model's answer is not in the exact form, salvage what is usable (the text reply at least)
+      instead of an error; one quiet second try only when nothing is usable.
+- [ ] **A4 · Conversation memory.** The last messages AND what each card was (foods on it, exercise it named, what was applied) go
+      into the prompt, so "that", "the second one", "no, the other" resolve. Test set: follow-up questions in `tools/coach-eval.js`.
+- [ ] **A5 · Greek, English and Greeklish.** Both coaches understand Greek, English, Greeklish (Greek in Latin letters, e.g.
+      "efaga 2 avga") and mixed messages, and answer in the app language. Brand and place names (Greek and English) recognised. *Owner to
+      confirm what "Greek list for branding" means — see Open questions.*
+- [ ] **A6 · Freedom inside each coach's area.**
+      Food Coach: food, macros, eating for recovery, sleep. Gym Coach: the live workout, workouts and plans, exercises, form,
+      recovery. Sleep and recovery questions can be answered by either (each from its own angle); the hand-off stays for clearly other
+      questions. Fewer "I can't" answers, fewer fixed templates.
+- [ ] **A7 · "Which exercise do you mean?"** When the user describes an exercise (e.g. a lat pullover described in words), the Gym
+      Coach shows the **several closest exercises** as cards (name + moving picture) and asks **one question** underneath; each answer
+      narrows the list; at 1–3 left each card has **Watch Form**. Uses the form pictures we have now (`openDemo`); Blender form
+      videos replace them automatically when delivered (reminder in `docs/blender-manifest.md`).
+
+## Part B — The app learns the user (from message 2; order agreed)
+- [ ] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
+      complete?"). A smoothed trend weight is used for every decision; the coach can explain day-to-day water swings.
+- [ ] **B2 · Real maintenance + auto target updates + age.** From complete days and trend weight, work out real maintenance; every
+      ~2 weeks the Food Coach offers a target change as an Apply card. Ask age once (saved-data change, test first). No outside
+      activity question.
+- [ ] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
+      that lift, next days' macros, weight trend) and feed it back; advice turned down ~3 times rests for a while.
+- [ ] **B4 · "What Your Coach Thinks Of You"** in Gym Buddy › Progress: recovery speed, real training days, hard days, real
+      maintenance, best rep ranges … each line correctable or removable ("Forget This"), plus the "how well do I know you" meter.
+- [ ] **B5 · Training habits.** Exercises you always swap / skip stop being suggested; best rep range per exercise; real training
+      days vs planned → realistic plan; personal recovery speed (from RECOVERY+ vs how you actually lifted, bounded); lighter-week
+      detector as an Apply card.
+- [ ] **B6 · Goal timeline + monthly report + right-time nudges.** "At this pace you reach X around <date>" (honest when too fast /
+      slow); a monthly look back with one focus; check-ins at the hours you usually eat / train.
+- [ ] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
+      some days. Women only by choice; never shown to anyone else; in backups. Needs its own short design pass with the owner.
+- [ ] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
+      add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
+
+## Open questions for the owner
+1. "Greek list for branding, English for branding" — does this mean understanding **Greeklish** (Greek in English letters), or a list
+   of **Greek and English food brands** the coaches should know, or both?
+2. Cycle tracking (B7): a short design talk before building (what to ask, what it changes).
+
+## Reminders
+- Blender form videos: when delivered, they must also show in the Gym Coach's "Which exercise do you mean?" cards (A7) — listed in
+  `docs/blender-manifest.md`.

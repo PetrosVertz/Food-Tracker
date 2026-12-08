@@ -7,6 +7,7 @@ Generated from the app data (`ATT_EX` in js/data/gym.js). Owner notes I2, I3 and
 - Attachment models (the tall tile in the Attachments menu): `attach/<key>.webm` (VP9 with alpha) + `attach/<key>.mp4` (Safari) + `attach/<key>.png` (still poster, Reduce Motion). When delivered, add the key to `ATT_MODELS` in js/gym.js.
 - Turntable spec: seamless 360 degree loop, 4 to 6 s, 24 or 30 fps, about 512 x 512, transparent background, neutral grey or black material with a light edge highlight that reads on dark and light cards, same visual size for all, each file under about 300 KB. One Blender scene per attachment can also produce the Form renders.
 - New files must also be added to the offline list in sw.js (SHELL) by the release branch.
+- Reminder (owner, 2026-12-08): the Gym Coach's "Which exercise do you mean?" cards (docs/coaches-v3/PLAN.md, A7) use the form pictures for now; when a Form video is delivered it must show there too.
 
 ## Attachment models (10)
 - `none` No Attachment
