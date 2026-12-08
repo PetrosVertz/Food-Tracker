@@ -84,7 +84,10 @@ const AthleteContext = (() => {
       const by = {}; l.filter(x => x.k).forEach(x => { const b = by[x.k] = by[x.k] || { apply: 0, undo: 0, dismiss: 0 }; if(x.act in b) b[x.act]++; });
       const kinds = Object.entries(by).map(([k, b]) => `${k}: applied ${b.apply}${b.undo ? `, undone ${b.undo}` : ''}${b.dismiss ? `, discarded ${b.dismiss}` : ''}`).join('; ');
       return [kinds ? `What worked with this user (their answers to coach cards): ${kinds}. Offer more of what they apply, less of what they discard.` : '',
-        l.length >= 4 && undo >= 3 ? `Recently the user undid ${undo} of the last 10 coach suggestions: stay closer to what they already do.` : ''].filter(Boolean).join(' '); },
+        l.length >= 4 && undo >= 3 ? `Recently the user undid ${undo} of the last 10 coach suggestions: stay closer to what they already do.` : '',
+        // Coaches 3.0 B3: what happened after applied cards (from the records), and the kinds turned down 3 times (resting: not offered for now)
+        (() => { let o = []; try{ o = AthleteState.outcomes ? AthleteState.outcomes() : []; }catch(e){} return o.length ? `Results of coach cards they applied (use them to judge what works for this person): ${o.join(' ')}` : ''; })(),
+        (() => { let r = []; try{ r = AthleteMemory.restingAll ? AthleteMemory.restingAll() : []; }catch(e){} return r.length ? `Resting (turned down 3 times; do not propose these until the date): ${r.map(x => `${x.k} until ${x.until}`).join(', ')}.` : ''; })()].filter(Boolean).join(' '); },
     changes(spec){ const m = Store.meta ? Store.meta() : null; if(!m || !m.upd) return '';
       const lastOf = n => Math.max(0, ...Object.values(m.upd[n] || {})), since = Date.now() - 3 * 864e5, out = [];
       if(lastOf('targets') > since) out.push(`calorie/macro targets changed on ${dshort(lastOf('targets'))}`);

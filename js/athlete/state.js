@@ -75,6 +75,29 @@ const AthleteState = (() => {
     const intake = ds.reduce((a, d) => a + ((g('dayLog') || {})[d] || []).reduce((s, e) => s + (+e.kcal || 0), 0), 0) / ds.length;
     return { kcal: Math.round((intake - tw.kgPerWeek * 1100) / 50) * 50, intake: Math.round(intake), kgPerWeek: tw.kgPerWeek, days: ds.length, weeks: tw.weeks, kind: 'calculated' }; }
 
+  // ---- Coaches 3.0 B3: what happened after the cards the user applied (last 60 days, not undone), read from the records → short English lines.
+  // setTargets (the latest, 10+ days ago): how close they ate to the new target on complete days + the weight trend since; saveWorkout
+  // (3+ days ago): how often that workout was done since; setWeekPlan (14+ days ago): planned vs done workouts a week.
+  function outcomes(){ const AM = typeof AthleteMemory !== 'undefined' ? AthleteMemory : null; if(!AM || !AM.ledger) return [];
+    const L = AM.ledger(null, 200), now = Date.now(), out = [], day = at => new Date(at).toLocaleDateString('en-CA');
+    const undone = x => L.some(y => y.act === 'undo' && y.k === x.k && (y.x || '') === (x.x || '') && y.at >= x.at && y.at - x.at < 3 * DAY);
+    const ap = L.filter(x => x.act === 'apply' && x.k && now - x.at <= 60 * DAY && !undone(x)), since = x => Math.round((now - x.at) / DAY);
+    const st = ap.filter(x => x.k === 'setTargets' && since(x) >= 10).pop();
+    if(st){ const D = day(st.at), ds = []; for(let i = 1; i < since(st); i++){ const d = addD(today(), -i); if(d > D && counts(d)) ds.push(d); }
+      let ate = 0, tgt = 0; ds.forEach(d => { ate += ((g('dayLog') || {})[d] || []).reduce((a, e) => a + (+e.kcal || 0), 0); let t = null; try{ t = g('targetFor') ? g('targetFor')(d) : null; }catch(e){} tgt += t && t.k ? +t.k : 0; });
+      const w = g('weights') || {}, wm = {}; Object.keys(w).filter(d => d > D).forEach(d => { wm[d] = w[d]; }); const tw = trendWeight(wm, 70), gl = (g('targets') || {}).goal;
+      const bits = [ds.length >= 5 && tgt > 0 ? `they ate ${Math.round(ate / tgt * 100)}% of the new target on ${ds.length} complete days` : '', tw && tw.kgPerWeek != null ? `weight trend ${tw.kgPerWeek > 0 ? '+' : ''}${r1_(tw.kgPerWeek)} kg/week` : ''].filter(Boolean);
+      if(bits.length) out.push(`Target change on ${D} (from a coach card): since then ${bits.join('; ')}${gl ? ` (goal: ${gl})` : ''}.`); }
+    const seen = new Set();
+    ap.filter(x => x.k === 'saveWorkout' && x.x && since(x) >= 3).reverse().forEach(x => { if(seen.has(x.x)) return; seen.add(x.x); const D = day(x.at);
+      const n = (g('sessions') || []).filter(s => s && s.date > D && String(s.name || '').trim().toLowerCase() === x.x.toLowerCase()).length;
+      out.push(`Workout "${x.x.replace(/"/g, "'")}" (saved from a coach card on ${D}): ${n ? `done ${n} time${n > 1 ? 's' : ''} since` : 'not done since'}.`); });
+    const wp = ap.filter(x => x.k === 'setWeekPlan' && since(x) >= 14).pop();
+    if(wp){ const D = day(wp.at), plan = g('gymPlan') || {}, pl = [0, 1, 2, 3, 4, 5, 6].filter(d => plan[d] && plan[d].tpl && plan[d].tpl !== 'rest').length;
+      const done = new Set((g('sessions') || []).filter(s => s && s.date > D).map(s => s.date)).size;
+      if(pl) out.push(`Week plan from a coach card on ${D}: ${pl} workouts a week planned, ${r1_(done / (since(wp) / 7))} a week done since.`); }
+    return out.slice(0, 5); }
+
   // ---- the slices: deps = Store names that change it; day = rebuilt when the date changes; ttl = ms (time-dependent values) ----
   const SLICES = {
     identity: { deps: ['profile'], fn(){ const p = g('profile') || {};
@@ -210,5 +233,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

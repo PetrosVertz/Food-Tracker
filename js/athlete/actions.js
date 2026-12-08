@@ -97,7 +97,7 @@ const AthleteActions = (() => {
     saveWorkout: { coach: 'gym', desc: 'save a workout to their saved workouts {name, type: push|pull|legs|upper|lower|full, exercises: [{name: exact library name, sets, reps: "8-12", rest: seconds}]} — use several (plus setWeekPlan) for a multi-week programme or a deload week (lighter copies); a warm-up set is just an extra light set in the plan', check(a){
       if(typeof gcWorkout !== 'function') return { error: 'bad' }; const r = gcWorkout({ name: clean(a.name, 40), type: a.type, exercises: Array.isArray(a.exercises) ? a.exercises.slice(0, 10) : [] }); if(!r || !r.tpl) return { error: 'entry' };
       const tp = r.tpl, names = tp.exercises.map(e => `${typeof exName === 'function' ? exName(e.exId) : e.exId} ${e.sets}×${e.reps}`).join(', ');
-      return { title: T('actSaveWk', { n: tp.name }), sub: names, body: typeof gcRecCheck === 'function' ? gcRecCheck(tp.exercises) : '', apply(){ const TP = g('tpls'); if(!TP) return null; const x = { ...JSON.parse(JSON.stringify(tp)), id: g('uid')() }; TP.push(x);
+      return { title: T('actSaveWk', { n: tp.name }), ref: tp.name, sub: names, body: typeof gcRecCheck === 'function' ? gcRecCheck(tp.exercises) : '', apply(){ const TP = g('tpls'); if(!TP) return null; const x = { ...JSON.parse(JSON.stringify(tp)), id: g('uid')() }; TP.push(x);
         if(g('saveG')('tpl') === false){ TP.splice(TP.indexOf(x), 1); return null; } redraw();
         return () => { const k = TP.indexOf(x); if(k > -1){ TP.splice(k, 1); g('saveG')('tpl'); redraw(); } }; } }; } },
     reportSoreness: { coach: 'both', desc: 'when the user says a muscle feels different from what RECOVERY+ shows (e.g. "legs still wrecked" while it says ready, or fresh while it says recovering), offer a soreness slider card {group: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves|legs}; their rating adjusts the RECOVERY+ estimate for 1-2 days (bounded)', check(a){
@@ -138,13 +138,15 @@ const AthleteActions = (() => {
   }
   // the AI's proposals → cards (checked first). coach: 'food' | 'gym'. → { cards, refused: n }
   function propose(list, coach){
-    const cards = []; let refused = 0;
+    const cards = []; let refused = 0, rested = 0;
     (Array.isArray(list) ? list : []).slice(0, 4).forEach(p => { const a = p && A[String(p.id || '')];
       if(!a || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
+      // Coaches 3.0 B3: a kind the user turned down 3 times rests a while: quietly not offered (no "could not" message)
+      try{ if(typeof AthleteMemory !== 'undefined' && AthleteMemory.resting && AthleteMemory.resting(String(p.id))){ rested++; return; } }catch(e){}
       let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
       if(!c || c.error){ refused++; return; }
-      cards.push({ ...card({ ...c, why: clean(p.why, 160) }), kind: String(p.id) }); });
-    return { cards, refused };
+      cards.push({ ...card({ ...c, why: clean(p.why, 160) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
+    return { cards, refused, rested };
   }
   const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');
   return { card, propose, list, soreSet, ids: () => Object.keys(A), _A: A };

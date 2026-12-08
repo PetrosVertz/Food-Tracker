@@ -439,6 +439,19 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!!dl && dl.day === '2026-12-07' && !!bad && !('day' in bad), 'food coach chat: the "Was that everything?" card keeps its day; a damaged day is dropped');
 }
 
+// Coaches 3.0 B3: profile.checkins.no (check-ins the user turned down, by kind) rides in the profile record; old profiles have none
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', checkins: { day: {}, off: { 'protein:x': '2026-12-01' }, no: { protein: ['2026-11-20', '2026-12-01'] } } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.checkins.no.protein.length === 2, 'check-ins turned down: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.checkins.no.protein[1] === '2026-12-01', 'check-ins turned down: a backup fills a phone that has none');
+  check(!('no' in B.plan({ ...base, profile: { sex: 'm', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'm' } }).next.profile.checkins), 'check-ins turned down: an old backup without them imports unchanged');
+}
+
 // Coaches 3.0 B2: profile.age (asked once by the Food Coach) rides in the profile; calcTargets uses it (no age → 25 as before)
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

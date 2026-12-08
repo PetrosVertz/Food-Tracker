@@ -68,10 +68,12 @@ const AthleteCheckins = (() => {
       if(typeof AthleteTools === 'undefined') return null;
       return { key: 'weekly:' + coach + ':' + today(), text: T_(coach === 'gym' ? 'ciWeekGym' : 'ciWeekFood'), ask: T_(coach === 'gym' ? 'ciWeekGymAsk' : 'ciWeekFoodAsk'), chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 7 } }; } },
   ];
+  // Coaches 3.0 B3: a kind turned down 3 times in 60 days rests 30 days from the last time
+  const rests = (r, k) => { const l = ((r.no && r.no[k]) || []).filter(d => d >= back(60)); return l.length >= 3 && l[l.length - 1] >= back(29); };
   // the one check-in for this coach today, or null (does not mark it shown)
   function next(coach){
     const r = rec(); if(!r || r.day[coach] === today()) return null;
-    for(const R of RULES){ if(R.coach !== coach && R.coach !== 'both') continue; let c = null; try{ c = R.test(coach); }catch(e){ c = null; }
+    for(const R of RULES){ if(R.coach !== coach && R.coach !== 'both') continue; if(rests(r, R.key)) continue; let c = null; try{ c = R.test(coach); }catch(e){ c = null; }
       if(c && !r.off[c.key]) return { ...c, coach }; }
     return null;
   }
@@ -82,6 +84,8 @@ const AthleteCheckins = (() => {
   // Coaches 3.0 B2: the age from the check-in card (13-100), into the profile (in backups)
   function setAge(n){ const p = P(), a = Math.round(+n); if(!p || !(a >= 13 && a <= 100)) return false; p.age = a; save(); return true; }
   function shown(coach){ const r = rec(); if(!r) return; r.day[coach] = today(); save(); }
-  function dismiss(key){ const r = rec(); if(!r) return; r.off[key] = today(); const ks = Object.keys(r.off).filter(k => k !== 'age'); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
+  // no = true: the user turned it down (Dismiss / Not Now / Skip), not answered it → profile.checkins.no[kind] keeps the last 5 dates (Coaches 3.0 B3)
+  function dismiss(key, no){ const r = rec(); if(!r) return; r.off[key] = today();
+    if(no){ const k = String(key).split(':')[0]; r.no = r.no && typeof r.no === 'object' ? r.no : {}; r.no[k] = [...(Array.isArray(r.no[k]) ? r.no[k] : []), today()].slice(-5); } const ks = Object.keys(r.off).filter(k => k !== 'age'); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
   return { next, shown, dismiss, markDay, setAge, rules: () => RULES.map(r => r.key) };
 })();
