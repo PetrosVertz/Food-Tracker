@@ -57,6 +57,11 @@ const AthleteCheckins = (() => {
         chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 30 } }; } },
     // Coaches 3.0 B2: the real maintenance says the targets are off for the goal → offer the change (a card to look at, then Apply / Discard);
     // about every 2 weeks at most, never within 2 weeks of a target change, at most 400 kcal at a time, carbs take the change
+    // Coaches 3.0 C7: a phase that has run long (a cut 16+ weeks, a bulk 24+ weeks) → one line to review it (again every 8 weeks)
+    { key: 'phase', coach: 'food', test(){ let ph = []; try{ ph = typeof AthleteTimeline !== 'undefined' ? AthleteTimeline.phases() : []; }catch(e){} const c = ph[0];
+      const lim = c && !c.to ? { cut: 16, bulk: 24 }[c.goal] : null; if(!lim || c.weeks < lim) return null;
+      const d = typeof fmtDay === 'function' ? fmtDay(c.from) : c.from;
+      return { key: `phase:${c.goal}:${c.from}:${Math.floor((c.weeks - lim) / 8)}`, text: T_(c.goal === 'cut' ? 'ciPhaseCut' : 'ciPhaseBulk', { w: c.weeks, d }), ask: T_(c.goal === 'cut' ? 'ciPhaseCutAsk' : 'ciPhaseBulkAsk'), chart: { kind: 'weight' } }; } },
     { key: 'targets', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || !OFF.hasOwnProperty(tg.goal) || !tg.gym || !tg.rest || typeof AthleteState === 'undefined' || !AthleteState.maintenance) return null;
       // the last real change: the targets' own history (targetsStamp keeps the day before each change; a weigh-in re-saves targets, so the save time does not tell)
       const last = [...(Array.isArray(tg.hist) ? tg.hist.map(x => x && x.before) : []), tg.goalAt].filter(d => typeof d === 'string').sort().pop(); if(last && last > back(14)) return null;

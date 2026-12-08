@@ -802,6 +802,20 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const tr = await A.AthleteTools.runAll([{ tool: 'timeline', args: { kind: 'healed' } }], {}); check(tr[0] && /healed: Sore left knee/.test(tr[0].text) && !/Bench/.test(tr[0].text), 'C6: … and can look up any part of it (tool)');
     c.sessions.push(session('c', TODAY, { prs: [{ exId: 'bench', kind: 'w', w: 105, r: 3 }] })); check(TL.list({ kinds: ['pr'] }).length === 2, 'C6: a new workout shows at once (no stale cache)');
   }
+  // Coaches 3.0 C7: phases (bulk / cut / recomp) with dates — background for the coaches; a review check-in when one runs long
+  {
+    const A = boot(), { c } = A, TL = A.AthleteTimeline, C = A.AthleteCheckins, D = i => addDays(TODAY, -i);
+    const at = () => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(11, 0, 0, 0); return d; };
+    c.weights[D(300)] = 76; c.targets = { ...c.targets, goal: 'cut', hist: [{ before: D(130), goal: 'bulk', gym: { k: 3200 }, rest: { k: 2900 } }, { before: D(60), goal: 'cut', gym: { k: 2600 }, rest: { k: 2300 } }] };
+    const ph = TL.phases(); check(ph.length === 2 && ph[0].goal === 'cut' && ph[0].from === D(130) && !ph[0].to && ph[0].weeks === 18 && ph[0].known, `C7: cutting since the goal changed (18 weeks; a macro change inside the cut does not split it) (${JSON.stringify(ph[0])})`);
+    check(ph[1].goal === 'bulk' && ph[1].from === D(300) && ph[1].to === D(130) && !ph[1].known, 'C7: the bulk before it: "at least since" the first record');
+    check(/Phase \(background; bring it up only when it helps\): cut since [\d-]+ \(18 weeks\); before that bulk for 24 weeks/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'C7: both coaches see the phase as background');
+    const k = C.next('food', at()); check(k && k.key === `phase:cut:${D(130)}:0` && k.text === 'ciPhaseCut' && k.ask === 'ciPhaseCutAsk' && k.chart.kind === 'weight', `C7: a cut of 16+ weeks → one review line with the weight chart (${k && k.key})`);
+    c.targets.hist[0].before = D(100); A.AthleteContext._clear(); check(!(C.next('food', at()) || { key: '' }).key.startsWith('phase'), 'C7: 14 weeks → nothing yet');
+    c.targets = { ...c.targets, goal: 'bulk', hist: [{ before: D(170), goal: 'cut' }] };
+    check(TL.phases()[0].weeks === 24 && (C.next('food', at()) || { key: '' }).key === `phase:bulk:${D(170)}:0`, 'C7: a bulk of 24+ weeks → the review too');
+    c.targets = { ...c.targets, goal: 'recomp', hist: [{ before: D(400), goal: 'cut' }] }; check(!(C.next('food', at()) || { key: '' }).key.startsWith('phase'), 'C7: recomp has no time limit');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
