@@ -180,6 +180,19 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     for(let i = 28; i >= 0; i -= 2){ const x = new Date(t0); x.setDate(x.getDate() - i); weights[x.toLocaleDateString('en-CA')] = 80 + i / 7 * .5; } profile.goalWeight = { kg: 75, at: todayKey() }; saveProfile(); location.hash = '#knows'; });
   await sleep(800);
   ok(await page.evaluate(() => /At this pace you reach 75 kg around/.test($('knowsView').textContent) && !!document.querySelector('#knowsView [data-thkoff="goal"]')), 'B6: About You shows when you reach your goal weight at this pace');
+  // Coaches 3.0 B7: cycle tracking in Settings › Body — only when Female is picked, off by default; on → the start day and length; Delete removes it
+  await page.evaluate(() => { profile.sex = 'm'; delete profile.cycle; saveProfile(); location.hash = '#today'; fillSettings(); open('ovSBody'); }); await sleep(500);
+  ok(await page.evaluate(() => $('cycBox').classList.contains('hide')), 'B7: no cycle tracking box for a male profile');
+  await page.evaluate(() => document.querySelector('#sSex button[data-v="f"]').click()); await sleep(200);
+  ok(await page.evaluate(() => !$('cycBox').classList.contains('hide') && !$('cycOn').checked && $('cycMore').classList.contains('hide') && !profile.cycle), 'B7: Female picked → the box shows, off, nothing saved');
+  await page.evaluate(() => { profile.sex = 'f'; saveProfile(); $('cycOn').click(); }); await sleep(200);
+  await page.evaluate(() => $('cycToday').click()); await sleep(200);
+  ok(await page.evaluate(() => profile.cycle && profile.cycle.on === true && profile.cycle.starts[0] === todayKey() && /Day 1 of a cycle of about 28 days/.test($('cycNow').textContent) && JSON.parse(localStorage.getItem('ft.profile.v1') || '{}').cycle.on === true), 'B7: on + My Period Started Today → saved in the profile, day 1');
+  ok(await page.evaluate(() => /period started in the last few days/.test(AthleteContext.build(Supervisor.spec('chef'), {}).text)), 'B7: the coaches get the private line');
+  { const D = '/tmp/claude-0/s/731562043791/scratchpad/'; if(process.env.B7SHOT){ await page.evaluate(() => { ui.theme = { ...(ui.theme || {}), mode: 'light' }; applyTheme(); $('cycBox').scrollIntoView(); }); await sleep(300); await page.screenshot({ path: D + 'b7-set.png' }); } }
+  await page.evaluate(() => $('cycDel').click()); await sleep(300); await page.evaluate(() => $('askYes').click()); await sleep(300);
+  ok(await page.evaluate(() => !profile.cycle && !$('cycOn').checked && !/cycle tracking/.test(AthleteContext.build(Supervisor.spec('chef'), {}).text)), 'B7: Delete Cycle Data (after asking) removes it all');
+  await page.evaluate(() => close('ovSBody'));
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

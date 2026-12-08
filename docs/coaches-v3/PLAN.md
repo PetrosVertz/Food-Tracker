@@ -77,7 +77,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       detector as an Apply card.
 - [x] **B6 · Goal timeline + monthly report + right-time nudges.** "At this pace you reach X around <date>" (honest when too fast /
       slow); a monthly look back with one focus; check-ins at the hours you usually eat / train.
-- [ ] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
+- [x] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
       some days. Women only by choice; never shown to anyone else; in backups. Needs its own short design pass with the owner.
 - [ ] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
       add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
@@ -243,6 +243,15 @@ answer what was asked.
   a plan), a quiet dot on that coach's pill (and bubble), once a day; opening the coach clears it. No sound, no phone notification.
   The weight chart is unchanged (no goal line yet). Tests: store-test (+5, written first: 2 failed before the code), athlete-test
   (+17), coach-charts-e2e (+4, real browser).
+
+- B7 built (2026-12-08), PR left open for the owner to review (owner, message 10: "most conservative choices, every choice listed
+  in the PR"). Settings › Body › Cycle Tracking, only when Female is picked, off by default: First Day of Last Period, Cycle Length,
+  My Period Started Today, Delete Cycle Data (asks first). Saved as profile.cycle { on, starts (last 12), len }. `AthleteCycle.now()`:
+  day of the cycle, phase 'period' (days 1-5) / 'before' (the last 7 days, and a late period) / 'mid'; nothing when off, not female,
+  or more than 10 days past the expected next start. The coaches get one private line only on 'period' / 'before' days (water
+  weight, energy; never mention it unless the user does); nothing on other days. The weight and target-change check-ins wait on
+  those days. Never on About You or in a share. Tests: store-test (+5, written first), athlete-test (+12), coach-charts-e2e (+5).
+  Also found and fixed separately (PR "events fix"): an Undo back to an earlier state did not reach the coaches' cached context.
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

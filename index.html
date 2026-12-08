@@ -291,6 +291,12 @@
     <div class="seg" id="sSex"><button data-v="m" data-t="suMale"></button><button data-v="f" data-t="suFemale"></button></div>
     <div class="grid" style="margin-top:8px"><div><label for="sH" data-t="suHeight"></label><input id="sH" type="number" inputmode="numeric" placeholder="cm"></div><div><label for="sW" data-t="bodyweight"></label><input id="sW" type="number" inputmode="decimal" step="any" placeholder="kg"></div><div><label for="sAge" data-t="ciAgeLbl"></label><input id="sAge" type="number" inputmode="numeric" min="13" max="100" step="1"></div></div>
     <button class="btn" id="sBodySave" style="width:100%;margin-top:10px" data-t="save"></button></div>
+  <!-- Coaches 3.0 B7: optional cycle tracking (js/athlete/cycle.js): only when Female is picked, off by default, saved at once -->
+  <div class="bodybox hide" id="cycBox"><h3 data-t="cycT"></h3>
+    <label class="advrow tabsw"><span data-t="cycSw"></span><input type="checkbox" id="cycOn"></label><p class="hint" data-t="cycHint"></p>
+    <div id="cycMore" class="hide"><div class="grid"><div><label for="cycLast" data-t="cycLast"></label><input id="cycLast" type="date"></div><div><label for="cycLen" data-t="cycLen"></label><input id="cycLen" type="number" inputmode="numeric" min="21" max="45" step="1" placeholder="28"></div></div>
+      <p class="hint" id="cycNow"></p><button class="btn" id="cycToday" type="button" style="width:100%;margin-top:8px" data-t="cycToday"></button></div>
+    <button class="btn danger" id="cycDel" type="button" style="width:100%;margin-top:8px" data-t="cycDel"></button></div>
   <!-- Refinements 20B: Daily Targets sit open on this page (they were a separate window, ovTargets) -->
   <div class="bodybox tgbox" id="tgBox">
   <h3 data-t="targetsT"></h3>
@@ -999,6 +1005,7 @@
 <script src="js/athlete/persona.js"></script>
 <script src="js/athlete/supervisor.js"></script>
 <script src="js/athlete/thinks.js"></script>
+<script src="js/athlete/cycle.js"></script>
 <script src="js/wire/01-core.js"></script>
 <script src="js/wire/02-food.js"></script>
 <script src="js/wire/03-fridge-today.js"></script>
