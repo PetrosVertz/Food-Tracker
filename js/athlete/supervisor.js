@@ -155,13 +155,14 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     st.calls++; st.ctx += o.ctx;
     try{
       const coach = COACH.has(s.id) && !opts.plain; let p = coach ? prompt + protocol(s.id, 0) : prompt, r = null, round = 0, esc = false;
+      if(coach) o.cacheFrom = prompt.length;   // Athlete Profile H1: the rules after the facts are the same every time (Claude reuses them)
       if(coach) o.prose = true;   // Coaches 3.0 A3: a coach's plain-text answer is kept as { reply } instead of becoming an error
       // Coaches 2.0: at most MAX_ROUNDS "need" rounds (the app runs the read-only tools and asks again); the last request must answer
       for(;;){
         r = await gemini(p, img, opts.onTry, opts.signal, round ? { ...o, task: o.task + '-tools' } : o);
         if(!coach || !r || !Array.isArray(r.need) || !r.need.length || round >= MAX_ROUNDS || typeof AthleteTools === 'undefined') break;
         round++; st.tools = (st.tools || 0) + 1;
-        p = prompt + await toolsRound(r, { id: s.id }) + protocol(s.id, round);
+        const pre = prompt + await toolsRound(r, { id: s.id }); p = pre + protocol(s.id, round); o.cacheFrom = pre.length;
       }
       if(coach && r && typeof r === 'object') delete r.need;
       let v = s.schema ? validate(s.schema, r) : { ok: true };

@@ -13,11 +13,13 @@
 //   retries  extra tries on the SAME model after a busy / rate-limit / network error (default 0: the next model is tried instead)
 //   task   optional short label for the usage page ('receipt'), never the user's text
 //   model  optional: try this model first (a specialist's own choice); ctx: letters of athlete context in the prompt (usage numbers only)
-// Normalized response  { text, json, usage: { input, output, total } | null, model, provider, ms, tries }
+//   cacheFrom optional: the prompt from this letter on is fixed instructions, the same every time (Claude reuses it from its cache; others ignore it)
+//   effort optional: how hard the model thinks ('low' | 'medium' | 'high'; Claude only; unset = the model's default)
+// Normalized response  { text, json, usage: { input, output, total, cacheRead?, cacheWrite? } | null, model, provider, ms, tries }
 //   usage is null when the provider did not report tokens: it is never made up and never 0.
 // Normalized error     Error with .kind: 'auth' | 'rate' | 'overloaded' | 'timeout' | 'network' | 'bad_output' | 'cancelled' | 'unsupported' | 'other'
 //                      .retryable (worth trying again), .fatal (stop at once: a bad key fails on every model), .cancelled, .status
-// Capabilities         { vision, search, json, searchWithJson, usage }
+// Capabilities         { vision, search, json, searchWithJson, usage, cache }
 
 const AIKinds = {   // retry: waiting a moment helps; wait: pause before the next try
   auth: { retry: false }, rate: { retry: true, wait: true }, overloaded: { retry: true, wait: true }, timeout: { retry: true }, network: { retry: true, wait: true },
@@ -237,24 +239,47 @@ const NOT_CHAT = /(embed|tts|whisper|audio|realtime|image|transcribe|moderation|
 function chatModels(rows){ return [...new Set((rows || []).map(m => m && m.id).filter(id => id && !NOT_CHAT.test(id)))].sort().reverse(); }
 const OpenAIProvider = openAICompat('openai', 'OpenAI', 'https://api.openai.com/v1', { default: 'gpt-4o-mini', advanced: 'gpt-4o' });
 const OpenRouterProvider = openAICompat('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', { default: 'openai/gpt-4o-mini', advanced: 'anthropic/claude-sonnet-5-5' });
-// Anthropic (Claude) Messages API. Straight from a browser it needs the "direct browser access" header; through the app's server (aiBase) it does not.
+// Anthropic (Claude) Messages API — the provider the app is built around (Haiku 5.5 by default, Sonnet 5.5 for the stronger tier).
+// Straight from a browser it needs the "direct browser access" header; through the app's server (aiBase) it does not.
+// Athlete Profile H1 (built around Haiku):
+//   - req.cacheFrom: the prompt from that letter on is the same fixed instructions every time (the coaches' rules, tools, cards, charts). It goes in
+//     `system` with a cache mark, so Claude reuses it at about a tenth of the price; the changing part (facts, today, the chat) is the user message.
+//     Other providers get the very same text as one prompt, as before.
+//   - no temperature: Claude Haiku 5.5 / Sonnet 5.5 refuse any non-default value (HTTP 400).
+//   - thinking is on by default and counts toward max_tokens, so room for it is added on top of the answer's own limit; the answer is read from the
+//     text blocks only. req.effort ('low' | 'medium' | 'high') sets how much it thinks; unset = the model's default.
+//   - a declined request (stop_reason "refusal") is a normal 200: it becomes a 'refused' error, never an empty answer.
+//   - usage also counts the reused (cacheRead) and newly stored (cacheWrite) input tokens.
+const CLAUDE_THINK_ROOM = 3000;
+function claudeBody(req, model){
+  const cut = req.cacheFrom > 0 && req.cacheFrom < String(req.prompt).length ? req.cacheFrom : 0, full = String(req.prompt);
+  const fixed = cut ? full.slice(cut).trim() : '', varying = cut ? full.slice(0, cut) : full;
+  const content = [...[].concat(req.images || []).map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })),
+    { type: 'text', text: varying + (req.json === false ? '' : '\nAnswer with the JSON object only.') }];
+  return { model, max_tokens: (req.maxTokens || 1500) + CLAUDE_THINK_ROOM,
+    ...(fixed ? { system: [{ type: 'text', text: fixed, cache_control: { type: 'ephemeral' } }] } : {}),
+    ...(req.effort ? { output_config: { effort: req.effort } } : {}),
+    messages: [{ role: 'user', content }] };
+}
+function claudeRead(j){
+  if(j.stop_reason === 'refusal') throw aiError('other', 'refused', { refused: true });
+  const text = (j.content || []).filter(c => c && c.type === 'text').map(c => c.text || '').join(''), u = j.usage;
+  if(!text.trim() && j.stop_reason === 'max_tokens') throw aiError('bad_output', 'cut off');
+  const cr = (u && u.cache_read_input_tokens) || 0, cw = (u && u.cache_creation_input_tokens) || 0;
+  return { text, usage: u && u.input_tokens != null ? { input: u.input_tokens + cr + cw, output: u.output_tokens ?? null, total: u.input_tokens + cr + cw + (u.output_tokens || 0), cacheRead: cr, cacheWrite: cw } : null };
+}
 const AnthropicProvider = (() => {
   const id = 'anthropic', key = () => aiCfg(id, 'aiKeys') || '', base = () => (aiCfg(id, 'aiBase') || 'https://api.anthropic.com').replace(/\/$/, '');
   const pick = tier => { const m = aiCfg(id, 'aiModels') || {}; return tier === 'advanced' ? m.advanced || 'claude-sonnet-5-5' : m.default || 'claude-haiku-5-5'; };
   const head = k => ({ ...(k ? { 'x-api-key': k } : {}), 'anthropic-version': '2023-06-01', ...(aiCfg(id, 'aiBase') ? {} : { 'anthropic-dangerous-direct-browser-access': 'true' }) });
   return {
-    id, name: 'Anthropic Claude', implemented: true, capabilities: { vision: true, search: false, json: true, searchWithJson: false, usage: true, streaming: false }, models: { default: 'claude-haiku-5-5', advanced: 'claude-sonnet-5-5' },
+    id, name: 'Anthropic Claude', implemented: true, capabilities: { vision: true, search: false, json: true, searchWithJson: false, usage: true, streaming: false, cache: true }, models: { default: 'claude-haiku-5-5', advanced: 'claude-sonnet-5-5' },
     ready: () => !!key() || !!aiCfg(id, 'aiBase'),
     async chain(req){ return [...new Set([pick(req.tier), pick('default')])]; },
     timeoutFor: req => req.timeoutMs || (req.tier === 'advanced' ? 60000 : 30000),
     async generate(req, model, outer){
       if(req.search) throw aiError('unsupported', 'Claude: no web search here', { fatal: true });
-      const content = [...[].concat(req.images || []).map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })),
-        { type: 'text', text: req.prompt + (req.json === false ? '' : '\nAnswer with the JSON object only.') }];
-      const j = await sendAdaptive(id + '|' + model, { drop: {} }, mods => aiPost(base() + '/v1/messages', head(key()), { model, max_tokens: req.maxTokens || 1500,
-        ...(mods.drop.temperature ? {} : { temperature: req.images && req.images.length || req.tier === 'advanced' ? 0 : 0.6 }), messages: [{ role: 'user', content }] }, req.timeoutMs, outer));
-      const text = (j.content || []).map(c => c.text || '').join(''), u = j.usage;
-      return { text, usage: u && u.input_tokens != null ? { input: u.input_tokens, output: u.output_tokens ?? null, total: u.input_tokens + (u.output_tokens || 0) } : null };
+      return claudeRead(await aiPost(base() + '/v1/messages', head(key()), claudeBody(req, model), req.timeoutMs, outer));
     },
     async listModels(k){ const r = await aiGet(base() + '/v1/models?limit=100', head(k)); return chatModels(r.data); },
     async testKey(k){ const l = await this.listModels(k); this.found = l; return l.length; },
@@ -263,8 +288,11 @@ const AnthropicProvider = (() => {
 
 const AIProvider = (() => {
   const registry = { gemini: GeminiProvider, openai: OpenAIProvider, openrouter: OpenRouterProvider, anthropic: AnthropicProvider };
-  // the provider in use: settings.provider, Gemini when nothing (or something unknown) is set
-  const active = () => registry[(typeof settings !== 'undefined' && settings.provider) || 'gemini'] || GeminiProvider;
+  // the provider in use: settings.provider. Athlete Profile H1: when nothing is picked yet, Claude (the app is built around Haiku); an older install that
+  // only ever had a Gemini key keeps Gemini, so nothing stops working. Gemini stays for trying things out. Something unknown → Claude.
+  const active = () => { const s = typeof settings !== 'undefined' ? settings : {};
+    const id = s.provider || (s.geminiKey && !(s.aiKeys || {}).anthropic && !(s.aiBase || {}).anthropic ? 'gemini' : 'anthropic');
+    return registry[id] || AnthropicProvider; };
   const sleep = (ms, outer) => new Promise((res, rej) => {
     if(outer && outer.aborted) return rej(aiError('cancelled', t('cancelled')));
     const id = setTimeout(() => { if(outer) outer.removeEventListener('abort', onAbort); res(); }, ms), onAbort = () => { clearTimeout(id); rej(aiError('cancelled', t('cancelled'))); };
@@ -343,7 +371,7 @@ const AIProvider = (() => {
         }
       }
       if(trace.deadline) throw aiError('timeout', t('allBusy', { e: last ? last.message : t('timedOut') }), { deadline: true });
-      throw aiError(last ? last.kind : 'other', t('allBusy', { e: last ? last.message : '?' }), last ? { ...(last.nomodel ? { nomodel: true } : {}), status: last.status, why: last.message } : null);   // why = the provider's own short reason (Settings · Test The AI, and the chats when a request was turned down)   // keep why (a model that does not exist) for the plain message
+      throw aiError(last ? last.kind : 'other', t('allBusy', { e: last ? last.message : '?' }), last ? { ...(last.nomodel ? { nomodel: true } : {}), ...(last.refused ? { refused: true } : {}), status: last.status, why: last.message } : null);   // why = the provider's own short reason (Settings · Test The AI, and the chats when a request was turned down)   // keep why (a model that does not exist) for the plain message
     }catch(e){ if(!trace.ms) done(null, e); throw e; }
   }
 
