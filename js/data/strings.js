@@ -1595,7 +1595,7 @@ Object.assign(S, {   // Coach chat spec (owner, 1 Dec 2026): one Coach, dated ch
   coachDateA: ['Chat of {d}. Open the calendar of chats', 'Συζήτηση της {d}. Άνοιγμα ημερολογίου συζητήσεων'],
   coachBackToday: ['Back to Today', 'Πίσω στο Σήμερα'], coachOldEmpty: ['Nothing was said that day.', 'Δεν ειπώθηκε τίποτα εκείνη τη μέρα.'],
   coachKwA: ['{x}, tap to ask Coach what it means', '{x}, πάτα για να ρωτήσεις τον Coach τι σημαίνει'],
-  coachRetry: ['Retry', 'Ξανά'], coachOffline: ['You seem to be offline. Check your connection and try again.', 'Φαίνεται ότι δεν έχεις σύνδεση. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.'],
+  coachRetry: ['Repeat', 'Επανάληψη'], coachMiss: ['I didn\'t catch that, can you repeat?', 'Δεν το κατάλαβα, μπορείς να το επαναλάβεις;'], coachOffline: ['You seem to be offline. Check your connection and try again.', 'Φαίνεται ότι δεν έχεις σύνδεση. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.'],
   coachCopied: ['Message copied', 'Το μήνυμα αντιγράφηκε'],
   qrLogToday: ['Log Today', 'Καταγραφή Σήμερα'], qrMacros: ['Adjust My Macros', 'Προσαρμογή Μακροθρεπτικών'], qrEat: ['What Should I Eat?', 'Τι Να Φάω;'],
   qrDeload: ['Plan a Deload', 'Σχέδιο Αποφόρτισης'], qrProgress: ['How Am I Progressing?', 'Πώς Πάω;'], qrRecovered: ['Am I Recovered?', 'Έχω Αποκατασταθεί;'],

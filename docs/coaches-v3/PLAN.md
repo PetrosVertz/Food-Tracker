@@ -1,0 +1,151 @@
+# Coaches 3.0 — natural coaches + the app learns the user
+
+Owner's words: `OWNER_NOTES.md` (immutable). This file is the work list, done **in order, one step per branch**, each step tested
+(`node tools/check.js --boot --strict`) before the next. Tick a box only with evidence. Builds on Coaches 2.0 (`docs/coaches-v2/`).
+
+## Rules for every step
+- Everything in the Coaches 2.0 rules still holds: the AI never writes saved data, every change is a Discard / Apply card with Undo,
+  allergies strict, RECOVERY+ the only recovery owner, Store / Phone / AI only, strings EN + GR, Title Case, no emoji.
+- Saved-data changes: failing case in `tools/store-test.js` first, additive only, old backups still import.
+- Owner decisions: **no outside-activity question** (running, football … are not this app's business; activity comes from what the
+  user sets in the app). **Stress is background only** (never shown as a number to the user). **Watch / Health link is its own
+  project** (contracts.md › Planned): here we only prepare the slots it will fill.
+
+## Part A — Coaches that talk like people (first: the owner's biggest pain)
+Finding (2026-12-08): both coaches run a chain of phone word-rules BEFORE the AI sees a message (Food Coach: quick answers,
+corrections, edit reader, remembered phrases, takeaway card, dish detection; Gym Coach: instruction reader, injury reader). A follow-up
+like "make that two" or "no, the other one" is often caught by a rule that does not know the conversation, so the answer is robotic
+or an error. The AI answer is also forced into a strict form; when the model writes it slightly differently it becomes an error.
+
+- [x] **A1 · "I Didn't Catch That" + Repeat.** Every coach failure (except no key / daily cap / offline, which need a different action)
+      shows "I didn't catch that, can you repeat?" with a **Repeat** button that resends the same question (with any photo). EN + GR.
+      Repeat already exists (`coach.js` › `retry()`); this step changes the words, makes it cover every failure path, and logs the
+      real reason for the Beta profiler.
+- [x] **A2 · AI first, word-rules as backup.** When the AI is available, the message goes to the AI with the whole conversation;
+      the phone rules run only offline / without a key, or as a fast path for exact, unambiguous cases (a number change on the list on
+      screen). The phone reader may still pre-read numbers and foods and hand them to the AI as hints, never decide alone.
+- [ ] **A3 · Forgiving answers.** If the model's answer is not in the exact form, salvage what is usable (the text reply at least)
+      instead of an error; one quiet second try only when nothing is usable.
+- [ ] **A4 · Conversation memory.** The last messages AND what each card was (foods on it, exercise it named, what was applied) go
+      into the prompt, so "that", "the second one", "no, the other" resolve. Test set: follow-up questions in `tools/coach-eval.js`.
+- [ ] **A5 · Greek, English and Greeklish.** Both coaches understand Greek, English, Greeklish (Greek in Latin letters, e.g.
+      "efaga 2 avga") and mixed messages, and answer in the app language. Plus a list of Greek and English food brands and places the
+      coaches recognise (owner: both, message 4).
+- [ ] **A6 · Freedom inside each coach's area.**
+      Food Coach: food, macros, eating for recovery, sleep. Gym Coach: the live workout, workouts and plans, exercises, form,
+      recovery. Sleep and recovery questions can be answered by either (each from its own angle); the hand-off stays for clearly other
+      questions. Fewer "I can't" answers, fewer fixed templates.
+- [ ] **A7 · "Which exercise do you mean?"** When the user describes an exercise (e.g. a lat pullover described in words), the Gym
+      Coach shows the **several closest exercises** as cards (name + moving picture) and asks **one question** underneath; each answer
+      narrows the list; at 1–3 left each card has **Watch Form**. Uses the form pictures we have now (`openDemo`); Blender form
+      videos replace them automatically when delivered (reminder in `docs/blender-manifest.md`).
+- [ ] **A8 · The offline coach that learns from the real one** (owner, message 4). Every good AI answer is kept in a local answer
+      library on the phone (per coach, EN + GR). Offline, the coach answers from it: the closest past question that fits. Online, when
+      a past answer is a confident match AND does not depend on today's numbers, it answers from the library and saves the AI call
+      (labelled "From Memory", with an **Ask The Coach** button for a fresh answer). Answers that depend on live data ("how much protein
+      is left today", "what weight next set") are never reused as text: only their shape is, with the numbers filled in fresh from the
+      app. Allergies / avoided foods are re-checked on every reused answer; an answer you Repeat, correct or dislike is dropped. It is a
+      smart memory, not a real AI on the phone (an on-device model means a 1–2 GB download and is slow on phones; revisit later).
+      **Owner, message 7: a smart memory, not a "dumb AI" — and not only for chat answers.** The same memory serves Athlete OS for
+      every part of the app, mostly the user profile: what the coaches learned about the user (B2–B5), RECOVERY+ readings, past
+      answers — one shared, dated store that Athlete OS hands to each part that needs it (built on `AthleteMemory`, no second owner).
+      Builds on what exists: keyword-answer cache (`kw:`), remembered foods (`logPhr`), `GymIntel.offline`. Comes after A1–A7 so it
+      learns from good answers, not robotic ones.
+- [ ] **A9 · More pictures in the answers** (owner, message 6). Both coaches may use more of the app's own visual pieces when they make
+      an answer easier: more chart kinds (compare two lifts / two weeks, goal progress bars, a timeline of weight with targets, macros
+      today vs target, sets per muscle vs a good range), small tables, step-by-step cards (form cues, a meal plan day), exercise
+      comparison cards (with A7), tappable answer buttons for a question the coach asks, and a body figure with muscles highlighted. Same
+      rule as today: the AI only picks WHICH piece and WHAT to show; the app draws it from its own records, so numbers are never
+      invented, and missing data means no picture. Several pieces per answer, placed between paragraphs.
+
+## Part B — The app learns the user (from message 2; order agreed)
+- [ ] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
+      complete?"). A smoothed trend weight is used for every decision; the coach can explain day-to-day water swings.
+- [ ] **B2 · Real maintenance + auto target updates + age.** From complete days and trend weight, work out real maintenance; every
+      ~2 weeks the Food Coach offers a target change as an Apply card. Ask age once (saved-data change, test first). No outside
+      activity question.
+- [ ] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
+      that lift, next days' macros, weight trend) and feed it back; advice turned down ~3 times rests for a while.
+- [ ] **B4 · "What Your Coach Thinks Of You"** — placement (owner, message 9, replaces "in Progress"): it belongs in the Food Library
+      tab, which will become the general "your database" tab (your foods, what the coaches think of you, …), and later takes the place
+      of the Fridge tab when Fridge / Shopping are removed. For now: its own page in the Food Library hub's page carousel, built as a
+      self-contained section so it can move later; a quiet page the user opens, never pushed. Do NOT remove Fridge / Shopping here.
+      Content: recovery speed, real training days, hard days, real
+      maintenance, best rep ranges … each line correctable or removable ("Forget This"), plus the "how well do I know you" meter.
+- [ ] **B5 · Training habits.** Exercises you always swap / skip stop being suggested; best rep range per exercise; real training
+      days vs planned → realistic plan; personal recovery speed (from RECOVERY+ vs how you actually lifted, bounded); lighter-week
+      detector as an Apply card.
+- [ ] **B6 · Goal timeline + monthly report + right-time nudges.** "At this pace you reach X around <date>" (honest when too fast /
+      slow); a monthly look back with one focus; check-ins at the hours you usually eat / train.
+- [ ] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
+      some days. Women only by choice; never shown to anyone else; in backups. Needs its own short design pass with the owner.
+- [ ] **B8 · Sleep + background stress, ready for the watch.** Sleep already has a slot (`evaluateSleepSupport`, decision D14);
+      add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
+
+## Part C — extra ideas the owner approved (message 8), built after Part B
+**Guiding rule (owner, message 8): everything works in the background.** The user just talks to the coaches; they use what they know to
+help, and never parade the profile ("according to your profile…", "I've noticed you…" lists). Personal facts come up only when they
+answer what was asked.
+- [ ] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
+- [ ] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
+      protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
+- [ ] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
+- [ ] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
+- [ ] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
+- [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
+      progress, diet changes, phases, injuries and healing, target changes, weight. Every part (coaches, Athlete OS, profile) reads
+      from it. Built on the existing records + `AthleteMemory` (no second owner of data that already has one).
+- [ ] **C7 · Phases (bulk / cut / maintenance) with dates**, background information for the coaches; a review check-in when one runs long.
+- [ ] **C8 · Fatigue over weeks** (RECOVERY+): weeks of hard training add up even when each muscle looks fine; feeds the Gym Coach's
+      lighter-week (deload) recommendation (B5).
+- [ ] **C9 · Which exercises tire you most** (RECOVERY+, bounded personal factor per exercise).
+- [ ] **C10 · Experience level from history** (beginner / intermediate / advanced) → how fast weights go up.
+- [ ] **C11 · Equipment you have**, learned from what you log → no suggestions for machines you don't use.
+- [ ] **C12 · Food preferences** (likes, dislikes, Greek dishes, time to cook) → meal ideas that fit.
+- [ ] **C13 · Strength goals**, only when the user states one in a coach chat ("100 kg bench by summer"), then tracked with an
+      honest timeline.
+- Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
+
+## Part D — background-first ideas the owner approved (messages 9–10), built after Part C
+- [ ] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
+      advice simply fits. A coach-eval case checks it.
+- [ ] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
+      coach may ask once inside the normal chat; at most one such question per day across both coaches.
+- [ ] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
+- [ ] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
+      anything shared (Social Hub).
+- [ ] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
+- [ ] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
+      `usuals` / last-used values; no new owner of that data).
+- [ ] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
+      Coaches 2.0 analysis-depth memory to both coaches.
+
+## Open questions for the owner
+1. ~~Greeklish or a brand list?~~ Both (message 4).
+2. Cycle tracking (B7): a short design talk before building (what to ask, what it changes).
+
+## Progress log
+- A1 done (2026-12-08): every failed coach answer (Food Coach, Gym Coach, chat, keyword answers, dish answers) says "I didn't catch that,
+  can you repeat?" (EN + GR) with a **Repeat** button that sends the same question again (photo too). Kept their own words, because
+  Repeat cannot fix them: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
+  provider refused, offline. Tests: coach-chat-e2e (+1), coach-actions-e2e (offline case updated). `check.js --boot --strict`: all pass
+  except foodqty-e2e "320" once (known flaky, TRACKER coaches-v2 notes; passes 2/2 alone).
+
+- A2 done (2026-12-08). With the AI there, these now go to the AI together with the whole chat instead of a phone rule:
+  Food Coach — a change to a logged food that names no food in the log ("delete it", "the pizza" when none is logged); a remembered
+  message reused only when the message itself names its foods (never "yes", "same", "that one"); the takeaway tick card only for a
+  short message that just names the dish (not a question or a reply); a correction to the list on screen that could mean more than
+  one food. Gym Coach (live) — "which exercise?" and "couldn't find that exercise" are left to the AI. Kept on the phone (exact, no
+  token cost): "how much protein today / was that", thanks / hello, a change that names a food or exercise (still a Discard / Apply
+  card, its "which one?" buttons and "that number is not possible" answers). When the AI then fails, the phone's reading is used after
+  all (Food Coach edits, Gym Coach instructions); otherwise A1's Repeat. Tests: gym-coach-test (+4), coach-actions-e2e (+2, 1 updated),
+  food-coach-e2e (+1).
+
+## Reminders
+- **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
+  Food Library tab becomes the general "your database" tab (your foods, what the coaches think of you, "Everything the app knows
+  about me", …). Build B4 so it moves there easily.
+- **"Everything the app knows about me"** (see / export / fix / delete what the app learned): owner wants it LATER — he has an idea
+  where it goes. Do not build until he says where.
+- Blender form videos: when delivered, they must also show in the Gym Coach's "Which exercise do you mean?" cards (A7) — listed in
+  `docs/blender-manifest.md`.

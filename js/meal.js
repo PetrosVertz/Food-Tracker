@@ -185,7 +185,7 @@ async function mealSend(txt, ch, det, ai){
     try{ const a = await ch.ask(mealPrompt(txt, ch, det, ''), null, { task: 'food-meal' }) || {};
       const intent = String(a.intent || 'log');
       if(intent === 'suggest'){ await logQSuggest(ch, logQReply(a.reply), null); return true; }   // the one request is spent: a short reply, no second request
-      if(intent === 'answer' && !mealParts(a.parts)){ ch.say(logQReply(a.reply) || t('aiErrOther')); return true; }
+      if(intent === 'answer' && !mealParts(a.parts)){ const rp = logQReply(a.reply); if(rp) ch.say(rp); else logQMiss(ch); return true; }
       if(mealParts(a.parts)) r = a; }
     catch(e){ if(e.cancelled) throw e; return { err: e }; }
     if(!r) return { spent: true };   // an unreadable / empty answer: the request was made, so Food Coach reads the message offline (no second request)

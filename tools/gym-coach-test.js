@@ -40,7 +40,7 @@ const SRC = [
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
-    'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'gymCoachSend', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
+    'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
@@ -453,6 +453,20 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const ch = { id: 'gymlive', transcript: () => 'User: why are my back shoulders cooked?', history: () => [{ who: 'me', text: 'why are my back shoulders cooked?' }] };
     const P = c.gcPrompt(ch, null, 'why are my back shoulders cooked?');
     check(/You are Coach/.test(P) && /humour/.test(P) && /gym slang/.test(P) && /real conversation/.test(P) && P.length < 15000, `prompt: Coach's personality (one Coach, humour), slang and conversation rules (${P.length} letters)`);
+  }
+  // Coaches 3.0 A2: with the AI there, only a change the phone is sure of is read on the phone; questions go to the AI with the chat
+  {
+    const mk = (ok) => { const h = { id: 'gymlive', said: [], cs: [], asked: 0, say(x) { h.said.push(x); }, cards(l) { const cs = l.map(x => ({ ...x })); h.cs.push(...cs); return cs; },
+      update(card, p) { Object.assign(card, p); }, status() {}, history: () => [], transcript: () => '', ask() { h.asked++; return ok ? Promise.resolve({ reply: 'Bench or squats? Your last message was about squats, so I think squats.' }) : Promise.reject(Object.assign(new Error('busy'), { kind: 'overloaded' })); } }; return h; };
+    let c = boot({ active: live([['bench', [[60, '', 0]]], ['squat', [[100, '', 0]]]]) }); c.AI.hasKey = () => true; c.injStart = () => false; if(typeof c.gcPrompt !== 'function') c.gcPrompt = () => 'p'; c.gcShow = (r, h) => h.say(r.reply);
+    let ch = mk(true); await c.gymCoachSend('change the reps to 10', ch);
+    check(ch.asked === 1 && ch.cs.length === 0 && /squats/.test(ch.said.join(' ')) && c.active.exercises.every(x => x.sets[0].r === ''), 'A2: AI on, a phone question ("which exercise?") goes to the AI with the chat; nothing changed');
+    ch = mk(true); await c.gymCoachSend('swap bench for dumbbell bench press', ch);
+    check(ch.asked === 0 && ch.cs.length === 1 && !ch.cs[0].done, 'A2: AI on, a change the phone is sure of is still a Discard / Apply card with no AI call');
+    ch = mk(false); await c.gymCoachSend('change the reps to 10', ch);
+    check(ch.asked === 1 && ch.cs.length === 1 && ch.cs[0].actions.length === 3, 'A2: the AI fails → the phone\'s reading is used after all (which exercise? buttons)');
+    c.AI.hasKey = () => false; ch = mk(true); await c.gymCoachSend('change the reps to 10', ch);
+    check(ch.asked === 0 && ch.cs.length === 1, 'A2: no AI → the phone answers alone, as before');
   }
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

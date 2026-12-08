@@ -8,6 +8,7 @@ The owner (Petros) is not a programmer: explain results in plain words, no code 
 - Feature → owner → files/functions → saved data → tests: `docs/architecture/module-map.md`. Open only the named files, then `rg -n` for callers.
 - Stable seams (Store, import, AI deadline, offline cache, persistence inventory) and the **Planned** list (RECOVERY+, Athlete OS, rank v0.4, coaches, integrations — not to be built early): `docs/architecture/contracts.md`.
 - Coaches 2.0 + Athlete OS 2.0 project (plan, owner notes, tracker): `docs/coaches-v2/PLAN.md`.
+- Coaches 3.0 (natural coaches + the app learns the user; work list in order): `docs/coaches-v3/PLAN.md`.
 - Which test to run: `docs/architecture/test-map.md`. Hard decisions and open questions: `docs/architecture/decisions.md`.
 - The map can be stale: the code wins. If you move a public function, saved key or contract, fix its row in the same branch (`check.js` fails on missing paths / `name()`s).
 
