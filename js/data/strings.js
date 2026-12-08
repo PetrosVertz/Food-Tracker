@@ -1663,6 +1663,11 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciMonthFoodAsk: ['Give me a short look back at {m}: food, protein and weight. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): φαγητό, πρωτεΐνη και βάρος. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
   ciMonthGym: ['A new month. Want a short look back at {m} and one thing to focus on?', 'Νέος μήνας. Θες μια σύντομη ματιά στον μήνα που πέρασε ({m}) και ένα πράγμα να προσέξεις;'],
   ciMonthGymAsk: ['Give me a short look back at {m}: workouts, strength and recovery. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): προπονήσεις, δύναμη και αποκατάσταση. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
+  // Coaches 3.0 C2: short comments right after a workout / a meal
+  ciPrW: ['Nice session. New best on {n}: {w} kg × {r}.', 'Ωραία προπόνηση. Νέο ρεκόρ στο {n}: {w} kg × {r}.'], ciPrV: ['Nice session. Your most volume yet on {n}.', 'Ωραία προπόνηση. Ο μεγαλύτερος όγκος σου μέχρι τώρα στο {n}.'],
+  ciPrAsk: ['How do I keep {n} going up?', 'Πώς θα συνεχίσει να ανεβαίνει το {n};'],
+  ciProtGap: ['About {g} g protein to go today.', 'Λείπουν περίπου {g} g πρωτεΐνης για σήμερα.'], ciProtGapF: ['Your usual {f} has about {g} g.', 'Το {f} που τρως συχνά έχει περίπου {g} g.'],
+  ciProtGapAsk: ['What can I eat tonight for about {g} g more protein?', 'Τι να φάω απόψε για περίπου {g} g πρωτεΐνη ακόμα;'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],

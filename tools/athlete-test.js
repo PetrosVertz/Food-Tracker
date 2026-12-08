@@ -724,6 +724,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     M.list().forEach(x => { if(x.fu) x.fu = addDays(TODAY, -4); });
     S.begin('chef', 'lunch ideas?'); const t2 = S.context('food', 'chef'); S.end(); check(/"a hard week at work"/.test(t2) && !/sore left knee/.test(t2.split('Open topics')[1] || ''), 'C1: after 3 days it may come up again, for that coach\'s topic only');
   }
+  // Coaches 3.0 C2: short comments right after things happen — a new best in today's workout; an evening protein gap with a usual food
+  {
+    const A = boot(), { c } = A, C = A.AthleteCheckins, at = h => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(h, 0, 0, 0); return d; };
+    c.profile.age = 30; c.exName = id => ({ bench: 'Bench press' })[id] || id; c.exById = id => ({ id, en: 'Bench press', m: 'chest' });
+    c.sessions.push(session('t1', TODAY)); check(!(C.next('gym') || { key: '' }).key.startsWith('pr'), 'C2: a workout without a new best → no comment');
+    c.sessions.push(session('t2', TODAY, { prs: [{ exId: 'bench', kind: 'w', w: 100, r: 5 }] })); const g = C.next('gym');
+    check(g && g.key === 'pr:t2' && g.text === 'ciPrW' && g.now === true && g.chart.kind === 'strength', `C2: a new best weight → one short line with a strength chart (${g && g.key})`);
+    check(C.due('gym', at(3)) === true, 'C2: … and the dot shows at once, not only at the usual hour');
+    C.shown('gym'); check(!C.next('gym') && !C.due('gym', at(3)), 'C2: it is that coach\'s one check-in of the day');
+    for(let i = 1; i <= 6; i++) c.dayLog[addDays(TODAY, -i)] = [entry('h' + i, 'Chicken breast', 300, 45)];
+    c.dayLog[TODAY] = [entry('a', 'Toast', 300, 50), entry('b', 'Pasta', 700, 50)];
+    check(!(C.next('food', at(12)) || { key: '' }).key.startsWith('protgap'), 'C2: no protein comment before the evening');
+    const f = C.next('food', at(18)); check(f && f.key === 'protgap:' + TODAY && /ciProtGap ciProtGapF/.test(f.text) && f.now, `C2: in the evening, 70 g to go → the line and a usual food that covers most of it (${f && f.text})`);
+    c.dayLog[TODAY].push(entry('c', 'Steak', 500, 40)); check(!(C.next('food', at(18)) || { key: '' }).key.startsWith('protgap'), 'C2: close enough to the target → nothing');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
