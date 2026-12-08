@@ -1657,7 +1657,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkSGoalWait: ['{n} {w}: a few more sessions and there will be a date', '{n} {w}: λίγες προπονήσεις ακόμα και θα υπάρχει ημερομηνία'],
   thkSGoalSub: ['The goal you told the Gym Coach. Progress usually slows near a goal.', 'Ο στόχος που είπες στον Gym Coach. Η πρόοδος συνήθως επιβραδύνεται κοντά στον στόχο.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
-  tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
+  tabKnows: ['Athlete Profile', 'Προφίλ Αθλητή'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],
   thkM1: ['We just met', 'Μόλις γνωριστήκαμε'], thkM2: ['Getting to know you', 'Σε γνωρίζω σιγά σιγά'], thkM3: ['I know you well', 'Σε ξέρω καλά'], thkM4: ['I know you very well', 'Σε ξέρω πολύ καλά'],
   thkIntro: ['What your coaches have worked out from your own logs. If something is not right, tap Not Right and they stop using it.', 'Τι έχουν καταλάβει οι coach σου από τις δικές σου καταγραφές. Αν κάτι δεν ισχύει, πάτα Δεν Ισχύει και σταματούν να το χρησιμοποιούν.'],
@@ -1772,4 +1772,15 @@ Object.assign(S, {
   gcRecInj: ['Careful: {e} works your {m}, marked as a risk of injury. Pick another exercise until it heals.', 'Προσοχή: το {e} δουλεύει περιοχή με σήμανση κινδύνου τραυματισμού ({m}). Διάλεξε άλλη άσκηση μέχρι να επουλωθεί.'],
   gcRecStrain: ['Go easy: {e} works your {m}, marked as strained. Keep it light or swap it.', 'Με προσοχή: το {e} δουλεύει περιοχή με σήμανση καταπόνησης ({m}). Κράτα το ελαφρύ ή άλλαξέ το.'],
   gcRecSaid: ['You said your {m} hurts: {e} works it. Keep it light or swap it.', 'Είπες ότι σε πονάει εδώ: {m}. Το {e} το δουλεύει, οπότε κράτα το ελαφρύ ή άλλαξέ το.'],
+  // Athlete Profile part 6: the visible page (js/athlete/profile-ui.js) and its Food Library tile
+  apTitle: ['Your Info', 'Τα Στοιχεία σου'], apIntro: ['The coaches, RECOVERY+ and the app use these. Changes save at once.', 'Τα χρησιμοποιούν οι coaches, το RECOVERY+ και η εφαρμογή. Οι αλλαγές αποθηκεύονται αμέσως.'],
+  apFilled: ['{n} of {m} filled in', '{n} από {m} συμπληρωμένα'], apYou: ['About You', 'Για Σένα'], apAge: ['Age', 'Ηλικία'], apSex: ['Sex', 'Φύλο'], apHeight: ['Height', 'Ύψος'],
+  apWeight: ['Weight', 'Βάρος'], apWeightWhere: ['Log your weight on Today.', 'Κατέγραψε το βάρος σου στο Σήμερα.'], apGoal: ['Goal', 'Στόχος'], apGoalWhere: ['Change it in Settings › Targets.', 'Άλλαξέ τον στις Ρυθμίσεις › Στόχοι.'],
+  apNotSet: ['Not set', 'Δεν έχει οριστεί'], apTraining: ['Training', 'Προπόνηση'], apExp: ['Experience', 'Εμπειρία'], apExpNew: ['Under A Year', 'Κάτω Από Έναν Χρόνο'], apExpSome: ['1-3 Years', '1-3 Χρόνια'], apExpYears: ['Over 3 Years', 'Πάνω Από 3 Χρόνια'],
+  apWhere: ['Where You Train', 'Πού Προπονείσαι'], apAtGym: ['Gym', 'Γυμναστήριο'], apAtHome: ['Home', 'Σπίτι'], apAtBoth: ['Both', 'Και Τα Δύο'],
+  apDays: ['Training Days', 'Μέρες Προπόνησης'], apDaysN: ['{n} a week', '{n} την εβδομάδα'], apDaysWhere: ['Set them in the Week Planner.', 'Όρισέ τες στο Πρόγραμμα Εβδομάδας.'],
+  apLimits: ['Injuries And Limits', 'Τραυματισμοί Και Περιορισμοί'], apLimitsPh: ['e.g. bad left knee, no overhead pressing', 'π.χ. πονάει το αριστερό γόνατο, όχι πιέσεις πάνω από το κεφάλι'],
+  apLimitsHint: ['Workouts from the coaches avoid loading these until you remove them.', 'Οι προπονήσεις των coaches δεν τα επιβαρύνουν μέχρι να τα αφαιρέσεις.'],
+  apFood: ['Food Rules', 'Κανόνες Φαγητού'],
+  fhProfT: ['Athlete Profile', 'Προφίλ Αθλητή'], fhProfSub: ['{n} of {m} filled in', '{n} από {m} συμπληρωμένα'],
 });

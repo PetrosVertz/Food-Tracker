@@ -510,7 +510,7 @@ const RecoveryPlus = (() => {
   // muscles get sorer from the same work). Used only for groups with no evidence of their own yet, bounded by CFG.calib.max; 1 = no change.
   function priorNow(){ let f = 1; try{ const p = typeof profile !== 'undefined' && profile ? profile : {}, age = +p.age;
       if(age >= 60) f *= 1.15; else if(age >= 50) f *= 1.1; else if(age >= 40) f *= 1.05;
-      const x = typeof AthleteState !== 'undefined' && AthleteState.experience ? AthleteState.experience() : null; if(x && x.level === 'beginner') f *= 1.05; }catch(e){}
+      const x = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel() : typeof AthleteState !== 'undefined' && AthleteState.experience ? AthleteState.experience() : null; if(x && x.level === 'beginner') f *= 1.05; }catch(e){}   // part 5: history, else the Athlete Profile
     return Math.round(Math.min(C.CFG.calib.max, f) * 100) / 100; }
   // part 4 (owner: "let it learn"): soreness ratings that disagreed with the estimate, from the recovery history (90 days, one per group a day):
   // still sore (6-10) while it said ready = slower; fresh (0-3) while it said recovering = faster. → { group: { fast, slow } }

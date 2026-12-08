@@ -39,7 +39,7 @@ const FOOD_CAR = pillCarousel($('fTabs'), {
   page: { area: $('pgFoods'), views: () => ['storeView', 'myMealsView', 'mealsView', 'foodSupps', 'knowsView', 'fridgeView', 'pgGroc'].map($).filter(el => !el.classList.contains('hide')),
     // Petros: the section a swipe brings in is shown while the finger moves (ui.js swipePages)
     viewsFor: key => ({ foods: ['storeView'], mymeals: ['myMealsView'], meals: ['mealsView'], supps: ['foodSupps'], knows: ['knowsView'], fridge: ['fridgeView'], groc: ['pgGroc'] }[key] || []).map($),
-    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows' && typeof CoachThinks !== 'undefined') CoachThinks.render(); } }
+    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); } }
 });
 
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it

@@ -98,6 +98,9 @@ function renderFoodHub(fresh){
   { const r = fhCookable();
     setHTML($('fhRecipes'), fhHead('pot', 'tabMeals') + (r ? `<div class="btringrow">${fhMiniRing(r.have, r.of, 'acc')}<span class="btsub">${esc(t('fhInFridge'))}</span></div><b class="btname">${esc(r.m.name)}</b><span class="btsub">${esc(r.miss.length ? t('fhMissing', { x: r.miss.map(i => i.ref.name).slice(0, 2).join(', ') }) : t('fhReady'))}</span>`
       : empty(meals.some(m => !m.quick) ? 'fhNoIng' : 'fhNoRecipes'))); }
+  // Athlete Profile part 6: the profile tile (before Shopping; it takes Shopping's place when Shopping leaves the Food Library)
+  if($('fhProf')){ const f = typeof AthleteProfile !== 'undefined' ? AthleteProfile.filled() : { n: 0, of: 8 };
+    setHTML($('fhProf'), fhHead('user', 'fhProfT') + `<div class="btringrow">${fhMiniRing(f.n, f.of, 'acc')}<span class="btsub">${esc(t('fhProfSub', { n: f.n, m: f.of }))}</span></div>`); }
   // Shopping List
   { const tot = groc.length, done = groc.filter(g => g.done).length, next = groc.filter(g => !g.done).slice(0, 2);
     setHTML($('fhGroc'), fhHead('cart', 'fhGrocT') + (!on ? empty('invOff') : tot ? `<div class="btringrow">${fhMiniRing(done, tot, 'ok')}<span class="btsub">${esc(tot - done ? t('fhToBuy', { n: tot - done }) : t('fhAllBought'))}</span></div><div class="btlist">${next.map(g => `<span>${esc(g.name)}${g.size ? ' ' + esc(fmtSize(g.size, g.unit || 'g')) : ''}${g.count > 1 ? ' ×' + g.count : ''}</span>`).join('')}</div>` : empty('fhNoGroc'))); }
@@ -109,7 +112,7 @@ function renderFoodHub(fresh){
     setHTML($('fhInv'), fhHead('fridge', 'tFridge', low.length ? `<em class="btlow">${esc(t('fhLow', { x: low.slice(0, 2).join(', ') }))}</em>` : '') + (!on ? empty('invOff') : its.length ? `<div class="bthero"><b class="btnum">${its.length}</b><span>${esc(t(its.length === 1 ? 'fhItem1' : 'fhItems'))}</span></div>
       <div class="fstack">${ks.map(k => `<i class="kc-${k}" style="flex:${cnt[k]}"></i>`).join('')}</div><div class="flegend">${ks.map(k => `<span><i class="kc-${k}"></i>${esc(L(CAT[k]) || t('fhOther'))} ${cnt[k]}</span>`).join('')}</div>` : empty('fhNoFridge'))); }
   ['fhInv', 'fhGroc'].forEach(id => { $(id).classList.toggle('off', !on); $(id).setAttribute('aria-disabled', String(!on)); });
-  [['fhMeals', 'tabMyMeals'], ['fhSupps', 'tabSupps'], ['fhRecipes', 'tabMeals'], ['fhGroc', 'tGroc'], ['fhInv', 'tFridge']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
+  [['fhMeals', 'tabMyMeals'], ['fhSupps', 'tabSupps'], ['fhRecipes', 'tabMeals'], ['fhProf', 'fhProfT'], ['fhGroc', 'tGroc'], ['fhInv', 'tFridge']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
   bentoFit('pgFoods', 'fBento');
   if(fresh) bentoRise($('fBento'));
 }

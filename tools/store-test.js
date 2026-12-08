@@ -426,6 +426,21 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(pl.changed.includes('muscleFlags') && m.length === 2 && m[0].level === 'red' && m[1].id === 'f2', 'marks: yours win, the file adds marks still in force, bad or expired ones skipped ' + J(m));
 }
 
+// Athlete Profile part 5: the new typed fields (trainAt, expSelf, limits) ride in the profile record: in a backup, yours win, the file fills what you lack
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'some', limits: 'bad left knee' });
+  const snap = Store.snapshot().profile;
+  check(snap.trainAt === 'home' && snap.expSelf === 'some' && snap.limits === 'bad left knee', 'athlete profile: typed fields are in a backup');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {}, athleteMem: null };
+  let pl = B.plan({ ...base, profile: { sex: 'm', trainAt: 'gym' } }, { foods: [], profile: { trainAt: 'home', expSelf: 'years', limits: 'x' } });
+  check(pl.next.profile.trainAt === 'gym' && pl.next.profile.expSelf === 'years' && pl.next.profile.limits === 'x', 'athlete profile: yours win, the file fills what you lack');
+  pl = B.plan({ ...base, profile: { sex: 'm', trainAt: 'gym' } }, { foods: [], profile: { sex: 'f' } });
+  check(pl.ok && pl.next.profile.trainAt === 'gym' && pl.next.profile.sex === 'm', 'athlete profile: an old backup without the new fields changes nothing');
+}
+
 // Coaches 2.0 steps 3-4: profile.lateDay (late-night habit) and profile.coachStyle (coach styles) ride in the profile record: in backups, yours win
 {
   const { Store, c } = boot({ 'ft.schema': '2' });
