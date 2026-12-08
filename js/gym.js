@@ -1674,11 +1674,9 @@ function ghLine(wv){ const W = 142, H = 44, n = wv.length, sm = wv.map((v, i) =>
   const L = P[n - 1];
   return `<svg class="ghline" viewBox="-5 0 ${W + 10} ${H}" aria-hidden="true"><path d="${c}L${W},${H - 0.5}L0,${H - 0.5}Z" class="ar"/><line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" class="base"/><path d="${c}" class="ln"/><circle cx="${f(L[0])}" cy="${f(L[1])}" r="4" class="dot"/></svg>`; }
 const ghHead = (ic, key, right) => `<div class="bth">${ic ? `<span class="btic">${svgIcon(ic, 18, 2)}</span>` : ''}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
-// the Workouts spider shows one half of the body at a time (the U / L pill beside the title, remembered in ui.ghUL): fewer spokes, so the chart can be big
+// the Workouts tile has two spiders, upper body and lower body, that slide over every 9 s exactly like the RECOVERY+ body (same timer, same motion): fewer spokes each, so the chart can be big
 // Shoulders (a long name with no nickname) sits at the bottom of the upper spider, never at a side
 const GH_UP = ['chest', 'biceps', 'triceps', 'shoulders', 'back', 'core'], GH_LO = ['quads', 'hamstrings', 'glutes', 'adductors', 'calves'];
-const ghUL = () => ui.ghUL === 'lower' ? 'lower' : 'upper';
-const ghSpokes = () => ghUL() === 'lower' ? GH_LO : GH_UP;
 // the Workouts spider: one spoke per muscle, the shape grows outward with its completed sets (the busiest muscle reaches the outer ring); each name has its set count beside it in the theme colour. Core = abs + obliques
 function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obliques || 0) }, n = keys.length, mx = Math.max(1, ...keys.map(k => tot[k] || 0)), C = 100, CY = 108, R = 66, f = x => x.toFixed(1),
     ang = i => -Math.PI / 2 + 2 * Math.PI * i / n, pt = (i, r) => [C + R * r * Math.cos(ang(i)), CY + R * r * Math.sin(ang(i))];
@@ -1688,14 +1686,12 @@ function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obli
   const labels = keys.map((k, i) => { const [x, y] = pt(i, 1), c = Math.cos(ang(i)), v = Math.round(tot[k] || 0), pos = Math.abs(c) < 0.2 ? (Math.sin(ang(i)) < 0 ? 'gtop' : 'gbot') : c > 0 ? 'r' : 'l';
     return `<span class="gsl ${pos}${v ? ' on' : ''}" style="left:${(x / 2).toFixed(1)}%;top:${(y / 2).toFixed(1)}%"><em>${mqHtml(esc(k === 'hamstrings' ? t('ghHams') : ML(k)))}</em><b>${v}</b></span>`; }).join('');
   return `<div class="btspi"><svg viewBox="0 0 200 200" aria-hidden="true">${[1 / 3, 2 / 3, 1].map(r => `<polygon class="rg" points="${ring(r)}"/>`).join('')}${keys.map((_, i) => `<line class="sp" x1="${C}" y1="${CY}" x2="${f(pt(i, 1)[0])}" y2="${f(pt(i, 1)[1])}"/>`).join('')}<polygon class="sh" points="${keys.map((k, i) => at(k, i).map(f).join(',')).join(' ')}"/>${keys.map((k, i) => tot[k] ? `<circle class="dt" cx="${f(at(k, i)[0])}" cy="${f(at(k, i)[1])}" r="3.6"/>` : '').join('')}</svg>${labels}</div>`; }
-// the slidable Upper / Lower pill (tap, or slide the knob: wire/05 uses the shared drag helper)
-const ghULPill = () => { const u = ghUL(), i = u === 'lower' ? 1 : 0;
-  return `<span class="ghul" role="group" aria-label="${esc(t('ghULT'))}" style="--ki:${i}"><i class="gulk"></i>${['upper', 'lower'].map((v, j) => `<button type="button" data-gulv="${v}" class="${j === i ? 'on' : ''}" aria-pressed="${j === i}" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${esc(t(v === 'upper' ? 'ghUp' : 'ghLo'))}</button>`).join('')}</span><small class="ghsets" aria-hidden="true">${esc(t('ghSetsL'))}</small>`; };
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
-  // Workouts: spider chart of completed sets per muscle (primary muscle only), upper or lower body (pill, ui.ghUL), over the period chosen in Settings (ui.ghSets)
-  { const rg = ghSetsRange(), tot = ghMuscleSets(rg), keys = ghSpokes(), any = keys.some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]);
-    setHTML($('ghLib'), ghHead('workouts', 'hubLib') + ghULPill() + (any ? ghSpider(tot, keys) : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`)); }
+  // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
+  { const rg = ghSetsRange(), tot = ghMuscleSets(rg), any = [...GH_UP, ...GH_LO].some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]), box = $('ghLib');
+    const html = ghHead('workouts', 'hubLib') + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`);
+    if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_REC.side)); }
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +
@@ -1737,12 +1733,14 @@ function ghRecStop(){ clearTimeout(GH_REC.tm); GH_REC.tm = 0; }
 function ghRecArm(){ ghRecStop(); if(matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return; GH_REC.tm = setTimeout(ghRecFlip, 9000); }
 function ghRecFlip(){ GH_REC.tm = 0; const box = $('ghRec'); if(!box || document.hidden || box.offsetParent === null || $('gHub').classList.contains('hide')) return;
   if(box.classList.contains('offscr')){ ghRecArm(); return; }   // scrolled out of view: wait, no slide
-  const figs = box.querySelectorAll('.ghfig'); if(figs.length < 2) return; const from = figs[GH_REC.side], to = figs[1 - GH_REC.side], dir = GH_REC.side ? -1 : 1;
-  GH_REC.side = 1 - GH_REC.side;
-  const OUT = 900, IN = 1000, GAP = OUT * .8;   // the new side starts when the old one is ~80 % gone
-  from.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-dir * 60}%,0,0)`, opacity: 0 }], { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { from.classList.add('off'); from.getAnimations().forEach(a => a.cancel()); };
-  to.style.opacity = '0'; to.classList.remove('off');
-  to.animate([{ transform: `translate3d(${dir * 60}%,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: IN, delay: GAP, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => { to.style.opacity = ''; to.getAnimations().forEach(a => a.cancel()); };
+  const old = GH_REC.side, dir = old ? -1 : 1; GH_REC.side = 1 - old;
+  // the RECOVERY+ body and the Workouts spiders slide together (front = upper, back = lower)
+  [$('ghRec'), $('ghLib')].forEach(bx => { const figs = bx && bx.querySelectorAll('.ghfig'); if(!figs || figs.length < 2) return; const from = figs[old], to = figs[1 - old];
+    if(bx.classList.contains('offscr')){ from.classList.add('off'); to.classList.remove('off'); return; }
+    const OUT = 900, IN = 1000, GAP = OUT * .8;   // the new side starts when the old one is ~80 % gone
+    from.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-dir * 60}%,0,0)`, opacity: 0 }], { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { from.classList.add('off'); from.getAnimations().forEach(a => a.cancel()); };
+    to.style.opacity = '0'; to.classList.remove('off');
+    to.animate([{ transform: `translate3d(${dir * 60}%,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: IN, delay: GAP, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => { to.style.opacity = ''; to.getAnimations().forEach(a => a.cancel()); }; });
   ghRecArm(); }
 document.addEventListener('visibilitychange', () => { if(document.hidden) ghRecStop(); else if($('ghRec') && !$('gHub').classList.contains('hide') && !$('pgGym').classList.contains('hide')) ghRecArm(); });
 
