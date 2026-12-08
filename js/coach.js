@@ -372,6 +372,11 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: 'setTargets', args: ci.tgt, why: t('ciTgtWhy') }], 'food') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
+    // Coaches 3.0 B5: a ready coach action (the lighter week) → Show Me puts its Discard / Apply card (with Undo) in the chat
+    if(ci.act && ci.act.id) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, act: ci.act }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
+      { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: ci.act.id, args: ci.act.args, why: ci.act.why }], ci.act.coach === 'food' ? 'food' : 'gym') : { cards: [] };
+        AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
     // Coaches 3.0 B2: the age, once — a number box in the card; Skip never asks again
     if(ci.age) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, age: true }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, ...(done ? { done } : {}),
       body: done ? '' : `<label class="ciagel"><span>${esc(t('ciAgeLbl'))}</span><input class="ciage" type="number" inputmode="numeric" min="13" max="100" step="1" aria-label="${esc(t('ciAgeLbl'))}"></label>`, actions: [

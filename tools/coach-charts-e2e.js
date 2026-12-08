@@ -150,6 +150,20 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   ok(await page.evaluate(() => !document.querySelector('#knowsView [data-thkoff="maint"]') && profile.thinksOff && profile.thinksOff.maint && /won't use that/.test(document.body.textContent)), 'B4: Not Right hides the line and says the coaches will not use it');
   await page.evaluate(() => { const b = [...document.querySelectorAll('#toast button, .toast button')].find(x => /Undo/i.test(x.textContent)); if(b) b.click(); }); await sleep(300);
   ok(await page.evaluate(() => !!document.querySelector('#knowsView [data-thkoff="maint"]') && !(profile.thinksOff && profile.thinksOff.maint)), 'B4: Undo brings it back');
+  // Coaches 3.0 B5: 5 weeks of training with two main lifts dipping → the Gym Coach offers a lighter week; Show Me → a saved-workout card (Apply / Undo)
+  await page.evaluate(() => { location.hash = '#today'; const t0 = new Date(), d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
+    tpls.push({ id: 'tB5', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 120 }, { exId: 'cable_fly', sets: 3, reps: '10-12', rest: 60 }] }); saveG('tpl');
+    sessions.splice(0); let k = 0; for(let n = 40; n >= 1; n -= 3, k++){ const dr = n === 1 ? .85 : 1, S = (w, r) => [1, 2, 3].map(() => ({ type: 'N', w: String(Math.round(w * dr)), r: String(r), done: true }));
+      sessions.push({ id: 'b5' + k, date: d(n), start: d(n) + 'T18:00:00', tplId: 'tB5', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: S(100 + k * 2, 8) }, { exId: 'dips', sets: S(40 + k, 8) }, { exId: 'squat', sets: S(120 + k, 5) }] }); }
+    saveG('ses'); profile.checkins.day.gym = null; Coach.dismiss('gym'); });
+  await sleep(300); await page.evaluate(() => Coach.open('gym')); await sleep(700);
+  const lw = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return c ? { t: c.textContent, b: [...c.querySelectorAll('button')].map(b => b.textContent) } : null; });
+  ok(lw && /lighter week/.test(lw.t) && lw.b.join('|') === 'Not Now|Show Me', `B5: the Gym Coach offers a lighter week (${lw && lw.t.replace(/\s+/g, ' ').slice(0, 140)})`);
+  await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => b.textContent === 'Show Me').click()); await sleep(700);
+  const nb5 = await page.evaluate(() => tpls.length);
+  const sw = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard')].find(x => /Lighter Push Day/.test(x.textContent) && x.querySelector('.ccbtn.pri')); if(!c) return null; const t = c.textContent; c.querySelector('.ccbtn.pri').click(); return t; }); await sleep(400);
+  const nt = await page.evaluate(() => { const x = tpls.find(tp => tp.name === 'Lighter Push Day'); return { n: tpls.length, sets: x ? x.exercises.map(e => e.sets).join(',') : '' }; });
+  ok(sw && nt.n === nb5 + 1 && nt.sets === '2,2', `B5: Show Me → the saved-workout card; Apply saves the lighter copy (sets ${nt.sets})`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

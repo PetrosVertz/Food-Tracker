@@ -1640,6 +1640,15 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkWhen: ['You usually train on {d}', 'Συνήθως προπονείσαι {d}'], thkWhenSub: ['From your workouts in the last 8 weeks', 'Από τις προπονήσεις σου τις τελευταίες 8 εβδομάδες'],
   thkTime: ['You usually start around {t}', 'Συνήθως ξεκινάς γύρω στις {t}'], thkTimeSub: ['When your workouts begin', 'Όταν ξεκινούν οι προπονήσεις σου'],
   thkHard: ['Your biggest sessions are on {d}', 'Οι πιο μεγάλες προπονήσεις σου είναι {d}'], thkHardSub: ['About {n} working sets', 'Περίπου {n} κύρια σετ'],
+  // Coaches 3.0 B5: training habits (About You) and the lighter-week check-in
+  thkSkip: ['You usually leave out {x}', 'Συνήθως παραλείπεις {x}'], thkSkipSub: ['From your saved workouts in the last 12 weeks', 'Από τις αποθηκευμένες προπονήσεις σου τις τελευταίες 12 εβδομάδες'],
+  thkSwap: ['You usually do {b} instead of {a}', 'Συνήθως κάνεις {b} αντί για {a}'],
+  thkReps: ['Your best rep range: {l}', 'Το καλύτερο εύρος επαναλήψεών σου: {l}'], thkRepsSub: ['Where your estimated max went up the most', 'Εκεί που ανέβηκε περισσότερο το εκτιμώμενο μέγιστό σου'],
+  thkRecFast: ['You usually recover a bit faster than expected', 'Συνήθως αναρρώνεις λίγο πιο γρήγορα από το αναμενόμενο'], thkRecSlow: ['You usually need a bit more rest than expected', 'Συνήθως χρειάζεσαι λίγη παραπάνω ξεκούραση από το αναμενόμενο'],
+  thkRecSub: ['From how you lifted before RECOVERY+ said ready. RECOVERY+ still decides.', 'Από το πώς σήκωσες πριν σε δείξει έτοιμο το RECOVERY+. Αποφασίζει πάντα το RECOVERY+.'],
+  ciLight: ['After 5 weeks of steady training, {n} of your main lifts are below their recent best. A lighter week usually brings them back.', 'Μετά από 5 εβδομάδες σταθερής προπόνησης, {n} από τις βασικές σου ασκήσεις είναι κάτω από το πρόσφατο καλύτερό τους. Μια πιο ελαφριά εβδομάδα συνήθως τις φέρνει πίσω.'],
+  ciLightAsk: ['Do I need a lighter week?', 'Χρειάζομαι μια πιο ελαφριά εβδομάδα;'], ciLightName: ['Lighter {n}', 'Ελαφριά {n}'],
+  ciLightWhy: ['Same exercises with about 60% of the sets. Use a little less weight and stop 2–3 reps before failure, then go back to your usual plan.', 'Ίδιες ασκήσεις με περίπου το 60% των σετ. Βάλε λίγο λιγότερο βάρος και σταμάτα 2–3 επαναλήψεις πριν την αποτυχία, μετά γύρνα στο κανονικό σου πρόγραμμα.'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],

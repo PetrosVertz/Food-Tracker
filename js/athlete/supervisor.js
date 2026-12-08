@@ -26,7 +26,7 @@ const Supervisor = (() => {
   const SP = {};
   const BASE = ['now', 'usage', 'notes', 'goals', 'body', 'changes', 'ledger', 'patterns'];
   // Coaches 2.0: ONE full shared fact sheet (every part, ~6,000 letters) for Food Coach, Gym Coach, Fill My Macros and the gym tools; each picks what it uses
-  const ALL = ['now', 'usage', 'notes', 'chats', 'nutrition', 'goals', 'body', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'patterns'], SHEET = 6000;
+  const ALL = ['now', 'usage', 'notes', 'chats', 'nutrition', 'goals', 'body', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'habits', 'patterns'], SHEET = 6000;
   function register(id, spec){ SP[id] = Object.assign({ id, topic: 'food', scopes: BASE, skip: [], cross: [], budget: 1400, tier: 'default', task: id, schema: null, strict: false, escalate: false }, spec, { id }); return SP[id]; }
 
   // ---- the specialists today (their task rules stay in their own files; the shared personality is js/athlete/persona.js via AI.voice) ----

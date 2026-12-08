@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none.
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov'];
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
@@ -51,6 +51,13 @@ const CoachThinks = (() => {
       const main = st => st && st.done && (typeof isMainSet !== 'function' || isMainSet(st)), per = {}; ss.forEach(s => { const wd = new Date(s.date + 'T12:00:00').getDay(), n = (s.exercises || []).reduce((a, x) => a + (x.sets || []).filter(main).length, 0); (per[wd] = per[wd] || []).push(n); });
       const avg = Object.entries(per).filter(([, v]) => v.length >= 2).map(([wd, v]) => [+wd, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]);
       if(avg.length >= 2 && avg[0][1] >= avg[1][1] * 1.2) out.push({ key: 'hard', group: 'gym', text: T_('thkHard', { d: wdName(avg[0][0], true) }), sub: T_('thkHardSub', { n: Math.round(avg[0][1]) }) }); }
+    // Coaches 3.0 B5: training habits (AthleteState.habits: saved workouts, rep ranges, recovery label)
+    let h = null; try{ h = St && St.habits ? St.habits() : null; }catch(e){}
+    if(h){ const xn = id => typeof exName === 'function' ? exName(id) : id;
+      if(h.skips.length) out.push({ key: 'skip', group: 'gym', text: T_('thkSkip', { x: list(h.skips.slice(0, 3).map(x => xn(x.id))) }), sub: T_('thkSkipSub') });
+      if(h.swaps.length) out.push({ key: 'swap', group: 'gym', text: T_('thkSwap', { a: xn(h.swaps[0].from), b: xn(h.swaps[0].to) }), sub: T_('thkSkipSub') });
+      if(h.reps.length) out.push({ key: 'reps', group: 'gym', text: T_('thkReps', { l: h.reps.slice(0, 3).map(x => `${xn(x.id)} ${x.range.replace('-', '–')}`).join(' · ') }), sub: T_('thkRepsSub') });
+      if(h.recov && h.recov !== 'normal') out.push({ key: 'recov', group: 'gym', text: T_(h.recov === 'faster' ? 'thkRecFast' : 'thkRecSlow'), sub: T_('thkRecSub') }); }
     const o = off(); return out.filter(x => !o.includes(x.key)); }
 
   // ---- how well the app knows you, 0-100: the basics, weigh-ins, complete food days, workouts, what you told the coaches, chats ----
@@ -81,7 +88,7 @@ const CoachThinks = (() => {
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
-  const NAMES = { maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein' };
+  const NAMES = { maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label' };
   const aiOff = () => { const o = off(); return o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : ''; };
   return { lines, meter, render, wire, off, forget, restore, aiOff, keys: () => KEYS.slice() };
 })();
