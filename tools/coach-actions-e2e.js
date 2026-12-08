@@ -135,6 +135,7 @@ function answer(prompt) {
   chk(AI.prompts.some(p => /Logged \(4\):/.test(p) && /intent "edit"/.test(p)) && !AI.prompts.filter(p => /User: """I had half a banana"""/.test(p)).some(p => /Logged \(/.test(p)), 'AI edit: the numbered list goes only with a change-like message');
   await undo(r.card.cid);
   r = await send('please correct the rice, it was number nine');
+  { const pr = AI.prompts[AI.prompts.length - 1] || ''; chk(/\[card\][^\n]*Food list \([^)]*\): 1\. /.test(pr), 'A4: the chat the coach reads includes earlier cards in words (numbered food list + whether it was added)'); }
   chk(JSON.stringify(await log()) === L1 && /does not look right/.test(r.text) && !/Done!/.test(r.text), 'AI edit with a wrong food number: nothing changed, the AI\'s "Done!" is never shown');
   // 11. offline: a change the phone cannot read is never offered as a new food
   AI.mode = 'down';

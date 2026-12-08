@@ -1046,8 +1046,12 @@ async function logQAIOk(maxModels){
 // every row has a food and an amount; a row marked Not Found is picked or removed first, so nothing is skipped without you knowing.
 const FC = {};   // answer id → { m, card, ch }
 const fcHtml = m => `<div class="fcwrap" data-mid="${m.id}">${m.meal ? mealCardHtml(m) : m.ask ? askCardHtml(m) : logQCardHtml(m)}</div>`;   // m.meal: a complex meal (js/meal.js)
-function logQRedraw(m){ const x = FC[m.id]; if(x) x.ch.update(x.card, { body: fcHtml(m) }); }
-function logQKeep(m){ const x = FC[m.id]; if(x) x.card.body = fcHtml(m); }   // after an in-place change: the next redraw shows the same thing
+function logQRedraw(m){ const x = FC[m.id]; if(x) x.ch.update(x.card, { body: fcHtml(m), ctx: logQCtx(m) }); }
+function logQKeep(m){ const x = FC[m.id]; if(x){ x.card.body = fcHtml(m); x.card.ctx = logQCtx(m); } }
+// Coaches 3.0 A4: what this card says, in words, for the chat the coach reads ("the second one", "no, the other" resolve against it)
+function logQCtx(m){ const its = Array.isArray(m && m.items) ? m.items : []; if(!its.length) return '';
+  return `Food list (${m.state === 'logged' ? 'added to the diary' : 'shown, not added yet'}): ` + its.map((it, i) => { const r = it.st ? lwCalc(it.st) : null;
+    return `${i + 1}. ${it.st ? it.st.info.name : it.name}${r ? ` ${Math.round(r.g)} g, ${Math.round(r.kcal)} kcal` : ' (not found)'}`; }).join('; '); }   // after an in-place change: the next redraw shows the same thing
 function logQTot(m){ return m.items.filter(it => it.st && !it.busy).reduce((a, it) => { const r = lwCalc(it.st); return { kcal: a.kcal + r.kcal, p: a.p + r.p, c: a.c + r.c, f: a.f + r.f }; }, { kcal: 0, p: 0, c: 0, f: 0 }); }
 const logQCanAdd = m => !!m && (m.meal ? true : m.items.length > 0 && m.items.every(it => !it.busy && it.st && lwCalc(it.st).g > 0));
 function logQCardHtml(m){

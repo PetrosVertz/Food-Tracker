@@ -93,8 +93,16 @@ const Coach = (() => {
   function dayReset(id){ const c = chat(id); if(typeof AthleteChats === 'undefined' || c.busy || !AthleteChats.shouldReset(c.id)) return false;
     c.msgs = []; c.showAll = false; Object.keys(CFG).forEach(k => { if(chat(k) === c){ const p = cfg(k).persist; if(p) try{ p.save(k, null); }catch(e){} } }); return true; }
   function hist(c){
-    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP)   // keyword questions and their general answers are not the conversation.map(m => ({ who: m.who, at: m.at, text: (m.text || (m.cards || []).map(x => [x.title, x.sub].filter(Boolean).join(' · ')).join('; ') || (m.img ? '[photo]' : '')).slice(0, CUT) }));
+    // keyword questions and their general answers are not the conversation. Coaches 3.0 A4: this comment used to sit in the middle of the
+    // line and hid the .map() below, so cards were never in the chat the coach read and long messages were never shortened
+    return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP).map(m => ({ who: m.who, at: m.at, text: (m.text || cardWords(m.cards) || (m.img ? '[photo]' : '')).slice(0, m.text ? CUT : CUT * 2) }));
   }
+  // Coaches 3.0 A4: a card in the chat, in words — its title, line, what the feature says is on it (ctx: e.g. a numbered food list) and
+  // what happened to it (Applied / Discarded / Undone …), so "that one", "the second one", "no, the other" resolve against it
+  const plain = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  function cardWords(cards){ const l = (cards || []).map(x => { const w = [x.title, x.sub, x.ctx].map(plain).filter(Boolean).join(' · '); if(!w) return '';
+      return `[card] ${w}${x.done ? ` (${plain(x.done)})` : ''}`; }).filter(Boolean);
+    return l.join('; '); }
 
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
