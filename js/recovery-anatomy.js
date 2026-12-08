@@ -74,11 +74,20 @@ function recoveryAnatomySVG(o){
   else { const bs = figs.map(f => D[f].box), x0 = Math.min(...bs.map(b => b[0])), y0 = Math.min(...bs.map(b => b[1])), x1 = Math.max(...bs.map(b => b[0] + b[2])), y1 = Math.max(...bs.map(b => b[1] + b[3]));
     vb = [x0, y0, x1 - x0, y1 - y0]; }
   const inBox = d => { if(!o.crop) return true; const b = raPathBox(d); return b[2] >= vb[0] && b[0] <= vb[0] + vb[2] && b[3] >= vb[1] && b[1] <= vb[1] + vb[3]; };
-  const grads = new Map(), paths = [];
+  const grads = new Map(), paths = [], fades = [];
   figs.forEach(f => D[f].p.forEach(([id, d, par]) => { if(!inBox(d)) return; const col = colOf(id), k = raKey(col);
     if(par !== undefined && colOf(D[f].p[par][0]) === col) return;   // a split piece in the same colour as its parent: the parent already shows it, no seam
+
     if(!grads.has(k)) grads.set(k, raGrad(`${P}g${k}`, col));
     paths.push(`<path d="${d}" fill="url(#${P}g${k})" data-h="${id}"/>`); }));
+  // owner 8 Dec 2026: under a coloured calf the colour fades into the foot (one soft band per figure over the foot shading, clipped to the body),
+  // instead of stopping in a hard line at the ankle
+  const cc = colOf('calves');
+  if(cc !== RA_NEUTRAL){ grads.set('ft', `<linearGradient id="${P}gft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${cc};stop-opacity:1"/><stop offset="1" style="stop-color:${cc};stop-opacity:0"/></linearGradient>`);
+    figs.forEach(f => { const F = D[f], y88 = F.box[1] + F.box[3] * .85, tops = [];
+      F.z.forEach(z => (z.match(/M[^M]*/g) || []).forEach(sp => { const b = raPathBox(sp); if(b[1] > y88) tops.push(b[1]); }));
+      F.p.forEach(([id, d]) => { if(id === 'skin'){ const b = raPathBox(d); if(b[1] > y88) tops.push(b[1]); } });
+      if(tops.length){ const y = Math.min(...tops) - 6; fades.push(`<rect x="${F.box[0]}" y="${y}" width="${F.box[2]}" height="46" fill="url(#${P}gft)"/>`); } }); }
   const a11y = o.label ? `role="img" aria-label="${String(o.label).replace(/[<>&"]/g, '')}"` : 'aria-hidden="true"';
   const size = o.crop ? `width="${o.w || '100%'}" height="${o.h || '100%'}" preserveAspectRatio="xMidYMid meet"` : `width="100%" style="max-width:${o.maxWidth || 360}px;display:block;margin:0 auto"`;
   const sil = figs.map(f => D[f].sil).join(''), hl = [0, 1, 2].map(i => figs.map(f => D[f].hl[i]).join(''));
@@ -92,6 +101,7 @@ function recoveryAnatomySVG(o){
     `<path d="${wl}" fill="${RA_LINE}"/>` +
     `<g stroke="none"><g id="${P}body">${paths.join('')}</g></g>` +
     z.map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join('') +
+    (fades.length ? `<g clip-path="url(#${P}clip)">${fades.join('')}</g>` : '') +
     `<g fill="#fff">${hl.map((d, i) => `<path d="${d}" fill-opacity="${[.05, .055, .06][i]}"/>`).join('')}</g></svg>`;
 }
 
@@ -115,4 +125,26 @@ function raExerciseSVG(mu, o){
   let cw = bw * 1.04, ch = half[1]; if(cw / ch < A) cw = ch * A; else ch = cw / A;
   const cx = bx + bw / 2, cy = half[0] + half[1] / 2;
   return recoveryAnatomySVG({ sex: S, view: fig === 'f' ? 'front' : 'back', colorsByHead: cols, crop: [cx - cw / 2, cy - ch / 2, cw, ch], idPrefix: P, w: o.w, h: o.h });
+}
+
+// ---------- the creator's tap map on the new figure (owner 8 Dec 2026: Create Custom Exercise uses the RECOVERY+ figures) ----------
+// o: { sex, muscleOf(headId) → creator muscle or null, colorOf(muscle) → css colour, idPrefix, maxWidth }. Every region a muscle stands for is a
+// <path class="cxm" data-cm> (js/excreate.js handles taps, .sel / .pri come from there); its fill comes from CSS (.ra-sel .cxm in workout.css):
+// neutral graphite until chosen, then the muscle's colour. White lines, hands, feet and hair are the artwork's own, as on the RECOVERY+ page.
+function raSelectSVG(o){
+  o = o || {};
+  const D = RA_DATA[raSex(o.sex)], figs = ['f', 'b'], P = String(o.idPrefix || 'rs').replace(/[^\w-]/g, ''), mOf = h => RA_NON_MUSCLE.has(h) ? null : o.muscleOf(h);
+  const bs = figs.map(f => D[f].box), x0 = Math.min(...bs.map(b => b[0])), y0 = Math.min(...bs.map(b => b[1])), x1 = Math.max(...bs.map(b => b[0] + b[2])), y1 = Math.max(...bs.map(b => b[1] + b[3]));
+  const paths = [];
+  figs.forEach(f => D[f].p.forEach(([id, d, par]) => { const m = mOf(id);
+    if(par !== undefined && mOf(D[f].p[par][0]) === m) return;   // a split piece of the same muscle: the parent already is it
+    paths.push(m ? `<path d="${d}" class="cxm" data-cm="${m}" style="--cmc:${o.colorOf(m)}"/>` : `<path d="${d}" fill="${RA_NEUTRAL}" style="pointer-events:none"/>`); }));
+  const sil = figs.map(f => D[f].sil).join(''), wl = figs.map(f => D[f].wl).join(''), z = RA_TONES.map((c, i) => [c, figs.map(f => D[f].z[i]).join('')]);
+  const hl = [0, 1, 2].map(i => figs.map(f => D[f].hl[i]).join(''));
+  return `<svg class="ra-svg ra-sel" viewBox="${[x0 - 10, y0 - 24, x1 - x0 + 20, y1 - y0 + (o.padB ?? 70)].join(' ')}" width="100%" style="max-width:${o.maxWidth || 380}px;display:block;margin:0 auto" aria-hidden="true" focusable="false">` +
+    `<defs><path id="${P}sil" d="${sil}"/><clipPath id="${P}clip"><use href="#${P}sil"/></clipPath></defs>` +
+    `<use href="#${P}sil" fill="${RA_BODY}" style="stroke:var(--ra-edge,${RA_LINE})" stroke-width="4" stroke-linejoin="round" pointer-events="none"/>` +
+    `<g clip-path="url(#${P}clip)" pointer-events="none"><use href="#${P}body" stroke="${RA_LINE}" stroke-width="4.5" stroke-linejoin="round"/></g>` +
+    `<path d="${wl}" fill="${RA_LINE}" pointer-events="none"/><g id="${P}body">${paths.join('')}</g>` +
+    `<g pointer-events="none">${z.map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join('')}<g fill="#fff">${hl.map((d, i) => `<path d="${d}" fill-opacity="${[.05, .055, .06][i]}"/>`).join('')}</g></g></svg>`;
 }

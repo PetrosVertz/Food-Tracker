@@ -1609,3 +1609,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ovExSet{align-items:flex-start}
 #ovExSet .sheet.exsheet{width:calc(100% - 24px);margin:max(52px,calc(env(safe-area-inset-top) + 8px)) auto 0;height:min(760px,calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)) - 24px));max-height:none;border-radius:28px;border:1px solid var(--t-line)}
 #ovExSet .exstop{padding:10px 16px 8px}
+/* Create Custom Exercise on the new figure (raSelectSVG): graphite until chosen, then the muscle's colour; white lines stay the artwork's */
+.cxmap .ra-sel .cxm{fill:#3a3a3d;stroke:none;stroke-width:0;filter:none}
+.cxmap .ra-sel .cxm:hover{fill:#4a4a4e}
+.cxmap .ra-sel .cxm.sel{fill:var(--cmc);stroke:none;filter:none}
+.cxmap .ra-sel .cxm.pri{fill:var(--cmc);stroke:#fff;stroke-width:3}
+.cxmap .ra-sel .cxm:focus-visible{stroke:#f3f7f9;stroke-width:3}
