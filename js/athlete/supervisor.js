@@ -179,6 +179,8 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       if(!v.ok && s.strict) throw Object.assign(new Error((typeof t === 'function' && t('aiBadAnswer') !== 'aiBadAnswer' ? t('aiBadAnswer') : 'unusable answer')), { kind: 'bad_output', errors: v.errors });
       // Athlete Profile part 2: the answer checker — a reply that suggests something on the allergy / avoid list gets one plain note (never removed silently)
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined'){ try{ const n = AthleteGuard.reply(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = 'food'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
+      // Athlete Profile part 8: a target or body weight stated wrong → one plain note with the app's numbers
+      if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.numbers){ try{ const n = AthleteGuard.numbers(r.reply, r.actions); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'numbers'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && cur) after(s.id, r);
       st.ok++; return r;
     }catch(e){ st.failed++; throw e; }

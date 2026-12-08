@@ -1067,6 +1067,23 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const b = A.AthleteActions.basis('saveWorkout', {}, []);
     check(b.includes('whyRec'), 'part 7: the Why? fold of a workout card names the RECOVERY+ reading it was checked against ' + JSON.stringify(b));
   }
+  // Athlete Profile part 8: numbers vs the app's — a wrong current target or body weight in a reply gets one plain note with the app's numbers
+  {
+    const A = boot(), { c } = A, G = A.AthleteGuard;   // targets: gym 2800 / 180 g, rest 2500 / 170 g
+    c.weights[addDays(TODAY, -2)] = 82.4; c.weights[addDays(TODAY, -1)] = 82.1;
+    check(G.numbers('Your target is 2,800 kcal on gym days, so you have room for dinner.') === '', 'part 8: the right target → no note');
+    check(G.numbers('Your target is 2.500 kcal today.') === '', 'part 8: the rest-day target (Greek thousands dot) is right too');
+    check(G.numbers('Your target is 3,400 kcal, so eat up.') === 'guardNums', 'part 8: a wrong calorie target → one note with the app\'s numbers');
+    check(G.numbers('Your protein target is 120 g.') === 'guardNums' && G.numbers('Your protein target is 175 g.') === '', 'part 8: protein target checked within 8 g');
+    check(G.numbers('You weigh 90 kg now.') === 'guardNums' && G.numbers('You weigh about 82 kg.') === '', 'part 8: body weight checked against the latest weigh-in');
+    check(G.numbers('Your target is 3,400 kcal from now on.', [{ id: 'setTargets', args: {} }]) === '', 'part 8: a reply that proposes new targets is not flagged');
+    check(G.numbers('Aim for 3,400 kcal on heavy days if you want to gain faster.') === '', 'part 8: advice that is not a statement of their target is left alone');
+    check(G.numbers('Ο στόχος σου είναι 3.400 θερμίδες.') === 'guardNums', 'part 8: Greek replies are checked too');
+    c.weights = {}; check(G.numbers('You weigh 90 kg.') === '', 'part 8: no weigh-ins → nothing to compare, no note');
+    const B = boot({ answers: [{ reply: 'Your target is 3,400 kcal, so eat up.' }] }); B.Supervisor.begin('chef', 'how much should I eat?');
+    const r = await B.Supervisor.ask('chef', 'p', null, {}); B.Supervisor.end();
+    check(/eat up\.\n\nguardNums$/.test(r.reply) && r.guard === 'numbers', 'part 8: the note is added under the coach\'s reply (the reply itself is kept)');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
