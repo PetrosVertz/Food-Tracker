@@ -1949,8 +1949,8 @@ function heAddEx(id){ if(!HE) return; const x = cvInit({ exId: id, reps: isCardi
   x.sets.push({ id: uid(), type: 'N', w: '', r: '', done: true }); HE.d.exercises.push(x); }
 // check the draft → null when good, else { xi, si, k, msg } (the first bad box)
 const heNum = v => v === '' || v == null ? null : +String(v).replace(',', '.');
-function heCheck(d){
-  const m = heNum($('heMins').value); if(m == null || !isFinite(m) || m < 1 || m > 600 || Math.round(m) !== m) return { k: 'mins', msg: 'heBadMins' };
+function heCheck(d, mv){   // mv: the minutes box (undefined = keep the saved minutes: a coach fix)
+  const m = mv === undefined ? 1 : heNum(mv); if(m == null || !isFinite(m) || m < 1 || m > 600 || Math.round(m) !== m) return { k: 'mins', msg: 'heBadMins' };
   if(!d.exercises.some(x => x.sets.length)) return { k: 'all', msg: 'heEmpty' };
   for(let xi = 0; xi < d.exercises.length; xi++){ const x = d.exercises[xi], card = isCardio(x.exId);
     for(let si = 0; si < x.sets.length; si++){ const s = x.sets[si], bad = (k, msg) => ({ xi, si, k, msg });
@@ -2001,17 +2001,28 @@ function prReplay(ses, ids){
 const heLive = s => s.live || heClone({ exercises: s.exercises, prs: s.prs || [], mins: s.mins, end: s.end, vol: s.vol, kcal: s.kcal });
 // Save: check, then commit everything at once. → true when saved
 function heSave(){
-  if(!HE) return false; const bad = heCheck(HE.d);
+  if(!HE) return false; const bad = heCheck(HE.d, $('heMins').value);
   $('heList').querySelectorAll('.bad').forEach(el => el.classList.remove('bad')); $('heMins').classList.remove('bad');
   if(bad){ toast(t(bad.msg)); const el = bad.k === 'mins' ? $('heMins') : bad.k === 'all' ? null : document.querySelector(`#heList .hecard[data-x="${bad.xi}"] .herow[data-s="${bad.si}"] [data-hf="${bad.k}"]`);
     if(el){ el.classList.add('bad'); el.focus(); } return false; }
-  const orig = HE.orig, d = heClone(HE.d), at = Date.now();
-  d.name = $('heName').value.trim() || orig.name; d.mins = Math.round(heNum($('heMins').value)); d.exercises = heNorm(d.exercises);
+  const r = heCommit(HE.orig, HE.d, $('heName').value.trim(), Math.round(heNum($('heMins').value)));
+  if(!r){ toast(t('heFail')); return false; }
+  HE = null; close('ovHistEdit'); if(r.same) return true;   // nothing changed: nothing written
+  renderAll(); toast(t('heSaved'));
+  if($('ovSummary').classList.contains('open')) showSummary(r.d);
+  return true;
+}
+// the one save of a corrected workout (the Edit Workout window, and a coach's Fix Workout card, Athlete Profile part 7). draft: a checked copy;
+// name '' = keep; mins undefined = keep. → null when it could not save (nothing changed), { same: true } when there is nothing to change,
+// else { d, undo() } — undo puts back every workout this save rewrote (records of later workouts too) and the seen ranks, and keeps anything logged since.
+function heCommit(orig, draft, name, mins){
+  const d = heClone(draft), at = Date.now();
+  d.name = name || orig.name; if(mins !== undefined) d.mins = mins; d.exercises = heNorm(d.exercises);
   // never changes: identity and date (owner, Q19); live-only fields are not brought back
   Object.assign(d, { id: orig.id, date: orig.date, start: orig.start });
-  const on = heNorm(heClone(orig.exercises)), setsChanged = JSON.stringify(on) !== JSON.stringify(d.exercises), minsChanged = +orig.mins !== d.mins;
+  const on = heNorm(heClone(orig.exercises)), setsChanged = JSON.stringify(on) !== JSON.stringify(d.exercises), minsChanged = mins !== undefined && +orig.mins !== d.mins;
   if(!setsChanged) d.exercises = heClone(orig.exercises);   // only the name / minutes changed: the sets stay byte for byte
-  if(!setsChanged && !minsChanged && (orig.name || '') === (d.name || '')){ HE = null; close('ovHistEdit'); return true; }   // nothing changed: nothing written
+  if(!setsChanged && !minsChanged && (orig.name || '') === (d.name || '')) return { same: true };
   d.live = heLive(orig); d.edits = (orig.edits || []).concat({ at }).slice(-20);
   if(minsChanged) d.end = new Date(new Date(d.start).getTime() + d.mins * 60000).toISOString();
   if(setsChanged){ const bw = rank4BwAt(d.date) || bodyW();
@@ -2030,15 +2041,18 @@ function heSave(){
     if(setsChanged || minsChanged){ const old = orig.recovEst ? JSON.stringify(orig.recovEst) : null; d.recovEst = estimateRecovery(d);
       if(!orig.recov || JSON.stringify(orig.recov) === old) d.recov = { ...d.recovEst }; }
     if(!saveG('ses')) throw new Error('save');
-  }catch(err){ console.error('history edit', err); sessions = prevList; toast(t('heFail')); return false; }
+  }catch(err){ console.error('history edit', err); sessions = prevList; return null; }
+  const was = new Map(); prevList.forEach((s, i) => { if(sessions[i] !== s) was.set(s.id, s); });
   // ranks: brought up to date quietly (a correction is not a Rank Up moment); the season record is worked out again from the corrected history
+  let seenWas = null;
   if(rkIds.length && typeof RankFx !== 'undefined' && tierBody()){ if(profile.rankSeason) delete profile.rankSeason._d;
+    seenWas = profile.rankSeen ? { ...profile.rankSeen } : undefined;
     const now = rankNow(rkIds), seen = { ...(profile.rankSeen || {}) }; rkIds.forEach(id => { if(now[id] != null) seen[id] = now[id]; else delete seen[id]; });
     profile.rankSeen = seen; saveProfile(); }
-  _recMapV = null; HE = null; close('ovHistEdit');
-  renderAll(); toast(t('heSaved'));
-  if($('ovSummary').classList.contains('open')) showSummary(d);
-  return true;
+  _recMapV = null;
+  return { d, undo(){ sessions = sessions.map(s => was.has(s.id) ? was.get(s.id) : s); saveG('ses');
+    if(seenWas !== null){ if(profile.rankSeason) delete profile.rankSeason._d; if(seenWas === undefined) delete profile.rankSeen; else profile.rankSeen = seenWas; saveProfile(); }
+    _recMapV = null; if(typeof renderAll === 'function') renderAll(); } };
 }
 
 // ---------- "what next?" button in the exercise picker (0.7.3: the sweatband robot, was a 💡) ----------
@@ -2362,10 +2376,17 @@ const injName = f => f.head && HEADS[f.head] ? HEADS[f.head][lang === 'el' ? 1 :
 const injVisible = f => !!f && Date.now() < f.at + f.days * 864e5 && !(f.ses && active && active.id === f.ses);   // during the workout it was said in: not yet
 const injShown = () => injFlags.filter(injVisible);
 function injSave(){ injFlags = injFlags.filter(f => Date.now() < f.at + f.days * 864e5); Store.save('muscleFlags', injFlags); if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }
-function injSet(ch, part, level, days){ const f = { id: uid(), group: part.group, ...(part.head ? { head: part.head } : {}), level, days, at: Date.now(), ses: active ? active.id : null };
-  injFlags = injFlags.filter(x => !(x.group === f.group && (x.head || '') === (f.head || ''))).concat(f); injSave();
-  ch.say(t(level === 'red' ? 'injRisk' : 'injMinor', { m: injName(f), d: days }) + ' ' + t(f.ses ? 'injAfter' : 'injMapNow'));
-  if(typeof renderRecovery === 'function' && $('gRecV') && !$('gRecV').classList.contains('hide')) renderRecovery(); }
+// Athlete Profile part 7 (owner: "injuries the coach hears → a card with Apply, never silent"): the advice is said at once, the mark waits for Apply; Undo puts back what was there
+function injMark(part, level, days){ const f = { id: uid(), group: part.group, ...(part.head ? { head: part.head } : {}), level, days, at: Date.now(), ses: active ? active.id : null };
+  const same = x => x.group === f.group && (x.head || '') === (f.head || ''), was = injFlags.filter(same);
+  injFlags = injFlags.filter(x => !same(x)).concat(f); injSave(); injRedraw();
+  return () => { injFlags = injFlags.filter(x => x.id !== f.id).concat(was.filter(w => !injFlags.some(x => x.id === w.id))); injSave(); injRedraw(); }; }
+function injRedraw(){ if(typeof renderRecovery === 'function' && $('gRecV') && !$('gRecV').classList.contains('hide')) renderRecovery(); }
+function injSet(ch, part, level, days){ const nm = injName(part);
+  ch.say(t(level === 'red' ? 'injRisk' : 'injMinor', { m: nm, d: days }));
+  if(typeof AthleteActions === 'undefined'){ injMark(part, level, days); ch.say(t(active ? 'injAfter' : 'injMapNow')); return; }
+  ch.cards([AthleteActions.card({ title: t('injMarkQ', { m: nm }), sub: t(level === 'red' ? 'injRiskT' : 'injMinorT') + ' · ' + t('injMarkDays', { d: days }) + (active ? ' · ' + t('injAfter') : ''),
+    basis: [t('whySaid')], apply: () => injMark(part, level, days) })]); }
 function injQuestions(ch, part){ const nm = injName(part), ans = {};
   const ask = (k, next) => { const card = { title: k === 'injQ1' ? t('injAsk', { m: nm }) : '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], i) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, i); ans[k] = v; next(); } })) };
     ch.cards([card]); };

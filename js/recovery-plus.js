@@ -458,7 +458,9 @@ const RecoveryPlus = (() => {
   // Athlete Profile part 3 (one reading per message): snapshot() is kept for SNAP_MS while nothing it reads has changed, so the fact sheet, the Gym
   // brain and the data tools of one coach answer all see the same verdict (same snapshotId) instead of three slightly different hour counts
   let gen = 0, snap = null; const SNAP_MS = 30000;
-  if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name) || name === 'athleteMem' || name === 'muscleFlags' || name === 'active'){ dirty = true; gen++; } });
+  // only what the full calculation reads makes it start again (dirty); the live workout, memories and marks change just the one-reading memo (gen) —
+  // the live workout is saved on every ticked set, and a full recount there would stutter the card animations (marks call invalidate() themselves)
+  if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name)){ dirty = true; gen++; } else if(name === 'athleteMem' || name === 'muscleFlags' || name === 'active') gen++; });
   function invalidate(){ dirty = true; gen++; }
   const attMuFn = (id, k) => { try{ return typeof attShift === 'function' ? attShift(id, k) : null; }catch(e){ return null; } };   // the research table (js/gym.js attShift)
   const exFn = id => { try{ const x = exById(id); return x && x.m === 'other' && !(x.mu && Object.keys(x.mu).length) ? null : x; }catch(e){ return null; } };
