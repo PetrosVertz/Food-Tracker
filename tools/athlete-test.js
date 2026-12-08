@@ -739,6 +739,19 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const f = C.next('food', at(18)); check(f && f.key === 'protgap:' + TODAY && /ciProtGap ciProtGapF/.test(f.text) && f.now, `C2: in the evening, 70 g to go → the line and a usual food that covers most of it (${f && f.text})`);
     c.dayLog[TODAY].push(entry('c', 'Steak', 500, 40)); check(!(C.next('food', at(18)) || { key: '' }).key.startsWith('protgap'), 'C2: close enough to the target → nothing');
   }
+  // Coaches 3.0 C3: how they sound — the coaches are told to go warmer / lighter when a message sounds tired; "mood": "low" leaves a 1-day
+  // background note that the stress signal reads (no watch needed), never a follow-up topic, never shown in the reply
+  {
+    const A = boot({ answers: [{ reply: 'Take it easy today.', mood: 'low' }] }), SV = A.Supervisor;
+    SV.begin('gym', 'so tired today, rough week'); const r = await SV.ask('gym', 'prompt', null, { quiet: true }); SV.end();
+    check(/How they sound: when a message sounds tired, stressed[^\n]*never point out that they sound tired[^\n]*"mood": "low"/.test(A.calls[0].prompt), 'C3: both coaches are told how to answer someone who sounds tired or stressed');
+    check(r && !('mood' in r) && A.AthleteMemory.list().some(x => x.key === 'mood:low' && x.text === 'moodLow' && x.until - x.at <= 864e5), 'C3: "mood": "low" → a 1-day note (not in the reply)');
+    const s = A.AthleteState.stress(); check(s.status === 'raised' && s.basis === 'said', 'C3: … read as a background stress signal without a watch');
+    A.Store.save('weights', { [TODAY]: 80 });
+    check(/they sounded tired or stressed in a chat in the last day[^\n]*do not add extra volume/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text), 'C3: both coaches go gentler for the day');
+    A.AthleteMemory.list().forEach(x => { x.at -= 864e5 * .9; }); check(!A.AthleteMemory.followUps('gym', Date.now() + 864e5 * .05).some(x => x.key === 'mood:low'), 'C3: never a follow-up topic ("you sounded tired yesterday")');
+    check(A.AthleteState.stress(Date.now() + 2 * 864e5).status !== 'raised' || A.AthleteState.stress(Date.now() + 2 * 864e5).basis !== 'said', 'C3: gone after a day');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

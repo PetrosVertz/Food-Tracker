@@ -89,7 +89,7 @@ answer what was asked.
 - [x] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
 - [x] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
       protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
-- [ ] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
+- [x] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
 - [ ] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
 - [ ] **C5 · One plan for the day shared by both coaches** (tomorrow is leg day → more carbs tonight).
 - [ ] **C6 · Athlete timeline = the memory of the athlete.** One dated history of everything that matters: workouts and PRs,
@@ -264,6 +264,12 @@ answer what was asked.
   target): "About 70 g protein to go today. Your usual Chicken Breast has about 45 g." (a food they logged 2+ times in 4 weeks that
   covers at least half). These show the dot on the coach at once (a workout saved / a meal logged wakes the check), not only at the
   usual hour. Tests: athlete-test (+7), coach-charts-e2e (+2, real browser).
+
+- C3 done (2026-12-08). Both coaches' instructions now say: when a message sounds tired, stressed, low or like a rough day, drop the
+  jokes, keep it short and warm, push less (no extra sets, no harder plan, no strict food talk; a lighter option is fine), never
+  point out that they sound tired, and add "mood": "low". That leaves a 1-day note (key mood:low, visible and deletable in What You
+  Told the Coaches, never shown in the chat) which `AthleteState.stress()` reads as a background signal next to the watch (B8): both
+  coaches go gentler for the day. Never a follow-up topic. Tests: athlete-test (+6).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

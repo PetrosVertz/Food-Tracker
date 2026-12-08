@@ -90,9 +90,11 @@ const Supervisor = (() => {
   const RETRY_NOTE = '\n\nYour last answer was empty: you did not answer. Answer the user\'s latest message now, directly, in the JSON format above, with a real "reply".';
   // item 4: listening. Time-stamped chat lines + this rule are what make a coach take a correction on board instead of repeating itself.
   const LISTEN = '\nListening: each line of the chat above starts with its time, and what you already said there counts as said: do not contradict it or repeat it word for word. When the user corrects, clarifies or changes something (a food, an amount, an exercise, a number, what they meant), accept it as true, use the corrected fact at once, and answer again on that basis; never defend an earlier answer against a correction about their own meal, body or equipment. If you cannot tell what they meant, ask ONE short question.';
+  // Coaches 3.0 C3: how they sound — tired, stressed or a rough day → warmer, shorter, less push; "mood": "low" feeds the background signal (B8)
+  const TONE = '\nHow they sound: when a message sounds tired, stressed, low or like a rough day, drop the jokes, keep it short and warm, push less (no extra sets, no harder plan, no strict food talk; a lighter option is fine), and never point out that they sound tired. Then also add "mood": "low" to the JSON.';
   function protocol(id, round){
     const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list() : '';
-    return `\n${LISTEN}\n\nExtra optional JSON fields (add them to the same JSON object):
+    return `\n${LISTEN}${TONE}\n\nExtra optional JSON fields (add them to the same JSON object):
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "options": ["short answer", …] — when you ask them a question with clear choices, 2-4 tappable answers (a few words each); else omit.
 "reuse": true — only when your reply is general advice that would be the same for this person on any day (no numbers from their log, nothing about today or a running workout); else omit.
@@ -176,7 +178,10 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
         title: x.title ? String(x.title).slice(0, 60) : null, steps: Array.isArray(x.steps) ? x.steps.slice(0, 8).map(v => String(v).slice(0, 160)) : null } }));
     // Coaches 3.0 A9: tappable answers for a question the coach asks (a tap sends that text as the user's reply)
     if(Array.isArray(r.options)) cur.options = r.options.map(v => String(v || '').trim().slice(0, 40)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options;
+    // Coaches 3.0 C3: they sounded tired / stressed → a 1-day note (visible and deletable in What You Told the Coaches; never shown in the chat);
+    // AthleteState.stress() reads it as a background signal next to the watch (B8)
+    if(r.mood === 'low') try{ AthleteMemory.accept([{ kind: 'context', topic: 'all', key: 'mood:low', days: 1, text: typeof t === 'function' ? t('moodLow') : 'Sounded tired or stressed in a chat' }], cur.from || id, cur.ref); }catch(e){}
+    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options; delete r.mood;
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }
