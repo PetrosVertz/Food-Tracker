@@ -2203,7 +2203,7 @@ ${P ? P.text : (live ? gcActive() : '')}
 ${img ? `Exercise list (use these exact English names): ${gcNames()}.` : 'Name exercises by their usual English names (for a workout, the exerciseList tool gives the exact names of the exercises they can do).'}
 Conversation so far (latest last):
 ${ch.transcript()}
-${img ? 'The athlete also sent the attached photo.\n' : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : live ? ', ' + GC_CHANGE : ''}, "style": null | "low" | "mid" | "high"}`;
+${img ? 'The athlete also sent the attached photo.\n' : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : live ? ', ' + GC_CHANGE : ''}${img ? '' : ', ' + GC_MATCH}, "style": null | "low" | "mid" | "high"}`;
 }
 // the AI's workout → a workout in the app's shape (exercises it named that we don't have are left out)
 function gcWorkout(w){
@@ -2266,6 +2266,27 @@ function gcWorkoutCards(tpl, base){
       const tp = W.cur(); Coach.minimize(); setTimeout(() => startSession(tp), 260); } } ] };
   return { W, list: [head, ...exs, foot] };
 }
+// Coaches 3.0 A7 (owner, 2026-12-08): "which exercise do you mean?" — when the athlete describes an exercise and the coach is not sure,
+// it lists the closest ones; the app shows each with its picture, the coach's one question underneath and its answers as buttons (a tap
+// sends that answer as the athlete's message, so the next answer narrows the list). At 1-3 left each one gets Watch Form (the moving form
+// pictures we have; the Blender form videos replace them by themselves when delivered: FORM_VIDEOS in openDemo) and Exercise Info.
+const GC_MATCH = '"match": null, or (only when they describe an exercise and you are not sure which one they mean) {"exercises": up to 5 exact English names from the exercise list, most likely first, "question": one short question that tells them apart, "options": 2-4 short answers to it}; each answer narrows it; at 1-3 left list only those';
+function gcMatchCard(mt){
+  if(!mt || typeof mt !== 'object' || !Array.isArray(mt.exercises)) return null;
+  const seen = new Set(), xs = mt.exercises.slice(0, 8).map(n => typeof n === 'string' ? exByName(n) : null).filter(x => x && x.id && !seen.has(x.id) && seen.add(x.id)).slice(0, 5);
+  if(!xs.length) return null;
+  const few = xs.length <= 3, q = typeof mt.question === 'string' ? mt.question.trim().slice(0, 160) : '';
+  const opts = few && xs.length === 1 ? [] : (Array.isArray(mt.options) ? mt.options : []).filter(o => typeof o === 'string' && o.trim()).map(o => o.trim().slice(0, 40)).slice(0, 4);
+  const sex = typeof recSex === 'function' ? recSex() : 'm', uq = Date.now().toString(36);
+  const fig = x => typeof raExerciseSVG === 'function' && x.mu ? raExerciseSVG(x.mu, { sex, colours: typeof HEAD_COL !== 'undefined' ? HEAD_COL : null, idPrefix: 'gm' + String(x.id).replace(/\W/g, '') + uq }) : '';
+  const tile = x => `<div class="gcmt"><div class="gcmf">${fig(x)}</div><b>${esc(exName(x.id))}</b>${few ? `<div class="ccacts ccx"><button type="button" class="ccbtn pill" data-cxinfo="${esc(x.id)}">${esc(t('coachExInfo'))}</button><button type="button" class="ccbtn pill pri" data-cxdemo="${esc(x.id)}">${esc(t('coachWatchForm'))}</button></div>` : ''}</div>`;
+  // the coach's question goes UNDER the exercises (owner: "he asks you a question on the bottom"), its answers as the buttons below it
+  return { cls: 'gcmatch', title: t(few ? 'gcmFew' : 'gcmTitle'), ctx: 'Exercises shown: ' + xs.map(x => x.en).join(', ') + (q ? '. Asked: ' + q : ''),
+    body: `<div class="gcmgrid${xs.length === 1 ? ' one' : ''}">${xs.map(tile).join('')}</div>${q ? `<p class="gcmq">${esc(q)}</p>` : ''}`,
+    actions: opts.map(o => ({ label: o, pill: true, run(cd, c2){ if(cd.done) return; c2.update(cd, { done: o }); gcSay(o); } })) };
+}
+// a tapped answer goes into the chat as the athlete's own message (the same as typing it)
+function gcSay(text){ const ta = $('coachIn'), f = $('coachForm'); if(!ta || !f) return; ta.value = text; ta.dispatchEvent(new Event('input')); f.requestSubmit(); }
 function gcShow(r, ch, text){
   const reply = String((r && r.reply) || '').trim(), w = gcWorkout(r && r.workout), m = r && r.machine && (r.machine.name || r.machine.exercise) ? r.machine : null,
     op = active && r && r.change ? GymIntel.proposal(r.change, active) : null;   // checked; an invalid or unknown change is simply not shown
@@ -2273,6 +2294,7 @@ function gcShow(r, ch, text){
   if(w){ const { W, list } = gcWorkoutCards(w.tpl, w.base), cs = ch.cards(list);   // the chat keeps copies: edit those
     W.head = cs[0]; W.all = cs.slice(1, -1); W.foot = cs[cs.length - 1]; }
   if(m) ch.cards([gcMachineCard(m)]);
+  const mc = !m && r && r.match ? gcMatchCard(r.match) : null; if(mc) ch.cards([mc]);   // Coaches 3.0 A7
   if(op) ch.cards([gcChangeCard(op, op.why)]);   // Coaches 2.0 (D18): even a clear instruction is a Discard / Apply card (it used to be done at once)
   gcStyleAfter(r, ch, text);
 }

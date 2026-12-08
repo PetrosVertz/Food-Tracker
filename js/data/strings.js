@@ -1612,6 +1612,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   chForm: ['Form: {n}', 'Τεχνική: {n}'], chAttach: ['{a} · {n}', '{a} · {n}'], chAttFits: ['Also fits: {x}', 'Ταιριάζει επίσης: {x}'],
   chMacroPie: ['Macro Split Today', 'Κατανομή Μακροθρεπτικών Σήμερα'], chMacroPieN: ['Macro Split, Last {n} Days (Daily Average)', 'Κατανομή Μακροθρεπτικών, {n} Τελευταίες Μέρες (Μέσος Όρος)'],
   chFoodPie: ['Calories by Food Today', 'Θερμίδες ανά Τρόφιμο Σήμερα'], chFoodPieN: ['Calories by Food, Last {n} Days', 'Θερμίδες ανά Τρόφιμο, {n} Τελευταίες Μέρες'], chOther: ['Other', 'Άλλα'],
+  gcmTitle: ['Which Exercise Do You Mean?', 'Ποια Άσκηση Εννοείς;'], gcmFew: ['Is It One of These?', 'Μήπως Είναι Μία από Αυτές;'],
   coachExInfo: ['Exercise Info', 'Πληροφορίες Άσκησης'], coachWatchForm: ['Watch Form', 'Δες την Τεχνική'],
   gcMachAdd: ['Add To My Exercises', 'Προσθήκη Στις Ασκήσεις Μου'], gcMachSaved: ['“{n}” is in your exercises', 'Το «{n}» μπήκε στις ασκήσεις σου'], gcMachNew: ['New Exercise For This Machine', 'Νέα Άσκηση Για Αυτό Το Μηχάνημα'],
   smUpdTpl: ['Save Changes To Workout', 'Αποθήκευση Αλλαγών Στην Προπόνηση'], tplUpdatedT: ['Updated “{n}” with your changes', 'Το «{n}» ενημερώθηκε με τις αλλαγές σου'],
