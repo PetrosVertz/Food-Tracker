@@ -1720,6 +1720,8 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciPhaseCutAsk: ['Should I take a break from cutting?', 'Να κάνω ένα διάλειμμα από τη γράμμωση;'], ciPhaseBulkAsk: ['Should I keep bulking?', 'Να συνεχίσω τον όγκο;'],
   // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) → the lighter-week check-in
   ciLightWk: ['{n} hard weeks in a row without an easier one. Tiredness builds up over weeks even when every muscle looks ready; a lighter week now helps you come back stronger.', '{n} δύσκολες εβδομάδες στη σειρά χωρίς μια πιο ελαφριά. Η κούραση μαζεύεται με τις εβδομάδες ακόμα κι όταν κάθε μυς δείχνει έτοιμος· μια πιο ελαφριά εβδομάδα τώρα σε βοηθά να επιστρέψεις με περισσότερη δύναμη.'],
+  // Coaches 3.0 D7: the answer length they like, per coach (a preference note; the text starts with "more" for more detail)
+  lenShort: ['shorter answers', 'πιο σύντομες απαντήσεις'], lenLong: ['more detail in answers', 'πιο αναλυτικές απαντήσεις'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
   chCompare: ['Strength Compared', 'Σύγκριση Δύναμης'], chWeeks: ['This Week vs Last Week', 'Αυτή η Εβδομάδα vs Προηγούμενη'], chThisWk: ['Last 7 Days', 'Τελευταίες 7 Μέρες'], chLastWk: ['7 Days Before', '7 Μέρες Πριν'],
   chKcalAvg: ['Calories a Day', 'Θερμίδες τη Μέρα'], chProtAvg: ['Protein a Day', 'Πρωτεΐνη τη Μέρα'], chWorkouts: ['Workouts', 'Προπονήσεις'], chMainSets: ['Working Sets', 'Κύρια Σετ'],

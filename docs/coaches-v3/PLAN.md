@@ -117,7 +117,7 @@ answer what was asked.
 - [x] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
 - [x] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
       `usuals` / last-used values; no new owner of that data).
-- [ ] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
+- [x] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
       Coaches 2.0 analysis-depth memory to both coaches.
 
 ## Open questions for the owner
@@ -370,6 +370,15 @@ answer what was asked.
   usually eaten (`usualTimeOf()`: the middle time of its last 10 entries, 2+ needed; else 13:00) in Log Food, saved combos and the
   Quick Log (one time per message, from its first known food). Fixed on the way: a saved combo's + threw (`day` did not exist there)
   and added nothing. Read from the diary only, no new saved data. Tests: food-coach-test +2, logfood-e2e +2.
+- D7 done (2026-12-08). A short reaction about answer length (12 words or fewer; "too long", "shorter please", "tl;dr", "keep it
+  short" / "more detail", "go deeper", "in depth", "explain in more detail"; Greek "πιο σύντομα", "πολύ μεγάλο", "πιο αναλυτικά",
+  "περισσότερες λεπτομέρειες"; "too long" about rest, sets or a workout does not count) becomes that coach's length preference: a
+  preference note `pref:length:food` / `pref:length:gym` (the existing memory, visible and deletable in What You Told the Coaches;
+  the newer reaction replaces the older). While that coach answers, its word limit is 0.6 × (shorter) or 1.8 × (more detail)
+  (`Persona.words`), and the shared Coach rules say the preference counts only in its own section. This extends the Coaches 2.0
+  "more detailed analysis" memory to both coaches. No new saved-data shape (a memory note like any other). Tests: athlete-test +5.
+
+**Part D complete. Coaches 3.0 is built except B7 (cycle tracking, PR #261, waiting for the owner).**
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
