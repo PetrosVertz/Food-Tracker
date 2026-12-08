@@ -107,7 +107,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
       const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
       return String([1, 2, 3, 4, 5, 6, 0].filter((d, i) => plan[d].tpl !== 'rest' || dates.has(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i).toLocaleDateString('en-CA'))).length); })();
     must(s.pills === 7 && s.total === wantTotal && +wantTotal >= 4, `Week Planner: 7 pills, Total Gym Sessions ${wantTotal} (4 Gym Days + rest days with a workout)`);
-    must(s.bars >= 1 && s.acc === 1, `Workouts: spider chart with ${s.bars} muscles that have sets, one accent-coloured shape`);
+    must(s.bars >= 1 && s.acc === 2, `Workouts: two spider charts (upper + lower) with ${s.bars} muscles that have sets, one accent-coloured shape each`);
     must(!!s.stat && s.line, `Progress: rotating stat "${s.stat}" + 8-week line with an end dot`);
     must(s.text === 'RECOVERY+' && s.dots === 0, 'RECOVERY+: only the body, no dots, no numbers');
     must(s.label.some(x => /Long Workout/.test(x)) && s.label.includes('Rest'), 'advanced mode: workout names under the pills');
