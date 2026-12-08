@@ -246,6 +246,20 @@ async function aiTests() {
   // unreadable answer → next model, counted as a failed try
   r = mk([good('nope'), good('{"a":3}')]); res = await r.P.AIProvider.run(req);
   if (res.json.a !== 3 || r.calls.length !== 2 || res.model !== 'gemini-flash-latest') bad.push('unreadable answer did not move on to the next model');
+  // Coaches 3.0 A3: forgiving answers — fence in the middle, trailing comma, cut off half way: kept on the first model
+  r = mk([good('Sure! Here it is:\n```json\n{"a":4}\n```\nEnjoy')]); res = await r.P.AIProvider.run(req);
+  if (!res.json || res.json.a !== 4 || r.calls.length !== 1) bad.push('A3: JSON in a fence after other text was not read');
+  r = mk([good('{"a":5, "b":[1,2,],}')]); res = await r.P.AIProvider.run(req);
+  if (!res.json || res.json.a !== 5 || res.json.b.length !== 2 || r.calls.length !== 1) bad.push('A3: trailing commas were not forgiven');
+  r = mk([good('{"reply":"Nice session today","items":[{"name":"egg","grams":100},{"name":"toa')]); res = await r.P.AIProvider.run(req);
+  if (!res.json || res.json.reply !== 'Nice session today' || res.json.items.length !== 1 || res.json.items[0].name !== 'egg' || r.calls.length !== 1) bad.push('A3: an answer cut off half way did not keep its usable part: ' + JSON.stringify(res.json));
+  // a coach (prose) gets a plain-text answer as { reply }; anything else still moves on to the next model
+  r = mk([good('Bench went up 2.5 kg, nice work.')]); res = await r.P.AIProvider.run({ ...req, prose: true });
+  if (!res.json || res.json.reply !== 'Bench went up 2.5 kg, nice work.' || !res.json.prose || r.calls.length !== 1) bad.push('A3: a coach\'s plain-text answer was not kept as a reply');
+  r = mk([good('{"reply":"Half an answer with \\"quotes')]); res = await r.P.AIProvider.run({ ...req, prose: true });
+  if (!res.json || !/Half an answer/.test(res.json.reply || '')) bad.push('A3: a broken reply field was not salvaged');
+  r = mk([good('...'), good('{"reply":"ok"}')]); res = await r.P.AIProvider.run({ ...req, prose: true });
+  if (res.json.reply !== 'ok' || r.calls.length !== 2) bad.push('A3: an answer with no words must still move on to the next model');
   // bad key: stops on the first model, kind auth, fatal
   r = mk([{ status: 401, body: { error: { message: 'API key not valid. Please pass a valid API key.' } } }]);
   let e = await fails(() => r.P.AIProvider.run(req));

@@ -11,7 +11,7 @@ const AI = (() => {
   async function call(prompt, imageB64, onTry, outer, opts){
     opts = opts || {};
     const res = await AIProvider.run({ prompt, images: [].concat(imageB64 || []), json: true, search: !!opts.search, tier: opts.best ? 'advanced' : 'default', task: opts.task, retries: opts.retries, model: opts.model, ctx: opts.ctx,
-      deadlineMs: opts.deadlineMs, timeoutMs: opts.timeoutMs, maxModels: opts.maxModels, dedupeKey: opts.dedupeKey, maxTokens: opts.maxTokens },   // Food Coach 2.0: a chat sets its own time budget
+      deadlineMs: opts.deadlineMs, timeoutMs: opts.timeoutMs, maxModels: opts.maxModels, dedupeKey: opts.dedupeKey, maxTokens: opts.maxTokens, prose: !!opts.prose },   // Food Coach 2.0: a chat sets its own time budget
       { onTry, outer });
     return res.json;
   }

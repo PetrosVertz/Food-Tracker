@@ -42,6 +42,8 @@ function answer(prompt){
   if(/any thoughts/i.test(msg)) return gem({ intent: 'suggest', reply: 'Something with protein and a few carbs would fit nicely.', complex: false, items: [], meals: plan(1).meals });
   if(/is fruit sugar bad/i.test(msg)) return gem({ intent: 'answer', reply: 'Not for most people: whole fruit comes with fibre and water, so it is fine.', complex: false, items: [] });
   if(/broken json/i.test(msg)) return gem('this is not json');
+  if(/plain words reply/i.test(msg)) return gem('Sounds like a solid day so far, keep the protein coming.');
+  if(/cut off reply/i.test(msg)) return gem('{"intent":"chat","reply":"You are doing well today, about 40 g of protein left to');
   return gem({ intent: 'log', reply: 'Got it.', complex: false, items: [item(msg, msg.slice(0, 30), 100, 200, 10, 20, 8)] });
 }
 
@@ -166,6 +168,11 @@ function answer(prompt){
   await page.evaluate(() => AIProvider.coolReset()); AI.mode = 'ok';
   r = await send('broken json please'); L = await last();
   if (r.calls > 3 || r.ms > 8000) fail(`unreadable answers: ${r.calls} calls, ${r.ms} ms`); else ok(`unreadable AI answers: stopped after ${r.calls} tries, offline list in ${r.ms} ms`);
+  // Coaches 3.0 A3: a plain-text answer and an answer cut off half way are still shown as the coach's reply (one request, no error)
+  r = await send('plain words reply please');
+  if (r.calls !== 1 || !/solid day so far/.test(r.text) || /catch that/.test(r.text)) fail(`A3: plain-text answer not shown as the reply (${r.calls} calls): ${r.text}`); else ok('A3: a plain-text AI answer is shown as the reply (1 request, no error)');
+  r = await send('cut off reply please');
+  if (r.calls !== 1 || !/40 g of protein left to/.test(r.text) || /catch that/.test(r.text)) fail(`A3: cut-off answer not kept (${r.calls} calls): ${r.text}`); else ok('A3: an answer cut off half way keeps its usable part (1 request)');
   AI.mode = 'down'; r = await send('zorblax crunch 2 pieces'); L = await last(); rec('offline', r.ms);
   if (L.can || (await addBtn()) !== true) fail('an unknown food must keep Add off'); else ok('unknown food: "Not Found" row keeps Add off, nothing silently skipped');
   if (L.rows[0].kcal != null) fail('unknown food must not get made-up values (not 0 kcal either)');
