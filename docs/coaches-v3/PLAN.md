@@ -29,8 +29,8 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 - [ ] **A4 · Conversation memory.** The last messages AND what each card was (foods on it, exercise it named, what was applied) go
       into the prompt, so "that", "the second one", "no, the other" resolve. Test set: follow-up questions in `tools/coach-eval.js`.
 - [ ] **A5 · Greek, English and Greeklish.** Both coaches understand Greek, English, Greeklish (Greek in Latin letters, e.g.
-      "efaga 2 avga") and mixed messages, and answer in the app language. Brand and place names (Greek and English) recognised. *Owner to
-      confirm what "Greek list for branding" means — see Open questions.*
+      "efaga 2 avga") and mixed messages, and answer in the app language. Plus a list of Greek and English food brands and places the
+      coaches recognise (owner: both, message 4).
 - [ ] **A6 · Freedom inside each coach's area.**
       Food Coach: food, macros, eating for recovery, sleep. Gym Coach: the live workout, workouts and plans, exercises, form,
       recovery. Sleep and recovery questions can be answered by either (each from its own angle); the hand-off stays for clearly other
@@ -39,6 +39,15 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       Coach shows the **several closest exercises** as cards (name + moving picture) and asks **one question** underneath; each answer
       narrows the list; at 1–3 left each card has **Watch Form**. Uses the form pictures we have now (`openDemo`); Blender form
       videos replace them automatically when delivered (reminder in `docs/blender-manifest.md`).
+- [ ] **A8 · The offline coach that learns from the real one** (owner, message 4). Every good AI answer is kept in a local answer
+      library on the phone (per coach, EN + GR). Offline, the coach answers from it: the closest past question that fits. Online, when
+      a past answer is a confident match AND does not depend on today's numbers, it answers from the library and saves the AI call
+      (labelled "From Memory", with an **Ask The Coach** button for a fresh answer). Answers that depend on live data ("how much protein
+      is left today", "what weight next set") are never reused as text: only their shape is, with the numbers filled in fresh from the
+      app. Allergies / avoided foods are re-checked on every reused answer; an answer you Repeat, correct or dislike is dropped. It is a
+      smart memory, not a real AI on the phone (an on-device model means a 1–2 GB download and is slow on phones; revisit later).
+      Builds on what exists: keyword-answer cache (`kw:`), remembered foods (`logPhr`), `GymIntel.offline`. Comes after A1–A7 so it
+      learns from good answers, not robotic ones.
 
 ## Part B — The app learns the user (from message 2; order agreed)
 - [ ] **B1 · Missing days + trend weight.** An unlogged or half-logged day is "unknown", never "ate nothing" (ask "Was yesterday
@@ -61,8 +70,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       add a stress slot used quietly (how hard to push, tone), never shown as a number. Filled later by the watch project.
 
 ## Open questions for the owner
-1. "Greek list for branding, English for branding" — does this mean understanding **Greeklish** (Greek in English letters), or a list
-   of **Greek and English food brands** the coaches should know, or both?
+1. ~~Greeklish or a brand list?~~ Both (message 4).
 2. Cycle tracking (B7): a short design talk before building (what to ask, what it changes).
 
 ## Reminders
