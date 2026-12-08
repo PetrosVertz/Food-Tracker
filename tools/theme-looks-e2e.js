@@ -75,6 +75,16 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     ok(r.hdr && r.hdr.bg === 'rgba(0, 0, 0, 0)' && d(px[0], px[1]) <= 8 && d(px[2], px[3]) <= 8 && d(px[4], px[5]) <= 8, `${l.id}: title band blends into the background (edge diff ${Math.max(d(px[0], px[1]), d(px[2], px[3]), d(px[4], px[5]))})`);
     await ctx.close();
   }
+  // the title veil covers no more than the old solid band did (8 px under the title row; 12 px under the tab pills), so the first tiles stay visible
+  for(const [id, hash] of [['kyoto', 'gym'], ['kyoto', 'food'], ['persimmon', 'gym'], ['mint', 'food'], ['kyoto', 'foods']]){ const { page, ctx } = await open({ mode: 'dark', preset: id });
+    await page.evaluate(x => { location.hash = x; }, hash); await page.waitForTimeout(800);
+    const v = await page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), h = pg.querySelector(':scope>header'), car = pg.querySelector(':scope>.pcar:not(.hide)');
+      const hb = h.getBoundingClientRect().bottom, pre = getComputedStyle(h, '::before'), veilB = hb - parseFloat(pre.bottom);
+      const first = [...pg.children].find(e => e !== h && e !== car && e.getBoundingClientRect().height > 20 && getComputedStyle(e).position !== 'fixed');
+      const pv = car ? (() => { const cs = getComputedStyle(pg, '::before'); return pg.getBoundingClientRect().top + parseFloat(cs.marginTop || 0) + parseFloat(cs.height); })() : null;
+      return { veilB, hb, car: car ? car.getBoundingClientRect().bottom : null, pv, first: first ? first.getBoundingClientRect().top : null }; });
+    ok(v.veilB <= v.hb + 8.5 && (v.car == null || Math.abs(v.pv - (v.car + 12)) <= 1.5), `${id} ${hash}: title veil ends ${Math.round(v.veilB - v.hb)} px under the title${v.car != null ? `, pills veil ${Math.round(v.pv - v.car)} px under the pills` : ''}`);
+    await ctx.close(); }
   // pages with the sticky tab pills: no band edge under them either
   for(const id of ['kyoto', 'persimmon']){ const { page, ctx } = await open({ mode: 'dark', preset: id });
     await page.evaluate(() => { location.hash = 'foods'; }); await page.waitForTimeout(800);
