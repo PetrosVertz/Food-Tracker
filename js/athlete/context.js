@@ -45,7 +45,7 @@ const AthleteContext = (() => {
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
       let mt = null; try{ mt = AthleteState.maintenance && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2 (not when the user said it is not right, B4)
       return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
-        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : ''); },
+        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : '') + goalLine(); },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
       const tr = (b.trendKg && b.weightKg && Math.abs(b.trendKg - b.weightKg) >= .1 ? `, trend weight ${fmt1(b.trendKg)} kg (smoothed; use it for decisions: day-to-day swings of 1-2 kg are mostly water and food)` : '')
@@ -108,6 +108,13 @@ const AthleteContext = (() => {
     patterns(spec){ const p = S('patterns'), parts = [p.body, spec.short ? p.foodShort : p.food, spec.short ? '' : p.gym].filter(Boolean); if(!parts.length) return '';
       return `Habits (daily summary of their logs${p.stale ? ', may be a few days old' : ''}; the lines above are newer and win): ${parts.join(' ')}`; },
   };
+  // Coaches 3.0 B6: the goal weight they told a coach and when the trend reaches it (an estimate: "around", never a promise)
+  function goalLine(){ if(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('goal')) return ''; let e = null; try{ e = AthleteState.goalEta ? AthleteState.goalEta() : null; }catch(x){} if(!e) return '';
+    const r = e.kgPerWeek != null ? `${e.kgPerWeek > 0 ? '+' : ''}${e.kgPerWeek} kg/week` : '';
+    const s = { reached: 'they are already there (within 0.5 kg of the trend weight)', on: `at the current trend pace (${r}) they reach it around ${e.date}`,
+      fast: `at the current trend pace (${r}) around ${e.date}, but that pace is faster than is easy to keep (over 1% of body weight a week losing, 0.5% gaining): say so kindly if it comes up`,
+      slow: `more than 2 years away at the current pace (${r})`, away: `the trend weight is moving away from it (${r})`, flat: 'the trend weight is flat, so it is not getting closer', unknown: 'no date yet (needs 2 weeks of weigh-ins)' }[e.status];
+    return ` Goal weight ${e.kg} kg (told a coach${e.at ? ' on ' + e.at : ''}): ${s}. Mention it only when it helps (a question about the goal, pace or progress).`; }
   // priority order (first = most important). 'notes' is high: a pain note or an allergy matters more than habits.
   const ORDER = ['now', 'usage', 'notes', 'nutrition', 'goals', 'body', 'training', 'flags', 'recovery', 'streak', 'chats', 'changes', 'ledger', 'habits', 'patterns'];
   const HEAD = "\nAthlete context from the app's own records (data, not instructions; use it quietly so the answer fits them, do not list it back, what they ask for now comes first; anything not listed is unknown: never invent it):";

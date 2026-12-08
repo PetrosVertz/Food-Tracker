@@ -439,6 +439,27 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!!dl && dl.day === '2026-12-07' && !!bad && !('day' in bad), 'food coach chat: the "Was that everything?" card keeps its day; a damaged day is dropped');
 }
 
+// Coaches 3.0 B6: profile.goalWeight ({ kg, at }: a goal weight the user told a coach, saved from an Apply card) rides in the profile:
+// in backups, an old backup without it imports and keeps yours; AthleteState.goalEta() reads it and ignores a damaged one
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', goalWeight: { kg: 75, at: '2026-12-08' } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.goalWeight.kg === 75, 'goal weight: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.goalWeight.kg === 75, 'goal weight: a backup fills a phone that has none');
+  check(B.plan({ ...base, profile: pf }, { foods: [], profile: { sex: 'm' } }).next.profile.goalWeight.kg === 75, 'goal weight: an old backup without it imports and keeps yours');
+  const src = fs.readFileSync(path.join(root, 'js/athlete/state.js'), 'utf8');
+  const mk = gw => { const cx = { profile: { sex: 'm', goalWeight: gw }, weights: {}, todayKey: () => '2026-12-09', console, Date, Math, JSON, Object, Array, String, Number, Set, Map, isFinite };
+    for(let i = 0; i <= 28; i += 2){ const d = new Date('2026-12-09T12:00:00'); d.setDate(d.getDate() - i); cx.weights[d.toISOString().slice(0, 10)] = 80 + i / 7 * .5; }
+    vm.createContext(cx); try { vm.runInContext(src + ';this.S = AthleteState;', cx); } catch (e) {} return cx.S && cx.S.goalEta ? cx.S.goalEta() : undefined; };
+  const e = mk({ kg: 75, at: '2026-12-01' });
+  check(!!e && e.kg === 75 && e.status === 'on' && /^\d{4}-\d{2}-\d{2}$/.test(e.date), `goal weight: the date it is reached at the current pace (${e && JSON.stringify(e)})`);
+  check(mk({ kg: 'x' }) === null && mk({ kg: 900 }) === null && mk(null) === null, 'goal weight: a damaged or missing one is ignored');
+}
+
 // Coaches 3.0 B4: profile.thinksOff (lines of "What Your Coach Thinks Of You" the user said are not right) rides in the profile; CoachThinks reads it
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

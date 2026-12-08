@@ -27,6 +27,14 @@ const AthleteCheckins = (() => {
     { key: 'dayfull', coach: 'food', test(){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus || typeof dayLog === 'undefined') return null;
       const y = back(1); if(AthleteState.dayStatus(y) !== 'low') return null; const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
       return { key: 'dayfull:' + y, day: y, text: T_('ciDayLight', { k: typeof fmt === 'function' ? fmt(k) : k }), ask: T_('ciDayAsk') }; } },
+    // Coaches 3.0 B6: a monthly look back with one focus — the first 3 days of a month, when last month has 8+ logged food days (Food Coach)
+    // or 4+ workouts (Gym Coach); the answer comes from the AI with the app's records (weeklyDigest and the rest)
+    { key: 'monthly', coach: 'both', test(coach){ const td = today(), dd = +td.slice(8, 10); if(dd > 3) return null; const pm = back(dd).slice(0, 7);
+      const n = coach === 'gym' ? new Set(S().filter(s => sday(s).startsWith(pm)).map(sday)).size : typeof dayLog === 'undefined' ? 0 : Object.keys(dayLog).filter(d => d.startsWith(pm) && (dayLog[d] || []).length).length;
+      if(n < (coach === 'gym' ? 4 : 8)) return null;
+      const m = new Date(pm + '-15T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { month: 'long' });
+      return { key: 'monthly:' + coach + ':' + pm, text: T_(coach === 'gym' ? 'ciMonthGym' : 'ciMonthFood', { m }), ask: T_(coach === 'gym' ? 'ciMonthGymAsk' : 'ciMonthFoodAsk', { m }),
+        chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 30 } }; } },
     // Coaches 3.0 B2: the real maintenance says the targets are off for the goal → offer the change (a card to look at, then Apply / Discard);
     // about every 2 weeks at most, never within 2 weeks of a target change, at most 400 kcal at a time, carbs take the change
     { key: 'targets', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || !OFF.hasOwnProperty(tg.goal) || !tg.gym || !tg.rest || typeof AthleteState === 'undefined' || !AthleteState.maintenance) return null;
@@ -103,5 +111,20 @@ const AthleteCheckins = (() => {
   // no = true: the user turned it down (Dismiss / Not Now / Skip), not answered it → profile.checkins.no[kind] keeps the last 5 dates (Coaches 3.0 B3)
   function dismiss(key, no){ const r = rec(); if(!r) return; r.off[key] = today();
     if(no){ const k = String(key).split(':')[0]; r.no = r.no && typeof r.no === 'object' ? r.no : {}; r.no[k] = [...(Array.isArray(r.no[k]) ? r.no[k] : []), today()].slice(-5); } const ks = Object.keys(r.off).filter(k => k !== 'age'); if(ks.length > 80) ks.sort((a, b) => r.off[a].localeCompare(r.off[b])).slice(0, ks.length - 80).forEach(k => delete r.off[k]); save(); }
-  return { next, shown, dismiss, markDay, setAge, rules: () => RULES.map(r => r.key) };
+  // Coaches 3.0 B6: the hour this person usually eats (the busiest logging hour of the last 28 days, 10+ entries) or starts training
+  // (the middle start time of the last 8 weeks, 4+ workouts mostly within 1.5 h of it); null when unknown. Read on the device only.
+  function usual(coach){
+    if(coach === 'gym'){ if(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('time')) return null;
+      const hrs = S().filter(s => sday(s) >= back(56) && sday(s) < today()).map(s => { const x = new Date(s.start || ''); return isNaN(x) ? null : x.getHours() + x.getMinutes() / 60; }).filter(v => v != null).sort((a, b) => a - b);
+      if(hrs.length < 4) return null; const m = hrs[Math.floor(hrs.length / 2)]; return hrs.filter(h => Math.abs(h - m) <= 1.5).length >= hrs.length * .6 ? Math.round(m * 2) / 2 : null; }
+    if(typeof dayLog === 'undefined') return null; const by = new Array(24).fill(0); let n = 0;
+    for(let i = 1; i <= 28; i++) (dayLog[back(i)] || []).forEach(e => { const h = /^(\d{1,2}):/.exec(String(e && e.time || '')); if(h && +h[1] < 24){ by[+h[1]]++; n++; } });
+    if(n < 10) return null; const top = by.indexOf(Math.max(...by)); return by[top] >= n * .2 ? top : null; }
+  // a check-in is waiting and it is about that hour (Food Coach: from 30 min before to 1 h after; Gym Coach: the hour before, on a planned day
+  // when there is a plan) → coach.js puts a quiet dot on the coach's pill (once a day)
+  function due(coach, at){ const h = usual(coach); if(h == null) return false; const n = at || new Date(), x = n.getHours() + n.getMinutes() / 60;
+    if(!(coach === 'gym' ? x >= h - 1 && x <= h + .25 : x >= h - .5 && x <= h + 1)) return false;
+    if(coach === 'gym' && typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')){ const p = gymPlan[n.getDay()]; if(!p || !p.tpl || p.tpl === 'rest') return false; }
+    return !!next(coach); }
+  return { next, shown, dismiss, markDay, setAge, usual, due, rules: () => RULES.map(r => r.key) };
 })();

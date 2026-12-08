@@ -443,7 +443,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
     c.entry = id; c.view = null; c.pin = null; c.spH = 0;   // always opens on the live chat, nothing held at the top
     if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
-    const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new'); }
+    const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new');   // B6: the dot goes once opened
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
     cur = id; head(); $('coachIn').value = c.draft || ''; preview(); draw();
     sh.getAnimations().forEach(a => a.cancel()); sh.style.transform = '';
@@ -606,7 +606,15 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   }
 
   // ---- wiring (called once from wire/08) ----
+  // Coaches 3.0 B6: the right time — a check-in waits and it is about the hour this person usually eats / trains → a quiet dot on the
+  // coach's pill (and bubble), once a day; no sound, no phone notification, nothing sent anywhere
+  const NUD = {};
+  function nudge(){ if(typeof AthleteCheckins === 'undefined' || !AthleteCheckins.due || document.visibilityState === 'hidden') return; const d = todayKey();
+    PILLS.forEach(([id]) => { if(NUD[id] === d || cur === id || !cfg(id).send || (CH[id] && CH[id].msgs.some(m => m.ci))) return;
+      let due = false; try{ due = AthleteCheckins.due(kindOf(id) === 'gym' ? 'gym' : 'food'); }catch(e){} if(!due) return;
+      NUD[id] = d; [$('cp-' + id), $('cb-' + id)].forEach(e => { if(e) e.classList.add('new'); }); }); }
   function init(){
+    setInterval(nudge, 5 * 60e3); document.addEventListener('visibilitychange', nudge); setTimeout(nudge, 3000);
     pills(); const mo = new MutationObserver(pillSync);
     mo.observe($('fab'), { attributes: true, attributeFilter: ['class', 'data-action'], childList: true, characterData: true, subtree: true });
     addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target
@@ -659,5 +667,5 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(text) c.msgs.push({ who: 'bot', text: String(text), ...(o && /^(recover|progress|plain)$/.test(o.tone || '') ? { tone: o.tone } : {}) });
     if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })) });
     if(cur === id) draw(); keepMsgs(id); }
-  return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, isOpen: () => !!cur };
+  return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, nudge, isOpen: () => !!cur };
 })();

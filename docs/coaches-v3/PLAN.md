@@ -75,7 +75,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 - [x] **B5 · Training habits.** Exercises you always swap / skip stop being suggested; best rep range per exercise; real training
       days vs planned → realistic plan; personal recovery speed (from RECOVERY+ vs how you actually lifted, bounded); lighter-week
       detector as an Apply card.
-- [ ] **B6 · Goal timeline + monthly report + right-time nudges.** "At this pace you reach X around <date>" (honest when too fast /
+- [x] **B6 · Goal timeline + monthly report + right-time nudges.** "At this pace you reach X around <date>" (honest when too fast /
       slow); a monthly look back with one focus; check-ins at the hours you usually eat / train.
 - [ ] **B7 · Cycle tracking (optional, private, off by default).** Explains weight swings and adjusts how hard the coaches push on
       some days. Women only by choice; never shown to anyone else; in backups. Needs its own short design pass with the owner.
@@ -231,6 +231,18 @@ answer what was asked.
   the usual saved-workout Apply card (Undo) for "Lighter <most-used saved workout>", about 60% of the sets. No new saved data (the
   check-in uses the existing profile.checkins; Not Right the existing profile.thinksOff). Tests: athlete-test (+15),
   coach-charts-e2e (+2, real browser).
+
+- B6 done (2026-12-08). Goal timeline: a goal weight the user tells a coach becomes an Apply card (`setGoalWeight`, Undo; {kg: 0}
+  removes it) saved as profile.goalWeight { kg, at }. `AthleteState.goalEta()` turns it into a date from the trend weight and its pace,
+  honest when it is not simple: already there (within 0.5 kg), moving away, flat, more than 2 years away (no date), or faster than is
+  easy to keep (over 1% of body weight a week losing, 0.5% gaining). The coaches get one line (an estimate: "around", mention it only
+  when it helps); About You shows it under Body ("At this pace you reach 75 kg around February 2027") with Not Right. Monthly look
+  back: a check-in on the 1st-3rd of a month for each coach (last month needs 8+ logged food days / 4+ workouts) asking for a short
+  look back and one thing to focus on; the AI answers from the records. Right-time nudge: when a check-in is waiting and it is about the
+  hour the person usually eats (busiest logging hour, last 28 days) or starts training (the hour before; on a planned day when there is
+  a plan), a quiet dot on that coach's pill (and bubble), once a day; opening the coach clears it. No sound, no phone notification.
+  The weight chart is unchanged (no goal line yet). Tests: store-test (+5, written first: 2 failed before the code), athlete-test
+  (+17), coach-charts-e2e (+4, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

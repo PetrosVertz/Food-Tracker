@@ -80,6 +80,23 @@ const AthleteState = (() => {
     const intake = ds.reduce((a, d) => a + ((g('dayLog') || {})[d] || []).reduce((s, e) => s + (+e.kcal || 0), 0), 0) / ds.length;
     return { kcal: Math.round((intake - tw.kgPerWeek * 1100) / 50) * 50, intake: Math.round(intake), kgPerWeek: tw.kgPerWeek, days: ds.length, weeks: tw.weeks, kind: 'calculated' }; }
 
+  // ---- Coaches 3.0 B6: the goal timeline — the goal weight the user told a coach (profile.goalWeight { kg, at }, saved from an Apply card)
+  // and when the trend weight reaches it at the current pace. status: 'reached' (within 0.5 kg) | 'on' (a date) | 'fast' (a date, but faster
+  // than is easy to keep: over 1% of body weight a week when losing, 0.5% when gaining) | 'slow' (over 2 years) | 'away' | 'flat' | 'unknown'
+  // (no trend yet: 2 weeks of weigh-ins). kg: a goal to try (the Apply card's preview), else the saved one. A damaged one is ignored.
+  function goalWeight(){ const gw = (g('profile') || {}).goalWeight, kg = gw && typeof gw === 'object' ? num(gw.kg) : null;
+    return kg != null && kg >= 30 && kg <= 300 ? { kg: Math.round(kg * 10) / 10, at: typeof gw.at === 'string' ? gw.at.slice(0, 10) : null } : null; }
+  function goalEta(kg){ const gw = kg != null ? (num(kg) >= 30 && num(kg) <= 300 ? { kg: Math.round(num(kg) * 10) / 10, at: null } : null) : goalWeight(); if(!gw) return null;
+    let tw = null; try{ tw = trendWeight(g('weights'), 35); }catch(e){}
+    const out = { kg: gw.kg, at: gw.at, status: 'unknown', date: null, weeks: null, nowKg: tw ? tw.kg : null, kgPerWeek: tw ? tw.kgPerWeek : null };
+    if(!tw || !(tw.kg > 0)) return out; const diff = gw.kg - tw.kg;
+    if(Math.abs(diff) < .5) return { ...out, status: 'reached' };
+    if(tw.kgPerWeek == null || tw.weeks < 2) return out;
+    const r = tw.kgPerWeek; if(Math.abs(r) < .05) return { ...out, status: 'flat' }; if(Math.sign(r) !== Math.sign(diff)) return { ...out, status: 'away' };
+    const wk = diff / r; if(wk > 104) return { ...out, status: 'slow', weeks: Math.round(wk) };
+    const fast = r < 0 ? -r > tw.kg * .01 : r > tw.kg * .005;
+    return { ...out, status: fast ? 'fast' : 'on', weeks: Math.round(wk * 10) / 10, date: addD(today(), Math.round(wk * 7)) }; }
+
   // ---- Coaches 3.0 B3: what happened after the cards the user applied (last 60 days, not undone), read from the records → short English lines.
   // setTargets (the latest, 10+ days ago): how close they ate to the new target on complete days + the weight trend since; saveWorkout
   // (3+ days ago): how often that workout was done since; setWeekPlan (14+ days ago): planned vs done workouts a week.
@@ -273,5 +290,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, goalWeight, goalEta, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();
