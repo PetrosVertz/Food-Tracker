@@ -66,7 +66,11 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       activity question.
 - [ ] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
       that lift, next days' macros, weight trend) and feed it back; advice turned down ~3 times rests for a while.
-- [ ] **B4 · "What Your Coach Thinks Of You"** in Gym Buddy › Progress: recovery speed, real training days, hard days, real
+- [ ] **B4 · "What Your Coach Thinks Of You"** — placement (owner, message 9, replaces "in Progress"): it belongs in the Food Library
+      tab, which will become the general "your database" tab (your foods, what the coaches think of you, …), and later takes the place
+      of the Fridge tab when Fridge / Shopping are removed. For now: its own page in the Food Library hub's page carousel, built as a
+      self-contained section so it can move later; a quiet page the user opens, never pushed. Do NOT remove Fridge / Shopping here.
+      Content: recovery speed, real training days, hard days, real
       maintenance, best rep ranges … each line correctable or removable ("Forget This"), plus the "how well do I know you" meter.
 - [ ] **B5 · Training habits.** Exercises you always swap / skip stop being suggested; best rep range per exercise; real training
       days vs planned → realistic plan; personal recovery speed (from RECOVERY+ vs how you actually lifted, bounded); lighter-week
@@ -102,6 +106,20 @@ answer what was asked.
       honest timeline.
 - Not wanted: one readiness word a day (Go / Easy / Rest); week forecast in the planner.
 
+## Part D — background-first ideas the owner approved (messages 9–10), built after Part C
+- [ ] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
+      advice simply fits. A coach-eval case checks it.
+- [ ] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
+      coach may ask once inside the normal chat; at most one such question per day across both coaches.
+- [ ] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
+- [ ] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
+      anything shared (Social Hub).
+- [ ] **D5 · Old facts fade.** Older memories weigh less in prompts; healed injuries move to the timeline (C6), not active notes.
+- [ ] **D6 · The profile helps outside the chat.** Usual portions, weights and meal times pre-filled around the app (reuse existing
+      `usuals` / last-used values; no new owner of that data).
+- [ ] **D7 · Answer length you like.** Learned per coach from reactions (asks for more detail / says "too long"), extending the
+      Coaches 2.0 analysis-depth memory to both coaches.
+
 ## Open questions for the owner
 1. ~~Greeklish or a brand list?~~ Both (message 4).
 2. Cycle tracking (B7): a short design talk before building (what to ask, what it changes).
@@ -124,6 +142,9 @@ answer what was asked.
   food-coach-e2e (+1).
 
 ## Reminders
+- **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
+  Food Library tab becomes the general "your database" tab (your foods, what the coaches think of you, "Everything the app knows
+  about me", …). Build B4 so it moves there easily.
 - **"Everything the app knows about me"** (see / export / fix / delete what the app learned): owner wants it LATER — he has an idea
   where it goes. Do not build until he says where.
 - Blender form videos: when delivered, they must also show in the Gym Coach's "Which exercise do you mean?" cards (A7) — listed in
