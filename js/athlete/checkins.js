@@ -22,7 +22,21 @@ const AthleteCheckins = (() => {
   const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
   const sday = s => s.date || String(s.start || '').slice(0, 10);
 
+  let AT = null; const clock = () => AT || new Date();   // the time a rule is judged at (next(coach, at); tests and the right-time nudge)
   const RULES = [
+    // Coaches 3.0 C2: short comments right after things happen (they take that coach's one check-in of the day; now: true → the dot shows
+    // at once, not only at the usual hour). A workout finished today with a new best weight (or volume) → one line about it.
+    { key: 'pr', coach: 'gym', now: true, test(){ const td = today(), ss = S().filter(s => sday(s) === td && Array.isArray(s.prs) && s.prs.length); if(!ss.length) return null;
+      const s = ss[ss.length - 1], p = s.prs.find(x => x && x.kind === 'w' && +x.w > 0) || s.prs.find(x => x && x.kind === 'v'); if(!p) return null;
+      const n = typeof exName === 'function' ? exName(p.exId) : p.exId;
+      return { key: 'pr:' + s.id, text: p.kind === 'w' ? T_('ciPrW', { n, w: typeof fmt === 'function' ? fmt(+p.w) : +p.w, r: +p.r || 1 }) : T_('ciPrV', { n }), ask: T_('ciPrAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(p.exId) && exById(p.exId).en) || n } }; } },
+    // C2: in the evening, after a meal is logged, a clear protein gap today → one line with how much, and a food they often log that covers it
+    { key: 'protgap', coach: 'food', now: true, test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function' || clock().getHours() < 17) return null;
+      const td = today(), l = dayLog[td] || []; if(l.length < 2) return null; let tg = null; try{ tg = targetFor(td); }catch(e){} if(!tg || !(+tg.p > 0)) return null;
+      const p = l.reduce((a, e) => a + (+e.p || 0), 0), gap = Math.round((+tg.p - p) / 5) * 5; if(p >= tg.p * .75 || gap < 30) return null;
+      const cnt = {}; for(let i = 1; i <= 28; i++) (dayLog[back(i)] || []).forEach(e => { if(e && e.name && +e.p >= 20){ const k = String(e.name).trim(); (cnt[k] = cnt[k] || { n: 0, p: 0 }).n++; cnt[k].p += +e.p; } });
+      const best = Object.entries(cnt).filter(([, v]) => v.n >= 2 && v.p / v.n >= gap * .5).sort((a, b) => b[1].n - a[1].n)[0];
+      return { key: 'protgap:' + td, text: T_('ciProtGap', { g: gap }) + (best ? ' ' + T_('ciProtGapF', { f: best[0], g: Math.round(best[1].p / best[1].n) }) : ''), ask: T_('ciProtGapAsk', { g: gap }), chart: { kind: 'protein', days: 7 } }; } },
     // Coaches 3.0 B1: yesterday's log is well under its target and nobody said whether it was everything → ask once (Yes / No buttons)
     { key: 'dayfull', coach: 'food', test(){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus || typeof dayLog === 'undefined') return null;
       const y = back(1); if(AthleteState.dayStatus(y) !== 'low') return null; const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
@@ -95,10 +109,11 @@ const AthleteCheckins = (() => {
   // Coaches 3.0 B3: a kind turned down 3 times in 60 days rests 30 days from the last time
   const rests = (r, k) => { const l = ((r.no && r.no[k]) || []).filter(d => d >= back(60)); return l.length >= 3 && l[l.length - 1] >= back(29); };
   // the one check-in for this coach today, or null (does not mark it shown)
-  function next(coach){
+  function next(coach, at){ AT = at || null; try{ return next_(coach); }finally{ AT = null; } }
+  function next_(coach){
     const r = rec(); if(!r || r.day[coach] === today()) return null;
     for(const R of RULES){ if(R.coach !== coach && R.coach !== 'both') continue; if(rests(r, R.key)) continue; let c = null; try{ c = R.test(coach); }catch(e){ c = null; }
-      if(c && !r.off[c.key]) return { ...c, coach }; }
+      if(c && !r.off[c.key]) return { ...c, coach, ...(R.now ? { now: true } : {}) }; }
     return null;
   }
   // Coaches 3.0 B1: the user's answer to "Was that everything?" — 1 complete, 0 not; profile.dayFull (in backups, inside profile), 120 days kept
@@ -122,9 +137,10 @@ const AthleteCheckins = (() => {
     if(n < 10) return null; const top = by.indexOf(Math.max(...by)); return by[top] >= n * .2 ? top : null; }
   // a check-in is waiting and it is about that hour (Food Coach: from 30 min before to 1 h after; Gym Coach: the hour before, on a planned day
   // when there is a plan) → coach.js puts a quiet dot on the coach's pill (once a day)
-  function due(coach, at){ const h = usual(coach); if(h == null) return false; const n = at || new Date(), x = n.getHours() + n.getMinutes() / 60;
+  function due(coach, at){ const n = at || new Date(), c = next(coach, n); if(!c) return false; if(c.now) return true;   // C2: a comment on what just happened: at once
+    const h = usual(coach); if(h == null) return false; const x = n.getHours() + n.getMinutes() / 60;
     if(!(coach === 'gym' ? x >= h - 1 && x <= h + .25 : x >= h - .5 && x <= h + 1)) return false;
     if(coach === 'gym' && typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')){ const p = gymPlan[n.getDay()]; if(!p || !p.tpl || p.tpl === 'rest') return false; }
-    return !!next(coach); }
+    return true; }
   return { next, shown, dismiss, markDay, setAge, usual, due, rules: () => RULES.map(r => r.key) };
 })();

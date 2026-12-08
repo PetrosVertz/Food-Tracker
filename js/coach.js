@@ -615,6 +615,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       NUD[id] = d; [$('cp-' + id), $('cb-' + id)].forEach(e => { if(e) e.classList.add('new'); }); }); }
   function init(){
     setInterval(nudge, 5 * 60e3); document.addEventListener('visibilitychange', nudge); setTimeout(nudge, 3000);
+    if(typeof AthleteEvents !== 'undefined') AthleteEvents.on('*', ev => { if(ev.type === 'workout.completed' || ev.type === 'nutrition.meal_logged') setTimeout(nudge, 1500); });   // C2: a comment on what just happened
     pills(); const mo = new MutationObserver(pillSync);
     mo.observe($('fab'), { attributes: true, attributeFilter: ['class', 'data-action'], childList: true, characterData: true, subtree: true });
     addEventListener('resize', () => { pillSync(); if(gh){ ghostGeo(gh); } }); addEventListener('hashchange', () => { pillSync(); ghostDrop(); });   // Patch 05: rotating mid-drag re-measures the slot; a route change ends the target

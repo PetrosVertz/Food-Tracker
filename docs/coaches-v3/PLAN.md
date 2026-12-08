@@ -87,7 +87,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
 help, and never parade the profile ("according to your profile…", "I've noticed you…" lists). Personal facts come up only when they
 answer what was asked.
 - [x] **C1 · Follow-ups.** Open topics the user mentioned (a sore knee, a hard week) are picked up naturally at the first chat of the day.
-- [ ] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
+- [x] **C2 · Short comments after things happen.** After a finished workout or a logged meal: one short useful line (a best lift, a
       protein gap + a fix). Counts as that coach's one check-in for the day; never nagging.
 - [ ] **C3 · Reads how you sound.** "Tired / stressed / rough day" → less humour, less push; feeds the background stress signal (B8).
 - [ ] **C4 · "Why?" on suggestion cards.** Shows the records the advice used.
@@ -257,6 +257,13 @@ answer what was asked.
   them. Each topic once, then not again for 3 days (the day is kept with the note: `fu`, so a restart does not repeat it), for that
   coach's topic (a knee to the Gym Coach, "a hard week" to both), 2 at a time. Never outside a chat message. Lasting facts ("no
   mushrooms") are not follow-ups. Tests: store-test (+1, coverage), athlete-test (+7).
+
+- C2 done (2026-12-08). Two new check-ins that comment on what just happened, each taking that coach's one check-in of the day (never
+  more): Gym Coach — a workout finished today with a new best weight (or volume): "Nice session. New best on Bench Press: 102.5 kg × 5."
+  with the strength chart; Food Coach — from 17:00, after 2+ things logged today, 30+ g of protein still to go (under 75% of the
+  target): "About 70 g protein to go today. Your usual Chicken Breast has about 45 g." (a food they logged 2+ times in 4 weeks that
+  covers at least half). These show the dot on the coach at once (a workout saved / a meal logged wakes the check), not only at the
+  usual hour. Tests: athlete-test (+7), coach-charts-e2e (+2, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
