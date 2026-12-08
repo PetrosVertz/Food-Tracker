@@ -1783,4 +1783,13 @@ Object.assign(S, {
   apLimitsHint: ['Workouts from the coaches avoid loading these until you remove them.', 'Οι προπονήσεις των coaches δεν τα επιβαρύνουν μέχρι να τα αφαιρέσεις.'],
   apFood: ['Food Rules', 'Κανόνες Φαγητού'],
   fhProfT: ['Athlete Profile', 'Προφίλ Αθλητή'], fhProfSub: ['{n} of {m} filled in', '{n} από {m} συμπληρωμένα'],
+  // Athlete Profile part 7: cards
+  injMarkQ: ['Mark {m} On Your Recovery Map?', 'Σημείωση Για {m} Στον Χάρτη Αποκατάστασης;'], injMarkDays: ['about {d} days', 'περίπου {d} μέρες'],
+  actProf: ['Save To Your Profile: {f}', 'Αποθήκευση Στο Προφίλ Σου: {f}'],
+  actFixWk: ['Fix {n} On {d}', 'Διόρθωση {n} Στις {d}'], actFixSet: ['Set {n}: {a} → {b}', 'Σετ {n}: {a} → {b}'], actFixDel: ['removed', 'αφαιρείται'],
+  whyRec: ['RECOVERY+ reading now: still recovering: {x}', 'Μέτρηση RECOVERY+ τώρα: ακόμα σε αποκατάσταση: {x}'], whyRecG: ['{m} about {h} h', '{m} περίπου {h} ώρες'],
+  whyRecAll: ['RECOVERY+ reading now: every muscle with data is ready', 'Μέτρηση RECOVERY+ τώρα: όλοι οι μύες με δεδομένα είναι έτοιμοι'],
+  ciHardFuel: ['A hard workout today ({n} working sets), and the food logged so far is light: {k} kcal, {p} g protein. A proper meal in the next couple of hours helps you recover.', 'Δύσκολη προπόνηση σήμερα ({n} σετ εργασίας) και όσα φαγητά έχεις καταγράψει μέχρι τώρα είναι λίγα: {k} kcal, {p} g πρωτεΐνη. Ένα κανονικό γεύμα τις επόμενες δύο ώρες βοηθά την αποκατάσταση.'],
+  ciHardFuelAsk: ['What should I eat after today\'s workout?', 'Τι να φάω μετά τη σημερινή προπόνηση;'],
+  whyFixWk: ['Your log for {d}: {n} workout(s) that day', 'Το ημερολόγιό σου για {d}: {n} προπόνηση(-εις) εκείνη τη μέρα'],
 });

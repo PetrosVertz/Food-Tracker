@@ -135,6 +135,15 @@ const seed = () => [
   ok(r2.exercises[0].sets.length === 2 && r2.exercises[0].sets[0].type === 'W' && r2.date === seed()[1].date, 'after reload: removed set and type change kept, date unchanged');
   ok(r2.edits.length === 4 && r2.live.prs.length === 2 && r2.live.exercises.length === 1, 'later corrections: the live copy is still the live one; every correction logged (4)');
   ok(await ledger() === a0, 'achievement ledger still unchanged after reload');
+  // Athlete Profile part 7: a coach's Fix Workout card uses this same save (records worked out again), with Undo back to the exact stored workouts
+  const sBefore = await stored();
+  const fx = await page.evaluate(() => { const d = sessions.find(s => s.id === 's2'), day = d.date || String(d.start).slice(0, 10);
+    const r = AthleteActions.propose([{ id: 'fixWorkout', args: { date: day, exercise: exName('bench'), set: 2, kg: 155, reps: 8 } }], 'gym'), cd = r.cards[0]; if(!cd) return { none: r };
+    const ch = { update(x, o){ Object.assign(x, o); } }; cd.actions.find(a => a.primary).run(cd, ch);
+    const s2 = sessions.find(s => s.id === 's2'); return { done: cd.done === t('actDone'), w: s2.exercises[0].sets[1].w, pr: (s2.prs || []).some(p => p.kind === 'w' && p.w === 155), undo: typeof cd.undo === 'function' && (window.__fxU = cd.undo, true) }; });
+  ok(fx.done && fx.w === '155' && fx.pr && fx.undo, 'coach Fix Workout card: Apply changes that one set and the record is worked out again ' + JSON.stringify(fx));
+  await page.evaluate(() => __fxU()); await page.waitForTimeout(150);
+  ok(await stored() === sBefore, 'coach Fix Workout card: Undo puts every stored workout back exactly');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `\n${fails} check(s) failed` : '\nAll checks passed'); process.exit(fails ? 1 : 0);
