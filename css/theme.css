@@ -1966,6 +1966,8 @@ button.ckw:focus-visible{outline:2px solid currentColor;outline-offset:2px;borde
 @media (prefers-reduced-motion: reduce){ .cmsg.cpop{animation:none} }
 /* pictures and pies in the chat (js/athlete/charts.js body / muscles / form / attachment / macropie / foodpie) */
 .chartcard .ccfig{display:flex;justify-content:center} .chartcard .ccfig svg{max-width:100%;height:auto}
+/* Coaches 3.0 A8: an answer from the answer memory: a faint "From Memory" note + Ask The Coach */
+.cmemrow{align-items:center} .cmemtag{color:var(--t-muted);font-size:var(--fs-label);margin-right:auto}
 /* Coaches 3.0 A7: "which exercise do you mean?" — the closest exercises as tiles (picture + name; Watch Form at 1-3 left) */
 .gcmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--s3)} .gcmgrid.one{grid-template-columns:1fr}
 .gcmt{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center;padding:var(--s2);border-radius:18px;background:var(--t-sel)}

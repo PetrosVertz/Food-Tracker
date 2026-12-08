@@ -39,7 +39,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       Coach shows the **several closest exercises** as cards (name + moving picture) and asks **one question** underneath; each answer
       narrows the list; at 1–3 left each card has **Watch Form**. Uses the form pictures we have now (`openDemo`); Blender form
       videos replace them automatically when delivered (reminder in `docs/blender-manifest.md`).
-- [ ] **A8 · The offline coach that learns from the real one** (owner, message 4). Every good AI answer is kept in a local answer
+- [x] **A8 · The offline coach that learns from the real one** (owner, message 4). Every good AI answer is kept in a local answer
       library on the phone (per coach, EN + GR). Offline, the coach answers from it: the closest past question that fits. Online, when
       a past answer is a confident match AND does not depend on today's numbers, it answers from the library and saves the AI call
       (labelled "From Memory", with an **Ask The Coach** button for a fresh answer). Answers that depend on live data ("how much protein
@@ -169,6 +169,14 @@ answer what was asked.
   form videos show there by themselves once delivered) and Exercise Info. Made-up names are dropped. Tests: gym-coach-test (+5),
   coach-chat-e2e (+3, real browser: tiles, tap to narrow, Watch Form opens). Gym Coach prompt budget in the test raised from 11,000
   to 12,500 letters (~1.8× the old prompt; the owner allows 2-3×).
+
+- A8 done (2026-12-08). The answer memory: every coach answer the AI marks as general (the same advice on any day) is kept on the
+  phone with its question. It answers again with "From Memory" + Ask The Coach: offline (closest past question), when the AI fails
+  (before "I didn't catch that"), and online for a clear question asked almost word for word before (no request). Never for questions
+  about today / now / what is left; never an answer naming an allergy or avoided food (checked every time); Ask The Coach drops that
+  past answer and gets a fresh one; Reset What AI Knows clears it. Built inside `AthleteMemory` (the one memory owner; the profile,
+  timeline and learned facts of Parts B–D go there too, per owner message 7). Not in backups (rebuilt by use). Tests: athlete-test
+  (+11), coach-chat-e2e (+4, real browser incl. offline).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the
