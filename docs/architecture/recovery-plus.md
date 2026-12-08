@@ -7,6 +7,7 @@ changes a workout, plan, target or food log. Coaches (through Athlete OS) explai
 1. **Local muscle recovery** (per head, 21 heads → 10 display groups): only from finished workouts (`sessions`). This alone sets the map colours and hours.
 2. **Acute fatigue** inside the live workout (`active`): published as `activeSession.acuteFatigueByHead`; never written into recovery until the workout is finished.
 3. **Overall readiness context**: the planned workout's muscles + optional sleep + food + goal. It can add a caution or one insight. It never changes 1.
+4. **Fatigue over weeks** (Coaches 3.0 C8, `RecoveryCore.weeksLoad()`, settings in `RecoveryCore.WEEKS`): the summed effective load of each rolling 7-day week (last 8). base = the median of the weeks with training; a week at ≥ 85 % of it is hard, under 60 % lighter. 5+ hard weeks in a row up to now with no lighter week = `accumulating` (under 6 weeks of history or under 8 workouts in 8 weeks = `unknown`). Published as `weeksLoad`; it never changes 1–3. The Gym Coach's lighter-week check-in and the coaches' context read it.
 
 ## Local recovery model (product heuristics, configurable in `RecoveryCore.CFG`)
 - Each counted set adds `exercise muscle % × effort` to each head. Counted = done, not a warm-up, the L half of an L/R pair (the pair counts once); a drop under a set counts 0.4.

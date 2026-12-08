@@ -77,7 +77,8 @@ const AthleteContext = (() => {
       const nx = r.next ? ` Next planned workout: ${r.next.assessment}${r.next.limitingMuscles && r.next.limitingMuscles.length ? ` (limiting: ${r.next.limitingMuscles.join(', ')})` : ''}; advice only, the user decides.` : '';
       const ctx = [r.sleep && r.sleep.status !== 'unknown' ? `sleep ${r.sleep.status}` : '', r.food && r.food.status !== 'unknown' ? `food ${r.food.status}${r.food.reasons && r.food.reasons.length ? ` (${r.food.reasons.slice(0, 3).join(', ')})` : ''}` : ''].filter(Boolean).join('; ');
       const hist = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.trend() : '';
-      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}`; },
+      const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
+      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}`; },
     // how complete each record is (Athlete OS usage slice), so the coach knows which data can carry a claim. Fridge AI: food + fridge only.
     usage(spec){ const u = S('usage'); if(!u || u.error) return '';
       const when = a => a === 0 ? 'today' : a === 1 ? 'yesterday' : `${a} days ago`;

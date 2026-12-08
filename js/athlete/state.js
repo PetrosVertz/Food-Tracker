@@ -249,6 +249,7 @@ const AthleteState = (() => {
           const groups = Object.entries(s.groups).filter(([, v]) => v.state === 'recovering').map(([gr, v]) => ({ group: gr, hoursLeft: v.hoursLeft, heads: v.heads || [], conf: v.conf })).sort((a, b) => b.hoursLeft - a.hoursLeft);
           const sp = s.support || {};
           return { known, recovering: groups, kind: 'calculated', src: 'recovery+', snapshotId: s.snapshotId || null, version: s.version || null, at: s.at, _exp: s.validUntil || Date.now() + 10 * 60e3, readiness: s.overall, next: s.nextWorkout || null,
+            weeks: s.weeksLoad || null,   // Coaches 3.0 C8: fatigue over weeks (RECOVERY+)
             sleep: sp.sleep ? { status: sp.sleep.status, conf: sp.sleep.confidence } : null, food: sp.nutrition ? { status: sp.nutrition.status, reasons: sp.nutrition.reasons, goal: sp.nutrition.goalContext } : null }; } }catch(e){ console.warn('recovery+ snapshot', e); } }   // never silent: a broken snapshot once hid behind this fallback
       // legacy fallback (RECOVERY+ not loaded): the old map, re-read every 10 min
       const f = g('recMapNow') || g('recMap'); if(!f) return { known: false, _exp: Date.now() + 10 * 60e3 };
