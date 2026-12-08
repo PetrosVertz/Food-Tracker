@@ -709,6 +709,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.athleteStressRecords = () => { throw new Error('watch'); }; check(A.AthleteState.stress().status === 'unknown', 'B8: a failing watch link → unknown, no crash');
     c.athleteStressRecords = mk([61, 66, 57]); c.settings.recNoStress = true; check(A.AthleteState.stress().reason === 'opted_out', 'B8: switched off on this phone → not read');
   }
+  // Coaches 3.0 C1: follow-ups — an open topic said on an earlier day is handed to the coach once, at the first chat after it is due
+  {
+    const A = boot(), M = A.AthleteMemory, S = A.Supervisor;
+    M.accept([{ kind: 'injury', topic: 'gym', text: 'sore left knee', key: 'pain:knee' }, { kind: 'context', topic: 'all', text: 'a hard week at work', key: 'life:week', days: 7 }, { kind: 'profile', topic: 'food', text: 'no mushrooms', key: 'food:mushrooms' }], 'gym', {});
+    S.begin('gym', 'what should I train?'); check(!/Open topics/.test(S.context('gym', 'gym')), 'C1: nothing to follow up on the day it was said'); S.end();
+    M.list().forEach(x => { x.at -= 2 * 864e5; });
+    S.begin('gym', 'what should I train?'); const t = S.context('gym', 'gym'); S.end();
+    check(/Open topics from earlier days \(pick up at most ONE[^\n]*"sore left knee"[^\n]*"a hard week at work"/.test(t) && !/Open topics[^\n]*mushrooms/.test(t), 'C1: the next day: the open injury and the hard week are handed to the coach (not lasting facts)');
+    S.begin('gym', 'and tomorrow?'); check(!/Open topics/.test(S.context('gym', 'gym')), 'C1: once — not again in the next message'); S.end();
+    S.begin('chef', 'lunch ideas?'); check(!/Open topics/.test(S.context('food', 'chef')), 'C1: … nor by the other coach the same day'); S.end();
+    check(M.list().filter(x => x.fu).length === 2, 'C1: the follow-up day is kept with the note (a restart does not repeat it)');
+    check(!/Open topics/.test(S.context('gym', 'gym')), 'C1: never outside a chat message (tools, Fill My Macros)');
+    M.list().forEach(x => { if(x.fu) x.fu = addDays(TODAY, -4); });
+    S.begin('chef', 'lunch ideas?'); const t2 = S.context('food', 'chef'); S.end(); check(/"a hard week at work"/.test(t2) && !/sore left knee/.test(t2.split('Open topics')[1] || ''), 'C1: after 3 days it may come up again, for that coach\'s topic only');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
