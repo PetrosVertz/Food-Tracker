@@ -15,7 +15,8 @@ const AthleteRecHist = (() => {
     const day = dayOf(now), rec = Object.entries(s.groups || {}).filter(([, v]) => v.state === 'recovering').map(([g]) => g);
     let felt = ''; try{ felt = typeof AthleteMemory !== 'undefined' ? AthleteMemory.all().filter(x => x.kind === 'reported' && x.day === day).map(x => x.text).join('; ').slice(0, 160) : ''; }catch(e){}
     const r = { day, at: now, overall: s.overall ? s.overall.assessment : 'unknown', conf: s.overall ? s.overall.confidence : 'low', rec, ...(s.nextWorkout ? { next: s.nextWorkout.assessment } : {}), ...(felt ? { felt } : {}) };
-    const was = b.get('rechist:' + day); if(was && JSON.stringify({ ...was, at: 0 }) === JSON.stringify({ ...r, at: 0 })) return was;
+    const was = b.get('rechist:' + day); if(was && Array.isArray(was.sore)) r.sore = was.sore;   // part 4: the day's soreness ratings stay
+    if(was && JSON.stringify({ ...was, at: 0 }) === JSON.stringify({ ...r, at: 0 })) return was;
     b.put('rechist:' + day, r).catch(() => {});
     const ks = b.list('rechist:'); if(ks.length > KEEP) ks.slice(0, ks.length - KEEP).forEach(k => b.del(k).catch(() => {}));
     return r;
@@ -27,12 +28,30 @@ const AthleteRecHist = (() => {
   function trend(){ const l = list(21); if(l.length < 5) return '';
     const caution = l.filter(r => r.overall === 'caution').length, busy = l.filter(r => r.rec.length >= 3).length;
     return `Recovery history (${l.length} recorded days of the last 21): ${caution} with a caution verdict, ${busy} with 3+ muscle groups still recovering.`; }
+  // Athlete Profile part 4 (owner: soreness reports may teach RECOVERY+): a rating from the coach's slider card is kept with what RECOVERY+ said
+  // about that group at that moment: { g, s: 0-10, st: 'ready' | 'recovering' | 'needs_rest' | 'unknown' }, newest per group per day.
+  // RecoveryPlus.calibrate() reads them back (bounded, like a telling pair of workouts). Call BEFORE the rating itself is saved.
+  function noteSore(group, score, now){ const b = big(); if(!b) return null; now = now || Date.now();
+    const gs = group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [group], sc = Math.max(0, Math.min(10, Math.round(+score)));
+    if(!gs.every(g => /^[a-z_]{2,20}$/.test(g)) || !isFinite(sc)) return null;
+    let snap = null; try{ snap = typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : null; }catch(e){}
+    const day = dayOf(now), was = b.get('rechist:' + day) || { day, at: now, overall: snap && snap.overall ? snap.overall.assessment : 'unknown', conf: 'low', rec: [] };
+    const sore = (Array.isArray(was.sore) ? was.sore : []).filter(x => !gs.includes(x.g));
+    gs.forEach(g => { const v = snap && snap.groups && snap.groups[g]; sore.push({ g, s: sc, st: v ? (v.detail || v.state) : 'unknown' }); });
+    const r = { ...was, sore: sore.slice(-10) }; b.put('rechist:' + day, r).catch(() => {});
+    try{ if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }catch(e){}
+    return r; }
+  // Undo of a rating: today's entries for those groups go again
+  function dropSore(group, now){ const b = big(); if(!b) return; const day = dayOf(now || Date.now()), was = b.get('rechist:' + day); if(!was || !Array.isArray(was.sore)) return;
+    const gs = group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [group]; b.put('rechist:' + day, { ...was, sore: was.sore.filter(x => !gs.includes(x.g)) }).catch(() => {});
+    try{ if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }catch(e){} }
   // a backup's history: only days this phone has no record for, only well-formed records; the newest 400 days are kept as usual
   function importAll(rows){ const b = big(); if(!b || !Array.isArray(rows)) return 0; let n = 0;
     rows.forEach(r => { if(!r || typeof r !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(r.day || '') || b.get('rechist:' + r.day)) return;
       const x = { day: r.day, at: isFinite(+r.at) ? +r.at : Date.parse(r.day), overall: ['ready', 'caution', 'rest', 'unknown', 'proceed'].includes(r.overall) ? r.overall : 'unknown',
         conf: typeof r.conf === 'string' ? r.conf.slice(0, 12) : 'low', rec: Array.isArray(r.rec) ? r.rec.filter(g => typeof g === 'string' && /^[a-z_]{2,20}$/.test(g)).slice(0, 10) : [],
-        ...(typeof r.next === 'string' ? { next: r.next.slice(0, 20) } : {}), ...(typeof r.felt === 'string' ? { felt: r.felt.slice(0, 160) } : {}) };
+        ...(typeof r.next === 'string' ? { next: r.next.slice(0, 20) } : {}), ...(typeof r.felt === 'string' ? { felt: r.felt.slice(0, 160) } : {}),
+        ...(Array.isArray(r.sore) ? { sore: r.sore.filter(x => x && /^[a-z_]{2,20}$/.test(x.g || '') && isFinite(+x.s) && ['ready', 'recovering', 'needs_rest', 'unknown'].includes(x.st)).map(x => ({ g: x.g, s: Math.max(0, Math.min(10, Math.round(+x.s))), st: x.st })).slice(0, 10) } : {}) };
       b.put('rechist:' + r.day, x).catch(() => {}); n++; });
     const ks = b.list('rechist:'); if(ks.length > KEEP) ks.slice(0, ks.length - KEEP).forEach(k => b.del(k).catch(() => {}));
     return n; }
@@ -41,5 +60,5 @@ const AthleteRecHist = (() => {
   function daily(){ const b = big(); if(!b || b.get('rechist:' + dayOf(Date.now()))) return false;
     try{ if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot){ RecoveryPlus.snapshot(); return true; } }catch(e){} return false; }
   if(typeof setTimeout === 'function') setTimeout(() => { try{ daily(); }catch(e){} }, 6000);
-  return { note, list, trend, importAll, daily };
+  return { note, noteSore, dropSore, list, trend, importAll, daily };
 })();

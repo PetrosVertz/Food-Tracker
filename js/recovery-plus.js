@@ -109,8 +109,11 @@ const RecoveryCore = (() => {
   // Compares the same exercise across two workouts 24–120 h apart: the top estimated 1RM held (≥ 98 %) although the model expected the main
   // muscle to still be recovering → "recovers faster" evidence; it fell clearly (< 93 %) although the model expected it ready → "slower".
   // One poor day never decides: a group needs ≥ 3 such comparisons, and the factor moves 4 % per net comparison, between 0.85 and 1.2.
-  function calibrate(idx, ex, now){
-    const ev = {}, from = now - CFG.calib.days * 864e5;
+  // Athlete Profile part 4: o (optional) = { extra: { group: { fast, slow } } — soreness ratings that disagreed with the estimate (the user's own
+  // evidence, counted like a telling pair; the adapter limits them), prior: a starting factor from age / experience (1 = none) used ONLY for
+  // groups without enough evidence of their own (their own evidence always replaces it; it never raises confidence) }
+  function calibrate(idx, ex, now, o){
+    o = o || {}; const ev = {}, from = now - CFG.calib.days * 864e5;
     Object.entries(idx.byEx).forEach(([id, arr]) => {
       const mu = muOf(ex(id)); if(!mu) return; const [h, pc] = Object.entries(mu).sort((a, b) => b[1] - a[1])[0]; if(pc < CFG.primary) return;
       for(let i = 1; i < arr.length; i++){ const A = arr[i - 1], B = arr[i]; if(B.end < from || !(A.best > 0) || !(B.best > 0)) continue;
@@ -119,10 +122,13 @@ const RecoveryCore = (() => {
         const g = GROUP[h], e = ev[g] = ev[g] || { fast: 0, slow: 0, n: 0 };
         if(!expectedReady && B.best >= A.best * .98){ e.fast++; e.n++; } else if(expectedReady && B.best < A.best * .93){ e.slow++; e.n++; } else e.n++; }
     });
-    const out = {};
-    Object.entries(ev).forEach(([g, e]) => { if(e.fast + e.slow < CFG.calib.needN){ out[g] = { f: 1, n: e.n, used: false }; return; }
+    Object.entries(o.extra || {}).forEach(([g, x]) => { if(!GROUPS10.includes(g) || !x) return; const e = ev[g] = ev[g] || { fast: 0, slow: 0, n: 0 };
+      const fa = Math.max(0, Math.min(6, x.fast | 0)), sl = Math.max(0, Math.min(6, x.slow | 0)); e.fast += fa; e.slow += sl; e.n += fa + sl; e.felt = fa + sl; });
+    const out = {}, pr = isNum(o.prior) ? Math.max(1, Math.min(CFG.calib.max, o.prior)) : 1;
+    Object.entries(ev).forEach(([g, e]) => { if(e.fast + e.slow < CFG.calib.needN){ out[g] = { f: 1, n: e.n, used: false, ...(pr !== 1 ? { prior: pr } : {}) }; return; }
       const f = Math.max(CFG.calib.min, Math.min(CFG.calib.max, 1 + CFG.calib.step * (e.slow - e.fast)));
-      out[g] = { f: Math.round(f * 100) / 100, n: e.n, used: true }; });
+      out[g] = { f: Math.round(f * 100) / 100, n: e.n, used: true, ...(e.felt ? { felt: e.felt } : {}) }; });
+    if(pr !== 1) GROUPS10.forEach(g => { if(!out[g]) out[g] = { f: 1, n: 0, used: false, prior: pr }; });
     return out;
   }
 
@@ -158,7 +164,7 @@ const RecoveryCore = (() => {
     past.filter(s => now - sesEnd(s) <= CFG.windowH * 36e5).forEach(s => {
       const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu, exf); r.unknown.forEach(u => unknownExercises.add(u));
       Object.entries(r.heads).forEach(([h, v]) => { if(v.load < CFG.minLoad) return;
-        const fg = cal[GROUP[h]] && cal[GROUP[h]].used ? cal[GROUP[h]].f : 1, fx = v.fl > 0 && v.load > 0 ? v.fl / v.load : 1;
+        const cg = cal[GROUP[h]], fg = cg && cg.used ? cg.f : cg && cg.prior ? cg.prior : 1, fx = v.fl > 0 && v.load > 0 ? v.fl / v.load : 1;   // part 4: the age / experience start only until their own evidence
         const f = Math.max(CFG.calib.min, Math.min(CFG.calib.max, fg * fx));   // C9: group × exercise, bounded together
         (contrib[h] = contrib[h] || []).push({ sid: s.id, date: s.date, end: sesEnd(s), load: v.load, A: Math.min(1, v.load / CFG.loadFull), T: headHours(h, v.load) * f,
           sets: v.sets, rirSets: v.rirSets, failSets: v.failSets, dropSets: v.dropSets, ex: v.ex, unknown: r.unknown.length > 0 }); }); });
@@ -423,6 +429,11 @@ const RecoveryCore = (() => {
     if(acute && Object.keys(acute).length) s.activeSession = { acuteFatigueByHead: acute, kind: 'estimated' };
     if(exf){ const L = Object.entries(exf).filter(([, v]) => v.f > 1).sort((a, b) => b[1].f - a[1].f).slice(0, 5); if(L.length) s.exerciseFatigue = L.map(([exId, v]) => ({ exId, factor: v.f, kind: 'estimated' })); }   // C9
     if(weeks) s.weeksLoad = { status: weeks.status, hardWeeksInRow: weeks.hardWeeksInRow, kind: 'estimated' };   // C8: fatigue over weeks (never in readiness)
+    // Athlete Profile part 4: the ONE personal recovery speed (per group): learned from their workouts (+ soreness ratings), or the gentle start from
+    // age / experience while there is no evidence yet. f > 1 = slower than the model, < 1 = faster. Other readers (habits, coaches) use this, never their own guess.
+    { const pc = tr.calib || {}, pg = {}; GROUPS10.forEach(g => { const c = pc[g]; if(c && c.used && c.f !== 1) pg[g] = { f: c.f, basis: c.felt ? 'workouts_and_ratings' : 'workouts', n: c.n };
+        else if(c && !c.used && c.prior) pg[g] = { f: c.prior, basis: 'start' }; });
+      if(Object.keys(pg).length) s.personal = { groups: pg, kind: 'estimated' }; }
     if(sleep && shareSleep !== false) s.support.sleep = { status: sleep.status, confidence: sleep.confidence, observedNights: sleep.observedNights, reasons: sleep.reasonCodes.slice(),
       sourceKind: sleep.sourceQuality === 'none' ? 'none' : sleep.sourceQuality, freshness: sleep.observedNights ? 'current' : 'unknown' };
     if(nutr && shareFood !== false) s.support.nutrition = { status: nutr.status, confidence: nutr.confidence, eligibleCompletedDays: nutr.coverage.eligibleDays, reasons: nutr.reasonCodes.slice(),
@@ -485,7 +496,7 @@ const RecoveryPlus = (() => {
     now = now || Date.now();
     if(cache && !dirty && now - cache.base.at < 10 * 6e4 && cache.base.day === todayKey()) return derive(cache.base, now);
     const S = typeof sessions !== 'undefined' ? sessions : [];
-    const idx = C.indexHistory(S, exFn, loadFn), calib = C.calibrate(idx, exFn, now);
+    const idx = C.indexHistory(S, exFn, loadFn), calib = C.calibrate(idx, exFn, now, { extra: soreEvidence(), prior: priorNow() });
     const tk = todayKey(), tg = typeof targets !== 'undefined' ? targets : null;
     const next = nextPlan(now);
     const sleep = C.evaluateSleepSupport({ records: useSleep() ? sleepRecords() : [], optOut: !useSleep(), now });
@@ -495,6 +506,24 @@ const RecoveryPlus = (() => {
     cache = { base: { at: now, day: tk, idx, calib, exf, next, sleep, nutr, weeks } }; dirty = false;
     return derive(cache.base, now);
   }
+  // Athlete Profile part 4: a gentle starting recovery speed from what the user told the app (age) and what the history shows (a beginner's
+  // muscles get sorer from the same work). Used only for groups with no evidence of their own yet, bounded by CFG.calib.max; 1 = no change.
+  function priorNow(){ let f = 1; try{ const p = typeof profile !== 'undefined' && profile ? profile : {}, age = +p.age;
+      if(age >= 60) f *= 1.15; else if(age >= 50) f *= 1.1; else if(age >= 40) f *= 1.05;
+      const x = typeof AthleteState !== 'undefined' && AthleteState.experience ? AthleteState.experience() : null; if(x && x.level === 'beginner') f *= 1.05; }catch(e){}
+    return Math.round(Math.min(C.CFG.calib.max, f) * 100) / 100; }
+  // part 4 (owner: "let it learn"): soreness ratings that disagreed with the estimate, from the recovery history (90 days, one per group a day):
+  // still sore (6-10) while it said ready = slower; fresh (0-3) while it said recovering = faster. → { group: { fast, slow } }
+  function soreEvidence(){ const out = {}; try{ if(typeof AthleteRecHist === 'undefined') return out;
+      AthleteRecHist.list(90).forEach(r => (Array.isArray(r.sore) ? r.sore : []).forEach(x => { if(!x || !C.GROUPS10.includes(x.g)) return; const e = out[x.g] = out[x.g] || { fast: 0, slow: 0 };
+        if(x.s >= 6 && x.st === 'ready') e.slow++; else if(x.s <= 3 && (x.st === 'recovering' || x.st === 'needs_rest')) e.fast++; })); }catch(e){}
+    return out; }
+  // part 4: a muscle on the one injury list (marks + what the user said, AthleteGuard) counts in every workout check: the workout is "consider
+  // adjustment" with the code avoid_marked_muscle and those heads named, even when the muscle has recovered from training
+  function withMarks(a, exIds){ if(!a || a.assessment === 'unknown') return a; let risk = [];
+    try{ risk = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(exIds) : []; }catch(e){} if(!risk.length) return a;
+    const heads = new Set(a.limiting || []); risk.forEach(r => { const x = exFn(r.exId), mu = x && x.mu || {}; Object.keys(mu).forEach(h => { if(C.GROUP[h] === r.group && (!r.head || h === r.head)) heads.add(h); }); });
+    return { ...a, assessment: 'consider_adjustment', limiting: [...heads], suggestionCodes: [...new Set([...(a.suggestionCodes || []), 'avoid_marked_muscle'])], marked: risk.map(r => r.exId) }; }
   // time-dependent part: cheap, recomputed on every read
   // Coaches 2.0: soreness ratings the user gave on a coach's slider card (AthleteMemory kind 'reported' with group + score), read on every
   // derive so a new rating shows at once. 'legs' = quads, hamstrings and glutes.
@@ -502,7 +531,7 @@ const RecoveryPlus = (() => {
     return AthleteMemory.all().filter(x => x.kind === 'reported' && x.group && isFinite(+x.score)).flatMap(x => (x.group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [x.group]).map(g => ({ group: g, score: +x.score, at: x.at }))); }catch(e){ return []; } }
   function derive(b, now){
     const tr0 = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), reps = reportsNow(), tr = reps.length ? C.applyReports(tr0, reps, now) : tr0;
-    const nextA = b.next ? C.assessWorkout(tr, b.next, exFn) : null;
+    const nextA = b.next ? withMarks(C.assessWorkout(tr, b.next, exFn), b.next.exercises) : null;
     const readiness = C.buildOverallReadiness(tr, b.sleep, b.nutr, nextA);
     const act = typeof active !== 'undefined' && active ? C.acuteFatigue({ active, ex: exFn, now, attMu: attMuFn }) : {};
     return { tr, next: b.next, nextA, sleep: b.sleep, nutr: b.nutr, readiness, acute: act, now, weeks: b.weeks, exf: b.exf };
@@ -524,7 +553,7 @@ const RecoveryPlus = (() => {
   // Coaches 2.0 step 2: a coach-built workout checked against the forecast before its card shows (read-only; the same assessWorkout as the
   // next planned workout). exIds: library ids; at: when (ms). → { assessment, limiting, suggestionCodes, perExercise } | null
   function whatIf(exIds, at){ const ids = (exIds || []).filter(id => exFn(id)); if(!ids.length) return null; const r = compute();
-    return C.assessWorkout(r.tr, { at: +at || Date.now(), exercises: ids }, exFn); }
+    return withMarks(C.assessWorkout(r.tr, { at: +at || Date.now(), exercises: ids }, exFn), ids); }
   // the legacy map shape every older caller understands: { group: { h, st: 'ok' | 'mid' | 'low' | 'unk', col, p, heads } }
   function legacyMap(){ const r = compute(), out = {};
     C.GROUPS10.forEach(gr => { const v = r.tr.groups[gr]; const st = C.legacySt(v.state), h = v.hours || 0;
