@@ -67,6 +67,8 @@ function answer(prompt){
   const page = await ctx.newPage();
   page.on('pageerror', e => errs.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
+  // the clock is a Monday morning, the same every run: Monday's weekly check-in card is in the chat (it once made the restart check fail only on Mondays)
+  await page.clock.install({ time: new Date('2026-12-07T10:00:00') });
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
   await page.evaluate(() => { settings.geminiKey = 'test-key'; settings.model = 'gemini-flash-latest'; Store.save('settings', settings);
     targets = { gym: { k: 2800, p: 180, c: 320, f: 80 }, rest: { k: 2400, p: 170, c: 250, f: 75 } }; Store.save('targets', targets); });
@@ -183,9 +185,13 @@ function answer(prompt){
 
   // 7. app restart: the chat and today's lists come back; an added list can still be undone
   const beforeReload = await page.evaluate(() => (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .cmsg').length));
+  const ciBefore = await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard')].map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 60)));
   await page.reload({ waitUntil: 'load' }); await page.evaluate(() => Coach.open('chef')); await page.waitForTimeout(400);
   const back = await page.evaluate(() => ({ msgs: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .cmsg').length), cards: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .lqcard').length), undo: document.querySelectorAll('#coachList [data-cundo]').length }));
   if (back.msgs < beforeReload - 2 || !back.cards) fail(`restart: chat not restored (${back.msgs}/${beforeReload} messages, ${back.cards} cards)`); else ok(`restart: ${back.msgs} messages and ${back.cards} cards back (${back.undo} with Undo)`);
+  { const ciAfter = await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard')].map(e => ({ t: e.innerText.replace(/\s+/g, ' ').slice(0, 60), btns: e.querySelectorAll('button:not([disabled])').length })));
+    if (!ciBefore.length || ciAfter.length !== ciBefore.length || ciAfter[0].t !== ciBefore[0] || ciAfter[0].btns < 2) fail(`restart: the check-in card did not come back (${ciBefore.length} before, ${JSON.stringify(ciAfter)} after)`);
+    else ok(`restart: Monday's check-in card is back with its buttons ("${ciAfter[0].t.slice(0, 40)}…")`); }
   r = await send('how much protein today?'); if (r.calls || !/170 g/.test(r.text)) fail(`"how much protein today?" → "${r.text}"`); else ok(`after restart: "${r.text}"`);
 
   // the window shows the last 15 messages; "Show Earlier Messages" brings the rest in above; nothing is deleted

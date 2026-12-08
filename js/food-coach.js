@@ -11,6 +11,7 @@
 //   FoodCoach.check(item)            → { item, doubt }   one food's values made consistent (no second AI call); unknown stays null
 //   FoodCoach.context()              → one short text: what is logged (marked incomplete), targets, rules + the Athlete OS context (AI.knows)
 //   FoodCoach.chatLoad() / chatSave(list)   the Food Coach chat on this phone (Store 'coachChat', never synced, kept 7 days, last 200 messages)
+//   FoodCoach.ciKeep(ci, done) / ciLoad(entry)   a check-in card in that chat, as data (kept across a restart)
 //   FoodCoach.track(path, ms, calls) / stats()   end-to-end answer times by path ('local' | 'memory' | 'ai' | 'offline'), p50 / p95
 
 const FoodCoach = (() => {
@@ -308,6 +309,13 @@ const FoodCoach = (() => {
   function chatLoad(){ const c = Store.load('coachChat', null); if(!c || !Array.isArray(c.msgs) || Date.now() - (c.at || 0) > CHAT_MS) return null; return c; }
   function chatSave(msgs, extra){ const c = Store.load('coachChat', null) || {};
     return Store.save('coachChat', { ...c, ...(extra || {}), at: Date.now(), msgs: (msgs || []).slice(-CHAT_MAX) }); }
+  // a check-in card (coach.js checkin(): Monday's "New week" and the rest) kept with the chat: it is shown once a day, so a restart must not lose it.
+  // Saved as data only ({ key, text, ask, chart, done }); coach.js rebuilds the card and its buttons. Damaged entries are dropped.
+  const CI_CHART = ['kcal', 'protein', 'recovery', 'sets', 'strength', 'weight'], str = (v, n) => typeof v === 'string' && v ? v.slice(0, n) : null;
+  function ciLoad(x){ const c = x && x.ci; if(!c || typeof c !== 'object') return null; const key = str(c.key, 120), text = str(c.text, 600), ask = str(c.ask, 600); if(!key || !text || !ask) return null;
+    const ch = c.chart && CI_CHART.includes(c.chart.kind) ? { kind: c.chart.kind, ...(c.chart.days > 0 && c.chart.days <= 90 ? { days: Math.round(c.chart.days) } : {}) } : null;
+    return { key, text, ask, chart: ch, done: str(c.done, 80) || '' }; }
+  const ciKeep = (ci, done) => { const d = ciLoad({ ci: { ...(ci || {}), done } }); return d ? { who: 'bot', ci: d } : null; };
   const chatClear = () => { const c = Store.load('coachChat', null); Store.save('coachChat', c && c.lat ? { lat: c.lat, at: 0, msgs: [] } : null); };
 
   // ---- 7. how fast answers are (this phone only; times and the path, never the text) ----
@@ -320,5 +328,5 @@ const FoodCoach = (() => {
     const row = a => ({ n: a.ms.length, p50: pct(a.ms, 50), p95: pct(a.ms, 95), callsPerAnswer: a.ms.length ? Math.round(a.calls / a.ms.length * 100) / 100 : 0 });
     return { all: row({ ms: l.map(x => x[1]), calls: l.reduce((a, x) => a + x[2], 0) }), ...Object.fromEntries(Object.entries(by).map(([k, v]) => [k, row(v)])) }; }
 
-  return { parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
+  return { ciKeep, ciLoad, parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
 })();

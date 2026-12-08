@@ -322,11 +322,13 @@ Return ONLY JSON: {"reply": string}`, img);
     if(typeof AthleteCheckins === 'undefined' || !cfg(id).send) return; const c = chat(id), coach = kindOf(id) === 'gym' ? 'gym' : 'food';
     if(c.busy || c.msgs.some(m => m.ci)) return;
     const ci = AthleteCheckins.next(coach); if(!ci) return; AthleteCheckins.shown(coach);
-    const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart) : null;
-    c.msgs.push({ who: 'bot', ci: true, cards: [{ cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', actions: [
-      { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
-      { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] });
+    c.msgs.push(ciMsg(ci)); keepMsgs(id);   // saved with the chat at once: it is shown once a day, a restart must not lose it
   }
+  // the check-in message: m.ci keeps its data ({ key, text, ask, chart }) so a chat's persist can save it and rebuild it after a restart (done = its answer)
+  function ciMsg(ci, done){ const g = ci.chart && typeof CoachCharts !== 'undefined' ? CoachCharts.render(ci.chart) : null;
+    return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null }, cards: [{ cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', ...(done ? { done } : {}), actions: [
+      { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] }; }
 
   // ---- Retry: the failed answer and its question go, and the question is sent again ----
   function retry(mk){ const c = cur && CH[cur]; if(!c || c.busy || c.kwBusy) return; const e = c.msgs.find(x => x.err && x.mk === mk); if(!e || !e.rt) return;
@@ -598,5 +600,5 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(text) c.msgs.push({ who: 'bot', text: String(text) });
     if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })) });
     if(cur === id) draw(); keepMsgs(id); }
-  return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, isOpen: () => !!cur };
+  return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, isOpen: () => !!cur };
 })();
