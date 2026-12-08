@@ -1128,16 +1128,40 @@ function tierList(exId, noLive){ const out = [];
     if(e1s.length || vol > 0) out.push({ ago: Math.max(0, -daysUntil(s.date)), e1s, vol }); };
   sessions.forEach(add); if(active && !noLive) add(active); return out; }
 const ROMAN = ['III', 'II', 'I'];   // level 3 … 1 inside a tier; n % 3 = 0 → III
-const tierName = n => `${t('tier_' + TIERS[Math.floor(n / 3)])} ${ROMAN[n % 3]}`;
+const tierName = n => n >= 15 ? t('tier_titan') : `${t('tier_' + TIERS[Math.floor(n / 3)])} ${ROMAN[n % 3]}`;   // Titan has no III / II / I
 // 0.7.10.2: rank plates (img/rank, 15 ranks × large/small). n = 0…14 (Bronze III … Diamond I). An <img>, not inline SVG, so each file's
 // own animation runs and its ids never clash when the same plate is on screen many times. `small` under 36 px (no texture), `large` from 36 px.
-const rankSrc = (tier, n, size) => `img/rank/${(size || 26) < 36 ? 'small' : 'large'}/${TIERS.includes(tier) ? tier : TIERS[Math.floor(n / 3)] || 'bronze'}-${ROMAN[((n % 3) + 3) % 3]}.svg`;
+const rankSrc = (tier, n, size) => `img/rank/${(size || 26) < 36 ? 'small' : 'large'}/${tier === 'titan' || n >= 15 ? 'titan' : `${TIERS.includes(tier) ? tier : TIERS[Math.floor(n / 3)] || 'bronze'}-${ROMAN[((n % 3) + 3) % 3]}`}.svg`;
 function rankIcon(tier, n, size){ const h = size || 26;
   return `<img class="rankic" src="${rankSrc(tier, n, h)}" width="${h}" height="${h}" alt="${esc(tierName(n))}" decoding="async" draggable="false">`; }
 // the badge top right on the exercise card (just left of the gear); tap → the rank name and the gap to the next level
 const tierBadge = tf => `<button type="button" class="tierbadge tr-${tf.tier}" data-tierinfo aria-label="${esc(tf.label)}">${rankIcon(tf.tier, tf.n, 52)}</button>`;
 // Athlete Rank v0.4: an exercise that does not compete keeps the slot: a muted empty plate with a small red X; tap / Enter → "Ranking not available"
 const rankNaBadge = code => `<button type="button" class="tierbadge rankna" data-rankna="${esc(code)}" aria-haspopup="dialog" aria-label="${esc(t('rankNaT'))}">${rankIcon('bronze', 0, 52)}<span class="rnax" aria-hidden="true">${svgIcon('x', 14, 3)}</span></button>`;
+// rank recalibration (7 Dec 2026): ranked last season, not done yet this season → last season's plate in grey + a re-rank arrow; tap → why
+const rerankBadge = tf => `<button type="button" class="tierbadge rerank tr-${tf.lastTier}" data-rerank="${tf.last}" aria-haspopup="dialog" aria-label="${esc(t('rerankT'))}">${rankIcon(tf.lastTier, tf.last, 52)}<span class="rrk" aria-hidden="true">${svgIcon('again', 12, 2.8)}</span></button>`;
+function showRerank(btn){ hideTip(); const n = +btn.dataset.rerank, p = document.createElement('div');
+  p.className = 'tippop rankna-pop'; p.id = 'tipPop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-labelledby', 'rerankH'); p.tabIndex = -1; p.style.zIndex = zTop + 50;
+  p.innerHTML = `<b id="rerankH">${esc(t('rerankT'))}</b><p>${esc(t('rerankMsg', { rank: tierName(n) }))}</p>`;
+  document.body.appendChild(p); const r = btn.getBoundingClientRect(), w = p.offsetWidth;
+  p.style.left = Math.max(16, Math.min(innerWidth - w - 16, r.left)) + 'px'; p.style.top = (r.bottom + 8) + 'px'; p.focus({ preventScroll: true });
+  const esc_ = e => { if(e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); hideTip(); btn.focus(); };
+  document.addEventListener('keydown', esc_, true); new MutationObserver((m, o) => { if(!p.isConnected){ document.removeEventListener('keydown', esc_, true); o.disconnect(); } }).observe(document.body, { childList: true }); }
+// "Plates + Bar Weight" (owner, 7 Dec 2026): once per phone, the first time kg is typed on a barbell-type exercise (barbell, EZ bar, trap bar,
+// landmine, Smith). Ranks read the typed kg as the total, bar included. A pop-up with an exclamation mark in the card's top row, between the rank
+// plate and the gear. Goes away by itself or on a tap; no buttons. Flag: ui.barTip (this phone only).
+const barType = exId => { const ex = exById(exId); return !!ex && (ex.e === 'barbell' || /smith|landmine/.test(exId)); };
+function barTipOnce(inp, exId){ if(ui.barTip || !barType(exId) || !String(inp.value).trim()) return; ui.barTip = 1; saveUI();
+  hideTip(); const p = document.createElement('div'); p.className = 'tippop bartip'; p.id = 'tipPop'; p.setAttribute('role', 'status'); p.style.zIndex = zTop + 50;
+  p.innerHTML = `${svgIcon('alert', 18, 2.4)}<span>${esc(t('barTip'))}</span>`;
+  document.body.appendChild(p); const card = inp.closest('.exc'), row = card && card.querySelector('.extop'), w = p.offsetWidth, h = p.offsetHeight;
+  const lo = row && row.querySelector('.extier'), hi = row && row.querySelector('.exgear'), rr = (row || inp).getBoundingClientRect();
+  const a = lo && lo.offsetWidth ? lo.getBoundingClientRect().right : rr.left, b = hi ? hi.getBoundingClientRect().left : rr.right;
+  p.style.left = Math.max(16, Math.min(innerWidth - w - 16, (a + b) / 2 - w / 2)) + 'px'; p.style.top = Math.max(16, row ? rr.top + rr.height / 2 - h / 2 : rr.top - h - 8) + 'px';
+  // the kg box is outlined in the tag's colour while it shows (owner, 7 Dec 2026); the outline goes with the tag, however it closes
+  const box = inp.closest('.gymsbox') || inp.closest('.fld') || inp; box.classList.add('barhl');
+  new MutationObserver((m, o) => { if(!p.isConnected){ box.classList.remove('barhl'); o.disconnect(); } }).observe(document.body, { childList: true });
+  const gone = () => { if(p.isConnected) p.remove(); }; p.addEventListener('click', gone); setTimeout(gone, 4000); }
 const RANK_NA_TXT = { machine_cable: 'rankNaMachine', other_equipment: 'rankNaOther', insufficient_benchmark: 'rankNaData', protocol: 'rankNaProtocol', assisted: 'rankNaAssist' };
 function showRankNa(btn){ hideTip(); const code = btn.dataset.rankna, p = document.createElement('div');
   p.className = 'tippop rankna-pop'; p.id = 'tipPop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-labelledby', 'rankNaH'); p.tabIndex = -1; p.style.zIndex = zTop + 50;
@@ -1352,7 +1376,7 @@ function cardHtml(x, i){
   const inj = PV || card ? null : injFor(x.exId);   // a muscle the coach marked: always warned (safety), in the mark's colour
   // 0.7.10: the top row of the card: on the left the rank badge, then the sore-muscle warning (each only if switched on); the gear stays top right. The title gets the full width below
   // exercise card redesign (owner notes C, H6, H7): rank plate top left, gear top right, the Attempt trophy and the sore warning centred between them; the title sits right under that row and scrolls when long
-  const rk = tf && tf.label && gOn('rank'), na = !rk && tf && tf.na && gOn('rank');
+  const rk = tf && tf.label && gOn('rank'), na = !rk && tf && tf.na && gOn('rank'), rr = !rk && !na && tf && tf.rerank && gOn('rank');
   const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : PV ? `<button type="button" class="sorewarn${gOff('warnSore')}" data-gxk="warnSore" aria-label="${esc(t('lpSore'))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
   const attB = PV || atAvail(x) ? `<button type="button" class="attbtn${x.attempt ? ' on' : ''}${gOff('lbAtt')}" data-gxk="lbAtt" data-attempt aria-pressed="${!!x.attempt}" aria-label="${esc(t('atBtn'))}">${ICO_TROPHY}</button>` : '';
   const pvRank = `<button type="button" class="tierbadge tr-diamond${gOff('rank')}" data-gxk="rank" aria-label="${esc(t('lpRank'))}">${rankIcon('diamond', 14, 52)}</button>`;
@@ -1360,7 +1384,7 @@ function cardHtml(x, i){
   const hasAt = !PV && !card && gOn('attach') && attCan(x.exId);
   const liveIcons = hasMp || hasAt ? `<span class="exicons">${hasMp ? `<button type="button" class="exico${gearOf.pos && gearOf.pos.length ? ' set' : ''}" data-mpopen aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button>` : ''}${hasAt ? `<button type="button" class="exico${x.att ? ' set' : ''}" data-attopen aria-label="${esc(t('lpAttach'))}${x.att ? ': ' + esc(attName(x.att)) : ''}">${svgIcon('attach', 20, 2)}</button>` : ''}</span>` : '';
   const icons = !PV ? liveIcons : `<span class="exicons"><button type="button" class="exico${gOff('machine')}" data-gxk="machine" aria-label="${esc(t('lpMach'))}">${svgIcon('machpos', 20, 2)}</button><button type="button" class="exico${gOff('attach')}" data-gxk="attach" aria-label="${esc(t('lpAttach'))}">${svgIcon('attach', 20, 2)}</button></span>`;
-  const head = `<div class="extop${PV || rk || na ? ' has' : ''}"><span class="extier" data-tier>${PV ? pvRank : rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : ''}</span>${icons}<button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead"><div class="topmid">${attB}${soreB}</div><span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
+  const head = `<div class="extop${PV || rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${PV ? pvRank : rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${icons}<button type="button" class="exgear" data-exset aria-label="${t('exSettings')}">${svgIcon('settings', 20, 2)}</button></div><div class="exhead"><div class="topmid">${attB}${soreB}</div><span class="exnrow"><b class="exname${atOn(x) ? ' gold' : ''}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
       ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small>
       <div class="expills">${uniPill}${gShow('formPill', x.exId) ? `<button class="pill2${gOff('formPill')}" data-gxk="formPill" data-demo>${ICO_EYE}${t('formPill')}</button>` : ''}${card || !gShow('swapPill', x.exId) ? '' : `<button class="pill2${gOff('swapPill')}" data-gxk="swapPill" data-swap>${ICO_SWAP}${t('swapPill')}</button>`}</div></div></div>`;
   // 0.6.9: a suggestion line only on an exercise you're doing for the first time ("last time / try" is gone; the grey hints in the boxes stay)

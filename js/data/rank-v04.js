@@ -84,3 +84,26 @@ const RANK04 = {
   prOnly: { kb_swing: 'protocol', kb_two_hand_swing: 'protocol', kb_snatch: 'protocol', kb_clean: 'protocol', farmer: 'protocol', suitcase_carry: 'protocol', kb_carry: 'protocol',
     landmine_press: 'protocol', hk_landmine_press: 'protocol', meadows_row: 'protocol', bb_wrist_curl: 'protocol', wrist_curl: 'protocol', reverse_wrist: 'protocol' },
 };
+
+// ---------- Benchmarks 0.5.0: the recalibration the owner approved on 7 Dec 2026 (live from season 2027-H1, 1 Jan 2027 00:00 UTC) ----------
+// 1. Who you are compared with: REGULAR LIFTERS, taken as the stronger half of the GymStreak app users (a design choice: the app data also holds
+//    beginners and people who stopped after a few weeks). The owner's ladder in regular-lifter terms, turned into the source's percentile
+//    (app = 50 + regular / 2): Bronze = the beginners' half · Silver = regular lifters up to the top 25% · Gold = top 25-15% · Platinum = top
+//    15-7.5% · Diamond = top 7.5-1% · Titan = the top 1% (a new 16th level). `ladder` = where each level starts (0-100, the source's percentile).
+// 2. Every provisional row tightened: factors × 1.05, × 1.12 for the rows that were too easy (curls, raises, triceps, rows, Romanian deadlifts,
+//    dumbbell presses); body-weight reps and hold times × 1.1; Titan reps / seconds = Diamond I × 1.2. The four sourced anchors change only
+//    through the ladder. 3. Re-rank: an exercise ranked last season waits for a set this season; only this season's sets count.
+const RANK05 = (() => {
+  const D = JSON.parse(JSON.stringify(RANK04));
+  const TIGHT = ['bb_curl', 'ez_curl', 'ez_preacher', 'reverse_curl', 'drag_curl', 'db_curl', 'hammer_curl', 'incline_curl', 'concentration', 'spider_curl', 'zottman',
+    'lateral_db', 'seated_lateral', 'front_raise', 'reverse_fly', 'upright_row', 'skullcrusher', 'db_skullcrusher', 'ez_overhead', 'db_overhead', 'kickback', 'tate_press', 'jm_press',
+    'bb_row', 'pendlay_row', 'underhand_bb_row', 'tbar_row', 'seal_row', 'db_row', 'chest_supported_row', 'kroc_row', 'helms_row', 'kb_row',
+    'rdl', 'db_rdl', 'single_leg_rdl', 'good_morning', 'db_bench', 'incline_db', 'decline_db'];
+  Object.entries(D.load).forEach(([id, l]) => { if(l[4] !== 'sourced') l[1] = Math.round(l[1] * (TIGHT.includes(id) ? 1.12 : 1.05) * 1000) / 1000; });
+  const more = a => { const b = a.map(v => Math.ceil(v * 1.1)); return [...b, Math.ceil(b[14] * 1.2)]; };
+  [D.bw, D.holdBw].forEach(T => Object.values(T).forEach(t => { t.m = more(t.m); t.f = more(t.f); }));
+  return Object.assign(D, { version: '0.5.0', reviewed: '2026-12-07', from: '2027-H1', top: 15, rerank: true, tightened: TIGHT,
+    ladder: [0, 20, 35, 50, 62.5, 75, 87.5, 89.17, 90.83, 92.5, 93.75, 95, 96.25, 97.33, 98.42, 99.5] });
+})();
+// the versions in order; the one in force is the last whose `from` season has started (a version never changes inside a season)
+const RANK_VERSIONS = [RANK04, RANK05];

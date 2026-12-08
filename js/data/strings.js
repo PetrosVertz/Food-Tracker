@@ -692,7 +692,7 @@ Object.assign(S, {
 
 // ---------- 0.7.7 gym-tiers: Bronze 3 … Diamond 1 per exercise ----------
 Object.assign(S, {
-  tier_bronze: ['Bronze', 'Χάλκινο'], tier_silver: ['Silver', 'Ασημένιο'], tier_gold: ['Gold', 'Χρυσό'], tier_platinum: ['Platinum', 'Πλατινένιο'], tier_diamond: ['Diamond', 'Διαμαντένιο'],
+  tier_bronze: ['Bronze', 'Χάλκινο'], tier_silver: ['Silver', 'Ασημένιο'], tier_gold: ['Gold', 'Χρυσό'], tier_platinum: ['Platinum', 'Πλατινένιο'], tier_diamond: ['Diamond', 'Διαμαντένιο'], tier_titan: ['Titan', 'Τιτάνας'],
   tierGap: ['{kg} kg to {tier} (estimated 1RM)', 'Ακόμα {kg} kg για {tier} (εκτιμώμενο 1RM)'], tierTop: ['Top level reached', 'Ανώτατο επίπεδο'], tierGapKg: ['+{kg} kg', '+{kg} kg'],
   tierNeedBody: ['Add Body Weight and Sex for Tiers', 'Πρόσθεσε Βάρος και Φύλο για Επίπεδα'],
 });
@@ -1164,6 +1164,9 @@ Object.assign(S, {   // Settings › AI › What You Told the Coaches: edit a no
 
 Object.assign(S, {   // Athlete Rank v0.4 (gym.js rankNaBadge / showRankNa / rankNextTxt)
   rankNaT: ['Ranking not available', 'Η κατάταξη δεν είναι διαθέσιμη'],
+  rerankT: ['Re-Rank This Season', 'Νέα Κατάταξη Αυτή τη Σεζόν'],
+  rerankMsg: ['Last season: {rank}. Log a set to earn your rank for the new season.', 'Προηγούμενη σεζόν: {rank}. Κάνε ένα σετ για να κερδίσεις την κατάταξή σου στη νέα σεζόν.'],
+  barTip: ['Plates + Bar Weight', 'Δίσκοι + Βάρος Μπάρας'],
   rankNaMachine: ['This exercise can still be tracked for workouts, personal records, and progress, but competitive ranking is unavailable because machine and cable resistance varies between equipment and gyms.',
     'Αυτή η άσκηση καταγράφεται κανονικά στις προπονήσεις, στα ρεκόρ και στην πρόοδό σου, αλλά δεν έχει κατάταξη, γιατί η αντίσταση στα μηχανήματα και στις τροχαλίες διαφέρει από μηχάνημα σε μηχάνημα και από γυμναστήριο σε γυμναστήριο.'],
   rankNaOther: ['This exercise can still be tracked for workouts, personal records, and progress, but competitive ranking is unavailable because this equipment’s resistance can’t be compared fairly between people.',

@@ -436,6 +436,26 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   F.chatSave([{ who: 'bot', text: 'Hi', first: true }, { who: 'me', text: 'eggs' }]); check(F.chatLoad().msgs.length === 2, 'food coach chat: an older chat without check-ins loads unchanged');
 }
 
+// 10. Rank recalibration (season 2027-H1): profile.rankSeason crosses into a re-rank season. Nothing is wiped: last season's ranks stay
+//     as badges, the protection floor is kept, an exercise not done yet this season waits ("Re-Rank This Season") instead of showing an
+//     old rank, and once it is done its rank is at most 2 levels under last season's. Same input → same output (restart, import).
+{
+  const RC = require(path.join(root, 'js/rank-v04.js'));
+  const old = { v: 1, sid: '2026-H2', bv: '0.4.0', vis: { incline_bench: 10, pullup: 4 }, floor: {}, badges: { '2026-H1': { bench: 7 } } };
+  const keep = JSON.stringify(old), jan = Date.UTC(2027, 0, 2);
+  const a = RC.seasonStep(old, jan, '0.5.0', { pullup: 1 }, 2, true);
+  check(JSON.stringify(old) === keep, 'rank season: the saved record is never changed in place');
+  check(a.sid === '2027-H1' && a.bv === '0.5.0' && a.badges['2026-H2'].incline_bench === 10 && a.badges['2026-H1'].bench === 7, 'rank season: last season kept as badges, older badges kept');
+  check(a.floor.incline_bench === 8 && a.floor.pullup === 2, 'rank season: protection floor = last season − 2');
+  check(!('incline_bench' in a.vis) && a.vis.pullup === 2, 'rank season (re-rank): not done this season → waits (no visible rank); done → its rank, never more than 2 under last season');
+  check(JSON.stringify(RC.pending(a)) === JSON.stringify({ incline_bench: 10 }), 'rank season (re-rank): the waiting exercises and their last-season rank');
+  const b = RC.seasonStep(a, jan + 864e5, '0.5.0', { pullup: 1, incline_bench: 5 }, 2, true);
+  check(b.vis.incline_bench === 8 && JSON.stringify(RC.pending(b)) === '{}', 'rank season (re-rank): a set this season ends the wait; the floor still holds');
+  check(JSON.stringify(RC.seasonStep(b, jan + 2 * 864e5, '0.5.0', { pullup: 1, incline_bench: 5 }, 2, true)) === JSON.stringify(b), 'rank season: running it again changes nothing');
+  const legacy = RC.seasonStep(old, jan, '0.5.0', { pullup: 1 }, 2);
+  check(legacy.vis.incline_bench === 8, 'rank season: without re-rank the old behaviour is unchanged (floor shows at once)');
+}
+
 setTimeout(() => {
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);

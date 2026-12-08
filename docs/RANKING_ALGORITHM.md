@@ -16,6 +16,34 @@ Ranks are a game for motivation. They do not represent real-world lifting abilit
 
 No estimated one-rep max is applied to what the user logged, no total workout volume, no number of sets, no comparison between exercises, nothing that depends on how many people use the app.
 
+## 0. What each rank means (owner decision, 7 Dec 2026; live from 1 January 2027, benchmarks 0.5.0)
+
+The live ranks (Athlete Rank, `js/rank-v04.js`) compare you with **regular lifters**. The open data (GymStreak) covers everyone who logged the lift in a
+gym app, beginners and people who stopped after a few weeks included, so "top 15% of app users" was a low bar. Regular lifters are taken as the
+stronger half of those app users. This is a design choice, not a measured group.
+
+| Rank | Share of regular lifters | Where it starts (percentile of all app users) |
+|---|---|---|
+| Bronze III / II / I | the beginners (the weaker half of app users) | 0 / 20 / 35 |
+| Silver III / II / I | regular lifters up to the top 25% | 50 / 62.5 / 75 |
+| Gold III / II / I | top 25% to top 15% | 87.5 / 89.17 / 90.83 |
+| Platinum III / II / I | top 15% to top 7.5% | 92.5 / 93.75 / 95 |
+| Diamond III / II / I | top 7.5% to top 1% | 96.25 / 97.33 / 98.42 |
+| **Titan** (one level, n = 15) | the top 1% | 99.5 |
+
+Also in 0.5.0 (`RANK05` in `js/data/rank-v04.js`):
+- Every provisional exercise is tightened: its share of the anchor × 1.05, or × 1.12 for the rows that were too easy (curls, raises, triceps work,
+  rows, Romanian deadlifts, dumbbell presses; the list is `RANK05.tightened`). Body-weight reps and hold times × 1.1, Titan = Diamond I × 1.2.
+  The four sourced anchors (bench, squat, deadlift, overhead press) change only through the ladder above.
+- **Re-rank**: only this season's sets count. An exercise ranked last season shows last season's plate in grey with a re-rank arrow
+  ("Re-Rank This Season") until a set is logged; that rank then stands, but never more than 2 levels under last season's (`season.protect`).
+  Last season's ranks stay as badges; nothing saved is wiped.
+- A version starts only at a season boundary (`RankV4Core.versionAt`): 0.4.0 stays live until 31 Dec 2026, 23:59 UTC.
+- Typed kg on barbell-type exercises is the total, bar included. A one-time tag, "Plates + Bar Weight", says so the first time kg is typed.
+
+Examples (70 kg man, sets of 8): incline 65 kg = Gold I, 68 = Platinum II, 74 = Diamond III, 94 = Titan; bench 73 / 77 / 83 / 105.
+Checks: `tools/rank-v04-test.js` section 13, `tools/rank-e2e.js` parts 4-5, `tools/store-test.js` case 10.
+
 ## 1. The exact scoring formula
 
 For one exercise and one person:
