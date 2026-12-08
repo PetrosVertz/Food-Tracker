@@ -216,12 +216,12 @@ async function aiTests() {
     return { clock, Date: FDate, setTimeout: st, clearTimeout: id => { live.delete(id); } };
   };
   const mk = script => {   // script: list of replies in order; a reply is { status, body } or { throw: 'AbortError' | 'net', cost: ms the try takes }
-    const calls = [], waits = [], ft = fakeTime();
+    const calls = [], waits = [], bodies = [], ft = fakeTime();
     const c = { console: { log() {}, warn() {} }, setTimeout: ft.setTimeout, clearTimeout: ft.clearTimeout, Promise, JSON, Date: ft.Date, Math, Object, Error, Array, Set, String, Number, AbortController,
       settings: { geminiKey: 'k', model: 'm1' }, DEFAULT_MODEL: 'm1', Store: { load: () => ({ at: Date.now(), tag: 'k', list: ['m1', 'm2', 'm3'] }), save() {} },
       t: (k, v) => k + (v && v.e ? ':' + v.e : '') };
     c.fetchT = async (url, opts, ms) => {
-      calls.push(decodeURIComponent(url.split('/models/')[1] || url)); waits.push(ms);
+      calls.push(decodeURIComponent(url.split('/models/')[1] || url)); waits.push(ms); bodies.push(opts && opts.body ? JSON.parse(opts.body) : null);
       const r = script.shift() || { status: 200, body: { candidates: [{ content: { parts: [{ text: '{"ok":1}' }] } }] } };
       if (r.cost) ft.clock.now += Math.min(r.cost, ms);   // a slow try uses up its time, at most its own time limit
       if (r.throw) { const e = new Error(r.throw); e.name = r.throw === 'AbortError' ? 'AbortError' : 'TypeError'; throw e; }
@@ -229,7 +229,7 @@ async function aiTests() {
     };
     vm.createContext(c);
     vm.runInContext(read('js/platform/ai-provider.js') + '\n;this.__P = { AIProvider, GeminiProvider, AnthropicProvider };', c); c.settings.aiKeys = {};
-    return { P: c.__P, calls, waits, c, clock: ft.clock };
+    return { P: c.__P, calls, waits, bodies, c, clock: ft.clock };
   };
   const good = (text, usage) => ({ status: 200, body: { candidates: [{ content: { parts: [{ text }] } }], ...(usage ? { usageMetadata: usage } : {}) } });
   const fails = async (f) => { try { await f(); return null; } catch (e) { return e; } };
@@ -317,6 +317,28 @@ async function aiTests() {
   r = mk([{ status: 200, body: { content: [{ type: 'text', text: '{"a":10}' }], usage: { input_tokens: 7, output_tokens: 2 } } }]);
   r.c.settings.provider = 'anthropic'; r.c.settings.aiKeys = { anthropic: 'k' }; res = await r.P.AIProvider.run(req);
   if (res.json.a !== 10 || res.usage.total !== 9 || res.usage.input !== 7) bad.push('Anthropic adapter: answer/usage not normalized');
+  // Athlete Profile H1 (built around Haiku): no temperature (Haiku 5.5 refuses it), thinking room on top of the answer's limit, the fixed part (cacheFrom)
+  // sent once as a cached system block with the changing part as the message, thinking blocks skipped, reused tokens counted, a refusal is an error
+  { const b = r.bodies[0] || {};
+    if ('temperature' in b || 'top_p' in b || 'top_k' in b) bad.push('Claude: no sampling settings may be sent (Haiku 5.5 answers 400)');
+    if (!(b.max_tokens > 1500)) bad.push('Claude: max_tokens must leave room for thinking');
+    if (b.system) bad.push('Claude: no system block when the request has no fixed part'); }
+  r = mk([{ status: 200, body: { content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: '{"a":12}' }], usage: { input_tokens: 40, output_tokens: 5, cache_read_input_tokens: 900, cache_creation_input_tokens: 0 } } }]);
+  r.c.settings.provider = 'anthropic'; r.c.settings.aiKeys = { anthropic: 'k' };
+  res = await r.P.AIProvider.run({ ...req, prompt: 'FACTS about them\nRULES that never change', cacheFrom: 'FACTS about them'.length, effort: 'low' });
+  { const b = r.bodies[0] || {}, sys = (b.system || [])[0] || {}, txt = ((b.messages || [])[0] || {}).content || [];
+    if (res.json.a !== 12) bad.push('Claude: the answer must be read from the text block, after a thinking block');
+    if (sys.text !== 'RULES that never change' || !sys.cache_control) bad.push('Claude: the fixed part must be a cached system block ' + JSON.stringify(b.system));
+    if (!/^FACTS about them/.test((txt[txt.length - 1] || {}).text || '') || /RULES/.test((txt[txt.length - 1] || {}).text || '')) bad.push('Claude: the message must hold only the changing part');
+    if (!b.output_config || b.output_config.effort !== 'low') bad.push('Claude: effort must be passed');
+    if (res.usage.input !== 940 || res.usage.cacheRead !== 900) bad.push('Claude: reused tokens must be counted ' + JSON.stringify(res.usage)); }
+  r = mk([{ status: 200, body: { content: [], stop_reason: 'refusal', stop_details: { category: 'general_harms' } } }]);
+  r.c.settings.provider = 'anthropic'; r.c.settings.aiKeys = { anthropic: 'k' }; e = await fails(() => r.P.AIProvider.run(req));
+  if (!e || !e.refused) bad.push('Claude: a refusal must be an error, never an empty answer');
+  // the provider in use when none was picked: Claude; an older install with only a Gemini key keeps Gemini
+  r = mk([]); if (r.P.AIProvider.active().id !== 'gemini') bad.push('a Gemini-only install must keep Gemini');
+  r.c.settings = {}; if (r.P.AIProvider.active().id !== 'anthropic') bad.push('a new install must start on Claude');
+  r.c.settings = { geminiKey: 'k', aiKeys: { anthropic: 'k2' } }; if (r.P.AIProvider.active().id !== 'anthropic') bad.push('a Claude key with no provider picked must use Claude');
   r = mk([{ status: 529, body: { error: { type: 'overloaded_error' } } }, { status: 401, body: { error: { message: 'invalid x-api-key' } } }]);
   r.c.settings.provider = 'anthropic'; r.c.settings.aiKeys = { anthropic: 'k' }; e = await fails(() => r.P.AIProvider.run({ ...req, tier: 'advanced' }));
   if (!e || e.kind !== 'auth' || !e.fatal) bad.push('Anthropic adapter: 529 must move on, 401 must stop as auth');

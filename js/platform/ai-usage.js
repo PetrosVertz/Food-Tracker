@@ -5,6 +5,7 @@
 //   tries                             actual network tries (a request that needed 3 models = 3 tries)
 //   ms, msMax                         time from ask to answer, summed (for the average) and the slowest
 //   tokIn, tokOut, tokTries           tokens, summed only over tries where the provider REPORTED them; tokTries says how many that was
+//   tokCache                          of tokIn, the tokens the provider reused from its cache at a lower price (Claude; Athlete Profile H1)
 //   bad                               tries whose answer could not be read (answer validation failed)
 //   mode / model / kind / task        how many requests per kind of job, model, failure kind, and the optional task label
 //   byTask                            per task label: { n, fail, ms, tokIn, tokOut, tokN, ctx } (Athlete OS: cost and speed per coach)
@@ -28,7 +29,7 @@ const AIUsage = (() => {
       (tr.tries || []).forEach(a => { if(a.usage){ b.tokN++; b.tokIn += a.usage.input || 0; b.tokOut += a.usage.output || 0; } });
       (tr.tries || []).forEach(a => {
         d.tries++; inc(d.model, a.model);
-        if(a.usage){ d.tokTries++; d.tokIn += a.usage.input || 0; d.tokOut += a.usage.output || 0; }
+        if(a.usage){ d.tokTries++; d.tokIn += a.usage.input || 0; d.tokOut += a.usage.output || 0; d.tokCache = (d.tokCache || 0) + (a.usage.cacheRead || 0); }
         if(a.valid === false) d.bad++;
         if(!a.ok && !tr.ok && a.kind && a.kind !== tr.kind) inc(d.kind, a.kind);   // earlier tries that failed another way
       });
@@ -39,9 +40,9 @@ const AIUsage = (() => {
 
   // totals over the last n days (1 = today)
   function sum(n){
-    const u = load(), out = { calls: 0, ok: 0, failed: 0, cancelled: 0, tries: 0, ms: 0, tokIn: 0, tokOut: 0, tokTries: 0, bad: 0, kind: {} };
+    const u = load(), out = { calls: 0, ok: 0, failed: 0, cancelled: 0, tries: 0, ms: 0, tokIn: 0, tokOut: 0, tokTries: 0, tokCache: 0, bad: 0, kind: {} };
     for(let i = 0; i < n; i++){ const k = dayKey(i), d = u.days[k]; if(!d) continue;
-      ['calls', 'ok', 'failed', 'cancelled', 'tries', 'ms', 'tokIn', 'tokOut', 'tokTries', 'bad'].forEach(f => { out[f] += d[f] || 0; });
+      ['calls', 'ok', 'failed', 'cancelled', 'tries', 'ms', 'tokIn', 'tokOut', 'tokTries', 'tokCache', 'bad'].forEach(f => { out[f] += d[f] || 0; });
       Object.entries(d.kind || {}).forEach(([a, b]) => { out.kind[a] = (out.kind[a] || 0) + b; }); }
     return out;
   }
@@ -70,7 +71,8 @@ const AIUsage = (() => {
     const partial = b.tokTries && b.tokTries < b.tries ? `<p class="hint">${esc(t('aiuTokNote', { a: b.tokTries, b: b.tries }))}</p>` : '';
     el.innerHTML = capRow(a.calls) + `<div class="aiu"><span></span><b>${esc(t('aiuToday'))}</b><b>${esc(t('aiu7'))}</b>`
       + rows.map((r, i) => `<span>${esc(r)}</span><span>${esc(ca[i])}</span><span>${esc(cb[i])}</span>`).join('') + '</div>'
-      + (kinds ? `<p class="hint">${esc(t('aiuFailBy'))}: ${kinds}</p>` : '') + partial;
+      + (kinds ? `<p class="hint">${esc(t('aiuFailBy'))}: ${kinds}</p>` : '') + partial
+      + (b.tokCache ? `<p class="hint">${esc(t('aiuCache', { a: nf(b.tokCache), b: nf(b.tokIn) }))}</p>` : '');
     capWire(el);
   }
   // ---- Coaches 2.0: a daily cap on AI requests (questions can be bigger now), with a warning near it; storage use of the chat archive ----

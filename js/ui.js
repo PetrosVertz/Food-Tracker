@@ -744,7 +744,10 @@ function finishSetup(){
     if(SUP.gym.has(d)){ if(!p.tpl || p.tpl === 'rest') p.tpl = 'gym'; p.time = p.time || SUP.time; } else if(p.tpl === 'gym') delete p.tpl;
     if(SUP.work && SUP.workDays.has(d)) p.work = { from: SUP.from, to: SUP.to }; else delete p.work;
     if(p.tpl || p.work) gymPlan[d] = p; else delete gymPlan[d]; });
-  saveG('plan'); if(SUP.key !== settings.geminiKey){ settings.geminiKey = SUP.key; Store.save('settings', settings); aiGate(); }
+  saveG('plan');
+  // Athlete Profile H1: a Claude key (sk-ant-…) pasted here goes to Claude's own slot and Claude is used; any other key is a Gemini key as before
+  if(/^sk-ant-/.test(SUP.key || '')){ if(((settings.aiKeys || {}).anthropic || '') !== SUP.key){ settings.aiKeys = { ...(settings.aiKeys || {}), anthropic: SUP.key }; settings.provider = 'anthropic'; Store.save('settings', settings); aiGate(); } }
+  else if(SUP.key !== settings.geminiKey){ settings.geminiKey = SUP.key; Store.save('settings', settings); aiGate(); }
   ui.gymFirst = SUP.use === 'gym'; applyTabOrder(); ui.setupDone = true; ui.lang = lang; saveUI(); saveProfile(); close('ovSetup'); renderAll();
 }
 

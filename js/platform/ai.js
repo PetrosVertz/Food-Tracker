@@ -11,7 +11,7 @@ const AI = (() => {
   async function call(prompt, imageB64, onTry, outer, opts){
     opts = opts || {};
     const res = await AIProvider.run({ prompt, images: [].concat(imageB64 || []), json: true, search: !!opts.search, tier: opts.best ? 'advanced' : 'default', task: opts.task, retries: opts.retries, model: opts.model, ctx: opts.ctx,
-      deadlineMs: opts.deadlineMs, timeoutMs: opts.timeoutMs, maxModels: opts.maxModels, dedupeKey: opts.dedupeKey, maxTokens: opts.maxTokens, prose: !!opts.prose },   // Food Coach 2.0: a chat sets its own time budget
+      deadlineMs: opts.deadlineMs, timeoutMs: opts.timeoutMs, maxModels: opts.maxModels, dedupeKey: opts.dedupeKey, maxTokens: opts.maxTokens, prose: !!opts.prose, cacheFrom: opts.cacheFrom, effort: opts.effort },   // Food Coach 2.0: a chat sets its own time budget
       { onTry, outer });
     return res.json;
   }
@@ -223,6 +223,7 @@ const AI = (() => {
     if(k === 'unsupported' && (err.nosearch || err.nophoto)) return err.message;   // already says what the picked provider can't do and where to change it
     if(err && err.nokey) return t('aiErrNoKey');
     if(k === 'cap') return t('aiErrCap');
+    if(err && err.refused) return t('aiErrRefused');
     if(err && err.nomodel) return t('aiErrModel');
     // a request the provider turned down (HTTP 4xx other than key / quota / model) is something to fix in Settings, so its short reason is shown
     if(k === 'other' && err.status >= 400 && err.status < 500 && (err.why || err.message)) return t('aiErrOther') + ' (' + String(err.why || err.message).slice(0, 90) + ')';
