@@ -142,12 +142,16 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || out[sl[j]] || s.w == null || s.r == null || s.w === '' || s.r === '') return;
       const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(k => { if(sxHas(s, k)) o[k] = +s[k]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id }); out[sl[j]] = o; }); }));
   return out; }
+// the reps hint from a suggestion: a range ('12-20') is never shown as its top (owner 8 Dec 2026: cable laterals always said 20) — after a weight
+// increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
+function sugReps(sug){ const r = String(sug.r); if(!/-/.test(r)) return r; const [lo, hi] = r.split('-').map(Number), last = sug.last && sug.last.top ? +sug.last.top.r : 0;
+  return String(sug.act === 'increase' || sug.act === 'lighten' || !last ? lo : Math.max(lo, Math.min(hi, last))); }
 // the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
 function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId);
   let prev = null;
   return x.sets.map((s, j) => { const m = mem[sl[j]];
     // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
-    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: String(sug.r).split('-').pop() } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
+    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: sugReps(sug) } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
     if(m && sug && sug.cb && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
     if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
     const xd = {}; if(s.type !== 'W' && m) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
@@ -688,7 +692,11 @@ const wantUni = id => { const v = uniPrefGet(id), ex = exById(id); if(v === unde
 // from when it was made (x.jt, new work = on); a workout already running from before this update has no snapshot and keeps the old default (off)
 function uniExplicit(id){ const o = gxOwn(id); if(o && o.uniBoth != null) return !!o.uniBoth; const v = gx().uniBoth; return v === undefined || v === null ? undefined : !!v; }
 const jointOn = x => !!x.uni && (uniExplicit(x.exId) !== undefined ? uniExplicit(x.exId) : x.jt === true);
-function makeUni(x, on){ Lat.makeUni(x, on, uid); if(on && x.jt === undefined) x.jt = true; }
+// owner 8 Dec 2026 (item 11): switching L | R after finished sets keeps a running rest timer UNDER the set it belongs to (with both sides: under the R row)
+function makeUni(x, on){ const xi = typeof active !== 'undefined' && active ? active.exercises.indexOf(x) : -1, rs = typeof REST !== 'undefined' && REST && REST.xi === xi && xi >= 0 ? x.sets[REST.si] : null;
+  const ids = rs ? [rs.id, rs.side ? (x.sets[Lat.mate(x, REST.si)] || {}).id : null].filter(Boolean) : null;
+  Lat.makeUni(x, on, uid); if(on && x.jt === undefined) x.jt = true;
+  if(ids){ const j = x.sets.findIndex(z => ids.includes(z.id)); if(j >= 0){ const m = x.sets[j].side ? Lat.mate(x, j) : -1; REST.si = Math.max(j, m); } } }
 // the load convention of a new exercise card (old cards have none and keep the meaning they always had)
 function cvInit(x){ if(!isCardio(x.exId)){ const c = Lat.defaultCv(x.exId, exById(x.exId)); if(c) x.cv = c; else delete x.cv; } else delete x.cv; return x; }
 
@@ -2519,7 +2527,7 @@ function gcMachineCard(m){
 // grey = keep steady (first-time estimate). General hints keep the accent dot. Opening the chat shows the tip once. Switch: Exercise Settings › Gym Coach Tips.
 // tip colour kinds as before (owner H6.4, H22): 'progress' / 'recover' / 'plain'; the kind comes from Gym Coach's progression (suggestFor) and RECOVERY+ (exSore)
 function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.done)) return null;
-  const sug = suggestFor(x.exId, x.reps), sr = exSore(x.exId), rr = sug && String(sug.r).split('-').pop();
+  const sug = suggestFor(x.exId, x.reps), sr = exSore(x.exId), rr = sug && sugReps(sug);
   if(sr) return { text: t('tipSore', { m: ML(sr.head) }), kind: 'recover' };
   if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
   if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };

@@ -1601,3 +1601,11 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #exsBody .exstog b{font-weight:600}
 #exsBody .exstog .tg{min-width:52px;padding:6px 10px;border-radius:999px;background:var(--t-line);color:var(--t-muted);font-weight:700;text-align:center}
 #exsBody .exstog.on .tg{background:var(--t-accent);color:var(--t-on)}
+/* Swap + Exercise Settings (owner 8 Dec 2026, items 3-4): the same window as Log Food: clear of the status bar, rounded, a gap at the bottom,
+   back arrow top left inside the window (it used to sit under the clock on an iPhone) */
+#ovSwap:not(.kb).overlay>.sheet.swapsheet{width:calc(100% - 24px)!important;margin:max(52px,calc(env(safe-area-inset-top) + 8px)) auto 0!important;height:min(760px,calc(100% - max(52px,calc(env(safe-area-inset-top) + 8px)) - 24px))!important;border-radius:28px!important}
+#ovSwap:not(.kb){align-items:flex-start!important}
+#ovSwap.overlay>.sheet.swapsheet>.sback{margin:10px 0 -6px 10px}
+#ovExSet{align-items:flex-start}
+#ovExSet .sheet.exsheet{width:calc(100% - 24px);margin:max(52px,calc(env(safe-area-inset-top) + 8px)) auto 0;height:min(760px,calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)) - 24px));max-height:none;border-radius:28px;border:1px solid var(--t-line)}
+#ovExSet .exstop{padding:10px 16px 8px}

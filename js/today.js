@@ -1422,6 +1422,7 @@ function logQNameAsk(m){
   if(m.state === 'logged') return;
   if(!m.meal && m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
   if(!m.meal && !m.items.some(it => it.st)){ toast(t('logQNothing')); return; }
+  if(!m.mname && !m.meal) m.mname = titleCase(logQAutoName(m.items.filter(it => it.st).map(it => it.st.info)));   // owner 8 Dec 2026: the AI's name is filled in, ready to edit
   m.naming = true; logQRedraw(m);
   setTimeout(() => { const i = document.querySelector(`#coachList [data-mid="${m.id}"] [data-qname]`); if(i){ try{ i.focus(); }catch(e){} } }, 30);
 }
@@ -1453,13 +1454,14 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   if(m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
   if(!logQCanAdd(m)){ toast(t(m.items.length ? 'logQPickRows' : 'logQNothing')); return; }   // never a silent skip
   const fx = m.fixOf; if(fx && fx.state === 'logged' && fx.undo) fx.undo();   // a correction replaces the list it corrects
+  const one = m.items.filter(it => it.st && lwCalc(it.st).g > 0).length === 1 && m.items.some(it => it.st && it.st.info.tmp);
   const day = m.day || curDay, added = [], rows = [];   // 0.8: "yesterday" in the message = yesterday
   // D6: a past day gets the usual time of the first food in the message that has one (one time for the whole message), else 13:00
   const tm = daysUntil(day) === 0 ? nowHM() : m.items.map(it => it.st && it.st.info && (it.st.info.meal || it.st.info.food)).filter(Boolean).map(x => usualTimeOf(x.id, null)).find(Boolean) || '13:00';
   m.items.forEach(it => { const st = it.st, r = lwCalc(st); if(!(r.g > 0)) return;
     let info = st.info;
     if(info.gen) info = fInfo_(saveGeneric(info.gen));
-    if(info.tmp) info = fInfo_(logQSaveTmp(info.tmp));   // an AI estimate / web value becomes a food in My Foods only now, when you add it
+    if(info.tmp) info = fInfo_(logQSaveTmp(keep && one ? { ...info.tmp, name: keep } : info.tmp));   // an AI estimate / web value becomes a food in My Foods only now, when you add it; Add & Save on ONE estimate saves it under your name
     if(info !== st.info){ st.info = info; st.ref = lwRef(info); }
     info = { ...info, per: lwPer(st) };
     logEntry(day, info, r.g, tm); const l = dayLog[day]; added.push(l[l.length - 1]); rows.push({ info, g: r.g });
@@ -1473,8 +1475,8 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   const mkey = !m.fixOf ? m.mk : fx && fx.mk;   // a correction: the first message now gives the corrected list next time
   if(mkey){ delete logPhr[mkey]; logPhr[mkey] = memo; }   // re-inserted, so the newest are last (logQTrim drops the oldest)
   logQTrim(); logQSavePhr(); logQFixSave();
-  const meal = keep ? logQSaveMeal(rows, keep) : null;
-  const k = Math.round(added.reduce((a, e) => a + e.kcal, 0)), msg = t('logQLogged', { n: added.length, k }) + (meal ? ' · ' + t('mealSaved', { n: meal.name }) : keep ? ' · ' + t('logQNoMeal') : '');
+  const meal = keep && !one ? logQSaveMeal(rows, keep) : null;   // one estimate: the food itself is the saved thing (no one-food meal)
+  const k = Math.round(added.reduce((a, e) => a + e.kcal, 0)), msg = t('logQLogged', { n: added.length, k }) + (meal ? ' · ' + t('mealSaved', { n: meal.name }) : keep && one ? ' · ' + t('mealSaved', { n: keep }) : keep ? ' · ' + t('logQNoMeal') : '');
   m.added = { day, ids: added.map(e => e.id), meal: meal ? meal.id : null };
   const undo = logQUndoOf(m, m.added);
   m.undo = undo; m.state = 'logged'; x.card.body = fcHtml(m); x.ch.update(x.card, { done: msg, undo }); planRollover(); renderAll();
