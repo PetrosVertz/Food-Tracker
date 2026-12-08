@@ -109,7 +109,7 @@ answer what was asked.
 ## Part D — background-first ideas the owner approved (messages 9–10), built after Part C
 - [x] **D1 · Use it, don't announce it.** Prompt rule for both coaches: never "according to your profile" / "I've noticed you…";
       advice simply fits. A coach-eval case checks it.
-- [ ] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
+- [x] **D2 · One question at a time, only when it matters.** When a profile fact is unknown and matters to the current answer, the
       coach may ask once inside the normal chat; at most one such question per day across both coaches.
 - [ ] **D3 · Personal words.** "My usual shake", "the big salad" → learned from what the user logged after saying it; used for logging.
 - [ ] **D4 · Sensitive things stay quiet.** Weight, injuries, cycle are never raised unprompted in casual chat and never appear in
@@ -342,6 +342,12 @@ answer what was asked.
   use what you know, never announce it — no "according to your profile / data / history", "based on your logs", "I've noticed
   you…", "I know you…", no lists of what the app knows; a personal fact only when it answers what was asked. coach-eval: the rule is
   in every coach prompt, and the real-key score (now out of 6) marks down a reply that announces the profile (English and Greek).
+- D2 done (2026-12-08). Both coaches may end a reply with ONE short question about the user when an unknown fact would really change
+  the answer (equipment, cooking, when they can train), after giving their best answer; never what is already known, never in casual
+  chat, never about weight or body unprompted. The answer says `"asks": "profile"` → `AthleteCheckins.markAsked()` writes the day to
+  `profile.checkins.q` (additive, inside the profile; store-test case). Once a question was asked today (either coach, or the age
+  card) the other coach is told to ask nothing more about the user and use sensible defaults; the age card waits for another day.
+  Tests: athlete-test +5, store-test +4.
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

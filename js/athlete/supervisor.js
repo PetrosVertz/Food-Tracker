@@ -94,9 +94,13 @@ const Supervisor = (() => {
   const TONE = '\nHow they sound: when a message sounds tired, stressed, low or like a rough day, drop the jokes, keep it short and warm, push less (no extra sets, no harder plan, no strict food talk; a lighter option is fine), and never point out that they sound tired. Then also add "mood": "low" to the JSON.';
   // Coaches 3.0 D1 (owner: everything in the background): use what you know, never announce it
   const QUIET = '\nUse what you know, never announce it: the advice simply fits them. Never say "according to your profile / data / history", "based on your logs", "I\'ve noticed you…" or "I know you…", never list what you know about them, and bring up a personal fact only when it answers what they asked.';
+  // Coaches 3.0 D2: one question about them, only when it matters, at most one a day across both coaches (profile.checkins.q)
+  function ASK(){ let done = false; try{ done = typeof AthleteCheckins !== 'undefined' && AthleteCheckins.asked(); }catch(e){}
+    return done ? '\nQuestions about them: one was already asked today, so ask nothing more about them (equipment, schedule, cooking, likes, habits) today; answer with sensible defaults.'
+      : '\nQuestions about them: when a fact about them that is not in the facts above would really change this answer (e.g. the equipment they have, whether they cook, when they can train), you may end your reply with ONE short question about it, after giving your best answer, and add "asks": "profile" to the JSON. Never ask what you already know, never ask in casual chat, and never ask about their weight or body unprompted.'; }
   function protocol(id, round){
     const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list() : '';
-    return `\n${LISTEN}${TONE}${QUIET}\n\nExtra optional JSON fields (add them to the same JSON object):
+    return `\n${LISTEN}${TONE}${QUIET}${ASK()}\n\nExtra optional JSON fields (add them to the same JSON object):
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "options": ["short answer", …] — when you ask them a question with clear choices, 2-4 tappable answers (a few words each); else omit.
 "reuse": true — only when your reply is general advice that would be the same for this person on any day (no numbers from their log, nothing about today or a running workout); else omit.
@@ -183,7 +187,9 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     // Coaches 3.0 C3: they sounded tired / stressed → a 1-day note (visible and deletable in What You Told the Coaches; never shown in the chat);
     // AthleteState.stress() reads it as a background signal next to the watch (B8)
     if(r.mood === 'low') try{ AthleteMemory.accept([{ kind: 'context', topic: 'all', key: 'mood:low', days: 1, text: typeof t === 'function' ? t('moodLow') : 'Sounded tired or stressed in a chat' }], cur.from || id, cur.ref); }catch(e){}
-    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options; delete r.mood;
+    // Coaches 3.0 D2: the coach asked a question about them → today's one question is used (both coaches)
+    if(r.asks === 'profile' || r.asks === true) try{ AthleteCheckins.markAsked(); }catch(e){}
+    delete r.remember; delete r.handoff; delete r.actions; delete r.chart; delete r.charts; delete r.options; delete r.mood; delete r.asks;
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }

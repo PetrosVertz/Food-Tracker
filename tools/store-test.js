@@ -518,6 +518,21 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!('no' in B.plan({ ...base, profile: { sex: 'm', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'm' } }).next.profile.checkins), 'check-ins turned down: an old backup without them imports unchanged');
 }
 
+// Coaches 3.0 D2: profile.checkins.q (the day a coach last asked a question about the user; one a day across both coaches) rides in
+// the profile record; old profiles have none, and a backup without it imports unchanged
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'f', checkins: { day: {}, off: {}, q: '2026-12-08' } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.checkins.q === '2026-12-08', 'question asked today: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'f' } }, { foods: [], profile: pf }).next.profile.checkins.q === '2026-12-08', 'question asked today: a backup fills a phone that has none');
+  check(!('q' in B.plan({ ...base, profile: { sex: 'f', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'f' } }).next.profile.checkins), 'question asked today: an old backup without it imports unchanged');
+  check(B.plan({ ...base, profile: { sex: 'f', checkins: { day: {}, off: {}, q: '2026-12-07' } } }, { foods: [], profile: pf }).next.profile.checkins.q === '2026-12-07', 'question asked today: the phone\'s own day wins over the file');
+}
+
 // Coaches 3.0 B2: profile.age (asked once by the Food Coach) rides in the profile; calcTargets uses it (no age → 25 as before)
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

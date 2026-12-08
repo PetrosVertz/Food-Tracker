@@ -759,6 +759,20 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     A.AthleteMemory.list().forEach(x => { x.at -= 864e5 * .9; }); check(!A.AthleteMemory.followUps('gym', Date.now() + 864e5 * .05).some(x => x.key === 'mood:low'), 'C3: never a follow-up topic ("you sounded tired yesterday")');
     check(A.AthleteState.stress(Date.now() + 2 * 864e5).status !== 'raised' || A.AthleteState.stress(Date.now() + 2 * 864e5).basis !== 'said', 'C3: gone after a day');
   }
+  // Coaches 3.0 D2: one question about them, only when it matters; at most one a day across both coaches (the age card counts)
+  {
+    const A = boot({ answers: [{ reply: 'Push-ups work well. Do you have dumbbells at home?', asks: 'profile' }, { reply: 'Squats at home.' }] }), SV = A.Supervisor;
+    SV.begin('gym', 'what can I do at home'); const r = await SV.ask('gym', 'prompt', null, { quiet: true }); SV.end();
+    check(/Questions about them: when a fact about them[^\n]*ONE short question[^\n]*"asks": "profile"/.test(A.calls[0].prompt), 'D2: a coach may ask one question about them when it matters');
+    check(r && !('asks' in r) && A.AthleteCheckins.asked() && A.c.profile.checkins.q === TODAY, 'D2: … and that uses today\'s one question (saved in the profile)');
+    SV.begin('chef', 'what should I cook'); await SV.ask('chef', 'prompt', null, { quiet: true }); SV.end();
+    check(/Questions about them: one was already asked today, so ask nothing more/.test(A.calls[1].prompt) && !/"asks": "profile"/.test(A.calls[1].prompt), 'D2: the other coach asks nothing more about them today');
+    const G = boot(); for(let i = 1; i <= 6; i++) G.c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Food', 2400, 150)]; G.c.profile = { sex: 'm', height: 180 };
+    const g = G.AthleteCheckins.next('food');
+    if(g && g.age) G.AthleteCheckins.shown('food', g); check(g && g.age && G.AthleteCheckins.asked(), 'D2: the age card is today\'s one question');
+    const H = boot(); for(let i = 1; i <= 6; i++) H.c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Food', 2400, 150)]; H.c.profile = { sex: 'm', height: 180, checkins: { day: {}, off: {}, q: TODAY } };
+    check(!(H.AthleteCheckins.next('food') || { key: '' }).key.startsWith('age'), 'D2: no age card on a day a coach already asked something in a chat');
+  }
   // Coaches 3.0 C4: "Why?" on a proposed card — the records the advice used, from the app's own data (+ the tools the coach looked up)
   {
     const A = boot({ answers: [{ need: [{ tool: 'diary', args: {} }, { tool: 'weightTrend', args: {} }] }, { reply: 'Try this.', actions: [{ id: 'setTargets', args: { rest: { k: 2300, p: 170, c: 240, f: 70 } }, why: 'a bit less on rest days' }] }] });
