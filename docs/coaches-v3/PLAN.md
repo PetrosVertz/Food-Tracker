@@ -66,7 +66,7 @@ or an error. The AI answer is also forced into a strict form; when the model wri
       activity question.
 - [x] **B3 · Did the advice work? + don't repeat rejected advice.** Follow what happened after an applied card (next sessions of
       that lift, next days' macros, weight trend) and feed it back; advice turned down ~3 times rests for a while.
-- [ ] **B4 · "What Your Coach Thinks Of You"** — placement (owner, message 9, replaces "in Progress"): it belongs in the Food Library
+- [x] **B4 · "What Your Coach Thinks Of You"** — placement (owner, message 9, replaces "in Progress"): it belongs in the Food Library
       tab, which will become the general "your database" tab (your foods, what the coaches think of you, …), and later takes the place
       of the Fridge tab when Fridge / Shopping are removed. For now: its own page in the Food Library hub's page carousel, built as a
       self-contained section so it can move later; a quiet page the user opens, never pushed. Do NOT remove Fridge / Shopping here.
@@ -210,6 +210,16 @@ answer what was asked.
   kind discarded 3 times in 45 days (no Apply since) rests 21 days — it is quietly not offered and the coaches are told until when; a
   check-in kind dismissed 3 times in 60 days rests 30 days (answering a check-in is not a refusal). Tests: athlete-test (+13),
   store-test (+3; they passed from the start because the profile is carried whole — kept as coverage).
+
+- B4 done (2026-12-08). A quiet page in the Food Library: pill "About You" (#knows), heading "What Your Coach Thinks Of You".
+  "How Well I Know You" meter (the basics, weigh-ins, complete food days, workouts, what you told the coaches, days of chats), then
+  one line per conclusion from the records, grouped Food / Body / Training: real maintenance, how often protein is reached, the
+  weight trend pace, training days a week (vs the plan), usual training days, usual start time, the biggest session day. Each line
+  has Not Right (Undo in the toast): hidden for 60 days and the coaches stop using it (they are told; a maintenance marked Not Right
+  also stops the target-change check-in). Self-contained (`js/athlete/thinks.js`, its own view and clicks) so it can move to the
+  future "your database" tab. Fridge / Shopping untouched. Recovery speed and best rep ranges come with B5. Also: the carousel-e2e
+  pill order was already out of date on main (not in check.js); updated with the new pill. Tests: store-test (+3, the CoachThinks
+  one written first), athlete-test (+8), coach-charts-e2e (+3, real browser).
 
 ## Reminders
 - **Tab restructure (owner, message 9, later project, not part of this list):** Fridge and Shopping will be removed at some point; the

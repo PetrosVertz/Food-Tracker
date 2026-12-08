@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteContext, Persona, Supervisor };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteContext, Persona, Supervisor, CoachThinks };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -600,6 +600,25 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(tl && /9\d% of the new target|10\d% of the new target/.test(tl) && /\+0\.3 kg\/week/.test(tl) && /19 complete days/.test(tl), `B3: after a target change: how close they ate and what the weight trend did (${tl})`);
     check(wl && /done 2 times/.test(wl) && !out.some(x => /Legs B/.test(x)), `B3: a workout saved from a card: how often it was done; an undone one is left out (${wl})`);
     check(/Results of coach cards/.test(D.AthleteContext.build(D.Supervisor.spec('chef'), {}).text), 'B3: the results reach the coaches');
+  }
+  // Coaches 3.0 B4: What Your Coach Thinks Of You — conclusions from the records, Not Right hides one (and the coaches stop using it), the meter
+  {
+    const A = boot(), { c, CoachThinks: K } = A;
+    check(K.lines().length === 0 && K.meter().pct < 30, 'B4: a new user: no lines, the meter says "we just met"');
+    for(let i = 1; i <= 28; i++){ const d = addDays(TODAY, -i); if(i % 4) c.dayLog[d] = [entry('e' + i, 'Food', 2600, i % 2 ? 175 : 120)]; }
+    for(let i = 35; i >= 1; i -= 2) c.weights[addDays(TODAY, -i)] = 80 + (35 - i) / 7 * .3;
+    for(let i = 1; i <= 42; i++){ const d = addDays(TODAY, -i), wd = new Date(d + 'T12:00:00').getDay(); if(wd === 1 || wd === 3 || wd === 5) c.sessions.push(session('s' + i, d, { start: d + 'T18:05:00',
+      exercises: [{ exId: 'bench', sets: Array.from({ length: wd === 1 ? 12 : 6 }, () => ({ w: 80, r: 8, done: true })) }] })); }
+    c.gymPlan = { 1: { tpl: 'a' }, 3: { tpl: 'a' }, 5: { tpl: 'a' }, 6: { tpl: 'a' } }; c.profile.age = 30;
+    const L = K.lines(), key = k => L.find(x => x.key === k);
+    check(key('maint') && /thkMaint/.test(key('maint').text) && key('pace') && key('days') && key('when') && key('time') && key('hard') && key('protein'), `B4: lines from the records: ${L.map(x => x.key).join(', ')}`);
+    const m = K.meter(); check(m.pct >= 60 && m.pct <= 100, `B4: the meter grows with the records (${m.pct}%)`);
+    check(K.forget('maint') && c.profile.thinksOff.maint === TODAY && !K.lines().some(x => x.key === 'maint') && K.off().includes('maint'), 'B4: Not Right hides the line (saved in the profile)');
+    const ctx = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
+    check(!/Real maintenance/.test(ctx) && /not right[^.]*real maintenance estimate/.test(ctx), 'B4: the coaches stop using it and are told the user said it is not right');
+    check(!(A.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B4: no target change is offered from a maintenance the user said is wrong');
+    K.restore('maint'); check(K.lines().some(x => x.key === 'maint') && !c.profile.thinksOff, 'B4: Undo brings it back (nothing left in the profile)');
+    check(!K.forget('nonsense') && !K.forget('<img>'), 'B4: only known lines can be hidden');
   }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);

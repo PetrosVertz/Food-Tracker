@@ -1,0 +1,87 @@
+// Coaches 3.0 B4 · "What Your Coach Thinks Of You": a quiet page in the Food Library (pill "About You", #knows). The user opens it; it is
+// never pushed. Each line is a conclusion the app drew from the user's own records (nothing from the AI), with "Not Right" to forget it,
+// plus the "How Well I Know You" meter. Self-contained (its own view #knowsView, its own clicks) so it can move to the future "your
+// database" tab when Fridge / Shopping go (owner, message 9).
+// Food Track · Gym Buddy — plain browser script, after supervisor.js. Reads AthleteState (maintenance, trend weight, day status),
+// sessions, gymPlan, dayLog, targetFor, AthleteMemory, AthleteChats. Writes only profile.thinksOff (through saveProfile).
+// profile.thinksOff = { <line key>: 'YYYY-MM-DD' }: lines the user said are not right; hidden and kept from the coaches for 60 days, then
+// worked out again. Old profiles have none.
+
+const CoachThinks = (() => {
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein'];
+  const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
+  const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
+  const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
+  const P = () => (typeof profile !== 'undefined' && profile) ? profile : null;
+  const today = () => typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA');
+  const addD = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
+  const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions.filter(s => s && s.date) : [];
+  const loc = () => typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB';
+  const wdName = (wd, many) => { const d = new Date(2026, 10, 1 + ((wd - 0 + 7) % 7)); /* 1 Nov 2026 is a Sunday */ const n = d.toLocaleDateString(loc(), { weekday: 'long' }); return many && loc() === 'en-GB' ? n + 's' : n; };
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + T_('thkAnd') + ' ' + a[a.length - 1];
+
+  // the keys the user said are not right (last 60 days); damaged entries are ignored
+  function off(){ const m = (P() || {}).thinksOff; if(!m || typeof m !== 'object') return [];
+    const from = addD(today(), -OFF_DAYS); return Object.keys(m).filter(k => KEYS.includes(k) && typeof m[k] === 'string' && m[k] > from); }
+  function forget(k){ const p = P(); if(!p || !KEYS.includes(k)) return false; p.thinksOff = p.thinksOff && typeof p.thinksOff === 'object' ? p.thinksOff : {}; p.thinksOff[k] = today(); save(); return true; }
+  function restore(k){ const p = P(); if(!p || !p.thinksOff) return; delete p.thinksOff[k]; if(!Object.keys(p.thinksOff).length) delete p.thinksOff; save(); }
+  const save = () => { try{ if(typeof saveProfile === 'function') saveProfile(); }catch(e){} };
+
+  // ---- the lines: { key, group: 'food' | 'body' | 'gym', text, sub } — only what the records support; missing data = no line ----
+  function lines(){ const out = [], St = typeof AthleteState !== 'undefined' ? AthleteState : null;
+    let mt = null; try{ mt = St && St.maintenance ? St.maintenance() : null; }catch(e){}
+    if(mt) out.push({ key: 'maint', group: 'food', text: T_('thkMaint', { m: F(mt.kcal) }), sub: T_('thkMaintSub', { n: mt.days }) });
+    if(typeof dayLog !== 'undefined' && typeof targetFor === 'function' && St && St.counts){ let n = 0, hit = 0;
+      for(let i = 1; i <= 14; i++){ const d = addD(today(), -i); if(!St.counts(d)) continue; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !tg.p) continue; n++;
+        if((dayLog[d] || []).reduce((a, e) => a + (+e.p || 0), 0) >= tg.p * .9) hit++; }
+      if(n >= 5) out.push({ key: 'protein', group: 'food', text: T_('thkProtein', { a: hit, b: n }), sub: T_('thkProteinSub') }); }
+    let tw = null; try{ tw = St && St.trendWeight && typeof weights !== 'undefined' ? St.trendWeight(weights) : null; }catch(e){}
+    if(tw && tw.kgPerWeek != null && tw.weeks >= 2){ const r = Math.round(Math.abs(tw.kgPerWeek) * 10) / 10;
+      out.push({ key: 'pace', group: 'body', text: r < .1 ? T_('thkSteady') : T_(tw.kgPerWeek > 0 ? 'thkUp' : 'thkDown', { x: F(r) }), sub: T_('thkPaceSub', { kg: F(tw.kg) }) }); }
+    const ss = S().filter(s => s.date >= addD(today(), -56) && s.date < today()), first = ss.map(s => s.date).sort()[0];
+    if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY / 7) || 1)), days = new Set(ss.map(s => s.date)).size;
+      const plan = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0;
+      out.push({ key: 'days', group: 'gym', text: T_('thkDays', { n: F(Math.round(days / wks * 10) / 10) }), sub: plan ? T_('thkDaysPlan', { p: plan }) : T_('thkDaysSub', { w: wks }) });
+      const by = [0, 0, 0, 0, 0, 0, 0]; [...new Set(ss.map(s => s.date))].forEach(d => { by[new Date(d + 'T12:00:00').getDay()]++; });
+      const usual = [1, 2, 3, 4, 5, 6, 0].filter(wd => by[wd] >= Math.max(2, wks * .5));
+      if(usual.length && usual.length <= 5) out.push({ key: 'when', group: 'gym', text: T_('thkWhen', { d: list(usual.map(wd => wdName(wd, true))) }), sub: T_('thkWhenSub') });
+      const hrs = ss.map(s => { const x = new Date(s.start || ''); return isNaN(x) ? null : x.getHours() + x.getMinutes() / 60; }).filter(v => v != null).sort((a, b) => a - b);
+      if(hrs.length >= 4){ const m = hrs[Math.floor(hrs.length / 2)], near = hrs.filter(h => Math.abs(h - m) <= 1.5).length; if(near >= hrs.length * .6){ const hh = Math.round(m * 2) / 2;
+        out.push({ key: 'time', group: 'gym', text: T_('thkTime', { t: String(Math.floor(hh)).padStart(2, '0') + ':' + (hh % 1 ? '30' : '00') }), sub: T_('thkTimeSub') }); } }
+      const main = st => st && st.done && (typeof isMainSet !== 'function' || isMainSet(st)), per = {}; ss.forEach(s => { const wd = new Date(s.date + 'T12:00:00').getDay(), n = (s.exercises || []).reduce((a, x) => a + (x.sets || []).filter(main).length, 0); (per[wd] = per[wd] || []).push(n); });
+      const avg = Object.entries(per).filter(([, v]) => v.length >= 2).map(([wd, v]) => [+wd, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1]);
+      if(avg.length >= 2 && avg[0][1] >= avg[1][1] * 1.2) out.push({ key: 'hard', group: 'gym', text: T_('thkHard', { d: wdName(avg[0][0], true) }), sub: T_('thkHardSub', { n: Math.round(avg[0][1]) }) }); }
+    const o = off(); return out.filter(x => !o.includes(x.key)); }
+
+  // ---- how well the app knows you, 0-100: the basics, weigh-ins, complete food days, workouts, what you told the coaches, chats ----
+  function meter(){ const p = P() || {}, St = typeof AthleteState !== 'undefined' ? AthleteState : null; let s = 0;
+    s += (p.sex ? 4 : 0) + (+p.height > 0 ? 4 : 0) + (+p.age > 0 ? 4 : 0) + (typeof targets !== 'undefined' && targets && targets.goal ? 3 : 0);   // 15
+    const w = typeof weights !== 'undefined' && weights ? Object.keys(weights).filter(d => d >= addD(today(), -28) && +weights[d] > 30).length : 0; s += Math.min(15, w * 15 / 6);   // 15: 6 weigh-ins in 4 weeks
+    let cd = 0; if(St && St.counts) for(let i = 1; i <= 28; i++) if(St.counts(addD(today(), -i))) cd++; s += Math.min(25, cd * 25 / 18);   // 25: 18 complete days in 4 weeks
+    s += Math.min(25, S().filter(x => x.date >= addD(today(), -56)).length * 25 / 12);   // 25: 12 workouts in 8 weeks
+    let mem = 0; try{ mem = typeof AthleteMemory !== 'undefined' ? AthleteMemory.list().length : 0; }catch(e){} s += Math.min(10, mem * 10 / 4);   // 10: 4 things told
+    let ch = 0; try{ ch = typeof AthleteChats !== 'undefined' && AthleteChats.days ? ['chef', 'gym'].reduce((a, c) => a + ((AthleteChats.days(c) || []).length), 0) : 0; }catch(e){} s += Math.min(10, ch * 10 / 6);   // 10: 6 days of chats
+    const pct = Math.round(Math.max(0, Math.min(100, s)));
+    return { pct, word: T_(pct < 30 ? 'thkM1' : pct < 60 ? 'thkM2' : pct < 85 ? 'thkM3' : 'thkM4') }; }
+
+  // ---- the page ----
+  const ICON = { food: 'bowl', body: 'scale', gym: 'gym' };
+  function render(){ const el = typeof document !== 'undefined' && document.getElementById && document.getElementById('knowsView'); if(!el) return;
+    const ls = lines(), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
+    const grp = g => { const l = ls.filter(x => x.group === g); return l.length ? `<h3 class="sect">${E(T_('thkG_' + g))}</h3><ul class="thklist">${l.map(x => `<li><span class="thkic" aria-hidden="true">${ic(g)}</span><div><b>${E(x.text)}</b><small>${E(x.sub)}</small></div>`
+      + `<button type="button" class="thkoff" data-thkoff="${E(x.key)}">${E(T_('thkForget'))}</button></li>`).join('')}</ul>` : ''; };
+    el.innerHTML = `<h2 class="thkh">${E(T_('thkTitle'))}</h2><div class="card thkmeter"><svg viewBox="0 0 72 72" role="img" aria-label="${E(T_('thkMeterA', { n: m.pct }))}"><circle cx="36" cy="36" r="${R}" fill="none" stroke="var(--t-line)" stroke-width="7"/>`
+      + `<circle cx="36" cy="36" r="${R}" fill="none" stroke="var(--t-accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * m.pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`
+      + `<text x="36" y="41" text-anchor="middle">${m.pct}%</text></svg><div><h2>${E(T_('thkMeterT'))}</h2><p>${E(m.word)}</p></div></div>`
+      + `<p class="hint thkintro">${E(T_('thkIntro'))}</p>`
+      + (ls.length ? ['food', 'body', 'gym'].map(grp).join('') : `<p class="hint thkempty">${E(T_('thkNone'))}</p>`)
+      + (off().length ? `<p class="hint thkoffn">${E(T_('thkOffN', { n: off().length }))}</p>` : ''); }
+  function wire(){ const el = typeof document !== 'undefined' && document.getElementById && document.getElementById('knowsView'); if(!el || el.dataset.w) return; el.dataset.w = '1';
+    el.addEventListener('click', e => { const b = e.target.closest('[data-thkoff]'); if(!b) return; const k = b.dataset.thkoff; if(typeof Phone !== 'undefined') Phone.haptic();
+      if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
+  if(typeof document !== 'undefined') wire();
+  // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
+  const NAMES = { maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein' };
+  const aiOff = () => { const o = off(); return o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : ''; };
+  return { lines, meter, render, wire, off, forget, restore, aiOff, keys: () => KEYS.slice() };
+})();

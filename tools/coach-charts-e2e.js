@@ -141,6 +141,15 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   ok(ag && /How old are you/.test(ag), 'B2: the Food Coach asks for the age once, with a number box');
   await page.fill('#coachList .cicard .ciage', '34'); await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => b.textContent === 'Save').click()); await sleep(300);
   ok(await page.evaluate(() => profile.age === 34 && /Saved: 34/.test($('coachList').textContent) && JSON.parse(localStorage.getItem('ft.profile.v1') || '{}').age === 34), 'B2: Save keeps the age in the profile');
+  // Coaches 3.0 B4: What Your Coach Thinks Of You — its own Food Library page (#knows): the meter, lines from the records, Not Right hides one (Undo)
+  await page.evaluate(() => { Coach.minimize(); close('ovCoach'); location.hash = '#knows'; }); await sleep(700);
+  const kn = await page.evaluate(() => { const v = $('knowsView'); return { shown: !v.classList.contains('hide'), title: $('pgFoods').querySelector('header h1').textContent, h2: (v.querySelector('.thkh') || {}).textContent || '', meter: !!v.querySelector('.thkmeter svg'),
+    keys: [...v.querySelectorAll('[data-thkoff]')].map(b => b.dataset.thkoff), pill: !!document.querySelector('#fTabs .pcrow>button[data-car="knows"]'), fab: $('fab').classList.contains('hide') }; });
+  ok(kn.shown && kn.title === 'About You' && /What Your Coach Thinks Of You/.test(kn.h2) && kn.meter && kn.keys.includes('maint') && kn.pill && kn.fab, `B4: the About You page: title, meter, lines from the records (${kn.keys.join(', ')}), no floating button`);
+  await page.evaluate(() => document.querySelector('#knowsView [data-thkoff="maint"]').click()); await sleep(300);
+  ok(await page.evaluate(() => !document.querySelector('#knowsView [data-thkoff="maint"]') && profile.thinksOff && profile.thinksOff.maint && /won't use that/.test(document.body.textContent)), 'B4: Not Right hides the line and says the coaches will not use it');
+  await page.evaluate(() => { const b = [...document.querySelectorAll('#toast button, .toast button')].find(x => /Undo/i.test(x.textContent)); if(b) b.click(); }); await sleep(300);
+  ok(await page.evaluate(() => !!document.querySelector('#knowsView [data-thkoff="maint"]') && !(profile.thinksOff && profile.thinksOff.maint)), 'B4: Undo brings it back');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed');

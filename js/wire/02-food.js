@@ -33,12 +33,13 @@ $('fHub').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === 
 document.addEventListener('pointerdown', e => { if(FH_BUB.k && !e.target.closest('#fhFoods .fring')) fhBubble(null); }, true);
 const FOOD_CAR = pillCarousel($('fTabs'), {
   items: [{ key: 'foods', label: () => t('tabStore') }, { key: 'mymeals', label: () => t('tabMyMeals') }, { key: 'meals', label: () => t('tabMeals') }, { key: 'supps', label: () => t('tabSupps') },
+    { key: 'knows', label: () => t('tabKnows') },   // Coaches 3.0 B4: What Your Coach Thinks Of You (a quiet page, never pushed)
     { key: 'fridge', label: () => t('tFridge'), off: () => !kitchenOn() }, { key: 'groc', label: () => t('tGroc'), off: () => !kitchenOn() }],   // Petros: Inventory + Groceries
   onPick: key => { if(location.hash.slice(1) === key) return; navKeepScroll = false; history.replaceState(null, '', '#' + key); route(); },
-  page: { area: $('pgFoods'), views: () => ['storeView', 'myMealsView', 'mealsView', 'foodSupps', 'fridgeView', 'pgGroc'].map($).filter(el => !el.classList.contains('hide')),
+  page: { area: $('pgFoods'), views: () => ['storeView', 'myMealsView', 'mealsView', 'foodSupps', 'knowsView', 'fridgeView', 'pgGroc'].map($).filter(el => !el.classList.contains('hide')),
     // Petros: the section a swipe brings in is shown while the finger moves (ui.js swipePages)
-    viewsFor: key => ({ foods: ['storeView'], mymeals: ['myMealsView'], meals: ['mealsView'], supps: ['foodSupps'], fridge: ['fridgeView'], groc: ['pgGroc'] }[key] || []).map($),
-    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); } }
+    viewsFor: key => ({ foods: ['storeView'], mymeals: ['myMealsView'], meals: ['mealsView'], supps: ['foodSupps'], knows: ['knowsView'], fridge: ['fridgeView'], groc: ['pgGroc'] }[key] || []).map($),
+    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows' && typeof CoachThinks !== 'undefined') CoachThinks.render(); } }
 });
 
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it

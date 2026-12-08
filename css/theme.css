@@ -2095,3 +2095,15 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 /* Coaches 3.0 B2: the age box in its check-in card */
 .ciagel{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0 0;font-size:var(--fs-body);color:var(--t-text)}
 .ciagel .ciage{width:96px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-sel);color:var(--t-text);font:inherit;font-variant-numeric:tabular-nums}
+/* Coaches 3.0 B4: What Your Coach Thinks Of You (#knowsView, js/athlete/thinks.js) — a quiet page: the meter, then one line per conclusion */
+.thkmeter{display:flex;align-items:center;gap:var(--s4);margin-top:12px}
+.thkmeter svg{flex:0 0 72px;width:72px;height:72px} .thkmeter text{font-size:15px;font-weight:var(--w-bold);fill:var(--t-text)}
+.thkmeter h2{margin:0;font-size:var(--fs-body);font-weight:var(--w-bold)} .thkmeter p{margin:2px 0 0;color:var(--t-muted);font-size:var(--fs-label)}
+.thkintro{margin:var(--s3) 2px}
+.thklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}
+.thklist li{display:flex;align-items:center;gap:var(--s3);padding:12px 14px;border-radius:18px;background:var(--t-card,var(--t-sel))}
+.thklist .thkic{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--t-sel);color:var(--t-accent-ink,var(--t-accent))}
+.thklist li>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} .thklist b{font-weight:var(--w-med);font-size:var(--fs-body);color:var(--t-text)} .thklist small{color:var(--t-muted);font-size:var(--fs-label)}
+.thkoff{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--t-line);background:none;color:var(--t-muted);font:inherit;font-size:var(--fs-label);font-weight:var(--w-med)}
+.thkoff:active{background:var(--t-sel)}
+.thkh{margin:12px 2px 0;font-size:var(--fs-sub,20px);font-weight:var(--w-bold);color:var(--t-text)}

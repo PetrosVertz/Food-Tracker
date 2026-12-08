@@ -32,6 +32,7 @@ const AthleteCheckins = (() => {
     { key: 'targets', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || !OFF.hasOwnProperty(tg.goal) || !tg.gym || !tg.rest || typeof AthleteState === 'undefined' || !AthleteState.maintenance) return null;
       // the last real change: the targets' own history (targetsStamp keeps the day before each change; a weigh-in re-saves targets, so the save time does not tell)
       const last = [...(Array.isArray(tg.hist) ? tg.hist.map(x => x && x.before) : []), tg.goalAt].filter(d => typeof d === 'string').sort().pop(); if(last && last > back(14)) return null;
+      if(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) return null;   // B4: the user said the maintenance is not right
       const mt = AthleteState.maintenance(); if(!mt) return null;
       const gd = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length || 3 : 3;
       const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal] - avg) / 50) * 50; if(Math.abs(sh) < 150) return null; sh = Math.max(-400, Math.min(400, sh));
