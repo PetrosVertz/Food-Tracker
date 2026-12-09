@@ -195,7 +195,7 @@ function answer(prompt){
     if(r.cards !== c0 || !r.text) fail(`just talking: ${r.cards - c0} new card(s), text "${r.text}"`); else ok(`just talking: no card, answer "${r.text.slice(0, 60)}…"`); }
   AI.mode = 'ok';
   AI.mode = 'slow'; await page.evaluate(() => AIProvider.coolReset()); r = await send('slow model test food');
-  if (r.ms > 20000) fail(`slow provider: answer took ${r.ms} ms (budget 16 s)`); else ok(`slow / busy provider: offline answer after ${r.ms} ms (16 s budget, not minutes)`);
+  if (r.ms > 30000) fail(`slow provider: answer took ${r.ms} ms (budget 25 s)`); else ok(`slow / busy provider: offline answer after ${r.ms} ms (25 s budget, not minutes)`);
   AI.mode = 'ok';
 
   // 7. app restart: the chat and today's lists come back; an added list can still be undone

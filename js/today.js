@@ -1142,7 +1142,7 @@ function logQTrim(){
 
 // Food Coach 2.0: one answer = at most ONE AI call (plus, for branded foods only, one web lookup in the background), inside one time budget.
 // Everything that can be answered on the phone is: thanks, totals, small corrections, a message you added before, foods you have.
-const LOGQ_AI = { deadlineMs: 12000, timeoutMs: 9000, maxModels: 3 };   // after that: the offline answer, never minutes of dots
+const LOGQ_AI = { deadlineMs: 25000, timeoutMs: 20000, maxModels: 2 };   // after that: the offline answer, never minutes of dots. Owner 9 Dec 2026: was 12 s / 9 s, but answers take about 8 s on a phone, so slower ones were cut off and the offline guess made fake food cards
 let logQCalls = 0;
 // Coaches 3.0 A2: does the message itself name the foods a remembered message had? (so "yes" / "same" / "that one" never reuse one)
 const logQOwnWords = (txt, mem) => { const s = ' ' + norm(txt) + ' '; return mem.some(p => { const w = norm(p.text || p.name || ''); return w.length > 2 && s.includes(w); }); };
