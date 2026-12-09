@@ -2217,3 +2217,14 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
 .cmsg.bot .ctext ul{list-style:none;padding-left:0} .cmsg.bot .ctext ul>li{position:relative;padding-left:1.1em} .cmsg.bot .ctext ul>li::before{content:'';position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:99px;background:var(--t-accent)}
+/* More coach charts (owner, 9 Dec 2026): a day calendar, a ready-by list, an injury timeline and a goal line */
+.ccv .tg{stroke:var(--kw-pos);stroke-width:1.5;stroke-dasharray:5 4}
+.cccal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 2px} .cccal>i{display:block;aspect-ratio:1;border-radius:6px}
+.cccal>i.on{outline:2px solid var(--t-text);outline-offset:1px}
+.ccfc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-label)}
+.ccfc li{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;align-items:center;gap:10px} .ccfc .cctr{height:8px} .ccfc .cctr>i:last-child{background:var(--kw-rec)}
+.ccfc b{font-weight:var(--w-med);white-space:nowrap}
+.cctl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--t-line);display:flex;flex-direction:column;gap:12px}
+.cctl li{position:relative;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-label)} .cctl li>i{position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%}
+.cctl small{color:var(--t-muted);font-size:12px}
+.chartcard .ccbar.b-warn>i{background:var(--kw-warn)} .chartcard .ccbar.b-rec>i{background:var(--kw-rec)}

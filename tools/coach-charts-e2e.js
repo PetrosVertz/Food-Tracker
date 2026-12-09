@@ -46,6 +46,23 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
       const p = d.querySelector('.ccsay'); return { t: p && p.textContent, tags: p ? p.children.length : -1, none: CoachCharts.render({ kind: 'strength', exercise: 'squat', say: 'Nice work there' }) === null, plain: !/ccsay/.test(CoachCharts.render({ kind: 'protein', days: 7 }).html) }; });
     ok(sy.t === 'You are short today: one big protein dinner fixes it.' && sy.tags === 0 && sy.none && sy.plain, `coach headline on a chart: plain words, no markup, no chart without data (${JSON.stringify(sy)})`); }
   ok(kinds.strength === null && await page.evaluate(() => CoachCharts.render({ kind: 'nonsense' }) === null), 'no data or an unknown kind → no chart (never invented)');
+  // owner, 9 Dec 2026: 13 more charts (food, recovery, strength, progress, injury), each drawn only from the app's own records
+  { const nk = await page.evaluate(() => { const N = ['fibre', 'proteinmeals', 'consistency', 'electrolytes', 'readiness', 'forecast', 'prs', 'volume', 'lifts', 'weightgoal', 'workouts', 'injuries', 'injuryhistory'];
+      const none = N.filter(k => CoachCharts.render({ kind: k }) !== null && !['consistency', 'volume', 'workouts', 'lifts', 'readiness', 'forecast', 'injuryhistory', 'proteinmeals', 'fibre'].includes(k));
+      const tk = todayKey(); dayLog[tk].push({ id: 'z1', time: '08:10', kind: 'meal', name: 'Oats', amt: 80, unit: 'g', kcal: 300, p: 12, c: 50, f: 6, fib: 8, na: 400, k: 900 });
+      dayLog[tk].push({ id: 'z2', time: '19:30', kind: 'meal', name: 'Fish', amt: 200, unit: 'g', kcal: 350, p: 40, c: 0, f: 12, fib: 2, na: 2100, k: 800 });
+      profile.goalWeight = { kg: 85, at: Date.now() }; sessions[2].prs = [{ kind: 'w', exId: 'bench', w: 85, r: 8 }];
+      injFlags.push({ group: 'chest', level: 'red', days: 14, at: Date.now() - 3 * 864e5, ses: 's2' }); const old = new Date(Date.now() - 20 * 864e5);
+      sessions.push({ id: 'old', date: old.toLocaleDateString('en-CA'), start: old.toISOString(), mins: 50, exercises: [{ exId: 'bench', sets: [{ type: 'N', w: '75', r: '8', done: true }] }] });
+      const out = {}; N.forEach(k => { const g = CoachCharts.render({ kind: k, days: 7 }); out[k] = g ? g.html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) : null; });
+      const cal = CoachCharts.render({ kind: 'consistency' }); out.cells = cal ? (cal.html.match(/<i class="t-/g) || []).length - 3 : 0;
+      const el = CoachCharts.render({ kind: 'electrolytes' }); out.over = el ? /b-warn/.test(el.html) : null; out.noHours = !/\bhours?\b|\d+\s*h\b/.test(String(out.forecast || ''));
+      dayLog[tk].splice(-2); delete profile.goalWeight; delete sessions[2].prs; injFlags.pop(); sessions.pop();
+      return { out, none }; });
+    const o = nk.out, drawn = Object.keys(o).filter(k => !['cells', 'over', 'noHours'].includes(k) && o[k]);
+    ok(nk.none.length === 0, `new charts with no data for them stay away (${JSON.stringify(nk.none)})`);
+    ok(drawn.length >= 11 && !o.readiness && /of 34 g today/.test(o.fibre) && /of 3 meals reached 32 g/.test(o.proteinmeals) && o.cells === 28 && o.over === true && /85 kg × 8/.test(o.prs || '')
+      && /Goal 85 kg/.test(o.weightgoal || '') && /Chest/.test(o.injuries || '') && /sets this week/.test(o.volume || '') && o.noHours, `13 more charts draw from the records (${drawn.length} drew: ${JSON.stringify(o).slice(0, 700)} … ${JSON.stringify({ cells: o.cells, over: o.over, noHours: o.noHours, wg: o.weightgoal, inj: o.injuries, ih: o.injuryhistory, wo: o.workouts })})`); }
   await page.evaluate(() => { Coach.open('chef'); const ta = $('coachIn'); ta.value = 'how is my protein this week?'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(200);
   const card = await page.evaluate(() => { const c = document.querySelector('#coachList .ccard.chartcard'); return c ? { title: c.querySelector('.cchead b').textContent, svg: !!c.querySelector('svg'), txt: c.textContent } : null; });

@@ -47,13 +47,13 @@ const CoachCharts = (() => {
   // a smooth line with a soft glow under it; the last point has a halo, an optional best point an open ring
   function area(pts, label, o){
     o = o || {}; if(pts.length < 2) return '';
-    const VW = 320, H = o.h || 150, L = 4, R = o.r == null ? 34 : o.r, T = 12, B = o.noX ? 8 : 24, vs = pts.map(p => p.v); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; } const pad = (hi - lo) * .14; lo -= pad; hi += pad;
+    const VW = 320, H = o.h || 150, L = 4, R = o.r == null ? 34 : o.r, T = 12, B = o.noX ? 8 : 24, vs = pts.map(p => p.v).concat(o.target != null ? [o.target] : []); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; } const pad = (hi - lo) * .14; lo -= pad; hi += pad;
     const x = i => L + (VW - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), P = pts.map((p, i) => [x(i), y(p.v)]), id = uq();
     let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`; for(let i = 1; i < P.length; i++){ const [x0, y0] = P[i - 1], [x1, y1] = P[i], m = (x1 - x0) / 2; d += ` C${(x0 + m).toFixed(1)},${y0.toFixed(1)} ${(x1 - m).toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
     const last = P[P.length - 1], ticks = R > 20 ? [hi - pad, lo + pad].map(v => `<line class="gl" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="xl" x="${VW - R + 6}" y="${(y(v) + 4).toFixed(1)}">${E(F(Math.round(v * 10) / 10))}</text>`).join('') : '';
     const best = o.best != null && P[o.best] && o.best !== P.length - 1 ? `<circle class="ring" cx="${P[o.best][0].toFixed(1)}" cy="${P[o.best][1].toFixed(1)}" r="4"/>` : '';
     const xl = o.noX ? '' : [0, pts.length - 1].map(i => `<text class="xl" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}">${E(pts[i].lbl)}</text>`).join('');
-    return `<svg class="ccv" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>${ticks}`
+    return `<svg class="ccv" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>${ticks}${o.target != null ? `<line class="tg" x1="${L}" x2="${VW - R}" y1="${y(o.target).toFixed(1)}" y2="${y(o.target).toFixed(1)}"/>` : ''}`
       + `<path d="${d} L${last[0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#${id})"/><path class="ln" d="${d}"/>${best}<circle class="halo" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="9"/><circle class="dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5"/>${xl}</svg>`;
   }
   // two series on one time axis (dates); each line carries its own name at its end, so there is no legend to match up
@@ -240,16 +240,86 @@ history(a){ const x = a && a.exercise ? exOf(a.exercise) : null; if(!x || typeof
     // steps: the coach's own words as numbered steps (form cues, a meal plan day); only words, never numbers from the records
 steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => String(s || '').trim()).filter(Boolean).slice(0, 8); if(st.length < 2) return null;
       return { title: String(a.title || '').trim().slice(0, 60) || T_('chSteps'), html: `<ol class="ccsteps">${st.map((s, i) => `<li><b aria-hidden="true">${i + 1}</b><span>${E(s.slice(0, 160))}</span></li>`).join('')}</ol>` }; },
+    // ---- owner, 9 Dec 2026: more charts from Athlete OS, RECOVERY+ and the Athlete Profile. Same rule: every number is read from the app ----
+    // food: fibre per day against the fibre target
+    fibre(a){ return typeof fibTarget === 'function' ? dayBars(a, 'fib', tg => fibTarget(tg), T_('chFibre'), ' g') : null; },
+    // food: today's protein by meal (time of day), each against about 0.4 g per kg body weight per meal
+    proteinmeals(){ if(typeof dayLog === 'undefined') return null; const l = dayLog[back(0)] || []; if(!l.length) return null;
+      const SL = [[0, 11, 'chMBreak'], [11, 15, 'chMLunch'], [15, 18, 'chMSnack'], [18, 22, 'chMDinner'], [22, 24, 'chMLate']], hr = e => { const m = String(e.time || '').match(/^(\d{1,2})/); return m ? +m[1] : 12; };
+      const bw = typeof targets !== 'undefined' && targets && +targets.bw > 30 ? +targets.bw : 0, per = bw ? Math.round(bw * .4) : 30;
+      const items = SL.map(([a2, b2, k]) => ({ lbl: T_(k), v: l.filter(e => hr(e) >= a2 && hr(e) < b2).reduce((s, e) => s + (+e.p || 0), 0), target: per })).filter(x => x.v > 0);
+      if(!items.length) return null; const hit = items.filter(x => x.v >= per * .9).length;
+      return { title: T_('chProtMeals'), html: hdr(String(hit), T_('chMealsHit', { n: items.length, g: per }), chip(T_('chPerMeal', { g: per }), 'mute')) + cols(items, T_('chProtMeals')) + legend([['t-acc', T_('chEaten')], ['t-trk', T_('chPerMealT')]]) }; },
+    // food: the last 28 days as a calendar: protein target reached, logged but short, nothing logged
+    consistency(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null; const ds = []; for(let i = 27; i >= 0; i--) ds.push(back(i));
+      const st = d => { const l = dayLog[d] || []; if(!l.length) return 'none'; let tg = null; try{ tg = targetFor(d); }catch(e){} const p = l.reduce((s, e) => s + (+e.p || 0), 0); return tg && tg.p && p >= tg.p * .9 ? 'hit' : 'low'; };
+      const S = ds.map(st); if(S.filter(x => x !== 'none').length < 3) return null; const hit = S.filter(x => x === 'hit').length, TONE = { hit: 't-pos', low: 't-acc', none: 't-trk' };
+      return { title: T_('chConsist'), html: hdr(String(hit), T_('chConsistU'), chip(T_('chLoggedN', { n: S.filter(x => x !== 'none').length }), 'mute'))
+        + `<div class="cccal" role="img" aria-label="${E(T_('chConsist'))}">${ds.map((d, i) => `<i class="${TONE[S[i]]}${i === 27 ? ' on' : ''}" title="${E(short(d))}"></i>`).join('')}</div>`
+        + legend([['t-pos', T_('chHit')], ['t-acc', T_('chShort')], ['t-trk', T_('chNoLog')]]) }; },
+    // food: sodium (keep under the guideline) and potassium (aim for it) today
+    electrolytes(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') return null; const x = dayTotals(todayKey()); if(!x || !(x.na > 0 || x.k > 0)) return null;
+      return { title: T_('chElectro'), html: `<ul class="ccgoal">${prow(T_('chSodium'), x.na || 0, 2300, ' mg', x.na > 2300 ? 't-warn' : 't-pos', x.na > 2300 ? T_('chOverLimit') : T_('chUnderLimit'))}${prow(T_('chPotassium'), x.k || 0, 3400, ' mg', 't-p', x.k >= 3400 ? T_('chAimMet') : T_('chToGo', { n: F(Math.round(3400 - x.k)) + ' mg' }))}</ul><p class="hint">${E(T_('chElectroHint'))}</p>` }; },
+    // recovery: the last 21 days RECOVERY+ recorded, one square per day (ready, caution, rest)
+    readiness(){ if(typeof AthleteRecHist === 'undefined') return null; const L = AthleteRecHist.list(21); if(L.length < 3) return null; const by = {}; L.forEach(r => { by[r.day] = r; });
+      const ds = []; for(let i = 20; i >= 0; i--) ds.push(back(i)); const K2 = o => o === 'ready' || o === 'proceed' ? 'ok' : o === 'caution' ? 'mid' : o === 'rest' ? 'bad' : 'unk', TONE = { ok: 't-pos', mid: 't-rec', bad: 't-warn', unk: 't-trk' };
+      const ks = ds.map(d => by[d] ? K2(by[d].overall) : 'unk'), ok = ks.filter(k => k === 'ok').length, known = ks.filter(k => k !== 'unk').length; if(!known) return null;
+      return { title: T_('chReady'), html: hdr(String(ok), T_('chReadyU', { n: known }), '') + `<div class="cccal w21" role="img" aria-label="${E(T_('chReady'))}">${ds.map((d, i) => `<i class="${TONE[ks[i]]}${i === 20 ? ' on' : ''}" title="${E(short(d))}"></i>`).join('')}</div>`
+        + legend([['t-pos', T_('recFresh')], ['t-rec', T_('chCaution')], ['t-warn', T_('chRestDay')]]) }; },
+    // recovery: when each muscle group that is still recovering will be ready (a day and a part of the day, never hours)
+    forecast(){ let s = null; try{ s = typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : null; }catch(e){} if(!s || !s.groups) return null; const now = s.at || Date.now();
+      const rows = Object.entries(s.groups).filter(([, v]) => v.state !== 'unknown' && +v.hoursLeft > 0).map(([g, v]) => ({ g, h: +v.hoursLeft })).sort((a, b) => b.h - a.h).slice(0, 8); if(!rows.length) return null;
+      const L2 = typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', when = h => { const d = new Date(now + h * 36e5), hr = d.getHours(), dd = Math.round((new Date(d.toDateString()) - new Date(new Date(now).toDateString())) / 864e5);
+        const part = T_(hr < 12 ? 'chMorning' : hr < 17 ? 'chAfternoon' : 'chEvening'); return (dd === 0 ? T_('chToday') : dd === 1 ? T_('chTomorrow') : d.toLocaleDateString(L2, { weekday: 'long' })) + ' ' + part; };
+      const max = Math.max(...rows.map(r => r.h));
+      return { title: T_('chForecast'), html: `<ul class="ccfc">${rows.map(r => `<li><span>${E(typeof ML === 'function' ? ML(r.g) : r.g)}</span><i class="cctr" aria-hidden="true"><i style="width:${Math.max(6, r.h / max * 100).toFixed(1)}%"></i></i><b>${E(when(r.h))}</b></li>`).join('')}</ul>` }; },
+    // strength: new bests from the workouts of the last 60 days, newest first
+    prs(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const from = back(60), out = [];
+      sessions.forEach(s => { const d = s && (s.date || String(s.start || '').slice(0, 10)); if(!d || d < from) return; (Array.isArray(s.prs) ? s.prs : []).forEach(p => { if(p && p.kind === 'w' && +p.w > 0) out.push({ d, ex: typeof exName === 'function' ? exName(p.exId) : p.exId, w: +p.w, r: +p.r || 1 }); }); });
+      if(!out.length) return null; out.sort((a, b) => b.d.localeCompare(a.d)); const m30 = out.filter(x => x.d >= back(30)).length;
+      return { title: T_('chPrs'), html: hdr(String(m30), T_('chPrsU'), '') + `<ul class="ccrec ccrows">${out.slice(0, 6).map((x, i) => `<li><span>${E(x.ex)}</span><b>${i ? '' : chip(T_('chLatest'), 'acc')}${E(F(x.w) + ' kg × ' + x.r)} <small>${E(short(x.d))}</small></b></li>`).join('')}</ul>` }; },
+    // strength: main sets per week, the last 8 weeks
+    volume(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const main = st => st.done && (typeof isMainSet !== 'function' || isMainSet(st)), wk = [];
+      for(let k = 5; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ lbl: k ? short(fr) : T_('chNowWk'), v: sessions.filter(s => s && s.date >= fr && s.date <= to).reduce((a, s) => a + (s.exercises || []).reduce((b, x) => b + (x.sets || []).filter(main).length, 0), 0), today: !k }); }
+      if(wk.filter(x => x.v > 0).length < 2) return null; const pw = wk.slice(0, 5).filter(x => x.v > 0), avg = pw.length >= 2 ? pw.reduce((s, x) => s + x.v, 0) / pw.length : 0, ch = avg ? Math.round((wk[5].v - avg) / avg * 100) : 0;
+      return { title: T_('chVolume'), html: hdr(String(wk[5].v), T_('chSetsWk'), avg ? chip(T_('chVsAvg', { n: (ch > 0 ? '+' : '') + ch + '%' }), ch >= 0 ? 'pos' : 'mute', ch ? (ch > 0 ? 1 : -1) : 0) : '') + cols(wk, T_('chVolume')) }; },
+    // strength: each main lift's estimated max now against 4 weeks ago (most trained first)
+    lifts(){ if(typeof exHistory !== 'function' || typeof sessions === 'undefined') return null; const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if((e.sets || []).some(st => st.done && +st.w > 0)) n[e.exId] = (n[e.exId] || 0) + 1; }));
+      const from = back(28), rows = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => { const h = exHistory(id).filter(x => +x.e1 > 0); if(h.length < 2) return null;
+        const old = h.filter(x => String(x.start || x.date).slice(0, 10) <= from).pop() || h[0], now = h[h.length - 1]; return old === now ? null : { n: typeof exName === 'function' ? exName(id) : id, v: R1(+now.e1), ch: R1(+now.e1 - +old.e1) }; }).filter(Boolean).slice(0, 5);
+      if(!rows.length) return null; const up = rows.filter(r => r.ch > 0).length;
+      return { title: T_('chLifts'), html: hdr(String(up), T_('chLiftsU', { n: rows.length }), '') + `<ul class="ccrec ccrows">${rows.map(r => `<li><span>${E(r.n)}</span><b>${E(F(r.v) + ' kg')} ${r.ch ? chip(dlt(r.ch) + ' kg', r.ch > 0 ? 'pos' : 'warn', r.ch > 0 ? 1 : -1) : `<small class="ccsame">${E(T_('chSame'))}</small>`}</b></li>`).join('')}</ul>` }; },
+    // progress: body weight against the goal weight from the Athlete Profile (last 90 days)
+    weightgoal(){ const p = typeof profile !== 'undefined' ? profile : null, gw = p && p.goalWeight && +p.goalWeight.kg > 0 ? +p.goalWeight.kg : null; if(!gw || typeof weights === 'undefined') return null;
+      const kg = v => +(v && typeof v === 'object' ? v.kg : v), from = back(90), ds = Object.keys(weights).filter(d => d >= from && kg(weights[d]) > 30).sort(); if(ds.length < 2) return null;
+      const pts = ds.map(d => ({ lbl: short(d), v: R1(kg(weights[d])) })), now = pts[pts.length - 1].v, start = pts[0].v, left = R1(gw - now);
+      return { title: T_('chWGoal'), html: hdr(F(now), 'kg', chip(Math.abs(left) < .3 ? T_('chGoalMet') : T_('chToGo', { n: F(Math.abs(left)) + ' kg' }), Math.abs(left) < .3 ? 'pos' : 'acc') + chip(T_('chGoalN', { n: F(gw) + ' kg' }), 'mute'))
+        + area(pts, T_('chWGoal'), { target: gw }) + legend([['t-acc', T_('chWeightL')], ['t-pos', T_('chGoalL')]]) }; },
+    // progress: workouts each week against the week plan, the last 8 weeks
+    workouts(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const pl = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0, wk = [];
+      for(let k = 5; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ lbl: k ? short(fr) : T_('chNowWk'), v: new Set(sessions.filter(s => s && s.date >= fr && s.date <= to).map(s => s.date)).size, target: pl || null, today: !k }); }
+      if(wk.filter(x => x.v > 0).length < 2) return null; const met = pl ? wk.slice(0, 5).filter(x => x.v >= pl).length : null;
+      return { title: T_('chWorkoutsWk'), html: hdr(String(wk[5].v), pl ? T_('chOfPlan', { n: pl }) : T_('chThisWk1'), met != null ? chip(T_('chWeeksMet', { n: met, m: 5 }), met >= 4 ? 'pos' : 'mute') : '') + cols(wk, T_('chWorkoutsWk')) + (pl ? legend([['t-acc', T_('chDone')], ['t-trk', T_('chPlanned')]]) : '') }; },
+    // injury: the muscles marked now (risk of injury or a strain), each with how far it is to safe training
+    injuries(){ if(typeof injShown !== 'function') return null; const l = injShown(); if(!l.length) return null;
+      return { title: T_('chInjuries'), html: `<ul class="ccgoal">${l.map(f => { const left = typeof injLeft === 'function' ? injLeft(f) : 0, done = Math.max(0, f.days - left);
+        return prow((typeof injName === 'function' ? injName(f) : f.group) + ' · ' + T_(f.level === 'red' ? 'injRiskT' : 'injMinorT'), done, f.days, ' ' + T_('chDaysU'), f.level === 'red' ? 't-warn' : 't-rec', typeof injSafeTxt === 'function' ? injSafeTxt(f) : ''); }).join('')}</ul>` }; },
+    // injury: what happened over the last 6 months (said, marked, healed), newest first
+    injuryhistory(){ if(typeof AthleteTimeline === 'undefined') return null; const L = AthleteTimeline.list({ from: back(182), kinds: ['injury', 'healed', 'flag'], limit: 12 }); if(!L.length) return null;
+      const TONE = { injury: 't-warn', flag: 't-rec', healed: 't-pos' }, txt = e => { const t2 = String(e.text || '').replace(/^(said|healed|problem mark):\s*/i, ''), m = e.kind === 'flag' && t2.match(/^(.+?)(?:\s*\((red|orange)\))?$/); if(!m) return t2;
+        const k = m[1].trim().replace(/ /g, '_'), L1 = typeof lang !== 'undefined' && lang === 'el' ? 1 : 0, nm = typeof HEADS !== 'undefined' && HEADS[k] ? HEADS[k][L1] : typeof MUSCLES !== 'undefined' && MUSCLES[k] && typeof ML === 'function' ? ML(k) : m[1];
+        return m[2] ? nm + ' · ' + T_(m[2] === 'red' ? 'injRiskT' : 'injMinorT') : nm; };
+      return { title: T_('chInjHist'), html: `<ol class="cctl">${L.map(e => `<li><i class="${TONE[e.kind]}" aria-hidden="true"></i><small>${E(short(e.d))} · ${E(T_(e.kind === 'healed' ? 'chHealed' : e.kind === 'flag' ? 'chMarked' : 'chSaid'))}</small><span>${E(txt(e).slice(0, 120))}</span></li>`).join('')}</ol>` }; },
   };
   // kcal / protein: the last logged days as columns (7 at most), today's number as the headline
   function dayBars(a, key, tkey, title, unit){
     if(typeof dayLog === 'undefined') return null; const n = Math.max(3, Math.min(28, +(a && a.days) || 7)), items = [], tod = back(0), u = unit.trim();
     for(let i = n - 1; i >= 0; i--){ const d = back(i), l = dayLog[d] || []; if(!l.length) continue;
       let tg = null; try{ tg = typeof targetFor === 'function' ? targetFor(d) : null; }catch(e){}
-      items.push({ lbl: d === tod ? T_('chToday') : short(d), v: l.reduce((s, e) => s + (+e[key] || 0), 0), target: tg ? tg[tkey] : null, today: d === tod }); }
+      items.push({ lbl: d === tod ? T_('chToday') : short(d), v: l.reduce((s, e) => s + (+e[key] || 0), 0), target: tg ? (typeof tkey === 'function' ? tkey(tg) : tg[tkey]) : null, today: d === tod }); }
     if(items.length < 2) return null; const show = items.slice(-7), last = show[show.length - 1], left = last.target ? last.target - last.v : null, avg = show.reduce((s, x) => s + x.v, 0) / show.length;
     const of = last.target ? T_(last.today ? 'chOfToday' : 'chOfOn', { t: F(Math.round(last.target)) + ' ' + u, d: last.lbl }) : u;
-    const chips = (left == null ? '' : left >= 0 ? chip(T_('chToGo', { n: F(Math.round(left)) + ' ' + u }), 'acc') : chip(T_('chOverBy', { n: F(Math.round(-left)) + ' ' + u }), key === 'p' ? 'pos' : 'warn'))
+    const chips = (left == null ? '' : left >= 0 ? chip(T_('chToGo', { n: F(Math.round(left)) + ' ' + u }), 'acc') : chip(T_('chOverBy', { n: F(Math.round(-left)) + ' ' + u }), key === 'p' || key === 'fib' ? 'pos' : 'warn'))
       + chip(T_('chAvgN', { n: show.length, v: F(Math.round(avg)) + ' ' + u }), 'mute');
     return { title, html: hdr(F(Math.round(last.v)), of, chips) + cols(show, title) + legend([['t-acc', T_('chEaten')], ['t-trk', T_('chTarget')]]) };
   }
