@@ -91,6 +91,9 @@ self.addEventListener('fetch', e => {
   if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) { e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); } return r; }))); return; }
   if (url.origin !== location.origin) return; // never touch API calls
   const key = url.origin + url.pathname, shell = SHELL_URLS.has(key);
+  // pictures (rank plates, icons): from the phone first, so they never vanish while a weak or missing connection makes the network answer slowly;
+  // they change only with a new CACHE (which installs fresh copies), so cache-first never shows an old one for long
+  if (shell && /\.(svg|png)$/.test(url.pathname)) { e.respondWith(caches.match(key).then(hit => hit || fetch(e.request).then(r => { if (r.ok && r.type === 'basic') { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy))); } return r; }))); return; }
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(r => {   // always ask GitHub whether the file changed (a cheap 304 when not): the page and its scripts can never come from different versions
       if (shell && r.ok && r.type === 'basic') { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy))); }

@@ -143,7 +143,7 @@ function render(){
     const pt = portion(f), x = pt.amt / 100;
     const sc = v => (v === null || v === undefined || isNaN(v)) ? null : v * x;
     const chk = f.checked ? `<span class="fchk" title="${t('chkTick')}" aria-label="${t('chkTick')}">${svgIcon('check', 10, 3.4)}</span>` : '';
-    return `<div class="card eatrow" data-id="${f.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(f.cat)}${mqHtml(esc(foodName(f)))}</span>${chk}</span>
+    return `<div class="card eatrow" data-id="${f.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(f.cat)}${mqHtml(esc(foodTitle(foodName(f))))}</span>${nameTag(foodName(f), f.state)}${chk}</span>
       <small class="esub"><b class="p">P ${fmt(sc(f.protein))}</b> · <b class="c">C ${fmt(sc(f.carbs))}</b> · <b class="f">F ${fmt(sc(f.fat))}</b> · <span class="eamt">${esc(pt.label)}${pt.size ? ' · ' + esc(pt.size) : ''}</span></small></div>
       <span class="ekc">${f.kcal == null ? '–' : Math.round(f.kcal * x)}<small>kcal</small></span></div>`;
   };
@@ -522,7 +522,7 @@ function openIngSearch(prefill, cb, opts){
   drawIngResults(); open('ovIng'); setTimeout(() => $('iSearch').focus(), 120);
 }
 
-function itemHtml(kind, i, icon, title, subline){ return `<button class="sitem" data-k="${kind}" data-i="${i}"><span class="t"><b>${icon || ''}${esc(title)}</b><small>${subline}</small></span></button>`; }
+function itemHtml(kind, i, icon, title, subline){ const tg = /sttag/.test(subline) ? '' : nameTag(title); return `<button class="sitem" data-k="${kind}" data-i="${i}"><span class="t"><b>${icon || ''}${esc(foodTitle(title))}${tg}</b><small>${subline}</small></span></button>`; }
 
 function drawIngResults(){
   const text = $('iSearch').value.trim();
@@ -834,6 +834,10 @@ function addSgChip(){ const v = $('sgIn').value.trim(); if(!v) return; ui.sgChip
 function stTag(state){ return state === 'uncooked' ? `<span class="sttag raw">${t('rawTag')}</span>` : state === 'cooked' ? `<span class="sttag cooked">${t('cookedTag')}</span>` : state === 'ready' ? `<span class="sttag ready">${t('readyTag')}</span>` : ''; }
 // "Chicken breast, cooked" → "Chicken breast" (the tag says it instead)
 const bareName = n => String(n || '').replace(/,\s*(cooked|raw|uncooked|ready[- ]to[- ]eat|μαγειρεμέν[οηα]|ωμ[όήά])\s*$/i, '');
+// a food name as shown: no ", cooked" (the tag says it) and every English word capitalised ("Basmati rice, cooked" → "Basmati Rice")
+const foodTitle = n => titleCase(bareName(n));
+// the Cooked / Raw tag for a name that had it as a word (or a known state); "ready" foods show no tag here
+const nameTag = (n, state) => { const s = state === 'cooked' || state === 'uncooked' ? state : /,\s*(cooked|μαγειρεμέν)/i.test(n || '') ? 'cooked' : /,\s*(raw|uncooked|ωμ)/i.test(n || '') ? 'uncooked' : ''; return s ? stTag(s) : ''; };
 
 function saveOnlineFood(d){
   if(d.barcode){ const ex = foods.find(f => f.barcode === d.barcode); if(ex) return ex; }

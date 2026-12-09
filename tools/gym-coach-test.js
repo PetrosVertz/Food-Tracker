@@ -40,7 +40,7 @@ const SRC = [
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
-    'GC_LIVE', 'GC_PHOTO', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
+    'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/gym-intel.js').replace(/^const /gm, 'var '),

@@ -53,6 +53,13 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.click('#cp-chef'); await sleep(900); ok(await p.evaluate(() => document.getElementById('ovCoach').classList.contains('open')), `#1 ${w}×${h}: the docked pill is tappable and opens the coach`);
     await p.evaluate(() => Coach.minimize()); await sleep(900); await p.close(); }
 
+  // ---- item 21 (owner, 8 Dec 2026): the drop area is the rectangle from the pill next to it down to the bottom (pills + nav bar): let go low over the nav bar, left of the ghost
+  { const p = await open(390, 844); await go(p, '#today'); await p.evaluate(() => Coach.minimize('chef')); await sleep(600);
+    const f = await p.evaluate(() => { const r = document.getElementById('fab').getBoundingClientRect(); return { x: r.left + 6, y: innerHeight - 12 }; });
+    await dragTo(p, f, true); ok(await p.evaluate(() => { const g = document.querySelector('.cghost'); return !!g && g.classList.contains('hot'); }), 'item 21: over the nav bar under the next pill, the outline lights up');
+    await p.mouse.up(); await sleep(1200); const wd = await world(p);
+    ok(wd.pill && wd.bubbles === 0, 'item 21: let go there and the bubble snaps into its pill');
+    await p.close(); }
   // ---- #3: cancelled drag + drop elsewhere: outline gone, bubble stays reachable above the bar
   { const p = await open(390, 844); await go(p, '#today'); await p.evaluate(() => Coach.minimize('chef')); await sleep(600); await collapse(p);
     await dragTo(p, { x: 200, y: 250 }, true); ok((await world(p)).ghosts === 1, '#3 outline shown while dragging far from the slot'); await p.mouse.up(); await sleep(1000);

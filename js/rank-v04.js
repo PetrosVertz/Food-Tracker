@@ -34,7 +34,10 @@ const RankV4Core = (() => {
         w6 = a > 0 && c > 0 && base > 0 ? base * a / c : null; derived = true; }
       const v = w6 > 0 ? w6 / t6 : null; memo.set(k, v); return v; }
     // load target: the kg (as this exercise is entered) a set of r reps needs for level n
-    const loadTarget = (c, body, n, r) => { if(n <= 0) return 0; const m = refMax(c.anchor, body.sex, body.bw, n); return m == null ? null : m * c.f * tbl(c.table, r); };
+    // bwSoft (0.5.0+, owner 8 Dec 2026): every ranked load exercise (the four sourced anchors too) counts body weight at half strength around the
+    // reference body: two lifters moving the same weight at 70 vs 90 kg sit about two levels apart, not five.
+    const bodyBw = (c, body) => { const s = D.bwSoft, ref = D.refBw[body.sex]; return s && ref ? ref + (body.bw - ref) * s.k : body.bw; };
+    const loadTarget = (c, body, n, r) => { if(n <= 0) return 0; const m = refMax(c.anchor, body.sex, bodyBw(c, body), n); return m == null ? null : m * c.f * tbl(c.table, r); };
     // bodyweight: reps needed at level n with no added weight; added kg needed for r reps (reference side: the level's reps turned into a load with Epley)
     const tab = c => D.bw[c.base] || D.holdBw[c.base];   // a hold's table is in seconds
     const bwReps = (c, body, n) => { const t = tab(c); return Math.max(1, t[body.sex][n] * c.mult * Math.pow(D.refBw[body.sex] / body.bw, t.k)); };
@@ -115,7 +118,7 @@ function rank4Sessions(exId, noLive){ const out = [], mu = (exById(exId) || {}).
       (x.sets || []).forEach(st => { if(!st.done) return; if(x.exId === exId && isMainSet(st) && st.r !== '' && +st.r >= 1) sets.push({ w: st.w === '' ? 0 : +st.w || 0, r: +st.r, ok: !!st.ok, before });
         if(hits && isMainSet(st)) before++; }); });
     if(sets.length) out.push({ date: s.date, bw: rank4BwAt(s.date), sets }); };
-  sessions.forEach(add); if(typeof active !== 'undefined' && active && !noLive) add(active); return out; }
+  sessions.forEach(s => { if(typeof exCalibOk !== 'function' || exCalibOk(exId, s)) add(s); }); if(typeof active !== 'undefined' && active && !noLive) add(active); return out; }
 // the season record (profile.rankSeason, synced with the profile, in backups): brought up to date once per day / after workouts and imports
 function rank4Season(){ const now = rank4Now(), rec = profile.rankSeason, D = rank4Data();
   if(rec && rec.v === 1 && rec.sid === RankV4Core.seasonOf(now) && rec._d === todayKey()) return rec;

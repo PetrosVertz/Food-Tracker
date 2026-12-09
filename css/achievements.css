@@ -4,8 +4,8 @@
   -webkit-user-select:none;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:background-color .25s;transform:translateY(calc(-100% - env(safe-area-inset-top) - 24px));visibility:hidden;will-change:transform}
 .achpop.live{visibility:visible}
 .achpop.in{transform:none;transition:transform .3s cubic-bezier(.2,.8,.25,1),background-color .25s}
-.achpop.out{transform:translateY(calc(-100% - env(safe-area-inset-top) - 24px));transition:transform .28s cubic-bezier(.5,0,.9,.6),background-color .25s}
-.achpop.rm{transform:none;opacity:0}.achpop.rm.in{opacity:1;transition:opacity .25s,background-color .25s}.achpop.rm.out{opacity:0;transform:none;transition:opacity .25s,background-color .25s}
+.achpop.out{transform:translateY(calc(-100% - env(safe-area-inset-top) - 24px));transition:transform .65s cubic-bezier(.45,0,.75,.5),background-color .25s}
+.achpop.rm{transform:none;opacity:0}.achpop.rm.in{opacity:1;transition:opacity .25s,background-color .25s}.achpop.rm.out{opacity:0;transform:none;transition:opacity .6s,background-color .25s}
 .achpop .achcoin{flex:0 0 auto;align-self:center;width:var(--h);height:var(--h);border-radius:50%;background:var(--acc);color:var(--ontr);display:grid;place-items:center;transition:background-color .25s,color .25s}
 .achpop .achcoin svg{width:calc(var(--h)*.46);height:calc(var(--h)*.46)}
 .achpop .achbody{flex:1 1 auto;min-width:0;display:grid;padding:8px calc(var(--h)*.45) 8px 10px;overflow:hidden}

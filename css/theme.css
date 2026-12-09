@@ -722,6 +722,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .cmsg{display:flex;gap:10px;align-items:flex-start} .cmsg.me{justify-content:flex-end}
 .cme{max-width:82%;display:flex;flex-direction:column;gap:var(--s2);padding:10px var(--s4);border-radius:22px;background:var(--t-sel);color:var(--t-text);font-size:var(--fs-body);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .cimg{display:block;max-width:220px;max-height:220px;border-radius:14px;object-fit:cover}
+.cimgs{display:block} .cimgs.many{display:grid;grid-template-columns:repeat(2,104px);gap:6px} .cimgs.many .cimg{width:104px;height:104px}
 .cav{flex:0 0 28px;width:28px;display:flex;justify-content:center}
 .ctext{flex:1;min-width:0;padding-top:var(--s1);font-size:var(--fs-body);line-height:1.55;color:var(--t-text);white-space:pre-wrap;overflow-wrap:anywhere}
 .cwork{display:flex;align-items:center;min-height:32px;padding-top:0;color:var(--t-muted);font-size:var(--fs-label)}
@@ -751,17 +752,39 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .ccdone{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-done)}
 .ccundo{margin-left:auto;min-height:36px;padding:0 6px;border:0;background:none;color:var(--t-accent-ink,var(--t-accent));font-family:inherit;font-size:var(--fs-label);font-weight:var(--w-bold);cursor:pointer}
 .cbar{flex:0 0 auto;padding:8px 12px 12px}
-.cprev{display:flex;padding:var(--s1) 6px 10px} .cprev.hide{display:none}
-.cpimg{position:relative;display:inline-block} .cpimg img{display:block;width:64px;height:64px;object-fit:cover;border-radius:12px}
-.cpimg button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer}
+/* photos waiting (owner, 9 Dec 2026): a fanned hand of cards on the right, the + card in the hand; a tap spreads them out in a row.
+   j = place from the right (the + card is 0), m = the middle of the hand. Transform only. */
+.cprev{position:relative;height:92px;margin:0 6px 4px} .cprev.hide{display:none} #coachForm.hasimg .cchips{display:none}
+.cprev .fc{position:absolute;right:10px;bottom:6px;z-index:calc(10 - var(--j));width:52px;height:68px;padding:0;border-radius:10px;overflow:visible;transform-origin:50% 120%;
+  transform:translate3d(calc(var(--j) * -16px),0,0) rotate(calc((var(--j) - var(--m)) * -10deg));transition:transform .36s cubic-bezier(.3,1.35,.5,1);cursor:pointer}
+.cprev.open .fc{transform:translate3d(calc(var(--j) * -62px),0,0) rotate(0deg)}
+.cprev.open .fc:nth-last-child(n){transition-delay:calc(var(--j) * 18ms)}
+.cpimg img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;border:2px solid var(--t-card);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.cpadd{border:1.5px dashed var(--t-line);background:var(--t-card);color:var(--t-muted);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.cpimg button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer;opacity:0;transform:scale(.5);pointer-events:none;transition:opacity .15s,transform .2s}
+.cprev.open .cpimg button{opacity:1;transform:none;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.cprev .fc,.cpimg button{transition:none}}
 .cbox{display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 18px;border-radius:24px;background:var(--t-card);border:1px solid var(--t-line);box-shadow:0 4px 18px rgba(0,0,0,.18)}
-.cbar.cam .cbox{padding-left:6px}
+/* item 13 (owner mock-up, 8 Dec 2026): a big camera circle on the left; the pill starts behind it and ends with Send inside */
+.crow{position:relative} .cbar.cam .cbox{margin-left:32px;padding-left:42px}
 .cbox:focus-within{border-color:color-mix(in srgb,var(--t-text) 30%,var(--t-line))}
 .cbox textarea{flex:1;width:auto;min-width:0;min-height:40px;max-height:148px;resize:none;margin:0;padding:9px 0;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;outline:0!important;color:var(--t-text);font-size:16px;line-height:21px;overflow-y:auto;scrollbar-width:none}
 .cbox textarea::-webkit-scrollbar{display:none}
 .csend{flex:0 0 40px;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:opacity .15s}
 .csend:disabled{color:var(--t-muted);cursor:default}
-.ccam{flex:0 0 48px;width:48px;height:48px;margin:-4px 0;padding:0;border:0;border-radius:50%;background:var(--t-sel);color:var(--t-text);display:grid;place-items:center;cursor:pointer} .ccam.hide{display:none}
+.ccam{position:absolute;left:0;bottom:-5px;z-index:1;width:64px;height:64px;padding:0;border:1px solid var(--t-line);border-radius:50%;background:color-mix(in srgb,var(--t-accent) 22%,var(--t-card));color:var(--t-text);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)} .ccam.hide{display:none}
+.ccam:active{transform:scale(.94)}
+.ccam.two{grid-auto-flow:column;gap:1px;place-content:center} .ccam.two svg{display:block} .ccam.two svg:first-child{transform:translateY(-4px)} .ccam.two svg:last-child{transform:translateY(4px)}
+.cslash{display:block;width:1.5px;height:22px;margin:0 3px;border-radius:1px;background:currentColor;opacity:.55;transform:rotate(20deg)}
+/* the two circles that pop out of the camera / scan button (Food Coach) */
+.cpick{position:absolute;left:4px;bottom:0;width:56px;height:56px;z-index:3;pointer-events:none}
+.cpk{position:absolute;inset:0;width:56px;height:56px;padding:0;border:1px solid var(--t-line);border-radius:50%;background:var(--t-card);color:var(--t-text);display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.32);opacity:0;transform:translate3d(0,0,0) scale(.4);transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .18s,background-color .12s}
+.cpk b{position:absolute;top:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:var(--fs-label);font-weight:var(--w-bold);color:var(--t-text);opacity:0;transition:opacity .12s}
+.cpick.open .cpk{opacity:1;pointer-events:auto}
+.cpick.open [data-cpk="cam"]{transform:translate3d(-2px,-92px,0) scale(1)} .cpick.open [data-cpk="scan"]{transform:translate3d(70px,-70px,0) scale(1);transition-delay:.03s}
+.cpk.hov{background:var(--fb-fill);color:var(--fb-ink);border-color:transparent} .cpk.hov b,.cpk:focus-visible b{opacity:1}
+@media (prefers-reduced-motion:reduce){.cpk{transition:opacity .12s}}
 /* the chat's robot bubble (sits above the AI-job bubble); a dot when an answer came in while it was shrunk */
 .aibub.coachbub,html.pwa .aibub.coachbub{top:calc(env(safe-area-inset-top) + 140px);bottom:auto;transition:opacity .18s}   /* its first resting spot, near the top right; drag it anywhere (the chat opens from the top right either way) */
 html:root .aibub.coachbub .rcore{background:color-mix(in srgb,var(--t-card2) 72%,var(--t-bg))}   /* owner 2026-12-08: a coach's bubble is the colour of its chat window (.sheet in this file) */
@@ -1669,6 +1692,7 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog .lrow.open{border-radius:26px;padding:var(--s3) var(--s3) var(--s3) var(--s5)}
 #ovLog .lrow .lrn{min-height:44px;justify-content:center}
 #ovLog .lrow .lrn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovLog .lrow .lrn .nm .sttag,.lqrow .lrn .nm .sttag{margin:0 0 0 var(--s1)}
 #ovLog .lrow .lrn .ls{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ovLog .lrow .lpn{padding-right:var(--s2)}
 #ovLog .lplus{flex:0 0 44px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
@@ -2120,6 +2144,8 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .thkoff{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--t-line);background:none;color:var(--t-muted);font:inherit;font-size:var(--fs-label);font-weight:var(--w-med)}
 .thkoff:active{background:var(--t-sel)}
 .thkh{margin:12px 2px 0;font-size:var(--fs-sub,20px);font-weight:var(--w-bold);color:var(--t-text)}
+/* owner 8 Dec 2026 (item 6): an important Gym Coach message (an odd jump) waits → the dot becomes a "!" badge */
+.coachbub.new.alert::after,.coachpill.new.alert::after{content:'!';width:18px;height:18px;display:grid;place-items:center;font:800 12px/1 var(--font,system-ui);color:#fff;background:#c9262c}
 /* Athlete Profile part 6: Your Info on the Athlete Profile page (#apForm, js/athlete/profile-ui.js), above What Your Coach Thinks Of You */
 .apform{display:flex;flex-direction:column;gap:6px;padding-bottom:var(--s4);margin-bottom:var(--s2);border-bottom:1px solid var(--t-line)}
 .apform label{display:block;margin:10px 2px 2px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)}

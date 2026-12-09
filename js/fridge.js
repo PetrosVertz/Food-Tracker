@@ -163,7 +163,7 @@ function renderFridge(){
       <div class="seg fseg">${st('cooked')}${st('uncooked')}${st('ready')}</div>
       <div class="fmrow"><button type="button" class="ffrz ${frozen ? 'on' : ''}" data-ffrz aria-pressed="${frozen}">${t('frozen')}</button><button type="button" class="frm" data-frm>${t('remove')}</button></div></div>`;
     return `<div class="card fcard ${open_ ? 'open' : ''}" data-fkey="${esc(key)}">
-      <button type="button" class="fhead" data-ftog aria-expanded="${open_}"><span class="fnm">${tags}<span class="fnt">${esc(bareName(info.name))}</span>${svgIcon('down', 14, 2.6)}</span><span class="famt">${amt}</span></button>${menu}</div>`;
+      <button type="button" class="fhead" data-ftog aria-expanded="${open_}"><span class="fnm">${tags}<span class="fnt">${esc(foodTitle(info.name))}</span>${svgIcon('down', 14, 2.6)}</span><span class="famt">${amt}</span></button>${menu}</div>`;
   }).join('');
 }
 

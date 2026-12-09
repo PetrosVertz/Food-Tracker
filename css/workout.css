@@ -1566,25 +1566,24 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* the "on" layer: L | R in the theme colour, LB Attempt gold (fades in and out) */
 .exwheel .wo{opacity:0;transition:opacity .25s ease}
 .exwheel .wsl.on .wo{opacity:1}
-.exwheel .k-uni .wo .wlr,.exwheel .k-uni .wo .wt{fill:var(--ew-onink)}
+.exwheel .k-uni .wo .wlr,.exwheel .k-uni .wo .wt,.exwheel .k-att .wo .wt{fill:var(--ew-onink)} .exwheel .k-att .wo .wic{stroke:var(--ew-onink)}
 .exwheel .k-lb .wo .wic{stroke:var(--ew-goldon)} .exwheel .k-lb .wo .wt{fill:var(--ew-goldon)}
 /* an attachment picked: its name and icon in violet */
 .exwheel .k-att.on .wb .wic{stroke:var(--att-ink)} .exwheel .k-att.on .wb .wt{fill:var(--att-ink)}
 /* the lit layer: glows in under the finger (the glow is drawn once; only its opacity and scale change) */
-.exwheel .wa{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 14px var(--ew-glow));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}
+/* item 18: a 7px glow (was 14px) — the blur was most of the cost per frame while sliding */
+.exwheel .wa{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 7px var(--ew-glow));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}
 .exwheel .wsl.hot .wa{opacity:1;transform:none;transition:opacity .12s ease,transform .45s cubic-bezier(.34,1.6,.5,1)}
 .exwheel .wa .wh{stroke:rgba(255,255,255,.6);stroke-width:1.5}
 .exwheel .wa .wic{stroke:var(--ew-actink)} .exwheel .wa .wlr,.exwheel .wa .wt{fill:var(--ew-actink);font-weight:800}
-.exwheel .k-att .wa{filter:drop-shadow(0 0 14px rgba(185,163,255,.5))} .exwheel .k-att .wa .wic{stroke:var(--ew-attink)} .exwheel .k-att .wa .wt{fill:var(--ew-attink)}
-.exwheel .k-lb .wa{filter:drop-shadow(0 0 14px rgba(242,189,75,.5))} .exwheel .k-lb .wa .wic{stroke:var(--ew-goldink)} .exwheel .k-lb .wa .wt{fill:var(--ew-goldink)}
+.exwheel .k-att .wa{filter:drop-shadow(0 0 7px rgba(185,163,255,.5))} .exwheel .k-att .wa .wic{stroke:var(--ew-attink)} .exwheel .k-att .wa .wt{fill:var(--ew-attink)}
+.exwheel .k-lb .wa{filter:drop-shadow(0 0 7px rgba(242,189,75,.5))} .exwheel .k-lb .wa .wic{stroke:var(--ew-goldink)} .exwheel .k-lb .wa .wt{fill:var(--ew-goldink)}
 /* the centre: 112 of 360 */
 .exwheel .whub{position:absolute;left:50%;top:50%;width:31.1%;height:31.1%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;z-index:2;
   background:radial-gradient(circle at 50% 35%,var(--ew-hub0),var(--ew-hub1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 :root[data-theme="light"] .exwheel .whub{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .exwheel .whub b{max-width:82%;font-size:14px;font-weight:700;line-height:1.15;color:var(--ew-hubfg);text-wrap:balance}
-.exwheel .whub small{max-width:84%;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.2;text-transform:uppercase;color:var(--ew-hubsub)}
-.exwheel .ewhint{position:absolute;left:0;right:0;margin:0;text-align:center;font-size:12px;color:var(--ew-hint);opacity:0;transition:opacity .3s .2s;pointer-events:none}
-.exwheel.open .ewhint{opacity:1}
+.exwheel .whub small:empty{display:none} .exwheel .whub small{max-width:84%;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.2;text-transform:uppercase;color:var(--ew-hubsub)}
 @media (prefers-reduced-motion:reduce){.exwheel .ewbox,.exwheel.open .ewbox,.exwheel .wsl,.exwheel.open .wsl,.exwheel .wa,.exwheel .wsl.hot .wa,.exwbtn{transition:none}.exname.shine{animation:none;-webkit-text-fill-color:currentColor;background:none}}
 /* Gym Coach face in the live header: a dot when a tip is waiting in the chat (red sore, green progress, grey keep steady; accent = a general note) */
 .sescoach.tipdot{position:relative}
@@ -1601,3 +1600,19 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #exsBody .exstog b{font-weight:600}
 #exsBody .exstog .tg{min-width:52px;padding:6px 10px;border-radius:999px;background:var(--t-line);color:var(--t-muted);font-weight:700;text-align:center}
 #exsBody .exstog.on .tg{background:var(--t-accent);color:var(--t-on)}
+/* Swap + Exercise Settings (owner 8 Dec 2026, items 3-4): the same window as Log Food: clear of the status bar, rounded, a gap at the bottom,
+   back arrow top left inside the window (it used to sit under the clock on an iPhone) */
+#ovSwap:not(.kb).overlay>.sheet.swapsheet{width:calc(100% - 24px)!important;margin:max(52px,calc(env(safe-area-inset-top) + 8px)) auto 0!important;height:min(760px,calc(100% - max(52px,calc(env(safe-area-inset-top) + 8px)) - 24px))!important;border-radius:28px!important}
+#ovSwap:not(.kb){align-items:flex-start!important}
+#ovSwap.overlay>.sheet.swapsheet>.sback{margin:10px 0 -6px 10px}
+#ovExSet{align-items:flex-start}
+#ovExSet .sheet.exsheet{width:calc(100% - 24px);margin:max(52px,calc(env(safe-area-inset-top) + 8px)) auto 0;height:min(760px,calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)) - 24px));max-height:none;border-radius:28px;border:1px solid var(--t-line)}
+#ovExSet .exstop{padding:10px 16px 8px}
+/* Create Custom Exercise on the new figure (raSelectSVG): graphite until chosen, then the muscle's colour; white lines stay the artwork's */
+.cxmap .ra-sel .cxm{fill:#3a3a3d;stroke:none;stroke-width:0;filter:none}
+.cxmap .ra-sel .cxm:hover{fill:#4a4a4e}
+.cxmap .ra-sel .cxm.sel{fill:var(--cmc);stroke:none;filter:none}
+.cxmap .ra-sel .cxm.pri{fill:var(--cmc);stroke:#fff;stroke-width:3}
+.cxmap .ra-sel .cxm:focus-visible{stroke:#f3f7f9;stroke-width:3}
+
+#swSub:empty{display:none}

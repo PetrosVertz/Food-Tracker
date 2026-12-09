@@ -568,7 +568,7 @@ Object.assign(S, {
   coachFood: ['Food Coach', 'Κόουτς Διατροφής'], coachGym: ['Gym Coach', 'Κόουτς Γυμναστηρίου'],
   coachFoodHi: ['Tell me everything you ate, with the amounts if you know them, and I\'ll find the calories and macros for each food. Or ask me what to eat next, and I\'ll help you hit your macros.', 'Πες μου ό,τι έφαγες, με τις ποσότητες αν τις ξέρεις, και θα βρω τις θερμίδες και τα μακροθρεπτικά για κάθε τρόφιμο. Ή ρώτα με τι να φας μετά, και θα σε βοηθήσω να πιάσεις τους στόχους σου.'],
   coachGymHi: ['I\'m Coach, here to help with your workouts. I can suggest a full workout, or look at one of yours and help you get more out of it.', 'Είμαι ο Coach σου, εδώ για να βοηθήσω με τις προπονήσεις σου. Μπορώ να σου προτείνω μια ολόκληρη προπόνηση ή να δω μία δική σου και να σε βοηθήσω να βγάλεις περισσότερα από αυτήν.'],
-  coachPh: ['Message', 'Μήνυμα'], coachSend: ['Send', 'Αποστολή'], coachPhoto: ['Take a Photo', 'Τράβηξε φωτογραφία'],
+  coachPh: ['Message', 'Μήνυμα'], coachSend: ['Send', 'Αποστολή'], coachPhoto: ['Take a Photo', 'Τράβηξε φωτογραφία'], coachAddPhoto: ['Add Another Photo', 'Πρόσθεσε κι άλλη φωτογραφία'], coachPhCmt: ['Add a Comment…', 'Πρόσθεσε σχόλιο…'], coachPickA: ['Photo or Scan', 'Φωτογραφία ή σάρωση'], coachPkPhoto: ['Photo', 'Φωτογραφία'], coachPkScan: ['Scan', 'Σάρωση'], fcPhotoOff: ['Reading food from a photo needs the internet. Try again when you are online, or tell me what you ate.', 'Για να διαβάσω φαγητό από φωτογραφία χρειάζομαι ίντερνετ. Δοκίμασε ξανά όταν είσαι online ή πες μου τι έφαγες.'],
   coachBubA: ['Open {n}', 'Άνοιγμα: {n}'],
   coachFail: ['Couldn\'t answer just now ({e}). Try again in a moment.', 'Δεν μπόρεσα να απαντήσω τώρα ({e}). Δοκίμασε ξανά σε λίγο.'],
   aiNeedKey: ['This needs an AI key.', 'Χρειάζεται κλειδί AI.'], aiKeyGo: ['Add Key', 'Βάλε κλειδί'],
@@ -1697,6 +1697,10 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciMonthFoodAsk: ['Give me a short look back at {m}: food, protein and weight. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): φαγητό, πρωτεΐνη και βάρος. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
   ciMonthGym: ['A new month. Want a short look back at {m} and one thing to focus on?', 'Νέος μήνας. Θες μια σύντομη ματιά στον μήνα που πέρασε ({m}) και ένα πράγμα να προσέξεις;'],
   ciMonthGymAsk: ['Give me a short look back at {m}: workouts, strength and recovery. Then one thing to focus on this month.', 'Κάνε μου μια σύντομη ανασκόπηση του μήνα που πέρασε ({m}): προπονήσεις, δύναμη και αποκατάσταση. Μετά ένα πράγμα να προσέξω αυτόν τον μήνα.'],
+  // owner 8 Dec 2026 (items 5-6): an odd jump in one exercise → Recalibrate / Keep As Is
+  ciOddUp: ['{n} jumped {p}% in one workout: {a} → {b}. If your earlier numbers were off, recalibrate so your stats start from today.', 'Το {n} ανέβηκε {p}% σε μία προπόνηση: {a} → {b}. Αν τα προηγούμενα νούμερα ήταν λάθος, κάνε επαναρύθμιση ώστε τα στατιστικά να ξεκινούν από σήμερα.'],
+  ciOddDown: ['{n} dropped {p}% in one workout: {a} → {b}. If your earlier numbers were off, recalibrate so your stats start from today.', 'Το {n} έπεσε {p}% σε μία προπόνηση: {a} → {b}. Αν τα προηγούμενα νούμερα ήταν λάθος, κάνε επαναρύθμιση ώστε τα στατιστικά να ξεκινούν από σήμερα.'],
+  ciOddCal: ['Recalibrate', 'Επαναρύθμιση'], ciOddKeep: ['Keep As Is', 'Κράτα Τα'], ciOddCalDone: ['Recalibrated: {n} counts from today', 'Έγινε: το {n} μετράει από σήμερα'], ciOddKeepDone: ['Kept as is', 'Έμειναν όπως ήταν'],
   // Coaches 3.0 C2: short comments right after a workout / a meal
   ciPrW: ['Nice session. New best on {n}: {w} kg × {r}.', 'Ωραία προπόνηση. Νέο ρεκόρ στο {n}: {w} kg × {r}.'], ciPrV: ['Nice session. Your most volume yet on {n}.', 'Ωραία προπόνηση. Ο μεγαλύτερος όγκος σου μέχρι τώρα στο {n}.'],
   ciPrAsk: ['How do I keep {n} going up?', 'Πώς θα συνεχίσει να ανεβαίνει το {n};'],
@@ -1763,7 +1767,7 @@ Object.assign(S, {
   whUniN: ['Left / Right', 'Αριστερά / Δεξιά'],
   whUnav: ['Unavailable', 'Μη Διαθέσιμο'], whPick: ['Drag To Pick', 'Σύρε Για Επιλογή'], whCancel: ['Centre Cancels', 'Το Κέντρο Ακυρώνει'],
   whTurnOn: ['Let Go To Turn On', 'Άφησε Για Ενεργό'], whTurnOff: ['Let Go To Turn Off', 'Άφησε Για Ανενεργό'],
-  whOpen: ['Let Go To Open', 'Άφησε Για Άνοιγμα'], whChange: ['Let Go To Change', 'Άφησε Για Αλλαγή'],
+  whOpen: ['Let Go To Open', 'Άφησε Για Άνοιγμα'], whOpenS: ['Open', 'Άνοιγμα'], whToggle: ['Toggle', 'Εναλλαγή'], whChange: ['Let Go To Change', 'Άφησε Για Αλλαγή'],
   whHint: ['Slide back to the centre to cancel', 'Γύρνα στο κέντρο για ακύρωση'],
   whUniOn: ['Left / Right On', 'Αριστερά / Δεξιά Ενεργό'], whUniOff: ['Left / Right Off', 'Αριστερά / Δεξιά Ανενεργό'],
   whLbOn: ['Leaderboard Attempt On', 'Προσπάθεια Κατάταξης Ενεργή'], whLbOff: ['Leaderboard Attempt Off', 'Προσπάθεια Κατάταξης Ανενεργή'],

@@ -334,7 +334,7 @@ function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
 // an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
-  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(st.info.name)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
+  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(foodTitle(st.info.name))}${nameTag(st.info.name, (st.info.food || st.info.gen || {}).state)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
     <button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
 // Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
 const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
@@ -420,14 +420,14 @@ function lwAmtText(e){ const m = (LW.meta || {})[e.id]; if(!m || !m.st) return f
   return un.k === 'g' ? fmtSize(e.amt, e.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'}`; }
 function lwChips(){ const x = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   $('lAdded').innerHTML = LW.added.map(e => { const ed = (LW.meta || {})[e.id] && LW.meta[e.id].st;
-    return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(bareName(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
+    return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(foodTitle(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
   (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : '');
   $('ovLog').classList.toggle('hasadded', LW.added.length > 0); }
 function lwEditBox(){ const id = LW.edit, m = id && (LW.meta || {})[id], e = id && LW.added.find(z => z.id === id), box = $('lEdit');
   if(!m || !m.st || !e){ LW.edit = null; LW.draft = null; box.innerHTML = ''; box.classList.remove('open'); return; }
   const st = LW.draft;
   box.classList.add('open');
-  box.innerHTML = `<div class="lrow open ledit"><div class="lrh"><div class="lrn"><span class="nm">${esc(bareName(e.name))}</span><small class="ls">${lwMacros(lwCalc(st))}</small></div><span class="lkh">${lwKcalHead(st)}</span></div>
+  box.innerHTML = `<div class="lrow open ledit"><div class="lrh"><div class="lrn"><span class="nm">${esc(foodTitle(e.name))}${nameTag(e.name)}</span><small class="ls">${lwMacros(lwCalc(st))}</small></div><span class="lkh">${lwKcalHead(st)}</span></div>
     <div class="lpn">${lwAmtHtml(st)}${st.cook ? `<div class="seg lck">${st.cook.map((c, j) => `<button type="button" data-v="${j}" data-lck="${j}" class="${j === st.ck ? 'on' : ''}">${esc(lwL(c))}</button>`).join('')}</div>` : ''}
     <button class="lgo" type="button" data-leditsave>${t('save')}</button></div></div>`; }
 function lwEditOpen(id){
@@ -453,7 +453,7 @@ function comboFromEntries(name, list){
 function logCombo(c){ const tm = logTimeFor(curDay, (c.items[0] || {}).refId), added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
   LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
 const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>
-  ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(bareName(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
+  ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(foodTitle(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
 function drawLog(){
   const q = $('lSearch').value.trim();
   if(LW.q !== q){ LW.rows = {}; LW.open = null; LW.q = q; }
@@ -492,7 +492,7 @@ function openAmt(o){
   AM = o;
   const info = o.mode === 'use' ? itemInfo(o.item) : o.mode === 'editlog' ? (infoOfEntry(o.entry) || { name: o.entry.name, icon: o.entry.icon, unit: o.entry.unit, per: { kcal: o.entry.kcal / o.entry.amt * 100, protein: o.entry.p / o.entry.amt * 100, carbs: o.entry.c / o.entry.amt * 100, fat: o.entry.f / o.entry.amt * 100 } }) : o.info;
   if(!info) return; AM.info = info;
-  $('amTitle').textContent = o.mode === 'use' ? t('useT', { n: info.name }) : bareName(info.name);
+  $('amTitle').textContent = o.mode === 'use' ? t('useT', { n: foodTitle(info.name) }) : foodTitle(info.name);
   $('amSub').textContent = o.mode === 'use' ? t('useSub') + ' · ' + t('left', { a: fmtAmt(o.item.qty, info) }) : (o.mode === 'editlog' ? t('edit') : t('logFood'));
   const chips = [];
   if(info.piece && info.pw) [1, 2, 3].forEach(n => chips.push([n * info.piece, `${n} ${n === 1 ? W(info.pw) : WS(info.pw)}`]));
@@ -533,7 +533,7 @@ function openAmt(o){
     }   // your usual amount, in the unit it fits
     const stock = info.meal ? mealStock(info.meal.id) : info.food ? stockOf(info.food.id) : 0;
     $('amFridgeTxt').textContent = t('fromFridge', { s: fmtAmt(stock, info) }); $('amFridge').checked = true;
-    $('amTitle').innerHTML = `${esc(bareName(info.name))} ${stTag((info.food || {}).state)}`;
+    $('amTitle').innerHTML = `${esc(foodTitle(info.name))} ${stTag((info.food || {}).state)}`;
   }
   if(o.mode === 'use'){ $('amLog').checked = false; $('amLogWrap').classList.add('hide'); $('amTimeRow').classList.add('hide');
     $('amTitle').textContent = t('takeOutT', { n: info.name }); $('amSub').textContent = t('takeOutSub') + ' · ' + t('left', { a: fmtAmt(o.item.qty, info) }); }
@@ -549,7 +549,7 @@ function openAmt(o){
 function amNewOpen(){
   const info = AM.info, units = lwUnits(info), g = units.length - 1;
   AM.st = { info, units, u: g, n: r1(AM.entry.amt / units[g].size), cook: null, ck: null };
-  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${mqHtml(esc(bareName(info.name)))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
+  $('amNew').innerHTML = `<div class="lrow open ledit"><div class="lrh"><button class="sback amback" type="button" aria-label="${t('back')}">${svgIcon('back', 24, 2.4)}</button><div class="lrn"><span class="nm">${mqHtml(esc(foodTitle(info.name)))}</span><small class="ls">${lwMacros(lwCalc(AM.st))}</small></div><span class="lkh">${lwKcalHead(AM.st)}</span></div><div class="lpn">${lwAmtHtml(AM.st)}</div></div>`;
   $('amNew').querySelector('.lrow').appendChild(document.querySelector('#ovAmt .actions'));
   $('amNew').querySelector('.lpn').appendChild($('amTimeRow')); $('amTimeRow').classList.remove('hide'); syncClocks(); }
 function amNewSync(row){ const st = AM.st; lwUpdate(row, st); $('amAmt').value = r1(lwCalc(st).g); amRes(); }
@@ -681,7 +681,7 @@ function renderToday(){
   // The time shows only when you tap the row (the edit sheet).
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
-  $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(bareName(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
+  $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
     : `<div class="empty">${t('nothingLogged')}</div>`;
   $('copyYesterday').classList.toggle('hide', !!entries.length || !(dayLog[addDays(d, -1)] || []).length);
   renderPlan();
@@ -1086,7 +1086,7 @@ function logQRowHtml(m, it, i){
   const done = m.state === 'logged', tag = it.src === 'std' ? `<span class="sttag lq std">${t('logQStd')}</span>` : it.src === 'web' ? `<span class="ctag web">${t('logQWebTag')}</span>` : it.src === 'est' ? `<span class="ctag est">${t('logQEstTag')}</span>` : '';
   const nm = it.st ? it.st.info.name : (it.name || it.text), sub = it.busy ? t('logQFind') : it.st ? lwSub(it.st) : t('logQNone');
   return `<div class="lqrow ${it.open && !done ? 'open' : ''} ${it.busy ? 'busy' : ''} ${!it.busy && !it.st ? 'miss' : ''}" data-qi="${i}">
-    <div class="lrh"><button class="lrn" type="button" data-qopen ${done || it.busy ? 'disabled' : ''}><span class="nm">${esc(bareName(nm))}${tag ? ' ' + tag : ''}</span><small class="ls">${it.busy ? AI.dots(sub) : esc(sub)}</small>${it.assumed && it.st ? `<small class="ls aiassume">${esc(it.assumed)}</small>` : ''}${it.doubt && it.st && !done ? `<small class="ls aiassume lqdoubt">${t('logQDoubt')}</small>` : ''}${it.chk && !done ? `<small class="ls aiassume">${AI.dots(t('logQChecking'))}</small>` : ''}</button>
+    <div class="lrh"><button class="lrn" type="button" data-qopen ${done || it.busy ? 'disabled' : ''}><span class="nm">${esc(foodTitle(nm))}${nameTag(nm, it.st && (it.st.info.food || it.st.info.gen || {}).state)}${tag ? ' ' + tag : ''}</span><small class="ls">${it.busy ? AI.dots(sub) : esc(sub)}</small>${it.assumed && it.st ? `<small class="ls aiassume">${esc(it.assumed)}</small>` : ''}${it.doubt && it.st && !done ? `<small class="ls aiassume lqdoubt">${t('logQDoubt')}</small>` : ''}${it.chk && !done ? `<small class="ls aiassume">${AI.dots(t('logQChecking'))}</small>` : ''}</button>
     ${done ? '' : `<button class="lqx" type="button" data-qrm aria-label="${t('logQRm')}">${svgIcon('x', 14, 2.6)}</button>`}</div>
     ${it.open && !done ? logQPanel(it) : ''}</div>`;
 }
@@ -1146,9 +1146,9 @@ const logQJustNames = txt => { const s = String(txt || '').trim(); return !!s &&
 // Coaches 3.0 A1: an answer the coach could not make → "I didn't catch that, can you repeat?" + Repeat (coach.js › miss)
 const logQMiss = (ch, err) => ch.miss ? ch.miss(err) : ch.say(err ? AI.friendly(err) : t('coachMiss'));
 const logQCh = ch => ({ ...ch, ask: (p, img, o) => { logQCalls++; return ch.ask(p, img, { ...LOGQ_AI, ...(o || {}) }); } });
-async function logQSend(txt, ch){
+async function logQSend(txt, ch, img){
   const t0 = Date.now(), n0 = logQCalls, how = { path: 'ai' };
-  try{ await logQAnswer(txt, logQCh(ch), how); }
+  try{ await (img ? logQPhoto(txt, logQCh(ch), img, how) : logQAnswer(txt, logQCh(ch), how)); }
   finally{ FoodCoach.track(how.path, Date.now() - t0, logQCalls - n0); }
 }
 async function logQAnswer(txt, ch, how){
@@ -1218,11 +1218,22 @@ async function logQAnswer(txt, ch, how){
   }
   logQShow(txt, ch, parts, note, parts && !how.path.startsWith('off') ? fix : null);
 }
+// items 15/16 (owner, 8 Dec 2026): a photo of a meal, a plate or a label (with or without words): one AI call reads the foods and
+// estimates each amount and its macros; the usual card follows (Add / Add & Save). Photos need the AI: offline it says so, nothing guessed.
+async function logQPhoto(txt, ch, img, how){
+  if(!(await logQAIOk())){ how.path = 'local'; ch.say(AI.hasKey() ? t('fcPhotoOff') : t('aiErrNoKey')); return; }
+  ch.status(t('coachStPhoto'));
+  const r = await ch.ask(logQPrompt(txt || '(no words, only the photo)', ch, null, null) + '\n' + FC_PHOTO, img, { task: 'food-coach-photo', deadlineMs: 35000, timeoutMs: 30000 }) || {};
+  const reply = logQReply(r.reply), parts = String(r.intent || 'log') === 'log' ? logQClean(r.items) : null;
+  if(!(parts && parts.length)){ if(reply) ch.say(reply); else logQMiss(ch); return; }
+  logQShow(txt, ch, parts, reply || t('logQGot'), null, true);
+}
+const FC_PHOTO = `The user sent one or more photos with this message. Read what is in them: a meal or plate, a packaged food, a nutrition label, a menu. For a meal or plate: list every food you can see as its own item, estimate the amount eaten in grams from what you see (plate and cutlery size, how full, pieces), and count visible oil, sauce and cheese; use their words above for anything they say (an amount, what it is, that they ate half). For a nutrition label: use its numbers per 100 g. intent is "log" when the photo shows food or drink, else "chat" with a short reply saying what you see. If a food is unclear, name your best guess and say in reply that they can correct it. Never say you added anything.`;
 // one list on screen: rows found on the phone at once, the background label check for branded estimates
-function logQShow(txt, ch, parts, note, fixOf){
+function logQShow(txt, ch, parts, note, fixOf, photo){
   // 0.8: "yesterday / χθες" logs to yesterday; "takeaway / delivery / παρήγγειλα" makes a food without an amount one restaurant portion
   const wh = FoodCoach.when(txt); if(wh.takeaway) parts = parts.map(p => p.ref || p.tmp ? p : p.qty == null ? { ...p, qty: 1, unit: 'serving', rest: true } : { ...p, rest: true });
-  const m = { id: uid(), items: logQRebuild(parts), mk: 'm:' + norm(txt), state: 'ready', fixOf: fixOf || null, at: todayKey(), day: wh.day ? addDays(todayKey(), wh.day) : null };
+  const m = { id: uid(), items: logQRebuild(parts), mk: photo ? null : 'm:' + norm(txt), state: 'ready', fixOf: fixOf || null, at: todayKey(), day: wh.day ? addDays(todayKey(), wh.day) : null };
   if(m.day) note += ' ' + t('logQYest');
   logQResolve(m);
   ch.say(note + (m.fixOf && m.fixOf.state === 'logged' ? ' ' + t('logQFixNote') : ''));
@@ -1422,6 +1433,7 @@ function logQNameAsk(m){
   if(m.state === 'logged') return;
   if(!m.meal && m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
   if(!m.meal && !m.items.some(it => it.st)){ toast(t('logQNothing')); return; }
+  if(!m.mname && !m.meal) m.mname = titleCase(logQAutoName(m.items.filter(it => it.st).map(it => it.st.info)));   // owner 8 Dec 2026: the AI's name is filled in, ready to edit
   m.naming = true; logQRedraw(m);
   setTimeout(() => { const i = document.querySelector(`#coachList [data-mid="${m.id}"] [data-qname]`); if(i){ try{ i.focus(); }catch(e){} } }, 30);
 }
@@ -1453,13 +1465,14 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   if(m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
   if(!logQCanAdd(m)){ toast(t(m.items.length ? 'logQPickRows' : 'logQNothing')); return; }   // never a silent skip
   const fx = m.fixOf; if(fx && fx.state === 'logged' && fx.undo) fx.undo();   // a correction replaces the list it corrects
+  const one = m.items.filter(it => it.st && lwCalc(it.st).g > 0).length === 1 && m.items.some(it => it.st && it.st.info.tmp);
   const day = m.day || curDay, added = [], rows = [];   // 0.8: "yesterday" in the message = yesterday
   // D6: a past day gets the usual time of the first food in the message that has one (one time for the whole message), else 13:00
   const tm = daysUntil(day) === 0 ? nowHM() : m.items.map(it => it.st && it.st.info && (it.st.info.meal || it.st.info.food)).filter(Boolean).map(x => usualTimeOf(x.id, null)).find(Boolean) || '13:00';
   m.items.forEach(it => { const st = it.st, r = lwCalc(st); if(!(r.g > 0)) return;
     let info = st.info;
     if(info.gen) info = fInfo_(saveGeneric(info.gen));
-    if(info.tmp) info = fInfo_(logQSaveTmp(info.tmp));   // an AI estimate / web value becomes a food in My Foods only now, when you add it
+    if(info.tmp) info = fInfo_(logQSaveTmp(keep && one ? { ...info.tmp, name: keep } : info.tmp));   // an AI estimate / web value becomes a food in My Foods only now, when you add it; Add & Save on ONE estimate saves it under your name
     if(info !== st.info){ st.info = info; st.ref = lwRef(info); }
     info = { ...info, per: lwPer(st) };
     logEntry(day, info, r.g, tm); const l = dayLog[day]; added.push(l[l.length - 1]); rows.push({ info, g: r.g });
@@ -1473,8 +1486,8 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   const mkey = !m.fixOf ? m.mk : fx && fx.mk;   // a correction: the first message now gives the corrected list next time
   if(mkey){ delete logPhr[mkey]; logPhr[mkey] = memo; }   // re-inserted, so the newest are last (logQTrim drops the oldest)
   logQTrim(); logQSavePhr(); logQFixSave();
-  const meal = keep ? logQSaveMeal(rows, keep) : null;
-  const k = Math.round(added.reduce((a, e) => a + e.kcal, 0)), msg = t('logQLogged', { n: added.length, k }) + (meal ? ' · ' + t('mealSaved', { n: meal.name }) : keep ? ' · ' + t('logQNoMeal') : '');
+  const meal = keep && !one ? logQSaveMeal(rows, keep) : null;   // one estimate: the food itself is the saved thing (no one-food meal)
+  const k = Math.round(added.reduce((a, e) => a + e.kcal, 0)), msg = t('logQLogged', { n: added.length, k }) + (meal ? ' · ' + t('mealSaved', { n: meal.name }) : keep && one ? ' · ' + t('mealSaved', { n: keep }) : keep ? ' · ' + t('logQNoMeal') : '');
   m.added = { day, ids: added.map(e => e.id), meal: meal ? meal.id : null };
   const undo = logQUndoOf(m, m.added);
   m.undo = undo; m.state = 'logged'; x.card.body = fcHtml(m); x.ch.update(x.card, { done: msg, undo }); planRollover(); renderAll();
@@ -1499,7 +1512,7 @@ function logQUndoOf(m, a){
 // wiring (called once from wire/03, where the Log Food sheet is wired): Food Coach answers with logQSend; the rows inside its cards
 function logQWire(){
   // keep: a message that names a dish or a food the app knows stays with Food Coach even if it also says "gym" (no handoff; Athlete OS routing)
-  Coach.setup('chef', { kind: 'chef', first: () => t('coachFoodHi'), send: logQSend,
+  Coach.setup('chef', { kind: 'chef', first: () => t('coachFoodHi'), send: logQSend, camera: true, scan: () => startScan('log'),
     keep: txt => { try{ if(mealDetect(txt).dish) return true; const w = norm(txt).split(' '); return w.some(x => x.length >= 4 && foodWords().has(x)); }catch(e){ return false; } },
     persist: { load: (id, ch) => logQRestore(ch), save: (id, msgs) => msgs ? logQPersist(msgs) : FoodCoach.chatClear() } });   // Food Coach 2.0: the chat survives a restart (coach.js persist)
   // Patch 35 (#64): the Shopping Coach is the same Food Coach conversation (same memory, fridge and food facts), opened from Shopping with the Fridge AI robot
