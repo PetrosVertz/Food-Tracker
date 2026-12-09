@@ -1819,3 +1819,12 @@ Object.assign(S, {
   ciHardFuelAsk: ['What should I eat after today\'s workout?', 'Τι να φάω μετά τη σημερινή προπόνηση;'],
   whyFixWk: ['Your log for {d}: {n} workout(s) that day', 'Το ημερολόγιό σου για {d}: {n} προπόνηση(-εις) εκείνη τη μέρα'],
 });
+// Premium coach charts (owner, 9 Dec 2026): headlines, chips and legends of the chart cards (js/athlete/charts.js)
+Object.assign(S, {
+  chToday: ['Today', 'Σήμερα'], chOfToday: ['of {t} today', 'από {t} σήμερα'], chOfOn: ['of {t} on {d}', 'από {t} στις {d}'],
+  chToGo: ['{n} to go', 'λείπουν {n}'], chOverBy: ['{n} over', '{n} πάνω'], chAvgN: ['{n}-day avg {v}', 'μ.ό. {n} ημερών {v}'],
+  chEaten: ['Eaten', 'Έφαγες'], chTarget: ['Target', 'Στόχος'], chOfN: ['of {n}', 'από {n}'], chKgMax: ['kg estimated max', 'kg εκτιμώμενο μέγιστο'],
+  chSince: ['{n} since {d}', '{n} από {d}'], chNewBest: ['New Best', 'Νέο Ρεκόρ'], chSetsU: ['sets', 'σετ'],
+  chInRange: ['{a} of {b} muscles in the growth range', '{a} από {b} μύες στο εύρος ανάπτυξης'], chYourSets: ['Your sets', 'Τα σετ σου'],
+  chBandN: ['Growth range {a}–{b}', 'Εύρος ανάπτυξης {a}–{b}'], chKcalDay: ['kcal / day', 'kcal / ημέρα'], chSame: ['same', 'ίδιο'],
+});
