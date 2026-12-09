@@ -95,7 +95,8 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     }
     // ---- Gym Buddy ----
     p = await open(browser, port, { hash: '#gym', adv: true });
-    await p.evaluate(() => { ui.ghSets = 'all'; renderGymHub(); }); await p.waitForTimeout(200);   // Patch 12: the tile counts completed sets (Weekly by default); All Time is stable for this layout test
+    await p.evaluate(() => { ui.ghSets = 'all'; renderGymHub(); }); await p.waitForTimeout(200);
+    await p.waitForFunction(() => { const w = $('ghWeek').getBoundingClientRect(), f = $('fab').getBoundingClientRect(); return f.top - w.bottom >= 0 && f.top - w.bottom <= 8; }, null, { timeout: 5000 }).catch(() => {});   // a busy machine (CI runs 4 browsers at a time) can still be laying the tiles out after 200 ms: wait for the layout to settle, the check below stays as strict   // Patch 12: the tile counts completed sets (Weekly by default); All Time is stable for this layout test
     s = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(); return { lib: r('ghLib'), prog: r('ghProg'), rec: r('ghRec'), week: r('ghWeek'), fab: $('fab').getBoundingClientRect(), fabOn: !$('fab').classList.contains('hide'),
       pills: document.querySelectorAll('#ghWeek .wpd').length, total: $('ghWeek').querySelector('.btr b').textContent, scroll: $('pgGym').scrollHeight - $('pgGym').clientHeight,
       bars: [...$('ghLib').querySelectorAll('.gsl.on')].length, acc: $('ghLib').querySelectorAll('.btspi .sh').length, stat: ($('ghProg').querySelector('.btstat b') || {}).textContent, line: !!$('ghProg').querySelector('.ghline .dot'),
