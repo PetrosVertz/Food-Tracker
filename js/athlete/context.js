@@ -89,7 +89,7 @@ const AthleteContext = (() => {
     // item 19: the ONE recovery line for both coaches (the Gym Coach's own packet no longer repeats it). Unknown stays unknown: "ready" is said
     // only of groups RECOVERY+ actually knows; overall readiness with no sleep or readiness data is "not measured", never low.
     recovery(){ const r = S('recovery'); if(!r.known) return 'Recovery: unknown (no finished workouts to judge from; never call a muscle ready or tired from this).';
-      const src = (r.src === 'recovery+' ? 'RECOVERY+ (authoritative; explain it, never recompute or change it)' : 'app estimate') + (r.stale ? ', may be out of date' : '');
+      const src = (r.src === 'recovery+' ? `RECOVERY+${r.snapshotId ? ' ' + r.snapshotId : ''} (authoritative; explain it, never recompute or change it)` : 'app estimate') + (r.stale ? ', may be out of date' : '');
       const unk = (r.unknown || []).length ? ` Unknown (no recent data; never call these ready): ${r.unknown.join(', ')}.` : '';
       const rec = (r.recovering.length ? `still recovering ${r.recovering.slice(0, 6).map(x => `${x.group}${x.heads && x.heads.length ? ` (${x.heads.join(', ')})` : ''} ~${x.hoursLeft} h`).join(', ')}; the rest${unk ? ' of the known groups' : ''} ready.` : `every${unk ? ' known' : ''} muscle group ready.`) + unk
         + (r.readiness && r.readiness.assessment && r.readiness.assessment !== 'unknown' ? ` Overall readiness: ${r.readiness.assessment}${r.readiness.reasons && r.readiness.reasons.length ? ` (${r.readiness.reasons.slice(0, 3).join(', ')})` : ''}.` : ' Overall readiness: not measured (no sleep or readiness data; do not assume it is low).');

@@ -561,5 +561,11 @@ const RecoveryPlus = (() => {
     C.GROUPS10.forEach(gr => { const v = r.tr.groups[gr]; const st = C.legacySt(v.state), h = v.hours || 0;
       out[gr] = { h, st, col: st === 'unk' ? null : recColor(h), p: v.state === 'unknown' ? null : Math.min(...v.all.map(x => r.tr.heads[x].p)), heads: v.heads.slice(), conf: v.conf }; });
     return out; }
-  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan };
+  // item 7: the muscle groups that were still recovering at a past moment (ms), from the workouts finished before it — the same
+  // trainingRecovery as today, so a day the app was not opened can be filled in the recovery history. Training only: past sleep, food and
+  // readiness are not rebuilt (unknown). → [groups] | null (no workouts before that moment)
+  function recoveringAt(at){ const r = compute(), b = cache && cache.base; if(!b || !(+at < r.now)) return null;
+    const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }); if(!tr.evidence || !tr.evidence.sessionsTotal) return null;
+    return C.GROUPS10.filter(gr => tr.groups[gr] && tr.groups[gr].state !== 'unknown' && tr.groups[gr].state !== 'ready'); }
+  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt };
 })();
