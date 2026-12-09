@@ -555,7 +555,8 @@ const wheelLbl = (x, k) => k === 'uni' ? t(x.uni ? 'whOnS' : 'whOffS') : k === '
   : k === 'att' ? (x.att ? attName(x.att) : t('whAtt')) : k === 'lb' ? t('whLb') : t('whSet');
 const wheelName = (x, k) => k === 'uni' ? t('whUniN') : k === 'form' ? t('formPill') : k === 'swap' ? t('swapPill') : k === 'mach' ? t('lpMach')
   : k === 'att' ? (x.att ? attName(x.att) : t('lpAttach')) : k === 'lb' ? t('lpAtt') : t('exSettings');
-const wheelHint = (x, k) => k === 'uni' || k === 'lb' ? t(wheelOn(x, k) ? 'whTurnOff' : 'whTurnOn') : k === 'att' && x.att ? t('whChange') : t('whOpen');
+// item 17 (owner, 8 Dec 2026): the middle shows only the slice's title, with Toggle (an on / off slice) or Open under it
+const wheelHint = (x, k) => t(k === 'uni' || k === 'lb' ? 'whToggle' : 'whOpenS');
 // one-to-one with the owner's approved mock-up (D2 Wheel Live): each slice = a shaded base, a coloured "on" layer (L | R in the theme colour, LB Attempt gold)
 // and a lit layer that glows in when the finger is on it (theme colour; Attachment violet; LB Attempt gold). Colours: css/workout.css (.exwheel --ew-*).
 // Smoothness: every slice is its own layer (an <svg> per layer inside a <div> per slice), so growing / dimming / glowing is moved by the phone's
@@ -570,19 +571,18 @@ function wheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (
       : `<g class="wic" transform="translate(${(lx - 13).toFixed(1)},${(ly - 22).toFixed(1)}) scale(1.08)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[WHEEL_IC[k][0]]}</g>`;
     const tx = `<text class="wt" x="${lx.toFixed(1)}" y="${(ly + 20).toFixed(1)}" text-anchor="middle">${k === 'uni' && can ? esc(t(x.uni ? 'whOnS' : 'whOffS')) : lbl}</text>`;
     const layer = (cls, fill, sw) => `<svg class="wly ${cls}" viewBox="0 0 360 360" aria-hidden="true"><path class="wp" d="${d}" fill="url(#${fill})" stroke-width="${sw}"/><path class="wh" d="${hl}"/>${ic}${tx}</svg>`;
-    const onL = k === 'uni' ? layer('wo', 'ewOn', 5) : k === 'lb' ? layer('wo', 'ewGoldOn', 5) : '';
+    const onL = k === 'uni' || k === 'att' ? layer('wo', 'ewOn', 5) : k === 'lb' ? layer('wo', 'ewGoldOn', 5) : '';   // item 10: a chosen attachment shows in the theme colour, not grown
     return `<div class="wsl k-${k}${on ? ' on' : ''}${can ? '' : ' na'}" data-wk="${k}" role="menuitem" tabindex="-1" aria-disabled="${!can}" aria-label="${esc(wheelName(x, k))}" style="--wi:${i};--mx:${Math.cos(m).toFixed(3)};--my:${Math.sin(m).toFixed(3)}">${layer('wb', 'ewSl', 5)}${onL}${layer('wa', k === 'att' ? 'ewAtt' : k === 'lb' ? 'ewGold' : 'ewAct', 2)}</div>`; }).join('');
   return `${WHEEL_DEFS}<div class="wdisc"></div>${sl}
-    <div class="whub" aria-live="polite"><b id="whName">${esc(t('whPick'))}</b><small id="whHint">${esc(t('whCancel'))}</small></div>`; }
+    <div class="whub" aria-live="polite"><b id="whName">${esc(t('whPick'))}</b><small id="whHint"></small></div>`; }
 function wheelEl(){ let w = $('exWheel'); if(w) return w;
   w = document.createElement('div'); w.id = 'exWheel'; w.className = 'exwheel'; w.hidden = true;
-  w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div><p class="ewhint"></p>'; document.body.appendChild(w); return w; }
+  w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div>'; document.body.appendChild(w); return w; }
 // opens over the card, centred on the screen's width, a little below the button; it grows out of the button (transform-origin = the button)
 function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || !btn) return; const w = wheelEl(), box = w.querySelector('.ewbox');
-  clearTimeout(w._tm); box.innerHTML = wheelHtml(x); w.querySelector('.ewhint').textContent = t('whHint');
+  clearTimeout(w._tm); box.innerHTML = wheelHtml(x);
   const b = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, sz = Math.min(340, vw - 24, vh - 120), left = (vw - sz) / 2, top = Math.max(12, Math.min(b.bottom + 6, vh - sz - 60));
   Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
-  w.querySelector('.ewhint').style.top = (top + sz + 10) + 'px';
   WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
   w.hidden = false; w.classList.remove('open', 'opening'); void w.offsetWidth; w.classList.add('open', 'opening'); btn.classList.add('on');
   w._op = setTimeout(() => w.classList.remove('opening'), 560); Phone.haptic(); }
@@ -596,7 +596,7 @@ function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWhe
   const g = k && w.querySelector(`.wsl[data-wk="${k}"]`); if(g && g.classList.contains('na')) k = null;
   WHEEL.hot = k; if(k) WHEEL.went = true; w.classList.toggle('hasHot', !!k);
   w.querySelectorAll('.wsl').forEach(e => e.classList.toggle('hot', e.dataset.wk === k));
-  $('whName').textContent = !k ? t('whPick') : k === 'uni' ? wheelName(x, k) + ' ' + t(x.uni ? 'whOnS' : 'whOffS') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : t('whCancel'); if(k) Phone.haptic(); }
+  $('whName').textContent = !k ? t('whPick') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : ''; if(k) Phone.haptic(); }
 function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = active.exercises[xi];
   if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
   wheelClose(); if(!x || !k) return;

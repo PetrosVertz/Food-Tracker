@@ -1566,25 +1566,24 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* the "on" layer: L | R in the theme colour, LB Attempt gold (fades in and out) */
 .exwheel .wo{opacity:0;transition:opacity .25s ease}
 .exwheel .wsl.on .wo{opacity:1}
-.exwheel .k-uni .wo .wlr,.exwheel .k-uni .wo .wt{fill:var(--ew-onink)}
+.exwheel .k-uni .wo .wlr,.exwheel .k-uni .wo .wt,.exwheel .k-att .wo .wt{fill:var(--ew-onink)} .exwheel .k-att .wo .wic{stroke:var(--ew-onink)}
 .exwheel .k-lb .wo .wic{stroke:var(--ew-goldon)} .exwheel .k-lb .wo .wt{fill:var(--ew-goldon)}
 /* an attachment picked: its name and icon in violet */
 .exwheel .k-att.on .wb .wic{stroke:var(--att-ink)} .exwheel .k-att.on .wb .wt{fill:var(--att-ink)}
 /* the lit layer: glows in under the finger (the glow is drawn once; only its opacity and scale change) */
-.exwheel .wa{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 14px var(--ew-glow));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}
+/* item 18: a 7px glow (was 14px) — the blur was most of the cost per frame while sliding */
+.exwheel .wa{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 7px var(--ew-glow));transition:opacity .28s ease .04s,transform .3s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}
 .exwheel .wsl.hot .wa{opacity:1;transform:none;transition:opacity .12s ease,transform .45s cubic-bezier(.34,1.6,.5,1)}
 .exwheel .wa .wh{stroke:rgba(255,255,255,.6);stroke-width:1.5}
 .exwheel .wa .wic{stroke:var(--ew-actink)} .exwheel .wa .wlr,.exwheel .wa .wt{fill:var(--ew-actink);font-weight:800}
-.exwheel .k-att .wa{filter:drop-shadow(0 0 14px rgba(185,163,255,.5))} .exwheel .k-att .wa .wic{stroke:var(--ew-attink)} .exwheel .k-att .wa .wt{fill:var(--ew-attink)}
-.exwheel .k-lb .wa{filter:drop-shadow(0 0 14px rgba(242,189,75,.5))} .exwheel .k-lb .wa .wic{stroke:var(--ew-goldink)} .exwheel .k-lb .wa .wt{fill:var(--ew-goldink)}
+.exwheel .k-att .wa{filter:drop-shadow(0 0 7px rgba(185,163,255,.5))} .exwheel .k-att .wa .wic{stroke:var(--ew-attink)} .exwheel .k-att .wa .wt{fill:var(--ew-attink)}
+.exwheel .k-lb .wa{filter:drop-shadow(0 0 7px rgba(242,189,75,.5))} .exwheel .k-lb .wa .wic{stroke:var(--ew-goldink)} .exwheel .k-lb .wa .wt{fill:var(--ew-goldink)}
 /* the centre: 112 of 360 */
 .exwheel .whub{position:absolute;left:50%;top:50%;width:31.1%;height:31.1%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;z-index:2;
   background:radial-gradient(circle at 50% 35%,var(--ew-hub0),var(--ew-hub1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 :root[data-theme="light"] .exwheel .whub{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .exwheel .whub b{max-width:82%;font-size:14px;font-weight:700;line-height:1.15;color:var(--ew-hubfg);text-wrap:balance}
-.exwheel .whub small{max-width:84%;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.2;text-transform:uppercase;color:var(--ew-hubsub)}
-.exwheel .ewhint{position:absolute;left:0;right:0;margin:0;text-align:center;font-size:12px;color:var(--ew-hint);opacity:0;transition:opacity .3s .2s;pointer-events:none}
-.exwheel.open .ewhint{opacity:1}
+.exwheel .whub small:empty{display:none} .exwheel .whub small{max-width:84%;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.2;text-transform:uppercase;color:var(--ew-hubsub)}
 @media (prefers-reduced-motion:reduce){.exwheel .ewbox,.exwheel.open .ewbox,.exwheel .wsl,.exwheel.open .wsl,.exwheel .wa,.exwheel .wsl.hot .wa,.exwbtn{transition:none}.exname.shine{animation:none;-webkit-text-fill-color:currentColor;background:none}}
 /* Gym Coach face in the live header: a dot when a tip is waiting in the chat (red sore, green progress, grey keep steady; accent = a general note) */
 .sescoach.tipdot{position:relative}

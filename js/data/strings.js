@@ -1765,7 +1765,7 @@ Object.assign(S, {
   whUniN: ['Left / Right', 'Αριστερά / Δεξιά'],
   whUnav: ['Unavailable', 'Μη Διαθέσιμο'], whPick: ['Drag To Pick', 'Σύρε Για Επιλογή'], whCancel: ['Centre Cancels', 'Το Κέντρο Ακυρώνει'],
   whTurnOn: ['Let Go To Turn On', 'Άφησε Για Ενεργό'], whTurnOff: ['Let Go To Turn Off', 'Άφησε Για Ανενεργό'],
-  whOpen: ['Let Go To Open', 'Άφησε Για Άνοιγμα'], whChange: ['Let Go To Change', 'Άφησε Για Αλλαγή'],
+  whOpen: ['Let Go To Open', 'Άφησε Για Άνοιγμα'], whOpenS: ['Open', 'Άνοιγμα'], whToggle: ['Toggle', 'Εναλλαγή'], whChange: ['Let Go To Change', 'Άφησε Για Αλλαγή'],
   whHint: ['Slide back to the centre to cancel', 'Γύρνα στο κέντρο για ακύρωση'],
   whUniOn: ['Left / Right On', 'Αριστερά / Δεξιά Ενεργό'], whUniOff: ['Left / Right Off', 'Αριστερά / Δεξιά Ανενεργό'],
   whLbOn: ['Leaderboard Attempt On', 'Προσπάθεια Κατάταξης Ενεργή'], whLbOff: ['Leaderboard Attempt Off', 'Προσπάθεια Κατάταξης Ανενεργή'],
