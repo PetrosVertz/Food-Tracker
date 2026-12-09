@@ -49,6 +49,13 @@ const FoodCoach = (() => {
     'χθεσ χτεσ προχθεσ σημερα αποψε παρηγγειλα παραγγειλα παραγγελια ντελιβερι delivery εφαγα φαγαμε εφαγε ηπια ηπιαμε λιγο λιγη λιγεσ λιγα λιγακι ' +
     'ενα μια ενασ πιατο πιατα μπολ με και επισησ μετα μου').split(' '));
   const isFiller = w => FILLER.has(N(w));
+  // owner, 9 Dec 2026 ("None of these are 93g of protein though" became a food called "None There Are Though"): a row whose name is only
+  // talking words (none, these, though, but, why…) is the user replying, never a food. The phone's own reading drops it (the AI was not there).
+  const TALK = new Set(('none no not nothing nope but though although however these those this that there theyre they them it its is are was were be been ' +
+    'only just still too so very really enough more less any all why what how where which who isnt arent dont doesnt didnt wont cant ok okay yes yeah ' +
+    'can could would should will do does did am i im you your we our us me even again sure thanks thank please like same ' +
+    'κανενα κανενασ καμια δεν οχι αλλα ομωσ αυτα αυτο αυτοσ αυτη εκεινα ειναι ηταν μονο ακομα πολυ αρκετα γιατι τι πωσ ποιο ναι εχει εχουν εχω has').split(' '));
+  const isTalk = name => { const ws = String(name || '').split(/[^\p{L}\p{N}']+/u).map(w => N(w).replace(/'/g, '')).filter(Boolean); return ws.length > 0 && ws.every(w => TALK.has(w) || FILLER.has(w)); };
   // common Greek food words → the English name the matcher knows (also used for name_en)
   const ALIAS = [[/^μακαρον\p{L}*|^ζυμαρικ\p{L}*|^πασ?τα$|^σπαγγετ\p{L}*/u, 'pasta'], [/^κιμα\p{L}*\s+(μοσχαρ\p{L}*|βοδιν\p{L}*)|^(μοσχαρ\p{L}*|βοδιν\p{L}*)\s+κιμα\p{L}*/u, 'beef mince'], [/^κιμα\p{L}*$/u, 'beef mince'],
     [/^ρυζ\p{L}*/u, 'rice'], [/^κοτοπουλ\p{L}*\s+στηθ\p{L}*|^στηθ\p{L}*\s+κοτοπουλ\p{L}*/u, 'chicken breast'], [/^κοτοπουλ\p{L}*/u, 'chicken'], [/^πατατ\p{L}*\s+τηγανητ\p{L}*|^τηγανητ\p{L}*\s+πατατ\p{L}*/u, 'fries'],
@@ -341,5 +348,5 @@ const FoodCoach = (() => {
   }
   // the prompt line for the brands found ('' when none)
   const brandHint = txt => { const b = brands(txt); return b.length ? `\nBrands the message may name (what they make; use that brand's real product for estimates): ${b.map(x => `${x.name} = ${x.what}`).join('; ')}.` : ''; };
-  return { brands, brandHint, ciKeep, ciLoad, parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
+  return { brands, brandHint, ciKeep, ciLoad, parse, correction, edit, edity, pick, quick, wantsIdeas, when, hasAmount, isFiller, isTalk, alias, FILLER, check, usable, facts, context, chatLoad, chatSave, chatClear, track, stats, pct };
 })();

@@ -91,7 +91,8 @@ function planItemCardHtml(m, i, j, it){
   const sub = x ? `<b class="p">P ${fmt(x.p)}</b> · <b class="c">C ${fmt(x.c)}</b> · <b class="f">F ${fmt(x.f)}</b> · ` : '';
   return `<div class="card eatrow sugg" data-pi="${i}" data-pj="${j}"><div class="et"><span class="name"><span class="nmt">${esc(it.name)}</span></span><small class="esub">${sub}<span class="eamt">${r1(it.grams || 0)} g</span></small></div>${x ? `<span class="ekc">${x.kcal}<small>kcal</small></span>` : ''}<button class="sgadd" type="button" data-plog="${i}" data-pj="${j}">${t('add')}</button></div>`;
 }
-function planPrompt(){
+// ask (owner, 9 Dec 2026): the user's own words when the Food Coach asked for ideas ("what can I eat tonight for 95 g protein?"): the ideas answer THAT
+function planPrompt(ask){
   const tg = targetFor(curDay), di = dayInfo(curDay), tot = dayTotals(curDay), isToday = daysUntil(curDay) === 0;
   const fr = liveItems().map(x => `${x.info.name}: ${fmtSize(x.it.qty, x.info.unit)}`).join('; ');
   const fl = foods.slice(0, 70).map(f => `${foodName(f)} (${f.kcal}kcal P${f.protein} C${f.carbs} F${f.fat} per 100${f.unit}${f.state === 'uncooked' ? ', weighed raw' : ''})`).join('; ');
@@ -110,14 +111,18 @@ ${kitchenOn() ? `In the fridge/cupboard (use these FIRST): ${fr || 'nothing logg
 Their home-cooked meals: ${ml || 'none'}.
 Carb timing: ${di.type !== 'gym' ? 'spread carbs evenly; protein every 3-4 h.' : di.work === 'legs' || di.work === 'full' ? 'put most carbs in the meals 2-3 h before and within 2 h after the workout.' : di.work === 'cardio' ? 'light carb snack 1-2 h before, normal carbs after; remind to hydrate.' : 'moderate carbs before and after, rest spread out.'}
 REMAINING for the rest of today (plan exactly this, NEVER more): ${Math.max(0, Math.round(tg.k - tot.kcal))} kcal, protein ${Math.max(0, Math.round(tg.p - tot.p))} g, carbs ${Math.max(0, Math.round(tg.c - tot.c))} g, fat ${Math.max(0, Math.round(tg.f - tot.f))} g.
-Rules: land a little under the REMAINING numbers, never over. Use the exact food and meal names from the lists above. Grams are as weighed (raw for foods marked weighed raw, cooked weight for home-cooked meals). 1–3 meals or snacks: easy food combos or one simple plate each. Keep it realistic and simple.
-Return ONLY JSON: {"meals":[{"time":"HH:MM","title":string,"items":[{"name":string,"name_en":string,"grams":number,"from":"fridge"|"foods"|"meal"}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"tip":string}${AI.dietRules()}${AI.knows('food', 'chef')}`;
+${ask ? `They asked: """${String(ask).slice(0, 300)}""" Answer exactly that request. When it is about ONE meal or snack (tonight, dinner, lunch, now, a snack) or names an amount (e.g. 95 g protein): give 1-3 ALTERNATIVE options for that one meal, each one ALONE meeting what they asked (that amount of protein in one meal, or as close as a normal meal can), and set "pick": true. Otherwise plan the rest of the day and set "pick": false.\n` : ''}Rules: land a little under the REMAINING numbers, never over (with "pick": true, each option alone). Use the exact food and meal names from the lists above. Grams are as weighed (raw for foods marked weighed raw, cooked weight for home-cooked meals). 1–3 meals or snacks: easy food combos or one simple plate each. Keep it realistic and simple.
+Return ONLY JSON: {"pick":boolean,"meals":[{"time":"HH:MM","title":string,"items":[{"name":string,"name_en":string,"grams":number,"from":"fridge"|"foods"|"meal"}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"tip":string}${AI.dietRules()}${AI.knows('food', 'chef')}`;
 }
 // a new plan: never over what's left, saved for the day, shown on Today
+// pick (owner, 9 Dec 2026): the ideas are alternatives for one meal ("tonight, 95 g protein"), not parts of a plan: each one alone fits what is
+// left, and they stay in the chat only (never the day's Fill My Macros cards, whose grey "would land here" part would count all of them)
 function planKeep(r){
   if(!r || !Array.isArray(r.meals) || !r.meals.length) throw new Error('empty plan');
   const tg = targetFor(curDay), tot = dayTotals(curDay); r.meals = r.meals.slice(0, 3);
-  if(tg) planFit(r, { k: tg.k - tot.kcal, p: tg.p - tot.p, c: tg.c - tot.c, f: tg.f - tot.f });   // 0.6.5: never over what's left
+  const rem = tg ? { k: tg.k - tot.kcal, p: tg.p - tot.p, c: tg.c - tot.c, f: tg.f - tot.f } : null;
+  if(r.pick === true){ if(rem) r.meals.forEach(m => planFit({ meals: [m] }, rem)); return r; }
+  if(rem) planFit(r, rem);   // 0.6.5: never over what's left
   plans[curDay] = r; Store.save('plans', plans); renderPlan(); return r;
 }
 // Add: the given foods of a suggestion go into Eaten (with Undo); returns the undo, or null when nothing could be added.
@@ -848,8 +853,8 @@ intent: "log" = they say what they ate or drank (even if they also ask something
 reply: ${ln}, at most ${AI.words(60)} words (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
-meals (only for "suggest", else []): 1-3 simple meals or snacks that fit what is left of the day's targets in Context (never over it), from common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
-Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edits":[{"n":number,"op":"delete"|"scale"|"set","factor":number|null,"amount":number|null}]' : ''},"reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
+meals (only for "suggest", else []): answer exactly what they asked. When it is about ONE meal or snack (tonight, dinner, now, a snack) or names an amount (e.g. "95 g protein"): 1-3 ALTERNATIVE options for that meal, each one ALONE meeting what they asked, and pick = true. Otherwise 1-3 simple meals or snacks that together fit what is left of the day's targets in Context (never over it), and pick = false. From common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
+Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edits":[{"n":number,"op":"delete"|"scale"|"set","factor":number|null,"amount":number|null}]' : ''},"pick":boolean,"reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
@@ -1184,7 +1189,7 @@ async function logQAnswer(txt, ch, how){
   // 4b. a clear "what should I eat?": the suggestion request itself is the one request (no classification request before it)
   if(!fix && FoodCoach.wantsIdeas(txt)){ how.path = 'suggest';
     if(!ai){ ch.say(AI.hasKey() ? t('logQSuggOff') : t('aiErrNoKey')); return; }
-    await logQSuggest(ch, '');   // a failure goes up to the chat window: friendly words + Retry (Coach chat spec)
+    await logQSuggest(ch, '', undefined, txt);   // a failure goes up to the chat window: friendly words + Retry (Coach chat spec)
     return; }
   // 5. a known dish: one AI call, one meal card (js/meal.js); a dish you added before needs none.
   // The request budget is one per message: a dish answer that could not be used ({ spent }) or failed ({ err }) goes to the offline reading, never to a second request.
@@ -1199,7 +1204,7 @@ async function logQAnswer(txt, ch, how){
       const intent = String(r.intent || (Array.isArray(r.items) && r.items.length ? 'log' : r.prose ? (FoodCoach.hasAmount(txt) ? 'log' : 'chat') : 'log'));
       reply = logQReply(r.reply);
       if(ed && intent === 'edit'){ logEditAI(r, ed, edDay, ch, reply, txt); return; }
-      if(intent === 'suggest'){ await logQSuggest(ch, reply, Array.isArray(r.meals) && r.meals.length ? r.meals : null); return; }   // the ideas come in the same answer
+      if(intent === 'suggest'){ await logQSuggest(ch, reply, Array.isArray(r.meals) && r.meals.length ? r.meals : null, txt, r.pick === true); return; }   // the ideas come in the same answer
       if(intent !== 'log'){ if(reply) ch.say(reply); else logQMiss(ch); return; }
       parts = logQClean(r.items); if(!(parts && parts.length)) parts = null;
       if(parts && r.complex === true && !fix){ const mi = mealFromItems(parts, r); if(mi && mealShow(txt, ch, mealDetect(txt), mi)) return; }
@@ -1212,7 +1217,7 @@ async function logQAnswer(txt, ch, how){
     how.path = 'offline'; parts = FoodCoach.parse(txt);
     // 0.8: only confident matches. A row counts when it closely matches a real food (or a Greek alias), or when you wrote an amount for it;
     // the rest ("how are you", "a plate of … with some …" leftovers) is ignored. No food words and no amounts = just talking: no card.
-    parts = parts.filter(p => p.qty != null || p.stated || logQMem(p) || logQLocal(p));
+    parts = parts.filter(p => !FoodCoach.isTalk(p.name) && (p.qty != null || p.stated || logQMem(p) || logQLocal(p)));   // owner 9 Dec 2026: a reply ("none of these are 93g of protein") is never a food row
     if(!parts.length){ if(!FoodCoach.hasAmount(txt)){ how.path = 'local'; ch.say(logQTalk()); return; } if(reply && !err) ch.say(reply); else if(err || ai) logQMiss(ch, err); else ch.say(t('logQFail')); return; }
     note = err && (err.kind === 'auth' || err.kind === 'other' || err.nomodel || err.nokey) ? AI.friendly(err) + ' ' + t('logQLocalOnly') : err || !ai ? (AI.hasKey() ? t('logQOffline') : t('logQLocalOnly')) : reply || t('logQGot');   // a failed AI call says why (key / quota / busy / the provider's own reason), not only "can't reach"
   }
@@ -1405,13 +1410,14 @@ let FOODW = null; const FOODW_NOT = new Set(['press', 'plate', 'bench', 'rows', 
 const foodWords = () => FOODW || (FOODW = new Set(GEN.flatMap(g => [g.en, g.el, g.alias].filter(Boolean).flatMap(s => norm(String(s)).split(' '))).filter(x => x.length >= 4 && !FOODW_NOT.has(x))));
 // meals: ideas that came in the answer already (no request); null = this message's one request is spent and brought none (a short reply, no
 // second request); undefined = ask for them now (the one request of a clear "what should I eat?")
-async function logQSuggest(ch, reply, meals){
+// ask: the user's own words (the ideas answer that request); pick: the AI's answer said the meals are alternatives for one meal
+async function logQSuggest(ch, reply, meals, ask, pick){
   if(!targetFor(curDay)){ ch.say(t('planNeedTargets')); return; }
   if(meals === null){ ch.say(reply || t('logQSuggSpent')); return; }
   let r; const day = curDay;
-  if(meals){ try{ r = planKeep({ meals: meals.map(m => ({ ...m, items: (m.items || []).map(it => ({ ...it, from: it.from || 'foods' })) })), tip: '' }); }catch(e){ ch.say(reply || t('logQSuggSpent')); return; } }
-  else r = planKeep(await ch.ask(planPrompt(), null, { task: 'food-suggest', deadlineMs: 25000, timeoutMs: 15000 }));
-  ch.say(reply || t('logQSugg'));
+  if(meals){ try{ r = planKeep({ pick: pick === true, meals: meals.map(m => ({ ...m, items: (m.items || []).map(it => ({ ...it, from: it.from || 'foods' })) })), tip: '' }); }catch(e){ ch.say(reply || t('logQSuggSpent')); return; } }
+  else r = planKeep(await ch.ask(planPrompt(ask), null, { task: 'food-suggest', deadlineMs: 25000, timeoutMs: 15000 }));
+  ch.say(reply || t(r.pick === true ? 'logQSuggPick' : 'logQSugg'));
   const cards = ch.cards(r.meals.map(m => ({ body: `<div class="eatrow sugg">${planRowHtml(m)}</div>`, dim: true,
     actions: [{ label: t('add'), primary: true, run: () => planAddMeal(day, m) }] })));
   cards.forEach((card, i) => PLANCH.push({ m: r.meals[i], card, ch }));

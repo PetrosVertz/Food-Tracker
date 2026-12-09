@@ -517,7 +517,7 @@ Object.assign(S, {
   logTMeal: ['{n} meal', '{n} γεύμα'], logTMeals: ['{n} meals', '{n} γεύματα'], logTWater: ['{n} ml water', '{n} ml νερό'], logChipRm: ['Remove', 'Αφαίρεση'], lwSelected: ['Added', 'Προστέθηκε'],
   calFood: ['Food', 'Φαγητό'], calWorkout: ['Workout', 'Προπόνηση'], calPickT: ['What Do You Want to Open?', 'Τι θέλεις να ανοίξεις;'], calExercises: ['Exercises', 'Ασκήσεις'], calNoSets: ['No sets recorded', 'Δεν καταγράφηκαν σετ'],
   logCalToday: ['Go to Today', 'Πήγαινε στο σήμερα'],
-  logQFind: ['Finding…', 'Ψάχνω…'], logQSugg: ['Here are a few ideas to fill your macros.', 'Μερικές ιδέες για να συμπληρώσεις τα μακρο σου.'],
+  logQFind: ['Finding…', 'Ψάχνω…'], logQSugg: ['Here are a few ideas to fill your macros.', 'Μερικές ιδέες για να συμπληρώσεις τα μακρο σου.'], logQSuggPick: ['Pick one of these: each one covers it on its own.', 'Διάλεξε ένα από αυτά: το καθένα αρκεί μόνο του.'],
   planAddedOne: ['Added', 'Προστέθηκε'], planDropped: ['Suggestion removed', 'Η πρόταση αφαιρέθηκε'], planProj: ['If You Eat the Suggestions: {n}', 'Αν φας τις προτάσεις: {n}'], logQGot: ['Got it, here\'s what I found.', 'Έγινε, να τι βρήκα.'],
   logQLogged: ['Added {n} foods · {k} kcal', 'Προστέθηκαν {n} τρόφιμα · {k} kcal'],
   logQStd: ['built-in', 'βασικό'], logQEst: ['estimate', 'εκτίμηση'],

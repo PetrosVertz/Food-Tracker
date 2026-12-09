@@ -27,7 +27,9 @@ function answer(prompt){
     return gem({ intent: 'log', reply: 'Classic. Here is the pita split up.', complex: true, title: 'Pork Gyro Pita', assumed: 'medium pita, no tzatziki', range: true,
       parts: [{ name: 'pita bread', role: 'bread', grams: 75, cook: 'grilled', optional: false, kcal: 218, protein: 6, carbs: 37.5, fat: 4.5 }, { name: 'pork gyro', role: 'meat', grams: 90, cook: 'grilled', optional: false, kcal: 230, protein: 18, carbs: 2, fat: 17 },
         { name: 'fries', role: 'fries', grams: 40, cook: 'fried', optional: false, kcal: 125, protein: 1.5, carbs: 16, fat: 6 }] }); }
-  if(/You plan a day of eating|you plan the rest of the day's eating/.test(prompt)) return gem(plan(2));
+  if(/You plan a day of eating|you plan the rest of the day's eating/.test(prompt)){ AI.planPrompt = prompt;
+    if(/They asked: """[^"]*95 g/.test(prompt)) return gem({ ...plan(3), pick: true });   // owner 9 Dec 2026: alternatives for one meal
+    return gem(plan(2)); }
   if(/Find these branded foods/.test(prompt)){ AI.web++; return gem({ items: [{ i: 0, found: true, name: 'White Chocolate Protein Bar', brand: 'Snickers', kcal: 368, protein: 35, carbs: 33, fat: 14, fiber: 2, unit: 'g', assumed: '1 bar = 57 g' }] }); }
   const msg = (prompt.match(/User: """([\s\S]*?)"""/) || [])[1] || '';
   AI.last = msg;
@@ -219,6 +221,15 @@ function answer(prompt){
   for(const q of ['What should I eat for dinner?', 'Τι να φάω για βραδινό;', 'ti na fao twra']){
     const s0 = await sugg(); r = await send(q); const s1 = await sugg();
     if(r.calls !== 1 || s1 - s0 < 1) fail(`"${q}": ${r.calls} request(s), ${s1 - s0} suggestion card(s); want 1 request and cards`); else ok(`"${q}": suggestion cards from 1 request (${r.ms} ms)`); }
+  // owner, 9 Dec 2026: "tonight, 95 g protein" → the ideas request carries their words; three alternatives, each alone, kept out of the day's plan
+  { const p0 = await page.evaluate(() => JSON.stringify(plans[curDay] || null)), s0 = await sugg(); r = await send('What can I eat tonight for about 95 g more protein?'); const s1 = await sugg();
+    const st = await page.evaluate(() => ({ plan: JSON.stringify(plans[curDay] || null), said: [...document.querySelectorAll('#coachList .cmsg.bot .ctext')].map(e => e.textContent).pop() || '' }));
+    if(!/They asked: """What can I eat tonight for about 95 g more protein\?"""/.test(AI.planPrompt || '') || s1 - s0 !== 3 || st.plan !== p0 || !/Pick one/.test(st.said)) fail(`pick: prompt has words ${/95 g more protein/.test(AI.planPrompt || '')}, ${s1 - s0} cards, plan kept ${st.plan === p0}, said "${st.said}"`);
+    else ok('ideas for one meal: the request has their words, 3 alternatives, "Pick one", the day\'s Fill My Macros cards untouched'); }
+  // owner, 9 Dec 2026: with the AI down, a reply ("None of these are 93g of protein though") is never a food row
+  { AI.mode = 'down'; await page.evaluate(() => AIProvider.coolReset()); const before = await page.evaluate(() => logQPrev && logQPrev.id); r = await send('None of these are 93g of protein though'); AI.mode = 'ok'; await page.evaluate(() => AIProvider.coolReset());
+    const after = await page.evaluate(() => logQPrev && logQPrev.id);
+    if(after !== before || /None There Are/i.test(r.text)) fail('a reply became a food card with the AI down'); else ok('AI down: a reply is not read as a food (no card)'); }
   { const s0 = await sugg(); r = await send("I'm starving, any thoughts?"); const s1 = await sugg();
     if(r.calls !== 1 || s1 - s0 < 1) fail(`AI-classified suggestion: ${r.calls} request(s), ${s1 - s0} card(s); want ideas in the same answer`); else ok('a suggestion the AI recognises: ideas come in the same answer (1 request)'); }
   { const n0 = await page.evaluate(() => (dayLog[curDay] || []).length); AI.mealPrompts = [];
