@@ -21,7 +21,10 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   await page.evaluate(seedInPage, A);
   await page.goto(`http://localhost:${port}/?r=2`); await sleep(500);
   const got = await page.evaluate(names => { const o = {}; names.forEach(n => { o[n] = Store.load(n, null); }); o.flags = Store.load('muscleFlags', []); return o; }, SAVED);
-  SAVED.forEach(n => ok(JSON.stringify(got[n]) === JSON.stringify(A[n]), `${n} saved and still the same after a reload`));
+  // the profile: the athlete's own details must be unchanged; the app may ADD to it after the reload (achievements earned and rank progress
+  // for the 10 workouts are saved into the profile, sooner or later depending on the machine), so only those fields are compared
+  const same = n => n === 'profile' ? Object.keys(A.profile).every(k => JSON.stringify((got.profile || {})[k]) === JSON.stringify(A.profile[k])) : JSON.stringify(got[n]) === JSON.stringify(A[n]);
+  SAVED.forEach(n => ok(same(n), `${n} saved and still the same after a reload` + (same(n) ? '' : ': ' + JSON.stringify(got[n]).slice(0, 300))));
   ok(got.flags.length === 1 && got.flags[0].head === 'delt_rear', 'the muscle mark is saved');
   const seen = await page.evaluate(() => ({ ses: typeof sessions !== 'undefined' ? sessions.length : -1, today: (dayLog[todayKey()] || []).length,
     flags: typeof injFlags !== 'undefined' ? injFlags.length : -1, allergy: ((profile.foodPrefs || {}).allergies || []).join(), ctx: typeof AthleteContext !== 'undefined' ? AthleteContext.build(Supervisor.spec('gym'), {}) : '' }));
