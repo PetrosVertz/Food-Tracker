@@ -752,10 +752,18 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .ccdone{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-done)}
 .ccundo{margin-left:auto;min-height:36px;padding:0 6px;border:0;background:none;color:var(--t-accent-ink,var(--t-accent));font-family:inherit;font-size:var(--fs-label);font-weight:var(--w-bold);cursor:pointer}
 .cbar{flex:0 0 auto;padding:8px 12px 12px}
-.cprev{display:flex;flex-wrap:wrap;gap:10px;padding:var(--s2) 6px 10px} .cprev.hide{display:none} #coachForm.hasimg .cchips{display:none} .cbar.cam .cprev{padding-left:44px}
-.cpimg{position:relative;display:inline-block} .cpimg img{display:block;width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid var(--t-line)}
-.cpadd{width:56px;height:56px;padding:0;border:1.5px dashed var(--t-line);border-radius:12px;background:none;color:var(--t-muted);display:grid;place-items:center;cursor:pointer}
-.cpimg button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer}
+/* photos waiting (owner, 9 Dec 2026): a fanned hand of cards on the right, the + card in the hand; a tap spreads them out in a row.
+   j = place from the right (the + card is 0), m = the middle of the hand. Transform only. */
+.cprev{position:relative;height:92px;margin:0 6px 4px} .cprev.hide{display:none} #coachForm.hasimg .cchips{display:none}
+.cprev .fc{position:absolute;right:10px;bottom:6px;z-index:calc(10 - var(--j));width:52px;height:68px;padding:0;border-radius:10px;overflow:visible;transform-origin:50% 120%;
+  transform:translate3d(calc(var(--j) * -16px),0,0) rotate(calc((var(--j) - var(--m)) * -10deg));transition:transform .36s cubic-bezier(.3,1.35,.5,1);cursor:pointer}
+.cprev.open .fc{transform:translate3d(calc(var(--j) * -62px),0,0) rotate(0deg)}
+.cprev.open .fc:nth-last-child(n){transition-delay:calc(var(--j) * 18ms)}
+.cpimg img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;border:2px solid var(--t-card);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.cpadd{border:1.5px dashed var(--t-line);background:var(--t-card);color:var(--t-muted);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.cpimg button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer;opacity:0;transform:scale(.5);pointer-events:none;transition:opacity .15s,transform .2s}
+.cprev.open .cpimg button{opacity:1;transform:none;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.cprev .fc,.cpimg button{transition:none}}
 .cbox{display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 18px;border-radius:24px;background:var(--t-card);border:1px solid var(--t-line);box-shadow:0 4px 18px rgba(0,0,0,.18)}
 /* item 13 (owner mock-up, 8 Dec 2026): a big camera circle on the left; the pill starts behind it and ends with Send inside */
 .crow{position:relative} .cbar.cam .cbox{margin-left:32px;padding-left:42px}

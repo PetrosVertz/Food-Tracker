@@ -272,9 +272,10 @@ Return ONLY JSON: {"reply": string}`, img);
   // photos waiting above the box (item 14): each with a remove button, and one more tile to add another (up to PHOTOS)
   const PHOTOS = 4;
   function preview(){ const c = cur && CH[cur], p = $('coachPrev'), im = c && c.imgs || [];
-    p.innerHTML = im.map((d, i) => `<span class="cpimg"><img src="data:image/jpeg;base64,${d}" alt=""><button type="button" data-cpx="${i}" aria-label="${esc(t('remove'))}">${svgIcon('x', 12, 2.6)}</button></span>`).join('')
-      + (im.length && im.length < PHOTOS ? `<button type="button" class="cpadd" data-cpadd aria-label="${esc(t('coachAddPhoto'))}">${svgIcon('plus', 20, 2.2)}</button>` : '');
-    p.classList.toggle('hide', !im.length); $('coachForm').classList.toggle('hasimg', !!im.length);   // owner: photos waiting → no quick question pills
+    const plus = im.length && im.length < PHOTOS ? 1 : 0, n = im.length + plus, m = ((n - 1) / 2).toFixed(2), J = i => `--j:${n - 1 - i};--m:${m}`;   // a hand of cards: the + card on top, on the right
+    p.innerHTML = im.map((d, i) => `<span class="fc cpimg" style="${J(i)}"><img src="data:image/jpeg;base64,${d}" alt=""><button type="button" data-cpx="${i}" aria-label="${esc(t('remove'))}">${svgIcon('x', 12, 2.6)}</button></span>`).join('')
+      + (plus ? `<button type="button" class="fc cpadd" style="${J(im.length)}" data-cpadd aria-label="${esc(t('coachAddPhoto'))}">${svgIcon('plus', 20, 2.2)}</button>` : '');
+    p.classList.toggle('hide', !im.length); if(!im.length) p.classList.remove('open'); p.setAttribute('aria-expanded', String(p.classList.contains('open'))); $('coachForm').classList.toggle('hasimg', !!im.length);   // owner: photos waiting → no quick question pills
     const ph = im.length ? t('coachPhCmt') : val(cur && cfg(cur).placeholder) || t('coachPh'); $('coachIn').placeholder = ph; grow(); }
   const imgsOf = m => [].concat(m && m.img || []);
   // owner, 8 Dec 2026: a coach with a scanner too (Food Coach) has one camera / scan button. Pressing it pops two circles out of it;
@@ -673,9 +674,12 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     pickWire();
     $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return; const c = CH[cur];
       try{ const d = await shrink(f, 1600, .85); c.imgs = (c.imgs || []).concat(d).slice(-PHOTOS); preview(); $('coachIn').focus({ preventScroll: true }); }catch(x){ toast(t('coachFail', { e: x.message })); } });
-    $('coachPrev').addEventListener('click', e => { if(!cur) return; const c = CH[cur];
+    $('coachPrev').addEventListener('click', e => { if(!cur) return; const c = CH[cur], p = $('coachPrev');
+      if(!p.classList.contains('open')){ if(e.target.closest('.fc')){ Phone.haptic(); p.classList.add('open'); p.setAttribute('aria-expanded', 'true'); } return; }   // the hand spreads out first
       const x = e.target.closest('[data-cpx]'); if(x){ Phone.haptic(); (c.imgs || []).splice(+x.dataset.cpx, 1); preview(); return; }
-      if(e.target.closest('[data-cpadd]')){ $('coachFile').value = ''; $('coachFile').click(); } });
+      if(e.target.closest('[data-cpadd]')){ pickPhoto(); return; }
+      p.classList.remove('open'); p.setAttribute('aria-expanded', 'false'); });
+    document.addEventListener('pointerdown', e => { const p = $('coachPrev'); if(p.classList.contains('open') && !e.target.closest('#coachPrev')) p.classList.remove('open'); }, true);   // a tap elsewhere gathers them back
     $('coachList').addEventListener('click', e => {
       const more = e.target.closest('[data-more]'); if(more && cur){ Phone.haptic(); const l = $('coachList'), h0 = l.scrollHeight, y0 = l.scrollTop; CH[cur].showAll = true; draw(); l.scrollTop = y0 + (l.scrollHeight - h0); return; }   // earlier messages come in above, what you were reading stays where it is
       const sc = e.target.closest('[data-cst]'); if(sc && cur){ Phone.haptic(); $('coachIn').value = sc.dataset.cst; send(); return; }
