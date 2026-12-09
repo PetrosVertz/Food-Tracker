@@ -2212,3 +2212,8 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .chartcard .ccsteps{list-style:none;padding:0;gap:0} .chartcard .ccsteps li{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:14px}
 .chartcard .ccsteps li:last-child{padding-bottom:0} .chartcard .ccsteps li:not(:last-child)::before{content:'';position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--t-sel)}
 .chartcard .ccsteps b{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on);font-size:13px;font-weight:700} .chartcard .ccsteps span{padding-top:4px}
+/* Premium answers (owner, 9 Dec 2026): the first line (the takeaway) in bold (body stays 16px, Coach chat spec), amounts in the accent colour, round bullets */
+.cmsg.bot .ctext>p:first-child:not(:only-child){font-weight:var(--w-bold)} .cmsg.bot .ctext>p:first-child:not(:only-child) .ckw{font-weight:inherit}
+.cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
+.cmsg.bot .ctext ul{list-style:none;padding-left:0} .cmsg.bot .ctext ul>li{position:relative;padding-left:1.1em} .cmsg.bot .ctext ul>li::before{content:'';position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:99px;background:var(--t-accent)}

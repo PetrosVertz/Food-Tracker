@@ -153,8 +153,11 @@ Return ONLY JSON: {"reply": string}`, img);
       if(!line.trim()){ endPara(); endList(); return; }
       endList(); para.push(line.trim()); });
     endPara(); endList();
-    return out.join('');
+    return nums(out.join(''));
   }
+  // owner, 9 Dec 2026 (premium answers): amounts with a unit ("96 g", "2,400 kcal", "+5 kg", "3 sets") stand out, in text only (never inside a tag)
+  const NUM = /([+\u2212-]?\d+(?:[.,]\d+)*\s?(?:g|kg|kcal|cal|ml|l|%|reps?|sets?|min|mins|minutes|hours?|h|days?|weeks?|γρ|κιλά|θερμίδες|σετ|επαναλήψεις|λεπτά|ώρες|μέρες|εβδομάδες))(?![\p{L}\d])/gu;
+  const nums = h => h.replace(/>([^<]+)</g, (m, x) => '>' + x.replace(NUM, '<b class="cnum">$1</b>') + '<');
   // a reply that came as one long block gets breathing room: short paragraphs of about 2 sentences (lists and paragraphs Coach wrote stay as they are)
   function airy(t0){ const s = String(t0 || '').trim(); if(s.includes('\n') || s.length < 260) return s;
     const ss = s.split(/(?<=[.!?;])\s+(?=[\p{Lu}\p{N}"«(])/u); if(ss.length < 3) return s;

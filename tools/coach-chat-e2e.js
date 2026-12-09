@@ -62,7 +62,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
     return { lbl: last.querySelector('.clbl') ? last.querySelector('.clbl').textContent : null, lblCase: last.querySelector('.clbl') && getComputedStyle(last.querySelector('.clbl')).textTransform,
       face: !!(last.querySelector('.clbl .robot')), li: e.querySelectorAll('ul li').length, b: e.querySelectorAll('b').length,
       kws: kws.map(k => [k.textContent, k.className, k.tagName, k.getAttribute('aria-label') || '']), fs: getComputedStyle(e).fontSize, lh: getComputedStyle(e).lineHeight,
-      kwStyle: kws[0] ? (s => ({ fs: s.fontSize, fw: s.fontWeight, td: s.textDecorationLine, bg: s.backgroundColor, bd: s.borderTopWidth }))(getComputedStyle(kws[0])) : null,
+      kwStyle: (kw0 => kw0 ? (s => ({ fs: s.fontSize, fw: s.fontWeight, td: s.textDecorationLine, bg: s.backgroundColor, bd: s.borderTopWidth }))(getComputedStyle(kw0)) : null)(kws.find(k => !k.closest('.ctext>p:first-child:not(:only-child)')) || kws[0]),   // owner 9 Dec 2026: a keyword in the bold first line (the takeaway) is bold with it
       me: (s => ({ mw: s.maxWidth, br: s.borderBottomRightRadius, bl: s.borderBottomLeftRadius, sh: s.boxShadow }))(getComputedStyle(document.querySelector('#coachList .cmsg.me .cme'))) }; });
   ok(r.lbl === 'Coach' && r.lblCase === 'uppercase' && r.face, 'the reply has the faint COACH label with his face');
   ok(r.li === 3 && r.b === 1, `bullets and bold are drawn (${r.li} bullets, ${r.b} bold)`);
