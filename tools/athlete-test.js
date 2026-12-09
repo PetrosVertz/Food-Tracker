@@ -1084,6 +1084,16 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const r = await B.Supervisor.ask('chef', 'p', null, {}); B.Supervisor.end();
     check(/eat up\.\n\nguardNums$/.test(r.reply) && r.guard === 'numbers', 'part 8: the note is added under the coach\'s reply (the reply itself is kept)');
   }
+  // ---- item 19: ONE recovery line for both coaches (the Gym Coach packet no longer repeats it) ----
+  { const A = boot(), { c } = A;
+    c.RecoveryPlus = { snapshot: () => ({ v: 1, at: Date.now() - 7 * 36e5, groups: { chest: { state: 'recovering', hoursLeft: 20 }, back: { state: 'ready' }, legs: { state: 'unknown' } } }) };
+    A.AthleteState._clear(); A.AthleteContext._clear();
+    const T = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Recovery \(RECOVERY\+.*?, may be out of date\): still recovering chest ~20 h; the rest of the known groups ready\. Unknown \(no recent data; never call these ready\): legs\./.test(T), 'item 19: unknown groups are named and never folded into "ready"; a 7 h old reading is flagged');
+    check(/Overall readiness: not measured \(no sleep or readiness data; do not assume it is low\)/.test(T), 'item 19: no readiness data → "not measured", never low');
+    c.RecoveryPlus = { snapshot: () => ({ v: 1, at: Date.now(), groups: { chest: { state: 'unknown' } } }) }; A.AthleteState._clear(); A.AthleteContext._clear();
+    check(/Recovery: unknown \(no finished workouts/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'item 19: nothing known → the sheet says unknown instead of leaving recovery out');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });

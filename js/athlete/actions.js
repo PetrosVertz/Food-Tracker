@@ -117,7 +117,7 @@ const AthleteActions = (() => {
         const val = nm(v); const tp = val === 'rest' || val === 'none' ? null : TP.find(x => nm(x.name) === val); if(!tp && val !== 'rest' && val !== 'none') return { error: 'entry' };
         ch.push({ wd, tpl: val === 'rest' ? 'rest' : val === 'none' ? null : tp.id, label: tp ? tp.name : T(val === 'rest' ? 'actRest' : 'actNone'), k }); }
       if(!ch.length) return { error: 'items' };
-      return { title: T('actPlan'), sub: ch.map(c => `${c.k}: ${c.label}`).join(' · '), apply(){ const was = JSON.parse(JSON.stringify(P));
+      return { title: T('actPlan'), sub: ch.map(c => `${c.k}: ${c.label}`).join(' · '), body: typeof gcPlanCheck === 'function' ? gcPlanCheck(ch) : '', apply(){   // item 16: injuries + recovery checked before Apply const was = JSON.parse(JSON.stringify(P));
         ch.forEach(c => { if(c.tpl) P[c.wd] = { ...(P[c.wd] || {}), tpl: c.tpl }; else delete P[c.wd]; }); if(g('saveG')('plan') === false){ Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); return null; } redraw();
         return () => { Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); g('saveG')('plan'); redraw(); }; } }; } },
     saveWorkout: { coach: 'gym', desc: 'save a workout to their saved workouts {name, type: push|pull|legs|upper|lower|full, exercises: [{name: exact library name, sets, reps: "8-12", rest: seconds}]} — use several (plus setWeekPlan) for a multi-week programme or a deload week (lighter copies); a warm-up set is just an extra light set in the plan', check(a){

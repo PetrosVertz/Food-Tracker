@@ -2286,15 +2286,30 @@ function gcExActs(W, c){
         { muscle: g && !isCardio(card._e.exId) ? exmOf(exById(card._e.exId)) : null, cardio: isCardio(card._e.exId) }); } } ];
 }
 // Coaches 2.0 step 2: every workout the coach builds is checked against RECOVERY+ before its card shows (advice only, the athlete decides)
-function gcRecCheck(list){
-  let r = null; try{ r = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.whatIf ? RecoveryPlus.whatIf(list.map(e => e.exId), Date.now()) : null; }catch(e){}
+function gcRecCheck(list, at, day, injOnly){
+  let r = null; try{ r = !injOnly && typeof RecoveryPlus !== 'undefined' && RecoveryPlus.whatIf ? RecoveryPlus.whatIf(list.map(e => e.exId), at || Date.now()) : null; }catch(e){}
   const nm = h => { const x = typeof HEADS !== 'undefined' && HEADS[h]; return x ? x[lang === 'el' ? 1 : 0] : h; };
   // Athlete Profile part 2: the answer checker — an exercise that loads a marked muscle, or one the user said hurts, is named first (one list: AthleteGuard)
   let risk = []; try{ risk = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(list.map(e => e.exId)) : []; }catch(e){}
   const inj = risk.slice(0, 2).map(x => `<p class="gcrec">${esc(t(x.level === 'red' ? 'gcRecInj' : x.level === 'said' ? 'gcRecSaid' : 'gcRecStrain', { e: exName(x.exId), m: x.head ? nm(x.head) : ML(x.group) }))}</p>`).join('');
-  if(!r || r.assessment === 'unknown') return inj;
+  if(injOnly || !r || r.assessment === 'unknown') return inj;
   if(r.assessment === 'proceed' && risk.length) return inj;   // "ready" next to an injury warning would contradict it
-  return inj + `<p class="gcrec">${esc(r.assessment === 'proceed' ? t('gcRecOk') : t('gcRecAdj', { m: r.limiting.slice(0, 3).map(nm).join(', ') }))}</p>`;
+  const ms = r.limiting.slice(0, 3).map(nm).join(', ');
+  return inj + `<p class="gcrec">${esc(day ? t(r.assessment === 'proceed' ? 'gcRecOkDay' : 'gcRecAdjDay', { d: day, m: ms }) : r.assessment === 'proceed' ? t('gcRecOk') : t('gcRecAdj', { m: ms }))}</p>`;
+}
+// item 16: the Week Plan card checks too. changes: [{ wd, tpl (id | 'rest' | null) }]. Injuries: every exercise of every new day (each named
+// once). Recovery: each new training day in the next 3 days, at its planned time (RECOVERY+ whatIf at that hour); later days are left to the
+// day's own check (muscles recover by then and the reading would only guess).
+function gcPlanCheck(changes){
+  const now = new Date(), out = [], seen = new Set(), dn = d => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long' });
+  (changes || []).filter(c => c && c.tpl && c.tpl !== 'rest').map(c => { const tp = tpls.find(x => x.id === c.tpl); if(!tp) return null;
+    const ahead = (c.wd - now.getDay() + 7) % 7, date = addDays(todayKey(), ahead), tm = (gymPlan[c.wd] && gymPlan[c.wd].time) || profile.gymTime || '18:00';
+    const at = Math.max(Date.now(), new Date(`${date}T${tm}:00`).getTime());
+    return { tp, ahead, date, at }; }).filter(Boolean).sort((a, b) => a.ahead - b.ahead).forEach(x => {
+      const list = x.tp.exercises.filter(e => !seen.has(e.exId)); list.forEach(e => seen.add(e.exId));
+      // beyond 3 days: only the injury lines (muscles recover by then; the reading would only guess)
+      out.push(...gcRecCheck(x.ahead <= 3 ? x.tp.exercises : list, x.at, dn(x.date), x.ahead > 3).split('</p>').filter(Boolean).map(h => h + '</p>')); });
+  return [...new Set(out)].slice(0, 4).join('');   // an exercise in two new days is warned about once
 }
 function gcWorkoutCards(tpl, base){
   const W = { list: tpl.exercises.slice(), all: [], tpl, done: false };
@@ -2470,11 +2485,20 @@ const GC_MACHINE = '"machine": null, or (only when the photo shows gym equipment
 // Gym Coach intelligence: a proposed change to the running workout is data, never an action. The app checks it (GymIntel.proposal: the exercise
 // must be in this workout, numbers in range, a swap must exist in the library) and shows it as a card; only Apply changes the workout (with Undo).
 const GC_CHANGE = '"change": null, or (only when you propose one concrete change to the running workout, or they clearly tell you to make one: then exactly that change; if they agree to something you proposed earlier, propose it again here so they can apply it) {"type": "weight"|"reps"|"range"|"sets"|"swap"|"add", "exercise": the English name of an exercise in this workout (not for add), "w": kg for the sets still to do (weight), "r": reps for the sets still to do (reps), "reps": the new rep range like "6-8" (range), "n": total working sets (sets), "to": English name of the new exercise (swap, add), "why": a few words}. Never say in "reply" that a change is done: the app checks it, makes it and shows the result. Only sets still to do can change; finished sets and past workouts never';
+// item 16: a live change is checked before Apply too. A swap or an added exercise: the new exercise against injuries and RECOVERY+ (now);
+// more weight or more sets on an exercise: injuries only (it is already being trained today, so the recovery reading has nothing new to say).
+function gcLiveCheck(op){
+  if(!op) return '';
+  if(op.type === 'swap' || op.type === 'add') return gcRecCheck([{ exId: op.to }]);
+  const x = active && active.exercises[op.xi]; if(!x) return '';
+  const up = op.type === 'sets' ? op.n > x.sets.filter(isMainSet).length : op.type === 'weight' ? x.sets.some(z => !z.done && isMainSet(z) && +z.w < op.w) : false;
+  return up ? gcRecCheck([{ exId: op.exId }], 0, null, true) : '';
+}
 // the card for a checked change: what changes, why, Apply (with Undo) or Not Now. Both answers are remembered (GymIntel.said) so a declined idea is not pushed again.
 function gcChangeCard(op, why, key){
   const rec = GymIntel.said(key || `${active ? active.id : ''}:${op.type}:${op.exId}`, `${op.type} ${gcEx(op.exId)}${op.w != null ? ' ' + op.w + ' kg' : op.r != null ? ' ' + op.r + ' reps' : op.n != null ? ' ' + op.n + ' sets' : op.to ? ' to ' + gcEx(op.to) : ''}`), wid = active && active.id;
   const card = { title: exName(op.exId), sub: GymIntel.describe(op, active), tag: t('gciProposed'),
-    body: why ? `<p class="gchow">${esc(why)}</p>` : '',
+    body: gcLiveCheck(op) + (why ? `<p class="gchow">${esc(why)}</p>` : ''),
     actions: [
       { label: t('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; GymIntel.outcome(rec, 'no'); ch.update(cd, { done: t('actDiscarded') }); } },
       { label: t('actApply'), primary: true, pill: true, run(cd, ch){ if(cd.done) return;
@@ -2498,9 +2522,9 @@ function gcOrder(op, ch, text, why){
   op.wid = active && active.id;
   if(op.type === 'swap' && op.none){ const add = GymIntel.proposal({ type: 'add', to: exById(op.to).en }, active);
     ch.say(t('gcaNoneLeft', { a: exName(op.exId), b: exName(op.to) }));
-    if(add){ add.wid = op.wid; ch.cards([AthleteActions.card({ title: exName(op.to), sub: GymIntel.describe(add, active), apply: () => gcApplyIn(add) })]); }
+    if(add){ add.wid = op.wid; ch.cards([AthleteActions.card({ title: exName(op.to), sub: GymIntel.describe(add, active), body: gcLiveCheck(add), apply: () => gcApplyIn(add) })]); }
     return; }
-  ch.cards([AthleteActions.card({ title: exName(op.exId), sub: GymIntel.describe(op, active), why, apply: () => gcApplyIn(op) })]);
+  ch.cards([AthleteActions.card({ title: exName(op.exId), sub: GymIntel.describe(op, active), body: gcLiveCheck(op), why, apply: () => gcApplyIn(op) })]);
 }
 const gcNo = () => ({ label: t('actDiscard'), pill: true, run(cd, c2){ if(!cd.done) c2.update(cd, { done: t('actDiscarded') }); } });
 // GymIntel.command's answer: an error (said, nothing changes), a question (which exercise: one button each), or a change

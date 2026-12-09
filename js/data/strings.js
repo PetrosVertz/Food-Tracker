@@ -1537,6 +1537,8 @@ Object.assign(S, {   // Coaches 2.0 step 1 (Athlete OS 2.0 core): memories in th
 Object.assign(S, {   // Coaches 2.0 step 2: RECOVERY+ check on a workout the Gym Coach built
   gcRecOk: ['RECOVERY+: your muscles are ready for this.', 'RECOVERY+: οι μύες σου είναι έτοιμοι για αυτό.'],
   gcRecAdj: ['RECOVERY+: still recovering: {m}. Consider lighter work for them.', 'RECOVERY+: ακόμα σε αποκατάσταση: {m}. Σκέψου πιο ελαφριά δουλειά για αυτούς.'],
+  gcRecOkDay: ['RECOVERY+ for {d}: your muscles should be ready.', 'RECOVERY+ για {d}: οι μύες σου θα πρέπει να είναι έτοιμοι.'],
+  gcRecAdjDay: ['RECOVERY+ for {d}: still recovering by then: {m}. Consider lighter work for them.', 'RECOVERY+ για {d}: ακόμα σε αποκατάσταση τότε: {m}. Σκέψου πιο ελαφριά δουλειά για αυτούς.'],
 });
 Object.assign(S, {   // Coaches 2.0 step 3: every coach change is a Discard / Apply card (owner, 2026-12-01)
   actProposed: ['Proposed', 'Πρόταση'], actDiscard: ['Discard', 'Απόρριψη'], actApply: ['Apply', 'Εφαρμογή'], actDiscarded: ['Discarded, nothing changed', 'Απορρίφθηκε, δεν άλλαξε τίποτα'],

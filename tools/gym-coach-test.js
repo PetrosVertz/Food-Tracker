@@ -39,7 +39,7 @@ const SRC = [
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
   pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
-    'gcActive', 'gcWorkout', 'gcRecCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
+    'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
@@ -60,7 +60,7 @@ function boot(o) {
     localStorage: ls, console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, Map, Set, String, Number, Error, RegExp, Promise, isFinite, isNaN, parseInt, parseFloat, structuredClone, queueMicrotask,
     setTimeout: () => 0, clearTimeout: () => {}, addEventListener() {}, document: { visibilityState: 'visible', querySelector: () => null }, toast() {}, VERSION: 'test',
     lang: o.lang || 'en', todayKey: () => TODAY, profile: {}, targets: { goal: 'bulk' }, settings: {}, weights: {}, exCustom: [], tpls: o.tpls || [], comeback: null,
-    sessions: o.sessions || [], active: o.active || null, bodyW: () => 80,
+    sessions: o.sessions || [], active: o.active || null, bodyW: () => 80, gymPlan: o.plan || {}, addDays: (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return dk(d); },
     recMapNow: () => o.rec || {}, gymIsAssistX: null,
     AI: { knows: () => '', dietRules: () => '', voice: id => c.Persona.voice(id) + '\n', words: n => c.Persona.words(n) }, inferDayType: () => 'push', typeLabel_: k => k,
     saveG() {}, renderSession() {}, $: () => null, saveProfile() { c.saved = (c.saved || 0) + 1; },
@@ -157,7 +157,8 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
 {
   const c = boot({ rec: { chest: { h: 30, st: 'low' }, back: { h: 0, st: 'ok' } } }), r = c.GymIntel.recovery();
   check(r.src === 'estimate' && r.readiness.level === 'unknown' && r.groups.find(g => g.group === 'chest').state === 'recovering', 'no Recovery+: the current estimate is used, readiness stays unknown');
-  check(/do not assume it is low/.test(c.GymIntel.brief('plan', 'z', 'am I recovered?').text), 'no readiness data: the AI is told unknown is not low');
+  { const T = c.GymIntel.brief('plan', 'z', 'am I recovered?').text;   // item 19: recovery, the week's hard sets and food are said once, in the shared sheet
+    check(!/Overall readiness|Hard sets per muscle group|Food and diet|kg body weight/.test(T), 'one sheet: the Gym Coach packet no longer repeats recovery, the week, food or body weight'); }
   c.RecoveryPlus = { snapshot: () => ({ v: 1, at: Date.now() - 7 * 36e5, groups: { chest: { state: 'ready', hoursLeft: 0 }, legs: { state: 'weird' } }, readiness: { level: 'reduced', why: 'short sleep' } }) };
   vm.runInContext('this.RecoveryPlus = RecoveryPlus', c);
   const r2 = c.GymIntel.recovery();
@@ -227,7 +228,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const S = [ses(3, [['bench', [[60, 10]]], ['lat_pulldown', [[50, 10]]]])];
   const c = boot({ sessions: S, tpls: [{ id: 't1', name: 'My Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '8-12', rest: 120 }] }] });
   const b = c.GymIntel.brief('plan', 'gym', 'Build me a push workout for 45 minutes');
-  check(/Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text) && /Recovery/.test(b.text), 'workout request: saved workouts, equipment and recovery go in');
+  check(/Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text), 'workout request: saved workouts and equipment go in (recovery comes from the shared sheet)');
   const names = c.GymIntel.names();
   check(!/Treadmill/i.test(names) && !/Dumbbell Curl/.test(names) && /Bench press/i.test(names), 'workout request: the exercise list is only their equipment (no dumbbells for a barbell + cable athlete)');
   const w = c.gcWorkout({ name: 'Push', exercises: [{ name: 'Bench Press', sets: 4, reps: '8-12' }, { name: 'Bench Press', sets: 3 }, { name: 'Smith Machine Bench Press', sets: 3 }, { name: 'Moon Laser Press', sets: 3 }, { name: 'Overhead Press', sets: 20 }] });
@@ -506,6 +507,30 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     check(ch.asked === 1 && ch.cs.length === 1 && ch.cs[0].actions.length === 3, 'A2: the AI fails → the phone\'s reading is used after all (which exercise? buttons)');
     c.AI.hasKey = () => false; ch = mk(true); await c.gymCoachSend('change the reps to 10', ch);
     check(ch.asked === 0 && ch.cs.length === 1, 'A2: no AI → the phone answers alone, as before');
+  }
+  // ================================================================ item 16: the Week Plan card and live changes check before Apply
+  {
+    const tp = { id: 't1', name: 'Legs', type: 'legs', exercises: [{ exId: 'squat', sets: 3, reps: '8-12', rest: 120 }] };
+    const c = boot({ tpls: [tp] }), calls = [];
+    c.AthleteGuard = { workoutRisk: ids => ids.filter(i => /squat/.test(i)).slice(0, 1).map(exId => ({ exId, group: 'quads', level: 'red' })) };
+    c.RecoveryPlus = { whatIf: (ids, at) => { calls.push(at); return { assessment: 'adjust', limiting: ['quads'] }; } };
+    vm.runInContext('this.AthleteGuard = AthleteGuard; this.RecoveryPlus = RecoveryPlus', c);
+    const wd = (new Date().getDay() + 1) % 7, far = (new Date().getDay() + 5) % 7;
+    const h = c.gcPlanCheck([{ wd, tpl: 't1' }]);
+    check(/Careful:[^<]*Squat/.test(h) && /RECOVERY\+ for \w+day: still recovering by then/.test(h) && calls[0] > Date.now() + 6 * 36e5, `item 16: a plan day tomorrow → injury warning + RECOVERY+ at that day's time (${h.replace(/<[^>]+>/g, ' ')})`);
+    calls.length = 0; const h2 = c.gcPlanCheck([{ wd: far, tpl: 't1' }]);
+    check(/Careful:[^<]*Squat/.test(h2) && !/RECOVERY\+/.test(h2) && !calls.length, 'item 16: a plan day 5 days away → the injury warning only (no guessed recovery)');
+    const h3 = c.gcPlanCheck([{ wd, tpl: 't1' }, { wd: (wd + 1) % 7, tpl: 't1' }]);
+    check((h3.match(/Careful:[^<]*Squat/g) || []).length === 1, 'item 16: the same exercise on two new days is warned about once');
+    check(c.gcPlanCheck([{ wd, tpl: 'rest' }, { wd, tpl: null }]) === '', 'item 16: rest days and cleared days need no check');
+    // live: a swap to an exercise that loads a marked muscle is warned about on its card; less weight is not
+    const a = live([['bench', [[60, 8, true], [60, '', false]]], ['leg_press', [[100, '', false]]]]);
+    vm.runInContext('active = this.__a', Object.assign(c, { __a: a }));
+    const sw = c.GymIntel.proposal({ type: 'swap', exercise: 'Leg press', to: 'Squat' }, a);
+    check(sw && /Careful:[^<]*Squat/.test(c.gcChangeCard(sw, '').body), 'item 16: a live swap onto an injured muscle shows the warning before Apply');
+    c.AthleteGuard = { workoutRisk: ids => ids.includes('bench') ? [{ exId: 'bench', group: 'chest', level: 'orange' }] : [] }; vm.runInContext('this.AthleteGuard = AthleteGuard', c);
+    const up = c.GymIntel.proposal({ type: 'weight', exercise: 'Bench press', w: 65 }, a), down = c.GymIntel.proposal({ type: 'weight', exercise: 'Bench press', w: 50 }, a);
+    check(/Go easy:[^<]*Bench/.test(c.gcLiveCheck(up)) && c.gcLiveCheck(down) === '', 'item 16: more weight on a strained muscle is flagged; less weight is not');
   }
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

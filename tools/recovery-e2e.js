@@ -26,7 +26,8 @@ function seed(sex, withHistory){
   ] : [];
   const tpls = [{ id: 'tpush', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 150 }, { exId: 'ohp', sets: 3, reps: '8-10', rest: 120 }, { exId: 'rope_pushdown', sets: 3, reps: '12', rest: 60 }] }];
   const wd = new Date(day(1) + 'T12:00:00').getDay(), plan = { [wd]: { tpl: 'tpush', time: '18:00' } };
-  return { 'ft.ui.v1': { setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), theme: { mode: 'dark', preset: 'lime' } }, 'ft.profile.v1': { sex, name: 'Test' }, 'ft.gym.sessions': sessions, 'ft.gym.tpl': tpls, 'ft.gym.plan': plan,
+  return { 'ft.ui.v1': { setupDone: true, lang: 'en', wpAdv: true, lastBackup: new Date().toISOString(), theme: { mode: 'dark', preset: 'lime' } },   // wpAdv: the next-workout card shows only with the Advanced Week Planner
+    'ft.profile.v1': { sex, name: 'Test' }, 'ft.gym.sessions': sessions, 'ft.gym.tpl': tpls, 'ft.gym.plan': plan,
     'ft.targets.v1': { goal: 'cut', bw: 80, gym: { k: 2300, p: 160, c: 230, f: 70 }, rest: { k: 2100, p: 160, c: 190, f: 70 } } };
 }
 (async () => {
@@ -91,7 +92,7 @@ function seed(sex, withHistory){
   ok(mini, 'Gym hub recovery mini map uses the RECOVERY+ figure'); await p.close();
   // one snapshot for everyone: the Recovery page, Athlete OS and Gym Coach read the same RECOVERY+ version; a finished workout changes it for all three
   { const q = await open({ sex: 'm' });
-    const look = () => q.evaluate(() => { const s = RecoveryPlus.snapshot(), st = AthleteState.get('recovery'), pk = GymIntel.brief('plan', 'gym', 'am I recovered enough to train chest?').text;
+    const look = () => q.evaluate(() => { const s = RecoveryPlus.snapshot(), st = AthleteState.get('recovery'), pk = AthleteContext.build(Supervisor.spec('gym'), {}).text;   // item 19: the Gym Coach reads recovery from the one shared sheet
       return { id: s.snapshotId, ver: s.version, until: s.validUntil, at: s.at, st: st.snapshotId, coach: (pk.match(/RECOVERY\+ (r1-[a-z0-9]+)/) || [])[1] || null, chest: s.groups.chest.state, tiles: [...document.querySelectorAll('#gRecV .rectile')].map(e => e.dataset.rg) }; });
     const a = await look();
     ok(a.ver === 'recovery.v1' && a.id && a.st === a.id && a.coach === a.id && a.until > a.at && a.until - a.at <= 10 * 6e4 + 1, `one snapshot (${a.id}): Recovery page, Athlete OS and the Gym Coach packet read the same version; valid for ${Math.round((a.until - a.at) / 6e4)} min`);
@@ -103,6 +104,19 @@ function seed(sex, withHistory){
     // time alone: Athlete OS keeps the slice only until validUntil
     const exp = await q.evaluate(u => { AthleteState.get('recovery'); const s0 = AthleteState.stats().builds; AthleteState.get('recovery', u - 1000); const s1 = AthleteState.stats().builds; AthleteState.get('recovery', u + 1000); return [s1 - s0, AthleteState.stats().builds - s1]; }, b.until);
     ok(exp[0] === 0 && exp[1] === 1, 'Athlete OS reuses the recovery slice until validUntil, then reads RECOVERY+ again (time alone can change a muscle state)');
+    await q.close(); }
+  // item 7: days the app was not opened are rebuilt from the workouts (training only, overall unknown, marked rebuilt)
+  { const q = await open({ sex: 'm' });
+    const r = await q.evaluate(async () => { await Store.big.ready(); const D = 864e5, at = Date.now() - 3 * D, day = new Date(at).toLocaleDateString('en-CA');
+      sessions.push({ id: 'sb', date: day, start: new Date(at - 60 * 6e4).toISOString(), end: new Date(at).toISOString(), name: 'Legs', mins: 60, vol: 9000,
+        exercises: [{ exId: 'squat', sets: Array.from({ length: 6 }, () => ({ w: '100', r: '6', done: true, rir: 1 })) }] }); saveG('ses');
+      Store.big.list('rechist:').forEach(k => Store.big.del(k)); await new Promise(f => setTimeout(f, 50));
+      const n = AthleteRecHist.backfill(), dayOf = i => new Date(Date.now() - i * D).toLocaleDateString('en-CA'), rec = i => Store.big.get('rechist:' + dayOf(i));
+      const real = AthleteRecHist.note(RecoveryPlus.snapshot()), again = AthleteRecHist.backfill();
+      const first = sessions.map(x => x.date).sort()[0], pre = new Date(new Date(first + 'T12:00:00').getTime() - D).toLocaleDateString('en-CA');
+      return { n, d3: rec(3), d2: rec(2), pre: Date.now() - Date.parse(pre) < 29 * D ? Store.big.get('rechist:' + pre) : null, today: real && real.day === dayOf(0) && !real.rebuilt, again, trend: AthleteRecHist.trend() }; });
+    ok(r.n >= 3 && r.d3 && r.d3.rebuilt && r.d3.overall === 'unknown' && r.d2 && r.d2.rec.includes('quads') && !r.pre, `item 7: missed days after a workout are rebuilt (${r.n}; 2 days after legs: ${r.d2 && r.d2.rec.join(',')}); nothing before the first workout; overall left unknown`);
+    ok(r.today && r.again === 0, 'item 7: today is the real reading; a second run fills nothing again');
     await q.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + [...new Set(errs)].join(' | ') : ''));
   srv.close(); await browser.close(); process.exit(fails ? 1 : 0);
