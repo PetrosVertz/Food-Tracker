@@ -100,3 +100,5 @@
 | empty | ~255 / ~270 ms | ~255 / ~270 ms | 0.2 ms | 0.0 ms |
 | 2 years (690 diary days, 300 workouts, 1.2 MB) | ~510 / ~578 ms | ~375 / ~400 ms | ~7.5 ms | ~3.5 ms |
 Method: temporary script (not in repo) seeding localStorage, `navigation.loadEventEnd`, `performance.now()` around `Store.save`. Re-run the same way after hot-path changes; numbers vary ±10% between runs.
+
+- Coach exam (`tools/coach-eval.js`): fake mode runs in `check.js` (item 14). Real mode costs money on a key: `ANTHROPIC_API_KEY=… node tools/coach-eval.js --real` (Claude Haiku, the app's default) or `--provider gemini` with `GEMINI_API_KEY`; scores 7 rules per answer (incl. the recovery check) and saves a report to `docs/coaches-v2/eval/`.

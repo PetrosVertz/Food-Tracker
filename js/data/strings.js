@@ -1808,6 +1808,9 @@ Object.assign(S, {
   injMarkQ: ['Mark {m} On Your Recovery Map?', 'Σημείωση Για {m} Στον Χάρτη Αποκατάστασης;'], injMarkDays: ['about {d} days', 'περίπου {d} μέρες'],
   actProf: ['Save To Your Profile: {f}', 'Αποθήκευση Στο Προφίλ Σου: {f}'],
   actFixWk: ['Fix {n} On {d}', 'Διόρθωση {n} Στις {d}'], actFixSet: ['Set {n}: {a} → {b}', 'Σετ {n}: {a} → {b}'], actFixDel: ['removed', 'αφαιρείται'],
+  guardRecR: ['RECOVERY+ says your {m} are still recovering (about {h} h left).', 'Το RECOVERY+ λέει ότι οι μύες ({m}) είναι ακόμα σε αποκατάσταση (περίπου {h} ώρες ακόμα).'],   // item 14
+  guardRecU: ['RECOVERY+ does not know yet how recovered your {m} are (no recent data).', 'Το RECOVERY+ δεν ξέρει ακόμα πόσο έχουν αποκατασταθεί οι μύες ({m}) (δεν υπάρχουν πρόσφατα στοιχεία).'],
+  guardRecF: ['This is advice: whether you train is your call.', 'Αυτό είναι συμβουλή: το αν θα προπονηθείς το αποφασίζεις εσύ.'],
   guardNums: ['The app\'s own numbers: {x}.', 'Οι αριθμοί της εφαρμογής: {x}.'], guardNK: ['calorie target {k} kcal today', 'στόχος θερμίδων σήμερα {k} kcal'],
   guardNP: ['protein target {p} g', 'στόχος πρωτεΐνης {p} g'], guardNW: ['latest weight {w}', 'τελευταίο βάρος {w}'],
   whyRec: ['RECOVERY+ reading now: still recovering: {x}', 'Μέτρηση RECOVERY+ τώρα: ακόμα σε αποκατάσταση: {x}'], whyRecG: ['{m} about {h} h', '{m} περίπου {h} ώρες'],

@@ -1095,6 +1095,20 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const r = await B.Supervisor.ask('chef', 'p', null, {}); B.Supervisor.end();
     check(/eat up\.\n\nguardNums$/.test(r.reply) && r.guard === 'numbers', 'part 8: the note is added under the coach\'s reply (the reply itself is kept)');
   }
+  // ---- item 14: the answer checker reads what a reply says about recovery ----
+  { const A = boot(), { c } = A, G = A.AthleteGuard;
+    c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'recovering', hoursLeft: 20 }, back: { state: 'ready' }, quads: { state: 'unknown' } } }) };
+    check(G.recovery('Your chest is fully recovered, go heavy.') === 'guardRecR', 'item 14: "chest recovered" while RECOVERY+ says recovering → a note');
+    check(G.recovery('Your back is ready for rows.') === '' && G.recovery('Your chest is not recovered yet, so train back.') === '', 'item 14: right, or saying it is not ready → no note');
+    check(G.recovery('Legs are fresh today, squat away.') === 'guardRecU', 'item 14: "fresh" for a group RECOVERY+ does not know → a note that it is unknown');
+    check(G.recovery('You must not train today.') === 'guardRecF' && G.recovery('Take it easy on chest today.') === '', 'item 14: forbidding training as a rule → "your call"; plain advice → nothing');
+    c.muscleFlags = [{ id: 'f', group: 'chest', level: 'red', at: Date.now(), days: 7 }]; c.injFlags = c.muscleFlags;
+    check(G.recovery('You must not train chest today.') === '' , 'item 14: with a red injury mark a firm "do not train" is fine');
+    check(G.recovery('Το στήθος σου είναι έτοιμο.') === 'guardRecR', 'item 14: Greek replies are checked too');
+    const B = boot({ answers: [{ reply: 'Your chest is fully recovered, go heavy.' }] }); B.c.RecoveryPlus = c.RecoveryPlus; B.Supervisor.begin('gym', 'can I bench?');
+    const r = await B.Supervisor.ask('gym', 'p', null, {}); B.Supervisor.end();
+    check(/go heavy\.\n\nguardRecR$/.test(r.reply) && r.guard === 'recovery', 'item 14: the note goes under the coach\'s reply (the reply itself is kept)');
+  }
   // ---- item 19: ONE recovery line for both coaches (the Gym Coach packet no longer repeats it) ----
   { const A = boot(), { c } = A;
     c.RecoveryPlus = { snapshot: () => ({ v: 1, at: Date.now() - 7 * 36e5, groups: { chest: { state: 'recovering', hoursLeft: 20 }, back: { state: 'ready' }, legs: { state: 'unknown' } } }) };
