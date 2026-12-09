@@ -55,7 +55,7 @@ const AthleteProfile = (() => {
     return out;
   }
   // the experience the engines should use: the history when it can tell, else what the user typed (part 5: the visible profile feeds the systems)
-  function experienceLevel(){ let x = null; try{ const S = G('AthleteState'); x = S && S.experience ? S.experience() : null; }catch(e){}
+  function experienceLevel(){ let x = null; try{ const S = G('AthleteState'), CT = G('CoachThinks'); x = S && S.experience && !(CT && CT.off().includes('exp')) ? S.experience() : null; }catch(e){}   // item 10: corrected or Not Right → their own answer
     if(x && x.level && x.level !== 'unknown') return { level: x.level, src: 'history' };
     const e = visible().experience; return e ? { level: { new: 'beginner', some: 'intermediate', years: 'advanced' }[e], src: 'profile' } : { level: 'unknown', src: 'none' }; }
 

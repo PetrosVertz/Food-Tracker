@@ -623,6 +623,17 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(!(A.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B4: no target change is offered from a maintenance the user said is wrong');
     K.restore('maint'); check(K.lines().some(x => x.key === 'maint') && !c.profile.thinksOff, 'B4: Undo brings it back (nothing left in the profile)');
     check(!K.forget('nonsense') && !K.forget('<img>'), 'B4: only known lines can be hidden');
+    // item 10: correct a conclusion, not only hide it
+    const u = K.fix('days', 2);
+    check(u && c.profile.thinksFix.days.v === '2' && !K.lines().some(x => x.key === 'days') && K.off().includes('days'), 'item 10: a correction replaces the learned line (saved in the profile)');
+    A.AthleteContext._clear(); const cx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/corrected what the app worked out[^.]*they train about 2 days a week/.test(cx) && !/not right[^.]*how many days/.test(cx), 'item 10: the coaches get the user\'s answer (not "not right")');
+    u(); check(!c.profile.thinksFix && K.lines().some(x => x.key === 'days'), 'item 10: Undo puts the learned line back and leaves nothing behind');
+    check(K.fix('exp', 'advanced') && c.profile.expSelf === 'years' && A.AthleteProfile.experienceLevel().level === 'advanced' && A.AthleteProfile.experienceLevel().src === 'profile', 'item 10: a corrected experience level is what the engines use');
+    check(K.fix('time', '07:30') && c.profile.gymTime === '07:30' && K.fix('maint', 2450) && K.fixes().maint.v === '2450', 'item 10: training time goes to the planned time; a maintenance figure is kept');
+    check(!K.fix('days', 9) && !K.fix('maint', 99999) && !K.fix('time', '25:00') && !K.fix('pace', 'x') && !K.fix('exp', '<img>'), 'item 10: only sensible answers for lines that can be corrected');
+    c.profile.thinksOff.exp = addDays(TODAY, -90); check(K.off().includes('exp'), 'item 10: a corrected line stays hidden past the 60 days of Not Right');
+    K.unfix('exp'); check(!c.profile.expSelf && !K.fixes().exp, 'item 10: removing a correction also clears the field it set');
   }
   // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
   {

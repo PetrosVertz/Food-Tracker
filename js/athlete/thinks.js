@@ -5,7 +5,7 @@
 // Food Track · Gym Buddy — plain browser script, after supervisor.js. Reads AthleteState (maintenance, trend weight, day status),
 // sessions, gymPlan, dayLog, targetFor, AthleteMemory, AthleteChats. Writes only profile.thinksOff (through saveProfile).
 // profile.thinksOff = { <line key>: 'YYYY-MM-DD' }: lines the user said are not right; hidden and kept from the coaches for 60 days, then
-// worked out again. Old profiles have none.
+// worked out again. Old profiles have none. Item 10: profile.thinksFix = { <key>: { v, at } }: the user's correction (see fix()).
 
 const CoachThinks = (() => {
   const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal'];
@@ -22,10 +22,39 @@ const CoachThinks = (() => {
 
   // the keys the user said are not right (last 60 days); damaged entries are ignored
   function off(){ const m = (P() || {}).thinksOff; if(!m || typeof m !== 'object') return [];
-    const from = addD(today(), -OFF_DAYS); return Object.keys(m).filter(k => KEYS.includes(k) && typeof m[k] === 'string' && m[k] > from); }
+    const from = addD(today(), -OFF_DAYS), fx = fixes(); return Object.keys(m).filter(k => KEYS.includes(k) && typeof m[k] === 'string' && (m[k] > from || fx[k])); }   // a corrected line stays hidden (no 60-day limit)
   function forget(k){ const p = P(); if(!p || !KEYS.includes(k)) return false; p.thinksOff = p.thinksOff && typeof p.thinksOff === 'object' ? p.thinksOff : {}; p.thinksOff[k] = today(); save(); return true; }
   function restore(k){ const p = P(); if(!p || !p.thinksOff) return; delete p.thinksOff[k]; if(!Object.keys(p.thinksOff).length) delete p.thinksOff; save(); }
   const save = () => { try{ if(typeof saveProfile === 'function') saveProfile(); }catch(e){} };
+  // item 10: correct a conclusion, not only hide it. profile.thinksFix = { <key>: { v, at: 'YYYY-MM-DD' } } (no expiry: the user's own answer).
+  // A correction hides the learned line (like Not Right) and puts the user's answer in its place, for the page AND the coaches; where the app has a
+  // real field for it, that field is set too, so every engine uses the answer: exp → profile.expSelf (AthleteProfile.experienceLevel then skips
+  // the history), time → profile.gymTime (the planned training time), equip → profile.trainAt. Undo removes the correction (and those fields).
+  const FIX = { exp: ['beginner', 'intermediate', 'advanced'], days: ['1', '2', '3', '4', '5', '6', '7'], recov: ['faster', 'normal', 'slower'], cook: ['own', 'quick'],
+    equip: ['gym', 'home', 'both'], time: 'time', maint: 'kcal' };
+  const FIELD = { exp: ['expSelf', v => ({ beginner: 'new', intermediate: 'some', advanced: 'years' }[v])], time: ['gymTime', v => v], equip: ['trainAt', v => v] };
+  function fixOk(k, v){ const o = FIX[k]; if(!o) return null; v = String(v == null ? '' : v).trim();
+    if(Array.isArray(o)) return o.includes(v) ? v : null;
+    if(o === 'time') return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null;
+    const n = Math.round(+v); return n >= 1000 && n <= 6000 ? String(n) : null; }
+  function fixes(){ const m = (P() || {}).thinksFix; if(!m || typeof m !== 'object') return {}; const out = {};
+    Object.entries(m).forEach(([k, x]) => { const v = x && fixOk(k, x.v); if(v != null) out[k] = { v, at: x.at }; }); return out; }
+  function fix(k, val){ const p = P(), v = fixOk(k, val); if(!p || v == null) return null;
+    const was = { fix: p.thinksFix && p.thinksFix[k] ? { ...p.thinksFix[k] } : null, off: p.thinksOff && p.thinksOff[k], field: FIELD[k] ? p[FIELD[k][0]] : undefined };
+    p.thinksFix = p.thinksFix && typeof p.thinksFix === 'object' ? p.thinksFix : {}; p.thinksFix[k] = { v, at: today() };
+    p.thinksOff = p.thinksOff && typeof p.thinksOff === 'object' ? p.thinksOff : {}; p.thinksOff[k] = today();
+    if(FIELD[k]) p[FIELD[k][0]] = FIELD[k][1](v);
+    changed(); return () => { if(was.fix) p.thinksFix[k] = was.fix; else { delete p.thinksFix[k]; if(!Object.keys(p.thinksFix).length) delete p.thinksFix; }
+      if(was.off) p.thinksOff[k] = was.off; else if(p.thinksOff){ delete p.thinksOff[k]; if(!Object.keys(p.thinksOff).length) delete p.thinksOff; }
+      if(FIELD[k]){ if(was.field === undefined) delete p[FIELD[k][0]]; else p[FIELD[k][0]] = was.field; } changed(); }; }
+  function unfix(k){ const p = P(); if(!p || !p.thinksFix || !p.thinksFix[k]) return; delete p.thinksFix[k]; if(!Object.keys(p.thinksFix).length) delete p.thinksFix;
+    if(p.thinksOff){ delete p.thinksOff[k]; if(!Object.keys(p.thinksOff).length) delete p.thinksOff; }
+    if(FIELD[k]) delete p[FIELD[k][0]]; changed(); }
+  const changed = () => { save(); try{ if(typeof AthleteContext !== 'undefined' && AthleteContext._clear) AthleteContext._clear(); if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }catch(e){} };
+  // the user's answer in words, for the page
+  const FIXW = { exp: v => T_({ beginner: 'thkFixBeg', intermediate: 'thkFixInt', advanced: 'thkFixAdv' }[v]), days: v => T_('thkFixDaysV', { n: v }), recov: v => T_({ faster: 'thkFixFast', normal: 'thkFixNorm', slower: 'thkFixSlow' }[v]),
+    cook: v => T_(v === 'own' ? 'thkFixOwn' : 'thkFixQuick'), equip: v => T_({ gym: 'apAtGym', home: 'apAtHome', both: 'apAtBoth' }[v]), time: v => v, maint: v => T_('thkFixKcal', { n: F(+v) }) };
+  const FIXG = { exp: 'gym', days: 'gym', recov: 'gym', equip: 'gym', time: 'gym', cook: 'food', maint: 'food' };
 
   // ---- the lines: { key, group: 'food' | 'body' | 'gym', text, sub } — only what the records support; missing data = no line ----
   function lines(){ const out = [], St = typeof AthleteState !== 'undefined' ? AthleteState : null;
@@ -101,19 +130,40 @@ const CoachThinks = (() => {
   function render(){ const el = typeof document !== 'undefined' && document.getElementById && (document.getElementById('knowsThinks') || document.getElementById('knowsView')); if(!el) return;   // part 6: under Your Info on the Athlete Profile page
     const ls = lines(), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
     const grp = g => { const l = ls.filter(x => x.group === g); return l.length ? `<h3 class="sect">${E(T_('thkG_' + g))}</h3><ul class="thklist">${l.map(x => `<li><span class="thkic" aria-hidden="true">${ic(g)}</span><div><b>${E(x.text)}</b><small>${E(x.sub)}</small></div>`
-      + `<button type="button" class="thkoff" data-thkoff="${E(x.key)}">${E(T_('thkForget'))}</button></li>`).join('')}</ul>` : ''; };
+      + `<div class="thkbtns">${FIX[x.key] ? `<button type="button" class="thkoff" data-thkfix="${E(x.key)}">${E(T_('thkFix'))}</button>` : ''}<button type="button" class="thkoff" data-thkoff="${E(x.key)}">${E(T_('thkForget'))}</button></div></li>`).join('')}</ul>` : ''; };
+    const fx = fixes(), fl = Object.keys(fx).filter(k => FIXW[k]);
+    const fixed = fl.length ? `<h3 class="sect">${E(T_('thkFixedH'))}</h3><ul class="thklist">${fl.map(k => `<li><span class="thkic" aria-hidden="true">${ic(FIXG[k])}</span><div><b>${E(T_('thkFixedT', { x: FIXW[k](fx[k].v) }))}</b><small>${E(T_('thkFixedSub_' + k))}</small></div>`
+      + `<div class="thkbtns"><button type="button" class="thkoff" data-thkfix="${E(k)}">${E(T_('thkFixChange'))}</button><button type="button" class="thkoff" data-thkunfix="${E(k)}">${E(T_('thkFixUndo'))}</button></div></li>`).join('')}</ul>` : '';
     el.innerHTML = `<h2 class="thkh">${E(T_('thkTitle'))}</h2><div class="card thkmeter"><svg viewBox="0 0 72 72" role="img" aria-label="${E(T_('thkMeterA', { n: m.pct }))}"><circle cx="36" cy="36" r="${R}" fill="none" stroke="var(--t-line)" stroke-width="7"/>`
       + `<circle cx="36" cy="36" r="${R}" fill="none" stroke="var(--t-accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * m.pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`
       + `<text x="36" y="41" text-anchor="middle">${m.pct}%</text></svg><div><h2>${E(T_('thkMeterT'))}</h2><p>${E(m.word)}</p></div></div>`
       + `<p class="hint thkintro">${E(T_('thkIntro'))}</p>`
-      + (ls.length ? ['food', 'body', 'gym'].map(grp).join('') : `<p class="hint thkempty">${E(T_('thkNone'))}</p>`)
-      + (off().length ? `<p class="hint thkoffn">${E(T_('thkOffN', { n: off().length }))}</p>` : ''); }
+      + (ls.length ? ['food', 'body', 'gym'].map(grp).join('') : fl.length ? '' : `<p class="hint thkempty">${E(T_('thkNone'))}</p>`) + fixed
+      + (off().filter(k => !fx[k]).length ? `<p class="hint thkoffn">${E(T_('thkOffN', { n: off().filter(k => !fx[k]).length }))}</p>` : ''); }
+  // the inline editor under a line: one button per answer, or a time / calorie box with Save
+  function editor(k){ const o = FIX[k], cur = (fixes()[k] || {}).v;
+    if(Array.isArray(o)) return `<div class="thkfixbox" data-fixfor="${E(k)}"><p class="hint">${E(T_('thkFixQ_' + k))}</p><div class="tchips thkchips">${o.map(v => `<button type="button" class="${cur === v ? 'on' : ''}" data-fixv="${E(v)}">${E(k === 'days' ? v : FIXW[k](v))}</button>`).join('')}</div></div>`;
+    return `<div class="thkfixbox" data-fixfor="${E(k)}"><label for="thkFixIn">${E(T_('thkFixQ_' + k))}</label><input id="thkFixIn" ${o === 'time' ? 'type="time"' : 'type="number" inputmode="numeric" min="1000" max="6000" step="10"'} value="${E(cur || '')}">`
+      + `<button type="button" class="btn small primary" data-fixsave="1">${E(T_('save'))}</button></div>`; }
   function wire(){ const el = typeof document !== 'undefined' && document.getElementById && document.getElementById('knowsView'); if(!el || el.dataset.w) return; el.dataset.w = '1';
-    el.addEventListener('click', e => { const b = e.target.closest('[data-thkoff]'); if(!b) return; const k = b.dataset.thkoff; if(typeof Phone !== 'undefined') Phone.haptic();
+    el.addEventListener('click', e => {
+      const fb = e.target.closest('[data-thkfix]'); if(fb){ const k = fb.dataset.thkfix, li = fb.closest('li'); if(typeof Phone !== 'undefined') Phone.haptic();
+        const open = el.querySelector(`.thkfixbox[data-fixfor="${k}"]`); if(open){ open.remove(); return; } el.querySelectorAll('.thkfixbox').forEach(x => x.remove());
+        li.insertAdjacentHTML('afterend', `<li class="thkfixli">${editor(k)}</li>`); const inp = el.querySelector('#thkFixIn'); if(inp) inp.focus(); return; }
+      const vb = e.target.closest('[data-fixv], [data-fixsave]'); if(vb){ const box = vb.closest('.thkfixbox'), k = box.dataset.fixfor, v = vb.dataset.fixv != null ? vb.dataset.fixv : (el.querySelector('#thkFixIn') || {}).value;
+        const u = fix(k, v); if(!u){ const inp = el.querySelector('#thkFixIn'); if(inp) inp.setAttribute('aria-invalid', 'true'); return; }
+        if(typeof Phone !== 'undefined') Phone.haptic(); render(); if(typeof toast === 'function') toast(T_('thkFixDone'), T_('undo'), () => { u(); render(); }); return; }
+      const ub = e.target.closest('[data-thkunfix]'); if(ub){ if(typeof Phone !== 'undefined') Phone.haptic(); unfix(ub.dataset.thkunfix); render(); return; }
+      const b = e.target.closest('[data-thkoff]'); if(!b) return; const k = b.dataset.thkoff; if(typeof Phone !== 'undefined') Phone.haptic();
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
   const NAMES = { sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
-  const aiOff = () => { const o = off(); return o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : ''; };
-  return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, strengthText, keys: () => KEYS.slice() };
+  const FIXAI = { exp: v => `their experience level is ${v}`, days: v => `they train about ${v} days a week`, recov: v => v === 'normal' ? 'they recover at a normal speed (not faster or slower)' : `they recover ${v} than most`,
+    cook: v => v === 'own' ? 'they often cook their own meals' : 'they mostly eat quick, ready foods (little cooking)', equip: v => ({ gym: 'they train in a gym', home: 'they train at home', both: 'they train both in a gym and at home' }[v]),
+    time: v => `they usually train around ${v}`, maint: v => `their maintenance is about ${v} kcal a day` };
+  const aiOff = () => { const fx = fixes(), o = off().filter(k => !fx[k]), c = Object.entries(fx).filter(([k]) => FIXAI[k]);
+    return [o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : '',
+      c.length ? `The user corrected what the app worked out (their answer wins over the records): ${c.map(([k, x]) => FIXAI[k](x.v)).join('; ')}.` : ''].filter(Boolean).join(' '); };
+  return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, strengthText, fix, unfix, fixes, keys: () => KEYS.slice() };
 })();
