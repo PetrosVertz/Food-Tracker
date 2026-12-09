@@ -891,6 +891,8 @@ Object.assign(S, {   // V3 hardening: backups and saved data that could not be r
 
 Object.assign(S, {   // Athlete OS: what the coaches remember (Settings › AI › What AI Knows) and the coach chat toasts
   memT: ['What You Told the Coaches', 'Όσα Είπες στους Coach'],
+  memMoved: ['What you told the coaches is now on Database › Athlete Profile, with everything else the app knows about you.', 'Όσα είπες στους coach βρίσκονται τώρα στη Βάση Δεδομένων › Προφίλ Αθλητή, μαζί με όλα όσα ξέρει η εφαρμογή για σένα.'],
+  memOpen: ['Open Athlete Profile', 'Άνοιγμα Προφίλ Αθλητή'],
   memSub: ['When you tell a coach something about yourself (a food you avoid, a sore shoulder, when you train), it is kept here so every coach knows. Short-term notes end by themselves. Only you can see them; delete any one.', 'Όταν λες σε έναν coach κάτι για σένα (ένα φαγητό που αποφεύγεις, έναν πονεμένο ώμο, πότε γυμνάζεσαι), κρατιέται εδώ ώστε να το ξέρουν όλοι οι coach. Οι προσωρινές σημειώσεις λήγουν μόνες τους. Τις βλέπεις μόνο εσύ· σβήσε όποια θέλεις.'],
   memNone: ['Nothing yet. Tell a coach something like "I don\'t eat mushrooms" or "my shoulder hurts".', 'Τίποτα ακόμη. Πες σε έναν coach κάτι όπως «δεν τρώω μανιτάρια» ή «με πονάει ο ώμος».'],
   memKeep: ['Kept until you delete it', 'Μένει μέχρι να το σβήσεις'],

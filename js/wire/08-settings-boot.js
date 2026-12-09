@@ -30,7 +30,8 @@ $('sProv').addEventListener('click', e => { const b = e.target.closest('[data-v]
 $('getKey').addEventListener('click', () => Phone.openUrl(PROV_URL[SPROV] || KEY_URL));
 
 $('aiKnowReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiKnowAsk'), t('aiKnowYes')))) return; Know.reset(); if(typeof GymIntel !== 'undefined') GymIntel.forget(); drawAiMem(); toast(t('aiKnowDone')); });   // 0.7.9 ai: Settings › AI
-// Athlete OS: what you told the coaches (AthleteMemory), each with when it ends and a delete button; Copy gives you all of it as text
+// Athlete OS: what you told the coaches (AthleteMemory), each with when it ends and a delete button; Copy gives you all of it as text.
+// Item 21: drawn on Database › Athlete Profile (#apMem in #knowsView), no longer in Settings › AI (which links there).
 // Each note can be edited in place (AthleteMemory.edit: the same checks as a note from the chat; its id, kind, topic and end date stay).
 let MEM_EDIT = null;   // the id of the note being edited (this page only)
 function drawAiMem(){ const el = $('aiMem'); if(!el || typeof AthleteMemory === 'undefined') return;
@@ -74,6 +75,7 @@ $('aiStyle').addEventListener('click', async e => {
     if(!(await ask(t('styPreview', { n: r.name, x: r.text }), t('styAdd')))) return;
     Persona.addStyle(r.name, r.text, 'import'); Phone.haptic(); drawAiStyle(); toast(t('styAdded', { n: r.name })); }
 });
+$('aiMemOpen').addEventListener('click', () => { Phone.haptic(); [...document.querySelectorAll('.overlay.open')].forEach(o => close(o.id)); location.hash = '#knows'; setTimeout(() => { const m = $('apMem'); if(m) m.scrollIntoView({ block: 'start' }); }, 400); });   // item 21: the list moved to Database › Athlete Profile
 $('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied')); });
 $('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone')); });   // Coaches 2.0: the late-night question forgets the habit it learned
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone')); });   // Athlete OS step 1: Settings › AI › Usage
