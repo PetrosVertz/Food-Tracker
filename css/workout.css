@@ -1169,6 +1169,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :is(#sesBody,#exsPrev) .exc .exnrow{width:100%;padding:0 2px;min-width:0}
 :is(#sesBody,#exsPrev) .exc .exname{display:block;min-width:0;max-width:100%;margin-bottom:0;white-space:nowrap}
 :is(#sesBody,#exsPrev) .exc .exname .mq{max-width:100%}
+/* a long title on a phone with "remove animations" becomes a hand-scrolled strip (layout.css .mq.ov); it must not eat a sideways swipe meant to delete the card */
+:is(#sesBody,#exsPrev) .exc .exname .mq{touch-action:pan-y}
 /* tip pill: one small rounded pill; grey = ordinary suggestion, theme colour = ready to progress, red = recover / injury risk */
 :is(#sesBody,#exsPrev) .exinfo.tippill{display:flex;width:fit-content;max-width:100%;margin:4px auto 2px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.4;text-align:center}
 :is(#sesBody,#exsPrev) .tippill.tk-plain{background:var(--t-card2);border:1px solid var(--t-line);color:var(--t-muted)}
