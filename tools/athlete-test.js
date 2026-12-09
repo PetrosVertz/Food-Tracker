@@ -655,7 +655,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(h.recov === 'faster', 'B5: lifting before RECOVERY+ said ready went fine → the "faster" label');
     check(A.AthleteState.habits() === h, 'B5: worked out once and reused until the workouts change');
     const ctx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
-    check(/Training habits[^\n]*leaves out Leg curl[^\n]*swaps Cable fly for Chest dips[^\n]*3-5 reps on Bench press[^\n]*plans 5 workouts a week but does about 2\.4[^\n]*RECOVERY\+ states still rule/.test(ctx), 'B5: the habits reach the coaches as one quiet line');
+    check(/Training habits[^\n]*leaves out Leg curl[^\n]*swaps Cable fly for Chest dips[^\n]*3-5 reps on Bench press[^\n]*plans 5 workouts a week but does about 2\.4/.test(ctx) && /What the app learned[^\n]*may recover a bit faster[^\n]*RECOVERY\+ states still rule/.test(ctx), 'B5: the habits reach the coaches as one quiet line; the recovery label with how sure (item 20)');
     const L = A.CoachThinks.lines(), ks = L.map(x => x.key);
     check(['skip', 'swap', 'reps', 'recov'].every(k => ks.includes(k)), `B5: About You shows the habits (${ks.join(', ')})`);
     check(A.CoachThinks.forget('skip') && !A.CoachThinks.lines().some(x => x.key === 'skip'), 'B5: Not Right hides a habit line');
@@ -925,7 +925,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
     check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
     const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
-    check(/Experience \(estimated from their strength for their body weight; they may know better\): beginner; weights can go up most sessions/.test(t()), 'C10: the coaches know the level');
+    check(/What the app learned about them[^\n]*experience beginner \(high; from workouts strength vs body weight\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
   }

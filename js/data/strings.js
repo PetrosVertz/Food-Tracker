@@ -1667,6 +1667,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkIntro: ['What your coaches have worked out from your own logs. If something is wrong, tap Correct It to give the right answer, or Not Right and they stop using it.', 'Τι έχουν καταλάβει οι coach σου από τις δικές σου καταγραφές. Αν κάτι είναι λάθος, πάτα Διόρθωσέ Το για να δώσεις τη σωστή απάντηση, ή Δεν Ισχύει και σταματούν να το χρησιμοποιούν.'],
   thkNone: ['Nothing yet. Keep logging your food, weight and workouts, and your coaches will start to see your patterns.', 'Τίποτα ακόμα. Συνέχισε να καταγράφεις φαγητό, βάρος και προπονήσεις και οι coach σου θα αρχίσουν να βλέπουν τις συνήθειές σου.'],
   // item 10: correct a conclusion, not only hide it
+  thkSure: ['How sure: {c}', 'Βεβαιότητα: {c}'], thkConf_high: ['high', 'υψηλή'], thkConf_medium: ['medium', 'μέτρια'], thkConf_low: ['low', 'χαμηλή'],   // item 20
   thkFix: ['Correct It', 'Διόρθωσέ Το'], thkFixChange: ['Change', 'Αλλαγή'], thkFixUndo: ['Undo', 'Αναίρεση'], thkFixDone: ['Saved: your coaches will use your answer', 'Αποθηκεύτηκε: οι coach σου θα χρησιμοποιούν την απάντησή σου'],
   thkFixedH: ['What You Corrected', 'Τι Διόρθωσες'], thkFixedT: ['You said: {x}', 'Είπες: {x}'],
   thkFixBeg: ['New to Training', 'Νέος στην Προπόνηση'], thkFixInt: ['Some Experience', 'Κάποια Εμπειρία'], thkFixAdv: ['Experienced', 'Έμπειρος'],

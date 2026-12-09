@@ -129,7 +129,11 @@ const CoachThinks = (() => {
   const ICON = { food: 'bowl', body: 'scale', gym: 'gym' };
   function render(){ const el = typeof document !== 'undefined' && document.getElementById && (document.getElementById('knowsThinks') || document.getElementById('knowsView')); if(!el) return;   // part 6: under Your Info on the Athlete Profile page
     const ls = lines(), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
-    const grp = g => { const l = ls.filter(x => x.group === g); return l.length ? `<h3 class="sect">${E(T_('thkG_' + g))}</h3><ul class="thklist">${l.map(x => `<li><span class="thkic" aria-hidden="true">${ic(g)}</span><div><b>${E(x.text)}</b><small>${E(x.sub)}</small></div>`
+    // item 20: how sure the app is of each line, from the learned half of the Athlete Profile (AthleteProfile.learned(): source + confidence)
+    let bg = []; try{ bg = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned() : []; }catch(e){}
+    const BGK = { exp: 'experience', days: 'trainsPerWeek', recov: 'recoverySpeed', maint: 'maintenanceKcal', pace: 'weightTrendKgWeek', cook: 'cooking', greek: 'eatsGreekDishes' };
+    const sure = k => { const f = bg.find(x => x.key === BGK[k]); return f && ['high', 'medium', 'low'].includes(f.conf) ? ' · ' + T_('thkSure', { c: T_('thkConf_' + f.conf) }) : ''; };
+    const grp = g => { const l = ls.filter(x => x.group === g); return l.length ? `<h3 class="sect">${E(T_('thkG_' + g))}</h3><ul class="thklist">${l.map(x => `<li><span class="thkic" aria-hidden="true">${ic(g)}</span><div><b>${E(x.text)}</b><small>${E(x.sub + sure(x.key))}</small></div>`
       + `<div class="thkbtns">${FIX[x.key] ? `<button type="button" class="thkoff" data-thkfix="${E(x.key)}">${E(T_('thkFix'))}</button>` : ''}<button type="button" class="thkoff" data-thkoff="${E(x.key)}">${E(T_('thkForget'))}</button></div></li>`).join('')}</ul>` : ''; };
     const fx = fixes(), fl = Object.keys(fx).filter(k => FIXW[k]);
     const fixed = fl.length ? `<h3 class="sect">${E(T_('thkFixedH'))}</h3><ul class="thklist">${fl.map(k => `<li><span class="thkic" aria-hidden="true">${ic(FIXG[k])}</span><div><b>${E(T_('thkFixedT', { x: FIXW[k](fx[k].v) }))}</b><small>${E(T_('thkFixedSub_' + k))}</small></div>`

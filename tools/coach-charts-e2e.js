@@ -150,6 +150,7 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   ok(await page.evaluate(() => !document.querySelector('#knowsView [data-thkoff="maint"]') && profile.thinksOff && profile.thinksOff.maint && /won't use that/.test(document.body.textContent)), 'B4: Not Right hides the line and says the coaches will not use it');
   await page.evaluate(() => { const b = [...document.querySelectorAll('#toast button, .toast button')].find(x => /Undo/i.test(x.textContent)); if(b) b.click(); }); await sleep(300);
   ok(await page.evaluate(() => !!document.querySelector('#knowsView [data-thkoff="maint"]') && !(profile.thinksOff && profile.thinksOff.maint)), 'B4: Undo brings it back');
+  ok(await page.evaluate(() => /How sure: (high|medium|low)/.test($('knowsThinks').textContent)), 'item 20: lines show how sure the app is (from the learned half of the Athlete Profile)');
   // item 10: Correct It — a box under the line; the answer replaces the line ("You said: …"), the coaches use it, Undo on the corrected line removes it
   await page.evaluate(() => document.querySelector('#knowsView [data-thkfix="maint"]').click()); await sleep(200);
   await page.fill('#thkFixIn', '2450'); await page.evaluate(() => document.querySelector('#knowsView [data-fixsave]').click()); await sleep(300);
