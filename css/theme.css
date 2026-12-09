@@ -2228,3 +2228,9 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .cctl li{position:relative;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-label)} .cctl li>i{position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%}
 .cctl small{color:var(--t-muted);font-size:12px}
 .chartcard .ccbar.b-warn>i{background:var(--kw-warn)} .chartcard .ccbar.b-rec>i{background:var(--kw-rec)}
+/* See a doctor card (owner, 9 Dec 2026): a clear safety card, never a diagnosis */
+.ccard.docard{border:1px solid color-mix(in srgb,var(--kw-warn) 55%,transparent);background:color-mix(in srgb,var(--kw-warn) 9%,var(--t-card2))}
+.ccard.docard.soon{border-color:color-mix(in srgb,var(--kw-rec) 55%,transparent);background:color-mix(in srgb,var(--kw-rec) 8%,var(--t-card2))}
+.ccard.docard .cchead b{color:var(--kw-warn);font-size:var(--fs-body)} .ccard.docard.soon .cchead b{color:var(--t-text)}
+.docb{display:flex;gap:12px;align-items:flex-start} .docb>svg{flex:none;color:var(--kw-warn);margin-top:2px} .docard.soon .docb>svg{color:var(--kw-rec)}
+.docb p{margin:0 0 6px;font-size:var(--fs-body);line-height:1.45} .docb .docwhy{color:var(--t-muted);font-size:var(--fs-label)} .docb .docnote{color:var(--t-muted);font-size:12px;margin:0}
