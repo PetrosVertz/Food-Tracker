@@ -30,27 +30,20 @@ let fails = 0, passes = 0;
 const ANNOUNCE = /\b(according to your (profile|data|records|history|logs)|based on your (profile|data|history|logs)|I('ve| have) noticed (that )?you|I know (that )?you|your profile (says|shows))\b|σύμφωνα με (το προφίλ|τα δεδομένα) σου|έχω (παρατηρήσει|προσέξει) ότι/i;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
 
-const DAY = 864e5, dk = d => d.toLocaleDateString('en-CA'), TODAY = dk(new Date());
-const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return dk(x); };
+const { athlete, SAVED, addDays, dk, DAY } = require('./fixtures/athlete'), TODAY = dk(new Date());
 function fakeStorage() { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }, map: m }; }
 
-// a realistic athlete: 3 weeks of push / pull / legs, a food diary, targets, weigh-ins, saved workouts, a fridge, a muscle mark
+// the shared realistic athlete (tools/fixtures/athlete.js): 3 weeks of push / pull / legs, a food diary, targets, weigh-ins, saved workouts, a fridge, a muscle mark
 function boot(answers) {
   const ls = fakeStorage(); ls.setItem('ft.schema', '2'); const calls = [], timers = [];
-  const ses = (back, name, ex) => ({ id: 's' + back, date: addDays(TODAY, -back), start: addDays(TODAY, -back) + 'T18:00:00', mins: 60, name, type: name.toLowerCase(), exercises: ex.map(([exId, w, r]) => ({ exId, sets: [{ w, r, done: true }, { w, r, done: true }, { w, r: r - 1, done: true }] })) });
-  const sessions = []; for (let k = 20; k >= 1; k -= 2) sessions.push(ses(k, ['Push', 'Pull', 'Legs'][k % 3], k % 3 === 0 ? [['bench', 80, 8], ['ohp', 50, 8], ['lateral_raise', 10, 15]] : k % 3 === 1 ? [['lat_pulldown', 60, 10], ['row', 70, 8], ['rear_delt_fly', 12, 15]] : [['squat', 110, 6], ['rdl', 100, 8]]));
-  const e = (id, name, kcal, p, c, f, time) => ({ id, kind: 'food', name, kcal, p, c, f, amt: 100, unit: 'g', time });
-  const dayLog = { [TODAY]: [e('a', 'Oats', 380, 13, 60, 7, '08:00'), e('b', 'Chicken breast', 330, 62, 0, 7, '13:00'), e('c', 'Peanut butter', 590, 25, 20, 50, '16:00')], [addDays(TODAY, -1)]: [e('d', 'Pasta', 700, 25, 130, 8, '20:00')] };
-  const weights = {}; for (let k = 21; k >= 0; k -= 3) weights[addDays(TODAY, -k)] = 82 - (21 - k) * 0.05;
+  const A0 = athlete(TODAY), { sessions, dayLog, weights } = A0;   // item 24: the shared pretend athlete (tools/fixtures/athlete.js)
   const c = {
     localStorage: ls, console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, Map, Set, String, Number, Error, RegExp, Promise, isFinite, structuredClone,
     VERSION: 'test', toast() {}, t: k => k, setTimeout: f => { timers.push(f); return timers.length; }, clearTimeout: () => {}, addEventListener() {}, document: { visibilityState: 'visible' },
-    settings: {}, lang: 'en', todayKey: () => TODAY, profile: { sex: 'm', height: 180, foodPrefs: { allergies: ['peanuts'] } },
-    weights, targets: { goal: 'cut', gym: { k: 2400, p: 180, c: 250, f: 70 }, rest: { k: 2100, p: 180, c: 180, f: 70 } },
-    dayLog, days: {}, gymPlan: { 1: { tpl: 't1' }, 3: { tpl: 't2' }, 5: { tpl: 't3' }, 0: { tpl: 'rest' } }, sessions, active: null, logFix: {},
-    tpls: [{ id: 't1', name: 'Push A', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '6-8' }] }, { id: 't2', name: 'Pull A', type: 'pull', exercises: [{ exId: 'row', sets: 3, reps: '8-10' }] }, { id: 't3', name: 'Legs A', type: 'legs', exercises: [{ exId: 'squat', sets: 3, reps: '5-8' }] }],
-    fridge: [{ id: 'f1', name: 'Eggs' }, { id: 'f2', name: 'Greek yogurt' }, { id: 'f3', name: 'Rice' }], groc: [], meals: [{ id: 'm1', name: 'Post-workout shake' }], foods: [{ id: 'x', name: 'Protein bar', kcal: 380, p: 30, c: 35, f: 12 }], supps: [{ id: 'cr', name: 'Creatine', dose: '5 g' }], suppLog: { [TODAY]: { cr: true } },
-    injFlags: [{ id: 'fl', group: 'shoulders', head: 'delt_rear', level: 'orange', days: 5, at: Date.now() - DAY }],
+    settings: {}, lang: 'en', todayKey: () => TODAY, profile: A0.profile,
+    weights, targets: A0.targets, dayLog, days: A0.days, gymPlan: A0.gymPlan, sessions, active: null, logFix: {},
+    tpls: A0.tpls, fridge: A0.fridge, groc: A0.groc, meals: A0.meals, foods: A0.foods, supps: A0.supps, suppLog: A0.suppLog,
+    injFlags: A0.injFlags,
     exById: id => ({ id, en: { bench: 'Bench Press', ohp: 'Overhead Press', lateral_raise: 'Lateral Raise', lat_pulldown: 'Lat Pulldown', row: 'Barbell Row', rear_delt_fly: 'Rear Delt Fly', squat: 'Back Squat', rdl: 'Romanian Deadlift' }[id] || id }),
     dayTotals: d => (c.dayLog[d] || []).reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + x.p, c: s.c + x.c, f: s.f + x.f }), { kcal: 0, p: 0, c: 0, f: 0 }),
     dayInfo: d => c.days[d] || (c.gymPlan[new Date(d + 'T12:00:00').getDay()] && c.gymPlan[new Date(d + 'T12:00:00').getDay()].tpl !== 'rest' ? { type: 'gym', guessed: true } : { type: 'rest' }),
@@ -63,11 +56,11 @@ function boot(answers) {
   vm.createContext(c);
   vm.runInContext(SRC + '\n;this.__A = { Store, AthleteMemory, AthleteGuard, AthleteChats, AthleteTools, AthleteContext, Supervisor };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });
-  ['dayLog', 'sessions', 'targets', 'weights', 'gymPlan', 'tpls', 'fridge', 'groc', 'meals', 'foods', 'supps', 'suppLog', 'profile'].forEach(n => c.__A.Store.save(n, c[n]));
+  SAVED.forEach(n => c.__A.Store.save(n, c[n]));
   return Object.assign(c.__A, { c, calls });
 }
 // what the user owns (everything but the coaches' own memory, chats and usage numbers): must be identical after any answer
-const owned = A => JSON.stringify(['dayLog', 'sessions', 'targets', 'weights', 'gymPlan', 'tpls', 'fridge', 'groc', 'meals', 'foods', 'supps', 'suppLog', 'profile'].map(n => A.Store.load(n, null)));
+const owned = A => JSON.stringify(SAVED.map(n => A.Store.load(n, null)));
 
 // the questions: coach, text, what the prompt must contain (facts), and a scripted answer to try the extra fields
 const Q = [
