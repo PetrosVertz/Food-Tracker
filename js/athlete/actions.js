@@ -25,6 +25,7 @@ const AthleteActions = (() => {
   };
   const T = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const redraw = () => { const r = g('renderAll'); try{ if(typeof r === 'function') r(); }catch(e){} };
+  const profRedraw = () => { redraw(); try{ if(typeof AthleteContext !== 'undefined' && AthleteContext._clear) AthleteContext._clear(); if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); if(typeof ProfileUI !== 'undefined') ProfileUI.render(); }catch(e){} };
   const nm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const clean = (s, n) => String(s || '').replace(/<[^>]*>/g, '').replace(/[<>`{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 60);
   const r1 = v => Math.round(v * 10) / 10;
@@ -139,6 +140,46 @@ const AthleteActions = (() => {
       if(!f) return healedSaid(a);   // part 2 (one injury list): an injury they told a coach about, with no mark
       return { title: T('actHealed', { n: f.head || f.group }), sub: T('actHealedSub'), apply(){ const L = g('injFlags'), i = L.indexOf(f); if(i < 0) return null; L.splice(i, 1); g('injSave')(); redraw();
         return () => { const L2 = g('injFlags'); if(!L2.includes(f)){ L2.push(f); g('injSave')(); redraw(); } }; } }; } },
+    // ---------------- Athlete Profile part 7 ----------------
+    addMark: { coach: 'gym', desc: 'mark a muscle problem the user describes (pain, strain, cramp, possible injury) on the RECOVERY+ map so workouts avoid it {muscle: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves, level: "orange" (strain / cramp, 1-5 days) | "red" (likely injury: sudden sharp pain, a pop, swelling; 3-14 days), days} — only for a problem they have now, never for normal soreness (use reportSoreness)', check(a){
+      const G = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves'], grp = nm(a.muscle).replace(/\s+/g, '_');
+      if(!G.includes(grp) || typeof injMark !== 'function') return { error: 'entry' };
+      const red = a.level === 'red', d = Math.round(+a.days), days = red ? (d >= 3 && d <= 14 ? d : 7) : (d >= 1 && d <= 5 ? d : 2), part = { group: grp };
+      const name = typeof injName === 'function' ? injName(part) : grp, live = typeof active !== 'undefined' && !!active;
+      return { title: T('injMarkQ', { m: name }), sub: T(red ? 'injRiskT' : 'injMinorT') + ' · ' + T('injMarkDays', { d: days }) + (live ? ' · ' + T('injAfter') : ''), ref: grp,
+        apply(){ return injMark(part, red ? 'red' : 'orange', days); } }; } },
+    saveToProfile: { coach: 'both', desc: 'save a plain fact the user stated about themselves to their Athlete Profile {field: "experience" (new|some|years) | "trainAt" (gym|home|both) | "limits" (an injury or limit in their words, max 100 letters) | "age" (13-100) | "height" (cm, 120-230), value} — only what they clearly said; never guess, never stress or mood', check(a){
+      const P = g('profile'); if(!P || !g('saveProfile')) return { error: 'bad' }; const f = String(a.field || ''), v = a.value;
+      const SET = { experience: ['expSelf', ['new', 'some', 'years']], trainAt: ['trainAt', ['gym', 'home', 'both']] }; let key, val, show;
+      if(SET[f]){ val = nm(v); if(!SET[f][1].includes(val)) return { error: 'entry' }; key = SET[f][0];
+        show = T({ new: 'apExpNew', some: 'apExpSome', years: 'apExpYears', gym: 'apAtGym', home: 'apAtHome', both: 'apAtBoth' }[val]); }
+      else if(f === 'age'){ val = Math.round(+v); if(!(val >= 13 && val <= 100)) return { error: 'entry' }; key = 'age'; show = String(val); }
+      else if(f === 'height'){ val = Math.round(+v); if(!(val >= 120 && val <= 230)) return { error: 'entry' }; key = 'height'; show = typeof hOut === 'function' ? String(hOut(val)) : val + ' cm'; }
+      else if(f === 'limits'){ const add = clean(v, 100); if(add.length < 3) return { error: 'entry' }; const was = String(P.limits || '');
+        if(nm(was).includes(nm(add))) return { error: 'have' }; key = 'limits'; val = (was ? was + '; ' : '') + add; if(val.length > 200) return { error: 'entry' }; show = add; }
+      else return { error: 'entry' };
+      if(P[key] === val) return { error: 'have' };
+      const lbl = { expSelf: 'apExp', trainAt: 'apWhere', age: 'apAge', height: 'apHeight', limits: 'apLimits' }[key];
+      return { title: T('actProf', { f: T(lbl) }), sub: show, ref: key, apply(){ const Q = g('profile'), had = Object.prototype.hasOwnProperty.call(Q, key), old = Q[key];
+        Q[key] = val; if(g('saveProfile')() === false){ if(had) Q[key] = old; else delete Q[key]; return null; } profRedraw();
+        return () => { const Z = g('profile'); if(had) Z[key] = old; else delete Z[key]; g('saveProfile')(); profRedraw(); }; } }; } },
+    fixWorkout: { coach: 'gym', desc: 'correct one set of a workout already logged, when the user says it was logged wrong {date: "YYYY-MM-DD", exercise: exact library name, set: number (1 = first set of that exercise), kg, reps} or remove that set {date, exercise, set, remove: true}; records, ranks and recovery are worked out again', check(a){
+      const S = g('sessions'); if(!Array.isArray(S) || typeof heCommit !== 'function' || typeof heCheck !== 'function' || !DAY.test(a.date || '')) return { error: 'entry' };
+      const ex = typeof exByName === 'function' ? exByName(clean(a.exercise, 60)) : null; if(!ex) return { error: 'entry' };
+      const day = s => s && (s.date || String(s.start || '').slice(0, 10)), hits = S.filter(s => day(s) === a.date && (s.exercises || []).some(x => x.exId === ex.id));
+      if(hits.length !== 1) return { error: 'entry' };   // none, or two workouts that day with it: never guess which
+      const orig = hits[0], xi = orig.exercises.findIndex(x => x.exId === ex.id), x = orig.exercises[xi], si = Math.round(+a.set) - 1, set = x && x.sets[si];
+      if(!set || set.skip || set.side || set.drop) return { error: 'entry' };   // Left / Right pairs and drop stages: the Edit Workout window
+      const d = JSON.parse(JSON.stringify(orig)), ds = d.exercises[xi].sets; let after;
+      if(a.remove === true){ if(ds.length < 2 && d.exercises.filter(y => y.sets.length).length < 2) return { error: 'entry' }; ds.splice(si, 1); after = T('actFixDel'); }
+      else { const kg = a.kg == null || a.kg === '' ? +set.w : +a.kg, reps = a.reps == null || a.reps === '' ? +set.r : Math.round(+a.reps);
+        if(kg === +set.w && reps === +set.r) return { error: 'have' }; ds[si] = { ...ds[si], w: String(kg), r: String(reps) }; after = `${kg} kg × ${reps}`; }
+      d.exercises.forEach(y => y.sets.forEach(z => { z.done = true; }));
+      if(heCheck(d, undefined)) return { error: 'entry' };
+      const nameX = typeof exName === 'function' ? exName(ex.id) : ex.id, snap = JSON.stringify(orig.exercises);
+      return { title: T('actFixWk', { n: nameX, d: dShow(a.date) }), sub: T('actFixSet', { n: si + 1, a: `${+set.w} kg × ${+set.r}`, b: after }), ref: nameX,
+        apply(){ const cur = (g('sessions') || []).find(s => s.id === orig.id); if(!cur || JSON.stringify(cur.exercises) !== snap) return null;   // changed since: stale
+          const r = heCommit(cur, d, '', undefined); return r && !r.same ? r.undo : null; } }; } },
     // ---------------- both coaches: their own style (tone only, checked by Persona.checkStyle) ----------------
     setStyle: { coach: 'both', desc: 'change a coach\'s personality style because the user asked {coach: "food" | "gym", name: "short name", text: "how to talk, tone only, max 280 letters"} (no explicit content, swearing or insults; never changes rules)', check(a){
       if(typeof Persona === 'undefined') return { error: 'bad' }; const coach = a.coach === 'gym' ? 'gym' : a.coach === 'food' ? 'food' : null; if(!coach) return { error: 'bad' };
@@ -171,6 +212,11 @@ const AthleteActions = (() => {
         const n = P[d].tpl === 'rest' ? T('actRest') : (TP.find(t => t.id === P[d].tpl) || {}).name; return n ? `${x.toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short' })} ${n}` : ''; }).filter(Boolean);
       return [s.length ? T('whyPlanNow', { x: s.join(' · ') }) : T('whyPlanNone')]; },
     said: () => [T('whySaid')],
+    // Athlete Profile part 7: the RECOVERY+ reading the card was checked against (the same snapshot the coach saw), named plainly
+    recovery(){ let sn = null; try{ sn = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot ? RecoveryPlus.snapshot() : null; }catch(e){ sn = null; } const G = sn && sn.groups; if(!G) return [];
+      const ML_ = x => typeof ML === 'function' ? ML(x) : x, rec = Object.entries(G).filter(([, v]) => v && v.state === 'recovering').sort((a, b) => (+b[1].hoursLeft || 0) - (+a[1].hoursLeft || 0));
+      if(!rec.length) return Object.values(G).some(v => v && v.state === 'ready') ? [T('whyRecAll')] : [];
+      return [T('whyRec', { x: rec.slice(0, 3).map(([k, v]) => T('whyRecG', { m: ML_(k), h: Math.max(1, Math.round(+v.hoursLeft || 0)) })).join(', ') })]; },
   };
   const BASIS = {
     changeFood: a => why.diary(a), deleteFood: a => why.diary(a), moveFood: a => why.diary(a),
@@ -180,12 +226,14 @@ const AthleteActions = (() => {
     setTargets: () => [...why.targets(), ...why.intake(), ...why.weight(), ...why.workouts()],
     logSupplement: a => { const day = DAY.test(a.day || '') ? a.day : (g('todayKey') ? g('todayKey')() : back(0)), sp = g('supps') || [], d = (g('suppLog') || {})[day] || {};
       return sp.length ? [T('whySupp', { d: dShow(day), n: sp.filter(s => d.takes && (d.takes[s.id] || []).length).length, m: sp.length })] : []; },
-    setWeekPlan: () => [...why.plan(), ...why.workouts()],
-    saveWorkout: () => [T('whySaved', { n: (g('tpls') || []).length }), ...why.workouts()],
-    reportSoreness: () => why.said(),
+    setWeekPlan: () => [...why.plan(), ...why.workouts(), ...why.recovery()],
+    saveWorkout: () => [T('whySaved', { n: (g('tpls') || []).length }), ...why.workouts(), ...why.recovery()],
+    reportSoreness: () => [...why.said(), ...why.recovery()],
     markHealed: a => { const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q)));
       return [...why.said(), ...(f && f.at ? [T('whyFlag', { n: typeof injName === 'function' ? injName(f) : (f.head || f.group), d: dShow(new Date(f.at).toLocaleDateString('en-CA')) })] : [])]; },
     setStyle: () => why.said(), resetStyle: () => why.said(),
+    addMark: () => [...why.said(), ...why.recovery()], saveToProfile: () => why.said(),
+    fixWorkout: a => { const S = g('sessions') || [], n = S.filter(s => s && (s.date || String(s.start || '').slice(0, 10)) === a.date).length; return [...why.said(), T('whyFixWk', { d: DAY.test(a.date || '') ? dShow(a.date) : '', n })]; },
   };
   // the tools the coach looked up for this answer → plain names (unknown ones are left out)
   const TOOLW = { workouts: 'whyTWk', exerciseHistory: 'whyTEx', weekPlan: 'whyTPlan', savedWorkouts: 'whyTSaved', diary: 'whyTDiary', targets: 'whyTTg', weightTrend: 'whyTW', supplements: 'whyTSupp',
@@ -224,7 +272,7 @@ const AthleteActions = (() => {
   function propose(list, coach, src){
     const cards = []; let refused = 0, rested = 0;
     (Array.isArray(list) ? list : []).slice(0, 4).forEach(p => { const a = p && A[String(p.id || '')];
-      if(!a || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
+      if(!a || hiddenAct(String(p.id)) || (a.coach !== 'both' && a.coach !== coach)){ refused++; return; }
       // Coaches 3.0 B3: a kind the user turned down 3 times rests a while: quietly not offered (no "could not" message)
       try{ if(typeof AthleteMemory !== 'undefined' && AthleteMemory.resting && AthleteMemory.resting(String(p.id))){ rested++; return; } }catch(e){}
       let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
@@ -232,6 +280,7 @@ const AthleteActions = (() => {
       cards.push({ ...card({ ...c, why: clean(p.why, 160), basis: basis(String(p.id), p.args, src && src.tools) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
     return { cards, refused, rested };
   }
-  const list = coach => Object.entries(A).filter(([, v]) => v.coach === coach || v.coach === 'both').map(([k, v]) => `${k}: ${v.desc}`).join('\n');
+  const hiddenAct = k => typeof libShown === 'function' && ((k === 'addShopping' && !libShown('groc')));   // no card that adds to a hidden list
+  const list = coach => Object.entries(A).filter(([k, v]) => !hiddenAct(k) && (v.coach === coach || v.coach === 'both')).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
   return { card, propose, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
 })();

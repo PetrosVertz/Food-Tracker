@@ -26,7 +26,7 @@ const Supervisor = (() => {
   const SP = {};
   const BASE = ['now', 'usage', 'notes', 'goals', 'body', 'changes', 'ledger', 'patterns'];
   // Coaches 2.0: ONE full shared fact sheet (every part, ~6,000 letters) for Food Coach, Gym Coach, Fill My Macros and the gym tools; each picks what it uses
-  const ALL = ['now', 'dayplan', 'usage', 'notes', 'chats', 'nutrition', 'goals', 'body', 'cycle', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'experience', 'foodprefs', 'habits', 'timeline', 'patterns'], SHEET = 6000;
+  const ALL = ['now', 'dayplan', 'usage', 'notes', 'profile', 'chats', 'nutrition', 'goals', 'body', 'cycle', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'experience', 'foodprefs', 'habits', 'timeline', 'patterns'], SHEET = 6000;
   function register(id, spec){ SP[id] = Object.assign({ id, topic: 'food', scopes: BASE, skip: [], cross: [], budget: 1400, tier: 'default', task: id, schema: null, strict: false, escalate: false }, spec, { id }); return SP[id]; }
 
   // ---- the specialists today (their task rules stay in their own files; the shared personality is js/athlete/persona.js via AI.voice) ----
@@ -40,7 +40,7 @@ const Supervisor = (() => {
   register('gymlive', { ...GYM, task: 'coach-gym-live', schema: { reply: 'string', machine: 'object?', change: 'object?', style: 'string?' } });   // change: checked again by GymIntel.proposal before any card
   // Fridge AI = the Kitchen cook ideas and recipes (wire/05 sgGo, wire/02 suggestBtn): fridge items are in their prompts; it gets the goal,
   // the user's food notes and a one-line habit summary — not body weight, not training details (data minimisation)
-  register('fridge', { topic: 'food', scopes: ['now', 'usage', 'notes', 'goals', 'patterns'], budget: 1000, short: true, task: 'fridge', strict: true, escalate: true,
+  register('fridge', { topic: 'food', scopes: ['now', 'usage', 'notes', 'profile', 'goals', 'patterns'], budget: 1000, short: true, task: 'fridge', strict: true, escalate: true,
     schema: { title: 'string', steps: { type: 'array', min: 1 }, ingredients: { type: 'array', min: 1, of: { grams: { type: 'number?', min: 0, max: 5000 } } },
       perServing: { type: 'object?', of: { kcal: { type: 'number?', min: 0, max: 5000 }, protein: { type: 'number?', min: 0, max: 400 } } } } });
   // the other AI helpers that ask for context by topic only (Fill My Macros, meal plans, Next Exercise)
@@ -179,6 +179,8 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       if(!v.ok && s.strict) throw Object.assign(new Error((typeof t === 'function' && t('aiBadAnswer') !== 'aiBadAnswer' ? t('aiBadAnswer') : 'unusable answer')), { kind: 'bad_output', errors: v.errors });
       // Athlete Profile part 2: the answer checker — a reply that suggests something on the allergy / avoid list gets one plain note (never removed silently)
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined'){ try{ const n = AthleteGuard.reply(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = 'food'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
+      // Athlete Profile part 8: a target or body weight stated wrong → one plain note with the app's numbers
+      if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.numbers){ try{ const n = AthleteGuard.numbers(r.reply, r.actions); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'numbers'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && cur) after(s.id, r);
       st.ok++; return r;
     }catch(e){ st.failed++; throw e; }

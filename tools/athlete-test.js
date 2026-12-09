@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteProfile, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -999,6 +999,90 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(hc && hc.kind === 'markHealed', 'guard: markHealed is offered for a said injury');
     if (hc) { hc.actions[1].run(hc, ch); check(G.injuries().length === 1, 'guard: healed: the said injury leaves the list');
       hc.undo(); check(G.injuries().length === 2, 'guard: Undo opens it again'); }
+  }
+  // ---------------------------------------------------------------- Athlete Profile part 5: one profile, visible (typed) + background (worked out)
+  {
+    const A = boot(), { c } = A, AP = A.AthleteProfile;
+    check(AP.line() === '' && AP.filled().n >= 2, 'profile: nothing typed yet → no profile line (sex + height from the old setup still count)');
+    Object.assign(c.profile, { age: 52, expSelf: 'new', trainAt: 'home', limits: 'bad left knee' });
+    c.gymPlan = { 1: { tpl: 'a' }, 3: { tpl: 'b' }, 5: { tpl: 'c' } };
+    const v = AP.visible();
+    check(v.age === 52 && v.experience === 'new' && v.trainAt === 'home' && v.trainDays === 3 && v.limits === 'bad left knee', 'profile: the visible part reads what they typed ' + JSON.stringify(v));
+    c.profile.trainAt = 'moon'; c.profile.expSelf = 'x'; check(AP.visible().trainAt === null && AP.visible().experience === null, 'profile: a damaged value is ignored, never trusted');
+    Object.assign(c.profile, { expSelf: 'new', trainAt: 'home' });
+    const ln = AP.line();
+    check(/new to training/.test(ln) && /at home/.test(ln) && /3 training days/.test(ln) && /bad left knee/.test(ln), 'profile: the coaches get one short line ' + ln);
+    A.AthleteContext._clear(); const sheet = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/Athlete Profile \(typed by them\)/.test(sheet), 'profile: the line is in the shared fact sheet');
+    // the visible profile feeds the systems: a limit is on the one injury list; experience falls back to what they typed
+    check(A.AthleteGuard.injuries().some(i => i.group === 'quads' && i.src === 'profile'), 'profile: a limit they typed is on the one injury list');
+    check(AP.experienceLevel().level === 'beginner' && AP.experienceLevel().src === 'profile', 'profile: no history yet → the engines use the typed experience');
+    check(Array.isArray(AP.background()), 'profile: the background part is a list of facts');
+    c.profile.limits = ''; check(!A.AthleteGuard.injuries().some(i => i.src === 'profile'), 'profile: removing the limit removes it from the list');
+  }
+  // ---------------------------------------------------------------- Athlete Profile part 7: cards (save to profile, add a mark, fix a logged workout)
+  {
+    const A = boot(), { c } = A; c.saveProfile = () => A.Store.save('profile', c.profile); c.renderAll = () => {}; const run = async cd => { await Promise.resolve(cd.actions.find(a => a.primary).run(cd, { update(x, p){ Object.assign(x, p); }, say(){} })); return cd; };
+    let r = A.AthleteActions.propose([{ id: 'saveToProfile', args: { field: 'experience', value: 'years' } }, { id: 'saveToProfile', args: { field: 'age', value: 9 } }, { id: 'saveToProfile', args: { field: 'mood', value: 'sad' } }], 'food');
+    check(r.cards.length === 1 && r.refused === 2 && r.cards[0].title === 'actProf' && r.cards[0].kind === 'saveToProfile', 'part 7: Save To Profile card for a plain fact; an impossible age or an intimate field is never offered');
+    check(c.profile.expSelf === undefined, 'part 7: nothing saved before Apply');
+    let cd = await run(r.cards[0]); check(c.profile.expSelf === 'years' && cd.done === 'actDone', 'part 7: Apply saves it in the profile');
+    cd.undo(); check(c.profile.expSelf === undefined, 'part 7: Undo takes it out again');
+    c.profile.limits = 'bad left knee';
+    r = A.AthleteActions.propose([{ id: 'saveToProfile', args: { field: 'limits', value: 'sore right wrist' } }, { id: 'saveToProfile', args: { field: 'limits', value: 'Bad left knee' } }], 'gym');
+    check(r.cards.length === 1, 'part 7: a limit already on the profile is not offered again');
+    await run(r.cards[0]); check(c.profile.limits === 'bad left knee; sore right wrist', 'part 7: a new limit is added to the ones they typed, never replacing them');
+    check(A.AthleteGuard.injuries().some(i => i.src === 'profile' && i.group === 'arms'), 'part 7: …and joins the one injury list');
+    // add a mark (the real one lives in gym.js: injMark → the muscle mark + its Undo)
+    const marks = []; c.injName = p => p.group; c.injMark = (p, lv, d) => { const m = { ...p, level: lv, days: d }; marks.push(m); return () => marks.splice(marks.indexOf(m), 1); };
+    r = A.AthleteActions.propose([{ id: 'addMark', args: { muscle: 'hamstrings', level: 'red', days: 40 } }, { id: 'addMark', args: { muscle: 'elbow', level: 'orange' } }], 'gym');
+    check(r.cards.length === 1 && r.refused === 1 && !marks.length, 'part 7: Add Mark is a card (an unknown muscle is refused); nothing marked before Apply');
+    cd = await run(r.cards[0]); check(marks.length === 1 && marks[0].level === 'red' && marks[0].days === 7, 'part 7: Apply marks it; days out of range fall back to the safe default (red 7)');
+    cd.undo(); check(!marks.length, 'part 7: Undo removes the mark');
+    check(!A.AthleteActions.propose([{ id: 'addMark', args: { muscle: 'quads' } }], 'food').cards.length, 'part 7: only the Gym Coach marks muscles');
+    // fix a logged workout: plain checks before the card (the save itself is gym.js heCommit, tested in hist-edit-e2e)
+    c.exByName = n => /bench/i.test(n) ? { id: 'bench' } : null; c.exName = id => id; c.heCheck = () => null; let got = null; c.heCommit = (o, d) => { got = d; return { d, undo(){ got = 'undone'; } }; };
+    c.sessions.push({ id: 's1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', exercises: [{ exId: 'bench', sets: [{ w: '80', r: '8', type: 'N', done: true }, { w: '80', r: '6', type: 'N', done: true }] }] });
+    r = A.AthleteActions.propose([{ id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', set: 2, kg: 85, reps: 6 } }, { id: 'fixWorkout', args: { date: '2026-12-02', exercise: 'Bench Press', set: 1, kg: 85 } },
+      { id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', set: 5, kg: 85 } }, { id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', set: 1, kg: 80, reps: 8 } }], 'gym');
+    check(r.cards.length === 1 && r.refused === 3 && r.cards[0].sub === 'actFixSet', 'part 7: Fix Workout only for a real workout, a real set and a real change');
+    cd = await run(r.cards[0]); check(got && got.exercises[0].sets[1].w === '85' && got.exercises[0].sets[1].r === '6' && got.exercises[0].sets[0].w === '80', 'part 7: Apply saves only that set through the one past-workout save');
+    cd.undo(); check(got === 'undone', 'part 7: Undo puts the workout back');
+    c.sessions.push({ id: 's2', date: '2026-12-01', start: '2026-12-01T18:00:00Z', exercises: [{ exId: 'bench', sets: [{ w: '60', r: '10', type: 'N', done: true }] }] });
+    check(!A.AthleteActions.propose([{ id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', set: 1, kg: 85 } }], 'gym').cards.length, 'part 7: two workouts that day with that exercise → no guessing, no card');
+  }
+  // Athlete Profile part 7 (#17): after a hard workout, little food logged → one food line; the "Why?" fold names the RECOVERY+ reading
+  {
+    const A = boot(), { c } = A, C = A.AthleteCheckins, at = h => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(h, 0, 0, 0); return d; };
+    c.profile.age = 30; const sets = n => Array.from({ length: n }, () => ({ w: 80, r: 8, done: true }));
+    c.sessions.push(session('h1', TODAY, { end: TODAY + 'T17:00:00', exercises: [{ exId: 'squat', sets: sets(10) }, { exId: 'rdl', sets: sets(8) }] }));
+    check(!(C.next('food', at(19)) || { key: '' }).key.startsWith('hardfuel'), 'part 7: nothing logged today → unknown, no "eat more" line');
+    c.dayLog[TODAY] = [entry('a', 'Toast', 300, 10)];
+    check(!(C.next('food', at(17)) || { key: '' }).key.startsWith('hardfuel'), 'part 7: not right after the workout (45 min first)');
+    const f = C.next('food', at(19)); check(f && f.key === 'hardfuel:' + TODAY && f.now && f.text === 'ciHardFuel', `part 7: hard workout (18 sets) + light food so far → one line at once (${f && f.key})`);
+    c.dayLog[TODAY].push(entry('b', 'Pasta', 1000, 50)); check(!(C.next('food', at(19)) || { key: '' }).key.startsWith('hardfuel'), 'part 7: eaten enough already → nothing');
+    c.sessions[0].exercises = [{ exId: 'squat', sets: sets(6) }]; c.dayLog[TODAY] = [entry('a', 'Toast', 300, 10)];
+    check(!(C.next('food', at(19)) || { key: '' }).key.startsWith('hardfuel'), 'part 7: an easy workout → nothing');
+    c.RecoveryPlus = { snapshot: () => ({ groups: { quads: { state: 'recovering', hoursLeft: 30 }, chest: { state: 'ready' }, glutes: { state: 'recovering', hoursLeft: 12.4 } } }) }; c.ML = x => x;
+    const b = A.AthleteActions.basis('saveWorkout', {}, []);
+    check(b.includes('whyRec'), 'part 7: the Why? fold of a workout card names the RECOVERY+ reading it was checked against ' + JSON.stringify(b));
+  }
+  // Athlete Profile part 8: numbers vs the app's — a wrong current target or body weight in a reply gets one plain note with the app's numbers
+  {
+    const A = boot(), { c } = A, G = A.AthleteGuard;   // targets: gym 2800 / 180 g, rest 2500 / 170 g
+    c.weights[addDays(TODAY, -2)] = 82.4; c.weights[addDays(TODAY, -1)] = 82.1;
+    check(G.numbers('Your target is 2,800 kcal on gym days, so you have room for dinner.') === '', 'part 8: the right target → no note');
+    check(G.numbers('Your target is 2.500 kcal today.') === '', 'part 8: the rest-day target (Greek thousands dot) is right too');
+    check(G.numbers('Your target is 3,400 kcal, so eat up.') === 'guardNums', 'part 8: a wrong calorie target → one note with the app\'s numbers');
+    check(G.numbers('Your protein target is 120 g.') === 'guardNums' && G.numbers('Your protein target is 175 g.') === '', 'part 8: protein target checked within 8 g');
+    check(G.numbers('You weigh 90 kg now.') === 'guardNums' && G.numbers('You weigh about 82 kg.') === '', 'part 8: body weight checked against the latest weigh-in');
+    check(G.numbers('Your target is 3,400 kcal from now on.', [{ id: 'setTargets', args: {} }]) === '', 'part 8: a reply that proposes new targets is not flagged');
+    check(G.numbers('Aim for 3,400 kcal on heavy days if you want to gain faster.') === '', 'part 8: advice that is not a statement of their target is left alone');
+    check(G.numbers('Ο στόχος σου είναι 3.400 θερμίδες.') === 'guardNums', 'part 8: Greek replies are checked too');
+    c.weights = {}; check(G.numbers('You weigh 90 kg.') === '', 'part 8: no weigh-ins → nothing to compare, no note');
+    const B = boot({ answers: [{ reply: 'Your target is 3,400 kcal, so eat up.' }] }); B.Supervisor.begin('chef', 'how much should I eat?');
+    const r = await B.Supervisor.ask('chef', 'p', null, {}); B.Supervisor.end();
+    check(/eat up\.\n\nguardNums$/.test(r.reply) && r.guard === 'numbers', 'part 8: the note is added under the coach\'s reply (the reply itself is kept)');
   }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);

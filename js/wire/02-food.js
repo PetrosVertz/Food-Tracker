@@ -34,12 +34,12 @@ document.addEventListener('pointerdown', e => { if(FH_BUB.k && !e.target.closest
 const FOOD_CAR = pillCarousel($('fTabs'), {
   items: [{ key: 'foods', label: () => t('tabStore') }, { key: 'mymeals', label: () => t('tabMyMeals') }, { key: 'meals', label: () => t('tabMeals') }, { key: 'supps', label: () => t('tabSupps') },
     { key: 'knows', label: () => t('tabKnows') },   // Coaches 3.0 B4: What Your Coach Thinks Of You (a quiet page, never pushed)
-    { key: 'fridge', label: () => t('tFridge'), off: () => !kitchenOn() }, { key: 'groc', label: () => t('tGroc'), off: () => !kitchenOn() }],   // Petros: Inventory + Groceries
+    { key: 'fridge', label: () => t('tFridge'), off: () => !kitchenOn() }, { key: 'groc', label: () => t('tGroc'), off: () => !kitchenOn() }].filter(x => libShown(x.key)),   // Petros: Inventory + Groceries; hidden ones left out (config.js LIB_HIDDEN)
   onPick: key => { if(location.hash.slice(1) === key) return; navKeepScroll = false; history.replaceState(null, '', '#' + key); route(); },
   page: { area: $('pgFoods'), views: () => ['storeView', 'myMealsView', 'mealsView', 'foodSupps', 'knowsView', 'fridgeView', 'pgGroc'].map($).filter(el => !el.classList.contains('hide')),
     // Petros: the section a swipe brings in is shown while the finger moves (ui.js swipePages)
     viewsFor: key => ({ foods: ['storeView'], mymeals: ['myMealsView'], meals: ['mealsView'], supps: ['foodSupps'], knows: ['knowsView'], fridge: ['fridgeView'], groc: ['pgGroc'] }[key] || []).map($),
-    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows' && typeof CoachThinks !== 'undefined') CoachThinks.render(); } }
+    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); } }
 });
 
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it

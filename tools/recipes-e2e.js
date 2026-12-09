@@ -16,6 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     localStorage.setItem('ft.settings.v1', JSON.stringify({ geminiKey: 'test-key', model: 'gemini-flash-latest' }));
     localStorage.setItem('ft.profile.v1', JSON.stringify({ ach: { v: 1, got: {}, seen: 0 } }));
     localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), theme: { mode: 'dark' }, stk: { intro: 1 } })); });
+  await p.addInitScript(() => { window.__libAll = true; });   // Recipes is hidden for now (owner, 8 Dec): this test switches it back on to keep it working
   await p.goto(`http://localhost:${port}/?r=1`); await sleep(1200);
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await sleep(700); };
   let s;

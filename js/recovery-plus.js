@@ -458,7 +458,9 @@ const RecoveryPlus = (() => {
   // Athlete Profile part 3 (one reading per message): snapshot() is kept for SNAP_MS while nothing it reads has changed, so the fact sheet, the Gym
   // brain and the data tools of one coach answer all see the same verdict (same snapshotId) instead of three slightly different hour counts
   let gen = 0, snap = null; const SNAP_MS = 30000;
-  if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name) || name === 'athleteMem' || name === 'muscleFlags' || name === 'active'){ dirty = true; gen++; } });
+  // only what the full calculation reads makes it start again (dirty); the live workout, memories and marks change just the one-reading memo (gen) —
+  // the live workout is saved on every ticked set, and a full recount there would stutter the card animations (marks call invalidate() themselves)
+  if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(name => { if(DEPS.has(name)){ dirty = true; gen++; } else if(name === 'athleteMem' || name === 'muscleFlags' || name === 'active') gen++; });
   function invalidate(){ dirty = true; gen++; }
   const attMuFn = (id, k) => { try{ return typeof attShift === 'function' ? attShift(id, k) : null; }catch(e){ return null; } };   // the research table (js/gym.js attShift)
   const exFn = id => { try{ const x = exById(id); return x && x.m === 'other' && !(x.mu && Object.keys(x.mu).length) ? null : x; }catch(e){ return null; } };
@@ -510,7 +512,7 @@ const RecoveryPlus = (() => {
   // muscles get sorer from the same work). Used only for groups with no evidence of their own yet, bounded by CFG.calib.max; 1 = no change.
   function priorNow(){ let f = 1; try{ const p = typeof profile !== 'undefined' && profile ? profile : {}, age = +p.age;
       if(age >= 60) f *= 1.15; else if(age >= 50) f *= 1.1; else if(age >= 40) f *= 1.05;
-      const x = typeof AthleteState !== 'undefined' && AthleteState.experience ? AthleteState.experience() : null; if(x && x.level === 'beginner') f *= 1.05; }catch(e){}
+      const x = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel() : typeof AthleteState !== 'undefined' && AthleteState.experience ? AthleteState.experience() : null; if(x && x.level === 'beginner') f *= 1.05; }catch(e){}   // part 5: history, else the Athlete Profile
     return Math.round(Math.min(C.CFG.calib.max, f) * 100) / 100; }
   // part 4 (owner: "let it learn"): soreness ratings that disagreed with the estimate, from the recovery history (90 days, one per group a day):
   // still sore (6-10) while it said ready = slower; fresh (0-3) while it said recovering = faster. → { group: { fast, slow } }

@@ -7,6 +7,7 @@
 //   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
 // Coaches 3.0 B1: "Was yesterday complete?" (food) comes first when yesterday's log looks half-logged; the answer goes to profile.dayFull.
 // Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
+// Athlete Profile part 7: after a hard workout with little food logged so far → one line about eating (food, at once).
 // Coaches 3.0 D2: at most ONE question about the user a day across both coaches (the age card or a question inside a chat): profile.checkins.q.
 // Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD' }.
 
@@ -39,6 +40,14 @@ const AthleteCheckins = (() => {
       const n = typeof exName === 'function' ? exName(p.exId) : p.exId;
       return { key: 'pr:' + s.id, text: p.kind === 'w' ? T_('ciPrW', { n, w: typeof fmt === 'function' ? fmt(+p.w) : +p.w, r: +p.r || 1 }) : T_('ciPrV', { n }), ask: T_('ciPrAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(p.exId) && exById(p.exId).en) || n } }; } },
     // C2: in the evening, after a meal is logged, a clear protein gap today → one line with how much, and a food they often log that covers it
+    // Athlete Profile part 7 (#17): a hard workout today (16+ working sets, ended 45+ min ago) and the food logged so far is light (under 45% of today's
+    // calories) → one line about eating; nothing logged at all = unknown, never "ate nothing"
+    { key: 'hardfuel', coach: 'food', now: true, test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
+      const td = today(), now = clock(); if(now.getHours() >= 23) return null; const main = z => z && z.done && z.type !== 'W' && !z.drop && !z.skip;
+      const ss = S().filter(s => sday(s) === td && s.end && now - new Date(s.end) >= 45 * 6e4).map(s => ({ s, n: (s.exercises || []).reduce((a, x) => a + (x.sets || []).filter(main).length, 0) })).filter(o => o.n >= 16);
+      const l = dayLog[td] || []; if(!ss.length || !l.length) return null; let tg = null; try{ tg = targetFor(td); }catch(e){} if(!tg || !(+tg.k > 0)) return null;
+      const k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); if(k >= tg.k * .45) return null;
+      return { key: 'hardfuel:' + td, text: T_('ciHardFuel', { n: ss[ss.length - 1].n, k: Math.round(k), p: Math.round(p) }), ask: T_('ciHardFuelAsk'), chart: { kind: 'protein', days: 7 } }; } },
     { key: 'protgap', coach: 'food', now: true, test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function' || clock().getHours() < 17) return null;
       const td = today(), l = dayLog[td] || []; if(l.length < 2) return null; let tg = null; try{ tg = targetFor(td); }catch(e){} if(!tg || !(+tg.p > 0)) return null;
       const p = l.reduce((a, e) => a + (+e.p || 0), 0), gap = Math.round((+tg.p - p) / 5) * 5; if(p >= tg.p * .75 || gap < 30) return null;

@@ -181,7 +181,8 @@ function applyTabOrder(){
   TABS3.splice(0, TABS3.length, ...order);
   const bar = $('rail'); if(bar){ const last = bar.querySelector('[data-tab="profile"]'); order.forEach(k => { const b = bar.querySelector(`[data-tab="${k}"]`); if(b) bar.insertBefore(b, last); }); }
   if($('sUse')) setSeg('#sUse', ui.gymFirst ? 'gym' : 'both');
-  if($('sKitchen')) $('sKitchen').checked = kitchenOn();
+  if($('sKitchen')){ $('sKitchen').checked = kitchenOn();   // the switch for My Fridge + Shopping: not shown while both are hidden (config.js LIB_HIDDEN)
+    const off = !libShown('fridge') && !libShown('groc'), row = $('sKitchen').closest('label'); if(row){ row.classList.toggle('hide', off); const h = row.nextElementSibling; if(h && h.dataset.t === 'kitchenSwSub') h.classList.toggle('hide', off); } }
   if(typeof FOOD_CAR === 'object' && FOOD_CAR.refresh) FOOD_CAR.refresh();
   if(typeof renderFoodHub === 'function' && $('fhFoods')) renderFoodHub();
   if(typeof pillsAll === 'function') pillsAll();
@@ -463,6 +464,7 @@ function route(){
   h = location.hash.replace('#','');   // re-read: an old start / home link was just switched
   if(h.startsWith('gym-') && !GSEC[h]){ h = 'gym'; history.replaceState(null, '', '#gym'); }   // a Gym section that no longer exists (an old #gym-partner link, a saved last page): the Gym hub
   { const prev = route.last; route.last = h; if(prev && prev !== h && !SWITCHING && tabOf(prev) === tabOf(h)) pillSwap(true); }   // 0.7.9: pills changing inside a tab glide too
+  if(!libShown(h)){ h = 'food'; history.replaceState(null, '', '#food'); }   // a hidden Food Library section (config.js LIB_HIDDEN): the hub
   const kit = kitchenOn();
   if(!kit && (h === 'fridge' || h === 'groc')){ h = 'food'; history.replaceState(null, '', '#food'); }   // Inventory is off: nothing opens it (the Food Library hub)
   const kv = kit && ['fridge', 'groc'].includes(h) ? h : '';   // Petros: Inventory (#fridge) and Groceries (#groc) are Food Library sections
@@ -484,7 +486,7 @@ function route(){
   $('myMealsView').classList.toggle('hide', fhub || tab !== 'mymeals');
   $('mealsView').classList.toggle('hide', fhub || tab !== 'meals');
   $('foodSupps').classList.toggle('hide', fhub || tab !== 'supps');
-  { const kn = $('knowsView'); if(kn){ kn.classList.toggle('hide', fhub || tab !== 'knows'); if(!fhub && tab === 'knows' && typeof CoachThinks !== 'undefined') CoachThinks.render(); } }
+  { const kn = $('knowsView'); if(kn){ kn.classList.toggle('hide', fhub || tab !== 'knows'); if(!fhub && tab === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); } }
   if(fhub) bentoFit('pgFoods', 'fBento');   // 0.8: measured once the other sections are hidden
   const ft = tabOf(h); markRail(ft);
   ui['lastIn_' + ft] = h; saveUI();

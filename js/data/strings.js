@@ -288,7 +288,7 @@ Object.assign(S, {
 
 // ======================= 0.5.4 =======================
 Object.assign(S, {
-  ok_:['OK','OK'], tabFood:['Food Library','Βιβλιοθήκη Τροφίμων'], fridgeFab:['Add Shopping','Πρόσθεσε ψώνια'],
+  ok_:['OK','OK'], tabFood:['Database','Βάση Δεδομένων'], fridgeFab:['Add Shopping','Πρόσθεσε ψώνια'],
   suWelcome:['Welcome','Καλώς ήρθες'], suWelcomeSub:['A quick setup, only once. You can change everything later.','Γρήγορο στήσιμο, μόνο μία φορά. Όλα αλλάζουν αργότερα.'],
   suNext:['Next','Επόμενο'], suBack:['Back','Πίσω'], suSkip:['Skip','Παράλειψη'], suFinish:['Let\'s go','Πάμε'],
   suAbout:['About you','Για σένα'], suWeight:['Body weight','Βάρος σώματος'], suGoal:['Goal','Στόχος'],
@@ -383,7 +383,7 @@ Object.assign(S, {
   startWk: ['Start workout', 'Έναρξη προπόνησης'], entryDel: ['Deleted {n}', 'Διαγράφηκε: {n}'],
   suSex: ['Sex (calories and macros differ)', 'Φύλο (οι θερμίδες διαφέρουν)'], suMale: ['Male', 'Άνδρας'], suFemale: ['Female', 'Γυναίκα'], suHeight: ['Height', 'Ύψος'],
   shopCam: ['Take Photo', 'Βγάλε Φωτογραφία'], shopCamSub: ['Photograph your receipt or lay the items out on a table', 'Φωτογράφισε την απόδειξη ή άπλωσε τα προϊόντα σε τραπέζι'],
-  scanSaved: ['Saved to Food Library too, so next time it\'s instant', 'Μπήκε και στη Βιβλιοθήκη Τροφίμων, την επόμενη φορά είναι άμεσο'],
+  scanSaved: ['Saved to your Database too, so next time it\'s instant', 'Μπήκε και στη Βάση Δεδομένων σου, την επόμενη φορά είναι άμεσο'],
   bkAskOld: ['Your data only lives on this phone. Last backup was {d} days ago. Back up now?', 'Τα δεδομένα σου είναι μόνο σε αυτό το κινητό. Τελευταίο αντίγραφο πριν {d} μέρες. Αντίγραφο τώρα;'],
   bkAskNever: ['Your data only lives on this phone and you haven\'t backed it up yet. Back up now?', 'Τα δεδομένα σου είναι μόνο σε αυτό το κινητό και δεν έχεις κρατήσει αντίγραφο. Αντίγραφο τώρα;'],
   bkYes: ['Back Up Now', 'Αντίγραφο τώρα'],
@@ -1657,7 +1657,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkSGoalWait: ['{n} {w}: a few more sessions and there will be a date', '{n} {w}: λίγες προπονήσεις ακόμα και θα υπάρχει ημερομηνία'],
   thkSGoalSub: ['The goal you told the Gym Coach. Progress usually slows near a goal.', 'Ο στόχος που είπες στον Gym Coach. Η πρόοδος συνήθως επιβραδύνεται κοντά στον στόχο.'],
   // Coaches 3.0 B4: What Your Coach Thinks Of You (Food Library pill "About You", js/athlete/thinks.js)
-  tabKnows: ['About You', 'Για Σένα'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
+  tabKnows: ['Athlete Profile', 'Προφίλ Αθλητή'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],
   thkM1: ['We just met', 'Μόλις γνωριστήκαμε'], thkM2: ['Getting to know you', 'Σε γνωρίζω σιγά σιγά'], thkM3: ['I know you well', 'Σε ξέρω καλά'], thkM4: ['I know you very well', 'Σε ξέρω πολύ καλά'],
   thkIntro: ['What your coaches have worked out from your own logs. If something is not right, tap Not Right and they stop using it.', 'Τι έχουν καταλάβει οι coach σου από τις δικές σου καταγραφές. Αν κάτι δεν ισχύει, πάτα Δεν Ισχύει και σταματούν να το χρησιμοποιούν.'],
@@ -1776,4 +1776,26 @@ Object.assign(S, {
   gcRecInj: ['Careful: {e} works your {m}, marked as a risk of injury. Pick another exercise until it heals.', 'Προσοχή: το {e} δουλεύει περιοχή με σήμανση κινδύνου τραυματισμού ({m}). Διάλεξε άλλη άσκηση μέχρι να επουλωθεί.'],
   gcRecStrain: ['Go easy: {e} works your {m}, marked as strained. Keep it light or swap it.', 'Με προσοχή: το {e} δουλεύει περιοχή με σήμανση καταπόνησης ({m}). Κράτα το ελαφρύ ή άλλαξέ το.'],
   gcRecSaid: ['You said your {m} hurts: {e} works it. Keep it light or swap it.', 'Είπες ότι σε πονάει εδώ: {m}. Το {e} το δουλεύει, οπότε κράτα το ελαφρύ ή άλλαξέ το.'],
+  // Athlete Profile part 6: the visible page (js/athlete/profile-ui.js) and its Food Library tile
+  apTitle: ['Your Info', 'Τα Στοιχεία σου'], apIntro: ['The coaches, RECOVERY+ and the app use these. Changes save at once.', 'Τα χρησιμοποιούν οι coaches, το RECOVERY+ και η εφαρμογή. Οι αλλαγές αποθηκεύονται αμέσως.'],
+  apFilled: ['{n} of {m} filled in', '{n} από {m} συμπληρωμένα'], apYou: ['About You', 'Για Σένα'], apAge: ['Age', 'Ηλικία'], apSex: ['Sex', 'Φύλο'], apHeight: ['Height', 'Ύψος'],
+  apWeight: ['Weight', 'Βάρος'], apWeightWhere: ['Log your weight on Today.', 'Κατέγραψε το βάρος σου στο Σήμερα.'], apGoal: ['Goal', 'Στόχος'], apGoalWhere: ['Change it in Settings › Targets.', 'Άλλαξέ τον στις Ρυθμίσεις › Στόχοι.'],
+  apNotSet: ['Not set', 'Δεν έχει οριστεί'], apTraining: ['Training', 'Προπόνηση'], apExp: ['Experience', 'Εμπειρία'], apExpNew: ['Under A Year', 'Κάτω Από Έναν Χρόνο'], apExpSome: ['1-3 Years', '1-3 Χρόνια'], apExpYears: ['Over 3 Years', 'Πάνω Από 3 Χρόνια'],
+  apWhere: ['Where You Train', 'Πού Προπονείσαι'], apAtGym: ['Gym', 'Γυμναστήριο'], apAtHome: ['Home', 'Σπίτι'], apAtBoth: ['Both', 'Και Τα Δύο'],
+  apDays: ['Training Days', 'Μέρες Προπόνησης'], apDaysN: ['{n} a week', '{n} την εβδομάδα'], apDaysWhere: ['Set them in the Week Planner.', 'Όρισέ τες στο Πρόγραμμα Εβδομάδας.'],
+  apLimits: ['Injuries And Limits', 'Τραυματισμοί Και Περιορισμοί'], apLimitsPh: ['e.g. bad left knee, no overhead pressing', 'π.χ. πονάει το αριστερό γόνατο, όχι πιέσεις πάνω από το κεφάλι'],
+  apLimitsHint: ['Workouts from the coaches avoid loading these until you remove them.', 'Οι προπονήσεις των coaches δεν τα επιβαρύνουν μέχρι να τα αφαιρέσεις.'],
+  apFood: ['Food Rules', 'Κανόνες Φαγητού'],
+  fhProfT: ['Athlete Profile', 'Προφίλ Αθλητή'], fhProfSub: ['{n} of {m} filled in', '{n} από {m} συμπληρωμένα'],
+  // Athlete Profile part 7: cards
+  injMarkQ: ['Mark {m} On Your Recovery Map?', 'Σημείωση Για {m} Στον Χάρτη Αποκατάστασης;'], injMarkDays: ['about {d} days', 'περίπου {d} μέρες'],
+  actProf: ['Save To Your Profile: {f}', 'Αποθήκευση Στο Προφίλ Σου: {f}'],
+  actFixWk: ['Fix {n} On {d}', 'Διόρθωση {n} Στις {d}'], actFixSet: ['Set {n}: {a} → {b}', 'Σετ {n}: {a} → {b}'], actFixDel: ['removed', 'αφαιρείται'],
+  guardNums: ['The app\'s own numbers: {x}.', 'Οι αριθμοί της εφαρμογής: {x}.'], guardNK: ['calorie target {k} kcal today', 'στόχος θερμίδων σήμερα {k} kcal'],
+  guardNP: ['protein target {p} g', 'στόχος πρωτεΐνης {p} g'], guardNW: ['latest weight {w}', 'τελευταίο βάρος {w}'],
+  whyRec: ['RECOVERY+ reading now: still recovering: {x}', 'Μέτρηση RECOVERY+ τώρα: ακόμα σε αποκατάσταση: {x}'], whyRecG: ['{m} about {h} h', '{m} περίπου {h} ώρες'],
+  whyRecAll: ['RECOVERY+ reading now: every muscle with data is ready', 'Μέτρηση RECOVERY+ τώρα: όλοι οι μύες με δεδομένα είναι έτοιμοι'],
+  ciHardFuel: ['A hard workout today ({n} working sets), and the food logged so far is light: {k} kcal, {p} g protein. A proper meal in the next couple of hours helps you recover.', 'Δύσκολη προπόνηση σήμερα ({n} σετ εργασίας) και όσα φαγητά έχεις καταγράψει μέχρι τώρα είναι λίγα: {k} kcal, {p} g πρωτεΐνη. Ένα κανονικό γεύμα τις επόμενες δύο ώρες βοηθά την αποκατάσταση.'],
+  ciHardFuelAsk: ['What should I eat after today\'s workout?', 'Τι να φάω μετά τη σημερινή προπόνηση;'],
+  whyFixWk: ['Your log for {d}: {n} workout(s) that day', 'Το ημερολόγιό σου για {d}: {n} προπόνηση(-εις) εκείνη τη μέρα'],
 });

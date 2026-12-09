@@ -98,7 +98,7 @@ const CoachThinks = (() => {
 
   // ---- the page ----
   const ICON = { food: 'bowl', body: 'scale', gym: 'gym' };
-  function render(){ const el = typeof document !== 'undefined' && document.getElementById && document.getElementById('knowsView'); if(!el) return;
+  function render(){ const el = typeof document !== 'undefined' && document.getElementById && (document.getElementById('knowsThinks') || document.getElementById('knowsView')); if(!el) return;   // part 6: under Your Info on the Athlete Profile page
     const ls = lines(), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
     const grp = g => { const l = ls.filter(x => x.group === g); return l.length ? `<h3 class="sect">${E(T_('thkG_' + g))}</h3><ul class="thklist">${l.map(x => `<li><span class="thkic" aria-hidden="true">${ic(g)}</span><div><b>${E(x.text)}</b><small>${E(x.sub)}</small></div>`
       + `<button type="button" class="thkoff" data-thkoff="${E(x.key)}">${E(T_('thkForget'))}</button></li>`).join('')}</ul>` : ''; };

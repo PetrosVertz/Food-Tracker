@@ -1294,7 +1294,8 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .bentopg #fHub,.bentopg #gHub{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .bentopg #fHub.hide,.bentopg #gHub.hide{display:none}
 .bento{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}   /* 10px: clear of the header's 8px page-coloured band, so the top tiles are not clipped */
-.fbento{grid-template-rows:minmax(0,196fr) minmax(0,140fr) minmax(0,140fr) minmax(0,118fr)}   /* Food Library home never scrolls either: the tiles shrink to fit (owner, 1 Dec; before, min-content rows unlocked the page) */
+.fbento{grid-template-rows:minmax(0,196fr) minmax(0,140fr) minmax(0,140fr) minmax(0,118fr)}
+.fbento.fb4{grid-template-rows:minmax(0,196fr) minmax(0,150fr) minmax(0,150fr)} .fbento.fb4 #fhProf{grid-column:1/-1}   /* Recipes, Shopping, My Fridge hidden (config.js LIB_HIDDEN): Foods, Meals + Supplements, Athlete Profile wide */   /* Food Library home never scrolls either: the tiles shrink to fit (owner, 1 Dec; before, min-content rows unlocked the page) */
 .gbento{grid-template-rows:minmax(0,189fr) minmax(0,189fr) minmax(0,162fr)}   /* Gym Buddy home never scrolls: cards shrink to fit */
 .bt-foods,.bt-wide{grid-column:1/-1}
 .bentofree #fHub,.bentofree #gHub,.bentofree .bento{flex:0 0 auto}
@@ -2145,3 +2146,11 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .thkh{margin:12px 2px 0;font-size:var(--fs-sub,20px);font-weight:var(--w-bold);color:var(--t-text)}
 /* owner 8 Dec 2026 (item 6): an important Gym Coach message (an odd jump) waits → the dot becomes a "!" badge */
 .coachbub.new.alert::after,.coachpill.new.alert::after{content:'!';width:18px;height:18px;display:grid;place-items:center;font:800 12px/1 var(--font,system-ui);color:#fff;background:#c9262c}
+/* Athlete Profile part 6: Your Info on the Athlete Profile page (#apForm, js/athlete/profile-ui.js), above What Your Coach Thinks Of You */
+.apform{display:flex;flex-direction:column;gap:6px;padding-bottom:var(--s4);margin-bottom:var(--s2);border-bottom:1px solid var(--t-line)}
+.apform label{display:block;margin:10px 2px 2px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)}
+.apform input,.apform textarea{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-sel);color:var(--t-text);font:inherit;font-size:var(--fs-body)}
+.apform textarea{resize:vertical}
+.apform .apfill{margin:2px 2px 0}
+.apro{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:12px 14px;margin-top:8px;border-radius:18px;background:var(--t-card,var(--t-sel))}
+.apro span{color:var(--t-muted);font-size:var(--fs-label)} .apro b{color:var(--t-text);font-weight:var(--w-med);text-align:right} .apro small{grid-column:1/-1;color:var(--t-muted);font-size:var(--fs-label)}
