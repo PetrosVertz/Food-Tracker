@@ -1,7 +1,8 @@
 // Athlete Profile part 6 · the visible page (owner, 2026-12-08): Food Library › Athlete Profile (#knows; the old "About You" page grew into it).
 // Food Track · Gym Buddy — plain browser script, after thinks.js. Top: "Your Info", the plain facts the user types (age, sex, height, experience,
 // where they train, injuries and limits, food rules); weight, goal and training days are shown with where to change them. Below: what the app
-// worked out about them (CoachThinks, unchanged, with Not Right). Every change is saved at once through saveProfile() / saveFoodPrefs() — no
+// worked out about them (CoachThinks, with Correct It and Not Right). Between them (item 21): What You Told the Coaches (#apMem, drawAiMem in
+// wire/08), moved here from Settings › AI. Every change is saved at once through saveProfile() / saveFoodPrefs() — no
 // Save button to forget. Never intimate questions (stress, mood): those come only from a watch or band.
 
 const ProfileUI = (() => {
@@ -11,7 +12,8 @@ const ProfileUI = (() => {
   const seg = (name, opts, on) => `<div class="seg apseg" role="radiogroup" data-ap="${name}">${opts.map(([v, k]) => `<button type="button" data-v="${v}" role="radio" aria-checked="${on === v}" class="${on === v ? 'on' : ''}">${E(T_(k))}</button>`).join('')}</div>`;
 
   function shell(){ const el = $id('knowsView'); if(!el) return null;
-    if(!$id('apForm')){ el.innerHTML = '<section id="apForm" class="apform"></section><div id="knowsThinks"></div>'; }
+    if(!$id('apForm')){ el.insertAdjacentHTML('afterbegin', '<section id="apForm" class="apform"></section>'); }   // index.html has it (item 21: with What You Told the Coaches under it)
+    if(!$id('knowsThinks')) el.insertAdjacentHTML('beforeend', '<div id="knowsThinks"></div>');
     return el; }
   function render(){ const el = shell(); if(!el || typeof AthleteProfile === 'undefined') return;
     const p = typeof profile !== 'undefined' && profile ? profile : {}, v = AthleteProfile.visible(), f = AthleteProfile.filled();
@@ -31,6 +33,7 @@ const ProfileUI = (() => {
       + `<div class="apro"><span>${E(T_('apDays'))}</span><b>${E(v.trainDays ? T_('apDaysN', { n: v.trainDays }) : T_('apNotSet'))}</b><small>${E(T_('apDaysWhere'))}</small></div>`
       + `<label for="apLim">${E(T_('apLimits'))}</label><textarea id="apLim" rows="2" maxlength="200" placeholder="${E(T_('apLimitsPh'))}">${E(v.limits)}</textarea><p class="hint">${E(T_('apLimitsHint'))}</p>`
       + `<h3 class="sect">${E(T_('apFood'))}</h3><div id="apFood">${typeof foodPrefsHtml === 'function' ? foodPrefsHtml(p.foodPrefs) : ''}</div>`;
+    if(typeof drawAiMem === 'function') drawAiMem();   // item 21: What You Told the Coaches lives on this page now (one screen for what the app knows)
     if(typeof CoachThinks !== 'undefined') CoachThinks.render();
   }
   const save = () => { if(typeof saveProfile === 'function') saveProfile(); if(typeof AthleteContext !== 'undefined' && AthleteContext._clear) AthleteContext._clear(); };

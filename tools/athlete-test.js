@@ -623,6 +623,17 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(!(A.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B4: no target change is offered from a maintenance the user said is wrong');
     K.restore('maint'); check(K.lines().some(x => x.key === 'maint') && !c.profile.thinksOff, 'B4: Undo brings it back (nothing left in the profile)');
     check(!K.forget('nonsense') && !K.forget('<img>'), 'B4: only known lines can be hidden');
+    // item 10: correct a conclusion, not only hide it
+    const u = K.fix('days', 2);
+    check(u && c.profile.thinksFix.days.v === '2' && !K.lines().some(x => x.key === 'days') && K.off().includes('days'), 'item 10: a correction replaces the learned line (saved in the profile)');
+    A.AthleteContext._clear(); const cx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/corrected what the app worked out[^.]*they train about 2 days a week/.test(cx) && !/not right[^.]*how many days/.test(cx), 'item 10: the coaches get the user\'s answer (not "not right")');
+    u(); check(!c.profile.thinksFix && K.lines().some(x => x.key === 'days'), 'item 10: Undo puts the learned line back and leaves nothing behind');
+    check(K.fix('exp', 'advanced') && c.profile.expSelf === 'years' && A.AthleteProfile.experienceLevel().level === 'advanced' && A.AthleteProfile.experienceLevel().src === 'profile', 'item 10: a corrected experience level is what the engines use');
+    check(K.fix('time', '07:30') && c.profile.gymTime === '07:30' && K.fix('maint', 2450) && K.fixes().maint.v === '2450', 'item 10: training time goes to the planned time; a maintenance figure is kept');
+    check(!K.fix('days', 9) && !K.fix('maint', 99999) && !K.fix('time', '25:00') && !K.fix('pace', 'x') && !K.fix('exp', '<img>'), 'item 10: only sensible answers for lines that can be corrected');
+    c.profile.thinksOff.exp = addDays(TODAY, -90); check(K.off().includes('exp'), 'item 10: a corrected line stays hidden past the 60 days of Not Right');
+    K.unfix('exp'); check(!c.profile.expSelf && !K.fixes().exp, 'item 10: removing a correction also clears the field it set');
   }
   // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
   {
@@ -644,7 +655,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(h.recov === 'faster', 'B5: lifting before RECOVERY+ said ready went fine → the "faster" label');
     check(A.AthleteState.habits() === h, 'B5: worked out once and reused until the workouts change');
     const ctx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
-    check(/Training habits[^\n]*leaves out Leg curl[^\n]*swaps Cable fly for Chest dips[^\n]*3-5 reps on Bench press[^\n]*plans 5 workouts a week but does about 2\.4[^\n]*RECOVERY\+ states still rule/.test(ctx), 'B5: the habits reach the coaches as one quiet line');
+    check(/Training habits[^\n]*leaves out Leg curl[^\n]*swaps Cable fly for Chest dips[^\n]*3-5 reps on Bench press[^\n]*plans 5 workouts a week but does about 2\.4/.test(ctx) && /What the app learned[^\n]*may recover a bit faster[^\n]*RECOVERY\+ states still rule/.test(ctx), 'B5: the habits reach the coaches as one quiet line; the recovery label with how sure (item 20)');
     const L = A.CoachThinks.lines(), ks = L.map(x => x.key);
     check(['skip', 'swap', 'reps', 'recov'].every(k => ks.includes(k)), `B5: About You shows the habits (${ks.join(', ')})`);
     check(A.CoachThinks.forget('skip') && !A.CoachThinks.lines().some(x => x.key === 'skip'), 'B5: Not Right hides a habit line');
@@ -914,7 +925,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
     check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
     const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
-    check(/Experience \(estimated from their strength for their body weight; they may know better\): beginner; weights can go up most sessions/.test(t()), 'C10: the coaches know the level');
+    check(/What the app learned about them[^\n]*experience beginner \(high; from workouts strength vs body weight\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
   }
@@ -1083,6 +1094,20 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const B = boot({ answers: [{ reply: 'Your target is 3,400 kcal, so eat up.' }] }); B.Supervisor.begin('chef', 'how much should I eat?');
     const r = await B.Supervisor.ask('chef', 'p', null, {}); B.Supervisor.end();
     check(/eat up\.\n\nguardNums$/.test(r.reply) && r.guard === 'numbers', 'part 8: the note is added under the coach\'s reply (the reply itself is kept)');
+  }
+  // ---- item 14: the answer checker reads what a reply says about recovery ----
+  { const A = boot(), { c } = A, G = A.AthleteGuard;
+    c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'recovering', hoursLeft: 20 }, back: { state: 'ready' }, quads: { state: 'unknown' } } }) };
+    check(G.recovery('Your chest is fully recovered, go heavy.') === 'guardRecR', 'item 14: "chest recovered" while RECOVERY+ says recovering → a note');
+    check(G.recovery('Your back is ready for rows.') === '' && G.recovery('Your chest is not recovered yet, so train back.') === '', 'item 14: right, or saying it is not ready → no note');
+    check(G.recovery('Legs are fresh today, squat away.') === 'guardRecU', 'item 14: "fresh" for a group RECOVERY+ does not know → a note that it is unknown');
+    check(G.recovery('You must not train today.') === 'guardRecF' && G.recovery('Take it easy on chest today.') === '', 'item 14: forbidding training as a rule → "your call"; plain advice → nothing');
+    c.muscleFlags = [{ id: 'f', group: 'chest', level: 'red', at: Date.now(), days: 7 }]; c.injFlags = c.muscleFlags;
+    check(G.recovery('You must not train chest today.') === '' , 'item 14: with a red injury mark a firm "do not train" is fine');
+    check(G.recovery('Το στήθος σου είναι έτοιμο.') === 'guardRecR', 'item 14: Greek replies are checked too');
+    const B = boot({ answers: [{ reply: 'Your chest is fully recovered, go heavy.' }] }); B.c.RecoveryPlus = c.RecoveryPlus; B.Supervisor.begin('gym', 'can I bench?');
+    const r = await B.Supervisor.ask('gym', 'p', null, {}); B.Supervisor.end();
+    check(/go heavy\.\n\nguardRecR$/.test(r.reply) && r.guard === 'recovery', 'item 14: the note goes under the coach\'s reply (the reply itself is kept)');
   }
   // ---- item 19: ONE recovery line for both coaches (the Gym Coach packet no longer repeats it) ----
   { const A = boot(), { c } = A;

@@ -118,7 +118,7 @@ const GymIntel = (() => {
     const room = B.topSet && B.topSet.rir != null && B.topSet.rir >= 2;   // only when logged; a missing value is never read as 0
     // Coaches 3.0 C10: the experience level sets how fast weights go up — a beginner goes up once the top set reaches the top of the range;
     // an advanced lifter needs every set there AND it twice in a row (or room logged); intermediate / unknown: as before
-    let lvl = 'unknown'; try{ lvl = typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? (typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel().level : AthleteState.experience().level) : 'unknown'; }catch(e){}   // part 5: the history, else what they typed in the Athlete Profile
+    let lvl = 'unknown'; try{ lvl = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel().level : typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? AthleteState.experience().level : 'unknown'; }catch(e){}   // item 10: a corrected level is used   // part 5: the history, else what they typed in the Athlete Profile
     const upOk = lvl === 'beginner' ? true : lvl === 'advanced' ? allHit && (twice || room) : allHit || twice || room;
     if(topHit && upOk){
       if(lvl === 'beginner' && !(allHit || twice || room)) why.push('new to lifting: weights can go up as soon as the top set reaches the top of the range');

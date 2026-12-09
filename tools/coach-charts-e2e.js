@@ -150,6 +150,14 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   ok(await page.evaluate(() => !document.querySelector('#knowsView [data-thkoff="maint"]') && profile.thinksOff && profile.thinksOff.maint && /won't use that/.test(document.body.textContent)), 'B4: Not Right hides the line and says the coaches will not use it');
   await page.evaluate(() => { const b = [...document.querySelectorAll('#toast button, .toast button')].find(x => /Undo/i.test(x.textContent)); if(b) b.click(); }); await sleep(300);
   ok(await page.evaluate(() => !!document.querySelector('#knowsView [data-thkoff="maint"]') && !(profile.thinksOff && profile.thinksOff.maint)), 'B4: Undo brings it back');
+  ok(await page.evaluate(() => /How sure: (high|medium|low)/.test($('knowsThinks').textContent)), 'item 20: lines show how sure the app is (from the learned half of the Athlete Profile)');
+  // item 10: Correct It — a box under the line; the answer replaces the line ("You said: …"), the coaches use it, Undo on the corrected line removes it
+  await page.evaluate(() => document.querySelector('#knowsView [data-thkfix="maint"]').click()); await sleep(200);
+  await page.fill('#thkFixIn', '2450'); await page.evaluate(() => document.querySelector('#knowsView [data-fixsave]').click()); await sleep(300);
+  ok(await page.evaluate(() => !document.querySelector('#knowsView [data-thkoff="maint"]') && /You said: About 2,?450 kcal a day/.test($('knowsView').textContent) && profile.thinksFix.maint.v === '2450'
+    && /their maintenance is about 2450 kcal/.test(AthleteContext.build(Supervisor.spec('chef'), {}).text)), 'item 10: Correct It saves the answer, shows it in place of the line, and the coaches use it');
+  await page.evaluate(() => document.querySelector('#knowsView [data-thkunfix="maint"]').click()); await sleep(300);
+  ok(await page.evaluate(() => !!document.querySelector('#knowsView [data-thkoff="maint"]') && !profile.thinksFix), 'item 10: Undo on the corrected line brings the learned one back');
   // Coaches 3.0 B5: 5 weeks of training with two main lifts dipping → the Gym Coach offers a lighter week; Show Me → a saved-workout card (Apply / Undo)
   await page.evaluate(() => { location.hash = '#today'; const t0 = new Date(), d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
     tpls.push({ id: 'tB5', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 120 }, { exId: 'cable_fly', sets: 3, reps: '10-12', rest: 60 }] }); saveG('tpl');

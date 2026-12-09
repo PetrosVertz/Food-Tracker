@@ -609,6 +609,9 @@ catch (e) { fail('recovery+: tools/recovery-test.js\n' + String(e.stdout || '').
 // Athlete OS (js/athlete/*): events from saves, state, context budget + permissions, memory rules, supervisor (tools/athlete-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/athlete-test.js')], { stdio: 'pipe' }).toString(); ok('athlete os: ' + (out.match(/^ok /gm) || []).length + ' event / state / context / memory / supervisor checks pass (tools/athlete-test.js)'); }
 catch (e) { fail('athlete os: tools/athlete-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// item 14: the coach exam's fake mode (no network): every question's prompt carries its facts, tools run read-only, nothing owned is written
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/coach-eval.js')], { stdio: 'pipe' }).toString(); ok('coach exam (fake mode): ' + ((out.match(/All (\d+) coach-eval checks passed \((\d+) questions\)/) || []).slice(1).join(' checks, ') || '?') + ' questions (tools/coach-eval.js)'); }
+catch (e) { fail('coach exam: tools/coach-eval.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL') || /^\s+\(/.test(l)).join('\n')); }
 // Coach chat keywords (owner spec, 1 Dec 2026): the 44 terms and the matcher (tools/coach-kw-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/coach-kw-test.js')], { stdio: 'pipe' }).toString(); ok('coach keywords: ' + (out.match(/^ok /gm) || []).length + ' list / matcher checks pass (tools/coach-kw-test.js)'); }
 catch (e) { fail('coach keywords: tools/coach-kw-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
@@ -699,6 +702,7 @@ async function boot() {
 const E2E = [
   { f: 'tools/food-coach-e2e.js', ok: 'food coach e2e', fail: 'food coach e2e', strict: true, t: 240000, failOnly: true, extra: out => '; ' + ((out.match(/^speed[^\n]*/m) || [''])[0]) },
   { f: 'tools/coach-actions-e2e.js', ok: 'coach actions + undo e2e', fail: 'coach actions + undo e2e', strict: false, t: 180000 },
+  { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },
   { f: 'tools/ach-e2e.js', ok: 'achievements e2e', fail: 'achievements e2e', strict: false, t: 240000 },
   { f: 'tools/bento-e2e.js', ok: 'bento homes e2e', fail: 'bento homes e2e', strict: true, t: 240000 },

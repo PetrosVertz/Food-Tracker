@@ -12,6 +12,11 @@ The owner (Petros) is not a programmer: explain results in plain words, no code 
 - Which test to run: `docs/architecture/test-map.md`. Hard decisions and open questions: `docs/architecture/decisions.md`.
 - The map can be stale: the code wins. If you move a public function, saved key or contract, fix its row in the same branch (`check.js` fails on missing paths / `name()`s).
 
+## Finishing work (owner rule)
+- Finish every task that was agreed before saying the work is done. Never call something finished while agreed items are left.
+- If something truly cannot be done in this session, say so plainly in the final message: list each unfinished item by name, why, and what is needed to finish it.
+- End with a short list of every agreed item and its status (done / not done + why).
+
 ## Change workflow
 1. Classify: local feature · shared contract · saved-data/schema change · platform. 2. Route with the map; read only those files + callers.
 3. Before editing, state: owner, files, what must stay identical, data risk, tests, stop conditions. 4. Small reversible commits; reuse Store / Phone / `gemini()` / ui.js helpers; no new owners of the same data.

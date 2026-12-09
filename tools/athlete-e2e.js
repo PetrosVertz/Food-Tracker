@@ -84,8 +84,12 @@ const F = { prompts: [] };
   ok(lab.some(x => /^gym/.test(x)), `after a restart the handed-over answers are still marked as the gym side's (${lab.length}; one Coach, so no visible label)`);
   await page.evaluate(() => Coach.dismiss && document.querySelector('#ovCoach.open') && close('ovCoach'));
 
-  // 8. Settings › AI: edit a note
+  // 8. What You Told the Coaches (item 21: on Database › Athlete Profile; Settings › AI links there): edit a note
   await page.evaluate(() => { openSettings(); fillSettings(); open('ovSAI'); }); await sleep(400);
+  ok(await page.evaluate(() => !document.querySelector('#ovSAI #aiMem') && /Athlete Profile/.test($('ovSAI').textContent)), 'item 21: Settings › AI no longer has its own list; it points to the Athlete Profile');
+  await page.click('#aiMemOpen'); await sleep(900);
+  ok(await page.evaluate(() => location.hash === '#knows' && !$('knowsView').classList.contains('hide') && !document.querySelector('.overlay.open') && !!document.querySelector('#knowsView #apMem #aiMem li')
+    && $('apForm').compareDocumentPosition($('apMem')) & Node.DOCUMENT_POSITION_FOLLOWING && $('apMem').compareDocumentPosition($('knowsThinks')) & Node.DOCUMENT_POSITION_FOLLOWING), 'item 21: Open Athlete Profile → one page: Your Info, What You Told the Coaches, What Your Coach Thinks');
   const note = await page.evaluate(() => AthleteMemory.list().find(x => /mornings/i.test(x.text)));
   const ctx0 = await page.evaluate(() => AthleteContext.build(Supervisor.spec('gym'), { text: 'squats' }).text);
   await page.click(`[data-memed="${note.id}"]`); await sleep(150);

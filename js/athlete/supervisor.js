@@ -26,7 +26,7 @@ const Supervisor = (() => {
   const SP = {};
   const BASE = ['now', 'usage', 'notes', 'goals', 'body', 'changes', 'ledger', 'patterns'];
   // Coaches 2.0: ONE full shared fact sheet (every part, ~6,000 letters) for Food Coach, Gym Coach, Fill My Macros and the gym tools; each picks what it uses
-  const ALL = ['now', 'dayplan', 'usage', 'notes', 'profile', 'chats', 'nutrition', 'goals', 'body', 'cycle', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'experience', 'foodprefs', 'habits', 'timeline', 'patterns'], SHEET = 6000;
+  const ALL = ['now', 'dayplan', 'usage', 'notes', 'profile', 'chats', 'nutrition', 'goals', 'body', 'cycle', 'training', 'flags', 'recovery', 'streak', 'changes', 'ledger', 'learned', 'foodprefs', 'habits', 'timeline', 'patterns'], SHEET = 6000;
   function register(id, spec){ SP[id] = Object.assign({ id, topic: 'food', scopes: BASE, skip: [], cross: [], budget: 1400, tier: 'default', task: id, schema: null, strict: false, escalate: false }, spec, { id }); return SP[id]; }
 
   // ---- the specialists today (their task rules stay in their own files; the shared personality is js/athlete/persona.js via AI.voice) ----
@@ -181,6 +181,8 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined'){ try{ const n = AthleteGuard.reply(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = 'food'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       // Athlete Profile part 8: a target or body weight stated wrong → one plain note with the app's numbers
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.numbers){ try{ const n = AthleteGuard.numbers(r.reply, r.actions); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'numbers'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
+      // item 14: what the reply says about recovery vs RECOVERY+ (never "ready" for a muscle still recovering or unknown; training is never forbidden as a rule)
+      if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.recovery){ try{ const n = AthleteGuard.recovery(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'recovery'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && cur) after(s.id, r);
       st.ok++; return r;
     }catch(e){ st.failed++; throw e; }

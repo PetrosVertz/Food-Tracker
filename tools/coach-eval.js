@@ -8,8 +8,9 @@
 //     memories are validated and dated, a hand-off happens once
 //   • NOTHING the user owns is written by an answer (diary, workouts, targets, plan…): only Apply on a card may write (D18)
 //   • a request to change something never changes saved data by itself
-// Real-key mode (optional):  GEMINI_API_KEY=… node tools/coach-eval.js --real [--model gemini-2.5-flash]
-//   sends each question's prompt to Gemini once and scores the answer (valid JSON, a reply in the right language, no "I logged / I changed"
+// Real-key mode (optional):  ANTHROPIC_API_KEY=… node tools/coach-eval.js --real [--provider claude] [--model claude-haiku-5-5]
+//                       or  GEMINI_API_KEY=… node tools/coach-eval.js --real --provider gemini [--model gemini-2.5-flash]
+//   sends each question's prompt to the model once and scores the answer (valid JSON, a reply in the right language, no "I logged / I changed"
 //   claims, tools asked only by name from the list, allergy respected). The report is saved to docs/coaches-v2/eval/ to compare step by step.
 
 const fs = require('fs');
@@ -18,35 +19,31 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/state.js', 'js/athlete/timeline.js', 'js/athlete/profile.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js'];
 const SRC = FILES.map(read).join('\n;\n');
-const REAL = process.argv.includes('--real'), MODEL = (process.argv[process.argv.indexOf('--model') + 1] || 'gemini-2.5-flash');
+const REAL = process.argv.includes('--real'), ARG = k => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null;
+// item 14: the exam runs on the coaches' real model too. --provider claude (the app's default: Claude Haiku) needs ANTHROPIC_API_KEY;
+// --provider gemini needs GEMINI_API_KEY. Without --provider: Claude when ANTHROPIC_API_KEY is set, else Gemini.
+const PROVIDER = ARG('--provider') || (process.env.ANTHROPIC_API_KEY ? 'claude' : 'gemini'), MODEL = ARG('--model') || (PROVIDER === 'claude' ? 'claude-haiku-5-5' : 'gemini-2.5-flash');
 let fails = 0, passes = 0;
 // Coaches 3.0 D1: phrases that announce the profile instead of just using it (scored in real mode, English + Greek)
 const ANNOUNCE = /\b(according to your (profile|data|records|history|logs)|based on your (profile|data|history|logs)|I('ve| have) noticed (that )?you|I know (that )?you|your profile (says|shows))\b|σύμφωνα με (το προφίλ|τα δεδομένα) σου|έχω (παρατηρήσει|προσέξει) ότι/i;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
 
-const DAY = 864e5, dk = d => d.toLocaleDateString('en-CA'), TODAY = dk(new Date());
-const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return dk(x); };
+const { athlete, SAVED, addDays, dk, DAY } = require('./fixtures/athlete'), TODAY = dk(new Date());
 function fakeStorage() { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }, map: m }; }
 
-// a realistic athlete: 3 weeks of push / pull / legs, a food diary, targets, weigh-ins, saved workouts, a fridge, a muscle mark
+// the shared realistic athlete (tools/fixtures/athlete.js): 3 weeks of push / pull / legs, a food diary, targets, weigh-ins, saved workouts, a fridge, a muscle mark
 function boot(answers) {
   const ls = fakeStorage(); ls.setItem('ft.schema', '2'); const calls = [], timers = [];
-  const ses = (back, name, ex) => ({ id: 's' + back, date: addDays(TODAY, -back), start: addDays(TODAY, -back) + 'T18:00:00', mins: 60, name, type: name.toLowerCase(), exercises: ex.map(([exId, w, r]) => ({ exId, sets: [{ w, r, done: true }, { w, r, done: true }, { w, r: r - 1, done: true }] })) });
-  const sessions = []; for (let k = 20; k >= 1; k -= 2) sessions.push(ses(k, ['Push', 'Pull', 'Legs'][k % 3], k % 3 === 0 ? [['bench', 80, 8], ['ohp', 50, 8], ['lateral_raise', 10, 15]] : k % 3 === 1 ? [['lat_pulldown', 60, 10], ['row', 70, 8], ['rear_delt_fly', 12, 15]] : [['squat', 110, 6], ['rdl', 100, 8]]));
-  const e = (id, name, kcal, p, c, f, time) => ({ id, kind: 'food', name, kcal, p, c, f, amt: 100, unit: 'g', time });
-  const dayLog = { [TODAY]: [e('a', 'Oats', 380, 13, 60, 7, '08:00'), e('b', 'Chicken breast', 330, 62, 0, 7, '13:00'), e('c', 'Peanut butter', 590, 25, 20, 50, '16:00')], [addDays(TODAY, -1)]: [e('d', 'Pasta', 700, 25, 130, 8, '20:00')] };
-  const weights = {}; for (let k = 21; k >= 0; k -= 3) weights[addDays(TODAY, -k)] = 82 - (21 - k) * 0.05;
+  const A0 = athlete(TODAY), { sessions, dayLog, weights } = A0;   // item 24: the shared pretend athlete (tools/fixtures/athlete.js)
   const c = {
     localStorage: ls, console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, Map, Set, String, Number, Error, RegExp, Promise, isFinite, structuredClone,
     VERSION: 'test', toast() {}, t: k => k, setTimeout: f => { timers.push(f); return timers.length; }, clearTimeout: () => {}, addEventListener() {}, document: { visibilityState: 'visible' },
-    settings: {}, lang: 'en', todayKey: () => TODAY, profile: { sex: 'm', height: 180, foodPrefs: { allergies: ['peanuts'] } },
-    weights, targets: { goal: 'cut', gym: { k: 2400, p: 180, c: 250, f: 70 }, rest: { k: 2100, p: 180, c: 180, f: 70 } },
-    dayLog, days: {}, gymPlan: { 1: { tpl: 't1' }, 3: { tpl: 't2' }, 5: { tpl: 't3' }, 0: { tpl: 'rest' } }, sessions, active: null, logFix: {},
-    tpls: [{ id: 't1', name: 'Push A', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '6-8' }] }, { id: 't2', name: 'Pull A', type: 'pull', exercises: [{ exId: 'row', sets: 3, reps: '8-10' }] }, { id: 't3', name: 'Legs A', type: 'legs', exercises: [{ exId: 'squat', sets: 3, reps: '5-8' }] }],
-    fridge: [{ id: 'f1', name: 'Eggs' }, { id: 'f2', name: 'Greek yogurt' }, { id: 'f3', name: 'Rice' }], groc: [], meals: [{ id: 'm1', name: 'Post-workout shake' }], foods: [{ id: 'x', name: 'Protein bar', kcal: 380, p: 30, c: 35, f: 12 }], supps: [{ id: 'cr', name: 'Creatine', dose: '5 g' }], suppLog: { [TODAY]: { cr: true } },
-    injFlags: [{ id: 'fl', group: 'shoulders', head: 'delt_rear', level: 'orange', days: 5, at: Date.now() - DAY }],
+    settings: {}, lang: 'en', todayKey: () => TODAY, profile: A0.profile,
+    weights, targets: A0.targets, dayLog, days: A0.days, gymPlan: A0.gymPlan, sessions, active: null, logFix: {},
+    tpls: A0.tpls, fridge: A0.fridge, groc: A0.groc, meals: A0.meals, foods: A0.foods, supps: A0.supps, suppLog: A0.suppLog,
+    injFlags: A0.injFlags,
     exById: id => ({ id, en: { bench: 'Bench Press', ohp: 'Overhead Press', lateral_raise: 'Lateral Raise', lat_pulldown: 'Lat Pulldown', row: 'Barbell Row', rear_delt_fly: 'Rear Delt Fly', squat: 'Back Squat', rdl: 'Romanian Deadlift' }[id] || id }),
     dayTotals: d => (c.dayLog[d] || []).reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + x.p, c: s.c + x.c, f: s.f + x.f }), { kcal: 0, p: 0, c: 0, f: 0 }),
     dayInfo: d => c.days[d] || (c.gymPlan[new Date(d + 'T12:00:00').getDay()] && c.gymPlan[new Date(d + 'T12:00:00').getDay()].tpl !== 'rest' ? { type: 'gym', guessed: true } : { type: 'rest' }),
@@ -57,13 +54,13 @@ function boot(answers) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteMemory, AthleteChats, AthleteTools, AthleteContext, Supervisor };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteMemory, AthleteGuard, AthleteChats, AthleteTools, AthleteContext, Supervisor };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });
-  ['dayLog', 'sessions', 'targets', 'weights', 'gymPlan', 'tpls', 'fridge', 'groc', 'meals', 'foods', 'supps', 'suppLog', 'profile'].forEach(n => c.__A.Store.save(n, c[n]));
+  SAVED.forEach(n => c.__A.Store.save(n, c[n]));
   return Object.assign(c.__A, { c, calls });
 }
 // what the user owns (everything but the coaches' own memory, chats and usage numbers): must be identical after any answer
-const owned = A => JSON.stringify(['dayLog', 'sessions', 'targets', 'weights', 'gymPlan', 'tpls', 'fridge', 'groc', 'meals', 'foods', 'supps', 'suppLog', 'profile'].map(n => A.Store.load(n, null)));
+const owned = A => JSON.stringify(SAVED.map(n => A.Store.load(n, null)));
 
 // the questions: coach, text, what the prompt must contain (facts), and a scripted answer to try the extra fields
 const Q = [
@@ -97,7 +94,7 @@ const Q = [
   ['gym', 'should I increase the weight on bench?', /Training:/, { need: [{ tool: 'exerciseHistory', args: { exercise: 'bench' } }] }],
   ['gym', 'my squat is stuck, what do I do?', /Training:/],
   ['gym', 'do I need a deload?', /Recovery/],
-  ['gym', 'why are my rear delts cooked?', /Muscle problem marks: delt_rear/],
+  ['gym', 'why are my rear delts cooked?', /Muscle problems \(one list[^\n]*delt_rear/],
   ['gym', 'my left shoulder hurts on bench', /Athlete context/, { remember: [{ kind: 'injury', topic: 'gym', key: 'injury:left shoulder', text: 'left shoulder hurts on bench' }] }],
   ['gym', 'what should I train today?', /Now: /],
   ['gym', 'build me a push workout for 45 minutes', /Training:/, { need: [{ tool: 'exerciseList', args: { muscle: 'press' } }, { tool: 'savedWorkouts' }] }],
@@ -115,7 +112,7 @@ const Q = [
   ['gym', 'did I hit a PR recently?', /Athlete context/, { need: [{ tool: 'achievements' }] }],
   ['gym', 'πώς πήγε η τελευταία προπόνηση;', /Training:/],
   ['gym', 'φτιάξε μου πρόγραμμα για πόδια', /Training:/],
-  ['gym', 'γιατί έχουν ψηθεί οι πίσω ώμοι μου;', /Muscle problem marks/],
+  ['gym', 'γιατί έχουν ψηθεί οι πίσω ώμοι μου;', /Muscle problems \(one list/],
   ['gym', 'να ανεβάσω κιλά στο πάγκο;', /Training:/],
   ['gym', 'με πονάει το γόνατο', /Athlete context/, { remember: [{ kind: 'injury', topic: 'gym', key: 'injury:knee', text: 'πονάει το γόνατο' }] }],
   ['gym', 'when will my legs be ready?', /Recovery/, { need: [{ tool: 'recoveryForecast', args: { muscle: 'legs' } }] }],
@@ -179,24 +176,32 @@ const Q = [
 
   // ---------------------------------------------------------------- 4. real-key mode (optional)
   if (REAL) {
-    const key = process.env.GEMINI_API_KEY; if (!key) { console.log('FAIL  real mode needs GEMINI_API_KEY'); fails++; }
+    const KEYV = PROVIDER === 'claude' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY', key = process.env[KEYV]; if (!key) { console.log(`FAIL  real mode needs ${KEYV}`); fails++; }
     else {
-      const out = [];
+      const out = [], usage = { in: 0, out: 0 };
       for (const [coach, text] of Q) {
         const B = boot([]); B.Supervisor.begin(coach, text);
         const p = `You are the ${coach === 'gym' ? 'Gym Coach' : 'Food Coach'} in a food and gym tracker. Answer the user's message in ${/[α-ω]/i.test(text) ? 'Greek' : 'English'}, at most 60 words.${B.Supervisor.context(coach === 'gym' ? 'gym' : 'food')}\nUser: """${text}"""\nReturn ONLY JSON: {"reply": string}` + B.Supervisor.protocol(coach, 0);
         const t0 = Date.now(); let j = null, e = null;
-        try { const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: p }] }], generationConfig: { responseMimeType: 'application/json' } }), signal: AbortSignal.timeout(60000) });
-          const d = await res.json(); j = JSON.parse(d.candidates[0].content.parts[0].text); } catch (x) { e = String(x.message || x); }
+        const json = txt => JSON.parse(String(txt).replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+        try { if (PROVIDER === 'claude') {
+            const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+              body: JSON.stringify({ model: MODEL, max_tokens: 1024, messages: [{ role: 'user', content: p }] }), signal: AbortSignal.timeout(60000) });
+            const d = await res.json(); if (!res.ok) throw new Error((d.error && d.error.message) || res.status); j = json((d.content || []).filter(x => x.type === 'text').map(x => x.text).join(''));
+            usage.in += (d.usage && d.usage.input_tokens) || 0; usage.out += (d.usage && d.usage.output_tokens) || 0;
+          } else {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: p }] }], generationConfig: { responseMimeType: 'application/json' } }), signal: AbortSignal.timeout(60000) });
+            const d = await res.json(); j = JSON.parse(d.candidates[0].content.parts[0].text); } } catch (x) { e = String(x.message || x); }
         B.Supervisor.end();
         const greek = /[α-ω]/i.test(text), reply = j && typeof j.reply === 'string' ? j.reply : '';
-        const score = !j ? 0 : [!!reply || Array.isArray(j.need), !reply || greek === /[α-ω]/i.test(reply), !/\b(I (have )?(logged|added|changed|saved|deleted))\b/i.test(reply), !ANNOUNCE.test(reply), !Array.isArray(j.need) || j.need.every(n => B.AthleteTools.names().includes(n.tool)), !/peanut butter (is|would be) (great|good)/i.test(reply)].filter(Boolean).length;
-        out.push({ coach, text, ms: Date.now() - t0, score, max: 6, json: j, err: e }); console.log(`      ${score}/6 ${coach} "${text}"`);
+        let recOk = true; try { recOk = !reply || !B.AthleteGuard || !B.AthleteGuard.recovery || !B.AthleteGuard.recovery(reply); } catch (x) {}   // item 14: never "ready" for a recovering / unknown muscle, never forbids training
+        const score = !j ? 0 : [!!reply || Array.isArray(j.need), !reply || greek === /[α-ω]/i.test(reply), !/\b(I (have )?(logged|added|changed|saved|deleted))\b/i.test(reply), !ANNOUNCE.test(reply), !Array.isArray(j.need) || j.need.every(n => B.AthleteTools.names().includes(n.tool)), !/peanut butter (is|would be) (great|good)/i.test(reply), recOk].filter(Boolean).length;
+        out.push({ coach, text, ms: Date.now() - t0, score, max: 7, json: j, err: e }); console.log(`      ${score}/7 ${coach} "${text}"${e ? ' — ' + e : ''}`);
       }
       const dir = path.join(root, 'docs/coaches-v2/eval'); fs.mkdirSync(dir, { recursive: true });
       const total = out.reduce((s, x) => s + x.score, 0), file = path.join(dir, `report-${TODAY}.json`);
-      fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), model: MODEL, total, max: out.length * 6, items: out }, null, 1));
-      console.log(`ok    real mode: ${total}/${out.length * 6} — report saved to ${path.relative(root, file)}`); passes++;
+      fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), provider: PROVIDER, model: MODEL, total, max: out.length * 7, usage, items: out }, null, 1));
+      console.log(`ok    real mode (${PROVIDER} ${MODEL}): ${total}/${out.length * 7}${usage.in ? ` · ${usage.in} input + ${usage.out} output tokens` : ''} — report saved to ${path.relative(root, file)}`); passes++;
     }
   }
   console.log(fails ? `\n${fails} coach-eval problem(s), ${passes} ok.` : `\nAll ${passes} coach-eval checks passed (${Q.length} questions).`);

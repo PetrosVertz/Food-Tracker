@@ -5,6 +5,7 @@
 //   background()  what the APP worked out from all its systems (RECOVERY+, the diary, workouts, the coaches' memory, the watch when there
 //                 is one): each fact with where it came from (src) and how sure it is (conf: low | medium | high). Never typed by the user,
 //                 never shown as a form; the coaches and the engines use it to make educated suggestions, guesses and answers.
+//   learned()     item 20: the one door to the background part for every reader (the coaches' `learned` part, the page's How Sure)
 //   line()        the short "Profile they entered" line for the coaches' fact sheet (only what no other part already says)
 // Owners stay where they are: the profile record (profile.*), targets, weights, gymPlan, foodPrefs, the memory. This module only READS and
 // joins them; the visible page (js/athlete/profile-ui.js) saves through saveProfile() like every other profile field.
@@ -54,8 +55,15 @@ const AthleteProfile = (() => {
     const bx = out.find(x => x.key === 'experience'); if(bx && v.experience){ const want = { new: 'beginner', some: 'intermediate', years: 'advanced' }[v.experience]; if(want !== bx.value) add('experienceDiffers', `typed ${v.experience}, history says ${bx.value}`, 'profile vs workouts', 'medium'); }
     return out;
   }
+  // item 20: the learned half as ONE door for everything that reads what the app worked out about the person. learned() = background();
+  // { forCoaches: true } = only the facts no other fact-sheet part already states (experience, training days, recovery-speed label), and
+  // never a fact the user corrected or said is not right (CoachThinks keys exp, days, recov).
+  const COACH_KEYS = { experience: 'exp', trainsPerWeek: 'days', recoverySpeed: 'recov' };
+  function learned(o){ const all = background(); if(!(o && o.forCoaches)) return all;
+    let off = []; try{ const CT = G('CoachThinks'); off = CT ? CT.off() : []; }catch(e){}
+    return all.filter(x => COACH_KEYS[x.key] && !off.includes(COACH_KEYS[x.key]) && !(x.key === 'recoverySpeed' && x.value === 'normal')); }
   // the experience the engines should use: the history when it can tell, else what the user typed (part 5: the visible profile feeds the systems)
-  function experienceLevel(){ let x = null; try{ const S = G('AthleteState'); x = S && S.experience ? S.experience() : null; }catch(e){}
+  function experienceLevel(){ let x = null; try{ const S = G('AthleteState'), CT = G('CoachThinks'); x = S && S.experience && !(CT && CT.off().includes('exp')) ? S.experience() : null; }catch(e){}   // item 10: corrected or Not Right → their own answer
     if(x && x.level && x.level !== 'unknown') return { level: x.level, src: 'history' };
     const e = visible().experience; return e ? { level: { new: 'beginner', some: 'intermediate', years: 'advanced' }[e], src: 'profile' } : { level: 'unknown', src: 'none' }; }
 
@@ -68,5 +76,5 @@ const AthleteProfile = (() => {
     const d = background().find(x => x.key === 'experienceDiffers'); if(d) bits.push(`note: ${d.value} (use the history for weights)`);
     return bits.length ? 'Athlete Profile (typed by them): ' + bits.join('; ') + '.' : ''; }
 
-  return { visible, background, filled, experienceLevel, line, TRAIN_AT, EXP };
+  return { visible, background, learned, filled, experienceLevel, line, TRAIN_AT, EXP };
 })();

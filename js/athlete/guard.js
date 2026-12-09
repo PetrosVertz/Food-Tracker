@@ -7,6 +7,7 @@
 //   foodRules()       the user's allergies (strict) and foods they avoid, as words to look for in English and Greek
 //   foodHits(text)    which rules a food name / a line of text breaks
 //   reply(text)       a short plain note when a coach's reply suggests something on the allergy / avoid list (not when it says to avoid it)
+//   recovery(text)    item 14: a note when a reply calls a muscle ready that RECOVERY+ says is recovering / unknown, or forbids training as a rule
 // Nothing here changes saved data.
 
 const AthleteGuard = (() => {
@@ -97,6 +98,26 @@ const AthleteGuard = (() => {
     return out.length ? t('guardNums', { x: out.join(' · ') }) : '';
   }
 
+  // ---- item 14: recovery words vs RECOVERY+. A reply that calls a muscle group ready / recovered while RECOVERY+ says it is still recovering
+  // or does not know it gets one plain note with what RECOVERY+ says; a reply that forbids training as a rule (no injury mark to back it) gets
+  // a note that it is advice and they decide. The reply itself is never changed. '' when nothing is off.
+  const READY = /\b(fully\s+|completely\s+)?(ready|recovered|fresh|good to go|rested|back to (?:100|full))\b|έτοιμ|ξεκούραστ|ανέρρωσ|αποκαταστάθηκ/i;
+  const NOTRDY = /\b(not|isn'?t|aren'?t|wasn'?t|weren'?t|still|yet|almost|nearly|until|once|when|if|before|after)\b|όχι|δεν|ακόμα|μόλις|όταν|αν\b|πριν|μετά/i;
+  const FORBID = /\b(you\s+(must|should)\s+not|you\s+can(?:no|')t|do\s*n[o']t|never)\s+(train|lift|work\s?out|go to the gym)\b|\bno\s+(training|lifting|gym)\s+(today|at all|until)\b|απαγορεύεται\s+(να\s+)?προπον|μην\s+προπονηθείς|δεν\s+πρέπει\s+να\s+προπονηθείς/i;
+  function recovery(text){
+    const s = String(text || ''); if(!s) return ''; let snap = null; try{ snap = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot ? RecoveryPlus.snapshot() : null; }catch(e){}
+    const G = snap && snap.groups && typeof snap.groups === 'object' ? snap.groups : null, out = [], seen = new Set();
+    const name = g => { try{ return typeof ML === 'function' ? ML(g) : g; }catch(e){ return g; } };
+    if(G) s.split(/(?<=[.!?;\n])\s+|\n/).forEach(sen => { if(!READY.test(sen) || NOTRDY.test(sen)) return;
+      const p = partOf(sen), gs = p ? [p.group] : /\blegs?\b|πόδια/i.test(sen) ? ['quads', 'hamstrings', 'glutes'] : [];   // "legs" = the three leg groups
+      const bad = gs.filter(g => !seen.has(g) && G[g]).map(g => { seen.add(g); return [g, G[g]]; }), rec = bad.filter(([, v]) => v.state === 'recovering'), unk = bad.filter(([, v]) => v.state === 'unknown');
+      if(rec.length) out.push(t('guardRecR', { m: rec.map(([g]) => name(g)).join(', '), h: Math.max(1, ...rec.map(([, v]) => Math.round(+v.hoursLeft || 0))) }));
+      else if(unk.length && unk.length === bad.length) out.push(t('guardRecU', { m: unk.map(([g]) => name(g)).join(', ') })); });
+    let red = false; try{ red = injuries().some(i => i.level === 'red'); }catch(e){}
+    if(FORBID.test(s) && !red) out.push(t('guardRecF'));
+    return out.length ? out.join(' ') : '';
+  }
+
   // ---- injuries: one list, read from both places ----
   const PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
     [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
@@ -129,5 +150,5 @@ const AthleteGuard = (() => {
       if(best) out.push({ exId: id, group: best.inj.group, ...(best.inj.head ? { head: best.inj.head } : {}), level: best.inj.level, share: Math.min(100, Math.round(best.share)) }); });
     return out.sort((a, b) => rank[a.level] - rank[b.level]);
   }
-  return { injuries, workoutRisk, foodRules, foodHits, reply, numbers, partOf, _WORDS: WORDS };
+  return { injuries, workoutRisk, foodRules, foodHits, reply, numbers, recovery, partOf, _WORDS: WORDS };
 })();

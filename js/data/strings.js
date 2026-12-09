@@ -891,6 +891,8 @@ Object.assign(S, {   // V3 hardening: backups and saved data that could not be r
 
 Object.assign(S, {   // Athlete OS: what the coaches remember (Settings › AI › What AI Knows) and the coach chat toasts
   memT: ['What You Told the Coaches', 'Όσα Είπες στους Coach'],
+  memMoved: ['What you told the coaches is now on Database › Athlete Profile, with everything else the app knows about you.', 'Όσα είπες στους coach βρίσκονται τώρα στη Βάση Δεδομένων › Προφίλ Αθλητή, μαζί με όλα όσα ξέρει η εφαρμογή για σένα.'],
+  memOpen: ['Open Athlete Profile', 'Άνοιγμα Προφίλ Αθλητή'],
   memSub: ['When you tell a coach something about yourself (a food you avoid, a sore shoulder, when you train), it is kept here so every coach knows. Short-term notes end by themselves. Only you can see them; delete any one.', 'Όταν λες σε έναν coach κάτι για σένα (ένα φαγητό που αποφεύγεις, έναν πονεμένο ώμο, πότε γυμνάζεσαι), κρατιέται εδώ ώστε να το ξέρουν όλοι οι coach. Οι προσωρινές σημειώσεις λήγουν μόνες τους. Τις βλέπεις μόνο εσύ· σβήσε όποια θέλεις.'],
   memNone: ['Nothing yet. Tell a coach something like "I don\'t eat mushrooms" or "my shoulder hurts".', 'Τίποτα ακόμη. Πες σε έναν coach κάτι όπως «δεν τρώω μανιτάρια» ή «με πονάει ο ώμος».'],
   memKeep: ['Kept until you delete it', 'Μένει μέχρι να το σβήσεις'],
@@ -1662,8 +1664,21 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   tabKnows: ['Athlete Profile', 'Προφίλ Αθλητή'], thkTitle: ['What Your Coach Thinks Of You', 'Τι Πιστεύει ο Coach σου για Σένα'], thkAnd: ['and', 'και'],
   thkMeterT: ['How Well I Know You', 'Πόσο Καλά Σε Ξέρω'], thkMeterA: ['How well I know you: {n}%', 'Πόσο καλά σε ξέρω: {n}%'],
   thkM1: ['We just met', 'Μόλις γνωριστήκαμε'], thkM2: ['Getting to know you', 'Σε γνωρίζω σιγά σιγά'], thkM3: ['I know you well', 'Σε ξέρω καλά'], thkM4: ['I know you very well', 'Σε ξέρω πολύ καλά'],
-  thkIntro: ['What your coaches have worked out from your own logs. If something is not right, tap Not Right and they stop using it.', 'Τι έχουν καταλάβει οι coach σου από τις δικές σου καταγραφές. Αν κάτι δεν ισχύει, πάτα Δεν Ισχύει και σταματούν να το χρησιμοποιούν.'],
+  thkIntro: ['What your coaches have worked out from your own logs. If something is wrong, tap Correct It to give the right answer, or Not Right and they stop using it.', 'Τι έχουν καταλάβει οι coach σου από τις δικές σου καταγραφές. Αν κάτι είναι λάθος, πάτα Διόρθωσέ Το για να δώσεις τη σωστή απάντηση, ή Δεν Ισχύει και σταματούν να το χρησιμοποιούν.'],
   thkNone: ['Nothing yet. Keep logging your food, weight and workouts, and your coaches will start to see your patterns.', 'Τίποτα ακόμα. Συνέχισε να καταγράφεις φαγητό, βάρος και προπονήσεις και οι coach σου θα αρχίσουν να βλέπουν τις συνήθειές σου.'],
+  // item 10: correct a conclusion, not only hide it
+  thkSure: ['How sure: {c}', 'Βεβαιότητα: {c}'], thkConf_high: ['high', 'υψηλή'], thkConf_medium: ['medium', 'μέτρια'], thkConf_low: ['low', 'χαμηλή'],   // item 20
+  thkFix: ['Correct It', 'Διόρθωσέ Το'], thkFixChange: ['Change', 'Αλλαγή'], thkFixUndo: ['Undo', 'Αναίρεση'], thkFixDone: ['Saved: your coaches will use your answer', 'Αποθηκεύτηκε: οι coach σου θα χρησιμοποιούν την απάντησή σου'],
+  thkFixedH: ['What You Corrected', 'Τι Διόρθωσες'], thkFixedT: ['You said: {x}', 'Είπες: {x}'],
+  thkFixBeg: ['New to Training', 'Νέος στην Προπόνηση'], thkFixInt: ['Some Experience', 'Κάποια Εμπειρία'], thkFixAdv: ['Experienced', 'Έμπειρος'],
+  thkFixDaysV: ['{n} days a week', '{n} μέρες την εβδομάδα'], thkFixFast: ['I Recover Faster', 'Αναρρώνω Πιο Γρήγορα'], thkFixNorm: ['About Normal', 'Κανονικά'], thkFixSlow: ['I Recover Slower', 'Αναρρώνω Πιο Αργά'],
+  thkFixOwn: ['I Cook Often', 'Μαγειρεύω Συχνά'], thkFixQuick: ['Mostly Quick Food', 'Κυρίως Γρήγορο Φαγητό'], thkFixKcal: ['About {n} kcal a day', 'Περίπου {n} kcal την ημέρα'],
+  thkFixQ_exp: ['How much training experience do you have?', 'Πόση εμπειρία έχεις στην προπόνηση;'], thkFixQ_days: ['How many days a week do you really train?', 'Πόσες μέρες την εβδομάδα προπονείσαι στην πραγματικότητα;'],
+  thkFixQ_recov: ['How fast do you recover?', 'Πόσο γρήγορα αναρρώνεις;'], thkFixQ_cook: ['How do you usually eat?', 'Πώς τρως συνήθως;'], thkFixQ_equip: ['Where do you train?', 'Πού προπονείσαι;'],
+  thkFixQ_time: ['When do you usually train?', 'Τι ώρα προπονείσαι συνήθως;'], thkFixQ_maint: ['Your maintenance calories (kcal a day)', 'Οι θερμίδες συντήρησής σου (kcal την ημέρα)'],
+  thkFixedSub_exp: ['Used for weight suggestions and by your coaches', 'Χρησιμοποιείται στις προτάσεις βάρους και από τους coach σου'], thkFixedSub_days: ['Your coaches plan around it', 'Οι coach σου σχεδιάζουν με βάση αυτό'],
+  thkFixedSub_recov: ['Your coaches know it; RECOVERY+ keeps learning from your workouts', 'Οι coach σου το ξέρουν· το RECOVERY+ συνεχίζει να μαθαίνει από τις προπονήσεις σου'], thkFixedSub_cook: ['Meal ideas follow it', 'Οι ιδέες για γεύματα το ακολουθούν'],
+  thkFixedSub_equip: ['Workouts follow it', 'Οι προπονήσεις το ακολουθούν'], thkFixedSub_time: ['Your planned training time', 'Η ώρα προπόνησης στο πλάνο σου'], thkFixedSub_maint: ['Your coaches use it instead of the estimate', 'Οι coach σου το χρησιμοποιούν αντί για την εκτίμηση'],
   thkG_food: ['Food', 'Φαγητό'], thkG_body: ['Body', 'Σώμα'], thkG_gym: ['Training', 'Προπόνηση'], thkForget: ['Not Right', 'Δεν Ισχύει'],
   thkForgot: ['Got it, your coaches won\'t use that', 'Εντάξει, οι coach σου δεν θα το χρησιμοποιούν'], thkOffN: ['{n} hidden because you said it was not right (back in 60 days).', '{n} κρυμμένα επειδή είπες ότι δεν ισχύουν (επιστρέφουν σε 60 μέρες).'],
   thkMaint: ['You burn about {m} kcal a day', 'Καίς περίπου {m} kcal τη μέρα'], thkMaintSub: ['From your last {n} complete days and your weight trend', 'Από τις τελευταίες {n} πλήρεις μέρες και την πορεία του βάρους σου'],
@@ -1793,6 +1808,9 @@ Object.assign(S, {
   injMarkQ: ['Mark {m} On Your Recovery Map?', 'Σημείωση Για {m} Στον Χάρτη Αποκατάστασης;'], injMarkDays: ['about {d} days', 'περίπου {d} μέρες'],
   actProf: ['Save To Your Profile: {f}', 'Αποθήκευση Στο Προφίλ Σου: {f}'],
   actFixWk: ['Fix {n} On {d}', 'Διόρθωση {n} Στις {d}'], actFixSet: ['Set {n}: {a} → {b}', 'Σετ {n}: {a} → {b}'], actFixDel: ['removed', 'αφαιρείται'],
+  guardRecR: ['RECOVERY+ says your {m} are still recovering (about {h} h left).', 'Το RECOVERY+ λέει ότι οι μύες ({m}) είναι ακόμα σε αποκατάσταση (περίπου {h} ώρες ακόμα).'],   // item 14
+  guardRecU: ['RECOVERY+ does not know yet how recovered your {m} are (no recent data).', 'Το RECOVERY+ δεν ξέρει ακόμα πόσο έχουν αποκατασταθεί οι μύες ({m}) (δεν υπάρχουν πρόσφατα στοιχεία).'],
+  guardRecF: ['This is advice: whether you train is your call.', 'Αυτό είναι συμβουλή: το αν θα προπονηθείς το αποφασίζεις εσύ.'],
   guardNums: ['The app\'s own numbers: {x}.', 'Οι αριθμοί της εφαρμογής: {x}.'], guardNK: ['calorie target {k} kcal today', 'στόχος θερμίδων σήμερα {k} kcal'],
   guardNP: ['protein target {p} g', 'στόχος πρωτεΐνης {p} g'], guardNW: ['latest weight {w}', 'τελευταίο βάρος {w}'],
   whyRec: ['RECOVERY+ reading now: still recovering: {x}', 'Μέτρηση RECOVERY+ τώρα: ακόμα σε αποκατάσταση: {x}'], whyRecG: ['{m} about {h} h', '{m} περίπου {h} ώρες'],
