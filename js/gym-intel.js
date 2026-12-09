@@ -463,7 +463,7 @@ const GymIntel = (() => {
   }
   function athletePack(){
     const s = typeof gymStyle === 'function' ? gymStyle() : { k: 'mid' }, cad = cadence(), n28 = (typeof sessions !== 'undefined' ? sessions : []).filter(x => x.start && ago(x.start) <= 28).length;
-    return `Athlete: ${typeof bodyW === 'function' ? bodyW() : '?'} kg body weight, goal ${(typeof targets !== 'undefined' && targets && targets.goal) || 'not set'}; ${n28} workouts in the last 4 weeks${cad ? `, usually every ${Math.round(cad * 10) / 10} days` : ''}; style ${s.k}${typeof gymReps === 'function' && gymReps() ? `, chosen rep range ${gymReps()}` : ''}.`;
+    return `Athlete (body weight and goal are in the shared fact sheet): ${n28} workouts in the last 4 weeks${cad ? `, usually every ${Math.round(cad * 10) / 10} days` : ''}; style ${s.k}${typeof gymReps === 'function' && gymReps() ? `, chosen rep range ${gymReps()}` : ''}.`;
   }
   // Coaches 3.0 C11: equipment learned from what they log — saved workouts + the last 180 days (and at least the last 20 workouts): the
   // types they use, and for machines the exact machines (one machine logged does not mean the gym has every machine). Not Right on
@@ -478,14 +478,6 @@ const GymIntel = (() => {
   function equipPack(){ return equipOff() ? [] : [...equipUsed().types]; }
   function machinePack(){ if(equipOff()) return ''; const m = [...equipUsed().machines]; if(!m.length) return '';
     return ` Machines: only the ones they have used (${m.slice(0, 12).map(id => { const r = exById(id); return r && r.en || id; }).join(', ')}); ask before suggesting another machine.`; }
-  function recoveryPack(){ const r = recovery(); if(r.src === 'none') return 'Recovery: unknown.';
-    const rec = r.groups.filter(g => g.state === 'recovering').sort((a, b) => (b.hoursLeft || 0) - (a.hoursLeft || 0)).map(g => `${g.group}${g.hoursLeft ? ` ~${g.hoursLeft} h` : ''}`);
-    const unk = r.groups.filter(g => g.state === 'unknown').map(g => g.group);
-    // unknown stays unknown: "recovered" is said only of groups RECOVERY+ actually knows
-    const rdy = r.groups.filter(g => g.state === 'ready').map(g => g.group), sum = rec.length ? 'still recovering: ' + rec.join(', ') : rdy.length ? (unk.length ? 'recovered: ' + rdy.join(', ') : 'all groups look recovered') : 'no finished workouts to judge from';
-    return `Recovery (${r.src === 'recovery+' ? `RECOVERY+${r.id ? ' ' + r.id : ''}` : 'app estimate from logged sets only'}${r.stale ? ', may be out of date' : ''}): ${sum}${unk.length ? `; unknown: ${unk.join(', ')}` : ''}. Overall readiness: ${r.readiness.level === 'unknown' ? 'not measured (no sleep or readiness data; do not assume it is low)' : r.readiness.level + (r.readiness.note ? ` (${r.readiness.note})` : '')}.`; }
-  function weekPack(){ const g = groups((typeof sessions !== 'undefined' ? sessions : []).filter(s => s.date && -daysUntil(s.date) <= 6)); const e = Object.entries(g).filter(([, v]) => v >= 1);
-    return `Hard sets per muscle group, last 7 days: ${e.map(([k, v]) => `${k} ${Math.round(v)}`).join(', ') || 'none'}.`; }
   function historyPack(n){ return (typeof sessions !== 'undefined' ? sessions : []).slice().sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, n).map(s =>
     `- ${s.date} ${s.name || s.type || ''}: ${(s.exercises || []).map(x => { const d = (x.sets || []).filter(z => z.done && isMainSet(z)); if(!d.length) return null; if(isCardio(x.exId)) return nm(x.exId);
       const top = d.filter(z => z.w !== '' && +z.r > 0).sort((a, b) => +b.w - +a.w || +b.r - +a.r)[0]; return `${nm(x.exId)} ${d.length}x${top ? ` top ${+top.w}x${top.r}` : ''}`; }).filter(Boolean).join(', ')}`).join('\n') || '- none yet'; }
@@ -522,9 +514,11 @@ const GymIntel = (() => {
     if(mode === 'live') parts.push(livePack());
     if(ids.length) parts.push('About the exercises in question:\n' + focusPack(ids));
     if(mus.length) parts.push(bodyPack(mus, mode));
-    parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.${eq.length ? machinePack() : ''}`, `Saved workouts:\n${savedPack(10)}`, `Recent workouts (newest first):\n${historyPack(4)}`, weekPack(), progressingPack(), recoveryPack());
+    // item 19 (one sheet): recovery, hard sets this week, food, body weight and goal come ONCE, in the shared fact sheet (AI.knows('gym') →
+    // AthleteContext); this packet carries only what is gym-only (live workout, exercises asked about, equipment, saved and recent workouts,
+    // progressing lifts, the last workout, past proposals). The food diary in detail: the diary data tool.
+    parts.push(`Equipment they use: ${eq.join(', ') || 'unknown (assume a normal gym)'}.${eq.length ? machinePack() : ''}`, `Saved workouts:\n${savedPack(10)}`, `Recent workouts (newest first):\n${historyPack(4)}`, progressingPack());
     if(mode !== 'live') parts.push(debriefPack());
-    try{ const fd = typeof FoodCoach !== 'undefined' && FoodCoach.facts ? FoodCoach.facts() : ''; if(fd) parts.push(`Food and diet (read-only, from the food side of the app; only logged foods were eaten):\n${fd}`); }catch(e){}
     const past = pastPack(); if(past) parts.push(past);
     const txt = parts.filter(Boolean).join('\n');
     return { text: txt, intent: 'all', focus: ids, muscles: mus, chars: txt.length };

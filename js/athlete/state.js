@@ -314,7 +314,8 @@ const AthleteState = (() => {
         if(s && s.v === 1 && s.groups){ const known = Object.values(s.groups).some(v => v.state !== 'unknown');
           const groups = Object.entries(s.groups).filter(([, v]) => v.state === 'recovering').map(([gr, v]) => ({ group: gr, hoursLeft: v.hoursLeft, heads: v.heads || [], conf: v.conf })).sort((a, b) => b.hoursLeft - a.hoursLeft);
           const sp = s.support || {};
-          return { known, recovering: groups, kind: 'calculated', src: 'recovery+', snapshotId: s.snapshotId || null, version: s.version || null, at: s.at, _exp: s.validUntil || Date.now() + 10 * 60e3, readiness: s.overall, next: s.nextWorkout || null,
+          const unknown = Object.entries(s.groups).filter(([, v]) => v.state === 'unknown').map(([gr]) => gr), stale = !(s.at > 0) || Date.now() - s.at > 6 * 36e5;   // item 19: the Gym Coach's own recovery line merged here
+          return { known, recovering: groups, unknown, stale, kind: 'calculated', src: 'recovery+', snapshotId: s.snapshotId || null, version: s.version || null, at: s.at, _exp: s.validUntil || Date.now() + 10 * 60e3, readiness: s.overall, next: s.nextWorkout || null,
             weeks: s.weeksLoad || null,   // Coaches 3.0 C8: fatigue over weeks (RECOVERY+)
             tiring: Array.isArray(s.exerciseFatigue) ? s.exerciseFatigue : [],   // C9: the exercises that tire them more than usual
             sleep: sp.sleep ? { status: sp.sleep.status, conf: sp.sleep.confidence } : null, food: sp.nutrition ? { status: sp.nutrition.status, reasons: sp.nutrition.reasons, goal: sp.nutrition.goalContext } : null }; } }catch(e){ console.warn('recovery+ snapshot', e); } }   // never silent: a broken snapshot once hid behind this fallback

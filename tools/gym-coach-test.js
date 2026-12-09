@@ -157,7 +157,8 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
 {
   const c = boot({ rec: { chest: { h: 30, st: 'low' }, back: { h: 0, st: 'ok' } } }), r = c.GymIntel.recovery();
   check(r.src === 'estimate' && r.readiness.level === 'unknown' && r.groups.find(g => g.group === 'chest').state === 'recovering', 'no Recovery+: the current estimate is used, readiness stays unknown');
-  check(/do not assume it is low/.test(c.GymIntel.brief('plan', 'z', 'am I recovered?').text), 'no readiness data: the AI is told unknown is not low');
+  { const T = c.GymIntel.brief('plan', 'z', 'am I recovered?').text;   // item 19: recovery, the week's hard sets and food are said once, in the shared sheet
+    check(!/Overall readiness|Hard sets per muscle group|Food and diet|kg body weight/.test(T), 'one sheet: the Gym Coach packet no longer repeats recovery, the week, food or body weight'); }
   c.RecoveryPlus = { snapshot: () => ({ v: 1, at: Date.now() - 7 * 36e5, groups: { chest: { state: 'ready', hoursLeft: 0 }, legs: { state: 'weird' } }, readiness: { level: 'reduced', why: 'short sleep' } }) };
   vm.runInContext('this.RecoveryPlus = RecoveryPlus', c);
   const r2 = c.GymIntel.recovery();
@@ -227,7 +228,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const S = [ses(3, [['bench', [[60, 10]]], ['lat_pulldown', [[50, 10]]]])];
   const c = boot({ sessions: S, tpls: [{ id: 't1', name: 'My Push', type: 'push', exercises: [{ exId: 'bench', sets: 3, reps: '8-12', rest: 120 }] }] });
   const b = c.GymIntel.brief('plan', 'gym', 'Build me a push workout for 45 minutes');
-  check(/Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text) && /Recovery/.test(b.text), 'workout request: saved workouts, equipment and recovery go in');
+  check(/Saved workouts:\n- "My Push"/.test(b.text) && /Equipment they use: barbell, cable/.test(b.text), 'workout request: saved workouts and equipment go in (recovery comes from the shared sheet)');
   const names = c.GymIntel.names();
   check(!/Treadmill/i.test(names) && !/Dumbbell Curl/.test(names) && /Bench press/i.test(names), 'workout request: the exercise list is only their equipment (no dumbbells for a barbell + cable athlete)');
   const w = c.gcWorkout({ name: 'Push', exercises: [{ name: 'Bench Press', sets: 4, reps: '8-12' }, { name: 'Bench Press', sets: 3 }, { name: 'Smith Machine Bench Press', sets: 3 }, { name: 'Moon Laser Press', sets: 3 }, { name: 'Overhead Press', sets: 20 }] });
