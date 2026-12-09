@@ -1614,3 +1614,5 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .cxmap .ra-sel .cxm.sel{fill:var(--cmc);stroke:none;filter:none}
 .cxmap .ra-sel .cxm.pri{fill:var(--cmc);stroke:#fff;stroke-width:3}
 .cxmap .ra-sel .cxm:focus-visible{stroke:#f3f7f9;stroke-width:3}
+
+#swSub:empty{display:none}

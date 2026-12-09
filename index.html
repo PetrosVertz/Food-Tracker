@@ -195,20 +195,20 @@
 <label id="hapL" aria-hidden="true" style="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none"><input type="checkbox" switch id="hapI" tabindex="-1"></label>
 <div class="overlay" id="ovSbm"><div class="sheet tall"><h2 id="sbmT"></h2><div id="sbmBody"></div><div class="actions"><button class="btn" data-close data-t="close"></button></div></div></div>
 <div class="overlay" id="ovBulb"><div class="sheet tall"><h2 id="blTitle"></h2><div id="blBody"></div><div class="actions"><button class="btn" data-close data-t="close"></button></div></div></div>
-<div class="overlay" id="ovSaveTpl"><div class="sheet"><h2 data-t="saveTplT"></h2><p class="sub" data-t="saveTplSub"></p>
+<div class="overlay" id="ovSaveTpl"><div class="sheet"><h2 data-t="saveTplT"></h2>
   <label for="svName" data-t="workoutName"></label><input id="svName" autocomplete="off">
   <div class="actions"><button class="btn" id="svSkip" data-t="saveTplNo"></button><button class="btn primary" id="svSave" data-t="saveTplYes"></button></div></div></div>
 <!-- ============ 0.5.4 SHEETS ============ -->
 <div class="overlay" id="ovSetup"><div class="sheet tall" id="suBody"></div></div>
 <div class="overlay" id="ovQuick"><div class="sheet">
-  <h2 data-t="qaT"></h2><p class="sub" data-t="qaSub"></p>
+  <h2 data-t="qaT"></h2>
   <input id="qaName" autocomplete="off" data-tp="qaPh" enterkeyhint="done">
   <div class="seg" id="qaSize" style="margin-top:10px"><button data-v="0.7" data-t="qaSmall"></button><button data-v="1" data-t="qaNormal" class="on"></button><button data-v="1.4" data-t="qaBig"></button></div>
   <div class="hint" id="qaOut"></div>
   <div class="actions"><button class="btn small danger hide" id="qaDel" data-t="delete"></button><button class="btn" data-close data-t="cancel"></button><button class="btn primary" id="qaSave" data-t="qaLog"></button></div>
 </div></div>
 <div class="overlay" id="ovShop"><div class="sheet">
-  <h2 data-t="shopT"></h2><p class="sub" data-t="shopSub"></p>
+  <h2 data-t="shopT"></h2>
   <div id="shopOpts">
     <button class="opt camopt" data-shop="camera"><span><b class="aiafter" data-t="shopCam"></b><small data-t="shopCamSub"></small></span></button>
     <button class="opt" data-shop="scan"><span><b data-t="shopScan"></b><small data-t="shopScanSub"></small></span></button>
@@ -282,9 +282,9 @@
 
 <!-- ============ SETTINGS PAGES (0.6.9, iPhone-style) ============ -->
 <div class="overlay" id="ovSCustom"><div class="sheet tall setpage"><h2 data-t="stCustom"></h2><div class="pgroup"><button class="prow" id="sThemeBtn" type="button"><span data-t="themeT"></span><span class="sv" id="sThemeVal"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="prow" type="button" data-sp="ovSLang"><span data-t="language"></span><span class="sv" data-t="langName"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="prow" type="button" data-sp="ovSUnits"><span data-t="unitsT"></span><span class="sv" data-t="unitsSub"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="prow" type="button" data-sp="ovSTime"><span data-t="timeFmtT"></span><span class="sv" id="sTimeVal"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="prow" type="button" data-sp="ovSSpider"><span data-t="spiderT"></span><span class="sv" id="sSpiderVal"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="prow" type="button" data-sp="ovSTabs"><span data-t="stTabs"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>
-<div class="overlay" id="ovSTabs"><div class="sheet tall setpage"><h2 data-t="stTabs"></h2><label data-t="suUse"></label><div class="seg" id="sUse"><button data-v="both" data-t="useBoth"></button><button data-v="gym" data-t="useGym"></button></div><p class="hint" data-t="tabsOrderSub"></p><label class="advrow tabsw"><span data-t="kitchenSw"></span><input type="checkbox" id="sKitchen"></label><p class="hint" data-t="kitchenSwSub"></p></div></div>
-<div class="overlay" id="ovSSpider"><div class="sheet tall setpage"><h2 data-t="spiderT"></h2><div class="seg wrapseg" id="spR"><button data-v="week" data-t="spWeek"></button><button data-v="month" data-t="spMonth"></button><button data-v="year" data-t="spYear"></button><button data-v="all" data-t="ghRangeA"></button></div><p class="hint" data-t="spiderNote"></p></div></div>
-<div class="overlay" id="ovSTime"><div class="sheet tall setpage"><h2 data-t="timeFmtT"></h2><div class="seg" id="tmF"><button data-v="system" data-t="tmSys"></button><button data-v="12" data-t="tm12"></button><button data-v="24" data-t="tm24"></button></div><p class="hint" data-t="tmNote"></p></div></div>
+<div class="overlay" id="ovSTabs"><div class="sheet tall setpage"><h2 data-t="stTabs"></h2><label data-t="suUse"></label><div class="seg" id="sUse"><button data-v="both" data-t="useBoth"></button><button data-v="gym" data-t="useGym"></button></div><label class="advrow tabsw"><span data-t="kitchenSw"></span><input type="checkbox" id="sKitchen"></label><p class="hint" data-t="kitchenSwSub"></p></div></div>
+<div class="overlay" id="ovSSpider"><div class="sheet tall setpage"><h2 data-t="spiderT"></h2><div class="seg wrapseg" id="spR"><button data-v="week" data-t="spWeek"></button><button data-v="month" data-t="spMonth"></button><button data-v="year" data-t="spYear"></button><button data-v="all" data-t="ghRangeA"></button></div></div></div>
+<div class="overlay" id="ovSTime"><div class="sheet tall setpage"><h2 data-t="timeFmtT"></h2><div class="seg" id="tmF"><button data-v="system" data-t="tmSys"></button><button data-v="12" data-t="tm12"></button><button data-v="24" data-t="tm24"></button></div></div></div>
 <div class="overlay" id="ovSLang"><div class="sheet tall setpage"><h2 data-t="language"></h2><div class="seg" id="sLang"><button data-v="en">English</button><button data-v="el">Ελληνικά</button></div></div></div>
 <div class="overlay" id="ovSUnits"><div class="sheet tall setpage"><h2 data-t="unitsT"></h2><label data-t="unW"></label><div class="seg" id="unW"><button data-v="kg">kg</button><button data-v="lb">lb</button></div><label data-t="unH"></label><div class="seg" id="unH"><button data-v="cm">cm</button><button data-v="ft">ft / in</button></div><label data-t="unF"></label><div class="seg" id="unF"><button data-v="g">g</button><button data-v="oz">oz</button></div><p class="hint" data-t="unNote"></p></div></div>
 <div class="overlay" id="ovSBody"><div class="sheet tall setpage"><h2 data-t="stBody"></h2><div class="bodybox"><h3 data-t="yourBody"></h3>
@@ -322,7 +322,7 @@
 <div class="overlay" id="ovSProfile"><div class="sheet tall setpage"><h2 data-t="stProfile"></h2><div class="phwrap"><div class="phcirc" id="phCirc"></div><p class="hint hide" id="phHint" data-t="phDrag"></p></div><div class="actions" id="phBtns"><button class="btn" id="phCam" type="button"></button><button class="btn" id="phLib" type="button"></button></div><div class="actions hide" id="phCropBtns"><button class="btn" id="phCancel" type="button" data-t="cancel"></button><button class="btn primary" id="phUse" type="button" data-t="phUse"></button></div><button class="linkbtn hide" id="phDel" type="button" data-t="phRemove"></button><label for="phName" data-t="phName"></label><input id="phName" autocomplete="off" maxlength="40" data-tp="phNamePh"><p class="hint" data-t="phNameSub"></p></div></div>
 <div class="overlay" id="ovSFood"><div class="sheet tall setpage"><h2 data-t="stFoodPrefs"></h2><div id="sFoodBody"></div><div class="actions"><button class="btn primary" id="sFoodSave" data-t="save"></button></div></div></div>
 <div class="overlay" id="ovSAI"><div class="sheet tall setpage"><h2 data-t="stAI"></h2><label id="sProvL" data-t="aiProvT"></label><div class="seg" id="sProv" role="radiogroup" aria-labelledby="sProvL"><button data-v="anthropic" data-t="provAnthropic"></button><button data-v="gemini" data-t="provGemini"></button><button data-v="openai" data-t="provOpenai"></button><button data-v="openrouter" data-t="provOpenrouter"></button></div><p class="hint" id="sProvNote"></p><label for="sKey" id="sKeyL"></label><input id="sKey" type="password" data-tp="geminiKeyPh" autocomplete="off"><div class="actions" style="margin-top:10px"><button class="btn" id="getKey" data-t="getKey"></button><button class="btn" id="testKey" data-t="testKey"></button><button class="btn" id="testAI" data-t="aiTestBtn"></button></div><div class="status" id="keyStatus"></div><div id="sGemOnly"><details class="guide"><summary data-t="keyGuideT"></summary><ol class="steps" id="keySteps"></ol><p class="hint" data-t="keyNoNeed"></p></details><div class="hint" data-t="getKeyHint"></div></div><label for="sModel" id="sModelL"></label><input id="sModel" autocomplete="off"><select id="sModelPick" class="hide" data-pick="sModel" aria-label="Pick a model"></select><label for="sModelAdv" data-t="aiModelAdv"></label><input id="sModelAdv" autocomplete="off"><select id="sModelAdvPick" class="hide" data-pick="sModelAdv" aria-label="Pick a model"></select><div class="actions"><button class="btn primary" id="saveSettings" data-t="saveSettings"></button></div><label data-t="styT"></label><p class="hint" data-t="stySub"></p><div id="aiStyle"></div><label data-t="aiKnowT"></label><p class="hint" data-t="aiKnowSub"></p><label data-t="memT"></label><p class="hint" data-t="memSub"></p><div id="aiMem"></div><div class="actions"><button class="btn small" id="aiMemCopy" data-t="memCopy"></button><button class="btn danger" id="aiKnowReset" data-t="aiKnowReset"></button></div><p class="hint" data-t="lateResetSub"></p><div class="actions"><button class="btn small" id="lateReset" data-t="lateReset"></button></div><label data-t="aiuT"></label><p class="hint" data-t="aiuSub"></p><div id="aiUsage"></div><div class="actions"><button class="btn danger" id="aiuReset" data-t="aiuReset"></button></div></div></div>
-<div class="overlay" id="ovSData"><div class="sheet tall setpage"><h2 data-t="stData"></h2><p class="sub" data-t="yourDataSub"></p><div class="actions" style="margin-top:0"><button class="btn primary" id="copyClaude" data-t="copyClaude"></button></div><div class="actions" style="margin-top:10px">
+<div class="overlay" id="ovSData"><div class="sheet tall setpage"><h2 data-t="stData"></h2><div class="actions" style="margin-top:0"><button class="btn primary" id="copyClaude" data-t="copyClaude"></button></div><div class="actions" style="margin-top:10px">
     <button class="btn" id="exportJson" data-t="download"></button>
     <button class="btn" id="importBtn" data-t="import"></button>
   </div><input type="file" id="importInput" accept="application/json,.json" class="hide"><p class="hint" data-t="chatBackupHint"></p></div></div>
@@ -362,7 +362,6 @@
 <!-- ============ ADD FOOD ============ -->
 <div class="overlay" id="ovAdd"><div class="sheet">
   <h2 data-t="addFood"></h2>
-  <p class="sub" data-t="addSub"></p>
   <button class="opt" id="optScan"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></span><span data-th="optScan"></span></button>
   <button class="opt" id="optPhoto"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><span data-th="optPhoto"></span></button>
   <button class="opt" id="optManual"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M6.5 13.5h.01M17.5 13.5h.01M9.5 14h5"/></svg></span><span data-th="optManual"></span></button>
@@ -468,7 +467,6 @@
 <!-- ============ TYPE PICKER ============ -->
 <div class="overlay" id="ovType"><div class="sheet">
   <h2 data-t="foodType"></h2>
-  <p class="sub" data-t="pickTypeSub"></p>
   <div id="typePicker"></div>
   <div class="actions"><button class="btn" data-close data-t="cancel"></button></div>
 </div></div>
@@ -556,7 +554,6 @@
 <div class="overlay" id="ovSupp"><div class="sheet tall">
   <h2 id="supTitle"></h2>
   <div id="supQuick">
-    <p class="sub" data-t="supQuickSub"></p>
     <div class="tchips" id="supQuickList"></div>
   </div>
   <label for="supName" data-t="supName"></label>
@@ -568,7 +565,6 @@
   </div>
   <div class="hint" data-t="supDoseHint"></div>
   <label for="supTime" data-t="supUsualTime"></label>
-  <div class="hint" data-t="supUsualTimeHint" style="margin:0 0 var(--s1)"></div>
   <input id="supTime" type="time">
   <label data-t="supWhen"></label>
   <div class="tchips" id="supTimes"></div>
@@ -655,7 +651,7 @@
 
 <!-- ============ WHAT NEXT ============ -->
 <div class="overlay" id="ovNext"><div class="sheet tall">
-  <h2 data-t="nxT"></h2><p class="sub" data-t="nxSub"></p>
+  <h2 data-t="nxT"></h2>
   <div id="nxBody"></div>
   <div class="actions"><button class="btn" data-close data-t="close"></button></div>
 </div></div>
@@ -663,7 +659,6 @@
 <!-- ============ TAKEN → SWAP ============ -->
 <div class="overlay" id="ovRank"><div class="sheet tall">
   <h2 data-t="rkTitle"></h2>
-  <div class="hint" data-t="rkSub"></div>
   <div class="logfX"><input class="search" id="rkSearch" type="search" data-tp="rkSearch" autocomplete="off"></div>
   <div class="hint" id="rkCount"></div>
   <div id="rkList"></div>
@@ -683,7 +678,6 @@
 <div class="overlay" id="ovAch"><div class="sheet achdet"><h2 data-t="achDetailTitle"></h2><div id="achDet"></div></div></div>
 <div class="overlay" id="ovOrm"><div class="sheet">
   <h2 data-t="ormAdd"></h2>
-  <div class="hint" data-t="ormSub"></div>
   <label for="ormEx" data-t="ormLift"></label>
   <select id="ormEx"></select>
   <label for="ormW" data-t="ormWeight"></label>
@@ -730,7 +724,7 @@
 </div></div>
 
 <div class="overlay" id="ovSwap"><div class="sheet tall swapsheet">
-  <div class="swhead"><h2 id="swTitle"></h2><span class="sub" id="swSub" data-t="swapSub"></span></div>
+  <div class="swhead"><h2 id="swTitle"></h2><span class="sub" id="swSub"></span></div>
   <div id="swList"></div>
   <div class="swsearch"><label class="pksbox"><span class="pksi" aria-hidden="true"></span><input id="swSearch" name="swq" type="search" data-tp="swSearchPh" data-ta="swSearchPh" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="pkclr hide" id="swClr" data-ta="pkClear"></button></label></div>
 </div></div>

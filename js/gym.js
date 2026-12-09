@@ -740,7 +740,7 @@ function drawSwap(){
   let alts;
   if(q){ const r = ExSearch.query(q, { list: pool, lang, sessions }); alts = r.items.map(i => i.x).filter(Boolean).slice(0, 40).map(a => ({ a, m: score(a) })); }   // any exercise, best name match first
   else alts = pool.map(a => ({ a, m: score(a) })).filter(z => z.m >= 40).sort((p, q2) => q2.m - p.m || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
-  $('swSub').textContent = t(q ? 'swSearchSub' : 'swapSub');
+  $('swSub').textContent = q ? t('swSearchSub') : '';   // item 19: no line under Swap's title unless searching
   $('swList').innerHTML = alts.length ? `<div class="pkgrid">${alts.map(({ a, m }, i) => swTile(a, m, i, !q && i < 2)).join('')}</div>` : `<div class="pkempty"><b>${esc(t('pkNoMatch'))}</b>${esc(t('pkNoMatchSub'))}</div>`;
 }
 
