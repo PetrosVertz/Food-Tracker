@@ -23,6 +23,11 @@
 // session (Schoenfeld et al. 2017; Pelland et al. 2024 dose-response), and strength mostly kept over 2–3 weeks off with a quick return
 // (McMaster et al. 2013; Ogasawara et al. 2013). Thresholds below are deliberately conservative and relative to the athlete's own data.
 
+// owner 8 Dec 2026 (items 5-6): Recalibrate after an odd jump → profile.exCalib[exId] = 'YYYY-MM-DD'; sessions of that exercise before that day
+// stop counting in its stats (history, set memory, bests, progression, rank). The workouts themselves are never changed. Damaged values: ignored.
+function exCalibOk(exId, ses){ const p = typeof profile !== 'undefined' && profile, m = p && p.exCalib && typeof p.exCalib === 'object' && !Array.isArray(p.exCalib) ? p.exCalib : null;
+  const cut = m && typeof m[exId] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m[exId]) ? m[exId] : null; if(!cut || !ses) return true;
+  return String(ses.date || String(ses.start || '').slice(0, 10)) >= cut; }
 const GymIntel = (() => {
   const DAY = 864e5, NAME = 'gymCoach';
   const ago = iso => (Date.now() - new Date(iso).getTime()) / DAY;
@@ -40,7 +45,7 @@ const GymIntel = (() => {
   function hist(exId, skipId){
     const out = [];
     (typeof sessions !== 'undefined' ? sessions : []).forEach(s => { if(!s || !s.start || s.id === skipId || !Array.isArray(s.exercises)) return;
-      const pos = s.exercises.findIndex(x => x && x.exId === exId); if(pos < 0) return;
+      const pos = s.exercises.findIndex(x => x && x.exId === exId); if(pos < 0 || !exCalibOk(exId, s)) return;
       const sets = s.exercises.filter(x => x && x.exId === exId).flatMap(x => x.sets || [])
         .filter(z => z && z.done && isMainSet(z) && z.w !== '' && z.w != null && +z.r > 0 && isFinite(+z.w))
         .map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
@@ -583,6 +588,18 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
   function prefMark(sig){ const m = load(); m.pref = (Array.isArray(m.pref) ? m.pref : []).filter(x => x && x.sig !== sig).concat([{ sig: String(sig).slice(0, 40), at: Date.now() }]).slice(-10); save(); }
   function forget(){ M = EMPTY(); Object.keys(FOCUS).forEach(k => delete FOCUS[k]); if(typeof Store !== 'undefined') Store.save(NAME, null); }
 
-  return { hist, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  // owner 8 Dec 2026 (items 5-7): an odd jump in one finished workout — this session's best estimated 1RM against the middle of the last three
+  // sessions of the same exercise (2+ needed, inside 8 weeks): 30%+ up or 30%+ down (a drop after a 3-week break is expected, never flagged).
+  // A likely typo here or in the past; the Gym Coach asks once (check-in 'odd'). Weight-only (bodyweight reps and holds are not judged).
+  function odd(ses){ const out = []; if(!ses || !Array.isArray(ses.exercises)) return out; const day = String(ses.date || String(ses.start || '').slice(0, 10)), seen = new Set();
+    ses.exercises.forEach(x => { if(!x || seen.has(x.exId) || x.attempt || (typeof isCardio === 'function' && isCardio(x.exId)) || bw(x.exId) || (typeof isHold === 'function' && isHold(x.exId))) return; seen.add(x.exId);
+      const now = (x.sets || []).filter(z => z && z.done && isMainSet(z) && +z.w > 0 && +z.r > 0 && +z.r <= 15).map(z => ({ w: +z.w, r: +z.r, e: e1rm(+z.w, +z.r, x.exId) }));
+      if(!now.length) return; const top = now.reduce((a, b) => b.e > a.e ? b : a);
+      const prev = hist(x.exId, ses.id).filter(h => String(h.date) < day && ago(h.date) <= 56).slice(-3); if(prev.length < 2) return;
+      const es = prev.map(h => h.e1).sort((a, b) => a - b), ref = es[Math.floor(es.length / 2)], L = prev[prev.length - 1]; if(!(ref > 0)) return;
+      const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
+      if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
+    return out; }
+  return { odd, hist, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();

@@ -641,6 +641,27 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(legacy.vis.incline_bench === 8, 'rank season: without re-rank the old behaviour is unchanged (floor shows at once)');
 }
 
+// owner 8 Dec 2026 (items 5-6): profile.exCalib ({ exId: 'YYYY-MM-DD' }: the user chose Recalibrate after an odd jump; sessions of that exercise
+// before the day stop counting in its stats, the workouts themselves are never changed) rides in the profile: in backups, an old backup without
+// it imports and keeps yours; exCalibOk() (js/gym-intel.js) reads it and ignores damaged values
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', exCalib: { ez_preacher: '2026-12-08' } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.exCalib.ez_preacher === '2026-12-08', 'recalibrate: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: pf }, { foods: [], profile: { sex: 'm' } }).next.profile.exCalib.ez_preacher === '2026-12-08', 'recalibrate: an old backup without it imports and keeps yours');
+  const src = fs.readFileSync(path.join(root, 'js/gym-intel.js'), 'utf8');
+  const ok = cal => { const cx = { profile: { sex: 'm', exCalib: cal }, console, Date, Math, JSON, Object, Array, String, Number, Set, Map, isFinite };
+    vm.createContext(cx); try { vm.runInContext(src + ';this.F = exCalibOk;', cx); } catch (e) {} return cx.F; };
+  const F = ok({ ez_preacher: '2026-12-08', bench: 'nope', squat: 5 });
+  check(typeof F === 'function' && F('ez_preacher', { date: '2026-12-01' }) === false && F('ez_preacher', { date: '2026-12-08' }) === true && F('bench', { date: '2020-01-01' }) === true && F('squat', { date: '2020-01-01' }) === true,
+    'recalibrate: older sessions of that exercise stop counting; damaged values are ignored');
+  const G = ok('damaged'); check(typeof G === 'function' && G('bench', { date: '2020-01-01' }) === true, 'recalibrate: a damaged record changes nothing');
+}
+
 setTimeout(() => {
 console.log(fails ? `\n${fails} store problem(s), ${passes} ok.` : `\nAll ${passes} store checks passed.`);
 process.exit(fails ? 1 : 0);

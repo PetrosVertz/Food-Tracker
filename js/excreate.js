@@ -30,7 +30,7 @@ function cxBack(){ if(!CX) return false; if(CX.mode !== 'single'){ cxExitMulti()
 
 // ---------- the page ----------
 function cxMapSvg(){
-  return anatomySVG({ mode: 'select', labels: false, muscleOf: (h, hs) => { const m = cxMuscleOfShape(hs && hs[0] || h); return CX_MUSCLES.includes(m) ? m : null; }, colorOf: exmCol, idp: 'cx', max: 290 });
+  return raSelectSVG({ sex: profile.sex, muscleOf: h => { const m = cxMuscleOfShape(h); return CX_MUSCLES.includes(m) ? m : null; }, colorOf: exmCol, idPrefix: 'cx', maxWidth: 330 });   // owner 8 Dec 2026: the new (RECOVERY+) figure
 }
 function cxBody(){
   return `<section class="cxsec"><div class="cxsh"><strong>${esc(t('cxName'))}</strong><span>${esc(t('cxRequired'))}</span></div>

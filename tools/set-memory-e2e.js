@@ -4,7 +4,7 @@
 // Checks: sets 1–3 get their own kg / reps (60×10, 70×8, 80×5), set 4 comes from an older workout (Q8), a new 5th set copies the set before it;
 // RIR 0 stays 0 and a missing RIR stays missing; a new set beyond last time starts empty except the kg of the set above; remembered drop stages come back as grey draft rows; half reps / negatives per set; the F mark comes back as a draft; a drop stage gets its own
 // remembered kg; drafts are never saved as done, never change past workouts; ticking keeps the draft extras that are on screen, a hidden
-// extra adds nothing, a cleared draft stays cleared; reload keeps everything; the next workout remembers the newest completed values.
+// extra adds nothing, a cleared draft stays cleared; reload keeps everything; the next workout remembers the best completed values (the newest after a 3-week break).
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
 let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
@@ -105,8 +105,11 @@ const TPL = { id: 't1', name: 'Push', type: 'push', exercises: [{ exId: 'bench',
   // "set 3"; set 4 is not in it, so set 4 falls back to the older workout's set 4 (75×6, RIR 1, half reps 3)
   await page.evaluate(() => { document.querySelectorAll('.ov.open').forEach(o => o.classList.remove('open')); });
   await page.evaluate(t => startSession(t), TPL); await page.waitForTimeout(600); R = await rows();
-  ok(R[0].w === '60' && JSON.stringify(R[0].rir) === '[]' && R[0].hr.v === '1' && R[1].w === '70' && JSON.stringify(R[1].rir) === '["0"]' && R[2].w === '75' && JSON.stringify(R[2].rir) === '[]' && R[2].hr.v === '3' && R[3].w === '75' && JSON.stringify(R[3].rir) === '["1"]',
-    `next workout remembers the newest completed value of each set: ${R.map(z => z.w + '×' + z.r + (z.rir && z.rir.length ? ' RIR ' + z.rir : '')).join(', ')}`);
+  // owner 8 Dec 2026: while training regularly each set remembers its BEST (highest estimated strength; ties: newest): set 3 is the 80×5 from
+  // 3 days ago (above today's 75×6), and a failure set keeps its failure drop after it; set 4 still comes from the older workout (75×6, RIR 1)
+  const L4 = R[R.length - 1];
+  ok(R[0].w === '60' && R[1].w === '70' && JSON.stringify(R[1].rir) === '["0"]' && R[2].w === '80' && R[2].r === '5' && L4.w === '75' && JSON.stringify(L4.rir) === '["1"]',
+    `next workout remembers the best completed value of each set: ${R.map(z => z.w + '×' + z.r + (z.rir && z.rir.length ? ' RIR ' + z.rir : '')).join(', ')}`);
 
   // slots: Left / Right rows and drop stages keep their own place
   const sl = await page.evaluate(() => setSlots([{ type: 'W' }, { type: 'N', side: 'L' }, { type: 'N', side: 'R' }, { type: 'D', drop: true, side: 'L' }, { type: 'D', drop: true, side: 'R' }, { type: 'N', side: 'L' }, { type: 'N', side: 'R' }]));

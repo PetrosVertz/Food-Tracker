@@ -29,7 +29,7 @@ function exIcon(x, size){
 
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
-  return sessions.filter(s => s.id !== excludeId).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
+  return sessions.filter(s => s.id !== excludeId && exCalibOk(exId, s)).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
@@ -123,8 +123,8 @@ function cardioRow(x, s, j){
 function newSet(type){ return { id: uid(), type: type || 'N', w: '', r: '', done: false }; }
 
 // ---------- Refinements #7 / #9: each set remembers its own last completed values (kg, reps, RIR, negatives, half reps, failure mark) ----------
-// A row's slot = warm-up / main set / drop stage, its number among those, and its side (L / R). The memory of a slot is that slot in the most
-// recent finished workout where it was completed, even an older one. Read only from saved workouts (never written back) and shown as grey draft
+// A row's slot = warm-up / main set / drop stage, its number among those, and its side (L / R). The memory of a slot: see setMemory (best while
+// training regularly, most recent after a break). Read only from saved workouts (never written back) and shown as grey draft
 // hints: nothing counts until the set is ticked, and an untouched hint is never saved. No memory for a slot: the set before it in this exercise
 // (as typed, or its own hint); the first set with no memory keeps the old hints (Gym Coach's suggestion). RIR 0 stays 0, a missing RIR stays missing.
 // Typed numbers only carry over with the same meaning (a typed total of two bells is not a per-hand weight). On the set while it is a draft:
@@ -136,18 +136,35 @@ function setSlots(sets){ let w = 0, m = 0, dc = {}; return sets.map(s => { const
   if(s.type === 'W'){ if(sd !== 'R') w++; return `W${w}${sd}`; }
   if(sd !== 'R') m++; dc = {}; return `M${m}${sd}`; }); }
 const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l === 'total'; return ta === tb && (!ta || (a.n || 1) === (b.n || 1)); };
+// owner 8 Dec 2026 (item 1): while you train an exercise regularly each slot remembers your BEST set (highest estimated strength since your last
+// long break); after MEM_BREAK_D days or more without it (strength and feel fade from about three weeks: detraining studies) each slot comes from
+// your MOST RECENT session instead, so old PRs are not asked of every set. Gym Coach's comeback weight still applies on top (setDrafts).
+const MEM_BREAK_D = 21, memDay = ses => Date.parse(String(ses.start || ses.date || '').slice(0, 10)) || 0;
+const memScore = s => { const w = +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };
 function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
-  sessions.filter(s => s.id !== exclId).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || ''))).forEach(ses => (ses.exercises || []).forEach(z => {
-    if(z.exId !== x.exId || z.attempt || !memCvOk(z.cv, x.cv)) return; const sets = z.sets || [], sl = setSlots(sets);
-    sets.forEach((s, j) => { if(!s || !s.done || s.skip || out[sl[j]] || s.w == null || s.r == null || s.w === '' || s.r === '') return;
-      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(k => { if(sxHas(s, k)) o[k] = +s[k]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id }); out[sl[j]] = o; }); }));
+  const list = sessions.filter(s => s.id !== exclId && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
+    .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
+  if(!list.length) return out;
+  const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
+  // the run of sessions since the last long gap (newest first)
+  let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
+  const best = {};
+  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets);
+    sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
+      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
+      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      out[k] = o; best[k] = memScore(s); }); }));
   return out; }
+// the reps hint from a suggestion: a range ('12-20') is never shown as its top (owner 8 Dec 2026: cable laterals always said 20) — after a weight
+// increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
+function sugReps(sug){ const r = String(sug.r); if(!/-/.test(r)) return r; const [lo, hi] = r.split('-').map(Number), last = sug.last && sug.last.top ? +sug.last.top.r : 0;
+  return String(sug.act === 'increase' || sug.act === 'lighten' || !last ? lo : Math.max(lo, Math.min(hi, last))); }
 // the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
 function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId);
   let prev = null;
   return x.sets.map((s, j) => { const m = mem[sl[j]];
     // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
-    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: String(sug.r).split('-').pop() } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
+    let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: sugReps(sug) } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
     if(m && sug && sug.cb && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
     if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
     const xd = {}; if(s.type !== 'W' && m) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
@@ -538,7 +555,8 @@ const wheelLbl = (x, k) => k === 'uni' ? t(x.uni ? 'whOnS' : 'whOffS') : k === '
   : k === 'att' ? (x.att ? attName(x.att) : t('whAtt')) : k === 'lb' ? t('whLb') : t('whSet');
 const wheelName = (x, k) => k === 'uni' ? t('whUniN') : k === 'form' ? t('formPill') : k === 'swap' ? t('swapPill') : k === 'mach' ? t('lpMach')
   : k === 'att' ? (x.att ? attName(x.att) : t('lpAttach')) : k === 'lb' ? t('lpAtt') : t('exSettings');
-const wheelHint = (x, k) => k === 'uni' || k === 'lb' ? t(wheelOn(x, k) ? 'whTurnOff' : 'whTurnOn') : k === 'att' && x.att ? t('whChange') : t('whOpen');
+// item 17 (owner, 8 Dec 2026): the middle shows only the slice's title, with Toggle (an on / off slice) or Open under it
+const wheelHint = (x, k) => t(k === 'uni' || k === 'lb' ? 'whToggle' : 'whOpenS');
 // one-to-one with the owner's approved mock-up (D2 Wheel Live): each slice = a shaded base, a coloured "on" layer (L | R in the theme colour, LB Attempt gold)
 // and a lit layer that glows in when the finger is on it (theme colour; Attachment violet; LB Attempt gold). Colours: css/workout.css (.exwheel --ew-*).
 // Smoothness: every slice is its own layer (an <svg> per layer inside a <div> per slice), so growing / dimming / glowing is moved by the phone's
@@ -553,19 +571,18 @@ function wheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (
       : `<g class="wic" transform="translate(${(lx - 13).toFixed(1)},${(ly - 22).toFixed(1)}) scale(1.08)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[WHEEL_IC[k][0]]}</g>`;
     const tx = `<text class="wt" x="${lx.toFixed(1)}" y="${(ly + 20).toFixed(1)}" text-anchor="middle">${k === 'uni' && can ? esc(t(x.uni ? 'whOnS' : 'whOffS')) : lbl}</text>`;
     const layer = (cls, fill, sw) => `<svg class="wly ${cls}" viewBox="0 0 360 360" aria-hidden="true"><path class="wp" d="${d}" fill="url(#${fill})" stroke-width="${sw}"/><path class="wh" d="${hl}"/>${ic}${tx}</svg>`;
-    const onL = k === 'uni' ? layer('wo', 'ewOn', 5) : k === 'lb' ? layer('wo', 'ewGoldOn', 5) : '';
+    const onL = k === 'uni' || k === 'att' ? layer('wo', 'ewOn', 5) : k === 'lb' ? layer('wo', 'ewGoldOn', 5) : '';   // item 10: a chosen attachment shows in the theme colour, not grown
     return `<div class="wsl k-${k}${on ? ' on' : ''}${can ? '' : ' na'}" data-wk="${k}" role="menuitem" tabindex="-1" aria-disabled="${!can}" aria-label="${esc(wheelName(x, k))}" style="--wi:${i};--mx:${Math.cos(m).toFixed(3)};--my:${Math.sin(m).toFixed(3)}">${layer('wb', 'ewSl', 5)}${onL}${layer('wa', k === 'att' ? 'ewAtt' : k === 'lb' ? 'ewGold' : 'ewAct', 2)}</div>`; }).join('');
   return `${WHEEL_DEFS}<div class="wdisc"></div>${sl}
-    <div class="whub" aria-live="polite"><b id="whName">${esc(t('whPick'))}</b><small id="whHint">${esc(t('whCancel'))}</small></div>`; }
+    <div class="whub" aria-live="polite"><b id="whName">${esc(t('whPick'))}</b><small id="whHint"></small></div>`; }
 function wheelEl(){ let w = $('exWheel'); if(w) return w;
   w = document.createElement('div'); w.id = 'exWheel'; w.className = 'exwheel'; w.hidden = true;
-  w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div><p class="ewhint"></p>'; document.body.appendChild(w); return w; }
+  w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div>'; document.body.appendChild(w); return w; }
 // opens over the card, centred on the screen's width, a little below the button; it grows out of the button (transform-origin = the button)
 function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || !btn) return; const w = wheelEl(), box = w.querySelector('.ewbox');
-  clearTimeout(w._tm); box.innerHTML = wheelHtml(x); w.querySelector('.ewhint').textContent = t('whHint');
+  clearTimeout(w._tm); box.innerHTML = wheelHtml(x);
   const b = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, sz = Math.min(340, vw - 24, vh - 120), left = (vw - sz) / 2, top = Math.max(12, Math.min(b.bottom + 6, vh - sz - 60));
   Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
-  w.querySelector('.ewhint').style.top = (top + sz + 10) + 'px';
   WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
   w.hidden = false; w.classList.remove('open', 'opening'); void w.offsetWidth; w.classList.add('open', 'opening'); btn.classList.add('on');
   w._op = setTimeout(() => w.classList.remove('opening'), 560); Phone.haptic(); }
@@ -579,7 +596,7 @@ function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWhe
   const g = k && w.querySelector(`.wsl[data-wk="${k}"]`); if(g && g.classList.contains('na')) k = null;
   WHEEL.hot = k; if(k) WHEEL.went = true; w.classList.toggle('hasHot', !!k);
   w.querySelectorAll('.wsl').forEach(e => e.classList.toggle('hot', e.dataset.wk === k));
-  $('whName').textContent = !k ? t('whPick') : k === 'uni' ? wheelName(x, k) + ' ' + t(x.uni ? 'whOnS' : 'whOffS') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : t('whCancel'); if(k) Phone.haptic(); }
+  $('whName').textContent = !k ? t('whPick') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : ''; if(k) Phone.haptic(); }
 function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = active.exercises[xi];
   if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
   wheelClose(); if(!x || !k) return;
@@ -688,7 +705,11 @@ const wantUni = id => { const v = uniPrefGet(id), ex = exById(id); if(v === unde
 // from when it was made (x.jt, new work = on); a workout already running from before this update has no snapshot and keeps the old default (off)
 function uniExplicit(id){ const o = gxOwn(id); if(o && o.uniBoth != null) return !!o.uniBoth; const v = gx().uniBoth; return v === undefined || v === null ? undefined : !!v; }
 const jointOn = x => !!x.uni && (uniExplicit(x.exId) !== undefined ? uniExplicit(x.exId) : x.jt === true);
-function makeUni(x, on){ Lat.makeUni(x, on, uid); if(on && x.jt === undefined) x.jt = true; }
+// owner 8 Dec 2026 (item 11): switching L | R after finished sets keeps a running rest timer UNDER the set it belongs to (with both sides: under the R row)
+function makeUni(x, on){ const xi = typeof active !== 'undefined' && active ? active.exercises.indexOf(x) : -1, rs = typeof REST !== 'undefined' && REST && REST.xi === xi && xi >= 0 ? x.sets[REST.si] : null;
+  const ids = rs ? [rs.id, rs.side ? (x.sets[Lat.mate(x, REST.si)] || {}).id : null].filter(Boolean) : null;
+  Lat.makeUni(x, on, uid); if(on && x.jt === undefined) x.jt = true;
+  if(ids){ const j = x.sets.findIndex(z => ids.includes(z.id)); if(j >= 0){ const m = x.sets[j].side ? Lat.mate(x, j) : -1; REST.si = Math.max(j, m); } } }
 // the load convention of a new exercise card (old cards have none and keep the meaning they always had)
 function cvInit(x){ if(!isCardio(x.exId)){ const c = Lat.defaultCv(x.exId, exById(x.exId)); if(c) x.cv = c; else delete x.cv; } else delete x.cv; return x; }
 
@@ -719,7 +740,7 @@ function drawSwap(){
   let alts;
   if(q){ const r = ExSearch.query(q, { list: pool, lang, sessions }); alts = r.items.map(i => i.x).filter(Boolean).slice(0, 40).map(a => ({ a, m: score(a) })); }   // any exercise, best name match first
   else alts = pool.map(a => ({ a, m: score(a) })).filter(z => z.m >= 40).sort((p, q2) => q2.m - p.m || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
-  $('swSub').textContent = t(q ? 'swSearchSub' : 'swapSub');
+  $('swSub').textContent = q ? t('swSearchSub') : '';   // item 19: no line under Swap's title unless searching
   $('swList').innerHTML = alts.length ? `<div class="pkgrid">${alts.map(({ a, m }, i) => swTile(a, m, i, !q && i < 2)).join('')}</div>` : `<div class="pkempty"><b>${esc(t('pkNoMatch'))}</b>${esc(t('pkNoMatchSub'))}</div>`;
 }
 
@@ -1197,7 +1218,7 @@ function tierList(exId, noLive){ const out = [];
     s.exercises.forEach(x => { if(x.exId !== exId) return; x.sets.forEach(st => { if(!st.done || !isMainSet(st) || st.w === '' || st.r === '' || +st.r < 1) return;
       vol += loadOf(exId, st.w) * (+st.r); if(+st.r <= 12) e1s.push(e1rm(+st.w, +st.r, exId)); }); });
     if(e1s.length || vol > 0) out.push({ ago: Math.max(0, -daysUntil(s.date)), e1s, vol }); };
-  sessions.forEach(add); if(active && !noLive) add(active); return out; }
+  sessions.forEach(s => { if(exCalibOk(exId, s)) add(s); }); if(active && !noLive) add(active); return out; }
 const ROMAN = ['III', 'II', 'I'];   // level 3 … 1 inside a tier; n % 3 = 0 → III
 const tierName = n => n >= 15 ? t('tier_titan') : `${t('tier_' + TIERS[Math.floor(n / 3)])} ${ROMAN[n % 3]}`;   // Titan has no III / II / I
 // 0.7.10.2: rank plates (img/rank, 15 ranks × large/small). n = 0…14 (Bronze III … Diamond I). An <img>, not inline SVG, so each file's
@@ -2204,7 +2225,11 @@ const GC_BUILD = 'Workouts: only when they ask for one (or for an improved one).
 // ONE conversation for every Gym Coach window (Create a Workout, Start a Workout, the live workout): they differ only in their opening message and chips.
 // Whatever is asked is answered in whichever window it is asked: a workout to build, a plan, technique, progress, recovery, food for training; a workout that
 // is running right now only adds its live data (and lets the answer propose one change to it); a photo is read as gym equipment.
-const GC_PHOTO = 'They sent a photo, most likely of a gym machine they are not sure about. Name it only from what you can see; if you are not sure which machine it is, say so plainly. Do not invent settings or details that are not visible, and do not judge technique from a still photo of equipment. If the photo is not gym equipment, say so briefly in "reply" and set "machine" to null.';
+const GC_PHOTO = 'They sent a photo, often of a gym machine they are not sure about. Name it only from what you can see; if you are not sure which machine it is, say so plainly. Do not invent settings or details that are not visible, and do not judge technique from a still photo of equipment. If the photo is not gym equipment or weights, say so briefly in "reply" and set "machine" to null.';
+// items 12/16 (owner, 8 Dec 2026): mid-workout photos of a loaded bar, an EZ bar, plates, dumbbells or a weight stack; and every machine scale
+// that shows both kg and lb is read in kg only (the app counts in kg)
+const GC_UNITS = 'Units: the athlete counts everything in kg. Many machines, stacks and plates show both kg and lb (or only lb): read the kg numbers when they are there, else convert lb to kg (1 lb = 0.4536 kg) and round to the nearest 0.5 kg. Say weights in kg only, never in lb.';
+const GC_PHOTO_LIVE = 'Mid-workout they may photograph the weight they are using: a loaded barbell or EZ bar, plates, dumbbells, a kettlebell or a pin in a weight stack. Then read the total: count every plate on each side from its printed number and colour (do not assume both sides match if you can see they do not), add the bar (Olympic barbell 20 kg, women\'s 15 kg, EZ bar usually 7-10 kg, a fixed bar its printed number; say which you assumed), plus collars only if marked. Say the total in "reply" with a one-line breakdown. If the numbers cannot be read, say which part is unclear instead of guessing. When it clearly belongs to an exercise in this workout and differs from the planned weight for its sets still to do, propose it as a "weight" change.';
 const GC_LIVE = 'Within-session fatigue is normal (a few reps fewer each set at the same weight); do not treat it as a recovery problem. Respect their planned order unless there is a good reason.';
 function gcPrompt(ch, img, text){
   const live = !!active, said = text || (ch.history().filter(h => h.who === 'me').pop() || {}).text || '';
@@ -2213,13 +2238,13 @@ function gcPrompt(ch, img, text){
 ${live ? 'The athlete is mid-workout (data below); any training question is fine.' : 'Any training question is fine.'} Answer their last message in ${gcLang()}.
 ${gcReply()}
 ${GC_BUILD}
-${img ? GC_PHOTO : live ? GC_LIVE : ''}
+${img ? GC_PHOTO + ' ' + GC_UNITS + (live ? ' ' + GC_PHOTO_LIVE : '') : live ? GC_LIVE : ''}
 ${gymStyleRule()} The athlete can correct their training style in the chat: if they say they train differently, set "style" to "low", "mid" or "high", else null.${AI.dietRules()}${AI.knows('gym')}
 ${P ? P.text : (live ? gcActive() : '')}
 ${img ? `Exercise list (use these exact English names): ${gcNames()}.` : 'Name exercises by their usual English names (for a workout, the exerciseList tool gives the exact names of the exercises they can do).'}
 Conversation so far (latest last):
 ${ch.transcript()}
-${img ? 'The athlete also sent the attached photo.\n' : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : live ? ', ' + GC_CHANGE : ''}${img ? '' : ', ' + GC_MATCH}, "style": null | "low" | "mid" | "high"}`;
+${img ? `The athlete also sent the attached photo${Array.isArray(img) && img.length > 1 ? 's (' + img.length + ', read them together)' : ''}.\n` : ''}Return ONLY JSON: {"reply": string, ${GC_WORKOUT}${img ? ', ' + GC_MACHINE : ''}${live ? ', ' + GC_CHANGE : ''}${img ? '' : ', ' + GC_MATCH}, "style": null | "low" | "mid" | "high"}`;
 }
 // the AI's workout → a workout in the app's shape (exercises it named that we don't have are left out)
 function gcWorkout(w){
@@ -2540,7 +2565,7 @@ function gcMachineCard(m){
 // grey = keep steady (first-time estimate). General hints keep the accent dot. Opening the chat shows the tip once. Switch: Exercise Settings › Gym Coach Tips.
 // tip colour kinds as before (owner H6.4, H22): 'progress' / 'recover' / 'plain'; the kind comes from Gym Coach's progression (suggestFor) and RECOVERY+ (exSore)
 function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.done)) return null;
-  const sug = suggestFor(x.exId, x.reps), sr = exSore(x.exId), rr = sug && String(sug.r).split('-').pop();
+  const sug = suggestFor(x.exId, x.reps), sr = exSore(x.exId), rr = sug && sugReps(sug);
   if(sr) return { text: t('tipSore', { m: ML(sr.head) }), kind: 'recover' };
   if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
   if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };
