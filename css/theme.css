@@ -752,7 +752,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .ccdone{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-done)}
 .ccundo{margin-left:auto;min-height:36px;padding:0 6px;border:0;background:none;color:var(--t-accent-ink,var(--t-accent));font-family:inherit;font-size:var(--fs-label);font-weight:var(--w-bold);cursor:pointer}
 .cbar{flex:0 0 auto;padding:8px 12px 12px}
-.cprev{display:flex;flex-wrap:wrap;gap:10px;padding:var(--s2) 6px 10px} .cprev.hide{display:none} .cbar.cam .cprev{padding-left:44px}
+.cprev{display:flex;flex-wrap:wrap;gap:10px;padding:var(--s2) 6px 10px} .cprev.hide{display:none} #coachForm.hasimg .cchips{display:none} .cbar.cam .cprev{padding-left:44px}
 .cpimg{position:relative;display:inline-block} .cpimg img{display:block;width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid var(--t-line)}
 .cpadd{width:56px;height:56px;padding:0;border:1.5px dashed var(--t-line);border-radius:12px;background:none;color:var(--t-muted);display:grid;place-items:center;cursor:pointer}
 .cpimg button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--t-text);color:var(--t-bg);display:grid;place-items:center;cursor:pointer}
@@ -766,6 +766,17 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .csend:disabled{color:var(--t-muted);cursor:default}
 .ccam{position:absolute;left:0;bottom:-5px;z-index:1;width:64px;height:64px;padding:0;border:1px solid var(--t-line);border-radius:50%;background:color-mix(in srgb,var(--t-accent) 22%,var(--t-card));color:var(--t-text);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)} .ccam.hide{display:none}
 .ccam:active{transform:scale(.94)}
+.ccam.two{grid-auto-flow:column;gap:1px;place-content:center} .ccam.two svg{display:block}
+.cslash{display:block;width:1.5px;height:22px;margin:0 3px;border-radius:1px;background:currentColor;opacity:.55;transform:rotate(20deg)}
+/* the two circles that pop out of the camera / scan button (Food Coach) */
+.cpick{position:absolute;left:4px;bottom:0;width:56px;height:56px;z-index:3;pointer-events:none}
+.cpk{position:absolute;inset:0;width:56px;height:56px;padding:0;border:1px solid var(--t-line);border-radius:50%;background:var(--t-card);color:var(--t-text);display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.32);opacity:0;transform:translate3d(0,0,0) scale(.4);transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .18s,background-color .12s}
+.cpk b{position:absolute;top:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:var(--fs-label);font-weight:var(--w-bold);color:var(--t-text);opacity:0;transition:opacity .12s}
+.cpick.open .cpk{opacity:1;pointer-events:auto}
+.cpick.open [data-cpk="cam"]{transform:translate3d(-2px,-92px,0) scale(1)} .cpick.open [data-cpk="scan"]{transform:translate3d(70px,-70px,0) scale(1);transition-delay:.03s}
+.cpk.hov{background:var(--fb-fill);color:var(--fb-ink);border-color:transparent} .cpk.hov b,.cpk:focus-visible b{opacity:1}
+@media (prefers-reduced-motion:reduce){.cpk{transition:opacity .12s}}
 /* the chat's robot bubble (sits above the AI-job bubble); a dot when an answer came in while it was shrunk */
 .aibub.coachbub,html.pwa .aibub.coachbub{top:calc(env(safe-area-inset-top) + 140px);bottom:auto;transition:opacity .18s}   /* its first resting spot, near the top right; drag it anywhere (the chat opens from the top right either way) */
 html:root .aibub.coachbub .rcore{background:color-mix(in srgb,var(--t-card2) 72%,var(--t-bg))}   /* owner 2026-12-08: a coach's bubble is the colour of its chat window (.sheet in this file) */

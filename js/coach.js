@@ -248,7 +248,9 @@ Return ONLY JSON: {"reply": string}`, img);
     return `${wd}, ${d.getDate()} ${mo}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; }
   function head(){ const c = CH[cur], day = c.view || liveDay(c), tb = $('coachT'); tb.textContent = dayLabel(day); tb.setAttribute('aria-label', t('coachDateA', { d: dayLabel(day) }));
     const f = cfg(cur), ph = val(f.placeholder) || t('coachPh'); $('coachIn').placeholder = ph; $('coachIn').setAttribute('aria-label', ph);
-    $('coachCam').classList.toggle('hide', !f.camera); $('coachForm').classList.toggle('cam', !!f.camera);
+    $('coachCam').classList.toggle('hide', !f.camera); $('coachForm').classList.toggle('cam', !!f.camera); pickClose();
+    $('coachCam').innerHTML = f.scan ? `${svgIcon('camera', 20, 2)}<i class="cslash" aria-hidden="true"></i>${svgIcon('scan', 20, 2)}` : svgIcon('camera', 28, 2);
+    $('coachCam').classList.toggle('two', !!f.scan); $('coachCam').setAttribute('aria-label', t(f.scan ? 'coachPickA' : 'coachPhoto'));
     // an old day: read-only, the box is replaced by Back to Today
     $('coachForm').classList.toggle('hide', !!c.view); $('coachOld').classList.toggle('hide', !c.view); chips();
     // the Gym Coach chats opened from a header robot fill the screen; his face sits in the top right corner of the title row
@@ -272,9 +274,31 @@ Return ONLY JSON: {"reply": string}`, img);
   function preview(){ const c = cur && CH[cur], p = $('coachPrev'), im = c && c.imgs || [];
     p.innerHTML = im.map((d, i) => `<span class="cpimg"><img src="data:image/jpeg;base64,${d}" alt=""><button type="button" data-cpx="${i}" aria-label="${esc(t('remove'))}">${svgIcon('x', 12, 2.6)}</button></span>`).join('')
       + (im.length && im.length < PHOTOS ? `<button type="button" class="cpadd" data-cpadd aria-label="${esc(t('coachAddPhoto'))}">${svgIcon('plus', 20, 2.2)}</button>` : '');
-    p.classList.toggle('hide', !im.length);
+    p.classList.toggle('hide', !im.length); $('coachForm').classList.toggle('hasimg', !!im.length);   // owner: photos waiting → no quick question pills
     const ph = im.length ? t('coachPhCmt') : val(cur && cfg(cur).placeholder) || t('coachPh'); $('coachIn').placeholder = ph; grow(); }
   const imgsOf = m => [].concat(m && m.img || []);
+  // owner, 8 Dec 2026: a coach with a scanner too (Food Coach) has one camera / scan button. Pressing it pops two circles out of it;
+  // slide the finger onto one and let go (or tap one): Photo for the AI, or Scan a barcode. The shared drag helper follows the finger;
+  // where the circles are is read once when they open, never while the finger moves.
+  function pickPhoto(){ $('coachFile').value = ''; $('coachFile').click(); }
+  function pickRun(k){ pickClose(); if(!cur) return; Phone.haptic();
+    if(k === 'cam') pickPhoto(); else if(k === 'scan'){ const f = cfg(cur).scan; minimize(); if(typeof f === 'function') setTimeout(f, 60); } }
+  let pickR = null; const PICK_AT = { cam: [-2, -92], scan: [70, -70] };   // px from the button, the same as in theme.css (.cpick.open)
+  function pickOpen(){ const p = $('coachPick'); if(p.classList.contains('open')) return; p.querySelector('[data-cpk="cam"]').innerHTML = svgIcon('camera', 24, 2) + `<b>${esc(t('coachPkPhoto'))}</b>`;
+    p.querySelector('[data-cpk="scan"]').innerHTML = svgIcon('scan', 24, 2) + `<b>${esc(t('coachPkScan'))}</b>`;
+    p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
+    const o = p.getBoundingClientRect();   // where they land (they are still flying out now): the box + their offsets
+    pickR = [...p.querySelectorAll('.cpk')].map(b => { const [dx, dy] = PICK_AT[b.dataset.cpk]; return { k: b.dataset.cpk, b, r: { left: o.left + dx, right: o.left + dx + o.width, top: o.top + dy, bottom: o.top + dy + o.height } }; }); }
+  function pickClose(){ const p = $('coachPick'); if(!p) return; p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = -1; b.classList.remove('hov'); }); pickR = null; }
+  const pickAt = (x, y) => (pickR || []).find(o => x >= o.r.left - 14 && x <= o.r.right + 14 && y >= o.r.top - 14 && y <= o.r.bottom + 14) || null;
+  function pickWire(){ const cam = $('coachCam'), p = $('coachPick'); let hov = null;
+    cam.addEventListener('pointerdown', e => { if(cam.classList.contains('two') && (e.pointerType !== 'mouse' || e.button === 0)) pickOpen(); });
+    cam.addEventListener('click', () => { if(!cam.classList.contains('two')){ pickPhoto(); return; } if(!p.classList.contains('open')) pickOpen(); });   // a tap: the circles stay open to tap
+    dragger(cam, { slop: 4, claim: () => cam.classList.contains('two'),
+      move: s => { const o = pickAt(s.x, s.y), k = o && o.k; if(k === hov) return; hov = k; (pickR || []).forEach(z => z.b.classList.toggle('hov', z.k === k)); if(k) Phone.haptic(); },
+      end: (s, ok) => { const k = hov; hov = null; if(ok && k) pickRun(k); else pickClose(); } });
+    p.addEventListener('click', e => { const b = e.target.closest('[data-cpk]'); if(b) pickRun(b.dataset.cpk); });
+    document.addEventListener('pointerdown', e => { if(p.classList.contains('open') && !e.target.closest('#coachPick, #coachCam')) pickClose(); }, true); }
 
   // again: { text, img } to send once more (Retry), instead of what is in the box
   async function send(again){
@@ -646,8 +670,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachIn').addEventListener('input', grow);
     $('coachList').addEventListener('scroll', e => { const l = e.target, c = cur && CH[cur]; if(!c || !$('ovCoach').classList.contains('open')) return; c.sy = l.scrollTop; c.end = l.scrollHeight - l.scrollTop - l.clientHeight < 80; }, { passive: true });   // remembered for the next open
     soreWire();
-    $('coachCam').innerHTML = svgIcon('camera', 28, 2);
-    $('coachCam').addEventListener('click', () => { $('coachFile').value = ''; $('coachFile').click(); });
+    pickWire();
     $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return; const c = CH[cur];
       try{ const d = await shrink(f, 1600, .85); c.imgs = (c.imgs || []).concat(d).slice(-PHOTOS); preview(); $('coachIn').focus({ preventScroll: true }); }catch(x){ toast(t('coachFail', { e: x.message })); } });
     $('coachPrev').addEventListener('click', e => { if(!cur) return; const c = CH[cur];
