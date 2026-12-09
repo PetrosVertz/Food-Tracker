@@ -123,7 +123,7 @@ function planKeep(r){
   const rem = tg ? { k: tg.k - tot.kcal, p: tg.p - tot.p, c: tg.c - tot.c, f: tg.f - tot.f } : null;
   if(r.pick === true){ if(rem) r.meals.forEach(m => planFit({ meals: [m] }, rem)); return r; }
   if(rem) planFit(r, rem);   // 0.6.5: never over what's left
-  plans[curDay] = r; Store.save('plans', plans); renderPlan(); return r;
+  plans[curDay] = r; Store.save('plans', plans); renderToday(); return r;   // the grey "would land here" part of the bars follows the cards
 }
 // Add: the given foods of a suggestion go into Eaten (with Undo); returns the undo, or null when nothing could be added.
 // all = the whole suggestion (Food Coach's card): foods that can't be matched are still marked as handled, as before.
@@ -189,8 +189,8 @@ function planRollover(){
 // swipe one suggested food away (Undo in the toast)
 function planDropItem(i, j){ const p = plans[curDay], m = p && p.meals[i], it = m && (m.items || [])[j]; if(!it) return; it.logged = 'dropped';
   const done = () => (m.items || []).every(x => x.logged || !(Number(x.grams) > 0)); if(done()) m.logged = m.items.every(x => x.logged === 'dropped' || !(Number(x.grams) > 0)) ? 'dropped' : true;
-  Store.save('plans', plans); renderPlan(); planChatSync();
-  toast(t('planDropped'), t('undo'), () => { it.logged = false; m.logged = false; Store.save('plans', plans); renderPlan(); planChatSync(); }); }
+  Store.save('plans', plans); renderToday(); planChatSync();   // owner 9 Dec 2026: a removed suggestion leaves the grey part of the bars at once
+  toast(t('planDropped'), t('undo'), () => { it.logged = false; m.logged = false; Store.save('plans', plans); renderToday(); planChatSync(); }); }
 // the chat's suggestion cards follow what happened on Today (and the other way round)
 function planChatSync(){
   PLANCH.forEach(x => { const on = !!x.m.logged;

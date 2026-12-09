@@ -87,6 +87,14 @@ const shots = (() => { const i = process.argv.indexOf('--shots'); return i > -1 
     ok(Math.abs(s.tot.p - (eggs.p + add.p)) < 0.05, `${w}: its protein is now eaten once (${s.tot.p} = ${eggs.p} + ${add.p})`);
     ok(Math.abs(s.pend.p - (p0 - add.p)) < 0.05, `${w}: and left the grey part (no double counting: ${s.pend.p.toFixed(1)})`);
     { const n = await p.evaluate(() => (dayLog[curDay] || []).length); ok(n === 2, `${w}: exactly one new diary entry (${n})`); }
+    // owner 9 Dec 2026: removing a suggestion takes its grey part off the bars at once (it stayed until something else redrew the page); Undo brings it back
+    { const gp = () => p.evaluate(() => parseFloat(document.querySelector('#dTotals .mrow.hero.p .hbar .hproj')?.style.width || '0'));
+      const g0 = await gp(), u = await p.evaluate(() => { const b = document.querySelector('#planShow [data-plog]'), i = +b.dataset.plog, j = +b.dataset.pj, it = plans[curDay].meals[i].items[j];
+        const x = macrosFor(planItemInfo(it, false).per, Number(it.grams)); let undo = null; const tw = window.toast; window.toast = (m, l, fn) => { undo = fn; }; planDropItem(i, j); window.toast = tw; window.__undo = undo; return x.p; });
+      await sleep(200); const g1 = await gp();
+      ok(u > 0 && g1 < g0 - 0.5, `${w}: removing a suggestion shrinks the grey protein part at once (${g0.toFixed(1)}% → ${g1.toFixed(1)}%)`);
+      await p.evaluate(() => window.__undo()); await sleep(200); const g2 = await gp();
+      ok(Math.abs(g2 - g0) < 0.2, `${w}: Undo puts the grey part back (${g2.toFixed(1)}%)`); }
     // that Add was the first real log today, and today is later than A and B: their waiting cards are gone
     const pl = await p.evaluate(() => plans);
     ok(!pl[D.A] || !(pl[D.A].meals || []).some(m => (m.items || []).some(it => it.logged !== true)), `${w}: day A's waiting cards were deleted by today's first log`);
