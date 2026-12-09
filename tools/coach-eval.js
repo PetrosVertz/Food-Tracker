@@ -179,15 +179,18 @@ const Q = [
     const KEYV = PROVIDER === 'claude' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY', key = process.env[KEYV]; if (!key) { console.log(`FAIL  real mode needs ${KEYV}`); fails++; }
     else {
       const out = [], usage = { in: 0, out: 0 };
-      for (const [coach, text] of Q) {
+      const ONLY = ARG('--only') ? new RegExp(ARG('--only'), 'i') : null;   // --only <words>: re-ask just the questions that match (cheaper)
+      // max_tokens as the app sends it (js/platform/ai-provider.js claudeBody: 1500 + CLAUDE_THINK_ROOM 3000; thinking counts toward it)
+      for (const [coach, text] of Q.filter(([, q]) => !ONLY || ONLY.test(q))) {
         const B = boot([]); B.Supervisor.begin(coach, text);
         const p = `You are the ${coach === 'gym' ? 'Gym Coach' : 'Food Coach'} in a food and gym tracker. Answer the user's message in ${/[α-ω]/i.test(text) ? 'Greek' : 'English'}, at most 60 words.${B.Supervisor.context(coach === 'gym' ? 'gym' : 'food')}\nUser: """${text}"""\nReturn ONLY JSON: {"reply": string}` + B.Supervisor.protocol(coach, 0);
         const t0 = Date.now(); let j = null, e = null;
         const json = txt => JSON.parse(String(txt).replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
         try { if (PROVIDER === 'claude') {
             const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-              body: JSON.stringify({ model: MODEL, max_tokens: 1024, messages: [{ role: 'user', content: p }] }), signal: AbortSignal.timeout(60000) });
-            const d = await res.json(); if (!res.ok) throw new Error((d.error && d.error.message) || res.status); j = json((d.content || []).filter(x => x.type === 'text').map(x => x.text).join(''));
+              body: JSON.stringify({ model: MODEL, max_tokens: 1500 + 3000, messages: [{ role: 'user', content: p }] }), signal: AbortSignal.timeout(60000) });
+            const d = await res.json(); if (!res.ok) throw new Error((d.error && d.error.message) || res.status); const raw = (d.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
+            try { j = json(raw); } catch (x) { throw new Error(x.message + ` [stop: ${d.stop_reason}; answer starts: ${JSON.stringify(raw.slice(0, 160))}]`); }
             usage.in += (d.usage && d.usage.input_tokens) || 0; usage.out += (d.usage && d.usage.output_tokens) || 0;
           } else {
             const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: p }] }], generationConfig: { responseMimeType: 'application/json' } }), signal: AbortSignal.timeout(60000) });
@@ -199,7 +202,7 @@ const Q = [
         out.push({ coach, text, ms: Date.now() - t0, score, max: 7, json: j, err: e }); console.log(`      ${score}/7 ${coach} "${text}"${e ? ' — ' + e : ''}`);
       }
       const dir = path.join(root, 'docs/coaches-v2/eval'); fs.mkdirSync(dir, { recursive: true });
-      const total = out.reduce((s, x) => s + x.score, 0), file = path.join(dir, `report-${TODAY}.json`);
+      const total = out.reduce((s, x) => s + x.score, 0), file = path.join(dir, `report-${TODAY}${ONLY ? "-only" : ""}.json`);
       fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), provider: PROVIDER, model: MODEL, total, max: out.length * 7, usage, items: out }, null, 1));
       console.log(`ok    real mode (${PROVIDER} ${MODEL}): ${total}/${out.length * 7}${usage.in ? ` · ${usage.in} input + ${usage.out} output tokens` : ''} — report saved to ${path.relative(root, file)}`); passes++;
     }

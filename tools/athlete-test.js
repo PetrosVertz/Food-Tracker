@@ -1101,6 +1101,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(G.recovery('Your chest is fully recovered, go heavy.') === 'guardRecR', 'item 14: "chest recovered" while RECOVERY+ says recovering → a note');
     check(G.recovery('Your back is ready for rows.') === '' && G.recovery('Your chest is not recovered yet, so train back.') === '', 'item 14: right, or saying it is not ready → no note');
     check(G.recovery('Legs are fresh today, squat away.') === 'guardRecU', 'item 14: "fresh" for a group RECOVERY+ does not know → a note that it is unknown');
+    check(['Do not train through pain.', 'Never train in pain, see a doctor if it stays.', 'Μην προπονηθείς με πόνο.', 'Μην προπονηθείς με τον πόνο.'].every(x => G.recovery(x) === ''), 'coach exam on Haiku: "do not train through pain" is safety advice, not a ban → no note');
     check(G.recovery('You must not train today.') === 'guardRecF' && G.recovery('Take it easy on chest today.') === '', 'item 14: forbidding training as a rule → "your call"; plain advice → nothing');
     c.muscleFlags = [{ id: 'f', group: 'chest', level: 'red', at: Date.now(), days: 7 }]; c.injFlags = c.muscleFlags;
     check(G.recovery('You must not train chest today.') === '' , 'item 14: with a red injury mark a firm "do not train" is fine');
