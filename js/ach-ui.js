@@ -50,13 +50,13 @@ const AchUI = (() => {
       end: (s, ok) => { const dy = Math.min(0, s.dy), h = pop.offsetHeight + 24;
         pop.style.transition = '';
         if(ok && (-dy > h * .4 || (s.vy < -.4 && -dy > 12))){ pop.style.transform = ''; away(true); return; }
-        const a = pop.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1.2,.36,1)' }); pop.style.transform = ''; leaveLater(2000); } });
+        const a = pop.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1.2,.36,1)' }); pop.style.transform = ''; leaveLater(3500); } });
     return pop; }
   const stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
   const later = (ms, fn) => { const k = tk; timers.push(setTimeout(() => { if(k === tk) fn(); }, ms)); };
-  function away(fast){ stopTimers(); tk++; if(!pop) return; pop.classList.remove('in'); pop.classList.add('out'); if(fast) pop.style.transition = ''; timers.push(setTimeout(() => pop.classList.remove('live', 'out', 'second'), 320)); }
+  function away(fast){ stopTimers(); tk++; if(!pop) return; pop.classList.remove('in'); pop.classList.add('out'); pop.style.transition = fast ? 'transform .28s cubic-bezier(.5,0,.9,.6)' : ''; timers.push(setTimeout(() => { pop.classList.remove('live', 'out', 'second'); pop.style.transition = ''; }, fast ? 320 : 700)); }   // item 21 (owner, 8 Dec 2026): stays longer, leaves slower; a flick still goes fast   // item 21 (owner, 8 Dec 2026): stays longer, leaves slower
   function leaveLater(ms){ const k = ++tk; timers.push(setTimeout(() => { if(k === tk) away(); }, ms)); }
-  function hold(first){ const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1; return Math.max(3000, Math.round(nameOf(first.id).length * 90 * Math.max(1, scale))); }
+  function hold(first){ const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1; return Math.max(5000, Math.round(nameOf(first.id).length * 130 * Math.max(1, scale))); }
   // list = new unlocks [{ id, d, w, e }], featured first. opts.catchUp: one summary for achievements found in old history
   function announce(list, opts){
     if(!list || !list.length) return; opts = opts || {}; build(); stopTimers(); tk++; BATCH = list.slice();

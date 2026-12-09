@@ -565,7 +565,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   // Let go close to it: the bubble springs into the pill's face and fades as the pill fades back in, exactly as before it was pressed.
   // The chat itself is kept: tapping the pill again carries on where you left off. Let go anywhere else: the bubble stays where it was dropped.
   // Layout is read once when the drag starts; while moving only transform / opacity / a class change.
-  const REACH = 140, SNAP = 40;   // px from the ghost's edge: it shows / you can let go there
+  const REACH = 140, SNAP = 40;   // px from the ghost's edge: it shows / you can let go there (and anywhere in the drop rectangle, g.z)
   let gh = null;
   function ghostAt(id){ const p = $('cp-' + id), f = $('fab'), pl = PILLS.find(x => x[0] === id);
     return p && f && pl && !f.classList.contains('hide') && [].concat(pl[1]).includes(f.dataset.action) && f.getClientRects().length ? { p, f } : null; }
@@ -575,7 +575,10 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   // the ghost's spot: where pillPlace() will put the pill (the main button and the pill sit centred together), measured from the current layout and safe area
   function ghostGeo(g){ const f = g.f, el = g.g, cs = getComputedStyle(f), L = parseFloat(cs.left) || 0, R = parseFloat(cs.right) || 0, W = document.documentElement.clientWidth, pw = el.offsetWidth, ph = el.offsetHeight, fr = rest(f);
     const right = (L + W - (R + pw + 10)) / 2 + f.offsetWidth / 2, x = right + 10, y = fr.top + (fr.h - ph) / 2;
-    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = cs.zIndex; g.r = { x, y, w: pw, h: ph }; g.fdx = right - (fr.left + fr.w); }
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = cs.zIndex; g.r = { x, y, w: pw, h: ph }; g.fdx = right - (fr.left + fr.w);
+    // item 21 (owner, 8 Dec 2026): the drop area is the whole rectangle from the pill next to it (the main button, where it rests or slid aside)
+    // to the ghost's right edge, and from the top of that row down to the bottom of the screen (the pills and the nav bar): let go anywhere in it
+    g.z = { x0: Math.min(fr.left, fr.left + g.fdx, x) - 8, x1: x + pw + 8, y0: Math.min(fr.top, y) - 8, y1: window.innerHeight + 40 }; }
   function ghostStart(id){ ghostDrop(); const at = ghostAt(id); if(!at) return; const { p, f } = at;
     const g = document.createElement('div'); g.className = 'coachpill cghost'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = p.innerHTML; g.querySelector('.cpl').textContent = title(id);
     document.body.appendChild(g);
@@ -583,7 +586,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     // Patch 05 (#3): with the bar collapsed the pill's slot is empty and hidden, so its outline shows from the first moment of the drag (a thin outline above the bar)
     if(gh.sunk){ g.classList.add('sunk', 'on'); gh.on = true; } }
   function ghostMove(cx, cy){ if(!gh) return; const r = gh.r;   // cx / cy: the bubble's centre
-    const d = Math.hypot(Math.max(r.x - cx, 0, cx - r.x - r.w), Math.max(r.y - cy, 0, cy - r.y - r.h)), on = d < REACH, hot = d < SNAP;
+    const z = gh.z, inZ = z && cx >= z.x0 && cx <= z.x1 && cy >= z.y0 && cy <= z.y1, d = Math.hypot(Math.max(r.x - cx, 0, cx - r.x - r.w), Math.max(r.y - cy, 0, cy - r.y - r.h)), on = d < REACH || inZ, hot = d < SNAP || inZ;
     if(on !== gh.on && !gh.sunk){ gh.on = on; gh.g.classList.toggle('on', on); gh.f.style.transform = on ? `translate3d(${gh.fdx.toFixed(1)}px,0,0)` : ''; }
     if(hot !== gh.hot){ gh.hot = hot; gh.g.classList.toggle('hot', hot); if(hot) Phone.haptic(); } }
   function ghostDrop(){ if(!gh) return; const g = gh; gh = null; g.f.style.transform = ''; g.g.classList.remove('on', 'hot'); setTimeout(() => g.g.remove(), 250); }
