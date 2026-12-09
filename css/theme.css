@@ -2159,3 +2159,78 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .apform .apfill{margin:2px 2px 0}
 .apro{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:12px 14px;margin-top:8px;border-radius:18px;background:var(--t-card,var(--t-sel))}
 .apro span{color:var(--t-muted);font-size:var(--fs-label)} .apro b{color:var(--t-text);font-weight:var(--w-med);text-align:right} .apro small{grid-column:1/-1;color:var(--t-muted);font-size:var(--fs-label)}
+/* Premium coach charts (owner, 9 Dec 2026, js/athlete/charts.js): the card title is a small capital label, the number that matters is big,
+   chips under it, then the picture. Colours: theme variables only (Light mode too). Tones: t-acc accent, t-p / t-c / t-f macros,
+   t-pos / t-rec / t-warn fresh · recovering · fatigued (also good · so-so · bad), t-x5 a fifth series, t-mute the rest. */
+.chartcard{gap:12px;padding:16px 16px var(--s4);border-radius:22px}
+.chartcard .cchead b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t-muted);font-weight:var(--w-bold)}
+.chartcard .ccsay{margin:0;font-size:var(--fs-body);line-height:1.4;font-weight:var(--w-bold);color:var(--t-text)}
+.cchd{display:flex;flex-direction:column;gap:6px}
+.ccbig{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px} .ccbig b{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em;color:var(--t-text);font-variant-numeric:tabular-nums} .ccbig span{color:var(--t-muted);font-size:var(--fs-body)}
+.ccchips{display:flex;flex-wrap:wrap;gap:6px}
+.ccchip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:var(--w-bold);white-space:nowrap;color:var(--t-muted);background:var(--t-sel);font-variant-numeric:tabular-nums}
+.ccchip.acc{color:var(--t-accent-ink,var(--t-accent));background:color-mix(in srgb,var(--t-accent) 15%,transparent)}
+.ccchip.pos{color:var(--kw-pos);background:color-mix(in srgb,var(--kw-pos) 14%,transparent)} .ccchip.warn{color:var(--kw-warn);background:color-mix(in srgb,var(--kw-warn) 14%,transparent)}
+.chartcard i.t-acc,.chartcard .ccbar.b-acc>i{background:var(--t-accent)} .chartcard i.t-p,.chartcard .ccbar.b-p>i{background:var(--t-p)} .chartcard i.t-c,.chartcard .ccbar.b-c>i{background:var(--t-c)} .chartcard i.t-f,.chartcard .ccbar.b-f>i{background:var(--t-f)}
+.chartcard i.t-pos,.chartcard .ccbar.b-pos>i{background:var(--kw-pos)} .chartcard i.t-rec{background:var(--kw-rec)} .chartcard i.t-warn{background:var(--kw-warn)} .chartcard i.t-x5{background:var(--kw-sci)} .chartcard i.t-mute{background:var(--t-muted)}
+.chartcard i.t-trk{background:var(--t-sel)} .chartcard i.t-band{background:color-mix(in srgb,var(--kw-pos) 35%,transparent)}
+.chartcard .arc{fill:none;stroke-width:14;stroke-linecap:round} .chartcard .arc.t-acc{stroke:var(--t-accent)} .chartcard .arc.t-p{stroke:var(--t-p)} .chartcard .arc.t-c{stroke:var(--t-c)} .chartcard .arc.t-f{stroke:var(--t-f)} .chartcard .arc.t-pos{stroke:var(--kw-pos)}
+.chartcard .trk{fill:var(--t-sel)} .chartcard circle.trk{fill:none;stroke:var(--t-sel);stroke-width:14}
+.ccv{display:block;width:100%;height:auto;overflow:visible} .ccv text{font-size:11px;fill:var(--t-muted);font-family:inherit;font-variant-numeric:tabular-nums}
+.ccv .bar{fill:var(--t-accent);opacity:.72} .ccv .bar.on{opacity:1} .ccv .vt{font-size:12px;font-weight:600} .ccv .vt.on{fill:var(--t-text)} .ccv .xl.on{fill:var(--t-accent-ink,var(--t-accent));font-weight:600}
+.ccv .gl{stroke:var(--t-line);stroke-width:1} .ccv .ln{fill:none;stroke:var(--t-accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round} .ccv .dot{fill:var(--t-accent)} .ccv .halo{fill:var(--t-accent);opacity:.18} .ccv .ring{fill:var(--t-card2);stroke:var(--t-accent);stroke-width:2}
+.ccv .g0{stop-color:var(--t-accent);stop-opacity:.26} .ccv .g1{stop-color:var(--t-accent);stop-opacity:0}
+.ccv .ln.s1{stroke:var(--t-p)} .ccv .dot.s1{fill:var(--t-p)} .ccv .nm{font-size:12px;font-weight:600;fill:var(--t-accent-ink,var(--t-accent))} .ccv .nm.s1{fill:var(--t-p)}
+.chartcard .ccleg.row{justify-content:flex-start;gap:var(--s4);color:var(--t-muted)} .chartcard .ccleg.row i{border-radius:3px}
+.chartcard .ccgoal{gap:14px} .chartcard .ccgoal li{display:flex;flex-direction:column;gap:6px}
+.ccpr{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3)} .ccpr span{display:inline-flex;align-items:center;gap:8px;font-weight:var(--w-med);color:var(--t-text)} .ccpr span i{width:8px;height:8px;border-radius:99px;flex:none}
+.ccpr b{font-weight:var(--w-med);font-variant-numeric:tabular-nums;color:var(--t-text)} .ccpr b small{color:var(--t-muted);font-weight:400}
+.chartcard .ccbar{height:10px;background:var(--t-sel)} .chartcard .ccbar.thin{height:5px} .ccnote{color:var(--t-muted);font-size:12px}
+.ccrings{display:flex;gap:var(--s2)} .ccring{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center} .ccring circle{fill:none;stroke-width:8} .ccring .arc{stroke-width:8}
+.ccring text{font-size:15px;font-weight:700;fill:var(--t-text)} .ccring b{font-size:13px;font-weight:var(--w-bold);color:var(--t-text)} .ccring small{font-size:12px;color:var(--t-muted)}
+.chartcard .ccpie{gap:var(--s4)} .chartcard .ccpie>svg{flex:0 0 128px;width:128px;height:128px} .chartcard .ccpie .ccgoal{flex:1;min-width:0;gap:10px} .chartcard .ccpie .pmid{font-size:22px}
+.ccsplit{display:flex;gap:3px;height:12px;border-radius:99px;overflow:hidden} .ccsplit i{display:block;min-width:4px}
+.ccrank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:var(--fs-label)}
+.ccrank li{display:grid;grid-template-columns:10px minmax(0,1fr) auto 38px;gap:8px;align-items:center} .ccrank i{width:10px;height:10px;border-radius:3px}
+.ccrank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t-text)} .ccrank b{font-weight:var(--w-med);font-variant-numeric:tabular-nums} .ccrank small{color:var(--t-muted);text-align:right}
+.cchb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:var(--fs-label)}
+.cchb li{display:grid;grid-template-columns:84px minmax(0,1fr) 28px;gap:8px;align-items:center} .cchb li>span{text-align:right;color:var(--t-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .cchb li>b{font-weight:var(--w-med);font-variant-numeric:tabular-nums}
+.cctr{position:relative;display:block;height:12px;border-radius:99px;background:var(--t-sel)} .cctr>i:last-child{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--t-accent)}
+.cctr>.ccband{position:absolute;top:-3px;bottom:-3px;border-radius:5px;background:color-mix(in srgb,var(--kw-pos) 16%,transparent);border:1px dashed color-mix(in srgb,var(--kw-pos) 60%,transparent)}
+.cchb li.ccax .cctr{background:none;height:12px} .cchb li.ccax small{position:absolute;transform:translateX(-50%);font-size:10px;color:var(--t-muted)} .cchb li.ccax small:first-child{transform:none}
+.cctiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)} .cctiles>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border-radius:14px;background:var(--t-sel)}
+.cctiles small{font-size:12px;font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent))} .cctiles .s1 small{color:var(--t-p)} .cctiles b{font-size:20px;font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
+.chartcard .cctab{font-size:var(--fs-label)} .chartcard .cctab th,.chartcard .cctab td{padding:9px 4px} .chartcard .cctab tbody th{padding-right:8px} .chartcard .cctab td{color:var(--t-muted)} .chartcard .cctab td.on,.chartcard .cctab tr.on td{color:var(--t-text);font-weight:var(--w-bold)}
+.chartcard .cctab thead th{font-size:11px} .ccsame{color:var(--t-muted);font-size:12px}
+.chartcard .statgrid>div{align-items:flex-start;padding:10px 12px} .chartcard .statgrid b{font-variant-numeric:tabular-nums}
+.ccrows li{padding:9px 0;border-top:1px solid var(--t-line);align-items:center} .ccrows b{display:inline-flex;align-items:center;gap:8px;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med)}
+.ccdots{display:inline-flex;gap:4px} .ccdots i{width:8px;height:8px;border-radius:99px;background:var(--t-accent)}
+.ccrecg{display:flex;flex-direction:column;gap:12px} .ccrecg p{margin:0 0 8px;font-size:12px;font-weight:var(--w-bold)}
+.ccpills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px} .ccpills li{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--t-sel);font-size:var(--fs-label);color:var(--t-text)} .ccpills i{width:7px;height:7px;border-radius:99px}
+.chartcard .cch.pos{color:var(--kw-pos)} .ccic{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;line-height:1.45}
+.ccic li{display:flex;gap:10px} .ccic svg{flex:none;margin-top:2px} .ccic.pos svg{color:var(--kw-pos)} .ccic.warn svg{color:var(--kw-warn)}
+.chartcard .ccsteps{list-style:none;padding:0;gap:0} .chartcard .ccsteps li{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:14px}
+.chartcard .ccsteps li:last-child{padding-bottom:0} .chartcard .ccsteps li:not(:last-child)::before{content:'';position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--t-sel)}
+.chartcard .ccsteps b{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on);font-size:13px;font-weight:700} .chartcard .ccsteps span{padding-top:4px}
+/* Premium answers (owner, 9 Dec 2026): the first line (the takeaway) in bold (body stays 16px, Coach chat spec), amounts in the accent colour, round bullets */
+.cmsg.bot .ctext>p:first-child:not(:only-child){font-weight:var(--w-bold)} .cmsg.bot .ctext>p:first-child:not(:only-child) .ckw{font-weight:inherit}
+.cmsg.bot .ctext b.cnum{font-weight:var(--w-bold);color:var(--t-accent-ink,var(--t-accent));font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmsg.bot .ctext>p+p,.cmsg.bot .ctext>p+ul,.cmsg.bot .ctext>p+ol{margin-top:.75em}
+.cmsg.bot .ctext ul{list-style:none;padding-left:0} .cmsg.bot .ctext ul>li{position:relative;padding-left:1.1em} .cmsg.bot .ctext ul>li::before{content:'';position:absolute;left:.15em;top:.62em;width:6px;height:6px;border-radius:99px;background:var(--t-accent)}
+/* More coach charts (owner, 9 Dec 2026): a day calendar, a ready-by list, an injury timeline and a goal line */
+.ccv .tg{stroke:var(--kw-pos);stroke-width:1.5;stroke-dasharray:5 4}
+.cccal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 2px} .cccal>i{display:block;aspect-ratio:1;border-radius:6px}
+.cccal>i.on{outline:2px solid var(--t-text);outline-offset:1px}
+.ccfc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:var(--fs-label)}
+.ccfc li{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;align-items:center;gap:10px} .ccfc .cctr{height:8px} .ccfc .cctr>i:last-child{background:var(--kw-rec)}
+.ccfc b{font-weight:var(--w-med);white-space:nowrap}
+.cctl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--t-line);display:flex;flex-direction:column;gap:12px}
+.cctl li{position:relative;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-label)} .cctl li>i{position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%}
+.cctl small{color:var(--t-muted);font-size:12px}
+.chartcard .ccbar.b-warn>i{background:var(--kw-warn)} .chartcard .ccbar.b-rec>i{background:var(--kw-rec)}
+/* See a doctor card (owner, 9 Dec 2026): a clear safety card, never a diagnosis */
+.ccard.docard{border:1px solid color-mix(in srgb,var(--kw-warn) 55%,transparent);background:color-mix(in srgb,var(--kw-warn) 9%,var(--t-card2))}
+.ccard.docard.soon{border-color:color-mix(in srgb,var(--kw-rec) 55%,transparent);background:color-mix(in srgb,var(--kw-rec) 8%,var(--t-card2))}
+.ccard.docard .cchead b{color:var(--kw-warn);font-size:var(--fs-body)} .ccard.docard.soon .cchead b{color:var(--t-text)}
+.docb{display:flex;gap:12px;align-items:flex-start} .docb>svg{flex:none;color:var(--kw-warn);margin-top:2px} .docard.soon .docb>svg{color:var(--kw-rec)}
+.docb p{margin:0 0 6px;font-size:var(--fs-body);line-height:1.45} .docb .docwhy{color:var(--t-muted);font-size:var(--fs-label)} .docb .docnote{color:var(--t-muted);font-size:12px;margin:0}

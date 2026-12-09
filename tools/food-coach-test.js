@@ -295,5 +295,9 @@ const pct = n => Math.round(n / ext.items * 1000) / 10;
   vm.createContext(tc); vm.runInContext(read('js/wire/03-fridge-today.js').match(/^const toMin = [^\n]*$/m)[0] + '\n' + today.slice(today.indexOf('function usualTimeOf('), today.indexOf('\nfunction usuals(){')) + ';this.U = usualTimeOf; this.L = logTimeFor;', tc);
   tc.L('2026-12-07', 'oats') === '07:55' && tc.L('2026-12-08', 'oats') === '19:05' ? ok() : fail(`D6 usual time: ${tc.L('2026-12-07', 'oats')} / ${tc.L('2026-12-08', 'oats')}`);
   tc.L('2026-12-07', 'rice') === '13:00' && tc.L('2026-12-07', undefined) === '13:00' && tc.U('rice', null) === null ? ok() : fail('D6 usual time: one entry or no food → 13:00 as before'); }
+// ---- owner, 9 Dec 2026: a reply is never a food ("None of these are 93g of protein though" became "None There Are Though") ----
+{ const talk = ['None of there are 93g of protein though', 'none of these have 95g protein', 'but that is only 64g protein', 'κανένα δεν έχει 90g πρωτεΐνη'].map(m => F.parse(m).filter(p => !F.isTalk(p.name)).length);
+  talk.every(n => n === 0) ? ok() : fail('reply read as a food: ' + JSON.stringify(talk));
+  ['200g chicken', 'a bar with 20g protein', '2 eggs and toast'].every(m => F.parse(m).some(p => !F.isTalk(p.name))) ? ok() : fail('a real food read as a reply'); }
 console.log(`food coach: ${pass} ok, ${fails} failed · extraction ${pct(ext.names)} % names, ${pct(ext.qty)} % quantities over ${ext.items} foods in ${P.length} messages · built-in kcal error vs reference ${(errSum / errN * 100).toFixed(1)} % (n=${errN})`);
 process.exit(fails ? 1 : 0);

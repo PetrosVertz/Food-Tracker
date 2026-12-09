@@ -40,12 +40,33 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     localStorage.setItem('ft.gym.sessions', JSON.stringify(ses)); });
   await page.goto(`http://localhost:${port}/?r=1`); await sleep(500);
   const kinds = await page.evaluate(() => Object.fromEntries(['weight', 'kcal', 'protein', 'macros', 'recovery', 'sets', 'strength'].map(k => { const r = CoachCharts.render({ kind: k, days: 7, exercise: 'squat' }); return [k, r ? (/<svg/.test(r.html) ? 'svg' : 'text') : null]; })));
-  ok(kinds.weight === 'svg' && kinds.kcal === 'svg' && kinds.protein === 'svg' && kinds.macros === 'svg', `charts from the app's records: weight, kcal, protein, macros draw (${JSON.stringify(kinds)})`);
+  ok(kinds.weight === 'svg' && kinds.kcal === 'svg' && kinds.protein === 'svg' && kinds.macros === 'text', `charts from the app's records: weight, kcal, protein, macros draw (${JSON.stringify(kinds)})`);
+  // owner, 9 Dec 2026: the coach's one-line takeaway is the card's headline: plain words only (markup stripped), never on a chart with no data
+  { const sy = await page.evaluate(() => { const g = CoachCharts.render({ kind: 'protein', days: 7, say: 'You are <b>short</b> today: one [big] protein dinner fixes it.' }), d = document.createElement('div'); d.innerHTML = g.html;
+      const p = d.querySelector('.ccsay'); return { t: p && p.textContent, tags: p ? p.children.length : -1, none: CoachCharts.render({ kind: 'strength', exercise: 'squat', say: 'Nice work there' }) === null, plain: !/ccsay/.test(CoachCharts.render({ kind: 'protein', days: 7 }).html) }; });
+    ok(sy.t === 'You are short today: one big protein dinner fixes it.' && sy.tags === 0 && sy.none && sy.plain, `coach headline on a chart: plain words, no markup, no chart without data (${JSON.stringify(sy)})`); }
   ok(kinds.strength === null && await page.evaluate(() => CoachCharts.render({ kind: 'nonsense' }) === null), 'no data or an unknown kind → no chart (never invented)');
+  // owner, 9 Dec 2026: 13 more charts (food, recovery, strength, progress, injury), each drawn only from the app's own records
+  { const nk = await page.evaluate(() => { const N = ['fibre', 'proteinmeals', 'consistency', 'electrolytes', 'readiness', 'forecast', 'prs', 'volume', 'lifts', 'weightgoal', 'workouts', 'injuries', 'injuryhistory'];
+      const none = N.filter(k => CoachCharts.render({ kind: k }) !== null && !['consistency', 'volume', 'workouts', 'lifts', 'readiness', 'forecast', 'injuryhistory', 'proteinmeals', 'fibre'].includes(k));
+      const tk = todayKey(); dayLog[tk].push({ id: 'z1', time: '08:10', kind: 'meal', name: 'Oats', amt: 80, unit: 'g', kcal: 300, p: 12, c: 50, f: 6, fib: 8, na: 400, k: 900 });
+      dayLog[tk].push({ id: 'z2', time: '19:30', kind: 'meal', name: 'Fish', amt: 200, unit: 'g', kcal: 350, p: 40, c: 0, f: 12, fib: 2, na: 2100, k: 800 });
+      profile.goalWeight = { kg: 85, at: Date.now() }; sessions[2].prs = [{ kind: 'w', exId: 'bench', w: 85, r: 8 }];
+      injFlags.push({ group: 'chest', level: 'red', days: 14, at: Date.now() - 3 * 864e5, ses: 's2' }); const old = new Date(Date.now() - 20 * 864e5);
+      sessions.push({ id: 'old', date: old.toLocaleDateString('en-CA'), start: old.toISOString(), mins: 50, exercises: [{ exId: 'bench', sets: [{ type: 'N', w: '75', r: '8', done: true }] }] });
+      const out = {}; N.forEach(k => { const g = CoachCharts.render({ kind: k, days: 7 }); out[k] = g ? g.html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) : null; });
+      const cal = CoachCharts.render({ kind: 'consistency' }); out.cells = cal ? (cal.html.match(/<i class="t-/g) || []).length - 3 : 0;
+      const el = CoachCharts.render({ kind: 'electrolytes' }); out.over = el ? /b-warn/.test(el.html) : null; out.noHours = !/\bhours?\b|\d+\s*h\b/.test(String(out.forecast || ''));
+      dayLog[tk].splice(-2); delete profile.goalWeight; delete sessions[2].prs; injFlags.pop(); sessions.pop();
+      return { out, none }; });
+    const o = nk.out, drawn = Object.keys(o).filter(k => !['cells', 'over', 'noHours'].includes(k) && o[k]);
+    ok(nk.none.length === 0, `new charts with no data for them stay away (${JSON.stringify(nk.none)})`);
+    ok(drawn.length >= 11 && !o.readiness && /of 34 g today/.test(o.fibre) && /of 3 meals reached 32 g/.test(o.proteinmeals) && o.cells === 28 && o.over === true && /85 kg × 8/.test(o.prs || '')
+      && /Goal 85 kg/.test(o.weightgoal || '') && /Chest/.test(o.injuries || '') && /sets this week/.test(o.volume || '') && o.noHours, `13 more charts draw from the records (${drawn.length} drew: ${JSON.stringify(o).slice(0, 700)} … ${JSON.stringify({ cells: o.cells, over: o.over, noHours: o.noHours, wg: o.weightgoal, inj: o.injuries, ih: o.injuryhistory, wo: o.workouts })})`); }
   await page.evaluate(() => { Coach.open('chef'); const ta = $('coachIn'); ta.value = 'how is my protein this week?'; ta.dispatchEvent(new Event('input')); $('coachForm').requestSubmit(); });
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(200);
   const card = await page.evaluate(() => { const c = document.querySelector('#coachList .ccard.chartcard'); return c ? { title: c.querySelector('.cchead b').textContent, svg: !!c.querySelector('svg'), txt: c.textContent } : null; });
-  ok(sawProtocol && card && /Protein vs Target/.test(card.title) && card.svg && !/99999/.test(card.txt) && /160 g \/ 170/.test(card.txt), 'chat: the coach picked "protein"; the card is drawn from the diary and targets (the AI\'s own numbers are ignored)');
+  ok(sawProtocol && card && /Protein vs Target/.test(card.title) && card.svg && !/99999/.test(card.txt) && /120of 170 g today/.test(card.txt) && /160/.test(card.txt), 'chat: the coach picked "protein"; the card is drawn from the diary and targets (the AI\'s own numbers are ignored)');
   // Coaches 3.0 B1: yesterday's log (650 kcal of 2,400) looks half-logged → "Was that everything?" with Yes / No; the answer is kept in the profile
   { const ci = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].find(e => /Was that everything you ate/.test(e.textContent)); return c ? [...c.querySelectorAll('button')].map(b => b.textContent) : null; });
     ok(ci && ci.join('|') === 'No, I Missed Some|Yes, That Was All', `B1: the Food Coach asks whether yesterday's light log was everything (${JSON.stringify(ci)})`);
@@ -84,8 +105,8 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
       mp: r({ kind: 'macropie' }), mp7: r({ kind: 'macropie', days: 5 }), fp: r({ kind: 'foodpie' }), none: r({ kind: 'muscles', exercise: 'zzzz nothing' }) };
     const d = document.createElement('div'), n = (h, q) => { d.innerHTML = h; return d.querySelectorAll(q).length; };
     return { body: o.body && n(o.body.html, '.ccbt') === 1 && /Chest/.test(o.body.html) && n(o.body.html, '.ccbt svg') === 1 && o.body2 && n(o.body2.html, '.ccbt') === 4 && o.body0 && n(o.body0.html, '.ccbt') >= 1 && !/Calves/.test(o.body0.html), muscles: o.muscles && n(o.muscles.html, 'svg') > 0 && n(o.muscles.html, '[data-cxdemo]') === 1 && /Bench/.test(o.muscles.title),
-      form: o.form && n(o.form.html, '.ccul li') >= 2, att: o.att && n(o.att.html, '.attspin, .attvid') === 1 && /·/.test(o.att.title) && n(o.att.html, '.ccmh') >= 1 && n(o.att.html, '.ccmus li[style*="--mc"]') >= 1, attT: o.att && o.att.title,
-      mp: o.mp && n(o.mp.html, '.ccpie g circle') === 3 && /Protein/.test(o.mp.html) && /%/.test(o.mp.html), mp7: o.mp7 && /5 Days/.test(o.mp7.title), fp: o.fp && n(o.fp.html, '.ccpie g circle') >= 1 && /Chicken/.test(o.fp.html), none: o.none === null }; });
+      form: o.form && n(o.form.html, '.ccic li') >= 2, att: o.att && n(o.att.html, '.attspin, .attvid') === 1 && /·/.test(o.att.title) && n(o.att.html, '.ccmh') >= 1 && n(o.att.html, '.ccmus li[style*="--mc"]') >= 1, attT: o.att && o.att.title,
+      mp: o.mp && n(o.mp.html, '.ccpie .arc') === 3 && /Protein/.test(o.mp.html) && /%/.test(o.mp.html), mp7: o.mp7 && /5 Days/.test(o.mp7.title), fp: o.fp && n(o.fp.html, '.ccrank li') >= 1 && /Chicken/.test(o.fp.html), none: o.none === null }; });
   ok(pics.body && pics.muscles && pics.form && pics.att && pics.none, `pictures from the app: RECOVERY+ in pieces (just the chest; legs = 4 groups; none named = only the groups not fresh), muscles an exercise works (with Watch Form), form cues, the attachment tile (spinning model, Main / Also Works lists colour-coded) (${pics.attT}); unknown exercise → nothing`);
   ok(pics.mp && pics.mp7 && pics.fp, 'food pies: today\'s macro split (protein / carbs / fat with grams and %), the last days\' average, calories by food');
   mode = 'pics';
@@ -102,9 +123,9 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     const r = k => CoachCharts.render(k), d = document.createElement('div'), n = (h, q) => { d.innerHTML = h; return d.querySelectorAll(q).length; }, tx = h => { d.innerHTML = h; return d.textContent; };
     const cmp = r({ kind: 'compare', exercise: 'Bench Press', exercise2: 'Deadlift' }), wk = r({ kind: 'weeks' }), gl = r({ kind: 'goals' }), st = r({ kind: 'sets' }), hi = r({ kind: 'history', exercise: 'Deadlift' }),
       ex = r({ kind: 'exercises', list: 'Bench Press|Deadlift|Squat' }), sp = r({ kind: 'steps', title: 'Brace', steps: ['One', 'Two'] });
-    return { cmp: !!cmp && n(cmp.html, 'svg path') === 2 && /Bench/.test(cmp.html) && /Deadlift/.test(cmp.html) && (tx(cmp.html).match(/\+\d/g) || []).length === 2,
+    return { cmp: !!cmp && n(cmp.html, 'svg path.ln') === 2 && /Bench/.test(cmp.html) && /Deadlift/.test(cmp.html) && (tx(cmp.html).match(/\+\d/g) || []).length === 2,
       same: r({ kind: 'compare', exercise: 'Bench Press', exercise2: 'Bench Press' }) === null && r({ kind: 'compare', exercise: 'Bench Press', exercise2: 'Squat' }) === null,
-      wk: !!wk && n(wk.html, 'tbody tr') === 4 && /Workouts/.test(wk.html), gl: !!gl && n(gl.html, '[role="progressbar"]') === 3 && /\/ 2[48]00 kcal/.test(tx(gl.html)) && /\/ 2/.test(tx(gl.html)),
+      wk: !!wk && n(wk.html, 'tbody tr') === 4 && /Workouts/.test(wk.html), gl: !!gl && n(gl.html, '.ccring') === 3 && /\/ 2[48]00/.test(tx(gl.html)) && /\/ 2/.test(tx(gl.html)),
       st: !!st && n(st.html, '.ccband') > 0 && /10–20/.test(st.html), hi: !!hi && n(hi.html, 'tbody tr') === 3 && /130 kg × 5/.test(tx(hi.html)), hi0: r({ kind: 'history', exercise: 'Squat' }) === null,
       ex: !!ex && n(ex.html, '.gcmt') === 3 && n(ex.html, '[data-cxdemo]') === 3, ex1: r({ kind: 'exercises', list: 'Bench Press|zzzz nothing' }) === null,
       sp: !!sp && sp.title === 'Brace' && n(sp.html, 'ol li') === 2, sp1: r({ kind: 'steps', steps: ['Only one'] }) === null }; });

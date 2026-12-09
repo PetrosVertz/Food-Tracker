@@ -25,13 +25,16 @@ const port = srv.address().port;
     window.__ch = ch; return gymCoachSend(x, ch); }, txt); await sleep(100); };
   const tap = (k, label) => p.evaluate(([k2, l]) => { const c = __ch.cardsL.find(c2 => c2.sub === t(k2) || c2.title === t(k2)); const a = c && c.actions.find(a2 => a2.label === l); if(a) a.run(c); return !!a; }, [k, label]);
   // Athlete Profile part 7 (owner: injuries → a card with Apply, never silent): the mark waits for Apply on its card
-  const apply = () => p.evaluate(() => { const c = [...__ch.cardsL].reverse().find(c2 => c2.cls === 'actcard' && !c2.done); const a = c && c.actions.find(a2 => a2.label === t('actApply')); if(a) a.run(c, __ch); return !!a; });
+  // owner, 9 Dec 2026: the safety questions (see a doctor?) come before any mark; "No" to each keeps the usual flow
+  const RF = ['injRfBack', 'injRfChest', 'injRfNerve', 'injRfUse', 'injRfBody', 'injRfLong'];
+  const noFlags = () => p.evaluate(rf => { let n = 0, c; while((c = __ch.cardsL.find(c2 => rf.some(k => c2.sub === t(k)) && !c2.answered))){ c.actions.find(a2 => a2.label === t('injNo')).run(c); n++; } return n; }, RF);
+  const apply = () => noFlags().then(() => p.evaluate(() => { const c = [...__ch.cardsL].reverse().find(c2 => c2.cls === 'actcard' && !c2.done); const a = c && c.actions.find(a2 => a2.label === t('actApply')); if(a) a.run(c, __ch); return !!a; }));
   const flags = () => p.evaluate(() => JSON.parse(localStorage.getItem('ft.gym.flags') || '[]').map(f => `${f.group}${f.head ? '/' + f.head : ''}:${f.level}:${f.days}`).join(','));
   // 1. unclear: questions; Yes then No = red, 7 days
   await say('my hamstring hurts'); ok(await p.evaluate(() => __ch.cardsL.length === 1 && /sharp pain/.test(__ch.cardsL[0].sub)), 'unclear: the coach asks first (sudden, sharp, a pop?)');
   await tap('injQ1', 'Yes'); await tap('injQ2', 'No'); await sleep(100);
   ok(await p.evaluate(() => __ch.cardsL.some(c => c.sub === t('injQ4'))) && !(await flags()), 'only one sign: not red yet, the coach asks if it still hurts at rest (owner: red must be really sure)');
-  await tap('injQ4', 'No'); await sleep(100);
+  await tap('injQ4', 'No'); await noFlags(); await sleep(100);
   ok(!(await flags()) && await p.evaluate(() => { const c = __ch.cardsL[__ch.cardsL.length - 1]; return c.cls === 'actcard' && c.title === t('injMarkQ', { m: 'Hamstrings' }); }), 'the mark is offered as a card: nothing saved before Apply');
   ok(await apply() && await flags() === 'hamstrings:orange:2', 'one sign, fine at rest: orange (strain), about 2 days');
   await say('my hamstring hurts again'); await tap('injQ1', 'Yes'); await tap('injQ2', 'Yes'); await sleep(100); await apply();
@@ -42,7 +45,7 @@ const port = srv.address().port;
   await p.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft.gym.flags')).filter(f => f.group !== 'shoulders'); localStorage.setItem('ft.gym.flags', JSON.stringify(l)); injFlags = l; });
   ok(await p.evaluate(() => recHeadColors(RecoveryPlus.compute().tr).hamstrings === '#e5484d'), 'the RECOVERY+ map paints the hamstrings red');
   // 2. clear: two danger signs = red at once, 14 days
-  await say('I felt a pop in my chest and now it is swollen'); ok(await p.evaluate(() => __ch.cardsL.length === 1 && __ch.cardsL[0].cls === 'actcard'), 'clear (a pop + swelling): no questions, the mark card at once');
+  await say('I felt a pop in my chest and now it is swollen'); ok(await p.evaluate(() => __ch.cardsL.length === 1 && __ch.cardsL[0].sub === t('injRfChest')), 'clear (a pop + swelling): no injury questions, only the safety check (chest: heart warning signs first)');
   await apply(); ok(/chest:red:7/.test(await flags()), 'clear: red after Apply, 7 days');
   // 3. cramp = orange; normal soreness = nothing
   await say('my calf cramped up'); await apply(); ok(/calves:orange:2/.test(await flags()), 'a cramp: orange, about 2 days');
@@ -64,6 +67,25 @@ const port = srv.address().port;
   await p.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); startSession({ id: 't2', name: 'Legs', exercises: [{ exId: 'leg_ext', sets: 2, reps: '10', rest: 90 }, { exId: 'lat_pulldown', sets: 2, reps: '8', rest: 90 }] }); }); await sleep(800);
   v = await p.evaluate(() => [0, 1].map(i => { const w = document.querySelector(`#sesBody .exc[data-x="${i}"] .sorewarn.inj`); return w ? w.className.split(' ').pop() : '-'; }).join());
   ok(v === 'red,-', `next workout: Leg Extension carries the red warning, Lat Pulldown (no marked muscle) none (${v})`);
+  // 6. see a doctor (owner, 9 Dec 2026): red flags asked as yes / no; never a diagnosis
+  const doc = () => p.evaluate(() => { const c = __ch.cardsL.find(c2 => /docard/.test(c2.cls || '')); return c ? c.cls.replace('docard ', '') + ':' + c.title : null; });
+  await say('my hamstring hurts'); await tap('injQ1', 'Yes'); await tap('injQ2', 'Yes'); await sleep(50);
+  ok(await p.evaluate(() => /safety questions/.test(__ch.said.join(' ')) && __ch.cardsL.some(c => c.sub === t('injRfNerve')) && !__ch.cardsL.some(c => c.cls === 'actcard')), 'before any mark the coach asks the safety questions');
+  await tap('injRfNerve', 'No'); await tap('injRfUse', 'Yes'); await sleep(50);
+  ok(await doc() === 'today:See A Doctor Today' && await p.evaluate(() => __ch.cardsL.some(c => c.cls === 'actcard') && /not a diagnosis/.test(__ch.cardsL.find(c => /docard/.test(c.cls || '')).body)), 'can\'t use it → "See A Doctor Today" (not a diagnosis), the rest mark still offered');
+  await say('my back hurts'); await tap('injQ1', 'Yes'); await tap('injQ2', 'Yes'); await sleep(50);
+  ok(await p.evaluate(() => __ch.cardsL.find(c => c.sub && c.sub.startsWith('Any')).sub === t('injRfBack')), 'back pain: the first safety question is bladder / bowel / numbness between the legs');
+  await tap('injRfBack', 'Yes'); await sleep(50);
+  ok(await doc() === 'now:Get Urgent Help Now' && await p.evaluate(() => !__ch.cardsL.some(c => c.cls === 'actcard') && /112/.test(__ch.cardsL.find(c => /docard/.test(c.cls)).body)), 'back + bladder trouble → "Get Urgent Help Now" (112), no mark, no more questions');
+  await say('my shoulder hurts'); await tap('injQ1', 'Yes'); await tap('injQ2', 'No'); await tap('injQ4', 'No'); await tap('injRfNerve', 'No'); await tap('injRfUse', 'No'); await tap('injRfBody', 'No'); await tap('injRfLong', 'Yes'); await sleep(50);
+  ok(await doc() === 'soon:Book A Doctor Or Physio' && await p.evaluate(() => __ch.cardsL.some(c => c.cls === 'actcard')), 'lasted over a week / wakes at night → "Book A Doctor Or Physio", mark still offered');
+  await say('my chest hurts and I feel dizzy and out of breath'); await sleep(50);
+  ok(await doc() === 'now:Get Urgent Help Now' && await p.evaluate(() => __ch.cardsL.length === 1), 'chest pain + dizzy / breathless in their own words → urgent help at once, nothing else');
+  await say('my left leg is numb and tingling'); await sleep(50);
+  ok(await doc() === 'today:See A Doctor Today', 'numb / tingling leg in their own words → see a doctor today');
+  await say('I pulled my quad, numb down my leg'); await sleep(50);
+  ok(await doc() === 'today:See A Doctor Today' && await p.evaluate(() => !__ch.cardsL.some(c => c.sub === t('injRfNerve'))), 'said in their words: the doctor card, and the safety questions are not asked again');
+  ok(await p.evaluate(() => { let c = 0; return gymCoachSend('what if someone has chest pain and is dizzy?', { id: 'gym', say(){}, cards(){ c++; return []; }, status(){}, ask: () => Promise.reject(new Error('x')) }).catch(() => {}).then(() => c === 0); }), 'a general question is not treated as their own emergency');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });

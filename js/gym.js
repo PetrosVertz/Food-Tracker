@@ -2427,17 +2427,46 @@ function injSet(ch, part, level, days){ const nm = injName(part);
   if(typeof AthleteActions === 'undefined'){ injMark(part, level, days); ch.say(t(active ? 'injAfter' : 'injMapNow')); return; }
   ch.cards([AthleteActions.card({ title: t('injMarkQ', { m: nm }), sub: t(level === 'red' ? 'injRiskT' : 'injMinorT') + ' · ' + t('injMarkDays', { d: days }) + (active ? ' · ' + t('injAfter') : ''),
     basis: [t('whySaid')], apply: () => injMark(part, level, days) })]); }
-function injQuestions(ch, part){ const nm = injName(part), ans = {};
+// ---------- See a doctor (owner, 9 Dec 2026): "advise the user to go see a doctor if specific criteria are met, through asking questions" ----------
+// Before any mark, a short yes / no safety check (red flags from sports-medicine first aid). It never diagnoses: it only says how soon to get checked.
+//   now   → emergency (112 / emergency department): chest pain with breathlessness, dizziness or pain spreading to the arm or jaw (may not be a muscle);
+//           back pain with bladder / bowel trouble or numbness between the legs.
+//   today → a doctor or urgent care today: numbness, tingling or weakness spreading down a limb; can't put weight on it / use it, or it looks out of
+//           shape; a swollen, warm, red calf (a clot); dark, cola-coloured pee with very sore, swollen muscles (muscle breakdown); fever with a hot, red swelling.
+//   soon  → book a doctor or physio in the next few days: lasted over a week without getting better, wakes them at night, a joint gives way or locks.
+// The first "yes" ends the check (the most urgent questions come first). An emergency shows only the help card: no mark is offered.
+const INJ_NOW = [[/(chest|στήθ)[^.?!]{0,60}(breath|dizz|faint|sweat|jaw|left arm|ανάσα|αναπν|ζαλ|λιποθυμ|ιδρ|σαγόν)|(breath|dizz|faint|ανάσα|αναπν|ζαλ|λιποθυμ)[^.?!]{0,60}(chest|στήθ)/i, 'rfWhyChest'],
+  [/bladder|bowel|wet myself|can'?t (pee|control (my )?(pee|bladder))|incontinen|numb\w*[^.?!]{0,30}(groin|saddle|between my legs|genital)|ουροδόχ|ακράτεια|δεν μπορώ να ουρήσω|μούδια\w*[^.?!]{0,30}(βουβων|ανάμεσα)/i, 'rfWhyBack']];
+const INJ_TODAY = [[/numb\w*|tingl\w*|pins and needles|μουδιά\w*|μούδια\w*|μυρμήγκ/i, 'rfWhyNerve'], [/(dark|brown|cola)[- ]?(colou?red )?(pee|urine)|σκούρα ούρα/i, 'rfWhyBody'],
+  [/can'?t (walk|stand|put (any )?weight|bear weight)|deform\w*|out of place|bone (is )?sticking|δεν μπορώ να (περπατήσω|πατήσω|σταθώ)|παραμορφ/i, 'rfWhyUse']];
+const injRedText = s => { for(const [re, why] of INJ_NOW) if(re.test(s)) return { level: 'now', why }; for(const [re, why] of INJ_TODAY) if(re.test(s)) return { level: 'today', why }; return null; };
+function injDoctor(ch, level, why){ const L = { now: 'docNow', today: 'docToday', soon: 'docSoon' }[level] || 'docSoon';
+  ch.cards([{ cls: 'docard ' + level, title: t(L + 'T'), body: `<div class="docb">${svgIcon('alert', 22, 2.2)}<div><p>${esc(t(L))}</p>${why ? `<p class="docwhy">${esc(t('docWhy', { x: t(why) }))}</p>` : ''}<p class="docnote">${esc(t('docNote'))}</p></div></div>` }]);
+  try{ Phone.haptic(); }catch(e){} }
+function injScreen(ch, part, done, skip){ if(skip) return done();
+  const Q = [part.group === 'back' ? ['injRfBack', 'now', 'rfWhyBack'] : null, part.group === 'chest' ? ['injRfChest', 'now', 'rfWhyChest'] : null,
+    ['injRfNerve', 'today', 'rfWhyNerve'], ['injRfUse', 'today', 'rfWhyUse'], ['injRfBody', 'today', 'rfWhyBody'], ['injRfLong', 'soon', 'rfWhyLong']].filter(Boolean);
+  ch.say(t('injRfIntro'));
+  const next = i => { if(i >= Q.length) return done(); const [k, level, why] = Q[i];
+    ch.cards([{ title: '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], j) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, j);
+      if(!v) return next(i + 1); injDoctor(ch, level, why); if(level !== 'now') done(); } })) }]); };
+  next(0); }
+function injQuestions(ch, part, screened){ const nm = injName(part), ans = {};
   const ask = (k, next) => { const card = { title: k === 'injQ1' ? t('injAsk', { m: nm }) : '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], i) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, i); ans[k] = v; next(); } })) };
     ch.cards([card]); };
-  const end = () => { if(ans.injQ1 && ans.injQ2) injSet(ch, part, 'red', 7);   // two clear signs: really sure
-    else if(ans.injQ1 || ans.injQ2) ask('injQ4', () => injSet(ch, part, ans.injQ4 ? 'red' : 'orange', ans.injQ4 ? 7 : 2));   // one sign: red only if it stays painful at rest
-    else ask('injQ3', () => { if(ans.injQ3) injSet(ch, part, 'orange', 2); else ch.say(t('injFine', { m: nm })); }); };
+  const mark = (lvl, d) => injScreen(ch, part, () => injSet(ch, part, lvl, d), screened);
+  const end = () => { if(ans.injQ1 && ans.injQ2) mark('red', 7);   // two clear signs: really sure
+    else if(ans.injQ1 || ans.injQ2) ask('injQ4', () => mark(ans.injQ4 ? 'red' : 'orange', ans.injQ4 ? 7 : 2));   // one sign: red only if it stays painful at rest
+    else ask('injQ3', () => { if(ans.injQ3) mark('orange', 2); else ch.say(t('injFine', { m: nm })); }); };
   ask('injQ1', () => ask('injQ2', end)); }
 // a muscle problem in the user's own words: handled here (true) or left to the usual coach (false)
-function injStart(text, ch){ const s = String(text || ''); if(!INJ_PAIN.test(s) || !INJ_ME.test(s) || (INJ_GENERAL.test(s) && !/\bmy\b|μου/i.test(s))) return false;
+function injStart(text, ch){ const s = String(text || ''); if(INJ_GENERAL.test(s) && !/\bmy\b|\bi\b|μου/i.test(s)) return false;
+  if(!(INJ_PAIN.test(s) && INJ_ME.test(s))){ const doc = INJ_ME.test(s) || INJ_PAIN.test(s) ? injRedText(s) : null; if(!doc) return false; injDoctor(ch, doc.level, doc.why); return true; }
   const hit = INJ_PART.find(([re]) => re.test(s)), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
-  const decide = part => { if(risk >= 2) injSet(ch, part, 'red', 7); else if(cramp && !risk) injSet(ch, part, 'orange', 2); else injQuestions(ch, part); };   // only two clear signs decide red at once
+  const doc = injRedText(s); if(doc && doc.level === 'now'){ injDoctor(ch, doc.level, doc.why); return true; }   // an emergency in their own words: only that, no marks or questions
+  if(doc) injDoctor(ch, doc.level, doc.why);
+  const decide = part => { const mk = (lvl, d) => injScreen(ch, part, () => injSet(ch, part, lvl, d), !!doc);
+    if(risk >= 2) mk('red', 7); else if(cramp && !risk) mk('orange', 2); else injQuestions(ch, part, !!doc); };   // only two clear signs decide red at once
   if(hit){ decide({ group: hit[1], ...(hit[2] ? { head: hit[2] } : {}) }); return true; }
   if(!/\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*)\b|πον|τράβηγμα|κράμπ|τραυματ/i.test(s)) return false;   // "sore" alone without a muscle: the usual coach
   const card = { title: t('injWhich'), sub: t('injWhichS'), actions: RecoveryCore.GROUPS10.map((g, i) => ({ label: ML(g), run(c){ if(c.picked) return; c.picked = true; gcChoose(c, i, ML(g)); decide({ group: g }); } })) };
