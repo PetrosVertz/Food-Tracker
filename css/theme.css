@@ -766,7 +766,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .csend:disabled{color:var(--t-muted);cursor:default}
 .ccam{position:absolute;left:0;bottom:-5px;z-index:1;width:64px;height:64px;padding:0;border:1px solid var(--t-line);border-radius:50%;background:color-mix(in srgb,var(--t-accent) 22%,var(--t-card));color:var(--t-text);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)} .ccam.hide{display:none}
 .ccam:active{transform:scale(.94)}
-.ccam.two{grid-auto-flow:column;gap:1px;place-content:center} .ccam.two svg{display:block}
+.ccam.two{grid-auto-flow:column;gap:1px;place-content:center} .ccam.two svg{display:block} .ccam.two svg:first-child{transform:translateY(-4px)} .ccam.two svg:last-child{transform:translateY(4px)}
 .cslash{display:block;width:1.5px;height:22px;margin:0 3px;border-radius:1px;background:currentColor;opacity:.55;transform:rotate(20deg)}
 /* the two circles that pop out of the camera / scan button (Food Coach) */
 .cpick{position:absolute;left:4px;bottom:0;width:56px;height:56px;z-index:3;pointer-events:none}
