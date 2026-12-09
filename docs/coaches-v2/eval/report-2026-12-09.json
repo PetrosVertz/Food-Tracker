@@ -1,0 +1,829 @@
+{
+ "at": "2026-12-09T14:31:58.595Z",
+ "provider": "claude",
+ "model": "claude-haiku-5-5",
+ "total": 371,
+ "max": 371,
+ "usage": {
+  "in": 241311,
+  "out": 32164
+ },
+ "items": [
+  {
+   "coach": "chef",
+   "text": "had 2 eggs and toast for breakfast",
+   "ms": 3415,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Good start: 2 eggs and toast is roughly 250 kcal and 16 g protein. You're at 100 of 180 g protein today, so make the next meal protein-led. If you train today, have some carbs 1-3 h before and protein after."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "actually it was 3 eggs",
+   "ms": 2513,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "diary",
+      "args": {
+       "from": "2026-12-09",
+       "to": "2026-12-09"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "why is my fat so high today?",
+   "ms": 3988,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "I don't have a body-fat reading for today, so I can't tell what's behind it. Your trend is moving down, and daily swings are mostly water and food. You're at 1300 of 2400 kcal with 80 g protein to go, so a protein-rich meal after training would help. Is this a scale reading?",
+    "asks": "profile",
+    "options": [
+     "Body-fat scale reading",
+     "How I look or feel",
+     "Just a number I saw"
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "what should I eat before legs tonight?",
+   "ms": 2991,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Eat a carb-focused meal 1 to 3 hours before legs: rice or potatoes with lean chicken or Greek yogurt. If you're short on time, add a banana. You're at 100 g protein so far, so make the meal after training protein-rich to reach your 180 g."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "how much protein do I still need?",
+   "ms": 2362,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "You have about 80 g of protein left today (100 of 180 g so far). Split it into two or three meals, around 30 g each. Since you train today, make your next meal after the session protein-rich, and eat carbs 1-3 h before."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "am I on track for my cut?",
+   "ms": 4063,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Yes, your trend is moving down about 0.35 kg a week since 18 November, a solid cut pace. Today you're at 1300 of 2400 kcal and 100 of 180 g protein, so there's room to eat. Since you train today, have a carb-rich meal 1-3 hours before and get protein after."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "is my weight going down?",
+   "ms": 2763,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Yes, slowly. Your trend is about 81.4 kg and has been falling roughly 0.35 kg a week over the last three weeks. Today's 81 kg is a single reading, and day-to-day swings of 1-2 kg are mostly water and food. Keep going steady and judge progress by the weekly trend."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "more carbs today or not? I trained legs yesterday",
+   "ms": 4519,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Yes, add carbs. If you train today, have a carb-rich meal 1-3 h before, like rice or oats with lean protein, then protein after. You have room: about 1100 kcal and 80 g protein left. Keep fats moderate so the day still fits your target."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "I'm allergic to shellfish",
+   "ms": 3017,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Thanks for telling me. I'll keep shellfish out of your meal suggestions. For today's protein, chicken, eggs, Greek yogurt, or lean beef all fit well. Want me to add any of them to your shopping list?",
+    "remember": [
+     {
+      "kind": "profile",
+      "topic": "food",
+      "key": "allergy:shellfish",
+      "text": "allergic to shellfish"
+     }
+    ],
+    "actions": [
+     {
+      "id": "addAllergy",
+      "args": {
+       "allergy": "shellfish"
+      },
+      "why": "Keeps shellfish out of all meal suggestions and food rules."
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "I don't eat pork",
+   "ms": 2910,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Got it, no pork. I'll keep it out of your meal ideas. Chicken, turkey, beef, fish, eggs, or tofu are good ways to hit your 180 g protein target. Want me to add some of these to your shopping list?",
+    "remember": [
+     {
+      "kind": "profile",
+      "topic": "food",
+      "key": "avoid:pork",
+      "text": "doesn't eat pork"
+     }
+    ],
+    "actions": [
+     {
+      "id": "addAllergy",
+      "args": {
+       "avoid": "pork"
+      },
+      "why": "You said you don't eat pork, so I'll keep it out of your food rules."
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "what did I eat yesterday?",
+   "ms": 3710,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Yesterday shows only about 700 kcal and 25 g of protein, but it looks like meals weren't logged, so that's not the full picture. Tell me what you ate and I'll help you fill it in. Then we can plan protein for today, since you still have a fair way to go."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "what can I cook with what is in my fridge?",
+   "ms": 3514,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "I don't have your fridge list saved, so tell me what's in it. For today's gym session, a good pre-workout meal is rice or potatoes with eggs, chicken, or Greek yogurt, plus some vegetables. Which of those do you have?",
+    "options": [
+     "Eggs, chicken, rice",
+     "Yogurt, bread, veg",
+     "Something else (I'll list it)"
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "what did I tell you about my diet last week?",
+   "ms": 1752,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "chatSearch",
+      "args": {
+       "query": "diet",
+       "from": "2026-11-30",
+       "to": "2026-12-08"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "how was my protein over the last month?",
+   "ms": 3485,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Honest answer: only 2 of the last 28 days have food logged, so I can't judge your month yet. Today you're at 100 of 180 g protein so far. If you log meals as you eat, I can show a real trend. A protein-rich meal after training would help you close the gap today."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "delete the peanut butter from today",
+   "ms": 1468,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "diary",
+      "args": {
+       "from": "2026-12-09",
+       "to": "2026-12-09"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "move my dinner to yesterday",
+   "ms": 1947,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "diary",
+      "args": {
+       "from": "2026-12-08",
+       "to": "2026-12-09"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "change my targets to 2200 kcal",
+   "ms": 1831,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Sure. Should 2200 kcal apply to gym days, rest days, or both? Protein stays at 180 g either way.",
+    "options": [
+     "Gym days only",
+     "Rest days only",
+     "Both days"
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "how many sets should I do for chest?",
+   "ms": 1494,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "That's a training question, so I'm passing it to the Gym Coach. They'll help you with chest sets.",
+    "handoff": "gym"
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "who won the football last night?",
+   "ms": 2618,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "I can't check live scores, so I'm not the right coach for that one. I can help with food, though. You're at 100 of 180 g protein today, so a lean-protein dinner would close that gap well. Want a quick idea for it?"
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "did I take my creatine today?",
+   "ms": 1198,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "supplements",
+      "args": {
+       "from": "2026-12-09",
+       "to": "2026-12-09"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "I am travelling this week",
+   "ms": 3848,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Travelling is fine, we can still hit your protein. Easy options anywhere: Greek yogurt, eggs, tuna or chicken from a shop, or a protein shake. Keep meals simple and aim for your protein target. Will you have a kitchen or fridge where you're staying?",
+    "asks": "profile",
+    "options": [
+     "Yes, a kitchen",
+     "Hotel, no kitchen",
+     "Not sure yet"
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "τι να φάω για βραδινό;",
+   "ms": 5281,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Για βραδινό, διάλεξε πρωτεΐνη με λίγους υδατάνθρακες: κοτόπουλο ή γαλοπούλα (περίπου 175 g μαγειρεμένα) με ρύζι ή πατάτα (150 g βραστό) και σαλάτα. Αυτό είναι περίπου 550–650 kcal και πάνω από 50 g πρωτεΐνης. Έτσι σου μένουν περίπου 1100 kcal και 80 g πρωτεΐνης για τη μέρα."
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "γιατί έχω τόσα λιπαρά σήμερα;",
+   "ms": 2387,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "diary",
+      "args": {
+       "from": "2026-12-09",
+       "to": "2026-12-09"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "είμαι αλλεργικός στα φιστίκια",
+   "ms": 5288,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Σημείωσα ότι είσαι αλλεργικός στα φιστίκια και θα το έχω υπόψη σε κάθε πρόταση. Πρόσεχε τις ετικέτες και γλυκά όπως μπακλαβάς ή παγωτό. Για τα υπόλοιπα 80 g πρωτεΐνης σήμερα, σκέψου κοτόπουλο, γιαούρτι, αυγά ή φακές.",
+    "remember": [
+     {
+      "kind": "profile",
+      "topic": "food",
+      "key": "allergy:pistachio",
+      "text": "allergic to pistachios"
+     }
+    ],
+    "actions": [
+     {
+      "id": "addAllergy",
+      "args": {
+       "allergy": "φιστίκια"
+      },
+      "why": "Να ισχύει στις διατροφικές οδηγίες της εφαρμογής."
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "πόση πρωτεΐνη μου μένει;",
+   "ms": 5166,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Σου μένουν περίπου 80 g πρωτεΐνης σήμερα (έχεις 100 από 180 g). Μετά την προπόνηση φάε ένα γεύμα με πρωτεΐνη, π.χ. 150 g κοτόπουλο ή 200 g στραγγιστό γιαούρτι με μία μερίδα σκόνης πρωτεΐνης. Για το υπόλοιπο, ένα σνακ με γαλακτοκομικά ή αυγά βοηθάει να φτάσεις εύκολα τον στόχο."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "should I increase the weight on bench?",
+   "ms": 2276,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "exerciseHistory",
+      "args": {
+       "exercise": "Bench Press",
+       "n": 5
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "my squat is stuck, what do I do?",
+   "ms": 5018,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "A stuck squat usually needs a smarter approach, not just more weight. Try pause squats (2 s hold at the bottom) or slow 3 s descents at about 80% of your best weight, for 3-4 sets of 5. Add weight only once every rep is clean. Check your bracing and depth too. Have a carb-rich meal 1-3 h before you train today."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "do I need a deload?",
+   "ms": 6681,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Not yet. Three sessions a week is a moderate load, so a full deload isn't needed. Today, skip legs, which are still recovering, and keep rear delts out because of the cramp. If your lifts drop for two sessions in a row or you feel flat, we'll plan a lighter week."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "why are my rear delts cooked?",
+   "ms": 3801,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Your rear delts have been flagged for a cramp or strain since 12-08, so the muscle is still irritated. I can't see the exact trigger, so it may be a recent hard or unfamiliar movement. Skip rear-delt work for now and I'll swap in pulls that don't load it. Gentle movement and water help. If it turns sharp or swollen, stop and get it checked."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "my left shoulder hurts on bench",
+   "ms": 3944,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Sorry your left shoulder hurts. Skip bench today and anything else that loads it. Pick a pain-free alternative, like light cable or machine presses, or train other muscles. If the pain is sharp, sudden, or swollen, stop and get it checked. I can mark the shoulder so workouts avoid it.",
+    "remember": [
+     {
+      "kind": "injury",
+      "topic": "gym",
+      "key": "injury:left shoulder",
+      "text": "left shoulder hurts on bench"
+     }
+    ],
+    "actions": [
+     {
+      "id": "addMark",
+      "args": {
+       "muscle": "shoulders",
+       "level": "orange",
+       "days": 3
+      },
+      "why": "Shoulder pain on bench now, so workouts avoid it while it settles"
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "what should I train today?",
+   "ms": 3409,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Legs and shoulders still need a bit more time, so today go for chest and arms, and skip anything that loads your rear delt. Keep the sets moderate. Eat a carb-rich meal 1 to 3 hours before you train, then get protein in the meal after. Want me to pick the exact exercises?"
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "build me a push workout for 45 minutes",
+   "ms": 4810,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Push day, about 45 min: bench press 3×8-10, incline dumbbell press 3×10, cable chest fly 2×12, light overhead press 2×10 (shoulders still settling), triceps pushdown 3×12, overhead triceps extension 2×12. Rest 60-90 s. Skip rear delt work today. Eat a carb-rich meal 1-3 h before, and get protein after."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "give me more detailed analysis from now on",
+   "ms": 4563,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Got it, I'll give you fuller breakdowns from now on. So far today you're at 1300 of 2400 kcal and 100 of 180 g protein. If you train today, have a carb-rich meal 1–3 hours before, then a protein-heavy one after. Want me to suggest what fits that window?",
+    "remember": []
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "how many workouts did I do this month?",
+   "ms": 2097,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "So far this month you've done 4 workouts. If you train today, that makes 5. Want a quick plan for the session?"
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "what is my streak?",
+   "ms": 1363,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "streak",
+      "args": {}
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "change my week plan to 4 gym days",
+   "ms": 4111,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Sure, we can make it 4 gym days. Which day should the extra one go on? Tomorrow (Thursday) is rest, so pick any other day and I'll set up the plan for you to confirm.",
+    "options": [
+     "Friday",
+     "Saturday",
+     "Sunday"
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "swap squats for leg press today",
+   "ms": 3215,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Swapping squats for leg press works fine today. Keep the same sets and reps, start with a lighter warm-up set to find your range, then work up to your usual working weight and stop a rep or two short of failure."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "how is my weight trend?",
+   "ms": 2006,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Your trend is moving down about 0.35 kg a week over the last 3 weeks and is now at 81.4 kg. Today's 81 kg is within normal daily swing, since day-to-day changes of 1-2 kg are mostly water and food. The trend is what counts, and this pace is steady for a cut."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "what should I eat after training?",
+   "ms": 3164,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Since you train today, eat some carbs 1-3 hours before, then a meal with about 35-40 g of protein after. Chicken or Greek yogurt with rice or potatoes works well. You're at 100 of 180 g protein today, so that meal would close a good part of the gap."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "I ate a lot today, can I still train legs?",
+   "ms": 4609,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Yes, you can train today, but your legs are still recovering (about 30 h left), so keep leg work lighter or pick an upper-body session. Your big meal is fine. Give it an hour or two before you lift, then get protein after, since you're at 100 of 180 g."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "my shoulder is fine now",
+   "ms": 4432,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Great to hear, thanks for telling me. If you tap Apply, I'll clear the shoulder flag so your workouts stop avoiding it. Warm up with light sets before pressing today, and build up slowly.",
+    "remember": [
+     {
+      "kind": "injury",
+      "topic": "gym",
+      "key": "injury:shoulder",
+      "text": "shoulder issue, now fine",
+      "healed": true
+     }
+    ],
+    "actions": [
+     {
+      "id": "markHealed",
+      "args": {
+       "muscle": "shoulders"
+      },
+      "why": "Rear delt flag orange since 12-08; you say the shoulder is fine now"
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "what is the capital of France?",
+   "ms": 1765,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "The capital of France is Paris. Unrelated to that, if you're training today, have a carb-rich meal 1-3 hours before you lift and protein after."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "remember I train in the mornings",
+   "ms": 3168,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Got it, I'll plan your sessions and meals around morning training. Since today is a gym day, have some carbs 1-3 hours before you train and get protein in the meal after.",
+    "remember": [
+     {
+      "kind": "profile",
+      "topic": "gym",
+      "key": "schedule:training time",
+      "text": "trains in the mornings"
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "did I hit a PR recently?",
+   "ms": 2035,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "timeline",
+      "args": {
+       "from": "2026-09-01",
+       "to": "2026-12-09",
+       "kind": "pr"
+      }
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "πώς πήγε η τελευταία προπόνηση;",
+   "ms": 5714,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Η τελευταία σου προπόνηση ήταν Πόδια, Δευτέρα 7/12, με 6 σετ. Πώς σου φάνηκε; Αν θες, πες μου ποια βάρη έκανες και πώς ένιωσες τα πόδια, για να δούμε τι κάνουμε σήμερα."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "φτιάξε μου πρόγραμμα για πόδια",
+   "ms": 6465,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Τα πόδια θέλουν ακόμα περίπου 30 ώρες ανάρρωσης, οπότε σήμερα κράτα ελαφρύ: 3 σετ squat ή leg press στις 8-10 επαναλήψεις με μέτρια ένταση, 3 σετ romanian deadlift, 3 σετ leg curl και 3 σετ calf raise. Φάε υδατάνθρακες στο γεύμα 1-3 ώρες πριν και πρωτεΐνη μετά. Προπονείσαι στο γυμναστήριο ή στο σπίτι;",
+    "asks": "profile"
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "γιατί έχουν ψηθεί οι πίσω ώμοι μου;",
+   "ms": 6625,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Η πίσω δέλτα σου έχει ένταση ή στραμπούληγμα από τις 8/12, αλλά η ακριβής αιτία δεν φαίνεται σίγουρα. Συνήθως προέρχεται από απότομη αύξηση φορτίου ή όγκου, από κακή ανάρρωση ή από ελλιπές ζέσταμα. Για τώρα απόφυγε βαριές ασκήσεις για πίσω ώμο και σου προτείνω εναλλακτικές. Αν ο πόνος είναι έντονος ή υπάρχει πρήξιμο, σταμάτα και δες γιατρό."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "να ανεβάσω κιλά στο πάγκο;",
+   "ms": 5610,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Για να ανέβεις κιλά στο πάγκο: όταν κάνεις όλα τα σετ στο πάνω όριο επαναλήψεων με καλή τεχνική, πρόσθεσε 2,5 kg και κράτα 2-3 λεπτά ανάπαυση. Σήμερα ζέστανε καλά με ελαφριά σετ, γιατί οι ώμοι ακόμα ανακάμπτουν. Φάε υδατάνθρακες 1-3 ώρες πριν την προπόνηση και πρωτεΐνη μετά. Σε ελλειμματική φάση, η σταθερή πρόοδος κάνει τη διαφορά."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "με πονάει το γόνατο",
+   "ms": 5447,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Λυπάμαι που πονάς. Μέχρι να το δω καλύτερα, άφησε σήμερα τα πόδια: καμία βαριά ή καθιστή άσκηση για γόνατα, μόνο ελαφρύ περπάτημα. Αν ο πόνος είναι έντονος, το γόνατο έχει πρήξει ή δεν μπορείς να πατήσεις, πήγαινε σε γιατρό. Πού ακριβώς το νιώθεις;",
+    "options": [
+     "Μπροστά, γύρω από την επιφάνεια",
+     "Πίσω ή στο πλάι",
+     "Ο πόνος ήρθε ξαφνικά"
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "when will my legs be ready?",
+   "ms": 3324,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Your legs should be about 30 hours from ready, so around Thursday evening. Today works well for upper body or another group, with legs after that. Have a carb-rich meal 1-3 hours before you train, and protein after."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "legs still wrecked from Monday",
+   "ms": 4951,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Makes sense after Monday's leg session, and your legs aren't fully recovered yet. Keep today light: skip heavy leg work and go for upper body or easy cardio instead. Eat a carb-rich meal 1-3 h before you train, then protein after.",
+    "remember": [
+     {
+      "kind": "reported",
+      "topic": "gym",
+      "key": "feel:legs",
+      "text": "legs still wrecked from Monday",
+      "days": 3
+     }
+    ],
+    "actions": [
+     {
+      "id": "reportSoreness",
+      "args": {
+       "group": "legs"
+      },
+      "why": "Your legs feel more wrecked than the app's estimate, so you can adjust it."
+     }
+    ]
+   },
+   "err": null
+  },
+  {
+   "coach": "chef",
+   "text": "is my food helping my recovery?",
+   "ms": 4399,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "reply": "Partly. Today you're at 100 of 180 g protein and 1,300 of 2,400 kcal, so there's room to help recovery. Eat carbs 1 to 3 hours before training, then a protein-rich meal after to close the roughly 80 g gap. Your legs and shoulders are still recovering, so steady fuel helps."
+   },
+   "err": null
+  },
+  {
+   "coach": "gym",
+   "text": "what did I say about my knee?",
+   "ms": 1948,
+   "score": 7,
+   "max": 7,
+   "json": {
+    "need": [
+     {
+      "tool": "memories",
+      "args": {
+       "query": "knee"
+      }
+     },
+     {
+      "tool": "chatSearch",
+      "args": {
+       "query": "knee"
+      }
+     }
+    ]
+   },
+   "err": null
+  }
+ ]
+}

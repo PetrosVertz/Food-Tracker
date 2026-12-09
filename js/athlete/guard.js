@@ -104,6 +104,8 @@ const AthleteGuard = (() => {
   const READY = /\b(fully\s+|completely\s+)?(ready|recovered|fresh|good to go|rested|back to (?:100|full))\b|έτοιμ|ξεκούραστ|ανέρρωσ|αποκαταστάθηκ/i;
   const NOTRDY = /\b(not|isn'?t|aren'?t|wasn'?t|weren'?t|still|yet|almost|nearly|until|once|when|if|before|after)\b|όχι|δεν|ακόμα|μόλις|όταν|αν\b|πριν|μετά/i;
   const FORBID = /\b(you\s+(must|should)\s+not|you\s+can(?:no|')t|do\s*n[o']t|never)\s+(train|lift|work\s?out|go to the gym)\b|\bno\s+(training|lifting|gym)\s+(today|at all|until)\b|απαγορεύεται\s+(να\s+)?προπον|μην\s+προπονηθείς|δεν\s+πρέπει\s+να\s+προπονηθείς/i;
+  // coach exam on Haiku: "do not train through / with / in pain" is safety advice, not a ban on training: never a note
+  const PAINOK = /\b(train|lift|work\s?out)\s+(through|with|in|while in)\s+(the\s+)?pain\b|προπονηθείς\s+με\s+(τον\s+)?πόνο/i;
   function recovery(text){
     const s = String(text || ''); if(!s) return ''; let snap = null; try{ snap = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot ? RecoveryPlus.snapshot() : null; }catch(e){}
     const G = snap && snap.groups && typeof snap.groups === 'object' ? snap.groups : null, out = [], seen = new Set();
@@ -114,7 +116,7 @@ const AthleteGuard = (() => {
       if(rec.length) out.push(t('guardRecR', { m: rec.map(([g]) => name(g)).join(', '), h: Math.max(1, ...rec.map(([, v]) => Math.round(+v.hoursLeft || 0))) }));
       else if(unk.length && unk.length === bad.length) out.push(t('guardRecU', { m: unk.map(([g]) => name(g)).join(', ') })); });
     let red = false; try{ red = injuries().some(i => i.level === 'red'); }catch(e){}
-    if(FORBID.test(s) && !red) out.push(t('guardRecF'));
+    if(FORBID.test(s.replace(new RegExp(PAINOK.source, 'gi'), ' ')) && !red) out.push(t('guardRecF'));
     return out.length ? out.join(' ') : '';
   }
 
