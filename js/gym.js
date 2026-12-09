@@ -2262,7 +2262,7 @@ function gcExActs(W, c){
 }
 // Coaches 2.0 step 2: every workout the coach builds is checked against RECOVERY+ before its card shows (advice only, the athlete decides)
 function gcRecCheck(list, at, day, injOnly){
-  let r = null; try{ r = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.whatIf ? RecoveryPlus.whatIf(list.map(e => e.exId), at || Date.now()) : null; }catch(e){}
+  let r = null; try{ r = !injOnly && typeof RecoveryPlus !== 'undefined' && RecoveryPlus.whatIf ? RecoveryPlus.whatIf(list.map(e => e.exId), at || Date.now()) : null; }catch(e){}
   const nm = h => { const x = typeof HEADS !== 'undefined' && HEADS[h]; return x ? x[lang === 'el' ? 1 : 0] : h; };
   // Athlete Profile part 2: the answer checker — an exercise that loads a marked muscle, or one the user said hurts, is named first (one list: AthleteGuard)
   let risk = []; try{ risk = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(list.map(e => e.exId)) : []; }catch(e){}
