@@ -1882,3 +1882,9 @@ Object.assign(S, { cookMeal: ['Create A Meal', 'Δημιουργία Γεύμα�
 // Effort connected to the app's systems (RECOVERY+ Advanced, Gym Coach note, Edit Workout, lighter-week check-in)
 Object.assign(S, { recDEffHard: ['Workout rated {e}, so sets without reps in reserve count a little more', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο περισσότερο'],
   recDEffEasy: ['Workout rated {e}, so sets without reps in reserve count a little less', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο λιγότερο'] });
+Object.assign(S, { thkEffHarder: ['Your workouts have felt harder lately for the same work', 'Οι προπονήσεις σου φαίνονται πιο δύσκολες τελευταία για την ίδια δουλειά'],
+  thkEffRoom: ['Most of your workouts feel Light or Easy: there is room to push a bit harder', 'Οι περισσότερες προπονήσεις σου είναι Ελαφριές ή Εύκολες: υπάρχει χώρος να πιέσεις λίγο παραπάνω'],
+  thkEffAm: ['Morning workouts usually feel easier for you', 'Οι πρωινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'], thkEffPm: ['Evening workouts usually feel easier for you', 'Οι βραδινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'],
+  thkEffUsual: ['Your workouts usually feel {e}', 'Οι προπονήσεις σου συνήθως είναι {e}'],
+  thkEffSub: ['From your Effort ratings after {n} workouts', 'Από τη βαθμολογία Προσπάθειας σε {n} προπονήσεις'],
+  ciLightEff: ['{n} hard weeks, and your last {e} workouts felt Very Hard or Brutal. A lighter week can help you recover and come back stronger.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου ήταν Πολύ Δύσκολες ή Brutal. Μια πιο ελαφριά εβδομάδα σε βοηθά να αναρρώσεις και να επανέλθεις πιο δυνατά.'] });
