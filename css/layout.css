@@ -412,3 +412,8 @@ body.twofab #fab2 .fabic{display:inline-flex}
 /* Swap Exercise: back arrow and title share one row, like the other redesigned windows */
 #ovSwap.overlay>.sheet.swapsheet>.sback{position:absolute!important;left:10px!important;top:8px!important;margin:0!important;z-index:4}
 #ovSwap .swhead{padding-top:20px!important;min-height:64px;justify-content:center}
+/* Set Value wheel (0-30 half reps / negatives): small window, three numbers visible, a quiet see-through pill on the chosen one, no glow */
+.sheet.sxsheet .pop-bd{display:flex;align-items:center}
+.sheet.sxsheet .sxw{width:100%;margin:0;height:90px;background:none;border-radius:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
+.sheet.sxsheet .wheelw::before{left:0;right:0;top:25px;height:40px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 6%,transparent);box-shadow:inset 0 0 0 1px var(--t-line)}
+.sheet.sxsheet .wheel>div{font-size:18px}.sheet.sxsheet .wheel>div.on{font-size:30px;font-style:normal;color:var(--t-text)}

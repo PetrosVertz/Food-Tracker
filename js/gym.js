@@ -1318,6 +1318,7 @@ const extrasRows = (s, id) => s.type === 'W' || s.done ? 1 : 1 + ((gShow('half',
 
 // the 0–30 scroll wheel for half reps / negatives (the same .wheel as the shopping count wheel; its rows are 30 px)
 let SX = null;
+{ const bk = document.getElementById('sxBk'); if(bk) bk.innerHTML = svgIcon('back', 22, 2.2); }
 function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; const dv = sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k); SX = { x, s, k, v: +s[k] > 0 ? +s[k] : dv > 0 ? dv : null };   // a draft starts the wheel on its value
   $('sxT').textContent = t(k === 'hr' ? 'halfReps' : 'negReps');
   const w = $('sxWheel'), cur = SX.v || 0; w._set = false;
