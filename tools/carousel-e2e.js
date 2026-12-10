@@ -13,6 +13,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
 (async () => {
   const browser = await pw.chromium.launch(), errs = [];
   const open = async (lang, uiExtra) => { const p = await browser.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(() => { window.__libAll = true; });   // Recipes, My Fridge and Shopping are hidden for now (owner, 8 Dec; js/data/config.js LIB_HIDDEN): this test switches them back on to keep them working
     await p.goto(`http://localhost:${port}/`);
     await p.evaluate(([l, x]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: l, lastBackup: new Date().toISOString(), theme: { mode: 'dark' }, ...x })); }, [lang, uiExtra || {}]);
     await p.goto(`http://localhost:${port}/?r=1`); await sleep(400); return p; };
@@ -71,6 +72,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   await p.close();
   // 6. Petros: a real carousel: halfway through a page swipe the next section is already there, right next to the current one
   { const tp = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); tp.on('pageerror', e => errs.push(e.message));
+    await tp.addInitScript(() => { window.__libAll = true; });   // the hidden sections back on (see open())
     await tp.goto(`http://localhost:${port}/`);
     await tp.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), theme: { mode: 'dark' } })); });
     await tp.goto(`http://localhost:${port}/?r=1`); await sleep(400);

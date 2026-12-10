@@ -875,7 +875,9 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const A = boot(), { c } = A, TL = A.AthleteTimeline, D = i => addDays(TODAY, -i);
     c.exName = id => ({ bench: 'Bench press' })[id] || id;
     c.sessions.push(session('a', D(40)), session('b', D(10), { prs: [{ exId: 'bench', kind: 'w', w: 100, r: 5 }] }));
-    c.weights[D(40)] = 84; c.weights[D(38)] = 83.6; c.weights[D(10)] = 82; c.targets = { ...c.targets, goal: 'cut', hist: [{ before: D(30), goal: 'bulk', gym: { k: 3000, p: 180 }, rest: { k: 2700, p: 170 } }] };
+    // two weigh-ins in ONE week (Monday + Wednesday about 6 weeks ago), whatever weekday the test runs on (was D(40) + D(38): split by a Monday on some days)
+    const mon = (() => { const x = new Date(D(42) + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return dk(x); })();
+    c.weights[mon] = 84; c.weights[addDays(mon, 2)] = 83.6; c.weights[D(10)] = 82; c.targets = { ...c.targets, goal: 'cut', hist: [{ before: D(30), goal: 'bulk', gym: { k: 3000, p: 180 }, rest: { k: 2700, p: 170 } }] };
     c.profile.goalWeight = { kg: 78, at: D(29) };
     A.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'knee', text: 'Sore left knee' }, { kind: 'profile', topic: 'food', key: 'veg', text: 'Vegetarian since November' }], 'gym', {});
     A.AthleteMemory.all().filter(x => x.kind === 'injury').forEach(x => { x.open = false; x.closedAt = Date.now() - 864e5; });

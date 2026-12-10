@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Item 6: Workout Done offers "Save Changes To Workout" only when a workout started from a saved workout was changed (Playwright, real app).
+// Item 6 + the approved pop-up redesign (docs/popup-redesign/PLAN.md): a workout started from a saved workout and changed → tapping Done on
+// Finished Workout opens Save As New Workout with What Changed; Save adds a NEW saved workout and never edits the old one (Playwright, real app).
+// (Until 10 Dec 2026 Finished Workout had a "Save Changes To Workout" button that edited the old one; the approved design removed it.)
 // Run: node tools/tpl-update-e2e.js   (exit 1 = a check failed)
 const fs = require('fs'), path = require('path'), http = require('http'), pw = require('playwright');
 const root = path.join(__dirname, '..');
@@ -24,17 +26,22 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   ok((await run([['bench', 4], ['ohp', 3]], 't1')).ch, 'an extra set is a change');
   ok((await run([['bench', 3, '10'], ['ohp', 3]], 't1')).ch, 'other reps is a change');
   ok(!(await run([['bench', 3], ['ohp', 4], ['x', 1]], null)).ch, 'not started from a saved workout: no offer (Save As Workout covers that)');
-  // the button in Workout Done, and the tap
-  await page.evaluate(() => { const set = i => ({ id: 's' + i, type: 'N', w: '60', r: '8', done: true });
-    const ses = { id: 'y1', date: todayKey(), start: new Date().toISOString(), end: new Date().toISOString(), name: 'Push A', type: 'push', tplId: 't1', prs: [], mins: 30, kcal: 100, vol: 1000,
+  // Done on Finished Workout → Save As New Workout (with What Changed) → Save adds a new workout; the old one stays as it was
+  const finish = fresh => page.evaluate(fresh => { const set = i => ({ id: 's' + i, type: 'N', w: '60', r: '8', done: true });
+    const ses = { id: 'y' + Math.random(), date: todayKey(), start: new Date().toISOString(), end: new Date().toISOString(), name: 'Push A', type: 'push', tplId: 't1', prs: [], mins: 30, kcal: 100, vol: 1000,
       exercises: [['bench', 3], ['ohp', 3], ['lat_pulldown', 3]].map(([id, n]) => ({ exId: id, reps: '8', rest: 90, sets: Array.from({ length: n }, (_, i) => set(i)) })) };
-    sessions.push(ses); showSummary(ses, true); });
-  await page.waitForTimeout(400);
-  ok(await page.locator('#smBody [data-smtplupd]').count() === 1, 'Workout Done shows Save Changes To Workout');
-  await page.evaluate(() => showSummary(sessions[0], false)); ok(await page.locator('#smBody [data-smtplupd]').count() === 0, 'not shown when reopening an old workout');
-  await page.evaluate(() => showSummary(sessions[0], true)); await page.locator('#smBody [data-smtplupd]').click(); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => tpls[0].exercises.map(e => e.exId).join()) === 'bench,ohp,lat_pulldown', 'the tap saves the new exercise list into the template');
-  ok(await page.locator('#smBody [data-smtplupd]').count() === 0, 'the button goes away after the tap');
+    sessions.push(ses); showSummary(ses, fresh); }, fresh);
+  const saveOpen = () => page.evaluate(() => document.getElementById('ovSaveTpl').classList.contains('show') || getComputedStyle(document.getElementById('ovSaveTpl')).display !== 'none' && !document.getElementById('ovSaveTpl').classList.contains('hide') && document.getElementById('ovSaveTpl').getBoundingClientRect().height > 0);
+  await finish(false); await page.waitForTimeout(400); await page.click('#smDone'); await page.waitForTimeout(700);
+  ok(!(await saveOpen()), 'reopening an old workout: Done offers nothing');
+  await finish(true); await page.waitForTimeout(400);
+  ok(await page.locator('#smBody [data-smtplupd]').count() === 0, 'Finished Workout has no Save Changes To Workout button (approved design)');
+  await page.click('#smDone'); await page.waitForTimeout(800);
+  const sv = await page.evaluate(() => ({ title: $('svTitle').textContent, chg: $('svChg').textContent, added: $('svChg').querySelectorAll('.sachrow.ad').length }));
+  ok(await saveOpen() && sv.title === 'Save As New Workout' && sv.added === 1 && /Lat/i.test(sv.chg), `Done on a changed saved workout opens Save As New Workout with What Changed (${sv.title}; ${sv.chg.replace(/\s+/g, ' ').trim()})`);
+  await page.evaluate(() => { $('svName').value = ''; }); await page.fill('#svName', 'Push B'); await page.click('#svSave'); await page.waitForTimeout(400);   // emptied first: fill() + the caret-to-end on focus (Patch 03) would append
+  const t = await page.evaluate(() => tpls.map(x => x.name + ':' + x.exercises.map(e => e.exId).join('+')));
+  ok(t.length === 2 && t[0] === 'Push A:bench+ohp' && t[1] === 'Push B:bench+ohp+lat_pulldown', `Save adds a new workout and leaves the old one as it was (${t.join(' | ')})`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();

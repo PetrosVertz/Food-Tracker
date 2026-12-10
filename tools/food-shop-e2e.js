@@ -12,6 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await new Promise(r => srv.on('listening', r)); const port = srv.address().port;
   const browser = await pw.chromium.launch(), errs = [];
   const open = async (w, h, o = {}) => { const p = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: o.rm ? 'reduce' : 'no-preference' }); p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(() => { window.__libAll = true; });   // Recipes, My Fridge and Shopping are hidden for now (owner, 8 Dec; js/data/config.js LIB_HIDDEN): this test switches them back on to keep them working
     await p.goto(`http://localhost:${port}/`);
     await p.evaluate(o => { localStorage.clear();
       localStorage.setItem('ft.settings.v1', JSON.stringify({ geminiKey: 'test-key', model: 'gemini-flash-latest' }));
@@ -40,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.click('#list [data-fcat="fruit"]'); await sleep(900);
   s = await p.evaluate(() => [...document.querySelectorAll('#list .card .mq')].map(m => ({ ov: m.classList.contains('ov'), anim: (m.firstElementChild.getAnimations() || []).length, state: (m.firstElementChild.getAnimations()[0] || {}).playState, txt: m.textContent })));
   ok(s.length === 2 && s.filter(x => x.ov).length === 1 && s.filter(x => x.ov)[0].anim === 1 && s.filter(x => !x.ov).every(x => x.anim === 0), `#68 only the long title animates (${s.map(x => x.ov).join('/')}), the short one stays still; full text is in the page`);
-  ok(s.some(x => /cannot possibly fit/.test(x.txt)), '#68 accessible full title present');
+  ok(s.some(x => /cannot possibly fit/i.test(x.txt)), '#68 accessible full title present');   // names show in Title Case
   const x0 = await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#list .mq.ov .mqi')).transform).m41); await sleep(3500);
   const x1 = await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#list .mq.ov .mqi')).transform).m41); ok(x0 === 0 && x1 < -5, `#68 waits then scrolls (x ${x0} → ${Math.round(x1)})`);
   await go(p, '#today'); await sleep(300); s = await p.evaluate(() => { const m = document.querySelector('#pgFoods .mq.ov .mqi'); return m ? m.getAnimations().every(a => a.playState !== 'running') : true; });
@@ -94,7 +95,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const raw = z.inflateSync(Buffer.concat(idat)), bpp = ct === 2 ? 3 : 4, st = w * bpp + 1, out = Buffer.alloc(w * h * bpp);
     for(let y = 0; y < h; y++){ const f = raw[y * st]; for(let x = 0; x < w * bpp; x++){ const a = x >= bpp ? out[y * w * bpp + x - bpp] : 0, b = y ? out[(y - 1) * w * bpp + x] : 0, c = x >= bpp && y ? out[(y - 1) * w * bpp + x - bpp] : 0, v = raw[y * st + 1 + x];
       out[y * w * bpp + x] = (f === 0 ? v : f === 1 ? v + a : f === 2 ? v + b : f === 3 ? v + ((a + b) >> 1) : v + (() => { const pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c); return pa <= pb && pa <= pc ? a : pb <= pc ? b : c; })()) & 255; } } return { w, out }; };
-  const band = async (p) => { const sh = await p.screenshot({ clip: { x: 0, y: 0, width: 120, height: 146 } }); if(process.env.SHOT) require('fs').writeFileSync(process.env.SHOT, sh); const im = png(sh), bp = im.out.length / (im.w * 146), px = (x, y) => [...im.out.slice((y * im.w + x) * bp, (y * im.w + x) * bp + 3)]; return px(30, 85); };
+  const band = async (p) => { const sh = await p.screenshot({ clip: { x: 0, y: 0, width: 120, height: 146 } }); if(process.env.SHOT) require('fs').writeFileSync(process.env.SHOT, sh); const im = png(sh), bp = im.out.length / (im.w * 146), px = (x, y) => [...im.out.slice((y * im.w + x) * bp, (y * im.w + x) * bp + 3)];
+    // the band is the most colourful spot of the head (the robot was redrawn and the band moved up; a fixed pixel landed on the white face)
+    // (the colour covering most of the head among the clearly coloured pixels, so the small blue ear dot never wins)
+    const n = {}, first = {}; for(let y = 30; y < 120; y++) for(let x = 15; x < 105; x++){ const c = px(x, y); if(Math.max(...c) - Math.min(...c) < 60) continue; const k = c.map(v => v >> 4).join(); n[k] = (n[k] || 0) + 1; first[k] = first[k] || c; }
+    const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return top ? first[top] : [0, 0, 0]; };
   const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 12);
   p = await open(390, 844, { theme: { preset: 'violet' } });
   await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="rb" style="position:fixed;top:0;left:0;width:120px;height:146px;z-index:99999;background:#222">' + AI.robot('gym', 120) + '</div>'); }); await sleep(1200);
