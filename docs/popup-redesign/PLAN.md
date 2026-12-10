@@ -1,0 +1,41 @@
+# Pop-up redesign — implementation plan (Petros approved the designs; code starts here)
+
+Designs (hand-built, not app code): Design board https://claude.ai/artifact/QU9WVRUzWX7NGGtgCkQ8uX · Review Deck https://claude.ai/artifact/KHcKxv8ZLZZAFYJxegTvXm.
+Owner scope (Petros, Dec 2026): ONLY the windows reviewed together + the Food and Supplements windows. **Touch nothing else.**
+Everything below keeps the app rules: Store only, Phone.* only, AI.* only, strings EN + GR in `js/data/strings.js`, no emoji icons (`svgIcon()`), shared drag helper for anything draggable, theme colours with 4.5:1 in Light mode, `check.js --boot --strict` before any push, never push to `main`, no VERSION / CACHE change.
+
+## The one look (shared foundation, built first, used by every window below)
+Frosted sheet · fixed heights S 270 / M 470 / L 700 / T tall (Finished Workout) / Full · 16 px side margin · back arrow on the left only (never an X) · centred Title Case title with an optional line icon on its left · mostly pills · no hint text · big numbers with a small unit · windows that fit never scroll (only real lists, with a fade) · accent = the user's theme colour (Records + post-workout window = fixed green, stars = fixed gold).
+Shell owner (`css/glass.css` / `css/base.css` / `css/theme.css` sheet block, `js/ui.js` sheet helpers). Foundation = classes only (`.sheet.s/.m/.l/.t`, `.hd` title row, `.pillrow`, `.dl` centred section title with fading lines) — no window is changed by it until it opts in.
+
+## Reviewed windows (14) → where they live today
+| Design | Real window (index.html id) | Code | Notes / data risk |
+|---|---|---|---|
+| Rank Up cards (button "Next", before Finished Workout; ranks never change during a live workout) | `#ovRank` | `js/rank-fx.js`, `js/wire/04-gym.js` `endWorkout` | Real app already plays Rank Ups first; check the Rank Down order (plays after the summary today) — **ask Petros**. No data. |
+| Finished Workout (flag icon, name + date line, Highlights, Records, Gym Coach card, Effort slider) | `#ovSummary` / `#ovSum…` | `js/gym.js` `showSummary`, `js/wire/10-workout.js` | **Effort = new saved data** (`docs/architecture/contracts.md` › Planned). Failing case in `tools/store-test.js` FIRST; old backups must still import; never silently rewrite sessions. Quiet data for Athlete OS / RECOVERY+ / Athlete profile (connect when built). |
+| Save As New Workout (changed version with What Changed; empty-workout version) | `#ovSaveTpl` | `js/gym.js` `askSaveTpl`, `tplChangeOf` | Today it only asks after empty workouts → must also ask after a changed established workout. Saves a new `tpls` record only (never edits the old one). |
+| Workout Streak | `#ovStreak` | `js/streak.js` `drawStreak` | Display only. "Best Streak", "This Week" tiles, weekday letters blue, Streak Freeze `1/1` + "Complete 5 workouts in a week to earn 1". |
+| Achievements (44, sorted by difficulty, gold stars) | `#ovAch` | `js/ach-ui.js` `collectionHtml` | Difficulty ratings per achievement (11 easy / 19 medium / 14 hard) live in code, not saved. Summit Meeting flagged (≈1.4 M kg). |
+| Achievement banner + details | banner in `js/ach-ui.js` `announce` | tap opens details **rising from the bottom** | Display only. |
+| Exercise Settings (gear icon; no "same for all" ask window; Set Markers / Set Extras / Auto Steps (unit shown) / Gym Coach Tips; no Leaderboard Attempts pill; Reset) | `#ovExSet`, remove `#ovExSetAsk` | `js/gym.js` `openExSet`, `drawExSet` | Reset writes the same saved keys back to defaults (no new keys). Removing the ask window: its saved choice (if any) must still be read. |
+| Machine Position (icon title; first time = only suggested Add Positions; saved = "4th Pin" rows, Edit pill inside the bracket) | `#ovMachPos` | `js/gym.js` `openMachPos`, `drawMachPos`, `mpSave`, `gearSave` | **No data change**: pins stay whole numbers 0–99 in `exGear`. "4th Pin" is only how it is drawn. Own position + Note kept as today unless Petros says drop. |
+| Attachments (icon in title, cable icon + colour-coded filters on the exercise card) | `#ovAttach` | `js/gym.js` `openAttach` | Tiles unchanged until the Blender icons arrive. |
+| Swap Exercise (swap icon title, search bar at the bottom) | `#ovSwap` | `js/gym.js` `openSwap` | Display only. |
+| Set Value wheel (smaller S window, neighbours visible, quiet transparent selector, no glow) | `#ovSx` | `js/gym.js` wheel code | Display only. Must stay as smooth as the other drag helpers (transform only). |
+| Start Workout (play icon; today's planned workout first if the advanced week planner is on, then Saved Workouts, then Start Empty Workout with a dashed empty icon) | `#ovStart` | `js/wire/04-gym.js` `fillStartList` | Reads `gymPlan` / `tpls` only. |
+| Saved Workouts (the templates list, search at the bottom, tap starts) | `#ovStart` list / `#ovTpl` | `js/gym.js` `renderTpls` | Swipe-to-delete stays (Patch 18). |
+| Add Workout (plus icon in the title) | `#ovTplNew` | `js/gym.js` | Title only. |
+
+Not touched: Load Convention (`#ovCv`) and Exercise Info / Correct Form (`#ovExInfo`, `#ovDemo`) — waiting for Petros.
+
+## Food and Supplements windows (11, same look; list in the deck's "Food And Supplements" group)
+Add Food (`#ovAdd`), Add Food Details (`#ovForm`), Check My Foods (+ working, + All Good) (`#ovCheck`), Log Food amount (`#ovAmt`), Add Ingredient (`#ovIng`) (+ searching, + no results), Create A Meal (`#ovMeal`), Supplement (`#ovSupp`). Owners: foods / log / shop — **read each window's current code first and write its row here before editing it.**
+
+## Order of work (small, reversible commits; one window per commit)
+1. Foundation classes (shell) + a pilot with no saved data: Add Workout → Start Workout → Saved Workouts.
+2. Display-only gym windows: Swap, Set Value wheel, Attachments, Machine Position, Exercise Settings, Streak, Achievements, Rank Up.
+3. Windows that touch behaviour: Save As New Workout (new trigger), Finished Workout.
+4. **Effort slider data** last, behind the store-test case.
+5. Food and Supplements windows, one at a time.
+Stop conditions: a saved-data change without a failing store-test first · an old backup that no longer imports · a check.js failure I cannot explain · any request to touch a window outside this list.
+Tests per commit: `node tools/check.js`; before pushing `node tools/check.js --boot --strict`; saved-data steps also `node tools/store-test.js`; motion windows: Playwright frame check.
