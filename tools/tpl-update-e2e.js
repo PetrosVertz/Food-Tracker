@@ -39,9 +39,17 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   await page.click('#smDone'); await page.waitForTimeout(800);
   const sv = await page.evaluate(() => ({ title: $('svTitle').textContent, chg: $('svChg').textContent, added: $('svChg').querySelectorAll('.sachrow.ad').length }));
   ok(await saveOpen() && sv.title === 'Save As New Workout' && sv.added === 1 && /Lat/i.test(sv.chg), `Done on a changed saved workout opens Save As New Workout with What Changed (${sv.title}; ${sv.chg.replace(/\s+/g, ' ').trim()})`);
+  const m1 = await page.evaluate(() => ({ name: $('svName').value, no: $('svNo').textContent, yes: $('svSave').textContent, size: $('ovSaveTpl').querySelector('.sheet').className }));
+  ok(m1.name === 'Push A 2' && m1.no === 'No Thanks' && m1.yes === 'Save As New' && /\bpm\b/.test(m1.size) && !/\bps\b/.test(m1.size), `changed mode as the mockup: name Push A 2, No Thanks / Save As New, medium window (${JSON.stringify(m1)})`);
   await page.evaluate(() => { $('svName').value = ''; }); await page.fill('#svName', 'Push B'); await page.click('#svSave'); await page.waitForTimeout(400);   // emptied first: fill() + the caret-to-end on focus (Patch 03) would append
   const t = await page.evaluate(() => tpls.map(x => x.name + ':' + x.exercises.map(e => e.exId).join('+')));
   ok(t.length === 2 && t[0] === 'Push A:bench+ohp' && t[1] === 'Push B:bench+ohp+lat_pulldown', `Save adds a new workout and leaves the old one as it was (${t.join(' | ')})`);
+  await page.evaluate(() => { const ses = { id: 'e' + Math.random(), date: todayKey(), start: new Date().toISOString(), end: new Date().toISOString(), name: '', type: 'push', tplId: null, prs: [], mins: 30, kcal: 100, vol: 1000,
+    exercises: ['bench', 'ohp'].map(id => ({ exId: id, reps: '8', rest: 90, sets: [{ id: 's0', type: 'N', w: '60', r: '8', done: true }] })) }; sessions.push(ses); askSaveTpl(ses); }); await page.waitForTimeout(700);
+  const m2 = await page.evaluate(() => ({ chg: $('svChg').children.length, no: $('svNo').textContent, yes: $('svSave').textContent, size: $('ovSaveTpl').querySelector('.sheet').className }));
+  ok(await saveOpen() && m2.chg === 0 && m2.no === 'No Thanks' && m2.yes === 'Save' && /\bps\b/.test(m2.size), `empty-workout mode as the mockup: Name only, No Thanks / Save, small window (${JSON.stringify(m2)})`);
+  await page.click('#svNo'); await page.waitForTimeout(600);
+  ok(!(await saveOpen()) && (await page.evaluate(() => tpls.length)) === 2, 'No Thanks closes the window and saves nothing');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();

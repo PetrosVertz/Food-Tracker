@@ -2180,20 +2180,29 @@ const keepAwake = on => Phone.keepScreenOn(on);
 // ---------- after an empty workout: save it as a workout for later? ----------
 let SV = null;
 // "What Changed": swapped exercises (old name, swap icon, new name), removed (struck through, minus) and added (plus); the saved workout itself is never edited
+// Save As New Workout, as the approved mockup (owner, 10 Dec 2026: "just like the mockups"): two modes of one window.
+// Empty workout → small window: Name, No Thanks / Save. A saved workout that was changed → medium window: Name ("Push A 2"), What Changed
+// (swapped: yellow arrows, removed: red minus, added: green plus; the old name left, the icon in the middle, long names slide), No Thanks / Save As New.
+// Both save a NEW saved workout; the old one is never edited.
 function svChangesHtml(tp, ses){
   const oldIds = tp.exercises.map(e => e.exId), newIds = ses.exercises.map(x => x.exId);
   const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), rows = [];
-  const n = Math.min(gone.length, added.length);
-  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${esc(exName(gone[i]))}</span><i class="sachic" style="color:#4dd0e1">${svgIcon('swap', 16, 2.2)}</i><span class="sachr">${esc(exName(added[i]))}</span></div>`);
-  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl"><s>${esc(exName(id))}</s></span><i class="sachic" style="color:#ff6b6b">${svgIcon('minus', 16, 2.6)}</i></div>`));
-  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${esc(exName(id))}</span><i class="sachic" style="color:#59d38c">${svgIcon('plus', 16, 2.6)}</i></div>`));
+  const n = Math.min(gone.length, added.length), nm = id => mqHtml(esc(exName(id)));
+  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${nm(gone[i])}</span><i class="sachic c-s">${svgIcon('swap', 20, 2)}</i><span class="sachr">${nm(added[i])}</span></div>`);
+  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl">${nm(id)}</span><i class="sachic c-r">${svgIcon('minusCircle', 20, 2)}</i><span></span></div>`));
+  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${nm(id)}</span><i class="sachic c-a">${svgIcon('plusCircle', 20, 2)}</i><span></span></div>`));
   if(!rows.length) return '';
   return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div>`; }
+// "Push A" → "Push A 2" (or the next free number), so the new copy never has the same name as the old one
+function svNewName(base){ const b = String(base || '').replace(/\s+\d+$/, '').trim() || 'Workout', has = n => tpls.some(x => (x.name || '').trim().toLowerCase() === n.toLowerCase());
+  let i = 2; while(has(`${b} ${i}`)) i++; return `${b} ${i}`; }
 function askSaveTpl(ses){
   if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses;
   $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);
   const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
-  $('svName').value = ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
+  const sh = $('ovSaveTpl').querySelector('.sheet'); sh.classList.toggle('ps', !ch); sh.classList.toggle('pm', !!ch);   // small when empty, medium with What Changed
+  $('svSave').textContent = t(ch ? 'svSaveNew' : 'saveTplYes');
+  $('svName').value = ch ? svNewName(tp.name) : ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
   open('ovSaveTpl');
 }
 function saveSessionAsTpl(){

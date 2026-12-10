@@ -162,16 +162,26 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
   };
   function focus(hist){
     const h = (hist || []).filter(m => m && typeof m.text === 'string' && m.text.trim()), li = h.map(m => m.who).lastIndexOf('me'); if(li < 0) return '';
-    const q = x => '"' + String(x).replace(/\s+/g, ' ').trim().slice(0, 300) + '"', said = h[li].text, out = [];
+    const one = x => String(x).replace(/\s+/g, ' ').trim(), q = (x, n) => '"' + (n && one(x).length > n ? one(x).slice(0, n) + '…' : one(x)) + '"', said = h[li].text, out = [];
+    // owner, 10 Dec 2026: "read the last two messages in full detail, with context for the earlier ones" — the coach's last message and theirs,
+    // word for word (up to 2500 letters each), and every earlier line of today's chat as short context
+    const prev = li > 0 && h[li - 1].who !== 'me' ? h[li - 1] : null;
     if(FX.multi.test(said)) out.push('It holds more than one ask: answer EVERY one, in their order.');
     if(FX.correct.test(said)) out.push('It may correct or clarify something: take their words as true, say in one short line what you now understand (the right day, number or fact), then answer on that basis.');
     if(FX.fix.test(said)) out.push('It may ask you to fix or change something already logged or saved: if so, put the matching card in "actions" in THIS answer (e.g. fixWorkout), not advice; ask only if you truly cannot tell what to change.');
     if(FX.upset.test(said)) out.push('They sound frustrated: at most one short sorry, no thanking them, then straight to the answer or the fix; no new question unless you cannot act without it.');
     if(FX.all.test(said)) out.push('"All time" / "ever" means their whole history: look at all of it (workouts tool with a wide date range), not only recent weeks.');
-    const before = h.slice(0, li).filter(m => m.who === 'me').slice(-6).map(m => q(m.text.slice(0, 160)));
-    let asked = ''; for(let i = li - 1; i >= 0 && h[i].who !== 'me'; i--){ const qs = h[i].text.match(/[^.!?\n]*\?/g); if(qs){ asked = qs[qs.length - 1].trim(); break; } }
-    return `\n\nFOCUS (read this last; it decides your answer):\nTheir last message: ${q(said)}\n${asked ? `You had asked them: ${q(asked)} Their last message is their answer: use it.\n` : ''}${out.map(x => '- ' + x + '\n').join('')}${before.length ? `Earlier in this chat they already said: ${before.join('; ')}. Use these facts; never ask about anything they already said.\n` : ''}Before you write: list to yourself each thing their last message asks or tells you, and make sure your reply handles every one.`;
+    const ctx = h.slice(Math.max(0, li - (prev ? 1 : 0) - 10), li - (prev ? 1 : 0)).map(m => `${m.who === 'me' ? 'User' : 'Coach'}: ${q(m.text, 140)}`);
+    let asked = ''; if(prev){ const qs = prev.text.match(/[^.!?\n]*\?/g); if(qs) asked = qs[qs.length - 1].trim(); }
+    return `\n\nFOCUS (read this last; it decides your answer). Read the last two messages below in full detail, word by word, and use the earlier lines as context.\n`
+      + (ctx.length ? `Earlier in this chat (short, for context): ${ctx.join(' · ')}\n` : '')
+      + (prev ? `Your last message, in full: ${q(prev.text, 2500)}\n` : '')
+      + `Their last message, in full: ${q(said, 2500)}\n`
+      + (asked ? `You had asked them: ${q(asked)} Their last message is their answer: use it.\n` : '')
+      + out.map(x => '- ' + x + '\n').join('')
+      + `Never ask about anything they already said in this chat. Before you write: list to yourself each thing their last message asks or tells you, and make sure your reply handles every one.`;
   }
+
 
   // ---- measurement per specialist (this session; the persistent numbers are in AIUsage by task label) ----
   const ST = {};

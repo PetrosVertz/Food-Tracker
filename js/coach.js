@@ -70,7 +70,7 @@ const Coach = (() => {
         push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
       // Athlete OS: through the Supervisor (this coach's context, answer check, per-coach numbers); still one gemini() request per message
       ask: (prompt, img, o) => { c.ctl = c.ctl || new AbortController();
-        return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: hist(c), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
+        return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: histFull(c), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
       history: () => hist(c),
       earlier: () => older(c),   // the user's own older lines (before the last KEEP messages) as one short line, for a prompt
       transcript: () => older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
@@ -106,6 +106,8 @@ const Coach = (() => {
     // line and hid the .map() below, so cards were never in the chat the coach read and long messages were never shortened
     return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP).map(m => ({ who: m.who, at: m.at, text: (m.text || cardWords(m.cards) || (m.opts ? '[answer buttons] ' + m.opts.join(' / ') : '') || (m.img ? '[photo]' : '')).slice(0, m.text ? CUT : CUT * 2) }));
   }
+  // owner, 10 Dec 2026: the focus note (Supervisor.focus) quotes the last two messages IN FULL, so it gets the chat without the per-message cut
+  function histFull(c){ return c.msgs.filter(m => !m.work && !m.note && !m.err && !m.kw && !m.kwa).slice(-KEEP).map(m => ({ who: m.who, at: m.at, text: m.text || cardWords(m.cards) || (m.opts ? '[answer buttons] ' + m.opts.join(' / ') : '') || (m.img ? '[photo]' : '') })); }
   // Coaches 3.0 A4: a card in the chat, in words — its title, line, what the feature says is on it (ctx: e.g. a numbered food list) and
   // what happened to it (Applied / Discarded / Undone …), so "that one", "the second one", "no, the other" resolve against it
   const plain = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();

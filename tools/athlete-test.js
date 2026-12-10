@@ -1078,7 +1078,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       { who: 'me', text: 'Check all time anomalies , also the curl I had forgotten to put the ex bar weight in that is why it got bumped to +10' },
       { who: 'bot', text: 'Got it. How much does your EZ bar weigh?' }, { who: 'me', text: 'I think it\'s 10kg how can I tell' }];
     let f = SV.focus(chat);
-    check(f.includes('"I think it\'s 10kg how can I tell"') && f.includes('How much does your EZ bar weigh?') && f.includes('forgotten to put the ex bar weight'), 'focus: last message quoted, the coach\'s question it answers, what they already said');
+    check(f.includes('"I think it\'s 10kg how can I tell"') && f.includes('Your last message, in full: "Got it. How much does your EZ bar weigh?"') && f.includes('How much does your EZ bar weigh?" Their last message is their answer') && f.includes('forgotten to put the ex bar weight'), 'focus: the last two messages in full, the question it answers, earlier lines as context');
     f = SV.focus(chat.slice(0, 3));
     check(/more than one ask/.test(f) && /correct or clarify/.test(f) && /whole history/.test(f), 'focus: several asks + a correction + all time are named');
     f = SV.focus([...chat, { who: 'bot', text: 'Was the 35 kg on 8 Dec plates only, or with the bar in?' }, { who: 'me', text: 'With the bar in Jesus why are you being so dumb lmao' }]);
@@ -1086,6 +1086,8 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     f = SV.focus([...chat, { who: 'me', text: 'Yeah so fix my bicep strength progress' }]);
     check(/"actions" in THIS answer/.test(f), 'focus: "fix" → the card in this answer, not advice');
     check(SV.focus([{ who: 'bot', text: 'Hi' }]) === '' && SV.focus([]) === '', 'focus: nothing from them yet → no note');
+    { const long = 'word '.repeat(300) + 'END'; f = SV.focus([{ who: 'me', text: 'a' }, { who: 'bot', text: long }, { who: 'me', text: 'ok and ' + long }]);
+      check(f.split('END').length === 3 && /Earlier in this chat \(short, for context\): User: "a"/.test(f), 'focus: long last two messages are not cut; earlier ones are short context'); }
     await SV.ask('gym', 'PROMPT', null, { hist: chat }); const sent = A.calls[A.calls.length - 1];
     check(sent.o.hist === undefined && /^PROMPT\n\nFOCUS/.test(sent.prompt) && sent.o.cacheFrom === ('PROMPT' + SV.focus(chat)).length, 'focus: sent at the end of the changing part, before the cached rules; not passed on as an option');
     await SV.ask('chef', 'P2', null, { hist: chat }); check(/FOCUS/.test(A.calls[A.calls.length - 1].prompt), 'focus: the Food Coach gets it too');

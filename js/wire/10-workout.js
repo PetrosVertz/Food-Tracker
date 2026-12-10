@@ -186,6 +186,7 @@ new MutationObserver(() => { if(!$('ovHistEdit').classList.contains('open')) HE 
 // save an empty workout for later
 $('svSave').addEventListener('click', saveSessionAsTpl);
 $('svSkip').addEventListener('click', () => { SV = null; close('ovSaveTpl'); });
+$('svNo').addEventListener('click', () => { Phone.haptic(); SV = null; close('ovSaveTpl'); });   // No Thanks (mockup): nothing saved
 
 // Workout Library: open a past workout
 $('gTplV').addEventListener('click', e => {
