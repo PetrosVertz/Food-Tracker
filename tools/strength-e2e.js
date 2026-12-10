@@ -136,7 +136,7 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
 
   // final regression with Patch 10's real editor (Edit Past Workout): lower today's curl 22 → 18 kg, the % follows at once and after a reload
   await page.evaluate(() => { document.querySelectorAll('.overlay.show').forEach(o => close(o.id)); showSummary(sessions.find(s => s.id === 'c3')); }); await page.waitForTimeout(300);
-  await page.click('#smBody [data-smedit]'); await page.waitForTimeout(300);
+  await page.click('#smEditB'); await page.waitForTimeout(300);
   await page.evaluate(() => { const el = document.querySelector('#heList .hecard[data-x="0"] .herow[data-s="0"] [data-hf="w"]'); el.focus(); el.value = '18'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('#heSave'); await page.waitForTimeout(400);
   const ed = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); renderProgress(); return { pct: s.pct, dir: s.dir, w: sessions.find(x => x.id === 'c3').exercises[0].sets[0].w, row: $('gProgV').innerText }; });

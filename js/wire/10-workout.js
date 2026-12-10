@@ -285,3 +285,7 @@ dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack
   start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); },
   move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.transform = `translateX(${Math.max(0, Math.min(r.width - w, st.x - r.left - w / 2))}px)`; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
   end: st => { st.it.classList.remove('drag'); st.efk.style.transform = ''; } });
+
+$('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
+// Highlights / Records dots follow the scrolled page
+$('smBody').addEventListener('scroll', e => { const sc = e.target.closest && e.target.closest('.smsnap'); if(!sc) return; const dots = sc.parentNode.querySelectorAll('.smdots i'); if(!dots.length) return; const per = sc.classList.contains('smhl') ? 3 : 1, rows = sc.children.length, pages = Math.ceil(rows / per), h = sc.children[0].offsetHeight * per || 1, i = Math.min(dots.length - 1, Math.round(sc.scrollTop / h * (dots.length > 1 ? 1 : 0))); dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(i, pages - 1))); }, true);

@@ -1912,23 +1912,45 @@ function tplChangeOf(ses){
 // Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort), quiet data for Athlete OS / RECOVERY+ later
 const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
 function effortHtml(ses){ const v = +ses.effort || 0;
-  return `<div class="smef" data-smef><h3><span class="ric">${svgIcon('trend', 16, 2)}</span>${esc(t('efT'))}<b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></h3>
+  return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
     <div class="eftrack${v ? '' : ' none'}" style="--ef:${Math.max(0, v - 1)}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div></div>`; }
 function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
   if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses');
   const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
+// ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
+const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
+const smLbl = (icon, txt, cls) => `<div class="smlab${cls ? ' ' + cls : ''}">${svgIcon(icon, 15, 2)}<span>${esc(txt)}</span></div>`;
+const smDots = n => n > 1 ? `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.min(3, n) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+function smHighlights(ses){
+  const rows = ses.exercises.filter(x => !isCardio(x.exId)).map(x => { const done = x.sets.filter(st => isMainSet(st) && st.done && !st.skip), cur = smVolOf(done);
+    if(!done.length) return `<div class="smhr skp"><i class="smar">${svgIcon('minus', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smd">${esc(t('smSkipped'))}</span></div>`;
+    const h = exHistory(x.exId, ses.id).filter(z => z.start < ses.start), last = h[h.length - 1], prev = last ? smVolOf(last.sets) : 0, pct = prev > 0 ? Math.round((cur - prev) / prev * 100) : null, dn = pct != null && pct < 0;
+    return `<div class="smhr ${dn ? 'dn' : 'up'}"><i class="smar">${svgIcon('trend', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smt">${Math.round(cur).toLocaleString()} kg</span><span class="smd">${pct == null ? '' : (pct >= 0 ? '+' : '−') + Math.abs(pct) + '%'}</span></div>`; });
+  if(!rows.length) return '';
+  return smLbl('chart', t('smHighlights'), 'nt') + `<div class="smcar"><div class="smsnap smhl">${rows.join('')}</div>${smDots(Math.ceil(rows.length / 3))}</div>`; }
+function smRecords(ses){
+  const cards = (ses.prs || []).slice().sort((a, b) => (b.kind === 'v') - (a.kind === 'v')).map(p => {
+    const ttl = p.kind === 'v' ? 'prVLine' : p.kind === 't' ? 'prTLine' : p.kind === 'd' ? 'prDLine' : 'prWLine';
+    const sub = p.kind === 'v' ? `${exName(p.exId)} · ${Math.round(p.vol).toLocaleString()} kg` : p.kind === 'w' ? `${exName(p.exId)} · ${fmt(p.w)} kg × ${p.r}` : `${exName(p.exId)} · ${fmt(p.v)} ${p.kind === 't' ? 'min' : p.kind === 'd' ? 'km' : ''}`;
+    const val = p.kind === 'v' && p.prev > 0 ? '+' + Math.round((p.vol - p.prev) / p.prev * 100) + '%' : '';
+    return `<div class="smrc"><div><b>${esc(t(ttl))}</b><small>${esc(sub)}</small></div><span class="smv">${val}</span></div>`; });
+  return smLbl('podium', t('smPRs'), 'gr') + (cards.length ? `<div class="smcar"><div class="smsnap smrcs">${cards.join('')}</div>${smDots(cards.length)}</div>` : `<p class="smnone">${esc(t('smNoPR'))}</p>`); }
+function smCoach(ses, tg, post){
+  const hasNote = !!ses.recovNote || !!REC_AI[ses.id]; if(!hasNote && !(tg && post)) return '';
+  const wait = !ses.recovNote && !!REC_AI[ses.id];
+  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smch"><span class="smrecbot">${AI.robot('gym', 34, wait)}</span><b>${esc(t('gymCoachT'))}</b></div>
+    ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
+    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
 function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
-  $('smBody').innerHTML = `<h2 class="smttl">${svgIcon('flagchk', 22, 1.9)}<span>${t('smTitle')}</span></h2><p class="sub">${esc(ses.name)} · ${fmtDate(ses.start)}</p>
-    <div class="statgrid"><div><b>${ses.mins}</b><small>${t('smDur')}</small></div><div><b>${ses.vol.toLocaleString()}</b><small>${t('smVol')}</small></div>
-      <div><b>${ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0)}</b><small>${t('smSets')}</small></div><div><b>≈${ses.kcal}</b><small>${t('smKcal')}</small></div></div>
-    ${recCard(ses)}${rankUpCard(ses)}${effortHtml(ses)}
-    <h3><span class="ric">${svgIcon('podium', 16, 2)}</span>${t('smPRs')}</h3>${ses.prs.length ? `<ul class="feed">${ses.prs.slice().sort((a, b) => (b.kind === 'v') - (a.kind === 'v')).map(p => p.kind === 'v' ? `<li class="prv"><span class="ric">${svgIcon('trend', 16, 2.2)}</span>${t('prVLine')} · ${esc(exName(p.exId))}: <b>${p.vol.toLocaleString()} kg</b> <small class="rmeta">(${t('prWas', { v: p.prev.toLocaleString() })})</small></li>`
-      : p.kind === 't' || p.kind === 'd' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t(p.kind === 't' ? 'prTLine' : 'prDLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.v)} ${p.kind === 't' ? 'min' : 'km'}</b></li>` : p.kind === 'w' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t('prWLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.w)} kg × ${p.r}</b></li>` : `<li>${esc(exName(p.exId))}: <b>${fmt(p.w)} × ${p.r}</b></li>`).join('')}</ul>` : `<p class="hint">${t('smNoPR')}</p>`}
-    ${tg && post ? `<div class="alert green" style="cursor:default">${t('smFood', { t: fmtClock(fromMin(post.b + 1)), c: Math.round(post.c) })}</div>` : ''}
+  const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
+  const tile = (v, u, l) => `<div class="smt4"><b>${v}${u ? `<em>${u}</em>` : ''}</b><small>${esc(l)}</small></div>`;
+  $('smBody').innerHTML = `<h2 class="smttl">${svgIcon('flagchk', 22, 1.9)}<span>${t('smTitle')}</span></h2><p class="smwn">${esc(ses.name)} · ${esc(dl)}</p>
+    <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
+    ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
     ${(!ses.tplId || (fresh && tplChangeOf(ses))) && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}
-    ${fresh && tplChangeOf(ses) ? `<button type="button" class="btn smtpl" data-smtplupd>${svgIcon('check', 16, 2.4)} ${t('smUpdTpl')}</button>` : ''}
-    ${sessions.some(s => s.id === ses.id) ? `<button type="button" class="btn smtpl" data-smedit>${svgIcon('edit', 16, 2.2)} ${t('heEdit')}</button>` : ''}`;
+    ${fresh && tplChangeOf(ses) ? `<button type="button" class="btn smtpl" data-smtplupd>${svgIcon('check', 16, 2.4)} ${t('smUpdTpl')}</button>` : ''}`;
+  { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
   if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment
   open('ovSummary');
