@@ -1059,6 +1059,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(r.cards.length === 1 && r.refused === 3 && r.cards[0].sub === 'actFixSet', 'part 7: Fix Workout only for a real workout, a real set and a real change');
     cd = await run(r.cards[0]); check(got && got.exercises[0].sets[1].w === '85' && got.exercises[0].sets[1].r === '6' && got.exercises[0].sets[0].w === '80', 'part 7: Apply saves only that set through the one past-workout save');
     cd.undo(); check(got === 'undone', 'part 7: Undo puts the workout back');
+    // owner, 10 Dec 2026: the bar left out of a whole day → one card adds it to every set of that exercise that day
+    got = null; r = A.AthleteActions.propose([{ id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', addKg: 10 } }, { id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', addKg: -90 } },
+      { id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', addKg: 0 } }, { id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', addKg: 80 } }], 'gym');
+    check(r.cards.length === 1 && r.refused === 3 && r.cards[0].sub === 'actFixAll', 'bar fix: one card for a real add; below zero, zero or over 50 kg refused');
+    check(c.sessions[0].exercises[0].sets[0].w === '80', 'bar fix: nothing changed before Apply');
+    cd = await run(r.cards[0]); check(got && got.exercises[0].sets.every(z => z.w === '90') && got.exercises[0].sets[0].r === '8' && got.exercises[0].sets[1].r === '6', 'bar fix: Apply adds the bar to every set, reps kept');
+    cd.undo(); check(got === 'undone', 'bar fix: Undo puts the workout back');
     c.sessions.push({ id: 's2', date: '2026-12-01', start: '2026-12-01T18:00:00Z', exercises: [{ exId: 'bench', sets: [{ w: '60', r: '10', type: 'N', done: true }] }] });
     check(!A.AthleteActions.propose([{ id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', set: 1, kg: 85 } }], 'gym').cards.length, 'part 7: two workouts that day with that exercise → no guessing, no card');
   }
