@@ -1954,6 +1954,8 @@ function showSummary(ses, fresh){
     <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
 `;
+  // a long number (24,850 kg, 1,240 kcal) or a small phone: the number shrinks until it fits its tile (read once on open, never while moving)
+  requestAnimationFrame(() => document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }));
   SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
