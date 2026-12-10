@@ -766,11 +766,11 @@
 </div></div>
 
 <!-- ============ ADD A WORKOUT: Empty Workout / Use Saved Workout, then the name at Save ============ -->
-<div class="overlay" id="ovTplNew"><div class="sheet">
-  <h2 id="tnTitle" data-t="tnAdd"></h2>
-  <div id="tnChoose"><button class="btn bigstart" id="tnEmpty" type="button" data-t="tnEmpty"></button>
-    <button class="btn bigstart" id="tnSaved" type="button" style="margin-top:var(--s2)" data-t="tnSaved"></button></div>
-  <div id="tnList" class="hide"></div>
+<div class="overlay" id="ovTplNew"><div class="sheet pop ps" id="tnSheet">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="tnBk"></button><h2 class="pop-t" id="tnTitle" data-t="tnAdd"></h2></div>
+  <div class="pop-bd" id="tnBody"><div id="tnChoose"><button class="pop-pill" id="tnEmpty" type="button"><span data-t="tnEmpty"></span></button>
+    <button class="pop-pill" id="tnSaved" type="button"><span data-t="tnSaved"></span></button></div>
+  <div id="tnList" class="hide"></div></div>
 </div></div>
 <div class="overlay" id="ovTplName"><div class="sheet">
   <h2 data-t="tnNameT"></h2>

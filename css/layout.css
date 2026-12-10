@@ -367,3 +367,34 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .rvnut{margin:4px 0 10px;font-size:13px;color:var(--muted);line-height:1.35}
 .rvnut.est{color:var(--t-accent-ink,var(--t-accent))}
 .rvx{margin-bottom:10px}.rvx.hide{display:none}
+
+/* ---------- Pop-up redesign foundation (docs/popup-redesign/PLAN.md) ----------
+   OPT-IN: nothing changes until a window's sheet gets class "pop" plus one size (ps 270 / pm 470 / pl 700 / pt 774 for Finished Workout).
+   One look: solid sheet (no blur, see the 0.7.8 note in theme.css), fixed height capped to the screen, back arrow on the left only, centred Title Case title
+   with an optional line icon, 16 px side margin, fixed footer for pills, only real lists scroll (with a fade). Accent = the user's theme colour. */
+.sheet.pop{--ph:700px;display:flex;flex-direction:column;overflow:hidden;padding:0!important;width:100%;max-width:520px;margin:0 auto;
+  height:min(var(--ph),calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px))));max-height:none;border-radius:30px 30px 0 0!important}
+.sheet.pop.ps{--ph:270px}.sheet.pop.pm{--ph:470px}.sheet.pop.pl{--ph:700px}.sheet.pop.pt{--ph:774px}
+.pop-hd{flex:none;position:relative;height:60px;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.pop-hd .pbk{position:absolute;left:16px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;
+  background:var(--t-sel);color:var(--t-text);cursor:pointer}
+.pop-hd .pbk svg{width:22px;height:22px}
+.pop-hd h2.pop-t{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:9px;max-width:calc(100% - 120px)}
+.pop-hd h2.pop-t svg{flex:none;width:22px;height:22px}
+.pop-hd .pact{position:absolute;right:16px;top:50%;margin-top:-18px}
+.pop-bd{flex:1;min-height:0;overflow:hidden;padding:4px 16px 8px;position:relative}
+.pop-bd.scrl{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.pop-bd.scrl::-webkit-scrollbar{display:none}
+.pop-bd.fade{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.pop-ft{flex:none;display:flex;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.pop-ft>.btn{flex:1;min-height:52px;border-radius:999px;margin:0}
+.pop-ft>.pinp{flex:1}
+/* centred section title with a faint line to each side (Set Markers, Set Extras, Auto Steps …) */
+.pop-dl{display:flex;align-items:center;gap:12px;margin:15px 4px 8px;color:var(--t-muted);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.pop-dl:before,.pop-dl:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--t-line))}.pop-dl:after{transform:scaleX(-1)}
+/* a bracket (grouped card of rows) and a pill row */
+.pop-grp{background:var(--t-card);border-radius:22px;box-shadow:inset 0 0 0 1px var(--t-line);overflow:hidden}
+.pop-row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;font-size:16px;font-weight:550;border-top:1px solid var(--t-line)}.pop-row:first-child{border-top:0}
+.pop-pill{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0 18px;margin:0 0 10px;border:0;border-radius:22px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-text);font:inherit;font-size:16px;font-weight:650;text-align:left;cursor:pointer}
+.pop-pill small{display:block;color:var(--t-muted);font-size:13px;font-weight:450}.pop-pill svg{flex:none;width:22px;height:22px}
+.pop-pill.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t-accent) 70%,transparent)}
+.overlay.popov:not(#ovSession){align-items:flex-end!important}   /* pop-up redesign windows dock at the bottom (the older windows float in the middle, layout.css .overlay:not(#ovSession)) */

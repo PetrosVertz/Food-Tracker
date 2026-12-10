@@ -424,11 +424,15 @@ $('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push(
       $('tpList').querySelectorAll('.tpcard').forEach((el, i) => el.classList.toggle('tpnew', i >= first)); }, 260); } }));
 
 // Create: Empty Workout (asks for the first exercise) or Use Saved Workout (a copy of one you have, saved as a new one). The name is asked at Save.
-function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); $('tnTitle').innerHTML = svgIcon('plus', 22, 2) + '<span>' + esc(t('tnAdd')) + '</span>'; open('ovTplNew'); }
+// Add Workout: the first window on the pop-up foundation (css/layout.css .sheet.pop): plus icon in the title, two pills, the saved list in the taller size
+function tnPaint(list){ const sh = $('tnSheet'); sh.classList.toggle('ps', !list); sh.classList.toggle('pl', !!list); $('tnBody').classList.toggle('scrl', !!list); $('tnBody').classList.toggle('fade', !!list);
+  $('tnTitle').innerHTML = svgIcon(list ? 'savedwk' : 'plus', 22, 1.9) + '<span>' + esc(t(list ? 'tnSaved' : 'tnAdd')) + '</span>'; }
+$('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', svgIcon('savedwk', 22, 1.9));
+function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); tnPaint(false); open('ovTplNew'); }
 $('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
 $('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'));
   $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');
-  $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); $('tnTitle').textContent = t('tnSaved'); });
+  $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); tnPaint(true); });
 $('tnList').addEventListener('click', e => { const b = e.target.closest('[data-tn]'); if(!b) return; const x = tpls.find(y => y.id === b.dataset.tn); if(!x) return;
   const c = JSON.parse(JSON.stringify(x)); c.id = null; close('ovTplNew'); openTpl(c); $('tpTitle').textContent = t('newWorkout'); });   // a copy: the original stays as it is
 

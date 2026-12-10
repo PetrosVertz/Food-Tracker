@@ -16,6 +16,7 @@ const ICON = {
   cartridge: '<path d="M5 3.5A1.5 1.5 0 0 1 6.5 2h11A1.5 1.5 0 0 1 19 3.5V18l-2 2v2H7v-2l-2-2z"/><rect x="8" y="5.5" width="8" height="7" rx="1"/><path d="M9.5 18.5v1.5M12 18.5v1.5M14.5 18.5v1.5"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/>',   // the Leaderboard Attempt trophy (gym.js ICO_TROPHY)
   swap: '<path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/>',   // Swap Exercise (gym.js ICO_SWAP)
+  emptywk: '<rect x="4.5" y="4" width="15" height="16" rx="3.5" stroke-dasharray="3 2.6"/><path d="M12 9.5v5M9.5 12h5"/>', savedwk: '<rect x="3.5" y="8" width="14" height="12" rx="3"/><path d="M7 8V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v8a3 3 0 0 1-2.5 2.9"/><path d="M8 12.5h5.5M8 15.8h3.5"/>',
   machpos: '<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', attach: '<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -843,6 +844,7 @@ function open(id){
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
+  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
   if(searchy){ el.classList.remove('center'); return; }
   if(id === 'ovSession' || id === 'ovAsk' || id === 'ovCoach') return;   // 0.7.9.2: the coach chat places itself (coach.js lay)
@@ -1042,3 +1044,7 @@ function mqInit(){
   // width changes (rotate, resize, text size, language) → measure again, only for titles on screen
   addEventListener('resize', () => document.querySelectorAll('.mq[data-mq-fit]').forEach(el => { if(el.dataset.mqOn) mqFit(el); else delete el.dataset.mqFit; })); }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mqInit); else mqInit();
+
+// ---------- Pop-up redesign foundation: the header every redesigned window shares (docs/popup-redesign/PLAN.md) ----------
+// popHead(titleHtml, iconKey): back arrow on the left (data-close, wired by wire/01-core), centred title with an optional line icon. Title text must already be escaped / translated by the caller.
+function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.2)}</button><h2 class="pop-t">${icon ? svgIcon(icon, 22, 1.9) : ''}<span>${titleHtml}</span></h2></div>`; }

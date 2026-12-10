@@ -1150,7 +1150,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 
 /* editor: the remove (X) on each exercise is a plain icon, no pill behind it */
 .tpcard .tph .tprm{background:none!important;border:0!important;box-shadow:none!important;width:32px;height:32px;padding:0;color:var(--t-muted)!important;display:inline-flex;align-items:center;justify-content:center}
-#tnChoose .btn{display:block;width:100%}
 
 /* ===== Exercise card redesign, phase 1: layout and look (owner notes C, C4, H3, H6, H13, H15, H18, H20; mockup docs/handoff-package/mockups/) =====
    Measured in the mockup at 390 x 844: card side padding 16; rows 30px | 1fr | 1fr | 48px with 8px gaps; set number and tick 17px from the card edges;
@@ -1619,5 +1618,3 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 
 #swSub:empty{display:none}
 
-/* Add Workout: plus icon left of the title (pop-up redesign) */
-#tnTitle svg{vertical-align:-4px;margin-right:8px}
