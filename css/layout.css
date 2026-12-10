@@ -408,3 +408,7 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .pop-ft .pinp svg{flex:none}.pop-ft .pinp input{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:var(--t-text);font-size:16px}
 /* pop-up redesign: see-through sheet like the mock-ups. ONE knob: --pop-a (how solid, in %). The older windows stay solid (theme.css 0.7.8 note: a blur can make titles look soft on iPhone, so check this on a real phone). */
 .sheet.pop{--pop-a:52%;background:color-mix(in srgb,var(--t-card2) var(--pop-a),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#swTitle{display:flex;align-items:center;justify-content:center;gap:9px;text-align:center}#swTitle svg{flex:none}#ovSwap .swhead{align-items:center}#ovSwap .swhead h2{padding:0 44px}
+/* Swap Exercise: back arrow and title share one row, like the other redesigned windows */
+#ovSwap.overlay>.sheet.swapsheet>.sback{position:absolute!important;left:10px!important;top:8px!important;margin:0!important;z-index:4}
+#ovSwap .swhead{padding-top:20px!important;min-height:64px;justify-content:center}

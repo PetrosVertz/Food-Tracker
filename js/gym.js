@@ -718,7 +718,7 @@ function swapMatch(a, b){ let d = 0, na = 0, nb = 0; new Set([...Object.keys(a),
   return na && nb ? d / Math.sqrt(na * nb) : 0; }
 function openSwap(xi){
   const x = active.exercises[xi], ex = exById(x.exId); SW = { xi, q: '' };
-  $('swTitle').textContent = t('swapT', { n: exName(ex) });
+  $('swTitle').innerHTML = svgIcon('swap', 22, 1.9) + '<span>' + esc(t('swTitleT')) + '</span>';   // pop-up redesign: the title is always Swap Exercise with the swap icon
   $('swSearch').value = ''; $('swClr').classList.add('hide'); drawSwap(); open('ovSwap'); $('swList').scrollTop = 0; swFit();
 }
 // the window follows the visible screen, so the search bar rides above the keyboard (same idea as the exercise menu)

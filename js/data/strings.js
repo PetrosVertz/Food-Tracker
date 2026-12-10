@@ -1865,5 +1865,5 @@ Object.assign(S, {
   rfWhyLong: ['pain that lasts, wakes you at night, or a joint that gives way or locks should be checked', 'πόνος που κρατάει, σε ξυπνάει τη νύχτα, ή άρθρωση που «φεύγει» ή κλειδώνει πρέπει να ελεγχθεί'],
 });
 Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
-  stTitleStart: ['Start Workout', 'Έναρξη Προπόνησης'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
+  swTitleT: ['Swap Exercise', 'Αλλαγή Άσκησης'], stTitleStart: ['Start Workout', 'Έναρξη Προπόνησης'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
 });
