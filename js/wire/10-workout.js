@@ -165,7 +165,7 @@ $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-
 $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesBody'), cs = bd.querySelectorAll(':scope>.exc'), c = +(bd.dataset.cur || 0);
   if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
-$('smBody').addEventListener('click', e => { if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
+$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef); return; } if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
     if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name })); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
@@ -247,7 +247,7 @@ $('exsMode').addEventListener('click', e => { const b = e.target.closest('[data-
   Phone.haptic(); EXS_SCOPE = v; const sc = $('exsMode').querySelector('.exscope'); sc.classList.toggle('one', v === 'one'); setTimeout(drawExSet, 280); });   // the knob slides, then the screen follows the scope
 // tap an optional item in the preview, a marker or a chip: off / on (always-on parts give a small shake); the workout card follows at once
 const exsChanged = () => { drawExSet(); if(active) renderSession(); };
-$('exsBody').addEventListener('click', e => {
+$('ovExSet').addEventListener('click', e => {
   if(e.target.closest('[data-exsreset]')){ Phone.haptic(); if(settings.gxEx) delete settings.gxEx[EXS_EX]; Store.save('settings', settings); return exsChanged(); }
   const hm = e.target.closest('[data-hm]'); if(hm){ Phone.haptic(); exsToggleM(hm.dataset.hm); return exsChanged(); }
   const kg = e.target.closest('[data-kgs]'); if(kg){ Phone.haptic(); const v = kg.dataset.kgs === 'auto' ? 'auto' : +kg.dataset.kgs; exsSetKg(v); exsKgPaint(v); return; }   // never redraws the card
@@ -273,10 +273,22 @@ function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); i
   ['pointerup', 'pointercancel'].forEach(n => $('exsBody').addEventListener(n, cancel));
   $('exsBody').addEventListener('click', e => { if(ate){ ate = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   $('exsBody').addEventListener('scroll', () => { cancel(); lpHide(); }, { passive: true }); }
-$('ovExSetAsk').addEventListener('click', e => { const b = e.target.closest('[data-gxask]'); if(b) exSetChoose(b.dataset.gxask); });
 
 // 0.7.9.6 Pick Exercise: the back arrow sits in the title row of the solid top strip
 { const b = $('ovExPick').querySelector('.sheet>.sback'); if(b) $('pkBar').prepend(b); }
 
 // 0.7.10.2 the app opens: a rank lower than last seen (a long break, say) shows once as Rank Changed (rank-fx.js)
 setTimeout(() => { if(ui.setupDone) RankFx.onOpen(); }, 900);
+
+// Effort slider: slide the thumb along the track (the shared drag helper; the thumb follows with transform only), tap a stage to pick it
+dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
+  start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); },
+  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.left = Math.max(0, Math.min(r.width - 26, st.x - r.left - 13)) + 'px'; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
+  end: st => { st.it.classList.remove('drag'); st.efk.style.left = ''; } });
+
+$('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
+// Highlights / Records dots follow the scrolled page
+$('smBody').addEventListener('scroll', e => { const sc = e.target.closest && e.target.closest('.smsnap'); if(!sc) return; const dots = sc.parentNode.querySelectorAll('.smdots i'); if(!dots.length) return; const per = sc.classList.contains('smhl') ? 3 : 1, rows = sc.children.length, pages = Math.ceil(rows / per), h = sc.children[0].offsetHeight * per || 1, i = Math.min(dots.length - 1, Math.round(sc.scrollTop / h * (dots.length > 1 ? 1 : 0))); dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(i, pages - 1))); }, true);
+
+// Done: closes the summary, then (for a workout just finished) offers Save As New Workout as its own window
+$('smDone').addEventListener('click', () => { const ses = SM_SES, ask = SM_FRESH && ses && (!ses.tplId || tplChangeOf(ses)) && ses.exercises.some(x => !isCardio(x.exId)); close('ovSummary'); if(ask) setTimeout(() => askSaveTpl(ses), 260); });

@@ -279,7 +279,7 @@ async function run(browser, port){
       const xy = await p.evaluate(() => { const a = -Math.PI / 2 + WHEEL_KEYS.indexOf('set') * 2 * Math.PI / 7; return [WHEEL.cx + Math.cos(a) * 115 * WHEEL.k, WHEEL.cy + Math.sin(a) * 115 * WHEEL.k]; });
       await p.mouse.click(xy[0], xy[1]); };
     await gear(); await wait(p, 500);
-    let r = await p.evaluate(() => ({ open: $('ovExSet').classList.contains('open'), ask: $('ovExSetAsk').classList.contains('open'), all: !!document.querySelector('#exsMode .exscope:not(.one)'),
+    let r = await p.evaluate(() => ({ open: $('ovExSet').classList.contains('open'), ask: !!$('ovExSetAsk'), all: !!document.querySelector('#exsMode .exscope:not(.one)'),
       prev: !!document.querySelector('#exsPrev, #exsBody .exc'), extras: document.querySelectorAll('#exsBody .exs3 [data-gxk]').length, tips: !!document.querySelector('#exsBody .exstog[data-gxk="tips"]'),
       mk: document.querySelectorAll('#exsBody [data-hm]').length, notes: document.querySelectorAll('#exsBody .exsnote, #exsBody .exsmks small').length }));
     must(r.open && !r.ask && r.all && !r.prev && r.extras === 3 && r.tips && r.mk === 4 && !r.notes, 'wheel Settings: Exercise Settings opens on All Exercises (no question), no sample card, three Set Extras, four markers, Gym Coach Tips row, no help texts ' + JSON.stringify(r));
@@ -290,8 +290,7 @@ async function run(browser, port){
     await p.click('#exsBody [data-gxk="half"]'); await wait(p, 250);
     r = await p.evaluate(() => ({ b: gOn('half', 'bench'), o: gOn('half', 'ohp'), mode: settings.gxMode, reset: !!document.querySelector('[data-exsreset]') }));
     must(!r.b && r.o && r.mode === 'each' && r.reset, 'This Exercise Only: Half Reps off for Bench Press only; Use All Exercises appears');
-    await p.click('#exsBody [data-gxk="lbAtt"]'); await wait(p, 250);
-    must(await p.evaluate(() => settings.gx.lbAtt === true && !(settings.gxEx.bench || {}).lbAtt && gOn('lbAtt', 'ohp')), 'Leaderboards stay the same for all exercises');
+    must(await p.evaluate(() => !document.querySelector('#exsBody [data-gxk="lbAtt"]') && !(settings.gxEx.bench || {}).lbAtt), 'Leaderboard Attempts has no pill in Exercise Settings (it lives in the wheel) and stays the same for all exercises');
     await p.click('[data-exsreset]'); await wait(p, 250);
     must(await p.evaluate(() => gOn('half', 'bench') && !settings.gxEx.bench), 'Use All Exercises: Bench Press follows All Exercises again');
     await p.click('[data-exscope="all"]'); await wait(p, 450);
@@ -304,7 +303,7 @@ async function run(browser, port){
     must(await p.evaluate(() => kgStepOf('bench') === 'auto' && stepOf('bench', 'w') === 2.5), 'Kg Step Auto: back to the usual step (2.5 kg on a barbell)');
     await p.click('#exsBody [data-gxk="tips"]'); await wait(p, 200);
     must(await p.evaluate(() => gOn('tips') && document.querySelector('#exsBody .exstog[data-gxk="tips"]').classList.contains('on')), 'Gym Coach Tips: switched on, the row reads On');
-    await p.click('#ovExSet .exsback'); await wait(p, 400);
+    await p.click('#ovExSet .pbk'); await wait(p, 400);
     must(await p.evaluate(() => !$('ovExSet').classList.contains('open') && $('ovSession').classList.contains('open')), 'Back returns to the workout');
     must(!p.errs.length, 'no page errors in Exercise Settings ' + p.errs.join(' | '));
     await p.close(); }

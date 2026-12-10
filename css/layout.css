@@ -367,3 +367,168 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .rvnut{margin:4px 0 10px;font-size:13px;color:var(--muted);line-height:1.35}
 .rvnut.est{color:var(--t-accent-ink,var(--t-accent))}
 .rvx{margin-bottom:10px}.rvx.hide{display:none}
+
+/* ---------- Pop-up redesign foundation (docs/popup-redesign/PLAN.md) ----------
+   OPT-IN: nothing changes until a window's sheet gets class "pop" plus one size (ps 270 / pm 470 / pl 700 / pt 774 for Finished Workout).
+   One look: solid sheet (no blur, see the 0.7.8 note in theme.css), fixed height capped to the screen, back arrow on the left only, centred Title Case title
+   with an optional line icon, 16 px side margin, fixed footer for pills, only real lists scroll (with a fade). Accent = the user's theme colour. */
+.sheet.pop{--ph:700px;display:flex;flex-direction:column;overflow:hidden;padding:0!important;width:100%;max-width:520px;margin:0 auto;
+  height:min(var(--ph),calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px))));max-height:none;border-radius:30px 30px 0 0!important}
+.sheet.pop.ps{--ph:270px}.sheet.pop.pm{--ph:470px}.sheet.pop.pl{--ph:700px}.sheet.pop.pt{--ph:774px}
+.pop-hd{flex:none;position:relative;height:60px;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.pop-hd .pbk{position:absolute;left:16px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;
+  background:var(--t-sel);color:var(--t-text);cursor:pointer}
+.pop-hd .pbk svg{width:22px;height:22px}
+.pop-hd h2.pop-t{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:9px;max-width:calc(100% - 120px)}
+.pop-hd h2.pop-t svg{flex:none;width:22px;height:22px}
+.pop-hd .pact{position:absolute;right:16px;top:50%;margin-top:-18px}
+.pop-bd{flex:1;min-height:0;overflow:hidden;padding:4px 16px 8px;position:relative}
+.pop-bd.scrl{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.pop-bd.scrl::-webkit-scrollbar{display:none}
+.pop-bd.fade{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.pop-ft{flex:none;display:flex;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.pop-ft>.btn{flex:1;min-height:52px;border-radius:999px;margin:0}
+.pop-ft>.pinp{flex:1}
+/* centred section title with a faint line to each side (Set Markers, Set Extras, Auto Steps …) */
+.pop-dl{display:flex;align-items:center;gap:12px;margin:15px 4px 8px;color:var(--t-muted);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.pop-dl:before,.pop-dl:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--t-line))}.pop-dl:after{transform:scaleX(-1)}
+/* a bracket (grouped card of rows) and a pill row */
+.pop-grp{background:var(--t-card);border-radius:22px;box-shadow:inset 0 0 0 1px var(--t-line);overflow:hidden}
+.pop-row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;font-size:16px;font-weight:550;border-top:1px solid var(--t-line)}.pop-row:first-child{border-top:0}
+.pop-pill{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0 18px;margin:0 0 10px;border:0;border-radius:22px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-text);font:inherit;font-size:16px;font-weight:650;text-align:left;cursor:pointer}
+.pop-pill small{display:block;color:var(--t-muted);font-size:13px;font-weight:450}.pop-pill svg{flex:none;width:22px;height:22px}
+.pop-pill.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t-accent) 70%,transparent)}
+.overlay.popov:not(#ovSession){align-items:flex-end!important}   /* pop-up redesign windows dock at the bottom (the older windows float in the middle, layout.css .overlay:not(#ovSession)) */
+/* pop-up redesign: saved-workout rows (Start Workout list, Add Workout list) and the Gym Coach door in the header */
+.sheet.pop #stList,.sheet.pop #tnList{display:flex;flex-direction:column;gap:10px;max-height:none;overflow:visible}
+.sheet.pop .strow{flex:none;height:auto;min-height:64px;padding:10px 18px;border:0;border-radius:22px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line)}
+.sheet.pop .strow b{font-style:normal;letter-spacing:0;font-size:16px;font-weight:650}
+.sheet.pop .strow.today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t-accent) 70%,transparent)}
+.pop-hd .sescoach.pact{position:absolute;right:10px;top:50%;margin:-26px 0 0;width:52px;height:52px}
+.pop-ft .pinp{display:flex;align-items:center;gap:10px;height:52px;margin:0;padding:0 18px;border-radius:999px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-muted)}
+.pop-ft .pinp svg{flex:none}.pop-ft .pinp input{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:var(--t-text);font-size:16px}
+/* pop-up redesign: see-through sheet like the mock-ups. ONE knob: --pop-a (how solid, in %). The older windows stay solid (theme.css 0.7.8 note: a blur can make titles look soft on iPhone, so check this on a real phone). */
+.sheet.pop{--pop-a:52%;background:color-mix(in srgb,var(--t-card2) var(--pop-a),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#swTitle{display:flex;align-items:center;justify-content:center;gap:9px;text-align:center}#swTitle svg{flex:none}#ovSwap .swhead{align-items:center}#ovSwap .swhead h2{padding:0 44px}
+/* Swap Exercise: back arrow and title share one row, like the other redesigned windows */
+#ovSwap.overlay>.sheet.swapsheet>.sback{position:absolute!important;left:10px!important;top:8px!important;margin:0!important;z-index:4}
+#ovSwap .swhead{padding-top:20px!important;min-height:64px;justify-content:center}
+/* Set Value wheel (0-30 half reps / negatives): small window, three numbers visible, a quiet see-through pill on the chosen one, no glow */
+.sheet.sxsheet .pop-bd{display:flex;align-items:center}
+.sheet.sxsheet .sxw{width:100%;margin:0;height:90px;background:none;border-radius:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
+.sheet.sxsheet .wheelw::before{left:0;right:0;top:25px;height:40px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 6%,transparent);box-shadow:inset 0 0 0 1px var(--t-line)}
+.sheet.sxsheet .wheel>div{font-size:18px}.sheet.sxsheet .wheel>div.on{font-size:30px;font-style:normal;color:var(--t-text)}
+/* Attachments: icon beside the title */
+#attTitle{display:flex;align-items:center;justify-content:center;gap:9px}#attTitle svg{flex:none}
+/* Machine Position: title icon, bracket with Edit inside, pin shown as 4th Pin */
+#mpTitle{display:flex;align-items:center;justify-content:center;gap:9px}#mpTitle svg{flex:none}
+#mpBody .mpgrp{margin:14px 0}.mpgh{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px;font-weight:var(--w-bold)}
+.mpeditrow{margin:0!important;position:static!important}
+.mpord{color:var(--t-accent-ink,var(--t-accent));font-weight:var(--w-bold)}.mppin{color:var(--t-muted)}
+#mpSave.dim{opacity:.4}
+/* Exercise Settings: gear in title, centred section titles with faint lines, Reset pill at the bottom */
+#exsTitle{display:flex;align-items:center;justify-content:center;gap:9px}#exsTitle svg{flex:none}
+#exsBody .exsmks h3.pop-dl,#exsBody h3.pop-dl{font-size:11px;margin:16px 4px 8px}
+#exsBody .exsrst{margin:14px 0 4px}#exsBody .exsrst .pill2[disabled]{opacity:.4}
+/* Workout Streak: Best Streak with the number under its label, Streak Freeze as n/1 */
+#stkBody .stkbest{flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+#stkBody .stkbest span{font-size:12px;color:var(--t-muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}#stkBody .stkbest b{font-size:30px;line-height:1.1}
+#stkBody .stksavers .stksv{flex:1;min-width:0}#stkBody .stkfrac{flex:none;font-size:20px;color:var(--t-accent-ink,var(--t-accent))}
+#stkBody .stkcalg small{color:#8ab4ff}
+/* Achievements: gold difficulty stars (fixed gold), details window rises from the bottom as a pop sheet */
+.achstars{display:inline-flex;gap:2px;margin:2px 0 3px}.achstars svg{width:13px;height:13px;fill:none;stroke:#f5c542;stroke-width:1.6;stroke-linejoin:round;opacity:.45}.achstars svg.on{fill:#f5c542;opacity:1}
+.sheet.pop.achdet .achcard{align-items:flex-start;cursor:default}
+/* Save As New Workout */
+.sachname{width:100%;margin:2px 0 6px}.sachgrp{padding:4px 12px}.sachrow{display:grid;grid-template-columns:1fr 22px 1fr;align-items:center;gap:8px;padding:10px 0;font-weight:var(--w-med)}
+.sachrow+.sachrow{border-top:1px solid var(--t-line)}.sachrow .sachl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sachrow .sachr{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sachrow.rm,.sachrow.ad{grid-template-columns:1fr 22px}.sachrow .sachic{display:grid;place-items:center}.sachrow.rm s{color:var(--t-muted)}
+.sheet.pop h3.pop-dl{font-size:11px}
+/* Finished Workout: flag in the title; Effort slider (6 stages, green to red, white thumb) */
+#smBody .smttl{gap:9px}#smBody .smttl svg{flex:none}
+.smef{margin-top:var(--s3)}.smef h3{display:flex;align-items:center;gap:8px}.smef .efv{margin-left:auto;font-weight:var(--w-bold);color:var(--t-text)}
+.eftrack{position:relative;display:grid;grid-template-columns:repeat(6,1fr);height:34px;border-radius:999px;background:linear-gradient(90deg,#59d38c,#f5c542 55%,#ff5d5d);touch-action:pan-y;margin-top:8px}
+.eftrack button{position:relative;z-index:2;background:none;border:0;padding:0;cursor:pointer}
+.eftrack .efthumb{position:absolute;z-index:1;left:0;top:3px;bottom:3px;width:calc(100% / 6 - 0px);border-radius:999px;transform:translateX(calc(var(--ef) * 100%));transition:transform .22s cubic-bezier(.22,1.1,.36,1);pointer-events:none;box-sizing:border-box;padding:0 3px}
+.eftrack .efthumb::after{content:'';display:block;height:100%;border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.eftrack.drag .efthumb{transition:none}.eftrack.none .efthumb{opacity:0}
+/* Food and Supplements windows: the same see-through sheet and centred title as the redesigned pop-ups (structure unchanged) */
+.sheet.popskin{background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important;border:1px solid var(--t-line)}
+.sheet.popskin>h2,.sheet.popskin>.row>h2{text-align:center}
+.sheet.popskin>.sub{text-align:center}
+/* Finished Workout (approved design) */
+#smBody .smwn{text-align:center;color:var(--t-muted);font-size:13.5px;font-weight:600;margin:-4px 0 10px}
+.smtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.smt4{border-radius:18px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);padding:12px 4px 10px;text-align:center;min-width:0}
+.smt4 b{display:block;font-size:21px;font-weight:var(--w-bold);line-height:1.1;font-variant-numeric:tabular-nums}.smt4 b em{font-style:normal;font-size:10px;font-weight:600;color:var(--t-muted);margin-left:2px}
+.smt4 small{display:block;margin-top:4px;font-size:10px;color:var(--t-muted);font-weight:600}
+.smlab{display:flex;align-items:center;gap:7px;margin:15px 4px 8px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--t-muted)}.smlab.gr{color:#59d38c}.smlab .efv{margin-left:auto;letter-spacing:0;text-transform:none;font-size:15px;color:var(--t-text)}
+.smcar{position:relative}.smsnap{overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;border-radius:20px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line)}.smsnap::-webkit-scrollbar{display:none}
+.smsnap.smhl{height:114px}.smsnap.smrcs{height:60px;background:none;box-shadow:none}
+.smhr{height:38px;display:grid;grid-template-columns:26px 1fr auto 52px;align-items:center;gap:6px;padding:0 12px;scroll-snap-align:start;font-weight:var(--w-med);font-size:14px}.smhr+.smhr{border-top:1px solid var(--t-line)}
+.smhr .smn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.smhr .smt{color:var(--t-muted);font-size:13px}.smhr .smd{text-align:right;font-weight:var(--w-bold)}
+.smhr.up .smar,.smhr.up .smd{color:#59d38c}.smhr.dn .smar,.smhr.dn .smd{color:#ff6b6b}.smhr.dn .smar svg{transform:scaleY(-1)}.smhr.skp{color:var(--t-muted)}.smhr.skp .smd{color:var(--t-muted);grid-column:3 / 5}
+.smrc{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:20px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);scroll-snap-align:start}.smrc b{display:block;font-size:15px}.smrc small{color:var(--t-muted);font-size:12.5px}.smrc .smv{color:#59d38c;font-weight:var(--w-bold);font-size:17px}
+.smdots{position:absolute;right:-9px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}.smdots i{width:4px;height:4px;border-radius:50%;background:var(--t-line)}.smdots i.on{background:var(--t-text)}
+#smBody{padding-right:12px}.smnone{color:var(--t-muted);font-size:13px;margin:0 4px}
+.smcoach{margin-top:12px;border-radius:24px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);padding:10px 14px 12px}.smch{display:flex;align-items:center;gap:10px}.smch b{font-size:15px}
+.smwin{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,#59d38c 12%,transparent)}.smwin small{display:block;font-size:11px;color:var(--t-muted);font-weight:700}.smwin span{font-size:13px}.smwin .smby{font-weight:var(--w-bold);color:#59d38c}
+.smcoach .smrectx{margin:8px 2px 0;font-size:13.5px;line-height:1.45}.smcoach .smrectx:empty{display:none}
+.smef{margin-top:12px}.smef .smlab{margin:0 4px 4px}.eftrack{margin-top:4px}
+#ovSummary .smfoot{gap:10px}#ovSummary .smfoot .btn{flex:1 1 0}#ovSummary .smfoot [hidden]{display:none}
+#ovSummary .actions.smfoot{flex-wrap:nowrap}#ovSummary .actions.smfoot .btn{flex:1 1 0!important}
+#ovAmt.amnew .pop-hd{display:none}#ovAmt.amnew .pop-bd{overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}
+/* grab line on top of every pop window (swipe down takes it off), like the mockups */
+.sheet.pop::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:5}
+.sheet.pop .pop-hd{padding-top:18px}
+/* Effort: thin gradient track, round white thumb (mockup) */
+.eftrack{height:28px;background:none;border-radius:0;margin-top:2px}
+.eftrack::before{content:'';position:absolute;left:0;right:0;top:9px;height:10px;border-radius:99px;background:linear-gradient(90deg,#59d38c 0%,#a6d95a 22%,#f2d04b 44%,#f5a24b 66%,#f26d4b 84%,#ff4d4d 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.eftrack .efthumb{top:1px;bottom:auto;width:26px;height:26px;padding:0;left:calc(var(--ef) / 5 * (100% - 26px));transform:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14);transition:left .22s cubic-bezier(.22,1.1,.36,1)}
+.eftrack .efthumb::after{display:none}
+.eftrack.drag .efthumb{transition:none}
+/* Swap Exercise on the pop frame (keeps the keyboard-aware overlay height) */
+#ovSwap.overlay>.sheet.swapsheet.pop{height:min(var(--ph),calc(var(--swvh,var(--appH,100vh)) - 12px))!important;max-height:none!important;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;overflow:hidden!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovSwap.kb.overlay>.sheet.swapsheet.pop{margin-bottom:0!important}
+#ovSwap #swList.pop-bd{flex:1 1 auto;min-height:0;padding:6px 16px 10px!important;overflow-y:auto}
+#ovSwap .pop-ft .swsearch{position:static;padding:0;background:none;pointer-events:auto;width:100%}
+.swsubw{padding:0 20px}.swsubw:has(#swSub:empty){display:none}.swsubw .sub{font-size:var(--fs-label);color:var(--t-muted)}
+/* Attachments on the pop frame (menu content unchanged until the new icons arrive) */
+#ovAttach{align-items:flex-end!important}
+#ovAttach .sheet.attsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovAttach #attBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}
+#ovMachPos{align-items:flex-end!important}
+#ovMachPos .sheet.mpsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovMachPos #mpBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}#mpDock[hidden]{display:none}
+#ovExSet{align-items:flex-end!important}
+#ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovExSet #exsMode{padding:0 16px}#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
+#exsFoot{display:flex;justify-content:center}#exsFoot .pop-pill{flex:none;width:auto;padding:0 30px}
+.sheet.pop.pf{--ph:calc(var(--appH,100vh) - 12px)}.sheet.pop.pf::after{display:none}
+/* Achievements list (approved design) */
+.achcount{font-size:17px;font-weight:var(--w-bold);margin:4px 6px 8px}.achprog{height:6px;border-radius:9px;background:var(--t-line);margin:0 4px 14px;overflow:hidden}.achprog i{display:block;height:100%;border-radius:9px;background:var(--t-accent)}
+.achflt2{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);margin-bottom:12px}
+.achflt2 button{min-height:36px;border:0;border-radius:999px;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--t-muted)}.achflt2 button[aria-pressed=true]{background:var(--t-accent);color:var(--t-on)}
+.achgrp .achrow{display:flex;align-items:center;gap:12px;padding:12px 14px}.achgrp .achrow+.achrow{border-top:1px solid var(--t-line)}.achrow.lk{opacity:.62}.achrow .achtx{flex:1;min-width:0}.achrow .achtx b{display:block;font-size:15px}.achhw{font-size:12.5px;color:var(--t-muted);line-height:1.35;margin-top:2px}
+.achdif{flex:none;display:flex;flex-direction:column;align-items:center}.achdif .achstars{margin:0}.achdif small{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t-muted);margin-top:3px}
+.achrow .achc{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on)}.achrow .achc svg{width:22px;height:22px}.achrow .achc.lk{background:var(--t-edge);color:var(--t-muted)}
+.achrow .achtx b,.achrow .achhw{font-style:normal}
+/* loading rows + empty state (Check My Foods, Choose Ingredient) */
+.skr{display:flex;align-items:center;gap:12px;padding:12px 14px}.skr+.skr{border-top:1px solid var(--t-line)}.skr .sk2{flex:1;display:grid;gap:7px}
+.sk{border-radius:8px;background:linear-gradient(90deg,var(--t-line),color-mix(in srgb,var(--t-text) 14%,transparent),var(--t-line));background-size:200% 100%;animation:skim 1.3s linear infinite}.sk1{width:40px;height:40px;border-radius:12px;flex:none}
+@keyframes skim{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.pop-empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:34px 16px;color:var(--t-muted)}.pop-empty b{color:var(--t-text);font-size:17px}.pe-ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-accent-ink,var(--t-accent))}
+#ovCook .pop-bd .actions:last-child{position:sticky;bottom:-10px;padding:10px 0 4px;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card2) 80%,transparent) 40%)}
+#addIng{border:1.5px dashed var(--t-line)!important;background:none!important;border-radius:999px}
+/* Finished Workout is a pop window (T, 774) like the mockup */
+#ovSummary{align-items:flex-end!important}
+#ovSummary .sheet.pop{width:auto!important;max-width:none!important;height:var(--ph);max-height:calc(var(--appH,100vh) - 12px)!important;margin:0 16px 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovSummary .pop-bd{padding:2px 16px 10px}#ovSummary #smBody{overflow:visible;flex:none;padding-right:0}#ovSummary .pop-bd>.actions{padding:6px 0 0}#ovSummary .pop-bd>.actions:has(#smMeal.hide),#ovSummary .pop-bd>.actions:empty{display:none}
+.eftrack.none .efthumb{opacity:.5}
+/* back arrow: no circle, same line as the title */
+.pop-hd .pbk{background:none!important;box-shadow:none!important;border-radius:0!important;width:36px;left:10px;top:calc(50% + 9px);margin-top:-22px}
+/* Records: the whole block in one green */
+.smrc{background:color-mix(in srgb,#59d38c 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#59d38c 50%,transparent)}.smrc b{color:#59d38c}

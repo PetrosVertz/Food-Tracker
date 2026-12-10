@@ -1427,7 +1427,7 @@ Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping
   coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
   coachShopHi: ['Ask me what to buy: I know your fridge, your usual foods and your goals.', 'Ρώτα με τι να αγοράσεις: ξέρω το ψυγείο σου, τα συνηθισμένα σου τρόφιμα και τους στόχους σου.'] });
 Object.assign(S, {   // Create a Workout: Add chooser + name asked at Save
-  tnAdd: ['Add', 'Προσθήκη'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
+  tnAdd: ['Add Workout', 'Προσθήκη Προπόνησης'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
   tnNameT: ['Name This Workout', 'Όνομα Προπόνησης'], tnNoSaved: ['No saved workouts yet.', 'Δεν υπάρχουν αποθηκευμένες προπονήσεις ακόμα.'] });
 Object.assign(S, {   // Exercise card redesign (owner note C5b): press and hold a part of the exercise card for this explanation card at the bottom
   lpRank: ['Rank Badge', 'Σήμα Κατάταξης'], lpRankS: ['Your rank for this lift. Tap it to see how far the next rank is.', 'Η κατάταξή σου σε αυτή την άσκηση. Πάτα το για να δεις πόσο απέχει η επόμενη.'],
@@ -1864,3 +1864,18 @@ Object.assign(S, {
   rfWhyBody: ['a hot, swollen calf, dark pee with very sore muscles, or a fever with a red swelling need a doctor the same day', 'ζεστή πρησμένη γάμπα, σκούρα ούρα με πολύ πονεμένους μύες, ή πυρετός με κόκκινο πρήξιμο θέλουν γιατρό την ίδια μέρα'],
   rfWhyLong: ['pain that lasts, wakes you at night, or a joint that gives way or locks should be checked', 'πόνος που κρατάει, σε ξυπνάει τη νύχτα, ή άρθρωση που «φεύγει» ή κλειδώνει πρέπει να ελεγχθεί'],
 });
+Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
+  swTitleT: ['Swap Exercise', 'Αλλαγή Άσκησης'], stTitleStart: ['Start Workout', 'Έναρξη Προπόνησης'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
+});
+
+Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'] });
+Object.assign(S, { kgStepT: ['Auto Steps', 'Αυτόματα Βήματα'], exsMiscT: ['Sounds And Finishing', 'Ήχοι Και Ολοκλήρωση'], exsReset: ['Reset', 'Επαναφορά'] });
+Object.assign(S, { stkBest: ['Best Streak', 'Καλύτερη Σειρά'], stkSaverRule: ['Complete {n} workouts in a week to earn 1', 'Ολοκλήρωσε {n} προπονήσεις σε μία εβδομάδα για να κερδίσεις 1'] });
+Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως Νέα Προπόνηση'], svChanged: ['What Changed', 'Τι Άλλαξε'] });
+Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLight: ['Light', 'Ελαφριά'], efEasy: ['Easy', 'Εύκολη'], efMedium: ['Medium', 'Μέτρια'], efHard: ['Hard', 'Δύσκολη'], efVHard: ['Very Hard', 'Πολύ Δύσκολη'], efBrutal: ['Brutal', 'Brutal'] });
+Object.assign(S, { smHighlights: ['Highlights', 'Στιγμιότυπα'], smSkipped: ['Skipped', 'Παραλείφθηκε'], smPRs: ['Records', 'Ρεκόρ'], smTime: ['Time', 'Διάρκεια'], smVolL: ['Volume', 'Όγκος'], smBurned: ['Burned', 'Κάηκαν'], smSetsL: ['Sets', 'Σετ'], minU: ['min', 'λεπτά'], kcalU: ['kcal', 'kcal'],
+  smPostWin: ['Post-Workout Window', 'Παράθυρο Μετά Την Προπόνηση'], smPostC: ['~{c} g carbs', '~{c} g υδατάνθρακες'], smBy: ['By {t}', 'Έως {t}'], gymCoachT: ['Gym Coach', 'Gym Coach'] });
+Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσεων'] });
+Object.assign(S, { achEarnedOf: ['{a} Of {b} Earned', '{a} Από {b} Κερδισμένα'], achDiff: ['Difficulty', 'Δυσκολία'], achSecretT: ['Secret Achievement', 'Μυστικό Επίτευγμα'], achSecretS: ['Keep training to find it', 'Συνέχισε να προπονείσαι για να το βρεις'] });
+Object.assign(S, { nothingFound: ['Nothing Found', 'Δεν Βρέθηκε Τίποτα'], tryAnother: ['Try another word', 'Δοκίμασε άλλη λέξη'], chkAllGood: ['All Good', 'Όλα Καλά'], chkAllGoodS: ['Nothing needs fixing', 'Τίποτα δεν χρειάζεται διόρθωση'] });
+Object.assign(S, { cookMeal: ['Create A Meal', 'Δημιουργία Γεύματος'], newMealT: ['Create A Meal', 'Δημιουργία Γεύματος'] });

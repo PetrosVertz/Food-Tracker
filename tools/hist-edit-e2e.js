@@ -32,7 +32,7 @@ const seed = () => [
   const ledger = () => page.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem('ft.profile.v1')) || {}).ach || null));
   const streakRec = () => page.evaluate(() => { const v = Streak.view(); return JSON.stringify([v.total, v.best, v.savers && v.savers.n, [...Streak.qualDays(sessions)].sort(), localStorage.getItem('ft.streak.v1')]); });
   const openEd = async id => { await page.evaluate(id => { closeAll && closeAll(); showSummary(sessions.find(s => s.id === id)); }, id).catch(() => page.evaluate(id => showSummary(sessions.find(s => s.id === id)), id));
-    await page.waitForTimeout(250); await page.click('#smBody [data-smedit]'); await page.waitForTimeout(250); };
+    await page.waitForTimeout(250); await page.click('#smEditB'); await page.waitForTimeout(250); };
   const box = (x, s, k) => `#heList .hecard[data-x="${x}"] .herow[data-s="${s}"] [data-hf="${k}"]`;
   // a box set the way typing ends up (the app's caret rule puts the cursor at the end, so Playwright's fill would append)
   const fillv = (sel, v) => page.evaluate(([sel, v]) => { const el = document.querySelector(sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, [sel, v]);

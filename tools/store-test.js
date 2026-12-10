@@ -252,6 +252,10 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   const p10 = B.plan(empty(), JSON.parse(J(edFile))), e10 = p10.next.sessions[0];
   check(p10.ok && e10.live && e10.live.exercises[0].sets[0].w === '60' && e10.exercises[0].sets[0].w === '62.5' && e10.edits[0].at === 1764500000000 && e10.date === '2026-11-01',
     'import: a corrected past workout keeps its live-recorded copy, its correction times and its date');
+  // Effort (Finished Workout slider, 1 Light .. 6 Brutal): an optional number on the workout; a backup keeps it, an old backup without it stays without it
+  const efFile = { app: 'tracker', schema: 2, foods: [], gym: { sessions: [{ id: 'f1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', mins: 50, prs: [], effort: 4, exercises: [] }, { id: 'f2', date: '2026-11-30', start: '2026-11-30T10:00:00Z', mins: 40, prs: [], exercises: [] }] } };
+  const pef = B.plan(empty(), JSON.parse(J(efFile))), efS = pef.next.sessions;
+  check(pef.ok && efS.find(x => x.id === 'f1').effort === 4 && !('effort' in efS.find(x => x.id === 'f2')), 'import: a workout keeps its Effort (1-6); an older workout without Effort stays without it');
   const old10 = empty(); old10.sessions = [{ id: 'e1', date: '2026-11-01', start: '2026-11-01T10:00:00Z', exercises: [] }];
   check(B.plan(old10, JSON.parse(J(edFile))).next.sessions.length === 1 && !('live' in B.plan(old10, JSON.parse(J(edFile))).next.sessions[0]), 'import: the same workout already on this phone is kept, not duplicated');
   // newer updatedAt wins, older does not

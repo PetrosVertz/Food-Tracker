@@ -533,15 +533,16 @@ function drawIngResults(){
   if(lastLocal.std.length) h += `<div class="sgroup">${t('grpStd')}</div>` + lastLocal.std.map((g,i) => itemHtml('s', i, catIcon(g.cat), L(g), `${macroLine(g)} · ${t('stdValues')}`)).join('');
   if(ING.online.length && ING.onlineQ === text) h += `<div class="sgroup">${t('grpOnline')}</div>` + ING.online.map((d,i) => itemHtml('o', i, '', d.name, `${esc(d.brand || '')}${d.brand ? ' · ' : ''}${macroLine(d)}`)).join('');
   else h += `<button class="btn" id="iOnline" style="width:100%;margin-top:12px">${t('searchOnline', { q: esc(text) })}</button>`;
+  if(ING.onlineQ === text && !ING.online.length && !lastLocal.mine.length && !lastLocal.std.length && !ING.busy) h = emptyState('search', t('nothingFound'), t('tryAnother'));
   $('iResults').innerHTML = h;
   $('iSaveWrap').classList.toggle('hide', ING.force || !(lastLocal.std.length || ING.online.length));
 }
 
 async function runOnline(text){
-  status($('iStatus'), t('searching'));
+  status($('iStatus'), ''); ING.busy = true; $('iResults').insertAdjacentHTML('beforeend', skRows(3));
   try{ const res = await searchOnline(text); if($('iSearch').value.trim() !== text) return;
-    ING.online = res; ING.onlineQ = text; status($('iStatus'), res.length ? '' : t('onlineNone'), !res.length); drawIngResults(); }
-  catch(e){ status($('iStatus'), t('onlineFail'), true); }
+    ING.online = res; ING.onlineQ = text; ING.busy = false; status($('iStatus'), ''); drawIngResults(); }
+  catch(e){ ING.busy = false; drawIngResults(); status($('iStatus'), t('onlineFail'), true); }
 }
 
 function pickIng(ref){ close('ovIng'); ING.cb && ING.cb(ref); }

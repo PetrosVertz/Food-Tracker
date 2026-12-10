@@ -88,7 +88,7 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 
 const tabOf = h => h === 'profile' || h === 'settings' ? 'profile' : h === 'today' ? 'today' : h.startsWith('gym') ? 'gym' : 'food';   // Petros: Inventory (#fridge) and Groceries (#groc) are in the Food Library
 
-document.querySelectorAll('.overlay .sheet').forEach(sh => { const ov = sh.parentElement.id; if(ov === 'ovLang' || ov === 'ovSession' || ov === 'ovAsk' || ov === 'ovPick' || ov === 'ovTpl') return;   // ovTpl draws its own back arrow in its header
+document.querySelectorAll('.overlay .sheet').forEach(sh => { const ov = sh.parentElement.id; if(ov === 'ovLang' || ov === 'ovSession' || ov === 'ovAsk' || ov === 'ovPick' || ov === 'ovTpl' || sh.classList.contains('pop')) return;   // ovTpl draws its own back arrow in its header; pop-up redesign windows (.pop) draw theirs in popHead()
   const b = document.createElement('button'); b.className = 'sback'; b.type = 'button'; b.setAttribute('aria-label', t('back')); b.dataset.ta = 'back'; b.innerHTML = BACK_SVG; b.addEventListener('click', goBack); sh.prepend(b); });
 
 $('gBento').addEventListener('click', e => {

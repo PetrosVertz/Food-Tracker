@@ -56,7 +56,7 @@ const pills = p => p.evaluate(() => [...document.querySelectorAll('#ghWeek .wpd'
     await p.evaluate(() => openStreak()); await p.waitForTimeout(400);
     s = await p.evaluate(() => { const b = $('stkBody'); return { sh: b.querySelectorAll('.stksavers .stkshield').length, on: b.querySelectorAll('.stksavers .stkshield.on').length, txt: b.querySelector('.stksavers').textContent,
       chal: !!b.querySelector('.stkchal'), how: [...b.querySelectorAll('.stkhow li')].map(l => l.textContent), n: b.querySelector('.stkn').textContent }; });
-    must(s.sh === 1 && s.on === 1 && /Streak Freeze/.test(s.txt) && /1 of 1 held/.test(s.txt) && /never expires/.test(s.txt), 'Streak Freeze card: one filled shield, "1 of 1 held · it never expires"');
+    must(s.sh === 1 && s.on === 1 && /Streak Freeze/.test(s.txt) && /1\/1/.test(s.txt) && /Complete 5 workouts in a week to earn 1/.test(s.txt), 'Streak Freeze card: one filled shield, "1/1" and the earn rule line');
     must(!s.chal && !s.how.some(x => /Consistency|every month|expire at the end|kept, not lost/i.test(x)), 'no Consistency Challenge, no monthly / expiring savers, no "kept, not lost"');
     must(s.how.some(x => /Rest Days turns streaks off and resets your streak to 0/.test(x)) && s.how.some(x => /Train 5 days in one week/.test(x)) && s.how.some(x => /adds 1 to your streak/.test(x)), 'How Streaks Work: +1 per workout, 5 days earn a freeze, all-rest = reset to 0');
     must(s.n === '2', 'streak window shows 2');

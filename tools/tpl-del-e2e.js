@@ -80,9 +80,10 @@ const tp = (id, name) => ({ id, name, type: 'push', exercises: [{ exId: 'bench',
   // Start list swipe
   await page.evaluate(() => { location.hash = '#gym-week'; }); await page.waitForTimeout(400);
   await page.evaluate(() => { forcePick = true; document.getElementById('gStart').click(); }); await page.waitForTimeout(600);
-  ok(await page.locator('#stList .strow').count() === 2, 'Start list shows both saved workouts');
+  await page.click('#stSaved'); await page.waitForTimeout(500);   // pop-up redesign: Start Workout has a Saved Workouts pill that opens the templates list
+  ok(await page.locator('#stList .strow').count() === 2, 'Saved Workouts list shows both saved workouts');
   await swipe('#stList .strow[data-st="t2"]', .6);
-  ok(await n() === 't1' && await page.locator('#stList .strow').count() === 1, 'swiping a row in the Start list deletes it and redraws the list');
+  ok(await n() === 't1' && await page.locator('#stList .strow').count() === 1, 'swiping a row in the Saved Workouts list deletes it and redraws the list');
   ok(await page.evaluate(() => !active), 'no workout was started by the swipe');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();

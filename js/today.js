@@ -518,7 +518,7 @@ function openAmt(o){
   $('amFinish').classList.toggle('hide', o.mode === 'log'); $('amFinish').textContent = o.mode === 'use' ? t('finishedIt') : t('delete');
   $('amFinish').classList.toggle('danger', o.mode === 'editlog');
   amUnits(o); amRes();
-  { const ac = document.querySelector('#ovAmt .actions'), sh = $('amNew').parentNode; if(ac.parentNode !== sh) sh.appendChild(ac); }   // Discard / Save go back to the sheet bottom for the other sheets
+  { const ac = document.querySelector('#ovAmt .actions'), sh = document.querySelector('#ovAmt .sheet'); if(ac.parentNode !== sh) sh.appendChild(ac); }   // Discard / Save go back to the sheet bottom for the other sheets
   $('amTimeRow').parentNode !== $('amNew').parentNode && $('amNew').parentNode.insertBefore($('amTimeRow'), $('amLogWrap'));   // the time row goes back to its place for the other sheets
   $('ovAmt').classList.toggle('amnew', o.mode === 'editlog'); $('amNew').innerHTML = '';
   document.querySelector('#ovAmt .actions [data-close]').textContent = t(o.mode === 'editlog' ? 'discardBtn' : 'cancel');

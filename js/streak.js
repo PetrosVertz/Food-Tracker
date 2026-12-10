@@ -287,7 +287,7 @@ function drawStreak(intro){
   const cells = v.on ? Array.from({ length: Math.min(7, Math.max(w.target, w.done)) }, (_, i) => `<i class="${i < w.done ? (i < w.target ? 'on' : 'on extra') : ''}"></i>`).join('') : '';
   const fzN = v.freeze.n;   // Streak Freeze: one at most, never expires; 5 training days in one week earn one when none is held
   const savers = `<div class="stkcard stksavers"><span class="stkshields">${stkShield(fzN > 0, 26)}</span>
-      <span><b>${esc(t('stkSavers'))}</b><small>${esc(t('stkSaverN', { n: fzN }))} · ${esc(t(fzN ? 'stkSaverKeep' : 'stkSaverEarn', { n: v.freeze.need }))}</small></span></div>`;
+      <span class="stksv"><b>${esc(t('stkSavers'))}</b><small>${esc(t('stkSaverRule', { n: v.freeze.need }))}</small></span><b class="stkfrac">${fzN}/1</b></div>`;
   const how = `<details class="stkhow"${firstTime ? ' open' : ''}><summary><span>${esc(t('stkHow'))}</span><i class="stkchev" aria-hidden="true">${svgIcon('chevD', 18, 2.4)}</i></summary><ul>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `<li>${esc(t('stkHow' + i))}</li>`).join('')}</ul></details>`;
   // layout (0.8): a centred header (flame + number, the label and status under it), Personal Best right under it, then the week, the four-week history,
   // the Streak Freeze and the how-to. The status sentence is shown only when it says something the week card does not (a lost / protected streak, a last chance).

@@ -378,7 +378,7 @@ function drawCheck(){
       <div class="chkvals">${['kcal', 'protein', 'carbs', 'fat'].map(k => m(k, f[k], r.sug[k])).join('')}</div>
       ${r.src ? `<small class="chksrc">${t('chkSrc')}: ${esc(r.src).slice(0, 80)}</small>` : ''}
       <div class="chkbtns"><button class="btn small" type="button" data-ckeep>${t('chkKeep')}</button><button class="btn small primary" type="button" data-cacc>${t('chkAccept')}</button></div></div>`; }).join('')
-    || (!CHK.running && CHK.done ? `<div class="empty">${t('chkNothing')}</div>` : '');
+    || (CHK.running ? `<div class="pop-grp">${skRows(3)}</div>` : !CHK.running && CHK.done ? emptyState('check', t('chkAllGood'), t('chkAllGoodS')) : '');
   $('chkCancel').textContent = CHK.running ? t('cancel') : t('close');
   $('checkFoodsBtn').classList.toggle('busy', !!CHK.running);
 }

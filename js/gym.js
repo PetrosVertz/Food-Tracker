@@ -210,7 +210,7 @@ function startSession(tpl){
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
   days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: profile.realStart || !di.time || di.type !== 'gym' ? fromMin(now.getHours() * 60 + now.getMinutes()) : di.time }; delete days[tk].guessed; saveDays();
-  close('ovStart'); renderAll(); openSession();
+  close('ovTplPick'); close('ovStart'); renderAll(); openSession();
   if(tpl && active.exercises.length) gcWarmupHint();
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
 }
@@ -718,7 +718,7 @@ function swapMatch(a, b){ let d = 0, na = 0, nb = 0; new Set([...Object.keys(a),
   return na && nb ? d / Math.sqrt(na * nb) : 0; }
 function openSwap(xi){
   const x = active.exercises[xi], ex = exById(x.exId); SW = { xi, q: '' };
-  $('swTitle').textContent = t('swapT', { n: exName(ex) });
+  $('swTitle').innerHTML = svgIcon('swap', 22, 1.9) + '<span>' + esc(t('swTitleT')) + '</span>';   // pop-up redesign: the title is always Swap Exercise with the swap icon
   $('swSearch').value = ''; $('swClr').classList.add('hide'); drawSwap(); open('ovSwap'); $('swList').scrollTop = 0; swFit();
 }
 // the window follows the visible screen, so the search bar rides above the keyboard (same idea as the exercise menu)
@@ -1318,6 +1318,7 @@ const extrasRows = (s, id) => s.type === 'W' || s.done ? 1 : 1 + ((gShow('half',
 
 // the 0–30 scroll wheel for half reps / negatives (the same .wheel as the shopping count wheel; its rows are 30 px)
 let SX = null;
+{ const bk = document.getElementById('sxBk'); if(bk) bk.innerHTML = svgIcon('back', 22, 2.2); }
 function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; const dv = sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k); SX = { x, s, k, v: +s[k] > 0 ? +s[k] : dv > 0 ? dv : null };   // a draft starts the wheel on its value
   $('sxT').textContent = t(k === 'hr' ? 'halfReps' : 'negReps');
   const w = $('sxWheel'), cur = SX.v || 0; w._set = false;
@@ -1339,7 +1340,6 @@ const EXS_SECS = [];   // kept for old references: the five sections are gone
 let EXS_SCOPE = 'all';
 function openExSet(id){ EXS_EX = id && exById(id) ? id : null; EXS_SEC = null; EXS_SCOPE = 'all'; drawExSet(); open('ovExSet'); }   // always opens on All Exercises (A2.1)
 function exSetBack(){ return false; }
-function exSetChoose(m){ setGxMode(m); close('ovExSetAsk'); openExSet(EXS_EX); }
 const exsOne = () => EXS_SCOPE === 'one' && !!EXS_EX;
 const exsId = () => EXS_EX || (active && active.exercises[0] && active.exercises[0].exId) || 'bench';
 // write one switch for the scope on screen (This Exercise Only: the first change turns per-exercise choices on, starting from All Exercises)
@@ -1351,19 +1351,21 @@ function exsKg(){ return exsOne() ? kgStepOf(EXS_EX) : (KG_STEPS.includes(gx().k
 function exsSetKg(v){ if(exsOne()){ setGxMode('each'); gxOwn(EXS_EX, true).kgStep = v; } else gx().kgStep = v; Store.save('settings', settings); }
 function exsOwnUsed(){ const o = EXS_EX && settings.gxEx && settings.gxEx[EXS_EX]; return !!(o && Object.keys(o).length); }
 function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(kg);
-  document.querySelector('#ovExSet .exsback').innerHTML = svgIcon('back', 24, 2.2); document.querySelector('#ovExSet .exsback').setAttribute('aria-label', t('exsBackL'));
+  $('exsTitle').innerHTML = svgIcon('settings', 22, 1.9) + '<span>' + esc(t('exSettings')) + '</span>';
   $('exsMode').innerHTML = `<div class="exscope${one ? ' one' : ''}" role="tablist" aria-label="${esc(t('exSettings'))}"><i class="exsknob" aria-hidden="true"></i>
     <button type="button" role="tab" data-exscope="all" aria-selected="${!one}">${t('exsAll')}</button><button type="button" role="tab" data-exscope="one" aria-selected="${one}"${EXS_EX ? '' : ' disabled'}>${t('exsOne')}</button></div>`;
   const chip = (k, lbl, on, attr) => `<button type="button" class="exschip${on ? '' : ' off'}" ${attr} aria-pressed="${on}">${lbl}</button>`;
   const mk = ['W', 'F', 'D', 'FD'].map(k => chip(k, `<span class="mkb mk-${k}">${k}</span><span class="ml">${t({ W: 'mkW', F: 'mkF', D: 'mkD', FD: 'mkFD' }[k])}</span>`, !exsHid(k), `data-hm="${k}" data-lpk="lp${k}"`)).join('');
-  const kgOpt = KG_STEPS.map((v, i) => `<button type="button" class="kgo${i === ki ? ' on' : ''}" data-kgs="${v}" aria-pressed="${i === ki}">${v === 'auto' ? t('kgAuto') : fmt(v)}</button>`).join('');
-  $('exsBody').innerHTML = `${one && exsOwnUsed() ? `<div class="exsrst"><button type="button" class="pill2" data-exsreset>${t('exsReset')}</button></div>` : ''}
-    <section class="exsmks"><h3>${t('exsMarksT')}</h3><div class="exsgrid">${mk}</div></section>
-    <section class="exsmks"><h3>${t('exsExtrasT')}</h3><div class="exsgrid exs3">${chip('half', t('sxHalf'), exsOn('half'), 'data-gxk="half" data-lpk="lpHalf"')}${chip('neg', t('sxNeg'), exsOn('neg'), 'data-gxk="neg" data-lpk="lpNeg"')}${chip('rir', t('rirL'), exsOn('rir'), 'data-gxk="rir" data-lpk="lpRir"')}</div></section>
-    <div class="exsdiv"></div>
-    <div class="exsgrid">${chip('lbAtt', t('exsLbC'), exsOn('lbAtt'), 'data-gxk="lbAtt" data-lpk="lpAtt"')}${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
-    <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgt"><svg width="30" height="18" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h9M6.5 7.5v9M14 20L18 4M21 12h9"/></svg><b>${t('kgStepT')}</b></span><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
-    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>`; }
+  const kgOpt = KG_STEPS.map((v, i) => `<button type="button" class="kgo${i === ki ? ' on' : ''}" data-kgs="${v}" aria-pressed="${i === ki}">${v === 'auto' ? t('kgAuto') : fmt(v) + ' ' + t('kgLbl')}</button>`).join('');
+  $('exsBody').innerHTML = `
+    <section class="exsmks"><h3 class="pop-dl">${t('exsMarksT')}</h3><div class="exsgrid">${mk}</div></section>
+    <section class="exsmks"><h3 class="pop-dl">${t('exsExtrasT')}</h3><div class="exsgrid exs3">${chip('half', t('sxHalf'), exsOn('half'), 'data-gxk="half" data-lpk="lpHalf"')}${chip('neg', t('sxNeg'), exsOn('neg'), 'data-gxk="neg" data-lpk="lpNeg"')}${chip('rir', t('rirL'), exsOn('rir'), 'data-gxk="rir" data-lpk="lpRir"')}</div></section>
+    <h3 class="pop-dl">${t('exsMiscT')}</h3>
+    <div class="exsgrid">${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
+    <h3 class="pop-dl">${t('kgStepT')}</h3>
+    <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
+    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>`;
+  $('exsFoot').innerHTML = `<button type="button" class="pop-pill" data-exsreset${one && exsOwnUsed() ? '' : ' disabled'}>${esc(t('exsReset'))}</button>`; }
 
 // ---------- Machine Position (handoff part 04, owner notes G2, H6, H11) ----------
 // Opened from the Machine Position icon on the card. Nothing saved for this exercise: it opens in edit mode. After Save: read only with an Edit pill in the
@@ -1372,27 +1374,31 @@ function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(
 let MP = null;
 const mpName = n => MP_ALL.includes(n) ? t('mp_' + n) : n;
 const MP_IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
+const mpOrd = v => { const m = v % 100, e = lang === 'el' ? 'η' : (m >= 11 && m <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] || 'th'); return `<span class="mpord">${v}${e}</span>`; };   // 4 -> 4th, 2 -> 2nd
 function mpRec(id){ const ex = exById(id); return (ex && MP_REC[ex.p]) || MP_ALL.slice(0, 4); }
 function openMachPos(id){ if(!exById(id)) return; const g = exGear[id] || {}, saved = Array.isArray(g.pos) && (g.pos.length || g.note);
   MP = { id, edit: !saved, own: false, d: { pos: (g.pos || []).map(p => ({ n: p.n, v: Math.round(+p.v) || 0 })), note: g.note || '' } }; drawMachPos(); open('ovMachPos'); }
 function gearSave(id, patch){ const cur = { ...(exGear[id] || {}), ...patch }; Object.keys(cur).forEach(k => { if(cur[k] == null || (Array.isArray(cur[k]) && !cur[k].length && k === 'pos' && !cur.note)) delete cur[k]; });
   if(Object.keys(cur).length) exGear[id] = cur; else delete exGear[id]; return Store.save('exGear', exGear); }
 function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on = n => d.pos.some(p => p.n === n), ed = MP.edit;
-  document.querySelector('#ovMachPos .mpback').innerHTML = svgIcon('back', 24, 2.2);
+  $('mpTitle').innerHTML = svgIcon('machpos', 22, 1.9) + '<span>' + esc(t('mpTitle')) + '</span>';
+  $('mpSave').classList.toggle('dim', !d.pos.length);
   const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
-  const id = `<div class="mpid"><span class="mpidic" aria-hidden="true">${svgIcon('machpos', 30, 2)}</span><span class="mpidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span>${ed ? '' : `<button type="button" class="mpedit" data-mpedit>${t('mpEdit')}</button>`}</div>`;
-  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${t('mpSetAt')}</span>${ed
-    ? `<span class="mpstp"><button type="button" data-mpstep="${i}" data-d="-1" aria-label="${esc(t('mpLower', { n: mpName(p.n) }))}">${svgIcon('minus', 16, 2.6)}</button><span class="mpnum">${p.v}</span><button type="button" data-mpstep="${i}" data-d="1" aria-label="${esc(t('mpHigher', { n: mpName(p.n) }))}">${svgIcon('plus', 16, 2.6)}</button></span>`
-    : `<span class="mpnum mpview">${p.v}</span>`}</div>`;
+  const id = `<div class="mpid"><span class="mpidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span></div>`;
+  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${mpOrd(p.v)} <span class="mppin">${t('mpPin')}</span></span>${ed
+    ? `<span class="mpstp"><button type="button" data-mpstep="${i}" data-d="-1" aria-label="${esc(t('mpLower', { n: mpName(p.n) }))}">${svgIcon('minus', 16, 2.6)}</button><button type="button" data-mpstep="${i}" data-d="1" aria-label="${esc(t('mpHigher', { n: mpName(p.n) }))}">${svgIcon('plus', 16, 2.6)}</button></span>` : ''}</div>`;
   const rows = d.pos.length ? d.pos.map(row).join('') : `<div class="mpempty">${t(ed ? 'mpEmpty' : 'mpNone')}</div>`;
+  const wasSaved = (() => { const g = exGear[MP.id] || {}; return Array.isArray(g.pos) && (g.pos.length || g.note); })();
+  const editPill = wasSaved ? `<button type="button" class="mpedit mpeditrow" ${ed ? 'data-mpdone' : 'data-mpedit'}>${t(ed ? 'mpDone' : 'mpEdit')}</button>` : '';
+  const brk = d.pos.length || wasSaved ? `<div class="pop-grp mpgrp"><div class="mpgh">${t('mpYours')}${editPill}</div>${rows}</div>` : '';
   const rec = mpRec(MP.id), more = MP_ALL.filter(n => !rec.includes(n)), own = d.pos.filter(p => !MP_ALL.includes(p.n));
   const pill = n => `<button type="button" class="mppill${on(n) ? ' on' : ''}" data-mppos="${esc(n)}" aria-pressed="${on(n)}">${esc(mpName(n))}</button>`;
-  $('mpBody').innerHTML = id + (ed ? `<div class="mpcap">${t('mpYours')}<small>${t('mpYoursS')}</small></div>${rows}
-    <div class="mpcap">${t('mpAdd')}<small>${t('mpAddS')}</small></div><div class="mppills">${rec.map(pill).join('')}</div>
+  $('mpBody').innerHTML = id + (ed ? `${brk}
+    <div class="mpcap">${t('mpAdd')}</div><div class="mppills">${rec.map(pill).join('')}</div>
     <div class="mpsub">${t('mpMore')}</div><div class="mppills">${more.map(pill).join('')}${own.map(p => pill(p.n)).join('')}<button type="button" class="mppill dash" data-mpown>${t('mpOwn')}</button></div>
     ${MP.own ? `<div class="mpcust"><input id="mpOwnIn" type="text" maxlength="24" autocomplete="off" placeholder="${esc(t('mpOwnPh'))}"><button type="button" class="btn primary" data-mpownadd>${t('mpOwnAdd')}</button></div>` : ''}
     <div class="mpcap">${t('mpNote')}</div><textarea class="mpnote" id="mpNote" maxlength="500" placeholder="${esc(t('mpNotePh'))}">${esc(d.note)}</textarea>`
-    : `<div class="mpcap">${t('mpYours')}</div>${rows}${d.note ? `<div class="mpcap">${t('mpNote')}</div><div class="mpnoteview">${esc(d.note)}</div>` : ''}`);
+    : `${brk}${d.note ? `<div class="mpcap">${t('mpNote')}</div><div class="mpnoteview">${esc(d.note)}</div>` : ''}`);
   $('mpDock').hidden = !ed; if(MP.own) setTimeout(() => { const i = $('mpOwnIn'); if(i) i.focus(); }, 30); }
 function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value.trim(); const pos = MP.d.pos.map(p => ({ n: p.n, v: Math.round(+p.v) || 0 }));
   if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }
@@ -1426,9 +1432,9 @@ function attInit(x){ if(!x || x.att || !attCan(x.exId)) return; const g = exGear
 function openAttach(xi){ const x = active && active.exercises[xi]; if(!x) return; ATTM = { xi, id: x.exId, open: null }; drawAttach(false); open('ovAttach'); }
 function attHeadChip(h, pri){ const g = HEADS[h][2], c = gymInk((GROUPS[g] || [])[3]) || 'var(--t-line)'; return `<span class="attchip${pri ? ' pri' : ''}" style="--mc:${c}">${esc(HEADS[h][lang === 'el' ? 1 : 0])}</span>`; }
 function drawAttach(animate){ if(!ATTM) return; const x = active && active.exercises[ATTM.xi], id = ATTM.id, ex = exById(id), cur = x && x.att, g = $('attGrid');
-  document.querySelector('#ovAttach .mpback').innerHTML = svgIcon('back', 24, 2.2);
+  $('attTitle').innerHTML = svgIcon('attach', 22, 1.9) + '<span>' + esc(t('attTitle')) + '</span>';
   const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
-  $('attHead').innerHTML = `<div class="mpid"><span class="mpidic" aria-hidden="true">${svgIcon('attach', 28, 2)}</span><span class="mpidtx attidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span><span class="attcur">${cur ? `${t('attUsing')}<b>${esc(attName(cur))}</b>` : esc(t('attNone0'))}</span></div><p class="attpick">${t('attPick')}</p>`;
+  $('attHead').innerHTML = `<div class="mpid"><span class="mpidic" aria-hidden="true" style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${eqIcon(ex.e, 30)}</span><span class="mpidtx attidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span><span class="attcur">${cur ? `${t('attUsing')}<b>${esc(attName(cur))}</b>` : esc(t('attNone0'))}</span></div>`;
   const before = {}; if(animate) g.querySelectorAll('[data-akey]').forEach(e => { before[e.dataset.akey] = e.getBoundingClientRect(); });
   const oi = ATTM.open ? ATTACH_KEYS.indexOf(ATTM.open) : -1, rowN = Math.floor(oi / 2) + 1, col = oi % 2, opp = col === 0 ? 2 : 1;
   const tile = k => `<button type="button" class="atttile${k === cur ? ' sel' : ''}${k === ATTM.open ? ' open' : ''}" data-att="${k}" data-akey="${k}" aria-pressed="${k === ATTM.open}" aria-label="${esc(attName(k))}${k === cur ? ', ' + esc(t('attUsing')) : ''}"${k === ATTM.open ? ` style="grid-row:${rowN};grid-column:${col + 1}"` : ''}>
@@ -1889,7 +1895,7 @@ function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : [
   const plate = n => rankIcon(TIERS[Math.floor(n / 3)], n, 30);
   return `<h3><span class="ric">${svgIcon('medal', 16, 2)}</span>${esc(t(L.length === 1 ? 'smRankUp1' : 'smRankUps'))}</h3><div class="smranks">${L.map(c =>
     `<div class="smrank tr-${TIERS[Math.floor(c.to / 3)]}"><b>${esc(exName(c.exId))}</b><span class="smrk">${c.from == null ? '' : `<span class="smold">${plate(c.from)}</span>${svgIcon('chevR', 14, 2.4)}`}${plate(c.to)}<small>${esc(tierName(c.to))}</small></span></div>`).join('')}</div>`; }
-let SM_SES = null;
+let SM_SES = null, SM_FRESH = false;
 // item 6: a workout that was started from a saved workout and changed on the way (other exercises, order, reps, rest, more sets) offers to save those changes back.
 // Returns the changed exercise list in the template's shape, or null when nothing differs (skipped sets never count as a change).
 function tplChangeOf(ses){
@@ -1900,18 +1906,49 @@ function tplChangeOf(ses){
   const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null]));
   return key(next) !== key(tp.exercises) ? next : null;
 }
+// Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort), quiet data for Athlete OS / RECOVERY+ later
+const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
+function effortHtml(ses){ const v = +ses.effort || 0;
+  return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
+    <div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div></div>`; }
+function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
+  if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses');
+  const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
+// ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
+const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
+const smLbl = (icon, txt, cls) => `<div class="smlab${cls ? ' ' + cls : ''}">${svgIcon(icon, 15, 2)}<span>${esc(txt)}</span></div>`;
+const smDots = n => n > 1 ? `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.min(3, n) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+function smHighlights(ses){
+  const rows = ses.exercises.filter(x => !isCardio(x.exId)).map(x => { const done = x.sets.filter(st => isMainSet(st) && st.done && !st.skip), cur = smVolOf(done);
+    if(!done.length) return `<div class="smhr skp"><i class="smar">${svgIcon('minus', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smd">${esc(t('smSkipped'))}</span></div>`;
+    const h = exHistory(x.exId, ses.id).filter(z => z.start < ses.start), last = h[h.length - 1], prev = last ? smVolOf(last.sets) : 0, pct = prev > 0 ? Math.round((cur - prev) / prev * 100) : null, dn = pct != null && pct < 0;
+    return `<div class="smhr ${dn ? 'dn' : 'up'}"><i class="smar">${svgIcon('trend', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smt">${Math.round(cur).toLocaleString()} kg</span><span class="smd">${pct == null ? '' : (pct >= 0 ? '+' : '−') + Math.abs(pct) + '%'}</span></div>`; });
+  if(!rows.length) return '';
+  return smLbl('chart', t('smHighlights'), 'nt') + `<div class="smcar"><div class="smsnap smhl">${rows.join('')}</div>${smDots(Math.ceil(rows.length / 3))}</div>`; }
+function smRecords(ses){
+  const cards = (ses.prs || []).slice().sort((a, b) => (b.kind === 'v') - (a.kind === 'v')).map(p => {
+    const ttl = p.kind === 'v' ? 'prVLine' : p.kind === 't' ? 'prTLine' : p.kind === 'd' ? 'prDLine' : 'prWLine';
+    const sub = p.kind === 'v' ? `${exName(p.exId)} · ${Math.round(p.vol).toLocaleString()} kg` : p.kind === 'w' ? `${exName(p.exId)} · ${fmt(p.w)} kg × ${p.r}` : `${exName(p.exId)} · ${fmt(p.v)} ${p.kind === 't' ? 'min' : p.kind === 'd' ? 'km' : ''}`;
+    const val = p.kind === 'v' && p.prev > 0 ? '+' + Math.round((p.vol - p.prev) / p.prev * 100) + '%' : '';
+    return `<div class="smrc"><div><b>${esc(t(ttl))}</b><small>${esc(sub)}</small></div><span class="smv">${val}</span></div>`; });
+  return smLbl('podium', t('smPRs'), 'gr') + (cards.length ? `<div class="smcar"><div class="smsnap smrcs">${cards.join('')}</div>${smDots(cards.length)}</div>` : `<p class="smnone">${esc(t('smNoPR'))}</p>`); }
+function smCoach(ses, tg, post){
+  const hasNote = !!ses.recovNote || !!REC_AI[ses.id]; if(!hasNote && !(tg && post)) return '';
+  const wait = !ses.recovNote && !!REC_AI[ses.id];
+  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smch"><span class="smrecbot">${AI.robot('gym', 34, wait)}</span><b>${esc(t('gymCoachT'))}</b></div>
+    ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
+    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
 function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
-  $('smBody').innerHTML = `<h2>${t('smTitle')}</h2><p class="sub">${esc(ses.name)} · ${fmtDate(ses.start)}</p>
-    <div class="statgrid"><div><b>${ses.mins}</b><small>${t('smDur')}</small></div><div><b>${ses.vol.toLocaleString()}</b><small>${t('smVol')}</small></div>
-      <div><b>${ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0)}</b><small>${t('smSets')}</small></div><div><b>≈${ses.kcal}</b><small>${t('smKcal')}</small></div></div>
-    ${recCard(ses)}${rankUpCard(ses)}
-    <h3><span class="ric">${svgIcon('podium', 16, 2)}</span>${t('smPRs')}</h3>${ses.prs.length ? `<ul class="feed">${ses.prs.slice().sort((a, b) => (b.kind === 'v') - (a.kind === 'v')).map(p => p.kind === 'v' ? `<li class="prv"><span class="ric">${svgIcon('trend', 16, 2.2)}</span>${t('prVLine')} · ${esc(exName(p.exId))}: <b>${p.vol.toLocaleString()} kg</b> <small class="rmeta">(${t('prWas', { v: p.prev.toLocaleString() })})</small></li>`
-      : p.kind === 't' || p.kind === 'd' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t(p.kind === 't' ? 'prTLine' : 'prDLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.v)} ${p.kind === 't' ? 'min' : 'km'}</b></li>` : p.kind === 'w' ? `<li class="prw"><span class="ric">${svgIcon('medal', 16, 2)}</span>${t('prWLine')} · ${esc(exName(p.exId))}: <b>${fmt(p.w)} kg × ${p.r}</b></li>` : `<li>${esc(exName(p.exId))}: <b>${fmt(p.w)} × ${p.r}</b></li>`).join('')}</ul>` : `<p class="hint">${t('smNoPR')}</p>`}
-    ${tg && post ? `<div class="alert green" style="cursor:default">${t('smFood', { t: fmtClock(fromMin(post.b + 1)), c: Math.round(post.c) })}</div>` : ''}
-    ${!ses.tplId && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}
-    ${fresh && tplChangeOf(ses) ? `<button type="button" class="btn smtpl" data-smtplupd>${svgIcon('check', 16, 2.4)} ${t('smUpdTpl')}</button>` : ''}
-    ${sessions.some(s => s.id === ses.id) ? `<button type="button" class="btn smtpl" data-smedit>${svgIcon('edit', 16, 2.2)} ${t('heEdit')}</button>` : ''}`;
+  const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
+  const tile = (v, u, l) => `<div class="smt4"><b>${v}${u ? `<em>${u}</em>` : ''}</b><small>${esc(l)}</small></div>`;
+  $('smTitle').innerHTML = svgIcon('flagw', 22, 1.9) + '<span>' + esc(t('smTitle')) + '</span>';
+  $('smBody').innerHTML = `<p class="smwn">${esc(ses.name)} · ${esc(dl)}</p>
+    <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
+    ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
+`;
+  SM_FRESH = !!fresh;
+  { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
   if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment
   open('ovSummary');
@@ -2142,8 +2179,20 @@ const keepAwake = on => Phone.keepScreenOn(on);
 
 // ---------- after an empty workout: save it as a workout for later? ----------
 let SV = null;
+// "What Changed": swapped exercises (old name, swap icon, new name), removed (struck through, minus) and added (plus); the saved workout itself is never edited
+function svChangesHtml(tp, ses){
+  const oldIds = tp.exercises.map(e => e.exId), newIds = ses.exercises.map(x => x.exId);
+  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), rows = [];
+  const n = Math.min(gone.length, added.length);
+  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${esc(exName(gone[i]))}</span><i class="sachic" style="color:#4dd0e1">${svgIcon('swap', 16, 2.2)}</i><span class="sachr">${esc(exName(added[i]))}</span></div>`);
+  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl"><s>${esc(exName(id))}</s></span><i class="sachic" style="color:#ff6b6b">${svgIcon('minus', 16, 2.6)}</i></div>`));
+  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${esc(exName(id))}</span><i class="sachic" style="color:#59d38c">${svgIcon('plus', 16, 2.6)}</i></div>`));
+  if(!rows.length) return '';
+  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div>`; }
 function askSaveTpl(ses){
   if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses;
+  $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);
+  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
   $('svName').value = ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
   open('ovSaveTpl');
 }
