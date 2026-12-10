@@ -438,7 +438,7 @@ $('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push(
 
 // Create: Empty Workout (asks for the first exercise) or Use Saved Workout (a copy of one you have, saved as a new one). The name is asked at Save.
 // Add Workout: the first window on the pop-up foundation (css/layout.css .sheet.pop): plus icon in the title, two pills, the saved list in the taller size
-function tnPaint(list){ const sh = $('tnSheet'); sh.classList.toggle('ps', !list); sh.classList.toggle('pl', !!list); $('tnBody').classList.toggle('scrl', !!list); $('tnBody').classList.toggle('fade', !!list);
+function tnPaint(list){ const sh = $('tnSheet'); sh.classList.toggle('ps', !list); sh.classList.toggle('pl', !!list); $('tnBody').classList.toggle('scrl', !!list); $('tnBody').classList.toggle('fade', !!list); popFit(sh);
   $('tnTitle').innerHTML = (list ? gymIco('card', 22, 1.9) : svgIcon('plus', 22, 1.9)) + '<span>' + esc(t(list ? 'tnSaved' : 'tnAdd')) + '</span>'; }
 $('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', gymIco('card', 22, 1.9));
 function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); tnPaint(false); open('ovTplNew'); }

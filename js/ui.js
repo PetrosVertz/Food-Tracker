@@ -844,7 +844,7 @@ function open(id){
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
-  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
+  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); popFit(psh); popWatch(psh); requestAnimationFrame(() => popFit(psh)); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
   if(searchy){ el.classList.remove('center'); return; }
   if(id === 'ovSession' || id === 'ovAsk' || id === 'ovCoach') return;   // 0.7.9.2: the coach chat places itself (coach.js lay)
@@ -1048,3 +1048,12 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 // ---------- Pop-up redesign foundation: the header every redesigned window shares (docs/popup-redesign/PLAN.md) ----------
 // popHead(titleHtml, iconKey): back arrow on the left (data-close, wired by wire/01-core), centred title with an optional line icon. Title text must already be escaped / translated by the caller.
 function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.2)}</button><h2 class="pop-t">${icon ? svgIcon(icon, 22, 1.9) : ''}<span>${titleHtml}</span></h2></div>`; }
+
+// Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
+// shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
+function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
+  sh.style.height = ''; if(!bd || bd.classList.contains('scrl')) return;
+  const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
+  const need = (hd ? hd.offsetHeight : 0) + bd.offsetHeight + (ft ? ft.offsetHeight : 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
+  if(full - need > 28) sh.style.height = Math.max(need, 200) + 'px'; }
+function popWatch(sh){ if(!sh || sh._pw) return; sh._pw = new MutationObserver(() => requestAnimationFrame(() => popFit(sh))); const bd = sh.querySelector(':scope>.pop-bd'); if(bd) sh._pw.observe(bd, { childList: true, subtree: true, characterData: true }); }
