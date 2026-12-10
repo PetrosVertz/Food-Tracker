@@ -304,5 +304,36 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const t2 = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW, idx, calib: pr }), sn2 = C.snapshot({ tr: t2, readiness: C.buildOverallReadiness(t2, null, null, null), now: NOW });
   ok(sn2.personal && sn2.personal.groups.chest.basis === 'start', 'snapshot: a start from age / experience is labelled as such'); }
 
+// Effort (the Finished Workout slider, ses.effort 1 Light .. 6 Brutal): one more input next to sets and RIR. It weighs only the sets WITHOUT their own
+// RIR / failure mark (those already say how hard they were: nothing counted twice); no rating = exactly as before; a broken rating = no rating.
+{ const E = C.CFG.sessionEffort, base = [['bench', sets(4)]], rated = v => ({ ...ses('e1', 6, base), effort: v });
+  const ld = s => C.sessionHeadLoads(s, C.indexHistory([s], ex, loadOf), ex, loadOf).heads.chest_mid.load;
+  const none = ld(ses('e1', 6, base));
+  ok(E && E.x.length === 6 && E.x[2] === 1 && E.x[0] < 1 && E.x[5] > 1 && E.x[5] <= 1.2 && E.x[0] >= .85, 'effort: one named constant, Medium = 1, Light lighter, Brutal heavier, bounded 0.85-1.2');
+  ok(Math.abs(ld(rated(3)) - none) < 1e-9, 'effort: Medium changes nothing');
+  ok(ld(rated(6)) > none && ld(rated(1)) < none && Math.abs(ld(rated(6)) / none - E.x[5]) < 1e-9, 'effort: Brutal weighs more than no rating, Light less, by exactly its factor');
+  [0, 7, 2.5, 'hard', null].forEach(v => ok(Math.abs(ld(rated(v)) - none) < 1e-9, `effort: a broken rating (${v}) counts as not rated`));
+  const rirSets = [['bench', sets(4, { rir: 2 })]], withRir = v => ld({ ...ses('e2', 6, rirSets), effort: v });
+  ok(Math.abs(withRir(6) - withRir(undefined)) < 1e-9 && Math.abs(withRir(1) - withRir(undefined)) < 1e-9, 'effort: sets with their own RIR are not changed by the rating (no double counting)');
+  const failS = [['bench', sets(4, { type: 'F' })]];
+  ok(Math.abs(ld({ ...ses('e3', 6, failS), effort: 6 }) - ld(ses('e3', 6, failS))) < 1e-9, 'effort: failure sets keep their own failure effort');
+  const tB = TR([rated(6)]), tL = TR([rated(1)]), tN = TR([ses('e1', 6, base)]);
+  ok(tB.heads.chest_mid.hours > tN.heads.chest_mid.hours && tL.heads.chest_mid.hours < tN.heads.chest_mid.hours, 'effort: a Brutal workout needs more recovery hours than a Light one at the same volume');
+  ok(tB.heads.chest_mid.reasons.includes('rated_very_hard') && tL.heads.chest_mid.reasons.includes('rated_easy') && !tN.heads.chest_mid.reasons.some(r => /^rated_/.test(r)), 'effort: the reason says the rating was used (very hard / easy); none when not rated');
+  ok(tB.heads.chest_mid.contrib[0].effort === 6 && !('effort' in tN.heads.chest_mid.contrib[0]), 'effort: each contribution carries the rating it used');
+  ok(C.effortOf({ effort: 4 }) === 4 && C.effortOf({ effort: 9 }) === null && C.effortOf({}) === null && C.effortOf(null) === null, 'effort: effortOf() is the one reader (1-6 or null)');
+  const s0 = deep(rated(6)); freeze(s0); C.trainingRecovery({ sessions: [s0], ex, loadOf, now: NOW }); ok(s0.effort === 6, 'effort: the saved workout is never changed'); }
+// Effort over weeks: hard training weeks AND the last rated workouts mostly Very Hard / Brutal reach "accumulating" sooner (3 hard weeks, not 5);
+// with no ratings, or easier ones, the rule is exactly the old one
+{ const W = C.WEEKS, wk = (i, v) => ({ ...ses('w' + i, i * 24 * 3.5 + 6, [['squat', sets(5)]]), ...(v ? { effort: v } : {}) });
+  const hist = (vf, nW) => Array.from({ length: 16 }, (_, i) => wk(i, vf(i))).concat(Array.from({ length: 2 }, (_, i) => ({ ...ses('old' + i, (8 * 7 + 1 + i) * 24, [['squat', sets(1)]]) })));
+  const WL = ss => C.weeksLoad({ sessions: ss, ex, loadOf, now: NOW });
+  ok(W.effortHard === 5 && W.effortRun >= 3 && W.effortStreak < W.streak, 'effort weeks: named settings (Very Hard or more, how many in a row, fewer hard weeks)');
+  const plain = WL(hist(() => 0)), brutal = WL(hist(i => i < 6 ? 6 : 0)), easy = WL(hist(i => i < 6 ? 2 : 0));
+  ok(plain.effortRun === 0 && easy.effortRun === 0 && brutal.effortRun >= W.effortRun, 'effort weeks: counts the latest rated workouts in a row at Very Hard or more');
+  ok(easy.status === plain.status && !easy.byEffort && easy.hardWeeksInRow <= plain.hardWeeksInRow, 'effort weeks: easier ratings never make it "accumulating"');
+  ok(typeof C.weeksStatus === 'function' && C.weeksStatus(4, 0) === 'ok' && C.weeksStatus(3, W.effortRun) === 'accumulating' && C.weeksStatus(2, 9) === 'ok' && C.weeksStatus(5, 0) === 'accumulating',
+    'effort weeks: 5+ hard weeks as before; 3+ hard weeks with a Very Hard / Brutal run also; 2 never'); }
+
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);

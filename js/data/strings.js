@@ -1879,3 +1879,17 @@ Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσε�
 Object.assign(S, { achEarnedOf: ['{a} Of {b} Earned', '{a} Από {b} Κερδισμένα'], achDiff: ['Difficulty', 'Δυσκολία'], achSecretT: ['Secret Achievement', 'Μυστικό Επίτευγμα'], achSecretS: ['Keep training to find it', 'Συνέχισε να προπονείσαι για να το βρεις'] });
 Object.assign(S, { nothingFound: ['Nothing Found', 'Δεν Βρέθηκε Τίποτα'], tryAnother: ['Try another word', 'Δοκίμασε άλλη λέξη'], chkAllGood: ['All Good', 'Όλα Καλά'], chkAllGoodS: ['Nothing needs fixing', 'Τίποτα δεν χρειάζεται διόρθωση'] });
 Object.assign(S, { cookMeal: ['Create A Meal', 'Δημιουργία Γεύματος'], newMealT: ['Create A Meal', 'Δημιουργία Γεύματος'] });
+// Effort connected to the app's systems (RECOVERY+ Advanced, Gym Coach note, Edit Workout, lighter-week check-in)
+Object.assign(S, { recDEffHard: ['Workout rated {e}, so sets without reps in reserve count a little more', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο περισσότερο'],
+  recDEffEasy: ['Workout rated {e}, so sets without reps in reserve count a little less', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο λιγότερο'] });
+Object.assign(S, { thkEffHarder: ['Your workouts have felt harder lately for the same work', 'Οι προπονήσεις σου φαίνονται πιο δύσκολες τελευταία για την ίδια δουλειά'],
+  thkEffRoom: ['Most of your workouts feel Light or Easy: there is room to push a bit harder', 'Οι περισσότερες προπονήσεις σου είναι Ελαφριές ή Εύκολες: υπάρχει χώρος να πιέσεις λίγο παραπάνω'],
+  thkEffAm: ['Morning workouts usually feel easier for you', 'Οι πρωινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'], thkEffPm: ['Evening workouts usually feel easier for you', 'Οι βραδινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'],
+  thkEffUsual: ['Your workouts usually feel {e}', 'Οι προπονήσεις σου συνήθως είναι {e}'],
+  thkEffSub: ['From your Effort ratings after {n} workouts', 'Από τη βαθμολογία Προσπάθειας σε {n} προπονήσεις'],
+  ciLightEff: ['{n} hard weeks, and your last {e} workouts felt Very Hard or Brutal. A lighter week can help you recover and come back stronger.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου ήταν Πολύ Δύσκολες ή Brutal. Μια πιο ελαφριά εβδομάδα σε βοηθά να αναρρώσεις και να επανέλθεις πιο δυνατά.'] });
+Object.assign(S, { efNone: ['Not Rated', 'Χωρίς Βαθμολογία'],
+  efNHardDown: ['Rated {e} with {p}% less volume than last time. Sleep, food or tiredness may be behind it.', 'Βαθμολογήθηκε {e} με {p}% λιγότερο όγκο από την προηγούμενη φορά. Ίσως φταίει ο ύπνος, το φαγητό ή η κούραση.'],
+  efNHardDownL: ['Rated {e}, but most lifts were lower than last time. Sleep, food or tiredness may be behind it.', 'Βαθμολογήθηκε {e}, αλλά οι περισσότερες ασκήσεις ήταν χαμηλότερα από την προηγούμενη φορά. Ίσως φταίει ο ύπνος, το φαγητό ή η κούραση.'],
+  efNEasyUp: ['Rated {e} and you beat last time. Try a little more weight next time.', 'Βαθμολογήθηκε {e} και ξεπέρασες την προηγούμενη φορά. Δοκίμασε λίγο περισσότερο βάρος την επόμενη φορά.'],
+  efNHarderSame: ['The same work felt {e} today, {b} last time. Keep an eye on sleep and recovery.', 'Η ίδια δουλειά ήταν {e} σήμερα, {b} την προηγούμενη φορά. Πρόσεξε τον ύπνο και την αποκατάσταση.'] });

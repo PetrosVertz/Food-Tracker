@@ -96,7 +96,7 @@ const AthleteContext = (() => {
       const nx = r.next ? ` Next planned workout: ${r.next.assessment}${r.next.limitingMuscles && r.next.limitingMuscles.length ? ` (limiting: ${r.next.limitingMuscles.join(', ')})` : ''}; advice only, the user decides.` : '';
       const ctx = [r.sleep && r.sleep.status !== 'unknown' ? `sleep ${r.sleep.status}` : '', r.food && r.food.status !== 'unknown' ? `food ${r.food.status}${r.food.reasons && r.food.reasons.length ? ` (${r.food.reasons.slice(0, 3).join(', ')})` : ''}` : ''].filter(Boolean).join('; ');
       const hist = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.trend() : '';
-      const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
+      const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week${r.weeks.byEffort ? ` and their last ${r.weeks.effortRun} workouts rated Very Hard or Brutal on the Effort slider` : ''}; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
       // Athlete Profile part 4: the one personal recovery speed (RECOVERY+ learned it, or a gentle start from age / experience)
       let pers = ''; try{ const pg = typeof RecoveryPlus !== 'undefined' ? ((RecoveryPlus.snapshot() || {}).personal || {}).groups || {} : {}, E = Object.entries(pg);
         const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f})`), st = E.some(([, v]) => v.basis === 'start');
@@ -166,6 +166,11 @@ const AthleteContext = (() => {
       if(h.swaps.length && !o.includes('swap')) L.push(`usually swaps ${h.swaps.slice(0, 4).map(x => `${x.name} for ${x.toName}`).join(', ')}: suggest the one they actually do`);
       if(h.reps.length && !o.includes('reps')) L.push(`progressed best (estimated 1RM) at ${h.reps.map(x => `${x.range} reps on ${x.name}`).join(', ')}`);
       if(h.plan && h.real != null && Math.abs(h.plan - h.real) >= 1 && !o.includes('days')) L.push(`plans ${h.plan} workouts a week but does about ${h.real}: fit plans to what they really do`);
+      // Effort slider ratings (how hard the workouts felt): what they usually say, and what the ratings show
+      const EF = ['Light', 'Easy', 'Medium', 'Hard', 'Very Hard', 'Brutal'], e = h.effort;
+      if(e && !o.includes('effort')) L.push(`rates workouts "${EF[e.usual - 1]}" most often on the Effort slider (1 Light .. 6 Brutal, ${e.n} rated)` + (e.room ? '; most feel Light or Easy, so they can likely be pushed a little harder (more weight or reps)' : '')
+        + (e.harder ? '; the last workouts felt clearly harder for the same or less work, a sign of tiredness building up' : '') + (e.hardRun >= 3 ? `; the last ${e.hardRun} were rated Very Hard or Brutal` : '')
+        + (e.tod ? `; ${e.tod} workouts usually feel easier for them` : ''));
       // the recovery-speed label: in the 'learned' part (item 20), with how sure it is
       return L.length ? `Training habits (last 12 weeks of workouts; use quietly, never list them back): ${L.join('; ')}.` : ''; },
     changes(spec){ const m = Store.meta ? Store.meta() : null; if(!m || !m.upd) return '';

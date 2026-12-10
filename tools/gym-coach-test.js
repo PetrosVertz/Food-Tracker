@@ -43,6 +43,7 @@ const SRC = [
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
   pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
+  read('js/recovery-plus.js').replace(/^const /gm, 'var '), 'RecoveryPlus = undefined;',   // only RecoveryCore.effortOf (the one Effort reader); these tests run without RECOVERY+
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
   read('js/athlete/persona.js').replace(/^const /gm, 'var '),   // the shared coach personality (AI.voice)
   read('js/athlete/actions.js').replace(/^const /gm, 'var '),   // Coaches 2.0: the Discard / Apply card
@@ -133,6 +134,37 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const p2 = boot({ sessions: S2 }).GymIntel.progression('bench', '6-8');
   check(p2.act === 'consolidate' && p2.w === 80, 'stopped logging RIR: no RIR on the last session is not read as 0 or as room left → consolidate at 80');
   check(boot({ sessions: S2 }).GymIntel.evidence('bench').effort === true && boot({ sessions: S2 }).GymIntel.evidence('bench').effortLast === false, 'stopped logging RIR: evidence knows effort was logged before, not now');
+}
+// ================================================================ Effort slider (ses.effort 1 Light .. 6 Brutal) as an input to the weight suggestion
+{
+  const one = (ef, rir) => [ses(4, [['bench', [[60, 10], [60, 9], [60, 9]]]]), ses(1, [['bench', [[60, 12, rir != null ? { rir } : null], [60, 10], [60, 9]]]], ef ? { effort: ef } : {})];
+  const P = S => boot({ sessions: S }).GymIntel.progression('bench', '8-12');
+  check(P(one()).act === 'consolidate', 'Effort: not rated → exactly as before (top set reached once → stay)');
+  const e = P(one(2)); check(e.act === 'increase' && e.w === 62.5 && e.why.some(w => /rated Easy on the Effort slider/.test(w)), 'Effort: rated Easy with no RIR logged counts like 2+ in reserve → a step up, the reason says so');
+  check(P(one(2, 0)).act === 'consolidate', 'Effort: a logged RIR on the top set wins over the rating (RIR 0 + Easy → no room)');
+  check(P(one(3)).act === 'consolidate' && P(one(9)).act === 'consolidate', 'Effort: Medium or a broken rating changes nothing');
+  const all = ef => [ses(4, [['bench', [[60, 10], [60, 9], [60, 9]]]]), ses(1, [['bench', [[60, 12], [60, 12], [60, 12]]]], ef ? { effort: ef } : {})];
+  check(P(all()).act === 'increase', 'Effort: every set at the top, not rated → up as before');
+  const b = P(all(6)); check(b.act === 'consolidate' && b.w === 60 && b.why.some(w => /rated Brutal/.test(w)), 'Effort: every set at the top but rated Brutal → the same weight once more');
+  const tw = [ses(5, [['bench', [[60, 12], [60, 12], [60, 12]]]]), ses(2, [['bench', [[60, 12], [60, 12], [60, 12]]]], { effort: 6 })];
+  check(P(tw).act === 'increase', 'Effort: Brutal but reached twice in a row → still up (the rating never blocks twice-confirmed progress)');
+  const c = boot({ sessions: all(6) }); c.AthleteState = { experience: () => ({ level: 'beginner' }) }; check(c.GymIntel.progression('bench', '8-12').act === 'increase', 'Effort: beginners are not slowed down by a Brutal rating');
+}
+// ================================================================ Effort vs results: GymIntel.effortCheck (the note under the slider + the debrief)
+{
+  const W = (d, w, ef, extra) => ses(d, [['bench', [[w, 8], [w, 8], [w, 8]]], ['squat', [[w + 40, 6], [w + 40, 6]]]], { tplId: 'tA', vol: w * 24 + (w + 40) * 12, ...(ef ? { effort: ef } : {}), ...(extra || {}) });
+  const run = S => { const c = boot({ sessions: S }); return { c, r: c.GymIntel.effortCheck(S[S.length - 1]) }; };
+  check(run([W(4, 80), W(1, 70)]).r === null, 'effortCheck: not rated → nothing');
+  const hd = run([W(4, 80), W(1, 70, 6)]).r; check(hd && hd.code === 'hard_down' && hd.pct < -10 && hd.e === 6, `effortCheck: Brutal with volume down → hard_down (${JSON.stringify(hd)})`);
+  check(run([W(4, 80), W(1, 80, 6)]).r === null, 'effortCheck: Brutal at the same work and no earlier rating → nothing to say');
+  const eu = run([W(4, 80), W(1, 90, 2)]).r; check(eu && eu.code === 'easy_up', 'effortCheck: Easy and more than last time → easy_up');
+  const hs = run([W(4, 80, 2), W(1, 80, 5)]).r; check(hs && hs.code === 'harder_same' && hs.pe === 2, 'effortCheck: same work, 3 steps harder than last time → harder_same');
+  check(run([W(4, 80, 4), W(1, 80, 5)]).r === null, 'effortCheck: one step harder is normal day-to-day change → nothing');
+  check(run([W(1, 70, 6)]).r === null, 'effortCheck: nothing comparable before → nothing');
+  const other = ses(4, [['bench', [[80, 8]]]], { tplId: 'tB', vol: 9999 }); check(run([other, W(1, 70, 6)]).r === null, 'effortCheck: only the same saved workout is compared');
+  const { c } = run([W(4, 80), W(1, 70, 6)]), pack = c.GymIntel.brief('chat', 'd', 'how did my last workout go?').text;
+  check(/Effort slider: they rated it Brutal \(6 of 6\)\. It felt hard but they lifted less than last time/.test(pack), 'effortCheck: the Gym Coach debrief carries the rating and the disagreement');
+  check(/Effort slider: not rated/.test(boot({ sessions: [W(4, 80), W(1, 70)] }).GymIntel.brief('chat', 'd', 'how did my last workout go?').text), 'effortCheck: not rated is said as not rated (never guessed)');
 }
 // ================================================================ 6. one unusually weak session; and two in a row
 {

@@ -117,6 +117,16 @@ const J = JSON.stringify;
   check(s.foodFix && s.foodFix.eggs, 'backup: includes Food Coach corrections (foodFix)');
   check(!('settings' in s) && !J(s).includes('geminiKey'), 'backup: no device settings or API key');
 }
+// 4b. Effort (sessions[].effort) on every path out of and back into the app: the backup file, the change record a future cloud sync reads
+// (ft.sync.v1 upd per workout id), the schema upgrade of an older file, and a full round trip onto an empty phone
+{
+  const w = [{ id: 'w1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', mins: 50, prs: [], exercises: [] }, { id: 'w2', date: '2026-12-02', start: '2026-12-02T10:00:00Z', mins: 50, prs: [], effort: 5, exercises: [] }];
+  const { Store } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J(w) });
+  const s1 = Store.snapshot(); check(s1.gym.sessions.find(x => x.id === 'w2').effort === 5 && !('effort' in s1.gym.sessions.find(x => x.id === 'w1')), 'export: the backup file carries Effort; a workout without it has none');
+  const before = J((Store.meta().upd || {}).sessions || {}); const nw = JSON.parse(J(w)); nw[0].effort = 3; Store.save('sessions', nw);
+  const upd = (Store.meta().upd || {}).sessions || {}; check(!!upd.w1 && J(upd) !== before, 'sync: rating a workout records that workout as changed (ft.sync.v1), so a future sync sends it');
+  const up = Store.upgradeBackup ? Store.upgradeBackup(JSON.parse(J(s1))) : JSON.parse(J(s1)); check((up.gym || {}).sessions.find(x => x.id === 'w2').effort === 5, 'export: the schema upgrade of a file keeps Effort');
+}
 // 4c. RECOVERY+: targets.goalAt (the day the goal last changed) is kept in backups, and an older file without it still upgrades unchanged
 {
   const tg = { goal: 'cut', goalAt: '2026-11-20', bw: 80, gym: { k: 2300, p: 160 }, rest: { k: 2100, p: 160 } };
@@ -256,6 +266,19 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   const efFile = { app: 'tracker', schema: 2, foods: [], gym: { sessions: [{ id: 'f1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', mins: 50, prs: [], effort: 4, exercises: [] }, { id: 'f2', date: '2026-11-30', start: '2026-11-30T10:00:00Z', mins: 40, prs: [], exercises: [] }] } };
   const pef = B.plan(empty(), JSON.parse(J(efFile))), efS = pef.next.sessions;
   check(pef.ok && efS.find(x => x.id === 'f1').effort === 4 && !('effort' in efS.find(x => x.id === 'f2')), 'import: a workout keeps its Effort (1-6); an older workout without Effort stays without it');
+  // Effort, every import path: the same workout already on this phone WITHOUT an Effort gets the file's rating (it only fills a gap; nothing else of
+  // that workout changes); a rating already on this phone wins over the file's; a broken rating in a file (0, 7, 2.5, text) is left out, never guessed
+  const efMine = empty(); efMine.sessions = [{ id: 'f1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', mins: 55, prs: [], exercises: [] }, { id: 'f3', date: '2026-12-02', start: '2026-12-02T10:00:00Z', mins: 40, prs: [], effort: 2, exercises: [] }];
+  const efIn = JSON.parse(J(efFile)); efIn.gym.sessions.push({ id: 'f3', date: '2026-12-02', start: '2026-12-02T10:00:00Z', mins: 40, prs: [], effort: 6, exercises: [] },
+    { id: 'f4', date: '2026-12-03', start: '2026-12-03T10:00:00Z', prs: [], effort: 7, exercises: [] }, { id: 'f5', date: '2026-12-04', start: '2026-12-04T10:00:00Z', prs: [], effort: 'hard', exercises: [] }, { id: 'f6', date: '2026-12-05', start: '2026-12-05T10:00:00Z', prs: [], effort: 2.5, exercises: [] });
+  const pef2 = B.plan(efMine, efIn), ef2 = id => pef2.next.sessions.find(x => x.id === id);
+  check(pef2.ok && ef2('f1').effort === 4 && ef2('f1').mins === 55 && pef2.changed.includes('sessions'), 'import: a workout already on this phone without an Effort takes the rating from the file (and nothing else of it changes)');
+  check(ef2('f3').effort === 2, 'import: an Effort already on this phone wins over the file');
+  check(ef2('f4') && !('effort' in ef2('f4')) && !('effort' in ef2('f5')) && !('effort' in ef2('f6')), 'import: a broken Effort in a file (7, text, 2.5) is left out; the workout still imports');
+  check(pef2.next.sessions.filter(x => x.id === 'f1').length === 1, 'import: filling an Effort never duplicates the workout');
+  { const { Store: St } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J([{ id: 'r1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', prs: [], effort: 3, exercises: [] }, { id: 'r2', date: '2026-12-02', start: '2026-12-02T10:00:00Z', prs: [], exercises: [] }]) });
+    const rt = B.plan(empty(), JSON.parse(J(St.snapshot()))), g = id => rt.next.sessions.find(x => x.id === id);
+    check(rt.ok && g('r1').effort === 3 && !('effort' in g('r2')), 'round trip: export from one phone, import on an empty one: every Effort arrives, none is invented'); }
   const old10 = empty(); old10.sessions = [{ id: 'e1', date: '2026-11-01', start: '2026-11-01T10:00:00Z', exercises: [] }];
   check(B.plan(old10, JSON.parse(J(edFile))).next.sessions.length === 1 && !('live' in B.plan(old10, JSON.parse(J(edFile))).next.sessions[0]), 'import: the same workout already on this phone is kept, not duplicated');
   // newer updatedAt wins, older does not
