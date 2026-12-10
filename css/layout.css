@@ -485,3 +485,46 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .eftrack .efthumb{top:1px;bottom:auto;width:26px;height:26px;padding:0;left:calc(var(--ef) / 5 * (100% - 26px));transform:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14);transition:left .22s cubic-bezier(.22,1.1,.36,1)}
 .eftrack .efthumb::after{display:none}
 .eftrack.drag .efthumb{transition:none}
+/* Swap Exercise on the pop frame (keeps the keyboard-aware overlay height) */
+#ovSwap.overlay>.sheet.swapsheet.pop{height:min(var(--ph),calc(var(--swvh,var(--appH,100vh)) - 12px))!important;max-height:none!important;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;overflow:hidden!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovSwap.kb.overlay>.sheet.swapsheet.pop{margin-bottom:0!important}
+#ovSwap #swList.pop-bd{flex:1 1 auto;min-height:0;padding:6px 16px 10px!important;overflow-y:auto}
+#ovSwap .pop-ft .swsearch{position:static;padding:0;background:none;pointer-events:auto;width:100%}
+.swsubw{padding:0 20px}.swsubw:has(#swSub:empty){display:none}.swsubw .sub{font-size:var(--fs-label);color:var(--t-muted)}
+/* Attachments on the pop frame (menu content unchanged until the new icons arrive) */
+#ovAttach{align-items:flex-end!important}
+#ovAttach .sheet.attsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovAttach #attBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}
+#ovMachPos{align-items:flex-end!important}
+#ovMachPos .sheet.mpsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovMachPos #mpBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}#mpDock[hidden]{display:none}
+#ovExSet{align-items:flex-end!important}
+#ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovExSet #exsMode{padding:0 16px}#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
+#exsFoot{display:flex;justify-content:center}#exsFoot .pop-pill{flex:none;width:auto;padding:0 30px}
+.sheet.pop.pf{--ph:calc(var(--appH,100vh) - 12px)}.sheet.pop.pf::after{display:none}
+/* Achievements list (approved design) */
+.achcount{font-size:17px;font-weight:var(--w-bold);margin:4px 6px 8px}.achprog{height:6px;border-radius:9px;background:var(--t-line);margin:0 4px 14px;overflow:hidden}.achprog i{display:block;height:100%;border-radius:9px;background:var(--t-accent)}
+.achflt2{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);margin-bottom:12px}
+.achflt2 button{min-height:36px;border:0;border-radius:999px;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--t-muted)}.achflt2 button[aria-pressed=true]{background:var(--t-accent);color:var(--t-on)}
+.achgrp .achrow{display:flex;align-items:center;gap:12px;padding:12px 14px}.achgrp .achrow+.achrow{border-top:1px solid var(--t-line)}.achrow.lk{opacity:.62}.achrow .achtx{flex:1;min-width:0}.achrow .achtx b{display:block;font-size:15px}.achhw{font-size:12.5px;color:var(--t-muted);line-height:1.35;margin-top:2px}
+.achdif{flex:none;display:flex;flex-direction:column;align-items:center}.achdif .achstars{margin:0}.achdif small{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t-muted);margin-top:3px}
+.achrow .achc{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--t-accent);color:var(--t-on)}.achrow .achc svg{width:22px;height:22px}.achrow .achc.lk{background:var(--t-edge);color:var(--t-muted)}
+.achrow .achtx b,.achrow .achhw{font-style:normal}
+/* loading rows + empty state (Check My Foods, Choose Ingredient) */
+.skr{display:flex;align-items:center;gap:12px;padding:12px 14px}.skr+.skr{border-top:1px solid var(--t-line)}.skr .sk2{flex:1;display:grid;gap:7px}
+.sk{border-radius:8px;background:linear-gradient(90deg,var(--t-line),color-mix(in srgb,var(--t-text) 14%,transparent),var(--t-line));background-size:200% 100%;animation:skim 1.3s linear infinite}.sk1{width:40px;height:40px;border-radius:12px;flex:none}
+@keyframes skim{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.pop-empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:34px 16px;color:var(--t-muted)}.pop-empty b{color:var(--t-text);font-size:17px}.pe-ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-accent-ink,var(--t-accent))}
+#ovCook .pop-bd .actions:last-child{position:sticky;bottom:-10px;padding:10px 0 4px;background:linear-gradient(transparent,color-mix(in srgb,var(--t-card2) 80%,transparent) 40%)}
+#addIng{border:1.5px dashed var(--t-line)!important;background:none!important;border-radius:999px}
+/* Finished Workout is a pop window (T, 774) like the mockup */
+#ovSummary{align-items:flex-end!important}
+#ovSummary .sheet.pop{width:auto!important;max-width:none!important;height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;margin:0 16px 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+#ovSummary .pop-bd{padding:2px 16px 10px}#ovSummary #smBody{overflow:visible;flex:none;padding-right:0}#ovSummary .pop-bd>.actions{padding:6px 0 0}#ovSummary .pop-bd>.actions:has(#smMeal.hide),#ovSummary .pop-bd>.actions:empty{display:none}
+.eftrack.none .efthumb{opacity:.5}

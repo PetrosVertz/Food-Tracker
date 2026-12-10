@@ -303,7 +303,7 @@ async function run(browser, port){
     must(await p.evaluate(() => kgStepOf('bench') === 'auto' && stepOf('bench', 'w') === 2.5), 'Kg Step Auto: back to the usual step (2.5 kg on a barbell)');
     await p.click('#exsBody [data-gxk="tips"]'); await wait(p, 200);
     must(await p.evaluate(() => gOn('tips') && document.querySelector('#exsBody .exstog[data-gxk="tips"]').classList.contains('on')), 'Gym Coach Tips: switched on, the row reads On');
-    await p.click('#ovExSet .exsback'); await wait(p, 400);
+    await p.click('#ovExSet .pbk'); await wait(p, 400);
     must(await p.evaluate(() => !$('ovExSet').classList.contains('open') && $('ovSession').classList.contains('open')), 'Back returns to the workout');
     must(!p.errs.length, 'no page errors in Exercise Settings ' + p.errs.join(' | '));
     await p.close(); }

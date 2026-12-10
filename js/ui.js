@@ -838,6 +838,9 @@ function settle(el){ const sh = el.querySelector(':scope>.sheet'); if(!sh) retur
   const done = e => { if(e.target !== sh) return; sh.removeEventListener('animationend', done); if(el.classList.contains('open')) sh.classList.add('settled'); };
   sh.addEventListener('animationend', done); }
 
+// loading rows (grey bars that shimmer) and the centred empty state, as in the approved designs
+const skRows = n => Array.from({ length: n }, () => '<div class="skr"><div class="sk sk1"></div><div class="sk2"><div class="sk" style="height:14px;width:62%"></div><div class="sk" style="height:11px;width:38%"></div></div></div>').join('');
+const emptyState = (icon, title, sub) => `<div class="pop-empty"><span class="pe-ic">${svgIcon(icon, 26, 2)}</span><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
 // pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, springs back or leaves on release
 function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode;
   dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: (dx, dy) => dy > 0,

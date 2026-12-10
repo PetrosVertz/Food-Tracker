@@ -247,7 +247,7 @@ $('exsMode').addEventListener('click', e => { const b = e.target.closest('[data-
   Phone.haptic(); EXS_SCOPE = v; const sc = $('exsMode').querySelector('.exscope'); sc.classList.toggle('one', v === 'one'); setTimeout(drawExSet, 280); });   // the knob slides, then the screen follows the scope
 // tap an optional item in the preview, a marker or a chip: off / on (always-on parts give a small shake); the workout card follows at once
 const exsChanged = () => { drawExSet(); if(active) renderSession(); };
-$('exsBody').addEventListener('click', e => {
+$('ovExSet').addEventListener('click', e => {
   if(e.target.closest('[data-exsreset]')){ Phone.haptic(); if(settings.gxEx) delete settings.gxEx[EXS_EX]; Store.save('settings', settings); return exsChanged(); }
   const hm = e.target.closest('[data-hm]'); if(hm){ Phone.haptic(); exsToggleM(hm.dataset.hm); return exsChanged(); }
   const kg = e.target.closest('[data-kgs]'); if(kg){ Phone.haptic(); const v = kg.dataset.kgs === 'auto' ? 'auto' : +kg.dataset.kgs; exsSetKg(v); exsKgPaint(v); return; }   // never redraws the card

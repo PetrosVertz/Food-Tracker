@@ -1352,7 +1352,6 @@ function exsSetKg(v){ if(exsOne()){ setGxMode('each'); gxOwn(EXS_EX, true).kgSte
 function exsOwnUsed(){ const o = EXS_EX && settings.gxEx && settings.gxEx[EXS_EX]; return !!(o && Object.keys(o).length); }
 function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(kg);
   $('exsTitle').innerHTML = svgIcon('settings', 22, 1.9) + '<span>' + esc(t('exSettings')) + '</span>';
-  document.querySelector('#ovExSet .exsback').innerHTML = svgIcon('back', 24, 2.2); document.querySelector('#ovExSet .exsback').setAttribute('aria-label', t('exsBackL'));
   $('exsMode').innerHTML = `<div class="exscope${one ? ' one' : ''}" role="tablist" aria-label="${esc(t('exSettings'))}"><i class="exsknob" aria-hidden="true"></i>
     <button type="button" role="tab" data-exscope="all" aria-selected="${!one}">${t('exsAll')}</button><button type="button" role="tab" data-exscope="one" aria-selected="${one}"${EXS_EX ? '' : ' disabled'}>${t('exsOne')}</button></div>`;
   const chip = (k, lbl, on, attr) => `<button type="button" class="exschip${on ? '' : ' off'}" ${attr} aria-pressed="${on}">${lbl}</button>`;
@@ -1365,8 +1364,8 @@ function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(
     <div class="exsgrid">${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
     <h3 class="pop-dl">${t('kgStepT')}</h3>
     <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
-    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>
-    <div class="exsrst"><button type="button" class="pill2" data-exsreset${one && exsOwnUsed() ? '' : ' disabled'}>${t('exsReset')}</button></div>`; }
+    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>`;
+  $('exsFoot').innerHTML = `<button type="button" class="pop-pill" data-exsreset${one && exsOwnUsed() ? '' : ' disabled'}>${esc(t('exsReset'))}</button>`; }
 
 // ---------- Machine Position (handoff part 04, owner notes G2, H6, H11) ----------
 // Opened from the Machine Position icon on the card. Nothing saved for this exercise: it opens in edit mode. After Save: read only with an Edit pill in the
@@ -1382,7 +1381,6 @@ function openMachPos(id){ if(!exById(id)) return; const g = exGear[id] || {}, sa
 function gearSave(id, patch){ const cur = { ...(exGear[id] || {}), ...patch }; Object.keys(cur).forEach(k => { if(cur[k] == null || (Array.isArray(cur[k]) && !cur[k].length && k === 'pos' && !cur.note)) delete cur[k]; });
   if(Object.keys(cur).length) exGear[id] = cur; else delete exGear[id]; return Store.save('exGear', exGear); }
 function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on = n => d.pos.some(p => p.n === n), ed = MP.edit;
-  document.querySelector('#ovMachPos .mpback').innerHTML = svgIcon('back', 24, 2.2);
   $('mpTitle').innerHTML = svgIcon('machpos', 22, 1.9) + '<span>' + esc(t('mpTitle')) + '</span>';
   $('mpSave').classList.toggle('dim', !d.pos.length);
   const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
@@ -1434,10 +1432,9 @@ function attInit(x){ if(!x || x.att || !attCan(x.exId)) return; const g = exGear
 function openAttach(xi){ const x = active && active.exercises[xi]; if(!x) return; ATTM = { xi, id: x.exId, open: null }; drawAttach(false); open('ovAttach'); }
 function attHeadChip(h, pri){ const g = HEADS[h][2], c = gymInk((GROUPS[g] || [])[3]) || 'var(--t-line)'; return `<span class="attchip${pri ? ' pri' : ''}" style="--mc:${c}">${esc(HEADS[h][lang === 'el' ? 1 : 0])}</span>`; }
 function drawAttach(animate){ if(!ATTM) return; const x = active && active.exercises[ATTM.xi], id = ATTM.id, ex = exById(id), cur = x && x.att, g = $('attGrid');
-  document.querySelector('#ovAttach .mpback').innerHTML = svgIcon('back', 24, 2.2);
   $('attTitle').innerHTML = svgIcon('attach', 22, 1.9) + '<span>' + esc(t('attTitle')) + '</span>';
   const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
-  $('attHead').innerHTML = `<div class="mpid"><span class="mpidic" aria-hidden="true" style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${eqIcon(ex.e, 30)}</span><span class="mpidtx attidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span><span class="attcur">${cur ? `${t('attUsing')}<b>${esc(attName(cur))}</b>` : esc(t('attNone0'))}</span></div><p class="attpick">${t('attPick')}</p>`;
+  $('attHead').innerHTML = `<div class="mpid"><span class="mpidic" aria-hidden="true" style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${eqIcon(ex.e, 30)}</span><span class="mpidtx attidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span><span class="attcur">${cur ? `${t('attUsing')}<b>${esc(attName(cur))}</b>` : esc(t('attNone0'))}</span></div>`;
   const before = {}; if(animate) g.querySelectorAll('[data-akey]').forEach(e => { before[e.dataset.akey] = e.getBoundingClientRect(); });
   const oi = ATTM.open ? ATTACH_KEYS.indexOf(ATTM.open) : -1, rowN = Math.floor(oi / 2) + 1, col = oi % 2, opp = col === 0 ? 2 : 1;
   const tile = k => `<button type="button" class="atttile${k === cur ? ' sel' : ''}${k === ATTM.open ? ' open' : ''}" data-att="${k}" data-akey="${k}" aria-pressed="${k === ATTM.open}" aria-label="${esc(attName(k))}${k === cur ? ', ' + esc(t('attUsing')) : ''}"${k === ATTM.open ? ` style="grid-row:${rowN};grid-column:${col + 1}"` : ''}>
@@ -1913,7 +1910,7 @@ function tplChangeOf(ses){
 const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
 function effortHtml(ses){ const v = +ses.effort || 0;
   return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
-    <div class="eftrack${v ? '' : ' none'}" style="--ef:${Math.max(0, v - 1)}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div></div>`; }
+    <div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div></div>`; }
 function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
   if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses');
   const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
@@ -1945,7 +1942,8 @@ function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
   const tile = (v, u, l) => `<div class="smt4"><b>${v}${u ? `<em>${u}</em>` : ''}</b><small>${esc(l)}</small></div>`;
-  $('smBody').innerHTML = `<h2 class="smttl">${svgIcon('flagchk', 22, 1.9)}<span>${t('smTitle')}</span></h2><p class="smwn">${esc(ses.name)} · ${esc(dl)}</p>
+  $('smTitle').innerHTML = svgIcon('flagchk', 22, 1.9) + '<span>' + esc(t('smTitle')) + '</span>';
+  $('smBody').innerHTML = `<p class="smwn">${esc(ses.name)} · ${esc(dl)}</p>
     <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
     ${(!ses.tplId || (fresh && tplChangeOf(ses))) && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}

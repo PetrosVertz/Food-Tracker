@@ -1876,3 +1876,6 @@ Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελε
 Object.assign(S, { smHighlights: ['Highlights', 'Στιγμιότυπα'], smSkipped: ['Skipped', 'Παραλείφθηκε'], smPRs: ['Records', 'Ρεκόρ'], smTime: ['Time', 'Διάρκεια'], smVolL: ['Volume', 'Όγκος'], smBurned: ['Burned', 'Κάηκαν'], smSetsL: ['Sets', 'Σετ'], minU: ['min', 'λεπτά'], kcalU: ['kcal', 'kcal'],
   smPostWin: ['Post-Workout Window', 'Παράθυρο Μετά Την Προπόνηση'], smPostC: ['~{c} g carbs', '~{c} g υδατάνθρακες'], smBy: ['By {t}', 'Έως {t}'], gymCoachT: ['Gym Coach', 'Gym Coach'] });
 Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσεων'] });
+Object.assign(S, { achEarnedOf: ['{a} Of {b} Earned', '{a} Από {b} Κερδισμένα'], achDiff: ['Difficulty', 'Δυσκολία'], achSecretT: ['Secret Achievement', 'Μυστικό Επίτευγμα'], achSecretS: ['Keep training to find it', 'Συνέχισε να προπονείσαι για να το βρεις'] });
+Object.assign(S, { nothingFound: ['Nothing Found', 'Δεν Βρέθηκε Τίποτα'], tryAnother: ['Try another word', 'Δοκίμασε άλλη λέξη'], chkAllGood: ['All Good', 'Όλα Καλά'], chkAllGoodS: ['Nothing needs fixing', 'Τίποτα δεν χρειάζεται διόρθωση'] });
+Object.assign(S, { cookMeal: ['Create A Meal', 'Δημιουργία Γεύματος'], newMealT: ['Create A Meal', 'Δημιουργία Γεύματος'] });

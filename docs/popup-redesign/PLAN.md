@@ -55,3 +55,7 @@ Tests per commit: `node tools/check.js`; before pushing `node tools/check.js --b
 | Save As New Workout | Pop sheet with name + "What Changed" (swap / removed / added); offered after a changed workout too. Saves a new record only. |
 | Finished Workout | Flag icon in title and Effort slider (`ses.effort` 1-6, optional; store-test case added, backups keep it). Highlights/Records carousels and the Gym Coach card were NOT rebuilt. |
 | Food and Supplements (7 overlays) | See-through skin and centred titles only (`popskin`); structure unchanged. Working/All Good/searching/no-results states untouched. |
+
+## Update (one-to-one pass)
+All reviewed windows and the seven Food and Supplements windows now sit on the pop frame (grab line, swipe down to close, centred title, back arrow left, footer buttons): Swap Exercise, Attachments, Machine Position, Exercise Settings, Workout Streak, Achievements list (`#ovAchList`, new), Achievement details, Finished Workout (`#ovSummary`, size T), Add Food, Add Food Details, Check My Foods (loading + All Good), Add Ingredient (searching + Nothing Found), Create A Meal (`#ovCook`), Supplement, Log Food amount. `#ovMeal` is the meal details window and was also put on the frame.
+Still open: Load Convention and Exercise Info / Correct Form (waiting for Petros), the iPhone blur check.

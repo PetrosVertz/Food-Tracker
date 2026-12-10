@@ -97,12 +97,22 @@ const AchUI = (() => {
       <p class="achtot">${esc(t('achOf', { a: n, b: Ach.total() }))}</p><div class="achflt" role="group" aria-label="${esc(t('achBtn'))}">${flt}</div></div>
       <div class="achlist" id="achList">${ids.map(id => cardHtml(id, got)).join('') || `<p class="pfempty">${esc(t('achEmpty'))}</p>`}</div>`;
   }
+  // the list window (approved design): "n Of 44 Earned", a progress bar, All / Earned / Locked, one row per achievement easy to hard with its gold stars
+  function listRow(id, got){ const a = got[id], sec = Ach.SECRET.has(id) && !a;
+    const coin = sec ? `<span class="achc lk sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4a5 5 0 0 1 5 5v2H7V9a5 5 0 0 1 5-5zM6 11h12v9H6z"/></svg></span>` : `<span class="achc${a ? '' : ' lk'}">${TROPHY}</span>`;
+    return `<div class="achrow${a ? ' earned' : ' lk'}${sec ? ' hid' : ''}"${sec ? ` role="img" aria-label="${esc(t('achHidden'))}"` : ''}${a ? ` data-achopen="${id}" role="button" tabindex="0"` : ''}>${coin}<div class="achtx"><b>${esc(sec ? t('achSecretT') : nameOf(id))}</b><div class="achhw">${esc(sec ? t('achSecretS') : howOf(id))}</div></div><div class="achdif">${starsHtml(id)}<small>${esc(t('achDiff'))}</small></div></div>`; }
+  function drawList(){ const box = $('achListBody'); if(!box) return; const got = Ach.earned(), n = Ach.count(), tot = Ach.total();
+    const ids = Ach.IDS.filter(id => FILTER === 'all' || (FILTER === 'earned') === !!got[id]).sort((a, b) => ((STARS[a] || 1) - (STARS[b] || 1)) || Ach.IDS.indexOf(a) - Ach.IDS.indexOf(b));
+    const flt = [['all', 'achAll'], ['earned', 'achEarned'], ['locked', 'achLocked']].map(([k, s]) => `<button type="button" data-achf="${k}" aria-pressed="${FILTER === k}">${esc(t(s))}</button>`).join('');
+    box.innerHTML = `<div class="achcount">${esc(t('achEarnedOf', { a: n, b: tot }))}</div><div class="achprog"><i style="width:${tot ? Math.round(n / tot * 100) : 0}%"></i></div><div class="achflt2" role="group">${flt}</div>
+      <div class="pop-grp achgrp">${ids.map(id => listRow(id, got)).join('') || `<p class="pfempty">${esc(t('achEmpty'))}</p>`}</div>`; }
+  function openList(){ drawList(); open('ovAchList'); const b = $('achListBody'); if(b) b.scrollTop = 0; }
   const view = () => VIEW;
   function show(v){ VIEW = v; window.scrollTo(0, 0); if(typeof renderProfile === 'function') renderProfile(); }
   document.addEventListener('click', e => {
-    if(e.target.closest('#pfAch')){ Phone.haptic(); show('ach'); return; }
+    if(e.target.closest('#pfAch')){ Phone.haptic(); FILTER = 'all'; openList(); return; }
     if(e.target.closest('[data-achback]')){ Phone.haptic(); show('main'); return; }
-    const f = e.target.closest('[data-achf]'); if(f){ FILTER = f.dataset.achf; if(typeof renderProfile === 'function') renderProfile(); return; }
+    const f = e.target.closest('[data-achf]'); if(f){ FILTER = f.dataset.achf; if($('ovAchList').classList.contains('open')) drawList(); else if(typeof renderProfile === 'function') renderProfile(); return; }
     const o = e.target.closest('[data-achopen]'); if(o){ openDetail(asList([o.dataset.achopen])); return; }
   });
 

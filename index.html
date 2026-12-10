@@ -269,7 +269,7 @@
 </div></div>
 <div class="overlay" id="ovCheck"><div class="sheet pop pm">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="chkT"></h2></div>
-  <div class="pop-bd scrl fade"><p class="sub" data-t="chkSub"></p>
+  <div class="pop-bd scrl fade">
   <div class="status" id="chkStatus"></div>
   <div id="chkSum"></div>
   <div id="chkList"></div>
@@ -454,8 +454,9 @@
 </div></div>
 
 <!-- ============ COOK A MEAL ============ -->
-<div class="overlay" id="ovCook"><div class="sheet tall">
-  <h2 id="cookTitle"></h2>
+<div class="overlay" id="ovCook"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="cookTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <div id="useUp"></div>
   <label for="cName" data-t="mealName"></label>
   <input id="cName" data-tp="mealNamePh" autocomplete="off">
@@ -493,6 +494,7 @@
     <button class="btn small danger hide" id="cDelete" data-t="delete"></button>
     <button class="btn" data-close data-t="cancel"></button>
     <button class="btn primary" id="cSave" data-t="saveMeal"></button>
+  </div>
   </div>
   </div>
 </div></div>
@@ -662,6 +664,10 @@
   <div id="stAllList"></div>
   <div class="actions"><button class="btn primary" data-close data-t="close"></button></div>
 </div></div>
+<div class="overlay" id="ovAchList"><div class="sheet pop pf">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="achBtn"></h2></div>
+  <div class="pop-bd scrl fade" id="achListBody"></div>
+</div></div>
 <div class="overlay" id="ovAch"><div class="sheet pop pm achdet">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="achBk"></button><h2 class="pop-t" data-t="achDetailTitle"></h2></div>
   <div class="pop-bd scrl fade" id="achDet"></div>
@@ -688,26 +694,28 @@
   <div class="pop-ft"><button class="btn" id="sxClear" data-t="sxClear"></button><button class="btn primary" id="sxDone" data-t="done"></button></div>
 </div></div>
 <!-- Machine Position (handoff part 04): js/gym.js › openMachPos / drawMachPos; saved per exercise in exGear (Store) -->
-<div class="overlay" id="ovMachPos"><div class="sheet mpsheet" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
-  <div class="mphd"><button class="mpback" type="button" data-close aria-label="Back"></button><h2 id="mpTitle"></h2><span></span></div>
-  <div id="mpBody"></div>
-  <div class="mpdock" id="mpDock"><button class="btn primary" id="mpSave" type="button" data-t="mpSave"></button></div>
+<div class="overlay" id="ovMachPos"><div class="sheet pop pl mpsheet" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="mpTitle"></h2></div>
+  <div class="pop-bd scrl fade" id="mpBody"></div>
+  <div class="pop-ft" id="mpDock"><button class="btn primary" id="mpSave" type="button" data-t="mpSave"></button></div>
 </div></div>
 <!-- Attachments (handoff parts 05 / 06): js/gym.js › openAttach / drawAttach / attChoose; saved per exercise in exGear.att and on the workout entry x.att -->
-<div class="overlay" id="ovAttach"><div class="sheet mpsheet attsheet" role="dialog" aria-modal="true" aria-labelledby="attTitle">
-  <div class="mphd"><button class="mpback" type="button" data-close aria-label="Back"></button><h2 id="attTitle"></h2><span></span></div>
-  <div id="attBody"><div id="attHead"></div><div class="attgrid" id="attGrid"></div><p class="attnote" data-t="attNote"></p></div>
+<div class="overlay" id="ovAttach"><div class="sheet pop pl attsheet" role="dialog" aria-modal="true" aria-labelledby="attTitle">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="attTitle"></h2></div>
+  <div class="pop-bd scrl fade" id="attBody"><div id="attHead"></div><div class="attgrid" id="attGrid"></div></div>
 </div></div>
 <!-- Exercise Settings (handoff part 02): fixed header + All Exercises / This Exercise Only pill; the live preview card, Set Markers, Sounds, Unilateral and Kg Step scroll under it (js/gym.js › drawExSet) -->
-<div class="overlay" id="ovExSet"><div class="sheet exsheet" role="dialog" aria-modal="true" aria-labelledby="exsTitle">
-  <div class="exstop"><div class="exshd"><button class="exsback" type="button" data-close aria-label="Back"></button><h2 id="exsTitle"></h2><span></span></div>
-    <div id="exsMode"></div></div>
-  <div id="exsBody"></div>
+<div class="overlay" id="ovExSet"><div class="sheet pop pl exsheet" role="dialog" aria-modal="true" aria-labelledby="exsTitle">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="exsTitle"></h2></div>
+  <div id="exsMode"></div>
+  <div class="pop-bd scrl fade" id="exsBody"></div>
+  <div class="pop-ft" id="exsFoot"></div>
 </div></div>
-<div class="overlay" id="ovSwap"><div class="sheet tall swapsheet">
-  <div class="swhead"><h2 id="swTitle"></h2><span class="sub" id="swSub"></span></div>
-  <div id="swList"></div>
-  <div class="swsearch"><label class="pksbox"><span class="pksi" aria-hidden="true"></span><input id="swSearch" name="swq" type="search" data-tp="swSearchPh" data-ta="swSearchPh" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="pkclr hide" id="swClr" data-ta="pkClear"></button></label></div>
+<div class="overlay" id="ovSwap"><div class="sheet pop pl swapsheet">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="swTitle"></h2></div>
+  <div class="swsubw"><span class="sub" id="swSub"></span></div>
+  <div class="pop-bd scrl fade" id="swList"></div>
+  <div class="pop-ft"><div class="swsearch"><label class="pksbox"><span class="pksi" aria-hidden="true"></span><input id="swSearch" name="swq" type="search" data-tp="swSearchPh" data-ta="swSearchPh" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="pkclr hide" id="swClr" data-ta="pkClear"></button></label></div></div>
 </div></div>
 
 <!-- ============ WORKOUT TEMPLATE ============ -->
@@ -771,10 +779,10 @@
 </div></div>
 
 <!-- ============ SUMMARY ============ -->
-<div class="overlay" id="ovSummary"><div class="sheet tall">
-  <div id="smBody"></div>
-  <div class="actions"><button class="btn primary" id="smMeal" data-t="postMeal"></button></div>
-  <div class="actions smfoot" style="margin-top:8px"><button class="btn" id="smEditB" data-smedit hidden data-t="heEdit"></button><button class="btn fillbtn" data-close data-t="done"></button></div>
+<div class="overlay" id="ovSummary"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="smTitle"></h2></div>
+  <div class="pop-bd scrl fade"><div id="smBody"></div><div class="actions"><button class="btn primary" id="smMeal" data-t="postMeal"></button></div></div>
+  <div class="pop-ft actions smfoot"><button class="btn" id="smEditB" data-smedit hidden data-t="heEdit"></button><button class="btn fillbtn" data-close data-t="done"></button></div>
 </div></div>
 
 <!-- Refinement Patch 10 (#25): correct a past workout (js/gym.js › openHistEdit(), heSave(); taps in js/wire/10-workout.js) -->
