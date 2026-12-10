@@ -1870,3 +1870,4 @@ Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
 
 Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'] });
 Object.assign(S, { kgStepT: ['Auto Steps', 'Αυτόματα Βήματα'], exsMiscT: ['Sounds And Finishing', 'Ήχοι Και Ολοκλήρωση'], exsReset: ['Reset', 'Επαναφορά'] });
+Object.assign(S, { stkBest: ['Best Streak', 'Καλύτερη Σειρά'], stkSaverRule: ['Complete {n} workouts in a week to earn 1', 'Ολοκλήρωσε {n} προπονήσεις σε μία εβδομάδα για να κερδίσεις 1'] });

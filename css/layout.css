@@ -429,3 +429,8 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #exsTitle{display:flex;align-items:center;justify-content:center;gap:9px}#exsTitle svg{flex:none}
 #exsBody .exsmks h3.pop-dl,#exsBody h3.pop-dl{font-size:11px;margin:16px 4px 8px}
 #exsBody .exsrst{margin:14px 0 4px}#exsBody .exsrst .pill2[disabled]{opacity:.4}
+/* Workout Streak: Best Streak with the number under its label, Streak Freeze as n/1 */
+#stkBody .stkbest{flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+#stkBody .stkbest span{font-size:12px;color:var(--t-muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}#stkBody .stkbest b{font-size:30px;line-height:1.1}
+#stkBody .stksavers .stksv{flex:1;min-width:0}#stkBody .stkfrac{flex:none;font-size:20px;color:var(--t-accent-ink,var(--t-accent))}
+#stkBody .stkcalg small{color:#8ab4ff}
