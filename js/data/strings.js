@@ -1875,3 +1875,4 @@ Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως
 Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLight: ['Light', 'Ελαφριά'], efEasy: ['Easy', 'Εύκολη'], efMedium: ['Medium', 'Μέτρια'], efHard: ['Hard', 'Δύσκολη'], efVHard: ['Very Hard', 'Πολύ Δύσκολη'], efBrutal: ['Brutal', 'Brutal'] });
 Object.assign(S, { smHighlights: ['Highlights', 'Στιγμιότυπα'], smSkipped: ['Skipped', 'Παραλείφθηκε'], smPRs: ['Records', 'Ρεκόρ'], smTime: ['Time', 'Διάρκεια'], smVolL: ['Volume', 'Όγκος'], smBurned: ['Burned', 'Κάηκαν'], smSetsL: ['Sets', 'Σετ'], minU: ['min', 'λεπτά'], kcalU: ['kcal', 'kcal'],
   smPostWin: ['Post-Workout Window', 'Παράθυρο Μετά Την Προπόνηση'], smPostC: ['~{c} g carbs', '~{c} g υδατάνθρακες'], smBy: ['By {t}', 'Έως {t}'], gymCoachT: ['Gym Coach', 'Gym Coach'] });
+Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσεων'] });

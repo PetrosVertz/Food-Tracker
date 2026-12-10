@@ -838,6 +838,15 @@ function settle(el){ const sh = el.querySelector(':scope>.sheet'); if(!sh) retur
   const done = e => { if(e.target !== sh) return; sh.removeEventListener('animationend', done); if(el.classList.contains('open')) sh.classList.add('settled'); };
   sh.addEventListener('animationend', done); }
 
+// pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, springs back or leaves on release
+function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode;
+  dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: (dx, dy) => dy > 0,
+    start: () => { sh.style.transition = 'none'; sh.style.willChange = 'transform'; },
+    move: st => { sh.style.transform = `translateY(${Math.max(0, st.dy).toFixed(1)}px)`; },
+    end: (st, ok) => { const dy = Math.max(0, st.dy), h = sh.offsetHeight; sh.style.willChange = '';
+      if(ok && (dy > h * .28 || (st.vy > .5 && dy > 30))){ const a = sh.animate([{ transform: `translateY(${dy}px)` }, { transform: `translateY(${h}px)` }], { duration: 200, easing: 'cubic-bezier(.4,0,.9,.6)' }); a.onfinish = () => { sh.style.transform = ''; sh.style.transition = ''; close(ov.id); }; return; }
+      sh.style.transition = ''; const a = sh.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1.2,.36,1)' }); sh.style.transform = ''; } }); }
+
 function open(id){
   if(AI.holdOpen(id)) return;   // an AI answer is landing: the window waits behind the AI bubble
   const el = $(id), live = el.classList.contains('open'), pose = !live && el.classList.contains('closing') && !reducedMotion() ? sheetPose(el) : null;
@@ -846,7 +855,7 @@ function open(id){
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
-  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); popFit(psh); popWatch(psh); requestAnimationFrame(() => popFit(psh)); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
+  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); popWatch(psh); popPull(psh); requestAnimationFrame(() => popFit(psh)); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
   if(searchy){ el.classList.remove('center'); return; }
   if(id === 'ovSession' || id === 'ovAsk' || id === 'ovCoach') return;   // 0.7.9.2: the coach chat places itself (coach.js lay)

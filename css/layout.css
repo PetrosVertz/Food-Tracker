@@ -475,3 +475,13 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .smef{margin-top:12px}.smef .smlab{margin:0 4px 4px}.eftrack{margin-top:4px}
 #ovSummary .smfoot{gap:10px}#ovSummary .smfoot .btn{flex:1 1 0}#ovSummary .smfoot [hidden]{display:none}
 #ovSummary .actions.smfoot{flex-wrap:nowrap}#ovSummary .actions.smfoot .btn{flex:1 1 0!important}
+#ovAmt.amnew .pop-hd{display:none}#ovAmt.amnew .pop-bd{overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}
+/* grab line on top of every pop window (swipe down takes it off), like the mockups */
+.sheet.pop::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:5}
+.sheet.pop .pop-hd{padding-top:18px}
+/* Effort: thin gradient track, round white thumb (mockup) */
+.eftrack{height:28px;background:none;border-radius:0;margin-top:2px}
+.eftrack::before{content:'';position:absolute;left:0;right:0;top:9px;height:10px;border-radius:99px;background:linear-gradient(90deg,#59d38c 0%,#a6d95a 22%,#f2d04b 44%,#f5a24b 66%,#f26d4b 84%,#ff4d4d 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.eftrack .efthumb{top:1px;bottom:auto;width:26px;height:26px;padding:0;left:calc(var(--ef) / 5 * (100% - 26px));transform:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14);transition:left .22s cubic-bezier(.22,1.1,.36,1)}
+.eftrack .efthumb::after{display:none}
+.eftrack.drag .efthumb{transition:none}

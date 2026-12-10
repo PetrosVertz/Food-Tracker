@@ -283,8 +283,8 @@ setTimeout(() => { if(ui.setupDone) RankFx.onOpen(); }, 900);
 // Effort slider: slide the thumb along the track (the shared drag helper; the thumb follows with transform only), tap a stage to pick it
 dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
   start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); },
-  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.transform = `translateX(${Math.max(0, Math.min(r.width - w, st.x - r.left - w / 2))}px)`; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
-  end: st => { st.it.classList.remove('drag'); st.efk.style.transform = ''; } });
+  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.left = Math.max(0, Math.min(r.width - 26, st.x - r.left - 13)) + 'px'; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
+  end: st => { st.it.classList.remove('drag'); st.efk.style.left = ''; } });
 
 $('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Highlights / Records dots follow the scrolled page
