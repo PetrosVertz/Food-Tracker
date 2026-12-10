@@ -286,6 +286,14 @@ dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack
   move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.left = Math.max(0, Math.min(r.width - 26, st.x - r.left - 13)) + 'px'; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
   end: st => { st.it.classList.remove('drag'); st.efk.style.left = ''; } });
 
+// the same slider in the Edit Workout window: it changes the draft only (Save writes it with everything else); tapping the chosen stage again = Not Rated
+$('heEffort').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef && HE){ Phone.haptic(); heEffort(+ef.dataset.ef); } });
+dragger($('heEffort'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
+  start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); if(HE) HE.drag = true; },
+  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.left = Math.max(0, Math.min(r.width - 26, st.x - r.left - 13)) + 'px';
+    if(st.efi !== i && HE){ st.efi = i; HE.d.effort = i + 1; st.it.style.setProperty('--ef', i); const l = $('heEffort').querySelector('.efv'); if(l) l.textContent = t(EFFORT_KEYS[i]); st.it.classList.remove('none'); Phone.haptic(); } },
+  end: st => { st.it.classList.remove('drag'); st.efk.style.left = ''; if(HE){ HE.drag = false; if(st.efi != null){ HE.dragAt = Date.now(); heEffort(); } } } });
+
 $('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Highlights / Records dots follow the scrolled page
 $('smBody').addEventListener('scroll', e => { const sc = e.target.closest && e.target.closest('.smsnap'); if(!sc) return; const dots = sc.parentNode.querySelectorAll('.smdots i'); if(!dots.length) return; const per = sc.classList.contains('smhl') ? 3 : 1, rows = sc.children.length, pages = Math.ceil(rows / per), h = sc.children[0].offsetHeight * per || 1, i = Math.min(dots.length - 1, Math.round(sc.scrollTop / h * (dots.length > 1 ? 1 : 0))); dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(i, pages - 1))); }, true);

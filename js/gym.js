@@ -1910,11 +1910,16 @@ function tplChangeOf(ses){
 // Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort). Read only through RecoveryCore.effortOf():
 // RECOVERY+ (sets without their own RIR, weeks of fatigue), Athlete OS (habits, fact sheet, lighter-week check-in), Gym Coach (effortCheck note). Never ranks.
 const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
-function effortHtml(ses){ const v = +ses.effort || 0;
+const effortTrack = v => `<div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`;
+function effortHtml(ses){ const v = RecoveryCore.effortOf(ses) || 0;
   return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
-    <div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div></div>`; }
+    ${effortTrack(v)}<p class="efnote"${effortNote(ses) ? '' : ' hidden'}>${esc(effortNote(ses))}</p></div>`; }
+// the Gym Coach's line under the slider when the rating and the results disagree (GymIntel.effortCheck: plain code, no AI); '' when they agree
+function effortNote(ses){ const real = ses && sessions.find(x => x.id === ses.id), c = real && typeof GymIntel !== 'undefined' ? GymIntel.effortCheck(real) : null; if(!c) return '';
+  const e = t(EFFORT_KEYS[c.e - 1]); return c.code === 'hard_down' ? t(c.pct != null && c.pct < 0 ? 'efNHardDown' : 'efNHardDownL', { e, p: Math.abs(c.pct || 0) }) : c.code === 'easy_up' ? t('efNEasyUp', { e }) : t('efNHarderSame', { e, b: t(EFFORT_KEYS[c.pe - 1]) }); }
 function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
   if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses'); _recMapV = null;
+  { const n = document.querySelector('#smBody .efnote'), tx = effortNote(real); if(n){ n.textContent = tx; n.hidden = !tx; } }
   const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
 // ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
 const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
@@ -1970,8 +1975,13 @@ function openHistEdit(ses){
   const cur = sessions.find(s => s.id === ses.id); if(!cur) return;
   HE = { id: cur.id, orig: cur, d: heClone(cur) }; HE.d.exercises.forEach(x => x.sets.forEach(s => { s.done = true; }));
   $('heSub').textContent = fmtDate(cur.start); $('heName').value = HE.d.name || ''; $('heMins').value = HE.d.mins != null ? String(HE.d.mins) : '';
-  drawHistEdit(); open('ovHistEdit');
+  if(!RecoveryCore.effortOf(HE.d)) delete HE.d.effort;   // a broken rating is shown as not rated (and not saved back unless the user picks one)
+  heEffort(); drawHistEdit(); open('ovHistEdit');
 }
+// Effort in the Edit Workout window: v 1-6 sets it on the draft, the stage already chosen again = Not Rated; saved by the window's one Save (heCommit)
+function heEffort(v){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 6){ if(HE.d.effort === v && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)) delete HE.d.effort; else HE.d.effort = v; } }
+  const cur = RecoveryCore.effortOf(HE.d) || 0, el = $('heEffort'); if(!el) return;
+  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${esc(cur ? t(EFFORT_KEYS[cur - 1]) : t('efNone'))}</b></div>${effortTrack(cur)}`; }
 function heLbl(s, n){ const base = s.drop ? (s.fd ? 'FD' : 'D') : s.type === 'N' ? n : s.type; return s.side ? `${base}/${s.side}` : base; }
 function drawHistEdit(){
   if(!HE) return; const d = HE.d;
@@ -2082,7 +2092,10 @@ function heCommit(orig, draft, name, mins){
   Object.assign(d, { id: orig.id, date: orig.date, start: orig.start });
   const on = heNorm(heClone(orig.exercises)), setsChanged = JSON.stringify(on) !== JSON.stringify(d.exercises), minsChanged = mins !== undefined && +orig.mins !== d.mins;
   if(!setsChanged) d.exercises = heClone(orig.exercises);   // only the name / minutes changed: the sets stay byte for byte
-  if(!setsChanged && !minsChanged && (orig.name || '') === (d.name || '')) return { same: true };
+  // Effort (1-6 or not rated): saved in this same one save; a broken value is never written
+  if(!RecoveryCore.effortOf(d)) delete d.effort; const efChanged = (RecoveryCore.effortOf(orig) || 0) !== (RecoveryCore.effortOf(d) || 0);
+  if(!efChanged && 'effort' in orig) d.effort = orig.effort; else if(!efChanged) delete d.effort;
+  if(!setsChanged && !minsChanged && !efChanged && (orig.name || '') === (d.name || '')) return { same: true };
   d.live = heLive(orig); d.edits = (orig.edits || []).concat({ at }).slice(-20);
   if(minsChanged) d.end = new Date(new Date(d.start).getTime() + d.mins * 60000).toISOString();
   if(setsChanged){ const bw = rank4BwAt(d.date) || bodyW();

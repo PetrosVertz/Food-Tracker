@@ -532,3 +532,6 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .pop-hd .pbk{background:none!important;box-shadow:none!important;border-radius:0!important;width:36px;left:10px;top:calc(50% + 9px);margin-top:-22px}
 /* Records: the whole block in one green */
 .smrc{background:color-mix(in srgb,#59d38c 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#59d38c 50%,transparent)}.smrc b{color:#59d38c}
+/* Effort connected: the Gym Coach's line under the slider (rating vs results), and the slider in the Edit Workout window */
+.smef .efnote{margin:8px 4px 0;font-size:13px;line-height:1.45;color:var(--t-muted)}.smef .efnote[hidden]{display:none}
+.heef{margin:10px 0 6px}.heef .efv{margin-left:auto}
