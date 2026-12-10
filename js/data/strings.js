@@ -1867,3 +1867,5 @@ Object.assign(S, {
 Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
   swTitleT: ['Swap Exercise', 'Αλλαγή Άσκησης'], stTitleStart: ['Start Workout', 'Έναρξη Προπόνησης'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
 });
+
+Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'] });

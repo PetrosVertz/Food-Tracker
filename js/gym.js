@@ -1380,20 +1380,25 @@ function gearSave(id, patch){ const cur = { ...(exGear[id] || {}), ...patch }; O
   if(Object.keys(cur).length) exGear[id] = cur; else delete exGear[id]; return Store.save('exGear', exGear); }
 function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on = n => d.pos.some(p => p.n === n), ed = MP.edit;
   document.querySelector('#ovMachPos .mpback').innerHTML = svgIcon('back', 24, 2.2);
+  $('mpTitle').innerHTML = svgIcon('machpos', 22, 1.9) + '<span>' + esc(t('mpTitle')) + '</span>';
+  $('mpSave').classList.toggle('dim', !d.pos.length);
   const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
-  const id = `<div class="mpid"><span class="mpidic" aria-hidden="true">${svgIcon('machpos', 30, 2)}</span><span class="mpidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span>${ed ? '' : `<button type="button" class="mpedit" data-mpedit>${t('mpEdit')}</button>`}</div>`;
-  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${t('mpSetAt')}</span>${ed
-    ? `<span class="mpstp"><button type="button" data-mpstep="${i}" data-d="-1" aria-label="${esc(t('mpLower', { n: mpName(p.n) }))}">${svgIcon('minus', 16, 2.6)}</button><span class="mpnum">${p.v}</span><button type="button" data-mpstep="${i}" data-d="1" aria-label="${esc(t('mpHigher', { n: mpName(p.n) }))}">${svgIcon('plus', 16, 2.6)}</button></span>`
-    : `<span class="mpnum mpview">${p.v}</span>`}</div>`;
+  const id = `<div class="mpid"><span class="mpidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span></div>`;
+  const ordN = v => { const m = v % 100, e = lang === 'el' ? 'η' : (m >= 11 && m <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] || 'th'); return `<span class="mpord">${v}${e}</span>`; };
+  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${ordN(p.v)} <span class="mppin">${t('mpPin')}</span></span>${ed
+    ? `<span class="mpstp"><button type="button" data-mpstep="${i}" data-d="-1" aria-label="${esc(t('mpLower', { n: mpName(p.n) }))}">${svgIcon('minus', 16, 2.6)}</button><button type="button" data-mpstep="${i}" data-d="1" aria-label="${esc(t('mpHigher', { n: mpName(p.n) }))}">${svgIcon('plus', 16, 2.6)}</button></span>` : ''}</div>`;
   const rows = d.pos.length ? d.pos.map(row).join('') : `<div class="mpempty">${t(ed ? 'mpEmpty' : 'mpNone')}</div>`;
+  const wasSaved = (() => { const g = exGear[MP.id] || {}; return Array.isArray(g.pos) && (g.pos.length || g.note); })();
+  const editPill = wasSaved ? `<button type="button" class="mpedit mpeditrow" ${ed ? 'data-mpdone' : 'data-mpedit'}>${t(ed ? 'mpDone' : 'mpEdit')}</button>` : '';
+  const brk = d.pos.length || wasSaved ? `<div class="pop-grp mpgrp"><div class="mpgh">${t('mpYours')}${editPill}</div>${rows}</div>` : '';
   const rec = mpRec(MP.id), more = MP_ALL.filter(n => !rec.includes(n)), own = d.pos.filter(p => !MP_ALL.includes(p.n));
   const pill = n => `<button type="button" class="mppill${on(n) ? ' on' : ''}" data-mppos="${esc(n)}" aria-pressed="${on(n)}">${esc(mpName(n))}</button>`;
-  $('mpBody').innerHTML = id + (ed ? `<div class="mpcap">${t('mpYours')}<small>${t('mpYoursS')}</small></div>${rows}
-    <div class="mpcap">${t('mpAdd')}<small>${t('mpAddS')}</small></div><div class="mppills">${rec.map(pill).join('')}</div>
+  $('mpBody').innerHTML = id + (ed ? `${brk}
+    <div class="mpcap">${t('mpAdd')}</div><div class="mppills">${rec.map(pill).join('')}</div>
     <div class="mpsub">${t('mpMore')}</div><div class="mppills">${more.map(pill).join('')}${own.map(p => pill(p.n)).join('')}<button type="button" class="mppill dash" data-mpown>${t('mpOwn')}</button></div>
     ${MP.own ? `<div class="mpcust"><input id="mpOwnIn" type="text" maxlength="24" autocomplete="off" placeholder="${esc(t('mpOwnPh'))}"><button type="button" class="btn primary" data-mpownadd>${t('mpOwnAdd')}</button></div>` : ''}
     <div class="mpcap">${t('mpNote')}</div><textarea class="mpnote" id="mpNote" maxlength="500" placeholder="${esc(t('mpNotePh'))}">${esc(d.note)}</textarea>`
-    : `<div class="mpcap">${t('mpYours')}</div>${rows}${d.note ? `<div class="mpcap">${t('mpNote')}</div><div class="mpnoteview">${esc(d.note)}</div>` : ''}`);
+    : `${brk}${d.note ? `<div class="mpcap">${t('mpNote')}</div><div class="mpnoteview">${esc(d.note)}</div>` : ''}`);
   $('mpDock').hidden = !ed; if(MP.own) setTimeout(() => { const i = $('mpOwnIn'); if(i) i.focus(); }, 30); }
 function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value.trim(); const pos = MP.d.pos.map(p => ({ n: p.n, v: Math.round(+p.v) || 0 }));
   if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }

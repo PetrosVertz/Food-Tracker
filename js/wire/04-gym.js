@@ -574,7 +574,7 @@ $('mpBody').addEventListener('click', e => { if(!MP) return; const n = $('mpNote
   const pp = e.target.closest('[data-mppos]'); if(pp){ const k = pp.dataset.mppos, i = MP.d.pos.findIndex(p => p.n === k); if(i >= 0) MP.d.pos.splice(i, 1); else MP.d.pos.push({ n: k, v: 0 }); Phone.haptic(); drawMachPos(); return; }
   if(e.target.closest('[data-mpown]')){ MP.own = !MP.own; drawMachPos(); return; }
   if(e.target.closest('[data-mpownadd]')){ const v = ($('mpOwnIn').value || '').trim().slice(0, 24); if(v && !MP.d.pos.some(p => p.n.toLowerCase() === v.toLowerCase())) MP.d.pos.push({ n: v, v: 0 }); MP.own = false; drawMachPos(); return; }
-  if(e.target.closest('[data-mpedit]')){ MP.edit = true; Phone.haptic(); drawMachPos(); } });
+  if(e.target.closest('[data-mpdone]')){ mpSave(); return; } if(e.target.closest('[data-mpedit]')){ MP.edit = true; Phone.haptic(); drawMachPos(); } });
 $('mpBody').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'mpOwnIn'){ e.preventDefault(); const b = document.querySelector('[data-mpownadd]'); if(b) b.click(); } });
 $('mpSave').addEventListener('click', mpSave);
 // Attachments (handoff parts 05 / 06): the icon on a cable card opens the menu; a tile opens its detail tile (tap again closes); Use This / Remove

@@ -419,3 +419,9 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .sheet.sxsheet .wheel>div{font-size:18px}.sheet.sxsheet .wheel>div.on{font-size:30px;font-style:normal;color:var(--t-text)}
 /* Attachments: icon beside the title */
 #attTitle{display:flex;align-items:center;justify-content:center;gap:9px}#attTitle svg{flex:none}
+/* Machine Position: title icon, bracket with Edit inside, pin shown as 4th Pin */
+#mpTitle{display:flex;align-items:center;justify-content:center;gap:9px}#mpTitle svg{flex:none}
+#mpBody .mpgrp{margin:14px 0}.mpgh{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px;font-weight:var(--w-bold)}
+.mpeditrow{margin:0!important;position:static!important}
+.mpord{color:var(--t-accent-ink,var(--t-accent));font-weight:var(--w-bold)}.mppin{color:var(--t-muted)}
+#mpSave.dim{opacity:.4}
