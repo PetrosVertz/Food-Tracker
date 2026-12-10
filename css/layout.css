@@ -417,3 +417,5 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .sheet.sxsheet .sxw{width:100%;margin:0;height:90px;background:none;border-radius:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
 .sheet.sxsheet .wheelw::before{left:0;right:0;top:25px;height:40px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 6%,transparent);box-shadow:inset 0 0 0 1px var(--t-line)}
 .sheet.sxsheet .wheel>div{font-size:18px}.sheet.sxsheet .wheel>div.on{font-size:30px;font-style:normal;color:var(--t-text)}
+/* Attachments: icon beside the title */
+#attTitle{display:flex;align-items:center;justify-content:center;gap:9px}#attTitle svg{flex:none}
