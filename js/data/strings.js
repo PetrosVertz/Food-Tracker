@@ -1427,7 +1427,7 @@ Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping
   coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
   coachShopHi: ['Ask me what to buy: I know your fridge, your usual foods and your goals.', 'Ρώτα με τι να αγοράσεις: ξέρω το ψυγείο σου, τα συνηθισμένα σου τρόφιμα και τους στόχους σου.'] });
 Object.assign(S, {   // Create a Workout: Add chooser + name asked at Save
-  tnAdd: ['Add', 'Προσθήκη'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
+  tnAdd: ['Add Workout', 'Προσθήκη Προπόνησης'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
   tnNameT: ['Name This Workout', 'Όνομα Προπόνησης'], tnNoSaved: ['No saved workouts yet.', 'Δεν υπάρχουν αποθηκευμένες προπονήσεις ακόμα.'] });
 Object.assign(S, {   // Exercise card redesign (owner note C5b): press and hold a part of the exercise card for this explanation card at the bottom
   lpRank: ['Rank Badge', 'Σήμα Κατάταξης'], lpRankS: ['Your rank for this lift. Tap it to see how far the next rank is.', 'Η κατάταξή σου σε αυτή την άσκηση. Πάτα το για να δεις πόσο απέχει η επόμενη.'],

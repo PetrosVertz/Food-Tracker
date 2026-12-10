@@ -424,7 +424,7 @@ $('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push(
       $('tpList').querySelectorAll('.tpcard').forEach((el, i) => el.classList.toggle('tpnew', i >= first)); }, 260); } }));
 
 // Create: Empty Workout (asks for the first exercise) or Use Saved Workout (a copy of one you have, saved as a new one). The name is asked at Save.
-function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); $('tnTitle').textContent = t('tnAdd'); open('ovTplNew'); }
+function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); $('tnTitle').innerHTML = svgIcon('plus', 22, 2) + '<span>' + esc(t('tnAdd')) + '</span>'; open('ovTplNew'); }
 $('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
 $('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'));
   $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');

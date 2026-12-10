@@ -1618,3 +1618,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .cxmap .ra-sel .cxm:focus-visible{stroke:#f3f7f9;stroke-width:3}
 
 #swSub:empty{display:none}
+
+/* Add Workout: plus icon left of the title (pop-up redesign) */
+#tnTitle svg{vertical-align:-4px;margin-right:8px}
