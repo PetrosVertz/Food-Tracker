@@ -398,3 +398,11 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .pop-pill small{display:block;color:var(--t-muted);font-size:13px;font-weight:450}.pop-pill svg{flex:none;width:22px;height:22px}
 .pop-pill.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t-accent) 70%,transparent)}
 .overlay.popov:not(#ovSession){align-items:flex-end!important}   /* pop-up redesign windows dock at the bottom (the older windows float in the middle, layout.css .overlay:not(#ovSession)) */
+/* pop-up redesign: saved-workout rows (Start Workout list, Add Workout list) and the Gym Coach door in the header */
+.sheet.pop #stList,.sheet.pop #tnList{display:flex;flex-direction:column;gap:10px;max-height:none;overflow:visible}
+.sheet.pop .strow{flex:none;height:auto;min-height:64px;padding:10px 18px;border:0;border-radius:22px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line)}
+.sheet.pop .strow b{font-style:normal;letter-spacing:0;font-size:16px;font-weight:650}
+.sheet.pop .strow.today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t-accent) 70%,transparent)}
+.pop-hd .sescoach.pact{position:absolute;right:10px;top:50%;margin:-26px 0 0;width:52px;height:52px}
+.pop-ft .pinp{display:flex;align-items:center;gap:10px;height:52px;margin:0;padding:0 18px;border-radius:999px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-muted)}
+.pop-ft .pinp svg{flex:none}.pop-ft .pinp input{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:var(--t-text);font-size:16px}

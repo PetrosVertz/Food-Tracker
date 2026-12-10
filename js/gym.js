@@ -210,7 +210,7 @@ function startSession(tpl){
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
   days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: profile.realStart || !di.time || di.type !== 'gym' ? fromMin(now.getHours() * 60 + now.getMinutes()) : di.time }; delete days[tk].guessed; saveDays();
-  close('ovStart'); renderAll(); openSession();
+  close('ovTplPick'); close('ovStart'); renderAll(); openSession();
   if(tpl && active.exercises.length) gcWarmupHint();
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
 }

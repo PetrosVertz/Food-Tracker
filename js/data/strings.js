@@ -1864,3 +1864,6 @@ Object.assign(S, {
   rfWhyBody: ['a hot, swollen calf, dark pee with very sore muscles, or a fever with a red swelling need a doctor the same day', 'ζεστή πρησμένη γάμπα, σκούρα ούρα με πολύ πονεμένους μύες, ή πυρετός με κόκκινο πρήξιμο θέλουν γιατρό την ίδια μέρα'],
   rfWhyLong: ['pain that lasts, wakes you at night, or a joint that gives way or locks should be checked', 'πόνος που κρατάει, σε ξυπνάει τη νύχτα, ή άρθρωση που «φεύγει» ή κλειδώνει πρέπει να ελεγχθεί'],
 });
+Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
+  stTitleStart: ['Start Workout', 'Έναρξη Προπόνησης'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
+});

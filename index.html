@@ -779,10 +779,15 @@
 </div></div>
 
 <!-- ============ CHOOSE WORKOUT ============ -->
-<div class="overlay" id="ovStart"><div class="sheet">
-  <div class="sthead"><h2 data-t="savedTpls"></h2><button class="sescoach" id="stCoach" type="button"></button></div>
-  <div id="stList"></div>
-  <button class="btn primary bigstart" id="stEmpty" type="button" data-st="" data-t="startEmpty"></button>
+<div class="overlay" id="ovStart"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="stBk"></button><h2 class="pop-t" id="stTitle"></h2><button class="sescoach pact" id="stCoach" type="button"></button></div>
+  <div class="pop-bd" id="stBody"></div>
+</div></div>
+<!-- Saved Workouts: all the templates (pop-up redesign); swipe a row to delete, search at the bottom -->
+<div class="overlay" id="ovTplPick"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="tpkBk"></button><h2 class="pop-t" id="tpkTitle"></h2></div>
+  <div class="pop-bd scrl fade" id="tpkBody"><div id="stList"></div><div class="empty hide" id="tpkNone"><b data-t="tpkNone"></b></div></div>
+  <div class="pop-ft"><label class="pinp"><span id="tpkSi" aria-hidden="true"></span><input id="tpkSearch" type="search" data-tp="tpkSearchPh" data-ta="tpkSearchPh" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label></div>
 </div></div>
 
 <!-- ============ SUMMARY ============ -->

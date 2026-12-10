@@ -365,12 +365,23 @@ const GYM_CAR = pillCarousel($('gTabs'), {
     prep: key => { if(key === 'gym-rec') renderRecovery(); else if(key === 'gym-prog' && typeof drawWeigh === 'function') drawWeigh(); } }
 });
 
-// the Start list (also redrawn after a swipe-delete while it is open)
-function fillStartList(){
-  const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
-  // Saved Workouts (0.6.9.3; 0.7.2 memory card): a memory card for each, the name in slanted capitals; Start Empty Workout underneath
-  $('stList').innerHTML = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)).map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${nExT(x.exercises.length)}${x === tp ? ' · ' + t('stToday') : ''}</small></span>${x === tp && ui.wpAdv ? `<span class="stplan" role="img" aria-label="${esc(t('stToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
+// Start Workout (pop-up redesign): the workout planned for today first (only with the Advanced Week Planner on), then Saved Workouts (opens the templates list), then Start Empty Workout.
+// The templates list is its own window, #ovTplPick (also redrawn after a swipe-delete while it is open).
+function tplRowsHtml(tp, q){
+  const list = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)), shown = q ? Search.filter(list, q, x => [x.name]) : list;
+  return shown.map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${nExT(x.exercises.length)}${x === tp ? ' · ' + t('stPlannedToday') : ''}</small></span>${x === tp && ui.wpAdv ? `<span class="stplan" role="img" aria-label="${esc(t('stPlannedToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
 }
+function fillTplList(){ const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl), q = $('tpkSearch').value.trim();
+  const html = tplRowsHtml(tp, q); $('stList').innerHTML = html; $('tpkNone').classList.toggle('hide', !!html || !q); }
+function fillStartList(){
+  $('stTitle').innerHTML = svgIcon('play', 22, 1.9) + '<span>' + esc(t('stTitleStart')) + '</span>'; $('tpkTitle').innerHTML = svgIcon('savedwk', 22, 1.9) + '<span>' + esc(t('tpkTitle')) + '</span>';
+  const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
+  $('stBody').innerHTML = (tp && ui.wpAdv ? `<button class="pop-pill on" type="button" data-st="${tp.id}">${svgIcon('calendar', 22, 1.9)}<span>${esc(tp.name)}<small>${t('stPlannedToday')}</small></span></button>` : '')
+    + (tpls.length ? `<button class="pop-pill" type="button" id="stSaved">${svgIcon('savedwk', 22, 1.9)}<span>${t('savedTpls')}</span></button>` : '')
+    + `<button class="pop-pill" type="button" data-st="">${svgIcon('emptywk', 22, 1.9)}<span>${t('startEmpty')}</span></button>`;
+  if($('ovTplPick').classList.contains('open')) fillTplList();
+}
+$('tpkSi').innerHTML = svgIcon('search', 20, 2); $('stBk').innerHTML = svgIcon('back', 22, 2.2); $('tpkBk').innerHTML = svgIcon('back', 22, 2.2);
 
 $('gStart').addEventListener('click', () => {
   if(active) return openSession();
@@ -381,8 +392,10 @@ $('gStart').addEventListener('click', () => {
   gymHeadRobot('stCoach'); open('ovStart');
 });
 
-$('stList').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if(b) startSession(tpls.find(x => x.id === b.dataset.st) || null); });
-$('stEmpty').addEventListener('click', () => startSession(null));
+const startPick = e => { const b = e.target.closest('[data-st]'); if(b) startSession(tpls.find(x => x.id === b.dataset.st) || null); };
+$('stList').addEventListener('click', startPick);
+$('stBody').addEventListener('click', e => { if(e.target.closest('#stSaved')){ Phone.haptic(); $('tpkSearch').value = ''; fillTplList(); open('ovTplPick'); return; } startPick(e); });
+$('tpkSearch').addEventListener('input', fillTplList);
 
 $('gScanBtn').addEventListener('click', () => { Phone.haptic(); startWkScan(); });   // Patch 18 (#27): header QR icon (was a wide button in the list)
 $('gTplV').addEventListener('click', e => {
@@ -431,7 +444,7 @@ $('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML(
 function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); tnPaint(false); open('ovTplNew'); }
 $('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
 $('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'));
-  $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="stic">${gymIco('card', 26, 1.7)}</span><span class="t"><b>${esc(x.name).toUpperCase()}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');
+  $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');
   $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); tnPaint(true); });
 $('tnList').addEventListener('click', e => { const b = e.target.closest('[data-tn]'); if(!b) return; const x = tpls.find(y => y.id === b.dataset.tn); if(!x) return;
   const c = JSON.parse(JSON.stringify(x)); c.id = null; close('ovTplNew'); openTpl(c); $('tpTitle').textContent = t('newWorkout'); });   // a copy: the original stays as it is
@@ -449,8 +462,8 @@ $('tnBack').addEventListener('click', () => close('ovTplName'));
 // Patch 18 (#24, Q16): a saved workout is deleted by swiping its row (Saved Workouts and the Start list) or by HOLDING Delete inside the editor.
 // Only the template goes (past workouts keep their records, a running workout is untouched); Undo in the toast puts it back in the same place.
 function delTpl(id){ const i = tpls.findIndex(y => y.id === id); if(i === -1) return false; const [gone] = tpls.splice(i, 1); saveG('tpl'); renderAll();
-  if($('ovStart').classList.contains('open')){ if(tpls.length) fillStartList(); else close('ovStart'); }
-  toast(t('deleted', { n: gone.name }), t('undo'), () => { if(!tpls.some(y => y.id === gone.id)) tpls.splice(Math.min(i, tpls.length), 0, gone); saveG('tpl'); renderAll(); if($('ovStart').classList.contains('open')) fillStartList(); }); return true; }
+  if($('ovStart').classList.contains('open') || $('ovTplPick').classList.contains('open')){ if(tpls.length) fillStartList(); else { close('ovTplPick'); close('ovStart'); } }
+  toast(t('deleted', { n: gone.name }), t('undo'), () => { if(!tpls.some(y => y.id === gone.id)) tpls.splice(Math.min(i, tpls.length), 0, gone); saveG('tpl'); renderAll(); if($('ovStart').classList.contains('open') || $('ovTplPick').classList.contains('open')) fillStartList(); }); return true; }
 makeSwipeDelete($('gTplV'), '.card[data-tp]', c => delTpl(c.dataset.tp), { buttons: true });
 makeSwipeDelete($('stList'), '.strow', c => delTpl(c.dataset.st), { buttons: true });
 // Patch 19 (#58): the same press-and-hold as the live workout's Discard (1 s, fill sweep, haptic, "Hold to Delete" nudge on an early release)
