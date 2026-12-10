@@ -1895,7 +1895,7 @@ function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : [
   const plate = n => rankIcon(TIERS[Math.floor(n / 3)], n, 30);
   return `<h3><span class="ric">${svgIcon('medal', 16, 2)}</span>${esc(t(L.length === 1 ? 'smRankUp1' : 'smRankUps'))}</h3><div class="smranks">${L.map(c =>
     `<div class="smrank tr-${TIERS[Math.floor(c.to / 3)]}"><b>${esc(exName(c.exId))}</b><span class="smrk">${c.from == null ? '' : `<span class="smold">${plate(c.from)}</span>${svgIcon('chevR', 14, 2.4)}`}${plate(c.to)}<small>${esc(tierName(c.to))}</small></span></div>`).join('')}</div>`; }
-let SM_SES = null;
+let SM_SES = null, SM_FRESH = false;
 // item 6: a workout that was started from a saved workout and changed on the way (other exercises, order, reps, rest, more sets) offers to save those changes back.
 // Returns the changed exercise list in the template's shape, or null when nothing differs (skipped sets never count as a change).
 function tplChangeOf(ses){
@@ -1942,12 +1942,12 @@ function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
   const tile = (v, u, l) => `<div class="smt4"><b>${v}${u ? `<em>${u}</em>` : ''}</b><small>${esc(l)}</small></div>`;
-  $('smTitle').innerHTML = svgIcon('flagchk', 22, 1.9) + '<span>' + esc(t('smTitle')) + '</span>';
+  $('smTitle').innerHTML = svgIcon('flagw', 22, 1.9) + '<span>' + esc(t('smTitle')) + '</span>';
   $('smBody').innerHTML = `<p class="smwn">${esc(ses.name)} · ${esc(dl)}</p>
     <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
-    ${(!ses.tplId || (fresh && tplChangeOf(ses))) && ses.exercises.some(x => !isCardio(x.exId)) ? `<button type="button" class="btn smtpl" data-smtpl>${svgIcon('plus', 16, 2.4)} ${t('smSaveTpl')}</button>` : ''}
-    ${fresh && tplChangeOf(ses) ? `<button type="button" class="btn smtpl" data-smtplupd>${svgIcon('check', 16, 2.4)} ${t('smUpdTpl')}</button>` : ''}`;
+`;
+  SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
   if(ses.prs.length && !ses.edits) celebrate();   // a corrected workout is not a new record moment

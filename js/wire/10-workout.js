@@ -289,3 +289,6 @@ dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack
 $('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Highlights / Records dots follow the scrolled page
 $('smBody').addEventListener('scroll', e => { const sc = e.target.closest && e.target.closest('.smsnap'); if(!sc) return; const dots = sc.parentNode.querySelectorAll('.smdots i'); if(!dots.length) return; const per = sc.classList.contains('smhl') ? 3 : 1, rows = sc.children.length, pages = Math.ceil(rows / per), h = sc.children[0].offsetHeight * per || 1, i = Math.min(dots.length - 1, Math.round(sc.scrollTop / h * (dots.length > 1 ? 1 : 0))); dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(i, pages - 1))); }, true);
+
+// Done: closes the summary, then (for a workout just finished) offers Save As New Workout as its own window
+$('smDone').addEventListener('click', () => { const ses = SM_SES, ask = SM_FRESH && ses && (!ses.tplId || tplChangeOf(ses)) && ses.exercises.some(x => !isCardio(x.exId)); close('ovSummary'); if(ask) setTimeout(() => askSaveTpl(ses), 260); });

@@ -524,7 +524,11 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #addIng{border:1.5px dashed var(--t-line)!important;background:none!important;border-radius:999px}
 /* Finished Workout is a pop window (T, 774) like the mockup */
 #ovSummary{align-items:flex-end!important}
-#ovSummary .sheet.pop{width:auto!important;max-width:none!important;height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;margin:0 16px 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovSummary .sheet.pop{width:auto!important;max-width:none!important;height:var(--ph);max-height:calc(var(--appH,100vh) - 12px)!important;margin:0 16px 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovSummary .pop-bd{padding:2px 16px 10px}#ovSummary #smBody{overflow:visible;flex:none;padding-right:0}#ovSummary .pop-bd>.actions{padding:6px 0 0}#ovSummary .pop-bd>.actions:has(#smMeal.hide),#ovSummary .pop-bd>.actions:empty{display:none}
 .eftrack.none .efthumb{opacity:.5}
+/* back arrow: no circle, same line as the title */
+.pop-hd .pbk{background:none!important;box-shadow:none!important;border-radius:0!important;width:36px;left:10px;top:calc(50% + 9px);margin-top:-22px}
+/* Records: the whole block in one green */
+.smrc{background:color-mix(in srgb,#59d38c 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#59d38c 50%,transparent)}.smrc b{color:#59d38c}

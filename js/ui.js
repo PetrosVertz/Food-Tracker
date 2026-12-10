@@ -21,6 +21,7 @@ const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   podium: '<path d="M3 20h18M8.5 20v-8h7v8M3 20v-5h5.5M15.5 20v-3H21v3"/><path d="M12 4.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2L9.1 6.3l2-.3z"/>',
+  flagw: '<path d="M5.4 21.2V3" stroke-width="1.9"/><path d="M5.6 4.2 L6.5 4.5 L7.3 4.7 L8.2 4.7 L9.1 4.6 L9.1 7.8 L8.2 7.9 L7.3 7.8 L6.5 7.6 L5.6 7.3Z M12.6 3.2 L13.5 2.8 L14.4 2.6 L15.2 2.5 L16.1 2.5 L16.1 5.6 L15.2 5.6 L14.4 5.7 L13.5 6.0 L12.6 6.3Z M9.1 7.8 L10.0 7.5 L10.9 7.2 L11.7 6.8 L12.6 6.3 L12.6 9.5 L11.7 9.9 L10.9 10.3 L10.0 10.7 L9.1 10.9Z M16.1 5.6 L17.0 5.8 L17.9 6.1 L18.7 6.5 L19.6 6.9 L19.6 10.1 L18.7 9.7 L17.9 9.3 L17.0 8.9 L16.1 8.8Z M5.6 10.4 L6.5 10.7 L7.3 11.0 L8.2 11.0 L9.1 10.9 L9.1 14.0 L8.2 14.1 L7.3 14.1 L6.5 13.9 L5.6 13.6Z M12.6 9.5 L13.5 9.1 L14.4 8.8 L15.2 8.7 L16.1 8.8 L16.1 11.9 L15.2 11.9 L14.4 12.0 L13.5 12.2 L12.6 12.6Z" fill="currentColor" stroke="none"/><path d="M5.6 4.2 L6.5 4.5 L7.3 4.7 L8.2 4.7 L9.1 4.6 L10.0 4.4 L10.9 4.1 L11.7 3.6 L12.6 3.2 L13.5 2.8 L14.4 2.6 L15.2 2.5 L16.1 2.5 L17.0 2.7 L17.9 3.0 L18.7 3.4 L19.6 3.8 L19.6 13.2 L18.7 12.8 L17.9 12.4 L17.0 12.1 L16.1 11.9 L15.2 11.9 L14.4 12.0 L13.5 12.2 L12.6 12.6 L11.7 13.0 L10.9 13.5 L10.0 13.8 L9.1 14.0 L8.2 14.1 L7.3 14.1 L6.5 13.9 L5.6 13.6Z" stroke-width="1.5"/>',
   chart: '<path d="M5 20v-6M12 20V5M19 20v-9"/>',
   gauge: '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3.6-5"/><path d="M4 17h2M18 17h2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
@@ -1066,8 +1067,8 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 // Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
 // shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
 function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
-  sh.style.height = ''; if(!bd || bd.classList.contains('scrl')) return;
+  sh.style.removeProperty('height'); if(!bd || (bd.classList.contains('scrl') && !bd.classList.contains('fit'))) return;
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const need = (hd ? hd.offsetHeight : 0) + bd.offsetHeight + (ft ? ft.offsetHeight : 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
-  if(full - need > 28) sh.style.height = Math.max(need, 200) + 'px'; }
+  if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important'); }
 function popWatch(sh){ if(!sh || sh._pw) return; sh._pw = new MutationObserver(() => requestAnimationFrame(() => popFit(sh))); const bd = sh.querySelector(':scope>.pop-bd'); if(bd) sh._pw.observe(bd, { childList: true, subtree: true, characterData: true }); }
