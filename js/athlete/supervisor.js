@@ -148,6 +148,31 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     if(!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['not an object'] };
     Object.entries(schema || {}).forEach(([k, r]) => check(r, obj[k], k, errs)); return { ok: !errs.length, errors: errs }; }
 
+  // ---- the focus note (owner, 10 Dec 2026: "it keeps ignoring basic straightforward instructions", gym and food coach) ----
+  // The app runs on Claude Haiku, which follows what it reads LAST far better than rules in the middle of a long request. So every coach request
+  // ends with a short note built on the phone (no AI, no cost): their last message quoted, what kind of message it is (correction, fix request,
+  // several asks, frustration, all-time), what they already said in this chat, and the coach's own last question that this message answers.
+  // hist: [{ who: 'me' | 'bot', text }] as Coach.history() gives it, latest last. Returns '' when there is no message from them.
+  const FX = {
+    multi: /\b(also|as well|and then|plus)\b|επίσης|\bepishs\b|\?.*\?/i,
+    correct: /\b(no|nope|nah|wrong|not right|i meant|i mean|actually|forgot|forgotten|forget|without|mistake|typo|logged (it )?wrong|already (said|told)|i (just )?(said|told) you)\b|όχι|λάθος|ξέχασα|εννοούσα|σου είπα|\b(oxi|lathos|ksexasa)\b/i,
+    fix: /\b(fix|correct|update|edit|amend|change (it|that|this|my|the)|delete|remove)\b|διόρθω|άλλαξ|σβήσ|διάγραψ|\b(diorthose|allakse|svise)\b/i,
+    upset: /\b(dumb|stupid|idiot|useless|seriously|wtf|ffs|jesus|come on|are you (even )?listening|frustrat\w*|annoying)\b|χαζ|ηλίθι|άχρηστ|ρε φίλε|σοβαρά/i,
+    all: /\b(all[- ]?time|ever|whole history|since i started|from the (start|beginning))\b|από την αρχή|όλο το ιστορικό/i,
+  };
+  function focus(hist){
+    const h = (hist || []).filter(m => m && typeof m.text === 'string' && m.text.trim()), li = h.map(m => m.who).lastIndexOf('me'); if(li < 0) return '';
+    const q = x => '"' + String(x).replace(/\s+/g, ' ').trim().slice(0, 300) + '"', said = h[li].text, out = [];
+    if(FX.multi.test(said)) out.push('It holds more than one ask: answer EVERY one, in their order.');
+    if(FX.correct.test(said)) out.push('It may correct or clarify something: take their words as true, say in one short line what you now understand (the right day, number or fact), then answer on that basis.');
+    if(FX.fix.test(said)) out.push('It may ask you to fix or change something already logged or saved: if so, put the matching card in "actions" in THIS answer (e.g. fixWorkout), not advice; ask only if you truly cannot tell what to change.');
+    if(FX.upset.test(said)) out.push('They sound frustrated: at most one short sorry, no thanking them, then straight to the answer or the fix; no new question unless you cannot act without it.');
+    if(FX.all.test(said)) out.push('"All time" / "ever" means their whole history: look at all of it (workouts tool with a wide date range), not only recent weeks.');
+    const before = h.slice(0, li).filter(m => m.who === 'me').slice(-6).map(m => q(m.text.slice(0, 160)));
+    let asked = ''; for(let i = li - 1; i >= 0 && h[i].who !== 'me'; i--){ const qs = h[i].text.match(/[^.!?\n]*\?/g); if(qs){ asked = qs[qs.length - 1].trim(); break; } }
+    return `\n\nFOCUS (read this last; it decides your answer):\nTheir last message: ${q(said)}\n${asked ? `You had asked them: ${q(asked)} Their last message is their answer: use it.\n` : ''}${out.map(x => '- ' + x + '\n').join('')}${before.length ? `Earlier in this chat they already said: ${before.join('; ')}. Use these facts; never ask about anything they already said.\n` : ''}Before you write: list to yourself each thing their last message asks or tells you, and make sure your reply handles every one.`;
+  }
+
   // ---- measurement per specialist (this session; the persistent numbers are in AIUsage by task label) ----
   const ST = {};
   const stat = id => ST[id] || (ST[id] = { calls: 0, ok: 0, failed: 0, invalid: 0, escalated: 0, ms: 0, ctx: 0 });
@@ -159,7 +184,9 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     if(s.model && !o.model) o.model = s.model; if(s.tier === 'advanced') o.best = true;
     st.calls++; st.ctx += o.ctx;
     try{
-      const coach = COACH.has(s.id) && !opts.plain; let p = coach ? prompt + protocol(s.id, 0) : prompt, r = null, round = 0, esc = false;
+      const coach = COACH.has(s.id) && !opts.plain; delete o.hist;
+      if(coach && Array.isArray(opts.hist)) prompt += focus(opts.hist);   // owner, 10 Dec 2026: the user's last message and what it is, read last (Haiku)
+      let p = coach ? prompt + protocol(s.id, 0) : prompt, r = null, round = 0, esc = false;
       if(coach) o.cacheFrom = prompt.length;   // Athlete Profile H1: the rules after the facts are the same every time (Claude reuses them)
       if(coach) o.prose = true;   // Coaches 3.0 A3: a coach's plain-text answer is kept as { reply } instead of becoming an error
       // Coaches 2.0: at most MAX_ROUNDS "need" rounds (the app runs the read-only tools and asks again); the last request must answer
@@ -218,5 +245,5 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }
-  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
+  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, focus, stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
 })();

@@ -1069,6 +1069,26 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.sessions.push({ id: 's2', date: '2026-12-01', start: '2026-12-01T18:00:00Z', exercises: [{ exId: 'bench', sets: [{ w: '60', r: '10', type: 'N', done: true }] }] });
     check(!A.AthleteActions.propose([{ id: 'fixWorkout', args: { date: '2026-12-01', exercise: 'Bench Press', set: 1, kg: 85 } }], 'gym').cards.length, 'part 7: two workouts that day with that exercise → no guessing, no card');
   }
+  // focus note (owner, 10 Dec 2026): the curl chat — the user's last message, what kind it is, what they already said, read LAST by Haiku
+  {
+    const A = boot({ answers: [{ reply: 'ok' }] }), SV = A.Supervisor;
+    const chat = [{ who: 'me', text: 'Check for strength anomalies' }, { who: 'bot', text: 'Only the curl stands out: 35x7 against 25x8.' },
+      { who: 'me', text: 'Check all time anomalies , also the curl I had forgotten to put the ex bar weight in that is why it got bumped to +10' },
+      { who: 'bot', text: 'Got it. How much does your EZ bar weigh?' }, { who: 'me', text: 'I think it\'s 10kg how can I tell' }];
+    let f = SV.focus(chat);
+    check(f.includes('"I think it\'s 10kg how can I tell"') && f.includes('How much does your EZ bar weigh?') && f.includes('forgotten to put the ex bar weight'), 'focus: last message quoted, the coach\'s question it answers, what they already said');
+    f = SV.focus(chat.slice(0, 3));
+    check(/more than one ask/.test(f) && /correct or clarify/.test(f) && /whole history/.test(f), 'focus: several asks + a correction + all time are named');
+    f = SV.focus([...chat, { who: 'bot', text: 'Was the 35 kg on 8 Dec plates only, or with the bar in?' }, { who: 'me', text: 'With the bar in Jesus why are you being so dumb lmao' }]);
+    check(/frustrated/.test(f) && /their answer/.test(f), 'focus: frustration named, and the reply is read as the answer to the question asked');
+    f = SV.focus([...chat, { who: 'me', text: 'Yeah so fix my bicep strength progress' }]);
+    check(/"actions" in THIS answer/.test(f), 'focus: "fix" → the card in this answer, not advice');
+    check(SV.focus([{ who: 'bot', text: 'Hi' }]) === '' && SV.focus([]) === '', 'focus: nothing from them yet → no note');
+    await SV.ask('gym', 'PROMPT', null, { hist: chat }); const sent = A.calls[A.calls.length - 1];
+    check(sent.o.hist === undefined && /^PROMPT\n\nFOCUS/.test(sent.prompt) && sent.o.cacheFrom === ('PROMPT' + SV.focus(chat)).length, 'focus: sent at the end of the changing part, before the cached rules; not passed on as an option');
+    await SV.ask('chef', 'P2', null, { hist: chat }); check(/FOCUS/.test(A.calls[A.calls.length - 1].prompt), 'focus: the Food Coach gets it too');
+    try{ await SV.ask('fridge', 'P3', null, { hist: chat }); }catch(e){} check(!/FOCUS/.test(A.calls[A.calls.length - 1].prompt), 'focus: only the coach chats (not recipes)');
+  }
   // Athlete Profile part 7 (#17): after a hard workout, little food logged → one food line; the "Why?" fold names the RECOVERY+ reading
   {
     const A = boot(), { c } = A, C = A.AthleteCheckins, at = h => { const d = new Date(TODAY + 'T12:00:00'); d.setHours(h, 0, 0, 0); return d; };
