@@ -39,3 +39,19 @@ Add Food (`#ovAdd`), Add Food Details (`#ovForm`), Check My Foods (+ working, + 
 5. Food and Supplements windows, one at a time.
 Stop conditions: a saved-data change without a failing store-test first · an old backup that no longer imports · a check.js failure I cannot explain · any request to touch a window outside this list.
 Tests per commit: `node tools/check.js`; before pushing `node tools/check.js --boot --strict`; saved-data steps also `node tools/store-test.js`; motion windows: Playwright frame check.
+
+## Status (end of this round)
+| Window | Result |
+|---|---|
+| Add Workout, Start Workout, Saved Workouts | Rebuilt on the new foundation (pop sheet, auto-fit, see-through). |
+| Swap Exercise | Title "Swap Exercise" + swap icon, back arrow on the same row; cards/search unchanged. |
+| Set Value wheel (`#ovSx`) | Rebuilt as a small pop sheet; neighbours visible, quiet selector, no glow. |
+| Attachments | Attachment icon in title; exercise card shows its equipment icon/colour. Tiles untouched (waiting for Blender icons). |
+| Machine Position | Title icon, bracket with Edit/Done inside, "4th Pin" display, +/- only while editing. Own position and Note kept (open question). |
+| Exercise Settings | Gear title, centred section titles with faint lines, Auto Steps with units, Reset pill, ask window removed, no Leaderboard Attempts pill. |
+| Workout Streak | Best Streak tile, blue weekday letters, Freeze row `n/1` with rule line. |
+| Achievements / details / banner | Gold difficulty stars (11/19/14), easy-to-hard order; details are a pop sheet rising from the bottom. |
+| Rank Up | Already full screen with "Next" (refinement #8); unchanged. Rank Down order is still an open question. |
+| Save As New Workout | Pop sheet with name + "What Changed" (swap / removed / added); offered after a changed workout too. Saves a new record only. |
+| Finished Workout | Flag icon in title and Effort slider (`ses.effort` 1-6, optional; store-test case added, backups keep it). Highlights/Records carousels and the Gym Coach card were NOT rebuilt. |
+| Food and Supplements (7 overlays) | See-through skin and centred titles only (`popskin`); structure unchanged. Working/All Good/searching/no-results states untouched. |
