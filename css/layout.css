@@ -406,3 +406,5 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .pop-hd .sescoach.pact{position:absolute;right:10px;top:50%;margin:-26px 0 0;width:52px;height:52px}
 .pop-ft .pinp{display:flex;align-items:center;gap:10px;height:52px;margin:0;padding:0 18px;border-radius:999px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-muted)}
 .pop-ft .pinp svg{flex:none}.pop-ft .pinp input{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:var(--t-text);font-size:16px}
+/* pop-up redesign: see-through sheet like the mock-ups. ONE knob: --pop-a (how solid, in %). The older windows stay solid (theme.css 0.7.8 note: a blur can make titles look soft on iPhone, so check this on a real phone). */
+.sheet.pop{--pop-a:66%;background:color-mix(in srgb,var(--t-card2) var(--pop-a),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}

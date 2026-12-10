@@ -374,10 +374,10 @@ function tplRowsHtml(tp, q){
 function fillTplList(){ const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl), q = $('tpkSearch').value.trim();
   const html = tplRowsHtml(tp, q); $('stList').innerHTML = html; $('tpkNone').classList.toggle('hide', !!html || !q); }
 function fillStartList(){
-  $('stTitle').innerHTML = svgIcon('play', 22, 1.9) + '<span>' + esc(t('stTitleStart')) + '</span>'; $('tpkTitle').innerHTML = svgIcon('savedwk', 22, 1.9) + '<span>' + esc(t('tpkTitle')) + '</span>';
+  $('stTitle').innerHTML = svgIcon('play', 22, 1.9) + '<span>' + esc(t('stTitleStart')) + '</span>'; $('tpkTitle').innerHTML = gymIco('card', 22, 1.9) + '<span>' + esc(t('tpkTitle')) + '</span>';
   const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
   $('stBody').innerHTML = (tp && ui.wpAdv ? `<button class="pop-pill on" type="button" data-st="${tp.id}">${svgIcon('calendar', 22, 1.9)}<span>${esc(tp.name)}<small>${t('stPlannedToday')}</small></span></button>` : '')
-    + (tpls.length ? `<button class="pop-pill" type="button" id="stSaved">${svgIcon('savedwk', 22, 1.9)}<span>${t('savedTpls')}</span></button>` : '')
+    + (tpls.length ? `<button class="pop-pill" type="button" id="stSaved">${gymIco('card', 22, 1.9)}<span>${t('savedTpls')}</span></button>` : '')
     + `<button class="pop-pill" type="button" data-st="">${svgIcon('emptywk', 22, 1.9)}<span>${t('startEmpty')}</span></button>`;
   if($('ovTplPick').classList.contains('open')) fillTplList();
 }
@@ -439,8 +439,8 @@ $('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push(
 // Create: Empty Workout (asks for the first exercise) or Use Saved Workout (a copy of one you have, saved as a new one). The name is asked at Save.
 // Add Workout: the first window on the pop-up foundation (css/layout.css .sheet.pop): plus icon in the title, two pills, the saved list in the taller size
 function tnPaint(list){ const sh = $('tnSheet'); sh.classList.toggle('ps', !list); sh.classList.toggle('pl', !!list); $('tnBody').classList.toggle('scrl', !!list); $('tnBody').classList.toggle('fade', !!list);
-  $('tnTitle').innerHTML = svgIcon(list ? 'savedwk' : 'plus', 22, 1.9) + '<span>' + esc(t(list ? 'tnSaved' : 'tnAdd')) + '</span>'; }
-$('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', svgIcon('savedwk', 22, 1.9));
+  $('tnTitle').innerHTML = (list ? gymIco('card', 22, 1.9) : svgIcon('plus', 22, 1.9)) + '<span>' + esc(t(list ? 'tnSaved' : 'tnAdd')) + '</span>'; }
+$('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', gymIco('card', 22, 1.9));
 function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); tnPaint(false); open('ovTplNew'); }
 $('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
 $('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'));
