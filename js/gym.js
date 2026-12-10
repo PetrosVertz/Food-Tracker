@@ -949,6 +949,7 @@ function recAdvanced(r, sore){
         sc && sc.pct != null ? t('recDTrend', { e: exName(top), s: (sc.pct >= 0 ? '+' : '') + Math.round(sc.pct) + '%' }) : top ? t('recDTrendNone') : '',
         x.reasons.includes('personal_faster') ? t('recPersFast') : x.reasons.includes('personal_slower') ? t('recPersSlow') : '',
         x.reasons.includes('unmapped_exercise_in_session') ? t('recDUnmapped') : '',
+        (() => { const ef = cs.map(c => c.effort).filter(Boolean).pop(); return ef && (x.reasons.includes('rated_very_hard') || x.reasons.includes('rated_easy')) ? t(ef >= RecoveryCore.CFG.sessionEffort.hard ? 'recDEffHard' : 'recDEffEasy', { e: t(EFFORT_KEYS[ef - 1]) }) : ''; })(),   // the Effort slider
         x.reasons.includes('user_reported_sore') ? t('recDYouSore') : x.reasons.includes('user_reported_fresh') ? t('recDYouFresh') : ''].filter(Boolean);   // Coaches 2.0: the soreness slider
       return `<div class="radh"><b>${esc(ML(h))}</b> <small>${t({ needs_rest: 'recLow', recovering: 'recMid', ready: 'recReady' }[x.state] || 'recUnknown')}${x.hours ? ` · ${x.hours} ${t('recHrs')}` : ''}</small><ul>${li.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`; }).join('');
     rows.push(`<details class="radrow"><summary>${esc(recName(g, v))}<small>${v.hours} ${t('recHrs')}</small></summary>${items}</details>`); });
@@ -1906,13 +1907,14 @@ function tplChangeOf(ses){
   const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null]));
   return key(next) !== key(tp.exercises) ? next : null;
 }
-// Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort), quiet data for Athlete OS / RECOVERY+ later
+// Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort). Read only through RecoveryCore.effortOf():
+// RECOVERY+ (sets without their own RIR, weeks of fatigue), Athlete OS (habits, fact sheet, lighter-week check-in), Gym Coach (effortCheck note). Never ranks.
 const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
 function effortHtml(ses){ const v = +ses.effort || 0;
   return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
     <div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div></div>`; }
 function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
-  if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses');
+  if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses'); _recMapV = null;
   const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
 // ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
 const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);

@@ -38,7 +38,16 @@ const RecoveryCore = (() => {
     calib: { min: .85, max: 1.2, needN: 3, step: .04, days: 90 },
     acuteHalfMin: 25,      // in-workout fatigue fades with a ~25 min half-life (separate from recovery)
     staleLogDays: 21,      // no logged workout for this long: "ready" only with low confidence
+    // Effort (the Finished Workout slider, ses.effort 1 Light .. 6 Brutal): how hard the whole workout felt. It multiplies ONLY the sets that carry
+    // no effort of their own (no RIR logged, not a failure set / failure drop), so nothing is counted twice; no rating = 1 (exactly as before).
+    // Light ≈ RIR 4+ (0.85, same as very light sets) · Medium = normal (1) · Brutal ≈ between RIR 1 and failure (1.18, under the 1.3 of failure).
+    // hard / easy: from this rating up / down the reasons say the rating was used (rated_very_hard / rated_easy).
+    sessionEffort: { x: [.85, .92, 1, 1.06, 1.12, 1.18], hard: 5, easy: 2 },
   };
+  // the one reader of a workout's Effort: a whole number 1-6, else null (not rated / broken: never guessed)
+  const effortOf = s => s && Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? s.effort : null;
+  // does this set already say how hard it was? (RIR logged, or a failure set / finished failure drop)
+  const ownEffort = z => (z.rir != null && z.rir !== '' && isFinite(+z.rir)) || z.type === 'F' || !!z.fd;
   const isNum = x => typeof x === 'number' && isFinite(x);
   const ts = v => { const n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : NaN; };
   const sesEnd = s => { const e = ts(s.end); return isFinite(e) ? e : ts(s.start); };
@@ -84,7 +93,7 @@ const RecoveryCore = (() => {
   // exercise's own split, so the numbers are exactly as before. Pure: the caller passes it in; nothing here reads the screen or the store.
   const muWith = (rec, x, attMu) => { if(attMu && x && x.att && rec){ try{ const m = attMu(x.exId, x.att); if(m) return muOf({ ...rec, mu: m }) || muOf(rec); }catch(e){} } return muOf(rec); };
   function sessionHeadLoads(s, idx, ex, loadOf, attMu, exf){   // exf (C9): { exId: { f } } → o.fl = the load weighted by each exercise's factor
-    const out = {}, unknown = [], end = sesEnd(s);
+    const out = {}, unknown = [], end = sesEnd(s), ef = effortOf(s), efX = ef ? CFG.sessionEffort.x[ef - 1] : 1;
     (s.exercises || []).forEach(x => {
       if(!x || !x.exId) return; const rec = ex(x.exId), mu = muWith(rec, x, attMu);
       const counted = (x.sets || []).filter(z => setEffort(z, rec) > 0);
@@ -94,7 +103,7 @@ const RecoveryCore = (() => {
       const nov = CFG.novelty[Math.min(2, prior.length >= 3 ? 2 : prior.length ? 1 : 0)];
       const ecc = /hinge|squat|lunge|rdl|split|nordic|bulgarian/i.test(`${rec.p || ''} ${x.exId}`) ? CFG.effort.eccentric : 1;
       const best = Math.max(0, ...recent.map(q => q.best));
-      counted.forEach(z => { let e = setEffort(z, rec) * nov * ecc;
+      counted.forEach(z => { let e = setEffort(z, rec) * nov * ecc * (ownEffort(z) ? 1 : efX);
         if(best > 0){ const v = e1(loadOf ? loadOf(x.exId, +z.w || 0) : (+z.w || 0), repsOf(z, rec)); if(v > 0){ const r = v / best; if(r >= CFG.relInt.hi) e *= CFG.relInt.hiX; else if(r < CFG.relInt.lo) e *= CFG.relInt.loX; } }
         Object.entries(mu).forEach(([h, pc]) => { const o = out[h] = out[h] || { load: 0, sets: 0, rirSets: 0, failSets: 0, dropSets: 0, ex: [] };
           o.load += pc / 100 * e; if(exf) o.fl = (o.fl || 0) + pc / 100 * e * (exf[x.exId] ? exf[x.exId].f : 1);
@@ -167,7 +176,7 @@ const RecoveryCore = (() => {
         const cg = cal[GROUP[h]], fg = cg && cg.used ? cg.f : cg && cg.prior ? cg.prior : 1, fx = v.fl > 0 && v.load > 0 ? v.fl / v.load : 1;   // part 4: the age / experience start only until their own evidence
         const f = Math.max(CFG.calib.min, Math.min(CFG.calib.max, fg * fx));   // C9: group × exercise, bounded together
         (contrib[h] = contrib[h] || []).push({ sid: s.id, date: s.date, end: sesEnd(s), load: v.load, A: Math.min(1, v.load / CFG.loadFull), T: headHours(h, v.load) * f,
-          sets: v.sets, rirSets: v.rirSets, failSets: v.failSets, dropSets: v.dropSets, ex: v.ex, unknown: r.unknown.length > 0 }); }); });
+          sets: v.sets, rirSets: v.rirSets, failSets: v.failSets, dropSets: v.dropSets, ex: v.ex, unknown: r.unknown.length > 0, ...(effortOf(s) ? { effort: effortOf(s) } : {}) }); }); });
     const fatigueAt = (h, t) => Math.min(1, (contrib[h] || []).reduce((a, c) => a + c.A * Math.max(0, 1 - (t - c.end) / 36e5 / c.T), 0));
     const heads = {};
     HEADS21.forEach(h => {
@@ -188,6 +197,7 @@ const RecoveryCore = (() => {
         reasons.push(cs.length > 1 ? 'accumulated_sessions' : 'recent_training');
         if(cs.some(c => c.failSets)) reasons.push('failure_or_rir0');
         if(cs.some(c => c.dropSets)) reasons.push('drop_sets');
+        if(cs.some(c => c.effort >= CFG.sessionEffort.hard)) reasons.push('rated_very_hard'); else if(cs.some(c => c.effort && c.effort <= CFG.sessionEffort.easy)) reasons.push('rated_easy');
         if(cs.some(c => c.unknown)){ conf = 'low'; reasons.push('unmapped_exercise_in_session'); }
         else if(evidence.sessionsTotal < 3){ conf = 'low'; reasons.push('little_history'); }
         else if(sets && rir / sets >= .6 && cal[GROUP[h]] && cal[GROUP[h]].used) conf = 'high';
@@ -241,18 +251,22 @@ const RecoveryCore = (() => {
   // heads (the same per-set effort as recovery). base = the median of the weeks with training; a week ≥ 85 % of it is "hard", one under 60 %
   // is "lighter". status: accumulating = 5+ hard weeks in a row up to now with no lighter week (the classic point for a lighter week);
   // ok; unknown = under 6 weeks of history or under 8 workouts in the 8 weeks. Product heuristics; it never changes muscle hours or readiness.
-  const WEEKS = { n: 8, hard: .85, light: .6, streak: 5, needWeeks: 6, needSessions: 8 };
+  // Effort: when the latest rated workouts are Very Hard or Brutal (effortHard) effortRun times in a row, effortStreak hard weeks are enough
+  // (the person says it themselves; 5 weeks of numbers alone stay the rule otherwise). Not rated workouts are skipped, never counted as easy.
+  const WEEKS = { n: 8, hard: .85, light: .6, streak: 5, needWeeks: 6, needSessions: 8, effortHard: 5, effortRun: 4, effortStreak: 3 };
+  const weeksStatus = (hardWeeks, effortRun) => hardWeeks >= WEEKS.streak || (hardWeeks >= WEEKS.effortStreak && effortRun >= WEEKS.effortRun) ? 'accumulating' : 'ok';
   function weeksLoad(o){
     const now = isNum(o.now) ? o.now : Date.now(), idx = o.idx || indexHistory(o.sessions, o.ex, o.loadOf), W = 7 * 864e5;
     const past = idx.list.filter(s => sesEnd(s) <= now + 6e4), loads = new Array(WEEKS.n).fill(0); let inWin = 0;
     past.forEach(s => { const w = Math.floor((now - sesEnd(s)) / W); if(w < 0 || w >= WEEKS.n) return; inWin++;
       const r = sessionHeadLoads(s, idx, o.ex, o.loadOf, o.attMu); Object.values(r.heads).forEach(v => { loads[w] += v.load; }); });
-    const out = { status: 'unknown', hardWeeksInRow: 0, weeks: loads.map(v => Math.round(v * 10) / 10), kind: 'estimated' };
+    let effortRun = 0; for(const s of past.slice().reverse().filter(s => now - sesEnd(s) < WEEKS.n * W && effortOf(s))){ if(effortOf(s) >= WEEKS.effortHard) effortRun++; else break; }
+    const out = { status: 'unknown', hardWeeksInRow: 0, weeks: loads.map(v => Math.round(v * 10) / 10), kind: 'estimated', effortRun };
     if(!past.length || now - sesEnd(past[0]) < WEEKS.needWeeks * W || inWin < WEEKS.needSessions) return out;
     const tr = loads.filter(v => v > 0).sort((a, b) => a - b); if(!tr.length) return out;
     const base = tr.length % 2 ? tr[(tr.length - 1) / 2] : (tr[tr.length / 2 - 1] + tr[tr.length / 2]) / 2;
     let k = 0; while(k < WEEKS.n && loads[k] >= base * WEEKS.hard) k++;
-    out.hardWeeksInRow = k; out.status = k >= WEEKS.streak ? 'accumulating' : 'ok'; out.base = Math.round(base * 10) / 10;
+    out.hardWeeksInRow = k; out.status = weeksStatus(k, effortRun); if(out.status === 'accumulating' && k < WEEKS.streak) out.byEffort = true; out.base = Math.round(base * 10) / 10;
     out.lighterWeek = loads.slice(0, WEEKS.n).findIndex(v => v < base * WEEKS.light);   // weeks ago of the most recent lighter week (-1 none)
     return out;
   }
@@ -446,7 +460,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, calibrate, exerciseFactors, EXF, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, effortOf, weeksStatus, calibrate, exerciseFactors, EXF, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 

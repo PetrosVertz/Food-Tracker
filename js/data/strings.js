@@ -1879,3 +1879,6 @@ Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσε�
 Object.assign(S, { achEarnedOf: ['{a} Of {b} Earned', '{a} Από {b} Κερδισμένα'], achDiff: ['Difficulty', 'Δυσκολία'], achSecretT: ['Secret Achievement', 'Μυστικό Επίτευγμα'], achSecretS: ['Keep training to find it', 'Συνέχισε να προπονείσαι για να το βρεις'] });
 Object.assign(S, { nothingFound: ['Nothing Found', 'Δεν Βρέθηκε Τίποτα'], tryAnother: ['Try another word', 'Δοκίμασε άλλη λέξη'], chkAllGood: ['All Good', 'Όλα Καλά'], chkAllGoodS: ['Nothing needs fixing', 'Τίποτα δεν χρειάζεται διόρθωση'] });
 Object.assign(S, { cookMeal: ['Create A Meal', 'Δημιουργία Γεύματος'], newMealT: ['Create A Meal', 'Δημιουργία Γεύματος'] });
+// Effort connected to the app's systems (RECOVERY+ Advanced, Gym Coach note, Edit Workout, lighter-week check-in)
+Object.assign(S, { recDEffHard: ['Workout rated {e}, so sets without reps in reserve count a little more', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο περισσότερο'],
+  recDEffEasy: ['Workout rated {e}, so sets without reps in reserve count a little less', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο λιγότερο'] });
