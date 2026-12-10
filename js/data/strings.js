@@ -1872,3 +1872,4 @@ Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'
 Object.assign(S, { kgStepT: ['Auto Steps', 'Αυτόματα Βήματα'], exsMiscT: ['Sounds And Finishing', 'Ήχοι Και Ολοκλήρωση'], exsReset: ['Reset', 'Επαναφορά'] });
 Object.assign(S, { stkBest: ['Best Streak', 'Καλύτερη Σειρά'], stkSaverRule: ['Complete {n} workouts in a week to earn 1', 'Ολοκλήρωσε {n} προπονήσεις σε μία εβδομάδα για να κερδίσεις 1'] });
 Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως Νέα Προπόνηση'], svChanged: ['What Changed', 'Τι Άλλαξε'] });
+Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLight: ['Light', 'Ελαφριά'], efEasy: ['Easy', 'Εύκολη'], efMedium: ['Medium', 'Μέτρια'], efHard: ['Hard', 'Δύσκολη'], efVHard: ['Very Hard', 'Πολύ Δύσκολη'], efBrutal: ['Brutal', 'Brutal'] });

@@ -165,7 +165,7 @@ $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-
 $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesBody'), cs = bd.querySelectorAll(':scope>.exc'), c = +(bd.dataset.cur || 0);
   if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
-$('smBody').addEventListener('click', e => { if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
+$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef); return; } if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
     if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name })); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
@@ -279,3 +279,9 @@ function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); i
 
 // 0.7.10.2 the app opens: a rank lower than last seen (a long break, say) shows once as Rank Changed (rank-fx.js)
 setTimeout(() => { if(ui.setupDone) RankFx.onOpen(); }, 900);
+
+// Effort slider: slide the thumb along the track (the shared drag helper; the thumb follows with transform only), tap a stage to pick it
+dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
+  start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); },
+  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.transform = `translateX(${Math.max(0, Math.min(r.width - w, st.x - r.left - w / 2))}px)`; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
+  end: st => { st.it.classList.remove('drag'); st.efk.style.transform = ''; } });
