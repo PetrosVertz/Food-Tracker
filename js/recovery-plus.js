@@ -38,16 +38,16 @@ const RecoveryCore = (() => {
     calib: { min: .85, max: 1.2, needN: 3, step: .04, days: 90 },
     acuteHalfMin: 25,      // in-workout fatigue fades with a ~25 min half-life (separate from recovery)
     staleLogDays: 21,      // no logged workout for this long: "ready" only with low confidence
-    // Effort (the Finished Workout slider, ses.effort 1 Light .. 6 Brutal): how hard the whole workout felt. It multiplies ONLY the sets that carry
-    // no effort of their own (no RIR logged, not a failure set / failure drop), so nothing is counted twice; no rating = 1 (exactly as before).
-    // Light ≈ RIR 4+ (0.85, same as very light sets) · Medium = normal (1) · Brutal ≈ between RIR 1 and failure (1.18, under the 1.3 of failure).
-    // hard / easy: from this rating up / down the reasons say the rating was used (rated_very_hard / rated_easy).
-    sessionEffort: { x: [.85, .92, 1, 1.06, 1.12, 1.18], hard: 5, easy: 2 },
+    // Effort (the Finished Workout slider, ses.effort 1 Light .. 6 Brutal): how hard the whole workout felt — mostly GENERAL fatigue (weeks of
+    // fatigue, the day-after note), so on muscle hours it is only a very small nudge (owner, 10 Dec 2026: "a really small factor"; at most ±6 %).
+    // It multiplies ONLY plain sets: never a set with its own RIR, a failure set / failure drop or a drop set (those already set the hours well);
+    // no rating = 1 (exactly as before). hard / easy: from this rating up / down the reasons say the rating was used.
+    sessionEffort: { x: [.96, .98, 1, 1.02, 1.04, 1.06], hard: 5, easy: 2, noteH: 36 },
   };
   // the one reader of a workout's Effort: a whole number 1-6, else null (not rated / broken: never guessed)
   const effortOf = s => s && Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? s.effort : null;
   // does this set already say how hard it was? (RIR logged, or a failure set / finished failure drop)
-  const ownEffort = z => (z.rir != null && z.rir !== '' && isFinite(+z.rir)) || z.type === 'F' || !!z.fd;
+  const ownEffort = z => (z.rir != null && z.rir !== '' && isFinite(+z.rir)) || z.type === 'F' || !!z.fd || z.type === 'D' || !!z.drop;
   const isNum = x => typeof x === 'number' && isFinite(x);
   const ts = v => { const n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : NaN; };
   const sesEnd = s => { const e = ts(s.end); return isFinite(e) ? e : ts(s.start); };
@@ -168,7 +168,7 @@ const RecoveryCore = (() => {
     const idx = o.idx || indexHistory(o.sessions, ex, loadOf), cal = o.calib || calibrate(idx, ex, now), exf = o.exf || exerciseFactors(idx, ex, now, cal);
     const past = idx.list.filter(s => sesEnd(s) <= now + 6e4);
     const evidence = { sessionsTotal: past.length, recent14: past.filter(s => now - sesEnd(s) <= 14 * 864e5).length,
-      lastAt: past.length ? sesEnd(past[past.length - 1]) : null };
+      lastAt: past.length ? sesEnd(past[past.length - 1]) : null, lastEffort: past.length ? effortOf(past[past.length - 1]) : null };
     const contrib = {}, unknownExercises = new Set();
     past.filter(s => now - sesEnd(s) <= CFG.windowH * 36e5).forEach(s => {
       const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu, exf); r.unknown.forEach(u => unknownExercises.add(u));
@@ -411,6 +411,8 @@ const RecoveryCore = (() => {
   // at most ONE optional insight, never a copy of the decision card: sleep / food context first when it is well supported, then goal context
   function buildDecisionInsight(o){
     const { sleep, nutr, next, recentCodes } = o, c = [];
+    // Effort: the last workout was rated Very Hard / Brutal and ended in the last 36 h → a gentle general-fatigue note (never changes hours or colours)
+    if(o.lastEffort >= CFG.sessionEffort.hard && isNum(o.lastAt) && isNum(o.now) && o.now - o.lastAt >= 0 && o.now - o.lastAt <= CFG.sessionEffort.noteH * 36e5) c.push({ code: 'insight_hard_effort', topic: 'effort' });
     const demanding = next && next.perExercise && next.perExercise.length >= 3;
     if(sleep && sleep.status === 'possible_concern' && sleep.basis === 'duration_trend' && demanding) c.push({ code: 'insight_sleep_short', topic: 'sleep' });
     if(nutr){ const r = nutr.reasonCodes || [], g = nutr.energy && nutr.energy.goal;

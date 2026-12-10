@@ -36,7 +36,10 @@ const ses = (id, n, w, o) => ({ id, date: day(n), start: at(n, 2), end: at(n, 1)
   const r0 = await rank();
   // ---- Finished Workout: the slider, not rated yet
   await summary('s2');
-  ok(await page.$('#smBody .eftrack.none') && await ef('s2') === 'none', 'Finished Workout: the slider shows Not Rated; nothing saved yet');
+  ok(await page.$('#smBody .eftrack.none') && await ef('s2') === 'none', 'Finished Workout: not rated; nothing saved yet');
+  ok(await page.evaluate(() => document.querySelector('#smBody .efv').textContent === '' && getComputedStyle(document.querySelector('#smBody .efthumb')).opacity === '0'), 'not rated: no word over the slider and no knob (nothing looks chosen)');
+  await page.evaluate(() => document.querySelector('#smBody').scrollTop = 200); await page.waitForTimeout(150);
+  ok(await ef('s2') === 'none', 'scrolling the window does not rate the workout');
   ok(await page.evaluate(() => document.querySelector('#smBody .efnote').hidden), 'no rating → no coach line under the slider');
   // drag the thumb all the way to Brutal
   const tr = await page.$('#smBody .eftrack'); await tr.scrollIntoViewIfNeeded(); const b = await tr.boundingBox();
@@ -50,7 +53,7 @@ const ses = (id, n, w, o) => ({ id, date: day(n), start: at(n, 2), end: at(n, 1)
   await page.click('#smBody .eftrack [data-ef="1"]'); await page.waitForTimeout(250);
   ok(await ef('s2') === 1 && await page.evaluate(() => document.querySelector('#smBody .efnote').hidden), 'tap Light: saved as 1, the line goes (no disagreement)');
   const h1 = await hours();
-  ok(h6 > h0 && h1 < h0, `RECOVERY+: Brutal needs more hours than not rated, Light fewer (chest ${h1} < ${h0} < ${h6} h)`);
+  ok(h6 >= h0 && h1 <= h0 && h6 - h0 <= 2 && h0 - h1 <= 2 && h6 > h1, `RECOVERY+: a small nudge only — Brutal a little more, Light a little less (chest ${h1} ≤ ${h0} ≤ ${h6} h)`);
   await page.click('#smBody .eftrack [data-ef="1"]'); await page.waitForTimeout(150);
   ok(await ef('s2') === 1, 'tapping the chosen stage again in Finished Workout keeps it (it is cleared only in Edit Workout)');
 
@@ -72,7 +75,7 @@ const ses = (id, n, w, o) => ({ id, date: day(n), start: at(n, 2), end: at(n, 1)
   // clear it: tap the chosen stage again → Not Rated
   await summary('s2'); await page.click('#smEditB'); await page.waitForTimeout(300); await page.evaluate(() => { HE.d.effort = 4; heEffort(); });
   await page.click('#heEffort [data-ef="4"]'); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => /Not Rated/.test(document.querySelector('#heEffort .efv').textContent)), 'tapping the chosen stage again shows Not Rated');
+  ok(await page.evaluate(() => document.querySelector('#heEffort .efv').textContent === '' && !!document.querySelector('#heEffort .eftrack.none')), 'tapping the chosen stage again clears it: no word, no knob');
   await page.click('#heSave'); await page.waitForTimeout(400);
   ok(await ef('s2') === 'none', 'Save: Not Rated removes the rating (never left half-set)');
   // an old workout without a rating: opened and saved with no change → nothing written, still no rating

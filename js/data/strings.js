@@ -1888,8 +1888,9 @@ Object.assign(S, { thkEffHarder: ['Your workouts have felt harder lately for the
   thkEffUsual: ['Your workouts usually feel {e}', 'Οι προπονήσεις σου συνήθως είναι {e}'],
   thkEffSub: ['From your Effort ratings after {n} workouts', 'Από τη βαθμολογία Προσπάθειας σε {n} προπονήσεις'],
   ciLightEff: ['{n} hard weeks, and your last {e} workouts felt Very Hard or Brutal. A lighter week can help you recover and come back stronger.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου ήταν Πολύ Δύσκολες ή Brutal. Μια πιο ελαφριά εβδομάδα σε βοηθά να αναρρώσεις και να επανέλθεις πιο δυνατά.'] });
-Object.assign(S, { efNone: ['Not Rated', 'Χωρίς Βαθμολογία'],
+Object.assign(S, {
   efNHardDown: ['Rated {e} with {p}% less volume than last time. Sleep, food or tiredness may be behind it.', 'Βαθμολογήθηκε {e} με {p}% λιγότερο όγκο από την προηγούμενη φορά. Ίσως φταίει ο ύπνος, το φαγητό ή η κούραση.'],
   efNHardDownL: ['Rated {e}, but most lifts were lower than last time. Sleep, food or tiredness may be behind it.', 'Βαθμολογήθηκε {e}, αλλά οι περισσότερες ασκήσεις ήταν χαμηλότερα από την προηγούμενη φορά. Ίσως φταίει ο ύπνος, το φαγητό ή η κούραση.'],
   efNEasyUp: ['Rated {e} and you beat last time. Try a little more weight next time.', 'Βαθμολογήθηκε {e} και ξεπέρασες την προηγούμενη φορά. Δοκίμασε λίγο περισσότερο βάρος την επόμενη φορά.'],
   efNHarderSame: ['The same work felt {e} today, {b} last time. Keep an eye on sleep and recovery.', 'Η ίδια δουλειά ήταν {e} σήμερα, {b} την προηγούμενη φορά. Πρόσεξε τον ύπνο και την αποκατάσταση.'] });
+Object.assign(S, { recI_hard_effort: ['Your last workout felt very hard. If you feel tired today, take it a bit easier.', 'Η τελευταία σου προπόνηση ήταν πολύ δύσκολη. Αν νιώθεις κούραση σήμερα, πάρ’ το λίγο πιο χαλαρά.'] });

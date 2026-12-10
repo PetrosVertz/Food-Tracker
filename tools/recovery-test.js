@@ -309,7 +309,16 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
 { const E = C.CFG.sessionEffort, base = [['bench', sets(4)]], rated = v => ({ ...ses('e1', 6, base), effort: v });
   const ld = s => C.sessionHeadLoads(s, C.indexHistory([s], ex, loadOf), ex, loadOf).heads.chest_mid.load;
   const none = ld(ses('e1', 6, base));
-  ok(E && E.x.length === 6 && E.x[2] === 1 && E.x[0] < 1 && E.x[5] > 1 && E.x[5] <= 1.2 && E.x[0] >= .85, 'effort: one named constant, Medium = 1, Light lighter, Brutal heavier, bounded 0.85-1.2');
+  ok(E && E.x.length === 6 && E.x[2] === 1 && E.x[0] < 1 && E.x[5] > 1 && E.x[5] <= 1.06 && E.x[0] >= .94, 'effort: one named constant, Medium = 1, Light lighter, Brutal heavier, a really small nudge (at most ±6 %)');
+  const dropS = [['bench', [set({ type: 'D' }), set({ type: 'D' }), set({ drop: true }), set()]]], dl = v => ld({ ...ses('e4', 6, dropS), effort: v }), only = ld(ses('e5', 6, [['bench', [set()]]]));
+  ok(Math.abs((dl(6) - dl(undefined)) - only * (E.x[5] - 1)) < 1e-9, 'effort: drop sets and drop stages keep their own effort; only the plain set is nudged');
+  { const t6 = TR([{ ...ses('e6', 6, [['bench', sets(4)]]), effort: 6 }]), t0 = TR([ses('e6', 6, [['bench', sets(4)]])]);
+    ok(t6.heads.chest_mid.hours - t0.heads.chest_mid.hours <= 2, `effort: Brutal adds at most a couple of hours (${t0.heads.chest_mid.hours} → ${t6.heads.chest_mid.hours} h)`); }
+  { const ins = (e, hAgo) => C.buildDecisionInsight({ lastEffort: e, lastAt: NOW - hAgo * H, now: NOW });
+    ok((ins(6, 12) || {}).code === 'insight_hard_effort' && (ins(5, 30) || {}).code === 'insight_hard_effort', 'effort: the day after a Very Hard / Brutal workout → the general-fatigue note');
+    ok(!ins(4, 12) && !ins(null, 12) && !ins(undefined, 12) && !ins(6, 40), 'effort: no note for Hard or less, for a workout not rated, or after 36 h');
+    const tr6 = TR([{ ...ses('e7', 10, base), effort: 6 }]), trN = TR([ses('e7', 10, base)]);
+    ok(tr6.evidence.lastEffort === 6 && trN.evidence.lastEffort === null, 'effort: the last workout\'s rating is known to the readiness part (null when not rated)'); }
   ok(Math.abs(ld(rated(3)) - none) < 1e-9, 'effort: Medium changes nothing');
   ok(ld(rated(6)) > none && ld(rated(1)) < none && Math.abs(ld(rated(6)) / none - E.x[5]) < 1e-9, 'effort: Brutal weighs more than no rating, Light less, by exactly its factor');
   [0, 7, 2.5, 'hard', null].forEach(v => ok(Math.abs(ld(rated(v)) - none) < 1e-9, `effort: a broken rating (${v}) counts as not rated`));

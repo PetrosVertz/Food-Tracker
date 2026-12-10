@@ -933,7 +933,8 @@ const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state
 function recInsight(r){
   const mem = (ui.recIns && typeof ui.recIns === 'object') ? ui.recIns : {}, tk = todayKey();
   const recent = Object.entries(mem).filter(([c, v]) => v && v.n >= 3 && v.last === addDays(tk, -1)).map(([c]) => c);
-  const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent }); if(!pick) return null;
+  const ev = r.tr && r.tr.evidence || {};
+  const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent, lastEffort: ev.lastEffort, lastAt: ev.lastAt, now: Date.now() }); if(!pick) return null;
   const m = mem[pick.code] || { n: 0, last: '' }; if(m.last !== tk){ mem[pick.code] = { n: m.last === addDays(tk, -1) ? m.n + 1 : 1, last: tk }; ui.recIns = mem; saveUI(); }
   return { code: pick.code, text: t('recI_' + pick.code.replace('insight_', '')) };
 }
@@ -1954,6 +1955,8 @@ function showSummary(ses, fresh){
     <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
 `;
+  // a long number (24,850 kg, 1,240 kcal) or a small phone: the number shrinks until it fits its tile (read once on open, never while moving)
+  requestAnimationFrame(() => document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }));
   SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
@@ -1981,7 +1984,7 @@ function openHistEdit(ses){
 // Effort in the Edit Workout window: v 1-6 sets it on the draft, the stage already chosen again = Not Rated; saved by the window's one Save (heCommit)
 function heEffort(v){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 6){ if(HE.d.effort === v && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)) delete HE.d.effort; else HE.d.effort = v; } }
   const cur = RecoveryCore.effortOf(HE.d) || 0, el = $('heEffort'); if(!el) return;
-  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${esc(cur ? t(EFFORT_KEYS[cur - 1]) : t('efNone'))}</b></div>${effortTrack(cur)}`; }
+  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(EFFORT_KEYS[cur - 1])) : ''}</b></div>${effortTrack(cur)}`; }
 function heLbl(s, n){ const base = s.drop ? (s.fd ? 'FD' : 'D') : s.type === 'N' ? n : s.type; return s.side ? `${base}/${s.side}` : base; }
 function drawHistEdit(){
   if(!HE) return; const d = HE.d;
