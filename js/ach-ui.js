@@ -7,6 +7,9 @@
 // One pop-up per save: announce() gets the whole batch, shows the featured one and "+N more", and the details window lists the batch.
 const AchUI = (() => {
   const TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/></svg>';
+  // difficulty (1 easy, 2 medium, 3 hard): the gold stars on every card; the list runs easy to hard
+  const STARS = {"press_start":1,"deja":1,"side_quest":1,"elephant":1,"one_rep":1,"same_iron":1,"new_plate":1,"four_elements":1,"tour":1,"emotional":1,"returned":1,"the_regular":2,"every_day":2,"leg_witness":2,"old_reliable":2,"attendance":2,"after_hours":2,"breakfast":2,"gotta_rep":2,"double_digits":2,"out_of_hand":2,"eighty_four":2,"on_record":2,"shift":2,"what_am":2,"final_set":2,"past_me":2,"answer_42":2,"tenet":2,"other_left":2,"gym_now":3,"roll_credits":3,"till_plates":3,"pullups":3,"gravity":3,"fellowship":3,"whale":3,"summit":3,"know_move":3,"comeback":3,"post_credits":3,"groundhog":3,"band":3,"know_guy":3};
+  const starsHtml = id => { const n = STARS[id] || 1; return `<span class="achstars" role="img" aria-label="${n}/3">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>`).join('')}</span>`; };
   let FILTER = 'all', VIEW = 'main', BATCH = [], pop = null, timers = [], tk = 0;
 
   // ----- colours: the coin is the theme accent, the body a darker shade of it that still reads white text at 4.5:1 or better
@@ -74,21 +77,21 @@ const AchUI = (() => {
   // ----- the details window (#ovAch): back = whatever was under it
   function detailHtml(list){
     return list.map(a => { const x = extraOf(a.id, a.e);
-      return `<div class="achcard"><span class="achc">${TROPHY}</span><div class="achtx"><b>${esc(nameOf(a.id))}</b>${x ? `<em>${esc(x)}</em>` : ''}<h4>${esc(t('achHow'))}</h4><p>${esc(howOf(a.id))}</p><h4>${esc(t('achDid'))}</h4><p>${esc(didOf(a.id, a.e))}</p><span class="achdate">${esc(t('achOn', { d: day(a.d) }))}</span></div></div>`; }).join('');
+      return `<div class="achcard"><span class="achc">${TROPHY}</span><div class="achtx"><b>${esc(nameOf(a.id))}</b>${starsHtml(a.id)}${x ? `<em>${esc(x)}</em>` : ''}<h4>${esc(t('achHow'))}</h4><p>${esc(howOf(a.id))}</p><h4>${esc(t('achDid'))}</h4><p>${esc(didOf(a.id, a.e))}</p><span class="achdate">${esc(t('achOn', { d: day(a.d) }))}</span></div></div>`; }).join('');
   }
-  function openDetail(list){ const box = $('achDet'); if(!box) return; box.innerHTML = detailHtml(list); open('ovAch'); }
+  function openDetail(list){ const box = $('achDet'); if(!box) return; const bk = $('achBk'); if(bk && !bk.firstChild) bk.innerHTML = svgIcon('back', 22, 2.2); box.innerHTML = detailHtml(list); open('ovAch'); }
   const asList = ids => { const got = Ach.earned(); return ids.filter(id => got[id]).map(id => ({ id, ...got[id] })); };
 
   // ----- the collection (drawn inside the Social Hub, from the saved unlocks only: no history scan)
   function cardHtml(id, got){
     const a = got[id];
-    if(a) return `<button type="button" class="achcard earned" data-achopen="${id}"><span class="achc">${TROPHY}</span><span class="achtx"><b>${esc(nameOf(id))}</b><p>${esc(didOf(id, a.e))}</p><span class="achdate">${esc(t('achOn', { d: day(a.d) }))}</span></span></button>`;
+    if(a) return `<button type="button" class="achcard earned" data-achopen="${id}"><span class="achc">${TROPHY}</span><span class="achtx"><b>${esc(nameOf(id))}</b>${starsHtml(id)}<p>${esc(didOf(id, a.e))}</p><span class="achdate">${esc(t('achOn', { d: day(a.d) }))}</span></span></button>`;
     if(Ach.SECRET.has(id)) return `<div class="achcard hid" role="img" aria-label="${esc(t('achHidden'))}"><span class="achc" aria-hidden="true">${TROPHY}</span><span class="achtx" aria-hidden="true"><b>${esc(t('achSecretCard'))}</b></span></div>`;   // a faint generic label only: no name, no hint, no number, no title attribute
-    return `<div class="achcard lock"><span class="achc">${TROPHY}</span><span class="achtx"><b>${esc(nameOf(id))}</b><p>${esc(howOf(id))}</p></span></div>`;
+    return `<div class="achcard lock"><span class="achc">${TROPHY}</span><span class="achtx"><b>${esc(nameOf(id))}</b>${starsHtml(id)}<p>${esc(howOf(id))}</p></span></div>`;
   }
   function collectionHtml(){
     const got = Ach.earned(), n = Ach.count(), ids = Ach.IDS.filter(id => FILTER === 'all' || (FILTER === 'earned') === !!got[id]);
-    ids.sort((a, b) => (!!got[b] - !!got[a]) || (got[a] && got[b] ? got[b].d.localeCompare(got[a].d) : 0) || Ach.IDS.indexOf(a) - Ach.IDS.indexOf(b));
+    ids.sort((a, b) => ((STARS[a] || 1) - (STARS[b] || 1)) || Ach.IDS.indexOf(a) - Ach.IDS.indexOf(b));   // easy to hard (stars), then the catalogue order
     const flt = [['all', 'achAll'], ['earned', 'achEarned'], ['locked', 'achLocked']].map(([k, s]) => `<button type="button" data-achf="${k}" aria-pressed="${FILTER === k}">${esc(t(s))}</button>`).join('');
     return `<div class="achfix"><div class="achhead"><button type="button" class="achback" data-achback aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.4)}</button><h3 class="pfh"><span>${esc(t('achBtn'))}</span></h3></div>
       <p class="achtot">${esc(t('achOf', { a: n, b: Ach.total() }))}</p><div class="achflt" role="group" aria-label="${esc(t('achBtn'))}">${flt}</div></div>

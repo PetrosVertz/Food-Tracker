@@ -434,3 +434,6 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #stkBody .stkbest span{font-size:12px;color:var(--t-muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}#stkBody .stkbest b{font-size:30px;line-height:1.1}
 #stkBody .stksavers .stksv{flex:1;min-width:0}#stkBody .stkfrac{flex:none;font-size:20px;color:var(--t-accent-ink,var(--t-accent))}
 #stkBody .stkcalg small{color:#8ab4ff}
+/* Achievements: gold difficulty stars (fixed gold), details window rises from the bottom as a pop sheet */
+.achstars{display:inline-flex;gap:2px;margin:2px 0 3px}.achstars svg{width:13px;height:13px;fill:none;stroke:#f5c542;stroke-width:1.6;stroke-linejoin:round;opacity:.45}.achstars svg.on{fill:#f5c542;opacity:1}
+.sheet.pop.achdet .achcard{align-items:flex-start;cursor:default}
