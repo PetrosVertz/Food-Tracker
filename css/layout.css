@@ -425,3 +425,7 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .mpeditrow{margin:0!important;position:static!important}
 .mpord{color:var(--t-accent-ink,var(--t-accent));font-weight:var(--w-bold)}.mppin{color:var(--t-muted)}
 #mpSave.dim{opacity:.4}
+/* Exercise Settings: gear in title, centred section titles with faint lines, Reset pill at the bottom */
+#exsTitle{display:flex;align-items:center;justify-content:center;gap:9px}#exsTitle svg{flex:none}
+#exsBody .exsmks h3.pop-dl,#exsBody h3.pop-dl{font-size:11px;margin:16px 4px 8px}
+#exsBody .exsrst{margin:14px 0 4px}#exsBody .exsrst .pill2[disabled]{opacity:.4}

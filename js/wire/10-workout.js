@@ -273,7 +273,6 @@ function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); i
   ['pointerup', 'pointercancel'].forEach(n => $('exsBody').addEventListener(n, cancel));
   $('exsBody').addEventListener('click', e => { if(ate){ ate = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   $('exsBody').addEventListener('scroll', () => { cancel(); lpHide(); }, { passive: true }); }
-$('ovExSetAsk').addEventListener('click', e => { const b = e.target.closest('[data-gxask]'); if(b) exSetChoose(b.dataset.gxask); });
 
 // 0.7.9.6 Pick Exercise: the back arrow sits in the title row of the solid top strip
 { const b = $('ovExPick').querySelector('.sheet>.sback'); if(b) $('pkBar').prepend(b); }

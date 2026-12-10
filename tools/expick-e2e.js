@@ -279,7 +279,7 @@ async function run(browser, port){
       const xy = await p.evaluate(() => { const a = -Math.PI / 2 + WHEEL_KEYS.indexOf('set') * 2 * Math.PI / 7; return [WHEEL.cx + Math.cos(a) * 115 * WHEEL.k, WHEEL.cy + Math.sin(a) * 115 * WHEEL.k]; });
       await p.mouse.click(xy[0], xy[1]); };
     await gear(); await wait(p, 500);
-    let r = await p.evaluate(() => ({ open: $('ovExSet').classList.contains('open'), ask: $('ovExSetAsk').classList.contains('open'), all: !!document.querySelector('#exsMode .exscope:not(.one)'),
+    let r = await p.evaluate(() => ({ open: $('ovExSet').classList.contains('open'), ask: !!$('ovExSetAsk'), all: !!document.querySelector('#exsMode .exscope:not(.one)'),
       prev: !!document.querySelector('#exsPrev, #exsBody .exc'), extras: document.querySelectorAll('#exsBody .exs3 [data-gxk]').length, tips: !!document.querySelector('#exsBody .exstog[data-gxk="tips"]'),
       mk: document.querySelectorAll('#exsBody [data-hm]').length, notes: document.querySelectorAll('#exsBody .exsnote, #exsBody .exsmks small').length }));
     must(r.open && !r.ask && r.all && !r.prev && r.extras === 3 && r.tips && r.mk === 4 && !r.notes, 'wheel Settings: Exercise Settings opens on All Exercises (no question), no sample card, three Set Extras, four markers, Gym Coach Tips row, no help texts ' + JSON.stringify(r));

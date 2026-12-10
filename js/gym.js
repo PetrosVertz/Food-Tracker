@@ -1340,7 +1340,6 @@ const EXS_SECS = [];   // kept for old references: the five sections are gone
 let EXS_SCOPE = 'all';
 function openExSet(id){ EXS_EX = id && exById(id) ? id : null; EXS_SEC = null; EXS_SCOPE = 'all'; drawExSet(); open('ovExSet'); }   // always opens on All Exercises (A2.1)
 function exSetBack(){ return false; }
-function exSetChoose(m){ setGxMode(m); close('ovExSetAsk'); openExSet(EXS_EX); }
 const exsOne = () => EXS_SCOPE === 'one' && !!EXS_EX;
 const exsId = () => EXS_EX || (active && active.exercises[0] && active.exercises[0].exId) || 'bench';
 // write one switch for the scope on screen (This Exercise Only: the first change turns per-exercise choices on, starting from All Exercises)
@@ -1352,19 +1351,22 @@ function exsKg(){ return exsOne() ? kgStepOf(EXS_EX) : (KG_STEPS.includes(gx().k
 function exsSetKg(v){ if(exsOne()){ setGxMode('each'); gxOwn(EXS_EX, true).kgStep = v; } else gx().kgStep = v; Store.save('settings', settings); }
 function exsOwnUsed(){ const o = EXS_EX && settings.gxEx && settings.gxEx[EXS_EX]; return !!(o && Object.keys(o).length); }
 function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(kg);
+  $('exsTitle').innerHTML = svgIcon('settings', 22, 1.9) + '<span>' + esc(t('exSettings')) + '</span>';
   document.querySelector('#ovExSet .exsback').innerHTML = svgIcon('back', 24, 2.2); document.querySelector('#ovExSet .exsback').setAttribute('aria-label', t('exsBackL'));
   $('exsMode').innerHTML = `<div class="exscope${one ? ' one' : ''}" role="tablist" aria-label="${esc(t('exSettings'))}"><i class="exsknob" aria-hidden="true"></i>
     <button type="button" role="tab" data-exscope="all" aria-selected="${!one}">${t('exsAll')}</button><button type="button" role="tab" data-exscope="one" aria-selected="${one}"${EXS_EX ? '' : ' disabled'}>${t('exsOne')}</button></div>`;
   const chip = (k, lbl, on, attr) => `<button type="button" class="exschip${on ? '' : ' off'}" ${attr} aria-pressed="${on}">${lbl}</button>`;
   const mk = ['W', 'F', 'D', 'FD'].map(k => chip(k, `<span class="mkb mk-${k}">${k}</span><span class="ml">${t({ W: 'mkW', F: 'mkF', D: 'mkD', FD: 'mkFD' }[k])}</span>`, !exsHid(k), `data-hm="${k}" data-lpk="lp${k}"`)).join('');
-  const kgOpt = KG_STEPS.map((v, i) => `<button type="button" class="kgo${i === ki ? ' on' : ''}" data-kgs="${v}" aria-pressed="${i === ki}">${v === 'auto' ? t('kgAuto') : fmt(v)}</button>`).join('');
-  $('exsBody').innerHTML = `${one && exsOwnUsed() ? `<div class="exsrst"><button type="button" class="pill2" data-exsreset>${t('exsReset')}</button></div>` : ''}
-    <section class="exsmks"><h3>${t('exsMarksT')}</h3><div class="exsgrid">${mk}</div></section>
-    <section class="exsmks"><h3>${t('exsExtrasT')}</h3><div class="exsgrid exs3">${chip('half', t('sxHalf'), exsOn('half'), 'data-gxk="half" data-lpk="lpHalf"')}${chip('neg', t('sxNeg'), exsOn('neg'), 'data-gxk="neg" data-lpk="lpNeg"')}${chip('rir', t('rirL'), exsOn('rir'), 'data-gxk="rir" data-lpk="lpRir"')}</div></section>
-    <div class="exsdiv"></div>
-    <div class="exsgrid">${chip('lbAtt', t('exsLbC'), exsOn('lbAtt'), 'data-gxk="lbAtt" data-lpk="lpAtt"')}${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
-    <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgt"><svg width="30" height="18" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h9M6.5 7.5v9M14 20L18 4M21 12h9"/></svg><b>${t('kgStepT')}</b></span><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
-    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>`; }
+  const kgOpt = KG_STEPS.map((v, i) => `<button type="button" class="kgo${i === ki ? ' on' : ''}" data-kgs="${v}" aria-pressed="${i === ki}">${v === 'auto' ? t('kgAuto') : fmt(v) + ' ' + t('kgLbl')}</button>`).join('');
+  $('exsBody').innerHTML = `
+    <section class="exsmks"><h3 class="pop-dl">${t('exsMarksT')}</h3><div class="exsgrid">${mk}</div></section>
+    <section class="exsmks"><h3 class="pop-dl">${t('exsExtrasT')}</h3><div class="exsgrid exs3">${chip('half', t('sxHalf'), exsOn('half'), 'data-gxk="half" data-lpk="lpHalf"')}${chip('neg', t('sxNeg'), exsOn('neg'), 'data-gxk="neg" data-lpk="lpNeg"')}${chip('rir', t('rirL'), exsOn('rir'), 'data-gxk="rir" data-lpk="lpRir"')}</div></section>
+    <h3 class="pop-dl">${t('exsMiscT')}</h3>
+    <div class="exsgrid">${chip('sound', t('exsSoundC'), exsOn('sound'), 'data-gxk="sound" data-lpk="lpSound"')}${chip('uniBoth', t('exsUniC'), exsOn('uniBoth'), 'data-gxk="uniBoth" data-lpk="lpUniBoth"')}</div>
+    <h3 class="pop-dl">${t('kgStepT')}</h3>
+    <div class="kgpill" role="group" aria-label="${t('kgStepT')}" data-lpk="lpKgStep"><span class="kgseg" style="--ki:${ki}"><i class="kgknob" aria-hidden="true"></i>${kgOpt}</span></div>
+    <button type="button" class="exstog${exsOn('tips') ? ' on' : ''}" data-gxk="tips" data-lpk="lpTip" aria-pressed="${exsOn('tips')}"><b>${t('exsTipsC')}</b><span class="tg">${t(exsOn('tips') ? 'whOnS' : 'whOffS')}</span></button>
+    <div class="exsrst"><button type="button" class="pill2" data-exsreset${one && exsOwnUsed() ? '' : ' disabled'}>${t('exsReset')}</button></div>`; }
 
 // ---------- Machine Position (handoff part 04, owner notes G2, H6, H11) ----------
 // Opened from the Machine Position icon on the card. Nothing saved for this exercise: it opens in edit mode. After Save: read only with an Edit pill in the
