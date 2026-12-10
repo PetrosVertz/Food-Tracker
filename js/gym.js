@@ -1375,6 +1375,7 @@ function drawExSet(){ const one = exsOne(), kg = exsKg(), ki = KG_STEPS.indexOf(
 let MP = null;
 const mpName = n => MP_ALL.includes(n) ? t('mp_' + n) : n;
 const MP_IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
+const mpOrd = v => { const m = v % 100, e = lang === 'el' ? 'η' : (m >= 11 && m <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] || 'th'); return `<span class="mpord">${v}${e}</span>`; };   // 4 -> 4th, 2 -> 2nd
 function mpRec(id){ const ex = exById(id); return (ex && MP_REC[ex.p]) || MP_ALL.slice(0, 4); }
 function openMachPos(id){ if(!exById(id)) return; const g = exGear[id] || {}, saved = Array.isArray(g.pos) && (g.pos.length || g.note);
   MP = { id, edit: !saved, own: false, d: { pos: (g.pos || []).map(p => ({ n: p.n, v: Math.round(+p.v) || 0 })), note: g.note || '' } }; drawMachPos(); open('ovMachPos'); }
@@ -1386,8 +1387,7 @@ function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on =
   $('mpSave').classList.toggle('dim', !d.pos.length);
   const meta = `<span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span> · <span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span>`;
   const id = `<div class="mpid"><span class="mpidtx"><b class="mpidname">${mqHtml(esc(exName(ex)), 'mqfade')}</b><small>${meta}</small></span></div>`;
-  const ordN = v => { const m = v % 100, e = lang === 'el' ? 'η' : (m >= 11 && m <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] || 'th'); return `<span class="mpord">${v}${e}</span>`; };
-  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${ordN(p.v)} <span class="mppin">${t('mpPin')}</span></span>${ed
+  const row = (p, i) => `<div class="mprow2"><span class="mpposic">${MP_IC}</span><b>${esc(mpName(p.n))}</b><span class="mpsetat">${mpOrd(p.v)} <span class="mppin">${t('mpPin')}</span></span>${ed
     ? `<span class="mpstp"><button type="button" data-mpstep="${i}" data-d="-1" aria-label="${esc(t('mpLower', { n: mpName(p.n) }))}">${svgIcon('minus', 16, 2.6)}</button><button type="button" data-mpstep="${i}" data-d="1" aria-label="${esc(t('mpHigher', { n: mpName(p.n) }))}">${svgIcon('plus', 16, 2.6)}</button></span>` : ''}</div>`;
   const rows = d.pos.length ? d.pos.map(row).join('') : `<div class="mpempty">${t(ed ? 'mpEmpty' : 'mpNone')}</div>`;
   const wasSaved = (() => { const g = exGear[MP.id] || {}; return Array.isArray(g.pos) && (g.pos.length || g.note); })();
@@ -2164,11 +2164,11 @@ function svChangesHtml(tp, ses){
   const oldIds = tp.exercises.map(e => e.exId), newIds = ses.exercises.map(x => x.exId);
   const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), rows = [];
   const n = Math.min(gone.length, added.length);
-  for(let i = 0; i < n; i++) rows.push(`<div class="svrow sw"><span class="svl">${esc(exName(gone[i]))}</span><i class="svic" style="color:#4dd0e1">${svgIcon('swap', 16, 2.2)}</i><span class="svr">${esc(exName(added[i]))}</span></div>`);
-  gone.slice(n).forEach(id => rows.push(`<div class="svrow rm"><span class="svl"><s>${esc(exName(id))}</s></span><i class="svic" style="color:#ff6b6b">${svgIcon('minus', 16, 2.6)}</i></div>`));
-  added.slice(n).forEach(id => rows.push(`<div class="svrow ad"><span class="svl">${esc(exName(id))}</span><i class="svic" style="color:#59d38c">${svgIcon('plus', 16, 2.6)}</i></div>`));
+  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${esc(exName(gone[i]))}</span><i class="sachic" style="color:#4dd0e1">${svgIcon('swap', 16, 2.2)}</i><span class="sachr">${esc(exName(added[i]))}</span></div>`);
+  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl"><s>${esc(exName(id))}</s></span><i class="sachic" style="color:#ff6b6b">${svgIcon('minus', 16, 2.6)}</i></div>`));
+  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${esc(exName(id))}</span><i class="sachic" style="color:#59d38c">${svgIcon('plus', 16, 2.6)}</i></div>`));
   if(!rows.length) return '';
-  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp svgrp">${rows.join('')}</div>`; }
+  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div>`; }
 function askSaveTpl(ses){
   if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses;
   $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);

@@ -37,7 +37,7 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   await p.click('#mpBody .mprow2:nth-of-type(1) [data-d="1"]').catch(() => {});
   const plus = p.locator('#mpBody [data-mpstep="0"][data-d="1"]'); await plus.click(); await plus.click(); await plus.click();
   await p.locator('#mpBody [data-mpstep="1"][data-d="-1"]').click();
-  v = await p.evaluate(() => [...document.querySelectorAll('#mpBody .mpnum')].map(e => e.textContent));
+  v = await p.evaluate(() => [...document.querySelectorAll('#mpBody .mpord')].map(e => parseInt(e.textContent)));
   ok(v.join() === '3,0', `whole numbers from 0, never below 0 (${v})`);
   if(shots) await p.screenshot({ path: path.join(shots, 'mp-edit.png') });
   await p.fill('#mpNote', 'pin clicks'); await p.click('#mpSave'); await sleep(300);
@@ -46,7 +46,7 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
   if(shots) await p.screenshot({ path: path.join(shots, 'mp-view.png') });
   await p.click('[data-mpedit]'); await p.locator('#mpBody [data-mpstep="0"][data-d="1"]').click(); await p.click('#mpSave'); await sleep(250);
   await p.reload(); await sleep(500); await p.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(700); await pick(p, 0, 'mach'); await sleep(400);
-  v = await p.evaluate(() => ({ view: document.getElementById('mpDock').hidden, nums: [...document.querySelectorAll('#mpBody .mpnum')].map(e => e.textContent).join() }));
+  v = await p.evaluate(() => ({ view: document.getElementById('mpDock').hidden, nums: [...document.querySelectorAll('#mpBody .mpord')].map(e => parseInt(e.textContent)).join() }));
   ok(v.view && v.nums === '4,0', 'after a reload it opens read only with the latest save (4, 0)'); await p.evaluate(() => close('ovMachPos'));
   await p.close();
   p = await open({ theme: 'light' }); await pick(p, 0, 'mach'); await sleep(400); if(shots) await p.screenshot({ path: path.join(shots, 'mp-light.png') }); await p.close();

@@ -290,8 +290,7 @@ async function run(browser, port){
     await p.click('#exsBody [data-gxk="half"]'); await wait(p, 250);
     r = await p.evaluate(() => ({ b: gOn('half', 'bench'), o: gOn('half', 'ohp'), mode: settings.gxMode, reset: !!document.querySelector('[data-exsreset]') }));
     must(!r.b && r.o && r.mode === 'each' && r.reset, 'This Exercise Only: Half Reps off for Bench Press only; Use All Exercises appears');
-    await p.click('#exsBody [data-gxk="lbAtt"]'); await wait(p, 250);
-    must(await p.evaluate(() => settings.gx.lbAtt === true && !(settings.gxEx.bench || {}).lbAtt && gOn('lbAtt', 'ohp')), 'Leaderboards stay the same for all exercises');
+    must(await p.evaluate(() => !document.querySelector('#exsBody [data-gxk="lbAtt"]') && !(settings.gxEx.bench || {}).lbAtt), 'Leaderboard Attempts has no pill in Exercise Settings (it lives in the wheel) and stays the same for all exercises');
     await p.click('[data-exsreset]'); await wait(p, 250);
     must(await p.evaluate(() => gOn('half', 'bench') && !settings.gxEx.bench), 'Use All Exercises: Bench Press follows All Exercises again');
     await p.click('[data-exscope="all"]'); await wait(p, 450);

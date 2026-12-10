@@ -570,7 +570,7 @@ $('sesBody').addEventListener('scroll', e => { if(e.target.matches && e.target.m
 // Machine Position (handoff part 04): the icon on the card opens the window; positions add / remove with their pills; - / + whole numbers 0-99; Save; Edit
 $('mpBody').addEventListener('click', e => { if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value;
   const st = e.target.closest('[data-mpstep]'); if(st){ const p = MP.d.pos[+st.dataset.mpstep]; if(!p) return; p.v = Math.max(0, Math.min(99, (Math.round(+p.v) || 0) + +st.dataset.d)); Phone.haptic();
-    const el = st.parentElement.querySelector('.mpnum'); if(el) el.textContent = p.v; return; }   // only the number changes: no redraw under the finger
+    const row = st.closest('.mprow2'), el = row && row.querySelector('.mpord'); if(el) el.outerHTML = mpOrd(p.v); return; }   // only the number changes: no redraw under the finger
   const pp = e.target.closest('[data-mppos]'); if(pp){ const k = pp.dataset.mppos, i = MP.d.pos.findIndex(p => p.n === k); if(i >= 0) MP.d.pos.splice(i, 1); else MP.d.pos.push({ n: k, v: 0 }); Phone.haptic(); drawMachPos(); return; }
   if(e.target.closest('[data-mpown]')){ MP.own = !MP.own; drawMachPos(); return; }
   if(e.target.closest('[data-mpownadd]')){ const v = ($('mpOwnIn').value || '').trim().slice(0, 24); if(v && !MP.d.pos.some(p => p.n.toLowerCase() === v.toLowerCase())) MP.d.pos.push({ n: v, v: 0 }); MP.own = false; drawMachPos(); return; }
