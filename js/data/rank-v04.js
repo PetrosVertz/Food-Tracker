@@ -13,6 +13,8 @@ const RANK04 = {
   repTable: {
     upper: [[1, 1], [2, .95], [3, .93], [4, .9], [5, .87], [6, .85], [7, .83], [8, .8], [9, .77], [10, .75], [12, .7], [15, .65], [20, .58]],
     lower: [[1, 1], [2, .955], [3, .93], [4, .905], [5, .88], [6, .86], [8, .82], [10, .77], [12, .73], [15, .68], [20, .61]],
+    // 15 Dec 2026: loaded holds and carries (SECONDS in the reps field): the weight held at a time, as a share of the weight held for 5 s. Past 180 s no further credit. PROVISIONAL.
+    timed: [[5, 1], [10, .95], [15, .9], [20, .86], [30, .8], [45, .72], [60, .66], [90, .58], [120, .52], [180, .45]],
   },
   // equipment that competes, and what the others are (reason codes shown on the card: rankNa_*)
   engines: { b: 'barbell', d: 'dumbbell', k: 'kettlebell', w: 'bodyweight' },
@@ -64,6 +66,10 @@ const RANK04 = {
     db_hip_thrust: ['squat', .45, 'lower', 'single'], db_calf: ['squat', .3, 'lower', 'single'], jefferson_curl: ['deadlift', .2, 'lower', 'single'], side_bend: ['deadlift', .3, 'lower', 'per_hand'],
     // kettlebells (kb press .45, kb deadlift .45, goblet .45): swings, cleans and snatches on the bell's weight and the reps done
     kb_swing: ['deadlift', .32, 'lower', 'single'], kb_two_hand_swing: ['deadlift', .28, 'lower', 'single'], kb_clean: ['ohp', .5, 'upper', 'per_hand'], kb_snatch: ['ohp', .4, 'upper', 'per_hand'],
+    // carries and plate-held grip work (15 Dec 2026, owner: "they can be measured fairly"): carries and the pinch are timed (weight × seconds, `timed` table);
+    // the wrist roller is the plate on the rope × roll-ups. Entered weight: per hand (farmer), the one bell (suitcase, kettlebell carry), the plates pinched / on the rope.
+    farmer: ['deadlift', .4, 'timed', 'per_hand'], suitcase_carry: ['deadlift', .32, 'timed', 'per_hand'], kb_carry: ['deadlift', .35, 'timed', 'single'],
+    plate_pinch: ['deadlift', .18, 'timed', 'bar'], wrist_roller: ['bench', .12, 'upper', 'bar'],
     kb_tgu: ['ohp', .35, 'upper', 'per_hand'], kb_windmill: ['ohp', .3, 'upper', 'per_hand'], kb_halo: ['ohp', .2, 'upper', 'single'], kb_goblet_lunge: ['squat', .3, 'lower', 'single'],
   },
   // a female curve the open data does not have: the female bench curve × the male ohp / bench ratio at the same level (provisional)
@@ -127,9 +133,8 @@ const RANK04 = {
   // seasons: two a year, UTC (Jan 1 and Jul 1, 00:00 UTC). A benchmark-only drop at a new season is limited to `protect` levels for an established lifter.
   season: { protect: 2 },
   // ids that look rankable but are not (reason): ballistic / timed / unclear load protocols, and the user's own assisted variants
-  // (15 Dec 2026: swings, cleans, snatches, landmine work and wrist curls now have load rows above.) Carries log no distance or time, and the
-  // wrist roller / plate pinch are entered as body weight though what counts is the plate held: no fair measure to rank yet.
-  prOnly: { farmer: 'protocol', suitcase_carry: 'protocol', kb_carry: 'protocol', wrist_roller: 'protocol', plate_pinch: 'protocol' },
+  // (15 Dec 2026: swings, cleans, snatches, landmine work, wrist curls, carries, the wrist roller and the plate pinch now have load rows above.)
+  prOnly: {},
 };
 
 // ---------- Benchmarks 0.5.0: the recalibration the owner approved on 7 Dec 2026 (live from season 2027-H1, 1 Jan 2027 00:00 UTC) ----------
@@ -148,7 +153,7 @@ const RANK05 = (() => {
     'rdl', 'db_rdl', 'single_leg_rdl', 'good_morning', 'db_bench', 'incline_db', 'decline_db',
     // rows added 15 Dec 2026 in the same families (curls, raises, rows, Romanian-type hinges, dumbbell presses)
     'preacher_db', 'seated_db_curl', 'alt_db_curl', 'cross_body_hammer', 'lean_lateral', 'bent_over_lateral', 'y_raise', 'cuban_press', 'lu_raise',
-    'plate_front_raise', 'bb_front_raise', 'meadows_row', 'stiff_leg', 'dumbbell_squeeze_press'];
+    'plate_front_raise', 'bb_front_raise', 'meadows_row', 'stiff_leg', 'dumbbell_squeeze_press', 'wrist_roller'];
   Object.entries(D.load).forEach(([id, l]) => { if(l[4] !== 'sourced') l[1] = Math.round(l[1] * (TIGHT.includes(id) ? 1.12 : 1.05) * 1000) / 1000; });
   const more = a => { const b = a.map(v => Math.ceil(v * 1.1)); return [...b, Math.ceil(b[14] * 1.2)]; };
   [D.bw, D.holdBw].forEach(T => Object.values(T).forEach(t => { t.m = more(t.m); t.f = more(t.f); }));

@@ -53,14 +53,17 @@ const t1 = E.loadTarget(cls('bench'), { sex: 'm', bw: 80 }, 6, 1), t8 = E.loadTa
 ok(t1 > t8 * 1.2, `rep table: Gold III bench at 80 kg needs ${t1.toFixed(1)} kg × 1 but ${t8.toFixed(1)} kg × 8`);
 // 10. excluded equipment and reasons
 const ex = ['leg_press', 'lat_pulldown', 'cable_curl', 'smith_bench', 'pec_deck'].map(id => cls(id).excluded), band = cls('band_curl').excluded;
-ok(ex.every(x => x === 'machine_cable') && band === 'other_equipment' && cls('farmer').prOnly === 'protocol' && cls('wrist_roller').prOnly === 'protocol' && cls('copenhagen').hold && cls('kb_swing').eng === 'load',
-  'machine / cable / Smith = machine_cable; band = other equipment; carries / plate-held grip work = protocol; swings and the Copenhagen plank are ranked (each its own text)');
-// 10a. owner (15 Dec 2026): every barbell, dumbbell, kettlebell and bodyweight exercise has a rank; only the named protocol ones and assisted variants do not
-{ const PROTO = ['farmer', 'suitcase_carry', 'kb_carry', 'wrist_roller', 'plate_pinch'];
+ok(ex.every(x => x === 'machine_cable') && band === 'other_equipment' && cls('farmer').eng === 'load' && cls('farmer').hold && cls('wrist_roller').eng === 'load' && cls('copenhagen').hold && cls('kb_swing').eng === 'load',
+  'machine / cable / Smith = machine_cable; band = other equipment; carries, grip work, swings and the Copenhagen plank are ranked (each its own text)');
+// 10a. owner (15 Dec 2026): every barbell, dumbbell, kettlebell and bodyweight exercise has a rank (carries and grip work included); assisted variants do not
+{ const PROTO = [];
   const miss = Object.values(LIB).filter(x => ['barbell', 'dumbbell', 'kettlebell', 'bodyweight'].includes(x.e) && x.m !== 'cardio' && !/assist/.test(x.id) && !PROTO.includes(x.id))
     .filter(x => { const c = cls(x.id), c5 = RankV4Core.create(RANK05, RankEngine.create(RankV4Core.bench(RANK_BENCH, RANK05))).classify(x.id, x); return !(c && c.eng && c5 && c5.eng); }).map(x => x.id);
   ok(!miss.length, 'every free-weight and bodyweight exercise has a rank in 0.4.0 and 0.5.0' + (miss.length ? ': missing ' + miss.join(', ') : ''));
   const p = id => rank(id, 'm', 75, [[14, 10]]).n, d = rank('db_curl', 'm', 75, [[16, 10]]).n;
+  const fc = rank('farmer', 'm', 75, [[32, 45]]), fl = rank('farmer', 'm', 75, [[32, 90]]), pin = rank('plate_pinch', 'm', 75, [[20, 30]]);
+  ok(fc.n >= 4 && fc.n <= 8 && fl.n > fc.n && fc.next && fc.next.sec && fc.next.r === 45, `carries are timed: farmer's carry 32 kg/hand × 45 s at 75 kg = ${NAMES[fc.n]}; 90 s ranks higher (${NAMES[fl.n]}); the next target is kg × the same seconds`);
+  ok(pin.n != null && rank('plate_pinch', 'm', 75, [[0, 30]]).none === true && rank('wrist_roller', 'm', 75, [[10, 3]]).n > rank('wrist_roller', 'm', 75, [[5, 3]]).n, `plate pinch / wrist roller are ranked on the plate held (pinch 20 kg × 30 s = ${NAMES[pin.n]}; no plate logged = no rank)`);
   ok(Math.abs(p('preacher_db') - d) <= 1, `dumbbell preacher curl 14 × 10 sits within one level of a standing dumbbell curl 16 × 10 (${NAMES[p('preacher_db')]} vs ${NAMES[d]})`); }
 // 10b. timed holds: their own rank on time (seconds in the reps field), body weight and an optional belt
 { const hc = cls('dead_hang'), lv = (id, bw, sets) => E.evaluate(cls(id), 'm', [{ date: '2026-01-01', bw, sets }]).n;
