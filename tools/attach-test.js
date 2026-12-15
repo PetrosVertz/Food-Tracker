@@ -4,9 +4,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
-const ctx = { console, Math, JSON, Object, Array, Number, String }; vm.createContext(ctx);
-vm.runInContext(read('js/data/gym.js').replace(/^const /gm, 'var ') + '\n;this.G = { LIB_RAW, HEADS, ATTACH_KEYS, ATT_EX, ATT_BOTH };', ctx);
-const { LIB_RAW, HEADS, ATTACH_KEYS, ATT_EX, ATT_BOTH } = ctx.G;
+const ctx = { console, Math, JSON, Object, Array, Number, String, Set }; vm.createContext(ctx);
+vm.runInContext(read('js/data/gym.js').replace(/^const /gm, 'var ') + '\n;this.G = { LIB_RAW, HEADS, ATTACH_KEYS, ATT_EX, ATT_BOTH, ATT_EST };', ctx);
+const { LIB_RAW, HEADS, ATTACH_KEYS, ATT_EX, ATT_BOTH, ATT_EST } = ctx.G;
 const parse = s => Object.fromEntries(s.trim().split(/\s+/).map(p => { const [k, v] = p.split(':'); return [k, +v]; }));
 const cable = LIB_RAW.filter(r => r[3] === 'c').map(r => r[0]), ids = Object.keys(ATT_EX), mu = id => parse(LIB_RAW.find(r => r[0] === id)[5]);
 
@@ -19,7 +19,7 @@ for(const [id, [d, fits, sh, ev]] of Object.entries(ATT_EX)){
   const f = fits.split(' '), base = mu(id);
   if(!ATTACH_KEYS.includes(d) || f[0] !== d) bad.push(id + ': default must be a known key and listed first in fits');
   if(!f.every(k => ATTACH_KEYS.includes(k)) || new Set(f).size !== f.length) bad.push(id + ': unknown or repeated key in fits');
-  if(!['S', 'M', 'N'].includes(ev)) bad.push(id + ': evidence must be S, M or N');
+  if(!['S', 'M', 'E', 'N'].includes(ev)) bad.push(id + ': evidence must be S, M, E or N');
   if(ev === 'N' && Object.keys(sh).length) bad.push(id + ': evidence N cannot carry shifts');
   if(ev !== 'N' && !Object.keys(sh).length) bad.push(id + ': a shift evidence code needs at least one shift');
   for(const [k, s] of Object.entries(sh)){ const p = parse(s), sum = Object.values(p).reduce((a, b) => a + b, 0);
@@ -33,10 +33,15 @@ for(const [id, [d, fits, sh, ev]] of Object.entries(ATT_EX)){
     if(top(p) !== top(base) && !(id === 'seated_row' && top(p) === 'upper_back')) bad.push(id + '.' + k + ': main muscle changed (' + top(base) + ' -> ' + top(p) + ')');
   }
 }
+for(const e of ATT_EST){ const [id, k] = e.split('.'); if(!ATT_EX[id] || !ATT_EX[id][2][k]) bad.push(e + ': listed as an estimate but has no shift'); }
+for(const [id, [d, , sh, ev]] of Object.entries(ATT_EX)) if(ev === 'E' && Object.keys(sh).some(k => !ATT_EST.has(id + '.' + k))) bad.push(id + ': evidence E, so every shift must be listed in ATT_EST');
 ok(!bad.length, 'every entry is well formed: default first, known keys, splits sum to 100, real heads, small shifts, main muscle kept' + bad.map(b => '\n     ' + b).join(''));
 ok(ATT_EX.seated_row[2].wide && parse(ATT_EX.seated_row[2].wide).upper_back > mu('seated_row').upper_back && parse(ATT_EX.seated_row[2].wide).lats < mu('seated_row').lats,
   'seated row: the Wide Row Bar moves work from the lats to the upper back (Padovan 2025)');
 ok(Math.abs(parse(ATT_EX.lat_pulldown[2].wide).lats - mu('lat_pulldown').lats) <= 2, 'lat pulldown: a wide bar barely changes lat work (grip width studies)');
 ok(parse(ATT_EX.cable_curl[2].rope).forearms > mu('cable_curl').forearms, 'cable curl: the rope (hammer grip) moves work to the forearm flexors');
+// the attachment dial shows up / down arrows on every tile (owner, Dec 2026): only these few, with one muscle and no grip change, have nothing to move
+const flat = Object.entries(ATT_EX).flatMap(([id, [d, fits, sh]]) => fits.split(' ').filter(k => k !== d && !sh[k]).map(k => id + '.' + k)).sort().join(' ');
+ok(flat === 'cable_abduction.single cable_adduction.single cable_wrist_curl.ez cable_wrist_curl.single cross_body_ext.ankle', `every fitting tile has a shift, apart from one-muscle exercises (${flat})`);
 const doc = read('docs/attachments-research.md'); ok(cable.every(i => doc.includes('`' + i + '`')), 'the research pool document lists every cable exercise');
 console.log(fails ? fails + ' check(s) failed' : 'All checks passed'); process.exit(fails ? 1 : 0);
