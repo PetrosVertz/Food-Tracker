@@ -2264,3 +2264,111 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .ccard.docard .cchead b{color:var(--kw-warn);font-size:var(--fs-body)} .ccard.docard.soon .cchead b{color:var(--t-text)}
 .docb{display:flex;gap:12px;align-items:flex-start} .docb>svg{flex:none;color:var(--kw-warn);margin-top:2px} .docard.soon .docb>svg{color:var(--kw-rec)}
 .docb p{margin:0 0 6px;font-size:var(--fs-body);line-height:1.45} .docb .docwhy{color:var(--t-muted);font-size:var(--fs-label)} .docb .docnote{color:var(--t-muted);font-size:12px;margin:0}
+
+/* ===== Log Food pop-up (Dec 2026, owner-approved mockup): see-through sheet, plus icon beside the centred title, grouped rows without
+   food icons, colour-coded macros, plain icons (no grey circles), Adding totals, big scan button left of a full-width search bar,
+   Done inside the bar. Behaviour is unchanged: only how the window looks. ===== */
+#ovLog .sheet.logwin{background:color-mix(in srgb,var(--t-card2) 52%,transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 50px rgba(0,0,0,.45)}
+#ovLog .lwtop{padding:var(--s3) var(--s4) var(--s2);gap:var(--s2)}
+#ovLog .lwrow{position:relative;justify-content:center;min-height:44px}
+#ovLog .lwtl{position:static;justify-content:center;width:100%}
+#ovLog .lwback{position:absolute;left:-8px;top:50%;margin:-22px 0 0!important;width:44px;height:44px;background:none!important;border:0!important;box-shadow:none!important}
+#ovLog .lwrow h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+#ovLog .lwrow h2 svg{flex:none;color:var(--t-text)}
+/* group titles: small capitals; the rows of one group share one rounded card */
+#ovLog .lgrp{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t-muted);margin:var(--s2) var(--s1) 0}
+#ovLog .lwlist{gap:0}
+#ovLog .lgrp+.lrow,#ovLog .lgrp+.lmore{margin-top:var(--s2)}
+#ovLog .lrow{border-radius:0;background:var(--t-card);border:0;border-top:1px solid var(--t-line);padding:var(--s2) var(--s2) var(--s2) var(--s4);box-shadow:none}
+#ovLog .lgrp+.lrow,#ovLog .lrow:first-child{border-top:0;border-top-left-radius:20px;border-top-right-radius:20px}
+#ovLog .lrow:not(:has(+.lrow)){border-bottom-left-radius:20px;border-bottom-right-radius:20px;margin-bottom:var(--s2)}
+#ovLog .lrow.open{border-radius:20px;margin:var(--s1) 0;padding:var(--s3) var(--s3) var(--s4) var(--s4);background:var(--t-card2);border-top:0}
+#ovLog .lrow.open+.lrow{border-top:0;border-top-left-radius:20px;border-top-right-radius:20px}
+#ovLog .lrow.sel{box-shadow:inset 0 0 0 1.5px var(--t-done)}
+#ovLog .lrow .lrn .nm{font-size:15px;font-weight:600}
+#ovLog .lrow .lrn .ls{font-size:12px}
+#ovLog .lrow .lrn .ls b{font-weight:600}
+#ovLog .lrow .lrn .ls .p{color:var(--t-p)} #ovLog .lrow .lrn .ls .c{color:var(--t-c)} #ovLog .lrow .lrn .ls .f{color:var(--t-f)}
+#ovLog .lrow.open .lrn .ls:empty{display:none}
+#ovLog .lrh .lkh{display:flex;font-size:16px;font-style:normal;font-weight:700;padding-right:0}
+#ovLog .lrow.open>.lrh .lkh{display:none}
+#ovLog .lwedit .lkh{display:flex}
+/* plain icons: the + / tick and the chip's x have no circle behind them */
+#ovLog .lplus,#ovLog .lplus:not(.on){flex:0 0 40px;width:40px;height:44px;background:none!important;border:0!important;box-shadow:none!important;color:var(--t-text)!important}
+#ovLog .lplus.on{color:var(--t-done)!important;background:none!important;border:0!important}
+/* combos keep their small food squares, so they show what they are */
+#ovLog .lcics{display:inline-flex;margin-right:var(--s2);vertical-align:-6px}
+#ovLog .lcico{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--t-sel);color:var(--t-text);box-shadow:0 0 0 2px var(--t-card)}
+#ovLog .lcico+.lcico{margin-left:-5px}
+/* opened row: big amount between a plain − and +, the unit pill, four boxes (kcal and P / C / F in their colours), one Add */
+#ovLog .lrow.open .lamt.lst{display:grid;grid-template-columns:1fr;justify-items:center;gap:var(--s3)}
+#ovLog .lrow.open .lapill{width:100%;max-width:280px;height:64px;background:none;justify-content:space-between}
+#ovLog .lrow.open .lapill .lan{height:64px;font-size:44px;font-weight:800;letter-spacing:-.03em;background:none}
+#ovLog .lrow.open .lstep{flex:0 0 48px;width:48px;height:48px;color:var(--t-text)}
+#ovLog .lrow.open .lstep svg{width:26px;height:26px}
+#ovLog .lrow.open .lamt.lst .ldd{max-width:none;min-width:150px}
+#ovLog .lrow.open .lamt.lst .ldb{height:40px;font-size:14px;padding:0 var(--s3) 0 var(--s4);background:var(--t-sel)}
+#ovLog .lrow.open .lamt.lst .ldm{top:46px;left:50%;right:auto;transform:translateX(-50%)} #ovLog .lrow.open .lamt.lst .ldm.up{top:auto;bottom:46px}
+#ovLog .lmt{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr));gap:6px}
+#ovLog .lmt>span{display:flex;flex-direction:column;align-items:center;padding:var(--s2) 4px;border-radius:14px;background:var(--t-card)}
+#ovLog .lmt b{font-size:18px;font-weight:800;line-height:1.2}
+#ovLog .lmt .k b{font-size:20px}
+#ovLog .lmt small{display:none}
+#ovLog .lmt b+small{display:inline}
+#ovLog .lmt>span{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:2px}
+#ovLog .lmt b+small{font-size:11px;color:var(--t-muted);font-weight:600}
+#ovLog .lmt i{flex-basis:100%;text-align:center;font-style:normal;font-size:11px;color:var(--t-muted)}
+#ovLog .lmt .p b{color:var(--t-p)} #ovLog .lmt .c b{color:var(--t-c)} #ovLog .lmt .f b{color:var(--t-f)}
+#ovLog .lrow.open .lgo{height:52px;border-radius:999px}
+/* Search Online (globe), Ask Coach (Food Coach face), Nothing Matches, loading rows */
+#ovLog .lmore{flex-direction:row;align-items:center;justify-content:center;gap:var(--s2);min-height:52px;border:0;border-radius:999px;background:var(--t-card);font-weight:600;margin:var(--s1) 0 var(--s2)}
+#ovLog #lTakeaway{justify-content:flex-start;border-radius:20px;padding:var(--s2) var(--s4);min-height:60px}
+#ovLog #lTakeaway .aifln{gap:var(--s3)}
+#ovLog .lwnone{display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding:48px 0 24px;color:var(--t-muted)}
+#ovLog .lwnone b{font-size:20px;font-weight:700;color:var(--t-text)}
+#ovLog .lrow.lsk{flex-direction:column;justify-content:center;gap:8px;min-height:60px;pointer-events:none}
+#ovLog .lrow.lsk i{display:block;height:12px;width:65%;border-radius:6px;background:var(--t-sel);animation:lwsk 1.2s ease-in-out infinite alternate}
+#ovLog .lrow.lsk i+i{height:10px;width:38%}
+@keyframes lwsk{to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#ovLog .lrow.lsk i{animation:none}}
+/* Adding totals over the chips: calories big, P / C / F boxes in their colours */
+#ovLog .lwtot:empty{display:none}
+#ovLog .lwtot{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr));gap:6px;align-items:center}
+#ovLog .lwtot>span{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:2px;padding:6px 0;border-radius:12px;background:var(--t-card)}
+#ovLog .lwtot>.lwtk{justify-content:flex-start;background:none;padding-left:var(--s1)}
+#ovLog .lwtot small{flex-basis:100%;font-size:11px;color:var(--t-muted);text-align:center}
+#ovLog .lwtot .lwtk small{order:-1;text-align:left;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#ovLog .lwtot b{font-size:15px;font-weight:700} #ovLog .lwtot .lwtk b{font-size:24px;font-weight:800}
+#ovLog .lwtot i{font-style:normal;font-size:11px;color:var(--t-muted)}
+#ovLog .lwtot .p b{color:var(--t-p)} #ovLog .lwtot .c b{color:var(--t-c)} #ovLog .lwtot .f b{color:var(--t-f)}
+/* chips: the app's selected-food green, plain x */
+#ovLog .lwtop .lwadded .lchip{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-done) 40%,transparent)}
+#ovLog .lwadded .lchipn b{color:var(--t-done)}
+#ovLog .lwadded .lchipx{background:none!important;color:var(--t-done);opacity:.8}
+/* the bar: big round scan button on the left (grey, theme-colour icon), full-width search, Done inside it */
+#ovLog .lwbar{display:flex;align-items:center;padding:var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom))}
+#ovLog .lwbar .lwscan{position:relative;z-index:2;right:auto;top:auto;margin:0 -32px 0 0;flex:0 0 64px;width:64px;height:64px;border-radius:50%;border:1px solid var(--t-line);background:color-mix(in srgb,var(--t-text) 10%,var(--t-card))!important;color:var(--t-accent-ink,var(--t-accent))!important;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#ovLog .lwbar .lwscan:active{transform:scale(.94)}
+#ovLog .lwbar .lwsw{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s2);height:54px;padding:0 6px 0 44px;border-radius:999px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line),0 6px 18px rgba(0,0,0,.3)}
+#ovLog .lwbar .lwsi{flex:none;color:var(--t-muted)}
+#ovLog .lwbar input{flex:1;min-width:0;height:100%!important;padding:0!important;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;outline:0}
+#ovLog .lwbar .logfXb{position:static;order:2;margin:0;flex:none;width:36px;height:36px}
+#ovLog .lwbar .lwdone{order:3;display:none;flex:none;height:42px;min-height:42px;border-radius:999px;padding:0 18px}
+#ovLog.hasadded .lwbar .lwdone{display:block}
+#ovLog .lwfloat{bottom:calc(84px + env(safe-area-inset-bottom))}
+#ovLog .lwlist{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#ovLog.hasadded .lwlist{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+/* every search bar: the clear X is only the X, faded so it does not pop */
+.logfXb{background:none!important;opacity:.55}
+.pkclr{background:none!important;opacity:.6}
+/* Food Coach / Gym Coach: the camera and scan buttons are grey with a theme-colour icon */
+.ccam,.cpk:not(.hov){background:color-mix(in srgb,var(--t-text) 10%,var(--t-card))!important;color:var(--t-accent-ink,var(--t-accent))!important}
+/* Log Food rises from the bottom like every other pop-up: full width, flat bottom, grab line, pull down to close (popPull) */
+#ovLog{align-items:flex-end!important}
+#ovLog .sheet.logwin{width:100%!important;max-width:520px!important;margin:0 auto!important;border-radius:30px 30px 0 0!important;
+  height:min(774px,calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px))))!important}
+#ovLog.kbfit .sheet.logwin{height:min(774px,calc(var(--lwvh,var(--appH,100vh)) - max(12px,calc(env(safe-area-inset-top) + 4px))))!important;margin:0 auto!important}
+#ovLog .lwgrab{width:38px;height:5px;border-radius:3px;background:var(--t-line);background:color-mix(in srgb,var(--t-text) 22%,transparent);margin:-4px auto 0;flex:none}
+#ovLog .lwtop{padding-top:var(--s2)}
+#ovLog .lwrow.pop-grab{touch-action:none}

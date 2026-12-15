@@ -1902,3 +1902,7 @@ Object.assign(S, { recI_effort_surprise: ['Your last workout felt harder than wo
   ciLightLoad: ['This week your training cost about {p}% more than a usual week (from how hard your workouts felt and how long they were). A lighter few days can help you recover and come back stronger.', 'Αυτή την εβδομάδα η προπόνησή σου κόστισε περίπου {p}% περισσότερο από μια συνηθισμένη εβδομάδα (από το πόσο δύσκολες ήταν οι προπονήσεις και πόσο κράτησαν). Λίγες πιο ελαφριές μέρες σε βοηθούν να αναρρώσεις και να επανέλθεις πιο δυνατά.'],
   thkEffFitter: ['Workouts of the same size feel easier than they used to: you are getting fitter', 'Προπονήσεις ίδιου όγκου σου φαίνονται πιο εύκολες από πριν: η φυσική σου κατάσταση βελτιώνεται'] });
 Object.assign(S, { recI_hard_effort: ['Your last workout felt very hard. If you feel tired today, take it a bit easier.', 'Η τελευταία σου προπόνηση ήταν πολύ δύσκολη. Αν νιώθεις κούραση σήμερα, πάρ’ το λίγο πιο χαλαρά.'] });
+// Log Food pop-up (Dec 2026): Title Case group titles, the Adding totals and the plain buttons of the new window
+Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually At This Time', 'Συνήθως Αυτή Την Ώρα'], lwUsualsT: ['Your Usuals', 'Τα Συνηθισμένα Σου'],
+  lwOnlineBtn: ['Search Online', 'Αναζήτηση Online'], lwNothing: ['Nothing Matches', 'Δεν Βρέθηκε Τίποτα'], lwSearchPh: ['Search Foods', 'Αναζήτηση Τροφίμων'],
+  lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'] });
