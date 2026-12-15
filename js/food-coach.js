@@ -147,7 +147,7 @@ const FoodCoach = (() => {
   const stem = w => w.slice(0, Math.max(4, w.length - 2));
   const words = s => N(s).split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !/^\d/.test(w) && !ART.test(w));
   function target(rest, rows){
-    const ws = words(rest).filter(w => !/^(make|change|actually|meant|another|more|extra|remove|delete|drop|was|were|it|its|that|this|one|add|please|instead|cooked|raw|αλλαξε|κανε|ηταν|ακομα|αλλο|αλλη|βγαλε|σβησε)$/.test(w));
+    const ws = words(rest).filter(w => !/^(make|change|actually|meant|another|more|extra|remove|delete|drop|was|were|it|its|that|this|one|add|please|instead|cooked|raw|not|grams?|gram|γραμμαρια|wrong|amount|ποσοτητα|λαθοσ|αλλαξε|κανε|ηταν|ακομα|αλλο|αλλη|βγαλε|σβησε)$/.test(w));
     if(!ws.length) return rows.length === 1 ? 0 : -1;
     const sc = rows.map(r => { const rw = words((r.name || '') + ' ' + (r.text || '')); return ws.filter(w => rw.some(x => x.startsWith(stem(w)) || w.startsWith(stem(x)))).length; });
     const best = Math.max(...sc); if(!(best > 0)) return -2;   // named something that is not on the list
@@ -163,10 +163,12 @@ const FoodCoach = (() => {
       return i >= 0 ? { type: 'inc', i, n } : null; }
     const said = parse(txt)[0] || null, cook = /(?<![\p{L}\p{N}])(cooked|boiled|grilled|μαγειρεμεν\p{L}*|βραστ\p{L}*|ψητ\p{L}*)(?![\p{L}\p{N}])/u.test(s) ? 'cooked' : /(?<![\p{L}\p{N}])(raw|uncooked|dry|ωμ\p{L}*)(?![\p{L}\p{N}])/u.test(s) ? 'raw' : '';
     const fixy = /^(actually|no|nope|make it|make that|change it|change that|it was|it's|its|i meant|meant|sorry|correction|οχι|κανε το|αλλαξε|ηταν|εννοουσα|συγγνωμη)(?![\p{L}\p{N}])/u.test(s) || /(?<![\p{L}\p{N}])(make it|make the|should be|instead|not \d|was \d|ηταν \d|κανε τ)/u.test(s);
-    const q = s.match(/(\d+(?:[.,]\d+)?)\s*(g|gr|grams?|γρ|kg|ml|l|lt|slices?|pieces?|pcs|cups?|tbsp|tsp|servings?|portions?|scoops?|φετεσ|φετα|τεμ\p{L}*|μεριδ\p{L}*)?(?![\p{L}\p{N}])/u);
+    // Coaches 4.0 (owner: "it's not 100 grams, it's 200 grams"): the amount they say it was NOT is dropped, the other one is the new amount
+    const s2 = s.replace(/(?<![\p{L}\p{N}])(?:not|instead of|rather than|oxi|οχι|δεν ηταν|δεν ειναι)\s+(?:\d+(?:[.,]\d+)?)\s*(?:g|gr|grams?|γρ|kg|ml|l|lt)?(?![\p{L}\p{N}])/gu, ' ').replace(/[\s,;]+/g, ' ').trim();
+    const q = s2.match(/(\d+(?:[.,]\d+)?)\s*(g|gr|grams?|γρ|kg|ml|l|lt|slices?|pieces?|pcs|cups?|tbsp|tsp|servings?|portions?|scoops?|φετεσ|φετα|τεμ\p{L}*|μεριδ\p{L}*)?(?![\p{L}\p{N}])/u);
     const onlyAmount = /^(\d+(?:[.,]\d+)?)\s*(g|gr|grams?|γρ|kg|ml|l|lt)$/.test(s);
     if(q && (fixy || onlyAmount)){
-      const rest = s.replace(q[0], ' '), i = target(rest, rows); if(i < 0) return null;
+      const rest = s2.replace(q[0], ' '), i = target(rest, rows); if(i < 0) return null;
       const u = q[2] ? unitOf(q[2]) : null, n = parseFloat(q[1].replace(',', '.'));
       if(!(n > 0) || n > 5000) return null;
       if(!u){ return rows[i].counted ? { type: 'set', i, qty: n, unit: 'piece' } : null; }

@@ -850,7 +850,7 @@ Context: ${FoodCoach.context()}
 ${conv ? `Recent chat:\n${conv}\n` : ''}User: """${txt}"""
 Only the logged foods in Context count as eaten: never treat foods you suggested or listed in this chat as eaten until they appear there. You can see every logged food with its macros and the user's usual day, so use them to explain totals (e.g. why fat is high today). Talk like a normal conversation. If they repeat or re-ask something already in the chat or on the list on screen, answer it again in full: you may say you had it before ("like I said, …"), then give the whole answer and the full list again. Never refuse, never point them back to an earlier message. Stay on food, nutrition, supplements, drinks, cooking and how eating affects their training and body goals; for anything else say in one friendly line that you are the food coach and leave it.
 intent: "log" = they say what they ate or drank (even if they also ask something), or correct the list; "suggest" = they ask what to eat to fit their targets; "answer" = a question in your area (food, nutrition, macros, eating for recovery, sleep, supplements, hydration) or about recovery; "chat" = anything else.${ed ? logEditAsk(ed) : ''}
-reply: ${ln}, at most ${AI.words(60)} words (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
+reply: ${ln}, usually short (about ${AI.words(60)} words), longer when they ask for detail, a plan or an explanation (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
 meals (only for "suggest", else []): answer exactly what they asked. When it is about ONE meal or snack (tonight, dinner, now, a snack) or names an amount (e.g. "95 g protein"): 1-3 ALTERNATIVE options for that meal, each one ALONE meeting what they asked, and pick = true. Otherwise 1-3 simple meals or snacks that together fit what is left of the day's targets in Context (never over it), and pick = false. From common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
@@ -858,7 +858,8 @@ Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edit
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
-  const h = ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.at ? '[' + new Date(x.at).toTimeString().slice(0, 5) + '] ' : ''}${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
+  const tn = !!(ch && ch.turns && ch.turns());   // Coaches 4.0: the chat already goes to the AI as real turns: only the list on screen here
+  const h = !tn && ch && ch.history ? ch.history().filter(x => x.text).slice(-20) : [], out = (!tn && ch && ch.earlier ? [ch.earlier().trim()].filter(Boolean) : []).concat(h).map(x => typeof x === 'string' ? x : `${x.at ? '[' + new Date(x.at).toTimeString().slice(0, 5) + '] ' : ''}${x.who === 'me' ? 'User' : 'Coach'}: ${String(x.text).slice(0, 300)}`);   // Coaches 2.0: today's chat in fuller form (was 10 × 160)
   const p = logQPrev && FC[logQPrev.id] ? logQPrev : null;
   if(p && p.items.length) out.push(`List on screen (${p.state === 'logged' ? 'added' : 'not added yet'}): ` + p.items.map(it => { const r = it.st ? lwCalc(it.st) : null; return `${it.st ? it.st.info.name : it.name}${r ? ` ${Math.round(r.g)} g ${r.kcal} kcal` : ' (not found)'}`; }).join('; '));
   return out.join('\n');
@@ -890,11 +891,12 @@ function logQLib(txt, mode){
   return out;
 }
 // the reply as shown: plain text, and never a claim that something was logged (only the Add button logs)
+// Coaches 4.0: the reply keeps its paragraphs, "- " bullets and **bold** (the chat draws them) and is no longer cut to 400 letters
 function logQReply(s){
-  s = String(s || '').replace(/[*_`#]+/g, '').replace(/\s+/g, ' ').trim();
+  s = String(s || '').replace(/`+|^#+\s*/gm, '').replace(/(^|[^*])\*(?!\*)|(^|\s)_+|_+(?=\s|$)/g, '$1$2').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const claim = /\b(I(?:'ve| have| will|'ll)?|I just)\s+(?:also\s+)?(?:updated|added|logged|saved|recorded|tracked|entered|add|log|update|save|record)\b[^.!?]*\b(?:log|diary|tracker|journal|today|day|entry|entries|record)\b|(?:πρόσθεσα|προστέθηκε|καταχώρησα|καταχωρήθηκε|ενημέρωσα|κατέγραψα|θα (?:το |τα )?(?:προσθέσω|καταχωρήσω|καταγράψω))/i;
-  const kept = (s.match(/[^.!?;]+[.!?;]*/g) || []).filter(x => !claim.test(x)).join(' ').replace(/\s+/g, ' ').trim();
-  return kept.slice(0, 400);
+  const kept = s.split('\n').map(line => (line.match(/[^.!?;]+[.!?;]*/g) || []).filter(x => !claim.test(x)).join('').replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return kept.slice(0, 3000);
 }
 // the AI's items, cleaned: numbers that are missing stay null (unknown), never 0; then each is made consistent (FoodCoach.check)
 function logQClean(a){
@@ -934,7 +936,7 @@ function logQFixHint(words){
 // does the message correct the last list? ("no, it was bigger", "that's too low", "λάθος, ήταν 300 γρ") — only counted when a list is there to correct
 function logQIsFix(txt){
   const s = norm(txt);
-  return /\b(wrong|incorrect|too (low|high|little|much|small|big|few|many)|more like|closer to|not (that|so|enough)|actually|it was (more|less|bigger|smaller|about|around)|that'?s (not|too|off|way)|should be|bigger|smaller|larger|underestimat\w*|overestimat\w*|correct(ion)?|fix|change it|make it)\b/.test(s)
+  return /\b(wrong|incorrect|too (low|high|little|much|small|big|few|many)|more like|closer to|not (that|so|enough)|actually|it was (more|less|bigger|smaller|about|around)|that'?s (not|too|off|way)|should be|bigger|smaller|larger|underestimat\w*|overestimat\w*|correct(ion)?|fix|change it|make it)\b/.test(s) || /(?:^|\s)(?:not|was|it ?s|it is|ηταν|δεν ηταν) \d/.test(s)
     || /(λαθοσ|λαθοσ|πολυ (λιγ|πολλ)|περισσοτερ|λιγοτερ|μεγαλυτερ|μικροτερ|στην πραγματικοτητα|διορθ|δεν ηταν|ηταν (πιο|γυρω|περιπου|πανω|κατω)|αλλαξε|κανε το)/.test(s);
 }
 let logQPrev = null;   // the last list Food Coach showed, so a correction can refer to it
@@ -1074,12 +1076,12 @@ function logQRedraw(m){ const x = FC[m.id]; if(x) x.ch.update(x.card, { body: fc
 function logQKeep(m){ const x = FC[m.id]; if(x){ x.card.body = fcHtml(m); x.card.ctx = logQCtx(m); } }
 // Coaches 3.0 A4: what this card says, in words, for the chat the coach reads ("the second one", "no, the other" resolve against it)
 function logQCtx(m){ const its = Array.isArray(m && m.items) ? m.items : []; if(!its.length) return '';
-  return `Food list (${m.state === 'logged' ? 'added to the diary' : 'shown, not added yet'}): ` + its.map((it, i) => { const r = it.st ? lwCalc(it.st) : null;
+  return `Food list (${m.state === 'logged' ? 'added to the diary' : m.state === 'replaced' ? 'replaced by the corrected list below' : 'shown, not added yet'}): ` + its.map((it, i) => { const r = it.st ? lwCalc(it.st) : null;
     return `${i + 1}. ${it.st ? it.st.info.name : it.name}${r ? ` ${Math.round(r.g)} g, ${Math.round(r.kcal)} kcal` : ' (not found)'}`; }).join('; '); }   // after an in-place change: the next redraw shows the same thing
 function logQTot(m){ return m.items.filter(it => it.st && !it.busy).reduce((a, it) => { const r = lwCalc(it.st); return { kcal: a.kcal + r.kcal, p: a.p + r.p, c: a.c + r.c, f: a.f + r.f }; }, { kcal: 0, p: 0, c: 0, f: 0 }); }
 const logQCanAdd = m => !!m && (m.meal ? true : m.items.length > 0 && m.items.every(it => !it.busy && it.st && lwCalc(it.st).g > 0));
 function logQCardHtml(m){
-  const tot = logQTot(m), done = m.state === 'logged';
+  const tot = logQTot(m), done = m.state === 'logged' || m.state === 'replaced';
   const foot = done ? '' : `<div class="lqfoot"><div class="lres"><span class="lk">${Math.round(tot.kcal)} kcal</span><span class="lm"><b class="p">P ${fmt(tot.p)}</b> · <b class="c">C ${fmt(tot.c)}</b> · <b class="f">F ${fmt(tot.f)}</b></span></div></div>`;
   const hint = done ? '' : `<small class="ls lqhint${logQCanAdd(m) || m.items.some(it => it.busy) ? ' hide' : ''}">${t('logQPickRows')}</small>`;
   const nm = m.naming && !done ? `<div class="lqname"><small class="ls">${esc(t('logQNameSub', { n: logQAutoName(m.items.filter(it => it.st).map(it => it.st.info)) }))}</small>
@@ -1088,7 +1090,7 @@ function logQCardHtml(m){
   return `<div class="lqcard ${done ? 'logged' : ''}">${m.items.map((it, i) => logQRowHtml(m, it, i)).join('')}${foot}${hint}${nm}</div>`;
 }
 function logQRowHtml(m, it, i){
-  const done = m.state === 'logged', tag = it.src === 'std' ? `<span class="sttag lq std">${t('logQStd')}</span>` : it.src === 'web' ? `<span class="ctag web">${t('logQWebTag')}</span>` : it.src === 'est' ? `<span class="ctag est">${t('logQEstTag')}</span>` : '';
+  const done = m.state === 'logged' || m.state === 'replaced', tag = it.src === 'std' ? `<span class="sttag lq std">${t('logQStd')}</span>` : it.src === 'web' ? `<span class="ctag web">${t('logQWebTag')}</span>` : it.src === 'est' ? `<span class="ctag est">${t('logQEstTag')}</span>` : '';
   const nm = it.st ? it.st.info.name : (it.name || it.text), sub = it.busy ? t('logQFind') : it.st ? lwSub(it.st) : t('logQNone');
   return `<div class="lqrow ${it.open && !done ? 'open' : ''} ${it.busy ? 'busy' : ''} ${!it.busy && !it.st ? 'miss' : ''}" data-qi="${i}">
     <div class="lrh"><button class="lrn" type="button" data-qopen ${done || it.busy ? 'disabled' : ''}><span class="nm">${esc(foodTitle(nm))}${nameTag(nm, it.st && (it.st.info.food || it.st.info.gen || {}).state)}${tag ? ' ' + tag : ''}</span><small class="ls">${it.busy ? AI.dots(sub) : esc(sub)}</small>${it.assumed && it.st ? `<small class="ls aiassume">${esc(it.assumed)}</small>` : ''}${it.doubt && it.st && !done ? `<small class="ls aiassume lqdoubt">${t('logQDoubt')}</small>` : ''}${it.chk && !done ? `<small class="ls aiassume">${AI.dots(t('logQChecking'))}</small>` : ''}</button>
@@ -1201,7 +1203,8 @@ async function logQAnswer(txt, ch, how){
   if(ai){
     try{ const r = await ch.ask(logQPrompt(txt, ch, fix, ed), null, { task: fix ? 'food-coach-fix' : 'food-coach' }) || {};
       // Coaches 3.0 A3: a plain-text answer (no JSON) is a reply; it is a log only when the message itself has amounts (the phone then reads the foods)
-      const intent = String(r.intent || (Array.isArray(r.items) && r.items.length ? 'log' : r.prose ? (FoodCoach.hasAmount(txt) ? 'log' : 'chat') : 'log'));
+      // Coaches 4.0: a talk answer has no "intent" when it is only words (maybe with a chart): that is a reply, never an empty food log
+      const intent = String(r.intent || (Array.isArray(r.items) && r.items.length ? 'log' : r.prose || (typeof r.reply === 'string' && r.reply.trim()) ? (FoodCoach.hasAmount(txt) ? 'log' : 'chat') : 'log'));
       reply = logQReply(r.reply);
       if(ed && intent === 'edit'){ logEditAI(r, ed, edDay, ch, reply, txt); return; }
       if(intent === 'suggest'){ await logQSuggest(ch, reply, Array.isArray(r.meals) && r.meals.length ? r.meals : null, txt, r.pick === true); return; }   // the ideas come in the same answer
@@ -1242,6 +1245,8 @@ function logQShow(txt, ch, parts, note, fixOf, photo){
   if(m.day) note += ' ' + t('logQYest');
   logQResolve(m);
   ch.say(note + (m.fixOf && m.fixOf.state === 'logged' ? ' ' + t('logQFixNote') : ''));
+  { const o = logQPrev && FC[logQPrev.id] && logQPrev.state === 'ready' ? logQPrev : null, k = it => logQKey(it.text || it.name || '');   // Coaches 4.0
+    if(o && (o === fixOf || o.items.some(a => k(a) && m.items.some(b => k(b) === k(a))))){ if(m.fixOf === o) m.fixOf = o.fixOf || null; logQRetire(o); } }
   logQPrev = m; logQCard(m, ch);
   logQWeb(m, ch).catch(() => {});
 }
@@ -1250,12 +1255,18 @@ function logQCard(m, ch, extra){
   const [card] = ch.cards([{ body: '', actions: [{ label: t('add'), primary: true, off, run: () => logQLogAll(m) }, { label: t('logQAddSave'), off, run: () => logQNameAsk(m) }], ...(extra || {}) }]);
   FC[m.id] = { m, card, ch }; logQRedraw(m); return card;
 }
+// Coaches 4.0: a list on screen that a newer list replaces (a correction, or the same foods sent again): its card says Updated Below and
+// can no longer be added, so there is never a second Add for the same food. A list already added keeps its state (Add on the new one replaces it).
+function logQRetire(p){ const x = p && FC[p.id]; if(!x || p.state !== 'ready') return; p.state = 'replaced'; p.items.forEach(it => { it.open = false; it.swap = false; });
+  x.ch.update(x.card, { done: t('logQReplaced'), dim: true, body: fcHtml(p), ctx: logQCtx(p) }); }
 // rows as FoodCoach.correction() reads them
 const logQRows = m => m.items.map(it => ({ name: it.st ? it.st.info.name : it.name, text: it.text, counted: !!(it.st && it.st.units[it.st.u].k !== 'g') }));
 // a small correction, done on the phone. The list still open changes in place (no second card); a list already added gets a corrected copy
 // that replaces it when you tap Add (with undo), as before. false = not applied here (the AI decides).
 function logQApplyCmd(prev, cmd, ch){
-  const m = prev.state === 'logged' ? { ...prev, id: uid(), state: 'ready', undo: null, naming: false, fixOf: prev, items: prev.items.map(it => ({ ...it, st: it.st ? { ...it.st } : null, open: false, swap: false })) } : prev;
+  // Coaches 4.0 (owner: "it should re-give me the same food card, but with 200 grams"): the corrected list always comes back as a NEW card at the
+  // bottom of the chat; the one it corrects is marked Updated Below (a list already added is still replaced on Add, with undo, as before)
+  const m = { ...prev, id: uid(), state: 'ready', undo: null, naming: false, fixOf: prev.state === 'logged' ? prev : prev.fixOf || null, items: prev.items.map(it => ({ ...it, st: it.st ? { ...it.st } : null, open: false, swap: false })) };
   const it = m.items[cmd.i]; if(!it) return false;
   if(cmd.type === 'remove') m.items.splice(cmd.i, 1);
   else {
@@ -1274,8 +1285,7 @@ function logQApplyCmd(prev, cmd, ch){
     }
     it.touched = true; it.doubt = false;
   }
-  if(m !== prev){ logQPrev = m; ch.say(t('logQFixedNew')); logQCard(m, ch); }
-  else { ch.say(t('logQFixed')); logQRedraw(m); }
+  logQRetire(prev); logQPrev = m; ch.say(t(prev.state === 'logged' ? 'logQFixedNew' : 'logQFixed')); logQCard(m, ch);
   return true;
 }
 // ---------- Refinement Patch 39 (#43): Food Coach changes foods already logged, when the user clearly asks ----------
@@ -1395,11 +1405,12 @@ function logQRestore(ch){
     if(x.ci){ const d = FoodCoach.ciLoad(x); if(d && Coach.ciMsg) out.push(Coach.ciMsg(d, d.done)); return; }   // a check-in card comes back with its buttons (or its answer)
     if(!x.fc){ if(x.text) out.push({ who: x.who === 'me' ? 'me' : 'bot', text: x.text, ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}) }); return; }
     if(x.fc.at !== today) return;
-    const m = { id: uid(), items: logQRebuild(x.fc.items), mk: x.fc.mk, state: x.fc.state === 'logged' ? 'logged' : 'ready', at: x.fc.at, fixOf: null, added: x.fc.added };
+    const m = { id: uid(), items: logQRebuild(x.fc.items), mk: x.fc.mk, state: x.fc.state === 'logged' ? 'logged' : x.fc.state === 'replaced' ? 'replaced' : 'ready', at: x.fc.at, fixOf: null, added: x.fc.added };   // Coaches 4.0: Updated Below stays so
     const off = () => !logQCanAdd(m), card = { cid: uid(), body: '', actions: [{ label: t('add'), primary: true, off, run: () => logQLogAll(m) }, { label: t('logQAddSave'), off, run: () => logQNameAsk(m) }] };
     FC[m.id] = { m, card, ch: api };
     if(m.state === 'logged' && m.added){ const u = logQUndoOf(m, m.added); m.undo = u; card.done = x.done || ''; card.undo = u; }
     else if(m.state === 'logged') card.done = x.done || '';
+    else if(m.state === 'replaced'){ card.done = x.done || t('logQReplaced'); card.dim = true; }
     card.body = fcHtml(m); out.push({ who: 'bot', cards: [card] }); logQPrev = m;
   });
   return out.length ? out : null;
