@@ -269,6 +269,14 @@ const LIB_RAW = [
  ['sissy_squat','Sissy squat','Sissy squat','w','squat','quads:100'],
  ['spanish_squat','Spanish squat','Ισπανικά καθίσματα','e','squat','quads:85 glutes:15'],
  ['wall_sit','Wall sit','Κάθισμα στον τοίχο','w','squat','quads:85 glutes:15'],
+ // 0.7.11 #18 (owner): tendon work — held (isometric) and slow-lowering moves for the tendon under a muscle that trains hard
+ ['leg_ext_hold','Leg extension hold','Ισομετρική έκταση ποδιών','m','legext','quads:100'],
+ ['calf_hold','Calf raise hold','Ισομετρική ανύψωση γαμπών','w','calf','calves:100'],
+ ['heel_drop','Slow heel drop','Αργό κατέβασμα πτέρνας','w','calf','calves:100'],
+ ['ham_bridge_hold','Hamstring bridge hold','Ισομετρική γέφυρα οπίσθιων','w','hip','hamstrings:70 glutes:30'],
+ ['wrist_hold','Wrist curl hold','Ισομετρική κάμψη καρπών','d','curl','forearms:100'],
+ ['curl_hold','Curl hold','Ισομετρική κάμψη δικεφάλων','d','curl','biceps:85 forearms:15'],
+ ['ext_rot_hold','Band external rotation hold','Ισομετρική εξωτερική στροφή ώμου με λάστιχο','e','raise','delt_rear:70 upper_back:30'],
  ['bulgarian','Bulgarian split squat','Βουλγάρικα','d','lunge','quads:50 glutes:40 adductors:10'],
  ['lunges','Walking lunges','Προβολές','d','lunge','quads:50 glutes:40 adductors:10'],
  ['reverse_lunge','Reverse lunge','Ανάστροφες προβολές','d','lunge','glutes:45 quads:45 adductors:10'],
@@ -370,7 +378,16 @@ const CARDIO_GONE = new Set(['ski_erg', 'spin_bike', 'recumbent_bike', 'sled_pul
 // A hang is easier on the muscles than a plank, so each has its own factor. Everything here shows a time box and a countdown with a ding on the card.
 const HOLD = { dead_hang: 8, active_hang: 6, flexed_arm_hang: 3, towel_hang: 6, plank: 10, side_plank: 8, reverse_plank: 8, bear_hold: 8, hollow_hold: 6, lsit: 4, tuck_lsit: 5,
   wall_sit: 8, glute_bridge_hold: 8, copenhagen: 6, pallof_hold: 6, spanish_squat: 6, superman: 5, plate_pinch: 6,
-  farmer: 5, suitcase_carry: 5, kb_carry: 5 };   // carries are timed (15 Dec 2026): seconds walked
+  farmer: 5, suitcase_carry: 5, kb_carry: 5,   // carries are timed (15 Dec 2026): seconds walked
+  leg_ext_hold: 6, calf_hold: 6, ham_bridge_hold: 8, wrist_hold: 5, curl_hold: 5, ext_rot_hold: 5 };   // 0.7.11 #18: tendon holds
+
+// 0.7.11 #18 (owner): tendon work per muscle (Strength by Muscle row / Gym hub group key): held and slow-lowering moves that load the tendon
+// under that muscle. The first id is the Gym Coach's pick when a muscle's training has grown for months with none of these (GymIntel.tendonNeed).
+const TENDON = { quads: ['leg_ext_hold', 'spanish_squat', 'wall_sit', 'reverse_nordic'], hamstrings: ['ham_bridge_hold', 'nordic'], calves: ['calf_hold', 'heel_drop', 'tibialis'],
+  forearms: ['wrist_hold', 'plate_pinch', 'dead_hang'], biceps: ['curl_hold'], shoulders: ['ext_rot_hold'], adductors: ['copenhagen'], glutes: ['glute_bridge_hold'] };
+const TENDON_IDS = new Set(Object.values(TENDON).flat());
+// the moves added for tendon work (0.7.11): hidden from lists while TENDON_ON is off (config.js); the older ones above (Spanish squat, wall sit …) always show
+const TENDON_NEW = new Set(['leg_ext_hold', 'calf_hold', 'heel_drop', 'ham_bridge_hold', 'wrist_hold', 'curl_hold', 'ext_rot_hold']);
 
 const REST_BY_PATTERN = { press_h:150, press_v:150, row:120, pulldown:120, squat:180, hinge:180, lunge:120, dip:120, pushup:90, fly:90, pullover:90, curl:90, ext:90, legcurl:90, legext:90, hip:90, raise:60, shrug:60, calf:60, core_flex:60, core_stab:60, carry:90, hang:60 };
 
@@ -687,6 +704,13 @@ const ALSO_RAW = {
   sissy_squat:'sissy squats | sissy squat machine',
   spanish_squat:'spanish squats | band squat | knee extension squat',
   wall_sit:'wall sits | wall squat',
+  leg_ext_hold:'isometric leg extension | leg extension iso hold | patellar tendon hold | ισομετρικές εκτάσεις',
+  calf_hold:'isometric calf raise | calf iso hold | achilles hold | ισομετρικές γάμπες',
+  heel_drop:'eccentric heel drop | alfredson heel drop | slow calf lowering | eccentric calf raise',
+  ham_bridge_hold:'isometric hamstring bridge | hamstring iso bridge | single leg bridge hold',
+  wrist_hold:'isometric wrist curl | wrist flexor hold | forearm iso hold',
+  curl_hold:'isometric curl | biceps iso hold | 90 degree curl hold',
+  ext_rot_hold:'isometric external rotation | rotator cuff hold | band er hold | external rotation iso',
   bulgarian:'bss | bulgarian split squats | rear-foot elevated split squat | rfess | split squat | split squats | βουλγαρικά',
   lunges:'walking lunge | lunge | db lunge | forward lunge | προβολές | προβολή | βηματισμοί',
   reverse_lunge:'backward lunge | reverse lunges | back lunge | οπισθοβολές',
@@ -1135,51 +1159,65 @@ const ATTACH_KEYS = ['none', 'rope', 'vbar', 'straight', 'ez', 'lat', 'single', 
 //   fits      attachments that suit this exercise, from the most used to the least used (the attachment dial shows them in this order; the coach
 //             may suggest only these); any other tile = the exercise's own split, no shift
 //   shifts    { key: 'muscle:% ...' } the hidden split for that attachment (same heads, sums to 100; small, good-enough estimates, owner reviewed: no)
-//   evidence  'S' = based on EMG / training studies · 'M' = based on grip angle / width mechanics · 'N' = no shift our muscle heads can show
+//   evidence  'S' = based on EMG / training studies · 'M' = based on grip angle / width mechanics · 'E' = estimates only (see ATT_EST) ·
+//             'N' = no shift our muscle heads can show
 const ATT_EX = {
  // chest: handles, a plain cable end or a wrist cuff do not change who does the work
- cable_fly:['single','single none ankle',{},'N'], low_cable_fly:['single','single none ankle',{},'N'], high_cable_fly:['single','single none ankle',{},'N'],
- cable_crossover:['single','single none ankle',{},'N'], single_arm_cable_fly:['single','single none ankle',{},'N'], decline_cable_fly:['single','single none ankle',{},'N'],
- cable_press:['single','single none',{},'N'],
+ cable_fly:['single','single none ankle',{ none:'chest_mid:78 delt_front:18 forearms:4', ankle:'chest_mid:83 delt_front:17' },'E'], low_cable_fly:['single','single none ankle',{ none:'chest_upper:78 delt_front:18 forearms:4', ankle:'chest_upper:83 delt_front:17' },'E'], high_cable_fly:['single','single none ankle',{ none:'chest_lower:83 delt_front:13 forearms:4', ankle:'chest_lower:88 delt_front:12' },'E'],
+ cable_crossover:['single','single none ankle',{ none:'chest_mid:73 chest_lower:15 delt_front:8 forearms:4', ankle:'chest_mid:78 chest_lower:15 delt_front:7' },'E'], single_arm_cable_fly:['single','single none ankle',{ none:'chest_mid:78 delt_front:18 forearms:4', ankle:'chest_mid:83 delt_front:17' },'E'], decline_cable_fly:['single','single none ankle',{ none:'chest_lower:78 delt_front:18 forearms:4', ankle:'chest_lower:83 delt_front:17' },'E'],
+ cable_press:['single','single none',{ none:'chest_mid:53 delt_front:24 triceps:19 forearms:4' },'E'],
  // shoulders
- cable_lateral:['single','single none ankle',{},'N'], btb_cable_lateral:['single','single none ankle',{},'N'], single_arm_cable_lateral:['single','single none ankle',{},'N'],
- cable_y_raise:['single','single none ankle',{},'N'], cable_rear_fly:['none','none single ankle',{},'N'],
- cable_front_raise:['straight','straight rope single ez',{},'N'],
- cable_upright:['straight','straight rope ez vbar wide close',{ rope:'delt_side:55 traps:40 biceps:5', wide:'delt_side:55 traps:40 biceps:5',
-   vbar:'delt_side:45 traps:40 biceps:15', close:'delt_side:45 traps:40 biceps:15' },'S'],
- face_pull:['rope','rope straight single',{ straight:'delt_rear:50 upper_back:35 traps:15' },'M'],
- rope_face_pull_high:['rope','rope straight single',{ straight:'delt_rear:55 upper_back:30 traps:15' },'M'],
+ cable_lateral:['single','single none ankle',{ none:'delt_side:87 traps:9 forearms:4', ankle:'delt_side:93 traps:7' },'E'], btb_cable_lateral:['single','single none ankle',{ none:'delt_side:92 traps:4 forearms:4', ankle:'delt_side:97 traps:3' },'E'], single_arm_cable_lateral:['single','single none ankle',{ none:'delt_side:87 traps:9 forearms:4', ankle:'delt_side:93 traps:7' },'E'],
+ cable_y_raise:['single','single none ankle',{ none:'delt_rear:39 traps:34 delt_side:23 forearms:4', ankle:'delt_rear:42 traps:32 delt_side:26' },'E'], cable_rear_fly:['none','none single ankle',{ single:'delt_rear:72 upper_back:28', ankle:'delt_rear:79 upper_back:21' },'E'],
+ cable_front_raise:['straight','straight rope single ez',{ rope:'delt_front:83 chest_upper:12 forearms:5', single:'delt_front:87 chest_upper:13', ez:'delt_front:86 chest_upper:14' },'E'],
+ cable_upright:['straight','straight rope ez vbar wide close',{ rope:'delt_side:55 traps:40 biceps:5', wide:'delt_side:55 traps:40 biceps:5', vbar:'delt_side:45 traps:40 biceps:15', close:'delt_side:45 traps:40 biceps:15', ez:'delt_side:48 traps:41 biceps:11' },'S'],
+ face_pull:['rope','rope straight single',{ straight:'delt_rear:50 upper_back:35 traps:15', single:'delt_rear:58 upper_back:28 traps:14' },'M'],
+ rope_face_pull_high:['rope','rope straight single',{ straight:'delt_rear:55 upper_back:30 traps:15', single:'delt_rear:63 upper_back:23 traps:14' },'M'],
  // back: rows shift with grip width (wide = upper back / traps, close = lats); pulldowns barely shift with width
- seated_row:['close','close vbar wide straight rope lat angm angs angc neut ez',{ wide:'lats:30 upper_back:40 biceps:12 delt_rear:13 traps:5', lat:'lats:33 upper_back:38 biceps:13 delt_rear:12 traps:4',
-   straight:'lats:36 upper_back:37 biceps:14 delt_rear:13', ez:'lats:40 upper_back:33 biceps:17 delt_rear:10', rope:'lats:37 upper_back:36 biceps:15 delt_rear:12' },'S'],
- single_arm_cable_row:['single','single none rope',{},'N'],
- lat_pulldown:['lat','lat close vbar wide straight angl angm single rope ez',{ wide:'lats:60 upper_back:18 biceps:17 delt_rear:5', straight:'lats:60 biceps:21 upper_back:14 delt_rear:5',
-   vbar:'lats:58 biceps:22 upper_back:15 delt_rear:5', close:'lats:58 biceps:22 upper_back:15 delt_rear:5', ez:'lats:57 biceps:24 upper_back:14 delt_rear:5',
-   rope:'lats:58 biceps:21 upper_back:16 delt_rear:5', single:'lats:65 biceps:20 upper_back:12 delt_rear:3' },'S'],
- wide_pulldown:['lat','lat wide straight angl angm',{ straight:'lats:63 upper_back:18 biceps:19' },'S'],
- close_pulldown:['vbar','vbar close neut angc lat straight rope ez angs',{ lat:'lats:62 biceps:20 upper_back:18', straight:'lats:61 biceps:22 upper_back:17', ez:'lats:58 biceps:27 upper_back:15' },'S'],
- neutral_pulldown:['vbar','vbar close neut angc rope',{},'N'],
- reverse_grip_pulldown:['straight','straight ez lat',{ ez:'lats:56 biceps:34 upper_back:10' },'S'],
- single_pulldown:['single','single none rope',{},'N'],
- straight_arm:['straight','straight rope lat ez',{},'N'], lat_prayer:['rope','rope straight',{},'N'],
- cable_shrug:['straight','straight single rope vbar',{},'N'],
+ seated_row:['close','close vbar wide straight rope lat angm angs angc neut ez',{ wide:'lats:30 upper_back:40 biceps:12 delt_rear:13 traps:5', lat:'lats:33 upper_back:38 biceps:13 delt_rear:12 traps:4', straight:'lats:36 upper_back:37 biceps:14 delt_rear:13', ez:'lats:40 upper_back:33 biceps:17 delt_rear:10', rope:'lats:37 upper_back:36 biceps:15 delt_rear:12', vbar:'lats:41 upper_back:34 biceps:15 delt_rear:10', angm:'lats:38 upper_back:37 biceps:14 delt_rear:11', angs:'lats:41 upper_back:34 biceps:16 delt_rear:9', angc:'lats:41 upper_back:33 biceps:16 delt_rear:10', neut:'lats:39 upper_back:36 biceps:15 delt_rear:10' },'S'],
+ single_arm_cable_row:['single','single none rope',{ none:'lats:44 upper_back:29 biceps:14 delt_rear:9 forearms:4', rope:'lats:43 upper_back:31 biceps:14 delt_rear:8 forearms:4' },'E'],
+ lat_pulldown:['lat','lat close vbar wide straight angl angm single rope ez',{ wide:'lats:60 upper_back:18 biceps:17 delt_rear:5', straight:'lats:60 biceps:21 upper_back:14 delt_rear:5', vbar:'lats:58 biceps:22 upper_back:15 delt_rear:5', close:'lats:58 biceps:22 upper_back:15 delt_rear:5', ez:'lats:57 biceps:24 upper_back:14 delt_rear:5', rope:'lats:58 biceps:21 upper_back:16 delt_rear:5', single:'lats:65 biceps:20 upper_back:12 delt_rear:3', angl:'lats:61 biceps:18 upper_back:16 delt_rear:5', angm:'lats:60 biceps:21 upper_back:14 delt_rear:5' },'S'],
+ wide_pulldown:['lat','lat wide straight angl angm',{ straight:'lats:63 upper_back:18 biceps:19', wide:'lats:63 upper_back:22 biceps:15', angl:'lats:66 upper_back:19 biceps:15', angm:'lats:65 upper_back:18 biceps:17' },'S'],
+ close_pulldown:['vbar','vbar close neut angc lat straight rope ez angs',{ lat:'lats:62 biceps:20 upper_back:18', straight:'lats:61 biceps:22 upper_back:17', ez:'lats:58 biceps:27 upper_back:15', close:'lats:61 biceps:24 upper_back:15', neut:'lats:61 biceps:23 upper_back:16', angc:'lats:62 biceps:24 upper_back:14', rope:'lats:58 biceps:24 upper_back:15 forearms:3', angs:'lats:60 biceps:24 upper_back:16' },'S'],
+ neutral_pulldown:['vbar','vbar close neut angc rope',{ close:'lats:61 biceps:20 upper_back:19', neut:'lats:60 biceps:19 upper_back:21', angc:'lats:61 biceps:19 upper_back:20', rope:'lats:58 biceps:20 upper_back:19 forearms:3' },'E'],
+ reverse_grip_pulldown:['straight','straight ez lat',{ ez:'lats:56 biceps:34 upper_back:10', lat:'lats:58 biceps:31 upper_back:11' },'S'],
+ single_pulldown:['single','single none rope',{ none:'lats:68 biceps:19 upper_back:9 forearms:4', rope:'lats:68 biceps:20 upper_back:9 forearms:3' },'E'],
+ straight_arm:['straight','straight rope lat ez',{ rope:'lats:88 abs:7 triceps:5', lat:'lats:91 abs:9', ez:'lats:89 abs:9 triceps:2' },'E'], lat_prayer:['rope','rope straight',{ straight:'lats:91 abs:9' },'E'],
+ cable_shrug:['straight','straight single rope vbar',{ single:'traps:96 forearms:4', rope:'traps:95 forearms:5', vbar:'traps:97 forearms:3' },'E'],
  // arms: hand angle moves curl work between biceps and forearm flexors; triceps heads are one muscle in the app, so no shift there
- cable_curl:['straight','straight ez rope single',{ ez:'biceps:83 forearms:17', rope:'biceps:65 forearms:35' },'S'],
- bayesian_curl:['single','single ankle rope',{ rope:'biceps:70 forearms:30' },'S'],
- high_cable_curl:['single','single ankle rope',{ rope:'biceps:70 forearms:30' },'S'],
+ cable_curl:['straight','straight ez rope single',{ ez:'biceps:83 forearms:17', rope:'biceps:65 forearms:35', single:'biceps:87 forearms:13' },'S'],
+ bayesian_curl:['single','single ankle rope',{ rope:'biceps:70 forearms:30', ankle:'biceps:94 forearms:6' },'S'],
+ high_cable_curl:['single','single ankle rope',{ rope:'biceps:70 forearms:30', ankle:'biceps:94 forearms:6' },'S'],
  lying_cable_curl:['straight','straight ez rope',{ ez:'biceps:88 forearms:12', rope:'biceps:68 forearms:32' },'S'],
- rope_hammer:['rope','rope single vbar straight ez',{ straight:'biceps:70 forearms:30', ez:'biceps:68 forearms:32' },'S'],
+ rope_hammer:['rope','rope single vbar straight ez',{ straight:'biceps:70 forearms:30', ez:'biceps:68 forearms:32', single:'biceps:58 forearms:42', vbar:'biceps:56 forearms:44' },'S'],
  reverse_cable_curl:['straight','straight ez',{ ez:'forearms:57 biceps:43' },'M'],
  cable_wrist_curl:['straight','straight single ez',{},'N'],
- pushdown:['straight','straight vbar rope ez single',{},'N'], rope_pushdown:['rope','rope straight vbar ez',{},'N'],
- overhead_cable:['rope','rope straight ez single',{},'N'], cross_body_ext:['single','single none ankle',{},'N'],
- single_arm_pushdown:['single','single none rope',{},'N'], reverse_pushdown:['straight','straight ez single',{},'N'],
+ pushdown:['straight','straight vbar rope ez single',{ vbar:'triceps:98 forearms:2', rope:'triceps:96 forearms:4', ez:'triceps:98 forearms:2', single:'triceps:96 forearms:4' },'E'], rope_pushdown:['rope','rope straight vbar ez',{ straight:'triceps:97 forearms:3', vbar:'triceps:98 forearms:2', ez:'triceps:98 forearms:2' },'E'],
+ overhead_cable:['rope','rope straight ez single',{ straight:'triceps:97 forearms:3', ez:'triceps:98 forearms:2', single:'triceps:96 forearms:4' },'E'], cross_body_ext:['single','single none ankle',{ none:'triceps:96 forearms:4' },'E'],
+ single_arm_pushdown:['single','single none rope',{ none:'triceps:96 forearms:4', rope:'triceps:96 forearms:4' },'E'], reverse_pushdown:['straight','straight ez single',{ ez:'triceps:92 forearms:8', single:'triceps:91 forearms:9' },'E'],
  // core
- cable_crunch:['rope','rope straight vbar',{},'N'], kneeling_cable_crunch:['rope','rope straight vbar',{},'N'], oblique_cable_crunch:['single','single rope',{},'N'],
- woodchop:['single','single rope',{},'N'], pallof:['single','single vbar rope',{},'N'], pallof_hold:['single','single vbar rope',{},'N'],
+ cable_crunch:['rope','rope straight vbar',{ straight:'abs:92 obliques:8', vbar:'abs:91 obliques:9' },'E'], kneeling_cable_crunch:['rope','rope straight vbar',{ straight:'abs:92 obliques:8', vbar:'abs:91 obliques:9' },'E'], oblique_cable_crunch:['single','single rope',{ rope:'obliques:72 abs:28' },'E'],
+ woodchop:['single','single rope',{ rope:'obliques:73 abs:27' },'E'], pallof:['single','single vbar rope',{ vbar:'obliques:68 abs:32', rope:'obliques:69 abs:31' },'E'], pallof_hold:['single','single vbar rope',{ vbar:'obliques:68 abs:32', rope:'obliques:69 abs:31' },'E'],
  // legs
- cable_pullthrough:['rope','rope vbar straight',{},'N'], cable_kickback:['ankle','ankle single',{},'N'],
+ cable_pullthrough:['rope','rope vbar straight',{ vbar:'glutes:56 hamstrings:44', straight:'glutes:54 hamstrings:46' },'E'], cable_kickback:['ankle','ankle single',{ single:'glutes:88 hamstrings:12' },'E'],
  cable_abduction:['ankle','ankle single',{},'N'], cable_adduction:['ankle','ankle single',{},'N'] };
+// ATT_EST: the shifts that are the app's own small estimates, not from studies or clear mechanics (owner, Dec 2026: every tile shows its muscles with
+// up / down arrows on the attachment dial). Mostly grip (a bare cable end or a rope = a bit more forearm; a wrist cuff = none) and hand width / angle.
+// Owner reviewed: no. Only exercises with one muscle in the app and no grip change stay without a shift (wrist curl, hip abduction / adduction, cuff on a cross-body extension).
+const ATT_EST = new Set(`cable_fly.none cable_fly.ankle low_cable_fly.none low_cable_fly.ankle high_cable_fly.none high_cable_fly.ankle cable_crossover.none
+cable_crossover.ankle single_arm_cable_fly.none single_arm_cable_fly.ankle decline_cable_fly.none decline_cable_fly.ankle cable_press.none
+cable_lateral.none cable_lateral.ankle btb_cable_lateral.none btb_cable_lateral.ankle single_arm_cable_lateral.none single_arm_cable_lateral.ankle
+cable_y_raise.none cable_y_raise.ankle cable_rear_fly.single cable_rear_fly.ankle cable_front_raise.rope cable_front_raise.single cable_front_raise.ez
+cable_upright.ez face_pull.single rope_face_pull_high.single seated_row.vbar seated_row.angm seated_row.angs seated_row.angc seated_row.neut
+single_arm_cable_row.none single_arm_cable_row.rope lat_pulldown.angl lat_pulldown.angm wide_pulldown.wide wide_pulldown.angl wide_pulldown.angm
+close_pulldown.close close_pulldown.neut close_pulldown.angc close_pulldown.rope close_pulldown.angs neutral_pulldown.close neutral_pulldown.neut
+neutral_pulldown.angc neutral_pulldown.rope reverse_grip_pulldown.lat single_pulldown.none single_pulldown.rope straight_arm.rope straight_arm.lat
+straight_arm.ez lat_prayer.straight cable_shrug.single cable_shrug.rope cable_shrug.vbar cable_curl.single bayesian_curl.ankle high_cable_curl.ankle
+rope_hammer.single rope_hammer.vbar pushdown.vbar pushdown.rope pushdown.ez pushdown.single rope_pushdown.straight rope_pushdown.vbar rope_pushdown.ez
+overhead_cable.straight overhead_cable.ez overhead_cable.single cross_body_ext.none single_arm_pushdown.none single_arm_pushdown.rope
+reverse_pushdown.ez reverse_pushdown.single cable_crunch.straight cable_crunch.vbar kneeling_cable_crunch.straight kneeling_cable_crunch.vbar
+oblique_cable_crunch.rope woodchop.rope pallof.vbar pallof.rope pallof_hold.vbar pallof_hold.rope cable_pullthrough.vbar cable_pullthrough.straight
+cable_kickback.single`.split(/\s+/));
 // exercises that show both the Attachment and the Machine Position icon (owner H22)
 const ATT_BOTH = ['lat_pulldown', 'seated_row'];
 // Machine Position (handoff part 04, owner G2 / H11): the position names (strings mp_<key>) and which ones a kind of machine suggests first (by movement pattern)

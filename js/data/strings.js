@@ -1906,3 +1906,19 @@ Object.assign(S, { recI_hard_effort: ['Your last workout felt very hard. If you 
 Object.assign(S, { skipExPill: ['Skip Exercise', 'Παράλειψη άσκησης'], gciNSkip: ['You skipped {n} the last {k} times. Want to swap it for {to} today?', 'Παρέλειψες το {n} τις τελευταίες {k} φορές. Θες να το αλλάξεις σήμερα με {to};'] });
 // 0.7.11 #10: the chain between a Left and a Right row
 Object.assign(S, { lrLinkedL: ['Left and right linked: typing fills both. Tap to unlink.', 'Αριστερό και δεξί μαζί: ό,τι γράφεις μπαίνει και στα δύο. Πάτησε για αποσύνδεση.'], lrUnlinkedL: ['Left and right separate: each hand has its own kg and reps. Tap to link.', 'Αριστερό και δεξί χωριστά: κάθε χέρι έχει δικά του κιλά και επαναλήψεις. Πάτησε για σύνδεση.'] });
+// 0.7.11 #12 #16 #17: Strength by Muscle counts how well you know an exercise and how tired you were; best set + total volume in its window
+Object.assign(S, {
+  sbmHow: ['Your % change on the exercises where this is the main muscle, compared with yourself, from the start of the period you picked (1M, 3M, 6M, 1Y or All). It resets to 0 at the start of each period. An exercise you are new to counts a little at first and fully from about the 6th time (early jumps are mostly learning the move). A set done late in a workout, when you were tired, counts a little more. Green is up, red is down, gray is no change yet.',
+    'Η % αλλαγή σου στις ασκήσεις όπου αυτός είναι ο κύριος μυς, σε σύγκριση με τον εαυτό σου, από την αρχή της περιόδου που διάλεξες (1Μ, 3Μ, 6Μ, 1Ε ή Όλα). Μηδενίζεται στην αρχή κάθε περιόδου. Μια άσκηση που είναι καινούργια για σένα μετράει λίγο στην αρχή και πλήρως από την 6η περίπου φορά (τα πρώτα άλματα είναι κυρίως εκμάθηση της κίνησης). Ένα σετ στο τέλος της προπόνησης, όταν ήσουν κουρασμένος, μετράει λίγο περισσότερο. Πράσινο σημαίνει πάνω, κόκκινο κάτω, γκρι καμία αλλαγή ακόμα.'],
+  sbmBest: ['Best Set', 'Καλύτερο Σετ'], sbmVol: ['Total Volume', 'Συνολικός Όγκος'],
+  sbmVolVs: ['{p} vs last period', '{p} από πριν'], sbmVolNew: ['Nothing to compare yet', 'Τίποτα για σύγκριση ακόμα'],
+  sbmExLine: ['Best {s} · {v}', 'Καλύτερο {s} · {v}'], sbmSetWR: ['{w} kg × {r}', '{w} kg × {r}'], sbmVolKg: ['{v} kg', '{v} kg'],
+});
+// 0.7.11 #18: tendon work (held and slow-lowering moves), the tag on its card and the Gym Coach's suggestion
+Object.assign(S, { tendonTag: ['Tendon Work', 'Τένοντες'],
+  gciNTendon: ['Your {g} training has grown a lot these months, with no tendon work for it. Add {to} today? 3 holds of 30 to 45 seconds are enough.', 'Η προπόνηση για {g} έχει αυξηθεί πολύ αυτούς τους μήνες, χωρίς δουλειά για τους τένοντες. Να προσθέσω σήμερα {to}; Αρκούν 3 κρατήματα των 30 με 45 δευτερολέπτων.'],
+  gciNTendonE: ['Your {g} training has grown a lot these months, with no tendon work for it. Add {to} today? 3 sets of slow lowering (3 to 4 seconds down) are enough.', 'Η προπόνηση για {g} έχει αυξηθεί πολύ αυτούς τους μήνες, χωρίς δουλειά για τους τένοντες. Να προσθέσω σήμερα {to}; Αρκούν 3 σετ με αργό κατέβασμα (3 με 4 δευτερόλεπτα).'] });
+// Log Food pop-up (Dec 2026): Title Case group titles, the Adding totals and the plain buttons of the new window
+Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually At This Time', 'Συνήθως Αυτή Την Ώρα'], lwUsualsT: ['Your Usuals', 'Τα Συνηθισμένα Σου'],
+  lwOnlineBtn: ['Search Online', 'Αναζήτηση Online'], lwNothing: ['Nothing Matches', 'Δεν Βρέθηκε Τίποτα'], lwSearchPh: ['Search Foods', 'Αναζήτηση Τροφίμων'],
+  lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'], lwEstTag: ['ESTIMATE', 'ΕΚΤΙΜΗΣΗ'] });
