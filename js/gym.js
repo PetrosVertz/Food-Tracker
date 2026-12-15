@@ -148,12 +148,17 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
   // the run of sessions since the last long gap (newest first)
   let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
-  const best = {};
-  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets);
+  const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
+  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets), mine = bySes[ses.id] = bySes[ses.id] || {};
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
-      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      if(!mine[k]) mine[k] = o;
+      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       out[k] = o; best[k] = memScore(s); }); }));
+  // 0.7.11 #15: a drop chain is remembered whole, from the same workout as the set it hangs from (picking each stage's best on its own
+  // mixed workouts, so the chain broke after its first stage). Stages of a set with no memory of its own are left as they were.
+  Object.keys(out).forEach(k => { const mm = /^M(\d+)([LR]?)$/.exec(k); if(!mm) return; const src = bySes[out[k].sid] || {}, re = new RegExp(`^M${mm[1]}\\.\\d+${mm[2]}$`);
+    Object.keys(out).forEach(q => { if(re.test(q)) delete out[q]; }); Object.keys(src).forEach(q => { if(re.test(q)) out[q] = src[q]; }); });
   return out; }
 // the reps hint from a suggestion: a range ('12-20') is never shown as its top (owner 8 Dec 2026: cable laterals always said 20) — after a weight
 // increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
@@ -477,6 +482,15 @@ function tickWillFinish(x, s, row){ const wi = row.querySelector('[data-w]'), ri
   if(s.done || card || isHold(x.exId) || atOn(x)) return false; if(x.cv && x.cv.ask && !x.uni && !s.side && s.type !== 'W') return false;
   return (s.r !== '' || num(ri)) && (s.w !== '' || num(wi) || gymBwDash(x.exId)); }
 
+// 0.7.11 #14 (Petros): ticking a drop stage ticks every open row above it in the same chain, up to and including the set the chain hangs from.
+// A row is ticked with what it shows (typed value, else its grey draft); a row with nothing to show stays open. Only rows of the same hand.
+// Records are not checked row by row here: the stage being ticked checks the volume record over all ticked rows right after.
+function dropTickAbove(x, si, row){ const s = x.sets[si], card = row && row.closest('.exc'), at = Date.now();
+  for(let k = si - 1; k >= 0; k--){ const z = x.sets[k]; if((z.side || '') !== (s.side || '')){ if(z.drop) continue; break; }
+    if(!z.done && !z.skip){ const el = card && card.querySelector(`.setrow[data-s="${k}"]`), ph = q => { const i = el && el.querySelector(`[data-${q}]`); return i && i.placeholder && !i.dataset.zero && !isNaN(+i.placeholder) ? i.placeholder : ''; };
+      if(z.w === '') z.w = ph('w'); if(z.r === '') z.r = ph('r');
+      if(z.r !== '' && (z.w !== '' || gymBwDash(x.exId))){ if(z.w === '') z.w = '0'; setAdopt(x, k); z.done = true; z.at = at; z.rested = 1; delete z.tw; delete z.tr; } }
+    if(!z.drop) break; } }
 function tickSet(x, s, row, xi, si, fromHold){
   Lat.ensurePairs(x);
   if(s.done){ const mi = jointOn(x) ? Lat.mate(x, si) : -1, mt = mi >= 0 && x.sets[mi].done ? x.sets[mi] : null; if(mt){ mt.done = false; mt.pr = null; delete mt.at; }   // the tall tick reopens both sides (the recorded values stay as they were)
@@ -489,6 +503,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst')); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
   if(isHold(x.exId) && s.type !== 'W' && !fromHold){ if(HOLDRUN && HOLDRUN.xi === xi && HOLDRUN.si === si) return holdStop(); if(HOLDRUN) HOLDRUN = null; return holdStart(x, xi, si); }   // a hold: the tick starts the countdown; the set is saved when it ends
   setAdopt(x, si);   // Refinements #9: the draft RIR / negatives / half reps on screen are kept with the set
+  if(s.drop) dropTickAbove(x, si, row);   // 0.7.11 #14: ticking a drop stage ticks the open stages above it in its chain (and the set it hangs from)
   s.done = true; s.at = Date.now(); delete s.tw; delete s.tr; Phone.unlockAudio(); if(!x.t0) x.t0 = Date.now();
   coachCheer(x.sets.every(z => z.done) ? 'last' : 'set');
   if(card){   // cardio records: longest time, farthest distance (only against earlier workouts)
@@ -1323,9 +1338,7 @@ let SX = null;
 { const bk = document.getElementById('sxBk'); if(bk) bk.innerHTML = svgIcon('back', 22, 2.2); }
 function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; const dv = sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k); SX = { x, s, k, v: +s[k] > 0 ? +s[k] : dv > 0 ? dv : null };   // a draft starts the wheel on its value
   $('sxT').textContent = t(k === 'hr' ? 'halfReps' : 'negReps');
-  const w = $('sxWheel'), cur = SX.v || 0; w._set = false;
-  w.innerHTML = Array.from({ length: 31 }, (_, i) => `<div data-wn="${i}" class="${i === cur ? 'on' : ''}">${i}</div>`).join('');
-  open('ovSx'); w.style.scrollBehavior = 'auto'; requestAnimationFrame(() => { w.scrollTop = cur * 30; w._set = true; }); }
+  open('ovSx'); drumPicker($('sxWheel'), { min: 0, max: 30, value: SX.v || 0, label: $('sxT').textContent, onChange: n => { if(SX) SX.v = n; } }); }   // 0.7.11 #9: the iPhone-style drum (ui.js)
 function sxSave(){ if(!SX) return; const { s, k, v } = SX; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } SX = null; saveG('act'); renderSession(); }
 
 // the one Exercise Settings sheet (same for every exercise)
@@ -1474,7 +1487,7 @@ function cardHtml(x, i){
   const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
   const warnT = atOn(x) ? ' gold' : inj ? ' warnt inj ' + inj.level : sore ? ' warnt' : '';
   const wheelB = PV ? '' : `<button type="button" class="exwbtn" data-wheel aria-label="${esc(t('whBtnL'))}" aria-haspopup="menu">${svgIcon('wheel', 26, 1.1)}</button>`;
-  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
+  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}${x.ended && !PV ? `<button type="button" class="reopenpill" data-reopen>${svgIcon('again', 14, 2.2)}${t('reopenEx')}</button>` : ''}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
       ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small></div></div>`;
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
@@ -1506,7 +1519,7 @@ function cardHtml(x, i){
     ${attSugHtml(x)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
-    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span><button class="linkbtn" data-reopen>${t('reopenEx')}</button></div>`
+    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span></div>`
       : `<div class="exfoot">${card ? '' : `<button class="newset" data-addset>${t('newSetPill')}</button>`}<button class="endex2" data-endex>${t('endExPill')}</button></div>`}</div>`;
 }
 
@@ -2196,29 +2209,55 @@ function acceptBulbPlan(){
 const keepAwake = on => Phone.keepScreenOn(on);
 
 // ---------- after an empty workout: save it as a workout for later? ----------
-let SV = null;
+let SV = null, SVX = { off: new Set(), tp: null };   // SVX: screen state of the Save window only (0.7.11 #7), never saved
 // "What Changed": swapped exercises (old name, swap icon, new name), removed (struck through, minus) and added (plus); the saved workout itself is never edited
-function svChangesHtml(tp, ses){
+// Save As New Workout, as the approved mockup (owner, 10 Dec 2026: "just like the mockups"): two modes of one window.
+// Empty workout → small window: Name, No Thanks / Save. A saved workout that was changed → medium window: Name ("Push A 2"), What Changed
+// (swapped: yellow arrows, removed: red minus, added: green plus; the old name left, the icon in the middle, long names slide), No Thanks / Save As New.
+// Both save a NEW saved workout; the old one is never edited.
+// 0.7.11 #7 (Petros): tap a change to leave it out of the new workout (the row greys out; tap again to keep it). SVX.off = the keys left out.
+function svChanges(tp, ses){
   const oldIds = tp.exercises.map(e => e.exId), newIds = ses.exercises.map(x => x.exId);
-  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), rows = [];
-  const n = Math.min(gone.length, added.length);
-  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${esc(exName(gone[i]))}</span><i class="sachic" style="color:#4dd0e1">${svgIcon('swap', 16, 2.2)}</i><span class="sachr">${esc(exName(added[i]))}</span></div>`);
-  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl"><s>${esc(exName(id))}</s></span><i class="sachic" style="color:#ff6b6b">${svgIcon('minus', 16, 2.6)}</i></div>`));
-  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${esc(exName(id))}</span><i class="sachic" style="color:#59d38c">${svgIcon('plus', 16, 2.6)}</i></div>`));
+  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), n = Math.min(gone.length, added.length), out = [];
+  for(let i = 0; i < n; i++) out.push({ k: 'sw:' + added[i], kind: 'sw', from: gone[i], to: added[i] });
+  gone.slice(n).forEach(id => out.push({ k: 'rm:' + id, kind: 'rm', from: id }));
+  added.slice(n).forEach(id => out.push({ k: 'ad:' + id, kind: 'ad', to: id }));
+  return out; }
+function svChangesHtml(tp, ses){
+  const off = SVX.off, nm = id => mqHtml(esc(exName(id))), rows = svChanges(tp, ses).map(c => { const o = off.has(c.k) ? ' off' : '', a = `type="button" data-svc="${esc(c.k)}" aria-pressed="${!o}"`;
+    if(c.kind === 'sw') return `<button ${a} class="sachrow sw${o}"><span class="sachl">${nm(c.from)}</span><i class="sachic c-s">${svgIcon('swap', 20, 2)}</i><span class="sachr">${nm(c.to)}</span></button>`;
+    if(c.kind === 'rm') return `<button ${a} class="sachrow rm${o}"><span class="sachl">${nm(c.from)}</span><i class="sachic c-r">${svgIcon('minusCircle', 20, 2)}</i><span></span></button>`;
+    return `<button ${a} class="sachrow ad${o}"><span class="sachl">${nm(c.to)}</span><i class="sachic c-a">${svgIcon('plusCircle', 20, 2)}</i><span></span></button>`; });
   if(!rows.length) return '';
-  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div>`; }
+  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div><p class="sachhint">${esc(t('svTapOut'))}</p>`; }
+function svToggle(k){ if(!SV || !SVX.tp) return; if(SVX.off.has(k)) SVX.off.delete(k); else SVX.off.add(k); Phone.haptic();
+  const b = [...document.querySelectorAll('#svChg [data-svc]')].find(e => e.dataset.svc === k); if(b){ const on = SVX.off.has(k); b.classList.toggle('off', on); b.setAttribute('aria-pressed', String(!on)); } }
+// the exercises the new workout gets: this workout's, with every change that was left out put back as the saved workout had it
+function svExercises(ses){ const tp = SVX.tp, off = SVX.off;
+  const row = x => ({ exId: x.exId, sets: x.sets.filter(isMainSet).length || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) });
+  const tplRow = e => { const o = { exId: e.exId, sets: +e.sets || 3, reps: e.reps, rest: e.rest }; if(e.uni != null) o.uni = e.uni; return o; };
+  if(!tp || !off.size) return ses.exercises.map(row);
+  const ch = svChanges(tp, ses), sw = {}, drop = new Set(); ch.forEach(c => { if(!off.has(c.k)) return; if(c.kind === 'sw') sw[c.to] = c.from; if(c.kind === 'ad') drop.add(c.to); });
+  const list = ses.exercises.filter(x => !drop.has(x.exId)).map(x => sw[x.exId] ? tplRow(tp.exercises.find(e => e.exId === sw[x.exId])) : row(x));
+  ch.filter(c => c.kind === 'rm' && off.has(c.k)).forEach(c => { const i = tp.exercises.findIndex(e => e.exId === c.from); list.splice(Math.min(i, list.length), 0, tplRow(tp.exercises[i])); });   // kept: back in its old place
+  return list; }
+// "Push A" → "Push A 2" (or the next free number), so the new copy never has the same name as the old one
+function svNewName(base){ const b = String(base || '').replace(/\s+\d+$/, '').trim() || 'Workout', has = n => tpls.some(x => (x.name || '').trim().toLowerCase() === n.toLowerCase());
+  let i = 2; while(has(`${b} ${i}`)) i++; return `${b} ${i}`; }
 function askSaveTpl(ses){
-  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses;
+  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses; SVX = { off: new Set(), tp: null };
   $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);
-  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
-  $('svName').value = ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
+  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; SVX.tp = ch ? tp : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
+  const sh = $('ovSaveTpl').querySelector('.sheet'); sh.classList.toggle('ps', !ch); sh.classList.toggle('pm', !!ch);   // small when empty, medium with What Changed
+  $('svSave').textContent = t(ch ? 'svSaveNew' : 'saveTplYes');
+  $('svName').value = ch ? svNewName(tp.name) : ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
   open('ovSaveTpl');
 }
 function saveSessionAsTpl(){
   if(!SV) return; const name = $('svName').value.trim() || typeLabel_(inferDayType(SV.exercises));
   const tpl = { id: uid(), name, type: inferDayType(SV.exercises),
-    exercises: SV.exercises.map(x => ({ exId: x.exId, sets: x.sets.filter(isMainSet).length || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) })) };
-  tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
+    exercises: svExercises(SV) };
+  SVX = { off: new Set(), tp: null }; tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
   close('ovSaveTpl'); document.querySelectorAll('[data-smtpl]').forEach(b => b.remove()); renderAll(); toast(t('tplSavedT', { n: name }));
 }
 

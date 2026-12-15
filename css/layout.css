@@ -414,9 +414,6 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #ovSwap .swhead{padding-top:20px!important;min-height:64px;justify-content:center}
 /* Set Value wheel (0-30 half reps / negatives): small window, three numbers visible, a quiet see-through pill on the chosen one, no glow */
 .sheet.sxsheet .pop-bd{display:flex;align-items:center}
-.sheet.sxsheet .sxw{width:100%;margin:0;height:90px;background:none;border-radius:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
-.sheet.sxsheet .wheelw::before{left:0;right:0;top:25px;height:40px;border-radius:999px;background:color-mix(in srgb,var(--t-text) 6%,transparent);box-shadow:inset 0 0 0 1px var(--t-line)}
-.sheet.sxsheet .wheel>div{font-size:18px}.sheet.sxsheet .wheel>div.on{font-size:30px;font-style:normal;color:var(--t-text)}
 /* Attachments: icon beside the title */
 #attTitle{display:flex;align-items:center;justify-content:center;gap:9px}#attTitle svg{flex:none}
 /* Machine Position: title icon, bracket with Edit inside, pin shown as 4th Pin */
@@ -440,7 +437,8 @@ body.twofab #fab2 .fabic{display:inline-flex}
 /* Save As New Workout */
 .sachname{width:100%;margin:2px 0 6px}.sachgrp{padding:4px 12px}.sachrow{display:grid;grid-template-columns:1fr 22px 1fr;align-items:center;gap:8px;padding:10px 0;font-weight:var(--w-med)}
 .sachrow+.sachrow{border-top:1px solid var(--t-line)}.sachrow .sachl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sachrow .sachr{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sachrow.rm,.sachrow.ad{grid-template-columns:1fr 22px}.sachrow .sachic{display:grid;place-items:center}.sachrow.rm s{color:var(--t-muted)}
+.sachrow .sachic{display:grid;place-items:center}.sachrow .sachr{text-align:left}.sachrow.rm .sachl{color:var(--t-muted)}.sachrow.rm .mqi{text-decoration:line-through}.sachrow.ad .sachl{font-weight:650;color:var(--t-text)}.sachrow .sachl,.sachrow .sachr{min-width:0}
+.sachic.c-s{color:var(--t-warm)}.sachic.c-r{color:var(--t-danger)}.sachic.c-a{color:var(--t-done)}
 .sheet.pop h3.pop-dl{font-size:11px}
 /* Finished Workout: flag in the title; Effort slider (6 stages, green to red, white thumb) */
 #smBody .smttl{gap:9px}#smBody .smttl svg{flex:none}
@@ -535,3 +533,18 @@ body.twofab #fab2 .fabic{display:inline-flex}
 /* Effort connected: the Gym Coach's line under the slider (rating vs results), and the slider in the Edit Workout window */
 .smef .efnote{margin:8px 4px 0;font-size:13px;line-height:1.45;color:var(--t-muted)}.smef .efnote[hidden]{display:none}
 .heef{margin:10px 0 6px}.heef .efv{margin-left:auto}
+/* 0.7.11 #7: a change is a button: tap to leave it out of the new workout (greyed and struck through), tap again to keep it */
+button.sachrow{width:100%;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:var(--w-med);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s}
+button.sachrow:active{transform:scale(.98)}
+.sachrow.off{opacity:.4} .sachrow.off .mqi,.sachrow.off .sachl,.sachrow.off .sachr{text-decoration:line-through} .sachrow.off .sachic{filter:grayscale(1)}
+.sachhint{margin:6px 4px 0;font-size:var(--fs-label);color:var(--t-muted)}
+/* 0.7.11 #9: the iPhone-style drum picker (ui.js drumPicker): rows turn on a drum around the middle band; transform + opacity only */
+.drumw{position:relative;height:184px;perspective:520px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%)}
+.drumw::before{content:'';position:absolute;left:0;right:0;top:50%;height:40px;margin-top:-20px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 7%,transparent);box-shadow:inset 0 0 0 1px var(--t-line);pointer-events:none}
+.drum{position:absolute;inset:0;overflow:hidden;touch-action:none;outline:0;cursor:grab;transform-style:preserve-3d;-webkit-user-select:none;user-select:none}
+.drum:focus-visible{box-shadow:0 0 0 2px var(--t-accent);border-radius:12px}
+.drumrows{position:absolute;left:0;right:0;top:50%;height:0;transform-style:preserve-3d}
+.drumrow{position:absolute;left:0;right:0;top:-17px;height:34px;line-height:34px;text-align:center;font-size:21px;font-weight:var(--w-med);color:var(--t-muted);font-variant-numeric:tabular-nums;backface-visibility:hidden;will-change:transform,opacity;cursor:pointer}
+.drumrow.on{color:var(--t-text);font-weight:var(--w-bold);font-size:24px}
+.sheet.sxsheet .drumw.sxw{width:100%;margin:6px 0 0}
+.sheet.pop.ps.sxsheet{--ph:340px}   /* 0.7.11 #9: room for the drum (five rows) */
