@@ -7,9 +7,11 @@ const theme = fs.readFileSync(R + 'css/theme.css', 'utf8');
 const tc = s => s.replace(/\b\w/g, c => c.toUpperCase());
 const parse = s => Object.fromEntries(String(s || '').trim().split(/\s+/).filter(Boolean).map(p => { const [k, v] = p.split(':'); return [k, +v]; }));
 // data for the exercises in the mockup, straight from the app's research table (ATT_EX) and exercise list (LIB_RAW)
+// tiles in the order most people use them on that exercise (design guess; the app's list keeps the usual one first)
+const POP = { lat_pulldown: 'lat close vbar wide straight angl angm single rope ez', seated_row: 'close vbar wide straight rope lat angm angs angc neut ez', cable_curl: 'straight ez rope single', rope_pushdown: 'rope straight vbar ez' };
 const EXS = ['lat_pulldown', 'seated_row', 'cable_curl', 'rope_pushdown'].map(id => {
   const row = D.LIB_RAW.find(r => r[0] === id), e = D.ATT_EX[id], base = parse(row[5]);
-  const keys = [e[0], ...e[1].split(' ').filter(k => k !== e[0])];
+  const fit = [e[0], ...e[1].split(' ').filter(k => k !== e[0])], keys = POP[id] ? POP[id].split(' ').filter(k => fit.includes(k)) : fit;
   return { id, name: tc(row[1]), def: e[0], tiles: keys.map(k => ({ k, n: D.S['att_' + k][0], cue: (D.S['attCue_' + k] || [''])[0].replace(/^[^:]+:\s*(.)/, (m, c) => c.toUpperCase()), split: e[2][k] ? parse(e[2][k]) : base })), base };
 });
 const HEADS = Object.fromEntries(Object.entries(D.HEADS).map(([h, v]) => [h, { n: tc(v[0]), c: (D.GROUPS[v[2]] || [])[3] || '#8b949c' }]));
@@ -57,7 +59,7 @@ main{max-width:430px;margin:0 auto;padding:16px 14px 60px}
 <div class="card"><h2 id="exn"></h2><div class="meta">Cable</div>
 <div class="att" id="att"></div>
 <div class="sets"><div class="set">1<div>40 kg</div><div>10</div><em></em></div><div class="set">2<div>40 kg</div><div>10</div><em></em></div></div></div>
-<p class="note">Shows only the first time you do this exercise. Swipe and tap a tile to pick it; the arrows compare it with the usual attachment. Not Now keeps the usual one.</p>
+<p class="note">Shows only the first time you do this exercise. Swipe and tap a tile to pick it; tiles go from most used to least used for this exercise; the arrows compare each one with the most used. Not Now keeps the usual one.</p>
 </main><script>
 const EXS = ${JSON.stringify(EXS)}, HEADS = ${JSON.stringify(HEADS)}, ICON = ${JSON.stringify(ICON)};
 const $ = id => document.getElementById(id);
@@ -77,7 +79,7 @@ function draw(){
   const t = ex.tiles.find(x => x.k === (pick || ex.def));
   $('exn').textContent = ex.name;
   $('att').innerHTML = '<div class="atttl">Attachments</div>'
-    + '<div class="attname">'+t.n+(t.k===ex.def?'<span class="def">Usual</span>':'')+'</div>'
+    + '<div class="attname">'+t.n+'</div>'
     + '<div class="strip" id="strip">'+ex.tiles.map(x => '<button class="tile'+(x.k===pick?' sel':x.k===t.k?' pv':'')+'" data-k="'+x.k+'" aria-label="'+x.n+'">'+(x.k===pick?'<i>'+ck+'</i>':'')+ic(x.k,40)+'</button>').join('')+'</div>'
     + '<div class="mline">'+mline(t)+'</div>'
     + '<div class="attbt">'+(pick ? '<button class="pill on">Done</button>' : '<button class="pill">Not Now</button>')+'</div>';
