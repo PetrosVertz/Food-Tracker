@@ -386,6 +386,8 @@ const HOLD = { dead_hang: 8, active_hang: 6, flexed_arm_hang: 3, towel_hang: 6, 
 const TENDON = { quads: ['leg_ext_hold', 'spanish_squat', 'wall_sit', 'reverse_nordic'], hamstrings: ['ham_bridge_hold', 'nordic'], calves: ['calf_hold', 'heel_drop', 'tibialis'],
   forearms: ['wrist_hold', 'plate_pinch', 'dead_hang'], biceps: ['curl_hold'], shoulders: ['ext_rot_hold'], adductors: ['copenhagen'], glutes: ['glute_bridge_hold'] };
 const TENDON_IDS = new Set(Object.values(TENDON).flat());
+// the moves added for tendon work (0.7.11): hidden from lists while TENDON_ON is off (config.js); the older ones above (Spanish squat, wall sit …) always show
+const TENDON_NEW = new Set(['leg_ext_hold', 'calf_hold', 'heel_drop', 'ham_bridge_hold', 'wrist_hold', 'curl_hold', 'ext_rot_hold']);
 
 const REST_BY_PATTERN = { press_h:150, press_v:150, row:120, pulldown:120, squat:180, hinge:180, lunge:120, dip:120, pushup:90, fly:90, pullover:90, curl:90, ext:90, legcurl:90, legext:90, hip:90, raise:60, shrug:60, calf:60, core_flex:60, core_stab:60, carry:90, hang:60 };
 

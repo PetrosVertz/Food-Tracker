@@ -16,6 +16,7 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   const browser = await pw.chromium.launch(), errs = [];
   const boot = async (o = {}) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); page.on('pageerror', e => errs.push(e.message));
+    if(o.tendon) await page.addInitScript(() => { window.__tendonOn = true; });   // #18 is built but hidden (config.js TENDON_ON); its tests switch it on
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
     await page.evaluate(o => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), ...(o.ui || {}) }));
       localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' }));
@@ -190,14 +191,17 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   await p.close();
   const quadDay = (id, d, n) => one(id, d, [{ exId: 'leg_ext', reps: '10', sets: Array.from({ length: n }, () => S(50, 10)) }]);
   const grow = [...Array.from({ length: 6 }, (_, i) => quadDay('o' + i, 100 + i * 10, 3)), ...Array.from({ length: 10 }, (_, i) => quadDay('n' + i, 4 + i * 7, 5))];
-  p = await boot({ sessions: grow, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
+  p = await boot({ sessions: grow, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }, { exId: 'calf_hold', reps: '30', rest: 60, sets: [S(0, 30)] }]) });
+  const hid = await p.evaluate(() => ({ on: TENDON_ON, inList: EX().some(x => TENDON_NEW.has(x.id)), old: EX().some(x => x.id === 'spanish_squat'), name: exById('calf_hold').en, need: GymIntel.tendonNeed(active), tag: /Tendon Work/.test(document.getElementById('sesBody').innerText) }));
+  ok(!hid.on && !hid.inList && hid.old && hid.name === 'Calf raise hold' && hid.need === null && !hid.tag, '#18 hidden for now (owner): the new tendon moves are in no list, no tag, no coach offer; a saved one still reads by its name');
+  await p.close(); p = await boot({ tendon: true, sessions: grow, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
   const tn = await p.evaluate(() => { const r = GymIntel.tendonNeed(active); gcNudgeCheck(); return { r, nd: GC_NUDGE && { kind: GC_NUDGE.kind, op: GC_NUDGE.op, text: t(GC_NUDGE.text[0], GC_NUDGE.text[1]) } }; });
   ok(tn.r && tn.r.g === 'quads' && tn.r.to === 'leg_ext_hold', '#18 quad training grew (' + (tn.r && tn.r.l0) + ' → ' + (tn.r && tn.r.l1) + ' sets) with no tendon work: the coach picks the Leg Extension Hold');
   ok(tn.nd && tn.nd.kind === 'tendon' && tn.nd.op.type === 'add' && /tendon/i.test(tn.nd.text), '#18 the coach offers it: ' + (tn.nd && tn.nd.text));
   await p.evaluate(() => GymIntel.applyOp(GC_NUDGE.op, active) && renderSession()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const c = [...document.querySelectorAll('#sesBody .exc')].pop(); return active.exercises[1].exId === 'leg_ext_hold' && /Tendon Work/.test(c.innerText) && isHold('leg_ext_hold'); }), '#18 Apply adds it as a timed hold, its card tagged Tendon Work');
   const some = [...grow, one('t1', 3, [{ exId: 'spanish_squat', reps: '30', sets: [S(0, 40), S(0, 40), S(0, 40)] }])];
-  await p.close(); p = await boot({ sessions: some, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
+  await p.close(); p = await boot({ tendon: true, sessions: some, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
   ok(await p.evaluate(() => GymIntel.tendonNeed(active) === null), '#18 with some tendon work done lately: no suggestion');
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

@@ -192,7 +192,7 @@ const GymIntel = (() => {
   // of the last 12 weeks vs the 12 before (main sets only, its own tendon moves not counted). Grown by a quarter or more, at least 3 sets a week,
   // some history before (12+ sets), and next to no tendon sets in the last 12 weeks -> that muscle's first tendon move. At most once in 14 days.
   const TENDON_CHECK = { weeks: 12, minSets: 36, minBefore: 12, grow: 1.25, tendonShare: .03, quietD: 14 };
-  function tendonNeed(act){ if(typeof TENDON === 'undefined' || typeof sbmPrimary !== 'function' || !act || !Array.isArray(act.exercises)) return null;
+  function tendonNeed(act){ if(typeof TENDON_ON === 'undefined' || !TENDON_ON || typeof TENDON === 'undefined' || typeof sbmPrimary !== 'function' || !act || !Array.isArray(act.exercises)) return null;
     const C = TENDON_CHECK, now = Date.now(), wk = 7 * 864e5, quiet = load().said.some(x => /:tendon/.test(x.key) && now - x.at < C.quietD * 864e5); if(quiet) return null;
     const today = new Set(act.exercises.filter(x => !x.ended && !isCardio(x.exId)).flatMap(x => sbmPrimary(x.exId)));
     const ids = new Set(act.exercises.map(x => x.exId)), main = s => s && s.done && !s.skip && s.type !== 'W' && s.side !== 'R' && !s.drop;
