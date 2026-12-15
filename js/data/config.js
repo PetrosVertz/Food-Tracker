@@ -8,6 +8,11 @@ const VERSION = '0.8.2.2.2';
 const LIB_HIDDEN = typeof window !== 'undefined' && window.__libAll ? [] : ['meals', 'fridge', 'groc'];   // __libAll: the tests of the hidden sections only
 const libShown = key => !LIB_HIDDEN.includes(key);
 
+// Tendon work (0.7.11 #18) is built but hidden for now (owner, 2026-12-15: "have it hidden for now … its own update"). Off = the new tendon
+// moves are not in any list, search or coach swap, no Tendon Work tag on cards, no Gym Coach offer. Their rank / Left-Right / alias rows stay,
+// and a saved workout that has one still shows it by name. Set true to bring it all back.
+const TENDON_ON = typeof window !== 'undefined' && window.__tendonOn ? true : false;   // __tendonOn: the tests of the hidden feature only
+
 const DEFAULT_MODEL = 'gemini-flash-latest';
 
 const KEY_URL = 'https://aistudio.google.com/apikey';

@@ -10,8 +10,9 @@ const ML = k => (MUSCLES[k] || MUSCLES.other)[lang === 'el' ? 1 : 0], EL = k => 
 
 const HEAVY = new Set(['bench','incline_bench','squat','front_squat','deadlift','sumo_deadlift','trap_bar_dl','ohp']);
 
-const LIB = LIB_RAW.map(([id, en, el, eq, p, mu]) => { const m_ = parseMu(mu), th = topHead(m_);
+const LIB_ALL = LIB_RAW.map(([id, en, el, eq, p, mu]) => { const m_ = parseMu(mu), th = topHead(m_);
   return { id, en, el, al: ALSO[id] || [], e: EQ[eq], p, mu: m_, h: th, m: HEADS[th] ? HEADS[th][2] : 'other', rest: HEAVY.has(id) ? 180 : REST_BY_PATTERN[p] ?? 90, ...(HOLD[id] ? { hold: HOLD[id] } : {}) }; });
+const LIB = typeof TENDON_ON !== 'undefined' && !TENDON_ON ? LIB_ALL.filter(x => !TENDON_NEW.has(x.id)) : LIB_ALL;   // 0.7.11 #18: tendon moves hidden for now (config.js TENDON_ON)
 
 let exGear = Store.load('exGear', {});   // Machine Position + attachment per exercise (handoff parts 04-06); one owner: gearSave() in js/gym.js
 let exCustom = cxRestore(Store.load('exCustom', [])), tpls = Store.load('tpls', null), gymPlan = Store.load('gymPlan', {}), sessions = Store.load('sessions', []), active = Store.load('active', null), comeback = Store.load('comeback', null);
@@ -22,7 +23,7 @@ const EX = () => { const k = exCustom.length + '|' + ((exCustom[exCustom.length 
 // V3 performance: a direct id → exercise lookup, rebuilt whenever EX() hands out a new list (same answers as EX().find, first match wins)
 let _exIdx = null;
 const exById = id => { const l = EX(); if(!_exIdx || _exIdx.l !== l){ const m = new Map(); l.forEach(x => { if(!m.has(x.id)) m.set(x.id, x); }); _exIdx = { l, m }; }
-  return _exIdx.m.get(id) || normEx({ id, en: id, el: id, m: 'other', e: 'machine', rest: 90 }); };
+  return _exIdx.m.get(id) || (LIB !== LIB_ALL && LIB_ALL.find(x => x.id === id)) || normEx({ id, en: id, el: id, m: 'other', e: 'machine', rest: 90 }); };   // a hidden tendon move in a saved workout still reads by its name
 
 // 0.6.9: exercise names are titles — a capital on every word ("Lateral Raise")
 const exTitle = s => String(s || '').replace(/(^|[\s(\-/])(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());

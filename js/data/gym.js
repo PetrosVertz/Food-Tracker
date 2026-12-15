@@ -269,6 +269,14 @@ const LIB_RAW = [
  ['sissy_squat','Sissy squat','Sissy squat','w','squat','quads:100'],
  ['spanish_squat','Spanish squat','Ισπανικά καθίσματα','e','squat','quads:85 glutes:15'],
  ['wall_sit','Wall sit','Κάθισμα στον τοίχο','w','squat','quads:85 glutes:15'],
+ // 0.7.11 #18 (owner): tendon work — held (isometric) and slow-lowering moves for the tendon under a muscle that trains hard
+ ['leg_ext_hold','Leg extension hold','Ισομετρική έκταση ποδιών','m','legext','quads:100'],
+ ['calf_hold','Calf raise hold','Ισομετρική ανύψωση γαμπών','w','calf','calves:100'],
+ ['heel_drop','Slow heel drop','Αργό κατέβασμα πτέρνας','w','calf','calves:100'],
+ ['ham_bridge_hold','Hamstring bridge hold','Ισομετρική γέφυρα οπίσθιων','w','hip','hamstrings:70 glutes:30'],
+ ['wrist_hold','Wrist curl hold','Ισομετρική κάμψη καρπών','d','curl','forearms:100'],
+ ['curl_hold','Curl hold','Ισομετρική κάμψη δικεφάλων','d','curl','biceps:85 forearms:15'],
+ ['ext_rot_hold','Band external rotation hold','Ισομετρική εξωτερική στροφή ώμου με λάστιχο','e','raise','delt_rear:70 upper_back:30'],
  ['bulgarian','Bulgarian split squat','Βουλγάρικα','d','lunge','quads:50 glutes:40 adductors:10'],
  ['lunges','Walking lunges','Προβολές','d','lunge','quads:50 glutes:40 adductors:10'],
  ['reverse_lunge','Reverse lunge','Ανάστροφες προβολές','d','lunge','glutes:45 quads:45 adductors:10'],
@@ -370,7 +378,16 @@ const CARDIO_GONE = new Set(['ski_erg', 'spin_bike', 'recumbent_bike', 'sled_pul
 // A hang is easier on the muscles than a plank, so each has its own factor. Everything here shows a time box and a countdown with a ding on the card.
 const HOLD = { dead_hang: 8, active_hang: 6, flexed_arm_hang: 3, towel_hang: 6, plank: 10, side_plank: 8, reverse_plank: 8, bear_hold: 8, hollow_hold: 6, lsit: 4, tuck_lsit: 5,
   wall_sit: 8, glute_bridge_hold: 8, copenhagen: 6, pallof_hold: 6, spanish_squat: 6, superman: 5, plate_pinch: 6,
-  farmer: 5, suitcase_carry: 5, kb_carry: 5 };   // carries are timed (15 Dec 2026): seconds walked
+  farmer: 5, suitcase_carry: 5, kb_carry: 5,   // carries are timed (15 Dec 2026): seconds walked
+  leg_ext_hold: 6, calf_hold: 6, ham_bridge_hold: 8, wrist_hold: 5, curl_hold: 5, ext_rot_hold: 5 };   // 0.7.11 #18: tendon holds
+
+// 0.7.11 #18 (owner): tendon work per muscle (Strength by Muscle row / Gym hub group key): held and slow-lowering moves that load the tendon
+// under that muscle. The first id is the Gym Coach's pick when a muscle's training has grown for months with none of these (GymIntel.tendonNeed).
+const TENDON = { quads: ['leg_ext_hold', 'spanish_squat', 'wall_sit', 'reverse_nordic'], hamstrings: ['ham_bridge_hold', 'nordic'], calves: ['calf_hold', 'heel_drop', 'tibialis'],
+  forearms: ['wrist_hold', 'plate_pinch', 'dead_hang'], biceps: ['curl_hold'], shoulders: ['ext_rot_hold'], adductors: ['copenhagen'], glutes: ['glute_bridge_hold'] };
+const TENDON_IDS = new Set(Object.values(TENDON).flat());
+// the moves added for tendon work (0.7.11): hidden from lists while TENDON_ON is off (config.js); the older ones above (Spanish squat, wall sit …) always show
+const TENDON_NEW = new Set(['leg_ext_hold', 'calf_hold', 'heel_drop', 'ham_bridge_hold', 'wrist_hold', 'curl_hold', 'ext_rot_hold']);
 
 const REST_BY_PATTERN = { press_h:150, press_v:150, row:120, pulldown:120, squat:180, hinge:180, lunge:120, dip:120, pushup:90, fly:90, pullover:90, curl:90, ext:90, legcurl:90, legext:90, hip:90, raise:60, shrug:60, calf:60, core_flex:60, core_stab:60, carry:90, hang:60 };
 
@@ -687,6 +704,13 @@ const ALSO_RAW = {
   sissy_squat:'sissy squats | sissy squat machine',
   spanish_squat:'spanish squats | band squat | knee extension squat',
   wall_sit:'wall sits | wall squat',
+  leg_ext_hold:'isometric leg extension | leg extension iso hold | patellar tendon hold | ισομετρικές εκτάσεις',
+  calf_hold:'isometric calf raise | calf iso hold | achilles hold | ισομετρικές γάμπες',
+  heel_drop:'eccentric heel drop | alfredson heel drop | slow calf lowering | eccentric calf raise',
+  ham_bridge_hold:'isometric hamstring bridge | hamstring iso bridge | single leg bridge hold',
+  wrist_hold:'isometric wrist curl | wrist flexor hold | forearm iso hold',
+  curl_hold:'isometric curl | biceps iso hold | 90 degree curl hold',
+  ext_rot_hold:'isometric external rotation | rotator cuff hold | band er hold | external rotation iso',
   bulgarian:'bss | bulgarian split squats | rear-foot elevated split squat | rfess | split squat | split squats | βουλγαρικά',
   lunges:'walking lunge | lunge | db lunge | forward lunge | προβολές | προβολή | βηματισμοί',
   reverse_lunge:'backward lunge | reverse lunges | back lunge | οπισθοβολές',
