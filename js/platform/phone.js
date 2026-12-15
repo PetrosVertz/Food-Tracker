@@ -14,7 +14,8 @@ const Phone = (() => {
     vibrate(pattern){ try{ navigator.vibrate?.(pattern); }catch(_){} },
 
     // sounds made with Web Audio (no sound files). iPhone: Web Audio follows the silent switch, so a muted phone stays quiet.
-    // Call unlockAudio() from a tap once (the browser only lets sound start after one); sound('bell') = boxing-ring bell, sound('done') = soft finish tone.
+    // Call unlockAudio() from a tap once (the browser only lets sound start after one); sound('bell') = boxing-ring bell, sound('done') = soft finish tone,
+    // sound('gun') = a starter's pistol (the rest timer ending or skipped).
     unlockAudio(){ try{ if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if(ctx.state === 'suspended') ctx.resume(); }catch(_){} },
     sound(kind){
       try{ this.unlockAudio(); if(!ctx) return; const now = ctx.currentTime, out = ctx.createGain(); out.connect(ctx.destination);
@@ -24,6 +25,17 @@ const Phone = (() => {
         if(kind === 'bell'){   // two quick strikes of a metal bell: inharmonic partials, the higher ones die faster
           out.gain.value = .8;
           [0, .32].forEach(at => [[1, .34, 1.7], [2.76, .2, 1.1], [5.4, .1, .6], [8.93, .05, .35]].forEach(([k, pk, len]) => tone(660 * k, at, pk, len)));
+        }else if(kind === 'gun'){   // a starter's pistol: a sharp crack, a low thump under it, the bang, and a short echo off the stands
+          out.gain.value = .55;
+          const sr = ctx.sampleRate, buf = ctx.createBuffer(1, Math.floor(sr * 1.3), sr), d = buf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          const burst = (at, peak, len, type, f, q) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; fl.type = type; fl.frequency.value = f; if(q) fl.Q.value = q;
+            s.connect(fl); fl.connect(g); g.connect(out); g.gain.setValueAtTime(.0001, now + at); g.gain.exponentialRampToValueAtTime(peak, now + at + .002); g.gain.exponentialRampToValueAtTime(.0001, now + at + len); s.start(now + at); s.stop(now + at + len + .05); };
+          burst(0, 1, .07, 'highpass', 2200);          // the crack
+          burst(0, .8, .26, 'lowpass', 3000);          // the bang
+          burst(.11, .16, .9, 'bandpass', 850, .7);    // first echo
+          burst(.26, .07, .8, 'lowpass', 1100);        // the far echo
+          const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(42, now + .14); o.connect(g); g.connect(out);   // the thump
+          g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(.7, now + .004); g.gain.exponentialRampToValueAtTime(.0001, now + .2); o.start(now); o.stop(now + .25);
         }else if(kind === 'done'){   // quiet, soft, rising: C – E – G – C, long gentle tails
           out.gain.value = .5;
           [[523.25, 0], [659.25, .14], [783.99, .28], [1046.5, .44]].forEach(([f, at], i) => { tone(f, at, .16, 1.6 + i * .15); tone(f * 2, at, .02, .9); });
