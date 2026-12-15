@@ -67,5 +67,17 @@ const sets = (w, r, k) => Array.from({ length: k }, () => ({ w: String(w), r: St
   c = make(); for(let i = 0; i < 200; i++){ c.Profiler.logError('e' + i, 'x.js:1'); c.Profiler.afterWorkout({ id: 'w' + i, exercises: [] }); }
   ok(c.mem.profiler.errors.length === 30 && c.mem.profiler.forecasts.length <= 120 && c.mem.profiler.workouts.length <= 60, 'log stays small (errors 30, forecasts 120, workouts 60)');
   ok(c.mem.profiler.forecasts[0].groups.chest.h === 20 && c.mem.profiler.forecasts[0].groups.quads.st === 'ready', 'a forecast is saved as issued');
+  // Effort section (Dec 2026): how often the slider is used, the spread over the 5 words, workout load, the trend and "felt harder than expected"
+  { const E = make((ctx) => { const S = []; for(let i = 0; i < 10; i++){ const t = NOW - (60 - i * 6) * DAY; S.push({ ...sess(i, t, [{ exId: 'bench', rest: 120, sets: sets(80, 5, 3) }]), ...(i < 8 ? (i % 2 ? { effort10: 9 } : { effort: 2 }) : {}) }); }
+      run(ctx, 'sessions = ' + JSON.stringify(S));
+      ctx.RecoveryCore = { effortOf: s => Number.isInteger(s.effort10) ? s.effort10 : Number.isInteger(s.effort) ? [2, 3, 4, 6, 8, 10][s.effort - 1] : null, effortWord: v => Math.ceil(v / 2), sessionLoad: s => 60 * (s.effort10 || 3),
+        effortLoad: () => ({ status: 'spike', acute: 2700, chronic: 1350, ratio: 2 }), effortTrend: () => ({ kind: 'easier', diff: -2, n: 12 }), effortSurprise: () => ({ kind: 'harder', expected: 4, e: 9 }) }; });
+    const R = E.Profiler.report(), ef = R.effort;
+    ok(ef.available && ef.ratedLast12w === 8 && ef.workoutsLast12w === 10 && ef.ratedPct === 80 && ef.spread.Max === 4 && ef.spread.Medium === 4 && ef.oldScaleRatings === 4, `Effort: rated share and the spread over the 5 words, old ratings counted as their step (${JSON.stringify(ef.spread)})`);
+    ok(ef.last.length === 8 && ef.last[1].word === 'Max' && ef.last[1].felt === 'harder' && ef.last[0].oldScale === true, 'Effort: the last rated workouts with their word, load and how they felt against expectation');
+    ok(R.observations.some(o => /Effort slider: 8 of 10 workouts rated/.test(o)) && R.observations.some(o => /Workout load \(Effort × minutes\): this week 2700, usual week 1350 \(2×\): a sudden jump/.test(o))
+      && R.observations.some(o => /Effort trend: workouts of the same size feel easier/.test(o)) && R.observations.some(o => /felt harder than workouts of their size/.test(o)), 'Effort: the observations say it in plain words');
+    ok(R.observations.some(o => /still uses how hard they felt/.test(o)) && R.who.detailLevel.effortSlider === 'rates 80% of workouts', 'Effort: no RIR but rated workouts → recovery still uses effort (the old "cannot refine" line is gone)'); }
+  { const Z = make(); ok(Z.Profiler.report().effort.available === false, 'Effort: without RECOVERY+ loaded the section says not available (nothing invented)'); }
   console.log(`\n${n - fails}/${n} profiler checks pass`); process.exit(fails ? 1 : 0);
 })();

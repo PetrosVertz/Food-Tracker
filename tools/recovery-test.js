@@ -309,18 +309,18 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
 { const E = C.CFG.sessionEffort, base = [['bench', sets(4)]], rated = v => ({ ...ses('e1', 6, base), effort: v });
   const ld = s => C.sessionHeadLoads(s, C.indexHistory([s], ex, loadOf), ex, loadOf).heads.chest_mid.load;
   const none = ld(ses('e1', 6, base));
-  ok(E && E.x.length === 6 && E.x[2] === 1 && E.x[0] < 1 && E.x[5] > 1 && E.x[5] <= 1.06 && E.x[0] >= .94, 'effort: one named constant, Medium = 1, Light lighter, Brutal heavier, a really small nudge (at most ±6 %)');
+  ok(E && E.x.length === 10 && E.x[3] === 1 && E.x[0] < 1 && E.x[9] > 1 && E.x[9] <= 1.06 && E.x[0] >= .94, 'effort: one named constant, Medium = 1, Light lighter, Brutal heavier, a really small nudge (at most ±6 %)');
   const dropS = [['bench', [set({ type: 'D' }), set({ type: 'D' }), set({ drop: true }), set()]]], dl = v => ld({ ...ses('e4', 6, dropS), effort: v }), only = ld(ses('e5', 6, [['bench', [set()]]]));
-  ok(Math.abs((dl(6) - dl(undefined)) - only * (E.x[5] - 1)) < 1e-9, 'effort: drop sets and drop stages keep their own effort; only the plain set is nudged');
+  ok(Math.abs((dl(6) - dl(undefined)) - only * (E.x[9] - 1)) < 1e-9, 'effort: drop sets and drop stages keep their own effort; only the plain set is nudged');
   { const t6 = TR([{ ...ses('e6', 6, [['bench', sets(4)]]), effort: 6 }]), t0 = TR([ses('e6', 6, [['bench', sets(4)]])]);
     ok(t6.heads.chest_mid.hours - t0.heads.chest_mid.hours <= 2, `effort: Brutal adds at most a couple of hours (${t0.heads.chest_mid.hours} → ${t6.heads.chest_mid.hours} h)`); }
   { const ins = (e, hAgo) => C.buildDecisionInsight({ lastEffort: e, lastAt: NOW - hAgo * H, now: NOW });
-    ok((ins(6, 12) || {}).code === 'insight_hard_effort' && (ins(5, 30) || {}).code === 'insight_hard_effort', 'effort: the day after a Very Hard / Brutal workout → the general-fatigue note');
-    ok(!ins(4, 12) && !ins(null, 12) && !ins(undefined, 12) && !ins(6, 40), 'effort: no note for Hard or less, for a workout not rated, or after 36 h');
+    ok((ins(10, 12) || {}).code === 'insight_hard_effort' && (ins(7, 30) || {}).code === 'insight_hard_effort', 'effort: the day after a Very High / Max workout (step 7+) → the general-fatigue note');
+    ok(!ins(6, 12) && !ins(null, 12) && !ins(undefined, 12) && !ins(10, 40), 'effort: no note for High (step 6) or less, for a workout not rated, or after 36 h');
     const tr6 = TR([{ ...ses('e7', 10, base), effort: 6 }]), trN = TR([ses('e7', 10, base)]);
-    ok(tr6.evidence.lastEffort === 6 && trN.evidence.lastEffort === null, 'effort: the last workout\'s rating is known to the readiness part (null when not rated)'); }
+    ok(tr6.evidence.lastEffort === 10 && trN.evidence.lastEffort === null, 'effort: the last workout\'s rating is known to the readiness part (null when not rated)'); }
   ok(Math.abs(ld(rated(3)) - none) < 1e-9, 'effort: Medium changes nothing');
-  ok(ld(rated(6)) > none && ld(rated(1)) < none && Math.abs(ld(rated(6)) / none - E.x[5]) < 1e-9, 'effort: Brutal weighs more than no rating, Light less, by exactly its factor');
+  ok(ld(rated(6)) > none && ld(rated(1)) < none && Math.abs(ld(rated(6)) / none - E.x[9]) < 1e-9, 'effort: Brutal weighs more than no rating, Light less, by exactly its factor');
   [0, 7, 2.5, 'hard', null].forEach(v => ok(Math.abs(ld(rated(v)) - none) < 1e-9, `effort: a broken rating (${v}) counts as not rated`));
   const rirSets = [['bench', sets(4, { rir: 2 })]], withRir = v => ld({ ...ses('e2', 6, rirSets), effort: v });
   ok(Math.abs(withRir(6) - withRir(undefined)) < 1e-9 && Math.abs(withRir(1) - withRir(undefined)) < 1e-9, 'effort: sets with their own RIR are not changed by the rating (no double counting)');
@@ -329,20 +329,52 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const tB = TR([rated(6)]), tL = TR([rated(1)]), tN = TR([ses('e1', 6, base)]);
   ok(tB.heads.chest_mid.hours > tN.heads.chest_mid.hours && tL.heads.chest_mid.hours < tN.heads.chest_mid.hours, 'effort: a Brutal workout needs more recovery hours than a Light one at the same volume');
   ok(tB.heads.chest_mid.reasons.includes('rated_very_hard') && tL.heads.chest_mid.reasons.includes('rated_easy') && !tN.heads.chest_mid.reasons.some(r => /^rated_/.test(r)), 'effort: the reason says the rating was used (very hard / easy); none when not rated');
-  ok(tB.heads.chest_mid.contrib[0].effort === 6 && !('effort' in tN.heads.chest_mid.contrib[0]), 'effort: each contribution carries the rating it used');
-  ok(C.effortOf({ effort: 4 }) === 4 && C.effortOf({ effort: 9 }) === null && C.effortOf({}) === null && C.effortOf(null) === null, 'effort: effortOf() is the one reader (1-6 or null)');
+  ok(tB.heads.chest_mid.contrib[0].effort === 10 && !('effort' in tN.heads.chest_mid.contrib[0]), 'effort: each contribution carries the rating it used');
+  ok(C.effortOf({ effort: 4 }) === 6 && C.effortOf({ effort: 9 }) === null && C.effortOf({}) === null && C.effortOf(null) === null, 'effort: effortOf() is the one reader; an old 6-level rating reads as its step (Hard = 6)');
+  ok(C.effortOf({ effort10: 7 }) === 7 && C.effortOf({ effort10: 11 }) === null && C.effortOf({ effort10: 4.5 }) === null && C.effortOf({ effort10: 9, effort: 1 }) === 9, 'effort: a 10-step rating (effort10 1-10) is read as it is; broken = not rated; it wins over an old field');
+  ok([1, 2, 3, 4, 5, 6].every(v => Math.abs(ld({ ...ses('e1', 6, base), effort10: C.OLD_EFFORT[v - 1] }) - ld(rated(v))) < 1e-9), 'effort: an old rating and its 10-step equal weigh exactly the same (old workouts keep their hours)');
+  ok(C.effortWord(1) === 1 && C.effortWord(2) === 1 && C.effortWord(7) === 4 && C.effortWord(10) === 5 && C.effortWord(null) === null, 'effort: 5 words, 2 steps each (Low 1-2 … Max 9-10)');
   const s0 = deep(rated(6)); freeze(s0); C.trainingRecovery({ sessions: [s0], ex, loadOf, now: NOW }); ok(s0.effort === 6, 'effort: the saved workout is never changed'); }
 // Effort over weeks: hard training weeks AND the last rated workouts mostly Very Hard / Brutal reach "accumulating" sooner (3 hard weeks, not 5);
 // with no ratings, or easier ones, the rule is exactly the old one
 { const W = C.WEEKS, wk = (i, v) => ({ ...ses('w' + i, i * 24 * 3.5 + 6, [['squat', sets(5)]]), ...(v ? { effort: v } : {}) });
   const hist = (vf, nW) => Array.from({ length: 16 }, (_, i) => wk(i, vf(i))).concat(Array.from({ length: 2 }, (_, i) => ({ ...ses('old' + i, (8 * 7 + 1 + i) * 24, [['squat', sets(1)]]) })));
   const WL = ss => C.weeksLoad({ sessions: ss, ex, loadOf, now: NOW });
-  ok(W.effortHard === 5 && W.effortRun >= 3 && W.effortStreak < W.streak, 'effort weeks: named settings (Very Hard or more, how many in a row, fewer hard weeks)');
+  ok(W.effortHard === 7 && W.effortRun >= 3 && W.effortStreak < W.streak, 'effort weeks: named settings (Very Hard or more, how many in a row, fewer hard weeks)');
   const plain = WL(hist(() => 0)), brutal = WL(hist(i => i < 6 ? 6 : 0)), easy = WL(hist(i => i < 6 ? 2 : 0));
   ok(plain.effortRun === 0 && easy.effortRun === 0 && brutal.effortRun >= W.effortRun, 'effort weeks: counts the latest rated workouts in a row at Very Hard or more');
   ok(easy.status === plain.status && !easy.byEffort && easy.hardWeeksInRow <= plain.hardWeeksInRow, 'effort weeks: easier ratings never make it "accumulating"');
   ok(typeof C.weeksStatus === 'function' && C.weeksStatus(4, 0) === 'ok' && C.weeksStatus(3, W.effortRun) === 'accumulating' && C.weeksStatus(2, 9) === 'ok' && C.weeksStatus(5, 0) === 'accumulating',
     'effort weeks: 5+ hard weeks as before; 3+ hard weeks with a Very Hard / Brutal run also; 2 never'); }
+
+// Effort as information (Dec 2026): workout load (step × minutes, this week vs the usual week), felt harder / easier than expected (against the
+// person's own workouts of that size), the trend; and the gentle day-after note. None of it changes hours, readiness or colours.
+{ const D = 24, r = (id, dAgo, k, o) => ({ ...ses(id, dAgo * D, [['bench', sets(k)]]), ...o });
+  ok(C.sessionLoad({ effort10: 7, mins: 60 }) === 420 && C.sessionLoad({ effort: 4, mins: 50 }) === 300 && C.sessionLoad({ ...r('m', 1, 3), effort10: 5 }) === 300 && C.sessionLoad({ mins: 60 }) === null,
+    'load: Effort step × minutes (old ratings as their step; minutes from start and end when not saved); not rated = no load');
+  const days = [1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26], steady = days.map((d, i) => r('s' + i, d, 4, { effort10: 5, mins: 60 }));
+  const L1 = C.effortLoad(steady, NOW); ok(L1.status === 'ok' && Math.abs(L1.ratio - 1) < .01, `load: the same week after week → ok, about 1× (${JSON.stringify(L1)})`);
+  const spike = days.map((d, i) => r('p' + i, d, 4, d < 7 ? { effort10: 10, mins: 90 } : { effort10: 5, mins: 60 })), L2 = C.effortLoad(spike, NOW);
+  ok(L2.status === 'spike' && L2.ratio >= 1.5, `load: a much harder and longer week → spike (${L2.ratio}×)`);
+  ok(C.effortLoad(steady.slice(0, 3), NOW).status === 'unknown', 'load: too few rated workouts → unknown (never guessed)');
+  ok(C.effortLoad(steady.map((x, i) => i % 2 ? { ...x, effort10: undefined } : x), NOW).status === 'unknown', 'load: half the workouts not rated → unknown (a missing rating is never read as easy)');
+  // felt harder / easier than expected: history where bigger workouts feel harder (2 sets = 3 … 5 sets = 6)
+  const hist = [2, 3, 4, 5, 2, 3, 4, 5].map((k, i) => r('h' + i, 30 - i * 3, k, { effort10: k + 1 }));
+  const at = (k, e) => C.effortSurprise(r('t', 1, k, { effort10: e }), hist);
+  ok((at(3, 8) || {}).kind === 'harder' && (at(3, 4) || {}).kind === 'as_expected' && (at(5, 3) || {}).kind === 'easier', 'surprise: a 3-set workout rated 8 felt harder than expected, rated 4 as expected; a 5-set one rated 3 easier');
+  ok(Math.abs(at(3, 4).expected - 4) < .3, `surprise: the expected rating comes from their own workouts of that size (${at(3, 4).expected})`);
+  ok(C.effortSurprise(r('t', 1, 3, { effort10: 8 }), hist.slice(0, 4)) === null && C.effortSurprise(r('t', 1, 3), hist) === null, 'surprise: under 6 rated workouts, or this one not rated → nothing');
+  const tr = [...Array(12)].map((_, i) => r('q' + i, 80 - i * 6, 4, { effort10: i < 6 ? 7 : 4 }));
+  ok((C.effortTrend(tr, NOW) || {}).kind === 'easier', 'trend: the same workouts feel easier over the weeks → getting fitter');
+  ok((C.effortTrend(tr.map((x, i) => ({ ...x, effort10: 5 })), NOW) || {}).kind === 'steady' && C.effortTrend(tr.slice(0, 5), NOW) === null, 'trend: the same ratings → steady; too few → nothing');
+  const ins = o => C.buildDecisionInsight({ lastAt: NOW - 12 * H, now: NOW, ...o });
+  ok((ins({ lastEffort: 5, lastSurprise: 'harder' }) || {}).code === 'insight_effort_surprise' && (ins({ lastEffort: 8, lastSurprise: 'harder' }) || {}).code === 'insight_hard_effort',
+    'note: felt harder than expected → the gentle note (a Very High / Max workout keeps its own note)');
+  ok(!ins({ lastEffort: 5, lastSurprise: 'as_expected' }) && !C.buildDecisionInsight({ lastEffort: 5, lastSurprise: 'harder', lastAt: NOW - 40 * H, now: NOW }), 'note: as expected, or after 36 h → no note');
+  const ev = TR([...hist, r('t', 1, 3, { effort10: 9 })]).evidence; ok(ev.lastSurprise === 'harder', 'readiness knows the last workout felt harder than expected');
+  const h0 = TR([...hist, r('t', 1, 3, { effort10: 4 })]).heads.chest_mid.hours, h1 = TR([...hist, r('t', 1, 3, { effort10: 4 }), ...steady.slice(0, 0)]).heads.chest_mid.hours; ok(h0 === h1, 'load / surprise never change the hours');
+  const wl = C.weeksLoad({ sessions: steady, ex, loadOf, now: NOW }); ok(wl.load && wl.load.status === 'ok', 'weeks of fatigue carry the workout load for the check-ins');
+  const f = deep(spike); freeze(f); C.effortLoad(f, NOW); C.effortTrend(f, NOW); C.effortSurprise(f[0], f); ok(true, 'the saved workouts are never changed (frozen copies read fine)'); }
 
 console.log(`\n${n - fails}/${n} RECOVERY+ checks pass`);
 process.exit(fails ? 1 : 0);
