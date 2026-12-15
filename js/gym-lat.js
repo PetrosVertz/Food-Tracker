@@ -21,7 +21,7 @@ const Lat = (() => {
   const LOADOF = { dumbbell: 'hand', kettlebell: 'hand', barbell: 'bar', machine: 'stack', cable: 'stack', band: 'band', bodyweight: 'bw' };
   function defaultCv(id, ex){
     if(!ex || ex.m === 'cardio') return null; const L = info(id);
-    if(L) return { l: L.load, n: L.n, rp: L.rp, ...(L.alt ? { ask: 1 } : {}) };
+    if(L) return { l: L.load, n: L.n, rp: L.rp };   // owner, Dec 2026: no forced question for together / alternating (same volume): one row = per hand, both hands; the pill still offers the other ways (options)
     const l = LOADOF[ex.e] || 'stack', one = ex.custom && ex.uni === true;   // custom one-sided: one implement, reps per side; custom bilateral dumbbells: two, together
     return { l, n: l === 'hand' ? (one ? 1 : ex.e === 'dumbbell' ? 2 : 1) : 1, rp: one ? 'side' : 'both' };
   }

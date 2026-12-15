@@ -22,9 +22,9 @@ function drawAiProv(id, fresh){ if(fresh) PDRAFT = {}; const reg = AIProvider.re
   const unm = provName(use.id);
   $('sProvNote').textContent = [SPROV === use.id ? t('aiProvInUse', { p: nm }) : t('aiProvSaveToUse', { p: nm, q: unm }), SPROV !== 'gemini' ? t('aiProvPaid', { p: nm }) : '', p.capabilities && !p.capabilities.search ? t('aiProvNoSearch') : ''].filter(Boolean).join(' ');
   fillModelPicks(null); status($('keyStatus'), ''); $('keyStatus').style.color = ''; drawCoachModel(); }
-// Coaches 4.0: Settings › AI › Coach Model. Smart (default) = coach chats on the model for hard jobs; Fast = the everyday model. Saved at once (device only).
-function drawCoachModel(){ const v = settings.coachModel === 'fast' ? 'fast' : 'smart'; setSeg('#sCoachM', v); $('sCoachM').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); }
-$('sCoachM').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; Phone.haptic(); if(b.dataset.v === 'fast') settings.coachModel = 'fast'; else delete settings.coachModel; Store.save('settings', settings); drawCoachModel(); });
+// Coaches 4.0: Settings › AI › Coach Model. Fast (default, owner 15 Dec 2026) = the everyday model, tuned to think harder on deep questions; Smart = the model for hard jobs. Saved at once (device only).
+function drawCoachModel(){ const v = settings.coachModel === 'smart' ? 'smart' : 'fast'; setSeg('#sCoachM', v); $('sCoachM').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); }
+$('sCoachM').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; Phone.haptic(); if(b.dataset.v === 'smart') settings.coachModel = 'smart'; else delete settings.coachModel; Store.save('settings', settings); drawCoachModel(); });
 // after Test Key: the models this key can use, as a pick list under each model box (typing an ID stays possible). Cleared when the provider changes.
 function fillModelPicks(list){ ['sModelPick', 'sModelAdvPick'].forEach(id => { const sel = $(id), box = sel && $(sel.dataset.pick); if(!sel || !box) return; sel.classList.toggle('hide', !list || !list.length); if(!list || !list.length){ sel.innerHTML = ''; return; }
   sel.innerHTML = `<option value="">${esc(t('pickModel'))}</option>` + list.map(m => `<option value="${esc(m)}"${m === box.value ? ' selected' : ''}>${esc(m)}</option>`).join(''); }); }
