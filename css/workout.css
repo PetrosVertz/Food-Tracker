@@ -1622,3 +1622,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :is(#sesBody,#exsPrev) .exc .topmid .reopenpill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 13px;border:0;border-radius:999px;background:var(--t-card2,var(--panel2));box-shadow:inset 0 0 0 1px var(--t-line,var(--line));color:var(--t-accent-ink,var(--t-accent));font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
 :is(#sesBody,#exsPrev) .exc .topmid .reopenpill:active{transform:scale(.95)}
 .exdone{justify-content:center}
+@keyframes rpIn{from{opacity:0;transform:translate3d(0,8px,0) scale(.86)}to{opacity:1;transform:none}}
+:is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:rpIn .42s cubic-bezier(.22,1.25,.36,1) both}
+@media (prefers-reduced-motion:reduce){:is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:none}}

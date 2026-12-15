@@ -4,15 +4,15 @@ Follow CLAUDE.md. Owner notes are kept as written in the chat (numbers are his).
 Status: `[ ]` open · `[x]` done · `[~]` waiting on Petros.
 
 ## Batch 1 — fixes and polish
-- [ ] **1. Camera / scan button (coach chat).** Pressing it again while the two circles are out folds them back. Solid accent circle like Send (white icon). More premium pop: circles spring out one after the other on a curved path with a small overshoot, the button turns, closing glides them back in.
-- [ ] **2. Reopen pill.** An ended exercise shows Reopen as a small pill above the exercise title; the bottom line keeps only Done · sets · total volume.
-- [ ] **5. Long coach message.** When the text box grows, the camera button stays lined up with the bottom row (where Send sits).
-- [ ] **7. Save Workout window.** Tap a change to remove it from what gets saved (it greys out, Undo by tapping again); only the changes still on are saved.
-- [ ] **8. Closing animation.** A window that closes plays its opening motion in reverse.
-- [ ] **9. Scroll wheel too fast** (Negative / Half Reps). iPhone-like: heavier slowing down, one click + haptic per number, curved drum look.
-- [ ] **14. Drop set ticks.** Ticking a drop stage ticks only that stage — never every stage above it.
-- [ ] **15. Drop set memory.** All remembered drop stages show from the start (not one, then the rest after Finish).
-- [ ] **19. Coach opened from the pill.** Closing the chat leaves the coach as a bubble instead of sending it back into the pill.
+- [x] **1. Camera / scan button (coach chat).** (Petros, later: the quick pills slide right while the circles are out; every move animated.) Pressing it again while the two circles are out folds them back. Solid accent circle like Send (same size, same colours). More premium pop: circles spring out one after the other on a curved path with a small overshoot, the button turns, closing glides them back in.
+- [x] **2. Reopen pill.** An ended exercise shows Reopen as a small pill above the exercise title; the bottom line keeps only Done · sets · total volume.
+- [x] **5. Long coach message.** When the text box grows, the camera button stays lined up with the bottom row (where Send sits).
+- [x] **7. Save Workout window.** Tap a change to remove it from what gets saved (it greys out, Undo by tapping again); only the changes still on are saved.
+- [x] **8. Closing animation.** A window that closes plays its opening motion in reverse; a window pulled down keeps going from the finger (no jump back up).
+- [x] **9. Scroll wheel too fast** (Negative / Half Reps). iPhone-like: heavier slowing down, one click + haptic per number, curved drum look.
+- [x] **14. Drop set ticks.** Ticking the last drop stage ticks every open stage above it in the same chain (and the set it hangs from).
+- [x] **15. Drop set memory.** All remembered drop stages show from the start (not one, then the rest after Finish).
+- [x] **19. Coach opened from the pill.** Closing the chat leaves the coach as a bubble instead of sending it back into the pill.
 
 ## Batch 2 — workout logic (needs screenshots for 6 and 11)
 - [~] **6.** Start Workout goes over the Week Planner (screenshot needed).
@@ -28,3 +28,5 @@ Status: `[ ]` open · `[x]` done · `[~]` waiting on Petros.
 - [ ] **13 + 16. Set memory that knows how fresh you were.** Memory notes where in the workout a set was done; hints come from a similar spot. Tired sets count a bit more generously in progress and strength.
 - [ ] **17. New stats.** Best single set (strength estimate) and total volume trend, per muscle and per exercise.
 - [ ] **18. Holds and tendon work.** A few tendon exercises (held wrist curls, slow lowering, Spanish squat, calf holds); over months, if a muscle's load outgrows its tendon work, the Gym Coach suggests one hold.
+
+Test for Batch 1: `node tools/fixes-0711-e2e.js`.

@@ -292,12 +292,24 @@ Return ONLY JSON: {"reply": string}`, img);
   let pickR = null; const PICK_AT = { cam: [0, -84], scan: [64, -58] };   // px from the button, the same as in theme.css (.cpick.open)
   function pickOpen(){ const p = $('coachPick'); if(p.classList.contains('open')) return; p.querySelector('[data-cpk="cam"]').innerHTML = svgIcon('camera', 24, 2) + `<b>${esc(t('coachPkPhoto'))}</b>`;
     p.querySelector('[data-cpk="scan"]').innerHTML = svgIcon('scan', 24, 2) + `<b>${esc(t('coachPkScan'))}</b>`;
-    p.classList.remove('shut'); clearTimeout(pickT); p.classList.add('open'); $('coachCam').classList.add('on'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
+    p.classList.add('open'); p.querySelectorAll('.cpk').forEach((b, i) => pickFly(b, true, i * 55)); $('coachCam').classList.add('on'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
     const o = p.getBoundingClientRect();   // where they land (they are still flying out now): the box + their offsets
     pickR = [...p.querySelectorAll('.cpk')].map(b => { const [dx, dy] = PICK_AT[b.dataset.cpk]; return { k: b.dataset.cpk, b, r: { left: o.left + dx, right: o.left + dx + o.width, top: o.top + dy, bottom: o.top + dy + o.height } }; }); }
-  let pickT = 0, pickWas = false;   // pickWas: the circles were already out when the finger came down on the button (that press folds them back)
+  // 0.7.11 #1 (Petros: smooth, premium): each circle flies on a curve (a quadratic path bending outward) driven by one damped spring, sampled
+  // into keyframes so it runs on the compositor with no stop half way; out = spring with a soft overshoot, back = a quick ease-in along the same curve
+  const PICK_C = { cam: [-30, -46], scan: [12, -62] };   // the curve's bend for each circle (px from the button)
+  function pickFly(b, out, delay){ if(rmo()) return; const k = b.dataset.cpk, [tx, ty] = PICK_AT[k], [cx, cy] = PICK_C[k];
+    const at = p => { const q = 1 - p; return [2 * q * p * cx + p * p * tx, 2 * q * p * cy + p * p * ty]; };
+    const frame = (p, op) => { const [x, y] = at(p), sc = .3 + .7 * Math.min(1.04, p); return { transform: `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${sc.toFixed(3)}) rotate(${((1 - Math.min(1, p)) * -40).toFixed(1)}deg)`, opacity: op }; };
+    const ks = []; let T;
+    if(out){ const K = 240, C = 2 * Math.sqrt(K) * .62, dt = 1 / 120; let p = 0, u = 0, t = 0; const pts = [];
+      while(t < 1.2){ pts.push([t, p]); u += (-K * (p - 1) - C * u) * dt; p += u * dt; t += dt; if(t > .2 && Math.abs(p - 1) < .002 && Math.abs(u) < .02) break; } pts.push([t, 1]); T = t;
+      pts.forEach(([tt, pp]) => ks.push({ ...frame(pp, Math.min(1, tt / .09).toFixed(3)), offset: tt / T })); }
+    else { T = .24; for(let i = 0; i <= 24; i++){ const u = i / 24, p = 1 - u * u * u; ks.push({ ...frame(p, Math.min(1, (1 - u) / .35).toFixed(3)), offset: u }); } }
+    b.getAnimations().forEach(a => a.cancel()); b.animate(ks, { duration: T * 1000, delay: delay || 0, easing: 'linear', fill: 'backwards' }); }
+  let pickWas = false;   // pickWas: the circles were already out when the finger came down on the button (that press folds them back)
   function pickClose(){ const p = $('coachPick'); if(!p) return; const was = p.classList.contains('open'); p.classList.remove('open'); $('coachCam').classList.remove('on');
-    if(was && !rmo()){ p.classList.add('shut'); clearTimeout(pickT); pickT = setTimeout(() => p.classList.remove('shut'), 320); }   // 0.7.11 #1: they fly back into the button
+    if(was) p.querySelectorAll('.cpk').forEach((b, i) => pickFly(b, false, i ? 0 : 30));   // 0.7.11 #1: they fly back into the button along the same curves
     p.setAttribute('aria-hidden', 'true'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = -1; b.classList.remove('hov'); }); pickR = null; }
   const pickAt = (x, y) => (pickR || []).find(o => x >= o.r.left - 14 && x <= o.r.right + 14 && y >= o.r.top - 14 && y <= o.r.bottom + 14) || null;
   function pickWire(){ const cam = $('coachCam'), p = $('coachPick'); let hov = null;

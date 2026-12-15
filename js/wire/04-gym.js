@@ -127,9 +127,7 @@ dragger($('sesBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.rtrack
     const n = rirAt(d.l + px + kw / 2, d); if(n !== d.n){ d.n = n; d.tk.style.setProperty('--ri', n); d.tk.classList.toggle('z', n === 0); d.tk.querySelectorAll('.rn').forEach(b => b.classList.toggle('at', +b.dataset.rir === n)); Phone.vibrate(5); } },
   end: () => { const d = RIRD; RIRD = null; if(!d) return; d.tk.classList.remove('drag'); d.k.style.transform = '';   // the CSS transition springs it from where the finger let go to the number
     if(d.n >= 0) rirSet(d.x, d.j, d.n); setTimeout(() => { if(active) renderSession(); }, 320); } });
-$('sxWheel').addEventListener('scroll', e => { const w = e.target; if(!SX || !w._set) return; const n = Math.max(0, Math.min(30, Math.round(w.scrollTop / 30)));
-  if(n !== (SX.v || 0)){ SX.v = n; Phone.vibrate(5); w.querySelectorAll('[data-wn]').forEach(d => d.classList.toggle('on', +d.dataset.wn === n)); } });
-$('sxWheel').addEventListener('click', e => { const d = e.target.closest('[data-wn]'); if(d) $('sxWheel').scrollTo({ top: +d.dataset.wn * 30, behavior: 'smooth' }); });
+// 0.7.11 #9: #sxWheel is a drumPicker (ui.js): it handles its own drag, taps, wheel and keys
 $('sxDone').addEventListener('click', () => { close('ovSx'); sxSave(); });
 $('sxClear').addEventListener('click', () => { if(SX) SX.v = null; close('ovSx'); sxSave(); });
 $('ovSx').addEventListener('click', e => { if(e.target === $('ovSx')) sxSave(); });   // tapping outside saves (the generic handler closes the window)
@@ -169,6 +167,7 @@ $('sesBody').addEventListener('click', e => {
     if(!x.t0) x.t0 = Date.now(); const prev = x.sets[x.sets.length - 1], fl = failDraft(prev); const add = x.uni ? uniPair(fl ? prev : undefined) : [newSet(fl ? 'F' : undefined)]; x.sets.push(...add); memTypes(x, add); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
   if(e.target.closest('[data-endex]')){ if(REST && REST.xi === xi){ REST = null; autoEndMark(0); }   // ending the exercise stops its rest timer
     x.ended = true; if(x.t0 && !x.t1) x.t1 = Date.now(); x.sets = x.sets.filter(z => z.done || (!z.auto && (z.w !== '' || z.r !== ''))); delete active.cur; saveG('act'); renderSession();
+    { const rp = document.querySelector(`#sesBody .exc[data-x="${xi}"] .reopenpill`); if(rp) rp.classList.add('rpin'); }   // 0.7.11 #2: the Reopen pill grows in once, only now
     const next = active.exercises.findIndex((z, j) => j > xi && !z.ended); setTimeout(() => showCard(document.querySelector(`.exc[data-x="${next >= 0 ? next : xi}"]`)), 60); return; }   // owner H2.1: never jumps to the exercise menu; owner 8 Dec 2026: only moves FORWARD to the next open card; on the last card it just ends (Finish Workout / swipe up are the user's)
   if(e.target.closest('[data-reopen]')){ x.ended = false; x.t1 = null; saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-rest]')){ const opts = [60, 90, 120, 150, 180, 240, 300]; x.rest = opts[(opts.indexOf(x.rest) + 1) % opts.length] || 90; saveG('act'); renderSession(); return; }

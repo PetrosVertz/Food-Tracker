@@ -1338,9 +1338,7 @@ let SX = null;
 { const bk = document.getElementById('sxBk'); if(bk) bk.innerHTML = svgIcon('back', 22, 2.2); }
 function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; const dv = sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k); SX = { x, s, k, v: +s[k] > 0 ? +s[k] : dv > 0 ? dv : null };   // a draft starts the wheel on its value
   $('sxT').textContent = t(k === 'hr' ? 'halfReps' : 'negReps');
-  const w = $('sxWheel'), cur = SX.v || 0; w._set = false;
-  w.innerHTML = Array.from({ length: 31 }, (_, i) => `<div data-wn="${i}" class="${i === cur ? 'on' : ''}">${i}</div>`).join('');
-  open('ovSx'); w.style.scrollBehavior = 'auto'; requestAnimationFrame(() => { w.scrollTop = cur * 30; w._set = true; }); }
+  open('ovSx'); drumPicker($('sxWheel'), { min: 0, max: 30, value: SX.v || 0, label: $('sxT').textContent, onChange: n => { if(SX) SX.v = n; } }); }   // 0.7.11 #9: the iPhone-style drum (ui.js)
 function sxSave(){ if(!SX) return; const { s, k, v } = SX; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } SX = null; saveG('act'); renderSession(); }
 
 // the one Exercise Settings sheet (same for every exercise)
@@ -2211,28 +2209,45 @@ function acceptBulbPlan(){
 const keepAwake = on => Phone.keepScreenOn(on);
 
 // ---------- after an empty workout: save it as a workout for later? ----------
-let SV = null;
+let SV = null, SVX = { off: new Set(), tp: null };   // SVX: screen state of the Save window only (0.7.11 #7), never saved
 // "What Changed": swapped exercises (old name, swap icon, new name), removed (struck through, minus) and added (plus); the saved workout itself is never edited
 // Save As New Workout, as the approved mockup (owner, 10 Dec 2026: "just like the mockups"): two modes of one window.
 // Empty workout → small window: Name, No Thanks / Save. A saved workout that was changed → medium window: Name ("Push A 2"), What Changed
 // (swapped: yellow arrows, removed: red minus, added: green plus; the old name left, the icon in the middle, long names slide), No Thanks / Save As New.
 // Both save a NEW saved workout; the old one is never edited.
-function svChangesHtml(tp, ses){
+// 0.7.11 #7 (Petros): tap a change to leave it out of the new workout (the row greys out; tap again to keep it). SVX.off = the keys left out.
+function svChanges(tp, ses){
   const oldIds = tp.exercises.map(e => e.exId), newIds = ses.exercises.map(x => x.exId);
-  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), rows = [];
-  const n = Math.min(gone.length, added.length), nm = id => mqHtml(esc(exName(id)));
-  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${nm(gone[i])}</span><i class="sachic c-s">${svgIcon('swap', 20, 2)}</i><span class="sachr">${nm(added[i])}</span></div>`);
-  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl">${nm(id)}</span><i class="sachic c-r">${svgIcon('minusCircle', 20, 2)}</i><span></span></div>`));
-  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${nm(id)}</span><i class="sachic c-a">${svgIcon('plusCircle', 20, 2)}</i><span></span></div>`));
+  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), n = Math.min(gone.length, added.length), out = [];
+  for(let i = 0; i < n; i++) out.push({ k: 'sw:' + added[i], kind: 'sw', from: gone[i], to: added[i] });
+  gone.slice(n).forEach(id => out.push({ k: 'rm:' + id, kind: 'rm', from: id }));
+  added.slice(n).forEach(id => out.push({ k: 'ad:' + id, kind: 'ad', to: id }));
+  return out; }
+function svChangesHtml(tp, ses){
+  const off = SVX.off, nm = id => mqHtml(esc(exName(id))), rows = svChanges(tp, ses).map(c => { const o = off.has(c.k) ? ' off' : '', a = `type="button" data-svc="${esc(c.k)}" aria-pressed="${!o}"`;
+    if(c.kind === 'sw') return `<button ${a} class="sachrow sw${o}"><span class="sachl">${nm(c.from)}</span><i class="sachic c-s">${svgIcon('swap', 20, 2)}</i><span class="sachr">${nm(c.to)}</span></button>`;
+    if(c.kind === 'rm') return `<button ${a} class="sachrow rm${o}"><span class="sachl">${nm(c.from)}</span><i class="sachic c-r">${svgIcon('minusCircle', 20, 2)}</i><span></span></button>`;
+    return `<button ${a} class="sachrow ad${o}"><span class="sachl">${nm(c.to)}</span><i class="sachic c-a">${svgIcon('plusCircle', 20, 2)}</i><span></span></button>`; });
   if(!rows.length) return '';
-  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div>`; }
+  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div><p class="sachhint">${esc(t('svTapOut'))}</p>`; }
+function svToggle(k){ if(!SV || !SVX.tp) return; if(SVX.off.has(k)) SVX.off.delete(k); else SVX.off.add(k); Phone.haptic();
+  const b = [...document.querySelectorAll('#svChg [data-svc]')].find(e => e.dataset.svc === k); if(b){ const on = SVX.off.has(k); b.classList.toggle('off', on); b.setAttribute('aria-pressed', String(!on)); } }
+// the exercises the new workout gets: this workout's, with every change that was left out put back as the saved workout had it
+function svExercises(ses){ const tp = SVX.tp, off = SVX.off;
+  const row = x => ({ exId: x.exId, sets: x.sets.filter(isMainSet).length || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) });
+  const tplRow = e => { const o = { exId: e.exId, sets: +e.sets || 3, reps: e.reps, rest: e.rest }; if(e.uni != null) o.uni = e.uni; return o; };
+  if(!tp || !off.size) return ses.exercises.map(row);
+  const ch = svChanges(tp, ses), sw = {}, drop = new Set(); ch.forEach(c => { if(!off.has(c.k)) return; if(c.kind === 'sw') sw[c.to] = c.from; if(c.kind === 'ad') drop.add(c.to); });
+  const list = ses.exercises.filter(x => !drop.has(x.exId)).map(x => sw[x.exId] ? tplRow(tp.exercises.find(e => e.exId === sw[x.exId])) : row(x));
+  ch.filter(c => c.kind === 'rm' && off.has(c.k)).forEach(c => { const i = tp.exercises.findIndex(e => e.exId === c.from); list.splice(Math.min(i, list.length), 0, tplRow(tp.exercises[i])); });   // kept: back in its old place
+  return list; }
 // "Push A" → "Push A 2" (or the next free number), so the new copy never has the same name as the old one
 function svNewName(base){ const b = String(base || '').replace(/\s+\d+$/, '').trim() || 'Workout', has = n => tpls.some(x => (x.name || '').trim().toLowerCase() === n.toLowerCase());
   let i = 2; while(has(`${b} ${i}`)) i++; return `${b} ${i}`; }
 function askSaveTpl(ses){
-  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses;
+  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses; SVX = { off: new Set(), tp: null };
   $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);
-  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
+  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; SVX.tp = ch ? tp : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
   const sh = $('ovSaveTpl').querySelector('.sheet'); sh.classList.toggle('ps', !ch); sh.classList.toggle('pm', !!ch);   // small when empty, medium with What Changed
   $('svSave').textContent = t(ch ? 'svSaveNew' : 'saveTplYes');
   $('svName').value = ch ? svNewName(tp.name) : ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
@@ -2241,8 +2256,8 @@ function askSaveTpl(ses){
 function saveSessionAsTpl(){
   if(!SV) return; const name = $('svName').value.trim() || typeLabel_(inferDayType(SV.exercises));
   const tpl = { id: uid(), name, type: inferDayType(SV.exercises),
-    exercises: SV.exercises.map(x => ({ exId: x.exId, sets: x.sets.filter(isMainSet).length || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) })) };
-  tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
+    exercises: svExercises(SV) };
+  SVX = { off: new Set(), tp: null }; tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
   close('ovSaveTpl'); document.querySelectorAll('[data-smtpl]').forEach(b => b.remove()); renderAll(); toast(t('tplSavedT', { n: name }));
 }
 
