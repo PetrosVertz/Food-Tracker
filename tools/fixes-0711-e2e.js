@@ -29,10 +29,10 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   // ---- #1 #5: the camera / scan button
   let p = await boot();
   await p.evaluate(() => { AI.hasKey = () => true; aiGate(); document.getElementById('cp-chef').click(); }); await p.waitForTimeout(700);
-  const camBox = () => p.evaluate(() => { const c = document.getElementById('coachCam').getBoundingClientRect(), s = document.getElementById('coachSend').getBoundingClientRect(); return { cb: c.bottom, sb: s.bottom, cw: c.width, sw: s.width }; });
+  const camBox = () => p.evaluate(() => { const c = document.getElementById('coachCam').getBoundingClientRect(), s = document.getElementById('coachSend').getBoundingClientRect(), b = document.getElementById('coachIn').closest('.cbox').getBoundingClientRect(); return { cb: c.bottom, sb: s.bottom, cw: c.width, sw: s.width, mid: Math.abs((c.top + c.bottom) / 2 - (b.top + b.bottom) / 2), inb: c.top >= b.top - 1 && c.bottom <= b.bottom + 1 }; });
   let g = await camBox(); ok(Math.abs(g.cb - g.sb) < 1.5 && Math.abs(g.cw - g.sw) < 1, '#1 camera button is the twin of Send (same size, same bottom line)');
   await p.evaluate(() => { const t = document.getElementById('coachIn'); t.value = 'long '.repeat(60); t.dispatchEvent(new Event('input')); }); await p.waitForTimeout(250);
-  g = await camBox(); ok(Math.abs(g.cb - g.sb) < 1.5, '#5 a long message: camera and Send stay lined up');
+  g = await camBox(); ok(g.mid < 1.5 && g.inb, '#5 a long message: the camera stays inside the box, centred on it (owner 15 Dec: in-box camera)');
   await p.evaluate(() => { const t = document.getElementById('coachIn'); t.value = ''; t.dispatchEvent(new Event('input')); }); await p.waitForTimeout(250);
   const cam = await p.locator('#coachCam').boundingBox(), cx = cam.x + cam.width / 2, cy = cam.y + cam.height / 2;
   await p.mouse.click(cx, cy); await p.waitForTimeout(650);
