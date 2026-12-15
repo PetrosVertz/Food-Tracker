@@ -2313,7 +2313,7 @@ function femWarp(d){ return d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g,
 // ---------- 0.7.4.3 Gym Coach: the shared coach chat (coach.js) with the sweatband robot ----------
 // Every answer is one or two short friendly lines ("reply"), then the result as a card (a workout, a machine). No long chat.
 // Gym Coach intelligence: the voice and the depth rules live in GymIntel.voice(); this is only the answer's shape
-const GC_REPLY = 'Reply style: "reply" follows the formatting rules (paragraphs; "- " bullets only when listing). Usually one to three short sentences (about {s} words at most); when the athlete asks why, disagrees or goes technical, up to about {l} words. A result (a workout, a machine, a change) never goes inside "reply": it goes in its own field and the app shows it as a card.';
+const GC_REPLY = 'Reply style: "reply" follows the formatting rules (paragraphs; "- " bullets only when listing). A quick question gets a quick answer (a few sentences, about {s} words); when the athlete asks why, wants a plan or an explanation, disagrees or goes technical, give it properly (about {l} words, more for a full plan). A result (a workout, a machine, a change) never goes inside "reply": it goes in its own field and the app shows it as a card.';
 const gcReply = () => GC_REPLY.replace('{s}', AI.words(45)).replace('{l}', AI.words(120));   // Athlete OS persona: the user's Length setting
 const gcLang = () => lang === 'el' ? 'Greek' : 'English';
 // the AI names exercises in English; find ours (exact name first, then the longest name it contains or is part of)
