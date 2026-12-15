@@ -54,7 +54,11 @@ const ANSWER = '{"ok":true,"said":"hello"}';
       return { ok: true, r }; }catch(e){ return { ok: false, kind: e.kind, msg: AI.friendly(e), cancelled: !!e.cancelled, cooldown: !!e.cooldown }; } }, opts || null);
   const settingsKey = page => page.evaluate(() => localStorage.getItem('ft.settings.v1'));
   const pickInSettings = async (page, id, key, model) => { await page.evaluate(() => { openSettings(); fillSettings(); open('ovSAI'); }); await sleep(300);
-    await page.click(`#sProv [data-v="${id}"]`); await page.fill('#sKey', key); if(model !== undefined) await page.fill('#sModel', model); await page.click('#saveSettings'); await sleep(200); };
+    await page.click(`#sProv [data-v="${id}"]`);
+    // empty the boxes first: Playwright's fill() selects then focuses, and the app's first-focus caret-to-end (Refinement Patch 03) drops that
+    // selection, so a box that already holds this provider's key would get the key twice (a test artefact, not what a person sees)
+    await page.evaluate(() => { $('sKey').value = ''; $('sModel').value = ''; });
+    await page.fill('#sKey', key); if(model !== undefined) await page.fill('#sModel', model); await page.click('#saveSettings'); await sleep(200); };
 
   // 1. upgrade: a 0.7.10.7 phone with only a Gemini key and model works on first open, and Settings shows them
   { const { ctx, page } = await open({ geminiKey: KEYS.gemini, model: 'gemini-flash-latest' }); calls = []; mode = 'ok';

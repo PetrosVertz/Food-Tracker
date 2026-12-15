@@ -19,6 +19,7 @@ const ICON = {
   emptywk: '<rect x="4.5" y="4" width="15" height="16" rx="3.5" stroke-dasharray="3 2.6"/><path d="M12 9.5v5M9.5 12h5"/>',
   machpos: '<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', attach: '<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  plusCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>', minusCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>',   // What Changed rows (Save As New Workout)
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   podium: '<path d="M3 20h18M8.5 20v-8h7v8M3 20v-5h5.5M15.5 20v-3H21v3"/><path d="M12 4.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2L9.1 6.3l2-.3z"/>',
   flagw: '<path d="M5.4 21.2V3" stroke-width="1.9"/><path d="M5.6 4.2 L6.5 4.5 L7.3 4.7 L8.2 4.7 L9.1 4.6 L9.1 7.8 L8.2 7.9 L7.3 7.8 L6.5 7.6 L5.6 7.3Z M12.6 3.2 L13.5 2.8 L14.4 2.6 L15.2 2.5 L16.1 2.5 L16.1 5.6 L15.2 5.6 L14.4 5.7 L13.5 6.0 L12.6 6.3Z M9.1 7.8 L10.0 7.5 L10.9 7.2 L11.7 6.8 L12.6 6.3 L12.6 9.5 L11.7 9.9 L10.9 10.3 L10.0 10.7 L9.1 10.9Z M16.1 5.6 L17.0 5.8 L17.9 6.1 L18.7 6.5 L19.6 6.9 L19.6 10.1 L18.7 9.7 L17.9 9.3 L17.0 8.9 L16.1 8.8Z M5.6 10.4 L6.5 10.7 L7.3 11.0 L8.2 11.0 L9.1 10.9 L9.1 14.0 L8.2 14.1 L7.3 14.1 L6.5 13.9 L5.6 13.6Z M12.6 9.5 L13.5 9.1 L14.4 8.8 L15.2 8.7 L16.1 8.8 L16.1 11.9 L15.2 11.9 L14.4 12.0 L13.5 12.2 L12.6 12.6Z" fill="currentColor" stroke="none"/><path d="M5.6 4.2 L6.5 4.5 L7.3 4.7 L8.2 4.7 L9.1 4.6 L10.0 4.4 L10.9 4.1 L11.7 3.6 L12.6 3.2 L13.5 2.8 L14.4 2.6 L15.2 2.5 L16.1 2.5 L17.0 2.7 L17.9 3.0 L18.7 3.4 L19.6 3.8 L19.6 13.2 L18.7 12.8 L17.9 12.4 L17.0 12.1 L16.1 11.9 L15.2 11.9 L14.4 12.0 L13.5 12.2 L12.6 12.6 L11.7 13.0 L10.9 13.5 L10.0 13.8 L9.1 14.0 L8.2 14.1 L7.3 14.1 L6.5 13.9 L5.6 13.6Z" stroke-width="1.5"/>',
@@ -1020,6 +1021,41 @@ function dragger(el, o){
   el.addEventListener('contextmenu', e => { if(s && o.hold) e.preventDefault(); });
   return { busy: () => !!(s && s.on) };
 }
+// 0.7.11 #9 (Petros): the iPhone-style number picker (drum). The rows sit on a turning drum (each row: transform + opacity only, set once per frame),
+// the finger moves it 1:1 through the shared drag helper, and on release it keeps the finger's speed and slows down heavily (cubic ease-out whose
+// starting speed equals the finger's), then rests exactly on a number. Every number that passes the middle clicks (Phone.haptic). A tap on a number,
+// the mouse wheel and the arrow keys move it too. Nothing here reads layout while moving.
+//   drumPicker(el, { min, max, value, fmt(n), onChange(n), label }) → { get(), set(n) }   (calling it again on the same el re-uses it)
+function drumPicker(el, o){
+  const RH = 34, VIS = 2.6, STEP = 19 * Math.PI / 180, R = RH / STEP;   // row height, rows each side that show, degrees per row, drum radius
+  let d = el._drum; if(!d){ d = el._drum = { pos: 0, raf: 0, last: null };
+    el.classList.add('drum'); el.setAttribute('role', 'listbox'); el.tabIndex = 0;
+    const frame = () => { const lo = d.o.min, hi = d.o.max; d.rows.forEach((r, k) => { const th = (lo + k - d.pos) * STEP;
+        if(Math.abs(th) > VIS * STEP + .01){ if(r._on){ r.style.visibility = 'hidden'; r._on = false; } return; }
+        if(!r._on){ r.style.visibility = ''; r._on = true; }
+        r.style.transform = `translate3d(0,${(R * Math.sin(th)).toFixed(2)}px,0) rotateX(${(-th * 180 / Math.PI).toFixed(2)}deg)`; r.style.opacity = (.25 + .75 * Math.cos(th) ** 3).toFixed(3); });
+      const n = Math.max(lo, Math.min(hi, Math.round(d.pos))); if(n !== d.last){ const was = d.last; d.last = n; d.rows.forEach((r, k) => r.classList.toggle('on', lo + k === n)); el.setAttribute('aria-activedescendant', el.id + '-' + n);
+        if(was != null){ Phone.haptic(); if(d.o.onChange) d.o.onChange(n); } } };
+    d.draw = frame;
+    const stop = () => { cancelAnimationFrame(d.raf); d.raf = 0; };
+    // glide from where it is to row `to`, starting at speed v (rows per ms; 0 = from rest)
+    d.go = (to, v) => { stop(); to = Math.max(d.o.min, Math.min(d.o.max, to)); const p0 = d.pos, D = to - p0; if(Math.abs(D) < .001){ d.pos = to; frame(); return; }
+      const T = Math.max(200, Math.min(1400, v && Math.sign(v) === Math.sign(D) ? 3 * Math.abs(D) / Math.abs(v) : 260 + Math.abs(D) * 40)), t0 = performance.now();
+      const tick = now => { const u = Math.min(1, (now - t0) / T); d.pos = p0 + D * (1 - (1 - u) ** 3); frame(); d.raf = u < 1 ? requestAnimationFrame(tick) : 0; }; d.raf = requestAnimationFrame(tick); };
+    let p0 = 0;
+    dragger(el, { axis: 'y', slop: 4,
+      start: () => { stop(); p0 = d.pos; },
+      move: st => { const p = p0 - st.dy / RH, lo = d.o.min, hi = d.o.max; d.pos = p < lo ? lo - rubber(lo - p, 4) : p > hi ? hi + rubber(p - hi, 4) : p; frame(); },
+      end: st => { const v = -(st.vy || 0) / RH, far = d.pos + v * 240; d.go(Math.round(far), v); } });   // 240 ms of carry: heavier than a page scroll, like the iPhone picker
+    el.addEventListener('click', e => { const r = e.target.closest('[data-dn]'); if(r) d.go(+r.dataset.dn); });
+    let acc = 0; el.addEventListener('wheel', e => { e.preventDefault(); acc += e.deltaY; if(Math.abs(acc) < 40) return; const k = Math.sign(acc); acc = 0; d.go(Math.round(d.pos) + k); }, { passive: false });
+    el.addEventListener('keydown', e => { const k = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if(!k) return; e.preventDefault(); d.go(Math.round(d.pos) + k); }); }
+  d.o = o; cancelAnimationFrame(d.raf); d.raf = 0; if(o.label) el.setAttribute('aria-label', o.label);
+  const fmt = o.fmt || (n => String(n)), id = el.id || (el.id = 'drum' + Math.random().toString(36).slice(2, 7));
+  el.innerHTML = `<div class="drumrows">${Array.from({ length: o.max - o.min + 1 }, (_, k) => `<div class="drumrow" role="option" id="${id}-${o.min + k}" data-dn="${o.min + k}">${esc(fmt(o.min + k))}</div>`).join('')}</div>`;
+  d.rows = [...el.querySelectorAll('.drumrow')]; d.rows.forEach(r => { r._on = true; });
+  d.pos = Math.max(o.min, Math.min(o.max, +o.value || o.min)); d.last = null; d.draw();
+  return { get: () => d.last, set: n => d.go(n) }; }
 // past an edge, the drag gives less and less (like iOS): d = how far past, dim = the size it is measured against
 const rubber = (d, dim) => { const a = Math.abs(d), r = (1 - 1 / (a * .55 / (dim || 300) + 1)) * (dim || 300); return d < 0 ? -r : r; };
 // a spring from where the finger let go to where it belongs, carrying the finger's speed (v in px per ms) so there's no jolt.
