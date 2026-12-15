@@ -165,7 +165,7 @@ $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-
 $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesBody'), cs = bd.querySelectorAll(':scope>.exc'), c = +(bd.dataset.cur || 0);
   if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
-$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   // a tap on a word: its upper step (the word's middle) if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
+$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }   // a tap on a word: its upper step (the word's middle)
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
     if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name })); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
