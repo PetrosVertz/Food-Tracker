@@ -495,9 +495,9 @@ function drawLog(){
     else if(LOGON.busy) h += `<div class="lgrp">${t('grpOnline2')}</div>` + `<div class="lrow lsk" role="status" aria-label="${t('onlineSearching')}"><i></i><i></i></div>`.repeat(3);
     else if(q.length >= 2 && LOGON.q !== q) h += `<button class="lmore lwonl" id="lOnline" type="button">${LW_GLOBE}${t('lwOnlineBtn')}</button>`;
     // never a dead end: a spelling fix when little matched, and Quick Log for anything
-    const dym = local + (onl ? LOGON.res.length : 0) < 3 ? Search.didYouMean(q) : null;
+    const dym = Search.related(q, LS.std[0], 3);   // #323: up to 3 suggestions; #319: the approved Nothing Matches screen, Ask Coach with no sub line
     if(!local && !LOGON.busy && !onl) h = `<div class="lwnone">${svgIcon('search', 30, 1.8)}<b>${t('lwNothing')}</b></div>` + h;
-    if(dym) h = `<button class="dym" data-dym="${esc(dym)}">${t('didYouMean')} <b>${esc(dym)}</b>?</button>` + h;
+    if(dym.length) h = `<div class="dymrow"><span class="dymL">${t('didYouMean')}?</span>${dym.map(x => `<button class="dym" type="button" data-dym="${esc(x)}">${esc(x)}</button>`).join('')}</div>` + h;
     h += `<button class="lmore" id="lTakeaway" type="button" data-ai><span class="aifln">${AI.face('chef')}<span>${t('logQOpen', { q: esc(q) })}</span></span></button>`;
   }
   const box = $('lResults'), seen = new Set([...box.querySelectorAll('.lrow .nm,.lgrp,.lmore')].map(e => e.textContent)), wasSel = new Set([...box.querySelectorAll('.lrow.sel .nm')].map(e => e.textContent));

@@ -13,6 +13,17 @@ async function foodCatalogueCases(){
     check(f.kcal <= 910 && Math.max(f.protein, f.carbs, f.fat) <= 101, 'per-100 range: ' + f.gid);
     if(f.fdc) check(f.unit === 'g' && f.fiber >= 0 && f.protein + f.carbs + f.fat + f.fiber <= 101, 'source basis: ' + f.gid);
   }
+  // 5,000-food catalogue: every USDA food added later passed tools/foods/credibility.py; here the same calorie rule is checked again on what the app really loaded
+  check(data.length >= 5000, 'the catalogue holds at least 5,000 foods: ' + data.length);
+  for(const f of SR_MORE_FOODS){
+    const g = GENBY[f.gid], base = 4 * g.protein + 4 * g.carbs + 9 * g.fat + 7 * (g.alcohol || 0), fi = g.fiber || 0;
+    check((g.kcal >= (base + 2 * fi) * .85 - 8 && g.kcal <= (base + 4 * fi) * 1.15 + 8), 'calories add up: ' + f.gid);
+    check(g.elAuto ? g.el === g.en : /^[\u0370-\u03ff0-9 ,\-%()\/]+$/.test(g.el), 'Greek name is Greek or the English fallback: ' + f.gid);
+  }
+  check(new Set(SR_MORE_FOODS.map(f => f.gid)).size === SR_MORE_FOODS.length && SR_MORE_FOODS.every(f => f.fdc > 0), 'new USDA foods keep their FDC ID');
+  const rel = Search.related('yogurt', null, 3);
+  check(rel.length <= 3 && rel.includes('skyr'), 'Did You Mean offers at most 3 close foods: ' + rel.join('|'));
+  check(Search.related('chiken', null, 3)[0] === 'chicken' && Search.related('xyzqq', null, 3).length === 0, 'typo fixed first; nonsense gets nothing');
   for(const product of LABEL_FOODS.filter(f => f.barcode)) check(validGTIN(product.barcode), 'invalid product GTIN: ' + product.gid);
   const raw = GENBY.chicken_breast, roasted = GENBY.chicken_breast_c;
   check(raw.protein === 22.5 && roasted.protein === 31.02, 'chicken preparation');

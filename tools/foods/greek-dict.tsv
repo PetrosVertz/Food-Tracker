@@ -1,0 +1,347 @@
+lean only	μόνο άπαχο
+lean and fat	με λίπος
+lean	άπαχο
+no salt added	χωρίς προσθήκη αλατιού
+salt added	με προσθήκη αλατιού
+without salt	χωρίς αλάτι
+with salt	με αλάτι
+with skin	με την πέτσα
+without skin	χωρίς πέτσα
+skin	πέτσα
+bone-in	με κόκαλο
+boneless	χωρίς κόκαλο
+ready-to-eat	έτοιμο προς κατανάλωση
+ready-to-serve	έτοιμο προς σερβίρισμα
+ready-to-heat	έτοιμο για ζέσταμα
+ready-to-bake	έτοιμο για ψήσιμο
+low sodium	χαμηλό σε νάτριο
+reduced fat	μειωμένα λιπαρά
+low fat	χαμηλά λιπαρά
+fat free	χωρίς λιπαρά
+nonfat	χωρίς λιπαρά
+lowfat	χαμηλά λιπαρά
+fat-free	χωρίς λιπαρά
+whole milk	πλήρες γάλα
+ice cream	παγωτό
+sour cream	ξινή κρέμα
+cream cheese	τυρί κρέμα
+cottage cheese	τυρί κότατζ
+peanut butter	φυστικοβούτυρο
+french fried	τηγανητές πατάτες
+all-purpose	γενικής χρήσης
+whole-wheat	ολικής άλεσης
+whole-grain	ολικής άλεσης
+whole grain	ολικής άλεσης
+raw	ωμό
+uncooked	ωμό
+cooked	μαγειρεμένο
+boiled	βραστό
+roasted	ψητό στον φούρνο
+roast	ψητό
+braised	κατσαρόλας
+broiled	ψητό στη σχάρα
+grilled	ψητό στα κάρβουνα
+baked	ψημένο στον φούρνο
+fried	τηγανητό
+pan-fried	τηγανητό στο τηγάνι
+pan-broiled	ψητό στο τηγάνι
+pan-browned	ροδισμένο στο τηγάνι
+stewed	σιγομαγειρεμένο
+simmered	σιγοβρασμένο
+steamed	στον ατμό
+microwaved	μαγειρεμένο στον φούρνο μικροκυμάτων
+heated	ζεσταμένο
+unheated	μη ζεσταμένο
+smoked	καπνιστό
+cured	παστό
+canned	κονσέρβα
+drained	στραγγισμένο
+frozen	κατεψυγμένο
+fresh	φρέσκο
+dried	αποξηραμένο
+dry	ξηρό
+toasted	ψημένο στη φρυγανιέρα
+salted	αλατισμένο
+unsalted	αναλάτιστο
+sweetened	ζαχαρωμένο
+unsweetened	χωρίς ζάχαρη
+pickled	τουρσί
+prepared	έτοιμο
+unprepared	ως πωλείται
+whole	ολόκληρο
+sliced	σε φέτες
+chopped	ψιλοκομμένο
+diced	σε κύβους
+cubed	σε κύβους
+grated	τριμμένο
+mashed	πουρές
+shredded	τριμμένο
+ground	κιμάς
+minced	κιμάς
+plain	σκέτο
+regular	κανονικό
+light	ελαφρύ
+heavy	πυκνό
+extra	έξτρα
+large	μεγάλο
+small	μικρό
+sweet	γλυκό
+hot	καυτερό
+sour	ξινό
+dark	σκούρο
+white	λευκό
+yellow	κίτρινο
+green	πράσινο
+red	κόκκινο
+black	μαύρο
+brown	καφέ
+pink	ροζ
+purple	μοβ
+blue	μπλε
+beef	Μοσχάρι
+pork	Χοιρινό
+lamb	Αρνί
+veal	Μοσχάρι γάλακτος
+chicken	Κοτόπουλο
+turkey	Γαλοπούλα
+duck	Πάπια
+goose	Χήνα
+ham	Ζαμπόν
+bacon	Μπέικον
+sausage	Λουκάνικο
+salami	Σαλάμι
+bologna	Μορταδέλα
+frankfurter	Φρανκφούρτη
+hamburger	Χάμπουργκερ
+meat	Κρέας
+meats	Κρέατα
+fish	Ψάρι
+salmon	Σολομός
+mackerel	Σκουμπρί
+shrimp	Γαρίδες
+crab	Κάβουρας
+clam	Αχιβάδα
+oyster	Στρείδι
+steak	Μπριζόλα
+steaks	Μπριζόλες
+chop	Μπριζόλα
+chops	Μπριζόλες
+roasts	Ψητά
+loin	Οσφύς
+tenderloin	Φιλέτο
+sirloin	Κοντραφιλέτο
+rib	Παϊδάκι
+ribs	Παϊδάκια
+shoulder	Ωμοπλάτη
+shank	Κνήμη
+leg	Μπούτι
+breast	Στήθος
+thigh	Μπούτι
+thighs	Μπούτια
+drumstick	Μπούτι
+drumsticks	Μπούτια
+wing	Φτερούγα
+back	Πλάτη
+neck	Λαιμός
+liver	Συκώτι
+heart	Καρδιά
+kidneys	Νεφρά
+tongue	Γλώσσα
+brain	Εγκέφαλος
+brisket	Στήθος μοσχαριού
+chuck	Σπάλα
+flank	Λαπάρα
+giblets	Εντόσθια
+imported	εισαγόμενο
+australian	Αυστραλίας
+american	αμερικανικό
+italian	ιταλικό
+french	γαλλικό
+chinese	κινέζικο
+greek	ελληνικό
+mexican	μεξικάνικο
+swiss	ελβετικό
+danish	δανέζικο
+domesticated	εκτροφής
+grass-fed	βοσκής
+wild	άγριο
+oil	Λάδι
+soybean	σόγιας
+sunflower	ηλίανθου
+canola	κανόλα
+cottonseed	βαμβακόσπορου
+palm	φοίνικα
+coconut	καρύδας
+sesame	σουσάμι
+corn	Καλαμπόκι
+butter	Βούτυρο
+margarine	Μαργαρίνη
+shortening	Φυτίνη
+mayonnaise	Μαγιονέζα
+cheese	Τυρί
+cheddar	Τσένταρ
+milk	Γάλα
+cream	Κρέμα
+yogurt	Γιαούρτι
+buttermilk	Βουτυρόγαλα
+egg	Αυγό
+eggs	Αυγά
+flour	Αλεύρι
+bread	Ψωμί
+bagels	Μπέιγκελ
+tortillas	Τορτίγιες
+rolls	Ψωμάκια
+roll	Ψωμάκι
+toast	Φρυγανιά
+crackers	Κράκερ
+cookies	Μπισκότα
+biscuits	Μπισκότα
+muffins	Μάφινς
+doughnuts	Ντόνατς
+waffles	Βάφλες
+pancakes	Τηγανίτες
+cake	Κέικ
+pie	Πίτα
+pastry	Ζύμη
+dough	Ζύμη
+cereals	Δημητριακά
+cereal	Δημητριακά
+oatmeal	Βρώμη
+oats	Βρώμη
+oat	Βρώμης
+rice	Ρύζι
+pasta	Ζυμαρικά
+noodles	Νουντλς
+noodle	Νουντλς
+spaghetti	Σπαγγέτι
+wheat	Σιτάρι
+rye	Σίκαλη
+barley	Κριθάρι
+bran	Πίτουρο
+cornmeal	Καλαμποκάλευρο
+starch	Άμυλο
+tapioca	Ταπιόκα
+grits	Γκριτς
+potato	Πατάτα
+potatoes	Πατάτες
+tomato	Ντομάτα
+tomatoes	Ντομάτες
+onion	Κρεμμύδι
+onions	Κρεμμύδια
+carrots	Καρότα
+cabbage	Λάχανο
+cauliflower	Κουνουπίδι
+broccoli	Μπρόκολο
+spinach	Σπανάκι
+celery	Σέλινο
+asparagus	Σπαράγγια
+mushroom	Μανιτάρι
+mushrooms	Μανιτάρια
+peppers	Πιπεριές
+squash	Κολοκύθι
+pumpkin	Κολοκύθα
+turnip	Γογγύλι
+turnips	Γογγύλια
+beets	Παντζάρια
+peas	Αρακάς
+beans	Φασόλια
+bean	Φασόλι
+limas	Φασόλια λίμα
+cowpeas	Μαυρομάτικα
+blackeyes	μαυρομάτικα
+pea	Μπιζέλι
+soybeans	Σόγια
+soymilk	Γάλα σόγιας
+tofu	Τόφου
+lentils	Φακές
+chickpeas	Ρεβίθια
+peanuts	Φιστίκια
+peanut	Φιστίκι
+nuts	Ξηροί καρποί
+seeds	Σπόροι
+seed	Σπόρος
+apple	Μήλο
+apples	Μήλα
+pear	Αχλάδι
+pears	Αχλάδια
+peach	Ροδάκινο
+peaches	Ροδάκινα
+apricot	Βερίκοκο
+apricots	Βερίκοκα
+cherries	Κεράσια
+cherry	Κεράσι
+plums	Δαμάσκηνα
+grape	Σταφύλι
+grapefruit	Γκρέιπφρουτ
+orange	Πορτοκάλι
+lemon	Λεμόνι
+pineapple	Ανανάς
+strawberry	Φράουλα
+blueberry	Μύρτιλο
+raisins	Σταφίδες
+juice	Χυμός
+juices	Χυμοί
+nectar	Νέκταρ
+honey	Μέλι
+sugar	Ζάχαρη
+syrup	Σιρόπι
+chocolate	Σοκολάτα
+vanilla	Βανίλια
+cinnamon	Κανέλα
+mustard	Μουστάρδα
+salt	Αλάτι
+water	νερό
+broth	Ζωμός
+soup	Σούπα
+sauce	Σάλτσα
+gravy	Σάλτσα κρέατος
+salad	Σαλάτα
+pickles	Τουρσί
+vegetable	λαχανικά
+vegetables	Λαχανικά
+fruit	Φρούτο
+bouillon	Κύβος ζωμού
+and	και
+or	ή
+with	με
+without	χωρίς
+in	σε
+no	χωρίς
+added	προστιθέμενο
+only	μόνο
+round	Μπούτι
+fat	λίπος
+broilers or fryers	νεαρό
+sweet potato	Γλυκοπατάτα
+sweet potatoes	Γλυκοπατάτες
+green beans	Φασολάκια
+snap beans	Φασολάκια
+brussels sprouts	Λαχανάκια Βρυξελλών
+egg white	Ασπράδι αυγού
+egg yolk	Κρόκος αυγού
+olive oil	Ελαιόλαδο
+soybean oil	Σογιέλαιο
+coconut milk	Γάλα καρύδας
+coconut oil	Λάδι καρύδας
+sesame oil	Σησαμέλαιο
+corn oil	Καλαμποκέλαιο
+sunflower oil	Ηλιέλαιο
+canola oil	Λάδι κανόλα
+cottonseed oil	Βαμβακέλαιο
+palm oil	Φοινικέλαιο
+kidney beans	Κόκκινα φασόλια
+black beans	Μαύρα φασόλια
+white beans	Άσπρα φασόλια
+lima beans	Φασόλια λίμα
+mung beans	Φασόλια μούνγκο
+navy beans	Φασόλια
+pinto beans	Φασόλια πίντο
+black-eyed peas	Μαυρομάτικα
+whole wheat	ολικής άλεσης
+wheat flour	Αλεύρι σίτου
+corn flour	Καλαμποκάλευρο
+rice flour	Αλεύρι ρυζιού
+rye bread	Ψωμί σίκαλης
+wheat bread	Ψωμί σίτου
+white bread	Λευκό ψωμί
+pork sausage	Χοιρινό λουκάνικο

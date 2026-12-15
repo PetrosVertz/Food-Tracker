@@ -150,13 +150,14 @@ const eqIcon = (e, s) => `<svg viewBox="0 0 24 24" width="${s || 16}" height="${
   GEN.push(g); GENBY[id] = g;
 });
 
-for (const data of [...SR_FOODS, ...SURVEY_FOODS, ...LABEL_FOODS]) {
+for (const data of [...SR_FOODS, ...SURVEY_FOODS, ...LABEL_FOODS, ...SR_MORE_FOODS]) {
   const old = GENBY[data.gid];
   if (old) {
     Object.assign(old, data);
     continue;
   }
   const g = { pieces: 'none', piece: null, alias: '', ...data };
+  if (!g.el) { g.el = g.en; g.elAuto = true; }   // no checked Greek name yet: the English name shows in Greek too (tools/foods/greek-names.js adds the checked ones)
   g.hay = norm([g.en, g.el, g.alias, g.barcode].filter(Boolean).join(' '));
   GEN.push(g);
   GENBY[g.gid] = g;
