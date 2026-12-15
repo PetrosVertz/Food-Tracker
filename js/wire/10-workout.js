@@ -185,6 +185,7 @@ $('heMins').addEventListener('input', () => $('heMins').classList.remove('bad'))
 new MutationObserver(() => { if(!$('ovHistEdit').classList.contains('open')) HE = null; }).observe($('ovHistEdit'), { attributes: true, attributeFilter: ['class'] });
 // save an empty workout for later
 $('svSave').addEventListener('click', saveSessionAsTpl);
+$('svChg').addEventListener('click', e => { const b = e.target.closest('[data-svc]'); if(b) svToggle(b.dataset.svc); });   // 0.7.11 #7: tap a change to leave it out
 $('svSkip').addEventListener('click', () => { SV = null; close('ovSaveTpl'); });
 $('svNo').addEventListener('click', () => { Phone.haptic(); SV = null; close('ovSaveTpl'); });   // No Thanks (mockup): nothing saved
 
