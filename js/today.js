@@ -61,7 +61,8 @@ function carbWindows(d){
 function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
   ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
 if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
-function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
+// pulled down = Back (drafts are dropped with the same note)
+function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
 
 // ---------- targets ----------
 // ---------- Fill My Macros (0.7.4.3): its 2–3 suggestions wait greyed at the top of Eaten, looking exactly like Eaten cards, each with Add ----------
@@ -332,22 +333,29 @@ function lwState(k, i){
 }
 function lwPer(st){ if(!st.cook || !st.cook[st.ck]) return st.info.per; const c = st.cook[st.ck]; return { ...st.info.per, kcal: c[2], protein: c[3], carbs: c[4], fat: c[5] }; }
 function lwCalc(st){ const g = (+st.n || 0) * st.units[st.u].size; return { g, ...macrosFor(lwPer(st), g) }; }
-function lwSub(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
-  const amt = un.k === 'g' ? fmtSize(r.g, st.info.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'} · ${fmtSize(r.g, st.info.unit)}`;
-  return `${amt} · ${r.kcal} kcal`; }
+function lwAmtLbl(st){ const r = lwCalc(st), un = st.units[st.u], n = +st.n || 0;
+  return un.k === 'g' ? fmtSize(r.g, st.info.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'} · ${fmtSize(r.g, st.info.unit)}`; }
+function lwSub(st){ return `${lwAmtLbl(st)} · ${lwCalc(st).kcal} kcal`; }
+// Log Food pop-up (Dec 2026): a closed row reads "amount · P C F" (colour coded) with its calories on the right
+const lwSubH = st => `${esc(lwAmtLbl(st))} · ${lwMacros(lwCalc(st))}`;
 // Refinement Patch 24 (#51): a food is "selected" when a draft with the same identity is in the basket (LW.added) — never a cosmetic flag
+// a food saved from an AI estimate (Food Coach or a quick estimate) says so: a small Estimate tag with the AI badge after it
+const lwEstTag = info => { const f = info && info.food; return f && (f.source === 'estimate' || f.via === 'coach') ? `<span class="sttag est">${t('lwEstTag')}</span>${AI.badge()}` : ''; };
 const lwDraftOf = ref => LW.added.find(e => { const m = (LW.meta || {})[e.id]; return m && (m.ref === ref || m.rowRef === ref); });
 // an open row is drawn with its macros line too (as lwHead() sets it on a tap), so a list redrawn while it is open (late search results) keeps it
 function lwRow(k, i){ const st = lwState(k, i); if(!st) return ''; const open = LW.open === k + i, sel = !!lwDraftOf(st.ref);
-  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${catIcon(st.info.food ? st.info.food.cat : st.info.gen ? st.info.gen.cat : null)}${esc(foodTitle(st.info.name))}${nameTag(st.info.name, (st.info.food || st.info.gen || {}).state)}</span><small class="ls">${open ? lwMacros(lwCalc(st)) : esc(lwSub(st))}</small></button>
-    <button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 20, 2.6)}</button><span class="lkh">${lwKcalHead(st)}</span></div>${open ? lwPanel(st) : ''}</div>`; }
+  return `<div class="lrow ${open ? 'open' : ''} ${sel ? 'sel' : ''}" data-k="${k}" data-i="${i}"><div class="lrh"><button class="lrn" type="button" data-lopen><span class="nm">${mqHtml(esc(foodTitle(st.info.name)), 'mqfade')}${nameTag(st.info.name, (st.info.food || st.info.gen || {}).state)}${lwEstTag(st.info)}</span><small class="ls">${open ? '' : lwSubH(st)}</small></button>
+    <span class="lkh">${lwKcalHead(st)}</span><button class="lplus ${sel ? 'on' : ''}" type="button" data-lplus aria-label="${t(sel ? 'lwSelected' : 'lwUsual')}"${sel ? ' aria-pressed="true"' : ''}>${svgIcon(sel ? 'check' : 'plus', 22, 2.2)}</button></div>${open ? lwPanel(st) : ''}</div>`; }
 // Refinement Patch 23 (#50): an opened row swaps the faint "amount · kcal" line for the macros, and its kcal take the quick-add circle's place
 const lwMacros = r => `<b class="p">P ${fmt(r.p)}</b> · <b class="c">C ${fmt(r.c)}</b> · <b class="f">F ${fmt(r.f)}</b>`;
+// the four boxes of an opened row: calories, then protein / carbs / fat in their colours
+const lwTiles = r => `<div class="lmt"><span class="k"><b>${r.kcal}</b><small>kcal</small><i>${t('lwKcalT')}</i></span><span class="p"><b>${fmt(r.p)}</b><small>g</small><i>${t('lwProt')}</i></span><span class="c"><b>${fmt(r.c)}</b><small>g</small><i>${t('lwCarb')}</i></span><span class="f"><b>${fmt(r.f)}</b><small>g</small><i>${t('lwFat')}</i></span></div>`;
 const lwKcalHead = st => `${lwCalc(st).kcal}<small>kcal</small>`;
 function lwHead(row, st){
   const open = row.classList.contains('open'), ls = row.querySelector('.lrh .ls'), kh = row.querySelector('.lkh');
-  if(ls){ if(open) ls.innerHTML = lwMacros(lwCalc(st)); else ls.textContent = lwSub(st); }
-  if(kh) kh.innerHTML = lwKcalHead(st); }
+  if(ls){ if(open) ls.innerHTML = row.closest('#lResults') ? '' : lwMacros(lwCalc(st)); else ls.innerHTML = lwSubH(st); }
+  if(kh) kh.innerHTML = lwKcalHead(st);
+  const mt = row.querySelector('.lmt'); if(mt) mt.outerHTML = lwTiles(lwCalc(st)); }
 // Refinement Patch 23 (#49): one step per unit — 10 g / ml, 0.5 oz, 1 piece, 0.5 of a serving, spoon, cup, pack or plate
 function lwStep(st){ const u = st.units[st.u]; if(u.k === 'g') return u.size === 1 ? 10 : .5; return u.k === 'pc' ? 1 : .5; }
 function lwStepBy(st, dir){
@@ -360,7 +368,7 @@ function lwAmtHtml(st){
     <button class="lstep" type="button" data-lstep="1" aria-label="${t('lwMore')}">${svgIcon('plus', 18, 2.6)}</button></div>
     <div class="ldd"><button class="ldb" type="button" data-ldd aria-haspopup="listbox"><span class="ldl">${esc(lwUnitLbl(st, st.u))}</span>${svgIcon('down', 14, 2.4)}</button><div class="ldm hide" role="listbox">${lwMenu(st)}</div></div></div>`; }
 function lwPanel(st){
-  return `<div class="lpn">${lwAmtHtml(st)}
+  return `<div class="lpn">${lwAmtHtml(st)}${lwTiles(lwCalc(st))}
     ${st.cook ? `<div class="seg lck">${st.cook.map((c, j) => `<button type="button" data-v="${j}" data-lck="${j}" class="${j === st.ck ? 'on' : ''}">${esc(lwL(c))}</button>`).join('')}</div>` : ''}
     <button class="lgo" type="button" data-ladd>${t('add')}</button></div>`; }
 function lwUnitLbl(st, j){ const u = st.units[j]; return u.k === 'g' ? u.l : `${u.l} (${fmtSize(u.size, st.info.unit)})`; }
@@ -427,10 +435,19 @@ function lwChips(){ const x = '<svg width="12" height="12" viewBox="0 0 24 24" f
   $('lAdded').innerHTML = LW.added.map(e => { const ed = (LW.meta || {})[e.id] && LW.meta[e.id].st;
     return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(foodTitle(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
   (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : '');
-  $('ovLog').classList.toggle('hasadded', LW.added.length > 0); }
+  $('ovLog').classList.toggle('hasadded', LW.added.length > 0); const n0 = LW._n || 0; LW._n = LW.added.length; lwTotals();
+  if(LW.added.length > n0 && !reducedMotion()){ const ch = $('lAdded').querySelectorAll('.lchip'), last = ch[ch.length - 1], tot = $('lTot');
+    if(last) last.animate([{ opacity: 0, transform: 'translate3d(0,8px,0) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' });
+    if(!n0 && tot) tot.animate([{ opacity: 0, transform: 'translate3d(0,-6px,0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' }); } }
+// Log Food pop-up (Dec 2026): what the drafts add up to, above the chips — calories big, protein / carbs / fat in their colours
+function lwTotals(){ const el = $('lTot'); if(!el) return;
+  if(!LW.added.length){ el.innerHTML = ''; return; }
+  const s = LW.added.reduce((a, e) => ({ k: a.k + (+e.kcal || 0), p: a.p + (+e.p || 0), c: a.c + (+e.c || 0), f: a.f + (+e.f || 0) }), { k: 0, p: 0, c: 0, f: 0 });
+  el.innerHTML = `<span class="lwtk"><small>${t('lwAdding')}</small><b>${Math.round(s.k)}</b><i>kcal</i></span><span class="p"><b>${fmt(Math.round(s.p))}</b><i>g</i><small>${t('lwProt')}</small></span><span class="c"><b>${fmt(Math.round(s.c))}</b><i>g</i><small>${t('lwCarb')}</small></span><span class="f"><b>${fmt(Math.round(s.f))}</b><i>g</i><small>${t('lwFat')}</small></span>`; }
 function lwEditBox(){ const id = LW.edit, m = id && (LW.meta || {})[id], e = id && LW.added.find(z => z.id === id), box = $('lEdit');
   if(!m || !m.st || !e){ LW.edit = null; LW.draft = null; box.innerHTML = ''; box.classList.remove('open'); return; }
   const st = LW.draft;
+  const top = $('ovLog').querySelector('.lwtop'); if(top) $('ovLog').querySelector('.sheet').style.setProperty('--lwtopH', top.offsetHeight + 'px');   // the editor stays under the title, totals and bubbles
   box.classList.add('open');
   box.innerHTML = `<div class="lrow open ledit"><div class="lrh"><div class="lrn"><span class="nm">${esc(foodTitle(e.name))}${nameTag(e.name)}</span><small class="ls">${lwMacros(lwCalc(st))}</small></div><span class="lkh">${lwKcalHead(st)}</span></div>
     <div class="lpn">${lwAmtHtml(st)}${st.cook ? `<div class="seg lck">${st.cook.map((c, j) => `<button type="button" data-v="${j}" data-lck="${j}" class="${j === st.ck ? 'on' : ''}">${esc(lwL(c))}</button>`).join('')}</div>` : ''}
@@ -457,8 +474,10 @@ function comboFromEntries(name, list){
   combos.unshift(c); saveCombos(); return c; }
 function logCombo(c){ const tm = logTimeFor(curDay, (c.items[0] || {}).refId), added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
   LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
-const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 20, 2.6)}</button></div>
+const comboIcons = c => c.items.slice(0, 3).map(e => { const f = e.kind === 'food' && foods.find(x => x.id === e.refId), ic = f ? catIcon(f.cat, 16) : ''; return ic ? `<i class="lcico">${ic}</i>` : ''; }).join('');
+const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${comboIcons(c) ? `<span class="lcics">${comboIcons(c)}</span>` : ''}${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><span class="lkh">${comboKcal(c)}<small>kcal</small></span><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 22, 2.2)}</button></div>
   ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(foodTitle(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
+const LW_GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg>';
 function drawLog(){
   const q = $('lSearch').value.trim();
   if(LW.q !== q){ LW.rows = {}; LW.open = null; LW.q = q; }
@@ -466,23 +485,27 @@ function drawLog(){
   if(!q){
     LS.recent = usuals(); const ids = LS.recent.map((e, i) => i);
     if(combos.length) h += `<div class="lgrp">${t('comboT')}</div>` + combos.map(comboRow).join('');
-    if(LS.recent.length && LS.hourN) h += `<div class="lgrp">${t('lwHour')}</div>` + ids.slice(0, LS.hourN).map(i => lwRow('rc', i)).join('') + (LS.recent.length > LS.hourN ? `<div class="lgrp">${t('usuals')}</div>` + ids.slice(LS.hourN).map(i => lwRow('rc', i)).join('') : '');
-    else if(LS.recent.length) h += `<div class="lgrp">${t('usuals')}</div>` + ids.map(i => lwRow('rc', i)).join('');
-    else if(!combos.length) h = `<div class="hint">${t('typeToSearch')}</div>`;
+    if(LS.recent.length && LS.hourN) h += `<div class="lgrp">${t('lwHourT')}</div>` + ids.slice(0, LS.hourN).map(i => lwRow('rc', i)).join('') + (LS.recent.length > LS.hourN ? `<div class="lgrp">${t('lwUsualsT')}</div>` + ids.slice(LS.hourN).map(i => lwRow('rc', i)).join('') : '');
+    else if(LS.recent.length) h += `<div class="lgrp">${t('lwUsualsT')}</div>` + ids.map(i => lwRow('rc', i)).join('');
   } else {
     const s = searchLocal(q, false, { log: true, meals: true }); LS.meals = s.meals; LS.mine = s.mine; LS.std = s.std;
     const local = LS.meals.length + LS.mine.length + LS.std.length, onl = LOGON.q === q && LOGON.res.length;
     if(local) h += `<div class="lgrp">${t('lwResults')}</div>` + LS.meals.map((m, i) => lwRow('ml', i)).join('') + LS.mine.map((f, i) => lwRow('m', i)).join('') + LS.std.map((g, i) => lwRow('s', i)).join('');
     if(onl) h += `<div class="lgrp">${t('grpOnline2')}</div>` + LOGON.res.map((d, i) => lwRow('o', i)).join('');
-    else if(LOGON.busy) h += `<div class="hint">${t('onlineSearching')}</div>`;
-    else if(q.length >= 2 && LOGON.q !== q) h += `<button class="lmore" id="lOnline" type="button">${t('onlineMore')}</button>`;
+    else if(LOGON.busy) h += `<div class="lgrp">${t('grpOnline2')}</div>` + `<div class="lrow lsk" role="status" aria-label="${t('onlineSearching')}"><i></i><i></i></div>`.repeat(3);
+    else if(q.length >= 2 && LOGON.q !== q) h += `<button class="lmore lwonl" id="lOnline" type="button">${LW_GLOBE}${t('lwOnlineBtn')}</button>`;
     // never a dead end: a spelling fix when little matched, and Quick Log for anything
     const dym = local + (onl ? LOGON.res.length : 0) < 3 ? Search.didYouMean(q) : null;
-    if(!local && !LOGON.busy && !onl) h = `<div class="hint">${t('nothingMatches', { q: esc(q) })}</div>` + h;
+    if(!local && !LOGON.busy && !onl) h = `<div class="lwnone">${svgIcon('search', 30, 1.8)}<b>${t('lwNothing')}</b></div>` + h;
     if(dym) h = `<button class="dym" data-dym="${esc(dym)}">${t('didYouMean')} <b>${esc(dym)}</b>?</button>` + h;
-    h += `<button class="lmore" id="lTakeaway" type="button" data-ai><span class="aifln">${AI.face('chef')}<span>${t('logQOpen', { q: esc(q) })}</span></span><small>${t('logQOpenSub')}</small></button>`;
+    h += `<button class="lmore" id="lTakeaway" type="button" data-ai><span class="aifln">${AI.face('chef')}<span>${t('logQOpen', { q: esc(q) })}</span></span></button>`;
   }
-  $('lResults').innerHTML = h;
+  const box = $('lResults'), seen = new Set([...box.querySelectorAll('.lrow .nm,.lgrp,.lmore')].map(e => e.textContent)), wasSel = new Set([...box.querySelectorAll('.lrow.sel .nm')].map(e => e.textContent));
+  box.innerHTML = h;
+  if(!$('ovLog').classList.contains('open')) return;
+  const fresh = [...box.children].filter(e => !seen.has((e.querySelector('.nm') || e).textContent));
+  if(fresh.length) popRowsIn($('ovLog').querySelector('.sheet'), fresh);
+  if(!reducedMotion()) box.querySelectorAll('.lrow.sel').forEach(r => { if(seen.has(r.querySelector('.nm').textContent) && !wasSel.has(r.querySelector('.nm').textContent)){ const i = r.querySelector('.lplus svg'); if(i) i.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' }); } });   // a food just picked: its tick pops in
 }
 
 async function runLogOnline(q){

@@ -28,11 +28,12 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     const n0 = await logN(p), kc0 = await p.evaluate(() => dayTotals(curDay).kcal);
     await p.evaluate(() => openLogSearch()); await sleep(500);
     const g = await p.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(), s = r('lSearch'), c = r('lScanIn'), l = r('lResults'), sh = document.querySelector('#ovLog .sheet').getBoundingClientRect();
-      return { sT: s.top, sB: s.bottom, sH: s.height, cH: c.height, cL: c.left, sR: s.right, cT: c.top, lB: l.bottom, lT: l.top, barBg: getComputedStyle(document.querySelector('#ovLog .lwbar')).backgroundColor, barBorder: getComputedStyle(document.querySelector('#ovLog .lwbar')).borderTopWidth, barPos: getComputedStyle(document.querySelector('#ovLog .lwbar')).position, shB: sh.bottom, radS: getComputedStyle(document.getElementById('lSearch')).borderRadius, radC: getComputedStyle(document.getElementById('lScanIn')).borderRadius, lib: !!document.getElementById('lTrack'), vh: innerHeight }; });
-    ok(g.sT > g.lT && g.sB >= g.lB - 90 && g.cL >= g.sR - 60 && g.cL < g.sR, `${w}: search floats at the bottom of the list area and the scan button sits inside it on the right`);
+      return { sT: s.top, sB: s.bottom, sH: s.height, cH: c.height, cL: c.left, sR: s.right, cT: c.top, lB: l.bottom, lT: l.top, barBg: getComputedStyle(document.querySelector('#ovLog .lwbar')).backgroundColor, barBorder: getComputedStyle(document.querySelector('#ovLog .lwbar')).borderTopWidth, barPos: getComputedStyle(document.querySelector('#ovLog .lwbar')).position, shB: sh.bottom, radS: getComputedStyle(document.querySelector('#ovLog .lwsw')).borderRadius, swH: document.querySelector('#ovLog .lwsw').getBoundingClientRect().height, swL: document.querySelector('#ovLog .lwsw').getBoundingClientRect().left, scanBg: getComputedStyle(document.getElementById('lScanIn')).backgroundColor, scanFg: getComputedStyle(document.getElementById('lScanIn')).color, radC: getComputedStyle(document.getElementById('lScanIn')).borderRadius, lib: !!document.getElementById('lTrack'), vh: innerHeight }; });
+    ok(g.sT > g.lT && g.sB >= g.lB - 90 && g.cL < g.swL && g.cL + g.cH > g.swL, `${w}: search floats at the bottom of the list area and the big scan button sits on its left edge (Log Food pop-up, Dec 2026)`);
     ok(g.barBg === 'rgba(0, 0, 0, 0)' && g.barBorder === '0px' && g.barPos === 'absolute', `${w}: the bar has no background or border, it floats over the list (${g.barBg})`);
-    ok(g.cH <= g.sH && Math.abs((g.sT + g.sH / 2) - (g.cT + g.cH / 2)) < 1.5, `${w}: the scan button is centred inside the search (${g.sH} / ${g.cH})`);
-    ok(parseFloat(g.radS) >= g.sH / 2 - 1 && parseFloat(g.radC) >= g.cH / 2 - 1, `${w}: both are pill / circle shaped`);
+    ok(g.cH === 64 && g.cH > g.swH && Math.abs((g.sT + g.sH / 2) - (g.cT + g.cH / 2)) < 1.5, `${w}: the scan button is a 64px circle centred on the search bar (${g.swH} / ${g.cH})`);
+    ok(!/rgba?\(0, 0, 0, 0\)/.test(g.scanBg) && g.scanFg !== 'rgb(255, 255, 255)', `${w}: the scan button is grey with a theme-colour icon (${g.scanBg} / ${g.scanFg})`);
+    ok(parseFloat(g.radS) >= g.swH / 2 - 1 && parseFloat(g.radC) >= g.cH / 2 - 1, `${w}: both are pill / circle shaped`);
     ok(g.shB <= g.vh && g.sB <= g.shB, `${w}: bottom controls sit inside the window and the screen`);
     ok(!g.lib && !(await p.evaluate(() => [...document.querySelectorAll('#ovLog button')].some(b => /Food Library|Database/.test(b.getAttribute('aria-label') || '')))), `${w}: no Food Library button in Log Food`);
     ok(await p.evaluate(() => !!document.querySelector('[data-page="foods"],[href="#foods"],nav [data-go="foods"]') || typeof go === 'function'), `${w}: Food Library is still reachable elsewhere (nav / go)`);
@@ -42,9 +43,9 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.setViewportSize({ width: w, height: h }); await sleep(300);
     // rows
     await p.fill('#lSearch', 'chicken'); await sleep(500);
-    const rw = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); if(!r) return null; const b = r.getBoundingClientRect(), pl = r.querySelector('.lplus').getBoundingClientRect(), cs = getComputedStyle(r); return { h: b.height, rad: parseFloat(cs.borderRadius), pw: pl.width, ph: pl.height, prad: getComputedStyle(r.querySelector('.lplus')).borderRadius, txt: r.querySelector('.lplus').textContent.trim(), svg: !!r.querySelector('.lplus svg') }; });
-    ok(rw && rw.rad >= rw.h / 2 - 1, `${w}: food rows are pill shaped (${rw && rw.h}px tall)`);
-    ok(rw && Math.abs(rw.pw - rw.ph) < 1 && rw.pw >= 44 && rw.prad === '50%', `${w}: quick-add is a 44px circle`);
+    const rw = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); if(!r) return null; const b = r.getBoundingClientRect(), pl = r.querySelector('.lplus').getBoundingClientRect(), cs = getComputedStyle(r); return { h: b.height, rad: parseFloat(cs.borderTopLeftRadius), pbg: getComputedStyle(r.querySelector('.lplus')).backgroundColor, ico: !!r.querySelector('.nm .cico'), kh: getComputedStyle(r.querySelector('.lkh')).display, pw: pl.width, ph: pl.height, prad: getComputedStyle(r.querySelector('.lplus')).borderRadius, txt: r.querySelector('.lplus').textContent.trim(), svg: !!r.querySelector('.lplus svg') }; });
+    ok(rw && rw.rad >= 16 && !rw.ico && rw.kh !== 'none', `${w}: food rows sit in a rounded group card, no food icon, calories on the right (${rw && rw.h}px tall)`);
+    ok(rw && rw.ph >= 44 && rw.pbg === 'rgba(0, 0, 0, 0)', `${w}: quick-add is a plain icon (no circle) with a 44px touch area`);
     ok(rw && rw.svg && rw.txt === '', `${w}: quick-add uses a line icon, not a "+" character`);
     await p.click('#ovLog .lrow [data-lopen]'); await sleep(300);
     ok(await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow.open'); return !!r && getComputedStyle(r.querySelector('.lplus')).display === 'none' && !!r.querySelector('[data-ladd]'); }), `${w}: an opened row hides the round plus and keeps its Add button`);
@@ -93,6 +94,16 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
       return { err, t1: a && a.time, now, t2: b && b.time }; });
     ok(!r.err && r.t1 === r.now, `D6: a saved combo's + adds it today at the time now (${r.err || r.t1})`);
     ok(r.t2 === '07:50', `D6: on a past day it gets the usual time of its food (${r.t2})`);
+    await p.close(); }
+  // Log Food pop-up (Dec 2026): it rises from the bottom like every pop-up and a pull down on its title closes it (same as Back: drafts dropped)
+  { const p = await open(390, 844); await go(p, '#today'); await p.evaluate(() => openLogSearch()); await sleep(700);
+    const b = await p.evaluate(() => { const r = document.querySelector('#ovLog .sheet').getBoundingClientRect(); return { bot: r.bottom, vh: innerHeight, rad: getComputedStyle(document.querySelector('#ovLog .sheet')).borderBottomLeftRadius }; });
+    ok(Math.abs(b.bot - b.vh) < 2 && b.rad === '0px', `Log Food sits on the bottom edge with a flat bottom (${b.bot}/${b.vh})`);
+    await p.fill('#lSearch', 'chicken'); await sleep(400); await p.click('#ovLog .lrow [data-lplus]'); await sleep(200);
+    const t = await p.evaluate(() => { const r = document.querySelector('#ovLog .lwrow h2').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await p.mouse.move(t.x, t.y); await p.mouse.down(); for(let i = 1; i <= 12; i++){ await p.mouse.move(t.x, t.y + i * 30); await sleep(16); } await p.mouse.up(); await sleep(700);
+    ok(await p.evaluate(() => !document.getElementById('ovLog').classList.contains('open')), 'pulling Log Food down by its title closes it');
+    ok(await p.evaluate(() => (dayLog[curDay] || []).length) === 1, 'pulling it down drops the draft, like Back (nothing logged)');
     await p.close(); }
   console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'ok   no page errors'); if(errs.length) fails++;
   await browser.close(); srv.close(); console.log(fails ? 'exit 1' : 'All checks passed'); process.exit(fails ? 1 : 0);

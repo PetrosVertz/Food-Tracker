@@ -1918,3 +1918,7 @@ Object.assign(S, {
 Object.assign(S, { tendonTag: ['Tendon Work', 'Τένοντες'],
   gciNTendon: ['Your {g} training has grown a lot these months, with no tendon work for it. Add {to} today? 3 holds of 30 to 45 seconds are enough.', 'Η προπόνηση για {g} έχει αυξηθεί πολύ αυτούς τους μήνες, χωρίς δουλειά για τους τένοντες. Να προσθέσω σήμερα {to}; Αρκούν 3 κρατήματα των 30 με 45 δευτερολέπτων.'],
   gciNTendonE: ['Your {g} training has grown a lot these months, with no tendon work for it. Add {to} today? 3 sets of slow lowering (3 to 4 seconds down) are enough.', 'Η προπόνηση για {g} έχει αυξηθεί πολύ αυτούς τους μήνες, χωρίς δουλειά για τους τένοντες. Να προσθέσω σήμερα {to}; Αρκούν 3 σετ με αργό κατέβασμα (3 με 4 δευτερόλεπτα).'] });
+// Log Food pop-up (Dec 2026): Title Case group titles, the Adding totals and the plain buttons of the new window
+Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually At This Time', 'Συνήθως Αυτή Την Ώρα'], lwUsualsT: ['Your Usuals', 'Τα Συνηθισμένα Σου'],
+  lwOnlineBtn: ['Search Online', 'Αναζήτηση Online'], lwNothing: ['Nothing Matches', 'Δεν Βρέθηκε Τίποτα'], lwSearchPh: ['Search Foods', 'Αναζήτηση Τροφίμων'],
+  lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'], lwEstTag: ['ESTIMATE', 'ΕΚΤΙΜΗΣΗ'] });

@@ -863,8 +863,8 @@ const skRows = n => Array.from({ length: n }, () => '<div class="skr"><div class
 const emptyState = (icon, title, sub) => `<div class="pop-empty"><span class="pe-ic">${svgIcon(icon, 26, 2)}</span><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
 // pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, the dim behind lightens with it;
 // on release it leaves at the finger's speed (no jump back, no second exit) or springs home
-function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; let h = 0;
-  dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: () => true,
+function popPull(sh, onClose){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; let h = 0;   // onClose: a window with its own way out (Log Food's Back) leaves the same way
+  dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd,.pop-grab') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: () => true,
     start: () => { h = sh.offsetHeight || 1; sh.getAnimations().forEach(a => a.cancel()); sh.style.transition = 'none'; sh.style.willChange = 'transform'; ov.classList.add('pulling'); },
     // down: 1:1 with the finger; up: it gives a little and less and less (at most ~24 px), the sheet's own colour fills under it
     move: st => { const dy = st.dy >= 0 ? st.dy : -Math.min(24, -rubber(st.dy, 160) * .5); sh.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`; ov.style.setProperty('--po', Math.max(0, 1 - Math.max(0, dy) / h).toFixed(3)); },
@@ -873,7 +873,7 @@ function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; l
         const ms = Math.max(140, Math.min(300, (h - dy) / Math.max(st.vy, 1.2)));   // carry the finger's speed: a flick leaves fast, a slow drag a little slower
         const a = sh.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: `translate3d(0,${h}px,0)` }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
         let b = null; try{ b = ov.animate([{ opacity: Math.max(0, 1 - dy / h) }, { opacity: 0 }], { duration: ms, fill: 'forwards', pseudoElement: '::before' }); }catch(e){}
-        a.onfinish = () => { ov._pulled = true; ov.classList.add('pulled'); close(ov.id); ov.classList.remove('pulling'); ov.style.removeProperty('--po');
+        a.onfinish = () => { ov._pulled = true; ov.classList.add('pulled'); if(onClose) onClose(); else close(ov.id); ov.classList.remove('pulling'); ov.style.removeProperty('--po');
           requestAnimationFrame(() => { a.cancel(); if(b) b.cancel(); ov.classList.remove('pulled'); }); };
         return; }
       ov.style.removeProperty('--po'); if(!dy){ ov.classList.remove('pulling'); return; }
