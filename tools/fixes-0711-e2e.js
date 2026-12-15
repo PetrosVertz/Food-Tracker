@@ -147,6 +147,35 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   const ov = await p.evaluate(() => document.getElementById('gBento').getBoundingClientRect().bottom - document.getElementById('fab').getBoundingClientRect().top);
   ok(ov < 0, '#6 drawn while the pill slides back in: the tiles still end above Start Workout (' + Math.round(ov) + ' px)');
 
+  // ---- Batch 4 #12: an exercise you know counts fully; a new one's early jump counts only part of the way
+  await p.close();
+  const one = (id, d, ex) => ({ id, date: day(d), start: day(d) + 'T10:00:00Z', end: day(d) + 'T11:00:00Z', name: 'W', prs: [], exercises: ex });
+  const legs = [8, 6].map((d, i) => one('L' + i, d, [{ exId: 'leg_ext', reps: '10', sets: [S([40, 60][i], 10)] }]));
+  p = await boot({ sessions: legs, ui: {} }); await p.evaluate(() => { settings.sbmPeriod = 0; });
+  const q = await p.evaluate(() => sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct);
+  ok(Math.abs(q - ((Math.exp(.36 * Math.log(60 / 40)) - 1) * 100)) < .01 && q < 20, '#12 a new exercise: 40 → 60 kg the second time moves quads only about a third of the way (+' + q.toFixed(1) + '%, not +50%)');
+  ok(await p.evaluate(() => sbmFam(1) < sbmFam(3) && sbmFam(3) < sbmFam(5) && sbmFam(5) === 1 && sbmFam(9) === 1), '#12 its share grows each time and is full from the 6th workout');
+
+  // ---- Batch 4 #13: set memory from a workout where the exercise sat at a similar spot (fresh or tired)
+  await p.close();
+  const filler = n => ({ exId: 'cable_fly', reps: '12', sets: Array.from({ length: n }, () => S(20, 12)) });
+  const fresh = one('F1', 9, [{ exId: 'ohp', reps: '8', sets: [S(50, 8), S(50, 8)] }]), tired = one('T1', 4, [filler(15), { exId: 'ohp', reps: '8', sets: [S(42, 8), S(40, 8)] }]);
+  const plan = (n, done) => ({ exId: 'cable_fly', reps: '12', sets: Array.from({ length: n }, () => S(20, 12, { done })) });
+  p = await boot({ sessions: [fresh, tired], active: act([{ exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
+  let mm = await p.evaluate(() => setMemory(active.exercises[0], active.id));
+  ok(mm.M1 && mm.M1.w === '50', '#13 first in the workout (fresh): memory comes from the fresh workout (' + (mm.M1 && mm.M1.w) + ' kg)');
+  await p.close(); p = await boot({ sessions: [fresh, tired], active: act([plan(14, false), { exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
+  mm = await p.evaluate(() => setMemory(active.exercises[1], active.id));
+  ok(mm.M1 && mm.M1.w === '42' && mm.M2.w === '40', '#13 after 14 sets (tired): memory comes from the tired workout (' + (mm.M1 && mm.M1.w) + ' / ' + (mm.M2 && mm.M2.w) + ' kg)');
+  ok(await p.evaluate(() => exSpot(sessions.find(s => s.id === 'T1'), 1) === 15 && exSpot(sessions.find(s => s.id === 'F1'), 0) === 0), '#13 the spot is read from the saved order of the workout (15 sets before, 0 sets before)');
+
+  // ---- Batch 4 #16: the same lift done tired counts a little more in Strength by Muscle
+  await p.close();
+  const sh = [one('S1', 9, [{ exId: 'leg_ext', reps: '10', sets: [S(60, 10)] }]), one('S2', 3, [filler(20), { exId: 'leg_ext', reps: '10', sets: [S(58, 10)] }])];
+  p = await boot({ sessions: sh }); await p.evaluate(() => { settings.sbmPeriod = 0; });
+  const t16 = await p.evaluate(() => ({ pct: sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct, f: spotFactor(20), f0: spotFactor(0) }));
+  ok(t16.f0 === 1 && Math.abs(t16.f - 1.06) < 1e-9 && t16.pct > 0, '#16 58 kg after 20 sets vs 60 kg fresh reads as holding strength, not a drop (' + t16.pct.toFixed(1) + '%)');
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

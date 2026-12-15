@@ -28,6 +28,9 @@ function sbmMuscles(){
 function sbmPrimary(id){ const mu = exById(id).mu || {}, by = {};
   Object.keys(mu).forEach(h => { const k = ghKey(h); if(k) by[k] = (by[k] || 0) + (+mu[h] || 0); });
   const top = Math.max(0, ...Object.values(by)); return top > 0 ? Object.keys(by).filter(k => by[k] === top) : []; }
+// how much an exercise's change counts after k earlier workouts with it (k >= 1): .36 .52 .68 .84 1 …
+const SBM_FAM = { base: .2, step: .16 };
+const sbmFam = k => Math.min(1, SBM_FAM.base + SBM_FAM.step * Math.max(1, k || 0));
 function sbmSeries(m){
   const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id) && sbmPrimary(id).includes(m.key));
   const ex = [], byT = {};
@@ -35,15 +38,19 @@ function sbmSeries(m){
     // part 07: a workout done with an attachment counts with that attachment's split (the research table); none chosen = the same share as before
     const shareAt = st => { const z = sessions.find(q => q.start === st), x = z && z.exercises.find(q => q.exId === id), sh = x && x.att && typeof attShift === 'function' ? attShift(id, x.att) : null;
       return sh ? m.heads.reduce((a, h) => a + (+sh[h] || 0), 0) : share; };
-    let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id)));
+    let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id))) * spotFactor(h.spot);   // 0.7.11 #16: lifted tired counts a little more
       if(e1 > 0){ n++; (byT[h.start] = byT[h.start] || []).push({ id, e1, share: shareAt(h.start) }); } });
     if(n) ex.push({ id, share }); });
-  const prev = {}, pts = []; let idx = null;
+  // 0.7.11 #12 (owner): an exercise counts by how well it is known. The first time only sets its start; after that its change counts
+  // sbmFam(k) of the way (k = earlier workouts with it): about a third the 2nd time, full from the 6th. Early jumps on a new exercise are
+  // mostly form and learning, not muscle; exercises done often carry the line. Its weight in the average stays its share, so a lone new
+  // exercise moves the line only that part of its change.
+  const prev = {}, seen = {}, pts = []; let idx = null;
   Object.keys(byT).sort().forEach(tk => { const row = byT[tk]; let ws = 0, ls = 0;
-    row.forEach(r => { if(prev[r.id]){ ws += r.share; ls += r.share * Math.log(r.e1 / prev[r.id]); } });
+    row.forEach(r => { if(prev[r.id]){ ws += r.share; ls += r.share * sbmFam(seen[r.id]) * Math.log(r.e1 / prev[r.id]); } });
     if(idx === null){ idx = 1; pts.push({ t: tk, v: idx }); }
     else if(ws){ idx *= Math.exp(ls / ws); pts.push({ t: tk, v: idx }); }
-    row.forEach(r => { prev[r.id] = r.e1; }); });
+    row.forEach(r => { prev[r.id] = r.e1; seen[r.id] = (seen[r.id] || 0) + 1; }); });
   return { pts, ex: ex.sort((a, b) => b.share - a.share) };
 }
 // the muscle over the chosen period: pts from the period start to today (a last point "now" carries the latest reading, not a workout)

@@ -33,9 +33,21 @@ function exHistory(exId, excludeId){
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
-    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
+    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), spot: exSpot(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
+// 0.7.11 #13 + #16 (owner): how fresh you were. An exercise's SPOT in a workout = the working sets already done before it that day (warm-ups,
+// drop stages and the Right half of a pair not counted). Read from the saved order of the workout, so nothing new is saved and old workouts
+// have it too. Live, before anything is ticked, the sets planned above the card count (the spot it will be done at).
+function exMain(s){ return !!s && s.type !== 'W' && s.side !== 'R' && !s.drop && !s.skip; }
+function exSpot(ses, xi){ let n = 0; (ses && ses.exercises || []).slice(0, Math.max(0, xi)).forEach(z => { if(!isCardio(z.exId)) n += (z.sets || []).filter(st => st && st.done && exMain(st)).length; }); return n; }
+function liveSpot(x){ const ex = active && active.exercises || [], xi = ex.indexOf(x); if(xi < 0) return null; let n = 0;
+  ex.slice(0, xi).forEach(z => { if(!isCardio(z.exId)) n += (z.sets || []).filter(exMain).length; }); return n; }
+// two spots are alike when they are within 4 sets, or within a third of the bigger one (fresh 0-4 · after 10 sets 6-14 · after 20 sets 14-26)
+var SPOT = { tol: 4, rel: 1 / 3, perSet: .004, max: .06 };
+function spotNear(a, b){ return Math.abs(a - b) <= Math.max(SPOT.tol, SPOT.rel * Math.max(a, b)); }
+// #16: a set done late in a workout was lifted tired, so for Strength by Muscle it counts a little more: +0.4 % per earlier set, at most +6 %
+function spotFactor(n){ return 1 + Math.min(SPOT.max, SPOT.perSet * Math.max(0, +n || 0)); }
 function lastSessionDate(){ const s = sessions.slice().sort((a, b) => b.start.localeCompare(a.start))[0]; return s ? s.date : (profile.gymLast || null); }
 
 function comebackFactor(){ if(!comeback) return 1; const k = sessions.filter(s => s.start > comeback.at).length; return Math.min(1, comeback.base + .05 * k); }
@@ -145,6 +157,9 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   const list = sessions.filter(s => s.id !== exclId && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
     .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
   if(!list.length) return out;
+  // #13: when some past workouts had this exercise at a spot like today's, only those are remembered (tired numbers for a tired spot,
+  // fresh ones when fresh); none like it = every workout, as before
+  { const now = x.spot != null ? x.spot : liveSpot(x); if(now != null){ const near = list.filter(e => spotNear(exSpot(e.ses, e.ses.exercises.indexOf(e.z[0])), now)); if(near.length && near.length < list.length) list.splice(0, list.length, ...near); } }
   const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
   // the run of sessions since the last long gap (newest first)
   let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
