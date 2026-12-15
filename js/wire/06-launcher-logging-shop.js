@@ -49,6 +49,7 @@ $('suBody').addEventListener('click', e => {
   const gd = e.target.closest('[data-sugym]'); if(gd){ readSetup(); const d = +gd.dataset.sugym; SUP.gym.has(d) ? SUP.gym.delete(d) : SUP.gym.add(d); drawSetup(); return; }
   const wd = e.target.closest('[data-suwd]'); if(wd){ readSetup(); const d = +wd.dataset.suwd; SUP.workDays.has(d) ? SUP.workDays.delete(d) : SUP.workDays.add(d); drawSetup(); return; }
   if(e.target.closest('#suGetKey')){ const gk = $('getKey'); if(gk) gk.click(); return; }
+  if(e.target.closest('[data-suclose]')){ close('ovSetup'); return; }
   if(e.target.closest('[data-suskip]')){ ui.setupDone = true; ui.lang = lang; saveUI(); close('ovSetup'); return; }
   const nv = e.target.closest('[data-sunav]'); if(!nv) return; readSetup();
   if(nv.dataset.skipkey !== undefined) SUP.key = settings.geminiKey || '';
