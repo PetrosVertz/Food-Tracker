@@ -298,6 +298,11 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
     const { Store: St } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J([{ id: 'u1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', prs: [], effort10: 10, exercises: [] }]) });
     const snap = St.snapshot(); check(snap.gym.sessions[0].effort10 === 10, 'export: the backup file carries the 10-step Effort');
     const rt = B.plan(empty(), JSON.parse(J(snap))); check(rt.ok && rt.next.sessions[0].effort10 === 10, 'round trip: the 10-step Effort arrives on an empty phone'); }
+  // 0.7.11 #3: skipped exercises (sessions[].skips = exercise ids, optional) travel in the backup and back; an older workout without it gets none
+  { const { Store: St } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J([{ id: 'k1', date: '2026-12-10', start: '2026-12-10T10:00:00Z', prs: [], skips: ['ohp'], exercises: [{ exId: 'bench', sets: [{ id: 'q', w: 50, r: 8, done: true }] }] }, { id: 'k2', date: '2026-12-11', start: '2026-12-11T10:00:00Z', prs: [], exercises: [] }]) });
+    const snap = St.snapshot(), rt = B.plan(empty(), JSON.parse(J(snap))), g = id => rt.next.sessions.find(x => x.id === id);
+    const up = St.upgradeBackup ? St.upgradeBackup(JSON.parse(J(snap))) : JSON.parse(J(snap));
+    check(rt.ok && J(g('k1').skips) === '["ohp"]' && !('skips' in g('k2')) && J((up.gym || {}).sessions.find(x => x.id === 'k1').skips) === '["ohp"]', 'skips: backup export, schema upgrade and import keep skipped exercises; older workouts get none'); }
   const old10 = empty(); old10.sessions = [{ id: 'e1', date: '2026-11-01', start: '2026-11-01T10:00:00Z', exercises: [] }];
   check(B.plan(old10, JSON.parse(J(edFile))).next.sessions.length === 1 && !('live' in B.plan(old10, JSON.parse(J(edFile))).next.sessions[0]), 'import: the same workout already on this phone is kept, not duplicated');
   // newer updatedAt wins, older does not

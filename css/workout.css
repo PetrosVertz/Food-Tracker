@@ -1719,3 +1719,23 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ovExPick.open:not(.pkdrag)>.sheet.pksheet:not(.settled){animation:pkUp .5s cubic-bezier(.32,.72,0,1)!important}
 #ovExPick.closing:not(.pulled)>.sheet.pksheet{animation:pkDown .26s cubic-bezier(.32,0,.67,0) forwards!important}
 @media (prefers-reduced-motion:reduce){#ovExPick.open:not(.pkdrag)>.sheet.pksheet,#ovExPick.closing>.sheet.pksheet{animation:none!important}}
+
+/* 0.7.11 #3: Skip Exercise (nothing done yet) is the quiet version of End Exercise; a skipped card says Skipped */
+.endex2.skipex{--fb-own:var(--t-card2);color:var(--t-text)!important;box-shadow:inset 0 0 0 1px var(--t-line)!important}
+.exdone.skp{color:var(--t-muted)}
+/* 0.7.11 #10: the chain between a Left and a Right row (left column, in the gap between the two labels) */
+:is(#sesBody,#exsPrev) .exc .setrow.rside{position:relative}
+.lrlink{position:absolute;left:4px;top:calc(-11px - var(--s2) / 2);z-index:2;width:22px;height:22px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--t-card2,var(--panel2));box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-muted);-webkit-tap-highlight-color:transparent;transition:color .2s,background-color .2s,box-shadow .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.lrlink.on{color:var(--t-accent-ink,var(--t-accent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-accent) 45%,var(--t-line))}
+.lrlink svg{transition:transform .3s cubic-bezier(.3,1.4,.5,1)} .lrlink:not(.on) svg{transform:scale(1.08)}
+.lrlink:active:not(:disabled){transform:scale(.88)} .lrlink:disabled{opacity:.55;cursor:default}
+.lrlink::after{content:'';position:absolute;inset:-9px}   /* a bigger target for the finger than the small circle */
+.lrlink.gone{opacity:0;transform:scale(.4);pointer-events:none}   /* 0.7.11 #10 (owner): a finished unlinked pair shows nothing between its sets */
+.lrlink.fin{background:transparent;box-shadow:none;color:var(--t-muted);pointer-events:none}   /* a finished linked pair: only the grey chain, no circle */
+.lrlink.fin:disabled{opacity:1}
+.lrlink.gone.lrout{animation:lrOut .24s cubic-bezier(.4,0,.2,1)} .lrlink.fin.lrout{animation:lrFin .3s cubic-bezier(.4,0,.2,1)} .lrlink.lrin{animation:lrIn .36s cubic-bezier(.3,1.4,.5,1)} .lrlink.lrback{animation:lrBack .3s cubic-bezier(.4,0,.2,1)}
+@keyframes lrOut{from{opacity:1;transform:none}} @keyframes lrIn{from{opacity:0;transform:scale(.4)}}
+@keyframes lrBack{from{color:var(--t-muted);box-shadow:none;background:transparent}}
+@keyframes lrFin{from{color:var(--t-accent-ink,var(--t-accent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-accent) 45%,var(--t-line));background:var(--t-card2,var(--panel2))}}
+@media (prefers-reduced-motion: reduce){ .lrlink.lrout,.lrlink.lrin,.lrlink.lrback{animation:none} }

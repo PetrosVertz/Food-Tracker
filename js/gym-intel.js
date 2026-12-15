@@ -176,11 +176,26 @@ const GymIntel = (() => {
       xs, groups: g, left, cur: typeof act.cur === 'number' ? act.cur : null };
   }
 
+  // 0.7.11 #3: how many of this exercise's latest workouts in a row it was skipped (Skip Exercise, ses.skips), newest first; a workout that
+  // did it, or that did not have it at all, is not counted; one that did it ends the run
+  function skipRun(exId, exclId){ let n = 0; const ss = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.id !== exclId).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')));
+    for(const s of ss){ if((s.skips || []).includes(exId)) { n++; continue; } if((s.exercises || []).some(x => x.exId === exId && (x.sets || []).some(z => z && z.done))) break; }
+    return n; }
+  // the closest exercise to swap in for one that keeps being skipped: same kind (cardio or not), most alike by muscles (swapMatch), never skipped itself
+  function skipAlt(exId, act){ const e = exById(exId); if(!e || typeof EX !== 'function' || typeof swapMatch !== 'function') return null;
+    const inWk = new Set((act.exercises || []).map(x => x.exId)), c = isCardio(exId);
+    const pool = EX().filter(a => a.id !== exId && !inWk.has(a.id) && isCardio(a.id) === c && skipRun(a.id) === 0).map(a => ({ a, m: swapMatch(e.mu || {}, a.mu || {}), h: typeof exHistory === 'function' ? exHistory(a.id).length : 0 }));
+    const sc = z => z.m + (z.a.e === e.e ? .12 : 0) + (z.h ? .06 : 0);   // close by muscles first; the same equipment and something they already do win ties
+    const best = pool.filter(z => z.m >= .6).sort((p, q) => sc(q) - sc(p))[0]; return best ? best.a.id : null; }
   // ONE proactive hint, rarely: { key, kind, xi, exId, text (strings key + params), op (a change to propose) | null }. Deterministic; no AI.
   function nudge(act, seenKeys){
     const L = live(act); if(!L) return null; const seen = new Set(seenKeys || []), rej = new Set(load().said.filter(x => x.out === 'no').map(x => x.key));
     if([...seen].filter(k => k.startsWith(act.id + ':')).length >= 2) return null;   // at most two hints in one workout
     const K = k => `${act.id}:${k}`, open = k => !seen.has(K(k)) && !rej.has(K(k));
+    // 0.7.11 #3 (Petros): an exercise skipped the last 3+ times in a row and not started today: offer a swap for something close
+    for(const x of L.xs){ const ex = act.exercises[x.i]; if(x.ended || x.done || (ex.sets || []).some(z => z.done) || !open('skip' + x.i)) continue;
+      const k = skipRun(x.exId, act.id); if(k < 3) continue; const to = skipAlt(x.exId, act); if(!to) continue;
+      return { key: K('skip' + x.i), kind: 'skip', xi: x.i, exId: x.exId, text: ['gciNSkip', { n: exName(x.exId), k, to: exName(to) }], op: { type: 'swap', xi: x.i, exId: x.exId, to, why: '', after: false } }; }
     for(const x of L.xs){ if(x.cardio || x.ended || !x.done) continue;
       const ex = act.exercises[x.i], undone = (ex.sets || []).filter(z => !z.done && z.type !== 'W' && !z.drop).length, last = x.sets[x.sets.length - 1], [, hi] = repRange(ex.reps);
       // ahead of last time and the top of the range already on the first sets: a small step up for what is left (only with some history behind it)
@@ -623,6 +638,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
-  return { odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  return { skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();
