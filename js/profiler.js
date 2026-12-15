@@ -209,14 +209,19 @@ const Profiler = (() => {
     return { sex: b.sex, heightCm: b.heightCm, weightKg: b.weightKgNow, trainingExperienceInApp: t.sessions ? `${t.sessions} workouts since ${t.first}` : 'none',
       typicalWeek: `${t.avgPerWeek ?? '?'} workouts, ${t.avgMinutes ?? '?'} min, ${t.avgWorkingSetsPerSession ?? '?'} working sets each`, usualTrainingTime: when ? when[0] : null,
       mostTrainedMuscles28d: mus.slice(0, 4).map(([h, v]) => `${h} ${Math.round(100 * v / total)}%`), leastTrainedMuscles28d: mus.slice(-3).map(([h, v]) => `${h} ${Math.round(100 * v / total)}%`),
-      detailLevel: { food: f.daysLogged >= 21 && f.last30 >= 20 ? 'logs food most days' : f.daysLogged ? 'logs food sometimes' : 'does not log food', workouts: t.sessions >= 20 ? 'logs workouts regularly' : 'few workouts logged', effortAnnotations: (t.annotationUse.rirPct || 0) >= 50 ? 'records RIR' : 'rarely records RIR' },
+      detailLevel: { food: f.daysLogged >= 21 && f.last30 >= 20 ? 'logs food most days' : f.daysLogged ? 'logs food sometimes' : 'does not log food', workouts: t.sessions >= 20 ? 'logs workouts regularly' : 'few workouts logged', effortAnnotations: (t.annotationUse.rirPct || 0) >= 50 ? 'records RIR' : 'rarely records RIR', effortSlider: r.effort && r.effort.ratedPct != null ? `rates ${r.effort.ratedPct}% of workouts` : 'not used' },
       featuresActuallyUsed: Object.entries(r.features).filter(([, v]) => v).map(([k]) => k) };
   }
   function observations(r){
     const o = [], f = r.food, t = r.training, b = r.body;
     if(!t.sessions) o.push('No workouts logged yet.'); else o.push(`${t.sessions} workouts logged, about ${t.avgPerWeek ?? '?'} per week over the last 12 weeks; last on ${t.last}.`);
     if(f.daysLogged < 7) o.push(`Food is barely logged (${f.daysLogged} day(s)): nutrition-based readiness will stay unknown.`); else o.push(`Food logged on ${f.last30} of the last 30 days (${f.daysLogged} days in total).`);
-    if(t.annotationUse.rirPct !== null && t.annotationUse.rirPct < 20) o.push(`RIR is rarely recorded (${t.annotationUse.rirPct}% of working sets): RECOVERY+ treats it as neutral, so it cannot refine recovery from effort.`);
+    const ef = r.effort || {};
+    if(t.annotationUse.rirPct !== null && t.annotationUse.rirPct < 20) o.push(ef.ratedPct >= 50 ? `RIR is rarely recorded (${t.annotationUse.rirPct}% of working sets), but ${ef.ratedPct}% of recent workouts have an Effort rating, so RECOVERY+ still uses how hard they felt.` : `RIR is rarely recorded (${t.annotationUse.rirPct}% of working sets) and few workouts have an Effort rating: RECOVERY+ treats effort as neutral.`);
+    if(ef.available && ef.workoutsLast12w){ o.push(`Effort slider: ${ef.ratedLast12w} of ${ef.workoutsLast12w} workouts rated in the last 12 weeks${ef.medianStep ? `, usually step ${ef.medianStep} of 10` : ''}.`);
+      if(ef.load && ef.load.status !== 'unknown') o.push(`Workout load (Effort × minutes): this week ${ef.load.acute}, usual week ${ef.load.chronic} (${ef.load.ratio}×)${ef.load.status === 'spike' ? ': a sudden jump' : ef.load.status === 'low' ? ': much lighter than usual' : ''}.`);
+      if(ef.trend && ef.trend.kind !== 'steady') o.push(`Effort trend: workouts of the same size feel ${ef.trend.kind} than they did (${ef.trend.diff > 0 ? '+' : ''}${ef.trend.diff} steps, ${ef.trend.n} rated).`);
+      const hs = (ef.last || []).filter(x => x.felt === 'harder').length; if(hs >= 2) o.push(`${hs} of the last ${(ef.last || []).length} rated workouts felt harder than workouts of their size usually feel for this person.`); }
     if(t.hoursBetweenSessions.under30h) o.push(`${t.hoursBetweenSessions.under30h} gaps between workouts were under 30 hours, which makes early retests possible.`);
     if(!b.weighIns) o.push('No weigh-ins: bodyweight-based exercises and ranks use a default weight.'); else if(b.change30dKg !== null) o.push(`Bodyweight changed ${b.change30dKg} kg over the last 30 days.`);
     if(r.recovery.check.issued < 3) o.push('Too few RECOVERY+ forecasts saved yet to say anything about accuracy.');
@@ -225,12 +230,21 @@ const Profiler = (() => {
     if(r.log.errors.length) o.push(`${r.log.errors.length} app error(s) were caught on this device; see log.errors.`);
     return o;
   }
+  // Effort slider (Dec 2026: 5 words on screen, a step 1-10 saved; old 6-level ratings read as their step). How often it is used, the spread, and what
+  // the app makes of it: workout load (step × minutes, this week vs the usual week), felt harder / easier than expected, and the trend. Read-only.
+  function effort(){ const RC = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null, ss = sesSorted(); if(!RC || !RC.effortOf) return { available: false };
+    const since = new Date(Date.now() - 84 * 864e5).toISOString().slice(0, 10), L = ss.filter(s => s.date >= since), R = L.filter(s => RC.effortOf(s));
+    const words = ['Low', 'Medium', 'High', 'Very High', 'Max'], spread = {}; words.forEach(w => { spread[w] = 0; }); R.forEach(s => { spread[words[RC.effortWord(RC.effortOf(s)) - 1]]++; });
+    const steps = R.map(s => RC.effortOf(s)).sort((a, b) => a - b), last = R.slice(-8).map(s => { const sp = RC.effortSurprise ? RC.effortSurprise(s, ss) : null;
+      return { date: s.date, name: s.name || null, step: RC.effortOf(s), word: words[RC.effortWord(RC.effortOf(s)) - 1], minutes: s.mins || null, load: RC.sessionLoad ? RC.sessionLoad(s) : null, oldScale: !('effort10' in s), ...(sp ? { expected: sp.expected, felt: sp.kind } : {}) }; });
+    return { available: true, ratedLast12w: R.length, workoutsLast12w: L.length, ratedPct: L.length ? Math.round(R.length / L.length * 100) : null, medianStep: steps.length ? steps[Math.floor(steps.length / 2)] : null,
+      spread, oldScaleRatings: R.filter(s => !('effort10' in s)).length, load: RC.effortLoad ? RC.effortLoad(ss, Date.now()) : null, trend: RC.effortTrend ? RC.effortTrend(ss, Date.now()) : null, last }; }
   function report(){
     const m = load(), r = { kind: 'food-tracker-beta-profile', schema: 1, generatedAt: new Date().toISOString(), app: { version: typeof VERSION === 'undefined' ? null : VERSION, language: (g('ui') || {}).lang || null,
         timezone: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || null, screen: typeof screen === 'object' ? screen.width + 'x' + screen.height : null, standalone: !!(typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) },
       loggingSince: new Date(m.since).toISOString() };
     r.body = body(); r.goals = goals(); r.settings = settingsSummary(); r.food = food(); r.training = training();
-    r.recovery = recovery(m);
+    r.recovery = recovery(m); r.effort = effort();
     r.progress = progress(m, r.recovery.check);
     r.log = { opensPerDay: m.opens, errors: m.errors, workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { weekPlannerAdvanced: r.settings.weekPlannerAdvanced, usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,

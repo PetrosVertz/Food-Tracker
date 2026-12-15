@@ -35,16 +35,17 @@ const GymIntel = (() => {
   const kg = w => `${+(+w).toFixed(2)} kg`;
   const nm = id => { const x = exById(id); return (x && (x.en || x.id)) || id; };
   const lift = id => { const x = exById(id); return !!x && !isCardio(id); };
-  // Effort slider (ses.effort 1 Light .. 6 Brutal; the one reader is RecoveryCore.effortOf: not rated = null, never guessed)
-  const efOf = s => typeof RecoveryCore !== 'undefined' && RecoveryCore.effortOf ? RecoveryCore.effortOf(s) : null, EFN = ['Light', 'Easy', 'Medium', 'Hard', 'Very Hard', 'Brutal'];
-  // what Effort is worth in the weight suggestion: rated room (Light / Easy) or less = like 2+ reps in reserve, but only when the top set has no RIR of
-  // its own; rated hold (Very Hard / Brutal) or more = an intermediate / advanced lifter repeats the weight once before going up, unless it was
+  // Effort slider (a step 1-10 behind 5 words; the one reader is RecoveryCore.effortOf: not rated = null, never guessed; old 6-level ratings read as their step)
+  const efOf = s => typeof RecoveryCore !== 'undefined' && RecoveryCore.effortOf ? RecoveryCore.effortOf(s) : null, EFW = ['Low', 'Medium', 'High', 'Very High', 'Max'];
+  const EFN = v => `${EFW[Math.ceil(v / 2) - 1]} (step ${v} of 10)`;
+  // what Effort is worth in the weight suggestion: rated room (step 3: Low, or the low half of Medium) or less = like 2+ reps in reserve, but only when
+  // the top set has no RIR of its own; rated hold (step 7: Very High / Max) or more = an intermediate / advanced lifter repeats the weight once before going up, unless it was
   // already reached twice in a row or room was logged. Beginners are not slowed down.
-  const EFFORT_PROG = { room: 2, hold: 5 };
+  const EFFORT_PROG = { room: 3, hold: 7 };
   // effortCheck: the rating against what was lifted, vs the last comparable workout (same saved workout, else same name). Volume ±: pct;
-  // lifts: estimated 1RM per shared lift, ±3 %. hard_down: Very Hard+ with volume down 10 %+ or most shared lifts down; easy_up: Easy or Light
-  // with volume up 5 %+ or a weight record; harder_same: 2+ steps harder than last time's rating at about the same volume (±5 %).
-  const EFFORT_CHECK = { hard: 5, easy: 2, volDown: -10, volUp: 5, same: 5, liftPct: 3, steps: 2 };
+  // lifts: estimated 1RM per shared lift, ±3 %. hard_down: step 7+ (Very High / Max) with volume down 10 %+ or most shared lifts down; easy_up: step 3
+  // or less with volume up 5 %+ or a weight record; harder_same: 4+ steps (two words) harder than last time's rating at about the same volume (±5 %).
+  const EFFORT_CHECK = { hard: 7, easy: 3, volDown: -10, volUp: 5, same: 5, liftPct: 3, steps: 4 };
   const bw = id => { const x = exById(id); return !!x && x.e === 'bodyweight'; };
   const assist = id => typeof gymIsAssist === 'function' && gymIsAssist(id);
   const step = id => { const e = exById(id).e; return e === 'dumbbell' ? 2 : e === 'kettlebell' ? 4 : 2.5; };
@@ -126,18 +127,18 @@ const GymIntel = (() => {
     const allHit = atW.length >= 2 && atW.every(r => r >= hi);
     const prevSame = h.length >= 2 ? h[h.length - 2] : null, twice = !!prevSame && prevSame.top.w === W && prevSame.top.r >= hi;
     const roomRir = B.topSet && B.topSet.rir != null && B.topSet.rir >= 2;   // only when logged; a missing value is never read as 0
-    const roomEf = !roomRir && B.topSet && B.topSet.rir == null && B.ef != null && B.ef <= EFFORT_PROG.room, room = roomRir || roomEf;   // Effort: Light / Easy
+    const roomEf = !roomRir && B.topSet && B.topSet.rir == null && B.ef != null && B.ef <= EFFORT_PROG.room, room = roomRir || roomEf;   // Effort: Low or low Medium
     // Coaches 3.0 C10: the experience level sets how fast weights go up — a beginner goes up once the top set reaches the top of the range;
     // an advanced lifter needs every set there AND it twice in a row (or room logged); intermediate / unknown: as before
     let lvl = 'unknown'; try{ lvl = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel().level : typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? AthleteState.experience().level : 'unknown'; }catch(e){}   // item 10: a corrected level is used   // part 5: the history, else what they typed in the Athlete Profile
     const upOk = lvl === 'beginner' ? true : lvl === 'advanced' ? allHit && (twice || room) : allHit || twice || room;
     if(topHit && upOk && lvl !== 'beginner' && B.ef != null && B.ef >= EFFORT_PROG.hold && !twice && !roomRir){
-      why.push(`the top of ${range} was reached but the workout was rated ${EFN[B.ef - 1]} on the Effort slider: the same weight once more before going up`);
+      why.push(`the top of ${range} was reached but the workout was rated ${EFN(B.ef)} on the Effort slider: the same weight once more before going up`);
       return { ...base, act: 'consolidate', w: W, r: hi, why, effort: B.ef }; }
     if(topHit && upOk){
       if(lvl === 'beginner' && !(allHit || twice || room)) why.push('new to lifting: weights can go up as soon as the top set reaches the top of the range');
       if(lvl === 'advanced') why.push('advanced: going up only once every set holds the top of the range');
-      why.push(allHit ? `all ${atW.length} sets at ${kg(W)} reached ${hi}+ reps` : twice ? `top of ${range} reached two sessions in a row at ${kg(W)}` : roomEf ? `top of ${range} reached and the workout was rated ${EFN[B.ef - 1]} on the Effort slider` : `top of ${range} reached with ${B.topSet.rir} reps in reserve logged`);
+      why.push(allHit ? `all ${atW.length} sets at ${kg(W)} reached ${hi}+ reps` : twice ? `top of ${range} reached two sessions in a row at ${kg(W)}` : roomEf ? `top of ${range} reached and the workout was rated ${EFN(B.ef)} on the Effort slider` : `top of ${range} reached with ${B.topSet.rir} reps in reserve logged`);
       if(bw(exId)) return { ...base, act: 'harder', w: W, r: range, why };
       const nw = assist(exId) ? Math.max(0, round(W - step(exId), exId)) : round(W + step(exId), exId);
       return { ...base, act: 'increase', w: nw, r: range, why };
@@ -525,8 +526,8 @@ const GymIntel = (() => {
       return `- ${nm(x.exId)}: ${line(cur)}${prev ? `; previous ${line(prev)}${d != null ? ` (estimated strength ${d >= 0 ? '+' : ''}${d}%)` : ''}` : '; first time'}`; }).filter(Boolean);
     const pr = (s.prs || []).map(p => `${nm(p.exId)} ${p.kind === 'v' ? 'volume' : p.kind === 'w' ? `weight ${p.w} kg x ${p.r}` : p.kind}`);
     const e = efOf(s), ck = e ? effortCheck(s) : null, ckTx = !ck ? '' : ck.code === 'hard_down' ? ` It felt hard but they lifted less than last time${ck.pct != null ? ` (volume ${ck.pct}%)` : ''}: possibly sleep, food or tiredness building up; ask, do not diagnose.`
-      : ck.code === 'easy_up' ? ' It felt easy and they beat last time: room to add weight next time.' : ` The same work felt ${ck.e - ck.pe} steps harder than last time (${EFN[ck.pe - 1]}): watch recovery.`;
-    return `Last finished workout: ${s.date} "${s.name || s.type || ''}", ${s.mins || '?'} min.\n${rows.join('\n') || '- no lifting sets'}${pr.length ? `\nRecords: ${pr.join(', ')}.` : ''}${e ? `\nEffort slider: they rated it ${EFN[e - 1]} (${e} of 6).${ckTx}` : '\nEffort slider: not rated.'}`; }
+      : ck.code === 'easy_up' ? ' It felt easy and they beat last time: room to add weight next time.' : ` The same work felt ${ck.e - ck.pe} steps harder than last time (${EFN(ck.pe)}): watch recovery.`;
+    return `Last finished workout: ${s.date} "${s.name || s.type || ''}", ${s.mins || '?'} min.\n${rows.join('\n') || '- no lifting sets'}${pr.length ? `\nRecords: ${pr.join(', ')}.` : ''}${e ? `\nEffort slider: they rated it ${EFN(e)}.${ckTx}` : '\nEffort slider: not rated.'}`; }
   function pastPack(){ const said = load().said.filter(x => Date.now() - x.at < 21 * DAY).slice(-4); if(!said.length) return '';
     return `Your earlier proposals and what the athlete did: ${said.map(x => `${x.txt}: ${x.out === 'yes' ? 'applied' : x.out === 'no' ? 'declined' : x.out === 'undo' ? 'applied then undone' : 'no answer'}`).join('; ')}. Do not push a declined one again unless asked.`; }
 

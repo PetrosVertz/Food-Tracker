@@ -279,6 +279,25 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   { const { Store: St } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J([{ id: 'r1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', prs: [], effort: 3, exercises: [] }, { id: 'r2', date: '2026-12-02', start: '2026-12-02T10:00:00Z', prs: [], exercises: [] }]) });
     const rt = B.plan(empty(), JSON.parse(J(St.snapshot()))), g = id => rt.next.sessions.find(x => x.id === id);
     check(rt.ok && g('r1').effort === 3 && !('effort' in g('r2')), 'round trip: export from one phone, import on an empty one: every Effort arrives, none is invented'); }
+  // Effort 10 steps (Dec 2026: Low · Medium · High · Very High · Max on screen, 10 steps saved as sessions[].effort10, a whole number 1-10). Old ratings
+  // (effort 1-6) stay as they are, never rewritten. Import: a good effort10 is kept, a broken one (0, 11, 4.5, text) is left out; the same workout
+  // here with NO rating at all (neither field) takes the file's; a rating already here (either field) wins; a round trip keeps every effort10
+  { const f10 = { app: 'tracker', schema: 2, foods: [], gym: { sessions: [
+      { id: 't1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', mins: 50, prs: [], effort10: 7, exercises: [] },
+      { id: 't2', date: '2026-12-02', start: '2026-12-02T10:00:00Z', mins: 50, prs: [], effort10: 11, exercises: [] },
+      { id: 't3', date: '2026-12-03', start: '2026-12-03T10:00:00Z', mins: 50, prs: [], effort10: 4.5, exercises: [] },
+      { id: 't4', date: '2026-12-04', start: '2026-12-04T10:00:00Z', mins: 50, prs: [], effort10: 'high', exercises: [] },
+      { id: 't5', date: '2026-12-05', start: '2026-12-05T10:00:00Z', mins: 50, prs: [], effort10: 9, exercises: [] },
+      { id: 't6', date: '2026-12-06', start: '2026-12-06T10:00:00Z', mins: 50, prs: [], effort10: 2, exercises: [] }] } };
+    const mine = empty(); mine.sessions = [{ id: 't5', date: '2026-12-05', start: '2026-12-05T10:00:00Z', mins: 55, prs: [], exercises: [] }, { id: 't6', date: '2026-12-06', start: '2026-12-06T10:00:00Z', mins: 50, prs: [], effort: 5, exercises: [] }];
+    const p = B.plan(mine, JSON.parse(J(f10))), g = id => p.next.sessions.find(x => x.id === id);
+    check(p.ok && g('t1').effort10 === 7, 'import: a workout keeps its 10-step Effort (effort10 1-10)');
+    check(g('t2') && !('effort10' in g('t2')) && !('effort10' in g('t3')) && !('effort10' in g('t4')), 'import: a broken 10-step Effort in a file (11, 4.5, text) is left out; the workout still imports');
+    check(g('t5').effort10 === 9 && g('t5').mins === 55, 'import: the same workout here with no rating takes the file\'s 10-step Effort (nothing else of it changes)');
+    check(g('t6').effort === 5 && !('effort10' in g('t6')), 'import: a rating already here (old 6-level) wins over the file\'s 10-step one; it is never rewritten');
+    const { Store: St } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J([{ id: 'u1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', prs: [], effort10: 10, exercises: [] }]) });
+    const snap = St.snapshot(); check(snap.gym.sessions[0].effort10 === 10, 'export: the backup file carries the 10-step Effort');
+    const rt = B.plan(empty(), JSON.parse(J(snap))); check(rt.ok && rt.next.sessions[0].effort10 === 10, 'round trip: the 10-step Effort arrives on an empty phone'); }
   const old10 = empty(); old10.sessions = [{ id: 'e1', date: '2026-11-01', start: '2026-11-01T10:00:00Z', exercises: [] }];
   check(B.plan(old10, JSON.parse(J(edFile))).next.sessions.length === 1 && !('live' in B.plan(old10, JSON.parse(J(edFile))).next.sessions[0]), 'import: the same workout already on this phone is kept, not duplicated');
   // newer updatedAt wins, older does not
