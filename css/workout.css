@@ -1706,13 +1706,13 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 @media (prefers-reduced-motion:reduce){:is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:none}}
 
 /* Exercise menu window (owner 2026-12-15): the pop-up redesign's window rules, still a full window (not a pop-up), inside unchanged.
-   Starts just under the clock like the pop windows (layout.css .sheet.pop height rule), rounded top 30 px, grab line, a soft shadow on its top edge,
+   Fills the screen to the top (owner 2026-12-15), rounded top 30 px (seen while it rises), grab line, a soft shadow on its top edge,
    the workout dimmed behind it. Opening by tap: it rises from the screen's foot on the sheet curve; closing: it slides back down (CLOSE_MS 260). */
-#ovExPick{--pkgap:max(52px,calc(env(safe-area-inset-top) + 8px))}
+#ovExPick{--pkgap:0px}   /* owner 2026-12-15: fills the screen to the top (no strip above it) */
 #ovExPick.overlay>.sheet.pksheet{margin:var(--pkgap) 0 0!important;height:calc(100% - var(--pkgap))!important;border-radius:30px 30px 0 0!important;
   box-shadow:0 -1px 0 var(--pk-line),0 -10px 34px rgba(0,0,0,.22)!important}
-#ovExPick .pktop{padding-top:10px;border-radius:30px 30px 0 0}
-#ovExPick.overlay>.sheet.pksheet::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:12}
+#ovExPick .pktop{padding-top:calc(env(safe-area-inset-top) + 10px);border-radius:30px 30px 0 0}
+#ovExPick.overlay>.sheet.pksheet::after{content:'';position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:12}
 @keyframes pkUp{from{transform:translate3d(0,100%,0)}to{transform:none}} @keyframes pkDown{from{transform:none}to{transform:translate3d(0,100%,0)}}
 #ovExPick.open:not(.pkdrag)>.sheet.pksheet:not(.settled){animation:pkUp .5s cubic-bezier(.32,.72,0,1)!important}
 #ovExPick.closing:not(.pulled)>.sheet.pksheet{animation:pkDown .26s cubic-bezier(.32,0,.67,0) forwards!important}
