@@ -99,6 +99,33 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
   { const p = await open(act('bench', [S('a')]), { w: 320, h: 568 }), g = await geo(p);
     ok(!g.wide && !g.numCut, '320 x 568: no sideways scroll; the pill numbers are whole (only a label may shorten with an ellipsis, owner C4)'); if(shots) await p.screenshot({ path: path.join(shots, 'pills-320.png') }); await p.close(); }
 
+  // 6b. owner, Dec 2026: each hand is set on its own (Left fills Right until Right is typed; Right never changes Left), with one tick for both hands or not;
+  //     L | R off = one row for both hands, Kg of one hand, and a "Both Hands · Kg Per Hand" pill that pops in
+  for(const jt of [true, false]){
+    const p = await open(act('cable_lateral', [S('l', { side: 'L', pr: 'p1', w: '10', r: '12' }), S('r', { side: 'R', pr: 'p1', w: '10', r: '12' })], { uni: true, jt, cv: { l: 'stack', n: 1, rp: 'side' } }), { gx: { half: true, neg: true, rir: true, uniBoth: jt } });
+    const typ = (j, k, v) => p.evaluate(([j, k, v]) => { const el = document.querySelector(`#sesBody .setrow[data-s="${j}"] [data-${k}]`); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, [j, k, v]);
+    await typ(0, 'w', '12'); const a = (await saved(p)).map(z => z.w).join(); await typ(1, 'w', '8'); await typ(1, 'r', '9'); await typ(0, 'w', '14'); await typ(0, 'r', '11');
+    const b = await saved(p);
+    ok(a === '12,12' && b.map(z => z.w).join() === '14,8' && b.map(z => z.r).join() === '11,9', `${jt ? 'one tick' : 'two ticks'}: Left fills Right until Right is typed, then each hand keeps its own Kg / reps (${b.map(z => z.w + 'x' + z.r).join(' ')})`);
+    await p.close(); }
+  for(const [id, want] of [['cable_lateral', 'Both Hands · Kg Per Hand'], ['smith_split_squat', 'Both Legs · Kg Per Leg']]){
+    const p = await open(act(id, [S('a', { w: '10', r: '12', side: 'L', pr: 'q' }), S('b', { w: '10', r: '12', side: 'R', pr: 'q' })], { uni: true }));
+    await p.evaluate(() => { const x = active.exercises[0]; cvInit(x); renderSession(); }); await sleep(300);
+    await p.evaluate(() => { document.querySelector('#sesBody .exc [data-wheel]').click(); }); await sleep(500);
+    await p.evaluate(() => wheelAct('uni')); await sleep(600);   // the wheel's L | R slice (opened by its button above)
+    const r = await p.evaluate(() => { const c = document.querySelector('#sesBody .cvchip'), x = active.exercises[0]; return { txt: c ? c.textContent : '', pop: !!c && c.classList.contains('pop'), rows: x.sets.length, vol: Math.round(exVol(x.exId, x.sets.map(z => ({ ...z, done: true })), x.cv)) }; });
+    ok(r.rows === 1 && r.txt === want && r.pop, `${id}: L | R off -> one row, pill "${r.txt}" pops in`);
+    if(id === 'cable_lateral') ok(r.vol === 240, `10 Kg x 12 on one row counts both hands: ${r.vol} kg (10 x 12 x 2)`);
+    await p.close(); }
+
+  // 6c. owner, Dec 2026: a dumbbell lateral raise on one row asks nothing first; the pill says Both Hands, the tick saves, both hands are counted
+  { const p = await open(act('lateral_db', [S('a', { w: '10', r: '12' })]));
+    await p.evaluate(() => { const x = active.exercises[0]; x.uni = false; cvInit(x); renderSession(); }); await sleep(300);
+    const pill = await p.evaluate(() => (document.querySelector('#sesBody .cvchip') || {}).textContent || '');
+    await p.click('#sesBody .setrow[data-s="0"] [data-ok]'); await sleep(1500);   // the tick saves after its animation
+    const r = await p.evaluate(() => { const x = active.exercises[0]; return { s0: JSON.stringify(x.sets), done: x.sets[0].done, vol: Math.round(exVol(x.exId, x.sets, x.cv)), ask: !!document.getElementById('ovCv').classList.contains('open') }; });
+    ok(pill === 'Both Hands · Kg Per Hand' && r.done && !r.ask && r.vol === 240, `dumbbell lateral raise, one row: pill "${pill}", ticked with no question, 10 x 12 counts ${r.vol} kg ${r.done ? "" : r.s0}`); await p.close(); }
+
   // 7. memory (owner C6.4, H5.2): a set that ended in a Failure Drop last time gets that drop row back by itself, grey, marked FD; nothing typed
   { const d = new Date(Date.now() - 3 * 864e5), D2 = (id, w, r, ex) => ({ id, type: 'N', w: String(w), r: String(r), done: true, at: 1, ...ex });
     const ses = [{ id: 'p1', date: d.toISOString().slice(0, 10), start: d.toISOString(), end: d.toISOString(), mins: 30, name: 'Push', prs: [], exercises: [{ exId: 'bench', reps: '8', rest: 90,

@@ -940,7 +940,11 @@ Object.assign(S, {   // Food Coach 2.0: plain-words AI errors (every coach), off
   aiErrRefused: ['The AI turned this one down. Try asking it another way.', 'Το AI δεν απάντησε σε αυτό. Δοκίμασε να το ρωτήσεις αλλιώς.'],
   logQOffline: ['I can’t reach the AI right now, so I matched what I could from your foods and the built-in list. Check the rows before adding.', 'Δεν μπορώ να φτάσω το AI τώρα, οπότε ταίριαξα ό,τι μπόρεσα από τα τρόφιμά σου και τη λίστα της εφαρμογής. Έλεγξε τις γραμμές πριν τις προσθέσεις.'],
   logQLocalOnly: ['Here’s what I matched from your foods and the built-in list. Check the rows before adding.', 'Να τι ταίριαξα από τα τρόφιμά σου και τη λίστα της εφαρμογής. Έλεγξε τις γραμμές πριν τις προσθέσεις.'],
-  logQFixed: ['Done, I changed the list above.', 'Έγινε, άλλαξα τη λίστα πιο πάνω.'],
+  logQFixed: ['Got it, here it is with the change.', 'Έγινε, ορίστε η λίστα με την αλλαγή.'],
+  logQReplaced: ['Updated Below', 'Ενημερώθηκε Παρακάτω'],
+  coachModelT: ['Coach Model', 'Μοντέλο Προπονητή'],
+  coachModelSmart: ['Smart', 'Έξυπνο'], coachModelFast: ['Fast', 'Γρήγορο'],
+  coachModelSub: ['Fast (recommended): the everyday model, which thinks harder when you ask for a plan or an explanation. Smart: coach chats use the Model for Hard Jobs above (about ten times the cost per message). Works this way with Claude, OpenAI and OpenRouter.', 'Γρήγορο (προτείνεται): το καθημερινό μοντέλο, που σκέφτεται περισσότερο όταν ζητάς πρόγραμμα ή εξήγηση. Έξυπνο: οι συζητήσεις με τον προπονητή χρησιμοποιούν το Μοντέλο για Δύσκολες Δουλειές πιο πάνω (περίπου δεκαπλάσιο κόστος ανά μήνυμα). Ισχύει με Claude, OpenAI και OpenRouter.'],
   logQFixedNew: ['Here’s the corrected list. Add replaces the one you added before.', 'Να η διορθωμένη λίστα. Η Προσθήκη αντικαθιστά αυτήν που πρόσθεσες πριν.'],
   logQPickRows: ['Pick a food for the rows marked Not Found, or remove them, to add the list.', 'Διάλεξε τρόφιμο για τις γραμμές που λένε Δεν βρέθηκε, ή αφαίρεσέ τες, για να προσθέσεις τη λίστα.'],
   logQChecking: ['Checking the label…', 'Ελέγχω την ετικέτα…'],
@@ -1180,7 +1184,7 @@ Object.assign(S, {   // Athlete Rank v0.4 (gym.js rankNaBadge / showRankNa / ran
   rankNaProtocol: ['This exercise is measured in a way that can’t be compared fairly (speed, time or an uneven load), so it has no ranking. It can still be tracked for workouts, personal records, and progress.',
     'Αυτή η άσκηση μετριέται με τρόπο που δεν συγκρίνεται δίκαια (ταχύτητα, χρόνος ή άνιση φόρτιση), οπότε δεν έχει κατάταξη. Καταγράφεται κανονικά στις προπονήσεις, στα ρεκόρ και στην πρόοδό σου.'],
   rankNaAssist: ['Assisted sets are tracked for personal records and progress, but they are not ranked.', 'Τα υποβοηθούμενα σετ καταγράφονται για ρεκόρ και πρόοδο, αλλά δεν έχουν κατάταξη.'],
-  tierNextSet: ['{w} kg × {r} reps', '{w} kg × {r} επαναλήψεις'], tierNextReps: ['{r} strict reps', '{r} καθαρές επαναλήψεις'], tierNextSecs: ['{r} s hold', 'Κράτημα {r} δλ'], tierNextAddSecs: ['+{a} kg × {r} s', '+{a} kg × {r} δλ'], tierNextAdd: ['+{a} kg × {r} reps', '+{a} kg × {r} επαναλήψεις'],
+  tierNextSet: ['{w} kg × {r} reps', '{w} kg × {r} επαναλήψεις'], tierNextSetSecs: ['{w} kg × {r} s', '{w} kg × {r} δλ'], tierNextReps: ['{r} strict reps', '{r} καθαρές επαναλήψεις'], tierNextSecs: ['{r} s hold', 'Κράτημα {r} δλ'], tierNextAddSecs: ['+{a} kg × {r} s', '+{a} kg × {r} δλ'], tierNextAdd: ['+{a} kg × {r} reps', '+{a} kg × {r} επαναλήψεις'],
   tierNextBeat: ['Beat your best set to move up', 'Ξεπέρασε το καλύτερο σετ σου για να ανέβεις'], tierGap2: ['{what} for {tier}', '{what} για {tier}'],
   rankProt: ['Protected this season: new benchmarks lowered this rank by at most two levels.', 'Προστατεύεται αυτή τη σεζόν: τα νέα δεδομένα αναφοράς χαμήλωσαν αυτή την κατάταξη το πολύ κατά δύο επίπεδα.'],
 });
@@ -1204,6 +1208,8 @@ Object.assign(S, {   // Left / Right and the load convention beside the weight (
   cvT: ['How To Count This Exercise', 'Πώς Μετράς Αυτή Την Άσκηση'],
   cvHand: ['Per Hand', 'Ανά Χέρι'], cvHand2: ['Per Bell · 2 Bells', 'Ανά Αλτήρα · 2 Αλτήρες'], cvOne: ['One Bell', 'Ένας Αλτήρας'], cvTotal: ['Total Of Both Bells', 'Σύνολο Των Δύο Αλτήρων'],
   cvBar: ['Bar Total', 'Σύνολο Μπάρας'], cvStack: ['Stack', 'Στοίβα'], cvStackSide: ['Stack Per Side', 'Στοίβα Ανά Πλευρά'],
+  cvBothHands: ['Both Hands', 'Και Τα Δύο Χέρια'], cvBothLegs: ['Both Legs', 'Και Τα Δύο Πόδια'], cvBothSides: ['Both Sides', 'Και Οι Δύο Πλευρές'],
+  cvKgHand: ['Kg Per Hand', 'Kg Ανά Χέρι'], cvKgLeg: ['Kg Per Leg', 'Kg Ανά Πόδι'], cvKgSide: ['Kg Per Side', 'Kg Ανά Πλευρά'], cvRepsLeg: ['Reps Each Leg', 'Επαναλήψεις Ανά Πόδι'],
   cvRepsSide: ['Reps Each Side', 'Επαναλήψεις Ανά Πλευρά'], cvRepsBoth: ['Reps Together', 'Επαναλήψεις Μαζί'],
   cvPick: ['Choose How To Count', 'Διάλεξε Πώς Μετράς'], cvPickFirst: ['Choose how this is counted before the first set.', 'Διάλεξε πώς μετριέται πριν το πρώτο σετ.'],
   cvLocked: ['This can only change before the first finished set.', 'Αυτό αλλάζει μόνο πριν το πρώτο ολοκληρωμένο σετ.'],
@@ -1507,8 +1513,9 @@ Object.assign(S, {   // Form window: the tip for the attachment you picked (part
   attCue_angc: ['Angled Handle: hands angled in, elbows by your sides, pull to your belly.', 'Λοξή Λαβή: χέρια γωνιασμένα προς τα μέσα, αγκώνες στα πλάγια, τράβα προς την κοιλιά.'],
   attCue_neut: ['Neutral-Grip Handle: palms face each other, elbows close; easy on the wrists and shoulders.', 'Ουδέτερη Λαβή: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά· ήπια για καρπούς και ώμους.'],
   attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
-Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
-  attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });
+Object.assign(S, {   // the attachment dial on a cable card (owner, Dec 2026; replaces the Gym Coach suggestion box): swipe, the tile in the middle is the pick
+  attDialL: ['Swipe to pick the attachment', 'Σύρε για να διαλέξεις εξάρτημα'], attDialNo: ['Not Now', 'Όχι Τώρα'], attDialDone: ['Done', 'Έτοιμο'], attDialSaved: ['Saved', 'Αποθηκεύτηκε'],
+  attDialMore: ['More: {m}', 'Περισσότερο: {m}'], attDialLess: ['Less: {m}', 'Λιγότερο: {m}'] });
 Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questions when it is unclear, then red (risk of injury) or orange (cramp / strain) on the RECOVERY+ map
   injWhich: ['Which muscle is it?', 'Ποιος μυς είναι;'], injWhichS: ['Tap the one that hurts.', 'Πάτα αυτόν που πονάει.'],
   injQ1: ['Did it start suddenly, with a sharp pain, a pop or a tearing feeling?', 'Ξεκίνησε ξαφνικά, με σουβλιά, ένα «κρακ» ή αίσθηση σκισίματος;'],
@@ -1872,7 +1879,7 @@ Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'
 Object.assign(S, { kgStepT: ['Auto Steps', 'Αυτόματα Βήματα'], exsMiscT: ['Sounds And Finishing', 'Ήχοι Και Ολοκλήρωση'], exsReset: ['Reset', 'Επαναφορά'] });
 Object.assign(S, { stkBest: ['Best Streak', 'Καλύτερη Σειρά'], stkSaverRule: ['Complete {n} workouts in a week to earn 1', 'Ολοκλήρωσε {n} προπονήσεις σε μία εβδομάδα για να κερδίσεις 1'] });
 Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως Νέα Προπόνηση'], svChanged: ['What Changed', 'Τι Άλλαξε'], svSaveNew: ['Save As New', 'Αποθήκευση Ως Νέα'], svTapOut: ['Tap a change to leave it out of the new workout.', 'Πάτησε μια αλλαγή για να μη μπει στη νέα προπόνηση.'] });
-Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLight: ['Light', 'Ελαφριά'], efEasy: ['Easy', 'Εύκολη'], efMedium: ['Medium', 'Μέτρια'], efHard: ['Hard', 'Δύσκολη'], efVHard: ['Very Hard', 'Πολύ Δύσκολη'], efBrutal: ['Brutal', 'Brutal'] });
+Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLow: ['Low', 'Χαμηλή'], efMed: ['Medium', 'Μέτρια'], efHigh: ['High', 'Υψηλή'], efVHigh: ['Very High', 'Πολύ Υψηλή'], efMax: ['Max', 'Μέγιστη'] });
 Object.assign(S, { smHighlights: ['Highlights', 'Στιγμιότυπα'], smSkipped: ['Skipped', 'Παραλείφθηκε'], smPRs: ['Records', 'Ρεκόρ'], smTime: ['Time', 'Διάρκεια'], smVolL: ['Volume', 'Όγκος'], smBurned: ['Burned', 'Κάηκαν'], smSetsL: ['Sets', 'Σετ'], minU: ['min', 'λεπτά'], kcalU: ['kcal', 'kcal'],
   smPostWin: ['Post-Workout Window', 'Παράθυρο Μετά Την Προπόνηση'], smPostC: ['~{c} g carbs', '~{c} g υδατάνθρακες'], smBy: ['By {t}', 'Έως {t}'], gymCoachT: ['Gym Coach', 'Gym Coach'] });
 Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσεων'] });
@@ -1880,17 +1887,16 @@ Object.assign(S, { achEarnedOf: ['{a} Of {b} Earned', '{a} Από {b} Κερδι
 Object.assign(S, { nothingFound: ['Nothing Found', 'Δεν Βρέθηκε Τίποτα'], tryAnother: ['Try another word', 'Δοκίμασε άλλη λέξη'], chkAllGood: ['All Good', 'Όλα Καλά'], chkAllGoodS: ['Nothing needs fixing', 'Τίποτα δεν χρειάζεται διόρθωση'] });
 Object.assign(S, { cookMeal: ['Create A Meal', 'Δημιουργία Γεύματος'], newMealT: ['Create A Meal', 'Δημιουργία Γεύματος'] });
 // Effort connected to the app's systems (RECOVERY+ Advanced, Gym Coach note, Edit Workout, lighter-week check-in)
-Object.assign(S, { recDEffHard: ['Workout rated {e}, so sets without reps in reserve count a little more', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο περισσότερο'],
-  recDEffEasy: ['Workout rated {e}, so sets without reps in reserve count a little less', 'Η προπόνηση βαθμολογήθηκε {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο λιγότερο'] });
+Object.assign(S, { recDEffHard: ['Effort rated {e}, so sets without reps in reserve count a little more', 'Προσπάθεια {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο περισσότερο'],
+  recDEffEasy: ['Effort rated {e}, so sets without reps in reserve count a little less', 'Προσπάθεια {e}, οπότε τα σετ χωρίς επαναλήψεις σε απόθεμα μετράνε λίγο λιγότερο'] });
 Object.assign(S, { thkEffHarder: ['Your workouts have felt harder lately for the same work', 'Οι προπονήσεις σου φαίνονται πιο δύσκολες τελευταία για την ίδια δουλειά'],
-  thkEffRoom: ['Most of your workouts feel Light or Easy: there is room to push a bit harder', 'Οι περισσότερες προπονήσεις σου είναι Ελαφριές ή Εύκολες: υπάρχει χώρος να πιέσεις λίγο παραπάνω'],
+  thkEffRoom: ['Most of your workouts feel low effort: there is room to push a bit harder', 'Οι περισσότερες προπονήσεις σου θέλουν χαμηλή προσπάθεια: υπάρχει χώρος να πιέσεις λίγο παραπάνω'],
   thkEffAm: ['Morning workouts usually feel easier for you', 'Οι πρωινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'], thkEffPm: ['Evening workouts usually feel easier for you', 'Οι βραδινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'],
-  thkEffUsual: ['Your workouts usually feel {e}', 'Οι προπονήσεις σου συνήθως είναι {e}'],
+  thkEffUsual: ['Your usual workout effort is {e}', 'Η συνηθισμένη προσπάθειά σου στις προπονήσεις είναι {e}'],
   thkEffSub: ['From your Effort ratings after {n} workouts', 'Από τη βαθμολογία Προσπάθειας σε {n} προπονήσεις'],
-  ciLightEff: ['{n} hard weeks, and your last {e} workouts felt Very Hard or Brutal. A lighter week can help you recover and come back stronger.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου ήταν Πολύ Δύσκολες ή Brutal. Μια πιο ελαφριά εβδομάδα σε βοηθά να αναρρώσεις και να επανέλθεις πιο δυνατά.'] });
-Object.assign(S, {
-  efNHardDown: ['Rated {e} with {p}% less volume than last time. Sleep, food or tiredness may be behind it.', 'Βαθμολογήθηκε {e} με {p}% λιγότερο όγκο από την προηγούμενη φορά. Ίσως φταίει ο ύπνος, το φαγητό ή η κούραση.'],
-  efNHardDownL: ['Rated {e}, but most lifts were lower than last time. Sleep, food or tiredness may be behind it.', 'Βαθμολογήθηκε {e}, αλλά οι περισσότερες ασκήσεις ήταν χαμηλότερα από την προηγούμενη φορά. Ίσως φταίει ο ύπνος, το φαγητό ή η κούραση.'],
-  efNEasyUp: ['Rated {e} and you beat last time. Try a little more weight next time.', 'Βαθμολογήθηκε {e} και ξεπέρασες την προηγούμενη φορά. Δοκίμασε λίγο περισσότερο βάρος την επόμενη φορά.'],
-  efNHarderSame: ['The same work felt {e} today, {b} last time. Keep an eye on sleep and recovery.', 'Η ίδια δουλειά ήταν {e} σήμερα, {b} την προηγούμενη φορά. Πρόσεξε τον ύπνο και την αποκατάσταση.'] });
+  ciLightEff: ['{n} hard weeks, and your last {e} workouts were rated Very High or Max effort. A lighter week can help you recover and come back stronger.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου βαθμολογήθηκαν με Πολύ Υψηλή ή Μέγιστη προσπάθεια. Μια πιο ελαφριά εβδομάδα σε βοηθά να αναρρώσεις και να επανέλθεις πιο δυνατά.'] });
+// Effort as information (Dec 2026): felt harder than expected (RECOVERY+ note), a jump in workout load (lighter-week check-in), getting fitter (About You)
+Object.assign(S, { recI_effort_surprise: ['Your last workout felt harder than workouts like it usually feel for you. Sleep, food or stress can do that: listen to your body today.', 'Η τελευταία σου προπόνηση ήταν πιο δύσκολη απ’ ό,τι συνήθως νιώθεις σε παρόμοιες προπονήσεις. Ο ύπνος, το φαγητό ή το άγχος παίζουν ρόλο: άκου το σώμα σου σήμερα.'],
+  ciLightLoad: ['This week your training cost about {p}% more than a usual week (from how hard your workouts felt and how long they were). A lighter few days can help you recover and come back stronger.', 'Αυτή την εβδομάδα η προπόνησή σου κόστισε περίπου {p}% περισσότερο από μια συνηθισμένη εβδομάδα (από το πόσο δύσκολες ήταν οι προπονήσεις και πόσο κράτησαν). Λίγες πιο ελαφριές μέρες σε βοηθούν να αναρρώσεις και να επανέλθεις πιο δυνατά.'],
+  thkEffFitter: ['Workouts of the same size feel easier than they used to: you are getting fitter', 'Προπονήσεις ίδιου όγκου σου φαίνονται πιο εύκολες από πριν: η φυσική σου κατάσταση βελτιώνεται'] });
 Object.assign(S, { recI_hard_effort: ['Your last workout felt very hard. If you feel tired today, take it a bit easier.', 'Η τελευταία σου προπόνηση ήταν πολύ δύσκολη. Αν νιώθεις κούραση σήμερα, πάρ’ το λίγο πιο χαλαρά.'] });

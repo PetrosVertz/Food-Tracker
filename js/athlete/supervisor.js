@@ -96,8 +96,16 @@ const Supervisor = (() => {
   // ---- Coaches 2.0: the extra answer fields every coach may use (tools, memory, hand-off) ----
   const COACH = new Set(['chef', 'gym', 'gymstart', 'gymlive']), MAX_ROUNDS = 2;
   const other = id => spec(id) && spec(id).topic === 'gym' ? 'food' : 'gym';
+  // Coaches 4.0: can the provider in use take a real conversation (turns + text-first answers)? Claude, OpenAI, OpenRouter: yes; Gemini: the JSON way
+  const talkOn = () => { try{ return typeof AIProvider !== 'undefined' && !!((AIProvider.active() || {}).capabilities || {}).talk; }catch(e){ return false; } };
+  // Settings › AI › Coach Model: 'fast' (default, owner 15 Dec 2026: the everyday model, e.g. Claude Haiku) or 'smart' (opt-in: the stronger model, e.g. Claude Sonnet)
+  const smart = () => { const st = typeof settings !== 'undefined' && settings ? settings : {}; return st.coachModel === 'smart'; };
+  // a message that needs a thought-through answer (a plan, why, explain, compare, analyse, what should I…): the everyday model thinks harder on it
+  const DEEP = /\b(plan|program+e?|routine|schedule|why|explain|how (?:do|does|should|can) i|compare|vs\.?|versus|analy[sz]e|break ?down|review|should i|what should|best way|strategy|advice|recommend|help me|figure out)\b|πρόγραμμα|πλάνο|γιατί|γιατι|εξήγησ|εξηγησ|σύγκριν|συγκριν|ανάλυσ|αναλυσ|τι να |πώς να|πως να|πρέπει να|πρεπει να|συμβουλ/i;
+  const deep = said => { const t = String(said || ''); return DEEP.test(t) || t.length > 160 || (t.match(/\?/g) || []).length > 1; };
   // an answer is "empty" when it is not an object, or every field in it is null / "" / [] / {} (a number or true counts as an answer)
   const empty0 = r => !r || typeof r !== 'object' || Array.isArray(r) || !Object.values(r).some(v => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length));
+  const RETRY_TALK = '\n\nYour last answer was empty: you did not answer. Answer their newest message now, directly, as text (plus the <app> block only if the app has to do something).';
   const RETRY_NOTE = '\n\nYour last answer was empty: you did not answer. Answer the user\'s latest message now, directly, in the JSON format above, with a real "reply".';
   // item 4: listening. Time-stamped chat lines + this rule are what make a coach take a correction on board instead of repeating itself.
   const LISTEN = '\nListening: each line of the chat above starts with its time, and what you already said there counts as said: do not contradict it or repeat it word for word. When the user corrects, clarifies or changes something (a food, an amount, an exercise, a number, what they meant), accept it as true, use the corrected fact at once, and answer again on that basis; never defend an earlier answer against a correction about their own meal, body or equipment. If you cannot tell what they meant, ask ONE short question.' +
@@ -116,16 +124,35 @@ const Supervisor = (() => {
   function ASK(){ let done = false; try{ done = typeof AthleteCheckins !== 'undefined' && AthleteCheckins.asked(); }catch(e){}
     return done ? '\nQuestions about them: one was already asked today, so ask nothing more about them (equipment, schedule, cooking, likes, habits) today; answer with sensible defaults.'
       : '\nQuestions about them: when a fact about them that is not in the facts above would really change this answer (e.g. the equipment they have, whether they cook, when they can train), you may end your reply with ONE short question about it, after giving your best answer, and add "asks": "profile" to the JSON. Never ask what you already know, never ask in casual chat, and never ask about their weight or body unprompted.'; }
-  function protocol(id, round){
+  // ---- Coaches 4.0 (owner, 15 Dec 2026: "give them freedom with some guidelines… an actual coach, not a robot that reads a transcript") ----
+  // GUIDE comes first in the fixed rules: everything after it is guidance for judgement, not a script. TALK is the answer shape when the provider
+  // can take it (Claude, OpenAI, OpenRouter): the message as plain text first, then one <app> block for the app (AIProvider aiTalk).
+  const GUIDE = '\nYou are in a real, ongoing conversation. Everything below is guidance for your judgement, not a script: act like an experienced coach who is also a good friend.'
+    + ' Follow the thread: remember what was said earlier in this chat, resolve "that", "the other one", "make it two" from it, and answer what they actually mean.'
+    + ' Talk like a person: vary your wording, no stock phrases, no repeating their question back, no "Great question". Give real substance: when they want detail, a plan, an explanation or your opinion, give it fully; length follows what they asked, not a fixed limit.'
+    + ' If something is unclear, make a sensible assumption and say it in a few words, or ask one short question. If you got something wrong, own it in a few words and fix it.'
+    + '\nCorrections of something you showed: when they correct a card or chart you gave (an amount, a food, an exercise, a day, a number), give the corrected thing AGAIN in this answer — the same card or chart with the fix applied — never only words.'
+    + ' When they say a chart or a number looks wrong, check it against the app\'s records (the facts above and the tools): if the records back them up, show the corrected chart or propose the fix as a card; if the records say otherwise, say plainly what the records show and offer to fix the log if the log is what is wrong.'
+    + '\nWhat makes a great answer (check yourself before you write):'
+    + ' 1) Answer the actual question in your first sentence or two, then support it. 2) Use THEIR numbers from the facts (today\'s kcal and protein left, their lifts, weights, sets, recovery, goal), not generic advice anyone could get.'
+    + ' 3) Be concrete: name foods with grams, exercises with sets x reps and a weight from their history, a time or a day. 4) Give the reason in a short clause ("because you are 60 g short on protein"), so they learn.'
+    + ' 5) Think one step ahead: notice what matters that they did not ask (a missed target, a stalled lift, a sore muscle) and mention it briefly when it is useful. 6) End with one clear next step or one short question only when it helps; never a list of offers.'
+    + ' 7) Never invent numbers, foods eaten or workouts done: if a fact is missing, say so in a few words or ask for it.'
+    + '\nExample. They ask: "what should I eat tonight?" Weak: "Try a balanced meal with lean protein, vegetables and complex carbs." Strong: "You have about 650 kcal and 55 g of protein left, so make protein the star: 200 g of chicken breast, 150 g of cooked rice and a big salad gets you to about 620 kcal and 52 g. If you would rather skip cooking, 2 tubs of Greek yoghurt with honey does most of the protein job." (Use their real numbers and foods, not these.)';
+  const TALK = '\n\nHow to answer (format): write your message to them first, as plain text, the way a great coach texts: natural, in their language, following the formatting rules. That text is your "reply".'
+    + ' Then, ONLY when the app has to do something (intent, food items, meals, edits, a workout, a change, actions, charts, things to remember, options, mood, asks, handoff, need, reuse…), add ONE block at the very end: <app>{ every other field as one JSON object }</app>.'
+    + ' No block when nothing else is needed. Never put JSON, field names or the block\'s content in your text, and never mention the block. When you only ask the app for data ("need"), write no text, just the block.'
+    + ' Wherever the rules say "the JSON", they mean that block. The text is shown to them as you write it.';
+  function protocol(id, round, talk){
     const tools = typeof AthleteTools !== 'undefined' ? AthleteTools.list() : '';
-    return `\n${LISTEN}${TONE}${QUIET}${SENSITIVE}${ASK()}\n\nExtra optional JSON fields (add them to the same JSON object):
+    return `\n${GUIDE}${LISTEN}${TONE}${QUIET}${SENSITIVE}${ASK()}\n\n${talk ? 'Extra optional fields for the <app> block:' : 'Extra optional JSON fields (add them to the same JSON object):'}
 ${tools && round < MAX_ROUNDS ? `"need": [{"tool": name, "args": {…}}] — when the facts above are not enough to answer well, ask the app for more data first (at most 4 tools). Then send ONLY {"need": [...]}; the app runs them and asks you again with the results. Do not ask for data you already have. Tools (read-only):\n${tools}\n` : '"need" is not available now: answer with what you have.\n'}"remember": [{"kind": "profile"|"injury"|"context"|"preference"|"reported", "topic": "food"|"gym"|"all", "key": "short topic id, e.g. injury:left shoulder or pref:analysis", "text": "the user's fact in a few words", "days": number (context only), "replace": true (only when the user confirmed a change to something remembered), "healed": true (the user says an injury or pain is better), "forget": true (the user asks you to forget it)}] — only key facts the USER said about themselves in their last message (allergies, injuries, foods they avoid, goals, schedule, likes and dislikes, how they want you to answer); profile = lasting, injury = stays open until they say it healed, context = temporary (days), preference = how they want coaching, reported = how a muscle or their body feels now ("legs still wrecked", key like feel:legs; kept 3 days next to the RECOVERY+ estimate, never instead of it). Never remember your own suggestions or guesses. If it contradicts something remembered, ask them in "reply" first instead. [] when nothing.
 "options": ["short answer", …] — when you ask them a question with clear choices, 2-4 tappable answers (a few words each); else omit.
 "reuse": true — only when your reply is general advice that would be the same for this person on any day (no numbers from their log, nothing about today or a running workout); else omit.
 "handoff": "${other(id)}" — only when the whole message is clearly for the ${other(id) === 'gym' ? 'Gym Coach (training, exercises, workouts)' : 'Food Coach (food, diet, logging meals)'} — never for sleep or recovery (both coaches answer those); then "reply" is one short friendly line saying you pass it on. A mixed question you answer yourself with the shared facts. null otherwise.${typeof AthleteActions !== 'undefined' ? `
 "actions": [{"id": action id, "args": {…}, "why": "one short line"}] — when a change to their app would help (or they ask for one), PROPOSE it here; it shows as a card and nothing changes unless they tap Apply. Never say you changed anything. Use exact ids from the tools (e.g. a diary entry's #id). Bigger plans are several actions in one answer (at most 4), e.g. a programme = saveWorkout cards + setWeekPlan; a deload week = lighter saveWorkout copies; a meal plan = your reply + addShopping for what is missing. Celebrate a new personal record in your own style when the facts show one.
 Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === 'gym' ? 'gym' : 'food')}` : ''}${typeof CoachCharts !== 'undefined' ? `
-"chart": {"kind": ${CoachCharts.kinds().map(k => '"' + k + '"').join(' | ')}, "days": number (kcal / protein / macropie / foodpie / fibre), "exercise": "exact English exercise name" (strength / muscles / form / attachment), "muscle": "group(s)" (body), "attachment": key (attachment, optional), "exercise2": name (compare), "list": [2-3 exact names] (exercises), "title" + "steps": [short lines] (steps), "say": "one short sentence: what this chart means for them and what to do (no numbers you were not given; the app writes the numbers)"} — the app's own charts and cards, shown under your reply. Give every chart a "say": it is the card's headline. Use them often: whenever the answer is about progress, trends, today vs target, macros, recovery or a workout, add the matching one (or "charts": [ … ] for up to three; mix kinds when it helps). To show a chart between two parts of your reply, put a line with only [[chart]] in "reply" where it goes (one per chart, in order); otherwise the charts come after your text. ( "macros" = today vs macro targets, "strength" = an exercise's progression, "workout" = their last workout's summary, "recovery" = each muscle group fresh / recovering / fatigued; never say recovery in hours; "body" = pieces of the RECOVERY+ body for the muscle groups you are talking about (set "muscle": e.g. "legs", "chest, shoulders"; recovery and soreness in colour; never the whole body); "muscles" = which muscles an exercise works, with its picture; "form" = how-to cues and common mistakes with a Watch Form button (use it when you explain form, also mid-workout); "attachment" = a cable attachment's spinning model and the muscles it shifts to; "macropie" = the protein / carbs / fat split as a pie; "foodpie" = which foods the calories came from, as a pie; "compare" = two lifts' progress on one chart; "weeks" = this week vs last week table; "goals" = progress bars toward today's targets and the week's workouts; "sets" shows a 10-20 good range; "history" = an exercise's last sessions as a table; "exercises" = 2-3 exercises side by side to choose from; "steps" = your own numbered steps (form cues, a day's meals); "fibre" = fibre per day vs target (days); "proteinmeals" = today's protein split by meal against a per-meal aim; "consistency" = 28-day calendar of protein target days; "electrolytes" = today's sodium vs limit and potassium vs aim; "readiness" = last 21 days of RECOVERY+ ready / take it easier / rest; "forecast" = when each recovering muscle group is ready (a day and part of the day); "prs" = recent new bests; "volume" = main sets per week, 8 weeks; "lifts" = main lifts' estimated max now vs 4 weeks ago; "weightgoal" = body weight vs their goal weight; "workouts" = workouts per week vs their plan; "injuries" = muscles marked now and days to safe training; "injuryhistory" = injuries said, marked and healed over 6 months). You never write the numbers for it: the app draws it from their records. null otherwise.` : ''}`;
+"chart": {"kind": ${CoachCharts.kinds().map(k => '"' + k + '"').join(' | ')}, "days": number (kcal / protein / macropie / foodpie / fibre), "exercise": "exact English exercise name" (strength / muscles / form / attachment), "muscle": "group(s)" (body), "attachment": key (attachment, optional), "exercise2": name (compare), "list": [2-3 exact names] (exercises), "title" + "steps": [short lines] (steps), "say": "one short sentence: what this chart means for them and what to do (no numbers you were not given; the app writes the numbers)"} — the app's own charts and cards, shown under your reply. Give every chart a "say": it is the card's headline. Use them often: whenever the answer is about progress, trends, today vs target, macros, recovery or a workout, add the matching one (or "charts": [ … ] for up to three; mix kinds when it helps). To show a chart between two parts of your reply, put a line with only [[chart]] in "reply" where it goes (one per chart, in order); otherwise the charts come after your text. ( "macros" = today vs macro targets, "strength" = an exercise's progression, "workout" = their last workout's summary, "recovery" = each muscle group fresh / recovering / fatigued; never say recovery in hours; "body" = pieces of the RECOVERY+ body for the muscle groups you are talking about (set "muscle": e.g. "legs", "chest, shoulders"; recovery and soreness in colour; never the whole body); "muscles" = which muscles an exercise works, with its picture; "form" = how-to cues and common mistakes with a Watch Form button (use it when you explain form, also mid-workout); "attachment" = a cable attachment's spinning model and the muscles it shifts to; "macropie" = the protein / carbs / fat split as a pie; "foodpie" = which foods the calories came from, as a pie; "compare" = two lifts' progress on one chart; "weeks" = this week vs last week table; "goals" = progress bars toward today's targets and the week's workouts; "sets" shows a 10-20 good range; "history" = an exercise's last sessions as a table; "exercises" = 2-3 exercises side by side to choose from; "steps" = your own numbered steps (form cues, a day's meals); "fibre" = fibre per day vs target (days); "proteinmeals" = today's protein split by meal against a per-meal aim; "consistency" = 28-day calendar of protein target days; "electrolytes" = today's sodium vs limit and potassium vs aim; "readiness" = last 21 days of RECOVERY+ ready / take it easier / rest; "forecast" = when each recovering muscle group is ready (a day and part of the day); "prs" = recent new bests; "volume" = main sets per week, 8 weeks; "lifts" = main lifts' estimated max now vs 4 weeks ago; "weightgoal" = body weight vs their goal weight; "workouts" = workouts per week vs their plan; "injuries" = muscles marked now and days to safe training; "injuryhistory" = injuries said, marked and healed over 6 months). You never write the numbers for it: the app draws it from their records. null otherwise.` : ''}${talk ? TALK : ''}`;
   }
   async function toolsRound(r, ctx){
     const res = await AthleteTools.runAll(r.need, ctx);
@@ -160,17 +187,28 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     upset: /\b(dumb|stupid|idiot|useless|seriously|wtf|ffs|jesus|come on|are you (even )?listening|frustrat\w*|annoying)\b|χαζ|ηλίθι|άχρηστ|ρε φίλε|σοβαρά/i,
     all: /\b(all[- ]?time|ever|whole history|since i started|from the (start|beginning))\b|από την αρχή|όλο το ιστορικό/i,
   };
+  // what kind of message it is (several asks, a correction, a fix, frustration, all time), as short notes; [] when nothing stands out
+  function signals(said){ const out = [];
+    if(FX.multi.test(said)) out.push('It holds more than one ask: answer EVERY one, in their order.');
+    if(FX.correct.test(said)) out.push('It may correct or clarify something: take their words as true, say in one short line what you now understand (the right day, number or fact), then answer on that basis.');
+    if(FX.fix.test(said)) out.push('It may ask you to fix or change something already logged or saved: if so, put the matching card in "actions" in THIS answer (e.g. fixWorkout), not advice; ask only if you truly cannot tell what to change.');
+    if(FX.upset.test(said)) out.push('They sound frustrated: at most one short sorry, no thanking them, then straight to the answer or the fix; no new question unless you cannot act without it.');
+    if(FX.all.test(said)) out.push('"All time" / "ever" means their whole history: look at all of it (workouts tool with a wide date range), not only recent weeks.');
+    return out; }
+  // Coaches 4.0: with the chat sent as real turns, the coach already reads every message in full; this note only names their newest one (the
+  // prompt it ends) and what kind of message it is. '' when there is no message from them.
+  function focusTalk(hist){
+    const h = (hist || []).filter(m => m && typeof m.text === 'string' && m.text.trim()), li = h.map(m => m.who).lastIndexOf('me'); if(li < 0) return '';
+    const said = h[li].text.trim(), n = signals(said);
+    return `\n\nTheir newest message (answer it as the next turn of the conversation above): "${said.slice(0, 4000)}"` + (n.length ? '\n' + n.map(x => '- ' + x).join('\n') : '');
+  }
   function focus(hist){
     const h = (hist || []).filter(m => m && typeof m.text === 'string' && m.text.trim()), li = h.map(m => m.who).lastIndexOf('me'); if(li < 0) return '';
     const one = x => String(x).replace(/\s+/g, ' ').trim(), q = (x, n) => '"' + (n && one(x).length > n ? one(x).slice(0, n) + '…' : one(x)) + '"', said = h[li].text, out = [];
     // owner, 10 Dec 2026: "read the last two messages in full detail, with context for the earlier ones" — the coach's last message and theirs,
     // word for word (up to 2500 letters each), and every earlier line of today's chat as short context
     const prev = li > 0 && h[li - 1].who !== 'me' ? h[li - 1] : null;
-    if(FX.multi.test(said)) out.push('It holds more than one ask: answer EVERY one, in their order.');
-    if(FX.correct.test(said)) out.push('It may correct or clarify something: take their words as true, say in one short line what you now understand (the right day, number or fact), then answer on that basis.');
-    if(FX.fix.test(said)) out.push('It may ask you to fix or change something already logged or saved: if so, put the matching card in "actions" in THIS answer (e.g. fixWorkout), not advice; ask only if you truly cannot tell what to change.');
-    if(FX.upset.test(said)) out.push('They sound frustrated: at most one short sorry, no thanking them, then straight to the answer or the fix; no new question unless you cannot act without it.');
-    if(FX.all.test(said)) out.push('"All time" / "ever" means their whole history: look at all of it (workouts tool with a wide date range), not only recent weeks.');
+    out.push(...signals(said));
     const ctx = h.slice(Math.max(0, li - (prev ? 1 : 0) - 10), li - (prev ? 1 : 0)).map(m => `${m.who === 'me' ? 'User' : 'Coach'}: ${q(m.text, 140)}`);
     let asked = ''; if(prev){ const qs = prev.text.match(/[^.!?\n]*\?/g); if(qs) asked = qs[qs.length - 1].trim(); }
     return `\n\nFOCUS (read this last; it decides your answer). Read the last two messages below in full detail, word by word, and use the earlier lines as context.\n`
@@ -194,9 +232,20 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
     if(s.model && !o.model) o.model = s.model; if(s.tier === 'advanced') o.best = true;
     st.calls++; st.ctx += o.ctx;
     try{
-      const coach = COACH.has(s.id) && !opts.plain; delete o.hist;
-      if(coach && Array.isArray(opts.hist)) prompt += focus(opts.hist);   // owner, 10 Dec 2026: the user's last message and what it is, read last (Haiku)
-      let p = coach ? prompt + protocol(s.id, 0) : prompt, r = null, round = 0, esc = false;
+      const coach = COACH.has(s.id) && !opts.plain; delete o.hist; delete o.onText;
+      // Coaches 4.0: a coach chat on a provider that can take it is a real conversation: the chat as turns, the answer as text first + an <app>
+      // block (AIProvider aiTalk), the words streamed to the chat (opts.onText), on the stronger model unless Settings › AI › Coach Model is Fast
+      const talk = coach && talkOn() && opts.json !== true;
+      if(talk){ const h = (Array.isArray(opts.hist) ? opts.hist : []).filter(m => m && typeof m.text === 'string' && m.text.trim()).map(m => ({ who: m.who, text: m.text }));
+        if(h.length && h[h.length - 1].who === 'me') h.pop();   // their newest message ends the prompt itself (focusTalk)
+        o.talk = true; o.turns = h; if(typeof opts.onText === 'function') o.onText = opts.onText;
+        prompt = prompt.replace(/Return ONLY JSON:/g, 'The <app> block\'s fields (as JSON; "reply" is your text before the block, not a field):');
+        if(smart()){ o.best = true; if(!o.effort) o.effort = 'low'; o.deadlineMs = Math.max(o.deadlineMs || 0, 50000); o.timeoutMs = Math.max(o.timeoutMs || 0, 45000); }
+        else { const last = (Array.isArray(opts.hist) ? opts.hist : []).filter(m => m && m.who === 'me').pop(), hard = deep(last && last.text);   // owner, 15 Dec 2026: keep Haiku, make it answer better
+          if(!o.effort) o.effort = hard ? 'high' : 'medium';
+          if(hard){ o.maxTokens = Math.max(o.maxTokens || 0, 2500); o.deadlineMs = Math.max(o.deadlineMs || 0, 45000); o.timeoutMs = Math.max(o.timeoutMs || 0, 40000); } } }
+      if(coach && Array.isArray(opts.hist)) prompt += talk ? focusTalk(opts.hist) : focus(opts.hist);   // owner, 10 Dec 2026: the user's last message and what it is, read last (Haiku)
+      let p = coach ? prompt + protocol(s.id, 0, talk) : prompt, r = null, round = 0, esc = false;
       if(coach) o.cacheFrom = prompt.length;   // Athlete Profile H1: the rules after the facts are the same every time (Claude reuses them)
       if(coach) o.prose = true;   // Coaches 3.0 A3: a coach's plain-text answer is kept as { reply } instead of becoming an error
       // Coaches 2.0: at most MAX_ROUNDS "need" rounds (the app runs the read-only tools and asks again); the last request must answer
@@ -204,7 +253,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
         r = await gemini(p, img, opts.onTry, opts.signal, round ? { ...o, task: o.task + '-tools' } : o);
         if(!coach || !r || !Array.isArray(r.need) || !r.need.length || round >= MAX_ROUNDS || typeof AthleteTools === 'undefined') break;
         round++; st.tools = (st.tools || 0) + 1;
-        const pre = prompt + await toolsRound(r, { id: s.id }); p = pre + protocol(s.id, round); o.cacheFrom = pre.length;
+        const pre = prompt + await toolsRound(r, { id: s.id }); p = pre + protocol(s.id, round, talk); o.cacheFrom = pre.length;
       }
       if(coach && r && typeof r === 'object') delete r.need;
       let v = s.schema ? validate(s.schema, r) : { ok: true };
@@ -216,7 +265,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       // item 4: a coach that gave NO answer (nothing, or only empty fields) is asked once more, in the same chat, saying so; never more than one extra request,
       // and not after the stronger-tier retry above (that was already the retry)
       if(coach && empty0(r) && !esc && !(opts.signal && opts.signal.aborted)){ st.retried = (st.retried || 0) + 1;
-        r = await gemini(p + RETRY_NOTE, img, opts.onTry, opts.signal, { ...o, quiet: true, task: o.task + '-retry' }); if(coach && r && typeof r === 'object') delete r.need;
+        r = await gemini(p + (talk ? RETRY_TALK : RETRY_NOTE), img, opts.onTry, opts.signal, { ...o, quiet: true, task: o.task + '-retry' }); if(coach && r && typeof r === 'object') delete r.need;
         v = s.schema ? validate(s.schema, r) : { ok: true }; }
       if(!v.ok && s.strict) throw Object.assign(new Error((typeof t === 'function' && t('aiBadAnswer') !== 'aiBadAnswer' ? t('aiBadAnswer') : 'unusable answer')), { kind: 'bad_output', errors: v.errors });
       // Athlete Profile part 2: the answer checker — a reply that suggests something on the allergy / avoid list gets one plain note (never removed silently)
@@ -255,5 +304,5 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }
-  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, focus, stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
+  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, focus, focusTalk, talkOn, smart, deep, turns: id => COACH.has(id) && talkOn(), stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
 })();

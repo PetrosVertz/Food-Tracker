@@ -271,7 +271,7 @@ function renderSession(){
   SES_ADD = SES_ADD || $('sesAddEx'); body.appendChild(SES_ADD);   // Add Exercise is the last page, under the last exercise
   body.scrollTop = st; fitUniTicks(); fitPages();
   body.querySelectorAll('.setlist').forEach(l => { if(lst[l.dataset.sl] !== undefined){ l.scrollTop = lst[l.dataset.sl]; l.parentElement.scrollTop = cst[l.dataset.sl]; } });
-  revealLists(); markPages(); gcTipDot();
+  revealLists(); markPages(); gcTipDot(); attDialMount();
 }
 // a set was added, finished or removed (or the workout was just opened / resumed): bring the set you work on next into its list's view.
 // Never when only a value changed, so reading old sets is not interrupted. A list with no size yet (window still closed) does not count as seen.
@@ -617,7 +617,7 @@ function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = act
   const pk = k && $('exWheel') && $('exWheel').querySelector(`.wsl[data-wk="${k}"]`); if(pk) pk.classList.add('pick');   // the chosen slice stays lit as the wheel goes
   wheelClose(); if(!x || !k) return;
   Phone.haptic();
-  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); };
+  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); CV_POP = x.uni ? null : x; saveG('act'); renderSession(); };
     flip(to); toast(t(to ? 'whUniOn' : 'whUniOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.uni === to) flip(!to); }); return; }
   if(k === 'lb'){ const to = !x.attempt; atToggle(xi); if(!!x.attempt !== to) return; if(to) wheelShine(xi);
     toast(t(to ? 'whLbOn' : 'whLbOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.attempt === to) atToggle(xi); }); return; }
@@ -763,8 +763,8 @@ function drawSwap(){
 // ---------- what next? muscles you haven't hit yet (free) + Gemini ----------
 function hitsFrom(list, includeUndone){
   const hits = {};
-  list.forEach(s => s.exercises.forEach(x => { const ex = exById(x.exId);
-    x.sets.filter(z => z.type !== 'W' && (z.done || (includeUndone && !x.ended))).forEach(() => Object.entries(ex.mu).forEach(([h, v]) => { if(HEADS[h]) hits[h] = (hits[h] || 0) + v / 100; })); }));
+  list.forEach(s => s.exercises.forEach(x => { const ex = exById(x.exId), mu = (x.att && attShift(x.exId, x.att)) || ex.mu;   // the attachment's split when one was used
+    x.sets.filter(z => z.type !== 'W' && (z.done || (includeUndone && !x.ended))).forEach(() => Object.entries(mu).forEach(([h, v]) => { if(HEADS[h]) hits[h] = (hits[h] || 0) + v / 100; })); }));
   return hits;
 }
 
@@ -950,7 +950,7 @@ function recInsight(r){
   const mem = (ui.recIns && typeof ui.recIns === 'object') ? ui.recIns : {}, tk = todayKey();
   const recent = Object.entries(mem).filter(([c, v]) => v && v.n >= 3 && v.last === addDays(tk, -1)).map(([c]) => c);
   const ev = r.tr && r.tr.evidence || {};
-  const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent, lastEffort: ev.lastEffort, lastAt: ev.lastAt, now: Date.now() }); if(!pick) return null;
+  const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent, lastEffort: ev.lastEffort, lastSurprise: ev.lastSurprise, lastAt: ev.lastAt, now: Date.now() }); if(!pick) return null;
   const m = mem[pick.code] || { n: 0, last: '' }; if(m.last !== tk){ mem[pick.code] = { n: m.last === addDays(tk, -1) ? m.n + 1 : 1, last: tk }; ui.recIns = mem; saveUI(); }
   return { code: pick.code, text: t('recI_' + pick.code.replace('insight_', '')) };
 }
@@ -966,7 +966,7 @@ function recAdvanced(r, sore){
         sc && sc.pct != null ? t('recDTrend', { e: exName(top), s: (sc.pct >= 0 ? '+' : '') + Math.round(sc.pct) + '%' }) : top ? t('recDTrendNone') : '',
         x.reasons.includes('personal_faster') ? t('recPersFast') : x.reasons.includes('personal_slower') ? t('recPersSlow') : '',
         x.reasons.includes('unmapped_exercise_in_session') ? t('recDUnmapped') : '',
-        (() => { const ef = cs.map(c => c.effort).filter(Boolean).pop(); return ef && (x.reasons.includes('rated_very_hard') || x.reasons.includes('rated_easy')) ? t(ef >= RecoveryCore.CFG.sessionEffort.hard ? 'recDEffHard' : 'recDEffEasy', { e: t(EFFORT_KEYS[ef - 1]) }) : ''; })(),   // the Effort slider
+        (() => { const ef = cs.map(c => c.effort).filter(Boolean).pop(); return ef && (x.reasons.includes('rated_very_hard') || x.reasons.includes('rated_easy')) ? t(ef >= RecoveryCore.CFG.sessionEffort.hard ? 'recDEffHard' : 'recDEffEasy', { e: t(efWordKey(ef)) }) : ''; })(),   // the Effort slider
         x.reasons.includes('user_reported_sore') ? t('recDYouSore') : x.reasons.includes('user_reported_fresh') ? t('recDYouFresh') : ''].filter(Boolean);   // Coaches 2.0: the soreness slider
       return `<div class="radh"><b>${esc(ML(h))}</b> <small>${t({ needs_rest: 'recLow', recovering: 'recMid', ready: 'recReady' }[x.state] || 'recUnknown')}${x.hours ? ` · ${x.hours} ${t('recHrs')}` : ''}</small><ul>${li.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`; }).join('');
     rows.push(`<details class="radrow"><summary>${esc(recName(g, v))}<small>${v.hours} ${t('recHrs')}</small></summary>${items}</details>`); });
@@ -1281,7 +1281,7 @@ function showRankNa(btn){ hideTip(); const code = btn.dataset.rankna, p = docume
   const esc_ = e => { if(e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); hideTip(); btn.focus(); };
   document.addEventListener('keydown', esc_, true); new MutationObserver((m, o) => { if(!p.isConnected){ document.removeEventListener('keydown', esc_, true); o.disconnect(); } }).observe(document.body, { childList: true }); }
 // the next level, said as something to do: a weight × reps, the reps alone, added weight × reps, or "beat your best" while protected
-const rankNextTxt = nx => nx.w != null ? t('tierNextSet', { w: fmt(nx.w), r: nx.r }) : nx.reps != null ? t(nx.sec ? 'tierNextSecs' : 'tierNextReps', { r: nx.reps }) : nx.add != null ? t(nx.sec ? 'tierNextAddSecs' : 'tierNextAdd', { a: fmt(nx.add), r: nx.r }) : nx.beat ? t('tierNextBeat') : t('tierGapKg', { kg: fmt(nx.kg) });
+const rankNextTxt = nx => nx.w != null ? t(nx.sec ? 'tierNextSetSecs' : 'tierNextSet', { w: fmt(nx.w), r: nx.r }) : nx.reps != null ? t(nx.sec ? 'tierNextSecs' : 'tierNextReps', { r: nx.reps }) : nx.add != null ? t(nx.sec ? 'tierNextAddSecs' : 'tierNextAdd', { a: fmt(nx.add), r: nx.r }) : nx.beat ? t('tierNextBeat') : t('tierGapKg', { kg: fmt(nx.kg) });
 // 0.7.10: tap the rank → a bubble with a bar in the current tier's colour that fills towards the next level; the kg still needed written once.
 // Current rank icon at the left end, the next one at the right; at Diamond 1 the bar is full and says so.
 function showTierGap(btn){ const x = exAt(btn), tf = x && tierFor(x.exId); if(!tf || !tf.label) return;
@@ -1432,12 +1432,103 @@ const muParse = s => Object.fromEntries(String(s || '').trim().split(/\s+/).filt
 // the muscle split of an exercise with an attachment: the research table's shift, else the exercise's own split (unchanged numbers); key absent = the default
 function attSplit(id, key){ const row = LIB_RAW.find(r => r[0] === id), base = row ? muParse(row[5]) : (exById(id) || {}).mu || {}, e = typeof ATT_EX !== 'undefined' && ATT_EX[id];
   return key && e && e[2][key] ? muParse(e[2][key]) : base; }
-// Gym Coach suggests an attachment (part 09, owner I4): on a cable exercise with nothing picked, before its first set, at most once per exercise per workout
-// (Not Now hides it for this workout: x.attNo, live only). Offline rule: the attachment the exercise is built around (research table). Only the tap saves it.
-function attSugHtml(x){ if(GXPV || !x || x.att || x.attNo || x.ended || !gOn('attach') || !attCan(x.exId) || x.sets.some(z => z.done)) return ''; const e = ATT_EX[x.exId]; if(!e) return '';
-  const k = e[0]; if(!k || k === 'none') return ''; const a = attName(k);
-  return `<div class="attsug" role="group" aria-label="${esc(t('attSugT', { a }))}"><span class="attsugic" aria-hidden="true">${attIcon(k, 26)}</span><span class="attsugtx"><b>${esc(t('attSugT', { a }))}</b><small>${esc(t('attCue_' + k))}</small></span>
-    <span class="attsugbt"><button type="button" class="pill2" data-attsugno>${t('attSugNo')}</button><button type="button" class="pill2 on" data-attsug="${k}">${esc(t('attSugUse', { a }))}</button></span></div>`; }
+// ---------- Attachment dial (owner, Dec 2026; replaces the Gym Coach suggestion box of part 09) ----------
+// The first time a cable exercise is done (nothing picked or remembered for it), before its first set, its card shows a dial: "Attachments" between
+// faint lines, the name of the tile in the middle, the tiles (icons only; most used first = the order of ATT_EX fits) and one line of muscles:
+// green arrow up = this attachment works it more than the most used one, red arrow down = less (attSplit; never percentages); no difference at all =
+// the muscles it works in their own colours (never a "same as" line).
+// Swipe: the dial follows the finger 1:1 (shared drag helper, wired in js/wire/04-gym.js) and springs to the nearest tile; the tile between the two
+// small arrows is the pick, saved at once once the dial is touched (x.att + exGear, so recovery and the Form window use it). Tapping a tile rolls it there.
+// Not Now = the most used one is saved; Done (the pill once the dial moved) closes it. Either way it never shows again for that exercise.
+// Screen state only: ATD (workout entry → { i, moved }), ATD_SEEN (entrance played once), ATD_T (save timer); never saved.
+const ATD = new WeakMap(), ATD_SEEN = new WeakSet(), ATD_T = new WeakMap(), ATD_STEP = 72, ATD_UP = '#59d38c', ATD_DN = '#ff6b6b';
+const attDialKeys = id => { const e = typeof ATT_EX !== 'undefined' && ATT_EX[id]; return e ? [e[0], ...e[1].split(' ').filter(k => k && k !== e[0])] : []; };
+function attDialOn(x){ return !GXPV && !!x && !x.ended && gOn('attach') && attCan(x.exId) && attDialKeys(x.exId).length > 1 && !x.sets.some(z => z.done) && (ATD.has(x) || !x.att); }
+function attDialMuscles(id, k){ const keys = attDialKeys(id), sp = attSplit(id, k), base = attSplit(id, keys[0]), hn = h => esc(HEADS[h][lang === 'el' ? 1 : 0]), ar = svgIcon('trend', 15, 2.6);
+  const real = h => HEADS[h] && h !== 'cardio';
+  const plain = () => Object.entries(sp).filter(([h, v]) => real(h) && v >= 10).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([h]) => `<span style="color:${gymInk((GROUPS[HEADS[h][2]] || [])[3]) || 'inherit'}">${hn(h)}</span>`).join('');
+  if(k === keys[0]) return plain();
+  const d = [...new Set([...Object.keys(sp), ...Object.keys(base)])].filter(real).map(h => [h, (sp[h] || 0) - (base[h] || 0)]);
+  const more = d.filter(z => z[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2), less = d.filter(z => z[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 2);
+  if(!more.length && !less.length) return plain();   // the split is the same as the most used one: its muscles in their own colours (owner: never a "same as" line)
+  const one = (h, c, col, key) => `<span class="${c}" style="color:${gymInk(col)}" aria-label="${esc(t(key, { m: HEADS[h][lang === 'el' ? 1 : 0] }))}"><i aria-hidden="true">${ar}</i>${hn(h)}</span>`;
+  return more.map(([h]) => one(h, 'up', ATD_UP, 'attDialMore')).join('') + less.map(([h]) => one(h, 'dn', ATD_DN, 'attDialLess')).join(''); }
+const attDialMk = c => `<svg class="admk ${c}" width="14" height="8" viewBox="0 0 14 8" aria-hidden="true"><path d="${c === 't' ? 'M1.5 1h11L7 6.5z' : 'M1.5 7h11L7 1.5z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+function attDialHtml(x, i){ if(!attDialOn(x)) return ''; const keys = attDialKeys(x.exId), st = ATD.get(x) || { i: 0, moved: false }, k = keys[st.i] || keys[0];
+  return `<div class="attdialw"><div><div class="attdial" data-adial="${i}" role="group" aria-label="${esc(t('attTitle'))}">
+    <div class="adttl" aria-hidden="true"><i class="adln"></i><span>${esc(t('attTitle'))}</span><i class="adln"></i></div>
+    <div class="adname" aria-live="polite"><span>${esc(attName(k))}</span></div>
+    <div class="adwin">${attDialMk('t')}<div class="adtrack" role="listbox" tabindex="0" aria-label="${esc(t('attDialL'))}">${keys.map((kk, j) =>
+      `<button type="button" class="adtile${j === st.i ? ' mid' : ''}" data-adk="${j}" role="option" tabindex="-1" aria-selected="${j === st.i}" aria-label="${esc(attName(kk))}"><span class="adface"><span class="adring"></span>${attIcon(kk, 40)}</span></button>`).join('')}</div>${attDialMk('b')}</div>
+    <div class="admus">${attDialMuscles(x.exId, k)}</div>
+    <div class="adbt"><button type="button" class="adpill${st.moved ? ' on' : ''}" data-adpill><span class="adfill"></span><span>${esc(t(st.moved ? 'attDialDone' : 'attDialNo'))}</span></button></div>
+  </div></div></div>`; }
+// after each render: tie every dial to its workout entry, place it on its tile and (the first time only) play its entrance
+function attDialMount(){ if(!active) return; $('sesBody').querySelectorAll('.attdial').forEach(el => { const x = active.exercises[+el.dataset.adial]; if(!x) return;
+  const st = ATD.get(x) || { i: 0, moved: false }; el._ad = { x, keys: attDialKeys(x.exId), tiles: [...el.querySelectorAll('.adtile')], pos: st.i, cur: st.i, raf: 0, mt: 0 };
+  attDialPaint(el); if(ATD_SEEN.has(x)) return; ATD_SEEN.add(x); attDialEnter(el); }); }
+const adAn = (el, k, o) => (!caOff() && el) ? el.animate(k, { fill: 'backwards', ...o }) : null;
+const AD_E = 'cubic-bezier(.32,0,.12,1)', AD_SPR = 'cubic-bezier(.22,1.2,.36,1)', AD_OUT = 'cubic-bezier(.4,0,1,1)';
+// every frame while it moves: the track slides; tiles shrink, fade and turn away the further they are from the middle (transform / opacity only, no layout reads)
+function attDialPaint(el){ const s = el._ad, p = s.pos, off = caOff(); el.querySelector('.adtrack').style.transform = `translate3d(${(-p * ATD_STEP).toFixed(1)}px,0,0)`;
+  s.tiles.forEach((b, j) => { const d = j - p, a = Math.min(Math.abs(d), 3);
+    b.style.transform = off ? '' : `perspective(500px) translate3d(0,${(a * a * 1.6).toFixed(1)}px,0) rotateY(${(-d * 16).toFixed(1)}deg) scale(${(1.12 - a * .12).toFixed(3)})`;
+    b.style.opacity = (1 - a * .2).toFixed(3); }); }
+function attDialSet(el, p){ const s = el._ad; s.pos = p; attDialPaint(el); const n = Math.max(0, Math.min(s.tiles.length - 1, Math.round(p))); if(n !== s.cur) attDialLand(el, n, n > s.cur ? 1 : -1); }
+// a new tile reaches the middle: it lights up, the arrows tick, the name rolls the way you swiped, the muscles follow a moment later; saved once it has rested a little
+function attDialLand(el, n, dir){ const s = el._ad, x = s.x, k = s.keys[n], was = s.tiles[s.cur], now = s.tiles[n];
+  if(was){ was.classList.remove('mid'); was.setAttribute('aria-selected', 'false'); } now.classList.add('mid'); now.setAttribute('aria-selected', 'true'); s.cur = n;
+  const st = ATD.get(x) || { i: 0, moved: false }; st.i = n; if(!st.moved){ st.moved = true; attDialPill(el, t('attDialDone')); } ATD.set(x, st); Phone.haptic();
+  el.querySelectorAll('.admk').forEach(m => adAn(m, [{ transform: 'none' }, { transform: `translate3d(0,${m.classList.contains('t') ? 3 : -3}px,0)` }, { transform: 'none' }], { duration: 220, easing: AD_E }));
+  const box = el.querySelector('.adname'); [...box.children].slice(0, -1).forEach(c => c.remove()); const old = box.lastElementChild, sp = document.createElement('span'); sp.textContent = attName(k); box.appendChild(sp);
+  if(old){ const a = adAn(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate3d(${-dir * 22}px,0,0)` }], { duration: 160, easing: AD_OUT, fill: 'forwards' }); a ? a.finished.then(() => old.remove(), () => {}) : old.remove(); }
+  adAn(sp, [{ opacity: 0, transform: `translate3d(${dir * 22}px,0,0)` }, { opacity: 1, transform: 'none' }], { duration: 300, delay: old ? 60 : 0, easing: AD_E });
+  clearTimeout(s.mt); s.mt = setTimeout(() => attDialMus(el, k), 110);
+  clearTimeout(ATD_T.get(x)); ATD_T.set(x, setTimeout(() => attDialSave(x, k), 300)); }
+function attDialSave(x, k){ if(!active || !active.exercises.includes(x) || !ATD.has(x)) return; x.att = k; gearSave(x.exId, { att: k }); saveG('act'); }   // the pick counts at once (recovery, Strength by Muscle, the Form window)
+function attDialMus(el, k){ const m = el.querySelector('.admus'); m.innerHTML = attDialMuscles(el._ad.x.exId, k);
+  [...m.children].forEach((c, i) => { const dn = c.classList.contains('dn'), ic = c.querySelector('i');
+    adAn(c, [{ opacity: 0, transform: `translate3d(0,${dn ? -8 : 8}px,0) scale(.92)` }, { opacity: 1, transform: 'none' }], { duration: 360, delay: i * 55, easing: AD_SPR });
+    if(ic) adAn(ic, [{ opacity: 0, transform: 'translate3d(-5px,5px,0)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: i * 55 + 70, easing: AD_SPR }); }); }
+// the spring to a tile (the same spring as springTo in ui.js), carrying the finger's speed; drawn once per frame
+function attDialGo(el, to, v){ const s = el._ad; cancelAnimationFrame(s.raf); s.raf = 0; to = Math.max(0, Math.min(s.tiles.length - 1, to));
+  if(caOff()){ attDialSet(el, to); attDialRest(el); return; }
+  const k = 260, c = 2 * Math.sqrt(k) * .86; let p = s.pos, u = (v || 0) * 1000, last = performance.now();
+  const step = now => { if(!el.isConnected){ s.raf = 0; return; } const dt = Math.min(.032, (now - last) / 1000); last = now; u += (-k * (p - to) - c * u) * dt; p += u * dt;
+    if(Math.abs(p - to) < .002 && Math.abs(u) < .02){ s.raf = 0; attDialSet(el, to); attDialRest(el); return; } attDialSet(el, p); s.raf = requestAnimationFrame(step); };
+  s.raf = requestAnimationFrame(step); }
+// the dial came to rest: one soft ring around the pick and a small swing of its picture
+function attDialRest(el){ const b = el._ad.tiles[el._ad.cur]; if(!b) return;
+  adAn(b.querySelector('.adring'), [{ opacity: .8, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 520, easing: 'ease-out' });
+  adAn(b.querySelector('.attic'), [{ transform: 'rotate(-38deg)' }, { transform: 'rotate(-24deg)', offset: .35 }, { transform: 'rotate(-44deg)', offset: .7 }, { transform: 'rotate(-38deg)' }], { duration: 560, easing: 'ease-out' }); }
+// the drag (shared drag helper): grab = stop any glide; move = 1:1 with the finger, rubber past the ends; let go = carry on with the finger's speed to the nearest tile
+function attDialGrab(el){ const s = el._ad; cancelAnimationFrame(s.raf); s.raf = 0; s.p0 = s.pos; }
+function attDialDrag(el, dx){ const s = el._ad, max = s.tiles.length - 1; let p = s.p0 - dx / ATD_STEP;
+  if(p < 0) p = rubber(p * ATD_STEP, 200) / ATD_STEP; else if(p > max) p = max + rubber((p - max) * ATD_STEP, 200) / ATD_STEP; attDialSet(el, p); }
+function attDialLet(el, vx){ const s = el._ad, v = -(vx || 0) / ATD_STEP; attDialGo(el, Math.round(s.pos + v * 200), v); }
+function attDialPill(el, txt, icon){ const p = el.querySelector('.adpill'), old = p.lastElementChild, sp = document.createElement('span'); sp.innerHTML = (icon || '') + esc(txt); p.appendChild(sp); p.classList.add('on');
+  adAn(p.querySelector('.adfill'), [{ transform: 'scale(0)', opacity: .4 }, { transform: 'scale(1)', opacity: 1 }], { duration: 460, easing: AD_SPR });
+  const a = adAn(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0,-14px,0)' }], { duration: 200, easing: AD_OUT, fill: 'forwards' }); a ? a.finished.then(() => old.remove(), () => {}) : old.remove();
+  adAn(sp, [{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 90, easing: AD_SPR }); }
+// Not Now (dial untouched) saves the most used one; Done keeps the pick. Then: a tick, the box sinks and fades, the space closes up, the card's meta line shows the name
+function attDialClose(el){ const s = el._ad; if(!s || s.closing) return; s.closing = true; const x = s.x, st = ATD.get(x), k = st && st.moved ? s.keys[s.cur] : s.keys[0]; clearTimeout(x._adT);
+  x.att = k; gearSave(x.exId, { att: k }); saveG('act'); Phone.haptic(); cancelAnimationFrame(s.raf);
+  const end = () => { ATD.delete(x); renderSession(); };
+  const go = () => { const w = el.closest('.attdialw'), a = adAn(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0,-6px,0) scale(.96)' }], { duration: 260, easing: AD_OUT, fill: 'forwards' });
+    if(!a){ end(); return; } a.finished.then(() => { w.classList.add('gone'); setTimeout(end, 430); }, end); };
+  if(!st || !st.moved){ go(); return; }
+  attDialPill(el, t('attDialSaved'), svgIcon('check', 15, 3)); el.querySelector('.adfill').getAnimations().forEach(a => a.cancel());
+  adAn(el.querySelector('.adpill'), [{ transform: 'scale(.94)' }, { transform: 'scale(1.05)', offset: .5 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+  caOff() ? go() : setTimeout(go, 650); }
+// coming in (once per exercise): the box rises, the title lines draw out, the tiles roll in from the right, the arrows drop in, the first tile pulses once
+function attDialEnter(el){ if(caOff()) return; adAn(el, [{ opacity: 0, transform: 'translate3d(0,14px,0) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: AD_E });
+  el.querySelectorAll('.adln').forEach(l => adAn(l, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 560, delay: 120, easing: AD_E }));
+  el._ad.tiles.forEach((b, i) => adAn(b.firstElementChild, [{ opacity: 0, transform: `translate3d(${60 + i * 14}px,0,0) scale(.85)` }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 40, easing: AD_SPR }));
+  el.querySelectorAll('.admk').forEach(m => adAn(m, [{ opacity: 0, transform: `translate3d(0,${m.classList.contains('t') ? -8 : 8}px,0)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 600, easing: AD_SPR }));
+  adAn(el.querySelector('.admus'), [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 520, easing: AD_E });
+  adAn(el.querySelector('.adpill'), [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 560, easing: AD_E });
+  setTimeout(() => { if(el.isConnected) attDialRest(el); }, 950); }
 // RECOVERY+ input (part 07): ONLY a real shift from the research table, else null (the engine then uses the exercise's own split: identical numbers)
 function attShift(id, key){ const e = typeof ATT_EX !== 'undefined' && ATT_EX[id]; return key && e && e[2][key] ? muParse(e[2][key]) : null; }
 function attLabels(id, key){ const sp = Object.entries(attSplit(id, key)).filter(([h]) => HEADS[h] && h !== 'cardio').sort((a, b) => b[1] - a[1]);
@@ -1517,7 +1608,7 @@ function cardHtml(x, i){
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${(PV ? pvOn('uniBoth') : jointOn(x)) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}
-    ${attSugHtml(x)}
+    ${attDialHtml(x, i)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
     ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span></div>`
@@ -1526,7 +1617,19 @@ function cardHtml(x, i){
 
 // the load convention beside the weight: what the typed number means (per hand, total of both bells, bar, stack) and whether reps are counted per side
 function cvText(cv, rows){ if(!cv) return ''; const k = Lat.labelKey(cv, rows); if(!k) return ''; return t(k) + (!rows && cv.rp === 'side' ? ' · ' + t('cvRepsSide') : !rows && cv.rp === 'both' && cv.n === 2 && (cv.l === 'hand' || cv.l === 'total') ? ' · ' + t('cvRepsBoth') : ''); }
+// owner, Dec 2026: L | R off on a one-sided exercise = one row per set that counts BOTH sides; the pill says so and that the Kg typed is one hand's
+// (cable lateral raise 10 + 10: type 10, not 20). Counting itself is Lat.sides / Lat.ext (unchanged); this is only the label.
+const LEG_GR = new Set(['quads', 'hamstrings', 'glutes', 'adductors', 'calves']);
+function cvBothTxt(x){ const cv = x.cv, ex = exById(x.exId); if(x.uni || !cv || cv.ask || !ex || !Lat.canPair(x.exId, ex)) return '';
+  const twoBells = cv.l === 'hand' && cv.n === 2 && cv.rp === 'both' && Lat.defaultPaired(x.exId, ex);   // a one-sided movement done with a bell in each hand: also one hand's Kg
+  if(!twoBells && (cv.rp !== 'side' || (cv.n || 1) !== 1)) return '';
+  const g = HEADS[ex.h] && HEADS[ex.h][2], leg = LEG_GR.has(g), core = g === 'core', kg = cv.l === 'hand' || cv.l === 'stack' || cv.l === 'bar';
+  return t(leg ? 'cvBothLegs' : core ? 'cvBothSides' : 'cvBothHands') + ' · ' + t(kg ? (leg ? 'cvKgLeg' : core ? 'cvKgSide' : 'cvKgHand') : (leg ? 'cvRepsLeg' : 'cvRepsSide')); }
+let CV_POP = null;   // the exercise whose L | R was just switched off: its Both Hands pill pops in once (screen state only)
 function cvChip(x){ if(isCardio(x.exId) || !x.cv || !x.sets.length) return '';
+  const both = cvBothTxt(x);
+  if(both){ const pop = CV_POP === x ? ' pop' : ''; if(pop) CV_POP = null; const inner = `<span>${esc(both)}</span>`;
+    return Lat.options(x).length ? `<button type="button" class="cvchip both${pop}" data-cv aria-label="${esc(t('cvT'))}: ${esc(both)}">${inner}${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static both${pop}">${inner}</div>`; }
   if(!(x.cv.ask && !x.uni)){ const txt = cvText(x.cv, !!x.uni); return txt && Lat.options(x).length ? `<button type="button" class="cvchip" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : ''; }
   const txt = t('cvPick');
   return Lat.options(x).length ? `<button type="button" class="cvchip need" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static"><span>${t('kgLbl')} · ${esc(txt)}</span></div>`; }
@@ -1540,14 +1643,12 @@ function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.
 function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX.xi], o = CVX.opts[i]; if(!x || !o || (x.sets.some(z => z.done) && !x.cv.ask)) return;
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }
-// typing in the Left row fills the Right row that has not been touched by hand, visibly and as you type; editing Right by hand ends that field's mirroring
-// Typing in the Left row fills the Right row that has not been touched by hand (one hand at a time). With ONE tick for both hands (jointOn) the pair is one
-// set, so changing either hand changes the other while the two were the same before the change (`old` = this box before it changed); two different numbers
-// the person set on purpose are left alone.
-function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; const joint = jointOn(x);
-  if(!joint && s.side === 'R'){ s['t' + k] = true; return; }
-  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip) return;
-  if(joint ? !(o[k] === '' || String(o[k]) === String(old ?? '')) : o['t' + k]) return; o[k] = s[k];
+// Typing in the Left row fills the Right row while Right has not been touched by hand, visibly and as you type (one hand at a time, also with ONE tick
+// for both hands). Editing Right by hand ends that field's mirroring and never changes Left, so each hand keeps its own Kg and reps (owner, Dec 2026:
+// "I cannot change each hand individually" — the earlier two-way mirror kept the hands equal for good). `old` = this box before the change: Right follows only while it was empty or equal.
+function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return;
+  if(s.side === 'R'){ s['t' + k] = true; return; }
+  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip || o['t' + k] || !(o[k] === '' || String(o[k]) === String(old ?? ''))) return; o[k] = s[k];   // two different numbers already there stay apart
   const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00
@@ -1907,7 +2008,7 @@ function recCard(ses){ const wait = !ses.recovNote && !!REC_AI[ses.id]; if(!ses.
   return `<div class="smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><span class="smrecbot">${AI.robot('gym', 40, wait)}</span><p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
 function recLanded(id, note){ const el = $('smRec'); if(!el || el.dataset.ses !== id || !el.classList.contains('wait')) return;
   if(!note){ el.classList.add('gone'); setTimeout(() => el.remove(), 260); return; }
-  el.querySelector('.smrecbot').innerHTML = AI.robot('gym', 40); el.querySelector('.smrectx').textContent = note; el.classList.remove('wait'); el.classList.add('in'); }
+  el.querySelector('.smrecbot').innerHTML = AI.robot('gym', el.classList.contains('smcoach') ? 16 : 40); el.querySelector('.smrectx').textContent = note; el.classList.remove('wait'); el.classList.add('in'); smRecFit(); }
 // Refinements #8 change 23: the rank ups of this workout (saved with it as ses.rankUps), old plate → new plate, one row each
 function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : []; if(!L.length) return '';
   const plate = n => rankIcon(TIERS[Math.floor(n / 3)], n, 30);
@@ -1924,24 +2025,30 @@ function tplChangeOf(ses){
   const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null]));
   return key(next) !== key(tp.exercises) ? next : null;
 }
-// Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort). Read only through RecoveryCore.effortOf():
-// RECOVERY+ (sets without their own RIR, weeks of fatigue), Athlete OS (habits, fact sheet, lighter-week check-in), Gym Coach (effortCheck note). Never ranks.
-const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
-const effortTrack = v => `<div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`;
+// Effort (how hard the workout felt): 5 words on screen (Low · Medium · High · Very High · Max), 10 steps behind them that the app reads (owner, Dec 2026:
+// "keep it simple for the user"). Saved as ses.effort10 (1-10); a workout rated before that keeps ses.effort (1-6), never rewritten.
+// Read only through RecoveryCore.effortOf() (1-10 or null): RECOVERY+ (sets without their own RIR, weeks of fatigue, workout load), Athlete OS
+// (habits, fact sheet, lighter-week check-in), Gym Coach (weight suggestions, effortCheck in the debrief). Never ranks.
+const EFFORT_KEYS = ['efLow', 'efMed', 'efHigh', 'efVHigh', 'efMax'];
+const efWordKey = v => EFFORT_KEYS[(RecoveryCore.effortWord(v) || 1) - 1];
+// the track is 10 equal zones, one per step (2 per word); a step rests at the middle of its zone; a drag reads the zone under the knob
+const efPosOf = v => (v - .5) / 10, efStepAt = p => Math.max(1, Math.min(10, Math.floor(p * 10) + 1));
+// the knob sits at --efp (0 = the low end .. 1 = Max); pos: where a drag left it (no steps to look at); the buttons are the 5 words, for a tap
+const effortTrack = (v, pos) => { const w = v ? RecoveryCore.effortWord(v) : 0;
+  return `<div class="eftrack${v ? '' : ' none'}" style="--efp:${pos != null ? pos : v ? efPosOf(v) : .5}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${w === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`; };
 function effortHtml(ses){ const v = RecoveryCore.effortOf(ses) || 0;
-  return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
-    ${effortTrack(v)}<p class="efnote"${effortNote(ses) ? '' : ' hidden'}>${esc(effortNote(ses))}</p></div>`; }
-// the Gym Coach's line under the slider when the rating and the results disagree (GymIntel.effortCheck: plain code, no AI); '' when they agree
-function effortNote(ses){ const real = ses && sessions.find(x => x.id === ses.id), c = real && typeof GymIntel !== 'undefined' ? GymIntel.effortCheck(real) : null; if(!c) return '';
-  const e = t(EFFORT_KEYS[c.e - 1]); return c.code === 'hard_down' ? t(c.pct != null && c.pct < 0 ? 'efNHardDown' : 'efNHardDownL', { e, p: Math.abs(c.pct || 0) }) : c.code === 'easy_up' ? t('efNEasyUp', { e }) : t('efNHarderSame', { e, b: t(EFFORT_KEYS[c.pe - 1]) }); }
-function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
-  if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses'); _recMapV = null;
-  { const n = document.querySelector('#smBody .efnote'), tx = effortNote(real); if(n){ n.textContent = tx; n.hidden = !tx; } }
-  const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
+  return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(efWordKey(v))) : ''}</b></div>
+    ${effortTrack(v)}</div>`; }
+// v: a step 1-10. Saved as effort10 (an old 6-level effort on the same workout is replaced by the new rating the person just gave)
+function setEffort(v, keepPos){ const ses = SM_SES; v = Math.max(1, Math.min(10, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
+  if(real.effort10 === v) return; const wordWas = RecoveryCore.effortWord(RecoveryCore.effortOf(real));
+  real.effort10 = v; delete real.effort; ses.effort10 = v; delete ses.effort; saveG('ses'); _recMapV = null;
+  const w = RecoveryCore.effortWord(v), box = document.querySelector('#smBody .eftrack'); if(box){ if(!keepPos) box.style.setProperty('--efp', efPosOf(v)); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === w))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(efWordKey(v)); }
+  if(wordWas !== w) Phone.vibrate(5); }   // a tick when the word changes (the hidden steps make no tick)
 // ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
 const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
 const smLbl = (icon, txt, cls) => `<div class="smlab${cls ? ' ' + cls : ''}">${svgIcon(icon, 15, 2)}<span>${esc(txt)}</span></div>`;
-const smDots = n => n > 1 ? `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.min(3, n) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+const smDots = n => `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.max(1, Math.min(5, n)) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>`;   // always on the side (one dot for one page)
 function smHighlights(ses){
   const rows = ses.exercises.filter(x => !isCardio(x.exId)).map(x => { const done = x.sets.filter(st => isMainSet(st) && st.done && !st.skip), cur = smVolOf(done);
     if(!done.length) return `<div class="smhr skp"><i class="smar">${svgIcon('minus', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smd">${esc(t('smSkipped'))}</span></div>`;
@@ -1959,9 +2066,12 @@ function smRecords(ses){
 function smCoach(ses, tg, post){
   const hasNote = !!ses.recovNote || !!REC_AI[ses.id]; if(!hasNote && !(tg && post)) return '';
   const wait = !ses.recovNote && !!REC_AI[ses.id];
-  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smch"><span class="smrecbot">${AI.robot('gym', 34, wait)}</span><b>${esc(t('gymCoachT'))}</b></div>
+  // the title is a section label like Highlights / Records (the small robot in place of the icon); the card under it is all comment: three lines, always
+  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smlab smch"><span class="smrecbot">${AI.robot('gym', 16, wait)}</span><span>${esc(t('gymCoachT'))}</span></div><div class="smcbox">
     ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
-    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
+    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div></div>`; }
+// the comment always fits its three lines: a long one (Greek, a small phone) gets a slightly smaller size, read once when it is shown, never while moving
+function smRecFit(){ const p = document.querySelector('#smRec.smcoach .smrectx'); if(!p) return; p.style.fontSize = ''; let f = 14; while(p.scrollHeight > p.clientHeight + 1 && f > 11.5){ f -= .5; p.style.fontSize = f + 'px'; } }
 function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
@@ -1972,7 +2082,7 @@ function showSummary(ses, fresh){
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
 `;
   // a long number (24,850 kg, 1,240 kcal) or a small phone: the number shrinks until it fits its tile (read once on open, never while moving)
-  requestAnimationFrame(() => document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }));
+  requestAnimationFrame(() => { document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }); smRecFit(); });
   SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
@@ -1994,13 +2104,17 @@ function openHistEdit(ses){
   const cur = sessions.find(s => s.id === ses.id); if(!cur) return;
   HE = { id: cur.id, orig: cur, d: heClone(cur) }; HE.d.exercises.forEach(x => x.sets.forEach(s => { s.done = true; }));
   $('heSub').textContent = fmtDate(cur.start); $('heName').value = HE.d.name || ''; $('heMins').value = HE.d.mins != null ? String(HE.d.mins) : '';
-  if(!RecoveryCore.effortOf(HE.d)) delete HE.d.effort;   // a broken rating is shown as not rated (and not saved back unless the user picks one)
+  if(!RecoveryCore.effortOf(HE.d)){ delete HE.d.effort; delete HE.d.effort10; }   // a broken rating is shown as not rated (and not saved back unless the user picks one)
+  else if('effort10' in HE.d && RecoveryCore.effortOf({ effort10: HE.d.effort10 }) == null) delete HE.d.effort10;
   heEffort(); drawHistEdit(); open('ovHistEdit');
 }
-// Effort in the Edit Workout window: v 1-6 sets it on the draft, the stage already chosen again = Not Rated; saved by the window's one Save (heCommit)
-function heEffort(v){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 6){ if(HE.d.effort === v && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)) delete HE.d.effort; else HE.d.effort = v; } }
+// Effort in the Edit Workout window: v a step 1-10 sets it on the draft (as effort10); a tap on the word already chosen = Not Rated;
+// saved by the window's one Save (heCommit)
+function heEffort(v, tap){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 10){ delete HE.efp; const cur = RecoveryCore.effortOf(HE.d);
+      if(tap && cur && RecoveryCore.effortWord(cur) === RecoveryCore.effortWord(v) && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)){ delete HE.d.effort; delete HE.d.effort10; }
+      else { HE.d.effort10 = v; delete HE.d.effort; } } }
   const cur = RecoveryCore.effortOf(HE.d) || 0, el = $('heEffort'); if(!el) return;
-  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(EFFORT_KEYS[cur - 1])) : ''}</b></div>${effortTrack(cur)}`; }
+  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(efWordKey(cur))) : ''}</b></div>${effortTrack(cur, cur ? HE.efp : null)}`; }
 function heLbl(s, n){ const base = s.drop ? (s.fd ? 'FD' : 'D') : s.type === 'N' ? n : s.type; return s.side ? `${base}/${s.side}` : base; }
 function drawHistEdit(){
   if(!HE) return; const d = HE.d;
@@ -2111,9 +2225,9 @@ function heCommit(orig, draft, name, mins){
   Object.assign(d, { id: orig.id, date: orig.date, start: orig.start });
   const on = heNorm(heClone(orig.exercises)), setsChanged = JSON.stringify(on) !== JSON.stringify(d.exercises), minsChanged = mins !== undefined && +orig.mins !== d.mins;
   if(!setsChanged) d.exercises = heClone(orig.exercises);   // only the name / minutes changed: the sets stay byte for byte
-  // Effort (1-6 or not rated): saved in this same one save; a broken value is never written
-  if(!RecoveryCore.effortOf(d)) delete d.effort; const efChanged = (RecoveryCore.effortOf(orig) || 0) !== (RecoveryCore.effortOf(d) || 0);
-  if(!efChanged && 'effort' in orig) d.effort = orig.effort; else if(!efChanged) delete d.effort;
+  // Effort (a step 1-10, or not rated): saved in this same one save; a broken value is never written; unchanged = the saved fields exactly as they were
+  if(!RecoveryCore.effortOf(d)){ delete d.effort; delete d.effort10; } const efChanged = (RecoveryCore.effortOf(orig) || 0) !== (RecoveryCore.effortOf(d) || 0);
+  if(!efChanged){ delete d.effort; delete d.effort10; if('effort' in orig) d.effort = orig.effort; if('effort10' in orig) d.effort10 = orig.effort10; }
   if(!setsChanged && !minsChanged && !efChanged && (orig.name || '') === (d.name || '')) return { same: true };
   d.live = heLive(orig); d.edits = (orig.edits || []).concat({ at }).slice(-20);
   if(minsChanged) d.end = new Date(new Date(d.start).getTime() + d.mins * 60000).toISOString();
@@ -2316,7 +2430,7 @@ function femWarp(d){ return d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g,
 // ---------- 0.7.4.3 Gym Coach: the shared coach chat (coach.js) with the sweatband robot ----------
 // Every answer is one or two short friendly lines ("reply"), then the result as a card (a workout, a machine). No long chat.
 // Gym Coach intelligence: the voice and the depth rules live in GymIntel.voice(); this is only the answer's shape
-const GC_REPLY = 'Reply style: "reply" follows the formatting rules (paragraphs; "- " bullets only when listing). Usually one to three short sentences (about {s} words at most); when the athlete asks why, disagrees or goes technical, up to about {l} words. A result (a workout, a machine, a change) never goes inside "reply": it goes in its own field and the app shows it as a card.';
+const GC_REPLY = 'Reply style: "reply" follows the formatting rules (paragraphs; "- " bullets only when listing). A quick question gets a quick answer (a few sentences, about {s} words); when the athlete asks why, wants a plan or an explanation, disagrees or goes technical, give it properly (about {l} words, more for a full plan). A result (a workout, a machine, a change) never goes inside "reply": it goes in its own field and the app shows it as a card.';
 const gcReply = () => GC_REPLY.replace('{s}', AI.words(45)).replace('{l}', AI.words(120));   // Athlete OS persona: the user's Length setting
 const gcLang = () => lang === 'el' ? 'Greek' : 'English';
 // the AI names exercises in English; find ours (exact name first, then the longest name it contains or is part of)

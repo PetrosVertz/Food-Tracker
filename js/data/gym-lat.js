@@ -7,7 +7,7 @@
 //   n     implements moved together in one rep in the one-row layout (2 = two dumbbells; per-side rows hold n/2 per side when rp = 'both', n per side when rp = 'side')
 //   rp    'both' = one rep moves both sides together · 'side' = reps are counted per side (compact set = both sides done equally)
 //   unit  what the second field holds: 'reps' · 'sec' (hold time kept in the reps field, as before) · 'min' (cardio)
-//   alt   1 = can be done together or alternating: the one-row layout must say which before a set is saved
+//   alt   1 = can be done together or alternating: the count pill offers both (owner, Dec 2026: no question first; one row starts as per hand, both hands)
 //   note  equipment ambiguity, shown in the exercise inventory (docs/gym-lateral-inventory.md)
 const LAT = {
  bench:["C","bar",1,"both","reps",0,"Shared bar: weight is the bar total"],
@@ -117,7 +117,7 @@ const LAT = {
  superman:["C","bw",1,"both","sec",0,"Hold; time is kept in the reps field as before"],
  shrug_bb:["C","bar",1,"both","reps",0,"Shared bar: weight is the bar total"],
  shrug_db:["C","hand",2,"both","reps",0,"Two dumbbells moved together: weight is per hand"],
- farmer:["C","hand",2,"both","reps",0,"Two dumbbells moved together: weight is per hand"],
+ farmer:["C","hand",2,"both","sec",0,"Carry; time walked in seconds, kept in the reps field. Two dumbbells: weight is per hand"],
  kroc_row:["P","hand",1,"side","reps",0,"One dumbbell; reps per side"],
  tbar_chest_supported:["C","stack",1,"both","reps",0,"Machine stack / plates as shown on the machine"],
  single_arm_cable_row:["P","stack",1,"side","reps",0,"Single cable handle worked one side at a time: weight is the stack per side"],
@@ -230,7 +230,7 @@ const LAT = {
  mountain_climber:["C","bw",1,"both","reps",0,"Continuous alternating drill: reps are the natural total across both sides"],
  bear_crawl:["C","bw",1,"both","reps",0,"Continuous alternating drill: reps are the natural total across both sides"],
  pallof_hold:["P","stack",1,"side","sec",0,"Hold per side; time is kept in the reps field as before"],
- suitcase_carry:["P","hand",1,"side","reps",0,"One bell in one hand; the reps field keeps its existing meaning"],
+ suitcase_carry:["P","hand",1,"side","sec",0,"Carry; time walked in seconds, kept in the reps field. One bell in one hand"],
  landmine_twist:["C","bar",1,"both","reps",0,"Continuous alternating twist: reps are the total; weight is the bar end plates"],
  side_bend:["P","hand",1,"side","reps",0,"One dumbbell; reps per side"],
  v_up:["C","bw",1,"both","reps",0,"Bodyweight (added weight / assistance as before)"],
@@ -334,6 +334,6 @@ const LAT = {
  kb_row:["P","hand",1,"side","reps",0,"One kettlebell, one side at a time"],
  kb_halo:["C","hand",1,"both","reps",0,"One implement held with both hands: weight is that implement"],
  kb_deadlift:["C","hand",1,"both","reps",0,"One implement held with both hands: weight is that implement"],
- kb_carry:["C","hand",1,"both","reps",0,"AMBIGUOUS: one implement assumed; can also be done one side at a time (use Left / Right)"],
+ kb_carry:["C","hand",1,"both","sec",0,"Carry; time walked in seconds, kept in the reps field. One implement assumed; can also be done one side at a time (use Left / Right)"],
  kb_two_hand_swing:["C","hand",1,"both","reps",0,"One implement held with both hands: weight is that implement"],
 };

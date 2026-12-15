@@ -209,7 +209,7 @@ const AthleteState = (() => {
   // range they progress best in, real vs planned training days, and a recovery-speed label (bounded: RECOVERY+'s numbers never change;
   // the label only says whether lifting a bit before RECOVERY+'s "ready" usually went fine). Missing data → that part is absent.
   let HAB = null;   // cached per day and per change of workouts / saved workouts / plan
-  function habits(){ const hk = [today(), (g('sessions') || []).length, (g('sessions') || []).reduce((a, s) => a + (s && +s.effort || 0), 0), JSON.stringify((g('tpls') || []).map(x => x.id)), JSON.stringify(g('gymPlan') || {})].join('|'); if(HAB && HAB.k === hk) return HAB.v;
+  function habits(){ const hk = [today(), (g('sessions') || []).length, (g('sessions') || []).reduce((a, s) => a + (s && (+s.effort || 0) + (+s.effort10 || 0) * 11), 0), JSON.stringify((g('tpls') || []).map(x => x.id)), JSON.stringify(g('gymPlan') || {})].join('|'); if(HAB && HAB.k === hk) return HAB.v;
     const v = habits_(); HAB = { k: hk, v }; return v; }
   function habits_(){ const ss = (g('sessions') || []).filter(s => s && s.date && s.date >= addD(today(), -84)).sort((a, b) => String(a.start || a.date).localeCompare(String(b.start || b.date)));
     const ex = id => { try{ return g('exById') ? g('exById')(id) : null; }catch(e){ return null; } }, nm = id => { const x = ex(id); return (x && x.en) || id; };
@@ -239,18 +239,24 @@ const AthleteState = (() => {
     try{ const R = g('RecoveryPlus'), pg = R && R.snapshot ? ((R.snapshot() || {}).personal || {}).groups || {} : {}, fs = Object.values(pg).filter(x => x && x.basis !== 'start').map(x => +x.f).filter(isFinite);
       if(fs.length >= 3){ const avg = fs.reduce((a, b) => a + b, 0) / fs.length; out.recov = avg <= .97 ? 'faster' : avg >= 1.03 ? 'slower' : 'normal'; out.recovBasis = 'recovery+'; } }catch(e){}
     // recovery speed: early retests from the profiler's RECOVERY+ forecasts (when it runs): 4+ of them, lifted at or above their own norm → 'faster'; mostly clearly worse → 'slower'
-    // Effort slider (ses.effort 1 Light .. 6 Brutal, read through RecoveryCore.effortOf; not rated = left out, never guessed). 5+ rated workouts:
-    // usual (median), hardRun (latest in a row at Very Hard+), room (mostly Light / Easy: can be pushed a bit harder), harder (the last 4 felt 1+
-    // step harder than before for the same or less volume: tiredness building up; 8+ rated), tod (morning vs evening, 3+ each, 1+ step apart:
-    // the time of day that feels easier)
+    // Effort slider (a step 1-10 behind 5 words, read through RecoveryCore.effortOf; old 6-level ratings read as their step; not rated = left out,
+    // never guessed). 5+ rated workouts: usual (median step; usualWord 1 Low .. 5 Max), hardRun (latest in a row at step 7+, Very High / Max),
+    // room (mostly step 3 or less: can be pushed a bit harder), harder (the last 4 felt 2+ steps, one word, harder than before for the same or less
+    // volume: tiredness building up; 8+ rated), tod (morning vs evening, 3+ each, 2+ steps apart: the time of day that feels easier)
     try{ const RC = g('RecoveryCore'), eo = RC && RC.effortOf, r = eo ? ss.filter(s => eo(s)) : []; if(r.length >= 5){
       const v = r.map(eo), av = l => l.reduce((a, s) => a + eo(s), 0) / l.length, vol = l => l.reduce((a, s) => a + (+s.vol || 0), 0) / l.length;
-      const e = { n: r.length, usual: v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)], hardRun: 0 };
-      for(let i = r.length - 1; i >= 0 && eo(r[i]) >= 5; i--) e.hardRun++;
-      if(e.usual <= 2 && v.filter(x => x <= 2).length >= v.length * .6) e.room = true;
-      if(r.length >= 8){ const a = r.slice(-4), b = r.slice(0, -4); if(av(a) - av(b) >= 1 && vol(b) > 0 && vol(a) <= vol(b) * 1.05) e.harder = true; }
+      const e = { n: r.length, usual: v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)], hardRun: 0 }; e.usualWord = Math.ceil(e.usual / 2);
+      for(let i = r.length - 1; i >= 0 && eo(r[i]) >= 7; i--) e.hardRun++;
+      if(e.usual <= 3 && v.filter(x => x <= 3).length >= v.length * .6) e.room = true;
+      if(r.length >= 8){ const a = r.slice(-4), b = r.slice(0, -4); if(av(a) - av(b) >= 2 && vol(b) > 0 && vol(a) <= vol(b) * 1.05) e.harder = true; }
       const hr = s => { const d = new Date(s.start); return isFinite(d) ? d.getHours() : null; }, am = r.filter(s => hr(s) != null && hr(s) < 12), pm = r.filter(s => hr(s) != null && hr(s) >= 16);
-      if(am.length >= 3 && pm.length >= 3 && Math.abs(av(am) - av(pm)) >= 1) e.tod = av(am) < av(pm) ? 'morning' : 'evening';
+      if(am.length >= 3 && pm.length >= 3 && Math.abs(av(am) - av(pm)) >= 2) e.tod = av(am) < av(pm) ? 'morning' : 'evening';
+      // Dec 2026, Effort as information (RecoveryCore): trend (workouts of the same size feel easier = getting fitter, or harder; 10+ rated in 12 weeks),
+      // last (the latest rated workout against how workouts of its size usually feel for them: harder / easier / as_expected), load (this week's
+      // Effort × minutes against their usual week: spike / low / ok; only when the ratings cover the 4 weeks well)
+      if(RC.effortTrend){ const tr = RC.effortTrend(ss, Date.now()); if(tr && tr.kind !== 'steady') e.trend = tr.kind; }
+      if(RC.effortSurprise){ const sp = RC.effortSurprise(r[r.length - 1], ss); if(sp) e.last = { kind: sp.kind, diff: sp.diff }; }
+      if(RC.effortLoad){ const L = RC.effortLoad(ss, Date.now()); if(L && L.status !== 'unknown') e.load = { status: L.status, ratio: L.ratio }; }
       out.effort = e; } }catch(e){}
     if(!out.recov) try{ const P = g('Profiler'), r = P && P.report ? P.report() : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
       if(rows.length >= 4){ const v = rows.map(x => +x.e1rmVsOwnRecentNormPct).filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)], worse = v.filter(x => x < -5).length;
