@@ -47,6 +47,24 @@ const RANK04 = {
     single_leg_rdl: ['deadlift', .22, 'lower', 'per_hand'], shrug_db: ['deadlift', .4, 'upper', 'per_hand'],
     // kettlebells (one bell unless named)
     kb_press: ['ohp', .45, 'upper', 'per_hand'], kb_row: ['bench', .4, 'upper', 'per_hand'], kb_deadlift: ['deadlift', .45, 'lower', 'single'], sumo_squat_kb: ['squat', .45, 'lower', 'single'],
+    // added 15 Dec 2026 (owner: every barbell, dumbbell, kettlebell and bodyweight exercise has a rank). Same method as the rows above: a stated
+    // share of the nearest anchor, set against its closest ranked sibling (named after each group). PROVISIONAL.
+    // dumbbell curls (db_curl .2, hammer .22, concentration .17): preacher is the strictest, seated a little stricter than standing
+    preacher_db: ['bench', .17, 'upper', 'per_hand'], seated_db_curl: ['bench', .19, 'upper', 'per_hand'], alt_db_curl: ['bench', .2, 'upper', 'per_hand'], cross_body_hammer: ['bench', .21, 'upper', 'per_hand'],
+    // dumbbell press and raises (hex press .3, lateral .25, reverse fly .2)
+    dumbbell_squeeze_press: ['bench', .3, 'upper', 'per_hand'], lean_lateral: ['ohp', .22, 'upper', 'per_hand'], bent_over_lateral: ['ohp', .2, 'upper', 'per_hand'],
+    y_raise: ['ohp', .15, 'upper', 'per_hand'], cuban_press: ['ohp', .15, 'upper', 'per_hand'], lu_raise: ['ohp', .15, 'upper', 'per_hand'],
+    // barbell / plate raises and the stiff-leg deadlift (= Romanian deadlift .75); landmine plates on the bar end
+    plate_front_raise: ['ohp', .4, 'upper', 'bar'], bb_front_raise: ['ohp', .45, 'upper', 'bar'], stiff_leg: ['deadlift', .75, 'lower', 'bar'], landmine_twist: ['deadlift', .15, 'upper', 'bar'],
+    landmine_press: ['ohp', .5, 'upper', 'bar'], hk_landmine_press: ['ohp', .45, 'upper', 'bar'], meadows_row: ['bench', .45, 'upper', 'bar'],
+    // wrist work (db curl .2): forearms move far less
+    bb_wrist_curl: ['bench', .4, 'upper', 'bar'], wrist_curl: ['bench', .17, 'upper', 'per_hand'], reverse_wrist: ['bench', .12, 'upper', 'per_hand'],
+    // dumbbell legs and trunk (bulgarian .3, lunges .3, goblet .45, db rdl .3)
+    lateral_lunge: ['squat', .22, 'lower', 'per_hand'], curtsy_lunge: ['squat', .25, 'lower', 'per_hand'], front_foot_split: ['squat', .27, 'lower', 'per_hand'],
+    db_hip_thrust: ['squat', .45, 'lower', 'single'], db_calf: ['squat', .3, 'lower', 'single'], jefferson_curl: ['deadlift', .2, 'lower', 'single'], side_bend: ['deadlift', .3, 'lower', 'per_hand'],
+    // kettlebells (kb press .45, kb deadlift .45, goblet .45): swings, cleans and snatches on the bell's weight and the reps done
+    kb_swing: ['deadlift', .32, 'lower', 'single'], kb_two_hand_swing: ['deadlift', .28, 'lower', 'single'], kb_clean: ['ohp', .5, 'upper', 'per_hand'], kb_snatch: ['ohp', .4, 'upper', 'per_hand'],
+    kb_tgu: ['ohp', .35, 'upper', 'per_hand'], kb_windmill: ['ohp', .3, 'upper', 'per_hand'], kb_halo: ['ohp', .2, 'upper', 'single'], kb_goblet_lunge: ['squat', .3, 'lower', 'single'],
   },
   // a female curve the open data does not have: the female bench curve × the male ohp / bench ratio at the same level (provisional)
   derived: { 'ohp:f': { from: 'bench', ratioOf: ['ohp', 'bench'], sex: 'm' } },
@@ -58,6 +76,21 @@ const RANK04 = {
     dips: { m: [2, 4, 7, 10, 13, 16, 19, 22, 25, 28, 32, 36, 40, 45, 50], f: [1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 20, 23, 26, 30, 34], k: 1, share: .95 },
     pushup: { m: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 57, 64, 72, 80, 90], f: [2, 5, 8, 12, 15, 19, 23, 27, 31, 35, 40, 45, 51, 57, 65], k: .5, share: .65 },
     inverted_row: { m: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 34, 38, 42, 46, 50], f: [2, 4, 6, 8, 10, 12, 15, 18, 21, 24, 27, 30, 34, 38, 42], k: .7, share: .6 },
+    // added 15 Dec 2026 (owner: every bodyweight exercise has a rank). PROVISIONAL design values written for this app, like the tables above:
+    // core (crunch, sit-up, twist), hang_core (hanging leg / knee raise, ab wheel), leg_bw (pistol-type, one leg), hip_bw (glute bridge,
+    // kickbacks, ball curls), ham_bw (Nordic curl), back_ext (back extension, prone raises), calf_bw (calf and tibialis raises),
+    // drill (steady conditioning drills: mountain climbers, bear crawls, bird dogs, jumps). Women: × .85 (core / drills / hips / calves) or × .8.
+    ...(() => { const f = (a, x) => a.map(v => Math.max(1, Math.round(v * x))), t = (m, x, k, share) => ({ m, f: f(m, x), k, share });
+      return {
+        core: t([10, 15, 20, 25, 30, 36, 42, 48, 55, 62, 70, 80, 90, 100, 115], .85, .3, .3),
+        hang_core: t([1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 26, 30, 35], .8, .8, .35),
+        leg_bw: t([1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 21, 24, 27, 30], .8, .7, .8),
+        hip_bw: t([10, 15, 20, 25, 30, 36, 42, 48, 55, 62, 70, 80, 90, 100, 115], .85, .3, .5),
+        ham_bw: t([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20], .8, .8, .6),
+        back_ext: t([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 66, 72, 80], .85, .4, .5),
+        calf_bw: t([10, 15, 20, 25, 30, 35, 40, 46, 52, 58, 65, 72, 80, 90, 100], .85, .3, .9),
+        drill: t([10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 115, 130, 150], .85, .3, .3),
+      }; })(),
   },
   // timed holds (dead hang, plank, ...): a SEPARATE rank on time. Seconds needed for each level (Bronze III … Diamond I) at the reference body weight with no
   // extra weight; a heavier lifter needs less (× (ref / bw)^k). A belt / plate adds kg: share = the part of body weight that is held, ep = how fast
@@ -72,17 +105,31 @@ const RANK04 = {
     return Object.fromEntries(Object.keys(T).map(k => [k, { m: T[k], f: f(T[k], P[k][0]), k: P[k][1], share: P[k][2], ep: P[k][3], hold: true }])); })(),
   // hold id → [table, time multiplier] (more time needed when the variation is easier)
   holdVar: { dead_hang: ['deadhang', 1], active_hang: ['deadhang', .7], towel_hang: ['deadhang', .55], flexed_arm_hang: ['flexhang', 1], plank: ['plank', 1], reverse_plank: ['plank', .8],
-    side_plank: ['sideplank', 1], hollow_hold: ['hollow', 1], lsit: ['lsit', 1], tuck_lsit: ['lsit', 1.8], wall_sit: ['wallsit', 1] },
+    side_plank: ['sideplank', 1], hollow_hold: ['hollow', 1], lsit: ['lsit', 1], tuck_lsit: ['lsit', 1.8], wall_sit: ['wallsit', 1],
+    // added 15 Dec 2026: the remaining bodyweight holds (PROVISIONAL multipliers against the nearest table)
+    superman: ['hollow', 1.2], bear_hold: ['plank', .8], glute_bridge_hold: ['wallsit', 1], copenhagen: ['sideplank', .6] },
   // bodyweight variations: [base table, reps multiplier] (more reps needed when easier)
   bwVar: { pullup: ['pullup', 1], chinup: ['pullup', 1.1], wide_pullup: ['pullup', .85], neutral_pullup: ['pullup', 1.05], dips: ['dips', 1], dip_bar_triceps: ['dips', 1],
     pushup: ['pushup', 1], decline_pushup: ['pushup', .85], diamond_pushup: ['pushup', .8], close_pushup: ['pushup', .85], deficit_pushup: ['pushup', .9], incline_pushup: ['pushup', 1.4],
-    inverted_row: ['inverted_row', 1] },
+    inverted_row: ['inverted_row', 1],
+    // added 15 Dec 2026 (PROVISIONAL): push / dip variations against the push-up and dip tables; everything else against the new tables above
+    archer_pushup: ['pushup', .4], pike_pushup: ['pushup', .55], handstand_pushup: ['dips', .5], bench_dips: ['dips', 1.4], bodyweight_tri_ext: ['pushup', .5], svend_press: ['drill', .5],
+    crunch: ['core', 1], decline_situp: ['core', .7], reverse_crunch: ['core', .9], v_up: ['core', .6], russian_twist: ['core', 1.3], bicycle_crunch: ['core', 1.3],
+    leg_raise: ['hang_core', 1], toes_to_bar: ['hang_core', .9], knee_raise: ['hang_core', 1.6], hanging_knee_raise: ['hang_core', 1.5], dragon_flag: ['hang_core', .5],
+    ab_wheel: ['hang_core', 1], ab_wheel_standing: ['hang_core', .3],
+    pistol_squat: ['leg_bw', 1], sissy_squat: ['leg_bw', 1.5], cossack: ['leg_bw', 1.3], step_down: ['leg_bw', 1.5],
+    glute_bridge: ['hip_bw', 1], frog_pump: ['hip_bw', 1.2], single_leg_hip_thrust: ['hip_bw', .6], donkey_kick: ['hip_bw', 1], fire_hydrant: ['hip_bw', 1],
+    swiss_ball_curl: ['hip_bw', .6], slider_curl: ['hip_bw', .5], nordic: ['ham_bw', 1], reverse_nordic: ['ham_bw', 1.5],
+    bench_back_ext: ['back_ext', 1], prone_y_raise: ['back_ext', .8],
+    bw_calf: ['calf_bw', 1], single_leg_calf: ['calf_bw', .6], tibialis: ['calf_bw', 1], calf_jump: ['calf_bw', 1.2],
+    mountain_climber: ['drill', 1.5], bear_crawl: ['drill', 1], bird_dog: ['drill', 1], dead_bug: ['drill', 1], plank_shoulder_tap: ['drill', 1.2], jump_squat: ['drill', .8], box_jump: ['drill', .6] },
   refBw: { m: 70, f: 60 },
   // seasons: two a year, UTC (Jan 1 and Jul 1, 00:00 UTC). A benchmark-only drop at a new season is limited to `protect` levels for an established lifter.
   season: { protect: 2 },
   // ids that look rankable but are not (reason): ballistic / timed / unclear load protocols, and the user's own assisted variants
-  prOnly: { kb_swing: 'protocol', kb_two_hand_swing: 'protocol', kb_snatch: 'protocol', kb_clean: 'protocol', farmer: 'protocol', suitcase_carry: 'protocol', kb_carry: 'protocol',
-    landmine_press: 'protocol', hk_landmine_press: 'protocol', meadows_row: 'protocol', bb_wrist_curl: 'protocol', wrist_curl: 'protocol', reverse_wrist: 'protocol' },
+  // (15 Dec 2026: swings, cleans, snatches, landmine work and wrist curls now have load rows above.) Carries log no distance or time, and the
+  // wrist roller / plate pinch are entered as body weight though what counts is the plate held: no fair measure to rank yet.
+  prOnly: { farmer: 'protocol', suitcase_carry: 'protocol', kb_carry: 'protocol', wrist_roller: 'protocol', plate_pinch: 'protocol' },
 };
 
 // ---------- Benchmarks 0.5.0: the recalibration the owner approved on 7 Dec 2026 (live from season 2027-H1, 1 Jan 2027 00:00 UTC) ----------
@@ -98,7 +145,10 @@ const RANK05 = (() => {
   const TIGHT = ['bb_curl', 'ez_curl', 'ez_preacher', 'reverse_curl', 'drag_curl', 'db_curl', 'hammer_curl', 'incline_curl', 'concentration', 'spider_curl', 'zottman',
     'lateral_db', 'seated_lateral', 'front_raise', 'reverse_fly', 'upright_row', 'skullcrusher', 'db_skullcrusher', 'ez_overhead', 'db_overhead', 'kickback', 'tate_press', 'jm_press',
     'bb_row', 'pendlay_row', 'underhand_bb_row', 'tbar_row', 'seal_row', 'db_row', 'chest_supported_row', 'kroc_row', 'helms_row', 'kb_row',
-    'rdl', 'db_rdl', 'single_leg_rdl', 'good_morning', 'db_bench', 'incline_db', 'decline_db'];
+    'rdl', 'db_rdl', 'single_leg_rdl', 'good_morning', 'db_bench', 'incline_db', 'decline_db',
+    // rows added 15 Dec 2026 in the same families (curls, raises, rows, Romanian-type hinges, dumbbell presses)
+    'preacher_db', 'seated_db_curl', 'alt_db_curl', 'cross_body_hammer', 'lean_lateral', 'bent_over_lateral', 'y_raise', 'cuban_press', 'lu_raise',
+    'plate_front_raise', 'bb_front_raise', 'meadows_row', 'stiff_leg', 'dumbbell_squeeze_press'];
   Object.entries(D.load).forEach(([id, l]) => { if(l[4] !== 'sourced') l[1] = Math.round(l[1] * (TIGHT.includes(id) ? 1.12 : 1.05) * 1000) / 1000; });
   const more = a => { const b = a.map(v => Math.ceil(v * 1.1)); return [...b, Math.ceil(b[14] * 1.2)]; };
   [D.bw, D.holdBw].forEach(T => Object.values(T).forEach(t => { t.m = more(t.m); t.f = more(t.f); }));
