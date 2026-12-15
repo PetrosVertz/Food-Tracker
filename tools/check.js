@@ -747,8 +747,16 @@ function e2eAll() {
     execFile(process.execPath, [path.join(root, x.f), ...(x.strict && STRICT ? ['--strict'] : [])], { timeout: x.t, maxBuffer: 64 << 20 }, (err, stdout) => res({ err, out: String(stdout || ''), s: (Date.now() - t0) / 1000 })); });
   const res = new Array(E2E.length); let next = 0;
   const worker = async () => { while (next < E2E.length) { const i = next++; res[i] = await run(E2E[i]); } };
-  return Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, worker)).then(() => E2E.forEach((x, i) => { const r = res[i];
-    if (!r.err) ok(`${x.ok}: ${(r.out.match(/^ok /gm) || []).length} browser cases pass (${x.f})${x.extra ? x.extra(r.out) : ''} · ${r.s.toFixed(0)} s`);
+  // A file that failed while CHECK_JOBS browsers shared the machine runs once more ALONE, after the others (one at a time).
+  // Frame budgets, hold timers and layout settling are measured in real time, and a shared 2-core CI machine running 4 browsers
+  // drops frames now and then: the same code passed and failed on main on alternate pushes (Dec 2026). A real problem fails
+  // the calm run too and stays red; a pass on the calm run is reported with the first run's FAIL lines, never silently.
+  const firstFail = r => (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL')).join(' | ');
+  const calm = async () => { for (let i = 0; i < E2E.length; i++) if (res[i].err && !res[i].err.killed) {
+    const first = firstFail(res[i]), r = await run(E2E[i]); res[i] = r.err ? r : { ...r, calm: first || 'failed' }; } };
+  return Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, worker)).then(calm).then(() => E2E.forEach((x, i) => { const r = res[i];
+    if (!r.err) ok(`${x.ok}: ${(r.out.match(/^ok /gm) || []).length} browser cases pass (${x.f})${x.extra ? x.extra(r.out) : ''} · ${r.s.toFixed(0)} s`
+      + (r.calm ? `\n      passed when run alone; with ${jobs} side by side it failed: ${r.calm}` : ''));
     else fail(`${x.fail}: ${x.f}${r.err.killed ? ` (stopped after ${x.t / 1000} s)` : ''}\n` + (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL') || (!x.failOnly && /Error/.test(l))).join('\n')); }));
 }
 aiTests().then(() => process.argv.includes('--boot') ? boot().then(e2eAll) : null).then(() => {
