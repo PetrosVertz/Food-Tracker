@@ -690,11 +690,24 @@ function tickHold(){ if(!HOLDRUN) return; if(!active){ HOLDRUN = null; return; }
   if(el){ const t0 = holdText(); if(el.textContent !== t0) el.textContent = t0; const sm = document.querySelector('#sesBody [data-hl]'); if(sm){ const k = t(l.lead ? 'holdReady' : 'holdGo'); if(sm.textContent !== k) sm.textContent = k; } } }
 function tickRest(){
   if(!REST) return; const left = REST.end - Date.now();
-  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'));
-    setTimeout(() => { const w = $('rbWrap'); if(w) w.classList.add('fold'); setTimeout(() => { if(REST && REST.rang){ const r0 = REST; REST = null; if(active && $('ovSession').classList.contains('open')){ renderSession(); snapNext(r0.xi, r0.si); } } }, 360); }, 900); }
+  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('gun'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'));   // owner 2026-12-15: a starter's gun, the next set is on
+    restClose('done', () => { if(REST && REST.rang){ const r0 = REST; REST = null; if(active && $('ovSession').classList.contains('open')){ renderSession(); snapNext(r0.xi, r0.si); } }
+      else if(REST && active) renderSession(); }); }   // +15 s tapped during the send-off: the timer comes back whole
 }
+// owner 2026-12-15: the rest timer leaves with a send-off. Finished: the outline flashes rest blue once, then the box sinks a touch and fades as it folds away.
+// Skipped: it slips off to the right and fades as it folds. Reduce Motion: it just folds. `then` runs once it is gone (the box is never tapped while leaving).
+function restClose(kind, then){
+  const w = $('rbWrap'), k = w && w.querySelector('.rbk'); if(!k){ then(); return; }
+  k.style.pointerEvents = 'none';
+  if(caOff()){ w.classList.add('fold'); setTimeout(then, 360); return; }
+  const E = 'cubic-bezier(.32,0,.12,1)', done = kind === 'done', wait = done ? 520 : 0, out = done ? 420 : 300;
+  if(done){ const f = k.querySelector('.rbflash'); if(f) f.animate([{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 0 }], { duration: 760, easing: 'ease-out' }); }
+  k.animate(done ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }] : [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(28%)', opacity: 0 }],
+    { duration: out, delay: wait, easing: done ? E : 'cubic-bezier(.55,0,.85,.35)', fill: 'forwards' });
+  setTimeout(() => w.classList.add('fold'), wait + out * .35);
+  setTimeout(then, wait + out + 40); }
 
-function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; autoEndMark(0); renderSession(); snapNext(r0.xi, r0.si); return; }
+function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; autoEndMark(0); if(gOn('sound')) Phone.sound('gun'); restClose('skip', () => { if(!active) return; renderSession(); snapNext(r0.xi, r0.si); }); return; }
   REST.end = Math.max(Date.now() + 1000, REST.end + +v * 1000); REST.total = Math.max(REST.total, Math.round((REST.end - Date.now()) / 1000)); REST.rang = false; autoEndMark(REST.end); tickRest(); }
 // 0.7.4.2 auto-end: saved with the workout, so it also works out right after the app was closed. idleFrom = when the last rest ends or
 // was skipped (or the last set, with no rest); a new set, a rest change or Resume starts the wait again.
@@ -1654,11 +1667,11 @@ function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00
 // owner 2026-12-15 (premium pass): a very fine, faint fuse over a fainter track, a faded blue fill that follows the burning tip, a bigger hourglass,
-// the digital clock a size up, separate raised −15 s / +15 s buttons and a red Skip with an icon. The finish (fold away, next set) is unchanged.
+// the digital clock a size up, separate raised −15 s / +15 s buttons and a red Skip with an icon. Leaving (finished or skipped): restClose().
 function restBracket(){
   const el = (Date.now() - (REST.end - REST.total * 1000)) / 1000, first = !REST.drawn; REST.drawn = true;
   // the two fuse lines are built from the box's real width the first frame it is on screen (restFit), so they always run the whole outline
-  return `<div class="rbwrap" id="rbWrap"><div class="rbk"><div class="rbglow" id="rbGlow"></div>
+  return `<div class="rbwrap" id="rbWrap"><div class="rbk"><div class="rbglow" id="rbGlow"></div><i class="rbflash"></i>
     <svg class="rbfuse" id="rbFuse" data-intro="${first ? 1 : ''}" width="100%" height="100%" aria-hidden="true"><path class="rbtr"/><path class="rbtr"/><path class="rbln"/><path class="rbln"/></svg>
     ${hourglass('hg', 26, Math.max(0, el))}${(v => `<span class="rbt segbox sm" id="restTxt2" role="img" data-v="${v}" aria-label="${v}">${segSvg(v)}</span>`)(clk(Math.max(0, REST.end - Date.now()) + 999))}<span class="rbsp"></span>
     <div class="rbb"><button data-rs="-15" aria-label="${t('sub15')}">${svgIcon('minus', 12, 2.8)}15<em>s</em></button><button data-rs="15" aria-label="${t('add15')}">${svgIcon('plus', 12, 2.8)}15<em>s</em></button><button class="skip" data-rs="skip">${t('skip')}${svgIcon('skip', 14, 2.2)}</button></div></div></div>`;
