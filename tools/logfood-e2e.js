@@ -95,6 +95,16 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(!r.err && r.t1 === r.now, `D6: a saved combo's + adds it today at the time now (${r.err || r.t1})`);
     ok(r.t2 === '07:50', `D6: on a past day it gets the usual time of its food (${r.t2})`);
     await p.close(); }
+  // Log Food pop-up (Dec 2026): it rises from the bottom like every pop-up and a pull down on its title closes it (same as Back: drafts dropped)
+  { const p = await open(390, 844); await go(p, '#today'); await p.evaluate(() => openLogSearch()); await sleep(700);
+    const b = await p.evaluate(() => { const r = document.querySelector('#ovLog .sheet').getBoundingClientRect(); return { bot: r.bottom, vh: innerHeight, rad: getComputedStyle(document.querySelector('#ovLog .sheet')).borderBottomLeftRadius }; });
+    ok(Math.abs(b.bot - b.vh) < 2 && b.rad === '0px', `Log Food sits on the bottom edge with a flat bottom (${b.bot}/${b.vh})`);
+    await p.fill('#lSearch', 'chicken'); await sleep(400); await p.click('#ovLog .lrow [data-lplus]'); await sleep(200);
+    const t = await p.evaluate(() => { const r = document.querySelector('#ovLog .lwrow h2').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await p.mouse.move(t.x, t.y); await p.mouse.down(); for(let i = 1; i <= 12; i++){ await p.mouse.move(t.x, t.y + i * 30); await sleep(16); } await p.mouse.up(); await sleep(700);
+    ok(await p.evaluate(() => !document.getElementById('ovLog').classList.contains('open')), 'pulling Log Food down by its title closes it');
+    ok(await p.evaluate(() => (dayLog[curDay] || []).length) === 1, 'pulling it down drops the draft, like Back (nothing logged)');
+    await p.close(); }
   console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'ok   no page errors'); if(errs.length) fails++;
   await browser.close(); srv.close(); console.log(fails ? 'exit 1' : 'All checks passed'); process.exit(fails ? 1 : 0);
 })();
