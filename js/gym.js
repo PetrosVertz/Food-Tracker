@@ -151,7 +151,7 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
   list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets), mine = bySes[ses.id] = bySes[ses.id] || {};
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
-      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; if(s.side === 'L' && s.ul === 1) o.ul = 1; Object.defineProperty(o, 'sid', { value: ses.id });
       if(!mine[k]) mine[k] = o;
       if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       out[k] = o; best[k] = memScore(s); }); }));
@@ -185,7 +185,7 @@ function setAdopt(x, j){ const s = x.sets[j]; if(!s) return; if(s.type !== 'W' &
 function sxDismiss(s, k){ s.dx = { ...(s.dx || {}), [k]: 1 }; }
 // new rows: a set that was a failure set last time starts with its F mark again (a draft until ticked; one tap changes it)
 function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
-  rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; });
+  rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; if(m && m.ul && z.side === 'L' && !z.done && z.ul == null) z.ul = 1; });   // 0.7.11 #10: a pair unlinked last time starts unlinked
   memDropRows(x, rows, mem, sl); }
 // owner C6.4 / H5.2: a set that had a drop set last time shows its remembered drop stages again, automatically, as grey draft rows under it
 // (dm = a remembered draft stage; dmo on the main row = already offered once, so a stage swiped away does not come back). Live state only: unfinished rows are
@@ -215,7 +215,7 @@ function startSession(tpl){
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
   days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: profile.realStart || !di.time || di.type !== 'gym' ? fromMin(now.getHours() * 60 + now.getMinutes()) : di.time }; delete days[tk].guessed; saveDays();
-  close('ovTplPick'); close('ovStart'); renderAll(); openSession();
+  close('ovTplPick'); close('ovStart'); renderAll(); openSession(); setTimeout(gcNudgeCheck, 900);   // 0.7.11 #3: a skipped-3-times exercise gets its swap offer (a dot on the coach) from the start
   if(tpl && active.exercises.length) gcWarmupHint();
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
 }
@@ -484,6 +484,13 @@ function tickWillFinish(x, s, row){ const wi = row.querySelector('[data-w]'), ri
   if(s.done || card || isHold(x.exId) || atOn(x)) return false; if(x.cv && x.cv.ask && !x.uni && !s.side && s.type !== 'W') return false;
   return (s.r !== '' || num(ri)) && (s.w !== '' || num(wi) || gymBwDash(x.exId)); }
 
+// 0.7.11 #3 (Petros): until a set is ticked or anything is typed into a box, End Exercise is Skip Exercise. A skip is saved on the workout
+// (ses.skips: exercise ids, see finishWorkout) so Athlete OS habits, the profiler and the Gym Coach's swap offer can read it; RECOVERY+ sees no load.
+const exTouched = x => (x.sets || []).some(z => z.done || (!z.auto && !z.dm && (String(z.w ?? '') !== '' || String(z.r ?? '') !== '')));
+const exEndBtn = x => { const sk = !exTouched(x); return `<button class="endex2${sk ? ' skipex' : ''}" data-endex>${t(sk ? 'skipExPill' : 'endExPill')}</button>`; };
+// typing flips the button at once (no redraw while the keyboard is up); the label cross-fades
+function exEndSync(x, card){ const b = card && card.querySelector('[data-endex]'); if(!b) return; const sk = !exTouched(x); if(b.classList.contains('skipex') === sk) return;
+  b.classList.toggle('skipex', sk); b.textContent = t(sk ? 'skipExPill' : 'endExPill'); if(!caOff()) b.animate([{ opacity: .2, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' }); }
 // 0.7.11 #14 (Petros): ticking a drop stage ticks every open row above it in the same chain, up to and including the set the chain hangs from.
 // A row is ticked with what it shows (typed value, else its grey draft); a row with nothing to show stays open. Only rows of the same hand.
 // Records are not checked row by row here: the stage being ticked checks the volume record over all ticked rows right after.
@@ -1616,8 +1623,10 @@ function cardHtml(x, i){
     // a finished set older than the newest finished one may be drawn compact when the card is at its height limit (.exc.capped); reopened rows stay full (SET_OPEN: screen state only, never saved)
     const old = s.done && j < lastDone && !SET_OPEN.has(s) ? ' old' : '';
     const sk = !!s.skip, offBtns = '';   // 0.8: no Left Only / Right Only chooser; the L | R pill is a plain on / off switch
+    const lrm = s.side === 'R' && !sk && !PV ? Lat.mate(x, j) : -1, lrB = lrm >= 0 && lrm < j && !x.sets[lrm].skip ? (() => { const on = lrLinked(x, j), both = s.done || x.sets[lrm].done;   // a ticked side is no longer mirrored: a linked pair keeps only a plain grey chain, an unlinked one shows nothing (owner)
+      return `<button type="button" class="lrlink${on ? ' on' : ''}${both ? (on ? ' fin' : ' gone') : ''}" data-lrlink="${j}" aria-pressed="${on}" aria-label="${esc(t(on ? 'lrLinkedL' : 'lrUnlinkedL'))}"${both ? ' disabled' : ''}>${svgIcon(on ? 'link' : 'unlink', 15, 2)}</button>`; })() : '';   // 0.7.11 #10
     const bothBtn = sk ? `<div class="onesd"><button type="button" data-skip data-j="${j}">${t('bothSides')}</button></div>` : '';   // a side skipped before 0.8 can still be brought back
-    return `<div class="setrow${inRow ? ' setblk' : ''} t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">
+    return `<div class="setrow${inRow ? ' setblk' : ''} t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">${lrB}
         <button class="snum ${ty === 'N' ? 'tn' : 'tb'}" data-type aria-label="${s.drop ? t(s.fd ? 'fdToD' : 'dToFd') : t('tapNum')}"${s.drop ? ` aria-pressed="${!!s.fd}"` : ''}>${lbl}</button>${box('w')}${atOn(x) && s.type !== 'W' ? '' : holdOn === j ? holdBox() : box('r')}
         <button class="sok${inRow && span > 1 ? ' tall' : ''}" data-ok aria-label="${s.done ? t('setDoneL') : t('markDoneL')}"${sk ? ' disabled' : ''}${inRow && span > 1 ? ` style="grid-column:4;grid-row:1 / span ${span}"` : ''}>${ICO_TICK}</button>${inRow ? xtra : ''}</div>` + (sk || inRow ? '' : xtra) + offBtns + bothBtn +
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
@@ -1626,8 +1635,9 @@ function cardHtml(x, i){
     ${attDialHtml(x, i)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
-    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span></div>`
-      : `<div class="exfoot">${card ? '' : `<button class="newset" data-addset>${t('newSetPill')}</button>`}<button class="endex2" data-endex>${t('endExPill')}</button></div>`}</div>`;
+    ${x.ended && x.skipped ? `<div class="exdone skp"><span class="exdt">${svgIcon('next', 16, 2.4)}${t('smSkipped')}</span></div>`
+      : x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span></div>`
+      : `<div class="exfoot">${card ? '' : `<button class="newset" data-addset>${t('newSetPill')}</button>`}${exEndBtn(x)}</div>`}</div>`;
 }
 
 // the load convention beside the weight: what the typed number means (per hand, total of both bells, bar, stack) and whether reps are counted per side
@@ -1658,10 +1668,20 @@ function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.
 function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX.xi], o = CVX.opts[i]; if(!x || !o || (x.sets.some(z => z.done) && !x.cv.ask)) return;
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }
+// 0.7.11 #10 (Petros): each Left / Right pair has a chain between its rows. Linked (the default) = the quick fill above; unlinked = each hand keeps its
+// own kg / reps, nothing is copied. The choice sits on the Left row (ul: 1 = unlinked; saved with the set, so memory starts that pair unlinked next time).
+const lrLeft = (x, j) => { const s = x.sets[j]; if(!s || !s.side) return null; if(s.side === 'L') return s; const m = Lat.mate(x, j); return m >= 0 ? x.sets[m] : null; };
+const lrLinked = (x, j) => { const L = lrLeft(x, j); return !(L && L.ul === 1); };
+// the chain's fade when a tick redraws the card: away on a tick, back on an untick (called right after the redraw, before the paint)
+const lrState = el => !el ? null : el.classList.contains('gone') ? 'gone' : el.classList.contains('fin') ? 'fin' : 'live';
+function lrFx(xi, j, was){ const now = lrState(document.querySelector(`#sesBody .exc[data-x="${xi}"] [data-lrlink="${j}"]`)); if(!was || !now || was === now) return;
+  const el = document.querySelector(`#sesBody .exc[data-x="${xi}"] [data-lrlink="${j}"]`); el.classList.add(now === 'live' ? (was === 'fin' ? 'lrback' : 'lrin') : 'lrout'); }
+function lrToggle(x, j){ const L = lrLeft(x, j); if(!L) return; const m = Lat.mate(x, x.sets.indexOf(L)), R = m >= 0 ? x.sets[m] : null; if(L.done && R && R.done) return;
+  if(L.ul === 1) delete L.ul; else L.ul = 1; Phone.haptic(); saveG('act'); }
 // Typing in the Left row fills the Right row while Right has not been touched by hand, visibly and as you type (one hand at a time, also with ONE tick
 // for both hands). Editing Right by hand ends that field's mirroring and never changes Left, so each hand keeps its own Kg and reps (owner, Dec 2026:
 // "I cannot change each hand individually" — the earlier two-way mirror kept the hands equal for good). `old` = this box before the change: Right follows only while it was empty or equal.
-function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return;
+function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; if(!lrLinked(x, j)) return;   // 0.7.11 #10: an unlinked pair copies nothing
   if(s.side === 'R'){ s['t' + k] = true; return; }
   const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip || o['t' + k] || !(o[k] === '' || String(o[k]) === String(old ?? ''))) return; o[k] = s[k];   // two different numbers already there stay apart
   const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
@@ -1922,6 +1942,9 @@ function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obli
   const labels = keys.map((k, i) => { const [x, y] = pt(i, 1), c = Math.cos(ang(i)), v = Math.round(tot[k] || 0), pos = Math.abs(c) < 0.2 ? (Math.sin(ang(i)) < 0 ? 'gtop' : 'gbot') : c > 0 ? 'r' : 'l';
     return `<span class="gsl ${pos}${v ? ' on' : ''}" style="left:${(x / 2).toFixed(1)}%;top:${(y / 2).toFixed(1)}%"><em>${mqHtml(esc(k === 'hamstrings' ? t('ghHams') : ML(k)))}</em><b>${v}</b></span>`; }).join('');
   return `<div class="btspi"><svg viewBox="0 0 200 200" aria-hidden="true">${[1 / 3, 2 / 3, 1].map(r => `<polygon class="rg" points="${ring(r)}"/>`).join('')}${keys.map((_, i) => `<line class="sp" x1="${C}" y1="${CY}" x2="${f(pt(i, 1)[0])}" y2="${f(pt(i, 1)[1])}"/>`).join('')}<polygon class="sh" points="${keys.map((k, i) => at(k, i).map(f).join(',')).join(' ')}"/>${keys.map((k, i) => tot[k] ? `<circle class="dt" cx="${f(at(k, i)[0])}" cy="${f(at(k, i)[1])}" r="3.6"/>` : '').join('')}</svg>${labels}</div>`; }
+function ghFabClear(){ const fab = $('fab'), pg = $('pgGym'); if(!fab || !pg || fab.classList.contains('hide')) return;
+  const cs = getComputedStyle(fab), m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform), tr = cs.translate && cs.translate !== 'none' ? parseFloat(cs.translate.split(' ')[1] || 0) || 0 : 0;
+  const top = fab.getBoundingClientRect().top - m.m42 - tr; if(top > 0) pg.style.setProperty('--fabclear', Math.round(pg.clientHeight - top + 7) + 'px'); }
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
   // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
@@ -1938,8 +1961,9 @@ function renderGymHub(fresh){
     if($('ghRec')._k !== key){ $('ghRec')._k = key; $('ghRec').innerHTML = ghHead('bolt', 'hubRec') + `<div class="ghfigs"><div class="ghfig${side ? ' off' : ''}" data-v="front">${fig('front')}</div><div class="ghfig${side ? '' : ' off'}" data-v="back">${fig('back')}</div></div>`; }
     $('ghRec').setAttribute('aria-label', t('hubRec')); pauseOffscreen($('ghRec')); if(!GH_REC.tm) ghRecArm(); }
   renderGymWeek();
-  // the grid ends 7 px above the Start Workout pill (its place depends on the phone's safe area, so it is measured, once per draw)
-  { const fab = $('fab'), pg = $('pgGym'); if(fab && !fab.classList.contains('hide')){ const top = fab.getBoundingClientRect().top; if(top > 0) pg.style.setProperty('--fabclear', Math.round(pg.clientHeight - top + 7) + 'px'); } }
+  // the grid ends 7 px above the Start Workout pill (its place depends on the phone's safe area, so it is measured, once per draw).
+  // 0.7.11 #6: its resting place, not where its slide-in happens to be (a draw while the pill slid back in put the Week Planner under it)
+  ghFabClear();
   [['ghLib', 'hubLib'], ['ghProg', 'hubProg'], ['ghWeek', 'hubWeek']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
   { const p = $('pgGym'); if(p) p.classList.remove('bentofree'); }   // Gym Buddy home never scrolls (the cards shrink instead)
   if(fresh) bentoRise($('gBento'));
