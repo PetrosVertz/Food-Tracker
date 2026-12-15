@@ -266,7 +266,7 @@ function renderSession(){
   SES_ADD = SES_ADD || $('sesAddEx'); body.appendChild(SES_ADD);   // Add Exercise is the last page, under the last exercise
   body.scrollTop = st; fitUniTicks(); fitPages();
   body.querySelectorAll('.setlist').forEach(l => { if(lst[l.dataset.sl] !== undefined){ l.scrollTop = lst[l.dataset.sl]; l.parentElement.scrollTop = cst[l.dataset.sl]; } });
-  revealLists(); markPages(); gcTipDot();
+  revealLists(); markPages(); gcTipDot(); attDialMount();
 }
 // a set was added, finished or removed (or the workout was just opened / resumed): bring the set you work on next into its list's view.
 // Never when only a value changed, so reading old sets is not interrupted. A list with no size yet (window still closed) does not count as seen.
@@ -747,8 +747,8 @@ function drawSwap(){
 // ---------- what next? muscles you haven't hit yet (free) + Gemini ----------
 function hitsFrom(list, includeUndone){
   const hits = {};
-  list.forEach(s => s.exercises.forEach(x => { const ex = exById(x.exId);
-    x.sets.filter(z => z.type !== 'W' && (z.done || (includeUndone && !x.ended))).forEach(() => Object.entries(ex.mu).forEach(([h, v]) => { if(HEADS[h]) hits[h] = (hits[h] || 0) + v / 100; })); }));
+  list.forEach(s => s.exercises.forEach(x => { const ex = exById(x.exId), mu = (x.att && attShift(x.exId, x.att)) || ex.mu;   // the attachment's split when one was used
+    x.sets.filter(z => z.type !== 'W' && (z.done || (includeUndone && !x.ended))).forEach(() => Object.entries(mu).forEach(([h, v]) => { if(HEADS[h]) hits[h] = (hits[h] || 0) + v / 100; })); }));
   return hits;
 }
 
@@ -1418,12 +1418,103 @@ const muParse = s => Object.fromEntries(String(s || '').trim().split(/\s+/).filt
 // the muscle split of an exercise with an attachment: the research table's shift, else the exercise's own split (unchanged numbers); key absent = the default
 function attSplit(id, key){ const row = LIB_RAW.find(r => r[0] === id), base = row ? muParse(row[5]) : (exById(id) || {}).mu || {}, e = typeof ATT_EX !== 'undefined' && ATT_EX[id];
   return key && e && e[2][key] ? muParse(e[2][key]) : base; }
-// Gym Coach suggests an attachment (part 09, owner I4): on a cable exercise with nothing picked, before its first set, at most once per exercise per workout
-// (Not Now hides it for this workout: x.attNo, live only). Offline rule: the attachment the exercise is built around (research table). Only the tap saves it.
-function attSugHtml(x){ if(GXPV || !x || x.att || x.attNo || x.ended || !gOn('attach') || !attCan(x.exId) || x.sets.some(z => z.done)) return ''; const e = ATT_EX[x.exId]; if(!e) return '';
-  const k = e[0]; if(!k || k === 'none') return ''; const a = attName(k);
-  return `<div class="attsug" role="group" aria-label="${esc(t('attSugT', { a }))}"><span class="attsugic" aria-hidden="true">${attIcon(k, 26)}</span><span class="attsugtx"><b>${esc(t('attSugT', { a }))}</b><small>${esc(t('attCue_' + k))}</small></span>
-    <span class="attsugbt"><button type="button" class="pill2" data-attsugno>${t('attSugNo')}</button><button type="button" class="pill2 on" data-attsug="${k}">${esc(t('attSugUse', { a }))}</button></span></div>`; }
+// ---------- Attachment dial (owner, Dec 2026; replaces the Gym Coach suggestion box of part 09) ----------
+// The first time a cable exercise is done (nothing picked or remembered for it), before its first set, its card shows a dial: "Attachments" between
+// faint lines, the name of the tile in the middle, the tiles (icons only; most used first = the order of ATT_EX fits) and one line of muscles:
+// green arrow up = this attachment works it more than the most used one, red arrow down = less (attSplit; never percentages); no difference at all =
+// the muscles it works in their own colours (never a "same as" line).
+// Swipe: the dial follows the finger 1:1 (shared drag helper, wired in js/wire/04-gym.js) and springs to the nearest tile; the tile between the two
+// small arrows is the pick, saved at once once the dial is touched (x.att + exGear, so recovery and the Form window use it). Tapping a tile rolls it there.
+// Not Now = the most used one is saved; Done (the pill once the dial moved) closes it. Either way it never shows again for that exercise.
+// Screen state only: ATD (workout entry → { i, moved }), ATD_SEEN (entrance played once), ATD_T (save timer); never saved.
+const ATD = new WeakMap(), ATD_SEEN = new WeakSet(), ATD_T = new WeakMap(), ATD_STEP = 72, ATD_UP = '#59d38c', ATD_DN = '#ff6b6b';
+const attDialKeys = id => { const e = typeof ATT_EX !== 'undefined' && ATT_EX[id]; return e ? [e[0], ...e[1].split(' ').filter(k => k && k !== e[0])] : []; };
+function attDialOn(x){ return !GXPV && !!x && !x.ended && gOn('attach') && attCan(x.exId) && attDialKeys(x.exId).length > 1 && !x.sets.some(z => z.done) && (ATD.has(x) || !x.att); }
+function attDialMuscles(id, k){ const keys = attDialKeys(id), sp = attSplit(id, k), base = attSplit(id, keys[0]), hn = h => esc(HEADS[h][lang === 'el' ? 1 : 0]), ar = svgIcon('trend', 15, 2.6);
+  const real = h => HEADS[h] && h !== 'cardio';
+  const plain = () => Object.entries(sp).filter(([h, v]) => real(h) && v >= 10).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([h]) => `<span style="color:${gymInk((GROUPS[HEADS[h][2]] || [])[3]) || 'inherit'}">${hn(h)}</span>`).join('');
+  if(k === keys[0]) return plain();
+  const d = [...new Set([...Object.keys(sp), ...Object.keys(base)])].filter(real).map(h => [h, (sp[h] || 0) - (base[h] || 0)]);
+  const more = d.filter(z => z[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2), less = d.filter(z => z[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 2);
+  if(!more.length && !less.length) return plain();   // the split is the same as the most used one: its muscles in their own colours (owner: never a "same as" line)
+  const one = (h, c, col, key) => `<span class="${c}" style="color:${gymInk(col)}" aria-label="${esc(t(key, { m: HEADS[h][lang === 'el' ? 1 : 0] }))}"><i aria-hidden="true">${ar}</i>${hn(h)}</span>`;
+  return more.map(([h]) => one(h, 'up', ATD_UP, 'attDialMore')).join('') + less.map(([h]) => one(h, 'dn', ATD_DN, 'attDialLess')).join(''); }
+const attDialMk = c => `<svg class="admk ${c}" width="14" height="8" viewBox="0 0 14 8" aria-hidden="true"><path d="${c === 't' ? 'M1.5 1h11L7 6.5z' : 'M1.5 7h11L7 1.5z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+function attDialHtml(x, i){ if(!attDialOn(x)) return ''; const keys = attDialKeys(x.exId), st = ATD.get(x) || { i: 0, moved: false }, k = keys[st.i] || keys[0];
+  return `<div class="attdialw"><div><div class="attdial" data-adial="${i}" role="group" aria-label="${esc(t('attTitle'))}">
+    <div class="adttl" aria-hidden="true"><i class="adln"></i><span>${esc(t('attTitle'))}</span><i class="adln"></i></div>
+    <div class="adname" aria-live="polite"><span>${esc(attName(k))}</span></div>
+    <div class="adwin">${attDialMk('t')}<div class="adtrack" role="listbox" tabindex="0" aria-label="${esc(t('attDialL'))}">${keys.map((kk, j) =>
+      `<button type="button" class="adtile${j === st.i ? ' mid' : ''}" data-adk="${j}" role="option" tabindex="-1" aria-selected="${j === st.i}" aria-label="${esc(attName(kk))}"><span class="adface"><span class="adring"></span>${attIcon(kk, 40)}</span></button>`).join('')}</div>${attDialMk('b')}</div>
+    <div class="admus">${attDialMuscles(x.exId, k)}</div>
+    <div class="adbt"><button type="button" class="adpill${st.moved ? ' on' : ''}" data-adpill><span class="adfill"></span><span>${esc(t(st.moved ? 'attDialDone' : 'attDialNo'))}</span></button></div>
+  </div></div></div>`; }
+// after each render: tie every dial to its workout entry, place it on its tile and (the first time only) play its entrance
+function attDialMount(){ if(!active) return; $('sesBody').querySelectorAll('.attdial').forEach(el => { const x = active.exercises[+el.dataset.adial]; if(!x) return;
+  const st = ATD.get(x) || { i: 0, moved: false }; el._ad = { x, keys: attDialKeys(x.exId), tiles: [...el.querySelectorAll('.adtile')], pos: st.i, cur: st.i, raf: 0, mt: 0 };
+  attDialPaint(el); if(ATD_SEEN.has(x)) return; ATD_SEEN.add(x); attDialEnter(el); }); }
+const adAn = (el, k, o) => (!caOff() && el) ? el.animate(k, { fill: 'backwards', ...o }) : null;
+const AD_E = 'cubic-bezier(.32,0,.12,1)', AD_SPR = 'cubic-bezier(.22,1.2,.36,1)', AD_OUT = 'cubic-bezier(.4,0,1,1)';
+// every frame while it moves: the track slides; tiles shrink, fade and turn away the further they are from the middle (transform / opacity only, no layout reads)
+function attDialPaint(el){ const s = el._ad, p = s.pos, off = caOff(); el.querySelector('.adtrack').style.transform = `translate3d(${(-p * ATD_STEP).toFixed(1)}px,0,0)`;
+  s.tiles.forEach((b, j) => { const d = j - p, a = Math.min(Math.abs(d), 3);
+    b.style.transform = off ? '' : `perspective(500px) translate3d(0,${(a * a * 1.6).toFixed(1)}px,0) rotateY(${(-d * 16).toFixed(1)}deg) scale(${(1.12 - a * .12).toFixed(3)})`;
+    b.style.opacity = (1 - a * .2).toFixed(3); }); }
+function attDialSet(el, p){ const s = el._ad; s.pos = p; attDialPaint(el); const n = Math.max(0, Math.min(s.tiles.length - 1, Math.round(p))); if(n !== s.cur) attDialLand(el, n, n > s.cur ? 1 : -1); }
+// a new tile reaches the middle: it lights up, the arrows tick, the name rolls the way you swiped, the muscles follow a moment later; saved once it has rested a little
+function attDialLand(el, n, dir){ const s = el._ad, x = s.x, k = s.keys[n], was = s.tiles[s.cur], now = s.tiles[n];
+  if(was){ was.classList.remove('mid'); was.setAttribute('aria-selected', 'false'); } now.classList.add('mid'); now.setAttribute('aria-selected', 'true'); s.cur = n;
+  const st = ATD.get(x) || { i: 0, moved: false }; st.i = n; if(!st.moved){ st.moved = true; attDialPill(el, t('attDialDone')); } ATD.set(x, st); Phone.haptic();
+  el.querySelectorAll('.admk').forEach(m => adAn(m, [{ transform: 'none' }, { transform: `translate3d(0,${m.classList.contains('t') ? 3 : -3}px,0)` }, { transform: 'none' }], { duration: 220, easing: AD_E }));
+  const box = el.querySelector('.adname'); [...box.children].slice(0, -1).forEach(c => c.remove()); const old = box.lastElementChild, sp = document.createElement('span'); sp.textContent = attName(k); box.appendChild(sp);
+  if(old){ const a = adAn(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate3d(${-dir * 22}px,0,0)` }], { duration: 160, easing: AD_OUT, fill: 'forwards' }); a ? a.finished.then(() => old.remove(), () => {}) : old.remove(); }
+  adAn(sp, [{ opacity: 0, transform: `translate3d(${dir * 22}px,0,0)` }, { opacity: 1, transform: 'none' }], { duration: 300, delay: old ? 60 : 0, easing: AD_E });
+  clearTimeout(s.mt); s.mt = setTimeout(() => attDialMus(el, k), 110);
+  clearTimeout(ATD_T.get(x)); ATD_T.set(x, setTimeout(() => attDialSave(x, k), 300)); }
+function attDialSave(x, k){ if(!active || !active.exercises.includes(x) || !ATD.has(x)) return; x.att = k; gearSave(x.exId, { att: k }); saveG('act'); }   // the pick counts at once (recovery, Strength by Muscle, the Form window)
+function attDialMus(el, k){ const m = el.querySelector('.admus'); m.innerHTML = attDialMuscles(el._ad.x.exId, k);
+  [...m.children].forEach((c, i) => { const dn = c.classList.contains('dn'), ic = c.querySelector('i');
+    adAn(c, [{ opacity: 0, transform: `translate3d(0,${dn ? -8 : 8}px,0) scale(.92)` }, { opacity: 1, transform: 'none' }], { duration: 360, delay: i * 55, easing: AD_SPR });
+    if(ic) adAn(ic, [{ opacity: 0, transform: 'translate3d(-5px,5px,0)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: i * 55 + 70, easing: AD_SPR }); }); }
+// the spring to a tile (the same spring as springTo in ui.js), carrying the finger's speed; drawn once per frame
+function attDialGo(el, to, v){ const s = el._ad; cancelAnimationFrame(s.raf); s.raf = 0; to = Math.max(0, Math.min(s.tiles.length - 1, to));
+  if(caOff()){ attDialSet(el, to); attDialRest(el); return; }
+  const k = 260, c = 2 * Math.sqrt(k) * .86; let p = s.pos, u = (v || 0) * 1000, last = performance.now();
+  const step = now => { if(!el.isConnected){ s.raf = 0; return; } const dt = Math.min(.032, (now - last) / 1000); last = now; u += (-k * (p - to) - c * u) * dt; p += u * dt;
+    if(Math.abs(p - to) < .002 && Math.abs(u) < .02){ s.raf = 0; attDialSet(el, to); attDialRest(el); return; } attDialSet(el, p); s.raf = requestAnimationFrame(step); };
+  s.raf = requestAnimationFrame(step); }
+// the dial came to rest: one soft ring around the pick and a small swing of its picture
+function attDialRest(el){ const b = el._ad.tiles[el._ad.cur]; if(!b) return;
+  adAn(b.querySelector('.adring'), [{ opacity: .8, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 520, easing: 'ease-out' });
+  adAn(b.querySelector('.attic'), [{ transform: 'rotate(-38deg)' }, { transform: 'rotate(-24deg)', offset: .35 }, { transform: 'rotate(-44deg)', offset: .7 }, { transform: 'rotate(-38deg)' }], { duration: 560, easing: 'ease-out' }); }
+// the drag (shared drag helper): grab = stop any glide; move = 1:1 with the finger, rubber past the ends; let go = carry on with the finger's speed to the nearest tile
+function attDialGrab(el){ const s = el._ad; cancelAnimationFrame(s.raf); s.raf = 0; s.p0 = s.pos; }
+function attDialDrag(el, dx){ const s = el._ad, max = s.tiles.length - 1; let p = s.p0 - dx / ATD_STEP;
+  if(p < 0) p = rubber(p * ATD_STEP, 200) / ATD_STEP; else if(p > max) p = max + rubber((p - max) * ATD_STEP, 200) / ATD_STEP; attDialSet(el, p); }
+function attDialLet(el, vx){ const s = el._ad, v = -(vx || 0) / ATD_STEP; attDialGo(el, Math.round(s.pos + v * 200), v); }
+function attDialPill(el, txt, icon){ const p = el.querySelector('.adpill'), old = p.lastElementChild, sp = document.createElement('span'); sp.innerHTML = (icon || '') + esc(txt); p.appendChild(sp); p.classList.add('on');
+  adAn(p.querySelector('.adfill'), [{ transform: 'scale(0)', opacity: .4 }, { transform: 'scale(1)', opacity: 1 }], { duration: 460, easing: AD_SPR });
+  const a = adAn(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0,-14px,0)' }], { duration: 200, easing: AD_OUT, fill: 'forwards' }); a ? a.finished.then(() => old.remove(), () => {}) : old.remove();
+  adAn(sp, [{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 90, easing: AD_SPR }); }
+// Not Now (dial untouched) saves the most used one; Done keeps the pick. Then: a tick, the box sinks and fades, the space closes up, the card's meta line shows the name
+function attDialClose(el){ const s = el._ad; if(!s || s.closing) return; s.closing = true; const x = s.x, st = ATD.get(x), k = st && st.moved ? s.keys[s.cur] : s.keys[0]; clearTimeout(x._adT);
+  x.att = k; gearSave(x.exId, { att: k }); saveG('act'); Phone.haptic(); cancelAnimationFrame(s.raf);
+  const end = () => { ATD.delete(x); renderSession(); };
+  const go = () => { const w = el.closest('.attdialw'), a = adAn(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0,-6px,0) scale(.96)' }], { duration: 260, easing: AD_OUT, fill: 'forwards' });
+    if(!a){ end(); return; } a.finished.then(() => { w.classList.add('gone'); setTimeout(end, 430); }, end); };
+  if(!st || !st.moved){ go(); return; }
+  attDialPill(el, t('attDialSaved'), svgIcon('check', 15, 3)); el.querySelector('.adfill').getAnimations().forEach(a => a.cancel());
+  adAn(el.querySelector('.adpill'), [{ transform: 'scale(.94)' }, { transform: 'scale(1.05)', offset: .5 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+  caOff() ? go() : setTimeout(go, 650); }
+// coming in (once per exercise): the box rises, the title lines draw out, the tiles roll in from the right, the arrows drop in, the first tile pulses once
+function attDialEnter(el){ if(caOff()) return; adAn(el, [{ opacity: 0, transform: 'translate3d(0,14px,0) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: AD_E });
+  el.querySelectorAll('.adln').forEach(l => adAn(l, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 560, delay: 120, easing: AD_E }));
+  el._ad.tiles.forEach((b, i) => adAn(b.firstElementChild, [{ opacity: 0, transform: `translate3d(${60 + i * 14}px,0,0) scale(.85)` }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 40, easing: AD_SPR }));
+  el.querySelectorAll('.admk').forEach(m => adAn(m, [{ opacity: 0, transform: `translate3d(0,${m.classList.contains('t') ? -8 : 8}px,0)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 600, easing: AD_SPR }));
+  adAn(el.querySelector('.admus'), [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 520, easing: AD_E });
+  adAn(el.querySelector('.adpill'), [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 560, easing: AD_E });
+  setTimeout(() => { if(el.isConnected) attDialRest(el); }, 950); }
 // RECOVERY+ input (part 07): ONLY a real shift from the research table, else null (the engine then uses the exercise's own split: identical numbers)
 function attShift(id, key){ const e = typeof ATT_EX !== 'undefined' && ATT_EX[id]; return key && e && e[2][key] ? muParse(e[2][key]) : null; }
 function attLabels(id, key){ const sp = Object.entries(attSplit(id, key)).filter(([h]) => HEADS[h] && h !== 'cardio').sort((a, b) => b[1] - a[1]);
@@ -1503,7 +1594,7 @@ function cardHtml(x, i){
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${(PV ? pvOn('uniBoth') : jointOn(x)) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}
-    ${attSugHtml(x)}
+    ${attDialHtml(x, i)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
     ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span><button class="linkbtn" data-reopen>${t('reopenEx')}</button></div>`

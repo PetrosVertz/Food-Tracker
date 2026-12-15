@@ -1507,8 +1507,9 @@ Object.assign(S, {   // Form window: the tip for the attachment you picked (part
   attCue_angc: ['Angled Handle: hands angled in, elbows by your sides, pull to your belly.', 'Λοξή Λαβή: χέρια γωνιασμένα προς τα μέσα, αγκώνες στα πλάγια, τράβα προς την κοιλιά.'],
   attCue_neut: ['Neutral-Grip Handle: palms face each other, elbows close; easy on the wrists and shoulders.', 'Ουδέτερη Λαβή: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά· ήπια για καρπούς και ώμους.'],
   attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
-Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
-  attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });
+Object.assign(S, {   // the attachment dial on a cable card (owner, Dec 2026; replaces the Gym Coach suggestion box): swipe, the tile in the middle is the pick
+  attDialL: ['Swipe to pick the attachment', 'Σύρε για να διαλέξεις εξάρτημα'], attDialNo: ['Not Now', 'Όχι Τώρα'], attDialDone: ['Done', 'Έτοιμο'], attDialSaved: ['Saved', 'Αποθηκεύτηκε'],
+  attDialMore: ['More: {m}', 'Περισσότερο: {m}'], attDialLess: ['Less: {m}', 'Λιγότερο: {m}'] });
 Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questions when it is unclear, then red (risk of injury) or orange (cramp / strain) on the RECOVERY+ map
   injWhich: ['Which muscle is it?', 'Ποιος μυς είναι;'], injWhichS: ['Tap the one that hurts.', 'Πάτα αυτόν που πονάει.'],
   injQ1: ['Did it start suddenly, with a sharp pain, a pop or a tearing feeling?', 'Ξεκίνησε ξαφνικά, με σουβλιά, ένα «κρακ» ή αίσθηση σκισίματος;'],

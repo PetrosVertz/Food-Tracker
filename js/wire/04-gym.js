@@ -581,11 +581,15 @@ $('mpSave').addEventListener('click', mpSave);
 $('attGrid').addEventListener('click', e => { if(!ATTM) return; const u = e.target.closest('[data-attuse]'); if(u){ attChoose(u.dataset.attuse); return; }
   const tl = e.target.closest('[data-att]'); if(!tl) return; Phone.haptic(); ATTM.open = ATTM.open === tl.dataset.att ? null : tl.dataset.att; drawAttach(true);
   const d = $('attGrid').querySelector('.attdet'); if(d) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 380); });   // the detail tile glides into view once it has opened
-// the coach's attachment suggestion (part 09): Use saves it like the menu; Not Now hides it for this exercise in this workout
-$('sesBody').addEventListener('click', e => { const u = e.target.closest('[data-attsug]'), n = e.target.closest('[data-attsugno]'); if(!u && !n) return; const c = e.target.closest('.exc'); if(!c || !active) return;
-  const xi = +c.dataset.x, x = active.exercises[xi]; if(!x) return; Phone.haptic();
-  if(n){ x.attNo = 1; saveG('act'); renderSession(); return; }
-  ATTM = { xi, id: x.exId, open: null }; attChoose(u.dataset.attsug); });
+// the attachment dial on a cable card (js/gym.js › attDialHtml): swipe it (shared drag helper: 1:1, then a spring to the nearest tile), tap a tile to roll it
+// to the middle, arrow keys on the dial, the pill = Not Now / Done
+dragger($('sesBody'), { axis: 'x', slop: 6, item: e => { const d = e.target.closest('.attdial'); return d && d._ad && !d._ad.closing && e.target.closest('.adwin') ? d : null; },
+  start: s => attDialGrab(s.it), move: s => attDialDrag(s.it, s.dx), end: s => attDialLet(s.it, s.vx) });
+$('sesBody').addEventListener('click', e => { const d = e.target.closest('.attdial'); if(!d || !d._ad) return;
+  if(e.target.closest('[data-adpill]')){ attDialClose(d); return; }
+  const tl = e.target.closest('[data-adk]'); if(tl && !d._ad.closing) attDialGo(d, +tl.dataset.adk, 0); });
+$('sesBody').addEventListener('keydown', e => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const d = e.target.closest('.attdial'); if(!d || !d._ad || !e.target.closest('.adtrack')) return;
+  e.preventDefault(); attDialGo(d, d._ad.cur + (e.key === 'ArrowRight' ? 1 : -1), 0); });
 // a muscle the coach marked: "Mark As Healed" removes the mark (the map goes back to the usual recovery colours)
 $('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }); renderRecovery(); });
 

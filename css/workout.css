@@ -1435,15 +1435,37 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .attdet .attuse.off{background:var(--t-card2);color:var(--t-text);border:1px solid var(--t-line)}
 #attBody .attnote{margin:14px 6px 0;text-align:center;font-size:12.5px;color:var(--t-muted);line-height:1.4}
 :is(#sesBody,#exsPrev) .exmeta .exatt{color:var(--att-ink,#b9a3ff);font-weight:700}
-/* the coach's attachment suggestion on a cable card (part 09) */
-#sesBody .attsug{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 10px;align-items:center;margin:2px 0 4px;padding:10px 12px;border-radius:16px;background:var(--t-card2);border:1px solid var(--t-line)}
-#sesBody .attsug .attsugic{display:grid;place-items:center;color:var(--t-text)}
-#sesBody .attsug .attsugic .attic{transform:rotate(-38deg)}
-#sesBody .attsug .attsugtx{display:flex;flex-direction:column;gap:2px;min-width:0}
-#sesBody .attsug .attsugtx b{font-size:13px}
-#sesBody .attsug .attsugtx small{font-size:12px;color:var(--t-muted);line-height:1.35}
-#sesBody .attsug .attsugbt{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px}
-#sesBody .attsug .pill2.on{background:var(--t-accent);border-color:var(--t-accent);color:var(--t-on);font-weight:800}
+/* the attachment dial on a cable card (owner, Dec 2026; js/gym.js › attDialHtml): no glow; the tile in the middle (.mid) is the pick */
+#sesBody .attdialw{display:grid;grid-template-rows:1fr;margin:2px 0 6px;transition:grid-template-rows .42s cubic-bezier(.32,0,.12,1),margin .42s cubic-bezier(.32,0,.12,1)}
+#sesBody .attdialw.gone{grid-template-rows:0fr;margin:0}
+#sesBody .attdialw>div{min-height:0;overflow:hidden}
+#sesBody .attdial{background:var(--t-card2);border:1px solid var(--t-line);border-radius:18px;padding:10px 0 12px}
+#sesBody .adttl{display:flex;align-items:center;gap:10px;padding:0 14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t-muted);font-weight:700}
+#sesBody .adln{flex:1;height:1px;background:var(--t-line);transform-origin:right center}
+#sesBody .adln:last-child{transform-origin:left center}
+#sesBody .adname{display:grid;justify-items:center;padding:4px 12px 2px;font-size:18px;font-weight:800;min-height:30px;overflow:hidden}
+#sesBody .adname>span{grid-area:1/1;white-space:nowrap}
+#sesBody .adwin{position:relative;overflow:hidden;padding:14px 0;touch-action:pan-y;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);cursor:grab}
+#sesBody .adtrack{display:flex;gap:6px;padding-left:calc(50% - 33px);will-change:transform;outline:none}
+#sesBody .adtrack:focus-visible .adtile.mid .adface{outline:2px solid var(--t-text);outline-offset:3px}
+#sesBody .adtile{flex:0 0 66px;height:66px;padding:0;border:0;background:none;cursor:pointer;font:inherit;will-change:transform,opacity}
+#sesBody .adface{position:relative;display:grid;place-items:center;width:100%;height:100%;border:1px solid var(--t-line);background:var(--t-card);border-radius:16px;color:var(--t-muted);transition:border-color .22s,color .22s}
+#sesBody .adface .attic{transform:rotate(-38deg)}
+#sesBody .adtile.mid .adface{border-color:var(--t-accent);box-shadow:inset 0 0 0 1px var(--t-accent);color:var(--t-text)}
+#sesBody .adring{position:absolute;inset:-1px;border-radius:16px;border:2px solid var(--t-accent);opacity:0;pointer-events:none}
+#sesBody .admk{position:absolute;left:50%;margin-left:-7px;color:var(--t-accent-ink,var(--t-accent));pointer-events:none}
+#sesBody .admk.t{top:1px}#sesBody .admk.b{bottom:1px}
+#sesBody .admus{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:4px 12px 0;font-size:13.5px;font-weight:700;min-height:26px}
+#sesBody .admus>span{display:inline-flex;align-items:center;gap:4px}
+#sesBody .admus i{display:inline-flex}
+#sesBody .admus .dn i svg{transform:scaleY(-1)}
+#sesBody .adbt{display:flex;justify-content:center;padding:10px 12px 0}
+#sesBody .adpill{position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:center;height:40px;min-width:132px;padding:0 22px;border-radius:999px;border:1px solid var(--t-line);background:var(--t-card);color:var(--t-text);font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:transform .14s cubic-bezier(.32,0,.12,1),border-color .3s,color .3s}
+#sesBody .adpill:active{transform:scale(.95)}
+#sesBody .adpill .adfill{position:absolute;inset:0;border-radius:inherit;background:var(--t-accent);transform:scale(0);z-index:-1}
+#sesBody .adpill.on{border-color:var(--t-accent);color:var(--t-on)}
+#sesBody .adpill.on .adfill{transform:none}
+#sesBody .adpill>span:not(.adfill){grid-area:1/1;display:inline-flex;align-items:center;gap:6px}
 /* muscle problem marks from the Gym Coach (owner, 2026-11-30): red = risk of injury, orange = cramp / strain */
 .injlist{display:grid;gap:8px;margin-bottom:12px}
 .injal{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--t-card);border:1px solid color-mix(in srgb,var(--ic) 45%,var(--t-line))}
