@@ -55,8 +55,11 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(st && st.pts.every(p => p.kg === undefined) && !/"kg"/.test(JSON.stringify(st)), '#29 no per-muscle kg in the Strength by Muscle data (quarantined at the source)');
   ok(st && Math.abs(st.pts[0].v - 1) < 1e-9, 'the line starts at 1 = your first reading (a relative index, not kg)');
   await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
-  const sheet = await page.evaluate(() => ({ txt: $('sbmBody').innerText, ticks: [...document.querySelectorAll('#sbmBody svg text')].map(t => t.textContent), rows: $('gProgV').innerText }));
-  ok(!/\bkg\b|lb\b/i.test(sheet.txt) && !/Estimated Strength/i.test(sheet.txt), `#29 the biceps sheet shows no kg and no "Estimated Strength" (${sheet.txt.split('\n')[0]})`);
+  // 0.7.11 #17 (owner, newer): the window also shows the REAL best set and lifted volume (kg as lifted, .sbmstats + each exercise's line);
+  // #29 still holds for everything else: no estimated per-muscle kg, no "Estimated Strength"
+  const sheet = await page.evaluate(() => { const c = $('sbmBody').cloneNode(true); c.querySelectorAll('.sbmstats, .sbmexr em').forEach(e => e.remove()); document.body.appendChild(c); const txt = c.innerText; c.remove();
+    return { txt, real: !!$('sbmBody').querySelector('.sbmstats'), ticks: [...document.querySelectorAll('#sbmBody svg text')].map(t => t.textContent), rows: $('gProgV').innerText }; });
+  ok(sheet.real && !/\bkg\b|lb\b/i.test(sheet.txt) && !/Estimated Strength/i.test(sheet.txt), `#29 the biceps sheet shows no estimated kg and no "Estimated Strength" (real best set / volume only in their boxes) (${sheet.txt.split('\n')[0]})`);
   const yt = sheet.ticks.slice(0, 3);
   ok(yt.length === 3 && yt.every(x => /%$/.test(x)), `chart axis reads as change since the first reading, not kg: ${yt.join(' / ')}`);
   ok(!/\bkg\b/.test(sheet.rows) && /Biceps/.test(sheet.rows), 'Progress list: rows with %, no kg');
