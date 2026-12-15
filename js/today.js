@@ -477,9 +477,9 @@ function drawLog(){
     else if(LOGON.busy) h += `<div class="hint">${t('onlineSearching')}</div>`;
     else if(q.length >= 2 && LOGON.q !== q) h += `<button class="lmore" id="lOnline" type="button">${t('onlineMore')}</button>`;
     // never a dead end: a spelling fix when little matched, and Quick Log for anything
-    const dym = local + (onl ? LOGON.res.length : 0) < 3 ? Search.didYouMean(q) : null;
+    const dym = Search.related(q, LS.std[0], 3);
     if(!local && !LOGON.busy && !onl) h = `<div class="hint">${t('nothingMatches', { q: esc(q) })}</div>` + h;
-    if(dym) h = `<button class="dym" data-dym="${esc(dym)}">${t('didYouMean')} <b>${esc(dym)}</b>?</button>` + h;
+    if(dym.length) h = `<div class="dymrow"><span class="dymL">${t('didYouMean')}?</span>${dym.map(x => `<button class="dym" type="button" data-dym="${esc(x)}">${esc(x)}</button>`).join('')}</div>` + h;
     h += `<button class="lmore" id="lTakeaway" type="button" data-ai><span class="aifln">${AI.face('chef')}<span>${t('logQOpen', { q: esc(q) })}</span></span><small>${t('logQOpenSub')}</small></button>`;
   }
   $('lResults').innerHTML = h;
