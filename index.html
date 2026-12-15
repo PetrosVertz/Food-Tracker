@@ -191,34 +191,62 @@
   <button data-tab="profile" class="r-profile"><span class="ri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/></svg></span><span class="sr" data-t="tabProfile"></span></button>
 </nav>
 
-<div class="overlay" id="ovAsk"><div class="sheet askbox"><p id="askMsg"></p><div class="actions"><button class="btn" id="askNo"></button><button class="btn primary" id="askYes"></button></div></div></div>
-<div class="overlay" id="ovPick"><div class="sheet"><h2 id="pickT"></h2><div id="pickList" class="picklist"></div><div class="actions"><button class="btn" data-close data-t="cancel"></button></div></div></div>
+<div class="overlay" id="ovAsk"><div class="sheet pop ps askbox">
+  <div class="pop-hd"><button class="pbk" type="button" id="askBack" data-ta="back"></button><h2 class="pop-t" id="askT"></h2></div>
+  <div class="pop-bd scrl fade">
+  <p id="askMsg"></p>
+  </div>
+  <div class="pop-ft actions"><button class="btn" id="askNo"></button><button class="btn primary" id="askYes"></button></div>
+</div></div>
+<div class="overlay" id="ovPick"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="pickT"></h2></div>
+  <div class="pop-bd scrl fade">
+  <div id="pickList" class="picklist"></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button></div>
+</div></div>
 <label id="hapL" aria-hidden="true" style="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none"><input type="checkbox" switch id="hapI" tabindex="-1"></label>
-<div class="overlay" id="ovSbm"><div class="sheet tall"><h2 id="sbmT"></h2><div id="sbmBody"></div><div class="actions"><button class="btn" data-close data-t="close"></button></div></div></div>
-<div class="overlay" id="ovBulb"><div class="sheet tall"><h2 id="blTitle"></h2><div id="blBody"></div><div class="actions"><button class="btn" data-close data-t="close"></button></div></div></div>
+<div class="overlay" id="ovSbm"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="sbmT"></h2></div>
+  <div class="pop-bd scrl fade">
+  <div id="sbmBody"></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button></div>
+</div></div>
+<div class="overlay" id="ovBulb"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="blTitle"></h2></div>
+  <div class="pop-bd scrl fade">
+  <div id="blBody"></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button></div>
+</div></div>
 <div class="overlay" id="ovSaveTpl"><div class="sheet pop pm">
   <div class="pop-hd"><button class="pbk" type="button" id="svSkip" data-ta="back"></button><h2 class="pop-t" id="svTitle"></h2></div>
   <div class="pop-bd scrl fade"><label class="pop-dl" for="svName" data-t="workoutName"></label><input id="svName" autocomplete="off" class="sachname"><div id="svChg"></div></div>
   <div class="pop-ft"><button class="btn" type="button" id="svNo" data-t="saveTplNo"></button><button class="btn primary" id="svSave" data-t="saveTplYes"></button></div>
 </div></div>
 <!-- ============ 0.5.4 SHEETS ============ -->
-<div class="overlay" id="ovSetup"><div class="sheet tall" id="suBody"></div></div>
-<div class="overlay" id="ovQuick"><div class="sheet">
-  <h2 data-t="qaT"></h2>
+<div class="overlay" id="ovSetup"><div class="sheet pop pt" id="suBody"></div></div>
+<div class="overlay" id="ovQuick"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="qaT"></h2></div>
+  <div class="pop-bd scrl fade">
   <input id="qaName" autocomplete="off" data-tp="qaPh" enterkeyhint="done">
   <div class="seg" id="qaSize" style="margin-top:10px"><button data-v="0.7" data-t="qaSmall"></button><button data-v="1" data-t="qaNormal" class="on"></button><button data-v="1.4" data-t="qaBig"></button></div>
   <div class="hint" id="qaOut"></div>
-  <div class="actions"><button class="btn small danger hide" id="qaDel" data-t="delete"></button><button class="btn" data-close data-t="cancel"></button><button class="btn primary" id="qaSave" data-t="qaLog"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn small danger hide" id="qaDel" data-t="delete"></button><button class="btn" data-close data-t="cancel"></button><button class="btn primary" id="qaSave" data-t="qaLog"></button></div>
 </div></div>
-<div class="overlay" id="ovShop"><div class="sheet">
-  <h2 data-t="shopT"></h2>
+<div class="overlay" id="ovShop"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="shopT"></h2></div>
+  <div class="pop-bd scrl fade">
   <div id="shopOpts">
     <button class="opt camopt" data-shop="camera"><span><b class="aiafter" data-t="shopCam"></b><small data-t="shopCamSub"></small></span></button>
     <button class="opt" data-shop="scan"><span><b data-t="shopScan"></b><small data-t="shopScanSub"></small></span></button>
     <button class="opt" data-shop="search"><span><b data-t="shopSearch"></b><small data-t="shopSearchSub"></small></span></button>
   </div>
   <input type="file" id="shopFile" accept="image/*" capture="environment" class="hide">
-  <div class="actions"><button class="btn" data-close data-t="cancel"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button></div>
 </div></div>
 <div class="overlay rcptov" id="ovRcpt"><div class="sheet rcptsheet">
   <div class="rcptcam" id="rcptCam">
@@ -239,22 +267,29 @@
   </div>
   <input type="file" id="rcptFile" accept="image/*" capture="environment" class="hide">
 </div></div>
-<div class="overlay" id="ovShopRev"><div class="sheet tall">
-  <h2 data-t="shopReview"></h2><p class="sub" data-t="shopReviewSub"></p>
+<div class="overlay" id="ovShopRev"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="shopReview"></h2></div>
+  <div class="pop-bd scrl fade">
+  <p class="sub" data-t="shopReviewSub"></p>
   <div class="status" id="shopStatus"></div>
   <div id="shopDone"></div>
   <div id="shopList"></div>
   <div id="shopSkip"></div>
   <button class="linkbtn hide" type="button" id="shopTableBtn"><span class="aiafter" data-t="shopTable"></span></button>
-  <div class="actions"><button class="btn" data-close data-t="cancel"></button><button class="btn primary" id="shopAddBtn"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button><button class="btn primary" id="shopAddBtn"></button></div>
 </div></div>
-<div class="overlay" id="ovTable"><div class="sheet">
-  <h2 data-t="tableT"></h2><p class="sub" data-t="tableSub"></p>
+<div class="overlay" id="ovTable"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="tableT"></h2></div>
+  <div class="pop-bd scrl fade">
+  <p class="sub" data-t="tableSub"></p>
   <input type="file" id="tableFile" accept="image/*" capture="environment" class="hide">
-  <div class="actions"><button class="btn" data-close data-t="skip"></button><button class="btn primary" id="tableTake" data-t="tableTake"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="skip"></button><button class="btn primary" id="tableTake" data-t="tableTake"></button></div>
 </div></div>
-<div class="overlay" id="ovShopEd"><div class="sheet">
-  <h2 data-t="shopEditT"></h2>
+<div class="overlay" id="ovShopEd"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="shopEditT"></h2></div>
+  <div class="pop-bd scrl fade">
   <label for="shedName" data-t="supName"></label>
   <input id="shedName" autocomplete="off">
   <label data-t="shopEditFood"></label>
@@ -265,7 +300,8 @@
   <div class="brandrow"><input id="shedSize" inputmode="decimal" data-nfix style="flex:1"><span id="shedUnit"></span></div>
   <label data-t="shopEditCount"></label>
   <div class="brandrow"><button class="btn" type="button" data-shedn="-1" aria-label="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><b id="shedCount" style="flex:1;text-align:center"></b><button class="btn" type="button" data-shedn="1" aria-label="+1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
-  <div class="actions"><button class="btn primary" type="button" id="shedDone" data-t="done"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn primary" type="button" id="shedDone" data-t="done"></button></div>
 </div></div>
 <div class="overlay" id="ovCheck"><div class="sheet pop pm">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="chkT"></h2></div>
@@ -355,12 +391,14 @@
 </div></div>
 
 <!-- ============ LANGUAGE (first launch) ============ -->
-<div class="overlay" id="ovLang"><div class="sheet">
-  <h2>Choose your language · Διάλεξε γλώσσα</h2>
+<div class="overlay" id="ovLang"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" id="langBack" data-ta="back"></button><h2 class="pop-t">Choose Your Language · Διάλεξε γλώσσα</h2></div>
+  <div class="pop-bd scrl fade">
   <p class="sub">You can change it later in settings. · Μπορείς να την αλλάξεις αργότερα στις ρυθμίσεις.</p>
   <div class="langpick">
     <button data-lang="en">English</button>
     <button data-lang="el">Ελληνικά</button>
+  </div>
   </div>
 </div></div>
 
@@ -378,8 +416,9 @@
 </div></div>
 
 <!-- ============ SCANNER ============ -->
-<div class="overlay" id="ovScan"><div class="sheet">
-  <div class="row"><h2 data-t="scanTitle"></h2><span class="chip hide" id="scanBasket"></span></div>
+<div class="overlay" id="ovScan"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="scanTitle"></h2><span class="chip pact hide" id="scanBasket"></span></div>
+  <div class="pop-bd scrl fade">
   <p class="sub" data-t="scanSub"></p>
   <div class="cam">
     <video id="video" playsinline muted autoplay></video>
@@ -398,9 +437,8 @@
   <button class="btn csbtn csico" id="scanLabel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span data-t="noBarcodeLabel"></span></button>
   <button class="btn csbtn csico" id="scanManual"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M6.5 13.5h.01M17.5 13.5h.01M9.5 14h5"/></svg><span data-t="typeIt"></span></button>
   </div>
-  <div class="actions">
-    <button class="btn" id="scanCancel" data-t="close"></button>
   </div>
+  <div class="pop-ft actions"><button class="btn" id="scanCancel" data-t="close"></button></div>
 </div></div>
 
 <!-- ============ FOOD FORM ============ -->
@@ -447,10 +485,12 @@
 </div></div>
 
 <!-- ============ TYPE PICKER ============ -->
-<div class="overlay" id="ovType"><div class="sheet">
-  <h2 data-t="foodType"></h2>
+<div class="overlay" id="ovType"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="foodType"></h2></div>
+  <div class="pop-bd scrl fade">
   <div id="typePicker"></div>
-  <div class="actions"><button class="btn" data-close data-t="cancel"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button></div>
 </div></div>
 
 <!-- ============ COOK A MEAL ============ -->
@@ -512,28 +552,28 @@
 </div></div>
 
 <!-- ============ RECIPE SUGGESTION ============ -->
-<div class="overlay" id="ovRecipe"><div class="sheet tall">
-  <h2 data-t="recipeIdea"></h2>
+<div class="overlay" id="ovRecipe"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="recipeIdea"></h2></div>
+  <div class="pop-bd scrl fade">
   <p class="sub" data-t="recipeIdeaSub"></p>
   <div id="rBody"></div>
   <div class="actions rvx" id="rvx"><button class="btn" id="rShop" type="button" data-t="rpShop"></button><button class="btn" id="rLog" type="button" data-t="rpLog"></button></div>
-  <div class="actions">
-    <button class="btn" id="rNo" data-t="noThanks"></button>
-    <button class="btn primary" id="rYes" data-t="useRecipe"></button>
   </div>
+  <div class="pop-ft actions"><button class="btn" id="rNo" data-t="noThanks"></button>
+    <button class="btn primary" id="rYes" data-t="useRecipe"></button></div>
 </div></div>
 
 <!-- ============ OWN RECIPE ============ -->
-<div class="overlay" id="ovOwn"><div class="sheet tall">
-  <h2 data-t="ownRecipeT"></h2>
+<div class="overlay" id="ovOwn"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="ownRecipeT"></h2></div>
+  <div class="pop-bd scrl fade">
   <p class="sub" data-t="ownRecipeSub"></p>
   <textarea id="ownText" class="big" data-tp="ownPh"></textarea>
   <div class="actions" style="margin-top:10px"><button class="btn" id="ownRead" data-t="readRecipe"></button></div>
   <div id="ownOut"></div>
-  <div class="actions">
-    <button class="btn" data-close data-t="cancel"></button>
-    <button class="btn primary" id="ownUse" disabled data-t="useRecipe"></button>
   </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button>
+    <button class="btn primary" id="ownUse" disabled data-t="useRecipe"></button></div>
 </div></div>
 
 <!-- ============ SUPPLEMENT FORM ============ -->
@@ -632,37 +672,46 @@
 </div></div>
 
 <!-- ============ EXERCISE INFO ============ -->
-<div class="overlay" id="ovExInfo"><div class="sheet tall">
+<div class="overlay" id="ovExInfo"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="eiTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <div id="eiBody"></div>
-  <div class="actions"><button class="btn" data-close data-t="close"></button><button class="btn primary" id="eiAdd" data-t="addThis"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button><button class="btn primary" id="eiAdd" data-t="addThis"></button></div>
 </div></div>
 
 <!-- ============ WHAT NEXT ============ -->
-<div class="overlay" id="ovNext"><div class="sheet tall">
-  <h2 data-t="nxT"></h2>
+<div class="overlay" id="ovNext"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="nxT"></h2></div>
+  <div class="pop-bd scrl fade">
   <div id="nxBody"></div>
-  <div class="actions"><button class="btn" data-close data-t="close"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button></div>
 </div></div>
 
 <!-- ============ TAKEN → SWAP ============ -->
-<div class="overlay" id="ovRank"><div class="sheet tall">
-  <h2 data-t="rkTitle"></h2>
+<div class="overlay" id="ovRank"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="rkTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <div class="logfX"><input class="search" id="rkSearch" type="search" data-tp="rkSearch" autocomplete="off"></div>
   <div class="hint" id="rkCount"></div>
   <div id="rkList"></div>
-  <div class="actions"><button class="btn" id="rkReset" type="button" data-t="rkReset"></button><button class="btn primary" data-close data-t="close"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" id="rkReset" type="button" data-t="rkReset"></button><button class="btn primary" data-close data-t="close"></button></div>
 </div></div>
 <div class="overlay" id="ovStreak"><div class="sheet pop pt">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="stkTitleW"></h2></div>
   <div class="pop-bd scrl fade"><div id="stkBody"></div></div>
   <div class="pop-ft actions"><button class="btn primary" data-close data-t="close"></button></div>
 </div></div>
-<div class="overlay" id="ovStats"><div class="sheet tall">
-  <h2 data-t="stAllTitle"></h2>
+<div class="overlay" id="ovStats"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="stAllTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <div class="hint" id="stAllSub"></div>
   <div class="logfX"><input class="search" id="stAllSearch" type="search" data-tp="stSearch" autocomplete="off"></div>
   <div id="stAllList"></div>
-  <div class="actions"><button class="btn primary" data-close data-t="close"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn primary" data-close data-t="close"></button></div>
 </div></div>
 <div class="overlay" id="ovAchList"><div class="sheet pop pf">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="achBtn"></h2></div>
@@ -672,8 +721,9 @@
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="achBk"></button><h2 class="pop-t" data-t="achDetailTitle"></h2></div>
   <div class="pop-bd scrl fade" id="achDet"></div>
 </div></div>
-<div class="overlay" id="ovOrm"><div class="sheet">
-  <h2 data-t="ormAdd"></h2>
+<div class="overlay" id="ovOrm"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="ormAdd"></h2></div>
+  <div class="pop-bd scrl fade">
   <label for="ormEx" data-t="ormLift"></label>
   <select id="ormEx"></select>
   <label for="ormW" data-t="ormWeight"></label>
@@ -682,12 +732,17 @@
   <label for="ormDate" data-t="ormDate"></label>
   <input id="ormDate" type="date">
   <div id="ormList"></div>
-  <div class="actions">
-    <button class="btn" data-close data-t="cancel"></button>
-    <button class="btn primary" id="ormSave" data-t="save"></button>
   </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button>
+    <button class="btn primary" id="ormSave" data-t="save"></button></div>
 </div></div>
-<div class="overlay" id="ovCv"><div class="sheet"><h2 id="cvT"></h2><p class="hint" id="cvSub"></p><div id="cvList" class="picklist"></div><div class="actions"><button class="btn" data-close data-t="close"></button></div></div></div>
+<div class="overlay" id="ovCv"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="cvT"></h2></div>
+  <div class="pop-bd scrl fade">
+  <p class="hint" id="cvSub"></p><div id="cvList" class="picklist"></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button></div>
+</div></div>
 <div class="overlay" id="ovSx"><div class="sheet pop ps sxsheet">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="sxBk"></button><h2 class="pop-t" id="sxT"></h2></div>
   <div class="pop-bd"><div class="drumw sxw"><div id="sxWheel"></div></div></div>
@@ -729,16 +784,19 @@
   <button class="btn wqclose" type="button" data-close data-t="close"></button>
 </div></div>
 <!-- 0.7.7 gym-qr: Scan a Workout (inside the app: a home-screen app on iPhone doesn't share its saved data with Safari) -->
-<div class="overlay" id="ovWkScan"><div class="sheet">
-  <h2 data-t="wsT"></h2>
+<div class="overlay" id="ovWkScan"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="wsT"></h2></div>
+  <div class="pop-bd scrl fade">
   <p class="sub" data-t="wsSub"></p>
   <div class="cam wscam"><video id="wsVideo" playsinline muted autoplay></video><div class="frame"></div></div>
   <div class="status" id="wsStatus" aria-live="polite"></div>
   <button class="btn" type="button" id="wsPhotoBtn" data-t="wsPhoto"></button>
   <input type="file" id="wsPhoto" accept="image/*" class="hide">
+  </div>
 </div></div>
-<div class="overlay" id="ovTpl"><div class="sheet tall tpsheet">
-  <div class="tphead"><button class="backarrow" type="button" data-close data-ta="back" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tpTitle"></h2></div>
+<div class="overlay" id="ovTpl"><div class="sheet pop pt tpsheet">
+  <div class="pop-hd tphead"><button class="pbk backarrow" type="button" data-close data-ta="back" aria-label="Back"></button><h2 class="pop-t" id="tpTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <p class="hint tpkgnote" id="tpKgNote" data-t="tpKgNote"></p>
   <input id="tpName" class="hide" type="hidden" autocomplete="off">   <!-- the name is asked when you press Save (#ovTplName) -->
   <label data-t="workoutType" class="hide"></label>
@@ -747,10 +805,9 @@
   <h3 data-t="exercises"></h3>
   <div id="tpList"></div>
   <button class="btn" id="tpAdd" style="width:100%;margin-top:8px"><span class="tpaddi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b data-t="addExercise"></b></button>
-  <div class="actions">
-    <button class="pillbtn danger hide" id="tpDel" type="button"><span data-t="tplHoldDel"></span></button>
-    <button class="btn primary" id="tpSave" data-t="save"></button>
   </div>
+  <div class="pop-ft actions"><button class="pillbtn danger hide" id="tpDel" type="button"><span data-t="tplHoldDel"></span></button>
+    <button class="btn primary" id="tpSave" data-t="save"></button></div>
 </div></div>
 
 <!-- ============ ADD A WORKOUT: Empty Workout / Use Saved Workout, then the name at Save ============ -->
@@ -760,10 +817,12 @@
     <button class="pop-pill" id="tnSaved" type="button"><span data-t="tnSaved"></span></button></div>
   <div id="tnList" class="hide"></div></div>
 </div></div>
-<div class="overlay" id="ovTplName"><div class="sheet">
-  <h2 data-t="tnNameT"></h2>
+<div class="overlay" id="ovTplName"><div class="sheet pop ps">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="tnNameT"></h2></div>
+  <div class="pop-bd scrl fade">
   <label for="tnName" data-t="workoutName"></label><input id="tnName" autocomplete="off" data-tp="tpNamePh">
-  <div class="actions"><button class="btn" id="tnBack" type="button" data-t="back"></button><button class="btn primary" id="tnSave" type="button" data-t="save"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" id="tnBack" type="button" data-t="back"></button><button class="btn primary" id="tnSave" type="button" data-t="save"></button></div>
 </div></div>
 
 <!-- ============ CHOOSE WORKOUT ============ -->
@@ -786,8 +845,9 @@
 </div></div>
 
 <!-- Refinement Patch 10 (#25): correct a past workout (js/gym.js › openHistEdit(), heSave(); taps in js/wire/10-workout.js) -->
-<div class="overlay" id="ovHistEdit" role="dialog" aria-modal="true" aria-labelledby="heTitle"><div class="sheet tall">
-  <h2 id="heTitle" data-t="heTitle"></h2>
+<div class="overlay" id="ovHistEdit" role="dialog" aria-modal="true" aria-labelledby="heTitle"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="heTitle" data-t="heTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <p class="sub"><span id="heSub"></span> · <span data-t="heDateNote"></span></p>
   <div class="herow2"><div><label for="heName" data-t="workoutName"></label><input id="heName" autocomplete="off"></div>
     <div class="hemins"><label for="heMins" data-t="heMins"></label><input id="heMins" inputmode="numeric" autocomplete="off"></div></div>
@@ -795,10 +855,9 @@
   <div id="heList"></div>
   <button class="btn" id="heAdd" type="button" style="width:100%;margin-top:8px"><span class="tpaddi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b data-t="heAddEx"></b></button>
   <p class="hint" data-t="heNote"></p>
-  <div class="actions">
-    <button class="btn" data-close data-t="cancel" type="button"></button>
-    <button class="btn primary" id="heSave" data-t="save" type="button"></button>
   </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel" type="button"></button>
+    <button class="btn primary" id="heSave" data-t="save" type="button"></button></div>
 </div></div>
 
 <!-- 0.7.10.2 Rank Up / Rank Changed (js/rank-fx.js fills it) -->
@@ -807,8 +866,9 @@
 <div class="burst" id="burst"></div>
 
 <!-- ============ ADD TO FRIDGE / EDIT ITEM ============ -->
-<div class="overlay" id="ovFAdd"><div class="sheet">
-  <div class="row"><h2 id="faTitle"></h2><span class="chip" id="faFood"></span></div>
+<div class="overlay" id="ovFAdd"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="faTitle"></h2><span class="chip pact" id="faFood"></span></div>
+  <div class="pop-bd scrl fade">
   <label data-t="howMuch"></label>
   <div class="tchips" id="faPacks"></div>
   <div class="brandrow" style="margin-top:8px">
@@ -823,11 +883,10 @@
     <div class="brandrow"><input id="faMin" type="number" inputmode="decimal" step="any" min="0" placeholder="0" style="flex:1"><span id="faMinUnit" style="color:var(--muted)">g</span></div>
     <label class="check"><input type="checkbox" id="faAuto" checked><span data-t="autoGrocery"></span></label>
   </div>
-  <div class="actions">
-    <button class="btn small danger hide" id="faDel" data-t="remove"></button>
-    <button class="btn" data-close data-t="cancel"></button>
-    <button class="btn primary" id="faSave" data-t="save"></button>
   </div>
+  <div class="pop-ft actions"><button class="btn small danger hide" id="faDel" data-t="remove"></button>
+    <button class="btn" data-close data-t="cancel"></button>
+    <button class="btn primary" id="faSave" data-t="save"></button></div>
 </div></div>
 
 <!-- ============ USE FROM FRIDGE / LOG AMOUNT ============ -->
@@ -862,15 +921,17 @@
 </div></div>
 
 <!-- ============ SUGGEST A RECIPE ============ -->
-<div class="overlay" id="ovSuggest"><div class="sheet">
-  <h2 data-t="sgT"></h2>
+<div class="overlay" id="ovSuggest"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="sgT"></h2></div>
+  <div class="pop-bd scrl fade">
   <p class="sub" id="sgLeft"></p>
   <input id="sgIn" data-tp="sgPh" autocomplete="off" enterkeyhint="go"><button class="btn small hide" id="sgAdd" data-t="add"></button>
   <div class="sgroup" data-t="sgIngT"></div>
   <div class="wrapchips" id="sgChips"></div>
   <div class="sgroup" data-t="sgTimeT"></div>
   <div class="seg" id="sgTime"><button data-v="quick" data-t="sgQuick"></button><button data-v="mid" data-t="sgMid"></button><button data-v="long" data-t="sgLong"></button></div>
-  <div class="actions"><button class="btn" data-close data-t="cancel"></button><button class="btn primary aiafter" id="sgGo" data-t="sgGo"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="cancel"></button><button class="btn primary aiafter" id="sgGo" data-t="sgGo"></button></div>
 </div></div>
 
 
@@ -881,26 +942,30 @@
 <!-- ==== end gym ==== -->
 <!-- ==== branch: log (new Today & Logging sheets go on the lines below) ==== -->
 <div class="overlay" id="ovCal"><div class="sheet calsheet">
-  <div class="calhead"><button class="calx" type="button" data-close data-ta="close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="calnav" type="button" id="calPrev" data-ta="logAPrevMonth" aria-label="Previous month"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="calT"></h2><button class="calnav" type="button" id="calNext" data-ta="logANextMonth" aria-label="Next month"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="calhead"><button class="calx" type="button" data-close data-ta="back" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="calT"></h2><button class="calnav" type="button" id="calPrev" data-ta="logAPrevMonth" aria-label="Previous month"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="calnav" type="button" id="calNext" data-ta="logANextMonth" aria-label="Next month"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="calgrid calwk" id="calWk" aria-hidden="true"></div>
   <div class="calgrid" id="calDays"></div>
   <button class="calnow" type="button" id="calNow" data-t="logCalToday"></button>
 </div></div>
-<div class="overlay" id="ovCalPick"><div class="sheet calpick">
-  <h2 id="calPickT"></h2>
-  <div class="actions"><button class="btn primary" type="button" id="calPickFood" data-t="calFood"></button></div>
-  <div class="actions" style="margin-top:8px"><button class="btn" type="button" id="calPickWk" data-t="calWorkout"></button></div>
+<div class="overlay" id="ovCalPick"><div class="sheet pop ps calpick">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="calPickT"></h2></div>
+  <div class="pop-ft actions"><button class="btn" type="button" id="calPickWk" data-t="calWorkout"></button><button class="btn primary" type="button" id="calPickFood" data-t="calFood"></button></div>
 </div></div>
-<div class="overlay" id="ovDaySes"><div class="sheet tall">
+<div class="overlay" id="ovDaySes"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="dsTitle"></h2></div>
+  <div class="pop-bd scrl fade">
   <div id="dsBody"></div>
-  <div class="actions"><button class="btn fillbtn" data-close data-t="done"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn fillbtn" data-close data-t="done"></button></div>
 </div></div>
 <!-- ==== end log ==== -->
 <!-- ==== branch: foods (new My Foods & Search sheets go on the lines below) ==== -->
-<div class="overlay" id="ovQRec"><div class="sheet">
-  <h2 data-t="foodsQrT"></h2>
+<div class="overlay" id="ovQRec"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="foodsQrT"></h2></div>
+  <div class="pop-bd scrl fade">
   <textarea id="foodsQrIn" class="big" data-tp="foodsQrPh"></textarea>
-  <div class="actions"><button class="btn primary aiafter" type="button" id="foodsQrGo" data-t="foodsQrGo"></button></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn primary aiafter" type="button" id="foodsQrGo" data-t="foodsQrGo"></button></div>
 </div></div>
 <!-- ==== end foods ==== -->
 <!-- ==== branch: shop (new Fridge & Groceries sheets go on the lines below) ==== -->

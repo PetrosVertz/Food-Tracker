@@ -2,18 +2,36 @@
 section.page{overflow-x:clip}
 /* 0.7.9.x motion polish: shared easing curves (ease-out-expo feel for entrances, gentle ease-in for exits) */
 :root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.4,0,1,1);--ease-io:cubic-bezier(.65,0,.35,1)}
+/* ---------- Pop-up motion set (docs/popup-redesign/RULES.md). Every window opens and closes with ONE of these kinds, picked by where it sits.
+   Change a feel here, never per window. Only transform + opacity move (no blur, no size, no layout). ui.js reads --m-out-ms for the close timer. */
+:root{--m-ease-sheet:cubic-bezier(.32,.72,0,1);--m-ease-exit:cubic-bezier(.4,0,.9,.55);
+  --m-sheet-in:.44s;--m-sheet-out:.26s;--m-float-in:.3s;--m-float-out:.18s;--m-scrim-in:.3s;--m-scrim-out:.24s;--m-out-ms:260}
 @keyframes ovIn{from{opacity:0}} @keyframes ovOut{to{opacity:0}}
-@keyframes shUp{from{transform:translate3d(0,36px,0);opacity:0}to{transform:none;opacity:1}} @keyframes shDown{from{transform:none;opacity:1}to{transform:translate3d(0,36px,0);opacity:0}}
+@keyframes popUp{from{transform:translate3d(0,100%,0)}} @keyframes popDown{to{transform:translate3d(0,100%,0)}}              /* 1 Sheet: docked at the bottom */
+@keyframes flIn{from{opacity:0;transform:translate3d(0,14px,0) scale(.96)}} @keyframes flOut{to{opacity:0;transform:scale(.97)}}   /* 2 Float: in the middle */
+@keyframes srIn{from{opacity:0;transform:translate3d(0,-14px,0)}} @keyframes srOut{to{opacity:0;transform:translate3d(0,-10px,0)}}  /* 3 Search: at the top */
+@keyframes shUp{from{transform:translate3d(0,36px,0);opacity:0}to{transform:none;opacity:1}} @keyframes shDown{to{transform:translate3d(0,48px,0);opacity:0}}   /* 5 Cover: full screen */
 @keyframes rowIn{from{opacity:0;transform:translate3d(0,10px,0) scale(.985)}to{opacity:1;transform:none}} @keyframes rowOut{to{opacity:0;transform:translateX(-24px) scale(.96)}}
 @keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.2)}100%{transform:scale(1)}}
-.overlay.open::before{animation:ovIn .26s var(--ease-out)} .overlay.open .sheet{animation:shUp .38s var(--ease-out)}
+.overlay.open::before{animation:ovIn var(--m-scrim-in) var(--ease-out)}
 .overlay.closing{display:flex;pointer-events:none;}
-/* 0.7.11 #8 (Petros): closing is the opening played backwards: the same 36 px, the mirrored curve (--ease-back), the dim fades with it */
-:root{--ease-back:cubic-bezier(.64,0,.78,0)}
-.overlay.closing::before{animation:ovOut .26s var(--ease-back) forwards} .overlay.closing .sheet{animation:shDown .26s var(--ease-back) forwards}
-.overlay.closing.pulled>.sheet{animation:none!important}   /* pulled down by the finger: it already left the screen (ui.js popPull) */
+.overlay.closing::before{animation:ovOut var(--m-scrim-out) var(--ease-in) forwards}
+/* 2 Float (the default: every window in the middle) */
+.overlay.open>.sheet{animation:flIn var(--m-float-in) var(--ease-out)} .overlay.closing>.sheet{animation:flOut var(--m-float-out) var(--ease-in) forwards}
+/* 3 Search (windows with a search box sit at the top) */
+.overlay.searchy.open>.sheet{animation:srIn var(--m-float-in) var(--ease-out)} .overlay.searchy.closing>.sheet{animation:srOut var(--m-float-out) var(--ease-in) forwards}
+/* 5 Cover (full-screen windows) */
+.overlay.open>.sheet:is(.session,.formpage,.themepage,.wqsheet,.rcptsheet){animation:shUp .38s var(--ease-out)}
+.overlay.closing>.sheet:is(.session,.formpage,.themepage,.wqsheet,.rcptsheet){animation:shDown .2s var(--ease-in) forwards}
+/* 1 Sheet (every pop-up docked at the bottom, and the exercise picker when it is opened or closed with a tap; its finger gestures stay its own, wire/10). Slides the whole way, never fades: a see-through sheet that fades looks muddy */
+.overlay.open>.sheet.pop,.overlay.popany.open>.sheet,.overlay.open>.sheet.pksheet{animation:popUp var(--m-sheet-in) var(--m-ease-sheet)}
+.overlay.closing>.sheet.pop,.overlay.popany.closing>.sheet,.overlay.closing>.sheet.pksheet{animation:popDown var(--m-sheet-out) var(--m-ease-exit) forwards}
+.overlay.pulling::before{opacity:var(--po,1);animation:none}   /* pulled down by the finger: the dim follows */
+.overlay.pulling>.sheet{box-shadow:0 40px 0 0 color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important}   /* pulled up a little: no gap under it */
+.overlay.pulled>.sheet,.overlay.pulled::before{animation:none!important}   /* already off screen after a pull: no second exit */
+:root{--ease-back:cubic-bezier(.64,0,.78,0)}   /* 0.7.11 #8 curve, kept for anything that uses it; the motion set above already closes every window the way it opened */
 .overlay.reopen>.sheet,.overlay.reopen::before{animation:none!important}   /* V3: ui.js glide() is moving it */
-@media(min-width:700px){@keyframes shUp{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}}
+@media(min-width:700px){.overlay:not(.popany).open>.sheet:not(.pop){animation-name:flIn}}
 /* 0.7.9.2: the page-open motion is now run from ui.js (route / switchTab) with the Web Animations API, so nothing stays on the page or header once it has finished */
 .enter{animation:rowIn .26s var(--ease-out) both} .ghostout{animation:rowOut .22s var(--ease-in) forwards}
 .sok.pop{animation:pop .32s var(--ease-out)}
