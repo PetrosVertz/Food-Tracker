@@ -616,7 +616,7 @@ function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = act
   if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
   wheelClose(); if(!x || !k) return;
   Phone.haptic();
-  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); };
+  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); CV_POP = x.uni ? null : x; saveG('act'); renderSession(); };
     flip(to); toast(t(to ? 'whUniOn' : 'whUniOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.uni === to) flip(!to); }); return; }
   if(k === 'lb'){ const to = !x.attempt; atToggle(xi); if(!!x.attempt !== to) return; if(to) wheelShine(xi);
     toast(t(to ? 'whLbOn' : 'whLbOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.attempt === to) atToggle(xi); }); return; }
@@ -1525,7 +1525,19 @@ function cardHtml(x, i){
 
 // the load convention beside the weight: what the typed number means (per hand, total of both bells, bar, stack) and whether reps are counted per side
 function cvText(cv, rows){ if(!cv) return ''; const k = Lat.labelKey(cv, rows); if(!k) return ''; return t(k) + (!rows && cv.rp === 'side' ? ' · ' + t('cvRepsSide') : !rows && cv.rp === 'both' && cv.n === 2 && (cv.l === 'hand' || cv.l === 'total') ? ' · ' + t('cvRepsBoth') : ''); }
+// owner, Dec 2026: L | R off on a one-sided exercise = one row per set that counts BOTH sides; the pill says so and that the Kg typed is one hand's
+// (cable lateral raise 10 + 10: type 10, not 20). Counting itself is Lat.sides / Lat.ext (unchanged); this is only the label.
+const LEG_GR = new Set(['quads', 'hamstrings', 'glutes', 'adductors', 'calves']);
+function cvBothTxt(x){ const cv = x.cv, ex = exById(x.exId); if(x.uni || !cv || cv.ask || !ex || !Lat.canPair(x.exId, ex)) return '';
+  const twoBells = cv.l === 'hand' && cv.n === 2 && cv.rp === 'both' && Lat.defaultPaired(x.exId, ex);   // a one-sided movement done with a bell in each hand: also one hand's Kg
+  if(!twoBells && (cv.rp !== 'side' || (cv.n || 1) !== 1)) return '';
+  const g = HEADS[ex.h] && HEADS[ex.h][2], leg = LEG_GR.has(g), core = g === 'core', kg = cv.l === 'hand' || cv.l === 'stack' || cv.l === 'bar';
+  return t(leg ? 'cvBothLegs' : core ? 'cvBothSides' : 'cvBothHands') + ' · ' + t(kg ? (leg ? 'cvKgLeg' : core ? 'cvKgSide' : 'cvKgHand') : (leg ? 'cvRepsLeg' : 'cvRepsSide')); }
+let CV_POP = null;   // the exercise whose L | R was just switched off: its Both Hands pill pops in once (screen state only)
 function cvChip(x){ if(isCardio(x.exId) || !x.cv || !x.sets.length) return '';
+  const both = cvBothTxt(x);
+  if(both){ const pop = CV_POP === x ? ' pop' : ''; if(pop) CV_POP = null; const inner = `<span>${esc(both)}</span>`;
+    return Lat.options(x).length ? `<button type="button" class="cvchip both${pop}" data-cv aria-label="${esc(t('cvT'))}: ${esc(both)}">${inner}${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static both${pop}">${inner}</div>`; }
   if(!(x.cv.ask && !x.uni)){ const txt = cvText(x.cv, !!x.uni); return txt && Lat.options(x).length ? `<button type="button" class="cvchip" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : ''; }
   const txt = t('cvPick');
   return Lat.options(x).length ? `<button type="button" class="cvchip need" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static"><span>${t('kgLbl')} · ${esc(txt)}</span></div>`; }
@@ -1539,14 +1551,12 @@ function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.
 function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX.xi], o = CVX.opts[i]; if(!x || !o || (x.sets.some(z => z.done) && !x.cv.ask)) return;
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }
-// typing in the Left row fills the Right row that has not been touched by hand, visibly and as you type; editing Right by hand ends that field's mirroring
-// Typing in the Left row fills the Right row that has not been touched by hand (one hand at a time). With ONE tick for both hands (jointOn) the pair is one
-// set, so changing either hand changes the other while the two were the same before the change (`old` = this box before it changed); two different numbers
-// the person set on purpose are left alone.
-function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; const joint = jointOn(x);
-  if(!joint && s.side === 'R'){ s['t' + k] = true; return; }
-  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip) return;
-  if(joint ? !(o[k] === '' || String(o[k]) === String(old ?? '')) : o['t' + k]) return; o[k] = s[k];
+// Typing in the Left row fills the Right row while Right has not been touched by hand, visibly and as you type (one hand at a time, also with ONE tick
+// for both hands). Editing Right by hand ends that field's mirroring and never changes Left, so each hand keeps its own Kg and reps (owner, Dec 2026:
+// "I cannot change each hand individually" — the earlier two-way mirror kept the hands equal for good). `old` = this box before the change: Right follows only while it was empty or equal.
+function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return;
+  if(s.side === 'R'){ s['t' + k] = true; return; }
+  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip || o['t' + k] || !(o[k] === '' || String(o[k]) === String(old ?? ''))) return; o[k] = s[k];   // two different numbers already there stay apart
   const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00
