@@ -440,7 +440,8 @@ body.twofab #fab2 .fabic{display:inline-flex}
 /* Save As New Workout */
 .sachname{width:100%;margin:2px 0 6px}.sachgrp{padding:4px 12px}.sachrow{display:grid;grid-template-columns:1fr 22px 1fr;align-items:center;gap:8px;padding:10px 0;font-weight:var(--w-med)}
 .sachrow+.sachrow{border-top:1px solid var(--t-line)}.sachrow .sachl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sachrow .sachr{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sachrow.rm,.sachrow.ad{grid-template-columns:1fr 22px}.sachrow .sachic{display:grid;place-items:center}.sachrow.rm s{color:var(--t-muted)}
+.sachrow .sachic{display:grid;place-items:center}.sachrow .sachr{text-align:left}.sachrow.rm .sachl{color:var(--t-muted)}.sachrow.rm .mqi{text-decoration:line-through}.sachrow.ad .sachl{font-weight:650;color:var(--t-text)}.sachrow .sachl,.sachrow .sachr{min-width:0}
+.sachic.c-s{color:var(--t-warm)}.sachic.c-r{color:var(--t-danger)}.sachic.c-a{color:var(--t-done)}
 .sheet.pop h3.pop-dl{font-size:11px}
 /* Finished Workout: flag in the title; Effort slider (6 stages, green to red, white thumb) */
 #smBody .smttl{gap:9px}#smBody .smttl svg{flex:none}

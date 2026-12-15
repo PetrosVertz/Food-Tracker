@@ -163,12 +163,24 @@ const AthleteActions = (() => {
       return { title: T('actProf', { f: T(lbl) }), sub: show, ref: key, apply(){ const Q = g('profile'), had = Object.prototype.hasOwnProperty.call(Q, key), old = Q[key];
         Q[key] = val; if(g('saveProfile')() === false){ if(had) Q[key] = old; else delete Q[key]; return null; } profRedraw();
         return () => { const Z = g('profile'); if(had) Z[key] = old; else delete Z[key]; g('saveProfile')(); profRedraw(); }; } }; } },
-    fixWorkout: { coach: 'gym', desc: 'correct one set of a workout already logged, when the user says it was logged wrong {date: "YYYY-MM-DD", exercise: exact library name, set: number (1 = first set of that exercise), kg, reps} or remove that set {date, exercise, set, remove: true}; records, ranks and recovery are worked out again', check(a){
+    fixWorkout: { coach: 'gym', desc: 'correct a workout already logged, when the user says it was logged wrong: one set {date: "YYYY-MM-DD", exercise: exact library name, set: number (1 = first set of that exercise), kg, reps}, remove that set {date, exercise, set, remove: true}, or EVERY set of that exercise that day by the same kg {date, exercise, addKg: number, e.g. 10 when they left the 10 kg bar out of that day, -10 when they counted it twice}; one card per day; records, ranks and recovery are worked out again', check(a){
       const S = g('sessions'); if(!Array.isArray(S) || typeof heCommit !== 'function' || typeof heCheck !== 'function' || !DAY.test(a.date || '')) return { error: 'entry' };
       const ex = typeof exByName === 'function' ? exByName(clean(a.exercise, 60)) : null; if(!ex) return { error: 'entry' };
       const day = s => s && (s.date || String(s.start || '').slice(0, 10)), hits = S.filter(s => day(s) === a.date && (s.exercises || []).some(x => x.exId === ex.id));
       if(hits.length !== 1) return { error: 'entry' };   // none, or two workouts that day with it: never guess which
-      const orig = hits[0], xi = orig.exercises.findIndex(x => x.exId === ex.id), x = orig.exercises[xi], si = Math.round(+a.set) - 1, set = x && x.sets[si];
+      const orig = hits[0], xi = orig.exercises.findIndex(x => x.exId === ex.id), x = orig.exercises[xi];
+      // owner, 10 Dec 2026: the bar weight left out of a whole day ("I forgot the EZ bar on 1 Dec") is one card for every set, not one per set
+      if(a.set == null && a.addKg != null){ const add = Math.round(+a.addKg * 4) / 4; if(!add || !isFinite(add) || Math.abs(add) > 50) return { error: 'entry' };
+        const d = JSON.parse(JSON.stringify(orig)), ds = d.exercises[xi].sets, idx = ds.map((z, i) => i).filter(i => !ds[i].skip && ds[i].w !== '' && ds[i].w != null && isFinite(+ds[i].w));
+        if(!idx.length || idx.some(i => +ds[i].w + add < 0)) return { error: 'entry' };
+        const top = Math.max(...idx.map(i => +ds[i].w)); idx.forEach(i => { ds[i] = { ...ds[i], w: String(+ds[i].w + add) }; });
+        d.exercises.forEach(y => y.sets.forEach(z => { z.done = true; }));
+        if(heCheck(d, undefined)) return { error: 'entry' };
+        const nameX = typeof exName === 'function' ? exName(ex.id) : ex.id, snap = JSON.stringify(orig.exercises);
+        return { title: T('actFixWk', { n: nameX, d: dShow(a.date) }), sub: T('actFixAll', { n: idx.length, k: (add > 0 ? '+' : '') + add, a: top, b: top + add }), ref: nameX,
+          apply(){ const cur = (g('sessions') || []).find(s => s.id === orig.id); if(!cur || JSON.stringify(cur.exercises) !== snap) return null;
+            const r = heCommit(cur, d, '', undefined); return r && !r.same ? r.undo : null; } }; }
+      const si = Math.round(+a.set) - 1, set = x && x.sets[si];
       if(!set || set.skip || set.side || set.drop) return { error: 'entry' };   // Left / Right pairs and drop stages: the Edit Workout window
       const d = JSON.parse(JSON.stringify(orig)), ds = d.exercises[xi].sets; let after;
       if(a.remove === true){ if(ds.length < 2 && d.exercises.filter(y => y.sets.length).length < 2) return { error: 'entry' }; ds.splice(si, 1); after = T('actFixDel'); }
