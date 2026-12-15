@@ -148,12 +148,17 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
   // the run of sessions since the last long gap (newest first)
   let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
-  const best = {};
-  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets);
+  const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
+  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets), mine = bySes[ses.id] = bySes[ses.id] || {};
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
-      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      if(!mine[k]) mine[k] = o;
+      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       out[k] = o; best[k] = memScore(s); }); }));
+  // 0.7.11 #15: a drop chain is remembered whole, from the same workout as the set it hangs from (picking each stage's best on its own
+  // mixed workouts, so the chain broke after its first stage). Stages of a set with no memory of its own are left as they were.
+  Object.keys(out).forEach(k => { const mm = /^M(\d+)([LR]?)$/.exec(k); if(!mm) return; const src = bySes[out[k].sid] || {}, re = new RegExp(`^M${mm[1]}\\.\\d+${mm[2]}$`);
+    Object.keys(out).forEach(q => { if(re.test(q)) delete out[q]; }); Object.keys(src).forEach(q => { if(re.test(q)) out[q] = src[q]; }); });
   return out; }
 // the reps hint from a suggestion: a range ('12-20') is never shown as its top (owner 8 Dec 2026: cable laterals always said 20) — after a weight
 // increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
@@ -477,6 +482,15 @@ function tickWillFinish(x, s, row){ const wi = row.querySelector('[data-w]'), ri
   if(s.done || card || isHold(x.exId) || atOn(x)) return false; if(x.cv && x.cv.ask && !x.uni && !s.side && s.type !== 'W') return false;
   return (s.r !== '' || num(ri)) && (s.w !== '' || num(wi) || gymBwDash(x.exId)); }
 
+// 0.7.11 #14 (Petros): ticking a drop stage ticks every open row above it in the same chain, up to and including the set the chain hangs from.
+// A row is ticked with what it shows (typed value, else its grey draft); a row with nothing to show stays open. Only rows of the same hand.
+// Records are not checked row by row here: the stage being ticked checks the volume record over all ticked rows right after.
+function dropTickAbove(x, si, row){ const s = x.sets[si], card = row && row.closest('.exc'), at = Date.now();
+  for(let k = si - 1; k >= 0; k--){ const z = x.sets[k]; if((z.side || '') !== (s.side || '')){ if(z.drop) continue; break; }
+    if(!z.done && !z.skip){ const el = card && card.querySelector(`.setrow[data-s="${k}"]`), ph = q => { const i = el && el.querySelector(`[data-${q}]`); return i && i.placeholder && !i.dataset.zero && !isNaN(+i.placeholder) ? i.placeholder : ''; };
+      if(z.w === '') z.w = ph('w'); if(z.r === '') z.r = ph('r');
+      if(z.r !== '' && (z.w !== '' || gymBwDash(x.exId))){ if(z.w === '') z.w = '0'; setAdopt(x, k); z.done = true; z.at = at; z.rested = 1; delete z.tw; delete z.tr; } }
+    if(!z.drop) break; } }
 function tickSet(x, s, row, xi, si, fromHold){
   Lat.ensurePairs(x);
   if(s.done){ const mi = jointOn(x) ? Lat.mate(x, si) : -1, mt = mi >= 0 && x.sets[mi].done ? x.sets[mi] : null; if(mt){ mt.done = false; mt.pr = null; delete mt.at; }   // the tall tick reopens both sides (the recorded values stay as they were)
@@ -489,6 +503,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst')); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
   if(isHold(x.exId) && s.type !== 'W' && !fromHold){ if(HOLDRUN && HOLDRUN.xi === xi && HOLDRUN.si === si) return holdStop(); if(HOLDRUN) HOLDRUN = null; return holdStart(x, xi, si); }   // a hold: the tick starts the countdown; the set is saved when it ends
   setAdopt(x, si);   // Refinements #9: the draft RIR / negatives / half reps on screen are kept with the set
+  if(s.drop) dropTickAbove(x, si, row);   // 0.7.11 #14: ticking a drop stage ticks the open stages above it in its chain (and the set it hangs from)
   s.done = true; s.at = Date.now(); delete s.tw; delete s.tr; Phone.unlockAudio(); if(!x.t0) x.t0 = Date.now();
   coachCheer(x.sets.every(z => z.done) ? 'last' : 'set');
   if(card){   // cardio records: longest time, farthest distance (only against earlier workouts)
@@ -1474,7 +1489,7 @@ function cardHtml(x, i){
   const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
   const warnT = atOn(x) ? ' gold' : inj ? ' warnt inj ' + inj.level : sore ? ' warnt' : '';
   const wheelB = PV ? '' : `<button type="button" class="exwbtn" data-wheel aria-label="${esc(t('whBtnL'))}" aria-haspopup="menu">${svgIcon('wheel', 26, 1.1)}</button>`;
-  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
+  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}${x.ended && !PV ? `<button type="button" class="reopenpill" data-reopen>${svgIcon('again', 14, 2.2)}${t('reopenEx')}</button>` : ''}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
       ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small></div></div>`;
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
@@ -1506,7 +1521,7 @@ function cardHtml(x, i){
     ${attSugHtml(x)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
-    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span><button class="linkbtn" data-reopen>${t('reopenEx')}</button></div>`
+    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span></div>`
       : `<div class="exfoot">${card ? '' : `<button class="newset" data-addset>${t('newSetPill')}</button>`}<button class="endex2" data-endex>${t('endExPill')}</button></div>`}</div>`;
 }
 

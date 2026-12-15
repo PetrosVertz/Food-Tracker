@@ -254,7 +254,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function head(){ const c = CH[cur], day = c.view || liveDay(c), tb = $('coachT'); tb.textContent = dayLabel(day); tb.setAttribute('aria-label', t('coachDateA', { d: dayLabel(day) }));
     const f = cfg(cur), ph = val(f.placeholder) || t('coachPh'); $('coachIn').placeholder = ph; $('coachIn').setAttribute('aria-label', ph);
     $('coachCam').classList.toggle('hide', !f.camera); $('coachForm').classList.toggle('cam', !!f.camera); pickClose();
-    $('coachCam').innerHTML = f.scan ? `${svgIcon('camera', 20, 2)}<i class="cslash" aria-hidden="true"></i>${svgIcon('scan', 20, 2)}` : svgIcon('camera', 28, 2);
+    $('coachCam').innerHTML = `<i class="cc">${svgIcon('camera', 21, 2)}</i>` + (f.scan ? `<i class="cx">${svgIcon('x', 20, 2.4)}</i>` : '');   // 0.7.11 #1: the twin of Send; with a scanner it turns into a close X while the circles are out
     $('coachCam').classList.toggle('two', !!f.scan); $('coachCam').setAttribute('aria-label', t(f.scan ? 'coachPickA' : 'coachPhoto'));
     // an old day: read-only, the box is replaced by Back to Today
     $('coachForm').classList.toggle('hide', !!c.view); $('coachOld').classList.toggle('hide', !c.view); chips();
@@ -289,17 +289,22 @@ Return ONLY JSON: {"reply": string}`, img);
   function pickPhoto(){ $('coachFile').value = ''; $('coachFile').click(); }
   function pickRun(k){ pickClose(); if(!cur) return; Phone.haptic();
     if(k === 'cam') pickPhoto(); else if(k === 'scan'){ const f = cfg(cur).scan; minimize(); if(typeof f === 'function') setTimeout(f, 60); } }
-  let pickR = null; const PICK_AT = { cam: [-2, -92], scan: [70, -70] };   // px from the button, the same as in theme.css (.cpick.open)
+  let pickR = null; const PICK_AT = { cam: [0, -84], scan: [64, -58] };   // px from the button, the same as in theme.css (.cpick.open)
   function pickOpen(){ const p = $('coachPick'); if(p.classList.contains('open')) return; p.querySelector('[data-cpk="cam"]').innerHTML = svgIcon('camera', 24, 2) + `<b>${esc(t('coachPkPhoto'))}</b>`;
     p.querySelector('[data-cpk="scan"]').innerHTML = svgIcon('scan', 24, 2) + `<b>${esc(t('coachPkScan'))}</b>`;
-    p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
+    p.classList.remove('shut'); clearTimeout(pickT); p.classList.add('open'); $('coachCam').classList.add('on'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
     const o = p.getBoundingClientRect();   // where they land (they are still flying out now): the box + their offsets
     pickR = [...p.querySelectorAll('.cpk')].map(b => { const [dx, dy] = PICK_AT[b.dataset.cpk]; return { k: b.dataset.cpk, b, r: { left: o.left + dx, right: o.left + dx + o.width, top: o.top + dy, bottom: o.top + dy + o.height } }; }); }
-  function pickClose(){ const p = $('coachPick'); if(!p) return; p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = -1; b.classList.remove('hov'); }); pickR = null; }
+  let pickT = 0, pickWas = false;   // pickWas: the circles were already out when the finger came down on the button (that press folds them back)
+  function pickClose(){ const p = $('coachPick'); if(!p) return; const was = p.classList.contains('open'); p.classList.remove('open'); $('coachCam').classList.remove('on');
+    if(was && !rmo()){ p.classList.add('shut'); clearTimeout(pickT); pickT = setTimeout(() => p.classList.remove('shut'), 320); }   // 0.7.11 #1: they fly back into the button
+    p.setAttribute('aria-hidden', 'true'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = -1; b.classList.remove('hov'); }); pickR = null; }
   const pickAt = (x, y) => (pickR || []).find(o => x >= o.r.left - 14 && x <= o.r.right + 14 && y >= o.r.top - 14 && y <= o.r.bottom + 14) || null;
   function pickWire(){ const cam = $('coachCam'), p = $('coachPick'); let hov = null;
-    cam.addEventListener('pointerdown', e => { if(cam.classList.contains('two') && (e.pointerType !== 'mouse' || e.button === 0)) pickOpen(); });
-    cam.addEventListener('click', () => { if(!cam.classList.contains('two')){ pickPhoto(); return; } if(!p.classList.contains('open')) pickOpen(); });   // a tap: the circles stay open to tap
+    cam.addEventListener('pointerdown', e => { pickWas = p.classList.contains('open'); if(!pickWas && cam.classList.contains('two') && (e.pointerType !== 'mouse' || e.button === 0)) pickOpen(); });
+    cam.addEventListener('click', () => { if(!cam.classList.contains('two')){ pickPhoto(); return; }
+      if(pickWas){ pickWas = false; Phone.haptic(); pickClose(); return; }   // 0.7.11 #1 (Petros): pressing it again folds the circles back in
+      if(!p.classList.contains('open')) pickOpen(); });   // a tap: the circles stay open to tap
     dragger(cam, { slop: 4, claim: () => cam.classList.contains('two'),
       move: s => { const o = pickAt(s.x, s.y), k = o && o.k; if(k === hov) return; hov = k; (pickR || []).forEach(z => z.b.classList.toggle('hov', z.k === k)); if(k) Phone.haptic(); },
       end: (s, ok) => { const k = hov; hov = null; if(ok && k) pickRun(k); else pickClose(); } });
@@ -485,6 +490,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
     c.entry = id; c.view = null; c.pin = null; c.spH = 0;   // always opens on the live chat, nothing held at the top
     if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
+    if(from && !HEAD(id) && !has(id)) pillSpotReset(id);   // 0.7.11 #19: opened from the pill, it must close into a bubble, not back onto the pill
     const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new', 'alert'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new', 'alert');   // B6: the dot goes once opened
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
     cur = id; head(); $('coachIn').value = c.draft || ''; preview(); draw();
@@ -493,6 +499,10 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(!again) open('ovCoach'); fit(); if(b) glide(b, true, from); pillSync();
     requestAnimationFrame(() => { const el = $('coachList'); el.scrollTop = c.end === false ? c.sy : el.scrollHeight; });   // back where you left off (bottom unless you had scrolled up)
   }
+  // 0.7.11 #19 (Petros): a bubble whose saved resting spot is down on the pill's row closed "back into the pill" (it landed on top of it).
+  // Opening from the pill forgets such a spot, so the bubble rests at its normal place at the top right; any other saved spot is kept.
+  function pillSpotReset(id){ const k = 'coachBub_' + id, p = typeof ui !== 'undefined' && ui[k], pl = $('cp-' + id); if(!p || !pl || !pl.getClientRects().length) return;
+    if(p.y * innerHeight + 60 > pl.getBoundingClientRect().top - 12){ delete ui[k]; saveUI(); } }
   // the bubble's glide: up = to the top right spot (from = a rect it starts from, e.g. the pill's face), else back to its resting spot.
   // The end state is set as its transform; the animation only carries it there with the spring.
   function glide(b, up, from){
