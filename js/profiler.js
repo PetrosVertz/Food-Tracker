@@ -63,7 +63,7 @@ const Profiler = (() => {
     try{
       const m = load(), f = forecastNow('workout'); if(f) m.forecasts.push(f);
       m.forecasts = m.forecasts.slice(-KEEP_FORECASTS);
-      m.workouts.push({ at: Date.now(), id: ses && ses.id, sets: ses ? (ses.exercises || []).reduce((a, x) => a + x.sets.length, 0) : 0 });
+      m.workouts.push({ at: Date.now(), id: ses && ses.id, sets: ses ? (ses.exercises || []).reduce((a, x) => a + x.sets.length, 0) : 0, ...(ses && (ses.skips || []).length ? { skips: ses.skips.length } : {}) });   // 0.7.11 #3: how many exercises were skipped
       m.workouts = m.workouts.slice(-60); save(m);
     }catch(e){}
   }

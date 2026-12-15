@@ -99,7 +99,8 @@ const exAt = el => { const c = el.closest('[data-x]'); return c ? active.exercis
 
 $('sesBody').addEventListener('input', e => {
   const x = exAt(e.target), row = e.target.closest('[data-s]'); if(!x || !row) return; const s = x.sets[+row.dataset.s];
-  if(e.target.matches('.fld input')){ e.target.size = inSize(e.target.value, e.target.placeholder); fldFit(e.target.closest('.gymsbox')); }   // the box grows with the number (fallback where CSS field-sizing is missing)
+  if(e.target.matches('.fld input')){ e.target.size = inSize(e.target.value, e.target.placeholder); fldFit(e.target.closest('.gymsbox')); }
+  setTimeout(() => exEndSync(x, row.closest('.exc')), 0);   // 0.7.11 #3: Skip Exercise <-> End Exercise as you type   // the box grows with the number (fallback where CSS field-sizing is missing)
   if(e.target.matches('[data-w]')){ const old = s.w; s.w = e.target.value.replace(',', '.'); latEdited(x, +row.dataset.s, 'w', old); barTipOnce(e.target, x.exId); } if(e.target.matches('[data-r]')){ const old = s.r; s.r = e.target.value; latEdited(x, +row.dataset.s, 'r', old); } if(e.target.matches('[data-cal]')) s.cal = e.target.value; if(e.target.matches('[data-lvl]')) s.lvl = e.target.value; saveG('act');
 });
 // 0.7.10.4: half reps / negatives are picked on the scroll wheel (openSx in gym.js), not typed
@@ -145,6 +146,7 @@ $('sesBody').addEventListener('click', e => {
   if(e.target.closest('[data-tierbody]')){ Phone.haptic(); fillSettings(); open('ovSBody'); $('sBodySave').addEventListener('click', () => { if(active) renderSession(); }, { once: true }); return; }
   const rr = e.target.closest('[data-rir]'); if(rr){ const rx = exAt(rr), rw = rr.closest('[data-sxrow]'); if(rx && rw){ Phone.haptic(); rirSet(rx, +rw.dataset.sxrow, +rr.dataset.rir, true); renderSession(); } return; }   // a tap sets it (a grey remembered RIR is kept by tapping it); the same number again clears it
   const x = exAt(e.target); if(!x) return; const xi = active.exercises.indexOf(x), row = e.target.closest('[data-s]'), s = row ? x.sets[+row.dataset.s] : null;
+  const lk = e.target.closest('[data-lrlink]'); if(lk){ lrToggle(x, +lk.dataset.lrlink); const on = lrLinked(x, +lk.dataset.lrlink); lk.classList.toggle('on', on); lk.setAttribute('aria-pressed', String(on)); lk.setAttribute('aria-label', t(on ? 'lrLinkedL' : 'lrUnlinkedL')); lk.innerHTML = svgIcon(on ? 'link' : 'unlink', 15, 2); return; }   // 0.7.11 #10: no redraw, the icon just changes
   const sk = e.target.closest('[data-skip]'); if(sk){ const t2 = x.sets[+sk.dataset.j]; if(t2 && !t2.done){ if(t2.skip) delete t2.skip; else t2.skip = true; saveG('act'); renderSession(); } return; }   // work done on one side only: the other side is simply not recorded
   if(e.target.closest('[data-cv]')){ Phone.haptic(); return openCv(xi, false); }   // the load convention chip
   if(e.target.closest('[data-info]')) return openExInfo(x.exId);
@@ -158,6 +160,8 @@ $('sesBody').addEventListener('click', e => {
     if(s.type === 'D' && !(x.sets[j + 1] || {}).drop) addDrop(x, j);   // Drop Set: a lighter row appears under it
     if(s.type === 'F'){ while(x.sets[j + 1] && x.sets[j + 1].drop && !x.sets[j + 1].done) x.sets.splice(j + 1, 1); }
     saveG('act'); renderSession(); return; }
+  if(e.target.closest('[data-ok]') && s && s.side){ const xi = active.exercises.indexOf(x), si = +row.dataset.s, m = Lat.mate(x, si), rj = s.side === 'R' ? si : m;   // 0.7.11 #10: the pair's chain fades with the tick
+    const c = rj >= 0 ? document.querySelector(`#sesBody .exc[data-x="${xi}"] [data-lrlink="${rj}"]`) : null, was = lrState(c); queueMicrotask(() => lrFx(xi, rj, was)); }
   if(e.target.closest('[data-ok]') && s){ const si = +row.dataset.s, was = s.done;   // owner C5: a set with Half Reps / Negatives / RIR open tucks them away first, then turns green and is saved
     if(!was && tickWillFinish(x, s, row) && cardTuck(row, s, () => { if(active) tickSet(x, s, document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${si}"]`) || row, xi, si); })) return;
     tickSet(x, s, row, xi, si);
@@ -166,10 +170,11 @@ $('sesBody').addEventListener('click', e => {
   if(e.target.closest('[data-addset]')){   // Patch 08 (#21): after a failure set the next one starts as a failure draft
     if(!x.t0) x.t0 = Date.now(); const prev = x.sets[x.sets.length - 1], fl = failDraft(prev); const add = x.uni ? uniPair(fl ? prev : undefined) : [newSet(fl ? 'F' : undefined)]; x.sets.push(...add); memTypes(x, add); saveG('act'); renderSession(); focusSet(xi, x.sets.length - (x.uni ? 2 : 1)); return; }
   if(e.target.closest('[data-endex]')){ if(REST && REST.xi === xi){ REST = null; autoEndMark(0); }   // ending the exercise stops its rest timer
-    x.ended = true; if(x.t0 && !x.t1) x.t1 = Date.now(); x.sets = x.sets.filter(z => z.done || (!z.auto && (z.w !== '' || z.r !== ''))); delete active.cur; saveG('act'); renderSession();
+    if(!exTouched(x)) x.skipped = true; else delete x.skipped;   // 0.7.11 #3: nothing ticked or typed = a skip
+    x.ended = true; if(x.t0 && !x.t1) x.t1 = Date.now(); if(!x.skipped) x.sets = x.sets.filter(z => z.done || (!z.auto && (z.w !== '' || z.r !== ''))); delete active.cur; saveG('act'); renderSession();   // a skip keeps its planned rows for a Reopen
     { const rp = document.querySelector(`#sesBody .exc[data-x="${xi}"] .reopenpill`); if(rp) rp.classList.add('rpin'); }   // 0.7.11 #2: the Reopen pill grows in once, only now
     const next = active.exercises.findIndex((z, j) => j > xi && !z.ended); setTimeout(() => showCard(document.querySelector(`.exc[data-x="${next >= 0 ? next : xi}"]`)), 60); return; }   // owner H2.1: never jumps to the exercise menu; owner 8 Dec 2026: only moves FORWARD to the next open card; on the last card it just ends (Finish Workout / swipe up are the user's)
-  if(e.target.closest('[data-reopen]')){ x.ended = false; x.t1 = null; saveG('act'); renderSession(); return; }
+  if(e.target.closest('[data-reopen]')){ x.ended = false; x.t1 = null; delete x.skipped; saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-rest]')){ const opts = [60, 90, 120, 150, 180, 240, 300]; x.rest = opts[(opts.indexOf(x.rest) + 1) % opts.length] || 90; saveG('act'); renderSession(); return; }
   if(e.target.closest('[data-xrm]')){ active.exercises.splice(xi, 1); if(REST && REST.xi === xi) REST = null; saveG('act'); renderSession(); return; }
 });
@@ -261,7 +266,8 @@ async function finishWorkout(auto){
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
   const bw = bodyW(), kcal = Math.round(active.exercises.reduce((a, x) => a + x.sets.filter(s => s.done).reduce((b, s) => b + gymSetKcal(x.exId, s, bw), 0), 0) / 5) * 5;
   const vol = Math.round(active.exercises.filter(x => !isCardio(x.exId)).reduce((a, x) => a + exVol(x.exId, x.sets, x.cv), 0));
-  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length).map(x => { if(!('attNo' in x)) return x; const c = { ...x }; delete c.attNo; return c; }) };   // attNo: live only   // dx / dm / dmo: draft-only markers, never saved with the workout
+  const skips = [...new Set(active.exercises.filter(x => x.skipped && !x.sets.some(s => s.done)).map(x => x.exId))];   // 0.7.11 #3
+  const ses = { ...active, end: end.toISOString(), mins, kcal, vol, ...(skips.length ? { skips } : {}), exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length).map(x => { if(!('attNo' in x)) return x; const c = { ...x }; delete c.attNo; return c; }) };   // attNo: live only   // dx / dm / dmo: draft-only markers, never saved with the workout
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
   delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.restT; delete ses.pg; delete ses.pgTop; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };
@@ -619,3 +625,5 @@ $('sesBody').addEventListener('pointermove', e => { if(!WHEEL || WHEEL.pid !== e
     if(/^Arrow/.test(e.key)){ e.preventDefault(); const ks = WHEEL_KEYS.filter(k => !document.querySelector(`#exWheel .wsl.na[data-wk="${k}"]`)), d = /Right|Down/.test(e.key) ? 1 : -1, n = ks.length, i = ks.indexOf(WHEEL.hot); if(n) wheelHover(ks[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n]); return; }
     if((e.key === 'Enter' || e.key === ' ') && WHEEL.hot){ e.preventDefault(); wheelAct(WHEEL.hot); } });
   window.addEventListener('resize', () => { if(WHEEL) wheelClose(); }); }
+// 0.7.11 #6: a turn of the phone or a new screen size moves the Start Workout pill, so the Gym home re-measures the room above it
+addEventListener('resize', () => { const pg = $('pgGym'); if(pg && !pg.classList.contains('hide') && typeof ghFabClear === 'function') requestAnimationFrame(ghFabClear); });

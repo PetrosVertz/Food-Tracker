@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 0.7.11 batch 1 (docs/fixes-0.7.11.md) in the real app (Playwright): camera / scan button (#1, #5), Reopen pill (#2), Save As New Workout
-// leave-out (#7), pull-down close (#8), drum picker (#9), drop stage ticks (#14), drop chain memory (#15), coach from the pill closes to a bubble (#19).
+// 0.7.11 batches 1 + 2 (docs/fixes-0.7.11.md) in the real app (Playwright): camera / scan button (#1, #5), Reopen pill (#2), Save As New Workout
+// leave-out (#7), pull-down close (#8), drum picker (#9), drop stage ticks (#14), drop chain memory (#15), coach from the pill closes to a bubble (#19); Skip Exercise (#3), Left/Right chain (#10), Start Workout vs Week Planner (#6).
 // Run: node tools/fixes-0711-e2e.js   (exit 1 = a check failed)
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
@@ -98,6 +98,54 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   const mem = await p.evaluate(() => { const x = active.exercises[0]; memTypes(x, x.sets); return { n: x.sets.filter(s => s.drop).length, m: setMemory(x, active.id) }; });
   ok(mem.n === 2, '#15 both remembered drop stages show at once (' + mem.n + ')');
   ok(mem.m['M1.1'] && mem.m['M1.1'].w === '50' && mem.m['M1.2'].w === '40', '#15 the stages come from the same workout as the set (50, 40)');
+
+  // ---- Batch 2 #3: Skip Exercise while untouched, End Exercise once anything is typed or ticked; 3 skips in a row -> a swap nudge
+  await p.close();
+  const past = [3, 2, 1].map(n => ({ id: 'p' + n, date: day(n * 2), start: day(n * 2) + 'T10:00:00Z', end: day(n * 2) + 'T11:00:00Z', name: 'Push', prs: [], skips: ['ohp'], exercises: [{ exId: 'bench', reps: '8', rest: 90, sets: [S(60, 8)] }] }));
+  p = await boot({ sessions: past, active: act([{ exId: 'bench', reps: '8', rest: 90, sets: [S('', '', { done: false })] }, { exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
+  const lbl = i => p.evaluate(i => document.querySelector(`#sesBody .exc[data-x="${i}"] [data-endex]`).textContent.trim(), i);
+  ok(await lbl(0) === 'Skip Exercise', '#3 untouched exercise: Skip Exercise');
+  await p.locator('#sesBody .exc[data-x="0"] [data-w]').first().fill('60'); await p.waitForTimeout(120);
+  ok(await lbl(0) === 'End Exercise', '#3 typing a number turns it into End Exercise');
+  await p.locator('#sesBody .exc[data-x="0"] [data-w]').first().fill(''); await p.waitForTimeout(120);
+  ok(await lbl(0) === 'Skip Exercise', '#3 clearing it turns it back into Skip Exercise');
+  ok(await p.evaluate(() => GymIntel.skipRun('ohp', active.id)) === 3, '#3 three skips in a row are counted');
+  await p.evaluate(() => gcNudgeCheck());
+  const nd = await p.evaluate(() => GC_NUDGE && { op: GC_NUDGE.op && GC_NUDGE.op.type, text: t(GC_NUDGE.text[0], GC_NUDGE.text[1]) });
+  ok(nd && nd.op === 'swap' && /skipped/i.test(nd.text), '#3 the coach offers a swap after 3 skips' + (nd ? ' (' + nd.text + ')' : ''));
+  await p.evaluate(() => { document.activeElement.blur(); document.querySelector('#sesBody .exc[data-x="1"] [data-endex]').click(); }); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => { const x = active.exercises[1], c = document.querySelector('#sesBody .exc[data-x="1"]'); return x.ended && x.skipped && !!c.querySelector('.exdone.skp') && !!c.querySelector('[data-reopen]'); }), '#3 the card shows Skipped with a Reopen pill');
+  await p.locator('#sesBody .exc[data-x="0"] [data-w]').first().fill('60'); await p.evaluate(() => { active.exercises[0].sets[0].r = '8'; });
+  await p.evaluate(() => finishWorkout()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => JSON.stringify(sessions[sessions.length - 1].skips)) === '["ohp"]', '#3 the saved workout remembers the skip');
+  ok(await p.evaluate(() => (AthleteState.habits().skips || []).some(s => s.exId === 'ohp' || s.id === 'ohp' || s === 'ohp')), '#3 the athlete profile sees the habit');
+
+  // ---- Batch 2 #10: a chain between each Left/Right pair, linked fills both sides, unlinked keeps them apart, and it is remembered
+  await p.close();
+  const uni = { exId: 'lateral_db', reps: '12', rest: 60, uni: true, sets: [S('', '', { done: false, side: 'L', pr: 'p1' }), S('', '', { done: false, side: 'R', pr: 'p1' }), S('', '', { done: false, side: 'L', pr: 'p2' }), S('', '', { done: false, side: 'R', pr: 'p2' })] };
+  p = await boot({ active: act([uni]) });
+  ok(await p.evaluate(() => document.querySelectorAll('#sesBody [data-lrlink]').length) === 2, '#10 one chain per Left/Right pair');
+  await p.evaluate(() => document.querySelectorAll('#sesBody [data-lrlink]')[1].click()); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.querySelectorAll('#sesBody [data-lrlink]')[1].classList.contains('on') && document.querySelectorAll('#sesBody [data-lrlink]')[0].classList.contains('on')), '#10 a tap unlinks only that pair');
+  const ws = p.locator('#sesBody .setrow [data-w]'); await ws.nth(0).fill('12'); await ws.nth(2).fill('10'); await p.waitForTimeout(120);
+  ok(await p.evaluate(() => active.exercises[0].sets.map(s => s.w).join(',')) === '12,12,10,', '#10 linked pair fills both sides, unlinked pair keeps them apart');
+  await p.evaluate(() => { active.exercises[0].sets.forEach(s => { s.w = s.w || '9'; s.r = '12'; s.done = true; }); finishWorkout(); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const x = { exId: 'lateral_db', reps: '12', rest: 60, uni: true, sets: [newSet(), newSet(), newSet(), newSet()] }; ['L', 'R', 'L', 'R'].forEach((sd, i) => { x.sets[i].side = sd; x.sets[i].pr = 'q' + (i >> 1); }); memTypes(x, x.sets); return [x.sets[0].ul, x.sets[2].ul].join(','); }) === ',1', '#10 next time the second pair starts unlinked (remembered)');
+
+  await p.close(); p = await boot({ active: act([JSON.parse(JSON.stringify(uni))]) });
+  await p.evaluate(() => { active.exercises[0].sets.forEach(s => { s.w = '10'; s.r = '12'; }); renderSession(); document.querySelectorAll('#sesBody [data-lrlink]')[1].click(); const k = () => document.querySelectorAll('#sesBody .setrow [data-ok]'); k()[0].click(); if(!active.exercises[0].sets[1].done) k()[1].click(); k()[2].click(); if(!active.exercises[0].sets[3].done) k()[3].click(); });
+  const lrf = await p.evaluate(() => Promise.resolve().then(() => [...document.querySelectorAll('#sesBody [data-lrlink]')].slice(0, 2).map(c => c.classList.contains('fin') ? 'fin' : c.classList.contains('gone') ? 'gone' : 'live').join(',')));
+  ok(lrf === 'fin,gone', '#10 finished: a linked pair keeps only a plain grey chain, an unlinked pair shows nothing (' + lrf + ')');
+
+  // ---- Batch 2 #6: Start Workout never sits over the Week Planner, and the planner is never cut on a small phone
+  await p.close(); p = await browser.newPage({ viewport: { width: 375, height: 667 } }); p.on('pageerror', e => errs.push(e.message));
+  await p.goto(`http://localhost:${port}/`); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() })); localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); });
+  await p.goto(`http://localhost:${port}/?r=1`); await p.waitForTimeout(500); await p.evaluate(() => switchTab(1, 'gym')); await p.waitForTimeout(1200);
+  const wk = await p.evaluate(() => { const w = document.getElementById('ghWeek'); return w.scrollHeight <= w.clientHeight + 1; });
+  ok(wk, '#6 small phone: the Week Planner shows whole (title not cut)');
+  await p.evaluate(() => new Promise(r => { const b = document.body; b.classList.add('pillsunk'); setTimeout(() => { b.classList.remove('pillsunk'); setTimeout(() => { renderGymHub(); setTimeout(r, 900); }, 60); }, 700); }));
+  const ov = await p.evaluate(() => document.getElementById('gBento').getBoundingClientRect().bottom - document.getElementById('fab').getBoundingClientRect().top);
+  ok(ov < 0, '#6 drawn while the pill slides back in: the tiles still end above Start Workout (' + Math.round(ov) + ' px)');
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();

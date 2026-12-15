@@ -222,6 +222,10 @@ const AthleteState = (() => {
         const grp = (ex(te.exId) || {}).m, inst = {}; miss.forEach(s => (s.exercises || []).forEach(y => { if(!(tp.exercises || []).some(z => z.exId === y.exId) && work(y).length && grp && (ex(y.exId) || {}).m === grp) inst[y.exId] = (inst[y.exId] || 0) + 1; }));
         const best = Object.entries(inst).sort((a, b) => b[1] - a[1])[0];
         if(best && best[1] >= 2) out.swaps.push({ from: te.exId, to: best[0], name: nm(te.exId), toName: nm(best[0]), n: miss.length, tpl: tp.name || '' }); else out.skips.push({ id: te.exId, name: nm(te.exId), n: miss.length, of: from.length, tpl: tp.name || '' }); }); });
+    // 0.7.11 #3: skips the user chose (Skip Exercise, s.skips) in any workout: 3+ in 12 weeks and at least half the times it was planned
+    { const cnt = {}; ss.forEach(s => (s.skips || []).forEach(id => { (cnt[id] = cnt[id] || { n: 0 }).n++; }));
+      Object.keys(cnt).forEach(id => { const of = ss.filter(s => (s.skips || []).includes(id) || (s.exercises || []).some(x => x && x.exId === id && work(x).length)).length;
+        if(cnt[id].n >= 3 && cnt[id].n >= of * .5 && !out.skips.some(z => z.id === id) && !out.swaps.some(z => z.from === id)) out.skips.push({ id, name: nm(id), n: cnt[id].n, of, tpl: '', chosen: true }); }); }
     // best rep range: for the most-done exercises (6+ sessions), the bracket of the sessions that raised the estimated 1RM most on average
     const BR = [[1, 5, '3-5'], [6, 8, '6-8'], [9, 12, '8-12'], [13, 30, '12-20']], byEx = {};
     ss.forEach(s => (s.exercises || []).forEach(x => { const w = work(x); if(!w.length) return; const reps = w.map(st => +st.r).sort((a, b) => a - b), med = reps[Math.floor(reps.length / 2)];
