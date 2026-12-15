@@ -577,3 +577,5 @@ button.sachrow:active{transform:scale(.98)}
 .drumrow.on{color:var(--t-text);font-weight:var(--w-bold);font-size:24px}
 .sheet.sxsheet .drumw.sxw{width:100%;margin:6px 0 0}
 .sheet.pop.ps.sxsheet{--ph:340px}   /* 0.7.11 #9: room for the drum (five rows) */
+/* a pop-up's scroll area only scrolls up and down: a wide hidden part inside (the Effort knob's box) must never let it slide sideways */
+.pop-bd.scrl{overflow-x:hidden}

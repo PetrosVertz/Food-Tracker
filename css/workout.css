@@ -1678,7 +1678,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .eftrack .efthumb::after{display:block;content:'';width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14)}
 .eftrack.drag .efthumb{transition:none}
 .eftrack.none .efthumb{opacity:1}
-.eftrack{grid-template-columns:repeat(5,1fr)}   /* the 5 words, one tap zone each (10 hidden steps, 2 per word) */
+.eftrack{grid-template-columns:repeat(5,1fr)}
+/* the knob's box is only the knob (26 px), moved along the track with container units: same place, same transform-only motion, but nothing sticks out past the track (a wide hidden box made pop-up bodies slide sideways) */
+.eftrack{container-type:inline-size}.eftrack .efthumb{width:26px;transform:translate3d(calc(var(--efp,.5) * (100cqw - 26px)),0,0)}   /* the 5 words, one tap zone each (10 hidden steps, 2 per word) */
 @media (prefers-reduced-motion:reduce){.eftrack .efthumb{transition:none}}
 
 /* 0.7.11 #2: Reopen is a small pill above the exercise title; the bottom line is only Done · sets · volume */
