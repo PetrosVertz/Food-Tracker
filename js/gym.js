@@ -713,7 +713,7 @@ function tickHold(){ if(!HOLDRUN) return; if(!active){ HOLDRUN = null; return; }
   if(el){ const t0 = holdText(); if(el.textContent !== t0) el.textContent = t0; const sm = document.querySelector('#sesBody [data-hl]'); if(sm){ const k = t(l.lead ? 'holdReady' : 'holdGo'); if(sm.textContent !== k) sm.textContent = k; } } }
 function tickRest(){
   if(!REST) return; const left = REST.end - Date.now();
-  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('gun'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'));   // owner 2026-12-15: a starter's gun, the next set is on
+  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'));
     restClose('done', () => { if(REST && REST.rang){ const r0 = REST; REST = null; if(active && $('ovSession').classList.contains('open')){ renderSession(); snapNext(r0.xi, r0.si); } }
       else if(REST && active) renderSession(); }); }   // +15 s tapped during the send-off: the timer comes back whole
 }
@@ -730,7 +730,7 @@ function restClose(kind, then){
   setTimeout(() => w.classList.add('fold'), wait + out * .35);
   setTimeout(then, wait + out + 40); }
 
-function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; autoEndMark(0); if(gOn('sound')) Phone.sound('gun'); restClose('skip', () => { if(!active) return; renderSession(); snapNext(r0.xi, r0.si); }); return; }
+function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; autoEndMark(0); restClose('skip', () => { if(!active) return; renderSession(); snapNext(r0.xi, r0.si); }); return; }
   REST.end = Math.max(Date.now() + 1000, REST.end + +v * 1000); REST.total = Math.max(REST.total, Math.round((REST.end - Date.now()) / 1000)); REST.rang = false; autoEndMark(REST.end); tickRest(); }
 // 0.7.4.2 auto-end: saved with the workout, so it also works out right after the app was closed. idleFrom = when the last rest ends or
 // was skipped (or the last set, with no rest); a new set, a rest change or Resume starts the wait again.
