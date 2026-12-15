@@ -42,6 +42,7 @@ const AthleteProfile = (() => {
     const S = G('AthleteState'), v = visible();
     try{ const x = S && S.experience ? S.experience() : null; if(x && x.level !== 'unknown') add('experience', x.level, x.basis === 'strength' ? 'workouts (strength vs body weight)' : 'workouts (months trained)', x.basis === 'strength' ? 'high' : 'medium'); }catch(e){}
     try{ const h = S && S.habits ? S.habits() : null; if(h){ if(h.real != null) add('trainsPerWeek', h.real, 'workouts (last 8 weeks)', 'high');
+      if(h.effort) add('usualEffort', ['light', 'easy', 'medium', 'hard', 'very_hard', 'brutal'][h.effort.usual - 1], 'Effort ratings after workouts (last 12 weeks)', h.effort.n >= 10 ? 'high' : 'medium');
       if(h.recov) add('recoverySpeed', h.recov, h.recovBasis === 'recovery+' ? 'RECOVERY+ (learned from workouts)' : 'profiler', h.recovBasis === 'recovery+' ? 'medium' : 'low'); } }catch(e){}
     try{ const R = G('RecoveryPlus'), pg = R && R.snapshot ? ((R.snapshot() || {}).personal || {}).groups || {} : {}; const L = Object.entries(pg).filter(([, x]) => x.basis !== 'start');
       if(L.length) add('recoveryByMuscle', Object.fromEntries(L.map(([g, x]) => [g, x.f])), 'RECOVERY+', 'medium'); }catch(e){}

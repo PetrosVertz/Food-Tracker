@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none. Item 10: profile.thinksFix = { <key>: { v, at } }: the user's correction (see fix()).
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal'];
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
@@ -94,7 +94,10 @@ const CoachThinks = (() => {
       if(h.skips.length) out.push({ key: 'skip', group: 'gym', text: T_('thkSkip', { x: list(h.skips.slice(0, 3).map(x => xn(x.id))) }), sub: T_('thkSkipSub') });
       if(h.swaps.length) out.push({ key: 'swap', group: 'gym', text: T_('thkSwap', { a: xn(h.swaps[0].from), b: xn(h.swaps[0].to) }), sub: T_('thkSkipSub') });
       if(h.reps.length) out.push({ key: 'reps', group: 'gym', text: T_('thkReps', { l: h.reps.slice(0, 3).map(x => `${xn(x.id)} ${x.range.replace('-', '–')}`).join(' · ') }), sub: T_('thkRepsSub') });
-      if(h.recov && h.recov !== 'normal') out.push({ key: 'recov', group: 'gym', text: T_(h.recov === 'faster' ? 'thkRecFast' : 'thkRecSlow'), sub: T_('thkRecSub') }); }
+      if(h.recov && h.recov !== 'normal') out.push({ key: 'recov', group: 'gym', text: T_(h.recov === 'faster' ? 'thkRecFast' : 'thkRecSlow'), sub: T_('thkRecSub') });
+      // the Effort slider: the one most telling line (harder lately > room to push > time of day > the usual rating)
+      const e = h.effort; if(e){ const EK = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
+        out.push({ key: 'effort', group: 'gym', text: e.harder ? T_('thkEffHarder') : e.room ? T_('thkEffRoom') : e.tod ? T_(e.tod === 'morning' ? 'thkEffAm' : 'thkEffPm') : T_('thkEffUsual', { e: T_(EK[e.usual - 1]) }), sub: T_('thkEffSub', { n: e.n }) }); } }
     // Coaches 3.0 C10: the experience level (Not Right → the weight suggestions and the coaches stop using it)
     let xp = null; try{ xp = St && St.experience ? St.experience() : null; }catch(e){}
     // Coaches 3.0 C11: the equipment they use, learned from what they log (Not Right → no equipment filter for suggestions)

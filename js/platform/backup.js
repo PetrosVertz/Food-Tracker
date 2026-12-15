@@ -20,6 +20,7 @@
 //   NEW muscleFlags (Athlete Profile part 2): yours win; the file adds the marks you lack that are still in force.
 //   NEW rechist (part 2): the recovery history goes to the large store after the import (AthleteRecHist.importAll, days you lack only).
 //   NEW chats (Coaches 2.0): the chat archive goes to the large store after the import (AthleteChats.importAll, additive by coach + day).
+//   NEW sessions[].effort (Finished Workout slider): the file fills a workout here that has no rating; yours win; a broken one is left out.
 //   NEW bad records are skipped, not fatal: non-objects, sessions without a start time, diary days that are not dates.
 
 const Backup = (() => {
@@ -130,7 +131,13 @@ const Backup = (() => {
     let activeRestored = false, activeSkipped = false;
     if(isObj(data.gym)){
       const g = data.gym;
-      addMissing('sessions', g.sessions, s => typeof s.start === 'string' && Array.isArray(s.exercises), s => s && s.start);
+      // Effort (1 Light .. 6 Brutal, optional): a broken rating in the file is left out (never guessed); the same workout already here WITHOUT a
+      // rating takes the file's (it only fills the gap; nothing else of that workout changes); a rating already here wins
+      const okEf = v => Number.isInteger(v) && v >= 1 && v <= 6;
+      const gs = (Array.isArray(g.sessions) ? g.sessions : []).map(s => { if(!isObj(s) || !('effort' in s) || okEf(s.effort)) return s; const c = { ...s }; delete c.effort; return c; });
+      const efById = new Map(gs.filter(s => isObj(s) && goodId(s.id) && okEf(s.effort)).map(s => [s.id, s.effort]));
+      if(efById.size && Array.isArray(next.sessions)) next.sessions = next.sessions.map(s => isObj(s) && !okEf(s.effort) && !('effort' in s) && efById.has(s.id) ? { ...s, effort: efById.get(s.id) } : s);
+      addMissing('sessions', gs, s => typeof s.start === 'string' && Array.isArray(s.exercises), s => s && s.start);
       next.sessions.sort((a, b) => String(a.start).localeCompare(String(b.start)));
       addMissing('tpls', g.tpl, t_ => Array.isArray(t_.exercises), x => x && JSON.stringify([x.name, x.exercises]));
       addMissing('exCustom', g.custom, x => typeof x.id === 'string' || typeof x.en === 'string', x => x && JSON.stringify([x.en, x.el]));

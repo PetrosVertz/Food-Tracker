@@ -635,6 +635,27 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.profile.thinksOff.exp = addDays(TODAY, -90); check(K.off().includes('exp'), 'item 10: a corrected line stays hidden past the 60 days of Not Right');
     K.unfix('exp'); check(!c.profile.expSelf && !K.fixes().exp, 'item 10: removing a correction also clears the field it set');
   }
+  // Effort slider (ses.effort 1 Light .. 6 Brutal): habits, About You, the profile, the coaches' fact sheet; not rated = nothing, never guessed
+  {
+    const mk = (efs, o) => { const A = boot(), { c } = A; c.RecoveryCore = { effortOf: s => s && Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? s.effort : null };
+      efs.forEach((v, i) => { const d = addDays(TODAY, -2 * (efs.length - i)), hh = o && o.tod ? (o.tod(i) ? '07' : '19') : '18';
+        c.sessions.push(session('ef' + i, d, { start: d + `T${hh}:00:00`, vol: o && o.vol ? o.vol(i) : 3000, ...(v ? { effort: v } : {}) })); });
+      return A; };
+    const none = mk([0, 0, 0, 0, 0, 0]); check(none.AthleteState.habits().effort === null && !none.CoachThinks.lines().some(x => x.key === 'effort') && !/Effort slider/.test(none.AthleteContext.build(none.Supervisor.spec('gym'), {}).text), 'Effort: no ratings → no Effort habit, line or fact (never guessed)');
+    const few = mk([6, 6, 6, 0, 0, 0]); check(few.AthleteState.habits().effort === null, 'Effort: under 5 rated workouts → nothing learned yet');
+    const easy = mk([2, 1, 2, 2, 3, 2]), he = easy.AthleteState.habits().effort;
+    check(he && he.n === 6 && he.usual === 2 && he.room && !he.harder && he.hardRun === 0, `Effort: mostly Light / Easy → "room to push" (${JSON.stringify(he)})`);
+    check((easy.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffRoom', 'Effort: About You says there is room to push harder');
+    check(/rates workouts "Easy" most often[^\n]*pushed a little harder/.test(easy.AthleteContext.build(easy.Supervisor.spec('gym'), {}).text), 'Effort: the Gym Coach fact sheet carries it');
+    check(easy.AthleteProfile.learned().some(x => x.key === 'usualEffort' && x.value === 'easy'), 'Effort: the learned half of the Athlete Profile keeps the usual rating');
+    const tired = mk([3, 3, 3, 3, 5, 5, 6, 6], { vol: i => i < 4 ? 3000 : 2900 }), ht = tired.AthleteState.habits().effort;
+    check(ht && ht.harder && ht.hardRun === 4 && (tired.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffHarder', `Effort: harder for the same or less work → "felt harder lately" (${JSON.stringify(ht)})`);
+    const grew = mk([3, 3, 3, 3, 5, 5, 6, 6], { vol: i => i < 4 ? 3000 : 4000 }); check(!grew.AthleteState.habits().effort.harder, 'Effort: harder because they lifted clearly more is not "tiredness"');
+    const tod = mk([2, 4, 2, 4, 2, 4, 2, 4], { tod: i => i % 2 === 0 }); check(tod.AthleteState.habits().effort.tod === 'morning', 'Effort: mornings rated easier than evenings → the time of day that feels easier');
+    easy.c.saveProfile = () => easy.Store.save('profile', easy.c.profile);
+    check(easy.CoachThinks.forget('effort') && (easy.AthleteContext._clear(), true) && !/Effort slider/.test(easy.AthleteContext.build(easy.Supervisor.spec('gym'), {}).text), 'Effort: Not Right hides it and the coaches stop using it');
+    const h1 = tired.AthleteState.habits(); tired.c.sessions[0].effort = 1; check(tired.AthleteState.habits() !== h1, 'Effort: changing a rating works the habits out again');
+  }
   // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
   {
     const EX = { bench: { id: 'bench', en: 'Bench press', m: 'chest' }, cable_fly: { id: 'cable_fly', en: 'Cable fly', m: 'chest' }, dips: { id: 'dips', en: 'Chest dips', m: 'chest' },

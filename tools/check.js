@@ -719,6 +719,7 @@ const E2E = [
   { f: 'tools/fillmacros-e2e.js', ok: 'Fill My Macros grey bars + next-day cleanup e2e', fail: 'Fill My Macros grey bars + next-day cleanup e2e', strict: false, t: 180000 },
   { f: 'tools/resume-e2e.js', ok: 'live workout reopen e2e', fail: 'live workout reopen e2e', strict: false, t: 240000 },
   { f: 'tools/hist-edit-e2e.js', ok: 'edit past workout e2e', fail: 'edit past workout e2e', strict: false, t: 240000 },
+  { f: 'tools/effort-e2e.js', ok: 'effort e2e (slider, coach line, RECOVERY+ hours, Edit Workout one save)', fail: 'effort e2e', strict: false, t: 240000 },
   { f: 'tools/streak-e2e.js', ok: 'streak + freeze + planner icons e2e', fail: 'streak + freeze + planner icons e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-del-e2e.js', ok: 'workout QR + template delete e2e', fail: 'workout QR + template delete e2e', strict: false, t: 240000 },
   { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },

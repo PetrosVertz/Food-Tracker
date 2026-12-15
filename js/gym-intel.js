@@ -35,6 +35,16 @@ const GymIntel = (() => {
   const kg = w => `${+(+w).toFixed(2)} kg`;
   const nm = id => { const x = exById(id); return (x && (x.en || x.id)) || id; };
   const lift = id => { const x = exById(id); return !!x && !isCardio(id); };
+  // Effort slider (ses.effort 1 Light .. 6 Brutal; the one reader is RecoveryCore.effortOf: not rated = null, never guessed)
+  const efOf = s => typeof RecoveryCore !== 'undefined' && RecoveryCore.effortOf ? RecoveryCore.effortOf(s) : null, EFN = ['Light', 'Easy', 'Medium', 'Hard', 'Very Hard', 'Brutal'];
+  // what Effort is worth in the weight suggestion: rated room (Light / Easy) or less = like 2+ reps in reserve, but only when the top set has no RIR of
+  // its own; rated hold (Very Hard / Brutal) or more = an intermediate / advanced lifter repeats the weight once before going up, unless it was
+  // already reached twice in a row or room was logged. Beginners are not slowed down.
+  const EFFORT_PROG = { room: 2, hold: 5 };
+  // effortCheck: the rating against what was lifted, vs the last comparable workout (same saved workout, else same name). Volume ±: pct;
+  // lifts: estimated 1RM per shared lift, ±3 %. hard_down: Very Hard+ with volume down 10 %+ or most shared lifts down; easy_up: Easy or Light
+  // with volume up 5 %+ or a weight record; harder_same: 2+ steps harder than last time's rating at about the same volume (±5 %).
+  const EFFORT_CHECK = { hard: 5, easy: 2, volDown: -10, volUp: 5, same: 5, liftPct: 3, steps: 2 };
   const bw = id => { const x = exById(id); return !!x && x.e === 'bodyweight'; };
   const assist = id => typeof gymIsAssist === 'function' && gymIsAssist(id);
   const step = id => { const e = exById(id).e; return e === 'dumbbell' ? 2 : e === 'kettlebell' ? 4 : 2.5; };
@@ -51,7 +61,7 @@ const GymIntel = (() => {
         .map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
       if(!sets.length) return;
       const top = sets.reduce((b, z) => z.w > b.w || (z.w === b.w && z.r > b.r) ? z : b, sets[0]);
-      out.push({ id: s.id, date: s.date, start: s.start, pos, sets, top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(z => z.r),
+      out.push({ id: s.id, date: s.date, start: s.start, pos, sets, ef: efOf(s), top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(z => z.r),
         e1: Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))) }); });
     return out.sort((a, b) => String(a.start).localeCompare(String(b.start)));
   }
@@ -115,15 +125,19 @@ const GymIntel = (() => {
     const W = B.top.w, atW = B.atTop, topHit = B.top.r >= hi;
     const allHit = atW.length >= 2 && atW.every(r => r >= hi);
     const prevSame = h.length >= 2 ? h[h.length - 2] : null, twice = !!prevSame && prevSame.top.w === W && prevSame.top.r >= hi;
-    const room = B.topSet && B.topSet.rir != null && B.topSet.rir >= 2;   // only when logged; a missing value is never read as 0
+    const roomRir = B.topSet && B.topSet.rir != null && B.topSet.rir >= 2;   // only when logged; a missing value is never read as 0
+    const roomEf = !roomRir && B.topSet && B.topSet.rir == null && B.ef != null && B.ef <= EFFORT_PROG.room, room = roomRir || roomEf;   // Effort: Light / Easy
     // Coaches 3.0 C10: the experience level sets how fast weights go up — a beginner goes up once the top set reaches the top of the range;
     // an advanced lifter needs every set there AND it twice in a row (or room logged); intermediate / unknown: as before
     let lvl = 'unknown'; try{ lvl = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel().level : typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? AthleteState.experience().level : 'unknown'; }catch(e){}   // item 10: a corrected level is used   // part 5: the history, else what they typed in the Athlete Profile
     const upOk = lvl === 'beginner' ? true : lvl === 'advanced' ? allHit && (twice || room) : allHit || twice || room;
+    if(topHit && upOk && lvl !== 'beginner' && B.ef != null && B.ef >= EFFORT_PROG.hold && !twice && !roomRir){
+      why.push(`the top of ${range} was reached but the workout was rated ${EFN[B.ef - 1]} on the Effort slider: the same weight once more before going up`);
+      return { ...base, act: 'consolidate', w: W, r: hi, why, effort: B.ef }; }
     if(topHit && upOk){
       if(lvl === 'beginner' && !(allHit || twice || room)) why.push('new to lifting: weights can go up as soon as the top set reaches the top of the range');
       if(lvl === 'advanced') why.push('advanced: going up only once every set holds the top of the range');
-      why.push(allHit ? `all ${atW.length} sets at ${kg(W)} reached ${hi}+ reps` : twice ? `top of ${range} reached two sessions in a row at ${kg(W)}` : `top of ${range} reached with ${B.topSet.rir} reps in reserve logged`);
+      why.push(allHit ? `all ${atW.length} sets at ${kg(W)} reached ${hi}+ reps` : twice ? `top of ${range} reached two sessions in a row at ${kg(W)}` : roomEf ? `top of ${range} reached and the workout was rated ${EFN[B.ef - 1]} on the Effort slider` : `top of ${range} reached with ${B.topSet.rir} reps in reserve logged`);
       if(bw(exId)) return { ...base, act: 'harder', w: W, r: range, why };
       const nw = assist(exId) ? Math.max(0, round(W - step(exId), exId)) : round(W + step(exId), exId);
       return { ...base, act: 'increase', w: nw, r: range, why };
@@ -493,12 +507,26 @@ const GymIntel = (() => {
   function livePack(){ const L = live(); if(!L) return 'No workout running.';
     return `Workout running now: "${L.name}"${L.mins != null ? `, ${L.mins} min in` : ''}. In order:\n` + L.xs.map(x => `${x.i + 1}. ${nm(x.exId)}${x.i === L.cur ? ' [current]' : ''}${x.ended ? ' [finished]' : ''}: ${x.cardio ? `${x.done} done` : `${x.done}/${x.planned} sets${x.sets && x.sets.length ? ' ' + x.sets.map(z => `${z.w}x${z.r}${z.rir != null ? '@' + z.rir + 'RIR' : ''}`).join(' ') : ''}${x.reps ? `, target ${x.reps}` : ''}${x.last ? `; last time ${line(x.last)}` : '; first time'}${x.flags.length ? `; notes: ${x.flags.map(f => f.startsWith('sharp') ? 'big rep drop between sets at the same weight' : f === 'ahead' ? 'ahead of last time' : 'well below last time on the first set').join(', ')}` : ''}${x.drop != null && !x.flags.some(f => f.startsWith('sharp')) ? `; rep loss between sets ${Math.round(x.drop * 100)}% (normal fatigue)` : ''}`}`).join('\n')
       + `\nWorked so far this session (hard sets): ${Object.entries(L.groups).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ') || 'nothing yet'}.`; }
+  // the rating against the results (see EFFORT_CHECK) → { code, e, pct?, prev? } or null (not rated, nothing comparable, or no disagreement)
+  function effortCheck(ses){ const e = efOf(ses); if(!e || !ses || !Array.isArray(ses.exercises)) return null; const C = EFFORT_CHECK;
+    const all = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.id !== ses.id && Array.isArray(s.exercises) && String(s.start) < String(ses.start));
+    const prev = all.filter(s => ses.tplId ? s.tplId === ses.tplId : (s.name || '') === (ses.name || '') && !!ses.name).pop(); if(!prev) return null;
+    const pct = +prev.vol > 0 && isFinite(+ses.vol) ? Math.round((+ses.vol - +prev.vol) / +prev.vol * 100) : null;
+    let up = 0, down = 0; ses.exercises.filter(x => x && lift(x.exId)).forEach(x => { const h = hist(x.exId), cur = h.find(z => z.id === ses.id), pv = h.filter(z => z.id === prev.id)[0]; if(!cur || !pv || !pv.e1) return;
+      const d = (cur.e1 / pv.e1 - 1) * 100; if(d >= C.liftPct) up++; else if(d <= -C.liftPct) down++; });
+    const wPR = (ses.prs || []).some(p => p.kind === 'w'), pe = efOf(prev);
+    if(e >= C.hard && ((pct != null && pct <= C.volDown) || (down >= 2 && down > up))) return { code: 'hard_down', e, pct, down, prev: prev.id };
+    if(e <= C.easy && ((pct != null && pct >= C.volUp) || wPR || (up >= 2 && up > down))) return { code: 'easy_up', e, pct, up, prev: prev.id };
+    if(pe && e - pe >= C.steps && pct != null && Math.abs(pct) <= C.same) return { code: 'harder_same', e, pe, pct, prev: prev.id };
+    return null; }
   function debriefPack(){ const s = (typeof sessions !== 'undefined' ? sessions : []).slice().sort((a, b) => String(b.start).localeCompare(String(a.start)))[0]; if(!s) return 'No finished workout yet.';
     const rows = (s.exercises || []).filter(x => lift(x.exId)).map(x => { const h = hist(x.exId).filter(z => z.start < s.start), cur = hist(x.exId).find(z => z.id === s.id); if(!cur) return null;
       const prev = h[h.length - 1], d = prev && prev.e1 ? Math.round((cur.e1 / prev.e1 - 1) * 100) : null;
       return `- ${nm(x.exId)}: ${line(cur)}${prev ? `; previous ${line(prev)}${d != null ? ` (estimated strength ${d >= 0 ? '+' : ''}${d}%)` : ''}` : '; first time'}`; }).filter(Boolean);
     const pr = (s.prs || []).map(p => `${nm(p.exId)} ${p.kind === 'v' ? 'volume' : p.kind === 'w' ? `weight ${p.w} kg x ${p.r}` : p.kind}`);
-    return `Last finished workout: ${s.date} "${s.name || s.type || ''}", ${s.mins || '?'} min.\n${rows.join('\n') || '- no lifting sets'}${pr.length ? `\nRecords: ${pr.join(', ')}.` : ''}`; }
+    const e = efOf(s), ck = e ? effortCheck(s) : null, ckTx = !ck ? '' : ck.code === 'hard_down' ? ` It felt hard but they lifted less than last time${ck.pct != null ? ` (volume ${ck.pct}%)` : ''}: possibly sleep, food or tiredness building up; ask, do not diagnose.`
+      : ck.code === 'easy_up' ? ' It felt easy and they beat last time: room to add weight next time.' : ` The same work felt ${ck.e - ck.pe} steps harder than last time (${EFN[ck.pe - 1]}): watch recovery.`;
+    return `Last finished workout: ${s.date} "${s.name || s.type || ''}", ${s.mins || '?'} min.\n${rows.join('\n') || '- no lifting sets'}${pr.length ? `\nRecords: ${pr.join(', ')}.` : ''}${e ? `\nEffort slider: they rated it ${EFN[e - 1]} (${e} of 6).${ckTx}` : '\nEffort slider: not rated.'}`; }
   function pastPack(){ const said = load().said.filter(x => Date.now() - x.at < 21 * DAY).slice(-4); if(!said.length) return '';
     return `Your earlier proposals and what the athlete did: ${said.map(x => `${x.txt}: ${x.out === 'yes' ? 'applied' : x.out === 'no' ? 'declined' : x.out === 'undo' ? 'applied then undone' : 'no answer'}`).join('; ')}. Do not push a declined one again unless asked.`; }
 
@@ -594,6 +622,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
-  return { odd, hist, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  return { odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();
