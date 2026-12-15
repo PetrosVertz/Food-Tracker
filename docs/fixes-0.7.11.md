@@ -15,10 +15,10 @@ Status: `[ ]` open · `[x]` done · `[~]` waiting on Petros.
 - [x] **19. Coach opened from the pill.** Closing the chat leaves the coach as a bubble instead of sending it back into the pill.
 
 ## Batch 2 — workout logic (needs screenshots for 6 and 11)
-- [~] **6.** Start Workout goes over the Week Planner (screenshot needed).
-- [~] **11.** Finish Set on the bracket in one-arm-at-a-time sets is out of line (screenshot needed).
-- [ ] **3. Skip Exercise.** With no ticked set and nothing typed, End Exercise reads Skip Exercise; saved as skipped (not done with 0 sets). Athlete Profile can learn "often skips X"; RECOVERY+ counts no load; Coach offers a swap after 3 skips in a row.
-- [ ] **10. Left / Right link.** A chain icon between each Left and Right box: linked = typing fills both, unlinked = each arm its own kg/reps. Remembered per set, per exercise.
+- [x] **6.** Start Workout goes over the Week Planner. Reproduced without the screenshot: when the Gym home drew while the pill was still sliding back in, the tiles reached 44 px under it (the pill was measured mid-slide). Now its resting place is measured (`ghFabClear()`), again on a screen-size change; and on a small phone (iPhone SE) the Week Planner keeps its full height so its title is no longer cut.
+- [~] **11.** Finish Set on the bracket in one-arm-at-a-time sets is out of line. Not reproduced: the tick boxes line up in both modes, ticked and unticked, at 375 / 390 / 430 px. Found and fixed on the way: the new chain sat on the green side badges once a pair was ticked. **Screenshot still needed from Petros.**
+- [x] **3. Skip Exercise.** With no ticked set and nothing typed, End Exercise reads Skip Exercise; saved as skipped (not done with 0 sets). Athlete Profile can learn "often skips X"; RECOVERY+ counts no load; Coach offers a swap after 3 skips in a row.
+- [x] **10. Left / Right link.** A chain icon between each Left and Right box: linked = typing fills both, unlinked = each arm its own kg/reps. Remembered per set, per exercise. Once the set is finished: a linked pair keeps only a plain grey chain, an unlinked pair shows nothing (owner, 15 Dec); every change animates.
 
 ## Batch 3 — RECOVERY+ mockup (approval gate)
 - [ ] **4.** Separate mockup page: a sideways scrolling row of muscle tiles (colour, hours to ready, recovery %); a tap opens a window with that muscle's details, the last workouts that hit it, the exercises that load it most and a coach tip. Petros approves the look before it goes into the app.
@@ -29,4 +29,4 @@ Status: `[ ]` open · `[x]` done · `[~]` waiting on Petros.
 - [ ] **17. New stats.** Best single set (strength estimate) and total volume trend, per muscle and per exercise.
 - [ ] **18. Holds and tendon work.** A few tendon exercises (held wrist curls, slow lowering, Spanish squat, calf holds); over months, if a muscle's load outgrows its tendon work, the Gym Coach suggests one hold.
 
-Test for Batch 1: `node tools/fixes-0711-e2e.js`.
+Test for Batches 1 + 2: `node tools/fixes-0711-e2e.js`.

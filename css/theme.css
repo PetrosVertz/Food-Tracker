@@ -1326,7 +1326,7 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .bento{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}   /* 10px: clear of the header's 8px page-coloured band, so the top tiles are not clipped */
 .fbento{grid-template-rows:minmax(0,196fr) minmax(0,140fr) minmax(0,140fr) minmax(0,118fr)}
 .fbento.fb4{grid-template-rows:minmax(0,196fr) minmax(0,150fr) minmax(0,150fr)} .fbento.fb4 #fhProf{grid-column:1/-1}   /* Recipes, Shopping, My Fridge hidden (config.js LIB_HIDDEN): Foods, Meals + Supplements, Athlete Profile wide */   /* Food Library home never scrolls either: the tiles shrink to fit (owner, 1 Dec; before, min-content rows unlocked the page) */
-.gbento{grid-template-rows:minmax(0,189fr) minmax(0,189fr) minmax(0,162fr)}   /* Gym Buddy home never scrolls: cards shrink to fit */
+.gbento{grid-template-rows:minmax(0,189fr) minmax(0,189fr) minmax(min-content,162fr)}   /* Gym Buddy home never scrolls: cards shrink to fit (0.7.11 #6: the Week Planner never below its own height, so on a small phone the tiles above give way instead of its title being cut) */
 .bt-foods,.bt-wide{grid-column:1/-1}
 .bentofree #fHub,.bentofree #gHub,.bentofree .bento{flex:0 0 auto}
 .bentofree .bento{grid-template-rows:none}
