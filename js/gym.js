@@ -609,9 +609,9 @@ function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || 
   Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
   WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
   w.hidden = false; w.classList.remove('open', 'opening'); void w.offsetWidth; w.classList.add('open', 'opening'); btn.classList.add('on');
-  w._op = setTimeout(() => w.classList.remove('opening'), 560); Phone.haptic(); }
+  clearTimeout(w._op); w._op = setTimeout(() => w.classList.remove('opening'), 520); Phone.haptic(); }
 function wheelClose(){ const w = $('exWheel'); if(WHEEL && WHEEL.btn) WHEEL.btn.classList.remove('on'); document.querySelectorAll('#sesBody .exwbtn.on').forEach(b => b.classList.remove('on'));
-  WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; }, caOff() ? 0 : 260); }
+  WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._op); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; w.querySelectorAll('.wsl.pick').forEach(e => e.classList.remove('pick')); }, caOff() ? 0 : 230); }
 // the finger at (px, py): which slice is under it (null in the centre or far outside)
 // far = true: past the outer edge still counts (a quick flick that went through a slice and out, owner 2026-12-08); the centre never does
 function wheelAt(px, py, far){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
@@ -623,6 +623,7 @@ function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWhe
   $('whName').textContent = !k ? t('whPick') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : ''; if(k) Phone.haptic(); }
 function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = active.exercises[xi];
   if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
+  const pk = k && $('exWheel') && $('exWheel').querySelector(`.wsl[data-wk="${k}"]`); if(pk) pk.classList.add('pick');   // the chosen slice stays lit as the wheel goes
   wheelClose(); if(!x || !k) return;
   Phone.haptic();
   if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); CV_POP = x.uni ? null : x; saveG('act'); renderSession(); };
@@ -1834,7 +1835,8 @@ function openExInfo(id, addCb, keep){
   const mus = Object.entries(x.mu).sort((a, b) => b[1] - a[1]), L_ = lang === 'el' ? 1 : 0;
   const cues = (CUES[x.p] || []).map(c => c[L_]).concat(SPECIFIC[id] ? [SPECIFIC[id][L_]] : []), errs = (MISTAKES[x.p] || []).map(c => c[L_]);
   const h = exHistory(id), bestW = h.length ? Math.max(...h.flatMap(s => s.sets.map(z => +z.w))) : null, bestV = h.length ? Math.max(...h.map(s => exVol(id, s.sets.map(z => ({ ...z, done: true })), s.cv))) : null;
-  $('eiBody').innerHTML = `<div class="row" style="align-items:center;justify-content:flex-start;gap:12px"><div><h2 style="margin:0">${esc(exName(x))}</h2><small class="rmeta">${EL(x.e)} · ${ML(x.m)}</small></div><button type="button" class="pill2 formb eiform" id="eiForm" aria-label="${t('formT')}">${ICO_EYE}${t('formPill')}</button></div>
+  $('eiTitle').textContent = exName(x);
+  $('eiBody').innerHTML = `<div class="row" style="align-items:center;justify-content:flex-start;gap:12px"><div><small class="rmeta">${EL(x.e)} · ${ML(x.m)}</small></div><button type="button" class="pill2 formb eiform" id="eiForm" aria-label="${t('formT')}">${ICO_EYE}${t('formPill')}</button></div>
     ${h.length ? `<p class="rmeta" style="margin:10px 0 0">${t('bestW')}: <b>${fmt(bestW)} kg</b> · ${t('bestV')}: <b>${Math.round(bestV).toLocaleString()} kg</b></p>` : ''}
     ${isCardio(id) ? '' : `<div class="eimap">${raExerciseSVG(x.mu, { sex: recSex(), colours: HEAD_COL, idPrefix: 'ei', maxWidth: 340 })}</div>`}
     ${isCardio(id) ? '' : `<button class="foldh" type="button" id="eiMoreB" aria-expanded="false"><b>${t('eiMore')}</b><i>${svgIcon('down', 18, 2)}</i></button>`}
@@ -1851,7 +1853,8 @@ function openExInfo(id, addCb, keep){
 // your own exercise: the muscles you chose (no percentages: there are none), its settings, no rank, and its QR code to share it
 function exInfoCustom(x, addCb, keep){
   const s = cxSpec(x), lit = Object.fromEntries(Object.keys(x.mu || {}).map(h => [h, 100])), uni = isUni(x.id);
-  $('eiBody').innerHTML = `<div class="cxinfo"><h2 style="margin:0">${esc(exName(x))}</h2><small class="rmeta">${esc(exTitle(EL(x.e)))} · ${esc(t(uni ? 'cxEachSide' : 'cxBothSides'))}</small>
+  $('eiTitle').textContent = exName(x);
+  $('eiBody').innerHTML = `<div class="cxinfo"><small class="rmeta">${esc(exTitle(EL(x.e)))} · ${esc(t(uni ? 'cxEachSide' : 'cxBothSides'))}</small>
     <div class="eimap">${raExerciseSVG(lit, { sex: recSex(), colours: HEAD_COL, idPrefix: 'eic', maxWidth: 340 })}</div>
     <div class="cxchips">${s.mus.map((m, i) => `<span class="cxchip" style="--pc:${exmCol(m)}"><i aria-hidden="true"></i>${esc(pkName(m))}${i ? '' : `<small>${esc(t('cxPrimary'))}</small>`}</span>`).join('')}${s.heads.map(h => `<span class="cxchip" style="--pc:${HEAD_COL[h]}"><i aria-hidden="true"></i>${esc(pkName(h))}</span>`).join('')}</div>
     <div class="cxpol"><span class="cxpi no" aria-hidden="true">${svgIcon('x', 15, 2.6)}</span><div><b>${esc(t('cxNoRank'))}</b><p>${esc(t('cxNoRankSub'))}</p></div></div>
