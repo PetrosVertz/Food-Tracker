@@ -41,6 +41,7 @@ const ICON = {
   bag: '<path d="M5 8h14l-1 12.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',   // Refinements #4: Food Library hub
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 21h8M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
   pot: '<path d="M4 11h16v4.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2 11h2M20 11h2M8.5 11a3.5 1.5 0 0 1 7 0"/><path d="M10 3.5c-.8.8-.8 1.7 0 2.5s.8 1.7 0 2.5M14 3.5c-.8.8-.8 1.7 0 2.5s.8 1.7 0 2.5"/>',
+  skip: '<path d="M5 5.5l9 6.5-9 6.5z"/><path d="M18.5 5v14"/>',   // owner 2026-12-15: the rest timer's Skip
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M6 9l6 6 6-6"/>',
   // 0.7.4.0.5: shared line icons for every branch (they replace the old text glyphs)
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
@@ -159,6 +160,7 @@ function applyTheme(){
   const { p, look, fixed, icons } = themeNow(), L = look === 'light', mono = p[0] === 'mono', r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
   r.setAttribute('data-theme', look); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');
   set('--t-accent', L ? p[4] : p[2]); set('--t-on', L ? p[5] : p[3]); set('--t-knob-on', bestOn(L ? p[4] : p[2])); set('--t-accent-ink', L ? p[6] : p[2]);
+  set('--t-accent-hi', p[2]);                                                   // owner 2026-12-15: the bright shade, for the coaches' glowing visor eyes (dark glass in both looks)
   set('--t-toast-act', L ? (mono ? '#ffffff' : p[2]) : p[6]);              // toast is near-black in Light (bright accent), near-white in Dark (dark ink)
   set('--t-mp-text', mono ? (L ? '#ffffff' : '#0a0a0b') : p[2]);                 // the main pill keeps the bright accent (on black in Light)
   set('--t-mp-stroke', !L && !mono ? '1.2px #0b0d0f' : '0');

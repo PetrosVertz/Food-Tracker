@@ -247,7 +247,8 @@ function warmPicker(){ if(PK_WARM || typeof pkPrewarm !== 'function') return; co
 function openSession(){ if(!PK_WARM) (window.requestIdleCallback || (f => setTimeout(f, 600)))(warmPicker, { timeout: 2500 }); if(!active) return; renderSession(); open('ovSession'); fitPages(); revealLists(); keepAwake(true); }   // fitPages after open: the window only has a height once it is showing
 
 // the sweatband robot in a title bar (live workout header, Start Workout window)
-function gymHeadRobot(id){ const cb = $(id); if(id === 'sesCoach' && cb.querySelector('svg.robot')) return; cb.innerHTML = AI.robot('gym', id === 'sesCoach' ? 54 : 30); cb.setAttribute('aria-label', t('coachBubA', { n: t('coachMy') })); }
+function gymHeadRobot(id){ const cb = $(id); if(id === 'sesCoach' && cb.querySelector('svg.robot')) return; cb.innerHTML = AI.robot('gym', id === 'sesCoach' ? 54 : 30); if(id === 'sesCoach') cb.dataset.mood = 'work';   // owner 2026-12-15: in a live workout he pants and sweats
+  cb.setAttribute('aria-label', t('coachBubA', { n: t('coachMy') })); }
 function renderSession(){
   if(!active) return;
   { const nm = active.name && active.name !== t('emptyWorkout') ? active.name : ''; $('sesName').textContent = nm; $('sesDkTitle').textContent = nm; $('sesDkTitle').title = nm; } tickClock();   // #13: the same name, faint, over the dots   // 0.7.3: blank until the workout has a name
@@ -365,7 +366,8 @@ const clk = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor
 // the Gym Coach robot cheers when a set is finished (bigger when it is a record or the last set of the exercise); transform only
 function coachCheer(kind){ const b = $('sesCoach'); if(!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   b.classList.remove('cheer1', 'cheer2', 'cheer3'); void b.offsetWidth; b.classList.add(kind === 'pr' ? 'cheer3' : kind === 'last' ? 'cheer2' : 'cheer1');
-  clearTimeout(b._ct); b._ct = setTimeout(() => b.classList.remove('cheer1', 'cheer2', 'cheer3'), 1300); }
+  clearTimeout(b._ct); b._ct = setTimeout(() => { b.classList.remove('cheer1', 'cheer2', 'cheer3'); b.dataset.mood = 'work'; }, 1300);
+  if(kind === 'pr') b.dataset.mood = 'star'; }   // owner 2026-12-15: a record gets star eyes, then back to the workout face
 function tickClock(){ if(!active || !$('ovSession').classList.contains('open')) return;
   setDigits($('sesClock'), clk(sesMs())); }
 
@@ -435,7 +437,7 @@ function restArrive(){ if(!REST || !REST.fresh) return; delete REST.fresh; const
   // phone smoothness (owner, 2026-11-30): the box keeps its real size the whole time (so the burning outline is drawn once, not every frame); it is
   // revealed from the right with a clip and dropped with a transform, both cheap for the phone to animate
   const fullW = k.offsetWidth, E = 'cubic-bezier(.32,0,.12,1)', cut = Math.max(0, fullW - 48);
-  w.animate([{ maxHeight: '0px' }, { maxHeight: '60px' }], { duration: 360, easing: E });
+  w.animate([{ maxHeight: '0px' }, { maxHeight: '64px' }], { duration: 360, easing: E });
   k.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: E, fill: 'backwards' });
   k.animate([{ clipPath: `inset(0 0 0 ${cut}px round 20px)`, offset: 0 }, { clipPath: `inset(0 0 0 ${cut}px round 20px)`, offset: .3 }, { clipPath: 'inset(0 0 0 0 round 20px)', offset: 1 }], { duration: 960, easing: E, fill: 'backwards' }); }
 // after the rest ends or is skipped (the ONLY snap, owner H16 / H19): if the next set is not fully shown, glide the list so its bottom is the bottom of the
@@ -1537,13 +1539,15 @@ function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr
   const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00
+// owner 2026-12-15 (premium pass): a very fine, faint fuse over a fainter track, a faded blue fill that follows the burning tip, a bigger hourglass,
+// the digital clock a size up, separate raised −15 s / +15 s buttons and a red Skip with an icon. The finish (fold away, next set) is unchanged.
 function restBracket(){
   const el = (Date.now() - (REST.end - REST.total * 1000)) / 1000, first = !REST.drawn; REST.drawn = true;
   // the two fuse lines are built from the box's real width the first frame it is on screen (restFit), so they always run the whole outline
   return `<div class="rbwrap" id="rbWrap"><div class="rbk"><div class="rbglow" id="rbGlow"></div>
-    <svg class="rbfuse" id="rbFuse" data-intro="${first ? 1 : ''}" width="100%" height="100%" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-    ${hourglass('hg', 22, Math.max(0, el))}${(v => `<span class="rbt segbox sm" id="restTxt2" role="img" data-v="${v}" aria-label="${v}">${segSvg(v)}</span>`)(clk(Math.max(0, REST.end - Date.now()) + 999))}<span class="rbsp"></span>
-    <div class="rbb"><button data-rs="-15" aria-label="${t('sub15')}">−</button><button data-rs="15" aria-label="${t('add15')}">+</button><button class="skip" data-rs="skip">${t('skip')}</button></div></div></div>`;
+    <svg class="rbfuse" id="rbFuse" data-intro="${first ? 1 : ''}" width="100%" height="100%" aria-hidden="true"><path class="rbtr"/><path class="rbtr"/><path class="rbln"/><path class="rbln"/></svg>
+    ${hourglass('hg', 26, Math.max(0, el))}${(v => `<span class="rbt segbox sm" id="restTxt2" role="img" data-v="${v}" aria-label="${v}">${segSvg(v)}</span>`)(clk(Math.max(0, REST.end - Date.now()) + 999))}<span class="rbsp"></span>
+    <div class="rbb"><button data-rs="-15" aria-label="${t('sub15')}">${svgIcon('minus', 12, 2.8)}15<em>s</em></button><button data-rs="15" aria-label="${t('add15')}">${svgIcon('plus', 12, 2.8)}15<em>s</em></button><button class="skip" data-rs="skip">${t('skip')}${svgIcon('skip', 14, 2.2)}</button></div></div></div>`;
 }
 // where the burning tip is along the top half of the bracket (viewBox 324 × 52, corner radius 12) — the soft blue fill follows it
 // 0.6.8.2: fit the fuse to the bracket's real size (any width, any rest length): top and bottom halves of a rounded box,
@@ -1553,9 +1557,10 @@ function restFit(svg){
   if(+svg.dataset.w === W && +svg.dataset.h === H) return +svg.dataset.len;
   const r = 18.5, a = 1.5, m = H / 2, R = W - a, B = H - a;   // the fuse runs on the box's 20px curve (centre line 18.5px)
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const [top, bot] = svg.querySelectorAll('path');
+  const [top, bot] = svg.querySelectorAll('path.rbln'), [t0, b0] = svg.querySelectorAll('path.rbtr');
   top.setAttribute('d', `M${a} ${m}V${a + r}Q${a} ${a} ${a + r} ${a}H${R - r}Q${R} ${a} ${R} ${a + r}V${m}`);
   bot.setAttribute('d', `M${a} ${m}V${B - r}Q${a} ${B} ${a + r} ${B}H${R - r}Q${R} ${B} ${R} ${B - r}V${m}`);
+  t0.setAttribute('d', top.getAttribute('d')); b0.setAttribute('d', bot.getAttribute('d'));   // the faint track the fuse burns along
   const L = top.getTotalLength();
   [top, bot].forEach(p => p.setAttribute('stroke-dasharray', `${L} ${L}`));
   svg.dataset.w = W; svg.dataset.h = H; svg.dataset.len = L;

@@ -140,7 +140,7 @@ let shopDockOn = false;
 function shopDockInit(){
   if(shopDockOn){ shopDockText(); return; } shopDockOn = true;
   $('gAdd').innerHTML = svgIcon('plus', 20, 2.4);
-  $('cp-shop').querySelector('.cpface').innerHTML = AI.robot('fridge', 26);   // the existing Fridge AI clerk robot
+  $('cp-shop').querySelector('.cpface').innerHTML = AI.robot('fridge', 30);   // the existing Fridge AI clerk robot
   $('cp-shop').addEventListener('click', () => { Phone.haptic(); Coach.open('shop', null, $('cp-shop').querySelector('.cpface').getBoundingClientRect()); });
   const del = c => { const g = grocById(c); if(!g) return; const i = groc.indexOf(g); groc.splice(i, 1); saveGroc(); renderAll();   // only the shopping entry: a bought item stays in the fridge
     toast(t('deleted', { n: g.name }), t('undo'), () => { groc.splice(i, 0, g); saveGroc(); renderAll(); }); };
