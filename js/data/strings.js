@@ -1906,3 +1906,11 @@ Object.assign(S, { recI_hard_effort: ['Your last workout felt very hard. If you 
 Object.assign(S, { skipExPill: ['Skip Exercise', 'Παράλειψη άσκησης'], gciNSkip: ['You skipped {n} the last {k} times. Want to swap it for {to} today?', 'Παρέλειψες το {n} τις τελευταίες {k} φορές. Θες να το αλλάξεις σήμερα με {to};'] });
 // 0.7.11 #10: the chain between a Left and a Right row
 Object.assign(S, { lrLinkedL: ['Left and right linked: typing fills both. Tap to unlink.', 'Αριστερό και δεξί μαζί: ό,τι γράφεις μπαίνει και στα δύο. Πάτησε για αποσύνδεση.'], lrUnlinkedL: ['Left and right separate: each hand has its own kg and reps. Tap to link.', 'Αριστερό και δεξί χωριστά: κάθε χέρι έχει δικά του κιλά και επαναλήψεις. Πάτησε για σύνδεση.'] });
+// 0.7.11 #12 #16 #17: Strength by Muscle counts how well you know an exercise and how tired you were; best set + total volume in its window
+Object.assign(S, {
+  sbmHow: ['Your % change on the exercises where this is the main muscle, compared with yourself, from the start of the period you picked (1M, 3M, 6M, 1Y or All). It resets to 0 at the start of each period. An exercise you are new to counts a little at first and fully from about the 6th time (early jumps are mostly learning the move). A set done late in a workout, when you were tired, counts a little more. Green is up, red is down, gray is no change yet.',
+    'Η % αλλαγή σου στις ασκήσεις όπου αυτός είναι ο κύριος μυς, σε σύγκριση με τον εαυτό σου, από την αρχή της περιόδου που διάλεξες (1Μ, 3Μ, 6Μ, 1Ε ή Όλα). Μηδενίζεται στην αρχή κάθε περιόδου. Μια άσκηση που είναι καινούργια για σένα μετράει λίγο στην αρχή και πλήρως από την 6η περίπου φορά (τα πρώτα άλματα είναι κυρίως εκμάθηση της κίνησης). Ένα σετ στο τέλος της προπόνησης, όταν ήσουν κουρασμένος, μετράει λίγο περισσότερο. Πράσινο σημαίνει πάνω, κόκκινο κάτω, γκρι καμία αλλαγή ακόμα.'],
+  sbmBest: ['Best Set', 'Καλύτερο Σετ'], sbmVol: ['Total Volume', 'Συνολικός Όγκος'],
+  sbmVolVs: ['{p} vs last period', '{p} από πριν'], sbmVolNew: ['Nothing to compare yet', 'Τίποτα για σύγκριση ακόμα'],
+  sbmExLine: ['Best {s} · {v}', 'Καλύτερο {s} · {v}'], sbmSetWR: ['{w} kg × {r}', '{w} kg × {r}'], sbmVolKg: ['{v} kg', '{v} kg'],
+});

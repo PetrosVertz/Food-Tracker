@@ -98,6 +98,20 @@ function sbmRow(st){
     <svg class="sbmspark" viewBox="0 0 ${SBM_SPARK_W} ${SBM_SPARK_H}" preserveAspectRatio="none" aria-hidden="true">${sbmFill('sbmg-' + st.key)}<path d="${pa.area}" fill="url(#sbmg-${st.key})"/><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b></button>`;
 }
+// 0.7.11 #17 (owner): the muscle's best single set and total volume over the period, and the same per exercise. Real lifted numbers only
+// (a set as typed, per implement; volume the app's own kg × reps × sides, exVolBasis), never an estimated per-muscle kg.
+function sbmExtra(st){ const from = st.from ? new Date(st.from) : null, m = sbmPeriod(), prevFrom = from && new Date(from.getFullYear(), from.getMonth() - m, 1);
+  const prevTo = from && new Date(Math.min(+from, +prevFrom + (Date.now() - from)));   // the same number of days into the period before (half a month vs half a month)
+  const inP = t => !from || new Date(t) >= from, inPrev = t => from && new Date(t) >= prevFrom && new Date(t) < prevTo;
+  let best = null, vol = 0, pvol = 0; const per = {};
+  st.ex.forEach(({ id }) => { const p = per[id] = { best: null, vol: 0 };
+    sessions.forEach(ses => (ses.exercises || []).forEach(x => { if(x.exId !== id) return; const t = ses.start || ses.date; if(!t || !(inP(t) || inPrev(t))) return;
+      const v = typeof exVolBasis === 'function' ? exVolBasis(id, x.sets || [], x.cv) : 0; if(inPrev(t)){ pvol += v; return; } p.vol += v; vol += v; }));
+    exHistory(id).forEach(h => { if(!inP(h.start)) return; h.sets.filter(isMainSet).forEach(s => { const e = e1rm(+s.w, +s.r, id); if(!(e > 0)) return;
+      if(!p.best || e > p.best.e) p.best = { e, w: s.w, r: s.r }; if(!best || e > best.e) best = { e, w: s.w, r: s.r, id, t: h.start }; }); }); });
+  return { best, vol, pvol: from ? pvol : null, per }; }
+const sbmSet = b => t('sbmSetWR', { w: fmt(+b.w), r: b.r });
+const sbmKg = v => t('sbmVolKg', { v: Math.round(v).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') });
 // the bigger chart for one muscle (the sheet ovSbm): the same line edge to edge inside its frame (% labels sit on the grid lines), the dates, and the exercises that feed it
 function openSbm(key){
   const m = sbmMuscles().find(x => x.key === key), st = m && sbmStat(m); if(!st || st.pct === undefined) return; SBM.key = key;
@@ -109,7 +123,11 @@ function openSbm(key){
   $('sbmT').textContent = st.name;
   $('sbmBody').innerHTML = `<div class="sbmbig ${st.dir}"><div class="sbmhead"><span><b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b><small>${st.from ? t('sbmFrom', { d: esc(new Date(st.from).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: sbmPeriod() === 12 ? 'numeric' : undefined })) }) : t('sbmSince')}</small></span></div>
     <svg class="wtchart sbmchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(st.name)}">${sbmFill('sbmg-big')}${ticks}<g transform="translate(0 ${T})"><path d="${pa.area}" fill="url(#sbmg-big)"/><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>${xl}</svg></div>
-    <h3 class="sect">${t('sbmFeeds')}</h3><div class="sbmex">${st.ex.map(x => `<div class="sbmexr"><span>${esc(exName(x.id))}</span><small>${Math.round(x.share)}%</small></div>`).join('')}</div>
+    ${(() => { const xs = sbmExtra(st), loc2 = lang === 'el' ? 'el-GR' : 'en-GB', vp = xs.pvol ? (xs.vol / xs.pvol - 1) * 100 : null;
+      return `<div class="sbmstats"><div class="sbmstat"><small>${t('sbmBest')}</small>${xs.best ? `<b>${esc(sbmSet(xs.best))}</b><span>${esc(exName(xs.best.id))} · ${esc(new Date(xs.best.t).toLocaleDateString(loc2, { day: 'numeric', month: 'short' }))}</span>` : '<b>–</b>'}</div>
+        <div class="sbmstat"><small>${t('sbmVol')}</small><b>${esc(sbmKg(xs.vol))}</b><span class="${vp == null ? '' : vp >= 1 ? 'up' : vp <= -1 ? 'down' : ''}">${vp == null ? (st.from ? t('sbmVolNew') : '') : esc(t('sbmVolVs', { p: sbmPct(vp) }))}</span></div></div>
+      <h3 class="sect">${t('sbmFeeds')}</h3><div class="sbmex">${st.ex.map(x => { const q = xs.per[x.id] || {};
+        return `<div class="sbmexr"><span>${esc(exName(x.id))}${q.best ? `<em>${esc(t('sbmExLine', { s: sbmSet(q.best), v: sbmKg(q.vol) }))}</em>` : ''}</span><small>${Math.round(x.share)}%</small></div>`; }).join('')}</div>`; })()}
     <p class="hint">${t('sbmHow')}</p>`;
   open('ovSbm');
 }

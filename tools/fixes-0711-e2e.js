@@ -176,6 +176,15 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   const t16 = await p.evaluate(() => ({ pct: sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct, f: spotFactor(20), f0: spotFactor(0) }));
   ok(t16.f0 === 1 && Math.abs(t16.f - 1.06) < 1e-9 && t16.pct > 0, '#16 58 kg after 20 sets vs 60 kg fresh reads as holding strength, not a drop (' + t16.pct.toFixed(1) + '%)');
 
+  // ---- Batch 4 #17: best single set + total volume in the Strength by Muscle window, also per exercise
+  await p.close();
+  const v17 = [one('V1', 6, [{ exId: 'bench', reps: '8', sets: [S(80, 8), S(85, 5), S(20, 10, { type: 'W' })] }]), one('V2', 2, [{ exId: 'bench', reps: '8', sets: [S(82.5, 8), S(100, 1, { done: false })] }, { exId: 'cable_fly', reps: '12', sets: [S(15, 12)] }])];
+  p = await boot({ sessions: v17 }); await p.evaluate(() => { settings.sbmPeriod = 0; renderProgress(); openSbm('chest'); }); await p.waitForTimeout(400);
+  const x17 = await p.evaluate(() => { const st = sbmStat(sbmMuscles().find(m => m.key === 'chest')), xs = sbmExtra(st); return { best: xs.best && xs.best.w + 'x' + xs.best.r, vol: xs.vol, bench: xs.per.bench.vol, txt: document.getElementById('sbmBody').innerText }; });
+  ok(x17.best === '82.5x8', '#17 best set = the strongest completed set (82.5 × 8 beats 85 × 5; the unticked 100 × 1 and the warm-up are out): ' + x17.best);
+  ok(x17.bench === 80 * 8 + 85 * 5 + 82.5 * 8 && x17.vol === x17.bench + 15 * 12, '#17 total volume = kg × reps of the completed working sets (' + x17.vol + ' kg), each exercise its own');
+  ok(/Best Set/.test(x17.txt) && /Total Volume/.test(x17.txt) && /Best 82\.5 kg × 8/.test(x17.txt), '#17 both boxes and the per-exercise line show in the window');
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

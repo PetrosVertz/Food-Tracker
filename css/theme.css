@@ -2264,3 +2264,11 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .ccard.docard .cchead b{color:var(--kw-warn);font-size:var(--fs-body)} .ccard.docard.soon .cchead b{color:var(--t-text)}
 .docb{display:flex;gap:12px;align-items:flex-start} .docb>svg{flex:none;color:var(--kw-warn);margin-top:2px} .docard.soon .docb>svg{color:var(--kw-rec)}
 .docb p{margin:0 0 6px;font-size:var(--fs-body);line-height:1.45} .docb .docwhy{color:var(--t-muted);font-size:var(--fs-label)} .docb .docnote{color:var(--t-muted);font-size:12px;margin:0}
+/* 0.7.11 #17: Strength by Muscle window, best set + total volume, and each exercise's own best set and volume */
+.sbmstats{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s3)}
+.sbmstat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--s3);border-radius:var(--r-row);background:var(--t-card2);border:1px solid var(--t-edge)}
+.sbmstat small{font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)}
+.sbmstat b{font-size:var(--fs-title);font-weight:800;font-style:italic;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbmstat span{font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbmstat span.up{color:var(--t-done)} .sbmstat span.down{color:var(--t-danger)}
+.sbmexr>span{display:flex;flex-direction:column;min-width:0} .sbmexr em{font-style:normal;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);margin-top:2px}
