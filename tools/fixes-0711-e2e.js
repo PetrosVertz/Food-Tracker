@@ -16,6 +16,7 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   const browser = await pw.chromium.launch(), errs = [];
   const boot = async (o = {}) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); page.on('pageerror', e => errs.push(e.message));
+    if(o.tendon) await page.addInitScript(() => { window.__tendonOn = true; });   // #18 is built but hidden (config.js TENDON_ON); its tests switch it on
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
     await page.evaluate(o => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), ...(o.ui || {}) }));
       localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' }));
@@ -146,6 +147,62 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   await p.evaluate(() => new Promise(r => { const b = document.body; b.classList.add('pillsunk'); setTimeout(() => { b.classList.remove('pillsunk'); setTimeout(() => { renderGymHub(); setTimeout(r, 900); }, 60); }, 700); }));
   const ov = await p.evaluate(() => document.getElementById('gBento').getBoundingClientRect().bottom - document.getElementById('fab').getBoundingClientRect().top);
   ok(ov < 0, '#6 drawn while the pill slides back in: the tiles still end above Start Workout (' + Math.round(ov) + ' px)');
+
+  // ---- Batch 4 #12: an exercise you know counts fully; a new one's early jump counts only part of the way
+  await p.close();
+  const one = (id, d, ex) => ({ id, date: day(d), start: day(d) + 'T10:00:00Z', end: day(d) + 'T11:00:00Z', name: 'W', prs: [], exercises: ex });
+  const legs = [8, 6].map((d, i) => one('L' + i, d, [{ exId: 'leg_ext', reps: '10', sets: [S([40, 60][i], 10)] }]));
+  p = await boot({ sessions: legs, ui: {} }); await p.evaluate(() => { settings.sbmPeriod = 0; });
+  const q = await p.evaluate(() => sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct);
+  ok(Math.abs(q - ((Math.exp(.36 * Math.log(60 / 40)) - 1) * 100)) < .01 && q < 20, '#12 a new exercise: 40 → 60 kg the second time moves quads only about a third of the way (+' + q.toFixed(1) + '%, not +50%)');
+  ok(await p.evaluate(() => sbmFam(1) < sbmFam(3) && sbmFam(3) < sbmFam(5) && sbmFam(5) === 1 && sbmFam(9) === 1), '#12 its share grows each time and is full from the 6th workout');
+
+  // ---- Batch 4 #13: set memory from a workout where the exercise sat at a similar spot (fresh or tired)
+  await p.close();
+  const filler = n => ({ exId: 'cable_fly', reps: '12', sets: Array.from({ length: n }, () => S(20, 12)) });
+  const fresh = one('F1', 9, [{ exId: 'ohp', reps: '8', sets: [S(50, 8), S(50, 8)] }]), tired = one('T1', 4, [filler(15), { exId: 'ohp', reps: '8', sets: [S(42, 8), S(40, 8)] }]);
+  const plan = (n, done) => ({ exId: 'cable_fly', reps: '12', sets: Array.from({ length: n }, () => S(20, 12, { done })) });
+  p = await boot({ sessions: [fresh, tired], active: act([{ exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
+  let mm = await p.evaluate(() => setMemory(active.exercises[0], active.id));
+  ok(mm.M1 && mm.M1.w === '50', '#13 first in the workout (fresh): memory comes from the fresh workout (' + (mm.M1 && mm.M1.w) + ' kg)');
+  await p.close(); p = await boot({ sessions: [fresh, tired], active: act([plan(14, false), { exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
+  mm = await p.evaluate(() => setMemory(active.exercises[1], active.id));
+  ok(mm.M1 && mm.M1.w === '42' && mm.M2.w === '40', '#13 after 14 sets (tired): memory comes from the tired workout (' + (mm.M1 && mm.M1.w) + ' / ' + (mm.M2 && mm.M2.w) + ' kg)');
+  ok(await p.evaluate(() => exSpot(sessions.find(s => s.id === 'T1'), 1) === 15 && exSpot(sessions.find(s => s.id === 'F1'), 0) === 0), '#13 the spot is read from the saved order of the workout (15 sets before, 0 sets before)');
+
+  // ---- Batch 4 #16: the same lift done tired counts a little more in Strength by Muscle
+  await p.close();
+  const sh = [one('S1', 9, [{ exId: 'leg_ext', reps: '10', sets: [S(60, 10)] }]), one('S2', 3, [filler(20), { exId: 'leg_ext', reps: '10', sets: [S(58, 10)] }])];
+  p = await boot({ sessions: sh }); await p.evaluate(() => { settings.sbmPeriod = 0; });
+  const t16 = await p.evaluate(() => ({ pct: sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct, f: spotFactor(20), f0: spotFactor(0) }));
+  ok(t16.f0 === 1 && Math.abs(t16.f - 1.06) < 1e-9 && t16.pct > 0, '#16 58 kg after 20 sets vs 60 kg fresh reads as holding strength, not a drop (' + t16.pct.toFixed(1) + '%)');
+
+  // ---- Batch 4 #17: best single set + total volume in the Strength by Muscle window, also per exercise
+  await p.close();
+  const v17 = [one('V1', 6, [{ exId: 'bench', reps: '8', sets: [S(80, 8), S(85, 5), S(20, 10, { type: 'W' })] }]), one('V2', 2, [{ exId: 'bench', reps: '8', sets: [S(82.5, 8), S(100, 1, { done: false })] }, { exId: 'cable_fly', reps: '12', sets: [S(15, 12)] }])];
+  p = await boot({ sessions: v17 }); await p.evaluate(() => { settings.sbmPeriod = 0; renderProgress(); openSbm('chest'); }); await p.waitForTimeout(400);
+  const x17 = await p.evaluate(() => { const st = sbmStat(sbmMuscles().find(m => m.key === 'chest')), xs = sbmExtra(st); return { best: xs.best && xs.best.w + 'x' + xs.best.r, vol: xs.vol, bench: xs.per.bench.vol, txt: document.getElementById('sbmBody').innerText }; });
+  ok(x17.best === '82.5x8', '#17 best set = the strongest completed set (82.5 × 8 beats 85 × 5; the unticked 100 × 1 and the warm-up are out): ' + x17.best);
+  ok(x17.bench === 80 * 8 + 85 * 5 + 82.5 * 8 && x17.vol === x17.bench + 15 * 12, '#17 total volume = kg × reps of the completed working sets (' + x17.vol + ' kg), each exercise its own');
+  ok(/Best Set/.test(x17.txt) && /Total Volume/.test(x17.txt) && /Best 82\.5 kg × 8/.test(x17.txt), '#17 both boxes and the per-exercise line show in the window');
+
+  // ---- Batch 4 #18: tendon work: new held / slow-lowering moves with a tag on the card, and the Gym Coach offers one when a muscle's
+  // training has grown for months with none
+  await p.close();
+  const quadDay = (id, d, n) => one(id, d, [{ exId: 'leg_ext', reps: '10', sets: Array.from({ length: n }, () => S(50, 10)) }]);
+  const grow = [...Array.from({ length: 6 }, (_, i) => quadDay('o' + i, 100 + i * 10, 3)), ...Array.from({ length: 10 }, (_, i) => quadDay('n' + i, 4 + i * 7, 5))];
+  p = await boot({ sessions: grow, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }, { exId: 'calf_hold', reps: '30', rest: 60, sets: [S(0, 30)] }]) });
+  const hid = await p.evaluate(() => ({ on: TENDON_ON, inList: EX().some(x => TENDON_NEW.has(x.id)), old: EX().some(x => x.id === 'spanish_squat'), name: exById('calf_hold').en, need: GymIntel.tendonNeed(active), tag: /Tendon Work/.test(document.getElementById('sesBody').innerText) }));
+  ok(!hid.on && !hid.inList && hid.old && hid.name === 'Calf raise hold' && hid.need === null && !hid.tag, '#18 hidden for now (owner): the new tendon moves are in no list, no tag, no coach offer; a saved one still reads by its name');
+  await p.close(); p = await boot({ tendon: true, sessions: grow, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
+  const tn = await p.evaluate(() => { const r = GymIntel.tendonNeed(active); gcNudgeCheck(); return { r, nd: GC_NUDGE && { kind: GC_NUDGE.kind, op: GC_NUDGE.op, text: t(GC_NUDGE.text[0], GC_NUDGE.text[1]) } }; });
+  ok(tn.r && tn.r.g === 'quads' && tn.r.to === 'leg_ext_hold', '#18 quad training grew (' + (tn.r && tn.r.l0) + ' → ' + (tn.r && tn.r.l1) + ' sets) with no tendon work: the coach picks the Leg Extension Hold');
+  ok(tn.nd && tn.nd.kind === 'tendon' && tn.nd.op.type === 'add' && /tendon/i.test(tn.nd.text), '#18 the coach offers it: ' + (tn.nd && tn.nd.text));
+  await p.evaluate(() => GymIntel.applyOp(GC_NUDGE.op, active) && renderSession()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const c = [...document.querySelectorAll('#sesBody .exc')].pop(); return active.exercises[1].exId === 'leg_ext_hold' && /Tendon Work/.test(c.innerText) && isHold('leg_ext_hold'); }), '#18 Apply adds it as a timed hold, its card tagged Tendon Work');
+  const some = [...grow, one('t1', 3, [{ exId: 'spanish_squat', reps: '30', sets: [S(0, 40), S(0, 40), S(0, 40)] }])];
+  await p.close(); p = await boot({ tendon: true, sessions: some, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
+  ok(await p.evaluate(() => GymIntel.tendonNeed(active) === null), '#18 with some tendon work done lately: no suggestion');
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();

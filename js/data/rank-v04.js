@@ -69,7 +69,7 @@ const RANK04 = {
     // carries and plate-held grip work (15 Dec 2026, owner: "they can be measured fairly"): carries and the pinch are timed (weight × seconds, `timed` table);
     // the wrist roller is the plate on the rope × roll-ups. Entered weight: per hand (farmer), the one bell (suitcase, kettlebell carry), the plates pinched / on the rope.
     farmer: ['deadlift', .4, 'timed', 'per_hand'], suitcase_carry: ['deadlift', .32, 'timed', 'per_hand'], kb_carry: ['deadlift', .35, 'timed', 'single'],
-    plate_pinch: ['deadlift', .18, 'timed', 'bar'], wrist_roller: ['bench', .12, 'upper', 'bar'],
+    plate_pinch: ['deadlift', .18, 'timed', 'bar'], wrist_hold: ['bench', .15, 'timed', 'single'], curl_hold: ['bench', .17, 'timed', 'per_hand'],   /* 0.7.11 #18 tendon holds, PROVISIONAL */ wrist_roller: ['bench', .12, 'upper', 'bar'],
     kb_tgu: ['ohp', .35, 'upper', 'per_hand'], kb_windmill: ['ohp', .3, 'upper', 'per_hand'], kb_halo: ['ohp', .2, 'upper', 'single'], kb_goblet_lunge: ['squat', .3, 'lower', 'single'],
   },
   // a female curve the open data does not have: the female bench curve × the male ohp / bench ratio at the same level (provisional)
@@ -113,7 +113,9 @@ const RANK04 = {
   holdVar: { dead_hang: ['deadhang', 1], active_hang: ['deadhang', .7], towel_hang: ['deadhang', .55], flexed_arm_hang: ['flexhang', 1], plank: ['plank', 1], reverse_plank: ['plank', .8],
     side_plank: ['sideplank', 1], hollow_hold: ['hollow', 1], lsit: ['lsit', 1], tuck_lsit: ['lsit', 1.8], wall_sit: ['wallsit', 1],
     // added 15 Dec 2026: the remaining bodyweight holds (PROVISIONAL multipliers against the nearest table)
-    superman: ['hollow', 1.2], bear_hold: ['plank', .8], glute_bridge_hold: ['wallsit', 1], copenhagen: ['sideplank', .6] },
+    superman: ['hollow', 1.2], bear_hold: ['plank', .8], glute_bridge_hold: ['wallsit', 1], copenhagen: ['sideplank', .6],
+    // 0.7.11 #18: tendon holds (PROVISIONAL multipliers against the nearest table)
+    calf_hold: ['wallsit', 1], ham_bridge_hold: ['wallsit', 1.1] },
   // bodyweight variations: [base table, reps multiplier] (more reps needed when easier)
   bwVar: { pullup: ['pullup', 1], chinup: ['pullup', 1.1], wide_pullup: ['pullup', .85], neutral_pullup: ['pullup', 1.05], dips: ['dips', 1], dip_bar_triceps: ['dips', 1],
     pushup: ['pushup', 1], decline_pushup: ['pushup', .85], diamond_pushup: ['pushup', .8], close_pushup: ['pushup', .85], deficit_pushup: ['pushup', .9], incline_pushup: ['pushup', 1.4],
@@ -127,7 +129,7 @@ const RANK04 = {
     glute_bridge: ['hip_bw', 1], frog_pump: ['hip_bw', 1.2], single_leg_hip_thrust: ['hip_bw', .6], donkey_kick: ['hip_bw', 1], fire_hydrant: ['hip_bw', 1],
     swiss_ball_curl: ['hip_bw', .6], slider_curl: ['hip_bw', .5], nordic: ['ham_bw', 1], reverse_nordic: ['ham_bw', 1.5],
     bench_back_ext: ['back_ext', 1], prone_y_raise: ['back_ext', .8],
-    bw_calf: ['calf_bw', 1], single_leg_calf: ['calf_bw', .6], tibialis: ['calf_bw', 1], calf_jump: ['calf_bw', 1.2],
+    bw_calf: ['calf_bw', 1], heel_drop: ['calf_bw', .8], single_leg_calf: ['calf_bw', .6], tibialis: ['calf_bw', 1], calf_jump: ['calf_bw', 1.2],
     mountain_climber: ['drill', 1.5], bear_crawl: ['drill', 1], bird_dog: ['drill', 1], dead_bug: ['drill', 1], plank_shoulder_tap: ['drill', 1.2], jump_squat: ['drill', .8], box_jump: ['drill', .6] },
   refBw: { m: 70, f: 60 },
   // seasons: two a year, UTC (Jan 1 and Jul 1, 00:00 UTC). A benchmark-only drop at a new season is limited to `protect` levels for an established lifter.

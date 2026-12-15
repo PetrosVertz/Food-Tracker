@@ -1,0 +1,169 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RECOVERY+ muscle tiles mock-up</title>
+<meta name="claude:search" content="Phone mock-up for the RECOVERY+ page: a sideways scrolling row of muscle tiles with a recovery ring; tapping a tile opens a pop-up with that muscle's status, recent workouts, the exercises that load it most and a coach tip. Sample data only.">
+<!-- 0.7.11 #4 (owner): "Start the recovery+ mock up (scrollable carousel of all the muscle group tiles tapping on opens a pop up with info about that muscle)".
+     Approval gate: a stand-alone page with sample numbers, nothing in the app reads or changes. Same tokens as the app (theme.css). -->
+<style>
+:root{
+  --font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --fs-hero:32px; --fs-clock:28px; --fs-title:20px; --fs-body:15px; --fs-label:12px;
+  --w-bold:700; --w-med:500; --w-reg:400;
+  --r-card:20px; --r-row:16px; --r-pill:999px;
+  --t-bg:#000; --t-card:#161718; --t-card2:#1d1e20; --t-sel:#26282b; --t-line:#2c2e31; --t-edge:rgba(255,255,255,.04); --t-track:#242628;
+  --t-text:#eef0f2; --t-muted:#8d9399; --t-glass:rgba(26,27,29,.86); --t-glass-edge:rgba(255,255,255,.06); --t-scrim:rgba(0,0,0,.5);
+  --t-accent:#c6f432; --t-accent-ink:#c6f432; --t-done:#59d38c; --t-mid:#e8b04a; --t-sore:#ff6b5c; --t-rest:#5fa8f5;
+  --rk-ok:#59d38c; --rk-mid:#e8b04a; --rk-low:#ff6b5c; --rk-ok-ink:#59d38c; --rk-mid-ink:#e8b04a; --rk-low-ink:#ff7a6e;
+}
+:root[data-theme="light"]{
+  --t-bg:#e2e3e6; --t-card:#fff; --t-card2:#ebecee; --t-sel:#e6e7ea; --t-line:#d3d5d9; --t-edge:rgba(0,0,0,.08); --t-track:#d9dbdf;
+  --t-text:#16181b; --t-muted:#596067; --t-glass:rgba(244,244,245,.92); --t-glass-edge:rgba(0,0,0,.06); --t-scrim:rgba(20,22,25,.28);
+  --t-accent:#8fbb12; --t-accent-ink:#4a6600; --t-done:#167a43; --t-mid:#8a5a00; --t-sore:#dc4436; --t-rest:#1f64b0;
+  --rk-ok:#1f9d57; --rk-mid:#c98a12; --rk-low:#dc4436; --rk-ok-ink:#16703d; --rk-mid-ink:#7a5000; --rk-low-ink:#b02a1e;   /* words on white: 4.5:1 or more */
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--t-bg);color:var(--t-text);font-family:var(--font);font-size:var(--fs-body)}
+button{font:inherit;color:inherit}
+main{max-width:430px;margin:0 auto;padding:18px 0 40px;min-height:100vh}
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.top h1{margin:0;font-size:var(--fs-clock);font-weight:800;font-style:italic;letter-spacing:-.6px}
+.tbtn{border:0;border-radius:var(--r-pill);background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);padding:8px 14px;font-size:var(--fs-label);font-weight:var(--w-bold);cursor:pointer}
+.sum{margin:14px 16px 0;padding:16px;border-radius:var(--r-card);background:var(--t-card);border:1px solid var(--t-edge);display:flex;align-items:center;gap:14px}
+.sum b{font-size:var(--fs-hero);font-weight:800;font-style:italic;letter-spacing:-.6px;line-height:1}
+.sum span{display:block;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med);margin-top:4px}
+.sech{display:flex;align-items:center;justify-content:space-between;margin:22px 16px 10px}
+.sech h2{margin:0;font-size:var(--fs-title);font-weight:var(--w-bold);letter-spacing:-.4px}
+.seg{display:flex;gap:4px;background:var(--t-card2);border-radius:var(--r-pill);padding:3px;box-shadow:inset 0 0 0 1px var(--t-line)}
+.seg button{border:0;background:none;border-radius:var(--r-pill);padding:6px 10px;font-size:var(--fs-label);font-weight:var(--w-bold);color:var(--t-muted);cursor:pointer;transition:background-color .25s,color .25s}
+.seg button.on{background:var(--t-sel);color:var(--t-text)}
+
+/* the carousel: one row, sideways, snaps to a tile; the next tile peeks in so it reads as scrollable */
+.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 14px;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain}
+.car::-webkit-scrollbar{display:none}
+.tile{flex:0 0 132px;scroll-snap-align:start;border:1px solid var(--t-edge);border-radius:var(--r-card);background:var(--t-card);padding:12px 12px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;
+  transition:transform .14s cubic-bezier(.3,1.3,.6,1),opacity .3s}
+.tile:active{transform:scale(.96)}
+.tile.moving{transition:transform .5s cubic-bezier(.22,1.2,.36,1),opacity .3s}
+.tname{font-weight:var(--w-bold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ring{position:relative;width:64px;height:64px;align-self:center;margin:2px 0}
+.ring svg{display:block;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}
+.ring .tr{stroke:var(--t-track)}
+.ring .fg{stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.22,1,.36,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:800;font-style:italic}
+.tst{font-size:var(--fs-label);font-weight:var(--w-bold)}
+.tsub{font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);margin-top:-4px}
+.dots{display:flex;justify-content:center;gap:5px;margin-top:2px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--t-line);transition:background-color .25s,width .3s cubic-bezier(.3,1.4,.5,1)}
+.dots i.on{width:16px;border-radius:3px;background:var(--t-muted)}
+.note{margin:26px 16px 0;font-size:var(--fs-label);color:var(--t-muted);line-height:1.5}
+
+/* the pop-up: slides up; pull it down to close (follows the finger 1:1, springs back or closes from where it is) */
+.ov{position:fixed;inset:0;z-index:10;pointer-events:none}
+.ov .scrim{position:absolute;inset:0;background:var(--t-scrim);opacity:0;transition:opacity .3s}
+.ov.open{pointer-events:auto} .ov.open .scrim{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:430px;margin:0 auto;max-height:86vh;overflow:auto;overscroll-behavior:contain;
+  background:var(--t-glass);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:1px solid var(--t-glass-edge);border-bottom:0;
+  border-radius:28px 28px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));transform:translate3d(0,105%,0);transition:transform .42s cubic-bezier(.22,1.1,.36,1);will-change:transform}
+.ov.open .sheet{transform:none}
+.ov.closing .sheet{transition:transform .26s cubic-bezier(.64,0,.78,0)}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--t-line);margin:0 auto 12px}
+.sh{display:flex;align-items:center;gap:14px}
+.sh .ring{width:84px;height:84px;margin:0}
+.sh .ring b{font-size:20px}
+.sh h3{margin:0;font-size:var(--fs-title);font-weight:var(--w-bold);letter-spacing:-.3px}
+.sh p{margin:4px 0 0;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)}
+.blk{margin-top:16px;background:var(--t-card);border:1px solid var(--t-edge);border-radius:var(--r-row);padding:12px 14px}
+.blk h4{margin:0 0 8px;font-size:var(--fs-label);font-weight:var(--w-bold);color:var(--t-muted);text-transform:none}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--t-line);font-size:14px}
+.row:first-of-type{border-top:0}
+.row span{color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med);white-space:nowrap}
+.bar{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:5px 0;font-size:14px}
+.bar u{grid-column:1/-1;height:6px;border-radius:3px;background:var(--t-track);overflow:hidden;text-decoration:none}
+.bar u i{display:block;height:100%;border-radius:3px;background:var(--t-accent);transform-origin:left;transform:scaleX(0);transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.bar em{font-style:normal;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med)}
+.tip{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.tip svg{flex:0 0 auto;color:var(--t-accent-ink);margin-top:1px}
+.fore{display:flex;gap:6px;margin-top:4px}
+.fore div{flex:1;text-align:center;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)}
+.fore i{display:block;height:8px;border-radius:4px;margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style></head><body><main>
+<div class="top"><h1>RECOVERY+</h1><button class="tbtn" id="thm" type="button">Light Mode</button></div>
+<div class="sum"><div class="ring" id="allRing"></div><div><b id="allPct"></b><span id="allTxt"></span></div></div>
+<div class="sech"><h2>Muscles</h2><div class="seg" role="tablist"><button class="on" data-sort="tired" type="button">Most Tired</button><button data-sort="body" type="button">Body Order</button></div></div>
+<div class="car" id="car" aria-label="Muscle tiles"></div>
+<div class="dots" id="dots"></div>
+<p class="note">Mock-up with sample numbers, for your approval before it goes into the app. Swipe the row sideways; tap a tile for that muscle. Pull the window down to close it. In the app the numbers come from RECOVERY+ itself, and every text gets its Greek copy.</p>
+</main>
+<div class="ov" id="ov"><div class="scrim" data-close></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="body"></div></div></div>
+<script>
+// Sample data (owner mock-up): hours left until ready, recovery %, recent workouts that hit it, the exercises that load it most, a coach tip
+const M = [
+  ['Chest', 30, 46, [['Mon, Push Day', '5 sets', 'Bench Press, Incline Press'], ['Thu, Upper', '3 sets', 'Push-Up']], [['Bench Press', 62], ['Incline DB Press', 24], ['Push-Up', 14]], 'Heavy pressing two days ago. Keep chest light today: high reps or a rest day.'],
+  ['Front Delts', 20, 58, [['Mon, Push Day', '4 sets', 'Overhead Press']], [['Overhead Press', 55], ['Bench Press', 30], ['Incline DB Press', 15]], 'Front delts also work in every press. Skip extra raises this week.'],
+  ['Side Delts', 6, 86, [['Mon, Push Day', '3 sets', 'Lateral Raise']], [['Lateral Raise', 78], ['Overhead Press', 22]], 'Almost ready. Side delts recover fast, so 2 to 3 short sessions a week suit them.'],
+  ['Rear Delts', 0, 100, [['Fri, Pull Day', '3 sets', 'Face Pull']], [['Face Pull', 60], ['Rear Delt Fly', 40]], 'Ready. A good day for Face Pulls.'],
+  ['Upper Back', 0, 100, [['Fri, Pull Day', '4 sets', 'Seated Row']], [['Seated Row', 50], ['Barbell Row', 35], ['Face Pull', 15]], 'Fully recovered.'],
+  ['Lats', 14, 72, [['Yesterday, Pull Day', '6 sets', 'Pull-Up, Lat Pulldown']], [['Pull-Up', 48], ['Lat Pulldown', 37], ['Seated Row', 15]], 'Ready by tomorrow morning. Train them again after that.'],
+  ['Biceps', 10, 78, [['Yesterday, Pull Day', '3 sets', 'DB Curl']], [['DB Curl', 52], ['Pull-Up', 28], ['Hammer Curl', 20]], 'Pulling days already work them, so one curl exercise is enough.'],
+  ['Triceps', 26, 50, [['Mon, Push Day', '4 sets', 'Dips, Pushdown']], [['Dips', 40], ['Bench Press', 35], ['Pushdown', 25]], 'Still tired from the dips. Give them one more day.'],
+  ['Forearms', 0, 100, [['Yesterday, Pull Day', '2 sets', 'Dead Hang']], [['Dead Hang', 50], ['Hammer Curl', 30], ['Barbell Row', 20]], 'Ready.'],
+  ['Abs', 0, 100, [['Sat, Legs', '3 sets', 'Hanging Leg Raise']], [['Hanging Leg Raise', 55], ['Plank', 45]], 'Ready.'],
+  ['Quads', 52, 24, [['Sat, Legs', '8 sets', 'Squat, Leg Press']], [['Squat', 58], ['Leg Press', 30], ['Lunge', 12]], 'Hard leg day. Walking and light cycling help; no heavy legs for 2 more days.'],
+  ['Hamstrings', 40, 34, [['Sat, Legs', '4 sets', 'Romanian Deadlift']], [['Romanian Deadlift', 70], ['Leg Curl', 30]], 'Slow to recover after Romanian Deadlifts. Stretch lightly, train them on Wednesday.'],
+  ['Glutes', 34, 40, [['Sat, Legs', '6 sets', 'Squat, Hip Thrust']], [['Hip Thrust', 45], ['Squat', 40], ['Lunge', 15]], 'Ready in about a day and a half.'],
+  ['Calves', 0, 100, [['Sat, Legs', '3 sets', 'Calf Raise']], [['Calf Raise', 85], ['Squat', 15]], 'Ready. Calves like frequent work.'],
+];
+const ORDER = M.map(m => m[0]);
+const $ = id => document.getElementById(id);
+const col = h => h <= 0 ? 'var(--rk-ok)' : h <= 24 ? 'var(--rk-mid)' : 'var(--rk-low)';
+const ink = h => h <= 0 ? 'var(--rk-ok-ink)' : h <= 24 ? 'var(--rk-mid-ink)' : 'var(--rk-low-ink)';
+const word = h => h <= 0 ? 'Ready' : h <= 24 ? 'Almost Ready' : 'Recovering';
+const when = h => h <= 0 ? 'Train it today' : h < 24 ? `Ready in ${h} h` : `Ready in ${Math.round(h / 24 * 10) / 10} days`;
+const ring = (pct, h, size = 64) => { const r = size / 2 - 5, c = 2 * Math.PI * r;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="tr" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${col(h)}" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-off="${c * (1 - pct / 100)}"/></svg><b>${pct}%</b>`; };
+const grow = el => requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.fg').forEach(f => f.style.strokeDashoffset = f.dataset.off)));
+let sort = 'tired';
+function draw(anim){
+  const list = sort === 'tired' ? [...M].sort((a, b) => b[1] - a[1] || a[2] - b[2]) : [...M].sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]));
+  const car = $('car'), before = new Map([...car.children].map(t => [t.dataset.m, t.getBoundingClientRect().left]));
+  car.innerHTML = list.map(m => `<button class="tile" type="button" data-m="${m[0]}" aria-label="${m[0]}, ${word(m[1])}, ${m[2]}%"><div class="tname">${m[0]}</div><div class="ring">${ring(m[2], m[1])}</div><div class="tst" style="color:${ink(m[1])}">${word(m[1])}</div><div class="tsub">${when(m[1])}</div></button>`).join('');
+  if(anim){ [...car.children].forEach(t => { const x = before.get(t.dataset.m); if(x == null) return; const dx = x - t.getBoundingClientRect().left; if(!dx) return;
+    t.style.transform = `translate3d(${dx}px,0,0)`; t.style.transition = 'none'; requestAnimationFrame(() => { t.style.transition = ''; t.classList.add('moving'); t.style.transform = ''; }); }); }
+  grow(car); dotsDraw();
+}
+function dotsDraw(){ const car = $('car'), n = Math.max(1, Math.ceil(car.scrollWidth / car.clientWidth)); const at = Math.round(car.scrollLeft / Math.max(1, car.scrollWidth - car.clientWidth) * (n - 1));
+  $('dots').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join(''); }
+$('car').addEventListener('scroll', () => requestAnimationFrame(dotsDraw), { passive: true });
+document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { if(sort === b.dataset.sort) return; sort = b.dataset.sort; document.querySelectorAll('[data-sort]').forEach(x => x.classList.toggle('on', x === b)); draw(true); });
+// overall
+{ const avg = Math.round(M.reduce((a, m) => a + m[2], 0) / M.length), worst = Math.max(...M.map(m => m[1]));
+  $('allRing').innerHTML = ring(avg, avg >= 85 ? 0 : avg >= 55 ? 12 : 30, 64); grow($('allRing')); $('allPct').textContent = avg + '%';
+  $('allTxt').textContent = `${M.filter(m => m[1] <= 0).length} of ${M.length} muscles ready today`; }
+
+// pop-up
+const IC = { tip: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>' };
+function openM(name){ const m = M.find(x => x[0] === name); if(!m) return; const [n, h, p, ws, ex, tip] = m;
+  const fc = [0, 24, 48].map((d, i) => { const left = Math.max(0, h - d); return `<div><i style="background:${col(left)}"></i>${['Now', 'Tomorrow', 'In 2 Days'][i]}</div>`; }).join('');
+  $('body').innerHTML = `<div class="sh"><div class="ring">${ring(p, h, 84)}</div><div><h3>${n}</h3><p style="color:${ink(h)};font-weight:700">${word(h)}</p><p>${when(h)}</p></div></div>
+    <div class="blk"><h4>Next Days</h4><div class="fore">${fc}</div></div>
+    <div class="blk"><h4>Recent Workouts</h4>${ws.map(w => `<div class="row"><div>${w[0]}<br><span>${w[2]}</span></div><span>${w[1]}</span></div>`).join('')}</div>
+    <div class="blk"><h4>Loads It Most</h4>${ex.map(e => `<div class="bar"><div>${e[0]}</div><em>${e[1]}%</em><u><i data-w="${e[1] / 100}"></i></u></div>`).join('')}</div>
+    <div class="blk"><div class="tip">${IC.tip}<div>${tip}</div></div></div>`;
+  const ov = $('ov'), sh = $('sheet'); sh.scrollTop = 0; sh.style.transform = ''; ov.classList.remove('closing'); ov.classList.add('open');
+  grow($('body')); requestAnimationFrame(() => requestAnimationFrame(() => $('body').querySelectorAll('.bar u i').forEach(i => i.style.transform = `scaleX(${i.dataset.w})`))); }
+function closeM(){ const ov = $('ov'), sh = $('sheet'); ov.classList.add('closing'); sh.style.transform = 'translate3d(0,105%,0)';
+  setTimeout(() => { ov.classList.remove('open', 'closing'); sh.style.transform = ''; }, 270); }
+$('car').addEventListener('click', e => { const t = e.target.closest('.tile'); if(t) openM(t.dataset.m); });
+$('ov').addEventListener('click', e => { if(e.target.closest('[data-close]')) closeM(); });
+addEventListener('keydown', e => { if(e.key === 'Escape' && $('ov').classList.contains('open')) closeM(); });
+// pull down to close: 1:1 with the finger (transform only), spring back or close from where it is
+{ const sh = $('sheet'); let y0 = null, dy = 0, t0 = 0, last = 0, v = 0;
+  sh.addEventListener('pointerdown', e => { if(sh.scrollTop > 0) return; y0 = e.clientY; dy = 0; t0 = last = performance.now(); v = 0; sh.style.transition = 'none'; });
+  addEventListener('pointermove', e => { if(y0 == null) return; const d = Math.max(0, e.clientY - y0), now = performance.now(); v = (d - dy) / Math.max(1, now - last); last = now; dy = d;
+    if(d > 4) sh.setPointerCapture?.(e.pointerId); sh.style.transform = `translate3d(0,${d}px,0)`; }, { passive: true });
+  const end = () => { if(y0 == null) return; y0 = null; sh.style.transition = ''; if(dy > 120 || (dy > 30 && v > .6)) closeM(); else sh.style.transform = ''; };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end); }
+$('thm').onclick = () => { const r = document.documentElement, light = r.dataset.theme !== 'light'; r.dataset.theme = light ? 'light' : 'dark'; $('thm').textContent = light ? 'Dark Mode' : 'Light Mode'; };
+draw(false);
+</script></body></html>

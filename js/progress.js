@@ -28,6 +28,9 @@ function sbmMuscles(){
 function sbmPrimary(id){ const mu = exById(id).mu || {}, by = {};
   Object.keys(mu).forEach(h => { const k = ghKey(h); if(k) by[k] = (by[k] || 0) + (+mu[h] || 0); });
   const top = Math.max(0, ...Object.values(by)); return top > 0 ? Object.keys(by).filter(k => by[k] === top) : []; }
+// how much an exercise's change counts after k earlier workouts with it (k >= 1): .36 .52 .68 .84 1 …
+const SBM_FAM = { base: .2, step: .16 };
+const sbmFam = k => Math.min(1, SBM_FAM.base + SBM_FAM.step * Math.max(1, k || 0));
 function sbmSeries(m){
   const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id) && sbmPrimary(id).includes(m.key));
   const ex = [], byT = {};
@@ -35,15 +38,19 @@ function sbmSeries(m){
     // part 07: a workout done with an attachment counts with that attachment's split (the research table); none chosen = the same share as before
     const shareAt = st => { const z = sessions.find(q => q.start === st), x = z && z.exercises.find(q => q.exId === id), sh = x && x.att && typeof attShift === 'function' ? attShift(id, x.att) : null;
       return sh ? m.heads.reduce((a, h) => a + (+sh[h] || 0), 0) : share; };
-    let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id)));
+    let n = 0; exHistory(id).forEach(h => { const e1 = Math.max(0, ...h.sets.filter(isMainSet).map(st => e1rm(+st.w, +st.r, id))) * spotFactor(h.spot);   // 0.7.11 #16: lifted tired counts a little more
       if(e1 > 0){ n++; (byT[h.start] = byT[h.start] || []).push({ id, e1, share: shareAt(h.start) }); } });
     if(n) ex.push({ id, share }); });
-  const prev = {}, pts = []; let idx = null;
+  // 0.7.11 #12 (owner): an exercise counts by how well it is known. The first time only sets its start; after that its change counts
+  // sbmFam(k) of the way (k = earlier workouts with it): about a third the 2nd time, full from the 6th. Early jumps on a new exercise are
+  // mostly form and learning, not muscle; exercises done often carry the line. Its weight in the average stays its share, so a lone new
+  // exercise moves the line only that part of its change.
+  const prev = {}, seen = {}, pts = []; let idx = null;
   Object.keys(byT).sort().forEach(tk => { const row = byT[tk]; let ws = 0, ls = 0;
-    row.forEach(r => { if(prev[r.id]){ ws += r.share; ls += r.share * Math.log(r.e1 / prev[r.id]); } });
+    row.forEach(r => { if(prev[r.id]){ ws += r.share; ls += r.share * sbmFam(seen[r.id]) * Math.log(r.e1 / prev[r.id]); } });
     if(idx === null){ idx = 1; pts.push({ t: tk, v: idx }); }
     else if(ws){ idx *= Math.exp(ls / ws); pts.push({ t: tk, v: idx }); }
-    row.forEach(r => { prev[r.id] = r.e1; }); });
+    row.forEach(r => { prev[r.id] = r.e1; seen[r.id] = (seen[r.id] || 0) + 1; }); });
   return { pts, ex: ex.sort((a, b) => b.share - a.share) };
 }
 // the muscle over the chosen period: pts from the period start to today (a last point "now" carries the latest reading, not a workout)
@@ -91,6 +98,20 @@ function sbmRow(st){
     <svg class="sbmspark" viewBox="0 0 ${SBM_SPARK_W} ${SBM_SPARK_H}" preserveAspectRatio="none" aria-hidden="true">${sbmFill('sbmg-' + st.key)}<path d="${pa.area}" fill="url(#sbmg-${st.key})"/><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b></button>`;
 }
+// 0.7.11 #17 (owner): the muscle's best single set and total volume over the period, and the same per exercise. Real lifted numbers only
+// (a set as typed, per implement; volume the app's own kg × reps × sides, exVolBasis), never an estimated per-muscle kg.
+function sbmExtra(st){ const from = st.from ? new Date(st.from) : null, m = sbmPeriod(), prevFrom = from && new Date(from.getFullYear(), from.getMonth() - m, 1);
+  const prevTo = from && new Date(Math.min(+from, +prevFrom + (Date.now() - from)));   // the same number of days into the period before (half a month vs half a month)
+  const inP = t => !from || new Date(t) >= from, inPrev = t => from && new Date(t) >= prevFrom && new Date(t) < prevTo;
+  let best = null, vol = 0, pvol = 0; const per = {};
+  st.ex.forEach(({ id }) => { const p = per[id] = { best: null, vol: 0 };
+    sessions.forEach(ses => (ses.exercises || []).forEach(x => { if(x.exId !== id) return; const t = ses.start || ses.date; if(!t || !(inP(t) || inPrev(t))) return;
+      const v = typeof exVolBasis === 'function' ? exVolBasis(id, x.sets || [], x.cv) : 0; if(inPrev(t)){ pvol += v; return; } p.vol += v; vol += v; }));
+    exHistory(id).forEach(h => { if(!inP(h.start)) return; h.sets.filter(isMainSet).forEach(s => { const e = e1rm(+s.w, +s.r, id); if(!(e > 0)) return;
+      if(!p.best || e > p.best.e) p.best = { e, w: s.w, r: s.r }; if(!best || e > best.e) best = { e, w: s.w, r: s.r, id, t: h.start }; }); }); });
+  return { best, vol, pvol: from ? pvol : null, per }; }
+const sbmSet = b => t('sbmSetWR', { w: fmt(+b.w), r: b.r });
+const sbmKg = v => t('sbmVolKg', { v: Math.round(v).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') });
 // the bigger chart for one muscle (the sheet ovSbm): the same line edge to edge inside its frame (% labels sit on the grid lines), the dates, and the exercises that feed it
 function openSbm(key){
   const m = sbmMuscles().find(x => x.key === key), st = m && sbmStat(m); if(!st || st.pct === undefined) return; SBM.key = key;
@@ -102,7 +123,11 @@ function openSbm(key){
   $('sbmT').textContent = st.name;
   $('sbmBody').innerHTML = `<div class="sbmbig ${st.dir}"><div class="sbmhead"><span><b class="sbmp">${st.pct < 0 ? sbmArrow('down') : sbmArrow('up')}${sbmPct(st.pct)}</b><small>${st.from ? t('sbmFrom', { d: esc(new Date(st.from).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: sbmPeriod() === 12 ? 'numeric' : undefined })) }) : t('sbmSince')}</small></span></div>
     <svg class="wtchart sbmchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(st.name)}">${sbmFill('sbmg-big')}${ticks}<g transform="translate(0 ${T})"><path d="${pa.area}" fill="url(#sbmg-big)"/><path d="${pa.d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>${xl}</svg></div>
-    <h3 class="sect">${t('sbmFeeds')}</h3><div class="sbmex">${st.ex.map(x => `<div class="sbmexr"><span>${esc(exName(x.id))}</span><small>${Math.round(x.share)}%</small></div>`).join('')}</div>
+    ${(() => { const xs = sbmExtra(st), loc2 = lang === 'el' ? 'el-GR' : 'en-GB', vp = xs.pvol ? (xs.vol / xs.pvol - 1) * 100 : null;
+      return `<div class="sbmstats"><div class="sbmstat"><small>${t('sbmBest')}</small>${xs.best ? `<b>${esc(sbmSet(xs.best))}</b><span>${esc(exName(xs.best.id))} · ${esc(new Date(xs.best.t).toLocaleDateString(loc2, { day: 'numeric', month: 'short' }))}</span>` : '<b>–</b>'}</div>
+        <div class="sbmstat"><small>${t('sbmVol')}</small><b>${esc(sbmKg(xs.vol))}</b><span class="${vp == null ? '' : vp >= 1 ? 'up' : vp <= -1 ? 'down' : ''}">${vp == null ? (st.from ? t('sbmVolNew') : '') : esc(t('sbmVolVs', { p: sbmPct(vp) }))}</span></div></div>
+      <h3 class="sect">${t('sbmFeeds')}</h3><div class="sbmex">${st.ex.map(x => { const q = xs.per[x.id] || {};
+        return `<div class="sbmexr"><span>${esc(exName(x.id))}${q.best ? `<em>${esc(t('sbmExLine', { s: sbmSet(q.best), v: sbmKg(q.vol) }))}</em>` : ''}</span><small>${Math.round(x.share)}%</small></div>`; }).join('')}</div>`; })()}
     <p class="hint">${t('sbmHow')}</p>`;
   open('ovSbm');
 }

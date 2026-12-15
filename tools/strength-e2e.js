@@ -24,6 +24,9 @@ for(let i = 1; i < 12; i++) A.push(ses(40 - i * 3, [{ exId: 'chinup', sets: [S('
   { exId: 'db_curl', sets: [S(14 + (i > 6 ? 2 : 0), 10)] }]));
 // Fixture B — #30: completed evidence only. Curls (machine-free dumbbell) 20 × 10, then a workout with a planned 80 × 5 never done, 22 × 10 done,
 // a heavy warm-up, a drop stage, the R side of a pair, a skipped side; preacher machine and a two-bell typed total.
+// 0.7.11 #12: an exercise's change counts FAM(k) of the way after k earlier workouts with it (js/progress.js sbmFam)
+const FAM = k => Math.min(1, .2 + .16 * k), PCT = l => (Math.exp(l) - 1) * 100, ALL = PCT(FAM(1) * Math.log(21 / 20) + FAM(2) * Math.log(22 / 21));
+const SHOW = p => { const a = Math.abs(p); return (a < 10 ? Math.round(a * 10) / 10 : Math.round(a)) + '%'; };   // as on screen (sbmPct)
 const B = [ses(20, [{ exId: 'db_curl', sets: [S(20, 10)] }, { exId: 'preacher', sets: [S(40, 10)] }]),
   ses(5, [{ exId: 'db_curl', sets: [S(80, 5, { done: false }), S(60, 1, { type: 'W' }), S(22, 10), S(80, 5, { type: 'D', drop: true }), S(90, 5, { side: 'R' }), S(95, 5, { skip: true })] },
     { exId: 'preacher', sets: [S(44, 10)] }])];
@@ -52,8 +55,11 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(st && st.pts.every(p => p.kg === undefined) && !/"kg"/.test(JSON.stringify(st)), '#29 no per-muscle kg in the Strength by Muscle data (quarantined at the source)');
   ok(st && Math.abs(st.pts[0].v - 1) < 1e-9, 'the line starts at 1 = your first reading (a relative index, not kg)');
   await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
-  const sheet = await page.evaluate(() => ({ txt: $('sbmBody').innerText, ticks: [...document.querySelectorAll('#sbmBody svg text')].map(t => t.textContent), rows: $('gProgV').innerText }));
-  ok(!/\bkg\b|lb\b/i.test(sheet.txt) && !/Estimated Strength/i.test(sheet.txt), `#29 the biceps sheet shows no kg and no "Estimated Strength" (${sheet.txt.split('\n')[0]})`);
+  // 0.7.11 #17 (owner, newer): the window also shows the REAL best set and lifted volume (kg as lifted, .sbmstats + each exercise's line);
+  // #29 still holds for everything else: no estimated per-muscle kg, no "Estimated Strength"
+  const sheet = await page.evaluate(() => { const c = $('sbmBody').cloneNode(true); c.querySelectorAll('.sbmstats, .sbmexr em').forEach(e => e.remove()); document.body.appendChild(c); const txt = c.innerText; c.remove();
+    return { txt, real: !!$('sbmBody').querySelector('.sbmstats'), ticks: [...document.querySelectorAll('#sbmBody svg text')].map(t => t.textContent), rows: $('gProgV').innerText }; });
+  ok(sheet.real && !/\bkg\b|lb\b/i.test(sheet.txt) && !/Estimated Strength/i.test(sheet.txt), `#29 the biceps sheet shows no estimated kg and no "Estimated Strength" (real best set / volume only in their boxes) (${sheet.txt.split('\n')[0]})`);
   const yt = sheet.ticks.slice(0, 3);
   ok(yt.length === 3 && yt.every(x => /%$/.test(x)), `chart axis reads as change since the first reading, not kg: ${yt.join(' / ')}`);
   ok(!/\bkg\b/.test(sheet.rows) && /Biceps/.test(sheet.rows), 'Progress list: rows with %, no kg');
@@ -65,13 +71,13 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   const b = await page.evaluate(() => { const g = id => exHistory(id).map(h => h.sets.filter(isMainSet).map(s => s.w + 'x' + s.r).join(',')); const m = sbmMuscles().find(x => x.key === 'biceps');
     const s = sbmStat(m); return { curl: g('db_curl'), pre: g('preacher'), pct: s.pct, pts: s.pts.map(p => p.v) }; });
   ok(JSON.stringify(b.curl) === '["20x10","22x10"]', `history main sets = completed only (planned 80, warm-up, drop stage, R side and skipped side 95 out): ${JSON.stringify(b.curl)}`);
-  const want = (0.85 * Math.log(22 / 20) + 0.9 * Math.log(44 / 40)) / (0.85 + 0.9);
+  const want = (0.85 * FAM(1) * Math.log(22 / 20) + 0.9 * FAM(1) * Math.log(44 / 40)) / (0.85 + 0.9);
   ok(Math.abs(b.pct - (Math.exp(want) - 1) * 100) < 0.01, `#30 planned 80 kg vs completed 22 kg: biceps moves +${b.pct.toFixed(1)}% from the completed 22 × 10 (and preacher 44 × 10), not the 80, the drop, the R side or the skipped side`);
   // a past workout corrected (what Patch 10's editor will do): the numbers follow at once, nothing is cached
   const b2 = await page.evaluate(() => { const s = sessions.find(x => x.id === 'w5'); s.exercises[0].sets.find(z => z.w === '22').w = '24'; const m = sbmMuscles().find(x => x.key === 'biceps');
     renderProgress(); return { pct: sbmStat(m).pct, row: $('gProgV').innerText }; });
-  const want2 = (0.85 * Math.log(24 / 20) + 0.9 * Math.log(44 / 40)) / (0.85 + 0.9);
-  ok(Math.abs(b2.pct - (Math.exp(want2) - 1) * 100) < 0.01 && b2.row.includes(`${Math.round((Math.exp(want2) - 1) * 100)}%`), `history correction 22 → 24 kg is reflected straight away (+${b2.pct.toFixed(1)}%)`);
+  const want2 = (0.85 * FAM(1) * Math.log(24 / 20) + 0.9 * FAM(1) * Math.log(44 / 40)) / (0.85 + 0.9);
+  ok(Math.abs(b2.pct - (Math.exp(want2) - 1) * 100) < 0.01 && b2.row.includes(SHOW((Math.exp(want2) - 1) * 100)), `history correction 22 → 24 kg is reflected straight away (+${b2.pct.toFixed(1)}%)`);
   // Gym hub "best lift": no warm-up, no unfinished set
   const best = await page.evaluate(() => { const s = sessions; s.push({ ...s[0], id: 'legacy', start: new Date(Date.now() - 864e5 * 90).toISOString(), date: new Date(Date.now() - 864e5 * 90).toISOString().slice(0, 10),
       exercises: [{ exId: 'bb_row', sets: [{ id: 'l1', type: 'N', w: '200', r: '1' }, { id: 'l2', type: 'W', w: '150', r: '1', done: true }] }] });
@@ -108,16 +114,16 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   const pad = []; for(let i = 0; i < 9; i++) pad.push(ses(200 + i, [{ exId: 'bench', sets: [S(60, 8)] }]));
   await load([...C, ...pad], [['ft.settings.v1', '{}']]);
   const m1 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { per: sbmPeriod(), pct: s.pct, dir: s.dir, t0: s.pts[0].t, from: sbmFrom().toISOString() }; });
-  ok(m1.per === 1 && Math.abs(m1.pct - (22 / 21 - 1) * 100) < 0.01 && m1.t0 === m1.from && m1.dir === 'up', `default 1 month: resets on the 1st, starts from the last workout before it (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
+  ok(m1.per === 1 && Math.abs(m1.pct - PCT(FAM(2) * Math.log(22 / 21))) < 0.01 && m1.t0 === m1.from && m1.dir === 'up', `default 1 month: resets on the 1st, starts from the last workout before it (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
   await page.evaluate(() => { location.hash = '#gym-prog'; }); await page.waitForTimeout(800);
   const seg = await page.evaluate(() => [...document.querySelectorAll('#gProgV [data-sbmp]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
   ok(seg.join(' ') === '1M* 3M 6M 1Y All', `period chooser on Progress: ${seg.join(' ')}`);
   await page.click('#gProgV [data-sbmp="0"]'); await page.waitForTimeout(200);
   const m0 = await page.evaluate(() => ({ per: sbmPeriod(), saved: JSON.parse(localStorage.getItem('ft.settings.v1')).sbmPeriod, pct: sbmStat(sbmMuscles().find(x => x.key === 'biceps')).pct, row: $('gProgV').innerText }));
-  ok(m0.per === 0 && m0.saved === 0 && Math.abs(m0.pct - 10) < 0.01 && /\+10%/.test(m0.row), `All: tap saves the choice, % since the first workout (+${m0.pct.toFixed(1)}%) and the row follows`);
+  ok(m0.per === 0 && m0.saved === 0 && Math.abs(m0.pct - ALL) < 0.01 && m0.row.includes('+' + SHOW(ALL)), `All: tap saves the choice, % since the first workout (+${m0.pct.toFixed(1)}%) and the row follows`);
   await page.click('#gProgV [data-sbmp="12"]'); await page.waitForTimeout(200);
   const m12 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { from: s.from, jan: new Date(new Date().getFullYear(), 0, 1).toISOString(), t0: s.pts[0].t, first: sessions.find(x => x.id === 'c1').start, pct: s.pct }; });
-  ok(m12.from === m12.jan && (m12.first < m12.jan ? m12.t0 === m12.jan : m12.t0 === m12.first && Math.abs(m12.pct - 10) < 0.01), '1 year: the period starts on 1 January (from the last workout before it, or the first workout this year)');
+  ok(m12.from === m12.jan && (m12.first < m12.jan ? m12.t0 === m12.jan : m12.t0 === m12.first && Math.abs(m12.pct - ALL) < 0.01), '1 year: the period starts on 1 January (from the last workout before it, or the first workout this year)');
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => sbmPeriod()) === 12, 'the period choice survives a reload');
   // nothing in this month yet: 0 %, gray
@@ -140,8 +146,8 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   await page.evaluate(() => { const el = document.querySelector('#heList .hecard[data-x="0"] .herow[data-s="0"] [data-hf="w"]'); el.focus(); el.value = '18'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('#heSave'); await page.waitForTimeout(400);
   const ed = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); renderProgress(); return { pct: s.pct, dir: s.dir, w: sessions.find(x => x.id === 'c3').exercises[0].sets[0].w, row: $('gProgV').innerText }; });
-  const wantE = (18 / 21 - 1) * 100;
-  ok(ed.w === '18' && Math.abs(ed.pct - wantE) < 0.01 && ed.dir === 'down' && ed.row.includes(Math.round(Math.abs(wantE)) + '%'), `Patch 10 editor: 22 → 18 kg turns biceps to ${ed.pct.toFixed(1)}% (red) straight away`);
+  const wantE = PCT(FAM(2) * Math.log(18 / 21));
+  ok(ed.w === '18' && Math.abs(ed.pct - wantE) < 0.01 && ed.dir === 'down' && ed.row.includes(SHOW(Math.abs(wantE))), `Patch 10 editor: 22 → 18 kg turns biceps to ${ed.pct.toFixed(1)}% (red) straight away`);
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500);
   ok(Math.abs(await page.evaluate(() => sbmStat(sbmMuscles().find(x => x.key === 'biceps')).pct) - wantE) < 0.01, 'the corrected % is the same after a reload (nothing cached, nothing stale)');
 

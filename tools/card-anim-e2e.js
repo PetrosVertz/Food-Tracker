@@ -72,7 +72,7 @@ const act = (n, rest) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10
     await tick(p, 0); await sleep(1500); await p.evaluate(() => { const l = document.querySelector('#sesBody .setlist'); l.scrollTop = 0; });
     await p.evaluate(() => { const l = document.querySelector('#sesBody .setlist'); l.scrollTop = l.scrollHeight; }); await sleep(100);   // scroll to the end by hand: set 2 is now cut at the top
     const cut = await p.evaluate(() => { const l = document.querySelector('#sesBody .setlist').getBoundingClientRect(), r = document.querySelector('#sesBody .setrow[data-s="1"]').getBoundingClientRect(); return r.top < l.top || r.bottom > l.bottom; });
-    await p.evaluate(() => restAdjust('skip')); await sleep(1300);
+    await p.evaluate(() => restAdjust('skip')); await sleep(1700);   // the Skip send-off (about 0.35 s) comes before the glide
     const g = await p.evaluate(() => { const L = document.querySelector('#sesBody .setlist'), l = L.getBoundingClientRect(), r = document.querySelector('#sesBody .setrow[data-s="1"]').getBoundingClientRect(); return { inView: r.bottom <= l.bottom + 1 && r.top >= l.top - 1, gap: l.bottom - r.bottom, scrollable: L.scrollHeight > L.clientHeight }; });
     ok(cut && g.scrollable && g.inView, `after Skip the next set glides fully into view (${cut ? 'it was cut before' : 'it already fitted'}; ${g.gap.toFixed(1)}px from the bottom)`);
     await p.close(); }
