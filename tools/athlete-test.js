@@ -1172,6 +1172,40 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.RecoveryPlus = { snapshot: () => ({ v: 1, at: Date.now(), groups: { chest: { state: 'unknown' } } }) }; A.AthleteState._clear(); A.AthleteContext._clear();
     check(/Recovery: unknown \(no finished workouts/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'item 19: nothing known → the sheet says unknown instead of leaving recovery out');
   }
+  // Coaches 4.0: a real conversation — the answer reader (text first + <app> block), the chat as turns, and the supervisor's talk mode
+  {
+    const c = { console: { warn() {} }, settings: {}, DEFAULT_MODEL: 'gemini-x', t: k => k, Store: { load: () => null, save() {} }, fetchT: async () => { throw new Error('offline'); }, Date, Math, Promise, setTimeout, clearTimeout, JSON, Object, Array, Set, Error };
+    vm.createContext(c); vm.runInContext(read('js/platform/ai-provider.js') + '\n;this.__P = { AIProvider, claudeBody };', c);
+    const P = c.__P.AIProvider;
+    let r = P.aiTalk('Nice one.\n\nThat is 60 g of protein.<app>{"intent":"log","items":[{"name":"chicken"}]}</app>');
+    check(r && r.reply === 'Nice one.\n\nThat is 60 g of protein.' && r.intent === 'log' && r.items.length === 1 && !r.prose, 'talk: the text before <app> is the reply, the block gives the other fields');
+    r = P.aiTalk('Just words, no block.'); check(r && r.reply === 'Just words, no block.' && r.prose === true, 'talk: no block = a plain reply (prose)');
+    r = P.aiTalk('{"reply":"old style","intent":"chat"}'); check(r && r.reply === 'old style' && r.intent === 'chat', 'talk: an old-style JSON answer still works');
+    r = P.aiTalk('<app>{"need":[{"tool":"workouts","args":{}}]}</app>'); check(r && Array.isArray(r.need) && !('reply' in r), 'talk: a data request only (no text) keeps "need" alone');
+    r = P.aiTalk('Cut off mid-block<app>{"intent":"log","items":[{"name":"rice"'); check(r && r.reply === 'Cut off mid-block' && r.intent === 'log', 'talk: a block cut off half way keeps what is usable');
+    check(P.aiTalk('') === null && P.aiTalk('   ') === null, 'talk: nothing said = no answer (the coach then says "I didn\'t catch that")');
+    check(P.aiTalkShown('Hello there <ap') === 'Hello there' && P.aiTalkShown('Hi<app>{"x":1}') === 'Hi' && P.aiTalkShown('{"reply":"x"') === '', 'talk: while streaming only the text is shown (never the block, never raw JSON)');
+    const T = P.aiTurns([{ who: 'bot', text: 'Hi, I am Coach' }, { who: 'me', text: 'a' }, { who: 'me', text: 'b' }, { who: 'bot', text: 'c' }, { who: 'me', text: 'd' }]);
+    check(T.turns.map(x => x.role).join() === 'user,assistant,user,assistant' && T.turns[2].text === 'a\n\nb' && T.lead === 'd\n\n', 'turns: starts with the user, neighbours joined, a trailing user line leads the new message');
+    const B = c.__P.claudeBody({ prompt: 'FACTS + MESSAGE' + 'RULES', cacheFrom: 15, turns: [{ who: 'me', text: 'q1' }, { who: 'bot', text: 'a1' }], talk: true, json: true }, 'm');
+    check(B.messages.length === 3 && B.messages[1].role === 'assistant' && B.messages[1].content[0].cache_control && B.system[0].text === 'RULES' && !/JSON object only/.test(B.messages[2].content[0].text), 'claude: turns before the new message (newest cached), fixed rules in system, no "JSON only" for talk');
+  }
+  {
+    const A = boot({ answers: [{ reply: 'Hey!', intent: 'chat' }, { reply: 'ok' }, { reply: 'ok' }] }), SV = A.Supervisor;
+    A.c.AIProvider = { active: () => ({ id: 'anthropic', capabilities: { talk: true, turns: true } }) };
+    const chat = [{ who: 'bot', text: 'Hi' }, { who: 'me', text: 'I had eggs' }, { who: 'bot', text: 'Nice.' }, { who: 'me', text: 'how much protein was that?' }];
+    await SV.ask('chef', 'FACTS\nReturn ONLY JSON: {"reply": string}', null, { hist: chat, onText: () => {} });
+    let sent = A.calls[A.calls.length - 1];
+    check(sent.o.talk === true && sent.o.turns.length === 3 && sent.o.turns[2].text === 'Nice.' && typeof sent.o.onText === 'function', 'talk mode: the chat as turns (without the newest message), words streamed');
+    check(!/Return ONLY JSON/.test(sent.prompt) && /The <app> block's fields/.test(sent.prompt) && /Their newest message[^\n]*"how much protein was that\?"/.test(sent.prompt) && !/FOCUS \(read this last/.test(sent.prompt), 'talk mode: the newest message ends the prompt; no pasted chat, no JSON-only order');
+    check(/How to answer \(format\)/.test(sent.prompt) && /guidance for your judgement, not a script/.test(sent.prompt) && /Extra optional fields for the <app> block/.test(sent.prompt), 'talk mode: the rules are guidance, and say text first + one <app> block');
+    check(sent.o.best === true && sent.o.effort === 'low' && sent.o.deadlineMs >= 50000, 'talk mode: Smart by default (stronger model, low effort, room for a full answer)');
+    A.c.settings.coachModel = 'fast'; await SV.ask('gym', 'G', null, { hist: chat }); sent = A.calls[A.calls.length - 1];
+    check(sent.o.talk === true && !sent.o.best && !sent.o.effort, 'talk mode: Fast keeps the everyday model');
+    A.c.AIProvider = { active: () => ({ id: 'gemini', capabilities: {} }) }; await SV.ask('chef', 'P\nReturn ONLY JSON: {}', null, { hist: chat }); sent = A.calls[A.calls.length - 1];
+    check(!sent.o.talk && !sent.o.turns && /Return ONLY JSON/.test(sent.prompt) && /FOCUS/.test(sent.prompt), 'Gemini: the JSON way as before (no turns, no talk)');
+    check(SV.turns('chef') === false && SV.turns('fridge') === false, 'turns: only coach chats, only on a provider that can take them');
+  }
   console.log(`\n${fails ? fails + ' FAILED, ' : 'All '}${passes} athlete checks ${fails ? 'passed' : 'passed.'}`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL  crashed: ' + (e && e.stack || e)); process.exit(1); });
