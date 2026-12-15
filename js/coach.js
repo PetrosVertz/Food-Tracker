@@ -60,9 +60,9 @@ const Coach = (() => {
     const push = m => { if(by) m.by = by; m.hold = true; c.msgs.push(m); if(!c.busy) reveal(c); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
     return {
       id: sid,
-      say: (text, o) => { push({ who: 'bot', text: airy(String(text || '')), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}) }); },
+      say: (text, o) => { push({ who: 'bot', text: airy(String(text || '')), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}), ...(c.work && c.work.live ? { inst: true } : {}) }); },   // Coaches 4.0: already read as it streamed → shown at once
       cards: list => { const cs = (list || []).map(x => ({ ...x, cid: uid() })); push({ who: 'bot', cards: cs }); return cs; },
-      status: text => { const w = c.work; if(!w) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
+      status: text => { const w = c.work; if(!w || w.live) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
       update(card, patch){ Object.assign(card, patch || {}); draw(); keepMsgs(c.id); },
       // Coaches 3.0 A1: an answer that could not be made → "I didn't catch that, can you repeat?" + Repeat (sends the same question again)
       miss: err => { const h = c.q && !c.q.img ? memHit(c.id, c.q.text) : null;   // A8: a past answer to the same question before "I didn't catch that"
@@ -70,12 +70,24 @@ const Coach = (() => {
         push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
       // Athlete OS: through the Supervisor (this coach's context, answer check, per-coach numbers); still one gemini() request per message
       ask: (prompt, img, o) => { c.ctl = c.ctl || new AbortController();
-        return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: histFull(c), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
+        return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: histFull(c), onText: x => liveText(c, x), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
+      // Coaches 4.0: true when this chat goes to the AI as real turns (the prompt then needs no copy of the conversation)
+      turns: () => turnsOn(sid),
       history: () => hist(c),
       earlier: () => older(c),   // the user's own older lines (before the last KEEP messages) as one short line, for a prompt
-      transcript: () => older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
+      transcript: () => turnsOn(sid) ? TURNS_NOTE : older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
     };
   }
+  // ---- Coaches 4.0: a real conversation ----
+  const turnsOn = id => { try{ return typeof Supervisor !== 'undefined' && !!Supervisor.turns && Supervisor.turns(id); }catch(e){ return false; } };
+  const TURNS_NOTE = '(The conversation so far is in the messages above, in full; their newest message ends this one.)';
+  // the coach's words while they are being written (AIProvider streams them): the "thinking" line becomes the text itself, updated once a frame
+  const nextFrame = f => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : setTimeout(f, 16));
+  function liveText(c, sofar){ const w = c.work; if(!w) return;
+    const v = (typeof AIProvider !== 'undefined' && AIProvider.aiTalkShown ? AIProvider.aiTalkShown(sofar) : '').replace(/\[\[chart\]\]/g, '').trim();
+    w.live = v; if(w.raf) return;
+    w.raf = 1; nextFrame(() => { w.raf = 0; if(!(cur && chat(cur) === c)) return; const el = document.querySelector('#coachList .cwork'); if(!el) return;
+      if(w.live){ el.classList.add('clive'); el.setAttribute('data-streaming', ''); el.innerHTML = fmtReply(w.live, false); } pinKeep(); }); }
   // Coaches 3.0 A1 (owner, 2026-12-08): a failed answer says "I didn't catch that, can you repeat?" with Repeat. Only a failure that Repeat
   // cannot fix keeps its own words: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
   // provider turned down, and being offline.
@@ -115,6 +127,9 @@ const Coach = (() => {
       return `[card] ${w}${x.done ? ` (${plain(x.done)})` : ''}`; }).filter(Boolean);
     return l.join('; '); }
 
+  // Coaches 4.0: a chart card in words for the conversation: which chart with which settings, and what it showed (the numbers on it)
+  function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
+    return `chart (${set})${g && g.html ? ' showing: ' + plain(g.html).slice(0, 400) : ''}`; }
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
     const gym = kindOf(ch.id) === 'gym';
@@ -191,6 +206,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(!(cur && chat(cur) === c)){ c.msgs.forEach(x => { delete x.hold; delete x.sw; }); end(); return; }   // not on screen: everything at once
       delete m.hold;
       if(m.cards || m.note){ m.pop = !rmo(); draw(); if(!m.pop){ step(); return; } setTimeout(() => { delete m.pop; const e = document.querySelector(`#coachList [data-pk="${m.pk}"]`); if(e) e.classList.remove('cpop'); step(); }, POP); return; }
+      if(m.inst){ delete m.inst; draw(); step(); return; }   // Coaches 4.0: they already watched it being written
       draw(); stream(c, m, step); };
     step();
   }
@@ -210,7 +226,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(m.kw) return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
       return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme" data-copy>${imgsOf(m).length ? `<span class="cimgs${imgsOf(m).length > 1 ? ' many' : ''}">${imgsOf(m).map(d => `<img class="cimg" src="data:image/jpeg;base64,${d}" alt="">`).join('')}</span>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
-    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
+    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork${m.live ? ' clive' : ''}" role="status"${m.live ? ' data-streaming' : ''}>${m.live ? fmtReply(m.live, false) : `<span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}`}</div></div>`;
     const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
     if(m.opts) return m.gone || ro ? '' : `<div class="cmsg bot copts"><div class="ccacts">${m.opts.map(o => `<button type="button" class="cschip" data-cst="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;   // Coaches 3.0 A9
     if(m.cards){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot${m.pop ? ' cpop' : ''}"${byA} data-pk="${m.pk}">${head}<div class="ccards">`+ `${m.cards.map(cardHtml).join('')}</div></div>`; }
@@ -363,7 +379,7 @@ Return ONLY JSON: {"reply": string}`, img);
       // a quick-reply chip's own card comes too when the AI picked none of that kind (the chip asked for it)
       const specs = done && done.charts ? done.charts.map(x => x.spec) : [];
       if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
-      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); }); }
+      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html, ctx: chartCtx(x, g) }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
       place(c, i0);   // charts the reply marked with [[chart]] go between its paragraphs
       if(ok && done && done.options && done.options.length >= 2) c.msgs.push({ who: 'bot', opts: done.options, hold: true });   // Coaches 3.0 A9: tappable answers to the coach's question, last

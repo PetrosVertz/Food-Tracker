@@ -172,6 +172,7 @@ const SHELL_SETS = [
   { k: 'stAI', kw: 'gemini artificial intelligence τεχνητή νοημοσύνη', go: ['[data-sp="ovSAI"]'] },
   { k: 'geminiKey', g: 'stAI', kw: 'api key password κλειδί', go: ['[data-sp="ovSAI"]'], hl: '#sKey' },
   { k: 'geminiModel', g: 'stAI', kw: 'flash pro lite μοντέλο', go: ['[data-sp="ovSAI"]'], hl: '#sModel' },
+  { k: 'coachModelT', g: 'stAI', kw: 'coach chat smart fast premium sonnet haiku conversation προπονητής έξυπνο γρήγορο συζήτηση', go: ['[data-sp="ovSAI"]'], hl: '#sCoachM' },
   { k: 'aiKnowReset', g: 'stAI', kw: 'learn learned knows memory forget profile personal privacy μαθαίνει ξεχνά μνήμη προφίλ απόρρητο', go: ['[data-sp="ovSAI"]'], hl: '#aiKnowReset' },
   { k: 'aiuT', g: 'stAI', kw: 'usage tokens cost requests calls χρήση κόστος αιτήματα', go: ['[data-sp="ovSAI"]'], hl: '#aiUsage' },
   { k: 'keyGuideT', g: 'stAI', kw: 'free key how help οδηγίες δωρεάν', go: ['[data-sp="ovSAI"]'], hl: 'details.guide' },
