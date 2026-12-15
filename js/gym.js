@@ -1891,7 +1891,7 @@ function recCard(ses){ const wait = !ses.recovNote && !!REC_AI[ses.id]; if(!ses.
   return `<div class="smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><span class="smrecbot">${AI.robot('gym', 40, wait)}</span><p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
 function recLanded(id, note){ const el = $('smRec'); if(!el || el.dataset.ses !== id || !el.classList.contains('wait')) return;
   if(!note){ el.classList.add('gone'); setTimeout(() => el.remove(), 260); return; }
-  el.querySelector('.smrecbot').innerHTML = AI.robot('gym', 40); el.querySelector('.smrectx').textContent = note; el.classList.remove('wait'); el.classList.add('in'); }
+  el.querySelector('.smrecbot').innerHTML = AI.robot('gym', el.classList.contains('smcoach') ? 16 : 40); el.querySelector('.smrectx').textContent = note; el.classList.remove('wait'); el.classList.add('in'); smRecFit(); }
 // Refinements #8 change 23: the rank ups of this workout (saved with it as ses.rankUps), old plate → new plate, one row each
 function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : []; if(!L.length) return '';
   const plate = n => rankIcon(TIERS[Math.floor(n / 3)], n, 30);
@@ -1911,21 +1911,18 @@ function tplChangeOf(ses){
 // Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort). Read only through RecoveryCore.effortOf():
 // RECOVERY+ (sets without their own RIR, weeks of fatigue), Athlete OS (habits, fact sheet, lighter-week check-in), Gym Coach (effortCheck note). Never ranks.
 const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
-const effortTrack = v => `<div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`;
+// the knob sits at --efp (0 = Light .. 1 = Brutal); pos: where a drag left it (the slider has no steps to look at, the stage is the nearest one)
+const effortTrack = (v, pos) => `<div class="eftrack${v ? '' : ' none'}" style="--efp:${pos != null ? pos : v ? (v - 1) / 5 : .4}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`;
 function effortHtml(ses){ const v = RecoveryCore.effortOf(ses) || 0;
   return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
-    ${effortTrack(v)}<p class="efnote"${effortNote(ses) ? '' : ' hidden'}>${esc(effortNote(ses))}</p></div>`; }
-// the Gym Coach's line under the slider when the rating and the results disagree (GymIntel.effortCheck: plain code, no AI); '' when they agree
-function effortNote(ses){ const real = ses && sessions.find(x => x.id === ses.id), c = real && typeof GymIntel !== 'undefined' ? GymIntel.effortCheck(real) : null; if(!c) return '';
-  const e = t(EFFORT_KEYS[c.e - 1]); return c.code === 'hard_down' ? t(c.pct != null && c.pct < 0 ? 'efNHardDown' : 'efNHardDownL', { e, p: Math.abs(c.pct || 0) }) : c.code === 'easy_up' ? t('efNEasyUp', { e }) : t('efNHarderSame', { e, b: t(EFFORT_KEYS[c.pe - 1]) }); }
-function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
+    ${effortTrack(v)}</div>`; }
+function setEffort(v, keepPos){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
   if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses'); _recMapV = null;
-  { const n = document.querySelector('#smBody .efnote'), tx = effortNote(real); if(n){ n.textContent = tx; n.hidden = !tx; } }
-  const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
+  const box = document.querySelector('#smBody .eftrack'); if(box){ if(!keepPos) box.style.setProperty('--efp', (v - 1) / 5); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
 // ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
 const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
 const smLbl = (icon, txt, cls) => `<div class="smlab${cls ? ' ' + cls : ''}">${svgIcon(icon, 15, 2)}<span>${esc(txt)}</span></div>`;
-const smDots = n => n > 1 ? `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.min(3, n) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+const smDots = n => `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.max(1, Math.min(5, n)) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>`;   // always on the side (one dot for one page)
 function smHighlights(ses){
   const rows = ses.exercises.filter(x => !isCardio(x.exId)).map(x => { const done = x.sets.filter(st => isMainSet(st) && st.done && !st.skip), cur = smVolOf(done);
     if(!done.length) return `<div class="smhr skp"><i class="smar">${svgIcon('minus', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smd">${esc(t('smSkipped'))}</span></div>`;
@@ -1943,9 +1940,12 @@ function smRecords(ses){
 function smCoach(ses, tg, post){
   const hasNote = !!ses.recovNote || !!REC_AI[ses.id]; if(!hasNote && !(tg && post)) return '';
   const wait = !ses.recovNote && !!REC_AI[ses.id];
-  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smch"><span class="smrecbot">${AI.robot('gym', 34, wait)}</span><b>${esc(t('gymCoachT'))}</b></div>
+  // the title is a section label like Highlights / Records (the small robot in place of the icon); the card under it is all comment: three lines, always
+  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smlab smch"><span class="smrecbot">${AI.robot('gym', 16, wait)}</span><span>${esc(t('gymCoachT'))}</span></div><div class="smcbox">
     ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
-    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
+    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div></div>`; }
+// the comment always fits its three lines: a long one (Greek, a small phone) gets a slightly smaller size, read once when it is shown, never while moving
+function smRecFit(){ const p = document.querySelector('#smRec.smcoach .smrectx'); if(!p) return; p.style.fontSize = ''; let f = 14; while(p.scrollHeight > p.clientHeight + 1 && f > 11.5){ f -= .5; p.style.fontSize = f + 'px'; } }
 function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
@@ -1956,7 +1956,7 @@ function showSummary(ses, fresh){
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
 `;
   // a long number (24,850 kg, 1,240 kcal) or a small phone: the number shrinks until it fits its tile (read once on open, never while moving)
-  requestAnimationFrame(() => document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }));
+  requestAnimationFrame(() => { document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }); smRecFit(); });
   SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
@@ -1982,9 +1982,9 @@ function openHistEdit(ses){
   heEffort(); drawHistEdit(); open('ovHistEdit');
 }
 // Effort in the Edit Workout window: v 1-6 sets it on the draft, the stage already chosen again = Not Rated; saved by the window's one Save (heCommit)
-function heEffort(v){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 6){ if(HE.d.effort === v && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)) delete HE.d.effort; else HE.d.effort = v; } }
+function heEffort(v){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 6){ delete HE.efp; if(HE.d.effort === v && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)) delete HE.d.effort; else HE.d.effort = v; } }
   const cur = RecoveryCore.effortOf(HE.d) || 0, el = $('heEffort'); if(!el) return;
-  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(EFFORT_KEYS[cur - 1])) : ''}</b></div>${effortTrack(cur)}`; }
+  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(EFFORT_KEYS[cur - 1])) : ''}</b></div>${effortTrack(cur, cur ? HE.efp : null)}`; }
 function heLbl(s, n){ const base = s.drop ? (s.fd ? 'FD' : 'D') : s.type === 'N' ? n : s.type; return s.side ? `${base}/${s.side}` : base; }
 function drawHistEdit(){
   if(!HE) return; const d = HE.d;

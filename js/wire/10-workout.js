@@ -281,18 +281,21 @@ function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); i
 setTimeout(() => { if(ui.setupDone) RankFx.onOpen(); }, 900);
 
 // Effort slider: slide the thumb along the track (the shared drag helper; the thumb follows with transform only), tap a stage to pick it
+// Effort slider: one smooth slider, no steps. The knob follows the finger 1:1 (the shared drag helper; --efp moves it with transform only, the track
+// is measured once at the start) and stays where it is let go; the saved rating is the nearest stage (1 Light .. 6 Brutal). Tap a spot to pick that stage.
+const efPos = st => Math.max(0, Math.min(1, (st.x - st.efr.left - 13) / Math.max(1, st.efr.width - 26)));
 dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
-  start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); },
-  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.left = Math.max(0, Math.min(r.width - 26, st.x - r.left - 13)) + 'px'; if(st.efi !== i){ st.efi = i; setEffort(i + 1); } },
-  end: st => { st.it.classList.remove('drag'); st.efk.style.left = ''; } });
+  start: st => { st.efr = st.it.getBoundingClientRect(); st.it.classList.add('drag'); },
+  move: st => { const p = efPos(st), i = Math.round(p * 5); st.it.style.setProperty('--efp', p); if(st.efi !== i){ st.efi = i; setEffort(i + 1, true); } },
+  end: st => st.it.classList.remove('drag') });
 
 // the same slider in the Edit Workout window: it changes the draft only (Save writes it with everything else); tapping the chosen stage again = Not Rated
 $('heEffort').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef && HE){ Phone.haptic(); heEffort(+ef.dataset.ef); } });
 dragger($('heEffort'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
-  start: st => { const r = st.it.getBoundingClientRect(); st.efr = r; st.efk = st.it.querySelector('.efthumb'); st.it.classList.add('drag'); if(HE) HE.drag = true; },
-  move: st => { const r = st.efr, w = r.width / 6, i = Math.max(0, Math.min(5, Math.floor((st.x - r.left) / w))); st.efk.style.left = Math.max(0, Math.min(r.width - 26, st.x - r.left - 13)) + 'px';
-    if(st.efi !== i && HE){ st.efi = i; HE.d.effort = i + 1; st.it.style.setProperty('--ef', i); const l = $('heEffort').querySelector('.efv'); if(l) l.textContent = t(EFFORT_KEYS[i]); st.it.classList.remove('none'); Phone.haptic(); } },
-  end: st => { st.it.classList.remove('drag'); st.efk.style.left = ''; if(HE){ HE.drag = false; if(st.efi != null){ HE.dragAt = Date.now(); heEffort(); } } } });
+  start: st => { st.efr = st.it.getBoundingClientRect(); st.it.classList.add('drag'); if(HE) HE.drag = true; },
+  move: st => { const p = efPos(st), i = Math.round(p * 5); st.it.style.setProperty('--efp', p); if(HE) HE.efp = p;
+    if(st.efi !== i && HE){ st.efi = i; HE.d.effort = i + 1; const l = $('heEffort').querySelector('.efv'); if(l) l.textContent = t(EFFORT_KEYS[i]); st.it.classList.remove('none'); Phone.haptic(); } },
+  end: st => { st.it.classList.remove('drag'); if(HE){ HE.drag = false; if(st.efi != null){ HE.dragAt = Date.now(); heEffort(); } } } });
 
 $('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Highlights / Records dots follow the scrolled page

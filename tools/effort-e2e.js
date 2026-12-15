@@ -37,21 +37,20 @@ const ses = (id, n, w, o) => ({ id, date: day(n), start: at(n, 2), end: at(n, 1)
   // ---- Finished Workout: the slider, not rated yet
   await summary('s2');
   ok(await page.$('#smBody .eftrack.none') && await ef('s2') === 'none', 'Finished Workout: not rated; nothing saved yet');
-  ok(await page.evaluate(() => document.querySelector('#smBody .efv').textContent === '' && getComputedStyle(document.querySelector('#smBody .efthumb')).opacity === '0'), 'not rated: no word over the slider and no knob (nothing looks chosen)');
+  ok(await page.evaluate(() => document.querySelector('#smBody .efv').textContent === '' && getComputedStyle(document.querySelector('#smBody .efthumb')).opacity === '1'), 'not rated: no word over the slider, but the white knob is on the track (it reads as a slider)');
   await page.evaluate(() => document.querySelector('#smBody').scrollTop = 200); await page.waitForTimeout(150);
   ok(await ef('s2') === 'none', 'scrolling the window does not rate the workout');
-  ok(await page.evaluate(() => document.querySelector('#smBody .efnote').hidden), 'no rating → no coach line under the slider');
+  ok(await page.evaluate(() => !document.querySelector('#smBody .efnote')), 'no explaining line under the slider');
   // drag the thumb all the way to Brutal
   const tr = await page.$('#smBody .eftrack'); await tr.scrollIntoViewIfNeeded(); const b = await tr.boundingBox();
   await page.mouse.move(b.x + 10, b.y + b.height / 2); await page.mouse.down(); for(let i = 1; i <= 12; i++) await page.mouse.move(b.x + 10 + (b.width - 14) * i / 12, b.y + b.height / 2); await page.mouse.up(); await page.waitForTimeout(300);
   ok(await ef('s2') === 6, 'drag to the end: saved as 6 (Brutal) on the workout');
-  const note = await page.evaluate(() => { const n = document.querySelector('#smBody .efnote'); return n.hidden ? '' : n.textContent; });
-  ok(/Rated Brutal with 1[23]% less volume than last time/.test(note), `Brutal with less volume than last time: the coach line says so (${note})`);
+  ok(await page.evaluate(() => !document.querySelector('#smBody .efnote')), 'Brutal with less volume than last time: still no explaining line (owner: no explaining)');
   const h6 = await hours();
   ok(await rank() === r0, 'ranks do not read Effort: the same rank with or without a Brutal rating');
   // tap Light
   await page.click('#smBody .eftrack [data-ef="1"]'); await page.waitForTimeout(250);
-  ok(await ef('s2') === 1 && await page.evaluate(() => document.querySelector('#smBody .efnote').hidden), 'tap Light: saved as 1, the line goes (no disagreement)');
+  ok(await ef('s2') === 1, 'tap Light: saved as 1');
   const h1 = await hours();
   ok(h6 >= h0 && h1 <= h0 && h6 - h0 <= 2 && h0 - h1 <= 2 && h6 > h1, `RECOVERY+: a small nudge only — Brutal a little more, Light a little less (chest ${h1} ≤ ${h0} ≤ ${h6} h)`);
   await page.click('#smBody .eftrack [data-ef="1"]'); await page.waitForTimeout(150);
