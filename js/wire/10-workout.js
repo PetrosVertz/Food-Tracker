@@ -165,7 +165,7 @@ $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-
 $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesBody'), cs = bd.querySelectorAll(':scope>.exc'), c = +(bd.dataset.cur || 0);
   if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
-$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef); return; } if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
+$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   // a tap on a word: its upper step (the word's middle) if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
     if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name })); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
@@ -281,21 +281,23 @@ function exsKgPaint(v){ const seg = document.querySelector('#exsBody .kgseg'); i
 setTimeout(() => { if(ui.setupDone) RankFx.onOpen(); }, 900);
 
 // Effort slider: slide the thumb along the track (the shared drag helper; the thumb follows with transform only), tap a stage to pick it
-// Effort slider: one smooth slider, no steps. The knob follows the finger 1:1 (the shared drag helper; --efp moves it with transform only, the track
-// is measured once at the start) and stays where it is let go; the saved rating is the nearest stage (1 Light .. 6 Brutal). Tap a spot to pick that stage.
+// Effort slider: one smooth slider. The knob follows the finger 1:1 (the shared drag helper; --efp moves it with transform only, the track is
+// measured once at the start) and stays where it is let go. The track is 10 equal zones: the zone under the knob is the step saved (1-10);
+// the word above shows which of the 5 words it is in. A tap on a word picks that word.
 const efPos = st => Math.max(0, Math.min(1, (st.x - st.efr.left - 13) / Math.max(1, st.efr.width - 26)));
 dragger($('smBody'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
   start: st => { st.efr = st.it.getBoundingClientRect(); st.it.classList.add('drag'); },
-  move: st => { const p = efPos(st), i = Math.round(p * 5); st.it.style.setProperty('--efp', p); if(st.efi !== i){ st.efi = i; setEffort(i + 1, true); } },
+  move: st => { const p = efPos(st), v = efStepAt(p); st.it.style.setProperty('--efp', p); if(st.efv !== v){ st.efv = v; setEffort(v, true); } },
   end: st => st.it.classList.remove('drag') });
 
-// the same slider in the Edit Workout window: it changes the draft only (Save writes it with everything else); tapping the chosen stage again = Not Rated
-$('heEffort').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef && HE){ Phone.haptic(); heEffort(+ef.dataset.ef); } });
+// the same slider in the Edit Workout window: it changes the draft only (Save writes it with everything else); tapping the chosen word again = Not Rated
+$('heEffort').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef && HE){ Phone.haptic(); heEffort(+ef.dataset.ef * 2, true); } });
 dragger($('heEffort'), { axis: 'x', slop: 4, item: e => e.target.closest('.eftrack'),
   start: st => { st.efr = st.it.getBoundingClientRect(); st.it.classList.add('drag'); if(HE) HE.drag = true; },
-  move: st => { const p = efPos(st), i = Math.round(p * 5); st.it.style.setProperty('--efp', p); if(HE) HE.efp = p;
-    if(st.efi !== i && HE){ st.efi = i; HE.d.effort = i + 1; const l = $('heEffort').querySelector('.efv'); if(l) l.textContent = t(EFFORT_KEYS[i]); st.it.classList.remove('none'); Phone.haptic(); } },
-  end: st => { st.it.classList.remove('drag'); if(HE){ HE.drag = false; if(st.efi != null){ HE.dragAt = Date.now(); heEffort(); } } } });
+  move: st => { const p = efPos(st), v = efStepAt(p); st.it.style.setProperty('--efp', p); if(HE) HE.efp = p;
+    if(st.efv !== v && HE){ const was = RecoveryCore.effortWord(RecoveryCore.effortOf(HE.d)); st.efv = v; HE.d.effort10 = v; delete HE.d.effort;
+      const l = $('heEffort').querySelector('.efv'); if(l) l.textContent = t(efWordKey(v)); st.it.classList.remove('none'); if(was !== RecoveryCore.effortWord(v)) Phone.haptic(); } },
+  end: st => { st.it.classList.remove('drag'); if(HE){ HE.drag = false; if(st.efv != null){ HE.dragAt = Date.now(); heEffort(); } } } });
 
 $('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Highlights / Records dots follow the scrolled page

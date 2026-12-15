@@ -635,25 +635,32 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     c.profile.thinksOff.exp = addDays(TODAY, -90); check(K.off().includes('exp'), 'item 10: a corrected line stays hidden past the 60 days of Not Right');
     K.unfix('exp'); check(!c.profile.expSelf && !K.fixes().exp, 'item 10: removing a correction also clears the field it set');
   }
-  // Effort slider (ses.effort 1 Light .. 6 Brutal): habits, About You, the profile, the coaches' fact sheet; not rated = nothing, never guessed
+  // Effort slider (old ses.effort 1 Light .. 6 Brutal, read as steps 2-10; new effort10 1-10, 5 words): habits, About You, the profile, the coaches' fact sheet; not rated = nothing, never guessed
   {
-    const mk = (efs, o) => { const A = boot(), { c } = A; c.RecoveryCore = { effortOf: s => s && Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? s.effort : null };
+    const mk = (efs, o) => { const A = boot(), { c } = A; c.RecoveryCore = { effortOf: s => !s ? null : Number.isInteger(s.effort10) && s.effort10 >= 1 && s.effort10 <= 10 ? s.effort10 : Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? [2, 3, 4, 6, 8, 10][s.effort - 1] : null };   // as RecoveryCore.effortOf
       efs.forEach((v, i) => { const d = addDays(TODAY, -2 * (efs.length - i)), hh = o && o.tod ? (o.tod(i) ? '07' : '19') : '18';
         c.sessions.push(session('ef' + i, d, { start: d + `T${hh}:00:00`, vol: o && o.vol ? o.vol(i) : 3000, ...(v ? { effort: v } : {}) })); });
       return A; };
     const none = mk([0, 0, 0, 0, 0, 0]); check(none.AthleteState.habits().effort === null && !none.CoachThinks.lines().some(x => x.key === 'effort') && !/Effort slider/.test(none.AthleteContext.build(none.Supervisor.spec('gym'), {}).text), 'Effort: no ratings → no Effort habit, line or fact (never guessed)');
     const few = mk([6, 6, 6, 0, 0, 0]); check(few.AthleteState.habits().effort === null, 'Effort: under 5 rated workouts → nothing learned yet');
     const easy = mk([2, 1, 2, 2, 3, 2]), he = easy.AthleteState.habits().effort;
-    check(he && he.n === 6 && he.usual === 2 && he.room && !he.harder && he.hardRun === 0, `Effort: mostly Light / Easy → "room to push" (${JSON.stringify(he)})`);
+    check(he && he.n === 6 && he.usual === 3 && he.usualWord === 2 && he.room && !he.harder && he.hardRun === 0, `Effort: mostly old Light / Easy (steps 2-3) → "room to push" (${JSON.stringify(he)})`);
     check((easy.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffRoom', 'Effort: About You says there is room to push harder');
-    check(/rates workouts "Easy" most often[^\n]*pushed a little harder/.test(easy.AthleteContext.build(easy.Supervisor.spec('gym'), {}).text), 'Effort: the Gym Coach fact sheet carries it');
-    check(easy.AthleteProfile.learned().some(x => x.key === 'usualEffort' && x.value === 'easy'), 'Effort: the learned half of the Athlete Profile keeps the usual rating');
+    check(/rates workouts "Medium" most often[^\n]*usual step 3 of 10[^\n]*pushed a little harder/.test(easy.AthleteContext.build(easy.Supervisor.spec('gym'), {}).text), 'Effort: the Gym Coach fact sheet carries it');
+    check(easy.AthleteProfile.learned().some(x => x.key === 'usualEffort' && x.value === 'medium'), 'Effort: the learned half of the Athlete Profile keeps the usual rating');
     const tired = mk([3, 3, 3, 3, 5, 5, 6, 6], { vol: i => i < 4 ? 3000 : 2900 }), ht = tired.AthleteState.habits().effort;
     check(ht && ht.harder && ht.hardRun === 4 && (tired.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffHarder', `Effort: harder for the same or less work → "felt harder lately" (${JSON.stringify(ht)})`);
     const grew = mk([3, 3, 3, 3, 5, 5, 6, 6], { vol: i => i < 4 ? 3000 : 4000 }); check(!grew.AthleteState.habits().effort.harder, 'Effort: harder because they lifted clearly more is not "tiredness"');
     const tod = mk([2, 4, 2, 4, 2, 4, 2, 4], { tod: i => i % 2 === 0 }); check(tod.AthleteState.habits().effort.tod === 'morning', 'Effort: mornings rated easier than evenings → the time of day that feels easier');
     easy.c.saveProfile = () => easy.Store.save('profile', easy.c.profile);
     check(easy.CoachThinks.forget('effort') && (easy.AthleteContext._clear(), true) && !/Effort slider/.test(easy.AthleteContext.build(easy.Supervisor.spec('gym'), {}).text), 'Effort: Not Right hides it and the coaches stop using it');
+    const ten = mk([0, 0, 0, 0, 0, 0]); ten.c.sessions.forEach((x, i) => { x.effort10 = [9, 10, 9, 8, 9, 10][i]; }); const h10 = ten.AthleteState.habits().effort;
+    check(h10 && h10.usual === 9 && h10.usualWord === 5 && h10.hardRun === 6 && ten.AthleteProfile.learned().some(x => x.key === 'usualEffort' && x.value === 'max'), `Effort: 10-step ratings (effort10) are read as they are; Max is the usual word (${JSON.stringify(h10)})`);
+    { const X = mk([3, 3, 3, 3, 3, 3]); Object.assign(X.c.RecoveryCore, { effortTrend: () => ({ kind: 'easier', diff: -2 }), effortSurprise: () => ({ kind: 'harder', diff: 2.4 }), effortLoad: () => ({ status: 'spike', ratio: 1.6 }) });
+      const hx = X.AthleteState.habits().effort, tx = X.AthleteContext.build(X.Supervisor.spec('gym'), {}).text;
+      check(hx.trend === 'easier' && hx.last.kind === 'harder' && hx.load.status === 'spike', `Effort: the habits carry the trend, the last workout against expectation and the load (${JSON.stringify(hx)})`);
+      check((X.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffFitter', 'Effort: About You says they are getting fitter (same-size workouts feel easier)');
+      check(/getting fitter/.test(tx) && /the last workout felt harder than their workouts of that size usually feel \(\+2\.4 steps\)/.test(tx) && /training load \(Effort × minutes\) is 1\.6× their usual week, a sudden jump/.test(tx), 'Effort: the coaches\' fact sheet carries all three'); }
     const h1 = tired.AthleteState.habits(); tired.c.sessions[0].effort = 1; check(tired.AthleteState.habits() !== h1, 'Effort: changing a rating works the habits out again');
   }
   // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
@@ -696,6 +703,11 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
     check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
+    // Effort (Dec 2026): a sudden jump in workout load (Effort × minutes, 1.5×+ the usual week) is a fourth reason for the SAME lighter-week check-in
+    const J = setup('steady'); J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'spike', ratio: 1.6 } } }) };
+    const lj = J.AthleteCheckins.next('gym'); check(lj && /^lighter:/.test(lj.key) && lj.text === 'ciLightLoad' && lj.act && lj.act.id === 'saveWorkout', `Effort: a jump in workout load → the lighter-week check-in in its own words (${lj && lj.text})`);
+    J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'ok', ratio: 1.1 } } }) }; J.AthleteState._clear();
+    check(!(J.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'Effort: a usual week of load → no check-in');
     // Athlete Profile part 3: ONE lighter-week signal — many caution days in the recovery history lead to the same check-in (with its Apply card); no "deload" check-in
     const F = setup('steady'); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
     F.AthleteRecHist.importAll(Array.from({ length: 15 }, (_, i) => ({ day: addDays(TODAY, -i - 1), at: Date.now() - (i + 1) * DAY, overall: i < 11 ? 'caution' : 'ready', rec: [] })));

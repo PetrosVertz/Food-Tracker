@@ -1645,8 +1645,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* Effort: one smooth slider. The white knob is always on the track (also before a rating) and rests wherever it is let go;
    it moves with transform only: the knob's box is the track minus the knob, so translateX(--efp × 100%) runs from end to end */
 .eftrack .efthumb{left:0;top:1px;bottom:auto;width:calc(100% - 26px);height:26px;padding:0;border-radius:0;background:none;box-shadow:none;
-  transform:translate3d(calc(var(--efp,.4) * 100%),0,0);transition:transform .22s cubic-bezier(.22,1.1,.36,1);will-change:transform}
+  transform:translate3d(calc(var(--efp,.5) * 100%),0,0);transition:transform .22s cubic-bezier(.22,1.1,.36,1);will-change:transform}
 .eftrack .efthumb::after{display:block;content:'';width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14)}
 .eftrack.drag .efthumb{transition:none}
 .eftrack.none .efthumb{opacity:1}
+.eftrack{grid-template-columns:repeat(5,1fr)}   /* the 5 words, one tap zone each (10 hidden steps, 2 per word) */
 @media (prefers-reduced-motion:reduce){.eftrack .efthumb{transition:none}}
