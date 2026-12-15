@@ -55,10 +55,10 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     const css = `#${id}`; const sbox = `#${id} ~ .logfXb`;
     ok(await vis(p, sbox) === false, `#55 ${name}: no X while the box is empty`);
     await p.evaluate(id => { const e = document.getElementById(id); e.value = 'a very long search text that does not fit in the box at all, really'; e.dispatchEvent(new Event('input', { bubbles: true })); }, id); await sleep(200);
-    const r = await vis(p, sbox), ib = await p.evaluate(id => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }, id);
+    const r = await vis(p, sbox), ib = await p.evaluate(id => { const e = document.getElementById(id), b = (e.closest('.lwsw') || e).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }, id);   // Log Food (Dec 2026): the box is the whole bar (.lwsw), the X sits in it after the field
     ok(!!r && r[1] <= ib[1] + 0.5 && r[0] >= ib[0] && r[2] >= ib[2] - 1 && r[3] <= ib[3] + 1, `#55 ${name}: X shows inside the right side of the box when there is text (≥30 px hit area)`);
     ok(await p.evaluate(sbox => { const b = document.querySelector(sbox); return !!b.getAttribute('aria-label'); }, sbox), `#55 ${name}: X has an accessible label`);
-    ok(await p.evaluate(id => parseFloat(getComputedStyle(document.getElementById(id)).paddingRight) >= 40, id), `#55 ${name}: text never runs under the X (right padding)`);
+    ok(await p.evaluate(id => { const e = document.getElementById(id), x = e.parentNode.querySelector('.logfXb'); return parseFloat(getComputedStyle(e).paddingRight) >= 40 || (x && x.getBoundingClientRect().left >= e.getBoundingClientRect().right - .5); }, id), `#55 ${name}: text never runs under the X (right padding, or the X sits after the field)`);
     const h0 = await p.evaluate(() => location.hash), pr = await p.evaluate(() => { window.__in = 0; const e = document.getElementById(arguments[0]); return 0; }).catch(() => 0);
     await p.evaluate(id => { window.__in = 0; document.getElementById(id).addEventListener('input', () => window.__in++); }, id);
     const rr = await vis(p, sbox); await p.mouse.click((rr[0] + rr[1]) / 2, (rr[2] + rr[3]) / 2); await sleep(300);

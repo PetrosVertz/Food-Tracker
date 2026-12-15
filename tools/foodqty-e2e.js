@@ -31,16 +31,16 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     const n0 = await logN(p), kc0 = await p.evaluate(() => dayTotals(curDay).kcal);
     await p.evaluate(() => openLogSearch()); await sleep(500); await p.fill('#lSearch', 'chicken'); await sleep(1800);
     const collapsed = await p.evaluate(() => document.querySelector('#ovLog .lrow .ls').textContent);
-    await p.click('#ovLog .lrow [data-lopen]'); await p.waitForFunction(() => { const r = document.querySelector('#ovLog .lrow.open'); return r && /P \d/.test(r.querySelector('.lrh .ls').textContent); }, null, { timeout: 5000 }).catch(() => {}); await sleep(350);
+    await p.click('#ovLog .lrow [data-lopen]'); await p.waitForFunction(() => { const r = document.querySelector('#ovLog .lrow.open'); return r && !!r.querySelector('.lmt'); }, null, { timeout: 5000 }).catch(() => {}); await sleep(350);
     // layout of the opened row
     const g = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow.open'), q = s => r.querySelector(s).getBoundingClientRect(), pill = q('.lapill'), mi = q('[data-lstep="-1"]'), pl = q('[data-lstep="1"]'), inp = q('.lan'), ub = q('.ldb'), kh = q('.lkh'), hd = q('.lrh'), ls = r.querySelector('.lrh .ls');
-      return { pillL: pill.left, pillR: pill.right, pillT: pill.top, pillB: pill.bottom, miL: mi.left, miR: mi.right, plL: pl.left, plR: pl.right, inL: inp.left, inR: inp.right, ubH: ub.height, ubL: ub.left, khR: kh.right, khW: kh.width, hdR: hd.right, lsTxt: ls.textContent, lsHtml: ls.innerHTML, plusHidden: getComputedStyle(r.querySelector('.lplus')).display === 'none', res: !!r.querySelector('.lpn .lres'), over: document.documentElement.scrollWidth > innerWidth, lkTxt: r.querySelector('.lkh').textContent, hasAdd: !!r.querySelector('[data-ladd]') }; });
-    ok(g.miL >= g.pillL - 1 && g.miR <= g.inL + 1 && g.plL >= g.inR - 1 && g.plR <= g.pillR + 1 && g.pillB - g.pillT >= 28 && g.pillB - g.pillT <= 36 && g.pillR - g.pillL < 140, `${tag}: − and + sit inside the amount pill, left and right of the number, and the pill is compact (Patch 24: about 30 px high, not stretched)`);
-    ok(g.ubH < 44 && g.ubL >= g.pillR - 1, `${tag}: the unit selector is smaller (${g.ubH}px) and separate from the pill`);
-    ok(g.plusHidden && g.khW > 20 && g.khR <= g.hdR + 1 && /kcal/.test(g.lkTxt), `${tag}: the opened row hides the quick-add circle and shows calories in its place (${g.lkTxt})`);
-    ok(/P \d/.test(g.lsTxt) && /C \d/.test(g.lsTxt) && /F \d/.test(g.lsTxt) && !/kcal/.test(g.lsTxt) && /class="p"/.test(g.lsHtml) && /class="c"/.test(g.lsHtml) && /class="f"/.test(g.lsHtml), `${tag}: macros (colour coded) replace the faint amount line under the name (${g.lsTxt})`);
-    { const rd = await p.evaluate(() => { drawLog(); const r = document.querySelector('#ovLog .lrow.open'), ls = r && r.querySelector('.lrh .ls'); return ls ? ls.innerHTML : null; });   // the list redrawn while the row is open (late search results)
-      ok(rd && /class="p"/.test(rd) && !/kcal/.test(rd), `${tag}: the list redrawn while a row is open keeps its macros line`); }
+      return { pillL: pill.left, pillR: pill.right, pillT: pill.top, pillB: pill.bottom, miL: mi.left, miR: mi.right, plL: pl.left, plR: pl.right, inL: inp.left, inR: inp.right, ubH: ub.height, ubL: ub.left, khR: kh.right, khW: kh.width, hdR: hd.right, lsTxt: ls.textContent, lsHtml: ls.innerHTML, plusHidden: getComputedStyle(r.querySelector('.lplus')).display === 'none', res: !!r.querySelector('.lpn .lres'), over: document.documentElement.scrollWidth > innerWidth, lkTxt: r.querySelector('.lkh').textContent, hasAdd: !!r.querySelector('[data-ladd]'), ubT: ub.top, inFs: parseFloat(getComputedStyle(r.querySelector('.lan')).fontSize), mtTxt: (r.querySelector('.lmt') || {}).textContent || '', mtHtml: (r.querySelector('.lmt') || {}).innerHTML || '' }; });
+    ok(g.miL >= g.pillL - 1 && g.miR <= g.inL + 1 && g.plL >= g.inR - 1 && g.plR <= g.pillR + 1 && g.inFs >= 36, `${tag}: − and + sit left and right of a big amount (Log Food pop-up, Dec 2026: ${g.inFs}px number)`);
+    ok(g.ubH <= 44 && g.ubT >= g.pillB - 1, `${tag}: the unit pill (${g.ubH}px) sits under the amount`);
+    ok(g.plusHidden && /kcal/.test(g.mtTxt), `${tag}: the opened row hides the quick-add and shows its calories in the boxes (${g.mtTxt})`);
+    ok(/Protein/.test(g.mtTxt) && /Carbs/.test(g.mtTxt) && /Fat/.test(g.mtTxt) && /class="p"/.test(g.mtHtml) && /class="c"/.test(g.mtHtml) && /class="f"/.test(g.mtHtml), `${tag}: protein / carbs / fat boxes in their colours (${g.mtTxt})`);
+    { const rd = await p.evaluate(() => { drawLog(); const r = document.querySelector('#ovLog .lrow.open'), mt = r && r.querySelector('.lmt'); return mt ? mt.innerHTML : null; });   // the list redrawn while the row is open (late search results)
+      ok(rd && /class="p"/.test(rd), `${tag}: the list redrawn while a row is open keeps its macro boxes`); }
     ok(!g.res && g.hasAdd && !g.over, `${tag}: the panel no longer repeats the result line, Add is still there, no sideways overflow`);
     // press and hold
     const v0 = await val(p), kc = () => p.evaluate(() => { const r = document.querySelector('#ovLog .lrow.open'); return +r.querySelector('.lkh').textContent.replace(/[^0-9]/g, ''); });
@@ -73,7 +73,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     // collapse keeps the typed amount, shows the faint line again; reopen keeps it
     await typeAmt(p, 77); await p.click('#ovLog .lrow.open [data-lopen]'); await sleep(300);
     const c2 = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); return { ls: r.querySelector('.lrh .ls').textContent, kh: getComputedStyle(r.querySelector('.lkh')).display, pl: getComputedStyle(r.querySelector('.lplus')).display }; });
-    ok(/77/.test(c2.ls) && /kcal/.test(c2.ls) && c2.kh === 'none' && c2.pl !== 'none' && c2.ls !== collapsed, `${tag}: collapsing brings back the amount line + quick-add circle with the edited amount (${c2.ls})`);
+    ok(/77/.test(c2.ls) && /P \d/.test(c2.ls) && c2.kh !== 'none' && c2.pl !== 'none' && c2.ls !== collapsed, `${tag}: collapsing brings back the amount + macros line, calories and the quick-add with the edited amount (${c2.ls})`);
     await p.click('#ovLog .lrow [data-lopen]'); await sleep(300); ok(await val(p) === 77, `${tag}: reopening keeps the draft amount`);
     // Add still goes to the draft, Done commits
     await p.click('#ovLog .lrow.open [data-ladd]'); await sleep(300);
