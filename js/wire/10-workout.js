@@ -27,7 +27,8 @@ $('blBody').addEventListener('click', e => {
   const live = () => !!(active && active.exercises.length && pk.classList.contains('open') && $('ovSession').classList.contains('open'));
   const stopAnim = () => { [cardA, menuA].forEach(a => { if(a){ a.onfinish = null; a.cancel(); } }); cardA = menuA = null; };
   // where the menu (overlay) starts, how tall it is, where the last card's bottom rests: the menu is open (laid out) when this is read
-  const geo = c => { const o = pk.getBoundingClientRect(), H = sh.offsetHeight || o.height || innerHeight, cb = c.getBoundingClientRect().bottom - o.top, extra = Math.max(0, H - cb - GAP);
+  // cb is measured from the menu's resting top (owner 2026-12-15: it starts just under the clock, workout.css)
+  const geo = c => { const o = pk.getBoundingClientRect(), H = sh.offsetHeight || o.height || innerHeight, cb = c.getBoundingClientRect().bottom - (o.top + sh.offsetTop), extra = Math.max(0, H - cb - GAP);
     c.classList.add('exride'); bd.classList.add('ride'); return { c, H, cb, extra, ramp: Math.max(1, Math.min(Math.max(80, extra), cb + GAP)) }; };   // the gap is closed by the time the card is out of sight
   // opening: the card is d px up; the menu's top starts at the screen's foot and catches up with the card's bottom over the first `ramp` px
   const menuAt = d => Math.max(0, Math.min(R.H, R.cb - d + GAP + R.extra * Math.max(0, 1 - d / R.ramp)));
@@ -56,7 +57,7 @@ $('blBody').addEventListener('click', e => {
     pair('menu', m0, R.H, vy, () => { const c = R.c; land(); if(onAdd()){ showCard(c, false); markPages(); } dropping = false; pk.classList.add('pkcancel'); close('ovExPick'); }); };   // pkcancel stays while it is closed (the next opening clears it)
   // an open menu (any way it was opened) gets the last card ready under its top edge: the page is put on the last card at once, out of sight under the menu
   const rideOpen = () => { if(R) return true; const c = lastCard(); if(!c) return false; if(onAdd() || +(bd.dataset.cur || 0) !== cards().length - 1){ showCard(c, false); markPages(); }
-    R = geo(c); stopAnim(); R.c.style.transform = cardY(-(R.cb + GAP)); pk.classList.add('pkdrag'); return true; };
+    R = geo(c); stopAnim(); R.c.style.transform = cardY(-(R.cb + GAP)); pk.classList.add('pkdrag'); pk.classList.remove('pkdim'); return true; };
   // phone smoothness (owner 2026-12-07): while you rest on the last exercise the menu is built and laid out out of sight (invisible, below the screen, no taps),
   // so a swipe up starts at once instead of stalling while the phone lays the whole menu out for the first time
   const prep = () => { const on = !!(active && active.exercises.length && $('ovSession').classList.contains('open') && !pk.classList.contains('open') && !pk.classList.contains('closing')
@@ -83,7 +84,13 @@ $('blBody').addEventListener('click', e => {
     return Math.max(0, Math.min(max, bd.scrollTop + y)); };
   let PG = null, pgA = [];   // PG: one page turn (the cards that move and where each neighbour rests), read once when it starts
   const pgStop = () => { pgA.forEach(a => { a.onfinish = null; a.cancel(); }); pgA = []; };
-  const pgPut = y => { const tf = cardY(y); PG.els.forEach(c => { c.style.transform = tf; }); };
+  // owner 2026-12-15 (more premium, previewed first): depth while it turns. The card you leave shrinks a little (to PGS) and sinks back (moves a little
+  // less than the finger, PGL); the card coming in grows from PGS to full size and brightens. Transform + opacity only, worked out from the finger alone.
+  const PGS = .92, PGL = .08, pgEase = e => e * e * (3 - 2 * e);
+  const pgLook = (c, y) => { const i = PG.cs.indexOf(c), up = y < 0, span = up ? PG.up : -PG.dn, f = span ? Math.min(1, Math.abs(y) / span) : 0;
+    if(i === PG.i) return { y: y - y * PGL, s: 1 - (1 - PGS) * pgEase(f) };
+    const e = (up ? i > PG.i : i < PG.i) ? pgEase(f) : 0; return { y, s: PGS + (1 - PGS) * e, op: .35 + .65 * e }; };
+  const pgPut = y => { PG.els.forEach(c => { const L = pgLook(c, y); c.style.transform = `${cardY(L.y)} scale(${L.s.toFixed(4)})`; if(L.op != null) c.style.opacity = L.op.toFixed(3); }); };
   const pgStart = () => { pgStop(); bd.scrollTop = bd.scrollTop;   // stops a smooth scroll the app had started
     const cs = [...cards()], i = curIx(), s0 = bd.scrollTop, els = [cs[i - 1], cs[i], cs[i + 1]].filter(Boolean);
     PG = { cs, i, s0, els, up: cs[i + 1] ? restTop(cs[i + 1]) - s0 : 0, dn: cs[i - 1] ? restTop(cs[i - 1]) - s0 : 0 };
@@ -98,8 +105,10 @@ $('blBody').addEventListener('click', e => {
     if(ok && y < 0 && PG.up && (-y > PG.up * .2 || s.vy < -.35)) to = i + 1; else if(ok && y > 0 && PG.dn && (y > -PG.dn * .2 || s.vy > .35)) to = i - 1;
     const shift = to > i ? -PG.up : to < i ? -PG.dn : 0, other = to > i ? PG.cs[i - 1] : to < i ? PG.cs[i + 1] : null; if(other) other.classList.add('far');   // the neighbour you are not going to: hidden at once
     if(to !== i) Phone.haptic();   // a tiny buzz when a new exercise snaps in
-    const P = PG, me = P.cs[i], op0 = me.style.opacity === '' ? 1 : +me.style.opacity; pgStop();
-    pgA = P.els.map(c => springTo(c, { y }, { y: shift }, { y: s.vy }, { k: 260, damp: .9, fill: 'forwards', ...(c === me ? { op: [op0, to !== i ? 0 : 1] } : {}) }));
+    const P = PG, me = P.cs[i], inc = P.cs[to], opOf = c => c.style.opacity === '' ? 1 : +c.style.opacity; pgStop();
+    // a touch springier than before (k 280, damp .82): the card lands with a soft give; the one you leave ends small and gone, the one you go to full size
+    pgA = P.els.map(c => { const L = pgLook(c, y), sEnd = c === inc ? 1 : PGS, op1 = c === inc ? 1 : 0;
+      return springTo(c, { y: L.y, s: L.s }, { y: shift, s: sEnd }, { y: s.vy }, { k: 280, damp: .82, fill: 'forwards', op: c === other ? [0, 0] : [opOf(c), op1] }); });
     pgA[0].onfinish = () => { pgStop(); P.els.forEach(c => { c.style.transform = ''; c.style.opacity = ''; }); bd.scrollTop = P.s0 - shift;   // the page is put where the cards landed, in the same frame
       markPages(); bd.classList.remove('ride', 'paging', 'moving'); PG = null; livePage(); prep(); }; };
   // the browser is told on the first move that a vertical swipe is ours, not a scroll (unless a set list can still scroll that way)
@@ -113,19 +122,19 @@ $('blBody').addEventListener('click', e => {
     item: e => { if(!canPage(e.target)) return null; pEl = e.target; return sesSheet; },
     claim: (dx, dy) => !canScrollDir(pEl, dy),
     start: s => { mode = s.dy < 0 && canRide() ? 'ride' : 'page';
-      if(mode === 'ride'){ stopAnim(); riding = true; pk.classList.remove('pkcancel'); pk.classList.add('pkdrag'); sh.style.transform = 'translate3d(0,100%,0)'; $('sesAddEx').click(); R = geo(lastCard()); }
+      if(mode === 'ride'){ stopAnim(); riding = true; pk.classList.remove('pkcancel', 'pkdim'); pk.classList.add('pkdrag'); sh.style.transform = 'translate3d(0,100%,0)'; $('sesAddEx').click(); R = geo(lastCard()); }
       else pgStart(); },
     move: s => { if(mode === 'page'){ pgMove(s.dy); return; } if(!R) return; const d = Math.max(0, -s.dy); put(-d, menuAt(d)); },
     end: (s, ok) => { if(mode === 'page'){ pgEnd(s, ok); return; } if(!R){ riding = false; return; } const d = Math.max(0, -s.dy);
       if(ok && s.vy < .3 && (d > Math.min(140, R.cb * .22) || (s.vy < -.45 && d > 24))){ Phone.haptic();
-        pair('card', -d, Math.min(-d, -(R.cb + GAP)), s.vy, () => { riding = false; }); }   // open: the card waits up out of sight, the menu is an ordinary window again
+        pair('card', -d, Math.min(-d, -(R.cb + GAP)), s.vy, () => { riding = false; pk.classList.add('pkdim'); }); }   // open: the card waits up out of sight, the menu is an ordinary window again
       else { cool = Date.now() + 600; pair('card', -d, 0, s.vy, () => { land(); riding = false; pk.classList.add('pkcancel'); close('ovExPick'); }); } } });
   // a mouse wheel or trackpad (computer): one notch, one exercise; down on the last one opens the menu
   let wAcc = 0, wCool = 0;
   bd.addEventListener('wheel', e => { if(!canPage(e.target) || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); const now = Date.now(); if(now < wCool) return;
     wAcc += e.deltaY; if(Math.abs(wAcc) < 40) return; const cs = cards(), i = curIx(), to = i + Math.sign(wAcc); wAcc = 0; wCool = now + 450;
     if(to >= cs.length){ $('sesAddEx').click(); return; } if(to >= 0) showCard(cs[to]); }, { passive: false });
-  $('sesAddEx').addEventListener('click', () => { if(riding) return; stopAnim(); pk.classList.remove('pkdrag', 'pkcancel'); sh.style.transform = ''; }, true);
+  $('sesAddEx').addEventListener('click', () => { if(riding) return; stopAnim(); pk.classList.remove('pkdrag', 'pkcancel', 'pkdim'); sh.style.transform = ''; }, true);
   // the app's own scrolling (dots, the tip, reopening, a card growing): when it stops, the card on screen is worked out again
   let tm = 0, settle = () => {};
   bd.addEventListener('scrollend', () => { if(bd.classList.contains('moving') && !PG){ clearTimeout(tm); settle(); } }, { passive: true });
@@ -136,7 +145,7 @@ $('blBody').addEventListener('click', e => {
   const markLive = () => { pk.classList.toggle('pklive', live()); pk.classList.toggle('pkattop', $('pkBody').scrollTop <= 0); };
   $('pkBody').addEventListener('scroll', () => { const t = $('pkBody').scrollTop <= 0; if(t !== pk.classList.contains('pkattop')) pk.classList.toggle('pkattop', t); }, { passive: true });
   new MutationObserver(ms => { markLive();   // opened any other way (a tap, the Workout Library): the ordinary window, nothing left over from a swipe
-    if(!riding && pk.classList.contains('open') && ms.some(m => !/\bopen\b/.test(m.oldValue || ''))){ stopAnim(); pk.classList.remove('pkdrag', 'pkcancel'); sh.style.transform = ''; }
+    if(!riding && pk.classList.contains('open') && ms.some(m => !/\bopen\b/.test(m.oldValue || ''))){ stopAnim(); pk.classList.remove('pkdrag', 'pkcancel', 'pkdim'); sh.style.transform = ''; }
     if(!pk.classList.contains('open') && !riding && !dropping && R) land(); if(!pk.classList.contains('open') && !pk.classList.contains('closing')) setTimeout(prep, 0); }).observe(pk, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });   // closed by a pick or Done: the card is simply back in its place
   new MutationObserver(() => { if(pk.classList.contains('open')) return;
     setTimeout(() => { if(!onAdd() || Date.now() < cool) return; toLast(); }, 450); }).observe(pk, { attributes: true, attributeFilter: ['class'] });
@@ -155,7 +164,7 @@ $('blBody').addEventListener('click', e => {
     move: s => { if(!R) return; const y = s.dy > 0 ? s.dy : rubber(s.dy, R.H) * .3; put(Math.min(0, y - GAP - R.cb), y); },
     end: (s, ok) => { if(!R) return; const y = Math.max(0, s.dy);
       if(ok && (y > R.H * .22 || (s.vy > .45 && y > 24))){ Phone.haptic(); drop(y, s.vy); }
-      else pair('menu', y, 0, s.vy); } });
+      else pair('menu', y, 0, s.vy, () => pk.classList.add('pkdim')); } });
   // the Back arrow (live workout): the same drop as a pull, the card comes down with the menu (a search or Select mode is still left first)
   $('pkBar').addEventListener('click', e => { if(!e.target.closest('.sback') || !live() || riding || dropping || $('exSearch').value || PK.selOn) return;
     e.stopImmediatePropagation(); e.preventDefault(); Phone.haptic(); if(rideOpen()) drop(0, 0); else close('ovExPick'); }, true);
