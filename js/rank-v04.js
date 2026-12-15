@@ -9,7 +9,7 @@
 const RankV4Core = (() => {
   const TOP = 14;   // Diamond I: the top of benchmarks 0.4.0; a version with `top` (0.5.0: 15 = Titan) goes one higher
   function create(D, eng){ const TOP = D.top || 14;
-    const tbl = (name, r) => { const t = D.repTable[name] || D.repTable.upper, x = Math.min(20, Math.max(1, r)); let i = 1; while(i < t.length - 1 && x > t[i][0]) i++;
+    const tbl = (name, r) => { const t = D.repTable[name] || D.repTable.upper, x = Math.min(t[t.length - 1][0], Math.max(1, r)); let i = 1; while(i < t.length - 1 && x > t[i][0]) i++;
       const [x0, y0] = t[i - 1], [x1, y1] = t[i]; return x <= x0 ? y0 : x >= x1 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); };
     // classify(id, ex) → { eng: 'load', anchor, f, table, proto, q } | { eng: 'bw', base, mult, q } | { excluded: code } | { prOnly: code } | null (cardio)
     function classify(id, ex){
@@ -19,10 +19,11 @@ const RankV4Core = (() => {
       if(/assist/.test(id)) return { prOnly: 'assisted' };
       if(ex.custom) return { prOnly: 'insufficient_benchmark' };
       if(D.prOnly[id]) return { prOnly: D.prOnly[id] };
+      if(code === 'w' && D.load[id] && D.engines[code]){ const l = D.load[id]; return { eng: 'load', anchor: l[0], f: l[1], table: l[2], proto: l[3], q: 'provisional', ...(l[2] === 'timed' ? { hold: true } : {}) }; }   // plate held (wrist roller, plate pinch): ranked on the plate's weight
       if(code === 'w' && D.holdVar && D.holdVar[id]){ const h = D.holdVar[id]; return { eng: 'bw', base: h[0], mult: h[1], hold: true, q: 'provisional' }; }
       if(code === 'w'){ const v = D.bwVar[id]; return v ? { eng: 'bw', base: v[0], mult: v[1], q: 'provisional' } : { prOnly: 'insufficient_benchmark' }; }
       const l = D.load[id]; if(!l || !D.engines[code]) return { prOnly: 'insufficient_benchmark' };
-      return { eng: 'load', anchor: l[0], f: l[1], table: l[2], proto: l[3], q: l[4] === 'sourced' ? 'sourced' : 'provisional' };
+      return { eng: 'load', anchor: l[0], f: l[1], table: l[2], proto: l[3], q: l[4] === 'sourced' ? 'sourced' : 'provisional', ...(l[2] === 'timed' ? { hold: true } : {}) };
     }
     // the anchor's reference max at level n for this body (from its sourced 6-rep curve), memoised. Female ohp: derived (provisional).
     const memo = new Map();
@@ -58,7 +59,7 @@ const RankV4Core = (() => {
       return { n, frac: Math.max(0, Math.min(1, frac)), w: a, r, bw: true }; }
     // what the next level needs, from the user's own best set: a weight × those reps, the reps alone, or the added weight for those reps
     function nextFor(c, body, best){ const n = best.n + 1; if(n > TOP) return null;
-      if(c.eng === 'load'){ const step = c.proto === 'bar' ? 1.25 : 1, w = Math.ceil(loadTarget(c, body, n, best.r) / step - 1e-9) * step; return { n, w, r: best.r, kg: Math.max(0.5, w - best.w) }; }
+      if(c.eng === 'load'){ const step = c.proto === 'bar' ? 1.25 : 1, w = Math.ceil(loadTarget(c, body, n, best.r) / step - 1e-9) * step; return { n, w, r: best.r, kg: Math.max(0.5, w - best.w), ...(c.hold ? { sec: true } : {}) }; }
       if(best.w > 0){ const add = Math.max(0.5, Math.ceil(bwAdd(c, body, n, best.r) * 2) / 2); return { n, add, r: best.r, kg: Math.max(0.5, add - best.w), ...(c.hold ? { sec: true } : {}) }; }
       return { n, reps: Math.ceil(bwReps(c, body, n) - 1e-9), kg: null, ...(c.hold ? { sec: true } : {}) }; }
     // sessions: [{ date, bw, sets: [{ w, r, ok?, before? }] }] (qualifying sets only; the caller drops warm-ups, drops and unfinished sets)
