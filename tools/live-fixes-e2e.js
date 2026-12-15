@@ -30,8 +30,8 @@ const one = (e, i) => ({ exId: e, reps: '8', rest: 90, ended: i === 1 || i === 2
   // 1. one tick for both hands
   { const p = await open(lr(true));
     await p.click('#sesBody .setrow[data-s="1"] [data-step="w"][data-d="1"]'); await p.click('#sesBody .setrow[data-s="1"] [data-step="w"][data-d="1"]');   // the RIGHT hand first
-    let s = await p.evaluate(() => active.exercises[0].sets.slice(0, 2).map(z => z.w)); ok(s[0] === s[1] && s[0] !== '', `raising the right hand raises the left too (${s})`);
-    await p.click('#sesBody .setrow[data-s="0"] [data-step="w"][data-d="1"]'); s = await p.evaluate(() => active.exercises[0].sets.slice(0, 2).map(z => z.w)); ok(s[0] === s[1], `then raising the left raises the right (${s})`);
+    let s = await p.evaluate(() => active.exercises[0].sets.slice(0, 2).map(z => z.w)); ok(s[0] === '' && s[1] !== '', `owner Dec 2026: raising the right hand leaves the left alone (${s})`);
+    await p.click('#sesBody .setrow[data-s="0"] [data-step="w"][data-d="1"]'); s = await p.evaluate(() => active.exercises[0].sets.slice(0, 2).map(z => z.w)); ok(s[0] !== '' && s[1] === '12.5', `then raising the left leaves the right that was set by hand (${s})`);
     await p.fill('#sesBody .setrow[data-s="0"] [data-r]', '9'); s = await p.evaluate(() => active.exercises[0].sets.slice(0, 2).map(z => z.r)); ok(s[0] === '9' && s[1] === '9', `typing reps in one hand fills the other (${s})`);
     await p.evaluate(() => { const x = active.exercises[0]; x.sets[3].w = '30'; x.sets[2].w = '20'; saveG('act'); renderSession(); }); await sleep(200);
     await p.click('#sesBody .setrow[data-s="2"] [data-step="w"][data-d="1"]'); s = await p.evaluate(() => active.exercises[0].sets.slice(2, 4).map(z => z.w)); ok(s[1] === '30', `two different numbers set on purpose are not overwritten (${s})`);
