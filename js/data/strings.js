@@ -322,7 +322,7 @@ Object.assign(S, {
   savedTpls: ['Saved Workouts', 'Αποθηκευμένες προπονήσεις'], savedWorkouts: ['Saved workouts', 'Αποθηκευμένες προπονήσεις'], pastWorkouts: ['Past workouts', 'Προηγούμενες προπονήσεις'],
   noPast: ['Your finished workouts will show up here.', 'Οι προπονήσεις που τελειώνεις θα εμφανίζονται εδώ.'],
   saveTplT: ['Save this workout for later?', 'Αποθήκευση για επόμενη φορά;'], saveTplSub: ['Next time it\'s one tap to start it with the same exercises and sets.', 'Την επόμενη φορά ξεκινάει με ένα πάτημα, με τις ίδιες ασκήσεις και σετ.'],
-  workoutName: ['Name', 'Όνομα'], saveTplYes: ['Save', 'Αποθήκευση'], saveTplNo: ['No thanks', 'Όχι, ευχαριστώ'], tplSavedT: ['Saved “{n}” to your workouts', 'Το «{n}» μπήκε στις προπονήσεις σου'],
+  workoutName: ['Name', 'Όνομα'], saveTplYes: ['Save', 'Αποθήκευση'], saveTplNo: ['No Thanks', 'Όχι, Ευχαριστώ'], tplSavedT: ['Saved “{n}” to your workouts', 'Το «{n}» μπήκε στις προπονήσεις σου'],
   blNextT: ['What next?', 'Τι μετά;'], blLooks: ['Today looks like: {d}', 'Σήμερα μοιάζει με: {d}'], blBest: ['Best next', 'Το καλύτερο επόμενο'], blOr: ['Or', 'Ή'],
   blDone: ['You\'ve covered everything for this day. Good time to finish.','Τα κάλυψες όλα για σήμερα. Ώρα να τελειώσεις.'],
   blBuildT: ['Build a Workout','Φτιάξε προπόνηση'], blNeedEx: ['Add an exercise first so I can see what you\'re training. Or let me build a whole workout:', 'Πρόσθεσε πρώτα μια άσκηση για να δω τι δουλεύεις. Ή άσε με να φτιάξω ολόκληρη προπόνηση:'],
@@ -1807,7 +1807,7 @@ Object.assign(S, {
   // Athlete Profile part 7: cards
   injMarkQ: ['Mark {m} On Your Recovery Map?', 'Σημείωση Για {m} Στον Χάρτη Αποκατάστασης;'], injMarkDays: ['about {d} days', 'περίπου {d} μέρες'],
   actProf: ['Save To Your Profile: {f}', 'Αποθήκευση Στο Προφίλ Σου: {f}'],
-  actFixWk: ['Fix {n} On {d}', 'Διόρθωση {n} Στις {d}'], actFixSet: ['Set {n}: {a} → {b}', 'Σετ {n}: {a} → {b}'], actFixDel: ['removed', 'αφαιρείται'],
+  actFixWk: ['Fix {n} On {d}', 'Διόρθωση {n} Στις {d}'], actFixSet: ['Set {n}: {a} → {b}', 'Σετ {n}: {a} → {b}'], actFixDel: ['removed', 'αφαιρείται'], actFixAll: ['{n} sets: {k} kg each (top set {a} → {b} kg)', '{n} σετ: {k} kg στο καθένα (κορυφαίο σετ {a} → {b} kg)'],
   guardRecR: ['RECOVERY+ says your {m} are still recovering (about {h} h left).', 'Το RECOVERY+ λέει ότι οι μύες ({m}) είναι ακόμα σε αποκατάσταση (περίπου {h} ώρες ακόμα).'],   // item 14
   guardRecU: ['RECOVERY+ does not know yet how recovered your {m} are (no recent data).', 'Το RECOVERY+ δεν ξέρει ακόμα πόσο έχουν αποκατασταθεί οι μύες ({m}) (δεν υπάρχουν πρόσφατα στοιχεία).'],
   guardRecF: ['This is advice: whether you train is your call.', 'Αυτό είναι συμβουλή: το αν θα προπονηθείς το αποφασίζεις εσύ.'],
@@ -1871,7 +1871,7 @@ Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
 Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'] });
 Object.assign(S, { kgStepT: ['Auto Steps', 'Αυτόματα Βήματα'], exsMiscT: ['Sounds And Finishing', 'Ήχοι Και Ολοκλήρωση'], exsReset: ['Reset', 'Επαναφορά'] });
 Object.assign(S, { stkBest: ['Best Streak', 'Καλύτερη Σειρά'], stkSaverRule: ['Complete {n} workouts in a week to earn 1', 'Ολοκλήρωσε {n} προπονήσεις σε μία εβδομάδα για να κερδίσεις 1'] });
-Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως Νέα Προπόνηση'], svChanged: ['What Changed', 'Τι Άλλαξε'] });
+Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως Νέα Προπόνηση'], svChanged: ['What Changed', 'Τι Άλλαξε'], svSaveNew: ['Save As New', 'Αποθήκευση Ως Νέα'] });
 Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLow: ['Low', 'Χαμηλή'], efMed: ['Medium', 'Μέτρια'], efHigh: ['High', 'Υψηλή'], efVHigh: ['Very High', 'Πολύ Υψηλή'], efMax: ['Max', 'Μέγιστη'] });
 Object.assign(S, { smHighlights: ['Highlights', 'Στιγμιότυπα'], smSkipped: ['Skipped', 'Παραλείφθηκε'], smPRs: ['Records', 'Ρεκόρ'], smTime: ['Time', 'Διάρκεια'], smVolL: ['Volume', 'Όγκος'], smBurned: ['Burned', 'Κάηκαν'], smSetsL: ['Sets', 'Σετ'], minU: ['min', 'λεπτά'], kcalU: ['kcal', 'kcal'],
   smPostWin: ['Post-Workout Window', 'Παράθυρο Μετά Την Προπόνηση'], smPostC: ['~{c} g carbs', '~{c} g υδατάνθρακες'], smBy: ['By {t}', 'Έως {t}'], gymCoachT: ['Gym Coach', 'Gym Coach'] });
