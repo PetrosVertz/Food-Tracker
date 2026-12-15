@@ -1020,6 +1020,10 @@ body.inses .coachbub{display:none!important}
 .cvchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .cvchip.need{border-color:var(--t-accent);font-weight:600}
+.cvchip.both{border-color:var(--t-accent);color:var(--t-accent-ink,var(--t-accent));font-weight:600}
+.cvchip.both.pop{animation:cvPop .42s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes cvPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cvchip.both.pop{animation:none}}
 .onesd{display:flex;gap:8px;justify-content:center;margin:2px 0 6px}
 .onesd button{background:none;border:0;padding:4px 8px;font:inherit;font-size:var(--fs-label);color:var(--t-accent-ink,var(--t-accent));text-decoration:underline;cursor:pointer}
 .setrow.skipped{opacity:.5}

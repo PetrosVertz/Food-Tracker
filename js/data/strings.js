@@ -1204,6 +1204,8 @@ Object.assign(S, {   // Left / Right and the load convention beside the weight (
   cvT: ['How To Count This Exercise', 'Πώς Μετράς Αυτή Την Άσκηση'],
   cvHand: ['Per Hand', 'Ανά Χέρι'], cvHand2: ['Per Bell · 2 Bells', 'Ανά Αλτήρα · 2 Αλτήρες'], cvOne: ['One Bell', 'Ένας Αλτήρας'], cvTotal: ['Total Of Both Bells', 'Σύνολο Των Δύο Αλτήρων'],
   cvBar: ['Bar Total', 'Σύνολο Μπάρας'], cvStack: ['Stack', 'Στοίβα'], cvStackSide: ['Stack Per Side', 'Στοίβα Ανά Πλευρά'],
+  cvBothHands: ['Both Hands', 'Και Τα Δύο Χέρια'], cvBothLegs: ['Both Legs', 'Και Τα Δύο Πόδια'], cvBothSides: ['Both Sides', 'Και Οι Δύο Πλευρές'],
+  cvKgHand: ['Kg Per Hand', 'Kg Ανά Χέρι'], cvKgLeg: ['Kg Per Leg', 'Kg Ανά Πόδι'], cvKgSide: ['Kg Per Side', 'Kg Ανά Πλευρά'], cvRepsLeg: ['Reps Each Leg', 'Επαναλήψεις Ανά Πόδι'],
   cvRepsSide: ['Reps Each Side', 'Επαναλήψεις Ανά Πλευρά'], cvRepsBoth: ['Reps Together', 'Επαναλήψεις Μαζί'],
   cvPick: ['Choose How To Count', 'Διάλεξε Πώς Μετράς'], cvPickFirst: ['Choose how this is counted before the first set.', 'Διάλεξε πώς μετριέται πριν το πρώτο σετ.'],
   cvLocked: ['This can only change before the first finished set.', 'Αυτό αλλάζει μόνο πριν το πρώτο ολοκληρωμένο σετ.'],
