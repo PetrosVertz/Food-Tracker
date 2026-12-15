@@ -7,7 +7,7 @@
 //   n     implements moved together in one rep in the one-row layout (2 = two dumbbells; per-side rows hold n/2 per side when rp = 'both', n per side when rp = 'side')
 //   rp    'both' = one rep moves both sides together · 'side' = reps are counted per side (compact set = both sides done equally)
 //   unit  what the second field holds: 'reps' · 'sec' (hold time kept in the reps field, as before) · 'min' (cardio)
-//   alt   1 = can be done together or alternating: the one-row layout must say which before a set is saved
+//   alt   1 = can be done together or alternating: the count pill offers both (owner, Dec 2026: no question first; one row starts as per hand, both hands)
 //   note  equipment ambiguity, shown in the exercise inventory (docs/gym-lateral-inventory.md)
 const LAT = {
  bench:["C","bar",1,"both","reps",0,"Shared bar: weight is the bar total"],

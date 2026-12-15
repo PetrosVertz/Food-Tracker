@@ -118,6 +118,14 @@ const act = (exId, sets, ex) => ({ id: 'a1', date: new Date().toISOString().slic
     if(id === 'cable_lateral') ok(r.vol === 240, `10 Kg x 12 on one row counts both hands: ${r.vol} kg (10 x 12 x 2)`);
     await p.close(); }
 
+  // 6c. owner, Dec 2026: a dumbbell lateral raise on one row asks nothing first; the pill says Both Hands, the tick saves, both hands are counted
+  { const p = await open(act('lateral_db', [S('a', { w: '10', r: '12' })]));
+    await p.evaluate(() => { const x = active.exercises[0]; x.uni = false; cvInit(x); renderSession(); }); await sleep(300);
+    const pill = await p.evaluate(() => (document.querySelector('#sesBody .cvchip') || {}).textContent || '');
+    await p.click('#sesBody .setrow[data-s="0"] [data-ok]'); await sleep(1500);   // the tick saves after its animation
+    const r = await p.evaluate(() => { const x = active.exercises[0]; return { s0: JSON.stringify(x.sets), done: x.sets[0].done, vol: Math.round(exVol(x.exId, x.sets, x.cv)), ask: !!document.getElementById('ovCv').classList.contains('open') }; });
+    ok(pill === 'Both Hands · Kg Per Hand' && r.done && !r.ask && r.vol === 240, `dumbbell lateral raise, one row: pill "${pill}", ticked with no question, 10 x 12 counts ${r.vol} kg ${r.done ? "" : r.s0}`); await p.close(); }
+
   // 7. memory (owner C6.4, H5.2): a set that ended in a Failure Drop last time gets that drop row back by itself, grey, marked FD; nothing typed
   { const d = new Date(Date.now() - 3 * 864e5), D2 = (id, w, r, ex) => ({ id, type: 'N', w: String(w), r: String(r), done: true, at: 1, ...ex });
     const ses = [{ id: 'p1', date: d.toISOString().slice(0, 10), start: d.toISOString(), end: d.toISOString(), mins: 30, name: 'Push', prs: [], exercises: [{ exId: 'bench', reps: '8', rest: 90,
