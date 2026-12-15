@@ -1,6 +1,6 @@
 # Exercise inventory — Left / Right default, load unit, rep unit
 
-326 built-in exercises · 75 open paired · 29 flagged AMBIGUOUS (equipment setup cannot be told from the catalog; a labelled default is used and the load chip changes it).
+333 built-in exercises · 76 open paired · 29 flagged AMBIGUOUS (equipment setup cannot be told from the catalog; a labelled default is used and the load chip changes it).
 
 Generated from `js/data/gym-lat.js` (the code is the source; `node tools/lat-test.js` checks every built-in ID is covered). Mode P = opens as Left / Right rows, C = one row.
 
@@ -245,6 +245,13 @@ Generated from `js/data/gym-lat.js` (the code is the source; `node tools/lat-tes
 | sissy_squat | Sissy squat | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
 | spanish_squat | Spanish squat | band | C | bw | 1 | both | sec |  | Hold; time is kept in the reps field as before |
 | wall_sit | Wall sit | bodyweight | C | bw | 1 | both | sec |  | Hold; time is kept in the reps field as before |
+| leg_ext_hold | Leg extension hold | machine | C | stack | 1 | both | sec |  | Hold; machine stack as shown on the machine; time is kept in the reps field |
+| calf_hold | Calf raise hold | bodyweight | C | bw | 1 | both | sec |  | Hold; time is kept in the reps field as before |
+| heel_drop | Slow heel drop | bodyweight | C | bw | 1 | both | reps |  | Bodyweight; can be done one leg at a time (use Left / Right) |
+| ham_bridge_hold | Hamstring bridge hold | bodyweight | C | bw | 1 | both | sec |  | Hold; time is kept in the reps field as before |
+| wrist_hold | Wrist curl hold | dumbbell | C | hand | 1 | both | sec |  | Hold; one implement assumed; can also be done one side at a time (use Left / Right) |
+| curl_hold | Curl hold | dumbbell | C | hand | 1 | both | sec |  | Hold; one bell per hand, weight per bell; can also be done one side at a time (use Left / Right) |
+| ext_rot_hold | Band external rotation hold | band | P | band | 1 | side | sec |  | Band; one side at a time |
 | bulgarian | Bulgarian split squat | dumbbell | P | hand | 1 | side | reps |  | **AMBIGUOUS: one working leg with 1 or 2 bells; default 1 bell, change to 2 bells with the load chip. Weight typed is per bell; reps per leg** |
 | lunges | Walking lunges | dumbbell | P | hand | 1 | side | reps |  | **AMBIGUOUS: one working leg with 1 or 2 bells; default 1 bell, change to 2 bells with the load chip. Weight typed is per bell; reps per leg** |
 | reverse_lunge | Reverse lunge | dumbbell | P | hand | 1 | side | reps |  | **AMBIGUOUS: one working leg with 1 or 2 bells; default 1 bell, change to 2 bells with the load chip. Weight typed is per bell; reps per leg** |

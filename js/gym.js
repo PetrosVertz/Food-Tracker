@@ -1603,7 +1603,7 @@ function cardHtml(x, i){
   const warnT = atOn(x) ? ' gold' : inj ? ' warnt inj ' + inj.level : sore ? ' warnt' : '';
   const wheelB = PV ? '' : `<button type="button" class="exwbtn" data-wheel aria-label="${esc(t('whBtnL'))}" aria-haspopup="menu">${svgIcon('wheel', 26, 1.1)}</button>`;
   const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}${x.ended && !PV ? `<button type="button" class="reopenpill" data-reopen>${svgIcon('again', 14, 2.2)}${t('reopenEx')}</button>` : ''}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
-      ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small></div></div>`;
+      ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}${TENDON_IDS.has(x.exId) ? ` · <span class="extend">${t('tendonTag')}</span>` : ''}</small></div></div>`;
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
   if(lastDone > 0 && x.sets[lastDone].side === 'R' && x.sets[lastDone - 1].side === 'L') lastDone--;

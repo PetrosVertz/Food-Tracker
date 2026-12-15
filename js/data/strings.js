@@ -1914,3 +1914,7 @@ Object.assign(S, {
   sbmVolVs: ['{p} vs last period', '{p} από πριν'], sbmVolNew: ['Nothing to compare yet', 'Τίποτα για σύγκριση ακόμα'],
   sbmExLine: ['Best {s} · {v}', 'Καλύτερο {s} · {v}'], sbmSetWR: ['{w} kg × {r}', '{w} kg × {r}'], sbmVolKg: ['{v} kg', '{v} kg'],
 });
+// 0.7.11 #18: tendon work (held and slow-lowering moves), the tag on its card and the Gym Coach's suggestion
+Object.assign(S, { tendonTag: ['Tendon Work', 'Τένοντες'],
+  gciNTendon: ['Your {g} training has grown a lot these months, with no tendon work for it. Add {to} today? 3 holds of 30 to 45 seconds are enough.', 'Η προπόνηση για {g} έχει αυξηθεί πολύ αυτούς τους μήνες, χωρίς δουλειά για τους τένοντες. Να προσθέσω σήμερα {to}; Αρκούν 3 κρατήματα των 30 με 45 δευτερολέπτων.'],
+  gciNTendonE: ['Your {g} training has grown a lot these months, with no tendon work for it. Add {to} today? 3 sets of slow lowering (3 to 4 seconds down) are enough.', 'Η προπόνηση για {g} έχει αυξηθεί πολύ αυτούς τους μήνες, χωρίς δουλειά για τους τένοντες. Να προσθέσω σήμερα {to}; Αρκούν 3 σετ με αργό κατέβασμα (3 με 4 δευτερόλεπτα).'] });

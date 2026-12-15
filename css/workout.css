@@ -1717,3 +1717,4 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 @keyframes lrBack{from{color:var(--t-muted);box-shadow:none;background:transparent}}
 @keyframes lrFin{from{color:var(--t-accent-ink,var(--t-accent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-accent) 45%,var(--t-line));background:var(--t-card2,var(--panel2))}}
 @media (prefers-reduced-motion: reduce){ .lrlink.lrout,.lrlink.lrin,.lrlink.lrback{animation:none} }
+.exmeta .extend{color:var(--t-accent-ink,var(--t-accent))}   /* 0.7.11 #18: tendon work tag on the card */

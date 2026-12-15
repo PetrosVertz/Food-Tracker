@@ -188,6 +188,21 @@ const GymIntel = (() => {
     const sc = z => z.m + (z.a.e === e.e ? .12 : 0) + (z.h ? .06 : 0);   // close by muscles first; the same equipment and something they already do win ties
     const best = pool.filter(z => z.m >= .6).sort((p, q) => sc(q) - sc(p))[0]; return best ? best.a.id : null; }
   // ONE proactive hint, rarely: { key, kind, xi, exId, text (strings key + params), op (a change to propose) | null }. Deterministic; no AI.
+  // 0.7.11 #18: tendon work. For each muscle with tendon moves (TENDON in data/gym.js) that today's workout trains as a main muscle: working sets
+  // of the last 12 weeks vs the 12 before (main sets only, its own tendon moves not counted). Grown by a quarter or more, at least 3 sets a week,
+  // some history before (12+ sets), and next to no tendon sets in the last 12 weeks -> that muscle's first tendon move. At most once in 14 days.
+  const TENDON_CHECK = { weeks: 12, minSets: 36, minBefore: 12, grow: 1.25, tendonShare: .03, quietD: 14 };
+  function tendonNeed(act){ if(typeof TENDON === 'undefined' || typeof sbmPrimary !== 'function' || !act || !Array.isArray(act.exercises)) return null;
+    const C = TENDON_CHECK, now = Date.now(), wk = 7 * 864e5, quiet = load().said.some(x => /:tendon/.test(x.key) && now - x.at < C.quietD * 864e5); if(quiet) return null;
+    const today = new Set(act.exercises.filter(x => !x.ended && !isCardio(x.exId)).flatMap(x => sbmPrimary(x.exId)));
+    const ids = new Set(act.exercises.map(x => x.exId)), main = s => s && s.done && !s.skip && s.type !== 'W' && s.side !== 'R' && !s.drop;
+    for(const g of Object.keys(TENDON)){ if(!today.has(g) || TENDON[g].some(id => ids.has(id))) continue;
+      let l1 = 0, l0 = 0, tn = 0;
+      sessions.forEach(ses => { const age = now - Date.parse(ses.start || ses.date); if(!(age >= 0) || age > 2 * C.weeks * wk) return; const recent = age <= C.weeks * wk;
+        (ses.exercises || []).forEach(x => { const n = (x.sets || []).filter(main).length; if(!n) return;
+          if(TENDON[g].includes(x.exId)){ if(recent) tn += n; return; } if(!sbmPrimary(x.exId).includes(g)) return; if(recent) l1 += n; else l0 += n; }); });
+      if(l1 >= C.minSets && l0 >= C.minBefore && l1 >= C.grow * l0 && tn <= C.tendonShare * l1) return { g, to: TENDON[g][0], l1, l0, tn }; }
+    return null; }
   function nudge(act, seenKeys){
     const L = live(act); if(!L) return null; const seen = new Set(seenKeys || []), rej = new Set(load().said.filter(x => x.out === 'no').map(x => x.key));
     if([...seen].filter(k => k.startsWith(act.id + ':')).length >= 2) return null;   // at most two hints in one workout
@@ -208,6 +223,8 @@ const GymIntel = (() => {
         const w = round(last.w * .9, x.exId);
         if(w > 0 && w < last.w) return { key: K('drop' + x.i), kind: 'drop', xi: x.i, exId: x.exId, text: ['gciNDrop', { n: exName(x.exId), w: fmtW(w) }], op: { type: 'weight', xi: x.i, exId: x.exId, w } }; }
     }
+    // 0.7.11 #18 (owner): a muscle in today's workout whose training has grown for months with no tendon work: offer ONE hold (or slow lowering)
+    { const tn = tendonNeed(act); if(tn && open('tendon' + tn.g)) return { key: K('tendon' + tn.g), kind: 'tendon', group: tn.g, text: [typeof HOLD !== 'undefined' && HOLD[tn.to] ? 'gciNTendon' : 'gciNTendonE', { g: ML(tn.g), to: exName(tn.to) }], op: { type: 'add', exId: tn.to, to: tn.to, why: '' } }; }
     // a lot of work for one muscle group in this session and more of it still planned: a heads-up, no change proposed
     for(const [g, v] of Object.entries(L.groups)){ if(v < 12 || !open('vol' + g)) continue;
       const more = L.left.some(x => { const e = exById(x.exId); return e && e.mu && Object.entries(e.mu).some(([h, p]) => p >= 50 && groupOf(h) === g); });
@@ -638,6 +655,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
-  return { skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  return { tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();

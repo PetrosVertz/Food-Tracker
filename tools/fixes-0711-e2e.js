@@ -185,6 +185,21 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   ok(x17.bench === 80 * 8 + 85 * 5 + 82.5 * 8 && x17.vol === x17.bench + 15 * 12, '#17 total volume = kg × reps of the completed working sets (' + x17.vol + ' kg), each exercise its own');
   ok(/Best Set/.test(x17.txt) && /Total Volume/.test(x17.txt) && /Best 82\.5 kg × 8/.test(x17.txt), '#17 both boxes and the per-exercise line show in the window');
 
+  // ---- Batch 4 #18: tendon work: new held / slow-lowering moves with a tag on the card, and the Gym Coach offers one when a muscle's
+  // training has grown for months with none
+  await p.close();
+  const quadDay = (id, d, n) => one(id, d, [{ exId: 'leg_ext', reps: '10', sets: Array.from({ length: n }, () => S(50, 10)) }]);
+  const grow = [...Array.from({ length: 6 }, (_, i) => quadDay('o' + i, 100 + i * 10, 3)), ...Array.from({ length: 10 }, (_, i) => quadDay('n' + i, 4 + i * 7, 5))];
+  p = await boot({ sessions: grow, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
+  const tn = await p.evaluate(() => { const r = GymIntel.tendonNeed(active); gcNudgeCheck(); return { r, nd: GC_NUDGE && { kind: GC_NUDGE.kind, op: GC_NUDGE.op, text: t(GC_NUDGE.text[0], GC_NUDGE.text[1]) } }; });
+  ok(tn.r && tn.r.g === 'quads' && tn.r.to === 'leg_ext_hold', '#18 quad training grew (' + (tn.r && tn.r.l0) + ' → ' + (tn.r && tn.r.l1) + ' sets) with no tendon work: the coach picks the Leg Extension Hold');
+  ok(tn.nd && tn.nd.kind === 'tendon' && tn.nd.op.type === 'add' && /tendon/i.test(tn.nd.text), '#18 the coach offers it: ' + (tn.nd && tn.nd.text));
+  await p.evaluate(() => GymIntel.applyOp(GC_NUDGE.op, active) && renderSession()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const c = [...document.querySelectorAll('#sesBody .exc')].pop(); return active.exercises[1].exId === 'leg_ext_hold' && /Tendon Work/.test(c.innerText) && isHold('leg_ext_hold'); }), '#18 Apply adds it as a timed hold, its card tagged Tendon Work');
+  const some = [...grow, one('t1', 3, [{ exId: 'spanish_squat', reps: '30', sets: [S(0, 40), S(0, 40), S(0, 40)] }])];
+  await p.close(); p = await boot({ sessions: some, active: act([{ exId: 'leg_ext', reps: '10', rest: 90, sets: [S('', '', { done: false })] }]) });
+  ok(await p.evaluate(() => GymIntel.tendonNeed(active) === null), '#18 with some tendon work done lately: no suggestion');
+
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
