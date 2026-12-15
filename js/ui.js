@@ -855,10 +855,11 @@ const emptyState = (icon, title, sub) => `<div class="pop-empty"><span class="pe
 // pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, the dim behind lightens with it;
 // on release it leaves at the finger's speed (no jump back, no second exit) or springs home
 function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; let h = 0;
-  dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: (dx, dy) => dy > 0,
+  dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: () => true,
     start: () => { h = sh.offsetHeight || 1; sh.getAnimations().forEach(a => a.cancel()); sh.style.transition = 'none'; sh.style.willChange = 'transform'; ov.classList.add('pulling'); },
-    move: st => { const dy = Math.max(0, st.dy); sh.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`; ov.style.setProperty('--po', Math.max(0, 1 - dy / h).toFixed(3)); },
-    end: (st, ok) => { const dy = Math.max(0, st.dy); sh.style.willChange = ''; sh.style.transform = ''; sh.style.transition = '';
+    // down: 1:1 with the finger; up: it gives a little and less and less (at most ~24 px), the sheet's own colour fills under it
+    move: st => { const dy = st.dy >= 0 ? st.dy : -Math.min(24, -rubber(st.dy, 160) * .5); sh.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`; ov.style.setProperty('--po', Math.max(0, 1 - Math.max(0, dy) / h).toFixed(3)); },
+    end: (st, ok) => { const up = st.dy < 0, dy = up ? -Math.min(24, -rubber(st.dy, 160) * .5) : st.dy; sh.style.willChange = ''; sh.style.transform = ''; sh.style.transition = '';
       if(ok && (dy > h * .28 || (st.vy > .5 && dy > 30))){
         const ms = Math.max(140, Math.min(300, (h - dy) / Math.max(st.vy, 1.2)));   // carry the finger's speed: a flick leaves fast, a slow drag a little slower
         const a = sh.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: `translate3d(0,${h}px,0)` }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
@@ -866,8 +867,9 @@ function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; l
         a.onfinish = () => { ov._pulled = true; ov.classList.add('pulled'); close(ov.id); ov.classList.remove('pulling'); ov.style.removeProperty('--po');
           requestAnimationFrame(() => { a.cancel(); if(b) b.cancel(); ov.classList.remove('pulled'); }); };
         return; }
-      ov.classList.remove('pulling'); ov.style.removeProperty('--po');
-      if(dy > 0) springTo(sh, { y: dy }, { y: 0 }, { y: st.vy }); } }); }
+      ov.style.removeProperty('--po'); if(!dy){ ov.classList.remove('pulling'); return; }
+      const sp = springTo(sh, { y: dy }, { y: 0 }, { y: up ? 0 : st.vy }), done = () => ov.classList.remove('pulling');   // keeps the fill under it until it is home
+      sp.finished.then(done, done); } }); }
 
 function open(id){
   if(AI.holdOpen(id)) return;   // an AI answer is landing: the window waits behind the AI bubble
@@ -877,11 +879,11 @@ function open(id){
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
-  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); popWatch(psh); popPull(psh); requestAnimationFrame(() => popFit(psh)); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
+  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); psh._h = 0; popWatch(psh); popPull(psh); requestAnimationFrame(() => { popFit(psh); psh._h = psh.offsetHeight; }); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
   // every other pop-up window is flagged as a pop-up too (docs/popup-redesign/RULES.md): docked at the bottom, rises in, pulled down to close, a little see-through.
   // Full-screen pages and the windows with their own motion (POP_OWN) are left as they are.
-  const osh = el.querySelector(':scope>.sheet'); if(osh && !el.matches(POP_OWN) && !osh.matches(POP_FULL)){ el.classList.remove('center'); el.classList.add('popov', 'popany'); popPull(osh); return; }
+  const osh = el.querySelector(':scope>.sheet'); if(osh && !el.matches(POP_OWN) && !osh.matches(POP_FULL)){ el.classList.remove('center'); el.classList.add('popov', 'popany'); osh._h = 0; popPull(osh); popWatch(osh); requestAnimationFrame(() => { osh._h = osh.offsetHeight; }); return; }
   if(searchy){ el.classList.remove('center'); return; }
   if(id === 'ovSession' || id === 'ovAsk' || id === 'ovCoach') return;   // 0.7.9.2: the coach chat places itself (coach.js lay)
   requestAnimationFrame(() => { const sh = el.querySelector('.sheet'); if(!sh) return; el.classList.add('measure'); const hgt = sh.offsetHeight; el.classList.remove('measure');
@@ -1088,8 +1090,28 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 // Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
 // shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
 function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
-  sh.style.removeProperty('height'); if(!bd || (bd.classList.contains('scrl') && !bd.classList.contains('fit'))) return;
+  sh.style.removeProperty('height'); if(!bd) return;   // lists too: the size class is the most it may grow to, a short list keeps it small (owner, Dec 2026)
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const need = (hd ? hd.offsetHeight : 0) + bd.offsetHeight + (ft ? ft.offsetHeight : 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
   if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important'); }
-function popWatch(sh){ if(!sh || sh._pw) return; sh._pw = new MutationObserver(() => requestAnimationFrame(() => popFit(sh))); const bd = sh.querySelector(':scope>.pop-bd'); if(bd) sh._pw.observe(bd, { childList: true, subtree: true, characterData: true }); }
+// a pop-up follows what is in it: when its content changes (a search, a list loading, a section opening, a size class) it grows or shrinks
+// with a smooth glide. Transform only (motion set): a window that grows is made its new height at once and starts pushed down by the difference
+// (its lower part is under the screen's edge), then rises; one that shrinks keeps its old height while it sinks by the difference, then takes the new one.
+function popWatch(sh){ if(!sh || sh._pw) return;
+  sh._pw = new MutationObserver(ms => { if(ms.every(m => m.target.classList && m.target.classList.contains('swiping'))) return; popResize(sh); });   // not inline styles: drags write those every frame
+  sh._pw.observe(sh, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] }); }
+function popResize(sh){ const ov = sh.parentNode; if(!ov || !ov.classList.contains('open')) return;
+  if(sh._gl) return;   // a shrink is holding its old height: measured again when it lands
+  popFit(sh); const h0 = sh._h, h1 = sh.offsetHeight; sh._h = h1;
+  if(!h0 || Math.abs(h1 - h0) < 4 || reducedMotion() || ov.classList.contains('pulling') || ov.classList.contains('closing') || !sh.classList.contains('settled')) return;
+  const ease = 'cubic-bezier(.32,.72,0,1)', ms = Math.round(Math.min(380, 220 + Math.abs(h1 - h0) * .35));
+  if(sh._ga){ sh._ga.cancel(); sh._ga = null; }
+  if(h1 > h0){ sh._ga = sh.animate([{ transform: `translate3d(0,${h1 - h0}px,0)` }, { transform: 'none' }], { duration: ms, easing: ease }); return; }
+  const keep = sh.style.getPropertyValue('height'), pri = sh.style.getPropertyPriority('height'); sh._gl = 1; sh.style.setProperty('height', h0 + 'px', 'important');
+  const a = sh._ga = sh.animate([{ transform: 'none' }, { transform: `translate3d(0,${h0 - h1}px,0)` }], { duration: ms, easing: ease, fill: 'forwards' });
+  const land = () => { sh._gl = 0; if(keep) sh.style.setProperty('height', keep, pri); else sh.style.removeProperty('height'); a.cancel(); if(sh._ga === a) sh._ga = null; sh._h = sh.offsetHeight; if(sh._h !== h1) popResize(sh); };
+  a.onfinish = land; a.oncancel = () => { if(sh._gl) land(); }; }
+// the keyboard: an open pop-up with a typing box in focus sits right above it (iPhone keeps the page's size under the keyboard)
+if(window.visualViewport){ const kb = () => { const k = Math.max(0, Math.round(innerHeight - visualViewport.height - visualViewport.offsetTop));
+  document.querySelectorAll('.overlay.popov.open:not(#ovSwap)').forEach(o => o.style.setProperty('--kb', (k > 80 ? k : 0) + 'px')); };
+  visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb); }

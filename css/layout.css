@@ -542,5 +542,14 @@ body.twofab #fab2 .fabic{display:inline-flex}
   max-height:calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;padding-top:26px!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 .overlay.popany:not(.searchy):not(#ovLog):not(#ovCal)>.sheet{height:auto!important;min-height:0!important}
-.overlay.popany.searchy:not(#ovLog)>.sheet{height:min(84vh,740px)!important}
+.overlay.popany.searchy:not(#ovLog)>.sheet{height:auto!important;min-height:0!important}   /* search windows too: as tall as their results (they grow and shrink while you type, ui.js popResize) */
+/* the keyboard: the open pop-up sits right above it (ui.js sets --kb) */
+.overlay.popov:not(#ovSwap){padding-bottom:var(--kb,0px)}
+.overlay.popov:not(#ovSwap)>.sheet{max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important}
 .overlay.popany>.sheet::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:5}
+/* every pop-up title sits in the middle of its window (the back arrow stays on the left; the same room is kept on the right so the title is truly centred) */
+.overlay.popany>.sheet>h2,.overlay.popany>.sheet>.row>h2,.overlay.popany>.sheet>.sthead>h2{text-align:center}
+.overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+h2{justify-content:center;padding-right:36px!important;text-align:center}
+.overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+:is(.row,.sthead){padding-right:36px!important}
+.overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+:is(.row,.sthead)>h2{flex:1;text-align:center;justify-content:center}
+#ovLog .lwrow>.lwtl{flex:1;position:relative;justify-content:center;min-height:44px} #ovLog .lwrow>.lwtl>.lwback{position:absolute;left:0;top:50%;margin:-22px 0 0 -12px}

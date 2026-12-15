@@ -87,7 +87,7 @@ input,select,textarea{background:var(--t-card2);border:1px solid var(--t-line);b
 .mbar,.hbar{background:var(--t-track)!important}
 
 /* ---------- buttons ---------- */
-.btn{border:0;color:var(--t-text);font-weight:var(--w-med);border-radius:var(--r-input2)}
+.btn{border:0;color:var(--t-text);font-weight:var(--w-med);border-radius:var(--r-pill)}   /* every button is a pill (owner, Dec 2026; docs/popup-redesign/PLAN.md) */
 .btn.primary,.fab{font-weight:var(--w-bold)!important;font-size:var(--fs-body)!important}
 .btn.danger{color:var(--t-danger)}
 /* press feedback: scale and dim while pressed, spring back */
@@ -414,7 +414,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 #ovAmt #amRes{background:none!important;border:0!important;padding:var(--s1) 0!important}
 #amQuick{display:flex;flex-wrap:wrap;gap:var(--s2)}
 #amQuick button,.tchips button,.blchip{border-radius:999px!important;border:0!important;background:var(--t-sel)!important;color:var(--t-text)!important;padding:var(--s2) 14px!important;font-size:var(--fs-label)!important;font-weight:var(--w-med)!important}
-#ovAmt #amSave{border-radius:14px}
+#ovAmt #amSave{border-radius:var(--r-pill)}
 /* combos (0.6.9.3) */
 .lsave{display:inline-flex;align-items:center;gap:var(--s1);font-size:var(--fs-label);font-weight:var(--w-med);padding:var(--s1) 10px;border-radius:999px;border:1px dashed var(--t-accent-soft);background:none;color:var(--t-accent-ink,var(--t-accent));cursor:pointer;font-family:inherit}
 .lcombo{display:flex;gap:var(--s2);width:100%} .lcombo input{flex:1;min-width:0;height:36px;border-radius:12px;padding:0 var(--s3)}

@@ -27,6 +27,7 @@ section.page{overflow-x:clip}
 .overlay.open>.sheet.pop,.overlay.popany.open>.sheet{animation:popUp var(--m-sheet-in) var(--m-ease-sheet)}
 .overlay.closing>.sheet.pop,.overlay.popany.closing>.sheet{animation:popDown var(--m-sheet-out) var(--m-ease-exit) forwards}
 .overlay.pulling::before{opacity:var(--po,1);animation:none}   /* pulled down by the finger: the dim follows */
+.overlay.pulling>.sheet{box-shadow:0 40px 0 0 color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important}   /* pulled up a little: no gap under it */
 .overlay.pulled>.sheet,.overlay.pulled::before{animation:none!important}   /* already off screen after a pull: no second exit */
 .overlay.reopen>.sheet,.overlay.reopen::before{animation:none!important}   /* V3: ui.js glide() is moving it */
 @media(min-width:700px){.overlay:not(.popany).open>.sheet:not(.pop){animation-name:flIn}}

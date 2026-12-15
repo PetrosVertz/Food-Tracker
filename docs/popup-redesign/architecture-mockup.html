@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pop-up window architecture</title>
-<meta name="claude:search" content="A mock-up of how the pop-up windows of a food and gym tracking app are built, opened, moved and closed. It shows a looping phone demo of a bottom sheet rising, being pulled and leaving, the list of every window by group, the shared motion timings as bars, before and after screenshots, and the draft rules for new windows. Like a design system page for modal sheets.">
+<meta name="claude:search" content="A mock-up with a screen recording and a screenshot gallery of how the pop-up windows of a food and gym tracking app are built, opened, moved and closed. It shows a looping phone demo of a bottom sheet rising, being pulled and leaving, the list of every window by group, the shared motion timings as bars, before and after screenshots, and the draft rules for new windows. Like a design system page for modal sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;650;800&display=swap" rel="stylesheet">
 <style>
@@ -92,11 +92,20 @@ ol.parts{list-style:none;padding:0;margin:0}ol.parts li{display:flex;align-items
 .rules li{break-inside:avoid;margin-bottom:10px;font-size:15.5px}
 .q{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}
 .q b{color:var(--warn)}
+.reel{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:720px){.reel{grid-template-columns:minmax(0,1fr)}}
+.reel video{width:100%;max-width:340px;border-radius:36px;border:8px solid #0a0b08;box-shadow:0 20px 40px rgba(0,0,0,.35);display:block;margin:0 auto;background:#0a0b08}
+ol.steps{padding-left:22px;margin:0}ol.steps li{margin-bottom:8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px 14px;margin-top:16px;align-items:end}
+.gal figure{margin:0}.gal img{width:100%;height:auto;border-radius:18px;display:block;border:1px solid var(--line);background:#0a0b08}
+.gal figcaption{font-size:13.5px;font-weight:650;margin-top:6px;line-height:1.3}.gal figcaption small{display:block;font-weight:500;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chips button{font:inherit;font-size:14px;font-weight:650;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--acc);color:#1a2200;border-color:transparent}
 .dark{background:#11130d;color:#f1f3ec}.dark .mut,.dark .cap{color:#b4b9ab}.dark .pill:not(.on){background:#262a1d;color:#f1f3ec}
 </style>
 </head>
 <body>
-<nav class="scroll"><a href="#now">Now</a><a href="#flow">How it works</a><a href="#frame">The frame</a><a href="#windows">Every window</a><a href="#motion">Motion set</a><a href="#compare">Before / after</a><a href="#rules">Rules</a><a href="#decide">To decide</a></nav>
+<nav class="scroll"><a href="#now">Now</a><a href="#reel">Animation</a><a href="#flow">How it works</a><a href="#frame">The frame</a><a href="#windows">Every window</a><a href="#gallery">Gallery</a><a href="#motion">Motion set</a><a href="#compare">Before / after</a><a href="#rules">Rules</a><a href="#audit">Audit</a><a href="#ideas">Ideas</a><a href="#decide">To decide</a></nav>
 
 <section class="band dark" id="now"><div class="wrap hero">
  <div>
@@ -114,6 +123,24 @@ ol.parts{list-style:none;padding:0;margin:0}ol.parts li{display:flex;align-items
  </div>
 </div></section>
 
+
+<section class="band" id="reel" style="background:var(--card2)"><div class="wrap reel">
+ <video src="mockup-files/window-demo.mp4" autoplay muted loop playsinline controls aria-label="Screen recording of the Choose Ingredient window opening, growing, shrinking, being pulled up and down, and closing"></video>
+ <div>
+  <h2>One real window, every animation</h2>
+  <p class="mut">Screen recording from the app on this branch (390 px phone, 60 frames a second). The light circle is the finger. Window: Choose Ingredient.</p>
+  <ol class="steps">
+   <li><b>Opens</b>: slides up from the bottom edge, the page behind dims.</li>
+   <li><b>More content</b>: typing “chicken” fills the list, the window glides taller.</li>
+   <li><b>Less content</b>: clearing the search, it glides back to its small size.</li>
+   <li><b>Pull up</b>: it gives a little (at most 24 px) and springs home.</li>
+   <li><b>Small pull down</b>: the dim lightens with it, then it springs back.</li>
+   <li><b>Pull down far</b>: it leaves at the finger's speed.</li>
+   <li><b>Back arrow</b> on a small window (Add Takeaway): slides down and away.</li>
+  </ol>
+ </div>
+</div></section>
+
 <section class="band" id="flow"><div class="wrap">
  <h2>How a window works today</h2>
  <p class="mut">One door in, one door out. Every window in the app goes through the same two functions in <code>js/ui.js</code>, so the motion lives in one place.</p>
@@ -121,7 +148,7 @@ ol.parts{list-style:none;padding:0;margin:0}ol.parts li{display:flex;align-items
   <div class="st"><small>1 · Something asks</small><p>A button or tap calls <code>open('ovName')</code>. The window already sits hidden in <code>index.html</code>.</p></div>
   <div class="st"><small>2 · Kind is picked</small><p><code>open()</code> looks at the window: a pop-up, a full-screen page, or one with its own motion.</p></div>
   <div class="st"><small>3 · It rises</small><p>Pop-ups slide up from the bottom edge (0.44 s). The dim behind fades in. Nothing fades the glass.</p></div>
-  <div class="st"><small>4 · You use it</small><p>The top strip (grab line + title) can be dragged: down to close, up gives a little and springs back.</p></div>
+  <div class="st"><small>4 · You use it</small><p>The top strip (grab line + title) can be dragged: down to close, up gives a little and springs back. If its content changes, it glides taller or shorter.</p></div>
   <div class="st"><small>5 · It leaves</small><p>Back arrow, tap outside, or a pull: <code>close('ovName')</code> slides it down (0.26 s). A pull leaves at your finger's speed.</p></div>
  </div>
 </div></section>
@@ -153,11 +180,19 @@ ol.parts{list-style:none;padding:0;margin:0}ol.parts li{display:flex;align-items
  <div class="groups" id="groups"></div>
 </div></section>
 
+
+<section class="band" id="gallery"><div class="wrap">
+ <h2>All 53 pop-ups as they look now</h2>
+ <p class="mut">Real screenshots from this branch (each cropped to the window and a strip of the page above it), dark mode, an empty sample account: windows that fill with your own data (Finished Workout, Calendar, Day Workouts…) show only their frame here.</p>
+ <div class="chips" role="group" aria-label="Show"><button type="button" data-g="all" aria-pressed="true">All 53</button><button type="button" data-g="frame" aria-pressed="false">Rebuilt on the frame</button><button type="button" data-g="flagged" aria-pressed="false">Older, flagged now</button></div>
+ <div class="gal" id="gal"></div>
+</div></section>
+
 <section class="band" id="motion" style="background:var(--card2)"><div class="wrap">
  <h2>One motion set, kept in one file</h2>
  <p class="mut">All timings live at the top of <code>css/motion.css</code>. Only position and see-through-ness move: no blur, no size changes, so phones keep 60 frames a second.</p>
  <div id="tms" style="margin-top:14px"></div>
- <p class="mut" style="margin-top:14px">Green = opening, grey = closing. Bars to scale (longest 0.6 s).</p>
+ <p class="mut" style="margin-top:14px">Green = opening, grey = closing. Bars to scale (longest 0.6 s). Grow / shrink with content: 0.22–0.38 s depending on how far.</p>
  <h3 style="margin-top:22px">Tools wheel (live workout card)</h3>
  <p>Before: grew from the button in 0.6 s, spun 75°, and wobbled past its place and back. Now: grows in 0.42 s with a 30° turn, a 2 % spring and no wobble. The seven slices land round the wheel one after another (all in by 0.5 s). The slice you pick stays lit for a moment as the wheel goes back into its button (0.2 s).</p>
  <h3>Number wheel (Half Reps / Negatives, shopping count)</h3>
@@ -183,18 +218,47 @@ ol.parts{list-style:none;padding:0;margin:0}ol.parts li{display:flex;align-items
   <li><b>From the bottom.</b> Every pop-up docks at the bottom and slides the whole way up and down. It never fades its glass.</li>
   <li><b>Draggable.</b> Grab line and title row follow the finger 1:1 (shared drag helper). Down past 28 % or a flick closes; up gives a little and springs back.</li>
   <li><b>See-through.</b> One knob, <code>--pop-a</code> (52 %). Text on it must still read at 4.5 : 1 in Light mode.</li>
-  <li><b>Back arrow on the left, never an X.</b> Title centred, Title Case, optional line icon (<code>svgIcon()</code>), no emoji.</li>
-  <li><b>One of five sizes.</b> S 270 · M 470 · L 700 · T 774 · Full; windows that fit never scroll.</li>
-  <li><b>Pills, not boxes.</b> Footer buttons are round pills; main action on the right in the theme colour.</li>
+  <li><b>Back arrow on the left, never an X.</b> Title in the exact middle of the window, Title Case, optional line icon (<code>svgIcon()</code>), no emoji.</li>
+  <li><b>Fits its content.</b> As small as what is in it, never taller than the screen. When the content changes (a search, a list loading, a section opening) it grows or shrinks with a glide. Redesigned windows keep a top size (S 270 · M 470 · L 700 · T 774 · Full). Windows that fit never scroll.</li>
+  <li><b>Every button is a pill.</b> Save, Cancel, Done and the rest are fully round. Main action on the right in the theme colour.</li>
   <li><b>All words in <code>strings.js</code></b>, English and Greek.</li>
   <li><b>Exceptions are listed, not made up.</b> Full-screen pages and the four windows with their own motion are the only ones allowed to differ.</li>
   <li><b>Checked in Playwright</b> for frames when opening, closing and pulling.</li>
  </ol>
 </div></section>
 
+
+<section class="band" id="audit"><div class="wrap">
+ <h2>Do today's 53 pop-ups follow the rules?</h2>
+ <p class="mut">Checked automatically in the real app (390 px phone, every window opened and measured). Rules 1–3 checked in the code.</p>
+ <div id="aud" style="margin-top:14px"></div>
+ <h3 style="margin-top:22px">Fixed in this round</h3>
+ <p>Four titles were not in Title Case (Want It More Accurate?, What Next? twice, What Are You In The Mood For?, Choose Your Language) and the Save button of the Log Food amount window was still square.</p>
+ <h3>Still open</h3>
+ <div class="q"><b>Four windows float 8 px above the edge with round bottom corners</b>: Machine Position, Attachments, Exercise Settings and Finished Workout (as in the approved design board). Every other pop-up touches the bottom edge. Make them dock like the rest?</div>
+ <div class="q"><b>Five windows have no back arrow</b>: the Yes / No question, Pick From A List and Choose Your Language (questions you must answer), Edit Workout (template) and Calendar. Suggest: questions stay without an arrow (listed exception), Edit Workout and Calendar get one.</div>
+ <div class="q"><b>32 older windows are pop-ups on the outside only.</b> Their insides still use the old title rows, boxes and spacing, rebuilt one at a time on the full frame.</div>
+ <p class="mut" style="margin-top:10px">Not checked by the robot: Greek text, Light mode contrast on the glass, and windows that only fill with your own data (empty sample account).</p>
+</div></section>
+
+<section class="band" id="ideas" style="background:var(--card2)"><div class="wrap">
+ <h2>How to refine them further</h2>
+ <ol class="rules">
+  <li><b>Rebuild the busiest older windows on the full frame first</b>: Log Food, All Stats, Edit Past Workout, Add Takeaway, Edit Item. They get the icon title, pill footer and spacing of the redesigned ones.</li>
+  <li><b>Content arrives after the window.</b> Rows fade up 6 px one after another (30 ms apart) once the sheet lands, so a full window never appears all at once.</li>
+  <li><b>A small tap feel</b> (<code>Phone.haptic()</code>) when a window lands, and once when a pull passes the close point, so you feel it is about to go.</li>
+  <li><b>The page behind steps back.</b> The page under the window shrinks to 97 % with its corners rounded, like iPhone. Only if it stays at 60 frames on an older phone.</li>
+  <li><b>Loading rows sized like the real result</b>, so a window grows once, not twice.</li>
+  <li><b>One way out.</b> Drop the extra Close pill where the back arrow already closes the window (All Stats, Choose 3 Exercises, Workout Streak). The footer keeps only real actions.</li>
+  <li><b>Glass that stays readable.</b> Over a bright page in Light mode the window turns a little more solid on its own, so text keeps 4.5 : 1.</li>
+  <li><b>Number wheel</b> (Half Reps / Negatives, shopping count): numbers grow and fade smoothly as they roll through the middle, with a light tick on each number.</li>
+  <li><b>A guard for new windows</b>: <code>check.js</code> fails a new window without the frame, or with its own open / close motion.</li>
+ </ol>
+</div></section>
+
 <section class="band" id="decide"><div class="wrap">
  <h2>For you to decide before I continue</h2>
- <div class="q"><b>1 · Search windows.</b> All Stats, Rank and the Log Food window sit at the top today so the keyboard never covers the list. As bottom pop-ups the search bar sits just above the keyboard (like Add Food already does). Move them too?</div>
+ <div class="q"><b>1 · Search windows.</b> Done as you asked for All Stats: it starts small, grows with its results and sits right above the keyboard. Choose 3 Exercises and Log Food work the same way now. Check them on your phone with the keyboard open.</div>
  <div class="q"><b>2 · Small questions.</b> Yes / No questions (“Delete this?”) and the language picker would also come from the bottom, like iPhone action sheets. OK?</div>
  <div class="q"><b>3 · Left as they are.</b> Settings pages (slide in from the right), Exercise Info, Theme, Check the Scan, Share QR and Create Custom Exercise are full-screen pages, not pop-ups. The coach chat keeps growing out of its bubble, the exercise picker keeps being pulled up by your finger, the rank banner and the live workout stay. Agree?</div>
  <div class="q"><b>4 · Two windows you had on hold.</b> How To Count This Exercise (Load Convention) and the Exercise Info card (marked * above) were waiting for you. They now only get the bottom, the motion and the glass, nothing inside. OK, or leave them out for now?</div>
@@ -211,6 +275,11 @@ const G=[
  {n:4,t:'Own motion (listed exceptions)',d:'Each has a movement that tells you where it comes from.',w:['Coach chat (grows from its bubble)','Exercise picker (pulled up by the finger)','Rank banner','Live workout']}
 ];
 document.getElementById('groups').innerHTML=G.map(g=>`<div class="grp${g.hl?' hl':''}"><div class="n">${g.n}</div><h3>${g.t}</h3><p class="mut" style="font-size:14.5px;margin:0">${g.d}</p><ul>${g.w.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+const GL=[{"id": "ovAsk", "n": "Yes / No Question", "g": "flagged"}, {"id": "ovPick", "n": "Pick From A List", "g": "flagged"}, {"id": "ovSbm", "n": "Strength by Muscle detail", "g": "flagged"}, {"id": "ovBulb", "n": "What Next? (idea)", "g": "flagged"}, {"id": "ovSaveTpl", "n": "Save As New Workout", "g": "frame"}, {"id": "ovSetup", "n": "First Setup", "g": "flagged"}, {"id": "ovQuick", "n": "Add Takeaway", "g": "flagged"}, {"id": "ovShop", "n": "Add Shopping", "g": "flagged"}, {"id": "ovShopRev", "n": "Check Before Adding", "g": "flagged"}, {"id": "ovTable", "n": "Want It More Accurate?", "g": "flagged"}, {"id": "ovShopEd", "n": "Edit Item", "g": "flagged"}, {"id": "ovCheck", "n": "Check My Foods", "g": "frame"}, {"id": "ovLang", "n": "Choose Your Language", "g": "flagged"}, {"id": "ovAdd", "n": "Add Food", "g": "frame"}, {"id": "ovScan", "n": "Scan Barcode", "g": "flagged"}, {"id": "ovForm", "n": "Add Food Details", "g": "frame"}, {"id": "ovType", "n": "Food Type", "g": "flagged"}, {"id": "ovCook", "n": "Create A Meal", "g": "frame"}, {"id": "ovIng", "n": "Choose Ingredient", "g": "frame"}, {"id": "ovRecipe", "n": "Recipe Idea", "g": "flagged"}, {"id": "ovOwn", "n": "Add My Own Recipe", "g": "flagged"}, {"id": "ovSupp", "n": "Supplement", "g": "frame"}, {"id": "ovMeal", "n": "Meal Details", "g": "frame"}, {"id": "ovExInfo", "n": "Exercise Info card", "g": "flagged"}, {"id": "ovNext", "n": "What Next?", "g": "flagged"}, {"id": "ovRank", "n": "Choose 3 Exercises", "g": "flagged"}, {"id": "ovStreak", "n": "Workout Streak", "g": "frame"}, {"id": "ovStats", "n": "All Stats", "g": "flagged"}, {"id": "ovAchList", "n": "Achievements", "g": "frame"}, {"id": "ovAch", "n": "Achievement Details", "g": "frame"}, {"id": "ovOrm", "n": "Add a 1RM", "g": "flagged"}, {"id": "ovCv", "n": "How To Count This Exercise", "g": "flagged"}, {"id": "ovSx", "n": "Set Value Wheel", "g": "frame"}, {"id": "ovMachPos", "n": "Machine Position", "g": "frame"}, {"id": "ovAttach", "n": "Attachments", "g": "frame"}, {"id": "ovExSet", "n": "Exercise Settings", "g": "frame"}, {"id": "ovSwap", "n": "Swap Exercise", "g": "frame"}, {"id": "ovWkScan", "n": "Scan a Workout", "g": "flagged"}, {"id": "ovTpl", "n": "Edit Workout (template)", "g": "flagged"}, {"id": "ovTplNew", "n": "Add Workout", "g": "frame"}, {"id": "ovTplName", "n": "Name This Workout", "g": "flagged"}, {"id": "ovStart", "n": "Start Workout", "g": "frame"}, {"id": "ovTplPick", "n": "Saved Workouts", "g": "frame"}, {"id": "ovSummary", "n": "Finished Workout", "g": "frame"}, {"id": "ovHistEdit", "n": "Edit Past Workout", "g": "flagged"}, {"id": "ovFAdd", "n": "Add To Fridge", "g": "flagged"}, {"id": "ovAmt", "n": "Log Food Amount", "g": "frame"}, {"id": "ovLog", "n": "Log Food", "g": "flagged"}, {"id": "ovSuggest", "n": "What Are You In The Mood For?", "g": "flagged"}, {"id": "ovCal", "n": "Calendar", "g": "flagged"}, {"id": "ovCalPick", "n": "Pick A Day", "g": "flagged"}, {"id": "ovDaySes", "n": "Day Workouts", "g": "flagged"}, {"id": "ovQRec", "n": "Quick Recipe", "g": "flagged"}];
+const gal=document.getElementById('gal'),drawG=f=>{gal.innerHTML=GL.filter(x=>f==='all'||x.g===f).map(x=>`<figure><img loading="lazy" src="mockup-files/${x.id}.jpg" alt="${x.n} window"><figcaption>${x.n}<small>${x.g==='frame'?'Rebuilt on the frame':'Older, flagged now'}</small></figcaption></figure>`).join('');};drawG('all');
+document.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.chips button').forEach(c=>c.setAttribute('aria-pressed',c===b));drawG(b.dataset.g);}));
+const A=[['Docks at the bottom',49],['Slides up and down',53],['Drag down to close, up to stretch',53],['See-through glass',53],['Back arrow on the left',48],['No X on the right',53],['Title in the exact middle',53],['Title Case title',53],['Every button a pill',53],['Fits without scrolling',53],['Opened only by open() / close()',53],['No motion of its own',53]];
+document.getElementById('aud').innerHTML=A.map(([l,n])=>`<div class="tm"><span>${l}</span><span class="tr"><i class="${n<53?'o':''}" style="width:${n/53*100}%"></i></span><b>${n} / 53</b></div>`).join('');
 const T=[['Pop-up opens',440,0],['Pop-up closes',260,1],['Dim behind, in',300,0],['Dim behind, out',240,1],['Pull release: away',140,1,'140–300'],['Pull release: back',350,0,'spring'],['Tools wheel opens',420,0],['Tools wheel closes',200,1],['Full page in / out',340,0,'340 / 200']];
 document.getElementById('tms').innerHTML=T.map(([l,ms,o,lab])=>`<div class="tm"><span>${l}</span><span class="tr"><i class="${o?'o':''}" style="width:${ms/6}%"></i></span><b>${lab||ms+' ms'}</b></div>`).join('');
 }
