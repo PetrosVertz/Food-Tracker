@@ -156,7 +156,6 @@ header .left h1,header>h1{position:absolute;left:0;right:0;top:0;bottom:0;margin
 h1,h2{letter-spacing:-.3px;font-weight:750} h3{letter-spacing:-.1px}
 .kcnum,.pct,.kcal,.mrow b,.wthead b,.mxrow b{font-variant-numeric:tabular-nums}
 .btn{border-radius:14px;transition:transform .14s cubic-bezier(.3,1.4,.6,1),background-color .18s,box-shadow .18s}
-.overlay.open .sheet{animation-duration:.34s!important;animation-timing-function:cubic-bezier(.16,1,.3,1)!important}
 .sheet{box-shadow:0 -4px 16px rgba(0,0,0,.28)}   /* 0.7.9.2: a small shadow is cheap to carry while a window slides */
 input,textarea,select{transition:border-color .18s,box-shadow .18s}
 input:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent) 16%,transparent)}
@@ -328,7 +327,6 @@ body.rsleep :is(.coachpill,.coachbub):not(.new,[data-mood],:has(.rglow)) .robot 
 .overlay.searchy{align-items:flex-start!important}
 .overlay.searchy .sheet{height:min(64vh,600px)!important;max-height:none;margin-top:calc(env(safe-area-inset-top) + 12px);border-radius:26px!important;border-bottom:1px solid var(--line)!important;width:calc(100% - 20px);display:flex;flex-direction:column}
 .overlay.searchy .sheet>*{flex:0 0 auto} .overlay.searchy .sres,.overlay.searchy #lResults,.overlay.searchy #pkBody,.overlay.searchy .slist{flex:1 1 auto;min-height:0;overflow-y:auto}
-.overlay.searchy.open .sheet{animation-name:tipIn!important}
 /* other short windows: a steady, bigger size */
 .overlay.center .sheet{min-height:min(440px,60vh)}
 #ovAsk .sheet,#ovPick .sheet{min-height:0!important}
@@ -536,15 +534,15 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .swsubw{padding:0 20px}.swsubw:has(#swSub:empty){display:none}.swsubw .sub{font-size:var(--fs-label);color:var(--t-muted)}
 /* Attachments on the pop frame (menu content unchanged until the new icons arrive) */
 #ovAttach{align-items:flex-end!important}
-#ovAttach .sheet.attsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovAttach .sheet.attsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovAttach #attBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}
 #ovMachPos{align-items:flex-end!important}
-#ovMachPos .sheet.mpsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovMachPos .sheet.mpsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovMachPos #mpBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}#mpDock[hidden]{display:none}
 #ovExSet{align-items:flex-end!important}
-#ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovExSet #exsMode{padding:0 16px}#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
 #exsFoot{display:flex;justify-content:center}#exsFoot .pop-pill{flex:none;width:auto;padding:0 30px}
@@ -566,7 +564,7 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #addIng{border:1.5px dashed var(--t-line)!important;background:none!important;border-radius:999px}
 /* Finished Workout is a pop window (T, 774) like the mockup */
 #ovSummary{align-items:flex-end!important}
-#ovSummary .sheet.pop{width:auto!important;max-width:none!important;height:var(--ph);max-height:calc(var(--appH,100vh) - 12px)!important;margin:0 16px 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovSummary .sheet.pop{width:100%!important;max-width:520px!important;height:var(--ph);max-height:calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovSummary .pop-bd{padding:2px 16px 10px}#ovSummary #smBody{overflow:visible;flex:none;padding-right:0}#ovSummary .pop-bd>.actions{padding:6px 0 0}#ovSummary .pop-bd>.actions:has(#smMeal.hide),#ovSummary .pop-bd>.actions:empty{display:none}
 .eftrack.none .efthumb{opacity:0}
@@ -577,6 +575,37 @@ body.twofab #fab2 .fabic{display:inline-flex}
 /* Effort connected: the Gym Coach's line under the slider (rating vs results), and the slider in the Edit Workout window */
 .smef .efnote{margin:8px 4px 0;font-size:13px;line-height:1.45;color:var(--t-muted)}.smef .efnote[hidden]{display:none}
 .heef{margin:10px 0 6px}.heef .efv{margin-left:auto}
+
+/* ---------- Every pop-up is a pop-up (docs/popup-redesign/RULES.md) ----------
+   The older windows that are not rebuilt on the pop frame yet get the same place, edge, see-through sheet and grab line (ui.js open() adds .popany).
+   Their insides are unchanged. Size: as tall as what is in them, never taller than the screen (then they scroll inside). */
+.overlay.popany{align-items:flex-end!important}
+.overlay.popany>.sheet{position:relative;width:100%!important;max-width:520px!important;margin:0 auto!important;border-radius:30px 30px 0 0!important;border-bottom:0!important;
+  max-height:calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;padding-top:26px!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+.overlay.popany:not(.searchy):not(#ovLog):not(#ovCal)>.sheet{height:auto!important;min-height:0!important}
+.overlay.popany.searchy:not(#ovLog)>.sheet{height:auto!important;min-height:0!important}   /* search windows too: as tall as their results (they grow and shrink while you type, ui.js popResize) */
+/* the keyboard: the open pop-up sits right above it (ui.js sets --kb) */
+.overlay.popov:not(#ovSwap){padding-bottom:var(--kb,0px)}
+.overlay.popov:not(#ovSwap)>.sheet{max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important}
+.overlay.popany>.sheet::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:5}
+/* every pop-up title sits in the middle of its window (the back arrow stays on the left; the same room is kept on the right so the title is truly centred) */
+.overlay.popany>.sheet>h2,.overlay.popany>.sheet>.row>h2,.overlay.popany>.sheet>.sthead>h2{text-align:center}
+.overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+h2{justify-content:center;padding-right:36px!important;text-align:center}
+.overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+:is(.row,.sthead){padding-right:36px!important}
+.overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+:is(.row,.sthead)>h2{flex:1;text-align:center;justify-content:center}
+#ovLog .lwrow>.lwtl{flex:1;position:relative;justify-content:center;min-height:44px} #ovLog .lwrow>.lwtl>.lwback{position:absolute;left:0;top:50%;margin:-22px 0 0 -12px}
+
+/* Pop-up redesign, older windows rebuilt on the frame (Dec 2026): the bottom fade only when the body scrolls; the template editor's own back arrow sits like every other */
+.pop-bd.fade:not(.canscroll){-webkit-mask-image:none;mask-image:none}
+.pop-hd .pbk.backarrow{margin:-22px 0 0;flex:none}
+.pop-hd.tphead{margin:0;gap:0}
+.pop-hd>.chip.pact{margin-top:-14px}
+#ovDaySes h3.dsname{margin:var(--s3) 0 var(--s2);font-size:18px}#ovDaySes h3.dsname:first-child{margin-top:4px}
+#ovCalPick .sheet.calpick{padding-bottom:0}
+.calx{color:var(--t-text)}
+.pop-hd h2.pop-t{text-align:center;line-height:1.2}
+#ovCal .calhead h2{text-align:left!important;padding-left:4px}
 /* 0.7.11 #7: a change is a button: tap to leave it out of the new workout (greyed and struck through), tap again to keep it */
 button.sachrow{width:100%;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:var(--w-med);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s}
 button.sachrow:active{transform:scale(.98)}
@@ -592,3 +621,5 @@ button.sachrow:active{transform:scale(.98)}
 .drumrow.on{color:var(--t-text);font-weight:var(--w-bold);font-size:24px}
 .sheet.sxsheet .drumw.sxw{width:100%;margin:6px 0 0}
 .sheet.pop.ps.sxsheet{--ph:340px}   /* 0.7.11 #9: room for the drum (five rows) */
+/* a pop-up's scroll area only scrolls up and down: a wide hidden part inside (the Effort knob's box) must never let it slide sideways */
+.pop-bd.scrl{overflow-x:hidden}

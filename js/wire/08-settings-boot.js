@@ -91,6 +91,7 @@ $('saveSettings').addEventListener('click', () => { const key = $('sKey').value.
 
 document.querySelectorAll('#sLang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.v)));
 
+$('langBack').addEventListener('click', () => close('ovLang'));   // Back keeps the language the app already uses
 document.querySelectorAll('#ovLang [data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang); close('ovLang'); }));
 
 $('copyClaude').addEventListener('click', async () => {

@@ -1555,7 +1555,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :root[data-theme="light"]{--att-ink:#5b3fc4;--att-tint:rgba(91,63,196,.16)}
 /* owner 2026-12-08: the wheel button is the colour of the exercise card it sits on (--ew-btn0 / --ew-btn1 = --t-card) */
 .exwbtn{flex:0 0 44px;width:44px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ew-btnfg);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
-  background:linear-gradient(180deg,var(--ew-btn0),var(--ew-btn1));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px var(--ew-btnsh);transition:transform .45s cubic-bezier(.34,1.45,.5,1),box-shadow .3s}
+  background:linear-gradient(180deg,var(--ew-btn0),var(--ew-btn1));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px var(--ew-btnsh);transition:transform .42s cubic-bezier(.34,1.25,.5,1),box-shadow .3s}
 .exwbtn.on{transform:rotate(120deg) scale(.9);box-shadow:0 0 0 2px var(--fb-fill),0 0 18px color-mix(in srgb,var(--fb-fill) 45%,transparent)}
 .exc.ssarm .exwbtn{visibility:hidden}
 /* the title: red while the muscle is sore (injury colours as the triangle), gold with LB Attempt on, a shine when it is switched on */
@@ -1582,19 +1582,22 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
   --ew-goldon0:#fdf6e3;--ew-goldon1:#f3dfa6;--ew-goldon:#654900;--ew-hub0:#ffffff;--ew-hub1:#e9ebee;--ew-hubfg:#1c1d20;--ew-hint:#15171a}
 .exwheel{position:fixed;inset:0;z-index:1200;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit}
 .exwheel[hidden]{display:none}
-.exwheel .ewbg{position:absolute;inset:0;background:var(--ew-bg);opacity:0;transition:opacity .25s ease;will-change:opacity}
-.exwheel.open .ewbg{opacity:1}
-.exwheel .ewbox{position:absolute;transform:scale(.18) rotate(-75deg);opacity:0;transition:transform .24s cubic-bezier(.5,0,.75,0),opacity .2s .05s;will-change:transform,opacity}
-.exwheel.open .ewbox{transform:none;opacity:1;transition:transform .55s cubic-bezier(.3,1.35,.45,1),opacity .2s}
+.exwheel .ewbg{position:absolute;inset:0;background:var(--ew-bg);opacity:0;transition:opacity .2s var(--ease-in);will-change:opacity}
+.exwheel.open .ewbg{opacity:1;transition:opacity .26s var(--ease-out)}
+/* motion set: the wheel grows out of its button. Size and turn are separate properties: the size springs a touch past (2 %), the turn only settles (no wobble), all done in .42 s; it goes back into the button in .2 s */
+.exwheel .ewbox{position:absolute;scale:.22;rotate:-30deg;opacity:0;transition:scale .2s cubic-bezier(.4,0,.9,.6),rotate .2s cubic-bezier(.4,0,.9,.6),opacity .14s .06s linear;will-change:transform,opacity}
+.exwheel.open .ewbox{scale:1;rotate:0deg;opacity:1;transition:scale .42s cubic-bezier(.34,1.18,.5,1),rotate .42s cubic-bezier(.22,1,.36,1),opacity .16s linear}
 .exwheel .wdefs{position:absolute;width:0;height:0;overflow:hidden}
 .exwheel .wdisc{position:absolute;inset:2.78%;border-radius:50%;background:var(--ew-disc);box-shadow:0 16px 22px var(--ew-discsh)}
 .exwheel .wly{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* a slice: closed = small and clear; open = full; the one under the finger moves out 7 and grows to 1.08, the rest shrink to .96 at .42 */
-.exwheel .wsl{position:absolute;inset:0;cursor:pointer;transform:scale(.55);opacity:0;transition:transform .2s ease-in,opacity .22s ease;will-change:transform,opacity}
-.exwheel.open .wsl{transform:none;opacity:1;transition:transform .42s cubic-bezier(.34,1.5,.5,1),opacity .22s ease}
-.exwheel.open.opening .wsl{transition-delay:calc(60ms + var(--wi) * 38ms)}
+.exwheel .wsl{position:absolute;inset:0;cursor:pointer;transform:scale(.7);opacity:0;transition:transform .16s var(--ease-in),opacity .14s linear;will-change:transform,opacity}
+.exwheel.open .wsl{transform:none;opacity:1;transition:transform .34s cubic-bezier(.34,1.3,.5,1),opacity .18s ease,scale .3s cubic-bezier(.34,1.5,.5,1)}
+.exwheel.open.opening .wsl{transition-delay:calc(40ms + var(--wi) * 22ms)}   /* the slices land one after another round the wheel, all in by ~.5 s */
 .exwheel.open.hasHot .wsl{transform:scale(.96);opacity:.42}
-.exwheel.open .wsl.hot{transform:translate(calc(var(--mx) * 7px),calc(var(--my) * 7px)) scale(1.08);opacity:1;z-index:1}
+.exwheel.open .wsl.hot{transform:translate(calc(var(--mx) * 7px),calc(var(--my) * 7px)) scale(1.08);opacity:1;z-index:1;transition:transform .3s cubic-bezier(.34,1.5,.5,1),opacity .12s ease}
+/* the picked slice gives a small press while the wheel closes, so the tap reads before the window it opens */
+.exwheel .wsl.pick{opacity:1!important;transform:translate(calc(var(--mx) * 7px),calc(var(--my) * 7px)) scale(1.02)!important;transition:transform .12s var(--ease-out)!important}
 .exwheel .wsl.na .wa,.exwheel .wsl.na .wo{display:none}   /* never lit, never on */
 .exwheel .wsl.na .wic{stroke:var(--t-muted)} .exwheel .wsl.na .wt,.exwheel .wsl.na .wlr{fill:var(--t-muted)}
 .exwheel.open .wsl.na,.exwheel.open.hasHot .wsl.na{opacity:.5}
@@ -1624,7 +1627,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :root[data-theme="light"] .exwheel .whub{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .exwheel .whub b{max-width:82%;font-size:14px;font-weight:700;line-height:1.15;color:var(--ew-hubfg);text-wrap:balance}
 .exwheel .whub small:empty{display:none} .exwheel .whub small{max-width:84%;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.2;text-transform:uppercase;color:var(--ew-hubsub)}
-@media (prefers-reduced-motion:reduce){.exwheel .ewbox,.exwheel.open .ewbox,.exwheel .wsl,.exwheel.open .wsl,.exwheel .wa,.exwheel .wsl.hot .wa,.exwbtn{transition:none}.exname.shine{animation:none;-webkit-text-fill-color:currentColor;background:none}}
+@media (prefers-reduced-motion:reduce){.exwheel .ewbox,.exwheel.open .ewbox,.exwheel .wsl,.exwheel.open .wsl,.exwheel .wsl.pick,.exwheel .wa,.exwheel .wsl.hot .wa,.exwbtn{transition:none!important}.exname.shine{animation:none;-webkit-text-fill-color:currentColor;background:none}}
 /* Gym Coach face in the live header: a dot when a tip is waiting in the chat (red sore, green progress, grey keep steady; accent = a general note) */
 .sescoach.tipdot{position:relative}
 .sescoach.tipdot:not(.nudge)::before{content:'';position:absolute;top:2px;right:6px;width:11px;height:11px;border-radius:50%;background:var(--t-muted);border:2px solid var(--t-bg);pointer-events:none;z-index:1}
@@ -1688,7 +1691,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .eftrack .efthumb::after{display:block;content:'';width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14)}
 .eftrack.drag .efthumb{transition:none}
 .eftrack.none .efthumb{opacity:1}
-.eftrack{grid-template-columns:repeat(5,1fr)}   /* the 5 words, one tap zone each (10 hidden steps, 2 per word) */
+.eftrack{grid-template-columns:repeat(5,1fr)}
+/* the knob's box is only the knob (26 px), moved along the track with container units: same place, same transform-only motion, but nothing sticks out past the track (a wide hidden box made pop-up bodies slide sideways) */
+.eftrack{container-type:inline-size}.eftrack .efthumb{width:26px;transform:translate3d(calc(var(--efp,.5) * (100cqw - 26px)),0,0)}   /* the 5 words, one tap zone each (10 hidden steps, 2 per word) */
 @media (prefers-reduced-motion:reduce){.eftrack .efthumb{transition:none}}
 
 /* 0.7.11 #2: Reopen is a small pill above the exercise title; the bottom line is only Done · sets · volume */
