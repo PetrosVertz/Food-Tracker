@@ -80,3 +80,4 @@ Done on the branch:
 - Exercise menu (`#ovExPick`) opens/closes with the Sheet motion; its finger gestures are unchanged.
 - Rows fade up one after another as a window grows (`popRowsIn()`); search-grow videos in `mockup-files/`.
 Left as is: Today's log window (`#ovLog`, own layout, already has back + centred title + glass + grab line).
+Owner decision (verbatim): "about shorter timings, I would like to keep latency low, but if timings are more premium for longer time, then we keep that. Okay." → timings stay as they are (open 0.44 s, close 0.26 s); the window starts moving on the first frame after the tap, so there is no wait before it moves.
