@@ -708,14 +708,14 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   const G = ok('damaged'); check(typeof G === 'function' && G('bench', { date: '2020-01-01' }) === true, 'recalibrate: a damaged record changes nothing');
 }
 
-// Coaches 4.0: settings.coachModel ('smart' | 'fast', absent = smart) is one optional device setting: settings saved before it load unchanged
+// Coaches 4.0: settings.coachModel ('smart' | 'fast', absent = fast, owner 15 Dec 2026) is one optional device setting: settings saved before it load unchanged
 // (nothing invented), the new key round-trips, and it never goes into a backup
 {
   const old = { provider: 'anthropic', aiCap: 200 };
   const { Store } = boot({ 'ft.schema': '2', 'ft.settings.v1': J(old) });
-  check(J(Store.load('settings', {})) === J(old) && !('coachModel' in Store.load('settings', {})), 'coach model: settings saved before it load unchanged (absent = Smart)');
-  Store.save('settings', { ...old, coachModel: 'fast' });
-  check(Store.load('settings', {}).coachModel === 'fast' && Store.load('settings', {}).aiCap === 200, 'coach model: Fast round-trips with the other settings');
+  check(J(Store.load('settings', {})) === J(old) && !('coachModel' in Store.load('settings', {})), 'coach model: settings saved before it load unchanged (absent = Fast)');
+  Store.save('settings', { ...old, coachModel: 'smart' });
+  check(Store.load('settings', {}).coachModel === 'smart' && Store.load('settings', {}).aiCap === 200, 'coach model: Smart round-trips with the other settings');
   check(!('settings' in JSON.parse(Store.backup ? J(Store.backup()) : '{}')), 'coach model: stays on the device (not in a backup)');
 }
 

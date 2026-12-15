@@ -944,7 +944,7 @@ Object.assign(S, {   // Food Coach 2.0: plain-words AI errors (every coach), off
   logQReplaced: ['Updated Below', 'Ενημερώθηκε Παρακάτω'],
   coachModelT: ['Coach Model', 'Μοντέλο Προπονητή'],
   coachModelSmart: ['Smart', 'Έξυπνο'], coachModelFast: ['Fast', 'Γρήγορο'],
-  coachModelSub: ['Smart: coach chats use the Model for Hard Jobs above, for real conversations (it costs more per message). Fast: the everyday model, cheaper. Works this way with Claude, OpenAI and OpenRouter.', 'Έξυπνο: οι συζητήσεις με τον προπονητή χρησιμοποιούν το Μοντέλο για Δύσκολες Δουλειές πιο πάνω, για πραγματική συζήτηση (κοστίζει περισσότερο ανά μήνυμα). Γρήγορο: το καθημερινό μοντέλο, φθηνότερο. Ισχύει με Claude, OpenAI και OpenRouter.'],
+  coachModelSub: ['Fast (recommended): the everyday model, which thinks harder when you ask for a plan or an explanation. Smart: coach chats use the Model for Hard Jobs above (about ten times the cost per message). Works this way with Claude, OpenAI and OpenRouter.', 'Γρήγορο (προτείνεται): το καθημερινό μοντέλο, που σκέφτεται περισσότερο όταν ζητάς πρόγραμμα ή εξήγηση. Έξυπνο: οι συζητήσεις με τον προπονητή χρησιμοποιούν το Μοντέλο για Δύσκολες Δουλειές πιο πάνω (περίπου δεκαπλάσιο κόστος ανά μήνυμα). Ισχύει με Claude, OpenAI και OpenRouter.'],
   logQFixedNew: ['Here’s the corrected list. Add replaces the one you added before.', 'Να η διορθωμένη λίστα. Η Προσθήκη αντικαθιστά αυτήν που πρόσθεσες πριν.'],
   logQPickRows: ['Pick a food for the rows marked Not Found, or remove them, to add the list.', 'Διάλεξε τρόφιμο για τις γραμμές που λένε Δεν βρέθηκε, ή αφαίρεσέ τες, για να προσθέσεις τη λίστα.'],
   logQChecking: ['Checking the label…', 'Ελέγχω την ετικέτα…'],

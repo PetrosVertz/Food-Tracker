@@ -28,8 +28,16 @@ Owner, 15 Dec 2026 (in chat, verbatim):
 - [x] **Talk first.** The coach writes its message as text, then one `<app>{…}</app>` block only when the app must do something. Old JSON answers
       and plain words still work (`aiTalk()`).
 - [x] **Streaming.** On Claude the words appear while they are written (`claudeStream()` → `liveText()`); the block is never shown.
-- [x] **Coach Model** (Settings › AI): Smart (default) = the "Model for Hard Jobs" (Claude Sonnet 5.5) at low effort; Fast = the everyday model
-      (Claude Haiku 5.5). Device-only setting `settings.coachModel` (absent = Smart).
+- [x] **Coach Model** (Settings › AI): Fast (default) = the everyday model (Claude Haiku 5.5); Smart (opt-in) = the "Model for Hard Jobs"
+      (Claude Sonnet 5.5) at low effort. Device-only setting `settings.coachModel` (absent = Fast; only `'smart'` is saved).
+
+Owner, 15 Dec 2026 (verbatim): "okay we keep haiku but we need to make it more sophosticated and better at anwsering"
+
+- [x] **Haiku answers better** (supervisor.js): medium effort for a quick message, high effort + room for ~2,500 tokens when the
+      message asks for a plan / why / explain / compare / advice (English and Greek, or a long or multi-question message: `Supervisor.deep`).
+- [x] **Answer-quality rules** in the cached fixed rules: answer first, use their own numbers, be concrete (grams, sets x reps, weights),
+      give the reason, notice what matters, one next step, never invent numbers; plus one weak-vs-strong example answer.
+- [ ] Not yet measured on the real Haiku (no API key in the build session); checked with the pretend AI in the tests only.
 - [x] **Guidance, not a script.** New first rule (GUIDE): follow the thread, talk like a person, length follows the question, own mistakes. Softer
       formatting rule (the takeaway leads only when there is one). Food Coach replies keep paragraphs / bullets / bold, up to 3000 letters.
 - [x] **Corrections bring the card back.** "it's not 200 grams, it's 300 grams" is read on the phone and the same card comes back at the bottom
@@ -49,7 +57,7 @@ counted), Sonnet ≈ $0.012 (about 10–12×; per token Sonnet is 20×). 20 mess
 ≈ $0.60/month on Haiku. Real numbers: Settings › AI › Usage.
 
 ## Open questions for the owner
-1. Smart for everyone, or Smart for paying users and Fast for free users? (Built as one switch; today the default is Smart.)
+1. Smart for everyone, or Smart for paying users and Fast for free users? (Built as one switch; the default is Fast / Haiku, owner 15 Dec 2026.)
 2. A cheaper "Sonnet-class" model from another company (Gemini Flash, GPT mini) works with the OpenRouter / OpenAI setting, but needs testing
    against our coach tests before we trust it.
 3. Safety notes (allergy / numbers / recovery) are still added under a reply; a quiet rewrite instead would cost a second request. Decide later.

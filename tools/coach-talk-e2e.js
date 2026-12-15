@@ -2,7 +2,7 @@
 // Coaches 4.0 (owner, 15 Dec 2026: "I want it to feel like chatting with ChatGPT or Claude… an actual helper"): the coaches as a real
 // conversation, in the real app, with a PRETEND Claude served by this script (no key, no credits). It streams its answers in small pieces.
 // Checks: the chat goes to the AI as real turns (user / assistant, cards in words), the answer is text first + an <app> block, the words
-// appear while they are written, Smart = the stronger model at low effort and Fast = the everyday one (Settings › AI › Coach Model),
+// appear while they are written, Fast (default) = Haiku at medium effort (high for deep questions) and Smart = the stronger model at low effort (Settings › AI › Coach Model),
 // "it's not 200 grams, it's 300 grams" brings the SAME food card back at the bottom with 300 g (the old one says Updated Below and can't be
 // added twice), the AI's own corrected list retires the old card too, and a chart card carries what it showed.
 // Run from the repo root:  node tools/coach-talk-e2e.js     Exit code 1 = a case failed.
@@ -77,7 +77,7 @@ function sse(text) {
   let r = await send('200g chicken breast');
   chk(r.calls === 1, 'one request for one message');
   const b1 = r.body, sys = (b1.system || []).map(x => x.text).join('');
-  chk(b1.stream === true && b1.model === 'claude-sonnet-5-5' && b1.output_config && b1.output_config.effort === 'low', 'Smart (default): the stronger model, streamed, low effort (a chat, not a puzzle)');
+  chk(b1.stream === true && b1.model === 'claude-haiku-5-5' && b1.output_config && b1.output_config.effort === 'medium', 'Fast (default): Haiku, streamed, medium effort for a quick message');
   chk(/How to answer \(format\)/.test(sys) && /<app>/.test(sys) && /guidance for your judgement, not a script/.test(sys), 'the fixed rules say: text first + one <app> block; guidance, not a script');
   const lastTxt = b => (b.messages[b.messages.length - 1].content || []).filter(x => x.type === 'text').map(x => x.text).join('');
   chk(!/Answer with the JSON object only/.test(lastTxt(b1)) && !/Return ONLY JSON/.test(lastTxt(b1)), 'no "JSON only" order in a talk request');
@@ -122,10 +122,12 @@ function sse(text) {
   chk(/\[card\][^\n]*chart \(kind: protein, days: 7\)/.test(t6), 'a chart card is in the conversation as words: which chart, which settings (so "that chart is wrong" can be checked)');
   chk(/Corrections of something you showed/.test((AI.bodies[b5].system || []).map(x => x.text).join('')), 'the coach is told to redo a corrected card / chart, checked against the records');
 
-  // 6. Settings › AI › Coach Model: Fast = the everyday model
-  await page.evaluate(() => { settings.coachModel = 'fast'; Store.save('settings', settings); });
+  // 6. Settings › AI › Coach Model: a deep question thinks harder on Haiku; Smart (opt-in) = the stronger model
+  r = await send('why is my protein low on weekends and what should I change?');
+  chk(r.body && r.body.model === 'claude-haiku-5-5' && r.body.output_config && r.body.output_config.effort === 'high', 'Fast: a why / what-should-I question gets high effort on Haiku');
+  await page.evaluate(() => { settings.coachModel = 'smart'; Store.save('settings', settings); });
   r = await send('ok thanks for the help with dinner');
-  chk(r.body && r.body.model === 'claude-haiku-5-5' && !(r.body.output_config && r.body.output_config.effort), 'Fast: the everyday model (Haiku), as before');
+  chk(r.body && r.body.model === 'claude-sonnet-5-5' && r.body.output_config && r.body.output_config.effort === 'low', 'Smart (opt-in): the stronger model at low effort');
   await page.evaluate(() => { delete settings.coachModel; Store.save('settings', settings); });
   const seg = await page.evaluate(() => { const b = [...document.querySelectorAll('#sCoachM button')]; return b.map(x => x.dataset.v).join(); });
   chk(seg === 'smart,fast', 'Settings › AI has the Coach Model switch (Smart / Fast)');
