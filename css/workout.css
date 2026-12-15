@@ -821,7 +821,7 @@ body.inses .coachbub{display:none!important}
 #ovSession #sesBody>.addexbig{visibility:hidden;border:0;min-height:88px;scroll-snap-align:none}   /* the last page is only the landing spot for the swipe; the tip above the bottom card is what you see */
 #ovSession #sesBody>.empty{display:grid;place-items:center;min-height:96px;margin:0 0 var(--s3)}
 /* the bottom card: slim, the workout time big on the left, the Gym Coach on the right on the same line */
-.sesdock{flex:0 0 auto;position:relative;display:flex;flex-direction:column;gap:6px;padding:var(--s2);margin:0 0 max(10px,env(safe-area-inset-bottom));border-radius:var(--r-card);background:var(--t-card);border:1px solid var(--t-line);
+.sesdock{flex:0 0 auto;position:relative;display:flex;flex-direction:column;gap:6px;padding:var(--s2);margin:0 0 max(10px,env(safe-area-inset-bottom));border-radius:var(--r-card);background:color-mix(in srgb,var(--t-card) 86%,transparent);border:1px solid var(--t-line);   /* owner 2026-12-15: a tiny bit see-through */
   box-shadow:0 -14px 40px -6px color-mix(in srgb,var(--t-accent) 42%,transparent),0 -2px 70px 0 color-mix(in srgb,var(--t-accent) 18%,transparent),0 8px 24px rgba(0,0,0,.28)}   /* the theme-colour glow rises from behind the top edge */
 .dkrow1{display:flex;align-items:center;justify-content:space-between;height:50px}
 .dkrow1 .wclock{padding-left:var(--s2)}
@@ -928,7 +928,8 @@ body.inses .coachbub{display:none!important}
 
 /* Swipe past the last exercise: the exercise menu rises from the bottom as the card goes up (js/wire/10-workout.js). Transform only, no blur. */
 #ovExPick.pkdrag:not(.closing){background:transparent!important;animation:none!important}
-#ovExPick.pkdrag:not(.closing)::before{animation:none!important;opacity:0}
+#ovExPick.pkdrag:not(.closing)::before{animation:none!important;opacity:0;transition:opacity .3s var(--ease-out)}
+#ovExPick.pkdrag.pkdim:not(.closing)::before{opacity:1}   /* owner 2026-12-15: once a swipe has opened it, the workout behind dims softly (wire/10 adds pkdim when it lands) */
 #ovExPick.pkdrag:not(.closing)>.sheet{animation:none!important;will-change:transform}   /* moved by an inline transform each frame (wire/10), then a spring */
 #ovExPick.pkcancel{display:none!important}
 #ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
@@ -1703,3 +1704,16 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 @keyframes rpIn{from{opacity:0;transform:translate3d(0,8px,0) scale(.86)}to{opacity:1;transform:none}}
 :is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:rpIn .42s cubic-bezier(.22,1.25,.36,1) both}
 @media (prefers-reduced-motion:reduce){:is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:none}}
+
+/* Exercise menu window (owner 2026-12-15): the pop-up redesign's window rules, still a full window (not a pop-up), inside unchanged.
+   Starts just under the clock like the pop windows (layout.css .sheet.pop height rule), rounded top 30 px, grab line, a soft shadow on its top edge,
+   the workout dimmed behind it. Opening by tap: it rises from the screen's foot on the sheet curve; closing: it slides back down (CLOSE_MS 260). */
+#ovExPick{--pkgap:max(52px,calc(env(safe-area-inset-top) + 8px))}
+#ovExPick.overlay>.sheet.pksheet{margin:var(--pkgap) 0 0!important;height:calc(100% - var(--pkgap))!important;border-radius:30px 30px 0 0!important;
+  box-shadow:0 -1px 0 var(--pk-line),0 -10px 34px rgba(0,0,0,.22)!important}
+#ovExPick .pktop{padding-top:10px;border-radius:30px 30px 0 0}
+#ovExPick.overlay>.sheet.pksheet::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:12}
+@keyframes pkUp{from{transform:translate3d(0,100%,0)}to{transform:none}} @keyframes pkDown{from{transform:none}to{transform:translate3d(0,100%,0)}}
+#ovExPick.open:not(.pkdrag)>.sheet.pksheet:not(.settled){animation:pkUp .5s cubic-bezier(.32,.72,0,1)!important}
+#ovExPick.closing:not(.pulled)>.sheet.pksheet{animation:pkDown .26s cubic-bezier(.32,0,.67,0) forwards!important}
+@media (prefers-reduced-motion:reduce){#ovExPick.open:not(.pkdrag)>.sheet.pksheet,#ovExPick.closing>.sheet.pksheet{animation:none!important}}
