@@ -279,7 +279,7 @@ $('suggestBtn').addEventListener('click', async () => {
 Dish: "${name}". Write ALL text in ${lang === 'el' ? 'Greek' : 'English'}.
 Return ONLY JSON: {"title":string,"servings":number,"minutes":number,"ingredients":[{"name":string,"name_en":string,"grams":number,"note":string|null}],"steps":[string]}
 Rules: amounts in grams for the whole batch (liquids: 1 ml = 1 g), weighed raw as they go in (dry pasta and rice, raw meat). Include cooking oil explicitly. 3–10 ingredients, 4–10 short clear steps. name_en is a plain generic English food name (e.g. "chicken breast", "olive oil", "onion", "beef mince").
-Foods the user already has (prefer them when they fit): ${have || 'none listed'}${AI.dietRules()}${AI.knows('food', 'fridge')}`, null, { onTry, signal: ctl.signal });   // Athlete OS: Fridge AI (recipe for a dish)
+Foods the user already has (prefer them when they fit): ${have || 'none listed'}${AI.dietRules()}${AI.knows('food', 'fridge')}`, null, { onTry, signal: ctl.signal, robot: 'chef', mood: 'cook' });   // Athlete OS: Fridge AI (recipe for a dish); the Food Coach cooks it (owner 2026-12-15)
     const v = Recipes.validate(r); if(!v.ok) throw new Error(t('rpBad'));
     showRecipe(v.recipe, 'ai', true);
   }catch(err){ if(!err.cancelled){ $('suggestHint').textContent = t('recipeFail', { e: err.message }); $('suggestHint').classList.add('warn'); } }

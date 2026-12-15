@@ -285,8 +285,8 @@ Return ONLY JSON: {"reply": string}`, img);
   function view(day){ if(!cur) return; const c = CH[cur]; if(c.view === (day || null)) return; c.view = day || null; head(); draw();
     requestAnimationFrame(() => { const l = $('coachList'); l.scrollTop = c.view ? 0 : l.scrollHeight; }); }
 
-  // ---- the box: grows with the text up to about 6 lines; send is dimmed until there is something to send ----
-  function grow(){ const ta = $('coachIn'); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 6 * 21 + 22) + 'px';
+  // ---- the box: grows with the text up to 3 lines (then it scrolls); send is dimmed until there is something to send ----
+  function grow(){ const ta = $('coachIn'); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 3 * 21 + 18) + 'px';   // owner 2026-12-15: at most 3 lines, then it scrolls
     $('coachSend').disabled = !ta.value.trim() && !(cur && CH[cur] && CH[cur].imgs && CH[cur].imgs.length); }
   function fit(){ const ov = $('ovCoach'), vv = window.visualViewport; if(!ov) return; if(!vv){ lay(); return; }   // the box stays above the keyboard
     ov.style.setProperty('--cvh', vv.height + 'px'); ov.style.setProperty('--cvt', vv.offsetTop + 'px'); ov.classList.toggle('kb', vv.height < window.innerHeight * .8); lay(); }
@@ -341,7 +341,7 @@ Return ONLY JSON: {"reply": string}`, img);
 
   // again: { text, img } to send once more (Retry), instead of what is in the box
   async function send(again){
-    if(!cur) return; const id = cur, c = CH[id], ta = $('coachIn'); if(c.view) return;
+    if(!cur) return; const id = cur, c = CH[id], ta = $('coachIn'); if(c.view) return; micOff();
     const text = again ? again.text : ta.value.trim(), ims = again ? imgsOf(again) : (c.imgs || []).slice(), img = ims.length ? (ims.length === 1 ? ims[0] : ims) : null;   // one photo stays one string, several go as a list
     if(!text && !img) return;
     if(c.busy){ toast(t('aiStill')); return; }
@@ -380,10 +380,10 @@ Return ONLY JSON: {"reply": string}`, img);
       const specs = done && done.charts ? done.charts.map(x => x.spec) : [];
       if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
       if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html, ctx: chartCtx(x, g) }]); }); }
-      c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1);
+      c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1); pthink(id, false);
       place(c, i0);   // charts the reply marked with [[chart]] go between its paragraphs
       if(ok && done && done.options && done.options.length >= 2) c.msgs.push({ who: 'bot', opts: done.options, hold: true });   // Coaches 3.0 A9: tappable answers to the coach's question, last
-      if(cur === id){ draw(); reveal(c); } else { c.msgs.forEach(x => { delete x.hold; }); const b = $('cb-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble
+      if(cur === id){ draw(); reveal(c); } else { c.msgs.forEach(x => { delete x.hold; }); const b = $('cb-' + id) || $('cp-' + id); if(b) b.classList.add('new'); } keepMsgs(id); }   // answered while shrunk: a dot on the bubble (or on the pill it went back into)
   }
 
   // "[[chart]]" lines in a reply: the answer's chart cards go there, in order (text, chart, text, chart); the rest stay after the text
@@ -522,6 +522,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new', 'alert'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new', 'alert');   // B6: the dot goes once opened
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
     cur = id; head(); $('coachIn').value = c.draft || ''; preview(); draw();
+    if(!again) AI.mood(HEAD(id) ? document.querySelector('#ovCoach .chrobot') : b, 'hello', 1600);   // owner 2026-12-15: the coach says hello as its chat opens
     sh.getAnimations().forEach(a => a.cancel()); sh.style.transform = '';
     sh.style.setProperty('--cgd', b && !again && !rmo() ? LAG + 'ms' : '0ms');   // the panel grows out of the bubble half way through its glide
     if(!again) open('ovCoach'); fit(); if(b) glide(b, true, from); pillSync();
@@ -542,7 +543,19 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(rmo() || (Math.hypot(to.x - f.x, to.y - f.y) < 1 && f.s === 1)) return;
     b.animate([{ transform: tr(f.x, f.y, f.s) }, { transform: tr(to.x, to.y, 1) }], { duration: GLIDE, easing: SPRING });
   }
-  function keep(){ const c = cur && CH[cur]; if(c) c.draft = $('coachIn').value; }
+  function keep(){ micOff(); const c = cur && CH[cur]; if(c) c.draft = $('coachIn').value; }
+  // ---- talk instead of typing (owner 2026-12-15): the mic in the box turns speech into text (Phone.listen); the words land in the box to check, then Send.
+  // While it listens the box gets a theme-colour outline with a sound wave, and the coach (header robot or bubble) plays the Listening mood. ----
+  let MIC = null;
+  const MIC_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
+  const micHost = () => cur && (HEAD(cur) ? document.querySelector('#ovCoach .chrobot') : $('cb-' + cur));
+  function micUi(on){ const b = $('coachMic'); $('coachForm').classList.toggle('listen', on); b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', t(on ? 'coachMicStop' : 'coachMic')); AI.mood(micHost(), on ? 'listen' : ''); }
+  function micOff(){ if(!MIC) return; const m = MIC; MIC = null; m.stop(); micUi(false); }
+  function micGo(){ if(MIC){ Phone.haptic(); micOff(); return; } if(!cur) return; Phone.haptic();
+    const ta = $('coachIn'), base = ta.value.trim(), m = MIC = { stop: () => {} }; micUi(true);
+    m.stop = Phone.listen(lang === 'el' ? 'el-GR' : 'en-US', txt => { if(MIC !== m) return; ta.value = (base ? base + ' ' : '') + txt.trim(); grow(); },
+      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail')); }); }
   // close() calls this whenever the chat window closes (Back, the phone's back, a tap outside, tapping the bubble, opening Settings…):
   // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes
   function closed(){ if(!cur) return; const id = cur; keep(); cur = null; anc = null;
@@ -591,7 +604,12 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     return b;
   }
   // Fill My Macros thinking while this coach is already out as a bubble: the bubble glows and its robot does the thinking face (no second bubble)
-  function think(id, on){ const b = $('cb-' + id); if(!b) return;
+  // owner 2026-12-15: the pill thinks too (thinking face, a light running round its edge, three dots)
+  // owner 2026-12-15: the Gym Coach has no hat, so he is drawn a size up to look as big as the chef in the pill
+  const pfaceBot = (id, on) => AI.robot(kindOf(id), kindOf(id) === 'gym' ? 37 : 30, !!on);
+  function pthink(id, on){ const p = $('cp-' + id); if(p && p.classList.contains('cpthink') !== !!on){ p.classList.toggle('cpthink', !!on); p.querySelector('.cpface').innerHTML = pfaceBot(id, on); } }
+  function think(id, on){ const b = $('cb-' + id); pthink(id, on);
+    if(!b) return;
     b.innerHTML = (on ? '<span class="rglow"></span>' : '') + `<span class="rcore">${AI.robot(kindOf(id), 40, !!on)}</span>`; }
   function dismiss(id){
     const c = CH[id], shared = !!cfg(id).share;   // a shared conversation is not ended by closing one door (the live workout ending): only that door's bubble goes
@@ -656,7 +674,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   const PILLS = [['chef', 'today'], ['gym', ['gym', 'gymlib']]];   // [chat id, the main button's data-action(s) it sits beside]; owner (2026-11-30): the Gym Coach pill also sits on the Gym Buddy home page
   function pills(){ PILLS.forEach(([id]) => { if($('cp-' + id)) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'cp-' + id; b.className = 'coachpill hide'; b.dataset.coachPill = id;
-    b.innerHTML = `<span class="cpface" aria-hidden="true">${AI.robot(kindOf(id), 24)}</span><span class="cpl"></span>`;
+    b.innerHTML = `<span class="cpface" aria-hidden="true">${pfaceBot(id)}</span><span class="cpl"></span><span class="cpdots" aria-hidden="true"><i></i><i></i><i></i></span>`;
     b.addEventListener('click', () => { Phone.haptic(); open_(id, null, b.querySelector('.cpface').getBoundingClientRect()); }); document.body.appendChild(b); }); }   // the pill turns into the bubble: it starts from the pill's face
   let pq = 0, noRise = false; const pillSync = () => { cancelAnimationFrame(pq); pq = requestAnimationFrame(pillPlace); };
   // 0.7.9.1: when the pill comes back or steps aside, it rises like on a tab switch (ui.js pillsIn) and
@@ -667,7 +685,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     const anim = !rmo() && !document.body.classList.contains('pillswap') && !f.classList.contains('hide') && f.getClientRects().length > 0, f0 = anim ? f.getBoundingClientRect().left : 0;
     PILLS.forEach(([id, act]) => { const b = $('cp-' + id); if(!b) return;
       const on = !f.classList.contains('hide') && [].concat(act).includes(f.dataset.action) && cur !== id && !has(id);   // while its bubble is out, the pill steps aside
-      b.classList.toggle('hide', !on); if(on){ shown = b; b.querySelector('.cpl').textContent = title(id); } });
+      b.classList.toggle('hide', !on); if(on){ shown = b; b.querySelector('.cpl').textContent = title(id); pthink(id, !!(CH[id] && CH[id].busy)); } });   // still answering after it went back into the pill: the pill thinks
     document.body.classList.remove('has-coachpill');
     const slide = () => { if(!anim || shown === was) return; const dx = f0 - f.getBoundingClientRect().left;
       if(Math.abs(dx) > .5) f.animate([{ transform: `translate3d(${dx}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: PILL_IN, easing: PILL_EASE }); };
@@ -713,6 +731,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachList').addEventListener('keydown', e => { if(/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) unpin(); });
     $('coachBack').addEventListener('click', () => minimize());
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });
+    $('coachMic').classList.toggle('hide', !Phone.canListen()); $('coachMic').innerHTML = MIC_SVG; $('coachMic').setAttribute('aria-label', t('coachMic')); $('coachMic').addEventListener('click', micGo);
     $('coachIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){ e.preventDefault(); send(); } });
     $('coachIn').addEventListener('input', grow);
     $('coachList').addEventListener('scroll', e => { const l = e.target, c = cur && CH[cur]; if(!c || !$('ovCoach').classList.contains('open')) return; c.sy = l.scrollTop; c.end = l.scrollHeight - l.scrollTop - l.clientHeight < 80; }, { passive: true });   // remembered for the next open

@@ -105,6 +105,7 @@ const Profiler = (() => {
   function training(){
     const ses = (g('sessions') || []).slice().sort((a, b) => (a.start || '').localeCompare(b.start || '')), n = ses.length;
     const exOf = id => { try{ return exById(id); }catch(e){ return null; } };
+    const attMuOf = (x, e) => { try{ const sh = x.att && typeof attShift === 'function' ? attShift(x.exId, x.att) : null; return sh || e.mu; }catch(_){ return e.mu; } };   // a workout done with an attachment counts with that attachment's split (js/gym.js › attShift)
     const real = s => (s.exercises || []).filter(x => { const e = exOf(x.exId); return !(e && e.m === 'cardio'); });
     const wk = {}; ses.forEach(s => { const d = new Date((s.date || '') + 'T12:00:00'); if(isNaN(d)) return; const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = dayKey(m.getTime()); wk[k] = (wk[k] || 0) + 1; });
     const weeks12 = Object.keys(wk).sort().slice(-12).map(k => wk[k]);
@@ -114,7 +115,7 @@ const Profiler = (() => {
       x.sets.filter(z => z.type !== 'W').forEach(z => { if(+z.w > o.topKg || (+z.w === o.topKg && +z.r > o.topReps)){ o.topKg = +z.w || 0; o.topReps = +z.r || 0; } }); }));
     const top = Object.entries(byEx).sort((a, b) => b[1].sets - a[1].sets).slice(0, 25).map(([id, o]) => { const e = exOf(id); return { id, name: e ? e.en : id, ...o }; });
     const muscles = {}, since = dayKey(Date.now() - 28 * 864e5);
-    ses.filter(s => s.date >= since).forEach(s => real(s).forEach(x => { const e = exOf(x.exId); if(!e || !e.mu) return; const n2 = x.sets.filter(z => z.type !== 'W').length; Object.entries(e.mu).forEach(([h, p]) => { muscles[h] = r1((muscles[h] || 0) + n2 * p / 100); }); }));
+    ses.filter(s => s.date >= since).forEach(s => real(s).forEach(x => { const e = exOf(x.exId); if(!e || !e.mu) return; const n2 = x.sets.filter(z => z.type !== 'W').length; Object.entries(attMuOf(x, e)).forEach(([h, p]) => { muscles[h] = r1((muscles[h] || 0) + n2 * p / 100); }); }));
     const mins = ses.map(s => +s.mins).filter(v => v > 0);
     const rests = real({ exercises: ses.flatMap(s => s.exercises || []) }).map(x => +x.rest).filter(v => v > 0);
     const gaps = []; for(let i = 1; i < ses.length; i++){ const a = new Date(ses[i - 1].start), b = new Date(ses[i].start); if(!isNaN(a) && !isNaN(b)) gaps.push((b - a) / 36e5); }

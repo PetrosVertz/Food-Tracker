@@ -228,8 +228,8 @@ function restLoop(ts){
   { const left = Math.max(0, REST.end - Date.now()), prog = Math.min(1, 1 - left / (REST.total * 1000)), secs = Math.ceil(left / 1000);
     if(!(ts - (restLoop.fit || 0) < 500) || fz !== restLoop.el){ restLoop.fit = ts; restLoop.el = fz; restLoop.L = restFit(fz); }
     const L = restLoop.L, W = +fz.dataset.w;
-    if(L && W){ const ps = fz.querySelectorAll('path'), off = String((-L * prog).toFixed(2)); ps.forEach(p => p.setAttribute('stroke-dashoffset', off));   // the lines burn from the left and meet on the right
-      const g = $('rbGlow'); if(g){ const f = Math.min(1, Math.max(0, ps[0].getPointAtLength(Math.min(L, L * prog)).x / W)); g.style.transformOrigin = '100% 50%'; g.style.transform = `scaleX(${(1 - f).toFixed(3)})`; g.style.opacity = (.6 + .4 * prog).toFixed(2); } }
+    if(L && W){ const ps = fz.querySelectorAll('path.rbln'), off = String((-L * prog).toFixed(2)); ps.forEach(p => p.setAttribute('stroke-dashoffset', off));   // the lines burn from the left and meet on the right
+      const g = $('rbGlow'); if(g){ const x = ps[0].getPointAtLength(Math.min(L, L * prog)).x; g.style.transform = `translate3d(${Math.min(W, Math.max(0, x)).toFixed(1)}px,0,0)`; } }   // owner 2026-12-15: the faded fill slides along behind the burning tip (its soft front sits on the tip)
     const tx = $('restTxt2'); if(tx){ const v = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); setDigits(tx, v); const last = secs <= 10 && left > 0; if(tx.classList.contains('last') !== last) tx.classList.toggle('last', last); }
     if(!left) tickRest(); }
   requestAnimationFrame(restLoop); }

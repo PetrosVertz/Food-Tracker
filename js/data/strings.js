@@ -568,6 +568,8 @@ Object.assign(S, {
   coachFood: ['Food Coach', 'Κόουτς Διατροφής'], coachGym: ['Gym Coach', 'Κόουτς Γυμναστηρίου'],
   coachFoodHi: ['Tell me everything you ate, with the amounts if you know them, and I\'ll find the calories and macros for each food. Or ask me what to eat next, and I\'ll help you hit your macros.', 'Πες μου ό,τι έφαγες, με τις ποσότητες αν τις ξέρεις, και θα βρω τις θερμίδες και τα μακροθρεπτικά για κάθε τρόφιμο. Ή ρώτα με τι να φας μετά, και θα σε βοηθήσω να πιάσεις τους στόχους σου.'],
   coachGymHi: ['I\'m Coach, here to help with your workouts. I can suggest a full workout, or look at one of yours and help you get more out of it.', 'Είμαι ο Coach σου, εδώ για να βοηθήσω με τις προπονήσεις σου. Μπορώ να σου προτείνω μια ολόκληρη προπόνηση ή να δω μία δική σου και να σε βοηθήσω να βγάλεις περισσότερα από αυτήν.'],
+  coachMic: ['Speak Instead Of Typing', 'Μίλησε Αντί Να Γράφεις'], coachMicStop: ['Stop Listening', 'Σταμάτα Να Ακούει'], coachListening: ['Listening · Tap To Stop', 'Ακούει · Πάτα Για Διακοπή'],
+  coachMicDenied: ['Allow the microphone for this app in your phone settings, then try again.', 'Επίτρεψε το μικρόφωνο για την εφαρμογή στις ρυθμίσεις του κινητού και δοκίμασε ξανά.'], coachMicFail: ['Couldn\'t hear that. Try again or type it.', 'Δεν ακούστηκε καλά. Δοκίμασε ξανά ή γράψ\' το.'],
   coachPh: ['Message', 'Μήνυμα'], coachSend: ['Send', 'Αποστολή'], coachPhoto: ['Take a Photo', 'Τράβηξε φωτογραφία'], coachAddPhoto: ['Add Another Photo', 'Πρόσθεσε κι άλλη φωτογραφία'], coachPhCmt: ['Add a Comment…', 'Πρόσθεσε σχόλιο…'], coachPickA: ['Photo or Scan', 'Φωτογραφία ή σάρωση'], coachPkPhoto: ['Photo', 'Φωτογραφία'], coachPkScan: ['Scan', 'Σάρωση'], fcPhotoOff: ['Reading food from a photo needs the internet. Try again when you are online, or tell me what you ate.', 'Για να διαβάσω φαγητό από φωτογραφία χρειάζομαι ίντερνετ. Δοκίμασε ξανά όταν είσαι online ή πες μου τι έφαγες.'],
   coachBubA: ['Open {n}', 'Άνοιγμα: {n}'],
   coachFail: ['Couldn\'t answer just now ({e}). Try again in a moment.', 'Δεν μπόρεσα να απαντήσω τώρα ({e}). Δοκίμασε ξανά σε λίγο.'],
@@ -1513,8 +1515,9 @@ Object.assign(S, {   // Form window: the tip for the attachment you picked (part
   attCue_angc: ['Angled Handle: hands angled in, elbows by your sides, pull to your belly.', 'Λοξή Λαβή: χέρια γωνιασμένα προς τα μέσα, αγκώνες στα πλάγια, τράβα προς την κοιλιά.'],
   attCue_neut: ['Neutral-Grip Handle: palms face each other, elbows close; easy on the wrists and shoulders.', 'Ουδέτερη Λαβή: παλάμες η μία απέναντι στην άλλη, αγκώνες κοντά· ήπια για καρπούς και ώμους.'],
   attCue_wide: ['Wide Row Bar: elbows out, pull to your lower chest and squeeze your shoulder blades; more upper back.', 'Φαρδιά Μπάρα: αγκώνες έξω, τράβα προς το κάτω στήθος και σφίξε τις ωμοπλάτες· περισσότερη πάνω πλάτη.'] });
-Object.assign(S, {   // Gym Coach suggests an attachment (part 09, owner I4): offline rule from the research table; only the user's tap saves it
-  attSugT: ['Coach: the {a} suits this exercise.', 'Coach: το {a} ταιριάζει σε αυτή την άσκηση.'], attSugUse: ['Use {a}', 'Χρήση: {a}'], attSugNo: ['Not Now', 'Όχι Τώρα'] });
+Object.assign(S, {   // the attachment dial on a cable card (owner, Dec 2026; replaces the Gym Coach suggestion box): swipe, the tile in the middle is the pick
+  attDialL: ['Swipe to pick the attachment', 'Σύρε για να διαλέξεις εξάρτημα'], attDialNo: ['Not Now', 'Όχι Τώρα'], attDialDone: ['Done', 'Έτοιμο'], attDialSaved: ['Saved', 'Αποθηκεύτηκε'],
+  attDialMore: ['More: {m}', 'Περισσότερο: {m}'], attDialLess: ['Less: {m}', 'Λιγότερο: {m}'] });
 Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questions when it is unclear, then red (risk of injury) or orange (cramp / strain) on the RECOVERY+ map
   injWhich: ['Which muscle is it?', 'Ποιος μυς είναι;'], injWhichS: ['Tap the one that hurts.', 'Πάτα αυτόν που πονάει.'],
   injQ1: ['Did it start suddenly, with a sharp pain, a pop or a tearing feeling?', 'Ξεκίνησε ξαφνικά, με σουβλιά, ένα «κρακ» ή αίσθηση σκισίματος;'],
