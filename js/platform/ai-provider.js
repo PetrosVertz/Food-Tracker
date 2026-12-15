@@ -196,26 +196,57 @@ async function sendAdaptive(lk, mods0, send){
   }
   throw last;
 }
+// ---- Coaches 4.0 (owner, 15 Dec 2026: "an actual helper, like chatting with ChatGPT or Claude") ----
+// "Talk first": a coach writes its message as plain text, the way a person texts, and only then, when the app must do something (a food card,
+// a chart, a change to propose, a fact to remember…), ONE block at the end: <app>{ …the other fields as JSON… }</app>. The text before the block
+// is the "reply". An old-style JSON answer and plain words with no block still work (the same object comes back as before).
+function aiTalk(txt){
+  const s = String(txt == null ? '' : txt), a = s.search(/<app>/i);
+  if(a < 0){ const t0 = s.replace(/<\/?a(?:p(?:p)?)?>?\s*$/i, '').trim();
+    if(/^(```|\{)/.test(t0)){ const j = aiParseJSON(t0); if(j && typeof j === 'object' && !Array.isArray(j)) return j; }
+    return /\p{L}{2}/u.test(t0) ? { reply: t0.slice(0, 6000), prose: true } : null; }
+  const reply = s.slice(0, a).trim(), rest = s.slice(a + 5).replace(/<\/app>[\s\S]*$/i, '');
+  let j = aiParseJSON(rest); if(!j || typeof j !== 'object' || Array.isArray(j)) j = {};
+  if(reply) j.reply = reply.slice(0, 6000);
+  return Object.keys(j).length ? j : null;
+}
+// the part of a streaming talk answer that can be shown already: the text before the block (a half-written "<app" is held back); nothing
+// for an old-style JSON answer
+function aiTalkShown(sofar){
+  const s = String(sofar || ''); if(/^\s*(```|\{)/.test(s)) return '';
+  const a = s.search(/<app>/i); return (a < 0 ? s.replace(/<(?:a(?:p(?:p)?)?)?$/i, '') : s.slice(0, a)).trim();
+}
+// the chat so far as turns, ready for a provider: [{ role: 'user' | 'assistant', text }], first one the user's, neighbours of the same role
+// joined, and never ending on the user (that last user line is put in front of the new message instead). → { turns, lead }
+function aiTurns(list){
+  const out = [];
+  (list || []).forEach(m => { const text = String((m && m.text) || '').trim(); if(!text) return; const role = m.who === 'me' || m.role === 'user' ? 'user' : 'assistant';
+    const last = out[out.length - 1]; if(last && last.role === role) last.text += '\n\n' + text; else out.push({ role, text }); });
+  if(out.length && out[0].role !== 'user') out.unshift({ role: 'user', text: '(I opened the chat.)' });
+  let lead = ''; if(out.length && out[out.length - 1].role === 'user') lead = out.pop().text + '\n\n';
+  return { turns: out, lead };
+}
 // OpenAI chat completions, and every service that speaks the same language (OpenRouter, a self-hosted server)
 function openAICompat(id, name, base, models){
   const key = () => aiCfg(id, 'aiKeys') || '', url = () => (aiCfg(id, 'aiBase') || base).replace(/\/$/, '');
   const pick = tier => { const m = aiCfg(id, 'aiModels') || {}; return (tier === 'advanced' ? m.advanced || models.advanced : m.default || models.default); };
   return {
-    id, name, implemented: true, capabilities: { vision: true, search: false, json: true, searchWithJson: false, usage: true, streaming: false }, models,
+    id, name, implemented: true, capabilities: { vision: true, search: false, json: true, searchWithJson: false, usage: true, streaming: false, turns: true, talk: true }, models,
     ready: () => !!key() || !!aiCfg(id, 'aiBase'),
     async chain(req){ return [...new Set([pick(req.tier), pick('default')].filter(Boolean))]; },
     timeoutFor: req => req.timeoutMs || (req.tier === 'advanced' ? 60000 : 30000),
     async generate(req, model, outer){
       if(req.search) throw aiError('unsupported', name + ': no web search', { fatal: true });
-      const prompt = req.json !== false && !/json/i.test(req.prompt) ? req.prompt + '\nAnswer with the JSON object only.' : req.prompt;   // JSON mode: OpenAI refuses a request that never says "JSON"
+      const T = req.turns ? aiTurns(req.turns) : { turns: [], lead: '' }, json = req.json !== false && !req.talk;   // Coaches 4.0: the chat as real turns; a talk answer is text, not JSON mode
+      const prompt = T.lead + (json && !/json/i.test(req.prompt) ? req.prompt + '\nAnswer with the JSON object only.' : req.prompt);   // JSON mode: OpenAI refuses a request that never says "JSON"
       const content = [{ type: 'text', text: prompt }, ...[].concat(req.images || []).map(d => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + d } }))];
       // OpenAI's thinking models (gpt-5…, o1/o3/o4…) are started with the settings they are known to want; any other model (Luna, Terra, whatever comes next) starts
       // with the classic ones and is corrected by sendAdaptive from what it answers.
       const think = id === 'openai' && /^(gpt-5(?!.*chat)|o\d)/i.test(model);
-      const mk = mods => ({ model, messages: [{ role: 'user', content: content.length === 1 ? prompt : content }],
+      const mk = mods => ({ model, messages: [...T.turns.map(x => ({ role: x.role, content: x.text })), { role: 'user', content: content.length === 1 ? prompt : content }],
         ...(think || mods.drop.temperature ? {} : { temperature: req.images && req.images.length || req.tier === 'advanced' ? 0 : 0.6 }),
         ...(think && !mods.drop.reasoning_effort ? { reasoning_effort: 'low' } : {}),   // a chat answer needs little thinking: faster, cheaper, not cut by the thinking
-        ...(req.json === false || mods.drop.response_format ? {} : { response_format: { type: 'json_object' } }),
+        ...(!json || mods.drop.response_format ? {} : { response_format: { type: 'json_object' } }),
         ...(req.maxTokens && !think ? { [mods.tok]: req.maxTokens } : {}) });
       const j = await sendAdaptive(id + '|' + model, { drop: {}, tok: id === 'openai' ? 'max_completion_tokens' : 'max_tokens' },
         mods => aiPost(url() + '/chat/completions', key() ? { Authorization: 'Bearer ' + key() } : {}, mk(mods), req.timeoutMs, outer));
@@ -254,12 +285,15 @@ const CLAUDE_THINK_ROOM = 3000;
 function claudeBody(req, model){
   const cut = req.cacheFrom > 0 && req.cacheFrom < String(req.prompt).length ? req.cacheFrom : 0, full = String(req.prompt);
   const fixed = cut ? full.slice(cut).trim() : '', varying = cut ? full.slice(0, cut) : full;
+  const T = req.turns ? aiTurns(req.turns) : { turns: [], lead: '' };
   const content = [...[].concat(req.images || []).map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })),
-    { type: 'text', text: varying + (req.json === false ? '' : '\nAnswer with the JSON object only.') }];
+    { type: 'text', text: T.lead + varying + (req.json === false || req.talk ? '' : '\nAnswer with the JSON object only.') }];
+  // Coaches 4.0: the chat so far as real turns (user / assistant), the newest one marked for the cache so the next message reuses it
+  const turns = T.turns.map((x, i) => ({ role: x.role, content: [{ type: 'text', text: x.text, ...(i === T.turns.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}) }] }));
   return { model, max_tokens: (req.maxTokens || 1500) + CLAUDE_THINK_ROOM,
     ...(fixed ? { system: [{ type: 'text', text: fixed, cache_control: { type: 'ephemeral' } }] } : {}),
     ...(req.effort ? { output_config: { effort: req.effort } } : {}),
-    messages: [{ role: 'user', content }] };
+    messages: [...turns, { role: 'user', content }] };
 }
 function claudeRead(j){
   if(j.stop_reason === 'refusal') throw aiError('other', 'refused', { refused: true });
@@ -268,17 +302,43 @@ function claudeRead(j){
   const cr = (u && u.cache_read_input_tokens) || 0, cw = (u && u.cache_creation_input_tokens) || 0;
   return { text, usage: u && u.input_tokens != null ? { input: u.input_tokens + cr + cw, output: u.output_tokens ?? null, total: u.input_tokens + cr + cw + (u.output_tokens || 0), cacheRead: cr, cacheWrite: cw } : null };
 }
+// Coaches 4.0: a Claude answer streamed (Server-Sent Events) so the coach's words appear while they are written. onText(all text so far) after
+// each piece. Same errors as aiPost; the time limit covers the whole answer, not only the first byte. → the same object as a plain request.
+async function claudeStream(url, headers, body, ms, outer, onText){
+  const ctl = new AbortController(), stop = () => ctl.abort(), timer = setTimeout(stop, ms);
+  if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort', stop); }
+  const fail = e => { if(e && e.kind) return e; if(outer && outer.aborted) return aiError('cancelled', t('cancelled'));
+    if(ctl.signal.aborted || (e && e.name === 'AbortError')) return aiError('timeout', t('timedOut')); return aiError('network', (e && e.message) || 'network'); };
+  try{
+    let r; try{ r = await fetchT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ ...body, stream: true }) }, ms, ctl.signal); }catch(e){ throw fail(e); }
+    if(!r.ok){ let j = null; try{ j = await r.json(); }catch(e){} const ra = r.headers && r.headers.get ? parseFloat(r.headers.get('retry-after')) : NaN;
+      throw aiHttpError(r.status, j && j.error && (j.error.message || j.error.type), { retryAfterMs: ra > 0 ? ra * 1000 : null }); }
+    let text = '', stopReason = null, usage = null, buf = '';
+    const handle = ev => { const line = ev.split('\n').find(l => l.startsWith('data:')); if(!line) return; let d = null; try{ d = JSON.parse(line.slice(5).trim()); }catch(e){ return; } if(!d) return;
+      if(d.type === 'message_start' && d.message) usage = { ...(d.message.usage || {}) };
+      else if(d.type === 'content_block_delta' && d.delta && d.delta.type === 'text_delta'){ text += d.delta.text || ''; try{ onText(text); }catch(e){} }
+      else if(d.type === 'message_delta'){ if(d.delta && d.delta.stop_reason) stopReason = d.delta.stop_reason; if(d.usage) usage = { ...(usage || {}), ...d.usage }; }
+      else if(d.type === 'error'){ const k = d.error && d.error.type; throw aiError(k === 'overloaded_error' ? 'overloaded' : k === 'rate_limit_error' ? 'rate' : 'other', (d.error && d.error.message) || 'stream error'); } };
+    if(r.body && r.body.getReader){ const rd = r.body.getReader(), dec = new TextDecoder();
+      for(;;){ let x; try{ x = await rd.read(); }catch(e){ throw fail(e); } if(x.done) break;
+        buf += dec.decode(x.value, { stream: true }).replace(/\r\n/g, '\n'); let i; while((i = buf.indexOf('\n\n')) >= 0){ const ev = buf.slice(0, i); buf = buf.slice(i + 2); handle(ev); } } }
+    else { let all = ''; try{ all = await r.text(); }catch(e){ throw fail(e); } all.replace(/\r\n/g, '\n').split('\n\n').forEach(handle); }
+    if(buf.trim()) handle(buf);
+    return { content: [{ type: 'text', text }], stop_reason: stopReason, usage };
+  }finally{ clearTimeout(timer); if(outer) outer.removeEventListener('abort', stop); }
+}
 const AnthropicProvider = (() => {
   const id = 'anthropic', key = () => aiCfg(id, 'aiKeys') || '', base = () => (aiCfg(id, 'aiBase') || 'https://api.anthropic.com').replace(/\/$/, '');
   const pick = tier => { const m = aiCfg(id, 'aiModels') || {}; return tier === 'advanced' ? m.advanced || 'claude-sonnet-5-5' : m.default || 'claude-haiku-5-5'; };
   const head = k => ({ ...(k ? { 'x-api-key': k } : {}), 'anthropic-version': '2023-06-01', ...(aiCfg(id, 'aiBase') ? {} : { 'anthropic-dangerous-direct-browser-access': 'true' }) });
   return {
-    id, name: 'Anthropic Claude', implemented: true, capabilities: { vision: true, search: false, json: true, searchWithJson: false, usage: true, streaming: false, cache: true }, models: { default: 'claude-haiku-5-5', advanced: 'claude-sonnet-5-5' },
+    id, name: 'Anthropic Claude', implemented: true, capabilities: { vision: true, search: false, json: true, searchWithJson: false, usage: true, streaming: true, cache: true, turns: true, talk: true }, models: { default: 'claude-haiku-5-5', advanced: 'claude-sonnet-5-5' },
     ready: () => !!key() || !!aiCfg(id, 'aiBase'),
     async chain(req){ return [...new Set([pick(req.tier), pick('default')])]; },
     timeoutFor: req => req.timeoutMs || (req.tier === 'advanced' ? 60000 : 30000),
     async generate(req, model, outer){
       if(req.search) throw aiError('unsupported', 'Claude: no web search here', { fatal: true });
+      if(typeof req.onText === 'function') return claudeRead(await claudeStream(base() + '/v1/messages', head(key()), claudeBody(req, model), req.timeoutMs, outer, req.onText));   // Coaches 4.0
       return claudeRead(await aiPost(base() + '/v1/messages', head(key()), claudeBody(req, model), req.timeoutMs, outer));
     },
     async listModels(k){ const r = await aiGet(base() + '/v1/models?limit=100', head(k)); return chatModels(r.data); },
@@ -351,7 +411,8 @@ const AIProvider = (() => {
           try{
             const g = await p.generate({ ...req, timeoutMs: Math.max(1000, Math.min(perTry, left())) }, models[i], outer); a.usage = g.usage || null;
             let json = null;
-            if(req.json !== false){ json = aiParseJSON(g.text);
+            if(req.talk && (p.capabilities || {}).talk){ json = aiTalk(g.text); if(json == null){ a.valid = false; throw aiError('bad_output', 'unreadable answer'); } a.valid = true; }   // Coaches 4.0
+            else if(req.json !== false){ json = aiParseJSON(g.text);
               if(json == null && req.prose){ const p = aiProse(g.text); if(p) json = { reply: p, prose: true }; }   // A3: a coach's plain-text answer is kept
               if(json == null){ a.valid = false; throw aiError('bad_output', 'unreadable answer'); } a.valid = true; }
             a.ms = Date.now() - a.t0; a.ok = true; trace.tries.push(a);
@@ -375,5 +436,5 @@ const AIProvider = (() => {
     }catch(e){ if(!trace.ms) done(null, e); throw e; }
   }
 
-  return { run, status, active, registry, onDone: null, aiParseJSON, coolReset: () => { Object.keys(cool).forEach(k => delete cool[k]); } };
+  return { run, status, active, registry, onDone: null, aiParseJSON, aiTalk, aiTalkShown, aiTurns, coolReset: () => { Object.keys(cool).forEach(k => delete cool[k]); } };
 })();

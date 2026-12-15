@@ -60,9 +60,9 @@ const Coach = (() => {
     const push = m => { if(by) m.by = by; m.hold = true; c.msgs.push(m); if(!c.busy) reveal(c); return m; }, sid = by || (as && typeof Supervisor !== 'undefined' && Supervisor.spec(as) ? as : c.id);
     return {
       id: sid,
-      say: (text, o) => { push({ who: 'bot', text: airy(String(text || '')), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}) }); },
+      say: (text, o) => { push({ who: 'bot', text: airy(String(text || '')), at: Date.now(), mk: uid(), ...(o && o.kwa ? { kwa: o.kwa } : {}), ...(c.work && c.work.live ? { inst: true } : {}) }); },   // Coaches 4.0: already read as it streamed → shown at once
       cards: list => { const cs = (list || []).map(x => ({ ...x, cid: uid() })); push({ who: 'bot', cards: cs }); return cs; },
-      status: text => { const w = c.work; if(!w) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
+      status: text => { const w = c.work; if(!w || w.live) return; w.status = String(text || ''); const el = cur === c.id && document.querySelector('#coachList .cwork .cst'); if(el) el.textContent = AI.untail(w.status); },
       update(card, patch){ Object.assign(card, patch || {}); draw(); keepMsgs(c.id); },
       // Coaches 3.0 A1: an answer that could not be made → "I didn't catch that, can you repeat?" + Repeat (sends the same question again)
       miss: err => { const h = c.q && !c.q.img ? memHit(c.id, c.q.text) : null;   // A8: a past answer to the same question before "I didn't catch that"
@@ -70,12 +70,24 @@ const Coach = (() => {
         push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
       // Athlete OS: through the Supervisor (this coach's context, answer check, per-coach numbers); still one gemini() request per message
       ask: (prompt, img, o) => { c.ctl = c.ctl || new AbortController();
-        return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: histFull(c), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
+        return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: histFull(c), onText: x => liveText(c, x), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
+      // Coaches 4.0: true when this chat goes to the AI as real turns (the prompt then needs no copy of the conversation)
+      turns: () => turnsOn(sid),
       history: () => hist(c),
       earlier: () => older(c),   // the user's own older lines (before the last KEEP messages) as one short line, for a prompt
-      transcript: () => older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
+      transcript: () => turnsOn(sid) ? TURNS_NOTE : older(c) + hist(c).map(h => `${hhmm(h.at)}${h.who === 'me' ? 'User' : 'Coach'}: ${h.text}`).join('\n'),
     };
   }
+  // ---- Coaches 4.0: a real conversation ----
+  const turnsOn = id => { try{ return typeof Supervisor !== 'undefined' && !!Supervisor.turns && Supervisor.turns(id); }catch(e){ return false; } };
+  const TURNS_NOTE = '(The conversation so far is in the messages above, in full; their newest message ends this one.)';
+  // the coach's words while they are being written (AIProvider streams them): the "thinking" line becomes the text itself, updated once a frame
+  const nextFrame = f => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : setTimeout(f, 16));
+  function liveText(c, sofar){ const w = c.work; if(!w) return;
+    const v = (typeof AIProvider !== 'undefined' && AIProvider.aiTalkShown ? AIProvider.aiTalkShown(sofar) : '').replace(/\[\[chart\]\]/g, '').trim();
+    w.live = v; if(w.raf) return;
+    w.raf = 1; nextFrame(() => { w.raf = 0; if(!(cur && chat(cur) === c)) return; const el = document.querySelector('#coachList .cwork'); if(!el) return;
+      if(w.live){ el.classList.add('clive'); el.setAttribute('data-streaming', ''); el.innerHTML = fmtReply(w.live, false); } pinKeep(); }); }
   // Coaches 3.0 A1 (owner, 2026-12-08): a failed answer says "I didn't catch that, can you repeat?" with Repeat. Only a failure that Repeat
   // cannot fix keeps its own words: no key / wrong key, no model, today's limit, the key's quota, a provider that can't do it, a request the
   // provider turned down, and being offline.
@@ -115,6 +127,9 @@ const Coach = (() => {
       return `[card] ${w}${x.done ? ` (${plain(x.done)})` : ''}`; }).filter(Boolean);
     return l.join('; '); }
 
+  // Coaches 4.0: a chart card in words for the conversation: which chart with which settings, and what it showed (the numbers on it)
+  function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
+    return `chart (${set})${g && g.html ? ' showing: ' + plain(g.html).slice(0, 400) : ''}`; }
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
     const gym = kindOf(ch.id) === 'gym';
@@ -191,6 +206,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(!(cur && chat(cur) === c)){ c.msgs.forEach(x => { delete x.hold; delete x.sw; }); end(); return; }   // not on screen: everything at once
       delete m.hold;
       if(m.cards || m.note){ m.pop = !rmo(); draw(); if(!m.pop){ step(); return; } setTimeout(() => { delete m.pop; const e = document.querySelector(`#coachList [data-pk="${m.pk}"]`); if(e) e.classList.remove('cpop'); step(); }, POP); return; }
+      if(m.inst){ delete m.inst; draw(); step(); return; }   // Coaches 4.0: they already watched it being written
       draw(); stream(c, m, step); };
     step();
   }
@@ -210,7 +226,7 @@ Return ONLY JSON: {"reply": string}`, img);
       if(m.kw) return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme cq" data-copy>${svgIcon('qmark', 16, 2.2)}<span>${esc(m.text)}</span></div></div>`;   // a keyword question: outlined, faint
       return `<div class="cmsg me"${m.mid ? ` data-mid="${esc(m.mid)}"` : ''}><div class="cme" data-copy>${imgsOf(m).length ? `<span class="cimgs${imgsOf(m).length > 1 ? ' many' : ''}">${imgsOf(m).map(d => `<img class="cimg" src="data:image/jpeg;base64,${d}" alt="">`).join('')}</span>` : ''}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div></div>`; }
     const head = isBot(prev) ? '' : lbl(k);   // the label only on the first of back-to-back Coach messages
-    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork" role="status"><span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}</div></div>`;
+    if(m.work) return `<div class="cmsg bot">${isBot(prev) ? '' : `<div class="clbl"><span class="cav" aria-hidden="true">${AI.robot(k, 18, true)}</span><span>${esc(t('coachLbl'))}</span></div>`}<div class="ctext cwork${m.live ? ' clive' : ''}" role="status"${m.live ? ' data-streaming' : ''}>${m.live ? fmtReply(m.live, false) : `<span class="cst">${esc(AI.untail(m.status || t('aiThinking')))}</span>${AI.dots()}`}</div></div>`;
     const byA = /^[a-z]{2,12}$/.test(m.by || '') ? ` data-by="${m.by}"` : '';   // a handed-over answer (food ↔ gym): no label with one Coach, kept as a marker
     if(m.opts) return m.gone || ro ? '' : `<div class="cmsg bot copts"><div class="ccacts">${m.opts.map(o => `<button type="button" class="cschip" data-cst="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;   // Coaches 3.0 A9
     if(m.cards){ if(!m.pk) m.pk = uid(); return `<div class="cmsg bot${m.pop ? ' cpop' : ''}"${byA} data-pk="${m.pk}">${head}<div class="ccards">`+ `${m.cards.map(cardHtml).join('')}</div></div>`; }
@@ -254,7 +270,7 @@ Return ONLY JSON: {"reply": string}`, img);
   function head(){ const c = CH[cur], day = c.view || liveDay(c), tb = $('coachT'); tb.textContent = dayLabel(day); tb.setAttribute('aria-label', t('coachDateA', { d: dayLabel(day) }));
     const f = cfg(cur), ph = val(f.placeholder) || t('coachPh'); $('coachIn').placeholder = ph; $('coachIn').setAttribute('aria-label', ph);
     $('coachCam').classList.toggle('hide', !f.camera); $('coachForm').classList.toggle('cam', !!f.camera); pickClose();
-    $('coachCam').innerHTML = f.scan ? `${svgIcon('camera', 20, 2)}<i class="cslash" aria-hidden="true"></i>${svgIcon('scan', 20, 2)}` : svgIcon('camera', 28, 2);
+    $('coachCam').innerHTML = `<i class="cc">${svgIcon('camera', 21, 2)}</i>` + (f.scan ? `<i class="cx">${svgIcon('x', 20, 2.4)}</i>` : '');   // 0.7.11 #1: the twin of Send; with a scanner it turns into a close X while the circles are out
     $('coachCam').classList.toggle('two', !!f.scan); $('coachCam').setAttribute('aria-label', t(f.scan ? 'coachPickA' : 'coachPhoto'));
     // an old day: read-only, the box is replaced by Back to Today
     $('coachForm').classList.toggle('hide', !!c.view); $('coachOld').classList.toggle('hide', !c.view); chips();
@@ -289,17 +305,34 @@ Return ONLY JSON: {"reply": string}`, img);
   function pickPhoto(){ $('coachFile').value = ''; $('coachFile').click(); }
   function pickRun(k){ pickClose(); if(!cur) return; Phone.haptic();
     if(k === 'cam') pickPhoto(); else if(k === 'scan'){ const f = cfg(cur).scan; minimize(); if(typeof f === 'function') setTimeout(f, 60); } }
-  let pickR = null; const PICK_AT = { cam: [-2, -92], scan: [70, -70] };   // px from the button, the same as in theme.css (.cpick.open)
+  let pickR = null; const PICK_AT = { cam: [0, -84], scan: [64, -58] };   // px from the button, the same as in theme.css (.cpick.open)
   function pickOpen(){ const p = $('coachPick'); if(p.classList.contains('open')) return; p.querySelector('[data-cpk="cam"]').innerHTML = svgIcon('camera', 24, 2) + `<b>${esc(t('coachPkPhoto'))}</b>`;
     p.querySelector('[data-cpk="scan"]').innerHTML = svgIcon('scan', 24, 2) + `<b>${esc(t('coachPkScan'))}</b>`;
-    p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
+    p.classList.add('open'); p.querySelectorAll('.cpk').forEach((b, i) => pickFly(b, true, i * 55)); $('coachCam').classList.add('on'); p.setAttribute('aria-hidden', 'false'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = 0; }); Phone.haptic();
     const o = p.getBoundingClientRect();   // where they land (they are still flying out now): the box + their offsets
     pickR = [...p.querySelectorAll('.cpk')].map(b => { const [dx, dy] = PICK_AT[b.dataset.cpk]; return { k: b.dataset.cpk, b, r: { left: o.left + dx, right: o.left + dx + o.width, top: o.top + dy, bottom: o.top + dy + o.height } }; }); }
-  function pickClose(){ const p = $('coachPick'); if(!p) return; p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = -1; b.classList.remove('hov'); }); pickR = null; }
+  // 0.7.11 #1 (Petros: smooth, premium): each circle flies on a curve (a quadratic path bending outward) driven by one damped spring, sampled
+  // into keyframes so it runs on the compositor with no stop half way; out = spring with a soft overshoot, back = a quick ease-in along the same curve
+  const PICK_C = { cam: [-30, -46], scan: [12, -62] };   // the curve's bend for each circle (px from the button)
+  function pickFly(b, out, delay){ if(rmo()) return; const k = b.dataset.cpk, [tx, ty] = PICK_AT[k], [cx, cy] = PICK_C[k];
+    const at = p => { const q = 1 - p; return [2 * q * p * cx + p * p * tx, 2 * q * p * cy + p * p * ty]; };
+    const frame = (p, op) => { const [x, y] = at(p), sc = .3 + .7 * Math.min(1.04, p); return { transform: `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${sc.toFixed(3)}) rotate(${((1 - Math.min(1, p)) * -40).toFixed(1)}deg)`, opacity: op }; };
+    const ks = []; let T;
+    if(out){ const K = 240, C = 2 * Math.sqrt(K) * .62, dt = 1 / 120; let p = 0, u = 0, t = 0; const pts = [];
+      while(t < 1.2){ pts.push([t, p]); u += (-K * (p - 1) - C * u) * dt; p += u * dt; t += dt; if(t > .2 && Math.abs(p - 1) < .002 && Math.abs(u) < .02) break; } pts.push([t, 1]); T = t;
+      pts.forEach(([tt, pp]) => ks.push({ ...frame(pp, Math.min(1, tt / .09).toFixed(3)), offset: tt / T })); }
+    else { T = .24; for(let i = 0; i <= 24; i++){ const u = i / 24, p = 1 - u * u * u; ks.push({ ...frame(p, Math.min(1, (1 - u) / .35).toFixed(3)), offset: u }); } }
+    b.getAnimations().forEach(a => a.cancel()); b.animate(ks, { duration: T * 1000, delay: delay || 0, easing: 'linear', fill: 'backwards' }); }
+  let pickWas = false;   // pickWas: the circles were already out when the finger came down on the button (that press folds them back)
+  function pickClose(){ const p = $('coachPick'); if(!p) return; const was = p.classList.contains('open'); p.classList.remove('open'); $('coachCam').classList.remove('on');
+    if(was) p.querySelectorAll('.cpk').forEach((b, i) => pickFly(b, false, i ? 0 : 30));   // 0.7.11 #1: they fly back into the button along the same curves
+    p.setAttribute('aria-hidden', 'true'); p.querySelectorAll('.cpk').forEach(b => { b.tabIndex = -1; b.classList.remove('hov'); }); pickR = null; }
   const pickAt = (x, y) => (pickR || []).find(o => x >= o.r.left - 14 && x <= o.r.right + 14 && y >= o.r.top - 14 && y <= o.r.bottom + 14) || null;
   function pickWire(){ const cam = $('coachCam'), p = $('coachPick'); let hov = null;
-    cam.addEventListener('pointerdown', e => { if(cam.classList.contains('two') && (e.pointerType !== 'mouse' || e.button === 0)) pickOpen(); });
-    cam.addEventListener('click', () => { if(!cam.classList.contains('two')){ pickPhoto(); return; } if(!p.classList.contains('open')) pickOpen(); });   // a tap: the circles stay open to tap
+    cam.addEventListener('pointerdown', e => { pickWas = p.classList.contains('open'); if(!pickWas && cam.classList.contains('two') && (e.pointerType !== 'mouse' || e.button === 0)) pickOpen(); });
+    cam.addEventListener('click', () => { if(!cam.classList.contains('two')){ pickPhoto(); return; }
+      if(pickWas){ pickWas = false; Phone.haptic(); pickClose(); return; }   // 0.7.11 #1 (Petros): pressing it again folds the circles back in
+      if(!p.classList.contains('open')) pickOpen(); });   // a tap: the circles stay open to tap
     dragger(cam, { slop: 4, claim: () => cam.classList.contains('two'),
       move: s => { const o = pickAt(s.x, s.y), k = o && o.k; if(k === hov) return; hov = k; (pickR || []).forEach(z => z.b.classList.toggle('hov', z.k === k)); if(k) Phone.haptic(); },
       end: (s, ok) => { const k = hov; hov = null; if(ok && k) pickRun(k); else pickClose(); } });
@@ -346,7 +379,7 @@ Return ONLY JSON: {"reply": string}`, img);
       // a quick-reply chip's own card comes too when the AI picked none of that kind (the chip asked for it)
       const specs = done && done.charts ? done.charts.map(x => x.spec) : [];
       if(ok && again && again.chart && !specs.some(x => x && x.kind === again.chart)) specs.push({ kind: again.chart });
-      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html }]); }); }
+      if(specs.length && typeof CoachCharts !== 'undefined'){ const seen = new Set(); specs.slice(0, 3).forEach(x => { const g = CoachCharts.render(x); if(!g || seen.has(g.title)) return; seen.add(g.title); api(c, null, id).cards([{ cls: 'chartcard', title: g.title, body: g.html, ctx: chartCtx(x, g) }]); }); }
       c.busy = false; c.ctl = null; c.work = null; const i = c.msgs.indexOf(w); if(i > -1) c.msgs.splice(i, 1); pthink(id, false);
       place(c, i0);   // charts the reply marked with [[chart]] go between its paragraphs
       if(ok && done && done.options && done.options.length >= 2) c.msgs.push({ who: 'bot', opts: done.options, hold: true });   // Coaches 3.0 A9: tappable answers to the coach's question, last
@@ -485,6 +518,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
     c.entry = id; c.view = null; c.pin = null; c.spH = 0;   // always opens on the live chat, nothing held at the top
     if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
+    if(from && !HEAD(id) && !has(id)) pillSpotReset(id);   // 0.7.11 #19: opened from the pill, it must close into a bubble, not back onto the pill
     const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new', 'alert'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new', 'alert');   // B6: the dot goes once opened
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
     cur = id; head(); $('coachIn').value = c.draft || ''; preview(); draw();
@@ -494,6 +528,10 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(!again) open('ovCoach'); fit(); if(b) glide(b, true, from); pillSync();
     requestAnimationFrame(() => { const el = $('coachList'); el.scrollTop = c.end === false ? c.sy : el.scrollHeight; });   // back where you left off (bottom unless you had scrolled up)
   }
+  // 0.7.11 #19 (Petros): a bubble whose saved resting spot is down on the pill's row closed "back into the pill" (it landed on top of it).
+  // Opening from the pill forgets such a spot, so the bubble rests at its normal place at the top right; any other saved spot is kept.
+  function pillSpotReset(id){ const k = 'coachBub_' + id, p = typeof ui !== 'undefined' && ui[k], pl = $('cp-' + id); if(!p || !pl || !pl.getClientRects().length) return;
+    if(p.y * innerHeight + 60 > pl.getBoundingClientRect().top - 12){ delete ui[k]; saveUI(); } }
   // the bubble's glide: up = to the top right spot (from = a rect it starts from, e.g. the pill's face), else back to its resting spot.
   // The end state is set as its transform; the animation only carries it there with the spring.
   function glide(b, up, from){

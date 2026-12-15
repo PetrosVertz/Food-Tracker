@@ -11,7 +11,8 @@ const AI = (() => {
   async function call(prompt, imageB64, onTry, outer, opts){
     opts = opts || {};
     const res = await AIProvider.run({ prompt, images: [].concat(imageB64 || []), json: true, search: !!opts.search, tier: opts.best ? 'advanced' : 'default', task: opts.task, retries: opts.retries, model: opts.model, ctx: opts.ctx,
-      deadlineMs: opts.deadlineMs, timeoutMs: opts.timeoutMs, maxModels: opts.maxModels, dedupeKey: opts.dedupeKey, maxTokens: opts.maxTokens, prose: !!opts.prose, cacheFrom: opts.cacheFrom, effort: opts.effort },   // Food Coach 2.0: a chat sets its own time budget
+      deadlineMs: opts.deadlineMs, timeoutMs: opts.timeoutMs, maxModels: opts.maxModels, dedupeKey: opts.dedupeKey, maxTokens: opts.maxTokens, prose: !!opts.prose, cacheFrom: opts.cacheFrom, effort: opts.effort,
+      talk: !!opts.talk, turns: opts.turns || null, onText: typeof opts.onText === 'function' ? opts.onText : null },   // Coaches 4.0: talk-first answers, the chat as real turns, words as they are written   // Food Coach 2.0: a chat sets its own time budget
       { onTry, outer });
     return res.json;
   }

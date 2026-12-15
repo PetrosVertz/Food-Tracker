@@ -148,12 +148,17 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
   // the run of sessions since the last long gap (newest first)
   let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
-  const best = {};
-  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets);
+  const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
+  list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets), mine = bySes[ses.id] = bySes[ses.id] || {};
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
-      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      if(!mine[k]) mine[k] = o;
+      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       out[k] = o; best[k] = memScore(s); }); }));
+  // 0.7.11 #15: a drop chain is remembered whole, from the same workout as the set it hangs from (picking each stage's best on its own
+  // mixed workouts, so the chain broke after its first stage). Stages of a set with no memory of its own are left as they were.
+  Object.keys(out).forEach(k => { const mm = /^M(\d+)([LR]?)$/.exec(k); if(!mm) return; const src = bySes[out[k].sid] || {}, re = new RegExp(`^M${mm[1]}\\.\\d+${mm[2]}$`);
+    Object.keys(out).forEach(q => { if(re.test(q)) delete out[q]; }); Object.keys(src).forEach(q => { if(re.test(q)) out[q] = src[q]; }); });
   return out; }
 // the reps hint from a suggestion: a range ('12-20') is never shown as its top (owner 8 Dec 2026: cable laterals always said 20) — after a weight
 // increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
@@ -479,6 +484,15 @@ function tickWillFinish(x, s, row){ const wi = row.querySelector('[data-w]'), ri
   if(s.done || card || isHold(x.exId) || atOn(x)) return false; if(x.cv && x.cv.ask && !x.uni && !s.side && s.type !== 'W') return false;
   return (s.r !== '' || num(ri)) && (s.w !== '' || num(wi) || gymBwDash(x.exId)); }
 
+// 0.7.11 #14 (Petros): ticking a drop stage ticks every open row above it in the same chain, up to and including the set the chain hangs from.
+// A row is ticked with what it shows (typed value, else its grey draft); a row with nothing to show stays open. Only rows of the same hand.
+// Records are not checked row by row here: the stage being ticked checks the volume record over all ticked rows right after.
+function dropTickAbove(x, si, row){ const s = x.sets[si], card = row && row.closest('.exc'), at = Date.now();
+  for(let k = si - 1; k >= 0; k--){ const z = x.sets[k]; if((z.side || '') !== (s.side || '')){ if(z.drop) continue; break; }
+    if(!z.done && !z.skip){ const el = card && card.querySelector(`.setrow[data-s="${k}"]`), ph = q => { const i = el && el.querySelector(`[data-${q}]`); return i && i.placeholder && !i.dataset.zero && !isNaN(+i.placeholder) ? i.placeholder : ''; };
+      if(z.w === '') z.w = ph('w'); if(z.r === '') z.r = ph('r');
+      if(z.r !== '' && (z.w !== '' || gymBwDash(x.exId))){ if(z.w === '') z.w = '0'; setAdopt(x, k); z.done = true; z.at = at; z.rested = 1; delete z.tw; delete z.tr; } }
+    if(!z.drop) break; } }
 function tickSet(x, s, row, xi, si, fromHold){
   Lat.ensurePairs(x);
   if(s.done){ const mi = jointOn(x) ? Lat.mate(x, si) : -1, mt = mi >= 0 && x.sets[mi].done ? x.sets[mi] : null; if(mt){ mt.done = false; mt.pr = null; delete mt.at; }   // the tall tick reopens both sides (the recorded values stay as they were)
@@ -491,6 +505,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst')); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
   if(isHold(x.exId) && s.type !== 'W' && !fromHold){ if(HOLDRUN && HOLDRUN.xi === xi && HOLDRUN.si === si) return holdStop(); if(HOLDRUN) HOLDRUN = null; return holdStart(x, xi, si); }   // a hold: the tick starts the countdown; the set is saved when it ends
   setAdopt(x, si);   // Refinements #9: the draft RIR / negatives / half reps on screen are kept with the set
+  if(s.drop) dropTickAbove(x, si, row);   // 0.7.11 #14: ticking a drop stage ticks the open stages above it in its chain (and the set it hangs from)
   s.done = true; s.at = Date.now(); delete s.tw; delete s.tr; Phone.unlockAudio(); if(!x.t0) x.t0 = Date.now();
   coachCheer(x.sets.every(z => z.done) ? 'last' : 'set');
   if(card){   // cardio records: longest time, farthest distance (only against earlier workouts)
@@ -603,7 +618,7 @@ function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = act
   if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
   wheelClose(); if(!x || !k) return;
   Phone.haptic();
-  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); };
+  if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); CV_POP = x.uni ? null : x; saveG('act'); renderSession(); };
     flip(to); toast(t(to ? 'whUniOn' : 'whUniOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.uni === to) flip(!to); }); return; }
   if(k === 'lb'){ const to = !x.attempt; atToggle(xi); if(!!x.attempt !== to) return; if(to) wheelShine(xi);
     toast(t(to ? 'whLbOn' : 'whLbOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.attempt === to) atToggle(xi); }); return; }
@@ -936,7 +951,7 @@ function recInsight(r){
   const mem = (ui.recIns && typeof ui.recIns === 'object') ? ui.recIns : {}, tk = todayKey();
   const recent = Object.entries(mem).filter(([c, v]) => v && v.n >= 3 && v.last === addDays(tk, -1)).map(([c]) => c);
   const ev = r.tr && r.tr.evidence || {};
-  const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent, lastEffort: ev.lastEffort, lastAt: ev.lastAt, now: Date.now() }); if(!pick) return null;
+  const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent, lastEffort: ev.lastEffort, lastSurprise: ev.lastSurprise, lastAt: ev.lastAt, now: Date.now() }); if(!pick) return null;
   const m = mem[pick.code] || { n: 0, last: '' }; if(m.last !== tk){ mem[pick.code] = { n: m.last === addDays(tk, -1) ? m.n + 1 : 1, last: tk }; ui.recIns = mem; saveUI(); }
   return { code: pick.code, text: t('recI_' + pick.code.replace('insight_', '')) };
 }
@@ -952,7 +967,7 @@ function recAdvanced(r, sore){
         sc && sc.pct != null ? t('recDTrend', { e: exName(top), s: (sc.pct >= 0 ? '+' : '') + Math.round(sc.pct) + '%' }) : top ? t('recDTrendNone') : '',
         x.reasons.includes('personal_faster') ? t('recPersFast') : x.reasons.includes('personal_slower') ? t('recPersSlow') : '',
         x.reasons.includes('unmapped_exercise_in_session') ? t('recDUnmapped') : '',
-        (() => { const ef = cs.map(c => c.effort).filter(Boolean).pop(); return ef && (x.reasons.includes('rated_very_hard') || x.reasons.includes('rated_easy')) ? t(ef >= RecoveryCore.CFG.sessionEffort.hard ? 'recDEffHard' : 'recDEffEasy', { e: t(EFFORT_KEYS[ef - 1]) }) : ''; })(),   // the Effort slider
+        (() => { const ef = cs.map(c => c.effort).filter(Boolean).pop(); return ef && (x.reasons.includes('rated_very_hard') || x.reasons.includes('rated_easy')) ? t(ef >= RecoveryCore.CFG.sessionEffort.hard ? 'recDEffHard' : 'recDEffEasy', { e: t(efWordKey(ef)) }) : ''; })(),   // the Effort slider
         x.reasons.includes('user_reported_sore') ? t('recDYouSore') : x.reasons.includes('user_reported_fresh') ? t('recDYouFresh') : ''].filter(Boolean);   // Coaches 2.0: the soreness slider
       return `<div class="radh"><b>${esc(ML(h))}</b> <small>${t({ needs_rest: 'recLow', recovering: 'recMid', ready: 'recReady' }[x.state] || 'recUnknown')}${x.hours ? ` · ${x.hours} ${t('recHrs')}` : ''}</small><ul>${li.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`; }).join('');
     rows.push(`<details class="radrow"><summary>${esc(recName(g, v))}<small>${v.hours} ${t('recHrs')}</small></summary>${items}</details>`); });
@@ -1267,7 +1282,7 @@ function showRankNa(btn){ hideTip(); const code = btn.dataset.rankna, p = docume
   const esc_ = e => { if(e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); hideTip(); btn.focus(); };
   document.addEventListener('keydown', esc_, true); new MutationObserver((m, o) => { if(!p.isConnected){ document.removeEventListener('keydown', esc_, true); o.disconnect(); } }).observe(document.body, { childList: true }); }
 // the next level, said as something to do: a weight × reps, the reps alone, added weight × reps, or "beat your best" while protected
-const rankNextTxt = nx => nx.w != null ? t('tierNextSet', { w: fmt(nx.w), r: nx.r }) : nx.reps != null ? t(nx.sec ? 'tierNextSecs' : 'tierNextReps', { r: nx.reps }) : nx.add != null ? t(nx.sec ? 'tierNextAddSecs' : 'tierNextAdd', { a: fmt(nx.add), r: nx.r }) : nx.beat ? t('tierNextBeat') : t('tierGapKg', { kg: fmt(nx.kg) });
+const rankNextTxt = nx => nx.w != null ? t(nx.sec ? 'tierNextSetSecs' : 'tierNextSet', { w: fmt(nx.w), r: nx.r }) : nx.reps != null ? t(nx.sec ? 'tierNextSecs' : 'tierNextReps', { r: nx.reps }) : nx.add != null ? t(nx.sec ? 'tierNextAddSecs' : 'tierNextAdd', { a: fmt(nx.add), r: nx.r }) : nx.beat ? t('tierNextBeat') : t('tierGapKg', { kg: fmt(nx.kg) });
 // 0.7.10: tap the rank → a bubble with a bar in the current tier's colour that fills towards the next level; the kg still needed written once.
 // Current rank icon at the left end, the next one at the right; at Diamond 1 the bar is full and says so.
 function showTierGap(btn){ const x = exAt(btn), tf = x && tierFor(x.exId); if(!tf || !tf.label) return;
@@ -1325,9 +1340,7 @@ let SX = null;
 { const bk = document.getElementById('sxBk'); if(bk) bk.innerHTML = svgIcon('back', 22, 2.2); }
 function openSx(x, j, k){ const s = x.sets[j]; if(!s) return; const dv = sxDraft(s, setDrafts(x, suggestFor(x.exId, x.reps))[j], k); SX = { x, s, k, v: +s[k] > 0 ? +s[k] : dv > 0 ? dv : null };   // a draft starts the wheel on its value
   $('sxT').textContent = t(k === 'hr' ? 'halfReps' : 'negReps');
-  const w = $('sxWheel'), cur = SX.v || 0; w._set = false;
-  w.innerHTML = Array.from({ length: 31 }, (_, i) => `<div data-wn="${i}" class="${i === cur ? 'on' : ''}">${i}</div>`).join('');
-  open('ovSx'); w.style.scrollBehavior = 'auto'; requestAnimationFrame(() => { w.scrollTop = cur * 30; w._set = true; }); }
+  open('ovSx'); drumPicker($('sxWheel'), { min: 0, max: 30, value: SX.v || 0, label: $('sxT').textContent, onChange: n => { if(SX) SX.v = n; } }); }   // 0.7.11 #9: the iPhone-style drum (ui.js)
 function sxSave(){ if(!SX) return; const { s, k, v } = SX; if(v > 0) s[k] = v; else { delete s[k]; sxDismiss(s, k); } SX = null; saveG('act'); renderSession(); }
 
 // the one Exercise Settings sheet (same for every exercise)
@@ -1476,7 +1489,7 @@ function cardHtml(x, i){
   const soreB = inj ? `<button type="button" class="sorewarn inj ${inj.level}" data-tip="inj${i}" data-tip1="${esc(t('injWarnLive', { m: injName(inj), t: t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') }))}" data-tip2="${esc(injSafeTxt(inj))}" aria-label="${esc(t(inj.level === 'red' ? 'injRiskT' : 'injMinorT') + ': ' + injName(inj))}">${svgIcon('warn', 20, 2.2)}</button>` : sore ? `<button type="button" class="sorewarn" data-tip="sore${i}" data-tip1="${esc(t('soreBub2', { m: ML(sore.head) }))}" data-tip2="${esc(t('soreBubH', { h: Math.ceil(sore.h) }))}" aria-label="${esc(t('soreBub2', { m: ML(sore.head) }))}">${svgIcon('warn', 20, 2.2)}</button>` : '';
   const warnT = atOn(x) ? ' gold' : inj ? ' warnt inj ' + inj.level : sore ? ' warnt' : '';
   const wheelB = PV ? '' : `<button type="button" class="exwbtn" data-wheel aria-label="${esc(t('whBtnL'))}" aria-haspopup="menu">${svgIcon('wheel', 26, 1.1)}</button>`;
-  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
+  const head = `<div class="extop${rk || na || rr ? ' has' : ''}"><span class="extier" data-tier>${rk ? tierBadge(tf) : na ? rankNaBadge(tf.na) : rr ? rerankBadge(tf) : ''}</span>${wheelB}</div><div class="exhead"><div class="topmid">${soreB}${x.ended && !PV ? `<button type="button" class="reopenpill" data-reopen>${svgIcon('again', 14, 2.2)}${t('reopenEx')}</button>` : ''}</div><span class="exnrow"><b class="exname${warnT}" data-info>${mqHtml(esc(exName(ex)), 'mqfade')}</b></span>
       ${tierNeed}<div class="exsub"><small class="exmeta"><span style="color:${gymInk(muCol(ex.h)) || 'inherit'}">${ML(ex.h)}</span> · <span style="color:${gymInk(EQ_COL[ex.e]) || 'inherit'}">${EL(ex.e)}</span>${!PV && x.att ? ` · <span class="exatt">${esc(attName(x.att))}</span>` : ''}</small></div></div>`;
   let n = 0, lastDone = -1; x.sets.forEach((s, j) => { if(s.done) lastDone = j; });
   // an L/R pair stays together: the newest finished pair is never compacted
@@ -1508,13 +1521,25 @@ function cardHtml(x, i){
     ${attSugHtml(x)}
     <div class="setlist" data-sl="${i}">${cvChip(x)}
     ${rows}</div>
-    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span><button class="linkbtn" data-reopen>${t('reopenEx')}</button></div>`
+    ${x.ended ? `<div class="exdone"><span class="exdt">${svgIcon('check', 16, 2.6)}${t('exDone')} · ${t('nSets', { n: doneN })}${card ? '' : ` · ${vol.toLocaleString()} kg`}${x.sets.some(s => s.pr === 'w') ? ' · ' + t('prWLine') : ''}${x.volPR ? ' · ' + t('prVLine') : ''}</span></div>`
       : `<div class="exfoot">${card ? '' : `<button class="newset" data-addset>${t('newSetPill')}</button>`}<button class="endex2" data-endex>${t('endExPill')}</button></div>`}</div>`;
 }
 
 // the load convention beside the weight: what the typed number means (per hand, total of both bells, bar, stack) and whether reps are counted per side
 function cvText(cv, rows){ if(!cv) return ''; const k = Lat.labelKey(cv, rows); if(!k) return ''; return t(k) + (!rows && cv.rp === 'side' ? ' · ' + t('cvRepsSide') : !rows && cv.rp === 'both' && cv.n === 2 && (cv.l === 'hand' || cv.l === 'total') ? ' · ' + t('cvRepsBoth') : ''); }
+// owner, Dec 2026: L | R off on a one-sided exercise = one row per set that counts BOTH sides; the pill says so and that the Kg typed is one hand's
+// (cable lateral raise 10 + 10: type 10, not 20). Counting itself is Lat.sides / Lat.ext (unchanged); this is only the label.
+const LEG_GR = new Set(['quads', 'hamstrings', 'glutes', 'adductors', 'calves']);
+function cvBothTxt(x){ const cv = x.cv, ex = exById(x.exId); if(x.uni || !cv || cv.ask || !ex || !Lat.canPair(x.exId, ex)) return '';
+  const twoBells = cv.l === 'hand' && cv.n === 2 && cv.rp === 'both' && Lat.defaultPaired(x.exId, ex);   // a one-sided movement done with a bell in each hand: also one hand's Kg
+  if(!twoBells && (cv.rp !== 'side' || (cv.n || 1) !== 1)) return '';
+  const g = HEADS[ex.h] && HEADS[ex.h][2], leg = LEG_GR.has(g), core = g === 'core', kg = cv.l === 'hand' || cv.l === 'stack' || cv.l === 'bar';
+  return t(leg ? 'cvBothLegs' : core ? 'cvBothSides' : 'cvBothHands') + ' · ' + t(kg ? (leg ? 'cvKgLeg' : core ? 'cvKgSide' : 'cvKgHand') : (leg ? 'cvRepsLeg' : 'cvRepsSide')); }
+let CV_POP = null;   // the exercise whose L | R was just switched off: its Both Hands pill pops in once (screen state only)
 function cvChip(x){ if(isCardio(x.exId) || !x.cv || !x.sets.length) return '';
+  const both = cvBothTxt(x);
+  if(both){ const pop = CV_POP === x ? ' pop' : ''; if(pop) CV_POP = null; const inner = `<span>${esc(both)}</span>`;
+    return Lat.options(x).length ? `<button type="button" class="cvchip both${pop}" data-cv aria-label="${esc(t('cvT'))}: ${esc(both)}">${inner}${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static both${pop}">${inner}</div>`; }
   if(!(x.cv.ask && !x.uni)){ const txt = cvText(x.cv, !!x.uni); return txt && Lat.options(x).length ? `<button type="button" class="cvchip" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : ''; }
   const txt = t('cvPick');
   return Lat.options(x).length ? `<button type="button" class="cvchip need" data-cv aria-label="${esc(t('cvT'))}: ${esc(txt)}"><span>${t('kgLbl')} · ${esc(txt)}</span>${svgIcon('chevD', 12, 2.6)}</button>` : `<div class="cvchip static"><span>${t('kgLbl')} · ${esc(txt)}</span></div>`; }
@@ -1528,14 +1553,12 @@ function latReset(x){ const n = Math.max(1, x.sets.filter(isMainSet).length); x.
 function cvChoose(i){ if(!CVX || !active) return; const x = active.exercises[CVX.xi], o = CVX.opts[i]; if(!x || !o || (x.sets.some(z => z.done) && !x.cv.ask)) return;
   x.cv = { ...x.cv, l: o.l, n: o.n, rp: o.rp }; delete x.cv.ask; delete x.cv.pt;
   if(o.l === 'total' && x.sets.some(z => z.side)){ x.cv.l = 'hand'; x.cv.pt = 1; } /* rows are per hand; a matched pair merges back to the total */ saveG('act'); close('ovCv'); CVX = null; renderSession(); }
-// typing in the Left row fills the Right row that has not been touched by hand, visibly and as you type; editing Right by hand ends that field's mirroring
-// Typing in the Left row fills the Right row that has not been touched by hand (one hand at a time). With ONE tick for both hands (jointOn) the pair is one
-// set, so changing either hand changes the other while the two were the same before the change (`old` = this box before it changed); two different numbers
-// the person set on purpose are left alone.
-function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return; const joint = jointOn(x);
-  if(!joint && s.side === 'R'){ s['t' + k] = true; return; }
-  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip) return;
-  if(joint ? !(o[k] === '' || String(o[k]) === String(old ?? '')) : o['t' + k]) return; o[k] = s[k];
+// Typing in the Left row fills the Right row while Right has not been touched by hand, visibly and as you type (one hand at a time, also with ONE tick
+// for both hands). Editing Right by hand ends that field's mirroring and never changes Left, so each hand keeps its own Kg and reps (owner, Dec 2026:
+// "I cannot change each hand individually" — the earlier two-way mirror kept the hands equal for good). `old` = this box before the change: Right follows only while it was empty or equal.
+function latEdited(x, j, k, old){ const s = x.sets[j]; if(!s || !s.side || !s.pr) return;
+  if(s.side === 'R'){ s['t' + k] = true; return; }
+  const m = Lat.mate(x, j); if(m < 0) return; const o = x.sets[m]; if(o.done || o.skip || o['t' + k] || !(o[k] === '' || String(o[k]) === String(old ?? ''))) return; o[k] = s[k];   // two different numbers already there stay apart
   const xi = active.exercises.indexOf(x), el = document.querySelector(`#sesBody .exc[data-x="${xi}"] .setrow[data-s="${m}"] [data-${k}]`); if(el){ el.value = s[k]; el.size = inSize(el.value, el.placeholder); } }
 
 // rest bracket: a thin blue box under the set just finished; the outline draws in, then burns from the left to meet on the right at 0:00
@@ -1896,7 +1919,7 @@ function recCard(ses){ const wait = !ses.recovNote && !!REC_AI[ses.id]; if(!ses.
   return `<div class="smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><span class="smrecbot">${AI.robot('gym', 40, wait)}</span><p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
 function recLanded(id, note){ const el = $('smRec'); if(!el || el.dataset.ses !== id || !el.classList.contains('wait')) return;
   if(!note){ el.classList.add('gone'); setTimeout(() => el.remove(), 260); return; }
-  el.querySelector('.smrecbot').innerHTML = AI.robot('gym', 40); el.querySelector('.smrectx').textContent = note; el.classList.remove('wait'); el.classList.add('in'); }
+  el.querySelector('.smrecbot').innerHTML = AI.robot('gym', el.classList.contains('smcoach') ? 16 : 40); el.querySelector('.smrectx').textContent = note; el.classList.remove('wait'); el.classList.add('in'); smRecFit(); }
 // Refinements #8 change 23: the rank ups of this workout (saved with it as ses.rankUps), old plate → new plate, one row each
 function rankUpCard(ses){ const L = Array.isArray(ses.rankUps) ? ses.rankUps : []; if(!L.length) return '';
   const plate = n => rankIcon(TIERS[Math.floor(n / 3)], n, 30);
@@ -1913,24 +1936,30 @@ function tplChangeOf(ses){
   const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null]));
   return key(next) !== key(tp.exercises) ? next : null;
 }
-// Effort (how hard the workout felt, 1 Light .. 6 Brutal): an optional number on the workout (ses.effort). Read only through RecoveryCore.effortOf():
-// RECOVERY+ (sets without their own RIR, weeks of fatigue), Athlete OS (habits, fact sheet, lighter-week check-in), Gym Coach (effortCheck note). Never ranks.
-const EFFORT_KEYS = ['efLight', 'efEasy', 'efMedium', 'efHard', 'efVHard', 'efBrutal'];
-const effortTrack = v => `<div class="eftrack${v ? '' : ' none'}" style="--ef:${v ? v - 1 : 2}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${v === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`;
+// Effort (how hard the workout felt): 5 words on screen (Low · Medium · High · Very High · Max), 10 steps behind them that the app reads (owner, Dec 2026:
+// "keep it simple for the user"). Saved as ses.effort10 (1-10); a workout rated before that keeps ses.effort (1-6), never rewritten.
+// Read only through RecoveryCore.effortOf() (1-10 or null): RECOVERY+ (sets without their own RIR, weeks of fatigue, workout load), Athlete OS
+// (habits, fact sheet, lighter-week check-in), Gym Coach (weight suggestions, effortCheck in the debrief). Never ranks.
+const EFFORT_KEYS = ['efLow', 'efMed', 'efHigh', 'efVHigh', 'efMax'];
+const efWordKey = v => EFFORT_KEYS[(RecoveryCore.effortWord(v) || 1) - 1];
+// the track is 10 equal zones, one per step (2 per word); a step rests at the middle of its zone; a drag reads the zone under the knob
+const efPosOf = v => (v - .5) / 10, efStepAt = p => Math.max(1, Math.min(10, Math.floor(p * 10) + 1));
+// the knob sits at --efp (0 = the low end .. 1 = Max); pos: where a drag left it (no steps to look at); the buttons are the 5 words, for a tap
+const effortTrack = (v, pos) => { const w = v ? RecoveryCore.effortWord(v) : 0;
+  return `<div class="eftrack${v ? '' : ' none'}" style="--efp:${pos != null ? pos : v ? efPosOf(v) : .5}" role="radiogroup" aria-label="${esc(t('efT'))}"><i class="efthumb" aria-hidden="true"></i>${EFFORT_KEYS.map((k, i) => `<button type="button" role="radio" aria-checked="${w === i + 1}" aria-label="${esc(t(k))}" data-ef="${i + 1}"></button>`).join('')}</div>`; };
 function effortHtml(ses){ const v = RecoveryCore.effortOf(ses) || 0;
-  return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(EFFORT_KEYS[v - 1])) : ''}</b></div>
-    ${effortTrack(v)}<p class="efnote"${effortNote(ses) ? '' : ' hidden'}>${esc(effortNote(ses))}</p></div>`; }
-// the Gym Coach's line under the slider when the rating and the results disagree (GymIntel.effortCheck: plain code, no AI); '' when they agree
-function effortNote(ses){ const real = ses && sessions.find(x => x.id === ses.id), c = real && typeof GymIntel !== 'undefined' ? GymIntel.effortCheck(real) : null; if(!c) return '';
-  const e = t(EFFORT_KEYS[c.e - 1]); return c.code === 'hard_down' ? t(c.pct != null && c.pct < 0 ? 'efNHardDown' : 'efNHardDownL', { e, p: Math.abs(c.pct || 0) }) : c.code === 'easy_up' ? t('efNEasyUp', { e }) : t('efNHarderSame', { e, b: t(EFFORT_KEYS[c.pe - 1]) }); }
-function setEffort(v){ const ses = SM_SES; v = Math.max(1, Math.min(6, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
-  if(real.effort === v) return; real.effort = v; ses.effort = v; saveG('ses'); _recMapV = null;
-  { const n = document.querySelector('#smBody .efnote'), tx = effortNote(real); if(n){ n.textContent = tx; n.hidden = !tx; } }
-  const box = document.querySelector('#smBody .eftrack'); if(box){ box.style.setProperty('--ef', v - 1); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === v))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(EFFORT_KEYS[v - 1]); } Phone.vibrate(5); }
+  return `<div class="smef" data-smef><div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${v ? esc(t(efWordKey(v))) : ''}</b></div>
+    ${effortTrack(v)}</div>`; }
+// v: a step 1-10. Saved as effort10 (an old 6-level effort on the same workout is replaced by the new rating the person just gave)
+function setEffort(v, keepPos){ const ses = SM_SES; v = Math.max(1, Math.min(10, Math.round(+v) || 0)); if(!ses || !v) return; const real = sessions.find(x => x.id === ses.id); if(!real) return;
+  if(real.effort10 === v) return; const wordWas = RecoveryCore.effortWord(RecoveryCore.effortOf(real));
+  real.effort10 = v; delete real.effort; ses.effort10 = v; delete ses.effort; saveG('ses'); _recMapV = null;
+  const w = RecoveryCore.effortWord(v), box = document.querySelector('#smBody .eftrack'); if(box){ if(!keepPos) box.style.setProperty('--efp', efPosOf(v)); box.classList.remove('none'); box.querySelectorAll('[data-ef]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ef === w))); const l = document.querySelector('#smBody .efv'); if(l) l.textContent = t(efWordKey(v)); }
+  if(wordWas !== w) Phone.vibrate(5); }   // a tick when the word changes (the hidden steps make no tick)
 // ---- Finished Workout (the approved design): four tiles, Highlights (per exercise, against last time), Records, the Gym Coach card, Effort ----
 const smVolOf = sets => sets.reduce((a, st) => a + (+st.w || 0) * (+st.r || 0), 0);
 const smLbl = (icon, txt, cls) => `<div class="smlab${cls ? ' ' + cls : ''}">${svgIcon(icon, 15, 2)}<span>${esc(txt)}</span></div>`;
-const smDots = n => n > 1 ? `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.min(3, n) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : '';
+const smDots = n => `<div class="smdots" aria-hidden="true">${Array.from({ length: Math.max(1, Math.min(5, n)) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>`;   // always on the side (one dot for one page)
 function smHighlights(ses){
   const rows = ses.exercises.filter(x => !isCardio(x.exId)).map(x => { const done = x.sets.filter(st => isMainSet(st) && st.done && !st.skip), cur = smVolOf(done);
     if(!done.length) return `<div class="smhr skp"><i class="smar">${svgIcon('minus', 16, 2.4)}</i><span class="smn">${esc(exName(x.exId))}</span><span class="smd">${esc(t('smSkipped'))}</span></div>`;
@@ -1948,9 +1977,12 @@ function smRecords(ses){
 function smCoach(ses, tg, post){
   const hasNote = !!ses.recovNote || !!REC_AI[ses.id]; if(!hasNote && !(tg && post)) return '';
   const wait = !ses.recovNote && !!REC_AI[ses.id];
-  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smch"><span class="smrecbot">${AI.robot('gym', 34, wait)}</span><b>${esc(t('gymCoachT'))}</b></div>
+  // the title is a section label like Highlights / Records (the small robot in place of the icon); the card under it is all comment: three lines, always
+  return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smlab smch"><span class="smrecbot">${AI.robot('gym', 16, wait)}</span><span>${esc(t('gymCoachT'))}</span></div><div class="smcbox">
     ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
-    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div>`; }
+    <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div></div>`; }
+// the comment always fits its three lines: a long one (Greek, a small phone) gets a slightly smaller size, read once when it is shown, never while moving
+function smRecFit(){ const p = document.querySelector('#smRec.smcoach .smrectx'); if(!p) return; p.style.fontSize = ''; let f = 14; while(p.scrollHeight > p.clientHeight + 1 && f > 11.5){ f -= .5; p.style.fontSize = f + 'px'; } }
 function showSummary(ses, fresh){
   const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
   const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
@@ -1961,7 +1993,7 @@ function showSummary(ses, fresh){
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
 `;
   // a long number (24,850 kg, 1,240 kcal) or a small phone: the number shrinks until it fits its tile (read once on open, never while moving)
-  requestAnimationFrame(() => document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }));
+  requestAnimationFrame(() => { document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }); smRecFit(); });
   SM_FRESH = !!fresh;
   { const eb = $('smEditB'); if(eb) eb.hidden = !sessions.some(s => s.id === ses.id); }
   SM_SES = ses;
@@ -1983,13 +2015,17 @@ function openHistEdit(ses){
   const cur = sessions.find(s => s.id === ses.id); if(!cur) return;
   HE = { id: cur.id, orig: cur, d: heClone(cur) }; HE.d.exercises.forEach(x => x.sets.forEach(s => { s.done = true; }));
   $('heSub').textContent = fmtDate(cur.start); $('heName').value = HE.d.name || ''; $('heMins').value = HE.d.mins != null ? String(HE.d.mins) : '';
-  if(!RecoveryCore.effortOf(HE.d)) delete HE.d.effort;   // a broken rating is shown as not rated (and not saved back unless the user picks one)
+  if(!RecoveryCore.effortOf(HE.d)){ delete HE.d.effort; delete HE.d.effort10; }   // a broken rating is shown as not rated (and not saved back unless the user picks one)
+  else if('effort10' in HE.d && RecoveryCore.effortOf({ effort10: HE.d.effort10 }) == null) delete HE.d.effort10;
   heEffort(); drawHistEdit(); open('ovHistEdit');
 }
-// Effort in the Edit Workout window: v 1-6 sets it on the draft, the stage already chosen again = Not Rated; saved by the window's one Save (heCommit)
-function heEffort(v){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 6){ if(HE.d.effort === v && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)) delete HE.d.effort; else HE.d.effort = v; } }
+// Effort in the Edit Workout window: v a step 1-10 sets it on the draft (as effort10); a tap on the word already chosen = Not Rated;
+// saved by the window's one Save (heCommit)
+function heEffort(v, tap){ if(!HE) return; if(v != null){ v = Math.round(+v); if(v >= 1 && v <= 10){ delete HE.efp; const cur = RecoveryCore.effortOf(HE.d);
+      if(tap && cur && RecoveryCore.effortWord(cur) === RecoveryCore.effortWord(v) && !HE.drag && !(HE.dragAt && Date.now() - HE.dragAt < 500)){ delete HE.d.effort; delete HE.d.effort10; }
+      else { HE.d.effort10 = v; delete HE.d.effort; } } }
   const cur = RecoveryCore.effortOf(HE.d) || 0, el = $('heEffort'); if(!el) return;
-  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(EFFORT_KEYS[cur - 1])) : ''}</b></div>${effortTrack(cur)}`; }
+  el.innerHTML = `<div class="smlab nt">${svgIcon('gauge', 15, 2)}<span>${esc(t('efT'))}</span><b class="efv">${cur ? esc(t(efWordKey(cur))) : ''}</b></div>${effortTrack(cur, cur ? HE.efp : null)}`; }
 function heLbl(s, n){ const base = s.drop ? (s.fd ? 'FD' : 'D') : s.type === 'N' ? n : s.type; return s.side ? `${base}/${s.side}` : base; }
 function drawHistEdit(){
   if(!HE) return; const d = HE.d;
@@ -2100,9 +2136,9 @@ function heCommit(orig, draft, name, mins){
   Object.assign(d, { id: orig.id, date: orig.date, start: orig.start });
   const on = heNorm(heClone(orig.exercises)), setsChanged = JSON.stringify(on) !== JSON.stringify(d.exercises), minsChanged = mins !== undefined && +orig.mins !== d.mins;
   if(!setsChanged) d.exercises = heClone(orig.exercises);   // only the name / minutes changed: the sets stay byte for byte
-  // Effort (1-6 or not rated): saved in this same one save; a broken value is never written
-  if(!RecoveryCore.effortOf(d)) delete d.effort; const efChanged = (RecoveryCore.effortOf(orig) || 0) !== (RecoveryCore.effortOf(d) || 0);
-  if(!efChanged && 'effort' in orig) d.effort = orig.effort; else if(!efChanged) delete d.effort;
+  // Effort (a step 1-10, or not rated): saved in this same one save; a broken value is never written; unchanged = the saved fields exactly as they were
+  if(!RecoveryCore.effortOf(d)){ delete d.effort; delete d.effort10; } const efChanged = (RecoveryCore.effortOf(orig) || 0) !== (RecoveryCore.effortOf(d) || 0);
+  if(!efChanged){ delete d.effort; delete d.effort10; if('effort' in orig) d.effort = orig.effort; if('effort10' in orig) d.effort10 = orig.effort10; }
   if(!setsChanged && !minsChanged && !efChanged && (orig.name || '') === (d.name || '')) return { same: true };
   d.live = heLive(orig); d.edits = (orig.edits || []).concat({ at }).slice(-20);
   if(minsChanged) d.end = new Date(new Date(d.start).getTime() + d.mins * 60000).toISOString();
@@ -2201,28 +2237,45 @@ function acceptBulbPlan(){
 const keepAwake = on => Phone.keepScreenOn(on);
 
 // ---------- after an empty workout: save it as a workout for later? ----------
-let SV = null;
+let SV = null, SVX = { off: new Set(), tp: null };   // SVX: screen state of the Save window only (0.7.11 #7), never saved
 // "What Changed": swapped exercises (old name, swap icon, new name), removed (struck through, minus) and added (plus); the saved workout itself is never edited
 // Save As New Workout, as the approved mockup (owner, 10 Dec 2026: "just like the mockups"): two modes of one window.
 // Empty workout → small window: Name, No Thanks / Save. A saved workout that was changed → medium window: Name ("Push A 2"), What Changed
 // (swapped: yellow arrows, removed: red minus, added: green plus; the old name left, the icon in the middle, long names slide), No Thanks / Save As New.
 // Both save a NEW saved workout; the old one is never edited.
-function svChangesHtml(tp, ses){
+// 0.7.11 #7 (Petros): tap a change to leave it out of the new workout (the row greys out; tap again to keep it). SVX.off = the keys left out.
+function svChanges(tp, ses){
   const oldIds = tp.exercises.map(e => e.exId), newIds = ses.exercises.map(x => x.exId);
-  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), rows = [];
-  const n = Math.min(gone.length, added.length), nm = id => mqHtml(esc(exName(id)));
-  for(let i = 0; i < n; i++) rows.push(`<div class="sachrow sw"><span class="sachl">${nm(gone[i])}</span><i class="sachic c-s">${svgIcon('swap', 20, 2)}</i><span class="sachr">${nm(added[i])}</span></div>`);
-  gone.slice(n).forEach(id => rows.push(`<div class="sachrow rm"><span class="sachl">${nm(id)}</span><i class="sachic c-r">${svgIcon('minusCircle', 20, 2)}</i><span></span></div>`));
-  added.slice(n).forEach(id => rows.push(`<div class="sachrow ad"><span class="sachl">${nm(id)}</span><i class="sachic c-a">${svgIcon('plusCircle', 20, 2)}</i><span></span></div>`));
+  const gone = oldIds.filter(id => !newIds.includes(id)), added = newIds.filter(id => !oldIds.includes(id)), n = Math.min(gone.length, added.length), out = [];
+  for(let i = 0; i < n; i++) out.push({ k: 'sw:' + added[i], kind: 'sw', from: gone[i], to: added[i] });
+  gone.slice(n).forEach(id => out.push({ k: 'rm:' + id, kind: 'rm', from: id }));
+  added.slice(n).forEach(id => out.push({ k: 'ad:' + id, kind: 'ad', to: id }));
+  return out; }
+function svChangesHtml(tp, ses){
+  const off = SVX.off, nm = id => mqHtml(esc(exName(id))), rows = svChanges(tp, ses).map(c => { const o = off.has(c.k) ? ' off' : '', a = `type="button" data-svc="${esc(c.k)}" aria-pressed="${!o}"`;
+    if(c.kind === 'sw') return `<button ${a} class="sachrow sw${o}"><span class="sachl">${nm(c.from)}</span><i class="sachic c-s">${svgIcon('swap', 20, 2)}</i><span class="sachr">${nm(c.to)}</span></button>`;
+    if(c.kind === 'rm') return `<button ${a} class="sachrow rm${o}"><span class="sachl">${nm(c.from)}</span><i class="sachic c-r">${svgIcon('minusCircle', 20, 2)}</i><span></span></button>`;
+    return `<button ${a} class="sachrow ad${o}"><span class="sachl">${nm(c.to)}</span><i class="sachic c-a">${svgIcon('plusCircle', 20, 2)}</i><span></span></button>`; });
   if(!rows.length) return '';
-  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div>`; }
+  return `<h3 class="pop-dl">${esc(t('svChanged'))}</h3><div class="pop-grp sachgrp">${rows.join('')}</div><p class="sachhint">${esc(t('svTapOut'))}</p>`; }
+function svToggle(k){ if(!SV || !SVX.tp) return; if(SVX.off.has(k)) SVX.off.delete(k); else SVX.off.add(k); Phone.haptic();
+  const b = [...document.querySelectorAll('#svChg [data-svc]')].find(e => e.dataset.svc === k); if(b){ const on = SVX.off.has(k); b.classList.toggle('off', on); b.setAttribute('aria-pressed', String(!on)); } }
+// the exercises the new workout gets: this workout's, with every change that was left out put back as the saved workout had it
+function svExercises(ses){ const tp = SVX.tp, off = SVX.off;
+  const row = x => ({ exId: x.exId, sets: x.sets.filter(isMainSet).length || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) });
+  const tplRow = e => { const o = { exId: e.exId, sets: +e.sets || 3, reps: e.reps, rest: e.rest }; if(e.uni != null) o.uni = e.uni; return o; };
+  if(!tp || !off.size) return ses.exercises.map(row);
+  const ch = svChanges(tp, ses), sw = {}, drop = new Set(); ch.forEach(c => { if(!off.has(c.k)) return; if(c.kind === 'sw') sw[c.to] = c.from; if(c.kind === 'ad') drop.add(c.to); });
+  const list = ses.exercises.filter(x => !drop.has(x.exId)).map(x => sw[x.exId] ? tplRow(tp.exercises.find(e => e.exId === sw[x.exId])) : row(x));
+  ch.filter(c => c.kind === 'rm' && off.has(c.k)).forEach(c => { const i = tp.exercises.findIndex(e => e.exId === c.from); list.splice(Math.min(i, list.length), 0, tplRow(tp.exercises[i])); });   // kept: back in its old place
+  return list; }
 // "Push A" → "Push A 2" (or the next free number), so the new copy never has the same name as the old one
 function svNewName(base){ const b = String(base || '').replace(/\s+\d+$/, '').trim() || 'Workout', has = n => tpls.some(x => (x.name || '').trim().toLowerCase() === n.toLowerCase());
   let i = 2; while(has(`${b} ${i}`)) i++; return `${b} ${i}`; }
 function askSaveTpl(ses){
-  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses;
+  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses; SVX = { off: new Set(), tp: null };
   $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);
-  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
+  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; SVX.tp = ch ? tp : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
   const sh = $('ovSaveTpl').querySelector('.sheet'); sh.classList.toggle('ps', !ch); sh.classList.toggle('pm', !!ch);   // small when empty, medium with What Changed
   $('svSave').textContent = t(ch ? 'svSaveNew' : 'saveTplYes');
   $('svName').value = ch ? svNewName(tp.name) : ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
@@ -2231,8 +2284,8 @@ function askSaveTpl(ses){
 function saveSessionAsTpl(){
   if(!SV) return; const name = $('svName').value.trim() || typeLabel_(inferDayType(SV.exercises));
   const tpl = { id: uid(), name, type: inferDayType(SV.exercises),
-    exercises: SV.exercises.map(x => ({ exId: x.exId, sets: x.sets.filter(isMainSet).length || 3, reps: x.reps, rest: x.rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) })) };
-  tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
+    exercises: svExercises(SV) };
+  SVX = { off: new Set(), tp: null }; tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
   close('ovSaveTpl'); document.querySelectorAll('[data-smtpl]').forEach(b => b.remove()); renderAll(); toast(t('tplSavedT', { n: name }));
 }
 
@@ -2288,7 +2341,7 @@ function femWarp(d){ return d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g,
 // ---------- 0.7.4.3 Gym Coach: the shared coach chat (coach.js) with the sweatband robot ----------
 // Every answer is one or two short friendly lines ("reply"), then the result as a card (a workout, a machine). No long chat.
 // Gym Coach intelligence: the voice and the depth rules live in GymIntel.voice(); this is only the answer's shape
-const GC_REPLY = 'Reply style: "reply" follows the formatting rules (paragraphs; "- " bullets only when listing). Usually one to three short sentences (about {s} words at most); when the athlete asks why, disagrees or goes technical, up to about {l} words. A result (a workout, a machine, a change) never goes inside "reply": it goes in its own field and the app shows it as a card.';
+const GC_REPLY = 'Reply style: "reply" follows the formatting rules (paragraphs; "- " bullets only when listing). A quick question gets a quick answer (a few sentences, about {s} words); when the athlete asks why, wants a plan or an explanation, disagrees or goes technical, give it properly (about {l} words, more for a full plan). A result (a workout, a machine, a change) never goes inside "reply": it goes in its own field and the app shows it as a card.';
 const gcReply = () => GC_REPLY.replace('{s}', AI.words(45)).replace('{l}', AI.words(120));   // Athlete OS persona: the user's Length setting
 const gcLang = () => lang === 'el' ? 'Greek' : 'English';
 // the AI names exercises in English; find ours (exact name first, then the longest name it contains or is part of)

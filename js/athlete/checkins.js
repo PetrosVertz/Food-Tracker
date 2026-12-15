@@ -126,11 +126,13 @@ const AthleteCheckins = (() => {
       // Athlete Profile part 3 (one lighter-week signal): the recovery history (10+ of the last 14-21 recorded days with a caution verdict) is a third
       // reason for the SAME check-in, with the same Apply card; there is no separate "deload" check-in any more
       const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : [], hc = H.length >= 14 ? H.filter(r => r.overall === 'caution').length : 0, hist = hc >= 10;
-      const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built && !hist) return null;
+      // Effort (Dec 2026): a fourth reason for the SAME check-in: this week's workout load (Effort step × minutes) jumped to 1.5× the usual week (RECOVERY+ effortLoad)
+      const spike = !!(wl && wl.load && wl.load.status === 'spike');
+      const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built && !hist && !spike) return null;
       const cnt = {}; ss.forEach(s => { if(s.tplId) cnt[s.tplId] = (cnt[s.tplId] || 0) + 1; });
       const tp = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id]) => tpls.find(x => x && x.id === id)).find(x => x && (x.exercises || []).length); if(!tp) return null;
       const exs = tp.exercises.map(e => { const x = exById(e.exId); return x ? { name: x.en, sets: Math.max(1, Math.round((+e.sets || 3) * .6)), reps: e.reps, rest: e.rest } : null; }).filter(Boolean); if(!exs.length) return null;
-      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
+      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : spike ? T_('ciLightLoad', { p: Math.round((wl.load.ratio - 1) * 100) }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'saveWorkout', args: { name: T_('ciLightName', { n: tp.name }).slice(0, 40), type: tp.type, exercises: exs }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
     { key: 'injury', coach: 'gym', test(){ if(typeof AthleteMemory === 'undefined') return null;
       const i = AthleteMemory.list().filter(x => x.kind === 'injury' && x.open !== false && Date.now() - (x.last || x.at) > 14 * DAY)[0];

@@ -109,14 +109,19 @@ function answer(prompt){
   // 2. corrections on the phone, in place, no AI, no second card
   const cards0 = await page.evaluate(() => (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .lqcard').length));
   r = await send('actually make the chicken 200g'); L = await last(); rec('local', r.ms);
-  if (L.rows[0].g !== 200 || r.calls || r.cards !== cards0) fail(`"actually make the chicken 200g": ${JSON.stringify(L.rows[0])}, ${r.calls} calls, cards ${cards0} → ${r.cards}`); else ok(`"actually make the chicken 200g": 200 g, same card, no AI (${r.ms} ms)`);
+  // Coaches 4.0 (owner, 15 Dec 2026: "it should re-give me the same food card, but with 200 grams"): the corrected card comes back at the bottom,
+  // the one it corrects says Updated Below (no Add), still no AI
+  const retired = await page.evaluate(() => [...document.querySelectorAll('#coachList .ccard')].filter(c => /Updated Below/.test((c.querySelector('.ccdone') || {}).textContent || '') && !c.querySelector('.ccbtn.pri')).length);
+  if (L.rows[0].g !== 200 || r.calls || r.cards !== cards0 + 1 || retired !== 1) fail(`"actually make the chicken 200g": ${JSON.stringify(L.rows[0])}, ${r.calls} calls, cards ${cards0} → ${r.cards}, ${retired} retired`); else ok(`"actually make the chicken 200g": 200 g, the same card again at the bottom (old one Updated Below), no AI (${r.ms} ms)`);
   r = await send('add another toast'); L = await last(); rec('local', r.ms);
   if (L.rows[3].g !== 120 || r.calls) fail('"add another toast" should double the toast: ' + JSON.stringify(L.rows[3])); else ok('"add another toast": 2 toasts, same card');
   // the same message again is a normal conversation: answered again by the AI, a new card (no "already up there"); the first card is put back as the current one for the steps below
-  const keepId = await page.evaluate(() => { globalThis.__keepPrev = logQPrev; return logQPrev.id; });
+  const keepId = await page.evaluate(() => { globalThis.__keepPrev = logQPrev; return logQPrev.id; }), cardsB = await page.evaluate(() => document.querySelectorAll('#coachList .lqcard').length);
   r = await send('Had 250g chicken breast in tomato sauce, a white chocolate Snickers protein bar with 20g protein, and one protein toast.');
-  if (r.calls !== 1 || /already/i.test(r.text) || r.cards !== cards0 + 1) fail(`same message again must be answered again with a card (calls ${r.calls}, cards ${cards0} → ${r.cards}, "${r.text}")`); else ok('same message again: answered again by the AI, a new card');
-  await page.evaluate(k => { const cur = logQPrev && logQPrev.id; if (cur && cur !== k) delete FC[cur]; logQPrev = globalThis.__keepPrev; }, keepId);
+  const keptSt = await page.evaluate(() => globalThis.__keepPrev.state);
+  if (r.calls !== 1 || /already/i.test(r.text) || r.cards !== cardsB + 1 || keptSt !== 'replaced') fail(`same message again must be answered again with a card (calls ${r.calls}, cards ${cardsB} → ${r.cards}, "${r.text}", old list ${keptSt})`); else ok('same message again: answered again by the AI, a new card; the unadded list it repeats says Updated Below (never two Adds for one meal)');
+  // the steps below go on with the corrected list: put it back as the current one (a test-only step)
+  await page.evaluate(k => { const cur = logQPrev && logQPrev.id; if (cur && cur !== k) delete FC[cur]; const p = globalThis.__keepPrev; p.state = 'ready'; logQPrev = p; const x = FC[p.id]; x.ch.update(x.card, { done: null, dim: false, body: fcHtml(p) }); }, keepId);
   r = await send('how much protein was that?'); rec('local', r.ms);
   const pSum = Math.round(L.rows.reduce((a, x) => a + x.p, 0));
   if (r.calls || !new RegExp(`\\b${pSum}\\b`).test(r.text)) fail(`"how much protein was that?" → "${r.text}" (want ${pSum} g, no AI)`); else ok(`"how much protein was that?" answered on the phone: "${r.text}"`);
@@ -201,9 +206,11 @@ function answer(prompt){
   // 7. app restart: the chat and today's lists come back; an added list can still be undone
   const beforeReload = await page.evaluate(() => (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .cmsg').length));
   const ciBefore = await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard')].map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 60)));
+  // cards this test took out of the app's list on purpose (step 4 starts "next time" by clearing FC) are not saved: they are not expected back
+  const wiped = await page.evaluate(() => { const ids = new Set(Object.values(FC).map(x => x.card.cid)); return [...document.querySelectorAll('#coachList .ccard')].filter(c => c.querySelector('.lqcard') && !ids.has(c.dataset.cid)).length; });
   await page.reload({ waitUntil: 'load' }); await page.evaluate(() => Coach.open('chef')); await page.waitForTimeout(400);
   const back = await page.evaluate(() => ({ msgs: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .cmsg').length), cards: (document.querySelector('#coachList [data-more]') && document.querySelector('#coachList [data-more]').click(), document.querySelectorAll('#coachList .lqcard').length), undo: document.querySelectorAll('#coachList [data-cundo]').length }));
-  if (back.msgs < beforeReload - 2 || !back.cards) fail(`restart: chat not restored (${back.msgs}/${beforeReload} messages, ${back.cards} cards)`); else ok(`restart: ${back.msgs} messages and ${back.cards} cards back (${back.undo} with Undo)`);
+  if (back.msgs < beforeReload - Math.max(2, wiped) || !back.cards) fail(`restart: chat not restored (${back.msgs}/${beforeReload} messages, ${back.cards} cards)`); else ok(`restart: ${back.msgs} messages and ${back.cards} cards back (${back.undo} with Undo)`);
   { const ciAfter = await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard')].map(e => ({ t: e.innerText.replace(/\s+/g, ' ').slice(0, 60), btns: e.querySelectorAll('button:not([disabled])').length })));
     if (!ciBefore.length || ciAfter.length !== ciBefore.length || ciAfter[0].t !== ciBefore[0] || ciAfter[0].btns < 2) fail(`restart: the check-in card did not come back (${ciBefore.length} before, ${JSON.stringify(ciAfter)} after)`);
     else ok(`restart: Monday's check-in card is back with its buttons ("${ciAfter[0].t.slice(0, 40)}…")`); }

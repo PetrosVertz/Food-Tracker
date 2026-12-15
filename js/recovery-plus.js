@@ -38,14 +38,20 @@ const RecoveryCore = (() => {
     calib: { min: .85, max: 1.2, needN: 3, step: .04, days: 90 },
     acuteHalfMin: 25,      // in-workout fatigue fades with a ~25 min half-life (separate from recovery)
     staleLogDays: 21,      // no logged workout for this long: "ready" only with low confidence
-    // Effort (the Finished Workout slider, ses.effort 1 Light .. 6 Brutal): how hard the whole workout felt — mostly GENERAL fatigue (weeks of
+    // Effort (the Finished Workout slider; 10 steps behind 5 words, Low · Medium · High · Very High · Max; read through effortOf()): how hard the whole workout felt — mostly GENERAL fatigue (weeks of
     // fatigue, the day-after note), so on muscle hours it is only a very small nudge (owner, 10 Dec 2026: "a really small factor"; at most ±6 %).
     // It multiplies ONLY plain sets: never a set with its own RIR, a failure set / failure drop or a drop set (those already set the hours well);
     // no rating = 1 (exactly as before). hard / easy: from this rating up / down the reasons say the rating was used.
-    sessionEffort: { x: [.96, .98, 1, 1.02, 1.04, 1.06], hard: 5, easy: 2, noteH: 36 },
+    // x: one factor per step 1-10. An old 6-level rating reads as its step (OLD_EFFORT) and gets exactly its old factor (Light .96 … Brutal 1.06).
+    sessionEffort: { x: [.95, .96, .98, 1, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06], hard: 7, easy: 3, noteH: 36 },
   };
-  // the one reader of a workout's Effort: a whole number 1-6, else null (not rated / broken: never guessed)
-  const effortOf = s => s && Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? s.effort : null;
+  // Effort is saved as sessions[].effort10 (a whole number 1-10, Dec 2026). Workouts rated before that keep effort (1 Light .. 6 Brutal), never
+  // rewritten: they read as Light 2 · Easy 3 · Medium 4 · Hard 6 · Very Hard 8 · Brutal 10. The 5 words on screen are 2 steps each (effortWord).
+  const OLD_EFFORT = [2, 3, 4, 6, 8, 10];
+  // the one reader of a workout's Effort: a whole number 1-10, else null (not rated / broken: never guessed)
+  const effortOf = s => !s ? null : Number.isInteger(s.effort10) && s.effort10 >= 1 && s.effort10 <= 10 ? s.effort10 : Number.isInteger(s.effort) && s.effort >= 1 && s.effort <= 6 ? OLD_EFFORT[s.effort - 1] : null;
+  // the word shown for a step: 1 Low (1-2) · 2 Medium (3-4) · 3 High (5-6) · 4 Very High (7-8) · 5 Max (9-10); null = not rated
+  const effortWord = v => Number.isInteger(v) && v >= 1 && v <= 10 ? Math.ceil(v / 2) : null;
   // does this set already say how hard it was? (RIR logged, or a failure set / finished failure drop)
   const ownEffort = z => (z.rir != null && z.rir !== '' && isFinite(+z.rir)) || z.type === 'F' || !!z.fd || z.type === 'D' || !!z.drop;
   const isNum = x => typeof x === 'number' && isFinite(x);
@@ -168,7 +174,7 @@ const RecoveryCore = (() => {
     const idx = o.idx || indexHistory(o.sessions, ex, loadOf), cal = o.calib || calibrate(idx, ex, now), exf = o.exf || exerciseFactors(idx, ex, now, cal);
     const past = idx.list.filter(s => sesEnd(s) <= now + 6e4);
     const evidence = { sessionsTotal: past.length, recent14: past.filter(s => now - sesEnd(s) <= 14 * 864e5).length,
-      lastAt: past.length ? sesEnd(past[past.length - 1]) : null, lastEffort: past.length ? effortOf(past[past.length - 1]) : null };
+      lastAt: past.length ? sesEnd(past[past.length - 1]) : null, lastEffort: past.length ? effortOf(past[past.length - 1]) : null, lastSurprise: past.length ? (effortSurprise(past[past.length - 1], past) || {}).kind || null : null };
     const contrib = {}, unknownExercises = new Set();
     past.filter(s => now - sesEnd(s) <= CFG.windowH * 36e5).forEach(s => {
       const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu, exf); r.unknown.forEach(u => unknownExercises.add(u));
@@ -247,13 +253,54 @@ const RecoveryCore = (() => {
     const hrs = Math.max(0, Math.ceil((v.readyAt - t) / 36e5 - 1e-6)); return { state: stateOfH(hrs), hours: hrs }; }
 
   // ---------------------------------------------------------------- fatigue over weeks (Coaches 3.0 C8) — separate from muscle recovery
+  // ---------------------------------------------------------------- Effort as information (owner, Dec 2026)
+  // 1. Workout load: how much a workout cost the body = its Effort step (1-10) × its minutes (the session-RPE method used in sport science).
+  //    effortLoad(): the last 7 days against the usual week of the last 28 (acute : chronic). spike (1.5×+) = a sudden jump, the classic time
+  //    to ease off; low (under 0.6×) = much less than usual. Only when the ratings cover the time well: 6+ rated workouts over 3+ of the 4 weeks
+  //    and 70 %+ of the workouts rated (a missing rating is never read as easy). monotony: every day alike (mean ÷ spread of the 7 days).
+  //    It never changes muscle hours, readiness or colours: it is information for the check-ins, the coaches and the Athlete profile.
+  const EFL = { acuteD: 7, chronicD: 28, spike: 1.5, low: .6, needRated: 6, needWeeks: 3, ratedShare: .7, maxMin: 240 };
+  const sesMins = s => { const m = +s.mins; if(isNum(m) && m > 0) return Math.min(EFL.maxMin, m); const a = ts(s.start), b = ts(s.end); return isFinite(a) && isFinite(b) && b > a ? Math.min(EFL.maxMin, (b - a) / 6e4) : null; };
+  const sessionLoad = s => { const e = effortOf(s), m = s ? sesMins(s) : null; return e && m ? Math.round(e * m) : null; };
+  function effortLoad(sessions, now){
+    now = isNum(now) ? now : Date.now(); const D = 864e5;
+    const L = (Array.isArray(sessions) ? sessions : []).filter(s => s && isFinite(sesEnd(s)) && sesEnd(s) <= now + 6e4 && now - sesEnd(s) < EFL.chronicD * D), R = L.filter(s => sessionLoad(s) != null);
+    const out = { status: 'unknown', rated: R.length, total: L.length }, weeks = new Set(R.map(s => Math.floor((now - sesEnd(s)) / (7 * D)))).size;
+    if(R.length < EFL.needRated || weeks < EFL.needWeeks || R.length < L.length * EFL.ratedShare) return out;
+    const daily = new Array(EFL.acuteD).fill(0); let acute = 0, all = 0;
+    R.forEach(s => { const l = sessionLoad(s), d = Math.floor((now - sesEnd(s)) / D); all += l; if(d < EFL.acuteD){ acute += l; daily[d] += l; } });
+    const chronic = all / (EFL.chronicD / 7), mean = acute / EFL.acuteD, sd = Math.sqrt(daily.reduce((a, v) => a + (v - mean) * (v - mean), 0) / EFL.acuteD);
+    Object.assign(out, { acute: Math.round(acute), chronic: Math.round(chronic), ratio: chronic > 0 ? Math.round(acute / chronic * 100) / 100 : null, monotony: sd > 0 ? Math.round(mean / sd * 100) / 100 : null });
+    out.status = out.ratio == null ? 'unknown' : out.ratio >= EFL.spike ? 'spike' : out.ratio < EFL.low ? 'low' : 'ok';
+    return out;
+  }
+  // 2. Felt harder / easier than expected: from the person's OWN rated workouts of the last 12 weeks (6+), how hard a workout of this size usually
+  //    feels for them (a straight line through rating vs the workout's work, the same per-set effort as recovery, so RIR / failure / drops count).
+  //    harder = 2+ steps (a whole word) above that, easier = 2+ below. Comparing a person only with themselves removes "everyone rates differently".
+  const EFS = { weeks: 12, need: 6, word: 2 };
+  const sessionWork = s => (s && s.exercises || []).reduce((a, x) => a + (x && x.sets || []).reduce((b, z) => b + (z ? setEffort(z) || 0 : 0), 0), 0);
+  function effortModel(list){ const P = list.map(x => [sessionWork(x), effortOf(x)]).filter(p => p[0] > 0 && p[1]); if(P.length < EFS.need) return null;
+    const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, sxx = P.reduce((a, p) => a + (p[0] - mx) * (p[0] - mx), 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
+    const b = sxx > 0 ? Math.max(0, sxy / sxx) : 0; return { n: P.length, at: w => Math.max(1, Math.min(10, my + b * (w - mx))) }; }
+  function effortSurprise(s, sessions){ const e = effortOf(s); if(!e) return null; const at = sesEnd(s), W = 7 * 864e5;
+    const M = effortModel((Array.isArray(sessions) ? sessions : []).filter(x => x && x !== s && x.id !== s.id && effortOf(x) && sesEnd(x) < at && at - sesEnd(x) < EFS.weeks * W)), w = sessionWork(s);
+    if(!M || !(w > 0)) return null; const expected = Math.round(M.at(w) * 10) / 10, diff = Math.round((e - expected) * 10) / 10;
+    return { e, expected, diff, n: M.n, kind: diff >= EFS.word ? 'harder' : diff <= -EFS.word ? 'easier' : 'as_expected' }; }
+  // 3. The trend: the same kind of workout feeling easier over the weeks = getting fitter; harder = tiredness building. One line through the last
+  //    12 weeks (10+ rated workouts); the newer half against the older half of what is left over after the line: 1.5+ steps apart.
+  function effortTrend(sessions, now){ now = isNum(now) ? now : Date.now(); const W = 7 * 864e5;
+    const L = (Array.isArray(sessions) ? sessions : []).filter(x => x && effortOf(x) && isFinite(sesEnd(x)) && sesEnd(x) <= now + 6e4 && now - sesEnd(x) < EFS.weeks * W && sessionWork(x) > 0).sort((a, b) => sesEnd(a) - sesEnd(b));
+    if(L.length < 10) return null; const M = effortModel(L); if(!M) return null;
+    const res = L.map(x => effortOf(x) - M.at(sessionWork(x))), h = Math.floor(res.length / 2), av = l => l.reduce((a, v) => a + v, 0) / l.length, d = Math.round((av(res.slice(h)) - av(res.slice(0, h))) * 10) / 10;
+    return { n: L.length, diff: d, kind: d <= -1.5 ? 'easier' : d >= 1.5 ? 'harder' : 'steady' }; }
+
   // Weeks of hard training add up even when every muscle looks ready. Per rolling 7-day week (the last 8), the summed effective load of all
   // heads (the same per-set effort as recovery). base = the median of the weeks with training; a week ≥ 85 % of it is "hard", one under 60 %
   // is "lighter". status: accumulating = 5+ hard weeks in a row up to now with no lighter week (the classic point for a lighter week);
   // ok; unknown = under 6 weeks of history or under 8 workouts in the 8 weeks. Product heuristics; it never changes muscle hours or readiness.
-  // Effort: when the latest rated workouts are Very Hard or Brutal (effortHard) effortRun times in a row, effortStreak hard weeks are enough
+  // Effort: when the latest rated workouts are Very High or Max (effortHard, step 7+) effortRun times in a row, effortStreak hard weeks are enough
   // (the person says it themselves; 5 weeks of numbers alone stay the rule otherwise). Not rated workouts are skipped, never counted as easy.
-  const WEEKS = { n: 8, hard: .85, light: .6, streak: 5, needWeeks: 6, needSessions: 8, effortHard: 5, effortRun: 4, effortStreak: 3 };
+  const WEEKS = { n: 8, hard: .85, light: .6, streak: 5, needWeeks: 6, needSessions: 8, effortHard: 7, effortRun: 4, effortStreak: 3 };
   const weeksStatus = (hardWeeks, effortRun) => hardWeeks >= WEEKS.streak || (hardWeeks >= WEEKS.effortStreak && effortRun >= WEEKS.effortRun) ? 'accumulating' : 'ok';
   function weeksLoad(o){
     const now = isNum(o.now) ? o.now : Date.now(), idx = o.idx || indexHistory(o.sessions, o.ex, o.loadOf), W = 7 * 864e5;
@@ -261,7 +308,7 @@ const RecoveryCore = (() => {
     past.forEach(s => { const w = Math.floor((now - sesEnd(s)) / W); if(w < 0 || w >= WEEKS.n) return; inWin++;
       const r = sessionHeadLoads(s, idx, o.ex, o.loadOf, o.attMu); Object.values(r.heads).forEach(v => { loads[w] += v.load; }); });
     let effortRun = 0; for(const s of past.slice().reverse().filter(s => now - sesEnd(s) < WEEKS.n * W && effortOf(s))){ if(effortOf(s) >= WEEKS.effortHard) effortRun++; else break; }
-    const out = { status: 'unknown', hardWeeksInRow: 0, weeks: loads.map(v => Math.round(v * 10) / 10), kind: 'estimated', effortRun };
+    const out = { status: 'unknown', hardWeeksInRow: 0, weeks: loads.map(v => Math.round(v * 10) / 10), kind: 'estimated', effortRun, load: effortLoad(Array.isArray(o.sessions) ? o.sessions : idx.list, now) };
     if(!past.length || now - sesEnd(past[0]) < WEEKS.needWeeks * W || inWin < WEEKS.needSessions) return out;
     const tr = loads.filter(v => v > 0).sort((a, b) => a - b); if(!tr.length) return out;
     const base = tr.length % 2 ? tr[(tr.length - 1) / 2] : (tr[tr.length / 2 - 1] + tr[tr.length / 2]) / 2;
@@ -411,8 +458,10 @@ const RecoveryCore = (() => {
   // at most ONE optional insight, never a copy of the decision card: sleep / food context first when it is well supported, then goal context
   function buildDecisionInsight(o){
     const { sleep, nutr, next, recentCodes } = o, c = [];
-    // Effort: the last workout was rated Very Hard / Brutal and ended in the last 36 h → a gentle general-fatigue note (never changes hours or colours)
+    // Effort: the last workout was rated step 7+ (Very High / Max) and ended in the last 36 h → a gentle general-fatigue note (never changes hours or colours)
     if(o.lastEffort >= CFG.sessionEffort.hard && isNum(o.lastAt) && isNum(o.now) && o.now - o.lastAt >= 0 && o.now - o.lastAt <= CFG.sessionEffort.noteH * 36e5) c.push({ code: 'insight_hard_effort', topic: 'effort' });
+    // Effort: or it felt clearly harder than this person's workouts of that size usually feel (effortSurprise) → the same kind of gentle note
+    else if(o.lastSurprise === 'harder' && isNum(o.lastAt) && isNum(o.now) && o.now - o.lastAt >= 0 && o.now - o.lastAt <= CFG.sessionEffort.noteH * 36e5) c.push({ code: 'insight_effort_surprise', topic: 'effort' });
     const demanding = next && next.perExercise && next.perExercise.length >= 3;
     if(sleep && sleep.status === 'possible_concern' && sleep.basis === 'duration_trend' && demanding) c.push({ code: 'insight_sleep_short', topic: 'sleep' });
     if(nutr){ const r = nutr.reasonCodes || [], g = nutr.energy && nutr.energy.goal;
@@ -444,7 +493,8 @@ const RecoveryCore = (() => {
     if(next && plan) s.nextWorkout = { workoutId: plan.id || '', scheduledAt: new Date(plan.at).toISOString(), assessment: next.assessment, limitingMuscles: next.limiting.slice(), suggestionCodes: next.suggestionCodes.slice() };
     if(acute && Object.keys(acute).length) s.activeSession = { acuteFatigueByHead: acute, kind: 'estimated' };
     if(exf){ const L = Object.entries(exf).filter(([, v]) => v.f > 1).sort((a, b) => b[1].f - a[1].f).slice(0, 5); if(L.length) s.exerciseFatigue = L.map(([exId, v]) => ({ exId, factor: v.f, kind: 'estimated' })); }   // C9
-    if(weeks) s.weeksLoad = { status: weeks.status, hardWeeksInRow: weeks.hardWeeksInRow, kind: 'estimated' };   // C8: fatigue over weeks (never in readiness)
+    if(weeks) s.weeksLoad = { status: weeks.status, hardWeeksInRow: weeks.hardWeeksInRow, kind: 'estimated', ...(weeks.byEffort ? { byEffort: true, effortRun: weeks.effortRun } : {}),
+      ...(weeks.load && weeks.load.status !== 'unknown' ? { load: { status: weeks.load.status, ratio: weeks.load.ratio, acute: weeks.load.acute, chronic: weeks.load.chronic, monotony: weeks.load.monotony } } : {}) };   // C8: fatigue over weeks (never in readiness); load: the Effort workout load
     // Athlete Profile part 4: the ONE personal recovery speed (per group): learned from their workouts (+ soreness ratings), or the gentle start from
     // age / experience while there is no evidence yet. f > 1 = slower than the model, < 1 = faster. Other readers (habits, coaches) use this, never their own guess.
     { const pc = tr.calib || {}, pg = {}; GROUPS10.forEach(g => { const c = pc[g]; if(c && c.used && c.f !== 1) pg[g] = { f: c.f, basis: c.felt ? 'workouts_and_ratings' : 'workouts', n: c.n };
@@ -462,7 +512,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, effortOf, weeksStatus, calibrate, exerciseFactors, EXF, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
@@ -520,7 +570,7 @@ const RecoveryPlus = (() => {
     const sleep = C.evaluateSleepSupport({ records: useSleep() ? sleepRecords() : [], optOut: !useSleep(), now });
     const nutr = C.evaluateNutritionSupport({ optOut: !useFood(), days: useFood() ? foodDays(tk) : {}, today: tk, targetFor: d => { try{ const x = targetFor(d); return x ? { k: +x.k, p: +x.p, c: +x.c } : null; }catch(e){ return null; } },
       goal: tg && tg.goal, goalSince: tg && tg.goalAt, bodyKg: typeof bodyW === 'function' ? bodyW() : null, weights: typeof weights !== 'undefined' ? weights : {}, demand: demand(now, next), now });
-    const weeks = C.weeksLoad({ idx, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), exf = C.exerciseFactors(idx, exFn, now, calib);   // C8, C9
+    const weeks = C.weeksLoad({ idx, sessions: S, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), exf = C.exerciseFactors(idx, exFn, now, calib);   // C8, C9
     cache = { base: { at: now, day: tk, idx, calib, exf, next, sleep, nutr, weeks } }; dirty = false;
     return derive(cache.base, now);
   }

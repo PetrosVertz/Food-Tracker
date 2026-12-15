@@ -1033,6 +1033,10 @@ body.inses .coachbub{display:none!important}
 .cvchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .cvchip.need{border-color:var(--t-accent);font-weight:600}
+.cvchip.both{border-color:var(--t-accent);color:var(--t-accent-ink,var(--t-accent));font-weight:600}
+.cvchip.both.pop{animation:cvPop .42s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes cvPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cvchip.both.pop{animation:none}}
 .onesd{display:flex;gap:8px;justify-content:center;margin:2px 0 6px}
 .onesd button{background:none;border:0;padding:4px 8px;font:inherit;font-size:var(--fs-label);color:var(--t-accent-ink,var(--t-accent));text-decoration:underline;cursor:pointer}
 .setrow.skipped{opacity:.5}
@@ -1631,3 +1635,44 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 
 #swSub:empty{display:none}
 
+
+/* Workout Done slides up from the bottom edge of the screen (the other pop windows only rise 36 px), and goes back down when closed */
+@keyframes smUp{from{transform:translate3d(0,calc(100% + 24px),0)}to{transform:none}}
+@keyframes smDown{to{transform:translate3d(0,calc(100% + 24px),0)}}
+#ovSummary.open>.sheet.pop:not(.settled){animation:smUp .44s cubic-bezier(.16,1,.3,1)!important}
+#ovSummary.closing>.sheet.pop{animation:smDown .2s cubic-bezier(.4,0,1,1) forwards!important}
+@media (prefers-reduced-motion:reduce){#ovSummary.open>.sheet.pop:not(.settled),#ovSummary.closing>.sheet.pop{animation:none!important}}
+
+/* Workout Done: Gym Coach is a section label like Highlights / Records; the card under it holds the comment in exactly three lines
+   (smRecFit() in gym.js makes a long one a little smaller so it always fits; it is never cut off) */
+#smRec.smcoach{display:block;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#smRec.smcoach .smch{gap:7px}
+#smRec.smcoach .smrecbot{display:inline-flex;flex:none;width:16px;height:16px;line-height:0}
+.smcbox{border-radius:20px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);padding:12px 16px}
+#smRec.smcoach .smrectx{display:flex;align-items:center;margin:0;height:59px;font-size:14px;line-height:1.4;overflow:hidden;-webkit-line-clamp:none}
+#smRec.smcoach .smwin+.smrectx{margin-top:10px}
+#smRec.smcoach .smrectx:empty{display:none}
+#smRec.smcoach.wait .smrectx:empty{display:flex}
+
+/* Highlights scroll a page of three rows at a time; the side dots always show and read clearly */
+.smsnap.smhl .smhr{scroll-snap-align:none}.smsnap.smhl .smhr:nth-child(3n+1){scroll-snap-align:start}
+#ovSummary .pop-bd #smBody{overflow:visible}   /* the side dots sit just outside the boxes: the body must not clip them (the window body scrolls) */
+.smdots{right:-10px;gap:5px}.smdots i{width:5px;height:5px;background:color-mix(in srgb,var(--t-text) 28%,transparent)}.smdots i.on{background:var(--t-text)}
+
+/* Effort: one smooth slider. The white knob is always on the track (also before a rating) and rests wherever it is let go;
+   it moves with transform only: the knob's box is the track minus the knob, so translateX(--efp × 100%) runs from end to end */
+.eftrack .efthumb{left:0;top:1px;bottom:auto;width:calc(100% - 26px);height:26px;padding:0;border-radius:0;background:none;box-shadow:none;
+  transform:translate3d(calc(var(--efp,.5) * 100%),0,0);transition:transform .22s cubic-bezier(.22,1.1,.36,1);will-change:transform}
+.eftrack .efthumb::after{display:block;content:'';width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14)}
+.eftrack.drag .efthumb{transition:none}
+.eftrack.none .efthumb{opacity:1}
+.eftrack{grid-template-columns:repeat(5,1fr)}   /* the 5 words, one tap zone each (10 hidden steps, 2 per word) */
+@media (prefers-reduced-motion:reduce){.eftrack .efthumb{transition:none}}
+
+/* 0.7.11 #2: Reopen is a small pill above the exercise title; the bottom line is only Done · sets · volume */
+:is(#sesBody,#exsPrev) .exc .topmid .reopenpill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 13px;border:0;border-radius:999px;background:var(--t-card2,var(--panel2));box-shadow:inset 0 0 0 1px var(--t-line,var(--line));color:var(--t-accent-ink,var(--t-accent));font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+:is(#sesBody,#exsPrev) .exc .topmid .reopenpill:active{transform:scale(.95)}
+.exdone{justify-content:center}
+@keyframes rpIn{from{opacity:0;transform:translate3d(0,8px,0) scale(.86)}to{opacity:1;transform:none}}
+:is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:rpIn .42s cubic-bezier(.22,1.25,.36,1) both}
+@media (prefers-reduced-motion:reduce){:is(#sesBody,#exsPrev) .exc .topmid .reopenpill.rpin{animation:none}}

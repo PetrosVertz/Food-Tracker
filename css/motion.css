@@ -3,12 +3,15 @@ section.page{overflow-x:clip}
 /* 0.7.9.x motion polish: shared easing curves (ease-out-expo feel for entrances, gentle ease-in for exits) */
 :root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.4,0,1,1);--ease-io:cubic-bezier(.65,0,.35,1)}
 @keyframes ovIn{from{opacity:0}} @keyframes ovOut{to{opacity:0}}
-@keyframes shUp{from{transform:translate3d(0,36px,0);opacity:0}to{transform:none;opacity:1}} @keyframes shDown{to{transform:translate3d(0,48px,0);opacity:0}}
+@keyframes shUp{from{transform:translate3d(0,36px,0);opacity:0}to{transform:none;opacity:1}} @keyframes shDown{from{transform:none;opacity:1}to{transform:translate3d(0,36px,0);opacity:0}}
 @keyframes rowIn{from{opacity:0;transform:translate3d(0,10px,0) scale(.985)}to{opacity:1;transform:none}} @keyframes rowOut{to{opacity:0;transform:translateX(-24px) scale(.96)}}
 @keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.2)}100%{transform:scale(1)}}
 .overlay.open::before{animation:ovIn .26s var(--ease-out)} .overlay.open .sheet{animation:shUp .38s var(--ease-out)}
 .overlay.closing{display:flex;pointer-events:none;}
-.overlay.closing::before{animation:ovOut .2s var(--ease-in) forwards} .overlay.closing .sheet{animation:shDown .2s var(--ease-in) forwards}
+/* 0.7.11 #8 (Petros): closing is the opening played backwards: the same 36 px, the mirrored curve (--ease-back), the dim fades with it */
+:root{--ease-back:cubic-bezier(.64,0,.78,0)}
+.overlay.closing::before{animation:ovOut .26s var(--ease-back) forwards} .overlay.closing .sheet{animation:shDown .26s var(--ease-back) forwards}
+.overlay.closing.pulled>.sheet{animation:none!important}   /* pulled down by the finger: it already left the screen (ui.js popPull) */
 .overlay.reopen>.sheet,.overlay.reopen::before{animation:none!important}   /* V3: ui.js glide() is moving it */
 @media(min-width:700px){@keyframes shUp{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}}
 /* 0.7.9.2: the page-open motion is now run from ui.js (route / switchTab) with the Web Animations API, so nothing stays on the page or header once it has finished */
