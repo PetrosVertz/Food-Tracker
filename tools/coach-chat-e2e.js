@@ -157,7 +157,7 @@ const KW_REPLY = 'A calorie deficit means eating less energy than you burn. Keep
     out.bg = bg; return out; });
   const bgc = con.bg; delete con.bg;
   ok(Object.values(con).every(v => v >= 4.5) && !/rgba\(\d+, \d+, \d+, 0\.\d/.test(bgc), 'keyword colours read at >= 4.5:1 in Light mode: ' + JSON.stringify(con) + ' on ' + bgc);
-  ok(await page.evaluate(() => /var\(--t-accent/.test((document.querySelector('#rGymBase .rant') || {}).getAttribute ? document.querySelector('#rGymBase .rant').getAttribute('style') : '')), 'the gym robot\'s antenna uses the theme colour');
+  ok(await page.evaluate(() => /var\(--t-accent/.test((document.querySelector('#rAnt .rant') || {}).getAttribute && !!document.querySelector('#rGymBase use[href="#rAnt"]') ? document.querySelector('#rAnt .rant').getAttribute('style') : '')), 'the gym robot\'s antenna uses the theme colour');
 
   // after a restart: keyword questions are still outlined questions, and the keyword answers stay out of what the AI reads
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.goto(`http://localhost:${port}/?r=2`); await sleep(500);

@@ -31,6 +31,17 @@ const Phone = (() => {
       }catch(_){}
     },
 
+    // owner 2026-12-15: speech to text for the coach chats. canListen(): the phone can turn speech into text. listen(lang, onText, onEnd) starts it
+    // (the phone asks for the microphone the first time) and returns stop(); onText(text, final) as words come in, onEnd(error or null) once at the end.
+    canListen: () => !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+    listen(lang, onText, onEnd){ const R = window.SpeechRecognition || window.webkitSpeechRecognition; let r = null, err = null, done = false;
+      const end = e => { if(done) return; done = true; if(onEnd) onEnd(e); };
+      try{ r = new R(); r.lang = lang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+        r.onresult = e => { let txt = '', fin = true; for(const x of e.results){ txt += x[0].transcript; if(!x.isFinal) fin = false; } onText(txt, fin); };
+        r.onerror = e => { err = (e && e.error) || 'error'; }; r.onend = () => end(err); r.start(); }
+      catch(e){ setTimeout(() => end('unsupported'), 0); }
+      return () => { try{ if(r) r.stop(); }catch(_){} }; },
+
     hasCamera: () => !!navigator.mediaDevices?.getUserMedia,
     // hi: as sharp as the camera allows (receipts), otherwise Full HD
     camera(hi){ return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: hi ? 3840 : 1920 }, height: { ideal: hi ? 2160 : 1080 } } }); },
