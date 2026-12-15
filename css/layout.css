@@ -492,15 +492,15 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .swsubw{padding:0 20px}.swsubw:has(#swSub:empty){display:none}.swsubw .sub{font-size:var(--fs-label);color:var(--t-muted)}
 /* Attachments on the pop frame (menu content unchanged until the new icons arrive) */
 #ovAttach{align-items:flex-end!important}
-#ovAttach .sheet.attsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovAttach .sheet.attsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovAttach #attBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}
 #ovMachPos{align-items:flex-end!important}
-#ovMachPos .sheet.mpsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovMachPos .sheet.mpsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovMachPos #mpBody.pop-bd{padding:6px 16px 12px;flex:1 1 auto}#mpDock[hidden]{display:none}
 #ovExSet{align-items:flex-end!important}
-#ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - 12px)!important;max-width:none;margin:0 auto 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovExSet #exsMode{padding:0 16px}#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
 #exsFoot{display:flex;justify-content:center}#exsFoot .pop-pill{flex:none;width:auto;padding:0 30px}
@@ -522,7 +522,7 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #addIng{border:1.5px dashed var(--t-line)!important;background:none!important;border-radius:999px}
 /* Finished Workout is a pop window (T, 774) like the mockup */
 #ovSummary{align-items:flex-end!important}
-#ovSummary .sheet.pop{width:auto!important;max-width:none!important;height:var(--ph);max-height:calc(var(--appH,100vh) - 12px)!important;margin:0 16px 8px!important;padding:0!important;border-radius:32px!important;border:0!important;
+#ovSummary .sheet.pop{width:100%!important;max-width:520px!important;height:var(--ph);max-height:calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovSummary .pop-bd{padding:2px 16px 10px}#ovSummary #smBody{overflow:visible;flex:none;padding-right:0}#ovSummary .pop-bd>.actions{padding:6px 0 0}#ovSummary .pop-bd>.actions:has(#smMeal.hide),#ovSummary .pop-bd>.actions:empty{display:none}
 .eftrack.none .efthumb{opacity:0}
@@ -553,3 +553,14 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+:is(.row,.sthead){padding-right:36px!important}
 .overlay.popany:not(#ovLog):not(#ovCal)>.sheet>.sback+:is(.row,.sthead)>h2{flex:1;text-align:center;justify-content:center}
 #ovLog .lwrow>.lwtl{flex:1;position:relative;justify-content:center;min-height:44px} #ovLog .lwrow>.lwtl>.lwback{position:absolute;left:0;top:50%;margin:-22px 0 0 -12px}
+
+/* Pop-up redesign, older windows rebuilt on the frame (Dec 2026): the bottom fade only when the body scrolls; the template editor's own back arrow sits like every other */
+.pop-bd.fade:not(.canscroll){-webkit-mask-image:none;mask-image:none}
+.pop-hd .pbk.backarrow{margin:-22px 0 0;flex:none}
+.pop-hd.tphead{margin:0;gap:0}
+.pop-hd>.chip.pact{margin-top:-14px}
+#ovDaySes h3.dsname{margin:var(--s3) 0 var(--s2);font-size:18px}#ovDaySes h3.dsname:first-child{margin-top:4px}
+#ovCalPick .sheet.calpick{padding-bottom:0}
+.calx{color:var(--t-text)}
+.pop-hd h2.pop-t{text-align:center;line-height:1.2}
+#ovCal .calhead h2{text-align:left!important;padding-left:4px}

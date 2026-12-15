@@ -710,19 +710,22 @@ function drawSetup(){
   const s = SUP.step, wdn = WD(), dayChips = (set, attr) => `<div class="tchips daychips">${WD1().map(d => `<button data-${attr}="${d}" class="${set.has(d) ? 'on' : ''}">${wdn[d].slice(0, 3)}</button>`).join('')}</div>`;
   let h = `<div class="sudots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
   const useSeg = `<label style="margin-top:16px">${t('suUse')}</label><div class="seg" id="suUse"><button data-v="both" class="${SUP.use !== 'gym' ? 'on' : ''}">${t('useBoth')}</button><button data-v="gym" class="${SUP.use === 'gym' ? 'on' : ''}">${t('useGym')}</button></div>`;
-  if(s === 0) h += `<h2>${t('suWelcome')}</h2><p class="sub">${t('suWelcomeSub')}</p><div class="langpick"><button data-sulang="en" class="${lang === 'en' ? 'on' : ''}">English</button><button data-sulang="el" class="${lang === 'el' ? 'on' : ''}">Ελληνικά</button></div>` + useSeg;
-  if(s === 1) h += `<h2>${t('suAbout')}</h2><label>${t('suSex')}</label><div class="seg" id="suSex"><button data-v="m" class="${SUP.sex === 'm' ? 'on' : ''}">${t('suMale')}</button><button data-v="f" class="${SUP.sex === 'f' ? 'on' : ''}">${t('suFemale')}</button></div>
+  if(s === 0) h += `<p class="sub">${t('suWelcomeSub')}</p><div class="langpick"><button data-sulang="en" class="${lang === 'en' ? 'on' : ''}">English</button><button data-sulang="el" class="${lang === 'el' ? 'on' : ''}">Ελληνικά</button></div>` + useSeg;
+  if(s === 1) h += `<label>${t('suSex')}</label><div class="seg" id="suSex"><button data-v="m" class="${SUP.sex === 'm' ? 'on' : ''}">${t('suMale')}</button><button data-v="f" class="${SUP.sex === 'f' ? 'on' : ''}">${t('suFemale')}</button></div>
     <label for="suH">${t('suHeight')}</label><div class="brandrow"><input id="suH" type="number" inputmode="numeric" value="${SUP.h || ''}" placeholder="178" style="flex:1"><span style="color:var(--muted)">cm</span></div><label for="suBw">${t('suWeight')}</label><div class="brandrow"><input id="suBw" type="number" inputmode="decimal" step="any" value="${SUP.bw}" placeholder="75" style="flex:1"><span style="color:var(--muted)">kg</span></div>
     <label>${t('suGoal')}</label><div class="seg" id="suGoal">${['bulk', 'recomp', 'cut'].map(g => `<button data-v="${g}" class="${SUP.goal === g ? 'on' : ''}">${t({ bulk: 'gBulk', recomp: 'gRecomp', cut: 'gCut' }[g])}</button>`).join('')}</div>`;
-  if(s === 2) h += `<h2>${t('suWeek')}</h2><label>${t('suGymDays')}</label>${dayChips(SUP.gym, 'sugym')}
+  if(s === 2) h += `<label>${t('suGymDays')}</label>${dayChips(SUP.gym, 'sugym')}
     <div class="brandrow" style="margin-top:12px"><label for="suTime" style="margin:0;flex:1">${t('suGymTime')}</label><input id="suTime" type="time" value="${SUP.time}" style="flex:0 0 130px"></div>
     <label class="check" style="margin-top:14px"><input type="checkbox" id="suWork" ${SUP.work ? 'checked' : ''}><span>${t('suWorkQ')}</span></label>
     <div id="suWorkBox" class="${SUP.work ? '' : 'hide'}"><label>${t('suWorkDays')}</label>${dayChips(SUP.workDays, 'suwd')}
       <div class="grid" style="margin-top:8px"><div><label for="suFrom">${t('suFrom')}</label><input id="suFrom" type="time" value="${SUP.from}"></div><div><label for="suTo">${t('suTo')}</label><input id="suTo" type="time" value="${SUP.to}"></div></div></div>`;
-  if(s === 3) h += `<h2>${t('stFoodPrefs')}</h2>${foodPrefsHtml(SUP.fp)}`;
-  if(s === 4) h += `<h2>${t('suAi')}</h2><p class="sub">${t('suAiSub')}</p><input id="suKey" type="password" autocomplete="off" value="${esc(SUP.key)}" placeholder="AIza…"><div class="actions" style="margin-top:8px"><button class="btn" id="suGetKey">${t('getKey')}</button></div>`;
-  if(s === 5){ const tg = calcTargets(SUP.bw, SUP.goal); h += `<div style="text-align:center;margin:10px 0;color:var(--t-accent-ink,var(--t-accent))">${svgIcon('check', 54, 2)}</div><h2 style="text-align:center">${t('suDone')}</h2><p class="sub" style="text-align:center">${t('suDoneSub', { g: tg.gym.k.toLocaleString(), r: tg.rest.k.toLocaleString(), p: tg.gym.p })}</p>`; }
-  h += `<div class="actions">${s > 0 ? `<button class="btn" data-sunav="-1">${t('suBack')}</button>` : `<button class="btn" data-suskip>${t('suSkip')}</button>`}${s === 4 ? `<button class="btn" data-sunav="1" data-skipkey>${t('suSkip')}</button>` : ''}<button class="btn primary" data-sunav="${s === 5 ? 'done' : 1}">${s === 5 ? t('suFinish') : t('suNext')}</button></div>`;
+  if(s === 3) h += `${foodPrefsHtml(SUP.fp)}`;
+  if(s === 4) h += `<p class="sub">${t('suAiSub')}</p><input id="suKey" type="password" autocomplete="off" value="${esc(SUP.key)}" placeholder="AIza…"><div class="actions" style="margin-top:8px"><button class="btn" id="suGetKey">${t('getKey')}</button></div>`;
+  if(s === 5){ const tg = calcTargets(SUP.bw, SUP.goal); h += `<div style="text-align:center;margin:10px 0;color:var(--t-accent-ink,var(--t-accent))">${svgIcon('check', 54, 2)}</div><p class="sub" style="text-align:center">${t('suDoneSub', { g: tg.gym.k.toLocaleString(), r: tg.rest.k.toLocaleString(), p: tg.gym.p })}</p>`; }
+  // pop-up frame (docs/popup-redesign/RULES.md): the step's title centred with a back arrow (the step before; on the first step it closes), the step in the scroll area, the buttons as pills at the bottom
+  const ttl = t(['suWelcome', 'suAbout', 'suWeek', 'stFoodPrefs', 'suAi', 'suDone'][s]);
+  const ft = `<div class="pop-ft actions">${s === 0 ? `<button class="btn" data-suskip>${t('suSkip')}</button>` : ''}${s === 4 ? `<button class="btn" data-sunav="1" data-skipkey>${t('suSkip')}</button>` : ''}<button class="btn primary" data-sunav="${s === 5 ? 'done' : 1}">${s === 5 ? t('suFinish') : t('suNext')}</button></div>`;
+  h = `<div class="pop-hd"><button class="pbk" type="button" ${s > 0 ? 'data-sunav="-1"' : 'data-suclose'} data-ta="back" aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.2)}</button><h2 class="pop-t">${esc(ttl)}</h2></div><div class="pop-bd scrl fade">${h}</div>` + ft;
   $('suBody').innerHTML = h;
 }
 
@@ -795,6 +798,7 @@ function fixNum(inp){
 // ---------- animations: sheets slide in/out, new rows fade in, removed rows fade out ----------
 function close(id){ AI.noteClose(id); const el = $(id); if(!el) return; const was = el.classList.contains('open'); if(was) Draft.closed(id);
   const pose = was && el._ra && !reducedMotion() ? sheetPose(el) : null; if(el._ra){ el._ra.stop(); el._ra = null; if(!pose) el.classList.remove('reopen'); }   // closed again while still gliding in: carry on from where it is
+  if(id === 'ovAsk' && ASK){ const r = ASK; ASK = null; r(false); }   // pulled down or Back: a question closed without an answer is a No
   el.classList.remove('open'); if(id === 'ovScan'){ stopScan(); shopScanClosed(); } if(id === 'ovSession') keepAwake(false); if(id === 'ovExPick') $('pkBulb').classList.add('hide'); if(id === 'ovExPick' && was && typeof gymEmptyBack === 'function') gymEmptyBack(); if(id === 'ovCoach' && was) Coach.closed();
   // body.ovopen stays on until the 200 ms close animation ends, so a sliding-out sheet never passes under the title bar
   const sync = () => document.body.classList.toggle('ovopen', !!document.querySelector('.overlay.open,.overlay.closing'));
@@ -809,7 +813,7 @@ const POP_FULL = '.setpage,.formpage,.themepage,.session,.pksheet,.wqsheet,.rcpt
 // motion set: how long a window takes to leave (one number for every kind, css --m-out-ms) and where each kind leaves to
 const outMs = () => +getComputedStyle(document.documentElement).getPropertyValue('--m-out-ms') || 260;
 function exitPose(el){ const sh = el.querySelector(':scope>.sheet');
-  if(sh && (sh.classList.contains('pop') || el.classList.contains('popany'))) return { tf: 'translate3d(0,100%,0)', op: '1', bo: '0' };
+  if(sh && (sh.classList.contains('pop') || sh.classList.contains('pksheet') || el.classList.contains('popany'))) return { tf: 'translate3d(0,100%,0)', op: '1', bo: '0' };
   if(el.classList.contains('searchy')) return { tf: 'translate3d(0,-10px,0)', op: '0', bo: '0' };
   return { tf: 'translate3d(0,48px,0)', op: '0', bo: '0' }; }
 
@@ -1093,13 +1097,20 @@ function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd =
   sh.style.removeProperty('height'); if(!bd) return;   // lists too: the size class is the most it may grow to, a short list keeps it small (owner, Dec 2026)
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const need = (hd ? hd.offsetHeight : 0) + bd.offsetHeight + (ft ? ft.offsetHeight : 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
-  if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important'); }
+  if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important');
+  bd.classList.toggle('canscroll', bd.scrollHeight > bd.clientHeight + 4); }   // the soft fade at the bottom only shows when there is more to scroll to
 // a pop-up follows what is in it: when its content changes (a search, a list loading, a section opening, a size class) it grows or shrinks
 // with a smooth glide. Transform only (motion set): a window that grows is made its new height at once and starts pushed down by the difference
 // (its lower part is under the screen's edge), then rises; one that shrinks keeps its old height while it sinks by the difference, then takes the new one.
 function popWatch(sh){ if(!sh || sh._pw) return;
-  sh._pw = new MutationObserver(ms => { if(ms.every(m => m.target.classList && m.target.classList.contains('swiping'))) return; popResize(sh); });   // not inline styles: drags write those every frame
+  sh._pw = new MutationObserver(ms => { if(ms.every(m => m.target.classList && m.target.classList.contains('swiping'))) return;
+    const h0 = sh._h, add = []; ms.forEach(m => m.addedNodes.forEach(n => { if(n.nodeType === 1) add.push(n); })); popResize(sh); if(add.length && h0 && sh._h > h0 + 4) popRowsIn(sh, add); });   // not inline styles: drags write those every frame
   sh._pw.observe(sh, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] }); }
+// rows that arrived as the window grew fade up into place one after another (30 ms apart, the first 12 that are on screen), so a list visibly fills in
+function popRowsIn(sh, nodes){ if(reducedMotion()) return; const box = sh.getBoundingClientRect(); let i = 0;
+  const rows = []; nodes.forEach(n => { if(!n.isConnected) return; const kids = n.children.length > 1 && n.offsetHeight > 160 ? [...n.children] : [n]; kids.forEach(k => rows.push(k)); });
+  rows.forEach(r => { if(i >= 12 || r.offsetHeight < 20) return; const b = r.getBoundingClientRect(); if(b.top > box.bottom || b.bottom < box.top) return;
+    r.animate([{ opacity: 0, transform: 'translate3d(0,10px,0)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 60 + i++ * 30, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); }); }
 function popResize(sh){ const ov = sh.parentNode; if(!ov || !ov.classList.contains('open')) return;
   if(sh._gl) return;   // a shrink is holding its old height: measured again when it lands
   popFit(sh); const h0 = sh._h, h1 = sh.offsetHeight; sh._h = h1;

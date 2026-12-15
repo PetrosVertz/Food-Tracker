@@ -1,7 +1,9 @@
 // Wiring that runs at start-up, in order: state, event listeners, first render.
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
 
-const askDone = v => { close('ovAsk'); const r = ASK; ASK = null; if(r) r(v); };
+const askDone = v => { const r = ASK; ASK = null; close('ovAsk'); if(r) r(v); };
+
+$('askBack').addEventListener('click', () => askDone(false));
 
 $('askYes').addEventListener('click', () => askDone(true));
 

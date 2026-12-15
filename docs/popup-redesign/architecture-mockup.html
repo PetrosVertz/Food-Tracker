@@ -105,7 +105,7 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin-bottom:8px}
 </style>
 </head>
 <body>
-<nav class="scroll"><a href="#now">Now</a><a href="#reel">Animation</a><a href="#flow">How it works</a><a href="#frame">The frame</a><a href="#windows">Every window</a><a href="#gallery">Gallery</a><a href="#motion">Motion set</a><a href="#compare">Before / after</a><a href="#rules">Rules</a><a href="#audit">Audit</a><a href="#ideas">Ideas</a><a href="#decide">To decide</a></nav>
+<nav class="scroll"><a href="#now">Now</a><a href="#reel">Animation</a><a href="#search">Search grow</a><a href="#flow">How it works</a><a href="#frame">The frame</a><a href="#windows">Every window</a><a href="#gallery">Gallery</a><a href="#motion">Motion set</a><a href="#compare">Before / after</a><a href="#rules">Rules</a><a href="#audit">Audit</a><a href="#ideas">Ideas</a><a href="#decide">To decide</a></nav>
 
 <section class="band dark" id="now"><div class="wrap hero">
  <div>
@@ -138,6 +138,23 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin-bottom:8px}
    <li><b>Pull down far</b>: it leaves at the finger's speed.</li>
    <li><b>Back arrow</b> on a small window (Add Takeaway): slides down and away.</li>
   </ol>
+ </div>
+</div></section>
+
+
+<section class="band" id="search"><div class="wrap reel">
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><video src="mockup-files/search-grow.mp4" autoplay muted loop playsinline controls aria-label="Search window growing and shrinking as results come and go, normal speed"></video><video src="mockup-files/search-grow-slow.mp4" autoplay muted loop playsinline controls aria-label="The same recording in slow motion"></video></div>
+ <div>
+  <h2>A search window grows as results pop in</h2>
+  <p class="mut">Left: real speed. Right: 2.5 × slower. Choose Ingredient, recorded from the app on this branch.</p>
+  <ol class="steps">
+   <li><b>Opens small</b>: only the search bar and a hint.</li>
+   <li><b>“q”</b>: one row (Search Online), it grows just enough.</li>
+   <li><b>“qu”</b>: results arrive, the window glides taller while the rows fade up one after another (30 ms apart).</li>
+   <li><b>“quz”</b>: nothing found, it glides back down to the online search.</li>
+   <li><b>Delete the “z”</b>: the results pop in again and it grows.</li>
+  </ol>
+  <p class="mut">Never taller than the screen: past that the list scrolls inside, with a fade at the bottom.</p>
  </div>
 </div></section>
 
@@ -235,7 +252,7 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin-bottom:8px}
  <h3 style="margin-top:22px">Fixed in this round</h3>
  <p>Four titles were not in Title Case (Want It More Accurate?, What Next? twice, What Are You In The Mood For?, Choose Your Language) and the Save button of the Log Food amount window was still square.</p>
  <h3>Still open</h3>
- <div class="q"><b>Four windows float 8 px above the edge with round bottom corners</b>: Machine Position, Attachments, Exercise Settings and Finished Workout (as in the approved design board). Every other pop-up touches the bottom edge. Make them dock like the rest?</div>
+ <div class="q"><b>Decided: the four floating windows now dock</b> on the bottom edge like the rest (Machine Position, Attachments, Exercise Settings, Finished Workout). <b>Decided:</b> small questions and the language picker rise from the bottom. <b>Built:</b> the older windows are rebuilt on the same frame (centred title, back arrow on the left, scroll area, pill buttons at the bottom); a question closed with Back or a pull counts as No; the calendar X is now a back arrow; the exercise menu opens and closes with the same slide.</div>
  <div class="q"><b>Five windows have no back arrow</b>: the Yes / No question, Pick From A List and Choose Your Language (questions you must answer), Edit Workout (template) and Calendar. Suggest: questions stay without an arrow (listed exception), Edit Workout and Calendar get one.</div>
  <div class="q"><b>32 older windows are pop-ups on the outside only.</b> Their insides still use the old title rows, boxes and spacing, rebuilt one at a time on the full frame.</div>
  <p class="mut" style="margin-top:10px">Not checked by the robot: Greek text, Light mode contrast on the glass, and windows that only fill with your own data (empty sample account).</p>
@@ -245,7 +262,7 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin-bottom:8px}
  <h2>How to refine them further</h2>
  <ol class="rules">
   <li><b>Rebuild the busiest older windows on the full frame first</b>: Log Food, All Stats, Edit Past Workout, Add Takeaway, Edit Item. They get the icon title, pill footer and spacing of the redesigned ones.</li>
-  <li><b>Content arrives after the window.</b> Rows fade up 6 px one after another (30 ms apart) once the sheet lands, so a full window never appears all at once.</li>
+  <li><b>Content arrives after the window</b> (built for growing lists, see Search grow): rows fade up one after another (30 ms apart). Could also play once when any window first lands.</li>
   <li><b>A small tap feel</b> (<code>Phone.haptic()</code>) when a window lands, and once when a pull passes the close point, so you feel it is about to go.</li>
   <li><b>The page behind steps back.</b> The page under the window shrinks to 97 % with its corners rounded, like iPhone. Only if it stays at 60 frames on an older phone.</li>
   <li><b>Loading rows sized like the real result</b>, so a window grows once, not twice.</li>
