@@ -363,8 +363,8 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .setpage .bodybox h3{display:none}
 .aboutver{font-size:var(--fs-body)!important;color:var(--t-text)!important}
 #pgSettings .ver{text-align:center;color:var(--t-muted);font-size:var(--fs-label);margin-top:var(--s6)}
-.overlay.open .sheet.setpage{animation:spIn .34s var(--ease-out)}
-.overlay.closing .sheet.setpage{animation:spOut .2s var(--ease-in) forwards}   /* a full page leaves the way it came: to the right */
+.overlay.open>.sheet.setpage{animation:spIn .34s var(--ease-out)}   /* 4 Page (motion set, motion.css) */
+.overlay.closing>.sheet.setpage{animation:spOut .2s var(--ease-in) forwards}   /* a full page leaves the way it came: to the right */
 @keyframes spOut{to{transform:translate3d(24px,0,0);opacity:0}}
 @keyframes spIn{from{transform:translate3d(24px,0,0);opacity:0}}
 @media (prefers-reduced-motion: reduce){ .overlay.open .sheet.setpage{animation:none} }

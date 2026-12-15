@@ -585,9 +585,9 @@ function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || 
   Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
   WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
   w.hidden = false; w.classList.remove('open', 'opening'); void w.offsetWidth; w.classList.add('open', 'opening'); btn.classList.add('on');
-  w._op = setTimeout(() => w.classList.remove('opening'), 560); Phone.haptic(); }
+  clearTimeout(w._op); w._op = setTimeout(() => w.classList.remove('opening'), 520); Phone.haptic(); }
 function wheelClose(){ const w = $('exWheel'); if(WHEEL && WHEEL.btn) WHEEL.btn.classList.remove('on'); document.querySelectorAll('#sesBody .exwbtn.on').forEach(b => b.classList.remove('on'));
-  WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; }, caOff() ? 0 : 260); }
+  WHEEL = null; if(!w || w.hidden) return; w.classList.remove('open', 'opening'); clearTimeout(w._op); clearTimeout(w._tm); w._tm = setTimeout(() => { w.hidden = true; w.querySelectorAll('.wsl.pick').forEach(e => e.classList.remove('pick')); }, caOff() ? 0 : 230); }
 // the finger at (px, py): which slice is under it (null in the centre or far outside)
 // far = true: past the outer edge still counts (a quick flick that went through a slice and out, owner 2026-12-08); the centre never does
 function wheelAt(px, py, far){ if(!WHEEL) return null; const dx = (px - WHEEL.cx) / WHEEL.k, dy = (py - WHEEL.cy) / WHEEL.k, d = Math.hypot(dx, dy);
@@ -599,6 +599,7 @@ function wheelHover(k){ if(!WHEEL || k === WHEEL.hot) return; const w = $('exWhe
   $('whName').textContent = !k ? t('whPick') : wheelName(x, k); $('whHint').textContent = k ? wheelHint(x, k) : ''; if(k) Phone.haptic(); }
 function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = active.exercises[xi];
   if(x && k && !wheelCan(x, k)) return;   // an Unavailable slice: nothing happens, the wheel stays open
+  const pk = k && $('exWheel') && $('exWheel').querySelector(`.wsl[data-wk="${k}"]`); if(pk) pk.classList.add('pick');   // the chosen slice stays lit as the wheel goes
   wheelClose(); if(!x || !k) return;
   Phone.haptic();
   if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); saveG('act'); renderSession(); };

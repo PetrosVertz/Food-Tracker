@@ -799,9 +799,19 @@ function close(id){ AI.noteClose(id); const el = $(id); if(!el) return; const wa
   // body.ovopen stays on until the 200 ms close animation ends, so a sliding-out sheet never passes under the title bar
   const sync = () => document.body.classList.toggle('ovopen', !!document.querySelector('.overlay.open,.overlay.closing'));
   stripSync();
-  if(was && !matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('closing'); if(pose) glide(el, pose, { tf: 'translate3d(0,48px,0)', op: '0', bo: '0' }, 200, 'cubic-bezier(.4,0,1,1)'); clearTimeout(el._ct);
-    el._ct = setTimeout(() => { if(el._ra){ el._ra.stop(); el._ra = null; } el.classList.remove('closing', 'reopen'); sync(); }, 200); }
-  sync(); }
+  // the exit is the window's kind in the motion set (css/motion.css, docs/popup-redesign/RULES.md); a window pulled off screen by the finger has already left
+  if(was && !el._pulled && !matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('closing'); if(pose) glide(el, pose, exitPose(el), outMs(), 'cubic-bezier(.4,0,1,1)'); clearTimeout(el._ct);
+    el._ct = setTimeout(() => { if(el._ra){ el._ra.stop(); el._ra = null; } el.classList.remove('closing', 'reopen'); sync(); }, outMs()); }
+  el._pulled = false; sync(); }
+// windows that are NOT flagged as pop-ups: full-screen pages (POP_FULL) and windows with their own motion (POP_OWN: the coach chat grows out of its bubble,
+// the exercise picker is pulled up by the finger, the rank banner, the live workout)
+const POP_FULL = '.setpage,.formpage,.themepage,.session,.pksheet,.wqsheet,.rcptsheet,.cxsheet', POP_OWN = '#ovCoach,#ovRankFx,#ovSession,#ovExPick';
+// motion set: how long a window takes to leave (one number for every kind, css --m-out-ms) and where each kind leaves to
+const outMs = () => +getComputedStyle(document.documentElement).getPropertyValue('--m-out-ms') || 260;
+function exitPose(el){ const sh = el.querySelector(':scope>.sheet');
+  if(sh && (sh.classList.contains('pop') || el.classList.contains('popany'))) return { tf: 'translate3d(0,100%,0)', op: '1', bo: '0' };
+  if(el.classList.contains('searchy')) return { tf: 'translate3d(0,-10px,0)', op: '0', bo: '0' };
+  return { tf: 'translate3d(0,48px,0)', op: '0', bo: '0' }; }
 
 // 0.7.10.7: the solid strip under the clock (body::before, theme.css) matches what is under it: the page, the page dimmed behind a floating window, or a full-screen window
 function stripSync(){ const top = [...document.querySelectorAll('.overlay.open')].sort((a, b) => (+a.style.zIndex || 0) - (+b.style.zIndex || 0)).pop();
@@ -842,14 +852,22 @@ function settle(el){ const sh = el.querySelector(':scope>.sheet'); if(!sh) retur
 // loading rows (grey bars that shimmer) and the centred empty state, as in the approved designs
 const skRows = n => Array.from({ length: n }, () => '<div class="skr"><div class="sk sk1"></div><div class="sk2"><div class="sk" style="height:14px;width:62%"></div><div class="sk" style="height:11px;width:38%"></div></div></div>').join('');
 const emptyState = (icon, title, sub) => `<div class="pop-empty"><span class="pe-ic">${svgIcon(icon, 26, 2)}</span><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
-// pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, springs back or leaves on release
-function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode;
+// pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, the dim behind lightens with it;
+// on release it leaves at the finger's speed (no jump back, no second exit) or springs home
+function popPull(sh){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; let h = 0;
   dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: (dx, dy) => dy > 0,
-    start: () => { sh.style.transition = 'none'; sh.style.willChange = 'transform'; },
-    move: st => { sh.style.transform = `translateY(${Math.max(0, st.dy).toFixed(1)}px)`; },
-    end: (st, ok) => { const dy = Math.max(0, st.dy), h = sh.offsetHeight; sh.style.willChange = '';
-      if(ok && (dy > h * .28 || (st.vy > .5 && dy > 30))){ const a = sh.animate([{ transform: `translateY(${dy}px)` }, { transform: `translateY(${h}px)` }], { duration: 200, easing: 'cubic-bezier(.4,0,.9,.6)' }); a.onfinish = () => { sh.style.transform = ''; sh.style.transition = ''; close(ov.id); }; return; }
-      sh.style.transition = ''; const a = sh.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1.2,.36,1)' }); sh.style.transform = ''; } }); }
+    start: () => { h = sh.offsetHeight || 1; sh.getAnimations().forEach(a => a.cancel()); sh.style.transition = 'none'; sh.style.willChange = 'transform'; ov.classList.add('pulling'); },
+    move: st => { const dy = Math.max(0, st.dy); sh.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`; ov.style.setProperty('--po', Math.max(0, 1 - dy / h).toFixed(3)); },
+    end: (st, ok) => { const dy = Math.max(0, st.dy); sh.style.willChange = ''; sh.style.transform = ''; sh.style.transition = '';
+      if(ok && (dy > h * .28 || (st.vy > .5 && dy > 30))){
+        const ms = Math.max(140, Math.min(300, (h - dy) / Math.max(st.vy, 1.2)));   // carry the finger's speed: a flick leaves fast, a slow drag a little slower
+        const a = sh.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: `translate3d(0,${h}px,0)` }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
+        let b = null; try{ b = ov.animate([{ opacity: Math.max(0, 1 - dy / h) }, { opacity: 0 }], { duration: ms, fill: 'forwards', pseudoElement: '::before' }); }catch(e){}
+        a.onfinish = () => { ov._pulled = true; ov.classList.add('pulled'); close(ov.id); ov.classList.remove('pulling'); ov.style.removeProperty('--po');
+          requestAnimationFrame(() => { a.cancel(); if(b) b.cancel(); ov.classList.remove('pulled'); }); };
+        return; }
+      ov.classList.remove('pulling'); ov.style.removeProperty('--po');
+      if(dy > 0) springTo(sh, { y: dy }, { y: 0 }, { y: st.vy }); } }); }
 
 function open(id){
   if(AI.holdOpen(id)) return;   // an AI answer is landing: the window waits behind the AI bubble
@@ -861,6 +879,9 @@ function open(id){
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
   if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); popWatch(psh); popPull(psh); requestAnimationFrame(() => popFit(psh)); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
+  // every other pop-up window is flagged as a pop-up too (docs/popup-redesign/RULES.md): docked at the bottom, rises in, pulled down to close, a little see-through.
+  // Full-screen pages and the windows with their own motion (POP_OWN) are left as they are.
+  const osh = el.querySelector(':scope>.sheet'); if(osh && !el.matches(POP_OWN) && !osh.matches(POP_FULL)){ el.classList.remove('center'); el.classList.add('popov', 'popany'); popPull(osh); return; }
   if(searchy){ el.classList.remove('center'); return; }
   if(id === 'ovSession' || id === 'ovAsk' || id === 'ovCoach') return;   // 0.7.9.2: the coach chat places itself (coach.js lay)
   requestAnimationFrame(() => { const sh = el.querySelector('.sheet'); if(!sh) return; el.classList.add('measure'); const hgt = sh.offsetHeight; el.classList.remove('measure');

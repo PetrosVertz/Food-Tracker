@@ -156,7 +156,6 @@ header .left h1,header>h1{position:absolute;left:0;right:0;top:0;bottom:0;margin
 h1,h2{letter-spacing:-.3px;font-weight:750} h3{letter-spacing:-.1px}
 .kcnum,.pct,.kcal,.mrow b,.wthead b,.mxrow b{font-variant-numeric:tabular-nums}
 .btn{border-radius:14px;transition:transform .14s cubic-bezier(.3,1.4,.6,1),background-color .18s,box-shadow .18s}
-.overlay.open .sheet{animation-duration:.34s!important;animation-timing-function:cubic-bezier(.16,1,.3,1)!important}
 .sheet{box-shadow:0 -4px 16px rgba(0,0,0,.28)}   /* 0.7.9.2: a small shadow is cheap to carry while a window slides */
 input,textarea,select{transition:border-color .18s,box-shadow .18s}
 input:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent) 16%,transparent)}
@@ -284,7 +283,6 @@ html.pwa .aitrash{bottom:auto;top:calc(var(--appH,100vh) - max(24px,env(safe-are
 .overlay.searchy{align-items:flex-start!important}
 .overlay.searchy .sheet{height:min(64vh,600px)!important;max-height:none;margin-top:calc(env(safe-area-inset-top) + 12px);border-radius:26px!important;border-bottom:1px solid var(--line)!important;width:calc(100% - 20px);display:flex;flex-direction:column}
 .overlay.searchy .sheet>*{flex:0 0 auto} .overlay.searchy .sres,.overlay.searchy #lResults,.overlay.searchy #pkBody,.overlay.searchy .slist{flex:1 1 auto;min-height:0;overflow-y:auto}
-.overlay.searchy.open .sheet{animation-name:tipIn!important}
 /* other short windows: a steady, bigger size */
 .overlay.center .sheet{min-height:min(440px,60vh)}
 #ovAsk .sheet,#ovPick .sheet{min-height:0!important}
@@ -535,3 +533,14 @@ body.twofab #fab2 .fabic{display:inline-flex}
 /* Effort connected: the Gym Coach's line under the slider (rating vs results), and the slider in the Edit Workout window */
 .smef .efnote{margin:8px 4px 0;font-size:13px;line-height:1.45;color:var(--t-muted)}.smef .efnote[hidden]{display:none}
 .heef{margin:10px 0 6px}.heef .efv{margin-left:auto}
+
+/* ---------- Every pop-up is a pop-up (docs/popup-redesign/RULES.md) ----------
+   The older windows that are not rebuilt on the pop frame yet get the same place, edge, see-through sheet and grab line (ui.js open() adds .popany).
+   Their insides are unchanged. Size: as tall as what is in them, never taller than the screen (then they scroll inside). */
+.overlay.popany{align-items:flex-end!important}
+.overlay.popany>.sheet{position:relative;width:100%!important;max-width:520px!important;margin:0 auto!important;border-radius:30px 30px 0 0!important;border-bottom:0!important;
+  max-height:calc(var(--appH,100vh) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;padding-top:26px!important;
+  background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
+.overlay.popany:not(.searchy):not(#ovLog):not(#ovCal)>.sheet{height:auto!important;min-height:0!important}
+.overlay.popany.searchy:not(#ovLog)>.sheet{height:min(84vh,740px)!important}
+.overlay.popany>.sheet::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:5}
