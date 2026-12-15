@@ -37,6 +37,7 @@ ok(V(X({ cv: cvSim }), [S(20, 12)]) === 480, 'two 20 kg dumbbells raised togethe
 ok(V(X({ cv: cvTot }), [S(40, 12)]) === 480, 'the same set typed as 40 kg total x 12 = 480 kg');
 ok(V(X({ cv: cvSim, uni: true }), [S(20, 12, { side: 'L' }), S(20, 12, { side: 'R' })]) === 480, 'the same set as Left 20 x 12 and Right 20 x 12 = 480 kg');
 ok(V(X({ cv: { l: 'stack', n: 1, rp: 'side' } }), [S(20, 12)]) === 480, 'single-handle cable, equal each side: 20 per side x 12 each = 480 kg');
+{ const c = Lat.defaultCv('lateral_db', { e: 'dumbbell', m: 'shoulders' }); ok(c && !c.ask && c.l === 'hand' && c.n === 2 && c.rp === 'both', 'owner Dec 2026: a dumbbell raise on one row starts as per hand, both hands, with no question first'); }
 ok(V(X({ cv: { l: 'hand', n: 1, rp: 'side' } }), [S(20, 12)]) === 480, 'alternating curl, 20 kg bell, 12 each side = 480 kg');
 ok(V(X({ cv: { l: 'hand', n: 2, rp: 'side' } }), [S(10, 12)]) === 480, 'split squat, two 10 kg bells, 12 per leg: 20 kg moved x 12 x 2 legs = 480 kg');
 ok(V(X({ cv: { l: 'hand', n: 2, rp: 'side' }, uni: true }), [S(10, 12, { side: 'L' }), S(10, 12, { side: 'R' })]) === 480, 'the same split squat as Left and Right rows = 480 kg, still two logical rows');
