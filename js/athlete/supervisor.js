@@ -98,8 +98,11 @@ const Supervisor = (() => {
   const other = id => spec(id) && spec(id).topic === 'gym' ? 'food' : 'gym';
   // Coaches 4.0: can the provider in use take a real conversation (turns + text-first answers)? Claude, OpenAI, OpenRouter: yes; Gemini: the JSON way
   const talkOn = () => { try{ return typeof AIProvider !== 'undefined' && !!((AIProvider.active() || {}).capabilities || {}).talk; }catch(e){ return false; } };
-  // Settings › AI › Coach Model: 'smart' (default: the stronger model, e.g. Claude Sonnet) or 'fast' (the everyday model, e.g. Claude Haiku)
-  const smart = () => { const st = typeof settings !== 'undefined' && settings ? settings : {}; return st.coachModel !== 'fast'; };
+  // Settings › AI › Coach Model: 'fast' (default, owner 15 Dec 2026: the everyday model, e.g. Claude Haiku) or 'smart' (opt-in: the stronger model, e.g. Claude Sonnet)
+  const smart = () => { const st = typeof settings !== 'undefined' && settings ? settings : {}; return st.coachModel === 'smart'; };
+  // a message that needs a thought-through answer (a plan, why, explain, compare, analyse, what should I…): the everyday model thinks harder on it
+  const DEEP = /\b(plan|program+e?|routine|schedule|why|explain|how (?:do|does|should|can) i|compare|vs\.?|versus|analy[sz]e|break ?down|review|should i|what should|best way|strategy|advice|recommend|help me|figure out)\b|πρόγραμμα|πλάνο|γιατί|γιατι|εξήγησ|εξηγησ|σύγκριν|συγκριν|ανάλυσ|αναλυσ|τι να |πώς να|πως να|πρέπει να|πρεπει να|συμβουλ/i;
+  const deep = said => { const t = String(said || ''); return DEEP.test(t) || t.length > 160 || (t.match(/\?/g) || []).length > 1; };
   // an answer is "empty" when it is not an object, or every field in it is null / "" / [] / {} (a number or true counts as an answer)
   const empty0 = r => !r || typeof r !== 'object' || Array.isArray(r) || !Object.values(r).some(v => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length));
   const RETRY_TALK = '\n\nYour last answer was empty: you did not answer. Answer their newest message now, directly, as text (plus the <app> block only if the app has to do something).';
@@ -129,7 +132,13 @@ const Supervisor = (() => {
     + ' Talk like a person: vary your wording, no stock phrases, no repeating their question back, no "Great question". Give real substance: when they want detail, a plan, an explanation or your opinion, give it fully; length follows what they asked, not a fixed limit.'
     + ' If something is unclear, make a sensible assumption and say it in a few words, or ask one short question. If you got something wrong, own it in a few words and fix it.'
     + '\nCorrections of something you showed: when they correct a card or chart you gave (an amount, a food, an exercise, a day, a number), give the corrected thing AGAIN in this answer — the same card or chart with the fix applied — never only words.'
-    + ' When they say a chart or a number looks wrong, check it against the app\'s records (the facts above and the tools): if the records back them up, show the corrected chart or propose the fix as a card; if the records say otherwise, say plainly what the records show and offer to fix the log if the log is what is wrong.';
+    + ' When they say a chart or a number looks wrong, check it against the app\'s records (the facts above and the tools): if the records back them up, show the corrected chart or propose the fix as a card; if the records say otherwise, say plainly what the records show and offer to fix the log if the log is what is wrong.'
+    + '\nWhat makes a great answer (check yourself before you write):'
+    + ' 1) Answer the actual question in your first sentence or two, then support it. 2) Use THEIR numbers from the facts (today\'s kcal and protein left, their lifts, weights, sets, recovery, goal), not generic advice anyone could get.'
+    + ' 3) Be concrete: name foods with grams, exercises with sets x reps and a weight from their history, a time or a day. 4) Give the reason in a short clause ("because you are 60 g short on protein"), so they learn.'
+    + ' 5) Think one step ahead: notice what matters that they did not ask (a missed target, a stalled lift, a sore muscle) and mention it briefly when it is useful. 6) End with one clear next step or one short question only when it helps; never a list of offers.'
+    + ' 7) Never invent numbers, foods eaten or workouts done: if a fact is missing, say so in a few words or ask for it.'
+    + '\nExample. They ask: "what should I eat tonight?" Weak: "Try a balanced meal with lean protein, vegetables and complex carbs." Strong: "You have about 650 kcal and 55 g of protein left, so make protein the star: 200 g of chicken breast, 150 g of cooked rice and a big salad gets you to about 620 kcal and 52 g. If you would rather skip cooking, 2 tubs of Greek yoghurt with honey does most of the protein job." (Use their real numbers and foods, not these.)';
   const TALK = '\n\nHow to answer (format): write your message to them first, as plain text, the way a great coach texts: natural, in their language, following the formatting rules. That text is your "reply".'
     + ' Then, ONLY when the app has to do something (intent, food items, meals, edits, a workout, a change, actions, charts, things to remember, options, mood, asks, handoff, need, reuse…), add ONE block at the very end: <app>{ every other field as one JSON object }</app>.'
     + ' No block when nothing else is needed. Never put JSON, field names or the block\'s content in your text, and never mention the block. When you only ask the app for data ("need"), write no text, just the block.'
@@ -231,7 +240,10 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
         if(h.length && h[h.length - 1].who === 'me') h.pop();   // their newest message ends the prompt itself (focusTalk)
         o.talk = true; o.turns = h; if(typeof opts.onText === 'function') o.onText = opts.onText;
         prompt = prompt.replace(/Return ONLY JSON:/g, 'The <app> block\'s fields (as JSON; "reply" is your text before the block, not a field):');
-        if(smart()){ o.best = true; if(!o.effort) o.effort = 'low'; o.deadlineMs = Math.max(o.deadlineMs || 0, 50000); o.timeoutMs = Math.max(o.timeoutMs || 0, 45000); } }
+        if(smart()){ o.best = true; if(!o.effort) o.effort = 'low'; o.deadlineMs = Math.max(o.deadlineMs || 0, 50000); o.timeoutMs = Math.max(o.timeoutMs || 0, 45000); }
+        else { const last = (Array.isArray(opts.hist) ? opts.hist : []).filter(m => m && m.who === 'me').pop(), hard = deep(last && last.text);   // owner, 15 Dec 2026: keep Haiku, make it answer better
+          if(!o.effort) o.effort = hard ? 'high' : 'medium';
+          if(hard){ o.maxTokens = Math.max(o.maxTokens || 0, 2500); o.deadlineMs = Math.max(o.deadlineMs || 0, 45000); o.timeoutMs = Math.max(o.timeoutMs || 0, 40000); } } }
       if(coach && Array.isArray(opts.hist)) prompt += talk ? focusTalk(opts.hist) : focus(opts.hist);   // owner, 10 Dec 2026: the user's last message and what it is, read last (Haiku)
       let p = coach ? prompt + protocol(s.id, 0, talk) : prompt, r = null, round = 0, esc = false;
       if(coach) o.cacheFrom = prompt.length;   // Athlete Profile H1: the rules after the facts are the same every time (Claude reuses them)
@@ -292,5 +304,5 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
   }
   // decision ledger: a card action was used ('apply'), undone ('undo') or a card dismissed
   function decide(id, act, i, k, x){ try{ AthleteMemory.decide(id, act, i, k, x); }catch(e){} }
-  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, focus, focusTalk, talkOn, smart, turns: id => COACH.has(id) && talkOn(), stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
+  return { register, spec, route, handoff, begin, end, context, validate, ask, decide, protocol, focus, focusTalk, talkOn, smart, deep, turns: id => COACH.has(id) && talkOn(), stats: () => JSON.parse(JSON.stringify(ST)), list: () => Object.keys(SP), current: () => cur };
 })();
