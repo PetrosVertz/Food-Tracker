@@ -81,3 +81,7 @@ Done on the branch:
 - Rows fade up one after another as a window grows (`popRowsIn()`); search-grow videos in `mockup-files/`.
 Left as is: Today's log window (`#ovLog`, own layout, already has back + centred title + glass + grab line).
 Owner decision (verbatim): "about shorter timings, I would like to keep latency low, but if timings are more premium for longer time, then we keep that. Okay." → timings stay as they are (open 0.44 s, close 0.26 s); the window starts moving on the first frame after the tap, so there is no wait before it moves.
+
+## Rules + check (Dec 2026)
+Owner ask (verbatim): "add  the rules with file check"
+Done: `docs/popup-redesign/RULES.md` (12 rules, motion set table, listed exceptions). `tools/check.js` section 5c "pop-up rules" checks rules 1–3 on all 75 windows (frame + back arrow + centred title + size, open()/close() only, no open/close animation outside `css/motion.css`) and proves itself on a bad test window. Two windows had gained their own slide since the last merge (Finished Workout `smUp`, exercise menu `pkUp`); both now use the Sheet kind of the motion set (same slide from the bottom, same timing as every pop-up). The settings-page slide (`spIn` / `spOut`) moved from `css/theme.css` into `css/motion.css`.

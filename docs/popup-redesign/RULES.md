@@ -1,0 +1,53 @@
+# Pop-up rules (every window, new or old)
+
+Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windows and have a specific rules made for any new pop-up window being made, so all the pop-up windows are exactly the same. And this also applies to the current ones." · "add the rules with file check"
+
+`node tools/check.js` checks rules 1–3 on every window in `index.html` and every stylesheet (section "pop-up rules"). The rest are checked by eye and in Playwright.
+
+## The rules
+
+1. **Use the frame.** A window is
+   ```html
+   <div class="overlay" id="ovName"><div class="sheet pop pm">
+     <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="nameT"></h2></div>
+     <div class="pop-bd scrl fade"> … </div>
+     <div class="pop-ft actions"> pill buttons </div>
+   </div></div>
+   ```
+   Size class `ps` 270 · `pm` 470 · `pl` 700 · `pt` 774 · `pf` full: the most it may grow to. A window drawn by script uses `popHead()` (js/ui.js) and still starts with `.pop-hd`. No hand-made header.
+2. **Open and close only with `open(id)` / `close(id)`** (js/ui.js). Never add or remove `open` / `closing` on a window yourself.
+3. **No motion of its own.** Every window animation lives in `css/motion.css` (the motion set). No other stylesheet gives an open or closing window an `animation`. A new feel is changed there, for all windows at once.
+4. **From the bottom.** Every pop-up docks at the bottom and slides the whole way up and down (`popUp` / `popDown`, open 0.44 s, close 0.26 s: owner kept these). It never fades its glass. It closes the way it opened.
+5. **Draggable.** The grab line and title row follow the finger 1:1 with the shared drag helper (`popPull()`). Down past 28 % or a flick closes, from the finger, no jump back; up gives a little and springs back.
+6. **See-through.** One knob, `--pop-a` (52 %), with blur. Text on it reads at 4.5 : 1 in Light mode.
+7. **Back arrow on the left, never an X.** A question closed with Back or a pull is a No.
+8. **Title in the exact middle**, Title Case, optional `svgIcon()` line icon, no emoji.
+9. **Fits its content.** As small as what is in it, never taller than the screen; it grows and shrinks with a glide when the content changes (`popFit()` / `popWatch()` / `popResize()`), new rows fade in. The bottom fade shows only when the body scrolls. The body never scrolls sideways.
+10. **Every button is a pill.** Main action on the right in the theme colour.
+11. **All words in `js/data/strings.js`**, English and Greek.
+12. **Exceptions are listed, not made up** (below). Check frames in Playwright when opening, closing and pulling.
+
+## Motion set (css/motion.css)
+
+| Kind | Who | Open | Close |
+|---|---|---|---|
+| 1 Sheet | every pop-up (`.pop`, `.popany`) and the exercise menu opened or closed with a tap | slides up from the bottom, 0.44 s | slides down, 0.26 s |
+| 2 Float | nothing left uses it (kept for a window that must sit in the middle) | rises and fades in, 0.3 s | fades, 0.18 s |
+| 3 Search | nothing left uses it | drops in from the top | lifts out |
+| 4 Page | settings pages (`.setpage`) | slides in from the right | leaves to the right |
+| 5 Cover | full-screen sheets (`.session`, `.formpage`, `.themepage`, `.wqsheet`, `.rcptsheet`) | rises 36 px and fades in | the same backwards |
+
+## Listed exceptions
+
+| Window | Why | Where it is listed |
+|---|---|---|
+| Full-screen pages: `.setpage`, `.formpage`, `.themepage`, `.session`, `.pksheet`, `.wqsheet`, `.rcptsheet`, `.cxsheet` | they cover the whole screen (Page / Cover kind) | `POP_FULL` in js/ui.js |
+| `#ovCoach` | the coach chat grows out of its bubble | `POP_OWN` in js/ui.js |
+| `#ovRankFx` | the rank banner has its own show | `POP_OWN` |
+| `#ovSession` | the live workout | `POP_OWN` |
+| `#ovExPick` | the exercise menu is pulled up and down by the finger (tap open/close uses the Sheet kind) | `POP_OWN` |
+| `#ovLog` | Today's log keeps its own layout; it already has the back arrow, centred title, glass and grab line | `POP_LAYOUT` in tools/check.js |
+| `#ovCal` | the calendar header holds the month arrows; back arrow on the left | `POP_LAYOUT` in tools/check.js |
+| `#ovSetup` | drawn by `drawSetup()`; it draws the frame itself | `POP_DRAWN` in tools/check.js |
+
+To add an exception: put it in one of these lists with its reason, here and in the code, in the same branch. Ask Petros first.

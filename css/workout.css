@@ -1662,12 +1662,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #swSub:empty{display:none}
 
 
-/* Workout Done slides up from the bottom edge of the screen (the other pop windows only rise 36 px), and goes back down when closed */
-@keyframes smUp{from{transform:translate3d(0,calc(100% + 24px),0)}to{transform:none}}
-@keyframes smDown{to{transform:translate3d(0,calc(100% + 24px),0)}}
-#ovSummary.open>.sheet.pop:not(.settled){animation:smUp .44s cubic-bezier(.16,1,.3,1)!important}
-#ovSummary.closing>.sheet.pop{animation:smDown .2s cubic-bezier(.4,0,1,1) forwards!important}
-@media (prefers-reduced-motion:reduce){#ovSummary.open>.sheet.pop:not(.settled),#ovSummary.closing>.sheet.pop{animation:none!important}}
 
 /* Workout Done: Gym Coach is a section label like Highlights / Records; the card under it holds the comment in exactly three lines
    (smRecFit() in gym.js makes a long one a little smaller so it always fits; it is never cut off) */
@@ -1709,11 +1703,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
    Starts just under the clock like the pop windows (layout.css .sheet.pop height rule), rounded top 30 px, grab line, a soft shadow on its top edge,
    the workout dimmed behind it. Opening by tap: it rises from the screen's foot on the sheet curve; closing: it slides back down (CLOSE_MS 260). */
 #ovExPick{--pkgap:max(52px,calc(env(safe-area-inset-top) + 8px))}
+/* Workout Done and the exercise menu slide up from the bottom with every other pop-up: css/motion.css (Sheet kind), docs/popup-redesign/RULES.md */
 #ovExPick.overlay>.sheet.pksheet{margin:var(--pkgap) 0 0!important;height:calc(100% - var(--pkgap))!important;border-radius:30px 30px 0 0!important;
   box-shadow:0 -1px 0 var(--pk-line),0 -10px 34px rgba(0,0,0,.22)!important}
 #ovExPick .pktop{padding-top:10px;border-radius:30px 30px 0 0}
 #ovExPick.overlay>.sheet.pksheet::after{content:'';position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:color-mix(in srgb,var(--t-text) 22%,transparent);pointer-events:none;z-index:12}
-@keyframes pkUp{from{transform:translate3d(0,100%,0)}to{transform:none}} @keyframes pkDown{from{transform:none}to{transform:translate3d(0,100%,0)}}
-#ovExPick.open:not(.pkdrag)>.sheet.pksheet:not(.settled){animation:pkUp .5s cubic-bezier(.32,.72,0,1)!important}
-#ovExPick.closing:not(.pulled)>.sheet.pksheet{animation:pkDown .26s cubic-bezier(.32,0,.67,0) forwards!important}
-@media (prefers-reduced-motion:reduce){#ovExPick.open:not(.pkdrag)>.sheet.pksheet,#ovExPick.closing>.sheet.pksheet{animation:none!important}}
