@@ -282,6 +282,7 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pkpath>:first-child{margin-inline-start:auto} .pkpath>:last-child{margin-inline-end:auto}
 .pkcrumb{display:inline-block;flex:none;max-width:48%;padding:4px 2px 3px;border:0;border-radius:4px;background:none;font-size:12px;font-weight:850;letter-spacing:-.2px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .pkdotsep{flex:none;padding:0 5px;font-size:12px;color:var(--pk-deco)}
+#pkGrid.pkquiet .pkcard{animation:none}   /* drawn as the menu opens: no fade-in (js/expick.js PK_QUIET) */
 .pkfil.pkinstant,.pkfil.pkinstant .pkstage,.pkfil.pkinstant .pkskip{transition:none!important}   /* pkGlide (js/expick.js): the strip takes its new height in one frame; the list glides instead */
 .pkghost{position:absolute;z-index:1;margin:0;pointer-events:none;will-change:transform,opacity}
 .pkfold{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:hidden}
@@ -936,6 +937,7 @@ body.inses .coachbub{display:none!important}
 #ovExPick.pkdrag.pkdim:not(.closing)::before{opacity:1}   /* owner 2026-12-15: once a swipe has opened it, the workout behind dims softly (wire/10 adds pkdim when it lands) */
 #ovExPick.pkdrag:not(.closing)>.sheet{animation:none!important;will-change:transform}   /* moved by an inline transform each frame (wire/10), then a spring */
 #ovExPick.pkcancel{display:none!important}
+#ovExPick.pkret,#ovExPick.pkret *{pointer-events:none!important}   /* the card springing back after a swipe that did not open the menu: a finger can catch it (wire/10) */
 #ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
 #ovExPick.pkready:not(.open):not(.closing)>.sheet{transform:translate3d(0,100%,0);animation:none!important}
 /* live workout: pulling the menu down from its top strip (or its list at the top) drops it; the browser keeps only the other directions as scrolls */

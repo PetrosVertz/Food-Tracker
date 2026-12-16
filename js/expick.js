@@ -39,16 +39,17 @@ function openExPick(cb, o){
     step: m ? (pkHeadsOf(m).length ? 'head' : 'equipment') : 'region', collapsed: false, user: true, limit: PK_STEP, q: '', last: null, hist: pkHistory() };
   if(!m && o.group === 'arms') PK.region = 'up';
   $('exSearch').value = ''; pkClr(); pkToastHide(); pkSelBar();
-  const wk = !m && o.multi ? pkWarmKey() : null; if(!(wk && PK_WARMED === wk)) pkDraw(); PK_WARMED = null;   // the menu built in the background is reused when nothing changed
+  const wk = !m && o.multi ? pkWarmKey() : null; if(!(wk && PK_WARMED === wk)){ PK_QUIET = true; try{ pkDraw(); } finally{ PK_QUIET = false; } } PK_WARMED = null;   // the menu built in the background is reused when nothing changed
   open('ovExPick'); pkFit(); $('pkBody').scrollTop = 0; pkSegPut(false);
 }
 // phone smoothness (owner, 2026-11-30): build the exercise menu once while nothing else happens (the window stays closed, so nothing is laid out),
 // so the first swipe up into it does not stall while the phone prepares that code for the first time
 let PK_WARMED = null;   // the key of the menu drawn in the background (null = must be drawn when it opens)
 const pkWarmKey = () => [...pkHave()].sort().join(',') + '|' + (typeof lang !== 'undefined' ? lang : '');
-function pkPrewarm(){ if($('ovExPick').classList.contains('open')) return; const was = PK;
+let PK_QUIET = false;   // 2026-12-16: the menu drawn as it opens (or ahead, out of sight) shows its cards at once: no fade-in while it slides up
+function pkPrewarm(){ if($('ovExPick').classList.contains('open')) return; const was = PK; PK_QUIET = true;
   try { PK = { cb: () => {}, multi: true, done: null, sel: [], selOn: false, region: 'all', muscle: null, head: null, eq: null, step: 'region', collapsed: false, user: true, limit: PK_STEP, q: '', last: null, hist: pkHistory() }; pkDraw(); PK_WARMED = pkWarmKey(); $('exSearch').value = ''; $('pkBody').scrollTop = 0; }
-  catch(e){ PK_WARMED = null; } finally { PK = was; } }
+  catch(e){ PK_WARMED = null; } finally { PK = was; PK_QUIET = false; } }
 // the window always matches the visible screen, so the search strip sits right above the keyboard while typing
 function pkFit(){ const ov = $('ovExPick'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
   ov.style.setProperty('--pkvh', vv.height + 'px'); ov.style.setProperty('--pkvt', vv.offsetTop + 'px'); ov.classList.toggle('kb', vv.height < innerHeight * .8); }
@@ -151,7 +152,7 @@ function pkArtWatch(){
   // only the cards near the screen carry their body drawing (each is a full anatomy figure); far ones are emptied again
   if(!PK_IO) PK_IO = new IntersectionObserver(es => es.forEach(e => { const el = e.target;
     if(e.isIntersecting){ if(!el.firstChild) el.innerHTML = pkArt(exById(el.dataset.art)); } else if(el.firstChild) el.textContent = ''; }), { root: $('pkBody'), rootMargin: '600px 0px' });
-  PK_IO.disconnect(); arts.forEach(el => PK_IO.observe(el));
+  PK_IO.disconnect(); arts.forEach((el, i) => { if(i < 6 && !el.firstChild) el.innerHTML = pkArt(exById(el.dataset.art)); PK_IO.observe(el); });   // the first rows are drawn at once (2026-12-16 video: empty tiles while the menu rose)
 }
 function pkDrawResults(){
   const L = pkList(), have = pkHave(), grid = $('pkGrid');
@@ -163,7 +164,7 @@ function pkDrawResults(){
   else if(L.mode === 'grouped') html = L.groups.map(g => `<section class="pksec" style="--sc:${gymInk(exmCol(g.k))}"><div class="pksech"><strong>${esc(g.k === 'other' ? t('pkOther') : pkName(g.k))}</strong><span>${esc(t(g.items.length === 1 ? 'pkCount1' : 'pkCount', { n: g.items.length }))}</span></div>`
     + `<div class="pkgrid">${g.items.map((x, i) => pkCard(x, g.k, have, i)).join('')}</div></section>`).join('');
   else { const show = L.items.slice(0, PK.limit); more = L.items.length - show.length; html = `<div class="pkgrid">${show.map((x, i) => pkCard(x, PK.muscle || exmOf(x), have, i)).join('')}</div>`; }
-  grid.innerHTML = html; grid.classList.toggle('grouped', L.mode === 'grouped');
+  grid.innerHTML = html; grid.classList.toggle('grouped', L.mode === 'grouped'); grid.classList.toggle('pkquiet', PK_QUIET);
   $('pkMore').classList.toggle('hide', !more); if(more) $('pkMore').textContent = t('pkMore', { n: more });
   $('pkHold').classList.toggle('hide', !PK.multi || !n); $('pkHold').classList.toggle('off', !!PK.selOn);   // Select mode only fades the hint (its line stays: the list never jumps)
   pkArtWatch();
