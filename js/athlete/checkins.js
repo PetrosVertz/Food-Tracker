@@ -176,7 +176,20 @@ const AthleteCheckins = (() => {
   function learnedWeek(coach){ let L = []; try{ L = typeof CoachThinks !== 'undefined' ? CoachThinks.lines().filter(l => (LG[coach] || []).includes(l.group)) : []; }catch(e){ L = []; }
     const snap = {}; L.forEach(l => { snap[l.key] = String(l.text).slice(0, 160); });
     const r = rec(), was = r && r.wk && r.wk[coach] && r.wk[coach].h && typeof r.wk[coach].h === 'object' ? r.wk[coach].h : {};
-    return { lines: L.filter(l => was[l.key] !== snap[l.key]).slice(0, 3).map(l => snap[l.key]), snap }; }
+    const lines = L.filter(l => was[l.key] !== snap[l.key]).map(l => snap[l.key]);
+    // Learning 1.0 batch 6: and what the Athlete Picture became SURE of since the last review (h['p:<key>'] = how sure it was then). The first
+    // review only writes the picture down; a line comes when a fact moves from learning / fair to sure.
+    try{ if(typeof AthletePicture !== 'undefined'){ const ps = AthletePicture.snap(), prev = {}; Object.keys(was).forEach(k => { if(k.startsWith('p:')) prev[k.slice(2)] = was[k]; });
+      Object.entries(ps).forEach(([k, v]) => { if(PG[coach] && PG[coach](k)) snap['p:' + k] = v; });
+      AthletePicture.nowSure(prev).filter(k => PG[coach] && PG[coach](k)).forEach(k => { const x = sureLine(k); if(x) lines.unshift(x); }); } }catch(e){}
+    return { lines: lines.slice(0, 3), snap }; }
+  // which picture facts each coach talks about, and the plain line for one that became sure
+  const PG = { food: k => ['maintenanceKcal', 'weightTrendKgWeek', 'fuelLift'].includes(k), gym: k => /^(recovery|tolerance):/.test(k) || ['experience', 'trainsPerWeek', 'recoverySpeed', 'weightSuggestions', 'recoveryModel'].includes(k) };
+  function sureLine(k){ const f = AthletePicture.get(k), v = f && f.value; if(!f) return null;
+    if(k === 'maintenanceKcal' && v && v.kcal) return T_('ciSureMaint', { lo: Math.round((v.lo || v.kcal) / 10) * 10, hi: Math.round((v.hi || v.kcal) / 10) * 10 });
+    if(k.startsWith('recovery:')) return T_('ciSureRecov', { g: typeof ML === 'function' ? ML(k.slice(9)) : k.slice(9) });
+    if(k.startsWith('tolerance:')) return T_('ciSureTol', { g: typeof ML === 'function' ? ML(k.slice(10)) : k.slice(10) });
+    return ['weightTrendKgWeek', 'experience', 'trainsPerWeek', 'recoverySpeed', 'weightSuggestions', 'recoveryModel', 'fuelLift'].includes(k) ? T_('ciSure_' + k) : null; }
   // ... and at most ONE tip about a feature they do not use yet, each shown once ever (profile.checkins.hints = [key]); only when the records
   // say it would help: no weigh-ins in 14 days (food) · no Effort ratings in 4 weeks with 3+ workouts · no training days in the Week Planner (gym)
   function hintFor(coach){ const r = rec(), seen = r && Array.isArray(r.hints) ? r.hints : [];

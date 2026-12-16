@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/exam.js', 'js/athlete/cycle.js'];
+const FILES = ['js/platform/store.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/picture.js', 'js/athlete/exam.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteProfile, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, CoachExam, AthleteCycle };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteProfile, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthletePicture, CoachExam, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -740,6 +740,59 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(r.n === r.total && r.n >= 15 && r.ok >= 1 && r.fails.length === r.n - r.ok && R.AthleteMemory.list().length === m0, `batch 5 exam: a run asks every question, scores each (${r.ok}/${r.n}) and keeps no memory`);
     const ctl = { aborted: true }; check((await R.CoachExam.run({ signal: ctl })).n === 0, 'batch 5 exam: Stop ends it');
   })();
+  // Learning 1.0 batch 6: one Athlete Picture — joined facts with how sure, corrections win, the readers agree, the weekly "now sure", the guard
+  {
+    const A = boot(), { c, AthletePicture: P, CoachThinks: K } = A;
+    check(Array.isArray(P.facts()) && P.get('maintenanceKcal') === null && P.sure('maintenanceKcal') === null, 'batch 6 picture: a new user → no maintenance fact, nothing made up');
+    for(let i = 1; i <= 28; i++){ const d = addDays(TODAY, -i); if(i % 4) c.dayLog[d] = [entry('e' + i, 'Food', 2600, i % 2 ? 175 : 120)]; }
+    for(let i = 35; i >= 1; i -= 2) c.weights[addDays(TODAY, -i)] = 80 + (35 - i) / 7 * .3;
+    for(let i = 1; i <= 42; i++){ const d = addDays(TODAY, -i), wd = new Date(d + 'T12:00:00').getDay(); if(wd === 1 || wd === 3 || wd === 5) c.sessions.push(session('s' + i, d, { start: d + 'T18:05:00',
+      exercises: [{ exId: 'bench', sets: Array.from({ length: 6 }, () => ({ w: 80, r: 8, done: true })) }] })); }
+    A.AthleteState._clear(); P._clear();
+    const F = P.facts(), m = P.get('maintenanceKcal'), keys = F.map(f => f.key);
+    check(m && m.value.kcal > 0 && m.value.lo < m.value.kcal && m.value.hi > m.value.kcal && ['learning', 'fair', 'sure'].includes(m.sure) && keys.includes('trainsPerWeek'),
+      `batch 6 picture: facts joined from the records, maintenance as a range with how sure (${keys.join(', ')})`);
+    check(F.every(f => f.src && ['learning', 'fair', 'sure'].includes(f.sure) && f.at === TODAY), 'batch 6 picture: every fact says where it came from, how sure and when');
+    const L = A.AthleteProfile.learned(), lm = L.find(x => x.key === 'maintenanceKcal'), conf = { learning: 'low', fair: 'medium', sure: 'high' }[m.sure];
+    check(lm && lm.conf === conf && lm.sure === m.sure && typeof lm.value === 'number', 'batch 6 picture: the Athlete Profile reads how sure from the picture (same shape as before)');
+    // the user's own answer wins; "Not Right" drops a fact
+    K.fix('maint', 2400); P._clear(); const fm = P.get('maintenanceKcal');
+    check(fm && fm.fixed && fm.src === 'you' && fm.sure === 'sure' && fm.value.kcal === 2400, 'batch 6 picture: a correction replaces the learned fact (src you, sure)');
+    K.forget('days'); P._clear(); check(!P.get('trainsPerWeek'), 'batch 6 picture: a line marked Not Right is left out');
+    // the weekly review: the first one only writes the picture down; a fact that became sure later gets a line
+    const CI = A.AthleteCheckins; K.unfix('maint'); P._clear();
+    const real = P.facts; P.facts = () => [{ key: 'maintenanceKcal', value: { kcal: 2600, lo: 2450, hi: 2750 }, src: 'x', sure: 'fair', at: TODAY }, { key: 'recovery:chest', value: 1.1, src: 'x', sure: 'learning', at: TODAY }];
+    const w1 = CI.learnedWeek('food'); check(w1.snap['p:maintenanceKcal'] === 'fair' && !w1.lines.some(x => /ciSure/.test(x)) && !('p:recovery:chest' in w1.snap), 'batch 6 weekly: the first review writes how sure each food fact is, no "now sure" line');
+    c.profile.checkins = c.profile.checkins || { day: {}, off: {}, no: {} }; c.profile.checkins.wk = { food: { d: addDays(TODAY, -7), h: w1.snap } };
+    P.facts = () => [{ key: 'maintenanceKcal', value: { kcal: 2600, lo: 2450, hi: 2750 }, src: 'x', sure: 'sure', at: TODAY }];
+    const w2 = CI.learnedWeek('food'); check(w2.lines[0] === 'ciSureMaint' && w2.snap['p:maintenanceKcal'] === 'sure', `batch 6 weekly: maintenance became sure → a "now sure" line first (${JSON.stringify(w2.lines)})`);
+    check(!CI.learnedWeek('gym').lines.some(x => /ciSure/.test(x)), 'batch 6 weekly: the gym coach does not say the food fact');
+    // the guard: certain about something still being learned → one note; fair / sure → none
+    const G = A.AthleteGuard; P.facts = () => [{ key: 'maintenanceKcal', value: { kcal: 2600 }, src: 'x', sure: 'learning', at: TODAY }];
+    check(G.certain('Your maintenance is exactly 2,600 kcal.') === 'guardSure' && G.certain('Η συντήρησή σου είναι ακριβώς 2.600 θερμίδες.') === 'guardSure', 'batch 6 guard: certain about maintenance while still learning → a note (EN + GR)');
+    check(G.certain('Your maintenance is about 2,600 kcal.') === '' && G.certain('Not exactly sure, but your maintenance is near 2,600.') === '' && G.certain('You definitely did well today.') === '', 'batch 6 guard: "about", "not exactly" and certainty about another topic → no note');
+    check(G.certain('You definitely recover faster than most.') === 'guardSure', 'batch 6 guard: certain about recovery speed with no fact → a note');
+    P.facts = () => [{ key: 'maintenanceKcal', value: { kcal: 2600 }, src: 'x', sure: 'fair', at: TODAY }]; check(G.certain('Your maintenance is exactly 2,600 kcal.') === '', 'batch 6 guard: fairly sure → no note');
+    P.facts = real;
+  }
+  // Learning 1.0 batch 6: the coaches' learned part adds the scorecard facts; the food ↔ lifting link only when sure
+  {
+    const A = boot(), { c } = A; vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.AthleteScore = AthleteScore;', c);
+    c.targetFor = () => ({ k: 2800 }); const SC = c.AthleteScore; A.AthleteState.counts = () => true;
+    // n checks after full days (hitF reached) and n after under-eaten days (hitU reached); each lift is its own, so each check is one workout
+    const make = (n, hitF, hitU) => { const L = []; c.sessions.length = 0; c.dayLog = {};
+      for(let i = 0; i < 2 * n; i++){ const d = addDays(TODAY, -(i * 3 + 2)), fed = i < n, hit = fed ? i < hitF : i - n < hitU, ex = 'lift' + i;
+        c.dayLog[addDays(d, -1)] = [entry('f' + i, 'Food', fed ? 2800 : 1500, 150)];
+        L.push({ ex, at: Date.parse(addDays(d, -2) + 'T12:00:00'), w: 100, r: 8, act: 'increase' });
+        c.sessions.push(session('k' + i, d, { start: d + 'T18:00:00', exercises: [{ exId: ex, sets: [{ w: hit ? 100 : 90, r: 8, done: true }] }] })); }
+      A.Store.big.put('score:w', L); };
+    make(10, 8, 3); const fl = SC.foodLink();
+    check(fl && fl.fed === .8 && fl.under === .3 && fl.nFed === 10 && fl.nUnder === 10, `batch 6 food link: 80% after full days vs 30% after under-eaten days → said (${JSON.stringify(fl)})`);
+    A.AthletePicture._clear(); const ctx = A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text;
+    check(/a link, not a cause/.test(ctx) && A.AthletePicture.sure('fuelLift') === 'sure', 'batch 6 food link: the gym coach hears it as "a link, not a cause"');
+    make(7, 6, 1); check(SC.foodLink() === null, 'batch 6 food link: under 8 checks on a side → not said');
+    make(10, 6, 5); check(SC.foodLink() === null, 'batch 6 food link: a small gap (60% vs 50%) → not said');
+  }
   // Coaches 3.0 B4: What Your Coach Thinks Of You — conclusions from the records, Not Right hides one (and the coaches stop using it), the meter
   {
     const A = boot(), { c, CoachThinks: K } = A;
