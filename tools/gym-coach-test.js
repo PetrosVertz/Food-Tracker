@@ -124,6 +124,16 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const all2 = [ses(5, [['bench', [[60, 12], [60, 12], [60, 12]]]]), ses(2, [['bench', [[60, 12], [60, 12], [60, 12]]]])];
   const a = at('advanced', all2); check(a.act === 'increase' && a.why.some(w => /advanced/.test(w)), 'C10: advanced: every set at 12, twice → up');
 }
+// ================================================================ Learning 1.0 batch 5: offline recovery answers from RECOVERY+
+{
+  const c = boot({ sessions: [ses(2, [['bench', [[60, 10]]]])] });
+  const grp = { chest: { state: 'recovering', hours: 20 }, arms: { state: 'needs_rest', hours: 30 }, back: { state: 'ready', hours: 0 } };
+  c.RecoveryCore = { GROUPS10: ['chest', 'arms', 'back'] }; c.RecoveryPlus = { compute: () => ({ tr: { evidence: { sessionsTotal: 3 }, groups: grp } }) };
+  const a = c.GymIntel.offline('am I recovered?', 'plan', 'gym');
+  check(/offRecov|Still recovering/.test(a) && a.toLowerCase().indexOf('arms') > -1 && a.toLowerCase().indexOf('arms') < a.toLowerCase().indexOf('chest'), `offline recovery: the muscles still recovering, longest first (${a})`);
+  grp.chest.state = grp.arms.state = 'ready'; check(/offRecovNone|Every muscle looks ready/.test(c.GymIntel.offline('am I recovered?', 'plan', 'gym')), 'offline recovery: all ready → says so');
+  c.RecoveryPlus = { compute: () => ({ tr: { evidence: { sessionsTotal: 0 }, groups: grp } }) }; check(!/offRecov/.test(c.GymIntel.offline('am I recovered?', 'plan', 'gym')), 'offline recovery: no workouts yet → no reading made up');
+}
 // ================================================================ Learning 1.0 batch 3: progression speed per lift, from the scorecard
 {
   const one = [ses(4, [['bench', [[60, 10], [60, 9], [60, 9]]]]), ses(1, [['bench', [[60, 12], [60, 10], [60, 9]]]])];   // top set at 12 once

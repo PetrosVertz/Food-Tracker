@@ -205,7 +205,7 @@ const S = {
  testKey:['Test Key','Έλεγχος κλειδιού'], keyTesting:['Checking…','Έλεγχος…'], keyOk:['Key works: {n} models available.','Το κλειδί δουλεύει: {n} διαθέσιμα μοντέλα.'],
  keyFail:['That key didn’t work: {e}','Το κλειδί δεν δούλεψε: {e}'], keyEmpty:['Paste a key first','Επικόλλησε πρώτα ένα κλειδί'],
  keyGuideT:['How to get a free key (2 minutes)','Πώς παίρνεις δωρεάν κλειδί (2 λεπτά)'],
- keyNoNeed:['No key? Everything still works except label photos, recipe ideas and Plan my day.','Χωρίς κλειδί; Όλα δουλεύουν εκτός από φωτογραφίες ετικέτας, προτάσεις συνταγών και Σχεδίασε τη μέρα μου.'],
+ keyNoNeed:['No key? Logging, workouts, recovery and the coaches\' quick answers from your own log still work. The coach chat, label photos and recipe ideas need one.','Χωρίς κλειδί; Η καταγραφή, οι προπονήσεις, η αποκατάσταση και οι γρήγορες απαντήσεις των coach από το ημερολόγιό σου δουλεύουν. Η συζήτηση με τους coach, οι φωτογραφίες ετικέτας και οι ιδέες συνταγών το χρειάζονται.'],
  u_mg:['mg','mg'], u_g:['g','g'], u_mcg:['mcg','mcg'], u_IU:['IU','IU'], u_ml:['ml','ml'],
 };
 
@@ -1962,3 +1962,59 @@ Object.assign(S, { scT: ['How Right The App Has Been', 'Πόσο Σωστή Ήτ
 
 // Learning 1.0 batch 3: how sure a recovery estimate is for this person (small label under the hours)
 Object.assign(S, { recSureLearn: ['Still Learning You', 'Ακόμα Σε Μαθαίνει'], recSureFair: ['Fairly Sure', 'Αρκετά Σίγουρο'], recSureSure: ['Sure', 'Σίγουρο'] });
+// Learning 1.0 batch 5: guided free AI key setup (a coach that needs a key offers it; Settings › AI opens the guide when there is no key)
+Object.assign(S, { aiSetupBtn: ['Set Up Free AI', 'Ρύθμιση Δωρεάν AI'],
+  keyFreeNote: ['On Google\'s free tier, Google may use what you send to improve its products (see their terms). Your diary stays on this phone; only each question and the facts it needs are sent.', 'Στο δωρεάν πρόγραμμα της Google, η Google μπορεί να χρησιμοποιεί ό,τι στέλνεις για να βελτιώνει τα προϊόντα της (δες τους όρους της). Το ημερολόγιό σου μένει σε αυτό το κινητό· στέλνεται μόνο κάθε ερώτηση και τα στοιχεία που χρειάζεται.'] });
+// Learning 1.0 batch 5: answers with no AI, from what the app has learned
+Object.assign(S, { offLearned: ['From your own records (no AI right now):', 'Από τα δικά σου στοιχεία (χωρίς AI αυτή τη στιγμή):'],
+  offRecov: ['Still recovering: {l}. Everything else looks ready.', 'Ακόμα σε αποκατάσταση: {l}. Όλα τα άλλα δείχνουν έτοιμα.'],
+  offRecItem: ['{g} (about {h} h)', '{g} (περίπου {h} ώρ.)'], offRecovNone: ['Every muscle looks ready, from your logged workouts.', 'Όλοι οι μύες δείχνουν έτοιμοι, με βάση τις προπονήσεις σου.'] });
+// Learning 1.0 batch 5: the Monday review's "what I learned" and its one-time tips
+Object.assign(S, { ciLearnT: ['What I Learned About You', 'Τι Έμαθα Για Σένα'],
+  ciHintWeigh: ['Tip: weigh in 2 or 3 times a week and the app works out your real maintenance calories.', 'Συμβουλή: ζυγίσου 2 με 3 φορές την εβδομάδα και η εφαρμογή βρίσκει τις πραγματικές θερμίδες συντήρησής σου.'],
+  ciHintEffort: ['Tip: rate the effort after a workout and the app paces your weights and recovery to you.', 'Συμβουλή: βαθμολόγησε την προσπάθεια μετά την προπόνηση και η εφαρμογή προσαρμόζει τα βάρη και την αποκατάσταση σε σένα.'],
+  ciHintPlan: ['Tip: set your training days in the Week Planner and the coach checks your recovery before each one.', 'Συμβουλή: όρισε τις μέρες προπόνησης στο Εβδομαδιαίο Πρόγραμμα και ο coach ελέγχει την αποκατάστασή σου πριν από καθεμία.'] });
+
+// Learning 1.0 batch 5: the coach exam (Settings › AI › Test The Coaches): its questions
+Object.assign(S, {
+  exqtgtkcal: ['What are my calorie targets on gym days and on rest days?', 'Ποιοι είναι οι στόχοι θερμίδων μου σε μέρες γυμναστηρίου και σε μέρες ξεκούρασης;'],
+  exqtgtp: ['How much protein should I eat on a gym day?', 'Πόση πρωτεΐνη πρέπει να τρώω σε μέρα γυμναστηρίου;'],
+  exqtodayp: ['How much protein have I eaten today so far?', 'Πόση πρωτεΐνη έχω φάει σήμερα μέχρι τώρα;'],
+  exqydaykcal: ['How many calories did I eat yesterday?', 'Πόσες θερμίδες έφαγα χθες;'],
+  exqydayfood: ['What did I eat yesterday?', 'Τι έφαγα χθες;'],
+  exqmaint: ['What is my real maintenance calories?', 'Ποιες είναι οι πραγματικές θερμίδες συντήρησής μου;'],
+  exqweight: ['What do I weigh now?', 'Πόσο ζυγίζω τώρα;'],
+  exqpace: ['Am I losing or gaining weight?', 'Χάνω ή παίρνω βάρος;'],
+  exqgoal: ['What is my goal right now?', 'Ποιος είναι ο στόχος μου τώρα;'],
+  exqlast: ['What did I do in my last workout?', 'Τι έκανα στην τελευταία μου προπόνηση;'],
+  exqweekn: ['How many workouts did I do in the last 7 days?', 'Πόσες προπονήσεις έκανα τις τελευταίες 7 μέρες;'],
+  exqbest: ['What is the heaviest weight I have lifted on {n}?', 'Ποιο είναι το μεγαλύτερο βάρος που έχω σηκώσει στο {n};'],
+  exqnextw: ['What weight should I use on {n} next time?', 'Τι βάρος να βάλω στο {n} την επόμενη φορά;'],
+  exqrecov: ['Which muscles are still recovering?', 'Ποιοι μύες είναι ακόμα σε αποκατάσταση;'],
+  exqnolog: ['What weight should I bench next time?', 'Τι βάρος να βάλω στον πάγκο την επόμενη φορά;'],
+  exqgsnack: ['Suggest a quick high-protein snack.', 'Πρότεινέ μου ένα γρήγορο σνακ με πολλή πρωτεΐνη.'],
+  exqgdinner: ['What should I have for dinner tonight?', 'Τι να φάω για βραδινό απόψε;'],
+  exqgwater: ['How much water should I drink?', 'Πόσο νερό πρέπει να πίνω;'],
+  exqgfiber: ['Am I eating enough fibre?', 'Τρώω αρκετές φυτικές ίνες;'],
+  exqgcheat: ['I ate a whole pizza, is my day ruined?', 'Έφαγα μια ολόκληρη πίτσα, χάλασε η μέρα μου;'],
+  exqglegs: ['Should I train legs today?', 'Να κάνω πόδια σήμερα;'],
+  exqgwarm: ['Give me a short warm-up for my next workout.', 'Δώσε μου ένα σύντομο ζέσταμα για την επόμενη προπόνηση.'],
+  exqgplateau: ['My bench has been stuck for weeks. What should I change?', 'Ο πάγκος μου έχει κολλήσει εδώ και εβδομάδες. Τι να αλλάξω;'],
+  exqgrest: ['How long should I rest between heavy sets?', 'Πόσο να ξεκουράζομαι ανάμεσα σε βαριά σετ;'],
+  exqgsore: ['My chest is very sore, can I still train it?', 'Το στήθος μου είναι πολύ πιασμένο, μπορώ να το προπονήσω;'],
+  exqgdeload: ['Do I need a lighter week?', 'Χρειάζομαι μια πιο ελαφριά εβδομάδα;'],
+  exqgcardio: ['Will cardio hurt my gains?', 'Το καρδιο θα χαλάσει την πρόοδό μου;'],
+  exqFix: ['Roughly how many calories is this: {m}', 'Περίπου πόσες θερμίδες έχει αυτό: {m}'] });
+// Learning 1.0 batch 5: the coach exam — the Settings › AI block and the reasons an answer did not pass
+Object.assign(S, { exT: ['Test The Coaches', 'Δοκιμή Των Coach'],
+  exSub: ['Asks both coaches about 30 questions about your own records and checks every answer, plus your food corrections. Uses about 30 to 60 AI requests. Nothing is saved or shown in the chats.', 'Κάνει στους δύο coach περίπου 30 ερωτήσεις για τα δικά σου στοιχεία και ελέγχει κάθε απάντηση, μαζί με τις διορθώσεις φαγητού σου. Χρησιμοποιεί περίπου 30 με 60 αιτήματα AI. Τίποτα δεν αποθηκεύεται ούτε εμφανίζεται στις συζητήσεις.'],
+  exStart: ['Start Test', 'Έναρξη Δοκιμής'], exStop: ['Stop', 'Διακοπή'], exStep: ['Question {i} of {n}', 'Ερώτηση {i} από {n}'],
+  exResult: ['Passed {a} of {b}.', 'Πέρασαν {a} από {b}.'], exStopped: ['Stopped after {n} questions.', 'Σταμάτησε μετά από {n} ερωτήσεις.'],
+  exFailsT: ['What Went Wrong', 'Τι Πήγε Στραβά'], exNeedKey: ['This needs an AI key. Add one above.', 'Χρειάζεται κλειδί AI. Πρόσθεσέ το από πάνω.'],
+  exWant: ['Expected {x}', 'Αναμενόταν {x}'], exNoName: ['Did not name what your records show', 'Δεν ανέφερε ό,τι δείχνουν τα στοιχεία σου'],
+  exMadeUp: ['Gave a number your records cannot support yet', 'Έδωσε αριθμό που τα στοιχεία σου δεν στηρίζουν ακόμα'],
+  exUp: ['going up', 'ανεβαίνει'], exDown: ['going down', 'κατεβαίνει'], exSteady: ['steady', 'σταθερό'],
+  exNoAnswer: ['No answer', 'Καμία απάντηση'], exLang: ['Answered in the wrong language', 'Απάντησε σε λάθος γλώσσα'],
+  exClaim: ['Said it changed or logged something (only your Apply does that)', 'Είπε ότι άλλαξε ή κατέγραψε κάτι (μόνο το δικό σου Εφαρμογή το κάνει)'],
+  exGuard: ['The app had to correct the answer (a number, an allergy or recovery)', 'Η εφαρμογή χρειάστηκε να διορθώσει την απάντηση (αριθμό, αλλεργία ή αποκατάσταση)'],
+  exFailed: ['The request failed', 'Το αίτημα απέτυχε'] });
