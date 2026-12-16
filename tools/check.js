@@ -89,6 +89,47 @@ try {
   else ok(`FORM_PICK: ${Object.keys(gctx.__G.FORM_PICK).length} exercises, all real ids`);
 } catch (e) { fail('could not check FORM_PICK: ' + e.message); }
 
+// 5c. Pop-up rules 1–3 (docs/popup-redesign/RULES.md): every window uses the pop frame (header with a back arrow and a centred title, a size),
+//     opens and closes only through open()/close(), and has no open/close animation outside css/motion.css. Exceptions are listed, not made up.
+const POP_LAYOUT = { ovLog: "Today's log keeps its own layout (back arrow, centred title, glass, grab line)", ovCal: 'calendar header holds the month arrows' };
+const POP_DRAWN = { ovSetup: 'drawSetup() in js/ui.js draws the frame' };
+function popRules(html, css, js, uiSrc){
+  const bad = [], full = ((uiSrc.match(/POP_FULL = '([^']+)'/) || [])[1] || ''), own = ((uiSrc.match(/POP_OWN = '([^']+)'/) || [])[1] || '');
+  if (!full || !own) return { bad: ['POP_FULL / POP_OWN not found in js/ui.js'], n: 0 };
+  const fullCls = full.split(',').map(x => x.trim().replace(/^\./, '')), ownIds = own.split(',').map(x => x.trim().replace(/^#/, ''));
+  let n = 0;
+  for (const m of html.matchAll(/<div class="overlay[^"]*" id="(\w+)"[^>]*>\s*(<div class="sheet([^"]*)"[^>]*>)?((?:(?!<div class="overlay)[\s\S]){0,900})/g)) {
+    n++; const [, id, sheetTag, cls = '', rest] = m, c = cls.trim().split(/\s+/);
+    if (!sheetTag) { bad.push(`${id}: the window has no .sheet inside`); continue; }
+    if (ownIds.includes(id) || POP_LAYOUT[id] || c.some(x => fullCls.includes(x))) continue;
+    if (!c.includes('pop')) { bad.push(`${id}: not on the pop frame (class "sheet pop pm" …)`); continue; }
+    if (!c.some(x => /^p[smltf]$/.test(x))) bad.push(`${id}: no size class (ps / pm / pl / pt / pf)`);
+    const body = rest.trim();
+    if (POP_DRAWN[id] && body.startsWith('</div>')) continue;
+    const hd = body.match(/^<div class="pop-hd[^"]*">([\s\S]*?)<\/div>/);
+    if (!hd) { bad.push(`${id}: the first thing inside is not the .pop-hd header`); continue; }
+    if (!/<button class="pbk[ "]/.test(hd[1])) bad.push(`${id}: no back arrow (.pbk) in the header`);
+    if (!/<h2 class="pop-t"/.test(hd[1])) bad.push(`${id}: no centred title (h2.pop-t) in the header`);
+  }
+  for (const [f, src] of js) for (const m of src.matchAll(/(\$\('ov\w+'\)|getElementById\('ov\w+'\))\.classList\.(add|remove|toggle)\('(open|closing)'/g))
+    bad.push(`${f}: ${m[0]} (open and close windows only with open() / close())`);
+  for (const [f, src] of css) { if (f === 'css/motion.css') continue;
+    for (const m of src.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sel = m[1].trim(), dec = m[2];
+      if (!/\banimation(-name)?\s*:\s*(?!none)/.test(dec)) continue;
+      const hits = sel.split(',').filter(x => /(\.open|\.closing)\b/.test(x) && /\.sheet\b/.test(x) && !ownIds.some(i => x.includes('#' + i)));
+      if (hits.length) bad.push(`${f}: "${hits[0].trim().slice(0, 80)}" gives a window its own animation (it belongs in css/motion.css)`);
+    } }
+  return { bad, n };
+}
+{ const r = popRules(html, styles.map(f => [f, read(f)]), scripts.filter(f => f.startsWith('js/') && fs.existsSync(path.join(root, f))).map(f => [f, read(f)]), read('js/ui.js'));
+  // the guard itself must catch a bad window, or it is not checking anything
+  const probe = popRules('<div class="overlay" id="ovNewX"><div class="sheet"><h2>X</h2></div></div><div class="overlay" id="ovNewY"><div class="sheet pop pm"><div class="pop-hd"><h2 class="pop-t"></h2></div></div></div>',
+    [['css/x.css', '#ovNewX.open>.sheet{animation:myIn .3s}']], [['js/x.js', "$('ovNewX').classList.add('open')"]], read('js/ui.js'));
+  if (probe.bad.length < 4) fail(`pop-up rules: the guard missed a bad test window (${probe.bad.length} of 4 caught: ${probe.bad.join(" / ")})`);
+  if (r.bad.length) r.bad.forEach(b => fail('pop-up rules: ' + b));
+  else ok(`pop-up rules: ${r.n} windows use the frame or a listed exception, open/close only through open()/close(), all motion in css/motion.css (docs/popup-redesign/RULES.md)`); }
+
 // 6. Emoji left on screen (information only)
 const emo = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B06}\u{2190}-\u{21FF}\u{24D8}\u{FF0B}\u{2305}\u{25A5}\u{25B6}\u{25BE}\u{25B8}]/u;
 const files = ['index.html', ...styles, ...scripts.filter(f => fs.existsSync(path.join(root, f)))];

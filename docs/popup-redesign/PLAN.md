@@ -82,6 +82,10 @@ Done on the branch:
 Left as is: Today's log window (`#ovLog`, own layout, already has back + centred title + glass + grab line).
 Owner decision (verbatim): "about shorter timings, I would like to keep latency low, but if timings are more premium for longer time, then we keep that. Okay." → timings stay as they are (open 0.44 s, close 0.26 s); the window starts moving on the first frame after the tap, so there is no wait before it moves.
 
+## Rules + check (Dec 2026)
+Owner ask (verbatim): "add  the rules with file check"
+Done: `docs/popup-redesign/RULES.md` (12 rules, motion set table, listed exceptions). `tools/check.js` section 5c "pop-up rules" checks rules 1–3 on all 75 windows (frame + back arrow + centred title + size, open()/close() only, no open/close animation outside `css/motion.css`) and proves itself on a bad test window. Two windows had gained their own slide since the last merge (Finished Workout `smUp`, exercise menu `pkUp`); both now use the Sheet kind of the motion set (same slide from the bottom, same timing as every pop-up). The settings-page slide (`spIn` / `spOut`) moved from `css/theme.css` into `css/motion.css`.
+
 ## Round: Log Food on the pop-up rules (Dec 2026)
 Owner asks (verbatim): "can you do the same style of window for the food logging when you press log food?" · "Add the new log food menu, please, the pop-up window, and it should follow the new rules as well." · "Don't forget to add AI estimates for AI estimated saved foods, and also make big title of foods scrollable" · "and give everything smooth animations as per the rules, please."
 Approved mock-up: https://claude.ai/artifact/SqBqtCyk2GfdezeNcuCtXF (6 screens).

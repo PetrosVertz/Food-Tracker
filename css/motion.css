@@ -23,9 +23,13 @@ section.page{overflow-x:clip}
 /* 5 Cover (full-screen windows) */
 .overlay.open>.sheet:is(.session,.formpage,.themepage,.wqsheet,.rcptsheet){animation:shUp .38s var(--ease-out)}
 .overlay.closing>.sheet:is(.session,.formpage,.themepage,.wqsheet,.rcptsheet){animation:shDown .2s var(--ease-in) forwards}
+/* 4 Page (settings pages slide in from the right and leave the same way) */
+@keyframes spIn{from{transform:translate3d(24px,0,0);opacity:0}} @keyframes spOut{to{transform:translate3d(24px,0,0);opacity:0}}
+.overlay.open>.sheet.setpage{animation:spIn .34s var(--ease-out)}
+.overlay.closing>.sheet.setpage{animation:spOut .2s var(--ease-in) forwards}
 /* 1 Sheet (every pop-up docked at the bottom, and the exercise picker when it is opened or closed with a tap; its finger gestures stay its own, wire/10). Slides the whole way, never fades: a see-through sheet that fades looks muddy */
-.overlay.open>.sheet.pop,.overlay.popany.open>.sheet,.overlay.open>.sheet.pksheet{animation:popUp var(--m-sheet-in) var(--m-ease-sheet)}
-.overlay.closing>.sheet.pop,.overlay.popany.closing>.sheet,.overlay.closing>.sheet.pksheet{animation:popDown var(--m-sheet-out) var(--m-ease-exit) forwards}
+.overlay.open>.sheet.pop,.overlay.popany.open>.sheet,.overlay.open:not(.pkdrag)>.sheet.pksheet{animation:popUp var(--m-sheet-in) var(--m-ease-sheet)}
+.overlay.closing>.sheet.pop,.overlay.popany.closing>.sheet,.overlay.closing:not(.pulled)>.sheet.pksheet{animation:popDown var(--m-sheet-out) var(--m-ease-exit) forwards}
 .overlay.pulling::before{opacity:var(--po,1);animation:none}   /* pulled down by the finger: the dim follows */
 .overlay.pulling>.sheet{box-shadow:0 40px 0 0 color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important}   /* pulled up a little: no gap under it */
 .overlay.pulled>.sheet,.overlay.pulled::before{animation:none!important}   /* already off screen after a pull: no second exit */
