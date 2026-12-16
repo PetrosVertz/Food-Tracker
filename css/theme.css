@@ -1048,6 +1048,12 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 /* AI Usage (Settings › AI): a small three-column table */
 .aiu{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--s2) var(--s3);font-size:13px;margin-top:var(--s2);color:var(--t-text)}
 .aiu>b{font-weight:500;color:var(--t-muted);text-align:right}
+.aiuT{display:grid;grid-template-columns:1.7fr 1.2fr .9fr .9fr;gap:var(--s2);font-size:13px;margin-top:var(--s2);color:var(--t-text)}
+.aiuT>b{font-weight:500;font-size:12px;color:var(--t-muted);text-align:right}
+.aiuT>span{text-align:right;font-variant-numeric:tabular-nums}
+.aiuT>b:nth-child(4n+1),.aiuT>span:nth-child(4n+1){text-align:left;font-variant-numeric:normal}
+.aiuT>span:nth-child(4n+1){color:var(--t-muted)}
+.aiuh{margin:var(--s3) 0 0;color:var(--t-text);font-weight:500}
 .aiu>span:nth-child(3n+2),.aiu>span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
 .aiu>span:nth-child(3n+1){color:var(--t-muted)}
 /* 0.7.10: Max PR | Strength switch above the leaderboard rows */

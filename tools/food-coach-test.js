@@ -199,6 +199,51 @@ const K = [
   [{ kcal: -5, protein: 'x', carbs: 3, fat: 1 }, '', x => x.kcal === null && x.protein === null],
   [{ kcal: '120', protein: '20', carbs: '2', fat: '3' }, '', x => x.kcal === 120 && x.protein === 20],
 ];
+// the saved copy of an earlier AI guess never beats a newer, clearly different AI answer (the "it's still the same" bug); a repeat or a real food keeps it
+vm.runInContext(today.match(/^function logQStale[\s\S]*?\n}\n/m)[0] + ';this.stale = logQStale;', ctx);
+{ const sv = (o) => ({ food: { source: 'estimate', kcal: 270, protein: 12, fat: 22, ...o } }), nw = o => ({ kcal: 270, protein: 20, carbs: 4, fat: 20, ...o });
+  [[nw(), sv(), true], [nw({ protein: 12, fat: 22 }), sv(), false], [nw({ protein: 13, fat: 21 }), sv(), false], [nw(), { food: { ...sv().food, source: 'user' } }, false],
+   [nw(), { food: null }, false], [nw({ kcal: null }), sv(), false]].forEach(([it, info, want], i) => { ctx.stale(it, info) === want ? ok() : fail(`stale saved estimate #${i}`); }); }
+// a food already added: its nutrition can be corrected through the same checked change as amount / delete (Discard / Apply card, Undo)
+{ const src = today.slice(today.indexOf('const LOGEDIT_NUT'), today.indexOf('const logEditDayName')), r1 = v => Math.round(v * 10) / 10;
+  const log = { d1: [{ id: 'a', name: 'Patty', amt: 220, unit: 'g', kcal: 594, p: 24, c: 5, f: 40, fib: 0, na: 0, k: 0 }] }, saves = [];
+  const c2 = { dayLog: log, saveLog: () => { saves.push(1); return true; }, renderAll: () => {}, r1, Math, Object, Array, Set, isFinite };
+  vm.createContext(c2); vm.runInContext(src + ';this.E = { logEdit, logEditNutri };', c2);
+  const e0 = log.d1[0], before = JSON.stringify(log);
+  c2.E.logEditNutri(e0, { protein: 40 }) && !c2.E.logEditNutri(e0, { protein: 24 }) && !c2.E.logEditNutri(e0, { protein: -1 }) && !c2.E.logEditNutri(e0, {}) && !c2.E.logEditNutri(e0, { kcal: 99999 }) && !c2.E.logEditNutri(e0, { protein: 'x' }) ? ok() : fail('nutrition edit: only real, in-range changes');
+  const res = c2.E.logEdit('d1', [{ e: e0, op: 'nutri', v: { protein: 40, kcal: 650 } }]);
+  const a = log.d1[0]; (res && a.p === 40 && a.kcal === 650 && a.amt === 220 && a.f === 40 && a.id === 'a' && saves.length === 1) ? ok() : fail('nutrition edit: Apply changes only the numbers given (amount and id stay) ' + JSON.stringify(a));
+  res.undo(); JSON.stringify(log) === before ? ok() : fail('nutrition edit: Undo puts the entry back exactly');
+  c2.E.logEdit('d1', [{ e: { ...e0 }, op: 'nutri', v: { protein: 40 } }]) === null && JSON.stringify(log) === before ? ok() : fail('nutrition edit: an entry that changed in the meantime changes nothing'); }
+// Corrections For Review (js/fixlog.js): kept through Store.big only, newest 40, text kept, export = one file, pause and clear work, nothing sent anywhere
+{ const bigMap = new Map(), st = { big: { put: async (k, v) => { bigMap.set(k, JSON.parse(JSON.stringify(v))); return true; }, del: async k => { bigMap.delete(k); return true; }, get: k => bigMap.get(k), list: pre => [...bigMap.keys()].filter(k => !pre || k.startsWith(pre)).sort(), where: () => 'localstorage' } };
+  const c3 = { console, Date, Math, JSON, Promise, Set, Blob: class { constructor(p, o) { this.parts = p; this.type = o.type; } }, Store: st, settings: {}, todayKey: () => '2026-12-16', VERSION: 'test', lang: 'en', setTimeout, document: { getElementById: () => null } };
+  vm.createContext(c3); vm.runInContext(read('js/fixlog.js') + ';this.X = FixLog;', c3); const X = c3.X;
+  const ch = { history: () => [{ who: 'bot', text: 'Here is the patty.' }, { who: 'me', text: 'the protein is too low' }, { who: 'bot', text: 'Yes, that was low.' }] };
+  const id = X.note({ kind: 'list-fix', reply: 'Yes', before: [{ name: 'Patty', g: 200, kcal: 540, p: 24, c: 5, f: 40 }], after: [{ name: 'Patty', g: 200, kcal: 600, p: 44 }] }, ch);
+  const r0 = bigMap.get('fix:' + id);
+  (id && r0 && r0.msg === 'the protein is too low' && r0.conv.length === 3 && r0.before[0].p === 24 && r0.after[0].p === 44 && r0.day === '2026-12-16') ? ok() : fail('corrections log: a record keeps the message, the chat lines and the rows before / after');
+  X.note({ kind: 'protein-floor', why: 'x' }, ch); X.list().some(r => r.kind === 'protein-floor' && r.imgErr === 'text only') ? ok() : fail('corrections log: what the app catches itself is kept as text only');
+  for (let i = 0; i < 50; i++) X.note({ kind: 'protein-floor', why: 'n' + i }, ch);
+  X.list().length === 40 ? ok() : fail('corrections log: only the newest 40 are kept (' + X.list().length + ')');
+  const old = { id: 'old1', at: Date.now() - 40 * 864e5, kind: 'list-fix', conv: [], before: [], after: [] }; bigMap.set('fix:old1', old); X.note({ kind: 'protein-floor' }, ch); !bigMap.has('fix:old1') ? ok() : fail('corrections log: a record older than 30 days is dropped');
+  const ex = X.exportFile(), body = JSON.parse(ex.blob.parts[0]);
+  (ex.name === 'corrections-2026-12-16.json' && body.count === ex.count && body.corrections.length === ex.count && body.corrections[0].at <= body.corrections[body.corrections.length - 1].at && !/sk-|apiKey|geminiKey/i.test(ex.blob.parts[0])) ? ok() : fail('corrections log: the export is one file, oldest first, with no key');
+  c3.settings.fixLog = false; const n0 = X.list().length; X.note({ kind: 'list-fix' }, ch); X.list().length === n0 && !X.on() ? ok() : fail('corrections log: paused = nothing saved');
+  c3.settings.fixLog = true; X.clear().then(() => { X.list().length === 0 ? ok() : fail('corrections log: Clear removes everything'); }); }
+// Coaches 4.0 (owner 16 Dec 2026): a 200 g stuffed beef patty came back at 12 g protein per 100 g. Meat, fish and eggs never come out below a realistic
+// protein: it is raised to the floor (fat gives back the calories, so kcal stays), and the row says it is a rough estimate.
+[
+  [{ name: 'Stuffed Beef Patty with Cheese', name_en: 'stuffed beef patty with cheese', kcal: 270, protein: 12, carbs: 6, fat: 22 }, 'protein raised', x => x.protein === 16 && x.kcal === 270 && Math.abs(x.fat - 20.2) < .15],
+  [{ name: 'Μοσχαρίσιο μπιφτέκι', name_en: 'beef patty', kcal: 250, protein: 10, carbs: 2, fat: 20 }, 'protein raised', x => x.protein === 16],
+  [{ name: 'Grilled chicken', kcal: 150, protein: 14, carbs: 0, fat: 8 }, 'protein raised', x => x.protein === 20],
+  [{ name: 'Beef patty', kcal: 270, protein: 20, carbs: 0, fat: 20 }, '', x => x.protein === 20 && x.fat === 20],   // already realistic: untouched
+  [{ name: 'Chicken in tomato sauce', kcal: 90, protein: 8, carbs: 6, fat: 3 }, '', x => x.protein === 8],   // a dish: no floor
+  [{ name: 'Beef burger with bun', kcal: 250, protein: 11, carbs: 25, fat: 11 }, '', x => x.protein === 11],
+  [{ name: 'Beef stock', kcal: 12, protein: 2, carbs: 1, fat: 0 }, '', x => x.protein === 2],
+  [{ name: 'Beef patty', kcal: 270, protein: 12, carbs: 6, fat: 22, ml: true }, '', x => x.protein === 12],
+].forEach(([inp, doubt, test], i) => { const r = F.check(inp); (r.doubt === doubt && test(r.item)) ? ok() : fail(`protein floor #${i}: doubt "${r.doubt}" (want "${doubt}") ${JSON.stringify(r.item)}`); });
+{ const r = F.check({ name: 'Beef patty', kcal: 270, protein: 12, carbs: 6, fat: 22 }, { floor: false }); (r.doubt === '' && r.item.protein === 12) ? ok() : fail('protein floor: a looked-up (label) value must stay as it is'); }
 K.forEach(([inp, doubt, test], i) => { const r = F.check(inp); (r.doubt === doubt && test(r.item)) ? ok() : fail(`check #${i}: doubt "${r.doubt}" (want "${doubt}") ${JSON.stringify(r.item)}`); });
 [[{ kcal: 100, protein: 1, carbs: 2, fat: 3 }, true], [{ kcal: null, protein: 1, carbs: 2, fat: 3 }, false], [{ kcal: 100, protein: null, carbs: null, fat: null }, false], [null, false]]
   .forEach(([x, w]) => (!!F.usable(x) === w ? ok() : fail(`usable ${JSON.stringify(x)} should be ${w}`)));
