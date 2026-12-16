@@ -570,6 +570,7 @@ Object.assign(S, {
   coachGymHi: ['I\'m Coach, here to help with your workouts. I can suggest a full workout, or look at one of yours and help you get more out of it.', 'Είμαι ο Coach σου, εδώ για να βοηθήσω με τις προπονήσεις σου. Μπορώ να σου προτείνω μια ολόκληρη προπόνηση ή να δω μία δική σου και να σε βοηθήσω να βγάλεις περισσότερα από αυτήν.'],
   coachMic: ['Speak Instead Of Typing', 'Μίλησε Αντί Να Γράφεις'], coachMicStop: ['Stop Listening', 'Σταμάτα Να Ακούει'], coachListening: ['Listening · Tap To Stop', 'Ακούει · Πάτα Για Διακοπή'],
   coachMicDenied: ['Allow the microphone for this app in your phone settings, then try again.', 'Επίτρεψε το μικρόφωνο για την εφαρμογή στις ρυθμίσεις του κινητού και δοκίμασε ξανά.'], coachMicFail: ['Couldn\'t hear that. Try again or type it.', 'Δεν ακούστηκε καλά. Δοκίμασε ξανά ή γράψ\' το.'],
+  coachMicIdle: ['Microphone off after 2 minutes of quiet. Tap it to talk again.', 'Το μικρόφωνο έκλεισε μετά από 2 λεπτά σιωπής. Πάτα το για να μιλήσεις ξανά.'],
   coachPh: ['Message', 'Μήνυμα'], coachSend: ['Send', 'Αποστολή'], coachPhoto: ['Take a Photo', 'Τράβηξε φωτογραφία'], coachAddPhoto: ['Add Another Photo', 'Πρόσθεσε κι άλλη φωτογραφία'], coachPhCmt: ['Add a Comment…', 'Πρόσθεσε σχόλιο…'], coachPickA: ['Photo or Scan', 'Φωτογραφία ή σάρωση'], coachPkPhoto: ['Photo', 'Φωτογραφία'], coachPkScan: ['Scan', 'Σάρωση'], fcPhotoOff: ['Reading food from a photo needs the internet. Try again when you are online, or tell me what you ate.', 'Για να διαβάσω φαγητό από φωτογραφία χρειάζομαι ίντερνετ. Δοκίμασε ξανά όταν είσαι online ή πες μου τι έφαγες.'],
   coachBubA: ['Open {n}', 'Άνοιγμα: {n}'],
   coachFail: ['Couldn\'t answer just now ({e}). Try again in a moment.', 'Δεν μπόρεσα να απαντήσω τώρα ({e}). Δοκίμασε ξανά σε λίγο.'],
@@ -1966,3 +1967,18 @@ Object.assign(S, { carbTimingT: ['Carb and Protein Timing', 'Κατανομή Υ
   ftCiPreN: ['{n} at {t}. Your pre-workout window is open: get these in over the next few hours.', '{n} στις {t}. Το διάστημα πριν την προπόνηση άνοιξε: φάε αυτά τις επόμενες ώρες.'],
   ftCiPost: ['Good session. Your post-workout window is open now: this is what to aim for.', 'Καλή προπόνηση. Το διάστημα μετά την προπόνηση άνοιξε: αυτός είναι ο στόχος σου τώρα.'],
   ftOpenFull: ['Open Full Breakdown', 'Άνοιγμα Πλήρους Ανάλυσης'] });
+// Learning 1.0 batch 2: the soreness check-in (a muscle got clearly more work than usual yesterday) and its sets graph
+Object.assign(S, { ciSoreVol: ['Big {g} day yesterday: {n} sets, against your usual {u}. How does it feel today?', 'Μεγάλη μέρα για {g} χθες: {n} σετ, ενώ συνήθως κάνεις {u}. Πώς το νιώθεις σήμερα;'],
+  ciSoreBack: ['Yesterday was your first {g} work in {d} days. How does it feel today?', 'Χθες δούλεψες {g} πρώτη φορά μετά από {d} μέρες. Πώς το νιώθεις σήμερα;'],
+  ciSoreAsk: ['How sore should my {g} be after a session like yesterday\'s?', 'Πόσο πιασμένος πρέπει να είμαι στο {g} μετά από προπόνηση σαν τη χθεσινή;'],
+  ciSoreSave: ['Save', 'Αποθήκευση'], ciSoreSaved: ['Noted, {n} out of 10. Thanks.', 'Σημειώθηκε, {n} στα 10. Ευχαριστώ.'],
+  chMuscleSets: ['{g}: Sets Per Workout', '{g}: Σετ Ανά Προπόνηση'], chUsualN: ['usually {n}', 'συνήθως {n}'] });
+// Learning 1.0 batch 2: Settings › AI › How Right The App Has Been (the silent scorecard)
+Object.assign(S, { scT: ['How Right The App Has Been', 'Πόσο Σωστή Ήταν Η Εφαρμογή'], scSub: ['The app writes down what it expects and checks it against what really happened. Last 90 days, on this phone.', 'Η εφαρμογή σημειώνει τι περιμένει και το ελέγχει με ό,τι έγινε στην πράξη. Τελευταίες 90 μέρες, σε αυτό το κινητό.'],
+  scRec: ['Recovery estimates: right {a} of {b} times ({f} times you recovered faster, {s} slower).', 'Εκτιμήσεις αποκατάστασης: σωστές {a} από {b} φορές ({f} φορές αποκαταστάθηκες πιο γρήγορα, {s} πιο αργά).'],
+  scRecNone: ['Recovery estimates: not enough repeated exercises yet to check them.', 'Εκτιμήσεις αποκατάστασης: δεν υπάρχουν ακόμα αρκετές επαναλαμβανόμενες ασκήσεις για έλεγχο.'],
+  scW: ['Next-weight suggestions: you reached {a} of {b}.', 'Προτάσεις για το επόμενο βάρος: έπιασες τις {a} από {b}.'],
+  scWNone: ['Next-weight suggestions: not enough finished workouts yet to check them.', 'Προτάσεις για το επόμενο βάρος: δεν υπάρχουν ακόμα αρκετές προπονήσεις για έλεγχο.'] });
+
+// Learning 1.0 batch 3: how sure a recovery estimate is for this person (small label under the hours)
+Object.assign(S, { recSureLearn: ['Still Learning You', 'Ακόμα Σε Μαθαίνει'], recSureFair: ['Fairly Sure', 'Αρκετά Σίγουρο'], recSureSure: ['Sure', 'Σίγουρο'] });

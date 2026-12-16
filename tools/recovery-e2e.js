@@ -58,6 +58,8 @@ function seed(sex, withHistory){
   ok(s.img === 0 && s.heads.length >= 21, `body is live SVG regions (${s.heads.length} ids incl. skin/hair), no <img>`);
   ok(/Push Day/.test(s.next) && /Tomorrow/.test(s.next), 'next workout card names the planned workout and day: ' + s.next.replace(/\s+/g, ' ').slice(0, 140));
   ok(s.tiles.includes('arms') && !(await p.locator('.rectile[data-rg="arms"] .rtn').innerText()).includes('Triceps'), 'curls this morning: Arms tile names Biceps, not Triceps');
+  { const su = await p.evaluate(() => [...document.querySelectorAll('#gRecV .rectile')].map(el => { const x = el.querySelector('.rtsure'); return x ? [x.dataset.sure, x.textContent.trim(), getComputedStyle(x).fontSize] : null; }));
+    ok(su.length && su.every(x => x && ['learning', 'fair', 'sure'].includes(x[0]) && x[1].length > 1 && parseFloat(x[2]) <= 13), `Learning 1.0 batch 3: every tile has a small "how sure" label (${JSON.stringify(su[0])})`); }
   const before = { ses: s.ses, plan: s.plan };
   if(shots){ await p.screenshot({ path: path.join(shots, 'rec_m_dark_390.png'), fullPage: true });
     await p.evaluate(() => document.querySelector('#gRecV .rech').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_tiles.png') }); }

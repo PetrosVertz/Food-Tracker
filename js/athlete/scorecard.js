@@ -1,0 +1,50 @@
+// Learning 1.0 batch 2 · the silent scorecard: the app writes down what it predicted and checks it when the answer arrives, so it can
+// say how right it has been (owner, 16 Dec 2026: "under wraps": shown only in Settings › AI and the Beta profiler report, never pushed).
+// Food Track · Gym Buddy — plain browser script, after rechist.js. Plain code, no AI.
+//   recovery  how often RECOVERY+'s base model was right (RecoveryPlus.score(): the expected-vs-actual comparisons, recomputed from the
+//             workouts, nothing saved here)
+//   weight    the Gym Coach's next-weight suggestion (GymIntel.progression) for each exercise of a finished workout, checked at the next
+//             workout with that exercise: "hit" = a working set at that weight (or more) with at least the suggested reps.
+//             forEx() feeds this back into the next suggestion for that exercise (batch 3: progression speed per lift).
+// Saved: Store.big 'score:w' = [{ ex, at (ms), w, r, act }] on this device only (never in backups, rebuilt by use), newest 300, one open
+// prediction per exercise (a newer one replaces it). A damaged list reads as empty; nothing else is written.
+
+const AthleteScore = (() => {
+  const KEY = 'score:w', MAX = 300, DAY = 864e5;
+  const big = () => (typeof Store !== 'undefined' && Store.big) ? Store.big : null;
+  const list = () => { const b = big(), l = b ? b.get(KEY) : null; return Array.isArray(l) ? l.filter(x => x && typeof x.ex === 'string' && +x.at > 0 && +x.w > 0 && +x.r > 0) : []; };
+  const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
+  const startOf = s => { const v = Date.parse(s && (s.start || s.date) || ''); return isFinite(v) ? v : 0; };
+  const work = z => z && z.done && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R';
+
+  // after a finished workout (the live workout is already closed): the next suggestion for each of its exercises
+  function afterWorkout(ses, now){
+    const b = big(); if(!b || !ses || !Array.isArray(ses.exercises) || typeof GymIntel === 'undefined' || !GymIntel.progression) return 0;
+    now = now || Date.now(); const L = list(); let n = 0;
+    [...new Set(ses.exercises.filter(x => x && x.exId && (x.sets || []).some(work)).map(x => x.exId))].forEach(ex => {
+      let p = null; try{ p = GymIntel.progression(ex); }catch(e){ p = null; }
+      if(!p || !(+p.w > 0) || !(+p.r > 0) || p.est) return;   // estimates for a new lift are not the coach's call yet
+      const i = L.findIndex(x => x.ex === ex && !done(x)); if(i > -1) L.splice(i, 1);
+      L.push({ ex, at: now, w: +p.w, r: Math.round(+p.r), act: String(p.act || '').slice(0, 12) }); n++; });
+    if(n) b.put(KEY, L.slice(-MAX)).catch(() => {});
+    return n;
+  }
+  // the first workout after the prediction that has the exercise with a working set → { hit, at } | null (still open)
+  function outcome(x){ const s = S().filter(q => startOf(q) > x.at + 6e4 && (q.exercises || []).some(e => e && e.exId === x.ex && (e.sets || []).some(work))).sort((a, b) => startOf(a) - startOf(b))[0];
+    if(!s) return null; const sets = s.exercises.filter(e => e.exId === x.ex).flatMap(e => (e.sets || []).filter(work));
+    return { hit: sets.some(z => +z.w >= x.w - .01 && +z.r >= x.r), at: startOf(s) }; }
+  const done = x => !!outcome(x);
+  // → { n, hit, rate (0-1 | null), open } over the last `days` (default 90)
+  function weight(days){ const from = Date.now() - (days || 90) * DAY; let n = 0, hit = 0, open = 0;
+    list().filter(x => x.at >= from).forEach(x => { const o = outcome(x); if(!o){ open++; return; } n++; if(o.hit) hit++; });
+    return { n, hit, rate: n ? Math.round(hit / n * 100) / 100 : null, open }; }
+  // Learning 1.0 batch 3: the last n weight INCREASES the coach suggested for one exercise that have been tried → [true (reached) | false]
+  // oldest first. GymIntel.progression() uses it to go up more carefully (2 missed in a row) or a little sooner (3 reached in a row).
+  function forEx(ex, n){ n = n || 3; const out = [];
+    list().filter(x => x.ex === ex && x.act === 'increase').slice(-(n + 2)).forEach(x => { const o = outcome(x); if(o) out.push(!!o.hit); });
+    return out.slice(-n); }
+  function recovery(){ try{ return typeof RecoveryPlus !== 'undefined' && RecoveryPlus.score ? RecoveryPlus.score() : null; }catch(e){ return null; } }
+  function summary(){ return { recovery: recovery(), weight: weight() }; }
+  function clear(){ const b = big(); if(b) b.del(KEY).catch(() => {}); }
+  return { afterWorkout, forEx, weight, recovery, summary, clear, _list: list };
+})();

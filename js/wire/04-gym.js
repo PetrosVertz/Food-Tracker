@@ -279,7 +279,8 @@ async function finishWorkout(auto){
   // Refinements #8: the rank ups are saved with the workout, so reopening it shows them in Workout Done without replaying the screens
   const ups = RankFx.upList(ses, rk), downs = rk.filter(c => c.kind === 'down'); if(ups.length){ ses.rankUps = ups; saveG('ses'); }
   if(comeback && comebackFactor() >= 1){ comeback = null; saveG('cb'); }
-  active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null; $('restBar').classList.add('hide');
+  active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null;
+  if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent) $('restBar').classList.add('hide');
   close('ovSession');
   if(auto === true){ const achAuto = AchUI.afterWorkout(); if(achAuto.length) setTimeout(() => AchUI.announce(achAuto), 900); renderAll(); toast(t('autoEnded', { t: fmtClock(fromMin(end.getHours() * 60 + end.getMinutes())) })); RankFx.play(rk.slice(0, 3)); return true; }
   if(gOn('sound')) Phone.sound('done');

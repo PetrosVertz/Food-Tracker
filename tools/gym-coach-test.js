@@ -124,6 +124,19 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const all2 = [ses(5, [['bench', [[60, 12], [60, 12], [60, 12]]]]), ses(2, [['bench', [[60, 12], [60, 12], [60, 12]]]])];
   const a = at('advanced', all2); check(a.act === 'increase' && a.why.some(w => /advanced/.test(w)), 'C10: advanced: every set at 12, twice → up');
 }
+// ================================================================ Learning 1.0 batch 3: progression speed per lift, from the scorecard
+{
+  const one = [ses(4, [['bench', [[60, 10], [60, 9], [60, 9]]]]), ses(1, [['bench', [[60, 12], [60, 10], [60, 9]]]])];   // top set at 12 once
+  const twice = [ses(5, [['bench', [[60, 12], [60, 10], [60, 9]]]]), ses(2, [['bench', [[60, 12], [60, 10], [60, 9]]]])];
+  const at = (lvl, S, sc) => { const c = boot({ sessions: S }); c.AthleteState = { experience: () => ({ level: lvl }) }; c.AthleteScore = { forEx: id => id === 'bench' ? sc : [] }; return c.GymIntel.progression('bench', '8-12'); };
+  check(at('intermediate', twice, []).act === 'increase' && at('intermediate', one, [true, true]).act === 'consolidate', 'pace: too few answers → the usual rule');
+  const sl = at('intermediate', twice, [true, false, false]);
+  check(sl.act === 'consolidate' && sl.why.some(w => /last two weight increases/.test(w)), 'pace: 2 missed increases in a row → waits for every set twice');
+  const fa = at('intermediate', one, [true, true, true]);
+  check(fa.act === 'increase' && fa.w === 62.5 && fa.why.some(w => /last three weight increases/.test(w)), 'pace: 3 reached in a row → the top set alone is enough');
+  check(at('advanced', one, [true, true, true]).act === 'consolidate', 'pace: an advanced lifter never speeds up');
+  check(at('intermediate', twice, null).act === 'increase', 'pace: a broken scorecard is ignored');
+}
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
 {
   const S = [ses(4, [['bench', [[80, 7, { rir: 1 }], [80, 7, { rir: 0 }]]]]), ses(1, [['bench', [[80, 8, { rir: 3 }], [80, 7, { rir: 1 }]]]])];

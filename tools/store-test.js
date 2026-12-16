@@ -639,6 +639,20 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(B.plan({ ...base, profile: { sex: 'f', checkins: { day: {}, off: {}, q: '2026-12-07' } } }, { foods: [], profile: pf }).next.profile.checkins.q === '2026-12-07', 'question asked today: the phone\'s own day wins over the file');
 }
 
+// Learning 1.0 batch 2: profile.checkins.sore (the day each muscle group was last asked how it feels by the soreness check-in) rides in the
+// profile record; old profiles have none, and a backup without it imports unchanged
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', checkins: { day: {}, off: {}, sore: { chest: '2026-12-10', quads: '2026-12-01' } } };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.checkins.sore.chest === '2026-12-10', 'soreness asked: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.checkins.sore.quads === '2026-12-01', 'soreness asked: a backup fills a phone that has none');
+  check(!('sore' in B.plan({ ...base, profile: { sex: 'm', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'm' } }).next.profile.checkins), 'soreness asked: an old backup without it imports unchanged');
+}
+
 // Coaches 3.0 B2: profile.age (asked once by the Food Coach) rides in the profile; calcTargets uses it (no age → 25 as before)
 {
   const { Store, c } = boot({ 'ft.schema': '2' });
