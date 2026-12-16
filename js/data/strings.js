@@ -1943,5 +1943,5 @@ Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually 
   lwOnlineBtn: ['Search Online', 'Αναζήτηση Online'], lwNothing: ['Nothing Matches', 'Δεν Βρέθηκε Τίποτα'], lwSearchPh: ['Search Foods', 'Αναζήτηση Τροφίμων'],
   lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'], lwEstTag: ['ESTIMATE', 'ΕΚΤΙΜΗΣΗ'] });
 // Today hero (Dec 2026, owner): the Daily Targets knob in the top corner opens a pop-up; Advanced is a pill that opens every macro, fibre, electrolytes and carb timing
-Object.assign(S, { advPopT: ['All Macros', 'Όλα Τα Θρεπτικά'], targetsPopT: ['Daily Targets', 'Ημερήσιοι Στόχοι'], carbTimingT: ['Carb Timing', 'Κατανομή Υδατανθράκων'],
+Object.assign(S, { advPopT: ['Full Breakdown', 'Πλήρης Ανάλυση'], targetsPopT: ['Daily Targets', 'Ημερήσιοι Στόχοι'], carbTimingT: ['Carb Timing', 'Κατανομή Υδατανθράκων'],
   advCalories: ['Calories', 'Θερμίδες'], advMacrosH: ['Macros', 'Μακροθρεπτικά'] });
