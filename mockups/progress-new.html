@@ -447,7 +447,6 @@ function drawRings(now){
       cands.push({ x, r, C, at, len, d, kr: KR, sets: Math.max(1, Math.round(x.e[9] * x.e[1].filter(h => R.hs.includes(h)).length / x.e[1].length)) });
       at += len + GAP; });
     s += `<circle class="seg gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="0 ${C}" data-to="${(fullR - GAP) * ri / r} ${C}" ${tf} style="transition-delay:${t}ms"/>`;
-    s += `<circle class="glint" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w - 4}" stroke-dasharray="14 ${C}" ${tf} style="--e:${-(fullR - GAP - 14)}px;animation-delay:${1500 + k * 260}ms"/>`;
     // the part's name runs along its ring, in the free corner below where the ring starts
     const a0 = 7 * Math.PI / 180, a1 = 86 * Math.PI / 180, P = (a) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
     defs += `<path id="hp${k}" d="M${P(a0)} A${r} ${r} 0 0 1 ${P(a1)}"/>`;
