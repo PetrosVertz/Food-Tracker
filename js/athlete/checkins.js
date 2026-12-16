@@ -82,8 +82,10 @@ const AthleteCheckins = (() => {
       if(l.reduce((a, e) => a + (+e.c || 0), 0) >= tg.c * .6) return null;
       return { key: 'carbtmr:' + td, text: T_(tm.work === 'legs' ? 'ciCarbLegs' : 'ciCarbFull', { n: tm.name ? ` (${tm.name})` : '' }), ask: T_('ciCarbAsk') }; } },
     // Coaches 3.0 B1: yesterday's log is well under its target and nobody said whether it was everything → ask once (Yes / No buttons)
+    // Learning 1.0 batch 4: only when the app cannot tell by itself (AthleteState.dayDoubt)
     { key: 'dayfull', coach: 'food', test(){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus || typeof dayLog === 'undefined') return null;
-      const y = back(1); if(AthleteState.dayStatus(y) !== 'low') return null; const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
+      const y = back(1); if(AthleteState.dayStatus(y) !== 'low' || (AthleteState.dayDoubt && !AthleteState.dayDoubt(y))) return null;
+      const k = Math.round((dayLog[y] || []).reduce((a, e) => a + (+e.kcal || 0), 0));
       return { key: 'dayfull:' + y, day: y, text: T_('ciDayLight', { k: typeof fmt === 'function' ? fmt(k) : k }), ask: T_('ciDayAsk') }; } },
     // Coaches 3.0 B6: a monthly look back with one focus — the first 3 days of a month, when last month has 8+ logged food days (Food Coach)
     // or 4+ workouts (Gym Coach); the answer comes from the AI with the app's records (weeklyDigest and the rest)
@@ -107,7 +109,9 @@ const AthleteCheckins = (() => {
       if(typeof AthleteCycle !== 'undefined' && AthleteCycle.quiet()) return null;   // B7: around a period a weigh-in can read high from water: wait
       const mt = AthleteState.maintenance(); if(!mt) return null;
       const gd = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length || 3 : 3;
-      const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal] - avg) / 50) * 50; if(Math.abs(sh) < 150) return null; sh = Math.max(-400, Math.min(400, sh));
+      const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal] - avg) / 50) * 50; if(Math.abs(sh) < 150) return null;
+      // Learning 1.0 batch 4: only when the maintenance range is narrow enough (not 'learning', ±300 or less) and the change is bigger than its doubt
+      if(mt.sure === 'learning' || (mt.hi != null && Math.abs(sh) < mt.hi - mt.kcal)) return null; sh = Math.max(-400, Math.min(400, sh));
       const nx = x => ({ k: Math.round((+x.k + sh) / 50) * 50, p: +x.p, c: Math.max(0, Math.round((+x.c + sh / 4) / 5) * 5), f: +x.f }), fm = v => typeof fmt === 'function' ? fmt(v) : v;
       const per = Math.floor(new Date(today() + 'T12:00:00').getTime() / (14 * DAY));
       return { key: 'targets:' + per, tgt: { gym: nx(tg.gym), rest: nx(tg.rest) }, text: T_(sh > 0 ? 'ciTgtUp' : 'ciTgtDown', { n: mt.days, m: fm(mt.kcal), s: fm(Math.abs(sh)) }), ask: T_('ciTgtAsk') }; } },
@@ -163,7 +167,9 @@ const AthleteCheckins = (() => {
       return { key: 'weekly:' + coach + ':' + today(), text: T_(coach === 'gym' ? 'ciWeekGym' : 'ciWeekFood'), ask: T_(coach === 'gym' ? 'ciWeekGymAsk' : 'ciWeekFoodAsk'), chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 7 } }; } },
   ];
   // Coaches 3.0 B3: a kind turned down 3 times in 60 days rests 30 days from the last time
-  const rests = (r, k) => { const l = ((r.no && r.no[k]) || []).filter(d => d >= back(60)); return l.length >= 3 && l[l.length - 1] >= back(29); };
+  // Learning 1.0 batch 4: also 2 turned down within 3 weeks → that kind stays quiet 2 weeks (a gentler, earlier step)
+  const rests = (r, k) => { const l = ((r.no && r.no[k]) || []).filter(d => d >= back(60)); if(l.length >= 3 && l[l.length - 1] >= back(29)) return true;
+    return l.length >= 2 && l[l.length - 2] >= back(21) && l[l.length - 1] >= back(13); };
   // the one check-in for this coach today, or null (does not mark it shown)
   function next(coach, at){ AT = at || null; try{ return next_(coach); }finally{ AT = null; } }
   function next_(coach){
