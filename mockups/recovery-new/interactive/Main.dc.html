@@ -60,20 +60,21 @@ a{color:inherit}a:hover{color:inherit}
 </sc-if>
 
 <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
-<section style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 26px; box-shadow: {{t.sh}}; padding: 18px; margin-bottom: 14px">
-<div style="display: flex; gap: 16px; align-items: center">
-<div style="position: relative; width: 92px; height: 92px; flex: none">
-<svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label="6 of 10 muscle groups ready"><sc-for list="{{segs}}" as="s" hint-placeholder-count="10"><circle cx="46" cy="46" r="38" fill="none" stroke="{{s.col}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{s.dash}}" stroke-dashoffset="{{s.off}}" transform="rotate(-90 46 46)"></circle></sc-for></svg>
-<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">6<small style="font-size: 13px; color: {{t.sub}}; font-weight: 600">/10</small></b><span style="font-size: 11px; color: {{t.sub}}; margin-top: 3px; font-weight: 600">Ready</span></div>
+<section style="background: {{t.heroBg}}; border: 1px solid {{t.line}}; border-radius: 24px; box-shadow: {{t.hi}}; padding: 14px 16px 12px; margin-bottom: 12px">
+<div style="display: flex; gap: 14px; align-items: center">
+<div style="position: relative; width: 62px; height: 62px; flex: none">
+<svg width="62" height="62" viewBox="0 0 92 92" role="img" aria-label="6 of 10 muscle groups ready"><sc-for list="{{segs}}" as="s" hint-placeholder-count="10"><circle cx="46" cy="46" r="38" fill="none" stroke="{{s.col}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{s.dash}}" stroke-dashoffset="{{s.off}}" transform="rotate(-90 46 46)"></circle></sc-for></svg>
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums"><b style="font-size: 19px; font-weight: 700; letter-spacing: -0.04em">6</b><small style="font-size: 10px; font-weight: 600; color: {{t.sub}}; margin-top: 4px">/10</small></div>
 </div>
-<div><small style="display: block; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: {{t.sub}}; font-weight: 600">Today · Wed 16 Dec</small>
-<p style="margin: 5px 0; font-size: 18px; line-height: 1.32; font-weight: 500; letter-spacing: -0.01em"><b style="color: {{t.lowt}}">Biceps</b> needs rest. <b style="color: {{t.midt}}">Quads, side delts and mid chest</b> are recovering.</p>
-<small style="display: block; color: {{t.sub}}; font-size: 13.5px">Everything else is ready to train.</small></div>
+<div style="min-width: 0">
+<small style="display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: {{t.sub}}; font-weight: 600">Today · Wed 16 Dec · 6 of 10 Ready</small>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.38; font-weight: 500; letter-spacing: -0.01em"><b style="color: {{t.lowt}}; font-weight: 600">Biceps</b> needs rest. <b style="color: {{t.midt}}; font-weight: 600">Quads, side delts and mid chest</b> are recovering. <span style="color: {{t.sub}}">The rest is ready.</span></p>
 </div>
-<div style="display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid {{t.line}}">
-<span style="width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: {{t.okBg}}; color: {{t.okt}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
-<div style="flex: 1"><b style="display: block; font-size: 15.5px">Push Day</b><small style="color: {{t.sub}}; font-size: 13px">Tomorrow, 6:00 PM</small></div>
-<span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{t.okBg}}; color: {{t.okt}}">Good To Go</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid {{t.line}}">
+<span style="width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; background: {{t.okBg}}; color: {{t.okt}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="flex: 1; font-size: 13.5px"><b style="font-weight: 600">Push Day</b> <span style="color: {{t.sub}}">· Tomorrow, 6:00 PM</span></span>
+<span style="font-size: 12px; font-weight: 600; color: {{t.okt}}">Good To Go</span>
 </div>
 </section>
 </sc-if>
@@ -89,22 +90,13 @@ a{color:inherit}a:hover{color:inherit}
 <div style="display: flex; justify-content: center; margin-top: 14px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 7px 10px; border-radius: 999px; background: {{t.card2}}"><i style="width: 9px; height: 9px; border-radius: 50%; background: {{t.unk}}"></i>Grey = No Workout Data Yet</span></div>
 </sc-if>
 <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
-<div style="position: relative; display: flex; justify-content: center; gap: 6px; margin-top: 14px">
-<sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button type="button" class="rx-press" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: 600 12px Inter, sans-serif; padding: 7px 9px; min-height: 32px; border-radius: 999px; background: {{c.bg}}; color: {{t.tx}}; border: 1px solid {{c.bd}}; cursor: pointer"><i style="width: 9px; height: 9px; border-radius: 50%; background: {{c.dot}}"></i>{{c.label}} <b style="color: {{t.sub}}">{{c.n}}</b></button></sc-for>
-</div>
 <small style="position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; color: {{t.sub}}; font-size: 12px; margin-top: 10px">{{hint}}</small>
 </sc-if>
 </section>
 
-<sc-if value="{{showReady}}" hint-placeholder-val="{{ false }}">
-<section class="rx-pop" style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 22px; box-shadow: {{t.sh}}; padding: 16px 18px; margin: 20px 0 14px">
-<b style="display: block; font-size: 16px; margin-bottom: 10px">Ready To Train</b>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{readyList}}" as="r" hint-placeholder-count="6"><span style="font-size: 13px; font-weight: 600; padding: 7px 11px; border-radius: 999px; background: {{t.okBg}}; color: {{t.okt}}">{{r}}</span></sc-for></div>
-</section>
-</sc-if>
 
 <sc-if value="{{showWatch}}" hint-placeholder-val="{{ true }}">
-<div style="display: flex; align-items: baseline; justify-content: space-between; margin: 24px 4px 10px"><h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em">Muscles To Watch</h2><small style="color: {{t.sub}}; font-size: 12.5px">{{watchNote}}</small></div>
+<div style="display: flex; align-items: baseline; justify-content: space-between; margin: 24px 4px 10px"><h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em">Muscles To Watch</h2></div>
 <sc-for list="{{cards}}" as="m" hint-placeholder-count="4">
 <div id="{{m.id}}" class="rx-card" style="background: {{m.bg}}; border: 1px solid {{m.bd}}; border-radius: 24px; box-shadow: {{m.sh}}; margin-bottom: 10px; overflow: hidden; animation-delay: {{m.delay}}ms">
 <button type="button" class="rx-press" onClick="{{m.pick}}" aria-expanded="{{m.sel}}" style="width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; gap: 14px; align-items: center; background: transparent; border: 0; padding: 14px 16px 14px 12px">
@@ -213,10 +205,10 @@ class Component extends DCLogic {
     const dark = this.props.dark ?? true, empty = this.props.empty ?? false, S = this.state;
     const t = dark ? { bg: '#050607', card: '#121417', card2: '#1b1e22', line: 'rgba(255,255,255,.07)', tx: '#f4f5f6', sub: '#9ba1a8', ink: '#c6f432', accBg: 'rgba(198,244,50,.14)',
         okt: '#6fd49a', okBg: 'rgba(111,212,154,.14)', mid: '#f2a93b', midt: '#f5b54f', midBg: 'rgba(242,169,59,.16)', low: '#ff6b4a', lowt: '#ff8466', lowBg: 'rgba(255,107,74,.16)', unk: '#4a4e54',
-        sh: 'none', spot: 'radial-gradient(circle at 50% 40%, rgba(244,245,246,.08), transparent 62%)', tabBg: '#f4f4f4', tabStroke: '0.5px #1a1a1a', line2: 'rgba(255,255,255,.16)', track: 'rgba(255,255,255,.07)', hi: 'inset 0 1px 0 rgba(255,255,255,.05)', ring: '#4fae7c', hlFilter: 'blur(0.4px) drop-shadow(0 0 3px rgba(255,255,255,.35))' }
+        sh: 'none', spot: 'radial-gradient(circle at 50% 40%, rgba(244,245,246,.08), transparent 62%)', tabBg: '#f4f4f4', tabStroke: '0.5px #1a1a1a', heroBg: 'linear-gradient(160deg, rgba(255,255,255,.045), #121417 60%)', line2: 'rgba(255,255,255,.16)', track: 'rgba(255,255,255,.07)', hi: 'inset 0 1px 0 rgba(255,255,255,.05)', ring: '#4fae7c', hlFilter: 'blur(0.4px) drop-shadow(0 0 3px rgba(255,255,255,.35))' }
       : { bg: '#eef0f3', card: '#ffffff', card2: '#f3f4f6', line: 'rgba(0,0,0,.06)', tx: '#111316', sub: '#5b616a', ink: '#4a6600', accBg: 'rgba(143,187,18,.16)',
         okt: '#1d7a46', okBg: 'rgba(29,122,70,.10)', mid: '#e08a12', midt: '#9a5800', midBg: 'rgba(224,138,18,.14)', low: '#e0482a', lowt: '#b8321a', lowBg: 'rgba(224,72,42,.12)', unk: '#b9bdc3',
-        sh: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,25,35,.06)', spot: 'radial-gradient(circle at 50% 40%, rgba(143,187,18,.12), transparent 62%)', tabBg: '#14161a', tabStroke: '0', line2: 'rgba(0,0,0,.14)', track: 'rgba(0,0,0,.06)', hi: '0 1px 2px rgba(0,0,0,.04), 0 10px 28px rgba(20,25,35,.07)', ring: '#1d7a46', hlFilter: 'brightness(0) blur(0.4px)' };
+        sh: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,25,35,.06)', spot: 'radial-gradient(circle at 50% 40%, rgba(143,187,18,.12), transparent 62%)', tabBg: '#14161a', tabStroke: '0', heroBg: 'linear-gradient(160deg, rgba(143,187,18,.07), #ffffff 60%)', line2: 'rgba(0,0,0,.14)', track: 'rgba(0,0,0,.06)', hi: '0 1px 2px rgba(0,0,0,.04), 0 10px 28px rgba(20,25,35,.07)', ring: '#1d7a46', hlFilter: 'brightness(0) blur(0.4px)' };
     const P = dark ? { arms: '/_blob/c9131d57e1995ff1931abeda58e3e39f', quads: '/_blob/0d4914d4386c9388548fd9de70a7da44', shoulders: '/_blob/02838bd5c05303935876f3c7be42fd56', chest: '/_blob/612672fda779852ce3f846d18aa0409d' }
       : { arms: '/_blob/1de43a341814906b042f94ff1244b175', quads: '/_blob/770aeba3f9decf9aeaadbe36a8b2f39f', shoulders: '/_blob/822a03b20e47a63ccabd8c7c696b2860', chest: '/_blob/aab914faef5d21e1ddb7b276b870f317' };
     const M = [
@@ -236,8 +228,6 @@ class Component extends DCLogic {
       rot: S.sel === m.g ? 'rotate(180deg)' : 'none', pick: () => this.pickMuscle(m.g) }));
     const order = ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'mid', 'mid', 'mid', 'low'], C = 2 * Math.PI * 38, seg = C / 10;
     const segs = order.map((k, i) => ({ col: k === 'ok' ? t.ring : k === 'mid' ? t.mid : t.low, dash: (seg - 4) + ' ' + (C - seg + 4), off: -i * seg }));
-    const chip = (k, label, n, dot) => ({ label: label, n: n, dot: dot, on: f === k, bg: f === k ? (k === 'ok' ? t.okBg : k === 'mid' ? t.midBg : t.lowBg) : t.card2, bd: f === k ? dot : 'transparent',
-      pick: () => this.setState({ filter: f === k ? 'all' : k, sel: null }) });
     const HOT = dark ? [{"g":"quads","l":8.5,"t":42.3,"w":13.8,"h":25.7},{"g":"quads","l":22.5,"t":42.2,"w":13.8,"h":25.6},{"g":"chest","l":9.4,"t":18,"w":26,"h":11.8},{"g":"arms","l":4.4,"t":23.7,"w":8.8,"h":13.6},{"g":"arms","l":31.6,"t":23.7,"w":8.7,"h":13.6},{"g":"quads","l":63.8,"t":47.3,"w":7,"h":16.7},{"g":"shoulders","l":31.3,"t":17,"w":9.7,"h":12},{"g":"shoulders","l":3.7,"t":17,"w":9.6,"h":12},{"g":"quads","l":84.7,"t":47.3,"w":6.9,"h":16.5},{"g":"shoulders","l":87.2,"t":17.2,"w":9.5,"h":11},{"g":"shoulders","l":58.8,"t":17.2,"w":9.5,"h":11}] : [{"g":"chest","l":4.2,"t":20.8,"w":26.4,"h":17.2},{"g":"quads","l":7,"t":41.7,"w":13.7,"h":28.1},{"g":"quads","l":19.4,"t":41.8,"w":13.7,"h":28},{"g":"quads","l":85.2,"t":46,"w":7.5,"h":18.8},{"g":"quads","l":65.6,"t":47.1,"w":7.5,"h":18},{"g":"arms","l":4.2,"t":24,"w":8.9,"h":14},{"g":"arms","l":26.9,"t":24,"w":8.8,"h":14.1},{"g":"shoulders","l":4.5,"t":19.4,"w":9.8,"h":10},{"g":"shoulders","l":25.9,"t":19.4,"w":9.6,"h":10}];
     const nm = { arms: 'Biceps, needs rest', quads: 'Quads, recovering', shoulders: 'Side delts, recovering', chest: 'Mid chest, recovering' };
     const hots = empty ? [] : HOT.map(h => ({ ...h, label: nm[h.g], pick: () => this.pickMuscle(h.g) }));
@@ -254,10 +244,8 @@ class Component extends DCLogic {
       : { arms: '/_blob/334964ac16108fee6a37a60f244bd1d8', quads: '/_blob/bffbda5b8ef553e3d7115f6ad738b3e2', shoulders: '/_blob/f3b59e4b26fd274d17b34f1f8bfcceba', chest: '/_blob/cfb60b9d10db0f5140b4d79aa03e25de' };
     const sv = dark ? 'aa57f88b3d6e527495e9eccc2d1dbf46' : 'ce7291b4ee0d33ecb3303fd98473bc3c';
     return { t: t, pre: this.pre(), empty: empty, full: !empty, segs: segs, cards: cards, opts: opts, ctx: ctx, hots: hots,
-      chips: [chip('ok', 'Ready', 6, t.okt), chip('mid', 'Recovering', 3, t.mid), chip('low', 'Needs Rest', 1, t.low)],
-      hint: f === 'ok' ? 'Showing ready muscles · tap again for all' : f !== 'all' ? 'Filtered · tap the label again for all' : 'Tap a muscle to see its details',
-      showReady: !empty && f === 'ok', readyList: ['Back', 'Core', 'Hamstrings', 'Glutes', 'Adductors', 'Calves'],
-      showWatch: !empty && f !== 'ok', watchNote: f === 'all' ? 'Worst first' : 'Filtered',
+      hint: 'Tap a muscle to see its details',
+      showWatch: !empty,
       bodyUrl: empty ? '/_blob/bbc944e2a400e07170e8ef162316470d' : '/_blob/' + sv, aspect: dark ? '998 / 1160' : '892 / 1117',
       bodyAlt: empty ? 'Body, all grey: no workout data yet' : 'Body map: biceps needs rest; quads, side delts and mid chest recovering; the rest ready',
       help: S.help, openHelp: () => this.setState({ help: true }), closeHelp: () => this.setState({ help: false }), hasHl: !empty && !!S.sel && f === 'all', hlUrl: S.sel ? HL[S.sel] : '' };
