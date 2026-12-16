@@ -64,7 +64,16 @@ const workout = () => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     ok(v.on && v.wave === 'flex' && v.pressed === 'true' && v.started, `${theme}: tapping the mic starts listening (outline, wave, stop key)`);
     ok(v.mood === 'listen', `${theme}: the coach plays the Listening mood while you talk (${v.mood})`);
     await p.evaluate(() => window.__say('should I add', false)); await p.waitForTimeout(50);
+    await p.evaluate(() => { window.__w0 = document.querySelector('.cghost span'); });
     await p.evaluate(() => window.__say('should I add a fourth set', true)); await p.waitForTimeout(50);
+    // owner 2026-12-16: the words fade in where they land (a copy of the text over the box), the ones already there don't flash again
+    v = await p.evaluate(() => { const ta = document.getElementById('coachIn'), g = document.querySelector('.cghost'), sp = g ? [...g.children] : [];
+      const a = ta.getBoundingClientRect(), b = g ? g.getBoundingClientRect() : {};
+      return { g: !!g, txt: g && g.textContent, val: ta.value, clear: getComputedStyle(ta).color === 'rgba(0, 0, 0, 0)', same: sp[0] === window.__w0,
+        fade: sp.length && getComputedStyle(sp[sp.length - 1]).animationName, n: sp.length, line: g && getComputedStyle(g).lineHeight === getComputedStyle(ta).lineHeight,
+        fit: g && Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1 }; });
+    ok(v.g && v.txt === v.val && v.clear && v.fit && v.line, `${theme}: the words show in a copy lying exactly over the box ("${v.txt}")`);
+    ok(v.fade === 'cwIn' && v.same && v.n === 6, `${theme}: new words fade in, the words already there stay put (${v.n} words, ${v.fade})`);
     await shot(p, 'mic_' + theme);
     // owner 2026-12-16: the phone ending a round on its own (a pause) does not stop it: a new round starts and the words carry on
     await p.evaluate(() => window.__hush('no-speech')); await p.waitForTimeout(200);
@@ -76,7 +85,9 @@ const workout = () => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     ok(v.val === 'should I add a fourth set with 80 kilos today' && v.on, `${theme}: words from both rounds, no repeats ("${v.val}")`);
     await p.click('#coachMic'); await p.waitForTimeout(150);
     v = await p.evaluate(() => ({ val: document.getElementById('coachIn').value, on: document.getElementById('coachForm').classList.contains('listen'), send: document.getElementById('coachSend').disabled, mood: document.getElementById('cb-chef').dataset.mood || '' }));
-    ok(v.val === 'should I add a fourth set with 80 kilos today' && !v.on && !v.send && !v.mood, `${theme}: tapping stop ends it, the words stay in the box to send ("${v.val}")`);
+    ok(v.val === 'should I add a fourth set with 80 kilos today' && !v.on && !v.send && !v.mood, `${theme}: tapping the mic again stops it, the words stay in the box to send ("${v.val}")`);
+    v = await p.evaluate(() => ({ g: !!document.querySelector('.cghost'), col: getComputedStyle(document.getElementById('coachIn')).color }));
+    ok(!v.g && v.col !== 'rgba(0, 0, 0, 0)', `${theme}: after stopping, the box shows its own text again (${v.col})`);
     // no new words for the quiet time (2 minutes; shortened here) → it turns itself off with a notice
     await p.evaluate(() => { Phone.listenIdle = 400; }); await p.click('#coachMic'); await p.waitForTimeout(150);
     await p.evaluate(() => window.__hush('no-speech')); await p.waitForTimeout(150);
