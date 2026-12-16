@@ -113,3 +113,10 @@ ignore / soreness answer → back to the start.
   - 13: `RecoveryCore.sureOf()`; small "Still Learning You / Fairly Sure / Sure" under each recovery tile's hours; coaches get it.
   - 14: `AthleteState.maintenance()` → `lo` / `hi` / `sure`; coaches get the range. (The targets check-in using the range: batch 4.)
   - 15: `AthleteScore.forEx()` → `GymIntel.progression()` goes up more carefully after 2 missed increases, a little sooner after 3 reached.
+- **Batch 3 merged** (PR #333, 16 Dec 2026).
+- **Batch 4 · Food days + learning from choices: done.** Items 16-19. Nothing new saved.
+  - 16-17: `dayStatus()` reads days against the person's own usual full day (`usualDay()`) and the time of their last entry; clear
+    half-logged days are left out quietly; `dayDoubt()` → "Was that everything?" only when unclear. Food habits still use every day.
+  - 18: the target-change check-in waits for a narrow maintenance range and a change bigger than its doubt.
+  - 19: Undo counts as no; `AthleteMemory.taste()` (likes / rarely) told to the coaches; a check-in kind turned down twice in 3 weeks
+    rests 2 weeks.

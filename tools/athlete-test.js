@@ -581,10 +581,29 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(d1 && /Oat milk is fine/.test(d1.reuse || '') && d2 && !d2.reuse, 'A8: an answer the AI marks general is offered to the memory; one that came with a card (a workout) never is');
     check(/"reuse": true — only when your reply is general advice/.test(S.protocol('chef', 0)), 'A8: the coaches are asked to mark general answers');
   }
+  // Learning 1.0 batch 4: half-logged days spotted quietly; "Was that everything?" only when the app cannot tell
+  {
+    const day = (A, d, kcal, time) => { A.c.dayLog[d] = [{ ...entry('x' + d, 'Food', kcal, 100), time }]; };
+    const usual = (A, kcal, time) => { for(let i = 2; i <= 15; i++) day(A, addDays(TODAY, -i), kcal, time); };
+    const y = addDays(TODAY, -1);
+    const A = boot(); day(A, y, 500, '20:00');
+    check(A.AthleteState.dayStatus(y) === 'low' && !A.AthleteState.dayDoubt(y) && !(A.AthleteCheckins.next('food') || { key: '' }).key.startsWith('dayfull'), 'batch 4: way under the target (500 of 2,500) → half-logged, no question');
+    const B = boot(); usual(B, 2600, '21:00'); day(B, y, 1600, '13:00');
+    check(B.AthleteState.usualDay().kcal === 2600 && B.AthleteState.usualDay().last === 21 * 60, 'batch 4: the usual complete day (kcal, last entry time) from their own full days');
+    check(B.AthleteState.dayStatus(y) === 'low' && !B.AthleteState.dayDoubt(y) && !(B.AthleteCheckins.next('food') || { key: '' }).key.startsWith('dayfull'), 'batch 4: nothing logged after 1 pm when they usually log until 9 pm → half-logged, no question');
+    const C = boot(); usual(C, 2600, '21:00'); day(C, y, 1700, '20:30');
+    check(C.AthleteState.dayStatus(y) === 'ok' && C.AthleteState.dayStatus(y) !== 'low', 'batch 4: above the line with the evening logged → complete');
+    const D = boot(); usual(D, 2600, '21:00'); day(D, y, 1900, '12:30');
+    check(D.AthleteState.dayStatus(y) === 'low' && !D.AthleteState.counts(y), 'batch 4: above the line but the evening is missing and well under their usual → left out of averages, quietly');
+    const E = boot(); for(let i = 2; i <= 15; i++){ day(E, addDays(TODAY, -i), 1300, '20:00'); E.c.profile.dayFull = { ...(E.c.profile.dayFull || {}), [addDays(TODAY, -i)]: 1 }; } day(E, y, 1250, '20:00');
+    check(E.AthleteState.dayStatus(y) === 'ok' && !(E.AthleteCheckins.next('food') || { key: '' }).key.startsWith('dayfull'), 'batch 4: a small eater (their full days are ~1,300) → a 1,250 day is complete, not asked');
+    const F = boot(); day(F, y, 1200, '20:00');
+    check(F.AthleteState.dayDoubt(y) && (F.AthleteCheckins.next('food') || { key: '' }).key === 'dayfull:' + y, 'batch 4: no usual yet and in between → the app asks');
+  }
   // Coaches 3.0 B1: a half-logged day is unknown (never "ate little"); the smoothed trend weight is what decisions use
   {
     const A = boot(), { c, AthleteState: St, AthleteCheckins: CI } = A, y = addDays(TODAY, -1), y2 = addDays(TODAY, -2), y3 = addDays(TODAY, -3);
-    c.dayLog[y] = [entry('a', 'Toast', 400, 15)]; c.dayLog[y2] = [entry('b', 'Rice', 1400, 60), entry('c', 'Chicken', 1200, 110)]; c.dayLog[TODAY] = [entry('d', 'Eggs', 300, 20)];
+    c.dayLog[y] = [entry('a', 'Toast', 1200, 15)]; c.dayLog[y2] = [entry('b', 'Rice', 1400, 60), entry('c', 'Chicken', 1200, 110)]; c.dayLog[TODAY] = [entry('d', 'Eggs', 300, 20)];
     check(St.dayStatus(y) === 'low' && St.dayStatus(y2) === 'ok' && St.dayStatus(y3) === 'none' && St.dayStatus(TODAY) === 'open', 'B1: day status — light and unconfirmed = looks half-logged; full enough = ok; nothing = unknown; today = still going');
     check(!St.counts(y) && St.counts(y2) && !St.counts(y3), 'B1: only complete-looking days count for averages');
     const ci = CI.next('food');
@@ -635,6 +654,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       let j = 0; Object.keys(X.c.weights).forEach(d => { X.c.weights[d] += j++ % 2 ? 1.2 : -1.2; }); });
     const mn = N.AthleteState.maintenance();
     check(mn && mn.hi - mn.lo > m.hi - m.lo && mn.sure !== 'sure', `batch 3: jumpy days and weigh-ins → a wider range, less sure (${mn && mn.lo}-${mn && mn.hi}, ${mn && mn.sure})`);
+    check(!(N.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'batch 4: a wide (still learning) maintenance range → no target change offered');
     check(/likely \d+-\d+; sure/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text), 'batch 3: the coaches get the range and how sure it is');
     const F = mk(2400, -.5); F.c.targets.hist = [{ before: addDays(TODAY, -5), goal: 'bulk', gym: F.c.targets.gym, rest: F.c.targets.rest }];
     check(!(F.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B2: targets changed in the last 2 weeks → no offer');
@@ -676,6 +696,17 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(C.AthleteCheckins.next('food').key.startsWith('protein') && !C.c.profile.checkins.no, 'B3: an answered check-in (Was that everything? / Show Me) is not a refusal');
     ['protein:x1', 'protein:x2', 'protein:x3'].forEach(k => C.AthleteCheckins.dismiss(k, true));
     check(!((C.AthleteCheckins.next('food') || { key: '' }).key.startsWith('protein')), 'B3: a check-in kind dismissed 3 times rests for a while');
+    // Learning 1.0 batch 4: learning from choices
+    const E = boot(), EM = E.AthleteMemory; ['apply', 'undo', 'apply', 'undo', 'apply', 'undo'].forEach((a, i) => { EM.decide('chef', a, 0, 'setTargets'); ago(EM.ledger(null, 1)[0], 9 - i); });
+    check(EM.resting('setTargets') && EM.taste('setTargets') === 'rarely', 'batch 4: applied then undone 3 times → counts as turned down (resting, rarely wanted)');
+    const F = boot(), FM = F.AthleteMemory; [1, 2, 3].forEach(i => { FM.decide('gym', 'apply', 0, 'saveWorkout'); ago(FM.ledger(null, 1)[0], 10 - i); });
+    check(FM.taste('saveWorkout') === 'likes' && !FM.resting('saveWorkout') && /saveWorkout: applied 3 \(they usually keep these/.test(F.AthleteContext.build(F.Supervisor.spec('gym'), {}).text), 'batch 4: kept 3 times → the coaches are told to offer it when it fits');
+    check(FM.taste('addShopping') === null, 'batch 4: too few answers → no label');
+    const G = boot(); for(let i = 1; i <= 4; i++) G.c.dayLog[addDays(TODAY, -i)] = [entry('a' + i, 'Rice', 1200, 30), entry('b' + i, 'Pasta', 1000, 30), entry('c' + i, 'Bread', 400, 10)];
+    G.c.profile.checkins = { day: {}, off: {}, no: { protein: [addDays(TODAY, -15), addDays(TODAY, -4)] } };
+    check(!((G.AthleteCheckins.next('food') || { key: '' }).key.startsWith('protein')), 'batch 4: a check-in turned down twice within 3 weeks rests 2 weeks');
+    G.c.profile.checkins.no.protein = [addDays(TODAY, -30), addDays(TODAY, -15)];
+    check((G.AthleteCheckins.next('food') || { key: '' }).key.startsWith('protein'), 'batch 4: and comes back after');
     // outcomes: what happened after applied cards, read from the records
     const D = boot(), { c: dc, AthleteMemory: DM } = D; DM.decide('chef', 'apply', 1, 'setTargets'); ago(DM.ledger(null, 1)[0], 20);
     for(let i = 1; i <= 19; i++) dc.dayLog[addDays(TODAY, -i)] = [entry('t' + i, 'Food', 2600, 170)];
