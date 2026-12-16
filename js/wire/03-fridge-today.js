@@ -249,14 +249,14 @@ $('lScan').addEventListener('click', () => { close('ovLog'); startScan('log'); }
 document.querySelectorAll('#tgGoal button').forEach(b => b.addEventListener('click', () => { TG.goal = b.dataset.v; setSeg('#tgGoal', TG.goal); }));
 
 $('tgCalc').addEventListener('click', () => {
-  const bw = num('tgBw'); if(!(bw > 30)){ toast(t('calcNeedW')); close('ovSBody'); go('gym-prog'); return; }   // Calculate uses your latest weigh-in (Gym → Progress)
+  const bw = num('tgBw'); if(!(bw > 30)){ toast(t('calcNeedW')); close('ovSBody'); close('ovTargets'); go('gym-prog'); return; }   // Calculate uses your latest weigh-in (Gym → Progress)
   const ct = calcTargets(bw, TG.goal), g = ct.gym, r = ct.rest;   // 0.6.2: uses sex + height when known
   [['G', g], ['R', r]].forEach(([p, o]) => ['k', 'p', 'c', 'f'].forEach(x => $('tg' + p + x).value = o[x])); tgCheck();
 });
 
 ['G', 'R'].forEach(p => ['k', 'p', 'c', 'f'].forEach(x => $('tg' + p + x).addEventListener('input', tgCheck)));
 
-$('tgSave').addEventListener('click', () => {
+function saveTargets(){
   const rd = p => { const o = {}; ['k', 'p', 'c', 'f'].forEach(x => o[x] = num('tg' + p + x)); if(!o.k && o.p !== null && o.c !== null && o.f !== null) o.k = Math.round(o.p * 4 + o.c * 4 + o.f * 9); return o; };
   // RECOVERY+: goalAt = the day the goal last changed, so food days before a switch are never judged against the new goal
   const goalAt = targets && targets.goal === TG.goal ? targets.goalAt : todayKey();
@@ -264,7 +264,10 @@ $('tgSave').addEventListener('click', () => {
   if(!nt.rest.k) nt.rest = { ...nt.gym };
   targets = targetsStamp(targets, nt);   // old days keep the old numbers
   Store.save('targets', targets); renderAll(); toast(t('targetsSaved'));   // 20B: the targets sit on Body and Goals: Save keeps you there, like the body Save
-});
+}
+$('tgSave').addEventListener('click', saveTargets);
+// Dec 2026: the Today knob's pop-up (#ovTargets): Save in its bar saves the same way and closes it
+$('tgPopSave').addEventListener('click', () => { Phone.haptic(); saveTargets(); close('ovTargets'); });
 
 $('planShow').addEventListener('click', e => {
   const b = e.target.closest('[data-plog]'); if(!b) return;
@@ -332,10 +335,8 @@ document.querySelectorAll('#qaSize button').forEach(b => b.addEventListener('cli
 $('qaName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); saveQuick(); } });
 // Extras: tap the electrolytes to switch % / mg
 $('dExtrasBody').addEventListener('click', e => { if(e.target.closest('[data-elec]')){ ui.elecMg = !ui.elecMg; saveUI(); renderToday(); } });
-// calorie card: Daily Targets; Advanced is a switch, off every time the app opens
-$('tgCardBtn').addEventListener('click', openTargets);
-$('advSw').checked = false;
-$('advSw').addEventListener('change', () => { const b = $('advBody'); b.classList.toggle('hide', !$('advSw').checked); if($('advSw').checked) b.animate && b.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
+// calorie card (Dec 2026, owner): the knob in the top corner opens Daily Targets (the [data-targets] tap on #dTotals above); Advanced is a pill that opens #ovAdv
+$('advBtn').addEventListener('click', () => { Phone.haptic(); open('ovAdv'); });
 // Eaten: swipe to delete
 makeSwipeDelete($('dLog'), '.card[data-eid]', c => delEntry(c.dataset.eid));
 makeSwipeDelete($('planShow'), '.card[data-pi]', c => planDropItem(+c.dataset.pi, +c.dataset.pj));   // 0.7.4.3: swipe a Fill My Macros suggestion away
