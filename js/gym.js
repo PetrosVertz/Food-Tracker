@@ -229,7 +229,7 @@ function startSession(tpl){
   saveG('act');
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
-  days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: profile.realStart || !di.time || di.type !== 'gym' ? fromMin(now.getHours() * 60 + now.getMinutes()) : di.time }; delete days[tk].guessed; saveDays();
+  days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: fromMin(now.getHours() * 60 + now.getMinutes()) };   // Dec 2026 (owner): the real start time is the default (the old switch is gone) delete days[tk].guessed; saveDays();
   close('ovTplPick'); close('ovStart'); renderAll(); openSession(); setTimeout(gcNudgeCheck, 900);   // 0.7.11 #3: a skipped-3-times exercise gets its swap offer (a dot on the coach) from the start
   if(tpl && active.exercises.length) gcWarmupHint();
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
@@ -2130,7 +2130,7 @@ function smCoach(ses, tg, post){
 // the comment always fits its three lines: a long one (Greek, a small phone) gets a slightly smaller size, read once when it is shown, never while moving
 function smRecFit(){ const p = document.querySelector('#smRec.smcoach .smrectx'); if(!p) return; p.style.fontSize = ''; let f = 14; while(p.scrollHeight > p.clientHeight + 1 && f > 11.5){ f -= .5; p.style.fontSize = f + 'px'; } }
 function showSummary(ses, fresh){
-  const tg = targetFor(ses.date), wins = carbWindows(ses.date), post = wins.find(w => w.k === 'winPost');
+  const tg = targetFor(ses.date), fp = Fuel.plan(ses.date), ps = fp.segs.find(w => w.ic === 'post'), post = ps ? { c: ps.c, b: ps.b - 1 } : null;   // Carb and Protein Timing (js/fuel.js)
   const dl = new Date((ses.date || ses.start.slice(0, 10)) + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
   const tile = (v, u, l) => `<div class="smt4"><b>${v}${u ? `<em>${u}</em>` : ''}</b><small>${esc(l)}</small></div>`;
   $('smTitle').innerHTML = svgIcon('flagw', 22, 1.9) + '<span>' + esc(t('smTitle')) + '</span>';

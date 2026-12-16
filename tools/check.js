@@ -751,6 +751,7 @@ async function boot() {
 // CHECK_JOBS at a time (default: the number of CPUs, at most 4). Results are printed in this list's order, whatever finishes first.
 // A new browser test: add one row here (food-coach and bento also get --strict).
 const E2E = [
+  { f: 'tools/fuel-e2e.js', ok: 'carb and protein timing (exam, slider, Gym Coach card, coach links) e2e', fail: 'carb and protein timing e2e', strict: true, t: 120000 },
   { f: 'tools/food-coach-e2e.js', ok: 'food coach e2e', fail: 'food coach e2e', strict: true, t: 240000, failOnly: true, extra: out => '; ' + ((out.match(/^speed[^\n]*/m) || [''])[0]) },
   { f: 'tools/coach-actions-e2e.js', ok: 'coach actions + undo e2e', fail: 'coach actions + undo e2e', strict: false, t: 180000 },
   { f: 'tools/coach-talk-e2e.js', ok: 'coaches as a real conversation (turns, text first, streaming, corrected cards) e2e', fail: 'coach conversation e2e', strict: true, t: 180000 },

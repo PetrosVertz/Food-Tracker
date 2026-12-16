@@ -257,6 +257,11 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
       return { title: T_('chConsist'), html: hdr(String(hit), T_('chConsistU'), chip(T_('chLoggedN', { n: S.filter(x => x !== 'none').length }), 'mute'))
         + `<div class="cccal" role="img" aria-label="${E(T_('chConsist'))}">${ds.map((d, i) => `<i class="${TONE[S[i]]}${i === 27 ? ' on' : ''}" title="${E(short(d))}"></i>`).join('')}</div>`
         + legend([['t-pos', T_('chHit')], ['t-acc', T_('chShort')], ['t-trk', T_('chNoLog')]]) }; },
+    // Dec 2026: Carb and Protein Timing — the card of the window they are in now (or spec.window: pre / workout / post), the same card as Full Breakdown
+    fuel(spec){ if(typeof Fuel === 'undefined') return null; const f = Fuel.plan(); if(!f.tg || !f.segs.length) return null;
+      const w = String(spec && spec.window || '').toLowerCase(), k = { pre: 'pre', before: 'pre', workout: 'gym', during: 'gym', post: 'post', after: 'post' }[w];
+      let i = k ? f.segs.findIndex(s => s.ic === k) : -1; if(i < 0){ const n = new Date(); i = Fuel.segAt(f, n.getHours() * 60 + n.getMinutes()); }
+      return { title: T_('carbTimingT'), html: Fuel.cardHtml(f, i) }; },
     // food: sodium (keep under the guideline) and potassium (aim for it) today
     electrolytes(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') return null; const x = dayTotals(todayKey()); if(!x || !(x.na > 0 || x.k > 0)) return null;
       return { title: T_('chElectro'), html: `<ul class="ccgoal">${prow(T_('chSodium'), x.na || 0, 2300, ' mg', x.na > 2300 ? 't-warn' : 't-pos', x.na > 2300 ? T_('chOverLimit') : T_('chUnderLimit'))}${prow(T_('chPotassium'), x.k || 0, 3400, ' mg', 't-p', x.k >= 3400 ? T_('chAimMet') : T_('chToGo', { n: F(Math.round(3400 - x.k)) + ' mg' }))}</ul><p class="hint">${E(T_('chElectroHint'))}</p>` }; },

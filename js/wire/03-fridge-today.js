@@ -320,12 +320,7 @@ $('testAI') && $('testAI').addEventListener('click', async () => {
   catch(e){ el.style.color = ''; status(el, t('aiTestFail', { p: nm, e: (e && (e.status ? 'HTTP ' + e.status + ' · ' : '') + (e.why || e.message || e.kind)) || '?' }).slice(0, 300), true); }
 });
 
-// Carb Timing: the windows follow the real workout start (on) or the Week Planner time (off)
-$('realStart').addEventListener('change', () => { profile.realStart = $('realStart').checked; saveProfile();
-  const tk = todayKey(), pl = planFor(tk), d = days[tk];
-  if(d && d.type === 'gym'){ const real = active && active.date === tk ? fromMin(new Date(active.start).getHours() * 60 + new Date(active.start).getMinutes()) : null;
-    const t_ = profile.realStart ? real : pl && pl.time; if(t_){ d.time = t_; saveDays(); } }
-  renderAll(); });
+// Carb and Protein Timing (Dec 2026, owner): a started workout always uses its real start (no switch any more; profile.realStart is no longer read)
 
 // Log food sheet: Food Library, yesterday's food (Refinements: its Food Coach button is gone; the pill beside Log Food on Today opens the coach)
 logQWire(); logCalWire(); logFabWire();
@@ -336,7 +331,9 @@ $('qaName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventD
 // Extras: tap the electrolytes to switch % / mg
 $('dExtrasBody').addEventListener('click', e => { if(e.target.closest('[data-elec]')){ ui.elecMg = !ui.elecMg; saveUI(); renderToday(); } });
 // calorie card (Dec 2026, owner): the knob in the top corner opens Daily Targets (the [data-targets] tap on #dTotals above); Advanced is a pill that opens #ovAdv
-$('advBtn').addEventListener('click', () => { Phone.haptic(); open('ovAdv'); });
+$('advBtn').addEventListener('click', () => { Phone.haptic(); Fuel.focus(); renderToday(); open('ovAdv'); });   // the timing dot starts at the time now
+// Full Breakdown › Carb and Protein Timing: the day slider (drag, tap, arrow keys) and the Gym Coach's window cards
+Fuel.init();
 // Eaten: swipe to delete
 makeSwipeDelete($('dLog'), '.card[data-eid]', c => delEntry(c.dataset.eid));
 makeSwipeDelete($('planShow'), '.card[data-pi]', c => planDropItem(+c.dataset.pi, +c.dataset.pj));   // 0.7.4.3: swipe a Fill My Macros suggestion away

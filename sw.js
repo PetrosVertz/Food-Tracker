@@ -37,6 +37,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/supplements.js',
   'js/food-coach.js',
   'js/today.js',
+  'js/fuel.js',
   'js/meal.js',
   'js/fridge.js',
   'js/shop.js',

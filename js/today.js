@@ -41,22 +41,7 @@ function targetsStamp(oldT, newT){
 function targetFor(d){ const tg = targetsOn(d); if(!tg) return null; const di = dayInfo(d); return tg[di.type === 'gym' ? 'gym' : 'rest'] || null; }
 
 // carb windows around the workout (minutes since midnight)
-function carbWindows(d){
-  const di = dayInfo(d), tg = targetFor(d); const C = tg ? tg.c : 0;
-  if(di.type !== 'gym' || !toMin(di.time)){
-    return [['winMorning', 360, 719], ['winMidday', 720, 1019], ['winEvening', 1020, 1439]].map(([k, a, b]) => ({ k, a, b, c: C / 3, na: 1 / 3, kk: 1 / 3, tip: k === 'winMorning' ? t('tipRest') : '' }));
-  }
-  const T = toMin(di.time), cardio = di.work === 'cardio', dur = cardio ? 45 : 75;
-  const split = { legs: [.35, .35], full: [.3, .3], upper: [.25, .25], cardio: [.15, .2] }[di.work || 'upper'];
-  const tips = { legs: ['tipLegsPre', 'tipLegsPost'], full: ['tipLegsPre', 'tipLegsPost'], upper: ['tipUpperPre', 'tipUpperPost'], cardio: ['tipCardioPre', 'tipCardioPost'] }[di.work || 'upper'];
-  const preA = T - (cardio ? 120 : 180), postB = T + dur + 119;
-  return [
-    { k: 'winPre', a: preA, b: T - 1, c: C * split[0], na: .25, kk: .2, tip: t(tips[0]) },   // a bit more sodium around the workout (sweat)
-    { k: 'winWorkout', a: T, b: T + dur - 1, c: 0, na: .1, kk: .05, gym: true, tip: cardio ? t('tipCardioDuring') : '' },
-    { k: 'winPost', a: T + dur, b: postB, c: C * split[1], na: .25, kk: .3, tip: t(tips[1]) },
-    { k: 'other', a: null, b: null, c: C * (1 - split[0] - split[1]), na: .4, kk: .45, tip: t('tipSpread') },
-  ];
-}
+// carbWindows() left in Dec 2026: the windows of the day are Fuel.plan(d) (js/fuel.js), one engine for every screen and both coaches
 
 // the Log Food window follows the visible screen, so the search bar sits right above the keyboard
 function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
@@ -696,16 +681,8 @@ function renderToday(){
   const fT = fibTarget(tg), kHit = tg && Math.round(tot.kcal) >= tg.k ? (Math.round(tot.kcal) > tg.k + 100 ? 'red' : 'hit') : '';
   $('advKcal').innerHTML = `<div class="advsec">${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
   $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
-  // carb timing
-  const wins = carbWindows(d), nowM = diff === 0 ? toMin(nowHM()) : -1;
-  const eatenIn = w => entries.filter(e => { const m = toMin(e.time); if(w.k === 'other') return !wins.some(x => x.a !== null && m >= x.a && m <= x.b); return m >= w.a && m <= w.b; }).reduce((s, e) => s + e.c, 0);
-  // 0.7.3: slim rows: carbs + how many meals; water before / during / after the workout (no tips, no sodium / potassium)
-  const bw = (tg && +tg.bw) || latestWeight() || 75, meals = { winMorning: 1, winMidday: 1, winEvening: 2, winPre: 1, winPost: 1, other: 2 };
-  const water = w => w.k === 'winPre' ? rnd50(6 * bw) : w.k === 'winWorkout' ? rnd50(8 * bw * (w.b - w.a + 1) / 60) : w.k === 'winPost' ? rnd50(8 * bw) : 0;
-  $('dTiming').innerHTML = !tg ? '' : wins.map(w => { const n = meals[w.k] || 0, ml = water(w);
-    return `<div class="win ${w.gym ? 'gym' : ''} ${w.a !== null && nowM >= w.a && nowM <= w.b ? 'now' : ''}">
-      <div class="tm">${w.k === 'other' ? t('logRestDay') : t(w.k)}<small>${w.a !== null ? fmtClock(fromMin(w.a)) + '–' + fmtClock(fromMin(w.b + 1)) : ''}</small></div>
-      <div class="bd">${w.gym ? t(di.work === 'legs' ? 'wLegs' : di.work === 'full' ? 'wFull' : di.work === 'cardio' ? 'wCardio' : 'wUpper') : `${t('winCarbs', { a: Math.round(eatenIn(w)), b: Math.round(w.c) })}${n ? ` · ${t(n === 1 ? 'logTMeal' : 'logTMeals', { n })}` : ''}`}${ml ? `<span class="na">${t('logTWater', { n: ml })}</span>` : ''}</div></div>`; }).join('');
+  // Carb and Protein Timing (Dec 2026, owner): the day slider and the card of the window under the dot (js/fuel.js)
+  $('dTiming').innerHTML = tg ? Fuel.html(d) : '';
   // log
   // Eaten rows (0.6.9): name + Cooked / Raw / Ready tag; under it P · C · F then the grams; calories bold italic on the right.
   // The time shows only when you tap the row (the edit sheet).
@@ -717,7 +694,6 @@ function renderToday(){
   renderPlan();
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });
-  $('realStart').checked = !!profile.realStart;
   const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : '';
 }
 
