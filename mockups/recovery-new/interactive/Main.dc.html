@@ -16,8 +16,8 @@ a{color:inherit}a:hover{color:inherit}
 .rx-hot{background:transparent;border:0;padding:0;cursor:pointer;border-radius:40%}
 .rx-hot:focus-visible{outline:2px solid #c6f432}
 .rx-press{transition:transform .15s ease}.rx-press:active{transform:scale(.98)}
-@media (prefers-reduced-motion:no-preference){.rx-in{animation:rxin .6s cubic-bezier(.2,.9,.25,1) both}.rx-pop{animation:rxpop .35s cubic-bezier(.2,.9,.25,1) both}.rx-pulse{animation:rxpulse 1.6s ease-in-out infinite}}
-@keyframes rxpulse{0%,100%{opacity:0}50%{opacity:.6}}
+@media (prefers-reduced-motion:no-preference){.rx-in{animation:rxin .6s cubic-bezier(.2,.9,.25,1) both}.rx-pop{animation:rxpop .35s cubic-bezier(.2,.9,.25,1) both}.rx-pulse{animation:rxpulse 2.8s cubic-bezier(.45,0,.55,1) infinite}}
+@keyframes rxpulse{0%,100%{opacity:.06}50%{opacity:.26}}
 @keyframes rxin{from{opacity:0;transform:scale(.985)}}
 @keyframes rxpop{from{opacity:0;transform:translateY(-4px)}}
 </style>
@@ -73,7 +73,7 @@ a{color:inherit}a:hover{color:inherit}
 <div style="position: absolute; inset: 0; background: {{t.spot}}; pointer-events: none"></div>
 <div class="rx-in" style="position: relative; width: 300px; margin: 0 auto; aspect-ratio: {{aspect}}">
 <img src="{{bodyUrl}}" alt="{{bodyAlt}}" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
-<sc-if value="{{hasHl}}" hint-placeholder-val="{{ false }}"><img class="rx-pulse" src="{{hlUrl}}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: .45; filter: {{t.hlFilter}}"></sc-if>
+<sc-if value="{{hasHl}}" hint-placeholder-val="{{ false }}"><img class="rx-pulse" src="{{hlUrl}}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: .2; filter: {{t.hlFilter}}"></sc-if>
 <sc-for list="{{hots}}" as="h" hint-placeholder-count="0"><button type="button" class="rx-hot" aria-label="{{h.label}}" onClick="{{h.pick}}" style="position: absolute; left: {{h.l}}%; top: {{h.t}}%; width: {{h.w}}%; height: {{h.h}}%"></button></sc-for>
 </div>
 <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
@@ -172,10 +172,10 @@ class Component extends DCLogic {
     const dark = this.props.dark ?? true, empty = this.props.empty ?? false, S = this.state;
     const t = dark ? { bg: '#050607', card: '#121417', card2: '#1b1e22', line: 'rgba(255,255,255,.07)', tx: '#f4f5f6', sub: '#9ba1a8', ink: '#c6f432', accBg: 'rgba(198,244,50,.14)',
         okt: '#6fd49a', okBg: 'rgba(111,212,154,.14)', mid: '#f2a93b', midt: '#f5b54f', midBg: 'rgba(242,169,59,.16)', low: '#ff6b4a', lowt: '#ff8466', lowBg: 'rgba(255,107,74,.16)', unk: '#4a4e54',
-        sh: 'none', spot: 'radial-gradient(circle at 50% 40%, rgba(244,245,246,.08), transparent 62%)', tabBg: '#f4f4f4', tabStroke: '0.5px #1a1a1a', ring: '#4fae7c', hlFilter: 'drop-shadow(0 0 6px rgba(255,255,255,.85))' }
+        sh: 'none', spot: 'radial-gradient(circle at 50% 40%, rgba(244,245,246,.08), transparent 62%)', tabBg: '#f4f4f4', tabStroke: '0.5px #1a1a1a', ring: '#4fae7c', hlFilter: 'blur(0.4px) drop-shadow(0 0 3px rgba(255,255,255,.35))' }
       : { bg: '#eef0f3', card: '#ffffff', card2: '#f3f4f6', line: 'rgba(0,0,0,.06)', tx: '#111316', sub: '#5b616a', ink: '#4a6600', accBg: 'rgba(143,187,18,.16)',
         okt: '#1d7a46', okBg: 'rgba(29,122,70,.10)', mid: '#e08a12', midt: '#9a5800', midBg: 'rgba(224,138,18,.14)', low: '#e0482a', lowt: '#b8321a', lowBg: 'rgba(224,72,42,.12)', unk: '#b9bdc3',
-        sh: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,25,35,.06)', spot: 'radial-gradient(circle at 50% 40%, rgba(143,187,18,.12), transparent 62%)', tabBg: '#14161a', tabStroke: '0', ring: '#1d7a46', hlFilter: 'brightness(0)' };
+        sh: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,25,35,.06)', spot: 'radial-gradient(circle at 50% 40%, rgba(143,187,18,.12), transparent 62%)', tabBg: '#14161a', tabStroke: '0', ring: '#1d7a46', hlFilter: 'brightness(0) blur(0.4px)' };
     const P = dark ? { arms: '/_blob/436a6b409a31817bf763633741da306d', quads: '/_blob/c6a390326faee69df6c85f42e50ec9cd', shoulders: '/_blob/cd9c73ce379872e3bfe343a1e0743d24', chest: '/_blob/f6f8ebd5247c62a427dd9d6efc902484' }
       : { arms: '/_blob/8a9abdcd3e9e1cf615d2fede83a95b90', quads: '/_blob/3c613de1c935fa79f9d7c9b2dd335bf9', shoulders: '/_blob/14ceb036016763674839df36ce572fbe', chest: '/_blob/1a5e6c241c591fa4914009cafb08e10b' };
     const M = [
