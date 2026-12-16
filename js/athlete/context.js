@@ -151,13 +151,20 @@ const AthleteContext = (() => {
     // Item 20 (the learned half of the Athlete Profile, AthleteProfile.learned()): what the app worked out about the PERSON, each with how sure it
     // is and where it came from, in one part. Facts the other parts already state (maintenance, trend weight, injuries, food habits, records
     // kept, stress, recovery by muscle) are not repeated here. Lines the user corrected or said are not right are left out (CoachThinks).
-    learned(){ let L = []; try{ L = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned({ forCoaches: true }) : []; }catch(e){} if(!L.length) return '';
+    learned(){ let L = []; try{ L = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned({ forCoaches: true }) : []; }catch(e){}
       const how = { beginner: 'weights can go up most sessions; keep advice simple and technique first', intermediate: 'progress comes week to week; small steps and some variation', advanced: 'progress is slow and earned over weeks; smaller jumps, planned lighter weeks' };
       const why = x => `(${x.conf}; from ${String(x.src).replace(/[()]/g, '').replace(/ +/g, ' ')})`;
       const txt = x => x.key === 'experience' ? `experience ${x.value} ${why(x)}: ${how[x.value] || ''}; the app's weight suggestions already follow this`
         : x.key === 'trainsPerWeek' ? `trains about ${x.value} days a week ${why(x)}`
         : x.key === 'recoverySpeed' ? `${x.value === 'faster' ? 'training a little before RECOVERY+ said ready usually went fine for them (may recover a bit faster)' : 'training before RECOVERY+ said ready usually went worse for them (may need a bit more rest)'} ${why(x)}; a label only, RECOVERY+ states still rule` : '';
       const out = L.map(txt).filter(Boolean);
+      // Learning 1.0 batch 6: from the Athlete Picture, how right the app's own numbers have been for them, and the food ↔ lifting link (only
+      // ever present when sure; a link, never a cause)
+      try{ const P = typeof AthletePicture !== 'undefined' ? AthletePicture : null, pc = v => Math.round(v * 100);
+        const w = P && P.get('weightSuggestions'), r = P && P.get('recoveryModel'), f = P && P.get('fuelLift');
+        if(w && w.value) out.push(`the app's next-weight suggestions were reached ${pc(w.value.rate)}% of the time over ${w.value.n} checks (${w.sure})${w.value.rate < .5 ? '; suggest smaller steps and say they are a guess' : ''}`);
+        if(r && r.value && r.value.rate != null) out.push(`RECOVERY+ ready-times matched how their next workouts went ${pc(r.value.rate)}% of the time over ${r.value.n} checks (${r.sure})`);
+        if(f && f.value) out.push(`a link, not a cause: after days they ate to target they reached the suggested weight ${pc(f.value.fed)}% of the time, after under-eaten days ${pc(f.value.under)}% (${f.value.nFed} and ${f.value.nUnder} checks); mention it only if they ask about food and strength`); }catch(e){}
       return out.length ? `What the app learned about them (Athlete Profile, from their own records; how sure in brackets; they may know better): ${out.join('; ')}.` : ''; },
     // Coaches 3.0 C12: food preferences learned from the diary → meal ideas that fit (never listed back to them)
     foodprefs(){ let f = null; try{ f = AthleteState.foodPrefs ? AthleteState.foodPrefs() : null; }catch(e){} if(!f) return ''; const off = typeof CoachThinks !== 'undefined' ? CoachThinks.off() : [], out = [];

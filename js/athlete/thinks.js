@@ -172,5 +172,21 @@ const CoachThinks = (() => {
   const aiOff = () => { const fx = fixes(), o = off().filter(k => !fx[k]), c = Object.entries(fx).filter(([k]) => FIXAI[k]);
     return [o.length ? `The user said these conclusions about them are not right (do not rely on them or mention them): ${o.map(k => NAMES[k]).join(', ')}.` : '',
       c.length ? `The user corrected what the app worked out (their answer wins over the records): ${c.map(([k, x]) => FIXAI[k](x.v)).join('; ')}.` : ''].filter(Boolean).join(' '); };
-  return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, strengthText, fix, unfix, fixes, keys: () => KEYS.slice() };
+  // Learning 1.0 batch 5: better answers with no AI (offline, no key, limit reached) — a question about something the app has learned is
+  // answered with its own conclusions (the same lines as About You, minus the ones the user said are not right, with their corrections).
+  // coach: 'food' (food + body lines) | 'gym' (gym + body lines). → text (head + up to 3 lines) | '' when the question is about none of them.
+  const ASK = [
+    ['maint', /maintenance|how many calories|calories (do|should) i|calorie needs?|συντηρησ|ποσεσ θερμιδεσ/],
+    ['pace', /body ?weight|\b(losing|gaining|lose weight|gain weight|weight trend|scale)\b|ζυγαρια|χανω κιλα|παιρνω κιλα|βαροσ μου/], ['goal', /\bgoal\b|target weight|στοχο/],
+    ['protein', /protein|πρωτειν/], ['days', /how often|how many (days|times|workouts)|ποσεσ φορεσ|ποσεσ μερεσ/], ['when', /which days|what days|ποιεσ μερεσ/],
+    ['time', /what time|when do i (train|lift|work ?out)|τι ωρα/], ['exp', /\b(my level|beginner|intermediate|advanced)\b|επιπεδο/], ['sgoal', /strength goal|\b1 ?rm\b|στοχο δυναμ/],
+    ['recov', /recover|αποκατασ/], ['effort', /\beffort\b|how hard|ποσο δυσκολ/], ['skip', /skip|leave out|παραλειπ/], ['cook', /\bcook|μαγειρ/]];
+  function answer(text, coach){ const s = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ'); if(!s.trim()) return '';
+    const want = ASK.filter(([, re]) => re.test(s)).map(([k]) => k); if(!want.length) return '';
+    const groups = coach === 'gym' ? ['gym', 'body'] : ['food', 'body'];
+    let L = []; try{ L = lines().filter(l => want.includes(l.key) && groups.includes(l.group) && !off().includes(l.key)); }catch(e){ L = []; }
+    const fx = fixes(); want.forEach(k => { if(fx[k] && FIXW[k] && groups.includes(FIXG[k] || 'gym') && !L.some(l => l.key === k)) L.push({ key: k, text: FIXW[k](fx[k].v) }); });
+    return L.length ? T_('offLearned') + '\n' + L.slice(0, 3).map(l => '• ' + l.text).join('\n') : ''; }
+
+  return { lines, meter, render, wire, off, forget, restore, aiOff, goalText, strengthText, fix, unfix, fixes, answer, keys: () => KEYS.slice() };
 })();

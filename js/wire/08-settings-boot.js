@@ -233,7 +233,7 @@ $('thLooks').addEventListener('click', e => { const b = e.target.closest('[data-
 $('thIcons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ icons: b.dataset.v }); });   // Background Icons (normal themes only)
 
 // ---------- 0.6.9: Settings in groups — each row opens its own page ----------
-document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); open(r.dataset.sp); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); open(r.dataset.sp); });
 function drawUnits(){ const u = UN(); setSeg('#unW', u.w); setSeg('#unH', u.h); setSeg('#unF', u.f);
   document.querySelectorAll('[data-sp="ovSUnits"] .sv').forEach(s => s.textContent = `${u.w} · ${u.h === 'ft' ? 'ft' : 'cm'} · ${u.f}`); }
 [['unW', 'w'], ['unH', 'h'], ['unF', 'f']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;
@@ -266,3 +266,25 @@ Coach.init(); aiGate(); pillsBoot();   // and greys out the AI controls when the
 // beta profiler: Settings › User Profile (Beta) › Export (js/profiler.js); it records on its own, the person only exports
 $('betaExport').addEventListener('click', async () => { const r = await Profiler.exportFile(); if(r !== 'cancelled') $('betaMsg').textContent = t('betaDone'); });
 if(typeof Profiler !== 'undefined') setTimeout(() => Profiler.tickIdle('open'), 8000);   // well after start-up, and only when the phone is idle
+// Learning 1.0 batch 5: guided free AI key setup. No key for any provider → Settings › AI shows Gemini (free) with its steps open;
+// a pasted Gemini key (AIza…) is tested (and kept, as Test Key does) at once. aiSetup(): a coach's "Set Up Free AI" button.
+function aiGuide(){ const any = AI.hasKey() || Object.values(settings.aiKeys || {}).some(Boolean) || !!settings.geminiKey; if(any) return;
+  drawAiProv('gemini'); const d = $('ovSAI').querySelector('details.guide'); if(d) d.open = true; }
+{ let pT = 0; $('sKey').addEventListener('input', () => { clearTimeout(pT); const v = $('sKey').value.trim();
+    if(SPROV === 'gemini' && /^AIza[\w-]{30,}$/.test(v) && v !== settings.geminiKey) pT = setTimeout(() => $('testKey').click(), 400); }); }
+function aiSetup(){ try{ if(typeof Coach !== 'undefined') Coach.minimize(); }catch(e){} document.querySelectorAll('.overlay.open').forEach(o => close(o.id));
+  openSettings(); setTimeout(() => { const b = document.querySelector('[data-sp="ovSAI"]'); if(b) b.click(); }, 60); }
+// Learning 1.0 batch 5: Settings › AI › Test The Coaches (CoachExam). One run at a time; Stop ends it between questions. The result stays
+// on screen until the window closes; nothing is saved.
+{ let ctl = null;
+  const exDraw = (r, why) => { const el = $('exOut'); if(!el) return; if(!r){ el.innerHTML = why ? esc(why) : ''; return; }
+    el.innerHTML = `<b>${esc(r.n < (r.total || r.n) ? t('exStopped', { n: r.n }) + ' ' : '')}${esc(t('exResult', { a: r.ok, b: r.n }))}</b>`
+      + (r.fails.length ? `<details class="guide"><summary>${esc(t('exFailsT'))} (${r.fails.length})</summary><ol class="steps">${r.fails.map(f => `<li>${esc(f.q)}<br><small>${esc(f.why)}</small></li>`).join('')}</ol></details>` : ''); };
+  $('exStart') && $('exStart').addEventListener('click', async () => { Phone.haptic(); const b = $('exStart');
+    if(ctl){ ctl.abort(); return; }
+    if(typeof CoachExam === 'undefined' || !AI.hasKey()){ exDraw(null, t('exNeedKey')); return; }
+    ctl = new AbortController(); b.textContent = t('exStop'); exDraw(null, '');
+    try{ const r = await CoachExam.run({ signal: ctl.signal, onStep: (i, n) => { const el = $('exOut'); if(el) el.innerHTML = AI.dots(t('exStep', { i: i + 1, n })); } });
+      if(r.stop){ exDraw(null, AI.friendly(r.stop)); } else exDraw(r); }
+    catch(e){ exDraw(null, AI.friendly(e)); }
+    finally{ ctl = null; b.textContent = t('exStart'); } }); }

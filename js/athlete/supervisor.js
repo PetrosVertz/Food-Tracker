@@ -274,6 +274,7 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.numbers){ try{ const n = AthleteGuard.numbers(r.reply, r.actions); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'numbers'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       // item 14: what the reply says about recovery vs RECOVERY+ (never "ready" for a muscle still recovering or unknown; training is never forbidden as a rule)
       if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.recovery){ try{ const n = AthleteGuard.recovery(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'recovery'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
+      if(coach && r && typeof r.reply === 'string' && typeof AthleteGuard !== 'undefined' && AthleteGuard.certain){ try{ const n = AthleteGuard.certain(r.reply); if(n){ r.reply += '\n\n' + n; r.guard = r.guard || 'certain'; st.guarded = (st.guarded || 0) + 1; } }catch(e){} }
       if(coach && cur) after(s.id, r);
       st.ok++; return r;
     }catch(e){ st.failed++; throw e; }

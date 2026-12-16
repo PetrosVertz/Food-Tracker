@@ -60,7 +60,14 @@ const AthleteProfile = (() => {
   // { forCoaches: true } = only the facts no other fact-sheet part already states (experience, training days, recovery-speed label), and
   // never a fact the user corrected or said is not right (CoachThinks keys exp, days, recov).
   const COACH_KEYS = { experience: 'exp', trainsPerWeek: 'days', recoverySpeed: 'recov' };
-  function learned(o){ const all = background(); if(!(o && o.forCoaches)) return all;
+  // Learning 1.0 batch 6: how sure each fact is comes from ONE place, the Athlete Picture (AthletePicture), so the About You page, the coaches
+  // and the Monday review never disagree; the picture's own facts (recovery per muscle, the scorecard) are added after. Same shape as before.
+  const CONF = { learning: 'low', fair: 'medium', sure: 'high' };
+  function learned(o){ let all = background();
+    try{ const AP = G('AthletePicture'); if(AP && AP.facts){ const F = AP.facts().filter(f => !f.fixed), m = new Map(F.map(f => [f.key, f]));
+      all = all.map(x => { const f = m.get(x.key); return f ? { ...x, conf: CONF[f.sure] || x.conf, sure: f.sure } : x; });
+      const have = new Set(all.map(x => x.key)); F.forEach(f => { if(!have.has(f.key)) all.push({ key: f.key, value: f.value, src: f.src, conf: CONF[f.sure] || 'low', sure: f.sure }); }); } }catch(e){}
+    if(!(o && o.forCoaches)) return all;
     let off = []; try{ const CT = G('CoachThinks'); off = CT ? CT.off() : []; }catch(e){}
     return all.filter(x => COACH_KEYS[x.key] && !off.includes(COACH_KEYS[x.key]) && !(x.key === 'recoverySpeed' && x.value === 'normal')); }
   // the experience the engines should use: the history when it can tell, else what the user typed (part 5: the visible profile feeds the systems)

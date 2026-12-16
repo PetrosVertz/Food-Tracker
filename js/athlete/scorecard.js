@@ -43,8 +43,19 @@ const AthleteScore = (() => {
   function forEx(ex, n){ n = n || 3; const out = [];
     list().filter(x => x.ex === ex && x.act === 'increase').slice(-(n + 2)).forEach(x => { const o = outcome(x); if(o) out.push(!!o.hit); });
     return out.slice(-n); }
+  // Learning 1.0 batch 6 (item 28, optional): does eating to target the day before go with reaching the coach's suggested weight? Only from
+  // the scorecard's own checked suggestions; the day before must be a complete food day (AthleteState.counts). Fed = 95 %+ of that day's
+  // calorie target, under = below 85 %. Said ONLY when sure: 8+ checks on each side and a gap of 25 points or more → { fed, under, nFed, nUnder }
+  // (rates 0-1), else null. A link, never a cause; the coaches word it that way.
+  function foodLink(){ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, DL = typeof dayLog !== 'undefined' && dayLog ? dayLog : null; if(!St || !St.counts || !DL || typeof targetFor !== 'function') return null;
+    const g = { fed: [0, 0], under: [0, 0] };
+    list().forEach(x => { const o = outcome(x); if(!o) return; const d0 = new Date(o.at); d0.setDate(d0.getDate() - 1); const d = d0.toLocaleDateString('en-CA');
+      if(!St.counts(d)) return; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !(+tg.k > 0)) return;
+      const r = (DL[d] || []).reduce((a, e) => a + (+e.kcal || 0), 0) / +tg.k, k = r >= .95 ? 'fed' : r < .85 ? 'under' : null; if(!k) return; g[k][0]++; if(o.hit) g[k][1]++; });
+    if(g.fed[0] < 8 || g.under[0] < 8) return null; const fed = g.fed[1] / g.fed[0], under = g.under[1] / g.under[0];
+    return Math.abs(fed - under) >= .25 ? { fed: Math.round(fed * 100) / 100, under: Math.round(under * 100) / 100, nFed: g.fed[0], nUnder: g.under[0] } : null; }
   function recovery(){ try{ return typeof RecoveryPlus !== 'undefined' && RecoveryPlus.score ? RecoveryPlus.score() : null; }catch(e){ return null; } }
   function summary(){ return { recovery: recovery(), weight: weight() }; }
   function clear(){ const b = big(); if(b) b.del(KEY).catch(() => {}); }
-  return { afterWorkout, forEx, weight, recovery, summary, clear, _list: list };
+  return { afterWorkout, forEx, foodLink, weight, recovery, summary, clear, _list: list };
 })();

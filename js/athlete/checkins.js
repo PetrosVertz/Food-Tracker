@@ -9,7 +9,8 @@
 // Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
 // Athlete Profile part 7: after a hard workout with little food logged so far → one line about eating (food, at once).
 // Coaches 3.0 D2: at most ONE question about the user a day across both coaches (the age card or a question inside a chat): profile.checkins.q.
-// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD', sore?: { <group>: 'YYYY-MM-DD' } }
+// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD', sore?: { <group>: 'YYYY-MM-DD' },
+//   wk?: { food | gym: { d, h: { <About You key>: text } } } (the Monday review's last "what I learned"), hints?: [tip key] (tips shown once) }
 // (sore, Learning 1.0 batch 2: the day each muscle group was last asked how it feels; old profiles have none).
 
 const AthleteCheckins = (() => {
@@ -164,8 +165,39 @@ const AthleteCheckins = (() => {
       return i ? { key: 'injury:' + i.id, text: T_('ciInjury', { x: i.text }), ask: T_('ciInjuryAsk', { x: i.text }) } : null; } },
     { key: 'weekly', coach: 'both', test(coach){ if(new Date(today() + 'T12:00:00').getDay() !== 1) return null;
       if(typeof AthleteTools === 'undefined') return null;
-      return { key: 'weekly:' + coach + ':' + today(), text: T_(coach === 'gym' ? 'ciWeekGym' : 'ciWeekFood'), ask: T_(coach === 'gym' ? 'ciWeekGymAsk' : 'ciWeekFoodAsk'), chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 7 } }; } },
+      const lw = learnedWeek(coach), hint = hintFor(coach);
+      return { key: 'weekly:' + coach + ':' + today(), text: T_(coach === 'gym' ? 'ciWeekGym' : 'ciWeekFood'), ask: T_(coach === 'gym' ? 'ciWeekGymAsk' : 'ciWeekFoodAsk'), chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 7 },
+        ...(lw.lines.length ? { learned: lw.lines } : {}), wkSnap: lw.snap, ...(hint ? { hint } : {}) }; } },
   ];
+  // Learning 1.0 batch 5: the Monday review's "what I learned" — the About You conclusions (CoachThinks) for this coach that are new or changed
+  // since the last review it showed (profile.checkins.wk[coach] = { d, h: { <key>: text } }, written by shown()); at most 3. Nothing is said
+  // about lines the user marked Not Right. → { lines: [text], snap: { <key>: text } }
+  const LG = { food: ['food', 'body'], gym: ['gym', 'body'] };
+  function learnedWeek(coach){ let L = []; try{ L = typeof CoachThinks !== 'undefined' ? CoachThinks.lines().filter(l => (LG[coach] || []).includes(l.group)) : []; }catch(e){ L = []; }
+    const snap = {}; L.forEach(l => { snap[l.key] = String(l.text).slice(0, 160); });
+    const r = rec(), was = r && r.wk && r.wk[coach] && r.wk[coach].h && typeof r.wk[coach].h === 'object' ? r.wk[coach].h : {};
+    const lines = L.filter(l => was[l.key] !== snap[l.key]).map(l => snap[l.key]);
+    // Learning 1.0 batch 6: and what the Athlete Picture became SURE of since the last review (h['p:<key>'] = how sure it was then). The first
+    // review only writes the picture down; a line comes when a fact moves from learning / fair to sure.
+    try{ if(typeof AthletePicture !== 'undefined'){ const ps = AthletePicture.snap(), prev = {}; Object.keys(was).forEach(k => { if(k.startsWith('p:')) prev[k.slice(2)] = was[k]; });
+      Object.entries(ps).forEach(([k, v]) => { if(PG[coach] && PG[coach](k)) snap['p:' + k] = v; });
+      AthletePicture.nowSure(prev).filter(k => PG[coach] && PG[coach](k)).forEach(k => { const x = sureLine(k); if(x) lines.unshift(x); }); } }catch(e){}
+    return { lines: lines.slice(0, 3), snap }; }
+  // which picture facts each coach talks about, and the plain line for one that became sure
+  const PG = { food: k => ['maintenanceKcal', 'weightTrendKgWeek', 'fuelLift'].includes(k), gym: k => /^(recovery|tolerance):/.test(k) || ['experience', 'trainsPerWeek', 'recoverySpeed', 'weightSuggestions', 'recoveryModel'].includes(k) };
+  function sureLine(k){ const f = AthletePicture.get(k), v = f && f.value; if(!f) return null;
+    if(k === 'maintenanceKcal' && v && v.kcal) return T_('ciSureMaint', { lo: Math.round((v.lo || v.kcal) / 10) * 10, hi: Math.round((v.hi || v.kcal) / 10) * 10 });
+    if(k.startsWith('recovery:')) return T_('ciSureRecov', { g: typeof ML === 'function' ? ML(k.slice(9)) : k.slice(9) });
+    if(k.startsWith('tolerance:')) return T_('ciSureTol', { g: typeof ML === 'function' ? ML(k.slice(10)) : k.slice(10) });
+    return ['weightTrendKgWeek', 'experience', 'trainsPerWeek', 'recoverySpeed', 'weightSuggestions', 'recoveryModel', 'fuelLift'].includes(k) ? T_('ciSure_' + k) : null; }
+  // ... and at most ONE tip about a feature they do not use yet, each shown once ever (profile.checkins.hints = [key]); only when the records
+  // say it would help: no weigh-ins in 14 days (food) · no Effort ratings in 4 weeks with 3+ workouts · no training days in the Week Planner (gym)
+  function hintFor(coach){ const r = rec(), seen = r && Array.isArray(r.hints) ? r.hints : [];
+    const H = coach === 'food' ? [['weigh', () => { const w = typeof weights !== 'undefined' && weights ? weights : {}; return !Object.keys(w).some(d => d >= back(14)); }, 'ciHintWeigh']]
+      : [['effort', () => { const ss = S().filter(s => sday(s) >= back(28)); return ss.length >= 3 && !ss.some(s => +s.effort > 0 || +s.effort10 > 0); }, 'ciHintEffort'],
+         ['plan', () => S().filter(s => sday(s) >= back(28)).length >= 2 && !(typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')), 'ciHintPlan']];
+    for(const [k, test, str] of H){ if(seen.includes(k)) continue; let ok = false; try{ ok = test(); }catch(e){} if(ok) return { k, text: T_(str) }; }
+    return null; }
   // Coaches 3.0 B3: a kind turned down 3 times in 60 days rests 30 days from the last time
   // Learning 1.0 batch 4: also 2 turned down within 3 weeks → that kind stays quiet 2 weeks (a gentler, earlier step)
   const rests = (r, k) => { const l = ((r.no && r.no[k]) || []).filter(d => d >= back(60)); if(l.length >= 3 && l[l.length - 1] >= back(29)) return true;
@@ -186,6 +218,8 @@ const AthleteCheckins = (() => {
   function setAge(n){ const p = P(), a = Math.round(+n); if(!p || !(a >= 13 && a <= 100)) return false; p.age = a; save(); return true; }
   function shown(coach, ci){ const r = rec(); if(!r) return; r.day[coach] = today(); if(ci && (ci.age || ci.sore)) r.q = today();   // D2: the age card (and the soreness check-in) is today's question
     if(ci && ci.sore && ci.sore.g){ r.sore = r.sore && typeof r.sore === 'object' && !Array.isArray(r.sore) ? r.sore : {}; r.sore[ci.sore.g] = today(); }   // Learning 1.0: when that group was last asked
+    if(ci && ci.wkSnap && typeof ci.wkSnap === 'object'){ r.wk = r.wk && typeof r.wk === 'object' && !Array.isArray(r.wk) ? r.wk : {}; r.wk[coach] = { d: today(), h: ci.wkSnap }; }   // batch 5: what the review said
+    if(ci && ci.hint && ci.hint.k){ r.hints = [...(Array.isArray(r.hints) ? r.hints : []).filter(k => k !== ci.hint.k), ci.hint.k].slice(-10); }
     save(); }
   // Coaches 3.0 D2: a coach asked a question about the user today (the age card or one inside a chat) → no other one until tomorrow
   function asked(){ const p = P(); return !!(p && p.checkins && p.checkins.q === today()); }
@@ -209,5 +243,5 @@ const AthleteCheckins = (() => {
     if(!(coach === 'gym' ? x >= h - 1 && x <= h + .25 : x >= h - .5 && x <= h + 1)) return false;
     if(coach === 'gym' && typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')){ const p = gymPlan[n.getDay()]; if(!p || !p.tpl || p.tpl === 'rest') return false; }
     return true; }
-  return { next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, rules: () => RULES.map(r => r.key) };
+  return { next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, learnedWeek, hintFor, rules: () => RULES.map(r => r.key) };
 })();

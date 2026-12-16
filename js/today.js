@@ -1237,7 +1237,10 @@ async function logQAnswer(txt, ch, how){
     // 0.8: only confident matches. A row counts when it closely matches a real food (or a Greek alias), or when you wrote an amount for it;
     // the rest ("how are you", "a plate of … with some …" leftovers) is ignored. No food words and no amounts = just talking: no card.
     parts = parts.filter(p => !FoodCoach.isTalk(p.name) && (p.qty != null || p.stated || logQMem(p) || logQLocal(p)));   // owner 9 Dec 2026: a reply ("none of these are 93g of protein") is never a food row
-    if(!parts.length){ if(!FoodCoach.hasAmount(txt)){ how.path = 'local'; ch.say(logQTalk()); return; } if(reply && !err) ch.say(reply); else if(err || ai) logQMiss(ch, err); else ch.say(t('logQFail')); return; }
+    if(!parts.length){ if(!FoodCoach.hasAmount(txt)){ how.path = 'local';
+        // Learning 1.0 batch 5: with no AI answer, a question about something the app has learned gets its own conclusions
+        let la = ''; try{ la = typeof CoachThinks !== 'undefined' && CoachThinks.answer ? CoachThinks.answer(txt, 'food') : ''; }catch(e){}
+        ch.say(la || logQTalk()); return; } if(reply && !err) ch.say(reply); else if(err || ai) logQMiss(ch, err); else ch.say(t('logQFail')); return; }
     note = err && (err.kind === 'auth' || err.kind === 'other' || err.nomodel || err.nokey) ? AI.friendly(err) + ' ' + t('logQLocalOnly') : err || !ai ? (AI.hasKey() ? t('logQOffline') : t('logQLocalOnly')) : reply || t('logQGot');   // a failed AI call says why (key / quota / busy / the provider's own reason), not only "can't reach"
   }
   logQShow(txt, ch, parts, note, parts && !how.path.startsWith('off') ? fix : null);
