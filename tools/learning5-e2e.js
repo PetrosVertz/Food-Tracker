@@ -60,6 +60,8 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   const wk = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return c ? { t: c.textContent, li: c.querySelectorAll('.cilearn li').length, hint: !!c.querySelector('.cihint') } : null; });
   ok(wk && /What I Learned About You/.test(wk.t) && wk.li === 2 && wk.hint, `the Monday review shows what the app learned and one tip (${wk && wk.li} lines)`);
   if(shots){ await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); if(c) c.scrollIntoView(); }); await sleep(200); await page.screenshot({ path: path.join(shots, 'l5_weekly.png') }); }
+  await sleep(400); await page.reload({ waitUntil: 'load' }); await sleep(500); await page.evaluate(() => Coach.open('chef')); await sleep(600);
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return !!c && c.querySelectorAll('.cilearn li').length === 2 && !!c.querySelector('.cihint'); }), 'after a restart the Monday review comes back with its lines and tip');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
