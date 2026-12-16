@@ -72,7 +72,7 @@ const AthleteContext = (() => {
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
       let mt = null; try{ mt = AthleteState.maintenance && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2 (not when the user said it is not right, B4)
       return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
-        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : '') + goalLine() + phaseLine() + strengthLine(); },
+        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day${mt.lo ? ` (likely ${mt.lo}-${mt.hi}; ${mt.sure === 'sure' ? 'sure' : mt.sure === 'fair' ? 'fairly sure' : 'still rough, say it loosely'})` : ''}.` : '') + goalLine() + phaseLine() + strengthLine(); },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
       const tr = (b.trendKg && b.weightKg && Math.abs(b.trendKg - b.weightKg) >= .1 ? `, trend weight ${fmt1(b.trendKg)} kg (smoothed; use it for decisions: day-to-day swings of 1-2 kg are mostly water and food)` : '')
@@ -99,7 +99,7 @@ const AthleteContext = (() => {
       const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week${r.weeks.byEffort ? ` and their last ${r.weeks.effortRun} workouts rated Very High or Max on the Effort slider` : ''}; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
       // Athlete Profile part 4: the one personal recovery speed (RECOVERY+ learned it, or a gentle start from age / experience)
       let pers = ''; try{ const pg = typeof RecoveryPlus !== 'undefined' ? ((RecoveryPlus.snapshot() || {}).personal || {}).groups || {} : {}, E = Object.entries(pg);
-        const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f})`), st = E.some(([, v]) => v.basis === 'start');
+        const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f}${v.sure ? `, ${v.sure === 'sure' ? 'sure' : v.sure === 'fair' ? 'fairly sure' : 'still learning, say it loosely'}` : ''})`), st = E.some(([, v]) => v.basis === 'start');
         if(lrn.length) pers = ` Personal recovery speed learned by RECOVERY+ from their workouts${E.some(([, v]) => v.basis === 'workouts_and_ratings') ? ' and soreness ratings' : ''}: ${lrn.slice(0, 6).join(', ')}.`;
         if(st) pers += ' Groups with no evidence yet start a little slower, from their age or experience.';
         // Learning 1.0 batch 2: how much EXTRA work a group handles (their soreness answers after unusually big days; a label, never hours)

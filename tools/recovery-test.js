@@ -187,7 +187,7 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
 // 14. Personal calibration: slow, bounded, needs repeated evidence
 { const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', sets(5, { w: best, r: 5 })]]));   // Learning 1.0: 5 hard sets, so the model really expects leftover fatigue 30 h later
   const one = C.calibrate(C.indexHistory(mk(2, 30, 100), ex, loadOf), ex, NOW);
-  ok(!one.chest || !one.chest.used, 'one comparison never changes anything');
+  ok(!one.chest || !one.chest.used || (Math.abs(one.chest.f - 1) <= .02 && one.chest.c < 1 && one.chest.sure === 'learning'), `Learning 1.0 batch 3: one comparison only nudges (×${one.chest && one.chest.f}, sure: ${one.chest && one.chest.sure})`);
   const many = C.calibrate(C.indexHistory(mk(6, 30, 100), ex, loadOf), ex, NOW);
   ok(many.chest && many.chest.used && many.chest.f < 1 && many.chest.f >= C.CFG.calib.min, 'repeated strong performance while "recovering": a bit faster, within bounds');
   const light = C.calibrate(C.indexHistory(Array.from({ length: 6 }, (_, i) => ses('l' + i, (6 - i) * 30, [['bench', [set({ w: 100, r: 5 })]]])), ex, loadOf), ex, NOW);
@@ -281,7 +281,7 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const now2 = [ses('n', 2, [['bench', sets(4)]])], all = S.concat(now2), idx2 = C.indexHistory(all, ex2, loadOf);
   const withF = C.trainingRecovery({ idx: idx2, ex: ex2, loadOf, now: NOW }), noF = C.trainingRecovery({ idx: idx2, ex: ex2, loadOf, now: NOW, exf: {} });
   ok(withF.heads.chest_mid.hours > noF.heads.chest_mid.hours && withF.heads.chest_mid.hours <= Math.ceil(noF.heads.chest_mid.hours * C.CFG.calib.max / (cal.chest.f || 1)) + 1, `exercise: a bench session now takes longer to recover (${noF.heads.chest_mid.hours} → ${withF.heads.chest_mid.hours} h), bounded`);
-  const few = C.exerciseFactors(C.indexHistory(S.slice(0, 3), ex2, loadOf), ex2, NOW, {}); ok(!few.bench, 'exercise: under 3 telling pairs → no factor');
+  const few = C.exerciseFactors(C.indexHistory(S.slice(0, 3), ex2, loadOf), ex2, NOW, {}); ok(!few.bench || (few.bench.f > 1 && few.bench.f < 1.08), `Learning 1.0 batch 3: under 3 telling pairs → only part of the factor (${few.bench && few.bench.f})`);
   const t = withF, rd = C.buildOverallReadiness(t, null, null, null), sn = C.snapshot({ tr: t, readiness: rd, now: NOW, exf: C.exerciseFactors(idx2, ex2, NOW, C.calibrate(idx2, ex2, NOW)) });
   ok(Array.isArray(sn.exerciseFatigue) && sn.exerciseFatigue[0].exId === 'bench' && !sn.exerciseFatigue.some(x => x.exId === 'fly'), 'exercise: the snapshot names the exercises that tire them more (exerciseFatigue)'); }
 
@@ -320,8 +320,14 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', sets(5, { w: best, r: 5 })]]));
   const own = C.calibrate(C.indexHistory(mk(6, 30, 100), ex, loadOf), ex, NOW, { prior: 1.15 });
   ok(own.chest.used && own.chest.f < 1 && !own.chest.prior, 'start: their own evidence always replaces it');
+  // Learning 1.0 batch 3: sliding confidence — each extra comparison moves the factor a little further, no jump; the start factor fades out
+  const fs = [2, 3, 4, 6].map(k => C.calibrate(C.indexHistory(mk(k, 30, 100), ex, loadOf), ex, NOW).chest.f);
+  ok(fs.every((f, i) => i === 0 || f <= fs[i - 1]) && fs[0] > fs[3] && fs.every((f, i) => i === 0 || fs[i - 1] - f < .1), `batch 3: the factor slides in step by step, never a jump of .1 or more (${fs.join(' → ')})`);
+  const mix = C.calibrate(C.indexHistory(mk(2, 30, 100), ex, loadOf), ex, NOW, { prior: 1.15 }).chest;
+  ok(mix.used && mix.prior === 1.15 && mix.f < 1.15 && mix.f > 1, `batch 3: a little evidence blends with the start factor (×${mix.f})`);
+  ok(C.sureOf(0) === 'learning' && C.sureOf(3) === 'learning' && C.sureOf(4) === 'fair' && C.sureOf(10) === 'sure', 'batch 3: how sure: under 4 comparisons learning, under 10 fair, then sure');
   const half = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 3 } } });
-  ok(!half.chest.used, 'Learning 1.0: a soreness rating counts for half a workout comparison (3 alone change nothing)');
+  ok(half.chest.used && half.chest.c === .5 && half.chest.f === 1.03, `Learning 1.0: a soreness rating counts for half a workout comparison (3 = half the evidence, ×${half.chest.f})`);
   const felt = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 6 } } });
   ok(felt.chest.used && felt.chest.f > 1 && felt.chest.felt === 6, 'ratings: 6 "still sore while ready" make the chest a bit slower');
   const capped = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 99 } } });

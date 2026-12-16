@@ -73,17 +73,25 @@ const AthleteState = (() => {
       for(let k = 1; k < gap; k++){ tr += .1 * (va + (vb - va) * k / gap - tr); pts.push({ d: addD(a, k), kg: Math.round(tr * 100) / 100 }); } }
     // the rate: a straight line fitted through the weigh-ins of the last 28 days (no lag, one odd weigh-in moves it little); 3+ weigh-ins over 7+ days
     const end = pts[pts.length - 1], rw = ds.filter(d => ago(d) - ago(end.d) <= 28), span = rw.length ? ago(rw[0]) - ago(end.d) : 0;
-    let rate = null; if(rw.length >= 3 && span >= 7){ const xs = rw.map(d => -ago(d)), ys = rw.map(v), mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
-      const den = xs.reduce((a, x) => a + (x - mx) ** 2, 0); if(den > 0) rate = Math.round(xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / den * 7 * 100) / 100; }
+    let rate = null, rateSe = null; if(rw.length >= 3 && span >= 7){ const xs = rw.map(d => -ago(d)), ys = rw.map(v), mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+      const den = xs.reduce((a, x) => a + (x - mx) ** 2, 0); if(den > 0){ const b = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / den; rate = Math.round(b * 7 * 100) / 100;
+        // Learning 1.0 batch 3: how uncertain the rate is (standard error of the slope, kg / week); with 3 points it is taken as at least 0.15
+        const sse = xs.reduce((a, x, i) => a + (ys[i] - my - b * (x - mx)) ** 2, 0); rateSe = Math.round(Math.max(rw.length > 3 ? 0 : .15, Math.sqrt(sse / Math.max(1, rw.length - 2) / den) * 7) * 100) / 100; } }
     return { kg: r1_(end.kg), raw: v(ds[ds.length - 1]), swing: r1_(v(ds[ds.length - 1]) - end.kg), n: ds.length, pts,
-      kgPerWeek: rate, weeks: rate != null ? Math.round(span / 7) : null }; }
+      kgPerWeek: rate, weeks: rate != null ? Math.round(span / 7) : null, ...(rateSe != null ? { rateSe } : {}) }; }
 
   // ---- Coaches 3.0 B2: real maintenance = the average of the complete days in the last 28 + what the trend weight did meanwhile
   // (7,700 kcal per kg). Needs 10 complete days and a trend over at least 2 weeks; otherwise unknown (null). Rounded to 50 kcal.
+  // → { kcal, lo, hi, sure, intake, kgPerWeek, days, weeks, kind }
   function maintenance(){ const ds = []; for(let i = 1; i <= 28; i++){ const d = addD(today(), -i); if(counts(d)) ds.push(d); } if(ds.length < 10) return null;
     const tw = trendWeight(g('weights'), 35); if(!tw || tw.kgPerWeek == null || tw.weeks < 2) return null;
-    const intake = ds.reduce((a, d) => a + ((g('dayLog') || {})[d] || []).reduce((s, e) => s + (+e.kcal || 0), 0), 0) / ds.length;
-    return { kcal: Math.round((intake - tw.kgPerWeek * 1100) / 50) * 50, intake: Math.round(intake), kgPerWeek: tw.kgPerWeek, days: ds.length, weeks: tw.weeks, kind: 'calculated' }; }
+    const kd = ds.map(d => ((g('dayLog') || {})[d] || []).reduce((s, e) => s + (+e.kcal || 0), 0)), intake = kd.reduce((a, v) => a + v, 0) / ds.length;
+    // Learning 1.0 batch 3: a range, not one number — the uncertainty of the average intake (day-to-day spread ÷ √days) and of the weight
+    // trend (its slope's standard error × 1,100 kcal per kg a week), together; at least ±100. sure: ±150 or less 'sure', ±300 'fair', else 'learning'.
+    const sd = Math.sqrt(kd.reduce((a, v) => a + (v - intake) ** 2, 0) / Math.max(1, kd.length - 1)), seI = sd / Math.sqrt(kd.length), seT = (tw.rateSe || 0) * 1100;
+    const kcal = Math.round((intake - tw.kgPerWeek * 1100) / 50) * 50, half = Math.max(100, Math.round(Math.sqrt(seI * seI + seT * seT) / 50) * 50);
+    return { kcal, lo: kcal - half, hi: kcal + half, sure: half <= 150 ? 'sure' : half <= 300 ? 'fair' : 'learning',
+      intake: Math.round(intake), kgPerWeek: tw.kgPerWeek, days: ds.length, weeks: tw.weeks, kind: 'calculated' }; }
 
   // ---- Coaches 3.0 B6: the goal timeline — the goal weight the user told a coach (profile.goalWeight { kg, at }, saved from an Apply card)
   // and when the trend weight reaches it at the current pace. status: 'reached' (within 0.5 kg) | 'on' (a date) | 'fast' (a date, but faster

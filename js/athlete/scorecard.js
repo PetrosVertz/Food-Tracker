@@ -5,6 +5,7 @@
 //             workouts, nothing saved here)
 //   weight    the Gym Coach's next-weight suggestion (GymIntel.progression) for each exercise of a finished workout, checked at the next
 //             workout with that exercise: "hit" = a working set at that weight (or more) with at least the suggested reps.
+//             forEx() feeds this back into the next suggestion for that exercise (batch 3: progression speed per lift).
 // Saved: Store.big 'score:w' = [{ ex, at (ms), w, r, act }] on this device only (never in backups, rebuilt by use), newest 300, one open
 // prediction per exercise (a newer one replaces it). A damaged list reads as empty; nothing else is written.
 
@@ -37,8 +38,13 @@ const AthleteScore = (() => {
   function weight(days){ const from = Date.now() - (days || 90) * DAY; let n = 0, hit = 0, open = 0;
     list().filter(x => x.at >= from).forEach(x => { const o = outcome(x); if(!o){ open++; return; } n++; if(o.hit) hit++; });
     return { n, hit, rate: n ? Math.round(hit / n * 100) / 100 : null, open }; }
+  // Learning 1.0 batch 3: the last n weight INCREASES the coach suggested for one exercise that have been tried → [true (reached) | false]
+  // oldest first. GymIntel.progression() uses it to go up more carefully (2 missed in a row) or a little sooner (3 reached in a row).
+  function forEx(ex, n){ n = n || 3; const out = [];
+    list().filter(x => x.ex === ex && x.act === 'increase').slice(-(n + 2)).forEach(x => { const o = outcome(x); if(o) out.push(!!o.hit); });
+    return out.slice(-n); }
   function recovery(){ try{ return typeof RecoveryPlus !== 'undefined' && RecoveryPlus.score ? RecoveryPlus.score() : null; }catch(e){ return null; } }
   function summary(){ return { recovery: recovery(), weight: weight() }; }
   function clear(){ const b = big(); if(b) b.del(KEY).catch(() => {}); }
-  return { afterWorkout, weight, recovery, summary, clear, _list: list };
+  return { afterWorkout, forEx, weight, recovery, summary, clear, _list: list };
 })();

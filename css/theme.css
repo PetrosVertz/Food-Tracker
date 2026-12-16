@@ -1186,6 +1186,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .rth{display:inline-flex;align-items:center;gap:var(--s1);font-variant-numeric:tabular-nums}
 .rth b{font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)} .rth small{font-size:var(--fs-label);color:var(--t-muted)}
 .rectile.mid .rth svg{color:var(--t-mid)} .rectile.low .rth svg{color:var(--t-sore)}
+.rtsure{font-size:var(--fs-label);color:var(--t-muted);text-align:center}   /* Learning 1.0 batch 3: how sure the hours are */
 .recall{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;padding:var(--s5) var(--s4);margin-bottom:var(--s4);color:var(--t-text);animation:recTileIn .32s ease-out both}
 .recall svg{color:var(--t-done)} .recall b{font-size:var(--fs-body);font-weight:var(--w-bold)}
 @keyframes recTileIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
