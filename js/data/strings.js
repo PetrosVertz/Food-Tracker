@@ -345,7 +345,7 @@ Object.assign(S, {
   qaNoKey: ['Not in the built-in foods. Mixed dishes need an AI key (Settings › AI), or search for it instead.', 'Δεν υπάρχει στα έτοιμα τρόφιμα. Τα σύνθετα φαγητά θέλουν κλειδί AI (Ρυθμίσεις › AI), ή κάνε αναζήτηση.'],
   qaThinking: ['Estimating…', 'Υπολογίζω…'], qaFail: ['Couldn\'t estimate it. Try other words, or search for it.', 'Δεν βγήκε εκτίμηση. Δοκίμασε άλλες λέξεις ή κάνε αναζήτηση.'],
   calcFrom: ['Calculate uses your latest weigh-in ({w} kg) and your goal.', 'Ο υπολογισμός χρησιμοποιεί το τελευταίο σου ζύγισμα ({w} kg) και τον στόχο σου.'],
-  calcNeedW: ['Add your weight in Gym → Progress first.', 'Βάλε πρώτα το βάρος σου στο Γυμναστήριο → Πρόοδος.'],
+  calcNeedW: ['Add your weight in Your Body first.', 'Βάλε πρώτα το βάρος σου στο «Το σώμα σου».'],
 });
 
 // ---------- 0.6.0 ----------
@@ -1934,6 +1934,11 @@ Object.assign(S, {
   sbmBest: ['Best Set', 'Καλύτερο Σετ'], sbmVol: ['Total Volume', 'Συνολικός Όγκος'],
   sbmVolVs: ['{p} vs last period', '{p} από πριν'], sbmVolNew: ['Nothing to compare yet', 'Τίποτα για σύγκριση ακόμα'],
   sbmExLine: ['Best {s} · {v}', 'Καλύτερο {s} · {v}'], sbmSetWR: ['{w} kg × {r}', '{w} kg × {r}'], sbmVolKg: ['{v} kg', '{v} kg'],
+  // Progress redesign (Dec 2026): body + wheel + ring chart, the muscle and exercise windows
+  sbmTopEx: ['{m}: Your Top Exercises', '{m}: Οι Κορυφαίες Σου Ασκήσεις'], sbmSetsN: ['{n} Sets', '{n} Σετ'], sbmAllOf: ['All {m}', '{m}: Όλα'],
+  sbmNoneP: ['No Sets In This Period', 'Κανένα Σετ Σε Αυτή Την Περίοδο'], sbmBodyA: ['Body', 'Σώμα'], sbmPickM: ['Muscle', 'Μυς'], sbmOpenM: ['Open {m}', 'Άνοιγμα: {m}'],
+  sbmTopT: ['Top Exercises', 'Κορυφαίες Ασκήσεις'], sbmBestM: ['Best', 'Καλύτερο'], sbmSetsLog: ['Sets Logged', 'Σετ Που Έκανες'], sbmWk: ['{n} Workouts', '{n} Προπονήσεις'],
+  sbmLastW: ['Last Workouts', 'Τελευταίες Προπονήσεις'], sbmBwSet: ['Body Weight × {r}', 'Σωματικό Βάρος × {r}'],
 });
 // 0.7.11 #18: tendon work (held and slow-lowering moves), the tag on its card and the Gym Coach's suggestion
 Object.assign(S, { tendonTag: ['Tendon Work', 'Τένοντες'],

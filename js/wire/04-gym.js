@@ -368,8 +368,8 @@ const GYM_CAR = pillCarousel($('gTabs'), {
   onPick: key => { if(location.hash.slice(1) === key) return; navKeepScroll = false; history.replaceState(null, '', '#' + key); route(); },
   page: { area: $('pgGym'), views: () => ['gPlanV', 'gTplV', 'gWeigh', 'gProgV', 'gRecV'].map($).filter(el => !el.classList.contains('hide')),
     // Petros: the section a swipe brings in is shown while the finger moves (ui.js swipePages); RECOVERY+ is drawn only when needed
-    viewsFor: key => ({ 'gym-lib': ['gTplV'], 'gym-prog': ['gWeigh', 'gProgV'], 'gym-week': ['gPlanV'], 'gym-rec': ['gRecV'] }[key] || []).map($),
-    prep: key => { if(key === 'gym-rec') renderRecovery(); else if(key === 'gym-prog' && typeof drawWeigh === 'function') drawWeigh(); } }
+    viewsFor: key => ({ 'gym-lib': ['gTplV'], 'gym-prog': ['gProgV'], 'gym-week': ['gPlanV'], 'gym-rec': ['gRecV'] }[key] || []).map($),
+    prep: key => { if(key === 'gym-rec') renderRecovery(); else if(key === 'gym-prog' && typeof sbmSync === 'function') requestAnimationFrame(sbmSync); } }
 });
 
 // Start Workout (pop-up redesign): the workout planned for today first (only with the Advanced Week Planner on), then Saved Workouts (opens the templates list), then Start Empty Workout.
@@ -484,8 +484,24 @@ $('dRec').addEventListener('click', e => { if(e.target.closest('[data-gorec]')){
 
 // Progress: folds; weight chart Day / Week / Month
 $('gProgV').addEventListener('click', e => { const pb = e.target.closest('[data-sbmp]');   // Patch 11: the period of the % (1 / 3 / 6 / 12 months, 0 = all time)
-  if(pb){ Phone.haptic(); settings.sbmPeriod = +pb.dataset.sbmp; Store.save('settings', settings); renderProgress(); return; }
-  const b = e.target.closest('[data-sbm]'); if(b) openSbm(b.dataset.sbm); });   // Refinements #7: a muscle row opens its bigger chart
+  if(pb) return sbmSetPeriod(+pb.dataset.sbmp);
+  // Progress redesign (Dec 2026): body, wheel, chips, ring names, the middle of the rings, pieces / exercise buttons (js/progress.js)
+  const hub = e.target.closest('[data-sbmhub]'); if(hub){ Phone.haptic(); return openSbm(SBM.cur, SBM.part); }
+  const x = e.target.closest('[data-sbmx]'); if(x){ Phone.haptic(); return openSbmEx(x.dataset.sbmx); }
+  const pt = e.target.closest('[data-sbmpart]'); if(pt){ Phone.haptic(); return sbmSetPart(pt.dataset.sbmpart || null); }
+  const li = e.target.closest('[data-sbmm]'); if(li){ Phone.haptic(); return li.dataset.sbmm === SBM.cur ? openSbm(SBM.cur, SBM.part) : sbmPick(li.dataset.sbmm); }
+  const hp = e.target.closest('.sbmfig path[data-h]'); if(hp) sbmBodyTap(hp.dataset.h); });
+$('gProgV').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-sbmhub]')){ e.preventDefault(); openSbm(SBM.cur, SBM.part); } });
+$('gProgV').addEventListener('scroll', e => { if(e.target.classList && e.target.classList.contains('sbmwl')) sbmWheelScroll(); }, true);   // the wheel (scroll does not bubble)
+$('gProgV').addEventListener('pointerover', e => { if(!e.target.closest('#sbmRings')) return; const x = e.target.closest('[data-sbmx]'); sbmFocus(x ? x.dataset.sbmx : null); });
+$('gProgV').addEventListener('pointerout', e => { if(e.target.closest('#sbmRings') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#sbmRings [data-sbmx]'))) sbmFocus(null); });
+// the two windows: their period chooser, an exercise row, the finger-drag readout on the chart
+['sbmBody', 'sbmExBody'].forEach(id => { const b = $(id);
+  b.addEventListener('click', e => { const pb = e.target.closest('[data-sbmp]'); if(pb) return sbmSetPeriod(+pb.dataset.sbmp); const x = e.target.closest('[data-sbmx]'); if(x){ Phone.haptic(); openSbmEx(x.dataset.sbmx); } });
+  b.addEventListener('pointerdown', e => { const s = e.target.closest('svg.sbmlc'); if(s){ if(s.setPointerCapture) s.setPointerCapture(e.pointerId); sbmScrub(s, e); } });
+  b.addEventListener('pointermove', e => { const s = e.target.closest('svg.sbmlc'); if(s && (e.pointerType === 'mouse' || e.buttons)) sbmScrub(s, e); });
+  b.addEventListener('pointerup', e => { const s = e.target.closest('svg.sbmlc'); if(s && e.pointerType !== 'mouse') setTimeout(() => sbmUnscrub(s), 900); });
+  b.addEventListener('pointerleave', () => b.querySelectorAll('svg.sbmlc').forEach(sbmUnscrub), true); });
 if('wtMode' in ui){ delete ui.wtMode; saveUI(); }   // Refinements #7: the Day / Week / Month choice is gone, the chart picks its own level
 
 // long press to reorder exercises (workout editor + live workout)
