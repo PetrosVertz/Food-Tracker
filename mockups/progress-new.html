@@ -46,8 +46,9 @@ html[data-theme=light] .tabs span.on{background:#16181b;color:#c8f53a}
 /* ---- picker: body (left) + wheel (right) ---- */
 .pick{display:flex;gap:10px;background:var(--card);border:1px solid var(--cardb);border-radius:22px;padding:12px 10px 12px 12px;box-shadow:var(--shadow);height:290px}
 .body{flex:1.15;position:relative;display:flex;align-items:center;justify-content:center}
-.fig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .35s,transform .45s cubic-bezier(.3,1.3,.5,1)}
-.fig.off{opacity:0;transform:scale(.92) rotateY(80deg);pointer-events:none}
+.fig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform,opacity}
+.fig.off{opacity:0;pointer-events:none}
+.body{overflow:hidden}
 .fig svg{height:100%;width:auto;max-width:100%}
 .fig path[data-h]{fill:var(--mneu);transition:fill .25s;cursor:pointer}
 .fig path[data-h="skin"]{fill:var(--skin);cursor:default}
@@ -81,7 +82,7 @@ html[data-theme=light] .tabs span.on{background:#16181b;color:#c8f53a}
 .ringcard h4{margin:0 0 2px;font-size:15px;font-weight:700}
 .ringcard p.sub{margin:0 0 8px;color:var(--muted);font-size:12px}
 .rings{position:relative;height:300px}
-.rings svg{position:absolute;left:0;top:0;overflow:visible}
+.rings > svg{position:absolute;left:0;top:0;overflow:visible}
 .rings .arc{fill:none;stroke-linecap:round;cursor:pointer;transition:stroke-dashoffset .9s cubic-bezier(.25,1,.4,1),opacity .2s}
 .rings .trk{fill:none;stroke:var(--line);opacity:.55}
 .rings .pct{font-size:7.5px;font-weight:800;fill:#0b0d0f;pointer-events:none}
@@ -143,7 +144,7 @@ html[data-theme=light] .nav{background:rgba(255,255,255,.82);border-color:rgba(0
 html[data-theme=light]{--hub-hi:#ffffff;--hub-lo:#e4e6ea;--knob:#ffffff;--glow:.25}
 .ringcard{background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--acc) 7%,var(--card)),var(--card) 60%)}
 .rings .trk{stroke:var(--line);opacity:.35}
-.rings .arc{transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1),opacity .25s}
+.rings .arc{transition:stroke-dashoffset 1.15s cubic-bezier(.22,1,.36,1),opacity .25s}
 .rings .arc.sh{stroke:#000;opacity:.35;pointer-events:none}
 html[data-theme=light] .rings .arc.sh{opacity:.12}
 .rings .arc.gl{stroke:#fff;opacity:.28;pointer-events:none}
@@ -180,6 +181,57 @@ html[data-theme=light] .rings .arc.sh{opacity:.12}
 .per button.on{background:var(--segon);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .fig path[data-h].on{fill:var(--acc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 60%,transparent))}
 @media (prefers-reduced-motion: reduce){.chart .ln{stroke-dashoffset:0;animation:none}.chart .area,.chart .pt,.chart .bestm{opacity:1;animation:none}.chart .halo{animation:none}.rings .arc,.lbl,.rings .knob{transition:none}}
+/* ---- more motion (all transform / opacity / stroke only; off with Reduce Motion) ---- */
+.rings{transition:opacity .2s,transform .2s}
+.rings.out{opacity:0;transform:scale(.96)}
+.rings > svg{position:absolute;left:0;top:0;overflow:visible}
+
+.lbl{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.rings .trk{animation:trkIn .6s cubic-bezier(.22,1,.36,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes trkIn{from{opacity:0;transform:scale(.85)}}
+.rings .glint{fill:none;stroke:#fff;stroke-linecap:round;opacity:0;pointer-events:none;stroke-dashoffset:0;animation:glint 7s ease-in-out infinite}
+@keyframes glint{0%{stroke-dashoffset:0;opacity:0}3%{opacity:.55}16%{opacity:.35}20%{stroke-dashoffset:var(--e);opacity:0}100%{stroke-dashoffset:var(--e);opacity:0}}
+html[data-theme=light] .rings .glint{stroke:#fff}
+.rings .knob{transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.34,1.7,.5,1),opacity .3s}
+.pre .knob{transform:scale(0);opacity:0}
+.rings .lead{stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset .7s cubic-bezier(.22,1,.36,1),opacity .3s}
+.pre .lead{stroke-dashoffset:1;opacity:.8}
+.rings .leaddot{transition:opacity .3s}.pre .leaddot{opacity:0}
+.lbl{transition:opacity .5s,transform .55s cubic-bezier(.22,1,.36,1)}
+.pre .lbl{opacity:0;transform:translateX(14px)}
+.rings .hub{transform-box:fill-box;transform-origin:center;animation:hubIn .7s cubic-bezier(.34,1.56,.5,1) both;cursor:pointer}
+@keyframes hubIn{from{transform:scale(.4);opacity:0}}
+.rings .hub:active{transform:scale(.94)}
+.rings .ripple{stroke-width:1.5;transform-box:fill-box;transform-origin:center;opacity:0;animation:ripple 1.4s ease-out .5s 1}
+@keyframes ripple{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.9);opacity:0}}
+.rings .arc[data-x]{transition:stroke-dashoffset 1.15s cubic-bezier(.22,1,.36,1),opacity .25s,stroke-width .2s}
+/* chips: a pill that slides to the picked one */
+.subs{position:relative}
+.subs span{position:relative;z-index:1;background:transparent;transition:color .25s;box-shadow:inset 0 0 0 1px var(--line)}
+.subs span.on{background:transparent;color:#0b0d0f;box-shadow:none}
+.subs .ind{position:absolute;top:1px;left:0;height:calc(100% - 2px);border-radius:999px;background:var(--acc);z-index:0;transition:transform .45s cubic-bezier(.34,1.3,.5,1),width .45s cubic-bezier(.34,1.3,.5,1);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 35%,transparent)}
+.subs span:active,.per button:active,.lbl:active,.mixrow:active,.close:active,.flip span:active{transform:scale(.96)}
+/* body: the picked muscle flashes in */
+.fig path[data-h].on{filter:none;animation:mflash .7s ease-out}
+@keyframes mflash{0%{fill-opacity:.35}45%{fill-opacity:1}100%{fill-opacity:.95}}
+/* wheel: the picked name springs */
+.wheel li.on b{animation:tick .45s cubic-bezier(.34,1.8,.5,1)}
+@keyframes tick{from{transform:scale(.88)}}
+.wheel .lens{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 25%,transparent)}
+/* windows: blocks rise in one after another, bars grow */
+.sh-body > *{animation:rise .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 55ms + 120ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.mix i{transform-origin:left center;animation:grow .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--j,0) * 90ms + 450ms)}
+@keyframes grow{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){.rings .trk,.rings .hub,.rings .ripple,.rings .glint,.sh-body > *,.mix i,.wheel li.on b,.fig path[data-h].on{animation:none}.rings .glint{display:none}.pre .knob,.pre .lbl,.pre .lead,.pre .leaddot{transform:none;opacity:1;stroke-dashoffset:0}.subs .ind,.rings,.lbl,.rings .knob,.rings .lead{transition:none}}
+.lbl{left:0;right:0;width:100%;display:flex;align-items:center;gap:6px;min-height:50px;padding:7px 6px 7px 10px;border-radius:14px;
+  background:color-mix(in srgb,var(--c) 9%,var(--seg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent),0 2px 8px rgba(0,0,0,.18);text-align:left}
+.lbl .lt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lbl b{font-size:12px;font-weight:700;line-height:1.2;color:var(--txt)}
+.lbl small{display:block;font-size:11px;color:var(--muted);margin:0}
+.lbl .chev{flex:none;color:var(--c);transition:transform .2s}
+.lbl:hover .chev{transform:translateX(2px)}
+.lbl:hover{background:color-mix(in srgb,var(--c) 16%,var(--seg))}
 </style></head>
 <body>
 <div class="bar"><h2>Progress — New Look</h2>
@@ -206,7 +258,6 @@ html[data-theme=light] .rings .arc.sh{opacity:.12}
   <div class="ringcard pre" id="ringcard">
    <h4 id="rTitle"></h4><p class="sub" id="rSub"></p>
    <div class="rings" id="rings"></div>
-   <p class="hint">Tap a ring or a name for that exercise · tap the middle for the whole muscle</p>
   </div>
  </div>
  <div class="nav">
@@ -227,10 +278,10 @@ html[data-theme=light] .rings .arc.sh{opacity:.12}
 <div class="notes">
  <h3>How it works</h3>
  <ol>
-  <li><b>Pick a muscle</b> by tapping it on the body, or by rolling the wheel on the right. The two stay in step. The body turns to the back on its own for back muscles, and you can also flip it with Front / Back.</li>
+  <li><b>Pick a muscle</b> by tapping it on the body, or by rolling the wheel on the right. The two stay in step. For back muscles the body slides and fades to the back view (the same motion as RECOVERY+ on Gym Buddy); Front / Back switches it by hand.</li>
   <li><b>Narrow it down</b> with the chips under them (Chest → Upper / Middle / Lower, Shoulders → Front / Side / Rear…). The body lights just that part.</li>
   <li><b>The ring chart</b> grows out underneath. One ring per exercise you use most for that muscle (up to 5). The longer the ring, the more that exercise counts toward the muscle (how much it works the muscle × sets logged). The number on the ring is that %.</li>
-  <li><b>Tap a ring or a name</b> on the right to open that exercise's progress window.</li>
+  <li><b>Tap a ring or an exercise button</b> on the right (the arrow shows it opens) for that exercise's progress window.</li>
   <li><b>Tap the middle</b> of the rings to open the whole muscle's progress window. The exercises you do most count the most.</li>
  </ol>
  <h3>Choices I made for this mock-up (easy to change)</h3>
@@ -243,6 +294,8 @@ html[data-theme=light] .rings .arc.sh{opacity:.12}
 </div>
 
 <script>
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const partName = () => { if(part < 0) return MU[cur].n; const l = MU[cur].parts[part][0]; return l.includes(MU[cur].n) || MU[cur].n.includes(l) ? l : l + ' ' + MU[cur].n; };
 // ---------- sample data ----------
 const HEADMAP = { chest_upper:'chest', chest_mid:'chest', chest_lower:'chest', delt_front:'shoulders', delt_side:'shoulders', delt_rear:'shoulders',
   lats:'back', upper_back:'back', traps:'back', lower_back:'back', biceps:'biceps', triceps:'triceps', forearms:'forearms', abs:'core', obliques:'core',
@@ -295,44 +348,66 @@ function rollTo(m){ quiet = true; wheel.scrollTo({ top: ORDER.indexOf(m) * 44, b
 document.querySelectorAll('.fig').forEach(f => f.addEventListener('click', e => { const p = e.target.closest('path[data-h]'); if(!p) return; const m = HEADMAP[p.dataset.h]; if(!m) return;
   if(m === cur){ const i = MU[m].parts.findIndex(x => x[1].includes(p.dataset.h)); setPart(i === part ? -1 : i); } else pick(m); }));
 $('flip').addEventListener('click', e => { const s = e.target.closest('span'); if(s) setView(s.dataset.v); });
-function setView(v){ view = v; $('figF').classList.toggle('off', v !== 'f'); $('figB').classList.toggle('off', v !== 'b'); [...$('flip').children].forEach(s => s.classList.toggle('on', s.dataset.v === v)); }
-function paintBody(){ const heads = part < 0 ? null : MU[cur].parts[part][1];
+// front ↔ back: the same slide-and-fade as the RECOVERY+ body on the Gym Buddy screen (old side slides out and fades, the new one glides in when it is ~80 % gone)
+function setView(v){ [...$('flip').children].forEach(s => s.classList.toggle('on', s.dataset.v === v)); if(v === view) return;
+  const from = v === 'b' ? $('figF') : $('figB'), to = v === 'b' ? $('figB') : $('figF'), dir = v === 'b' ? 1 : -1; view = v;
+  [from, to].forEach(f => f.getAnimations().forEach(a => a.cancel()));
+  if(RM.matches){ from.classList.add('off'); to.classList.remove('off'); return; }
+  const OUT = 900, IN = 1000, GAP = OUT * .8;
+  from.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-dir * 60}%,0,0)`, opacity: 0 }], { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { from.classList.add('off'); from.getAnimations().forEach(a => a.cancel()); };
+  to.style.opacity = '0'; to.classList.remove('off');
+  to.animate([{ transform: `translate3d(${dir * 60}%,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: IN, delay: GAP, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => { to.style.opacity = ''; to.getAnimations().forEach(a => a.cancel()); }; }
+function paintBody(){ document.querySelectorAll('.fig path.on').forEach(p => p.classList.remove('on')); void document.body.offsetWidth; const heads = part < 0 ? null : MU[cur].parts[part][1];
   document.querySelectorAll('.fig path[data-h]').forEach(p => { const h = p.dataset.h, mine = HEADMAP[h] === cur; p.classList.toggle('on', mine && (!heads || heads.includes(h))); p.classList.toggle('dim', mine && !!heads && !heads.includes(h)); }); }
 
 // ---------- sub-category chips ----------
 $('subs').addEventListener('click', e => { const s = e.target.closest('span'); if(s) setPart(+s.dataset.i); });
-function drawSubs(){ const ps = MU[cur].parts; $('subs').innerHTML = [`<span data-i="-1" class="${part < 0 ? 'on' : ''}">All ${MU[cur].n}</span>`].concat(ps.map((p, i) => `<span data-i="${i}" class="${i === part ? 'on' : ''}">${p[0]}</span>`)).join(''); }
-function setPart(i){ part = i; drawSubs(); paintBody(); drawRings(); }
+function drawSubs(keep){ const ps = MU[cur].parts, el = $('subs');
+  if(!keep) el.innerHTML = '<b class="ind"></b>' + [`<span data-i="-1">All ${MU[cur].n}</span>`].concat(ps.map((p, i) => `<span data-i="${i}">${p[0]}</span>`)).join('');
+  el.querySelectorAll('span').forEach(x => x.classList.toggle('on', +x.dataset.i === part));
+  const on = el.querySelector('span.on'), ind = el.querySelector('.ind'); if(on){ if(!keep) ind.style.transition = 'none'; ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`; if(!keep){ ind.offsetWidth; ind.style.transition = ''; } } }
+function setPart(i){ part = i; drawSubs(true); paintBody(); drawRings(); }
 
 // ---------- ring chart (premium) ----------
 function exList(){ const heads = part < 0 ? null : MU[cur].parts[part][1]; return MU[cur].ex.map((e, i) => ({ e, i })).filter(x => !heads || x.e[1].some(h => heads.includes(h))).slice(0, 5); }
-const RM = matchMedia('(prefers-reduced-motion: reduce)');
 function countUp(el, to, fmt, ms){ if(RM.matches){ el.textContent = fmt(to); return; } const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = fmt(to * e); if(k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-function drawRings(){
+function drawRings(now){
+  const rg = $('rings');
+  // the old rings shrink and fade first, then the new ones draw (a quick second pick just restarts the wait)
+  if(!now && rg.firstChild && !RM.matches){ rg.classList.add('out'); clearTimeout(drawRings.tm); drawRings.tm = setTimeout(() => { rg.classList.remove('out'); drawRings(true); }, 200); return; }
   const L = exList(), tot = L.reduce((a, x) => a + x.e[2], 0), max = Math.max(...L.map(x => x.e[2] / tot)), card = $('ringcard');
-  $('rTitle').textContent = part < 0 ? `${MU[cur].n}: Your Top Exercises` : `${MU[cur].parts[part][0]} ${MU[cur].n}: Your Top Exercises`;
-  $('rSub').textContent = `How much each one counts · ${L.reduce((a, x) => a + x.e[9], 0)} sets in the last 3 months`;
-  const cx = 98, cy = 112, r0 = 27, w = 12, g = 4, n = L.length, rowH = 50, top0 = cy - 14;
-  const H = Math.round(Math.max(cy + r0 + n * (w + g) + 8, top0 + n * rowH)); $('rings').style.height = H + 'px';
+  $('rTitle').textContent = `${partName()}: Your Top Exercises`;
+  $('rSub').textContent = `Last 3 months · ${L.reduce((a, x) => a + x.e[9], 0)} sets`;
+  // the rings always fill the same circle: fewer exercises = a bigger middle and thicker rings
+  const n = L.length, Ro = 80, g = 4, r0 = 26 + (5 - n) * 5, w = Math.min(17, (Ro - r0) / n - g), cx = 86, cy = Ro + 16, rowH = 60, LX = cx + Ro + 16;
+  const top0 = Math.max(cy - 26, cy + Ro / 2 - n * rowH / 2);   // names sit in the free lower-right corner, centred on it
+  const H = Math.round(Math.max(cy + Ro + 14, top0 + n * rowH)); rg.style.height = H + 'px';
   let defs = `<radialGradient id="hubg" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--hub-hi)"/><stop offset="1" style="stop-color:var(--hub-lo)"/></radialGradient>`, s = '', lb = '';
-  L.forEach((x, k) => { const r = r0 + k * (w + g) + w / 2, frac = (x.e[2] / tot) / max * .74, C = 2 * Math.PI * r, len = C * frac, cv = `var(${COLS[x.i % 5]})`, dl = k * 90;
+  L.forEach((x, k) => { const r = r0 + k * (w + g) + w / 2, frac = (x.e[2] / tot) / max * .74, C = 2 * Math.PI * r, len = C * frac, cv = `var(${COLS[x.i % 5]})`, dl = k * 110;
     defs += `<linearGradient id="rg${k}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, ${cv} 55%, var(--bg))"/><stop offset=".55" style="stop-color:${cv}"/><stop offset="1" style="stop-color:color-mix(in srgb, ${cv} 70%, #fff)"/></linearGradient>`;
-    const tf = `transform="translate(${2 * cx} 0) scale(-1 1) rotate(180 ${cx} ${cy})"`;
-    s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}"/>`;
-    s += `<circle class="arc sh" cx="${cx}" cy="${cy + 1.6}" r="${r}" stroke-width="${w}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-len}" ${tf} style="transition-delay:${dl}ms"/>`;
+    const tf = `transform="translate(${2 * cx} 0) scale(-1 1) rotate(180 ${cx} ${cy})"`, ri = r - w * .22;
+    s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" style="animation-delay:${dl}ms"/>`;
+    s += `<circle class="arc sh" cx="${cx}" cy="${cy + 1.8}" r="${r}" stroke-width="${w}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-len}" ${tf} style="transition-delay:${dl}ms"/>`;
     s += `<circle class="arc" data-x="${x.i}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#rg${k})" stroke-width="${w}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-len}" ${tf} style="transition-delay:${dl}ms"/>`;
-    s += `<circle class="arc gl" cx="${cx}" cy="${cy}" r="${r - w * .22}" stroke-width="1.4" stroke-dasharray="${len * (r - w * .22) / r} ${C}" stroke-dashoffset="${-len * (r - w * .22) / r}" ${tf} style="transition-delay:${dl}ms"/>`;
-    const a = -frac * 2 * Math.PI, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);   // the end of the ring: a knob with its %
-    s += `<g class="knob" data-x="${x.i}" style="transition-delay:${dl + 650}ms"><circle cx="${px}" cy="${py}" r="${w / 2 + 2.2}" style="fill:var(--knob)"/><circle cx="${px}" cy="${py}" r="${w / 2 + 2.2}" fill="none" stroke="${cv}" stroke-width="1.4"/><text x="${px}" y="${py + 2.8}" text-anchor="middle">${Math.round(x.e[2] / tot * 100)}</text></g>`;
-    const row = n - 1 - k, ly = top0 + row * rowH, sx = cx + r + w / 2 + 1;
-    s += `<path class="lead" d="M${sx} ${cy} C${sx + 10} ${cy} ${188} ${ly + 8} ${200} ${ly + 8} L208 ${ly + 8}" stroke="${cv}" data-x="${x.i}" style="transition-delay:${dl + 400}ms"/><circle class="lead" cx="${sx}" cy="${cy}" r="1.8" fill="${cv}" style="transition-delay:${dl + 400}ms"/>`;
-    lb += `<div class="lbl" data-x="${x.i}" style="top:${ly}px;transition-delay:${dl + 450}ms"><b><i style="background:${cv};box-shadow:0 0 8px ${cv}"></i>${x.e[0]}</b><small>${x.e[9]} sets · <i class="${x.e[4] < 0 ? 'dn' : ''}">${fmtP(x.e[4])}</i></small></div>`; });
-  const p = part < 0 ? muPct(cur) : L.reduce((a, x) => a + x.e[2] * x.e[4], 0) / tot;
-  s += `<g class="hub" id="hub"><circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="url(#hubg)"/><circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="none" style="stroke:${p < 0 ? 'var(--down)' : 'var(--up)'}" stroke-opacity=".45" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="${r0 - 6}" fill="none" stroke="#fff" stroke-opacity=".06"/>
-    <text id="hubN" x="${cx}" y="${cy + 2}" font-size="13" font-weight="800" style="fill:${p < 0 ? 'var(--down)' : 'var(--up)'}">${fmtP(p)}</text><text x="${cx}" y="${cy + 12.5}" font-size="6.5" font-weight="700" letter-spacing=".5" style="fill:var(--muted)">${MU[cur].n.toUpperCase()}</text></g>`;
-  $('rings').innerHTML = `<svg width="210" height="${H}" viewBox="0 0 210 ${H}"><defs>${defs}</defs>${s}</svg><div class="lbls">${lb}</div>`;
-  countUp($('hubN'), p, fmtP, 900);
-  card.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => { card.classList.remove('pre'); $('rings').querySelectorAll('.arc').forEach(a => a.setAttribute('stroke-dashoffset', 0)); }));
+    s += `<circle class="arc gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="${len * ri / r} ${C}" stroke-dashoffset="${-len * ri / r}" ${tf} style="transition-delay:${dl}ms"/>`;
+    // a glint of light that runs along the ring after it lands, then again every few seconds
+    s += `<circle class="glint" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w - 3}" stroke-dasharray="14 ${C}" ${tf} style="--e:${-(len - 14)}px;animation-delay:${1300 + dl * 2}ms"/>`;
+    const a = -frac * 2 * Math.PI, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a), kr = Math.max(8.5, w / 2 + 1.5);
+    s += `<g class="knob" data-x="${x.i}" style="transition-delay:${dl + 900}ms"><circle cx="${px}" cy="${py}" r="${kr}" style="fill:var(--knob)"/><circle cx="${px}" cy="${py}" r="${kr}" fill="none" stroke="${cv}" stroke-width="1.6"/><text x="${px}" y="${py + 2.9}" text-anchor="middle">${Math.round(x.e[2] / tot * 100)}</text></g>`;
+    const row = n - 1 - k, ly = top0 + row * rowH, sx = cx + r + w / 2 + 2, ty = ly + 25;
+    s += `<path class="lead" pathLength="1" data-sx="${sx}" d="M${sx} ${cy} C${sx + 14} ${cy} ${LX - 14} ${ty} ${LX - 4} ${ty} L${LX + 2} ${ty}" stroke="${cv}" data-x="${x.i}" style="transition-delay:${dl + 600}ms"/><circle class="leaddot" cx="${sx}" cy="${cy}" r="2" fill="${cv}" style="transition-delay:${dl + 600}ms"/>`;
+    lb += `<button type="button" class="lbl" data-x="${x.i}" style="top:${ly}px;--c:${cv};transition-delay:${dl + 750}ms"><span class="lt"><b>${x.e[0]}</b><small>${x.e[9]} sets · <i class="${x.e[4] < 0 ? 'dn' : ''}">${fmtP(x.e[4])}</i></small></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`; });
+  const p = part < 0 ? muPct(cur) : L.reduce((a, x) => a + x.e[2] * x.e[4], 0) / tot, hr = r0 - 3, pc = p < 0 ? 'var(--down)' : 'var(--up)', fs = Math.min(17, 11 + hr * .16);
+  s += `<g class="hub" id="hub"><circle class="ripple" cx="${cx}" cy="${cy}" r="${hr}" fill="none" style="stroke:${pc}"/><circle cx="${cx}" cy="${cy}" r="${hr}" fill="url(#hubg)"/><circle cx="${cx}" cy="${cy}" r="${hr}" fill="none" style="stroke:${pc}" stroke-opacity=".5" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${hr - 4}" fill="none" stroke="#fff" stroke-opacity=".07"/>
+    <text id="hubN" x="${cx}" y="${cy + fs * .2}" font-size="${fs}" font-weight="800" style="fill:${pc}">${fmtP(p)}</text><text x="${cx}" y="${cy + fs * .2 + 11}" font-size="7" font-weight="700" letter-spacing=".6" style="fill:var(--muted)">${MU[cur].n.toUpperCase()}</text><path d="M${cx - 3} ${cy + fs * .2 + 16} l3 3 3-3" fill="none" style="stroke:var(--muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-90 ${cx} ${cy + fs * .2 + 17.5})"/></g>`;
+  rg.innerHTML = `<svg width="${LX + 2}" height="${H}" viewBox="0 0 ${LX + 2} ${H}"><defs>${defs}</defs>${s}</svg><div class="lbls" style="left:${LX + 2}px">${lb}</div>`;
+  // stack the buttons by their real height (a long name can take 3 lines) and point each line at its button's middle
+  { let y = top0; const bs = [...rg.querySelectorAll('.lbl')].reverse();
+    bs.forEach(el => { el.style.top = y + 'px'; const m = y + el.offsetHeight / 2, ld = rg.querySelector(`.lead[data-x="${el.dataset.x}"]`), sx = +ld.dataset.sx;
+      ld.setAttribute('d', `M${sx} ${cy} C${sx + 14} ${cy} ${LX - 14} ${m} ${LX - 4} ${m} L${LX + 2} ${m}`); y += el.offsetHeight + 8; });
+    const H2 = Math.round(Math.max(cy + Ro + 14, y)); rg.style.height = H2 + 'px'; rg.querySelector('svg').setAttribute('height', H2); rg.querySelector('svg').setAttribute('viewBox', `0 0 ${LX + 2} ${H2}`); }
+  countUp($('hubN'), p, fmtP, 1000);
+  card.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => { card.classList.remove('pre'); rg.querySelectorAll('.arc').forEach(a => a.setAttribute('stroke-dashoffset', 0)); }));
 }
 $('rings').addEventListener('click', e => { if(e.target.closest('#hub')) return openMuscle(); const t = e.target.closest('[data-x]'); if(t) openEx(+t.dataset.x); });
 const focusX = x => $('rings').querySelectorAll('.arc[data-x],.knob,.lbl,.lead[data-x]').forEach(a => a.classList.toggle('fade', x != null && a.dataset.x !== x));
@@ -379,26 +454,24 @@ $('shB').addEventListener('pointerdown', e => { const s = e.target.closest('svg.
 $('shB').addEventListener('pointerleave', () => $('shB').querySelectorAll('svg.lc').forEach(unscrub), true);
 $('shB').addEventListener('pointerup', e => { const s = e.target.closest('svg.lc'); if(s && e.pointerType !== 'mouse') setTimeout(() => unscrub(s), 900); });
 
-function openSheet(title, html){ $('shT').textContent = title; $('shB').innerHTML = html; $('shB').scrollTop = 0; $('dim').classList.add('show'); $('sheet').classList.add('show'); }
+function openSheet(title, html){ $('shT').textContent = title; $('shB').innerHTML = html; [...$('shB').children].forEach((c, i) => c.style.setProperty('--i', i)); $('shB').querySelectorAll('.mix i').forEach((c, j) => c.style.setProperty('--j', j)); $('shB').scrollTop = 0; $('dim').classList.add('show'); $('sheet').classList.add('show'); }
 function closeSheet(){ $('dim').classList.remove('show'); $('sheet').classList.remove('show'); }
 ['dim','shClose','shBack'].forEach(id => $(id).addEventListener('click', closeSheet));
 const perSeg = `<div class="per"><button type="button">1M</button><button type="button" class="on">3M</button><button type="button">6M</button><button type="button">1Y</button><button type="button">All</button></div>`;
 function openEx(i){ const e = MU[cur].ex[i], col = `var(${COLS[i % 5]})`, n = Math.min(e[3], 14), v = series(e[6] || 10, e[7] || 12, n, 7 + i), kg = /kg/.test(e[5]);
-  openSheet(e[0], `<div class="kick"><div><div class="big ${e[4] < 0 ? 'dn' : ''}">${arrow(e[4] < 0)}<span class="cu">${fmtP(e[4])}</span></div><div class="since">Best set since 16 Sep</div></div>${perSeg}</div>
+  openSheet(e[0], `<div class="kick"><div><div class="big ${e[4] < 0 ? 'dn' : ''}">${arrow(e[4] < 0)}<span class="cu">${fmtP(e[4])}</span></div><div class="since">Since 16 Sep</div></div>${perSeg}</div>
    <div class="chart">${lineChart(v, { col, dots: true, best: 'Best', fmt: n => (kg ? Math.round(n) + ' kg' : '+' + Math.round(n) + ' kg') })}</div>
-   <div class="boxes"><div class="bx"><small>Best Set</small><b>${e[5]}</b><em>9 Dec</em></div><div class="bx"><small>Sets Logged</small><b>${e[9]}</b><em>${e[3]} workouts · ${(e[3] / 13).toFixed(1)} a week</em></div></div>
+   <div class="boxes"><div class="bx"><small>Best Set</small><b>${e[5]}</b><em>9 Dec</em></div><div class="bx"><small>Sets Logged</small><b class="cn">${e[9]}</b><em>${e[3]} workouts</em></div></div>
    <div class="h4">Last Workouts</div><div class="sets">
-    <div class="s"><span>${e[5]}</span><small>9 Dec · best set</small></div><div class="s"><span>${e[5].replace(/^(\+?)(\d+)/, (m, p, n) => p + (n - 2))}</span><small>2 Dec</small></div><div class="s"><span>${e[5].replace(/^(\+?)(\d+)/, (m, p, n) => p + (n - 2))}</span><small>25 Nov</small></div></div>
-   <p class="note">The line is the weight of your best set each workout. Drag along the chart to read any day. Only finished main sets count.</p>`);
-  countUp($('shB').querySelector('.cu'), e[4], fmtP, 900); }
-function openMuscle(){ const L = exList(), tot = L.reduce((a, x) => a + x.e[2], 0), p = L.reduce((a, x) => a + x.e[2] * x.e[4], 0) / tot, nm = (part < 0 ? '' : MU[cur].parts[part][0] + ' ') + MU[cur].n;
+    <div class="s"><span>${e[5]}</span><small>9 Dec</small></div><div class="s"><span>${e[5].replace(/^(\+?)(\d+)/, (m, p, n) => p + (n - 2))}</span><small>2 Dec</small></div><div class="s"><span>${e[5].replace(/^(\+?)(\d+)/, (m, p, n) => p + (n - 2))}</span><small>25 Nov</small></div></div>`);
+  countUp($('shB').querySelector('.cu'), e[4], fmtP, 900); countUp($('shB').querySelector('.cn'), e[9], v => Math.round(v), 900); }
+function openMuscle(){ const L = exList(), tot = L.reduce((a, x) => a + x.e[2], 0), p = L.reduce((a, x) => a + x.e[2] * x.e[4], 0) / tot, nm = partName();
   const v = series(0, p, 12, 3).map(x => p < 0 ? Math.min(0, x) : Math.max(0, x));
   openSheet(nm, `<div class="kick"><div><div class="big ${p < 0 ? 'dn' : ''}">${arrow(p < 0)}<span class="cu">${fmtP(p)}</span></div><div class="since">Since 16 Sep</div></div>${perSeg}</div>
    <div class="chart">${lineChart(v, { col: p < 0 ? 'var(--down)' : 'var(--up)', fmt: n => fmtP(n) })}</div>
    <div class="h4" style="margin-top:20px">What Counts Most</div>
    <div class="mix">${L.map(x => `<i style="flex:${x.e[2]};--c:var(${COLS[x.i % 5]})"></i>`).join('')}</div>
-   ${L.map(x => `<button type="button" class="mixrow" data-x="${x.i}"><i style="background:var(${COLS[x.i % 5]});box-shadow:0 0 8px var(${COLS[x.i % 5]})"></i><span>${x.e[0]}<small>counts ${Math.round(x.e[2] / tot * 100)}% · works it ${x.e[8]}% · ${x.e[9]} sets</small></span><b class="${x.e[4] < 0 ? 'dn' : ''}">${fmtP(x.e[4])}</b></button>`).join('')}
-   <p class="note">Your % change for this muscle, compared with yourself. Each exercise counts by how much it works this muscle, times how many sets you logged of it, so the exercise you train most for it counts the most. Tap one to see it on its own.</p>`);
+   ${L.map(x => `<button type="button" class="mixrow" data-x="${x.i}"><i style="background:var(${COLS[x.i % 5]});box-shadow:0 0 8px var(${COLS[x.i % 5]})"></i><span>${x.e[0]}<small>Counts ${Math.round(x.e[2] / tot * 100)}% · ${x.e[9]} sets</small></span><b class="${x.e[4] < 0 ? 'dn' : ''}">${fmtP(x.e[4])}</b></button>`).join('')}`);
   countUp($('shB').querySelector('.cu'), p, fmtP, 900); }
 $('shB').addEventListener('click', e => { const r = e.target.closest('.mixrow'); if(r) openEx(+r.dataset.x); const s = e.target.closest('.per button'); if(s){ s.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === s)); } });
 $('per').addEventListener('click', e => { const s = e.target.closest('button'); if(s){ $('per').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === s)); drawRings(); } });
