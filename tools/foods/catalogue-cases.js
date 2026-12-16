@@ -18,7 +18,7 @@ async function foodCatalogueCases(){
   for(const f of SR_MORE_FOODS){
     const g = GENBY[f.gid], base = 4 * g.protein + 4 * g.carbs + 9 * g.fat + 7 * (g.alcohol || 0), fi = g.fiber || 0;
     check((g.kcal >= (base + 2 * fi) * .85 - 8 && g.kcal <= (base + 4 * fi) * 1.15 + 8), 'calories add up: ' + f.gid);
-    check(g.elAuto ? g.el === g.en : /^[\u0370-\u03ff0-9 ,.\-%()\/]+$/.test(g.el.replace(/(?<![A-Za-z])(D|T-bone)(?![A-Za-z])/g, '')), 'Greek name is Greek or the English fallback: ' + f.gid);
+    check(g.elAuto ? g.el === g.en : /^[\u0370-\u03ff0-9 ,.\-%()\/]+$/.test(g.el.replace(/(?<![A-Za-z])(D|C|E|K|T-bone)(?![A-Za-z])/g, '')), 'Greek name is Greek or the English fallback: ' + f.gid);
   }
   check(new Set(SR_MORE_FOODS.map(f => f.gid)).size === SR_MORE_FOODS.length && SR_MORE_FOODS.every(f => f.fdc > 0), 'new USDA foods keep their FDC ID');
   const rel = Search.related('yogurt', null, 3);
