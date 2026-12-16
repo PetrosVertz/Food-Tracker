@@ -253,6 +253,9 @@ html[data-theme=light] .rings .seg.sh{opacity:.12}
 .rings .lbl{position:relative;top:auto}
 .pre .lbl{transform:translateY(10px)}
 .subs span .pc{font-style:normal}
+.rings .knob text{font-size:9px;font-weight:800;fill:var(--txt)}
+.tsets{display:flex;flex-wrap:wrap;gap:6px}.tsets button{background:#222;color:#eee;border:1px solid #444;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}.tsets button.on{background:#c8f53a;color:#000;border-color:#c8f53a;font-weight:700}
+html[data-theme=light] .tsets button:not(.on){background:#fff;color:#222;border-color:#ccc}
 </style></head>
 <body>
 <div class="bar"><h2>Progress — New Look</h2>
@@ -296,11 +299,13 @@ html[data-theme=light] .rings .seg.sh{opacity:.12}
 </div></div>
 
 <div class="notes">
+ <h3>Test the set badges</h3>
+ <div class="tsets" id="tsets"><button type="button" data-n="0" class="on">Real</button><button type="button" data-n="1">1</button><button type="button" data-n="10">10</button><button type="button" data-n="100">100</button><button type="button" data-n="1000">1000</button><button type="button" data-n="10000">10000</button></div>
  <h3>How it works</h3>
  <ol>
   <li><b>Pick a muscle</b> by tapping it on the body, or by rolling the wheel on the right. The two stay in step. For back muscles the body slides and fades to the back view by itself (the RECOVERY+ motion from Gym Buddy, a bit quicker).</li>
   <li><b>Narrow it down</b> with the chips under them (Chest → Upper / Middle / Lower, Shoulders → Front / Side / Rear…). The body lights just that part.</li>
-  <li><b>The ring chart</b> grows out underneath. One ring per part of the muscle (Chest: Upper / Middle / Lower), its name running along the ring. Each ring is filled with the exercises that work that part, in their colours; a bigger piece counts more (how much it works the part × sets logged). Tap a part's name to pick just that part.</li>
+  <li><b>The ring chart</b> grows out underneath. One ring per part of the muscle (Chest: Upper / Middle / Lower), its name running along the ring. Each ring is filled with the exercises that work that part, in their colours, each piece ending in a round badge with its number of sets; a bigger piece counts more (how much it works the part × sets logged). Tap a part's name to pick just that part.</li>
   <li><b>Tap a coloured piece or an exercise button</b> on the right (the arrow shows it opens) for that exercise's progress window.</li>
   <li><b>Tap the middle</b> of the rings to open the whole muscle's progress window. The exercises you do most count the most.</li>
  </ol>
@@ -315,6 +320,8 @@ html[data-theme=light] .rings .seg.sh{opacity:.12}
 
 <script>
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let testSets = 0;   // mock-up only: the Test buttons beside the phone put this number on every badge
+const setsLbl = n => n >= 10000 ? (n >= 100000 ? Math.round(n / 1000) : Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : n.toLocaleString('en-GB');
 const partName = () => { if(part < 0) return MU[cur].n; const l = MU[cur].parts[part][0]; return l.includes(MU[cur].n) || MU[cur].n.includes(l) ? l : l + ' ' + MU[cur].n; };
 // ---------- sample data ----------
 const HEADMAP = { chest_upper:'chest', chest_mid:'chest', chest_lower:'chest', delt_front:'shoulders', delt_side:'shoulders', delt_rear:'shoulders',
@@ -404,7 +411,7 @@ function drawRings(now){
   $('rTitle').textContent = `${partName()}: Your Top Exercises`;
   $('rSub').textContent = `All time · ${L.reduce((a, x) => a + x.e[9], 0)} sets`;
   const n = RS.length, Ro = 128, g = 5, r0 = 50 + (4 - n) * 6, w = Math.min(28, (Ro - r0) / n - g), cx = Ro + 14, cy = Ro + 12, LX = 2 * cx, GAP = 2.6;
-  let defs = `<radialGradient id="hubg" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--hub-hi)"/><stop offset="1" style="stop-color:var(--hub-lo)"/></radialGradient>`, s = '', t = 0;
+  let knobs = '', defs = `<radialGradient id="hubg" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--hub-hi)"/><stop offset="1" style="stop-color:var(--hub-lo)"/></radialGradient>`, s = '', t = 0;
   L.forEach(x => { const cv = `var(${COLS[x.i % 5]})`; defs += `<linearGradient id="eg${x.i}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, ${cv} 60%, var(--bg))"/><stop offset=".55" style="stop-color:${cv}"/><stop offset="1" style="stop-color:color-mix(in srgb, ${cv} 72%, #fff)"/></linearGradient>`; });
   RS.forEach((R, k) => { const r = r0 + k * (w + g) + w / 2, C = 2 * Math.PI * r, full = C * (R.tot / max) * .74, tf = `transform="translate(${2 * cx} 0) scale(-1 1) rotate(180 ${cx} ${cy})"`, ri = r - w * .24;
     s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" style="animation-delay:${k * 120}ms"/>`;
@@ -412,6 +419,12 @@ function drawRings(now){
     let at = 0;
     R.segs.forEach(x => { const len = Math.max(1, full * x.v / R.tot - GAP), d = t + 90; t = d;
       s += `<circle class="seg" data-x="${x.i}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#eg${x.i})" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${len} ${C}" stroke-dashoffset="${-at}" ${tf} style="transition-delay:${d}ms"/>`;
+      // a round badge at the end of each piece with that exercise's sets for this part (split when the exercise works two parts)
+      const sets = Math.max(1, Math.round(x.e[9] * x.e[1].filter(h => R.hs.includes(h)).length / x.e[1].length)), ang = -2 * Math.PI * (at + len) / C, kr = Math.max(9.5, Math.min(12, w / 2 + 1.5));
+      const kx = cx + r * Math.cos(ang), ky = cy + r * Math.sin(ang), cvx = `var(${COLS[x.i % 5]})`;
+      // the badge is a circle for short numbers and stretches into a pill for long ones; 10,000 and up shows as 10k
+      const lbl = setsLbl(testSets || sets), bw = Math.max(2 * kr, lbl.length * 5.6 + 9);
+      knobs += `<g class="knob" data-x="${x.i}" style="transition-delay:${d + 650}ms"><rect x="${kx - bw / 2}" y="${ky - kr}" width="${bw}" height="${2 * kr}" rx="${kr}" style="fill:var(--knob)"/><rect x="${kx - bw / 2}" y="${ky - kr}" width="${bw}" height="${2 * kr}" rx="${kr}" fill="none" stroke="${cvx}" stroke-width="1.8"/><text x="${kx}" y="${ky + 3.1}" text-anchor="middle">${lbl}</text></g>`;
       at += len + GAP; });
     s += `<circle class="seg gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="0 ${C}" data-to="${full * ri / r} ${C}" ${tf} style="transition-delay:${t}ms"/>`;
     s += `<circle class="glint" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w - 4}" stroke-dasharray="14 ${C}" ${tf} style="--e:${-(full - 14)}px;animation-delay:${1500 + k * 260}ms"/>`;
@@ -419,17 +432,18 @@ function drawRings(now){
     const a0 = 7 * Math.PI / 180, a1 = 86 * Math.PI / 180, P = (a) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
     defs += `<path id="hp${k}" d="M${P(a0)} A${r} ${r} 0 0 1 ${P(a1)}"/>`;
     s += `<text class="hname" data-p="${k}" font-size="${Math.min(10, w * .5)}" dy="${Math.min(10, w * .5) * .36}"><textPath href="#hp${k}">${R.name.toUpperCase()}</textPath></text>`; });
+  s += knobs;   // badges on top of every ring
   const p = part < 0 ? muPct(cur) : RS[0].pct, hr = r0 - 4, pc = p < 0 ? 'var(--down)' : 'var(--up)', fs = Math.min(24, 10 + hr * .2);
   s += `<g class="hub" id="hub"><circle class="ripple" cx="${cx}" cy="${cy}" r="${hr}" fill="none" style="stroke:${pc}"/><circle cx="${cx}" cy="${cy}" r="${hr}" fill="url(#hubg)"/><circle cx="${cx}" cy="${cy}" r="${hr}" fill="none" style="stroke:${pc}" stroke-opacity=".5" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${hr - 4}" fill="none" stroke="#fff" stroke-opacity=".07"/>
     <text id="hubN" x="${cx + fs * .32}" y="${cy + fs * .2}" font-size="${fs}" font-weight="800" style="fill:${pc}">${fmtP(p)}</text><g transform="translate(${cx + fs * .32 - fmtP(p).length * fs * .3 - fs * .9} ${cy + fs * .2 - fs * .78}) scale(${fs / 34})" style="color:${pc}"><path d="${p < 0 ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
     <text x="${cx}" y="${cy + fs * .2 + 13}" font-size="8.5" font-weight="700" letter-spacing=".6" style="fill:var(--muted)">${MU[cur].n.toUpperCase()}</text><path d="M${cx - 3} ${cy + fs * .2 + 22} l3 3 3-3" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-90 ${cx} ${cy + fs * .2 + 23.5})"/></g>`;
-  const btn = L.map((x, k) => `<button type="button" class="lbl" data-x="${x.i}" style="--c:var(${COLS[x.i % 5]});transition-delay:${400 + k * 90}ms"><span class="lt"><b>${x.e[0]}</b><small>${x.e[9]} sets<i class="pc ${x.e[4] < 0 ? 'dn' : ''}">${pcA(x.e[4], 10)}${fmtP(x.e[4])}</i></small></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('');
+  const btn = L.map((x, k) => `<button type="button" class="lbl" data-x="${x.i}" style="--c:var(${COLS[x.i % 5]});transition-delay:${400 + k * 90}ms"><span class="lt"><b>${x.e[0]}</b><small>${setsLbl(testSets || x.e[9])} sets<i class="pc ${x.e[4] < 0 ? 'dn' : ''}">${pcA(x.e[4], 10)}${fmtP(x.e[4])}</i></small></span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('');
   rg.innerHTML = `<svg class="rsvg" width="${LX}" height="${2 * cy}" viewBox="0 0 ${LX} ${2 * cy}"><defs>${defs}</defs>${s}</svg><div class="lbls">${btn}</div>`; rg.style.height = 'auto';
   countUp($('hubN'), p, fmtP, 1000);
   card.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => { card.classList.remove('pre'); rg.querySelectorAll('.seg').forEach(a => a.setAttribute('stroke-dasharray', a.dataset.to)); }));
 }
 $('rings').addEventListener('click', e => { if(e.target.closest('#hub')) return openMuscle(); const h = e.target.closest('.hname'); if(h){ const R = headRings()[+h.dataset.p], ps = MU[cur].parts, i = ps.findIndex(q => q[0] === R.name); if(i >= 0) setPart(i === part ? -1 : i); return; } const t = e.target.closest('[data-x]'); if(t) openEx(+t.dataset.x); });
-const focusX = x => $('rings').querySelectorAll('.seg[data-x],.lbl').forEach(a => a.classList.toggle('fade', x != null && a.dataset.x !== x));
+const focusX = x => $('rings').querySelectorAll('.seg[data-x],.lbl,.knob').forEach(a => a.classList.toggle('fade', x != null && a.dataset.x !== x));
 $('rings').addEventListener('pointerover', e => { const t = e.target.closest('[data-x]'); focusX(t ? t.dataset.x : null); });
 $('rings').addEventListener('pointerleave', () => focusX(null));
 
@@ -498,6 +512,7 @@ $('per').addEventListener('click', e => { const s = e.target.closest('button'); 
 document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { document.documentElement.dataset.theme = b.dataset.th; document.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); });
 { const v = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = v; document.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x.dataset.th === v)); }
 drawSubs(); paintBody(); markWheel(); drawRings();
+$('tsets').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; testSets = +b.dataset.n; $('tsets').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawRings(); });
 window.claude?.hot?.snapshot?.(() => ({ cur, part }));
 window.claude?.hot?.ready?.(d => { if(d && MU[d.cur]){ pick(d.cur); if(d.part >= 0) setPart(d.part); } });
 if(location.hash.length > 1){ const [m, w] = location.hash.slice(1).split('/'); if(MU[m]) pick(m); if(w === 'ex') setTimeout(() => openEx(0), 300); if(w === 'mu') setTimeout(openMuscle, 300); if(w === 'light') document.querySelector('[data-th=light]').click(); }
