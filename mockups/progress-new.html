@@ -256,6 +256,10 @@ html[data-theme=light] .rings .seg.sh{opacity:.12}
 .rings .knob text{font-size:9px;font-weight:800;fill:var(--txt)}
 .tsets{display:flex;flex-wrap:wrap;gap:6px}.tsets button{background:#222;color:#eee;border:1px solid #444;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}.tsets button.on{background:#c8f53a;color:#000;border-color:#c8f53a;font-weight:700}
 html[data-theme=light] .tsets button:not(.on){background:#fff;color:#222;border-color:#ccc}
+/* the title and the tab pill stay at the top; the page scrolls in under them, fading out (as the app's page headers do) */
+.top{position:sticky;top:-14px;z-index:4;margin:-14px -16px 0;padding:14px 16px 10px;background:linear-gradient(var(--bg) 0,var(--bg) 72%,color-mix(in srgb,var(--bg) 0%,transparent));}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-18px;height:18px;background:linear-gradient(color-mix(in srgb,var(--bg) 85%,transparent),transparent);pointer-events:none}
+.top .tabs{margin-bottom:6px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 </style></head>
 <body>
 <div class="bar"><h2>Progress — New Look</h2>
@@ -265,8 +269,10 @@ html[data-theme=light] .tsets button:not(.on){background:#fff;color:#222;border-
 <div><p class="cap">Gym → Progress (tap and scroll: it all works)</p>
 <div class="phone" id="ph">
  <div class="scroll">
+<div class="top">
   <div class="hd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><h1>Progress</h1></div>
   <div class="tabs"><span>Workouts</span><span class="on">Progress</span><span>Week Planner</span></div>
+  </div>
 
   <div class="sect"><span>Strength by Muscle</span><div class="per" id="per"><button type="button">1M</button><button type="button">3M</button><button type="button">6M</button><button type="button">1Y</button><button type="button" class="on">All</button></div></div>
   <div class="pick">
@@ -321,7 +327,7 @@ html[data-theme=light] .tsets button:not(.on){background:#fff;color:#222;border-
 <script>
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let testSets = 0;   // mock-up only: the Test buttons beside the phone put this number on every badge
-const setsLbl = n => n >= 10000 ? (n >= 100000 ? Math.round(n / 1000) : Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : n.toLocaleString('en-GB');
+const setsLbl = n => n >= 1000 ? (n >= 100000 ? Math.round(n / 1000) : Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : String(n);   // 1000 → 1k, 1500 → 1.5k, 10000 → 10k
 const partName = () => { if(part < 0) return MU[cur].n; const l = MU[cur].parts[part][0]; return l.includes(MU[cur].n) || MU[cur].n.includes(l) ? l : l + ' ' + MU[cur].n; };
 // ---------- sample data ----------
 const HEADMAP = { chest_upper:'chest', chest_mid:'chest', chest_lower:'chest', delt_front:'shoulders', delt_side:'shoulders', delt_rear:'shoulders',
@@ -411,7 +417,7 @@ function drawRings(now){
   $('rTitle').textContent = `${partName()}: Your Top Exercises`;
   $('rSub').textContent = `All time · ${L.reduce((a, x) => a + x.e[9], 0)} sets`;
   const n = RS.length, Ro = 128, g = 5, r0 = 50 + (4 - n) * 6, w = Math.min(28, (Ro - r0) / n - g), cx = Ro + 14, cy = Ro + 12, LX = 2 * cx, GAP = 2.6;
-  let knobs = '', defs = `<radialGradient id="hubg" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--hub-hi)"/><stop offset="1" style="stop-color:var(--hub-lo)"/></radialGradient>`, s = '', t = 0;
+  let knobs = '', cands = [], defs = `<radialGradient id="hubg" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--hub-hi)"/><stop offset="1" style="stop-color:var(--hub-lo)"/></radialGradient>`, s = '', t = 0;
   L.forEach(x => { const cv = `var(${COLS[x.i % 5]})`; defs += `<linearGradient id="eg${x.i}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, ${cv} 60%, var(--bg))"/><stop offset=".55" style="stop-color:${cv}"/><stop offset="1" style="stop-color:color-mix(in srgb, ${cv} 72%, #fff)"/></linearGradient>`; });
   RS.forEach((R, k) => { const r = r0 + k * (w + g) + w / 2, C = 2 * Math.PI * r, full = C * (R.tot / max) * .74, tf = `transform="translate(${2 * cx} 0) scale(-1 1) rotate(180 ${cx} ${cy})"`, ri = r - w * .24;
     s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" style="animation-delay:${k * 120}ms"/>`;
@@ -419,12 +425,8 @@ function drawRings(now){
     let at = 0;
     R.segs.forEach(x => { const len = Math.max(1, full * x.v / R.tot - GAP), d = t + 90; t = d;
       s += `<circle class="seg" data-x="${x.i}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#eg${x.i})" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${len} ${C}" stroke-dashoffset="${-at}" ${tf} style="transition-delay:${d}ms"/>`;
-      // a round badge at the end of each piece with that exercise's sets for this part (split when the exercise works two parts)
-      const sets = Math.max(1, Math.round(x.e[9] * x.e[1].filter(h => R.hs.includes(h)).length / x.e[1].length)), ang = -2 * Math.PI * (at + len) / C, kr = Math.max(9.5, Math.min(12, w / 2 + 1.5));
-      const kx = cx + r * Math.cos(ang), ky = cy + r * Math.sin(ang), cvx = `var(${COLS[x.i % 5]})`;
-      // the badge is a circle for short numbers and stretches into a pill for long ones; 10,000 and up shows as 10k
-      const lbl = setsLbl(testSets || sets), bw = Math.max(2 * kr, lbl.length * 5.6 + 9);
-      knobs += `<g class="knob" data-x="${x.i}" style="transition-delay:${d + 650}ms"><rect x="${kx - bw / 2}" y="${ky - kr}" width="${bw}" height="${2 * kr}" rx="${kr}" style="fill:var(--knob)"/><rect x="${kx - bw / 2}" y="${ky - kr}" width="${bw}" height="${2 * kr}" rx="${kr}" fill="none" stroke="${cvx}" stroke-width="1.8"/><text x="${kx}" y="${ky + 3.1}" text-anchor="middle">${lbl}</text></g>`;
+      // a round badge with that exercise's sets for this part (split when the exercise works two parts); placed after all rings, so they never overlap
+      cands.push({ x, r, C, at, len, d, kr: Math.max(9.5, Math.min(12, w / 2 + 1.5)), sets: Math.max(1, Math.round(x.e[9] * x.e[1].filter(h => R.hs.includes(h)).length / x.e[1].length)) });
       at += len + GAP; });
     s += `<circle class="seg gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="0 ${C}" data-to="${full * ri / r} ${C}" ${tf} style="transition-delay:${t}ms"/>`;
     s += `<circle class="glint" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w - 4}" stroke-dasharray="14 ${C}" ${tf} style="--e:${-(full - 14)}px;animation-delay:${1500 + k * 260}ms"/>`;
@@ -432,8 +434,16 @@ function drawRings(now){
     const a0 = 7 * Math.PI / 180, a1 = 86 * Math.PI / 180, P = (a) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
     defs += `<path id="hp${k}" d="M${P(a0)} A${r} ${r} 0 0 1 ${P(a1)}"/>`;
     s += `<text class="hname" data-p="${k}" font-size="${Math.min(10, w * .5)}" dy="${Math.min(10, w * .5) * .36}"><textPath href="#hp${k}">${R.name.toUpperCase()}</textPath></text>`; });
+  // badges: the biggest pieces first; each sits at the end of its piece, or slides back along it until it clears the others (none fits: left off, the number is on the button)
+  { const placed = [], hit = (A, B) => Math.abs(A.x - B.x) * 2 < A.w + B.w + 3 && Math.abs(A.y - B.y) * 2 < A.h + B.h + 3;
+    cands.sort((a, b) => b.len - a.len).forEach(c => { const lbl = setsLbl(testSets || c.sets), bw = Math.max(2 * c.kr, lbl.length * 5.6 + 9);
+      for(let t = 1; t >= .3; t -= .05){ const ang = -2 * Math.PI * (c.at + c.len * t) / c.C, bx = { x: cx + c.r * Math.cos(ang), y: cy + c.r * Math.sin(ang), w: bw, h: 2 * c.kr };
+        if(c.len * t < c.kr * .6 && t < 1) break;
+        if(!placed.some(q => hit(bx, q))){ placed.push(bx); const cvx = `var(${COLS[c.x.i % 5]})`;
+          knobs += `<g class="knob" data-x="${c.x.i}" style="transition-delay:${c.d + 650}ms"><rect x="${bx.x - bw / 2}" y="${bx.y - c.kr}" width="${bw}" height="${2 * c.kr}" rx="${c.kr}" style="fill:var(--knob)"/><rect x="${bx.x - bw / 2}" y="${bx.y - c.kr}" width="${bw}" height="${2 * c.kr}" rx="${c.kr}" fill="none" stroke="${cvx}" stroke-width="1.8"/><text x="${bx.x}" y="${bx.y + 3.1}" text-anchor="middle">${lbl}</text></g>`; break; } } }); }
   s += knobs;   // badges on top of every ring
-  const p = part < 0 ? muPct(cur) : RS[0].pct, hr = r0 - 4, pc = p < 0 ? 'var(--down)' : 'var(--up)', fs = Math.min(24, 10 + hr * .2);
+  const kr0 = Math.max(9.5, Math.min(12, w / 2 + 1.5)), p = part < 0 ? muPct(cur) : RS[0].pct, hr = r0 - Math.max(4, kr0 - w / 2 + 8),   // the middle disc leaves room for the inner ring's badges
+  pc = p < 0 ? 'var(--down)' : 'var(--up)', fs = Math.min(24, 10 + hr * .2);
   s += `<g class="hub" id="hub"><circle class="ripple" cx="${cx}" cy="${cy}" r="${hr}" fill="none" style="stroke:${pc}"/><circle cx="${cx}" cy="${cy}" r="${hr}" fill="url(#hubg)"/><circle cx="${cx}" cy="${cy}" r="${hr}" fill="none" style="stroke:${pc}" stroke-opacity=".5" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${hr - 4}" fill="none" stroke="#fff" stroke-opacity=".07"/>
     <text id="hubN" x="${cx + fs * .32}" y="${cy + fs * .2}" font-size="${fs}" font-weight="800" style="fill:${pc}">${fmtP(p)}</text><g transform="translate(${cx + fs * .32 - fmtP(p).length * fs * .3 - fs * .9} ${cy + fs * .2 - fs * .78}) scale(${fs / 34})" style="color:${pc}"><path d="${p < 0 ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
     <text x="${cx}" y="${cy + fs * .2 + 13}" font-size="8.5" font-weight="700" letter-spacing=".6" style="fill:var(--muted)">${MU[cur].n.toUpperCase()}</text><path d="M${cx - 3} ${cy + fs * .2 + 22} l3 3 3-3" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-90 ${cx} ${cy + fs * .2 + 23.5})"/></g>`;
