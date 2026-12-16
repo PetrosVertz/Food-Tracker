@@ -11,14 +11,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&amp;display=swap">
 <style>
 body{margin:0}
+.rx-fold{transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1)}
+.rx-fold-in,.rx-row{transition:opacity .38s ease,transform .5s cubic-bezier(.22,1,.36,1)}
+.rx-bar{transition:width .8s cubic-bezier(.22,1,.36,1)}
+.rx-chev{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.rx-card{transition:border-color .35s ease,box-shadow .35s ease}
+@media (prefers-reduced-motion:reduce){.rx-fold,.rx-fold-in,.rx-row,.rx-bar,.rx-chev,.rx-card{transition:none}}
 a{color:inherit}a:hover{color:inherit}
 .rx-scroll::-webkit-scrollbar{display:none}
 .rx-hot{background:transparent;border:0;padding:0;cursor:pointer;border-radius:40%}
 .rx-hot:focus-visible{outline:2px solid #c6f432}
 .rx-press{transition:transform .15s ease}.rx-press:active{transform:scale(.98)}
-@media (prefers-reduced-motion:no-preference){.rx-in{animation:rxin .6s cubic-bezier(.2,.9,.25,1) both}.rx-pop{animation:rxpop .35s cubic-bezier(.2,.9,.25,1) both} .rx-sheet{animation:rxup .38s cubic-bezier(.2,.9,.25,1) both}.rx-fade{animation:rxfd .3s ease both}.rx-pulse{animation:rxpulse 2.8s cubic-bezier(.45,0,.55,1) infinite}}
+@media (prefers-reduced-motion:no-preference){.rx-in{animation:rxin .6s cubic-bezier(.2,.9,.25,1) both}.rx-pop{animation:rxpop .35s cubic-bezier(.2,.9,.25,1) both} .rx-card{animation:rxcard .6s cubic-bezier(.22,1,.36,1) both}.rx-arc{animation:rxarc 1.1s cubic-bezier(.22,1,.36,1) both}.rx-sheet{animation:rxup .5s cubic-bezier(.22,1,.36,1) both}.rx-fade{animation:rxfd .3s ease both}.rx-pulse{animation:rxpulse 2.8s cubic-bezier(.45,0,.55,1) infinite}}
 @keyframes rxpulse{0%,100%{opacity:.06}50%{opacity:.26}}
 @keyframes rxup{from{transform:translateY(100%)}}@keyframes rxfd{from{opacity:0}}
+@keyframes rxcard{from{opacity:0;transform:translateY(10px)}}@keyframes rxarc{from{stroke-dashoffset:144.5}}
 @keyframes rxin{from{opacity:0;transform:scale(.985)}}
 @keyframes rxpop{from{opacity:0;transform:translateY(-4px)}}
 </style>
@@ -99,7 +106,7 @@ a{color:inherit}a:hover{color:inherit}
 <sc-if value="{{showWatch}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 24px 4px 10px"><h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em">Muscles To Watch</h2><small style="color: {{t.sub}}; font-size: 12.5px">{{watchNote}}</small></div>
 <sc-for list="{{cards}}" as="m" hint-placeholder-count="4">
-<div id="{{m.id}}" style="background: {{m.bg}}; border: 1px solid {{m.bd}}; border-radius: 24px; box-shadow: {{m.sh}}; margin-bottom: 10px; overflow: hidden">
+<div id="{{m.id}}" class="rx-card" style="background: {{m.bg}}; border: 1px solid {{m.bd}}; border-radius: 24px; box-shadow: {{m.sh}}; margin-bottom: 10px; overflow: hidden; animation-delay: {{m.delay}}ms">
 <button type="button" class="rx-press" onClick="{{m.pick}}" aria-expanded="{{m.sel}}" style="width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; gap: 14px; align-items: center; background: transparent; border: 0; padding: 14px 16px 14px 12px">
 <img src="{{m.pic}}" alt="" style="width: 88px; height: 96px; flex: none; object-fit: contain; display: block; border-radius: 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect">
 <div style="flex: 1; min-width: 0">
@@ -110,26 +117,26 @@ a{color:inherit}a:hover{color:inherit}
 <small style="color: {{t.sub}}; font-size: 12px">{{m.about}}</small>
 </div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none">
-<div style="position: relative; width: 52px; height: 52px">
-<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="{{t.track}}" stroke-width="4"></circle><circle cx="26" cy="26" r="22" fill="none" stroke="{{m.col}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{m.dash}}" transform="rotate(-90 26 26)"></circle></svg>
-<div style="position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; letter-spacing: -0.02em">{{m.pct}}%</div>
+<div style="position: relative; width: 54px; height: 54px">
+<svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true" style="overflow: visible"><circle cx="27" cy="27" r="23" fill="none" stroke="{{t.track}}" stroke-width="3"></circle><circle class="rx-arc" cx="27" cy="27" r="23" fill="none" stroke="{{m.col}}" stroke-width="3" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="{{m.off}}" transform="rotate(-90 27 27)" style="filter: drop-shadow(0 0 4px {{m.glow}}); animation-delay: {{m.delay}}ms"></circle></svg>
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums"><b style="font-size: 16px; font-weight: 700; letter-spacing: -0.04em">{{m.pct}}</b><small style="font-size: 9px; font-weight: 600; color: {{t.sub}}; margin: -6px 0 0 1px">%</small></div>
 </div>
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.sub}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{m.rot}}"><path d="M6 9l6 6 6-6"></path></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.sub}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="rx-chev" style="transform: {{m.rot}}"><path d="M6 9l6 6 6-6"></path></svg>
 </div>
 </button>
-<sc-if value="{{m.sel}}" hint-placeholder-val="{{ false }}">
-<div class="rx-pop" style="padding: 2px 18px 18px">
+<div class="rx-fold" aria-hidden="{{m.hid}}" style="display: grid; grid-template-rows: {{m.rows}}"><div style="min-height: 0; overflow: hidden">
+<div class="rx-fold-in" style="padding: 2px 18px 18px; opacity: {{m.op}}; transform: translateY({{m.ty}}px)">
 <div style="height: 1px; background: {{t.line}}; margin-bottom: 14px"></div>
 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px"><small style="font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: {{t.sub}}; font-weight: 600">{{m.headsTitle}}</small><small style="color: {{t.sub}}; font-size: 12px">{{m.headsNote}}</small></div>
 <sc-for list="{{m.heads}}" as="h" hint-placeholder-count="3">
-<div style="padding: 10px 0; border-bottom: 1px solid {{t.line}}">
+<div class="rx-row" style="padding: 10px 0; border-bottom: 1px solid {{t.line}}; opacity: {{m.op}}; transform: translateY({{m.ty}}px); transition-delay: {{h.d}}ms">
 <div style="display: flex; align-items: center; gap: 10px">
 <i style="width: 7px; height: 7px; border-radius: 50%; background: {{h.c}}; flex: none"></i>
 <b style="flex: 1; font-size: 14.5px; font-weight: 600">{{h.name}}</b>
 <span style="font-size: 12.5px; font-weight: 600; color: {{h.tc}}">{{h.state}}</span>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; margin: 6px 0 0 17px">
-<div style="flex: 1; height: 3px; border-radius: 3px; background: {{t.track}}; overflow: hidden"><i style="display: block; height: 100%; width: {{h.pct}}%; background: {{h.c}}; border-radius: 3px"></i></div>
+<div style="flex: 1; height: 3px; border-radius: 3px; background: {{t.track}}; overflow: hidden"><i class="rx-bar" style="display: block; height: 100%; width: {{h.w}}%; background: {{h.c}}; border-radius: 3px; transition-delay: {{h.bd}}ms"></i></div>
 <small style="color: {{t.sub}}; font-size: 11.5px; min-width: 92px; text-align: right">{{h.left}}</small>
 </div>
 <small style="display: block; color: {{t.sub}}; font-size: 12px; margin: 4px 0 0 17px">{{h.note}}</small>
@@ -142,7 +149,7 @@ a{color:inherit}a:hover{color:inherit}
 </div>
 <small style="display: block; color: {{t.sub}}; font-size: 12px; line-height: 1.5; margin-top: 12px">From {{m.ex}}. <sc-for list="{{m.more}}" as="x" hint-placeholder-count="2">{{x}}. </sc-for></small>
 </div>
-</sc-if>
+</div></div>
 </div>
 </sc-for>
 </sc-if>
@@ -220,12 +227,12 @@ class Component extends DCLogic {
     const col = st => st === 'low' ? [t.low, t.lowBg, t.lowt] : st === 'ok' ? [t.okt, t.okBg, t.okt] : [t.mid, t.midBg, t.midt];
     const tint = st => st === 'low' ? (dark ? 'rgba(255,107,74,' : 'rgba(224,72,42,') : (dark ? 'rgba(242,169,59,' : 'rgba(224,138,18,');
     const f = S.filter, shown = M.filter(m => f === 'all' || (f === 'low' && m.st === 'low') || (f === 'mid' && m.st === 'mid'));
-    const cards = shown.map(m => ({ ...m, id: this.pre() + '-' + m.g, pic: P[m.g], col: col(m.st)[0], pillBg: col(m.st)[1], pillTx: col(m.st)[2], sel: S.sel === m.g,
+    const cards = shown.map((m, i) => ({ ...m, id: this.pre() + '-' + m.g, pic: P[m.g], col: col(m.st)[0], pillBg: col(m.st)[1], pillTx: col(m.st)[2], sel: S.sel === m.g,
       bg: 'linear-gradient(160deg, ' + tint(m.st) + (dark ? '.09)' : '.06)') + ', ' + t.card + ' 55%)', bd: S.sel === m.g ? tint(m.st) + '.45)' : t.line, sh: t.hi,
       strip: m.heads.map(h => ({ c: col(h[1])[0] })), headsNote: m.heads.length > 1 ? m.heads.filter(h => h[1] !== 'ok').length + ' of ' + m.heads.length + ' heads ' + (m.st === 'low' ? 'need rest' : 'recovering') : 'Single muscle',
       headsTitle: m.heads.length > 1 ? 'Muscle Heads' : 'Muscle',
-      dash: (2 * Math.PI * 22 * m.pct / 100) + ' 999',
-      heads: m.heads.map(h => ({ pct: h[1] === 'ok' ? 100 : h[1] === 'low' ? 4 : m.pct, name: h[0], c: col(h[1])[0], tc: col(h[1])[2], state: h[1] === 'low' ? 'Needs Rest' : h[1] === 'mid' ? 'Recovering' : 'Ready', left: h[2] || 'Good to train', note: h[3] })),
+      off: (144.5 * (1 - m.pct / 100)).toFixed(1), glow: tint(m.st) + '.45)', delay: 80 + i * 70, rows: S.sel === m.g ? '1fr' : '0fr', op: S.sel === m.g ? 1 : 0, ty: S.sel === m.g ? 0 : -6, hid: S.sel === m.g ? 'false' : 'true',
+      heads: m.heads.map((h, j) => ({ w: S.sel === m.g ? (h[1] === 'ok' ? 100 : h[1] === 'low' ? 4 : m.pct) : 0, d: S.sel === m.g ? 90 + j * 60 : 0, bd: S.sel === m.g ? 200 + j * 60 : 0, name: h[0], c: col(h[1])[0], tc: col(h[1])[2], state: h[1] === 'low' ? 'Needs Rest' : h[1] === 'mid' ? 'Recovering' : 'Ready', left: h[2] || 'Good to train', note: h[3] })),
       rot: S.sel === m.g ? 'rotate(180deg)' : 'none', pick: () => this.pickMuscle(m.g) }));
     const order = ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'mid', 'mid', 'mid', 'low'], C = 2 * Math.PI * 38, seg = C / 10;
     const segs = order.map((k, i) => ({ col: k === 'ok' ? t.ring : k === 'mid' ? t.mid : t.low, dash: (seg - 4) + ' ' + (C - seg + 4), off: -i * seg }));
