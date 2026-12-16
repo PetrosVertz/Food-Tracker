@@ -1960,3 +1960,5 @@ Object.assign(S, { scT: ['How Right The App Has Been', 'Πόσο Σωστή Ήτ
   scW: ['Next-weight suggestions: you reached {a} of {b}.', 'Προτάσεις για το επόμενο βάρος: έπιασες τις {a} από {b}.'],
   scWNone: ['Next-weight suggestions: not enough finished workouts yet to check them.', 'Προτάσεις για το επόμενο βάρος: δεν υπάρχουν ακόμα αρκετές προπονήσεις για έλεγχο.'] });
 
+// Learning 1.0 batch 3: how sure a recovery estimate is for this person (small label under the hours)
+Object.assign(S, { recSureLearn: ['Still Learning You', 'Ακόμα Σε Μαθαίνει'], recSureFair: ['Fairly Sure', 'Αρκετά Σίγουρο'], recSureSure: ['Sure', 'Σίγουρο'] });

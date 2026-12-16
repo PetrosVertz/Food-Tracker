@@ -981,7 +981,10 @@ function renderRecovery(){
   clearInterval(REC_T); REC_T = sore.length ? setInterval(recTick, 60000) : 0;
 }
 const recTile = ([g, v]) => `<div class="rectile ${RecoveryCore.legacySt(v.state)}" data-rg="${g}" data-h="${v.hours}"><b class="rtn">${mqHtml(esc(recName(g, v)))}</b><div class="rtpic">${recMuscleSVG(g)}</div>
-  <span class="rth">${gymIco('clock', 16, 2)}<b>${v.hours}</b><small>${t('recHrs')}</small></span></div>`;
+  <span class="rth">${gymIco('clock', 16, 2)}<b>${v.hours}</b><small>${t('recHrs')}</small></span>${recSure(g)}</div>`;
+// Learning 1.0 batch 3: how sure the hours are for THIS person (from how many of their own workouts the speed rests on) — a quiet label, no tap
+function recSure(g){ let c; try{ c = ((RecoveryPlus.compute().tr || {}).calib || {})[g]; }catch(e){}
+  const s = c && c.sure ? c.sure : 'learning'; return `<small class="rtsure" data-sure="${s}">${t(s === 'sure' ? 'recSureSure' : s === 'fair' ? 'recSureFair' : 'recSureLearn')}</small>`; }
 // one insight at most; a tip shown on each of the last 3 days steps aside for a day (device memory, ui.recIns)
 function recInsight(r){
   const mem = (ui.recIns && typeof ui.recIns === 'object') ? ui.recIns : {}, tk = todayKey();

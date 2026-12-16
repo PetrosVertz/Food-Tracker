@@ -106,3 +106,10 @@ ignore / soreness answer → back to the start.
     App Has Been; Beta profiler `scorecard`. Maintenance and goal-date predictions come with batches 3-4 (they need the range first).
   - 9-11: check-in `sorevol` (graph `musclesets` + slider, one question a day, 14 / 28 days per group), `profile.checkins.sore`;
     `volumeTolerance()` → `snapshot().personal.tolerance` → one line in the coaches' recovery fact sheet.
+- **Batch 2 merged** (PR #331, 16 Dec 2026).
+- **Batch 3 · Sliding confidence + how sure + progression speed: done.** Items 12-15.
+  - 12: `calibrate()` / `exerciseFactors()` blend in step by step (`c = tell ÷ 3`), the age / experience start fades out; tests changed
+    from "one comparison never changes anything" to "one comparison only nudges" (the owner's no-wall decision, not a test fit).
+  - 13: `RecoveryCore.sureOf()`; small "Still Learning You / Fairly Sure / Sure" under each recovery tile's hours; coaches get it.
+  - 14: `AthleteState.maintenance()` → `lo` / `hi` / `sure`; coaches get the range. (The targets check-in using the range: batch 4.)
+  - 15: `AthleteScore.forEx()` → `GymIntel.progression()` goes up more carefully after 2 missed increases, a little sooner after 3 reached.

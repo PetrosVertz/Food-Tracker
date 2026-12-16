@@ -523,6 +523,8 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       SC.afterWorkout(Z.c.sessions[0], Date.now() - 2 * DAY + 3600e3);
       Z.c.sessions.push({ id: 'z2', date: TODAY, start: new Date(Date.now() - 3600e3).toISOString(), exercises: [{ exId: 'bench', sets: [{ w: 80, r: 8, done: true }, { type: 'W', w: 90, r: 8, done: true }] }] });
       const w = SC.weight(); check(w.n === 2 && w.hit === 1 && w.rate === .5, 'scorecard: 80 kg at the next workout → not reached (a warm-up never counts)');
+      Z.Store.big.put('score:w', [{ ex: 'bench', at: Date.now() - 6 * DAY, w: 82.5, r: 8, act: 'increase' }, { ex: 'bench', at: Date.now() - 3 * DAY, w: 85, r: 8, act: 'increase' }, { ex: 'bench', at: Date.now() - 1800e3, w: 85, r: 8, act: 'increase' }, { ex: 'bench', at: Date.now() - 6 * DAY + 1, w: 82.5, r: 8, act: 'reps' }]);
+      check(JSON.stringify(SC.forEx('bench')) === '[true,false]' && SC.forEx('squat').length === 0, `batch 3: forEx — only tried increases, oldest first (${JSON.stringify(SC.forEx('bench'))})`);
       Z.Store.big.put('score:w', 'broken'); check(SC.weight().n === 0, 'scorecard: a damaged list reads as empty');
     }
     // what worked: card answers by action id reach both coaches
@@ -627,6 +629,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(D.AthleteState.maintenance().days === 21 && D.AthleteState.maintenance().intake === 2400, 'B2: half-logged days never pull the maintenance down');
     const E = mk(2400, -.5, X => { for(let i = 1; i <= 28; i++) if(i > 12) delete X.c.dayLog[addDays(TODAY, -i)]; });
     check(E.AthleteState.maintenance() === null, 'B2: fewer than 10 complete days → no maintenance (unknown, nothing offered)');
+    // Learning 1.0 batch 3: maintenance as a range with a "how sure"
+    check(m.lo <= m.kcal - 100 && m.hi >= m.kcal + 100 && m.hi - m.kcal === m.kcal - m.lo && m.sure === 'sure', `batch 3: steady eating + a clean trend → a narrow range, sure (${m.lo}-${m.hi}, ${m.sure})`);
+    const N = mk(2400, -.5, X => { let k = 0; for(let i = 1; i <= 28; i++){ const d = addDays(TODAY, -i); if(X.c.dayLog[d]) X.c.dayLog[d] = [entry('n' + i, 'Food', k++ % 2 ? 1500 : 3300, 150)]; }
+      let j = 0; Object.keys(X.c.weights).forEach(d => { X.c.weights[d] += j++ % 2 ? 1.2 : -1.2; }); });
+    const mn = N.AthleteState.maintenance();
+    check(mn && mn.hi - mn.lo > m.hi - m.lo && mn.sure !== 'sure', `batch 3: jumpy days and weigh-ins → a wider range, less sure (${mn && mn.lo}-${mn && mn.hi}, ${mn && mn.sure})`);
+    check(/likely \d+-\d+; sure/.test(A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text), 'batch 3: the coaches get the range and how sure it is');
     const F = mk(2400, -.5); F.c.targets.hist = [{ before: addDays(TODAY, -5), goal: 'bulk', gym: F.c.targets.gym, rest: F.c.targets.rest }];
     check(!(F.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B2: targets changed in the last 2 weeks → no offer');
     const ctx = A.AthleteContext.build(A.Supervisor.spec('chef'), {}).text;
