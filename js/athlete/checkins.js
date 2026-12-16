@@ -9,7 +9,8 @@
 // Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
 // Athlete Profile part 7: after a hard workout with little food logged so far → one line about eating (food, at once).
 // Coaches 3.0 D2: at most ONE question about the user a day across both coaches (the age card or a question inside a chat): profile.checkins.q.
-// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD' }.
+// Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD', sore?: { <group>: 'YYYY-MM-DD' } }
+// (sore, Learning 1.0 batch 2: the day each muscle group was last asked how it feels; old profiles have none).
 
 const AthleteCheckins = (() => {
   const DAY = 864e5;
@@ -39,6 +40,26 @@ const AthleteCheckins = (() => {
       const s = ss[ss.length - 1], p = s.prs.find(x => x && x.kind === 'w' && +x.w > 0) || s.prs.find(x => x && x.kind === 'v'); if(!p) return null;
       const n = typeof exName === 'function' ? exName(p.exId) : p.exId;
       return { key: 'pr:' + s.id, text: p.kind === 'w' ? T_('ciPrW', { n, w: typeof fmt === 'function' ? fmt(+p.w) : +p.w, r: +p.r || 1 }) : T_('ciPrV', { n }), ask: T_('ciPrAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(p.exId) && exById(p.exId).en) || n } }; } },
+    // Learning 1.0 batch 2 (owner, 16 Dec 2026): the soreness check-in. YESTERDAY's workout gave one muscle group clearly more work than usual
+    // (1.5x its usual hard sets and 3+ more; usual = the middle of its last 8 weeks, 4+ workouts needed) or trained it again after 10+ days
+    // off → today the Gym Coach asks how that muscle feels (a dot on the coach, a sets graph and the slider in the chat). It is today's one
+    // question about the user; the same group at most every 14 days (28 once RECOVERY+ has learned that group well); ignored = gone tonight.
+    { key: 'sorevol', coach: 'gym', now: true, test(){ const C = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null; if(!C || !C.groupSetsOf || typeof exById !== 'function' || asked()) return null;
+      const y = back(1), r = rec() || {}, last = r.sore && typeof r.sore === 'object' ? r.sore : {}, exf = id => { try{ return exById(id); }catch(e){ return null; } };
+      const all = S().filter(s => s && Array.isArray(s.exercises)).sort((a, b) => sday(a).localeCompare(sday(b))), ys = all.filter(s => sday(s) === y); if(!ys.length) return null;
+      let pg = {}; try{ pg = ((typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : {}).personal || {}).groups || {}; }catch(e){}
+      const tot = {}; ys.forEach(s => Object.entries(C.groupSetsOf(s, exf)).forEach(([g, n]) => { tot[g] = (tot[g] || 0) + n; }));
+      const cands = [];
+      Object.entries(tot).forEach(([g, n]) => { const wait = pg[g] && pg[g].basis !== 'start' && (pg[g].n || 0) >= 8 ? 28 : 14; if(last[g] && last[g] > back(wait)) return;
+        const prior = all.filter(s => sday(s) < y).map(s => ({ d: sday(s), n: C.groupSetsOf(s, exf)[g] || 0 })).filter(o => o.n > 0);
+        const win = prior.filter(o => o.d >= back(57)), lastD = prior.length ? prior[prior.length - 1].d : null, off = lastD ? Math.round((new Date(y + 'T12:00:00') - new Date(lastD + 'T12:00:00')) / DAY) : null;
+        if(win.length >= 4){ const v = win.map(o => o.n).sort((a, b) => a - b), u = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+          if(n >= u * 1.5 && n - u >= 3) cands.push({ g, n, u: Math.round(u), x: n / u, back: off != null && off >= 10 ? off : null }); }
+        if(!cands.some(c => c.g === g) && off != null && off >= 10 && n >= 3 && prior.length >= 2) cands.push({ g, n, u: null, x: 1.5, back: off }); });
+      const c = cands.sort((a, b) => b.x - a.x)[0]; if(!c) return null;
+      const nm = typeof ML === 'function' ? ML(c.g) : c.g, low = String(nm).toLowerCase();
+      return { key: 'sorevol:' + y + ':' + c.g, sore: { g: c.g, x: Math.round(c.x * 100) / 100, n: c.n, u: c.u }, chart: { kind: 'musclesets', muscle: c.g },
+        text: c.u ? T_('ciSoreVol', { g: low, n: c.n, u: c.u }) : T_('ciSoreBack', { g: low, d: c.back }), ask: T_('ciSoreAsk', { g: low }) }; } },
     // C2: in the evening, after a meal is logged, a clear protein gap today → one line with how much, and a food they often log that covers it
     // Athlete Profile part 7 (#17): a hard workout today (16+ working sets, ended 45+ min ago) and the food logged so far is light (under 45% of today's
     // calories) → one line about eating; nothing logged at all = unknown, never "ate nothing"
@@ -157,7 +178,9 @@ const AthleteCheckins = (() => {
     const ks = Object.keys(m).sort(); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete m[k]); save(); return true; }
   // Coaches 3.0 B2: the age from the check-in card (13-100), into the profile (in backups)
   function setAge(n){ const p = P(), a = Math.round(+n); if(!p || !(a >= 13 && a <= 100)) return false; p.age = a; save(); return true; }
-  function shown(coach, ci){ const r = rec(); if(!r) return; r.day[coach] = today(); if(ci && ci.age) r.q = today(); save(); }   // D2: the age card is today's question
+  function shown(coach, ci){ const r = rec(); if(!r) return; r.day[coach] = today(); if(ci && (ci.age || ci.sore)) r.q = today();   // D2: the age card (and the soreness check-in) is today's question
+    if(ci && ci.sore && ci.sore.g){ r.sore = r.sore && typeof r.sore === 'object' && !Array.isArray(r.sore) ? r.sore : {}; r.sore[ci.sore.g] = today(); }   // Learning 1.0: when that group was last asked
+    save(); }
   // Coaches 3.0 D2: a coach asked a question about the user today (the age card or one inside a chat) → no other one until tomorrow
   function asked(){ const p = P(); return !!(p && p.checkins && p.checkins.q === today()); }
   function markAsked(){ const r = rec(); if(!r || r.q === today()) return; r.q = today(); save(); }

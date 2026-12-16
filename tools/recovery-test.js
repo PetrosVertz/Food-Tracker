@@ -185,11 +185,13 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   ok(!(hb > 0) || s4.validUntil <= NOW + Math.min(10 * 6e4, hb * 36e5 + 1000) + 1, `validUntil: earlier when a head is about to be ready (${hb ? hb.toFixed(3) + ' h left' : 'already ready'})`); }
 
 // 14. Personal calibration: slow, bounded, needs repeated evidence
-{ const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', [set({ w: best, r: 5 })]]]));
+{ const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', sets(5, { w: best, r: 5 })]]));   // Learning 1.0: 5 hard sets, so the model really expects leftover fatigue 30 h later
   const one = C.calibrate(C.indexHistory(mk(2, 30, 100), ex, loadOf), ex, NOW);
   ok(!one.chest || !one.chest.used, 'one comparison never changes anything');
   const many = C.calibrate(C.indexHistory(mk(6, 30, 100), ex, loadOf), ex, NOW);
-  ok(many.chest && many.chest.used && many.chest.f < 1 && many.chest.f >= C.CFG.calib.min, 'repeated strong performance while "recovering": a bit faster, within bounds'); }
+  ok(many.chest && many.chest.used && many.chest.f < 1 && many.chest.f >= C.CFG.calib.min, 'repeated strong performance while "recovering": a bit faster, within bounds');
+  const light = C.calibrate(C.indexHistory(Array.from({ length: 6 }, (_, i) => ses('l' + i, (6 - i) * 30, [['bench', [set({ w: 100, r: 5 })]]])), ex, loadOf), ex, NOW);
+  ok(!light.chest || !light.chest.used, 'Learning 1.0: holding strength after ONE light set says nothing (the model expected almost no fatigue)'); }
 
 // 15. Nothing is changed: frozen inputs go through every function
 { const list = freeze([ses('a', 6, [['bench', sets(5)]])]), snapBefore = JSON.stringify(list);
@@ -272,7 +274,7 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
 // ---- Coaches 3.0 C9: which exercises tire this person most — a bounded factor per exercise, relative to its group's calibration
 { const ex2 = id => id === 'fly' ? { id: 'fly', mu: { chest_mid: 80, delt_front: 20 }, p: 'fly' } : ex(id);
   // bench: 72 h apart (the model says ready) and weaker every time → slower; fly: 30 h apart (still recovering) and just as strong → faster
-  const S = [100, 92, 85, 78].map((w, i) => ses('b' + i, 600 - i * 72, [['bench', sets(3, { w })]])).concat([0, 1, 2, 3].map(i => ses('f' + i, 400 - i * 30, [['fly', sets(3, { w: 40 })]])));
+  const S = [100, 92, 85, 78].map((w, i) => ses('b' + i, 600 - i * 72, [['bench', sets(3, { w })]])).concat([0, 1, 2, 3].map(i => ses('f' + i, 300 - i * 30, [['fly', sets(3, { w: 40 })]])));   // Learning 1.0: fly after the bench block (no overlap: chest fatigue from either counts now)
   const idx = C.indexHistory(S, ex2, loadOf), cal = C.calibrate(idx, ex2, NOW), xf = C.exerciseFactors(idx, ex2, NOW, cal);
   ok(cal.chest && cal.chest.f === 1, `exercise: the chest group as a whole evens out (${cal.chest && cal.chest.f})`);
   ok(xf.bench && xf.bench.f === 1.12 && xf.fly && xf.fly.f === C.EXF.min && !xf.squat, `exercise: bench tires them more (×${xf.bench && xf.bench.f}), fly less (bounded at ×${xf.fly && xf.fly.f})`);
@@ -283,6 +285,30 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const t = withF, rd = C.buildOverallReadiness(t, null, null, null), sn = C.snapshot({ tr: t, readiness: rd, now: NOW, exf: C.exerciseFactors(idx2, ex2, NOW, C.calibrate(idx2, ex2, NOW)) });
   ok(Array.isArray(sn.exerciseFatigue) && sn.exerciseFatigue[0].exId === 'bench' && !sn.exerciseFatigue.some(x => x.exId === 'fly'), 'exercise: the snapshot names the exercises that tire them more (exerciseFatigue)'); }
 
+// Learning 1.0 batch 2: expected vs actual — both directions at any gap, like with like, an easy set is never "slower", odd days count less
+{ const hv = (id, h, w, r, o) => ses(id, h, [['bench', sets(5, { w, r: r || 5, ...(o || {}) })]]);
+  // 4 days apart (the model expects full recovery) and clearly weaker every time → slower, a gap the old rule also saw
+  const slowS = [100, 100, 93, 93, 86].map((w, i) => hv('s' + i, 600 - i * 96, w)), sp = C.pairEvidence(C.indexHistory(slowS, ex, loadOf), ex, NOW, { loadOf });
+  ok(sp.filter(p => p.kind === 'slow').length >= 2 && sp.every(p => p.F < .05), `pairs: weaker while the model said fully recovered → "slower" evidence (${sp.map(p => p.kind).join(', ')})`);
+  // 30 h apart after 5 hard sets: the model expects leftover fatigue; the lifts hold → faster
+  const fastS = [0, 1, 2, 3].map(i => hv('f' + i, 200 - i * 30, 100)), fp = C.pairEvidence(C.indexHistory(fastS, ex, loadOf), ex, NOW, { loadOf });
+  ok(fp.length === 3 && fp.every(p => p.kind === 'fast' && p.exp <= C.PERF.fastExp), 'pairs: strength held while the model expected a drop → "faster" evidence');
+  // like with like: a 12-rep day is not compared with 3-rep days
+  const mix = [hv('m0', 300, 120, 3), hv('m1', 200, 120, 3), hv('m2', 100, 70, 12)], mp = C.pairEvidence(C.indexHistory(mix, ex, loadOf), ex, NOW, { loadOf });
+  ok(mp.length === 1 && mp[0].ratio === 1, 'pairs: only sessions with similar reps are compared (the 12-rep day is left out)');
+  // an easy set (3+ reps in reserve) is never read as "slower"
+  const easy = [hv('e0', 300, 100), hv('e1', 200, 100), hv('e2', 100, 85, 5, { rir: 4 })], ep = C.pairEvidence(C.indexHistory(easy, ex, loadOf), ex, NOW, { loadOf });
+  ok(ep[ep.length - 1].kind === 'even', 'pairs: a weaker set with 4 reps in reserve is not read as slow recovery');
+  // an odd day counts for less (half) — 3 slow comparisons on odd days are not enough to move anything
+  const odd = C.calibrate(C.indexHistory(slowS.concat(hv('s9', 120, 80)), ex, loadOf), ex, NOW, { loadOf, dayW: () => .5 });
+  const even = C.calibrate(C.indexHistory(slowS.concat(hv('s9', 120, 80)), ex, loadOf), ex, NOW, { loadOf });
+  ok(even.chest && even.chest.used && even.chest.f > 1 && (!odd.chest.used || odd.chest.f < even.chest.f), `odd days: the same evidence moves less when the days were odd (${even.chest && even.chest.f} vs ${odd.chest && odd.chest.f})`);
+  const sc = C.pairScore(sp.concat(fp)); ok(sc.n === sp.length + fp.length && sc.fast === 3 && sc.rate != null && sc.rate < 1, 'score: how often the base model was right is counted from the same comparisons');
+  ok(C.groupSetsOf(ses('g', 5, [['bench', sets(4)], ['curl', sets(3)], ['squat', [set({ type: 'W' }), set({}), set({ drop: true })]]]), ex).chest === 4 && C.groupSetsOf(ses('g', 5, [['curl', sets(3)]]), ex).arms === 3
+    && C.groupSetsOf(ses('g', 5, [['squat', [set({ type: 'W' }), set({}), set({ drop: true })]]]), ex).quads === 1, 'group sets: by main muscle, warm-ups and drop stages left out');
+  const tl = C.volumeTolerance([{ g: 'chest', s: 8, x: 1.8 }, { g: 'chest', s: 7, x: 1.6 }, { g: 'quads', s: 2, x: 1.5 }, { g: 'quads', s: 3, x: 2 }, { g: 'back', s: 9, x: 1.1 }, { g: 'arms', s: 9, x: 2 }]);
+  ok(tl.chest.level === 'low' && tl.quads.level === 'high' && !tl.back && !tl.arms, 'tolerance: 2+ answers after big jumps per group; small jumps and single answers ignored'); }
+
 // Athlete Profile part 4: a gentle start from age / experience (only without evidence), soreness ratings as evidence (bounded), the one personal speed
 { const one = [ses('a', 30, [['bench', sets(5)]])];
   const base = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW }), idx = C.indexHistory(one, ex, loadOf);
@@ -291,11 +317,13 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   ok(pr.chest && !pr.chest.used && pr.chest.prior === 1.1 && hp > hb, `start: with no evidence, an older lifter's chest takes a little longer (${hb && hb.toFixed(1)} → ${hp && hp.toFixed(1)} h)`);
   ok(withP.heads.chest_mid ? withP.heads.chest_mid.conf === base.heads.chest_mid.conf : true, 'start: it never raises confidence');
   ok(!(C.calibrate(idx, ex, NOW, { prior: 5 }).chest.prior > C.CFG.calib.max) && !C.calibrate(idx, ex, NOW, { prior: .5 }).chest, 'start: bounded (never above the max, never faster than the model)');
-  const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', [set({ w: best, r: 5 })]]]));
+  const mk = (k, gapH, best) => Array.from({ length: k }, (_, i) => ses('c' + i, (k - i) * gapH, [['bench', sets(5, { w: best, r: 5 })]]));
   const own = C.calibrate(C.indexHistory(mk(6, 30, 100), ex, loadOf), ex, NOW, { prior: 1.15 });
   ok(own.chest.used && own.chest.f < 1 && !own.chest.prior, 'start: their own evidence always replaces it');
-  const felt = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 3 } } });
-  ok(felt.chest.used && felt.chest.f > 1 && felt.chest.felt === 3, 'ratings: 3 "still sore while ready" make the chest a bit slower');
+  const half = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 3 } } });
+  ok(!half.chest.used, 'Learning 1.0: a soreness rating counts for half a workout comparison (3 alone change nothing)');
+  const felt = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 6 } } });
+  ok(felt.chest.used && felt.chest.f > 1 && felt.chest.felt === 6, 'ratings: 6 "still sore while ready" make the chest a bit slower');
   const capped = C.calibrate(idx, ex, NOW, { extra: { chest: { slow: 99 } } });
   ok(capped.chest.f <= C.CFG.calib.max && capped.chest.felt === 6, 'ratings: bounded (at most 6 count, never past the max)');
   ok(!C.calibrate(idx, ex, NOW, { extra: { nonsense: { slow: 3 } } }).nonsense, 'ratings: an unknown group is ignored');

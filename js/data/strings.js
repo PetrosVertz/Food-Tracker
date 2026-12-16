@@ -1946,3 +1946,16 @@ Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually 
 Object.assign(S, { memAskForget: ['Forget This Note?', 'Να Ξεχάσω Αυτή Τη Σημείωση;'], memAskHeal: ['Mark As Healed?', 'Να Σημειωθεί Ότι Έγινε Καλά;'],
   memAskChange: ['Update This Note?', 'Να Αλλάξει Αυτή Η Σημείωση;'], memAskFromTo: ['Was “{a}”, now “{b}”', 'Ήταν «{a}», τώρα «{b}»'],
   memYes: ['Yes', 'Ναι'], memKeep: ['Keep It', 'Να Μείνει'], memKept: ['Kept as it was', 'Έμεινε όπως ήταν'] });
+// Learning 1.0 batch 2: the soreness check-in (a muscle got clearly more work than usual yesterday) and its sets graph
+Object.assign(S, { ciSoreVol: ['Big {g} day yesterday: {n} sets, against your usual {u}. How does it feel today?', 'Μεγάλη μέρα για {g} χθες: {n} σετ, ενώ συνήθως κάνεις {u}. Πώς το νιώθεις σήμερα;'],
+  ciSoreBack: ['Yesterday was your first {g} work in {d} days. How does it feel today?', 'Χθες δούλεψες {g} πρώτη φορά μετά από {d} μέρες. Πώς το νιώθεις σήμερα;'],
+  ciSoreAsk: ['How sore should my {g} be after a session like yesterday\'s?', 'Πόσο πιασμένος πρέπει να είμαι στο {g} μετά από προπόνηση σαν τη χθεσινή;'],
+  ciSoreSave: ['Save', 'Αποθήκευση'], ciSoreSaved: ['Noted, {n} out of 10. Thanks.', 'Σημειώθηκε, {n} στα 10. Ευχαριστώ.'],
+  chMuscleSets: ['{g}: Sets Per Workout', '{g}: Σετ Ανά Προπόνηση'], chUsualN: ['usually {n}', 'συνήθως {n}'] });
+// Learning 1.0 batch 2: Settings › AI › How Right The App Has Been (the silent scorecard)
+Object.assign(S, { scT: ['How Right The App Has Been', 'Πόσο Σωστή Ήταν Η Εφαρμογή'], scSub: ['The app writes down what it expects and checks it against what really happened. Last 90 days, on this phone.', 'Η εφαρμογή σημειώνει τι περιμένει και το ελέγχει με ό,τι έγινε στην πράξη. Τελευταίες 90 μέρες, σε αυτό το κινητό.'],
+  scRec: ['Recovery estimates: right {a} of {b} times ({f} times you recovered faster, {s} slower).', 'Εκτιμήσεις αποκατάστασης: σωστές {a} από {b} φορές ({f} φορές αποκαταστάθηκες πιο γρήγορα, {s} πιο αργά).'],
+  scRecNone: ['Recovery estimates: not enough repeated exercises yet to check them.', 'Εκτιμήσεις αποκατάστασης: δεν υπάρχουν ακόμα αρκετές επαναλαμβανόμενες ασκήσεις για έλεγχο.'],
+  scW: ['Next-weight suggestions: you reached {a} of {b}.', 'Προτάσεις για το επόμενο βάρος: έπιασες τις {a} από {b}.'],
+  scWNone: ['Next-weight suggestions: not enough finished workouts yet to check them.', 'Προτάσεις για το επόμενο βάρος: δεν υπάρχουν ακόμα αρκετές προπονήσεις για έλεγχο.'] });
+
