@@ -67,7 +67,7 @@ const Coach = (() => {
       // Coaches 3.0 A1: an answer that could not be made → "I didn't catch that, can you repeat?" + Repeat (sends the same question again)
       miss: err => { const h = c.q && !c.q.img ? memHit(c.id, c.q.text) : null;   // A8: a past answer to the same question before "I didn't catch that"
         if(h){ push(memMsg(c.id, h, { ...c.q })); return; }
-        push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null }); },
+        push({ who: 'bot', text: missText(err), err: true, at: Date.now(), mk: uid(), rt: c.q ? { ...c.q } : null, ...(err && err.nokey ? { nokey: true } : {}) }); },
       // Athlete OS: through the Supervisor (this coach's context, answer check, per-coach numbers); still one gemini() request per message
       ask: (prompt, img, o) => { c.ctl = c.ctl || new AbortController();
         return typeof Supervisor !== 'undefined' ? Supervisor.ask(sid, prompt, img, { quiet: true, hist: histFull(c), onText: x => liveText(c, x), ...(o || {}), signal: c.ctl.signal }) : gemini(prompt, img, null, c.ctl.signal, { quiet: true, ...(o || {}) }); },
@@ -128,7 +128,7 @@ const Coach = (() => {
     return l.join('; '); }
 
   // Coaches 4.0: a chart card in words for the conversation: which chart with which settings, and what it showed (the numbers on it)
-  function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
+  function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list', 'window'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
     return `chart (${set})${g && g.html ? ' showing: ' + plain(g.html).slice(0, 400) : ''}`; }
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
@@ -234,7 +234,7 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!m.mk) m.mk = uid();
     const sa = m.sw != null ? ' data-streaming' : '';   // still coming in (tests wait for it to finish)
     const body = m.sw != null ? fmtReply(m.text.split(/(\s+)/).slice(0, m.sw).join(''), false) : fmtReply(m.text, !m.first && !m.err, ro, m.kwa);
-    const retry = m.err && !ro ? `<div class="ccacts"><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>`
+    const retry = m.err && !ro ? `<div class="ccacts">${m.nokey ? `<button type="button" class="ccbtn pill" data-aisetup="1">${esc(t('aiSetupBtn'))}</button>` : ''}<button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachRetry'))}</button></div>`   // Learning 1.0 batch 5: no key → Set Up Free AI
       : m.mem && !ro ? `<div class="ccacts cmemrow"><small class="cmemtag">${esc(t('coachMemTag'))}</small><button type="button" class="ccbtn pill" data-retry="${m.mk}">${esc(t('coachAskFresh'))}</button></div>` : '';   // Coaches 3.0 A8
     const tone = /^(recover|progress|plain)$/.test(m.tone || '') ? ` ctone t-${m.tone}` : '';   // a coloured Gym Coach tip
     return `<div class="cmsg bot"${byA}>${head}<div class="ctext${tone}" data-copy data-mk="${m.mk}"${sa}>${body}</div>${retry}</div>`;
@@ -368,7 +368,7 @@ Return ONLY JSON: {"reply": string}`, img);
       const to = !img && typeof Supervisor !== 'undefined' ? Supervisor.handoff() : null;
       if(to && CFG[to] && CFG[to].send){ w.status = t('coachHandoff', { n: title(to) }); draw(); ch = api(c, to); await CFG[to].send(text, ch, null); } }
     catch(err){ ok = false; if(!(err && err.cancelled)){ const h = !img && memHit(id, text);   // A8: a past answer before "I didn't catch that"
-        c.msgs.push(h ? memMsg(id, h, { text, img, mid }) : { who: 'bot', text: missText(err), err: true, rt: { text, img, mid } }); } }   // plain words, never the provider's error text; Repeat sends it again
+        c.msgs.push(h ? memMsg(id, h, { text, img, mid }) : { who: 'bot', text: missText(err), err: true, rt: { text, img, mid }, ...(err && err.nokey ? { nokey: true } : {}) }); } }   // plain words, never the provider's error text; Repeat sends it again
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
       if(ok && done && done.reuse && text && !img && typeof AthleteMemory !== 'undefined' && AthleteMemory.answers) try{ AthleteMemory.answers.add(memKind(id), text, done.reuse, lang); }catch(e){}   // A8: kept for next time
       const mem = done && done.mem; if(mem) memNote(c, mem);
@@ -455,13 +455,23 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: ci.act.id, args: ci.act.args, why: ci.act.why }], ci.act.coach === 'food' ? 'food' : 'gym') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
+    // Learning 1.0 batch 2: the soreness check-in — the sets graph and the 0-10 slider in the card; Save keeps the rating (Undo), Not Now = nothing
+    if(ci.sore && ci.sore.g && typeof AthleteActions !== 'undefined' && AthleteActions.soreSpec){ const sp = AthleteActions.soreSpec(ci.sore.g, ci.sore.x), pre = g ? g.html : '';
+      return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null, sore: ci.sore }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, sore: sp.sore, _pre: pre,
+        body: done ? '' : pre + AthleteActions.soreHtml(null), ...(done ? { done } : {}), actions: [
+        { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed'), body: '' }); } },
+        { label: t('ciSoreSave'), primary: true, pill: true, off: () => sp.sore.v == null, run(cd, ch){ if(cd.done || sp.sore.v == null) return; const u = sp.save(sp.sore.v);
+          AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciSoreSaved', { n: sp.sore.v }), body: '', ...(u ? { undo: u } : {}) }); } } ] }] }; }
     // Coaches 3.0 B2: the age, once — a number box in the card; Skip never asks again
     if(ci.age) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, age: true }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, ...(done ? { done } : {}),
       body: done ? '' : `<label class="ciagel"><span>${esc(t('ciAgeLbl'))}</span><input class="ciage" type="number" inputmode="numeric" min="13" max="100" step="1" aria-label="${esc(t('ciAgeLbl'))}"></label>`, actions: [
       { label: t('ciAgeSkip'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSkipped'), body: '' }); } },
       { label: t('ciAgeSave'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const el = document.querySelector(`#coachList [data-cid="${cd.cid}"] .ciage`);
         if(!el || !AthleteCheckins.setAge(el.value)){ toast(t('ciAgeBad')); if(el) el.focus(); return; } AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSaved', { n: Math.round(+el.value) }), body: '' }); } } ] }] };
-    return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: g ? g.html : '', ...(done ? { done } : {}), actions: [
+    // Learning 1.0 batch 5: the Monday review — up to 3 "what I learned" lines and one tip, quietly under the chart
+    const lw = Array.isArray(ci.learned) && ci.learned.length ? `<div class="cilearn"><b>${esc(t('ciLearnT'))}</b><ul>${ci.learned.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+    const hn = ci.hint && ci.hint.text ? `<p class="cihint">${esc(ci.hint.text)}</p>` : '';
+    return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null, ...(lw ? { learned: ci.learned.slice(0, 3) } : {}), ...(hn ? { hint: { k: ci.hint.k, text: ci.hint.text } } : {}) }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: (g ? g.html : '') + lw + hn, ...(done ? { done } : {}), actions: [
       { label: t('ciDismiss'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciAsk'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: t('ciAsked') }); const ta = $('coachIn'); ta.value = ci.ask; ta.dispatchEvent(new Event('input')); send(); } } ] }] }; }
 
@@ -771,6 +781,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       const cx = e.target.closest('[data-cxdemo],[data-cxinfo]'); if(cx){ Phone.haptic(); try{ if(cx.dataset.cxdemo && typeof openDemo === 'function') openDemo(cx.dataset.cxdemo); else if(cx.dataset.cxinfo && typeof openExInfo === 'function') openExInfo(cx.dataset.cxinfo); }catch(err){ console.warn('coach card', err); } return; }
       const kw = e.target.closest('[data-kw]'); if(kw && cur){ Phone.haptic(); kwAsk(kw.dataset.kw, kw.textContent); return; }
       const rt = e.target.closest('[data-retry]'); if(rt && cur){ Phone.haptic(); retry(rt.dataset.retry); return; }
+      if(e.target.closest('[data-aisetup]')){ Phone.haptic(); if(typeof aiSetup === 'function') aiSetup(); return; }
       const el = e.target.closest('[data-cid]'); if(!el || !cur) return; const c = CH[cur];
       const card = c.msgs.flatMap(m => m.cards || []).find(x => x.cid === el.dataset.cid); if(!card) return;
       const wy = e.target.closest('.actwhy > summary'); if(wy){ Phone.haptic(); card.whyOpen = !wy.parentNode.open; return; }   // C4: "Why?" (the details element opens itself)
@@ -792,7 +803,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   function post(id, text, cards, o){ const c = chat(id);
     if(!c.msgs.length){ const p = cfg(id).persist; try{ const m = p && p.load(id, api(c)); if(Array.isArray(m) && m.length) c.msgs = m; }catch(e){} if(!c.msgs.length) c.msgs = [{ who: 'bot', text: firstMsg(id), first: true }]; }
     if(text) c.msgs.push({ who: 'bot', text: String(text), ...(o && /^(recover|progress|plain)$/.test(o.tone || '') ? { tone: o.tone } : {}) });
-    if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })) });
+    if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })), ...(o && o.fuel ? { fuel: o.fuel } : {}) });   // Carb and Protein Timing card (Fuel.chatMsg rebuilds it after a restart)
     if(cur === id) draw(); keepMsgs(id); }
   return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, nudge, isOpen: () => !!cur };
 })();

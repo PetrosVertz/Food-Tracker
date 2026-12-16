@@ -138,12 +138,7 @@ const AthleteActions = (() => {
     reportSoreness: { coach: 'both', desc: 'when the user says a muscle feels different from what RECOVERY+ shows (e.g. "legs still wrecked" while it says ready, or fresh while it says recovering), offer a soreness slider card {group: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves|legs}; their rating adjusts the RECOVERY+ estimate for 1-2 days (bounded)', check(a){
       const G = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves', 'legs'], grp = nm(a.group).replace(/\s+/g, '_'); if(!G.includes(grp)) return { error: 'entry' };
       if(typeof AthleteMemory === 'undefined') return { error: 'bad' };
-      const name = grp === 'legs' ? T('soreLegs') : (typeof ML === 'function' ? ML(grp) : grp), st = { v: null };
-      return { title: T('soreTitle', { g: name }), sub: T('soreSub'), sore: st, body: soreHtml(null), off: () => st.v == null, apply(){ if(st.v == null) return null;
-        try{ if(typeof AthleteRecHist !== 'undefined' && AthleteRecHist.noteSore) AthleteRecHist.noteSore(grp, st.v); }catch(e){}   // part 4: RECOVERY+ may learn from it (bounded)
-        const r = AthleteMemory.accept([{ kind: 'reported', topic: 'gym', key: 'feel:' + grp, text: T('soreText', { g: name, n: st.v }), days: 2, replace: true, score: st.v, group: grp }], 'gym', {});
-        if(!r.added.length) return null; redraw();
-        return () => { r.added.forEach(x => AthleteMemory.remove(x.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped); try{ if(typeof AthleteRecHist !== 'undefined' && AthleteRecHist.dropSore) AthleteRecHist.dropSore(grp); }catch(e){} redraw(); }; } }; } },
+      return soreSpec(grp); } },
     markHealed: { coach: 'gym', desc: 'clear a muscle problem mark because the user says it is better {muscle}', check(a){
       const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q)));
       if(!f) return healedSaid(a);   // part 2 (one injury list): an injury they told a coach about, with no mark
@@ -266,10 +261,21 @@ const AthleteActions = (() => {
   function whyHtml(lines){ const e = s => typeof esc === 'function' ? esc(s) : clean(s, 200);
     return lines && lines.length ? `<details class="actwhy"><summary><span>${e(T('whyBtn'))}</span><i class="whychev" aria-hidden="true">${typeof svgIcon === 'function' ? svgIcon('chevD', 16, 2.4) : ''}</i></summary><ul>${lines.map(l => `<li>${e(l)}</li>`).join('')}</ul></details>` : ''; }
 
+  // the soreness rating card's parts, shared by the coach's reportSoreness card and the soreness check-in (Learning 1.0 batch 2).
+  // x (check-in only, never from an AI answer): how much bigger than usual yesterday's workout was for that group → kept with the rating
+  // (RECOVERY+ learns the extra-work tolerance from it). save(v) → undo | null.
+  function soreSpec(grp, x){
+    const name = grp === 'legs' ? T('soreLegs') : (typeof ML === 'function' ? ML(grp) : grp), st = { v: null };
+    const save = v => { if(v == null) return null;
+      try{ if(typeof AthleteRecHist !== 'undefined' && AthleteRecHist.noteSore) AthleteRecHist.noteSore(grp, v, undefined, x); }catch(e){}   // part 4: RECOVERY+ may learn from it (bounded)
+      const r = AthleteMemory.accept([{ kind: 'reported', topic: 'gym', key: 'feel:' + grp, text: T('soreText', { g: name, n: v }), days: 2, replace: true, score: v, group: grp }], 'gym', {});
+      if(!r.added.length) return null; redraw();
+      return () => { r.added.forEach(z => AthleteMemory.remove(z.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped); try{ if(typeof AthleteRecHist !== 'undefined' && AthleteRecHist.dropSore) AthleteRecHist.dropSore(grp); }catch(e){} redraw(); }; };
+    return { title: T('soreTitle', { g: name }), sub: T('soreSub'), sore: st, body: soreHtml(null), off: () => st.v == null, apply: () => save(st.v), save }; }
   // the soreness slider (0-10) inside a reportSoreness card; coach.js moves it with the shared drag helper and calls soreSet()
   function soreHtml(v){ return `<div class="sorebox"><div class="strack${v == null ? ' none' : ''}" style="--sv:${v == null ? 0 : v}" role="slider" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v == null ? '' : v}" aria-label="${T('soreAria')}"><span class="sknob"></span>`
     + Array.from({ length: 11 }, (_, i) => `<button type="button" class="sn${v === i ? ' at' : ''}" data-sv="${i}">${i}</button>`).join('') + `</div><div class="sends"><small>${T('soreLo')}</small><small>${T('soreHi')}</small></div></div>`; }
-  function soreSet(cd, v){ if(!cd || !cd.sore || cd.done) return false; cd.sore.v = Math.max(0, Math.min(10, Math.round(v))); cd.body = soreHtml(cd.sore.v) + (cd._why || ''); return true; }
+  function soreSet(cd, v){ if(!cd || !cd.sore || cd.done) return false; cd.sore.v = Math.max(0, Math.min(10, Math.round(v))); cd.body = (cd._pre || '') + soreHtml(cd.sore.v) + (cd._why || ''); return true; }   // _pre: what sits above the slider (the check-in's graph)
   // part 2: markHealed for an open injury the user told a coach (memory kind 'injury'), found by its muscle; Undo opens it again
   function healedSaid(a){
     if(typeof AthleteMemory === 'undefined' || typeof AthleteGuard === 'undefined') return { error: 'entry' };
@@ -319,5 +325,5 @@ const AthleteActions = (() => {
   }
   const hiddenAct = k => typeof libShown === 'function' && ((k === 'addShopping' && !libShown('groc')));   // no card that adds to a hidden list
   const list = coach => Object.entries(A).filter(([k, v]) => !hiddenAct(k) && (v.coach === coach || v.coach === 'both')).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
-  return { card, propose, memAsk, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
+  return { card, propose, memAsk, soreSpec, soreHtml, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
 })();

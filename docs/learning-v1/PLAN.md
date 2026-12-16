@@ -96,3 +96,47 @@ ignore / soreness answer → back to the start.
 
 ## Tracker
 (each batch: what was built, PR, what was skipped and why)
+- **Batch 1 · Notes safety: done** (PR #330, merged 16 Dec 2026). `AthleteMemory.accept(…, { said })` + `userSaid()`; Yes / Keep It card
+  `AthleteActions.memAsk()`. 12 tests in athlete-test.
+- **Batch 2 · Recovery measured + scorecard + soreness check-in: done.** Items 5-11.
+  - 5-7: `RecoveryCore.pairEvidence()` (expected vs actual, like with like, RIR, odd days 0.5); `calibrate()` / `exerciseFactors()` use it;
+    soreness ratings now count half. The old test data mixed bench and fly blocks in time; the new model rightly saw fly's chest fatigue,
+    so the test data was separated (the rule did not change to fit the test).
+  - 8: `AthleteScore` (next-weight suggestions, Store.big `score:w`, device only) + `RecoveryPlus.score()`; Settings › AI › How Right The
+    App Has Been; Beta profiler `scorecard`. Maintenance and goal-date predictions come with batches 3-4 (they need the range first).
+  - 9-11: check-in `sorevol` (graph `musclesets` + slider, one question a day, 14 / 28 days per group), `profile.checkins.sore`;
+    `volumeTolerance()` → `snapshot().personal.tolerance` → one line in the coaches' recovery fact sheet.
+- **Batch 2 merged** (PR #331, 16 Dec 2026).
+- **Batch 3 · Sliding confidence + how sure + progression speed: done.** Items 12-15.
+  - 12: `calibrate()` / `exerciseFactors()` blend in step by step (`c = tell ÷ 3`), the age / experience start fades out; tests changed
+    from "one comparison never changes anything" to "one comparison only nudges" (the owner's no-wall decision, not a test fit).
+  - 13: `RecoveryCore.sureOf()`; small "Still Learning You / Fairly Sure / Sure" under each recovery tile's hours; coaches get it.
+  - 14: `AthleteState.maintenance()` → `lo` / `hi` / `sure`; coaches get the range. (The targets check-in using the range: batch 4.)
+  - 15: `AthleteScore.forEx()` → `GymIntel.progression()` goes up more carefully after 2 missed increases, a little sooner after 3 reached.
+- **Batch 3 merged** (PR #333, 16 Dec 2026).
+- **Batch 4 · Food days + learning from choices: done.** Items 16-19. Nothing new saved.
+  - 16-17: `dayStatus()` reads days against the person's own usual full day (`usualDay()`) and the time of their last entry; clear
+    half-logged days are left out quietly; `dayDoubt()` → "Was that everything?" only when unclear. Food habits still use every day.
+  - 18: the target-change check-in waits for a narrow maintenance range and a change bigger than its doubt.
+  - 19: Undo counts as no; `AthleteMemory.taste()` (likes / rarely) told to the coaches; a check-in kind turned down twice in 3 weeks
+    rests 2 weeks.
+- **Batch 4 merged** (PR #334, 16 Dec 2026).
+- **Batch 5 · Settings-only tools + the weekly review: done.** Items 20-23.
+  - 20: `CoachExam` (js/athlete/exam.js) in Settings › AI › Test The Coaches: up to 30 questions from the user's records + food corrections,
+    plain-code checks, nothing remembered or saved; result on screen with a "What Went Wrong" fold.
+  - 21: guided free key: Settings › AI opens on Gemini with the steps when there is no key; a pasted key is tested at once; a coach's
+    no-key line offers Set Up Free AI; a free-tier note (Google may use what is sent; checked from memory of Google's terms, not online).
+  - 22: answers with no AI: `CoachThinks.answer()` (About You conclusions) in both coaches; recovery questions from RECOVERY+.
+  - 23: Monday review: up to 3 "What I Learned About You" lines (new or changed since the last review) + at most one tip, each once.
+    Saved: `profile.checkins.wk`, `profile.checkins.hints` (store-test first).
+- **Batch 5 merged** (PR #335, 16 Dec 2026).
+- **Batch 6 · One Athlete Picture: done.** Items 24-28. Nothing new saved (the Monday review's existing `profile.checkins.wk` also keeps
+  how sure each picture fact was).
+  - 24: `AthletePicture` (js/athlete/picture.js) joins the facts with source, how sure and date; corrections win; Not Right drops a fact.
+  - 25: `AthleteProfile.learned()` takes how sure from the picture, so About You, the Athlete Profile and the coaches agree. The old
+    What AI Knows notes stay as they were (a fallback; not rebuilt, to keep old backups safe).
+  - 26: the Monday review adds "Now sure of…" lines when a fact moves to sure since the last review (the first review only writes it down).
+  - 27: the coaches' learned part adds how right the app's own numbers have been; `AthleteGuard.certain()` adds one note when a coach
+    sounds certain about maintenance or recovery speed while the app is still learning.
+  - 28: `AthleteScore.foodLink()`: only from checked weight suggestions after complete food days; 8+ checks each side and a 25-point gap;
+    worded "a link, not a cause".

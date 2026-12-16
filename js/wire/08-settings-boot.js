@@ -62,6 +62,12 @@ $('aiMem').addEventListener('click', e => {
 $('aiMem').addEventListener('keydown', e => { const i = e.target.closest('[data-memin]'); if(!i) return;
   if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); memSave(i.dataset.memin); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); MEM_EDIT = null; drawAiMem(); } });
 // Coaches 2.0 step 4: Settings › AI › Coach Style — pick a style per coach (Default or one from the library), preview, share code, import a friend's, delete
+// Learning 1.0 batch 2: Settings › AI › How Right The App Has Been (the silent scorecard; read only, nothing pushed anywhere else)
+function drawScore(){ const el = $('aiScore'); if(!el || typeof AthleteScore === 'undefined') return; let s = null; try{ s = AthleteScore.summary(); }catch(e){ s = null; }
+  const r = s && s.recovery, w = s && s.weight, lines = [];
+  lines.push(r && r.n >= 3 ? t('scRec', { a: r.right, b: r.n, f: r.fast, s: r.slow }) : t('scRecNone'));
+  lines.push(w && w.n >= 3 ? t('scW', { a: w.hit, b: w.n }) : t('scWNone'));
+  el.innerHTML = lines.map(x => `<span class="scline">${esc(x)}</span>`).join('<br>'); }
 function drawAiStyle(){ const el = $('aiStyle'); if(!el || typeof Persona === 'undefined') return; const S = Persona.styles();
   const sel = coach => `<label for="sty_${coach}">${esc(t(coach === 'gym' ? 'coachGym' : 'coachFood'))}</label><select id="sty_${coach}" data-sty="${coach}"><option value="">${esc(t('styDefault'))}</option>${S.lib.map(x => `<option value="${esc(x.id)}"${S[coach] === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`
     + `<p class="hint">${esc(S[coach] ? (S.lib.find(x => x.id === S[coach]) || {}).text || '' : t(coach === 'gym' ? 'styDefGym' : 'styDefFood'))}</p>`;
@@ -150,7 +156,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.ser
 
 if(location.protocol === 'https:') setTimeout(() => Phone.barcodeReader().catch(()=>{}), 2500);
 
-window.__ft = { openSetup, searchLocal, usuals, weightTrend, demoMatches, loadFedb, switchTab, calcTargets, backupBlob, get SHOP(){ return SHOP; }, set FEDB(v){ FEDB = v; }, goBack, matchIng, dayTotals, PAIR, GENBY, workKind, groupReadiness, recoveryWarnings, nextSuggestions, exById, EX, stockBadge, suggestFor, warmupFor, strengthChange, planFor, e1rm, goBack, carbWindows, defaultLoc, grocText, guessType, guessPieces, portion, validGTIN, searchLocal, claudeText, GEN, parseRecipe, AI, Store, Phone, Account };
+window.__ft = { openSetup, searchLocal, usuals, weightTrend, demoMatches, loadFedb, switchTab, calcTargets, backupBlob, get SHOP(){ return SHOP; }, set FEDB(v){ FEDB = v; }, goBack, matchIng, dayTotals, PAIR, GENBY, workKind, groupReadiness, recoveryWarnings, nextSuggestions, exById, EX, stockBadge, suggestFor, warmupFor, strengthChange, planFor, e1rm, goBack, defaultLoc, grocText, guessType, guessPieces, portion, validGTIN, searchLocal, claudeText, GEN, parseRecipe, AI, Store, Phone, Account };
 
 // Settings → Your Body: sex, height, weight; offers to recalculate targets
 document.querySelectorAll('#sSex button').forEach(b => b.addEventListener('click', () => setSeg('#sSex', b.dataset.v)));
@@ -227,7 +233,7 @@ $('thLooks').addEventListener('click', e => { const b = e.target.closest('[data-
 $('thIcons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ icons: b.dataset.v }); });   // Background Icons (normal themes only)
 
 // ---------- 0.6.9: Settings in groups — each row opens its own page ----------
-document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); open(r.dataset.sp); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); open(r.dataset.sp); });
 function drawUnits(){ const u = UN(); setSeg('#unW', u.w); setSeg('#unH', u.h); setSeg('#unF', u.f);
   document.querySelectorAll('[data-sp="ovSUnits"] .sv').forEach(s => s.textContent = `${u.w} · ${u.h === 'ft' ? 'ft' : 'cm'} · ${u.f}`); }
 [['unW', 'w'], ['unH', 'h'], ['unF', 'f']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;
@@ -260,3 +266,25 @@ Coach.init(); aiGate(); pillsBoot();   // and greys out the AI controls when the
 // beta profiler: Settings › User Profile (Beta) › Export (js/profiler.js); it records on its own, the person only exports
 $('betaExport').addEventListener('click', async () => { const r = await Profiler.exportFile(); if(r !== 'cancelled') $('betaMsg').textContent = t('betaDone'); });
 if(typeof Profiler !== 'undefined') setTimeout(() => Profiler.tickIdle('open'), 8000);   // well after start-up, and only when the phone is idle
+// Learning 1.0 batch 5: guided free AI key setup. No key for any provider → Settings › AI shows Gemini (free) with its steps open;
+// a pasted Gemini key (AIza…) is tested (and kept, as Test Key does) at once. aiSetup(): a coach's "Set Up Free AI" button.
+function aiGuide(){ const any = AI.hasKey() || Object.values(settings.aiKeys || {}).some(Boolean) || !!settings.geminiKey; if(any) return;
+  drawAiProv('gemini'); const d = $('ovSAI').querySelector('details.guide'); if(d) d.open = true; }
+{ let pT = 0; $('sKey').addEventListener('input', () => { clearTimeout(pT); const v = $('sKey').value.trim();
+    if(SPROV === 'gemini' && /^AIza[\w-]{30,}$/.test(v) && v !== settings.geminiKey) pT = setTimeout(() => $('testKey').click(), 400); }); }
+function aiSetup(){ try{ if(typeof Coach !== 'undefined') Coach.minimize(); }catch(e){} document.querySelectorAll('.overlay.open').forEach(o => close(o.id));
+  openSettings(); setTimeout(() => { const b = document.querySelector('[data-sp="ovSAI"]'); if(b) b.click(); }, 60); }
+// Learning 1.0 batch 5: Settings › AI › Test The Coaches (CoachExam). One run at a time; Stop ends it between questions. The result stays
+// on screen until the window closes; nothing is saved.
+{ let ctl = null;
+  const exDraw = (r, why) => { const el = $('exOut'); if(!el) return; if(!r){ el.innerHTML = why ? esc(why) : ''; return; }
+    el.innerHTML = `<b>${esc(r.n < (r.total || r.n) ? t('exStopped', { n: r.n }) + ' ' : '')}${esc(t('exResult', { a: r.ok, b: r.n }))}</b>`
+      + (r.fails.length ? `<details class="guide"><summary>${esc(t('exFailsT'))} (${r.fails.length})</summary><ol class="steps">${r.fails.map(f => `<li>${esc(f.q)}<br><small>${esc(f.why)}</small></li>`).join('')}</ol></details>` : ''); };
+  $('exStart') && $('exStart').addEventListener('click', async () => { Phone.haptic(); const b = $('exStart');
+    if(ctl){ ctl.abort(); return; }
+    if(typeof CoachExam === 'undefined' || !AI.hasKey()){ exDraw(null, t('exNeedKey')); return; }
+    ctl = new AbortController(); b.textContent = t('exStop'); exDraw(null, '');
+    try{ const r = await CoachExam.run({ signal: ctl.signal, onStep: (i, n) => { const el = $('exOut'); if(el) el.innerHTML = AI.dots(t('exStep', { i: i + 1, n })); } });
+      if(r.stop){ exDraw(null, AI.friendly(r.stop)); } else exDraw(r); }
+    catch(e){ exDraw(null, AI.friendly(e)); }
+    finally{ ctl = null; b.textContent = t('exStart'); } }); }

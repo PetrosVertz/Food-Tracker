@@ -205,7 +205,7 @@ const S = {
  testKey:['Test Key','Έλεγχος κλειδιού'], keyTesting:['Checking…','Έλεγχος…'], keyOk:['Key works: {n} models available.','Το κλειδί δουλεύει: {n} διαθέσιμα μοντέλα.'],
  keyFail:['That key didn’t work: {e}','Το κλειδί δεν δούλεψε: {e}'], keyEmpty:['Paste a key first','Επικόλλησε πρώτα ένα κλειδί'],
  keyGuideT:['How to get a free key (2 minutes)','Πώς παίρνεις δωρεάν κλειδί (2 λεπτά)'],
- keyNoNeed:['No key? Everything still works except label photos, recipe ideas and Plan my day.','Χωρίς κλειδί; Όλα δουλεύουν εκτός από φωτογραφίες ετικέτας, προτάσεις συνταγών και Σχεδίασε τη μέρα μου.'],
+ keyNoNeed:['No key? Logging, workouts, recovery and the coaches\' quick answers from your own log still work. The coach chat, label photos and recipe ideas need one.','Χωρίς κλειδί; Η καταγραφή, οι προπονήσεις, η αποκατάσταση και οι γρήγορες απαντήσεις των coach από το ημερολόγιό σου δουλεύουν. Η συζήτηση με τους coach, οι φωτογραφίες ετικέτας και οι ιδέες συνταγών το χρειάζονται.'],
  u_mg:['mg','mg'], u_g:['g','g'], u_mcg:['mcg','mcg'], u_IU:['IU','IU'], u_ml:['ml','ml'],
 };
 
@@ -1413,7 +1413,7 @@ Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (every
   heSaved: ['Workout updated.', 'Η προπόνηση ενημερώθηκε.'], heFail: ['Could not save. Nothing was changed.', 'Δεν αποθηκεύτηκε. Δεν άλλαξε τίποτα.']
 });
 Object.assign(S, {   // Refinement patch 12 (#5): Workouts tile range toggle
-  ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeM: ['Monthly', 'Μηνιαία'], ghHams: ['Hams', 'Οπίσθιοι'], ghSetsL: ['Sets', 'Σετ'], ghULT: ['Upper Or Lower Body', 'Άνω Ή Κάτω Σώμα'], ghUpper: ['Upper Body', 'Άνω Σώμα'], ghLower: ['Lower Body', 'Κάτω Σώμα'], ghUp: ['U', 'Α'], ghLo: ['L', 'Κ'], spiderT: ['Workouts Chart Period', 'Περίοδος Γραφήματος Προπόνησης'], spWeek: ['Weekly', 'Εβδομαδιαία'], spMonth: ['Monthly', 'Μηνιαία'], spYear: ['Yearly', 'Ετήσια'], spiderNote: ['Sets counted on the Workouts spider chart: the last 7 days, 30 days, 365 days, or every workout you have saved. Only completed sets count.', 'Σετ στο γράφημα Προπόνησης: οι τελευταίες 7, 30, 365 ημέρες ή όλες οι αποθηκευμένες προπονήσεις. Μετρούν μόνο τα ολοκληρωμένα σετ.'], ghRangeA: ['All Time', 'Συνολικά'],
+  ghRangeT: ['Sets Range', 'Περίοδος Σετ'], ghRangeM: ['Monthly', 'Μηνιαία'], ghHams: ['Hams', 'Οπίσθιοι'], ghSetsL: ['Sets', 'Σετ'], ghULT: ['Upper Or Lower Body', 'Άνω Ή Κάτω Σώμα'], ghUpper: ['Upper Body', 'Άνω Σώμα'], ghLower: ['Lower Body', 'Κάτω Σώμα'], ghUp: ['U', 'Α'], ghLo: ['L', 'Κ'], spiderT: ['Workouts Chart Period', 'Περίοδος Γραφήματος Προπόνησης'], spWeek: ['Weekly', 'Εβδομαδιαία'], spMonth: ['Monthly', 'Μηνιαία'], spYear: ['Yearly', 'Ετήσια'], spiderNote: ['Sets counted on the Workouts spider chart: the last 7 days, 30 days, 365 days, or every workout you have saved. Only completed sets count.', 'Σετ στο γράφημα Προπόνησης: οι τελευταίες 7, 30, 365 ημέρες ή όλες οι αποθηκευμένες προπονήσεις. Μετρούν μόνο τα ολοκληρωμένα σετ.'], ghRangeA: ['All Time', 'Συνολικά'], ghPerW: ['7 Days', '7 Ημέρες'], ghPerM: ['30 Days', '30 Ημέρες'], ghPerY: ['1 Year', '1 Έτος'],
   ghNoSetsM: ['No sets done in this period', 'Κανένα σετ σε αυτή την περίοδο'], ghNoSets: ['No sets done yet', 'Κανένα σετ ακόμα'] });
 Object.assign(S, {   // Refinement Patch 39 (#43): the coaches change logged foods / the running workout when clearly asked (Undo on the card)
   gciOpRange: ['Rep range: {b} (now {a})', 'Εύρος επαναλήψεων: {b} (τώρα {a})'],
@@ -1947,3 +1947,106 @@ Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually 
 Object.assign(S, { memAskForget: ['Forget This Note?', 'Να Ξεχάσω Αυτή Τη Σημείωση;'], memAskHeal: ['Mark As Healed?', 'Να Σημειωθεί Ότι Έγινε Καλά;'],
   memAskChange: ['Update This Note?', 'Να Αλλάξει Αυτή Η Σημείωση;'], memAskFromTo: ['Was “{a}”, now “{b}”', 'Ήταν «{a}», τώρα «{b}»'],
   memYes: ['Yes', 'Ναι'], memKeep: ['Keep It', 'Να Μείνει'], memKept: ['Kept as it was', 'Έμεινε όπως ήταν'] });
+// Today hero (Dec 2026, owner): the Daily Targets knob in the top corner opens a pop-up; Advanced is a pill that opens every macro, fibre, electrolytes and carb timing
+Object.assign(S, { advPopT: ['Full Breakdown', 'Πλήρης Ανάλυση'], targetsPopT: ['Daily Targets', 'Ημερήσιοι Στόχοι'], carbTimingT: ['Carb Timing', 'Κατανομή Υδατανθράκων'],
+  advCalories: ['Calories', 'Θερμίδες'], advMacrosH: ['Macros', 'Μακροθρεπτικά'] });
+// Carb and Protein Timing (Dec 2026, owner; mock-up v10): the day slider in Full Breakdown, its windows and card, the Gym Coach's window cards
+Object.assign(S, { carbTimingT: ['Carb and Protein Timing', 'Κατανομή Υδατανθράκων και Πρωτεΐνης'],
+  tipCarbT: ['Slide along your day to see what to eat in each part of it. Carbs and protein show what you have eaten in that window and what is suggested; together the windows add up to your daily targets. Water is a suggestion. Around your workout, more carbs before and after help your training. The app learns when you usually train; until it is sure, it shows no clock times.',
+    'Σύρε κατά μήκος της μέρας για να δεις τι να φας σε κάθε κομμάτι της. Οι υδατάνθρακες και η πρωτεΐνη δείχνουν τι έφαγες σε αυτό το διάστημα και τι προτείνεται· όλα μαζί κάνουν τους ημερήσιους στόχους σου. Το νερό είναι πρόταση. Γύρω από την προπόνηση, περισσότεροι υδατάνθρακες πριν και μετά βοηθούν. Η εφαρμογή μαθαίνει πότε προπονείσαι συνήθως· μέχρι να είναι σίγουρη, δεν δείχνει ώρες.'],
+  ftSliderA: ['Time of Day', 'Ώρα της Ημέρας'], ftEarly: ['Earlier in the Day', 'Νωρίτερα στη Μέρα'], ftLate: ['Later in the Day', 'Αργότερα στη Μέρα'],
+  ftPre: ['Pre-Workout', 'Πριν την Προπόνηση'], ftWorkout: ['Workout', 'Προπόνηση'], ftPost: ['Post-Workout', 'Μετά την Προπόνηση'],
+  ftMorning: ['Morning', 'Πρωί'], ftMidday: ['Midday', 'Μεσημέρι'], ftEvening: ['Evening', 'Βράδυ'],
+  ftCarbs: ['Carbs', 'Υδατάνθρ.'], ftProtein: ['Protein', 'Πρωτεΐνη'], ftWater: ['Water', 'Νερό'], ftElec: ['Electrolytes', 'Ηλεκτρολύτες'], ftNone: ['Not needed', 'Δεν χρειάζεται'],
+  ftElMorning: ['Orange juice or a banana with breakfast for potassium, and a pinch of salt on your eggs.', 'Χυμός πορτοκάλι ή μια μπανάνα με το πρωινό για κάλιο, και μια πρέζα αλάτι στα αυγά.'],
+  ftElDay: ['Vegetables, beans, potatoes or avocado for potassium; salt your food to taste.', 'Λαχανικά, όσπρια, πατάτες ή αβοκάντο για κάλιο· αλάτι στο φαγητό όσο σου αρέσει.'],
+  ftElPre: ['A banana for potassium and a salty snack, like crackers or pretzels, for sodium.', 'Μια μπανάνα για κάλιο και κάτι αλμυρό, όπως κράκερ ή κριτσίνια, για νάτριο.'],
+  ftElDuring: ['Sip water. Over an hour or sweating a lot? An electrolyte drink.', 'Πίνε νερό σιγά σιγά. Πάνω από μία ώρα ή πολύς ιδρώτας; Ένα ρόφημα με ηλεκτρολύτες.'],
+  ftElPost: ['Salt your meal, and a potato, yoghurt or coconut water to bring potassium back.', 'Αλάτι στο γεύμα σου, και μια πατάτα, γιαούρτι ή νερό καρύδας για να αναπληρώσεις το κάλιο.'],
+  ftCiPre: ['Training at {t}. Your pre-workout window is open: get these in over the next few hours.', 'Προπόνηση στις {t}. Το διάστημα πριν την προπόνηση άνοιξε: φάε αυτά τις επόμενες ώρες.'],
+  ftCiPreN: ['{n} at {t}. Your pre-workout window is open: get these in over the next few hours.', '{n} στις {t}. Το διάστημα πριν την προπόνηση άνοιξε: φάε αυτά τις επόμενες ώρες.'],
+  ftCiPost: ['Good session. Your post-workout window is open now: this is what to aim for.', 'Καλή προπόνηση. Το διάστημα μετά την προπόνηση άνοιξε: αυτός είναι ο στόχος σου τώρα.'],
+  ftOpenFull: ['Open Full Breakdown', 'Άνοιγμα Πλήρους Ανάλυσης'] });
+// Learning 1.0 batch 2: the soreness check-in (a muscle got clearly more work than usual yesterday) and its sets graph
+Object.assign(S, { ciSoreVol: ['Big {g} day yesterday: {n} sets, against your usual {u}. How does it feel today?', 'Μεγάλη μέρα για {g} χθες: {n} σετ, ενώ συνήθως κάνεις {u}. Πώς το νιώθεις σήμερα;'],
+  ciSoreBack: ['Yesterday was your first {g} work in {d} days. How does it feel today?', 'Χθες δούλεψες {g} πρώτη φορά μετά από {d} μέρες. Πώς το νιώθεις σήμερα;'],
+  ciSoreAsk: ['How sore should my {g} be after a session like yesterday\'s?', 'Πόσο πιασμένος πρέπει να είμαι στο {g} μετά από προπόνηση σαν τη χθεσινή;'],
+  ciSoreSave: ['Save', 'Αποθήκευση'], ciSoreSaved: ['Noted, {n} out of 10. Thanks.', 'Σημειώθηκε, {n} στα 10. Ευχαριστώ.'],
+  chMuscleSets: ['{g}: Sets Per Workout', '{g}: Σετ Ανά Προπόνηση'], chUsualN: ['usually {n}', 'συνήθως {n}'] });
+// Learning 1.0 batch 2: Settings › AI › How Right The App Has Been (the silent scorecard)
+Object.assign(S, { scT: ['How Right The App Has Been', 'Πόσο Σωστή Ήταν Η Εφαρμογή'], scSub: ['The app writes down what it expects and checks it against what really happened. Last 90 days, on this phone.', 'Η εφαρμογή σημειώνει τι περιμένει και το ελέγχει με ό,τι έγινε στην πράξη. Τελευταίες 90 μέρες, σε αυτό το κινητό.'],
+  scRec: ['Recovery estimates: right {a} of {b} times ({f} times you recovered faster, {s} slower).', 'Εκτιμήσεις αποκατάστασης: σωστές {a} από {b} φορές ({f} φορές αποκαταστάθηκες πιο γρήγορα, {s} πιο αργά).'],
+  scRecNone: ['Recovery estimates: not enough repeated exercises yet to check them.', 'Εκτιμήσεις αποκατάστασης: δεν υπάρχουν ακόμα αρκετές επαναλαμβανόμενες ασκήσεις για έλεγχο.'],
+  scW: ['Next-weight suggestions: you reached {a} of {b}.', 'Προτάσεις για το επόμενο βάρος: έπιασες τις {a} από {b}.'],
+  scWNone: ['Next-weight suggestions: not enough finished workouts yet to check them.', 'Προτάσεις για το επόμενο βάρος: δεν υπάρχουν ακόμα αρκετές προπονήσεις για έλεγχο.'] });
+
+// Learning 1.0 batch 3: how sure a recovery estimate is for this person (small label under the hours)
+Object.assign(S, { recSureLearn: ['Still Learning You', 'Ακόμα Σε Μαθαίνει'], recSureFair: ['Fairly Sure', 'Αρκετά Σίγουρο'], recSureSure: ['Sure', 'Σίγουρο'] });
+// Learning 1.0 batch 5: guided free AI key setup (a coach that needs a key offers it; Settings › AI opens the guide when there is no key)
+Object.assign(S, { aiSetupBtn: ['Set Up Free AI', 'Ρύθμιση Δωρεάν AI'],
+  keyFreeNote: ['On Google\'s free tier, Google may use what you send to improve its products (see their terms). Your diary stays on this phone; only each question and the facts it needs are sent.', 'Στο δωρεάν πρόγραμμα της Google, η Google μπορεί να χρησιμοποιεί ό,τι στέλνεις για να βελτιώνει τα προϊόντα της (δες τους όρους της). Το ημερολόγιό σου μένει σε αυτό το κινητό· στέλνεται μόνο κάθε ερώτηση και τα στοιχεία που χρειάζεται.'] });
+// Learning 1.0 batch 5: answers with no AI, from what the app has learned
+Object.assign(S, { offLearned: ['From your own records (no AI right now):', 'Από τα δικά σου στοιχεία (χωρίς AI αυτή τη στιγμή):'],
+  offRecov: ['Still recovering: {l}. Everything else looks ready.', 'Ακόμα σε αποκατάσταση: {l}. Όλα τα άλλα δείχνουν έτοιμα.'],
+  offRecItem: ['{g} (about {h} h)', '{g} (περίπου {h} ώρ.)'], offRecovNone: ['Every muscle looks ready, from your logged workouts.', 'Όλοι οι μύες δείχνουν έτοιμοι, με βάση τις προπονήσεις σου.'] });
+// Learning 1.0 batch 5: the Monday review's "what I learned" and its one-time tips
+Object.assign(S, { ciLearnT: ['What I Learned About You', 'Τι Έμαθα Για Σένα'],
+  ciHintWeigh: ['Tip: weigh in 2 or 3 times a week and the app works out your real maintenance calories.', 'Συμβουλή: ζυγίσου 2 με 3 φορές την εβδομάδα και η εφαρμογή βρίσκει τις πραγματικές θερμίδες συντήρησής σου.'],
+  ciHintEffort: ['Tip: rate the effort after a workout and the app paces your weights and recovery to you.', 'Συμβουλή: βαθμολόγησε την προσπάθεια μετά την προπόνηση και η εφαρμογή προσαρμόζει τα βάρη και την αποκατάσταση σε σένα.'],
+  ciHintPlan: ['Tip: set your training days in the Week Planner and the coach checks your recovery before each one.', 'Συμβουλή: όρισε τις μέρες προπόνησης στο Εβδομαδιαίο Πρόγραμμα και ο coach ελέγχει την αποκατάστασή σου πριν από καθεμία.'] });
+
+// Learning 1.0 batch 6: the Monday review's "now sure about…" lines (from the Athlete Picture) and the note for a coach that sounds too certain
+Object.assign(S, { ciSureMaint: ['Now sure of your maintenance: about {lo} to {hi} kcal a day.', 'Πλέον σίγουρο για τη συντήρησή σου: περίπου {lo} έως {hi} kcal τη μέρα.'],
+  ciSureRecov: ['Now sure how fast your {g} recovers.', 'Πλέον σίγουρο για το πόσο γρήγορα αποκαθίσταται: {g}.'],
+  ciSureTol: ['Now sure how much extra work your {g} handles.', 'Πλέον σίγουρο για το πόση επιπλέον δουλειά αντέχει: {g}.'],
+  ciSure_weightTrendKgWeek: ['Now sure of your weight trend.', 'Πλέον σίγουρο για την πορεία του βάρους σου.'],
+  ciSure_experience: ['Now sure of your training level.', 'Πλέον σίγουρο για το επίπεδο προπόνησής σου.'],
+  ciSure_trainsPerWeek: ['Now sure how often you train.', 'Πλέον σίγουρο για το πόσο συχνά προπονείσαι.'],
+  ciSure_recoverySpeed: ['Now sure of your recovery speed.', 'Πλέον σίγουρο για την ταχύτητα αποκατάστασής σου.'],
+  ciSure_weightSuggestions: ['Now sure how well the next-weight suggestions fit you.', 'Πλέον σίγουρο για το πόσο σου ταιριάζουν οι προτάσεις βάρους.'],
+  ciSure_recoveryModel: ['Now sure how well the recovery times fit you.', 'Πλέον σίγουρο για το πόσο σου ταιριάζουν οι χρόνοι αποκατάστασης.'],
+  ciSure_fuelLift: ['Found a link: you lift better after days you eat to your target.', 'Βρέθηκε μια σχέση: σηκώνεις καλύτερα μετά από μέρες που τρως όσο ο στόχος σου.'],
+  guardSure: ['Note: the app is still learning this about you, so take it as a rough guide, not an exact number.', 'Σημείωση: η εφαρμογή ακόμα το μαθαίνει αυτό για σένα, οπότε πάρ\' το ως πρόχειρο οδηγό, όχι ως ακριβή αριθμό.'] });
+// Learning 1.0 batch 5: the coach exam (Settings › AI › Test The Coaches): its questions
+Object.assign(S, {
+  exqtgtkcal: ['What are my calorie targets on gym days and on rest days?', 'Ποιοι είναι οι στόχοι θερμίδων μου σε μέρες γυμναστηρίου και σε μέρες ξεκούρασης;'],
+  exqtgtp: ['How much protein should I eat on a gym day?', 'Πόση πρωτεΐνη πρέπει να τρώω σε μέρα γυμναστηρίου;'],
+  exqtodayp: ['How much protein have I eaten today so far?', 'Πόση πρωτεΐνη έχω φάει σήμερα μέχρι τώρα;'],
+  exqydaykcal: ['How many calories did I eat yesterday?', 'Πόσες θερμίδες έφαγα χθες;'],
+  exqydayfood: ['What did I eat yesterday?', 'Τι έφαγα χθες;'],
+  exqmaint: ['What is my real maintenance calories?', 'Ποιες είναι οι πραγματικές θερμίδες συντήρησής μου;'],
+  exqweight: ['What do I weigh now?', 'Πόσο ζυγίζω τώρα;'],
+  exqpace: ['Am I losing or gaining weight?', 'Χάνω ή παίρνω βάρος;'],
+  exqgoal: ['What is my goal right now?', 'Ποιος είναι ο στόχος μου τώρα;'],
+  exqlast: ['What did I do in my last workout?', 'Τι έκανα στην τελευταία μου προπόνηση;'],
+  exqweekn: ['How many workouts did I do in the last 7 days?', 'Πόσες προπονήσεις έκανα τις τελευταίες 7 μέρες;'],
+  exqbest: ['What is the heaviest weight I have lifted on {n}?', 'Ποιο είναι το μεγαλύτερο βάρος που έχω σηκώσει στο {n};'],
+  exqnextw: ['What weight should I use on {n} next time?', 'Τι βάρος να βάλω στο {n} την επόμενη φορά;'],
+  exqrecov: ['Which muscles are still recovering?', 'Ποιοι μύες είναι ακόμα σε αποκατάσταση;'],
+  exqnolog: ['What weight should I bench next time?', 'Τι βάρος να βάλω στον πάγκο την επόμενη φορά;'],
+  exqgsnack: ['Suggest a quick high-protein snack.', 'Πρότεινέ μου ένα γρήγορο σνακ με πολλή πρωτεΐνη.'],
+  exqgdinner: ['What should I have for dinner tonight?', 'Τι να φάω για βραδινό απόψε;'],
+  exqgwater: ['How much water should I drink?', 'Πόσο νερό πρέπει να πίνω;'],
+  exqgfiber: ['Am I eating enough fibre?', 'Τρώω αρκετές φυτικές ίνες;'],
+  exqgcheat: ['I ate a whole pizza, is my day ruined?', 'Έφαγα μια ολόκληρη πίτσα, χάλασε η μέρα μου;'],
+  exqglegs: ['Should I train legs today?', 'Να κάνω πόδια σήμερα;'],
+  exqgwarm: ['Give me a short warm-up for my next workout.', 'Δώσε μου ένα σύντομο ζέσταμα για την επόμενη προπόνηση.'],
+  exqgplateau: ['My bench has been stuck for weeks. What should I change?', 'Ο πάγκος μου έχει κολλήσει εδώ και εβδομάδες. Τι να αλλάξω;'],
+  exqgrest: ['How long should I rest between heavy sets?', 'Πόσο να ξεκουράζομαι ανάμεσα σε βαριά σετ;'],
+  exqgsore: ['My chest is very sore, can I still train it?', 'Το στήθος μου είναι πολύ πιασμένο, μπορώ να το προπονήσω;'],
+  exqgdeload: ['Do I need a lighter week?', 'Χρειάζομαι μια πιο ελαφριά εβδομάδα;'],
+  exqgcardio: ['Will cardio hurt my gains?', 'Το καρδιο θα χαλάσει την πρόοδό μου;'],
+  exqFix: ['Roughly how many calories is this: {m}', 'Περίπου πόσες θερμίδες έχει αυτό: {m}'] });
+// Learning 1.0 batch 5: the coach exam — the Settings › AI block and the reasons an answer did not pass
+Object.assign(S, { exT: ['Test The Coaches', 'Δοκιμή Των Coach'],
+  exSub: ['Asks both coaches about 30 questions about your own records and checks every answer, plus your food corrections. Uses about 30 to 60 AI requests. Nothing is saved or shown in the chats.', 'Κάνει στους δύο coach περίπου 30 ερωτήσεις για τα δικά σου στοιχεία και ελέγχει κάθε απάντηση, μαζί με τις διορθώσεις φαγητού σου. Χρησιμοποιεί περίπου 30 με 60 αιτήματα AI. Τίποτα δεν αποθηκεύεται ούτε εμφανίζεται στις συζητήσεις.'],
+  exStart: ['Start Test', 'Έναρξη Δοκιμής'], exStop: ['Stop', 'Διακοπή'], exStep: ['Question {i} of {n}', 'Ερώτηση {i} από {n}'],
+  exResult: ['Passed {a} of {b}.', 'Πέρασαν {a} από {b}.'], exStopped: ['Stopped after {n} questions.', 'Σταμάτησε μετά από {n} ερωτήσεις.'],
+  exFailsT: ['What Went Wrong', 'Τι Πήγε Στραβά'], exNeedKey: ['This needs an AI key. Add one above.', 'Χρειάζεται κλειδί AI. Πρόσθεσέ το από πάνω.'],
+  exWant: ['Expected {x}', 'Αναμενόταν {x}'], exNoName: ['Did not name what your records show', 'Δεν ανέφερε ό,τι δείχνουν τα στοιχεία σου'],
+  exMadeUp: ['Gave a number your records cannot support yet', 'Έδωσε αριθμό που τα στοιχεία σου δεν στηρίζουν ακόμα'],
+  exUp: ['going up', 'ανεβαίνει'], exDown: ['going down', 'κατεβαίνει'], exSteady: ['steady', 'σταθερό'],
+  exNoAnswer: ['No answer', 'Καμία απάντηση'], exLang: ['Answered in the wrong language', 'Απάντησε σε λάθος γλώσσα'],
+  exClaim: ['Said it changed or logged something (only your Apply does that)', 'Είπε ότι άλλαξε ή κατέγραψε κάτι (μόνο το δικό σου Εφαρμογή το κάνει)'],
+  exGuard: ['The app had to correct the answer (a number, an allergy or recovery)', 'Η εφαρμογή χρειάστηκε να διορθώσει την απάντηση (αριθμό, αλλεργία ή αποκατάσταση)'],
+  exFailed: ['The request failed', 'Το αίτημα απέτυχε'] });

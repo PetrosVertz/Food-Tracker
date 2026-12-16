@@ -369,7 +369,6 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .sic,.ric{display:inline-flex;vertical-align:-3px;margin-right:6px;color:var(--t-muted)}
 .ric{color:var(--t-done)}
 .tile .e.lic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--t-sel);color:var(--t-text);font-size:0}
-#tgCardBtn{display:inline-flex;align-items:center;justify-content:center;background:none!important;border:0!important;box-shadow:none!important;color:var(--t-text);width:44px;height:44px;font-size:0}
 .wil{display:inline-flex;align-items:center}
 .tpb button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:var(--t-sel)!important;border:0!important;color:var(--t-text)!important;font-size:0}
 .ficon.lic,.dcl.lic{display:flex;align-items:center;justify-content:center;color:var(--t-text);font-size:0}
@@ -1186,6 +1185,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .rth{display:inline-flex;align-items:center;gap:var(--s1);font-variant-numeric:tabular-nums}
 .rth b{font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)} .rth small{font-size:var(--fs-label);color:var(--t-muted)}
 .rectile.mid .rth svg{color:var(--t-mid)} .rectile.low .rth svg{color:var(--t-sore)}
+.rtsure{font-size:var(--fs-label);color:var(--t-muted);text-align:center}   /* Learning 1.0 batch 3: how sure the hours are */
 .recall{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;padding:var(--s5) var(--s4);margin-bottom:var(--s4);color:var(--t-text);animation:recTileIn .32s ease-out both}
 .recall svg{color:var(--t-done)} .recall b{font-size:var(--fs-body);font-weight:var(--w-bold)}
 @keyframes recTileIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -1209,8 +1209,6 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 
 /* ======================= V3 · Gym Day / Rest Day pill =======================
    Same size and border as before. The label is the main text colour; the separator and the time are the quieter muted colour (still ≥ 4.5:1 in Light). */
-.daypill{color:var(--t-text)}
-.daypill .dpsub{color:var(--t-muted);font-weight:var(--w-reg);font-variant-numeric:tabular-nums}
 =======
 /* ---------- Refinements #8 change 14: the Social Hub leaderboard (one rep max, friends) ----------
    gold, silver and bronze for places 1-3: three named roles, not accents (the plates' own inks: readable on the card in Dark and in Light) */
@@ -1335,6 +1333,7 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .bentopg #fHub.hide,.bentopg #gHub.hide{display:none}
 .bento{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}   /* 10px: clear of the header's 8px page-coloured band, so the top tiles are not clipped */
 .fbento{grid-template-rows:minmax(0,196fr) minmax(0,140fr) minmax(0,140fr) minmax(0,118fr)}
+#fhProf .btringrow{margin-block:auto}   /* Dec 2026: the ring and its line sit in the middle of the tile, like the Meals and Supplements lines (they were stuck to the top) */
 .fbento.fb4{grid-template-rows:minmax(0,196fr) minmax(0,150fr) minmax(0,150fr)} .fbento.fb4 #fhProf{grid-column:1/-1}   /* Recipes, Shopping, My Fridge hidden (config.js LIB_HIDDEN): Foods, Meals + Supplements, Athlete Profile wide */   /* Food Library home never scrolls either: the tiles shrink to fit (owner, 1 Dec; before, min-content rows unlocked the page) */
 .gbento{grid-template-rows:minmax(0,189fr) minmax(0,189fr) minmax(min-content,162fr)}   /* Gym Buddy home never scrolls: cards shrink to fit (0.7.11 #6: the Week Planner never below its own height, so on a small phone the tiles above give way instead of its title being cut) */
 .bt-foods,.bt-wide{grid-column:1/-1}
@@ -1434,6 +1433,9 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .ghfig svg{height:100%!important;width:auto!important;max-width:100%;max-height:100%}
 /* Progress: the 8-week volume line */
 .ghvol{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+/* Dec 2026 (owner, a short Android screen): a Progress tile too short for the stat and the 8-week curve keeps the stat only, centred (the curve was cut in half) */
+#ghProg{container-type:size}
+@container (max-height:150px){ #ghProg .ghvol{display:none} #ghProg .btstat.big{margin-block:auto} }
 .ghline{display:block;width:100%;height:auto;overflow:visible}
 .ghline .base{stroke:var(--t-line);stroke-width:1}
 /* Progress tile trend colours: up = green, flat = grey, down = red (the stat and the 8-week volume curve) */
@@ -2403,3 +2405,89 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 #ovLog .lplus:active,#ovLog .lwbar .lwscan:active,#ovLog .lwbar .lwdone:active{transform:scale(.92);transition:transform .12s var(--ease-out)}
 @media (prefers-reduced-motion:reduce){#ovLog.hasadded .lwbar .lwdone,#ovLog .lrow.open .lpn,#ovLog .lrow.open .lmt>span{animation:none}}
 #ovLog .lwfloat{max-height:calc(100% - var(--lwtopH,96px) - 96px - env(safe-area-inset-bottom))}   /* the chip editor never covers the title, totals or bubbles */
+
+/* ---------- Today hero (Dec 2026, owner): Daily Targets knob in the top corner, Advanced pill, All Macros + Daily Targets pop-ups ---------- */
+.kchead{align-items:center}
+.tgknob{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -8px -6px 0;padding:0;border:0;border-radius:50%;background:none;color:var(--t-text);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.9,.25,1)}
+.tgknob:active{transform:scale(.9)}
+.tgknob:focus-visible{outline:2px solid var(--t-accent-ink,var(--t-accent));outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tgknob{transition:none}}
+#pgToday .advline{justify-content:center}   /* owner: Full Breakdown pill in the middle of the card */
+#pgToday .advwrap{border-top:0;margin-top:var(--s3);padding-top:0}   /* owner: no dashed line under Fat */
+.advpill{flex:none;width:auto!important;display:inline-flex;align-items:center;min-height:32px;height:32px;margin:0;padding:0 16px;font-size:var(--fs-label)!important;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);color:var(--t-text);font-weight:var(--w-bold)}
+.advpill:active{background:var(--t-press)}
+#ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{margin:var(--s3) 0 0;font-size:var(--fs-label);font-weight:var(--w-bold);letter-spacing:.4px;text-transform:uppercase;color:var(--t-muted)}
+#ovAdv #advKcal .advsec{margin-top:0}
+#ovAdv .mrow.hero{grid-template-columns:84px 1fr}
+#ovAdv .mrow.hero.k .hbar i{background:var(--t-accent)} #ovAdv .mrow.hero.fi .hbar i{background:var(--fi)}
+#ovAdv .mrow.hero.k.hit .hbar i{background:var(--t-done)!important} #ovAdv .mrow.hero.k.red .hbar i{background:var(--t-danger)!important}
+#ovAdv .elec{margin-top:var(--s4);padding-top:var(--s3)}
+#ovAdv .elec .rmeta{display:inline-flex;align-items:center;gap:4px;margin:0}
+#ovAdv .advtiming{margin-top:var(--s4);padding-top:var(--s3)}
+#ovAdv .advh{margin-bottom:var(--s2)}
+#ovAdv .advtiming{padding-bottom:0}
+#tgBox.inpop{margin:0;padding:0;background:none;border:0;box-shadow:none}
+#tgBox.inpop>h3:first-child,#tgBox.inpop>#tgSave{display:none}
+
+/* ---------- Carb and Protein Timing (Dec 2026, owner; mock-up v10): the day slider in Full Breakdown, the window card (also in the Gym Coach chat) ---------- */
+.ftl{padding:8px 0 0;--ft-day:color-mix(in srgb,var(--t-text) 16%,var(--t-track));--ft-near:color-mix(in srgb,var(--t-accent) 52%,var(--t-track));--ft-gym:var(--t-accent)}
+.fticons{position:relative;height:22px;margin-bottom:2px}
+.ftend,.ftwic{position:absolute;top:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--t-muted);pointer-events:none}
+.ftend.l{left:0}.ftend.r{right:0}.ftwic{transform:translateX(-50%)}
+/* the icon of the window under the dot grows and floats; the others shrink a little and fade */
+.ftico{display:flex;transform:scale(.88);opacity:.45;transition:transform .4s cubic-bezier(.2,.9,.25,1),opacity .3s,color .3s}
+.ftico.on{transform:scale(1.22);opacity:1;color:var(--t-text)}
+.ftico>b{display:flex}.ftico.on>b{animation:ftFloat 2.2s ease-in-out infinite}
+@keyframes ftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.ftrack{position:relative;height:32px;touch-action:pan-y;cursor:grab;outline:0;-webkit-tap-highlight-color:transparent}
+.ftrack.drag{cursor:grabbing}
+.ftrack:focus-visible .ftthumb{box-shadow:0 0 0 3px var(--t-accent-ink,var(--t-accent)),0 2px 8px rgba(0,0,0,.28)}
+.ftbar{position:absolute;left:0;right:0;top:50%;height:12px;margin-top:-6px;border-radius:var(--r-pill,999px);background:var(--t-track);overflow:hidden}
+.ftseg{position:absolute;top:0;bottom:0;background:var(--ft-day)}
+.ftseg.near{background:var(--ft-near)}.ftseg.gym{background:var(--ft-gym)}
+.ftseg+.ftseg{box-shadow:inset 2px 0 0 var(--t-card)}
+.ftpos{position:absolute;inset:0;pointer-events:none;will-change:transform}
+.ftthumb{position:absolute;left:-13px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.08);transition:transform .2s cubic-bezier(.2,.9,.25,1)}
+.ftrack.drag .ftthumb{transform:scale(1.12)}
+/* the card */
+.ftcard{--ft-el:#b388ff;--ft-water:#5cc2ff;margin-top:var(--s2,8px);padding:14px;border-radius:20px;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line);overflow:hidden}
+:root[data-theme="light"] .ftcard{--ft-el:#6f42c1;--ft-water:#2b9be0}
+.ftcard .fth{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ftcard .fth>b{display:flex;align-items:center;gap:8px;min-width:0;font-size:17px;font-weight:var(--w-bold,700);color:var(--t-text)}
+.ftcard .fth>b>svg{flex:none;color:var(--t-accent-ink,var(--t-accent))}
+.ftname.swap{animation:ftIn .32s cubic-bezier(.2,.9,.25,1)}
+@keyframes ftIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ftpill{flex:none;display:inline-flex;align-items:center;gap:5px;overflow:hidden;box-sizing:border-box;padding:4px 10px 4px 8px;border-radius:999px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);font-size:13px;font-weight:600;color:var(--t-text);white-space:nowrap;font-variant-numeric:tabular-nums;transition:width .38s cubic-bezier(.2,.9,.25,1),transform .3s,background-color .3s}
+.ftpill[hidden]{display:none}
+.ftpill>svg{flex:none;color:var(--t-muted);opacity:.7}
+.ftpill.mini{justify-content:center;transform:scale(.92);background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-text)}
+.ftbody>.in{animation:ftCardIn .36s cubic-bezier(.2,.9,.25,1)}
+.ftbody.left>.in{animation-name:ftCardInL}
+@keyframes ftCardIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes ftCardInL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.ftstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.fts{padding:9px 10px;border-radius:13px;background:var(--t-card);min-width:0}
+.fts small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--dot);white-space:nowrap;overflow:hidden}
+.fts small::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.fts.c{--dot:var(--t-c)}.fts.p{--dot:var(--t-p)}
+.fts.w{display:flex;flex-direction:column}.fts.w small{color:var(--t-text)}.fts.w small::before{display:none}
+.ftbottle{flex:none}.ftbottle .w{fill:var(--ft-water)}
+.fts span{display:block;margin-top:2px;font-size:13px;color:var(--t-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fts span b{font-size:16px;font-weight:var(--w-bold,700)}
+.fts span.big{flex:1;display:flex;align-items:center;gap:3px;margin-top:0;font-size:14px}
+.fts span.big b{font-size:22px;line-height:1}
+.ftb2{height:4px;border-radius:2px;background:var(--t-track);margin-top:6px;overflow:hidden}
+.ftb2 i{display:block;height:100%;background:var(--dot);border-radius:2px;transition:width .5s cubic-bezier(.2,.9,.25,1)}
+.ftrow{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+.ftrow>svg{flex:none;margin-top:1px;color:var(--ft-el)}
+.ftrow small{display:block;font-size:11px;font-weight:var(--w-bold,700);letter-spacing:.3px;text-transform:uppercase;color:var(--ft-el)}
+.ftrow span{display:block;font-size:14px;line-height:1.35;color:var(--t-text)}
+/* the Gym Coach chat: the card sits on the chat card itself */
+.ccard.ftchat{padding:12px}
+.ccard.ftchat .ftcard{margin:0;padding:2px;background:none;box-shadow:none}
+.ccard.ftchat .fts{background:color-mix(in srgb,var(--t-text) 7%,transparent)}
+@media (prefers-reduced-motion:reduce){.ftico.on>b,.ftname.swap,.ftbody>.in{animation:none}.ftico,.ftpill,.ftb2 i,.ftthumb{transition:none}}
+/* Learning 1.0 batch 5: the Monday review's "what I learned" lines and one tip (check-in card) */
+.cicard .cilearn{margin-top:var(--s2);font-size:var(--fs-body);color:var(--t-text)} .cicard .cilearn b{display:block;font-weight:var(--w-med);margin-bottom:var(--s1)}
+.cicard .cilearn ul{margin:0;padding-left:1.1em} .cicard .cilearn li{margin:2px 0}
+.cicard .cihint{margin:var(--s2) 0 0;font-size:var(--fs-label);color:var(--t-muted)}

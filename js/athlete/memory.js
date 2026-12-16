@@ -253,14 +253,21 @@ const AthleteMemory = (() => {
   function decide(sp, act, i, k, x){ const m = load(); x = x == null ? '' : String(x).replace(/\s+/g, ' ').trim().slice(0, 60);
     m.ledger.push({ at: Date.now(), sp: String(sp || ''), act, i: i | 0, ...(/^[a-zA-Z]{2,24}$/.test(k || '') ? { k } : {}), ...(x ? { x } : {}) }); if(m.ledger.length > LEDGER_MAX) m.ledger.splice(0, m.ledger.length - LEDGER_MAX); save(); }
   // Coaches 3.0 B3: a kind of card turned down 3 times in the last 45 days (with no Apply since) rests 21 days from the last refusal.
+  // Learning 1.0 batch 4: Undo counts as turning it down. taste(k) → 'likes' (3+ kept Applies, none turned down) | 'rarely' (3+ answers,
+  // a quarter or fewer kept) | null, over the last 90 days: the coaches offer more of what they keep, less of what they refuse.
   // resting(k) → 'YYYY-MM-DD' (until) or null; restingAll() → [{ k, until }]
   const REST_N = 3, REST_DAYS = 21, REST_WINDOW = 45;
   function resting(k){ if(!k) return null; const now = Date.now(), l = load().ledger.filter(x => x.k === k && now - x.at <= REST_WINDOW * DAY);
-    const lastApply = Math.max(0, ...l.filter(x => x.act === 'apply').map(x => x.at)), no = l.filter(x => x.act === 'dismiss' && x.at > lastApply);
+    // Learning 1.0 batch 4: an Apply that was then undone counts as a no (they changed their mind), not as a yes
+    const kept = l.filter((x, i) => x.act === 'apply' && !l.slice(i + 1).some(y => y.act === 'undo' && y.at - x.at <= DAY));
+    const lastApply = Math.max(0, ...kept.map(x => x.at)), no = l.filter(x => (x.act === 'dismiss' || x.act === 'undo') && x.at > lastApply);
     if(no.length < REST_N) return null; const until = no[no.length - 1].at + REST_DAYS * DAY; return until > now ? new Date(until).toLocaleDateString('en-CA') : null; }
-  const restingAll = () => [...new Set(load().ledger.filter(x => x.k && x.act === 'dismiss').map(x => x.k))].map(k => ({ k, until: resting(k) })).filter(x => x.until);
+  const restingAll = () => [...new Set(load().ledger.filter(x => x.k && (x.act === 'dismiss' || x.act === 'undo')).map(x => x.k))].map(k => ({ k, until: resting(k) })).filter(x => x.until);
+  function taste(k){ if(!k) return null; const now = Date.now(), l = load().ledger.filter(x => x.k === k && now - x.at <= 90 * DAY);
+    const kept = l.filter((x, i) => x.act === 'apply' && !l.slice(i + 1).some(y => y.act === 'undo' && y.at - x.at <= DAY)).length, no = l.filter(x => x.act === 'dismiss' || x.act === 'undo').length;
+    if(kept >= 3 && !no) return 'likes'; if(kept + no >= 3 && kept <= (kept + no) / 4) return 'rarely'; return null; }
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
-  return { answers, observe, accept, userSaid, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  return { answers, observe, accept, userSaid, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, taste, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();

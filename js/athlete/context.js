@@ -63,7 +63,8 @@ const AthleteContext = (() => {
       else if(s.status === 'rest') st = `rest day${s.plan && s.plan.kind === 'inferred' ? ' (guessed)' : ''}`;
       else st = 'schedule unknown';
       return `Now: ${s.date} (${WD[d.getDay()]}); ${st}.${s.tomorrow ? ` Tomorrow: ${s.tomorrow.type === 'gym' ? 'gym' + wkName(s.tomorrow) : 'rest'}${s.tomorrow.kind === 'inferred' ? ' (guess)' : ''}.` : ''}`; },
-    dayplan(){ return dayPlan(S('schedule')).trim(); },   // C5: its own part (after Now), so a small budget can drop it whole
+    dayplan(){ let fu = ''; try{ fu = typeof Fuel !== 'undefined' ? Fuel.coachLine() : ''; }catch(e){}   // Dec 2026: Carb and Protein Timing, today's windows with eaten / suggested (js/fuel.js)
+      return (dayPlan(S('schedule')) + fu).trim(); },   // C5: its own part (after Now), so a small budget can drop it whole
     nutrition(){ const n = S('nutrition');
       const a = n.eaten ? `Food today so far: ${n.eaten.kcal}${n.target ? ` of ${n.target.kcal}` : ''} kcal, protein ${n.eaten.protein}${n.target ? `/${n.target.protein}` : ''} g${n.lastAt ? `, last eaten ${n.lastAt}` : ''}.` : `Food today: nothing logged yet${n.target ? ` (target ${n.target.kcal} kcal, protein ${n.target.protein} g)` : ''}.`;
       const y = n.yesterday ? ` Yesterday: ${n.yesterday.kcal}${n.yesterday.targetKcal ? `/${n.yesterday.targetKcal}` : ''} kcal, protein ${n.yesterday.protein}${n.yesterday.targetProtein ? `/${n.yesterday.targetProtein}` : ''} g${YST[n.yesterday.status] || ''}.` : '';
@@ -72,7 +73,7 @@ const AthleteContext = (() => {
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
       let mt = null; try{ mt = AthleteState.maintenance && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2 (not when the user said it is not right, B4)
       return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
-        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day.` : '') + goalLine() + phaseLine() + strengthLine(); },
+        + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day${mt.lo ? ` (likely ${mt.lo}-${mt.hi}; ${mt.sure === 'sure' ? 'sure' : mt.sure === 'fair' ? 'fairly sure' : 'still rough, say it loosely'})` : ''}.` : '') + goalLine() + phaseLine() + strengthLine(); },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
       const tr = (b.trendKg && b.weightKg && Math.abs(b.trendKg - b.weightKg) >= .1 ? `, trend weight ${fmt1(b.trendKg)} kg (smoothed; use it for decisions: day-to-day swings of 1-2 kg are mostly water and food)` : '')
@@ -99,9 +100,12 @@ const AthleteContext = (() => {
       const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week${r.weeks.byEffort ? ` and their last ${r.weeks.effortRun} workouts rated Very High or Max on the Effort slider` : ''}; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
       // Athlete Profile part 4: the one personal recovery speed (RECOVERY+ learned it, or a gentle start from age / experience)
       let pers = ''; try{ const pg = typeof RecoveryPlus !== 'undefined' ? ((RecoveryPlus.snapshot() || {}).personal || {}).groups || {} : {}, E = Object.entries(pg);
-        const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f})`), st = E.some(([, v]) => v.basis === 'start');
+        const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f}${v.sure ? `, ${v.sure === 'sure' ? 'sure' : v.sure === 'fair' ? 'fairly sure' : 'still learning, say it loosely'}` : ''})`), st = E.some(([, v]) => v.basis === 'start');
         if(lrn.length) pers = ` Personal recovery speed learned by RECOVERY+ from their workouts${E.some(([, v]) => v.basis === 'workouts_and_ratings') ? ' and soreness ratings' : ''}: ${lrn.slice(0, 6).join(', ')}.`;
-        if(st) pers += ' Groups with no evidence yet start a little slower, from their age or experience.'; }catch(e){}
+        if(st) pers += ' Groups with no evidence yet start a little slower, from their age or experience.';
+        // Learning 1.0 batch 2: how much EXTRA work a group handles (their soreness answers after unusually big days; a label, never hours)
+        const tol = ((RecoveryPlus.snapshot() || {}).personal || {}).tolerance || {}, lo = Object.keys(tol).filter(g => tol[g].level === 'low'), hi = Object.keys(tol).filter(g => tol[g].level === 'high');
+        if(lo.length || hi.length) pers += ` Extra-work tolerance (their soreness after unusually big days): ${[lo.length ? `${lo.join(', ')} get very sore after big jumps (when building workouts or adding sets there, grow the sets slowly, about +2 a week)` : '', hi.length ? `${hi.join(', ')} handle big jumps well` : ''].filter(Boolean).join('; ')}.`; }catch(e){}
       return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''}${pers} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}${tiringLine(r)}`; },
     // how complete each record is (Athlete OS usage slice), so the coach knows which data can carry a claim. Fridge AI: food + fridge only.
     usage(spec){ const u = S('usage'); if(!u || u.error) return '';
@@ -132,7 +136,8 @@ const AthleteContext = (() => {
       return f.length ? 'Muscle problems (one list; never load these in a workout, offer swaps): ' + f.map(x => `${x.head || x.group} ${lv(x)} since ${dshort(x.at)}`).join('; ') + '.' : ''; },
     ledger(){ const l = AthleteMemory.ledger(null, 60), undo = l.slice(-10).filter(x => x.act === 'undo').length;   // Coaches 2.0: both coaches' cards (one shared picture)
       const by = {}; l.filter(x => x.k).forEach(x => { const b = by[x.k] = by[x.k] || { apply: 0, undo: 0, dismiss: 0 }; if(x.act in b) b[x.act]++; });
-      const kinds = Object.entries(by).map(([k, b]) => `${k}: applied ${b.apply}${b.undo ? `, undone ${b.undo}` : ''}${b.dismiss ? `, discarded ${b.dismiss}` : ''}`).join('; ');
+      const tst = k => { try{ return AthleteMemory.taste ? AthleteMemory.taste(k) : null; }catch(e){ return null; } };   // Learning 1.0 batch 4
+      const kinds = Object.entries(by).map(([k, b]) => { const ts = tst(k); return `${k}: applied ${b.apply}${b.undo ? `, undone ${b.undo}` : ''}${b.dismiss ? `, discarded ${b.dismiss}` : ''}${ts === 'likes' ? ' (they usually keep these: offer when it fits)' : ts === 'rarely' ? ' (they rarely want these: only when clearly needed)' : ''}`; }).join('; ');
       return [kinds ? `What worked with this user (their answers to coach cards): ${kinds}. Offer more of what they apply, less of what they discard.` : '',
         l.length >= 4 && undo >= 3 ? `Recently the user undid ${undo} of the last 10 coach suggestions: stay closer to what they already do.` : '',
         // Coaches 3.0 B3: what happened after applied cards (from the records), and the kinds turned down 3 times (resting: not offered for now)
@@ -146,13 +151,20 @@ const AthleteContext = (() => {
     // Item 20 (the learned half of the Athlete Profile, AthleteProfile.learned()): what the app worked out about the PERSON, each with how sure it
     // is and where it came from, in one part. Facts the other parts already state (maintenance, trend weight, injuries, food habits, records
     // kept, stress, recovery by muscle) are not repeated here. Lines the user corrected or said are not right are left out (CoachThinks).
-    learned(){ let L = []; try{ L = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned({ forCoaches: true }) : []; }catch(e){} if(!L.length) return '';
+    learned(){ let L = []; try{ L = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned({ forCoaches: true }) : []; }catch(e){}
       const how = { beginner: 'weights can go up most sessions; keep advice simple and technique first', intermediate: 'progress comes week to week; small steps and some variation', advanced: 'progress is slow and earned over weeks; smaller jumps, planned lighter weeks' };
       const why = x => `(${x.conf}; from ${String(x.src).replace(/[()]/g, '').replace(/ +/g, ' ')})`;
       const txt = x => x.key === 'experience' ? `experience ${x.value} ${why(x)}: ${how[x.value] || ''}; the app's weight suggestions already follow this`
         : x.key === 'trainsPerWeek' ? `trains about ${x.value} days a week ${why(x)}`
         : x.key === 'recoverySpeed' ? `${x.value === 'faster' ? 'training a little before RECOVERY+ said ready usually went fine for them (may recover a bit faster)' : 'training before RECOVERY+ said ready usually went worse for them (may need a bit more rest)'} ${why(x)}; a label only, RECOVERY+ states still rule` : '';
       const out = L.map(txt).filter(Boolean);
+      // Learning 1.0 batch 6: from the Athlete Picture, how right the app's own numbers have been for them, and the food ↔ lifting link (only
+      // ever present when sure; a link, never a cause)
+      try{ const P = typeof AthletePicture !== 'undefined' ? AthletePicture : null, pc = v => Math.round(v * 100);
+        const w = P && P.get('weightSuggestions'), r = P && P.get('recoveryModel'), f = P && P.get('fuelLift');
+        if(w && w.value) out.push(`the app's next-weight suggestions were reached ${pc(w.value.rate)}% of the time over ${w.value.n} checks (${w.sure})${w.value.rate < .5 ? '; suggest smaller steps and say they are a guess' : ''}`);
+        if(r && r.value && r.value.rate != null) out.push(`RECOVERY+ ready-times matched how their next workouts went ${pc(r.value.rate)}% of the time over ${r.value.n} checks (${r.sure})`);
+        if(f && f.value) out.push(`a link, not a cause: after days they ate to target they reached the suggested weight ${pc(f.value.fed)}% of the time, after under-eaten days ${pc(f.value.under)}% (${f.value.nFed} and ${f.value.nUnder} checks); mention it only if they ask about food and strength`); }catch(e){}
       return out.length ? `What the app learned about them (Athlete Profile, from their own records; how sure in brackets; they may know better): ${out.join('; ')}.` : ''; },
     // Coaches 3.0 C12: food preferences learned from the diary → meal ideas that fit (never listed back to them)
     foodprefs(){ let f = null; try{ f = AthleteState.foodPrefs ? AthleteState.foodPrefs() : null; }catch(e){} if(!f) return ''; const off = typeof CoachThinks !== 'undefined' ? CoachThinks.off() : [], out = [];

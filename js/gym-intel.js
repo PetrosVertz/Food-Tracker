@@ -131,7 +131,14 @@ const GymIntel = (() => {
     // Coaches 3.0 C10: the experience level sets how fast weights go up — a beginner goes up once the top set reaches the top of the range;
     // an advanced lifter needs every set there AND it twice in a row (or room logged); intermediate / unknown: as before
     let lvl = 'unknown'; try{ lvl = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel().level : typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? AthleteState.experience().level : 'unknown'; }catch(e){}   // item 10: a corrected level is used   // part 5: the history, else what they typed in the Athlete Profile
-    const upOk = lvl === 'beginner' ? true : lvl === 'advanced' ? allHit && (twice || room) : allHit || twice || room;
+    let upOk = lvl === 'beginner' ? true : lvl === 'advanced' ? allHit && (twice || room) : allHit || twice || room;
+    // Learning 1.0 batch 3: progression speed per lift, from the scorecard — the last suggested increases for THIS exercise that were tried.
+    // 2 missed in a row → go up only when every set holds the top of the range twice (or with room logged); 3 reached in a row (not advanced)
+    // → the top set alone is enough. Nothing logged yet = the usual rule.
+    let pace = null; try{ const sc = typeof AthleteScore !== 'undefined' && AthleteScore.forEx ? AthleteScore.forEx(exId, 3) : [];
+      if(sc.length >= 2 && !sc[sc.length - 1] && !sc[sc.length - 2]) pace = 'slow'; else if(sc.length >= 3 && sc.every(Boolean) && lvl !== 'advanced') pace = 'fast'; }catch(e){}
+    if(pace === 'slow' && topHit){ const was = upOk; upOk = upOk && allHit && (twice || room); if(was && !upOk) why.push('the last two weight increases on this exercise were not reached: going up only once every set holds the top of the range twice'); }
+    if(pace === 'fast' && topHit && !upOk){ upOk = true; why.push('the last three weight increases on this exercise were all reached: the top set alone is enough to go up'); }
     if(topHit && upOk && lvl !== 'beginner' && B.ef != null && B.ef >= EFFORT_PROG.hold && !twice && !roomRir){
       why.push(`the top of ${range} was reached but the workout was rated ${EFN(B.ef)} on the Effort slider: the same weight once more before going up`);
       return { ...base, act: 'consolidate', w: W, r: hi, why, effort: B.ef }; }
@@ -615,6 +622,13 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = { start: w ? 'gciLStart' : 'gciLStartN', comeback: 'gciLBack', increase: 'gciLUp', consolidate: 'gciLCons', reps: 'gciLReps', repeat: 'gciLRepeat', hold: 'gciLHold', lighten: 'gciLLight', harder: 'gciLHarder' }[p.act];
       return k ? t(k, { n, w, r: p.r }) : ''; }
     if(it === 'next' && mode === 'live'){ const L = live(); const nx = L && L.left.find(x => !x.done) || (L && L.left[0]); if(nx) return t('gciLNext', { n: exName(nx.exId) }); }
+    // Learning 1.0 batch 5: a recovery question → RECOVERY+'s own reading (muscles still recovering, hours); anything else the app has
+    // learned (training days, level, strength goals…) → CoachThinks.answer(); else nothing (the usual "couldn't answer")
+    if(it === 'recovery' && !ids.length && typeof RecoveryPlus !== 'undefined'){ try{ const r = RecoveryPlus.compute(), tr = r && r.tr;
+      if(tr && tr.evidence && tr.evidence.sessionsTotal){ const G = RecoveryCore.GROUPS10.map(g => [g, tr.groups[g]]).filter(([, v]) => v && (v.state === 'recovering' || v.state === 'needs_rest')).sort((a, b) => b[1].hours - a[1].hours);
+        const nm = g => typeof ML === 'function' ? ML(g) : g;
+        return G.length ? t('offRecov', { l: G.slice(0, 4).map(([g, v]) => t('offRecItem', { g: nm(g), h: v.hours })).join(', ') }) : t('offRecovNone'); } }catch(e){} }
+    try{ if(typeof CoachThinks !== 'undefined' && CoachThinks.answer){ const a = CoachThinks.answer(text, 'gym'); if(a) return a; } }catch(e){}
     return '';
   }
 
@@ -628,10 +642,14 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
   function chatSave(id, msgs, scope){ const m = load();
     if(!msgs){ delete m.chats[id]; save(); return; }
     const list = msgs.filter(x => !x.work).slice(-KEEP).map(x => ({ who: x.who === 'me' ? 'me' : 'bot', ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}), text: String(x.text || (x.img ? '[photo]' : '')).slice(0, CUT),
-      ...(x.cards ? { cards: x.cards.slice(0, 12).map(c => ({ title: String(c.title || '').slice(0, 80), sub: String(c.sub || '').slice(0, 120), ...(c.done ? { done: String(c.done).slice(0, 80) } : {}) })) } : {}) }));
+      ...(x.cards ? { cards: x.cards.slice(0, 12).map(c => ({ title: String(c.title || '').slice(0, 80), sub: String(c.sub || '').slice(0, 120), ...(c.done ? { done: String(c.done).slice(0, 80) } : {}) })) } : {}),
+      ...(fuelOk(x.fuel) ? { fuel: { d: x.fuel.d, w: x.fuel.w } } : {}) }));
     m.chats[id] = { at: Date.now(), scope: scope || null, msgs: list }; save(); }
+  // Carb and Protein Timing (Dec 2026): the Gym Coach's window card keeps { d, w } and comes back with live numbers and its buttons (Fuel.chatMsg)
+  const fuelOk = f => !!(f && /^\d{4}-\d{2}-\d{2}$/.test(String(f.d || '')) && /^(pre|post)$/.test(String(f.w || '')));
+  function fuelBack(x){ if(!fuelOk(x.fuel) || typeof Fuel === 'undefined') return null; let m = null; try{ m = Fuel.chatMsg({ d: x.fuel.d, w: x.fuel.w, done: x.cards && x.cards[0] && x.cards[0].done || '' }); }catch(e){} return m; }
   function chatLoad(id, scope){ const c = load().chats[id]; if(!c || !Array.isArray(c.msgs) || Date.now() - c.at > OLD || (c.scope || null) !== (scope || null)) return null;
-    return c.msgs.map(x => ({ who: x.who === 'me' ? 'me' : 'bot', text: String(x.text || ''), ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}), ...(x.cards ? { cards: x.cards.map(cd => ({ title: cd.title, sub: cd.sub, done: cd.done || '', cls: 'old', actions: [], cid: Math.random().toString(36).slice(2) })) } : {}) })); }
+    return c.msgs.map(x => fuelBack(x) || ({ who: x.who === 'me' ? 'me' : 'bot', text: String(x.text || ''), ...(x.first ? { first: true } : {}), ...(/^[a-z]{2,12}$/.test(x.by || '') ? { by: x.by } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kw || '') ? { kw: x.kw } : {}), ...(/^[a-z0-9]{2,12}$/.test(x.kwa || '') ? { kwa: x.kwa } : {}), ...(x.cards ? { cards: x.cards.map(cd => ({ title: cd.title, sub: cd.sub, done: cd.done || '', cls: 'old', actions: [], cid: Math.random().toString(36).slice(2) })) } : {}) })); }
   // hints already shown (this workout only)
   function seen(wid){ const m = load(); return m.seen && m.seen.w === wid ? m.seen.keys.slice() : []; }
   function markSeen(wid, key){ const m = load(); if(!m.seen || m.seen.w !== wid) m.seen = { w: wid, keys: [] }; if(!m.seen.keys.includes(key)) m.seen.keys.push(key); save(); }
