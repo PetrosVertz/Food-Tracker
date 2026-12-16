@@ -215,6 +215,22 @@ vm.runInContext(today.match(/^function logQStale[\s\S]*?\n}\n/m)[0] + ';this.sta
   const a = log.d1[0]; (res && a.p === 40 && a.kcal === 650 && a.amt === 220 && a.f === 40 && a.id === 'a' && saves.length === 1) ? ok() : fail('nutrition edit: Apply changes only the numbers given (amount and id stay) ' + JSON.stringify(a));
   res.undo(); JSON.stringify(log) === before ? ok() : fail('nutrition edit: Undo puts the entry back exactly');
   c2.E.logEdit('d1', [{ e: { ...e0 }, op: 'nutri', v: { protein: 40 } }]) === null && JSON.stringify(log) === before ? ok() : fail('nutrition edit: an entry that changed in the meantime changes nothing'); }
+// Corrections For Review (js/fixlog.js): kept through Store.big only, newest 40, text kept, export = one file, pause and clear work, nothing sent anywhere
+{ const bigMap = new Map(), st = { big: { put: async (k, v) => { bigMap.set(k, JSON.parse(JSON.stringify(v))); return true; }, del: async k => { bigMap.delete(k); return true; }, get: k => bigMap.get(k), list: pre => [...bigMap.keys()].filter(k => !pre || k.startsWith(pre)).sort(), where: () => 'localstorage' } };
+  const c3 = { console, Date, Math, JSON, Promise, Set, Blob: class { constructor(p, o) { this.parts = p; this.type = o.type; } }, Store: st, settings: {}, todayKey: () => '2026-12-16', VERSION: 'test', lang: 'en', setTimeout, document: { getElementById: () => null } };
+  vm.createContext(c3); vm.runInContext(read('js/fixlog.js') + ';this.X = FixLog;', c3); const X = c3.X;
+  const ch = { history: () => [{ who: 'bot', text: 'Here is the patty.' }, { who: 'me', text: 'the protein is too low' }, { who: 'bot', text: 'Yes, that was low.' }] };
+  const id = X.note({ kind: 'list-fix', reply: 'Yes', before: [{ name: 'Patty', g: 200, kcal: 540, p: 24, c: 5, f: 40 }], after: [{ name: 'Patty', g: 200, kcal: 600, p: 44 }] }, ch);
+  const r0 = bigMap.get('fix:' + id);
+  (id && r0 && r0.msg === 'the protein is too low' && r0.conv.length === 3 && r0.before[0].p === 24 && r0.after[0].p === 44 && r0.day === '2026-12-16') ? ok() : fail('corrections log: a record keeps the message, the chat lines and the rows before / after');
+  X.note({ kind: 'protein-floor', why: 'x' }, ch); X.list().some(r => r.kind === 'protein-floor' && r.imgErr === 'text only') ? ok() : fail('corrections log: what the app catches itself is kept as text only');
+  for (let i = 0; i < 50; i++) X.note({ kind: 'protein-floor', why: 'n' + i }, ch);
+  X.list().length === 40 ? ok() : fail('corrections log: only the newest 40 are kept (' + X.list().length + ')');
+  const old = { id: 'old1', at: Date.now() - 40 * 864e5, kind: 'list-fix', conv: [], before: [], after: [] }; bigMap.set('fix:old1', old); X.note({ kind: 'protein-floor' }, ch); !bigMap.has('fix:old1') ? ok() : fail('corrections log: a record older than 30 days is dropped');
+  const ex = X.exportFile(), body = JSON.parse(ex.blob.parts[0]);
+  (ex.name === 'corrections-2026-12-16.json' && body.count === ex.count && body.corrections.length === ex.count && body.corrections[0].at <= body.corrections[body.corrections.length - 1].at && !/sk-|apiKey|geminiKey/i.test(ex.blob.parts[0])) ? ok() : fail('corrections log: the export is one file, oldest first, with no key');
+  c3.settings.fixLog = false; const n0 = X.list().length; X.note({ kind: 'list-fix' }, ch); X.list().length === n0 && !X.on() ? ok() : fail('corrections log: paused = nothing saved');
+  c3.settings.fixLog = true; X.clear().then(() => { X.list().length === 0 ? ok() : fail('corrections log: Clear removes everything'); }); }
 // Coaches 4.0 (owner 16 Dec 2026): a 200 g stuffed beef patty came back at 12 g protein per 100 g. Meat, fish and eggs never come out below a realistic
 // protein: it is raised to the floor (fat gives back the calories, so kcal stays), and the row says it is a rough estimate.
 [

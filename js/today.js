@@ -930,7 +930,7 @@ function logQClean(a){
     const c = FoodCoach.check({ text: String(x.text || x.name).slice(0, 80), name: String(x.name || x.text).slice(0, 60), name_en: String(x.name_en || x.name || '').slice(0, 60),
       brand: String(x.brand || '').slice(0, 40), qty: n(x.qty) > 0 ? n(x.qty) : null, unit: x.unit ? String(x.unit) : null, grams: n(x.grams) > 0 ? n(x.grams) : null, ml: !!x.ml,
       kcal: nn(x.kcal), protein: nn(x.protein), carbs: nn(x.carbs), fat: nn(x.fat), total: n(x.total_kcal) > 0 ? n(x.total_kcal) : null, stated: st(x.stated) });
-    return c.doubt ? { ...c.item, doubt: true, ...(c.doubt === 'protein raised' ? { assumed: t('logQProtRaised') } : {}) } : c.item; });
+    return c.doubt ? { ...c.item, doubt: true, ...(c.doubt === 'protein raised' ? { assumed: t('logQProtRaised'), pfix: `protein per 100 g was ${nn(x.protein)}, raised to ${c.item.protein}` } : {}) } : c.item; });
 }
 // ---- Athlete OS step 3: Food Coach remembers your corrections (on this phone, through Store; the Brain takes this over later) ----
 // Learned only from what you do: changing an amount the AI guessed, swapping a food, or correcting the list in the chat. Each food word
@@ -1056,6 +1056,7 @@ function logQResolve(m){
   m.items.forEach(it => {
     if(it.st || it.busy) return;
     const mem = logQMem(it); if(mem && !logQStale(it, mem.info)){ logQSet(it, mem.info, 'mem'); return logQStated(it); }
+    if(mem){ const f = mem.info.food; it.staleOf = `saved AI guess "${f.name}" (${Math.round(+f.kcal)} kcal, ${r1(+f.protein)} g protein per 100 g) replaced by the newer answer`; }
     const loc = logQLocal(it);
     if(loc && !(it.brand && loc.src === 'std')){ logQSet(it, loc.info, loc.src); return logQStated(it); }
     if(FoodCoach.usable(it)){ logQSet(it, logQTmpInfo(logQEstData(it)), 'est'); return logQStated(it); }
@@ -1200,7 +1201,8 @@ async function logQAnswer(txt, ch, how){
   if(q && (q.kind !== 'last' || (prev && prev.items.length))){ how.path = 'local'; ch.say(logQQuick(q, prev)); return; }
   // 2. a small change to the list on screen: "make it 200g", "add another toast", "remove the bar", "I meant cooked"
   if(prev && prev.items.length){ const rows = logQRows(prev), cmd = FoodCoach.correction(txt, rows);
-    if(cmd && (!ai || rows.length === 1 || FoodCoach.pick(txt, rows).length === 1) && logQApplyCmd(prev, cmd, ch)){ how.path = 'local'; return; }
+    const was = typeof FixLog !== 'undefined' ? logQFixRows(prev) : null;
+    if(cmd && (!ai || rows.length === 1 || FoodCoach.pick(txt, rows).length === 1) && logQApplyCmd(prev, cmd, ch)){ how.path = 'local'; if(was) FixLog.note({ kind: 'list-fix-phone', msg: txt, why: JSON.stringify(cmd).slice(0, 200), before: was, after: logQFixRows(logQPrev) }, ch); return; }
     if(cmd && ai) fixAI = prev; }   // it reads like a change to the list but could mean more than one food: the AI corrects the list
   // 2b. Patch 39: a clear change to a food already logged ("I had half the rice", "delete the coffee"): a Discard / Apply card (no AI).
   // With the AI there, only when the message names a food that is in the log; otherwise ("delete it", "the pizza" when none is logged)
@@ -1269,6 +1271,8 @@ async function logQPhoto(txt, ch, img, how){
   logQShow(txt, ch, parts, reply || t('logQGot'), null, true);
 }
 const FC_PHOTO = `The user sent one or more photos with this message. Read what is in them: a meal or plate, a packaged food, a nutrition label, a menu. For a meal or plate: list every food you can see as its own item, estimate the amount eaten in grams from what you see (plate and cutlery size, how full, pieces), and count visible oil, sauce and cheese; use their words above for anything they say (an amount, what it is, that they ate half). For a nutrition label: use its numbers per 100 g. intent is "log" when the photo shows food or drink, else "chat" with a short reply saying what you see. If a food is unclear, name your best guess and say in reply that they can correct it. Never say you added anything.`;
+// Corrections For Review (js/fixlog.js): a list as plain rows
+const logQFixRows = m => ((m && m.items) || []).map(it => { const r = it.st ? lwCalc(it.st) : null; return { name: it.st ? it.st.info.name : it.name, g: r && r.g, kcal: r && r.kcal, p: r && r.p, c: r && r.c, f: r && r.f, src: it.src, doubt: it.doubt, note: it.pfix || it.assumed }; });
 // one list on screen: rows found on the phone at once, the background label check for branded estimates
 function logQShow(txt, ch, parts, note, fixOf, photo){
   // 0.8: "yesterday / χθες" logs to yesterday; "takeaway / delivery / παρήγγειλα" makes a food without an amount one restaurant portion
@@ -1281,6 +1285,9 @@ function logQShow(txt, ch, parts, note, fixOf, photo){
     if(o && (o === fixOf || o.items.some(a => k(a) && m.items.some(b => k(b) === k(a))))){ if(m.fixOf === o) m.fixOf = o.fixOf || null; logQRetire(o); } }
   logQPrev = m; logQCard(m, ch);
   logQWeb(m, ch).catch(() => {});
+  if(typeof FixLog !== 'undefined'){   // Corrections For Review: a corrected list (with a picture), and what the app itself caught
+    if(fixOf) FixLog.note({ kind: 'list-fix', msg: txt, reply: note, before: logQFixRows(fixOf), after: logQFixRows(m) }, ch);
+    m.items.filter(it => it.pfix || it.staleOf).forEach(it => FixLog.note({ kind: it.pfix ? 'protein-floor' : 'stale-saved', msg: txt, reply: note, why: it.pfix || it.staleOf, after: logQFixRows({ items: [it] }) }, ch)); }
 }
 function logQCard(m, ch, extra){
   const off = () => !logQCanAdd(m);
@@ -1362,7 +1369,9 @@ function logEditGo(ch, day, list, key, lead){
   const sub = one ? (one.op === 'delete' ? logEditAmt(one.e) : one.op === 'nutri' ? nutri(one) : t('fceFromTo', { a: logEditAmt(one.e), b: logEditAmt(logEditScale(one.e, one.x)) })) : list.every(z => z.op === 'nutri') ? list.map(z => z.e.name + ': ' + nutri(z)).join(' · ') : '';
   if(lead) ch.say(lead);
   ch.cards([AthleteActions.card({ title: (del ? t('fceDelQ') : t('fceChgQ')) + ': ' + list.map(z => z.e.name).join(', ').slice(0, 60), sub: (day !== curDay ? logEditDayName(day) + ' · ' : '') + sub,
-    apply(){ const r = logEdit(day, list); return r ? r.undo : null; } })]);
+    apply(){ const r = logEdit(day, list);
+      if(r && typeof FixLog !== 'undefined'){ const row = e => e && ({ name: e.name, g: e.amt, kcal: e.kcal, p: e.p, c: e.c, f: e.f }); FixLog.note({ kind: 'diary-edit', reply: lead, why: `${day}: ${list.map(z => z.op).join(', ')}`, before: r.rows.map(o => row(o.before)), after: r.rows.map(o => row(o.after)).filter(Boolean) }, ch); }
+      return r ? r.undo : null; } })]);
 }
 // FoodCoach.edit's reading → which entry, which change. true = handled here (done, asked or refused); false = not a change to a logged food
 // sure (Coaches 3.0 A2, the AI can answer): only when the message names a food that is in the log; otherwise false (the AI reads it with the chat)

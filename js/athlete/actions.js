@@ -280,13 +280,15 @@ const AthleteActions = (() => {
       return () => { AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text }], 'gym', {}); redraw(); }; } };
   }
   // a generic Discard / Apply card. spec: { title, sub, body, why, basis: [lines] (C4: the "Why?" fold), apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
+  const FIXED = new Set(['changeFood', 'deleteFood', 'moveFood', 'changeNutrition', 'fixWorkout']);   // Corrections For Review (js/fixlog.js): a coach changed something already saved
   function card(spec){
     const why = (spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '') + whyHtml(spec.basis);
     return { cls: 'actcard', title: spec.title, sub: spec.sub || '', tag: T('actProposed'), body: (spec.body || '') + why, _why: why, ...(spec.sore ? { sore: spec.sore } : {}),
       actions: [
         { label: T('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: T('actDiscarded') }); if(spec.onDone) spec.onDone('discard'); } },
         { label: T('actApply'), primary: true, pill: true, ...(spec.off ? { off: spec.off } : {}), run(cd, ch){ if(cd.done) return; let u = null; try{ u = spec.apply(); }catch(e){ console.warn('action', e); }
-          if(!u){ ch.update(cd, { done: T('actStale') }); return; } ch.update(cd, { done: T('actDone'), undo: u }); if(spec.onDone) spec.onDone('apply'); } } ] };
+          if(!u){ ch.update(cd, { done: T('actStale') }); return; } ch.update(cd, { done: T('actDone'), undo: u }); if(spec.onDone) spec.onDone('apply');
+          if(FIXED.has(spec.id) && typeof FixLog !== 'undefined') FixLog.note({ kind: 'action', why: `${spec.id}: ${spec.title}${spec.sub ? ' · ' + spec.sub : ''}`, reply: spec.why ? clean(spec.why, 300) : '' }, ch); } } ] };
   }
   // the AI's proposals → cards (checked first). coach: 'food' | 'gym'. → { cards, refused: n }
   // src (C4): { tools } — the records the coach looked up for this answer (the "Why?" fold names them)
@@ -298,7 +300,7 @@ const AthleteActions = (() => {
       try{ if(typeof AthleteMemory !== 'undefined' && AthleteMemory.resting && AthleteMemory.resting(String(p.id))){ rested++; return; } }catch(e){}
       let c = null; try{ c = a.check(p.args && typeof p.args === 'object' ? p.args : {}); }catch(e){ c = { error: 'bad' }; }
       if(!c || c.error){ refused++; return; }
-      cards.push({ ...card({ ...c, why: clean(p.why, 160), basis: basis(String(p.id), p.args, src && src.tools) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
+      cards.push({ ...card({ ...c, id: String(p.id), why: clean(p.why, 160), basis: basis(String(p.id), p.args, src && src.tools) }), kind: String(p.id), ...(c.ref ? { ref: String(c.ref).slice(0, 60) } : {}) }); });   // ref: a short detail for the ledger (B3)
     return { cards, refused, rested };
   }
   const hiddenAct = k => typeof libShown === 'function' && ((k === 'addShopping' && !libShown('groc')));   // no card that adds to a hidden list

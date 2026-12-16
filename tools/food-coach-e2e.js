@@ -274,6 +274,14 @@ function answer(prompt){
     await page.evaluate(() => { const x = FC[logQPrev.id]; document.querySelector(`#coachList [data-cid="${x.card.cid}"] .ccbtn.pri`).click(); }); await page.waitForTimeout(250);
     r = await send('the patty protein is too low'); L = await last();
     if (!L || L.rows[0].src !== 'est' || Math.abs(L.rows[0].p - 44) > .6) fail('correction after Add: the new AI numbers (44 g protein) must beat the saved guess, got ' + JSON.stringify(L && L.rows[0])); else ok('correction after Add: the corrected 44 g protein is used, not the old saved 32 g');
+    // Corrections For Review (js/fixlog.js): the correction is kept with the words, the rows before / after and a picture of the chat; what the app caught itself is kept as text
+    await page.waitForFunction(() => Store.big.list('fix:').some(k => { const x = Store.big.get(k); return x.kind === 'list-fix' && (x.img || x.imgErr); }), null, { timeout: 20000 });
+    const fx = await page.evaluate(() => { const all = Store.big.list('fix:').map(k => Store.big.get(k)); return { fix: all.find(x => x.kind === 'list-fix'), kinds: all.map(x => x.kind), exp: FixLog.exportFile().count }; });
+    const f0 = fx.fix;
+    if (!f0 || !/too low/.test(f0.msg) || !f0.before.length || Math.abs(f0.before[0].p - 32) > .6 || Math.abs(f0.after[0].p - 44) > .6 || !f0.conv.length) fail('corrections file: the words / rows before and after are missing: ' + JSON.stringify(f0 && { msg: f0.msg, before: f0.before, after: f0.after, conv: f0.conv.length })); else ok('corrections file: the correction is kept with the message, the rows before (32 g protein) and after (44 g) and the last chat lines');
+    if (!f0 || !/^data:image\/jpeg;base64,/.test(f0.img || '') || f0.img.length < 8000) fail('corrections file: no picture of the chat (' + (f0 && f0.imgErr) + ')'); else { ok(`corrections file: a picture of the chat is kept (${Math.round(f0.img.length / 1024)} KB)`);
+      if (process.env.FIX_SHOT) fs.writeFileSync(process.env.FIX_SHOT, Buffer.from(f0.img.split(',')[1], 'base64')); }
+    if (!fx.kinds.includes('protein-floor') || !fx.kinds.includes('stale-saved') || fx.exp < 3) fail('corrections file: the app\'s own catches are missing: ' + fx.kinds.join()); else ok('corrections file: the protein floor and the replaced saved guess are kept too (text only); the export file counts ' + fx.exp);
     await page.evaluate(() => { const x = FC[logQPrev.id]; document.querySelector(`#coachList [data-cid="${x.card.cid}"] .ccbtn.pri`).click(); }); await page.waitForTimeout(300);   // add the corrected list (it replaces the first one)
     const e0 = await page.evaluate(() => { const l = dayLog[curDay] || []; const e = l.find(x => /Stuffed Patty/i.test(x.name)); return e ? { p: e.p, amt: e.amt, n: l.length } : null; });
     r = await send('the patty protein was wrong');
