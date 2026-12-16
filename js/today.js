@@ -23,8 +23,12 @@ function dayStatus(d){
   if(planFor(d)){ const rp = gymPlan[new Date(d + 'T12:00:00').getDay()]; return { type: 'gym', time: (rp && rp.time) || '' }; }   // planFor() fills a default time; show only one that was set
   return { type: 'gym', time: di.time || '' };
 }
-function dayPillHtml(d){ const s = dayStatus(d), tm = s.type === 'gym' && toMin(s.time) !== null ? fmtClock(s.time) : '';
-  return `<span class="daypill">${t(s.type === 'gym' ? 'gymDay' : 'restDay')}${tm ? `<span class="dpsub"><span class="dpsep"> · </span>${esc(tm)}</span>` : ''}</span>`; }
+// Dec 2026 (owner): the Rest Day pill left the hero card (the gym-day line above already says it); the Daily Targets knob sits in that corner.
+// A turned knob: tick ring, knurled edge, a lit pointer; it opens the Daily Targets pop-up (openTargets). Drawn once, reused on every render.
+const TG_KNOB = (() => { let ticks = ''; for(let i = 0; i <= 10; i++){ const a = (-135 + i * 27) * Math.PI / 180, r0 = i % 5 ? 18.2 : 17.2, r1 = 20.4;
+    ticks += `<line x1="${(22 + r0 * Math.sin(a)).toFixed(2)}" y1="${(22 - r0 * Math.cos(a)).toFixed(2)}" x2="${(22 + r1 * Math.sin(a)).toFixed(2)}" y2="${(22 - r1 * Math.cos(a)).toFixed(2)}"/>`; }
+  return `<span class="tkring"><svg viewBox="0 0 44 44" aria-hidden="true">${ticks}</svg></span><span class="tkcap"><b><i></i></b></span>`; })();
+function tgKnobHtml(){ return `<button class="tgknob" type="button" data-targets aria-label="${esc(t('targetsPopT'))}">${TG_KNOB}</button>`; }
 
 // Targets keep their history: `targets.hist` = [{ before: 'YYYY-MM-DD', goal, gym, rest, fib }], each step = the numbers that were in force for days BEFORE that date.
 // So switching Recomp → Cut changes today and later only; older days keep what they had. No new saved key (it lives inside `targets`, so backups carry it).
@@ -689,10 +693,11 @@ function renderToday(){
     const pw = b && pa >= 0.5 ? Math.min(100, (a + pa) / b * 100) : 0, proj = pw > w ? `<span class="hproj" style="width:${pw}%"></span>` : '';
     return `<div class="mrow hero ${cls} ${st || ''}${proj ? ' hasproj' : ''}"><small>${label}</small><span class="hbar">${proj}<i style="width:${w}%"></i><em>${txt}</em><em class="inv" style="clip-path:inset(0 ${100 - w}% 0 0)">${txt}</em>${proj ? `<span class="sr">${t('planProj', { n: Math.round(a + pa) + u.trim() })}</span>` : ''}</span></div>`; };
   const usedUp = !!tg && Math.round(tot.kcal) >= tg.k, ms = k => tg ? macroState(k, { p: tot.p, c: tot.c, f: tot.f }[k], tg[k], usedUp) : '';
-  const pill = dayPillHtml(d);
-  $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${pill}</div>` +
-    mrow('p', t('protein'), tot.p, tg && tg.p, ' g', ms('p'), pend.p) + mrow('c', t('carbs'), tot.c, tg && tg.c, ' g', ms('c'), pend.c) + mrow('f', t('fat'), tot.f, tg && tg.f, ' g', ms('f'), pend.f);
-  const fT = fibTarget(tg);
+  const macros = mrow('p', t('protein'), tot.p, tg && tg.p, ' g', ms('p'), pend.p) + mrow('c', t('carbs'), tot.c, tg && tg.c, ' g', ms('c'), pend.c) + mrow('f', t('fat'), tot.f, tg && tg.f, ' g', ms('f'), pend.f);
+  $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${tgKnobHtml()}</div>` + macros;
+  // Advanced pop-up (#ovAdv, Dec 2026): calories, every macro and fibre on the same bars, then electrolytes and carb timing
+  const fT = fibTarget(tg), kHit = tg && Math.round(tot.kcal) >= tg.k ? (Math.round(tot.kcal) > tg.k + 100 ? 'red' : 'hit') : '';
+  $('advKcal').innerHTML = `<div class="advsec">${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
   $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
   // carb timing
   const wins = carbWindows(d), nowM = diff === 0 ? toMin(nowHM()) : -1;
@@ -730,8 +735,12 @@ function weightTrend(){
 
 // Refinements 20B: the Daily Targets live open on Settings › Body and Goals. fillTargets() fills them (fillSettings calls it);
 // openTargets() (Today's Food shortcuts) opens that page on top of the current one, scrolled to the targets
-function openTargets(){ fillSettings(); open('ovSBody'); requestAnimationFrame(() => $('tgBox').scrollIntoView({ block: 'start' })); }
+// Dec 2026 (owner): from Today the knob opens the same box in its own pop-up (#ovTargets, pop frame); there is still one #tgBox, moved there and back
+function openTargets(){ fillSettings(); tgPlace(true); open('ovTargets'); }
+function tgPlace(pop){ const b = $('tgBox'), to = pop ? $('tgPopBd') : $('tgHome'); if(!b || !to) return; b.classList.toggle('inpop', !!pop);
+  if(pop){ if(b.parentNode !== to) to.appendChild(b); } else if(to.nextElementSibling !== b) to.after(b); }
 function fillTargets(){
+  if(!$('ovTargets').classList.contains('open')) tgPlace(false);   // Settings › Body and Goals always shows the box in its own place (openTargets moves it into the pop-up after this)
   const tg = targets || { goal: 'bulk', bw: '', gym: {}, rest: {} };
   setSeg('#tgGoal', tg.goal || 'bulk'); TG.goal = tg.goal || 'bulk'; $('tgBw').value = latestWeight() || tg.bw || ''; $('tgFib').value = '';
   $('tgCalcHint').textContent = $('tgBw').value ? t('calcFrom', { w: fmt(+$('tgBw').value) }) : t('calcNeedW');
