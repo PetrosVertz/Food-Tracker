@@ -57,11 +57,35 @@ const AthleteState = (() => {
   // ---- Coaches 3.0 B1: a day's food log is complete, half-logged or unknown — never "ate nothing" ----
   // 'none' nothing logged (unknown) · 'open' today (still going) · 'full' / 'part' the user said it was / was not everything
   // (profile.dayFull, written by AthleteCheckins.markDay) · 'low' unconfirmed and well under the day's target (looks half-logged) · 'ok' looks complete
-  const LOW = .55, LOW_NO_TARGET = 1000;
-  function dayStatus(d){ const l = ((g('dayLog') || {})[d]) || []; if(!l.length) return 'none'; if(d >= today()) return 'open';
-    const said = ((g('profile') || {}).dayFull || {})[d]; if(said === 1) return 'full'; if(said === 0) return 'part';
-    const k = l.reduce((a, e) => a + (+e.kcal || 0), 0); let tg = null; try{ tg = g('targetFor') ? g('targetFor')(d) : null; }catch(e){}
-    return k < (tg && tg.k > 0 ? tg.k * LOW : LOW_NO_TARGET) ? 'low' : 'ok'; }
+  // Learning 1.0 batch 4: read quietly against the person's OWN usual complete day too, so the app only asks when it cannot tell:
+  //   way under (< 35 % of the target, or < 700 kcal with none) → 'low', no question · under the line but nothing logged after a time 4+ h
+  //   before their usual last entry (a meal missing) → 'low', no question · under the line but close to what they usually eat on a full
+  //   day (85 %+) → 'ok' (the target is just high for them) · above the line but the evening is missing AND well under their usual (< 75 %)
+  //   → 'low', no question · else as before. dayDoubt(d): a 'low' day the app cannot tell (the only one the "Was that everything?" asks).
+  const LOW = .55, LOW_NO_TARGET = 1000, SURE_LOW = .35, SURE_NO_TARGET = 700, EARLY_MIN = 240;
+  const kcalOf = l => l.reduce((a, e) => a + (+e.kcal || 0), 0);
+  const lastMin = l => { let m = null; l.forEach(e => { const x = /^(\d{1,2}):(\d{2})/.exec(String(e && e.time || '')); if(x && +x[1] < 24){ const v = +x[1] * 60 + +x[2]; if(m == null || v > m) m = v; } }); return m; };
+  const tgOf = d => { try{ return g('targetFor') ? g('targetFor')(d) : null; }catch(e){ return null; } };
+  const med = a => { if(!a.length) return null; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  // the usual complete day (last 28 days, before today): days they confirmed, or at / above the line; 7+ needed → { kcal, last (minutes) | null, n }
+  let usualC = null;
+  function usualDay(){ const dl = g('dayLog') || {}, said = (g('profile') || {}).dayFull || {}, t = today(); let sig = t;
+    const ds = []; for(let i = 1; i <= 28; i++){ const d = addD(t, -i), l = dl[d] || []; if(!l.length) continue; const k = kcalOf(l); sig += '|' + l.length + ':' + Math.round(k) + ':' + (said[d] == null ? '' : said[d]); ds.push([d, l, k]); }
+    if(usualC && usualC.sig === sig) return usualC.v;
+    const ok = ds.filter(([d, l, k]) => { if(said[d] === 1) return true; if(said[d] === 0) return false; const tg = tgOf(d); return k >= (tg && tg.k > 0 ? tg.k * LOW : LOW_NO_TARGET); });
+    const ls = ok.map(([, l]) => lastMin(l)).filter(v => v != null);
+    const v = ok.length >= 7 ? { kcal: Math.round(med(ok.map(x => x[2]))), last: ls.length >= 5 ? med(ls) : null, n: ok.length } : null;
+    usualC = { sig, v }; return v; }
+  function readDay(d){ const l = ((g('dayLog') || {})[d]) || []; if(!l.length) return { st: 'none' }; if(d >= today()) return { st: 'open' };
+    const said = ((g('profile') || {}).dayFull || {})[d]; if(said === 1) return { st: 'full' }; if(said === 0) return { st: 'part' };
+    const k = kcalOf(l), tg = tgOf(d), has = tg && tg.k > 0, line = has ? tg.k * LOW : LOW_NO_TARGET;
+    const U = usualDay(), lm = lastMin(l), early = !!(U && U.last != null && lm != null && U.last - lm >= EARLY_MIN);
+    if(k < (has ? tg.k * SURE_LOW : SURE_NO_TARGET)) return { st: 'low', why: 'very' };
+    if(k < line){ if(early) return { st: 'low', why: 'early' }; if(U && k >= U.kcal * .85) return { st: 'ok', why: 'usual' }; return { st: 'low', doubt: true }; }
+    if(early && U && k < U.kcal * .75) return { st: 'low', why: 'early' };
+    return { st: 'ok' }; }
+  function dayStatus(d){ return readDay(d).st; }
+  const dayDoubt = d => !!readDay(d).doubt;
   const counts = d => { const s = dayStatus(d); return s === 'full' || s === 'ok'; };   // the days averages and maintenance may use
   // the trend weight: a daily moving average (each day 10% of the new weigh-in, gaps filled in a straight line) over the last 90 days.
   // kg = the trend at the last weigh-in; kgPerWeek = the fitted rate over the last 28 days (see below); swing = last weigh-in − trend.
@@ -415,5 +439,5 @@ const AthleteState = (() => {
     });
     setTimeout(() => { if(lastGoal === undefined) lastGoal = ((g('targets') || {}).goal) || null; }, 0);   // the goal as the app started
   }
-  return { get, snapshot, SLICES, dayStatus, counts, trendWeight, maintenance, outcomes, habits, experience, foodPrefs, strengthGoals, strengthEta, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
+  return { get, snapshot, SLICES, dayStatus, dayDoubt, usualDay, counts, trendWeight, maintenance, outcomes, habits, experience, foodPrefs, strengthGoals, strengthEta, goalWeight, goalEta, stress, stats: () => ({ ...stats }), versions: () => ({ ...ver }), _clear(){ Object.keys(cache).forEach(k => delete cache[k]); stats.builds = stats.hits = 0; } };
 })();

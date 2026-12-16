@@ -135,7 +135,8 @@ const AthleteContext = (() => {
       return f.length ? 'Muscle problems (one list; never load these in a workout, offer swaps): ' + f.map(x => `${x.head || x.group} ${lv(x)} since ${dshort(x.at)}`).join('; ') + '.' : ''; },
     ledger(){ const l = AthleteMemory.ledger(null, 60), undo = l.slice(-10).filter(x => x.act === 'undo').length;   // Coaches 2.0: both coaches' cards (one shared picture)
       const by = {}; l.filter(x => x.k).forEach(x => { const b = by[x.k] = by[x.k] || { apply: 0, undo: 0, dismiss: 0 }; if(x.act in b) b[x.act]++; });
-      const kinds = Object.entries(by).map(([k, b]) => `${k}: applied ${b.apply}${b.undo ? `, undone ${b.undo}` : ''}${b.dismiss ? `, discarded ${b.dismiss}` : ''}`).join('; ');
+      const tst = k => { try{ return AthleteMemory.taste ? AthleteMemory.taste(k) : null; }catch(e){ return null; } };   // Learning 1.0 batch 4
+      const kinds = Object.entries(by).map(([k, b]) => { const ts = tst(k); return `${k}: applied ${b.apply}${b.undo ? `, undone ${b.undo}` : ''}${b.dismiss ? `, discarded ${b.dismiss}` : ''}${ts === 'likes' ? ' (they usually keep these: offer when it fits)' : ts === 'rarely' ? ' (they rarely want these: only when clearly needed)' : ''}`; }).join('; ');
       return [kinds ? `What worked with this user (their answers to coach cards): ${kinds}. Offer more of what they apply, less of what they discard.` : '',
         l.length >= 4 && undo >= 3 ? `Recently the user undid ${undo} of the last 10 coach suggestions: stay closer to what they already do.` : '',
         // Coaches 3.0 B3: what happened after applied cards (from the records), and the kinds turned down 3 times (resting: not offered for now)
