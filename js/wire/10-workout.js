@@ -53,7 +53,7 @@ $('blBody').addEventListener('click', e => {
     cardA.onfinish = () => { const a = cardA; cardA = null; c.style.transform = c1 ? cardY(c1) : ''; if(a) a.cancel(); };
     menuA.onfinish = () => { const a = menuA; menuA = null; sh.style.transform = m1 ? cardY(m1) : ''; if(a) a.cancel(); if(done) done(); }; };
   // the menu goes away and the last card comes down with its top edge, landing in its resting place as the menu leaves
-  const drop = (m0, vy) => { if(!R) return; dropping = true; cool = Date.now() + 1200;
+  const drop = (m0, vy) => { if(!R) return; dropping = true; cool = Date.now() + 1200; pk.classList.remove('pkdim');   // the dim lifts as the menu falls (2026-12-16 video: it stayed until the end, then snapped off)
     pair('menu', m0, R.H, vy, () => { const c = R.c; land(); if(onAdd()){ showCard(c, false); markPages(); } dropping = false; pk.classList.add('pkcancel'); close('ovExPick'); }); };   // pkcancel stays while it is closed (the next opening clears it)
   // an open menu (any way it was opened) gets the last card ready under its top edge: the page is put on the last card at once, out of sight under the menu
   const rideOpen = () => { if(R) return true; const c = lastCard(); if(!c) return false; if(onAdd() || +(bd.dataset.cur || 0) !== cards().length - 1){ showCard(c, false); markPages(); }
