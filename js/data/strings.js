@@ -1975,6 +1975,18 @@ Object.assign(S, { ciLearnT: ['What I Learned About You', 'Τι Έμαθα Γι�
   ciHintEffort: ['Tip: rate the effort after a workout and the app paces your weights and recovery to you.', 'Συμβουλή: βαθμολόγησε την προσπάθεια μετά την προπόνηση και η εφαρμογή προσαρμόζει τα βάρη και την αποκατάσταση σε σένα.'],
   ciHintPlan: ['Tip: set your training days in the Week Planner and the coach checks your recovery before each one.', 'Συμβουλή: όρισε τις μέρες προπόνησης στο Εβδομαδιαίο Πρόγραμμα και ο coach ελέγχει την αποκατάστασή σου πριν από καθεμία.'] });
 
+// Learning 1.0 batch 6: the Monday review's "now sure about…" lines (from the Athlete Picture) and the note for a coach that sounds too certain
+Object.assign(S, { ciSureMaint: ['Now sure of your maintenance: about {lo} to {hi} kcal a day.', 'Πλέον σίγουρο για τη συντήρησή σου: περίπου {lo} έως {hi} kcal τη μέρα.'],
+  ciSureRecov: ['Now sure how fast your {g} recovers.', 'Πλέον σίγουρο για το πόσο γρήγορα αποκαθίσταται: {g}.'],
+  ciSureTol: ['Now sure how much extra work your {g} handles.', 'Πλέον σίγουρο για το πόση επιπλέον δουλειά αντέχει: {g}.'],
+  ciSure_weightTrendKgWeek: ['Now sure of your weight trend.', 'Πλέον σίγουρο για την πορεία του βάρους σου.'],
+  ciSure_experience: ['Now sure of your training level.', 'Πλέον σίγουρο για το επίπεδο προπόνησής σου.'],
+  ciSure_trainsPerWeek: ['Now sure how often you train.', 'Πλέον σίγουρο για το πόσο συχνά προπονείσαι.'],
+  ciSure_recoverySpeed: ['Now sure of your recovery speed.', 'Πλέον σίγουρο για την ταχύτητα αποκατάστασής σου.'],
+  ciSure_weightSuggestions: ['Now sure how well the next-weight suggestions fit you.', 'Πλέον σίγουρο για το πόσο σου ταιριάζουν οι προτάσεις βάρους.'],
+  ciSure_recoveryModel: ['Now sure how well the recovery times fit you.', 'Πλέον σίγουρο για το πόσο σου ταιριάζουν οι χρόνοι αποκατάστασης.'],
+  ciSure_fuelLift: ['Found a link: you lift better after days you eat to your target.', 'Βρέθηκε μια σχέση: σηκώνεις καλύτερα μετά από μέρες που τρως όσο ο στόχος σου.'],
+  guardSure: ['Note: the app is still learning this about you, so take it as a rough guide, not an exact number.', 'Σημείωση: η εφαρμογή ακόμα το μαθαίνει αυτό για σένα, οπότε πάρ\' το ως πρόχειρο οδηγό, όχι ως ακριβή αριθμό.'] });
 // Learning 1.0 batch 5: the coach exam (Settings › AI › Test The Coaches): its questions
 Object.assign(S, {
   exqtgtkcal: ['What are my calorie targets on gym days and on rest days?', 'Ποιοι είναι οι στόχοι θερμίδων μου σε μέρες γυμναστηρίου και σε μέρες ξεκούρασης;'],

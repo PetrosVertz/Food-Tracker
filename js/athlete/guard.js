@@ -7,6 +7,7 @@
 //   foodRules()       the user's allergies (strict) and foods they avoid, as words to look for in English and Greek
 //   foodHits(text)    which rules a food name / a line of text breaks
 //   reply(text)       a short plain note when a coach's reply suggests something on the allergy / avoid list (not when it says to avoid it)
+//   certain(text)     Learning 1.0 batch 6: a note when a reply sounds certain where the Athlete Picture is still learning
 //   recovery(text)    item 14: a note when a reply calls a muscle ready that RECOVERY+ says is recovering / unknown, or forbids training as a rule
 // Nothing here changes saved data.
 
@@ -120,6 +121,16 @@ const AthleteGuard = (() => {
     return out.length ? out.join(' ') : '';
   }
 
+  // Learning 1.0 batch 6: a reply that sounds CERTAIN about something the Athlete Picture is still learning (maintenance calories, how fast they
+  // recover) gets one short note. Certain = exactly / definitely / for sure / certainly / precisely (Greek: σίγουρα / ακριβώς) in the same
+  // sentence as the topic; "not exactly / not sure" is not certain. Fair or sure, or the user's own correction → no note.
+  const CERT = /\b(exactly|definitely|for sure|certainly|precisely|without (a )?doubt)\b|σίγουρα|ακριβώς|χωρίς αμφιβολία/i, UNCERT = /\bnot\s+(exactly|definitely|certainly|for sure|precisely)\b|όχι\s+(ακριβώς|σίγουρα)|δεν\s+(είμαι\s+)?(ξέρω\s+)?(ακριβώς|σίγουρα)/i;
+  const CTOP = [['maintenanceKcal', /\bmaintenance\b|\btdee\b|\bmaintain\w*\s+(at|on)\b|συντήρησ/i], ['recoverySpeed', /\brecover\w*\s+(faster|slower|quick\w*|slow\w*)\b|\brecovery\s+(speed|rate)\b|αναρρών\w*\s+(πιο\s+)?(γρήγορα|αργά)|ρυθμ\w*\s+αποκατάστασης/i]];
+  function certain(text){ const s = String(text || ''); if(!s || !CERT.test(s)) return ''; let P = null; try{ P = typeof AthletePicture !== 'undefined' ? AthletePicture : null; }catch(e){} if(!P) return '';
+    const hit = new Set(); s.split(/(?<=[.!?;\n])\s+|\n/).forEach(sen => { if(!CERT.test(sen) || UNCERT.test(sen)) return;
+      CTOP.forEach(([k, re]) => { if(!re.test(sen)) return; let w = null; try{ w = P.sure(k); }catch(e){} if(w !== 'fair' && w !== 'sure') hit.add(k); }); });
+    return hit.size ? t('guardSure') : ''; }
+
   // ---- injuries: one list, read from both places ----
   const PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
     [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
@@ -152,5 +163,5 @@ const AthleteGuard = (() => {
       if(best) out.push({ exId: id, group: best.inj.group, ...(best.inj.head ? { head: best.inj.head } : {}), level: best.inj.level, share: Math.min(100, Math.round(best.share)) }); });
     return out.sort((a, b) => rank[a.level] - rank[b.level]);
   }
-  return { injuries, workoutRisk, foodRules, foodHits, reply, numbers, recovery, partOf, _WORDS: WORDS };
+  return { injuries, workoutRisk, foodRules, foodHits, reply, numbers, recovery, certain, partOf, _WORDS: WORDS };
 })();
