@@ -227,7 +227,7 @@ const FoodCoach = (() => {
   const edity = txt => { const s = N(txt); return !/\?$/.test(s.trim()) && /(?<![\p{L}\p{N}])(delete|remove|erase|take (?:out|off)|get rid of|didn'?t (?:eat|have|drink|finish)|did not (?:eat|have|drink)|only (?:had|ate|drank)|halve|half (?:of )?(?:the|my|that)|change (?:the|my)|correct|edit (?:the|my)|should (?:have )?be(?:en)?|was (?:actually|only)|σβησε|βγαλε|αφαιρεσε|διαγραψε|δεν εφαγα|δεν ηπια|αλλαξε|διορθωσε|το μισο|τη μιση|τα μισα|μονο μισ\p{L}*)(?![\p{L}\p{N}])/u.test(s); };
   // which logged foods the words name: [indexes], all equally good ([] = none). rows: [{ name }]
   function pick(what, rows){
-    const ws = words(what).filter(w => !/^(food|foods|thing|entry|item|φαγητο|φαγητα)$/.test(w)); if(!ws.length || !rows.length) return [];
+    const ws = words(what).filter(w => !/^(food|foods|thing|entry|item|φαγητο|φαγητα|add|another|more|extra|please)$/.test(w)); if(!ws.length || !rows.length) return [];   // command words never name a food ("add" would match "no salt added")
     const al = alias(what), sc = rows.map(r => { const rw = words(r.name || ''), hit = ws.filter(w => rw.some(x => x.startsWith(stem(w)) || w.startsWith(stem(x)))).length;
       return hit + (al && N(r.name).includes(al) ? 1 : 0) - (hit && rw.length > ws.length + 2 ? .1 : 0); });
     const best = Math.max(...sc); if(!(best >= .9)) return [];

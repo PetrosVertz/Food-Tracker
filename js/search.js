@@ -15,13 +15,21 @@ const SYN_GROUPS = [
   'lasagna lasagne', 'coffee espresso', 'cappuccino capuccino', 'freddo fredo', 'frappe frape', 'koulouri simit', 'tiropita cheesepie',
   'spanakopita spinachpie', 'horiatiki greeksalad', 'fasolada beansoup', 'fakes lentilsoup', 'keftedes meatball', 'loukaniko sausage',
 ];
+// close but not the same: "Did you mean" offers these (linked with the synonym groups above, so one word leads on to its neighbours)
+const RELATED_GROUPS = [
+  'yogurt skyr kefir', 'milk cream', 'cheese feta halloumi mozzarella cheddar parmesan', 'chicken turkey', 'beef veal', 'pork bacon ham', 'lamb goat', 'salmon trout tuna', 'shrimp squid octopus',
+  'rice quinoa couscous bulgur', 'pasta spaghetti noodle macaroni', 'bread toast pitta bagel', 'oat muesli granola cereal', 'lentil chickpea bean', 'almond walnut cashew hazelnut pistachio peanut',
+  'apple pear', 'orange mandarin lemon grapefruit', 'strawberry raspberry blueberry blackberry', 'potato sweetpotato', 'tomato pepper cucumber', 'spinach kale lettuce cabbage', 'butter margarine',
+  'olive oil', 'honey jam', 'chocolate cocoa', 'egg omelette', 'tofu soy tempeh', 'ham salami sausage', 'coffee tea', 'juice smoothie', 'cake muffin cookie biscuit', 'sausage hotdog',
+  'γιαουρτι σκυρ κεφιρ', 'κοτοπουλο γαλοπουλα', 'μοσχαρι χοιρινο αρνι', 'σολομος τονος', 'ρυζι κινοα κους', 'ψωμι τοστ πιτα', 'φακεσ ρεβυθια φασολια', 'μηλο αχλαδι', 'πορτοκαλι μανταρινι λεμονι', 'φετα μοζαρελα τυρι',
+];
 // phrases that are one word (applied to what you type and to every food)
 const SYN_PHRASES = [['french fries', 'frenchfries'], ['hot dog', 'hotdog'], ['soft drink', 'softdrink'], ['spring onion', 'springonion'], ['protein powder', 'proteinpowder'],
   ['ice cream', 'icecream'], ['tuna fish', 'tunafish'], ['cheese pie', 'cheesepie'], ['spinach pie', 'spinachpie'], ['greek salad', 'greeksalad'], ['bean soup', 'beansoup'], ['lentil soup', 'lentilsoup']];
 const STOP = new Set(['and', 'with', 'of', 'the', 'a', 'an', 'in', 'on', 'my', 'some', 'me', 'και', 'το', 'τα', 'η', 'ο', 'οι', 'για', 'απο', 'σε']);
 
 const Search = (() => {
-  const SYN = {};
+  const SYN = {}, REL = {};
   const stem = w => {   // English plurals → one form; Greek words are matched by their start, so they stay as typed
     if(w.length < 3 || !/^[a-z]+$/.test(w)) return w;
     if(/ies$/.test(w) && w.length > 4) return w.slice(0, -3) + 'y';
@@ -38,6 +46,8 @@ const Search = (() => {
     .replace(/mp/g, 'b').replace(/nt/g, 'd').replace(/g[kg]/g, 'g').replace(/[yw]/g, c => c === 'y' ? 'i' : 'o').replace(/c/g, 'k').replace(/(.)\1+/g, '$1');
   const fold = w => canon([...norm(w)].map(c => GRL[c] || c).join(''));
   SYN_GROUPS.forEach(g => { const ws = g.split(' ').map(stem); ws.forEach(w => { SYN[w] = [...new Set([...(SYN[w] || []), ...ws.filter(x => x !== w)])]; }); });
+
+  RELATED_GROUPS.forEach(g => { const ws = g.split(' ').map(stem); ws.forEach(w => { REL[w] = [...new Set([...(REL[w] || []), ...ws.filter(x => x !== w)])]; }); });
 
   // Damerau–Levenshtein, stops early past `max`
   function dist(a, b, max){
@@ -138,16 +148,39 @@ const Search = (() => {
   const matches = (text, f) => { const qw = words(text); return !qw.length || score(qw, idxOf('f', f), qw.join(' ')) > 0; };
 
   // ---------- "Did you mean…": the closest real words for anything that matched nothing ----------
-  let vocab = null;
-  function didYouMean(text){
+  let vocab = null, nameWords = null;   // nameWords: words of real food names (English + Greek), not the extra search spellings
+  const script = w => /[\u0370-\u03ff]/.test(w) ? 'el' : 'en';
+  function ensureVocab(){
     if(!vocab){ const v = new Map(); const add = ws => ws.forEach(w => { if(w.length >= 3) v.set(w, (v.get(w) || 0) + 1); });
-      GEN.forEach(g => add(idxOf('g', g).list)); vocab = v; }
+      GEN.forEach(g => add(idxOf('g', g).list)); vocab = v;
+      nameWords = new Set(); GEN.forEach(g => idxOf('g', g).name.forEach(w => nameWords.add(w))); }
     foods.forEach(f => idxOf('f', f).list.forEach(w => { if(w.length >= 3 && !vocab.has(w)) vocab.set(w, 1); }));
+    return vocab;
+  }
+  function didYouMean(text){
+    ensureVocab();
     const qw = norm(text).split(' ').filter(Boolean); let changed = false;
     const out = qw.map(raw => { const q = stem(raw); if(q.length < 3 || vocab.has(q) || STOP.has(q)) return raw;
       let best = null, bd = 9, bf = 0; vocab.forEach((f, w) => { const d = dist(q, w, 2); if(d < bd || (d === bd && f > bf)){ best = w; bd = d; bf = f; } });
       if(best && bd <= (q.length >= 6 ? 2 : 1)){ changed = true; return best; } return raw; });
     return changed ? out.join(' ') : null;
+  }
+  // up to `max` (3) short suggestions for the search box, best first: a spelling fix, another name for the same word, a close food (skyr for yogurt),
+  // then the top match's neighbours in the same group. Every word offered is one that foods really contain.
+  function related(text, top, max){
+    max = max || 3; const typed = norm(text).split(' ').filter(Boolean); if(!typed.length || norm(text).length < 3) return [];
+    ensureVocab(); const out = [], key = norm(text).replace(/\s+/g, ' ');
+    const push = x => { x = (x || '').replace(/\s+/g, ' ').trim(); if(x && out.length < max && norm(x) !== key && !out.some(o => norm(o) === norm(x))) out.push(x); };
+    push(didYouMean(text));
+    const swap = (i, w) => { const c = typed.slice(); c[i] = w; return c.join(' '); };
+    const steps = [w => SYN[w] || [], w => REL[w] || [], w => [...(SYN[w] || []), ...(REL[w] || [])].flatMap(x => [...(SYN[x] || []), ...(REL[x] || [])])];   // same meaning, close food, then one step further
+    steps.forEach(next => typed.forEach((raw, i) => { const q = stem(raw); (next(q) || []).forEach(l => { if(l !== q && nameWords.has(l) && script(l) === script(q) && !/^[0-9]/.test(l)) push(swap(i, l)); }); }));
+    if(out.length < max && top && top.cat){   // neighbours of the best match: popular foods of the same kind, shown by their short name
+      const first = x => L(x).split(/[,(]/)[0].trim(), seen = new Set([norm(first(top)), key]);
+      GEN.filter(g => g.cat === top.cat && g.sub === top.sub && !g.elAuto && g.gid !== top.gid).map(g => [typeof popBonus === 'function' ? popBonus(g.gid) : 0, g]).sort((a, b) => b[0] - a[0]).forEach(([, g]) => {
+        const n = first(g), k = norm(n); if(out.length < max && n.length >= 3 && n.length <= 20 && !seen.has(k) && !typed.some(w => w.length >= 3 && k.includes(stem(w)))){ seen.add(k); push(n); } });
+    }
+    return out.slice(0, max);
   }
 
   // ---------- online ----------
@@ -202,7 +235,10 @@ const Search = (() => {
     return out.slice(0, 30);
   }
 
-  return { words, local, matches, filter, fold, canon, didYouMean, online, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
+  // build the word lists once while the phone is idle, so the first search does not wait for them
+  if(typeof setTimeout === 'function') setTimeout(() => { try{ ensureVocab(); }catch(e){} }, 4000);
+
+  return { words, local, matches, filter, fold, canon, didYouMean, related, online, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
 })();
 
 // the names the rest of the app uses
