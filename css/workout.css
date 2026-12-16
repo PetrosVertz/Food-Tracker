@@ -237,7 +237,7 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 /* Upper | All Muscles | Lower */
 .pkreg{position:relative;z-index:7;padding:11px calc(15px + var(--pkx)) 5px;background:var(--pk-bg)}
 .pkseg{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:48px;padding:4px;background:var(--pk-pill);border:1px solid var(--pk-line);border-radius:999px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.pkind{position:absolute;left:4px;top:4px;bottom:4px;z-index:0;width:calc((100% - 8px) / 3);border-radius:999px;background:var(--pk-active);box-shadow:0 3px 10px #0002;transform:translateX(calc(var(--i,1) * 100%));transition:transform .3s cubic-bezier(.22,1,.36,1),background .2s;pointer-events:none;will-change:transform}
+.pkind{position:absolute;left:4px;top:4px;bottom:4px;z-index:0;width:calc((100% - 8px) / 3);border-radius:999px;background:var(--pk-active);box-shadow:0 3px 10px #0002;transform:translateX(calc(var(--i,1) * 100%));transition:transform .3s cubic-bezier(.22,1,.36,1),background .2s;pointer-events:none}   /* no will-change (2026-12-16 video): on iPhone its own layer was drawn over the All Muscles label while the menu slid away */
 .pkind.still{transition:background .2s}
 .pkseg>button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 3px;border:0;border-radius:999px;background:none;color:var(--pk-muted);font-size:12px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .24s;cursor:pointer}
 .pkseg>button:active{transform:none;opacity:1}
@@ -246,7 +246,7 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pkfil{position:relative;z-index:5;isolation:isolate;padding:6px calc(15px + var(--pkx)) 5px;background:var(--pk-bg);transition:padding .3s var(--ease-out)}
 .pkfil::after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:-24px;height:27px;pointer-events:none;
   background:linear-gradient(to bottom,var(--pk-bg) 0%,color-mix(in srgb,var(--pk-bg) 62%,transparent) 38%,color-mix(in srgb,var(--pk-bg) 22%,transparent) 75%,transparent 100%)}
-.pkstage{max-height:116px;opacity:1;transform:translate3d(0,0,0);overflow:hidden;contain:layout paint;transition:max-height .34s var(--ease-out),opacity .22s ease-out,transform .3s var(--ease-out),margin .3s var(--ease-out)}
+.pkstage{max-height:var(--pkstH,116px);opacity:1;transform:translate3d(0,0,0);overflow:hidden;contain:layout paint;transition:max-height .34s var(--ease-out),opacity .22s ease-out,transform .3s var(--ease-out),margin .3s var(--ease-out)}
 .pkfil.compact .pkstage{max-height:0;opacity:0;transform:translate3d(0,-8px,0);transition-timing-function:cubic-bezier(.4,0,.2,1),ease-in,cubic-bezier(.4,0,.2,1),cubic-bezier(.4,0,.2,1);pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,transparent 100%)}
 .pkstt{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:22px;margin:3px 0 7px}
 .pkstt.hide{display:none}
@@ -282,6 +282,9 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pkpath>:first-child{margin-inline-start:auto} .pkpath>:last-child{margin-inline-end:auto}
 .pkcrumb{display:inline-block;flex:none;max-width:48%;padding:4px 2px 3px;border:0;border-radius:4px;background:none;font-size:12px;font-weight:850;letter-spacing:-.2px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .pkdotsep{flex:none;padding:0 5px;font-size:12px;color:var(--pk-deco)}
+#pkGrid.pkquiet .pkcard{animation:none}   /* drawn as the menu opens: no fade-in (js/expick.js PK_QUIET) */
+.pkfil.pkinstant,.pkfil.pkinstant .pkstage,.pkfil.pkinstant .pkskip{transition:none!important}   /* pkGlide (js/expick.js): the strip takes its new height in one frame; the list glides instead */
+.pkghost{position:absolute;z-index:1;margin:0;pointer-events:none;will-change:transform,opacity}
 .pkfold{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:hidden}
 .pkrow.folding{visibility:hidden}
 .pkfold>.pkpill{will-change:transform,opacity;backface-visibility:hidden;-webkit-font-smoothing:antialiased}
@@ -307,11 +310,11 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pksech{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 1px 9px}
 .pksech strong{font-size:13px;font-weight:850;letter-spacing:-.2px;color:var(--sc)} .pksech span{font-size:10px;color:var(--pk-muted)}
 .pkcard{position:relative;min-width:0;height:202px;display:flex;flex-direction:column;overflow:hidden;background:var(--pk-paper);border:1px solid var(--pk-line);border-radius:16px;color:var(--pk-text);text-align:left;cursor:pointer;
-  box-shadow:0 1px 2px #00000006;transition:transform .2s var(--ease-out),box-shadow .2s,border-color .16s;animation:pkCardIn .3s var(--ease-out) backwards;animation-delay:calc(var(--i,0) * 18ms);-webkit-tap-highlight-color:transparent;outline:none}
+  box-shadow:0 1px 2px #00000006;transition:transform .2s var(--ease-out),box-shadow .2s,border-color .16s;animation:pkCardIn .38s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0) * 24ms);-webkit-tap-highlight-color:transparent;outline:none}
 .pkcard.pr{transform:scale(.972)}   /* set by pkPress() (js/expick.js): a tap only, never a swipe */
 .pkcard:focus-visible{box-shadow:0 0 0 2px var(--t-accent)}
 .pkcard.added{border-color:var(--t-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--t-accent) 19%,transparent)}
-@keyframes pkCardIn{from{opacity:.35;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pkCardIn{from{opacity:0;transform:translate3d(0,14px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}   /* 2026-12-16: from clear (was 35%: a washed-out grey flash on Light), a soft rise, staggered */
 .pkctop{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:9px 10px 0;flex:0 0 auto}
 .pkeq{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 0;color:var(--pk-muted);font-size:10px;font-weight:800;line-height:1;white-space:nowrap}
 .pkeq span{overflow:hidden;text-overflow:ellipsis} .pkeq svg{flex:none;width:14px;height:14px}
@@ -365,7 +368,7 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pksn{position:absolute;z-index:3;right:7px;bottom:7px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--t-accent);color:var(--t-on);font-size:12px;font-weight:850;line-height:1;box-shadow:0 0 0 2px var(--pk-paper)}
 .pksn:empty{display:none}
 .pkcard.sel .pkin{display:none}
-.pkhold{margin:-6px 2px 10px;font-size:11px;font-weight:650;color:var(--pk-muted)} .pkhold.hide{display:none}
+.pkhold{margin:-6px 2px 10px;font-size:11px;font-weight:650;color:var(--pk-muted);transition:opacity .2s} .pkhold.hide{display:none} .pkhold.off{opacity:0}   /* Select mode: faded, its line kept */
 .pkselbar{position:absolute;z-index:21;left:calc(14px + var(--pkx));right:calc(14px + var(--pkx));bottom:calc(78px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:7px 7px 7px 8px;border-radius:999px;
   background:#1c2021;color:#fff;box-shadow:0 7px 25px #0004;transform:translateY(18px);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .2s}
 .pkselbar.show{transform:none;opacity:1;pointer-events:auto}
@@ -934,6 +937,7 @@ body.inses .coachbub{display:none!important}
 #ovExPick.pkdrag.pkdim:not(.closing)::before{opacity:1}   /* owner 2026-12-15: once a swipe has opened it, the workout behind dims softly (wire/10 adds pkdim when it lands) */
 #ovExPick.pkdrag:not(.closing)>.sheet{animation:none!important;will-change:transform}   /* moved by an inline transform each frame (wire/10), then a spring */
 #ovExPick.pkcancel{display:none!important}
+#ovExPick.pkret,#ovExPick.pkret *{pointer-events:none!important}   /* the card springing back after a swipe that did not open the menu: a finger can catch it (wire/10) */
 #ovExPick.pkready:not(.open):not(.closing){display:flex;visibility:hidden;pointer-events:none}   /* laid out ahead, out of sight (wire/10 prep) */
 #ovExPick.pkready:not(.open):not(.closing)>.sheet{transform:translate3d(0,100%,0);animation:none!important}
 /* live workout: pulling the menu down from its top strip (or its list at the top) drops it; the browser keeps only the other directions as scrolls */
