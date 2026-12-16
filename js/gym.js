@@ -1967,8 +1967,10 @@ function renderGymHub(fresh){
   if(!$('ghLib')) return;
   // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
   { const rg = ghSetsRange(), tot = ghMuscleSets(rg), any = [...GH_UP, ...GH_LO].some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]), box = $('ghLib');
-    const html = ghHead('workouts', 'hubLib') + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`);
-    if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_LIB.side)); }
+    const per = esc(t({ week: 'ghPerW', month: 'ghPerM', year: 'ghPerY' }[rg] || 'ghRangeA'));   // Dec 2026 (owner): the tile says which days its set counts cover
+    const html = ghHead('workouts', 'hubLib', per) + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`);
+    if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_LIB.side));
+    { const r = box.querySelector('.bth .btr'), b = box.querySelector('.bth b'); if(r && b){ r.hidden = false; r.hidden = b.scrollWidth > b.clientWidth + 1; } } }   // no room next to a long title (Greek, small phones): the title wins
   // Progress: one rotating stat + the 8-week volume line
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +

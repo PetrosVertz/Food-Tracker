@@ -1333,6 +1333,7 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .bentopg #fHub.hide,.bentopg #gHub.hide{display:none}
 .bento{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}   /* 10px: clear of the header's 8px page-coloured band, so the top tiles are not clipped */
 .fbento{grid-template-rows:minmax(0,196fr) minmax(0,140fr) minmax(0,140fr) minmax(0,118fr)}
+#fhProf .btringrow{margin-block:auto}   /* Dec 2026: the ring and its line sit in the middle of the tile, like the Meals and Supplements lines (they were stuck to the top) */
 .fbento.fb4{grid-template-rows:minmax(0,196fr) minmax(0,150fr) minmax(0,150fr)} .fbento.fb4 #fhProf{grid-column:1/-1}   /* Recipes, Shopping, My Fridge hidden (config.js LIB_HIDDEN): Foods, Meals + Supplements, Athlete Profile wide */   /* Food Library home never scrolls either: the tiles shrink to fit (owner, 1 Dec; before, min-content rows unlocked the page) */
 .gbento{grid-template-rows:minmax(0,189fr) minmax(0,189fr) minmax(min-content,162fr)}   /* Gym Buddy home never scrolls: cards shrink to fit (0.7.11 #6: the Week Planner never below its own height, so on a small phone the tiles above give way instead of its title being cut) */
 .bt-foods,.bt-wide{grid-column:1/-1}
@@ -1432,6 +1433,9 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .ghfig svg{height:100%!important;width:auto!important;max-width:100%;max-height:100%}
 /* Progress: the 8-week volume line */
 .ghvol{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+/* Dec 2026 (owner, a short Android screen): a Progress tile too short for the stat and the 8-week curve keeps the stat only, centred (the curve was cut in half) */
+#ghProg{container-type:size}
+@container (max-height:150px){ #ghProg .ghvol{display:none} #ghProg .btstat.big{margin-block:auto} }
 .ghline{display:block;width:100%;height:auto;overflow:visible}
 .ghline .base{stroke:var(--t-line);stroke-width:1}
 /* Progress tile trend colours: up = green, flat = grey, down = red (the stat and the 8-week volume curve) */
