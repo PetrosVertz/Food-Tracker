@@ -548,17 +548,33 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   }
   function keep(){ micOff(); const c = cur && CH[cur]; if(c) c.draft = $('coachIn').value; }
   // ---- talk instead of typing (owner 2026-12-15): the mic in the box turns speech into text (Phone.listen); the words land in the box to check, then Send.
+  // owner 2026-12-16: it keeps listening until you tap stop; only after 2 minutes with no new words does it turn itself off (with a short notice).
   // While it listens the box gets a theme-colour outline with a sound wave, and the coach (header robot or bubble) plays the Listening mood. ----
   let MIC = null;
   const MIC_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
   const micHost = () => cur && (HEAD(cur) ? document.querySelector('#ovCoach .chrobot') : $('cb-' + cur));
   function micUi(on){ const b = $('coachMic'); $('coachForm').classList.toggle('listen', on); b.setAttribute('aria-pressed', String(on));
-    b.setAttribute('aria-label', t(on ? 'coachMicStop' : 'coachMic')); AI.mood(micHost(), on ? 'listen' : ''); }
+    b.setAttribute('aria-label', t(on ? 'coachMicStop' : 'coachMic')); AI.mood(micHost(), on ? 'listen' : ''); if(!on) ghost(null); }
+  // owner 2026-12-16: spoken words fade in where they land instead of popping in. A text box can't animate single words, so while the mic listens
+  // a copy of the text (.cghost) lies exactly over the box and the box's own letters are see-through; words that stay keep their place, only the
+  // new or changed ones fade in (theme.css cwIn). It goes away when listening ends and the box shows its own text again.
+  let GH = null;
+  function ghost(fade){ const ta = $('coachIn');
+    if(fade === null){ if(GH){ GH.remove(); GH = null; } ta.classList.remove('ghosted'); return; }
+    if(!GH){ GH = document.createElement('div'); GH.className = 'cghost'; GH.setAttribute('aria-hidden', 'true'); const cs = getComputedStyle(ta);
+      GH.style.font = cs.font; GH.style.letterSpacing = cs.letterSpacing; GH.style.padding = cs.padding; ta.after(GH); ta.classList.add('ghosted'); }
+    GH.style.left = ta.offsetLeft + 'px'; GH.style.top = ta.offsetTop + 'px'; GH.style.width = ta.offsetWidth + 'px'; GH.style.height = ta.offsetHeight + 'px';
+    const w = ta.value.match(/\s*\S+/g) || [], old = GH.children; let i = 0;   // each piece = a word with the spaces before it, so the copy wraps like the box
+    while(i < old.length && i < w.length && old[i].textContent === w[i]) i++;
+    while(old.length > i) old[old.length - 1].remove();
+    for(; i < w.length; i++){ const sp = document.createElement('span'); sp.textContent = w[i]; if(fade) sp.className = 'cw'; GH.appendChild(sp); }
+    GH.scrollTop = ta.scrollTop; }
   function micOff(){ if(!MIC) return; const m = MIC; MIC = null; m.stop(); micUi(false); }
   function micGo(){ if(MIC){ Phone.haptic(); micOff(); return; } if(!cur) return; Phone.haptic();
-    const ta = $('coachIn'), base = ta.value.trim(), m = MIC = { stop: () => {} }; micUi(true);
-    m.stop = Phone.listen(lang === 'el' ? 'el-GR' : 'en-US', txt => { if(MIC !== m) return; ta.value = (base ? base + ' ' : '') + txt.trim(); grow(); },
-      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail')); }); }
+    const ta = $('coachIn'), base = ta.value.trim(), m = MIC = { stop: () => {} }; micUi(true); ghost(false);
+    m.stop = Phone.listen(lang === 'el' ? 'el-GR' : 'en-US', txt => { if(MIC !== m) return; ta.value = (base ? base + ' ' : '') + txt.trim(); grow(); ta.scrollTop = ta.scrollHeight; ghost(true); },
+      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e === 'idle'){ toast(t('coachMicIdle')); return; }
+        if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail')); }); }
   // close() calls this whenever the chat window closes (Back, the phone's back, a tap outside, tapping the bubble, opening Settings…):
   // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes
   function closed(){ if(!cur) return; const id = cur; keep(); cur = null; anc = null;
@@ -736,7 +752,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     $('coachForm').addEventListener('submit', e => { e.preventDefault(); send(); });
     $('coachMic').classList.toggle('hide', !Phone.canListen()); $('coachMic').innerHTML = MIC_SVG; $('coachMic').setAttribute('aria-label', t('coachMic')); $('coachMic').addEventListener('click', micGo);
     $('coachIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){ e.preventDefault(); send(); } });
-    $('coachIn').addEventListener('input', grow);
+    $('coachIn').addEventListener('input', () => { grow(); if(GH) ghost(false); });   // typed while the mic listens: the copy follows without fading
     $('coachList').addEventListener('scroll', e => { const l = e.target, c = cur && CH[cur]; if(!c || !$('ovCoach').classList.contains('open')) return; c.sy = l.scrollTop; c.end = l.scrollHeight - l.scrollTop - l.clientHeight < 80; }, { passive: true });   // remembered for the next open
     soreWire();
     pickWire();
