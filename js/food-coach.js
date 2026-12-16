@@ -342,7 +342,9 @@ const FoodCoach = (() => {
     const day = typeof c.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.day) ? c.day : null;   // Coaches 3.0 B1: the "Was that everything?" day
     // Coaches 3.0 B2: the target change (numbers in range only) and the age question
     const okT = x => x && ['k', 'p', 'c', 'f'].every(k => isFinite(+x[k]) && +x[k] >= 0 && +x[k] <= 9000), tgt = c.tgt && okT(c.tgt.gym) && okT(c.tgt.rest) ? { gym: { k: +c.tgt.gym.k, p: +c.tgt.gym.p, c: +c.tgt.gym.c, f: +c.tgt.gym.f }, rest: { k: +c.tgt.rest.k, p: +c.tgt.rest.p, c: +c.tgt.rest.c, f: +c.tgt.rest.f } } : null;
-    return { key, text, ask, chart: ch, done: str(c.done, 80) || '', ...(day ? { day } : {}), ...(tgt ? { tgt } : {}), ...(c.age === true ? { age: true } : {}) }; }
+    // Learning 1.0 batch 5: the Monday review's "What I Learned About You" lines (up to 3) and its one tip
+    const learned = Array.isArray(c.learned) ? c.learned.map(v => str(v, 200)).filter(Boolean).slice(0, 3) : [], hint = c.hint && /^[a-z]{2,12}$/.test(c.hint.k || '') && str(c.hint.text, 300) ? { k: c.hint.k, text: str(c.hint.text, 300) } : null;
+    return { key, text, ask, chart: ch, done: str(c.done, 80) || '', ...(day ? { day } : {}), ...(tgt ? { tgt } : {}), ...(c.age === true ? { age: true } : {}), ...(learned.length ? { learned } : {}), ...(hint ? { hint } : {}) }; }
   const ciKeep = (ci, done) => { const d = ciLoad({ ci: { ...(ci || {}), done } }); return d ? { who: 'bot', ci: d } : null; };
   const chatClear = () => { const c = Store.load('coachChat', null); Store.save('coachChat', c && c.lat ? { lat: c.lat, at: 0, msgs: [] } : null); };
 

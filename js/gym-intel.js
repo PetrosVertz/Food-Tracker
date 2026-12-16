@@ -622,6 +622,13 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = { start: w ? 'gciLStart' : 'gciLStartN', comeback: 'gciLBack', increase: 'gciLUp', consolidate: 'gciLCons', reps: 'gciLReps', repeat: 'gciLRepeat', hold: 'gciLHold', lighten: 'gciLLight', harder: 'gciLHarder' }[p.act];
       return k ? t(k, { n, w, r: p.r }) : ''; }
     if(it === 'next' && mode === 'live'){ const L = live(); const nx = L && L.left.find(x => !x.done) || (L && L.left[0]); if(nx) return t('gciLNext', { n: exName(nx.exId) }); }
+    // Learning 1.0 batch 5: a recovery question → RECOVERY+'s own reading (muscles still recovering, hours); anything else the app has
+    // learned (training days, level, strength goals…) → CoachThinks.answer(); else nothing (the usual "couldn't answer")
+    if(it === 'recovery' && !ids.length && typeof RecoveryPlus !== 'undefined'){ try{ const r = RecoveryPlus.compute(), tr = r && r.tr;
+      if(tr && tr.evidence && tr.evidence.sessionsTotal){ const G = RecoveryCore.GROUPS10.map(g => [g, tr.groups[g]]).filter(([, v]) => v && (v.state === 'recovering' || v.state === 'needs_rest')).sort((a, b) => b[1].hours - a[1].hours);
+        const nm = g => typeof ML === 'function' ? ML(g) : g;
+        return G.length ? t('offRecov', { l: G.slice(0, 4).map(([g, v]) => t('offRecItem', { g: nm(g), h: v.hours })).join(', ') }) : t('offRecovNone'); } }catch(e){} }
+    try{ if(typeof CoachThinks !== 'undefined' && CoachThinks.answer){ const a = CoachThinks.answer(text, 'gym'); if(a) return a; } }catch(e){}
     return '';
   }
 

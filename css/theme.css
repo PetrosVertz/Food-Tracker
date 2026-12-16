@@ -2404,3 +2404,7 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 #ovLog .lplus:active,#ovLog .lwbar .lwscan:active,#ovLog .lwbar .lwdone:active{transform:scale(.92);transition:transform .12s var(--ease-out)}
 @media (prefers-reduced-motion:reduce){#ovLog.hasadded .lwbar .lwdone,#ovLog .lrow.open .lpn,#ovLog .lrow.open .lmt>span{animation:none}}
 #ovLog .lwfloat{max-height:calc(100% - var(--lwtopH,96px) - 96px - env(safe-area-inset-bottom))}   /* the chip editor never covers the title, totals or bubbles */
+/* Learning 1.0 batch 5: the Monday review's "what I learned" lines and one tip (check-in card) */
+.cicard .cilearn{margin-top:var(--s2);font-size:var(--fs-body);color:var(--t-text)} .cicard .cilearn b{display:block;font-weight:var(--w-med);margin-bottom:var(--s1)}
+.cicard .cilearn ul{margin:0;padding-left:1.1em} .cicard .cilearn li{margin:2px 0}
+.cicard .cihint{margin:var(--s2) 0 0;font-size:var(--fs-label);color:var(--t-muted)}

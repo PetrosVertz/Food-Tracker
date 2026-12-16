@@ -120,3 +120,12 @@ ignore / soreness answer → back to the start.
   - 18: the target-change check-in waits for a narrow maintenance range and a change bigger than its doubt.
   - 19: Undo counts as no; `AthleteMemory.taste()` (likes / rarely) told to the coaches; a check-in kind turned down twice in 3 weeks
     rests 2 weeks.
+- **Batch 4 merged** (PR #334, 16 Dec 2026).
+- **Batch 5 · Settings-only tools + the weekly review: done.** Items 20-23.
+  - 20: `CoachExam` (js/athlete/exam.js) in Settings › AI › Test The Coaches: up to 30 questions from the user's records + food corrections,
+    plain-code checks, nothing remembered or saved; result on screen with a "What Went Wrong" fold.
+  - 21: guided free key: Settings › AI opens on Gemini with the steps when there is no key; a pasted key is tested at once; a coach's
+    no-key line offers Set Up Free AI; a free-tier note (Google may use what is sent; checked from memory of Google's terms, not online).
+  - 22: answers with no AI: `CoachThinks.answer()` (About You conclusions) in both coaches; recovery questions from RECOVERY+.
+  - 23: Monday review: up to 3 "What I Learned About You" lines (new or changed since the last review) + at most one tip, each once.
+    Saved: `profile.checkins.wk`, `profile.checkins.hints` (store-test first).
