@@ -1,0 +1,98 @@
+# Learning 1.0: the app learns the user quietly, and checks itself
+
+Owner, 16 Dec 2026 (in chat, verbatim):
+
+> "Can you do a check on the systems in the app, how they're interlinked, and give this a rating out of 10 for credibility, flexibility of
+> learning the user, and usefulness."
+
+> "We need to keep everything mostly under wraps and not in the face of the user. The experience needs to be a workout tracker and a food
+> tracker that can help him out daily without interfering with or asking too many questions that are uncalled for. So maybe, for example, the
+> soreness part, give the gym coach the ability to have a graph that he can notify the user for the soreness of a specific muscle that has
+> exceeded his normal volume. Like if he's done more volume, so he can ask the user to rate the soreness of that muscle through the chat box
+> as a notification, basically, in the app, and that applies to the actual learning curve and everything, you know."
+
+> "Start the whole update, split it into batches, merge each batch, fix its conflicts, and then move to the next batch, okay, until
+> everything is done."
+
+## Honest scores (16 Dec 2026, no sugarcoating)
+
+| | Before (honest) | Realistic after this plan | What closes the last gap |
+|---|---|---|---|
+| Credibility | 7.5 | 8.5 | 3-5 beta testers sharing profiler exports for 2-3 months |
+| Learning the user | 6 | 7 - 7.5 | watch / phone health data (on hold) + ~3 months of use |
+| Usefulness | 8 (Petros) / 6.5 (new user, no key) | 8.5 / 7 | the app's own AI server (on hold) + faster logging |
+
+Truths to keep in mind while building:
+1. Soreness and real strength recovery often disagree (research). The soreness check-in decides WHEN to ask; the answer counts for
+   little. What the user actually lifts is the main evidence.
+2. The base recovery model stays a rule of thumb (48 h big / 36 h small heads + per set). Personal correction sits on top.
+3. Strength from day to day swings ~5 %. Learning needs many sessions; sliding confidence shows something sooner, not something truer.
+   The "how sure" label must stay honest.
+4. Sleep and stress are invisible without a watch: a hard ceiling on learning.
+5. The AI coaches can still be wrong; the exam catches known kinds of mistakes only.
+6. Complexity: every step adds parts. Learning is recomputed from records, never stored as a second truth.
+
+## Rules (all batches)
+- A tracker first. No pop-ups, no phone notifications. At most ONE question about the user a day across both coaches (the existing
+  check-in limit), never the same twice, ignoring is always fine.
+- Coaches only suggest; Apply / Undo stay. Nothing old is rewritten; old backups still import.
+- RECOVERY+ stays the one owner of recovery numbers. Rank, streak, achievements, food logging and the live workout screen are untouched.
+- On hold until Petros says yes: watch / phone health data, the app's own AI server (both on the Planned list in contracts.md).
+
+## Batches (one PR each, merged in order)
+
+### Batch 1 · Notes safety (Athlete OS memory)
+1. Adding a note from a coach answer stays quiet.
+2. Replace / forget / mark healed: done at once (with an Undo line) only when the user's own message says it; when the AI is guessing, a
+   small card asks first (Yes / Keep It). Until then the old note stays.
+3. Injuries are closed only from the user's own words or a Yes.
+4. Each decision goes in the memory ledger.
+
+### Batch 2 · Recovery measured properly + silent scorecard + soreness check-in
+5. Expected vs actual: every repeat of an exercise (24 h-10 days apart) compares the expected performance (from the model's leftover
+   fatigue) with the real best set: both directions, any gap.
+6. Like with like: similar reps (within ±3), similar place in the workout; logged RIR used; an odd day counts for less.
+7. "Which exercises tire you more" uses the same method.
+8. Scorecard (Athlete OS, new saved record): checkable predictions (recovery / expected performance, next-weight suggestion,
+   maintenance, goal date) written down quietly and scored when the answer arrives. Grows from the profiler's forecast journal.
+   Shown only in Settings › AI and the profiler export.
+9. Soreness check-in (Gym Coach check-in): a muscle got ~1.5x its usual hard sets (needs 4+ past sessions of it) or came back after
+   10+ days off → the next day a dot on the Gym Coach; in the chat one line, an 8-week sets graph, the slider. Gone at day end. Same
+   muscle at most once per 14 days, rarer as the app gets surer. Counts in the one-question-a-day limit.
+10. The answer feeds: RECOVERY+ learning (small weight), the next workout check (1-2 days, exists), the recovery history, and
+    "how much extra work you handle" per muscle.
+11. The Gym Coach reads that tolerance when it builds workouts or adds sets.
+
+### Batch 3 · Learning that starts fast and settles
+12. Sliding confidence: start from the age / experience average; each piece of evidence moves it a little (no "3 comparisons" wall).
+    Per-exercise learning too.
+13. A how-sure label (Still Learning / Fairly Sure / Sure): small text only where a number already shows; given to the coaches.
+14. Same for maintenance calories.
+15. Progression speed per lift (GymIntel): how fast this user really adds weight / reps per exercise; scored by the scorecard.
+
+### Batch 4 · Food days + learning from choices
+16. Likely-incomplete days spotted silently; out of maintenance and averages; partial days still count for food habits.
+17. "Was yesterday complete?" only when the app cannot tell.
+18. Maintenance as a range that narrows; the target-change check-in only when the range is narrow enough.
+19. Apply / Undo / dismiss per suggestion kind → the coaches offer less of what is refused, more of what is accepted.
+
+### Batch 5 · Settings-only tools + the weekly review
+20. Real coach exam in Settings › AI (the user starts it; ~30 fixed questions + every correction in Corrections For Review).
+21. Guided free AI key setup in Settings › AI.
+22. Better offline coach answers from what the app learned.
+23. The Monday weekly review gains at most 3 "what I learned" lines and at most one feature hint.
+
+### Batch 6 · One Athlete Picture
+24. One daily builder: facts with source, how sure, date; corrections win.
+25. What AI Knows, habits, the Athlete Profile learned half and What Your Coach Thinks Of You read it.
+26. "What changed this week" = this week's picture vs last week's → item 23.
+27. The coaches' fact sheet from it. The answer checker flags a coach that sounds certain when the app is not.
+28. Optional, last: food ↔ training links learned only from the scorecard, said only when sure.
+
+## The loop
+What the user does → RECOVERY+ / Gym Coach brain estimate → scorecard writes it down → the answer arrives, it is scored → learning moves
+the personal numbers and the confidence → one Athlete Picture → coaches suggest at the right firmness, ≤ 1 question a day → Apply /
+ignore / soreness answer → back to the start.
+
+## Tracker
+(each batch: what was built, PR, what was skipped and why)

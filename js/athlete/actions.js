@@ -285,10 +285,24 @@ const AthleteActions = (() => {
     const why = (spec.why ? `<p class="gchow">${typeof esc === 'function' ? esc(spec.why) : clean(spec.why, 200)}</p>` : '') + whyHtml(spec.basis);
     return { cls: 'actcard', title: spec.title, sub: spec.sub || '', tag: T('actProposed'), body: (spec.body || '') + why, _why: why, ...(spec.sore ? { sore: spec.sore } : {}),
       actions: [
-        { label: T('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: T('actDiscarded') }); if(spec.onDone) spec.onDone('discard'); } },
-        { label: T('actApply'), primary: true, pill: true, ...(spec.off ? { off: spec.off } : {}), run(cd, ch){ if(cd.done) return; let u = null; try{ u = spec.apply(); }catch(e){ console.warn('action', e); }
+        { label: spec.noLabel || T('actDiscard'), pill: true, run(cd, ch){ if(cd.done) return; ch.update(cd, { done: spec.noDone || T('actDiscarded') }); if(spec.onDone) spec.onDone('discard'); } },
+        { label: spec.yesLabel || T('actApply'), primary: true, pill: true, ...(spec.off ? { off: spec.off } : {}), run(cd, ch){ if(cd.done) return; let u = null; try{ u = spec.apply(); }catch(e){ console.warn('action', e); }
           if(!u){ ch.update(cd, { done: T('actStale') }); return; } ch.update(cd, { done: T('actDone'), undo: u }); if(spec.onDone) spec.onDone('apply');
           if(FIXED.has(spec.id) && typeof FixLog !== 'undefined') FixLog.note({ kind: 'action', why: `${spec.id}: ${spec.title}${spec.sub ? ' · ' + spec.sub : ''}`, reply: spec.why ? clean(spec.why, 300) : '' }, ch); } } ] };
+  }
+  // Learning 1.0 batch 1 (notes safety): a coach answer wanted to change or remove a note the user's own words did not mention → one small
+  // Yes / Keep It card per note (AthleteMemory.accept's `ask`). Keep It = nothing changes. Yes = the change, with Undo. coach.js puts each tap in the decision ledger.
+  function memAsk(q, sp){
+    if(!q || !q.was || typeof AthleteMemory === 'undefined') return null; const was = q.was, it = q.item || {}, cut = s => clean(s, 80);
+    const title = q.act === 'healed' ? T('memAskHeal') : q.act === 'forget' ? T('memAskForget') : T('memAskChange');
+    const sub = q.act === 'replace' ? T('memAskFromTo', { a: cut(was.text), b: cut(it.text) }) : `“${cut(was.text)}”`;
+    const c = card({ title, sub, noLabel: T('memKeep'), noDone: T('memKept'), yesLabel: T('memYes'),
+      apply(){ const cur = AthleteMemory.all().find(x => x.id === was.id); if(!cur) return null;
+        const op = q.act === 'forget' ? { key: cur.key, forget: true } : q.act === 'healed' ? { key: cur.key, healed: true } : { ...it, key: cur.key, replace: true };
+        const r = AthleteMemory.accept([op], sp || 'coach', {}); if(!r.dropped.length && !r.closed.length && !r.added.length) return null; redraw();
+        return () => { r.added.forEach(x => AthleteMemory.remove(x.id)); if(r.dropped.length) AthleteMemory.restore(r.dropped);
+          if(r.closed.length){ r.closed.forEach(x => { x.open = true; delete x.closedAt; delete x.closedRef; }); AthleteMemory.restore([]); } redraw(); }; } });
+    return { ...c, kind: 'memAsk', ref: clean(q.act + ' ' + (was.key || ''), 60) };   // coach.js records Yes / Keep It / Undo in the ledger
   }
   // the AI's proposals → cards (checked first). coach: 'food' | 'gym'. → { cards, refused: n }
   // src (C4): { tools } — the records the coach looked up for this answer (the "Why?" fold names them)
@@ -305,5 +319,5 @@ const AthleteActions = (() => {
   }
   const hiddenAct = k => typeof libShown === 'function' && ((k === 'addShopping' && !libShown('groc')));   // no card that adds to a hidden list
   const list = coach => Object.entries(A).filter(([k, v]) => !hiddenAct(k) && (v.coach === coach || v.coach === 'both')).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
-  return { card, propose, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
+  return { card, propose, memAsk, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
 })();

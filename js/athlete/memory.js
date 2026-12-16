@@ -4,9 +4,9 @@
 // profile (forever), injury (open until the user says it healed), context (expires), preference (e.g. analysis depth). Contradictions
 // are returned as conflicts for the coach to ask about, never overwritten silently. In backups now (Backup.plan: yours win).
 // The fixed word RULES below stay as the OFFLINE fallback only (no AI answer for that message).
-// Food Track · Gym Buddy — plain browser script. Saved through Store as 'athleteMem' (this device only, never in backups or sync,
-// like 'aiKnow'). No AI call is made here, and no AI guess is ever stored: a note comes only from the user's own typed chat message,
-// matched by the fixed rules in RULES below (English + Greek). Everything else the coaches know is read live from the app's records.
+// Food Track · Gym Buddy — plain browser script. Saved through Store as 'athleteMem' (not synced; in backups since Coaches 2.0). No AI call
+// is made here. Learning 1.0 batch 1: from an AI answer only NEW notes are added quietly; a change to an existing note needs the user's own
+// words (userSaid) or their Yes on a card (accept's `ask`). Everything else the coaches know is read live from the app's records.
 //
 // Three kinds of memory (contract, v1):
 //   profile   stable: "I don't eat mushrooms", "remember I train in the mornings"            kept until the user deletes it
@@ -120,24 +120,48 @@ const AthleteMemory = (() => {
   //         contradiction: it is stored only with replace: true (the coach asked and the user confirmed), else it is returned as a conflict
   //   healed: true closes an open injury (kept, dated, no longer in force); forget: true deletes the memory with that key
   // ref = { mid, day } the message it came from, so a coach can quote it back ("On 3 Nov you said …").
-  // Returns { added, dropped, closed, conflicts, refused }.
+  // Returns { added, dropped, closed, conflicts, refused, ask }.
+  // Learning 1.0 batch 1 (notes safety, owner 16 Dec 2026): o.said = { text, prev } — the user's own message (and the coach's message before
+  // it) when the list came from an AI answer. Then a change to a note that EXISTS (forget, healed, a different text for the same key) is made
+  // only when the user's own words say it (userSaid); otherwise nothing changes and it comes back in `ask` ({ act: 'forget' | 'healed' |
+  // 'replace', was, item }) for a Yes / Keep It card. Adding a NEW note stays quiet. Callers without o (the user's own taps) are unchanged.
+  // Learning 1.0 batch 1: did the user's OWN message say this change? The note's subject (a word of its key or text, 4+ letters, matched by
+  // its first 5) must be in their message, plus a word that fits the change (fine / healed / again / forget / wrong …, EN + GR); a new text
+  // for the same subject only needs the subject. A short "yes" counts when the coach's previous message was about that subject.
+  const STOPW = new Set('note notes pain injury food pref allergy profile context sched routine with that this have from they them their about still really after before again'.split(' '));
+  const stems = s => [...new Set(nm(s).replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter(w => w.length >= 4 && !STOPW.has(w)).map(w => w.slice(0, 5)))];
+  const CUE = {
+    healed: /\b(fine|better|healed|recovered|good now|ok now|okay now|all good|gone|no longer hurts?|(?:doesn'?t|does not|don'?t|do not) hurt)\b|καλα|περασε|γιατρευ|δεν (?:με )?πονα/u,
+    forget: /\b(forget|delete|remove|not true|wrong|no longer|any ?more|again|stopped|not (?:allergic|vegan|vegetarian)|fine)\b|ξεχασ|σβησ|δεν ισχυει|λαθοσ|πια|ξανα|πλεον/u,
+  };
+  const YES = /^(yes|yeah|yep|yup|correct|right|sure|exactly|that'?s right|ναι|σωστα|ακριβωσ|ναι σωστα)\b/u;
+  function userSaid(text, prev, was, act, item){
+    const t = nm(text); if(!t || !was) return false;
+    const subj = stems(String(was.key || '').split(':').slice(1).join(' ') + ' ' + was.text), hit = s => subj.some(w => s.includes(w));
+    if(parse(text).some(op => op.drop === was.key)) return true;
+    if(hit(t) && (act === 'replace' || (CUE[act] || CUE.forget).test(t))) return true;
+    return t.split(' ').length <= 5 && YES.test(t) && !!prev && hit(nm(prev));
+  }
   const keyClean = k => nm(k).replace(/[^\p{L}\p{N}: _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 50);
-  function accept(list, sp, ref, now){
-    now = now || Date.now(); ref = ref || {};
-    const out = { added: [], dropped: [], closed: [], conflicts: [], refused: [] };
+  function accept(list, sp, ref, now, o){
+    now = now || Date.now(); ref = ref || {}; o = o || {};
+    const out = { added: [], dropped: [], closed: [], conflicts: [], refused: [], ask: [] };
     if(!Array.isArray(list) || !list.length) return out;
-    const m = prune(now);
+    const m = prune(now), said = o.said && typeof o.said === 'object' ? o.said : null;
+    const gate = (act, was, item) => { if(!said || userSaid(said.text, said.prev, was, act, item)) return true; if(out.ask.length < 3) out.ask.push({ act, was, item: item || null }); return false; };
     list.slice(0, 6).forEach(r => {
       if(!r || typeof r !== 'object'){ out.refused.push(r); return; }
       const key = keyClean(r.key || ''), i = key ? m.items.findIndex(x => x.key === key) : -1;
-      if(r.forget === true){ if(i > -1) out.dropped.push(...m.items.splice(i, 1)); return; }
-      if(r.healed === true){ const x = i > -1 ? m.items[i] : null; if(x && x.kind === 'injury' && x.open !== false){ x.open = false; x.closedAt = now; x.closedRef = ref.mid || null; out.closed.push(x); } else if(x && x.kind === 'context'){ out.dropped.push(...m.items.splice(i, 1)); } return; }
+      if(r.forget === true){ if(i > -1 && gate('forget', m.items[i])) out.dropped.push(...m.items.splice(i, 1)); return; }
+      if(r.healed === true){ const x = i > -1 ? m.items[i] : null; if(x && (x.kind === 'injury' && x.open !== false || x.kind === 'context') && !gate('healed', x)) return;
+        if(x && x.kind === 'injury' && x.open !== false){ x.open = false; x.closedAt = now; x.closedRef = ref.mid || null; out.closed.push(x); } else if(x && x.kind === 'context'){ out.dropped.push(...m.items.splice(i, 1)); } return; }
       const kind = KINDS.includes(r.kind) ? r.kind : null, text = clean(r.text);
       if(!kind || !key || key.length < 2 || !safe(text)){ out.refused.push(r); return; }
       const topic = ['food', 'gym', 'all'].includes(r.topic) ? r.topic : 'all';
       if(i > -1){ const was = m.items[i];
         if(nm(was.text) === nm(text)){ was.n = (was.n || 1) + 1; was.last = now; if(kind === 'injury' && was.open === false){ was.open = true; delete was.closedAt; } save(); return; }   // said again: more confident
-        if(r.replace !== true){ out.conflicts.push({ was, now: text }); return; }   // a contradiction: the coach asks first, never a silent overwrite
+        if(said){ if(!gate('replace', was, { kind, topic, key, text, days: r.days })) return; }   // batch 1: the user's own words decide, else a Yes / Keep It card
+        else if(r.replace !== true){ out.conflicts.push({ was, now: text }); return; }   // a contradiction: the coach asks first, never a silent overwrite
         out.dropped.push(...m.items.splice(i, 1)); }
       const days = Math.max(1, Math.min(60, Math.round(+r.days) || (kind === 'reported' ? 3 : 7)));
       const it = { id: Store.newId ? Store.newId() : now.toString(36) + Math.random().toString(36).slice(2, 7), kind, topic, key, text, src: 'ai', sp: String(sp || '').slice(0, 12), at: now, day: dayOf(now),
@@ -238,5 +262,5 @@ const AthleteMemory = (() => {
   function ledger(sp, n){ return load().ledger.filter(x => !sp || x.sp === sp).slice(-(n || 20)); }
   // a portable copy of everything stored here (Settings › AI: copy / share) — the user's own notes and decisions, no AI text
   const exportAll = () => JSON.stringify({ app: 'food-track', kind: 'athlete-memory', v: 2, at: new Date().toISOString(), ...load() }, null, 1);
-  return { answers, observe, accept, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
+  return { answers, observe, accept, userSaid, search, all, parse, list, followUps, followed, remove, restore, edit, clear, decide, ledger, resting, restingAll, exportAll, version: () => ver, _reset(){ mem = null; ver++; } };
 })();

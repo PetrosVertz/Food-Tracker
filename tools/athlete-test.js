@@ -334,6 +334,37 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(r.closed.length === 1 && !M.list().some(x => x.kind === 'injury') && M.all().some(x => x.kind === 'injury' && x.open === false && x.closedRef === 'm9'), 'memory: "it healed" closes the injury (kept in history, no longer in force)');
     M.accept([{ kind: 'context', key: 'travel', text: 'travelling this week', days: 3 }], 'chef', ref);
     check(M.list().find(x => x.key === 'travel').until > Date.now() + 2 * DAY, 'memory: a temporary note gets its end date from days');
+    // Learning 1.0 batch 1: from an AI answer, a change to an existing note needs the user's own words; else it waits for a Yes / Keep It card
+    {
+      const { AthleteMemory: N, AthleteActions: AA } = boot(), said = (text, prev) => ({ said: { text, prev } });
+      N.accept([{ kind: 'profile', topic: 'food', key: 'food:mushrooms', text: "doesn't eat mushrooms" }, { kind: 'injury', topic: 'gym', key: 'injury:left knee', text: 'left knee hurts on squats' },
+        { kind: 'profile', topic: 'gym', key: 'sched:mornings', text: 'trains in the mornings' }], 'chef', {});
+      let q = N.accept([{ key: 'food:mushrooms', forget: true }], 'chef', {}, undefined, said('what should I eat tonight?'));
+      check(q.dropped.length === 0 && q.ask.length === 1 && q.ask[0].act === 'forget' && N.list().some(x => x.key === 'food:mushrooms'), 'notes safety: an AI "forget" the user never said waits for a card; the note stays');
+      q = N.accept([{ key: 'food:mushrooms', forget: true }], 'chef', {}, undefined, said('I eat mushrooms again now'));
+      check(q.dropped.length === 1 && !q.ask.length, 'notes safety: "I eat mushrooms again" in their own words → the note goes at once (Undo in the chat)');
+      q = N.accept([{ key: 'injury:left knee', healed: true }], 'gym', {}, undefined, said('plan my leg day'));
+      check(!q.closed.length && q.ask.length === 1 && q.ask[0].act === 'healed' && N.list().some(x => x.kind === 'injury'), 'notes safety: an injury is never closed on an AI guess');
+      q = N.accept([{ key: 'injury:left knee', healed: true }], 'gym', {}, undefined, said('my knee feels fine now'));
+      check(q.closed.length === 1, 'notes safety: "my knee feels fine now" closes the injury');
+      q = N.accept([{ kind: 'profile', topic: 'gym', key: 'sched:mornings', text: 'trains in the evenings', replace: true }], 'gym', {}, undefined, said('can you build me a workout?'));
+      check(!q.added.length && q.ask.length === 1 && q.ask[0].act === 'replace' && q.ask[0].item.text === 'trains in the evenings' && N.list().some(x => x.text === 'trains in the mornings'), 'notes safety: replace:true from the AI alone no longer overwrites; a card asks');
+      q = N.accept([{ kind: 'profile', topic: 'gym', key: 'sched:mornings', text: 'trains in the evenings' }], 'gym', {}, undefined, said('yes', 'Do you train in the evenings now instead of the mornings?'));
+      check(q.added.length === 1 && q.dropped.length === 1, 'notes safety: a short "yes" to the coach\'s question about it counts as their own word');
+      q = N.accept([{ kind: 'profile', topic: 'food', key: 'food:olives', text: 'dislikes olives' }], 'chef', {}, undefined, said('what should I eat?'));
+      check(q.added.length === 1 && !q.ask.length, 'notes safety: adding a NEW note stays quiet');
+      // the card: Keep It changes nothing; Yes applies with Undo
+      N.accept([{ kind: 'profile', topic: 'food', key: 'food:tuna', text: "doesn't eat tuna" }], 'chef', {});
+      const ask = N.accept([{ key: 'food:tuna', forget: true }], 'chef', {}, undefined, said('hello')).ask[0], cd = AA.memAsk(ask, 'chef');
+      check(cd && cd.kind === 'memAsk' && cd.actions.length === 2 && cd.actions[0].label === 'memKeep' && cd.actions[1].label === 'memYes', 'notes safety: the card says Keep It / Yes');
+      const ch = { update(c, o){ Object.assign(c, o); } };
+      cd.actions[0].run(cd, ch); check(N.list().some(x => x.key === 'food:tuna') && cd.done === 'memKept', 'notes safety: Keep It changes nothing');
+      const cd2 = AA.memAsk(ask, 'chef'); cd2.actions[1].run(cd2, ch);
+      check(!N.list().some(x => x.key === 'food:tuna') && typeof cd2.undo === 'function', 'notes safety: Yes removes the note and leaves Undo');
+      cd2.undo(); check(N.list().some(x => x.key === 'food:tuna'), 'notes safety: Undo brings the note back');
+      // the user's own taps (no o.said) still work as before
+      check(N.accept([{ key: 'injury:left knee', healed: true }], 'gym', {}).ask.length === 0, 'notes safety: calls from the user\'s own taps are unchanged');
+    }
     // v1 data still loads and is read as v2
     const B = boot(); B.Store.save('athleteMem', { v: 1, items: [{ id: 'o1', kind: 'profile', topic: 'food', key: 'food:mushrooms', text: "I don't eat mushrooms", src: 'user', at: 5, until: null }], ledger: [] });
     B.AthleteMemory._reset(); check(B.AthleteMemory.list().length === 1 && B.AthleteMemory.list()[0].key === 'food:mushrooms', 'memory: a v1 record loads unchanged (no note lost)');

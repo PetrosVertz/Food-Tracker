@@ -1942,3 +1942,7 @@ Object.assign(S, { tendonTag: ['Tendon Work', 'Τένοντες'],
 Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually At This Time', 'Συνήθως Αυτή Την Ώρα'], lwUsualsT: ['Your Usuals', 'Τα Συνηθισμένα Σου'],
   lwOnlineBtn: ['Search Online', 'Αναζήτηση Online'], lwNothing: ['Nothing Matches', 'Δεν Βρέθηκε Τίποτα'], lwSearchPh: ['Search Foods', 'Αναζήτηση Τροφίμων'],
   lwAskCoach: ['Ask Coach', 'Ρώτα Τον Coach'], lwProt: ['Protein', 'Πρωτεΐνη'], lwCarb: ['Carbs', 'Υδατάνθρ.'], lwFat: ['Fat', 'Λιπαρά'], lwKcalT: ['Calories', 'Θερμίδες'], lwEstTag: ['ESTIMATE', 'ΕΚΤΙΜΗΣΗ'] });
+// Learning 1.0 batch 1 (notes safety): a coach wants to change or remove a note the user's own words did not mention
+Object.assign(S, { memAskForget: ['Forget This Note?', 'Να Ξεχάσω Αυτή Τη Σημείωση;'], memAskHeal: ['Mark As Healed?', 'Να Σημειωθεί Ότι Έγινε Καλά;'],
+  memAskChange: ['Update This Note?', 'Να Αλλάξει Αυτή Η Σημείωση;'], memAskFromTo: ['Was “{a}”, now “{b}”', 'Ήταν «{a}», τώρα «{b}»'],
+  memYes: ['Yes', 'Ναι'], memKeep: ['Keep It', 'Να Μείνει'], memKept: ['Kept as it was', 'Έμεινε όπως ήταν'] });

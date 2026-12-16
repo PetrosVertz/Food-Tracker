@@ -360,7 +360,8 @@ Return ONLY JSON: {"reply": string}`, img);
     if(typeof AthleteChats !== 'undefined') try{ AthleteChats.touch(c.id, at); }catch(e){}   // the 2-hour grace starts / extends
     // Athlete OS: this coach is now answering this message (its context follows it). Coaches 2.0: the AI decides what to remember and
     // whether the other coach should answer (Supervisor.ask); no word rules here.
-    if(text && typeof Supervisor !== 'undefined') Supervisor.begin(id, text, { mid, day: typeof AthleteChats !== 'undefined' ? AthleteChats.dayOf(at) : null });
+    if(text && typeof Supervisor !== 'undefined'){ let prev = ''; for(let k = c.msgs.length - 1; k >= 0 && !prev; k--){ const m = c.msgs[k]; if(m && m.who === 'bot' && !m.work && !m.note && typeof m.text === 'string') prev = m.text.slice(0, 600); }   // Learning 1.0 batch 1: the coach line a short "yes" answers
+      Supervisor.begin(id, text, { mid, day: typeof AthleteChats !== 'undefined' ? AthleteChats.dayOf(at) : null, prev }); }
     let ch = api(c, null, id), f = cfg(id), done = null, ok = true;
     try{ await (f.send || talk)(text, ch, img);
       // the AI handed it over (once, never chained; no photo: photos stay with the coach that reads them): that coach answers here too
@@ -371,6 +372,8 @@ Return ONLY JSON: {"reply": string}`, img);
     finally{ if(typeof Supervisor !== 'undefined') done = Supervisor.end();
       if(ok && done && done.reuse && text && !img && typeof AthleteMemory !== 'undefined' && AthleteMemory.answers) try{ AthleteMemory.answers.add(memKind(id), text, done.reuse, lang); }catch(e){}   // A8: kept for next time
       const mem = done && done.mem; if(mem) memNote(c, mem);
+      // Learning 1.0 batch 1: a note change the user's own words did not say → a Yes / Keep It card (nothing changes until Yes)
+      if(mem && mem.ask && mem.ask.length && typeof AthleteActions !== 'undefined' && AthleteActions.memAsk){ const cs = mem.ask.map(q => AthleteActions.memAsk(q, done.from || id)).filter(Boolean); if(cs.length) api(c, null, id).cards(cs); }
       // Coaches 2.0 (D18): changes the AI proposed → checked, then shown as Discard / Apply cards; nothing changes until Apply
       if(done && done.actions && done.actions.length && typeof AthleteActions !== 'undefined') done.actions.forEach(x => { const sp = Supervisor.spec(x.sp), r = AthleteActions.propose(x.list, sp && sp.topic === 'gym' ? 'gym' : 'food', { tools: x.tools });
         const ac = api(c, x.sp !== id && sp && Supervisor.spec(id) && sp.topic !== Supervisor.spec(id).topic ? x.sp : null, id);

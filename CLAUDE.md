@@ -10,6 +10,7 @@ The owner (Petros) is not a programmer: explain results in plain words, no code 
 - Coaches 2.0 + Athlete OS 2.0 project (plan, owner notes, tracker): `docs/coaches-v2/PLAN.md`.
 - Coaches 3.0 (natural coaches + the app learns the user; work list in order): `docs/coaches-v3/PLAN.md`.
 - Coaches 4.0 (a real conversation: turns, text first, streaming, Coach Model): `docs/coaches-v4/PLAN.md`.
+- Learning 1.0 (the app learns the user quietly and checks itself: notes safety, scorecard, soreness check-in, sliding confidence, one Athlete Picture; batches in order + honest scores): `docs/learning-v1/PLAN.md`.
 - Which test to run: `docs/architecture/test-map.md`. Hard decisions and open questions: `docs/architecture/decisions.md`.
 - The map can be stale: the code wins. If you move a public function, saved key or contract, fix its row in the same branch (`check.js` fails on missing paths / `name()`s).
 
