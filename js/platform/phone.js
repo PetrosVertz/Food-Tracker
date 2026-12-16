@@ -3,7 +3,7 @@
 
 const Phone = (() => {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let wake = null, detector = null, detectorP = null, qrP = null, ctx = null;
+  let wake = null, awake = new Set(), detector = null, detectorP = null, qrP = null, ctx = null;
   const BARCODES = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
   const PONY = 'https://fastly.jsdelivr.net/npm/barcode-detector@3/dist/es/ponyfill.min.js';   // the reader iPhone uses (no BarcodeDetector in Safari)
 
@@ -32,15 +32,36 @@ const Phone = (() => {
     },
 
     // owner 2026-12-15: speech to text for the coach chats. canListen(): the phone can turn speech into text. listen(lang, onText, onEnd) starts it
-    // (the phone asks for the microphone the first time) and returns stop(); onText(text, final) as words come in, onEnd(error or null) once at the end.
+    // (the phone asks for the microphone the first time) and returns stop(); onText(text, final) with all the words so far, onEnd(error or null) once.
+    // owner 2026-12-16: it keeps listening until stop() — when the phone ends a round on its own (a pause, its own time limit) a new round starts and
+    // the words carry on. It ends by itself only after listenIdle ms with no new words (onEnd('idle')), when the app goes to the background,
+    // or on a real error (no permission, no microphone, no connection). The screen stays on while it listens.
     canListen: () => !!(window.SpeechRecognition || window.webkitSpeechRecognition),
-    listen(lang, onText, onEnd){ const R = window.SpeechRecognition || window.webkitSpeechRecognition; let r = null, err = null, done = false;
-      const end = e => { if(done) return; done = true; if(onEnd) onEnd(e); };
-      try{ r = new R(); r.lang = lang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-        r.onresult = e => { let txt = '', fin = true; for(const x of e.results){ txt += x[0].transcript; if(!x.isFinal) fin = false; } onText(txt, fin); };
-        r.onerror = e => { err = (e && e.error) || 'error'; }; r.onend = () => end(err); r.start(); }
-      catch(e){ setTimeout(() => end('unsupported'), 0); }
-      return () => { try{ if(r) r.stop(); }catch(_){} }; },
+    listenIdle: 120000,
+    listen(lang, onText, onEnd){ const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let r = null, err = null, done = false, want = true, idle = 0, fast = 0, t0 = 0, got = false, kept = '', round = '', last = '';
+      const FATAL = /not-allowed|service-not-allowed|audio-capture|network|language-not-supported|bad-grammar/;
+      const all = () => (kept + ' ' + round).replace(/\s+/g, ' ').trim();
+      const end = e => { if(done) return; done = true; want = false; clearTimeout(idle); Phone.keepScreenOn(false, 'listen'); if(onEnd) onEnd(e); };
+      const quiet = () => { clearTimeout(idle); idle = setTimeout(() => { if(done) return; want = false; err = 'idle'; try{ if(r) r.stop(); else end('idle'); }catch(_){ end('idle'); } }, Phone.listenIdle); };
+      const go = () => { if(!want || done) return; err = null; got = false; round = ''; t0 = Date.now();
+        try{ r = new R(); r.lang = lang; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+          r.onresult = e => { const fin = []; let live = '', ok = true;
+            for(const x of e.results){ const s = ((x[0] && x[0].transcript) || '').trim(); if(!s) continue;
+              if(x.isFinal){ const p = fin[fin.length - 1];   // some Android phones repeat the whole sentence so far as a new piece: keep the longer one
+                if(p && s.toLowerCase().startsWith(p.toLowerCase())) fin[fin.length - 1] = s; else fin.push(s); }
+              else { live += (live ? ' ' : '') + s; ok = false; } }
+            round = fin.concat(live ? [live] : []).join(' '); got = true; fast = 0; const txt = all();
+            if(txt !== last){ last = txt; quiet(); } onText(txt, ok); };
+          r.onerror = e => { const x = (e && e.error) || 'error'; if(x !== 'no-speech' && x !== 'aborted') err = x; };
+          r.onend = () => { r = null; kept = all(); round = ''; if(err === 'idle' || (err && FATAL.test(err))) return end(err);
+            if(!want) return end(null); if(document.visibilityState === 'hidden') return end(null);
+            if(!got && Date.now() - t0 < 400 && ++fast >= 5) return end(err || 'error');   // it keeps failing straight away: stop instead of looping
+            setTimeout(go, 60); };
+          r.start(); }
+        catch(e){ r = null; setTimeout(() => end('unsupported'), 0); } };
+      Phone.keepScreenOn(true, 'listen'); quiet(); go();
+      return () => { want = false; try{ if(r) r.stop(); else end(null); }catch(_){ end(null); } }; },
 
     hasCamera: () => !!navigator.mediaDevices?.getUserMedia,
     // hi: as sharp as the camera allows (receipts), otherwise Full HD
@@ -69,7 +90,9 @@ const Phone = (() => {
       })().catch(e => { qrP = null; throw e; }));
     },
 
-    async keepScreenOn(on){
+    // who: several things can ask for the screen to stay on (the live workout, the coach mic); it is let go when none of them still wants it
+    async keepScreenOn(on, who = 'main'){
+      if(on) awake.add(who); else { awake.delete(who); if(awake.size) return; }
       try{ if(on){ if(!wake && navigator.wakeLock && document.visibilityState === 'visible'){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } }
         else if(wake){ const w = wake; wake = null; await w.release(); } }catch(e){ wake = null; }
     },
