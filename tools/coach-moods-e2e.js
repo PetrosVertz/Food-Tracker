@@ -14,6 +14,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const port = srv.address().port;
 // a stand-in for the phone's speech recognition: the test says words with window.__say(text, final) and ends with window.__hush(error)
 const FAKE_SR = () => { window.__srs = []; window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor(){ window.__srs.push(this); window.__say = (t, fin) => this.onresult && this.onresult({ results: [Object.assign([{ transcript: t }], { isFinal: !!fin })] });
+  window.__sayAll = list => this.onresult && this.onresult({ results: list.map(([t, fin]) => Object.assign([{ transcript: t }], { isFinal: !!fin })) });
   window.__hush = e => { if(e && this.onerror) this.onerror({ error: e }); if(this.onend) this.onend(); }; } start(){ this.started = true; } stop(){ this.stopped = true; if(this.onend) this.onend(); } }; };
 const set = (i, done) => ({ id: 's' + i, type: 'N', w: String(60 + i * 2.5), r: '8', done: !!done, ...(done ? { at: Date.now() - 1e4 } : {}) });
 const workout = () => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), start: new Date(Date.now() - 5e5).toISOString(), clock0: Date.now() - 5e5, name: 'Push', type: 'push', prs: [],
@@ -65,9 +66,25 @@ const workout = () => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), 
     await p.evaluate(() => window.__say('should I add', false)); await p.waitForTimeout(50);
     await p.evaluate(() => window.__say('should I add a fourth set', true)); await p.waitForTimeout(50);
     await shot(p, 'mic_' + theme);
-    await p.evaluate(() => window.__hush()); await p.waitForTimeout(100);
+    // owner 2026-12-16: the phone ending a round on its own (a pause) does not stop it: a new round starts and the words carry on
+    await p.evaluate(() => window.__hush('no-speech')); await p.waitForTimeout(200);
+    v = await p.evaluate(() => ({ n: window.__srs.length, on: document.getElementById('coachForm').classList.contains('listen'), started: window.__srs[window.__srs.length - 1].started }));
+    ok(v.n === 2 && v.on && v.started, `${theme}: a pause does not stop the mic, it keeps listening (${v.n} rounds)`);
+    // some Android phones send the sentence again as a longer piece: no doubled words
+    await p.evaluate(() => window.__sayAll([['with', true], ['with 80 kilos', true], ['today', false]])); await p.waitForTimeout(50);
+    v = await p.evaluate(() => ({ val: document.getElementById('coachIn').value, on: document.getElementById('coachForm').classList.contains('listen') }));
+    ok(v.val === 'should I add a fourth set with 80 kilos today' && v.on, `${theme}: words from both rounds, no repeats ("${v.val}")`);
+    await p.click('#coachMic'); await p.waitForTimeout(150);
     v = await p.evaluate(() => ({ val: document.getElementById('coachIn').value, on: document.getElementById('coachForm').classList.contains('listen'), send: document.getElementById('coachSend').disabled, mood: document.getElementById('cb-chef').dataset.mood || '' }));
-    ok(v.val === 'should I add a fourth set' && !v.on && !v.send && !v.mood, `${theme}: the words stay in the box to send, listening ends ("${v.val}")`);
+    ok(v.val === 'should I add a fourth set with 80 kilos today' && !v.on && !v.send && !v.mood, `${theme}: tapping stop ends it, the words stay in the box to send ("${v.val}")`);
+    // no new words for the quiet time (2 minutes; shortened here) → it turns itself off with a notice
+    await p.evaluate(() => { Phone.listenIdle = 400; }); await p.click('#coachMic'); await p.waitForTimeout(150);
+    await p.evaluate(() => window.__hush('no-speech')); await p.waitForTimeout(150);
+    ok(await p.evaluate(() => document.getElementById('coachForm').classList.contains('listen')), `${theme}: still listening before the quiet time is up`);
+    await p.waitForTimeout(500);
+    v = await p.evaluate(() => ({ on: document.getElementById('coachForm').classList.contains('listen'), toast: document.getElementById('toast').textContent || '' }));
+    ok(!v.on && /2 minutes of quiet/.test(v.toast), `${theme}: no new words for the quiet time → the mic turns off with a notice`);
+    await p.evaluate(() => { Phone.listenIdle = 120000; });
     await p.click('#coachMic'); await p.waitForTimeout(100); await p.evaluate(() => window.__hush('not-allowed')); await p.waitForTimeout(200);
     ok(await p.evaluate(() => /microphone/i.test(document.getElementById('toast').textContent || '')), `${theme}: no microphone permission → a plain hint`);
     await p.close(); }

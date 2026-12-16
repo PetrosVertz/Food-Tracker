@@ -545,6 +545,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   }
   function keep(){ micOff(); const c = cur && CH[cur]; if(c) c.draft = $('coachIn').value; }
   // ---- talk instead of typing (owner 2026-12-15): the mic in the box turns speech into text (Phone.listen); the words land in the box to check, then Send.
+  // owner 2026-12-16: it keeps listening until you tap stop; only after 2 minutes with no new words does it turn itself off (with a short notice).
   // While it listens the box gets a theme-colour outline with a sound wave, and the coach (header robot or bubble) plays the Listening mood. ----
   let MIC = null;
   const MIC_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
@@ -554,8 +555,9 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   function micOff(){ if(!MIC) return; const m = MIC; MIC = null; m.stop(); micUi(false); }
   function micGo(){ if(MIC){ Phone.haptic(); micOff(); return; } if(!cur) return; Phone.haptic();
     const ta = $('coachIn'), base = ta.value.trim(), m = MIC = { stop: () => {} }; micUi(true);
-    m.stop = Phone.listen(lang === 'el' ? 'el-GR' : 'en-US', txt => { if(MIC !== m) return; ta.value = (base ? base + ' ' : '') + txt.trim(); grow(); },
-      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail')); }); }
+    m.stop = Phone.listen(lang === 'el' ? 'el-GR' : 'en-US', txt => { if(MIC !== m) return; ta.value = (base ? base + ' ' : '') + txt.trim(); grow(); ta.scrollTop = ta.scrollHeight; },
+      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e === 'idle'){ toast(t('coachMicIdle')); return; }
+        if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail')); }); }
   // close() calls this whenever the chat window closes (Back, the phone's back, a tap outside, tapping the bubble, opening Settings…):
   // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes
   function closed(){ if(!cur) return; const id = cur; keep(); cur = null; anc = null;
