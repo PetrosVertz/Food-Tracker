@@ -257,10 +257,26 @@ const FoodCoach = (() => {
   // ---- 4. one food's values made consistent, deterministically (replaces the old second "retry" AI call) ----
   // kcal per 100 g missing but protein / carbs / fat known → 4/4/9; absurd values → unknown; macros that do not add up, or a whole-portion total
   // that disagrees with per-100 g × grams → kept but marked doubt ("rough estimate, check"). Missing macros stay null (unknown), never 0.
-  function check(x){
+  // Coaches 4.0 (owner 16 Dec 2026: a 200 g stuffed beef patty came back at 12 g protein per 100 g): meat, fish and eggs never come out below a realistic
+  // protein. Below the floor it is raised to it (fat gives back the calories, so kcal stays) and the row says so. A composed dish (sauce, burger with bun,
+  // soup, rice…) has no floor, and a value read from a label or the web is left alone ({ floor: false }).
+  const W = list => new RegExp('(?<![\\p{L}\\p{N}])(?:' + list + ')(?![\\p{L}\\p{N}])', 'u');
+  const PROT_FLOOR = [[W('beef|veal|pork|lamb|mince|minced|steak|patty|patties|meatballs?|μοσχαρ\\p{L}*|βοειο\\p{L}*|χοιριν\\p{L}*|αρνι\\p{L}*|κιμα\\p{L}*|μπιφτεκ\\p{L}*|μπριζολ\\p{L}*'), 16],
+    [W('chicken|turkey|κοτοπουλ\\p{L}*|γαλοπουλ\\p{L}*'), 20], [W('salmon|tuna|cod|tilapia|trout|seabass|shrimps?|prawns?|fish|σολομ\\p{L}*|τονος|μπακαλιαρ\\p{L}*|γαριδ\\p{L}*|ψαρι\\p{L}*'), 15], [W('eggs?|αυγ\\p{L}*'), 11]];
+  const PROT_NOT = W('sauce|soup|stew|curry|pie|pizza|pasta|rice|salad|wrap|burrito|noodles?|sushi|fries|chips|crisps|bread|bun|roll|sandwich|toast|cake|dumplings?|gravy|broth|stock|oil|plant|vegan|vegetarian|substitute|imitation|burger|nuggets|breaded|battered|fingers|sticks|flavou?red|σαλατα|σουπα|πιτσα|ζυμαρικα|ρυζι|ψωμι|σαντουιτς|σως|μπεργκερ');
+  function proteinFloor(it){
+    if(it.ml || it.protein == null) return 0;
+    const nm = N([it.name_en, it.name, it.text].filter(Boolean).join(' '));
+    if(!nm || PROT_NOT.test(nm)) return 0;
+    const f = (PROT_FLOOR.find(([re]) => re.test(nm)) || [])[1] || 0;
+    return f && it.protein < f && (it.kcal == null || it.kcal >= f * 3.6) ? f : 0;   // kcal too low to hold that much protein = not this kind of food
+  }
+  function check(x, opt){
     const it = { ...x }, num = v => (v === null || v === undefined || v === '' || !isFinite(+v)) ? null : +v;
     ['kcal', 'protein', 'carbs', 'fat', 'grams', 'total'].forEach(k => { const v = num(it[k]); it[k] = v != null && v >= 0 ? v : null; });
     let doubt = '';
+    { const fl = !(opt && opt.floor === false) ? proteinFloor(it) : 0;
+      if(fl){ const d = fl - it.protein; it.protein = fl; if(it.fat != null) it.fat = Math.max(0, Math.round((it.fat - d * 4 / 9) * 10) / 10); doubt = 'protein raised'; } }
     const known = ['protein', 'carbs', 'fat'].filter(k => it[k] != null), mk = (it.protein || 0) * 4 + (it.carbs || 0) * 4 + (it.fat || 0) * 9;
     if(it.kcal == null && known.length === 3 && mk > 0){ it.kcal = Math.round(mk); doubt = 'kcal from macros'; }
     if(it.kcal != null && it.kcal > 902){ it.kcal = null; doubt = 'kcal above pure fat'; }

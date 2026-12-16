@@ -418,6 +418,16 @@ async function aiTests() {
     for (let i = 0; i < 40; i++) { const u = JSON.parse(JSON.stringify(mem.aiUsage)); u.days['2026-01-' + String(i + 1).padStart(2, '0')] = { calls: 1 }; mem.aiUsage = u; }
     AIUsage.record({ ok: true, tier: 'default', ms: 5, tries: [{ model: 'm', ok: true }] });
     if (Object.keys(mem.aiUsage.days).length > 30) bad.push('usage: more than 30 days kept');
+    // Coaches 4.0: typical / slow times from the stored samples (numbers + the job's name only), the per-job table and the plain-text report
+    { AIUsage.reset(); [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 30000].forEach(ms => AIUsage.record({ ok: true, tier: 'default', ms, task: 'food-coach', tries: [{ model: 'm', ok: true }] }));
+      AIUsage.record({ ok: false, kind: 'timeout', tier: 'default', ms: 20000, task: 'food-coach', tries: [{ model: 'm', ok: false, kind: 'timeout' }] }); AIUsage.record({ cancelled: true, tier: 'default', ms: 50, task: 'chat', tries: [] });
+      const st = AIUsage.latStats(AIUsage.sum(1).lat), j = AIUsage.jobs(1), rp = AIUsage.report();
+      if (!st || st.n !== 10 || st.p50 !== 5000 || st.p95 !== 30000 || st.max !== 30000 || st.over10 !== 1 || st.over20 !== 1) bad.push('usage: typical / slow times wrong ' + JSON.stringify(st));
+      if (!j.length || j[0].job !== 'food-coach' || j[0].n !== 11 || j[0].fail !== 1) bad.push('usage: per-job table wrong ' + JSON.stringify(j[0]));
+      if (!/typical 5\.0 s · slow \(95th\) 30\.0 s/.test(rp) || !/- food-coach: 11/.test(rp)) bad.push('usage: report missing the typical / slow times or the job line');
+      if (/SECRET/.test(JSON.stringify(mem.aiUsage)) || /SECRET/.test(rp)) bad.push('usage: message text reached the samples or the report');
+      for (let i = 0; i < 350; i++) AIUsage.record({ ok: true, tier: 'default', ms: 10, tries: [{ model: 'm', ok: true }] });
+      if (mem.aiUsage.days[c1.todayKey()].lat.length > 300) bad.push('usage: more than 300 time samples kept for one day'); }
     AIUsage.reset(); if (Object.keys(mem.aiUsage.days).length) bad.push('usage: reset did not clear');
   }
   if (bad.length) bad.forEach(b => fail('AI provider: ' + b)); else ok('AI provider layer + usage: tries, errors, retries, tiers, cancel, tokens, privacy, 30-day limit');
