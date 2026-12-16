@@ -33,7 +33,7 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));
     localStorage.setItem('ft.settings.v1', JSON.stringify({ geminiKey: 'test-key', model: 'gemini-flash-latest' }));
     localStorage.setItem('ft.targets.v1', JSON.stringify({ goal: 'bulk', bw: 80, gym: { k: 2800, p: 180, c: 320, f: 80 }, rest: { k: 2400, p: 170, c: 250, f: 75 } }));
-    const log = {}; for(let i = 0; i < 5; i++) log[d(i)] = [{ id: 'e' + i, time: '12:00', kind: 'meal', name: 'Chicken', amt: 200, unit: 'g', kcal: 600 + i * 50, p: 120 + i * 10, c: 50, f: 20 }];
+    const log = {}; for(let i = 0; i < 5; i++) log[d(i)] = [{ id: 'e' + i, time: '12:00', kind: 'meal', name: 'Chicken', amt: 200, unit: 'g', kcal: i === 1 ? 1100 : 600 + i * 50, p: 120 + i * 10, c: 50, f: 20 }];
     localStorage.setItem('ft.log.v1', JSON.stringify(log)); const w = {}; for(let i = 0; i < 4; i++) w[d(i * 3)] = 80 + i * .4; localStorage.setItem('ft.weights.v1', JSON.stringify(w));
     const ses = [5, 3, 1].map((n, i) => { const st = new Date(Date.now() - n * 864e5 + (n === 1 ? 20 * 36e5 : 0)); return { id: 's' + i, date: st.toLocaleDateString('en-CA'), start: new Date(st - 36e5).toISOString(), end: st.toISOString(), mins: 55, vol: 3200 + i * 200, name: 'Push', type: 'push',
       exercises: [{ exId: 'bench', sets: [1, 2, 3].map(k => ({ id: 'x' + i + k, type: 'N', w: String(80 + i * 2.5), r: '8', done: true })) }] }; });
@@ -67,7 +67,7 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   await page.waitForFunction(() => !document.querySelector('#coachList .cwork') && !document.querySelector('#coachList[data-revealing], #coachList [data-streaming]'), null, { timeout: 30000 }); await sleep(200);
   const card = await page.evaluate(() => { const c = document.querySelector('#coachList .ccard.chartcard'); return c ? { title: c.querySelector('.cchead b').textContent, svg: !!c.querySelector('svg'), txt: c.textContent } : null; });
   ok(sawProtocol && card && /Protein vs Target/.test(card.title) && card.svg && !/99999/.test(card.txt) && /120of 170 g today/.test(card.txt) && /160/.test(card.txt), 'chat: the coach picked "protein"; the card is drawn from the diary and targets (the AI\'s own numbers are ignored)');
-  // Coaches 3.0 B1: yesterday's log (650 kcal of 2,400) looks half-logged → "Was that everything?" with Yes / No; the answer is kept in the profile
+  // Coaches 3.0 B1: yesterday's log (1,100 kcal of 2,400: in the band where the app cannot tell, Learning 1.0 batch 4) looks half-logged → "Was that everything?" with Yes / No; the answer is kept in the profile
   { const ci = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].find(e => /Was that everything you ate/.test(e.textContent)); return c ? [...c.querySelectorAll('button')].map(b => b.textContent) : null; });
     ok(ci && ci.join('|') === 'No, I Missed Some|Yes, That Was All', `B1: the Food Coach asks whether yesterday's light log was everything (${JSON.stringify(ci)})`);
     await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => /Yes, That Was All/.test(b.textContent)).click()); await sleep(300);
@@ -197,7 +197,7 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   await page.evaluate(() => { Coach.minimize(); close('ovCoach'); Coach.dismiss('gym'); Coach.dismiss('chef'); location.hash = '#today'; const t0 = new Date(), hm = String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
     const d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
     for(let i = 2; i <= 20; i++) dayLog[d(i)] = [{ id: 'n' + i, time: hm, kind: 'meal', name: 'Rice Bowl', amt: 500, unit: 'g', kcal: 2500, p: 170, c: 300, f: 70 }];
-    dayLog[d(1)] = [{ id: 'n1', time: hm, kind: 'meal', name: 'Apple', amt: 150, unit: 'g', kcal: 300, p: 2, c: 70, f: 1 }]; profile.checkins.day.food = null; delete profile.checkins.off['dayfull:' + d(1)]; if(profile.dayFull) delete profile.dayFull[d(1)]; });
+    dayLog[d(1)] = [{ id: 'n1', time: hm, kind: 'meal', name: 'Apple', amt: 150, unit: 'g', kcal: 1200, p: 2, c: 70, f: 1 }]; profile.checkins.day.food = null; delete profile.checkins.off['dayfull:' + d(1)]; if(profile.dayFull) delete profile.dayFull[d(1)]; });
   await sleep(700);
   const dot = await page.evaluate(() => { Coach.nudge(); const p = $('cp-chef'); return { vis: p && !p.classList.contains('hide'), dot: p && p.classList.contains('new'), bg: p ? getComputedStyle(p, '::after').backgroundColor : '' }; });
   ok(dot.vis && dot.dot && dot.bg && dot.bg !== 'rgba(0, 0, 0, 0)', `B6: at your usual eating hour a waiting check-in puts a dot on the Food Coach pill (${JSON.stringify(dot)})`);

@@ -697,7 +697,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     ['protein:x1', 'protein:x2', 'protein:x3'].forEach(k => C.AthleteCheckins.dismiss(k, true));
     check(!((C.AthleteCheckins.next('food') || { key: '' }).key.startsWith('protein')), 'B3: a check-in kind dismissed 3 times rests for a while');
     // Learning 1.0 batch 4: learning from choices
-    const E = boot(), EM = E.AthleteMemory; ['apply', 'undo', 'apply', 'undo', 'apply', 'undo'].forEach((a, i) => { EM.decide('chef', a, 0, 'setTargets'); ago(EM.ledger(null, 1)[0], 9 - i); });
+    const E = boot(), EM = E.AthleteMemory; ['apply', 'undo', 'apply', 'undo', 'apply', 'undo'].forEach((a, i) => { EM.decide('chef', a, 0, 'setTargets'); ago(EM.ledger(null, 1)[0], [9, 8.6, 7, 6.6, 5, 4.6][i]); });   // each undo 10 h after its apply
     check(EM.resting('setTargets') && EM.taste('setTargets') === 'rarely', 'batch 4: applied then undone 3 times → counts as turned down (resting, rarely wanted)');
     const F = boot(), FM = F.AthleteMemory; [1, 2, 3].forEach(i => { FM.decide('gym', 'apply', 0, 'saveWorkout'); ago(FM.ledger(null, 1)[0], 10 - i); });
     check(FM.taste('saveWorkout') === 'likes' && !FM.resting('saveWorkout') && /saveWorkout: applied 3 \(they usually keep these/.test(F.AthleteContext.build(F.Supervisor.spec('gym'), {}).text), 'batch 4: kept 3 times → the coaches are told to offer it when it fits');
