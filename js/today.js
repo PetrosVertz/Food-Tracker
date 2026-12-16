@@ -24,11 +24,8 @@ function dayStatus(d){
   return { type: 'gym', time: di.time || '' };
 }
 // Dec 2026 (owner): the Rest Day pill left the hero card (the gym-day line above already says it); the Daily Targets knob sits in that corner.
-// A turned knob: tick ring, knurled edge, a lit pointer; it opens the Daily Targets pop-up (openTargets). Drawn once, reused on every render.
-const TG_KNOB = (() => { let ticks = ''; for(let i = 0; i <= 10; i++){ const a = (-135 + i * 27) * Math.PI / 180, r0 = i % 5 ? 18.2 : 17.2, r1 = 20.4;
-    ticks += `<line x1="${(22 + r0 * Math.sin(a)).toFixed(2)}" y1="${(22 - r0 * Math.cos(a)).toFixed(2)}" x2="${(22 + r1 * Math.sin(a)).toFixed(2)}" y2="${(22 - r1 * Math.cos(a)).toFixed(2)}"/>`; }
-  return `<span class="tkring"><svg viewBox="0 0 44 44" aria-hidden="true">${ticks}</svg></span><span class="tkcap"><b><i></i></b></span>`; })();
-function tgKnobHtml(){ return `<button class="tgknob" type="button" data-targets aria-label="${esc(t('targetsPopT'))}">${TG_KNOB}</button>`; }
+// A line icon (svgIcon 'knob', like the other icons) that opens the Daily Targets pop-up (openTargets).
+function tgKnobHtml(){ return `<button class="tgknob" type="button" data-targets aria-label="${esc(t('targetsPopT'))}">${svgIcon('knob', 26, 1.9)}</button>`; }
 
 // Targets keep their history: `targets.hist` = [{ before: 'YYYY-MM-DD', goal, gym, rest, fib }], each step = the numbers that were in force for days BEFORE that date.
 // So switching Recomp → Cut changes today and later only; older days keep what they had. No new saved key (it lives inside `targets`, so backups carry it).
