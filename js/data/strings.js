@@ -1947,6 +1947,26 @@ Object.assign(S, { lwAdding: ['Adding', 'Προσθήκη'], lwHourT: ['Usually 
 Object.assign(S, { memAskForget: ['Forget This Note?', 'Να Ξεχάσω Αυτή Τη Σημείωση;'], memAskHeal: ['Mark As Healed?', 'Να Σημειωθεί Ότι Έγινε Καλά;'],
   memAskChange: ['Update This Note?', 'Να Αλλάξει Αυτή Η Σημείωση;'], memAskFromTo: ['Was “{a}”, now “{b}”', 'Ήταν «{a}», τώρα «{b}»'],
   memYes: ['Yes', 'Ναι'], memKeep: ['Keep It', 'Να Μείνει'], memKept: ['Kept as it was', 'Έμεινε όπως ήταν'] });
+// Today hero (Dec 2026, owner): the Daily Targets knob in the top corner opens a pop-up; Advanced is a pill that opens every macro, fibre, electrolytes and carb timing
+Object.assign(S, { advPopT: ['Full Breakdown', 'Πλήρης Ανάλυση'], targetsPopT: ['Daily Targets', 'Ημερήσιοι Στόχοι'], carbTimingT: ['Carb Timing', 'Κατανομή Υδατανθράκων'],
+  advCalories: ['Calories', 'Θερμίδες'], advMacrosH: ['Macros', 'Μακροθρεπτικά'] });
+// Carb and Protein Timing (Dec 2026, owner; mock-up v10): the day slider in Full Breakdown, its windows and card, the Gym Coach's window cards
+Object.assign(S, { carbTimingT: ['Carb and Protein Timing', 'Κατανομή Υδατανθράκων και Πρωτεΐνης'],
+  tipCarbT: ['Slide along your day to see what to eat in each part of it. Carbs and protein show what you have eaten in that window and what is suggested; together the windows add up to your daily targets. Water is a suggestion. Around your workout, more carbs before and after help your training. The app learns when you usually train; until it is sure, it shows no clock times.',
+    'Σύρε κατά μήκος της μέρας για να δεις τι να φας σε κάθε κομμάτι της. Οι υδατάνθρακες και η πρωτεΐνη δείχνουν τι έφαγες σε αυτό το διάστημα και τι προτείνεται· όλα μαζί κάνουν τους ημερήσιους στόχους σου. Το νερό είναι πρόταση. Γύρω από την προπόνηση, περισσότεροι υδατάνθρακες πριν και μετά βοηθούν. Η εφαρμογή μαθαίνει πότε προπονείσαι συνήθως· μέχρι να είναι σίγουρη, δεν δείχνει ώρες.'],
+  ftSliderA: ['Time of Day', 'Ώρα της Ημέρας'], ftEarly: ['Earlier in the Day', 'Νωρίτερα στη Μέρα'], ftLate: ['Later in the Day', 'Αργότερα στη Μέρα'],
+  ftPre: ['Pre-Workout', 'Πριν την Προπόνηση'], ftWorkout: ['Workout', 'Προπόνηση'], ftPost: ['Post-Workout', 'Μετά την Προπόνηση'],
+  ftMorning: ['Morning', 'Πρωί'], ftMidday: ['Midday', 'Μεσημέρι'], ftEvening: ['Evening', 'Βράδυ'],
+  ftCarbs: ['Carbs', 'Υδατάνθρ.'], ftProtein: ['Protein', 'Πρωτεΐνη'], ftWater: ['Water', 'Νερό'], ftElec: ['Electrolytes', 'Ηλεκτρολύτες'], ftNone: ['Not needed', 'Δεν χρειάζεται'],
+  ftElMorning: ['Orange juice or a banana with breakfast for potassium, and a pinch of salt on your eggs.', 'Χυμός πορτοκάλι ή μια μπανάνα με το πρωινό για κάλιο, και μια πρέζα αλάτι στα αυγά.'],
+  ftElDay: ['Vegetables, beans, potatoes or avocado for potassium; salt your food to taste.', 'Λαχανικά, όσπρια, πατάτες ή αβοκάντο για κάλιο· αλάτι στο φαγητό όσο σου αρέσει.'],
+  ftElPre: ['A banana for potassium and a salty snack, like crackers or pretzels, for sodium.', 'Μια μπανάνα για κάλιο και κάτι αλμυρό, όπως κράκερ ή κριτσίνια, για νάτριο.'],
+  ftElDuring: ['Sip water. Over an hour or sweating a lot? An electrolyte drink.', 'Πίνε νερό σιγά σιγά. Πάνω από μία ώρα ή πολύς ιδρώτας; Ένα ρόφημα με ηλεκτρολύτες.'],
+  ftElPost: ['Salt your meal, and a potato, yoghurt or coconut water to bring potassium back.', 'Αλάτι στο γεύμα σου, και μια πατάτα, γιαούρτι ή νερό καρύδας για να αναπληρώσεις το κάλιο.'],
+  ftCiPre: ['Training at {t}. Your pre-workout window is open: get these in over the next few hours.', 'Προπόνηση στις {t}. Το διάστημα πριν την προπόνηση άνοιξε: φάε αυτά τις επόμενες ώρες.'],
+  ftCiPreN: ['{n} at {t}. Your pre-workout window is open: get these in over the next few hours.', '{n} στις {t}. Το διάστημα πριν την προπόνηση άνοιξε: φάε αυτά τις επόμενες ώρες.'],
+  ftCiPost: ['Good session. Your post-workout window is open now: this is what to aim for.', 'Καλή προπόνηση. Το διάστημα μετά την προπόνηση άνοιξε: αυτός είναι ο στόχος σου τώρα.'],
+  ftOpenFull: ['Open Full Breakdown', 'Άνοιγμα Πλήρους Ανάλυσης'] });
 // Learning 1.0 batch 2: the soreness check-in (a muscle got clearly more work than usual yesterday) and its sets graph
 Object.assign(S, { ciSoreVol: ['Big {g} day yesterday: {n} sets, against your usual {u}. How does it feel today?', 'Μεγάλη μέρα για {g} χθες: {n} σετ, ενώ συνήθως κάνεις {u}. Πώς το νιώθεις σήμερα;'],
   ciSoreBack: ['Yesterday was your first {g} work in {d} days. How does it feel today?', 'Χθες δούλεψες {g} πρώτη φορά μετά από {d} μέρες. Πώς το νιώθεις σήμερα;'],

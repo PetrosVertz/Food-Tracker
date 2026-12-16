@@ -128,7 +128,7 @@ const Coach = (() => {
     return l.join('; '); }
 
   // Coaches 4.0: a chart card in words for the conversation: which chart with which settings, and what it showed (the numbers on it)
-  function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
+  function chartCtx(x, g){ const set = ['kind', 'days', 'exercise', 'exercise2', 'muscle', 'attachment', 'list', 'window'].filter(k => x && x[k] != null && x[k] !== '').map(k => `${k}: ${x[k]}`).join(', ');
     return `chart (${set})${g && g.html ? ' showing: ' + plain(g.html).slice(0, 400) : ''}`; }
   // without a send() of its own: a short, friendly AI conversation in the coach's role
   async function talk(text, ch, img){
@@ -803,7 +803,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   function post(id, text, cards, o){ const c = chat(id);
     if(!c.msgs.length){ const p = cfg(id).persist; try{ const m = p && p.load(id, api(c)); if(Array.isArray(m) && m.length) c.msgs = m; }catch(e){} if(!c.msgs.length) c.msgs = [{ who: 'bot', text: firstMsg(id), first: true }]; }
     if(text) c.msgs.push({ who: 'bot', text: String(text), ...(o && /^(recover|progress|plain)$/.test(o.tone || '') ? { tone: o.tone } : {}) });
-    if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })) });
+    if(cards && cards.length) c.msgs.push({ who: 'bot', cards: cards.map(x => ({ ...x, cid: uid() })), ...(o && o.fuel ? { fuel: o.fuel } : {}) });   // Carb and Protein Timing card (Fuel.chatMsg rebuilds it after a restart)
     if(cur === id) draw(); keepMsgs(id); }
   return { setup(id, o){ CFG[id] = { ...(CFG[id] || {}), ...(o || {}) }; }, open: open_, minimize, think, dismiss, has, closed, init, pillSync, post, ciMsg, nudge, isOpen: () => !!cur };
 })();

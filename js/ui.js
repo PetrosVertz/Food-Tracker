@@ -26,6 +26,12 @@ const ICON = {
   podium: '<path d="M3 20h18M8.5 20v-8h7v8M3 20v-5h5.5M15.5 20v-3H21v3"/><path d="M12 4.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2L9.1 6.3l2-.3z"/>',
   flagw: '<path d="M5.4 21.2V3" stroke-width="1.9"/><path d="M5.6 4.2 L6.5 4.5 L7.3 4.7 L8.2 4.7 L9.1 4.6 L9.1 7.8 L8.2 7.9 L7.3 7.8 L6.5 7.6 L5.6 7.3Z M12.6 3.2 L13.5 2.8 L14.4 2.6 L15.2 2.5 L16.1 2.5 L16.1 5.6 L15.2 5.6 L14.4 5.7 L13.5 6.0 L12.6 6.3Z M9.1 7.8 L10.0 7.5 L10.9 7.2 L11.7 6.8 L12.6 6.3 L12.6 9.5 L11.7 9.9 L10.9 10.3 L10.0 10.7 L9.1 10.9Z M16.1 5.6 L17.0 5.8 L17.9 6.1 L18.7 6.5 L19.6 6.9 L19.6 10.1 L18.7 9.7 L17.9 9.3 L17.0 8.9 L16.1 8.8Z M5.6 10.4 L6.5 10.7 L7.3 11.0 L8.2 11.0 L9.1 10.9 L9.1 14.0 L8.2 14.1 L7.3 14.1 L6.5 13.9 L5.6 13.6Z M12.6 9.5 L13.5 9.1 L14.4 8.8 L15.2 8.7 L16.1 8.8 L16.1 11.9 L15.2 11.9 L14.4 12.0 L13.5 12.2 L12.6 12.6Z" fill="currentColor" stroke="none"/><path d="M5.6 4.2 L6.5 4.5 L7.3 4.7 L8.2 4.7 L9.1 4.6 L10.0 4.4 L10.9 4.1 L11.7 3.6 L12.6 3.2 L13.5 2.8 L14.4 2.6 L15.2 2.5 L16.1 2.5 L17.0 2.7 L17.9 3.0 L18.7 3.4 L19.6 3.8 L19.6 13.2 L18.7 12.8 L17.9 12.4 L17.0 12.1 L16.1 11.9 L15.2 11.9 L14.4 12.0 L13.5 12.2 L12.6 12.6 L11.7 13.0 L10.9 13.5 L10.0 13.8 L9.1 14.0 L8.2 14.1 L7.3 14.1 L6.5 13.9 L5.6 13.6Z" stroke-width="1.5"/>',
   chart: '<path d="M5 20v-6M12 20V5M19 20v-9"/>',
+  knob: '<circle cx="12" cy="12" r="6.1"/><path d="M13.03 10.77L14.83 8.63"/><path d="M4.93 19.07A10 10 0 1 1 19.07 19.07"/>',   // Dec 2026 (owner): Today's Daily Targets knob, line style: a dial with tick marks (fine-tune your macros)
+  sunrise: '<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 3v6M4.9 10.9l1.4 1.4M2 18h2M20 18h2M17.7 12.3l1.4-1.4M22 22H2M8.5 6.5L12 3l3.5 3.5"/>',   // Dec 2026: Carb and Protein Timing, the start of the day
+  moon: '<path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/>',   // Dec 2026: Carb and Protein Timing, the end of the day
+  fuelup: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M11.8 8.8L9 12.4h3.6l-1.2 2.8"/>',   // Pre-Workout: a battery charging
+  refill: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/><path d="M12 9v6M9 12h6"/>',   // Post-Workout: a circular arrow with a plus
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   gauge: '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3.6-5"/><path d="M4 17h2M18 17h2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   medal: '<circle cx="12" cy="15" r="5"/><path d="M8.7 11.2L6 3h4l2 5M15.3 11.2L18 3h-4l-2 5"/><path d="M12 13v4"/>',
