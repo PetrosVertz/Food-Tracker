@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RECOVERY+ new look</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.rx-scroll::-webkit-scrollbar{display:none}
+.rx-hot{background:transparent;border:0;padding:0;cursor:pointer;border-radius:40%}
+.rx-hot:focus-visible{outline:2px solid #c6f432}
+.rx-press{transition:transform .15s ease}.rx-press:active{transform:scale(.98)}
+@media (prefers-reduced-motion:no-preference){.rx-in{animation:rxin .6s cubic-bezier(.2,.9,.25,1) both}.rx-pop{animation:rxpop .35s cubic-bezier(.2,.9,.25,1) both}}
+@keyframes rxin{from{opacity:0;transform:scale(.985)}}
+@keyframes rxpop{from{opacity:0;transform:translateY(-4px)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, -apple-system, system-ui, sans-serif">
+<div class="rx-scroll" id="{{pre}}-scroll" style="position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 112px; box-sizing: border-box">
+
+<header style="display: flex; align-items: center; justify-content: center; position: relative; height: 56px">
+<button type="button" aria-label="Back" style="position: absolute; left: -4px; top: 6px; width: 44px; height: 44px; border: 0; background: transparent; color: {{t.tx}}; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin: 0; font-size: 31px; font-style: italic; font-weight: 800; letter-spacing: -0.02em">RECOVERY+</h1>
+</header>
+<nav aria-label="Gym pages" style="display: flex; justify-content: space-between; align-items: center; background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 28px; padding: 5px; margin: 8px 0 18px; box-shadow: {{t.sh}}">
+<span style="font-size: 13px; color: {{t.sub}}; padding: 12px 10px; font-weight: 500; white-space: nowrap">Week Planner</span>
+<span style="background: {{t.tabBg}}; color: #c6f432; font-weight: 800; font-style: italic; font-size: 15px; border-radius: 22px; padding: 12px 22px; -webkit-text-stroke: {{t.tabStroke}}; box-shadow: 0 4px 14px rgba(0,0,0,.25)">RECOVERY+</span>
+<span style="font-size: 13px; color: {{t.sub}}; padding: 12px 10px; font-weight: 500; white-space: nowrap">Workouts</span>
+</nav>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<section style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 26px; box-shadow: {{t.sh}}; padding: 18px; margin-bottom: 14px">
+<div style="display: flex; gap: 16px; align-items: center">
+<div style="position: relative; width: 92px; height: 92px; flex: none">
+<svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><sc-for list="{{segs}}" as="s" hint-placeholder-count="10"><circle cx="46" cy="46" r="38" fill="none" stroke="{{t.unk}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{s.dash}}" stroke-dashoffset="{{s.off}}" transform="rotate(-90 46 46)"></circle></sc-for></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font-size: 26px; font-weight: 800; line-height: 1">–</b><span style="font-size: 11px; color: {{t.sub}}; margin-top: 3px; font-weight: 600">No Data</span></div>
+</div>
+<div><small style="display: block; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: {{t.sub}}; font-weight: 600">RECOVERY+</small>
+<p style="margin: 5px 0; font-size: 18px; font-weight: 700">No Recovery Data Yet</p>
+<small style="display: block; color: {{t.sub}}; font-size: 13.5px; line-height: 1.4">Log your first workout and your muscles light up here.</small></div>
+</div>
+<a href="Main.dc.html" class="rx-press" style="margin-top: 16px; text-decoration: none; border-radius: 16px; background: #c6f432; color: #0f1113; font-weight: 700; font-size: 16px; height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Start A Workout</a>
+</section>
+</sc-if>
+
+<sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+<section style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 26px; box-shadow: {{t.sh}}; padding: 18px; margin-bottom: 14px">
+<div style="display: flex; gap: 16px; align-items: center">
+<div style="position: relative; width: 92px; height: 92px; flex: none">
+<svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label="6 of 10 muscle groups ready"><sc-for list="{{segs}}" as="s" hint-placeholder-count="10"><circle cx="46" cy="46" r="38" fill="none" stroke="{{s.col}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{s.dash}}" stroke-dashoffset="{{s.off}}" transform="rotate(-90 46 46)"></circle></sc-for></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">6<small style="font-size: 13px; color: {{t.sub}}; font-weight: 600">/10</small></b><span style="font-size: 11px; color: {{t.sub}}; margin-top: 3px; font-weight: 600">Ready</span></div>
+</div>
+<div><small style="display: block; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: {{t.sub}}; font-weight: 600">Today · Wed 16 Dec</small>
+<p style="margin: 5px 0; font-size: 18px; line-height: 1.32; font-weight: 500; letter-spacing: -0.01em"><b style="color: {{t.lowt}}">Biceps</b> needs rest. <b style="color: {{t.midt}}">Quads, side delts and mid chest</b> are recovering.</p>
+<small style="display: block; color: {{t.sub}}; font-size: 13.5px">Everything else is ready to train.</small></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid {{t.line}}">
+<span style="width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: {{t.okBg}}; color: {{t.okt}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<div style="flex: 1"><b style="display: block; font-size: 15.5px">Push Day</b><small style="color: {{t.sub}}; font-size: 13px">Tomorrow, 6:00 PM</small></div>
+<span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{t.okBg}}; color: {{t.okt}}">Good To Go</span>
+</div>
+</section>
+</sc-if>
+
+<section style="position: relative; background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 26px; box-shadow: {{t.sh}}; padding: 18px 12px 14px; margin-bottom: 14px; overflow: hidden">
+<div style="position: absolute; inset: 0; background: {{t.spot}}; pointer-events: none"></div>
+<div class="rx-in" style="position: relative; width: 300px; margin: 0 auto; aspect-ratio: {{aspect}}">
+<img src="{{bodyUrl}}" alt="{{bodyAlt}}" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
+<sc-for list="{{hots}}" as="h" hint-placeholder-count="0"><button type="button" class="rx-hot" aria-label="{{h.label}}" onClick="{{h.pick}}" style="position: absolute; left: {{h.l}}%; top: {{h.t}}%; width: {{h.w}}%; height: {{h.h}}%; box-shadow: {{h.ring}}"></button></sc-for>
+</div>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: center; margin-top: 14px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 7px 10px; border-radius: 999px; background: {{t.card2}}"><i style="width: 9px; height: 9px; border-radius: 50%; background: {{t.unk}}"></i>Grey = No Workout Data Yet</span></div>
+</sc-if>
+<sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; display: flex; justify-content: center; gap: 6px; margin-top: 14px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button type="button" class="rx-press" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: 600 12px Inter, sans-serif; padding: 7px 9px; min-height: 32px; border-radius: 999px; background: {{c.bg}}; color: {{t.tx}}; border: 1px solid {{c.bd}}; cursor: pointer"><i style="width: 9px; height: 9px; border-radius: 50%; background: {{c.dot}}"></i>{{c.label}} <b style="color: {{t.sub}}">{{c.n}}</b></button></sc-for>
+</div>
+<small style="position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; color: {{t.sub}}; font-size: 12px; margin-top: 10px">{{hint}}</small>
+</sc-if>
+</section>
+
+<sc-if value="{{showReady}}" hint-placeholder-val="{{ false }}">
+<section class="rx-pop" style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 22px; box-shadow: {{t.sh}}; padding: 16px 18px; margin: 20px 0 14px">
+<b style="display: block; font-size: 16px; margin-bottom: 10px">Ready To Train</b>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{readyList}}" as="r" hint-placeholder-count="6"><span style="font-size: 13px; font-weight: 600; padding: 7px 11px; border-radius: 999px; background: {{t.okBg}}; color: {{t.okt}}">{{r}}</span></sc-for></div>
+</section>
+</sc-if>
+
+<sc-if value="{{showWatch}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: baseline; justify-content: space-between; margin: 24px 4px 10px"><h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em">Muscles To Watch</h2><small style="color: {{t.sub}}; font-size: 12.5px">{{watchNote}}</small></div>
+<sc-for list="{{cards}}" as="m" hint-placeholder-count="4">
+<button type="button" id="{{m.id}}" class="rx-press" onClick="{{m.pick}}" aria-expanded="{{m.sel}}" style="width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; display: block; background: {{t.card}}; border: {{m.border}}; border-radius: 26px; box-shadow: {{t.sh}}; padding: 14px; margin-bottom: 12px">
+<div style="display: flex; gap: 14px">
+<div style="width: 84px; height: 96px; flex: none; border-radius: 18px; background: {{t.card2}}; overflow: hidden; padding: 6px; box-sizing: border-box"><img src="{{m.pic}}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block"></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center"><small style="font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: {{t.sub}}; font-weight: 600">{{m.group}}</small><span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{m.pillBg}}; color: {{m.pillTx}}">{{m.state}}</span></div>
+<b style="font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 2px 0 6px">{{m.name}}</b>
+<b style="font-size: 14.5px; font-weight: 600">{{m.when}}</b><small style="color: {{t.sub}}; font-size: 12.5px">{{m.about}}</small>
+<div style="height: 5px; border-radius: 5px; background: {{t.card2}}; margin-top: 8px; overflow: hidden"><i style="display: block; height: 100%; width: {{m.pct}}%; border-radius: 5px; background: {{m.col}}"></i></div>
+</div>
+</div>
+<sc-if value="{{m.sel}}" hint-placeholder-val="{{ false }}">
+<div class="rx-pop" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid {{t.line}}; font-size: 13.5px; line-height: 1.5; color: {{t.sub}}">Last hit by <b style="color: {{t.tx}}">{{m.ex}}</b> · {{m.sets}} hard sets this week.<br>About {{m.pct}}% recovered.</div>
+</sc-if>
+</button>
+</sc-for>
+</sc-if>
+
+<section style="display: flex; align-items: center; gap: 12px; background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 26px; box-shadow: {{t.sh}}; padding: 14px 18px; margin-top: 22px; margin-bottom: 14px">
+<div style="flex: 1"><b id="{{pre}}-advl" style="display: block; font-size: 16.5px">Advanced</b><small style="color: {{t.sub}}; font-size: 12.5px">Details for each muscle and how RECOVERY+ decided</small></div>
+<button type="button" role="switch" aria-checked="{{adv}}" aria-labelledby="{{pre}}-advl" onClick="{{toggleAdv}}" style="width: 52px; height: 31px; border-radius: 20px; position: relative; flex: none; border: 1px solid {{t.line}}; background: {{advBg}}; cursor: pointer; padding: 0"><i style="position: absolute; top: 3px; left: {{advKnob}}px; width: 23px; height: 23px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s"></i></button>
+</section>
+
+<sc-if value="{{showAdv}}" hint-placeholder-val="{{ false }}">
+<div class="rx-pop">
+<section style="display: flex; gap: 12px; align-items: flex-start; background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 22px; box-shadow: {{t.sh}}; padding: 16px 18px; margin-bottom: 14px">
+<span style="width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: {{t.accBg}}; color: {{t.ink}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span>
+<div><b style="display: block; font-size: 15.5px; margin-bottom: 2px">How Sure: Moderate</b><small style="color: {{t.sub}}; font-size: 13px; line-height: 1.4">Applies to every muscle below. More repeat workouts will sharpen these estimates.</small></div>
+</section>
+<div style="margin: 24px 4px 10px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Details</h2></div>
+<sc-for list="{{details}}" as="d" hint-placeholder-count="4">
+<section style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 22px; box-shadow: {{t.sh}}; padding: 16px 18px 4px; margin-bottom: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 17px">{{d.name}}</b><span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{d.pillBg}}; color: {{d.pillTx}}">{{d.state}}</span></div>
+<div style="display: grid; grid-template-columns: 0.8fr 1.4fr 1fr; gap: 8px; margin: 14px 0 4px">
+<div style="background: {{t.card2}}; border-radius: 14px; padding: 10px"><b style="display: block; font-size: 17px">{{d.sets}}</b><small style="display: block; color: {{t.sub}}; font-size: 11px; margin-top: 3px">Hard Sets This Week</small></div>
+<div style="background: {{t.card2}}; border-radius: 14px; padding: 10px"><b style="display: block; font-size: 13px; line-height: 1.3">{{d.ex}}</b><small style="display: block; color: {{t.sub}}; font-size: 11px; margin-top: 3px">From</small></div>
+<div style="background: {{t.card2}}; border-radius: 14px; padding: 10px"><b style="display: block; font-size: 17px">{{d.range}}</b><small style="display: block; color: {{t.sub}}; font-size: 11px; margin-top: 3px">Ready Window</small></div>
+</div>
+<sc-if value="{{d.open}}" hint-placeholder-val="{{ false }}">
+<ul class="rx-pop" style="margin: 10px 0 0; padding: 0 0 0 18px; color: {{t.sub}}; font-size: 13px; line-height: 1.6"><sc-for list="{{d.more}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul>
+</sc-if>
+<button type="button" aria-expanded="{{d.open}}" onClick="{{d.toggle}}" style="width: 100%; min-height: 44px; display: flex; justify-content: center; align-items: center; gap: 4px; color: {{t.sub}}; font: 600 13px Inter, sans-serif; background: transparent; border: 0; cursor: pointer">{{d.moreLabel}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{d.rot}}"><path d="M6 9l6 6 6-6"></path></svg></button>
+</section>
+</sc-for>
+<div style="margin: 24px 4px 10px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">How RECOVERY+ Decided</h2></div>
+<section style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 22px; box-shadow: {{t.sh}}; padding: 6px 18px 14px; margin-bottom: 14px">
+<sc-for list="{{ctx}}" as="c" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid {{t.line}}">
+<span style="width: 34px; height: 34px; border-radius: 11px; background: {{t.card2}}; display: grid; place-items: center; flex: none; color: {{t.sub}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"></path></svg></span>
+<div><small style="color: {{t.sub}}; font-size: 12px; font-weight: 600">{{c.k}}</small><p style="margin: 2px 0 0; font-size: 14.5px; line-height: 1.35">{{c.v}}</p></div>
+</div>
+</sc-for>
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0 0; font-size: 15px; font-weight: 500"><span id="{{o.id}}">{{o.label}}</span><button type="button" role="switch" aria-checked="{{o.on}}" aria-labelledby="{{o.id}}" onClick="{{o.toggle}}" style="width: 52px; height: 31px; border-radius: 20px; position: relative; flex: none; border: 1px solid {{t.line}}; background: {{o.bg}}; cursor: pointer; padding: 0"><i style="position: absolute; top: 3px; left: {{o.knob}}px; width: 23px; height: 23px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s"></i></button></div>
+</sc-for>
+<p style="color: {{t.sub}}; font-size: 12px; margin: 14px 0 2px">Sleep, food and your goal never change muscle colours or hours.</p>
+</section>
+</div>
+</sc-if>
+
+<p style="text-align: center; color: {{t.sub}}; font-size: 12px; margin: 18px 0 0">Estimates from your logged sets, not medical advice.</p>
+</div>
+
+<nav aria-label="App" style="position: absolute; left: 16px; right: 16px; bottom: 18px; height: 72px; border-radius: 36px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; justify-content: space-around; align-items: center; color: {{t.sub}}; box-shadow: 0 10px 30px rgba(0,0,0,.25)">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle></svg>
+<span style="width: 58px; height: 58px; border-radius: 50%; background: #c6f432; color: #0f1113; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M19 12h2M6 8v8M18 8v8M8.5 10v4M15.5 10v4M8.5 12h7"></path></svg></span>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"></path></svg>
+<span style="width: 40px; height: 40px; border-radius: 50%; background: {{t.card2}}; display: grid; place-items: center; font-weight: 800; color: {{t.tx}}">T</span>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true,"section":"Look"},"empty":{"editor":"boolean","default":false,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { adv: false, sel: null, filter: 'all', open: { arms: true }, food: true, sleep: true }; }
+  pickMuscle(g) {
+    const sel = this.state.sel === g ? null : g;
+    this.setState({ sel: sel, filter: 'all' }, () => {
+      if (!sel) return;
+      const el = document.getElementById(this.pre() + '-' + sel), box = document.getElementById(this.pre() + '-scroll');
+      if (el && box) { const still = matchMedia('(prefers-reduced-motion: reduce)').matches; box.scrollTo({ top: el.offsetTop - 120, behavior: still ? 'auto' : 'smooth' }); }
+    });
+  }
+  pre() { return (this.props.dark ?? true) ? 'rxd' : 'rxl'; }
+  renderVals() {
+    const dark = this.props.dark ?? true, empty = this.props.empty ?? false, S = this.state;
+    const t = dark ? { bg: '#050607', card: '#121417', card2: '#1b1e22', line: 'rgba(255,255,255,.07)', tx: '#f4f5f6', sub: '#9ba1a8', ink: '#c6f432', accBg: 'rgba(198,244,50,.14)',
+        okt: '#6fd49a', okBg: 'rgba(111,212,154,.14)', mid: '#f2a93b', midt: '#f5b54f', midBg: 'rgba(242,169,59,.16)', low: '#ff6b4a', lowt: '#ff8466', lowBg: 'rgba(255,107,74,.16)', unk: '#4a4e54',
+        sh: 'none', spot: 'radial-gradient(circle at 50% 40%, rgba(244,245,246,.08), transparent 62%)', tabBg: '#f4f4f4', tabStroke: '0.5px #1a1a1a', ring: '#4fae7c' }
+      : { bg: '#eef0f3', card: '#ffffff', card2: '#f3f4f6', line: 'rgba(0,0,0,.06)', tx: '#111316', sub: '#5b616a', ink: '#4a6600', accBg: 'rgba(143,187,18,.16)',
+        okt: '#1d7a46', okBg: 'rgba(29,122,70,.10)', mid: '#e08a12', midt: '#9a5800', midBg: 'rgba(224,138,18,.14)', low: '#e0482a', lowt: '#b8321a', lowBg: 'rgba(224,72,42,.12)', unk: '#b9bdc3',
+        sh: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,25,35,.06)', spot: 'radial-gradient(circle at 50% 40%, rgba(143,187,18,.12), transparent 62%)', tabBg: '#14161a', tabStroke: '0', ring: '#1d7a46' };
+    const P = dark ? { arms: '/_blob/436a6b409a31817bf763633741da306d', quads: '/_blob/c6a390326faee69df6c85f42e50ec9cd', shoulders: '/_blob/cd9c73ce379872e3bfe343a1e0743d24', chest: '/_blob/f6f8ebd5247c62a427dd9d6efc902484' }
+      : { arms: '/_blob/8a9abdcd3e9e1cf615d2fede83a95b90', quads: '/_blob/3c613de1c935fa79f9d7c9b2dd335bf9', shoulders: '/_blob/14ceb036016763674839df36ce572fbe', chest: '/_blob/1a5e6c241c591fa4914009cafb08e10b' };
+    const M = [
+      { g: 'arms', group: 'Arms', name: 'Biceps', st: 'low', state: 'Needs Rest', when: 'Ready Fri Afternoon', about: 'in about 2 days', pct: 4, sets: 5, ex: 'Barbell Curl', range: '35–58 h', more: ['No reps in reserve logged, so normal effort is assumed', '5 sets to failure', 'Strength trend: needs more repeat workouts'] },
+      { g: 'quads', group: 'Legs', name: 'Quads', st: 'mid', state: 'Recovering', when: 'Ready Tomorrow Afternoon', about: 'in about a day', pct: 70, sets: 8, ex: 'Back Squat, Leg Extension', range: '15–25 h', more: ['No reps in reserve logged, so normal effort is assumed', '5 sets to failure', 'Strength trend: needs more repeat workouts'] },
+      { g: 'shoulders', group: 'Shoulders', name: 'Side Delts', st: 'mid', state: 'Recovering', when: 'Ready Tonight', about: 'in about 7 h', pct: 81, sets: 8, ex: 'Overhead Press, Lateral Raise', range: '5–9 h', more: ['No reps in reserve logged, so normal effort is assumed', 'Strength trend: needs more repeat workouts'] },
+      { g: 'chest', group: 'Chest', name: 'Mid Chest', st: 'mid', state: 'Recovering', when: 'Ready Tonight', about: 'in about 6 h', pct: 83, sets: 5, ex: 'Bench Press', range: '5–8 h', more: ['Reps in reserve logged on 5 of 5 sets', 'Strength trend: needs more repeat workouts'] }];
+    const col = st => st === 'low' ? [t.low, t.lowBg, t.lowt] : [t.mid, t.midBg, t.midt];
+    const f = S.filter, shown = M.filter(m => f === 'all' || (f === 'low' && m.st === 'low') || (f === 'mid' && m.st === 'mid'));
+    const cards = shown.map(m => ({ ...m, id: this.pre() + '-' + m.g, pic: P[m.g], col: col(m.st)[0], pillBg: col(m.st)[1], pillTx: col(m.st)[2], sel: S.sel === m.g,
+      border: S.sel === m.g ? '2px solid ' + col(m.st)[0] : '1px solid ' + t.line, pick: () => this.pickMuscle(m.g) }));
+    const order = ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'mid', 'mid', 'mid', 'low'], C = 2 * Math.PI * 38, seg = C / 10;
+    const segs = order.map((k, i) => ({ col: k === 'ok' ? t.ring : k === 'mid' ? t.mid : t.low, dash: (seg - 4) + ' ' + (C - seg + 4), off: -i * seg }));
+    const chip = (k, label, n, dot) => ({ label: label, n: n, dot: dot, on: f === k, bg: f === k ? (k === 'ok' ? t.okBg : k === 'mid' ? t.midBg : t.lowBg) : t.card2, bd: f === k ? dot : 'transparent',
+      pick: () => this.setState({ filter: f === k ? 'all' : k, sel: null }) });
+    const HOT = dark ? [{"g":"quads","l":8.5,"t":42.3,"w":13.8,"h":25.7},{"g":"quads","l":22.5,"t":42.2,"w":13.8,"h":25.6},{"g":"chest","l":9.4,"t":18,"w":26,"h":11.8},{"g":"arms","l":4.4,"t":23.7,"w":8.8,"h":13.6},{"g":"arms","l":31.6,"t":23.7,"w":8.7,"h":13.6},{"g":"quads","l":63.8,"t":47.3,"w":7,"h":16.7},{"g":"shoulders","l":31.3,"t":17,"w":9.7,"h":12},{"g":"shoulders","l":3.7,"t":17,"w":9.6,"h":12},{"g":"quads","l":84.7,"t":47.3,"w":6.9,"h":16.5},{"g":"shoulders","l":87.2,"t":17.2,"w":9.5,"h":11},{"g":"shoulders","l":58.8,"t":17.2,"w":9.5,"h":11}] : [{"g":"chest","l":4.2,"t":20.8,"w":26.4,"h":17.2},{"g":"quads","l":7,"t":41.7,"w":13.7,"h":28.1},{"g":"quads","l":19.4,"t":41.8,"w":13.7,"h":28},{"g":"quads","l":85.2,"t":46,"w":7.5,"h":18.8},{"g":"quads","l":65.6,"t":47.1,"w":7.5,"h":18},{"g":"arms","l":4.2,"t":24,"w":8.9,"h":14},{"g":"arms","l":26.9,"t":24,"w":8.8,"h":14.1},{"g":"shoulders","l":4.5,"t":19.4,"w":9.8,"h":10},{"g":"shoulders","l":25.9,"t":19.4,"w":9.6,"h":10}];
+    const nm = { arms: 'Biceps, needs rest', quads: 'Quads, recovering', shoulders: 'Side delts, recovering', chest: 'Mid chest, recovering' };
+    const hots = empty ? [] : HOT.map(h => ({ ...h, label: nm[h.g], ring: S.sel === h.g ? '0 0 0 2px ' + (h.g === 'arms' ? t.low : t.mid) : 'none', pick: () => this.pickMuscle(h.g) }));
+    const details = M.map(m => { const open = !!S.open[m.g]; return { ...m, pillBg: col(m.st)[1], pillTx: col(m.st)[2], open: open, moreLabel: open ? 'Less' : 'More', rot: open ? 'rotate(180deg)' : 'none',
+      toggle: () => this.setState({ open: { ...S.open, [m.g]: !open } }) }; });
+    const sw = on => ({ bg: on ? '#c6f432' : t.card2, knob: on ? 24 : 3 });
+    const opts = [{ id: this.pre() + '-food', label: 'Use Food Data', on: S.food, ...sw(S.food), toggle: () => this.setState({ food: !S.food }) },
+      { id: this.pre() + '-sleep', label: 'Use Sleep Data', on: S.sleep, ...sw(S.sleep), toggle: () => this.setState({ sleep: !S.sleep }) }];
+    const ctx = [
+      { icon: 'M7 4h10a2 2 0 012 2v13a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2zM9 10h6M9 14h4', k: 'Why This Suggestion', v: 'Push Day’s muscles look ready.' },
+      { icon: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z', k: 'Sleep', v: S.sleep ? 'Not connected, so nothing is assumed.' : 'Off. Sleep is not used.' },
+      { icon: 'M3 11h18a9 9 0 01-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5', k: 'Food', v: S.food ? 'Not enough full days logged yet.' : 'Off. Food is not used.' },
+      { icon: 'M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 7.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z', k: 'Goal', v: S.food ? 'Cut · calories vs target unknown.' : 'Off. Food is not used.' },
+      { icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', k: 'Data', v: '4 workouts, last on 16 Dec.' }];
+    const sv = dark ? 'aa57f88b3d6e527495e9eccc2d1dbf46' : 'ce7291b4ee0d33ecb3303fd98473bc3c';
+    return { t: t, pre: this.pre(), empty: empty, full: !empty, segs: segs, cards: cards, details: details, opts: opts, ctx: ctx, hots: hots,
+      chips: [chip('ok', 'Ready', 6, t.okt), chip('mid', 'Recovering', 3, t.mid), chip('low', 'Needs Rest', 1, t.low)],
+      hint: f === 'ok' ? 'Showing ready muscles · tap again for all' : f !== 'all' ? 'Filtered · tap the label again for all' : 'Tap a muscle or a label',
+      showReady: !empty && f === 'ok', readyList: ['Back', 'Core', 'Hamstrings', 'Glutes', 'Adductors', 'Calves'],
+      showWatch: !empty && f !== 'ok', watchNote: f === 'all' ? 'Worst first' : 'Filtered',
+      bodyUrl: empty ? '/_blob/bbc944e2a400e07170e8ef162316470d' : '/_blob/' + sv, aspect: dark ? '998 / 1160' : '892 / 1117',
+      bodyAlt: empty ? 'Body, all grey: no workout data yet' : 'Body map: biceps needs rest; quads, side delts and mid chest recovering; the rest ready',
+      adv: S.adv, showAdv: S.adv, advBg: S.adv ? '#c6f432' : t.card2, advKnob: S.adv ? 24 : 3, toggleAdv: () => this.setState({ adv: !S.adv }) };
+  }
+}
+</script>
+</body>
+</html>
