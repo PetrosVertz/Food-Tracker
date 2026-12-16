@@ -283,6 +283,15 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
       for(let k = 5; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ lbl: k ? short(fr) : T_('chNowWk'), v: sessions.filter(s => s && s.date >= fr && s.date <= to).reduce((a, s) => a + (s.exercises || []).reduce((b, x) => b + (x.sets || []).filter(main).length, 0), 0), today: !k }); }
       if(wk.filter(x => x.v > 0).length < 2) return null; const pw = wk.slice(0, 5).filter(x => x.v > 0), avg = pw.length >= 2 ? pw.reduce((s, x) => s + x.v, 0) / pw.length : 0, ch = avg ? Math.round((wk[5].v - avg) / avg * 100) : 0;
       return { title: T_('chVolume'), html: hdr(String(wk[5].v), T_('chSetsWk'), avg ? chip(T_('chVsAvg', { n: (ch > 0 ? '+' : '') + ch + '%' }), ch >= 0 ? 'pos' : 'mute', ch ? (ch > 0 ? 1 : -1) : 0) : '') + cols(wk, T_('chVolume')) }; },
+    // Learning 1.0 batch 2: one muscle group's working sets per workout over the last 8 weeks (the soreness check-in's graph); the latest
+    // workout is highlighted, the usual (middle) number shown. {muscle: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves}
+    musclesets(a){ const C = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null, g = String(a && a.muscle || '').toLowerCase().trim();
+      if(!C || !C.groupSetsOf || !C.GROUPS10.includes(g) || typeof sessions === 'undefined' || !Array.isArray(sessions) || typeof exById !== 'function') return null;
+      const from = back(56), exf = id => { try{ return exById(id); }catch(e){ return null; } };
+      const pts = sessions.filter(s => s && s.date >= from).sort((x, y) => String(x.start || x.date).localeCompare(String(y.start || y.date))).map(s => ({ d: s.date, v: C.groupSetsOf(s, exf)[g] || 0 })).filter(p => p.v > 0);
+      if(pts.length < 2) return null; const items = pts.slice(-12).map((p, i, l) => ({ lbl: short(p.d), v: p.v, today: i === l.length - 1 }));
+      const prev = items.slice(0, -1).map(x => x.v).sort((x, y) => x - y), u = prev.length % 2 ? prev[(prev.length - 1) / 2] : (prev[prev.length / 2 - 1] + prev[prev.length / 2]) / 2, nm = typeof ML === 'function' ? ML(g) : g;
+      return { title: T_('chMuscleSets', { g: nm }), html: hdr(String(items[items.length - 1].v), T_('chSetsU'), chip(T_('chUsualN', { n: F(Math.round(u * 10) / 10) }), 'mute')) + cols(items, T_('chMuscleSets', { g: nm })) }; },
     // strength: each main lift's estimated max now against 4 weeks ago (most trained first)
     lifts(){ if(typeof exHistory !== 'function' || typeof sessions === 'undefined') return null; const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if((e.sets || []).some(st => st.done && +st.w > 0)) n[e.exId] = (n[e.exId] || 0) + 1; }));
       const from = back(28), rows = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => { const h = exHistory(id).filter(x => +x.e1 > 0); if(h.length < 2) return null;

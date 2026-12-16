@@ -455,6 +455,13 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: ci.act.id, args: ci.act.args, why: ci.act.why }], ci.act.coach === 'food' ? 'food' : 'gym') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
+    // Learning 1.0 batch 2: the soreness check-in — the sets graph and the 0-10 slider in the card; Save keeps the rating (Undo), Not Now = nothing
+    if(ci.sore && ci.sore.g && typeof AthleteActions !== 'undefined' && AthleteActions.soreSpec){ const sp = AthleteActions.soreSpec(ci.sore.g, ci.sore.x), pre = g ? g.html : '';
+      return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: ci.chart || null, sore: ci.sore }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, sore: sp.sore, _pre: pre,
+        body: done ? '' : pre + AthleteActions.soreHtml(null), ...(done ? { done } : {}), actions: [
+        { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed'), body: '' }); } },
+        { label: t('ciSoreSave'), primary: true, pill: true, off: () => sp.sore.v == null, run(cd, ch){ if(cd.done || sp.sore.v == null) return; const u = sp.save(sp.sore.v);
+          AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciSoreSaved', { n: sp.sore.v }), body: '', ...(u ? { undo: u } : {}) }); } } ] }] }; }
     // Coaches 3.0 B2: the age, once — a number box in the card; Skip never asks again
     if(ci.age) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, age: true }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, ...(done ? { done } : {}),
       body: done ? '' : `<label class="ciagel"><span>${esc(t('ciAgeLbl'))}</span><input class="ciage" type="number" inputmode="numeric" min="13" max="100" step="1" aria-label="${esc(t('ciAgeLbl'))}"></label>`, actions: [

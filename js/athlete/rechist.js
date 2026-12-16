@@ -33,13 +33,15 @@ const AthleteRecHist = (() => {
   // Athlete Profile part 4 (owner: soreness reports may teach RECOVERY+): a rating from the coach's slider card is kept with what RECOVERY+ said
   // about that group at that moment: { g, s: 0-10, st: 'ready' | 'recovering' | 'needs_rest' | 'unknown' }, newest per group per day.
   // RecoveryPlus.calibrate() reads them back (bounded, like a telling pair of workouts). Call BEFORE the rating itself is saved.
-  function noteSore(group, score, now){ const b = big(); if(!b) return null; now = now || Date.now();
+  // Learning 1.0 batch 2: x (optional) = how much bigger than usual the workout was for that group (sets ÷ usual), from the soreness check-in;
+  // kept with the rating so RECOVERY+ can learn how much extra work this person handles (volumeTolerance).
+  function noteSore(group, score, now, x){ const b = big(); if(!b) return null; now = now || Date.now(); const xr = +x > 0 && +x < 20 ? Math.round(+x * 100) / 100 : null;
     const gs = group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [group], sc = Math.max(0, Math.min(10, Math.round(+score)));
     if(!gs.every(g => /^[a-z_]{2,20}$/.test(g)) || !isFinite(sc)) return null;
     let snap = null; try{ snap = typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : null; }catch(e){}
     const day = dayOf(now), was = b.get('rechist:' + day) || { day, at: now, overall: snap && snap.overall ? snap.overall.assessment : 'unknown', conf: 'low', rec: [] };
     const sore = (Array.isArray(was.sore) ? was.sore : []).filter(x => !gs.includes(x.g));
-    gs.forEach(g => { const v = snap && snap.groups && snap.groups[g]; sore.push({ g, s: sc, st: v ? (v.detail || v.state) : 'unknown' }); });
+    gs.forEach(g => { const v = snap && snap.groups && snap.groups[g]; sore.push({ g, s: sc, st: v ? (v.detail || v.state) : 'unknown', ...(xr ? { x: xr } : {}) }); });
     const r = { ...was, sore: sore.slice(-10) }; b.put('rechist:' + day, r).catch(() => {});
     try{ if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }catch(e){}
     return r; }
@@ -53,7 +55,7 @@ const AthleteRecHist = (() => {
       const x = { day: r.day, at: isFinite(+r.at) ? +r.at : Date.parse(r.day), overall: ['ready', 'caution', 'rest', 'unknown', 'proceed'].includes(r.overall) ? r.overall : 'unknown',
         conf: typeof r.conf === 'string' ? r.conf.slice(0, 12) : 'low', rec: Array.isArray(r.rec) ? r.rec.filter(g => typeof g === 'string' && /^[a-z_]{2,20}$/.test(g)).slice(0, 10) : [],
         ...(typeof r.next === 'string' ? { next: r.next.slice(0, 20) } : {}), ...(typeof r.felt === 'string' ? { felt: r.felt.slice(0, 160) } : {}), ...(r.rebuilt === true ? { rebuilt: true } : {}),
-        ...(Array.isArray(r.sore) ? { sore: r.sore.filter(x => x && /^[a-z_]{2,20}$/.test(x.g || '') && isFinite(+x.s) && ['ready', 'recovering', 'needs_rest', 'unknown'].includes(x.st)).map(x => ({ g: x.g, s: Math.max(0, Math.min(10, Math.round(+x.s))), st: x.st })).slice(0, 10) } : {}) };
+        ...(Array.isArray(r.sore) ? { sore: r.sore.filter(x => x && /^[a-z_]{2,20}$/.test(x.g || '') && isFinite(+x.s) && ['ready', 'recovering', 'needs_rest', 'unknown'].includes(x.st)).map(x => ({ g: x.g, s: Math.max(0, Math.min(10, Math.round(+x.s))), st: x.st, ...(+x.x > 0 && +x.x < 20 ? { x: Math.round(+x.x * 100) / 100 } : {}) })).slice(0, 10) } : {}) };
       b.put('rechist:' + r.day, x).catch(() => {}); n++; });
     const ks = b.list('rechist:'); if(ks.length > KEEP) ks.slice(0, ks.length - KEEP).forEach(k => b.del(k).catch(() => {}));
     return n; }

@@ -488,6 +488,43 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     B.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:shoulder', text: 'shoulder hurts on bench' }], 'gym', {});
     B.AthleteMemory.all()[0].at = Date.now() - 20 * DAY; B.AthleteMemory.all()[0].last = undefined;
     const inj = B.AthleteCheckins.next('gym'); check(inj && /^(injury|weekly)/.test(inj.key), 'check-in: an open injury not mentioned for 14+ days → the Gym Coach asks how it is');
+    // Learning 1.0 batch 2: the soreness check-in — yesterday's chest work well over its usual → the Gym Coach asks, once, with the sets graph
+    {
+      const R = boot(); R.c.saveProfile = () => R.Store.save('profile', R.c.profile);
+      vm.runInContext(read('js/recovery-plus.js'), R.c);
+      R.c.exById = id => ({ bench: { id: 'bench', mu: { chest_mid: 55, delt_front: 20, triceps: 25 } }, squat: { id: 'squat', mu: { quads: 55, glutes: 25, adductors: 10, lower_back: 10 } } })[id] || null;
+      const wk = (d, exId, n) => ({ id: 'w' + d + exId, date: d, start: d + 'T18:00:00', end: d + 'T19:00:00', exercises: [{ exId, sets: Array.from({ length: n }, () => ({ w: 80, r: 8, done: true })) }] });
+      R.c.sessions.push(...[30, 23, 16, 9, 4].map(k => wk(addDays(TODAY, -k), 'bench', 4)), wk(addDays(TODAY, -1), 'bench', 9));
+      let ci = R.AthleteCheckins.next('gym');
+      check(ci && ci.key === 'sorevol:' + addDays(TODAY, -1) + ':chest' && ci.sore.g === 'chest' && ci.sore.n === 9 && ci.sore.u === 4 && ci.chart.kind === 'musclesets', 'soreness check-in: 9 chest sets yesterday against a usual 4 → the Gym Coach asks how chest feels, with the sets graph');
+      R.AthleteCheckins.shown('gym', ci);
+      check(R.AthleteCheckins.asked() && R.c.profile.checkins.sore.chest === TODAY, 'soreness check-in: it is today\'s one question, and the day chest was asked is kept');
+      R.c.profile.checkins.day.gym = '2000-01-01'; R.c.profile.checkins.q = '2000-01-01';
+      check(!(R.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('sorevol'), 'soreness check-in: the same muscle is not asked again within 14 days');
+      const N = boot(); vm.runInContext(read('js/recovery-plus.js'), N.c); N.c.exById = R.c.exById;
+      N.c.sessions.push(...[30, 23, 16, 9, 4].map(k => wk(addDays(TODAY, -k), 'bench', 4)), wk(addDays(TODAY, -1), 'bench', 5));
+      check(!(N.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('sorevol'), 'soreness check-in: a normal day (5 sets against 4) never asks');
+      const Q = boot(); vm.runInContext(read('js/recovery-plus.js'), Q.c); Q.c.exById = R.c.exById; Q.c.profile.checkins = { day: {}, off: {}, q: TODAY };
+      Q.c.sessions.push(...[30, 23, 16, 9, 4].map(k => wk(addDays(TODAY, -k), 'bench', 4)), wk(addDays(TODAY, -1), 'bench', 9));
+      check(!(Q.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('sorevol'), 'soreness check-in: never when a coach already asked a question today');
+      const K = boot(); vm.runInContext(read('js/recovery-plus.js'), K.c); K.c.exById = R.c.exById;
+      K.c.sessions.push(...[40, 33].map(k => wk(addDays(TODAY, -k), 'squat', 4)), wk(addDays(TODAY, -1), 'squat', 4));
+      const kb = K.AthleteCheckins.next('gym'); check(kb && kb.key.startsWith('sorevol') && kb.sore.g === 'quads' && kb.sore.u === null, 'soreness check-in: legs trained again after 10+ days off → asked too');
+    }
+    // Learning 1.0 batch 2: the silent scorecard — next-weight suggestions written down after a workout, checked at the next one
+    {
+      const Z = boot(); vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.__Z = AthleteScore;', Z.c); const SC = Z.c.__Z;
+      Z.c.GymIntel = { progression: id => id === 'bench' ? { act: 'up', w: 82.5, r: 8 } : id === 'new' ? { act: 'start', est: true, w: 20, r: 10 } : null };
+      const t0 = Date.now() - 5 * DAY, ses0 = { id: 'z0', date: addDays(TODAY, -5), start: new Date(t0).toISOString(), exercises: [{ exId: 'bench', sets: [{ w: 80, r: 8, done: true }] }, { exId: 'new', sets: [{ w: 20, r: 10, done: true }] }] };
+      check(SC.afterWorkout(ses0, t0) === 1 && SC._list().length === 1 && SC._list()[0].w === 82.5, 'scorecard: the next-weight suggestion is written down after a workout (an estimate for a brand-new lift is not)');
+      check(SC.weight().n === 0 && SC.weight().open === 1, 'scorecard: no answer yet = open, not counted');
+      Z.c.sessions.push({ id: 'z1', date: addDays(TODAY, -2), start: new Date(Date.now() - 2 * DAY).toISOString(), exercises: [{ exId: 'bench', sets: [{ w: 82.5, r: 8, done: true }, { w: 82.5, r: 7, done: true }] }] });
+      check(SC.weight().n === 1 && SC.weight().hit === 1, 'scorecard: 82.5 kg × 8 done at the next workout → reached');
+      SC.afterWorkout(Z.c.sessions[0], Date.now() - 2 * DAY + 3600e3);
+      Z.c.sessions.push({ id: 'z2', date: TODAY, start: new Date(Date.now() - 3600e3).toISOString(), exercises: [{ exId: 'bench', sets: [{ w: 80, r: 8, done: true }, { type: 'W', w: 90, r: 8, done: true }] }] });
+      const w = SC.weight(); check(w.n === 2 && w.hit === 1 && w.rate === .5, 'scorecard: 80 kg at the next workout → not reached (a warm-up never counts)');
+      Z.Store.big.put('score:w', 'broken'); check(SC.weight().n === 0, 'scorecard: a damaged list reads as empty');
+    }
     // what worked: card answers by action id reach both coaches
     ['apply', 'apply', 'dismiss'].forEach((a, i) => B.Supervisor.decide('chef', a, 0, i < 2 ? 'addShopping' : 'setTargets'));
     const sh = B.Supervisor.context('food', 'chef');

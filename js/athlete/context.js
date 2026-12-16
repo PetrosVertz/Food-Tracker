@@ -101,7 +101,10 @@ const AthleteContext = (() => {
       let pers = ''; try{ const pg = typeof RecoveryPlus !== 'undefined' ? ((RecoveryPlus.snapshot() || {}).personal || {}).groups || {} : {}, E = Object.entries(pg);
         const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f})`), st = E.some(([, v]) => v.basis === 'start');
         if(lrn.length) pers = ` Personal recovery speed learned by RECOVERY+ from their workouts${E.some(([, v]) => v.basis === 'workouts_and_ratings') ? ' and soreness ratings' : ''}: ${lrn.slice(0, 6).join(', ')}.`;
-        if(st) pers += ' Groups with no evidence yet start a little slower, from their age or experience.'; }catch(e){}
+        if(st) pers += ' Groups with no evidence yet start a little slower, from their age or experience.';
+        // Learning 1.0 batch 2: how much EXTRA work a group handles (their soreness answers after unusually big days; a label, never hours)
+        const tol = ((RecoveryPlus.snapshot() || {}).personal || {}).tolerance || {}, lo = Object.keys(tol).filter(g => tol[g].level === 'low'), hi = Object.keys(tol).filter(g => tol[g].level === 'high');
+        if(lo.length || hi.length) pers += ` Extra-work tolerance (their soreness after unusually big days): ${[lo.length ? `${lo.join(', ')} get very sore after big jumps (when building workouts or adding sets there, grow the sets slowly, about +2 a week)` : '', hi.length ? `${hi.join(', ')} handle big jumps well` : ''].filter(Boolean).join('; ')}.`; }catch(e){}
       return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''}${pers} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}${tiringLine(r)}`; },
     // how complete each record is (Athlete OS usage slice), so the coach knows which data can carry a claim. Fridge AI: food + fridge only.
     usage(spec){ const u = S('usage'); if(!u || u.error) return '';

@@ -247,6 +247,8 @@ const Profiler = (() => {
     r.body = body(); r.goals = goals(); r.settings = settingsSummary(); r.food = food(); r.training = training();
     r.recovery = recovery(m); r.effort = effort();
     r.progress = progress(m, r.recovery.check);
+    // Learning 1.0 batch 2: the silent scorecard (how right the app has been: recovery expected vs actual, next-weight suggestions reached)
+    try{ r.scorecard = typeof AthleteScore !== 'undefined' ? AthleteScore.summary() : null; }catch(e){ r.scorecard = null; }
     r.log = { opensPerDay: m.opens, errors: m.errors, workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { weekPlannerAdvanced: r.settings.weekPlannerAdvanced, usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };

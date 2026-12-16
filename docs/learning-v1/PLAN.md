@@ -96,3 +96,13 @@ ignore / soreness answer → back to the start.
 
 ## Tracker
 (each batch: what was built, PR, what was skipped and why)
+- **Batch 1 · Notes safety: done** (PR #330, merged 16 Dec 2026). `AthleteMemory.accept(…, { said })` + `userSaid()`; Yes / Keep It card
+  `AthleteActions.memAsk()`. 12 tests in athlete-test.
+- **Batch 2 · Recovery measured + scorecard + soreness check-in: done.** Items 5-11.
+  - 5-7: `RecoveryCore.pairEvidence()` (expected vs actual, like with like, RIR, odd days 0.5); `calibrate()` / `exerciseFactors()` use it;
+    soreness ratings now count half. The old test data mixed bench and fly blocks in time; the new model rightly saw fly's chest fatigue,
+    so the test data was separated (the rule did not change to fit the test).
+  - 8: `AthleteScore` (next-weight suggestions, Store.big `score:w`, device only) + `RecoveryPlus.score()`; Settings › AI › How Right The
+    App Has Been; Beta profiler `scorecard`. Maintenance and goal-date predictions come with batches 3-4 (they need the range first).
+  - 9-11: check-in `sorevol` (graph `musclesets` + slider, one question a day, 14 / 28 days per group), `profile.checkins.sore`;
+    `volumeTolerance()` → `snapshot().personal.tolerance` → one line in the coaches' recovery fact sheet.
