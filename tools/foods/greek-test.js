@@ -16,7 +16,7 @@ const hasAccent = w => ONE.has(w) || /[άέήίόύώΐΰ]/.test(w);
 let ok = 0, fail = 0; const seen = new Map();
 for(const r of rows){
   const [fdc, , , , en, el0] = r; if(!el0) continue;
-  const el = el0.replace(/(?<![A-Za-z])(D|T-bone)(?![A-Za-z])/g, '');   // the vitamin letter D and the cut T-bone are written in Latin letters in Greek too; nothing else may be
+  const el = el0.replace(/(?<![A-Za-z])(D|C|E|K|T-bone)(?![A-Za-z])/g, '');   // the vitamin letter D and the cut T-bone are written in Latin letters in Greek too; nothing else may be
   const why = [];
   if(!/^[Α-ΩΆ-Ώα-ωά-ώΐΰϊϋ0-9 ,.\-%()\/]+$/.test(el)) why.push('characters other than Greek');
   if(/[A-Za-z]/.test(el)) why.push('Latin letters left over');

@@ -719,7 +719,7 @@ async function boot() {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); const dialogs = [];
     page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); }); page.on('pageerror', e => errs.push('[import] ' + e.message));
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
-    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', theme: { mode: 'dark', preset: 'lime' } }));
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, stk: { intro0: 1, intro: 1 }, lang: 'en', theme: { mode: 'dark', preset: 'lime' } }));
       localStorage.setItem('ft.foods.v1', JSON.stringify([{ id: 'keep', name: 'Keep Me' }])); });
     await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(300);
     const file = (o, n) => ({ name: n || 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(o)) });
