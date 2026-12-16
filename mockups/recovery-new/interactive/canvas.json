@@ -1,0 +1,4 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-16T17:31:49Z"},"title":"RECOVERY+ new look (interactive)","launch":{"view":"focused","file":"Main.dc.html"},"pages":[],
+"boards":{"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"Dark · tap around","is_interactive":true},"Light.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"Light mode","is_interactive":true},"Empty.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"No workouts yet","is_interactive":true}},
+"order":["Main.dc.html","Light.dc.html","Empty.dc.html"],
+"notes":{"t":{"x":0,"y":-300,"text":"RECOVERY+ new look","kind":"title1","maxW":1330},"how":{"x":1410,"y":0,"w":320,"text":"Try it:\n• Tap a coloured muscle on the body, or a card, to see it\n• Tap Ready / Recovering / Needs Rest to filter\n• Turn on Advanced, then More / Less on each muscle\n• Use Food Data / Use Sleep Data switches\n• No workouts yet: Start A Workout goes to the full screen","fill":"green"}},"designSystems":[]}
