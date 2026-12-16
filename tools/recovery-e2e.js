@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RECOVERY+ in the real app (Playwright): seeds workouts + a plan, opens #gym-rec and checks the page rules, then (with --shots DIR)
 // saves phone screenshots. Run: node tools/recovery-e2e.js [--shots DIR] [--root PATH]   (exit 1 = a check failed)
-// Rules checked: tiles only for Recovering / Needs Rest (also with Advanced on, same subjects); the body is the new SVG (no <img>, 21 heads);
+// Rules checked: muscle cards only for Recovering / Needs Rest (they open with every head; "?" opens How RECOVERY+ Decided); the body is the new SVG (no <img>, 21 heads);
 // unknown is never shown as ready; nothing in the saved workouts or plan changes; no page errors; 320 / 375 / 390 px fit without sideways scroll.
 const fs = require('fs'), path = require('path'), http = require('http');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -43,8 +43,8 @@ function seed(sex, withHistory){
     return page;
   };
   const state = page => page.evaluate(() => { const r = RecoveryPlus.compute(), not = RecoveryCore.GROUPS10.filter(g => ['recovering', 'needs_rest'].includes(r.tr.groups[g].state));
-    const tiles = [...document.querySelectorAll('#gRecV .rectile')].map(el => el.dataset.rg), heads = [...document.querySelectorAll('#recFig svg path[data-h]')].map(p => p.dataset.h);
-    return { not, tiles, heads: [...new Set(heads)], img: document.querySelectorAll('#gRecV img').length, next: (document.querySelector('.recnext') || {}).innerText || '',
+    const tiles = [...document.querySelectorAll('#gRecV .rxcard')].map(el => el.dataset.rg), heads = [...document.querySelectorAll('#recFig svg path[data-h]')].map(p => p.dataset.h);
+    return { not, tiles, heads: [...new Set(heads)], img: document.querySelectorAll('#gRecV img').length, next: (document.querySelector('.rxnext') || {}).innerText || '',
       ins: document.querySelectorAll('.recins').length, overflow: document.documentElement.scrollWidth > innerWidth + 1, ses: localStorage.getItem('ft.gym.sessions'), plan: localStorage.getItem('ft.gym.plan') }; });
 
   if(arg('--picker')){   // only the exercise picker's map (for a pixel compare against main)
@@ -54,32 +54,45 @@ function seed(sex, withHistory){
   }
   // 1. male, with history, dark: rules
   let p = await open({ sex: 'm' }); let s = await state(p);
-  ok(s.not.length > 0 && s.tiles.length === s.not.length && s.tiles.every(g => s.not.includes(g)), `tiles = only non-ready groups (${s.tiles.join(', ')})`);
+  ok(s.not.length > 0 && s.tiles.length === s.not.length && s.tiles.every(g => s.not.includes(g)), `cards = only non-ready groups (${s.tiles.join(', ')})`);
   ok(s.img === 0 && s.heads.length >= 21, `body is live SVG regions (${s.heads.length} ids incl. skin/hair), no <img>`);
   ok(/Push Day/.test(s.next) && /Tomorrow/.test(s.next), 'next workout card names the planned workout and day: ' + s.next.replace(/\s+/g, ' ').slice(0, 140));
-  ok(s.tiles.includes('arms') && !(await p.locator('.rectile[data-rg="arms"] .rtn').innerText()).includes('Triceps'), 'curls this morning: Arms tile names Biceps, not Triceps');
-  { const su = await p.evaluate(() => [...document.querySelectorAll('#gRecV .rectile')].map(el => { const x = el.querySelector('.rtsure'); return x ? [x.dataset.sure, x.textContent.trim(), getComputedStyle(x).fontSize] : null; }));
-    ok(su.length && su.every(x => x && ['learning', 'fair', 'sure'].includes(x[0]) && x[1].length > 1 && parseFloat(x[2]) <= 13), `Learning 1.0 batch 3: every tile has a small "how sure" label (${JSON.stringify(su[0])})`); }
+  ok(s.tiles.includes('arms') && !(await p.locator('.rxcard[data-rg="arms"] .rtn').innerText()).includes('Triceps'), 'curls this morning: Arms card names Biceps, not Triceps');
+  { const su = await p.evaluate(() => [...document.querySelectorAll('#gRecV .rxcard')].map(el => { const x = el.querySelector('.rtsure'); return x ? [x.dataset.sure, x.textContent.trim(), getComputedStyle(x).fontSize] : null; }));
+    ok(su.length && su.every(x => x && ['learning', 'fair', 'sure'].includes(x[0]) && x[1].length > 1 && parseFloat(x[2]) <= 13), `Learning 1.0 batch 3: every card has a small "how sure" label (${JSON.stringify(su[0])})`); }
   const before = { ses: s.ses, plan: s.plan };
   if(shots){ await p.screenshot({ path: path.join(shots, 'rec_m_dark_390.png'), fullPage: true });
-    await p.evaluate(() => document.querySelector('#gRecV .rech').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_tiles.png') }); }
-  await p.click('#recAdvSw'); await p.waitForTimeout(300); const s2 = await state(p);
-  ok(JSON.stringify(s2.tiles) === JSON.stringify(s.tiles), 'Advanced on: exactly the same tiles (no ready cards added)');
-  ok(await p.locator('.radctx').count() === 1, 'Advanced shows the reasoning / context card');
-  if(shots){ await p.locator('details.radrow').first().evaluate(d => { d.open = true; d.scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_advanced.png') }); }
-  ok(s2.ses === before.ses && s2.plan === before.plan, 'opening RECOVERY+ and Advanced changed no workouts or plans');
+    await p.evaluate(() => document.querySelector('#gRecV .rxh').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_tiles.png') }); }
+  // the redesign: no Advanced switch; a card opens with every head, a tap on the body opens its card, "?" opens How RECOVERY+ Decided
+  ok(await p.locator('#recAdvSw').count() === 0, 'no Advanced switch any more (details live in the cards)');
+  await p.click('.rxcard[data-rg="arms"] .rxch'); await p.waitForTimeout(700);
+  const open1 = await p.evaluate(() => { const c = document.querySelector('.rxcard[data-rg="arms"]'); return { open: c.classList.contains('open'), exp: c.querySelector('.rxch').getAttribute('aria-expanded'),
+    heads: [...c.querySelectorAll('.rxhd b')].map(b => b.textContent), h: c.querySelector('.rxfold').getBoundingClientRect().height, sel: document.querySelectorAll('#recFig .rxsel path').length }; });
+  ok(open1.open && open1.exp === 'true' && open1.heads.length === 3 && open1.h > 150 && open1.sel > 0, `a tapped card opens with all 3 arm heads (${open1.heads.join(', ')}) and the muscle pulses on the body`);
+  await p.evaluate(() => document.querySelector('#recFig path[data-h="quads"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(900);
+  const open2 = await p.evaluate(() => [...document.querySelectorAll('.rxcard.open')].map(c => c.dataset.rg));
+  ok(JSON.stringify(open2) === '["quads"]', 'a tap on the quads on the body opens the Quads card (one card open at a time)');
+  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_open.png') });
+  await p.click('#gRecHelp'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens How RECOVERY+ Decided with 5 reasons and the food / sleep switches');
+  await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => settings.recNoSleep === true && /switched off/.test($('recHelpBd').innerText)), 'Use Sleep Data off: saved and shown as not used');
+  await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
+  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_help.png') });
+  const s2 = await state(p);
+  ok(s2.ses === before.ses && s2.plan === before.plan, 'opening RECOVERY+, its cards and its help window changed no workouts or plans');
   await p.close();
   // 2. female, light, 3 widths; Greek once
   for(const [w, th, sx, lang] of [[320, 'light', 'f'], [375, 'dark', 'f'], [390, 'light', 'm'], [390, 'dark', 'f', 'el']]){
     p = await open({ sex: sx, theme: th, w, lang }); s = await state(p);
     ok(!s.overflow, `${sx} ${th} ${w}px${lang ? ' ' + lang : ''}: no sideways scroll`);
-    ok(s.tiles.every(g => s.not.includes(g)), `${sx} ${th} ${w}px: tiles only for non-ready muscles`);
+    ok(s.tiles.every(g => s.not.includes(g)), `${sx} ${th} ${w}px: cards only for non-ready muscles`);
     if(shots) await p.screenshot({ path: path.join(shots, `rec_${sx}_${th}_${w}${lang ? '_' + lang : ''}.png`), fullPage: true });
     await p.close(); }
   // 3. no history: honest neutral state, body all unknown (graphite), no "All Muscles Ready"
   p = await open({ sex: 'm', history: false }); s = await state(p);
   const txt = await p.locator('#gRecV').innerText();
-  ok(s.tiles.length === 0 && !/All Muscles Ready/.test(txt) && /appear as you log workouts/.test(txt), 'no history: no tiles, no all-ready claim, honest message');
+  ok(s.tiles.length === 0 && !/All Muscles Ready/.test(txt) && /No Recovery Data Yet/.test(txt) && (txt.match(/No Recovery Data Yet|appear as you log workouts|Log your first workout/g) || []).length === 2 && await p.locator('[data-recstart]').count() === 1, 'no history: no cards, no all-ready claim, one honest message with Start A Workout');
   const fills = await p.evaluate(() => [...new Set([...document.querySelectorAll('#recFig path[data-h]')].map(x => x.getAttribute('fill')))]);
   ok(fills.length === 1, 'no history: every region neutral (one gradient)');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_nohistory.png'), fullPage: true });
@@ -95,14 +108,14 @@ function seed(sex, withHistory){
   // one snapshot for everyone: the Recovery page, Athlete OS and Gym Coach read the same RECOVERY+ version; a finished workout changes it for all three
   { const q = await open({ sex: 'm' });
     const look = () => q.evaluate(() => { const s = RecoveryPlus.snapshot(), st = AthleteState.get('recovery'), pk = AthleteContext.build(Supervisor.spec('gym'), {}).text;   // item 19: the Gym Coach reads recovery from the one shared sheet
-      return { id: s.snapshotId, ver: s.version, until: s.validUntil, at: s.at, st: st.snapshotId, coach: (pk.match(/RECOVERY\+ (r1-[a-z0-9]+)/) || [])[1] || null, chest: s.groups.chest.state, tiles: [...document.querySelectorAll('#gRecV .rectile')].map(e => e.dataset.rg) }; });
+      return { id: s.snapshotId, ver: s.version, until: s.validUntil, at: s.at, st: st.snapshotId, coach: (pk.match(/RECOVERY\+ (r1-[a-z0-9]+)/) || [])[1] || null, chest: s.groups.chest.state, tiles: [...document.querySelectorAll('#gRecV .rxcard')].map(e => e.dataset.rg) }; });
     const a = await look();
     ok(a.ver === 'recovery.v1' && a.id && a.st === a.id && a.coach === a.id && a.until > a.at && a.until - a.at <= 10 * 6e4 + 1, `one snapshot (${a.id}): Recovery page, Athlete OS and the Gym Coach packet read the same version; valid for ${Math.round((a.until - a.at) / 6e4)} min`);
     // a finished chest workout, saved the normal way
     await q.evaluate(() => { const now = Date.now(); sessions.push({ id: 'sx', date: todayKey(), start: new Date(now - 50 * 6e4).toISOString(), end: new Date(now - 5 * 6e4).toISOString(), name: 'Chest', mins: 45, vol: 4000,
       exercises: [{ exId: 'bench', sets: Array.from({ length: 6 }, () => ({ w: '80', r: '6', done: true, rir: 1 })) }, { exId: 'incline_db', sets: Array.from({ length: 4 }, () => ({ w: '30', r: '10', done: true })) }] }); saveG('ses'); renderRecovery(); });
     await q.waitForTimeout(300); const b = await look();
-    ok(b.id !== a.id && b.st === b.id && b.coach === b.id && b.chest === 'recovering' && b.tiles.includes('chest'), `after a finished chest workout: new snapshot ${b.id}; the page shows a Chest tile, Athlete OS and Gym Coach have ${b.coach}`);
+    ok(b.id !== a.id && b.st === b.id && b.coach === b.id && b.chest === 'recovering' && b.tiles.includes('chest'), `after a finished chest workout: new snapshot ${b.id}; the page shows a Chest card, Athlete OS and Gym Coach have ${b.coach}`);
     // time alone: Athlete OS keeps the slice only until validUntil
     const exp = await q.evaluate(u => { AthleteState.get('recovery'); const s0 = AthleteState.stats().builds; AthleteState.get('recovery', u - 1000); const s1 = AthleteState.stats().builds; AthleteState.get('recovery', u + 1000); return [s1 - s0, AthleteState.stats().builds - s1]; }, b.until);
     ok(exp[0] === 0 && exp[1] === 1, 'Athlete OS reuses the recovery slice until validUntil, then reads RECOVERY+ again (time alone can change a muscle state)');

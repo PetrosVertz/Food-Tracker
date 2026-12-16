@@ -151,7 +151,7 @@
 <section class="page wrap hide" id="pgGym">
   <header>
     <div class="left"><button class="backarrow hide" id="gBackBtn" aria-label="Back" data-ta="back" data-ta="back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="stkbub hide" type="button" aria-label="Streak"></button><h1 data-t="tabGym"></h1></div>
-    <div class="hbtns hide" id="gScanBox"><button class="iconbtn plainic" id="gScanBtn" type="button" data-wkscan data-ta="wsT" aria-label="Scan a Workout"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="scale(.8)"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v.01M14 20.5h.01M17.2 17.2v3.3h3.3v-3.3z"/></g><circle cx="21.2" cy="21.2" r="4.4" fill="var(--t-accent)" stroke="none"/><path d="M21.2 19v4.4M19 21.2h4.4" stroke="var(--t-on)" stroke-width="1.9"/></svg></button></div>
+    <div class="hbtns hide" id="gRecHelpBox"><button class="iconbtn plainic rxq" id="gRecHelp" type="button" data-ta="recHelpT" aria-label="How RECOVERY+ Works"></button></div><div class="hbtns hide" id="gScanBox"><button class="iconbtn plainic" id="gScanBtn" type="button" data-wkscan data-ta="wsT" aria-label="Scan a Workout"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="scale(.8)"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5M20.5 14v.01M14 20.5h.01M17.2 17.2v3.3h3.3v-3.3z"/></g><circle cx="21.2" cy="21.2" r="4.4" fill="var(--t-accent)" stroke="none"/><path d="M21.2 19v4.4M19 21.2h4.4" stroke="var(--t-on)" stroke-width="1.9"/></svg></button></div>
     <p class="hdate hide" id="gDate"></p>
   </header>
   <div id="gBanner"></div>
@@ -199,6 +199,11 @@
   <p id="askMsg"></p>
   </div>
   <div class="pop-ft actions"><button class="btn" id="askNo"></button><button class="btn primary" id="askYes"></button></div>
+</div></div>
+<!-- RECOVERY+: How RECOVERY+ Decided (the "?" next to the title); body drawn by recHelpFill() in js/gym.js -->
+<div class="overlay" id="ovRecHelp"><div class="sheet pop pm">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="recContextT"></h2></div>
+  <div class="pop-bd scrl fade" id="recHelpBd"></div>
 </div></div>
 <div class="overlay" id="ovPick"><div class="sheet pop pm">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="pickT"></h2></div>
