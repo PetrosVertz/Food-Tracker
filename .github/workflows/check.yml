@@ -12,7 +12,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25   # 2026-12-16: the full suite now takes ~11–15 min on a GitHub machine; 15 cut good runs off (main ed59243, PR #327)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
