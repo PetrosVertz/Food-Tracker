@@ -81,6 +81,7 @@ $('aiStyle').addEventListener('click', async e => {
 $('aiMemOpen').addEventListener('click', () => { Phone.haptic(); [...document.querySelectorAll('.overlay.open')].forEach(o => close(o.id)); location.hash = '#knows'; setTimeout(() => { const m = $('apMem'); if(m) m.scrollIntoView({ block: 'start' }); }, 400); });   // item 21: the list moved to Database › Athlete Profile
 $('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied')); });
 $('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone')); });   // Coaches 2.0: the late-night question forgets the habit it learned
+$('aiuCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AIUsage.report()); toast(t('aiuCopied')); });   // Coaches 4.0: the numbers as plain text to send
 $('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone')); });   // Athlete OS step 1: Settings › AI › Usage
 $('saveSettings').addEventListener('click', () => { const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
   if(SPROV === 'gemini'){ if(key !== settings.geminiKey) Store.save('models', null); settings.geminiKey = key; settings.model = model || DEFAULT_MODEL; if(adv) settings.modelAdvanced = adv; else delete settings.modelAdvanced; }

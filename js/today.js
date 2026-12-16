@@ -876,8 +876,8 @@ intent: "log" = they say what they ate or drank (even if they also ask something
 reply: ${ln}, usually short (about ${AI.words(60)} words), longer when they ask for detail, a plan or an explanation (bullets only when listing, as the formatting rules say). For "log": a short natural acknowledgement, plus a real answer if they also asked something (e.g. whether it suits their training day, using the context). Don't repeat the card's numbers. Nothing is logged until they tap Add: never say you added, logged or saved anything.
 items (only for "log"; one per food; never merge or drop a food): text = their words for it without the amount; name = short food name in ${ln} (with how it was cooked if said), no brand; name_en = English name; brand = brand or restaurant, "" if none; qty + unit = the amount as written (unit g, ml, piece, slice, cup, tbsp, tsp or serving; null when not written); grams = the whole amount eaten (when not written, a real serving: restaurant and takeaway food is bigger and richer; count oil, sauce, cheese); ml = true for drinks; kcal, protein, carbs, fat = per 100 g (100 ml) as eaten, ALWAYS numbers: your best estimate for any real food, also an unusual or foreign one, never null and never left out; stated = nutrients the user stated for the whole item, e.g. "a bar with 20g protein" gives {"protein":20} (that is NOT its weight), else null.
 complex: true only when the whole message is ONE composed dish (a gyro pita, a burger menu, pasta with mince).
-meals (only for "suggest", else []): answer exactly what they asked. When it is about ONE meal or snack (tonight, dinner, now, a snack) or names an amount (e.g. "95 g protein"): 1-3 ALTERNATIVE options for that meal, each one ALONE meeting what they asked, and pick = true. Otherwise 1-3 simple meals or snacks that together fit what is left of the day's targets in Context (never over it), and pick = false. From common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix) : ''}
-Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edits":[{"n":number,"op":"delete"|"scale"|"set","factor":number|null,"amount":number|null}]' : ''},"pick":boolean,"reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
+meals (only for "suggest", else []): answer exactly what they asked. When it is about ONE meal or snack (tonight, dinner, now, a snack) or names an amount (e.g. "95 g protein"): 1-3 ALTERNATIVE options for that meal, each one ALONE meeting what they asked, and pick = true. Otherwise 1-3 simple meals or snacks that together fit what is left of the day's targets in Context (never over it), and pick = false. From common foods or their saved foods; per meal: time "HH:MM", title, items [{name, name_en, grams}], kcal, protein, carbs, fat (for the whole meal), why (one short line).${logQLib(txt)}${FoodCoach.brandHint(txt)}${logQPersonal(txt)}${logQFixHint(txt + ' ' + (fix ? fix.items.map(it => it.text || it.name).join(' ') : ''))}${fix ? logQFixAsk(fix, !!ed) : ''}
+Return ONLY JSON: {"intent":"log"|"suggest"|"answer"|"chat"${ed ? '|"edit","edits":[{"n":number,"op":"delete"|"scale"|"set"|"nutrition","factor":number|null,"amount":number|null,"kcal":number|null,"protein":number|null,"carbs":number|null,"fat":number|null}]' : ''},"pick":boolean,"reply":string,"complex":boolean,"meals":[{"time":string,"title":string,"items":[{"name":string,"name_en":string,"grams":number}],"kcal":number,"protein":number,"carbs":number,"fat":number,"why":string}],"items":[{"text":string,"name":string,"name_en":string,"brand":string,"qty":number|null,"unit":string|null,"grams":number,"ml":boolean,"kcal":number,"protein":number,"carbs":number,"fat":number,"stated":object|null}]}`;
 }
 // the recent chat for the prompt: 4 lines, short; the list on screen as one line (cards have no text of their own)
 function logQConv(ch){
@@ -888,9 +888,9 @@ function logQConv(ch){
   return out.join('\n');
 }
 // the correction case: the list being corrected, so the AI changes only what the user corrected
-function logQFixAsk(prev){
+function logQFixAsk(prev, canEdit){
   const rows = prev.items.map(it => { const r = it.st ? lwCalc(it.st) : null; return `- ${it.st ? it.st.info.name : it.name}: ${r ? `${Math.round(r.g)} g, ${Math.round(r.kcal)} kcal` : 'not found'}`; });
-  return `\nThe user is correcting the list you gave last:\n${rows.join('\n')}\nAnswer "log" with the WHOLE corrected list: change what they corrected, keep the rest as it was, and make the corrected values realistic.`;
+  return `\nThe user is correcting the list you gave last:\n${rows.join('\n')}\nAnswer "log" with the WHOLE corrected list: change what they corrected, keep the rest as it was, and make the corrected values realistic.${canEdit && prev.state === 'logged' ? `\nThis list was already ADDED to the diary (the numbered Logged list is the diary). When they say the nutrition of a food already added is wrong (e.g. its protein is too low), answer intent "edit" with op "nutrition" for that food: the app shows a Discard / Apply card that changes the diary entry. Answer "log" with the whole list only when what was eaten or the amounts change.` : ''}`;
 }
 // the user's own library that shares a word with the message: saved foods (name, brand, kcal per 100) and saved meals (the user's own
 // name, the name the AI found, what is in it). One source among several: the AI still makes its own estimate and the web lookup still
@@ -930,7 +930,7 @@ function logQClean(a){
     const c = FoodCoach.check({ text: String(x.text || x.name).slice(0, 80), name: String(x.name || x.text).slice(0, 60), name_en: String(x.name_en || x.name || '').slice(0, 60),
       brand: String(x.brand || '').slice(0, 40), qty: n(x.qty) > 0 ? n(x.qty) : null, unit: x.unit ? String(x.unit) : null, grams: n(x.grams) > 0 ? n(x.grams) : null, ml: !!x.ml,
       kcal: nn(x.kcal), protein: nn(x.protein), carbs: nn(x.carbs), fat: nn(x.fat), total: n(x.total_kcal) > 0 ? n(x.total_kcal) : null, stated: st(x.stated) });
-    return c.doubt ? { ...c.item, doubt: true } : c.item; });
+    return c.doubt ? { ...c.item, doubt: true, ...(c.doubt === 'protein raised' ? { assumed: t('logQProtRaised') } : {}) } : c.item; });
 }
 // ---- Athlete OS step 3: Food Coach remembers your corrections (on this phone, through Store; the Brain takes this over later) ----
 // Learned only from what you do: changing an amount the AI guessed, swapping a food, or correcting the list in the chat. Each food word
@@ -1045,10 +1045,17 @@ function logQTight(q, g){
 function logQCovers(q, g){ const hw = logQWords([g.en, g.el, g.hay || ''].join(' ')); return logQWords(q).filter(w => !LOGQ_DESCW.test(w)).every(w => hw.some(x => logQSame(w, x))); }
 const logQEstData = it => { const nm = String(it.name || it.text); return { name: nm.charAt(0).toUpperCase() + nm.slice(1), brand: (it.brand || '').trim(), hint: it.name_en || '', unit: it.ml ? 'ml' : 'g',
   kcal: Math.round(it.kcal), protein: r1(it.protein), carbs: r1(it.carbs), fat: r1(it.fat), state: 'ready', source: 'estimate' }; };
+// Coaches 4.0 (owner 16 Dec 2026: "it's still the same"): a saved food that is only an earlier AI guess never beats a newer AI answer that is clearly
+// different (a correction such as "the protein is too low"). The new answer is shown as the estimate it is; a plain repeat (same numbers) still uses the saved food.
+function logQStale(it, info){
+  const f = info && info.food; if(!f || f.source !== 'estimate' || !FoodCoach.usable(it)) return false;
+  const far = (a, b) => a != null && isFinite(+b) && Math.abs(a - b) > Math.max(2, Math.abs(+b) * .15);
+  return far(it.kcal, f.kcal) || far(it.protein, f.protein) || far(it.fat, f.fat);
+}
 function logQResolve(m){
   m.items.forEach(it => {
     if(it.st || it.busy) return;
-    const mem = logQMem(it); if(mem){ logQSet(it, mem.info, 'mem'); return logQStated(it); }
+    const mem = logQMem(it); if(mem && !logQStale(it, mem.info)){ logQSet(it, mem.info, 'mem'); return logQStated(it); }
     const loc = logQLocal(it);
     if(loc && !(it.brand && loc.src === 'std')){ logQSet(it, loc.info, loc.src); return logQStated(it); }
     if(FoodCoach.usable(it)){ logQSet(it, logQTmpInfo(logQEstData(it)), 'est'); return logQStated(it); }
@@ -1076,7 +1083,7 @@ ${list.map((it, j) => `${j}) ${it.brand} ${it.name_en || it.name} ("${it.text}")
     (r && Array.isArray(r.items) ? r.items : []).forEach(w => { const it = list[+w.i];
       if(!it || !w.found || it.touched || m.state === 'logged' || !m.items.includes(it)) return;
       const d = { name: w.name || it.name, brand: w.brand || it.brand || '', hint: it.name_en || '', kcal: n(w.kcal), protein: n(w.protein), carbs: n(w.carbs), fat: n(w.fat), fiber: n(w.fiber), unit: w.unit === 'ml' ? 'ml' : 'g', state: 'ready', source: 'web' };
-      if(!FoodCoach.usable(d) || FoodCoach.check(d).doubt || Search.quality(d) <= 0) return;
+      if(!FoodCoach.usable(d) || FoodCoach.check(d, { floor: false }).doubt || Search.quality(d) <= 0) return;
       const g = it.st ? lwCalc(it.st).g : 0; it.src = 'web'; it.st = logQState(logQTmpInfo(d), it); it.doubt = false;
       if(g > 0 && Math.abs(lwCalc(it.st).g - g) > 1){ const gi = it.st.units.length - 1; it.st.u = gi; it.st.n = r1(g / it.st.units[gi].size); }
       if(w.assumed) it.assumed = String(w.assumed).slice(0, 80); logQStated(it); });
@@ -1209,7 +1216,9 @@ async function logQAnswer(txt, ch, how){
   const mem = !fix && Array.isArray(logPhr[mk]) ? logPhr[mk] : null;
   if(mem && mem.length && (!ai || logQOwnWords(txt, mem))){ how.path = 'memory'; logQShow(txt, ch, mem.map(p => ({ ...p, src: p.ref ? 'mem' : p.src })), t('logQGot')); return; }
   // Patch 39: it sounds like a change to the logged foods but the phone could not read it: the AI gets the numbered list and may answer "edit"
-  const edDay = curDay, ed = !fix && FoodCoach.edity(txt) && (dayLog[edDay] || []).length ? (dayLog[edDay] || []).slice() : null;
+  // Coaches 4.0: a correction to a list that was already ADDED can also come back as a Discard / Apply card on the diary entries (nutrition fixes)
+  const edFix = !!(fix && ai && fix.state === 'logged' && (dayLog[fix.day || curDay] || []).length), edDay = edFix ? (fix.day || curDay) : curDay;
+  const ed = edFix || (!fix && FoodCoach.edity(txt) && (dayLog[edDay] || []).length) ? (dayLog[edDay] || []).slice() : null;
   if(ed && !ai){ how.path = 'local'; ch.say(t('fceOff')); return; }   // never offered as a new food to add
   // 4b. a clear "what should I eat?": the suggestion request itself is the one request (no classification request before it)
   if(!fix && FoodCoach.wantsIdeas(txt)){ how.path = 'suggest';
@@ -1236,7 +1245,7 @@ async function logQAnswer(txt, ch, how){
       if(parts && r.complex === true && !fix){ const mi = mealFromItems(parts, r); if(mi && mealShow(txt, ch, mealDetect(txt), mi)) return; }
     }catch(e){ if(e.cancelled) throw e; err = e; }
   }
-  if(ed && err){ how.path = 'offline'; if(!logEditTry(txt, ch)) logQMiss(ch, err); return; }   // A2: the AI failed → the phone's reading after all; A1: else Repeat
+  if(ed && !edFix && err){ how.path = 'offline'; if(!logEditTry(txt, ch)) logQMiss(ch, err); return; }   // A2: the AI failed → the phone's reading after all; A1: else Repeat
   // 7. no AI (no key, offline, quota used up, or it failed): the app reads the message itself and matches what it can
   let note = reply || t('logQGot');
   if(!parts){
@@ -1319,12 +1328,22 @@ function logQApplyCmd(prev, cmd, ch){
 // The same request again within 10 minutes asks first (a repeated message never halves twice by accident).
 const logEditScale = (e, x) => ({ ...e, amt: r1(e.amt * x), kcal: Math.round((e.kcal || 0) * x), p: r1((e.p || 0) * x), c: r1((e.c || 0) * x), f: r1((e.f || 0) * x),
   fib: r1((e.fib || 0) * x), na: Math.round((e.na || 0) * x), k: Math.round((e.k || 0) * x) });
-// list: [{ e (the entry as seen), op: 'delete' | 'scale', x }] → { rows, undo } | null (nothing changed: an entry is gone or changed since, a bad factor, or the save failed)
+// Coaches 4.0 (owner 16 Dec 2026): the nutrition of a food already added can be corrected ("the patty's protein was too low"): v = the new TOTALS for that
+// entry as logged ({ kcal?, protein?, carbs?, fat? }); only the numbers given change, and the amount stays. null = nothing valid or nothing different.
+const LOGEDIT_NUT = { kcal: ['kcal', 5000, 0], protein: ['p', 1000, 1], carbs: ['c', 1000, 1], fat: ['f', 1000, 1] };
+function logEditNutri(e, v){
+  if(!e || !v || typeof v !== 'object') return null; const a = { ...e }; let diff = false;
+  for(const [k, [f, max, dec]] of Object.entries(LOGEDIT_NUT)){
+    if(v[k] == null || v[k] === '') continue; const n = +v[k]; if(!isFinite(n) || n < 0 || n > max) return null;
+    const x = dec ? r1(n) : Math.round(n); if(x !== a[f]) diff = true; a[f] = x; }
+  return diff ? a : null;
+}
+// list: [{ e (the entry as seen), op: 'delete' | 'scale' | 'nutri', x | v }] → { rows, undo } | null (nothing changed: an entry is gone or changed since, a bad factor, or the save failed)
 function logEdit(day, list){
   const l = dayLog[day]; if(!Array.isArray(l) || !list.length || new Set(list.map(z => z.e && z.e.id)).size !== list.length) return null;
   const rows = list.map(z => ({ z, i: l.indexOf(z.e) }));
-  if(rows.some(r => r.i < 0 || (r.z.op !== 'delete' && !(r.z.op === 'scale' && isFinite(r.z.x) && r.z.x > 0 && r.z.x <= 5 && r.z.x !== 1 && r.z.e.amt > 0)))) return null;
-  const out = rows.map(({ z, i }) => ({ before: z.e, i, after: z.op === 'delete' ? null : logEditScale(z.e, z.x) })).sort((a, b) => a.i - b.i);
+  if(rows.some(r => r.i < 0 || (r.z.op !== 'delete' && !(r.z.op === 'scale' && isFinite(r.z.x) && r.z.x > 0 && r.z.x <= 5 && r.z.x !== 1 && r.z.e.amt > 0) && !(r.z.op === 'nutri' && logEditNutri(r.z.e, r.z.v))))) return null;
+  const out = rows.map(({ z, i }) => ({ before: z.e, i, after: z.op === 'delete' ? null : z.op === 'nutri' ? logEditNutri(z.e, z.v) : logEditScale(z.e, z.x) })).sort((a, b) => a.i - b.i);
   if(out.some(o => o.after && !(o.after.amt > 0))) return null;
   const put = () => { out.forEach(o => { if(o.after) l[o.i] = o.after; }); out.slice().reverse().forEach(o => { if(!o.after) l.splice(o.i, 1); }); };
   const back = () => { const L2 = dayLog[day] = dayLog[day] || [];
@@ -1339,7 +1358,8 @@ const logEditAmt = e => `${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal || 0)}
 // Coaches 2.0 (D18): a change to logged foods is never done at once, even when asked clearly: it is a Discard / Apply card (Apply → logEdit, with Undo)
 function logEditGo(ch, day, list, key, lead){
   const one = list.length === 1 ? list[0] : null, del = list.every(z => z.op === 'delete');
-  const sub = one ? (one.op === 'delete' ? logEditAmt(one.e) : t('fceFromTo', { a: logEditAmt(one.e), b: logEditAmt(logEditScale(one.e, one.x)) })) : '';
+  const nutri = z => { const b = logEditNutri(z.e, z.v) || z.e; return Object.entries(LOGEDIT_NUT).filter(([, [f]]) => b[f] !== z.e[f]).map(([k, [f]]) => `${k === 'kcal' ? 'Kcal' : titleCase(t('logQN_' + f))} ${t('fceFromTo', { a: fmt(z.e[f]), b: fmt(b[f]) })}${k === 'kcal' ? '' : ' g'}`).join(' · '); };
+  const sub = one ? (one.op === 'delete' ? logEditAmt(one.e) : one.op === 'nutri' ? nutri(one) : t('fceFromTo', { a: logEditAmt(one.e), b: logEditAmt(logEditScale(one.e, one.x)) })) : list.every(z => z.op === 'nutri') ? list.map(z => z.e.name + ': ' + nutri(z)).join(' · ') : '';
   if(lead) ch.say(lead);
   ch.cards([AthleteActions.card({ title: (del ? t('fceDelQ') : t('fceChgQ')) + ': ' + list.map(z => z.e.name).join(', ').slice(0, 60), sub: (day !== curDay ? logEditDayName(day) + ' · ' : '') + sub,
     apply(){ const r = logEdit(day, list); return r ? r.undo : null; } })]);
@@ -1371,7 +1391,7 @@ function logEditTry(txt, ch, sure){
 }
 // the numbered list for the AI (only when the message sounds like a change and the phone could not read it)
 function logEditAsk(ed){
-  return `\nintent "edit" = they clearly tell you to change or delete foods ALREADY LOGGED (below), e.g. "the souvlaki was a small one, make it two thirds". Then edits: one per food, n = its number below, op "delete", or "scale" with factor (0.5 = half), or "set" with amount = the new amount in that food's unit. If which food or how much is unclear, ask in reply and give no edits. Never say in reply that it is done: the app checks, changes it and shows the result.\nLogged (${ed.length}):\n` + ed.slice(0, 40).map((e, i) => `${i + 1}. ${e.time || ''} ${String(e.name).slice(0, 40)}: ${fmtSize(e.amt, e.unit)}, ${Math.round(e.kcal || 0)} kcal`).join('\n');
+  return `\nintent "edit" = they clearly tell you to change or delete foods ALREADY LOGGED (below), e.g. "the souvlaki was a small one, make it two thirds". Then edits: one per food, n = its number below, op "delete", or "scale" with factor (0.5 = half), or "set" with amount = the new amount in that food's unit, or "nutrition" when they say the food's nutrition was wrong ("the patty's protein is too low"): then give the NEW TOTAL for that whole entry as logged in kcal, protein, carbs and fat (only the ones that change; give kcal too when the macros change the calories; keep numbers realistic for that food and amount). If which food or how much is unclear, ask in reply and give no edits. Never say in reply that it is done: the app checks, changes it and shows the result.\nLogged (${ed.length}):\n` + ed.slice(0, 40).map((e, i) => `${i + 1}. ${e.time || ''} ${String(e.name).slice(0, 40)}: ${fmtSize(e.amt, e.unit)}, ${Math.round(e.kcal || 0)} kcal`).join('\n');
 }
 // the AI's "edit": every row checked (number, operation, range, unit); any bad row → nothing changes
 function logEditAI(r, ed, day, ch, reply, txt){
@@ -1381,6 +1401,7 @@ function logEditAI(r, ed, day, ch, reply, txt){
     if(op === 'delete') return { e, op };
     if(op === 'scale'){ const f = +x.factor; return f > 0 && f <= 5 && f !== 1 ? { e, op: 'scale', x: f } : null; }
     if(op === 'set'){ const a = +x.amount; return a > 0 && a <= 5000 && e.amt > 0 && a !== e.amt ? { e, op: 'scale', x: a / e.amt } : null; }
+    if(op === 'nutrition'){ const v = { kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat }; return logEditNutri(e, v) ? { e, op: 'nutri', v } : null; }
     return null; });
   if(list.some(z => !z) || new Set(list.map(z => z.e.id)).size !== list.length){ ch.say(t('fceBad')); return; }
   logEditGo(ch, day, list, `${day}|${norm(txt)}`, reply);

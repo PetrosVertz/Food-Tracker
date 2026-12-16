@@ -44,6 +44,15 @@ const AthleteActions = (() => {
       return { title: T('actChangeFood', { n: e.name }), sub: T('actFromTo', { a: amt(e), b: amt(after) }), apply(){ const l = g('dayLog')[a.day], i = l.indexOf(e); if(i < 0) return null;
         l[i] = after; if(g('saveLog')() === false){ l[i] = e; return null; } redraw();
         return () => { const L = g('dayLog')[a.day] || [], k = L.indexOf(after); if(k > -1){ L[k] = e; g('saveLog')(); redraw(); } }; } }; } },
+    changeNutrition: { coach: 'food', desc: 'correct the nutrition of a food already logged on any day, when the user says its numbers are wrong {day, entry: the #id from the diary tool, then only the ones that change as NEW TOTALS for that whole entry: kcal, protein, carbs, fat (grams); give kcal too when the macros change the calories}', check(a){
+      const e = DAY.test(a.day || '') && entryOf(a.day, a.entry); if(!e) return { error: 'entry' };
+      const F = { kcal: ['kcal', 5000, 0], protein: ['p', 1000, 1], carbs: ['c', 1000, 1], fat: ['f', 1000, 1] }, after = { ...e }, bits = [];
+      for(const k of Object.keys(F)){ if(a[k] == null || a[k] === '') continue; const n = +a[k], [f, max, dec] = F[k]; if(!isFinite(n) || n < 0 || n > max) return { error: 'amount' };
+        const x = dec ? r1(n) : Math.round(n); if(x !== (e[f] || 0)){ bits.push(`${k === 'kcal' ? 'Kcal' : k.charAt(0).toUpperCase() + k.slice(1)} ${T('actFromTo', { a: r1(e[f] || 0), b: x })}${k === 'kcal' ? '' : ' g'}`); after[f] = x; } }
+      if(!bits.length) return { error: 'amount' };
+      return { title: T('actChangeNutri', { n: e.name }), sub: bits.join(' · '), apply(){ const l = g('dayLog')[a.day], i = l.indexOf(e); if(i < 0) return null;
+        l[i] = after; if(g('saveLog')() === false){ l[i] = e; return null; } redraw();
+        return () => { const L = g('dayLog')[a.day] || [], k = L.indexOf(after); if(k > -1){ L[k] = e; g('saveLog')(); redraw(); } }; } }; } },
     deleteFood: { coach: 'food', desc: 'delete a food already logged on any day {day, entry: #id from the diary tool}', check(a){
       const e = DAY.test(a.day || '') && entryOf(a.day, a.entry); if(!e) return { error: 'entry' };
       return { title: T('actDeleteFood', { n: e.name }), sub: `${a.day} · ${amt(e)}`, apply(){ const l = g('dayLog')[a.day], i = l.indexOf(e); if(i < 0) return null;

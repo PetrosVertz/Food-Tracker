@@ -33,6 +33,10 @@ function answer(prompt){
   if(/Find these branded foods/.test(prompt)){ AI.web++; return gem({ items: [{ i: 0, found: true, name: 'White Chocolate Protein Bar', brand: 'Snickers', kcal: 368, protein: 35, carbs: 33, fat: 14, fiber: 2, unit: 'g', assumed: '1 bar = 57 g' }] }); }
   const msg = (prompt.match(/User: """([\s\S]*?)"""/) || [])[1] || '';
   AI.last = msg;
+  // Coaches 4.0 (owner 16 Dec 2026, "it's still the same"): a food that was added, then corrected
+  if(/stuffed patty/i.test(msg) && !/protein/i.test(msg)) return gem({ intent: 'log', reply: 'Here is the patty.', complex: false, items: [item('stuffed patty', 'Stuffed Patty', 200, 270, 12, 6, 22)] });
+  if(/patty protein is too low/i.test(msg)) return gem({ intent: 'log', reply: 'Yes, that was low.', complex: false, items: [item('stuffed patty', 'Stuffed Patty', 200, 300, 22, 4, 22)] });
+  if(/patty protein was wrong/i.test(msg)){ const n = +((prompt.match(/^(\d+)\. \d\d:\d\d Stuffed Patty/m) || [])[1] || 0); return gem({ intent: 'edit', reply: 'You are right, it was low.', complex: false, items: [], edits: [{ n, op: 'nutrition', factor: null, amount: null, kcal: null, protein: 50, carbs: null, fat: null }] }); }
   if(/snickers/i.test(msg)) return gem({ intent: 'log', reply: 'Nice post-gym haul. Here it is.', complex: false, items: [
     item('250g chicken breast', 'chicken breast', 250, 165, 31, 0, 3.6, { qty: 250, unit: 'g' }),
     item('tomato sauce', 'tomato sauce', 80, 50, 1.5, 8, 1.5),
@@ -262,6 +266,24 @@ function answer(prompt){
     await page.waitForTimeout(400); await page.evaluate(() => Coach.dismiss('chef')); await page.waitForTimeout(300);
     const err = errs.length; AI.mode = 'ok'; await page.evaluate(() => Coach.open('chef')); await page.waitForTimeout(300);
     if(AI.calls - c0 > 1 || errs.length !== err) fail(`cancel: ${AI.calls - c0} request(s)`); else ok('closing the chat mid-answer cancels the request (no retry, no error)'); }
+
+  // Coaches 4.0: a corrected food beats the saved AI guess, and a food already added can be changed with Discard / Apply
+  { await page.evaluate(() => { Object.keys(FC).forEach(k => delete FC[k]); logQPrev = null; });
+    r = await send('Had a 200g stuffed patty'); L = await last();
+    if (!L || L.rows.length !== 1 || L.rows[0].src !== 'est' || Math.abs(L.rows[0].p - 32) > .6) fail('protein floor: the 12 g / 100 g guess for a beef patty should be raised to 16 g / 100 g (32 g), got ' + JSON.stringify(L && L.rows[0])); else ok('protein floor: a beef patty guessed at 12 g / 100 g is raised to 32 g for 200 g');
+    await page.evaluate(() => { const x = FC[logQPrev.id]; document.querySelector(`#coachList [data-cid="${x.card.cid}"] .ccbtn.pri`).click(); }); await page.waitForTimeout(250);
+    r = await send('the patty protein is too low'); L = await last();
+    if (!L || L.rows[0].src !== 'est' || Math.abs(L.rows[0].p - 44) > .6) fail('correction after Add: the new AI numbers (44 g protein) must beat the saved guess, got ' + JSON.stringify(L && L.rows[0])); else ok('correction after Add: the corrected 44 g protein is used, not the old saved 32 g');
+    await page.evaluate(() => { const x = FC[logQPrev.id]; document.querySelector(`#coachList [data-cid="${x.card.cid}"] .ccbtn.pri`).click(); }); await page.waitForTimeout(300);   // add the corrected list (it replaces the first one)
+    const e0 = await page.evaluate(() => { const l = dayLog[curDay] || []; const e = l.find(x => /Stuffed Patty/i.test(x.name)); return e ? { p: e.p, amt: e.amt, n: l.length } : null; });
+    r = await send('the patty protein was wrong');
+    const card = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard')].pop(); return c ? { txt: c.textContent, apply: !!c.querySelector('.ccbtn.pri, .ccbtn') } : null; });
+    if (!card || !/Change Nutrition|Protein/i.test(card.txt)) fail('nutrition card: a Discard / Apply card for the added patty did not appear: ' + JSON.stringify(card)); else ok('nutrition card: a food already added gets a Discard / Apply card (' + card.txt.replace(/\s+/g, ' ').slice(0, 80) + ')');
+    const same = await page.evaluate(() => { const e = (dayLog[curDay] || []).find(x => /Stuffed Patty/i.test(x.name)); return e && e.p; });
+    if (!e0 || same !== e0.p) fail('nutrition card: nothing may change before Apply'); else ok('nutrition card: nothing changed before Apply');
+    await page.evaluate(() => { const bs = [...document.querySelectorAll('#coachList .ccard:last-child .ccbtn')]; (bs[bs.length - 1] || {}).click && bs[bs.length - 1].click(); }); await page.waitForTimeout(300);
+    const e1 = await page.evaluate(() => { const e = (dayLog[curDay] || []).find(x => /Stuffed Patty/i.test(x.name)); return e ? { p: e.p, amt: e.amt } : null; });
+    if (!e1 || Math.abs(e1.p - 50) > .06 || e1.amt !== e0.amt) fail('nutrition card Apply: protein should be 50 g and the amount unchanged: ' + JSON.stringify([e0, e1])); else ok('nutrition card Apply: protein 50 g in the diary, amount unchanged'); }
 
   // speeds
   const P = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.ceil(p / 100 * s.length) - 1)]; };

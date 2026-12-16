@@ -412,6 +412,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     cd.actions[1].run(cd, ch);
     check(c.dayLog[TODAY][0].amt === 100 && c.dayLog[TODAY][0].kcal === 200 && cd.done === 'actDone' && typeof cd.undo === 'function', 'actions: Apply writes through the diary\'s own save, with Undo');
     cd.undo(); check(JSON.stringify(c.dayLog) === before, 'actions: Undo puts the day back exactly');
+    // Coaches 4.0: correct the nutrition of a food already logged (a Discard / Apply card, Undo puts it back; bad numbers never become a card)
+    r = X.propose([{ id: 'changeNutrition', args: { day: TODAY, entry: 'e1', protein: 40, kcal: 460 }, why: 'protein was too low' }, { id: 'changeNutrition', args: { day: TODAY, entry: 'e1', protein: -3 } },
+      { id: 'changeNutrition', args: { day: TODAY, entry: 'e1', protein: 10 } }, { id: 'changeNutrition', args: { day: TODAY, entry: 'nope', protein: 5 } }], 'food');
+    check(r.cards.length === 1 && r.refused === 3 && X.propose([{ id: 'changeNutrition', args: { day: TODAY, entry: 'e1' } }], 'food').refused === 1 && JSON.stringify(c.dayLog) === before, 'actions: a nutrition change is a card only when the entry exists and a number really changes (negative, unchanged, none, missing entry refused)');
+    r.cards[0].actions[1].run(r.cards[0], ch);
+    check(c.dayLog[TODAY][0].p === 40 && c.dayLog[TODAY][0].kcal === 460 && c.dayLog[TODAY][0].amt === 200 && c.dayLog[TODAY][0].c === 10, 'actions: Apply changes only the numbers given, never the amount');
+    r.cards[0].undo(); check(JSON.stringify(c.dayLog) === before, 'actions: Undo puts the nutrition back exactly');
     r = X.propose([{ id: 'moveFood', args: { day: TODAY, entry: 'e2', to: addDays(TODAY, -1) } }], 'food'); r.cards[0].actions[0].run(r.cards[0], ch);
     check(JSON.stringify(c.dayLog) === before && r.cards[0].done === 'actDiscarded', 'actions: Discard changes nothing');
     check(X.propose([{ id: 'moveFood', args: { day: TODAY, entry: 'e2', to: addDays(TODAY, 3) } }], 'food').refused === 1, 'actions: a move into the future is refused');
