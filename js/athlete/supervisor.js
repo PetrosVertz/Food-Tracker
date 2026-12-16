@@ -57,7 +57,7 @@ const Supervisor = (() => {
   // begin(id, text, ref): a user message arrived in coach `id`. ref = { mid, day } of that message (memories link back to it).
   // Coaches 2.0: nothing is read from the words here any more; the AI decides what to remember (ask()). Returns an empty result (old callers).
   function begin(id, text, ref){
-    cur = { id, text: String(text || ''), at: Date.now(), ref: ref || {}, aiOk: false, mem: { added: [], dropped: [], closed: [], conflicts: [] }, handoff: null, tools: [], actions: [], charts: [], options: null };
+    cur = { id, text: String(text || ''), at: Date.now(), ref: ref || {}, aiOk: false, mem: { added: [], dropped: [], closed: [], conflicts: [], ask: [] }, handoff: null, tools: [], actions: [], charts: [], options: null };
     lengthReact(id, cur.text, ref);
     return { added: [], dropped: [] };
   }
@@ -282,7 +282,8 @@ Actions you can propose:\n${AthleteActions.list(spec(id) && spec(id).topic === '
   // what an answer carries besides its own fields: memories (checked by AthleteMemory.accept) and a hand-off (the other coach answers once)
   function after(id, r){
     cur.aiOk = true; if(!r || typeof r !== 'object') return;
-    if(Array.isArray(r.remember) && r.remember.length){ try{ const m = AthleteMemory.accept(r.remember, cur.from || id, cur.ref); ['added', 'dropped', 'closed', 'conflicts'].forEach(k => cur.mem[k].push(...m[k])); }catch(e){ console.warn('athlete memory', e); } }
+    // Learning 1.0 batch 1: the user's own message (and the coach line before it) decides whether a note may be changed or removed; if not, `ask` → a Yes / Keep It card
+    if(Array.isArray(r.remember) && r.remember.length){ try{ const m = AthleteMemory.accept(r.remember, cur.from || id, cur.ref, undefined, { said: { text: cur.text, prev: cur.ref && cur.ref.prev } }); ['added', 'dropped', 'closed', 'conflicts', 'ask'].forEach(k => cur.mem[k].push(...(m[k] || []))); }catch(e){ console.warn('athlete memory', e); } }
     // Coaches 3.0 A8: a plain, general answer (the AI says "reuse") is kept for the answer memory — never one that came with a card
     if(r.reuse === true && typeof r.reply === 'string' && r.reply.trim() && !r.workout && !r.change && !r.match && !r.machine && !(Array.isArray(r.items) && r.items.length)
       && !(Array.isArray(r.meals) && r.meals.length) && !(Array.isArray(r.actions) && r.actions.length) && !r.chart && !r.charts && !r.options && !r.handoff && (!r.intent || r.intent === 'answer' || r.intent === 'chat')) cur.reuse = r.reply.trim();
