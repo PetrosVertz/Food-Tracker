@@ -27,7 +27,10 @@
   // But newer iPhones can ignore Solid and still draw the page under the clock (then the status-bar safe area is not 0): the viewport is short again, so use the full screen
   // height, or the bottom bar and main button float ~60 px too high.
   var probe; function underBar(){ try{ if(!probe){ probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none'; de.appendChild(probe); } return probe.offsetHeight > 0; }catch(e){ return true; } }
-  function fit(){ var portrait = innerHeight >= innerWidth, full = !de.classList.contains('sbsolid') || underBar(), h = portrait && full ? Math.max(innerHeight, screen.height || 0) : innerHeight; de.style.setProperty('--appH', h + 'px'); }
+  // Dec 2026: the full screen height is an iPhone fix only. On Android, screen.height also counts the phone's own status bar and button bar,
+  // so the page was taller than the window and the bottom bar sat hidden under the phone's buttons: there the real window height is used.
+  var ios = window.navigator.standalone === true || /iP(hone|ad|od)/.test(navigator.userAgent || '');
+  function fit(){ var portrait = innerHeight >= innerWidth, full = ios && (!de.classList.contains('sbsolid') || underBar()), h = portrait && full ? Math.max(innerHeight, screen.height || 0) : innerHeight; de.style.setProperty('--appH', h + 'px'); }
   try{ screen.orientation.lock('portrait').catch(function(){}); }catch(e){}   /* stays upright where the phone allows it (Android app); the manifest asks the same */
   fit(); addEventListener('resize', fit); addEventListener('orientationchange', function(){ setTimeout(fit, 250); }); })();
 </script>

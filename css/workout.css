@@ -1550,6 +1550,10 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ghLib{padding:8px 10px 8px 12px;gap:2px}
 #ghLib .bth{gap:5px}
 #ghLib .ghfigs.spi{margin:0;min-height:0}
+/* Dec 2026 (owner, a friend's short Android screen): when the chart area is short, the top and bottom muscles (Chest, Shoulders / Quads)
+   show the name and the number on one line, so the top label no longer runs into the tile title and the bottom number is not cut off */
+#ghLib .ghfigs.spi{container-type:size}
+@container (max-height:118px){ .gsl:is(.gtop,.gbot){flex-direction:row;align-items:baseline;gap:3px} }
 .ghfig .btspi{height:100%;width:auto;max-width:100%;margin:0}
 .ghfig .btspi svg{height:100%!important;width:100%!important}
 /* Swap window: the Back arrow gets its own row with room (it was pushed into the rounded corner and half cut off) */
