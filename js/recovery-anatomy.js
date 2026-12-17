@@ -15,8 +15,9 @@
 // white lines, and the body gets a thin light outline on dark cards; (2) the regions, each filled with its own soft radial gradient
 // (lighter centre, darker edge = the ~20% depth of the artwork) in its recovery colour. Colours never cover the lines.
 const RA_NEUTRAL = '#3a3a3d', RA_LINE = '#f1f1f1', RA_BODY = '#262628';
-// hair, hands and feet are never coloured: drawn as the artwork's own tones, darkest first
-const RA_TONES = ['#2b2b2e', '#424246', '#626267', '#97979c', '#e6e6e6'];
+// hair, hands and feet are never coloured: the artwork's tone levels (darkest first), kept in the body's own graphite (owner, Dec 2026:
+// grey like the rest, so they don't stand out): only a soft shade of the same grey, no near-black and no bright gloss
+const RA_TONES = ['#38383b', '#3d3d41', '#434347', '#4a4a4f', '#535358'];
 const RA_NON_MUSCLE = new Set(['skin', 'hair']);
 const RA_HEADS = ['chest_upper', 'chest_mid', 'chest_lower', 'delt_front', 'delt_side', 'delt_rear', 'lats', 'upper_back', 'traps', 'lower_back',
   'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'quads', 'hamstrings', 'glutes', 'abductors', 'adductors', 'calves'];
