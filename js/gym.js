@@ -1345,9 +1345,73 @@ function gymStartToday(){
 }
 
 // ---------- workout streak: the weekly streak lives in js/streak.js (Change #13); this file only draws it ----------
-// flame colour by workouts in the streak (Light-safe values live in workout.css)
-function flameIcon(n, size){ return `<span class="flame fl-${flameTier(n)}">${svgIcon('flame', size || 22, 2)}</span>`; }
-function flameTier(n){ return n >= 100 ? 'diamond' : n >= 50 ? 'platinum' : n >= 25 ? 'gold' : n >= 10 ? 'silver' : 'orange'; }
+// Streak flame (owner note 10, mock-up approved): a living flame that grows with the streak.
+//   colour: Ember 1 · Crimson 10 · Azure 20 · Violet 50 · Emerald 100 · Frost 150 · Rose 200 · Ultraviolet 250 · Starfire 300 ·
+//           Golden Crown 365 (gold with a neon accent that changes colour every 365 days)
+//   intensity (lv 0–4, 5 = a year): 5 breathing glow · 15 embers · 30 flare-ups + heat wisps · 100 white-hot core + light sweep
+//   150–300 each add their own touch (drifting embers, heartbeat, colour shift, a star glint at the tip)
+// Every layer is a shape redrawn as a smooth loop of 36 frames (SVG animate), each layer on its own rhythm. The glow and the neon aura
+// sit in still layers behind it, so a phone never re-blurs them while the flame moves. Colours (Light-safe numbers) live in workout.css (.fl-<key>).
+const FLAME_TIERS = [[365, 'gold', 5, ''], [300, 'star', 4, 'glint'], [250, 'uv', 4, 'shift'], [200, 'rose', 4, 'beat'], [150, 'frost', 4, 'frost'],
+  [100, 'emerald', 4, ''], [50, 'violet', 3, ''], [30, 'azure', 3, ''], [20, 'azure', 2, ''], [15, 'crimson', 2, ''], [10, 'crimson', 1, ''], [5, 'ember', 1, ''], [0, 'ember', 0, '']];
+const FLAME_NEON = 8;   // neon accents after a year, one per year in turn: red, cyan, violet, green, blue, pink, orange, white
+const FLAME_O = 'M32 78C16 78 6 66 6 52 6 38 16 30 20 18c2 8 6 12 10 14C30 20 34 8 44 2c0 12 6 20 10 30 4 8 4 14 4 20 0 14-10 26-26 26z';
+function flameTier(n){ n = Math.max(0, Math.floor(+n || 0)); const r = FLAME_TIERS.find(x => n >= x[0]);
+  return { key: r[1], lv: r[2], sig: r[3], year: n >= 365 ? Math.floor(n / 365) : 0 }; }
+// the colour classes of a streak: put them on the number next to the flame (class "flnum") so it takes the flame's colour
+function flameCls(n){ const f = flameTier(n); return 'fl-' + f.key + (f.year ? ' fl-n' + ((f.year - 1) % FLAME_NEON) : ''); }
+// one layer's loop: each value drifts on two slow waves with its own timing, so the tip leans, the side tongue rises and falls and the body breathes
+const flameFrames = (() => { const cache = {};
+  return (lv, L) => { const id = lv + L.n; if(cache[id]) return cache[id];
+    let s = 0; for(const ch of id) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let x = s; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+    const amp = [0.45, 0.65, 0.8, 0.95, 1.1, 1.25][lv] * L.amp, lift = lv * 0.8;
+    const base = { w: 24, tx: 41, ty: 4 - lift, lx: 19, ly: 20 - lift * 0.6, mx: 29, my: 32 }, A = { w: 1.3, tx: 7, ty: 3.8, lx: 3.6, ly: 5, mx: 1.8, my: 3.2 };
+    const ph = {}; for(const k in A) ph[k] = [rnd() * 6.283, rnd() * 6.283, 1 + Math.floor(rnd() * 2)];
+    const f = v => Math.round(v * 10) / 10, X = x => { const v = 32 + (x - 32) * L.sx; return f(L.mir ? 64 - v : v); }, Y = y => f(78 - (78 - y) * L.sy);
+    const list = [];
+    for(let i = 0; i < 36; i++){ const th = 6.283185 * i / 36, p = {};
+      for(const k in A) p[k] = base[k] + amp * A[k] * (0.7 * Math.sin(th + ph[k][0]) + 0.3 * Math.sin(th * (ph[k][2] + 1) + ph[k][1]));
+      const l = 32 - p.w, r = 32 + p.w;
+      list.push(`M${X(32)} ${Y(78)}C${X(l)} ${Y(78)} ${X(l - 2)} ${Y(62)} ${X(l + 1)} ${Y(52)}C${X(l + 3)} ${Y(44)} ${X(p.lx - 3)} ${Y(p.ly + 12)} ${X(p.lx)} ${Y(p.ly)}`
+        + `C${X(p.lx + 2)} ${Y(p.ly + 8)} ${X(p.mx - 3)} ${Y(p.my + 4)} ${X(p.mx)} ${Y(p.my)}C${X(p.mx + 1)} ${Y(p.my - 10)} ${X(p.tx - 6)} ${Y(p.ty + 14)} ${X(p.tx)} ${Y(p.ty)}`
+        + `C${X(p.tx + 3)} ${Y(p.ty + 16)} ${X(r - 1)} ${Y(40)} ${X(r)} ${Y(52)}C${X(r + 1)} ${Y(64)} ${X(r - 2)} ${Y(78)} ${X(32)} ${Y(78)}Z`); }
+    list.push(list[0]);
+    return cache[id] = { first: list[0], values: list.join(';') }; }; })();
+// the shared gradients and outline, once per page (colours come from the .fl-<key> classes in workout.css)
+function flameDefs(){ if(document.getElementById('flDefs')) return;
+  const st = (o, v) => `<stop offset="${o}" style="stop-color:var(${v})"/>`, up = 'x1="0" y1="1" x2="0" y2="0"';
+  const g = ['ember', 'crimson', 'azure', 'violet', 'emerald', 'frost', 'rose', 'uv', 'star', 'gold'].map(k =>
+    `<linearGradient id="flG-${k}" class="fl-${k}" ${up}>${st(0, '--fd')}${st(k === 'gold' ? 0.4 : 0.55, '--fm')}${st(1, '--fb')}</linearGradient>`
+    + `<linearGradient id="flM-${k}" class="fl-${k}" ${up}>${st(0, '--fm')}${st(1, '--fb')}</linearGradient>`).join('');
+  document.body.insertAdjacentHTML('beforeend', `<svg id="flDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${g}`
+    + `<linearGradient id="flA-uv" class="fl-uv" ${up}>${st(0, '--ad')}${st(0.55, '--am')}${st(1, '--ab')}</linearGradient>`
+    + `<linearGradient id="flSheen" class="fl-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--fsh);stop-opacity:0"/><stop offset="0.5" style="stop-color:var(--fsh);stop-opacity:.6"/><stop offset="1" style="stop-color:var(--fsh);stop-opacity:0"/></linearGradient>`
+    + `<clipPath id="flClip"><path d="${FLAME_O}"/></clipPath></defs></svg>`); }
+// size = the flame's height in px. 30 px and up is the big flame (glow, embers, wisps, light sweep, neon aura); smaller keeps every layer, the movement and the neon line
+function flameIcon(n, size){ flameDefs();
+  const f = flameTier(n), s = size || 22, full = s >= 30, still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const speed = [1.4, 1.15, 1, 0.9, 0.8, 0.7][f.lv], core = 0.3 + f.lv * 0.035;
+  const layer = (n, sx, sy, mir, amp, dur, attrs) => { const fr = flameFrames(f.lv, { n, sx, sy, mir, amp });
+    return `<path ${attrs} d="${fr.first}">${still ? '' : `<animate attributeName="d" dur="${(dur * speed).toFixed(2)}s" repeatCount="indefinite" values="${fr.values}"/>`}</path>`; };
+  const outer = a => layer('o', 1, 1, false, 1, 2.3, a);
+  const svg = `<svg class="fl-fx" viewBox="0 0 64 80" aria-hidden="true">`
+    + layer('b', 0.94, 1.04, true, 1.1, 2.9, 'class="fl-b"')
+    + outer(`fill="url(#flG-${f.key})"`) + (f.sig === 'shift' ? outer('class="fl-alt" fill="url(#flA-uv)"') : '')
+    + (full && f.lv >= 4 ? `<g clip-path="url(#flClip)"><rect class="fl-sh" x="-40" y="-10" width="26" height="92" fill="url(#flSheen)"/></g>` : '')
+    + (f.year ? outer('class="fl-ne"') : '')
+    + layer('m', 0.74, 0.8, false, 0.9, 1.9, `fill="url(#flM-${f.key})"`)
+    + layer('i', 0.52, 0.6, true, 0.8, 1.6, 'class="fl-i"')
+    + layer('c', core, core + 0.06, false, 0.7, 1.3, 'class="fl-c"')
+    + (full && f.lv >= 3 ? '<path class="fl-wp" d="M40 4c-2 3-3 5-3 7 0 2 1.4 3.5 3 3.5s3-1.5 3-3.5c0-2-1-4-3-7z"/>' : '')
+    + (full && (f.year || f.sig === 'glint') ? '<path class="fl-gl" d="M42-9l1.4 7.6L51 0l-7.6 1.4L42 9l-1.4-7.6L33 0l7.6-1.4z"/>' : '')
+    + '</svg>';
+  const back = full ? `<svg class="fl-gw" viewBox="0 0 64 80" aria-hidden="true"><path d="${FLAME_O}"/></svg>`
+    + (f.year ? `<svg class="fl-ngw" viewBox="0 0 64 80" aria-hidden="true"><path d="${FLAME_O}"/></svg>` : '') : '';
+  const embers = full && f.lv >= 2 ? '<i class="fl-em a"></i><i class="fl-em b"></i>' + (f.lv >= 3 ? '<i class="fl-em c"></i><i class="fl-em d"></i>' : '')
+    + (f.lv >= 4 ? '<i class="fl-em e"></i>' : '') + (f.year ? '<i class="fl-em f"></i>' : '') : '';
+  const cls = ['flame', flameCls(n), 'lv' + f.lv, f.sig ? 'sig-' + f.sig : '', f.year ? 'yr' : '', full ? 'fl-full' : 'fl-mini'].filter(Boolean).join(' ');
+  return `<span class="${cls}" style="--fs:${s}px"><span class="fl-fw">${back}${svg}${embers}</span></span>`; }
 
 function planFor(d){ const wd = new Date(d + 'T12:00:00').getDay(); const p = gymPlan[wd]; if(!p || !p.tpl) return null;
   if(p.tpl === 'rest') return { type: 'rest' };

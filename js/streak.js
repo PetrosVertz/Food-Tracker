@@ -270,8 +270,8 @@ function streakLine(v, card){
 // 0.8: the streak bubble in the top left of My Food Log, Food Library and Gym Buddy: the shield with the flame inside, and the number
 const STK_BUB_ICON = () => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${STK_SHIELD}<g transform="translate(7.4 7.6) scale(.38)" fill="currentColor" stroke="none">${ICON.flame}</g></svg>`;
 function drawStkBubs(){ const bs = document.querySelectorAll('.stkbub'); if(!bs.length) return; let v; try{ v = Streak.view(); }catch(e){ return; }
-  const html = `<span class="stkbi">${flameIcon(v.total, 22)}</span><b>${v.total}</b>`, lab = streakLabel(v);
-  bs.forEach(b => { if(b.innerHTML !== html) b.innerHTML = html; b.setAttribute('aria-label', lab); }); }
+  const html = `<span class="stkbi">${flameIcon(v.total, 22)}</span><b class="flnum ${flameCls(v.total)}">${v.total}</b>`, lab = streakLabel(v);
+  bs.forEach(b => { if(b.__stk !== html){ b.innerHTML = html; b.__stk = html; } b.setAttribute('aria-label', lab); }); }   // compare with what was drawn (the browser rewrites SVG markup), so the moving flame never restarts for nothing
 // 0.8: the streak history: the last four weeks, Monday to Sunday, every day you trained in green (today has a ring)
 function stkCalendar(){ const days = Streak.qualDays(sessions), tk = todayKey(), w0 = Streak.add(Streak.monday(tk), -21), wd = t('wdShort').split(' ');
   const head = [1, 2, 3, 4, 5, 6, 0].map(d => `<small>${esc((wd[d] || '').charAt(0))}</small>`).join('');
@@ -292,7 +292,7 @@ function drawStreak(intro){
   // layout (0.8): a centred header (flame + number, the label and status under it), Personal Best right under it, then the week, the four-week history,
   // the Streak Freeze and the how-to. The status sentence is shown only when it says something the week card does not (a lost / protected streak, a last chance).
   const line = ['on', 'met'].includes(v.state) ? '' : streakLine(v, false);
-  box.innerHTML = `<div class="stkhead stk-${v.state}"><div class="stkbig"><span class="stkfl">${flameIcon(v.total, 34)}</span><b class="stkn">${v.total}</b></div><div class="stksub"><span>${esc(t('pfStreak'))}</span><span class="stkchip stk-${v.state}">${esc(t(chip))}</span></div></div>
+  box.innerHTML = `<div class="stkhead stk-${v.state}"><div class="stkbig"><span class="stkfl">${flameIcon(v.total, 48)}</span><b class="stkn flnum ${flameCls(v.total)}">${v.total}</b></div><div class="stksub"><span>${esc(t('pfStreak'))}</span><span class="stkchip stk-${v.state}">${esc(t(chip))}</span></div></div>
     <div class="stkcard stkbest"><span>${esc(t('stkBest'))}</span><b>${v.best}</b></div>
     ${line ? `<p class="stkline">${esc(line)}</p>` : ''}
     ${v.on ? `<div class="stkcard stkweek"><div class="stkrowt"><b>${esc(t('stkWeek'))}</b><span>${esc(t('stkWeekOf', { d: w.done, t: w.target }))}</span></div><div class="stkcells">${cells}</div>

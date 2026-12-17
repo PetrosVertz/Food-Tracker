@@ -603,13 +603,49 @@ body.inses .coachbub{display:none!important}
 .cardrow.done .gymsbox{background:var(--t-done-soft);border-color:var(--t-done);color:var(--t-done)}
 .cardrow.done .gymsbox button{color:var(--t-done)}
 
-/* 0.7.7 streak flame: colour by workouts in the streak (orange, silver 10, gold 25, platinum 50, diamond 100); Light values are ≥ 4.5:1 on white */
-.flame{display:inline-flex;line-height:0;color:var(--fc)}
-.flame.fl-orange{--fc:#ff9a3c}.flame.fl-silver{--fc:#c3cad6}.flame.fl-gold{--fc:#f5c542}.flame.fl-platinum{--fc:#a9e3ee}
-.flame.fl-diamond{--fc:#4cc3ff;filter:drop-shadow(0 0 5px rgba(76,195,255,.85))}
-:root[data-theme="light"] .flame.fl-orange{--fc:#b34700}:root[data-theme="light"] .flame.fl-silver{--fc:#5a6473}
-:root[data-theme="light"] .flame.fl-gold{--fc:#876000}:root[data-theme="light"] .flame.fl-platinum{--fc:#2f6b7a}
-:root[data-theme="light"] .flame.fl-diamond{--fc:#0a64a8;filter:drop-shadow(0 0 4px rgba(10,100,168,.45))}
+/* streak flame (owner note 10): a living flame, colour + intensity grow with the streak; drawn by flameIcon() in js/gym.js.
+   --fd deep · --fm mid · --fb bright · --fc core · --fi the number next to it (Light values are ≥ 4.5:1 on white) · --fn the neon accent after a year */
+.fl-ember{--fd:#9a3412;--fm:#f97316;--fb:#fdba74;--fc:#fff4e0;--fi:#fdba74}.fl-crimson{--fd:#7f1d1d;--fm:#dc2626;--fb:#fb7185;--fc:#ffe4e6;--fi:#fb7185}
+.fl-azure{--fd:#1e3a8a;--fm:#2563eb;--fb:#60a5fa;--fc:#e0f2fe;--fi:#60a5fa}.fl-violet{--fd:#3b0764;--fm:#7c3aed;--fb:#c4b5fd;--fc:#f5f3ff;--fi:#c4b5fd}
+.fl-emerald{--fd:#064e3b;--fm:#059669;--fb:#6ee7b7;--fc:#ecfdf5;--fi:#6ee7b7}.fl-frost{--fd:#155e75;--fm:#06b6d4;--fb:#a5f3fc;--fc:#ffffff;--fi:#a5f3fc}
+.fl-rose{--fd:#831843;--fm:#db2777;--fb:#f9a8d4;--fc:#fff1f7;--fi:#f9a8d4}.fl-uv{--fd:#312e81;--fm:#6d28d9;--fb:#c4b5fd;--fc:#fdf4ff;--fi:#d8b4fe;--ad:#500724;--am:#db2777;--ab:#f9a8d4}
+.fl-star{--fd:#334155;--fm:#94a3b8;--fb:#e2e8f0;--fc:#ffffff;--fi:#e2e8f0}.fl-gold{--fd:#6b3f00;--fm:#c98a12;--fb:#ffe08a;--fc:#fffaf0;--fi:#ffd66b}.fl-sheen{--fsh:#ffffff}
+.fl-n0{--fn:#ff2d55}.fl-n1{--fn:#19e3ff}.fl-n2{--fn:#c15cff}.fl-n3{--fn:#22f29a}.fl-n4{--fn:#3d8bff}.fl-n5{--fn:#ff4fc3}.fl-n6{--fn:#ff8a1f}.fl-n7{--fn:#f4f6ff}
+:root[data-theme="light"] .fl-ember{--fi:#9c3d00}:root[data-theme="light"] .fl-crimson{--fi:#b91c1c}:root[data-theme="light"] .fl-azure{--fi:#1d4ed8}
+:root[data-theme="light"] .fl-violet{--fi:#6d28d9}:root[data-theme="light"] .fl-emerald{--fi:#04684b}:root[data-theme="light"] .fl-frost{--fi:#0b6178}
+:root[data-theme="light"] .fl-rose{--fi:#a8154f}:root[data-theme="light"] .fl-uv{--fi:#6d28d9}:root[data-theme="light"] .fl-star{--fi:#475569}:root[data-theme="light"] .fl-gold{--fi:#735400}
+:root[data-theme="light"] .fl-n0{--fn:#d0103a}:root[data-theme="light"] .fl-n1{--fn:#007f96}:root[data-theme="light"] .fl-n2{--fn:#8a2bc7}:root[data-theme="light"] .fl-n3{--fn:#08804f}
+:root[data-theme="light"] .fl-n4{--fn:#1d4ed8}:root[data-theme="light"] .fl-n5{--fn:#b0177f}:root[data-theme="light"] .fl-n6{--fn:#b34700}:root[data-theme="light"] .fl-n7{--fn:#3b4a8a}
+.flnum{color:var(--fi)!important}
+.flame{position:relative;display:inline-flex;line-height:0;vertical-align:middle;--go:.2}
+.flame.lv1{--go:.4}.flame.lv2{--go:.5}.flame.lv3{--go:.58}.flame.lv4{--go:.66}.flame.yr{--go:.74}
+.fl-fw{position:relative;display:block;width:calc(var(--fs) * .8);height:var(--fs);transform-origin:50% 100%}
+.fl-fw>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fl-fx .fl-b{fill:var(--fd);opacity:.8}.fl-fx .fl-i,.fl-fx .fl-wp{fill:var(--fb)}.fl-fx .fl-c{fill:var(--fc)}.fl-fx .fl-gl{fill:var(--fc)}
+.fl-fx .fl-alt,.fl-fx .fl-sh,.fl-fx .fl-gl,.fl-fx .fl-wp{opacity:0}.fl-fx .fl-wp,.fl-fx .fl-gl{transform-box:fill-box;transform-origin:50% 100%}.fl-fx .fl-gl{transform-origin:50% 50%}
+.fl-fx .fl-ne{fill:none;stroke:var(--fn);stroke-width:2;stroke-linejoin:round;animation:flNeon 3.2s linear infinite}.fl-mini .fl-ne{stroke-width:5}
+/* the glow and the neon aura: still layers (own compositing layer), only their size / opacity move */
+.fl-gw{fill:var(--fm);filter:blur(calc(var(--fs) * .1));opacity:var(--go);transform-origin:50% 100%;will-change:transform;animation:flGlow 3.1s ease-in-out infinite}.yr .fl-gw{fill:var(--fn)}
+.fl-ngw{fill:none;stroke:var(--fn);stroke-width:9;stroke-opacity:.55;stroke-linejoin:round;filter:blur(calc(var(--fs) * .08));will-change:opacity;animation:flNeon 3.2s linear infinite}
+.lv4 .fl-sh,.yr .fl-sh{opacity:1;animation:flSheen 4.2s ease-in-out infinite}.sig-shift .fl-alt{animation:flShift 5s ease-in-out infinite}
+.sig-glint .fl-gl,.yr .fl-gl{animation:flGlint 3.4s ease-in-out infinite}.lv3 .fl-wp,.lv4 .fl-wp,.yr .fl-wp{animation:flWisp 2.6s ease-out infinite}.yr .fl-wp{animation-duration:1.9s}
+.fl-full.lv3 .fl-fw{animation:flFlare 5.5s ease-in-out infinite}.fl-full.lv4 .fl-fw{animation:flFlare 4.4s ease-in-out infinite}.fl-full.yr .fl-fw{animation:flFlare 3.6s ease-in-out infinite}
+.sig-beat .fl-fw{animation:flBeat 1.6s ease-in-out infinite!important}
+/* embers: soft round sparks that weave up and flicker (no own layers: cheaper on a phone) */
+.fl-em{position:absolute;--e:calc(var(--fs) * .09);width:var(--e);height:var(--e);left:calc(50% - var(--e) / 2);top:42%;border-radius:50%;opacity:0;pointer-events:none;
+  background:radial-gradient(circle,var(--fc) 0 12%,var(--fb) 30%,transparent 65%);--dx:calc(var(--fs) * -.1);animation:flEmber 2.1s linear infinite}
+.yr .fl-em{background:radial-gradient(circle,var(--fc) 0 12%,var(--fn) 30%,transparent 65%)}
+.fl-em.b{--e:calc(var(--fs) * .067);--dx:calc(var(--fs) * .11);animation-delay:.7s}.fl-em.c{--dx:calc(var(--fs) * -.03);animation-delay:1.4s}
+.fl-em.d{--e:calc(var(--fs) * .11);--dx:calc(var(--fs) * .16);animation-delay:.35s;animation-duration:1.8s}.fl-em.e{--e:calc(var(--fs) * .067);--dx:calc(var(--fs) * -.16);animation-delay:1.05s;animation-duration:2.4s}
+.fl-em.f{--dx:calc(var(--fs) * .06);animation-delay:1.75s;animation-duration:1.6s}.sig-frost .fl-em{animation-duration:3.4s}
+@keyframes flGlow{0%,100%{transform:scale(.96,.97)}35%{transform:scale(1.03,1.05)}70%{transform:scale(.99,1.02)}}
+@keyframes flSheen{0%,50%{transform:translateX(0)}100%{transform:translateX(130px)}}@keyframes flShift{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes flNeon{0%,15%,18%,63%,100%{opacity:1}16%{opacity:.3}64%{opacity:.55}}@keyframes flGlint{0%,68%,100%{opacity:0;transform:scale(.2) rotate(0)}80%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes flWisp{0%{opacity:0;transform:translateY(4px) scale(1)}25%{opacity:.75}100%{opacity:0;transform:translateY(-20px) scale(.35,.5)}}
+@keyframes flFlare{0%,68%,100%{transform:scale(1,1)}76%{transform:scale(.97,1.09)}84%{transform:scale(1.01,1.02)}91%{transform:scale(.99,1.05)}}
+@keyframes flBeat{0%,30%,100%{transform:scale(1)}10%{transform:scale(1.06)}20%{transform:scale(1.03)}}
+@keyframes flEmber{0%{opacity:0;transform:translate(0,calc(var(--fs) * .18)) scale(1)}12%{opacity:1}30%{opacity:.7}42%{opacity:1;transform:translate(calc(var(--dx) * .5),calc(var(--fs) * -.07)) scale(.9)}
+  58%{opacity:.6}68%{opacity:.9;transform:translate(calc(var(--dx) * .8),calc(var(--fs) * -.24)) scale(.75)}100%{opacity:0;transform:translate(calc(var(--dx) * .4),calc(var(--fs) * -.47)) scale(.3)}}
 .gymstreak{display:inline-flex;align-items:center;gap:var(--s1);margin-top:2px}.gymstreak b{font-size:var(--fs-label);color:var(--t-text)}
 
 /* ---------- 0.7.7 tiers (Bronze 3 … Diamond 1) ---------- */
