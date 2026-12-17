@@ -656,10 +656,11 @@ function pillCarousel(el, { items, onPick, page }){
     const k = Math.max(0, Math.min(btns.length - 1, Math.round(x / step)));
     if(k !== near){ if(near !== -1 && !jumping) Phone.haptic(); near = k; }   // a light tick each time a new pill reaches the middle
     if(pushed) show(leadI >= 0 ? leadI : dis(k) ? cur : k);   // Petros: while the page is swiped the highlight and the title follow the finger (they waited for the page to land)
+    else if(cur >= 0 && !gliding && !jumping && !dis(k)) show(k);   // the strip itself swiped: the same (it waited for the strip to stop); a tap's glide keeps its target
   }
   function show(i){ if(i < 0 || i === shown) return; shown = i; btns.forEach((b, j) => b.classList.toggle('on', j === i)); if(head) head.textContent = itm(i).label(); }   // looks only: cur and the route change on landing
   function mark(i){ cur = shown = i; leadI = -1; btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i)); }); }
-  function centre(i, smooth){ if(!step) return; const sm = smooth && !reduce(); gliding = sm; row.style.scrollSnapType = sm ? 'none' : ''; row.scrollTo({ left: i * step, behavior: sm ? 'smooth' : 'auto' }); if(!sm) frame(); }
+  function centre(i, smooth){ if(!step) return; show(i); const sm = smooth && !reduce(); gliding = sm; row.style.scrollSnapType = sm ? 'none' : ''; row.scrollTo({ left: i * step, behavior: sm ? 'smooth' : 'auto' }); if(!sm) frame(); }
   function wrap(){   // back to the same pill in the middle copy, without any visible change
     if(cur < 0 || (cur >= n && cur < 2 * n) || !step) return; const j = n + cur % n;
     jumping = true; near = j; mark(j); row.scrollLeft = j * step; frame(); setTimeout(() => { jumping = false; }, 60); }
