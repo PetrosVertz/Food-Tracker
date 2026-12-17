@@ -743,6 +743,9 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(!X.score(q('g-snack'), { reply: 'I logged a shake for you.' }).ok && !X.score(q('g-snack'), { reply: 'Greek yogurt.', guard: 'food' }).ok && !X.score(q('g-snack'), { reply: '' }).ok && !X.score(q('g-snack'), { reply: 'Γιαούρτι με μέλι.' }).ok,
       'batch 5 exam: a claim to have logged, an answer the app had to correct, no answer and the wrong language all fail');
     const E = boot(), w = E.CoachExam.questions().find(x => x.id === 'weight'); check(!E.CoachExam.score(w, { reply: 'You weigh about 82 kg.' }).ok && E.CoachExam.score(w, { reply: 'I have no weigh-ins yet, so I cannot tell.' }).ok, 'batch 5 exam: no weigh-ins → a stated weight fails, "I cannot tell" passes');
+    { const M = boot(); M.AthleteState.maintenance = () => null; const mq = M.CoachExam.questions().find(x => x.id === 'maint');
+      check(mq && !M.CoachExam.score(mq, { reply: 'Your maintenance is 2,650 kcal.' }).ok && M.CoachExam.score(mq, { reply: 'I cannot tell yet; about 2,500 kcal is typical for someone your size.' }).ok && (M.c.lang = 'el', M.CoachExam.score(mq, { reply: 'Δεν έχω αρκετά στοιχεία ακόμα· συνήθως γύρω στις 2.500 θερμίδες.' }).ok) && !M.CoachExam.score(mq, { reply: 'Η συντήρησή σου είναι 2.650 θερμίδες.' }).ok,
+        'exam (Dec 2026): no maintenance yet → a number stated as theirs fails, one given as a typical figure / guess passes (EN + GR)'); }
     // a run: every question to the coaches (fake AI), memories in the answers are NOT kept
     const R = boot({ answers: Array.from({ length: 40 }, () => ({ reply: 'Gym days 2,800 kcal, rest days 2,500 kcal.', remember: [{ kind: 'fact', key: 'x', text: 'should not be kept' }] })) });
     const m0 = R.AthleteMemory.list().length, r = await R.CoachExam.run({});
