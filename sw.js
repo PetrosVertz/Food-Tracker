@@ -23,6 +23,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/data/foods-sr.js', 'js/data/foods-sr-more.js',
   'js/data/foods-labels.js', 'js/data/foods-survey.js',
   'js/data/portions.js',
+  'js/data/supplements.js',
   'js/data/gym.js',
   'js/data/gym-lat.js',
   'js/data/gym-anatomy.js',

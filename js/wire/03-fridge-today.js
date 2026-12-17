@@ -271,6 +271,8 @@ $('tgSave').addEventListener('click', saveTargets);
 // Dec 2026: the Today knob's pop-up (#ovTargets): Save in its bar saves the same way and closes it
 $('tgPopSave').addEventListener('click', () => { Phone.haptic(); saveTargets(); close('ovTargets'); });
 
+// owner 17 Dec (#1): a supplement reminder card's Add = taken now (js/supplements.js suppAddFromLog)
+$('suppShow').addEventListener('click', e => { const c = e.target.closest('[data-ssid]'); if(c && e.target.closest('[data-sadd]')) suppAddFromLog(c.dataset.ssid); });
 $('planShow').addEventListener('click', e => {
   const b = e.target.closest('[data-plog]'); if(!b) return;
   planAddItem(+b.dataset.plog, +b.dataset.pj);

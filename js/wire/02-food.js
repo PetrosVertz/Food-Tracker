@@ -378,15 +378,9 @@ $('mdCookAgain').addEventListener('click', () => { const m = meals.find(x => x.i
 
 $('mdEdit').addEventListener('click', () => { const m = meals.find(x => x.id === openMealId); close('ovMeal'); if(m) setTimeout(() => openCook(m, 'edit'), 60); });
 
-// [id, English, Greek, dose, unit, times, icon]  — typical label doses, always editable
-const QUICK = [
-  ['creatine','Creatine','Κρεατίνη',5,'g',['any'],''], ['whey','Whey protein','Πρωτεΐνη whey',30,'g',['post'],''],
-  ['magnesium','Magnesium','Μαγνήσιο',300,'mg',['bed'],''], ['melatonin','Melatonin','Μελατονίνη',1,'mg',['bed'],''],
-  ['vitd','Vitamin D3','Βιταμίνη D3',2000,'IU',['breakfast'],''], ['omega3','Omega-3','Ωμέγα-3',1,'caps',['dinner'],''],
-  ['zinc','Zinc','Ψευδάργυρος',15,'mg',['dinner'],''], ['multi','Multivitamin','Πολυβιταμίνη',1,'tabs',['breakfast'],''],
-  ['caffeine','Caffeine','Καφεΐνη',200,'mg',['pre'],''], ['electrolytes','Electrolytes','Ηλεκτρολύτες',1,'scoops',['pre'],''],
-  ['vitc','Vitamin C','Βιταμίνη C',500,'mg',['breakfast'],''], ['ashwa','Ashwagandha','Ασβαγκάντα',600,'mg',['bed'],''],
-].map(([id,en,el,dose,unit,times,icon]) => ({ id, en, el, dose, unit, times, icon }));
+// the quick picks come from the supplements catalogue (js/data/supplements.js, owner 17 Dec #3): typical label doses, always editable;
+// ids never change (a saved supplement keeps its qid). need = what it asks of the day (water, with food, carbs / protein to pair, keep apart)
+const QUICK = SUPP_DATA.map(([id, en, el, dose, unit, times, top, need]) => ({ id, en, el, dose, unit, times, icon: '', top: !!top, need: need || {} }));
 
 const QBY = Object.fromEntries(QUICK.map(q => [q.id, q]));
 
@@ -418,9 +412,12 @@ $('supQuickList').addEventListener('click', e => {
   $('supName').value = L(q); $('supDose').value = q.dose; $('supUnit').value = q.unit; drawSupTimes();
   if(q.id === 'whey'){ const w = foods.find(f => f.sub === 'whey'); if(w) $('supFood').value = w.id; }
   $('supQuickList').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  drawSupNeed();
 });
 
-$('supName').addEventListener('input', () => { const n = norm($('supName').value); const q = QUICK.find(x => norm(x.en) === n || norm(x.el) === n); SU.qid = q ? q.id : null; SU.icon = q ? q.icon : null; });
+$('supName').addEventListener('input', () => { const n = norm($('supName').value); const q = QUICK.find(x => norm(x.en) === n || norm(x.el) === n); SU.qid = q ? q.id : null; SU.icon = q ? q.icon : null; drawSupNeed(); });
+// a new supplement: the quick picks follow what is typed in Name (the whole catalogue is searchable; empty = the most used ones)
+$('supName').addEventListener('input', () => { if(!$('supQuick').classList.contains('hide')) drawSupQuick($('supName').value); });
 
 $('supSave').addEventListener('click', () => {
   const name = $('supName').value.trim(), dose = num('supDose');

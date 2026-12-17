@@ -699,6 +699,8 @@ function renderToday(){
   $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
   // Carb and Protein Timing (Dec 2026, owner): the day slider and the card of the window under the dot (js/fuel.js)
   $('dTiming').innerHTML = tg ? Fuel.html(d) : '';
+  // owner 17 Dec (#2): which supplement changes what (water added to the day, carbs / protein to have with it); supplements never count in macros
+  $('dSuppNeed').innerHTML = suppNeedBoxHtml(d);
   // log
   // Eaten rows (0.6.9): name + Cooked / Raw / Ready tag; under it P · C · F then the grams; calories bold italic on the right.
   // The time shows only when you tap the row (the edit sheet).
@@ -708,6 +710,7 @@ function renderToday(){
     : '';   // owner 17 Dec (#5): no empty card; the title itself says No Logged Foods, faint
   $('copyYesterday').classList.toggle('hide', !!entries.length || !(dayLog[addDays(d, -1)] || []).length);
   renderPlan();
+  $('suppShow').innerHTML = suppCardsHtml(d);   // owner 17 Dec (#1): today's supplements as grey reminder cards with Add (not in any macro)
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });
   const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : ''; $('dEatenFold').classList.toggle('nolog', !n);

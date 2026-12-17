@@ -2553,3 +2553,16 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 #dEatenFold .nologt{display:none}
 #dEatenFold.nolog [data-t="eaten"]{display:none}
 #dEatenFold.nolog .nologt{display:inline;color:var(--t-muted)}
+/* owner 17 Dec (#3): what a supplement needs, under Name in Add Supplement */
+.supneed{display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:var(--t-card);border:1px solid var(--t-glass-edge);font-size:var(--fs-label);line-height:1.35;color:var(--t-text)}
+.supneed>svg{flex:0 0 auto;color:var(--t-accent-ink,var(--t-accent));margin-top:1px}
+/* owner 17 Dec (#1): supplement reminder cards on My Food Log: the grey suggestion card (.eatrow.sugg) with a capsule before the name */
+#suppShow .supprow .nmt{display:inline-flex;align-items:center;gap:6px}
+#suppShow .supprow .nmt>svg{flex:0 0 auto;color:var(--t-muted)}
+#suppShow .supprow .esub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;color:var(--t-muted)}
+/* owner 17 Dec (#2): Full Breakdown: which supplement changes what, one small box with a ! */
+.suppbox{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:12px 14px;border-radius:16px;background:var(--t-card);border:1px solid var(--t-glass-edge);color:var(--t-text);font-size:var(--fs-label);line-height:1.35}
+.suppbox>svg{flex:0 0 auto;color:var(--t-accent-ink,var(--t-accent));margin-top:1px}
+.suppbox .sbt{display:block;font-size:var(--fs-body);font-weight:var(--w-bold);margin-bottom:4px}
+.suppbox ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.suppbox li b{font-weight:var(--w-bold)} .suppbox li span{color:var(--t-muted)} .suppbox li b::after{content:' · '}
