@@ -2435,6 +2435,7 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 :root[data-theme="light"] #ovAdv .elec .rmeta{--ico:#6a3fc0}
 #ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{color:var(--ico)}
 #ovAdv .advh>span{margin:0!important}
+#ovAdv .ibtn svg{background:none;box-shadow:none;padding:0;width:18px;height:18px}   /* owner: no circle around the info icons */
 #ovAdv .mrow.hero{grid-template-columns:84px 1fr}
 #ovAdv .mrow.hero.k .hbar i{background:var(--t-accent)} #ovAdv .mrow.hero.fi .hbar i{background:var(--fi)}
 #ovAdv .mrow.hero.k.hit .hbar i{background:var(--t-done)!important} #ovAdv .mrow.hero.k.red .hbar i{background:var(--t-danger)!important}
