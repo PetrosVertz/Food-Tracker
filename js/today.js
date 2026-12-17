@@ -713,7 +713,8 @@ function landHold(){ LAND.wait.forEach(id => { const c = landCard(id); if(c) c.c
   if(LAND.wait.length && !LAND.tm){ LAND.gap = LAND.wait.length > 1 ? Math.min(800, 1600 / (LAND.wait.length - 1)) : 800; LAND.tm = setTimeout(landNext, 300); } }   // 300 ms: the Log Food window is closing
 function landNext(){ LAND.tm = 0;
   if(todayCovered()){   // a window covers My Food Log (e.g. added from the coach chat): no one would see it, so they are simply there
-    LAND.wait = []; $('dLog').querySelectorAll('.lhold').forEach(c => c.classList.remove('lhold')); todayBars(curDay, targetFor(curDay)); return; }
+    LAND.wait = []; $('dLog').querySelectorAll('.lhold').forEach(c => c.classList.remove('lhold')); if(typeof SB !== 'undefined' && SB.pop){ SB.pop = 0; const sb = document.querySelector('#suppShow .spbox'); if(sb) sb.classList.remove('shold'); } todayBars(curDay, targetFor(curDay)); return; }
+  if(typeof suppPop === 'function') suppPop();   // owner: the Supplements box comes in with the first food, in sync
   const id = LAND.wait.shift(); if(id == null) return; const c = landCard(id);
   if(c){ const sib = []; for(let n = c.nextElementSibling; n; n = n.nextElementSibling) if(!n.classList.contains('lhold')) sib.push([n, n.getBoundingClientRect().top]);
     c.classList.remove('lhold');
@@ -748,7 +749,7 @@ function renderToday(){
   const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left
   $('copyYesterday').classList.toggle('hide', !hasY); $('dEatenFold').classList.toggle('hasy', hasY);
   renderPlan();
-  $('suppShow').innerHTML = suppCardsHtml(d);   // owner 17 Dec (#1): today's supplements as grey reminder cards with Add (not in any macro)
+  renderSuppBox(d, entries.length);   // owner 17 Dec (design C): today's Supplements box, only once the day has a food (not in any macro)
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });
   const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : ''; $('dEatenFold').classList.toggle('nolog', !n);

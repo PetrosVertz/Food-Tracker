@@ -62,17 +62,48 @@ function suppsDue(d){ const gym = typeof dayInfo === 'function' && dayInfo(d).ty
   return suppsByTime().filter(s => s.often !== 'needed' && s.often !== 'asneeded' && (s.often !== 'training' || gym)); }
 // extra water the day's supplements ask for (Carb and Protein Timing adds it to the day's water, js/fuel.js)
 function suppWaterFor(d){ return suppsDue(d).reduce((a, s) => { const q = suppInfo(s); return a + (q && q.need.water > 0 ? q.need.water : 0); }, 0); }
-// My Food Log: one grey card per supplement not taken yet today, with an Add pill (Add = taken now; the card leaves the list, Undo in the toast)
-function suppCardsHtml(d){ if(d !== todayKey()) return '';
-  return suppsDue(d).filter(s => !takesOf(d, s.id).length).map(s => { const ls = suppNeedLines(suppInfo(s)), tip = ls.length ? ls[0].txt : '';
-    return `<div class="card eatrow sugg supprow" data-ssid="${s.id}"><div class="et"><span class="name"><span class="nmt">${svgIcon('capsule', 16, 2)}${esc(suppName(s))}</span></span><small class="esub"><span class="eamt">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span>${tip ? ` · ${esc(tip)}` : ''}</small></div><button class="sgadd" type="button" data-sadd>${esc(t('add'))}</button></div>`; }).join(''); }
+// My Food Log (owner 17 Dec, design C): one Supplements box above the foods, only once the day has a food (before that the dotted No Logged Foods box).
+// Header = ring (taken / due) + title + chevron; tap it to open / close (closed by default, remembered on this device: ui.suppOpen).
+// Rows: capsule + name + amount, a circle to tick (tick = taken now; tick again = not taken).
+// Motion: the box flies in with the first food (same move, same moment); the ring fills, the number rolls, a new tick fills and draws its check; open / close slides.
+// Supplements never count in any macro.
+const SB = { day: null, n: null, done: null, cnt: null, pop: 0, glow: 0 };
+function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';   // no supplements in the list (or none due today) → no box at all
+  const rows = L.map(s => { const done = !!takesOf(d, s.id).length, fresh = done && SB.day === d && SB.done && !SB.done.has(s.id);
+    return `<div class="sbr${done ? ' done' : ''}${fresh ? ' tickin' : ''}" data-ssid="${s.id}"><span class="sbn"><span class="sbic">${svgIcon('capsule', 16, 2)}</span><b>${esc(suppName(s))}</b><span class="sbd">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span></span>
+      <button class="sbx" type="button" data-stick aria-pressed="${done}" aria-label="${esc(t(done ? 'sbUntick' : 'sbTick', { n: suppName(s) }))}"><i>${svgIcon('check', 16, 2.8)}</i></button></div>`; }).join('');
+  const n = L.filter(s => takesOf(d, s.id).length).length, was = SB.day === d && SB.cnt != null ? SB.cnt : n, C = 2 * Math.PI * 15, off = k => (C * (1 - k / L.length)).toFixed(2), open = !!ui.suppOpen;
+  // only the taken number rolls (up when one is ticked, down when untaken); the "/4" stays still
+  const cnt = was !== n ? `<i class="ro ${n > was ? 'up' : 'dn'}">${was}</i><i class="rn ${n > was ? 'up' : 'dn'}">${n}</i>` : `<i>${n}</i>`;
+  return `<div class="spbox${open ? ' open' : ''}${n === L.length && was !== n ? ' all' : ''}" data-n="${n}"><button class="sbh" type="button" data-stog aria-expanded="${open}" aria-controls="sbBody">
+    <span class="sbrg"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" class="trk"/><circle cx="20" cy="20" r="15" class="arc" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off(was)}" data-to="${off(n)}" transform="rotate(-90 20 20)"/></svg><b><span class="sbc">${cnt}</span>/${L.length}</b></span>
+    <span class="sbht"><b>${esc(t('tabSupps'))}</b><span class="sbti">${svgIcon('capsule', 18, 2)}</span></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
+    <div class="sbbody" id="sbBody"><div class="sbin">${rows}</div></div></div>`; }
+function renderSuppBox(d, nFoods){ const box = $('suppShow'), today = d === todayKey();
+  const first = SB.day === d && SB.n === 0 && nFoods > 0 && today && !reducedMotion() && typeof LAND !== 'undefined' && LAND.wait.length;
+  const html = today && nFoods ? suppBoxHtml(d) : '';
+  if(first && html) SB.pop = 1;   // waits hidden; the first food's landing (js/today.js landNext) brings it in at the same moment
+  if(SB.pop && !(typeof LAND !== 'undefined' && LAND.wait.length)) SB.pop = 0;   // the food landing was called off (day changed, window opened): just show it
+  setHTML(box, html); const sb = box.querySelector('.spbox');
+  if(sb && SB.pop) sb.classList.add('shold');
+  if(sb && SB.glow > Date.now()) sb.classList.add('glowin');   // a redraw mid-sweep keeps the glow going
+  const arc = sb && sb.querySelector('.arc'); if(arc && arc.getAttribute('stroke-dashoffset') !== arc.dataset.to) requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute('stroke-dashoffset', arc.dataset.to)));
+  const L = today ? suppsDue(d) : [];
+  SB.day = d; SB.n = nFoods; SB.done = new Set(L.filter(s => takesOf(d, s.id).length).map(s => s.id)); SB.cnt = SB.done.size; }
+// owner: the box flies in together with the first food, same move and timing as the food (called by landNext in js/today.js)
+function suppPop(){ if(!SB.pop) return; SB.pop = 0; const sb = document.querySelector('#suppShow .spbox'); if(!sb || !sb.classList.contains('shold')) return;
+  sb.classList.remove('shold'); sb.classList.add('glowin'); SB.glow = Date.now() + 1300;
+  sb.animate([{ opacity: 0, transform: 'translate3d(110%,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1.05)' }); }
+function suppBoxToggle(){ const sb = document.querySelector('#suppShow .spbox'); if(!sb) return; ui.suppOpen = !ui.suppOpen; saveUI();
+  sb.classList.toggle('open', ui.suppOpen); sb.querySelector('[data-stog]').setAttribute('aria-expanded', String(ui.suppOpen)); Phone.haptic(); }
+// tick = taken now; tick a ticked one = not taken today (Undo in the toast either way)
+function suppTick(id){ const d = todayKey(), s = supps.find(x => x.id === id); if(!s) return; const before = takesOf(d, id).slice();
+  setTakes(d, id, before.length ? [] : [nowHM()]); Phone.haptic(); renderAll();
+  toast(t(before.length ? 'sbUntaken' : 'snTaken', { n: suppName(s) }), t('undo'), () => { setTakes(d, id, before); renderAll(); }); }
 // Full Breakdown: one small box with a ! that says which supplement changes what (water added to the day; carbs / protein to have with it)
 function suppNeedBoxHtml(d){ const rows = [];
   suppsDue(d).forEach(s => { const ls = suppNeedLines(suppInfo(s)).filter(x => x.k === 'water' || x.k === 'carbs'); if(ls.length) rows.push(`<li><b>${esc(suppName(s))}</b><span>${ls.map(x => esc(x.txt)).join(' · ')}</span></li>`); });
   return rows.length ? `<div class="suppbox" role="note">${svgIcon('alert', 18, 2)}<div><b class="sbt">${esc(t('snBoxT'))}</b><ul>${rows.join('')}</ul></div></div>` : ''; }
-function suppAddFromLog(id){ const d = todayKey(), s = supps.find(x => x.id === id); if(!s) return; const before = takesOf(d, id).slice();
-  setTakes(d, id, [...before, nowHM()].sort()); Phone.haptic(); renderAll();
-  toast(t('snTaken', { n: suppName(s) }), t('undo'), () => { setTakes(d, id, before); renderAll(); }); }
 // quick picks in Add Supplement: the most used ones first; typing a name searches the whole catalogue (English, Greek, Greeklish)
 function drawSupQuick(q){ const have = new Set(supps.map(x => x.qid).filter(Boolean)), n = Search.fold(q || '').trim();
   const L0 = QUICK.filter(x => !have.has(x.id) && (n ? [x.en, x.el, x.id].some(v => Search.fold(v).includes(n)) : x.top));

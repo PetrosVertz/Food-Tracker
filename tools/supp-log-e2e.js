@@ -34,32 +34,66 @@ async function open(browser, port, o = {}){
 const segTap = async (p, k) => { const pt = await p.$eval(`#fhFoods [data-seg="${k}"]`, e => { const r = e.closest('.fring').getBoundingClientRect(), a = (+e.dataset.a0 + +e.dataset.a1) / 2 * 2 * Math.PI, R = r.width * 46 / 120;
   return { x: r.left + r.width / 2 + R * Math.sin(a), y: r.top + r.height / 2 - R * Math.cos(a) }; }); await p.mouse.click(pt.x, pt.y); };   // tap the middle of the arc itself
 const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); await p.mouse.click(b.x, b.y); };
+const tapC = async (p, sel) => { await p.$eval(sel, e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForTimeout(150); await tap(p, sel); };   // middle of the screen: clear of the pinned Logged Foods line
 (async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch(e) { console.log('skip: no Playwright'); process.exit(process.argv.includes('--strict') ? 1 : 0); }
   const srv = await serve(), port = srv.address().port, browser = await chromium.launch();
   try {
     const p = await open(browser, port, { hash: '#today' });
-    let s = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#suppShow .supprow')].map(c => c.innerText.replace(/\s+/g, ' ')), kcal: dayTotals(curDay).kcal, water: Fuel.plan(todayKey()).segs.reduce((a, x) => a + x.ml, 0), waterNo: (() => { const k = supps; supps = []; const w = Fuel.plan(todayKey()).segs.reduce((a, x) => a + x.ml, 0); supps = k; return w; })() }));
-    must(s.cards.length === 1 && /Creatine/.test(s.cards[0]) && /Add/.test(s.cards[0]) && /500 ml/.test(s.cards[0]), 'My Food Log: one grey Creatine card with Add and its water note: ' + s.cards[0]);
+    const box = () => p.evaluate(() => { const b = document.querySelector('#suppShow .spbox'); if(!b) return null; const bd = b.querySelector('.sbbody').getBoundingClientRect();
+      return { open: b.classList.contains('open'), aria: b.querySelector('[data-stog]').getAttribute('aria-expanded'), num: (b.querySelector('.sbc .rn') || b.querySelector('.sbc i')).textContent + '/' + b.querySelector('.sbrg b').lastChild.textContent.replace('/', ''), head: b.querySelector('.sbh').innerText.replace(/\s+/g, ' '),
+        rows: [...b.querySelectorAll('.sbr')].map(r => r.innerText.replace(/\s+/g, ' ')), done: b.querySelectorAll('.sbr.done').length, h: Math.round(bd.height), hold: b.classList.contains('shold'),
+        old: document.querySelectorAll('#suppShow .supprow, #suppShow [data-sadd]').length }; });
+    let s = await p.evaluate(() => ({ kcal: dayTotals(curDay).kcal, water: Fuel.plan(todayKey()).segs.reduce((a, x) => a + x.ml, 0), waterNo: (() => { const k = supps; supps = []; const w = Fuel.plan(todayKey()).segs.reduce((a, x) => a + x.ml, 0); supps = k; return w; })() }));
+    let b = await box();
+    must(!!b && b.old === 0 && b.rows.length === 1 && b.rows[0] === 'Creatine 5 g', 'My Food Log: one Supplements box (no old Add cards), the row is only name + amount (no time, no note): ' + (b && b.rows[0]));
+    const line = await p.evaluate(() => { const b = document.querySelector('#suppShow .sbrg b'), r = document.createRange(); r.selectNodeContents(b.lastChild); const a = b.querySelector('.sbc').getBoundingClientRect(), t = r.getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (t.top + t.bottom) / 2); });
+    must(line < 3, `the ring's number sits on one line (taken number and "/1" off by ${line.toFixed(1)} px)`);
+    must(b && !b.open && b.aria === 'false' && b.h === 0 && b.num === '0/1' && !/Next|:/.test(b.head), `closed by default: header only, ring ${b && b.num}, no Next line ("${b && b.head}")`);
     must(Math.abs(s.water - s.waterNo - 500) <= 50, `Carb and Protein Timing: creatine adds about 500 ml to the day's water (${s.waterNo} → ${s.water})`);
-    await p.click('#suppShow [data-sadd]'); await p.waitForTimeout(400);
-    let a = await p.evaluate(() => ({ cards: document.querySelectorAll('#suppShow .supprow').length, takes: takesOf(todayKey(), 's1').length, kcal: dayTotals(curDay).kcal, log: (dayLog[curDay] || []).length, toast: $('toast').textContent }));
-    must(a.cards === 0 && a.takes === 1 && a.toast.includes('Creatine'), `Add: taken now (${a.takes}), the card leaves, toast "${a.toast}"`);
-    must(a.kcal === s.kcal && a.log === 3, `Add counts in no macro and logs no food (${a.kcal} kcal, ${a.log} foods)`);
+    await tapC(p, '#suppShow [data-stog]'); await p.waitForTimeout(600); b = await box();
+    must(b.open && b.aria === 'true' && b.h > 40 && await p.evaluate(() => ui.suppOpen === true), `tap the header: it opens (${b.h} px) and stays open on this phone`);
+    await tapC(p, '#suppShow [data-stick]'); await p.waitForTimeout(150);
+    const mid = await p.evaluate(() => ({ tickin: !!document.querySelector('#suppShow .sbr.tickin'), roll: (() => { const r = document.querySelectorAll('#suppShow .sbc i'); return r.length === 2 && r[0].textContent === '0' && r[1].textContent === '1' && r[1].classList.contains('up'); })(), still: document.querySelector('#suppShow .sbrg b').lastChild.textContent === '/1', anim: document.getAnimations().length }));
+    await p.waitForTimeout(800);
+    let a = await p.evaluate(() => ({ takes: takesOf(todayKey(), 's1').length, kcal: dayTotals(curDay).kcal, log: (dayLog[curDay] || []).length, toast: $('toast').textContent, off: document.querySelector('#suppShow .arc').getAttribute('stroke-dashoffset') }));
+    b = await box();
+    must(a.takes === 1 && b.done === 1 && b.num === '1/1' && +a.off < 1 && a.toast.includes('Creatine'), `tick: taken now, ring full (${b.num}, offset ${a.off}), toast "${a.toast}"`);
+    must(mid.tickin && mid.roll && mid.still && mid.anim > 0, 'tick is animated: the circle fills, only the taken number rolls (0 → 1, the /1 stays still), the ring moves');
+    must(a.kcal === s.kcal && a.log === 3, `a tick counts in no macro and logs no food (${a.kcal} kcal, ${a.log} foods)`);
     await p.evaluate(() => { const b = document.querySelector('#toast button'); if(b) b.click(); }); await p.waitForTimeout(300);
-    a = await p.evaluate(() => ({ cards: document.querySelectorAll('#suppShow .supprow').length, takes: takesOf(todayKey(), 's1').length }));
-    must(a.cards === 1 && a.takes === 0, 'Undo: the take is gone and the card is back');
+    a = await p.evaluate(() => ({ takes: takesOf(todayKey(), 's1').length })); b = await box();
+    must(a.takes === 0 && b.done === 0 && b.num === '0/1', 'Undo: the take is gone, the circle is empty again');
+    await tapC(p, '#suppShow [data-stick]'); await p.waitForTimeout(300); await tapC(p, '#suppShow [data-stick]'); await p.waitForTimeout(300);
+    a = await p.evaluate(() => ({ takes: takesOf(todayKey(), 's1').length, toast: $('toast').textContent })); b = await box();
+    must(a.takes === 0 && b.done === 0 && /not taken/.test(a.toast), `tick a ticked one: not taken today ("${a.toast}")`);
+    await tapC(p, '#suppShow [data-stog]'); await p.waitForTimeout(600); b = await box();
+    must(!b.open && b.h === 0, 'tap the header again: it closes');
+    // no foods yet → no box, the dotted No Logged Foods box; the first food → the box pops in after the food lands
+    a = await p.evaluate(() => { dayLog[curDay] = []; renderToday(); return { box: !!document.querySelector('#suppShow .spbox'), dotted: !!document.querySelector('#dLog .nologbox') }; });
+    must(!a.box && a.dotted, 'no foods logged: no Supplements box, the dotted box shows');
+    a = await p.evaluate(() => { const k = supps, L = dayLog[curDay]; supps = []; dayLog[curDay] = [{ id: 'q1', time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 }]; renderToday();
+      const r = { box: !!document.querySelector('#suppShow .spbox'), html: $('suppShow').innerHTML }; supps = k; dayLog[curDay] = L; renderToday(); return r; });
+    must(!a.box && a.html === '', 'no supplements in the list: foods logged but the box never shows');
+    await p.evaluate(() => { dayLog[curDay] = [{ id: 'n1', time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 }]; renderToday(); });
+    b = await box(); must(!!b && b.hold, 'first food: the box waits while the food flies in');
+    let q = await p.evaluate(() => new Promise(res => { const t0 = performance.now(), seen = {}; const f = () => { const t = performance.now() - t0, sb = document.querySelector('#suppShow .spbox'), fc = document.querySelector('#dLog [data-eid="n1"]');
+      if(sb && !sb.classList.contains('shold') && seen.box == null) seen.box = t; if(fc && !fc.classList.contains('lhold') && seen.food == null) seen.food = t; if(t < 1500) requestAnimationFrame(f); else res(seen); }; requestAnimationFrame(f); }));
+    must(q.box != null && q.food != null && Math.abs(q.box - q.food) < 20, `then the box flies in together with the food (box ${Math.round(q.box)} ms, food ${Math.round(q.food)} ms)`);
+    await p.evaluate(() => { dayLog[curDay] = [0, 1, 2].map(i => ({ id: 'l' + i, time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 })); renderToday(); });
     await p.click('#advBtn'); await p.waitForTimeout(700);
     a = await p.evaluate(() => { const b = document.querySelector('#dSuppNeed .suppbox'); return b ? { txt: b.innerText.replace(/\s+/g, ' '), ic: !!b.querySelector('svg') } : null; });
     must(!!a && a.ic && /Creatine/.test(a.txt) && /500 ml/.test(a.txt) && /50 g carbs and 30 g protein/.test(a.txt), 'Full Breakdown: the ! box says what creatine changes: ' + (a && a.txt));
     // a supplement with no needs (melatonin) shows no box; yesterday shows no cards
     a = await p.evaluate(() => { supps = [{ id: 'm1', name: 'Melatonin', qid: 'melatonin', dose: 1, unit: 'mg', often: 'daily', times: ['bed'] }]; renderToday(); const box = $('dSuppNeed').innerHTML;
-      curDay = addDays(todayKey(), -1); renderToday(); const y = document.querySelectorAll('#suppShow .supprow').length; curDay = todayKey(); renderToday(); return { box, y, t: document.querySelectorAll('#suppShow .supprow').length }; });
-    must(a.box === '' && a.y === 0 && a.t === 1, `no needs → no box; cards only on today (yesterday ${a.y}, today ${a.t})`);
+      curDay = addDays(todayKey(), -1); renderToday(); const y = document.querySelectorAll('#suppShow .sbr').length; curDay = todayKey(); renderToday(); return { box, y, t: document.querySelectorAll('#suppShow .sbr').length }; });
+    must(a.box === '' && a.y === 0 && a.t === 1, `no needs → no box; box only on today (yesterday ${a.y} rows, today ${a.t})`);
     // Light mode: the box and card text read
     const pl = await open(browser, port, { hash: '#today', light: true });
-    const c = await pl.evaluate(() => { const e = document.querySelector('#suppShow .supprow .esub'); return getComputedStyle(e).color; });
-    must(!!c, 'Light mode: reminder card drawn (' + c + ')');
+    const c = await pl.evaluate(() => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, bg = getComputedStyle(document.querySelector('#suppShow .spbox')).backgroundColor;
+      return ['.sbrg b', '.sbht b', '.sbn b', '.sbd'].map(q => [q, +cr(getComputedStyle(document.querySelector('#suppShow ' + q)).color, bg).toFixed(1)]); });
+    must(c.every(x => x[1] >= 4.5), 'Light mode: every text in the box reads at 4.5:1 or more ' + c.map(x => x.join(' ')).join(', '));
     must(!p.errs.length && !pl.errs.length, 'no page errors ' + p.errs.concat(pl.errs).join(' | '));
   } catch(e) { fails++; console.log('FAIL  ' + e.message); }
   await browser.close(); srv.close();
