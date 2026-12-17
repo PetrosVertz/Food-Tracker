@@ -387,7 +387,9 @@ const todayKey = () => new Date().toLocaleDateString('en-CA');
 
 const suppName = s => (s.qid && QBY[s.qid] && s.name === QBY[s.qid].en) || (s.qid && QBY[s.qid] && s.name === QBY[s.qid].el) ? L(QBY[s.qid]) : s.name;
 
-const suppIcon = s => `<span class="sic">${svgIcon('capsule', 14, 2)}</span>`;   // 0.6.9.3: the line capsule everywhere
+// Icon kit v2.0 (owner): the coloured pill art (img/icons/food/caps.svg, the Supplements food category icon) for every supplement
+const suppPic = sz => `<img class="spic" src="${FOOD_ICON.caps}" width="${sz}" height="${sz}" alt="" aria-hidden="true" decoding="async">`;
+const suppIcon = s => `<span class="sic">${suppPic(16)}</span>`;
 
 const unitLabel = u => t('u_' + u);
 
