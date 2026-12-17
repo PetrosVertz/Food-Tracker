@@ -1108,12 +1108,127 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .setrow.fd,.herow.fd{--fdbg:#2d2158}
 :root[data-theme="light"] .setrow.fd,:root[data-theme="light"] .herow.fd{--fdbg:#e3daff}
 .setrow.fd .snum.tb,.setrow.done.fd .snum.tb,:root[data-theme="light"] .setrow.done.fd .snum.tb{background:var(--fdbg);border-color:var(--t-fail);color:var(--t-fail);font-size:13px}
-/* Patch 11: Strength by Muscle period chooser and a small frame around each graph (the faint fill is drawn in the SVG) */
-.sbmper{margin-top:var(--s3)}
-.sbmlist{gap:var(--s1)}
-.sbmlist .sbmrow{grid-template-columns:minmax(0,1fr) 96px 72px;min-height:48px;padding-top:var(--s1);padding-bottom:var(--s1)}   /* Patch 12 (#28): smaller rows (was 64 px) */
-.sbmlist .sbmspark{width:96px;height:32px;border:1.5px solid var(--t-line);border-radius:8px;box-sizing:border-box;overflow:hidden}
-.sbmbig .sbmchart{border:1.5px solid var(--t-line);border-radius:16px;box-sizing:border-box;overflow:hidden}
+/* Progress redesign (Dec 2026; approved mock-up mockups/progress-new.html): body + muscle wheel, part chips, ring chart, the two windows.
+   Everything that moves is transform / opacity / stroke only; css/motion.css turns it all off with Reduce Motion. */
+#gProgV,#ovSbm,#ovSbmEx{--sbm-c1:#c8f53a;--sbm-c2:#38c6f4;--sbm-c3:#ff4f8b;--sbm-c4:#a77bff;--sbm-c5:#ffa53a;--sbm-up:var(--t-done);--sbm-down:var(--t-sore);
+  --sbm-neu:var(--gym-off,#3a3a3d);--sbm-skin:#2c2c2f;--sbm-grey:#4b4f57;--sbm-hub-hi:#2a2c30;--sbm-hub-lo:#0f1012;--sbm-knob:#0d0e10}
+:root[data-theme="light"] :is(#gProgV,#ovSbm,#ovSbmEx){--sbm-c1:#7fae00;--sbm-c2:#0a8fc4;--sbm-c3:#d6245f;--sbm-c4:#7a4fe0;--sbm-c5:#d97a00;--sbm-down:var(--t-fail);
+  --sbm-neu:#c9cbd0;--sbm-skin:#d9dade;--sbm-grey:#c2c6cd;--sbm-hub-hi:#fff;--sbm-hub-lo:#e4e6ea;--sbm-knob:#fff}
+.sbmsect{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);margin:0 0 var(--s3)}
+.sbmsect .sect{margin:0}
+.sbmsect .sbmper{margin:0;flex:none}
+.sbmsect .sbmper button{padding:5px 9px;min-height:32px;font-size:12px}
+.sbmpc{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-weight:var(--w-bold);font-variant-numeric:tabular-nums;color:var(--t-muted)}
+.sbmpc.up{color:var(--sbm-up)} .sbmpc.down{color:var(--sbm-down)} .sbmpc svg{flex:none}
+/* picker: body on the left, wheel on the right */
+.sbmpick{display:flex;gap:10px;height:290px;padding:12px 10px 12px 12px;border-radius:22px;background:var(--t-card);border:1px solid var(--t-edge)}
+.sbmbody{flex:1.15;position:relative;overflow:hidden}
+.sbmfig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform,opacity}
+.sbmfig.off{opacity:0;pointer-events:none}
+.sbmfig svg{height:100%;width:auto!important;max-width:100%!important}
+.sbmfig path[data-h]{fill:var(--sbm-neu);transition:fill .25s;cursor:pointer}
+.sbmfig path[data-h="skin"]{fill:var(--sbm-skin);cursor:default}
+.sbmfig path[data-h].dim{fill:color-mix(in srgb,var(--t-accent) 38%,var(--sbm-neu))}
+.sbmfig path[data-h].on{fill:var(--t-accent);animation:sbmFlash .7s ease-out}
+@keyframes sbmFlash{0%{fill-opacity:.35}45%{fill-opacity:1}100%{fill-opacity:.95}}
+.sbmwheel{flex:1;position:relative;border-left:1px solid var(--t-line);padding-left:6px;min-width:0}
+.sbmlens{position:absolute;left:4px;right:0;top:50%;height:46px;margin-top:-23px;border-radius:14px;background:var(--t-card2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-accent) 25%,transparent);pointer-events:none}
+.sbmwl{position:relative;list-style:none;margin:0;padding:111px 0;height:100%;box-sizing:border-box;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.sbmwl::-webkit-scrollbar{display:none}
+.sbmwl li{height:44px;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 8px;cursor:pointer;transition:transform .2s,opacity .2s;transform-origin:left center;min-width:0}
+.sbmwl li b{font-size:15px;font-weight:600;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.sbmwl li small{font-size:11px;opacity:.75}
+.sbmwl li.on b{color:var(--t-text);font-size:19px;font-weight:800;animation:sbmTick .45s cubic-bezier(.34,1.8,.5,1)}
+.sbmwl li.on small{opacity:1}
+@keyframes sbmTick{from{transform:scale(.88)}}
+/* part chips: a pill slides to the picked one */
+.sbmsubs{position:relative;display:flex;gap:6px;margin:10px 0 16px;overflow-x:auto;scrollbar-width:none;padding:1px}
+.sbmsubs:empty{margin:6px 0}
+.sbmsubs::-webkit-scrollbar{display:none}
+.sbmchip{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border:0;border-radius:999px;background:transparent;color:var(--t-muted);box-shadow:inset 0 0 0 1px var(--t-line);cursor:pointer;transition:color .25s,transform .15s}
+.sbmchip.on{color:var(--t-on);box-shadow:none}
+.sbmchip.on .sbmpc{color:var(--t-on)}
+.sbmind{position:absolute;top:1px;left:0;height:calc(100% - 2px);border-radius:999px;background:var(--t-accent);z-index:0;transition:transform .45s cubic-bezier(.34,1.3,.5,1),width .45s cubic-bezier(.34,1.3,.5,1);box-shadow:0 4px 14px color-mix(in srgb,var(--t-accent) 35%,transparent)}
+.sbmchip:active,.sbmper button:active,#sbmRings .lbl:active,.sbmexr:active{transform:scale(.96)}
+/* the ring chart card */
+.sbmcard{border-radius:22px;padding:14px 12px 12px;border:1px solid var(--t-edge);background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--t-accent) 7%,var(--t-card)),var(--t-card) 60%);overflow:hidden}
+.sbmcard h4{margin:0 0 2px;font-size:15px;font-weight:700;color:var(--t-text)}
+.sbmcard .sub{margin:0 0 8px;color:var(--t-muted);font-size:12px}
+.sbmrings{position:relative;transition:opacity .2s,transform .2s}
+.sbmrings.out{opacity:0;transform:scale(.96)}
+#sbmRings .rsvg{display:block;margin:0 auto;overflow:visible;max-width:100%;height:auto}
+#sbmRings .trk{fill:none;stroke:var(--t-line);opacity:.35;transform-box:fill-box;transform-origin:center;animation:sbmTrk .6s cubic-bezier(.22,1,.36,1) both}
+@keyframes sbmTrk{from{opacity:0;transform:scale(.85)}}
+#sbmRings .seg,#sbmRings .segg{fill:none;stroke-linecap:butt;transition:stroke-dasharray .75s cubic-bezier(.22,1,.36,1),opacity .45s cubic-bezier(.22,1,.36,1),stroke-width .35s cubic-bezier(.34,1.56,.5,1)}
+#sbmRings .segg{stroke:var(--sbm-grey);pointer-events:none}
+#sbmRings .seg[data-sbmx]{cursor:pointer}
+#sbmRings .seg.sh{stroke:#000;opacity:.35;pointer-events:none}
+:root[data-theme="light"] #sbmRings .seg.sh{opacity:.12}
+#sbmRings .seg.gl{stroke:#fff;opacity:.26;pointer-events:none}
+#sbmRings .seg.fade{opacity:0}
+#sbmRings .seg.hot{stroke-width:var(--wh)}
+#sbmRings.focus .seg.gl{opacity:0}
+#sbmRings .knob{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.34,1.7,.5,1),opacity .45s}
+#sbmRings .knob text{font-size:9px;font-weight:800;fill:var(--t-text)}
+#sbmRings .knob.fade{opacity:.55} #sbmRings .knob.fade .kb{stroke:var(--t-muted)!important}
+#sbmRings .knob.hot{transform:scale(1.12)}
+#sbmRings .hname{fill:var(--t-muted);font-weight:800;letter-spacing:.9px;cursor:pointer;transition:opacity .4s .6s}
+#sbmRings .hub{cursor:pointer;transform-box:fill-box;transform-origin:center;animation:sbmHub .7s cubic-bezier(.34,1.56,.5,1) both;outline:none}
+#sbmRings .hub:active{transform:scale(.94)}
+@keyframes sbmHub{from{transform:scale(.4);opacity:0}}
+#sbmRings .ripple{stroke-width:1.5;transform-box:fill-box;transform-origin:center;opacity:0;animation:sbmRipple 1.4s ease-out .5s 1}
+@keyframes sbmRipple{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.9);opacity:0}}
+#sbmRings .lbls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#sbmRings .lbl{display:flex;align-items:center;gap:6px;width:100%;min-height:50px;padding:7px 6px 7px 10px;border:0;border-radius:14px;font:inherit;color:inherit;text-align:left;cursor:pointer;
+  background:color-mix(in srgb,var(--c) 9%,var(--t-card2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent),0 2px 8px rgba(0,0,0,.18);
+  transition:opacity .45s,transform .45s cubic-bezier(.34,1.4,.5,1),background .35s,box-shadow .35s}
+#sbmRings .lt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+#sbmRings .lbl b{font-size:12px;font-weight:700;line-height:1.2;color:var(--t-text);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#sbmRings .lbl small{display:flex;flex-wrap:wrap;gap:0 6px;font-size:11px;color:var(--t-muted)}
+#sbmRings .lbl .chev{flex:none;color:var(--c);transition:transform .2s}
+#sbmRings .lbl.fade{opacity:.38;background:var(--t-card2);box-shadow:inset 0 0 0 1px var(--t-line)}
+#sbmRings .lbl.fade .chev{color:var(--t-muted)}
+#sbmRings .lbl.hot{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--c),0 8px 22px color-mix(in srgb,var(--c) 30%,transparent)}
+.sbmcard.pre .knob{transform:scale(0);opacity:0}
+.sbmcard.pre .lbl{opacity:0;transform:translateY(10px)}
+.sbmcard.pre .hname{opacity:0}
+/* the windows */
+.sbmkick{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s2);margin:4px 0 12px}
+.sbmkick small{display:block;color:var(--t-muted);font-size:12px;margin-top:2px}
+.sbmkick .sbmper{margin:0;flex:none}
+.sbmkick .sbmper button{padding:5px 8px;min-height:32px;font-size:12px}
+.sbmbigp{display:flex;align-items:center;gap:4px;font-size:24px;font-weight:800;color:var(--t-muted)}
+.sbmbigp.up{color:var(--sbm-up)} .sbmbigp.down{color:var(--sbm-down)}
+.sbmchartw{position:relative;touch-action:pan-y}
+.sbmbig .sbmchart{display:block;width:100%;height:auto;cursor:crosshair;border:1.5px solid var(--t-line);border-radius:16px;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--t-text) 3%,transparent),transparent)}
+.sbmlc text{fill:var(--t-muted);font-size:9px;font-family:inherit}
+.sbmlc .gridl{stroke:var(--t-line);stroke-dasharray:2 4;opacity:.8}
+.sbmlc .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:sbmDraw 1.2s cubic-bezier(.22,1,.36,1) .1s forwards}
+.sbmlc .area{opacity:0;animation:sbmFade .8s ease .5s forwards}
+.sbmlc .pt{fill:currentColor;opacity:0;animation:sbmFade .3s ease forwards}
+.sbmlc .halo{opacity:.25;transform-box:fill-box;transform-origin:center;animation:sbmPulse 2.2s ease-in-out infinite}
+.sbmlc .bestm{opacity:0;animation:sbmFade .4s ease 1.1s forwards}
+.sbmlc text.bestt{font-size:9px;font-weight:800;fill:currentColor}
+.sbmlc .sl{stroke:var(--t-muted);stroke-width:1;stroke-dasharray:3 3}
+@keyframes sbmDraw{to{stroke-dashoffset:0}} @keyframes sbmFade{to{opacity:1}}
+@keyframes sbmPulse{0%,100%{transform:scale(.7);opacity:.35}50%{transform:scale(1.5);opacity:0}}
+.sbmtip{position:absolute;top:0;left:0;opacity:0;pointer-events:none;background:var(--t-text);color:var(--t-bg);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .15s}
+.sbmtip b{font-weight:800;margin-right:6px} .sbmtip span{opacity:.75}
+.sbmw .sbmstats{margin:12px 0 18px}
+.sbmw .sbmstat{background:linear-gradient(160deg,color-mix(in srgb,var(--t-text) 5%,var(--t-card2)),var(--t-card2))}
+.sbmmix{display:flex;height:14px;gap:3px;border-radius:999px;overflow:hidden;margin:0 0 10px}
+.sbmmix i{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c));border-radius:999px;box-shadow:0 0 10px color-mix(in srgb,var(--c) 45%,transparent);transform-origin:left center;animation:sbmGrow .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--j,0) * 90ms + 450ms)}
+@keyframes sbmGrow{from{transform:scaleX(0)}}
+.sbmexr{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:9px 0;background:none;border:0;border-bottom:1px solid var(--t-line);color:var(--t-text);font:inherit;text-align:left;cursor:pointer}
+.sbmexr .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 8px var(--c)}
+.sbmexr>span{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;font-size:14px}
+.sbmexr em{font-style:normal;font-size:12px;color:var(--t-muted)}
+.sbmexr>b{font-size:13px} .sbmexr>svg{flex:none;color:var(--t-muted)}
+.sbmsets .sbms{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--t-line);font-size:14px}
+.sbmsets .sbms small{color:var(--t-muted)}
+.sbmw > *{animation:sbmRise .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 55ms + 120ms)}
+@keyframes sbmRise{from{opacity:0;transform:translateY(14px)}}
 
 /* Patch 10 (#25): Edit Past Workout (index.html #ovHistEdit, drawn by js/gym.js › drawHistEdit()) */
 #ovHistEdit .herow2{display:grid;grid-template-columns:1fr 96px;gap:var(--s2)}

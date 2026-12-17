@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- Mock-up of the CURRENT Gym → Progress page and its muscle window (as of 16 Dec 2026), for the redesign discussion.
+     Not part of the app. Colours and sizes copied from the running app (dark + light). Sample data only. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progress — Current Look (Mock-Up)</title>
+<style>
+:root{--bg:#000;--card:#161718;--cardb:rgba(255,255,255,.04);--txt:#eef0f2;--muted:#8d9399;--line:#2c2e31;--field:#1d1e20;--seg:#202124;--segon:#2e3033;
+  --acc:#c8f53a;--up:#59d38c;--warn:#ff8a2a;--btn:#26282b;--shadow:none;--sheet:#1a1b1d;--box:#202124}
+html[data-theme=light]{--bg:#e2e3e6;--card:#fff;--cardb:rgba(0,0,0,.08);--txt:#16181b;--muted:#596067;--line:#d3d5d9;--field:#ebecee;--seg:#ebecee;--segon:#fff;
+  --acc:#8cbb0d;--up:#167a43;--warn:#c45a00;--btn:#fff;--shadow:0 1px 2px rgba(0,0,0,.04);--sheet:#f4f5f6;--box:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#0c0c0e;color:#ddd;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
+.bar{display:flex;gap:10px;align-items:center;margin:0 0 18px;flex-wrap:wrap}
+.bar h2{margin:0 12px 0 0;font-size:18px;color:#fff}
+.bar button{background:#222;color:#eee;border:1px solid #444;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer}
+.bar button.on{background:#c8f53a;color:#000;border-color:#c8f53a;font-weight:700}
+.bar small{color:#999}
+.row{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.cap{color:#aaa;font-size:13px;margin:0 0 8px}
+.phone{width:390px;background:var(--bg);color:var(--txt);border-radius:36px;overflow:hidden;position:relative;border:1px solid #333}
+.pg{padding:14px 16px 110px}
+/* header */
+.hd{display:flex;align-items:center;height:56px;position:relative}
+.hd svg{position:absolute;left:4px}
+.hd h1{margin:0 auto;font-size:28px;font-weight:700;font-style:italic;letter-spacing:-.01em}
+/* section tabs */
+.tabs{display:flex;background:var(--seg);border-radius:999px;padding:4px;margin:6px 0 18px;height:52px}
+.tabs span{flex:1;display:grid;place-items:center;font-size:14px;color:var(--muted);font-weight:500}
+.tabs span.on{background:var(--segon);border-radius:999px;color:var(--acc);font-weight:800;font-style:italic;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+html[data-theme=dark] .tabs span.on{background:#f2f3f5;color:#c8f53a;-webkit-text-stroke:1.2px #0b0d0f}
+html[data-theme=light] .tabs span.on{background:#16181b}
+.sect{font-size:15px;font-weight:700;margin:0 0 10px}
+/* body weight card */
+.wtcard{background:var(--card);border:1px solid var(--cardb);border-radius:20px;padding:12px 12px 6px;box-shadow:var(--shadow)}
+.wthead{display:flex;justify-content:space-between;align-items:flex-start;padding:2px 2px 0}
+.wthead b{display:block;font-size:24px;font-weight:800}
+.wthead small{font-size:12px;color:var(--muted)}
+.wthead .down{color:var(--warn)}
+.wtchart{width:100%;display:block;margin-top:4px}
+.wtchart text{fill:var(--muted);font-size:10px;font-family:inherit}
+.wibox{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:8px 0 28px;background:rgba(255,255,255,.04)}
+.wibox label{flex:1;color:var(--muted);font-size:15px}
+.wibox .in{width:80px;height:38px;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:8px 10px;font-size:16px}
+.wibox .u{color:var(--muted)}
+.btn{background:var(--btn);border-radius:999px;padding:8px 12px;font-size:15px;font-weight:500;box-shadow:inset 0 0 0 1px rgba(127,127,127,.25),0 1px 3px rgba(0,0,0,.08)}
+/* period segment */
+.seg{display:flex;background:var(--seg);border-radius:999px;padding:4px;height:48px;margin-bottom:16px}
+.seg span{flex:1;display:grid;place-items:center;font-size:15px;font-weight:500;color:var(--muted);border-radius:999px}
+.seg span.on{background:var(--segon);color:var(--txt);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+/* muscle rows */
+.list{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:center;gap:12px;height:48px;padding:4px 16px;background:var(--card);border:1px solid var(--cardb);border-radius:16px;box-shadow:var(--shadow);color:var(--up)}
+.mrow .n{flex:1;color:var(--txt);font-size:15px}
+.mrow svg.sp{width:96px;height:32px;border:1px solid var(--line);border-radius:8px}
+.mrow b{width:72px;text-align:right;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.mrow.flat{color:var(--muted)} .mrow.flat b{font-weight:600}
+/* bottom nav */
+.nav{position:absolute;left:16px;right:16px;bottom:16px;height:62px;border-radius:999px;background:rgba(30,31,33,.75);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-around;border:1px solid rgba(255,255,255,.06);color:var(--muted)}
+html[data-theme=light] .nav{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08)}
+.nav .mid{width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#000}
+.nav .me{width:34px;height:34px;border-radius:50%;background:var(--seg);display:grid;place-items:center;color:var(--txt);font-weight:700;font-size:14px}
+/* muscle window (sheet) */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet{position:relative;margin:70px 10px 0;background:var(--sheet);border-radius:28px 28px 28px 28px;padding:8px 18px 18px;border:1px solid var(--cardb);min-height:760px}
+.grab{width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 6px}
+.sh-hd{display:flex;align-items:center;height:48px;position:relative}
+.sh-hd svg{position:absolute;left:0}
+.sh-hd h2{margin:0 auto;font-size:19px;font-weight:700}
+.big{color:var(--up);font-size:22px;font-weight:800;display:flex;align-items:center;gap:4px;margin-top:8px}
+.since{color:var(--muted);font-size:13px;margin:4px 0 14px}
+.chart{border:1px solid var(--line);border-radius:16px;overflow:hidden;color:var(--up)}
+.chart text{fill:var(--muted);font-size:9px;font-family:inherit}
+.boxes{display:flex;gap:8px;margin:12px 0 22px}
+.bx{flex:1;background:var(--box);border:1px solid var(--cardb);border-radius:16px;padding:12px 13px}
+.bx small{display:block;color:var(--muted);font-size:12px}
+.bx b{display:block;font-size:19px;font-weight:800;font-style:italic;margin:6px 0 4px}
+.bx em{font-style:normal;font-size:12px;color:var(--muted)} .bx em.g{color:var(--up)}
+.h4{font-size:15px;font-weight:700;margin:0 0 6px}
+.ex{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.ex span{font-size:15px} .ex small{display:block;color:var(--muted);font-size:12px;margin-top:4px} .ex i{font-style:normal;color:var(--muted);font-size:12px}
+.note{color:var(--muted);font-size:12px;line-height:1.45;margin:10px 0 0;max-height:72px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
+.close{margin-top:22px;height:50px;border-radius:999px;background:var(--btn);display:grid;place-items:center;font-size:15px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
+.shots img{width:390px;border-radius:24px;border:1px solid #333}
+</style></head>
+<body>
+<div class="bar"><h2>Progress — Current Look</h2>
+  <button data-th="dark" class="on">Dark</button><button data-th="light">Light</button>
+  <small>Mock-up of today's page with sample data. Real screenshots below for comparison.</small></div>
+
+<div class="row">
+ <div><p class="cap">1 · Gym → Progress page</p>
+ <div class="phone"><div class="pg">
+  <div class="hd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><h1>Progress</h1></div>
+  <div class="tabs"><span>Workouts</span><span class="on">Progress</span><span>Week Planner</span></div>
+
+  <h3 class="sect">Body Weight</h3>
+  <div class="wtcard">
+   <div class="wthead"><span><b>79.6 kg</b><small class="down">-2.5 kg since 26 Aug</small></span><small>Weekly Average</small></div>
+   <svg class="wtchart" id="wt" viewBox="0 0 340 150"></svg>
+  </div>
+  <div class="wibox"><label>Weigh-In</label><div class="in">79.6</div><span class="u">kg</span><span class="btn">Save</span></div>
+
+  <h3 class="sect">Strength by Muscle</h3>
+  <div class="seg"><span>1M</span><span class="on">3M</span><span>6M</span><span>1Y</span><span>All</span></div>
+  <div class="list" id="list"></div>
+ </div>
+ <div class="nav">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>
+  <span class="mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg></span>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+  <span class="me">P</span>
+ </div></div></div>
+
+ <div><p class="cap">2 · Tap a muscle → its window (Chest)</p>
+ <div class="phone" style="height:880px"><div class="dim"></div>
+  <div class="sheet">
+   <div class="grab"></div>
+   <div class="sh-hd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><h2>Chest</h2></div>
+   <div class="big"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>+11%</div>
+   <div class="since">Since 1 Oct</div>
+   <div class="chart"><svg id="big" viewBox="0 0 330 180" width="100%"></svg></div>
+   <div class="boxes">
+    <div class="bx"><small>Best Set</small><b>82 kg × 8</b><em>Bench Press · 9 Dec</em></div>
+    <div class="bx"><small>Total Volume</small><b>14,440 kg</b><em class="g">+268% vs last period</em></div>
+   </div>
+   <div class="h4">Exercises In This Line</div>
+   <div class="ex"><div><span>Incline Dumbbell Press</span><small>Best 28 kg × 10 · 2,680 kg</small></div><i>60%</i></div>
+   <div class="ex"><div><span>Bench Press</span><small>Best 82 kg × 8 · 11,760 kg</small></div><i>55%</i></div>
+   <p class="note">Your % change on the exercises where this is the main muscle, compared with yourself, from the start of the period you picked (1M, 3M, 6M, 1Y or All). It resets to 0 at the start of each period. An exercise you are new to counts a little at first and fully from about the 6th time (early jumps are mostly learning the move). A set done late in a workout…</p>
+   <div class="close">Close</div>
+  </div></div></div>
+</div>
+
+<h2 style="color:#fff;font-size:16px;margin:36px 0 12px">Real screenshots from the app (same sample data)</h2>
+<div class="row shots">
+ <img src="progress-current-dark.png" alt="Progress page, dark"><img src="progress-current-sheet-dark.png" alt="Chest window, dark">
+ <img src="progress-current-light.png" alt="Progress page, light"><img src="progress-current-sheet-light.png" alt="Chest window, light">
+</div>
+
+<script>
+// sample data, drawn the same way the app draws it
+const W = [82.3,82.2,82.0,81.9,81.6,81.5,81.3,81.1,81.0,80.8,80.6,80.5,80.2,80.1,79.9,79.8,79.8];
+(function(){ const s = document.getElementById('wt'), L = 34, R = 8, T = 10, B = 22, w = 340, h = 150, lo = 79.6, hi = 82.5;
+  const x = i => L + (w - L - R) * i / (W.length - 1), y = v => T + (h - T - B) * (1 - (v - lo) / (hi - lo));
+  let o = ''; [82.3, 81.1, 79.8].forEach(v => o += `<text x="28" y="${y(v) + 4}" text-anchor="end">${v}</text><line x1="34" x2="332" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`);
+  o += `<polyline points="${W.map((v, i) => x(i) + ',' + y(v)).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  W.forEach((v, i) => o += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="var(--acc)"/>`);
+  [['24 Aug', 'start', L], ['19 Oct', 'middle', 186], ['14 Dec', 'end', 332]].forEach(([t, a, X]) => o += `<text x="${X}" y="144" text-anchor="${a}">${t}</text>`);
+  s.innerHTML = o; })();
+const smooth = (pts) => pts.map((p, i) => i ? `C${pts[i-1][0] + (p[0]-pts[i-1][0])/3},${pts[i-1][1]} ${p[0] - (p[0]-pts[i-1][0])/3},${p[1]} ${p[0]},${p[1]}` : `M${p[0]},${p[1]}`).join('');
+const M = [['Chest', '+11%', [0,.4,.4,.5,.7,.75,.75,1]], ['Shoulders', '+17%', [0,0,.5,.5,.6,.6,1,1]], ['Back', '+10%', [0,.1,.3,.45,.55,.7,.8,1]], ['Biceps', '+23%', [0,.3,.3,.6,.6,.6,1,1]],
+  ['Triceps', '+18%', [0,.2,.35,.4,.6,.7,.85,1]], ['Quads', '+0.6%', [.3,.9,.1,.6,1,.1,.3,.3], 1], ['Hamstrings', '+8.4%', [0,.2,.25,.45,.5,.7,.9,1]], ['Glutes', '+14%', [0,.15,.3,.4,.55,.65,.8,1]]];
+const up = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>';
+document.getElementById('list').innerHTML = M.map(([n, p, v, flat], k) => { const pts = v.map((a, i) => [i * 96 / (v.length - 1), 27 - a * 22]), d = smooth(pts);
+  return `<div class="mrow${flat ? ' flat' : ''}"><span class="n">${n}</span><svg class="sp" viewBox="0 0 96 32" preserveAspectRatio="none"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${d}L96,32L0,32Z" fill="url(#g${k})"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>${up}${p}</b></div>`; }).join('');
+(function(){ const v = [0,.4,.42,.42,.45,.62,.68,.72,.72,1,1], pts = v.map((a, i) => [i * 330 / (v.length - 1), 150 - a * 130]), d = smooth(pts);
+  let o = `<defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
+  [[20, '+15%'], [85, '+8.8%'], [150, '+2.9%']].forEach(([y, t]) => o += `<line x1="0" x2="330" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="8" y="${y + 3}">${t}</text>`);
+  o += `<path d="${d}L330,160L0,160Z" fill="url(#gb)"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`;
+  [['1 Oct', 'start', 8], ['11 Nov', 'middle', 165], ['16 Dec', 'end', 322]].forEach(([t, a, X]) => o += `<text x="${X}" y="174" text-anchor="${a}">${t}</text>`);
+  document.getElementById('big').innerHTML = o; })();
+document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { document.documentElement.dataset.theme = b.dataset.th; document.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); });
+document.documentElement.dataset.theme = 'dark';
+</script>
+</body></html>
