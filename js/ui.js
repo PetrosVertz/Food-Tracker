@@ -1222,7 +1222,7 @@ function navSinkHold(){ return Date.now() - navSunkAt < 520; }
 { let wasSunk = false;
   new MutationObserver(() => { const s = document.body.classList.contains('pillsunk'); if(s === wasSunk) return; wasSunk = s;
     if(s){ navSunkAt = Date.now(); return; }
-    navClearSoon();
+    navClearSoon(); setTimeout(navClearSoon, 420);   // again once the pills over the bar have faded back in (skipped while still see-through)
     // the bar grows back while the list is at its very end: keep the end in view while the page's padding grows (same 0.36 s as the padding)
     const sc = navScroller(); if(!sc || sc.scrollHeight - sc.clientHeight - sc.scrollTop > 4) return;
     const t0 = performance.now(), ride = now => { sc.scrollTop = sc.scrollHeight; if(now - t0 < 420) requestAnimationFrame(ride); }; requestAnimationFrame(ride);

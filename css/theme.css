@@ -1669,12 +1669,18 @@ body.pairtight .fab{padding-left:var(--s3)!important;padding-right:var(--s3)!imp
    content scrolls behind them. Each fixed piece is sticky inside the page's own scroller (section.page, layout.css) and sits on a solid page-coloured band
    (an oversized shadow clipped to a strip, so it hides the cards without a layer of its own, no blur, no layout reads). Offsets stack:
    --hpad + 52px (title row) -> +4px -> carousel (--pcarh) -> +8px -> Advanced switch. Windows (z 11+) still cover all of it. */
-:root{--pcarh:52px;--chromeTop:calc(var(--hpad) + 56px)}
-section.page>header{position:sticky;top:0;z-index:5;background:var(--t-bg);box-shadow:0 8px 0 0 var(--t-bg)}   /* the 8px under the title row keeps cards from showing in the gap above the carousel */
+:root{--pcarh:52px;--chromeTop:calc(var(--hpad) + 56px);--clrTop:12px;--clrFade:8px}
+/* Owner rule 17 Dec (page spacing, docs/architecture/page-spacing.md): every full page (not pop-ups, not the fit-the-screen hub homes) keeps 12 px
+   (--clrTop) under its pinned top (the tab pills, or the title row on pages without pills): the first card starts there at rest, and cards scrolling up
+   are hidden from there (solid band, then an --clrFade soft edge). The bottom twin is --clr in css/layout.css (12 px above the bar). */
+section.page>header{position:sticky;top:0;z-index:5;background:var(--t-bg);box-shadow:0 8px 0 0 var(--t-bg)}
+section.page:not(:has(>.pcar:not(.hide)))>header{box-shadow:0 var(--clrTop) 0 0 var(--t-bg)}   /* the 8px under the title row keeps cards from showing in the gap above the carousel */
 body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section.page>header{box-shadow:none}
-section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0 0 100vmax var(--t-bg)!important;clip-path:inset(-4px -100vmax -12px -100vmax)}
+section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;margin-bottom:var(--clrTop);box-shadow:0 0 0 100vmax var(--t-bg)!important;clip-path:inset(-4px -100vmax calc(-1 * var(--clrTop)) -100vmax)}
+section.page>.pcar:not(.hide)~#foodSupps{margin-top:0}   /* its own 22 px would win over the 12 px (margins merge) */
+section.page:not(.bentopg):not(.pinned):not(:has(>.pcar:not(.hide)))>header{margin-bottom:var(--clrTop)}   /* merges with the first card's own smaller margin */
 .wpadv{position:sticky;top:calc(var(--chromeTop) + var(--pcarh) + 8px);z-index:3;margin:8px 0 var(--s3);padding:2px 6px 2px 16px;min-height:36px;border-radius:var(--r-pill);
-  box-shadow:0 0 0 100vmax var(--t-bg);clip-path:inset(-8px -100vmax -10px -100vmax)}   /* slim pill; the band is the same trick as the carousel */
+  box-shadow:0 0 0 100vmax var(--t-bg);clip-path:inset(-8px -100vmax calc(-1 * var(--clrTop)) -100vmax)}   /* slim pill; the band is the same trick as the carousel */
 .wpadv .switch{flex:0 0 40px}
 
 /* ===== Refinement Patch 22 (#46 #47 #48): Log Food — search + scan pills at the bottom, pill food rows, round quick-add ===== */
@@ -2073,19 +2079,19 @@ html.bgfx .pgnew{background:transparent}
    runs edge to edge (clipped by the page) in the layer's own top colour (+ the grain where the texture reaches the top), and covers exactly what the
    old band covered: down to 8 px under the title row, the last 8 px fading. It never reaches further, so the first cards / hub tiles stay fully visible. */
 html.bgfx section.page>header{background:transparent!important;box-shadow:none!important}
-html.bgfx section.page>header::before,html[data-look] section.page>header::after{content:'';position:absolute;z-index:-1;top:calc(-1 * env(safe-area-inset-top));bottom:-8px;left:-50vw;right:-50vw;pointer-events:none}
-html.bgfx section.page>header::before{background:linear-gradient(180deg,var(--t-bg) 0,var(--t-bg) calc(100% - 8px),transparent)}
+html.bgfx section.page>header::before,html[data-look] section.page>header::after{content:'';position:absolute;z-index:-1;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * (var(--clrTop) + var(--clrFade)));left:-50vw;right:-50vw;pointer-events:none}
+html.bgfx section.page>header::before{background:linear-gradient(180deg,var(--t-bg) 0,var(--t-bg) calc(100% - var(--clrFade)),transparent)}
 html[data-look] section.page>header::after{background-image:var(--lk-tex);background-size:var(--lk-tex-size);opacity:calc(var(--lk-tex-op) * var(--lk-tex-top));
-  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 8px),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 8px),transparent)}
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--clrFade)),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--clrFade)),transparent)}
 /* pages with the sticky tab pills (Foods, Fridge, Recipes…): their solid 100vmax band would end on a hard line too. One veil on the page instead,
    sticky behind the title and the pills (z 3, under the pills' z 4), covering exactly the old band (to 12 px under the pills, the last 10 px fading) */
 html.bgfx section.page>.pcar{box-shadow:none!important}
 html.bgfx section.page:has(>.pcar:not(.hide))>header::before{bottom:0;background:var(--t-bg)}
 html.bgfx section.page:has(>.pcar:not(.hide))>header::after{bottom:0;-webkit-mask-image:none;mask-image:none}
 html.bgfx section.page:has(>.pcar:not(.hide))::before{content:'';display:block;position:sticky;top:0;z-index:3;pointer-events:none;
-  height:calc(var(--chromeTop) + var(--pcarh) + 12px);margin:0 -50vw calc(-1 * (var(--chromeTop) + var(--pcarh) + 12px));
-  background:var(--lk-veil-tex,none),linear-gradient(180deg,var(--t-bg) 0,var(--t-bg) calc(100% - 10px),transparent);background-size:var(--lk-tex-size),auto;
-  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 10px),transparent)}
+  height:calc(var(--chromeTop) + var(--pcarh) + var(--clrTop) + var(--clrFade));margin:0 -50vw calc(-1 * (var(--chromeTop) + var(--pcarh) + var(--clrTop) + var(--clrFade)));
+  background:var(--lk-veil-tex,none),linear-gradient(180deg,var(--t-bg) 0,var(--t-bg) calc(100% - var(--clrFade)),transparent);background-size:var(--lk-tex-size),auto;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--clrFade)),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--clrFade)),transparent)}
 /* owner (Dec 2026): "the background is not one colour, it splits at the top" (Exercise Settings). The page's solid band behind its title and tab pills showed through
    the see-through glass of a window, so the top of a tall window read lighter. While any window is open the band is not drawn: the glass is one even colour. */
 body.ovopen section.page::before,body:has(.overlay.open,.overlay.closing) section.page::before{visibility:hidden}
