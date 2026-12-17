@@ -214,7 +214,7 @@ function mealTotals(rows){
 function elecHtml(tot){
   const row = (lbl, v, tgt, col) => { const pct = Math.round(v / tgt * 100), hi = lbl === t('sodium') && pct > 100, hit = lbl === t('potassium') && pct >= 100;
     return `<div class="mrow" style="--bar:${hi ? 'var(--orange)' : hit ? 'var(--ok)' : col}"><small>${lbl}</small><span class="mbar"><i style="width:${Math.min(100, pct)}%;background:var(--bar)"></i></span><span><b>${ui.elecMg ? Math.round(v).toLocaleString() + ' mg' : pct + '%'}</b>${hi ? `<small> ${t('elecHigh')}</small>` : ''}</span></div>`; };
-  return `<div class="elec" data-elec><div class="row"><small class="rmeta"><span class="advico el">${svgIcon('drop', 14, 2.2)}</span>${t('electrolytes')} <button class="ibtn" type="button" data-tip="tipElec" aria-label="${t('logAInfo')}">${svgIcon('info', 18, 2)}</button></small></div>${row(t('sodium'), tot.na, NA_T, 'var(--na)')}${row(t('potassium'), tot.k, K_T, 'var(--kk)')}</div>`;
+  return `<div class="elec" data-elec><div class="row"><small class="rmeta"><span class="advico el">${svgIcon('bolt', 16, 2.2)}</span>${t('electrolytes')} <button class="ibtn" type="button" data-tip="tipElec" aria-label="${t('logAInfo')}">${svgIcon('info', 18, 2)}</button></small></div>${row(t('sodium'), tot.na, NA_T, 'var(--na)')}${row(t('potassium'), tot.k, K_T, 'var(--kk)')}</div>`;
 }
 
 function remainingToday(){ const tg = targetFor(todayKey()); if(!tg) return null; const tot = dayTotals(todayKey());
@@ -689,7 +689,7 @@ function renderToday(){
   $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${tgKnobHtml()}</div>` + macros;
   // Advanced pop-up (#ovAdv, Dec 2026): calories, every macro and fibre on the same bars, then electrolytes and carb timing
   const fT = fibTarget(tg), kHit = tg && Math.round(tot.kcal) >= tg.k ? (Math.round(tot.kcal) > tg.k + 100 ? 'red' : 'hit') : '';
-  $('advKcal').innerHTML = `<div class="advsec"><span class="advico mc">${svgIcon('chart', 14, 2.4)}</span>${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
+  $('advKcal').innerHTML = `<div class="advsec"><span class="advico mc">${svgIcon('chart', 16, 2.4)}</span>${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
   $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
   // Carb and Protein Timing (Dec 2026, owner): the day slider and the card of the window under the dot (js/fuel.js)
   $('dTiming').innerHTML = tg ? Fuel.html(d) : '';

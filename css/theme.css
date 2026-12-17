@@ -2427,11 +2427,14 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .advpill:active{background:var(--t-press)}
 #ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{margin:var(--s3) 0 0;font-size:var(--fs-label);font-weight:var(--w-bold);letter-spacing:.4px;text-transform:uppercase;color:var(--t-muted)}
 #ovAdv #advKcal .advsec{margin-top:0}
-/* owner (Dec 2026): each Full Breakdown section heading gets a small colour-coded line icon: Macros = accent, Electrolytes = violet, Carb and Protein Timing = carb amber */
+/* owner (Dec 2026): each Full Breakdown section heading has a colour-coded line icon (no circle) and its title in the same colour:
+   Macros = accent, Electrolytes = violet bolt, Carb and Protein Timing = carb amber. Light mode uses the darker inks (>= 4.5:1). */
 #ovAdv .advsec{display:flex;align-items:center;gap:6px}
-#ovAdv .advico{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:var(--ico);background:color-mix(in srgb,var(--ico) 16%,transparent)}
-#ovAdv .advico.mc{--ico:var(--t-accent-ink,var(--t-accent))} #ovAdv .advico.el{--ico:#b388ff} #ovAdv .advico.ct{--ico:var(--t-c)}
-:root[data-theme="light"] #ovAdv .advico.el{--ico:#6a3fc0}
+#ovAdv .advico{flex:none;display:inline-flex;align-items:center;margin:0!important}
+#ovAdv .advsec{--ico:var(--t-accent-ink,var(--t-accent))} #ovAdv .elec .rmeta{--ico:#b388ff} #ovAdv .advh{--ico:var(--t-c)}
+:root[data-theme="light"] #ovAdv .elec .rmeta{--ico:#6a3fc0}
+#ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{color:var(--ico)}
+#ovAdv .advh>span{margin:0!important}
 #ovAdv .mrow.hero{grid-template-columns:84px 1fr}
 #ovAdv .mrow.hero.k .hbar i{background:var(--t-accent)} #ovAdv .mrow.hero.fi .hbar i{background:var(--fi)}
 #ovAdv .mrow.hero.k.hit .hbar i{background:var(--t-done)!important} #ovAdv .mrow.hero.k.red .hbar i{background:var(--t-danger)!important}
