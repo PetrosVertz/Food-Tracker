@@ -713,7 +713,8 @@ function landHold(){ LAND.wait.forEach(id => { const c = landCard(id); if(c) c.c
   if(LAND.wait.length && !LAND.tm){ LAND.gap = LAND.wait.length > 1 ? Math.min(800, 1600 / (LAND.wait.length - 1)) : 800; LAND.tm = setTimeout(landNext, 300); } }   // 300 ms: the Log Food window is closing
 function landNext(){ LAND.tm = 0;
   if(todayCovered()){   // a window covers My Food Log (e.g. added from the coach chat): no one would see it, so they are simply there
-    LAND.wait = []; $('dLog').querySelectorAll('.lhold').forEach(c => c.classList.remove('lhold')); todayBars(curDay, targetFor(curDay)); return; }
+    LAND.wait = []; $('dLog').querySelectorAll('.lhold').forEach(c => c.classList.remove('lhold')); if(typeof SB !== 'undefined' && SB.pop){ SB.pop = 0; const sb = document.querySelector('#suppShow .spbox'); if(sb) sb.classList.remove('shold'); } todayBars(curDay, targetFor(curDay)); return; }
+  if(typeof suppPop === 'function') suppPop();   // owner: the Supplements box comes in with the first food, in sync
   const id = LAND.wait.shift(); if(id == null) return; const c = landCard(id);
   if(c){ const sib = []; for(let n = c.nextElementSibling; n; n = n.nextElementSibling) if(!n.classList.contains('lhold')) sib.push([n, n.getBoundingClientRect().top]);
     c.classList.remove('lhold');

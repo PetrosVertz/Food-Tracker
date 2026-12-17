@@ -63,40 +63,37 @@ function suppsDue(d){ const gym = typeof dayInfo === 'function' && dayInfo(d).ty
 // extra water the day's supplements ask for (Carb and Protein Timing adds it to the day's water, js/fuel.js)
 function suppWaterFor(d){ return suppsDue(d).reduce((a, s) => { const q = suppInfo(s); return a + (q && q.need.water > 0 ? q.need.water : 0); }, 0); }
 // My Food Log (owner 17 Dec, design C): one Supplements box above the foods, only once the day has a food (before that the dotted No Logged Foods box).
-// Header = ring (taken / due) + "Next: …" + chevron; tap it to open / close (closed by default, remembered on this device: ui.suppOpen).
-// Rows: time (usual time, or the slot), capsule + name + amount, the first need under it, a circle to tick (tick = taken now; tick again = not taken).
-// Motion: the box pops in after the first food lands; the ring fills, the number rolls, a new tick fills and draws its check; open / close slides.
+// Header = ring (taken / due) + title + chevron; tap it to open / close (closed by default, remembered on this device: ui.suppOpen).
+// Rows: capsule + name + amount, a circle to tick (tick = taken now; tick again = not taken).
+// Motion: the box flies in with the first food (same move, same moment); the ring fills, the number rolls, a new tick fills and draws its check; open / close slides.
 // Supplements never count in any macro.
-const SB = { day: null, n: null, done: null, cnt: null, pop: 0 };
-const suppWhen = s => s.usualTime || (s.times && s.times[0] && s.times[0] !== 'any' ? t('slot_' + s.times[0]) : '');
-function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';
-  const rows = L.map(s => { const tk = takesOf(d, s.id), ls = suppNeedLines(suppInfo(s)), note = ls.length ? ls[0].txt : '', done = !!tk.length;
-    const fresh = done && SB.day === d && SB.done && !SB.done.has(s.id), w = done ? tk[0] : suppWhen(s);
-    return `<div class="sbr${done ? ' done' : ''}${fresh ? ' tickin' : ''}" data-ssid="${s.id}"><span class="sbtm${/^\d\d:\d\d$/.test(w) ? '' : ' sbslot'}">${esc(w)}</span>
-      <div class="sbm"><span class="sbn"><span class="sbic">${svgIcon('capsule', 16, 2)}</span><b>${esc(suppName(s))}</b><span class="sbd">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span></span>${note ? `<small>${esc(note)}</small>` : ''}</div>
+const SB = { day: null, n: null, done: null, cnt: null, pop: 0, glow: 0 };
+function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';   // no supplements in the list (or none due today) → no box at all
+  const rows = L.map(s => { const done = !!takesOf(d, s.id).length, fresh = done && SB.day === d && SB.done && !SB.done.has(s.id);
+    return `<div class="sbr${done ? ' done' : ''}${fresh ? ' tickin' : ''}" data-ssid="${s.id}"><span class="sbn"><span class="sbic">${svgIcon('capsule', 16, 2)}</span><b>${esc(suppName(s))}</b><span class="sbd">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span></span>
       <button class="sbx" type="button" data-stick aria-pressed="${done}" aria-label="${esc(t(done ? 'sbUntick' : 'sbTick', { n: suppName(s) }))}"><i>${svgIcon('check', 16, 2.8)}</i></button></div>`; }).join('');
-  const n = L.filter(s => takesOf(d, s.id).length).length, nx = L.find(s => !takesOf(d, s.id).length), w = nx ? suppWhen(nx) : '';
-  const sub = !nx ? t('sbAll') : nx.usualTime ? t('sbNextAt', { n: suppName(nx), t: w }) : w ? t('sbNextSlot', { n: suppName(nx), t: w }) : t('sbNext', { n: suppName(nx) });
-  const was = SB.day === d && SB.cnt != null ? SB.cnt : n, C = 2 * Math.PI * 15, off = k => (C * (1 - k / L.length)).toFixed(2), open = !!ui.suppOpen;
+  const n = L.filter(s => takesOf(d, s.id).length).length, was = SB.day === d && SB.cnt != null ? SB.cnt : n, C = 2 * Math.PI * 15, off = k => (C * (1 - k / L.length)).toFixed(2), open = !!ui.suppOpen;
+  // only the taken number rolls (up when one is ticked, down when untaken); the "/4" stays still
+  const cnt = was !== n ? `<i class="ro ${n > was ? 'up' : 'dn'}">${was}</i><i class="rn ${n > was ? 'up' : 'dn'}">${n}</i>` : `<i>${n}</i>`;
   return `<div class="spbox${open ? ' open' : ''}${n === L.length && was !== n ? ' all' : ''}" data-n="${n}"><button class="sbh" type="button" data-stog aria-expanded="${open}" aria-controls="sbBody">
-    <span class="sbrg"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" class="trk"/><circle cx="20" cy="20" r="15" class="arc" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off(was)}" data-to="${off(n)}" transform="rotate(-90 20 20)"/></svg><b class="${was !== n ? 'bump' : ''}">${n}/${L.length}</b></span>
-    <span class="sbht"><b>${esc(t('tabSupps'))}</b><small>${esc(sub)}</small></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
+    <span class="sbrg"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" class="trk"/><circle cx="20" cy="20" r="15" class="arc" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off(was)}" data-to="${off(n)}" transform="rotate(-90 20 20)"/></svg><b><span class="sbc">${cnt}</span>/${L.length}</b></span>
+    <span class="sbht"><b>${esc(t('tabSupps'))}</b><span class="sbti">${svgIcon('capsule', 18, 2)}</span></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
     <div class="sbbody" id="sbBody"><div class="sbin">${rows}</div></div></div>`; }
 function renderSuppBox(d, nFoods){ const box = $('suppShow'), today = d === todayKey();
   const first = SB.day === d && SB.n === 0 && nFoods > 0 && today && !reducedMotion() && typeof LAND !== 'undefined' && LAND.wait.length;
   const html = today && nFoods ? suppBoxHtml(d) : '';
-  if(first && html){ clearTimeout(SB.pop); SB.pop = setTimeout(suppPop, 900); }   // after the first food has flown in (Log Food closes 300 ms, the landing takes 600)
+  if(first && html) SB.pop = 1;   // waits hidden; the first food's landing (js/today.js landNext) brings it in at the same moment
+  if(SB.pop && !(typeof LAND !== 'undefined' && LAND.wait.length)) SB.pop = 0;   // the food landing was called off (day changed, window opened): just show it
   setHTML(box, html); const sb = box.querySelector('.spbox');
   if(sb && SB.pop) sb.classList.add('shold');
+  if(sb && SB.glow > Date.now()) sb.classList.add('glowin');   // a redraw mid-sweep keeps the glow going
   const arc = sb && sb.querySelector('.arc'); if(arc && arc.getAttribute('stroke-dashoffset') !== arc.dataset.to) requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute('stroke-dashoffset', arc.dataset.to)));
   const L = today ? suppsDue(d) : [];
   SB.day = d; SB.n = nFoods; SB.done = new Set(L.filter(s => takesOf(d, s.id).length).map(s => s.id)); SB.cnt = SB.done.size; }
-// the box pops in; the foods under it glide down to make room
-function suppPop(){ SB.pop = 0; const sb = document.querySelector('#suppShow .spbox'); if(!sb || !sb.classList.contains('shold')) return;
-  const sib = [...$('dLog').children].filter(c => !c.classList.contains('lhold')).map(c => [c, c.getBoundingClientRect().top]);
-  sb.classList.remove('shold');
-  sib.forEach(([c, y]) => { const dy = y - c.getBoundingClientRect().top; if(Math.abs(dy) > .5) c.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
-  sb.animate([{ opacity: 0, transform: 'translate3d(0,-10px,0) scale(.9)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1.03)', offset: .65 }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+// owner: the box flies in together with the first food, same move and timing as the food (called by landNext in js/today.js)
+function suppPop(){ if(!SB.pop) return; SB.pop = 0; const sb = document.querySelector('#suppShow .spbox'); if(!sb || !sb.classList.contains('shold')) return;
+  sb.classList.remove('shold'); sb.classList.add('glowin'); SB.glow = Date.now() + 1300;
+  sb.animate([{ opacity: 0, transform: 'translate3d(110%,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1.05)' }); }
 function suppBoxToggle(){ const sb = document.querySelector('#suppShow .spbox'); if(!sb) return; ui.suppOpen = !ui.suppOpen; saveUI();
   sb.classList.toggle('open', ui.suppOpen); sb.querySelector('[data-stog]').setAttribute('aria-expanded', String(ui.suppOpen)); Phone.haptic(); }
 // tick = taken now; tick a ticked one = not taken today (Undo in the toast either way)
