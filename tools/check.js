@@ -784,6 +784,7 @@ const E2E = [
   { f: 'tools/hist-edit-e2e.js', ok: 'edit past workout e2e', fail: 'edit past workout e2e', strict: false, t: 240000 },
   { f: 'tools/effort-e2e.js', ok: 'effort e2e (slider, coach line, RECOVERY+ hours, Edit Workout one save)', fail: 'effort e2e', strict: false, t: 240000 },
   { f: 'tools/streak-e2e.js', ok: 'streak + freeze + planner icons e2e', fail: 'streak + freeze + planner icons e2e', strict: false, t: 240000 },
+  { f: 'tools/flame-e2e.js', ok: 'streak flame e2e (colour + intensity ladder, number colour, motion, Reduce Motion)', fail: 'streak flame e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-del-e2e.js', ok: 'workout QR + template delete e2e', fail: 'workout QR + template delete e2e', strict: false, t: 240000 },
   { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-editor-e2e.js', ok: 'workout template editor e2e', fail: 'workout template editor e2e', strict: false, t: 240000 },

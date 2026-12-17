@@ -343,7 +343,7 @@ function renderProfile(){
   const ring = d.live ? 'live' : d.trainedToday ? 'today' : '';
   // Refinements #8: the workout streak is a small frosted pill with a flame on the bottom right of your picture (its box is gone)
   // Change #13: a tap opens the streak window; the shield(s) next to the number are the Streak Savers you hold
-  const streak = `<button type="button" class="pfstpill stk-${d.streak.state}" data-streak aria-label="${esc(streakLabel(d.streak))}">${flameIcon(d.streak.total, 14)}<b>${d.streak.total}</b>${saverMini(d.streak)}</button>`;
+  const streak = `<button type="button" class="pfstpill stk-${d.streak.state}" data-streak aria-label="${esc(streakLabel(d.streak))}">${flameIcon(d.streak.total, 14)}<b class="flnum ${flameCls(d.streak.total)}">${d.streak.total}</b>${saverMini(d.streak)}</button>`;
   const circles = `<div class="pfcircles" role="list">
       <div class="pfme ${ring}" role="listitem"><span class="pfavw"><button class="pfav" type="button" data-pfphoto aria-label="${esc(t('stProfile'))}">${d.photo ? `<img class="avimg" src="${d.photo}" alt="">` : d.initial ? esc(d.initial) : svgIcon('user', 34, 1.8)}</button>${streak}</span><small>${esc(t('pfYou'))}</small></div>
       <div class="pffr" role="listitem"><span class="pfav">${svgIcon('users', 22, 1.8)}</span><small>${esc(t('pfFriendsSoon'))}</small></div>
