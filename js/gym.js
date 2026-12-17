@@ -2010,7 +2010,7 @@ function ghRecArm(){ ghRecStop(); if(matchMedia('(prefers-reduced-motion: reduce
 // slide one tile's two figures over (state = GH_REC or GH_LIB)
 function ghSlide(box, st){ const figs = box && box.querySelectorAll('.ghfig'); if(!figs || figs.length < 2) return; const old = st.side, dir = old ? -1 : 1, from = figs[old], to = figs[1 - old]; st.side = 1 - old;
   if(box.classList.contains('offscr')){ from.classList.add('off'); to.classList.remove('off'); return; }   // scrolled out of view: switch without a slide
-  const OUT = 900, IN = 1000, GAP = OUT * .8;   // the new side starts when the old one is ~80 % gone
+  const OUT = 480, IN = 540, GAP = OUT * .75;   // the new side starts when the old one is ~75 % gone (Dec 2026, owner: quicker, was 900 / 1000)
   from.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-dir * 60}%,0,0)`, opacity: 0 }], { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { from.classList.add('off'); from.getAnimations().forEach(a => a.cancel()); };
   to.style.opacity = '0'; to.classList.remove('off');
   to.animate([{ transform: `translate3d(${dir * 60}%,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: IN, delay: GAP, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => { to.style.opacity = ''; to.getAnimations().forEach(a => a.cancel()); }; }

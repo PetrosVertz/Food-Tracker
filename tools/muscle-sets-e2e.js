@@ -89,6 +89,11 @@ const TPLS = [{ id: 't1', name: 'Plan', exercises: [{ exId: 'bench', sets: 9 }] 
       ok(m.n >= 3 && m.h >= 44 && !m.side && m.fit && m.btn, `${w}px ${k}: wheel rows ${m.h} px (tappable; rows away from the middle are drawn a little smaller), the rings fit the card, exercise buttons >= 44 px, nothing runs off the side (${JSON.stringify(m)})`);
     }
   }
+  // Dec 2026 (owner): a Weekly choice left from the old tile pill moves to Monthly once; a Weekly picked again in Settings stays
+  await load(SES, TPLS, { ghSets: 'week' }); t = await tile();
+  ok(t.on === 'Monthly' && t.ui === 'month', `an old Weekly choice now shows Monthly (${t.on}, ${t.ui})`);
+  await setRange('week'); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500); t = await tile();
+  ok(t.on === 'Weekly', `Weekly picked in Settings after the change is kept (${t.on})`);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

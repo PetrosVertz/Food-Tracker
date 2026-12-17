@@ -248,7 +248,9 @@ $('tmF').addEventListener('click', e => { const b = e.target.closest('[data-v]')
 drawTimeFmt();
 // Settings › Customize › Workouts Chart Period: the sets the Workouts spider counts (device setting in ui.ghSets; nothing stored changes)
 function drawSpiderRange(){ const m = ghSetsRange(); setSeg('#spR', m); $('sSpiderVal').textContent = t(m === 'all' ? 'ghRangeA' : m === 'year' ? 'spYear' : m === 'week' ? 'spWeek' : 'spMonth'); }
-$('spR').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.ghSets = b.dataset.v; saveUI(); drawSpiderRange(); renderGymHub(); });
+$('spR').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.ghSetsMo = 1; ui.ghSets = b.dataset.v; saveUI(); drawSpiderRange(); renderGymHub(); });
+// Dec 2026 (owner): the spider shows monthly sets; a Weekly choice left from the old tile pill moves to Monthly once (a later Weekly pick in Settings stays)
+if(!ui.ghSetsMo){ if(ui.ghSets === 'week') ui.ghSets = 'month'; ui.ghSetsMo = 1; saveUI(); }
 drawSpiderRange();
 
 // 0.6.9.3: Customize › Use the app for (also asked at first launch)
