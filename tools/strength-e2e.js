@@ -112,9 +112,12 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
     const mk = (id, d, w) => ({ id, ...at(d), mins: 30, name: 'Arms', type: 'pull', prs: [], vol: 200, exercises: [{ exId: 'db_curl', sets: [{ id: id + 's', type: 'N', w: String(w), r: '10', done: true }] }] });
     return [mk('c1', new Date(from - 20 * 864e5), 20), mk('c2', new Date(from - 5 * 864e5), 21), mk('c3', new Date(Date.now() - 6e4), 22)]; });
   const pad = []; for(let i = 0; i < 9; i++) pad.push(ses(200 + i, [{ exId: 'bench', sets: [S(60, 8)] }]));
+  // Progress redesign (owner, Dec 2026): All is the default period now
   await load([...C, ...pad], [['ft.settings.v1', '{}']]);
+  ok(await page.evaluate(() => sbmPeriod()) === 0, 'no period chosen yet: All (all time) is the default');
+  await load([...C, ...pad], [['ft.settings.v1', '{"sbmPeriod":1}']]);
   const m1 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { per: sbmPeriod(), pct: s.pct, dir: s.dir, t0: s.pts[0].t, from: sbmFrom().toISOString() }; });
-  ok(m1.per === 1 && Math.abs(m1.pct - PCT(FAM(2) * Math.log(22 / 21))) < 0.01 && m1.t0 === m1.from && m1.dir === 'up', `default 1 month: resets on the 1st, starts from the last workout before it (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
+  ok(m1.per === 1 && Math.abs(m1.pct - PCT(FAM(2) * Math.log(22 / 21))) < 0.01 && m1.t0 === m1.from && m1.dir === 'up', `1 month: resets on the 1st, starts from the last workout before it (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
   await page.evaluate(() => { location.hash = '#gym-prog'; }); await page.waitForTimeout(800);
   const seg = await page.evaluate(() => [...document.querySelectorAll('#gProgV [data-sbmp]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
   ok(seg.join(' ') === '1M* 3M 6M 1Y All', `period chooser on Progress: ${seg.join(' ')}`);
@@ -127,17 +130,17 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => sbmPeriod()) === 12, 'the period choice survives a reload');
   // nothing in this month yet: 0 %, gray
-  await load(C.slice(0, 2).concat(pad), [['ft.settings.v1', '{}']]);
+  await load(C.slice(0, 2).concat(pad), [['ft.settings.v1', '{"sbmPeriod":1}']]);
   const e0 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); renderProgress(); return { pct: s.pct, dir: s.dir, row: $('gProgV').innerText, hub: (ghStats().out.find(x => x.key === 'mus') || null) }; });
   ok(e0.pct === 0 && e0.dir === 'flat' && /\+0%/.test(e0.row) && !e0.hub, 'no biceps workout yet this month: +0%, gray, no "most improved" claim on the Gym hub');
   // graph: smooth curve, faint fill, framed; sheet says "Since 1 <month>"
-  await load([...C, ...pad], [['ft.settings.v1', '{}']]);
+  await load([...C, ...pad], [['ft.settings.v1', '{"sbmPeriod":1}']]);
   await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
-  const g = await page.evaluate(() => { const sp = document.querySelector('#gProgV [data-sbm="biceps"] .sbmspark'), big = document.querySelector('#sbmBody .sbmchart'), cs = e => getComputedStyle(e);
+  const g = await page.evaluate(() => { const sp = document.querySelector('#sbmBody .sbmchart'), big = document.querySelector('#sbmBody .sbmchart'), cs = e => getComputedStyle(e);
     const edge = e => { const d = [...e.querySelectorAll('path')].find(p => p.getAttribute('fill') === 'none').getAttribute('d'), W = e.viewBox.baseVal.width, xs = d.match(/-?[\d.]+(?=,)/g).map(Number); return xs[0] === 0 && Math.abs(xs[xs.length - 1] - W) < 0.2; };
     const fill = e => [...e.querySelectorAll('path')].some(p => /^url\(#sbmg-/.test(p.getAttribute('fill') || '')), curve = e => [...e.querySelectorAll('path')].some(p => /C/.test(p.getAttribute('d') || ''));
     return { sp: fill(sp) && curve(sp) && parseFloat(cs(sp).borderTopWidth) >= 1 && edge(sp), big: fill(big) && curve(big) && parseFloat(cs(big).borderTopWidth) >= 1 && edge(big), head: $('sbmBody').innerText.split('\n').slice(0, 2).join(' ') }; });
-  ok(g.sp && g.big, 'row and sheet graphs: smooth curve, faint colour fill under it, a frame around it, the line touching both sides of the frame (no gap)');
+  ok(g.sp && g.big, 'muscle window graph: smooth curve, faint colour fill under it, a frame around it, the line touching both sides of the frame (no gap)');
   ok(/Since 1 /.test(g.head), `sheet headline: ${g.head}`);
 
   // final regression with Patch 10's real editor (Edit Past Workout): lower today's curl 22 → 18 kg, the % follows at once and after a reload
@@ -150,6 +153,29 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(ed.w === '18' && Math.abs(ed.pct - wantE) < 0.01 && ed.dir === 'down' && ed.row.includes(SHOW(Math.abs(wantE))), `Patch 10 editor: 22 → 18 kg turns biceps to ${ed.pct.toFixed(1)}% (red) straight away`);
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(500);
   ok(Math.abs(await page.evaluate(() => sbmStat(sbmMuscles().find(x => x.key === 'biceps')).pct) - wantE) < 0.01, 'the corrected % is the same after a reload (nothing cached, nothing stale)');
+
+  // ---- D: Progress redesign (owner, Dec 2026): "the exercise with the most sets logged ... has to weigh more"; rings, windows, no Body Weight
+  const D = [ses(20, [{ exId: 'db_curl', sets: [S(20, 10), S(20, 10), S(20, 10)] }, { exId: 'preacher', sets: [S(40, 10)] }]),
+    ses(5, [{ exId: 'db_curl', sets: [S(22, 10), S(22, 10), S(22, 10)] }, { exId: 'preacher', sets: [S(48, 10)] }])];
+  for(let i = 0; i < 9; i++) D.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60, 8)] }]));
+  await load(D, [['ft.settings.v1', '{}']]);
+  const d = await page.evaluate(() => { const m = sbmMuscles().find(x => x.key === 'biceps'); return { pct: sbmStat(m).pct, sh: ['db_curl', 'preacher'].map(id => +exById(id).mu.biceps) }; });
+  const wantD = (d.sh[0] * 6 * FAM(1) * Math.log(22 / 20) + d.sh[1] * 2 * FAM(1) * Math.log(48 / 40)) / (d.sh[0] * 6 + d.sh[1] * 2), oldD = (d.sh[0] * FAM(1) * Math.log(22 / 20) + d.sh[1] * FAM(1) * Math.log(48 / 40)) / (d.sh[0] + d.sh[1]);
+  ok(Math.abs(d.pct - PCT(wantD)) < 0.01 && Math.abs(PCT(wantD) - PCT(oldD)) > 0.5, `curls with 6 sets weigh 3 × the preacher's 2 sets: biceps +${d.pct.toFixed(1)}% (share only would be +${PCT(oldD).toFixed(1)}%)`);
+  await page.evaluate(() => { location.hash = '#gym-prog'; }); await page.waitForTimeout(800);
+  await page.evaluate(() => sbmPick('biceps')); await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => ({ weigh: !$('gWeigh').classList.contains('hide') && $('gWeigh').offsetParent !== null, on: [...document.querySelectorAll('#gProgV .sbmfig:not(.off) path.on')].map(p => p.dataset.h),
+    wheel: (document.querySelector('.sbmwl li.on') || {}).innerText, badges: [...document.querySelectorAll('#sbmRings .knob text')].map(x => x.textContent), btns: [...document.querySelectorAll('#sbmRings .lbl')].map(b => b.dataset.sbmx), all: document.querySelector('#gProgV [data-sbmp="0"]').classList.contains('on') }));
+  ok(!r.weigh, 'Body Weight is not on the Progress page');
+  ok(r.all && /Biceps/.test(r.wheel || '') && r.on.includes('biceps'), `biceps picked: on the wheel, lit on the body, All chosen (${JSON.stringify(r.on)})`);
+  ok(r.badges.join() === '6,2' && r.btns.join() === 'db_curl,preacher', `ring badges = sets logged (${r.badges}), biggest first; exercise buttons ${r.btns}`);
+  await page.click('#sbmRings [data-sbmhub]'); await page.waitForTimeout(700);
+  const mw = await page.evaluate(() => ({ open: $('ovSbm').classList.contains('open'), t: $('sbmT').textContent, rows: [...document.querySelectorAll('#sbmBody .sbmexr')].length }));
+  ok(mw.open && mw.t === 'Biceps' && mw.rows === 2, `the middle of the rings opens the muscle window with its top exercises (${JSON.stringify(mw)})`);
+  await page.click('#sbmBody .sbmexr[data-sbmx="db_curl"]'); await page.waitForTimeout(800);
+  const ew = await page.evaluate(() => ({ open: $('ovSbmEx').classList.contains('open'), t: $('sbmExT').textContent, txt: $('sbmExBody').innerText }));
+  ok(ew.open && /Curl/i.test(ew.t) && /22 kg × 10/.test(ew.txt) && /\b6\b/.test(ew.txt), `an exercise opens its own window with real sets (${ew.t}: best 22 kg × 10, 6 sets)`);
+  await page.evaluate(() => { close('ovSbmEx'); close('ovSbm'); }); await page.waitForTimeout(500);
 
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();

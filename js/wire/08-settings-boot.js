@@ -166,7 +166,7 @@ $('sBodySave').addEventListener('click', async () => {
   { const ag = Math.round(num('sAge') || 0); if(ag >= 13 && ag <= 100) profile.age = ag; else if($('sAge') && $('sAge').value === '') delete profile.age; }   // Coaches 3.0 B2: age (calcTargets uses it)
   saveProfile();
   if(w > 30 && w < 300){ weights[todayKey()] = w; Store.save('weights', weights); if(targets){ targets.bw = w; Store.save('targets', targets); } }
-  renderAll(); toast(t('bodySaved'));
+  renderAll(); drawWeigh(); toast(t('bodySaved'));   // the Body Weight chart sits on this page (Progress redesign, Dec 2026)
   const bw = w > 30 ? w : latestWeight() || (targets && targets.bw);
   if(bw && await ask(t('recalcQ'), t('recalcYes'), t('recalcNo'))){ const tg = calcTargets(bw, (targets && targets.goal) || 'bulk'); targets = targetsStamp(targets, { ...(targets || {}), ...tg }); Store.save('targets', targets); renderAll(); fillTargets(); toast(t('targetsSaved')); }   // 20B: the new numbers show in the targets on this page
 });
@@ -233,7 +233,7 @@ $('thLooks').addEventListener('click', e => { const b = e.target.closest('[data-
 $('thIcons').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setTheme({ icons: b.dataset.v }); });   // Background Icons (normal themes only)
 
 // ---------- 0.6.9: Settings in groups — each row opens its own page ----------
-document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); open(r.dataset.sp); });
+document.addEventListener('click', e => { const r = e.target.closest('[data-sp]'); if(!r) return; if(r.dataset.sp === 'ovSAI') drawScore(); if(r.dataset.sp === 'ovSUnits') drawUnits(); if(r.dataset.sp === 'ovSBody') drawWeigh(); if(r.dataset.sp === 'ovSTime') drawTimeFmt(); if(r.dataset.sp === 'ovSSpider') drawSpiderRange(); if(r.dataset.sp === 'ovSFood') $('sFoodBody').innerHTML = foodPrefsHtml(profile.foodPrefs); if(r.dataset.sp === 'ovSBeta'){ $('betaTxt').textContent = Profiler.text(); $('betaMsg').textContent = ''; } if(r.dataset.sp === 'ovSAbout') $('sAboutVer').textContent = 'Food Tracker · Gym Buddy · v' + VERSION; if(r.dataset.sp === 'ovSBody' || r.dataset.sp === 'ovSAI') fillSettings(); if(r.dataset.sp === 'ovSAI') aiGuide(); open(r.dataset.sp); });
 function drawUnits(){ const u = UN(); setSeg('#unW', u.w); setSeg('#unH', u.h); setSeg('#unF', u.f);
   document.querySelectorAll('[data-sp="ovSUnits"] .sv').forEach(s => s.textContent = `${u.w} · ${u.h === 'ft' ? 'ft' : 'cm'} · ${u.f}`); }
 [['unW', 'w'], ['unH', 'h'], ['unF', 'f']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;

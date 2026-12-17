@@ -2035,7 +2035,8 @@ function renderGym(){
   // 0.7.4.0.5: the section name is the page title (no second title under the header)
   $('pgGym').querySelector('header h1').textContent = t(sec ? { plan: 'hubWeek', tpl: 'hubLib', prog: 'hubProg', rec: 'hubRec' }[sec] : 'tabGym');
   ['plan', 'tpl', 'prog', 'rec'].forEach(k => $({ plan: 'gPlanV', tpl: 'gTplV', prog: 'gProgV', rec: 'gRecV' }[k]).classList.toggle('hide', sec !== k));
-  $('gWeigh').classList.toggle('hide', sec !== 'prog'); if(sec === 'prog' && typeof drawWeigh === 'function') drawWeigh();   // 0.5.9: weigh-in lives in Progress
+  $('gWeigh').classList.add('hide');   // Progress redesign (Dec 2026, owner): Body Weight is no longer on the Progress page (its new place is the owner's call)
+  if(sec === 'prog' && typeof sbmSync === 'function') requestAnimationFrame(sbmSync);
   const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
   $('gStart').textContent = active ? t('resume', { m: Math.floor((Date.now() - new Date(active.start)) / 60000) }) : tp ? t('startToday', { n: tp.name }) : t('startAny');
   $('gStart').classList.toggle('hide', !!sec);   // 0.6.1: no Start button inside the Library

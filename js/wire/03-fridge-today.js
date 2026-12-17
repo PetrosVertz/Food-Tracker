@@ -249,7 +249,9 @@ $('lScan').addEventListener('click', () => { close('ovLog'); startScan('log'); }
 document.querySelectorAll('#tgGoal button').forEach(b => b.addEventListener('click', () => { TG.goal = b.dataset.v; setSeg('#tgGoal', TG.goal); }));
 
 $('tgCalc').addEventListener('click', () => {
-  const bw = num('tgBw'); if(!(bw > 30)){ toast(t('calcNeedW')); close('ovSBody'); close('ovTargets'); go('gym-prog'); return; }   // Calculate uses your latest weigh-in (Gym → Progress)
+  const bw = num('tgBw'); if(!(bw > 30)){ toast(t('calcNeedW'));   // Calculate uses your latest weigh-in: typed in Settings › Your Body (Body Weight left Gym → Progress, Dec 2026)
+    const toW = () => { const w = $('sW'); w.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); w.focus({ preventScroll: true }); };
+    if($('ovTargets').classList.contains('open')){ close('ovTargets'); fillSettings(); open('ovSBody'); setTimeout(toW, 460); } else toW(); return; }
   const ct = calcTargets(bw, TG.goal), g = ct.gym, r = ct.rest;   // 0.6.2: uses sex + height when known
   [['G', g], ['R', r]].forEach(([p, o]) => ['k', 'p', 'c', 'f'].forEach(x => $('tg' + p + x).value = o[x])); tgCheck();
 });

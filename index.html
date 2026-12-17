@@ -167,7 +167,7 @@
   <div class="hide" id="gTabs"></div>
   <div id="gPlanV"></div>
   <div id="gTplV" class="hide"></div>
-  <div class="hide" id="gWeigh"><h3 class="sect" style="margin-top:4px"><span data-t="wtTitle"></span></h3><div class="wtcard" id="gWChart"></div>
+  <div class="hide" id="gWeigh"><!-- Progress redesign (Dec 2026): Body Weight left Progress; its chart #gWChart is in Settings › Your Body (#sWBox), this weigh-in box is kept, not shown -->
     <div class="wibox wismall"><div class="brandrow"><label for="wiIn" class="wil" data-t="wiT"></label><input id="wiIn" type="number" inputmode="decimal" step="any"><span id="wiU" style="color:var(--muted)">kg</span><button class="btn small" id="wiSave" data-t="wiSave"></button></div><div id="wiOut"></div></div></div>
   <div id="gProgV" class="hide"></div>
   <div id="gRecV" class="hide"></div>
@@ -212,6 +212,13 @@
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="sbmT"></h2></div>
   <div class="pop-bd scrl fade">
   <div id="sbmBody"></div>
+  </div>
+  <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button></div>
+</div></div>
+<div class="overlay" id="ovSbmEx"><div class="sheet pop pt">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="sbmExT"></h2></div>
+  <div class="pop-bd scrl fade">
+  <div id="sbmExBody"></div>
   </div>
   <div class="pop-ft actions"><button class="btn" data-close data-t="close"></button></div>
 </div></div>
@@ -347,6 +354,7 @@
     <div class="seg" id="sSex"><button data-v="m" data-t="suMale"></button><button data-v="f" data-t="suFemale"></button></div>
     <div class="grid" style="margin-top:8px"><div><label for="sH" data-t="suHeight"></label><input id="sH" type="number" inputmode="numeric" placeholder="cm"></div><div><label for="sW" data-t="bodyweight"></label><input id="sW" type="number" inputmode="decimal" step="any" placeholder="kg"></div><div><label for="sAge" data-t="ciAgeLbl"></label><input id="sAge" type="number" inputmode="numeric" min="13" max="100" step="1"></div></div>
     <button class="btn" id="sBodySave" style="width:100%;margin-top:10px" data-t="save"></button></div>
+  <div class="bodybox" id="sWBox"><h3 data-t="wtTitle"></h3><div class="wtcard" id="gWChart"></div></div>
   <!-- Coaches 3.0 B7: optional cycle tracking (js/athlete/cycle.js): only when Female is picked, off by default, saved at once -->
   <div class="bodybox hide" id="cycBox"><h3 data-t="cycT"></h3>
     <label class="advrow tabsw"><span data-t="cycSw"></span><input type="checkbox" id="cycOn"></label><p class="hint" data-t="cycHint"></p>

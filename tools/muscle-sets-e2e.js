@@ -77,13 +77,17 @@ const TPLS = [{ id: 't1', name: 'Plan', exercises: [{ exId: 'bench', sets: 9 }] 
   await setRange('all'); await page.waitForTimeout(200); ok(/No sets done yet/.test((await tile()).txt), 'empty All Time: "No sets done yet"');
   await load(SES, TPLS, { lang: 'el' }); t = await tile(); ok(t.on === 'Μηνιαία' && /Μηνιαία|Συνολικά|Στήθος/.test(t.txt + ' Στήθος'), 'Greek labels');
 
-  // #28 Strength by Muscle rows: compact. 12 workouts of chest/back so Progress unlocks.
+  // #28 Strength by Muscle on a small phone (Progress redesign, Dec 2026: the rows became a body + muscle wheel + ring chart). 12 workouts so Progress unlocks.
   const many = []; for(let i = 0; i < 12; i++) many.push(ses('m' + i, dk(day(2 + i * 3)), [{ exId: 'bench', sets: [S(60 + i, 8)] }, { exId: 'bb_row', sets: [S(60 + i, 8)] }, { exId: 'squat', sets: [S(80 + i, 5)] }, { exId: 'db_curl', sets: [S(14 + i, 8)] }]));
   for(const [w, h] of [[390, 844], [320, 568]]){
-    await page.setViewportSize({ width: w, height: h }); await load(many, [], { }); await page.evaluate(() => { settings.sbmPeriod = 0; renderProgress && renderProgress(); location.hash = '#gym-prog'; }); await page.waitForTimeout(700);
-    const m = await page.evaluate(() => { const rows = [...document.querySelectorAll('#gProgV .sbmlist .sbmrow')]; const r = rows.map(x => x.getBoundingClientRect()), sp = rows[0] && rows[0].querySelector('.sbmspark').getBoundingClientRect();
-      return { n: rows.length, h: r.map(x => Math.round(x.height)), spark: sp && [Math.round(sp.width), Math.round(sp.height)], clip: rows.some(x => x.scrollWidth > x.clientWidth + 1), pct: rows.every(x => x.querySelector('.sbmp').getBoundingClientRect().right <= x.getBoundingClientRect().right), tap: Math.min(...r.map(x => x.height)) }; });
-    ok(m.n >= 3 && Math.max(...m.h) <= 52 && m.tap >= 44 && !m.clip && m.pct, `${w}px: Strength by Muscle rows are ${Math.max(...m.h)} px tall (was 64), still tappable (>= 44), no clipping (${m.n} rows, graph ${m.spark})`);
+    await page.setViewportSize({ width: w, height: h }); await load(many, [], { }); await page.evaluate(() => { settings.sbmPeriod = 0; location.hash = '#gym-prog'; }); await page.waitForTimeout(900);
+    for(const k of ['chest', 'back']){
+      await page.evaluate(k => sbmPick(k), k); await page.waitForTimeout(900);
+      const m = await page.evaluate(() => { const v = $('gProgV'), li = [...v.querySelectorAll('.sbmwl li')], card = $('sbmCard').getBoundingClientRect(), svg = document.querySelector('#sbmRings .rsvg').getBoundingClientRect(), bt = [...v.querySelectorAll('#sbmRings .lbl')];
+        return { n: li.length, h: Math.min(...li.map(x => x.offsetHeight)), side: v.scrollWidth > v.clientWidth + 1, fit: svg.left >= card.left - 1 && svg.right <= card.right + 1,
+          btn: bt.length && bt.every(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= card.right + 1) }; });
+      ok(m.n >= 3 && m.h >= 44 && !m.side && m.fit && m.btn, `${w}px ${k}: wheel rows ${m.h} px (tappable; rows away from the middle are drawn a little smaller), the rings fit the card, exercise buttons >= 44 px, nothing runs off the side (${JSON.stringify(m)})`);
+    }
   }
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
