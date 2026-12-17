@@ -49,5 +49,6 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 | `#ovLog` | Today's log keeps its own layout; it already has the back arrow, centred title, glass and grab line | `POP_LAYOUT` in tools/check.js |
 | `#ovCal` | the calendar header holds the month arrows; back arrow on the left | `POP_LAYOUT` in tools/check.js |
 | `#ovSetup` | drawn by `drawSetup()`; it draws the frame itself | `POP_DRAWN` in tools/check.js |
+| `#ovAdv` (Full Breakdown) | owner (Dec 2026): "dont have a done button since you have the go back arrow just make it fill the screen and be not scrollable" — no footer, class `pfill` (always full height, `popFit()` skips it), body does not scroll, kept compact to fit a small phone | `pfill` in js/ui.js `popFit()`, css/theme.css `#ovAdv` |
 
 To add an exception: put it in one of these lists with its reason, here and in the code, in the same branch. Ask Petros first.
