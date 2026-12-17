@@ -200,6 +200,95 @@ def clean_labels(lab):
     return out
 
 
+DELTS = ('delt_front', 'delt_side', 'delt_rear')
+DELT_SIDE_SHARE = {'f': .42, 'b': .3}   # the side head's share of the deltoid's width, from the outer edge
+
+
+def fix_delts(lab, meta, sil, m, view, N):
+    """owner, Dec 2026 ("fix the shoulders"): every deltoid is one cap split by one smooth line, the same on both sexes: front view =
+    front head (inner) + side head (outer), back view = rear head (inner) + side head (outer). The traced pieces (a broken line on the
+    male front, no line on the female front, side-head slivers on the male back, no side head on the female back) are replaced."""
+    ks = [k for k, (hid, par) in meta.items() if hid in DELTS and (lab == k).any()]
+    okey = {}
+    if not ks:
+        return lab, okey
+    first = min(ks)
+    D = np.isin(lab, ks)
+    st = ndi.iterate_structure(ndi.generate_binary_structure(2, 1), int(2.5 * K))
+    D = D | (ndi.binary_closing(D, st) & (lab == 0) & sil)
+    lab = lab.copy(); lab[D] = 0
+    cc, n = ndi.label(D); sizes = ndi.sum(D, cc, range(1, n + 1)); ax = m / 2
+    nxt = max(meta) + 1; f = DELT_SIDE_SHARE[view]; main = 'delt_front' if view == 'f' else 'delt_rear'
+    for ci in range(1, n + 1):
+        comp = cc == ci
+        if sizes[ci - 1] < 300 * K * K:
+            continue
+        rows = np.where(comp.any(1))[0]; y0, y1 = rows[0], rows[-1]
+        sgn = 1 if np.where(comp)[1].mean() > ax else -1
+        split = np.zeros(y1 - y0 + 1)
+        for y in range(y0, y1 + 1):
+            xs = np.where(comp[y])[0]
+            outer, inner = (xs.max(), xs.min()) if sgn > 0 else (xs.min(), xs.max())
+            split[y - y0] = outer + f * (inner - outer)
+        split = ndi.gaussian_filter1d(split, 5 * K, mode='nearest')
+        Y, X = np.nonzero(comp); sx = split[Y - y0]
+        side = sgn * (X - sx) > 0; line = np.abs(X - sx) <= .5 * K
+        ks_side, ks_main = nxt, nxt + 1; nxt += 2
+        meta[ks_side] = ('delt_side', None); meta[ks_main] = (main, None)
+        okey[ks_main] = ((first - 1) % N, False, ks_main); okey[ks_side] = ((first - 1) % N, False, ks_side + 1000)
+        lab[Y[side & ~line], X[side & ~line]] = ks_side
+        lab[Y[~side & ~line], X[~side & ~line]] = ks_main
+    return lab, okey
+
+
+CHEST = ('chest_upper', 'chest_mid', 'chest_lower')
+CHEST_SPLIT = (.26, .70)   # down each column of the pec: upper chest above the first, lower chest below the second
+
+
+def fix_chest(lab, meta, sil, m, N):
+    """owner, Dec 2026 ("check the chest split, premium not janky"): each pec is one shape split down its own height by two smooth curves
+    that follow its outline: upper chest (top third, a fine line under it, as the artwork draws it), middle chest, lower chest (bottom
+    crescent, drawn over the middle chest only when it is coloured differently: no line, like the artwork's single round pec)."""
+    ks = [k for k, (hid, par) in meta.items() if hid in CHEST and (lab == k).any()]
+    okey = {}
+    if not ks:
+        return lab, okey
+    first = min(ks)
+    P = np.isin(lab, ks)
+    st = ndi.iterate_structure(ndi.generate_binary_structure(2, 1), int(2.5 * K))
+    P = P | (ndi.binary_closing(P, st) & (lab == 0) & sil)
+    lab = lab.copy(); lab[P] = 0
+    xs = np.arange(lab.shape[1])[None, :]; mid = np.abs(xs - m / 2) <= .6 * K   # the breastbone line stays: each pec on its own
+    P = P & ~mid
+    cc, n = ndi.label(P & (xs < m / 2)); c2, n2 = ndi.label(P & (xs > m / 2)); cc = np.where(c2 > 0, c2 + n, cc); n += n2
+    sizes = ndi.sum(P, cc, range(1, n + 1))
+    nxt = max(meta) + 1
+    for ci in range(1, n + 1):
+        comp = cc == ci
+        if sizes[ci - 1] < 300 * K * K:
+            continue
+        cols = np.where(comp.any(0))[0]; x0, x1 = cols[0], cols[-1]
+        top = np.zeros(x1 - x0 + 1); bot = np.zeros_like(top)
+        for x in range(x0, x1 + 1):
+            ys = np.where(comp[:, x])[0]
+            top[x - x0], bot[x - x0] = (ys.min(), ys.max()) if len(ys) else (np.nan, np.nan)
+        top = ndi.gaussian_filter1d(top, 4 * K, mode='nearest'); bot = ndi.gaussian_filter1d(bot, 4 * K, mode='nearest')
+        s1 = top + CHEST_SPLIT[0] * (bot - top); s2 = top + CHEST_SPLIT[1] * (bot - top)
+        # each split is a clean, gentle arc: a parabola fitted across the pec (weighted by the pec's height in that column)
+        xx = np.arange(len(top)); wgt = np.clip(bot - top, 1, None)
+        s1 = np.polyval(np.polyfit(xx, s1, 2, w=wgt), xx); s2 = np.polyval(np.polyfit(xx, s2, 2, w=wgt), xx)
+        Y, X = np.nonzero(comp); a, b = s1[X - x0], s2[X - x0]
+        line = np.abs(Y - a) <= .5 * K
+        up, mid_, low = nxt, nxt + 1, nxt + 2; nxt += 3
+        meta[up] = ('chest_upper', None); meta[mid_] = ('chest_mid', None); meta[low] = ('chest_lower', mid_)
+        base = (first - 1) % N
+        okey[up] = (base, False, up); okey[mid_] = (base, False, mid_); okey[low] = (base, False, low)
+        sel = (Y < a) & ~line; lab[Y[sel], X[sel]] = up
+        sel = (Y > a) & (Y <= b) & ~line; lab[Y[sel], X[sel]] = mid_
+        sel = (Y > b) & ~line; lab[Y[sel], X[sel]] = low
+    return lab, okey
+
+
 def seamless_pairs(lab, gap):
     tot, gp = {}, {}
     for A, B, G in ((lab[:, :-1], lab[:, 1:], gap[:, :-1] | gap[:, 1:]), (lab[:-1, :], lab[1:, :], gap[:-1, :] | gap[1:, :])):
@@ -235,10 +324,21 @@ def build_figure(sex, view, F):
     lab = np.where(twin, src + N, src)
     sil = mirror_img(sil, m, keep)
     lab = clean_labels(lab)
+    # regions: original index -> (id, parent)
+    meta = {}
+    for i, part in enumerate(P):
+        par = part[2] + 1 if len(part) > 2 else None
+        meta[i + 1] = (part[0], par)
+        meta[i + 1 + N] = (part[0], None if par is None else (par if par in cross else par + N))
+    lab, okey = fix_delts(lab, meta, sil, m, view, N)
+    if view == 'f':
+        lab, ok2 = fix_chest(lab, meta, sil, m, N); okey.update(ok2)
     # the trace's white lines stay as they are (their natural fine, tapering width); only where a gap is wider than LINE_MAX (the jagged
     # white blobs) the regions grow into it, leaving a line of at most LINE_MAX along the middle (the border between the nearest regions)
     lab[~sil] = 0
-    gap = sil & (lab == 0)
+    # hands / feet / hair are drawn by the tone layers (z), not by regions: their area is never handed to a muscle
+    zmask = mirror_img(fig.raster(F['z'][0]), m, keep) if F['z'][0] else np.zeros_like(sil)
+    gap = sil & (lab == 0) & ~zmask
     if gap.any():
         _, (ri, ci) = ndi.distance_transform_edt(lab == 0, return_indices=True)
         T = lab[ri, ci]; T[~sil] = 0
@@ -252,25 +352,28 @@ def build_figure(sex, view, F):
         dB = ndi.distance_transform_edt(~edge)
         grow = gap & (dB > LINE_MAX / 2 * K)
         lab[grow] = T[grow]
-        gap = sil & (lab == 0)
+        gap = sil & (lab == 0) & ~zmask
         # stray bits of line that join nothing (broken dashes of the trace): filled
         cc, n = ndi.label(gap)
         if n:
             sz = ndi.sum(gap, cc, range(1, n + 1)); small = np.isin(cc, [i + 1 for i, z in enumerate(sz) if z < 60 * K * K])
-            lab[small] = T[small]; gap = sil & (lab == 0)
-    # regions: original index -> (id, parent)
-    meta = {}
-    for i, part in enumerate(P):
-        par = part[2] + 1 if len(part) > 2 else None
-        meta[i + 1] = (part[0], par)
-        meta[i + 1 + N] = (part[0], None if par is None else (par if par in cross else par + N))
+            lab[small] = T[small]; gap = sil & (lab == 0) & ~zmask
+        # the artwork draws no line between a split piece and its parent: bits of trace line left there are filled
+        for k, (hid, par) in meta.items():
+            if par is None or not (lab == k).any() or not (lab == par).any():
+                continue
+            near = (ndi.distance_transform_edt(lab != k) < 2.5 * K) & (ndi.distance_transform_edt(lab != par) < 2.5 * K)
+            fill = gap & near; lab[fill] = T[fill]; gap = sil & (lab == 0) & ~zmask
     present = [k for k in sorted(meta) if (lab == k).any()]
+    for k in present:   # a piece whose parent was redrawn (shoulders, chest) stands on its own
+        if meta[k][1] is not None and meta[k][1] not in present:
+            meta[k] = (meta[k][0], None)
     if os.environ.get('RA_SEAMS'):
         for (a, b), (r, n) in sorted(seam.items()):
             if r < .5 and n > 6:
                 print(f'   seam {meta[a][0]}#{a} | {meta[b][0]}#{b}: gap share {r:.2f} over {n} px', file=sys.stderr)
     # keep the regions in drawing order: each original region, then its twin right after it
-    order = sorted(present, key=lambda k: ((k - 1) % N, k > N))
+    order = sorted(present, key=lambda k: okey.get(k, ((k - 1) % N, k > N, 0)))
     # parents before pieces (pieces are drawn over their parent)
     parents = [k for k in order if meta[k][1] is None]; pieces = [k for k in order if meta[k][1] is not None]
     order = parents + pieces

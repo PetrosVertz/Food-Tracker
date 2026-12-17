@@ -1,7 +1,7 @@
 // RECOVERY+ anatomy renderer: the approved male / female 2.5D figures (js/data/recovery-anatomy.js), drawn as live SVG regions.
 // Used by RECOVERY+ (the page body and the small muscle pictures in its tiles) and, through raExerciseSVG() below, by the exercise
-// pictures: picker cards, swap list (miniMap in gym.js) and exercise info. The custom exercise creator (tap muscles to choose them),
-// the form figure and rank pictures keep anatomySVG() / gymBodySVG() in gym.js.
+// pictures: picker cards, swap list (miniMap in gym.js) and exercise info; raSelectSVG() is the Create Custom Exercise tap map, and the
+// form figure (formMap in gym.js: muscle % with leader lines) draws recoveryAnatomySVG() too. Every body picture in the app is this figure.
 //
 // recoveryAnatomySVG({
 //   sex: 'm' | 'f'            (anything else: male),
