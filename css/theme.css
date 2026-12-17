@@ -2543,3 +2543,26 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 #dEatenFold.nolog:not(.hasy) [data-t="eaten"]{color:var(--t-muted)}
 #dLog .nologbox{padding:28px var(--s5);font-size:var(--fs-label)}
 #dLog .nologbox b{font-size:var(--fs-body);margin-bottom:4px}
+/* ===== Owner (17 Dec 2026, "frosted glass"): the pinned top of every full page (title row, tab pills, the Week Planner's Advanced switch) is frosted glass.
+   Cards scroll up under it and show through blurred, softly tinted in the page colour; the title and the pill names stay sharp. One sticky veil per page
+   (section.page::before, z 3: under the title z 5 and the pills z 4), the old solid bands are gone. The pills and the back button are see-through glass on
+   top of it. Hub homes (.bentopg, they never scroll) keep their old look. While a window is open the veil is hidden (rule above), as before.
+   Rule + values: docs/architecture/page-spacing.md, test: tools/page-spacing-e2e.js. */
+:root{--glassTint:color-mix(in srgb,var(--t-bg) 22%,transparent);--glassBlur:blur(10px) saturate(180%);--glassFill:rgba(255,255,255,.075);--glassPillBlur:blur(18px) saturate(180%);--glassEdge:10px;--glassFade:10px;
+  --veilH:calc(var(--hpad) + 52px + var(--glassEdge))}
+:root[data-theme="light"]{--glassFill:rgba(255,255,255,.5)}
+section.page:not(.bentopg):has(>.pcar:not(.hide)){--veilH:calc(var(--chromeTop) + var(--pcarh) + var(--glassEdge))}
+section.page:not(.bentopg):has(>.pcar:not(.hide)):has(#gPlanV:not(.hide) .wpadv){--veilH:calc(var(--chromeTop) + var(--pcarh) + 8px + 40px + var(--glassEdge))}
+section.page:not(.bentopg)>header,html.bgfx section.page:not(.bentopg)>header{background:transparent!important;box-shadow:none!important}
+section.page:not(.bentopg)>header::before{content:none!important}
+html[data-look] section.page:not(.bentopg)>header::after{bottom:0!important;-webkit-mask-image:none;mask-image:none}
+section.page:not(.bentopg)::before,html.bgfx section.page:not(.bentopg):has(>.pcar:not(.hide))::before{content:'';display:block;position:sticky;top:0;z-index:3;pointer-events:none;
+  height:calc(var(--veilH) + var(--glassFade));margin:0 -50vw calc(-1 * (var(--veilH) + var(--glassFade)));
+  background:var(--glassTint);background-size:auto;-webkit-backdrop-filter:var(--glassBlur);backdrop-filter:var(--glassBlur);
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--glassFade)),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--glassFade)),transparent)}
+section.page:not(.bentopg)>.pcar,html.bgfx section.page:not(.bentopg)>.pcar{background:var(--glassFill)!important;-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.04)!important;clip-path:none}
+:root[data-theme="light"] section.page:not(.bentopg)>.pcar{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.05)!important}
+section.page:not(.bentopg) .wpadv{background:var(--glassFill);-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);clip-path:none}
+section.page:not(.bentopg).scrolled>header .left>.backarrow{background:var(--glassFill)!important;-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 1px var(--t-edge),0 4px 14px rgba(0,0,0,.22)!important}

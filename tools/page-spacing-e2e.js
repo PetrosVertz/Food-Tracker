@@ -3,7 +3,7 @@
 // Run: node tools/page-spacing-e2e.js   (exit 1 = a check failed)
 // Plays the iPhone Home Screen app (the reported height is 44 px shorter than the real screen, as on the owner's phone) at 375 × 812 and checks, on every
 // full page: the tab pills are the same height on every section (52 px); at rest the first card starts 12 px under the pills (or the title row);
-// scrolled a little, the band under the pills is solid for 12 px; the page's bottom space equals the bar's height + 12 px, bar full and shrunk.
+// scrolled a little, the pinned top is frosted glass (cards show through blurred); the page's bottom space equals the bar's height + 12 px, bar full and shrunk.
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
 let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
@@ -40,14 +40,13 @@ const PAGES = ['#gym-prog', '#gym-rec', '#gym-week', '#gym-lib', '#foods', '#sup
       return { car: car ? Math.round(car.getBoundingClientRect().height) : null, gap: Math.round(Math.min(...kids.map(k => k.getBoundingClientRect().top)) - top) }; });
     if(r.car) carH[h] = r.car;
     ok(r.gap === GAP, `${h}: at rest the first card starts ${r.gap} px under the pinned top (want ${GAP})`);
-    if(r.car){   // scrolled: the page colour covers the first 12 px under the pills (sampled from a screenshot)
+    {   // scrolled (owner 17 Dec, "frosted glass"): cards slide under the pinned top and show through one frosted veil that reaches past it (blur + page tint)
       await page.evaluate(() => { navScroller().scrollTop = 30; }); await page.waitForTimeout(400);
-      const y = await page.evaluate(() => Math.max(...[...document.querySelectorAll('section.page:not(.hide)>.pcar, section.page:not(.hide) .wpadv')].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect().bottom)));
-      const shot = await page.screenshot({ clip: { x: 0, y: Math.round(y) + 1, width: W, height: GAP - 2 } });
-      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      const png = await page.evaluate(async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-        const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let mx = 0, mn = 765; for(let i = 0; i < d.length; i += 4){ const s = d[i] + d[i + 1] + d[i + 2]; mx = Math.max(mx, s); mn = Math.min(mn, s); } return { mx, mn }; }, shot.toString('base64'));
-      ok(png.mx - png.mn < 40, `${h}: scrolled, the ${GAP} px under the pills are one even band (brightness spread ${png.mx - png.mn}, page ${bg})`);
+      const g = await page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), cs = getComputedStyle(pg, '::before');
+        const pins = [pg.querySelector(':scope>.pcar:not(.hide)') || pg.querySelector(':scope>header'), ...[...pg.querySelectorAll('.wpadv')].filter(e => e.offsetHeight)];
+        const bottom = Math.max(...pins.map(e => e.getBoundingClientRect().bottom)), top = pg.getBoundingClientRect().top;
+        return { pos: cs.position, blur: (cs.backdropFilter || cs.webkitBackdropFilter || '') + '', veil: top + parseFloat(cs.height), bottom }; });
+      ok(g.pos === 'sticky' && /blur\(/.test(g.blur) && g.veil >= g.bottom, `${h}: scrolled, the pinned top is frosted glass (${g.pos}, ${g.blur}, veil to ${Math.round(g.veil)} px, pinned top ends ${Math.round(g.bottom)} px)`);
       await page.evaluate(() => { navScroller().scrollTop = 0; });
     }
     for(const sunk of [false, true]){

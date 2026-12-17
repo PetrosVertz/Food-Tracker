@@ -76,7 +76,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
     await ctx.close();
   }
   // hub homes: the title veil covers no more than the old solid band (8 px under the title row), so the first tiles stay visible; pages with tab pills:
-  // the page spacing rule (docs/architecture/page-spacing.md): solid 12 px under the pills, then an 8 px soft edge = 20 px
+  // the page spacing rule (docs/architecture/page-spacing.md, frosted glass 17 Dec): the glass reaches 10 px past the pills, then a 10 px soft edge = 20 px
   for(const [id, hash] of [['kyoto', 'gym'], ['kyoto', 'food'], ['persimmon', 'gym'], ['mint', 'food'], ['kyoto', 'foods']]){ const { page, ctx } = await open({ mode: 'dark', preset: id });
     await page.evaluate(x => { location.hash = x; }, hash); await page.waitForTimeout(800);
     const v = await page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), h = pg.querySelector(':scope>header'), car = pg.querySelector(':scope>.pcar:not(.hide)');
