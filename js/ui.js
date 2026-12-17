@@ -19,7 +19,7 @@ const ICON = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/>',   // the Leaderboard Attempt trophy (gym.js ICO_TROPHY)
   swap: '<path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/>',   // Swap Exercise (gym.js ICO_SWAP)
   emptywk: '<rect x="4.5" y="4" width="15" height="16" rx="3.5" stroke-dasharray="3 2.6"/><path d="M12 9.5v5M9.5 12h5"/>',
-  machpos: '<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', attach: '<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>',
+  machpos: '<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', attach: '<path stroke-width="1.85" d="M12 2v4.2M9.6 8.6a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0ZM12 11v2M2 18.5L6.9 13.6Q7.5 13 8.4 13H15.6Q16.5 13 17.1 13.6L22 18.5"/><path stroke-width="3.6" d="M2.4 18.1 5.3 15.2M18.7 15.2 21.6 18.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   plusCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>', minusCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>',   // What Changed rows (Save As New Workout)
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -152,12 +152,11 @@ function bestOn(acc){ return contrastHex(acc, '#000000') >= contrastHex(acc, '#f
 // Background behind the pages (#bgfx, one fixed layer under everything, pointer-events none, transform-only motion, paused with the app in the background and
 // with Reduce Motion): the normal themes get faint line icons scattered on a jittered grid that drift a few px over a minute or more (Settings › Theme ›
 // Background Icons, on unless turned off); a Special Look gets its own soft gradient haze + fine grain instead, never the icons.
-const BGFX_IC = ['gym', 'food', 'bowl', 'flame', 'scale', 'capsule', 'workouts', 'trend', 'medal', 'pot', 'bolt', 'star', 'cart', 'progress', 'calendar', 'bag', 'today', 'fridge', 'dial', 'podium', 'snow', 'camera'];
-function bgfxIcons(){ let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [];   // Petros: "way more, fill it up": a 6 × 10 jittered grid, ~54 icons
-  for(let r = 0; r < 10; r++) for(let c = 0; c < 6; c++){ if(rnd() < .1) continue;
-    const k = BGFX_IC[Math.floor(rnd() * BGFX_IC.length)], sz = Math.round(20 + rnd() * 16), r0 = Math.round(rnd() * 40 - 20), dir = rnd() < .5 ? -1 : 1;
-    out.push(`<span style="left:${(c * 16.6 + 1 + rnd() * 8).toFixed(1)}%;top:${(r * 10 + 1 + rnd() * 5).toFixed(1)}%;--r0:${r0}deg;--r1:${r0 + dir * Math.round(4 + rnd() * 6)}deg;` +
-      `--dx:${Math.round((rnd() * 2 - 1) * 12)}px;--dy:${Math.round((rnd() * 2 - 1) * 12)}px;animation-duration:${Math.round(60 + rnd() * 40)}s;animation-delay:-${Math.round(rnd() * 60)}s">${svgIcon(k, sz, 1.6)}</span>`); }
+const BGFX_IC = ['band', 'barbell', 'bench', 'bodyweight', 'boxing-glove', 'bread', 'cable', 'caps', 'dairy', 'drink', 'dumbbell', 'fish', 'fruit', 'gym-bag', 'heart-rate', 'kettlebell', 'machine', 'mat', 'meal', 'meat', 'nuts', 'oil', 'plate', 'pull-up-rings', 'rice', 'rope', 'scale', 'shaker', 'shoe', 'stopwatch', 'sweets', 'timer', 'treadmill', 'trophy', 'veg'];
+function bgfxIcons(){ let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, out = [], N = 30;   // Icon kit v2.0: the 35 grey icons at random spots, each drifting up and turning once, forever
+  const ks = BGFX_IC.slice(); for(let i = ks.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
+  for(let i = 0; i < N; i++){ const k = ks[i % ks.length], sz = Math.round(30 + rnd() * 22), up = Math.round(110 + rnd() * 70), ro = Math.round(140 + rnd() * 120), ys = Math.round(rnd() * 100);
+    out.push(`<span style="left:${(rnd() * 94).toFixed(1)}%;--ys:${ys}vh;animation-duration:${up}s;animation-delay:-${Math.round(rnd() * up)}s"><img src="img/bg/gray/${k}.svg" width="${sz}" height="${sz}" alt="" decoding="async" style="animation-duration:${ro}s;animation-delay:-${Math.round(rnd() * ro)}s;animation-direction:${rnd() < .5 ? 'normal' : 'reverse'}"></span>`); }
   return out.join(''); }
 function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = document.documentElement;
   r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); return; }
@@ -166,7 +165,7 @@ function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = do
   el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; }
 function applyTheme(){
   const { p, look, fixed, icons } = themeNow(), L = look === 'light', mono = p[0] === 'mono', r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
-  r.setAttribute('data-theme', look); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');
+  r.setAttribute('data-theme', look); document.querySelectorAll('img[data-eqi]').forEach(im => { const u = 'img/icons/equip/' + (look === 'light' ? 'light' : 'dark') + '/' + im.dataset.eqi + '.svg'; if(im.getAttribute('src') !== u) im.setAttribute('src', u); }); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');
   set('--t-accent', L ? p[4] : p[2]); set('--t-on', L ? p[5] : p[3]); set('--t-knob-on', bestOn(L ? p[4] : p[2])); set('--t-accent-ink', L ? p[6] : p[2]);
   set('--t-accent-hi', p[2]);                                                   // owner 2026-12-15: the bright shade, for the coaches' glowing visor eyes (dark glass in both looks)
   set('--t-toast-act', L ? (mono ? '#ffffff' : p[2]) : p[6]);              // toast is near-black in Light (bright accent), near-white in Dark (dark ink)

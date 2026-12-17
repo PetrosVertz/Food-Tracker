@@ -143,7 +143,7 @@ function render(){
     const pt = portion(f), x = pt.amt / 100;
     const sc = v => (v === null || v === undefined || isNaN(v)) ? null : v * x;
     const chk = f.checked ? `<span class="fchk" title="${t('chkTick')}" aria-label="${t('chkTick')}">${svgIcon('check', 10, 3.4)}</span>` : '';
-    return `<div class="card eatrow" data-id="${f.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(f.cat)}${mqHtml(esc(foodTitle(foodName(f))))}</span>${nameTag(foodName(f), f.state)}${chk}</span>
+    return `<div class="card eatrow" data-id="${f.id}">${eatIco(f.cat)}<div class="et"><span class="name"><span class="nmt">${mqHtml(esc(foodTitle(foodName(f))))}</span>${nameTag(foodName(f), f.state)}${chk}</span>
       <small class="esub"><b class="p">P ${fmt(sc(f.protein))}</b> · <b class="c">C ${fmt(sc(f.carbs))}</b> · <b class="f">F ${fmt(sc(f.fat))}</b> · <span class="eamt">${esc(pt.label)}${pt.size ? ' · ' + esc(pt.size) : ''}</span></small></div>
       <span class="ekc">${f.kcal == null ? '–' : Math.round(f.kcal * x)}<small>kcal</small></span></div>`;
   };

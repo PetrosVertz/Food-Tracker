@@ -720,6 +720,8 @@ function landNext(){ LAND.tm = 0;
     sib.forEach(([n, y]) => { const dy = y - n.getBoundingClientRect().top; if(Math.abs(dy) > .5) n.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
     c.animate([{ opacity: 0, transform: 'translate3d(110%,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1.05)' });
     c.classList.add('lglow'); setTimeout(() => c.classList.remove('lglow'), 1150);
+    const ic = c.querySelector('.eic'); if(ic && !matchMedia('(prefers-reduced-motion: reduce)').matches)   // the category picture settles with a small damped sway once the card has stopped
+      ic.animate([0, 14, -9, 5.5, -2.5, 0].map((a, i, z) => ({ transform: `rotate(${a}deg)`, offset: i / (z.length - 1), easing: 'ease-in-out' })), { duration: 1300, delay: 450, fill: 'backwards' });
     countUp(c.querySelector('.ekc'), 0, BAR_MS, 150); }
   todayBars(curDay, targetFor(curDay));
   if(LAND.wait.length) LAND.tm = setTimeout(landNext, LAND.gap); }
@@ -740,7 +742,7 @@ function renderToday(){
   // The time shows only when you tap the row (the edit sheet).
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
-  setHTML($('dLog'), entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
+  setHTML($('dLog'), entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}">${eatIco(catOf(e))}<div class="et"><span class="name"><span class="nmt">${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
     : `<div class="empty nologbox"><b>${t('noLoggedFoods')}</b>${t('noLogHint')}</div>`);   // owner 17 Dec: the old dotted box is back, its title smaller
   landHold();   // owner 17 Dec (#3): new foods wait hidden, then land one by one
   const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left

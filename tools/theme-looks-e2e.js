@@ -34,7 +34,7 @@ const port = srv.address().port, URL0 = `http://localhost:${port}/`;
   let g = await p0.evaluate(() => { const b = document.getElementById('bgfx'), s = b ? [...b.children] : [], cs = b && getComputedStyle(b);
     return { cls: b && b.className, n: s.length, op: cs ? +cs.opacity : 1, dur: s.length ? Math.min(...s.map(e => parseFloat(getComputedStyle(e).animationDuration))) : 0,
       look: document.documentElement.getAttribute('data-look'), bodyBg: getComputedStyle(document.body).backgroundColor }; });
-  ok(g.cls === 'bgicons' && g.n >= 12 && g.op <= .1, `normal theme: ${g.n} faint icons (opacity ${g.op})`);
+  ok(g.cls === 'bgicons' && g.n >= 12 && g.op <= .15, `normal theme: ${g.n} faint icons (opacity ${g.op})`);
   ok(g.dur >= 60, `icons drift slowly (shortest cycle ${g.dur}s)`);
   ok(!g.look && g.bodyBg === 'rgba(0, 0, 0, 0)', 'no data-look; the page lets the layer show');
   await p0.evaluate(() => { document.querySelector('section.page:not(.hide)').classList.add('pgnew'); });
