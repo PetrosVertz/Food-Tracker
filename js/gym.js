@@ -1239,7 +1239,8 @@ function renderTodayRec(){
   else if(skipped){ lab = t('gymSkipped'); btns = `<button class="skipbtn" type="button" data-unskip>${t('undo')}</button>`; }
   else{ lab = t('restDay');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"${gym && !live ? ' data-gdhold' : ''}><span class="gymdayic">${svgIcon('workouts', 20, 1.9)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"${gym && !live ? ' data-gdhold' : ''}><span class="gymdayic">${svgIcon('workouts', 20, 1.9)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  if(typeof drawStkBubs === 'function') drawStkBubs();   // owner 17 Dec: the streak (icon + number, tap = streak window) sits right after the Gym Day / Rest Day title
 }
 
 // Start on the gym-day card: today's planned workout straight away; no plan → the same Saved Workouts sheet as the Gym tab's Start
