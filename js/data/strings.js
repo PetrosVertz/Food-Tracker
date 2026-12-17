@@ -2107,3 +2107,8 @@ Object.assign(S, { ghBestGain: ['{m} · strongest gain', '{m} · μεγαλύτ�
 
 // owner 17 Dec: nothing logged → the dotted box (small title + hint) and "Yesterday's Log" with the reuse button on the left of the line
 Object.assign(S, { yLog: ["Yesterday's Log", 'Τα Χθεσινά'], noLogHint: ['Tap Log Food after you eat.', 'Πάτα Καταγραφή αφού φας.'] });
+
+// owner 17 Dec (design C): the Supplements box on My Food Log (js/supplements.js suppBoxHtml)
+Object.assign(S, { sbNextAt: ['Next: {n} at {t}', 'Επόμενο: {n} στις {t}'], sbNextSlot: ['Next: {n} · {t}', 'Επόμενο: {n} · {t}'], sbNext: ['Next: {n}', 'Επόμενο: {n}'],
+  sbAll: ['All Taken Today', 'Τα Πήρες Όλα Σήμερα'], sbTick: ['Mark {n} as taken', 'Σημείωσε ότι πήρες {n}'], sbUntick: ['Mark {n} as not taken', 'Σημείωσε ότι δεν πήρες {n}'],
+  sbUntaken: ['{n} not taken', '{n}: δεν το πήρες'] });

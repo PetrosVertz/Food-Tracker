@@ -746,7 +746,7 @@ function renderToday(){
   const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left
   $('copyYesterday').classList.toggle('hide', !hasY); $('dEatenFold').classList.toggle('hasy', hasY);
   renderPlan();
-  $('suppShow').innerHTML = suppCardsHtml(d);   // owner 17 Dec (#1): today's supplements as grey reminder cards with Add (not in any macro)
+  renderSuppBox(d, entries.length);   // owner 17 Dec (design C): today's Supplements box, only once the day has a food (not in any macro)
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });
   const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : ''; $('dEatenFold').classList.toggle('nolog', !n);
