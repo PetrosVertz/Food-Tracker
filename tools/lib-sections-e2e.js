@@ -1,4 +1,5 @@
-// Patch 21 (#60/#61): Saved + Past Workouts are always-open ~3-row scroll windows; scrolling collapses nav/pills like My Food Log.
+// Patch 21 (#60/#61): Saved + Past Workouts are always open; scrolling collapses nav/pills like My Food Log.
+// Dec 2026 (owner): no inner 3-row windows any more: every row is on the page and the whole page scrolls.
 // Run: node tools/lib-sections-e2e.js   (exit 1 = a check failed)
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
@@ -28,26 +29,24 @@ const ses = i => ({ id: 's' + i, date: day(i + 1), start: day(i + 1) + 'T10:00:0
     await setup(nt, ns); const a = await info('saved'), b = await info('past');
     ok(a.rows === nt && a.count === String(nt) && b.rows === ns && b.count === String(ns), `${nt}/${ns}: both sections open with all rows and counts`);
     ok(await page.evaluate(() => !document.querySelector('#gTplV [data-fold]')), `${nt}/${ns}: no fold buttons`);
-    if(nt <= 3) ok(a.sh <= a.h + 1, `${nt}/${ns}: ${nt} saved rows all visible, not clipped`); else ok(a.more && a.sh > a.h + 40 && a.h < 420 && Math.abs(a.sh / 10 * 3 - a.h) < 40, `${nt}/${ns}: saved window ~3 rows (${a.h}px of ${a.sh}px)`);
-    if(ns > 3) ok(b.more && b.sh > b.h + 40 && Math.abs(b.sh / 10 * 3 - b.h) < 40, `${nt}/${ns}: past window is ~3 rows and scrolls (${b.h}px of ${b.sh}px)`);
+    ok(!a.more && !b.more, `${nt}/${ns}: no list scrolls on its own: every row is on the page (${a.h}/${a.sh}, ${b.h}/${b.sh})`);
   }
   await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 99999)); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => { const p = document.querySelector('[data-libscroll="past"]').getBoundingClientRect(), r = document.querySelector('.rail'); return p.bottom <= r.getBoundingClientRect().top + 2; }), 'page scrolled to the end: Past window ends above the nav bar');
+  ok(await page.evaluate(() => { const p = document.querySelector('[data-libscroll="past"]').getBoundingClientRect(), r = document.querySelector('.rail'); return p.bottom <= r.getBoundingClientRect().top + 2; }), 'page scrolled to the end: the last past workout ends above the nav bar');
   await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 0)); await page.waitForTimeout(500);
   // long list: touch-style scroll, collapse, every record reachable, pills return at top
   await setup(10, 10);
-  await page.evaluate(() => document.querySelector('[data-libscroll="saved"]').scrollTo(0, 120)); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => document.body.classList.contains('pillsunk')), 'scrolling the saved list down collapses nav + pills');
-  await page.evaluate(() => { const s = document.querySelector('[data-libscroll="saved"]'); s.scrollTo(0, s.scrollHeight); }); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => { const s = document.querySelector('[data-libscroll="saved"]'), c = s.querySelector('.card[data-tp="t9"]'); return c && c.getBoundingClientRect().bottom <= s.getBoundingClientRect().bottom + 1; }), 'last saved record reachable');
-  await page.evaluate(() => document.querySelector('[data-libscroll="saved"]').scrollTo(0, 0)); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 120)); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.body.classList.contains('pillsunk')), 'scrolling the page down collapses nav + pills');
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 99999)); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const c = document.querySelector('.card[data-ses="s9"]'), r = document.querySelector('.rail').getBoundingClientRect(); return c && c.getBoundingClientRect().bottom <= r.top + 2 && !!document.querySelector('.card[data-tp="t9"]'); }), 'one page scroll reaches the last saved and past records, above the nav bar');
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 0)); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.body.classList.contains('pillsunk')), 'back at the top: pills return');
-  await page.evaluate(() => document.querySelector('[data-libscroll="past"]').scrollTo(0, 80)); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => document.body.classList.contains('pillsunk')), 'scrolling the past list also collapses');
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 80)); await page.waitForTimeout(300);
   await page.evaluate(() => { location.hash = '#gym-week'; }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !document.body.classList.contains('pillsunk')), 'leaving the library restores nav + pills');
   await page.evaluate(() => { location.hash = '#gym-lib'; }); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => document.querySelector('[data-libscroll="past"]').scrollTop === 0 && !!document.querySelector('[data-libscroll="saved"]')), 'coming back: both sections open, lists at top');
+  ok(await page.evaluate(() => !!document.querySelector('[data-libscroll="past"]') && !!document.querySelector('[data-libscroll="saved"]')), 'coming back: both sections open');
   // row actions + fit at 320
   await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const c = document.querySelector('.card[data-tp="t0"]'), q = c.querySelector('.tpqr').getBoundingClientRect(), b = c.querySelector('.svname').getBoundingClientRect(), r = c.getBoundingClientRect(); return q.right <= r.right && q.width >= 44 && b.right <= q.left && document.documentElement.scrollWidth <= innerWidth; }), 'long title: QR stays inside the row, no horizontal overflow at 320 px');
