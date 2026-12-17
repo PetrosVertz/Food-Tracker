@@ -2095,6 +2095,12 @@ html.bgfx section.page:has(>.pcar:not(.hide))::before{content:'';display:block;p
   height:calc(var(--chromeTop) + var(--pcarh) + 12px);margin:0 -50vw calc(-1 * (var(--chromeTop) + var(--pcarh) + 12px));
   background:var(--lk-veil-tex,none),linear-gradient(180deg,var(--t-bg) 0,var(--t-bg) calc(100% - 10px),transparent);background-size:var(--lk-tex-size),auto;
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 10px),transparent)}
+/* owner (Dec 2026): "the background is not one colour, it splits at the top" (Exercise Settings). The page's solid band behind its title and tab pills showed through
+   the see-through glass of a window, so the top of a tall window read lighter. While any window is open the band is not drawn: the glass is one even colour. */
+body.ovopen section.page::before,body:has(.overlay.open,.overlay.closing) section.page::before{visibility:hidden}
+body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section.page>header{background:transparent}
+body.ovopen section.page>header::before,body.ovopen section.page>header::after,body:has(.overlay.open,.overlay.closing) section.page>header::before,body:has(.overlay.open,.overlay.closing) section.page>header::after{visibility:hidden}
+body.ovopen section.page>.pcar,body:has(.overlay.open,.overlay.closing) section.page>.pcar{box-shadow:none!important}
 #bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
 #bgfx>*{position:absolute;will-change:transform}
 /* icons: the text colour at a whisper, each on its own very slow back-and-forth (positions, sizes and speeds set inline, seeded so they never jump around) */

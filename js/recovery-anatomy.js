@@ -1,7 +1,7 @@
 // RECOVERY+ anatomy renderer: the approved male / female 2.5D figures (js/data/recovery-anatomy.js), drawn as live SVG regions.
 // Used by RECOVERY+ (the page body and the small muscle pictures in its tiles) and, through raExerciseSVG() below, by the exercise
-// pictures: picker cards, swap list (miniMap in gym.js) and exercise info. The custom exercise creator (tap muscles to choose them),
-// the form figure and rank pictures keep anatomySVG() / gymBodySVG() in gym.js.
+// pictures: picker cards, swap list (miniMap in gym.js) and exercise info; raSelectSVG() is the Create Custom Exercise tap map, and the
+// form figure (formMap in gym.js: muscle % with leader lines) draws recoveryAnatomySVG() too. Every body picture in the app is this figure.
 //
 // recoveryAnatomySVG({
 //   sex: 'm' | 'f'            (anything else: male),
@@ -15,8 +15,9 @@
 // white lines, and the body gets a thin light outline on dark cards; (2) the regions, each filled with its own soft radial gradient
 // (lighter centre, darker edge = the ~20% depth of the artwork) in its recovery colour. Colours never cover the lines.
 const RA_NEUTRAL = '#3a3a3d', RA_LINE = '#f1f1f1', RA_BODY = '#262628';
-// hair, hands and feet are never coloured: drawn as the artwork's own tones, darkest first
-const RA_TONES = ['#2b2b2e', '#424246', '#626267', '#97979c', '#e6e6e6'];
+// hair, hands and feet are never coloured: the artwork's tone levels (darkest first), kept in the body's own graphite (owner, Dec 2026:
+// grey like the rest, so they don't stand out): only a soft shade of the same grey, no near-black and no bright gloss
+const RA_TONES = ['#38383b', '#3d3d41', '#434347', '#4a4a4f', '#535358'];
 const RA_NON_MUSCLE = new Set(['skin', 'hair']);
 const RA_HEADS = ['chest_upper', 'chest_mid', 'chest_lower', 'delt_front', 'delt_side', 'delt_rear', 'lats', 'upper_back', 'traps', 'lower_back',
   'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'quads', 'hamstrings', 'glutes', 'abductors', 'adductors', 'calves'];
@@ -24,15 +25,17 @@ const RA_GROUP = { chest_upper: 'chest', chest_mid: 'chest', chest_lower: 'chest
   lats: 'back', upper_back: 'back', traps: 'back', lower_back: 'back', biceps: 'arms', triceps: 'arms', forearms: 'arms', abs: 'core', obliques: 'core',
   quads: 'quads', hamstrings: 'hamstrings', glutes: 'glutes', abductors: 'glutes', adductors: 'adductors', calves: 'calves' };
 
-// bounding box of one path ("Mx y l dx dy … z", relative after the first point), cached
+// bounding box of one path ("Mx y c dx1 dy1 dx2 dy2 dx dy … z": relative cubic curves after the first point, or "l dx dy" polylines; a
+// curve stays inside its control points, so their box holds the shape), cached
 const _raBox = new Map();
 function raPathBox(d){
   let b = _raBox.get(d); if(b) return b;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  d.split('z').forEach(sub => { const m = sub.match(/M(-?[\d.]+) (-?[\d.]+)l(.*)/); if(!m) return;
-    let x = +m[1], y = +m[2]; const nums = (m[3].match(/-?\d*\.?\d+/g) || []).map(Number);
-    const add = () => { if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }; add();
-    for(let i = 0; i + 1 < nums.length; i += 2){ x += nums[i]; y += nums[i + 1]; add(); } });
+  const add = (x, y) => { if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; };
+  d.split('z').forEach(sub => { const m = sub.match(/M(-?[\d.]+) (-?[\d.]+)([lc])(.*)/); if(!m) return;
+    let x = +m[1], y = +m[2]; const nums = (m[4].match(/-?\d*\.?\d+/g) || []).map(Number), step = m[3] === 'c' ? 6 : 2; add(x, y);
+    for(let i = 0; i + step - 1 < nums.length; i += step){ for(let k = 0; k < step; k += 2) add(x + nums[i + k], y + nums[i + k + 1]);
+      x += nums[i + step - 2]; y += nums[i + step - 1]; } });
   b = [x0, y0, x1, y1]; _raBox.set(d, b); return b;
 }
 const raSex = s => s === 'f' ? 'f' : 'm';
@@ -93,7 +96,7 @@ function recoveryAnatomySVG(o){
   const sil = figs.map(f => D[f].sil).join(''), hl = [0, 1, 2].map(i => figs.map(f => D[f].hl[i]).join(''));
   const wl = figs.map(f => D[f].wl).join(''), z = RA_TONES.map((c, i) => [c, figs.map(f => D[f].z[i]).join('')]);
   // 1 light outline (theme: --ra-edge; transparent in Light) · 2 body silhouette · 3 white lines (clipped to the body) + wide white areas · 4 regions · 5 hair / hands / feet tones · 6 highlights
-  return `<svg class="ra-svg" viewBox="${vb.map(v => Math.round(v * 10) / 10).join(' ')}" ${size} ${a11y} focusable="false"><defs>${[...grads.values()].join('')}` +
+  return `<svg class="ra-svg" fill-rule="evenodd" viewBox="${vb.map(v => Math.round(v * 10) / 10).join(' ')}" ${size} ${a11y} focusable="false"><defs>${[...grads.values()].join('')}` +
     `<path id="${P}sil" d="${sil}"/><clipPath id="${P}clip"><use href="#${P}sil"/></clipPath></defs>` +
     `<use href="#${P}sil" fill="none" style="stroke:var(--ra-edge,${RA_LINE})" stroke-width="4" stroke-linejoin="round"/>` +
     `<use href="#${P}sil" fill="${RA_BODY}"/>` +
@@ -141,7 +144,7 @@ function raSelectSVG(o){
     paths.push(m ? `<path d="${d}" class="cxm" data-cm="${m}" style="--cmc:${o.colorOf(m)}"/>` : `<path d="${d}" fill="${RA_NEUTRAL}" style="pointer-events:none"/>`); }));
   const sil = figs.map(f => D[f].sil).join(''), wl = figs.map(f => D[f].wl).join(''), z = RA_TONES.map((c, i) => [c, figs.map(f => D[f].z[i]).join('')]);
   const hl = [0, 1, 2].map(i => figs.map(f => D[f].hl[i]).join(''));
-  return `<svg class="ra-svg ra-sel" viewBox="${[x0 - 10, y0 - 24, x1 - x0 + 20, y1 - y0 + (o.padB ?? 70)].join(' ')}" width="100%" style="max-width:${o.maxWidth || 380}px;display:block;margin:0 auto" aria-hidden="true" focusable="false">` +
+  return `<svg class="ra-svg ra-sel" fill-rule="evenodd" viewBox="${[x0 - 10, y0 - 24, x1 - x0 + 20, y1 - y0 + (o.padB ?? 70)].join(' ')}" width="100%" style="max-width:${o.maxWidth || 380}px;display:block;margin:0 auto" aria-hidden="true" focusable="false">` +
     `<defs><path id="${P}sil" d="${sil}"/><clipPath id="${P}clip"><use href="#${P}sil"/></clipPath></defs>` +
     `<use href="#${P}sil" fill="${RA_BODY}" style="stroke:var(--ra-edge,${RA_LINE})" stroke-width="4" stroke-linejoin="round" pointer-events="none"/>` +
     `<g clip-path="url(#${P}clip)" pointer-events="none"><use href="#${P}body" stroke="${RA_LINE}" stroke-width="4.5" stroke-linejoin="round"/></g>` +

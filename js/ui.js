@@ -1153,14 +1153,17 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 
 // Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
 // shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
-function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
+function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft'), tb = sh.querySelector(':scope>.pop-tabs');
   sh.style.removeProperty('height'); if(!bd || sh.classList.contains('pfill')) return;   // .pfill (Full Breakdown, owner Dec 2026): always fills the screen, never lowers to fit
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const outer = e => { if(!e) return 0; const c = getComputedStyle(e); return e.offsetHeight + (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); }, sc = getComputedStyle(sh);
   // margins (a footer's .actions has an 18 px top margin) and the sheet's own border count too: left out, the body came out a few px short, scrolled and faded its last line (Dec 2026)
-  const need = outer(hd) + outer(bd) + outer(ft) + (parseFloat(sc.borderTopWidth) || 0) + (parseFloat(sc.borderBottomWidth) || 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
+  const need = outer(hd) + outer(tb) + outer(bd) + outer(ft) + (parseFloat(sc.borderTopWidth) || 0) + (parseFloat(sc.borderBottomWidth) || 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
   if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important');
   bd.classList.toggle('canscroll', bd.scrollHeight > bd.clientHeight + 4); }   // the soft fade at the bottom only shows when there is more to scroll to
+// Pop-up rule 13: the faint blur under a window's tab pill shows only while its body is scrolled (one class flip when it crosses the top, no layout reads beyond scrollTop)
+document.addEventListener('scroll', e => { const bd = e.target; if(!bd || !bd.classList || !bd.classList.contains('pop-bd')) return; const tb = bd.previousElementSibling;
+  if(tb && tb.classList.contains('pop-tabs')) tb.classList.toggle('under', bd.scrollTop > 2); }, { capture: true, passive: true });
 // a pop-up follows what is in it: when its content changes (a search, a list loading, a section opening, a size class) it grows or shrinks
 // with a smooth glide. Transform only (motion set): a window that grows is made its new height at once and starts pushed down by the difference
 // (its lower part is under the screen's edge), then rises; one that shrinks keeps its old height while it sinks by the difference, then takes the new one.

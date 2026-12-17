@@ -1916,15 +1916,14 @@ function drawDemo(){
 // with a leader line and % for EVERY working muscle. The stage grows taller when there are many labels.
 const FM = { s: 1, x: 0, y: 0 };
 function formMap(exId){
-  const st = $('fmStage'); if(!st) return; const x = exById(exId), sh = DEMO.att ? attShift(exId, DEMO.att) : null, mu = sh || x.mu || {}, fem = profile.sex === 'f';   // part 08: the chosen attachment's split
-  const sideHeads = sd => fem ? new Set(ANAT[sd].map(a => a[0])) : gymBmSides[sd];
+  const st = $('fmStage'); if(!st) return; const x = exById(exId), sh = DEMO.att ? attShift(exId, DEMO.att) : null, mu = sh || x.mu || {};   // part 08: the chosen attachment's split
+  // owner Dec 2026: the RECOVERY+ figure (same body as the picker, RECOVERY+ and exercise info), the side that shows more of the work;
+  // label anchors from the right-hand copy of each worked head (so leader lines run right), in the figure's own sheet pixels
+  const S = recSex(), D = RA_DATA[S], sideHeads = sd => new Set(D[sd].p.map(a => a[0]));
   const sideSum = sd => [...sideHeads(sd)].reduce((s, h) => s + (mu[h] || 0), 0), side = sideSum('b') > sideSum('f') ? 'b' : 'f';
-  const pts = {}, nums = d => d.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  if(fem) ANAT[side].forEach(([h, d]) => { if(!(mu[h] > 0)) return; const a = nums(d);
-    for(let i = 0; i + 1 < a.length; i += 2) (pts[h] = pts[h] || []).push([200 - femX(a[i], a[i + 1]), a[i + 1]]); });   // the mirrored (right-hand) copy, so lines run right
-  else GYM_BM[side].mus.forEach(([k, d]) => { const a = nums(d), p = []; for(let i = 0; i + 1 < a.length; i += 2) p.push([a[i], a[i + 1]]);
-    if(p.reduce((s, q) => s + q[0], 0) / p.length < 100) return;   // only the right-hand copy, so lines run right
-    GYM_BM_HEADS[k].forEach(h => { if(mu[h] > 0) (pts[h] = pts[h] || []).push(...p); }); });
+  const F = D[side], [bx, by, bw, bh] = F.box, mid = bx + bw / 2, pts = {};
+  F.p.forEach(([h, d]) => { if(!(mu[h] > 0)) return; const b = raPathBox(d); if((b[0] + b[2]) / 2 < mid - 4) return;
+    (pts[h] = pts[h] || []).push([b[0] - bx, b[1] - by], [b[2] - bx, b[3] - by], [(b[0] + b[2]) / 2 - bx, (b[1] + b[3]) / 2 - by]); });
   const heads = Object.keys(pts).map(h => { const p = pts[h], xs = p.map(q => q[0]), ys = p.map(q => q[1]);
     return { h, v: mu[h], ax: xs.reduce((a, b) => a + b, 0) / xs.length, ay: ys.reduce((a, b) => a + b, 0) / ys.length, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; })
     .sort((a, b) => b.v - a.v);
@@ -1932,10 +1931,10 @@ function formMap(exId){
   const max = Math.max(...Object.values(mu), 1);
   st.innerHTML = `<svg id="fmSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(heads.map(z => ML(z.h) + ' ' + Math.round(z.v) + '%').join(', '))}">
     <defs><clipPath id="fmClip"><rect x="0" y="0" width="${BW}" height="${H}"/></clipPath></defs>
-    <g clip-path="url(#fmClip)"><g id="fmBody">${anatomySVG({ mode: 'mu', mu, muMax: max, side, w: 200, h: 446, idp: 'fm', labels: false })}</g></g><g id="fmLbl" style="transition:opacity .25s;opacity:${ui.formPct === false ? 0 : 1}"></g></svg>`;
-  const bx0 = heads.length ? Math.min(...heads.map(z => z.x0)) : 100, bx1 = heads.length ? Math.max(...heads.map(z => z.x1)) : 200,
-    by0 = heads.length ? Math.min(...heads.map(z => z.y0)) : 60, by1 = heads.length ? Math.max(...heads.map(z => z.y1)) : 300;
-  const s0 = Math.max(.6, Math.min(3.5, BW * .9 / Math.max(20, bx1 - bx0), H * .85 / Math.max(20, by1 - by0)));
+    <g clip-path="url(#fmClip)"><g id="fmBody">${recoveryAnatomySVG({ sex: S, view: side === 'f' ? 'front' : 'back', colorsByHead: raExerciseCols(mu, HEAD_COL), crop: F.box, w: bw, h: bh, idPrefix: 'fm' })}</g></g><g id="fmLbl" style="transition:opacity .25s;opacity:${ui.formPct === false ? 0 : 1}"></g></svg>`;
+  const bx0 = heads.length ? Math.min(...heads.map(z => z.x0)) : bw / 2, bx1 = heads.length ? Math.max(...heads.map(z => z.x1)) : bw,
+    by0 = heads.length ? Math.min(...heads.map(z => z.y0)) : bh * .13, by1 = heads.length ? Math.max(...heads.map(z => z.y1)) : bh * .67;
+  const s0 = Math.max(.24, Math.min(1.4, BW * .9 / Math.max(50, bx1 - bx0), H * .85 / Math.max(50, by1 - by0)));
   Object.assign(FM, { st, W, H, BW, heads, s: s0, x: BW / 2 - s0 * (bx0 + bx1) / 2, y: H / 2 - s0 * (by0 + by1) / 2 }); fmApply();
 }
 function fmApply(){
