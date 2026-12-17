@@ -1215,9 +1215,11 @@ addEventListener('load', () => { const mo = new MutationObserver(navClearSoon); 
 // the scroller of the page in view (My Food Log's list has its own when the top is pinned)
 function navScroller(){ const pg = document.querySelector('section.page:not(.hide):not(.pghost)'); if(!pg) return null;
   const ds = pg.id === 'pgToday' && pg.classList.contains('pinned') ? $('dScroll') : null; return ds || pg; }
-{ let wasSunk = false, sunkAt = 0;
+let navSunkAt = 0;
+function navSinkHold(){ return Date.now() - navSunkAt < 520; }
+{ let wasSunk = false;
   new MutationObserver(() => { const s = document.body.classList.contains('pillsunk'); if(s === wasSunk) return; wasSunk = s;
-    if(s){ sunkAt = Date.now(); return; }
+    if(s){ navSunkAt = Date.now(); return; }
     navClearSoon();
     // the bar grows back while the list is at its very end: keep the end in view while the page's padding grows (same 0.36 s as the padding)
     const sc = navScroller(); if(!sc || sc.scrollHeight - sc.clientHeight - sc.scrollTop > 4) return;
@@ -1225,7 +1227,6 @@ function navScroller(){ const pg = document.querySelector('section.page:not(.hid
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // a page so short that it stops scrolling once the bar shrinks would bounce the bar back at once: the bar stays shrunk for a moment after
   // sinking (navSinkHold), and pulling down at the top of the page brings it back
-  window.navSinkHold = () => Date.now() - sunkAt < 520;
   let y0 = null;
   document.addEventListener('touchstart', e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
   document.addEventListener('touchmove', e => { if(y0 === null || !document.body.classList.contains('pillsunk') || document.querySelector('.overlay.open')) return;
