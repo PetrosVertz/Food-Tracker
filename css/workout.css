@@ -1415,7 +1415,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 /* ===== Exercise Settings screen (handoff part 02, owner notes A2, B, B6, H17, H20) ===== */
 #ovExSet{align-items:stretch}
 #ovExSet .sheet.exsheet{height:100%;max-height:100%;max-width:520px;margin:0 auto;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden;background:var(--t-bg);border:0}
-#ovExSet .exstop{flex:none;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 8px;background:color-mix(in srgb,var(--t-bg) 78%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);position:relative;z-index:3}
+#ovExSet .exstop{flex:none;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 8px;background:var(--t-bg);position:relative;z-index:3}
 #ovExSet .exstop::after{content:'';position:absolute;left:0;right:0;top:100%;height:14px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--t-bg) 70%,transparent),transparent)}
 #ovExSet .exshd{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
 #ovExSet .exshd h2{margin:0;text-align:center;font-size:var(--fs-title)}
