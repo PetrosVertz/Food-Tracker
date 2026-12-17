@@ -705,8 +705,9 @@ function renderToday(){
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
   $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
-    : '';   // owner 17 Dec (#5): no empty card; the title itself says No Logged Foods, faint
-  $('copyYesterday').classList.toggle('hide', !!entries.length || !(dayLog[addDays(d, -1)] || []).length);
+    : `<div class="empty nologbox"><b>${t('noLoggedFoods')}</b>${t('noLogHint')}</div>`;   // owner 17 Dec: the old dotted box is back, its title smaller
+  const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left
+  $('copyYesterday').classList.toggle('hide', !hasY); $('dEatenFold').classList.toggle('hasy', hasY);
   renderPlan();
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });

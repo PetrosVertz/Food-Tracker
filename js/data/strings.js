@@ -2061,3 +2061,6 @@ Object.assign(S, { askT: ['Please Confirm', 'Επιβεβαίωση'], pickT: ['
 
 // owner 17 Dec (#5): My Food Log with nothing logged: only this faint title
 Object.assign(S, { noLoggedFoods: ['No Logged Foods', 'Δεν Υπάρχουν Καταγραφές'] });
+
+// owner 17 Dec: nothing logged → the dotted box (small title + hint) and "Yesterday's Log" with the reuse button on the left of the line
+Object.assign(S, { yLog: ["Yesterday's Log", 'Τα Χθεσινά'], noLogHint: ['Tap Log Food after you eat.', 'Πάτα Καταγραφή αφού φας.'] });
