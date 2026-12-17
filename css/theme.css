@@ -2536,8 +2536,6 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 #pgToday>header .left h1{padding:0 var(--s4)!important}
 /* owner 17 Dec (#5): nothing logged → the Logged Foods title reads "No Logged Foods", faint; no empty card */
 #dEatenFold .nologt{display:none}
-#dEatenFold.nolog [data-t="eaten"]{display:none}
-#dEatenFold.nolog .nologt{display:inline;color:var(--t-muted)}
 /* owner 17 Dec (#3): what a supplement needs, under Name in Add Supplement */
 .supneed{display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:var(--t-card);border:1px solid var(--t-glass-edge);font-size:var(--fs-label);line-height:1.35;color:var(--t-text)}
 .supneed>svg{flex:0 0 auto;color:var(--t-accent-ink,var(--t-accent));margin-top:1px}
@@ -2554,3 +2552,9 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 
 /* owner 17 Dec (#4): Supplements tile: the extra water line */
 #fhSupps .btwater{color:var(--t-muted)}
+/* owner 17 Dec: nothing logged → the old dotted box (title inside, smaller); the line says "Yesterday's Log" + reuse button when yesterday has foods */
+#dEatenFold.nolog.hasy [data-t="eaten"]{display:none}
+#dEatenFold.nolog.hasy .nologt{display:inline;flex:0 1 auto;min-width:0;white-space:nowrap;font-size:clamp(13px,4.6cqw,18px);line-height:1.15;cursor:pointer}
+#dEatenFold.nolog:not(.hasy) [data-t="eaten"]{color:var(--t-muted)}
+#dLog .nologbox{padding:28px var(--s5);font-size:var(--fs-label)}
+#dLog .nologbox b{font-size:var(--fs-body);margin-bottom:4px}

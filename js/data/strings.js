@@ -2073,3 +2073,6 @@ Object.assign(S, { snBoxT: ['Your Supplements Change', 'Τα Συμπληρώμ�
 Object.assign(S, { fhSuppTaken: ['{a} of {b} taken today', '{a} από {b} σήμερα'], fhSuppNext: ['Next: {n}', 'Επόμενο: {n}'], fhSuppAll: ['All Taken Today', 'Όλα Πάρθηκαν Σήμερα'], fhSuppWater: ['+{ml} ml water today', '+{ml} ml νερό σήμερα'] });
 // owner 17 Dec (#6): the Progress tile on Gym Buddy
 Object.assign(S, { ghBestGain: ['{m} · strongest gain', '{m} · μεγαλύτερη άνοδος'], ghTopMus: ['{m} · biggest change', '{m} · μεγαλύτερη αλλαγή'] });
+
+// owner 17 Dec: nothing logged → the dotted box (small title + hint) and "Yesterday's Log" with the reuse button on the left of the line
+Object.assign(S, { yLog: ["Yesterday's Log", 'Τα Χθεσινά'], noLogHint: ['Tap Log Food after you eat.', 'Πάτα Καταγραφή αφού φας.'] });
