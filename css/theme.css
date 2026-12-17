@@ -2426,6 +2426,24 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 #ovAdv .advtiming{margin-top:var(--s4);padding-top:var(--s3)}
 #ovAdv .advh{margin-bottom:var(--s2)}
 #ovAdv .advtiming{padding-bottom:0}
+/* owner (Dec 2026): Full Breakdown fills the screen, has no Done (the back arrow closes it) and never scrolls, so it is kept compact enough to fit a small phone */
+#ovAdv .sheet.pop.pfill{height:calc(var(--appH,100vh) - env(safe-area-inset-top) - 8px)}
+#ovAdv .pop-bd{padding:0 16px calc(10px + env(safe-area-inset-bottom))}
+#ovAdv .mrow.hero{margin-top:9px}
+#ovAdv .elec,#ovAdv .advtiming{margin-top:var(--s3);padding-top:10px}
+#ovAdv .elec .mrow{margin:5px 0}
+#ovAdv .advh{margin-bottom:4px}
+#ovAdv .ftcard{padding:12px}
+#ovAdv .ftrow{margin-top:9px}
+@media (max-height:760px){
+  #ovAdv .pop-bd{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #ovAdv .mrow.hero{margin-top:5px}
+  #ovAdv .elec,#ovAdv .advtiming{margin-top:8px;padding-top:6px}
+  #ovAdv .elec .mrow{margin:3px 0}
+  #ovAdv .ftcard{padding:10px}#ovAdv .ftcard .fth>b{font-size:15px}
+  #ovAdv .ftstats{margin-top:8px}#ovAdv .fts{padding:7px 9px}
+  #ovAdv .ftrow{margin-top:8px}#ovAdv .ftrow span{font-size:13px;line-height:1.3}
+}
 #tgBox.inpop{margin:0;padding:0;background:none;border:0;box-shadow:none}
 #tgBox.inpop>h3:first-child,#tgBox.inpop>#tgSave{display:none}
 
