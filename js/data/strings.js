@@ -30,7 +30,7 @@ const S = {
  notFoundMsg:['Barcode {c}: {why}. Snap the nutrition label or type it in, and the barcode will be saved with it.','Barcode {c}: {why}. Φωτογράφισε την ετικέτα ή πληκτρολόγησέ το, και το barcode θα αποθηκευτεί μαζί.'],
  needKey:['Add an AI key in Settings › AI first, or type the label in.','Βάλε πρώτα ένα κλειδί AI στις Ρυθμίσεις › AI, ή πληκτρολόγησε την ετικέτα.'],
  readingLabel:['Reading the label…','Διαβάζω την ετικέτα…'], labelFail:['Couldn’t read it: {e}. Try a sharper, straight-on photo, or type it in.','Δεν διαβάστηκε: {e}. Δοκίμασε πιο καθαρή φωτογραφία ή πληκτρολόγησέ το.'],
- newFood:['New food','Νέο τρόφιμο'], editFood:['Edit food','Επεξεργασία τροφίμου'],
+ newFood:['New Food', 'Νέο Τρόφιμο'], editFood:['Edit Food', 'Αλλαγή Τροφίμου'],
  checkLabel:['Check the numbers against the label, then save.','Έλεγξε τους αριθμούς με την ετικέτα και αποθήκευσε.'], changeAny:['Change anything, then save.','Άλλαξε ό,τι θέλεις και αποθήκευσε.'],
  copyOf:['Copy of an existing food: change the flavour or size, then save.','Αντίγραφο τροφίμου: άλλαξε γεύση ή μέγεθος και αποθήκευσε.'],
  foodType:['Food type','Είδος τροφίμου'], brand:['Brand','Μάρκα'], brandPh:['e.g. Μεβγάλ','π.χ. Μεβγάλ'], noBrand:['No brand','Χωρίς μάρκα'],
@@ -76,7 +76,7 @@ const S = {
  nothingMatches:['Nothing matches “{q}”.','Τίποτα για «{q}».'], nothingHere:['Nothing here.','Τίποτα εδώ.'],
  all:['All','Όλα'], noType:['No Type','Χωρίς είδος'], sortRecent:['Sort: <b>Recent</b>','Ταξινόμηση: <b>Πρόσφατα</b>'], sortAZ:['Sort: <b>A–Z</b>','Ταξινόμηση: <b>Α–Ω</b>'],
  // cook
- cookMeal:['Cook a Meal','Μαγείρεψε'], editMeal:['Edit meal','Επεξεργασία φαγητού'], cookAgainT:['Cook Again','Ξανά μαγείρεμα'],
+ cookMeal:['Cook a Meal','Μαγείρεψε'], editMeal:['Edit Meal', 'Αλλαγή Φαγητού'], cookAgainT:['Cook Again','Ξανά μαγείρεμα'],
  mealNamePh:['e.g. Bolognese, chicken in the pan','π.χ. Μπολονέζ, κοτόπουλο στο τηγάνι'],
  suggestRecipe:['Suggest a Recipe','Πρότεινε συνταγή'], suggestHint:['Optional. Gets a full recipe with steps and fills in the ingredients.','Προαιρετικό. Φέρνει συνταγή με βήματα και συμπληρώνει τα υλικά.'],
  suggestNeedName:['Type what you’re making first','Γράψε πρώτα τι μαγειρεύεις'], thinking:['Writing a recipe…','Γράφω συνταγή…'],
@@ -181,7 +181,7 @@ const S = {
  // fridge
  locFridge:['Fridge','Ψυγείο'], locFreezer:['Freezer','Κατάψυξη'], locCupboard:['Cupboard','Ντουλάπι'], searchFridge:['Search your inventory…','Αναζήτηση στο απόθεμα…'],
  emptyFridge:['<b>Your fridge is empty</b>Tap Scan Receipt after shopping, or Add Food. Ticked groceries can go straight in too.','<b>Το ψυγείο είναι άδειο</b>Σκάναρε ό,τι αγόρασες ή τσέκαρε από τη λίστα για ψώνια και βάλ’ τα μέσα.'],
- addFridgeHow:['Add to fridge','Προσθήκη στο ψυγείο'],
+ addFridgeHow:['Add To Fridge', 'Προσθήκη στο ψυγείο'],
  howMuch:['How much','Πόσο'], whereKept:['Where','Πού'],
  expAuto:['Estimated for {w}. Change it to the date on the pack for a better warning.','Εκτίμηση για {w}. Βάλε την ημερομηνία της συσκευασίας για πιο σωστή ειδοποίηση.'],
  rebuyBelow:['Add to groceries when below','Στη λίστα για ψώνια όταν πέσει κάτω από'], autoGrocery:['Add to groceries automatically when it runs out','Αυτόματα στη λίστα όταν τελειώσει'],
@@ -218,7 +218,7 @@ Object.assign(S, {
  exAlso:['Also Called {n}','Αλλιώς {n}'],
  swapSub:['Same muscles, closest match first','Ίδιοι μύες, πιο κοντινό πρώτο'], swapT:['Swap {n}','Αλλαγή: {n}'], taken:['Taken','Πιασμένο'], swapped:['Swapped to {n}','Άλλαξε σε {n}'],
  workoutType:['Type (sets up My Food Log)','Τύπος (ρυθμίζει το Ημερολόγιο Φαγητού)'], exercises:['Exercises','Ασκήσεις'],
- newWorkout:['New workout','Νέα προπόνηση'], editWorkout:['Edit workout','Επεξεργασία προπόνησης'], emptyWorkout:['Empty workout','Κενή προπόνηση'],
+ newWorkout:['New Workout', 'Νέα Προπόνηση'], editWorkout:['Edit Workout', 'Αλλαγή Προπόνησης'], emptyWorkout:['Empty workout','Κενή προπόνηση'],
  postMeal:['Plan my post-workout meal','Γεύμα μετά την προπόνηση'], done:['Done','Τέλος'],
  startToday:['Start {n}','Έναρξη: {n}'], startAny:['Start a Workout','Έναρξη προπόνησης'], resume:['Resume Workout · {m} min','Συνέχεια προπόνησης · {m}′'],
  restDone:['Rest is over','Τέλος ξεκούρασης'],
@@ -274,7 +274,7 @@ Object.assign(S, {
  cookHow:['How do you want to cook it?','Πώς θες να το φτιάξεις;'], cookSuggestSub:['Tell it what you fancy; it fits what’s left of your day.','Πες τι σου κάνει όρεξη· ταιριάζει με ό,τι σου μένει για σήμερα.'],
  cookOwnSub:['Add the ingredients yourself, raw or cooked.','Πρόσθεσε μόνος σου τα υλικά, ωμά ή μαγειρεμένα.'],
  pasteRecipe:['Paste a Recipe Instead','Επικόλληση συνταγής'],
- sgT:['What Are You In The Mood For?','Τι σου κάνει όρεξη;'],
+ sgT:['What Do You Fancy?', 'Τι σου κάνει όρεξη;'],
  sgGo:['Get a Recipe','Φέρε συνταγή'], sgLeft:['Left today: {k} kcal · P {p} · C {c} · F {f}','Σου μένουν σήμερα: {k} kcal · P {p} · C {c} · F {f}'],
  sgNoTargets:['Set your Targets in My Food Log and recipes will fit your remaining macros.','Βάλε Στόχους στο Ημερολόγιο Φαγητού και οι συνταγές θα ταιριάζουν με τα μακρο που σου μένουν.'],
  sgPick:['Pick at least one, or type something','Διάλεξε τουλάχιστον ένα ή γράψε κάτι'],
@@ -460,7 +460,7 @@ Object.assign(S, {
   moreItemsQ: ['More items?', 'Κι άλλα προϊόντα;'], moreItems: ['More Items', 'Κι Άλλα'],
   shopReading: ['Reading the receipt…', 'Διαβάζω την απόδειξη…'], shopOffLook: ['Finding {n} products on Open Food Facts…', 'Ψάχνω {n} προϊόντα στο Open Food Facts…'],
   shopWebLook: ['Looking up {n} unknown items online…', 'Ψάχνω {n} άγνωστα προϊόντα στο διαδίκτυο…'],
-  shopReview: ['Check Before Adding', 'Έλεγχος πριν την προσθήκη'], shopReviewSub: ['Tap an item to edit it, swipe left to remove it, roll the wheel for how many packs.', 'Πάτα ένα προϊόν για αλλαγή, σύρε αριστερά για διαγραφή, γύρνα τη ρόδα για το πόσα πήρες.'],
+  shopReview: ['Check Before Adding', 'Έλεγχος Ψωνιών'], shopReviewSub: ['Tap an item to edit it, swipe left to remove it, roll the wheel for how many packs.', 'Πάτα ένα προϊόν για αλλαγή, σύρε αριστερά για διαγραφή, γύρνα τη ρόδα για το πόσα πήρες.'],
   emptyGroc: ['<b>Nothing to buy</b>Type above to add something. Tick things off in the store and they go straight into the fridge. What you run out of lands here by itself.', '<b>Τίποτα για ψώνια</b>Γράψε από πάνω για να προσθέσεις. Τσέκαρέ τα στο μαγαζί και μπαίνουν κατευθείαν στο ψυγείο. Ό,τι τελειώνει μπαίνει εδώ μόνο του.'],
   chkBtn: ['Check My Foods', 'Έλεγχος τροφίμων'], chkT: ['Check My Foods', 'Έλεγχος τροφίμων'],
   chkSub: ['Each food is checked against that exact product online. Only the ones that look off are shown — nothing changes unless you accept.', 'Κάθε τρόφιμο ελέγχεται με το ίδιο ακριβώς προϊόν στο διαδίκτυο. Βλέπεις μόνο όσα φαίνονται λάθος — τίποτα δεν αλλάζει αν δεν το δεχτείς.'],
@@ -629,7 +629,7 @@ Object.assign(S, {
 // 0.7.4.3 fridge-a: not food, table photo, verified tags
 Object.assign(S, {
   notFoodT: ['Not food, skipped ({n})', 'Όχι τρόφιμα, παραλείφθηκαν ({n})'], rescue: ['Add Anyway', 'Πρόσθεσέ το'],
-  tableT: ['Want It More Accurate?', 'Θες πιο ακριβές αποτέλεσμα;'],
+  tableT: ['Add a Table Photo', 'Βγάλε Φωτογραφία'],
   tableSub: ["Lay your shopping out on a table and snap one photo. I'll combine it with your receipt to get exactly what you bought and how much.", 'Άπλωσε τα ψώνια σε ένα τραπέζι και βγάλε μία φωτογραφία. Θα την συνδυάσω με την απόδειξη για να βρω ακριβώς τι αγόρασες και πόσο.'],
   tableTake: ['Take Photo', 'Βγάλε Φωτογραφία'], tableReading: ['Reading your table photo…', 'Διαβάζω τη φωτογραφία του τραπεζιού…'],
   shopTable: ['Table Photo', 'Φωτογραφία Τραπεζιού'],
@@ -652,7 +652,7 @@ Object.assign(S, {
 
 // ---------- 0.7.7: Exercise Settings ----------
 Object.assign(S, {
-  exSettings: ['Exercise Settings', 'Ρυθμίσεις Άσκησης'],
+  exSettings: ['Exercise Settings', 'Ρυθμίσεις'],
   exsUni: ['Unilateral Set Finishing', 'Ολοκλήρωση Σετ Μίας Πλευράς'], exsUniS: ['One tick finishes both the left and the right set.', 'Ένα τικ ολοκληρώνει και το αριστερό και το δεξί σετ.'],
   exsMarks: ['Hide Set Markers', 'Απόκρυψη Σημάτων Γύρων'], exsMarksS: ['Choose which markers are offered on sets.', 'Διάλεξε ποια σήματα προσφέρονται στα σετ.'], mkW: ['Warm-Up', 'Προθέρμανση'], mkD: ['Drop Set', 'Drop Set'], mkF: ['Failure', 'Αποτυχία'],
   exsExtras: ['Extras For Each Set', 'Πρόσθετα Κάθε Γύρου'],
@@ -705,7 +705,7 @@ Object.assign(S, {
   wqShowL: ['Show QR Code', 'Εμφάνιση Κωδικού QR'],
   wqHint: ['Turn your screen brightness up so it scans easily.', 'Ανέβασε τη φωτεινότητα της οθόνης για να σκανάρεται εύκολα.'],
   tplHoldDel: ['Hold to Delete', 'Κράτα για Διαγραφή'],
-  wsT: ['Scan a Workout', 'Σκανάρισμα Προπόνησης'],
+  wsT: ['Scan a Workout', 'Σάρωση Προπόνησης'],
   wsSub: ['Point the camera at the workout QR code on the other phone.', 'Στρέψε την κάμερα στον κωδικό QR της προπόνησης στο άλλο κινητό.'],
   wsPhoto: ['Choose a Photo', 'Επιλογή Φωτογραφίας'],
   wsNotWk: ['This QR code isn’t a workout.', 'Αυτός ο κωδικός QR δεν είναι προπόνηση.'],
@@ -1228,7 +1228,7 @@ Object.assign(S, {   // Beta profiler (js/profiler.js)
 });
 
 Object.assign(S, {   // Left / Right and the load convention beside the weight (js/gym-lat.js, gym.js › cvChip)
-  cvT: ['How To Count This Exercise', 'Πώς Μετράς Αυτή Την Άσκηση'],
+  cvT: ['How To Count', 'Πώς Μετράς'],
   cvHand: ['Per Hand', 'Ανά Χέρι'], cvHand2: ['Per Bell · 2 Bells', 'Ανά Αλτήρα · 2 Αλτήρες'], cvOne: ['One Bell', 'Ένας Αλτήρας'], cvTotal: ['Total Of Both Bells', 'Σύνολο Των Δύο Αλτήρων'],
   cvBar: ['Bar Total', 'Σύνολο Μπάρας'], cvStack: ['Stack', 'Στοίβα'], cvStackSide: ['Stack Per Side', 'Στοίβα Ανά Πλευρά'],
   cvBothHands: ['Both Hands', 'Και Τα Δύο Χέρια'], cvBothLegs: ['Both Legs', 'Και Τα Δύο Πόδια'], cvBothSides: ['Both Sides', 'Και Οι Δύο Πλευρές'],
@@ -1291,7 +1291,7 @@ Object.assign(S, {
   mealNewOpt: ['Create a Meal', 'Δημιούργησε Γεύμα'], mealNewOptSub: ['Put the foods you eat together on one card, then log it in one tap.', 'Βάλε τα φαγητά που τρως μαζί σε μία κάρτα και κατέγραψέ το με ένα πάτημα.'],
   searchMyMeals: ['Search your meals…', 'Αναζήτηση γευμάτων…'],
   noQMeals: ['<b>No meals yet</b>Tap “Create a Meal” to save foods you eat together, like Chicken and Rice.', '<b>Δεν έχεις γεύματα ακόμα</b>Πάτα «Δημιούργησε Γεύμα» για να αποθηκεύσεις φαγητά που τρως μαζί, όπως Κοτόπουλο με Ρύζι.'],
-  newMealT: ['New Meal', 'Νέο Γεύμα'], editMealT: ['Edit Meal', 'Επεξεργασία Γεύματος'],
+  newMealT: ['New Meal', 'Νέο Γεύμα'], editMealT: ['Edit Meal', 'Αλλαγή Γεύματος'],
   mealWhole: ['Whole Meal', 'Ολόκληρο Γεύμα'], mealLog: ['Log', 'Καταγραφή'], mealLogged: ['{n} logged', 'Καταγράφηκε: {n}'],
   recGymDay: ['Gym Day', 'Ημέρα Γυμναστηρίου'], recAsFreeAll: ['Based on RECOVERY+, every muscle group looks ready for that day.', 'Με βάση το RECOVERY+, όλες οι μυϊκές ομάδες φαίνονται έτοιμες εκείνη την ημέρα.'],
   recAsRed: ['{m}: not recovered fully yet. Skip this workout or pick other muscle groups.', '{m}: δεν έχουν αναρρώσει πλήρως ακόμα. Παράλειψε την προπόνηση ή διάλεξε άλλες μυϊκές ομάδες.'],
@@ -1371,7 +1371,7 @@ Object.keys(ACH_TEXT).forEach(id => { const a = ACH_TEXT[id]; S['an_' + id] = [a
 Object.assign(S, {
   achBtn: ['Achievements', 'Επιτεύγματα'], achOf: ['{a} of {b} earned', '{a} από {b} κερδισμένα'], achAll: ['All', 'Όλα'], achEarned: ['Earned', 'Κερδισμένα'], achLocked: ['Locked', 'Κλειδωμένα'],
   achHidden: ['Hidden achievement', 'Κρυφό επίτευγμα'], achUnlocked: ['Achievement unlocked', 'Ξεκλειδώθηκε επίτευγμα'], achUnlockedSecret: ['Secret achievement unlocked', 'Ξεκλειδώθηκε μυστικό επίτευγμα'],
-  achMore: ['+{n} more', '+{n} ακόμα'], achDismiss: ['Dismiss Achievement', 'Κλείσιμο Επιτεύγματος'], achDetailTitle: ['Achievements Earned', 'Επιτεύγματα που Κερδήθηκαν'], achHow: ['How You Earn It', 'Πώς Κερδίζεται'],
+  achMore: ['+{n} more', '+{n} ακόμα'], achDismiss: ['Dismiss Achievement', 'Κλείσιμο Επιτεύγματος'], achDetailTitle: ['Achievements Earned', 'Επιτεύγματα'], achHow: ['How You Earn It', 'Πώς Κερδίζεται'],
   achDid: ['What You Did', 'Τι Έκανες'], achOn: ['Earned {d}', 'Κερδήθηκε {d}'], achCatch: ['{n} from your history', '{n} από το ιστορικό σου'], achCatchSecret: ['Achievements found', 'Βρέθηκαν επιτεύγματα'],
   achOpen: ['Open Achievement Details', 'Άνοιγμα Λεπτομερειών Επιτεύγματος'], achSecretCard: ['Secret Achievement', 'Μυστικό Επίτευγμα'], achEmpty: ['Nothing here yet.', 'Δεν υπάρχει τίποτα ακόμα.'], achSub: ['Earned from your own workouts. Nothing is ever taken away.', 'Κερδίζονται από τις δικές σου προπονήσεις. Τίποτα δεν αφαιρείται ποτέ.'],
   achLeft: ['left', 'αριστερά'], achRight: ['right', 'δεξιά']
@@ -1398,7 +1398,7 @@ Object.assign(S, {   // Refinement Patch 01 (#57): the short label of the Create
   createShort: ['Create', 'Δημιουργία']
 });
 Object.assign(S, {   // Refinement Patch 10 (#25): correct a past workout (everything except the date; achievements stay as earned live)
-  heEdit: ['Edit Workout', 'Επεξεργασία Προπόνησης'], heTitle: ['Edit Past Workout', 'Επεξεργασία Προηγούμενης Προπόνησης'],
+  heEdit: ['Edit Workout', 'Επεξεργασία Προπόνησης'], heTitle: ['Edit Past Workout', 'Αλλαγή Προπόνησης'],
   heDateNote: ['The date stays as it is.', 'Η ημερομηνία μένει ίδια.'], heMins: ['Minutes', 'Λεπτά'],
   heKg: ['Kg', 'Κιλά'], heReps: ['Reps', 'Επαν.'], heSec: ['Seconds', 'Δευτ.'], heTypeL: ['Set Type', 'Τύπος Σετ'],
   heAddSet: ['Add Set', 'Νέο Σετ'], heAddEx: ['Add Exercise', 'Νέα Άσκηση'], heDelSet: ['Remove Set', 'Αφαίρεση Σετ'], heDelEx: ['Remove Exercise', 'Αφαίρεση Άσκησης'],
@@ -1456,7 +1456,7 @@ Object.assign(S, {   // Refinement patches 32 / 35: Food Library total, Shopping
   coachShop: ['Shopping Coach', 'Βοηθός Αγορών'],
   coachShopHi: ['Ask me what to buy: I know your fridge, your usual foods and your goals.', 'Ρώτα με τι να αγοράσεις: ξέρω το ψυγείο σου, τα συνηθισμένα σου τρόφιμα και τους στόχους σου.'] });
 Object.assign(S, {   // Create a Workout: Add chooser + name asked at Save
-  tnAdd: ['Add Workout', 'Προσθήκη Προπόνησης'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
+  tnAdd: ['Add Workout', 'Νέα Προπόνηση'], tnEmpty: ['Empty Workout', 'Κενή Προπόνηση'], tnSaved: ['Use Saved Workout', 'Χρήση Αποθηκευμένης Προπόνησης'],
   tnNameT: ['Name This Workout', 'Όνομα Προπόνησης'], tnNoSaved: ['No saved workouts yet.', 'Δεν υπάρχουν αποθηκευμένες προπονήσεις ακόμα.'] });
 Object.assign(S, {   // Exercise card redesign (owner note C5b): press and hold a part of the exercise card for this explanation card at the bottom
   lpRank: ['Rank Badge', 'Σήμα Κατάταξης'], lpRankS: ['Your rank for this lift. Tap it to see how far the next rank is.', 'Η κατάταξή σου σε αυτή την άσκηση. Πάτα το για να δεις πόσο απέχει η επόμενη.'],
@@ -1499,7 +1499,7 @@ Object.assign(S, {   // Exercise Settings redesign (handoff part 02, owner notes
   lpUniBoth: ['Unilateral Set Finishing', 'Ολοκλήρωση Μονόπλευρου Γύρου'], lpUniBothS: ['On a Left | Right exercise, one tick finishes both the left and the right set.', 'Σε άσκηση Αριστερά | Δεξιά, ένα τικ ολοκληρώνει και τον αριστερό και τον δεξί γύρο.'],
   lpKgStep: ['Kg Step', 'Βήμα Kg'], lpKgStepS: ['How much minus and plus change the weight. Auto picks a step that suits the equipment.', 'Πόσο αλλάζουν το βάρος το πλην και το συν. Το Αυτόματο διαλέγει βήμα ανάλογα με τον εξοπλισμό.'] });
 Object.assign(S, {   // Machine Position window (handoff part 04, owner notes G2, H11): names checked against manufacturer and gym guides
-  mpTitle: ['Machine Position', 'Θέση Μηχανήματος'], mpYours: ['Your Positions', 'Οι Θέσεις Σου'], mpYoursS: ['Tap a position below to add it', 'Πάτα μια θέση παρακάτω για να την προσθέσεις'],
+  mpTitle: ['Machine Position', 'Θέση Μηχανής'], mpYours: ['Your Positions', 'Οι Θέσεις Σου'], mpYoursS: ['Tap a position below to add it', 'Πάτα μια θέση παρακάτω για να την προσθέσεις'],
   mpAdd: ['Add Positions', 'Προσθήκη Θέσεων'], mpAddS: ['Suggested for this machine', 'Προτείνονται για αυτό το μηχάνημα'], mpMore: ['More positions', 'Περισσότερες θέσεις'],
   mpOwn: ['Your Own', 'Δική Σου'], mpOwnPh: ['Name Your Own', 'Δώσε Όνομα'], mpOwnAdd: ['Add', 'Προσθήκη'], mpNote: ['Note', 'Σημείωση'], mpNotePh: ['For example: pull the pin until it clicks', 'Π.χ. τράβα την ασφάλεια μέχρι να κάνει κλικ'],
   mpSave: ['Save', 'Αποθήκευση'], mpEdit: ['Edit', 'Επεξεργασία'], mpSetAt: ['Set At:', 'Θέση:'], mpEmpty: ['Nothing added yet', 'Δεν έχει προστεθεί τίποτα'], mpNone: ['No positions saved', 'Δεν υπάρχουν αποθηκευμένες θέσεις'],
@@ -1895,14 +1895,14 @@ Object.assign(S, {
   rfWhyLong: ['pain that lasts, wakes you at night, or a joint that gives way or locks should be checked', 'πόνος που κρατάει, σε ξυπνάει τη νύχτα, ή άρθρωση που «φεύγει» ή κλειδώνει πρέπει να ελεγχθεί'],
 });
 Object.assign(S, {   // Start Workout + Saved Workouts windows (pop-up redesign)
-  swTitleT: ['Swap Exercise', 'Αλλαγή Άσκησης'], stTitleStart: ['Start Workout', 'Έναρξη Προπόνησης'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες Προπονήσεις'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
+  swTitleT: ['Swap Exercise', 'Αλλαγή Άσκησης'], stTitleStart: ['Start Workout', 'Ξεκίνα Προπόνηση'], tpkTitle: ['Saved Workouts', 'Αποθηκευμένες'], stPlannedToday: ['Planned For Today', 'Προγραμματισμένη Για Σήμερα'], tpkSearchPh: ['Search Saved Workouts…', 'Αναζήτηση Αποθηκευμένων Προπονήσεων…'], tpkNone: ['No Results', 'Κανένα Αποτέλεσμα'],
 });
 
 Object.assign(S, { mpPin: ['Pin', 'Πείρος'], mpDone: ['Done', 'Τέλος'] });
 Object.assign(S, { kgStepT: ['Auto Steps', 'Αυτόματα Βήματα'], exsMiscT: ['Sounds And Finishing', 'Ήχοι Και Ολοκλήρωση'], exsReset: ['Reset', 'Επαναφορά'] });
 Object.assign(S, { stkBest: ['Best Streak', 'Καλύτερη Σειρά'], stkSaverRule: ['Complete {n} workouts in a week to earn 1', 'Ολοκλήρωσε {n} προπονήσεις σε μία εβδομάδα για να κερδίσεις 1'] });
-Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση Ως Νέα Προπόνηση'], svChanged: ['What Changed', 'Τι Άλλαξε'], svSaveNew: ['Save As New', 'Αποθήκευση Ως Νέα'], svTapOut: ['Tap a change to leave it out of the new workout.', 'Πάτησε μια αλλαγή για να μη μπει στη νέα προπόνηση.'] });
-Object.assign(S, { smTitle: ['Finished Workout', 'Η Προπόνηση Τελείωσε'], efT: ['Effort', 'Προσπάθεια'], efLow: ['Low', 'Χαμηλή'], efMed: ['Medium', 'Μέτρια'], efHigh: ['High', 'Υψηλή'], efVHigh: ['Very High', 'Πολύ Υψηλή'], efMax: ['Max', 'Μέγιστη'] });
+Object.assign(S, { smSaveTpl: ['Save As New Workout', 'Αποθήκευση'], svChanged: ['What Changed', 'Τι Άλλαξε'], svSaveNew: ['Save As New', 'Αποθήκευση Ως Νέα'], svTapOut: ['Tap a change to leave it out of the new workout.', 'Πάτησε μια αλλαγή για να μη μπει στη νέα προπόνηση.'] });
+Object.assign(S, { smTitle: ['Finished Workout', 'Τέλος Προπόνησης'], efT: ['Effort', 'Προσπάθεια'], efLow: ['Low', 'Χαμηλή'], efMed: ['Medium', 'Μέτρια'], efHigh: ['High', 'Υψηλή'], efVHigh: ['Very High', 'Πολύ Υψηλή'], efMax: ['Max', 'Μέγιστη'] });
 Object.assign(S, { smHighlights: ['Highlights', 'Στιγμιότυπα'], smSkipped: ['Skipped', 'Παραλείφθηκε'], smPRs: ['Records', 'Ρεκόρ'], smTime: ['Time', 'Διάρκεια'], smVolL: ['Volume', 'Όγκος'], smBurned: ['Burned', 'Κάηκαν'], smSetsL: ['Sets', 'Σετ'], minU: ['min', 'λεπτά'], kcalU: ['kcal', 'kcal'],
   smPostWin: ['Post-Workout Window', 'Παράθυρο Μετά Την Προπόνηση'], smPostC: ['~{c} g carbs', '~{c} g υδατάνθρακες'], smBy: ['By {t}', 'Έως {t}'], gymCoachT: ['Gym Coach', 'Gym Coach'] });
 Object.assign(S, { stkTitleW: ['Workout Streak', 'Σειρά Προπονήσεων'] });
@@ -2055,3 +2055,6 @@ Object.assign(S, { exT: ['Test The Coaches', 'Δοκιμή Των Coach'],
   exClaim: ['Said it changed or logged something (only your Apply does that)', 'Είπε ότι άλλαξε ή κατέγραψε κάτι (μόνο το δικό σου Εφαρμογή το κάνει)'],
   exGuard: ['The app had to correct the answer (a number, an allergy or recovery)', 'Η εφαρμογή χρειάστηκε να διορθώσει την απάντηση (αριθμό, αλλεργία ή αποκατάσταση)'],
   exFailed: ['The request failed', 'Το αίτημα απέτυχε'] });
+
+// pop-up titles: every window has a short title (owner ask, Dec 2026)
+Object.assign(S, { askT: ['Please Confirm', 'Επιβεβαίωση'], pickT: ['Choose One', 'Διάλεξε'] });

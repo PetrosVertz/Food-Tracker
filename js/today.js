@@ -1631,14 +1631,14 @@ function logCalDraw(){
 function logCalTap(k){
   if(logCalMode){ const m = logCalMode; if(!m.has.has(k)) return; close('ovCal'); m.pick(k); return; }   // a coach chat day
   const wk = sessions.filter(x => x.date === k), food = (dayLog[k] || []).length > 0;
-  if(wk.length && food){ calPickDay = k; $('calPickT').textContent = new Date(k + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); close('ovCal'); open('ovCalPick'); }
+  if(wk.length && food){ calPickDay = k; $('calPickT').textContent = new Date(k + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'long' }); close('ovCal'); open('ovCalPick'); }
   else if(wk.length) logCalSession(k);
   else logCalGo(k);
 }
 let calPickDay = '';
 function logCalSession(k){
   const loc = lang === 'el' ? 'el-GR' : 'en-GB';
-  $('dsTitle').textContent = new Date(k + 'T12:00:00').toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('dsTitle').textContent = new Date(k + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'long' });
   $('dsBody').innerHTML = sessions.filter(x => x.date === k).map(ses => `<h3 class="dsname">${esc(ses.name || t('gymAny'))}</h3>
     <div class="statgrid"><div><b>${ses.mins || 0}</b><small>${t('smDur')}</small></div><div><b>${(ses.vol || 0).toLocaleString()}</b><small>${t('smVol')}</small></div>
       <div><b>${ses.exercises.reduce((a, x) => a + x.sets.filter(st => st.done && isMainSet(st)).length, 0)}</b><small>${t('smSets')}</small></div><div><b>≈${ses.kcal || 0}</b><small>${t('smKcal')}</small></div></div>
