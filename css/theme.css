@@ -2518,3 +2518,16 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .cicard .cilearn{margin-top:var(--s2);font-size:var(--fs-body);color:var(--t-text)} .cicard .cilearn b{display:block;font-weight:var(--w-med);margin-bottom:var(--s1)}
 .cicard .cilearn ul{margin:0;padding-left:1.1em} .cicard .cilearn li{margin:2px 0}
 .cicard .cihint{margin:var(--s2) 0 0;font-size:var(--fs-label);color:var(--t-muted)}
+
+/* owner 17 Dec (#7 #8): the streak is a plain icon + number, no pill. On My Food Log it sits right after the Gym Day / Rest Day title
+   (still a button: tap opens the streak window); on Gym Buddy the header bubble loses its pill too */
+#dBlocks .gdline .gdlab{flex:0 1 auto}
+#dBlocks .gdline .gymdaybtns{margin-left:auto}
+.stkbub.gdstk,#pgGym>header .stkbub{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;height:34px;min-width:34px;gap:3px;flex:0 0 auto}
+.stkbub.gdstk{margin-left:2px}
+.stkbub.gdstk b{font-size:var(--fs-label)}
+#pgToday>header .left h1{padding:0 var(--s4)!important}
+/* owner 17 Dec (#5): nothing logged → the Logged Foods title reads "No Logged Foods", faint; no empty card */
+#dEatenFold .nologt{display:none}
+#dEatenFold.nolog [data-t="eaten"]{display:none}
+#dEatenFold.nolog .nologt{display:inline;color:var(--t-muted)}

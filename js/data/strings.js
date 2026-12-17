@@ -2058,3 +2058,6 @@ Object.assign(S, { exT: ['Test The Coaches', 'Δοκιμή Των Coach'],
 
 // pop-up titles: every window has a short title (owner ask, Dec 2026)
 Object.assign(S, { askT: ['Please Confirm', 'Επιβεβαίωση'], pickT: ['Choose One', 'Διάλεξε'] });
+
+// owner 17 Dec (#5): My Food Log with nothing logged: only this faint title
+Object.assign(S, { noLoggedFoods: ['No Logged Foods', 'Δεν Υπάρχουν Καταγραφές'] });
