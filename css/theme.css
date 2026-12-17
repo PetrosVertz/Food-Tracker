@@ -1128,7 +1128,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .pcrow::-webkit-scrollbar{display:none}
 .pcsp{flex:0 0 calc(50% - var(--pw) / 2 - 4px)}
 .pcrow>button{flex:0 0 var(--pw);min-width:0;min-height:44px;padding:0;scroll-snap-align:center;display:flex;align-items:stretch;
-  border:0;background:none;border-radius:var(--r-pill);font-family:inherit;font-size:var(--fs-body);font-weight:var(--w-med);line-height:1.15;letter-spacing:-.2px;color:var(--t-muted);cursor:pointer;transition:color .2s}
+  border:0;background:none;border-radius:var(--r-pill);font-family:inherit;font-size:var(--fs-body);font-weight:var(--w-med);line-height:1.15;letter-spacing:-.2px;color:var(--t-muted);cursor:pointer}   /* no colour fade: the colour and the slant switch together, the moment a pill reaches the middle */
 /* the face inside turns and fades (JS); the button itself never moves, so the strip's snap always reads straight, even boxes */
 .pcf{flex:1 1 auto;min-width:0;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;will-change:transform,opacity;transform-origin:50% 50%;backface-visibility:hidden}
 .pcrow>button:active{transform:none}
@@ -1770,6 +1770,12 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog .lwbar .logfXb{right:48px;top:0;bottom:0}
 #ovLog .lwtop .lwadded{max-height:96px}
 #ovLog .lwtop .lwadded .lchip{box-shadow:none}
+/* Log Food: the Eaten At time pill (right side of the title bar while foods are in the basket; the whole pill opens the phone's time picker) */
+#ovLog .lwwhenbox{display:flex;justify-content:center;margin:-16px 0 -4px}#ovLog .lwwhenbox:empty{display:none}
+#ovLog .lwwhen{position:relative;display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 8px;border-radius:999px;background:transparent;color:var(--t-muted);font-size:11.5px;font-weight:600;flex:0 0 auto}
+#ovLog .lwwhen svg{color:var(--t-muted)}
+#ovLog .lwwhen input{position:absolute;inset:-12px -8px;width:auto;height:auto;opacity:0;margin:0;padding:0;border:0}
+#ovLog .lwwhen:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 #ovLog .lwfloat{bottom:calc(64px + env(safe-area-inset-bottom))}
 #ovLog .lwdonewrap{display:flex;justify-content:center;pointer-events:none}
 #ovLog .lwdonewrap .lwdone{pointer-events:auto;border-radius:999px;min-height:40px;padding:0 var(--s6,28px);box-shadow:0 6px 18px rgba(0,0,0,.35);
@@ -2393,11 +2399,21 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .advpill:active{background:var(--t-press)}
 #ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{margin:var(--s3) 0 0;font-size:var(--fs-label);font-weight:var(--w-bold);letter-spacing:.4px;text-transform:uppercase;color:var(--t-muted)}
 #ovAdv #advKcal .advsec{margin-top:0}
+/* owner (Dec 2026): each Full Breakdown section heading has a colour-coded line icon (no circle) and its title in the same colour:
+   Macros = accent, Electrolytes = violet bolt, Carb and Protein Timing = carb amber. Light mode uses the darker inks (>= 4.5:1). */
+#ovAdv .advsec{display:flex;align-items:center;gap:6px}
+#ovAdv .advico{flex:none;display:inline-flex;align-items:center;margin:0!important}
+#ovAdv .advsec{--ico:var(--t-accent-ink,var(--t-accent))} #ovAdv .elec .rmeta{--ico:#b388ff} #ovAdv .advh{--ico:var(--t-c)}
+:root[data-theme="light"] #ovAdv .elec .rmeta{--ico:#6a3fc0}
+#ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{color:var(--ico)}
+#ovAdv .advh>span{margin:0!important}
+#ovAdv .advsec,#ovAdv .elec .rmeta,#ovAdv .advh>span{line-height:1}   /* owner: the line box hugs the capitals, so the icons centre on the letters, not lower */
+#ovAdv .ibtn svg{background:none;box-shadow:none;padding:0;width:18px;height:18px}   /* owner: no circle around the info icons */
 #ovAdv .mrow.hero{grid-template-columns:84px 1fr}
 #ovAdv .mrow.hero.k .hbar i{background:var(--t-accent)} #ovAdv .mrow.hero.fi .hbar i{background:var(--fi)}
 #ovAdv .mrow.hero.k.hit .hbar i{background:var(--t-done)!important} #ovAdv .mrow.hero.k.red .hbar i{background:var(--t-danger)!important}
 #ovAdv .elec{margin-top:var(--s4);padding-top:var(--s3)}
-#ovAdv .elec .rmeta{display:inline-flex;align-items:center;gap:4px;margin:0}
+#ovAdv .elec .rmeta{display:inline-flex;align-items:center;gap:6px;margin:0}
 #ovAdv .advtiming{margin-top:var(--s4);padding-top:var(--s3)}
 #ovAdv .advh{margin-bottom:var(--s2)}
 #ovAdv .advtiming{padding-bottom:0}
@@ -2424,9 +2440,15 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 
 /* ---------- Carb and Protein Timing (Dec 2026, owner; mock-up v10): the day slider in Full Breakdown, the window card (also in the Gym Coach chat) ---------- */
 .ftl{padding:8px 0 0;--ft-day:color-mix(in srgb,var(--t-text) 16%,var(--t-track));--ft-near:color-mix(in srgb,var(--t-accent) 52%,var(--t-track));--ft-gym:var(--t-accent)}
-.fticons{position:relative;height:22px;margin-bottom:2px}
-.ftend,.ftwic{position:absolute;top:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--t-muted);pointer-events:none}
-.ftend.l{left:0}.ftend.r{right:0}.ftwic{transform:translateX(-50%)}
+/* owner 17 Dec 2026: sunrise and moon at the two ends of the bar, in colour (carbs yellow / protein blue); the window icons above the bar
+   line up with it (same side room: icon 22px + gap 14px, so the dot at either end never touches them) */
+.fticons{position:relative;height:22px;margin:0 36px 2px}
+.ftline{display:flex;align-items:center;gap:14px}.ftline>.ftrack{flex:1;min-width:0}
+.ftend,.ftwic{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--t-muted);pointer-events:none}
+.ftwic{position:absolute;top:0;transform:translateX(-50%)}
+.ftend{flex:0 0 22px}
+.ftend.l .ftico,.ftend.l .ftico.on{color:var(--t-c)}.ftend.r .ftico,.ftend.r .ftico.on{color:var(--t-p)}
+.ftend .ftico,.ftend .ftico.on{transform:scale(1.08)}.ftend .ftico{opacity:.6}.ftend .ftico.on{opacity:1}   /* the two ends always the same size; the current one is brighter */
 /* the icon of the window under the dot grows and floats; the others shrink a little and fade */
 .ftico{display:flex;transform:scale(.88);opacity:.45;transition:transform .4s cubic-bezier(.2,.9,.25,1),opacity .3s,color .3s}
 .ftico.on{transform:scale(1.22);opacity:1;color:var(--t-text)}
@@ -2484,3 +2506,16 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .cicard .cilearn{margin-top:var(--s2);font-size:var(--fs-body);color:var(--t-text)} .cicard .cilearn b{display:block;font-weight:var(--w-med);margin-bottom:var(--s1)}
 .cicard .cilearn ul{margin:0;padding-left:1.1em} .cicard .cilearn li{margin:2px 0}
 .cicard .cihint{margin:var(--s2) 0 0;font-size:var(--fs-label);color:var(--t-muted)}
+
+/* owner 17 Dec (#7 #8): the streak is a plain icon + number, no pill. On My Food Log it sits right after the Gym Day / Rest Day title
+   (still a button: tap opens the streak window); on Gym Buddy the header bubble loses its pill too */
+#dBlocks .gdline .gdlab{flex:0 1 auto}
+#dBlocks .gdline .gymdaybtns{margin-left:auto}
+.stkbub.gdstk,#pgGym>header .stkbub{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;height:34px;min-width:34px;gap:3px;flex:0 0 auto}
+.stkbub.gdstk{margin-left:2px}
+.stkbub.gdstk b{font-size:var(--fs-label)}
+#pgToday>header .left h1{padding:0 var(--s4)!important}
+/* owner 17 Dec (#5): nothing logged → the Logged Foods title reads "No Logged Foods", faint; no empty card */
+#dEatenFold .nologt{display:none}
+#dEatenFold.nolog [data-t="eaten"]{display:none}
+#dEatenFold.nolog .nologt{display:inline;color:var(--t-muted)}

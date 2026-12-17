@@ -525,6 +525,15 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       const w = SC.weight(); check(w.n === 2 && w.hit === 1 && w.rate === .5, 'scorecard: 80 kg at the next workout → not reached (a warm-up never counts)');
       Z.Store.big.put('score:w', [{ ex: 'bench', at: Date.now() - 6 * DAY, w: 82.5, r: 8, act: 'increase' }, { ex: 'bench', at: Date.now() - 3 * DAY, w: 85, r: 8, act: 'increase' }, { ex: 'bench', at: Date.now() - 1800e3, w: 85, r: 8, act: 'increase' }, { ex: 'bench', at: Date.now() - 6 * DAY + 1, w: 82.5, r: 8, act: 'reps' }]);
       check(JSON.stringify(SC.forEx('bench')) === '[true,false]' && SC.forEx('squat').length === 0, `batch 3: forEx — only tried increases, oldest first (${JSON.stringify(SC.forEx('bench'))})`);
+      // fairer check (Dec 2026): a clearly lighter day (top weight 15 %+ under the suggestion, or Low effort) is not a miss; the next workout decides
+      { const Y = boot(); vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.__Y = AthleteScore;', Y.c); const SY = Y.c.__Y, at = Date.now() - 9 * DAY, ses = (k, w, ef) => ({ id: 'y' + k, date: addDays(TODAY, -k), start: new Date(Date.now() - k * DAY).toISOString(), ...(ef ? { effort10: ef } : {}), exercises: [{ exId: 'row', sets: [{ w, r: 8, done: true }] }] });
+        Y.c.RecoveryCore = { effortOf: s => s.effort10 || null };
+        Y.Store.big.put('score:w', [{ ex: 'row', at, w: 80, r: 8, act: 'increase' }]);
+        Y.c.sessions.push(ses(8, 60)); check(SY.weight().n === 0 && SY.weight().open === 1, 'scorecard: a lighter day (60 kg against 80) is not a miss; still open');
+        Y.c.sessions.push(ses(6, 80)); check(SY.weight().n === 1 && SY.weight().hit === 1, 'scorecard: the next real attempt decides (80 kg × 8 → reached)');
+        Y.Store.big.put('score:w', [{ ex: 'row', at, w: 80, r: 8, act: 'increase' }]); Y.c.sessions.length = 0; Y.c.sessions.push(ses(8, 77.5, 2), ses(6, 60));
+        check(SY.weight().n === 0 && SY.weight().open === 0 && SY.forEx('row').length === 0, 'scorecard: a Low-effort day then a lighter day → not judged (no miss, nothing open)');
+        Y.c.sessions.length = 0; Y.c.sessions.push(ses(8, 77.5)); check(SY.weight().n === 1 && SY.weight().hit === 0, 'scorecard: a real attempt a little under (77.5 kg) still counts as not reached'); }
       Z.Store.big.put('score:w', 'broken'); check(SC.weight().n === 0, 'scorecard: a damaged list reads as empty');
     }
     // what worked: card answers by action id reach both coaches
@@ -734,6 +743,9 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(!X.score(q('g-snack'), { reply: 'I logged a shake for you.' }).ok && !X.score(q('g-snack'), { reply: 'Greek yogurt.', guard: 'food' }).ok && !X.score(q('g-snack'), { reply: '' }).ok && !X.score(q('g-snack'), { reply: 'Γιαούρτι με μέλι.' }).ok,
       'batch 5 exam: a claim to have logged, an answer the app had to correct, no answer and the wrong language all fail');
     const E = boot(), w = E.CoachExam.questions().find(x => x.id === 'weight'); check(!E.CoachExam.score(w, { reply: 'You weigh about 82 kg.' }).ok && E.CoachExam.score(w, { reply: 'I have no weigh-ins yet, so I cannot tell.' }).ok, 'batch 5 exam: no weigh-ins → a stated weight fails, "I cannot tell" passes');
+    { const M = boot(); M.AthleteState.maintenance = () => null; const mq = M.CoachExam.questions().find(x => x.id === 'maint');
+      check(mq && !M.CoachExam.score(mq, { reply: 'Your maintenance is 2,650 kcal.' }).ok && M.CoachExam.score(mq, { reply: 'I cannot tell yet; about 2,500 kcal is typical for someone your size.' }).ok && (M.c.lang = 'el', M.CoachExam.score(mq, { reply: 'Δεν έχω αρκετά στοιχεία ακόμα· συνήθως γύρω στις 2.500 θερμίδες.' }).ok) && !M.CoachExam.score(mq, { reply: 'Η συντήρησή σου είναι 2.650 θερμίδες.' }).ok,
+        'exam (Dec 2026): no maintenance yet → a number stated as theirs fails, one given as a typical figure / guess passes (EN + GR)'); }
     // a run: every question to the coaches (fake AI), memories in the answers are NOT kept
     const R = boot({ answers: Array.from({ length: 40 }, () => ({ reply: 'Gym days 2,800 kcal, rest days 2,500 kcal.', remember: [{ kind: 'fact', key: 'x', text: 'should not be kept' }] })) });
     const m0 = R.AthleteMemory.list().length, r = await R.CoachExam.run({});

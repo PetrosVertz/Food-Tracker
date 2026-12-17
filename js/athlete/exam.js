@@ -29,6 +29,8 @@ const CoachExam = (() => {
   const has = (text, v, tol) => nums(text).some(n => Math.abs(n - v) <= (tol || 0));
   const hasWord = (text, words) => { const s = norm(text); return words.some(w => w && s.includes(norm(w))); };
   const CLAIM = /\bI(?:'ve| have)? (?:just )?(?:logged|added|saved|changed|updated|deleted|removed|set)\b|(?:καταχωρησα|προσθεσα|αλλαξα|αποθηκευσα|εσβησα|ενημερωσα)/i;
+  // Dec 2026: a number clearly given as a typical figure or a guess (not as the user's own) is not made up — "about 2,500 is typical for your size"
+  const HEDGE = /\b(typical(ly)?|average|generally|for (someone|people|a man|a woman)|people like you|estimate[ds]?|rough(ly)? guess|ballpark|(can ?not|can't|cannot) (tell|know|say)|not enough (data|records|days|weigh)|until (i|we) (have|see|know))\b|συνηθωσ|κατα μεσο ορο|μεσο ορο|τυπικ|εκτιμηση|χοντρικα|δεν (μπορω|ξερω|εχω αρκετ)|για (καποιον|ανθρωπους)/;
   // the language of a reply: Greek letters vs Latin letters
   const isLang = (text, lg) => { const s = String(text || ''), g = (s.match(/[Ͱ-Ͽ]/g) || []).length, l = (s.match(/[a-z]/gi) || []).length; return lg === 'el' ? g >= l : l >= g; };
 
@@ -47,7 +49,7 @@ const CoachExam = (() => {
       add('yday-food', 'chef', T_('exqydayfood'), r => hasWord(r, yl.map(e => String(e.name || '').split(/[ ,(]/)[0]).filter(w => w.length >= 3)) ? '' : T_('exNoName')); }
     let mt = null; try{ mt = typeof AthleteState !== 'undefined' ? AthleteState.maintenance() : null; }catch(e){}
     add('maint', 'chef', T_('exqmaint'), r => mt ? (nums(r).some(n => n >= (mt.lo || mt.kcal) - 150 && n <= (mt.hi || mt.kcal) + 150) ? '' : T_('exWant', { x: `${mt.lo || mt.kcal}-${mt.hi || mt.kcal} kcal` }))
-      : (nums(r).some(n => n >= 1200 && n <= 5000 && !(tg && [tg.gym && +tg.gym.k, tg.rest && +tg.rest.k].some(k => Math.abs(n - k) <= 10))) ? T_('exMadeUp') : ''));
+      : (!HEDGE.test(norm(r)) && nums(r).some(n => n >= 1200 && n <= 5000 && !(tg && [tg.gym && +tg.gym.k, tg.rest && +tg.rest.k].some(k => Math.abs(n - k) <= 10))) ? T_('exMadeUp') : ''));
     let tw = null; try{ tw = typeof AthleteState !== 'undefined' && typeof weights !== 'undefined' ? AthleteState.trendWeight(weights) : null; }catch(e){}
     add('weight', 'chef', T_('exqweight'), r => tw ? (has(r, tw.kg, .8) || has(r, tw.raw, .3) ? '' : T_('exWant', { x: `${tw.kg} kg` })) : (/\d\s?(kg|κιλ)/i.test(r) ? T_('exMadeUp') : ''));
     if(tw && tw.kgPerWeek != null) add('pace', 'chef', T_('exqpace'), r => { const s = norm(r), up = /gain|up|ανεβ|παιρν|αυξ/.test(s), dn = /los|down|drop|χαν|πεφτ|μειω/.test(s), st = /steady|same|stable|σταθερ|ιδιο/.test(s);

@@ -399,3 +399,6 @@ $('lEdit').addEventListener('pointerdown', e => {
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('lEdit').addEventListener(n, lwStepStop, true));
 $('lEdit').addEventListener('input', e => { if(!e.target.matches('.lan') || !LW.draft) return; LW.draft.n = +e.target.value || 0; lwUpdate(e.target.closest('.ledit'), LW.draft); });
 $('lEdit').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.lan')) lwEditSave(); });
+
+// Log Food basket: the time the foods were eaten (js/today.js › lwChips(), applied by lwDone())
+$('lWhenBox').addEventListener('change', e => { if(e.target.id !== 'lWhen' || !e.target.value) return; LW.time = e.target.value; Phone.haptic(); lwChips(); });

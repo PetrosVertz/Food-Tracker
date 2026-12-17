@@ -127,6 +127,30 @@ const TODAY = '2026-12-16';
     return ['.fts.c small', '.fts.p small', '.ftrow.el small'].map(q => { const e = document.querySelector('#dTiming ' + q); return [q, +cr(getComputedStyle(e).color, bgOf(e)).toFixed(2)]; }); });
   CR.forEach(([q, v]) => ok(v >= 4.5, `Light mode: ${q} reads at ${v}:1`));
 
+  // ---- early and late workouts (Dec 2026 fix): the windows still add up, the post-workout window runs past midnight, the icons never touch ----
+  const EL = await page.evaluate(() => { const x0 = new Date(todayKey() + 'T12:00:00'); x0.setDate(x0.getDate() + 1); const d = x0.toLocaleDateString('en-CA'), out = {};   // tomorrow: no workout done yet
+    ['23:00', '00:00', '04:30', '21:30'].forEach(tm => { days[d] = { type: 'gym', work: 'legs', time: tm }; const f = Fuel.plan(d), tg = targetFor(d), sum = k => Math.round(f.segs.reduce((a, s) => a + s[k], 0));
+      const sp = Fuel.iconSpots(f).map(x => x[1]), gaps = sp.slice(1).map((v, i) => v - sp[i]);
+      out[tm] = { c: sum('c'), p: sum('p'), tc: tg.c, tp: tg.p, post: (f.segs.find(s => s.ic === 'post') || {}).b, keys: f.segs.map(s => s.k).join(), lo: Math.min(...sp), hi: Math.max(...sp), gap: gaps.length ? Math.min(...gaps) : 99, range: f.segs.find(s => s.ic === 'post') ? Fuel.range(f.segs.find(s => s.ic === 'post')) : '' }; });
+    delete days[d]; return out; });
+  Object.entries(EL).forEach(([tm, x]) => {
+    ok(x.c === Math.round(x.tc) && x.p === Math.round(x.tp), `${tm} workout: the windows add up to the targets (carbs ${x.c}/${x.tc}, protein ${x.p}/${x.tp}; ${x.keys})`);
+    ok(x.lo >= 3 && x.hi <= 97 && x.gap >= 9, `${tm} workout: window icons inside the bar and clear of each other (${x.lo.toFixed(1)}–${x.hi.toFixed(1)} %, closest ${x.gap.toFixed(1)} %)`); });
+  ok(EL['23:00'].post > 1440 && /AM/.test(EL['23:00'].range), `11 PM workout: the post-workout window runs past midnight (${EL['23:00'].range})`);
+  // ---- the bar starts at the real sunrise of the day (owner 17 Dec 2026), from the phone's time zone; Athens: 7:35 in December, 6:03 in June ----
+  { const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Athens' }); await cx.route(u => !u.href.startsWith(`http://localhost:${port}`), r => r.abort());
+    const pa = await cx.newPage(); pa.on('pageerror', e => errs.push(e.message)); await pa.clock.setFixedTime(new Date('2026-12-17T10:00:00Z')); await pa.goto(`http://localhost:${port}/`); await sleep(800);
+    const SR = await pa.evaluate(() => { localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() }));
+      targets = { goal: 'bulk', bw: 80, gym: { k: 2800, p: 180, c: 320, f: 80 }, rest: { k: 2400, p: 170, c: 250, f: 75 } }; const d = todayKey();
+      dayLog[d] = [{ id: 'x', kind: 'quick', name: 'Night snack', time: '05:30', p: 10, c: 20, f: 2, kcal: 140 }];
+      const rest = Fuel.plan(d); days[d] = { type: 'gym', work: 'legs', time: '18:00' }; const gym = Fuel.plan(d); days[d] = { type: 'gym', work: 'legs', time: '06:00' }; const early = Fuel.plan(d);
+      return { dec: Fuel.sunrise('2026-12-17'), jun: Fuel.sunrise('2026-06-21'), rest0: rest.segs[0].a, restC: rest.segs[0].ce, gym0: gym.segs[0].a, gymK: gym.segs[0].k, gymC: gym.segs[0].ce, geo0: gym.geo[0][0],
+        early0: early.segs[0].a, earlyK: early.segs[0].k, range: Fuel.range(rest.segs[0]) }; });
+    ok(Math.abs(SR.dec - 455) <= 2 && Math.abs(SR.jun - 363) <= 2, `Athens sunrise from the time zone: 17 Dec ${Math.floor(SR.dec / 60)}:${String(SR.dec % 60).padStart(2, '0')}, 21 Jun ${Math.floor(SR.jun / 60)}:${String(SR.jun % 60).padStart(2, '0')}`);
+    ok(SR.rest0 === SR.dec && SR.gym0 === SR.dec && SR.gymK === 'ftEarly' && SR.geo0 === 0 && /7:35/.test(SR.range), `the bar starts at sunrise on rest and gym days (Morning ${SR.range})`);
+    ok(SR.restC === 20 && SR.gymC === 20, 'food eaten before sunrise (5:30 AM) still counts in the first window');
+    ok(SR.earlyK === 'ftPre' && SR.early0 === 180, 'a 6 AM workout: the bar starts earlier, at its 3 AM pre-workout window');
+    await cx.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

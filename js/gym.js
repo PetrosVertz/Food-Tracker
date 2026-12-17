@@ -1332,7 +1332,8 @@ function renderTodayRec(){
   else if(skipped){ lab = t('gymSkipped'); btns = `<button class="skipbtn" type="button" data-unskip>${t('undo')}</button>`; }
   else{ lab = t('restDay');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"${gym && !live ? ' data-gdhold' : ''}><span class="gymdayic">${svgIcon('workouts', 20, 1.9)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"${gym && !live ? ' data-gdhold' : ''}><span class="gymdayic">${svgIcon('workouts', 20, 1.9)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  if(typeof drawStkBubs === 'function') drawStkBubs();   // owner 17 Dec: the streak (icon + number, tap = streak window) sits right after the Gym Day / Rest Day title
 }
 
 // Start on the gym-day card: today's planned workout straight away; no plan → the same Saved Workouts sheet as the Gym tab's Start
@@ -2222,7 +2223,7 @@ function smCoach(ses, tg, post){
   const wait = !ses.recovNote && !!REC_AI[ses.id];
   // the title is a section label like Highlights / Records (the small robot in place of the icon); the card under it is all comment: three lines, always
   return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smlab smch"><span class="smrecbot">${AI.robot('gym', 16, wait)}</span><span>${esc(t('gymCoachT'))}</span></div><div class="smcbox">
-    ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
+    ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin((post.b + 1) % 1440)) }))}</span></div>` : ''}
     <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div></div>`; }
 // the comment always fits its three lines: a long one (Greek, a small phone) gets a slightly smaller size, read once when it is shown, never while moving
 function smRecFit(){ const p = document.querySelector('#smRec.smcoach .smrectx'); if(!p) return; p.style.fontSize = ''; let f = 14; while(p.scrollHeight > p.clientHeight + 1 && f > 11.5){ f -= .5; p.style.fontSize = f + 'px'; } }

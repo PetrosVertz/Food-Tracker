@@ -127,8 +127,8 @@
 <!-- ============ TODAY'S FOOD ============ -->
 <section class="page wrap hide" id="pgToday">
   <header>
-    <div class="left"><button class="stkbub" type="button" aria-label="Streak"></button><h1 data-t="tToday"></h1></div>
-    <div class="hbtns"><button class="scanpill" type="button" id="tScanBtn" aria-label="Scan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/></svg></button><button class="iconbtn plainic" id="targetsBtn" aria-label="Targets"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
+    <div class="left"><h1 data-t="tToday"></h1></div>
+    <div class="hbtns"><button class="iconbtn plainic" id="targetsBtn" aria-label="Targets"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
   </header>
   <div class="daynav"><button class="backarrow" id="dPrev" data-ta="logAPrevDay" aria-label="Previous day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="dLabel" class="dlabel" aria-haspopup="dialog"></button><button class="backarrow" id="dNext" data-ta="logANextDay" aria-label="Next day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="dBlocks" class="dblocks"></div>
@@ -143,7 +143,7 @@
   </div>
   <div id="dRec"></div>
   
-  <div id="dEatenWrap"><details class="fold sectfold" id="dEatenFold" open><summary><span data-t="eaten"></span><small id="dEatenN"></small><button class="eyest" id="copyYesterday" type="button" data-tl="copyYesterday" data-ta="copyYesterday" aria-label="Same as yesterday"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/></svg></button><button class="fmpill" id="planBtn" type="button" data-ai data-ta="lwFill" aria-label="Fill My Macros"><span class="fmface" aria-hidden="true"></span><span class="fmt" data-t="lwFill"></span><span class="tdots" aria-hidden="true"><i></i><i></i><i></i></span></button></summary>
+  <div id="dEatenWrap"><details class="fold sectfold" id="dEatenFold" open><summary><span data-t="eaten"></span><span class="nologt" data-t="noLoggedFoods"></span><small id="dEatenN"></small><button class="eyest" id="copyYesterday" type="button" data-tl="copyYesterday" data-ta="copyYesterday" aria-label="Same as yesterday"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/></svg></button><button class="fmpill" id="planBtn" type="button" data-ai data-ta="lwFill" aria-label="Fill My Macros"><span class="fmface" aria-hidden="true"></span><span class="fmt" data-t="lwFill"></span><span class="tdots" aria-hidden="true"><i></i><i></i><i></i></span></button></summary>
   <div id="dScroll"><div id="planShow"></div><div class="list" id="dLog"></div></div></details></div>
 </section>
 
@@ -239,7 +239,7 @@
 <div class="overlay" id="ovAdv"><div class="sheet pop pf pfill">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="advPopT"></h2></div>
   <div class="pop-bd"><div id="advKcal"></div><div id="dExtrasBody"></div>
-    <div class="advtiming"><div class="advh"><span data-t="carbTimingT"></span><button class="ibtn" type="button" data-tip="tipCarbT" data-ta="logAInfo" aria-label="Info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></button></div><div id="dTiming"></div></div></div>
+    <div class="advtiming"><div class="advh"><span class="advico ct"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span data-t="carbTimingT"></span><button class="ibtn" type="button" data-tip="tipCarbT" data-ta="logAInfo" aria-label="Info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></button></div><div id="dTiming"></div></div></div>
 </div></div>
 <!-- Dec 2026 (owner): the Daily Targets knob on Today opens this window; openTargets() moves #tgBox in here and fillTargets() puts it back on Settings › Body and Goals -->
 <div class="overlay" id="ovTargets"><div class="sheet pop pl">
@@ -928,7 +928,7 @@
 <div class="overlay" id="ovLog"><div class="sheet logwin">
   <div class="lwtop">
     <div class="lwgrab pop-grab" aria-hidden="true"></div>
-    <div class="lwrow pop-grab"><div class="lwtl"><button class="sback lwback" type="button" data-ta="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="lwTitle"></span></h2></div></div>
+    <div class="lwrow pop-grab"><div class="lwtl"><button class="sback lwback" type="button" data-ta="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="lwTitle"></span></h2></div></div><div class="lwwhenbox" id="lWhenBox"></div>
     <div class="lwtot" id="lTot"></div>
     <div class="lwadded" id="lAdded"></div>
     <button class="hide" id="lYesterday" type="button"></button><button class="hide" id="lScan" type="button"></button>

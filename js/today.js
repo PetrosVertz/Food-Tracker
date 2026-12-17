@@ -48,7 +48,7 @@ function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !
   ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
 if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
 // pulled down = Back (drafts are dropped with the same note)
-function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
+function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
 
 // ---------- targets ----------
 // ---------- Fill My Macros (0.7.4.3): its 2–3 suggestions wait greyed at the top of Eaten, looking exactly like Eaten cards, each with Add ----------
@@ -214,7 +214,7 @@ function mealTotals(rows){
 function elecHtml(tot){
   const row = (lbl, v, tgt, col) => { const pct = Math.round(v / tgt * 100), hi = lbl === t('sodium') && pct > 100, hit = lbl === t('potassium') && pct >= 100;
     return `<div class="mrow" style="--bar:${hi ? 'var(--orange)' : hit ? 'var(--ok)' : col}"><small>${lbl}</small><span class="mbar"><i style="width:${Math.min(100, pct)}%;background:var(--bar)"></i></span><span><b>${ui.elecMg ? Math.round(v).toLocaleString() + ' mg' : pct + '%'}</b>${hi ? `<small> ${t('elecHigh')}</small>` : ''}</span></div>`; };
-  return `<div class="elec" data-elec><div class="row"><small class="rmeta">${t('electrolytes')} <button class="ibtn" type="button" data-tip="tipElec" aria-label="${t('logAInfo')}">${svgIcon('info', 18, 2)}</button></small></div>${row(t('sodium'), tot.na, NA_T, 'var(--na)')}${row(t('potassium'), tot.k, K_T, 'var(--kk)')}</div>`;
+  return `<div class="elec" data-elec><div class="row"><small class="rmeta"><span class="advico el">${svgIcon('bolt', 16, 2.2)}</span>${t('electrolytes')} <button class="ibtn" type="button" data-tip="tipElec" aria-label="${t('logAInfo')}">${svgIcon('info', 18, 2)}</button></small></div>${row(t('sodium'), tot.na, NA_T, 'var(--na)')}${row(t('potassium'), tot.k, K_T, 'var(--kk)')}</div>`;
 }
 
 function remainingToday(){ const tg = targetFor(todayKey()); if(!tg) return null; const tot = dayTotals(todayKey());
@@ -404,13 +404,14 @@ function lwDone(){
       const key = m.key, stock = key ? (key.foodId ? stockOf(key.foodId) : mealStock(key.mealId)) : 0;
       if(key && stock > 0){ const x = takeFromFridge(key, m.g); if(x && x.added) toList = true; } });
     saveUI();
+    if(LW.time) list.forEach(e => { e.time = LW.time; });   // the time picked in the basket (lwChips)
     dayLog[day] = (dayLog[day] || []).concat(list); saveLog();   // one write for the whole basket
     planRollover(); renderAll();
     const ids = new Set(list.map(z => z.id));
     toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
       () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
   }
-  LW = { rows: {}, open: null, added: [] }; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); close('ovLog');
+  LW = { rows: {}, open: null, added: [] }; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); close('ovLog');
 }
 // Refinement Patch 24 (#52): the basket floats above the search bar as bubbles. Tap a bubble = edit that food (its own small editor, even if the
 // search shows something else); X = remove only that one. Everything stays a draft until Done. Combo items have no editor state: X only.
@@ -418,6 +419,11 @@ function lwAmtText(e){ const m = (LW.meta || {})[e.id]; if(!m || !m.st) return f
   const st = m.st, un = st.units[st.u], n = +st.n || 0;
   return un.k === 'g' ? fmtSize(e.amt, e.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'}`; }
 function lwChips(){ const x = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  // Food times (Dec 2026): the time these foods were eaten (Now by default; a past day starts at the food's usual time). Carb and Protein Timing
+  // reads the diary's times, so a breakfast logged at 2 PM can be put back at breakfast. Picked once for the whole basket; applied on Done.
+  const tmw = LW.time || (daysUntil(curDay) === 0 ? nowHM() : (LW.added[0] || {}).time || nowHM());
+  // (in the title bar's right side, not among the bubbles: on a small phone the bubble row would wrap and the food editor cover the list)
+  $('lWhenBox').innerHTML = LW.added.length ? `<label class="lwwhen" title="${esc(t('ateAt'))}">${svgIcon('clock', 11, 2.2)}<span>${esc(fmtClock(tmw))}</span><input id="lWhen" type="time" value="${tmw}" aria-label="${esc(t('ateAt'))}"></label>` : '';
   $('lAdded').innerHTML = LW.added.map(e => { const ed = (LW.meta || {})[e.id] && LW.meta[e.id].st;
     return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(foodTitle(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
   (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : '');
@@ -689,7 +695,7 @@ function renderToday(){
   $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${tgKnobHtml()}</div>` + macros;
   // Advanced pop-up (#ovAdv, Dec 2026): calories, every macro and fibre on the same bars, then electrolytes and carb timing
   const fT = fibTarget(tg), kHit = tg && Math.round(tot.kcal) >= tg.k ? (Math.round(tot.kcal) > tg.k + 100 ? 'red' : 'hit') : '';
-  $('advKcal').innerHTML = `<div class="advsec">${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
+  $('advKcal').innerHTML = `<div class="advsec"><span class="advico mc">${svgIcon('chart', 16, 2.4)}</span>${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
   $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
   // Carb and Protein Timing (Dec 2026, owner): the day slider and the card of the window under the dot (js/fuel.js)
   $('dTiming').innerHTML = tg ? Fuel.html(d) : '';
@@ -699,12 +705,12 @@ function renderToday(){
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
   $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
-    : `<div class="empty">${t('nothingLogged')}</div>`;
+    : '';   // owner 17 Dec (#5): no empty card; the title itself says No Logged Foods, faint
   $('copyYesterday').classList.toggle('hide', !!entries.length || !(dayLog[addDays(d, -1)] || []).length);
   renderPlan();
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });
-  const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : '';
+  const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : ''; $('dEatenFold').classList.toggle('nolog', !n);
 }
 
 function weightTrend(){

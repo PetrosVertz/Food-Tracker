@@ -109,7 +109,9 @@ const Store = (() => {
   // Every record is also kept in memory (a mirror loaded once at start), so get / list / bytes are instant and a backup (snapshot) can carry
   // them. Store stays the only owner: nothing else in the app touches IndexedDB. Safari may clear a site's storage after ~7 days unused when it
   // is not added to the Home Screen; backups carry the archive. Keys: 'chat:<coach>:<day>' (js/athlete/chats.js), 'chatmeta:<coach>', 'kw:<lang>:<id>' (Coach keyword answers, js/coach.js; a cache, not in backups).
-  const BIG = 'ft.big.', mirror = new Map();
+  // Cold records (Dec 2026, start-up memory): 'cold:<key>' records live ONLY in IndexedDB, never in the mirror, never in localStorage, never in
+  // backups; read on demand with getCold (async). First user: the chat pictures of Corrections For Review (js/fixlog.js).
+  const BIG = 'ft.big.', COLD = 'cold:', mirror = new Map();
   let idb = null, bigReady = null;
   function bigOpen(){
     return new Promise(res => {
@@ -124,8 +126,10 @@ const Store = (() => {
     // the fallback copies first (also what an older start without IndexedDB left behind)
     try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith(BIG)){ const v = read(k); if(v !== undefined) mirror.set(k.slice(BIG.length), v); } } }catch(e){}
     bigReady = bigOpen().then(db => { idb = db; if(!db) return;
-      return new Promise(res => { try{ const t_ = db.transaction('kv', 'readonly'), st = t_.objectStore('kv'), rk = st.getAllKeys(), rv = st.getAll();
-        t_.oncomplete = () => { (rk.result || []).forEach((k, i) => { if(!mirror.has(k)) mirror.set(k, rv.result[i]); }); res(); }; t_.onerror = t_.onabort = () => res(); }catch(e){ res(); } });
+      // every record but the cold ones ('cold:…', read only on demand: getCold) is loaded into the mirror
+      return new Promise(res => { try{ const t_ = db.transaction('kv', 'readonly'), st = t_.objectStore('kv');
+        const R = typeof IDBKeyRange !== 'undefined' ? [IDBKeyRange.upperBound(COLD, true), IDBKeyRange.lowerBound(COLD + '\uffff', true)] : [undefined], got = R.map(r => [st.getAllKeys(r), st.getAll(r)]);
+        t_.oncomplete = () => { got.forEach(([rk, rv]) => (rk.result || []).forEach((k, i) => { if(!mirror.has(k) && !String(k).startsWith(COLD)) mirror.set(k, rv.result[i]); })); res(); }; t_.onerror = t_.onabort = () => res(); }catch(e){ res(); } });
     }).catch(() => {});
     return bigReady;
   }
@@ -141,6 +145,9 @@ const Store = (() => {
     list: prefix => [...mirror.keys()].filter(k => !prefix || k.startsWith(prefix)).sort(),
     bytes: () => { let n = 0; mirror.forEach((v, k) => { n += k.length + JSON.stringify(v).length; }); return n; },
     where: () => idb ? 'indexeddb' : 'localstorage',
+    putCold: async (k, v) => { await ready(); if(!idb) return false; try{ await tx('readwrite', st => st.put(v, COLD + k)); return true; }catch(e){ return false; } },
+    getCold: async k => { await ready(); if(!idb) return undefined; try{ return await tx('readonly', st => st.get(COLD + k)); }catch(e){ return undefined; } },
+    delCold: async k => { await ready(); if(!idb) return true; try{ await tx('readwrite', st => st.delete(COLD + k)); }catch(e){} return true; },
   };
 
   // ---------- public ----------

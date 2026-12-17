@@ -92,6 +92,23 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
       const end = await tp.evaluate(([a, b]) => ({ h: location.hash, a: !document.getElementById(a).classList.contains('hide'), b: document.getElementById(b).style.position }), [a, b]);
       ok(A.on && B.on && Math.abs(Math.abs(B.x - A.x) - 390) <= 2 && end.h === want && !end.a && !end.b,
         `swipe ${h} → ${want}: halfway both sections show side by side (${A.x} / ${B.x}), then ${end.h} alone, in place`); }
+    // the pill strip itself swiped: the pill in the middle turns bold italic + coloured at once (no colour fade), the title with it
+    { await tp.evaluate(() => { location.hash = 'gym-prog'; }); await sleep(800);
+      const st = () => tp.evaluate(() => { const row = document.querySelector('#gTabs .pcrow'), on = row.querySelector('button.on');
+        const mid = [...row.querySelectorAll('button')].map(b => [b, Math.abs(b.getBoundingClientRect().left + b.offsetWidth / 2 - row.getBoundingClientRect().left - row.clientWidth / 2)]).sort((a, c) => a[1] - c[1])[0][0];
+        return { on: on.textContent, mid: mid.textContent, title: document.querySelector('#pgGym header h1').textContent, fade: /color/.test(getComputedStyle(on).transitionProperty) }; });
+      const [x0, stp] = await tp.evaluate(() => { const row = document.querySelector('#gTabs .pcrow'), bs = row.querySelectorAll('button'); row.style.scrollSnapType = 'none'; return [row.scrollLeft, bs[1].offsetLeft - bs[0].offsetLeft]; });
+      const seen = [];
+      for(let i = 1; i <= 12; i++){ await tp.evaluate(x => { document.querySelector('#gTabs .pcrow').scrollLeft = x; }, x0 + stp * .8 * i / 12); await sleep(40); seen.push(await st()); }
+      await tp.evaluate(() => { document.querySelector('#gTabs .pcrow').style.scrollSnapType = ''; }); await sleep(900);
+      const bad = seen.filter(x => x.on !== x.mid || x.title !== x.mid || x.fade), last = seen[seen.length - 1];
+      ok(!bad.length && last.mid === 'Week Planner', `strip swiped: the pill in the middle is the chosen one at every step, title with it (${[...new Set(seen.map(x => x.on))].join(' → ')})${bad.length ? ' — off: ' + JSON.stringify(bad[0]) : ''}`); }
+    // a tap two pills away: the highlight goes straight to it (no flicker through the pill in between while the strip glides)
+    { await tp.evaluate(() => { location.hash = 'gym-lib'; }); await sleep(800);
+      await tp.evaluate(() => { window.__on = []; const row = document.querySelector('#gTabs .pcrow'); const mo = new MutationObserver(() => { const o = row.querySelector('button.on'); if(o) window.__on.push(o.textContent); }); mo.observe(row, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+      await tp.evaluate(() => { const row = document.querySelector('#gTabs .pcrow'), cur = row.querySelector('button.on'); row.querySelector(`button[data-i="${+cur.dataset.i + 2}"]`).click(); }); await sleep(900);
+      const seq = await tp.evaluate(() => [...new Set(window.__on)]);
+      ok(seq.join() === 'Week Planner', `tap Week Planner from Workouts: the highlight goes straight there (${seq.join(' → ')})`); }
     // a short drag springs back: the title and the pill end on the section it started on
     await tp.evaluate(() => { location.hash = 'gym-prog'; }); await sleep(800);
     await touch('touchStart', 300, 500); for(let i = 1; i <= 10; i++){ await touch('touchMove', 300 - 230 * i / 10, 500); await sleep(30); }
