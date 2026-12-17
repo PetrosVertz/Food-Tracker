@@ -1804,7 +1804,7 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog .lwtop .lwadded{max-height:96px}
 #ovLog .lwtop .lwadded .lchip{box-shadow:none}
 /* Log Food: the Eaten At time pill (right side of the title bar while foods are in the basket; the whole pill opens the phone's time picker) */
-#ovLog .lwwhenbox{display:flex;justify-content:center;margin:-10px 0 2px}#ovLog .lwwhenbox:empty{display:none}
+#ovLog .lwwhenbox{display:flex;justify-content:center;margin:-16px 0 -4px}#ovLog .lwwhenbox:empty{display:none}
 #ovLog .lwwhen{position:relative;display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 8px;border-radius:999px;background:transparent;color:var(--t-muted);font-size:11.5px;font-weight:600;flex:0 0 auto}
 #ovLog .lwwhen svg{color:var(--t-muted)}
 #ovLog .lwwhen input{position:absolute;inset:-12px -8px;width:auto;height:auto;opacity:0;margin:0;padding:0;border:0}
