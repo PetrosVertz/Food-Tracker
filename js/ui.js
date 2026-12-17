@@ -1142,7 +1142,9 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
   sh.style.removeProperty('height'); if(!bd) return;   // lists too: the size class is the most it may grow to, a short list keeps it small (owner, Dec 2026)
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
-  const need = (hd ? hd.offsetHeight : 0) + bd.offsetHeight + (ft ? ft.offsetHeight : 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
+  const outer = e => { if(!e) return 0; const c = getComputedStyle(e); return e.offsetHeight + (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); }, sc = getComputedStyle(sh);
+  // margins (a footer's .actions has an 18 px top margin) and the sheet's own border count too: left out, the body came out a few px short, scrolled and faded its last line (Dec 2026)
+  const need = outer(hd) + outer(bd) + outer(ft) + (parseFloat(sc.borderTopWidth) || 0) + (parseFloat(sc.borderBottomWidth) || 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
   if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important');
   bd.classList.toggle('canscroll', bd.scrollHeight > bd.clientHeight + 4); }   // the soft fade at the bottom only shows when there is more to scroll to
 // a pop-up follows what is in it: when its content changes (a search, a list loading, a section opening, a size class) it grows or shrinks

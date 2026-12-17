@@ -568,7 +568,7 @@ $('gRecV').addEventListener('click', e => {
 });
 $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-cvo]'); if(o) cvChoose(+o.dataset.cvo); });
 
-// Patch 21 (#61): Workouts page collapses the nav bar and pills like My Food Log (body.pillsunk) when the page or either library list scrolls down;
+// Patch 21 (#61): Workouts page collapses the nav bar and pills like My Food Log (body.pillsunk) when the page scrolls down (the lists no longer scroll on their own, Dec 2026);
 // they return only when the page and both lists are back at the top, or on leaving the page.
 { const pg = $('pgGym'), unsink = () => document.body.classList.remove('pillsunk'), last = new WeakMap();
   const atTop = () => pg.scrollTop <= 2 && [...pg.querySelectorAll('.libscroll')].every(l => l.scrollTop <= 2);

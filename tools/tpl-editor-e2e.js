@@ -46,6 +46,8 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     ok(g.noteCount === 0 && g.topNote !== 'none' && g.noteTop >= g.titleBot, `[${scheme}] the weights note appears once, just under the title, not on cards`);
     ok(!g.cancel.some(t => /cancel/i.test(t)), `[${scheme}] no Cancel button (${g.cancel.join(' / ')})`);
     ok(!g.over, `[${scheme}] no sideways scroll at 320 px`);
+    const ft = await page.evaluate(() => { $('tpDel').classList.remove('hide'); const d = $('tpDel').getBoundingClientRect(), v = $('tpSave').getBoundingClientRect(); return [d.width, v.width, d.height, v.height, d.top, v.top]; });
+    ok(Math.abs(ft[0] - ft[1]) <= 1 && Math.abs(ft[2] - ft[3]) <= 1 && Math.abs(ft[4] - ft[5]) <= 1, `[${scheme}] Hold to Delete and Save are the same size, side by side (${ft.map(Math.round)})`);
     // unit labels: cardio shows Min, not Rest
     ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#tpList .tpcard')].pop(); return !isCardio(TP.exercises[TP.exercises.length - 1].exId) || /min/i.test(c.querySelector('.tpsteps').innerText); }), `[${scheme}] cardio card keeps its Min label`);
     // steppers still edit

@@ -1264,6 +1264,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .tpkgnote{margin:0 0 var(--s2);font-size:12px;color:var(--t-muted)}
 #ovTpl .sheet.tpsheet label{margin-top:var(--s2)} #ovTpl .sheet.tpsheet h3{margin:var(--s3) 0 var(--s2)}
 #ovTpl .actions{margin-top:var(--s3);flex-wrap:nowrap} #ovTpl .actions .btn,#ovTpl .actions .pillbtn{flex:1 1 0;min-width:0}
+#ovTpl .pop-ft.actions .btn,#ovTpl .pop-ft.actions .pillbtn{padding:0 12px;height:52px;min-height:52px;box-sizing:border-box}   /* Dec 2026: Hold to Delete and Save are exactly the same size (different paddings made Save wider) */
 .tpcard{padding:var(--s2) var(--s3)!important;margin-bottom:var(--s2)}
 .tpcard .tph{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 .tpcard .tph .tpname{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -1276,16 +1277,13 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .tpcard .stepper.pillstep{border-radius:var(--r-pill);height:40px;overflow:hidden;padding:0 3px;align-items:center;gap:2px}
 .tpcard .stepper.pillstep button{border-radius:var(--r-pill);width:34px;height:34px;flex:0 0 34px}
 
-/* Patch 21 (#61): Saved + Past Workouts are always open, each a window of about three rows that scrolls on its own (swipe-delete keeps horizontal; vertical is the list's) */
+/* Patch 21 (#61): Saved + Past Workouts are always open. Dec 2026 (owner): every row shows and the whole page scrolls (no inner 3-row windows) */
 #gTplV .libsec{margin-top:14px}
 #gTplV .libh{display:flex;align-items:center;gap:8px;padding:0 4px 2px}
 #gTplV .libh b{font-size:16px}
 #gTplV .libh .fn{font-size:14px;color:var(--muted);padding:0;background:none;border-radius:0}   /* count: a faint dot, then the number (no circled pill) */
 #gTplV .libh .fn::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--t-text);opacity:.3;margin-right:8px;vertical-align:middle}
-#gTplV .libscroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
 #gTplV .libscroll .list{margin-top:6px}
-#gTplV .libscroll.more{max-height:340px}   /* fallback; libFit() (js/gym.js) sets the real height = first three rows */
-#gTplV .libscroll:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:var(--r-row,14px)}
 
 /* editor: the remove (X) on each exercise is a plain icon, no pill behind it */
 .tpcard .tph .tprm{background:none!important;border:0!important;box-shadow:none!important;width:32px;height:32px;padding:0;color:var(--t-muted)!important;display:inline-flex;align-items:center;justify-content:center}
