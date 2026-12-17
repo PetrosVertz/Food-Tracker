@@ -265,7 +265,7 @@ async function run(browser, port){
   { const p = await page(browser, port, { noSession: true });
     await p.evaluate(() => openLogSearch()); await wait(p, 300); await p.fill('#lSearch', 'banana'); await wait(p, 400);
     await p.click('#lResults [data-lplus]'); await wait(p, 400);
-    must(await p.evaluate(() => $('lSearch').value === '' && LW.added.length === 1 && $('lAdded').children.length === 1), '#54 food: search cleared after logging, entry kept');
+    must(await p.evaluate(() => $('lSearch').value === '' && LW.added.length === 1 && $('lAdded').querySelectorAll('.lchip').length === 1), '#54 food: search cleared after logging, entry kept (one food bubble; the Eaten At pill sits beside it)');
     await p.evaluate(() => { openLogSearch(); }); await p.fill('#lSearch', 'banana'); await wait(p, 400);
     await p.evaluate(() => document.querySelector('#lResults [data-lopen]').click()); await wait(p, 200);
     must(await p.evaluate(() => $('lSearch').value === 'banana'), '#54 food: opening the amount editor does not clear the search');

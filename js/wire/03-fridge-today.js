@@ -401,4 +401,4 @@ $('lEdit').addEventListener('input', e => { if(!e.target.matches('.lan') || !LW.
 $('lEdit').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.lan')) lwEditSave(); });
 
 // Log Food basket: the time the foods were eaten (js/today.js › lwChips(), applied by lwDone())
-$('lAdded').addEventListener('change', e => { if(e.target.id !== 'lWhen' || !e.target.value) return; LW.time = e.target.value; Phone.haptic(); lwChips(); });
+$('lWhenBox').addEventListener('change', e => { if(e.target.id !== 'lWhen' || !e.target.value) return; LW.time = e.target.value; Phone.haptic(); lwChips(); });
