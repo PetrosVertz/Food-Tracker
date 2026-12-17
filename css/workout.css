@@ -1852,3 +1852,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 @keyframes lrFin{from{color:var(--t-accent-ink,var(--t-accent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-accent) 45%,var(--t-line));background:var(--t-card2,var(--panel2))}}
 @media (prefers-reduced-motion: reduce){ .lrlink.lrout,.lrlink.lrin,.lrlink.lrback{animation:none} }
 .exmeta .extend{color:var(--t-accent-ink,var(--t-accent))}   /* 0.7.11 #18: tendon work tag on the card (hidden for now: TENDON_ON) */
+/* owner 17 Dec (#6): Gym Buddy Progress tile: the next two muscles under the strongest gain */
+#ghProg .ghmus{display:grid;gap:6px;margin-top:auto}
+#ghProg .ghmus span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:var(--fs-label)}
+#ghProg .ghmus em{font-style:normal;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ghProg .ghmus b{font-weight:800;font-style:italic;color:var(--t-text)}
+#ghProg .ghmus b.up{color:var(--t-done)} #ghProg .ghmus b.down{color:var(--t-sore)} :root[data-theme="light"] #ghProg .ghmus b.down{color:var(--t-fail)}
