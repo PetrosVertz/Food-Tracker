@@ -2115,9 +2115,13 @@ body.ovopen section.page>.pcar,body:has(.overlay.open,.overlay.closing) section.
 #bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
 #bgfx>*{position:absolute;will-change:transform}
 /* icons: the text colour at a whisper, each on its own very slow back-and-forth (positions, sizes and speeds set inline, seeded so they never jump around) */
-#bgfx.bgicons{--gym-pattern-opacity:.125}
+#bgfx.bgicons{--gym-pattern-opacity:.125;opacity:var(--gym-pattern-opacity)}
 :root[data-theme="light"] #bgfx.bgicons{--gym-pattern-opacity:.15}
-#bgfx.bgicons::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("../img/bg/pattern.svg") repeat;background-size:360px 490px;opacity:var(--gym-pattern-opacity)}
+#bgfx.bgicons>span{display:block;line-height:0;top:0;animation:bgrise 140s linear infinite}
+#bgfx.bgicons>span>img{display:block;animation:bgturn 200s linear infinite}
+@keyframes bgrise{from{transform:translate3d(0,108vh,0)} to{transform:translate3d(0,-14vh,0)}}
+@keyframes bgturn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ #bgfx.bgicons>span{transform:translate3d(0,var(--ys),0)} #bgfx.bgicons>span>img{animation:none!important} }
 @keyframes bgdrift{from{transform:translate3d(0,0,0) rotate(var(--r0))} to{transform:translate3d(var(--dx),var(--dy),0) rotate(var(--r1))}}
 /* Special Looks */
 #bgfx.bglook{background:var(--lk-base)}
