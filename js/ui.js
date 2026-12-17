@@ -32,6 +32,7 @@ const ICON = {
   fuelup: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M11.8 8.8L9 12.4h3.6l-1.2 2.8"/>',   // Pre-Workout: a battery charging
   refill: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/><path d="M12 9v6M9 12h6"/>',   // Post-Workout: a circular arrow with a plus
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  drop: '<path d="M12 3.2c3.3 4 6 7.2 6 10.6a6 6 0 0 1-12 0c0-3.4 2.7-6.6 6-10.6z"/><path d="M9.2 14.6a2.9 2.9 0 0 0 2.4 2.6"/>',   // Full Breakdown › Electrolytes heading
   gauge: '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3.6-5"/><path d="M4 17h2M18 17h2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   medal: '<circle cx="12" cy="15" r="5"/><path d="M8.7 11.2L6 3h4l2 5M15.3 11.2L18 3h-4l-2 5"/><path d="M12 13v4"/>',
