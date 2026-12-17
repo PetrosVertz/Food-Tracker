@@ -2035,7 +2035,7 @@ function ghLine(wv){ const W = 142, H = 44, n = wv.length, sm = wv.map((v, i) =>
   for(let i = 0; i < n - 1; i++){ const a = P[Math.max(0, i - 1)], b = P[i], e = P[i + 1], g = P[Math.min(n - 1, i + 2)];
     c += `C${f(b[0] + (e[0] - a[0]) / 6)},${f(cl(b[1] + (e[1] - a[1]) / 6))} ${f(e[0] - (g[0] - b[0]) / 6)},${f(cl(e[1] - (g[1] - b[1]) / 6))} ${f(e[0])},${f(e[1])}`; }
   const L = P[n - 1];
-  return `<svg class="ghline" viewBox="-5 0 ${W + 10} ${H}" aria-hidden="true"><path d="${c}L${W},${H - 0.5}L0,${H - 0.5}Z" class="ar"/><line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" class="base"/><path d="${c}" class="ln"/><circle cx="${f(L[0])}" cy="${f(L[1])}" r="4" class="dot"/></svg>`; }
+  return `<svg class="ghline" viewBox="-5 0 ${W + 10} ${H}" aria-hidden="true"><path d="${c}L${W},${H - 0.5}L0,${H - 0.5}Z" class="ar"/><line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" class="base"/><path d="${c}" class="ln" pathLength="1"/><circle cx="${f(L[0])}" cy="${f(L[1])}" r="4" class="dot"/></svg>`; }
 const ghHead = (ic, key, right) => `<div class="bth">${ic ? `<span class="btic">${svgIcon(ic, 18, 2)}</span>` : ''}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
 // the Workouts tile has two spiders, upper body and lower body, that slide over every 9 s exactly like the RECOVERY+ body (same timer, same motion): fewer spokes each, so the chart can be big
 // Shoulders (a long name with no nickname) sits at the bottom of the upper spider, never at a side
@@ -2056,6 +2056,22 @@ function ghFabClear(){ const fab = $('fab'), pg = $('pgGym'); if(!fab || !pg || 
 function ghProgTop(){ if(typeof sbmMuscles !== 'function') return []; let L = [];
   try{ L = sbmMuscles().map(sbmStat).filter(x => x && Number.isFinite(x.pct)); }catch(e){ return []; }
   return L.some(x => Math.abs(x.pct) >= .5) ? L.sort((a, b) => b.pct - a.pct).slice(0, 3) : []; }   // all flat: the old stat + volume line says more
+// owner 17 Dec (#2): opening Gym Buddy draws its graphs in, once per visit (never on a redraw): the muscle webs grow out from the middle with a small
+// spring and their set counts count up, the volume line draws itself left to right (then its fill and end dot), the big Progress number and the
+// muscles under it count up. Transform / opacity / stroke only; Reduce Motion: they are simply there
+function ghGraphsIn(){ if(reducedMotion()) return; const A = (el, kf, o) => el && el.animate && el.animate(kf, { fill: 'backwards', ...o }), D = 60;   // D: after the tile's own rise
+  $('ghLib').querySelectorAll('.btspi').forEach(sp => {
+    sp.querySelectorAll('.sh').forEach(sh => A(sh, [{ transform: 'scale(0)', opacity: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 900, delay: D + 120, easing: 'cubic-bezier(.3,1.25,.5,1)' }));
+    sp.querySelectorAll('.dt').forEach((dt, i) => A(dt, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: D + 700 + i * 40, easing: 'ease-out' }));
+    sp.querySelectorAll('.gsl b').forEach(b => countUp(b, 0, 900, D + 120)); });
+  { const g = $('ghProg'), ln = g.querySelector('.ghline .ln');
+    if(ln){ A(ln, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1100, delay: D + 150, easing: 'cubic-bezier(.45,0,.2,1)' });
+      A(g.querySelector('.ghline .ar'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: D + 950, easing: 'ease-out' });
+      const dot = g.querySelector('.ghline .dot'); if(dot){ dot.style.transformBox = 'fill-box'; dot.style.transformOrigin = 'center'; }
+      A(dot, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 420, delay: D + 1150, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+    g.querySelectorAll('.btstat.big b').forEach(b => countUp(b, 0, 900, D + 150));
+    g.querySelectorAll('.ghmus span').forEach((r, i) => { A(r, [{ opacity: 0, transform: 'translate3d(-6px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 400, delay: D + 450 + i * 120, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      countUp(r.querySelector('b'), 0, 800, D + 450 + i * 120); }); } }
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
   // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
@@ -2085,7 +2101,7 @@ function renderGymHub(fresh){
   ghFabClear();
   [['ghLib', 'hubLib'], ['ghProg', 'hubProg'], ['ghWeek', 'hubWeek']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
   { const p = $('pgGym'); if(p) p.classList.remove('bentofree'); }   // Gym Buddy home never scrolls (the cards shrink instead)
-  if(fresh) bentoRise($('gBento'));
+  if(fresh){ bentoRise($('gBento')); ghGraphsIn(); }
 }
 // Week Planner: Mon … Sun pills (done = green tick, today = accent ring, gym day = raised grey with the gym icon, rest = dark with a dash).
 // Patch 27 (#4): a planned Gym Day that was skipped (Skip on the gym card, or a past planned day with no workout) = red X in the same circle;

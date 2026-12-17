@@ -43,7 +43,7 @@ const shots = (() => { const i = process.argv.indexOf('--shots'); return i > -1 
   for(const [w, h, light] of [[390, 844, false], [320, 568, true]]){
     const p = await browser.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errs.push(e.message));
     await boot(p, { light }); await go(p, '#today');
-    const D = await seed(p); await sleep(400);
+    const D = await seed(p); await sleep(1700);   // owner 17 Dec: new foods land one by one and the bar numbers count up (about 1.5 s)
     let s = await state(p);
     const eggs = { p: 12, c: 1, f: 10 };
     // matched cards: the test needs the built-in foods to match
@@ -118,7 +118,7 @@ const shots = (() => { const i = process.argv.indexOf('--shots'); return i > -1 
 
   // over-target projection: the grey part stops at the bar end and the number still shows only what was eaten
   { const p = await browser.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errs.push(e.message));
-    await boot(p); await go(p, '#today'); await seed(p, true); await sleep(300);
+    await boot(p); await go(p, '#today'); await seed(p, true); await sleep(1700);   // the numbers count up first (owner 17 Dec)
     const s = await state(p);
     ok(s.bars[0].pw === 100 && s.bars[0].txt.includes('12 / 60'), `over target: grey protein part is capped at the bar end, number stays ${s.bars[0].txt}`);
     ok(s.tot.p === 12, 'over target: totals still eaten-only');

@@ -678,12 +678,10 @@ function todayFit(){ const pg = $('pgToday'), w = $('dEatenWrap'); if(!pg || !w 
   // the title row's real height: measured with its height released, and with offsetHeight (scrollHeight counted the blur band under it and its own
   // old height, so every re-check made the row taller and left a gap above and below "Logged Foods")
   const sm = document.querySelector('#dEatenFold>summary'); if(sm && pg.classList.contains('pinned')){ sm.style.height = 'auto'; const h = Math.ceil(sm.offsetHeight); sm.style.height = ''; pg.style.setProperty('--sumh', (h + 2) + 'px'); } }
-function renderToday(){
-  const d = curDay, di = dayInfo(d), tg = targetFor(d), tot = dayTotals(d), entries = (dayLog[d] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
-  const diff = daysUntil(d);
-  $('dLabel').textContent =   // 0.6.3: just the date
-    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  setSeg('#dType', di.type); $('gymBox').classList.toggle('hide', di.type !== 'gym'); setSeg('#dWork', di.work || ''); $('dTime').value = di.time || ''; syncClocks();
+// owner 17 Dec (#1): the calorie number, P / C / F, Advanced and fibre / electrolyte bars; each bar slides from where it was to its new length (ui.js barsRedraw).
+// Foods still waiting to land (LAND.wait) are left out until they land, so the bars count up with each one
+function todayBars(d, tg){
+  const tot = landTotals(d);
   // hero bars (0.6.8.2): slim, fully round; "112 / 160 g" sits inside at the right end; where the fill reaches the letters they flip colour (two text layers, one clipped to the fill)
   // Patch 26 (#63): pa = what the waiting Fill My Macros cards would add: a grey part from the end of the fill to where it would land (numbers stay eaten-only)
   const pend = planPending(d);
@@ -692,11 +690,42 @@ function renderToday(){
     return `<div class="mrow hero ${cls} ${st || ''}${proj ? ' hasproj' : ''}"><small>${label}</small><span class="hbar">${proj}<i style="width:${w}%"></i><em>${txt}</em><em class="inv" style="clip-path:inset(0 ${100 - w}% 0 0)">${txt}</em>${proj ? `<span class="sr">${t('planProj', { n: Math.round(a + pa) + u.trim() })}</span>` : ''}</span></div>`; };
   const usedUp = !!tg && Math.round(tot.kcal) >= tg.k, ms = k => tg ? macroState(k, { p: tot.p, c: tot.c, f: tot.f }[k], tg[k], usedUp) : '';
   const macros = mrow('p', t('protein'), tot.p, tg && tg.p, ' g', ms('p'), pend.p) + mrow('c', t('carbs'), tot.c, tg && tg.c, ' g', ms('c'), pend.c) + mrow('f', t('fat'), tot.f, tg && tg.f, ' g', ms('f'), pend.f);
-  $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${tgKnobHtml()}</div>` + macros;
+  barsRedraw($('dTotals'), () => $('dTotals').innerHTML = `<div class="kchead"><span class="kcnum" style="color:${kcalColor(tot.kcal, tg && tg.k)}">${Math.round(tot.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')}<small>${tg ? '/ ' + tg.k.toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') + ' kcal' : 'kcal'}</small></span>${tgKnobHtml()}</div>` + macros);
   // Advanced pop-up (#ovAdv, Dec 2026): calories, every macro and fibre on the same bars, then electrolytes and carb timing
   const fT = fibTarget(tg), kHit = tg && Math.round(tot.kcal) >= tg.k ? (Math.round(tot.kcal) > tg.k + 100 ? 'red' : 'hit') : '';
-  $('advKcal').innerHTML = `<div class="advsec"><span class="advico mc">${svgIcon('chart', 16, 2.4)}</span>${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros;
-  $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot);
+  barsRedraw($('advKcal'), () => $('advKcal').innerHTML = `<div class="advsec"><span class="advico mc">${svgIcon('chart', 16, 2.4)}</span>${t('advMacrosH')}</div>` + mrow('k', t('advCalories'), tot.kcal, tg && tg.k, '', kHit, 0) + macros);
+  barsRedraw($('dExtrasBody'), () => $('dExtrasBody').innerHTML = mrow('fi', t('fibre'), tot.fib || 0, fT, ' g', Math.round(tot.fib || 0) >= fT ? 'hit' : '', pend.fib) + elecHtml(tot));
+}
+// owner 17 Dec (#3): foods just logged land one by one: each flies in from the right with the delete glow in green, its calories count up and
+// the bars count along (they finish a little after it lands); the next one comes LAND.gap later (the last one has landed 2.5 s after Done, however many; at most 0.8 s apart).
+// Only on the day already shown with My Food Log on screen (any way of adding: Log Food, Quick Add, Copy Yesterday, coach cards…); Reduce Motion: they are just there
+const LAND = { day: null, seen: null, wait: [], tm: 0, gap: 830 };
+function landSeen(d, entries){ const ids = entries.map(e => e.id), shown = !$('pgToday').classList.contains('hide') && !reducedMotion();
+  if(LAND.day === d && LAND.seen && shown) ids.forEach(id => { if(!LAND.seen.has(id) && !LAND.wait.includes(id)) LAND.wait.push(id); });
+  else { LAND.wait = []; clearTimeout(LAND.tm); LAND.tm = 0; }
+  LAND.wait = LAND.wait.filter(id => ids.includes(id)); LAND.day = d; LAND.seen = new Set(ids); }
+function landTotals(d){ const tot = dayTotals(d); if(!LAND.wait.length || LAND.day !== d) return tot;
+  (dayLog[d] || []).forEach(e => { if(LAND.wait.includes(e.id)) Object.keys(tot).forEach(k => { tot[k] -= +e[k] || 0; }); }); return tot; }
+const landCard = id => [...$('dLog').children].find(c => c.dataset.eid === String(id));
+function landHold(){ LAND.wait.forEach(id => { const c = landCard(id); if(c) c.classList.add('lhold'); });
+  if(LAND.wait.length && !LAND.tm){ LAND.gap = LAND.wait.length > 1 ? Math.min(800, 1600 / (LAND.wait.length - 1)) : 800; LAND.tm = setTimeout(landNext, 300); } }   // 300 ms: the Log Food window is closing
+function landNext(){ LAND.tm = 0; const id = LAND.wait.shift(); if(id == null) return; const c = landCard(id);
+  if(c){ const sib = []; for(let n = c.nextElementSibling; n; n = n.nextElementSibling) if(!n.classList.contains('lhold')) sib.push([n, n.getBoundingClientRect().top]);
+    c.classList.remove('lhold');
+    sib.forEach(([n, y]) => { const dy = y - n.getBoundingClientRect().top; if(Math.abs(dy) > .5) n.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
+    c.animate([{ opacity: 0, transform: 'translate3d(110%,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1.05)' });
+    c.classList.add('lglow'); setTimeout(() => c.classList.remove('lglow'), 1150);
+    countUp(c.querySelector('.ekc'), 0, BAR_MS, 150); }
+  todayBars(curDay, targetFor(curDay));
+  if(LAND.wait.length) LAND.tm = setTimeout(landNext, LAND.gap); }
+function renderToday(){
+  const d = curDay, di = dayInfo(d), tg = targetFor(d), entries = (dayLog[d] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+  const diff = daysUntil(d);
+  $('dLabel').textContent =   // 0.6.3: just the date
+    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  setSeg('#dType', di.type); $('gymBox').classList.toggle('hide', di.type !== 'gym'); setSeg('#dWork', di.work || ''); $('dTime').value = di.time || ''; syncClocks();
+  landSeen(d, entries);   // owner 17 Dec (#3): which foods are new and wait to land
+  todayBars(d, tg);
   // Carb and Protein Timing (Dec 2026, owner): the day slider and the card of the window under the dot (js/fuel.js)
   $('dTiming').innerHTML = tg ? Fuel.html(d) : '';
   // owner 17 Dec (#2): which supplement changes what (water added to the day, carbs / protein to have with it); supplements never count in macros
@@ -706,8 +735,9 @@ function renderToday(){
   // The time shows only when you tap the row (the edit sheet).
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
-  $('dLog').innerHTML = entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
-    : `<div class="empty nologbox"><b>${t('noLoggedFoods')}</b>${t('noLogHint')}</div>`;   // owner 17 Dec: the old dotted box is back, its title smaller
+  setHTML($('dLog'), entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}"><div class="et"><span class="name"><span class="nmt">${catIcon(catOf(e))}${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
+    : `<div class="empty nologbox"><b>${t('noLoggedFoods')}</b>${t('noLogHint')}</div>`);   // owner 17 Dec: the old dotted box is back, its title smaller
+  landHold();   // owner 17 Dec (#3): new foods wait hidden, then land one by one
   const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left
   $('copyYesterday').classList.toggle('hide', !hasY); $('dEatenFold').classList.toggle('hasy', hasY);
   renderPlan();
