@@ -391,7 +391,7 @@ function pillsIn(els, dy = PILL_DROP, op0 = 0){
   (els || pillsNow()).forEach(el => { const op = getComputedStyle(el).opacity;   // a greyed-out AI pill keeps its dimmed look
     el.style.willChange = 'transform,opacity';
     el.animate([{ transform: `translate3d(0,${dy}px,0)`, opacity: Math.min(op0, op) }, { transform: 'translate3d(0,0,0)', opacity: op }],
-      { duration: Math.max(120, PILL_IN * dy / PILL_DROP), easing: PILL_EASE, fill: 'backwards' }).finished.then(() => { el.style.willChange = ''; }, () => {}); });
+      { duration: Math.max(120, PILL_IN * dy / PILL_DROP), easing: PILL_EASE, fill: 'backwards' }).finished.then(() => { el.style.willChange = ''; navClearSoon(); }, () => {}); });   // the page end is measured again with the pills in place (navClear skips them while hidden at start-up)
   requestAnimationFrame(() => all.forEach(el => el.style.transition = ''));
 }
 function pillSwap(soft){
@@ -1199,7 +1199,9 @@ if(window.visualViewport){ const kb = () => { const k = Math.max(0, Math.round(i
 // --clr-sunk, used by the page padding in css/layout.css). When the bar grows back while the list is at its end, the list rides up with it.
 const NAV_GAP = 12;
 function navClear(){ const rail = document.querySelector('.rail'); if(!rail || !rail.offsetWidth) return;
-  const bot = document.documentElement.clientHeight, sunk = document.body.classList.contains('pillsunk');
+  // Home Screen app on iPhone: pages and the bar are sized to the real screen (--appH, index.html); the reported height is shorter there
+  // (~47 px), so measuring from it left the end of every page under the bar
+  const de = document.documentElement, bot = (de.classList.contains('pwa') && parseFloat(de.style.getPropertyValue('--appH'))) || de.clientHeight, sunk = document.body.classList.contains('pillsunk');
   let top = rail.offsetTop;   // layout position: the sink transform / translate are not counted, so this is the full-size spot
   ['#fab', '#fab2', '.coachpill', '.shopdock'].forEach(s => document.querySelectorAll(s).forEach(e => { if(!e.offsetWidth || e.classList.contains('hide') || e.classList.contains('pillghost') || e.classList.contains('cghost')) return;
     const cs = getComputedStyle(e); if(cs.visibility === 'hidden' || cs.display === 'none' || (!sunk && +cs.opacity === 0)) return;
