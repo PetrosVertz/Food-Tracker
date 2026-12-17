@@ -298,7 +298,7 @@ $('planBtn').addEventListener('click', async () => {
 });
 // the chef face inside the pill is drawn by planBusy() only while it thinks
 // Logged Foods stays open: the list is always there (the pill sits where the arrow was)
-$('dEatenFold').querySelector('summary').addEventListener('click', e => { if(!e.target.closest('#copyYesterday')) e.preventDefault(); });
+$('dEatenFold').querySelector('summary').addEventListener('click', e => { if(!e.target.closest('#copyYesterday')) e.preventDefault(); if(e.target.closest('.nologt')) $('copyYesterday').click(); });   // owner 17 Dec: tapping "Yesterday's Log" reuses it too
 
 
 document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => goBack()));
