@@ -1028,7 +1028,8 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 #ovCook .actions .btn.aiafter{display:flex}
 
 /* 0.7.9.3 icons: food category icon, small and muted, never crowds the name */
-.cico{flex:none;color:var(--t-muted);vertical-align:-3px;margin-right:6px}
+.cico{flex:none;vertical-align:-3px;margin-right:6px;object-fit:contain}
+.eqi{flex:none;vertical-align:-2px;object-fit:contain}
 .foldh .cico{margin-right:8px;vertical-align:-3px}
 .pitem .cico{margin:0 0 2px}
 .eatrow .nmt .cico,.lrn .nm .cico{width:14px;height:14px;vertical-align:-2px;margin-right:5px}
@@ -2114,9 +2115,9 @@ body.ovopen section.page>.pcar,body:has(.overlay.open,.overlay.closing) section.
 #bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
 #bgfx>*{position:absolute;will-change:transform}
 /* icons: the text colour at a whisper, each on its own very slow back-and-forth (positions, sizes and speeds set inline, seeded so they never jump around) */
-#bgfx.bgicons{color:var(--t-text);opacity:.1}
-:root[data-theme="light"] #bgfx.bgicons{opacity:.13}
-#bgfx.bgicons>span{display:block;line-height:0;transform:rotate(var(--r0));animation:bgdrift 80s ease-in-out infinite alternate}
+#bgfx.bgicons{--gym-pattern-opacity:.125}
+:root[data-theme="light"] #bgfx.bgicons{--gym-pattern-opacity:.15}
+#bgfx.bgicons::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("../img/bg/pattern.svg") repeat;background-size:360px 490px;opacity:var(--gym-pattern-opacity)}
 @keyframes bgdrift{from{transform:translate3d(0,0,0) rotate(var(--r0))} to{transform:translate3d(var(--dx),var(--dy),0) rotate(var(--r1))}}
 /* Special Looks */
 #bgfx.bglook{background:var(--lk-base)}

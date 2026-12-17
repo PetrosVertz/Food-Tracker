@@ -64,6 +64,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/wire/09-tabs-targets-recovery.js',
   'js/wire/10-workout.js',
   // 0.7.10.2 rank plates (rankIcon in gym.js): 15 ranks, large (36 px and up) and small
+  'img/icons/food/dairy.svg', 'img/icons/food/meat.svg', 'img/icons/food/fish.svg', 'img/icons/food/bread.svg', 'img/icons/food/rice.svg', 'img/icons/food/veg.svg', 'img/icons/food/fruit.svg', 'img/icons/food/nuts.svg', 'img/icons/food/oil.svg', 'img/icons/food/sweets.svg', 'img/icons/food/drink.svg', 'img/icons/food/meal.svg', 'img/icons/food/caps.svg', 'img/icons/equip/dark/barbell.svg', 'img/icons/equip/dark/dumbbell.svg', 'img/icons/equip/dark/machine.svg', 'img/icons/equip/dark/cable.svg', 'img/icons/equip/dark/bodyweight.svg', 'img/icons/equip/dark/kettlebell.svg', 'img/icons/equip/dark/band.svg', 'img/icons/equip/light/barbell.svg', 'img/icons/equip/light/dumbbell.svg', 'img/icons/equip/light/machine.svg', 'img/icons/equip/light/cable.svg', 'img/icons/equip/light/bodyweight.svg', 'img/icons/equip/light/kettlebell.svg', 'img/icons/equip/light/band.svg', 'img/bg/pattern.svg',
   'img/rank/large/bronze-III.svg', 'img/rank/large/bronze-II.svg', 'img/rank/large/bronze-I.svg',
   'img/rank/large/silver-III.svg', 'img/rank/large/silver-II.svg', 'img/rank/large/silver-I.svg',
   'img/rank/large/gold-III.svg', 'img/rank/large/gold-II.svg', 'img/rank/large/gold-I.svg',

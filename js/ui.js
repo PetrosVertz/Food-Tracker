@@ -19,7 +19,7 @@ const ICON = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/>',   // the Leaderboard Attempt trophy (gym.js ICO_TROPHY)
   swap: '<path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/>',   // Swap Exercise (gym.js ICO_SWAP)
   emptywk: '<rect x="4.5" y="4" width="15" height="16" rx="3.5" stroke-dasharray="3 2.6"/><path d="M12 9.5v5M9.5 12h5"/>',
-  machpos: '<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', attach: '<path d="M12 2.5V8"/><path d="M6.5 19v-4.5a5.5 5.5 0 0 1 11 0V19z"/>',
+  machpos: '<path d="M5 4l2.5 9H15M10.5 13v6M7 19h7M19 6v7M16.8 8.2L19 6l2.2 2.2M16.8 10.8L19 13l2.2-2.2"/>', attach: '<path stroke-width="1.85" d="M12 2v4.2M9.6 8.6a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0ZM12 11v2M2 18.5L6.9 13.6Q7.5 13 8.4 13H15.6Q16.5 13 17.1 13.6L22 18.5"/><path stroke-width="3.6" d="M2.4 18.1 5.3 15.2M18.7 15.2 21.6 18.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   plusCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>', minusCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>',   // What Changed rows (Save As New Workout)
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -163,10 +163,10 @@ function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = do
   r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement('div'); el.id = 'bgfx'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   if(el.dataset.k === kind) return; el.dataset.k = kind; el.className = kind === 'icons' ? 'bgicons' : 'bglook';
-  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; }
+  el.innerHTML = kind === 'icons' ? '' : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; }
 function applyTheme(){
   const { p, look, fixed, icons } = themeNow(), L = look === 'light', mono = p[0] === 'mono', r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
-  r.setAttribute('data-theme', look); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');
+  r.setAttribute('data-theme', look); document.querySelectorAll('img[data-eqi]').forEach(im => { const u = 'img/icons/equip/' + (look === 'light' ? 'light' : 'dark') + '/' + im.dataset.eqi + '.svg'; if(im.getAttribute('src') !== u) im.setAttribute('src', u); }); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');
   set('--t-accent', L ? p[4] : p[2]); set('--t-on', L ? p[5] : p[3]); set('--t-knob-on', bestOn(L ? p[4] : p[2])); set('--t-accent-ink', L ? p[6] : p[2]);
   set('--t-accent-hi', p[2]);                                                   // owner 2026-12-15: the bright shade, for the coaches' glowing visor eyes (dark glass in both looks)
   set('--t-toast-act', L ? (mono ? '#ffffff' : p[2]) : p[6]);              // toast is near-black in Light (bright accent), near-white in Dark (dark ink)

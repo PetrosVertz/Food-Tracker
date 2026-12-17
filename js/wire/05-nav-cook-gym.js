@@ -140,7 +140,10 @@ if(!ui.seedClean053){
   Object.keys(gymPlan).forEach(k => { const p = gymPlan[k]; if(!p) return; if(gone.includes(p.tpl)){ ch = true; p.tpl = null; if(!p.work) delete gymPlan[k]; } if(p && p.work === 'cardio'){ ch = true; p.work = 'full'; } });
   if(ch){ saveG('tpl'); saveG('plan'); } }
 
-const eqIcon = (e, s) => `<svg viewBox="0 0 24 24" width="${s || 16}" height="${s || 16}" fill="none" stroke="${gymInk(EQ_COL[e]) || 'currentColor'}" style="overflow:visible;color:${gymInk(EQ_COL[e]) || 'inherit'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EQ_ICON[e] || ''}</svg>`;
+// Icon kit v2.0: coloured equipment art, one file per theme in img/icons/equip/{dark,light}/; applyTheme() swaps data-eqi images when the theme changes.
+const EQ_FILES = new Set(['barbell','dumbbell','machine','cable','bodyweight','kettlebell','band']);
+const eqSrc = (e, look) => 'img/icons/equip/' + (look === 'light' ? 'light' : 'dark') + '/' + e + '.svg';
+const eqIcon = (e, s) => EQ_FILES.has(e) ? `<img class="eqi" data-eqi="${e}" src="${eqSrc(e, document.documentElement.getAttribute('data-theme'))}" width="${s || 16}" height="${s || 16}" alt="" aria-hidden="true" decoding="async">` : '';
 
 
 [...GEN_MORE, ...GEN_067].forEach(([id, en, el, alias, cat, sub, unit, state, kcal, protein, carbs, fat, fib, na, k, pieces, piece]) => {
