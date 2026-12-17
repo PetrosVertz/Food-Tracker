@@ -1192,3 +1192,42 @@ function popResize(sh){ const ov = sh.parentNode; if(!ov || !ov.classList.contai
 if(window.visualViewport){ const kb = () => { const k = Math.max(0, Math.round(innerHeight - visualViewport.height - visualViewport.offsetTop));
   document.querySelectorAll('.overlay.popov.open:not(#ovSwap)').forEach(o => o.style.setProperty('--kb', (k > 80 ? k : 0) + 'px')); };
   visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb); }
+
+// ---------- Owner rule 17 Dec (#9): a scrolling page ends just above the bottom bar ----------
+// Scrolled to the end, the last card sits NAV_GAP px above the bar: above the shrunk bar while it is shrunk (body.pillsunk), above the full
+// bar and its pills (Log Food, Start Workout, coach pill) while those show. One measured pair of numbers for every page (CSS vars --clr-full /
+// --clr-sunk, used by the page padding in css/layout.css). When the bar grows back while the list is at its end, the list rides up with it.
+const NAV_GAP = 12;
+function navClear(){ const rail = document.querySelector('.rail'); if(!rail || !rail.offsetWidth) return;
+  const bot = document.documentElement.clientHeight, sunk = document.body.classList.contains('pillsunk');
+  let top = rail.offsetTop;   // layout position: the sink transform / translate are not counted, so this is the full-size spot
+  ['#fab', '#fab2', '.coachpill', '.shopdock'].forEach(s => document.querySelectorAll(s).forEach(e => { if(!e.offsetWidth || e.classList.contains('hide') || e.classList.contains('pillghost') || e.classList.contains('cghost')) return;
+    const cs = getComputedStyle(e); if(cs.visibility === 'hidden' || cs.display === 'none' || (!sunk && +cs.opacity === 0)) return;
+    const r = e.getBoundingClientRect(); if(r.bottom > bot * .6) top = Math.min(top, e.offsetTop || r.top); }));
+  const st = document.documentElement.style, full = Math.max(0, Math.round(bot - top + NAV_GAP)), sk = Math.max(0, Math.round(bot - rail.offsetTop - rail.offsetHeight * .22 - 8 + NAV_GAP));   // .rail sinks by translateY(8px) scale(.78) from its bottom edge (theme.css)
+  if(!sunk || !navClear.full) navClear.full = full;
+  st.setProperty('--clr-full', navClear.full + 'px'); st.setProperty('--clr-sunk', sk + 'px'); }
+function navClearSoon(){ cancelAnimationFrame(navClearSoon.f); navClearSoon.f = requestAnimationFrame(() => requestAnimationFrame(navClear)); }
+addEventListener('resize', navClearSoon); addEventListener('hashchange', () => { setTimeout(navClearSoon, 60); setTimeout(navClearSoon, 450); }); addEventListener('load', navClearSoon);
+// the pills over the bar come and go with the page (Add Food, Log Food, Start Workout, coach pill): measured again when one changes
+addEventListener('load', () => { const mo = new MutationObserver(navClearSoon); ['fab', 'fab2'].forEach(id => { const e = $(id); if(e) mo.observe(e, { attributes: true, attributeFilter: ['class', 'hidden'] }); });
+  document.querySelectorAll('.coachpill,.shopdock').forEach(e => mo.observe(e, { attributes: true, attributeFilter: ['class', 'hidden'] })); });
+// the scroller of the page in view (My Food Log's list has its own when the top is pinned)
+function navScroller(){ const pg = document.querySelector('section.page:not(.hide):not(.pghost)'); if(!pg) return null;
+  const ds = pg.id === 'pgToday' && pg.classList.contains('pinned') ? $('dScroll') : null; return ds || pg; }
+{ let wasSunk = false, sunkAt = 0;
+  new MutationObserver(() => { const s = document.body.classList.contains('pillsunk'); if(s === wasSunk) return; wasSunk = s;
+    if(s){ sunkAt = Date.now(); return; }
+    navClearSoon();
+    // the bar grows back while the list is at its very end: keep the end in view while the page's padding grows (same 0.36 s as the padding)
+    const sc = navScroller(); if(!sc || sc.scrollHeight - sc.clientHeight - sc.scrollTop > 4) return;
+    const t0 = performance.now(), ride = now => { sc.scrollTop = sc.scrollHeight; if(now - t0 < 420) requestAnimationFrame(ride); }; requestAnimationFrame(ride);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // a page so short that it stops scrolling once the bar shrinks would bounce the bar back at once: the bar stays shrunk for a moment after
+  // sinking (navSinkHold), and pulling down at the top of the page brings it back
+  window.navSinkHold = () => Date.now() - sunkAt < 520;
+  let y0 = null;
+  document.addEventListener('touchstart', e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  document.addEventListener('touchmove', e => { if(y0 === null || !document.body.classList.contains('pillsunk') || document.querySelector('.overlay.open')) return;
+    if(e.touches[0].clientY - y0 > 24){ const sc = navScroller(); if(sc && sc.scrollTop <= 2){ document.body.classList.remove('pillsunk'); y0 = null; } } }, { passive: true });
+}
