@@ -179,6 +179,18 @@ html.pwa .rail{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(24px,calc(env
 /* Patch 26 (#63): grey 'would land here' part from the waiting Fill My Macros cards; it sits under the real fill, never in the numbers */
 .hbar .hproj{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--t-muted) 55%,var(--t-track));transition:width .35s cubic-bezier(.2,.9,.25,1)}
 @media (prefers-reduced-motion:reduce){.hbar .hproj{transition:none}}
+/* owner 17 Dec (#1): a bar that slides gets a short shine on its tip: bright while it grows, dark while it shrinks (ui.js barsPlay(); Reduce Motion: none) */
+.mbar>i{position:relative}
+.hbar>i::after,.mbar>i::after{content:'';position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent 50%,rgba(255,255,255,.5))}
+.hbar.bshrink>i::after,.mbar.bshrink>i::after{background:linear-gradient(90deg,transparent 50%,rgba(0,0,0,.32))}
+.hbar.bgrow>i::after,.hbar.bshrink>i::after,.mbar.bgrow>i::after,.mbar.bshrink>i::after{animation:barShine 1s ease-out}
+@keyframes barShine{0%{opacity:0}15%,60%{opacity:1}100%{opacity:0}}
+.mrow.hero .hbar i,.mbar i{transition:width .35s cubic-bezier(.2,.9,.25,1),background-color .3s ease}
+/* owner 17 Dec (#3): a food just logged flies in from the right with the delete glow in green (today.js landNext()) */
+@property --lg{syntax:'<number>';inherits:false;initial-value:0}
+#dLog .card.eatrow.lhold{display:none}
+#dLog .card.eatrow.lglow{animation:lgFade 1.1s ease-out both;box-shadow:inset calc(-60px * var(--lg)) 0 40px -30px color-mix(in srgb,var(--t-done) calc(90% * var(--lg)),transparent),0 0 calc(18px * var(--lg)) color-mix(in srgb,var(--t-done) calc(45% * var(--lg)),transparent)!important}
+@keyframes lgFade{0%,40%{--lg:1}100%{--lg:0}}
 #dEatenFold>summary{font-size:var(--fs-title);font-weight:var(--w-bold);letter-spacing:-.4px;margin:var(--s2) 0 var(--s3)}
 #dEatenFold>summary small{font-size:var(--fs-body);font-weight:var(--w-reg);color:var(--t-muted)}
 #dLog{display:flex;flex-direction:column;gap:var(--s2)}

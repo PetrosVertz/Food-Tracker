@@ -473,6 +473,49 @@ function setHTML(el, html){ if(!el || el._h === html) return false; el.innerHTML
 function bentoRise(box){ if(!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   [...box.children].forEach((el, i) => { if(el.animate && !el.classList.contains('hide')) el.animate([{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 420, delay: i * 60, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'backwards' }); }); }
 
+// ---------- owner 17 Dec: numbers that count, bars that fill and empty ----------
+// numParse: the first number in a text and what is around it ("+12.4%", "1,280", "1.280", "45 g"); a separator followed by exactly 3 digits groups thousands
+function numParse(s){ const m = String(s).match(/-?\d[\d.,]*/); if(!m) return null; const raw = m[0].replace(/[.,]$/, ''), ls = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','));
+  const dec = ls > -1 && raw.length - ls - 1 !== 3 ? raw.length - ls - 1 : 0, ds = dec ? raw[ls] : '', ip = dec ? raw.slice(0, ls) : raw, gs = (ip.match(/[.,]/) || [''])[0];
+  return { pre: s.slice(0, m.index), post: s.slice(m.index + raw.length), v: parseFloat(ip.replace(/[.,]/g, '') + (dec ? '.' + raw.slice(ls + 1) : '')), dec, ds, gs }; }
+function numFmt(v, p){ const neg = v < 0, s = Math.abs(v).toFixed(p.dec), [i, d] = s.split('.');
+  return (neg && +s ? '-' : '') + (p.gs ? i.replace(/\B(?=(\d{3})+(?!\d))/g, p.gs) : i) + (d ? p.ds + d : ''); }
+// countUp: the element's number (its first text) counts from `from` to what it says now, easing out; the text ends exactly as it was written.
+// Reduce Motion, no number or nothing to count: it is left as it is
+function countUp(el, from, ms, delay){ const node = el && (el.nodeType === 3 ? el : [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.data))); if(!node) return;
+  const p = numParse(node.data); if(!p || from == null || isNaN(from) || Math.abs(from - p.v) < 1e-9 || reducedMotion()) return;
+  const end = node.data, t0 = performance.now() + (delay || 0); cancelAnimationFrame(node._cu);
+  const step = now => { if(!node.isConnected) return; const k = Math.max(0, Math.min(1, (now - t0) / ms));
+    node.data = k >= 1 ? end : p.pre + numFmt(from + (p.v - from) * (1 - (1 - k) ** 3), p) + p.post; if(k < 1) node._cu = requestAnimationFrame(step); };
+  node.data = p.pre + numFmt(from, p) + p.post; node._cu = requestAnimationFrame(step); }
+// Bars (.hbar / .mbar rows and the big calorie number): barsKeep(root) before a redraw remembers each bar's length, numbers and state; barsPlay(root, kept)
+// after it slides each bar from where it was (mid-slide too) to its new length, counts its numbers along, runs a short shine on the tip
+// (bright growing, dark shrinking) and only then lets a bar turn green / red. Only width and clip-path move; no layout reads.
+const BAR_MS = 1000, BAR_EASE = 'cubic-bezier(.33,1,.68,1)', BAR_ST = ['hit', 'soft', 'red'];
+const barKey = (b, i) => { const r = b.closest('.mrow'), l = r && r.querySelector(':scope>small'); return l ? l.textContent : 'b' + i; };
+const barNums = b => { const r = b.closest('.mrow'); return r ? [...r.querySelectorAll('.hbar em b, :scope>span:last-child>b')] : []; };
+function barNow(fill){ const tw = fill._tw, to = parseFloat(fill.style.width) || 0; if(!tw) return to;
+  const k = Math.min(1, (performance.now() - tw.t0) / BAR_MS); return tw.a + (to - tw.a) * (1 - (1 - k) ** 3); }
+function barsKeep(root){ if(!root) return null; const kept = {};
+  root.querySelectorAll('.hbar,.mbar').forEach((b, i) => { const fill = b.querySelector(':scope>i'), pj = b.querySelector('.hproj'); if(!fill) return;
+    kept[barKey(b, i)] = { w: barNow(fill), pj: pj ? barNow(pj) : 0, n: barNums(b).map(x => { const p = numParse(x.textContent); return p && p.v; }), st: BAR_ST.filter(s => b.closest('.mrow').classList.contains(s)) }; });
+  root.querySelectorAll('.kcnum').forEach((k, i) => { const p = numParse(k.firstChild ? k.firstChild.textContent : ''); kept['kc' + i] = { kc: p && p.v, col: k.style.color }; });
+  return kept; }
+function barsPlay(root, kept){ if(!root || !kept || reducedMotion()) return; const o = { duration: BAR_MS, easing: BAR_EASE };
+  root.querySelectorAll('.hbar,.mbar').forEach((b, i) => { const was = kept[barKey(b, i)], fill = b.querySelector(':scope>i'); if(!was || !fill) return;
+    const to = parseFloat(fill.style.width) || 0, row = b.closest('.mrow');
+    if(Math.abs(to - was.w) > .05){ fill._tw = { a: was.w, t0: performance.now() }; fill.animate([{ width: was.w + '%' }, { width: to + '%' }], o);
+      const inv = b.querySelector('em.inv'); if(inv) inv.animate([{ clipPath: `inset(0 ${100 - was.w}% 0 0)` }, { clipPath: `inset(0 ${100 - to}% 0 0)` }], o);
+      b.classList.add(to > was.w ? 'bgrow' : 'bshrink');
+      const st = BAR_ST.filter(s => row.classList.contains(s)); if(st.join() !== was.st.join()){ row.classList.remove(...st); row.classList.add(...was.st);
+        setTimeout(() => { row.classList.remove(...was.st); row.classList.add(...st); }, BAR_MS * .85); } }
+    const pj = b.querySelector('.hproj'); if(pj){ const pt = parseFloat(pj.style.width) || 0; if(Math.abs(pt - (was.pj || was.w)) > .05){ pj._tw = { a: was.pj || was.w, t0: performance.now() }; pj.animate([{ width: (was.pj || was.w) + '%' }, { width: pt + '%' }], o); } }
+    barNums(b).forEach((x, j) => countUp(x, was.n[j], BAR_MS)); });
+  root.querySelectorAll('.kcnum').forEach((k, i) => { const was = kept['kc' + i]; if(!was) return; countUp(k, was.kc, BAR_MS);
+    if(was.col && was.col !== k.style.color){ const col = k.style.color; k.style.color = was.col; setTimeout(() => { k.style.color = col; }, BAR_MS * .85); } }); }
+// the same, around one redraw: barsRedraw(el, () => el.innerHTML = …)
+function barsRedraw(root, draw){ const kept = barsKeep(root); draw(); barsPlay(root, kept); }
+
 function route(){
   let h = location.hash.slice(1);
   if(!h || h === 'start' || h === 'home'){ history.replaceState(null, '', h === 'home' ? '#foods' : homeHash()); }
