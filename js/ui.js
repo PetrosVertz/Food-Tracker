@@ -1140,7 +1140,7 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 // Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
 // shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
 function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
-  sh.style.removeProperty('height'); if(!bd) return;   // lists too: the size class is the most it may grow to, a short list keeps it small (owner, Dec 2026)
+  sh.style.removeProperty('height'); if(!bd || sh.classList.contains('pfill')) return;   // .pfill (Full Breakdown, owner Dec 2026): always fills the screen, never lowers to fit
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const need = (hd ? hd.offsetHeight : 0) + bd.offsetHeight + (ft ? ft.offsetHeight : 0) + 12; bd.style.flex = f0; bd.style.overflow = o0;
   if(full - need > 28) sh.style.setProperty('height', Math.max(need, 200) + 'px', 'important');
