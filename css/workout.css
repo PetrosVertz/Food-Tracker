@@ -2020,3 +2020,6 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #ghProg .ghmus em{font-style:normal;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ghProg .ghmus b{font-weight:800;font-style:italic;color:var(--t-text)}
 #ghProg .ghmus b.up{color:var(--t-done)} #ghProg .ghmus b.down{color:var(--t-sore)} :root[data-theme="light"] #ghProg .ghmus b.down{color:var(--t-fail)}
+/* the chain sits in the Left set's Half Reps / Negatives row when it has one, so it is midway between the 1L and 1R labels */
+:is(#sesBody,#exsPrev) .exc .setx.lrhost{position:relative}
+.setx.lrhost>.lrlink{top:calc(50% - 11px)}

@@ -1759,6 +1759,10 @@ function attChoose(k){ if(!ATTM || !active) return; const x = active.exercises[A
 
 // an input's width follows its text (CSS field-sizing: content; the size attribute is the fallback where that is missing, e.g. older Safari)
 const inSize = (v, ph) => Math.max(1, String(v || ph || '').length);
+// 0.7.11 #10: the chain between a Left set (lrm) and its Right set (j); '' when there is no live pair
+function lrBtn(x, j, lrm){ const s = x.sets[j]; if(!(lrm >= 0 && lrm < j) || !s || s.skip || x.sets[lrm].skip) return '';
+  const on = lrLinked(x, j), both = s.done || x.sets[lrm].done;   // a ticked side is no longer mirrored: a linked pair keeps only a plain grey chain, an unlinked one shows nothing (owner)
+  return `<button type="button" class="lrlink${on ? ' on' : ''}${both ? (on ? ' fin' : ' gone') : ''}" data-lrlink="${j}" aria-pressed="${on}" aria-label="${esc(t(on ? 'lrLinkedL' : 'lrUnlinkedL'))}"${both ? ' disabled' : ''}>${svgIcon(on ? 'link' : 'unlink', 15, 2)}</button>`; }
 function cardHtml(x, i){
   const ex = exById(x.exId), card = isCardio(x.exId), sc = x.ss ? ssColor(active.exercises, x.ss) : null;
   const hold = isHold(x.exId), doneN = x.sets.filter(s => s.done && isMainSet(s)).length, fresh = !x.ended && !x.sets.some(s => s.done);
@@ -1795,12 +1799,12 @@ function cardHtml(x, i){
     // a finished set older than the newest finished one may be drawn compact when the card is at its height limit (.exc.capped); reopened rows stay full (SET_OPEN: screen state only, never saved)
     const old = s.done && j < lastDone && !SET_OPEN.has(s) ? ' old' : '';
     const sk = !!s.skip, offBtns = '';   // 0.8: no Left Only / Right Only chooser; the L | R pill is a plain on / off switch
-    const lrm = s.side === 'R' && !sk && !PV ? Lat.mate(x, j) : -1, lrB = lrm >= 0 && lrm < j && !x.sets[lrm].skip ? (() => { const on = lrLinked(x, j), both = s.done || x.sets[lrm].done;   // a ticked side is no longer mirrored: a linked pair keeps only a plain grey chain, an unlinked one shows nothing (owner)
-      return `<button type="button" class="lrlink${on ? ' on' : ''}${both ? (on ? ' fin' : ' gone') : ''}" data-lrlink="${j}" aria-pressed="${on}" aria-label="${esc(t(on ? 'lrLinkedL' : 'lrUnlinkedL'))}"${both ? ' disabled' : ''}>${svgIcon(on ? 'link' : 'unlink', 15, 2)}</button>`; })() : '';   // 0.7.11 #10
+    const lrm = s.side === 'R' && !sk && !PV ? Lat.mate(x, j) : -1, lrB = lrBtn(x, j, lrm), lrIn = !!lrB && !!extrasHtml(x.sets[lrm], lrm, x.exId, drafts[lrm]);   // the Left set has Half Reps / Negatives under it: the chain sits in that row, midway between the two labels
+    const xtraL = s.side === 'L' && xtra ? (() => { const r = Lat.mate(x, j); const b = r === j + 1 && !sk && !PV ? lrBtn(x, r, j) : ''; return b ? xtra.replace('class="setx', 'class="setx lrhost').replace(/^(<div[^>]*>)/, '$1' + b) : xtra; })() : xtra;
     const bothBtn = sk ? `<div class="onesd"><button type="button" data-skip data-j="${j}">${t('bothSides')}</button></div>` : '';   // a side skipped before 0.8 can still be brought back
-    return `<div class="setrow${inRow ? ' setblk' : ''} t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">${lrB}
+    return `<div class="setrow${inRow ? ' setblk' : ''} t-${ty}${holdOn === j ? ' holding' : ''}${sk ? ' skipped' : ''}${merge ? ' lmerge' : ''}${mate ? ' rmate' : ''}${atOn(x) && s.type !== 'W' ? ' attset' : ''}${old} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''} ${s.drop ? 'drop' : ''}${s.drop && s.fd ? ' fd' : ''} ${s.side ? 'pair' : ''} ${s.side === 'R' ? 'rside' : ''} ${SSNEXT && SSNEXT.xi === i && SSNEXT.si === j ? 'ssnext' : ''}" data-s="${j}">${lrIn ? "" : lrB}
         <button class="snum ${ty === 'N' ? 'tn' : 'tb'}" data-type aria-label="${s.drop ? t(s.fd ? 'fdToD' : 'dToFd') : t('tapNum')}"${s.drop ? ` aria-pressed="${!!s.fd}"` : ''}>${lbl}</button>${box('w')}${atOn(x) && s.type !== 'W' ? '' : holdOn === j ? holdBox() : box('r')}
-        <button class="sok${inRow && span > 1 ? ' tall' : ''}" data-ok aria-label="${s.done ? t('setDoneL') : t('markDoneL')}"${sk ? ' disabled' : ''}${inRow && span > 1 ? ` style="grid-column:4;grid-row:1 / span ${span}"` : ''}>${ICO_TICK}</button>${inRow ? xtra : ''}</div>` + (sk || inRow ? '' : xtra) + offBtns + bothBtn +
+        <button class="sok${inRow && span > 1 ? ' tall' : ''}" data-ok aria-label="${s.done ? t('setDoneL') : t('markDoneL')}"${sk ? ' disabled' : ''}${inRow && span > 1 ? ` style="grid-column:4;grid-row:1 / span ${span}"` : ''}>${ICO_TICK}</button>${inRow ? xtra : ''}</div>` + (sk || inRow ? "" : xtraL) + offBtns + bothBtn +
       (lastDrop ? `<button class="adddrop" data-adddrop>${svgIcon('plus', 12, 2.6)} ${t('dropMore')}</button>` : '') + (restHere ? restBracket() : '');
   }).join('');
   return `<div class="exc open ${x.ended ? 'ended' : ''} ${sc ? 'ss' : ''}${(PV ? pvOn('uniBoth') : jointOn(x)) ? ' unib' : ''}" data-x="${i}"${ssStyle}>${ssl}${head}
