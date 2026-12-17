@@ -97,7 +97,7 @@ const ses = (id, n, exs) => ({ id, date: day(n), start: new Date(NOW + n * 864e5
     delete profile.rankSeason._d; const ch = RankFx.afterWorkout(s, before), inc = tierFor('incline_bench', null, true), b = tierFor('bench', null, true);
     return { inc: inc.label, raw: inc.raw, prot: inc.protected, bench: b.label, bn: b.n, ch: ch.map(c => c.exId + ':' + c.kind), src: rankSrc(b.tier, b.n, 52) }; });
   ok(!fx && nw.inc === 'Gold I' && nw.prot && nw.raw < 8, `re-ranked with a weaker set (60 × 8): shown ${nw.inc} (2 under last season's Platinum II, protected), no Rank Changed window on the season switch`);
-  ok(nw.bench === 'Titan' && nw.bn === 15 && /img\/rank\/large\/titan\.svg$/.test(nw.src) && nw.ch.includes('bench:first'), `Titan: bench 110 × 8 at 70 kg → ${nw.bench} (titan plate), shown as a first rank this season`);
+  ok(nw.bench === 'Titan' && nw.bn === 15 && /img\/rank\/animated\/titan\.svg$/.test(nw.src) && nw.ch.includes('bench:first'), `Titan: bench 110 × 8 at 70 kg → ${nw.bench} (titan plate), shown as a first rank this season`);
   await p.close();
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close(); console.log(fails ? `\n${fails} check(s) failed` : '\nAll rank browser checks passed.'); process.exit(fails ? 1 : 0);

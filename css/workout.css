@@ -652,7 +652,7 @@ body.inses .coachbub{display:none!important}
 .tierneed{background:none;border:0;padding:2px 6px;font:inherit;font-size:var(--fs-label);color:var(--t-muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* tier badge: line style, top right of the exercise card just left of the gear; tier colour as text + border (≥ 4.5:1 in Dark and Light) */
 .tierbadge{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--trc);cursor:pointer;-webkit-tap-highlight-color:transparent}
-/* 0.7.10.2 rank plate (rankIcon): an <img> of img/rank/…; fixed size from its width/height so nothing jumps while it loads */
+/* 0.7.10.2 rank plate (rankIcon): an <img> of img/rank/{animated,compact}/…; fixed size from its width/height so nothing jumps while it loads */
 .rankic{display:block;flex:0 0 auto;object-fit:contain;-webkit-user-drag:none;user-select:none}
 .pfempty{margin:0;padding:var(--s2) 0;color:var(--t-muted);font-size:var(--fs-label);line-height:1.45}
 .pform{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;margin-top:var(--s3)}

@@ -63,19 +63,19 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/wire/08-settings-boot.js',
   'js/wire/09-tabs-targets-recovery.js',
   'js/wire/10-workout.js',
-  // 0.7.10.2 rank plates (rankIcon in gym.js): 15 ranks, large (36 px and up) and small
+  // 0.7.10.2 rank plates (rankIcon in gym.js): 15 ranks + Titan, animated (36 px and up) and compact; new folder names so no phone keeps an old plate
   'img/icons/food/dairy.svg', 'img/icons/food/meat.svg', 'img/icons/food/fish.svg', 'img/icons/food/bread.svg', 'img/icons/food/rice.svg', 'img/icons/food/veg.svg', 'img/icons/food/fruit.svg', 'img/icons/food/nuts.svg', 'img/icons/food/oil.svg', 'img/icons/food/sweets.svg', 'img/icons/food/drink.svg', 'img/icons/food/meal.svg', 'img/icons/food/caps.svg', 'img/icons/equip/dark/barbell.svg', 'img/icons/equip/dark/dumbbell.svg', 'img/icons/equip/dark/machine.svg', 'img/icons/equip/dark/cable.svg', 'img/icons/equip/dark/bodyweight.svg', 'img/icons/equip/dark/kettlebell.svg', 'img/icons/equip/dark/band.svg', 'img/icons/equip/light/barbell.svg', 'img/icons/equip/light/dumbbell.svg', 'img/icons/equip/light/machine.svg', 'img/icons/equip/light/cable.svg', 'img/icons/equip/light/bodyweight.svg', 'img/icons/equip/light/kettlebell.svg', 'img/icons/equip/light/band.svg', 
   'img/bg/gray/band.svg', 'img/bg/gray/barbell.svg', 'img/bg/gray/bench.svg', 'img/bg/gray/bodyweight.svg', 'img/bg/gray/boxing-glove.svg', 'img/bg/gray/bread.svg', 'img/bg/gray/cable.svg', 'img/bg/gray/caps.svg', 'img/bg/gray/dairy.svg', 'img/bg/gray/drink.svg', 'img/bg/gray/dumbbell.svg', 'img/bg/gray/fish.svg', 'img/bg/gray/fruit.svg', 'img/bg/gray/gym-bag.svg', 'img/bg/gray/heart-rate.svg', 'img/bg/gray/kettlebell.svg', 'img/bg/gray/machine.svg', 'img/bg/gray/mat.svg', 'img/bg/gray/meal.svg', 'img/bg/gray/meat.svg', 'img/bg/gray/nuts.svg', 'img/bg/gray/oil.svg', 'img/bg/gray/plate.svg', 'img/bg/gray/pull-up-rings.svg', 'img/bg/gray/rice.svg', 'img/bg/gray/rope.svg', 'img/bg/gray/scale.svg', 'img/bg/gray/shaker.svg', 'img/bg/gray/shoe.svg', 'img/bg/gray/stopwatch.svg', 'img/bg/gray/sweets.svg', 'img/bg/gray/timer.svg', 'img/bg/gray/treadmill.svg', 'img/bg/gray/trophy.svg', 'img/bg/gray/veg.svg',
-  'img/rank/large/bronze-III.svg', 'img/rank/large/bronze-II.svg', 'img/rank/large/bronze-I.svg',
-  'img/rank/large/silver-III.svg', 'img/rank/large/silver-II.svg', 'img/rank/large/silver-I.svg',
-  'img/rank/large/gold-III.svg', 'img/rank/large/gold-II.svg', 'img/rank/large/gold-I.svg',
-  'img/rank/large/platinum-III.svg', 'img/rank/large/platinum-II.svg', 'img/rank/large/platinum-I.svg',
-  'img/rank/large/diamond-III.svg', 'img/rank/large/diamond-II.svg', 'img/rank/large/diamond-I.svg', 'img/rank/large/titan.svg',
-  'img/rank/small/bronze-III.svg', 'img/rank/small/bronze-II.svg', 'img/rank/small/bronze-I.svg',
-  'img/rank/small/silver-III.svg', 'img/rank/small/silver-II.svg', 'img/rank/small/silver-I.svg',
-  'img/rank/small/gold-III.svg', 'img/rank/small/gold-II.svg', 'img/rank/small/gold-I.svg',
-  'img/rank/small/platinum-III.svg', 'img/rank/small/platinum-II.svg', 'img/rank/small/platinum-I.svg',
-  'img/rank/small/diamond-III.svg', 'img/rank/small/diamond-II.svg', 'img/rank/small/diamond-I.svg', 'img/rank/small/titan.svg'];
+  'img/rank/animated/bronze-III.svg', 'img/rank/animated/bronze-II.svg', 'img/rank/animated/bronze-I.svg',
+  'img/rank/animated/silver-III.svg', 'img/rank/animated/silver-II.svg', 'img/rank/animated/silver-I.svg',
+  'img/rank/animated/gold-III.svg', 'img/rank/animated/gold-II.svg', 'img/rank/animated/gold-I.svg',
+  'img/rank/animated/platinum-III.svg', 'img/rank/animated/platinum-II.svg', 'img/rank/animated/platinum-I.svg',
+  'img/rank/animated/diamond-III.svg', 'img/rank/animated/diamond-II.svg', 'img/rank/animated/diamond-I.svg', 'img/rank/animated/titan.svg',
+  'img/rank/compact/bronze-III.svg', 'img/rank/compact/bronze-II.svg', 'img/rank/compact/bronze-I.svg',
+  'img/rank/compact/silver-III.svg', 'img/rank/compact/silver-II.svg', 'img/rank/compact/silver-I.svg',
+  'img/rank/compact/gold-III.svg', 'img/rank/compact/gold-II.svg', 'img/rank/compact/gold-I.svg',
+  'img/rank/compact/platinum-III.svg', 'img/rank/compact/platinum-II.svg', 'img/rank/compact/platinum-I.svg',
+  'img/rank/compact/diamond-III.svg', 'img/rank/compact/diamond-II.svg', 'img/rank/compact/diamond-I.svg', 'img/rank/compact/titan.svg'];
 
 // Update policy (V3 hardening, deliberate): a new version installs and takes over at once (skipWaiting + clients.claim). An open page is
 // NOT reloaded: it keeps the code it already loaded, so a live workout carries on; the new version is used at the next start.

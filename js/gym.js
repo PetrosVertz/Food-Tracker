@@ -1433,9 +1433,11 @@ function tierList(exId, noLive){ const out = [];
   sessions.forEach(s => { if(exCalibOk(exId, s)) add(s); }); if(active && !noLive) add(active); return out; }
 const ROMAN = ['III', 'II', 'I'];   // level 3 … 1 inside a tier; n % 3 = 0 → III
 const tierName = n => n >= 15 ? t('tier_titan') : `${t('tier_' + TIERS[Math.floor(n / 3)])} ${ROMAN[n % 3]}`;   // Titan has no III / II / I
-// 0.7.10.2: rank plates (img/rank, 15 ranks × large/small). n = 0…14 (Bronze III … Diamond I). An <img>, not inline SVG, so each file's
-// own animation runs and its ids never clash when the same plate is on screen many times. `small` under 36 px (no texture), `large` from 36 px.
-const rankSrc = (tier, n, size) => `img/rank/${(size || 26) < 36 ? 'small' : 'large'}/${tier === 'titan' || n >= 15 ? 'titan' : `${TIERS.includes(tier) ? tier : TIERS[Math.floor(n / 3)] || 'bronze'}-${ROMAN[((n % 3) + 3) % 3]}`}.svg`;
+// Rank plates (img/rank, 15 ranks + Titan × animated/compact; replaced 17 Dec 2026). n = 0…14 (Bronze III … Diamond I), 15 = Titan. An <img>, not inline SVG,
+// so each file's own animation runs and its ids never clash when the same plate is on screen many times. `compact` (all still) under 36 px, or when the phone
+// asks for Reduce Motion (the files also stop themselves); `animated` from 36 px. One source per slot, chosen from the slot's CSS size. The kg marks are decoration.
+const rankSrc = (tier, n, size) => { n = Math.max(0, Math.floor(+n) || 0); const fam = TIERS.includes(tier) && tier !== 'titan' ? tier : TIERS[Math.floor(n / 3)], still = (size || 26) < 36 || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return `img/rank/${still ? 'compact' : 'animated'}/${tier === 'titan' || n >= 15 || !fam || fam === 'titan' ? 'titan' : `${fam}-${ROMAN[n % 3]}`}.svg`; };
 function rankIcon(tier, n, size){ const h = size || 26;
   return `<img class="rankic" src="${rankSrc(tier, n, h)}" width="${h}" height="${h}" alt="${esc(tierName(n))}" decoding="async" draggable="false">`; }
 // the badge top right on the exercise card (just left of the gear); tap → the rank name and the gap to the next level
