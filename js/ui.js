@@ -794,7 +794,7 @@ function enhanceSel(s){
   s.after(b);
   b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); PICKSEL = s;
     const lbl = s.id && document.querySelector(`label[for="${s.id}"]`);
-    $('pickT').textContent = lbl ? lbl.textContent : '';
+    $('pickT').textContent = (lbl && lbl.textContent.trim()) || t('pickT');   // never an empty title
     $('pickList').innerHTML = [...s.options].map((o, i) => `<button class="pickopt ${i === s.selectedIndex ? 'on' : ''}" data-pi="${i}" ${o.disabled ? 'disabled' : ''}>${esc(o.textContent)}${i === s.selectedIndex ? `<b>${svgIcon('check', 18, 2.4)}</b>` : ''}</button>`).join('');
     open('ovPick'); });
 }
