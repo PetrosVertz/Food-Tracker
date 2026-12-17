@@ -2111,3 +2111,5 @@ Object.assign(S, { yLog: ["Yesterday's Log", 'Τα Χθεσινά'], noLogHint: 
 // owner 17 Dec (design C): the Supplements box on My Food Log (js/supplements.js suppBoxHtml)
 Object.assign(S, { sbTick: ['Mark {n} as taken', 'Σημείωσε ότι πήρες {n}'], sbUntick: ['Mark {n} as not taken', 'Σημείωσε ότι δεν πήρες {n}'],
   sbUntaken: ['{n} not taken', '{n}: δεν το πήρες'] });
+// owner 17 Dec: AI-added foods say "Estimated" small, under the kcal
+Object.assign(S, { estUnder: ['Estimated', 'Εκτίμηση'] });
