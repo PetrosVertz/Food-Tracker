@@ -82,10 +82,23 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
       await tp.evaluate(h => { location.hash = h; }, h); await sleep(800);
       await touch('touchStart', 300, 500); for(let i = 1; i <= 20; i++){ await touch('touchMove', 300 + dx * i / 40, 500); await sleep(8); } await sleep(40);
       const A = await bx(a), B = await bx(b);
-      for(let i = 21; i <= 40; i++){ await touch('touchMove', 300 + dx * i / 40, 500); await sleep(8); } await touch('touchEnd'); await sleep(1100);
+      for(let i = 21; i <= 40; i++){ await touch('touchMove', 300 + dx * i / 40, 500); await sleep(8); } await touch('touchEnd'); await sleep(50);
+      const now = await tp.evaluate(a => { const pg = document.getElementById(a).closest('section.page'), on = pg.querySelector('.pcrow>button.on b');
+        return { title: pg.querySelector('header h1').textContent, pill: on && on.textContent, h: location.hash }; }, a);
+      await sleep(1050);
+      const want2 = await tp.evaluate(a => { const pg = document.getElementById(a).closest('section.page'); return { title: pg.querySelector('header h1').textContent, pill: pg.querySelector('.pcrow>button.on b').textContent }; }, a);
+      ok(now.h === '#' + h && now.title === want2.title && now.pill === want2.title,
+        `swipe ${h} → ${want}: title and pill say "${now.title}" / "${now.pill}" the moment the finger lets go (page still landing), as after landing ("${want2.title}")`);
       const end = await tp.evaluate(([a, b]) => ({ h: location.hash, a: !document.getElementById(a).classList.contains('hide'), b: document.getElementById(b).style.position }), [a, b]);
       ok(A.on && B.on && Math.abs(Math.abs(B.x - A.x) - 390) <= 2 && end.h === want && !end.a && !end.b,
         `swipe ${h} → ${want}: halfway both sections show side by side (${A.x} / ${B.x}), then ${end.h} alone, in place`); }
+    // a short drag springs back: the title and the pill end on the section it started on
+    await tp.evaluate(() => { location.hash = 'gym-prog'; }); await sleep(800);
+    await touch('touchStart', 300, 500); for(let i = 1; i <= 10; i++){ await touch('touchMove', 300 - 230 * i / 10, 500); await sleep(30); }
+    const mid = await tp.evaluate(() => [document.querySelector('#pgGym header h1').textContent, document.querySelector('#gTabs .pcrow>button.on b').textContent]);
+    for(let i = 9; i >= 0; i--){ await touch('touchMove', 300 - 230 * i / 10, 500); await sleep(30); } await touch('touchEnd'); await sleep(900);
+    const back = await tp.evaluate(() => [location.hash, document.querySelector('#pgGym header h1').textContent, document.querySelector('#gTabs .pcrow>button.on b').textContent]);
+    ok(mid[0] === mid[1] && mid[0] !== 'Progress' && back.join() === '#gym-prog,Progress,Progress', `past halfway the title + pill follow the finger ("${mid[0]}"), dragged back they return: ${back.join(', ')}`);
     await tp.close(); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close(); console.log(fails ? `\n${fails} check(s) failed` : '\nAll carousel checks passed.'); process.exit(fails ? 1 : 0);

@@ -596,6 +596,8 @@ function pillCarousel(el, { items, onPick, page }){
   const row = el.querySelector('.pcrow'), btns = [...row.querySelectorAll('button')], faces = btns.map(b => b.firstChild), itm = i => items[i % n];
   const dis = i => { const it = itm(i); return !!(it.soon || (it.off && it.off())); };   // can be seen, never chosen   // faces: what turns and fades (the buttons stay square, so the snap reads true boxes)
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const head = page && page.area.querySelector('header h1');   // the page title: it names the pill in the highlight
+  let shown = -1, leadI = -1;   // shown: the pill drawn as chosen (and named in the title) while the page swipe pushes the strip; leadI: the one a released swipe is going to
   let cur = -1, near = -1, step = 0, w = 0, labels = '', raf = 0, settleT = 0, jumping = false, gliding = false, hold = false;   // hold: this pill's own tap / swipe is picking, so set() must not jump the strip (the glide does the moving)
   // Petros: while the page under the pills is swiped, the pills turn with it like a wheel (the chosen label slides out of the highlight while
   // the next slides in). off = how far the strip is pushed past its scroll spot sl. While pushed, the strip's scroll snap is off (with snap
@@ -618,7 +620,7 @@ function pillCarousel(el, { items, onPick, page }){
   function endSlide(s){ if(sld !== s) return; sld = null; clearTimeout(s.tm); off = s.to;
     if(nat()) row.scrollLeft = sl + off; else { frame(); faces.forEach(b => b.getAnimations().forEach(a => a.cancel())); } if(s.done) s.done(); }   // .pcnat: never cancel (that would stop the browser's own turn)
   function dragOff(f){ if(!step) return; const s = stopSlide(); if(s && s.done) s.done();   // a new drag during a glide: finish that change first
-    push(); off = Math.max(-step, Math.min(step, f * step)); if(nat()) row.scrollLeft = sl + off; frame(); }
+    leadI = -1; push(); off = Math.max(-step, Math.min(step, f * step)); if(nat()) row.scrollLeft = sl + off; frame(); }
   function slideOff(to, ms, done){ if(!step){ if(done) done(); return; } stopSlide(); push(); const from = off;
     if(reduce() || Math.abs(to - from) < .5){ off = to; if(nat()) row.scrollLeft = sl + off; frame(); if(done) done(); return; }
     const s = sld = { from, to, t0: performance.now(), ms, done };
@@ -645,8 +647,10 @@ function pillCarousel(el, { items, onPick, page }){
     if(!nat()) faces.forEach((f, i) => { const [tf, op] = look(i, x, off, red); f.style.transform = tf; f.style.opacity = op; });
     const k = Math.max(0, Math.min(btns.length - 1, Math.round(x / step)));
     if(k !== near){ if(near !== -1 && !jumping) Phone.haptic(); near = k; }   // a light tick each time a new pill reaches the middle
+    if(pushed) show(leadI >= 0 ? leadI : dis(k) ? cur : k);   // Petros: while the page is swiped the highlight and the title follow the finger (they waited for the page to land)
   }
-  function mark(i){ cur = i; btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i)); }); }
+  function show(i){ if(i < 0 || i === shown) return; shown = i; btns.forEach((b, j) => b.classList.toggle('on', j === i)); if(head) head.textContent = itm(i).label(); }   // looks only: cur and the route change on landing
+  function mark(i){ cur = shown = i; leadI = -1; btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i)); }); }
   function centre(i, smooth){ if(!step) return; const sm = smooth && !reduce(); gliding = sm; row.style.scrollSnapType = sm ? 'none' : ''; row.scrollTo({ left: i * step, behavior: sm ? 'smooth' : 'auto' }); if(!sm) frame(); }
   function wrap(){   // back to the same pill in the middle copy, without any visible change
     if(cur < 0 || (cur >= n && cur < 2 * n) || !step) return; const j = n + cur % n;
@@ -665,17 +669,19 @@ function pillCarousel(el, { items, onPick, page }){
   row.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const i = +b.dataset.i;
     if(dis(i)){ Phone.haptic(); return; }
     if(i === cur) return; Phone.haptic(); const same = cur >= 0 && cur % n === i % n; mark(i); if(!same){ hold = true; try{ onPick(itm(i).key); } finally{ hold = false; } fade(); } centre(i, true); });
-  function stepTo(dir){   // the next (1) or previous (-1) pill that can be chosen, round the loop; false if there is none
-    if(cur < 0) return false; let i = cur;
+  function nextI(dir){ if(cur < 0) return -1; let i = cur;   // the next (1) or previous (-1) pill that can be chosen, round the loop; -1 if there is none
     for(let k = 0; k < n; k++){ i = (i + dir + 3 * n) % (3 * n); if(!dis(i)) break; }
-    if(i % n === cur % n) return false;
+    return i % n === cur % n ? -1 : i; }
+  function stepTo(dir){   // move to nextI(dir); false if there is none
+    const i = nextI(dir); if(i < 0) return false;
     const from = cur, was = pushed; mark(i); hold = true; try{ onPick(itm(i).key); } finally{ hold = false; }
     if(!was){ centre(i, true); return true; }
     const land = () => { if(near !== i) Phone.haptic(); off = 0; jumping = true; near = i; row.scrollLeft = sl = i * step; frame(); unpush(); setTimeout(() => { jumping = false; wrap(); }, 60); };
     const s = sliding((i - from) * step); if(s) s.done = land; else slideOff((i - from) * step, 240, land);   // the glide started on release carries on, one move
     return true; }
-  function peek(dir){ if(cur < 0) return null; let i = cur; for(let k = 0; k < n; k++){ i = (i + dir + 3 * n) % (3 * n); if(!dis(i)) break; } return i % n === cur % n ? null : itm(i).key; }   // the section a swipe that way would open
-  if(page) swipePages(page, el, stepTo, { peek, drag: dragOff, back: () => slideOff(0, 260, () => { off = 0; frame(); unpush(); }), lead: dir => slideOff(dir * step, 380) });   // in step with the page glide (Petros: smoother)
+  function peek(dir){ const i = nextI(dir); return i < 0 ? null : itm(i).key; }   // the section a swipe that way would open
+  if(page) swipePages(page, el, stepTo, { peek, drag: dragOff, back: () => { leadI = -1; slideOff(0, 260, () => { off = 0; frame(); unpush(); show(cur); }); },
+    lead: dir => { leadI = nextI(dir); if(pushed) show(leadI); slideOff(dir * step, 380); } });   // lead: the new name shows the moment the finger lets go   // in step with the page glide (Petros: smoother)
   if(window.ResizeObserver) new ResizeObserver(() => { if(cur >= 0 && measure()) centre(cur, false); }).observe(el);
   function refresh(){ btns.forEach((b, i) => { const d = dis(i), off = d && !itm(i).soon; b.classList.toggle('off', off); if(d) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }); frame(); }
   refresh();
