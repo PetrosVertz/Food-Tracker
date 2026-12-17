@@ -2564,7 +2564,8 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .spbox.open .sbr{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 40ms + 80ms)}
 .sbr:nth-child(2){--i:1} .sbr:nth-child(3){--i:2} .sbr:nth-child(4){--i:3} .sbr:nth-child(5){--i:4} .sbr:nth-child(n+6){--i:5}
 .sbn{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
-.sbic{flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--t-supp) 18%,transparent);color:var(--t-supp)}
+.sbic{flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px}
+.spic{display:block;flex:none;object-fit:contain}
 .sbn b{font-size:var(--fs-body);font-weight:var(--w-bold);color:var(--t-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sbd{flex:0 0 auto;font-size:var(--fs-label);color:var(--t-muted)}
 .sbx{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;border:0;background:none;cursor:pointer}

@@ -37,7 +37,7 @@ function renderSupps(){
   if(!supps.length){ $('sList').innerHTML = `<div class="empty">${t('noSupps')}</div>`; return; }
   $('sList').innerHTML = suppsByTime().map(s => { const tk = takesOf(d, s.id);
     return `<div class="card supcard" data-sid="${s.id}"><div class="body">
-      <div class="row supline"><div class="name"><span class="sic">${svgIcon('capsule', 18, 2)}</span><span class="supnm">${esc(suppName(s))}<small class="rmeta">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</small></span></div><button class="btn small takebtn" data-take>${tk.length ? t('takeAgain') : t('takeIt')}</button></div>
+      <div class="row supline"><div class="name"><span class="sic">${suppPic(20)}</span><span class="supnm">${esc(suppName(s))}<small class="rmeta">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</small></span></div><button class="btn small takebtn" data-take>${tk.length ? t('takeAgain') : t('takeIt')}</button></div>
       ${tk.length ? `<div class="takes">${tk.map((tm, i) => `<span class="take"><span>${svgIcon('check', 14, 2.4)}</span><input type="time" value="${tm}" data-tkt="${i}" aria-label="${t('logATime')}"><button data-tkx="${i}" aria-label="${t('logATakeRm')}">${svgIcon('x', 14, 2.4)}</button></span>`).join('')}</div>` : ''}</div></div>`; }).join('');
 }
 
@@ -64,20 +64,20 @@ function suppsDue(d){ const gym = typeof dayInfo === 'function' && dayInfo(d).ty
 function suppWaterFor(d){ return suppsDue(d).reduce((a, s) => { const q = suppInfo(s); return a + (q && q.need.water > 0 ? q.need.water : 0); }, 0); }
 // My Food Log (owner 17 Dec, design C): one Supplements box above the foods, only once the day has a food (before that the dotted No Logged Foods box).
 // Header = ring (taken / due) + title + chevron; tap it to open / close (closed by default, remembered on this device: ui.suppOpen).
-// Rows: capsule + name + amount, a circle to tick (tick = taken now; tick again = not taken).
+// Rows: coloured pill + name + amount, a circle to tick (tick = taken now; tick again = not taken).
 // Motion: the box flies in with the first food (same move, same moment); the ring fills, the number rolls, a new tick fills and draws its check; open / close slides.
 // Supplements never count in any macro.
 const SB = { day: null, n: null, done: null, cnt: null, pop: 0, glow: 0 };
 function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';   // no supplements in the list (or none due today) → no box at all
   const rows = L.map(s => { const done = !!takesOf(d, s.id).length, fresh = done && SB.day === d && SB.done && !SB.done.has(s.id);
-    return `<div class="sbr${done ? ' done' : ''}${fresh ? ' tickin' : ''}" data-ssid="${s.id}"><span class="sbn"><span class="sbic">${svgIcon('capsule', 16, 2)}</span><b>${esc(suppName(s))}</b><span class="sbd">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span></span>
+    return `<div class="sbr${done ? ' done' : ''}${fresh ? ' tickin' : ''}" data-ssid="${s.id}"><span class="sbn"><span class="sbic">${suppPic(22)}</span><b>${esc(suppName(s))}</b><span class="sbd">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span></span>
       <button class="sbx" type="button" data-stick aria-pressed="${done}" aria-label="${esc(t(done ? 'sbUntick' : 'sbTick', { n: suppName(s) }))}"><i>${svgIcon('check', 16, 2.8)}</i></button></div>`; }).join('');
   const n = L.filter(s => takesOf(d, s.id).length).length, was = SB.day === d && SB.cnt != null ? SB.cnt : n, C = 2 * Math.PI * 15, off = k => (C * (1 - k / L.length)).toFixed(2), open = !!ui.suppOpen;
   // only the taken number rolls (up when one is ticked, down when untaken); the "/4" stays still
   const cnt = was !== n ? `<i class="ro ${n > was ? 'up' : 'dn'}">${was}</i><i class="rn ${n > was ? 'up' : 'dn'}">${n}</i>` : `<i>${n}</i>`;
   return `<div class="spbox${open ? ' open' : ''}${n === L.length && was !== n ? ' all' : ''}" data-n="${n}"><button class="sbh" type="button" data-stog aria-expanded="${open}" aria-controls="sbBody">
     <span class="sbrg"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" class="trk"/><circle cx="20" cy="20" r="15" class="arc" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off(was)}" data-to="${off(n)}" transform="rotate(-90 20 20)"/></svg><b><span class="sbc">${cnt}</span>/${L.length}</b></span>
-    <span class="sbht"><b>${esc(t('tabSupps'))}</b><span class="sbti">${svgIcon('capsule', 18, 2)}</span></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
+    <span class="sbht"><b>${esc(t('tabSupps'))}</b><span class="sbti">${suppPic(20)}</span></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
     <div class="sbbody" id="sbBody"><div class="sbin">${rows}</div></div></div>`; }
 function renderSuppBox(d, nFoods){ const box = $('suppShow'), today = d === todayKey();
   const first = SB.day === d && SB.n === 0 && nFoods > 0 && today && !reducedMotion() && typeof LAND !== 'undefined' && LAND.wait.length;
