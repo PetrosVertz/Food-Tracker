@@ -2472,7 +2472,7 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .ftwic{position:absolute;top:0;transform:translateX(-50%)}
 .ftend{flex:0 0 22px}
 .ftend.l .ftico,.ftend.l .ftico.on{color:var(--t-c)}.ftend.r .ftico,.ftend.r .ftico.on{color:var(--t-p)}
-.ftend .ftico{opacity:.7}.ftend .ftico.on{opacity:1}
+.ftend .ftico,.ftend .ftico.on{transform:scale(1.08)}.ftend .ftico{opacity:.6}.ftend .ftico.on{opacity:1}   /* the two ends always the same size; the current one is brighter */
 /* the icon of the window under the dot grows and floats; the others shrink a little and fade */
 .ftico{display:flex;transform:scale(.88);opacity:.45;transition:transform .4s cubic-bezier(.2,.9,.25,1),opacity .3s,color .3s}
 .ftico.on{transform:scale(1.22);opacity:1;color:var(--t-text)}

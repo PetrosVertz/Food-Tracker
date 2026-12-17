@@ -164,7 +164,7 @@ const Fuel = (() => {
     if(FT.m == null || (FT.follow && f.sure && isToday)) FT.m = f.sure && isToday ? nowMin() : mid(f.segs.find(s => s.k === 'ftPre') || f.segs[0]);
     FT.m = cl(FT.m, 0, (f.segs.length ? f.segs[f.segs.length - 1].b : 1440) - .01); const i = FT.i = segAt(f, FT.m), s = f.segs[i];
     const early = !s.ic && (f.segs.some(x => x.ic) ? i < f.segs.findIndex(x => x.ic) : s.a < 720);
-    const ic = (k, on) => `<i class="ftico${on ? ' on' : ''}"><b>${svgIcon(k, 18, 2)}</b></i>`;
+    const ic = (k, on) => `<i class="ftico${on ? ' on' : ''}"><b>${k === 'moon' ? svgIcon(k, 21, 1.7) : svgIcon(k, 18, 2)}</b></i>`;   // the moon's shape fills ~15 % less of its box than the sunrise: drawn bigger, same line weight
     // owner 17 Dec 2026: the sunrise and moon sit at the two ends of the bar (in their own colours); the window icons stay above their windows
     return `<div class="ftl"><div class="fticons">`
       + iconSpots(f).map(([j, at]) => `<span class="ftwic" data-j="${j}" style="left:${at.toFixed(2)}%">${ic(ICN[f.segs[j].ic], j === i)}</span>`).join('')
