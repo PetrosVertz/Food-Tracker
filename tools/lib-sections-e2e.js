@@ -31,18 +31,18 @@ const ses = i => ({ id: 's' + i, date: day(i + 1), start: day(i + 1) + 'T10:00:0
     ok(await page.evaluate(() => !document.querySelector('#gTplV [data-fold]')), `${nt}/${ns}: no fold buttons`);
     ok(!a.more && !b.more, `${nt}/${ns}: no list scrolls on its own: every row is on the page (${a.h}/${a.sh}, ${b.h}/${b.sh})`);
   }
-  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 99999)); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo({ top: 99999, behavior: 'instant' })); await page.waitForTimeout(600);
   ok(await page.evaluate(() => { const p = document.querySelector('[data-libscroll="past"]').getBoundingClientRect(), r = document.querySelector('.rail'); return p.bottom <= r.getBoundingClientRect().top + 2; }), 'page scrolled to the end: the last past workout ends above the nav bar');
-  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 0)); await page.waitForTimeout(500);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(500);
   // long list: touch-style scroll, collapse, every record reachable, pills return at top
   await setup(10, 10);
-  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 120)); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo({ top: 120, behavior: 'instant' })); await page.waitForTimeout(300);
   ok(await page.evaluate(() => document.body.classList.contains('pillsunk')), 'scrolling the page down collapses nav + pills');
-  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 99999)); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo({ top: 99999, behavior: 'instant' })); await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const c = document.querySelector('.card[data-ses="s9"]'), r = document.querySelector('.rail').getBoundingClientRect(); return c && c.getBoundingClientRect().bottom <= r.top + 2 && !!document.querySelector('.card[data-tp="t9"]'); }), 'one page scroll reaches the last saved and past records, above the nav bar');
-  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 0)); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.body.classList.contains('pillsunk')), 'back at the top: pills return');
-  await page.evaluate(() => document.getElementById('pgGym').scrollTo(0, 80)); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('pgGym').scrollTo({ top: 80, behavior: 'instant' })); await page.waitForTimeout(300);
   await page.evaluate(() => { location.hash = '#gym-week'; }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !document.body.classList.contains('pillsunk')), 'leaving the library restores nav + pills');
   await page.evaluate(() => { location.hash = '#gym-lib'; }); await page.waitForTimeout(400);
