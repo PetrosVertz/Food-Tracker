@@ -120,6 +120,8 @@ const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const FOOD_ICON = Object.fromEntries(['dairy','meat','fish','bread','rice','veg','fruit','nuts','oil','sweets','drink','meal','caps'].map(k => [k, 'img/icons/food/' + k + '.svg']));
 const CAT_ICON = { dairy:'dairy', eggs:'dairy', meat:'meat', fish:'fish', bread:'bread', rice:'rice', pasta:'rice', veg:'veg', fruit:'fruit', legumes:'nuts', nuts:'nuts', oils:'oil', snacks:'sweets', drinks:'drink', ready:'meal', supps:'caps' };
 const catIcon = (cat, s) => FOOD_ICON[CAT_ICON[cat]] ? `<img class="cico" src="${FOOD_ICON[CAT_ICON[cat]]}" width="${s || 16}" height="${s || 16}" alt="" aria-hidden="true" decoding="async">` : '';
+// the category picture at the left edge of a food card (My Food Log + the Food Library), centred on the card's height
+const eatIco = cat => { const i = catIcon(cat, 34); return i ? `<span class="eic">${i}</span>` : ''; };
 
 const L = o => o ? (lang === 'el' ? o.el : o.en) : '';
 

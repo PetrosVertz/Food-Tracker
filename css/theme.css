@@ -195,7 +195,9 @@ html.pwa .rail{bottom:auto;top:calc(var(--appH,100vh) - 64px - max(24px,calc(env
 #dEatenFold>summary small{font-size:var(--fs-body);font-weight:var(--w-reg);color:var(--t-muted)}
 #dLog{display:flex;flex-direction:column;gap:var(--s2)}
 #dLog .card.eatrow{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4)!important;margin:0!important;border-radius:var(--r-row)!important;cursor:pointer}
-.eatrow .et{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
+.eatrow .et{display:flex;flex-direction:column;gap:var(--s1);min-width:0;flex:1 1 auto}
+.eatrow>.eic{transform-origin:50% 12%;flex:none;align-self:center;display:grid;place-items:center;width:34px;height:34px;line-height:0}
+.eatrow>.eic .cico{width:34px;height:34px;margin:0;vertical-align:baseline}
 .eatrow .name{font-size:var(--fs-body);font-weight:var(--w-med);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eatrow .esub{font-size:var(--fs-label);color:var(--t-muted)}
 .eatrow .ekc{flex:0 0 auto;font-size:var(--fs-body);color:var(--t-muted);font-variant-numeric:tabular-nums}
