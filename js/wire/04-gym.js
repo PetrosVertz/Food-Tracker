@@ -561,11 +561,18 @@ $('stAllList').addEventListener('click', e => { const b = e.target.closest('[dat
 $('ormList').addEventListener('click', e => { const b = e.target.closest('[data-ormdel]'); if(b){ Phone.haptic(); delOrm(b.dataset.ormdel); } });
 $('pfBody').addEventListener('click', e => { if(!e.target.closest('[data-tierbody]')) return; Phone.haptic(); openSettings(); setTimeout(() => { fillSettings(); open('ovSBody'); }, 360); });
 
-// RECOVERY+ page: the Advanced switch (device setting ui.recAdv) and the food / sleep data switches (settings.recNoFood / recNoSleep: off = not read, not shared)
+// RECOVERY+ page: a muscle card opens / closes (one at a time); a tap on a watched muscle on the body opens its card; no data yet: Start A Workout
 $('gRecV').addEventListener('click', e => {
-  if(e.target.closest('#recAdvSw')){ ui.recAdv = !ui.recAdv; saveUI(); Phone.haptic(); renderRecovery(); return; }
-  const o = e.target.closest('[data-recopt]'); if(o){ settings[o.dataset.recopt] = !settings[o.dataset.recopt]; Store.save('settings', settings); RecoveryPlus.invalidate(); Phone.haptic(); renderRecovery(); }
+  const c = e.target.closest('.rxch'); if(c){ Phone.haptic(); recOpen(c.closest('.rxcard').dataset.rg); return; }
+  if(e.target.closest('[data-recstart]')){ Phone.haptic(); $('gStart').click(); return; }
+  const p = e.target.closest('#recFig path[data-h]'), g = p && RecoveryCore.GROUP[p.dataset.h];
+  if(g && document.querySelector(`#recTiles .rxcard[data-rg="${g}"]`)){ Phone.haptic(); recOpen(g, true); }
 });
+// the "?" next to the title, and its window's food / sleep data switches (settings.recNoFood / recNoSleep: off = not read, not shared)
+$('gRecHelp').innerHTML = `<span>${svgIcon('qmark', 16, 2.2)}</span>`;
+$('gRecHelp').addEventListener('click', () => { Phone.haptic(); openRecHelp(); });
+$('recHelpBd').addEventListener('click', e => { const o = e.target.closest('[data-recopt]'); if(!o) return;
+  settings[o.dataset.recopt] = !settings[o.dataset.recopt]; Store.save('settings', settings); RecoveryPlus.invalidate(); Phone.haptic(); renderRecovery(); recHelpFill(); });
 $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-cvo]'); if(o) cvChoose(+o.dataset.cvo); });
 
 // Patch 21 (#61): Workouts page collapses the nav bar and pills like My Food Log (body.pillsunk) when the page scrolls down (the lists no longer scroll on their own, Dec 2026);
