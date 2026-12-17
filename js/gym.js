@@ -2127,7 +2127,7 @@ function smCoach(ses, tg, post){
   const wait = !ses.recovNote && !!REC_AI[ses.id];
   // the title is a section label like Highlights / Records (the small robot in place of the icon); the card under it is all comment: three lines, always
   return `<div class="smcoach smrec${wait ? ' wait' : ''}" id="smRec" data-ses="${esc(ses.id)}"><div class="smlab smch"><span class="smrecbot">${AI.robot('gym', 16, wait)}</span><span>${esc(t('gymCoachT'))}</span></div><div class="smcbox">
-    ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin(post.b + 1)) }))}</span></div>` : ''}
+    ${tg && post ? `<div class="smwin"><div><small>${esc(t('smPostWin'))}</small><span>${esc(t('smPostC', { c: Math.round(post.c) }))}</span></div><span class="smby">${esc(t('smBy', { t: fmtClock(fromMin((post.b + 1) % 1440)) }))}</span></div>` : ''}
     <p class="smrectx">${ses.recovNote ? esc(ses.recovNote) : ''}</p></div></div>`; }
 // the comment always fits its three lines: a long one (Greek, a small phone) gets a slightly smaller size, read once when it is shown, never while moving
 function smRecFit(){ const p = document.querySelector('#smRec.smcoach .smrectx'); if(!p) return; p.style.fontSize = ''; let f = 14; while(p.scrollHeight > p.clientHeight + 1 && f > 11.5){ f -= .5; p.style.fontSize = f + 'px'; } }

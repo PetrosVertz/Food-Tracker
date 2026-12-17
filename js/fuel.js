@@ -82,20 +82,28 @@ const Fuel = (() => {
     } else {
       const T = cl(Math.round(w.start), 0, 1439), cardio = w.work === 'cardio', big = w.work === 'legs' || w.work === 'full';
       const split = { legs: [.35, .35], full: [.3, .3], upper: [.25, .25], cardio: [.15, .2] }[w.work] || [.25, .25];
-      const preA = Math.max(0, T - (cardio ? 120 : 180)), wB = Math.min(1440, T + Math.max(10, Math.round(w.len))), postB = Math.min(1440, wB + 120);
+      // late workouts (Dec 2026 fix): the workout and its post-workout window may run past midnight (times read 12:45 AM), so the post-workout
+      // window is never cut short or lost; the bar then spans a little more than the day (geom() scales to the last window's end).
+      const preA = Math.max(0, T - (cardio ? 120 : 180)), wB = T + Math.max(10, Math.round(w.len)), postB = wB + 120;
       const pP = Math.min(cl(r5(.3 * bw), 15, 40), P * .25), qP = Math.min(cl(r5(.45 * bw), 25, 50), P * .35), oP = Math.max(0, P - pP - qP), oC = C * (1 - split[0] - split[1]);
       const wPre = r50(6 * bw), wDur = r50(8 * bw * (wB - T) / 60), wPost = r50(8 * bw), wOth = Math.max(0, daily - wPre - wDur - wPost);
-      const eL = preA, lL = 1440 - postB, len = Math.max(1, eL + lL), part = n => n / len;
+      const eL = preA, lL = Math.max(0, 1440 - postB), len = Math.max(1, eL + lL), part = n => n / len;
       segs = [];
       if(eL > 0) segs.push({ k: 'ftEarly', a: 0, b: preA, c: oC * part(eL), p: oP * part(eL), ml: r50(wOth * part(eL)), el: 'ftElMorning' });
       if(T > preA) segs.push({ k: 'ftPre', a: preA, b: T, c: C * split[0], p: pP, ml: wPre, el: 'ftElPre', ic: 'pre' });
       segs.push({ k: 'ftWorkout', a: T, b: wB, c: 0, p: 0, ml: wDur, el: 'ftElDuring', ic: 'gym', big });
       if(postB > wB) segs.push({ k: 'ftPost', a: wB, b: postB, c: C * split[1], p: qP, ml: wPost, el: 'ftElPost', ic: 'post' });
       if(lL > 0) segs.push({ k: 'ftLate', a: postB, b: 1440, c: oC * part(lL), p: oP * part(lL), ml: r50(wOth * part(lL)), el: 'ftElDay' });
+      // a share with no window of its own (a workout at midnight has no pre-workout window; a late one has no Earlier / Later part) goes to the
+      // rest of the day (else the post-workout window), so the windows always add up to the day's targets
+      const sum = k => segs.reduce((a, x) => a + x[k], 0), home = segs.find(x => x.k === 'ftLate') || segs.find(x => x.k === 'ftEarly') || segs.find(x => x.ic === 'post') || segs.find(x => x.ic === 'pre');
+      if(home){ const dc = C - sum('c'), dp = P - sum('p'), dm = daily - sum('ml'); if(dc > .01) home.c += dc; if(dp > .01) home.p += dp; if(dm >= 50) home.ml += r50(dm); }
     }
     // eaten so far in each window (the diary's times)
     const L = typeof dayLog !== 'undefined' && dayLog ? dayLog[d] || [] : [], toM = typeof toMin === 'function' ? toMin : () => null;
-    segs.forEach(s => { s.ce = 0; s.pe = 0; L.forEach(e => { const m = toM(e && e.time); if(m != null && m >= s.a && m < s.b){ s.ce += +e.c || 0; s.pe += +e.p || 0; } }); });
+    const L2 = segs.some(s => s.b > 1440) && typeof dayLog !== 'undefined' && dayLog ? dayLog[back(d, -1)] || [] : [];   // past midnight: the next day's first entries
+    segs.forEach(s => { s.ce = 0; s.pe = 0; const eat = (e, m) => { if(m != null && m >= s.a && m < s.b){ s.ce += +e.c || 0; s.pe += +e.p || 0; } };
+      L.forEach(e => eat(e, toM(e && e.time))); L2.forEach(e => { const m = toM(e && e.time); eat(e, m == null ? null : m + 1440); }); });
     return { d, ...w, tg: !!tg, segs, geo: geom(w, segs) };
   }
   // where each window sits on the bar (left %, right %): sure = its real share of the 24 hours, but pre-workout, workout and post-workout get
@@ -103,7 +111,7 @@ const Fuel = (() => {
   // Not sure = 29 · 14 · 14 · 14 · 29 % with the workout in the middle.
   function geom(w, segs){
     if(w.gym && !w.sure){ if(segs.length === 5) return segs.map((s, i) => [U[i], U[i + 1]]); const n = segs.length; return segs.map((s, i) => [i * 100 / n, (i + 1) * 100 / n]); }
-    const sw = segs.map(s => (s.b - s.a) / 1440 * 100);
+    const span = Math.max(1440, segs.length ? segs[segs.length - 1].b : 1440), sw = segs.map(s => (s.b - s.a) / span * 100);
     if(!segs.some(s => s.ic)){ let x = 0; return sw.map(v => [x, x += v]); }
     const wd = sw.map((v, i) => segs[i].ic ? Math.max(v, MINW) : v), extra = wd.reduce((a, v) => a + v, 0) - 100, rest = sw.reduce((a, v, i) => a + (segs[i].ic ? 0 : v), 0);
     const w2 = wd.map((v, i) => segs[i].ic || !rest ? v : Math.max(0, v - extra * v / rest)), tot = w2.reduce((a, v) => a + v, 0) || 100; let x = 0;
@@ -113,6 +121,13 @@ const Fuel = (() => {
   const pctOf = (f, m) => { const i = segAt(f, m), s = f.segs[i], g = f.geo[i]; return g[0] + (g[1] - g[0]) * cl((m - s.a) / ((s.b - s.a) || 1), 0, 1); };
   const timeOf = (f, p) => { let i = f.geo.findIndex(g => p >= g[0] && p < g[1]); if(i < 0) i = p <= 0 ? 0 : f.geo.length - 1; const s = f.segs[i], g = f.geo[i]; return cl(s.a + (s.b - s.a) * (p - g[0]) / ((g[1] - g[0]) || 1), s.a, s.b - .01); };
   const mid = s => (s.a + s.b) / 2;
+  // where the window icons sit above the bar: over their window, but never on the sunrise / moon at the ends or on each other (an early or
+  // late workout puts its windows at an end of the bar). EDGE = room kept for the end icons, GAP = the least distance between two icons (in %).
+  const EDGE = 13, GAP = 9;
+  function iconSpots(f){ const out = f.segs.map((x, j) => x.ic ? [j, (f.geo[j][0] + f.geo[j][1]) / 2] : null).filter(Boolean), n = out.length; if(!n) return out;
+    for(let k = 0; k < n; k++) out[k][1] = Math.max(out[k][1], EDGE + k * GAP, k ? out[k - 1][1] + GAP : 0);
+    for(let k = n - 1; k >= 0; k--) out[k][1] = Math.min(out[k][1], 100 - EDGE - (n - 1 - k) * GAP, k < n - 1 ? out[k + 1][1] - GAP : 100);
+    return out; }
 
   // ---- times as you read them (Settings › Time Format): one clock, or a compact range "7:15–9:15 PM" when both share AM / PM ----
   const hm = m => { m = Math.round(m); if(m >= 1440) m -= 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -147,11 +162,11 @@ const Fuel = (() => {
     if(FT.d !== d || FT.m == null){ FT.d = d; FT.m = null; FT.follow = true; }
     const isToday = d === today();
     if(FT.m == null || (FT.follow && f.sure && isToday)) FT.m = f.sure && isToday ? nowMin() : mid(f.segs.find(s => s.k === 'ftPre') || f.segs[0]);
-    FT.m = cl(FT.m, 0, 1439.99); const i = FT.i = segAt(f, FT.m), s = f.segs[i];
+    FT.m = cl(FT.m, 0, (f.segs.length ? f.segs[f.segs.length - 1].b : 1440) - .01); const i = FT.i = segAt(f, FT.m), s = f.segs[i];
     const early = !s.ic && (f.segs.some(x => x.ic) ? i < f.segs.findIndex(x => x.ic) : s.a < 720);
     const ic = (k, on) => `<i class="ftico${on ? ' on' : ''}"><b>${svgIcon(k, 18, 2)}</b></i>`;
     return `<div class="ftl"><div class="fticons"><span class="ftend l">${ic('sunrise', !s.ic && early)}</span>`
-      + f.segs.map((x, j) => x.ic ? `<span class="ftwic" data-j="${j}" style="left:${((f.geo[j][0] + f.geo[j][1]) / 2).toFixed(2)}%">${ic(ICN[x.ic], j === i)}</span>` : '').join('')
+      + iconSpots(f).map(([j, at]) => `<span class="ftwic" data-j="${j}" style="left:${at.toFixed(2)}%">${ic(ICN[f.segs[j].ic], j === i)}</span>`).join('')
       + `<span class="ftend r">${ic('moon', !s.ic && !early)}</span></div>`
       + `<div class="ftrack" role="slider" tabindex="0" aria-label="${E(T_('ftSliderA'))}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="${Math.round(FT.m)}" aria-valuetext="${E(T_(s.k) + (f.sure ? ', ' + range(s) : ''))}">`
       + `<div class="ftbar">${f.segs.map((x, j) => `<i class="ftseg ${x.ic === 'gym' ? 'gym' : x.ic ? 'near' : 'day'}" style="left:${f.geo[j][0].toFixed(2)}%;width:${(f.geo[j][1] - f.geo[j][0]).toFixed(2)}%"></i>`).join('')}</div>`
@@ -237,5 +252,5 @@ const Fuel = (() => {
     return ` Carb and protein timing today (the app's Full Breakdown card; ${f.gym ? f.sure ? `workout at ${hm(f.start)}, ${f.src === 'learned' ? 'learned from their usual training time' : f.src === 'plan' ? 'from their week plan' : f.src === 'live' ? 'training now' : f.src === 'done' ? 'already trained' : 'set for today'}` : 'workout time not known yet, so give no clock times' : 'rest day'}; use these numbers when they ask what or when to eat; the app can show it with chart "fuel"): `
       + f.segs.map(part).join('; ') + (now && f.sure ? `. Now in: ${EN(now.k)}.` : '.'); }
 
-  return { exam, when, plan, range, cardHtml, html, show, wire, focus, due, tick, chatMsg, openFull, coachLine, init, segAt, pctOf, timeOf, _ft: FT };
+  return { iconSpots, exam, when, plan, range, cardHtml, html, show, wire, focus, due, tick, chatMsg, openFull, coachLine, init, segAt, pctOf, timeOf, _ft: FT };
 })();

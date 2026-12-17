@@ -127,6 +127,16 @@ const TODAY = '2026-12-16';
     return ['.fts.c small', '.fts.p small', '.ftrow.el small'].map(q => { const e = document.querySelector('#dTiming ' + q); return [q, +cr(getComputedStyle(e).color, bgOf(e)).toFixed(2)]; }); });
   CR.forEach(([q, v]) => ok(v >= 4.5, `Light mode: ${q} reads at ${v}:1`));
 
+  // ---- early and late workouts (Dec 2026 fix): the windows still add up, the post-workout window runs past midnight, the icons never touch ----
+  const EL = await page.evaluate(() => { const x0 = new Date(todayKey() + 'T12:00:00'); x0.setDate(x0.getDate() + 1); const d = x0.toLocaleDateString('en-CA'), out = {};   // tomorrow: no workout done yet
+    ['23:00', '00:00', '04:30', '21:30'].forEach(tm => { days[d] = { type: 'gym', work: 'legs', time: tm }; const f = Fuel.plan(d), tg = targetFor(d), sum = k => Math.round(f.segs.reduce((a, s) => a + s[k], 0));
+      const sp = Fuel.iconSpots(f).map(x => x[1]), gaps = sp.slice(1).map((v, i) => v - sp[i]);
+      out[tm] = { c: sum('c'), p: sum('p'), tc: tg.c, tp: tg.p, post: (f.segs.find(s => s.ic === 'post') || {}).b, keys: f.segs.map(s => s.k).join(), lo: Math.min(...sp), hi: Math.max(...sp), gap: gaps.length ? Math.min(...gaps) : 99, range: f.segs.find(s => s.ic === 'post') ? Fuel.range(f.segs.find(s => s.ic === 'post')) : '' }; });
+    delete days[d]; return out; });
+  Object.entries(EL).forEach(([tm, x]) => {
+    ok(x.c === Math.round(x.tc) && x.p === Math.round(x.tp), `${tm} workout: the windows add up to the targets (carbs ${x.c}/${x.tc}, protein ${x.p}/${x.tp}; ${x.keys})`);
+    ok(x.lo >= 13 && x.hi <= 87 && x.gap >= 9, `${tm} workout: window icons clear of the sunrise / moon and of each other (${x.lo.toFixed(1)}–${x.hi.toFixed(1)} %, closest ${x.gap.toFixed(1)} %)`); });
+  ok(EL['23:00'].post > 1440 && /AM/.test(EL['23:00'].range), `11 PM workout: the post-workout window runs past midnight (${EL['23:00'].range})`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
