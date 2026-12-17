@@ -552,39 +552,47 @@ function swipePages(page, car, stepTo, pills){
   page.area.style.touchAction = 'pan-y';   // sideways is ours: the phone never starts its own pan (which cancelled the swipe or made the page wobble); rows that scroll sideways inside still do
   if(getComputedStyle(page.area).position === 'static') page.area.style.position = 'relative';   // the neighbour is placed inside the page
   const sideScroll = t => { for(let e = t; e && e !== page.area; e = e.parentElement){ if(e.scrollWidth > e.clientWidth + 2){ const ox = getComputedStyle(e).overflowX; if(ox === 'auto' || ox === 'scroll') return true; } } return false; };
-  const put = (els, x) => els.forEach(v => { v.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`; });
-  function hideNb(){ if(!nb) return; nb.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.classList.add('hide'); ['position', 'top', 'left', 'width', 'transform', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); }); nb = null; nbDir = 0; }
+  // Petros (premium swipe): the pages ease back a little while they travel (deepest halfway, full size again when they land), each one
+  // around the middle of the screen, so the stacked parts of a section stay joined. Transform only: nothing is measured while the finger moves.
+  const DEPTH = .04, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cy = 0;   // the middle of the screen, in the page's own coordinates (read once when a drag starts)
+  const sc = dx => still() || !w ? 1 : 1 - DEPTH * Math.sin(Math.PI * Math.min(1, Math.abs(dx) / w));
+  const orig = (v, top) => { v.style.transformOrigin = `50% ${(cy - top).toFixed(1)}px`; };
+  const put = (els, x, k) => els.forEach(v => { v.style.transform = `translate3d(${x.toFixed(1)}px,0,0) scale(${k.toFixed(4)})`; });
+  function hideNb(){ if(!nb) return; nb.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.classList.add('hide'); ['position', 'top', 'left', 'width', 'transform', 'transformOrigin', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); }); nb = null; nbDir = 0; }
   function showNb(dir){   // the section on that side, drawn and laid next to the current one (same top, same width)
     if(nbDir === dir) return; hideNb(); const key = pills.peek(dir); if(!key || !page.viewsFor) return;
     const els = page.viewsFor(key).filter(Boolean); if(!els.length || els.some(v => vs.includes(v))) return;
     try{ if(page.prep) page.prep(key); }catch(e){}
     const c = vs[0], st = page.area.scrollTop; top0 = c.offsetTop;
     let y = top0 + Math.max(0, st - top0);   // scrolled down: the neighbour starts at the top of the screen
-    els.forEach(v => { v.classList.remove('hide'); Object.assign(v.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0', zIndex: '1', willChange: 'transform' }); y += v.offsetHeight; });
+    els.forEach(v => { v.classList.remove('hide'); Object.assign(v.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0', zIndex: '1', willChange: 'transform' }); orig(v, y); y += v.offsetHeight; });
     nb = { dir, els }; nbDir = dir; }
   dragger(page.area, { axis: 'x', slop: 12,
     item: e => car.classList.contains('hide') || document.querySelector('.overlay.open') || e.target.closest(NO) || sideScroll(e.target) ? null : page.area,
-    start: () => { w = page.area.clientWidth || 360; hideNb(); vs = page.views(); vs.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.style.willChange = 'transform'; }); },
-    move: s => { const d = s.dx < 0 ? 1 : -1; if(Math.abs(s.dx) > 2) showNb(d);
-      put(vs, s.dx); if(nb) put(nb.els, s.dx + nb.dir * w); pills.drag(-s.dx / w); },
+    start: () => { w = page.area.clientWidth || 360; cy = page.area.scrollTop + page.area.clientHeight / 2; hideNb(); vs = page.views();
+      vs.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.style.willChange = 'transform'; orig(v, v.offsetTop); }); },
+    move: s => { const d = s.dx < 0 ? 1 : -1; if(Math.abs(s.dx) > 2) showNb(d); const k = sc(s.dx);
+      put(vs, s.dx, k); if(nb) put(nb.els, s.dx + nb.dir * w, k); pills.drag(-s.dx / w); },
     end: (s, ok) => { const dx = s.dx, dir = dx < 0 ? 1 : -1;
-      const clear = v => { v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; };
+      const clear = v => { v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; }, k0 = sc(dx);
+      const plain = v => { v.style.transformOrigin = ''; };   // once its spring is over
       const go = ok && !!nb && nb.dir === dir && (Math.abs(dx) > w * .28 || (Math.abs(s.vx) > .45 && Math.abs(dx) > 40 && Math.sign(s.vx) === Math.sign(dx)));
       const spring = { k: 210, damp: 1, fill: 'forwards' };   // one spring for both, so they stay joined
-      if(!go){ pills.back(); const n0 = nb; vs.forEach(v => { clear(v); springTo(v, { x: dx }, { x: 0 }, { x: s.vx }, { k: 260, damp: 1 }); });
-        if(n0){ let a = null; n0.els.forEach(v => { v.style.transform = ''; a = springTo(v, { x: dx + n0.dir * w }, { x: n0.dir * w }, { x: s.vx }, { k: 260, damp: 1, fill: 'forwards' }); });
+      if(!go){ pills.back(); const n0 = nb; vs.forEach(v => { clear(v); const a = springTo(v, { x: dx, s: k0 }, { x: 0 }, { x: s.vx }, { k: 260, damp: 1 }); a.onfinish = () => plain(v); });
+        if(n0){ let a = null; n0.els.forEach(v => { v.style.transform = ''; a = springTo(v, { x: dx + n0.dir * w, s: k0 }, { x: n0.dir * w }, { x: s.vx }, { k: 260, damp: 1, fill: 'forwards' }); });
           if(a) a.onfinish = () => { if(nb === n0) hideNb(); }; else hideNb(); }
         return; }
       pills.lead(dir); const n0 = nb, old = vs; let last = null;
-      old.forEach(v => { clear(v); springTo(v, { x: dx }, { x: -dir * w }, { x: s.vx }, spring); });
-      n0.els.forEach(v => { v.style.transform = ''; last = springTo(v, { x: dx + dir * w }, { x: 0 }, { x: s.vx }, spring); });
+      old.forEach(v => { clear(v); springTo(v, { x: dx, s: k0 }, { x: -dir * w }, { x: s.vx }, spring); });
+      n0.els.forEach(v => { v.style.transform = ''; last = springTo(v, { x: dx + dir * w, s: k0 }, { x: 0 }, { x: s.vx }, spring); });
       let done = false; const land = () => { if(done) return; done = true;
-        if(nb !== n0){ old.forEach(v => v.getAnimations().forEach(a => a.cancel())); return; }   // a new drag took over
+        if(nb !== n0){ old.forEach(v => { v.getAnimations().forEach(a => a.cancel()); if(!vs.includes(v)) plain(v); }); return; }   // a new drag took over
         navKeepScroll = true;
-        if(!stepTo(dir)){ pills.back(); old.forEach(v => v.getAnimations().forEach(a => a.cancel())); hideNb(); navKeepScroll = false; return; }
+        if(!stepTo(dir)){ pills.back(); old.forEach(v => { v.getAnimations().forEach(a => a.cancel()); plain(v); }); hideNb(); navKeepScroll = false; return; }
         navKeepScroll = false;
-        n0.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); ['position', 'top', 'left', 'width', 'transform', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); });
-        nb = null; nbDir = 0; old.forEach(v => v.getAnimations().forEach(a => a.cancel()));
+        n0.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); ['position', 'top', 'left', 'width', 'transform', 'transformOrigin', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); });
+        nb = null; nbDir = 0; old.forEach(v => { v.getAnimations().forEach(a => a.cancel()); plain(v); });
         page.area.scrollTop = Math.min(page.area.scrollTop, top0); };   // the new section stays exactly where it was on screen (scrolled down: its top at the top)
       if(last) last.onfinish = land; else land(); setTimeout(land, 900); } });
 }
