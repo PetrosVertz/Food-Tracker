@@ -629,3 +629,10 @@ button.sachrow:active{transform:scale(.98)}
 .sheet.pop.ps.sxsheet{--ph:340px}   /* 0.7.11 #9: room for the drum (five rows) */
 /* a pop-up's scroll area only scrolls up and down: a wide hidden part inside (the Effort knob's box) must never let it slide sideways */
 .pop-bd.scrl{overflow-x:hidden}
+
+/* Owner rule 17 Dec (#9): every scrolling page ends just above the bottom bar. ui.js navClear() measures --clr-full (the full bar and the pills
+   over it) and --clr-sunk (the shrunk bar); the page padding follows the bar, gliding with it (0.36 s, same as the bar). */
+:root{--clr-full:calc(64px + max(24px, calc(env(safe-area-inset-bottom) - 10px)) + 12px);--clr-sunk:calc(42px + max(24px, calc(env(safe-area-inset-bottom) - 10px)) + 12px)}
+body{--clr:var(--clr-full)} body.pillsunk{--clr:var(--clr-sunk)}
+body #pgGym:not(.bentopg),body #pgFoods:not(.bentopg),body #pgToday:not(.pinned),body #pgToday.pinned #dScroll,body #pgProfile:not(.achview),body #pgSettings,body #pgSupps,body #pgProfile .achlist{padding-bottom:var(--clr)!important;transition:padding-bottom .36s cubic-bezier(.4,0,.2,1)}
+@media (prefers-reduced-motion: reduce){ body #pgGym,body #pgFoods,body #pgToday,body #pgToday #dScroll,body #pgProfile,body #pgSettings,body #pgSupps,body #pgProfile .achlist{transition:none!important} }

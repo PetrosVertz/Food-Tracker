@@ -35,9 +35,11 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(sug, `${tag}: suggestion cards are shown`);
     ok(r.gap >= r.fade && r.gap <= r.fade + 8, `${tag}: first suggestion card starts below the fade (gap ${r.gap.toFixed(1)})`);
     // scrolled: content still passes under the fade, nothing cut at the bottom
-    const sc = await p.evaluate(async () => { const s = document.getElementById('dScroll'); s.scrollTop = s.scrollHeight; await new Promise(r => setTimeout(r, 200));
-      const cs = [...s.querySelectorAll('#dLog .card')], last = cs[cs.length - 1]; return { bottomGap: s.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom, top: s.scrollTop }; });
-    ok(sc.top > 0 && sc.bottomGap >= 100, `${tag}: scrolled to the end, the last card clears the bottom bar (${sc.bottomGap.toFixed(0)}px)`);
+    const sc = await p.evaluate(async () => { const s = document.getElementById('dScroll'); s.scrollTop = s.scrollHeight; await new Promise(r => setTimeout(r, 700)); s.scrollTop = s.scrollHeight; await new Promise(r => setTimeout(r, 100));
+      const cs = [...s.querySelectorAll('#dLog .card')], last = cs[cs.length - 1], bar = document.querySelector('.rail').getBoundingClientRect().top;
+      return { bottomGap: bar - last.getBoundingClientRect().bottom, top: s.scrollTop }; });
+    // owner rule 17 Dec (#9): the end of the list sits just above the (shrunk) bar, not far above it
+    ok(sc.top > 0 && sc.bottomGap >= 6 && sc.bottomGap <= 24, `${tag}: scrolled to the end, the last card sits just above the bottom bar (${sc.bottomGap.toFixed(0)}px)`);
     await p.close();
     // empty state
     p = await open(w, h, 0, light); const e = await p.evaluate(() => ({ cards: document.querySelectorAll('#dScroll .card').length, err: !!document.querySelector('#dScroll') }));

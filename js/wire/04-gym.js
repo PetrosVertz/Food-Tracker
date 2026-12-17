@@ -574,7 +574,7 @@ $('cvList').addEventListener('click', e => { const o = e.target.closest('[data-c
   const atTop = () => pg.scrollTop <= 2 && [...pg.querySelectorAll('.libscroll')].every(l => l.scrollTop <= 2);
   if(pg) pg.addEventListener('scroll', e => { const el = e.target; if(el !== pg && !(el.classList && el.classList.contains('libscroll'))) return;
     const y = el.scrollTop, was = last.get(el) || 0; last.set(el, y);
-    if(y > 1 && y > was + 1) document.body.classList.add('pillsunk'); else if(y <= 2 && atTop()) unsink(); }, { capture: true, passive: true });
+    if(y > 1 && y > was + 1) document.body.classList.add('pillsunk'); else if(y <= 2 && atTop() && !navSinkHold()) unsink(); }, { capture: true, passive: true });
   addEventListener('hashchange', () => { unsink(); pg && pg.querySelectorAll('.libscroll').forEach(l => { l.scrollTop = 0; }); });
 }
 
