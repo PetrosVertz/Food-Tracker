@@ -742,8 +742,9 @@ function renderToday(){
   // Eaten rows (0.6.9): name + Cooked / Raw / Ready tag; under it P · C · F then the grams; calories bold italic on the right.
   // The time shows only when you tap the row (the edit sheet).
   const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
+  const aiOf = e => !!e.ai || (e.kind === 'food' ? isAIFood(foods.find(x => x.id === e.refId)) : e.kind === 'meal' && isAIFood(meals.find(x => x.id === e.refId)));
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
-  setHTML($('dLog'), entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}">${eatIco(catOf(e))}<div class="et"><span class="name"><span class="nmt">${esc(foodTitle(e.name))}</span>${stTag(stOf(e))}${logQEstTag(e)}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small></span></div>`).join('')
+  setHTML($('dLog'), entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}">${eatIco(catOf(e), aiOf(e))}<div class="et"><span class="name"><span class="nmt">${mqHtml(esc(foodTitle(e.name)))}</span>${stTag(stOf(e))}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small>${estUnder(aiOf(e))}</span></div>`).join('')
     : `<div class="empty nologbox"><b>${t('noLoggedFoods')}</b>${t('noLogHint')}</div>`);   // owner 17 Dec: the old dotted box is back, its title smaller
   landHold();   // owner 17 Dec (#3): new foods wait hidden, then land one by one
   const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left

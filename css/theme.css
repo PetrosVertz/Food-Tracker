@@ -2618,3 +2618,13 @@ section.page:not(.bentopg)>.pcar,html.bgfx section.page:not(.bentopg)>.pcar{back
 section.page:not(.bentopg) .wpadv{background:var(--glassFill);-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);clip-path:none}
 section.page:not(.bentopg).scrolled>header .left>.backarrow{background:var(--glassFill)!important;-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 1px var(--t-edge),0 4px 14px rgba(0,0,0,.22)!important}
+
+/* owner 17 Dec: food cards - smaller picture, tighter spacing, Food Coach robot on AI-added foods, tiny "Estimated" under the kcal */
+#dLog .card.eatrow,#list .card.eatrow{padding:var(--s2) var(--s3)!important;gap:var(--s2)}
+.eatrow>.eic{width:26px;height:26px}
+.eatrow>.eic .cico{width:26px;height:26px}
+.eatrow>.eic.ai svg.robot{width:22px;height:auto;display:block}
+.eatrow .et{gap:2px}
+.eatrow .ekc{text-align:right;line-height:1.15}
+.eatrow .ekc .eest{display:block;margin-top:1px;font-size:10px;font-weight:var(--w-reg);font-style:normal;color:var(--t-muted);letter-spacing:0;line-height:1.1}
+.eatrow .name .mq{flex:1 1 auto}
