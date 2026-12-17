@@ -121,9 +121,9 @@ const Fuel = (() => {
   const pctOf = (f, m) => { const i = segAt(f, m), s = f.segs[i], g = f.geo[i]; return g[0] + (g[1] - g[0]) * cl((m - s.a) / ((s.b - s.a) || 1), 0, 1); };
   const timeOf = (f, p) => { let i = f.geo.findIndex(g => p >= g[0] && p < g[1]); if(i < 0) i = p <= 0 ? 0 : f.geo.length - 1; const s = f.segs[i], g = f.geo[i]; return cl(s.a + (s.b - s.a) * (p - g[0]) / ((g[1] - g[0]) || 1), s.a, s.b - .01); };
   const mid = s => (s.a + s.b) / 2;
-  // where the window icons sit above the bar: over their window, but never on the sunrise / moon at the ends or on each other (an early or
-  // late workout puts its windows at an end of the bar). EDGE = room kept for the end icons, GAP = the least distance between two icons (in %).
-  const EDGE = 13, GAP = 9;
+  // where the window icons sit above the bar: over their window, but never on each other (an early or late workout puts its windows at an
+  // end of the bar). EDGE = kept inside the bar's ends, GAP = the least distance between two icons (in % of the bar).
+  const EDGE = 3, GAP = 9;
   function iconSpots(f){ const out = f.segs.map((x, j) => x.ic ? [j, (f.geo[j][0] + f.geo[j][1]) / 2] : null).filter(Boolean), n = out.length; if(!n) return out;
     for(let k = 0; k < n; k++) out[k][1] = Math.max(out[k][1], EDGE + k * GAP, k ? out[k - 1][1] + GAP : 0);
     for(let k = n - 1; k >= 0; k--) out[k][1] = Math.min(out[k][1], 100 - EDGE - (n - 1 - k) * GAP, k < n - 1 ? out[k + 1][1] - GAP : 100);
@@ -165,12 +165,13 @@ const Fuel = (() => {
     FT.m = cl(FT.m, 0, (f.segs.length ? f.segs[f.segs.length - 1].b : 1440) - .01); const i = FT.i = segAt(f, FT.m), s = f.segs[i];
     const early = !s.ic && (f.segs.some(x => x.ic) ? i < f.segs.findIndex(x => x.ic) : s.a < 720);
     const ic = (k, on) => `<i class="ftico${on ? ' on' : ''}"><b>${svgIcon(k, 18, 2)}</b></i>`;
-    return `<div class="ftl"><div class="fticons"><span class="ftend l">${ic('sunrise', !s.ic && early)}</span>`
+    // owner 17 Dec 2026: the sunrise and moon sit at the two ends of the bar (in their own colours); the window icons stay above their windows
+    return `<div class="ftl"><div class="fticons">`
       + iconSpots(f).map(([j, at]) => `<span class="ftwic" data-j="${j}" style="left:${at.toFixed(2)}%">${ic(ICN[f.segs[j].ic], j === i)}</span>`).join('')
-      + `<span class="ftend r">${ic('moon', !s.ic && !early)}</span></div>`
+      + `</div><div class="ftline"><span class="ftend l">${ic('sunrise', !s.ic && early)}</span>`
       + `<div class="ftrack" role="slider" tabindex="0" aria-label="${E(T_('ftSliderA'))}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="${Math.round(FT.m)}" aria-valuetext="${E(T_(s.k) + (f.sure ? ', ' + range(s) : ''))}">`
       + `<div class="ftbar">${f.segs.map((x, j) => `<i class="ftseg ${x.ic === 'gym' ? 'gym' : x.ic ? 'near' : 'day'}" style="left:${f.geo[j][0].toFixed(2)}%;width:${(f.geo[j][1] - f.geo[j][0]).toFixed(2)}%"></i>`).join('')}</div>`
-      + `<span class="ftpos" style="transform:translate3d(${pctOf(f, FT.m).toFixed(3)}%,0,0)"><span class="ftthumb"></span></span></div></div>`
+      + `<span class="ftpos" style="transform:translate3d(${pctOf(f, FT.m).toFixed(3)}%,0,0)"><span class="ftthumb"></span></span></div><span class="ftend r">${ic('moon', !s.ic && !early)}</span></div></div>`
       + `<div class="ftcard" id="ftCard"><div class="fth"><b class="ftname">${E(T_(s.k))}</b>${pillHtml(f.sure ? range(s) : '')}</div><div class="ftbody"><div class="in">${bodyHtml(s)}</div></div></div>`;
   }
   // the dot reached another window: icons, title, pill and body follow (writes only, on a change, never every frame)

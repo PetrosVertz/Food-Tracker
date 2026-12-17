@@ -135,7 +135,7 @@ const TODAY = '2026-12-16';
     delete days[d]; return out; });
   Object.entries(EL).forEach(([tm, x]) => {
     ok(x.c === Math.round(x.tc) && x.p === Math.round(x.tp), `${tm} workout: the windows add up to the targets (carbs ${x.c}/${x.tc}, protein ${x.p}/${x.tp}; ${x.keys})`);
-    ok(x.lo >= 13 && x.hi <= 87 && x.gap >= 9, `${tm} workout: window icons clear of the sunrise / moon and of each other (${x.lo.toFixed(1)}–${x.hi.toFixed(1)} %, closest ${x.gap.toFixed(1)} %)`); });
+    ok(x.lo >= 3 && x.hi <= 97 && x.gap >= 9, `${tm} workout: window icons inside the bar and clear of each other (${x.lo.toFixed(1)}–${x.hi.toFixed(1)} %, closest ${x.gap.toFixed(1)} %)`); });
   ok(EL['23:00'].post > 1440 && /AM/.test(EL['23:00'].range), `11 PM workout: the post-workout window runs past midnight (${EL['23:00'].range})`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
