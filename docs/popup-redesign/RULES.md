@@ -2,7 +2,7 @@
 
 Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windows and have a specific rules made for any new pop-up window being made, so all the pop-up windows are exactly the same. And this also applies to the current ones." · "add the rules with file check"
 
-`node tools/check.js` checks rules 1–3 on every window in `index.html` and every stylesheet (section "pop-up rules"). The rest are checked by eye and in Playwright.
+`node tools/check.js` checks rules 1–3 and 13 on every window in `index.html` and every stylesheet (section "pop-up rules"). The rest are checked by eye and in Playwright.
 
 ## The rules
 
@@ -26,6 +26,13 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 10. **Every button is a pill.** Main action on the right in the theme colour. No Close / Done / lone Cancel pill: the back arrow and the pull already close the window (owner, Dec 2026). Cancel stays only next to a Save-type action.
 11. **All words in `js/data/strings.js`**, English and Greek.
 12. **Exceptions are listed, not made up** (below). Check frames in Playwright when opening, closing and pulling.
+13. **Title and tab pill stay put.** A window with a title and a tab pill (sections the user flips between: a pill carousel, an `.mpill`, a `role="tablist"` row) keeps the pill in its own `.pop-tabs` row right under `.pop-hd`, outside `.pop-bd`. Only the body scrolls, behind the title and the pill, never the whole window (the same feel as the RECOVERY+ page, where the title and carousel stay and the content scrolls under them).
+   ```html
+   <div class="pop-hd"> … </div>
+   <div class="pop-tabs"> the tab pill </div>
+   <div class="pop-bd scrl fade"> … </div>
+   ```
+   `popFit()` counts the `.pop-tabs` row. A pill that is a form choice inside the content (a size, a unit) is not a tab pill and stays in the body. Owner ask (verbatim, Dec 2026): "add a new rule where window that have a title and a carousel pill screoll behind both of them insetad of scrolling all the page please liek we did in recovery+" · "exept the social hub". The Social Hub keeps its lift carousel inside its list as it is.
 
 ## Motion set (css/motion.css)
 

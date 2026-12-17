@@ -111,6 +111,12 @@ function popRules(html, css, js, uiSrc){
     if (!/<button class="pbk[ "]/.test(hd[1])) bad.push(`${id}: no back arrow (.pbk) in the header`);
     if (!/<h2 class="pop-t"/.test(hd[1])) bad.push(`${id}: no centred title (h2.pop-t) in the header`);
   }
+  // rule 13: a tab pill (pill carousel, .mpill, role="tablist") at the top of a window sits in .pop-tabs under the title, never first inside the scrolling .pop-bd
+  const TABP = /^\s*<div\b[^>]*(class="(?:[^"]*\s)?(?:mpill|pcar)[\s"]|role="tablist")/;
+  for (const [f, src] of [['index.html', html], ...js]) for (const m of src.matchAll(/class="pop-bd[^"]*"[^>]*>/g)) {
+    if (TABP.test(src.slice(m.index + m[0].length, m.index + m[0].length + 300))) bad.push(`${f}: a tab pill is the first thing in a scrolling .pop-bd (rule 13: put it in .pop-tabs under the title)`); }
+  for (const m of html.matchAll(/<div class="pop-tabs[^"]*"/g)) { const before = html.slice(Math.max(0, m.index - 400), m.index);
+    if (!/<div class="pop-hd[^"]*">[\s\S]*?<\/div>\s*$/.test(before)) bad.push('index.html: a .pop-tabs row that is not right under the .pop-hd title (rule 13)'); }
   for (const [f, src] of js) for (const m of src.matchAll(/(\$\('ov\w+'\)|getElementById\('ov\w+'\))\.classList\.(add|remove|toggle)\('(open|closing)'/g))
     bad.push(`${f}: ${m[0]} (open and close windows only with open() / close())`);
   for (const [f, src] of css) { if (f === 'css/motion.css') continue;
@@ -124,11 +130,11 @@ function popRules(html, css, js, uiSrc){
 }
 { const r = popRules(html, styles.map(f => [f, read(f)]), scripts.filter(f => f.startsWith('js/') && fs.existsSync(path.join(root, f))).map(f => [f, read(f)]), read('js/ui.js'));
   // the guard itself must catch a bad window, or it is not checking anything
-  const probe = popRules('<div class="overlay" id="ovNewX"><div class="sheet"><h2>X</h2></div></div><div class="overlay" id="ovNewY"><div class="sheet pop pm"><div class="pop-hd"><h2 class="pop-t"></h2></div></div></div>',
+  const probe = popRules('<div class="overlay" id="ovNewX"><div class="sheet"><h2>X</h2></div></div><div class="overlay" id="ovNewY"><div class="sheet pop pm"><div class="pop-hd"><h2 class="pop-t"></h2></div><div class="pop-bd scrl"><div class="mpill" id="x"></div></div></div></div>',
     [['css/x.css', '#ovNewX.open>.sheet{animation:myIn .3s}']], [['js/x.js', "$('ovNewX').classList.add('open')"]], read('js/ui.js'));
-  if (probe.bad.length < 4) fail(`pop-up rules: the guard missed a bad test window (${probe.bad.length} of 4 caught: ${probe.bad.join(" / ")})`);
+  if (probe.bad.length < 5) fail(`pop-up rules: the guard missed a bad test window (${probe.bad.length} of 5 caught: ${probe.bad.join(" / ")})`);
   if (r.bad.length) r.bad.forEach(b => fail('pop-up rules: ' + b));
-  else ok(`pop-up rules: ${r.n} windows use the frame or a listed exception, open/close only through open()/close(), all motion in css/motion.css (docs/popup-redesign/RULES.md)`); }
+  else ok(`pop-up rules: ${r.n} windows use the frame or a listed exception, open/close only through open()/close(), all motion in css/motion.css, tab pills pinned under the title (docs/popup-redesign/RULES.md)`); }
 
 // 6. Emoji left on screen (information only)
 const emo = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B06}\u{2190}-\u{21FF}\u{24D8}\u{FF0B}\u{2305}\u{25A5}\u{25B6}\u{25BE}\u{25B8}]/u;
