@@ -1,0 +1,6689 @@
+# Food Track · Built-in Food Categories and Foods
+
+Generated 2026-12-17 from the code (`js/data/foods*.js`, categories in `js/wire/01-core.js`). 6329 built-in foods in 16 categories (the "Other" category is empty). Values are per 100 g (per 100 ml for drinks). Each line: name, state, kcal, protein / carbs / fat in grams. Foods you add yourself are not included.
+
+## Summary
+
+| Category | Foods | Sub-categories |
+|---|---|---|
+| Dairy | 258 | Milk, Chocolate milk, Yogurt, Cheese, Butter, Cream |
+| Eggs | 59 | Eggs |
+| Meat | 2294 | Chicken, Turkey, Beef, Pork, Mince, Cold cuts, Sausage, Lamb & goat |
+| Fish & seafood | 289 | Tuna, Salmon, Shrimp, Octopus, Squid, Fish |
+| Rice | 88 | Rice |
+| Pasta | 78 | Pasta, Noodles |
+| Bread & grains | 530 | Bread, Wraps & pitta, Oats, Cereal, Flour, Crackers & rice cakes |
+| Vegetables | 818 | Carrot, Tomato, Potato, Sweet potato, Cucumber & courgette, Onion, Garlic, Pepper, Broccoli & cauliflower, Leafy greens, Sweetcorn, Mushrooms, Aubergine, Peas & green beans, Avocado |
+| Fruit | 301 | Apple, Banana, Orange, Lemon, Grapes, Strawberries, Watermelon & melon, Peach, Pear, Kiwi, Cherries, Pineapple, Mango, Blueberries, Dried fruit |
+| Legumes | 228 | Beans, Lentils, Chickpeas, Fava |
+| Nuts & seeds | 105 | Peanut butter, Peanuts, Almonds, Walnuts & other nuts, Seeds & tahini |
+| Oils, sauces & spreads | 331 | Olive oil, Other oil, Honey, Jam, Sauces, Sweet spreads, Sugar, Salt & spices |
+| Sweets & snacks | 328 | Chocolate, Biscuits, Crisps, Ice cream, Cakes & pastries, Sweets |
+| Drinks | 198 | Juice, Soft drinks, Coffee & tea, Water, Alcohol |
+| Supplements | 12 | Protein powder, Protein bar, Creatine & other |
+| Ready meals | 412 | Pizza, Souvlaki & gyros, Pies, Sandwiches, Ready meal |
+| Other | 0 | - |
+
+## Dairy (258)
+
+### Dairy › Milk (68)
+
+- Almond drink, unsweetened · 13 kcal · P 0.4 C 0.3 F 1.1
+- Ayran / yogurt drink · 37 kcal · P 1.7 C 2.6 F 2
+- Beverage, instant breakfast powder, chocolate, not reconstituted · 353 kcal · P 19.9 C 65.8 F 1.4
+- Beverage, instant breakfast powder, chocolate, sugar-free, not reconstituted · 358 kcal · P 35.8 C 39 F 5.1
+- Buttermilk, low fat · 40 kcal · P 3.3 C 4.8 F 1.1
+- Dessert topping, powdered · 577 kcal · P 4.9 C 52.5 F 39.9
+- Dessert topping, powdered, 1.5 ounce prepared with 1/2 cup milk · 194 kcal · P 3.6 C 17.1 F 12.7
+- Dessert topping, pressurized · 264 kcal · P 1 C 16.1 F 22.3
+- Dessert topping, semi solid, frozen · 318 kcal · P 1.3 C 23.1 F 25.3
+- Kefir · 55 kcal · P 3.4 C 4.5 F 2
+- Lactose-free milk 1.5% · 47 kcal · P 3.4 C 4.8 F 1.5
+- Milk dessert bar, frozen, made from lowfat milk · 147 kcal · P 4.4 C 25.4 F 1.5
+- Milk shakes, thick chocolate · 119 kcal · P 3.1 C 20.9 F 2.7
+- Milk shakes, thick vanilla · 112 kcal · P 3.9 C 17.8 F 3
+- Milk substitutes, fluid, with lauric acid oil · 61 kcal · P 1.8 C 6.2 F 3.4
+- Milk, canned, condensed, sweetened (cooked) · 321 kcal · P 7.9 C 54.4 F 8.7
+- Milk, canned, evaporated, nonfat, with added vitamin A and vitamin D (cooked) · 78 kcal · P 7.6 C 11.4 F 0.2
+- Milk, canned, evaporated, with added vitamin A (cooked) · 134 kcal · P 6.8 C 10 F 7.6
+- Milk, canned, evaporated, with added vitamin D and without added vitamin A (cooked) · 134 kcal · P 6.8 C 10 F 7.6
+- Milk, chocolate beverage, hot cocoa, homemade · 77 kcal · P 3.5 C 9.7 F 2.3
+- Milk, chocolate, fat free, with added vitamin A and vitamin D · 67 kcal · P 3.4 C 13.5 F 0
+- Milk, chocolate, fluid, commercial, reduced fat, with added calcium · 78 kcal · P 3 C 11.4 F 1.9
+- Milk, chocolate, fluid, commercial, reduced fat, with added vitamin A and vitamin D · 76 kcal · P 3 C 11.4 F 1.9
+- Milk, chocolate, fluid, commercial, whole, with added vitamin A and vitamin D · 83 kcal · P 3.2 C 9.5 F 3.4
+- Milk, chocolate, lowfat, reduced sugar · 57 kcal · P 3.4 C 7.7 F 1
+- Milk, chocolate, lowfat, with added vitamin A and vitamin D · 64 kcal · P 3.5 C 10.1 F 1.1
+- Milk, dry, nonfat, calcium reduced · 354 kcal · P 35.5 C 51.8 F 0.2
+- Milk, dry, nonfat, instant, with added vitamin A and vitamin D · 358 kcal · P 35.1 C 52.2 F 0.7
+- Milk, dry, nonfat, instant, without added vitamin A and vitamin D · 358 kcal · P 35.1 C 52.2 F 0.7
+- Milk, dry, nonfat, regular, with added vitamin A and vitamin D · 362 kcal · P 36.2 C 52 F 0.8
+- Milk, dry, nonfat, regular, without added vitamin A and vitamin D · 362 kcal · P 36.2 C 52 F 0.8
+- Milk, dry, whole, with added vitamin D · 496 kcal · P 26.3 C 38.4 F 26.7
+- Milk, dry, whole, without added vitamin D · 496 kcal · P 26.3 C 38.4 F 26.7
+- Milk, evaporated, 2% fat, with added vitamin A and vitamin D · 107 kcal · P 6.7 C 15.7 F 2
+- Milk, filled, fluid, with blend of hydrogenated vegetable oils · 63 kcal · P 3.3 C 4.7 F 3.5
+- Milk, filled, fluid, with lauric acid oil · 63 kcal · P 3.3 C 4.7 F 3.4
+- Milk, fluid, 1% fat, without added vitamin A and vitamin D · 42 kcal · P 3.4 C 5 F 1
+- Milk, fluid, nonfat, calcium fortified (fat free or skim) · 35 kcal · P 3.4 C 4.9 F 0.2
+- Milk, goat, fluid, with added vitamin D · 69 kcal · P 3.6 C 4.5 F 4.1
+- Milk, human, mature, fluid · 70 kcal · P 1 C 6.9 F 4.4
+- Milk, indian buffalo, fluid · 97 kcal · P 3.8 C 5.2 F 6.9
+- Milk, low sodium, fluid · 61 kcal · P 3.1 C 4.5 F 3.5
+- Milk, lowfat, fluid, 1% milkfat, protein fortified, with added vitamin A and vitamin D · 48 kcal · P 3.9 C 5.5 F 1.2
+- Milk, lowfat, fluid, 1% milkfat, with added nonfat milk solids, vitamin A and vitamin D · 43 kcal · P 3.5 C 5 F 1
+- Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D · 42 kcal · P 3.4 C 5 F 1
+- Milk, nonfat, fluid, protein fortified, with added vitamin A and vitamin D (fat free and skim) · 41 kcal · P 4 C 5.6 F 0.3
+- Milk, nonfat, fluid, with added nonfat milk solids, vitamin A and vitamin D (fat free or skim) · 37 kcal · P 3.6 C 5 F 0.3
+- Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim) · 34 kcal · P 3.4 C 5 F 0.1
+- Milk, nonfat, fluid, without added vitamin A and vitamin D (fat free or skim) · 35 kcal · P 3.4 C 4.9 F 0.2
+- Milk, producer, fluid, 3.7% milkfat · 64 kcal · P 3.3 C 4.7 F 3.7
+- Milk, reduced fat, fluid, 2% milkfat, protein fortified, with added vitamin A and vitamin D · 56 kcal · P 4 C 5.5 F 2
+- Milk, reduced fat, fluid, 2% milkfat, with added nonfat milk solids and vitamin A and vitamin D · 51 kcal · P 3.5 C 5 F 1.9
+- Milk, reduced fat, fluid, 2% milkfat, with added nonfat milk solids, without added vitamin A · 56 kcal · P 4 C 5.5 F 2
+- Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D · 50 kcal · P 3.3 C 4.8 F 2
+- Milk, reduced fat, fluid, 2% milkfat, without added vitamin A and vitamin D · 50 kcal · P 3.3 C 4.8 F 2
+- Milk, whole, 3.25% milkfat, with added vitamin D · 61 kcal · P 3.2 C 4.8 F 3.3
+- Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D · 61 kcal · P 3.2 C 4.8 F 3.3
+- Nutritional supplement for people with diabetes, liquid · 88 kcal · P 4.4 C 9.7 F 3.1
+- Oat drink · 46 kcal · P 0.5 C 6.7 F 1.5
+- Semi-skimmed milk 1.5% · 47 kcal · P 3.4 C 4.9 F 1.5
+- Sheep milk · 108 kcal · P 6 C 5.4 F 7
+- Skimmed milk 0% · 35 kcal · P 3.4 C 5 F 0.1
+- Whey, acid, dried · 339 kcal · P 11.7 C 73.5 F 0.5
+- Whey, acid, fluid · 24 kcal · P 0.8 C 5.1 F 0.1
+- Whey, sweet, dried · 353 kcal · P 12.9 C 74.5 F 1.1
+- Whey, sweet, fluid · 27 kcal · P 0.9 C 5.1 F 0.4
+- Whipped topping, frozen, low fat · 224 kcal · P 3 C 23.6 F 13.1
+- Whole milk 3.5% · 64 kcal · P 3.3 C 4.8 F 3.6
+
+### Dairy › Chocolate milk (1)
+
+- Chocolate milk · 80 kcal · P 3.3 C 11 F 2.5
+
+### Dairy › Yogurt (39)
+
+- Fruit yogurt · 95 kcal · P 3.5 C 15 F 2
+- Greek strained yogurt 0% · 57 kcal · P 10.3 C 4 F 0
+- Greek strained yogurt 10% · 133 kcal · P 6.4 C 3.5 F 10
+- Greek strained yogurt 2% · 73 kcal · P 9.9 C 3.6 F 2
+- Greek yogurt with honey and walnuts · 190 kcal · P 7 C 18 F 10
+- Greek yogurt, plain, low fat · 73 kcal · P 10 C 3.9 F 1.9
+- High-protein pudding · 75 kcal · P 10 C 6 F 1.5
+- Plain yogurt 3.5% · 61 kcal · P 3.5 C 4.7 F 3.3
+- Plain yogurt, low fat · 63 kcal · P 5.3 C 7 F 1.6
+- Plain yogurt, skim milk · 56 kcal · P 5.7 C 7.7 F 0.2
+- Sheep yogurt · 106 kcal · P 6 C 5 F 7
+- Skyr · 63 kcal · P 11 C 4 F 0.2
+- Yogurt bowl with granola and fruit · 150 kcal · P 7 C 20 F 4.5
+- Yogurt, chocolate, nonfat milk · 112 kcal · P 3.5 C 22.3 F 0
+- Yogurt, chocolate, nonfat milk, fortified with vitamin D · 112 kcal · P 3.5 C 22.3 F 0
+- Yogurt, frozen, flavors not chocolate, nonfat milk, with low-calorie sweetener · 104 kcal · P 4.4 C 17.7 F 0.8
+- Yogurt, frozen, flavors other than chocolate, lowfat · 139 kcal · P 8 C 21 F 2.5
+- Yogurt, fruit variety, nonfat · 95 kcal · P 4.4 C 19 F 0.2
+- Yogurt, fruit variety, nonfat, fortified with vitamin D · 95 kcal · P 4.4 C 19 F 0.2
+- Yogurt, fruit, low fat, 10 grams protein per 8 ounce · 102 kcal · P 4.4 C 19.1 F 1.1
+- Yogurt, fruit, low fat, 10 grams protein per 8 ounce, fortified with vitamin D · 102 kcal · P 4.4 C 19.1 F 1.1
+- Yogurt, fruit, low fat, 11g protein/8 oz · 105 kcal · P 4.9 C 18.6 F 1.4
+- Yogurt, fruit, low fat, 9 grams protein per 8 ounce, fortified with vitamin D · 99 kcal · P 4 C 18.6 F 1.2
+- Yogurt, fruit, low fat,9 g protein/8 oz · 99 kcal · P 4 C 18.6 F 1.2
+- Yogurt, fruit, lowfat, with low calorie sweetener · 105 kcal · P 4.9 C 18.6 F 1.4
+- Yogurt, fruit, lowfat, with low calorie sweetener, fortified with vitamin D · 105 kcal · P 4.9 C 18.6 F 1.4
+- Yogurt, Greek, fruit, whole milk · 106 kcal · P 7.3 C 12.3 F 3
+- Yogurt, Greek, plain, whole milk · 97 kcal · P 9 C 4 F 5
+- Yogurt, Greek, strawberry, lowfat · 105 kcal · P 8.2 C 11.3 F 2.6
+- Yogurt, Greek, strawberry, nonfat · 82 kcal · P 8.1 C 11.5 F 0.2
+- Yogurt, Greek, vanilla, lowfat · 95 kcal · P 8.6 C 9.5 F 2.5
+- Yogurt, Greek, vanilla, nonfat · 78 kcal · P 8.6 C 9.9 F 0.2
+- Yogurt, plain, whole milk · 61 kcal · P 3.5 C 4.7 F 3.3
+- Yogurt, vanilla flavor, lowfat milk, sweetened with low calorie sweetener · 86 kcal · P 4.9 C 13.8 F 1.3
+- Yogurt, vanilla or lemon flavor, nonfat milk, sweetened with low-calorie sweetener · 43 kcal · P 3.9 C 7.5 F 0.2
+- Yogurt, vanilla or lemon flavor, nonfat milk, sweetened with low-calorie sweetener, fortified with vitamin D · 43 kcal · P 3.9 C 7.5 F 0.2
+- Yogurt, vanilla, low fat, fortified with vitamin D · 85 kcal · P 4.9 C 13.8 F 1.3
+- Yogurt, vanilla, low fat. · 85 kcal · P 4.9 C 13.8 F 1.3
+- Yogurt, vanilla, non-fat · 78 kcal · P 2.9 C 17 F 0
+
+### Dairy › Cheese (105)
+
+- Anthotyro · 170 kcal · P 10 C 4 F 13
+- Baked feta (bouyiourdi) (cooked) · 250 kcal · P 12 C 4 F 21
+- Blue cheese · 353 kcal · P 21.4 C 2.3 F 28.7
+- Brie · 334 kcal · P 20.8 C 0.5 F 27.7
+- Camembert · 300 kcal · P 19.8 C 0.5 F 24.3
+- Cheddar · 403 kcal · P 22.9 C 3.4 F 33.3
+- Cheese food, cold pack, American · 331 kcal · P 19.7 C 8.3 F 24.5
+- Cheese food, pasteurized process, American, vitamin D fortified · 330 kcal · P 16.9 C 8.6 F 25.6
+- Cheese food, pasteurized process, American, without added vitamin D · 330 kcal · P 16.9 C 8.6 F 25.6
+- Cheese food, pasteurized process, swiss · 323 kcal · P 21.9 C 4.5 F 24.1
+- Cheese product, pasteurized process, American, reduced fat, fortified with vitamin D · 240 kcal · P 17.6 C 10.6 F 14.1
+- Cheese product, pasteurized process, American, vitamin D fortified · 307 kcal · P 16.1 C 8.9 F 23.1
+- Cheese sauce, prepared from recipe · 197 kcal · P 10.3 C 5.4 F 14.9
+- Cheese spread, American or Cheddar cheese base, reduced fat · 176 kcal · P 13.4 C 10.7 F 8.9
+- Cheese spread, cream cheese base · 295 kcal · P 7.1 C 3.5 F 28.6
+- Cheese spread, pasteurized process, American · 290 kcal · P 16.4 C 8.7 F 21.2
+- Cheese substitute, mozzarella · 248 kcal · P 11.5 C 23.7 F 12.2
+- Cheese, American, nonfat or fat free · 126 kcal · P 21.1 C 10.5 F 0
+- Cheese, brick · 371 kcal · P 23.2 C 2.8 F 29.7
+- Cheese, caraway · 376 kcal · P 25.2 C 3.1 F 29.2
+- Cheese, cheddar, nonfat or fat free · 157 kcal · P 32.1 C 7.1 F 0
+- Cheese, cheddar, sharp, sliced · 410 kcal · P 24.3 C 2.1 F 33.8
+- Cheese, cheshire · 387 kcal · P 23.4 C 4.8 F 30.6
+- Cheese, colby · 394 kcal · P 23.8 C 2.6 F 32.1
+- Cheese, cottage, creamed, large or small curd · 98 kcal · P 11.1 C 3.4 F 4.3
+- Cheese, cottage, creamed, with fruit · 97 kcal · P 10.7 C 4.4 F 3.9
+- Cheese, cottage, lowfat, 1% milkfat, lactose reduced · 74 kcal · P 12.4 C 2.6 F 1
+- Cheese, cottage, lowfat, 1% milkfat, with vegetables · 67 kcal · P 10.9 C 3 F 1
+- Cheese, cottage, nonfat, uncreamed, dry, large or small curd · 72 kcal · P 10.3 C 6.7 F 0.3
+- Cheese, cottage, with vegetables · 95 kcal · P 10.9 C 2.9 F 4.2
+- Cheese, dry white, queso seco · 325 kcal · P 24.5 C 2 F 24.4
+- Cheese, fresh, queso fresco · 299 kcal · P 18.1 C 3 F 23.8
+- Cheese, gjetost · 466 kcal · P 9.7 C 42.7 F 29.5
+- Cheese, low fat, cheddar or colby · 173 kcal · P 24.4 C 1.9 F 7
+- Cheese, low-sodium, cheddar or colby · 398 kcal · P 24.4 C 1.9 F 32.6
+- Cheese, Mexican blend · 384 kcal · P 23.5 C 0.1 F 32.1
+- Cheese, Mexican, blend, reduced fat · 282 kcal · P 24.7 C 3.4 F 19.4
+- Cheese, mexican, queso anejo · 373 kcal · P 21.4 C 4.6 F 30
+- Cheese, mexican, queso asadero · 356 kcal · P 22.6 C 4.1 F 25
+- Cheese, mexican, queso chihuahua · 374 kcal · P 21.6 C 5.6 F 29.7
+- Cheese, mexican, queso cotija · 366 kcal · P 20 C 4 F 30
+- Cheese, monterey, low fat · 313 kcal · P 28.2 C 0.7 F 21.6
+- Cheese, mozzarella, low moisture, part-skim, shredded · 304 kcal · P 23.6 C 8.1 F 19.7
+- Cheese, mozzarella, low sodium · 280 kcal · P 27.5 C 3.1 F 17.1
+- Cheese, mozzarella, nonfat · 141 kcal · P 31.7 C 1.7 F 0
+- Cheese, muenster, low fat · 271 kcal · P 24.7 C 3.5 F 17.6
+- Cheese, parmesan, dry grated, reduced fat · 265 kcal · P 20 C 1.4 F 20
+- Cheese, parmesan, low sodium · 451 kcal · P 41.6 C 3.7 F 30
+- Cheese, parmesan, shredded · 415 kcal · P 37.9 C 3.4 F 27.3
+- Cheese, pasteurized process, American, fortified with vitamin D · 366 kcal · P 18.1 C 4.8 F 30.7
+- Cheese, pasteurized process, American, low fat · 180 kcal · P 24.6 C 3.5 F 7
+- Cheese, pasteurized process, American, without added vitamin D · 371 kcal · P 18.1 C 3.7 F 31.8
+- Cheese, pasteurized process, cheddar or American, low sodium · 376 kcal · P 22.2 C 1.6 F 31.2
+- Cheese, pasteurized process, pimento · 375 kcal · P 22.1 C 1.6 F 31.2
+- Cheese, pasteurized process, swiss · 334 kcal · P 24.7 C 2.1 F 25
+- Cheese, provolone, reduced fat · 274 kcal · P 24.7 C 3.5 F 17.6
+- Cheese, swiss, low fat · 179 kcal · P 28.4 C 3.4 F 5.1
+- Cheese, swiss, low sodium · 374 kcal · P 28.4 C 3.4 F 27.4
+- Cheese, Swiss, nonfat or fat free · 127 kcal · P 28.4 C 3.4 F 0
+- Cheese, white, queso blanco · 310 kcal · P 20.4 C 2.5 F 24.3
+- Cottage cheese · 98 kcal · P 11.1 C 3.4 F 4.3
+- Cottage cheese, 1% milkfat · 72 kcal · P 12.4 C 2.7 F 1
+- Cottage cheese, 2% milkfat · 81 kcal · P 10.5 C 4.8 F 2.3
+- Cottage cheese, low fat 1%, no sodium added · 72 kcal · P 12.4 C 2.7 F 1
+- Cream cheese · 350 kcal · P 6.2 C 5.5 F 34.4
+- Cream cheese, low fat · 208 kcal · P 7.9 C 6.7 F 16.7
+- Edam · 357 kcal · P 25 C 1.4 F 28.6
+- Fat-free cream cheese · 105 kcal · P 15.7 C 7.7 F 1
+- Feta · 265 kcal · P 14.2 C 3.9 F 21.5
+- Fontina · 389 kcal · P 25.6 C 1.6 F 31.1
+- Fried cheese (saganaki) (cooked) · 390 kcal · P 22 C 6 F 31
+- Gouda, sliced · 356 kcal · P 24.9 C 2.2 F 27.4
+- Graviera / kefalograviera · 394 kcal · P 25 C 0.5 F 32
+- Gruyère · 413 kcal · P 29.8 C 0.4 F 32.3
+- Halloumi · 321 kcal · P 21 C 2.2 F 25
+- Halloumi, grilled (cooked) · 330 kcal · P 22 C 2 F 26
+- Hard goat cheese · 452 kcal · P 30.5 C 2.2 F 35.6
+- Kasseri · 375 kcal · P 25 C 1 F 30
+- Kefalotyri · 390 kcal · P 26 C 1 F 31
+- Light cheese slices · 260 kcal · P 30 C 1 F 15
+- Limburger · 327 kcal · P 20.1 C 0.5 F 27.3
+- Low-moisture mozzarella, whole milk · 318 kcal · P 21.6 C 2.5 F 24.6
+- Mizithra, fresh · 230 kcal · P 12 C 3 F 19
+- Monterey Jack · 373 kcal · P 24.5 C 0.7 F 30.3
+- Mozzarella · 300 kcal · P 22.2 C 2.2 F 22.4
+- Mozzarella cheese, low moisture, part-skim · 295 kcal · P 23.8 C 5.6 F 19.8
+- Mozzarella cheese, whole milk · 299 kcal · P 22.2 C 2.4 F 22.1
+- Muenster · 368 kcal · P 23.4 C 1.1 F 30
+- Neufchâtel · 253 kcal · P 9.2 C 3.6 F 22.8
+- Parmesan · 392 kcal · P 35.8 C 3.2 F 25.8
+- Parmesan cheese topping, fat free · 370 kcal · P 40 C 40 F 5
+- Parmesan cheese, hard · 392 kcal · P 35.8 C 3.2 F 25
+- Parmesan, grated · 420 kcal · P 28.4 C 13.9 F 27.8
+- Part-skim mozzarella · 254 kcal · P 24.3 C 2.8 F 15.9
+- Port de Salut cheese · 352 kcal · P 23.8 C 0.6 F 28.2
+- Provolone · 351 kcal · P 25.6 C 2.1 F 26.6
+- Ricotta · 174 kcal · P 11.3 C 3 F 13
+- Ricotta cheese, whole milk · 150 kcal · P 7.5 C 7.3 F 10.2
+- Ricotta, part-skim milk · 138 kcal · P 11.4 C 5.1 F 7.9
+- Romano cheese · 387 kcal · P 31.8 C 3.6 F 26.9
+- Roquefort · 369 kcal · P 21.5 C 2 F 30.6
+- Semisoft goat cheese · 364 kcal · P 21.6 C 0.1 F 29.8
+- Soft goat cheese · 264 kcal · P 18.5 C 0 F 21.1
+- Swiss cheese · 393 kcal · P 27 C 1.4 F 31
+- Tilsit cheese · 340 kcal · P 24.4 C 1.9 F 26
+
+### Dairy › Butter (10)
+
+- Butter · 717 kcal · P 0.9 C 0.1 F 81.1
+- Butter, salted · 717 kcal · P 0.9 C 0.1 F 81.1
+- Butter, whipped, with salt · 731 kcal · P 0.5 C 0 F 78.3
+- Butter, without salt · 717 kcal · P 0.9 C 0.1 F 81.1
+- Garlic butter · 650 kcal · P 1 C 2 F 72
+- Margarine spread · 530 kcal · P 0.2 C 0.7 F 59
+- Milk, buttermilk, dried · 387 kcal · P 34.3 C 49 F 5.8
+- Milk, buttermilk, fluid, cultured, reduced fat · 56 kcal · P 4.1 C 5.3 F 2
+- Milk, buttermilk, fluid, whole · 62 kcal · P 3.2 C 4.9 F 3.3
+- Sour dressing, non-butterfat, cultured, filled cream-type · 178 kcal · P 3.3 C 4.7 F 16.6
+
+### Dairy › Cream (35)
+
+- Cooking cream 35% · 340 kcal · P 2.1 C 2.8 F 36
+- Cream substitute, flavored, liquid · 251 kcal · P 0.7 C 34 F 13.5
+- Cream substitute, flavored, powdered · 482 kcal · P 0.7 C 74.2 F 21.5
+- Cream substitute, liquid, light · 71 kcal · P 0.8 C 9.1 F 3.5
+- Cream substitute, liquid, with hydrogenated vegetable oil and soy protein · 136 kcal · P 1 C 11.4 F 10
+- Cream substitute, liquid, with lauric acid oil and sodium caseinate · 136 kcal · P 1 C 11.4 F 10
+- Cream substitute, powdered · 529 kcal · P 2.5 C 59.3 F 32.9
+- Cream substitute, powdered, light · 431 kcal · P 1.9 C 73.4 F 15.7
+- Cream, fluid, half and half · 131 kcal · P 3.1 C 4.3 F 11.5
+- Cream, fluid, light (coffee cream or table cream) · 195 kcal · P 3 C 3.7 F 19.1
+- Cream, fluid, light whipping · 292 kcal · P 2.2 C 3 F 30.9
+- Cream, half and half, fat free · 59 kcal · P 2.6 C 9 F 1.4
+- Cream, half and half, lowfat · 72 kcal · P 3.3 C 3.3 F 5
+- Cream, sour, reduced fat, cultured · 135 kcal · P 2.9 C 4.3 F 12
+- Cream, whipped, cream topping, pressurized · 257 kcal · P 3.2 C 12.5 F 22.2
+- Fat free ice cream, no sugar added, flavors other than chocolate · 133 kcal · P 4.4 C 21.5 F 0
+- Heavy whipping cream · 340 kcal · P 2.8 C 2.8 F 36.1
+- Ice cream bar, covered with chocolate and nuts · 303 kcal · P 5.6 C 10.8 F 25.8
+- Ice cream bar, stick or nugget, with crunch coating · 358 kcal · P 2.1 C 36 F 25.3
+- Ice cream cone, chocolate covered, with nuts, flavors other than chocolate · 354 kcal · P 5.2 C 33.4 F 21.9
+- Ice cream cookie sandwich · 240 kcal · P 3.7 C 38.4 F 7.4
+- Ice cream sandwich · 237 kcal · P 4.3 C 37.1 F 8.6
+- Ice cream sandwich, made with light ice cream, vanilla · 186 kcal · P 4.3 C 39.6 F 3
+- Ice cream sandwich, vanilla, light, no sugar added · 200 kcal · P 5.7 C 35.8 F 2.9
+- Ice cream sundae cone · 254 kcal · P 3 C 27.9 F 14
+- Ice cream, bar or stick, chocolate covered · 331 kcal · P 4.1 C 23.7 F 24.1
+- Ice cream, light, soft serve, chocolate · 141 kcal · P 3.4 C 23.2 F 3.7
+- Ice cream, lowfat, no sugar added, cone, added peanuts and chocolate sauce · 265 kcal · P 5.3 C 30.7 F 9.3
+- Ice cream, soft serve, chocolate · 222 kcal · P 4.1 C 21.5 F 13
+- Sour cream · 198 kcal · P 2.4 C 4.6 F 19
+- Sour cream, cultured · 198 kcal · P 2.4 C 4.6 F 19.4
+- Sour cream, fat free · 74 kcal · P 3.1 C 15.6 F 0
+- Sour cream, light · 136 kcal · P 3.5 C 7.1 F 10.6
+- Sour cream, reduced fat · 181 kcal · P 7 C 7 F 14.1
+- Whipped cream · 257 kcal · P 3.2 C 12.5 F 22
+
+## Eggs (59)
+
+### Eggs › Eggs (59)
+
+- Cheese omelette (cooked) · 197 kcal · P 13 C 1.5 F 15
+- Duck egg, raw (uncooked) · 185 kcal · P 12.8 C 1.5 F 13.8
+- Egg fried in olive oil (cooked) · 196 kcal · P 13.6 C 0.8 F 15
+- Egg omelet or scrambled egg, made with animal fat or meat drippings (cooked) · 188 kcal · P 11.7 C 0.9 F 15.3
+- Egg omelet or scrambled egg, made with butter (cooked) · 182 kcal · P 11.6 C 0.9 F 14.6
+- Egg omelet or scrambled egg, made with margarine (cooked) · 171 kcal · P 11.6 C 1 F 13.5
+- Egg omelet or scrambled egg, made with oil (cooked) · 192 kcal · P 11.6 C 0.9 F 15.8
+- Egg omelet or scrambled egg, with cheese, made with animal fat or meat drippings (cooked) · 209 kcal · P 12.8 C 1.4 F 16.9
+- Egg omelet or scrambled egg, with cheese, made with butter (cooked) · 203 kcal · P 12.7 C 1.4 F 16.3
+- Egg omelet or scrambled egg, with cheese, made with margarine (cooked) · 194 kcal · P 12.6 C 1.5 F 15.4
+- Egg omelet or scrambled egg, with cheese, made with oil (cooked) · 212 kcal · P 12.6 C 1.4 F 17.4
+- Egg omelet or scrambled egg, with cheese, no added fat (cooked) · 171 kcal · P 13.4 C 1.5 F 12.3
+- Egg omelet or scrambled egg, with meat, made with animal fat or meat drippings (cooked) · 196 kcal · P 12.8 C 1 F 15.6
+- Egg omelet or scrambled egg, with meat, made with butter (cooked) · 190 kcal · P 12.7 C 1 F 15
+- Egg omelet or scrambled egg, with meat, made with margarine (cooked) · 181 kcal · P 12.7 C 1 F 14.1
+- Egg omelet or scrambled egg, with meat, made with oil (cooked) · 199 kcal · P 12.7 C 1 F 16.1
+- Egg omelet or scrambled egg, with meat, no added fat (cooked) · 157 kcal · P 13.5 C 1 F 11
+- Egg salad, made with light mayonnaise (cooked) · 172 kcal · P 10 C 2.8 F 13
+- Egg salad, made with mayonnaise (cooked) · 257 kcal · P 10.3 C 1 F 23.1
+- Egg substitute, liquid or frozen, fat free · 48 kcal · P 10 C 2 F 0
+- Egg substitute, powder · 444 kcal · P 55.5 C 21.8 F 13
+- Egg white · 52 kcal · P 10.9 C 0.7 F 0.2
+- Egg white omelette (cooked) · 60 kcal · P 11 C 1 F 1.5
+- Egg whites, cooked (cooked) · 52 kcal · P 11 C 0.7 F 0.2
+- Egg, boiled (cooked) · 155 kcal · P 12.6 C 1.1 F 10.6
+- Egg, boiled (cooked) · 155 kcal · P 12.6 C 1.1 F 10.6
+- Egg, fried (cooked) · 196 kcal · P 13.6 C 0.8 F 15
+- Egg, poached (cooked) · 143 kcal · P 12.5 C 0.7 F 9.5
+- Egg, turkey, whole, fresh, raw (uncooked) · 171 kcal · P 13.7 C 1.2 F 11.9
+- Egg, white, cooked, fat added (cooked) · 100 kcal · P 10 C 2.2 F 5.7
+- Egg, white, dried · 382 kcal · P 81.1 C 7.8 F 0
+- Egg, white, dried, flakes, stabilized, glucose reduced · 351 kcal · P 76.9 C 4.2 F 0
+- Egg, white, dried, powder, stabilized, glucose reduced · 376 kcal · P 82.4 C 4.5 F 0
+- Egg, white, dried, stabilized, glucose reduced · 357 kcal · P 84.1 C 4.5 F 0.3
+- Egg, white, raw, frozen, pasteurized (uncooked) · 48 kcal · P 10.2 C 1 F 0
+- Egg, whole · 143 kcal · P 12.6 C 0.7 F 9.5
+- Egg, whole, baked, fat added (cooked) · 185 kcal · P 11.6 C 0.9 F 15
+- Egg, whole, cooked, fried (cooked) · 196 kcal · P 13.6 C 0.8 F 14.8
+- Egg, whole, cooked, omelet (cooked) · 154 kcal · P 10.6 C 0.6 F 11.7
+- Egg, whole, cooked, scrambled (cooked) · 149 kcal · P 10 C 1.6 F 11
+- Egg, whole, dried · 592 kcal · P 48.1 C 1.1 F 43.9
+- Egg, whole, dried, stabilized, glucose reduced · 615 kcal · P 48.2 C 2.4 F 44
+- Egg, whole, raw, frozen, salted, pasteurized (uncooked) · 138 kcal · P 11 C 0.8 F 10.1
+- Egg, yolk, dried · 669 kcal · P 33.6 C 0.7 F 59.1
+- Egg, yolk, raw, fresh (uncooked) · 322 kcal · P 15.9 C 3.6 F 26.5
+- Egg, yolk, raw, frozen, pasteurized (uncooked) · 296 kcal · P 15.5 C 0.8 F 25.6
+- Egg, yolk, raw, frozen, salted, pasteurized (uncooked) · 275 kcal · P 14.1 C 1.8 F 22.9
+- Egg, yolk, raw, frozen, sugared, pasteurized (uncooked) · 307 kcal · P 13.9 C 11 F 22.8
+- Eggnog · 88 kcal · P 4.6 C 8.1 F 4.2
+- Eggs and bacon (cooked) · 230 kcal · P 15 C 1 F 18
+- Eggs, scrambled, frozen mixture · 131 kcal · P 13.1 C 7.5 F 5.6
+- Goose egg, raw (uncooked) · 185 kcal · P 13.9 C 1.4 F 13.3
+- Ham and cheese omelette (cooked) · 190 kcal · P 15 C 1.5 F 14
+- Omelette, plain (cooked) · 154 kcal · P 11 C 0.6 F 12
+- Quail egg, raw (uncooked) · 158 kcal · P 13.1 C 0.4 F 11.1
+- Scrambled eggs (cooked) · 149 kcal · P 10 C 1.6 F 11
+- Shakshuka (cooked) · 100 kcal · P 6 C 5 F 6.5
+- Strapatsada (eggs with tomato) (cooked) · 120 kcal · P 6.5 C 3.5 F 9
+- Vegetable omelette (cooked) · 140 kcal · P 9.5 C 3 F 10
+
+## Meat (2294)
+
+### Meat › General (6)
+
+- Domestic rabbit, raw (uncooked) · 136 kcal · P 20.1 C 0 F 5.6
+- Pheasant, cooked (cooked) · 239 kcal · P 32.4 C 0 F 12.1
+- Quail, cooked (cooked) · 227 kcal · P 25.1 C 0 F 14.1
+- Squab (pigeon), raw (uncooked) · 142 kcal · P 17.5 C 0 F 7.5
+- Wild rabbit, raw (uncooked) · 114 kcal · P 21.8 C 0 F 2.3
+- Wild rabbit, stewed (cooked) · 173 kcal · P 33 C 0 F 3.5
+
+### Meat › Chicken (351)
+
+- Breaded chicken breast, fried (cooked) · 240 kcal · P 25 C 10 F 11
+- Buffalo wings (cooked) · 270 kcal · P 22 C 3 F 19
+- Chicken breast tenders, breaded, cooked, microwaved (cooked) · 252 kcal · P 16.4 C 17.6 F 12.9
+- Chicken breast tenders, breaded, uncooked (uncooked) · 263 kcal · P 14.7 C 13.9 F 15.8
+- Chicken breast, baked or broiled, skin eaten, from pre-cooked (cooked) · 175 kcal · P 26.4 C 0.1 F 7.7
+- Chicken breast, baked or broiled, skin not eaten, from pre-cooked (cooked) · 144 kcal · P 28 C 0 F 3.6
+- Chicken breast, baked, broiled, or roasted with marinade, skin eaten, from raw (cooked) · 204 kcal · P 25.3 C 0.3 F 10.4
+- Chicken breast, baked, broiled, or roasted with marinade, skin not eaten, from raw (cooked) · 175 kcal · P 29.1 C 0.3 F 5.4
+- Chicken breast, baked, broiled, or roasted, skin eaten, from raw (cooked) · 192 kcal · P 26.2 C 0 F 8.8
+- Chicken breast, baked, broiled, or roasted, skin not eaten, from raw (cooked) · 161 kcal · P 30.2 C 0 F 3.5
+- Chicken breast, baked, coated, skin / coating eaten (cooked) · 207 kcal · P 23.8 C 3.8 F 9.9
+- Chicken breast, fried, coated, prepared skinless, coating eaten, from raw (cooked) · 219 kcal · P 24.6 C 5.8 F 10
+- Chicken breast, fried, coated, skin / coating eaten, from pre-cooked (cooked) · 250 kcal · P 20.6 C 6.9 F 14.8
+- Chicken breast, fried, coated, skin / coating eaten, from raw (cooked) · 243 kcal · P 21.5 C 5.8 F 14.1
+- Chicken breast, grilled with sauce, skin eaten (cooked) · 202 kcal · P 21.2 C 7.1 F 9.2
+- Chicken breast, grilled with sauce, skin not eaten (cooked) · 178 kcal · P 24.3 C 7.1 F 4.9
+- Chicken breast, grilled without sauce, skin eaten (cooked) · 206 kcal · P 25.7 C 0 F 10.6
+- Chicken breast, grilled without sauce, skin not eaten (cooked) · 176 kcal · P 29.6 C 0 F 5.5
+- Chicken breast, skinless (uncooked) · 120 kcal · P 22.5 C 0 F 2.6
+- Chicken breast, skinless, roasted (cooked) · 165 kcal · P 31 C 0 F 3.6
+- Chicken breast, stewed, skin eaten (cooked) · 181 kcal · P 24.7 C 0 F 8.3
+- Chicken breast, stewed, skin not eaten (cooked) · 149 kcal · P 28 C 0 F 3.3
+- Chicken doner kebab meat (cooked) · 215 kcal · P 20 C 4 F 13
+- Chicken drumstick, baked or broiled, skin eaten, from pre-cooked (cooked) · 206 kcal · P 25.6 C 0.1 F 11.5
+- Chicken drumstick, baked or broiled, skin not eaten, from pre-cooked (cooked) · 172 kcal · P 27.7 C 0 F 6.8
+- Chicken drumstick, baked, broiled, or roasted, skin eaten, from raw (cooked) · 190 kcal · P 23.2 C 0 F 10.1
+- Chicken drumstick, baked, broiled, or roasted, skin not eaten, from raw (cooked) · 154 kcal · P 24.1 C 0 F 5.7
+- Chicken drumstick, baked, coated, skin / coating eaten (cooked) · 205 kcal · P 21 C 3.8 F 11
+- Chicken drumstick, cooked (cooked) · 216 kcal · P 27 C 0 F 11.2
+- Chicken drumstick, fried, coated, prepared skinless, coating eaten, from raw (cooked) · 212 kcal · P 19.7 C 5.8 F 11.6
+- Chicken drumstick, fried, coated, skin / coating eaten, from pre-cooked (cooked) · 247 kcal · P 18.3 C 6.9 F 15.7
+- Chicken drumstick, fried, coated, skin / coating eaten, from raw (cooked) · 241 kcal · P 19.1 C 5.8 F 15.1
+- Chicken drumstick, fried, coated, skin / coating not eaten, from raw (cooked) · 169 kcal · P 23.6 C 0 F 7.5
+- Chicken drumstick, grilled with sauce, skin eaten (cooked) · 200 kcal · P 18.7 C 7.1 F 10.2
+- Chicken drumstick, grilled with sauce, skin not eaten (cooked) · 172 kcal · P 19.4 C 7.1 F 6.6
+- Chicken drumstick, grilled without sauce, skin eaten (cooked) · 204 kcal · P 22.7 C 0 F 11.8
+- Chicken drumstick, grilled without sauce, skin not eaten (cooked) · 169 kcal · P 23.6 C 0 F 7.5
+- Chicken drumstick, stewed, skin eaten (cooked) · 186 kcal · P 22.5 C 0 F 10.6
+- Chicken drumstick, stewed, skin not eaten (cooked) · 148 kcal · P 23.7 C 0 F 5.9
+- Chicken drumstick, with skin (uncooked) · 161 kcal · P 18.1 C 0 F 9.2
+- Chicken gyros (cooked) · 210 kcal · P 22 C 3 F 12
+- Chicken heart, simmered (cooked) · 185 kcal · P 26.4 C 0.1 F 7.9
+- Chicken leg, drumstick and thigh, baked or broiled, skin eaten (cooked) · 214 kcal · P 23.2 C 0 F 12.8
+- Chicken leg, drumstick and thigh, baked or broiled, skin not eaten (cooked) · 168 kcal · P 24.4 C 0 F 7.1
+- Chicken leg, drumstick and thigh, baked, coated, skin / coating eaten (cooked) · 226 kcal · P 21 C 3.8 F 13.4
+- Chicken leg, drumstick and thigh, fried, coated, skin / coating eaten (cooked) · 260 kcal · P 19 C 5.8 F 17.2
+- Chicken leg, drumstick and thigh, fried, coated, skin / coating not eaten (cooked) · 183 kcal · P 23.9 C 0 F 9
+- Chicken leg, drumstick and thigh, grilled with sauce, skin eaten (cooked) · 220 kcal · P 18.6 C 7.1 F 12.3
+- Chicken leg, drumstick and thigh, grilled with sauce, skin not eaten (cooked) · 183 kcal · P 19.6 C 7.1 F 7.8
+- Chicken leg, drumstick and thigh, grilled without sauce, skin eaten (cooked) · 228 kcal · P 22.6 C 0 F 14.5
+- Chicken leg, drumstick and thigh, grilled without sauce, skin not eaten (cooked) · 183 kcal · P 23.9 C 0 F 9
+- Chicken leg, drumstick and thigh, rotisserie, skin eaten (cooked) · 218 kcal · P 23.8 C 0.1 F 13.6
+- Chicken leg, drumstick and thigh, rotisserie, skin not eaten (cooked) · 185 kcal · P 25.5 C 0 F 9.2
+- Chicken leg, drumstick and thigh, stewed, skin eaten (cooked) · 211 kcal · P 22.4 C 0 F 13.4
+- Chicken leg, drumstick and thigh, stewed, skin not eaten (cooked) · 164 kcal · P 24.1 C 0 F 7.5
+- Chicken leg, whole, with skin (uncooked) · 214 kcal · P 16.4 C 0 F 16
+- Chicken liver (uncooked) · 119 kcal · P 16.9 C 0.7 F 4.8
+- Chicken liver, simmered (cooked) · 167 kcal · P 24.5 C 0.9 F 6.5
+- Chicken McNuggets (cooked) · 296 kcal · P 15 C 16 F 19
+- Chicken nuggets · 296 kcal · P 15 C 16 F 19
+- Chicken patty, frozen, cooked (cooked) · 287 kcal · P 14.9 C 12.5 F 19.6
+- Chicken patty, frozen, uncooked (uncooked) · 292 kcal · P 14.3 C 12.4 F 20
+- Chicken schnitzel (cooked) · 230 kcal · P 22 C 11 F 11
+- Chicken shawarma (cooked) · 210 kcal · P 22 C 3 F 12
+- Chicken souvlaki (skewer) (cooked) · 180 kcal · P 26 C 1 F 8
+- Chicken souvlaki skewer, cooked (cooked) · 180 kcal · P 26 C 1 F 8
+- Chicken tenders, breaded (cooked) · 270 kcal · P 18 C 16 F 15
+- Chicken thigh, baked or broiled, skin eaten, from pre-cooked (cooked) · 226 kcal · P 22.5 C 0.1 F 15.1
+- Chicken thigh, baked or broiled, skin not eaten, from pre-cooked (cooked) · 193 kcal · P 24.1 C 0 F 10.7
+- Chicken thigh, baked, broiled, or roasted, skin eaten, from raw (cooked) · 231 kcal · P 23.1 C 0 F 14.6
+- Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw (cooked) · 178 kcal · P 24.6 C 0 F 8.1
+- Chicken thigh, baked, coated, skin / coating eaten (cooked) · 240 kcal · P 21 C 3.8 F 15
+- Chicken thigh, cooked (cooked) · 179 kcal · P 24.8 C 0 F 8.2
+- Chicken thigh, fried, coated, prepared skinless, coating eaten, from raw (cooked) · 231 kcal · P 20.1 C 5.8 F 13.5
+- Chicken thigh, fried, coated, skin / coating eaten, from pre-cooked (cooked) · 277 kcal · P 18.2 C 6.9 F 19
+- Chicken thigh, fried, coated, skin / coating eaten, from raw (cooked) · 273 kcal · P 19 C 5.8 F 18.6
+- Chicken thigh, fried, coated, skin / coating not eaten, from raw (cooked) · 192 kcal · P 24.1 C 0 F 9.9
+- Chicken thigh, grilled with sauce, skin eaten (cooked) · 233 kcal · P 18.6 C 7.1 F 13.8
+- Chicken thigh, grilled with sauce, skin not eaten (cooked) · 191 kcal · P 19.8 C 7.1 F 8.6
+- Chicken thigh, grilled without sauce, skin eaten (cooked) · 243 kcal · P 22.6 C 0 F 16.3
+- Chicken thigh, grilled without sauce, skin not eaten (cooked) · 192 kcal · P 24.1 C 0 F 9.9
+- Chicken thigh, roasted with skin (cooked) · 229 kcal · P 23 C 0 F 15
+- Chicken thigh, skinless boneless (uncooked) · 121 kcal · P 19.7 C 0 F 4.1
+- Chicken thigh, stewed, skin eaten (cooked) · 227 kcal · P 22.4 C 0 F 15.3
+- Chicken thigh, stewed, skin not eaten (cooked) · 175 kcal · P 24.4 C 0 F 8.6
+- Chicken wing, baked or broiled, from pre-cooked (cooked) · 257 kcal · P 23.4 C 0.6 F 18
+- Chicken wing, baked, broiled, or roasted, from raw (cooked) · 252 kcal · P 23.6 C 0 F 16.7
+- Chicken wing, baked, coated (cooked) · 260 kcal · P 21.4 C 3.8 F 16.9
+- Chicken wing, fried, coated, from pre-cooked (cooked) · 294 kcal · P 18.6 C 6.9 F 20.6
+- Chicken wing, fried, coated, from raw (cooked) · 289 kcal · P 19.4 C 5.8 F 20.2
+- Chicken wing, grilled with sauce (cooked) · 250 kcal · P 19 C 7.1 F 15.5
+- Chicken wing, grilled without sauce (cooked) · 265 kcal · P 23.1 C 0 F 18.4
+- Chicken wing, stewed (cooked) · 247 kcal · P 22.6 C 0 F 16.7
+- Chicken wings (uncooked) · 191 kcal · P 17.5 C 0 F 12.8
+- Chicken wings with sauce (cooked) · 260 kcal · P 20 C 6 F 17
+- Chicken wings, cooked (cooked) · 290 kcal · P 27 C 0 F 19.5
+- Chicken with skin (uncooked) · 215 kcal · P 18.6 C 0 F 15.1
+- Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, braised (cooked) · 157 kcal · P 32.1 C 0 F 3.2
+- Chicken, broiler or fryers, breast, skinless, boneless, meat only, with added solution, cooked, braised (cooked) · 145 kcal · P 28.2 C 0 F 3.6
+- Chicken, broiler or fryers, breast, skinless, boneless, meat only, with added solution, cooked, grilled (cooked) · 148 kcal · P 29.5 C 0 F 3.4
+- Chicken, broiler, rotisserie, BBQ, back meat only · 212 kcal · P 21.9 C 0.3 F 13.9
+- Chicken, broiler, rotisserie, BBQ, back, meat and skin · 251 kcal · P 20.3 C 0.4 F 18.9
+- Chicken, broiler, rotisserie, BBQ, breast, meat and skin · 175 kcal · P 26.4 C 0.1 F 7.7
+- Chicken, broiler, rotisserie, BBQ, breast, meat only · 144 kcal · P 28 C 0 F 3.6
+- Chicken, broiler, rotisserie, BBQ, drumstick, meat and skin · 206 kcal · P 25.7 C 0.1 F 11.5
+- Chicken, broiler, rotisserie, BBQ, drumstick, meat only · 172 kcal · P 27.7 C 0 F 6.8
+- Chicken, broiler, rotisserie, BBQ, skin · 378 kcal · P 15.2 C 0.7 F 35.2
+- Chicken, broiler, rotisserie, BBQ, thigh, meat and skin · 226 kcal · P 22.5 C 0.1 F 15.1
+- Chicken, broiler, rotisserie, BBQ, thigh, meat only · 193 kcal · P 24.1 C 0 F 10.7
+- Chicken, broiler, rotisserie, BBQ, wing, meat and skin · 257 kcal · P 23.4 C 0.6 F 18
+- Chicken, broiler, rotisserie, BBQ, wing, meat only · 186 kcal · P 28.3 C 0.5 F 7.8
+- Chicken, broilers or fryers, back, meat and skin, cooked, fried, batter (cooked) · 331 kcal · P 22 C 10.3 F 21.9
+- Chicken, broilers or fryers, back, meat and skin, cooked, fried, flour (cooked) · 331 kcal · P 27.8 C 6.5 F 20.7
+- Chicken, broilers or fryers, back, meat and skin, cooked, roasted (cooked) · 300 kcal · P 26 C 0 F 21
+- Chicken, broilers or fryers, back, meat and skin, cooked, stewed (cooked) · 258 kcal · P 22.2 C 0 F 18.1
+- Chicken, broilers or fryers, back, meat and skin, raw (uncooked) · 319 kcal · P 14.1 C 0 F 28.7
+- Chicken, broilers or fryers, back, meat only, cooked, fried (cooked) · 288 kcal · P 30 C 5.7 F 15.3
+- Chicken, broilers or fryers, back, meat only, cooked, roasted (cooked) · 239 kcal · P 28.2 C 0 F 13.2
+- Chicken, broilers or fryers, back, meat only, cooked, stewed (cooked) · 209 kcal · P 25.3 C 0 F 11.2
+- Chicken, broilers or fryers, back, meat only, raw (uncooked) · 137 kcal · P 19.6 C 0 F 5.9
+- Chicken, broilers or fryers, breast, meat and skin, cooked, fried, batter (cooked) · 260 kcal · P 24.8 C 8.7 F 13.2
+- Chicken, broilers or fryers, breast, meat and skin, cooked, fried, flour (cooked) · 222 kcal · P 31.8 C 1.5 F 8.9
+- Chicken, broilers or fryers, breast, meat and skin, cooked, roasted (cooked) · 197 kcal · P 29.8 C 0 F 7.8
+- Chicken, broilers or fryers, breast, meat and skin, cooked, stewed (cooked) · 184 kcal · P 27.4 C 0 F 7.4
+- Chicken, broilers or fryers, breast, meat and skin, raw (uncooked) · 172 kcal · P 20.9 C 0 F 9.3
+- Chicken, broilers or fryers, breast, meat only, cooked, fried (cooked) · 187 kcal · P 33.4 C 0.5 F 4.7
+- Chicken, broilers or fryers, breast, meat only, cooked, stewed (cooked) · 151 kcal · P 29 C 0 F 3
+- Chicken, broilers or fryers, breast, skinless, boneless, meat only, with added solution, raw (uncooked) · 108 kcal · P 20.3 C 0 F 3
+- Chicken, broilers or fryers, dark meat, drumstick, meat and skin, cooked, braised (cooked) · 187 kcal · P 22.7 C 0 F 10.7
+- Chicken, broilers or fryers, dark meat, drumstick, meat only, cooked, braised (cooked) · 149 kcal · P 23.9 C 0 F 6
+- Chicken, broilers or fryers, dark meat, drumstick, meat only, cooked, roasted (cooked) · 155 kcal · P 24.2 C 0 F 5.7
+- Chicken, broilers or fryers, dark meat, drumstick, meat only, raw (uncooked) · 116 kcal · P 19.4 C 0 F 3.7
+- Chicken, broilers or fryers, dark meat, meat and skin, cooked, fried, batter (cooked) · 298 kcal · P 21.9 C 9.4 F 18.6
+- Chicken, broilers or fryers, dark meat, meat and skin, cooked, fried, flour (cooked) · 285 kcal · P 27.2 C 4.1 F 16.9
+- Chicken, broilers or fryers, dark meat, meat and skin, cooked, roasted (cooked) · 253 kcal · P 26 C 0 F 15.8
+- Chicken, broilers or fryers, dark meat, meat and skin, cooked, stewed (cooked) · 233 kcal · P 23.5 C 0 F 14.7
+- Chicken, broilers or fryers, dark meat, meat and skin, raw (uncooked) · 237 kcal · P 16.7 C 0 F 18.3
+- Chicken, broilers or fryers, dark meat, meat only, cooked, fried (cooked) · 239 kcal · P 29 C 2.6 F 11.6
+- Chicken, broilers or fryers, dark meat, meat only, cooked, roasted (cooked) · 205 kcal · P 27.4 C 0 F 9.7
+- Chicken, broilers or fryers, dark meat, meat only, cooked, stewed (cooked) · 192 kcal · P 26 C 0 F 9
+- Chicken, broilers or fryers, dark meat, meat only, raw (uncooked) · 125 kcal · P 20.1 C 0 F 4.3
+- Chicken, broilers or fryers, dark meat, thigh, meat and skin, cooked, braised (cooked) · 229 kcal · P 22.6 C 0 F 15.4
+- Chicken, broilers or fryers, dark meat, thigh, meat only, cooked, braised (cooked) · 176 kcal · P 24.6 C 0 F 8.6
+- Chicken, broilers or fryers, drumstick, meat and skin, cooked, fried, batter (cooked) · 268 kcal · P 22 C 8 F 15.8
+- Chicken, broilers or fryers, drumstick, meat and skin, cooked, fried, flour (cooked) · 245 kcal · P 27 C 1.5 F 13.7
+- Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted (cooked) · 191 kcal · P 23.4 C 0 F 10.2
+- Chicken, broilers or fryers, drumstick, meat and skin, cooked, stewed (cooked) · 204 kcal · P 25.3 C 0 F 10.6
+- Chicken, broilers or fryers, drumstick, meat and skin, raw (uncooked) · 161 kcal · P 18.1 C 0.1 F 9.2
+- Chicken, broilers or fryers, drumstick, meat only, cooked, fried (cooked) · 195 kcal · P 28.6 C 0 F 8.1
+- Chicken, broilers or fryers, drumstick, meat only, cooked, stewed (cooked) · 169 kcal · P 27.5 C 0 F 5.7
+- Chicken, broilers or fryers, drumstick, rotisserie, original seasoning, meat only, cooked (cooked) · 176 kcal · P 28.7 C 0 F 6.8
+- Chicken, broilers or fryers, giblets, cooked, fried (cooked) · 277 kcal · P 32.5 C 4.4 F 13.5
+- Chicken, broilers or fryers, giblets, cooked, simmered (cooked) · 157 kcal · P 27.2 C 0 F 4.5
+- Chicken, broilers or fryers, giblets, raw (uncooked) · 124 kcal · P 17.9 C 1.8 F 4.5
+- Chicken, broilers or fryers, leg, meat and skin, cooked, fried, batter (cooked) · 273 kcal · P 21.8 C 8.4 F 16.2
+- Chicken, broilers or fryers, leg, meat and skin, cooked, fried, flour (cooked) · 254 kcal · P 26.8 C 2.4 F 14.4
+- Chicken, broilers or fryers, leg, meat and skin, cooked, roasted (cooked) · 184 kcal · P 24 C 0 F 9
+- Chicken, broilers or fryers, leg, meat and skin, cooked, stewed (cooked) · 220 kcal · P 24.2 C 0 F 12.9
+- Chicken, broilers or fryers, leg, meat and skin, raw (uncooked) · 214 kcal · P 16.4 C 0.2 F 16
+- Chicken, broilers or fryers, leg, meat only, cooked, fried (cooked) · 208 kcal · P 28.4 C 0.7 F 9.3
+- Chicken, broilers or fryers, leg, meat only, cooked, roasted (cooked) · 174 kcal · P 24.2 C 0 F 7.8
+- Chicken, broilers or fryers, leg, meat only, cooked, stewed (cooked) · 185 kcal · P 26.3 C 0 F 8.1
+- Chicken, broilers or fryers, leg, meat only, raw (uncooked) · 120 kcal · P 19.2 C 0 F 4.2
+- Chicken, broilers or fryers, light meat, meat and skin, cooked, fried, batter (cooked) · 277 kcal · P 23.6 C 9.5 F 15.4
+- Chicken, broilers or fryers, light meat, meat and skin, cooked, fried, flour (cooked) · 246 kcal · P 30.5 C 1.7 F 12.1
+- Chicken, broilers or fryers, light meat, meat and skin, cooked, roasted (cooked) · 222 kcal · P 29 C 0 F 10.9
+- Chicken, broilers or fryers, light meat, meat and skin, cooked, stewed (cooked) · 201 kcal · P 26.1 C 0 F 10
+- Chicken, broilers or fryers, light meat, meat and skin, raw (uncooked) · 186 kcal · P 20.3 C 0 F 11.1
+- Chicken, broilers or fryers, light meat, meat only, cooked, fried (cooked) · 192 kcal · P 32.8 C 0.4 F 5.5
+- Chicken, broilers or fryers, light meat, meat only, cooked, roasted (cooked) · 173 kcal · P 30.9 C 0 F 4.5
+- Chicken, broilers or fryers, light meat, meat only, cooked, stewed (cooked) · 159 kcal · P 28.9 C 0 F 4
+- Chicken, broilers or fryers, light meat, meat only, raw (uncooked) · 114 kcal · P 23.2 C 0 F 1.7
+- Chicken, broilers or fryers, meat and skin and giblets and neck, cooked, fried, batter (cooked) · 291 kcal · P 22.8 C 9 F 17.5
+- Chicken, broilers or fryers, meat and skin and giblets and neck, cooked, fried, flour (cooked) · 272 kcal · P 28.6 C 3.3 F 15.3
+- Chicken, broilers or fryers, meat and skin and giblets and neck, raw (uncooked) · 213 kcal · P 18.3 C 0.1 F 14.8
+- Chicken, broilers or fryers, meat and skin and giblets and neck, roasted (cooked) · 234 kcal · P 26.8 C 0.1 F 13.3
+- Chicken, broilers or fryers, meat and skin and giblets and neck, stewed (cooked) · 216 kcal · P 24.5 C 0.1 F 12.4
+- Chicken, broilers or fryers, meat and skin, cooked, fried, batter (cooked) · 289 kcal · P 22.5 C 9.1 F 17.4
+- Chicken, broilers or fryers, meat and skin, cooked, fried, flour (cooked) · 269 kcal · P 28.6 C 3.1 F 14.9
+- Chicken, broilers or fryers, meat and skin, cooked, roasted (cooked) · 239 kcal · P 27.3 C 0 F 13.6
+- Chicken, broilers or fryers, meat and skin, cooked, stewed (cooked) · 219 kcal · P 24.7 C 0 F 12.6
+- Chicken, broilers or fryers, meat and skin, raw (uncooked) · 215 kcal · P 18.6 C 0 F 15.1
+- Chicken, broilers or fryers, meat only, cooked, stewed (cooked) · 177 kcal · P 27.3 C 0 F 6.7
+- Chicken, broilers or fryers, neck, meat and skin, cooked simmered (cooked) · 247 kcal · P 19.6 C 0 F 18.1
+- Chicken, broilers or fryers, neck, meat and skin, cooked, fried, batter (cooked) · 330 kcal · P 19.8 C 8.7 F 23.5
+- Chicken, broilers or fryers, neck, meat and skin, cooked, fried, flour (cooked) · 332 kcal · P 24 C 4.2 F 23.6
+- Chicken, broilers or fryers, neck, meat and skin, raw (uncooked) · 297 kcal · P 14.1 C 0 F 26.2
+- Chicken, broilers or fryers, neck, meat only, cooked, fried (cooked) · 229 kcal · P 26.9 C 1.8 F 11.9
+- Chicken, broilers or fryers, neck, meat only, cooked, simmered (cooked) · 179 kcal · P 24.6 C 0 F 8.2
+- Chicken, broilers or fryers, neck, meat only, raw (uncooked) · 154 kcal · P 17.6 C 0 F 8.8
+- Chicken, broilers or fryers, rotisserie, original seasoning, back, meat and skin, cooked (cooked) · 260 kcal · P 23.2 C 0 F 18.6
+- Chicken, broilers or fryers, rotisserie, original seasoning, back, meat only, cooked (cooked) · 205 kcal · P 25.3 C 0 F 11.5
+- Chicken, broilers or fryers, rotisserie, original seasoning, breast, meat and skin, cooked (cooked) · 184 kcal · P 27.5 C 0 F 8.2
+- Chicken, broilers or fryers, rotisserie, original seasoning, breast, meat only, cooked (cooked) · 137 kcal · P 28 C 0 F 2.8
+- Chicken, broilers or fryers, rotisserie, original seasoning, drumstick, meat and skin, cooked (cooked) · 215 kcal · P 26.9 C 0 F 12
+- Chicken, broilers or fryers, rotisserie, original seasoning, skin only, cooked (cooked) · 406 kcal · P 17.7 C 0.1 F 37.2
+- Chicken, broilers or fryers, rotisserie, original seasoning, thigh, meat and skin, cooked (cooked) · 233 kcal · P 22.9 C 0 F 15.7
+- Chicken, broilers or fryers, rotisserie, original seasoning, thigh, meat only, cooked (cooked) · 196 kcal · P 24.1 C 0 F 11.1
+- Chicken, broilers or fryers, rotisserie, original seasoning, wing, meat and skin, cooked (cooked) · 266 kcal · P 24.3 C 0 F 18.8
+- Chicken, broilers or fryers, rotisserie, original seasoning, wing, meat only, cooked (cooked) · 197 kcal · P 27.7 C 0 F 9.5
+- Chicken, broilers or fryers, skin only, cooked, fried, batter (cooked) · 394 kcal · P 10.3 C 23.2 F 28.8
+- Chicken, broilers or fryers, skin only, cooked, fried, flour (cooked) · 502 kcal · P 19.1 C 9.3 F 42.6
+- Chicken, broilers or fryers, skin only, cooked, roasted (cooked) · 454 kcal · P 20.4 C 0 F 40.7
+- Chicken, broilers or fryers, skin only, cooked, stewed (cooked) · 363 kcal · P 15.2 C 0 F 33
+- Chicken, broilers or fryers, skin only, raw (uncooked) · 349 kcal · P 13.3 C 0 F 32.4
+- Chicken, broilers or fryers, thigh, meat and skin, cooked, fried, batter (cooked) · 277 kcal · P 21.6 C 8.8 F 16.5
+- Chicken, broilers or fryers, thigh, meat and skin, cooked, fried, flour (cooked) · 262 kcal · P 26.8 C 3.1 F 15
+- Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted (cooked) · 232 kcal · P 23.3 C 0 F 14.7
+- Chicken, broilers or fryers, thigh, meat and skin, cooked, stewed (cooked) · 232 kcal · P 23.3 C 0 F 14.7
+- Chicken, broilers or fryers, thigh, meat and skin, raw (uncooked) · 221 kcal · P 16.5 C 0.3 F 16.6
+- Chicken, broilers or fryers, thigh, meat only, cooked, fried (cooked) · 218 kcal · P 28.2 C 1.2 F 10.3
+- Chicken, broilers or fryers, thigh, meat only, cooked, stewed (cooked) · 195 kcal · P 25 C 0 F 9.8
+- Chicken, broilers or fryers, wing, meat and skin, cooked, fried, batter (cooked) · 324 kcal · P 19.9 C 10.6 F 21.8
+- Chicken, broilers or fryers, wing, meat and skin, cooked, fried, flour (cooked) · 321 kcal · P 26.1 C 2.3 F 22.2
+- Chicken, broilers or fryers, wing, meat and skin, cooked, roasted (cooked) · 254 kcal · P 23.8 C 0 F 16.9
+- Chicken, broilers or fryers, wing, meat and skin, cooked, stewed (cooked) · 249 kcal · P 22.8 C 0 F 16.8
+- Chicken, broilers or fryers, wing, meat and skin, raw (uncooked) · 191 kcal · P 17.5 C 0 F 12.9
+- Chicken, broilers or fryers, wing, meat only, cooked, fried (cooked) · 211 kcal · P 30.2 C 0 F 9.2
+- Chicken, broilers or fryers, wing, meat only, cooked, roasted (cooked) · 203 kcal · P 30.5 C 0 F 8.1
+- Chicken, broilers or fryers, wing, meat only, cooked, stewed (cooked) · 181 kcal · P 27.2 C 0 F 7.2
+- Chicken, broilers or fryers, wing, meat only, raw (uncooked) · 126 kcal · P 22 C 0 F 3.5
+- Chicken, canned, meat only, with broth (cooked) · 165 kcal · P 21.8 C 0 F 8
+- Chicken, canned, no broth (cooked) · 185 kcal · P 25.3 C 0.9 F 8.1
+- Chicken, capons, giblets, cooked, simmered (cooked) · 164 kcal · P 26.4 C 0.8 F 5.4
+- Chicken, capons, giblets, raw (uncooked) · 130 kcal · P 18.3 C 1.4 F 5.2
+- Chicken, capons, meat and skin and giblets and neck, cooked, roasted (cooked) · 226 kcal · P 28.4 C 0 F 11.7
+- Chicken, capons, meat and skin and giblets and neck, raw (uncooked) · 232 kcal · P 18.5 C 0.1 F 16.9
+- Chicken, capons, meat and skin, cooked, roasted (cooked) · 229 kcal · P 29 C 0 F 11.7
+- Chicken, capons, meat and skin, raw (uncooked) · 234 kcal · P 18.8 C 0 F 17.1
+- Chicken, cornish game hens, meat and skin, cooked, roasted (cooked) · 259 kcal · P 22.3 C 0 F 18.2
+- Chicken, cornish game hens, meat and skin, raw (uncooked) · 200 kcal · P 17.2 C 0 F 14
+- Chicken, cornish game hens, meat only, cooked, roasted (cooked) · 134 kcal · P 23.3 C 0 F 3.9
+- Chicken, cornish game hens, meat only, raw (uncooked) · 116 kcal · P 20 C 0 F 3.3
+- Chicken, dark meat, drumstick, meat and skin, with added solution, cooked, braised (cooked) · 183 kcal · P 21.6 C 0.1 F 10.7
+- Chicken, dark meat, drumstick, meat and skin, with added solution, cooked, roasted (cooked) · 180 kcal · P 24.7 C 0.1 F 9
+- Chicken, dark meat, drumstick, meat and skin, with added solution, raw (uncooked) · 146 kcal · P 18 C 0 F 8.2
+- Chicken, dark meat, drumstick, meat only, with added solution, cooked, braised (cooked) · 149 kcal · P 23 C 0 F 6.3
+- Chicken, dark meat, drumstick, meat only, with added solution, cooked, roasted (cooked) · 146 kcal · P 25.3 C 0 F 5
+- Chicken, dark meat, drumstick, meat only, with added solution, raw (uncooked) · 106 kcal · P 19.2 C 0 F 3.3
+- Chicken, dark meat, thigh, meat and skin, with added solution, cooked, braised (cooked) · 215 kcal · P 20.7 C 0.2 F 14.6
+- Chicken, dark meat, thigh, meat and skin, with added solution, cooked, roasted (cooked) · 214 kcal · P 23.5 C 0.1 F 13.8
+- Chicken, dark meat, thigh, meat and skin, with added solution, raw (uncooked) · 197 kcal · P 16.6 C 0 F 14.6
+- Chicken, dark meat, thigh, meat only, with added solution, cooked, braised (cooked) · 164 kcal · P 23 C 0 F 8
+- Chicken, dark meat, thigh, meat only, with added solution, cooked, roasted (cooked) · 164 kcal · P 24.2 C 0 F 7.7
+- Chicken, dark meat, thigh, meat only, with added solution, raw (uncooked) · 110 kcal · P 19.1 C 0 F 3.7
+- Chicken, feet, boiled (cooked) · 215 kcal · P 19.4 C 0.2 F 14.6
+- Chicken, gizzard, cooked, simmered (cooked) · 154 kcal · P 30.4 C 0 F 2.7
+- Chicken, gizzard, raw (uncooked) · 94 kcal · P 17.7 C 0 F 2.1
+- Chicken, ground, crumbles, cooked, pan-browned (cooked) · 189 kcal · P 23.3 C 0 F 10.9
+- Chicken, ground, raw (uncooked) · 143 kcal · P 17.4 C 0 F 8.1
+- Chicken, heart, raw (uncooked) · 153 kcal · P 15.6 C 0.7 F 9.3
+- Chicken, liver, cooked, pan-fried (cooked) · 172 kcal · P 25.8 C 1.1 F 6.4
+- Chicken, meat only, fried (cooked) · 219 kcal · P 30.6 C 1.6 F 9.1
+- Chicken, meat only, raw (uncooked) · 119 kcal · P 21.4 C 0 F 3.1
+- Chicken, meat only, roasted (cooked) · 190 kcal · P 28.9 C 0 F 7.4
+- Chicken, roasting, dark meat, meat only, cooked, roasted (cooked) · 178 kcal · P 23.3 C 0 F 8.8
+- Chicken, roasting, dark meat, meat only, raw (uncooked) · 113 kcal · P 18.7 C 0 F 3.6
+- Chicken, roasting, giblets, cooked, simmered (cooked) · 165 kcal · P 26.8 C 0.9 F 5.2
+- Chicken, roasting, giblets, raw (uncooked) · 127 kcal · P 18.1 C 1.1 F 5
+- Chicken, roasting, light meat, meat only, cooked, roasted (cooked) · 153 kcal · P 27.1 C 0 F 4.1
+- Chicken, roasting, light meat, meat only, raw (uncooked) · 109 kcal · P 22.2 C 0 F 1.6
+- Chicken, roasting, meat and skin and giblets and neck, cooked, roasted (cooked) · 220 kcal · P 24 C 0.1 F 13.1
+- Chicken, roasting, meat and skin and giblets and neck, raw (uncooked) · 213 kcal · P 17.1 C 0.1 F 15.5
+- Chicken, roasting, meat and skin, cooked, roasted (cooked) · 223 kcal · P 24 C 0 F 13.4
+- Chicken, roasting, meat only, cooked, roasted (cooked) · 167 kcal · P 25 C 0 F 6.6
+- Chicken, roasting, meat only, raw (uncooked) · 111 kcal · P 20.3 C 0 F 2.7
+- Chicken, skin (drumsticks and thighs), cooked, braised (cooked) · 443 kcal · P 14.6 C 0 F 42.8
+- Chicken, skin (drumsticks and thighs), cooked, roasted (cooked) · 462 kcal · P 16.6 C 0 F 44
+- Chicken, skin (drumsticks and thighs), raw (uncooked) · 440 kcal · P 9.6 C 0.8 F 44.2
+- Chicken, skin (drumsticks and thighs), with added solution, cooked, braised (cooked) · 403 kcal · P 12.3 C 1 F 38.9
+- Chicken, skin (drumsticks and thighs), with added solution, cooked, roasted (cooked) · 421 kcal · P 20.3 C 0.4 F 37.6
+- Chicken, skin (drumsticks and thighs), with added solution, raw (uncooked) · 386 kcal · P 11.1 C 0 F 37.9
+- Chicken, stewing, dark meat, meat only, cooked, stewed (cooked) · 258 kcal · P 28.1 C 0 F 15.3
+- Chicken, stewing, dark meat, meat only, raw (uncooked) · 157 kcal · P 19.7 C 0 F 8.1
+- Chicken, stewing, giblets, cooked, simmered (cooked) · 194 kcal · P 25.7 C 0.1 F 9.3
+- Chicken, stewing, giblets, raw (uncooked) · 168 kcal · P 17.9 C 2.1 F 9.2
+- Chicken, stewing, light meat, meat only, cooked, stewed (cooked) · 213 kcal · P 33 C 0 F 8
+- Chicken, stewing, light meat, meat only, raw (uncooked) · 137 kcal · P 23.1 C 0 F 4.2
+- Chicken, stewing, meat and skin, and giblets and neck, cooked, stewed (cooked) · 214 kcal · P 24.9 C 0 F 11.9
+- Chicken, stewing, meat and skin, and giblets and neck, raw (uncooked) · 251 kcal · P 17.5 C 0.2 F 19.5
+- Chicken, stewing, meat and skin, cooked, stewed (cooked) · 285 kcal · P 26.9 C 0 F 18.9
+- Chicken, stewing, meat and skin, raw (uncooked) · 258 kcal · P 17.6 C 0 F 20.3
+- Chicken, stewing, meat only, cooked, stewed (cooked) · 237 kcal · P 30.4 C 0 F 11.9
+- Chicken, stewing, meat only, raw (uncooked) · 148 kcal · P 21.3 C 0 F 6.3
+- Chicken, wing, frozen, glazed, barbecue flavored · 211 kcal · P 19.7 C 2.7 F 12.7
+- Chicken, wing, frozen, glazed, barbecue flavored, heated (conventional oven) (cooked) · 242 kcal · P 22.2 C 2.9 F 14.9
+- Chicken, wing, frozen, glazed, barbecue flavored, heated (microwave) (cooked) · 248 kcal · P 25.3 C 2.9 F 13.9
+- Dove, cooked (includes squab) (cooked) · 213 kcal · P 23.9 C 0 F 13
+- Duck, domesticated, liver, raw (uncooked) · 136 kcal · P 18.7 C 3.5 F 4.6
+- Duck, domesticated, meat and skin, cooked, roasted (cooked) · 337 kcal · P 19 C 0 F 28.4
+- Duck, domesticated, meat and skin, raw (uncooked) · 404 kcal · P 11.5 C 0 F 39.3
+- Duck, domesticated, meat only, cooked, roasted (cooked) · 201 kcal · P 23.5 C 0 F 11.2
+- Duck, domesticated, meat only, raw (uncooked) · 135 kcal · P 18.3 C 0.9 F 6
+- Duck, wild, breast, meat only, raw (uncooked) · 123 kcal · P 19.9 C 0 F 4.3
+- Duck, wild, meat and skin, raw (uncooked) · 211 kcal · P 17.4 C 0 F 15.2
+- Emu, fan fillet, cooked, broiled (cooked) · 154 kcal · P 31.3 C 0 F 2.3
+- Emu, fan fillet, raw (uncooked) · 103 kcal · P 22.5 C 0 F 0.8
+- Emu, flat fillet, raw (uncooked) · 102 kcal · P 22.3 C 0 F 0.7
+- Emu, full rump, cooked, broiled (cooked) · 168 kcal · P 33.7 C 0 F 2.7
+- Emu, full rump, raw (uncooked) · 112 kcal · P 22.8 C 0 F 1.6
+- Emu, ground, cooked, pan-broiled (cooked) · 163 kcal · P 28.4 C 0 F 4.7
+- Emu, ground, raw (uncooked) · 134 kcal · P 22.8 C 0 F 4
+- Emu, inside drum, raw (uncooked) · 108 kcal · P 22.2 C 0 F 1.5
+- Emu, inside drums, cooked, broiled (cooked) · 156 kcal · P 32.4 C 0 F 2
+- Emu, outside drum, raw (uncooked) · 103 kcal · P 23.1 C 0 F 0.5
+- Emu, oyster, raw (uncooked) · 141 kcal · P 22.8 C 0 F 4.9
+- Emu, top loin, cooked, broiled (cooked) · 152 kcal · P 29.1 C 0 F 3.1
+- Fried chicken with skin (cooked) · 270 kcal · P 21 C 9 F 17
+- Goose, domesticated, meat and skin, cooked, roasted (cooked) · 305 kcal · P 25.2 C 0 F 21.9
+- Goose, domesticated, meat and skin, raw (uncooked) · 371 kcal · P 15.9 C 0 F 33.6
+- Goose, domesticated, meat only, cooked, roasted (cooked) · 238 kcal · P 29 C 0 F 12.7
+- Goose, domesticated, meat only, raw (uncooked) · 161 kcal · P 22.8 C 0 F 7.1
+- Goose, liver, raw (uncooked) · 133 kcal · P 16.4 C 6.3 F 4.3
+- Grilled chicken breast (cooked) · 151 kcal · P 30.5 C 0 F 3.2
+- Guinea hen, meat and skin, raw (uncooked) · 158 kcal · P 23.4 C 0 F 6.5
+- Guinea hen, meat only, raw (uncooked) · 110 kcal · P 20.6 C 0 F 2.5
+- KFC chicken piece (cooked) · 260 kcal · P 19 C 8 F 17
+- Ostrich, fan, raw (uncooked) · 117 kcal · P 21.8 C 0 F 2.7
+- Ostrich, ground, cooked, pan-broiled (cooked) · 175 kcal · P 26.2 C 0 F 7.1
+- Ostrich, ground, raw (uncooked) · 165 kcal · P 20.2 C 0 F 8.7
+- Ostrich, inside leg, cooked (cooked) · 141 kcal · P 29 C 0 F 1.9
+- Ostrich, inside leg, raw (uncooked) · 111 kcal · P 22.4 C 0 F 1.7
+- Ostrich, inside strip, cooked (cooked) · 164 kcal · P 29.4 C 0 F 4.3
+- Ostrich, inside strip, raw (uncooked) · 127 kcal · P 23.7 C 0 F 2.9
+- Ostrich, outside leg, raw (uncooked) · 115 kcal · P 22.9 C 0 F 2
+- Ostrich, outside strip, cooked (cooked) · 156 kcal · P 28.6 C 0 F 3.8
+- Ostrich, outside strip, raw (uncooked) · 120 kcal · P 23.4 C 0 F 2.2
+- Ostrich, oyster, cooked (cooked) · 159 kcal · P 28.8 C 0 F 4
+- Ostrich, oyster, raw (uncooked) · 125 kcal · P 21.6 C 0 F 3.7
+- Ostrich, round, raw (uncooked) · 116 kcal · P 22 C 0 F 2.4
+- Ostrich, tenderloin, raw (uncooked) · 123 kcal · P 22.1 C 0 F 3.2
+- Ostrich, tip trimmed, cooked (cooked) · 145 kcal · P 28.5 C 0 F 2.6
+- Ostrich, tip trimmed, raw (uncooked) · 114 kcal · P 21.9 C 0 F 2.3
+- Ostrich, top loin, cooked (cooked) · 155 kcal · P 28.1 C 0 F 3.9
+- Ostrich, top loin, raw (uncooked) · 119 kcal · P 21.7 C 0 F 3
+- Pate de foie gras, canned (goose liver pate), smoked (cooked) · 462 kcal · P 11.4 C 4.7 F 43.8
+- Pheasant, breast, meat only, raw (uncooked) · 133 kcal · P 24.4 C 0 F 3.3
+- Pheasant, leg, meat only, raw (uncooked) · 134 kcal · P 22.2 C 0 F 4.3
+- Pheasant, raw, meat and skin (uncooked) · 181 kcal · P 22.7 C 0 F 9.3
+- Pheasant, raw, meat only (uncooked) · 133 kcal · P 23.6 C 0 F 3.6
+- Poultry, mechanically deboned, from backs and necks with skin, raw (uncooked) · 272 kcal · P 11.4 C 0 F 24.7
+- Poultry, mechanically deboned, from backs and necks without skin, raw (uncooked) · 199 kcal · P 13.8 C 0 F 15.5
+- Poultry, mechanically deboned, from mature hens, raw (uncooked) · 243 kcal · P 14.7 C 0 F 20
+- Quail, breast, meat only, raw (uncooked) · 123 kcal · P 22.6 C 0 F 3
+- Quail, meat and skin, raw (uncooked) · 192 kcal · P 19.6 C 0 F 12.1
+- Quail, meat only, raw (uncooked) · 134 kcal · P 21.8 C 0 F 4.5
+- Roast chicken with skin (cooked) · 239 kcal · P 27 C 0 F 13.6
+- Rotisserie chicken (cooked) · 220 kcal · P 24 C 0 F 13.5
+- Squab, (pigeon), light meat without skin, raw (uncooked) · 134 kcal · P 21.8 C 0 F 4.5
+- Squab, (pigeon), meat and skin, raw (uncooked) · 294 kcal · P 18.5 C 0 F 23.8
+- Whole chicken, with skin (uncooked) · 215 kcal · P 18.6 C 0 F 15.1
+
+### Meat › Turkey (115)
+
+- Roast turkey with skin (cooked) · 190 kcal · P 28 C 0 F 8
+- Turkey and gravy, frozen · 67 kcal · P 5.9 C 4.6 F 2.6
+- Turkey breast (uncooked) · 114 kcal · P 23.7 C 0 F 1.5
+- Turkey breast, cooked (cooked) ·  kcal · P  C  F 
+- Turkey breast, pre-basted, meat and skin, cooked, roasted (cooked) · 126 kcal · P 22.2 C 0 F 3.5
+- Turkey from whole, light meat, meat and skin, with added solution, cooked, roasted (cooked) · 157 kcal · P 26.5 C 0 F 5.6
+- Turkey from whole, light meat, meat and skin, with added solution, raw (uncooked) · 147 kcal · P 20 C 0.1 F 7.4
+- Turkey from whole, light meat, meat only, with added solution, cooked, roasted (cooked) · 127 kcal · P 27 C 0 F 2.1
+- Turkey from whole, light meat, meat only, with added solution, raw (uncooked) · 101 kcal · P 21.5 C 0 F 1.7
+- Turkey roast, boneless, frozen, seasoned, light and dark meat, raw (uncooked) · 120 kcal · P 17.6 C 6.4 F 2.2
+- Turkey sticks, breaded, battered, fried (cooked) · 279 kcal · P 14.2 C 17 F 16.9
+- Turkey thigh, pre-basted, meat and skin, cooked, roasted (cooked) · 157 kcal · P 18.8 C 0 F 8.5
+- Turkey, back, from whole bird, meat and skin, with added solution, raw (uncooked) · 206 kcal · P 16.9 C 0.2 F 15.4
+- Turkey, back, from whole bird, meat and skin, with added solution, roasted (cooked) · 205 kcal · P 25.8 C 0 F 11.4
+- Turkey, back, from whole bird, meat only, with added solution, raw (uncooked) · 115 kcal · P 19.3 C 0.2 F 4.1
+- Turkey, back, from whole bird, meat only, with added solution, roasted (cooked) · 127 kcal · P 27 C 0 F 2.1
+- Turkey, back, meat and skin, cooked, roasted (cooked) · 244 kcal · P 26.6 C 0.2 F 14.4
+- Turkey, breast, from whole bird, meat only, with added solution, raw (uncooked) · 102 kcal · P 21.5 C 0.1 F 1.7
+- Turkey, breast, from whole bird, meat only, with added solution, roasted (cooked) · 127 kcal · P 27 C 0 F 2.1
+- Turkey, breast, meat and skin, cooked, roasted (cooked) · 189 kcal · P 28.7 C 0 F 7.4
+- Turkey, breast, meat and skin, raw (uncooked) · 157 kcal · P 21.9 C 0 F 7
+- Turkey, canned (cooked) · 185 kcal · P 25.3 C 0.9 F 8.1
+- Turkey, canned, meat only, with broth (cooked) · 169 kcal · P 23.7 C 1.5 F 6.9
+- Turkey, dark meat from whole, meat and skin, with added solution, cooked, roasted (cooked) · 199 kcal · P 25.6 C 0 F 10.8
+- Turkey, dark meat from whole, meat and skin, with added solution, raw (uncooked) · 169 kcal · P 17.8 C 0.2 F 10.8
+- Turkey, dark meat from whole, meat only, with added solution, raw (uncooked) · 115 kcal · P 19.3 C 0.1 F 4.1
+- Turkey, dark meat, meat and skin, raw (uncooked) · 166 kcal · P 19.8 C 0.2 F 9
+- Turkey, dark meat, meat only, with added solution, cooked, roasted (cooked) · 158 kcal · P 26.1 C 0 F 6
+- Turkey, diced, light and dark meat, seasoned · 138 kcal · P 18.7 C 1 F 6
+- Turkey, drumstick, from whole bird, meat only, raw (uncooked) · 109 kcal · P 23.7 C 0.1 F 1.5
+- Turkey, drumstick, from whole bird, meat only, roasted (cooked) · 139 kcal · P 30.1 C 0 F 2.1
+- Turkey, drumstick, from whole bird, meat only, with added solution, raw (uncooked) · 115 kcal · P 19.3 C 0.2 F 4.1
+- Turkey, drumstick, from whole bird, meat only, with added solution, roasted (cooked) · 158 kcal · P 26.1 C 0 F 6
+- Turkey, drumstick, smoked, cooked, with skin, bone removed (cooked) · 200 kcal · P 27.9 C 0 F 9.8
+- Turkey, fryer-roasters, meat and skin, cooked, roasted (cooked) · 172 kcal · P 28.3 C 0 F 5.7
+- Turkey, gizzard, cooked, simmered (cooked) · 155 kcal · P 26.5 C 0 F 4.6
+- Turkey, gizzard, raw (uncooked) · 111 kcal · P 18.8 C 0 F 3.4
+- Turkey, ground, 85% lean, 15% fat, pan-broiled crumbles (cooked) · 258 kcal · P 25.1 C 0 F 17.5
+- Turkey, ground, 85% lean, 15% fat, patties, broiled (cooked) · 249 kcal · P 25.9 C 0 F 16.2
+- Turkey, ground, 85% lean, 15% fat, raw (uncooked) · 180 kcal · P 16.9 C 0 F 12.5
+- Turkey, ground, 93% lean, 7% fat, pan-broiled crumbles (cooked) · 213 kcal · P 27.1 C 0 F 11.6
+- Turkey, ground, 93% lean, 7% fat, patties, broiled (cooked) · 207 kcal · P 25.9 C 0 F 11.5
+- Turkey, ground, 93% lean, 7% fat, raw (uncooked) · 150 kcal · P 18.7 C 0 F 8.3
+- Turkey, ground, fat free, pan-broiled crumbles (cooked) · 151 kcal · P 31.7 C 0 F 2.7
+- Turkey, ground, fat free, patties, broiled (cooked) · 138 kcal · P 29 C 0 F 2.5
+- Turkey, ground, fat free, raw (uncooked) · 112 kcal · P 23.6 C 0 F 2
+- Turkey, heart, cooked, simmered (cooked) · 174 kcal · P 24.9 C 0 F 7.5
+- Turkey, heart, raw (uncooked) · 140 kcal · P 16.7 C 0.4 F 7.4
+- Turkey, leg, meat and skin, cooked, roasted (cooked) · 208 kcal · P 27.9 C 0 F 9.8
+- Turkey, leg, meat and skin, raw (uncooked) · 144 kcal · P 19.5 C 0 F 6.7
+- Turkey, light meat, cooked, roasted (cooked) · 147 kcal · P 30.1 C 0 F 2.1
+- Turkey, light or dark meat, smoked, cooked, skin and bone removed (cooked) · 162 kcal · P 29.3 C 0 F 5
+- Turkey, light or dark meat, smoked, cooked, with skin, bone removed (cooked) · 208 kcal · P 28.1 C 0 F 9.7
+- Turkey, liver, cooked, simmered (cooked) · 189 kcal · P 27 C 0 F 8.2
+- Turkey, liver, raw (uncooked) · 128 kcal · P 18.3 C 0 F 5.5
+- Turkey, mechanically deboned, from turkey frames, raw (uncooked) · 201 kcal · P 13.3 C 0 F 16
+- Turkey, retail parts, breast, meat and skin, cooked, roasted (cooked) · 164 kcal · P 29 C 0.1 F 5.3
+- Turkey, retail parts, breast, meat and skin, raw (uncooked) · 155 kcal · P 21.9 C 0 F 7.5
+- Turkey, retail parts, breast, meat and skin, with added solution, raw (uncooked) · 144 kcal · P 20.8 C 0 F 6.8
+- Turkey, retail parts, breast, meat only, cooked, roasted (cooked) · 136 kcal · P 29.5 C 0 F 2
+- Turkey, retail parts, breast, meat only, raw (uncooked) · 114 kcal · P 23.3 C 0 F 2.3
+- Turkey, retail parts, breast, meat only, with added solution, cooked, roasted (cooked) · 130 kcal · P 27.9 C 0 F 2.1
+- Turkey, retail parts, breast, meat only, with added solution, raw (uncooked) · 111 kcal · P 22 C 0 F 2.5
+- Turkey, retail parts, drumstick, meat and skin, cooked, roasted (cooked) · 197 kcal · P 28.2 C 0 F 9.4
+- Turkey, retail parts, drumstick, meat and skin, raw (uncooked) · 141 kcal · P 20 C 0 F 6.8
+- Turkey, retail parts, drumstick, meat only, cooked, roasted (cooked) · 173 kcal · P 28.6 C 0 F 6.5
+- Turkey, retail parts, drumstick, meat only, raw (uncooked) · 118 kcal · P 20.5 C 0 F 4
+- Turkey, retail parts, thigh, meat and skin, cooked, roasted (cooked) · 183 kcal · P 24 C 0.4 F 9.5
+- Turkey, retail parts, thigh, meat and skin, raw (uncooked) · 161 kcal · P 19.5 C 0 F 9.2
+- Turkey, retail parts, thigh, meat only, cooked, roasted (cooked) · 159 kcal · P 25.1 C 0.5 F 6.3
+- Turkey, retail parts, thigh, meat only, raw (uncooked) · 116 kcal · P 20.6 C 0 F 3.7
+- Turkey, retail parts, wing, meat and skin, cooked, roasted (cooked) · 235 kcal · P 28.7 C 0.1 F 13.3
+- Turkey, retail parts, wing, meat and skin, raw (uncooked) · 202 kcal · P 19.5 C 0.1 F 13.8
+- Turkey, retail parts, wing, meat only, cooked, roasted (cooked) · 170 kcal · P 30.2 C 0 F 5.5
+- Turkey, retail parts, wing, meat only, raw (uncooked) · 112 kcal · P 22.5 C 0 F 2.5
+- Turkey, skin from whole (light and dark), with added solution, raw (uncooked) · 381 kcal · P 12.3 C 0.2 F 36.8
+- Turkey, skin from whole, (light and dark), with added solution, roasted (cooked) · 451 kcal · P 22.2 C 0 F 40.3
+- Turkey, skin, from retail parts, from dark meat, cooked, roasted (cooked) · 414 kcal · P 24.6 C 0 F 35
+- Turkey, skin, from retail parts, from dark meat, raw (uncooked) · 380 kcal · P 14.4 C 0 F 35.8
+- Turkey, thigh, from whole bird, meat only, raw (uncooked) · 108 kcal · P 21.3 C 0.2 F 2.5
+- Turkey, thigh, from whole bird, meat only, roasted (cooked) · 165 kcal · P 27.7 C 0 F 6
+- Turkey, thigh, from whole bird, meat only, with added solution, raw (uncooked) · 115 kcal · P 19.3 C 0.2 F 4.1
+- Turkey, thigh, from whole bird, meat only, with added solution, roasted (cooked) · 158 kcal · P 26.1 C 0 F 6
+- Turkey, whole with skin, raw (uncooked) · 144 kcal · P 21.6 C 0.1 F 5.6
+- Turkey, whole, back, meat only, cooked, roasted (cooked) · 173 kcal · P 27.7 C 0 F 6
+- Turkey, whole, back, meat only, raw (uncooked) · 113 kcal · P 21.3 C 0.2 F 2.5
+- Turkey, whole, breast, meat only, cooked, roasted (cooked) · 147 kcal · P 30.1 C 0 F 2.1
+- Turkey, whole, breast, meat only, raw (uncooked) · 114 kcal · P 23.7 C 0.1 F 1.5
+- Turkey, whole, dark meat, cooked, roasted (cooked) · 173 kcal · P 27.7 C 0 F 6
+- Turkey, whole, dark meat, meat and skin, cooked, roasted (cooked) · 206 kcal · P 27.3 C 0.1 F 10
+- Turkey, whole, dark meat, meat only, raw (uncooked) · 108 kcal · P 21.3 C 0.2 F 2.5
+- Turkey, whole, giblets, cooked, simmered (cooked) · 173 kcal · P 26.4 C 0 F 6.6
+- Turkey, whole, giblets, raw (uncooked) · 124 kcal · P 18.2 C 0.1 F 5.1
+- Turkey, whole, light meat, meat and skin, cooked, roasted (cooked) · 177 kcal · P 29.6 C 0.1 F 5.6
+- Turkey, whole, light meat, meat and skin, raw (uncooked) · 161 kcal · P 22 C 0.2 F 7.4
+- Turkey, whole, light meat, raw (uncooked) · 114 kcal · P 23.7 C 0.1 F 1.5
+- Turkey, whole, meat and skin, cooked, roasted (cooked) · 189 kcal · P 28.6 C 0.1 F 7.4
+- Turkey, whole, meat and skin, with added solution, raw (uncooked) · 159 kcal · P 19 C 0.2 F 9.1
+- Turkey, whole, meat and skin, with added solution, roasted (cooked) · 176 kcal · P 26.1 C 0 F 8
+- Turkey, whole, meat only, cooked, roasted (cooked) · 159 kcal · P 29.1 C 0 F 3.8
+- Turkey, whole, meat only, raw (uncooked) · 115 kcal · P 22.6 C 0.1 F 1.9
+- Turkey, whole, meat only, with added solution, raw (uncooked) · 106 kcal · P 20.9 C 0.1 F 2.4
+- Turkey, whole, meat only, with added solution, roasted (cooked) · 140 kcal · P 26.6 C 0 F 3.7
+- Turkey, whole, neck, meat only, cooked, simmered (cooked) · 162 kcal · P 22.5 C 0 F 7.4
+- Turkey, whole, neck, meat only, raw (uncooked) · 125 kcal · P 16.5 C 0 F 6
+- Turkey, whole, skin (light and dark), raw (uncooked) · 407 kcal · P 13 C 0.2 F 38.9
+- Turkey, whole, skin (light and dark), roasted (cooked) · 459 kcal · P 23.9 C 0.6 F 39.3
+- Turkey, whole, wing, meat only, cooked, roasted (cooked) · 147 kcal · P 30.1 C 0 F 2.1
+- Turkey, whole, wing, meat only, raw (uncooked) · 115 kcal · P 23.7 C 0.1 F 1.5
+- Turkey, wing, from whole bird, meat only, with added solution, raw (uncooked) · 102 kcal · P 21.5 C 0.1 F 1.7
+- Turkey, wing, from whole bird, meat only, with added solution, roasted (cooked) · 127 kcal · P 27 C 0 F 2.1
+- Turkey, wing, meat and skin, cooked, roasted (cooked) · 229 kcal · P 27.4 C 0 F 12.4
+- Turkey, wing, meat and skin, raw (uncooked) · 197 kcal · P 20.2 C 0 F 12.3
+- Turkey, wing, smoked, cooked, with skin, bone removed (cooked) · 221 kcal · P 27.4 C 0 F 12.4
+- Turkey, young hen, skin only, cooked, roasted (cooked) · 482 kcal · P 19 C 0 F 44.5
+
+### Meat › Beef (970)
+
+- Beef burger patty (uncooked) · 230 kcal · P 17 C 3 F 17
+- Beef composite lean only, cooked (cooked) · 203 kcal · P 28.7 C 0 F 9.2
+- Beef for stewing (uncooked) · 158 kcal · P 20 C 0 F 8.5
+- Beef liver (uncooked) · 135 kcal · P 20.4 C 3.9 F 3.6
+- Beef steak, cooked (cooked) ·  kcal · P  C  F 
+- Beef steak, lean (uncooked) · 150 kcal · P 22 C 0 F 7
+- Beef, Australian, imported, grass-fed, external fat, raw (uncooked) · 509 kcal · P 11.3 C 0.4 F 51.4
+- Beef, Australian, imported, grass-fed, loin, tenderloin steak/roast, boneless lean only, raw (uncooked) · 138 kcal · P 20.9 C 0 F 6.1
+- Beef, Australian, imported, grass-fed, loin, tenderloin steak/roast, boneless, lean and fat, raw (uncooked) · 151 kcal · P 20.5 C 0 F 7.6
+- Beef, Australian, imported, grass-fed, loin, top loin steak/roast, boneless lean only, raw (uncooked) · 131 kcal · P 21.8 C 0 F 4.9
+- Beef, Australian, imported, grass-fed, loin, top loin steak/roast, boneless, lean and fat, raw (uncooked) · 199 kcal · P 19.9 C 0.1 F 13.2
+- Beef, Australian, imported, grass-fed, loin, top sirloin cap-off steak/roast, boneless lean only, raw (uncooked) · 122 kcal · P 21.9 C 0 F 3.9
+- Beef, Australian, imported, grass-fed, loin, top sirloin cap-off steak/roast, boneless, lean and fat, raw (uncooked) · 127 kcal · P 21.8 C 0 F 4.5
+- Beef, Australian, imported, grass-fed, rib, ribeye steak/roast lip-on, boneless lean only, raw (uncooked) · 160 kcal · P 21.5 C 0 F 8.2
+- Beef, Australian, imported, grass-fed, rib, ribeye steak/roast lip-on, boneless, lean and fat, raw (uncooked) · 217 kcal · P 19.8 C 0.1 F 15.2
+- Beef, Australian, imported, grass-fed, round, bottom round steak/roast, boneless lean only, raw (uncooked) · 130 kcal · P 21.4 C 0 F 4.9
+- Beef, Australian, imported, grass-fed, round, bottom round steak/roast, boneless, lean and fat, raw (uncooked) · 140 kcal · P 21.1 C 0 F 6.2
+- Beef, Australian, imported, grass-fed, round, top round cap-off steak/roast, boneless lean only, raw (uncooked) · 129 kcal · P 22.4 C 0 F 4.4
+- Beef, Australian, imported, grass-fed, round, top round cap-off steak/roast, boneless, lean and fat, raw (uncooked) · 129 kcal · P 22.2 C 0 F 4.4
+- Beef, Australian, imported, grass-fed, seam fat, raw (uncooked) · 562 kcal · P 9.6 C 1.1 F 57.7
+- Beef, bottom sirloin, tri-tip roast lean only, cooked, roasted (cooked) · 193 kcal · P 26.3 C 0 F 9.7
+- Beef, bottom sirloin, tri-tip roast lean only, raw (uncooked) · 129 kcal · P 21.3 C 0 F 4.2
+- Beef, bottom sirloin, tri-tip roast, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 211 kcal · P 26.1 C 0 F 11.1
+- Beef, bottom sirloin, tri-tip roast, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 165 kcal · P 20.6 C 0 F 8.6
+- Beef, bottom sirloin, tri-tip roast, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 221 kcal · P 25.7 C 0 F 12.4
+- Beef, bottom sirloin, tri-tip roast, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 174 kcal · P 20.6 C 0 F 9.5
+- Beef, bottom sirloin, tri-tip roast, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 201 kcal · P 26.4 C 0 F 9.8
+- Beef, bottom sirloin, tri-tip roast, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 157 kcal · P 20.6 C 0 F 7.7
+- Beef, bottom sirloin, tri-tip roast, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 142 kcal · P 21.3 C 0 F 5.6
+- Beef, bottom sirloin, tri-tip roast, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 154 kcal · P 21.2 C 0 F 7.1
+- Beef, bottom sirloin, tri-tip roast, lean only, trimmed to 0 in fat, select, cooked, roasted (cooked) · 179 kcal · P 27.2 C 0 F 7
+- Beef, brisket, flat half lean only, cooked, braised (cooked) · 198 kcal · P 33.9 C 0 F 5.9
+- Beef, brisket, flat half lean only, raw (uncooked) · 129 kcal · P 21.7 C 0 F 4.1
+- Beef, brisket, flat half, boneless lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 132 kcal · P 21.5 C 0 F 5.1
+- Beef, brisket, flat half, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 165 kcal · P 20.3 C 0 F 9.3
+- Beef, brisket, flat half, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 169 kcal · P 20.2 C 0 F 9.9
+- Beef, brisket, flat half, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 158 kcal · P 20.6 C 0 F 8.5
+- Beef, brisket, flat half, boneless, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 137 kcal · P 21.3 C 0 F 5.8
+- Beef, brisket, flat half, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 124 kcal · P 21.7 C 0 F 4.1
+- Beef, brisket, flat half, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 213 kcal · P 32.9 C 0 F 8
+- Beef, brisket, flat half, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 221 kcal · P 32.2 C 0 F 9.2
+- Beef, brisket, flat half, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 205 kcal · P 33.6 C 0 F 6.8
+- Beef, brisket, flat half, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 289 kcal · P 28.8 C 0 F 18.4
+- Beef, brisket, flat half, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 277 kcal · P 17.9 C 0 F 22.2
+- Beef, brisket, flat half, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 298 kcal · P 28.7 C 0 F 19.5
+- Beef, brisket, flat half, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 278 kcal · P 18.1 C 0.1 F 22.2
+- Beef, brisket, flat half, lean and fat, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 280 kcal · P 29 C 0 F 17.4
+- Beef, brisket, flat half, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 276 kcal · P 17.8 C 0 F 22.2
+- Beef, brisket, flat half, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 205 kcal · P 33.3 C 0 F 7
+- Beef, brisket, flat half, lean only, trimmed to 0 in fat, choice, cooked, braised (cooked) · 212 kcal · P 32.6 C 0 F 8.1
+- Beef, brisket, flat half, lean only, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 196 kcal · P 33.2 C 0 F 6
+- Beef, brisket, flat half, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 127 kcal · P 21.6 C 0 F 3.8
+- Beef, brisket, flat half, lean only, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 203 kcal · P 33.1 C 0 F 6.8
+- Beef, brisket, flat half, lean only, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 189 kcal · P 33.2 C 0 F 5.2
+- Beef, brisket, flat half, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 124 kcal · P 21.5 C 0 F 3.6
+- Beef, brisket, point half lean and fat, raw (uncooked) · 267 kcal · P 17.7 C 0.6 F 21
+- Beef, brisket, point half lean only, cooked, braised (cooked) · 244 kcal · P 28.1 C 0 F 13.8
+- Beef, brisket, point half, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 358 kcal · P 23.5 C 0 F 28.5
+- Beef, brisket, point half, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 349 kcal · P 24.4 C 0 F 27.2
+- Beef, brisket, whole lean only, cooked, braised (cooked) · 218 kcal · P 29.8 C 0 F 10.1
+- Beef, brisket, whole lean only, raw (uncooked) · 157 kcal · P 20.7 C 0.6 F 7.4
+- Beef, brisket, whole, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 291 kcal · P 26.8 C 0 F 19.5
+- Beef, brisket, whole, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 331 kcal · P 25.9 C 0 F 24.5
+- Beef, brisket, whole, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 253 kcal · P 18.4 C 0.6 F 19.1
+- Beef, carcass lean and fat, raw (uncooked) · 291 kcal · P 17.3 C 0 F 24.1
+- Beef, carcass, lean and fat, select, raw (uncooked) · 278 kcal · P 17.5 C 0 F 22.6
+- Beef, chuck eye steak, boneless lean only, cooked, grilled (cooked) · 215 kcal · P 28 C 0 F 11.5
+- Beef, chuck eye steak, boneless lean only, raw (uncooked) · 160 kcal · P 21.3 C 0 F 8.3
+- Beef, chuck eye steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 277 kcal · P 25 C 0 F 19.6
+- Beef, chuck eye steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 223 kcal · P 18.9 C 0 F 16.4
+- Beef, chuck eye steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 283 kcal · P 25 C 0 F 20.4
+- Beef, chuck eye steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 227 kcal · P 18.9 C 0 F 16.9
+- Beef, chuck eye steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 267 kcal · P 25 C 0 F 18.6
+- Beef, chuck eye steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 216 kcal · P 18.9 C 0 F 15.6
+- Beef, chuck eye steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 209 kcal · P 27.9 C 0 F 10.8
+- Beef, chuck eye steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 153 kcal · P 21.3 C 0 F 7.6
+- Beef, chuck eye steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 199 kcal · P 27.9 C 0 F 9.8
+- Beef, chuck eye steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 143 kcal · P 21.3 C 0 F 6.5
+- Beef, chuck for stew lean and fat, cooked, braised (cooked) · 186 kcal · P 32.3 C 0 F 6.3
+- Beef, chuck for stew lean and fat, raw (uncooked) · 124 kcal · P 21.9 C 0.2 F 4
+- Beef, chuck for stew, lean and fat, all grades, cooked, braised (cooked) · 191 kcal · P 32.4 C 0 F 6.8
+- Beef, chuck for stew, lean and fat, all grades, raw (uncooked) · 128 kcal · P 21.8 C 0.2 F 4.5
+- Beef, chuck for stew, lean and fat, choice, cooked, braised (cooked) · 194 kcal · P 32.5 C 0 F 7.1
+- Beef, chuck for stew, lean and fat, choice, raw (uncooked) · 130 kcal · P 21.6 C 0.1 F 4.8
+- Beef, chuck, arm pot roast lean only, cooked, braised (cooked) · 212 kcal · P 33.4 C 0 F 7.7
+- Beef, chuck, arm pot roast lean only, raw (uncooked) · 139 kcal · P 22 C 0 F 5.1
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 297 kcal · P 28.9 C 0 F 19.2
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 283 kcal · P 29.2 C 0 F 17.6
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 302 kcal · P 30.1 C 0 F 19.2
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 244 kcal · P 19.2 C 0 F 18
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 309 kcal · P 30.2 C 0 F 19.9
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 249 kcal · P 19.1 C 0 F 18.6
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 295 kcal · P 30.1 C 0 F 18.5
+- Beef, chuck, arm pot roast, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 239 kcal · P 19.3 C 0 F 17.4
+- Beef, chuck, arm pot roast, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 195 kcal · P 33.4 C 0 F 5.8
+- Beef, chuck, arm pot roast, lean only, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 214 kcal · P 34.7 C 0 F 7.4
+- Beef, chuck, arm pot roast, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 132 kcal · P 22.1 C 0 F 4.2
+- Beef, chuck, arm pot roast, lean only, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 224 kcal · P 34.7 C 0 F 8.4
+- Beef, chuck, arm pot roast, lean only, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 205 kcal · P 34.6 C 0 F 6.4
+- Beef, chuck, arm pot roast, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 125 kcal · P 22.3 C 0 F 3.3
+- Beef, chuck, blade roast lean and fat, raw (uncooked) · 230 kcal · P 17.4 C 0 F 17.3
+- Beef, chuck, blade roast lean only, cooked, braised (cooked) · 253 kcal · P 31.1 C 0 F 13.3
+- Beef, chuck, blade roast, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 334 kcal · P 27.2 C 0 F 24.1
+- Beef, chuck, blade roast, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 341 kcal · P 26.8 C 0 F 25.1
+- Beef, chuck, blade roast, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 248 kcal · P 17.2 C 0 F 19.4
+- Beef, chuck, blade roast, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 359 kcal · P 26.4 C 0 F 27.3
+- Beef, chuck, blade roast, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 268 kcal · P 17 C 1 F 21.3
+- Beef, chuck, blade roast, lean and fat, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 318 kcal · P 27.3 C 0 F 22.4
+- Beef, chuck, clod roast lean only, cooked, roasted (cooked) · 172 kcal · P 28.1 C 0 F 5.8
+- Beef, chuck, clod roast lean only, raw (uncooked) · 129 kcal · P 19.6 C 0 F 5
+- Beef, chuck, clod roast, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 207 kcal · P 25.7 C 0 F 10.8
+- Beef, chuck, clod roast, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 216 kcal · P 24.6 C 0 F 12.3
+- Beef, chuck, clod roast, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 196 kcal · P 27.3 C 0 F 8.8
+- Beef, chuck, clod roast, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 172 kcal · P 26.8 C 0 F 6.3
+- Beef, chuck, clod roast, lean only, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 171 kcal · P 26 C 0 F 6.7
+- Beef, chuck, clod roast, lean only, trimmed to 1/4 in fat, all grades, cooked, roasted (cooked) · 173 kcal · P 26.4 C 0 F 6.8
+- Beef, chuck, clod steak lean only, cooked, braised (cooked) · 189 kcal · P 29.3 C 0 F 7
+- Beef, chuck, mock tender steak lean only, cooked, broiled (cooked) · 161 kcal · P 25.7 C 0 F 5.7
+- Beef, chuck, mock tender steak, boneless lean only, cooked, braised (cooked) · 181 kcal · P 33 C 0 F 5.4
+- Beef, chuck, mock tender steak, boneless lean only, raw (uncooked) · 127 kcal · P 21.4 C 0 F 4.6
+- Beef, chuck, mock tender steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 220 kcal · P 32.1 C 0 F 10.2
+- Beef, chuck, mock tender steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 128 kcal · P 21.1 C 0 F 4.8
+- Beef, chuck, mock tender steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 225 kcal · P 32.2 C 0 F 10.7
+- Beef, chuck, mock tender steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 131 kcal · P 21.2 C 0 F 5.2
+- Beef, chuck, mock tender steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 211 kcal · P 31.9 C 0 F 9.3
+- Beef, chuck, mock tender steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 122 kcal · P 21.1 C 0 F 4.2
+- Beef, chuck, mock tender steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 190 kcal · P 33.3 C 0 F 6.3
+- Beef, chuck, mock tender steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 123 kcal · P 21.3 C 0 F 4.2
+- Beef, chuck, mock tender steak, boneless, lean only, trimmed to 0 in fat, choice, cooked, braised (cooked) · 197 kcal · P 33.6 C 0 F 6.9
+- Beef, chuck, mock tender steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 117 kcal · P 21.2 C 0 F 3.5
+- Beef, chuck, mock tender steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 160 kcal · P 25.9 C 0 F 5.5
+- Beef, chuck, mock tender steak, lean only, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 159 kcal · P 25.9 C 0 F 5.4
+- Beef, chuck, mock tender steak, lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 157 kcal · P 26.1 C 0 F 5
+- Beef, chuck, short ribs, boneless lean only, cooked, braised (cooked) · 250 kcal · P 28.8 C 0 F 15
+- Beef, chuck, short ribs, boneless lean only, raw (uncooked) · 175 kcal · P 19.4 C 0.3 F 10.7
+- Beef, chuck, short ribs, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 305 kcal · P 25.5 C 0 F 22.6
+- Beef, chuck, short ribs, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 235 kcal · P 17.5 C 0 F 18.3
+- Beef, chuck, short ribs, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 317 kcal · P 25.3 C 0 F 24.1
+- Beef, chuck, short ribs, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 240 kcal · P 17.2 C 0 F 19
+- Beef, chuck, short ribs, boneless, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 287 kcal · P 25.8 C 0 F 20.4
+- Beef, chuck, short ribs, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 227 kcal · P 17.9 C 0 F 17.3
+- Beef, chuck, short ribs, boneless, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 240 kcal · P 28.8 C 0 F 13.8
+- Beef, chuck, short ribs, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 169 kcal · P 19.7 C 0.1 F 10
+- Beef, chuck, short ribs, boneless, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 224 kcal · P 28.8 C 0 F 12.1
+- Beef, chuck, short ribs, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 161 kcal · P 20.1 C 0 F 9
+- Beef, chuck, shoulder clod, shoulder tender, medallion lean and fat, cooked, grilled (cooked) · 172 kcal · P 26.5 C 0.3 F 6.4
+- Beef, chuck, shoulder clod, shoulder tender, medallion lean and fat, raw (uncooked) · 145 kcal · P 20.5 C 0 F 6.4
+- Beef, chuck, shoulder clod, shoulder tender, medallion, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 177 kcal · P 26.2 C 0 F 7.2
+- Beef, chuck, shoulder clod, shoulder tender, medallion, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 144 kcal · P 20.5 C 0 F 6.2
+- Beef, chuck, shoulder clod, shoulder tender, medallion, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 181 kcal · P 26.1 C 0 F 7.7
+- Beef, chuck, shoulder clod, shoulder tender, medallion, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 142 kcal · P 20.9 C 0 F 5.8
+- Beef, chuck, shoulder clod, shoulder top and center steaks lean and fat, cooked, grilled (cooked) · 176 kcal · P 26.7 C 0 F 6.9
+- Beef, chuck, shoulder clod, shoulder top and center steaks lean and fat, raw (uncooked) · 140 kcal · P 21.1 C 0 F 5.5
+- Beef, chuck, shoulder clod, shoulder top and center steaks, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 182 kcal · P 26.3 C 0.1 F 7.7
+- Beef, chuck, shoulder clod, shoulder top and center steaks, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 141 kcal · P 20.7 C 0 F 5.9
+- Beef, chuck, shoulder clod, shoulder top and center steaks, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 184 kcal · P 26.1 C 0 F 8.1
+- Beef, chuck, shoulder clod, shoulder top and center steaks, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 143 kcal · P 20.4 C 0 F 6.1
+- Beef, chuck, shoulder clod, top blade, steak lean and fat, cooked, grilled (cooked) · 228 kcal · P 24.7 C 0 F 13.6
+- Beef, chuck, shoulder clod, top blade, steak lean and fat, raw (uncooked) · 182 kcal · P 18.8 C 0 F 11.3
+- Beef, chuck, shoulder clod, top blade, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 222 kcal · P 24.9 C 0 F 12.8
+- Beef, chuck, shoulder clod, top blade, steak, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 176 kcal · P 19 C 0 F 10.5
+- Beef, chuck, shoulder clod, top blade, steak, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 212 kcal · P 25.3 C 0 F 11.5
+- Beef, chuck, shoulder clod, top blade, steak, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 166 kcal · P 19.4 C 0 F 9.2
+- Beef, chuck, top blade lean only, cooked, broiled (cooked) · 217 kcal · P 26.1 C 0 F 11.7
+- Beef, chuck, top blade, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 216 kcal · P 25.7 C 0 F 11.7
+- Beef, chuck, top blade, lean and fat, trimmed to 0 in fat, choice, cooked, broiled (cooked) · 227 kcal · P 25.8 C 0 F 12.9
+- Beef, chuck, top blade, lean and fat, trimmed to 0 in fat, select, cooked, broiled (cooked) · 200 kcal · P 25.7 C 0 F 10
+- Beef, chuck, top blade, lean only, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 203 kcal · P 26.1 C 0 F 10.2
+- Beef, chuck, top blade, lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 184 kcal · P 26.2 C 0 F 8
+- Beef, chuck, under blade pot roast or steak, boneless lean only, raw (uncooked) · 145 kcal · P 21.2 C 0.4 F 6.5
+- Beef, chuck, under blade pot roast or steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 196 kcal · P 19.2 C 0 F 13.3
+- Beef, chuck, under blade pot roast or steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 202 kcal · P 19.2 C 0 F 13.9
+- Beef, chuck, under blade pot roast or steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 187 kcal · P 19.2 C 0 F 12.3
+- Beef, chuck, under blade pot roast or steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 140 kcal · P 21.1 C 0.3 F 6.1
+- Beef, chuck, under blade pot roast or steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 134 kcal · P 21 C 0.2 F 5.4
+- Beef, chuck, under blade pot roast, boneless lean only, cooked, braised (cooked) · 231 kcal · P 30.5 C 0 F 11.1
+- Beef, chuck, under blade pot roast, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 291 kcal · P 26.7 C 0 F 20.5
+- Beef, chuck, under blade pot roast, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 306 kcal · P 26.4 C 0 F 21.5
+- Beef, chuck, under blade pot roast, boneless, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 288 kcal · P 27.2 C 0 F 19
+- Beef, chuck, under blade pot roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 216 kcal · P 30.5 C 0 F 10.5
+- Beef, chuck, under blade pot roast, boneless, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 216 kcal · P 30.7 C 0 F 9.4
+- Beef, chuck, under blade steak, boneless lean only, cooked, braised (cooked) · 222 kcal · P 30.9 C 0 F 10.9
+- Beef, chuck, under blade steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 275 kcal · P 28.2 C 0 F 18
+- Beef, chuck, under blade steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 284 kcal · P 27.6 C 0 F 19.3
+- Beef, chuck, under blade steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 261 kcal · P 29.2 C 0 F 16.1
+- Beef, chuck, under blade steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 219 kcal · P 31.4 C 0 F 10.4
+- Beef, chuck, under blade steak, boneless, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 215 kcal · P 32 C 0 F 9.7
+- Beef, composite of trimmed retail cuts lean only, cooked (cooked) · 206 kcal · P 29.5 C 0 F 8.9
+- Beef, composite of trimmed retail cuts lean only, raw (uncooked) · 133 kcal · P 22 C 0 F 5
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 0 in fat, all grades, cooked (cooked) · 230 kcal · P 28.4 C 0 F 12.4
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 167 kcal · P 21 C 0 F 9.3
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 0 in fat, choice, cooked (cooked) · 233 kcal · P 28.2 C 0 F 12.5
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 176 kcal · P 21.3 C 0 F 10.1
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 0 in fat, select, cooked (cooked) · 203 kcal · P 28.6 C 0 F 9.2
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 157 kcal · P 21.2 C 0 F 8
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, all grades, cooked (cooked) · 259 kcal · P 26.1 C 0 F 16.6
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 215 kcal · P 20 C 0 F 14.4
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, choice, cooked (cooked) · 268 kcal · P 25.9 C 0 F 17.7
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 224 kcal · P 19.8 C 0 F 15.4
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, select, cooked (cooked) · 245 kcal · P 26.1 C 0 F 15.1
+- Beef, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 193 kcal · P 19.1 C 0 F 12.4
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 0 in fat, all grades, cooked (cooked) · 203 kcal · P 29.9 C 0 F 8.4
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 138 kcal · P 22.2 C 0 F 5.5
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 151 kcal · P 21.6 C 0 F 7.2
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 0 in fat, select, cooked (cooked) · 188 kcal · P 29.9 C 0 F 7.1
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 1/8 in fat, all grades, cooked (cooked) · 194 kcal · P 29 C 0 F 8.2
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 140 kcal · P 22.2 C 0 F 5.4
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 142 kcal · P 22 C 0 F 6.1
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 1/8 in fat, select, cooked (cooked) · 167 kcal · P 27.5 C 0 F 6.4
+- Beef, composite of trimmed retail cuts, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 130 kcal · P 22.4 C 0 F 4.6
+- Beef, cured, breakfast strips, cooked (cooked) · 449 kcal · P 31.3 C 1.4 F 34.4
+- Beef, cured, breakfast strips, raw or unheated (uncooked) · 406 kcal · P 12.5 C 0.7 F 38.8
+- Beef, cured, corned beef, brisket, cooked (cooked) · 251 kcal · P 18.2 C 0.5 F 19
+- Beef, cured, corned beef, brisket, raw (uncooked) · 198 kcal · P 14.7 C 0.1 F 14.9
+- Beef, flank, steak lean only, cooked, braised (cooked) · 237 kcal · P 28 C 0 F 13
+- Beef, flank, steak lean only, cooked, broiled (cooked) · 194 kcal · P 27.8 C 0 F 8.3
+- Beef, flank, steak lean only, raw (uncooked) · 149 kcal · P 21.7 C 0 F 6.3
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 192 kcal · P 27.7 C 0 F 8.2
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 155 kcal · P 21.2 C 0 F 7.2
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 263 kcal · P 27 C 0 F 16.4
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, choice, cooked, broiled (cooked) · 202 kcal · P 27.6 C 0 F 9.3
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 165 kcal · P 21.2 C 0 F 8.3
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, select, cooked, broiled (cooked) · 183 kcal · P 27.8 C 0 F 7.2
+- Beef, flank, steak, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 145 kcal · P 21.2 C 0 F 6.1
+- Beef, flank, steak, lean only, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 186 kcal · P 27.9 C 0 F 7.4
+- Beef, flank, steak, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 141 kcal · P 21.6 C 0 F 5.5
+- Beef, flank, steak, lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 178 kcal · P 28 C 0 F 6.5
+- Beef, flank, steak, lean only, trimmed to 0 in fat, select, raw (uncooked) · 137 kcal · P 21.4 C 0 F 5
+- Beef, grass-fed, strip steaks, lean only, raw (uncooked) · 117 kcal · P 23.1 C 0 F 2.7
+- Beef, loin, bottom sirloin butt, tri-tip roast lean only, cooked, roasted (cooked) · 182 kcal · P 26.8 C 0 F 8.3
+- Beef, loin, bottom sirloin butt, tri-tip steak lean and fat, cooked, broiled (cooked) · 265 kcal · P 30 C 0 F 15.2
+- Beef, loin, tenderloin roast, boneless lean only, cooked, roasted (cooked) · 183 kcal · P 27.5 C 0 F 8.1
+- Beef, loin, tenderloin roast, boneless lean only, raw (uncooked) · 143 kcal · P 21.8 C 0 F 6.2
+- Beef, loin, tenderloin roast, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 183 kcal · P 27.3 C 0 F 8.1
+- Beef, loin, tenderloin roast, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 149 kcal · P 21.7 C 0 F 6.9
+- Beef, loin, tenderloin roast, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 188 kcal · P 27.3 C 0 F 8.8
+- Beef, loin, tenderloin roast, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 153 kcal · P 21.5 C 0 F 7.4
+- Beef, loin, tenderloin roast, boneless, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 174 kcal · P 27.4 C 0 F 7.1
+- Beef, loin, tenderloin roast, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 144 kcal · P 21.9 C 0 F 6.2
+- Beef, loin, tenderloin roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 177 kcal · P 27.5 C 0 F 7.5
+- Beef, loin, tenderloin roast, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 139 kcal · P 21.9 C 0 F 5.7
+- Beef, loin, tenderloin roast, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 135 kcal · P 22.2 C 0 F 5.1
+- Beef, loin, tenderloin roast, lean only, boneless, trimmed to 0 in fat, select, cooked, roasted (cooked) · 169 kcal · P 27.6 C 0 F 6.5
+- Beef, loin, tenderloin steak, boneless lean only, cooked, grilled (cooked) · 211 kcal · P 30.5 C 0 F 9
+- Beef, loin, tenderloin steak, boneless lean only, raw (uncooked) · 143 kcal · P 21.8 C 0 F 6.2
+- Beef, loin, tenderloin steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 211 kcal · P 30.5 C 0 F 8.9
+- Beef, loin, tenderloin steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 147 kcal · P 21.7 C 0 F 6.7
+- Beef, loin, tenderloin steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 217 kcal · P 30.2 C 0 F 9.7
+- Beef, loin, tenderloin steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 150 kcal · P 21.6 C 0 F 7.1
+- Beef, loin, tenderloin steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 202 kcal · P 30.9 C 0 F 7.7
+- Beef, loin, tenderloin steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 142 kcal · P 22 C 0 F 6
+- Beef, loin, tenderloin steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 198 kcal · P 30.7 C 0 F 8.3
+- Beef, loin, tenderloin steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 139 kcal · P 21.9 C 0 F 5.7
+- Beef, loin, tenderloin steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 198 kcal · P 31.1 C 0 F 7.3
+- Beef, loin, tenderloin steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 135 kcal · P 22.2 C 0 F 5.1
+- Beef, loin, top loin lean and fat, cooked, grilled (cooked) · 250 kcal · P 26.7 C 0 F 15.1
+- Beef, loin, top loin lean and fat, raw (uncooked) · 224 kcal · P 20.6 C 0 F 15
+- Beef, loin, top loin steak, boneless, lip off lean only, cooked, grilled (cooked) · 211 kcal · P 29.2 C 0 F 9.5
+- Beef, loin, top loin steak, boneless, lip off lean only, raw (uncooked) · 135 kcal · P 23.3 C 0 F 4.7
+- Beef, loin, top loin steak, boneless, lip off, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 223 kcal · P 28.6 C 0 F 11.2
+- Beef, loin, top loin steak, boneless, lip off, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 163 kcal · P 22.4 C 0 F 8.2
+- Beef, loin, top loin steak, boneless, lip off, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 233 kcal · P 28.2 C 0 F 12.5
+- Beef, loin, top loin steak, boneless, lip off, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 171 kcal · P 22.2 C 0 F 9.2
+- Beef, loin, top loin steak, boneless, lip off, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 207 kcal · P 29.2 C 0 F 9.1
+- Beef, loin, top loin steak, boneless, lip off, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 151 kcal · P 22.8 C 0 F 6.7
+- Beef, loin, top loin steak, boneless, lip off, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 202 kcal · P 29.5 C 0 F 8.4
+- Beef, loin, top loin steak, boneless, lip off, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 143 kcal · P 23.1 C 0 F 5.7
+- Beef, loin, top loin steak, boneless, lip off, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 149 kcal · P 22.9 C 0 F 6.3
+- Beef, loin, top loin steak, boneless, lip off, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 189 kcal · P 30 C 0 F 6.7
+- Beef, loin, top loin steak, boneless, lip-on lean only, cooked, grilled (cooked) · 208 kcal · P 28.7 C 0 F 10.3
+- Beef, loin, top loin steak, boneless, lip-on lean only, raw (uncooked) · 135 kcal · P 23.3 C 0 F 4.7
+- Beef, loin, top loin steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 264 kcal · P 26.2 C 0 F 17.7
+- Beef, loin, top loin steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 199 kcal · P 21.3 C 0 F 12.7
+- Beef, loin, top loin steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 275 kcal · P 25.7 C 0 F 19.2
+- Beef, loin, top loin steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 205 kcal · P 21.1 C 0 F 13.4
+- Beef, loin, top loin steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 247 kcal · P 26.9 C 0 F 15.4
+- Beef, loin, top loin steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 191 kcal · P 21.5 C 0 F 11.7
+- Beef, loin, top loin steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 198 kcal · P 29.1 C 0 F 9.1
+- Beef, loin, top loin steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 143 kcal · P 23.1 C 0 F 5.7
+- Beef, loin, top loin steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 149 kcal · P 22.9 C 0 F 6.3
+- Beef, loin, top loin steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 184 kcal · P 29.7 C 0 F 7.3
+- Beef, loin, top loin, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 264 kcal · P 26.4 C 0 F 16.8
+- Beef, loin, top loin, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 237 kcal · P 19.3 C 0 F 17.1
+- Beef, loin, top sirloin cap steak, boneless lean only, cooked, grilled (cooked) · 189 kcal · P 28.2 C 1.1 F 8
+- Beef, loin, top sirloin cap steak, boneless lean only, raw (uncooked) · 138 kcal · P 21.3 C 0 F 5.8
+- Beef, loin, top sirloin cap steak, boneless, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 242 kcal · P 26 C 0.8 F 15
+- Beef, loin, top sirloin cap steak, boneless, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 191 kcal · P 19.9 C 0 F 12.4
+- Beef, loin, top sirloin cap steak, boneless, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 238 kcal · P 26.3 C 1.1 F 14.3
+- Beef, loin, top sirloin cap steak, boneless, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 199 kcal · P 19.7 C 0 F 13.4
+- Beef, loin, top sirloin cap steak, boneless, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 249 kcal · P 25.5 C 0.4 F 16.1
+- Beef, loin, top sirloin cap steak, boneless, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 179 kcal · P 20.1 C 0 F 10.9
+- Beef, loin, top sirloin cap steak, boneless, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 181 kcal · P 28.3 C 0.7 F 7.2
+- Beef, loin, top sirloin cap steak, boneless, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 134 kcal · P 21.4 C 0 F 5.4
+- Beef, loin, top sirloin cap steak, boneless, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 170 kcal · P 28.4 C 0.2 F 6.1
+- Beef, loin, top sirloin cap steak, boneless, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 128 kcal · P 21.4 C 0 F 4.7
+- Beef, loin, top sirloin filet, boneless lean only, cooked, grilled (cooked) · 165 kcal · P 30.8 C 0 F 4.7
+- Beef, loin, top sirloin filet, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 171 kcal · P 30.6 C 0 F 5.4
+- Beef, loin, top sirloin filet, boneless, lean only, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 174 kcal · P 30.5 C 0 F 5.8
+- Beef, loin, top sirloin petite roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 170 kcal · P 29.1 C 0 F 5.9
+- Beef, loin, top sirloin petite roast, boneless, lean only, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 173 kcal · P 29 C 0 F 6.4
+- Beef, loin, top sirloin petite roast, boneless, lean only, trimmed to 0 in fat, select, cooked, roasted (cooked) · 165 kcal · P 29.4 C 0 F 5.3
+- Beef, loin, top sirloin petite roast/filet, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 128 kcal · P 23 C 0 F 4
+- Beef, loin, top sirloin petite roast/filet, boneless, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 132 kcal · P 23 C 0 F 4.4
+- Beef, loin, top sirloin petite roast/filet, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 122 kcal · P 23.1 C 0 F 3.4
+- Beef, New Zealand, imported, bolar blade, lean and fat, cooked, fast roasted (cooked) · 228 kcal · P 31.3 C 0 F 11.4
+- Beef, New Zealand, imported, bolar blade, lean and fat, raw (uncooked) · 159 kcal · P 21.3 C 0 F 8.2
+- Beef, New Zealand, imported, bolar blade, lean only, cooked, fast roasted (cooked) · 193 kcal · P 33.5 C 0 F 6.6
+- Beef, New Zealand, imported, bolar blade, lean only, raw (uncooked) · 129 kcal · P 22.1 C 0 F 4.5
+- Beef, New Zealand, imported, brisket navel end, lean and fat, cooked, braised (cooked) · 453 kcal · P 20.1 C 0 F 41.3
+- Beef, New Zealand, imported, brisket navel end, lean and fat, raw (uncooked) · 345 kcal · P 15.8 C 0 F 31.3
+- Beef, New Zealand, imported, brisket navel end, lean only, cooked, braised (cooked) · 265 kcal · P 29.4 C 0 F 16.4
+- Beef, New Zealand, imported, brisket navel end, lean only, raw (uncooked) · 194 kcal · P 19.7 C 0 F 12.8
+- Beef, New Zealand, imported, brisket point end, lean and fat, cooked, braised (cooked) · 250 kcal · P 31.9 C 0 F 13.6
+- Beef, New Zealand, imported, brisket point end, lean and fat, raw (uncooked) · 163 kcal · P 20.1 C 0 F 9.2
+- Beef, New Zealand, imported, brisket point end, lean only, cooked, braised (cooked) · 202 kcal · P 34.5 C 0 F 7.1
+- Beef, New Zealand, imported, brisket point end, lean only, raw (uncooked) · 125 kcal · P 20.9 C 0 F 4.6
+- Beef, New Zealand, imported, chuck eye roll, lean and fat, cooked, braised (cooked) · 252 kcal · P 29.9 C 0 F 14.7
+- Beef, New Zealand, imported, chuck eye roll, lean and fat, raw (uncooked) · 181 kcal · P 19.4 C 0 F 11.5
+- Beef, New Zealand, imported, chuck eye roll, lean only, cooked, braised (cooked) · 208 kcal · P 32.1 C 0 F 8.9
+- Beef, New Zealand, imported, chuck eye roll, lean only, raw (uncooked) · 131 kcal · P 20.5 C 0 F 5.4
+- Beef, New Zealand, imported, cube roll, lean and fat, cooked, fast roasted (cooked) · 286 kcal · P 27.8 C 0 F 19.5
+- Beef, New Zealand, imported, cube roll, lean and fat, raw (uncooked) · 225 kcal · P 18.2 C 1.3 F 16.3
+- Beef, New Zealand, imported, cube roll, lean only, cooked, fast roasted (cooked) · 239 kcal · P 30.1 C 0 F 13.2
+- Beef, New Zealand, imported, cube roll, lean only, raw (uncooked) · 161 kcal · P 19.8 C 1.4 F 8.5
+- Beef, New Zealand, imported, eye round, lean and fat, cooked, slow roasted (cooked) · 168 kcal · P 29.5 C 0 F 5.6
+- Beef, New Zealand, imported, eye round, lean and fat, raw (uncooked) · 129 kcal · P 19.9 C 1.3 F 4.9
+- Beef, New Zealand, imported, eye round, lean only, cooked, slow roasted (cooked) · 164 kcal · P 29.7 C 0 F 5
+- Beef, New Zealand, imported, eye round, lean only, raw (uncooked) · 116 kcal · P 20.2 C 1.4 F 3.4
+- Beef, New Zealand, imported, flank, lean and fat, cooked, braised (cooked) · 208 kcal · P 30.1 C 0 F 9.7
+- Beef, New Zealand, imported, flank, lean and fat, raw (uncooked) · 161 kcal · P 20.1 C 0 F 8.9
+- Beef, New Zealand, imported, flank, lean only, cooked, braised (cooked) · 194 kcal · P 30.8 C 0 F 7.9
+- Beef, New Zealand, imported, flank, lean only, raw (uncooked) · 142 kcal · P 20.5 C 0 F 6.7
+- Beef, New Zealand, imported, flat, lean and fat, cooked, braised (cooked) · 252 kcal · P 31.9 C 0 F 13.8
+- Beef, New Zealand, imported, flat, lean and fat, raw (uncooked) · 177 kcal · P 20.6 C 0 F 10.6
+- Beef, New Zealand, imported, flat, lean only, cooked, braised (cooked) · 226 kcal · P 33.2 C 0 F 10.3
+- Beef, New Zealand, imported, flat, lean only, raw (uncooked) · 154 kcal · P 21.3 C 0 F 7.7
+- Beef, New Zealand, imported, hind shin, lean and fat, cooked, braised (cooked) · 196 kcal · P 29.8 C 0.1 F 8.5
+- Beef, New Zealand, imported, hind shin, lean and fat, raw (uncooked) · 147 kcal · P 20.6 C 0 F 7.2
+- Beef, New Zealand, imported, hind shin, lean only, cooked, braised (cooked) · 167 kcal · P 31.2 C 0 F 4.6
+- Beef, New Zealand, imported, hind shin, lean only, raw (uncooked) · 114 kcal · P 21.5 C 0 F 3.1
+- Beef, New Zealand, imported, inside, raw (uncooked) · 128 kcal · P 22.2 C 0.1 F 4.4
+- Beef, New Zealand, imported, intermuscular fat, cooked (cooked) · 560 kcal · P 7.9 C 3.4 F 57.2
+- Beef, New Zealand, imported, intermuscular fat, raw (uncooked) · 602 kcal · P 7 C 0 F 63.8
+- Beef, New Zealand, imported, knuckle, cooked, fast fried (cooked) · 178 kcal · P 27.5 C 0 F 7.6
+- Beef, New Zealand, imported, manufacturing beef, cooked, boiled (cooked) · 126 kcal · P 24.2 C 0 F 3.3
+- Beef, New Zealand, imported, manufacturing beef, raw (uncooked) · 119 kcal · P 21.2 C 0.2 F 3.7
+- Beef, New Zealand, imported, oyster blade, lean and fat, cooked, braised (cooked) · 197 kcal · P 29.8 C 0 F 8.7
+- Beef, New Zealand, imported, oyster blade, lean and fat, raw (uncooked) · 178 kcal · P 21.3 C 0 F 10.3
+- Beef, New Zealand, imported, oyster blade, lean only, cooked, braised (cooked) · 196 kcal · P 29.9 C 0 F 8.5
+- Beef, New Zealand, imported, oyster blade, lean only, raw (uncooked) · 155 kcal · P 21.8 C 0 F 7.6
+- Beef, New Zealand, imported, ribs prepared, cooked, fast roasted (cooked) · 197 kcal · P 27.2 C 0.1 F 9.7
+- Beef, New Zealand, imported, ribs prepared, raw (uncooked) · 146 kcal · P 21.3 C 0 F 6.8
+- Beef, New Zealand, imported, rump centre, lean and fat, cooked, fast fried (cooked) · 192 kcal · P 30 C 0 F 8
+- Beef, New Zealand, imported, rump centre, lean and fat, raw (uncooked) · 145 kcal · P 21.7 C 0 F 6.5
+- Beef, New Zealand, imported, rump centre, lean only, cooked, fast fried (cooked) · 188 kcal · P 30.2 C 0 F 7.5
+- Beef, New Zealand, imported, rump centre, lean only, raw (uncooked) · 141 kcal · P 21.7 C 0 F 6.1
+- Beef, New Zealand, imported, striploin, lean and fat, cooked, fast fried (cooked) · 301 kcal · P 24.9 C 0 F 22.3
+- Beef, New Zealand, imported, striploin, lean and fat, raw (uncooked) · 252 kcal · P 18.5 C 0.6 F 19.5
+- Beef, New Zealand, imported, striploin, lean only, cooked, fast fried (cooked) · 217 kcal · P 28.5 C 0 F 11.4
+- Beef, New Zealand, imported, striploin, lean only, raw (uncooked) · 150 kcal · P 20.9 C 0.7 F 7
+- Beef, New Zealand, imported, subcutaneous fat, cooked (cooked) · 731 kcal · P 6.5 C 0 F 78.3
+- Beef, New Zealand, imported, subcutaneous fat, raw (uncooked) · 685 kcal · P 8.5 C 0 F 72.4
+- Beef, New Zealand, imported, sweetbread, cooked, boiled (cooked) · 318 kcal · P 12.5 C 0 F 29.8
+- Beef, New Zealand, imported, sweetbread, raw (uncooked) · 303 kcal · P 11.5 C 0 F 28.6
+- Beef, New Zealand, imported, tenderloin, lean and fat, cooked, fast fried (cooked) · 202 kcal · P 29.3 C 0.3 F 9.4
+- Beef, New Zealand, imported, tenderloin, lean and fat, raw (uncooked) · 146 kcal · P 21 C 0 F 6.9
+- Beef, New Zealand, imported, tenderloin, lean only, cooked, fast fried (cooked) · 200 kcal · P 29.4 C 0.3 F 9
+- Beef, New Zealand, imported, tenderloin, lean only, raw (uncooked) · 140 kcal · P 21.2 C 0 F 6.1
+- Beef, New Zealand, imported, variety meats and by-products liver, cooked, boiled (cooked) · 150 kcal · P 23.3 C 3.8 F 4.7
+- Beef, New Zealand, imported, variety meats and by-products, heart, cooked, boiled (cooked) · 179 kcal · P 31.3 C 0 F 6
+- Beef, New Zealand, imported, variety meats and by-products, heart, raw (uncooked) · 105 kcal · P 18.5 C 0 F 3.4
+- Beef, New Zealand, imported, variety meats and by-products, kidney, cooked, boiled (cooked) · 157 kcal · P 27.3 C 0 F 5.3
+- Beef, New Zealand, imported, variety meats and by-products, kidney, raw (uncooked) · 87 kcal · P 15.7 C 0 F 2.6
+- Beef, New Zealand, imported, variety meats and by-products, liver, raw (uncooked) · 133 kcal · P 20.5 C 3.6 F 4.1
+- Beef, New Zealand, imported, variety meats and by-products, tongue, cooked, boiled (cooked) · 271 kcal · P 18.3 C 3.7 F 20.3
+- Beef, New Zealand, imported, variety meats and by-products, tongue, raw (uncooked) · 243 kcal · P 17.8 C 0 F 19.1
+- Beef, New Zealand, imported, variety meats and by-products, tripe cooked, boiled (cooked) · 103 kcal · P 19 C 0 F 3
+- Beef, New Zealand, imported, variety meats and by-products, tripe uncooked, raw (uncooked) · 77 kcal · P 14.9 C 0 F 2
+- Beef, plate steak, boneless, inside skirt lean only, cooked, grilled (cooked) · 223 kcal · P 30.6 C 0 F 11.2
+- Beef, plate steak, boneless, inside skirt lean only, raw (uncooked) · 171 kcal · P 20.9 C 0 F 9.8
+- Beef, plate steak, boneless, inside skirt, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 245 kcal · P 29.4 C 0 F 14.2
+- Beef, plate steak, boneless, inside skirt, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 187 kcal · P 20.4 C 0 F 11.7
+- Beef, plate steak, boneless, inside skirt, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 253 kcal · P 28.9 C 0 F 15.3
+- Beef, plate steak, boneless, inside skirt, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 195 kcal · P 20.1 C 0 F 12.8
+- Beef, plate steak, boneless, inside skirt, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 233 kcal · P 30.1 C 0 F 12.5
+- Beef, plate steak, boneless, inside skirt, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 174 kcal · P 20.9 C 0 F 10.1
+- Beef, plate steak, boneless, inside skirt, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 234 kcal · P 30 C 0 F 12.7
+- Beef, plate steak, boneless, inside skirt, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 164 kcal · P 21.2 C 0 F 8.8
+- Beef, plate steak, boneless, inside skirt, lean only, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 242 kcal · P 29.6 C 0 F 13.7
+- Beef, plate steak, boneless, inside skirt, lean only, trimmed to 0 in fat, select, raw (uncooked) · 153 kcal · P 21.6 C 0 F 7.4
+- Beef, plate steak, boneless, outside skirt lean only, cooked, grilled (cooked) · 291 kcal · P 27 C 0 F 20.3
+- Beef, plate steak, boneless, outside skirt lean only, raw (uncooked) · 198 kcal · P 19.1 C 0.2 F 13.4
+- Beef, plate steak, boneless, outside skirt, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 292 kcal · P 27.1 C 0 F 20.5
+- Beef, plate steak, boneless, outside skirt, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 232 kcal · P 18 C 0.4 F 17.6
+- Beef, plate steak, boneless, outside skirt, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 300 kcal · P 26.5 C 0 F 21.6
+- Beef, plate steak, boneless, outside skirt, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 238 kcal · P 17.7 C 0.4 F 18.4
+- Beef, plate steak, boneless, outside skirt, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 281 kcal · P 28 C 0 F 18.8
+- Beef, plate steak, boneless, outside skirt, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 222 kcal · P 18.4 C 0.4 F 16.3
+- Beef, plate steak, boneless, outside skirt, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 282 kcal · P 27.7 C 0 F 19
+- Beef, plate steak, boneless, outside skirt, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 206 kcal · P 18.7 C 0.2 F 14.5
+- Beef, plate steak, boneless, outside skirt, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 212 kcal · P 18.5 C 0.2 F 15.3
+- Beef, plate steak, boneless, outside skirt, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 268 kcal · P 28.7 C 0 F 17.1
+- Beef, plate, inside skirt steak lean only, cooked, broiled (cooked) · 205 kcal · P 26.7 C 0 F 10.1
+- Beef, plate, inside skirt steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 220 kcal · P 26.1 C 0 F 12.1
+- Beef, plate, outside skirt steak lean only, cooked, broiled (cooked) · 233 kcal · P 24.2 C 0 F 14.4
+- Beef, plate, outside skirt steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 255 kcal · P 23.5 C 0 F 17.1
+- Beef, retail cuts fat, cooked (cooked) · 680 kcal · P 10.7 C 0 F 70.3
+- Beef, retail cuts fat, raw (uncooked) · 674 kcal · P 8.2 C 0 F 70.9
+- Beef, rib eye roast, bone-in, lip-on lean only, cooked, roasted (cooked) · 219 kcal · P 27 C 0 F 12.3
+- Beef, rib eye roast, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 300 kcal · P 23.5 C 0 F 22.9
+- Beef, rib eye roast, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 307 kcal · P 23.5 C 0 F 23.6
+- Beef, rib eye roast, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 290 kcal · P 23.4 C 0 F 21.9
+- Beef, rib eye roast, bone-in, lip-on, lean only, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 231 kcal · P 27.1 C 0 F 13.6
+- Beef, rib eye roast, bone-in, lip-on, lean only, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 240 kcal · P 27.2 C 0 F 14.6
+- Beef, rib eye roast, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 292 kcal · P 24.3 C 0 F 21.7
+- Beef, rib eye roast, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 303 kcal · P 23.9 C 0 F 23
+- Beef, rib eye roast, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 277 kcal · P 24.9 C 0 F 19.7
+- Beef, rib eye roast, boneless, lip-on, lean only, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 218 kcal · P 28.2 C 0 F 11.7
+- Beef, rib eye roast, boneless, lip-on, lean only, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 229 kcal · P 27.9 C 0 F 13
+- Beef, rib eye roast, boneless, lip-on, lean only, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 202 kcal · P 28.7 C 0 F 9.7
+- Beef, rib eye steak, bone-in, lip-on lean only, cooked, grilled (cooked) · 229 kcal · P 27 C 0 F 13.4
+- Beef, rib eye steak, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 309 kcal · P 22.9 C 0 F 24.2
+- Beef, rib eye steak, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 313 kcal · P 22.7 C 0 F 24.7
+- Beef, rib eye steak, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 304 kcal · P 23.2 C 0 F 23.5
+- Beef, rib eye steak, bone-in, lip-on, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 221 kcal · P 27.4 C 0 F 12.4
+- Beef, rib eye steak, bone-in, lip-on, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 210 kcal · P 28 C 0 F 10.9
+- Beef, rib eye steak, boneless, lip off lean only, cooked, grilled (cooked) · 215 kcal · P 27.4 C 0 F 11.8
+- Beef, rib eye steak, boneless, lip off lean only, raw (uncooked) · 162 kcal · P 21.4 C 0 F 8.5
+- Beef, rib eye steak, boneless, lip off, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 271 kcal · P 24.9 C 0 F 19
+- Beef, rib eye steak, boneless, lip off, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 228 kcal · P 19.3 C 0.1 F 16.7
+- Beef, rib eye steak, boneless, lip off, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 285 kcal · P 23.9 C 0 F 21.1
+- Beef, rib eye steak, boneless, lip off, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 241 kcal · P 18.7 C 0.2 F 18.4
+- Beef, rib eye steak, boneless, lip off, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 248 kcal · P 26.3 C 0 F 15.9
+- Beef, rib eye steak, boneless, lip off, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 208 kcal · P 20.1 C 0 F 14.1
+- Beef, rib eye steak, boneless, lip off, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 206 kcal · P 28.1 C 0 F 10.4
+- Beef, rib eye steak, boneless, lip off, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 154 kcal · P 21.9 C 0 F 7.4
+- Beef, rib eye steak, boneless, lip off, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 191 kcal · P 29.2 C 0 F 8.3
+- Beef, rib eye steak, boneless, lip off, lean only, trimmed to 0 in fat, select, raw (uncooked) · 142 kcal · P 22.5 C 0 F 5.8
+- Beef, rib eye steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 291 kcal · P 23.7 C 0 F 21.8
+- Beef, rib eye steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 303 kcal · P 22.9 C 0 F 23.5
+- Beef, rib eye steak, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 273 kcal · P 24.8 C 0 F 19.3
+- Beef, rib eye steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 207 kcal · P 28 C 0 F 10.6
+- Beef, rib eye steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 217 kcal · P 27.3 C 0 F 12
+- Beef, rib eye steak, boneless, lip-on, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 192 kcal · P 29 C 0 F 8.5
+- Beef, rib eye steak/roast, bone-in, lip-on lean only, raw (uncooked) · 155 kcal · P 21.7 C 0 F 7.6
+- Beef, rib eye steak/roast, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 255 kcal · P 18.1 C 0 F 20.3
+- Beef, rib eye steak/roast, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 260 kcal · P 17.9 C 0 F 21
+- Beef, rib eye steak/roast, bone-in, lip-on, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 248 kcal · P 18.4 C 0 F 19.3
+- Beef, rib eye steak/roast, bone-in, lip-on, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 166 kcal · P 21.2 C 0 F 9
+- Beef, rib eye steak/roast, bone-in, lip-on, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 173 kcal · P 20.9 C 0 F 10
+- Beef, rib eye steak/roast, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 244 kcal · P 18.9 C 0 F 18.7
+- Beef, rib eye steak/roast, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 253 kcal · P 18.4 C 0 F 20
+- Beef, rib eye steak/roast, boneless, lip-on, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 230 kcal · P 19.6 C 0 F 16.9
+- Beef, rib eye steak/roast, boneless, lip-on, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 156 kcal · P 22 C 0 F 7.5
+- Beef, rib eye steak/roast, boneless, lip-on, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 161 kcal · P 21.6 C 0 F 8.3
+- Beef, rib eye steak/roast, boneless, lip-on, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 148 kcal · P 22.6 C 0 F 6.4
+- Beef, rib eye, small end (ribs 10-12) lean and fat, cooked, broiled (cooked) · 234 kcal · P 28 C 0 F 12.7
+- Beef, rib eye, small end (ribs 10-12) lean only, raw (uncooked) · 149 kcal · P 21.2 C 0 F 6.6
+- Beef, rib eye, small end (ribs 10-12), lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 249 kcal · P 27.3 C 0 F 14.7
+- Beef, rib, back ribs, bone-in lean only, cooked, braised (cooked) · 306 kcal · P 27.8 C 0 F 21.7
+- Beef, rib, back ribs, bone-in lean only, raw (uncooked) · 252 kcal · P 18.7 C 0.6 F 19.4
+- Beef, rib, back ribs, bone-in, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 360 kcal · P 24.2 C 0 F 29.2
+- Beef, rib, back ribs, bone-in, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 324 kcal · P 16.2 C 0.8 F 28.4
+- Beef, rib, back ribs, bone-in, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 372 kcal · P 23.3 C 0 F 31
+- Beef, rib, back ribs, bone-in, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 336 kcal · P 15.8 C 0.9 F 29.9
+- Beef, rib, back ribs, bone-in, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 341 kcal · P 25.6 C 0 F 26.6
+- Beef, rib, back ribs, bone-in, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 305 kcal · P 16.8 C 0.6 F 26.2
+- Beef, rib, back ribs, bone-in, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 299 kcal · P 28.4 C 0 F 20.6
+- Beef, rib, back ribs, bone-in, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 239 kcal · P 19.1 C 0.5 F 17.9
+- Beef, rib, back ribs, bone-in, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 287 kcal · P 29.3 C 0 F 18.8
+- Beef, rib, back ribs, bone-in, lean only, trimmed to 0 in fat, select, raw (uncooked) · 221 kcal · P 19.7 C 0.2 F 15.7
+- Beef, rib, eye, small end (ribs 10- 12) lean only, cooked, broiled (cooked) · 182 kcal · P 29.9 C 0 F 6.1
+- Beef, rib, eye, small end (ribs 10-12) lean only, raw (uncooked) · 161 kcal · P 20.1 C 0 F 8.3
+- Beef, rib, eye, small end (ribs 10-12), lean and fat, trimmed to 0 in fat, choice, cooked, broiled (cooked) · 265 kcal · P 26.6 C 0 F 16.8
+- Beef, rib, eye, small end (ribs 10-12), lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 274 kcal · P 17.5 C 0 F 22.1
+- Beef, rib, eye, small end (ribs 10-12), lean only, trimmed to 0 in fat, choice, cooked, broiled (cooked) · 205 kcal · P 28.9 C 0 F 9
+- Beef, rib, large end (ribs 6-9) lean and fat, raw (uncooked) · 367 kcal · P 15.8 C 0 F 33.3
+- Beef, rib, large end (ribs 6-9) lean only, cooked, roasted (cooked) · 220 kcal · P 27.5 C 0 F 11.4
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 372 kcal · P 22.8 C 0 F 30.5
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 331 kcal · P 23.5 C 0 F 25.5
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 338 kcal · P 21.6 C 0 F 27.2
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 355 kcal · P 23 C 0 F 28.5
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 316 kcal · P 16.3 C 0 F 27.3
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 370 kcal · P 20.9 C 0 F 31.2
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 378 kcal · P 22.5 C 0 F 31.3
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 333 kcal · P 16 C 0 F 29.3
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, prime, cooked, broiled (cooked) · 404 kcal · P 20.7 C 0 F 35
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, prime, cooked, roasted (cooked) · 393 kcal · P 22.9 C 0 F 32.7
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 324 kcal · P 21.6 C 0 F 25.7
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 333 kcal · P 23.4 C 0 F 25.8
+- Beef, rib, large end (ribs 6-9), lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 295 kcal · P 16.5 C 0 F 24.9
+- Beef, rib, large end (ribs 6-9), lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 238 kcal · P 27.5 C 0 F 13.4
+- Beef, rib, large end (ribs 6-9), lean only, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 253 kcal · P 27.5 C 0 F 15
+- Beef, rib, shortribs lean only, cooked, braised (cooked) · 295 kcal · P 30.8 C 0 F 18.1
+- Beef, rib, shortribs lean only, raw (uncooked) · 175 kcal · P 19.1 C 0.4 F 10.2
+- Beef, rib, shortribs, lean and fat, choice, cooked, braised (cooked) · 471 kcal · P 21.6 C 0 F 42
+- Beef, rib, shortribs, lean and fat, choice, raw (uncooked) · 390 kcal · P 14.4 C 0.4 F 36.2
+- Beef, rib, small end (ribs 10-12) lean only, cooked, broiled (cooked) · 225 kcal · P 28 C 0 F 11.7
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 249 kcal · P 27.3 C 0 F 14.7
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 0 in fat, choice, cooked, broiled (cooked) · 312 kcal · P 24.7 C 0 F 22.8
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 0 in fat, select, cooked, broiled (cooked) · 285 kcal · P 24.9 C 0 F 19.8
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 291 kcal · P 25.9 C 0 F 20
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 341 kcal · P 22.5 C 0 F 27.1
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 254 kcal · P 19.3 C 0 F 19.1
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 304 kcal · P 24.5 C 0 F 22.1
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 359 kcal · P 22.3 C 0 F 29.2
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 263 kcal · P 19.1 C 0 F 20.1
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, prime, cooked, broiled (cooked) · 354 kcal · P 24.1 C 0 F 27.9
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, prime, cooked, roasted (cooked) · 411 kcal · P 22.2 C 0 F 35.1
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, prime, raw (uncooked) · 335 kcal · P 16.7 C 0.1 F 29.2
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 278 kcal · P 27.2 C 0 F 18
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 323 kcal · P 22.8 C 0 F 25
+- Beef, rib, small end (ribs 10-12), lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 246 kcal · P 19.6 C 0 F 18
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 193 kcal · P 29.4 C 0 F 7.5
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 198 kcal · P 28 C 0 F 8.7
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 195 kcal · P 29.6 C 0 F 7.6
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 141 kcal · P 22.3 C 0 F 5
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 148 kcal · P 22.1 C 0 F 5.9
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 188 kcal · P 30.9 C 0 F 6.2
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 134 kcal · P 22.5 C 0 F 4.2
+- Beef, rib, small end (ribs 10-12), lean only, trimmed to 1/8 infat, choice, cooked, broiled (cooked) · 202 kcal · P 28.3 C 0 F 9.1
+- Beef, rib, whole (ribs 6-12) lean and fat, cooked, broiled (cooked) · 386 kcal · P 22 C 0 F 32.4
+- Beef, rib, whole (ribs 6-12) lean and fat, cooked, roasted (cooked) · 400 kcal · P 22.6 C 0 F 33.7
+- Beef, rib, whole (ribs 6-12) lean and fat, raw (uncooked) · 355 kcal · P 16.2 C 0 F 31.7
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 337 kcal · P 22.4 C 0 F 26.8
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 351 kcal · P 22.8 C 0 F 28.1
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 306 kcal · P 16.5 C 0 F 26.1
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 352 kcal · P 22.3 C 0 F 28.5
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 365 kcal · P 22.6 C 0 F 29.8
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 322 kcal · P 16.3 C 0 F 27.9
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 315 kcal · P 22.7 C 0 F 24.2
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 330 kcal · P 23.1 C 0 F 25.6
+- Beef, rib, whole (ribs 6-12), lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 288 kcal · P 16.8 C 0 F 24
+- Beef, ribeye cap steak, boneless lean only, cooked, grilled (cooked) · 259 kcal · P 24.2 C 1.8 F 17.2
+- Beef, ribeye cap steak, boneless lean only, raw (uncooked) · 187 kcal · P 19.5 C 1.8 F 11.4
+- Beef, ribeye cap steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 246 kcal · P 24.7 C 1.5 F 15.7
+- Beef, ribeye cap steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 180 kcal · P 19.7 C 1.5 F 10.6
+- Beef, ribeye cap steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 226 kcal · P 25.3 C 1.1 F 13.4
+- Beef, ribeye cap steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 169 kcal · P 20.1 C 1.2 F 9.4
+- Beef, ribeye filet, boneless lean only, cooked, grilled (cooked) · 208 kcal · P 28.4 C 0.5 F 10.3
+- Beef, ribeye filet, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 199 kcal · P 28.8 C 0.2 F 9.2
+- Beef, ribeye filet, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 186 kcal · P 29.4 C 0 F 7.6
+- Beef, ribeye petite roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 178 kcal · P 28.2 C 0 F 7.3
+- Beef, ribeye petite roast, boneless, lean only, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 188 kcal · P 28 C 0 F 8.4
+- Beef, ribeye petite roast, boneless, lean only, trimmed to 0 in fat, select, cooked, roasted (cooked) · 164 kcal · P 28.4 C 0 F 5.7
+- Beef, ribeye petite roast/filet, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 133 kcal · P 22.7 C 0 F 4.7
+- Beef, ribeye petite roast/filet, boneless, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 138 kcal · P 22.5 C 0.2 F 5.3
+- Beef, ribeye petite roast/filet, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 125 kcal · P 22.9 C 0 F 3.7
+- Beef, round, bottom round roast lean only, cooked, roasted (cooked) · 169 kcal · P 28.3 C 0 F 5.3
+- Beef, round, bottom round, roast lean only, cooked (cooked) · 163 kcal · P 28 C 0 F 5.7
+- Beef, round, bottom round, roast lean only, cooked, roasted (cooked) · 185 kcal · P 27.2 C 0 F 7.6
+- Beef, round, bottom round, roast lean only, raw (uncooked) · 128 kcal · P 22.2 C 0 F 3.7
+- Beef, round, bottom round, roast, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 187 kcal · P 27.4 C 0 F 7.7
+- Beef, round, bottom round, roast, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 199 kcal · P 26.8 C 0 F 9.4
+- Beef, round, bottom round, roast, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 175 kcal · P 28.1 C 0 F 6.1
+- Beef, round, bottom round, roast, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 218 kcal · P 26.4 C 0 F 11.6
+- Beef, round, bottom round, roast, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 223 kcal · P 26.1 C 0 F 12.4
+- Beef, round, bottom round, roast, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 212 kcal · P 26.8 C 0 F 10.9
+- Beef, round, bottom round, roast, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 177 kcal · P 27.8 C 0 F 6.5
+- Beef, round, bottom round, roast, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 128 kcal · P 22.2 C 0 F 4.3
+- Beef, round, bottom round, roast, lean only, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 179 kcal · P 27.6 C 0 F 6.8
+- Beef, round, bottom round, roast, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 140 kcal · P 22.2 C 0 F 5
+- Beef, round, bottom round, roast, lean only, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 164 kcal · P 28.5 C 0 F 4.7
+- Beef, round, bottom round, steak lean and fat, raw (uncooked) · 198 kcal · P 20.7 C 0 F 12.2
+- Beef, round, bottom round, steak lean only, cooked, braised (cooked) · 206 kcal · P 34.9 C 0 F 6.3
+- Beef, round, bottom round, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 223 kcal · P 33.6 C 0 F 8.9
+- Beef, round, bottom round, steak, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 230 kcal · P 32.7 C 0 F 10
+- Beef, round, bottom round, steak, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 217 kcal · P 34.4 C 0 F 7.7
+- Beef, round, bottom round, steak, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 247 kcal · P 32.8 C 0 F 11.9
+- Beef, round, bottom round, steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 192 kcal · P 20.7 C 0 F 11.5
+- Beef, round, bottom round, steak, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 254 kcal · P 32.9 C 0 F 12.6
+- Beef, round, bottom round, steak, lean and fat, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 240 kcal · P 32.7 C 0 F 11.2
+- Beef, round, bottom round, steak, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 187 kcal · P 20.7 C 0 F 10.9
+- Beef, round, bottom round, steak, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 214 kcal · P 34 C 0 F 7.7
+- Beef, round, bottom round, steak, lean only, trimmed to 0 in fat, choice, cooked, braised (cooked) · 223 kcal · P 33.1 C 0 F 9
+- Beef, round, bottom round, steak, lean only, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 216 kcal · P 34.3 C 0 F 7.7
+- Beef, round, bottom round, steak, lean only, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 228 kcal · P 34.2 C 0 F 9
+- Beef, round, bottom round, steak, lean only, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 205 kcal · P 34.5 C 0 F 6.4
+- Beef, round, eye of round roast, boneless lean only, cooked, roasted (cooked) · 166 kcal · P 29.9 C 0 F 4.3
+- Beef, round, eye of round roast, boneless lean only, raw (uncooked) · 116 kcal · P 23.4 C 0 F 2.5
+- Beef, round, eye of round roast, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 167 kcal · P 29.7 C 0 F 4.5
+- Beef, round, eye of round roast, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 124 kcal · P 23.3 C 0 F 3.4
+- Beef, round, eye of round roast, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 171 kcal · P 29.8 C 0 F 4.8
+- Beef, round, eye of round roast, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 127 kcal · P 23.3 C 0 F 3.7
+- Beef, round, eye of round roast, boneless, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 162 kcal · P 29.5 C 0 F 4
+- Beef, round, eye of round roast, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 120 kcal · P 23.3 C 0 F 3
+- Beef, round, eye of round roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 163 kcal · P 29.9 C 0 F 3.9
+- Beef, round, eye of round roast, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 121 kcal · P 23.4 C 0 F 3
+- Beef, round, eye of round roast, boneless, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 124 kcal · P 23.4 C 0 F 3.4
+- Beef, round, eye of round roast, boneless, lean only, trimmed to 0 in fat, select, cooked, roasted (cooked) · 157 kcal · P 29.5 C 0 F 3.4
+- Beef, round, eye of round steak, boneless lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 127 kcal · P 23.2 C 0 F 3.8
+- Beef, round, eye of round steak, boneless lean only, cooked, grilled (cooked) · 158 kcal · P 29.9 C 0 F 4.3
+- Beef, round, eye of round steak, boneless lean only, raw (uncooked) · 124 kcal · P 23.4 C 0 F 3.4
+- Beef, round, eye of round steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 159 kcal · P 29.7 C 0 F 4.5
+- Beef, round, eye of round steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 124 kcal · P 23.3 C 0 F 3.5
+- Beef, round, eye of round steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 163 kcal · P 29.8 C 0 F 4.8
+- Beef, round, eye of round steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 154 kcal · P 29.5 C 0 F 4
+- Beef, round, eye of round steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 120 kcal · P 23.3 C 0 F 3
+- Beef, round, eye of round steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 155 kcal · P 29.9 C 0 F 3.9
+- Beef, round, eye of round steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 121 kcal · P 23.4 C 0 F 3
+- Beef, round, eye of round steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 149 kcal · P 29.5 C 0 F 3.4
+- Beef, round, eye of round steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 116 kcal · P 23.4 C 0 F 2.5
+- Beef, round, eye of round, roast lean only, cooked, roasted (cooked) · 163 kcal · P 29.6 C 0 F 4.1
+- Beef, round, eye of round, roast lean only, raw (uncooked) · 128 kcal · P 22.9 C 0 F 3.4
+- Beef, round, eye of round, roast, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 208 kcal · P 28.3 C 0 F 9.7
+- Beef, round, eye of round, roast, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 166 kcal · P 21.5 C 0 F 8.2
+- Beef, round, eye of round, roast, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 212 kcal · P 28.5 C 0 F 10.1
+- Beef, round, eye of round, roast, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 173 kcal · P 21.7 C 0 F 8.9
+- Beef, round, eye of round, roast, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 204 kcal · P 28.1 C 0 F 9.3
+- Beef, round, eye of round, roast, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 160 kcal · P 21.3 C 0.1 F 7.6
+- Beef, round, eye of round, roast, lean only, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 169 kcal · P 29.7 C 0 F 4.7
+- Beef, round, eye of round, roast, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 124 kcal · P 22.6 C 0 F 3
+- Beef, round, eye of round, roast, lean only, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 175 kcal · P 29.9 C 0 F 5.3
+- Beef, round, eye of round, roast, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 119 kcal · P 22.3 C 0 F 2.6
+- Beef, round, full cut lean and fat, raw (uncooked) · 195 kcal · P 20.6 C 0 F 11.9
+- Beef, round, full cut lean only, cooked, broiled (cooked) · 191 kcal · P 29.2 C 0 F 7.3
+- Beef, round, full cut, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 235 kcal · P 27.5 C 0 F 13
+- Beef, round, full cut, lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 218 kcal · P 27.6 C 0 F 11.1
+- Beef, round, full cut, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 184 kcal · P 20.6 C 0 F 10.7
+- Beef, round, full cut, lean only, trimmed to 1/4 in fat, select, cooked, broiled (cooked) · 172 kcal · P 29.3 C 0 F 5.2
+- Beef, round, knuckle, tip center, steak lean and fat, cooked, grilled (cooked) · 162 kcal · P 26.6 C 0 F 5.3
+- Beef, round, knuckle, tip center, steak lean and fat, raw (uncooked) · 150 kcal · P 20.7 C 0 F 6.9
+- Beef, round, knuckle, tip center, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 177 kcal · P 27.1 C 0 F 6.8
+- Beef, round, knuckle, tip center, steak, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 143 kcal · P 20.9 C 0 F 5.9
+- Beef, round, knuckle, tip center, steak, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 188 kcal · P 26.9 C 0 F 8.1
+- Beef, round, knuckle, tip center, steak, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 137 kcal · P 21 C 0 F 5.2
+- Beef, round, knuckle, tip side, steak lean and fat, cooked, grilled (cooked) · 174 kcal · P 28.8 C 0 F 5.7
+- Beef, round, knuckle, tip side, steak lean and fat, raw (uncooked) · 133 kcal · P 21.4 C 0 F 4.7
+- Beef, round, knuckle, tip side, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 168 kcal · P 29.1 C 0 F 4.8
+- Beef, round, knuckle, tip side, steak, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 129 kcal · P 21.7 C 0 F 4
+- Beef, round, knuckle, tip side, steak, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 160 kcal · P 29.2 C 0 F 3.9
+- Beef, round, knuckle, tip side, steak, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 123 kcal · P 22 C 0 F 3.2
+- Beef, round, outside round, bottom round, steak lean and fat, cooked, grilled (cooked) · 191 kcal · P 27.2 C 0 F 8.3
+- Beef, round, outside round, bottom round, steak lean and fat, raw (uncooked) · 150 kcal · P 21.2 C 0 F 6.6
+- Beef, round, outside round, bottom round, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 182 kcal · P 27.5 C 0 F 7.1
+- Beef, round, outside round, bottom round, steak, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 142 kcal · P 21.6 C 0 F 5.5
+- Beef, round, outside round, bottom round, steak, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 166 kcal · P 28 C 0 F 5.2
+- Beef, round, outside round, bottom round, steak, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 129 kcal · P 22.2 C 0 F 3.8
+- Beef, round, tip round lean and fat, raw (uncooked) · 178 kcal · P 19.7 C 0 F 10.4
+- Beef, round, tip round, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 189 kcal · P 19.6 C 0 F 11.7
+- Beef, round, tip round, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 199 kcal · P 19.5 C 0 F 12.8
+- Beef, round, tip round, roast lean only, cooked, roasted (cooked) · 176 kcal · P 27.7 C 0 F 6.4
+- Beef, round, tip round, roast lean only, raw (uncooked) · 130 kcal · P 20.8 C 0 F 4.6
+- Beef, round, tip round, roast, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 188 kcal · P 26.8 C 0 F 8.2
+- Beef, round, tip round, roast, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 151 kcal · P 20.5 C 0 F 7
+- Beef, round, tip round, roast, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 196 kcal · P 27 C 0 F 8.9
+- Beef, round, tip round, roast, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 156 kcal · P 20.2 C 0 F 7.7
+- Beef, round, tip round, roast, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 181 kcal · P 26.6 C 0 F 7.5
+- Beef, round, tip round, roast, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 145 kcal · P 20.8 C 0 F 6.3
+- Beef, round, tip round, roast, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 219 kcal · P 27.5 C 0 F 11.3
+- Beef, round, tip round, roast, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 228 kcal · P 27.3 C 0 F 12.3
+- Beef, round, tip round, roast, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 210 kcal · P 27.6 C 0 F 10.2
+- Beef, round, tip round, roast, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 174 kcal · P 27.5 C 0 F 6.2
+- Beef, round, tip round, roast, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 126 kcal · P 21.1 C 0 F 4
+- Beef, round, tip round, roast, lean only, trimmed to 0 in fat, select, cooked, roasted (cooked) · 149 kcal · P 27.4 C 0 F 4.4
+- Beef, round, tip round, roast, lean only, trimmed to 0 in fat, select, raw (uncooked) · 122 kcal · P 21.4 C 0 F 3.4
+- Beef, round, top round lean and fat, raw (uncooked) · 173 kcal · P 22.2 C 0 F 8.7
+- Beef, round, top round lean only, cooked, braised (cooked) · 207 kcal · P 36.1 C 0 F 5.8
+- Beef, round, top round lean only, cooked, pan-fried (cooked) · 228 kcal · P 33.9 C 2 F 8.3
+- Beef, round, top round roast, boneless lean only, cooked, roasted (cooked) · 158 kcal · P 30.2 C 0.1 F 4.1
+- Beef, round, top round roast, boneless lean only, raw (uncooked) · 124 kcal · P 23.6 C 0 F 3.3
+- Beef, round, top round roast, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 160 kcal · P 29.9 C 0 F 4.5
+- Beef, round, top round roast, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 125 kcal · P 23.5 C 0 F 3.5
+- Beef, round, top round roast, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, roasted (cooked) · 163 kcal · P 30.1 C 0 F 4.8
+- Beef, round, top round roast, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 128 kcal · P 23.5 C 0 F 3.8
+- Beef, round, top round roast, boneless, lean and fat, trimmed to 0 in fat, select, cooked, roasted (cooked) · 157 kcal · P 31 C 0 F 3.7
+- Beef, round, top round roast, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 121 kcal · P 23.4 C 0 F 3
+- Beef, round, top round roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, roasted (cooked) · 162 kcal · P 30.1 C 0 F 3.8
+- Beef, round, top round roast, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 121 kcal · P 23.6 C 0 F 2.9
+- Beef, round, top round roast, boneless, lean only, trimmed to 0 in fat, select, cooked, roasted (cooked) · 150 kcal · P 29.8 C 0 F 3.4
+- Beef, round, top round roast, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 116 kcal · P 23.6 C 0 F 2.5
+- Beef, round, top round steak lean and fat, cooked, broiled (cooked) · 204 kcal · P 30.7 C 0 F 9
+- Beef, round, top round steak, boneless lean only, cooked, grilled (cooked) · 166 kcal · P 30.2 C 0 F 4.1
+- Beef, round, top round steak, boneless lean only, raw (uncooked) · 124 kcal · P 23.6 C 0 F 3.3
+- Beef, round, top round steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 167 kcal · P 30 C 0 F 4.3
+- Beef, round, top round steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 124 kcal · P 23.5 C 0 F 3.3
+- Beef, round, top round steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 170 kcal · P 30.1 C 0 F 4.6
+- Beef, round, top round steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 127 kcal · P 23.5 C 0 F 3.7
+- Beef, round, top round steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 162 kcal · P 29.7 C 0 F 3.9
+- Beef, round, top round steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 120 kcal · P 23.5 C 0 F 2.9
+- Beef, round, top round steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 162 kcal · P 30.1 C 0 F 3.8
+- Beef, round, top round steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 121 kcal · P 23.6 C 0 F 2.9
+- Beef, round, top round steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 158 kcal · P 29.8 C 0 F 3.4
+- Beef, round, top round steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 116 kcal · P 23.6 C 0 F 2.5
+- Beef, round, top round, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 209 kcal · P 35.6 C 0 F 6.3
+- Beef, round, top round, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 216 kcal · P 35.6 C 0 F 7.1
+- Beef, round, top round, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 200 kcal · P 35.6 C 0 F 5.3
+- Beef, round, top round, lean and fat, trimmed to 1/8 in fat, all grades, cooked, braised (cooked) · 238 kcal · P 34.3 C 0 F 10.1
+- Beef, round, top round, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 250 kcal · P 34.1 C 0 F 11.6
+- Beef, round, top round, lean and fat, trimmed to 1/8 in fat, choice, cooked, pan-fried (cooked) · 266 kcal · P 33 C 0 F 13.8
+- Beef, round, top round, lean and fat, trimmed to 1/8 in fat, select, cooked, braised (cooked) · 225 kcal · P 34.6 C 0 F 8.5
+- Beef, round, top round, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 190 kcal · P 36.1 C 0 F 4
+- Beef, round, top round, steak lean only, cooked, broiled (cooked) · 177 kcal · P 31.6 C 0 F 4.7
+- Beef, round, top round, steak lean only, raw (uncooked) · 140 kcal · P 22.7 C 0 F 4.8
+- Beef, round, top round, steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 166 kcal · P 22.1 C 0 F 7.9
+- Beef, round, top round, steak, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 224 kcal · P 30.7 C 0 F 10.3
+- Beef, round, top round, steak, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 168 kcal · P 21.9 C 0 F 8.2
+- Beef, round, top round, steak, lean and fat, trimmed to 1/8 in fat, prime, cooked, broiled (cooked) · 225 kcal · P 31.3 C 0 F 10.1
+- Beef, round, top round, steak, lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 201 kcal · P 30.6 C 0 F 7.7
+- Beef, round, top round, steak, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 164 kcal · P 22.2 C 0 F 7.7
+- Beef, round, top round, steak, lean only, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 185 kcal · P 31.8 C 0 F 5.5
+- Beef, round, top round, steak, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 135 kcal · P 22.9 C 0 F 4.1
+- Beef, round, top round, steak, lean only, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 193 kcal · P 32 C 0 F 6.3
+- Beef, round, top round, steak, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 129 kcal · P 23.1 C 0 F 3.4
+- Beef, sandwich steaks, flaked, chopped, formed and thinly sliced, raw (uncooked) · 309 kcal · P 16.5 C 0 F 27
+- Beef, shank crosscuts lean only, cooked, simmered (cooked) · 201 kcal · P 33.7 C 0 F 6.4
+- Beef, shank crosscuts lean only, raw (uncooked) · 128 kcal · P 21.8 C 0 F 3.9
+- Beef, short loin, porterhouse steak lean only, cooked, broiled (cooked) · 224 kcal · P 25.5 C 0 F 12.8
+- Beef, short loin, porterhouse steak lean only, cooked, grilled (cooked) · 221 kcal · P 27.7 C 0 F 11.4
+- Beef, short loin, porterhouse steak lean only, raw (uncooked) · 145 kcal · P 22.6 C 0 F 5.4
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 276 kcal · P 24 C 0 F 19.3
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 276 kcal · P 25.4 C 0 F 18.6
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 214 kcal · P 20.5 C 0 F 14.1
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 284 kcal · P 24.9 C 0 F 19.8
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 218 kcal · P 20.4 C 0 F 14.6
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 263 kcal · P 26.2 C 0 F 16.8
+- Beef, short loin, porterhouse steak, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 208 kcal · P 20.7 C 0 F 13.3
+- Beef, short loin, porterhouse steak, lean only, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 212 kcal · P 26.1 C 0 F 11.2
+- Beef, short loin, porterhouse steak, lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 194 kcal · P 26.9 C 0 F 8.8
+- Beef, short loin, porterhouse steak, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 213 kcal · P 28.2 C 0 F 10.3
+- Beef, short loin, porterhouse steak, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 155 kcal · P 22.3 C 0 F 6.6
+- Beef, short loin, porterhouse steak, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 161 kcal · P 22.1 C 0 F 7.4
+- Beef, short loin, porterhouse steak, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 203 kcal · P 28.9 C 0 F 8.8
+- Beef, short loin, t-bone steak lean and fat, cooked, grilled (cooked) · 294 kcal · P 24.2 C 0 F 21.1
+- Beef, short loin, t-bone steak lean and fat, raw (uncooked) · 228 kcal · P 20 C 0 F 15.8
+- Beef, short loin, t-bone steak lean only, cooked, broiled (cooked) · 198 kcal · P 26 C 0 F 9.6
+- Beef, short loin, t-bone steak, bone-in, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 212 kcal · P 27.9 C 0 F 10.4
+- Beef, short loin, t-bone steak, bone-in, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 153 kcal · P 22.2 C 0 F 6.5
+- Beef, short loin, t-bone steak, bone-in, lean only, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 217 kcal · P 27.5 C 0 F 11.1
+- Beef, short loin, t-bone steak, bone-in, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 160 kcal · P 22.1 C 0 F 7.3
+- Beef, short loin, t-bone steak, bone-in, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 206 kcal · P 28.5 C 0 F 9.4
+- Beef, short loin, t-bone steak, bone-in, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 144 kcal · P 22.4 C 0 F 5.3
+- Beef, short loin, t-bone steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 247 kcal · P 24.2 C 0 F 15.9
+- Beef, short loin, t-bone steak, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 289 kcal · P 24.6 C 0 F 20.4
+- Beef, short loin, t-bone steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 223 kcal · P 20.1 C 0 F 15.2
+- Beef, short loin, t-bone steak, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 281 kcal · P 25.2 C 0 F 19.2
+- Beef, short loin, t-bone steak, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 215 kcal · P 20.3 C 0 F 14.2
+- Beef, short loin, t-bone steak, lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 177 kcal · P 26 C 0 F 7.4
+- Beef, short loin, top loin lean and fat, cooked, broiled (cooked) · 310 kcal · P 25.9 C 0 F 22.1
+- Beef, short loin, top loin steak lean only, raw (uncooked) · 138 kcal · P 22.9 C 0 F 5.2
+- Beef, short loin, top loin, steak lean only, cooked, broiled (cooked) · 201 kcal · P 29.2 C 0 F 8.5
+- Beef, short loin, top loin, steak lean only, cooked, grilled (cooked) · 177 kcal · P 29.4 C 0 F 5.7
+- Beef, short loin, top loin, steak lean only, raw (uncooked) · 155 kcal · P 22.8 C 0 F 6.4
+- Beef, short loin, top loin, steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 228 kcal · P 20.6 C 0 F 15.5
+- Beef, short loin, top loin, steak, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 278 kcal · P 26.2 C 0 F 18.5
+- Beef, short loin, top loin, steak, lean and fat, trimmed to 1/8 in fat, prime, raw (uncooked) · 281 kcal · P 19 C 0 F 22.2
+- Beef, short loin, top loin, steak, lean only, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 189 kcal · P 29.3 C 0 F 7.1
+- Beef, short loin, top loin, steak, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 133 kcal · P 23.1 C 0 F 3.9
+- Beef, shoulder pot roast or steak, boneless lean only, raw (uncooked) · 125 kcal · P 21.5 C 0.1 F 4.4
+- Beef, shoulder pot roast or steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 130 kcal · P 21.4 C 0 F 5
+- Beef, shoulder pot roast or steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 133 kcal · P 21.2 C 0.1 F 5.3
+- Beef, shoulder pot roast or steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 127 kcal · P 21.7 C 0 F 4.4
+- Beef, shoulder pot roast or steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 123 kcal · P 21.6 C 0 F 4.1
+- Beef, shoulder pot roast or steak, boneless, lean only, trimmed to 0 in fat, select, raw (uncooked) · 121 kcal · P 21.9 C 0 F 3.7
+- Beef, shoulder pot roast, boneless lean only, cooked, braised (cooked) · 200 kcal · P 31.3 C 0 F 8.3
+- Beef, shoulder pot roast, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 204 kcal · P 31 C 0 F 8.9
+- Beef, shoulder pot roast, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, braised (cooked) · 207 kcal · P 30.9 C 0 F 9.3
+- Beef, shoulder pot roast, boneless, lean and fat, trimmed to 0 in fat, select, cooked, braised (cooked) · 200 kcal · P 31.2 C 0 F 8.4
+- Beef, shoulder pot roast, boneless, lean only, trimmed to 0 in fat, all grades, cooked, braised (cooked) · 196 kcal · P 31.5 C 0 F 7.8
+- Beef, shoulder pot roast, boneless, lean only, trimmed to 0 in fat, select, cooked, braised (cooked) · 190 kcal · P 31.7 C 0 F 7
+- Beef, shoulder steak, boneless lean only, cooked, grilled (cooked) · 178 kcal · P 28.5 C 0 F 6.3
+- Beef, shoulder steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 182 kcal · P 28.3 C 0 F 6.8
+- Beef, shoulder steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 186 kcal · P 28.2 C 0 F 7.3
+- Beef, shoulder steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 177 kcal · P 28.4 C 0 F 6.1
+- Beef, shoulder steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 175 kcal · P 28.6 C 0 F 5.8
+- Beef, shoulder steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 169 kcal · P 28.7 C 0 F 5.2
+- Beef, shoulder top blade steak, boneless lean only, cooked, grilled (cooked) · 202 kcal · P 28.3 C 0 F 9.8
+- Beef, shoulder top blade steak, boneless lean only, raw (uncooked) · 133 kcal · P 20.4 C 0 F 5.7
+- Beef, shoulder top blade steak, boneless, lean and fat, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 210 kcal · P 27.6 C 0 F 11.1
+- Beef, shoulder top blade steak, boneless, lean and fat, trimmed to 0 in fat, all grades, raw (uncooked) · 146 kcal · P 20.2 C 0 F 7.3
+- Beef, shoulder top blade steak, boneless, lean and fat, trimmed to 0 in fat, choice, cooked, grilled (cooked) · 220 kcal · P 27.5 C 0 F 12.3
+- Beef, shoulder top blade steak, boneless, lean and fat, trimmed to 0 in fat, choice, raw (uncooked) · 152 kcal · P 20.1 C 0 F 7.9
+- Beef, shoulder top blade steak, boneless, lean and fat, trimmed to 0 in fat, select, cooked, grilled (cooked) · 194 kcal · P 27.7 C 0 F 9.3
+- Beef, shoulder top blade steak, boneless, lean and fat, trimmed to 0 in fat, select, raw (uncooked) · 137 kcal · P 20.3 C 0 F 6.2
+- Beef, shoulder top blade steak, boneless, lean only, trimmed to 0 in fat, all grades, cooked, grilled (cooked) · 196 kcal · P 28.2 C 0 F 9.2
+- Beef, shoulder top blade steak, boneless, lean only, trimmed to 0 in fat, all grades, raw (uncooked) · 139 kcal · P 20.4 C 0 F 6.4
+- Beef, shoulder top blade steak, boneless, lean only, trimmed to 0 in fat, choice, raw (uncooked) · 143 kcal · P 20.4 C 0 F 6.9
+- Beef, shoulder top blade steak, boneless, lean only, trimmed to 0 in fat, select, cooked, grilled (cooked) · 187 kcal · P 28 C 0 F 8.3
+- Beef, tenderloin lean and fat, raw (uncooked) · 274 kcal · P 18.2 C 0 F 21.8
+- Beef, tenderloin, roast lean and fat, cooked, roasted (cooked) · 343 kcal · P 24 C 0 F 26.7
+- Beef, tenderloin, roast, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 324 kcal · P 23.9 C 0 F 24.6
+- Beef, tenderloin, roast, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 331 kcal · P 23.9 C 0 F 25.4
+- Beef, tenderloin, roast, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 316 kcal · P 23.9 C 0 F 23.7
+- Beef, tenderloin, steak lean only, cooked, broiled (cooked) · 206 kcal · P 29 C 0 F 9.1
+- Beef, tenderloin, steak lean only, raw (uncooked) · 148 kcal · P 22.1 C 0 F 5.9
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 267 kcal · P 26.5 C 0 F 17.1
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 247 kcal · P 19.6 C 0 F 18.2
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 273 kcal · P 26.4 C 0 F 17.8
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 246 kcal · P 19.8 C 0 F 17.9
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, prime, cooked, broiled (cooked) · 308 kcal · P 25.3 C 0 F 22.2
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 262 kcal · P 26.5 C 0 F 16.5
+- Beef, tenderloin, steak, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 249 kcal · P 19.4 C 0 F 18.5
+- Beef, tenderloin, steak, lean only, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 200 kcal · P 29 C 0 F 8.4
+- Beef, tenderloin, steak, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 153 kcal · P 22.1 C 0 F 6.5
+- Beef, tenderloin, steak, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 158 kcal · P 22.2 C 0 F 7.1
+- Beef, tenderloin, steak, lean only, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 194 kcal · P 29.1 C 0 F 7.8
+- Beef, top loin filet, boneless lean only, cooked, grilled (cooked) · 203 kcal · P 29 C 0.4 F 9.5
+- Beef, top loin filet, boneless, lean and fat, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 239 kcal · P 27.4 C 0.6 F 14.1
+- Beef, top loin filet, boneless, lean and fat, trimmed to 1/8 in fat, choice, cooked, grilled (cooked) · 253 kcal · P 26.8 C 0.6 F 15.9
+- Beef, top loin filet, boneless, lean and fat, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 219 kcal · P 28.3 C 0.4 F 11.6
+- Beef, top loin filet, boneless, lean only, trimmed to 1/8 in fat, all grades, cooked, grilled (cooked) · 195 kcal · P 29.3 C 0.3 F 8.5
+- Beef, top loin filet, boneless, lean only, trimmed to 1/8 in fat, select, cooked, grilled (cooked) · 184 kcal · P 29.9 C 0.2 F 7.1
+- Beef, top loin petite roast, boneless, lean and fat, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 228 kcal · P 27 C 1 F 12.9
+- Beef, top loin petite roast, boneless, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 239 kcal · P 26.8 C 1.1 F 14.1
+- Beef, top loin petite roast, boneless, lean and fat, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 213 kcal · P 27.1 C 0.9 F 11.2
+- Beef, top loin petite roast, boneless, lean only, trimmed to 1/8 in fat, all grades, cooked, roasted (cooked) · 195 kcal · P 28.3 C 0.8 F 8.8
+- Beef, top loin petite roast, boneless, lean only, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 206 kcal · P 28.2 C 0.9 F 10
+- Beef, top loin petite roast, boneless, lean only, trimmed to 1/8 in fat, select, cooked, roasted (cooked) · 179 kcal · P 28.5 C 0.7 F 7
+- Beef, top loin petite roast/filet, boneless, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 187 kcal · P 21.1 C 0.3 F 11.3
+- Beef, top loin petite roast/filet, boneless, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 199 kcal · P 20.8 C 0.6 F 12.6
+- Beef, top loin petite roast/filet, boneless, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 170 kcal · P 21.6 C 0 F 9.3
+- Beef, top loin petite roast/filet, boneless, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 143 kcal · P 22.6 C 0 F 5.8
+- Beef, top loin petite roast/filet, boneless, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 149 kcal · P 22.5 C 0.2 F 6.5
+- Beef, top loin petite roast/filet, boneless, lean only, trimmed to 1/8 in fat, select, raw (uncooked) · 135 kcal · P 22.8 C 0 F 4.9
+- Beef, top sirloin, steak lean and fat, cooked, pan-fried (cooked) · 313 kcal · P 28.8 C 0 F 21.1
+- Beef, top sirloin, steak lean only, cooked, broiled (cooked) · 188 kcal · P 30.3 C 0 F 6.6
+- Beef, top sirloin, steak lean only, raw (uncooked) · 127 kcal · P 22.3 C 0 F 3.5
+- Beef, top sirloin, steak, lean and fat, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 212 kcal · P 29.3 C 0 F 9.7
+- Beef, top sirloin, steak, lean and fat, trimmed to 0 in fat, choice, cooked, broiled (cooked) · 219 kcal · P 29 C 0 F 10.5
+- Beef, top sirloin, steak, lean and fat, trimmed to 0 in fat, select, cooked, broiled (cooked) · 206 kcal · P 29.7 C 0 F 8.8
+- Beef, top sirloin, steak, lean and fat, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 243 kcal · P 27 C 0 F 14.2
+- Beef, top sirloin, steak, lean and fat, trimmed to 1/8 in fat, all grades, raw (uncooked) · 201 kcal · P 20.3 C 0 F 12.7
+- Beef, top sirloin, steak, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 257 kcal · P 26.8 C 0 F 15.8
+- Beef, top sirloin, steak, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 214 kcal · P 19.9 C 0 F 14.3
+- Beef, top sirloin, steak, lean and fat, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 230 kcal · P 27.1 C 0 F 12.7
+- Beef, top sirloin, steak, lean and fat, trimmed to 1/8 in fat, select, raw (uncooked) · 189 kcal · P 20.7 C 0 F 11.1
+- Beef, top sirloin, steak, lean only, trimmed to 0 in fat, all grades, cooked, broiled (cooked) · 183 kcal · P 30.6 C 0 F 5.8
+- Beef, top sirloin, steak, lean only, trimmed to 0 in fat, select, cooked, broiled (cooked) · 177 kcal · P 30.8 C 0 F 5
+- Beef, top sirloin, steak, lean only, trimmed to 1/8 in fat, all grades, cooked, broiled (cooked) · 178 kcal · P 29.4 C 0 F 5.8
+- Beef, top sirloin, steak, lean only, trimmed to 1/8 in fat, all grades, raw (uncooked) · 131 kcal · P 22.1 C 0 F 4.1
+- Beef, top sirloin, steak, lean only, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 187 kcal · P 29.5 C 0 F 6.7
+- Beef, top sirloin, steak, lean only, trimmed to 1/8 in fat, choice, raw (uncooked) · 135 kcal · P 21.9 C 0 F 4.6
+- Beef, top sirloin, steak, lean only, trimmed to 1/8 in fat, select, cooked, broiled (cooked) · 170 kcal · P 29.3 C 0 F 5
+- Beef, variety meats and by-products, brain, cooked, pan-fried (cooked) · 196 kcal · P 12.6 C 0 F 15.8
+- Beef, variety meats and by-products, brain, cooked, simmered (cooked) · 151 kcal · P 11.7 C 1.5 F 10.5
+- Beef, variety meats and by-products, brain, raw (uncooked) · 143 kcal · P 10.9 C 1.1 F 10.3
+- Beef, variety meats and by-products, heart, cooked, simmered (cooked) · 165 kcal · P 28.5 C 0.2 F 4.7
+- Beef, variety meats and by-products, heart, raw (uncooked) · 112 kcal · P 17.7 C 0.1 F 3.9
+- Beef, variety meats and by-products, kidneys, cooked, simmered (cooked) · 158 kcal · P 27.3 C 0 F 4.7
+- Beef, variety meats and by-products, kidneys, raw (uncooked) · 99 kcal · P 17.4 C 0.3 F 3.1
+- Beef, variety meats and by-products, liver, cooked, braised (cooked) · 191 kcal · P 29.1 C 5.1 F 5.3
+- Beef, variety meats and by-products, liver, cooked, pan-fried (cooked) · 175 kcal · P 26.5 C 5.2 F 4.7
+- Beef, variety meats and by-products, liver, raw (uncooked) · 135 kcal · P 20.4 C 3.9 F 3.6
+- Beef, variety meats and by-products, lungs, cooked, braised (cooked) · 120 kcal · P 20.4 C 0 F 3.7
+- Beef, variety meats and by-products, lungs, raw (uncooked) · 92 kcal · P 16.2 C 0 F 2.5
+- Beef, variety meats and by-products, mechanically separated beef, raw (uncooked) · 276 kcal · P 15 C 0 F 23.5
+- Beef, variety meats and by-products, pancreas, cooked, braised (cooked) · 271 kcal · P 27.1 C 0 F 17.2
+- Beef, variety meats and by-products, pancreas, raw (uncooked) · 235 kcal · P 15.7 C 0 F 18.6
+- Beef, variety meats and by-products, spleen, cooked, braised (cooked) · 145 kcal · P 25.1 C 0 F 4.2
+- Beef, variety meats and by-products, spleen, raw (uncooked) · 105 kcal · P 18.3 C 0 F 3
+- Beef, variety meats and by-products, thymus, cooked, braised (cooked) · 319 kcal · P 21.9 C 0 F 25
+- Beef, variety meats and by-products, thymus, raw (uncooked) · 236 kcal · P 12.2 C 0 F 20.4
+- Beef, variety meats and by-products, tongue, cooked, simmered (cooked) · 284 kcal · P 19.3 C 0 F 22.3
+- Beef, variety meats and by-products, tongue, raw (uncooked) · 224 kcal · P 14.9 C 3.7 F 16.1
+- Beef, variety meats and by-products, tripe, cooked, simmered (cooked) · 94 kcal · P 11.7 C 2 F 4.1
+- Beef, variety meats and by-products, tripe, raw (uncooked) · 85 kcal · P 12.1 C 0 F 3.7
+- Doner kebab, beef/lamb (cooked) · 245 kcal · P 18 C 5 F 17
+- Meatballs (keftedes), fried (cooked) · 260 kcal · P 16 C 10 F 17
+- Ribeye steak (uncooked) · 250 kcal · P 18 C 0 F 19.5
+- Ribeye steak, grilled (cooked) · 291 kcal · P 24 C 0 F 21
+- Roast beef (cooked) · 190 kcal · P 28 C 0 F 8
+- Steak, grilled (sirloin) (cooked) · 206 kcal · P 30 C 0 F 9
+- Veal cutlet, raw (uncooked) · 107 kcal · P 22.1 C 0 F 2.1
+- Veal leg, lean, roasted (cooked) · 150 kcal · P 28.1 C 0 F 3.4
+- Veal loin, lean, raw (uncooked) · 114 kcal · P 21.9 C 0 F 2.9
+- Veal rib, lean, braised (cooked) · 218 kcal · P 34.4 C 0 F 7.8
+- Veal shoulder blade, lean, braised (cooked) · 198 kcal · P 32.7 C 0 F 6.5
+- Veal sirloin, lean, braised (cooked) · 204 kcal · P 34 C 0 F 6.5
+- Veal, Australian fat, raw (uncooked) · 509 kcal · P 9.9 C 0 F 52.2
+- Veal, Australian, rib, rib roast lean only, raw (uncooked) · 134 kcal · P 21.7 C 1.4 F 4.6
+- Veal, Australian, rib, rib roast, lean and fat, raw (uncooked) · 201 kcal · P 19.6 C 1.2 F 13.1
+- Veal, Australian, shank, fore, bone-in lean only, raw (uncooked) · 123 kcal · P 20.2 C 0 F 4.7
+- Veal, Australian, shank, fore, bone-in, lean and fat, raw (uncooked) · 145 kcal · P 19.6 C 0 F 7.4
+- Veal, Australian, shank, hind, bone-in lean only, raw (uncooked) · 122 kcal · P 20.4 C 0 F 4.5
+- Veal, Australian, shank, hind, bone-in, lean and fat, raw (uncooked) · 144 kcal · P 19.8 C 0 F 7.2
+- Veal, breast fat, cooked (cooked) · 521 kcal · P 9.4 C 0 F 53.4
+- Veal, breast, plate half, boneless lean and fat, cooked, braised (cooked) · 282 kcal · P 25.9 C 0 F 19
+- Veal, breast, point half, boneless lean and fat, cooked, braised (cooked) · 248 kcal · P 28.2 C 0 F 14.2
+- Veal, breast, whole, boneless lean and fat, raw (uncooked) · 208 kcal · P 17.5 C 0 F 14.8
+- Veal, breast, whole, boneless lean only, cooked, braised (cooked) · 218 kcal · P 30.3 C 0 F 9.8
+- Veal, breast, whole, boneless, lean and fat, cooked, braised (cooked) · 266 kcal · P 27 C 0 F 16.8
+- Veal, composite of trimmed retail cuts fat, cooked (cooked) · 642 kcal · P 9.4 C 0 F 66.7
+- Veal, composite of trimmed retail cuts fat, raw (uncooked) · 638 kcal · P 6 C 0 F 67.8
+- Veal, composite of trimmed retail cuts, lean and fat, cooked (cooked) · 231 kcal · P 30.1 C 0 F 11.4
+- Veal, composite of trimmed retail cuts, lean and fat, raw (uncooked) · 144 kcal · P 19.4 C 0 F 6.8
+- Veal, composite of trimmed retail cuts, lean only, cooked (cooked) · 196 kcal · P 31.9 C 0 F 6.6
+- Veal, composite of trimmed retail cuts, lean only, raw (uncooked) · 112 kcal · P 20.2 C 0 F 2.9
+- Veal, cubed for stew (leg and shoulder) lean only, cooked, braised (cooked) · 188 kcal · P 34.9 C 0 F 4.3
+- Veal, cubed for stew (leg and shoulder) lean only, raw (uncooked) · 109 kcal · P 20.3 C 0 F 2.5
+- Veal, external fat only, cooked (cooked) · 540 kcal · P 15.3 C 0 F 53.2
+- Veal, external fat only, raw (uncooked) · 503 kcal · P 8.9 C 0.9 F 51.6
+- Veal, foreshank, osso buco lean only, cooked, braised (cooked) · 157 kcal · P 29.1 C 0 F 4.5
+- Veal, foreshank, osso buco, lean and fat, cooked, braised (cooked) · 182 kcal · P 27.9 C 0.1 F 7.8
+- Veal, ground, cooked, broiled (cooked) · 172 kcal · P 24.4 C 0 F 7.6
+- Veal, ground, cooked, pan-fried (cooked) · 215 kcal · P 25.8 C 1.5 F 11.8
+- Veal, ground, raw (uncooked) · 197 kcal · P 18.6 C 0 F 13.1
+- Veal, leg (top round) lean and fat, cooked, roasted (cooked) · 160 kcal · P 27.7 C 0 F 4.7
+- Veal, leg (top round) lean only, cooked, braised (cooked) · 203 kcal · P 36.7 C 0 F 5.1
+- Veal, leg (top round) lean only, raw (uncooked) · 107 kcal · P 21.3 C 0 F 1.8
+- Veal, leg (top round), lean and fat, cooked, braised (cooked) · 211 kcal · P 36.2 C 0 F 6.3
+- Veal, leg (top round), lean and fat, cooked, pan-fried, breaded (cooked) · 238 kcal · P 27.3 C 9.6 F 9.2
+- Veal, leg (top round), lean and fat, cooked, pan-fried, not breaded (cooked) · 211 kcal · P 31.8 C 0 F 8.4
+- Veal, leg (top round), lean and fat, raw (uncooked) · 117 kcal · P 21 C 0 F 3.1
+- Veal, leg (top round), lean only, cooked, pan-fried, breaded (cooked) · 216 kcal · P 28.4 C 9.6 F 6.3
+- Veal, leg (top round), lean only, cooked, pan-fried, not breaded (cooked) · 183 kcal · P 33.2 C 0 F 4.6
+- Veal, leg, top round, cap off, cutlet, boneless, cooked, grilled (cooked) · 151 kcal · P 31.9 C 0 F 2.6
+- Veal, loin lean and fat, raw (uncooked) · 177 kcal · P 20.1 C 0.1 F 10.1
+- Veal, loin lean only, cooked, braised (cooked) · 226 kcal · P 33.6 C 0 F 9.2
+- Veal, loin lean only, cooked, roasted (cooked) · 175 kcal · P 26.3 C 0 F 6.9
+- Veal, loin, chop lean only, cooked, grilled (cooked) · 159 kcal · P 29.8 C 0.1 F 4.4
+- Veal, loin, chop, lean and fat, cooked, grilled (cooked) · 198 kcal · P 28 C 0.2 F 9.5
+- Veal, loin, lean and fat, cooked, braised (cooked) · 284 kcal · P 30.2 C 0 F 17.2
+- Veal, loin, lean and fat, cooked, roasted (cooked) · 217 kcal · P 24.8 C 0 F 12.3
+- Veal, rib lean and fat, cooked, braised (cooked) · 251 kcal · P 32.4 C 0 F 12.5
+- Veal, rib lean only, cooked, roasted (cooked) · 177 kcal · P 25.8 C 0 F 7.4
+- Veal, rib lean only, raw (uncooked) · 120 kcal · P 20 C 0 F 3.9
+- Veal, rib, lean and fat, cooked, roasted (cooked) · 228 kcal · P 24 C 0 F 14
+- Veal, rib, lean and fat, raw (uncooked) · 162 kcal · P 18.9 C 0 F 9
+- Veal, seam fat only, cooked (cooked) · 505 kcal · P 11.2 C 2.1 F 50.2
+- Veal, seam fat only, raw (uncooked) · 444 kcal · P 12.5 C 0 F 43.8
+- Veal, shank (fore and hind) lean only, cooked, braised (cooked) · 177 kcal · P 32.2 C 0 F 4.3
+- Veal, shank (fore and hind) lean only, raw (uncooked) · 108 kcal · P 19.3 C 0 F 2.8
+- Veal, shank (fore and hind), lean and fat, cooked, braised (cooked) · 191 kcal · P 31.5 C 0 F 6.2
+- Veal, shank (fore and hind), lean and fat, raw (uncooked) · 113 kcal · P 19.2 C 0 F 3.5
+- Veal, shank lean only, raw (uncooked) · 94 kcal · P 19.8 C 0 F 1.6
+- Veal, shank, lean and fat, raw (uncooked) · 107 kcal · P 19.3 C 0 F 3.3
+- Veal, shoulder, arm lean only, cooked, braised (cooked) · 201 kcal · P 35.7 C 0 F 5.3
+- Veal, shoulder, arm lean only, cooked, roasted (cooked) · 164 kcal · P 26.1 C 0 F 5.8
+- Veal, shoulder, arm lean only, raw (uncooked) · 105 kcal · P 20 C 0 F 2.2
+- Veal, shoulder, arm, lean and fat, cooked, braised (cooked) · 236 kcal · P 33.6 C 0 F 10.2
+- Veal, shoulder, arm, lean and fat, cooked, roasted (cooked) · 183 kcal · P 25.5 C 0 F 8.3
+- Veal, shoulder, arm, lean and fat, raw (uncooked) · 132 kcal · P 19.3 C 0 F 5.4
+- Veal, shoulder, blade chop lean only, cooked, grilled (cooked) · 159 kcal · P 27.3 C 0 F 5.5
+- Veal, shoulder, blade chop lean only, raw (uncooked) · 110 kcal · P 19.6 C 0 F 2.9
+- Veal, shoulder, blade chop, lean and fat, cooked, grilled (cooked) · 199 kcal · P 25.7 C 0.2 F 10.6
+- Veal, shoulder, blade chop, lean and fat, raw (uncooked) · 148 kcal · P 18.7 C 0 F 7.6
+- Veal, shoulder, blade lean and fat, cooked, braised (cooked) · 225 kcal · P 31.3 C 0 F 10.1
+- Veal, shoulder, blade lean only, cooked, roasted (cooked) · 171 kcal · P 25.6 C 0 F 6.9
+- Veal, shoulder, blade, lean and fat, cooked, roasted (cooked) · 186 kcal · P 25.2 C 0 F 8.7
+- Veal, shoulder, whole (arm and blade) lean only, cooked, braised (cooked) · 199 kcal · P 33.7 C 0 F 6.1
+- Veal, shoulder, whole (arm and blade) lean only, cooked, roasted (cooked) · 170 kcal · P 25.8 C 0 F 6.6
+- Veal, shoulder, whole (arm and blade) lean only, raw (uncooked) · 112 kcal · P 19.8 C 0 F 3
+- Veal, shoulder, whole (arm and blade), lean and fat, cooked, braised (cooked) · 228 kcal · P 32.1 C 0 F 10.1
+- Veal, shoulder, whole (arm and blade), lean and fat, cooked, roasted (cooked) · 184 kcal · P 25.3 C 0 F 8.4
+- Veal, shoulder, whole (arm and blade), lean and fat, raw (uncooked) · 130 kcal · P 19.3 C 0 F 5.3
+- Veal, sirloin lean and fat, cooked, braised (cooked) · 252 kcal · P 31.3 C 0 F 13.1
+- Veal, sirloin lean only, cooked, roasted (cooked) · 168 kcal · P 26.3 C 0 F 6.2
+- Veal, sirloin lean only, raw (uncooked) · 110 kcal · P 20.2 C 0 F 2.6
+- Veal, sirloin, lean and fat, cooked, roasted (cooked) · 202 kcal · P 25.1 C 0 F 10.5
+- Veal, sirloin, lean and fat, raw (uncooked) · 152 kcal · P 19.1 C 0 F 7.8
+- Veal, variety meats and by-products, brain, cooked, braised (cooked) · 136 kcal · P 11.5 C 0 F 9.6
+- Veal, variety meats and by-products, brain, cooked, pan-fried (cooked) · 213 kcal · P 14.5 C 0 F 16.8
+- Veal, variety meats and by-products, brain, raw (uncooked) · 118 kcal · P 10.3 C 0 F 8.2
+- Veal, variety meats and by-products, heart, cooked, braised (cooked) · 186 kcal · P 29.1 C 0.1 F 6.8
+- Veal, variety meats and by-products, heart, raw (uncooked) · 110 kcal · P 17.2 C 0.1 F 4
+- Veal, variety meats and by-products, kidneys, cooked, braised (cooked) · 163 kcal · P 26.3 C 0 F 5.7
+- Veal, variety meats and by-products, kidneys, raw (uncooked) · 99 kcal · P 15.8 C 0.9 F 3.1
+- Veal, variety meats and by-products, liver, cooked, braised (cooked) · 192 kcal · P 28.4 C 3.8 F 6.3
+- Veal, variety meats and by-products, liver, cooked, pan-fried (cooked) · 193 kcal · P 27.4 C 4.5 F 6.5
+- Veal, variety meats and by-products, liver, raw (uncooked) · 140 kcal · P 19.9 C 2.9 F 4.9
+- Veal, variety meats and by-products, lungs, cooked, braised (cooked) · 104 kcal · P 18.7 C 0 F 2.6
+- Veal, variety meats and by-products, lungs, raw (uncooked) · 90 kcal · P 16.3 C 0 F 2.3
+- Veal, variety meats and by-products, pancreas, cooked, braised (cooked) · 256 kcal · P 29.1 C 0 F 14.6
+- Veal, variety meats and by-products, pancreas, raw (uncooked) · 182 kcal · P 15 C 0 F 13.1
+- Veal, variety meats and by-products, spleen, cooked, braised (cooked) · 129 kcal · P 24.1 C 0 F 2.9
+- Veal, variety meats and by-products, spleen, raw (uncooked) · 98 kcal · P 18.3 C 0 F 2.2
+- Veal, variety meats and by-products, thymus, cooked, braised (cooked) · 125 kcal · P 22.7 C 0 F 3.1
+- Veal, variety meats and by-products, thymus, raw (uncooked) · 101 kcal · P 17.2 C 0 F 3.1
+- Veal, variety meats and by-products, tongue, cooked, braised (cooked) · 202 kcal · P 25.9 C 0 F 10.1
+- Veal, variety meats and by-products, tongue, raw (uncooked) · 131 kcal · P 17.2 C 1.9 F 5.5
+
+### Meat › Pork (224)
+
+- Bacon, baked (cooked) · 548 kcal · P 35.7 C 1.4 F 43.3
+- Kontosouvli (cooked) · 260 kcal · P 25 C 1 F 17
+- Pork belly (uncooked) · 518 kcal · P 9.3 C 0 F 53
+- Pork belly, roasted (cooked) · 518 kcal · P 9.3 C 0 F 53
+- Pork chop / loin (uncooked) · 172 kcal · P 20.5 C 0 F 9.5
+- Pork chop, cooked (cooked) ·  kcal · P  C  F 
+- Pork chop, grilled (cooked) · 230 kcal · P 28 C 0 F 13
+- Pork gyros (cooked) · 260 kcal · P 20 C 2 F 19
+- Pork loin, fresh, backribs, bone-in, cooked-roasted, lean only (cooked) · 255 kcal · P 24.2 C 0 F 17.7
+- Pork loin, fresh, backribs, bone-in, raw, lean only (uncooked) · 172 kcal · P 20.9 C 0 F 9.8
+- Pork loin, lean, raw (uncooked) · 143 kcal · P 21.4 C 0 F 5.7
+- Pork neck (uncooked) · 213 kcal · P 17 C 0 F 16
+- Pork ribs, BBQ (cooked) · 290 kcal · P 21 C 8 F 19
+- Pork souvlaki (skewer) (cooked) · 230 kcal · P 25 C 1 F 14
+- Pork souvlaki skewer, cooked (cooked) · 220 kcal · P 25 C 1 F 13
+- Pork tenderloin (uncooked) · 120 kcal · P 21 C 0 F 3.5
+- Pork tenderloin, cooked (cooked) · 143 kcal · P 26 C 0 F 3.5
+- Pork tenderloin, lean, raw (uncooked) · 109 kcal · P 21 C 0 F 2.2
+- Pork, cured, breakfast strips, raw or unheated (uncooked) · 388 kcal · P 11.7 C 0.7 F 37.2
+- Pork, cured, feet, pickled · 140 kcal · P 11.6 C 0 F 10
+- Pork, cured, salt pork, raw (uncooked) · 748 kcal · P 5.1 C 0 F 80.5
+- Pork, cured, shoulder, arm picnic lean only, roasted (cooked) · 170 kcal · P 24.9 C 0 F 7
+- Pork, cured, shoulder, arm picnic, lean and fat, roasted (cooked) · 280 kcal · P 20.4 C 0 F 21.4
+- Pork, cured, shoulder, blade roll lean and fat, roasted (cooked) · 287 kcal · P 17.3 C 0.4 F 23.5
+- Pork, cured, shoulder, blade roll lean and fat, unheated (cooked) · 269 kcal · P 16.5 C 0 F 22
+- Pork, fresh fat, cooked (cooked) · 626 kcal · P 7.1 C 0 F 66.1
+- Pork, fresh fat, raw (uncooked) · 632 kcal · P 9.3 C 0 F 65.7
+- Pork, fresh, backribs lean and fat, cooked, roasted (cooked) · 292 kcal · P 23 C 0 F 21.5
+- Pork, fresh, backribs lean and fat, raw (uncooked) · 224 kcal · P 19.1 C 0 F 16.3
+- Pork, fresh, belly, raw (uncooked) · 518 kcal · P 9.3 C 0 F 53
+- Pork, fresh, blade, (chops), boneless lean and fat, cooked, broiled (cooked) · 202 kcal · P 24.7 C 0.8 F 11.1
+- Pork, fresh, carcass lean and fat, raw (uncooked) · 376 kcal · P 13.9 C 0 F 35.1
+- Pork, fresh, composite of separable fat, with added solution, cooked (cooked) · 585 kcal · P 10.1 C 0.3 F 60.4
+- Pork, fresh, composite of separable fat, with added solution, raw (uncooked) · 508 kcal · P 9.3 C 0 F 52.3
+- Pork, fresh, composite of trimmed leg, loin, shoulder, and spareribs, (includes cuts to be cured) lean and fat, raw (uncooked) · 211 kcal · P 18.2 C 0 F 14.8
+- Pork, fresh, composite of trimmed retail cuts (leg, loin, and shoulder) lean only, cooked (cooked) · 201 kcal · P 27.5 C 0 F 9.2
+- Pork, fresh, composite of trimmed retail cuts (leg, loin, shoulder, and spareribs), lean and fat, cooked (cooked) · 238 kcal · P 26.4 C 0 F 13.9
+- Pork, fresh, composite of trimmed retail cuts (leg, loin, shoulder, and spareribs), lean and fat, raw (uncooked) · 216 kcal · P 19 C 0 F 15
+- Pork, fresh, composite of trimmed retail cuts (leg, loin, shoulder) lean only, raw (uncooked) · 134 kcal · P 21.2 C 0 F 4.9
+- Pork, fresh, composite of trimmed retail cuts (loin and shoulder blade), lean and fat, cooked (cooked) · 235 kcal · P 26.1 C 0 F 13.7
+- Pork, fresh, composite of trimmed retail cuts (loin and shoulder blade), lean and fat, raw (uncooked) · 177 kcal · P 20.1 C 0 F 10.1
+- Pork, fresh, composite of trimmed retail cuts (loin and shoulder blade), lean only, cooked (cooked) · 211 kcal · P 29.5 C 0 F 9.4
+- Pork, fresh, composite of trimmed retail cuts (loin and shoulder blade), lean only, raw (uncooked) · 144 kcal · P 21.2 C 0 F 5.9
+- Pork, fresh, enhanced, loin, tenderloin lean only, raw (uncooked) · 106 kcal · P 20.4 C 0 F 2.1
+- Pork, fresh, ground, cooked (cooked) · 297 kcal · P 25.7 C 0 F 20.8
+- Pork, fresh, ground, raw (uncooked) · 263 kcal · P 16.9 C 0 F 21.2
+- Pork, fresh, loin, blade (chops or roasts), bone-in lean only, raw (uncooked) · 143 kcal · P 21.2 C 0 F 5.8
+- Pork, fresh, loin, blade (chops or roasts), bone-in, lean and fat, raw (uncooked) · 194 kcal · P 19.6 C 0 F 12.3
+- Pork, fresh, loin, blade (chops or roasts), boneless, lean and fat only, raw (uncooked) · 157 kcal · P 20.5 C 0.8 F 7.9
+- Pork, fresh, loin, blade (chops or roasts), boneless, lean only, raw (uncooked) · 123 kcal · P 21.4 C 0.8 F 3.8
+- Pork, fresh, loin, blade (chops), bone-in lean only, cooked, braised (cooked) · 222 kcal · P 28 C 0 F 11.3
+- Pork, fresh, loin, blade (chops), bone-in lean only, cooked, broiled (cooked) · 193 kcal · P 25 C 0 F 9.6
+- Pork, fresh, loin, blade (chops), bone-in lean only, cooked, pan-fried (cooked) · 222 kcal · P 26.4 C 0 F 12.1
+- Pork, fresh, loin, blade (chops), bone-in, lean and fat, cooked, braised (cooked) · 255 kcal · P 26.5 C 0 F 15.7
+- Pork, fresh, loin, blade (chops), bone-in, lean and fat, cooked, broiled (cooked) · 231 kcal · P 23.7 C 0 F 14.4
+- Pork, fresh, loin, blade (chops), bone-in, lean and fat, cooked, pan-fried (cooked) · 256 kcal · P 25 C 0 F 16.6
+- Pork, fresh, loin, blade (chops), boneless, lean only, boneless, cooked, broiled (cooked) · 169 kcal · P 26.1 C 0.9 F 6.7
+- Pork, fresh, loin, blade (roasts), bone-in lean only, cooked, roasted (cooked) · 217 kcal · P 25.7 C 0 F 11.9
+- Pork, fresh, loin, blade (roasts), bone-in, lean and fat, cooked, roasted (cooked) · 254 kcal · P 24.3 C 0 F 16.7
+- Pork, fresh, loin, blade (roasts), boneless, lean and fat, cooked, roasted (cooked) · 199 kcal · P 26.5 C 0 F 10.3
+- Pork, fresh, loin, blade (roasts), boneless, lean only, cooked, roasted (cooked) · 175 kcal · P 27.6 C 0 F 7.1
+- Pork, fresh, loin, center loin (chops), bone-in lean only, cooked, braised (cooked) · 200 kcal · P 30.2 C 0 F 7.9
+- Pork, fresh, loin, center loin (chops), bone-in lean only, cooked, broiled (cooked) · 180 kcal · P 26.8 C 0 F 7.3
+- Pork, fresh, loin, center loin (chops), bone-in lean only, cooked, pan-fried (cooked) · 195 kcal · P 29.6 C 0 F 7.7
+- Pork, fresh, loin, center loin (chops), bone-in lean only, raw (uncooked) · 127 kcal · P 22 C 0 F 3.7
+- Pork, fresh, loin, center loin (chops), bone-in, lean and fat, cooked, braised (cooked) · 242 kcal · P 28.2 C 0 F 13.5
+- Pork, fresh, loin, center loin (chops), bone-in, lean and fat, cooked, broiled (cooked) · 209 kcal · P 25.6 C 0 F 11.1
+- Pork, fresh, loin, center loin (chops), bone-in, lean and fat, cooked, pan-fried (cooked) · 238 kcal · P 27.6 C 0 F 13.3
+- Pork, fresh, loin, center loin (chops), bone-in, lean and fat, raw (uncooked) · 170 kcal · P 20.7 C 0 F 9
+- Pork, fresh, loin, center loin (chops), boneless lean only, cooked, pan-broiled (cooked) · 162 kcal · P 30 C 0 F 4.7
+- Pork, fresh, loin, center loin (chops), boneless, lean and fat, cooked, pan-broiled (cooked) · 229 kcal · P 26.7 C 0 F 13.6
+- Pork, fresh, loin, center loin (chops), boneless, lean and fat, raw (uncooked) · 201 kcal · P 21.1 C 0 F 13
+- Pork, fresh, loin, center loin (chops), boneless, lean only, raw (uncooked) · 123 kcal · P 23.8 C 0 F 3.1
+- Pork, fresh, loin, center loin (roasts), bone-in lean only, cooked, roasted (cooked) · 194 kcal · P 28.6 C 0 F 8
+- Pork, fresh, loin, center loin (roasts), bone-in, lean and fat, cooked, roasted (cooked) · 231 kcal · P 27 C 0 F 12.8
+- Pork, fresh, loin, center rib (chops or roasts), bone-in lean only, raw (uncooked) · 136 kcal · P 21.8 C 0 F 4.8
+- Pork, fresh, loin, center rib (chops or roasts), bone-in, lean and fat, raw (uncooked) · 186 kcal · P 20.3 C 0 F 11
+- Pork, fresh, loin, center rib (chops or roasts), boneless, lean and fat, raw (uncooked) · 211 kcal · P 19.9 C 0 F 14
+- Pork, fresh, loin, center rib (chops or roasts), boneless, lean only, raw (uncooked) · 152 kcal · P 21.8 C 0 F 6.5
+- Pork, fresh, loin, center rib (chops), bone-in lean only, cooked, braised (cooked) · 208 kcal · P 29 C 0 F 9.3
+- Pork, fresh, loin, center rib (chops), bone-in lean only, cooked, broiled (cooked) · 186 kcal · P 25.8 C 0 F 8.4
+- Pork, fresh, loin, center rib (chops), bone-in lean only, cooked, pan-fried (cooked) · 211 kcal · P 28.8 C 0 F 9.7
+- Pork, fresh, loin, center rib (chops), bone-in, lean and fat, cooked, braised (cooked) · 261 kcal · P 26.7 C 0 F 16.3
+- Pork, fresh, loin, center rib (chops), bone-in, lean and fat, cooked, broiled (cooked) · 222 kcal · P 24.4 C 0 F 13
+- Pork, fresh, loin, center rib (chops), bone-in, lean and fat, cooked, pan-fried (cooked) · 256 kcal · P 26.8 C 0 F 15.7
+- Pork, fresh, loin, center rib (chops), boneless, lean and fat, cooked, braised (cooked) · 255 kcal · P 26.3 C 0 F 15.8
+- Pork, fresh, loin, center rib (chops), boneless, lean and fat, cooked, broiled (cooked) · 260 kcal · P 27.6 C 0 F 15.8
+- Pork, fresh, loin, center rib (chops), boneless, lean and fat, cooked, pan-fried (cooked) · 273 kcal · P 25.8 C 0 F 18.1
+- Pork, fresh, loin, center rib (chops), boneless, lean only, cooked, braised (cooked) · 211 kcal · P 28 C 0 F 10.1
+- Pork, fresh, loin, center rib (chops), boneless, lean only, cooked, broiled (cooked) · 216 kcal · P 29.5 C 0 F 10.1
+- Pork, fresh, loin, center rib (chops), boneless, lean only, cooked, pan-fried (cooked) · 224 kcal · P 27.7 C 0 F 11.8
+- Pork, fresh, loin, center rib (roasts), bone-in lean only, cooked, roasted (cooked) · 206 kcal · P 28.8 C 0 F 9.2
+- Pork, fresh, loin, center rib (roasts), bone-in, lean and fat, cooked, roasted (cooked) · 248 kcal · P 27 C 0 F 14.7
+- Pork, fresh, loin, center rib (roasts), boneless, lean and fat, cooked, roasted (cooked) · 252 kcal · P 27 C 0 F 15.2
+- Pork, fresh, loin, center rib (roasts), boneless, lean only, cooked, roasted (cooked) · 214 kcal · P 28.8 C 0 F 10.1
+- Pork, fresh, loin, country-style ribs lean only, bone-in, cooked, broiled (cooked) · 216 kcal · P 27.8 C 0 F 11.7
+- Pork, fresh, loin, country-style ribs lean only, bone-in, cooked, roasted (cooked) · 227 kcal · P 29.2 C 0 F 11.4
+- Pork, fresh, loin, country-style ribs lean only, cooked, braised (cooked) · 247 kcal · P 27.7 C 0 F 14.3
+- Pork, fresh, loin, country-style ribs lean only, raw (uncooked) · 140 kcal · P 20.8 C 0 F 5.6
+- Pork, fresh, loin, country-style ribs, lean and fat, bone-in, cooked, broiled (cooked) · 260 kcal · P 25.6 C 0 F 17.6
+- Pork, fresh, loin, country-style ribs, lean and fat, bone-in, cooked, roasted (cooked) · 359 kcal · P 21.8 C 0 F 29.5
+- Pork, fresh, loin, country-style ribs, lean and fat, boneless, cooked, broiled (cooked) · 247 kcal · P 26.3 C 0 F 15.7
+- Pork, fresh, loin, country-style ribs, lean and fat, boneless, cooked, roasted (cooked) · 270 kcal · P 26.4 C 0 F 18.3
+- Pork, fresh, loin, country-style ribs, lean and fat, cooked, braised (cooked) · 273 kcal · P 26.5 C 0 F 17.7
+- Pork, fresh, loin, country-style ribs, lean and fat, raw (uncooked) · 189 kcal · P 19.3 C 0 F 11.8
+- Pork, fresh, loin, country-style ribs, lean only, boneless, cooked, broiled (cooked) · 216 kcal · P 27.8 C 0 F 11.7
+- Pork, fresh, loin, country-style ribs, lean only, boneless, cooked, roasted (cooked) · 219 kcal · P 29.2 C 0 F 11.4
+- Pork, fresh, loin, sirloin (chops or roasts), bone-in lean only, raw (uncooked) · 129 kcal · P 21.7 C 0 F 4
+- Pork, fresh, loin, sirloin (chops or roasts), bone-in, lean and fat, raw (uncooked) · 168 kcal · P 20.5 C 0 F 9
+- Pork, fresh, loin, sirloin (chops or roasts), boneless, lean and fat, raw (uncooked) · 133 kcal · P 22.5 C 0 F 4.1
+- Pork, fresh, loin, sirloin (chops or roasts), boneless, lean only, raw (uncooked) · 121 kcal · P 22.8 C 0 F 2.6
+- Pork, fresh, loin, sirloin (chops), bone-in lean only, cooked, braised (cooked) · 195 kcal · P 31 C 0 F 6.9
+- Pork, fresh, loin, sirloin (chops), bone-in lean only, cooked, broiled (cooked) · 174 kcal · P 29.3 C 0 F 5.5
+- Pork, fresh, loin, sirloin (chops), bone-in, lean and fat, cooked, braised (cooked) · 234 kcal · P 28.8 C 0 F 12.3
+- Pork, fresh, loin, sirloin (chops), bone-in, lean and fat, cooked, broiled (cooked) · 222 kcal · P 27 C 0 F 11.8
+- Pork, fresh, loin, sirloin (chops), boneless, lean and fat, cooked, braised (cooked) · 171 kcal · P 28.4 C 0 F 5.5
+- Pork, fresh, loin, sirloin (chops), boneless, lean and fat, cooked, broiled (cooked) · 170 kcal · P 28.2 C 0 F 5.5
+- Pork, fresh, loin, sirloin (chops), boneless, lean only, cooked, braised (cooked) · 163 kcal · P 28.8 C 0 F 4.5
+- Pork, fresh, loin, sirloin (chops), boneless, lean only, cooked, broiled (cooked) · 161 kcal · P 28.6 C 0 F 4.4
+- Pork, fresh, loin, sirloin (roasts), bone-in lean only, cooked, roasted (cooked) · 204 kcal · P 27.8 C 0 F 9.4
+- Pork, fresh, loin, sirloin (roasts), bone-in, lean and fat, cooked, roasted (cooked) · 230 kcal · P 26.6 C 0 F 12.9
+- Pork, fresh, loin, sirloin (roasts), boneless, lean and fat, cooked, roasted (cooked) · 192 kcal · P 29.6 C 0 F 7.3
+- Pork, fresh, loin, sirloin (roasts), boneless, lean only, cooked, roasted (cooked) · 178 kcal · P 30.4 C 0 F 5.3
+- Pork, fresh, loin, tenderloin lean and fat, raw (uncooked) · 120 kcal · P 20.7 C 0 F 3.5
+- Pork, fresh, loin, tenderloin lean only, cooked, broiled (cooked) · 187 kcal · P 30.4 C 0 F 6.3
+- Pork, fresh, loin, tenderloin lean only, cooked, roasted (cooked) · 143 kcal · P 26.2 C 0 F 3.5
+- Pork, fresh, loin, tenderloin, lean and fat, cooked, broiled (cooked) · 201 kcal · P 29.9 C 0 F 8.1
+- Pork, fresh, loin, tenderloin, lean and fat, cooked, roasted (cooked) · 147 kcal · P 26 C 0 F 4
+- Pork, fresh, loin, tenderloin, lean and fat, with added solution, cooked, roasted (cooked) · 121 kcal · P 21.5 C 0.3 F 3.7
+- Pork, fresh, loin, tenderloin, lean and fat, with added solution, raw (uncooked) · 114 kcal · P 20.2 C 0 F 3.1
+- Pork, fresh, loin, tenderloin, lean only, with added solution, cooked, roasted (cooked) · 116 kcal · P 21.6 C 0.3 F 3.2
+- Pork, fresh, loin, top loin (chops), boneless lean only, cooked, braised (cooked) · 170 kcal · P 30.5 C 0 F 4.3
+- Pork, fresh, loin, top loin (chops), boneless lean only, cooked, broiled (cooked) · 173 kcal · P 27.6 C 0 F 6.1
+- Pork, fresh, loin, top loin (chops), boneless lean only, cooked, pan-fried (cooked) · 172 kcal · P 30.5 C 0 F 4.6
+- Pork, fresh, loin, top loin (chops), boneless lean only, raw (uncooked) · 127 kcal · P 22.4 C 0 F 3.4
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, cooked, braised (cooked) · 200 kcal · P 29.2 C 0 F 8.3
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, cooked, broiled (cooked) · 196 kcal · P 26.6 C 0 F 9.1
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, cooked, pan-fried (cooked) · 196 kcal · P 29.4 C 0 F 7.9
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, raw (uncooked) · 155 kcal · P 21.6 C 0 F 6.9
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, with added solution, cooked, broiled (cooked) · 198 kcal · P 28.3 C 0 F 9.4
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, with added solution, cooked, pan-broiled (cooked) · 190 kcal · P 28.4 C 0 F 7.7
+- Pork, fresh, loin, top loin (chops), boneless, lean and fat, with added solution, raw (uncooked) · 171 kcal · P 19.5 C 0 F 10.3
+- Pork, fresh, loin, top loin (chops), boneless, lean only, with added solution, cooked, broiled (cooked) · 170 kcal · P 29.7 C 0 F 5.7
+- Pork, fresh, loin, top loin (chops), boneless, lean only, with added solution, cooked, pan-broiled (cooked) · 169 kcal · P 29 C 0 F 5
+- Pork, fresh, loin, top loin (chops), boneless, lean only, with added solution, raw (uncooked) · 117 kcal · P 21.1 C 0.2 F 3.5
+- Pork, fresh, loin, top loin (roasts), boneless lean only, cooked, roasted (cooked) · 173 kcal · P 27.2 C 0 F 6.3
+- Pork, fresh, loin, top loin (roasts), boneless, lean and fat, cooked, roasted (cooked) · 192 kcal · P 26.5 C 0 F 8.8
+- Pork, fresh, loin, top loin (roasts), boneless, lean and fat, raw (uncooked) · 166 kcal · P 21.3 C 0 F 8.3
+- Pork, fresh, loin, top loin (roasts), boneless, lean only, raw (uncooked) · 132 kcal · P 22.4 C 0 F 4.1
+- Pork, fresh, loin, whole lean and fat, raw (uncooked) · 198 kcal · P 19.7 C 0 F 12.6
+- Pork, fresh, loin, whole lean only, cooked, braised (cooked) · 204 kcal · P 28.6 C 0 F 9.1
+- Pork, fresh, loin, whole lean only, cooked, broiled (cooked) · 210 kcal · P 28.6 C 0 F 9.8
+- Pork, fresh, loin, whole lean only, cooked, roasted (cooked) · 209 kcal · P 28.6 C 0 F 9.6
+- Pork, fresh, loin, whole, lean and fat, cooked, braised (cooked) · 239 kcal · P 27.2 C 0 F 13.6
+- Pork, fresh, loin, whole, lean and fat, cooked, broiled (cooked) · 242 kcal · P 27.3 C 0 F 13.9
+- Pork, fresh, loin, whole, lean and fat, cooked, roasted (cooked) · 248 kcal · P 27.1 C 0 F 14.7
+- Pork, fresh, shoulder, (Boston butt), blade (steaks) lean only, cooked, braised (cooked) · 233 kcal · P 26.6 C 0 F 13.2
+- Pork, fresh, shoulder, (Boston butt), blade (steaks) lean only, raw (uncooked) · 132 kcal · P 18.7 C 0 F 5.7
+- Pork, fresh, shoulder, (Boston butt), blade (steaks), lean and fat, cooked, braised (cooked) · 267 kcal · P 25.1 C 0 F 17.7
+- Pork, fresh, shoulder, (Boston butt), blade (steaks), lean and fat, raw (uncooked) · 186 kcal · P 17.4 C 0 F 12.4
+- Pork, fresh, shoulder, (Boston butt), blade (steaks), lean and fat, with added solution, cooked, braised (cooked) · 263 kcal · P 25.8 C 0 F 16.9
+- Pork, fresh, shoulder, (Boston butt), blade (steaks), lean and fat,with added solution, raw (uncooked) · 169 kcal · P 17.2 C 0.2 F 11.1
+- Pork, fresh, shoulder, (Boston butt), blade (steaks), lean only, with added solution cooked, braised (cooked) · 227 kcal · P 27.6 C 0 F 12.1
+- Pork, fresh, shoulder, (Boston butt), blade (steaks), lean only, with added solution, raw (uncooked) · 122 kcal · P 18.3 C 0.2 F 5.4
+- Pork, fresh, shoulder, arm picnic lean only, cooked, braised (cooked) · 194 kcal · P 26.8 C 0 F 8.9
+- Pork, fresh, shoulder, arm picnic lean only, cooked, roasted (cooked) · 228 kcal · P 26.7 C 0 F 12.6
+- Pork, fresh, shoulder, arm picnic lean only, raw (uncooked) · 120 kcal · P 20.3 C 0 F 3.8
+- Pork, fresh, shoulder, arm picnic, lean and fat, cooked, braised (cooked) · 235 kcal · P 24.9 C 0 F 14.3
+- Pork, fresh, shoulder, arm picnic, lean and fat, cooked, roasted (cooked) · 317 kcal · P 23.5 C 0 F 24
+- Pork, fresh, shoulder, arm picnic, lean and fat, raw (uncooked) · 193 kcal · P 18.7 C 0 F 12.5
+- Pork, fresh, shoulder, blade, boston (roasts) lean only, cooked, roasted (cooked) · 232 kcal · P 24.2 C 0 F 14.3
+- Pork, fresh, shoulder, blade, boston (roasts), lean and fat, cooked, roasted (cooked) · 269 kcal · P 23.1 C 0 F 18.9
+- Pork, fresh, shoulder, blade, boston (steaks) lean only, cooked, broiled (cooked) · 227 kcal · P 26.7 C 0 F 12.5
+- Pork, fresh, shoulder, blade, boston (steaks), lean and fat, cooked, broiled (cooked) · 259 kcal · P 25.6 C 0 F 16.6
+- Pork, fresh, shoulder, whole lean only, cooked, roasted (cooked) · 230 kcal · P 25.3 C 0 F 13.5
+- Pork, fresh, shoulder, whole lean only, raw (uncooked) · 148 kcal · P 19.6 C 0 F 7.1
+- Pork, fresh, shoulder, whole, lean and fat, cooked, roasted (cooked) · 292 kcal · P 23.3 C 0 F 21.4
+- Pork, fresh, shoulder, whole, lean and fat, raw (uncooked) · 236 kcal · P 17.2 C 0 F 18
+- Pork, fresh, spareribs lean and fat, cooked, braised (cooked) · 397 kcal · P 29.1 C 0 F 30.3
+- Pork, fresh, spareribs lean and fat, cooked, roasted (cooked) · 361 kcal · P 20.9 C 0 F 30.9
+- Pork, fresh, spareribs lean and fat, raw (uncooked) · 277 kcal · P 15.5 C 0 F 23.4
+- Pork, fresh, variety meats and by-products, brain, cooked, braised (cooked) · 138 kcal · P 12.1 C 0 F 9.5
+- Pork, fresh, variety meats and by-products, brain, raw (uncooked) · 127 kcal · P 10.3 C 0 F 9.2
+- Pork, fresh, variety meats and by-products, chitterlings, cooked, simmered (cooked) · 233 kcal · P 12.5 C 0 F 20.3
+- Pork, fresh, variety meats and by-products, chitterlings, raw (uncooked) · 182 kcal · P 7.6 C 0 F 16.6
+- Pork, fresh, variety meats and by-products, ears, frozen, cooked, simmered (cooked) · 166 kcal · P 16 C 0.2 F 10.8
+- Pork, fresh, variety meats and by-products, ears, frozen, raw (uncooked) · 234 kcal · P 22.5 C 0.6 F 15.1
+- Pork, fresh, variety meats and by-products, feet, cooked, simmered (cooked) · 238 kcal · P 21.9 C 0 F 16.1
+- Pork, fresh, variety meats and by-products, feet, raw (uncooked) · 212 kcal · P 23.2 C 0 F 12.6
+- Pork, fresh, variety meats and by-products, heart, cooked, braised (cooked) · 148 kcal · P 23.6 C 0.4 F 5.1
+- Pork, fresh, variety meats and by-products, heart, raw (uncooked) · 118 kcal · P 17.3 C 1.3 F 4.4
+- Pork, fresh, variety meats and by-products, jowl, raw (uncooked) · 655 kcal · P 6.4 C 0 F 69.6
+- Pork, fresh, variety meats and by-products, kidneys, cooked, braised (cooked) · 151 kcal · P 25.4 C 0 F 4.7
+- Pork, fresh, variety meats and by-products, kidneys, raw (uncooked) · 100 kcal · P 16.5 C 0 F 3.3
+- Pork, fresh, variety meats and by-products, liver, cooked, braised (cooked) · 165 kcal · P 26 C 3.8 F 4.4
+- Pork, fresh, variety meats and by-products, liver, raw (uncooked) · 134 kcal · P 21.4 C 2.5 F 3.7
+- Pork, fresh, variety meats and by-products, lungs, cooked, braised (cooked) · 99 kcal · P 16.6 C 0 F 3.1
+- Pork, fresh, variety meats and by-products, lungs, raw (uncooked) · 85 kcal · P 14.1 C 0 F 2.7
+- Pork, fresh, variety meats and by-products, mechanically separated, raw (uncooked) · 304 kcal · P 15 C 0 F 26.5
+- Pork, fresh, variety meats and by-products, pancreas, cooked, braised (cooked) · 219 kcal · P 28.5 C 0 F 10.8
+- Pork, fresh, variety meats and by-products, pancreas, raw (uncooked) · 199 kcal · P 18.6 C 0 F 13.2
+- Pork, fresh, variety meats and by-products, spleen, cooked, braised (cooked) · 149 kcal · P 28.2 C 0 F 3.2
+- Pork, fresh, variety meats and by-products, spleen, raw (uncooked) · 100 kcal · P 17.9 C 0 F 2.6
+- Pork, fresh, variety meats and by-products, stomach, cooked, simmered (cooked) · 157 kcal · P 21.4 C 0.1 F 7.3
+- Pork, fresh, variety meats and by-products, stomach, raw (uncooked) · 159 kcal · P 16.9 C 0 F 10.1
+- Pork, fresh, variety meats and by-products, tail, cooked, simmered (cooked) · 396 kcal · P 17 C 0 F 35.8
+- Pork, fresh, variety meats and by-products, tail, raw (uncooked) · 378 kcal · P 17.8 C 0 F 33.5
+- Pork, fresh, variety meats and by-products, tongue, cooked, braised (cooked) · 271 kcal · P 24.1 C 0 F 18.6
+- Pork, fresh, variety meats and by-products, tongue, raw (uncooked) · 225 kcal · P 16.3 C 0 F 17.2
+- Pork, ground, 72% lean / 28% fat, cooked, crumbles (cooked) · 393 kcal · P 22.8 C 1.4 F 32.9
+- Pork, ground, 72% lean / 28% fat, cooked, pan-broiled (cooked) · 377 kcal · P 22.6 C 1.1 F 31.4
+- Pork, ground, 84% lean / 16% fat, cooked, crumbles (cooked) · 289 kcal · P 26.7 C 0.6 F 20
+- Pork, ground, 84% lean / 16% fat, cooked, pan-broiled (cooked) · 301 kcal · P 27.1 C 0 F 21.4
+- Pork, ground, 84% lean / 16% fat, raw (uncooked) · 218 kcal · P 18 C 0.4 F 16
+- Pork, ground, 96% lean / 4% fat, cooked, crumbles (cooked) · 187 kcal · P 30.6 C 0 F 7.2
+- Pork, ground, 96% lean / 4% fat, cooked, pan-broiled (cooked) · 185 kcal · P 31.7 C 0.6 F 6.2
+- Pork, ground, 96% lean / 4% fat, raw (uncooked) · 121 kcal · P 21.1 C 0.2 F 4
+- Pork, loin, leg cap steak, boneless lean and fat, cooked, broiled (cooked) · 158 kcal · P 27.6 C 0 F 4.4
+- Pork, oriental style, dehydrated · 615 kcal · P 11.8 C 1.4 F 62.4
+- Pork, pickled pork hocks · 171 kcal · P 19.1 C 0 F 10.5
+- Pork, shoulder, petite tender, boneless, lean and fat, cooked, broiled (cooked) · 155 kcal · P 27.5 C 0 F 4.2
+- Pork, steak, coated (cooked) · 275 kcal · P 24.2 C 6.8 F 15.8
+- Pulled pork (cooked) · 220 kcal · P 22 C 8 F 11
+- Roast pork (cooked) · 240 kcal · P 27 C 0 F 14
+
+### Meat › Mince (56)
+
+- Beef burger patty, cooked (cooked) · 250 kcal · P 26 C 0 F 16
+- Beef mince 10%, cooked (cooked) ·  kcal · P  C  F 
+- Beef mince 15%, cooked (cooked) ·  kcal · P  C  F 
+- Beef mince 20%, cooked (cooked) ·  kcal · P  C  F 
+- Beef mince 5%, cooked (cooked) ·  kcal · P  C  F 
+- Beef mince, 10% fat (uncooked) · 176 kcal · P 20 C 0 F 10
+- Beef mince, 15% fat (regular) (uncooked) · 215 kcal · P 18.6 C 0 F 15
+- Beef mince, 20% fat (uncooked) · 254 kcal · P 17.2 C 0 F 20
+- Beef mince, 5% fat (lean) (uncooked) · 137 kcal · P 21.4 C 0 F 5
+- Beef, Australian, imported, grass-fed, ground, 85% lean / 15% fat, raw (uncooked) · 239 kcal · P 17.7 C 0 F 18.1
+- Beef, grass-fed, ground, raw (uncooked) · 198 kcal · P 19.4 C 0 F 12.7
+- Beef, ground, 70% lean meat / 30% fat, crumbles, cooked, pan-browned (cooked) · 270 kcal · P 25.6 C 0 F 17.9
+- Beef, ground, 70% lean meat / 30% fat, loaf, cooked, baked (cooked) · 241 kcal · P 23.9 C 0 F 15.4
+- Beef, ground, 70% lean meat / 30% fat, patty cooked, pan-broiled (cooked) · 238 kcal · P 22.9 C 0 F 15.5
+- Beef, ground, 70% lean meat / 30% fat, patty, cooked, broiled (cooked) · 277 kcal · P 25.4 C 0 F 18.7
+- Beef, ground, 70% lean meat / 30% fat, raw (uncooked) · 332 kcal · P 14.4 C 0 F 30
+- Beef, ground, 75% lean meat / 25% fat, crumbles, cooked, pan-browned (cooked) · 277 kcal · P 26.3 C 0 F 18.2
+- Beef, ground, 75% lean meat / 25% fat, loaf, cooked, baked (cooked) · 254 kcal · P 24.6 C 0 F 16.5
+- Beef, ground, 75% lean meat / 25% fat, patty, cooked, broiled (cooked) · 279 kcal · P 25.6 C 0 F 18.9
+- Beef, ground, 75% lean meat / 25% fat, patty, cooked, pan-broiled (cooked) · 248 kcal · P 23.5 C 0 F 16.4
+- Beef, ground, 75% lean meat / 25% fat, raw (uncooked) · 293 kcal · P 15.8 C 0 F 25
+- Beef, ground, 80% lean meat / 20% fat, crumbles, cooked, pan-browned (cooked) · 272 kcal · P 27 C 0 F 17.4
+- Beef, ground, 80% lean meat / 20% fat, loaf, cooked, baked (cooked) · 254 kcal · P 25.3 C 0 F 16.2
+- Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled (cooked) · 270 kcal · P 25.8 C 0 F 17.8
+- Beef, ground, 80% lean meat / 20% fat, patty, cooked, pan-broiled (cooked) · 246 kcal · P 24 C 0 F 15.9
+- Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned (cooked) · 256 kcal · P 27.7 C 0 F 15.3
+- Beef, ground, 85% lean meat / 15% fat, loaf, cooked, baked (cooked) · 240 kcal · P 25.9 C 0 F 14.4
+- Beef, ground, 85% lean meat / 15% fat, patty, cooked, broiled (cooked) · 250 kcal · P 25.9 C 0 F 15.4
+- Beef, ground, 85% lean meat / 15% fat, patty, cooked, pan-broiled (cooked) · 232 kcal · P 24.6 C 0 F 14
+- Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned (cooked) · 230 kcal · P 28.5 C 0 F 12
+- Beef, ground, 90% lean meat / 10% fat, loaf, cooked, baked (cooked) · 214 kcal · P 26.6 C 0 F 11.1
+- Beef, ground, 90% lean meat / 10% fat, patty, cooked, broiled (cooked) · 217 kcal · P 26.1 C 0 F 11.8
+- Beef, ground, 90% lean meat / 10% fat, patty, cooked, pan-broiled (cooked) · 204 kcal · P 25.2 C 0 F 10.7
+- Beef, ground, 93% lean meat / 7% fat, crumbles, cooked, pan-browned (cooked) · 209 kcal · P 28.9 C 0 F 9.5
+- Beef, ground, 93% lean meat / 7% fat, loaf, cooked, baked (cooked) · 192 kcal · P 27 C 0 F 8.4
+- Beef, ground, 93% lean meat / 7% fat, patty, cooked, broiled (cooked) · 193 kcal · P 26.2 C 0 F 8.9
+- Beef, ground, 93% lean meat / 7% fat, raw (uncooked) · 152 kcal · P 20.9 C 0 F 7
+- Beef, ground, 93% lean meat /7% fat, patty, cooked, pan-broiled (cooked) · 182 kcal · P 25.6 C 0.1 F 8
+- Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned (cooked) · 193 kcal · P 29.2 C 0 F 7.6
+- Beef, ground, 95% lean meat / 5% fat, loaf, cooked, baked (cooked) · 174 kcal · P 27.3 C 0 F 6.4
+- Beef, ground, 95% lean meat / 5% fat, patty, cooked, broiled (cooked) · 174 kcal · P 26.3 C 0 F 6.8
+- Beef, ground, 95% lean meat / 5% fat, patty, cooked, pan-broiled (cooked) · 164 kcal · P 25.8 C 0 F 5.9
+- Beef, ground, 97% lean meat / 3% fat, crumbles, cooked, pan-browned (cooked) · 175 kcal · P 29.5 C 0 F 5.5
+- Beef, ground, 97% lean meat / 3% fat, loaf, cooked, baked (cooked) · 154 kcal · P 27.6 C 0 F 4.1
+- Beef, ground, 97% lean meat / 3% fat, patty, cooked, broiled (cooked) · 153 kcal · P 26.4 C 0 F 4.5
+- Beef, ground, 97% lean meat / 3% fat, raw (uncooked) · 121 kcal · P 22 C 0 F 3
+- Beef, ground, 97% lean meat /3% fat, patty, cooked, pan-broiled (cooked) · 144 kcal · P 26 C 0 F 3.7
+- Beef, ground, patties, frozen, cooked, broiled (cooked) · 295 kcal · P 23.1 C 0 F 21.8
+- Beef, ground, unspecified fat content, cooked (cooked) · 240 kcal · P 25.1 C 0.6 F 14.5
+- Bifteki (Greek burger) (cooked) · 250 kcal · P 20 C 6 F 16
+- Chicken mince (uncooked) · 143 kcal · P 17.4 C 0 F 8.1
+- Meatballs, baked (cooked) · 220 kcal · P 17 C 8 F 13
+- Mixed mince, beef & pork (uncooked) · 230 kcal · P 17.5 C 0 F 17.5
+- Pork mince (uncooked) · 263 kcal · P 16.9 C 0 F 21.2
+- Turkey mince (uncooked) · 150 kcal · P 19.7 C 0 F 7.7
+- Turkey mince, cooked (cooked) · 203 kcal · P 27 C 0 F 10.4
+
+### Meat › Cold cuts (206)
+
+- Bacon (uncooked) · 417 kcal · P 12.6 C 1.3 F 39.7
+- Bacon and beef sticks · 517 kcal · P 29.1 C 0.8 F 44.2
+- Bacon, fried (cooked) · 541 kcal · P 37 C 1.4 F 42
+- Bacon, pre-sliced, reduced/low sodium, unprepared (uncooked) · 407 kcal · P 12.5 C 0.8 F 39.3
+- Bacon, turkey, low sodium · 253 kcal · P 13.3 C 4.8 F 20
+- Bacon, turkey, microwaved · 368 kcal · P 29.5 C 4.2 F 25.9
+- Bacon, turkey, unprepared (uncooked) · 226 kcal · P 15.9 C 1.9 F 16.9
+- Barbecue loaf, pork, beef · 173 kcal · P 15.8 C 6.4 F 8.9
+- Beef, bologna, reduced sodium · 310 kcal · P 11.7 C 2 F 28.4
+- Beef, chopped, cured, smoked · 133 kcal · P 20.2 C 1.9 F 4.4
+- Beef, cured, corned beef, canned (cooked) · 250 kcal · P 27.1 C 0 F 14.9
+- Beef, cured, dried · 153 kcal · P 31.1 C 2.8 F 1.9
+- Beef, cured, luncheon meat, jellied · 111 kcal · P 19 C 0 F 3.3
+- Beef, cured, pastrami · 147 kcal · P 21.8 C 0.4 F 5.8
+- Beerwurst, beer salami, pork · 238 kcal · P 14.2 C 2.1 F 18.8
+- Beerwurst, beer salami, pork and beef · 277 kcal · P 14 C 2.9 F 22.5
+- Beerwurst, pork and beef · 276 kcal · P 14 C 3.4 F 22.5
+- Bockwurst, pork, veal, raw (uncooked) · 301 kcal · P 14 C 2 F 25.9
+- Bologna, beef · 299 kcal · P 10.9 C 4.3 F 26.1
+- Bologna, beef and pork · 308 kcal · P 15.2 C 5.5 F 24.6
+- Bologna, beef and pork, low fat · 230 kcal · P 11.5 C 2.6 F 19.3
+- Bologna, beef, low fat · 204 kcal · P 11.8 C 5.2 F 14.8
+- Bologna, chicken, pork · 336 kcal · P 10.3 C 4.2 F 30.6
+- Bologna, chicken, pork, beef · 272 kcal · P 11.3 C 5.6 F 22.7
+- Bologna, chicken, turkey, pork · 298 kcal · P 9.9 C 5.7 F 26.2
+- Bologna, meat and poultry · 281 kcal · P 10.3 C 6.3 F 23.8
+- Bologna, pork · 247 kcal · P 15.3 C 0.7 F 19.9
+- Bologna, pork and turkey, lite · 211 kcal · P 13.1 C 3.5 F 16.1
+- Bologna, pork, turkey and beef · 336 kcal · P 11.6 C 6.7 F 29.3
+- Bologna, turkey · 209 kcal · P 11.4 C 4.2 F 16.1
+- Canadian bacon, cooked, pan-fried (cooked) · 146 kcal · P 28.3 C 1.8 F 2.8
+- Canadian bacon, unprepared (uncooked) · 110 kcal · P 20.3 C 1.3 F 2.6
+- Cheesefurter, cheese smokie, pork, beef · 328 kcal · P 14.1 C 1.5 F 29
+- Chicken breast slices (deli) · 100 kcal · P 18 C 2 F 1.5
+- Chicken breast, deli, rotisserie seasoned, sliced, prepackaged · 98 kcal · P 17.4 C 2.9 F 1.9
+- Chicken breast, fat-free, mesquite flavor, sliced · 80 kcal · P 16.8 C 2.3 F 0.4
+- Chicken breast, oven-roasted, fat-free, sliced (cooked) · 79 kcal · P 16.8 C 2.2 F 0.4
+- Chicken breast, roll, oven-roasted (cooked) · 134 kcal · P 14.6 C 1.8 F 7.7
+- Corned beef loaf, jellied · 153 kcal · P 22.9 C 0 F 6.1
+- Dutch brand loaf, chicken, pork and beef · 273 kcal · P 12 C 3.6 F 22.9
+- Ham and cheese loaf or roll · 241 kcal · P 13.6 C 4 F 18.7
+- Ham and cheese spread · 245 kcal · P 16.2 C 2.3 F 18.5
+- Ham salad spread · 216 kcal · P 8.7 C 10.6 F 15.5
+- Ham, chopped, canned (cooked) · 239 kcal · P 16.1 C 0.3 F 18.8
+- Ham, honey, smoked, cooked (cooked) · 122 kcal · P 17.9 C 7.3 F 2.4
+- Ham, minced · 263 kcal · P 16.3 C 1.8 F 20.7
+- Ham, sliced · 120 kcal · P 18 C 2 F 4
+- Ham, sliced, pre-packaged, deli meat (96%fat free, water added) · 107 kcal · P 16.9 C 0.7 F 4
+- Ham, sliced, regular (approximately 11% fat) · 164 kcal · P 16.6 C 2.3 F 8.8
+- Ham, smoked, extra lean, low sodium · 141 kcal · P 18.5 C 10.7 F 2.7
+- Ham, turkey, sliced, extra lean, prepackaged or deli · 134 kcal · P 19.6 C 0.9 F 5.8
+- Headcheese, pork · 157 kcal · P 13.8 C 0 F 10.9
+- Kielbasa, fully cooked, grilled (cooked) · 337 kcal · P 12.5 C 5 F 29.7
+- Kielbasa, fully cooked, pan-fried (cooked) · 333 kcal · P 12.4 C 4.8 F 29.4
+- Kielbasa, fully cooked, unheated (cooked) · 325 kcal · P 10.8 C 3.7 F 29.6
+- Kielbasa, Polish, turkey and beef, smoked · 226 kcal · P 13.1 C 3.9 F 17.6
+- Lebanon bologna, beef · 172 kcal · P 19 C 0.4 F 10.4
+- Liver cheese, pork · 304 kcal · P 15.2 C 2.1 F 25.6
+- Liverwurst spread · 305 kcal · P 12.4 C 3.4 F 25.5
+- Luncheon meat, pork, canned (cooked) · 334 kcal · P 12.5 C 2.1 F 30.3
+- Luxury loaf, pork · 141 kcal · P 18.4 C 4.9 F 4.8
+- Macaroni and cheese loaf, chicken, pork and beef · 228 kcal · P 11.8 C 11.6 F 15
+- Meatballs, frozen, Italian style · 286 kcal · P 14.4 C 5.8 F 22.2
+- Mortadella, beef, pork · 311 kcal · P 16.4 C 3.1 F 25.4
+- Mother's loaf, pork · 282 kcal · P 12.1 C 7.5 F 22.3
+- Olive loaf, pork · 235 kcal · P 11.8 C 9.2 F 16.5
+- Pastrami, beef, 98% fat-free · 95 kcal · P 19.6 C 1.5 F 1.2
+- Pastrami, turkey · 139 kcal · P 16.3 C 3.2 F 6.2
+- Pate, chicken liver, canned (cooked) · 201 kcal · P 13.5 C 6.6 F 13.1
+- Pate, goose liver, smoked, canned (cooked) · 462 kcal · P 11.4 C 4.7 F 43.8
+- Pate, liver, not specified, canned (cooked) · 319 kcal · P 14.2 C 1.5 F 28
+- Pate, truffle flavor · 327 kcal · P 11.2 C 6.3 F 28.5
+- Peppered loaf, pork, beef · 149 kcal · P 17.3 C 4.5 F 6.4
+- Pepperoni, beef and pork, sliced · 504 kcal · P 19.3 C 1.2 F 46.3
+- Pickle and pimiento loaf, pork · 225 kcal · P 11.2 C 7 F 16
+- Picnic loaf, pork, beef · 232 kcal · P 14.9 C 4.8 F 16.6
+- Pork, cured fat (from ham and arm picnic), roasted (cooked) · 591 kcal · P 7.6 C 0 F 61.9
+- Pork, cured fat (from ham and arm picnic), unheated (cooked) · 579 kcal · P 5.7 C 0.1 F 61.4
+- Pork, cured, bacon, cooked, broiled, pan-fried or roasted, reduced sodium (cooked) · 541 kcal · P 37 C 1.4 F 41.8
+- Pork, cured, bacon, cooked, microwaved (cooked) · 476 kcal · P 39 C 0.5 F 34.1
+- Pork, cured, bacon, pre-sliced, cooked, pan-fried (cooked) · 468 kcal · P 33.9 C 1.7 F 35.1
+- Pork, cured, bacon, unprepared (uncooked) · 393 kcal · P 13.7 C 0 F 37.1
+- Pork, cured, ham -- water added, rump, bone-in lean only, heated, roasted (cooked) · 121 kcal · P 21.4 C 0.9 F 3.6
+- Pork, cured, ham -- water added, rump, bone-in lean only, unheated (cooked) · 95 kcal · P 15.4 C 0.7 F 3.5
+- Pork, cured, ham -- water added, rump, bone-in, lean and fat, heated, roasted (cooked) · 161 kcal · P 20.1 C 1 F 8.6
+- Pork, cured, ham -- water added, rump, bone-in, lean and fat, unheated (cooked) · 172 kcal · P 14 C 0.8 F 12.5
+- Pork, cured, ham -- water added, shank, bone-in lean only, heated, roasted (cooked) · 128 kcal · P 20.9 C 1.2 F 4.4
+- Pork, cured, ham -- water added, shank, bone-in lean only, unheated (cooked) · 91 kcal · P 18.7 C 0.7 F 1.9
+- Pork, cured, ham -- water added, shank, bone-in, lean and fat, heated, roasted (cooked) · 200 kcal · P 18.6 C 1.4 F 13.4
+- Pork, cured, ham -- water added, shank, bone-in, lean and fat, unheated (cooked) · 167 kcal · P 16.7 C 0.7 F 11
+- Pork, cured, ham -- water added, slice, bone-in lean only, heated, pan-broil (cooked) · 131 kcal · P 22 C 1.5 F 4.3
+- Pork, cured, ham -- water added, slice, bone-in lean only, unheated (cooked) · 95 kcal · P 17.4 C 1.2 F 2.3
+- Pork, cured, ham -- water added, slice, bone-in, lean and fat, heated, pan-broil (cooked) · 166 kcal · P 20.8 C 1.5 F 8.7
+- Pork, cured, ham -- water added, slice, bone-in, lean and fat, unheated (cooked) · 164 kcal · P 15.7 C 1.1 F 10.8
+- Pork, cured, ham -- water added, slice, boneless, lean and fat, heated, pan-broil (cooked) · 125 kcal · P 18.6 C 1.7 F 5.1
+- Pork, cured, ham -- water added, slice, boneless, lean only, heated, pan-broil (cooked) · 119 kcal · P 18.8 C 1.8 F 4.1
+- Pork, cured, ham -- water added, whole, boneless lean only, heated, roasted (cooked) · 117 kcal · P 18 C 1.6 F 4.4
+- Pork, cured, ham -- water added, whole, boneless lean only, unheated (cooked) · 110 kcal · P 17.3 C 1.5 F 4
+- Pork, cured, ham -- water added, whole, boneless, lean and fat, heated, roasted (cooked) · 126 kcal · P 17.8 C 1.5 F 5.5
+- Pork, cured, ham -- water added, whole, boneless, lean and fat, unheated (cooked) · 121 kcal · P 17.1 C 1.4 F 5.4
+- Pork, cured, ham and water product, rump, bone-in lean only, heated, roasted (cooked) · 131 kcal · P 21.3 C 1.2 F 4.7
+- Pork, cured, ham and water product, rump, bone-in lean only, unheated (cooked) · 107 kcal · P 17.9 C 1.2 F 3.4
+- Pork, cured, ham and water product, rump, bone-in, lean and fat, heated, roasted (cooked) · 186 kcal · P 19.5 C 1.2 F 11.5
+- Pork, cured, ham and water product, rump, bone-in, lean and fat, unheated (cooked) · 179 kcal · P 16.1 C 1.4 F 12.1
+- Pork, cured, ham and water product, shank, bone-in lean only, heated, roasted (cooked) · 132 kcal · P 21.7 C 1.3 F 4.5
+- Pork, cured, ham and water product, shank, bone-in, lean and fat, heated, roasted (cooked) · 234 kcal · P 18.2 C 1.4 F 17.3
+- Pork, cured, ham and water product, shank, bone-in, lean and fat, unheated (cooked) · 243 kcal · P 14.3 C 1.4 F 20
+- Pork, cured, ham and water product, shank, bone-in, unheated lean only (cooked) · 113 kcal · P 17.5 C 1.2 F 4.2
+- Pork, cured, ham and water product, slice, bone-in lean only, heated, pan-broil (cooked) · 122 kcal · P 20.9 C 1.4 F 3.6
+- Pork, cured, ham and water product, slice, bone-in lean only, unheated (cooked) · 103 kcal · P 14.5 C 2.8 F 3.8
+- Pork, cured, ham and water product, slice, bone-in, lean and fat, heated, pan-broil (cooked) · 155 kcal · P 19.9 C 1.4 F 7.8
+- Pork, cured, ham and water product, slice, bone-in, lean and fat, unheated (cooked) · 149 kcal · P 13.7 C 2.7 F 9.3
+- Pork, cured, ham and water product, slice, boneless, lean and fat, heated, pan-broil (cooked) · 124 kcal · P 15.1 C 4.7 F 5.1
+- Pork, cured, ham and water product, slice, boneless, lean only, heated, pan-broil (cooked) · 123 kcal · P 15.1 C 4.7 F 5.1
+- Pork, cured, ham and water product, whole, boneless lean only, heated, roasted (cooked) · 123 kcal · P 13.9 C 4.6 F 5.5
+- Pork, cured, ham and water product, whole, boneless lean only, unheated (cooked) · 116 kcal · P 14.1 C 4.2 F 4.9
+- Pork, cured, ham and water product, whole, boneless, lean and fat, heated, roasted (cooked) · 123 kcal · P 13.9 C 4.6 F 5.5
+- Pork, cured, ham and water product, whole, boneless, lean and fat, unheated (cooked) · 117 kcal · P 14.1 C 4.2 F 5
+- Pork, cured, ham fat, boneless, heated (cooked) · 507 kcal · P 8.8 C 2 F 51.6
+- Pork, cured, ham fat, boneless, unheated (cooked) · 515 kcal · P 7.5 C 1.9 F 53
+- Pork, cured, ham with natural juices, rump, bone-in lean only, heated, roasted (cooked) · 137 kcal · P 24.1 C 0.5 F 4.3
+- Pork, cured, ham with natural juices, rump, bone-in lean only, unheated (cooked) · 122 kcal · P 22.7 C 0.4 F 3.5
+- Pork, cured, ham with natural juices, rump, bone-in, lean and fat, heated, roasted (cooked) · 177 kcal · P 22.5 C 0.6 F 9.4
+- Pork, cured, ham with natural juices, rump, bone-in, lean and fat, unheated (cooked) · 200 kcal · P 19.7 C 0.4 F 13.3
+- Pork, cured, ham with natural juices, shank, bone-in lean only, heated, roasted (cooked) · 145 kcal · P 25 C 0.3 F 5
+- Pork, cured, ham with natural juices, shank, bone-in lean only, unheated (cooked) · 130 kcal · P 25.1 C 0.3 F 3.3
+- Pork, cured, ham with natural juices, shank, bone-in, lean and fat, heated, roasted (cooked) · 191 kcal · P 22.9 C 0.3 F 10.9
+- Pork, cured, ham with natural juices, shank, bone-in, lean and fat, unheated (cooked) · 191 kcal · P 22.4 C 0.3 F 11.1
+- Pork, cured, ham with natural juices, slice, bone-in lean only, heated, pan-broil (cooked) · 150 kcal · P 27.8 C 0 F 4.4
+- Pork, cured, ham with natural juices, slice, bone-in lean only, unheated (cooked) · 123 kcal · P 24.3 C 0 F 2.9
+- Pork, cured, ham with natural juices, slice, bone-in, lean and fat, heated, pan-broil (cooked) · 180 kcal · P 26.2 C 0.2 F 8.3
+- Pork, cured, ham with natural juices, slice, bone-in, lean and fat, unheated (cooked) · 159 kcal · P 22.8 C 0.2 F 7.4
+- Pork, cured, ham with natural juices, slice, boneless, lean and fat, heated, pan-broil (cooked) · 118 kcal · P 20.9 C 1 F 3.4
+- Pork, cured, ham with natural juices, slice, boneless, lean only, heated, pan-broil (cooked) · 116 kcal · P 21 C 1.1 F 3.2
+- Pork, cured, ham with natural juices, spiral slice, boneless lean and fat, heated, roasted (cooked) · 139 kcal · P 22.2 C 1.1 F 5.1
+- Pork, cured, ham with natural juices, spiral slice, boneless lean only, unheated (cooked) · 109 kcal · P 19.3 C 1.2 F 3.3
+- Pork, cured, ham with natural juices, spiral slice, boneless, lean and fat, unheated (cooked) · 129 kcal · P 18.7 C 1.2 F 5.8
+- Pork, cured, ham with natural juices, spiral slice, meat only, boneless lean only, heated, roasted (cooked) · 126 kcal · P 22.6 C 1.1 F 3.8
+- Pork, cured, ham with natural juices, whole, boneless lean only, heated, roasted (cooked) · 113 kcal · P 20.6 C 0.8 F 3
+- Pork, cured, ham with natural juices, whole, boneless lean only, unheated (cooked) · 111 kcal · P 19.4 C 1 F 3.2
+- Pork, cured, ham with natural juices, whole, boneless, lean and fat, heated, roasted (cooked) · 114 kcal · P 20.5 C 0.8 F 3.1
+- Pork, cured, ham with natural juices, whole, boneless, lean and fat, unheated (cooked) · 112 kcal · P 19.4 C 1 F 3.4
+- Pork, cured, ham, boneless, extra lean (approximately 5% fat), roasted (cooked) · 145 kcal · P 20.9 C 1.5 F 5.5
+- Pork, cured, ham, boneless, extra lean and regular, roasted (cooked) · 165 kcal · P 22 C 0.5 F 7.7
+- Pork, cured, ham, boneless, extra lean and regular, unheated (cooked) · 162 kcal · P 18.3 C 2.3 F 8.4
+- Pork, cured, ham, boneless, low sodium, extra lean (approximately 5% fat), roasted (cooked) · 145 kcal · P 20.9 C 1.5 F 5.5
+- Pork, cured, ham, boneless, low sodium, extra lean and regular, roasted (cooked) · 165 kcal · P 22 C 0.5 F 7.7
+- Pork, cured, ham, boneless, regular (approximately 11% fat), roasted (cooked) · 178 kcal · P 22.6 C 0 F 9
+- Pork, cured, ham, center slice lean and fat, unheated (cooked) · 203 kcal · P 20.2 C 0.1 F 12.9
+- Pork, cured, ham, center slice, country-style lean only, raw (uncooked) · 195 kcal · P 27.8 C 0.3 F 8.3
+- Pork, cured, ham, extra lean (approximately 4% fat), canned, roasted (cooked) · 136 kcal · P 21.2 C 0.5 F 4.9
+- Pork, cured, ham, extra lean (approximately 4% fat), canned, unheated (cooked) · 120 kcal · P 18.5 C 0 F 4.6
+- Pork, cured, ham, extra lean and regular, canned, roasted (cooked) · 167 kcal · P 20.9 C 0.5 F 8.4
+- Pork, cured, ham, extra lean and regular, canned, unheated (cooked) · 144 kcal · P 18 C 0 F 7.5
+- Pork, cured, ham, low sodium, lean and fat, cooked (cooked) · 172 kcal · P 22.3 C 0.3 F 8.3
+- Pork, cured, ham, patties, unheated (cooked) · 315 kcal · P 12.8 C 1.7 F 28.2
+- Pork, cured, ham, regular (approximately 13% fat), canned, roasted (cooked) · 226 kcal · P 20.5 C 0.4 F 15.2
+- Pork, cured, ham, rump, bone-in lean only, heated, roasted (cooked) · 132 kcal · P 26 C 0.7 F 3.1
+- Pork, cured, ham, rump, bone-in lean only, unheated (cooked) · 125 kcal · P 24.5 C 0.3 F 2.9
+- Pork, cured, ham, rump, bone-in, lean and fat, heated, roasted (cooked) · 177 kcal · P 24 C 0.6 F 8.9
+- Pork, cured, ham, rump, bone-in, lean and fat, unheated (cooked) · 176 kcal · P 22.3 C 0.5 F 9.4
+- Pork, cured, ham, shank, bone-in lean only, heated, roasted (cooked) · 139 kcal · P 26.5 C 0.7 F 3.7
+- Pork, cured, ham, shank, bone-in lean only, unheated (cooked) · 125 kcal · P 23.8 C 0.2 F 3.2
+- Pork, cured, ham, shank, bone-in, lean and fat, heated, roasted (cooked) · 191 kcal · P 24.4 C 0.6 F 9.4
+- Pork, cured, ham, shank, bone-in, lean and fat, unheated (cooked) · 177 kcal · P 21.6 C 0.4 F 9.9
+- Pork, cured, ham, slice, bone-in lean only, heated, pan-broil (cooked) · 148 kcal · P 27.2 C 0.7 F 4.1
+- Pork, cured, ham, slice, bone-in lean only, unheated (cooked) · 130 kcal · P 24.4 C 0 F 3.6
+- Pork, cured, ham, slice, bone-in, lean and fat, heated, pan-broil (cooked) · 181 kcal · P 25.5 C 0.7 F 8.5
+- Pork, cured, ham, slice, bone-in, lean and fat, unheated (cooked) · 173 kcal · P 22.5 C 0.2 F 9.2
+- Pork, cured, ham, steak, boneless, extra lean, unheated (cooked) · 122 kcal · P 19.6 C 0 F 4.3
+- Pork, cured, ham, whole lean only, roasted (cooked) · 157 kcal · P 25.1 C 0 F 5.5
+- Pork, cured, ham, whole lean only, unheated (cooked) · 147 kcal · P 22.3 C 0.1 F 5.7
+- Pork, cured, ham, whole, lean and fat, unheated (cooked) · 246 kcal · P 18.5 C 0.1 F 18.5
+- Pork, fresh, leg (ham), rump half lean and fat, raw (uncooked) · 182 kcal · P 20.3 C 0 F 10.6
+- Pork, fresh, leg (ham), rump half lean only, cooked, roasted (cooked) · 165 kcal · P 28.9 C 0 F 4.6
+- Pork, fresh, leg (ham), rump half, lean and fat, cooked, roasted (cooked) · 209 kcal · P 27 C 0 F 10.3
+- Pork, fresh, leg (ham), shank half lean only, cooked, roasted (cooked) · 175 kcal · P 28.7 C 0 F 5.8
+- Pork, fresh, leg (ham), shank half lean only, raw (uncooked) · 119 kcal · P 21.7 C 0 F 3
+- Pork, fresh, leg (ham), shank half, lean and fat, cooked, roasted (cooked) · 232 kcal · P 26 C 0 F 13.4
+- Pork, fresh, leg (ham), shank half, lean and fat, raw (uncooked) · 193 kcal · P 19.9 C 0 F 12
+- Pork, fresh, leg (ham), whole lean only, cooked, roasted (cooked) · 211 kcal · P 29.4 C 0 F 9.4
+- Pork, fresh, leg (ham), whole lean only, raw (uncooked) · 136 kcal · P 20.5 C 0 F 5.4
+- Pork, fresh, leg (ham), whole, lean and fat, cooked, roasted (cooked) · 273 kcal · P 26.8 C 0 F 17.6
+- Pork, fresh, leg (ham), whole, lean and fat, raw (uncooked) · 245 kcal · P 17.4 C 0 F 18.9
+- Poultry salad sandwich spread · 200 kcal · P 11.6 C 7.4 F 13.5
+- Prosciutto · 250 kcal · P 26 C 0 F 16
+- Roast beef spread · 223 kcal · P 15.3 C 3.5 F 16.3
+- Roast beef, deli style, prepackaged, sliced · 115 kcal · P 18.6 C 0.6 F 3.7
+- Salami · 407 kcal · P 22 C 2 F 34
+- Salami, cooked, beef (cooked) · 261 kcal · P 12.6 C 1.9 F 22.2
+- Salami, cooked, beef and pork (cooked) · 336 kcal · P 21.9 C 2.4 F 25.9
+- Salami, cooked, turkey (cooked) · 172 kcal · P 19.2 C 1.5 F 9.2
+- Salami, dry or hard, pork · 407 kcal · P 22.6 C 1.6 F 33.7
+- Salami, dry or hard, pork, beef · 378 kcal · P 21.1 C 0.7 F 31.7
+- Salami, Italian, pork · 425 kcal · P 21.7 C 1.2 F 37
+- Salami, Italian, pork and beef, dry, sliced, 50% less sodium · 350 kcal · P 21.8 C 6.4 F 26.4
+- Salami, pork, beef, less sodium · 396 kcal · P 15 C 15.2 F 30.5
+- Sandwich spread, pork, beef · 235 kcal · P 7.7 C 11.7 F 17.3
+- Scrapple, pork · 213 kcal · P 8.1 C 13.8 F 13.9
+- Smoked turkey slices · 104 kcal · P 18 C 2.5 F 2.3
+- Swisswurst, pork and beef, with swiss cheese, smoked · 307 kcal · P 12.7 C 1.6 F 27.4
+- Turkey breast, low salt, prepackaged or deli, luncheon meat · 109 kcal · P 21.8 C 3 F 0.8
+- Turkey breast, sliced, prepackaged · 106 kcal · P 14.8 C 2.2 F 3.8
+- Turkey, breast, smoked, lemon pepper flavor, 97% fat-free · 95 kcal · P 20.9 C 1.3 F 0.7
+- Turkey, white, rotisserie, deli cut · 112 kcal · P 13.5 C 7.3 F 3
+- Yachtwurst, with pistachio nuts, cooked (cooked) · 268 kcal · P 14.8 C 1.4 F 22.6
+
+### Meat › Sausage (68)
+
+- Blood sausage · 379 kcal · P 14.6 C 1.3 F 34.5
+- Bratwurst, beef and pork, smoked · 297 kcal · P 12.2 C 2 F 26.3
+- Bratwurst, chicken, cooked (cooked) · 176 kcal · P 19.4 C 0 F 10.4
+- Bratwurst, pork, beef and turkey, lite, smoked · 186 kcal · P 14.5 C 1.6 F 13.5
+- Bratwurst, pork, beef, link · 323 kcal · P 14.3 C 3 F 27.8
+- Bratwurst, pork, cooked (cooked) · 333 kcal · P 13.7 C 2.9 F 29.2
+- Bratwurst, veal, cooked (cooked) · 341 kcal · P 14 C 0 F 31.7
+- Braunschweiger (a liver sausage), pork · 327 kcal · P 14.5 C 3.1 F 28.5
+- Frankfurter · 290 kcal · P 11 C 3 F 26
+- Frankfurter, beef, heated (cooked) · 322 kcal · P 11.7 C 2.7 F 29.4
+- Frankfurter, beef, low fat · 140 kcal · P 12 C 1.6 F 9.5
+- Frankfurter, beef, pork, and turkey, fat free · 109 kcal · P 12.5 C 11.2 F 1.6
+- Frankfurter, beef, unheated (cooked) · 315 kcal · P 11.7 C 3 F 28.1
+- Frankfurter, chicken · 223 kcal · P 15.5 C 2.7 F 16.2
+- Frankfurter, low sodium · 312 kcal · P 12 C 1.8 F 28.5
+- Frankfurter, meat · 290 kcal · P 10.3 C 4.2 F 25.8
+- Frankfurter, meat and poultry, cooked, boiled (cooked) · 298 kcal · P 10.3 C 5 F 26.3
+- Frankfurter, meat and poultry, cooked, grilled (cooked) · 302 kcal · P 10.7 C 5.2 F 26.4
+- Frankfurter, meat and poultry, low fat · 121 kcal · P 15.5 C 8.3 F 2.8
+- Frankfurter, meat and poultry, unheated (cooked) · 277 kcal · P 9.7 C 5 F 24.2
+- Frankfurter, meat, heated (cooked) · 278 kcal · P 9.8 C 4.9 F 24.3
+- Frankfurter, pork · 269 kcal · P 12.8 C 0.2 F 23.7
+- Frankfurter, turkey · 223 kcal · P 12.2 C 3.8 F 17.3
+- Greek sausage (loukaniko) (uncooked) · 300 kcal · P 14 C 2 F 26
+- Greek sausage, grilled (cooked) · 320 kcal · P 17 C 1 F 28
+- Honey roll sausage, beef · 182 kcal · P 18.6 C 2.2 F 10.5
+- Knackwurst, knockwurst, pork, beef · 307 kcal · P 11.1 C 3.2 F 27.7
+- Liver sausage, liverwurst, pork · 326 kcal · P 14.1 C 2.2 F 28.5
+- Luncheon sausage, pork and beef · 260 kcal · P 15.4 C 1.6 F 20.9
+- Polish sausage, pork · 326 kcal · P 14.1 C 1.6 F 28.7
+- Pork sausage rice links, brown and serve, cooked (cooked) · 407 kcal · P 13.7 C 2.4 F 37.6
+- Pork sausage, link/patty, cooked, pan-fried (cooked) · 325 kcal · P 18.5 C 1.4 F 27.3
+- Pork sausage, link/patty, fully cooked, microwaved (cooked) · 438 kcal · P 15.1 C 0.6 F 41.7
+- Pork sausage, link/patty, fully cooked, unheated (cooked) · 392 kcal · P 13.5 C 0.7 F 37.3
+- Pork sausage, link/patty, reduced fat, cooked, pan-fried (cooked) · 267 kcal · P 20.9 C 0.2 F 20.3
+- Pork sausage, link/patty, reduced fat, unprepared (uncooked) · 217 kcal · P 16.8 C 0.2 F 16.6
+- Pork sausage, link/patty, unprepared (uncooked) · 288 kcal · P 15.4 C 0.9 F 24.8
+- Pork sausage, reduced sodium, cooked (cooked) · 271 kcal · P 9.4 C 8.1 F 22.4
+- Sausage, beef, cured, cooked, smoked (cooked) · 312 kcal · P 14.1 C 2.4 F 26.9
+- Sausage, beef, fresh, cooked (cooked) · 332 kcal · P 18.2 C 0.4 F 28
+- Sausage, breakfast sausage, beef, pre-cooked, unprepared (uncooked) · 327 kcal · P 12.9 C 4.6 F 28.2
+- Sausage, chicken or turkey, Italian style, lower sodium · 183 kcal · P 21.4 C 14.3 F 4.5
+- Sausage, chicken, beef, pork, skinless, smoked · 216 kcal · P 13.6 C 8.1 F 14.3
+- Sausage, grilled (cooked) · 300 kcal · P 16 C 2 F 25
+- Sausage, Italian, pork, mild, cooked, pan-fried (cooked) · 324 kcal · P 18.4 C 1.9 F 26.4
+- Sausage, Italian, pork, mild, raw (uncooked) · 290 kcal · P 13.9 C 3 F 24.3
+- Sausage, Italian, sweet, links · 149 kcal · P 16.1 C 2.1 F 8.4
+- Sausage, Italian, turkey, smoked · 158 kcal · P 15.1 C 3.8 F 8.8
+- Sausage, New england brand, pork, beef · 161 kcal · P 17.3 C 4.8 F 7.6
+- Sausage, Polish, beef with chicken, hot · 259 kcal · P 17.6 C 3.6 F 19.4
+- Sausage, Polish, pork and beef, smoked · 301 kcal · P 12.1 C 2 F 26.6
+- Sausage, pork and beef, fresh, cooked (cooked) · 396 kcal · P 13.8 C 2.7 F 36.3
+- Sausage, pork and beef, with cheddar cheese, smoked · 296 kcal · P 12.9 C 2.1 F 25.8
+- Sausage, pork and turkey, pre-cooked (cooked) · 342 kcal · P 12.1 C 3.6 F 30.6
+- Sausage, pork, chorizo, link or ground, raw (uncooked) · 296 kcal · P 13.6 C 3.8 F 25.1
+- Sausage, pork, turkey, and beef, reduced sodium · 284 kcal · P 10.7 C 0 F 26.8
+- Sausage, smoked link sausage, pork · 309 kcal · P 12 C 0.9 F 28.2
+- Sausage, smoked link sausage, pork and beef · 320 kcal · P 12 C 2.4 F 28.7
+- Sausage, smoked link sausage, pork and beef (nonfat dry milk added) · 313 kcal · P 13.3 C 1.9 F 27.6
+- Sausage, summer, pork and beef, sticks, with cheddar cheese · 426 kcal · P 19.4 C 1.6 F 37.9
+- Sausage, turkey and pork, fresh, bulk, patty or link, cooked (cooked) · 307 kcal · P 22.7 C 0.7 F 23
+- Sausage, turkey, breakfast links, mild, raw (uncooked) · 174 kcal · P 15.9 C 3.2 F 10.4
+- Sausage, turkey, fresh, cooked (cooked) · 196 kcal · P 23.9 C 0 F 10.4
+- Sausage, turkey, fresh, raw (uncooked) · 155 kcal · P 18.8 C 0.5 F 8.1
+- Sausage, turkey, hot, smoked · 158 kcal · P 15.1 C 4.4 F 8.8
+- Sausage, turkey, pork, and beef, low fat, smoked · 101 kcal · P 8 C 10.9 F 2.5
+- Sausage, turkey, reduced fat, brown and serve, cooked (cooked) · 204 kcal · P 17 C 10.6 F 10.3
+- Thuringer, cervelat, summer sausage, beef, pork · 362 kcal · P 17.5 C 3.3 F 30.4
+
+### Meat › Lamb & goat (298)
+
+- Goat meat (uncooked) · 109 kcal · P 20.6 C 0 F 2.3
+- Goat, roasted (cooked) · 143 kcal · P 27 C 0 F 3
+- Lamb (uncooked) · 282 kcal · P 16.6 C 0 F 23.4
+- Lamb chops (uncooked) · 282 kcal · P 16.4 C 0 F 23.4
+- Lamb chops, grilled (cooked) · 294 kcal · P 25 C 0 F 21
+- Lamb mince, cooked, broiled (cooked) · 283 kcal · P 24.8 C 0 F 19.7
+- Lamb mince, raw (uncooked) · 282 kcal · P 16.6 C 0 F 23.4
+- Lamb, Australian, ground, 85% lean / 15% fat, raw (uncooked) · 255 kcal · P 17.1 C 0 F 20.7
+- Lamb, Australian, imported, fresh fat, cooked (cooked) · 639 kcal · P 9.4 C 0 F 66.4
+- Lamb, Australian, imported, fresh fat, raw (uncooked) · 648 kcal · P 6.3 C 0 F 68.9
+- Lamb, Australian, imported, fresh, composite of trimmed retail cuts lean only, cooked (cooked) · 201 kcal · P 26.7 C 0 F 9.6
+- Lamb, Australian, imported, fresh, composite of trimmed retail cuts lean only, raw (uncooked) · 142 kcal · P 20.3 C 0 F 6.2
+- Lamb, Australian, imported, fresh, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, cooked (cooked) · 256 kcal · P 24.5 C 0 F 16.8
+- Lamb, Australian, imported, fresh, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 229 kcal · P 17.8 C 0 F 17
+- Lamb, Australian, imported, fresh, external fat, cooked (cooked) · 538 kcal · P 16.9 C 0 F 52.3
+- Lamb, Australian, imported, fresh, external fat, raw (uncooked) · 487 kcal · P 12.6 C 0 F 48.5
+- Lamb, Australian, imported, fresh, foreshank lean only, cooked, braised (cooked) · 165 kcal · P 27.5 C 0 F 5.2
+- Lamb, Australian, imported, fresh, foreshank lean only, raw (uncooked) · 123 kcal · P 20.8 C 0 F 3.8
+- Lamb, Australian, imported, fresh, foreshank, lean and fat, trimmed to 1/8 in fat, cooked, braised (cooked) · 236 kcal · P 24.8 C 0 F 14.4
+- Lamb, Australian, imported, fresh, foreshank, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 195 kcal · P 18.9 C 0 F 12.7
+- Lamb, Australian, imported, fresh, leg, bottom, boneless lean only, cooked, roasted (cooked) · 190 kcal · P 28.6 C 0 F 8.4
+- Lamb, Australian, imported, fresh, leg, bottom, boneless lean only, raw (uncooked) · 136 kcal · P 22.3 C 0 F 5.2
+- Lamb, Australian, imported, fresh, leg, bottom, boneless, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 219 kcal · P 27.5 C 0 F 12
+- Lamb, Australian, imported, fresh, leg, bottom, boneless, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 187 kcal · P 21 C 0 F 11.4
+- Lamb, Australian, imported, fresh, leg, center slice, bone-in lean only, cooked, broiled (cooked) · 183 kcal · P 26.8 C 0 F 7.7
+- Lamb, Australian, imported, fresh, leg, center slice, bone-in lean only, raw (uncooked) · 143 kcal · P 20.7 C 0 F 6.1
+- Lamb, Australian, imported, fresh, leg, center slice, bone-in, lean and fat, trimmed to 1/8 in fat, cooked, broiled (cooked) · 215 kcal · P 25.5 C 0 F 11.8
+- Lamb, Australian, imported, fresh, leg, center slice, bone-in, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 195 kcal · P 19.2 C 0 F 12.6
+- Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in lean only, cooked, braised (cooked) · 174 kcal · P 30.7 C 0 F 5.6
+- Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in lean only, raw (uncooked) · 122 kcal · P 22.5 C 0 F 3.5
+- Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, lean and fat, trimmed to 1/8 in fat, cooked, braised (cooked) · 204 kcal · P 29.5 C 0 F 9.5
+- Lamb, Australian, imported, fresh, leg, hindshank, heel on, bone-in, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 196 kcal · P 20.6 C 0 F 12.7
+- Lamb, Australian, imported, fresh, leg, shank half lean only, cooked, roasted (cooked) · 182 kcal · P 27.2 C 0 F 7.3
+- Lamb, Australian, imported, fresh, leg, shank half lean only, raw (uncooked) · 133 kcal · P 20.5 C 0 F 5.1
+- Lamb, Australian, imported, fresh, leg, shank half, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 231 kcal · P 25.3 C 0 F 13.7
+- Lamb, Australian, imported, fresh, leg, shank half, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 201 kcal · P 18.6 C 0 F 13.5
+- Lamb, Australian, imported, fresh, leg, sirloin chops, boneless lean only, cooked, broiled (cooked) · 188 kcal · P 27.6 C 0 F 7.8
+- Lamb, Australian, imported, fresh, leg, sirloin chops, boneless lean only, raw (uncooked) · 132 kcal · P 20.4 C 0 F 4.9
+- Lamb, Australian, imported, fresh, leg, sirloin chops, boneless, lean and fat, trimmed to 1/8 in fat, cooked, broiled (cooked) · 235 kcal · P 25.8 C 0 F 13.8
+- Lamb, Australian, imported, fresh, leg, sirloin chops, boneless, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 208 kcal · P 18.3 C 0 F 14.4
+- Lamb, Australian, imported, fresh, leg, sirloin half, boneless lean only, cooked, roasted (cooked) · 215 kcal · P 27.8 C 0 F 10.7
+- Lamb, Australian, imported, fresh, leg, sirloin half, boneless lean only, raw (uncooked) · 138 kcal · P 20.5 C 0 F 5.6
+- Lamb, Australian, imported, fresh, leg, sirloin half, boneless, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 281 kcal · P 24.9 C 0 F 19.4
+- Lamb, Australian, imported, fresh, leg, sirloin half, boneless, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 254 kcal · P 17.3 C 0 F 20
+- Lamb, Australian, imported, fresh, leg, trotter off, bone-in lean only, cooked, roasted (cooked) · 215 kcal · P 32.1 C 0 F 9.6
+- Lamb, Australian, imported, fresh, leg, trotter off, bone-in lean only, raw (uncooked) · 131 kcal · P 23.1 C 0 F 4.3
+- Lamb, Australian, imported, fresh, leg, trotter off, bone-in, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 226 kcal · P 30.2 C 0.1 F 11.6
+- Lamb, Australian, imported, fresh, leg, trotter off, bone-in, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 175 kcal · P 22 C 0 F 9.7
+- Lamb, Australian, imported, fresh, leg, whole (shank and sirloin) lean only, cooked, roasted (cooked) · 190 kcal · P 27.3 C 0 F 8.1
+- Lamb, Australian, imported, fresh, leg, whole (shank and sirloin) lean only, raw (uncooked) · 135 kcal · P 20.5 C 0 F 5.2
+- Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 244 kcal · P 25.2 C 0 F 15.1
+- Lamb, Australian, imported, fresh, leg, whole (shank and sirloin), lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 215 kcal · P 18.2 C 0 F 15.2
+- Lamb, Australian, imported, fresh, loin lean only, cooked, broiled (cooked) · 192 kcal · P 26.5 C 0 F 8.8
+- Lamb, Australian, imported, fresh, loin lean only, raw (uncooked) · 146 kcal · P 21 C 0 F 6.2
+- Lamb, Australian, imported, fresh, loin, lean and fat, trimmed to 1/8 in fat, cooked, broiled (cooked) · 219 kcal · P 25.5 C 0 F 12.3
+- Lamb, Australian, imported, fresh, loin, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 203 kcal · P 19.3 C 0 F 13.4
+- Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in lean only, cooked, roasted (cooked) · 244 kcal · P 28 C 0 F 14.6
+- Lamb, Australian, imported, fresh, rack, roast, frenched, bone-in, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 291 kcal · P 26 C 0 F 20.8
+- Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in lean only, cooked, roasted (cooked) · 175 kcal · P 26.5 C 0 F 7.6
+- Lamb, Australian, imported, fresh, rack, roast, frenched, denuded, bone-in, lean and fat, trimmed to 0 in fat, cooked, roasted (cooked) · 193 kcal · P 26 C 0 F 9.9
+- Lamb, Australian, imported, fresh, rib chop, frenched, bone-in lean only, cooked, grilled (cooked) · 234 kcal · P 32.2 C 0 F 11.7
+- Lamb, Australian, imported, fresh, rib chop, frenched, bone-in, lean and fat, trimmed to 1/8 in fat, cooked, grilled (cooked) · 305 kcal · P 28.5 C 0 F 21.2
+- Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in lean only, cooked, grilled (cooked) · 236 kcal · P 33.2 C 0 F 11.5
+- Lamb, Australian, imported, fresh, rib chop, frenched, denuded, bone-in, lean and fat, trimmed to 0 in fat, cooked, grilled (cooked) · 276 kcal · P 30.9 C 0 F 17
+- Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in lean only, raw (uncooked) · 147 kcal · P 24.1 C 0 F 5.6
+- Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 237 kcal · P 21.3 C 0 F 16.9
+- Lamb, Australian, imported, fresh, seam fat, cooked (cooked) · 554 kcal · P 13.8 C 1.6 F 54.7
+- Lamb, Australian, imported, fresh, seam fat, raw (uncooked) · 459 kcal · P 15.7 C 0 F 44
+- Lamb, Australian, imported, fresh, shoulder, arm lean only, raw (uncooked) · 137 kcal · P 19.9 C 0 F 5.8
+- Lamb, Australian, imported, fresh, shoulder, arm lean only,, cooked, braised (cooked) · 238 kcal · P 34.2 C 0 F 10.2
+- Lamb, Australian, imported, fresh, shoulder, arm, lean and fat, trimmed to 1/8 in fat, cooked, braised (cooked) · 311 kcal · P 29.7 C 0 F 20.4
+- Lamb, Australian, imported, fresh, shoulder, arm, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 243 kcal · P 17.1 C 0 F 18.9
+- Lamb, Australian, imported, fresh, shoulder, blade lean and fat, cooked, broiled (cooked) · 291 kcal · P 21.7 C 0 F 22
+- Lamb, Australian, imported, fresh, shoulder, blade lean only, raw (uncooked) · 164 kcal · P 19.1 C 0 F 9.1
+- Lamb, Australian, imported, fresh, shoulder, blade, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 262 kcal · P 16.5 C 0 F 21.3
+- Lamb, Australian, imported, fresh, shoulder, whole (arm and blade) lean only, cooked (cooked) · 233 kcal · P 26.2 C 0 F 13.4
+- Lamb, Australian, imported, fresh, shoulder, whole (arm and blade) lean only,, raw (uncooked) · 155 kcal · P 19.4 C 0 F 8
+- Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, cooked (cooked) · 296 kcal · P 23.6 C 0 F 21.7
+- Lamb, Australian, imported, fresh, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 256 kcal · P 16.7 C 0 F 20.5
+- Lamb, Australian, imported, fresh, shoulder,blade lean only, cooked, broiled (cooked) · 231 kcal · P 23.8 C 0 F 14.4
+- Lamb, Australian, imported, fresh, tenderloin, boneless lean only, cooked, roasted (cooked) · 184 kcal · P 31 C 0 F 6.7
+- Lamb, Australian, imported, fresh, tenderloin, boneless lean only, raw (uncooked) · 136 kcal · P 23.4 C 0 F 4.7
+- Lamb, Australian, imported, fresh, tenderloin, boneless, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 187 kcal · P 30.9 C 0 F 7
+- Lamb, Australian, imported, fresh, tenderloin, boneless, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 143 kcal · P 23.2 C 0 F 5.5
+- Lamb, composite of trimmed retail cuts fat, cooked (cooked) · 586 kcal · P 12.2 C 0 F 59.2
+- Lamb, composite of trimmed retail cuts fat, raw (uncooked) · 665 kcal · P 6.7 C 0 F 70.6
+- Lamb, composite of trimmed retail cuts, lean and fat, trimmed to 1/4 in fat, choice, cooked (cooked) · 294 kcal · P 24.5 C 0 F 20.9
+- Lamb, composite of trimmed retail cuts, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 267 kcal · P 16.9 C 0 F 21.6
+- Lamb, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, choice, cooked (cooked) · 271 kcal · P 25.5 C 0 F 18
+- Lamb, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 243 kcal · P 17.5 C 0 F 18.7
+- Lamb, composite of trimmed retail cuts, lean only, trimmed to 1/4 in fat, choice, cooked (cooked) · 206 kcal · P 28.2 C 0 F 9.5
+- Lamb, composite of trimmed retail cuts, lean only, trimmed to 1/4 in fat, choice, raw (uncooked) · 134 kcal · P 20.3 C 0 F 5.3
+- Lamb, cubed for stew or kabob (leg and shoulder) lean only, cooked, braised (cooked) · 223 kcal · P 33.7 C 0 F 8.8
+- Lamb, cubed for stew or kabob (leg and shoulder) lean only, cooked, broiled (cooked) · 186 kcal · P 28.1 C 0 F 7.3
+- Lamb, cubed for stew or kabob (leg and shoulder) lean only, raw (uncooked) · 134 kcal · P 20.2 C 0 F 5.3
+- Lamb, foreshank lean and fat, cooked, braised (cooked) · 243 kcal · P 28.4 C 0 F 13.5
+- Lamb, foreshank lean only, raw (uncooked) · 120 kcal · P 21.1 C 0 F 3.3
+- Lamb, foreshank, lean and fat, trimmed to 1/4 in fat, choice, cooked, braised (cooked) · 243 kcal · P 28.4 C 0 F 13.5
+- Lamb, foreshank, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 201 kcal · P 18.9 C 0 F 13.4
+- Lamb, foreshank, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 201 kcal · P 18.9 C 0 F 13.4
+- Lamb, foreshank, lean only, trimmed to 1/4 in fat, choice, cooked, braised (cooked) · 187 kcal · P 31 C 0 F 6
+- Lamb, leg, shank half lean only, cooked, roasted (cooked) · 180 kcal · P 28.2 C 0 F 6.7
+- Lamb, leg, shank half lean only, raw (uncooked) · 125 kcal · P 20.5 C 0 F 4.2
+- Lamb, leg, shank half, lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 225 kcal · P 26.4 C 0 F 12.5
+- Lamb, leg, shank half, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 201 kcal · P 18.6 C 0 F 13.5
+- Lamb, leg, shank half, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 217 kcal · P 26.7 C 0 F 11.4
+- Lamb, leg, shank half, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 185 kcal · P 19 C 0 F 11.5
+- Lamb, leg, sirloin half lean only, cooked, roasted (cooked) · 204 kcal · P 28.4 C 0 F 9.2
+- Lamb, leg, sirloin half lean only, raw (uncooked) · 134 kcal · P 20.6 C 0 F 5.1
+- Lamb, leg, sirloin half, lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 292 kcal · P 24.6 C 0 F 20.7
+- Lamb, leg, sirloin half, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 272 kcal · P 16.9 C 0 F 22.1
+- Lamb, leg, sirloin half, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 284 kcal · P 25 C 0 F 19.7
+- Lamb, leg, sirloin half, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 261 kcal · P 17.2 C 0 F 20.8
+- Lamb, leg, whole (shank and sirloin) lean only, cooked, roasted (cooked) · 191 kcal · P 28.3 C 0 F 7.7
+- Lamb, leg, whole (shank and sirloin) lean only, raw (uncooked) · 128 kcal · P 20.6 C 0 F 4.5
+- Lamb, leg, whole (shank and sirloin), lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 258 kcal · P 25.6 C 0 F 16.5
+- Lamb, leg, whole (shank and sirloin), lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 230 kcal · P 17.9 C 0 F 17.1
+- Lamb, leg, whole (shank and sirloin), lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 242 kcal · P 26.2 C 0 F 14.4
+- Lamb, leg, whole (shank and sirloin), lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 209 kcal · P 18.5 C 0 F 14.4
+- Lamb, loin lean only, cooked, broiled (cooked) · 216 kcal · P 30 C 0 F 9.7
+- Lamb, loin lean only, cooked, roasted (cooked) · 202 kcal · P 26.6 C 0 F 9.8
+- Lamb, loin lean only, raw (uncooked) · 143 kcal · P 20.9 C 0 F 5.9
+- Lamb, loin, lean and fat, trimmed to 1/4 in fat, choice, cooked, broiled (cooked) · 316 kcal · P 25.2 C 0 F 23.1
+- Lamb, loin, lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 309 kcal · P 22.6 C 0 F 23.6
+- Lamb, loin, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 310 kcal · P 16.3 C 0 F 26.6
+- Lamb, loin, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 297 kcal · P 26.1 C 0 F 20.6
+- Lamb, loin, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 290 kcal · P 23.3 C 0 F 21.1
+- Lamb, loin, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 279 kcal · P 17.2 C 0 F 22.8
+- Lamb, New Zealand, imported, brains, cooked, soaked and fried (cooked) · 154 kcal · P 14 C 0 F 10.9
+- Lamb, New Zealand, imported, brains, raw (uncooked) · 118 kcal · P 11.3 C 0 F 8
+- Lamb, New Zealand, imported, breast, lean only, cooked, braised (cooked) · 270 kcal · P 28.2 C 0 F 17.5
+- Lamb, New Zealand, imported, breast, lean only, raw (uncooked) · 149 kcal · P 18.3 C 1 F 8
+- Lamb, New Zealand, imported, chump, boneless, lean only, cooked, fast roasted (cooked) · 142 kcal · P 23.7 C 0 F 5.3
+- Lamb, New Zealand, imported, chump, boneless, lean only, raw (uncooked) · 121 kcal · P 21.7 C 0 F 3.8
+- Lamb, New Zealand, imported, flap, boneless, lean and fat, cooked, braised (cooked) · 376 kcal · P 20.5 C 0.1 F 32.6
+- Lamb, New Zealand, imported, flap, boneless, lean and fat, raw (uncooked) · 337 kcal · P 16.2 C 0.3 F 30.1
+- Lamb, New Zealand, imported, flap, boneless, lean only, cooked, braised (cooked) · 234 kcal · P 27.9 C 0 F 13.6
+- Lamb, New Zealand, imported, flap, boneless, lean only, raw (uncooked) · 180 kcal · P 21.7 C 0 F 10.3
+- Lamb, New Zealand, imported, fore-shank, lean and fat, cooked, braised (cooked) · 256 kcal · P 30.4 C 0 F 15
+- Lamb, New Zealand, imported, fore-shank, lean and fat, raw (uncooked) · 183 kcal · P 20.1 C 0.1 F 11.4
+- Lamb, New Zealand, imported, fore-shank, lean only, cooked, braised (cooked) · 209 kcal · P 33.3 C 0 F 8.4
+- Lamb, New Zealand, imported, fore-shank, lean only, raw (uncooked) · 122 kcal · P 22.1 C 0 F 3.8
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, lean and fat, cooked (cooked) · 305 kcal · P 24.4 C 0 F 22.3
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, lean and fat, raw (uncooked) · 277 kcal · P 16.7 C 0 F 22.7
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, cooked (cooked) · 270 kcal · P 25.3 C 0 F 18
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 232 kcal · P 18 C 0 F 17.2
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, lean only, cooked (cooked) · 206 kcal · P 29.6 C 0 F 8.9
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, lean only, raw (uncooked) · 128 kcal · P 20.8 C 0 F 4.4
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, cooked (cooked) · 586 kcal · P 9.7 C 0 F 60.4
+- Lamb, New Zealand, imported, frozen, composite of trimmed retail cuts, separable fat, raw (uncooked) · 640 kcal · P 6.9 C 0 F 67.6
+- Lamb, New Zealand, imported, frozen, foreshank, lean and fat, trimmed to 1/8 in fat, cooked, braised (cooked) · 258 kcal · P 27 C 0 F 15.8
+- Lamb, New Zealand, imported, frozen, foreshank, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 223 kcal · P 18 C 0 F 16.2
+- Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), lean and fat, cooked, roasted (cooked) · 246 kcal · P 24.8 C 0 F 15.6
+- Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 234 kcal · P 25.3 C 0 F 14
+- Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 201 kcal · P 18.8 C 0 F 13.4
+- Lamb, New Zealand, imported, frozen, leg, whole (shank and sirloin), lean only, cooked, roasted (cooked) · 181 kcal · P 27.7 C 0 F 7
+- Lamb, New Zealand, imported, frozen, loin, lean and fat, cooked, broiled (cooked) · 315 kcal · P 23.4 C 0 F 23.9
+- Lamb, New Zealand, imported, frozen, loin, lean and fat, trimmed to 1/8 in fat, cooked, broiled (cooked) · 296 kcal · P 24.4 C 0 F 21.3
+- Lamb, New Zealand, imported, frozen, loin, lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 273 kcal · P 17.2 C 0 F 22.1
+- Lamb, New Zealand, imported, frozen, loin, lean only, cooked, broiled (cooked) · 199 kcal · P 29.3 C 0 F 8.2
+- Lamb, new zealand, imported, frozen, rib lean and fat, raw (uncooked) · 311 kcal · P 15.9 C 0 F 27
+- Lamb, New Zealand, imported, frozen, rib, lean and fat, trimmed to 1/8 in fat, cooked, roasted (cooked) · 317 kcal · P 19.9 C 0 F 25.7
+- Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), lean and fat, cooked, braised (cooked) · 357 kcal · P 28.2 C 0 F 26.3
+- Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, cooked, braised (cooked) · 342 kcal · P 29.4 C 0 F 24
+- Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, raw (uncooked) · 251 kcal · P 17.2 C 0 F 19.7
+- Lamb, New Zealand, imported, frozen, shoulder, whole (arm and blade), lean only, cooked, braised (cooked) · 285 kcal · P 34.1 C 0 F 15.5
+- Lamb, New Zealand, imported, ground lamb, cooked, braised (cooked) · 192 kcal · P 22.6 C 0 F 11.3
+- Lamb, New Zealand, imported, ground lamb, raw (uncooked) · 193 kcal · P 20.3 C 0 F 12.4
+- Lamb, New Zealand, imported, heart, cooked, soaked and simmered (cooked) · 161 kcal · P 26.3 C 0 F 6.2
+- Lamb, New Zealand, imported, heart, raw (uncooked) · 105 kcal · P 18.1 C 0 F 3.7
+- Lamb, New Zealand, imported, hind-shank, lean and fat, cooked, braised (cooked) · 247 kcal · P 29.6 C 0 F 14.2
+- Lamb, New Zealand, imported, hind-shank, lean and fat, raw (uncooked) · 186 kcal · P 18.4 C 0.7 F 12.1
+- Lamb, New Zealand, imported, hind-shank, lean only, cooked, braised (cooked) · 196 kcal · P 32.5 C 0 F 7.4
+- Lamb, New Zealand, imported, hind-shank, lean only, raw (uncooked) · 115 kcal · P 20.4 C 0.7 F 3.4
+- Lamb, New Zealand, imported, kidney, cooked, soaked and fried (cooked) · 112 kcal · P 19.8 C 0.2 F 3.6
+- Lamb, New Zealand, imported, kidney, raw (uncooked) · 84 kcal · P 15.2 C 0 F 2.5
+- Lamb, New Zealand, imported, leg chop/steak, bone-in, lean and fat, cooked, fast fried (cooked) · 212 kcal · P 24.3 C 0 F 12.8
+- Lamb, New Zealand, imported, leg chop/steak, bone-in, lean and fat, raw (uncooked) · 206 kcal · P 18.6 C 0.1 F 14.5
+- Lamb, New Zealand, imported, leg chop/steak, bone-in, lean only, cooked, fast fried (cooked) · 162 kcal · P 26.3 C 0 F 6.4
+- Lamb, New Zealand, imported, leg chop/steak, bone-in, lean only, raw (uncooked) · 126 kcal · P 21.1 C 0 F 4.6
+- Lamb, New Zealand, imported, liver, cooked, soaked and fried (cooked) · 168 kcal · P 25.8 C 1.5 F 6.6
+- Lamb, New Zealand, imported, liver, raw (uncooked) · 136 kcal · P 20.7 C 2.2 F 4.9
+- Lamb, New Zealand, imported, loin chop, lean and fat, cooked, fast fried (cooked) · 332 kcal · P 21.5 C 0.4 F 27.1
+- Lamb, New Zealand, imported, loin chop, lean and fat, raw (uncooked) · 298 kcal · P 15.4 C 0.2 F 26.2
+- Lamb, New Zealand, imported, loin chop, lean only, cooked, fast fried (cooked) · 208 kcal · P 27.4 C 0.4 F 10.7
+- Lamb, New Zealand, imported, loin chop, lean only, raw (uncooked) · 142 kcal · P 20 C 0 F 6.9
+- Lamb, New Zealand, imported, loin saddle, lean and fat, cooked, fast roasted (cooked) · 274 kcal · P 21.1 C 0.1 F 21
+- Lamb, New Zealand, imported, loin saddle, lean and fat, raw (uncooked) · 273 kcal · P 16.6 C 0.2 F 22.9
+- Lamb, New Zealand, imported, loin saddle, lean only, cooked, fast roasted (cooked) · 162 kcal · P 25.5 C 0 F 6.7
+- Lamb, New Zealand, imported, loin saddle, lean only, raw (uncooked) · 131 kcal · P 20.9 C 0 F 5.3
+- Lamb, New Zealand, imported, loin, boneless, lean and fat, cooked, fast roasted (cooked) · 157 kcal · P 29 C 0 F 4.6
+- Lamb, New Zealand, imported, loin, boneless, lean and fat, raw (uncooked) · 122 kcal · P 21.4 C 0 F 4
+- Lamb, New Zealand, imported, loin, boneless, lean only, cooked, fast roasted (cooked) · 156 kcal · P 29 C 0 F 4.5
+- Lamb, New Zealand, imported, loin, boneless, lean only, raw (uncooked) · 120 kcal · P 21.5 C 0 F 3.8
+- Lamb, New Zealand, imported, neck chops, lean and fat, cooked, braised (cooked) · 307 kcal · P 28.5 C 0 F 21.4
+- Lamb, New Zealand, imported, neck chops, lean and fat, raw (uncooked) · 231 kcal · P 17.4 C 0.1 F 17.9
+- Lamb, New Zealand, imported, neck chops, lean only, cooked, braised (cooked) · 264 kcal · P 31.4 C 0 F 15.4
+- Lamb, New Zealand, imported, neck chops, lean only, raw (uncooked) · 151 kcal · P 19.8 C 0 F 8
+- Lamb, New Zealand, imported, netted shoulder, rolled, boneless, lean and fat, cooked, slow roasted (cooked) · 287 kcal · P 21.5 C 0.1 F 22.3
+- Lamb, New Zealand, imported, netted shoulder, rolled, boneless, lean and fat, raw (uncooked) · 252 kcal · P 16.9 C 0.2 F 20.4
+- Lamb, New Zealand, imported, netted shoulder, rolled, boneless, lean only, cooked, slow roasted (cooked) · 199 kcal · P 25.1 C 0 F 10.9
+- Lamb, New Zealand, imported, netted shoulder, rolled, boneless, lean only, raw (uncooked) · 143 kcal · P 20.2 C 0 F 6.9
+- Lamb, New Zealand, imported, rack - fully frenched, lean and fat, cooked, fast roasted (cooked) · 195 kcal · P 23.6 C 0 F 11.2
+- Lamb, New Zealand, imported, rack - fully frenched, lean and fat, raw (uncooked) · 169 kcal · P 19.9 C 0.1 F 10
+- Lamb, New Zealand, imported, rack - fully frenched, lean only, cooked, fast roasted (cooked) · 173 kcal · P 24.4 C 0 F 8.4
+- Lamb, New Zealand, imported, rack - fully frenched, lean only, raw (uncooked) · 147 kcal · P 20.6 C 0 F 7.1
+- Lamb, New Zealand, imported, rack - partly frenched, lean and fat, cooked, fast roasted (cooked) · 253 kcal · P 22.1 C 0 F 18.3
+- Lamb, New Zealand, imported, rack - partly frenched, lean and fat, raw (uncooked) · 240 kcal · P 18.1 C 0.1 F 18.5
+- Lamb, New Zealand, imported, rack - partly frenched, lean only, cooked, fast roasted (cooked) · 193 kcal · P 24.4 C 0 F 10.6
+- Lamb, New Zealand, imported, rack - partly frenched, lean only, raw (uncooked) · 160 kcal · P 20.7 C 0 F 8.6
+- Lamb, New Zealand, imported, square-cut shoulder chops, lean and fat, cooked, braised (cooked) · 322 kcal · P 26.8 C 0.1 F 23.9
+- Lamb, New Zealand, imported, square-cut shoulder chops, lean and fat, raw (uncooked) · 275 kcal · P 17 C 0.2 F 22.8
+- Lamb, New Zealand, imported, square-cut shoulder chops, lean only, cooked, braised (cooked) · 255 kcal · P 31.1 C 0 F 14.6
+- Lamb, New Zealand, imported, square-cut shoulder chops, lean only, raw (uncooked) · 164 kcal · P 20.6 C 0 F 9.1
+- Lamb, New Zealand, imported, square-cut shoulder, lean and fat, cooked, slow roasted (cooked) · 294 kcal · P 20.9 C 0 F 23.4
+- Lamb, New Zealand, imported, square-cut shoulder, lean and fat, raw (uncooked) · 272 kcal · P 16.2 C 0.2 F 22.9
+- Lamb, New Zealand, imported, square-cut shoulder, lean only, cooked, slow roasted (cooked) · 192 kcal · P 25.1 C 0 F 10.1
+- Lamb, New Zealand, imported, square-cut shoulder, lean only, raw (uncooked) · 154 kcal · P 19.7 C 0 F 8.3
+- Lamb, New Zealand, imported, subcutaneous fat, cooked (cooked) · 674 kcal · P 5.2 C 0.6 F 72.3
+- Lamb, New Zealand, imported, sweetbread, cooked, soaked and simmered (cooked) · 144 kcal · P 21.1 C 0 F 6.6
+- Lamb, New Zealand, imported, sweetbread, raw (uncooked) · 72 kcal · P 11 C 0 F 3.2
+- Lamb, New Zealand, imported, tenderloin, lean and fat, cooked, fast fried (cooked) · 157 kcal · P 27.9 C 0 F 5
+- Lamb, New Zealand, imported, tenderloin, lean and fat, raw (uncooked) · 120 kcal · P 20.4 C 0 F 4.2
+- Lamb, New Zealand, imported, tenderloin, lean only, cooked, fast fried (cooked) · 155 kcal · P 27.9 C 0 F 4.8
+- Lamb, New Zealand, imported, tenderloin, lean only, raw (uncooked) · 116 kcal · P 20.5 C 0 F 3.8
+- Lamb, New Zealand, imported, testes, cooked, soaked and fried (cooked) · 125 kcal · P 21 C 0 F 4.6
+- Lamb, New Zealand, imported, testes, raw (uncooked) · 68 kcal · P 11.4 C 0.1 F 2.4
+- Lamb, New Zealand, imported, tongue - swiss cut, cooked, soaked and simmered (cooked) · 272 kcal · P 17.5 C 0.9 F 22
+- Lamb, New Zealand, imported, tongue - swiss cut, raw (uncooked) · 225 kcal · P 14.3 C 0 F 18.6
+- Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, lean and fat, cooked, slow roasted (cooked) · 208 kcal · P 23.4 C 0 F 12.7
+- Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, lean and fat, raw (uncooked) · 121 kcal · P 20.9 C 0 F 4.1
+- Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, lean only, cooked, slow roasted (cooked) · 159 kcal · P 25.3 C 0 F 6.4
+- Lamb, New Zealand, imported, tunnel-boned leg, chump off, shank off, lean only, raw (uncooked) · 121 kcal · P 20.9 C 0 F 4.1
+- Lamb, rib lean only, cooked, broiled (cooked) · 235 kcal · P 27.7 C 0 F 13
+- Lamb, rib lean only, cooked, roasted (cooked) · 232 kcal · P 26.2 C 0 F 13.3
+- Lamb, rib lean only, raw (uncooked) · 169 kcal · P 20 C 0 F 9.2
+- Lamb, rib, lean and fat, trimmed to 1/4 in fat, choice, cooked, broiled (cooked) · 361 kcal · P 22.1 C 0 F 29.6
+- Lamb, rib, lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 359 kcal · P 21.1 C 0 F 29.8
+- Lamb, rib, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 372 kcal · P 14.5 C 0 F 34.4
+- Lamb, rib, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 340 kcal · P 23.1 C 0 F 26.8
+- Lamb, rib, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 341 kcal · P 21.8 C 0 F 27.5
+- Lamb, rib, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 342 kcal · P 15.3 C 0 F 30.7
+- Lamb, shoulder, arm lean and fat, cooked, broiled (cooked) · 269 kcal · P 24.9 C 0 F 18.1
+- Lamb, shoulder, arm lean and fat, roasted (cooked) · 267 kcal · P 22.9 C 0 F 18.8
+- Lamb, shoulder, arm lean only, cooked, braised (cooked) · 279 kcal · P 35.5 C 0 F 14.1
+- Lamb, shoulder, arm lean only, cooked, roasted (cooked) · 192 kcal · P 25.5 C 0 F 9.3
+- Lamb, shoulder, arm lean only, raw (uncooked) · 132 kcal · P 20 C 0 F 5.2
+- Lamb, shoulder, arm, lean and fat, trimmed to 1/4 in fat, choice, cooked, braised (cooked) · 346 kcal · P 30.4 C 0 F 24
+- Lamb, shoulder, arm, lean and fat, trimmed to 1/4 in fat, choice, cooked, broiled (cooked) · 281 kcal · P 24.4 C 0 F 19.6
+- Lamb, shoulder, arm, lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 279 kcal · P 22.5 C 0 F 20.2
+- Lamb, shoulder, arm, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 260 kcal · P 16.8 C 0 F 20.9
+- Lamb, shoulder, arm, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 337 kcal · P 31.1 C 0 F 22.7
+- Lamb, shoulder, arm, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 244 kcal · P 17.2 C 0 F 18.9
+- Lamb, shoulder, arm, lean only, trimmed to 1/4 in fat, choice, cooked, broiled (cooked) · 200 kcal · P 27.7 C 0 F 9
+- Lamb, shoulder, blade lean only, cooked, braised (cooked) · 288 kcal · P 32.4 C 0 F 16.6
+- Lamb, shoulder, blade lean only, cooked, broiled (cooked) · 211 kcal · P 25.5 C 0 F 11.3
+- Lamb, shoulder, blade lean only, cooked, roasted (cooked) · 209 kcal · P 24.6 C 0 F 11.6
+- Lamb, shoulder, blade lean only, raw (uncooked) · 151 kcal · P 19.3 C 0 F 7.6
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/4 in fat, choice, cooked, braised (cooked) · 345 kcal · P 28.5 C 0 F 24.7
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/4 in fat, choice, cooked, broiled (cooked) · 278 kcal · P 23.1 C 0 F 19.9
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 281 kcal · P 22.3 C 0 F 20.6
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 259 kcal · P 16.6 C 0 F 20.9
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 339 kcal · P 28.9 C 0 F 23.9
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 267 kcal · P 23.5 C 0 F 18.5
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 270 kcal · P 22.6 C 0 F 19.2
+- Lamb, shoulder, blade, lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 244 kcal · P 17 C 0 F 19
+- Lamb, shoulder, whole (arm and blade) lean only, cooked, braised (cooked) · 283 kcal · P 32.8 C 0 F 15.9
+- Lamb, shoulder, whole (arm and blade) lean only, cooked, broiled (cooked) · 210 kcal · P 27.1 C 0 F 10.5
+- Lamb, shoulder, whole (arm and blade) lean only, cooked, roasted (cooked) · 204 kcal · P 24.9 C 0 F 10.8
+- Lamb, shoulder, whole (arm and blade) lean only, raw (uncooked) · 144 kcal · P 19.6 C 0 F 6.8
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/4 in fat, choice, cooked, braised (cooked) · 344 kcal · P 28.7 C 0 F 24.6
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/4 in fat, choice, cooked, broiled (cooked) · 278 kcal · P 24.4 C 0 F 19.3
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/4 in fat, choice, cooked, roasted (cooked) · 276 kcal · P 22.5 C 0 F 20
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/4 in fat, choice, raw (uncooked) · 264 kcal · P 16.6 C 0 F 21.5
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, choice, cooked, braised (cooked) · 338 kcal · P 29.5 C 0 F 23.6
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, choice, cooked, broiled (cooked) · 268 kcal · P 23.8 C 0 F 18.4
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, choice, cooked, roasted (cooked) · 269 kcal · P 22.7 C 0 F 19.1
+- Lamb, shoulder, whole (arm and blade), lean and fat, trimmed to 1/8 in fat, choice, raw (uncooked) · 244 kcal · P 17.1 C 0 F 19
+- Lamb, variety meats and by-products, brain, cooked, braised (cooked) · 145 kcal · P 12.6 C 0 F 10.2
+- Lamb, variety meats and by-products, brain, cooked, pan-fried (cooked) · 273 kcal · P 17 C 0 F 22.2
+- Lamb, variety meats and by-products, brain, raw (uncooked) · 122 kcal · P 10.4 C 0 F 8.6
+- Lamb, variety meats and by-products, heart, cooked, braised (cooked) · 185 kcal · P 25 C 1.9 F 7.9
+- Lamb, variety meats and by-products, heart, raw (uncooked) · 122 kcal · P 16.5 C 0.2 F 5.7
+- Lamb, variety meats and by-products, kidneys, cooked, braised (cooked) · 137 kcal · P 23.7 C 1 F 3.6
+- Lamb, variety meats and by-products, kidneys, raw (uncooked) · 97 kcal · P 15.7 C 0.8 F 3
+- Lamb, variety meats and by-products, liver, cooked, braised (cooked) · 220 kcal · P 30.6 C 2.5 F 8.8
+- Lamb, variety meats and by-products, liver, cooked, pan-fried (cooked) · 238 kcal · P 25.5 C 3.8 F 12.7
+- Lamb, variety meats and by-products, liver, raw (uncooked) · 139 kcal · P 20.4 C 1.8 F 5
+- Lamb, variety meats and by-products, lungs, cooked, braised (cooked) · 113 kcal · P 19.9 C 0 F 3.1
+- Lamb, variety meats and by-products, lungs, raw (uncooked) · 95 kcal · P 16.7 C 0 F 2.6
+- Lamb, variety meats and by-products, mechanically separated, raw (uncooked) · 276 kcal · P 15 C 0 F 23.5
+- Lamb, variety meats and by-products, pancreas, cooked, braised (cooked) · 234 kcal · P 22.8 C 0 F 15.1
+- Lamb, variety meats and by-products, pancreas, raw (uncooked) · 152 kcal · P 14.8 C 0 F 9.8
+- Lamb, variety meats and by-products, spleen, cooked, braised (cooked) · 156 kcal · P 26.5 C 0 F 4.8
+- Lamb, variety meats and by-products, spleen, raw (uncooked) · 101 kcal · P 17.2 C 0 F 3.1
+- Lamb, variety meats and by-products, tongue, cooked, braised (cooked) · 275 kcal · P 21.6 C 0 F 20.3
+- Lamb, variety meats and by-products, tongue, raw (uncooked) · 222 kcal · P 15.7 C 0 F 17.2
+- Roast lamb (cooked) · 258 kcal · P 25 C 0 F 17
+
+## Fish & seafood (289)
+
+### Fish & seafood › Tuna (19)
+
+- Bluefin tuna, cooked with dry heat (cooked) · 184 kcal · P 29.9 C 0 F 6.3
+- Bluefin tuna, raw (uncooked) · 144 kcal · P 23.3 C 0 F 4.9
+- Canned tuna, plain · 116 kcal · P 26 C 0 F 0.8
+- Fish, tuna salad · 187 kcal · P 16 C 9.4 F 9.3
+- Fish, tuna, light, canned in water, without salt, drained solids (cooked) · 116 kcal · P 25.5 C 0 F 0.8
+- Fish, tuna, white, canned in oil, without salt, drained solids (cooked) · 186 kcal · P 26.5 C 0 F 8.1
+- Fish, tuna, white, canned in water, without salt, drained solids (cooked) · 128 kcal · P 23.6 C 0 F 3
+- Light tuna in oil, canned, drained · 198 kcal · P 29.1 C 0 F 8.2
+- Skipjack tuna, cooked with dry heat (cooked) · 132 kcal · P 28.2 C 0 F 1.3
+- Skipjack tuna, raw (uncooked) · 103 kcal · P 22 C 0 F 1
+- Tuna in oil, drained · 198 kcal · P 29.1 C 0 F 8.2
+- Tuna in water, drained · 86 kcal · P 19.4 C 0 F 1
+- Tuna salad (with mayo) · 187 kcal · P 16 C 5 F 11
+- Tuna steak, fresh (uncooked) · 109 kcal · P 24.4 C 0 F 0.5
+- Tuna steak, grilled (cooked) · 184 kcal · P 30 C 0 F 6.3
+- White tuna in oil, canned, drained · 186 kcal · P 26.5 C 0 F 8.1
+- White tuna in water, canned, drained · 128 kcal · P 23.6 C 0 F 3
+- Yellowfin tuna, cooked with dry heat (cooked) · 130 kcal · P 29.2 C 0 F 0.6
+- Yellowfin tuna, raw (uncooked) · 109 kcal · P 24.4 C 0 F 0.5
+
+### Fish & seafood › Salmon (32)
+
+- Atlantic salmon, wild, cooked with dry heat (cooked) · 182 kcal · P 25.4 C 0 F 8.1
+- Atlantic salmon, wild, raw (uncooked) · 142 kcal · P 19.8 C 0 F 6.3
+- Baked salmon (cooked) · 200 kcal · P 22 C 0 F 12
+- Chinook salmon, cooked with dry heat (cooked) · 231 kcal · P 25.7 C 0 F 13.4
+- Chinook salmon, raw (uncooked) · 179 kcal · P 19.9 C 0 F 10.4
+- Farmed coho salmon, cooked with dry heat (cooked) · 178 kcal · P 24.3 C 0 F 8.2
+- Farmed coho salmon, raw (uncooked) · 160 kcal · P 21.3 C 0 F 7.7
+- Fish, salmon, chinook, smoked · 117 kcal · P 18.3 C 0 F 4.3
+- Fish, salmon, chinook, smoked, (lox), regular · 117 kcal · P 18.3 C 0 F 4.3
+- Fish, salmon, chum, canned, drained solids with bone (cooked) · 141 kcal · P 21.4 C 0 F 5.5
+- Fish, salmon, chum, canned, without salt, drained solids with bone (cooked) · 141 kcal · P 21.4 C 0 F 5.5
+- Fish, salmon, chum, cooked, dry heat (cooked) · 154 kcal · P 25.8 C 0 F 4.8
+- Fish, salmon, chum, raw (uncooked) · 120 kcal · P 20.1 C 0 F 3.8
+- Fish, salmon, coho, wild, cooked, dry heat (cooked) · 139 kcal · P 23.5 C 0 F 4.3
+- Fish, salmon, coho, wild, cooked, moist heat (cooked) · 184 kcal · P 27.4 C 0 F 7.5
+- Fish, salmon, coho, wild, raw (uncooked) · 146 kcal · P 21.6 C 0 F 5.9
+- Fish, salmon, pink, canned, drained solids (cooked) · 138 kcal · P 23.1 C 0 F 5
+- Fish, salmon, pink, canned, without salt, solids with bone and liquid (cooked) · 139 kcal · P 19.8 C 0 F 6.1
+- Fish, salmon, sockeye, canned, without salt, drained solids with bone (cooked) · 153 kcal · P 20.5 C 0 F 7.3
+- Grilled salmon (cooked) · 206 kcal · P 22 C 0 F 12.4
+- Pink salmon, canned, with bones and liquid · 129 kcal · P 19.7 C 0 F 5
+- Pink salmon, cooked with dry heat (cooked) · 153 kcal · P 24.6 C 0 F 5.3
+- Pink salmon, raw (uncooked) · 127 kcal · P 20.5 C 0 F 4.4
+- Salmon fillet (uncooked) · 208 kcal · P 20.4 C 0 F 13.4
+- Salmon nuggets, breaded, frozen, heated (cooked) · 212 kcal · P 12.7 C 14 F 11.7
+- Salmon nuggets, cooked as purchased, unheated (cooked) · 189 kcal · P 12 C 11.9 F 10.4
+- Salmon, cooked (cooked) · 206 kcal · P 22.1 C 0 F 12.4
+- Salmon, sockeye, canned, drained solids, without skin and bones (cooked) · 158 kcal · P 26.3 C 0 F 5.9
+- Salmon, sockeye, canned, total can contents (cooked) · 153 kcal · P 20.6 C 0 F 7.2
+- Sockeye salmon, canned, drained · 167 kcal · P 23.6 C 0 F 7.4
+- Sockeye salmon, cooked with dry heat (cooked) · 156 kcal · P 26.5 C 0 F 5.6
+- Sockeye salmon, raw (uncooked) · 131 kcal · P 22.3 C 0 F 4.7
+
+### Fish & seafood › Shrimp (24)
+
+- Crustaceans, crab, blue, canned (cooked) · 83 kcal · P 17.9 C 0 F 0.7
+- Crustaceans, crab, blue, crab cakes, home recipe · 155 kcal · P 20.2 C 0.5 F 7.5
+- Crustaceans, crab, dungeness, cooked, moist heat (cooked) · 110 kcal · P 22.3 C 1 F 1.2
+- Crustaceans, crab, dungeness, raw (uncooked) · 86 kcal · P 17.4 C 0.7 F 1
+- Crustaceans, crab, queen, cooked, moist heat (cooked) · 115 kcal · P 23.7 C 0 F 1.5
+- Crustaceans, crab, queen, raw (uncooked) · 90 kcal · P 18.5 C 0 F 1.2
+- Crustaceans, crayfish, mixed species, farmed, cooked, moist heat (cooked) · 87 kcal · P 17.5 C 0 F 1.3
+- Crustaceans, crayfish, mixed species, farmed, raw (uncooked) · 72 kcal · P 14.9 C 0 F 1
+- Crustaceans, crayfish, mixed species, wild, cooked, moist heat (cooked) · 82 kcal · P 16.8 C 0 F 1.2
+- Crustaceans, crayfish, mixed species, wild, raw (uncooked) · 77 kcal · P 16 C 0 F 1
+- Crustaceans, shrimp, cooked (cooked) · 99 kcal · P 24 C 0.2 F 0.3
+- Crustaceans, shrimp, mixed species, canned (cooked) · 100 kcal · P 20.4 C 0 F 1.4
+- Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture) (cooked) · 119 kcal · P 22.8 C 1.5 F 1.7
+- Crustaceans, shrimp, mixed species, raw (may contain additives to retain moisture) (uncooked) · 71 kcal · P 13.6 C 0.9 F 1
+- Crustaceans, shrimp, raw (uncooked) · 85 kcal · P 20.1 C 0 F 0.5
+- Mussels (uncooked) · 86 kcal · P 11.9 C 3.7 F 2.2
+- Shrimp (uncooked) · 85 kcal · P 20.1 C 0 F 0.5
+- Shrimp, baked or broiled (cooked) · 129 kcal · P 16.9 C 1.1 F 5.8
+- Shrimp, baked or broiled, coated (cooked) · 154 kcal · P 15.6 C 8.4 F 5.9
+- Shrimp, breaded and fried (cooked) · 242 kcal · P 21.4 C 11.1 F 12.3
+- Shrimp, canned (cooked) · 100 kcal · P 20.4 C 0 F 1.4
+- Shrimp, cooked (cooked) ·  kcal · P  C  F 
+- Shrimp, fried (cooked) · 218 kcal · P 12.3 C 11.9 F 12.9
+- Shrimp, grilled (cooked) · 119 kcal · P 23 C 0.2 F 1.7
+
+### Fish & seafood › Octopus (3)
+
+- Mollusks, octopus, common, cooked, moist heat (cooked) · 164 kcal · P 29.8 C 4.4 F 2.1
+- Octopus (uncooked) · 82 kcal · P 14.9 C 2.2 F 1
+- Octopus, grilled (cooked) · 164 kcal · P 29.8 C 4.4 F 2.1
+
+### Fish & seafood › Squid (6)
+
+- Cuttlefish, cooked with moist heat (cooked) · 158 kcal · P 32.5 C 1.6 F 1.4
+- Cuttlefish, raw (uncooked) · 79 kcal · P 16.2 C 0.8 F 0.7
+- Fried calamari (cooked) · 175 kcal · P 18 C 8 F 7.5
+- Mollusks, squid, mixed species, cooked, fried (cooked) · 175 kcal · P 17.9 C 7.8 F 7.5
+- Squid (uncooked) · 92 kcal · P 15.6 C 3.1 F 1.4
+- Squid, grilled (cooked) · 140 kcal · P 24 C 3 F 3
+
+### Fish & seafood › Fish (205)
+
+- Alaska king crab, cooked with moist heat (cooked) · 97 kcal · P 19.4 C 0 F 1.5
+- Alaska king crab, raw (uncooked) · 84 kcal · P 18.3 C 0 F 0.6
+- Alaska pollock, cooked with dry heat (cooked) · 111 kcal · P 23.5 C 0 F 1.2
+- Alaska pollock, raw (uncooked) · 56 kcal · P 12.2 C 0 F 0.4
+- Anchovies, canned in oil, drained · 210 kcal · P 28.9 C 0 F 9.7
+- Anchovies, fresh (gavros) (uncooked) · 131 kcal · P 20.4 C 0 F 4.8
+- Anchovies, fried (gavros) (cooked) · 260 kcal · P 20 C 8 F 17
+- Atlantic herring, cooked with dry heat (cooked) · 203 kcal · P 23 C 0 F 11.6
+- Atlantic herring, raw (uncooked) · 158 kcal · P 18 C 0 F 9
+- Atlantic mackerel, cooked with dry heat (cooked) · 262 kcal · P 23.9 C 0 F 17.8
+- Atlantic mackerel, raw (uncooked) · 205 kcal · P 18.6 C 0 F 13.9
+- Atlantic or Pacific halibut, cooked with dry heat (cooked) · 111 kcal · P 22.5 C 0 F 1.6
+- Atlantic or Pacific halibut, raw (uncooked) · 91 kcal · P 18.6 C 0 F 1.3
+- Atlantic pollock, cooked with dry heat (cooked) · 118 kcal · P 24.9 C 0 F 1.3
+- Atlantic pollock, raw (uncooked) · 92 kcal · P 19.4 C 0 F 1
+- Blue crab, cooked with moist heat (cooked) · 83 kcal · P 17.9 C 0 F 0.7
+- Blue crab, raw (uncooked) · 87 kcal · P 18.1 C 0 F 1.1
+- Carp, cooked with dry heat (cooked) · 162 kcal · P 22.9 C 0 F 7.2
+- Carp, raw (uncooked) · 127 kcal · P 17.8 C 0 F 5.6
+- Caviar, black and red · 264 kcal · P 24.6 C 4 F 17.9
+- Clams, canned, drained · 142 kcal · P 24.3 C 5.9 F 1.6
+- Clams, cooked with moist heat (cooked) · 148 kcal · P 25.6 C 5.1 F 2
+- Clams, raw (uncooked) · 86 kcal · P 14.7 C 3.6 F 1
+- Cod (uncooked) · 82 kcal · P 17.8 C 0 F 0.7
+- Cod, canned · 105 kcal · P 22.8 C 0 F 0.9
+- Cod, cooked (cooked) · 105 kcal · P 22.8 C 0 F 0.9
+- Cod, dried and salted (uncooked) · 290 kcal · P 62.8 C 0 F 2.4
+- Cod, fried in batter (cooked) · 230 kcal · P 16 C 12 F 13
+- Crab sticks (surimi) · 95 kcal · P 7.6 C 15 F 0.5
+- Eastern oysters, wild, raw (uncooked) · 51 kcal · P 5.7 C 2.7 F 1.7
+- Eel, cooked with dry heat (cooked) · 236 kcal · P 23.7 C 0 F 15
+- Eel, raw (uncooked) · 184 kcal · P 18.4 C 0 F 11.7
+- European turbot, cooked with dry heat (cooked) · 122 kcal · P 20.6 C 0 F 3.8
+- European turbot, raw (uncooked) · 95 kcal · P 16.1 C 0 F 3
+- Farmed catfish, cooked with dry heat (cooked) · 144 kcal · P 18.4 C 0 F 7.2
+- Farmed catfish, raw (uncooked) · 119 kcal · P 15.2 C 0 F 5.9
+- Farmed rainbow trout, cooked with dry heat (cooked) · 168 kcal · P 23.8 C 0 F 7.4
+- Farmed rainbow trout, raw (uncooked) · 141 kcal · P 19.9 C 0 F 6.2
+- Fish fingers · 220 kcal · P 12 C 20 F 10
+- Fish roe, cooked with dry heat (cooked) · 204 kcal · P 28.6 C 1.9 F 8.2
+- Fish roe, raw (uncooked) · 143 kcal · P 22.3 C 1.5 F 6.4
+- Fish, bass, fresh water, mixed species, raw (uncooked) · 114 kcal · P 18.9 C 0 F 3.7
+- Fish, bass, freshwater, mixed species, cooked, dry heat (cooked) · 146 kcal · P 24.2 C 0 F 4.7
+- Fish, bass, striped, cooked, dry heat (cooked) · 124 kcal · P 22.7 C 0 F 3
+- Fish, bass, striped, raw (uncooked) · 97 kcal · P 17.7 C 0 F 2.3
+- Fish, bluefish, cooked, dry heat (cooked) · 159 kcal · P 25.7 C 0 F 5.4
+- Fish, bluefish, raw (uncooked) · 124 kcal · P 20 C 0 F 4.2
+- Fish, burbot, cooked, dry heat (cooked) · 115 kcal · P 24.8 C 0 F 1
+- Fish, burbot, raw (uncooked) · 90 kcal · P 19.3 C 0 F 0.8
+- Fish, butterfish, cooked, dry heat (cooked) · 187 kcal · P 22.2 C 0 F 10.3
+- Fish, butterfish, raw (uncooked) · 146 kcal · P 17.3 C 0 F 8
+- Fish, catfish, channel, cooked, breaded and fried (cooked) · 229 kcal · P 18.1 C 7.3 F 13.3
+- Fish, catfish, channel, wild, cooked, dry heat (cooked) · 105 kcal · P 18.5 C 0 F 2.9
+- Fish, catfish, channel, wild, raw (uncooked) · 95 kcal · P 16.4 C 0 F 2.8
+- Fish, cisco, raw (uncooked) · 98 kcal · P 19 C 0 F 1.9
+- Fish, cisco, smoked · 177 kcal · P 16.4 C 0 F 11.9
+- Fish, cod, Pacific, cooked (cooked) · 84 kcal · P 20.4 C 0 F 0.3
+- Fish, cod, Pacific, cooked, dry heat (may contain additives to retain moisture) (cooked) · 85 kcal · P 18.7 C 0 F 0.5
+- Fish, cod, Pacific, raw (may have been previously frozen) (uncooked) · 69 kcal · P 15.3 C 0 F 0.4
+- Fish, croaker, Atlantic, cooked, breaded and fried (cooked) · 221 kcal · P 18.2 C 7.1 F 12.7
+- Fish, croaker, Atlantic, raw (uncooked) · 104 kcal · P 17.8 C 0 F 3.2
+- Fish, cusk, cooked, dry heat (cooked) · 112 kcal · P 24.4 C 0 F 0.9
+- Fish, cusk, raw (uncooked) · 87 kcal · P 19 C 0 F 0.7
+- Fish, drum, freshwater, cooked, dry heat (cooked) · 153 kcal · P 22.5 C 0 F 6.3
+- Fish, drum, freshwater, raw (uncooked) · 119 kcal · P 17.5 C 0 F 4.9
+- Fish, fish sticks, frozen, prepared · 277 kcal · P 11 C 20.2 F 16.2
+- Fish, gefiltefish, commercial, sweet recipe · 84 kcal · P 9.1 C 7.4 F 1.7
+- Fish, ling, cooked, dry heat (cooked) · 111 kcal · P 24.4 C 0 F 0.8
+- Fish, ling, raw (uncooked) · 87 kcal · P 19 C 0 F 0.6
+- Fish, lingcod, cooked, dry heat (cooked) · 109 kcal · P 22.6 C 0 F 1.4
+- Fish, lingcod, raw (uncooked) · 85 kcal · P 17.7 C 0 F 1.1
+- Fish, mackerel, jack, canned, drained solids (cooked) · 156 kcal · P 23.2 C 0 F 6.3
+- Fish, mackerel, king, cooked, dry heat (cooked) · 134 kcal · P 26 C 0 F 2.6
+- Fish, mackerel, king, raw (uncooked) · 105 kcal · P 20.3 C 0 F 2
+- Fish, mackerel, Pacific and jack, mixed species, cooked, dry heat (cooked) · 201 kcal · P 25.7 C 0 F 10.1
+- Fish, mackerel, Pacific and jack, mixed species, raw (uncooked) · 158 kcal · P 20.1 C 0 F 7.9
+- Fish, mackerel, salted · 305 kcal · P 18.5 C 0 F 25.1
+- Fish, mackerel, spanish, cooked, dry heat (cooked) · 158 kcal · P 23.6 C 0 F 6.3
+- Fish, mackerel, spanish, raw (uncooked) · 139 kcal · P 19.3 C 0 F 6.3
+- Fish, milkfish, cooked, dry heat (cooked) · 190 kcal · P 26.3 C 0 F 8.6
+- Fish, milkfish, raw (uncooked) · 148 kcal · P 20.5 C 0 F 6.7
+- Fish, ocean perch, Atlantic, cooked, dry heat (cooked) · 96 kcal · P 18.5 C 0 F 1.9
+- Fish, ocean perch, Atlantic, raw (uncooked) · 79 kcal · P 15.3 C 0 F 1.5
+- Fish, pike, northern, cooked, dry heat (cooked) · 113 kcal · P 24.7 C 0 F 0.9
+- Fish, pike, northern, raw (uncooked) · 88 kcal · P 19.3 C 0 F 0.7
+- Fish, pike, walleye, cooked, dry heat (cooked) · 119 kcal · P 24.5 C 0 F 1.6
+- Fish, pike, walleye, raw (uncooked) · 93 kcal · P 19.1 C 0 F 1.2
+- Fish, pompano, florida, cooked, dry heat (cooked) · 211 kcal · P 23.7 C 0 F 12.1
+- Fish, pompano, florida, raw (uncooked) · 164 kcal · P 18.5 C 0 F 9.5
+- Fish, pout, ocean, cooked, dry heat (cooked) · 102 kcal · P 21.3 C 0 F 1.2
+- Fish, pout, ocean, raw (uncooked) · 79 kcal · P 16.6 C 0 F 0.9
+- Fish, rockfish, Pacific, mixed species, cooked, dry heat (cooked) · 109 kcal · P 22.2 C 0 F 1.6
+- Fish, rockfish, Pacific, mixed species, raw (uncooked) · 90 kcal · P 18.4 C 0 F 1.3
+- Fish, roughy, orange, cooked, dry heat (cooked) · 105 kcal · P 22.6 C 0 F 0.9
+- Fish, roughy, orange, raw (uncooked) · 76 kcal · P 16.4 C 0 F 0.7
+- Fish, sablefish, cooked, dry heat (cooked) · 250 kcal · P 17.2 C 0 F 19.6
+- Fish, sablefish, raw (uncooked) · 195 kcal · P 13.4 C 0 F 15.3
+- Fish, sablefish, smoked · 257 kcal · P 17.7 C 0 F 20.1
+- Fish, sardine, Atlantic, canned in oil, drained solids with bone (cooked) · 208 kcal · P 24.6 C 0 F 11.5
+- Fish, scup, cooked, dry heat (cooked) · 135 kcal · P 24.2 C 0 F 3.5
+- Fish, scup, raw (uncooked) · 105 kcal · P 18.9 C 0 F 2.7
+- Fish, sea bass, mixed species, cooked, dry heat (cooked) · 124 kcal · P 23.6 C 0 F 2.6
+- Fish, sea bass, mixed species, raw (uncooked) · 97 kcal · P 18.4 C 0 F 2
+- Fish, seatrout, mixed species, cooked, dry heat (cooked) · 133 kcal · P 21.5 C 0 F 4.6
+- Fish, seatrout, mixed species, raw (uncooked) · 104 kcal · P 16.7 C 0 F 3.6
+- Fish, shad, american, cooked, dry heat (cooked) · 252 kcal · P 21.7 C 0 F 17.7
+- Fish, shad, american, raw (uncooked) · 197 kcal · P 16.9 C 0 F 13.8
+- Fish, shark, mixed species, cooked, batter-dipped and fried (cooked) · 228 kcal · P 18.6 C 6.4 F 13.8
+- Fish, sheepshead, cooked, dry heat (cooked) · 126 kcal · P 26 C 0 F 1.6
+- Fish, sheepshead, raw (uncooked) · 108 kcal · P 20.2 C 0 F 2.4
+- Fish, smelt, rainbow, cooked, dry heat (cooked) · 124 kcal · P 22.6 C 0 F 3.1
+- Fish, smelt, rainbow, raw (uncooked) · 97 kcal · P 17.6 C 0 F 2.4
+- Fish, spot, cooked, dry heat (cooked) · 158 kcal · P 23.7 C 0 F 6.3
+- Fish, spot, raw (uncooked) · 123 kcal · P 18.5 C 0 F 4.9
+- Fish, sturgeon, mixed species, smoked · 173 kcal · P 31.2 C 0 F 4.4
+- Fish, sucker, white, cooked, dry heat (cooked) · 119 kcal · P 21.5 C 0 F 3
+- Fish, sucker, white, raw (uncooked) · 92 kcal · P 16.8 C 0 F 2.3
+- Fish, sunfish, pumpkin seed, cooked, dry heat (cooked) · 114 kcal · P 24.9 C 0 F 0.9
+- Fish, sunfish, pumpkin seed, raw (uncooked) · 89 kcal · P 19.4 C 0 F 0.7
+- Fish, tilefish, cooked, dry heat (cooked) · 147 kcal · P 24.5 C 0 F 4.7
+- Fish, tilefish, raw (uncooked) · 96 kcal · P 17.5 C 0 F 2.3
+- Fish, trout, mixed species, cooked, dry heat (cooked) · 190 kcal · P 26.6 C 0 F 8.5
+- Fish, trout, mixed species, raw (uncooked) · 148 kcal · P 20.8 C 0 F 6.6
+- Fish, whitefish, mixed species, cooked, dry heat (cooked) · 172 kcal · P 24.5 C 0 F 7.5
+- Fish, whitefish, mixed species, raw (uncooked) · 134 kcal · P 19.1 C 0 F 5.9
+- Fish, whitefish, mixed species, smoked · 108 kcal · P 23.4 C 0 F 0.9
+- Fish, wolffish, Atlantic, cooked, dry heat (cooked) · 123 kcal · P 22.4 C 0 F 3.1
+- Fish, wolffish, Atlantic, raw (uncooked) · 96 kcal · P 17.5 C 0 F 2.4
+- Fish, yellowtail, mixed species, raw (uncooked) · 146 kcal · P 23.1 C 0 F 5.2
+- Flounder and sole, cooked with dry heat (cooked) · 86 kcal · P 15.2 C 0 F 2.4
+- Flounder and sole, raw (uncooked) · 70 kcal · P 12.4 C 0 F 1.9
+- Frog legs, raw (uncooked) · 73 kcal · P 16.4 C 0 F 0.3
+- Greenland halibut, cooked with dry heat (cooked) · 239 kcal · P 18.4 C 0 F 17.7
+- Greenland halibut, raw (uncooked) · 186 kcal · P 14.4 C 0 F 13.8
+- Grouper, cooked with dry heat (cooked) · 118 kcal · P 24.8 C 0 F 1.3
+- Grouper, raw (uncooked) · 92 kcal · P 19.4 C 0 F 1
+- Haddock, cooked with dry heat (cooked) · 90 kcal · P 20 C 0 F 0.6
+- Haddock, raw (uncooked) · 74 kcal · P 16.3 C 0 F 0.5
+- Haddock, smoked · 116 kcal · P 25.2 C 0 F 1
+- Hake (uncooked) · 86 kcal · P 18 C 0 F 1.3
+- Herring, kippered · 217 kcal · P 24.6 C 0 F 12.4
+- Herring, pickled · 262 kcal · P 14.2 C 9.6 F 18
+- Jellyfish, dried, salted · 36 kcal · P 5.5 C 0 F 1.4
+- Lobster, cooked with moist heat (cooked) · 89 kcal · P 19 C 0 F 0.9
+- Lobster, raw (uncooked) · 77 kcal · P 16.5 C 0 F 0.8
+- Mackerel (uncooked) · 205 kcal · P 18.6 C 0 F 13.9
+- Mackerel, grilled (cooked) · 262 kcal · P 24 C 0 F 17.8
+- Mahi-mahi, cooked with dry heat (cooked) · 109 kcal · P 23.7 C 0 F 0.9
+- Mahi-mahi, raw (uncooked) · 85 kcal · P 18.5 C 0 F 0.7
+- Mollusks, abalone, mixed species, cooked, fried (cooked) · 189 kcal · P 19.6 C 11.1 F 6.8
+- Mollusks, abalone, mixed species, raw (uncooked) · 105 kcal · P 17.1 C 6 F 0.8
+- Mollusks, clam, mixed species, cooked, breaded and fried (cooked) · 202 kcal · P 14.2 C 10.3 F 11.2
+- Mollusks, conch, baked or broiled (cooked) · 130 kcal · P 26.3 C 1.7 F 1.2
+- Mollusks, mussel, blue, cooked, moist heat (cooked) · 172 kcal · P 23.8 C 7.4 F 4.5
+- Mollusks, mussel, blue, raw (uncooked) · 86 kcal · P 11.9 C 3.7 F 2.2
+- Mollusks, oyster, eastern, canned (cooked) · 68 kcal · P 7.1 C 3.9 F 2.5
+- Mollusks, oyster, eastern, cooked, breaded and fried (cooked) · 199 kcal · P 8.8 C 11.6 F 12.6
+- Mollusks, oyster, eastern, farmed, cooked, dry heat (cooked) · 79 kcal · P 7 C 7.3 F 2.1
+- Mollusks, oyster, eastern, farmed, raw (uncooked) · 59 kcal · P 5.2 C 5.5 F 1.6
+- Mollusks, oyster, eastern, wild, cooked, dry heat (cooked) · 79 kcal · P 8.9 C 4.2 F 2.7
+- Mollusks, oyster, eastern, wild, cooked, moist heat (cooked) · 102 kcal · P 11.4 C 5.5 F 3.4
+- Mollusks, scallop, mixed species, cooked, breaded and fried (cooked) · 216 kcal · P 18.1 C 10.1 F 10.9
+- Mollusks, snail, raw (uncooked) · 90 kcal · P 16.1 C 2 F 1.4
+- Mollusks, whelk, unspecified, cooked, moist heat (cooked) · 275 kcal · P 47.7 C 15.5 F 0.8
+- Mollusks, whelk, unspecified, raw (uncooked) · 137 kcal · P 23.8 C 7.8 F 0.4
+- Monkfish, cooked with dry heat (cooked) · 97 kcal · P 18.6 C 0 F 2
+- Monkfish, raw (uncooked) · 76 kcal · P 14.5 C 0 F 1.5
+- Mussels, steamed (cooked) · 172 kcal · P 24 C 7 F 4.5
+- Pacific herring, cooked with dry heat (cooked) · 250 kcal · P 21 C 0 F 17.8
+- Pacific herring, raw (uncooked) · 195 kcal · P 16.4 C 0 F 13.9
+- Pacific oysters, cooked with moist heat (cooked) · 163 kcal · P 18.9 C 9.9 F 4.6
+- Pacific oysters, raw (uncooked) · 81 kcal · P 9.5 C 5 F 2.3
+- Perch, cooked with dry heat (cooked) · 117 kcal · P 24.9 C 0 F 1.2
+- Perch, raw (uncooked) · 91 kcal · P 19.4 C 0 F 0.9
+- Sardines in olive oil, canned · 208 kcal · P 24.6 C 0 F 11.5
+- Sardines in tomato sauce, canned, drained with bones · 185 kcal · P 20.9 C 0.4 F 10.5
+- Sardines, fresh (uncooked) · 135 kcal · P 19 C 0 F 6.5
+- Sardines, grilled (cooked) · 210 kcal · P 25 C 0 F 12
+- Scallops, raw (uncooked) · 69 kcal · P 12.1 C 3.2 F 0.5
+- Scallops, steamed (cooked) · 111 kcal · P 20.5 C 5.4 F 0.8
+- Sea bass (uncooked) · 97 kcal · P 18.4 C 0 F 2
+- Sea bass, grilled (cooked) · 124 kcal · P 23.6 C 0 F 2.6
+- Sea bream (uncooked) · 115 kcal · P 19.5 C 0 F 4
+- Sea bream, grilled (cooked) · 140 kcal · P 24 C 0 F 4.5
+- Shark, raw (uncooked) · 130 kcal · P 21 C 0 F 4.5
+- Smoked salmon · 117 kcal · P 18.3 C 0 F 4.3
+- Snapper, cooked with dry heat (cooked) · 128 kcal · P 26.3 C 0 F 1.7
+- Snapper, raw (uncooked) · 100 kcal · P 20.5 C 0 F 1.3
+- Spiny lobster, cooked with moist heat (cooked) · 143 kcal · P 26.4 C 3.1 F 1.9
+- Spiny lobster, raw (uncooked) · 112 kcal · P 20.6 C 2.4 F 1.5
+- Striped mullet, cooked with dry heat (cooked) · 150 kcal · P 24.8 C 0 F 4.9
+- Striped mullet, raw (uncooked) · 117 kcal · P 19.4 C 0 F 3.8
+- Sturgeon, cooked with dry heat (cooked) · 135 kcal · P 20.7 C 0 F 5.2
+- Sturgeon, raw (uncooked) · 105 kcal · P 16.1 C 0 F 4
+- Surimi · 99 kcal · P 15.2 C 6.9 F 0.9
+- Swordfish, cooked with dry heat (cooked) · 172 kcal · P 23.5 C 0 F 7.9
+- Swordfish, raw (uncooked) · 144 kcal · P 19.7 C 0 F 6.7
+- Tilapia, cooked with dry heat (cooked) · 128 kcal · P 26.2 C 0 F 2.7
+- Tilapia, raw (uncooked) · 96 kcal · P 20.1 C 0 F 1.7
+- Trout (uncooked) · 141 kcal · P 19.9 C 0 F 6.2
+- Turtle, green, raw (uncooked) · 89 kcal · P 19.8 C 0 F 0.5
+- Whiting, cooked with dry heat (cooked) · 116 kcal · P 23.5 C 0 F 1.7
+- Whiting, raw (uncooked) · 90 kcal · P 18.3 C 0 F 1.3
+- Wild rainbow trout, cooked with dry heat (cooked) · 150 kcal · P 22.9 C 0 F 5.8
+- Wild rainbow trout, raw (uncooked) · 119 kcal · P 20.5 C 0 F 3.5
+
+## Rice (88)
+
+### Rice › General (21)
+
+- Amaranth grain, cooked (cooked) · 102 kcal · P 3.8 C 16.6 F 1.6
+- Amaranth grain, dry (uncooked) · 371 kcal · P 13.6 C 58.6 F 7
+- Bulgur, dry (uncooked) · 342 kcal · P 12.3 C 63.4 F 1.3
+- Bulgur, fat added (cooked) · 121 kcal · P 2.9 C 13.1 F 5.1
+- Couscous, dry (uncooked) · 376 kcal · P 12.8 C 72.4 F 0.6
+- Jasmine rice, uncooked (uncooked) · 360 kcal · P 7 C 79 F 0.6
+- Millet, cooked (cooked) · 119 kcal · P 3.5 C 22.4 F 1
+- Millet, dry (uncooked) · 378 kcal · P 11 C 64.4 F 4.2
+- Parboiled rice (Carolina), uncooked (uncooked) · 360 kcal · P 7.5 C 79 F 1
+- Pearled barley, cooked (cooked) · 123 kcal · P 2.3 C 24.4 F 0.4
+- Pearled barley, dry (uncooked) · 352 kcal · P 9.9 C 62.1 F 1.2
+- Quinoa, dry (uncooked) · 368 kcal · P 14.1 C 57.2 F 6.1
+- Quinoa, fat added (cooked) · 146 kcal · P 4.2 C 17.5 F 5.4
+- Roasted buckwheat groats, cooked (cooked) · 92 kcal · P 3.4 C 17.2 F 0.6
+- Roasted buckwheat groats, dry (uncooked) · 346 kcal · P 11.7 C 64.7 F 2.7
+- Spelt grain, cooked (cooked) · 127 kcal · P 5.5 C 22.5 F 0.9
+- Spelt grain, dry (uncooked) · 338 kcal · P 14.6 C 59.5 F 2.4
+- Teff grain, cooked (cooked) · 101 kcal · P 3.9 C 17.1 F 0.7
+- Teff grain, dry (uncooked) · 367 kcal · P 13.3 C 65.1 F 2.4
+- Wild rice, cooked (cooked) · 101 kcal · P 4 C 19.5 F 0.3
+- Wild rice, dry (uncooked) · 357 kcal · P 14.7 C 68.7 F 1.1
+
+### Rice › Rice (67)
+
+- Basmati rice, cooked (cooked) ·  kcal · P  C  F 
+- Basmati rice, uncooked (uncooked) · 356 kcal · P 8 C 78 F 0.9
+- Boiled white rice (cooked) · 130 kcal · P 2.7 C 27.8 F 0.3
+- Brown rice, cooked (cooked) · 123 kcal · P 2.7 C 24 F 1
+- Brown rice, uncooked (uncooked) · 367 kcal · P 7.5 C 72.7 F 3.2
+- Fried rice (cooked) · 170 kcal · P 4.5 C 28 F 4.5
+- Jasmine rice, cooked (cooked) · 129 kcal · P 2.7 C 28 F 0.3
+- Parboiled long-grain rice, cooked (cooked) · 123 kcal · P 2.9 C 25.2 F 0.4
+- Parboiled long-grain rice, dry (uncooked) · 374 kcal · P 7.5 C 79.1 F 1
+- Parboiled rice, cooked (cooked) · 123 kcal · P 2.9 C 26 F 0.4
+- Pasta, gluten-free, corn and rice flour, cooked (cooked) · 179 kcal · P 3.2 C 36.7 F 1
+- Rice flour, white, unenriched · 366 kcal · P 6 C 77.7 F 1.4
+- Rice pilaf (cooked) · 150 kcal · P 2.8 C 26 F 3.8
+- Rice, brown and wild, cooked, fat added (cooked) · 138 kcal · P 2.8 C 22.7 F 3.2
+- Rice, brown and wild, cooked, no added fat (cooked) · 120 kcal · P 2.9 C 23.3 F 0.9
+- Rice, brown, cooked, fat added, made with oil (cooked) · 141 kcal · P 2.4 C 24.2 F 3.4
+- Rice, brown, cooked, made with butter (cooked) · 137 kcal · P 2.4 C 24.2 F 3
+- Rice, brown, cooked, made with margarine (cooked) · 134 kcal · P 2.4 C 24.2 F 2.6
+- Rice, brown, with carrots, fat added (cooked) · 119 kcal · P 2.3 C 19.5 F 2.6
+- Rice, brown, with carrots, no added fat (cooked) · 104 kcal · P 2.3 C 19.9 F 0.8
+- Rice, brown, with corn, fat added (cooked) · 128 kcal · P 2.6 C 22 F 2.7
+- Rice, brown, with corn, no added fat (cooked) · 113 kcal · P 2.7 C 22.3 F 0.9
+- Rice, brown, with gravy, fat added (cooked) · 114 kcal · P 2.1 C 18.2 F 3.1
+- Rice, brown, with gravy, no added fat (cooked) · 101 kcal · P 2.1 C 18.4 F 1.4
+- Rice, brown, with peas and carrots, fat added (cooked) · 123 kcal · P 2.7 C 20 F 2.7
+- Rice, brown, with peas and carrots, no added fat (cooked) · 109 kcal · P 2.8 C 20.3 F 0.8
+- Rice, brown, with peas, fat added (cooked) · 127 kcal · P 3.2 C 20.4 F 2.6
+- Rice, brown, with peas, no added fat (cooked) · 113 kcal · P 3.2 C 20.9 F 0.8
+- Rice, fried, meatless (cooked) · 174 kcal · P 3.8 C 31.4 F 3.2
+- Rice, fried, with beef (cooked) · 178 kcal · P 7.9 C 26.7 F 4.1
+- Rice, fried, with chicken (cooked) · 173 kcal · P 7.3 C 26.7 F 3.7
+- Rice, white and wild, cooked, fat added (cooked) · 112 kcal · P 2.2 C 20.1 F 2.1
+- Rice, white and wild, cooked, no added fat (cooked) · 79 kcal · P 1.8 C 16.7 F 0.2
+- Rice, white, cooked, made with butter (cooked) · 147 kcal · P 2.6 C 26.8 F 2.6
+- Rice, white, cooked, made with margarine (cooked) · 142 kcal · P 2.6 C 26.8 F 2.1
+- Rice, white, cooked, made with oil (cooked) · 151 kcal · P 2.6 C 26.8 F 3.1
+- Rice, white, glutinous, unenriched, cooked (cooked) · 97 kcal · P 2 C 20.1 F 0.2
+- Rice, white, glutinous, unenriched, uncooked (uncooked) · 370 kcal · P 6.8 C 78.9 F 0.6
+- Rice, white, long-grain, parboiled, unenriched, cooked (cooked) · 123 kcal · P 2.9 C 25.2 F 0.4
+- Rice, white, long-grain, parboiled, unenriched, dry (cooked) · 374 kcal · P 7.5 C 79.1 F 1
+- Rice, white, long-grain, precooked or instant, enriched, dry (cooked) · 380 kcal · P 7.8 C 80.4 F 0.9
+- Rice, white, long-grain, precooked or instant, enriched, prepared (cooked) · 124 kcal · P 2.2 C 26.2 F 0.5
+- Rice, white, long-grain, regular, cooked, enriched, with salt (cooked) · 130 kcal · P 2.7 C 27.8 F 0.3
+- Rice, white, long-grain, regular, cooked, unenriched, with salt (cooked) · 130 kcal · P 2.7 C 27.8 F 0.3
+- Rice, white, long-grain, regular, enriched, cooked (cooked) · 130 kcal · P 2.7 C 27.8 F 0.3
+- Rice, white, long-grain, regular, raw, enriched (uncooked) · 365 kcal · P 7.1 C 78.7 F 0.7
+- Rice, white, medium-grain, cooked, unenriched (cooked) · 130 kcal · P 2.4 C 28.6 F 0.2
+- Rice, white, medium-grain, enriched, cooked (cooked) · 130 kcal · P 2.4 C 28.3 F 0.2
+- Rice, white, medium-grain, raw, enriched (uncooked) · 360 kcal · P 6.6 C 77.9 F 0.6
+- Rice, white, medium-grain, raw, unenriched (uncooked) · 360 kcal · P 6.6 C 79.3 F 0.6
+- Rice, white, short-grain, cooked, unenriched (cooked) · 130 kcal · P 2.4 C 28.7 F 0.2
+- Rice, white, short-grain, enriched, cooked (cooked) · 130 kcal · P 2.4 C 28.7 F 0.2
+- Rice, white, short-grain, enriched, uncooked (uncooked) · 358 kcal · P 6.5 C 76.4 F 0.5
+- Rice, white, short-grain, raw, unenriched (uncooked) · 358 kcal · P 6.5 C 79.2 F 0.5
+- Rice, white, with carrots, fat added (cooked) · 123 kcal · P 2.2 C 21.6 F 2.4
+- Rice, white, with carrots, no added fat (cooked) · 106 kcal · P 2.2 C 22.1 F 0.3
+- Rice, white, with corn, fat added (cooked) · 134 kcal · P 2.6 C 24.3 F 2.5
+- Rice, white, with corn, no added fat (cooked) · 117 kcal · P 2.6 C 24.9 F 0.4
+- Rice, white, with gravy, fat added (cooked) · 117 kcal · P 2 C 19.7 F 3
+- Rice, white, with gravy, no added fat (cooked) · 102 kcal · P 2 C 20.1 F 1.1
+- Rice, white, with peas and carrots, fat added (cooked) · 128 kcal · P 2.7 C 22 F 2.5
+- Rice, white, with peas and carrots, no added fat (cooked) · 111 kcal · P 2.8 C 22.5 F 0.3
+- Rice, white, with peas, fat added (cooked) · 133 kcal · P 3.2 C 22.6 F 2.4
+- Rice, white, with peas, no added fat (cooked) · 116 kcal · P 3.3 C 23.2 F 0.3
+- Risotto (mushroom) (cooked) · 160 kcal · P 4 C 24 F 5
+- White rice, cooked (cooked) · 130 kcal · P 2.7 C 27.8 F 0.3
+- White rice, uncooked (uncooked) · 365 kcal · P 7.1 C 78.7 F 0.7
+
+## Pasta (78)
+
+### Pasta › Pasta (60)
+
+- Boiled pasta (cooked) · 158 kcal · P 5.8 C 29.1 F 0.9
+- Gluten-free corn pasta, cooked (cooked) · 126 kcal · P 2.6 C 23.1 F 0.7
+- Gluten-free corn pasta, dry (uncooked) · 357 kcal · P 7.5 C 68.3 F 2.1
+- Gnocchi, cooked (cooked) · 130 kcal · P 3 C 27 F 0.5
+- Hilopites (egg pasta), dry (uncooked) · 375 kcal · P 14 C 68 F 5
+- Hilopites, cooked (cooked) · 140 kcal · P 5 C 25 F 2
+- Lasagna, meatless (cooked) · 130 kcal · P 6.5 C 12.1 F 5.3
+- Lasagna, meatless, with vegetables (cooked) · 188 kcal · P 11.2 C 13.3 F 9.4
+- Macaroni or pasta salad, made with light mayonnaise (cooked) · 159 kcal · P 4.3 C 24.3 F 4.2
+- Macaroni or pasta salad, made with mayonnaise (cooked) · 221 kcal · P 4.5 C 23.2 F 11.5
+- Macaroni, vegetable, enriched, cooked (cooked) · 128 kcal · P 4.5 C 22.3 F 0.1
+- Macaroni, vegetable, enriched, dry · 367 kcal · P 13.1 C 70.6 F 1
+- MISKO Protein Penne Rigate, dry (uncooked) · 351 kcal · P 20 C 61 F 2.2
+- Orzo, cooked (cooked) · 157 kcal · P 5.6 C 30 F 0.8
+- Orzo, dry (uncooked) · 360 kcal · P 12.5 C 73 F 1.5
+- Pasta with cream sauce, home recipe (cooked) · 154 kcal · P 4 C 15.9 F 7.7
+- Pasta with tomato-based sauce, and added vegetables, home recipe (cooked) · 104 kcal · P 3.7 C 17.8 F 1.1
+- Pasta with tomato-based sauce, home recipe (cooked) · 106 kcal · P 3.7 C 18.1 F 1.2
+- Pasta, cooked (cooked) · 158 kcal · P 5.8 C 29.1 F 0.9
+- Pasta, cooked, enriched, with added salt (cooked) · 157 kcal · P 5.8 C 28.8 F 0.9
+- Pasta, cooked, enriched, without added salt (cooked) · 158 kcal · P 5.8 C 29.1 F 0.9
+- Pasta, cooked, unenriched, with added salt (cooked) · 157 kcal · P 5.8 C 28.8 F 0.9
+- Pasta, dry (uncooked) · 371 kcal · P 13 C 71.5 F 1.5
+- Pasta, dry, enriched · 371 kcal · P 13 C 71.5 F 1.5
+- Pasta, fresh-refrigerated, plain, as purchased · 288 kcal · P 11.3 C 54.7 F 2.3
+- Pasta, fresh-refrigerated, plain, cooked (cooked) · 131 kcal · P 5.2 C 24.9 F 1.1
+- Pasta, fresh-refrigerated, spinach, as purchased · 289 kcal · P 11.3 C 55.7 F 2.1
+- Pasta, fresh-refrigerated, spinach, cooked (cooked) · 130 kcal · P 5.1 C 25 F 0.9
+- Pasta, homemade, made with egg, cooked (cooked) · 130 kcal · P 5.3 C 23.5 F 1.7
+- Pasta, homemade, made without egg, cooked (cooked) · 124 kcal · P 4.4 C 25.1 F 1
+- Pasta, vegetable, cooked (cooked) · 128 kcal · P 4.5 C 22.3 F 0.1
+- Pasta, whole grain, 51% whole wheat, remaining unenriched semolina, cooked (cooked) · 159 kcal · P 5.8 C 26.9 F 1.5
+- Pasta, whole grain, 51% whole wheat, remaining unenriched semolina, dry · 362 kcal · P 13.5 C 63 F 2.7
+- Pasta, whole grain, cooked (cooked) · 148 kcal · P 6 C 26 F 1.7
+- Pasta, whole grain, with cream sauce, and added vegetables, home recipe (cooked) · 136 kcal · P 4.1 C 14.7 F 6.4
+- Pasta, whole grain, with cream sauce, home recipe (cooked) · 150 kcal · P 4.1 C 14.4 F 8.1
+- Pasta, whole grain, with tomato-based sauce, home recipe (cooked) · 102 kcal · P 3.8 C 16.6 F 1.6
+- Ravioli, cheese (cooked) · 190 kcal · P 8 C 26 F 6
+- Ravioli, cheese-filled, no sauce (cooked) · 173 kcal · P 7.4 C 21 F 6.3
+- Ravioli, cheese-filled, with cream sauce (cooked) · 160 kcal · P 6.1 C 15.7 F 7.9
+- Ravioli, cheese-filled, with meat sauce (cooked) · 137 kcal · P 6.4 C 13.5 F 6.1
+- Ravioli, cheese-filled, with tomato sauce (cooked) · 98 kcal · P 4 C 14 F 2.3
+- Ravioli, cheese-filled, with tomato sauce, canned (cooked) · 77 kcal · P 2.5 C 12.3 F 1.5
+- Ravioli, meat-filled, no sauce (cooked) · 190 kcal · P 12.6 C 17.1 F 7.4
+- Ravioli, meat-filled, with cream sauce (cooked) · 176 kcal · P 10.2 C 13.3 F 8.8
+- Spaghetti, cooked (cooked) · 158 kcal · P 5.8 C 29 F 0.9
+- Spaghetti, protein-fortified, cooked, enriched (n x 6.25) (cooked) · 164 kcal · P 8.9 C 28.9 F 0.2
+- Spaghetti, protein-fortified, dry, enriched (n x 6.25) · 374 kcal · P 21.8 C 63.3 F 2.2
+- Spaghetti, spinach, cooked (cooked) · 130 kcal · P 4.6 C 26.2 F 0.6
+- Spinach spaghetti, dry (uncooked) · 372 kcal · P 13.4 C 64.2 F 1.6
+- Tortellini, cheese-filled, meatless, with tomato sauce (cooked) · 149 kcal · P 6.2 C 21.4 F 3.7
+- Tortellini, cheese-filled, meatless, with tomato sauce, canned (cooked) · 91 kcal · P 3.5 C 15.2 F 1.5
+- Tortellini, cheese-filled, no sauce (cooked) · 236 kcal · P 10.4 C 34.7 F 5.6
+- Tortellini, cheese-filled, with cream sauce (cooked) · 153 kcal · P 5.8 C 16.2 F 7
+- Tortellini, meat-filled, no sauce (cooked) · 190 kcal · P 12.3 C 17.4 F 7.5
+- Tortellini, meat-filled, with tomato sauce (cooked) · 134 kcal · P 6.6 C 14.8 F 4.9
+- Tortellini, meat-filled, with tomato sauce, canned (cooked) · 89 kcal · P 3.2 C 14.4 F 1.6
+- Trahanas, dry (uncooked) · 360 kcal · P 12 C 68 F 4
+- Wholewheat pasta, cooked (cooked) · 149 kcal · P 6 C 26.2 F 1.7
+- Wholewheat pasta, dry (uncooked) · 352 kcal · P 13.9 C 64.2 F 2.9
+
+### Pasta › Noodles (18)
+
+- Egg noodles, cooked (cooked) · 138 kcal · P 4.5 C 24 F 2.1
+- Egg noodles, dry (uncooked) · 384 kcal · P 14.2 C 71 F 4.4
+- Instant noodles, prepared (cooked) · 95 kcal · P 2 C 13 F 3.8
+- Noodles, chinese, chow mein · 471 kcal · P 10.9 C 56.9 F 21.2
+- Noodles, egg, cooked, enriched, with added salt (cooked) · 138 kcal · P 4.5 C 24 F 2.1
+- Noodles, egg, cooked, unenriched, with added salt (cooked) · 138 kcal · P 4.5 C 24 F 2.1
+- Noodles, egg, dry, enriched · 384 kcal · P 14.2 C 68 F 4.4
+- Noodles, egg, dry, unenriched · 384 kcal · P 14.2 C 68 F 4.4
+- Noodles, egg, enriched, cooked (cooked) · 138 kcal · P 4.5 C 24 F 2.1
+- Noodles, egg, spinach, enriched, cooked (cooked) · 132 kcal · P 5 C 22 F 1.6
+- Noodles, egg, spinach, enriched, dry · 382 kcal · P 14.6 C 63.5 F 4.6
+- Noodles, egg, unenriched, cooked, without added salt (cooked) · 138 kcal · P 4.5 C 24 F 2.1
+- Noodles, japanese, soba, cooked (cooked) · 99 kcal · P 5.1 C 21.4 F 0.1
+- Noodles, japanese, soba, dry · 336 kcal · P 14.4 C 74.6 F 0.7
+- Noodles, japanese, somen, cooked (cooked) · 131 kcal · P 4 C 27.5 F 0.2
+- Rice noodles, cooked (cooked) · 108 kcal · P 1.8 C 23 F 0.2
+- Rice noodles, dry (uncooked) · 364 kcal · P 6 C 78.6 F 0.6
+- Somen noodles, dry (uncooked) · 356 kcal · P 11.4 C 69.8 F 0.8
+
+## Bread & grains (530)
+
+### Bread & grains › Bread (389)
+
+- Bagel · 257 kcal · P 10 C 48 F 1.6
+- Bagels, cinnamon-raisin · 274 kcal · P 9.8 C 52.9 F 1.7
+- Bagels, cinnamon-raisin, toasted · 294 kcal · P 10.6 C 56.8 F 1.8
+- Bagels, egg · 278 kcal · P 10.6 C 50.7 F 2.1
+- Bagels, multigrain · 241 kcal · P 9.9 C 41.3 F 1.2
+- Bagels, oat bran · 255 kcal · P 10.7 C 49.7 F 1.2
+- Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame) · 264 kcal · P 10.6 C 50.8 F 1.3
+- Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame), toasted · 287 kcal · P 11.1 C 55.6 F 1.4
+- Bagels, plain, enriched, without calcium propionate (includes onion, poppy, sesame) · 275 kcal · P 10.5 C 51.1 F 1.6
+- Bagels, plain, unenriched, with calcium propionate (includes onion, poppy, sesame) · 275 kcal · P 10.5 C 51.1 F 1.6
+- Bagels, plain, unenriched, without calcium propionate(includes onion, poppy, sesame) · 275 kcal · P 10.5 C 51.1 F 1.6
+- Bagels, whole grain white · 255 kcal · P 9.3 C 49.8 F 0
+- Baguette · 270 kcal · P 9 C 52 F 1.5
+- Biscuits, mixed grain, refrigerated dough · 263 kcal · P 6.1 C 47.4 F 5.6
+- Biscuits, plain or buttermilk, frozen, baked (cooked) · 338 kcal · P 6.2 C 52.6 F 11
+- Biscuits, plain or buttermilk, prepared from recipe · 353 kcal · P 7 C 43.1 F 16.3
+- Biscuits, plain or buttermilk, refrigerated dough, higher fat · 307 kcal · P 6.7 C 45.6 F 10.6
+- Biscuits, plain or buttermilk, refrigerated dough, higher fat, baked (cooked) · 324 kcal · P 6.8 C 46.3 F 11.2
+- Biscuits, plain or buttermilk, refrigerated dough, lower fat · 270 kcal · P 6.7 C 41.7 F 7.8
+- Biscuits, plain or buttermilk, refrigerated dough, lower fat, baked (cooked) · 319 kcal · P 7.8 C 49.3 F 9.1
+- Bread roll · 270 kcal · P 9 C 48 F 4
+- Bread, banana, prepared from recipe, made with margarine · 326 kcal · P 4.3 C 53.5 F 10.5
+- Bread, boston brown, canned (cooked) · 195 kcal · P 5.2 C 38.6 F 1.5
+- Bread, chapati or roti, plain, commercially prepared · 297 kcal · P 11.3 C 41.5 F 7.5
+- Bread, chapati or roti, whole wheat, commercially prepared, frozen · 299 kcal · P 7.9 C 36.4 F 9.2
+- Bread, cinnamon · 253 kcal · P 7.1 C 40.9 F 5.3
+- Bread, cornbread, prepared from recipe, made with low fat (2%) milk · 266 kcal · P 6.7 C 43.5 F 7.1
+- Bread, cracked-wheat · 260 kcal · P 8.7 C 44 F 3.9
+- Bread, crumbs, dry, grated, plain · 395 kcal · P 13.4 C 67.5 F 5.3
+- Bread, crumbs, dry, grated, seasoned · 383 kcal · P 14.1 C 63.6 F 5.5
+- Bread, egg · 287 kcal · P 9.5 C 45.5 F 6
+- Bread, egg, toasted · 315 kcal · P 10.5 C 50.1 F 6.6
+- Bread, french or vienna (includes sourdough) · 272 kcal · P 10.8 C 49.7 F 2.4
+- Bread, french or vienna, toasted (includes sourdough) · 319 kcal · P 13 C 58.8 F 2.1
+- Bread, french or vienna, whole wheat · 239 kcal · P 8.3 C 44.9 F 1
+- Bread, gluten-free, white, made with potato extract, rice starch, and rice flour · 320 kcal · P 3.1 C 49.3 F 10.7
+- Bread, gluten-free, white, made with rice flour, corn starch, and/or tapioca · 248 kcal · P 4.3 C 41.5 F 5.2
+- Bread, gluten-free, white, made with tapioca starch and brown rice flour · 298 kcal · P 5.4 C 45.7 F 8
+- Bread, gluten-free, whole grain, made with tapioca starch and brown rice flour · 309 kcal · P 7.3 C 44.2 F 9.3
+- Bread, irish soda, prepared from recipe · 290 kcal · P 6.6 C 53.4 F 5
+- Bread, Italian · 259 kcal · P 9.5 C 46 F 2.7
+- Bread, multi-grain (includes whole-grain) · 265 kcal · P 13.4 C 35.9 F 4.2
+- Bread, multi-grain, toasted (includes whole-grain) · 288 kcal · P 14.5 C 39 F 4.6
+- Bread, oat bran · 236 kcal · P 10.4 C 35.3 F 4.4
+- Bread, oat bran, toasted · 259 kcal · P 11.4 C 38.8 F 4.8
+- Bread, oatmeal · 269 kcal · P 8.4 C 44.5 F 4.4
+- Bread, oatmeal, toasted · 292 kcal · P 9.2 C 48.4 F 4.8
+- Bread, pan dulce, sweet yeast bread · 367 kcal · P 9.4 C 54.1 F 11.6
+- Bread, paratha, whole wheat, commercially prepared, frozen · 326 kcal · P 6.4 C 35.8 F 13.2
+- Bread, pound cake type, pan de torta salvadoran · 390 kcal · P 7.1 C 49.6 F 17.5
+- Bread, protein (includes gluten) · 245 kcal · P 12.1 C 40.8 F 2.2
+- Bread, protein, (includes gluten), toasted · 270 kcal · P 13.2 C 44.8 F 2.4
+- Bread, pumpernickel · 250 kcal · P 8.7 C 41 F 3.1
+- Bread, raisin, enriched · 274 kcal · P 7.9 C 48 F 4.4
+- Bread, raisin, enriched, toasted · 297 kcal · P 8.6 C 52.2 F 4.8
+- Bread, raisin, unenriched · 274 kcal · P 7.9 C 48 F 4.4
+- Bread, reduced-calorie, oat bran · 201 kcal · P 8 C 29.3 F 3.2
+- Bread, reduced-calorie, oat bran, toasted · 239 kcal · P 9.5 C 34.9 F 3.8
+- Bread, reduced-calorie, oatmeal · 210 kcal · P 7.6 C 43.3 F 3.5
+- Bread, reduced-calorie, rye · 203 kcal · P 9.1 C 28.5 F 2.9
+- Bread, reduced-calorie, wheat · 217 kcal · P 13.3 C 31.4 F 2.9
+- Bread, reduced-calorie, white · 207 kcal · P 8.7 C 34.6 F 2.5
+- Bread, rice bran · 243 kcal · P 8.9 C 38.6 F 4.6
+- Bread, rice bran, toasted · 264 kcal · P 9.7 C 42 F 5
+- Bread, roll, Mexican, bollilo · 318 kcal · P 10.7 C 53.6 F 5.8
+- Bread, rye · 259 kcal · P 8.5 C 42.5 F 3.3
+- Bread, rye, toasted · 284 kcal · P 9.4 C 46.7 F 3.6
+- Bread, salvadoran sweet cheese (quesadilla salvadorena) · 374 kcal · P 7.1 C 47.1 F 17.1
+- Bread, sticks, plain · 412 kcal · P 12 C 65.4 F 9.5
+- Bread, wheat · 274 kcal · P 10.7 C 43.5 F 4.5
+- Bread, wheat, sprouted · 188 kcal · P 13.2 C 28.6 F 0
+- Bread, wheat, sprouted, toasted · 205 kcal · P 14.3 C 31.1 F 0
+- Bread, wheat, toasted · 313 kcal · P 13 C 51.1 F 4.3
+- Bread, white, commercially prepared (includes soft bread crumbs) · 266 kcal · P 8.9 C 46.7 F 3.3
+- Bread, white, commercially prepared, low sodium, no salt · 267 kcal · P 8.2 C 47.3 F 3.6
+- Bread, white, commercially prepared, toasted · 290 kcal · P 9 C 51.6 F 4
+- Bread, white, commercially prepared, toasted, low sodium no salt · 293 kcal · P 9 C 54.4 F 4
+- Bread, white, prepared from recipe, made with low fat (2%) milk · 285 kcal · P 7.9 C 47.6 F 5.7
+- Bread, white, prepared from recipe, made with nonfat dry milk · 274 kcal · P 7.7 C 51.6 F 2.6
+- Bread, whole-wheat, commercially prepared · 252 kcal · P 12.5 C 36.7 F 3.5
+- Bread, whole-wheat, commercially prepared, toasted · 306 kcal · P 16.3 C 43.7 F 4.1
+- Bread, whole-wheat, prepared from recipe · 278 kcal · P 8.4 C 45.4 F 5.4
+- Bread, whole-wheat, prepared from recipe, toasted · 305 kcal · P 9.2 C 49.7 F 5.9
+- Brioche · 360 kcal · P 8.5 C 49 F 14
+- Cake, angelfood, commercially prepared · 258 kcal · P 5.9 C 56.3 F 0.8
+- Cake, boston cream pie, commercially prepared · 252 kcal · P 2.4 C 41.5 F 8.5
+- Cake, cheesecake, commercially prepared · 321 kcal · P 5.5 C 25.1 F 22.5
+- Cake, cherry fudge with chocolate frosting · 264 kcal · P 2.4 C 37.5 F 12.5
+- Cake, chocolate, commercially prepared with chocolate frosting, in-store bakery · 389 kcal · P 3.5 C 50.6 F 20.1
+- Cake, chocolate, prepared from recipe without frosting · 371 kcal · P 5.3 C 51.8 F 15.1
+- Cake, coffeecake, cheese · 339 kcal · P 7 C 43.3 F 15.2
+- Cake, coffeecake, cinnamon with crumb topping, commercially prepared, enriched · 418 kcal · P 6.8 C 44.7 F 23.3
+- Cake, coffeecake, cinnamon with crumb topping, commercially prepared, unenriched · 418 kcal · P 6.8 C 44.7 F 23.3
+- Cake, coffeecake, creme-filled with chocolate frosting · 331 kcal · P 5 C 51.8 F 10.8
+- Cake, coffeecake, fruit · 311 kcal · P 5.2 C 49 F 10.2
+- Cake, fruitcake, commercially prepared · 324 kcal · P 2.9 C 57.9 F 9.1
+- Cake, gingerbread, prepared from recipe · 356 kcal · P 3.9 C 49.2 F 16.4
+- Cake, pineapple upside-down, prepared from recipe · 319 kcal · P 3.5 C 49.7 F 12.1
+- Cake, pound, commercially prepared, butter (includes fresh and frozen) · 353 kcal · P 5 C 53 F 14
+- Cake, pound, commercially prepared, fat-free · 283 kcal · P 5.4 C 59.9 F 1.2
+- Cake, pound, commercially prepared, other than all butter, enriched · 389 kcal · P 5.2 C 51.5 F 17.9
+- Cake, pound, commercially prepared, other than all butter, unenriched · 389 kcal · P 5.2 C 51.5 F 17.9
+- Cake, shortcake, biscuit-type, prepared from recipe · 346 kcal · P 6.1 C 48.5 F 14.2
+- Cake, snack cakes, creme-filled, chocolate with frosting · 399 kcal · P 3.6 C 57.1 F 15.9
+- Cake, snack cakes, creme-filled, chocolate with frosting, low-fat, with added fiber · 409 kcal · P 3.7 C 54.5 F 13
+- Cake, snack cakes, creme-filled, sponge · 374 kcal · P 3.5 C 63 F 11.5
+- Cake, snack cakes, not chocolate, with icing or filling, low-fat, with added fiber · 412 kcal · P 3.7 C 59.4 F 11.1
+- Cake, sponge, commercially prepared · 290 kcal · P 5.4 C 60.5 F 2.7
+- Cake, sponge, prepared from recipe · 297 kcal · P 7.3 C 57.7 F 4.3
+- Cake, white, prepared from recipe with coconut frosting · 356 kcal · P 4.4 C 62.2 F 10.3
+- Cake, white, prepared from recipe without frosting · 357 kcal · P 5.4 C 56.4 F 12.4
+- Cake, yellow, commercially prepared, with chocolate frosting, in-store bakery · 379 kcal · P 3.2 C 53.9 F 17.8
+- Cake, yellow, commercially prepared, with vanilla frosting · 391 kcal · P 3 C 55.9 F 17.9
+- Cake, yellow, prepared from recipe without frosting · 361 kcal · P 5.3 C 52.3 F 14.6
+- Cheese bread · 408 kcal · P 10.4 C 42.7 F 20.8
+- Cinnamon buns, frosted (includes honey buns) · 452 kcal · P 4.5 C 47.4 F 26.6
+- Cookie, butter or sugar, with chocolate icing or filling · 503 kcal · P 4.1 C 66.9 F 23.5
+- Cookie, chocolate, with icing or coating · 507 kcal · P 4.5 C 65.6 F 24.2
+- Cookie, vanilla with caramel, coconut, and chocolate coating · 489 kcal · P 3.5 C 59.7 F 25.8
+- Cookies, animal crackers (includes arrowroot, tea biscuits) · 446 kcal · P 6.9 C 73 F 13.8
+- Cookies, animal, with frosting or icing · 509 kcal · P 3 C 69.2 F 24.1
+- Cookies, brownies, commercially prepared · 405 kcal · P 4.8 C 61.8 F 16.3
+- Cookies, brownies, commercially prepared, reduced fat, with added fiber · 345 kcal · P 2.8 C 50.5 F 9.7
+- Cookies, brownies, prepared from recipe · 466 kcal · P 6.2 C 50.2 F 29.1
+- Cookies, butter, commercially prepared, enriched · 467 kcal · P 6.1 C 68.1 F 18.8
+- Cookies, butter, commercially prepared, unenriched · 467 kcal · P 6.1 C 68.1 F 18.8
+- Cookies, chocolate chip sandwich, with creme filling · 425 kcal · P 2.9 C 63.5 F 17.7
+- Cookies, chocolate chip, commercially prepared, regular, higher fat, enriched · 492 kcal · P 5.1 C 63.4 F 24.7
+- Cookies, chocolate chip, commercially prepared, regular, higher fat, unenriched · 481 kcal · P 5.4 C 64.3 F 22.6
+- Cookies, chocolate chip, commercially prepared, regular, lower fat · 451 kcal · P 6 C 64.5 F 17.9
+- Cookies, chocolate chip, commercially prepared, soft-type · 444 kcal · P 3.6 C 64 F 19.8
+- Cookies, chocolate chip, commercially prepared, special dietary · 450 kcal · P 3.9 C 71.8 F 16.8
+- Cookies, chocolate chip, prepared from recipe, made with butter · 488 kcal · P 5.7 C 58.2 F 28.4
+- Cookies, chocolate chip, prepared from recipe, made with margarine · 488 kcal · P 5.7 C 55.6 F 28.3
+- Cookies, chocolate chip, refrigerated dough · 451 kcal · P 4 C 59.5 F 21.3
+- Cookies, chocolate chip, refrigerated dough, baked (cooked) · 492 kcal · P 4.9 C 66.5 F 22.6
+- Cookies, chocolate cream covered biscuit sticks · 447 kcal · P 10 C 46.1 F 22.5
+- Cookies, chocolate sandwich, with creme filling, reduced fat · 436 kcal · P 2.9 C 73.3 F 13.2
+- Cookies, chocolate sandwich, with creme filling, regular · 464 kcal · P 5.2 C 68.1 F 19.1
+- Cookies, chocolate sandwich, with creme filling, regular, chocolate-coated · 481 kcal · P 3.6 C 61.2 F 26.4
+- Cookies, chocolate sandwich, with creme filling, special dietary · 461 kcal · P 4.5 C 63.9 F 22.1
+- Cookies, chocolate sandwich, with extra creme filling · 497 kcal · P 4.3 C 65.5 F 24.5
+- Cookies, chocolate wafers · 433 kcal · P 6.6 C 69.3 F 14.2
+- Cookies, chocolate, made with rice cereal · 440 kcal · P 3.2 C 61.7 F 19.4
+- Cookies, coconut macaroon · 460 kcal · P 3 C 56.1 F 22.6
+- Cookies, fig bars · 348 kcal · P 3.7 C 66.3 F 7.3
+- Cookies, fortune · 378 kcal · P 4.2 C 82.4 F 2.7
+- Cookies, fudge, cake-type (includes trolley cakes) · 349 kcal · P 5 C 75.5 F 3.7
+- Cookies, gingersnaps · 416 kcal · P 5.6 C 74.7 F 9.8
+- Cookies, gluten-free, chocolate sandwich, with creme filling · 474 kcal · P 2.2 C 73.5 F 17.9
+- Cookies, gluten-free, chocolate wafer · 541 kcal · P 4.1 C 61.2 F 30.4
+- Cookies, gluten-free, lemon wafer · 515 kcal · P 0 C 74.4 F 24.2
+- Cookies, gluten-free, vanilla sandwich, with creme filling · 493 kcal · P 2.7 C 74.1 F 20.5
+- Cookies, graham crackers, chocolate-coated · 500 kcal · P 4 C 64.6 F 25.8
+- Cookies, graham crackers, plain or honey (includes cinnamon) · 430 kcal · P 6.7 C 74.3 F 10.6
+- Cookies, graham crackers, plain or honey, lowfat · 386 kcal · P 5.7 C 72.3 F 5.7
+- Cookies, ladyfingers, with lemon juice and rind · 365 kcal · P 10.6 C 58.7 F 9.1
+- Cookies, ladyfingers, without lemon juice and rind · 363 kcal · P 10.6 C 58.7 F 9.1
+- Cookies, marshmallow, chocolate-coated (includes marshmallow pies) · 421 kcal · P 4 C 65.7 F 16.9
+- Cookies, marshmallow, with rice cereal and chocolate chips · 435 kcal · P 4.6 C 63.3 F 18.2
+- Cookies, molasses · 430 kcal · P 5.6 C 72.8 F 12.8
+- Cookies, oatmeal sandwich, with creme filling · 398 kcal · P 2.6 C 53 F 18.3
+- Cookies, oatmeal, commercially prepared, regular · 450 kcal · P 6.2 C 65.9 F 18.1
+- Cookies, oatmeal, commercially prepared, soft-type · 409 kcal · P 6.1 C 63 F 14.7
+- Cookies, oatmeal, commercially prepared, special dietary · 449 kcal · P 4.8 C 67 F 18
+- Cookies, oatmeal, prepared from recipe, without raisins · 447 kcal · P 6.8 C 66.4 F 17.9
+- Cookies, oatmeal, reduced fat · 365 kcal · P 4 C 48.5 F 10
+- Cookies, oatmeal, refrigerated dough · 424 kcal · P 5.4 C 56.6 F 18.9
+- Cookies, oatmeal, refrigerated dough, baked (cooked) · 471 kcal · P 6 C 62.9 F 21
+- Cookies, oatmeal, with raisins · 441 kcal · P 5.9 C 65.7 F 15.8
+- Cookies, peanut butter sandwich, regular · 478 kcal · P 8.8 C 63.7 F 21.1
+- Cookies, peanut butter sandwich, special dietary · 535 kcal · P 10 C 50.8 F 34
+- Cookies, peanut butter, commercially prepared, regular · 473 kcal · P 8.9 C 56.1 F 23.8
+- Cookies, peanut butter, commercially prepared, soft-type · 457 kcal · P 5.3 C 56 F 24.4
+- Cookies, peanut butter, commercially prepared, sugar free · 523 kcal · P 10.3 C 47.1 F 31
+- Cookies, peanut butter, prepared from recipe · 475 kcal · P 9 C 58.9 F 23.8
+- Cookies, peanut butter, refrigerated dough · 458 kcal · P 8.2 C 51 F 25
+- Cookies, peanut butter, refrigerated dough, baked (cooked) · 503 kcal · P 9.1 C 56.1 F 27.5
+- Cookies, raisin, soft-type · 401 kcal · P 4.1 C 66.8 F 13.6
+- Cookies, shortbread, commercially prepared, pecan · 542 kcal · P 4.9 C 56.5 F 32.5
+- Cookies, shortbread, commercially prepared, plain · 514 kcal · P 5.4 C 62.5 F 26.2
+- Cookies, shortbread, reduced fat · 451 kcal · P 5.4 C 74.7 F 14
+- Cookies, sugar wafer, chocolate-covered · 526 kcal · P 3.5 C 62.6 F 27.6
+- Cookies, sugar wafer, with creme filling, sugar free · 531 kcal · P 3.6 C 52 F 28.6
+- Cookies, sugar wafers with creme filling, regular · 502 kcal · P 3.8 C 69 F 23.2
+- Cookies, sugar, commercially prepared, regular (includes vanilla) · 464 kcal · P 5.4 C 66 F 19.6
+- Cookies, sugar, refrigerated dough · 436 kcal · P 4 C 60.3 F 19.5
+- Cookies, sugar, refrigerated dough, baked (cooked) · 489 kcal · P 4.7 C 64.7 F 23.1
+- Cookies, vanilla sandwich with creme filling · 483 kcal · P 4.5 C 70.6 F 20
+- Cookies, vanilla sandwich with creme filling, reduced fat · 423 kcal · P 4.2 C 76.1 F 10.4
+- Cookies, vanilla wafers, higher fat · 455 kcal · P 4.9 C 71 F 16.4
+- Cookies, vanilla wafers, lower fat · 441 kcal · P 5 C 71.7 F 15.2
+- Cornbread (bobota) · 300 kcal · P 6.5 C 44 F 10
+- Cracker, meal · 383 kcal · P 9.3 C 78.3 F 1.7
+- Crackers, cheese, low sodium · 503 kcal · P 10.1 C 55.8 F 25.3
+- Crackers, cheese, reduced fat · 418 kcal · P 10 C 64.9 F 11.7
+- Crackers, cheese, regular · 489 kcal · P 10.9 C 57.1 F 22.7
+- Crackers, cheese, sandwich-type with cheese filling · 490 kcal · P 8.9 C 56.9 F 24.4
+- Crackers, cheese, sandwich-type with peanut butter filling · 496 kcal · P 12.4 C 53.3 F 25.1
+- Crackers, cheese, whole grain · 412 kcal · P 9.6 C 50.9 F 16
+- Crackers, crispbread, rye · 366 kcal · P 7.9 C 65.7 F 1.3
+- Crackers, flavored, fish-shaped · 463 kcal · P 10.2 C 62.6 F 17.7
+- Crackers, gluten-free, multi-seeded and multigrain · 453 kcal · P 11.3 C 56.1 F 15.8
+- Crackers, gluten-free, multigrain and vegetable, made with corn starch and white rice flour · 456 kcal · P 2.5 C 73.9 F 15.4
+- Crackers, matzo, egg · 391 kcal · P 12.3 C 75.8 F 2.1
+- Crackers, matzo, egg and onion · 391 kcal · P 10 C 72.1 F 3.9
+- Crackers, matzo, plain · 395 kcal · P 10 C 80.7 F 1.4
+- Crackers, matzo, whole-wheat · 351 kcal · P 13.1 C 67.1 F 1.5
+- Crackers, melba toast, plain · 390 kcal · P 12.1 C 70.3 F 3.2
+- Crackers, melba toast, plain, without salt · 390 kcal · P 12.1 C 70.3 F 3.2
+- Crackers, melba toast, rye (includes pumpernickel) · 389 kcal · P 11.6 C 69.3 F 3.4
+- Crackers, melba toast, wheat · 374 kcal · P 12.9 C 69 F 2.3
+- Crackers, milk · 446 kcal · P 7.6 C 68.3 F 13.8
+- Crackers, multigrain · 482 kcal · P 7.1 C 64.1 F 20.4
+- Crackers, rusk toast · 407 kcal · P 13.5 C 72.3 F 7.2
+- Crackers, rye, sandwich-type with cheese filling · 481 kcal · P 9.2 C 57.2 F 22.3
+- Crackers, rye, wafers, plain · 334 kcal · P 9.6 C 57.5 F 0.9
+- Crackers, rye, wafers, seasoned · 381 kcal · P 9 C 52.9 F 9.2
+- Crackers, saltines (includes oyster, soda, soup) · 418 kcal · P 9.5 C 71.3 F 8.6
+- Crackers, saltines, fat-free, low-sodium · 393 kcal · P 10.5 C 79.6 F 1.6
+- Crackers, saltines, low salt (includes oyster, soda, soup) · 421 kcal · P 9.5 C 71.4 F 8.9
+- Crackers, saltines, unsalted tops (includes oyster, soda, soup) · 434 kcal · P 9.2 C 68.5 F 11.8
+- Crackers, saltines, whole wheat (includes multi-grain) · 398 kcal · P 7.1 C 61.6 F 10.7
+- Crackers, sandwich-type, peanut butter filled, reduced fat · 437 kcal · P 8.3 C 60.7 F 16.7
+- Crackers, standard snack-type, regular · 510 kcal · P 6.6 C 59 F 26.4
+- Crackers, standard snack-type, regular, low salt · 502 kcal · P 7.4 C 59.4 F 25.3
+- Crackers, standard snack-type, sandwich, with cheese filling · 477 kcal · P 9.3 C 59.8 F 21.1
+- Crackers, standard snack-type, sandwich, with peanut butter filling · 494 kcal · P 11.5 C 56.1 F 24.5
+- Crackers, standard snack-type, with whole wheat · 463 kcal · P 7.3 C 63.5 F 17.8
+- Crackers, toast thins, low sodium · 442 kcal · P 6.5 C 58 F 16.1
+- Crackers, water biscuits · 384 kcal · P 7.1 C 65.7 F 7.1
+- Crackers, wheat, low salt · 473 kcal · P 8.6 C 60.4 F 20.6
+- Crackers, wheat, reduced fat · 444 kcal · P 9.3 C 68.1 F 13.4
+- Crackers, wheat, regular · 455 kcal · P 7.3 C 63.8 F 16.4
+- Crackers, wheat, sandwich, with cheese filling · 497 kcal · P 9.8 C 55.1 F 25
+- Crackers, wheat, sandwich, with peanut butter filling · 495 kcal · P 13.5 C 49.4 F 26.7
+- Crackers, whole grain, sandwich-type, with peanut butter filling · 465 kcal · P 14.1 C 45.2 F 21.2
+- Crackers, whole-wheat · 427 kcal · P 10.6 C 59.3 F 14.1
+- Crackers, whole-wheat, low salt · 443 kcal · P 8.8 C 58.1 F 17.2
+- Crackers, whole-wheat, reduced fat · 416 kcal · P 11.3 C 64.6 F 7.6
+- Cream puff shell, prepared from recipe · 360 kcal · P 9 C 22 F 25.9
+- Cream puff, eclair, custard or cream filled, iced · 334 kcal · P 4.4 C 36.5 F 18.5
+- Croissants, apple · 254 kcal · P 7.4 C 34.6 F 8.7
+- Croissants, butter · 406 kcal · P 8.2 C 43.2 F 21
+- Croissants, cheese · 414 kcal · P 9.2 C 44.4 F 20.9
+- Croutons, plain · 407 kcal · P 11.9 C 68.4 F 6.6
+- Croutons, seasoned · 465 kcal · P 10.8 C 58.5 F 18.3
+- Danish pastry, cheese · 374 kcal · P 8 C 36.2 F 21.9
+- Danish pastry, cinnamon, enriched · 403 kcal · P 7 C 43.3 F 22.4
+- Danish pastry, cinnamon, unenriched · 403 kcal · P 7 C 43.4 F 22.4
+- Danish pastry, fruit, enriched (includes apple, cinnamon, raisin, lemon, raspberry, strawberry) · 371 kcal · P 5.4 C 45.9 F 18.5
+- Danish pastry, fruit, unenriched (includes apple, cinnamon, raisin, strawberry) · 371 kcal · P 5.4 C 45.9 F 18.5
+- Danish pastry, lemon, unenriched · 371 kcal · P 5.4 C 45.9 F 18.5
+- Danish pastry, raspberry, unenriched · 371 kcal · P 5.4 C 45.9 F 18.5
+- Doughnuts, cake-type, chocolate, sugared or glazed · 417 kcal · P 4.5 C 55.2 F 19.9
+- Doughnuts, cake-type, plain (includes unsugared, old-fashioned) · 434 kcal · P 5.3 C 45.4 F 24.9
+- Doughnuts, cake-type, plain, chocolate-coated or frosted · 452 kcal · P 4.9 C 49.4 F 25.3
+- Doughnuts, cake-type, plain, sugared or glazed · 426 kcal · P 5.2 C 49.3 F 22.9
+- Doughnuts, french crullers, glazed · 412 kcal · P 3.1 C 58.3 F 18.3
+- Doughnuts, yeast-leavened, glazed, enriched (includes honey buns) · 421 kcal · P 6.1 C 45.8 F 22.7
+- Doughnuts, yeast-leavened, glazed, unenriched (includes honey buns) · 403 kcal · P 6.4 C 43.1 F 22.8
+- Doughnuts, yeast-leavened, with creme filling · 361 kcal · P 6.4 C 29.2 F 24.5
+- Doughnuts, yeast-leavened, with jelly filling · 340 kcal · P 5.9 C 38.1 F 18.7
+- English muffins, plain, enriched, without calcium propionate(includes sourdough) · 235 kcal · P 7.7 C 43.3 F 1.8
+- English muffins, plain, unenriched, with calcium propionate (includes sourdough) · 235 kcal · P 7.7 C 43.3 F 1.8
+- English muffins, plain, unenriched, without calcium propionate (includes sourdough) · 235 kcal · P 7.7 C 43.3 F 1.8
+- English muffins, whole grain white · 245 kcal · P 7 C 46.7 F 1.8
+- Focaccia, Italian flatbread, plain · 249 kcal · P 8.8 C 34 F 7.9
+- French toast (cooked) · 229 kcal · P 7.7 C 24 F 11
+- French toast, frozen, ready-to-heat · 213 kcal · P 7.4 C 31 F 6.1
+- French toast, prepared from recipe, made with low fat (2%) milk · 229 kcal · P 7.7 C 25 F 10.8
+- Garlic bread, frozen · 350 kcal · P 8.4 C 39.2 F 16.6
+- Hush puppies, prepared from recipe · 337 kcal · P 7.7 C 43.2 F 13.5
+- Ice cream cones, cake or wafer-type · 417 kcal · P 8.1 C 76 F 6.9
+- Ice cream cones, sugar, rolled-type · 402 kcal · P 7.9 C 82.4 F 3.8
+- Koulouri (sesame bread ring) · 330 kcal · P 10 C 58 F 6
+- Koulouri Thessalonikis · 330 kcal · P 10 C 55 F 7
+- Leavening agents, baking soda · 0 kcal · P 0 C 0 F 0
+- Leavening agents, cream of tartar · 258 kcal · P 0 C 61.3 F 0
+- Leavening agents, yeast, baker's, active dry · 325 kcal · P 40.4 C 14.3 F 7.6
+- Leavening agents, yeast, baker's, compressed · 105 kcal · P 8.4 C 10 F 1.9
+- Muffin, blueberry, commercially prepared, low-fat · 255 kcal · P 4.2 C 45.9 F 4.2
+- Muffins, blueberry, prepared from recipe, made with low fat (2%) milk · 285 kcal · P 6.5 C 40.7 F 10.8
+- Muffins, blueberry, toaster-type · 313 kcal · P 4.6 C 51.5 F 9.5
+- Muffins, blueberry, toaster-type, toasted · 333 kcal · P 4.9 C 54.8 F 10.1
+- Muffins, corn, commercially prepared · 305 kcal · P 5.9 C 47.6 F 8.4
+- Muffins, corn, prepared from recipe, made with low fat (2%) milk · 316 kcal · P 7.1 C 44.2 F 12.3
+- Muffins, corn, toaster-type · 346 kcal · P 5.3 C 56.3 F 11.3
+- Muffins, oat bran · 270 kcal · P 7 C 43.7 F 7.4
+- Muffins, plain, prepared from recipe, made with low fat (2%) milk · 296 kcal · P 6.9 C 38.7 F 11.4
+- Muffins, wheat bran, toaster-type with raisins, toasted · 313 kcal · P 5.5 C 47.3 F 9.4
+- Multigrain bread · 265 kcal · P 11 C 41 F 5
+- Pancakes plain, frozen, ready-to-heat (includes buttermilk) · 233 kcal · P 5.2 C 36.8 F 6.8
+- Pancakes, blueberry, prepared from recipe · 222 kcal · P 6.1 C 29 F 9.2
+- Pancakes, buttermilk, prepared from recipe · 227 kcal · P 6.8 C 28.7 F 9.3
+- Pancakes, gluten-free, frozen, ready-to-heat · 215 kcal · P 3.3 C 38.8 F 4.6
+- Pancakes, plain, frozen, ready-to-heat, microwave (includes buttermilk) · 239 kcal · P 5.9 C 40.8 F 4.7
+- Pancakes, plain, prepared from recipe · 227 kcal · P 6.4 C 28.3 F 9.7
+- Pancakes, plain, reduced fat · 269 kcal · P 5.7 C 56.3 F 1.9
+- Phyllo dough · 299 kcal · P 7.1 C 50.7 F 6
+- Pie crust, cookie-type, prepared from recipe, graham cracker, chilled · 484 kcal · P 4.1 C 62.4 F 24.4
+- Pie crust, cookie-type, prepared from recipe, vanilla wafer, chilled · 531 kcal · P 3.7 C 50.1 F 36.2
+- Pie crust, deep dish, frozen, baked, made with enriched flour (cooked) · 521 kcal · P 6.1 C 50.2 F 31.8
+- Pie crust, deep dish, frozen, unbaked, made with enriched flour (cooked) · 468 kcal · P 5.5 C 45.4 F 28.7
+- Pie crust, refrigerated, regular, baked (cooked) · 506 kcal · P 3.4 C 57.1 F 28.7
+- Pie crust, refrigerated, regular, unbaked (cooked) · 445 kcal · P 3 C 49.3 F 25.5
+- Pie crust, standard-type, frozen, ready-to-bake, enriched · 457 kcal · P 6.2 C 46.1 F 26.1
+- Pie crust, standard-type, frozen, ready-to-bake, enriched, baked (cooked) · 508 kcal · P 6.5 C 52.9 F 28.6
+- Pie crust, standard-type, frozen, ready-to-bake, unenriched · 457 kcal · P 3.9 C 43.2 F 29.2
+- Pie crust, standard-type, prepared from recipe, baked (cooked) · 527 kcal · P 6.4 C 45.8 F 34.6
+- Pie crust, standard-type, prepared from recipe, unbaked (cooked) · 469 kcal · P 5.7 C 38.9 F 30.8
+- Pie, apple, commercially prepared, enriched flour · 237 kcal · P 1.9 C 32.4 F 11
+- Pie, apple, commercially prepared, unenriched flour · 237 kcal · P 1.9 C 32.4 F 11
+- Pie, apple, prepared from recipe · 265 kcal · P 2.4 C 37.1 F 12.5
+- Pie, banana cream, prepared from recipe · 269 kcal · P 4.4 C 32.2 F 13.6
+- Pie, blueberry, commercially prepared · 232 kcal · P 1.8 C 33.9 F 10
+- Pie, blueberry, prepared from recipe · 245 kcal · P 2.7 C 33.5 F 11.9
+- Pie, cherry, commercially prepared · 260 kcal · P 2 C 39 F 11
+- Pie, cherry, prepared from recipe · 270 kcal · P 2.8 C 38.5 F 12.2
+- Pie, chocolate creme, commercially prepared · 353 kcal · P 4.2 C 37.6 F 22.4
+- Pie, coconut creme, commercially prepared · 298 kcal · P 2.1 C 36 F 16.6
+- Pie, coconut custard, commercially prepared · 260 kcal · P 5.9 C 28.4 F 13.2
+- Pie, egg custard, commercially prepared · 210 kcal · P 5.5 C 19.2 F 11.6
+- Pie, fried pies, cherry (cooked) · 316 kcal · P 3 C 40 F 16.1
+- Pie, fried pies, fruit (cooked) · 316 kcal · P 3 C 40 F 16.1
+- Pie, fried pies, lemon (cooked) · 316 kcal · P 3 C 40 F 16.1
+- Pie, lemon meringue, commercially prepared · 268 kcal · P 1.5 C 46 F 8.7
+- Pie, lemon meringue, prepared from recipe · 285 kcal · P 3.8 C 39.1 F 12.9
+- Pie, mince, prepared from recipe · 289 kcal · P 2.6 C 45.4 F 10.8
+- Pie, peach · 224 kcal · P 1.9 C 32.1 F 10
+- Pie, pecan, commercially prepared · 407 kcal · P 4.5 C 57.5 F 16.7
+- Pie, pecan, prepared from recipe · 412 kcal · P 4.9 C 52.2 F 22.2
+- Pie, pumpkin, commercially prepared · 243 kcal · P 3.9 C 33 F 9.8
+- Pie, pumpkin, prepared from recipe · 204 kcal · P 4.5 C 26.4 F 9.3
+- Pie, vanilla cream, prepared from recipe · 278 kcal · P 4.8 C 32 F 14.4
+- Potato bread · 266 kcal · P 12.5 C 40.8 F 3.1
+- Puff pastry, frozen, ready-to-bake · 551 kcal · P 7.3 C 43.6 F 38.1
+- Puff pastry, frozen, ready-to-bake, baked (cooked) · 558 kcal · P 7.4 C 44.2 F 38.5
+- Rolls, dinner, egg · 307 kcal · P 9.5 C 48.3 F 6.4
+- Rolls, dinner, oat bran · 236 kcal · P 9.5 C 36.1 F 4.6
+- Rolls, dinner, plain, commercially prepared (includes brown-and-serve) · 310 kcal · P 10.9 C 50 F 6.5
+- Rolls, dinner, plain, prepared from recipe, made with low fat (2%) milk · 316 kcal · P 8.5 C 51.5 F 7.3
+- Rolls, dinner, rye · 286 kcal · P 10.3 C 48.2 F 3.4
+- Rolls, dinner, sweet · 321 kcal · P 10 C 50.5 F 7.4
+- Rolls, dinner, wheat · 273 kcal · P 8.6 C 42.2 F 6.3
+- Rolls, dinner, whole-wheat · 266 kcal · P 8.7 C 43.6 F 4.7
+- Rolls, french · 277 kcal · P 8.6 C 47 F 4.3
+- Rolls, gluten-free, white, made with brown rice flour, tapioca starch, and potato starch · 310 kcal · P 8 C 51.5 F 6.4
+- Rolls, gluten-free, white, made with brown rice flour, tapioca starch, and sorghum flour · 257 kcal · P 5.7 C 37.3 F 8.2
+- Rolls, gluten-free, white, made with rice flour, rice starch, and corn starch · 239 kcal · P 3.3 C 45.4 F 2.7
+- Rolls, gluten-free, whole grain, made with tapioca starch and brown rice flour · 329 kcal · P 11.8 C 33.1 F 11.6
+- Rolls, hamburger or hot dog, wheat/cracked wheat · 269 kcal · P 11.7 C 43.1 F 3.6
+- Rolls, hamburger or hot dog, whole wheat · 269 kcal · P 12.4 C 38.8 F 4.4
+- Rolls, hamburger or hotdog, mixed-grain · 263 kcal · P 9.6 C 40.8 F 6
+- Rolls, hamburger or hotdog, plain · 279 kcal · P 9.8 C 48.3 F 3.9
+- Rolls, hamburger, whole grain white, calcium-fortified · 255 kcal · P 9.3 C 44.2 F 3.5
+- Rolls, hard (includes kaiser) · 293 kcal · P 9.9 C 50.4 F 4.3
+- Rolls, pumpernickel · 276 kcal · P 10.8 C 46.5 F 2.8
+- Rye bread · 259 kcal · P 8.5 C 45 F 3.3
+- Sourdough bread · 265 kcal · P 9 C 49 F 2
+- Strudel, apple · 274 kcal · P 3.3 C 38.9 F 11.2
+- Sweet rolls, cheese · 360 kcal · P 7.1 C 42.5 F 18.3
+- Sweet rolls, cinnamon, commercially prepared with raisins · 372 kcal · P 6.2 C 48.5 F 16.4
+- Sweet rolls, cinnamon, refrigerated dough with frosting · 333 kcal · P 5 C 51.6 F 12.2
+- Sweet rolls, cinnamon, refrigerated dough with frosting, baked (cooked) · 362 kcal · P 5.4 C 56.1 F 13.2
+- Taco shells, baked (cooked) · 476 kcal · P 6.4 C 56.8 F 21.8
+- Taco shells, baked, without added salt (cooked) · 468 kcal · P 7.2 C 54.9 F 22.6
+- Tart, breakfast, low fat · 372 kcal · P 4 C 75.3 F 6
+- Toast bread, white · 265 kcal · P 8 C 48 F 3.5
+- Toast bread, wholemeal · 250 kcal · P 10 C 42 F 4
+- Toast with butter · 360 kcal · P 7.5 C 43 F 17
+- Toaster pastries, brown-sugar-cinnamon · 370 kcal · P 4.1 C 70.3 F 8
+- Toaster pastries, fruit (includes apple, blueberry, cherry, strawberry) · 388 kcal · P 4.2 C 69.3 F 10
+- Toaster pastries, fruit, toasted (include apple, blueberry, cherry, strawberry) · 409 kcal · P 4.7 C 71.7 F 11
+- Tostada shells, corn · 474 kcal · P 6.2 C 58.6 F 23.4
+- Waffle, buttermilk, frozen, ready-to-heat, microwaved · 289 kcal · P 6.9 C 41.8 F 9.4
+- Waffle, buttermilk, frozen, ready-to-heat, toasted · 309 kcal · P 7.4 C 45.8 F 9.5
+- Waffle, plain, frozen, ready-to-heat, microwave · 298 kcal · P 6.7 C 43 F 9.9
+- Waffles, buttermilk, frozen, ready-to-heat · 273 kcal · P 6.6 C 38.9 F 9.2
+- Waffles, chocolate chip, frozen, ready-to-heat · 297 kcal · P 5.8 C 44.2 F 10.1
+- Waffles, gluten-free, frozen, ready-to-heat · 263 kcal · P 2.7 C 41.7 F 8.8
+- Waffles, plain, frozen, ready -to-heat, toasted · 312 kcal · P 7.2 C 46.9 F 9.6
+- Waffles, plain, frozen, ready-to-heat · 285 kcal · P 6.5 C 40.8 F 9.7
+- Waffles, plain, prepared from recipe · 291 kcal · P 7.9 C 32.9 F 14.1
+- Waffles, whole wheat, lowfat, frozen, ready-to-heat · 257 kcal · P 7.1 C 44.9 F 3.6
+- Wheat bagels · 250 kcal · P 10.2 C 44.8 F 1.5
+- White bread · 266 kcal · P 8.9 C 49 F 3.3
+- White wheat bread · 238 kcal · P 10.7 C 34.7 F 2.2
+- Wholemeal bread · 252 kcal · P 12.4 C 42.7 F 3.5
+
+### Bread & grains › Wraps & pitta (16)
+
+- Bread, naan, plain, commercially prepared, refrigerated · 291 kcal · P 9.6 C 48.2 F 5.7
+- Bread, naan, whole wheat, commercially prepared, refrigerated · 286 kcal · P 10.2 C 41.4 F 6.7
+- Bread, pita, white, enriched · 275 kcal · P 9.1 C 53.5 F 1.2
+- Bread, pita, white, unenriched · 275 kcal · P 9.1 C 53.5 F 1.2
+- Bread, pita, whole-wheat · 262 kcal · P 9.8 C 49.8 F 1.7
+- Naan bread · 290 kcal · P 9 C 49 F 6
+- Pita bread for souvlaki · 290 kcal · P 8 C 50 F 6
+- Pita bread, plain · 275 kcal · P 9 C 54 F 1.2
+- Tortilla wrap · 310 kcal · P 8 C 51 F 8
+- Tortillas, ready-to-bake or -fry, corn · 218 kcal · P 5.7 C 38.3 F 2.9
+- Tortillas, ready-to-bake or -fry, corn, without added salt · 222 kcal · P 5.7 C 41.4 F 2.5
+- Tortillas, ready-to-bake or -fry, flour, refrigerated · 306 kcal · P 8.2 C 45.9 F 8
+- Tortillas, ready-to-bake or -fry, flour, shelf stable · 297 kcal · P 8 C 46.9 F 7.6
+- Tortillas, ready-to-bake or -fry, flour, without added calcium · 325 kcal · P 8.7 C 52.3 F 7.1
+- Tortillas, ready-to-bake or -fry, whole wheat · 310 kcal · P 9.8 C 36.1 F 9.8
+- Wonton wrappers (includes egg roll wrappers) · 291 kcal · P 9.8 C 56.1 F 1.5
+
+### Bread & grains › Oats (11)
+
+- Buckwheat flour, whole-groat · 335 kcal · P 12.6 C 60.6 F 3.1
+- Bulgur, cooked (cooked) · 83 kcal · P 3.1 C 14.1 F 0.2
+- Couscous, cooked (cooked) · 112 kcal · P 3.8 C 21.8 F 0.2
+- Oat bran, cooked (cooked) · 40 kcal · P 3.2 C 8.8 F 0.9
+- Oat bran, raw (uncooked) · 246 kcal · P 17.3 C 50.8 F 7
+- Oat flour, partially debranned · 404 kcal · P 14.7 C 59.2 F 9.1
+- Oats, cooked with water (cooked) · 71 kcal · P 2.5 C 10.3 F 1.5
+- Overnight oats · 140 kcal · P 6 C 19 F 4
+- Porridge with milk (cooked) · 110 kcal · P 4.5 C 15 F 3
+- Quinoa, cooked (cooked) · 120 kcal · P 4.4 C 18.5 F 1.9
+- Rolled oats · 379 kcal · P 13.2 C 57.6 F 6.5
+
+### Bread & grains › Cereal (35)
+
+- Cereal with milk · 110 kcal · P 3.8 C 19 F 1.8
+- Cereals ready-to-eat, chocolate-flavored frosted puffed corn · 405 kcal · P 3.3 C 83.4 F 3.5
+- Cereals ready-to-eat, frosted oat cereal with marshmallows · 400 kcal · P 7.1 C 80.4 F 3.3
+- Cereals ready-to-eat, granola, homemade · 489 kcal · P 13.7 C 45 F 24.3
+- Cereals ready-to-eat, rice, puffed, fortified · 402 kcal · P 6.3 C 88.1 F 0.5
+- Cereals ready-to-eat, wheat and bran, presweetened with nuts and fruits · 385 kcal · P 7.1 C 66.5 F 5.6
+- Cereals ready-to-eat, wheat germ, toasted, plain · 382 kcal · P 29.1 C 34.5 F 10.7
+- Cereals ready-to-eat, wheat, puffed, fortified · 364 kcal · P 14.7 C 75.2 F 1.2
+- Cereals, corn grits, white, regular and quick, enriched, cooked with water, with salt (cooked) · 71 kcal · P 1.7 C 14 F 0.5
+- Cereals, corn grits, white, regular and quick, enriched, cooked with water, without salt (cooked) · 71 kcal · P 1.7 C 14 F 0.5
+- Cereals, corn grits, white, regular and quick, enriched, dry · 370 kcal · P 7.7 C 74.5 F 1.8
+- Cereals, corn grits, yellow, regular and quick, enriched, cooked with water, without salt (cooked) · 65 kcal · P 1.2 C 13.2 F 0.4
+- Cereals, corn grits, yellow, regular and quick, unenriched, dry · 371 kcal · P 8.8 C 78 F 1.2
+- Cereals, corn grits, yellow, regular, quick, enriched, cooked with water, with salt (cooked) · 65 kcal · P 1.2 C 13.2 F 0.4
+- Cereals, farina, enriched, cooked with water, with salt (cooked) · 53 kcal · P 1.8 C 10.1 F 0.3
+- Cereals, farina, unenriched, dry · 369 kcal · P 10.6 C 76.1 F 0.5
+- Cereals, oats, instant, fortified, maple and brown sugar, dry · 386 kcal · P 9.3 C 69.5 F 4.7
+- Cereals, oats, instant, fortified, plain, dry · 362 kcal · P 11.9 C 59.5 F 6.9
+- Cereals, oats, instant, fortified, plain, prepared with water (boiling water added or microwaved) · 68 kcal · P 2.4 C 10 F 1.4
+- Cereals, oats, instant, fortified, with cinnamon and spice, dry · 369 kcal · P 9.5 C 68.1 F 4.8
+- Cereals, oats, instant, fortified, with cinnamon and spice, prepared with water · 96 kcal · P 2.4 C 17 F 1.2
+- Cereals, oats, instant, fortified, with raisins and spice, prepared with water · 88 kcal · P 2 C 16.6 F 1
+- Cereals, oats, regular and quick and instant, unenriched, cooked with water (includes boiling and microwaving), with salt (cooked) · 71 kcal · P 2.5 C 10.3 F 1.5
+- Cereals, whole wheat hot natural cereal, cooked with water, with salt (cooked) · 62 kcal · P 2 C 12.1 F 0.4
+- Cereals, whole wheat hot natural cereal, cooked with water, without salt (cooked) · 62 kcal · P 2 C 12.1 F 0.4
+- Cereals, whole wheat hot natural cereal, dry · 342 kcal · P 11.2 C 65.7 F 2
+- Corn flakes · 357 kcal · P 7.5 C 81 F 0.4
+- Granola · 450 kcal · P 10 C 56 F 18
+- Granola with milk · 170 kcal · P 5 C 24 F 5.5
+- Millet, puffed · 354 kcal · P 13 C 77.3 F 3.4
+- Muesli · 370 kcal · P 10 C 56 F 6
+- Oat and banana pancakes (cooked) · 170 kcal · P 7 C 25 F 4.5
+- Pancakes (cooked) · 227 kcal · P 6.4 C 28 F 10
+- Protein pancakes (cooked) · 180 kcal · P 16 C 18 F 4.5
+- Wheat germ, crude · 360 kcal · P 23.2 C 38.6 F 9.7
+
+### Bread & grains › Flour (74)
+
+- Arrowroot flour · 357 kcal · P 0.3 C 84.8 F 0.1
+- Barley flour or meal · 345 kcal · P 10.5 C 64.4 F 1.6
+- Barley malt flour · 361 kcal · P 10.3 C 71.2 F 1.8
+- Barley, hulled · 354 kcal · P 12.5 C 56.2 F 2.3
+- Brown rice flour · 363 kcal · P 7.2 C 71.9 F 2.8
+- Buckwheat · 343 kcal · P 13.3 C 61.5 F 3.4
+- Corn bran, crude · 224 kcal · P 8.4 C 6.6 F 0.9
+- Corn flour, masa, enriched, white · 363 kcal · P 8.5 C 70.2 F 3.7
+- Corn flour, masa, unenriched, white · 363 kcal · P 8.5 C 70.2 F 3.7
+- Corn flour, whole-grain, blue (harina de maiz morado) · 364 kcal · P 8.8 C 65.5 F 5.1
+- Corn flour, whole-grain, white · 361 kcal · P 6.9 C 69.6 F 3.9
+- Corn flour, whole-grain, yellow · 361 kcal · P 6.9 C 69.6 F 3.9
+- Corn flour, yellow, degermed, unenriched · 375 kcal · P 5.6 C 80.9 F 1.4
+- Corn flour, yellow, masa, enriched · 363 kcal · P 8.5 C 70.2 F 3.7
+- Corn grain, white · 365 kcal · P 9.4 C 74.3 F 4.7
+- Corn grain, yellow · 365 kcal · P 9.4 C 67 F 4.7
+- Cornmeal, degermed, enriched, white · 370 kcal · P 7.1 C 75.6 F 1.8
+- Cornmeal, degermed, enriched, yellow · 370 kcal · P 7.1 C 75.6 F 1.8
+- Cornmeal, degermed, unenriched, white · 370 kcal · P 7.1 C 75.6 F 1.8
+- Cornmeal, degermed, unenriched, yellow · 370 kcal · P 7.1 C 75.6 F 1.8
+- Cornmeal, white, self-rising, bolted, plain, enriched · 334 kcal · P 8.3 C 63.6 F 3.4
+- Cornmeal, white, self-rising, bolted, with wheat flour added, enriched · 348 kcal · P 8.4 C 67.1 F 2.9
+- Cornmeal, white, self-rising, degermed, enriched · 355 kcal · P 8.4 C 67.7 F 1.7
+- Cornmeal, whole-grain, white · 362 kcal · P 8.1 C 69.6 F 3.6
+- Cornmeal, whole-grain, yellow · 362 kcal · P 8.1 C 69.6 F 3.6
+- Cornmeal, yellow, self-rising, bolted, plain, enriched · 334 kcal · P 8.3 C 63.6 F 3.4
+- Cornmeal, yellow, self-rising, bolted, with wheat flour added, enriched · 348 kcal · P 8.4 C 67.1 F 2.9
+- Cornmeal, yellow, self-rising, degermed, enriched · 355 kcal · P 8.4 C 67.7 F 1.7
+- Cornstarch · 381 kcal · P 0.3 C 90.4 F 0.1
+- Hard red spring wheat (uncooked) · 329 kcal · P 15.4 C 55.8 F 1.9
+- Hominy, canned, white (cooked) · 72 kcal · P 1.5 C 11.8 F 0.9
+- Hominy, canned, yellow (cooked) · 72 kcal · P 1.5 C 11.8 F 0.9
+- Millet flour · 382 kcal · P 10.8 C 71.6 F 4.3
+- Rye flour, dark · 325 kcal · P 15.9 C 44.8 F 2.2
+- Rye flour, light · 357 kcal · P 9.8 C 68.7 F 1.3
+- Rye flour, medium · 349 kcal · P 10.9 C 63.6 F 1.5
+- Rye grain (uncooked) · 338 kcal · P 10.3 C 60.8 F 1.6
+- Semolina · 360 kcal · P 12.7 C 68.9 F 1.1
+- Semolina, unenriched · 360 kcal · P 12.7 C 68.9 F 1.1
+- Sorghum flour, refined, unenriched · 357 kcal · P 9.5 C 75 F 1.2
+- Sorghum flour, whole-grain · 359 kcal · P 8.4 C 70 F 3.3
+- Sorghum grain · 329 kcal · P 10.6 C 65.4 F 3.5
+- Tapioca, pearl, dry · 358 kcal · P 0.2 C 87.8 F 0
+- Triticale · 336 kcal · P 13.1 C 72.1 F 2.1
+- Triticale flour, whole-grain · 338 kcal · P 13.2 C 58.5 F 1.8
+- Vital wheat gluten · 370 kcal · P 75.2 C 13.2 F 1.9
+- Wheat flour · 364 kcal · P 10.3 C 76.3 F 1
+- Wheat flour, white (industrial), 10% protein, bleached, enriched · 366 kcal · P 9.7 C 73.8 F 1.5
+- Wheat flour, white (industrial), 10% protein, bleached, unenriched · 366 kcal · P 9.7 C 73.8 F 1.5
+- Wheat flour, white (industrial), 10% protein, unbleached, enriched · 366 kcal · P 9.7 C 73.8 F 1.5
+- Wheat flour, white (industrial), 11.5% protein, bleached, enriched · 363 kcal · P 11.5 C 71.4 F 1.5
+- Wheat flour, white (industrial), 11.5% protein, bleached, unenriched · 363 kcal · P 11.5 C 71.4 F 1.5
+- Wheat flour, white (industrial), 11.5% protein, unbleached, enriched · 363 kcal · P 11.5 C 71.4 F 1.5
+- Wheat flour, white (industrial), 13% protein, bleached, enriched · 362 kcal · P 13.1 C 69.8 F 1.4
+- Wheat flour, white (industrial), 13% protein, bleached, unenriched · 362 kcal · P 13.1 C 69.8 F 1.4
+- Wheat flour, white (industrial), 15% protein, bleached, enriched · 362 kcal · P 15.3 C 67.5 F 1.4
+- Wheat flour, white (industrial), 15% protein, bleached, unenriched · 362 kcal · P 15.3 C 67.5 F 1.4
+- Wheat flour, white (industrial), 9% protein, bleached, enriched · 367 kcal · P 8.9 C 77.3 F 1.4
+- Wheat flour, white (industrial), 9% protein, bleached, unenriched · 367 kcal · P 8.9 C 74.9 F 1.4
+- Wheat flour, white, all-purpose, enriched, bleached · 364 kcal · P 10.3 C 73.6 F 1
+- Wheat flour, white, all-purpose, enriched, calcium-fortified · 364 kcal · P 10.3 C 73.6 F 1
+- Wheat flour, white, all-purpose, enriched, unbleached · 364 kcal · P 10.3 C 73.6 F 1
+- Wheat flour, white, all-purpose, self-rising, enriched · 354 kcal · P 9.9 C 71.5 F 1
+- Wheat flour, white, all-purpose, unenriched · 364 kcal · P 10.3 C 73.6 F 1
+- Wheat flour, white, cake, enriched · 362 kcal · P 8.2 C 76.3 F 0.9
+- Wheat flours, bread, unenriched · 361 kcal · P 12 C 70.1 F 1.7
+- Wheat, durum · 339 kcal · P 13.7 C 71.1 F 2.5
+- Wheat, hard red winter · 327 kcal · P 12.6 C 59 F 1.5
+- Wheat, hard white · 342 kcal · P 11.3 C 63.7 F 1.7
+- Wheat, soft red winter · 331 kcal · P 10.4 C 61.7 F 1.6
+- Wheat, soft white · 340 kcal · P 10.7 C 62.7 F 2
+- Wheat, sprouted · 198 kcal · P 7.5 C 41.4 F 1.3
+- White bread flour · 361 kcal · P 12 C 70.1 F 1.7
+- Whole-grain soft wheat flour · 332 kcal · P 9.6 C 61.4 F 2
+
+### Bread & grains › Crackers & rice cakes (5)
+
+- Barley rusk (paximadi) · 340 kcal · P 10 C 60 F 2
+- Breadsticks · 410 kcal · P 12 C 68 F 9
+- Chocolate rice cakes · 480 kcal · P 7 C 62 F 22
+- Crackers · 430 kcal · P 9 C 70 F 12
+- Rice cakes · 387 kcal · P 8 C 81.5 F 2.8
+
+## Vegetables (818)
+
+### Vegetables › General (357)
+
+- Acorn squash, raw (uncooked) · 40 kcal · P 0.8 C 8.9 F 0.1
+- Alfalfa sprouts, raw (uncooked) · 23 kcal · P 4 C 0.2 F 0.7
+- Arrowroot, raw (uncooked) · 65 kcal · P 4.2 C 12.1 F 0.2
+- Artichoke (uncooked) · 47 kcal · P 3.3 C 5.1 F 0.2
+- Artichokes, (globe or french), cooked, boiled, drained, with salt (cooked) · 51 kcal · P 2.9 C 5.7 F 0.3
+- Artichokes, (globe or french), frozen, cooked, boiled, drained, with salt (cooked) · 45 kcal · P 3.1 C 4.6 F 0.5
+- Artichokes, (globe or french), frozen, cooked, boiled, drained, without salt (cooked) · 45 kcal · P 3.1 C 4.6 F 0.5
+- Artichokes, (globe or french), frozen, unprepared (uncooked) · 38 kcal · P 2.6 C 3.9 F 0.4
+- Asparagus (uncooked) · 20 kcal · P 2.2 C 1.8 F 0.1
+- Asparagus, canned, cooked with butter or margarine (cooked) · 38 kcal · P 2.1 C 0.8 F 2.8
+- Asparagus, canned, cooked with oil (cooked) · 45 kcal · P 2.1 C 0.8 F 3.5
+- Asparagus, canned, cooked, no added fat (cooked) · 19 kcal · P 2.1 C 0.9 F 0.7
+- Asparagus, canned, drained solids (cooked) · 19 kcal · P 2.1 C 0.9 F 0.7
+- Asparagus, canned, no salt added, solids and liquids (cooked) · 15 kcal · P 1.8 C 1.5 F 0.2
+- Asparagus, canned, regular pack, solids and liquids (cooked) · 15 kcal · P 1.8 C 1.5 F 0.2
+- Asparagus, cooked, boiled, drained (cooked) · 22 kcal · P 2.4 C 2.1 F 0.2
+- Asparagus, cooked, boiled, drained, with salt (cooked) · 22 kcal · P 2.4 C 2.1 F 0.2
+- Asparagus, fresh, cooked with butter or margarine (cooked) · 42 kcal · P 2.3 C 1.9 F 2.5
+- Asparagus, fresh, cooked with oil (cooked) · 49 kcal · P 2.3 C 1.8 F 3.3
+- Asparagus, frozen, cooked with butter or margarine (cooked) · 37 kcal · P 2.9 C 0.4 F 2.6
+- Asparagus, frozen, cooked with oil (cooked) · 44 kcal · P 2.9 C 0.4 F 3.3
+- Asparagus, frozen, cooked, boiled, drained, with salt (cooked) · 18 kcal · P 3 C 0.3 F 0.4
+- Asparagus, frozen, cooked, boiled, drained, without salt (cooked) · 18 kcal · P 3 C 0.3 F 0.4
+- Asparagus, frozen, unprepared (uncooked) · 24 kcal · P 3.2 C 2.2 F 0.2
+- Aubergines, boiled and drained, unsalted (cooked) · 35 kcal · P 0.8 C 6.2 F 0.2
+- Baby carrots, raw (uncooked) · 35 kcal · P 0.6 C 5.3 F 0.1
+- Balsam-pear (bitter gourd), leafy tips, cooked, boiled, drained, with salt (cooked) · 32 kcal · P 3.6 C 4.3 F 0.2
+- Balsam-pear (bitter gourd), leafy tips, cooked, boiled, drained, without salt (cooked) · 34 kcal · P 3.6 C 4.8 F 0.2
+- Balsam-pear (bitter gourd), pods, cooked, boiled, drained, with salt (cooked) · 19 kcal · P 0.8 C 2.3 F 0.2
+- Balsam-pear (bitter gourd), pods, cooked, boiled, drained, without salt (cooked) · 19 kcal · P 0.8 C 2.3 F 0.2
+- Balsam-pear (bitter gourd), pods, raw (uncooked) · 17 kcal · P 1 C 0.9 F 0.2
+- Bamboo shoots, boiled and drained, unsalted (cooked) · 12 kcal · P 1.5 C 0.9 F 0.2
+- Bamboo shoots, canned, drained solids (cooked) · 19 kcal · P 1.7 C 1.8 F 0.4
+- Bamboo shoots, cooked, boiled, drained, with salt (cooked) · 11 kcal · P 1.5 C 0.5 F 0.2
+- Bamboo shoots, raw (uncooked) · 27 kcal · P 2.6 C 3 F 0.3
+- Beans, mung, mature seeds, sprouted, canned, drained solids (cooked) · 12 kcal · P 1.4 C 1.3 F 0.1
+- Beans, shellie, canned, solids and liquids (cooked) · 30 kcal · P 1.8 C 2.8 F 0.2
+- Beans, snap, canned, all styles, seasoned, solids and liquids (cooked) · 16 kcal · P 0.8 C 2 F 0.2
+- Beans, snap, green, canned, no salt added, drained solids (cooked) · 22 kcal · P 1.1 C 2.4 F 0.5
+- Beans, snap, green, canned, no salt added, solids and liquids (cooked) · 15 kcal · P 0.8 C 2 F 0.1
+- Beans, snap, green, canned, regular pack, drained solids (cooked) · 21 kcal · P 1.1 C 2.3 F 0.4
+- Beans, snap, green, canned, regular pack, solids and liquids (cooked) · 15 kcal · P 0.7 C 1.8 F 0.2
+- Beans, snap, green, cooked, boiled, drained, with salt (cooked) · 35 kcal · P 1.9 C 4.7 F 0.3
+- Beans, snap, green, frozen, all styles, microwaved · 33 kcal · P 2 C 3.6 F 0.4
+- Beans, snap, green, frozen, cooked, boiled, drained without salt (cooked) · 28 kcal · P 1.5 C 3.5 F 0.2
+- Beans, snap, green, frozen, cooked, boiled, drained, with salt (cooked) · 28 kcal · P 1.5 C 3.5 F 0.2
+- Beans, snap, green, microwaved · 33 kcal · P 2.3 C 3 F 0.5
+- Beans, snap, yellow, canned, no salt added, drained solids (cooked) · 20 kcal · P 1.2 C 3.2 F 0.1
+- Beans, snap, yellow, canned, no salt added, solids and liquids (cooked) · 15 kcal · P 0.8 C 2 F 0.1
+- Beans, snap, yellow, canned, regular pack, drained solids (cooked) · 20 kcal · P 1.2 C 3.2 F 0.1
+- Beans, snap, yellow, canned, regular pack, solids and liquids (cooked) · 15 kcal · P 0.8 C 2 F 0.1
+- Beans, snap, yellow, cooked, boiled, drained, with salt (cooked) · 35 kcal · P 1.9 C 4.6 F 0.3
+- Beans, snap, yellow, cooked, boiled, drained, without salt (cooked) · 35 kcal · P 1.9 C 4.6 F 0.3
+- Beans, snap, yellow, frozen, all styles, unprepared (uncooked) · 33 kcal · P 1.8 C 4.8 F 0.2
+- Beans, snap, yellow, frozen, cooked, boiled, drained, with salt (cooked) · 28 kcal · P 1.5 C 3.5 F 0.2
+- Beans, snap, yellow, frozen, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 1.5 C 3.5 F 0.2
+- Beetroot, boiled (cooked) · 43 kcal · P 1.6 C 6.8 F 0.2
+- Beets, canned, cooked, fat added (cooked) · 53 kcal · P 0.9 C 5.3 F 2.7
+- Beets, canned, cooked, no added fat (cooked) · 31 kcal · P 0.9 C 5.4 F 0.1
+- Beets, canned, drained solids (cooked) · 31 kcal · P 0.9 C 5.4 F 0.1
+- Beets, canned, no salt added, solids and liquids (cooked) · 28 kcal · P 0.8 C 5.4 F 0.1
+- Beets, canned, reduced sodium, cooked (cooked) · 53 kcal · P 0.8 C 5.6 F 2.8
+- Beets, canned, regular pack, solids and liquids (cooked) · 30 kcal · P 0.7 C 5.9 F 0.1
+- Beets, cooked, boiled, drained (cooked) · 44 kcal · P 1.7 C 8 F 0.2
+- Beets, cooked, boiled. drained, with salt (cooked) · 44 kcal · P 1.7 C 8 F 0.2
+- Beets, fresh, cooked, fat added (cooked) · 67 kcal · P 1.6 C 6.9 F 2.8
+- Beets, harvard, canned, solids and liquids (cooked) · 73 kcal · P 0.8 C 15.7 F 0.1
+- Beets, pickled, canned, solids and liquids (cooked) · 65 kcal · P 0.8 C 15.5 F 0.1
+- Broad beans, immature seeds, raw (uncooked) · 72 kcal · P 5.6 C 7.5 F 0.6
+- Broadbeans, immature seeds, cooked, boiled, drained, without salt (cooked) · 62 kcal · P 4.8 C 6.5 F 0.5
+- Broccoli, boiled and drained, unsalted (cooked) · 35 kcal · P 2.4 C 3.9 F 0.4
+- Broccoli, fresh, cooked with butter or margarine (cooked) · 60 kcal · P 2.6 C 3.9 F 2.6
+- Broccoli, fresh, cooked with oil (cooked) · 67 kcal · P 2.6 C 3.9 F 3.4
+- Broccoli, frozen, cooked with butter or margarine (cooked) · 47 kcal · P 3 C 2.3 F 2.3
+- Broccoli, frozen, cooked with oil (cooked) · 53 kcal · P 3 C 2.3 F 3
+- Brussels sprouts (uncooked) · 43 kcal · P 3.4 C 5.2 F 0.3
+- Brussels sprouts, boiled and drained, unsalted (cooked) · 36 kcal · P 2.6 C 4.5 F 0.5
+- Brussels sprouts, cooked, boiled, drained, with salt (cooked) · 36 kcal · P 2.6 C 4.5 F 0.5
+- Brussels sprouts, fresh, cooked, fat added (cooked) · 67 kcal · P 3.4 C 5.2 F 3
+- Brussels sprouts, frozen, cooked, boiled, drained, with salt (cooked) · 42 kcal · P 3.6 C 4.2 F 0.4
+- Brussels sprouts, frozen, cooked, boiled, drained, without salt (cooked) · 42 kcal · P 3.6 C 4.2 F 0.4
+- Brussels sprouts, frozen, cooked, fat added (cooked) · 64 kcal · P 3.5 C 4.1 F 2.9
+- Brussels sprouts, frozen, unprepared (uncooked) · 41 kcal · P 3.8 C 4.1 F 0.4
+- Burdock root, cooked, boiled, drained, with salt (cooked) · 88 kcal · P 2.1 C 19.4 F 0.1
+- Burdock root, cooked, boiled, drained, without salt (cooked) · 88 kcal · P 2.1 C 19.4 F 0.1
+- Burdock root, raw (uncooked) · 72 kcal · P 1.5 C 14 F 0.2
+- Butternut squash, raw (uncooked) · 45 kcal · P 1 C 9.7 F 0.1
+- Cardoon, cooked, boiled, drained, with salt (cooked) · 20 kcal · P 0.8 C 3 F 0.1
+- Cardoon, cooked, boiled, drained, without salt (cooked) · 22 kcal · P 0.8 C 3.6 F 0.1
+- Cardoon, raw (uncooked) · 17 kcal · P 0.7 C 2.5 F 0.1
+- Carrots, canned, cooked with butter or margarine (cooked) · 44 kcal · P 0.6 C 3.9 F 2.4
+- Carrots, canned, cooked with oil (cooked) · 50 kcal · P 0.6 C 3.9 F 3.1
+- Carrots, canned, cooked, no added fat (cooked) · 25 kcal · P 0.6 C 4 F 0.2
+- Carrots, canned, reduced sodium, cooked with butter or margarine (cooked) · 42 kcal · P 0.6 C 3.5 F 2.3
+- Carrots, canned, reduced sodium, cooked with oil (cooked) · 49 kcal · P 0.6 C 3.5 F 3.1
+- Carrots, canned, reduced sodium, cooked, no added fat (cooked) · 23 kcal · P 0.6 C 3.6 F 0.1
+- Carrots, fresh, cooked with butter or margarine (cooked) · 69 kcal · P 1 C 7.3 F 2.6
+- Carrots, fresh, cooked with oil (cooked) · 76 kcal · P 1 C 7.3 F 3.4
+- Carrots, frozen, cooked with butter or margarine (cooked) · 57 kcal · P 0.8 C 4.6 F 2.6
+- Carrots, frozen, cooked with oil (cooked) · 64 kcal · P 0.8 C 4.6 F 3.4
+- Cassava, raw (uncooked) · 160 kcal · P 1.4 C 36.3 F 0.3
+- Catsup, low sodium · 101 kcal · P 1 C 27.1 F 0.1
+- Cauliflower, fresh, cooked with butter or margarine (cooked) · 46 kcal · P 2 C 3 F 2.6
+- Cauliflower, fresh, cooked with oil (cooked) · 52 kcal · P 1.9 C 3 F 3.3
+- Cauliflower, frozen, cooked with butter or margarine (cooked) · 38 kcal · P 1.6 C 1 F 2.4
+- Cauliflower, frozen, cooked with oil (cooked) · 45 kcal · P 1.6 C 1 F 3.1
+- Celeriac, cooked, boiled, drained, without salt (cooked) · 27 kcal · P 1 C 4.7 F 0.2
+- Celeriac, raw (uncooked) · 42 kcal · P 1.5 C 7.4 F 0.3
+- Celery, cooked, boiled, drained, with salt (cooked) · 18 kcal · P 0.8 C 2.4 F 0.2
+- Celery, cooked, boiled, drained, without salt (cooked) · 18 kcal · P 0.8 C 2.4 F 0.2
+- Celtuce, raw (uncooked) · 18 kcal · P 0.9 C 2 F 0.3
+- Chayote, fruit, cooked, boiled, drained, with salt (cooked) · 22 kcal · P 0.6 C 1.7 F 0.5
+- Chayote, fruit, cooked, boiled, drained, without salt (cooked) · 24 kcal · P 0.6 C 2.3 F 0.5
+- Chayote, fruit, raw (uncooked) · 19 kcal · P 0.8 C 2.8 F 0.1
+- Cherry tomatoes · 18 kcal · P 0.9 C 2.7 F 0.2
+- Chicory roots, raw (uncooked) · 72 kcal · P 1.4 C 16 F 0.2
+- Chives, raw (uncooked) · 30 kcal · P 3.3 C 1.9 F 0.7
+- Chrysanthemum leaves, raw (uncooked) · 24 kcal · P 3.4 C 0 F 0.6
+- Chrysanthemum, garland, cooked, boiled, drained, with salt (cooked) · 20 kcal · P 1.6 C 2 F 0.1
+- Chrysanthemum, garland, cooked, boiled, drained, without salt (cooked) · 20 kcal · P 1.6 C 2 F 0.1
+- Chrysanthemum, garland, raw (uncooked) · 24 kcal · P 3.4 C 0 F 0.6
+- Classic mixed vegetables, canned, cooked with butter or margarine (cooked) · 64 kcal · P 2.1 C 6.1 F 2.8
+- Classic mixed vegetables, canned, cooked with oil (cooked) · 71 kcal · P 2.1 C 6.1 F 3.5
+- Classic mixed vegetables, canned, cooked, no added fat (cooked) · 46 kcal · P 2.1 C 6.2 F 0.7
+- Classic mixed vegetables, canned, reduced sodium, cooked with butter or margarine (cooked) · 64 kcal · P 1.9 C 6.6 F 2.8
+- Classic mixed vegetables, canned, reduced sodium, cooked with oil (cooked) · 71 kcal · P 1.9 C 6.6 F 3.6
+- Classic mixed vegetables, canned, reduced sodium, cooked, no added fat (cooked) · 44 kcal · P 2 C 6.8 F 0.5
+- Classic mixed vegetables, frozen, cooked with butter or margarine (cooked) · 83 kcal · P 2.8 C 8.4 F 2.3
+- Classic mixed vegetables, frozen, cooked with oil (cooked) · 89 kcal · P 2.8 C 8.4 F 3.1
+- Collards, fresh, cooked with butter or margarine (cooked) · 54 kcal · P 3.2 C 1.5 F 3
+- Collards, fresh, cooked with oil (cooked) · 61 kcal · P 3.1 C 1.4 F 3.8
+- Collards, frozen, cooked with butter or margarine (cooked) · 55 kcal · P 2.9 C 4.2 F 2.6
+- Collards, frozen, cooked with oil (cooked) · 61 kcal · P 2.9 C 4.2 F 3.3
+- Corn, canned, cooked with butter or margarine (cooked) · 85 kcal · P 2.2 C 12 F 3.4
+- Corn, canned, cooked with oil (cooked) · 91 kcal · P 2.2 C 12 F 4.1
+- Corn, canned, cooked, no added fat (cooked) · 67 kcal · P 2.3 C 12.3 F 1.2
+- Corn, canned, reduced sodium, cooked with butter or margarine (cooked) · 85 kcal · P 2.1 C 12.7 F 3.2
+- Corn, canned, reduced sodium, cooked with oil (cooked) · 92 kcal · P 2 C 12.7 F 3.9
+- Corn, canned, reduced sodium, cooked, no added fat (cooked) · 66 kcal · P 2.1 C 13.1 F 0.8
+- Corn, fresh, cooked with butter or margarine (cooked) · 103 kcal · P 3.2 C 16.2 F 3.5
+- Corn, fresh, cooked with oil (cooked) · 109 kcal · P 3.2 C 16.2 F 4.2
+- Corn, frozen, cooked with butter or margarine (cooked) · 98 kcal · P 2.5 C 16.4 F 2.8
+- Corn, frozen, cooked with oil (cooked) · 105 kcal · P 2.5 C 16.4 F 3.6
+- Daikon radish, raw (uncooked) · 18 kcal · P 0.6 C 2.5 F 0.1
+- Dandelion greens, boiled and drained, unsalted (cooked) · 33 kcal · P 2 C 3.5 F 0.6
+- Dandelion greens, cooked, boiled, drained, with salt (cooked) · 33 kcal · P 2 C 3.5 F 0.6
+- Dandelion greens, raw (uncooked) · 45 kcal · P 2.7 C 5.7 F 0.7
+- Dock, cooked, boiled, drained, without salt (cooked) · 20 kcal · P 1.8 C 0.3 F 0.6
+- Dock, raw (uncooked) · 22 kcal · P 2 C 0.3 F 0.7
+- Drumstick leaves, cooked, boiled, drained, with salt (cooked) · 60 kcal · P 5.3 C 9.2 F 0.9
+- Drumstick leaves, cooked, boiled, drained, without salt (cooked) · 60 kcal · P 5.3 C 9.2 F 0.9
+- Drumstick leaves, raw (uncooked) · 64 kcal · P 9.4 C 6.3 F 1.4
+- Drumstick pods, cooked, boiled, drained, with salt (cooked) · 36 kcal · P 2.1 C 4 F 0.2
+- Drumstick pods, cooked, boiled, drained, without salt (cooked) · 36 kcal · P 2.1 C 4 F 0.2
+- Drumstick pods, raw (uncooked) · 37 kcal · P 2.1 C 5.3 F 0.2
+- Edamame, frozen, prepared · 121 kcal · P 11.9 C 3.7 F 5.2
+- Edamame, frozen, unprepared (uncooked) · 109 kcal · P 11.2 C 2.8 F 4.7
+- Eggplant, cooked, fat added (cooked) · 51 kcal · P 1 C 3 F 2.9
+- Endive, raw (uncooked) · 17 kcal · P 1.3 C 0.3 F 0.2
+- Epazote, raw (uncooked) · 32 kcal · P 0.3 C 3.6 F 0.5
+- Fava beans in pod, raw (uncooked) · 88 kcal · P 7.9 C 10.1 F 0.7
+- Fennel bulb, raw (uncooked) · 31 kcal · P 1.2 C 4.2 F 0.2
+- Fireweed, leaves, raw (uncooked) · 103 kcal · P 4.7 C 8.6 F 2.8
+- Garden cress, raw (uncooked) · 32 kcal · P 2.6 C 4.4 F 0.7
+- Ginger root, pickled, canned, with artificial sweetener (cooked) · 20 kcal · P 0.3 C 2.2 F 0.1
+- Ginger root, raw (uncooked) · 80 kcal · P 1.8 C 15.8 F 0.8
+- Globe artichokes, boiled and drained, unsalted (cooked) · 53 kcal · P 2.9 C 6.3 F 0.3
+- Gourd, dishcloth (towelgourd), cooked, boiled, drained, with salt (cooked) · 54 kcal · P 0.7 C 10.9 F 0.3
+- Gourd, dishcloth (towelgourd), cooked, boiled, drained, without salt (cooked) · 56 kcal · P 0.7 C 11.4 F 0.3
+- Gourd, dishcloth (towelgourd), raw (uncooked) · 20 kcal · P 1.2 C 3.3 F 0.2
+- Gourd, white-flowered (calabash), cooked, boiled, drained, with salt (cooked) · 13 kcal · P 0.6 C 1.9 F 0
+- Gourd, white-flowered (calabash), cooked, boiled, drained, without salt (cooked) · 15 kcal · P 0.6 C 2.5 F 0
+- Gourd, white-flowered (calabash), raw (uncooked) · 14 kcal · P 0.6 C 2.9 F 0
+- Grape leaves, canned (cooked) · 69 kcal · P 4.3 C 1.8 F 2
+- Grape leaves, raw (uncooked) · 93 kcal · P 5.6 C 6.3 F 2.1
+- Green beans, canned, cooked with butter or margarine (cooked) · 43 kcal · P 1 C 2.2 F 2.6
+- Green beans, canned, cooked with oil (cooked) · 50 kcal · P 1 C 2.2 F 3.3
+- Green beans, canned, cooked, no added fat (cooked) · 24 kcal · P 1 C 2.2 F 0.4
+- Green beans, canned, reduced sodium, cooked with butter or margarine (cooked) · 41 kcal · P 1.1 C 2.4 F 2.6
+- Green beans, canned, reduced sodium, cooked with oil (cooked) · 48 kcal · P 1.1 C 2.4 F 3.4
+- Green beans, canned, reduced sodium, cooked, no added fat (cooked) · 22 kcal · P 1.1 C 2.4 F 0.5
+- Green beans, fresh, cooked with butter or margarine (cooked) · 61 kcal · P 2 C 4.5 F 2.6
+- Green beans, fresh, cooked with oil (cooked) · 68 kcal · P 2 C 4.5 F 3.3
+- Green beans, frozen, cooked with butter or margarine (cooked) · 47 kcal · P 1.5 C 3.4 F 2.4
+- Green beans, frozen, cooked with oil (cooked) · 53 kcal · P 1.4 C 3.3 F 3.1
+- Green peas, canned, cooked with butter or margarine (cooked) · 86 kcal · P 4.4 C 6.2 F 3
+- Green peas, canned, cooked with oil (cooked) · 92 kcal · P 4.3 C 6.2 F 3.7
+- Green peas, canned, cooked, no added fat (cooked) · 68 kcal · P 4.5 C 6.5 F 0.8
+- Green peas, canned, reduced sodium, cooked with butter or margarine (cooked) · 89 kcal · P 3.9 C 7.8 F 3.1
+- Green peas, canned, reduced sodium, cooked with oil (cooked) · 97 kcal · P 3.9 C 7.8 F 4
+- Green peas, canned, reduced sodium, cooked, no added fat (cooked) · 66 kcal · P 4 C 8.1 F 0.4
+- Green peas, fresh, cooked with butter or margarine (cooked) · 102 kcal · P 5.5 C 8.9 F 2.7
+- Green peas, fresh, cooked with oil (cooked) · 109 kcal · P 5.5 C 8.9 F 3.4
+- Green peas, frozen, cooked with butter or margarine (cooked) · 95 kcal · P 5 C 9.4 F 2.5
+- Green peas, frozen, cooked with oil (cooked) · 102 kcal · P 5 C 9.4 F 3.2
+- Hearts of palm, canned (cooked) · 28 kcal · P 2.5 C 2.2 F 0.6
+- Hearts of palm, raw (uncooked) · 115 kcal · P 2.7 C 24.1 F 0.2
+- Hyacinth-beans, immature seeds, raw (uncooked) · 46 kcal · P 2.1 C 5.9 F 0.2
+- Jalapeño peppers, raw (uncooked) · 29 kcal · P 0.9 C 3.7 F 0.4
+- Jerusalem artichoke, raw (uncooked) · 73 kcal · P 2 C 15.8 F 0
+- Jute, potherb, cooked, boiled, drained, with salt (cooked) · 37 kcal · P 3.7 C 5.3 F 0.2
+- Jute, potherb, cooked, boiled, drained, without salt (cooked) · 37 kcal · P 3.7 C 5.3 F 0.2
+- Kale, boiled and drained, unsalted (cooked) · 36 kcal · P 2.9 C 1.3 F 1.2
+- Kale, fresh, cooked, fat added (cooked) · 69 kcal · P 3.1 C 0.3 F 4.3
+- Kale, frozen, cooked, fat added (cooked) · 66 kcal · P 2.9 C 2.9 F 3.7
+- Kale, raw (uncooked) · 35 kcal · P 2.9 C 0.3 F 1.5
+- Kimchi · 15 kcal · P 1.1 C 0.8 F 0.5
+- Kohlrabi, boiled and drained, unsalted (cooked) · 29 kcal · P 1.8 C 5.6 F 0.1
+- Kohlrabi, cooked, boiled, drained, with salt (cooked) · 29 kcal · P 1.8 C 5.6 F 0.1
+- Kohlrabi, raw (uncooked) · 27 kcal · P 1.7 C 2.6 F 0.1
+- Lambsquarters, cooked, boiled, drained, with salt (cooked) · 32 kcal · P 3.2 C 2.9 F 0.7
+- Lambsquarters, cooked, boiled, drained, without salt (cooked) · 32 kcal · P 3.2 C 2.9 F 0.7
+- Lambsquarters, raw (uncooked) · 43 kcal · P 4.2 C 3.3 F 0.8
+- Leeks, boiled and drained, unsalted (cooked) · 31 kcal · P 0.8 C 6.6 F 0.2
+- Lima beans, immature seeds, canned, no salt added, solids and liquids (cooked) · 71 kcal · P 4.1 C 9.7 F 0.3
+- Lima beans, immature seeds, canned, regular pack, solids and liquids (cooked) · 71 kcal · P 4.1 C 9.7 F 0.3
+- Lima beans, immature seeds, cooked, boiled, drained, with salt (cooked) · 123 kcal · P 6.8 C 18.3 F 0.3
+- Lima beans, immature seeds, cooked, boiled, drained, without salt (cooked) · 123 kcal · P 6.8 C 18.2 F 0.3
+- Lima beans, immature seeds, frozen, baby, cooked, boiled, drained, with salt (cooked) · 105 kcal · P 6.7 C 14.7 F 0.3
+- Lima beans, immature seeds, frozen, baby, cooked, boiled, drained, without salt (cooked) · 105 kcal · P 6.7 C 14.7 F 0.3
+- Lima beans, immature seeds, frozen, baby, unprepared (uncooked) · 132 kcal · P 7.6 C 19.1 F 0.4
+- Lima beans, immature seeds, frozen, fordhook, cooked, boiled, drained, with salt (cooked) · 103 kcal · P 6.1 C 14 F 0.3
+- Lima beans, immature seeds, frozen, fordhook, cooked, boiled, drained, without salt (cooked) · 103 kcal · P 6.1 C 14 F 0.3
+- Lima beans, immature seeds, frozen, fordhook, unprepared (uncooked) · 106 kcal · P 6.4 C 14.3 F 0.4
+- Lima beans, immature seeds, raw (uncooked) · 113 kcal · P 6.8 C 15.3 F 0.9
+- Lotus root, cooked, boiled, drained, with salt (cooked) · 66 kcal · P 1.6 C 12.9 F 0.1
+- Lotus root, cooked, boiled, drained, without salt (cooked) · 66 kcal · P 1.6 C 12.9 F 0.1
+- Lotus root, raw (uncooked) · 74 kcal · P 2.6 C 12.3 F 0.1
+- Mixed vegetables, frozen (uncooked) · 65 kcal · P 2.9 C 9.5 F 0.5
+- Mung beans, mature seeds, sprouted, cooked, boiled, drained, with salt (cooked) · 19 kcal · P 2 C 2.8 F 0.1
+- Mung beans, mature seeds, sprouted, cooked, boiled, drained, without salt (cooked) · 21 kcal · P 2 C 3.4 F 0.1
+- Mung beans, mature seeds, sprouted, cooked, stir-fried (cooked) · 50 kcal · P 4.3 C 8.7 F 0.2
+- Mung beans, mature seeds, sprouted, raw (uncooked) · 30 kcal · P 3 C 4.1 F 0.2
+- Mushrooms, canned, cooked (cooked) · 47 kcal · P 1.8 C 2.7 F 2.8
+- Mushrooms, fresh, cooked with butter or margarine (cooked) · 62 kcal · P 3.5 C 2.9 F 3.2
+- Mushrooms, fresh, cooked with oil (cooked) · 70 kcal · P 3.5 C 2.9 F 4.1
+- Nopales, cooked, without salt (cooked) · 15 kcal · P 1.4 C 1.3 F 0.1
+- Nopales, raw (uncooked) · 16 kcal · P 1.3 C 1.1 F 0.1
+- Okra (uncooked) · 33 kcal · P 1.9 C 4.3 F 0.2
+- Okra, boiled and drained, unsalted (cooked) · 22 kcal · P 1.9 C 2 F 0.2
+- Okra, cooked, boiled, drained, with salt (cooked) · 22 kcal · P 1.9 C 2 F 0.2
+- Okra, fresh, cooked, fat added (cooked) · 59 kcal · P 2 C 4.5 F 2.9
+- Okra, frozen, cooked, boiled, drained, with salt (cooked) · 29 kcal · P 1.6 C 4.3 F 0.2
+- Okra, frozen, cooked, boiled, drained, without salt (cooked) · 29 kcal · P 1.6 C 4.3 F 0.2
+- Okra, frozen, cooked, fat added (cooked) · 51 kcal · P 1.6 C 4.2 F 2.8
+- Okra, frozen, unprepared (uncooked) · 30 kcal · P 1.7 C 4.4 F 0.3
+- Olives, Kalamata · 230 kcal · P 1.6 C 6 F 22
+- Onions, cooked, fat added (cooked) · 73 kcal · P 1.3 C 8.7 F 3.1
+- Parsnips, cooked, boiled, drained, with salt (cooked) · 71 kcal · P 1.3 C 13 F 0.3
+- Parsnips, cooked, boiled, drained, without salt (cooked) · 71 kcal · P 1.3 C 13.4 F 0.3
+- Parsnips, raw (uncooked) · 75 kcal · P 1.2 C 13.1 F 0.3
+- Pickle relish, hamburger · 129 kcal · P 0.6 C 31.3 F 0.5
+- Pickle relish, hot dog · 91 kcal · P 1.5 C 21.9 F 0.5
+- Pickle relish, sweet · 130 kcal · P 0.4 C 34 F 0.5
+- Pimento, canned (cooked) · 23 kcal · P 1.1 C 3.2 F 0.3
+- Poi · 112 kcal · P 0.4 C 26.8 F 0.1
+- Pokeberry shoots, (poke), cooked, boiled, drained, with salt (cooked) · 20 kcal · P 2.3 C 1.6 F 0.4
+- Pokeberry shoots, (poke), cooked, boiled, drained, without salt (cooked) · 20 kcal · P 2.3 C 1.6 F 0.4
+- Pokeberry shoots, (poke), raw (uncooked) · 23 kcal · P 2.6 C 2 F 0.4
+- Pumpkin (uncooked) · 26 kcal · P 1 C 6 F 0.1
+- Pumpkin flowers, cooked, boiled, drained, without salt (cooked) · 15 kcal · P 1.1 C 2.4 F 0.1
+- Pumpkin leaves, cooked, boiled, drained, with salt (cooked) · 21 kcal · P 2.7 C 0.7 F 0.2
+- Pumpkin leaves, cooked, boiled, drained, without salt (cooked) · 21 kcal · P 2.7 C 0.7 F 0.2
+- Pumpkin, boiled and drained, unsalted (cooked) · 20 kcal · P 0.7 C 3.8 F 0.1
+- Pumpkin, canned, cooked (cooked) · 56 kcal · P 1.1 C 5.1 F 2.8
+- Pumpkin, canned, with salt (cooked) · 34 kcal · P 1.1 C 5.2 F 0.3
+- Pumpkin, canned, without salt (cooked) · 34 kcal · P 1.1 C 5.2 F 0.3
+- Pumpkin, cooked, boiled, drained, with salt (cooked) · 18 kcal · P 0.7 C 3.2 F 0.1
+- Pumpkin, flowers, cooked, boiled, drained, with salt (cooked) · 15 kcal · P 1.1 C 2.3 F 0.1
+- Radicchio, raw (uncooked) · 23 kcal · P 1.4 C 3.6 F 0.3
+- Radishes, hawaiian style, pickled · 28 kcal · P 1.1 C 3 F 0.3
+- Radishes, oriental, cooked, boiled, drained, with salt (cooked) · 17 kcal · P 0.7 C 1.8 F 0.2
+- Radishes, oriental, cooked, boiled, drained, without salt (cooked) · 17 kcal · P 0.7 C 1.8 F 0.2
+- Radishes, raw (uncooked) · 16 kcal · P 0.7 C 1.8 F 0.1
+- Radishes, white icicle, raw (uncooked) · 14 kcal · P 1.1 C 1.2 F 0.1
+- Rutabaga, raw (uncooked) · 37 kcal · P 1.1 C 6.3 F 0.2
+- Rutabagas, cooked, boiled, drained, with salt (cooked) · 30 kcal · P 0.9 C 5 F 0.2
+- Rutabagas, cooked, boiled, drained, without salt (cooked) · 30 kcal · P 0.9 C 5 F 0.2
+- Salsify, (vegetable oyster), raw (uncooked) · 82 kcal · P 3.3 C 15.3 F 0.2
+- Salsify, cooked, boiled, drained, with salt (cooked) · 68 kcal · P 2.7 C 12.3 F 0.2
+- Salsify, cooked, boiled, drained, without salt (cooked) · 68 kcal · P 2.7 C 12.3 F 0.2
+- Sauerkraut, canned, solids and liquids (cooked) · 19 kcal · P 0.9 C 1.4 F 0.1
+- Seaweed, agar, raw (uncooked) · 26 kcal · P 0.5 C 6.3 F 0
+- Seaweed, irishmoss, raw (uncooked) · 49 kcal · P 1.5 C 11 F 0.2
+- Seaweed, spirulina, raw (uncooked) · 26 kcal · P 5.9 C 2 F 0.4
+- Soybeans, green, cooked, boiled, drained, with salt (cooked) · 141 kcal · P 12.4 C 6.9 F 6.4
+- Soybeans, green, cooked, boiled, drained, without salt (cooked) · 141 kcal · P 12.4 C 6.9 F 6.4
+- Soybeans, mature seeds, sprouted, cooked, steamed (cooked) · 81 kcal · P 8.5 C 5.7 F 4.5
+- Soybeans, mature seeds, sprouted, cooked, steamed, with salt (cooked) · 81 kcal · P 8.5 C 5.7 F 4.5
+- Soybeans, mature seeds, sprouted, cooked, stir-fried (cooked) · 125 kcal · P 13.1 C 8.6 F 7.1
+- Soybeans, mature seeds, sprouted, cooked, stir-fried, with salt (cooked) · 125 kcal · P 13.1 C 8.6 F 7.1
+- Soybeans, mature seeds, sprouted, raw (uncooked) · 122 kcal · P 13.1 C 8.5 F 6.7
+- Spaghetti squash, raw (uncooked) · 31 kcal · P 0.6 C 5.4 F 0.6
+- Spinach, canned, cooked with butter or margarine (cooked) · 42 kcal · P 2.7 C 1 F 2.7
+- Spinach, canned, cooked with oil (cooked) · 49 kcal · P 2.7 C 1 F 3.4
+- Spinach, canned, cooked, no added fat (cooked) · 23 kcal · P 2.8 C 1 F 0.5
+- Spinach, fresh, cooked with butter or margarine (cooked) · 55 kcal · P 3.3 C 1.2 F 3.3
+- Spinach, fresh, cooked with oil (cooked) · 63 kcal · P 3.3 C 1.2 F 4.1
+- Spinach, frozen, cooked with butter or margarine (cooked) · 53 kcal · P 3.9 C 1.1 F 3
+- Spinach, frozen, cooked with oil (cooked) · 59 kcal · P 3.9 C 1.1 F 3.8
+- Squash, winter, all varieties, cooked, baked, with salt (cooked) · 37 kcal · P 0.9 C 6.1 F 0.4
+- Squash, winter, all varieties, cooked, baked, without salt (cooked) · 37 kcal · P 0.9 C 6.1 F 0.4
+- Squash, winter, all varieties, raw (uncooked) · 34 kcal · P 1 C 7.1 F 0.1
+- Squash, winter, butternut, cooked, baked, with salt (cooked) · 40 kcal · P 0.9 C 7.3 F 0.1
+- Squash, winter, butternut, cooked, baked, without salt (cooked) · 40 kcal · P 0.9 C 7.3 F 0.1
+- Squash, winter, butternut, frozen, unprepared (uncooked) · 57 kcal · P 1.8 C 13.1 F 0.1
+- Squash, winter, hubbard, baked, with salt (cooked) · 50 kcal · P 2.5 C 5.9 F 0.6
+- Squash, winter, hubbard, baked, without salt (cooked) · 50 kcal · P 2.5 C 5.9 F 0.6
+- Squash, winter, hubbard, cooked, boiled, mashed, with salt (cooked) · 30 kcal · P 1.5 C 3.6 F 0.4
+- Squash, winter, hubbard, cooked, boiled, mashed, without salt (cooked) · 30 kcal · P 1.5 C 3.6 F 0.4
+- Squash, winter, hubbard, raw (uncooked) · 40 kcal · P 2 C 4.8 F 0.5
+- Squash, winter, spaghetti, cooked, boiled, drained, or baked, with salt (cooked) · 27 kcal · P 0.7 C 5.1 F 0.3
+- Squash, winter, spaghetti, cooked, boiled, drained, or baked, without salt (cooked) · 27 kcal · P 0.7 C 5.1 F 0.3
+- Sweet potato, baked, fat added (cooked) · 115 kcal · P 1.6 C 14.1 F 4.5
+- Sweet potato, canned, fat added (cooked) · 124 kcal · P 1.6 C 18.3 F 4.4
+- Sweet potato, canned, no added fat · 91 kcal · P 1.6 C 19.2 F 0.2
+- Swiss chard, boiled and drained, unsalted (cooked) · 20 kcal · P 1.9 C 2 F 0.1
+- Swiss chard, raw (uncooked) · 19 kcal · P 1.8 C 2.1 F 0.2
+- Taro leaves, cooked, steamed, without salt (cooked) · 24 kcal · P 2.7 C 2 F 0.4
+- Taro leaves, raw (uncooked) · 42 kcal · P 5 C 3 F 0.7
+- Taro root, raw (uncooked) · 112 kcal · P 1.5 C 22.4 F 0.2
+- Taro, cooked, with salt (cooked) · 142 kcal · P 0.5 C 29.5 F 0.1
+- Taro, cooked, without salt (cooked) · 142 kcal · P 0.5 C 29.5 F 0.1
+- Taro, leaves, cooked, steamed, with salt (cooked) · 24 kcal · P 2.7 C 1.9 F 0.4
+- Tomatillo, raw (uncooked) · 32 kcal · P 1 C 3.9 F 1
+- Tomatoes, canned, cooked (cooked) · 43 kcal · P 0.8 C 1.4 F 3
+- Tomatoes, canned, reduced sodium, cooked (cooked) · 39 kcal · P 0.8 C 1.6 F 2.8
+- Tree fern, cooked, with salt (cooked) · 40 kcal · P 0.3 C 7.1 F 0.1
+- Tree fern, cooked, without salt (cooked) · 40 kcal · P 0.3 C 7.3 F 0.1
+- Turnip greens, fresh, cooked, fat added (cooked) · 42 kcal · P 1.1 C 0.8 F 2.8
+- Turnip greens, frozen, cooked, fat added (cooked) · 51 kcal · P 3.3 C 1.5 F 3
+- Turnips, boiled and drained, unsalted (cooked) · 22 kcal · P 0.7 C 3.1 F 0.1
+- Turnips, cooked, boiled, drained, with salt (cooked) · 22 kcal · P 0.7 C 3.1 F 0.1
+- Turnips, frozen, cooked, boiled, drained, with salt (cooked) · 21 kcal · P 1.5 C 1.7 F 0.2
+- Turnips, frozen, cooked, boiled, drained, without salt (cooked) · 23 kcal · P 1.5 C 2.4 F 0.2
+- Turnips, frozen, unprepared (uncooked) · 16 kcal · P 1 C 1.1 F 0.2
+- Turnips, raw (uncooked) · 28 kcal · P 0.9 C 4.6 F 0.1
+- Vegetable juice cocktail, canned (cooked) · 22 kcal · P 0.9 C 3.4 F 0.3
+- Vegetable juice cocktail, low sodium, canned (cooked) · 19 kcal · P 0.9 C 3.3 F 0.3
+- Vegetables, mixed, canned, drained solids (cooked) · 49 kcal · P 2.6 C 6.3 F 0.3
+- Vegetables, mixed, canned, solids and liquids (cooked) · 36 kcal · P 1.4 C 3.3 F 0.3
+- Vegetables, mixed, frozen, cooked, boiled, drained, with salt (cooked) · 60 kcal · P 2.9 C 8.7 F 0.2
+- Vegetables, mixed, frozen, cooked, boiled, drained, without salt (cooked) · 65 kcal · P 2.9 C 8.7 F 0.2
+- Vegetables, mixed, frozen, unprepared (uncooked) · 72 kcal · P 3.3 C 9.5 F 0.5
+- Wasabi, root, raw (uncooked) · 109 kcal · P 4.8 C 15.7 F 0.6
+- Water convolvulus, cooked, boiled, drained, with salt (cooked) · 20 kcal · P 2.1 C 1.8 F 0.2
+- Water convolvulus, cooked, boiled, drained, without salt (cooked) · 20 kcal · P 2.1 C 1.8 F 0.2
+- Water convolvulus,raw (uncooked) · 19 kcal · P 2.6 C 1 F 0.2
+- Waterchestnuts, chinese, (matai), raw (uncooked) · 97 kcal · P 1.4 C 20.9 F 0.1
+- Waterchestnuts, chinese, canned, solids and liquids (cooked) · 50 kcal · P 0.9 C 9.8 F 0.1
+- Waxgourd, (chinese preserving melon), cooked, boiled, drained, with salt (cooked) · 11 kcal · P 0.4 C 1.5 F 0.2
+- Waxgourd, (chinese preserving melon), cooked, boiled, drained, without salt (cooked) · 14 kcal · P 0.4 C 2 F 0.2
+- Waxgourd, (chinese preserving melon), raw (uncooked) · 13 kcal · P 0.4 C 0.1 F 0.2
+- White mushrooms, boiled and drained, unsalted (cooked) · 28 kcal · P 2.2 C 3.1 F 0.5
+- Yautia (tannier), raw (uncooked) · 98 kcal · P 1.5 C 22.1 F 0.4
+- Yellow snap beans, raw (uncooked) · 31 kcal · P 1.8 C 3.7 F 0.1
+- Yellow summer squash, raw (uncooked) · 19 kcal · P 1 C 2.9 F 0.3
+
+### Vegetables › Carrot (10)
+
+- Carrot · 41 kcal · P 0.9 C 6.8 F 0.2
+- Carrot juice, canned (cooked) · 40 kcal · P 1 C 8.5 F 0.2
+- Carrots, boiled (cooked) · 35 kcal · P 0.8 C 5.2 F 0.2
+- Carrots, canned, no salt added, drained solids (cooked) · 25 kcal · P 0.6 C 4 F 0.2
+- Carrots, canned, no salt added, solids and liquids (cooked) · 23 kcal · P 0.6 C 3.6 F 0.1
+- Carrots, canned, regular pack, drained solids (cooked) · 25 kcal · P 0.6 C 4 F 0.2
+- Carrots, canned, regular pack, solids and liquids (cooked) · 23 kcal · P 0.6 C 3.6 F 0.1
+- Carrots, cooked, boiled, drained, with salt (cooked) · 35 kcal · P 0.8 C 5.2 F 0.2
+- Carrots, frozen, cooked, boiled, drained, with salt (cooked) · 37 kcal · P 0.6 C 4.4 F 0.7
+- Carrots, frozen, cooked, boiled, drained, without salt (cooked) · 37 kcal · P 0.6 C 4.4 F 0.7
+
+### Vegetables › Tomato (28)
+
+- Chopped tomatoes, canned · 22 kcal · P 1.2 C 3.5 F 0.2
+- Green tomatoes, raw (uncooked) · 23 kcal · P 1.2 C 4 F 0.2
+- Orange tomatoes, raw (uncooked) · 16 kcal · P 1.2 C 2.3 F 0.2
+- Passata · 29 kcal · P 1.3 C 5.4 F 0.2
+- Tomato · 18 kcal · P 0.9 C 2.7 F 0.2
+- Tomato and cucumber salad · 70 kcal · P 0.9 C 3 F 6
+- Tomato and vegetable juice, low sodium · 22 kcal · P 0.6 C 3.8 F 0.1
+- Tomato juice, canned, with salt added (cooked) · 17 kcal · P 0.9 C 3.1 F 0.3
+- Tomato juice, canned, without salt added (cooked) · 17 kcal · P 0.9 C 3.1 F 0.3
+- Tomato paste · 82 kcal · P 4.3 C 18.9 F 0.5
+- Tomato products, canned, puree, with salt added (cooked) · 38 kcal · P 1.7 C 7.1 F 0.2
+- Tomato products, canned, puree, without salt added (cooked) · 38 kcal · P 1.7 C 7.1 F 0.2
+- Tomato products, canned, sauce (cooked) · 24 kcal · P 1.2 C 3.8 F 0.3
+- Tomato products, canned, sauce, spanish style (cooked) · 33 kcal · P 1.4 C 5.8 F 0.3
+- Tomato products, canned, sauce, with herbs and cheese (cooked) · 59 kcal · P 2.1 C 8 F 1.9
+- Tomato products, canned, sauce, with mushrooms (cooked) · 35 kcal · P 1.5 C 6.9 F 0.1
+- Tomato products, canned, sauce, with onions (cooked) · 42 kcal · P 1.6 C 8.1 F 0.2
+- Tomato products, canned, sauce, with onions, green peppers, and celery (cooked) · 41 kcal · P 0.9 C 7.4 F 0.7
+- Tomato products, canned, sauce, with tomato tidbits (cooked) · 32 kcal · P 1.3 C 5.7 F 0.4
+- Tomato sauce, canned, no salt added (cooked) · 24 kcal · P 1.2 C 3.8 F 0.3
+- Tomatoes, crushed, canned (cooked) · 32 kcal · P 1.6 C 5.4 F 0.3
+- Tomatoes, red, cooked (cooked) · 18 kcal · P 1 C 3.3 F 0.1
+- Tomatoes, red, ripe, canned, packed in tomato juice (cooked) · 16 kcal · P 0.8 C 1.6 F 0.3
+- Tomatoes, red, ripe, canned, packed in tomato juice, no salt added (cooked) · 16 kcal · P 0.8 C 1.6 F 0.3
+- Tomatoes, red, ripe, canned, stewed (cooked) · 26 kcal · P 0.9 C 5.2 F 0.2
+- Tomatoes, red, ripe, cooked, stewed (cooked) · 79 kcal · P 2 C 11.4 F 2.7
+- Tomatoes, red, ripe, cooked, with salt (cooked) · 18 kcal · P 1 C 3.3 F 0.1
+- Yellow tomatoes, raw (uncooked) · 15 kcal · P 1 C 2.3 F 0.3
+
+### Vegetables › Potato (105)
+
+- Au gratin potatoes with butter (cooked) · 134 kcal · P 5.1 C 9.5 F 7.6
+- Baked potato (cooked) · 93 kcal · P 2.5 C 19 F 0.1
+- Baked potato with skin (cooked) · 93 kcal · P 2.5 C 18 F 0.1
+- Fast-food fries (cooked) · 323 kcal · P 3.4 C 40 F 15
+- French fries · 312 kcal · P 3.4 C 37 F 15
+- Hash browns (cooked) · 265 kcal · P 2.5 C 32 F 14
+- Lemon potatoes (lemonates) (cooked) · 140 kcal · P 2 C 19 F 6.5
+- Mashed potatoes (cooked) · 106 kcal · P 1.9 C 14 F 4.2
+- Potato · 77 kcal · P 2 C 17.5 F 0.1
+- Potato pancakes (cooked) · 268 kcal · P 6.1 C 24.5 F 14.8
+- Potato salad · 140 kcal · P 2 C 14 F 8.5
+- Potato salad with egg, made with light mayonnaise · 111 kcal · P 2.7 C 13.8 F 4.5
+- Potato salad with egg, made with mayonnaise · 157 kcal · P 2 C 14.9 F 9.4
+- Potato salad, home-prepared · 143 kcal · P 2.7 C 9.9 F 8.2
+- Potato salad, made with light mayonnaise · 105 kcal · P 1.4 C 15.5 F 3.7
+- Potato salad, made with mayonnaise · 168 kcal · P 1.5 C 14.3 F 11.1
+- Potato wedges (cooked) · 180 kcal · P 3 C 24 F 8
+- Potato, baked, peel eaten (cooked) · 93 kcal · P 2.5 C 18.8 F 0.1
+- Potato, baked, peel eaten, with cheese (cooked) · 153 kcal · P 4.1 C 15.7 F 7.7
+- Potato, baked, peel eaten, with meat (cooked) · 160 kcal · P 4.7 C 15.4 F 8.3
+- Potato, baked, peel eaten, with vegetables (cooked) · 142 kcal · P 4.1 C 15.8 F 6.4
+- Potato, baked, peel not eaten (cooked) · 93 kcal · P 2 C 19.9 F 0.1
+- Potato, baked, peel not eaten, with cheese (cooked) · 153 kcal · P 3.7 C 16.6 F 7.7
+- Potato, baked, peel not eaten, with meat (cooked) · 160 kcal · P 4.3 C 16.2 F 8.3
+- Potato, baked, peel not eaten, with vegetables (cooked) · 142 kcal · P 3.7 C 16.7 F 6.3
+- Potato, boiled (cooked) ·  kcal · P  C  F 
+- Potato, boiled, from fresh, peel eaten, made with butter (cooked) · 123 kcal · P 2.4 C 18 F 4
+- Potato, boiled, from fresh, peel eaten, made with margarine (cooked) · 116 kcal · P 2.4 C 18 F 3.2
+- Potato, boiled, from fresh, peel eaten, made with oil (cooked) · 131 kcal · P 2.4 C 18 F 4.9
+- Potato, boiled, from fresh, peel not eaten, made with butter (cooked) · 123 kcal · P 1.9 C 19 F 4
+- Potato, boiled, from fresh, peel not eaten, made with margarine (cooked) · 116 kcal · P 1.9 C 19.1 F 3.2
+- Potato, boiled, from fresh, peel not eaten, made with oil (cooked) · 131 kcal · P 1.9 C 19 F 4.8
+- Potato, boiled, from fresh, peel not eaten, no added fat (cooked) · 93 kcal · P 2 C 20 F 0.1
+- Potato, canned, no added fat · 60 kcal · P 1.4 C 11.2 F 0.2
+- Potato, french fries, from fresh, baked (cooked) · 166 kcal · P 2 C 17.6 F 9.2
+- Potato, french fries, from fresh, fried (cooked) · 198 kcal · P 1.9 C 16.9 F 13.1
+- Potato, french fries, from frozen, baked (cooked) · 158 kcal · P 2.8 C 23.6 F 5.5
+- Potato, french fries, from frozen, fried (cooked) · 225 kcal · P 2.5 C 21.4 F 14.1
+- Potato, french fries, with cheese · 260 kcal · P 3.3 C 27.2 F 14.2
+- Potato, roasted, from fresh, peel eaten, no added fat (cooked) · 93 kcal · P 2.5 C 18.9 F 0.1
+- Potatoes, au gratin, home-prepared from recipe using margarine · 132 kcal · P 5.1 C 9.5 F 7.6
+- Potatoes, baked, flesh and skin, with salt (cooked) · 93 kcal · P 2.5 C 19 F 0.1
+- Potatoes, baked, flesh and skin, without salt (cooked) · 93 kcal · P 2.5 C 19 F 0.1
+- Potatoes, baked, flesh, with salt (cooked) · 93 kcal · P 2 C 20.1 F 0.1
+- Potatoes, baked, flesh, without salt (cooked) · 93 kcal · P 2 C 20.1 F 0.1
+- Potatoes, boiled, cooked in skin, flesh, with salt (cooked) · 87 kcal · P 1.9 C 18.1 F 0.1
+- Potatoes, boiled, cooked in skin, flesh, without salt (cooked) · 87 kcal · P 1.9 C 18.3 F 0.1
+- Potatoes, boiled, cooked in skin, skin, with salt (cooked) · 78 kcal · P 2.9 C 13.9 F 0.1
+- Potatoes, boiled, cooked in skin, skin, without salt (cooked) · 78 kcal · P 2.9 C 13.9 F 0.1
+- Potatoes, boiled, cooked without skin, flesh, with salt (cooked) · 86 kcal · P 1.7 C 18 F 0.1
+- Potatoes, boiled, cooked without skin, flesh, without salt (cooked) · 86 kcal · P 1.7 C 18.2 F 0.1
+- Potatoes, canned, drained solids (cooked) · 60 kcal · P 1.4 C 11.3 F 0.2
+- Potatoes, canned, drained solids, no salt added (cooked) · 60 kcal · P 1.4 C 11.2 F 0.2
+- Potatoes, canned, solids and liquids (cooked) · 44 kcal · P 1.2 C 8.5 F 0.1
+- Potatoes, flesh and skin, raw (uncooked) · 77 kcal · P 2.1 C 15.4 F 0.1
+- Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated (cooked) · 158 kcal · P 2.8 C 23.6 F 5.5
+- Potatoes, french fried, all types, salt added in processing, frozen, unprepared (uncooked) · 147 kcal · P 2.2 C 22.9 F 4.7
+- Potatoes, french fried, all types, salt not added in processing, frozen, as purchased (cooked) · 147 kcal · P 2.2 C 22.9 F 4.7
+- Potatoes, french fried, cottage-cut, salt not added in processing, frozen, as purchased (cooked) · 153 kcal · P 2.4 C 21 F 5.8
+- Potatoes, french fried, crinkle or regular cut, salt added in processing, frozen, as purchased (cooked) · 146 kcal · P 2.3 C 22 F 5
+- Potatoes, french fried, steak cut, salt not added in processing, frozen, unprepared (uncooked) · 134 kcal · P 2.4 C 21.9 F 3.4
+- Potatoes, french fried, steak fries, salt added in processing, frozen, as purchased (cooked) · 130 kcal · P 2.2 C 21.6 F 3.4
+- Potatoes, french fried, steak fries, salt added in processing, frozen, oven-heated (cooked) · 148 kcal · P 2.6 C 24.4 F 3.8
+- Potatoes, frozen, whole, cooked, boiled, drained, with salt (cooked) · 63 kcal · P 2 C 12.5 F 0.1
+- Potatoes, frozen, whole, cooked, boiled, drained, without salt (cooked) · 65 kcal · P 2 C 13.1 F 0.1
+- Potatoes, hash brown, frozen, plain, unprepared (uncooked) · 82 kcal · P 2.1 C 16.3 F 0.6
+- Potatoes, hash brown, frozen, with butter sauce, unprepared (uncooked) · 135 kcal · P 1.9 C 15.4 F 6.7
+- Potatoes, hash brown, refrigerated, unprepared (uncooked) · 84 kcal · P 1.8 C 17.4 F 0.1
+- Potatoes, mashed, home-prepared, whole milk added · 83 kcal · P 1.9 C 16.1 F 0.6
+- Potatoes, mashed, home-prepared, whole milk and butter added · 113 kcal · P 1.9 C 15.3 F 4.2
+- Potatoes, mashed, home-prepared, whole milk and margarine added · 113 kcal · P 2 C 15.4 F 4.2
+- Potatoes, mashed, prepared from granules, without milk, whole milk and margarine · 108 kcal · P 2.1 C 12.2 F 4.9
+- Potatoes, mashed, ready-to-eat · 106 kcal · P 2 C 11.4 F 5
+- Potatoes, microwaved, cooked in skin, flesh and skin, without salt (cooked) · 105 kcal · P 2.4 C 21.9 F 0.1
+- Potatoes, microwaved, cooked in skin, flesh, with salt (cooked) · 100 kcal · P 2.1 C 21.7 F 0.1
+- Potatoes, microwaved, cooked in skin, flesh, without salt (cooked) · 100 kcal · P 2.1 C 21.7 F 0.1
+- Potatoes, microwaved, cooked in skin, skin, without salt (cooked) · 132 kcal · P 4.4 C 24.1 F 0.1
+- Potatoes, microwaved, cooked, in skin, flesh and skin, with salt (cooked) · 105 kcal · P 2.4 C 21.9 F 0.1
+- Potatoes, microwaved, cooked, in skin, skin with salt (cooked) · 132 kcal · P 4.4 C 24.1 F 0.1
+- Potatoes, o'brien, frozen, unprepared (uncooked) · 76 kcal · P 1.8 C 15.6 F 0.1
+- Potatoes, raw, skin (uncooked) · 58 kcal · P 2.6 C 9.9 F 0.1
+- Potatoes, roasted, salt added in processing, frozen, unprepared (uncooked) · 127 kcal · P 2.2 C 23.6 F 1.8
+- Potatoes, scalloped, home-prepared with margarine · 88 kcal · P 2.9 C 8.9 F 3.7
+- Potatoes, white, flesh and skin, baked (cooked) · 92 kcal · P 2.1 C 19 F 0.2
+- Potatoes, white, flesh and skin, raw (uncooked) · 69 kcal · P 1.7 C 13.3 F 0.1
+- Potatoes, yellow fleshed, hash brown, shredded, salt added in processing, frozen, unprepared (uncooked) · 81 kcal · P 2 C 16 F 0.1
+- Potatoes, yellow fleshed, roasted, salt added in processing, frozen, unprepared (uncooked) · 119 kcal · P 2 C 20.8 F 1.9
+- Red potatoes, flesh and skin, baked (cooked) · 87 kcal · P 2.3 C 17.8 F 0.2
+- Red potatoes, flesh and skin, raw (uncooked) · 70 kcal · P 1.9 C 14.2 F 0.1
+- Roast potatoes (cooked) · 150 kcal · P 2.5 C 21 F 6
+- Russet potatoes, flesh and skin, baked (cooked) · 95 kcal · P 2.6 C 19.1 F 0.1
+- Scalloped potatoes with butter (cooked) · 88 kcal · P 2.9 C 8.9 F 3.7
+- Sweet potato leaves, cooked, steamed, with salt (cooked) · 35 kcal · P 2.2 C 5.5 F 0.3
+- Sweet potato leaves, cooked, steamed, without salt (cooked) · 35 kcal · P 2.2 C 5.5 F 0.3
+- Sweet potato leaves, raw (uncooked) · 42 kcal · P 2.5 C 3.5 F 0.5
+- Sweet potato, canned, mashed (cooked) · 101 kcal · P 2 C 21.5 F 0.2
+- Sweet potato, canned, syrup pack, drained solids (cooked) · 108 kcal · P 1.3 C 22.4 F 0.3
+- Sweet potato, canned, syrup pack, solids and liquids (cooked) · 89 kcal · P 1 C 18.4 F 0.2
+- Sweet potato, canned, vacuum pack (cooked) · 91 kcal · P 1.7 C 19.3 F 0.2
+- Sweet potato, cooked, baked in skin, flesh, with salt (cooked) · 90 kcal · P 2 C 17.4 F 0.2
+- Sweet potato, cooked, baked in skin, flesh, without salt (cooked) · 90 kcal · P 2 C 17.4 F 0.2
+- Sweet potato, cooked, boiled, without skin (cooked) · 76 kcal · P 1.4 C 15.2 F 0.1
+- Sweet potato, cooked, boiled, without skin, with salt (cooked) · 76 kcal · P 1.4 C 15.2 F 0.1
+- Sweet potato, frozen, cooked, baked, with salt (cooked) · 100 kcal · P 1.7 C 21.6 F 0.1
+- Sweet potato, frozen, cooked, baked, without salt (cooked) · 100 kcal · P 1.7 C 21.6 F 0.1
+
+### Vegetables › Sweet potato (9)
+
+- Mashed sweet potato (cooked) · 90 kcal · P 1.6 C 18 F 1
+- Mountain yam, hawaii, raw (uncooked) · 67 kcal · P 1.3 C 13.8 F 0.1
+- Sweet potato · 86 kcal · P 1.6 C 20.1 F 0.1
+- Sweet potato fries (cooked) · 220 kcal · P 2 C 28 F 11
+- Sweet potato, baked (cooked) ·  kcal · P  C  F 
+- Yam, cooked, boiled, drained, or baked, with salt (cooked) · 114 kcal · P 1.5 C 23.1 F 0.1
+- Yam, cooked, boiled, drained, or baked, without salt (cooked) · 116 kcal · P 1.5 C 23.6 F 0.1
+- Yam, raw (uncooked) · 118 kcal · P 1.5 C 23.8 F 0.2
+- Yambean (jicama), raw (uncooked) · 38 kcal · P 0.7 C 3.9 F 0.1
+
+### Vegetables › Cucumber & courgette (28)
+
+- Courgette · 17 kcal · P 1.2 C 2.1 F 0.3
+- Courgettes, boiled (cooked) · 15 kcal · P 1.1 C 1.7 F 0.4
+- Courgettes, fried (cooked) · 190 kcal · P 3 C 14 F 14
+- Cucumber · 15 kcal · P 0.7 C 3.1 F 0.1
+- Cucumber, peeled, raw (uncooked) · 10 kcal · P 0.6 C 1.5 F 0.2
+- Dill pickles · 12 kcal · P 0.5 C 1.4 F 0.3
+- Pickles, cucumber, dill, reduced sodium · 12 kcal · P 0.5 C 1.4 F 0.3
+- Pickles, cucumber, sour · 11 kcal · P 0.3 C 1.1 F 0.2
+- Pickles, cucumber, sour, low sodium · 11 kcal · P 0.3 C 1.1 F 0.2
+- Pickles, cucumber, sweet (includes bread and butter pickles) · 91 kcal · P 0.6 C 20.2 F 0.4
+- Pickles, cucumber, sweet, low sodium (includes bread and butter pickles) · 122 kcal · P 0.4 C 32.6 F 0.3
+- Squash, summer, all varieties, cooked, boiled, drained, with salt (cooked) · 20 kcal · P 0.9 C 2.9 F 0.3
+- Squash, summer, all varieties, cooked, boiled, drained, without salt (cooked) · 20 kcal · P 0.9 C 2.9 F 0.3
+- Squash, summer, all varieties, raw (uncooked) · 16 kcal · P 1.2 C 2.3 F 0.2
+- Squash, summer, crookneck and straightneck, canned, drained, solid, without salt (cooked) · 13 kcal · P 0.6 C 1.6 F 0.1
+- Squash, summer, crookneck and straightneck, cooked, boiled, drained, with salt (cooked) · 19 kcal · P 1 C 2.7 F 0.4
+- Squash, summer, crookneck and straightneck, cooked, boiled, drained, without salt (cooked) · 19 kcal · P 1 C 2.7 F 0.4
+- Squash, summer, crookneck and straightneck, frozen, cooked, boiled, drained, with salt (cooked) · 25 kcal · P 1.3 C 4.1 F 0.2
+- Squash, summer, crookneck and straightneck, frozen, cooked, boiled, drained, without salt (cooked) · 25 kcal · P 1.3 C 4.1 F 0.2
+- Squash, summer, crookneck and straightneck, frozen, unprepared (uncooked) · 20 kcal · P 0.8 C 3.6 F 0.1
+- Squash, summer, scallop, cooked, boiled, drained, with salt (cooked) · 16 kcal · P 1 C 1.4 F 0.2
+- Squash, summer, scallop, cooked, boiled, drained, without salt (cooked) · 16 kcal · P 1 C 1.4 F 0.2
+- Squash, summer, scallop, raw (uncooked) · 18 kcal · P 1.2 C 2.6 F 0.2
+- Squash, summer, zucchini, includes skin, cooked, boiled, drained, with salt (cooked) · 15 kcal · P 1.1 C 1.7 F 0.4
+- Squash, summer, zucchini, includes skin, frozen, cooked, boiled, drained, with salt (cooked) · 14 kcal · P 1.2 C 1.7 F 0.1
+- Squash, summer, zucchini, includes skin, frozen, cooked, boiled, drained, without salt (cooked) · 17 kcal · P 1.2 C 2.3 F 0.1
+- Squash, summer, zucchini, includes skin, frozen, unprepared (uncooked) · 17 kcal · P 1.2 C 2.3 F 0.1
+- Squash, zucchini, baby, raw (uncooked) · 21 kcal · P 2.7 C 2 F 0.4
+
+### Vegetables › Onion (25)
+
+- Leek · 61 kcal · P 1.5 C 12.4 F 0.3
+- Leeks, (bulb and lower leaf-portion), cooked, boiled, drained, with salt (cooked) · 31 kcal · P 0.8 C 6.6 F 0.2
+- Onion · 40 kcal · P 1.1 C 7.6 F 0.1
+- Onion rings (cooked) · 330 kcal · P 4.5 C 36 F 19
+- Onions, canned, solids and liquids (cooked) · 19 kcal · P 0.9 C 2.8 F 0.1
+- Onions, cooked, boiled, drained, with salt (cooked) · 42 kcal · P 1.4 C 8.2 F 0.2
+- Onions, cooked, boiled, drained, without salt (cooked) · 44 kcal · P 1.4 C 8.8 F 0.2
+- Onions, frozen, chopped, cooked, boiled, drained, with salt (cooked) · 26 kcal · P 0.8 C 4.3 F 0.1
+- Onions, frozen, chopped, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 0.8 C 4.8 F 0.1
+- Onions, frozen, chopped, unprepared (uncooked) · 29 kcal · P 0.8 C 5 F 0.1
+- Onions, frozen, whole, cooked, boiled, drained, with salt (cooked) · 26 kcal · P 0.7 C 4.7 F 0.1
+- Onions, frozen, whole, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 0.7 C 5.3 F 0.1
+- Onions, frozen, whole, unprepared (uncooked) · 35 kcal · P 0.9 C 6.8 F 0.1
+- Onions, spring or scallions (includes tops and bulb), raw (uncooked) · 32 kcal · P 1.8 C 4.7 F 0.2
+- Onions, welsh, raw (uncooked) · 34 kcal · P 1.9 C 4.1 F 0.4
+- Onions, young green, tops only · 27 kcal · P 1 C 3.9 F 0.5
+- Peas and onions, canned, solids and liquids (cooked) · 51 kcal · P 3.3 C 6.3 F 0.4
+- Peas and onions, frozen, cooked, boiled, drained, with salt (cooked) · 45 kcal · P 2.5 C 6.4 F 0.2
+- Peas and onions, frozen, cooked, boiled, drained, without salt (cooked) · 45 kcal · P 2.5 C 6.4 F 0.2
+- Peas and onions, frozen, unprepared (uncooked) · 70 kcal · P 4 C 10 F 0.3
+- Pickles, chowchow, with cauliflower onion mustard, sweet · 121 kcal · P 1.5 C 25.1 F 0.9
+- Shallots, raw (uncooked) · 72 kcal · P 2.5 C 13.6 F 0.1
+- Spring onion · 32 kcal · P 1.8 C 4.7 F 0.2
+- Sweet onions, raw (uncooked) · 32 kcal · P 0.8 C 6.7 F 0.1
+- Yellow onions, sautéed (cooked) · 123 kcal · P 1 C 6.2 F 10.8
+
+### Vegetables › Garlic (1)
+
+- Garlic · 149 kcal · P 6.4 C 31 F 0.5
+
+### Vegetables › Pepper (30)
+
+- Banana peppers, raw (uncooked) · 27 kcal · P 1.7 C 2 F 0.5
+- Green chili peppers, raw (uncooked) · 40 kcal · P 2 C 8 F 0.2
+- Green pepper · 20 kcal · P 0.9 C 2.9 F 0.2
+- Green peppers, sautéed (cooked) · 116 kcal · P 0.8 C 2.4 F 11.9
+- Grilled vegetables (cooked) · 70 kcal · P 1.5 C 6 F 4.5
+- Hungarian peppers, raw (uncooked) · 29 kcal · P 0.8 C 5.7 F 0.4
+- Peppers stuffed with feta (cooked) · 150 kcal · P 6 C 5 F 12
+- Peppers, chili, green, canned (cooked) · 21 kcal · P 0.7 C 2.9 F 0.3
+- Peppers, hot chili, green, canned, pods, excluding seeds, solids and liquids (cooked) · 21 kcal · P 0.9 C 3.8 F 0.1
+- Peppers, hot chili, red, canned, excluding seeds, solids and liquids (cooked) · 21 kcal · P 0.9 C 3.8 F 0.1
+- Peppers, hot pickled, canned (cooked) · 22 kcal · P 0.8 C 2 F 0.4
+- Peppers, jalapeno, canned, solids and liquids (cooked) · 27 kcal · P 0.9 C 2.1 F 0.9
+- Peppers, serrano, raw (uncooked) · 32 kcal · P 1.7 C 3 F 0.4
+- Peppers, sweet, green, canned, solids and liquids (cooked) · 18 kcal · P 0.8 C 2.7 F 0.3
+- Peppers, sweet, green, cooked, boiled, drained, with salt (cooked) · 26 kcal · P 0.9 C 4.9 F 0.2
+- Peppers, sweet, green, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 0.9 C 5.5 F 0.2
+- Peppers, sweet, green, frozen, chopped, boiled, drained, without salt (cooked) · 18 kcal · P 1 C 3 F 0.2
+- Peppers, sweet, green, frozen, chopped, cooked, boiled, drained, with salt (cooked) · 16 kcal · P 1 C 2.4 F 0.2
+- Peppers, sweet, green, frozen, chopped, unprepared (uncooked) · 20 kcal · P 1.1 C 2.9 F 0.2
+- Peppers, sweet, red, canned, solids and liquids (cooked) · 18 kcal · P 0.8 C 2.7 F 0.3
+- Peppers, sweet, red, cooked, boiled, drained, with salt (cooked) · 26 kcal · P 0.9 C 4.9 F 0.2
+- Peppers, sweet, red, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 0.9 C 5.5 F 0.2
+- Peppers, sweet, red, frozen, chopped, boiled, drained, with salt (cooked) · 16 kcal · P 1 C 2.5 F 0.2
+- Peppers, sweet, red, frozen, chopped, boiled, drained, without salt (cooked) · 16 kcal · P 1 C 2.5 F 0.2
+- Peppers, sweet, red, frozen, chopped, unprepared (uncooked) · 20 kcal · P 1.1 C 2.9 F 0.2
+- Red chili peppers, raw (uncooked) · 40 kcal · P 1.9 C 7.3 F 0.4
+- Red pepper · 26 kcal · P 1 C 3.9 F 0.3
+- Red peppers, sautéed (cooked) · 133 kcal · P 1 C 4.8 F 12.8
+- Roasted vegetables (oven) (cooked) · 90 kcal · P 1.8 C 9 F 5
+- Yellow peppers, raw (uncooked) · 27 kcal · P 1 C 5.4 F 0.2
+
+### Vegetables › Broccoli & cauliflower (21)
+
+- Broccoli · 34 kcal · P 2.8 C 4 F 0.4
+- Broccoli, chinese, cooked (cooked) · 22 kcal · P 1.1 C 1.3 F 0.7
+- Broccoli, chinese, raw (uncooked) · 26 kcal · P 1.2 C 2.1 F 0.8
+- Broccoli, cooked, boiled, drained, with salt (cooked) · 35 kcal · P 2.4 C 3.9 F 0.4
+- Broccoli, flower clusters, raw (uncooked) · 28 kcal · P 3 C 2.8 F 0.4
+- Broccoli, frozen, chopped, cooked, boiled, drained, with salt (cooked) · 28 kcal · P 3.1 C 2.4 F 0.1
+- Broccoli, frozen, chopped, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 3.1 C 2.4 F 0.1
+- Broccoli, frozen, chopped, unprepared (uncooked) · 26 kcal · P 2.8 C 1.8 F 0.3
+- Broccoli, frozen, spears, cooked, boiled, drained, with salt (cooked) · 28 kcal · P 3.1 C 2.4 F 0.1
+- Broccoli, frozen, spears, cooked, boiled, drained, without salt (cooked) · 28 kcal · P 3.1 C 2.4 F 0.1
+- Broccoli, leaves, raw (uncooked) · 28 kcal · P 3 C 2.8 F 0.4
+- Broccoli, steamed (cooked) · 35 kcal · P 2.4 C 4.4 F 0.4
+- Cauliflower · 25 kcal · P 1.9 C 3 F 0.3
+- Cauliflower, boiled (cooked) · 23 kcal · P 1.8 C 1.8 F 0.5
+- Cauliflower, cooked, boiled, drained, with salt (cooked) · 23 kcal · P 1.8 C 1.8 F 0.5
+- Cauliflower, frozen, cooked, boiled, drained, with salt (cooked) · 17 kcal · P 1.6 C 0.5 F 0.2
+- Cauliflower, frozen, cooked, boiled, drained, without salt (cooked) · 19 kcal · P 1.6 C 1.1 F 0.2
+- Cauliflower, frozen, unprepared (uncooked) · 24 kcal · P 2 C 2.4 F 0.3
+- Cauliflower, green, cooked, no salt added (cooked) · 32 kcal · P 3 C 3 F 0.3
+- Cauliflower, green, cooked, with salt (cooked) · 32 kcal · P 3 C 3 F 0.3
+- Green cauliflower, raw (uncooked) · 31 kcal · P 3 C 2.9 F 0.3
+
+### Vegetables › Leafy greens (92)
+
+- Beet greens, cooked, boiled, drained, with salt (cooked) · 27 kcal · P 2.6 C 2.6 F 0.2
+- Beet greens, cooked, boiled, drained, without salt (cooked) · 27 kcal · P 2.6 C 2.6 F 0.2
+- Beet greens, raw (uncooked) · 22 kcal · P 2.2 C 0.6 F 0.1
+- Boiled greens (horta) (cooked) · 30 kcal · P 2.5 C 3 F 0.4
+- Broccoli raab, cooked (cooked) · 25 kcal · P 3.8 C 0.3 F 0.5
+- Broccoli raab, raw (uncooked) · 22 kcal · P 3.2 C 0.2 F 0.5
+- Butterhead lettuce, raw (uncooked) · 13 kcal · P 1.4 C 1.1 F 0.2
+- Cabbage · 25 kcal · P 1.3 C 5.8 F 0.1
+- Cabbage and carrot salad · 80 kcal · P 1 C 5 F 6
+- Cabbage, chinese (pak-choi), cooked, boiled, drained, with salt (cooked) · 12 kcal · P 1.6 C 0.8 F 0.2
+- Cabbage, chinese (pak-choi), cooked, boiled, drained, without salt (cooked) · 12 kcal · P 1.6 C 0.8 F 0.2
+- Cabbage, chinese (pe-tsai), cooked, boiled, drained, with salt (cooked) · 14 kcal · P 1.5 C 0.7 F 0.2
+- Cabbage, chinese (pe-tsai), cooked, boiled, drained, without salt (cooked) · 14 kcal · P 1.5 C 0.7 F 0.2
+- Cabbage, common (danish, domestic, and pointed types), freshly harvest, raw (uncooked) · 24 kcal · P 1.2 C 3.1 F 0.2
+- Cabbage, common (danish, domestic, and pointed types), stored, raw (uncooked) · 24 kcal · P 1.2 C 3.1 F 0.2
+- Cabbage, common, cooked, boiled, drained, with salt (cooked) · 23 kcal · P 1.3 C 3.6 F 0.1
+- Cabbage, cooked, boiled, drained, without salt (cooked) · 23 kcal · P 1.3 C 3.6 F 0.1
+- Cabbage, japanese style, fresh, pickled · 30 kcal · P 1.6 C 2.6 F 0.1
+- Cabbage, mustard, salted · 28 kcal · P 1.1 C 2.5 F 0.1
+- Cabbage, raw (uncooked) · 25 kcal · P 1.3 C 3.3 F 0.1
+- Cabbage, red, cooked, boiled, drained, with salt (cooked) · 29 kcal · P 1.5 C 4.3 F 0.1
+- Cabbage, red, cooked, boiled, drained, without salt (cooked) · 29 kcal · P 1.5 C 4.3 F 0.1
+- Cabbage, savoy, cooked, boiled, drained, with salt (cooked) · 24 kcal · P 1.8 C 2.6 F 0.1
+- Cabbage, savoy, cooked, boiled, drained, without salt (cooked) · 24 kcal · P 1.8 C 2.6 F 0.1
+- Celery · 14 kcal · P 0.7 C 1.4 F 0.2
+- Chard, swiss, cooked, boiled, drained, with salt (cooked) · 20 kcal · P 1.9 C 2 F 0.1
+- Chicory greens, raw (uncooked) · 23 kcal · P 1.7 C 0.7 F 0.3
+- Chinese cabbage, raw (uncooked) · 16 kcal · P 1.2 C 2 F 0.2
+- Coleslaw · 150 kcal · P 1 C 11 F 11
+- Collard greens, raw (uncooked) · 32 kcal · P 3 C 1.4 F 0.6
+- Collards, cooked, boiled, drained, with salt (cooked) · 33 kcal · P 2.7 C 1.7 F 0.7
+- Collards, cooked, boiled, drained, without salt (cooked) · 33 kcal · P 2.7 C 1.7 F 0.7
+- Collards, frozen, chopped, cooked, boiled, drained, with salt (cooked) · 36 kcal · P 3 C 4.3 F 0.4
+- Collards, frozen, chopped, cooked, boiled, drained, without salt (cooked) · 36 kcal · P 3 C 4.3 F 0.4
+- Collards, frozen, chopped, unprepared (uncooked) · 33 kcal · P 2.7 C 2.9 F 0.4
+- Coriander (cilantro) leaves, raw (uncooked) · 23 kcal · P 2.1 C 0.9 F 0.5
+- Cress, garden, cooked, boiled, drained, with salt (cooked) · 23 kcal · P 1.9 C 3.1 F 0.6
+- Cress, garden, cooked, boiled, drained, without salt (cooked) · 23 kcal · P 1.9 C 3.1 F 0.6
+- Dill · 43 kcal · P 3.5 C 5.5 F 1.1
+- Escarole, boiled (cooked) · 15 kcal · P 1.2 C 0.3 F 0.2
+- Green leaf lettuce, raw (uncooked) · 15 kcal · P 1.4 C 1.6 F 0.2
+- Green salad with olive oil · 70 kcal · P 1 C 2.5 F 6
+- Iceberg lettuce, raw (uncooked) · 14 kcal · P 0.9 C 1.8 F 0.1
+- Kale, cooked, boiled, drained, with salt (cooked) · 44 kcal · P 2.9 C 3 F 1.2
+- Kale, frozen, cooked, boiled, drained, with salt (cooked) · 36 kcal · P 2.9 C 3 F 1.2
+- Kale, frozen, cooked, boiled, drained, without salt (cooked) · 36 kcal · P 2.9 C 3 F 1.2
+- Kale, frozen, unprepared (uncooked) · 28 kcal · P 2.7 C 2.9 F 0.5
+- Kelp seaweed, raw (uncooked) · 43 kcal · P 1.7 C 8.3 F 0.6
+- Laver (nori) seaweed, raw (uncooked) · 35 kcal · P 5.8 C 4.8 F 0.3
+- Lettuce · 15 kcal · P 1.4 C 2.9 F 0.2
+- Malabar spinach, cooked (cooked) · 23 kcal · P 3 C 0.6 F 0.8
+- Mustard greens, cooked, boiled, drained, with salt (cooked) · 26 kcal · P 2.6 C 2.5 F 0.5
+- Mustard greens, cooked, boiled, drained, without salt (cooked) · 26 kcal · P 2.6 C 2.5 F 0.5
+- Mustard greens, frozen, cooked, boiled, drained, with salt (cooked) · 19 kcal · P 2.3 C 0.3 F 0.3
+- Mustard greens, frozen, cooked, boiled, drained, without salt (cooked) · 19 kcal · P 2.3 C 0.3 F 0.3
+- Mustard greens, frozen, unprepared (uncooked) · 20 kcal · P 2.5 C 0.1 F 0.3
+- Mustard greens, raw (uncooked) · 27 kcal · P 2.9 C 1.5 F 0.4
+- Mustard spinach, (tendergreen), cooked, boiled, drained, with salt (cooked) · 16 kcal · P 1.7 C 0.8 F 0.2
+- Mustard spinach, (tendergreen), cooked, boiled, drained, without salt (cooked) · 16 kcal · P 1.7 C 0.8 F 0.2
+- Mustard spinach, (tendergreen), raw (uncooked) · 22 kcal · P 2.2 C 1.1 F 0.3
+- New zealand spinach, cooked, boiled, drained, with salt (cooked) · 12 kcal · P 1.3 C 0.7 F 0.2
+- New Zealand spinach, cooked, boiled, drained, without salt (cooked) · 12 kcal · P 1.3 C 0.7 F 0.2
+- New Zealand spinach, raw (uncooked) · 14 kcal · P 1.5 C 1 F 0.2
+- Pak choi, raw (uncooked) · 13 kcal · P 1.5 C 1.2 F 0.2
+- Parsley · 36 kcal · P 3 C 3 F 0.8
+- Red cabbage, raw (uncooked) · 31 kcal · P 1.4 C 5.3 F 0.2
+- Red leaf lettuce, raw (uncooked) · 13 kcal · P 1.3 C 1.4 F 0.2
+- Rocket (arugula) · 25 kcal · P 2.6 C 2.1 F 0.7
+- Romaine lettuce, raw (uncooked) · 17 kcal · P 1.2 C 1.2 F 0.3
+- Savoy cabbage, raw (uncooked) · 27 kcal · P 2 C 3 F 0.1
+- Spinach · 23 kcal · P 2.9 C 1.4 F 0.4
+- Spinach, canned, no salt added, solids and liquids (cooked) · 19 kcal · P 2.1 C 0.7 F 0.4
+- Spinach, canned, regular pack, drained solids (cooked) · 23 kcal · P 2.8 C 1 F 0.5
+- Spinach, canned, regular pack, solids and liquids (cooked) · 19 kcal · P 2.1 C 1.3 F 0.4
+- Spinach, cooked (cooked) · 23 kcal · P 3 C 1.4 F 0.3
+- Spinach, cooked, boiled, drained, with salt (cooked) · 23 kcal · P 3 C 1.4 F 0.3
+- Spinach, frozen, chopped or leaf, cooked, boiled, drained, with salt (cooked) · 34 kcal · P 4 C 1.1 F 0.9
+- Spinach, frozen, chopped or leaf, cooked, boiled, drained, without salt (cooked) · 34 kcal · P 4 C 1.1 F 0.9
+- Turnip greens and turnips, frozen, cooked, boiled, drained, with salt (cooked) · 34 kcal · P 3 C 1.6 F 0.4
+- Turnip greens and turnips, frozen, cooked, boiled, drained, without salt (cooked) · 35 kcal · P 3 C 1.8 F 0.4
+- Turnip greens and turnips, frozen, unprepared (uncooked) · 21 kcal · P 2.5 C 1 F 0.2
+- Turnip greens, canned, no salt added (cooked) · 19 kcal · P 1.4 C 1.5 F 0.3
+- Turnip greens, canned, solids and liquids (cooked) · 14 kcal · P 1.4 C 0.7 F 0.3
+- Turnip greens, cooked, boiled, drained, with salt (cooked) · 20 kcal · P 1.1 C 0.9 F 0.2
+- Turnip greens, cooked, boiled, drained, without salt (cooked) · 20 kcal · P 1.1 C 0.9 F 0.2
+- Turnip greens, frozen, cooked, boiled, drained, with salt (cooked) · 29 kcal · P 3.4 C 1.6 F 0.4
+- Turnip greens, frozen, cooked, boiled, drained, without salt (cooked) · 29 kcal · P 3.4 C 1.6 F 0.4
+- Turnip greens, frozen, unprepared (uncooked) · 22 kcal · P 2.5 C 1.2 F 0.3
+- Turnip greens, raw (uncooked) · 32 kcal · P 1.5 C 3.9 F 0.3
+- Wakame seaweed, raw (uncooked) · 45 kcal · P 3 C 8.6 F 0.6
+- Watercress, raw (uncooked) · 11 kcal · P 2.3 C 0.8 F 0.1
+- Witloof chicory, raw (uncooked) · 17 kcal · P 0.9 C 0.9 F 0.1
+
+### Vegetables › Sweetcorn (47)
+
+- Corn on the cob, boiled (cooked) · 96 kcal · P 3.4 C 19 F 1.5
+- Corn pudding, home prepared · 131 kcal · P 4.4 C 15.8 F 5
+- Corn, sweet, white, canned, cream style, no salt added (cooked) · 72 kcal · P 1.7 C 16.9 F 0.4
+- Corn, sweet, white, canned, cream style, regular pack (cooked) · 74 kcal · P 1.7 C 17.4 F 0.4
+- Corn, sweet, white, canned, vacuum pack, no salt added (cooked) · 79 kcal · P 2.4 C 17.4 F 0.5
+- Corn, sweet, white, canned, vacuum pack, regular pack (cooked) · 79 kcal · P 2.4 C 17.4 F 0.5
+- Corn, sweet, white, canned, whole kernel, drained solids (cooked) · 67 kcal · P 2.3 C 12.3 F 1.2
+- Corn, sweet, white, canned, whole kernel, no salt added, solids and liquids (cooked) · 64 kcal · P 2 C 14.7 F 0.5
+- Corn, sweet, white, canned, whole kernel, regular pack, solids and liquids (cooked) · 64 kcal · P 2 C 13.7 F 0.5
+- Corn, sweet, white, cooked, boiled, drained, with salt (cooked) · 97 kcal · P 3.3 C 19 F 1.4
+- Corn, sweet, white, cooked, boiled, drained, without salt (cooked) · 97 kcal · P 3.3 C 19 F 1.4
+- Corn, sweet, white, frozen, kernels cut off cob, boiled, drained, with salt (cooked) · 80 kcal · P 2.8 C 17.2 F 0.4
+- Corn, sweet, white, frozen, kernels cut off cob, boiled, drained, without salt (cooked) · 80 kcal · P 2.8 C 17.2 F 0.4
+- Corn, sweet, white, frozen, kernels cut off cob, unprepared (uncooked) · 88 kcal · P 3 C 17.8 F 0.8
+- Corn, sweet, white, frozen, kernels on cob, cooked, boiled, drained, with salt (cooked) · 94 kcal · P 3.1 C 19.5 F 0.7
+- Corn, sweet, white, frozen, kernels on cob, cooked, boiled, drained, without salt (cooked) · 94 kcal · P 3.1 C 20.2 F 0.7
+- Corn, sweet, white, frozen, kernels on cob, unprepared (uncooked) · 98 kcal · P 3.3 C 20.7 F 0.8
+- Corn, sweet, white, raw (uncooked) · 86 kcal · P 3.2 C 16.3 F 1.2
+- Corn, sweet, yellow, canned, brine pack, regular pack, solids and liquids (cooked) · 61 kcal · P 2 C 12.2 F 0.8
+- Corn, sweet, yellow, canned, cream style, no salt added (cooked) · 72 kcal · P 1.7 C 16.9 F 0.4
+- Corn, sweet, yellow, canned, cream style, regular pack (cooked) · 72 kcal · P 1.7 C 16.9 F 0.4
+- Corn, sweet, yellow, canned, drained solids, rinsed with tap water (cooked) · 64 kcal · P 2.2 C 11.3 F 1.4
+- Corn, sweet, yellow, canned, vacuum pack, no salt added (cooked) · 79 kcal · P 2.4 C 17.4 F 0.5
+- Corn, sweet, yellow, canned, vacuum pack, regular pack (cooked) · 79 kcal · P 2.4 C 17.4 F 0.5
+- Corn, sweet, yellow, canned, whole kernel, drained solids (cooked) · 67 kcal · P 2.3 C 12.3 F 1.2
+- Corn, sweet, yellow, cooked, boiled, drained, with salt (cooked) · 96 kcal · P 3.4 C 18.6 F 1.5
+- Corn, sweet, yellow, cooked, boiled, drained, without salt (cooked) · 96 kcal · P 3.4 C 18.6 F 1.5
+- Corn, sweet, yellow, frozen, kernels cut off cob, boiled, drained, without salt (cooked) · 81 kcal · P 2.6 C 16.9 F 0.7
+- Corn, sweet, yellow, frozen, kernels on cob, cooked, boiled, drained, with salt (cooked) · 94 kcal · P 3.1 C 19.5 F 0.7
+- Corn, sweet, yellow, frozen, kernels on cob, cooked, boiled, drained, without salt (cooked) · 94 kcal · P 3.1 C 19.5 F 0.7
+- Corn, sweet, yellow, frozen, kernels on cob, unprepared (uncooked) · 98 kcal · P 3.3 C 20.7 F 0.8
+- Corn, sweet, yellow, frozen, kernels, cut off cob, boiled, drained, with salt (cooked) · 79 kcal · P 2.6 C 16.3 F 0.7
+- Corn, yellow, whole kernel, frozen, microwaved · 113 kcal · P 3.6 C 23.3 F 1.4
+- Squash, winter, acorn, cooked, baked, with salt (cooked) · 56 kcal · P 1.1 C 10.2 F 0.1
+- Squash, winter, acorn, cooked, baked, without salt (cooked) · 56 kcal · P 1.1 C 10.2 F 0.1
+- Squash, winter, acorn, cooked, boiled, mashed, with salt (cooked) · 34 kcal · P 0.7 C 6.2 F 0.1
+- Squash, winter, acorn, cooked, boiled, mashed, without salt (cooked) · 34 kcal · P 0.7 C 6.2 F 0.1
+- Succotash, (corn and limas), canned, with cream style corn (cooked) · 77 kcal · P 2.6 C 14.6 F 0.5
+- Succotash, (corn and limas), canned, with whole kernel corn, solids and liquids (cooked) · 63 kcal · P 2.6 C 11.4 F 0.5
+- Succotash, (corn and limas), cooked, boiled, drained, without salt (cooked) · 115 kcal · P 5.1 C 19.9 F 0.8
+- Succotash, (corn and limas), frozen, cooked, boiled, drained, with salt (cooked) · 93 kcal · P 4.3 C 15.9 F 0.9
+- Succotash, (corn and limas), frozen, cooked, boiled, drained, without salt (cooked) · 93 kcal · P 4.3 C 15.9 F 0.9
+- Succotash, (corn and limas), frozen, unprepared (uncooked) · 93 kcal · P 4.3 C 15.9 F 0.9
+- Succotash, (corn and limas), raw (uncooked) · 99 kcal · P 5 C 15.8 F 1
+- Sweet corn, yellow, raw (uncooked) · 86 kcal · P 3.3 C 16.7 F 1.4
+- Sweetcorn · 86 kcal · P 3.3 C 18.7 F 1.4
+- Vegetables, mixed (corn, lima beans, peas, green beans, carrots) canned, no salt added (cooked) · 37 kcal · P 1.4 C 4.2 F 0.2
+
+### Vegetables › Mushrooms (24)
+
+- Chanterelle mushroom, raw (uncooked) · 32 kcal · P 1.5 C 3.1 F 0.5
+- Cremini mushrooms, raw (uncooked) · 22 kcal · P 2.5 C 3.7 F 0.1
+- Enoki mushrooms, raw (uncooked) · 37 kcal · P 2.7 C 5.1 F 0.3
+- Maitake mushrooms, raw (uncooked) · 31 kcal · P 1.9 C 4.3 F 0.2
+- Morel mushroom, raw (uncooked) · 31 kcal · P 3.1 C 2.3 F 0.6
+- Mushroom, white, exposed to ultraviolet light, raw (uncooked) · 22 kcal · P 3.1 C 2.3 F 0.3
+- Mushrooms · 22 kcal · P 3.1 C 2.3 F 0.3
+- Mushrooms, brown, italian, or crimini, exposed to ultraviolet light, raw (uncooked) · 22 kcal · P 2.5 C 3.7 F 0.1
+- Mushrooms, canned, drained solids (cooked) · 25 kcal · P 1.9 C 2.7 F 0.3
+- Mushrooms, portabella, exposed to ultraviolet light, grilled (cooked) · 29 kcal · P 3.3 C 2.2 F 0.6
+- Mushrooms, portabella, exposed to ultraviolet light, raw (uncooked) · 22 kcal · P 2.1 C 2.6 F 0.4
+- Mushrooms, sautéed (cooked) · 60 kcal · P 3 C 3.5 F 4
+- Mushrooms, shiitake, cooked, with salt (cooked) · 56 kcal · P 1.6 C 12.3 F 0.2
+- Mushrooms, shiitake, cooked, without salt (cooked) · 56 kcal · P 1.6 C 12.3 F 0.2
+- Mushrooms, straw, canned, drained solids (cooked) · 32 kcal · P 3.8 C 2.1 F 0.7
+- Mushrooms, white, cooked, boiled, drained, with salt (cooked) · 28 kcal · P 2.2 C 3.1 F 0.5
+- Mushrooms, white, microwaved · 35 kcal · P 3.9 C 3.5 F 0.5
+- Mushrooms, white, stir-fried (cooked) · 26 kcal · P 3.6 C 2.2 F 0.3
+- Oyster mushrooms, raw (uncooked) · 33 kcal · P 3.3 C 3.8 F 0.4
+- Portabella mushrooms, grilled (cooked) · 29 kcal · P 3.3 C 2.2 F 0.6
+- Portobello mushrooms, raw (uncooked) · 22 kcal · P 2.1 C 2.6 F 0.4
+- Shiitake mushrooms, raw (uncooked) · 34 kcal · P 2.2 C 4.3 F 0.5
+- Shiitake mushrooms, stir-fried (cooked) · 39 kcal · P 3.5 C 4.1 F 0.4
+- Stuffed mushrooms (cooked) · 110 kcal · P 4.5 C 5 F 8
+
+### Vegetables › Aubergine (4)
+
+- Aubergine · 25 kcal · P 1 C 2.9 F 0.2
+- Aubergine, fried (cooked) · 220 kcal · P 1.5 C 9 F 20
+- Eggplant, cooked, boiled, drained, with salt (cooked) · 33 kcal · P 0.8 C 5.6 F 0.2
+- Eggplant, pickled · 49 kcal · P 0.9 C 7.3 F 0.7
+
+### Vegetables › Peas & green beans (34)
+
+- Cowpeas (blackeyes), immature seeds, cooked, boiled, drained, with salt (cooked) · 94 kcal · P 3.2 C 14.7 F 0.4
+- Cowpeas (blackeyes), immature seeds, cooked, boiled, drained, without salt (cooked) · 97 kcal · P 3.2 C 15.3 F 0.4
+- Cowpeas (blackeyes), immature seeds, frozen, cooked, boiled, drained, with salt (cooked) · 131 kcal · P 8.5 C 17.1 F 0.7
+- Cowpeas (blackeyes), immature seeds, frozen, cooked, boiled, drained, without salt (cooked) · 132 kcal · P 8.5 C 17.4 F 0.7
+- Cowpeas (blackeyes), immature seeds, frozen, unprepared (uncooked) · 139 kcal · P 9 C 20.1 F 0.7
+- Cowpeas (blackeyes), immature seeds, raw (uncooked) · 90 kcal · P 3 C 13.8 F 0.4
+- Cowpeas, young pods with seeds, raw (uncooked) · 44 kcal · P 3.3 C 6.2 F 0.3
+- Edible-podded peas, raw (uncooked) · 42 kcal · P 2.8 C 5 F 0.2
+- Green beans · 31 kcal · P 1.8 C 4.3 F 0.2
+- Green beans, boiled (cooked) · 35 kcal · P 1.9 C 4.7 F 0.3
+- Peas and carrots, canned, no salt added, solids and liquids (cooked) · 38 kcal · P 2.2 C 5.2 F 0.3
+- Peas and carrots, canned, regular pack, solids and liquids (cooked) · 38 kcal · P 2.2 C 6.5 F 0.3
+- Peas and carrots, frozen, cooked, boiled, drained, with salt (cooked) · 48 kcal · P 3.1 C 7 F 0.4
+- Peas and carrots, frozen, cooked, boiled, drained, without salt (cooked) · 48 kcal · P 3.1 C 7 F 0.4
+- Peas and carrots, frozen, unprepared (uncooked) · 53 kcal · P 3.4 C 7.8 F 0.5
+- Peas, edible-podded, boiled, drained, without salt (cooked) · 42 kcal · P 3.3 C 4.3 F 0.2
+- Peas, edible-podded, cooked, boiled, drained, with salt (cooked) · 40 kcal · P 3.3 C 3.7 F 0.2
+- Peas, edible-podded, frozen, cooked, boiled, drained, with salt (cooked) · 50 kcal · P 3.5 C 5.3 F 0.4
+- Peas, edible-podded, frozen, cooked, boiled, drained, without salt (cooked) · 52 kcal · P 3.5 C 5.9 F 0.4
+- Peas, edible-podded, frozen, unprepared (uncooked) · 42 kcal · P 2.8 C 4.1 F 0.3
+- Peas, frozen · 81 kcal · P 5.4 C 8.8 F 0.4
+- Peas, green (includes baby and lesuer types), canned, drained solids, unprepared (uncooked) · 68 kcal · P 4.5 C 6.5 F 0.8
+- Peas, green, canned, no salt added, drained solids (cooked) · 69 kcal · P 4.4 C 8.5 F 0.4
+- Peas, green, canned, no salt added, solids and liquids (cooked) · 53 kcal · P 3.2 C 6.5 F 0.3
+- Peas, green, canned, regular pack, solids and liquids (cooked) · 58 kcal · P 3 C 7.3 F 0.5
+- Peas, green, canned, seasoned, solids and liquids (cooked) · 50 kcal · P 3.1 C 7.3 F 0.3
+- Peas, green, cooked, boiled, drained, with salt (cooked) · 84 kcal · P 5.4 C 10.1 F 0.2
+- Peas, green, cooked, boiled, drained, without salt (cooked) · 84 kcal · P 5.4 C 10.1 F 0.2
+- Peas, green, frozen, cooked, boiled, drained, with salt (cooked) · 78 kcal · P 5.2 C 9.8 F 0.3
+- Peas, green, frozen, cooked, boiled, drained, without salt (cooked) · 78 kcal · P 5.2 C 9.8 F 0.3
+- Pigeonpeas, immature seeds, cooked, boiled, drained, with salt (cooked) · 111 kcal · P 6 C 15.3 F 1.4
+- Pigeonpeas, immature seeds, cooked, boiled, drained, without salt (cooked) · 111 kcal · P 6 C 15.3 F 1.4
+- Pigeonpeas, immature seeds, raw (uncooked) · 136 kcal · P 7.2 C 18.8 F 1.6
+- Steamed mixed vegetables (cooked) · 45 kcal · P 2.5 C 6 F 0.3
+
+### Vegetables › Avocado (3)
+
+- Avocado · 160 kcal · P 2 C 1.8 F 14.7
+- California avocados, raw (uncooked) · 167 kcal · P 2 C 1.8 F 15.4
+- Florida avocados, raw (uncooked) · 120 kcal · P 2.2 C 2.2 F 10.1
+
+## Fruit (301)
+
+### Fruit › General (65)
+
+- Abiyuch, raw (uncooked) · 69 kcal · P 1.5 C 12.3 F 0.1
+- Acerola juice, raw (uncooked) · 23 kcal · P 0.4 C 4.5 F 0.3
+- Asian pear, raw · 42 kcal · P 0.5 C 7.1 F 0.2
+- Baobab powder · 250 kcal · P 3.7 C 35.2 F 0.5
+- Breadfruit, raw (uncooked) · 103 kcal · P 1.1 C 22.2 F 0.2
+- Candied fruit · 322 kcal · P 0.3 C 81.1 F 0.1
+- Cantaloupe melon, raw (uncooked) · 34 kcal · P 0.8 C 7.3 F 0.2
+- Casaba melon, raw · 28 kcal · P 1.1 C 5.7 F 0.1
+- Cherimoya, raw (uncooked) · 75 kcal · P 1.6 C 14.7 F 0.7
+- Clementine, raw · 47 kcal · P 0.9 C 10.3 F 0.2
+- Durian, raw or frozen (uncooked) · 147 kcal · P 1.5 C 23.3 F 5.3
+- Feijoa, raw · 61 kcal · P 0.7 C 8.8 F 0.4
+- Figs, canned, heavy syrup pack, solids and liquids (cooked) · 88 kcal · P 0.4 C 20.7 F 0.1
+- Figs, canned, light syrup pack, solids and liquids (cooked) · 69 kcal · P 0.4 C 16.2 F 0.1
+- Figs, canned, water pack, solids and liquids (cooked) · 53 kcal · P 0.4 C 11.8 F 0.1
+- Figs, fresh · 74 kcal · P 0.8 C 16.3 F 0.3
+- Fruit cocktail, canned, heavy syrup, drained (cooked) · 70 kcal · P 0.5 C 17.1 F 0.1
+- Grapefruit, raw (uncooked) · 32 kcal · P 0.6 C 7 F 0.1
+- Guanabana nectar, canned (cooked) · 59 kcal · P 0.1 C 14.8 F 0.2
+- Guavas, raw (uncooked) · 68 kcal · P 2.6 C 8.9 F 1
+- Honeydew melon, raw (uncooked) · 36 kcal · P 0.5 C 8.3 F 0.1
+- Jackfruit, canned, syrup pack (cooked) · 92 kcal · P 0.4 C 23 F 0.1
+- Jackfruit, raw (uncooked) · 95 kcal · P 1.7 C 21.8 F 0.6
+- Japanese persimmons, raw (uncooked) · 70 kcal · P 0.6 C 15 F 0.2
+- Kumquat, raw · 71 kcal · P 1.9 C 9.4 F 0.9
+- Lime, raw · 30 kcal · P 0.7 C 7.7 F 0.2
+- Longan, raw · 60 kcal · P 1.3 C 14 F 0.1
+- Loquats, raw (uncooked) · 47 kcal · P 0.4 C 10.4 F 0.2
+- Lychee, raw · 66 kcal · P 0.8 C 15.2 F 0.4
+- Mango · 60 kcal · P 0.8 C 13.4 F 0.4
+- Nance, canned, syrup, drained (cooked) · 95 kcal · P 0.6 C 15.8 F 1.3
+- Nance, frozen, unsweetened · 73 kcal · P 0.7 C 9.5 F 1.2
+- Naranjilla (lulo) pulp, frozen, unsweetened · 25 kcal · P 0.4 C 4.8 F 0.2
+- Olives, pickled, canned or bottled, green (cooked) · 145 kcal · P 1 C 0.5 F 15.3
+- Olives, ripe, canned (jumbo-super colossal) (cooked) · 81 kcal · P 1 C 3.1 F 6.9
+- Olives, ripe, canned (small-extra large) (cooked) · 116 kcal · P 0.8 C 4.4 F 10.9
+- Papaya, raw (uncooked) · 43 kcal · P 0.5 C 9.1 F 0.3
+- Passion-fruit juice, purple, raw (uncooked) · 51 kcal · P 0.4 C 13.4 F 0.1
+- Passion-fruit juice, yellow, raw (uncooked) · 60 kcal · P 0.7 C 14.3 F 0.2
+- Pear · 57 kcal · P 0.4 C 12.1 F 0.1
+- Pear nectar, canned, with added ascorbic acid (cooked) · 60 kcal · P 0.1 C 15.2 F 0
+- Pear nectar, canned, without added ascorbic acid (cooked) · 60 kcal · P 0.1 C 15.2 F 0
+- Pears, canned, extra heavy syrup pack, solids and liquids (cooked) · 97 kcal · P 0.2 C 23.7 F 0.1
+- Pears, canned, heavy syrup pack, solids and liquids (cooked) · 74 kcal · P 0.2 C 17.6 F 0.1
+- Pears, canned, heavy syrup, drained (cooked) · 74 kcal · P 0.2 C 16.4 F 0.2
+- Pears, canned, juice pack, solids and liquids (cooked) · 50 kcal · P 0.3 C 11.3 F 0.1
+- Pears, canned, light syrup pack, solids and liquids (cooked) · 57 kcal · P 0.2 C 13.6 F 0
+- Pears, canned, water pack, solids and liquids (cooked) · 29 kcal · P 0.2 C 6.2 F 0
+- Plum · 46 kcal · P 0.7 C 10 F 0.3
+- Pomegranate · 83 kcal · P 1.7 C 14.7 F 1.2
+- Pomegranate juice, bottled · 54 kcal · P 0.2 C 13 F 0.3
+- Pomelo, raw · 38 kcal · P 0.8 C 8.6 F 0
+- Prickly pear, raw · 41 kcal · P 0.7 C 6 F 0.5
+- Purple passion fruit, raw · 97 kcal · P 2.2 C 13 F 0.7
+- Quince, raw · 57 kcal · P 0.4 C 13.4 F 0.1
+- Rambutan, canned, syrup pack (cooked) · 82 kcal · P 0.7 C 20 F 0.2
+- Rhubarb, frozen, cooked, with sugar (cooked) · 116 kcal · P 0.4 C 29.2 F 0.1
+- Rhubarb, frozen, uncooked (uncooked) · 21 kcal · P 0.6 C 3.3 F 0.1
+- Rhubarb, raw · 21 kcal · P 0.9 C 2.7 F 0.2
+- Sapodilla, raw (uncooked) · 83 kcal · P 0.4 C 14.7 F 1.1
+- Sapote, mamey, raw (uncooked) · 124 kcal · P 1.5 C 26.7 F 0.5
+- Soursop, raw (uncooked) · 66 kcal · P 1 C 13.5 F 0.3
+- Starfruit, raw (uncooked) · 31 kcal · P 1 C 3.9 F 0.3
+- Tamarind nectar, canned (cooked) · 57 kcal · P 0.1 C 14.2 F 0.1
+- Tamarind, raw · 239 kcal · P 2.8 C 57.4 F 0.6
+
+### Fruit › Apple (54)
+
+- Apple · 52 kcal · P 0.3 C 11.4 F 0.2
+- Apple juice, canned or bottled, unsweetened, with added ascorbic acid (cooked) · 46 kcal · P 0.1 C 11.1 F 0.1
+- Apple juice, canned or bottled, unsweetened, with added ascorbic acid, calcium, and potassium (cooked) · 48 kcal · P 0.1 C 11.2 F 0.2
+- Apple juice, canned or bottled, unsweetened, without added ascorbic acid (cooked) · 46 kcal · P 0.1 C 11.1 F 0.1
+- Apple juice, frozen concentrate, unsweetened, diluted with 3 volume water without added ascorbic acid · 47 kcal · P 0.1 C 11.4 F 0.1
+- Apple juice, frozen concentrate, unsweetened, diluted with 3 volume water, with added ascorbic acid · 47 kcal · P 0.1 C 11.4 F 0.1
+- Apple juice, frozen concentrate, unsweetened, undiluted, without added ascorbic acid · 166 kcal · P 0.5 C 40.6 F 0.4
+- Apples, canned, sweetened, sliced, drained, heated (cooked) · 67 kcal · P 0.2 C 14.8 F 0.4
+- Apples, dehydrated (low moisture), sulfured, stewed (cooked) · 74 kcal · P 0.3 C 17.3 F 0.1
+- Apples, dehydrated (low moisture), sulfured, uncooked (uncooked) · 346 kcal · P 1.3 C 81.1 F 0.6
+- Apples, dried, sulfured, stewed, with added sugar (cooked) · 83 kcal · P 0.2 C 18.8 F 0.1
+- Apples, dried, sulfured, stewed, without added sugar (cooked) · 57 kcal · P 0.2 C 13.3 F 0.1
+- Apples, dried, sulfured, uncooked (uncooked) · 243 kcal · P 0.9 C 57.2 F 0.3
+- Apples, raw, without skin (uncooked) · 48 kcal · P 0.3 C 11.5 F 0.1
+- Apples, raw, without skin, cooked, boiled (uncooked) · 53 kcal · P 0.3 C 11.2 F 0.4
+- Apples, raw, without skin, cooked, microwave (uncooked) · 56 kcal · P 0.3 C 11.6 F 0.4
+- Applesauce, canned, sweetened, with salt (cooked) · 76 kcal · P 0.2 C 18.7 F 0.2
+- Applesauce, canned, sweetened, without salt (cooked) · 68 kcal · P 0.2 C 16.3 F 0.2
+- Applesauce, canned, unsweetened, with added ascorbic acid (cooked) · 42 kcal · P 0.2 C 10.2 F 0.1
+- Custard-apple, (bullock's-heart), raw (uncooked) · 101 kcal · P 1.7 C 22.8 F 0.6
+- Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, extra heavy syrup, solids and liquids (cooked) · 88 kcal · P 0.4 C 21.8 F 0.1
+- Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, extra light syrup, solids and liquids (cooked) · 45 kcal · P 0.4 C 10.5 F 0.1
+- Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, heavy syrup, solids and liquids (cooked) · 73 kcal · P 0.4 C 17.9 F 0.1
+- Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, juice pack, solids and liquids (cooked) · 46 kcal · P 0.5 C 10.9 F 0
+- Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, light syrup, solids and liquids (cooked) · 57 kcal · P 0.4 C 13.9 F 0.1
+- Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, water pack, solids and liquids (cooked) · 32 kcal · P 0.4 C 7.5 F 0.1
+- Fruit salad · 50 kcal · P 0.6 C 11 F 0.2
+- Fruit salad, (peach and pear and apricot and pineapple and cherry), canned, extra heavy syrup, solids and liquids (cooked) · 88 kcal · P 0.3 C 21.8 F 0.1
+- Fruit salad, (peach and pear and apricot and pineapple and cherry), canned, juice pack, solids and liquids (cooked) · 50 kcal · P 0.5 C 12.1 F 0
+- Fruit salad, (peach and pear and apricot and pineapple and cherry), canned, light syrup, solids and liquids (cooked) · 58 kcal · P 0.3 C 14.1 F 0.1
+- Fruit salad, (peach and pear and apricot and pineapple and cherry), canned, water pack, solids and liquids (cooked) · 30 kcal · P 0.4 C 6.9 F 0.1
+- Fruit salad, (pineapple and papaya and banana and guava), tropical, canned, heavy syrup, solids and liquids (cooked) · 86 kcal · P 0.4 C 21.1 F 0.1
+- Fuji apple with skin · 63 kcal · P 0.2 C 13.1 F 0.2
+- Gala apple with skin · 57 kcal · P 0.3 C 11.4 F 0.1
+- Golden Delicious apple with skin · 57 kcal · P 0.3 C 11.2 F 0.2
+- Granny Smith apple with skin · 58 kcal · P 0.4 C 10.8 F 0.2
+- Juice, apple and grape blend, with added ascorbic acid · 50 kcal · P 0.2 C 12.3 F 0.1
+- Juice, apple, grape and pear blend, with added ascorbic acid and calcium · 52 kcal · P 0.2 C 12.8 F 0.1
+- Mammy-apple, (mamey), raw (uncooked) · 51 kcal · P 0.5 C 9.5 F 0.5
+- Pineapple juice, canned or bottled, unsweetened, with added ascorbic acid (cooked) · 53 kcal · P 0.4 C 12.7 F 0.1
+- Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid (cooked) · 53 kcal · P 0.4 C 12.7 F 0.1
+- Pineapple juice, canned, not from concentrate, unsweetened, with added vitamins A, C and E (cooked) · 50 kcal · P 0.4 C 12 F 0.1
+- Pineapple juice, frozen concentrate, unsweetened, diluted with 3 volume water · 51 kcal · P 0.4 C 12.5 F 0
+- Pineapple juice, frozen concentrate, unsweetened, undiluted · 179 kcal · P 1.3 C 43.6 F 0.1
+- Pineapple, canned, extra heavy syrup pack, solids and liquids (cooked) · 83 kcal · P 0.3 C 20.7 F 0.1
+- Pineapple, canned, heavy syrup pack, solids and liquids (cooked) · 78 kcal · P 0.4 C 19.4 F 0.1
+- Pineapple, canned, juice pack, drained (cooked) · 60 kcal · P 0.5 C 14.3 F 0.1
+- Pineapple, canned, juice pack, solids and liquids (cooked) · 60 kcal · P 0.4 C 14.9 F 0.1
+- Pineapple, canned, light syrup pack, solids and liquids (cooked) · 52 kcal · P 0.4 C 12.7 F 0.1
+- Pineapple, canned, water pack, solids and liquids (cooked) · 32 kcal · P 0.4 C 7.5 F 0.1
+- Pineapple, frozen, chunks, sweetened · 86 kcal · P 0.4 C 21.1 F 0.1
+- Pineapple, raw, extra sweet variety (uncooked) · 51 kcal · P 0.5 C 12.1 F 0.1
+- Red Delicious apple with skin · 59 kcal · P 0.3 C 11.8 F 0.2
+- Sugar-apples, (sweetsop), raw (uncooked) · 94 kcal · P 2.1 C 19.2 F 0.3
+
+### Fruit › Banana (6)
+
+- Banana, peeled · 89 kcal · P 1.1 C 20.2 F 0.3
+- Plantains, green, boiled (cooked) · 121 kcal · P 1.1 C 26.6 F 0.1
+- Plantains, green, fried (cooked) · 309 kcal · P 1.5 C 45.7 F 11.8
+- Plantains, green, raw (uncooked) · 152 kcal · P 1.3 C 34.5 F 0.1
+- Plantains, raw (uncooked) · 122 kcal · P 1.3 C 30.2 F 0.4
+- Plantains, yellow, baked (cooked) · 155 kcal · P 1.5 C 39.2 F 0.2
+
+### Fruit › Orange (35)
+
+- Cranberry-orange relish, canned (cooked) · 178 kcal · P 0.3 C 46.2 F 0.1
+- Grapefruit juice, pink or red, with added calcium · 39 kcal · P 0.5 C 7.4 F 0.7
+- Grapefruit juice, white, canned or bottled, unsweetened (cooked) · 37 kcal · P 0.6 C 6.9 F 0.7
+- Grapefruit juice, white, canned, sweetened (cooked) · 46 kcal · P 0.6 C 11 F 0.1
+- Grapefruit juice, white, frozen concentrate, unsweetened, diluted with 3 volume water · 41 kcal · P 0.6 C 9.6 F 0.1
+- Grapefruit juice, white, frozen concentrate, unsweetened, undiluted · 146 kcal · P 2 C 34.2 F 0.5
+- Grapefruit juice, white, raw (uncooked) · 39 kcal · P 0.5 C 9.1 F 0.1
+- Grapefruit, raw, pink and red, all areas (uncooked) · 42 kcal · P 0.8 C 9.1 F 0.1
+- Grapefruit, raw, pink and red, Florida (uncooked) · 30 kcal · P 0.6 C 6.4 F 0.1
+- Grapefruit, raw, white, all areas (uncooked) · 33 kcal · P 0.7 C 7.3 F 0.1
+- Grapefruit, sections, canned, juice pack, solids and liquids (cooked) · 37 kcal · P 0.7 C 8.8 F 0.1
+- Grapefruit, sections, canned, light syrup pack, solids and liquids (cooked) · 60 kcal · P 0.6 C 15 F 0.1
+- Grapefruit, sections, canned, water pack, solids and liquids (cooked) · 36 kcal · P 0.6 C 8.8 F 0.1
+- Lemon · 29 kcal · P 1.1 C 6.5 F 0.3
+- Mandarin · 53 kcal · P 0.8 C 11.5 F 0.3
+- Navel oranges, raw (uncooked) · 49 kcal · P 0.9 C 10.3 F 0.2
+- Orange juice, canned, unsweetened (cooked) · 47 kcal · P 0.7 C 10.7 F 0.2
+- Orange juice, chilled, includes from concentrate · 49 kcal · P 0.7 C 11.2 F 0.1
+- Orange juice, chilled, includes from concentrate, with added calcium · 47 kcal · P 0.7 C 11 F 0.1
+- Orange juice, chilled, includes from concentrate, with added calcium and vitamin D · 47 kcal · P 0.7 C 11 F 0.1
+- Orange juice, chilled, includes from concentrate, with added calcium and vitamins A, D, E · 49 kcal · P 0.7 C 11.2 F 0.1
+- Orange juice, frozen concentrate, unsweetened, diluted with 3 volume water · 37 kcal · P 0.6 C 8.6 F 0.1
+- Orange juice, frozen concentrate, unsweetened, diluted with 3 volume water, with added calcium · 37 kcal · P 0.6 C 8.3 F 0.1
+- Orange juice, frozen concentrate, unsweetened, undiluted · 148 kcal · P 2.4 C 34.2 F 0.3
+- Orange juice, frozen concentrate, unsweetened, undiluted, with added calcium · 147 kcal · P 2.4 C 32.9 F 0.3
+- Orange peel, raw (uncooked) · 97 kcal · P 1.5 C 14.4 F 0.2
+- Orange-grapefruit juice, canned or bottled, unsweetened (cooked) · 43 kcal · P 0.6 C 10.2 F 0.1
+- Orange, peeled · 47 kcal · P 0.9 C 9.4 F 0.1
+- Oranges, raw, Florida (uncooked) · 46 kcal · P 0.7 C 9.1 F 0.2
+- Oranges, raw, with peel (uncooked) · 63 kcal · P 1.3 C 11 F 0.3
+- Tangerine juice, raw (uncooked) · 43 kcal · P 0.5 C 9.9 F 0.2
+- Tangerines, (mandarin oranges), canned, juice pack (cooked) · 37 kcal · P 0.6 C 8.9 F 0
+- Tangerines, (mandarin oranges), canned, juice pack, drained (cooked) · 38 kcal · P 0.8 C 8.2 F 0
+- Tangerines, (mandarin oranges), canned, light syrup pack (cooked) · 61 kcal · P 0.5 C 15.5 F 0.1
+- Valencia oranges, raw (uncooked) · 49 kcal · P 1 C 9.4 F 0.3
+
+### Fruit › Lemon (6)
+
+- Lemon juice · 22 kcal · P 0.4 C 6.9 F 0.2
+- Lemon juice from concentrate, canned or bottled (cooked) · 17 kcal · P 0.5 C 4.9 F 0.1
+- Lemon juice, raw (uncooked) · 22 kcal · P 0.4 C 6.6 F 0.2
+- Lemon peel, raw (uncooked) · 47 kcal · P 1.5 C 5.4 F 0.3
+- Lime juice, canned or bottled, unsweetened (cooked) · 21 kcal · P 0.3 C 6.3 F 0.2
+- Lime juice, raw (uncooked) · 25 kcal · P 0.4 C 8 F 0.1
+
+### Fruit › Grapes (8)
+
+- Grape juice, canned or bottled, unsweetened, with added ascorbic acid (cooked) · 60 kcal · P 0.4 C 14.6 F 0.1
+- Grape juice, canned or bottled, unsweetened, with added ascorbic acid and calcium (cooked) · 62 kcal · P 0.4 C 14.6 F 0.1
+- Grape juice, canned or bottled, unsweetened, without added ascorbic acid (cooked) · 60 kcal · P 0.4 C 14.6 F 0.1
+- Grapes · 69 kcal · P 0.7 C 17.2 F 0.2
+- Grapes, american type (slip skin), raw (uncooked) · 67 kcal · P 0.6 C 16.3 F 0.4
+- Grapes, canned, thompson seedless, heavy syrup pack, solids and liquids (cooked) · 76 kcal · P 0.5 C 19.1 F 0.1
+- Grapes, canned, thompson seedless, water pack, solids and liquids (cooked) · 40 kcal · P 0.5 C 9.7 F 0.1
+- Grapes, muscadine, raw (uncooked) · 57 kcal · P 0.8 C 10 F 0.5
+
+### Fruit › Strawberries (4)
+
+- Guavas, strawberry, raw (uncooked) · 69 kcal · P 0.6 C 12 F 0.6
+- Strawberries · 32 kcal · P 0.7 C 5.7 F 0.3
+- Strawberries, canned, heavy syrup pack, solids and liquids (cooked) · 92 kcal · P 0.6 C 21.8 F 0.3
+- Strawberries, frozen, sweetened, sliced · 96 kcal · P 0.5 C 24 F 0.1
+
+### Fruit › Watermelon & melon (3)
+
+- Melon · 34 kcal · P 0.8 C 7.9 F 0.2
+- Melon balls, frozen · 33 kcal · P 0.8 C 7.2 F 0.3
+- Watermelon · 30 kcal · P 0.6 C 7.2 F 0.2
+
+### Fruit › Peach (38)
+
+- Apricot · 48 kcal · P 1.4 C 9.1 F 0.4
+- Apricot nectar, canned, with added ascorbic acid (cooked) · 56 kcal · P 0.2 C 13.5 F 0.5
+- Apricots, canned, extra heavy syrup pack, without skin, solids and liquids (cooked) · 96 kcal · P 0.6 C 23.3 F 0
+- Apricots, canned, heavy syrup pack, with skin, solids and liquids (cooked) · 83 kcal · P 0.5 C 19.9 F 0.1
+- Apricots, canned, heavy syrup pack, without skin, solids and liquids (cooked) · 83 kcal · P 0.5 C 19.9 F 0.1
+- Apricots, canned, heavy syrup, drained (cooked) · 83 kcal · P 0.6 C 18.6 F 0.1
+- Apricots, canned, juice pack, with skin, solids and liquids (cooked) · 48 kcal · P 0.6 C 10.7 F 0
+- Apricots, canned, light syrup pack, with skin, solids and liquids (cooked) · 63 kcal · P 0.5 C 14.9 F 0.1
+- Apricots, canned, water pack, with skin, solids and liquids (cooked) · 27 kcal · P 0.7 C 4.8 F 0.2
+- Apricots, canned, water pack, without skin, solids and liquids (cooked) · 22 kcal · P 0.7 C 4.4 F 0
+- Apricots, dried, sulfured, stewed, with added sugar (cooked) · 113 kcal · P 1.2 C 25.2 F 0.2
+- Apricots, dried, sulfured, stewed, without added sugar (cooked) · 85 kcal · P 1.2 C 19.6 F 0.2
+- Apricots, dried, sulfured, uncooked (uncooked) · 241 kcal · P 3.4 C 55.3 F 0.5
+- Apricots, frozen, sweetened · 98 kcal · P 0.7 C 22.9 F 0.1
+- Nectarines, raw (uncooked) · 44 kcal · P 1.1 C 8.9 F 0.3
+- Peach · 39 kcal · P 0.9 C 8 F 0.3
+- Peach nectar, canned, with added ascorbic acid (cooked) · 50 kcal · P 0.2 C 11.8 F 0.5
+- Peach nectar, canned, with sucralose, without added ascorbic acid (cooked) · 49 kcal · P 0.1 C 11.5 F 0.6
+- Peaches, canned, extra heavy syrup pack, solids and liquids (cooked) · 96 kcal · P 0.5 C 25.1 F 0
+- Peaches, canned, heavy syrup pack, solids and liquids (cooked) · 74 kcal · P 0.5 C 18.6 F 0.1
+- Peaches, canned, heavy syrup, drained (cooked) · 72 kcal · P 0.5 C 17.2 F 0.2
+- Peaches, canned, juice pack, solids and liquids (cooked) · 44 kcal · P 0.6 C 10.3 F 0
+- Peaches, canned, light syrup pack, solids and liquids (cooked) · 54 kcal · P 0.5 C 13.3 F 0
+- Peaches, canned, water pack, solids and liquids (cooked) · 24 kcal · P 0.4 C 4.8 F 0.1
+- Peaches, dried, sulfured, stewed, with added sugar (cooked) · 103 kcal · P 1.1 C 24.2 F 0.2
+- Peaches, dried, sulfured, stewed, without added sugar (cooked) · 77 kcal · P 1.2 C 17 F 0.3
+- Peaches, dried, sulfured, uncooked (uncooked) · 239 kcal · P 3.6 C 53.1 F 0.8
+- Peaches, frozen, sliced, sweetened · 94 kcal · P 0.6 C 22.2 F 0.1
+- Peaches, spiced, canned, heavy syrup pack, solids and liquids (cooked) · 75 kcal · P 0.4 C 18.8 F 0.1
+- Plums, canned, heavy syrup, drained (cooked) · 89 kcal · P 0.4 C 21.6 F 0.1
+- Plums, canned, purple, extra heavy syrup pack, solids and liquids (cooked) · 101 kcal · P 0.4 C 25.3 F 0.1
+- Plums, canned, purple, heavy syrup pack, solids and liquids (cooked) · 89 kcal · P 0.4 C 22.3 F 0.1
+- Plums, canned, purple, juice pack, solids and liquids (cooked) · 58 kcal · P 0.5 C 14.3 F 0
+- Plums, canned, purple, light syrup pack, solids and liquids (cooked) · 63 kcal · P 0.4 C 15.4 F 0.1
+- Plums, canned, purple, water pack, solids and liquids (cooked) · 41 kcal · P 0.4 C 10.1 F 0
+- Plums, dried (prunes), stewed, with added sugar (cooked) · 124 kcal · P 1.1 C 29.1 F 0.2
+- Plums, dried (prunes), stewed, without added sugar (cooked) · 107 kcal · P 1 C 25 F 0.2
+- Yellow peaches, raw (uncooked) · 39 kcal · P 0.9 C 8 F 0.3
+
+### Fruit › Pear (4)
+
+- Bartlett pear, raw · 63 kcal · P 0.4 C 11.9 F 0.2
+- Bosc pear, raw · 67 kcal · P 0.4 C 13 F 0.1
+- Green Anjou pear, raw · 66 kcal · P 0.4 C 12.7 F 0.1
+- Red Anjou pear, raw · 62 kcal · P 0.3 C 11.9 F 0.1
+
+### Fruit › Kiwi (2)
+
+- Kiwi · 61 kcal · P 1.1 C 11.7 F 0.5
+- SunGold kiwifruit, raw (uncooked) · 63 kcal · P 1 C 14.4 F 0.3
+
+### Fruit › Cherries (14)
+
+- Acerola, (west indian cherry), raw (uncooked) · 32 kcal · P 0.4 C 6.6 F 0.3
+- Cherries, sour, canned, water pack, drained (cooked) · 42 kcal · P 0.7 C 9.3 F 0.2
+- Cherries, sour, red, canned, extra heavy syrup pack, solids and liquids (cooked) · 114 kcal · P 0.7 C 28.4 F 0.1
+- Cherries, sour, red, canned, heavy syrup pack, solids and liquids (cooked) · 91 kcal · P 0.7 C 22.2 F 0.1
+- Cherries, sour, red, canned, light syrup pack, solids and liquids (cooked) · 75 kcal · P 0.7 C 18.5 F 0.1
+- Cherries, sour, red, canned, water pack, solids and liquids (cooked) · 36 kcal · P 0.8 C 7.8 F 0.1
+- Cherries, sweet, canned, extra heavy syrup pack, solids and liquids (cooked) · 102 kcal · P 0.6 C 24.7 F 0.2
+- Cherries, sweet, canned, juice pack, solids and liquids (cooked) · 54 kcal · P 0.9 C 12.3 F 0
+- Cherries, sweet, canned, light syrup pack, solids and liquids (cooked) · 67 kcal · P 0.6 C 15.8 F 0.2
+- Cherries, sweet, canned, pitted, heavy syrup pack, solids and liquids (cooked) · 83 kcal · P 0.6 C 19.9 F 0.2
+- Cherries, sweet, canned, pitted, heavy syrup, drained (cooked) · 83 kcal · P 0.7 C 18.8 F 0.2
+- Cherries, sweet, canned, water pack, solids and liquids (cooked) · 46 kcal · P 0.8 C 10.3 F 0.1
+- Maraschino cherries, canned, drained (cooked) · 165 kcal · P 0.2 C 38.8 F 0.2
+- Sour cherries, raw (uncooked) · 50 kcal · P 1 C 10.6 F 0.3
+
+### Fruit › Pineapple (1)
+
+- Pineapple · 50 kcal · P 0.5 C 11.7 F 0.1
+
+### Fruit › Mango (8)
+
+- Guava nectar, canned, with added ascorbic acid (cooked) · 63 kcal · P 0.1 C 15.3 F 0.1
+- Guava nectar, with sucralose, canned (cooked) · 48 kcal · P 0.3 C 12.1 F 0.1
+- Guava sauce, cooked (cooked) · 36 kcal · P 0.3 C 5.9 F 0.1
+- Mango nectar, canned (cooked) · 51 kcal · P 0.1 C 12.8 F 0.1
+- Mango, dried, sweetened · 319 kcal · P 2.5 C 76.2 F 1.2
+- Mangosteen, canned, syrup pack (cooked) · 73 kcal · P 0.4 C 16.1 F 0.6
+- Papaya nectar, canned (cooked) · 57 kcal · P 0.2 C 13.9 F 0.2
+- Papaya, canned, heavy syrup, drained (cooked) · 206 kcal · P 0.1 C 54.3 F 0.6
+
+### Fruit › Blueberries (33)
+
+- Açaí bowl · 130 kcal · P 2.5 C 20 F 4
+- Blackberries, canned, heavy syrup, solids and liquids (cooked) · 92 kcal · P 1.3 C 19.7 F 0.1
+- Blackberries, frozen, unsweetened · 64 kcal · P 1.2 C 10.7 F 0.4
+- Blackberries, raw (uncooked) · 43 kcal · P 1.4 C 4.3 F 0.5
+- Blackberry juice, canned (cooked) · 38 kcal · P 0.3 C 7.7 F 0.6
+- Blueberries · 57 kcal · P 0.7 C 12.1 F 0.3
+- Blueberries, canned, heavy syrup, solids and liquids (cooked) · 88 kcal · P 0.7 C 20.5 F 0.3
+- Blueberries, canned, light syrup, drained (cooked) · 88 kcal · P 1 C 20.1 F 0.4
+- Blueberries, dried, sweetened · 317 kcal · P 2.5 C 72.5 F 2.5
+- Blueberries, frozen, sweetened · 85 kcal · P 0.4 C 19.8 F 0.1
+- Blueberries, wild, canned, heavy syrup, drained (cooked) · 107 kcal · P 0.6 C 23.4 F 0.3
+- Boysenberries, canned, heavy syrup (cooked) · 88 kcal · P 1 C 19.7 F 0.1
+- Boysenberries, frozen, unsweetened · 50 kcal · P 1.1 C 6.9 F 0.3
+- Cherries · 63 kcal · P 1.1 C 13.9 F 0.2
+- Cranberries, raw (uncooked) · 46 kcal · P 0.5 C 8.4 F 0.1
+- Cranberry juice blend, 100% juice, bottled, with added vitamin C and calcium · 45 kcal · P 0.3 C 10.8 F 0.1
+- Cranberry juice, unsweetened · 46 kcal · P 0.4 C 12.1 F 0.1
+- Cranberry sauce, canned, sweetened (cooked) · 159 kcal · P 0.9 C 39.3 F 0.2
+- Currants, zante, dried · 290 kcal · P 3.4 C 72.6 F 0.2
+- Elderberries, raw (uncooked) · 73 kcal · P 0.7 C 11.4 F 0.5
+- Goji berries, dried · 349 kcal · P 14.3 C 64.1 F 0.4
+- Gooseberries, canned, light syrup pack, solids and liquids (cooked) · 73 kcal · P 0.7 C 16.4 F 0.2
+- Gooseberries, raw (uncooked) · 44 kcal · P 0.9 C 5.9 F 0.6
+- Loganberries, frozen · 55 kcal · P 1.5 C 7.7 F 0.3
+- Mulberries, raw (uncooked) · 43 kcal · P 1.4 C 8.1 F 0.4
+- Raspberries · 52 kcal · P 1.2 C 5.4 F 0.7
+- Raspberries, canned, red, heavy syrup pack, solids and liquids (cooked) · 91 kcal · P 0.8 C 20.1 F 0.1
+- Raspberries, frozen, red, sweetened · 103 kcal · P 0.7 C 21.8 F 0.2
+- Raspberries, frozen, red, unsweetened · 56 kcal · P 1.2 C 8.3 F 0.8
+- Raspberries, puree, seedless · 41 kcal · P 1 C 7.1 F 0.9
+- Raspberries, puree, with seeds · 55 kcal · P 1.1 C 7.2 F 1
+- Raspberry juice concentrate · 221 kcal · P 3 C 52.1 F 1.3
+- Red and white currants, raw (uncooked) · 56 kcal · P 1.4 C 9.5 F 0.2
+
+### Fruit › Dried fruit (20)
+
+- Dark raisins, seedless · 299 kcal · P 3.3 C 74.8 F 0.3
+- Dates · 282 kcal · P 2.5 C 75 F 0.4
+- Deglet Noor dates · 282 kcal · P 2.5 C 67 F 0.4
+- Dried apricots · 241 kcal · P 3.4 C 55 F 0.5
+- Dried figs · 249 kcal · P 3.3 C 54.1 F 0.9
+- Figs, dried, stewed (cooked) · 107 kcal · P 1.4 C 23.4 F 0.4
+- Golden raisins, seedless · 301 kcal · P 3.3 C 76.7 F 0.2
+- Jujube, Chinese, fresh, dried · 281 kcal · P 4.7 C 66.5 F 0.5
+- Litchis, dried · 277 kcal · P 3.8 C 66.1 F 1.2
+- Medjool dates · 277 kcal · P 1.8 C 68.3 F 0.2
+- Pears, dried, sulfured, stewed, with added sugar (cooked) · 140 kcal · P 0.9 C 31.3 F 0.3
+- Pears, dried, sulfured, stewed, without added sugar (cooked) · 127 kcal · P 0.9 C 27.4 F 0.3
+- Pears, dried, sulfured, uncooked (uncooked) · 262 kcal · P 1.9 C 62.2 F 0.6
+- Persimmons, japanese, dried · 274 kcal · P 1.4 C 58.9 F 0.6
+- Prune juice, canned (cooked) · 71 kcal · P 0.6 C 16.5 F 0
+- Prune puree · 257 kcal · P 2.1 C 61.8 F 0.2
+- Prunes · 240 kcal · P 2.2 C 56.8 F 0.4
+- Prunes, canned, heavy syrup pack, solids and liquids (cooked) · 105 kcal · P 0.9 C 24 F 0.2
+- Raisins · 299 kcal · P 3.1 C 79 F 0.5
+- Raisins, seeded · 296 kcal · P 2.5 C 71.7 F 0.5
+
+## Legumes (228)
+
+### Legumes › General (69)
+
+- Bacon, meatless · 309 kcal · P 11.7 C 2.7 F 29.5
+- Chicken, meatless · 224 kcal · P 23.6 C 0 F 12.7
+- Chicken, meatless, breaded, fried (cooked) · 234 kcal · P 21.3 C 4.2 F 12.8
+- Cowpeas, catjang, mature seeds, cooked, boiled, with salt (cooked) · 117 kcal · P 8.1 C 16.7 F 0.7
+- Cowpeas, catjang, mature seeds, cooked, boiled, without salt (cooked) · 117 kcal · P 8.1 C 16.7 F 0.7
+- Cowpeas, catjang, mature seeds, raw (uncooked) · 343 kcal · P 23.9 C 48.9 F 2.1
+- Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned with pork (cooked) · 83 kcal · P 2.7 C 13.2 F 1.6
+- Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned, plain (cooked) · 77 kcal · P 4.7 C 10.3 F 0.6
+- Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, with salt (cooked) · 116 kcal · P 7.7 C 14.3 F 0.5
+- Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt (cooked) · 116 kcal · P 7.7 C 14.3 F 0.5
+- Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw (uncooked) · 336 kcal · P 23.5 C 49.4 F 1.3
+- Edamame · 121 kcal · P 11.9 C 5 F 5.2
+- Frankfurter, meatless · 233 kcal · P 19.6 C 3.8 F 13.7
+- Green soybeans (edamame), raw (uncooked) · 147 kcal · P 13 C 6.9 F 6.8
+- Green split peas, raw (uncooked) · 364 kcal · P 23.1 C 39.4 F 3.9
+- Lentils, canned, drained · 90 kcal · P 6.5 C 12 F 0.4
+- Luncheon slices, meatless · 189 kcal · P 17.8 C 3.3 F 11.1
+- Lupins, mature seeds, cooked, boiled, with salt (cooked) · 116 kcal · P 15.6 C 6.5 F 2.9
+- Lupins, mature seeds, cooked, boiled, without salt (cooked) · 119 kcal · P 15.6 C 7.1 F 2.9
+- Lupins, raw (uncooked) · 371 kcal · P 36.2 C 21.5 F 9.7
+- Meat extender · 311 kcal · P 41.7 C 17.2 F 3
+- Meatballs, meatless · 197 kcal · P 21 C 3.4 F 9
+- Miso · 198 kcal · P 12.8 C 20 F 6
+- Natto · 211 kcal · P 19.4 C 7.3 F 11
+- Papad · 371 kcal · P 25.6 C 41.3 F 3.3
+- Peanut flour, defatted · 327 kcal · P 52.2 C 18.9 F 0.6
+- Peanuts, all types, cooked, boiled, with salt (cooked) · 318 kcal · P 13.5 C 12.5 F 22
+- Peas, split, mature seeds, cooked, boiled, with salt (cooked) · 116 kcal · P 8.3 C 12.2 F 0.4
+- Peas, split, mature seeds, cooked, boiled, without salt (cooked) · 118 kcal · P 8.3 C 12.8 F 0.4
+- Pigeon peas (red gram), mature seeds, cooked, boiled, with salt (cooked) · 121 kcal · P 6.8 C 16.6 F 0.4
+- Pigeon peas (red gram), mature seeds, cooked, boiled, without salt (cooked) · 121 kcal · P 6.8 C 16.6 F 0.4
+- Pigeon peas, raw (uncooked) · 343 kcal · P 21.7 C 47.8 F 1.5
+- Sandwich spread, meatless · 149 kcal · P 8 C 5.7 F 9
+- Sausage, meatless · 255 kcal · P 20.3 C 5.3 F 18.2
+- Soy flour, defatted · 327 kcal · P 51.5 C 16.4 F 1.2
+- Soy flour, low-fat · 372 kcal · P 49.8 C 14.6 F 8.9
+- Soy protein concentrate, produced by acid wash · 328 kcal · P 63.6 C 19.9 F 0.5
+- Soy protein concentrate, produced by alcohol extraction · 328 kcal · P 63.6 C 19.9 F 0.5
+- Soy protein isolate · 335 kcal · P 88.3 C 0 F 3.4
+- Soy protein isolate, potassium type · 321 kcal · P 88.3 C 2.6 F 0.5
+- Soy sauce made from hydrolyzed vegetable protein · 60 kcal · P 7 C 7.3 F 0.5
+- Soy sauce made from soy (tamari) · 60 kcal · P 10.5 C 4.8 F 0.1
+- Soy sauce made from soy and wheat (shoyu) · 53 kcal · P 8.1 C 4.1 F 0.6
+- Soy sauce made from soy and wheat (shoyu), low sodium · 57 kcal · P 9.1 C 4.9 F 0.3
+- Soy sauce, reduced sodium, made from hydrolyzed vegetable protein · 90 kcal · P 8.2 C 14.1 F 0.3
+- Soybeans, dry roasted · 449 kcal · P 43.3 C 20.9 F 21.6
+- Soymilk (all flavors), nonfat, with added calcium, vitamins A and D · 28 kcal · P 2.5 C 3.9 F 0
+- Soymilk (all flavors), unsweetened, with added calcium, vitamins A and D · 33 kcal · P 2.9 C 1.2 F 1.6
+- Soymilk, chocolate and other flavors, light, with added calcium, vitamins A and D · 47 kcal · P 2.1 C 7.5 F 0.6
+- Soymilk, chocolate, nonfat, with added calcium, vitamins A and D · 44 kcal · P 2.5 C 8.3 F 0
+- Soymilk, chocolate, unfortified · 63 kcal · P 2.3 C 9.6 F 1.5
+- Soymilk, chocolate, with added calcium, vitamins A and D · 63 kcal · P 2.3 C 9.6 F 1.5
+- Soymilk, original and vanilla, light, unsweetened, with added calcium, vitamins A and D · 34 kcal · P 2.6 C 3.3 F 0.9
+- Soymilk, original and vanilla, light, with added calcium, vitamins A and D · 30 kcal · P 2.4 C 3.2 F 0.8
+- Soymilk, original and vanilla, unfortified · 54 kcal · P 3.3 C 5.7 F 1.8
+- Soymilk, original and vanilla, with added calcium, vitamins A and D · 43 kcal · P 2.6 C 4.7 F 1.5
+- Tofu yogurt · 94 kcal · P 3.5 C 15.8 F 1.8
+- Tofu, extra firm, prepared with nigari · 83 kcal · P 10 C 0.2 F 5.3
+- Tofu, firm · 144 kcal · P 17.3 C 1.6 F 8.7
+- Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari) · 78 kcal · P 9 C 2 F 4.2
+- Tofu, fried, prepared with calcium sulfate (cooked) · 270 kcal · P 18.8 C 5 F 20.2
+- Tofu, hard, prepared with nigari · 145 kcal · P 12.7 C 3.8 F 10
+- Tofu, raw, firm, prepared with calcium sulfate (uncooked) · 144 kcal · P 17.3 C 0.5 F 8.7
+- Tofu, raw, regular, prepared with calcium sulfate (uncooked) · 76 kcal · P 8.1 C 1.6 F 4.8
+- Tofu, soft, prepared with calcium sulfate and magnesium chloride (nigari) · 61 kcal · P 7.2 C 1 F 3.7
+- Vegetarian fillets · 290 kcal · P 23 C 2.9 F 18
+- Vegetarian meatloaf or patties · 197 kcal · P 21 C 3.4 F 9
+- Veggie burgers or soyburgers, unprepared (uncooked) · 177 kcal · P 15.7 C 9.4 F 6.3
+- Vermicelli, made from soy · 331 kcal · P 0.1 C 78.4 F 0.1
+
+### Legumes › Beans (128)
+
+- Baked beans in tomato sauce · 94 kcal · P 4.8 C 13 F 0.4
+- Beans, adzuki, mature seed, cooked, boiled, with salt (cooked) · 128 kcal · P 7.5 C 17.5 F 0.1
+- Beans, adzuki, mature seeds, cooked, boiled, without salt (cooked) · 128 kcal · P 7.5 C 17.5 F 0.1
+- Beans, adzuki, mature seeds, raw (uncooked) · 329 kcal · P 19.9 C 50.2 F 0.5
+- Beans, baked, canned, no salt added (cooked) · 105 kcal · P 4.8 C 15 F 0.4
+- Beans, baked, canned, plain or vegetarian (cooked) · 94 kcal · P 4.8 C 17 F 0.4
+- Beans, baked, canned, with franks (cooked) · 142 kcal · P 6.8 C 8.5 F 6.6
+- Beans, baked, canned, with pork (cooked) · 106 kcal · P 5.2 C 14.5 F 1.6
+- Beans, baked, canned, with pork and sweet sauce (cooked) · 105 kcal · P 4.5 C 17.2 F 0.9
+- Beans, baked, canned, with pork and tomato sauce (cooked) · 94 kcal · P 5.2 C 14.7 F 0.9
+- Beans, baked, home prepared (cooked) · 155 kcal · P 5.5 C 16.1 F 5.2
+- Beans, black turtle, mature seeds, canned (cooked) · 91 kcal · P 6 C 9.7 F 0.3
+- Beans, black turtle, mature seeds, cooked, boiled, with salt (cooked) · 130 kcal · P 8.2 C 16.1 F 0.4
+- Beans, black turtle, mature seeds, cooked, boiled, without salt (cooked) · 130 kcal · P 8.2 C 16.1 F 0.4
+- Beans, black turtle, mature seeds, raw (uncooked) · 339 kcal · P 21.3 C 47.8 F 0.9
+- Beans, black, mature seeds, canned, low sodium (cooked) · 91 kcal · P 6 C 9.7 F 0.3
+- Beans, black, mature seeds, cooked, boiled, with salt (cooked) · 132 kcal · P 8.9 C 15 F 0.5
+- Beans, chili, barbecue, ranch style, cooked (cooked) · 97 kcal · P 5 C 12.7 F 1
+- Beans, cranberry (roman), mature seeds, canned (cooked) · 83 kcal · P 5.5 C 8.8 F 0.3
+- Beans, cranberry (roman), mature seeds, cooked, boiled, with salt (cooked) · 136 kcal · P 9.3 C 15.9 F 0.5
+- Beans, french, mature seeds, cooked, boiled, with salt (cooked) · 129 kcal · P 7.1 C 14.6 F 0.8
+- Beans, french, mature seeds, cooked, boiled, without salt (cooked) · 129 kcal · P 7.1 C 14.6 F 0.8
+- Beans, french, mature seeds, raw (uncooked) · 343 kcal · P 18.8 C 38.9 F 2
+- Beans, great northern, mature seeds, canned (cooked) · 114 kcal · P 7.4 C 16.1 F 0.4
+- Beans, great northern, mature seeds, canned, low sodium (cooked) · 114 kcal · P 7.4 C 16.1 F 0.4
+- Beans, great northern, mature seeds, cooked, boiled, with salt (cooked) · 118 kcal · P 8.3 C 14.1 F 0.5
+- Beans, kidney, all types, mature seeds, canned (cooked) · 84 kcal · P 5.2 C 10.2 F 0.6
+- Beans, kidney, all types, mature seeds, cooked, boiled, with salt (cooked) · 127 kcal · P 8.7 C 16.4 F 0.5
+- Beans, kidney, all types, mature seeds, cooked, boiled, without salt (cooked) · 127 kcal · P 8.7 C 16.4 F 0.5
+- Beans, kidney, all types, mature seeds, raw (uncooked) · 333 kcal · P 23.6 C 35.1 F 0.8
+- Beans, kidney, california red, mature seeds, cooked, boiled, with salt (cooked) · 124 kcal · P 9.1 C 13.1 F 0.1
+- Beans, kidney, california red, mature seeds, cooked, boiled, without salt (cooked) · 124 kcal · P 9.1 C 13.1 F 0.1
+- Beans, kidney, california red, mature seeds, raw (uncooked) · 330 kcal · P 24.4 C 34.9 F 0.3
+- Beans, kidney, red, mature seeds, canned, drained solids, rinsed in tap water (cooked) · 121 kcal · P 8.1 C 14.8 F 0.9
+- Beans, kidney, red, mature seeds, canned, solids and liquid, low sodium (cooked) · 81 kcal · P 5.2 C 9.5 F 0.4
+- Beans, kidney, red, mature seeds, canned, solids and liquids (cooked) · 81 kcal · P 5.2 C 10.5 F 0.4
+- Beans, kidney, red, mature seeds, cooked, boiled, with salt (cooked) · 127 kcal · P 8.7 C 15.4 F 0.5
+- Beans, kidney, royal red, mature seeds, cooked, boiled with salt (cooked) · 123 kcal · P 9.5 C 12.6 F 0.2
+- Beans, kidney, royal red, mature seeds, cooked, boiled, without salt (cooked) · 123 kcal · P 9.5 C 12.6 F 0.2
+- Beans, kidney, royal red, mature seeds, raw (uncooked) · 329 kcal · P 25.3 C 33.4 F 0.5
+- Beans, liquid from stewed kidney beans (cooked) · 47 kcal · P 1.8 C 2.7 F 3.2
+- Beans, navy, mature seeds, canned (cooked) · 113 kcal · P 7.5 C 15.4 F 0.4
+- Beans, navy, mature seeds, cooked, boiled, with salt (cooked) · 140 kcal · P 8.2 C 15.6 F 0.6
+- Beans, pink, mature seeds, cooked, boiled, with salt (cooked) · 149 kcal · P 9.1 C 22.6 F 0.5
+- Beans, pink, mature seeds, cooked, boiled, without salt (cooked) · 149 kcal · P 9.1 C 22.6 F 0.5
+- Beans, pink, mature seeds, raw (uncooked) · 343 kcal · P 21 C 51.5 F 1.1
+- Beans, pinto, canned, drained solids (cooked) · 114 kcal · P 7 C 14.7 F 0.9
+- Beans, pinto, mature seeds, canned, solids and liquids (cooked) · 82 kcal · P 4.6 C 10.6 F 0.6
+- Beans, pinto, mature seeds, canned, solids and liquids, low sodium (cooked) · 82 kcal · P 4.6 C 10.6 F 0.6
+- Beans, pinto, mature seeds, cooked, boiled, with salt (cooked) · 143 kcal · P 9 C 17.2 F 0.7
+- Beans, small white, mature seeds, cooked, boiled, with salt (cooked) · 142 kcal · P 9 C 15.4 F 0.6
+- Beans, small white, mature seeds, cooked, boiled, without salt (cooked) · 142 kcal · P 9 C 15.4 F 0.6
+- Beans, small white, mature seeds, raw (uncooked) · 336 kcal · P 21.1 C 37.4 F 1.2
+- Beans, white, mature seeds, canned (cooked) · 114 kcal · P 7.3 C 16.4 F 0.3
+- Beans, white, mature seeds, cooked, boiled, with salt (cooked) · 139 kcal · P 9.7 C 18.8 F 0.4
+- Beans, yellow, mature seeds, cooked, boiled, with salt (cooked) · 144 kcal · P 9.2 C 14.9 F 1.1
+- Beans, yellow, mature seeds, cooked, boiled, without salt (cooked) · 144 kcal · P 9.2 C 14.9 F 1.1
+- Beans, yellow, mature seeds, raw (uncooked) · 345 kcal · P 22 C 35.6 F 2.6
+- Black beans, boiled without salt (cooked) · 132 kcal · P 8.9 C 15 F 0.5
+- Black beans, dry (uncooked) · 341 kcal · P 21.6 C 46.9 F 1.4
+- Black beans, from canned, fat added (cooked) · 178 kcal · P 8.5 C 13.6 F 5.9
+- Black beans, from canned, no added fat (cooked) · 134 kcal · P 8.9 C 14.2 F 0.4
+- Black beans, from dried, fat added (cooked) · 181 kcal · P 8.2 C 13.9 F 7
+- Black beans, from dried, no added fat (cooked) · 131 kcal · P 8.8 C 15 F 0.5
+- Blackeyed peas, from canned (cooked) · 150 kcal · P 8.2 C 16.7 F 3.2
+- Blackeyed peas, from dried (cooked) · 166 kcal · P 7.2 C 13.3 F 7
+- Blackeyed peas, from frozen (cooked) · 151 kcal · P 8.2 C 16.8 F 3.2
+- Borlotti beans, boiled without salt (cooked) · 136 kcal · P 9.3 C 15.9 F 0.5
+- Borlotti beans, dry (uncooked) · 335 kcal · P 23 C 35.4 F 1.2
+- Chili with beans, canned (cooked) · 103 kcal · P 6.1 C 9.9 F 3.8
+- Great Northern beans, boiled without salt (cooked) · 118 kcal · P 8.3 C 14.1 F 0.5
+- Great Northern beans, dry (uncooked) · 339 kcal · P 21.9 C 42.2 F 1.1
+- Hyacinth beans, mature seeds, raw (uncooked) · 344 kcal · P 23.9 C 35.1 F 1.7
+- Kidney beans, from canned, fat added (cooked) · 186 kcal · P 8.4 C 16.1 F 6.8
+- Kidney beans, from canned, no added fat (cooked) · 135 kcal · P 8.7 C 16.7 F 0.6
+- Kidney beans, from canned, reduced sodium (cooked) · 186 kcal · P 8.4 C 15.3 F 6.8
+- Kidney beans, from dried, fat added (cooked) · 177 kcal · P 8.1 C 14.3 F 7
+- Kidney beans, from dried, no added fat (cooked) · 126 kcal · P 8.6 C 15.3 F 0.5
+- Lima beans, from canned (cooked) · 122 kcal · P 5.9 C 13.5 F 2.9
+- Lima beans, from dried (cooked) · 165 kcal · P 7.3 C 12.9 F 6.9
+- Lima beans, from frozen, fat added (cooked) · 123 kcal · P 5.9 C 13.6 F 2.9
+- Lima beans, from frozen, no added fat (cooked) · 103 kcal · P 6.1 C 14 F 0.3
+- Lima beans, large, mature seeds, canned (cooked) · 79 kcal · P 4.9 C 10.1 F 0.2
+- Lima beans, large, mature seeds, cooked, boiled, with salt (cooked) · 115 kcal · P 7.8 C 13.9 F 0.4
+- Lima beans, large, mature seeds, cooked, boiled, without salt (cooked) · 115 kcal · P 7.8 C 13.9 F 0.4
+- Lima beans, large, mature seeds, raw (uncooked) · 338 kcal · P 21.5 C 44.4 F 0.7
+- Lima beans, thin seeded (baby), mature seeds, cooked, boiled, with salt (cooked) · 126 kcal · P 8 C 15.6 F 0.4
+- Lima beans, thin seeded (baby), mature seeds, cooked, boiled, without salt (cooked) · 126 kcal · P 8 C 15.6 F 0.4
+- Lima beans, thin seeded (baby), mature seeds, raw (uncooked) · 335 kcal · P 20.6 C 42.2 F 0.9
+- Mung beans, mature seeds, cooked, boiled, with salt (cooked) · 105 kcal · P 7 C 11.6 F 0.4
+- Mung beans, mature seeds, cooked, boiled, without salt (cooked) · 105 kcal · P 7 C 11.6 F 0.4
+- Mung beans, mature seeds, raw (uncooked) · 347 kcal · P 23.9 C 46.3 F 1.2
+- Mungo beans, mature seeds, cooked, boiled, with salt (cooked) · 105 kcal · P 7.5 C 11.9 F 0.6
+- Mungo beans, mature seeds, cooked, boiled, without salt (cooked) · 105 kcal · P 7.5 C 11.9 F 0.6
+- Mungo beans, mature seeds, raw (uncooked) · 341 kcal · P 25.2 C 40.7 F 1.6
+- Navy beans, boiled without salt (cooked) · 140 kcal · P 8.2 C 15.6 F 0.6
+- Navy beans, dry (uncooked) · 337 kcal · P 22.3 C 45.5 F 1.5
+- Noodles, chinese, cellophane or long rice (mung beans), dehydrated · 351 kcal · P 0.2 C 85.6 F 0.1
+- Pinto beans, boiled without salt (cooked) · 143 kcal · P 9 C 17.2 F 0.7
+- Pinto beans, dry (uncooked) · 347 kcal · P 21.4 C 47.1 F 1.2
+- Pinto beans, from canned, fat added (cooked) · 188 kcal · P 7.4 C 16.9 F 7.1
+- Pinto beans, from canned, no added fat (cooked) · 137 kcal · P 7.7 C 17.6 F 0.9
+- Pinto beans, from canned, reduced sodium (cooked) · 188 kcal · P 7.4 C 17 F 7.1
+- Pinto beans, from dried, fat added (cooked) · 191 kcal · P 8.4 C 16 F 7.1
+- Pinto beans, from dried, no added fat (cooked) · 142 kcal · P 9 C 17.2 F 0.7
+- Red kidney beans, boiled without salt (cooked) · 127 kcal · P 8.7 C 15.4 F 0.5
+- Red kidney beans, canned, drained · 124 kcal · P 8 C 16 F 1.1
+- Red kidney beans, dry (uncooked) · 337 kcal · P 22.5 C 46.1 F 1.1
+- Refried beans, canned, fat-free (cooked) · 79 kcal · P 5.3 C 8.8 F 0.5
+- Refried beans, canned, traditional style (cooked) · 90 kcal · P 5 C 9.9 F 2
+- Refried beans, canned, traditional, reduced sodium (cooked) · 89 kcal · P 5 C 9.9 F 2
+- Refried beans, canned, vegetarian (cooked) · 83 kcal · P 5.3 C 8.8 F 0.9
+- Seitan · 140 kcal · P 25 C 6 F 2
+- Soybean, curd cheese · 151 kcal · P 12.5 C 6.9 F 8.1
+- Soybeans, mature cooked, boiled, without salt (cooked) · 172 kcal · P 18.2 C 2.4 F 9
+- Soybeans, mature seeds, cooked, boiled, with salt (cooked) · 172 kcal · P 18.2 C 2.4 F 9
+- Tempeh · 192 kcal · P 20 C 7.6 F 11
+- Tofu, fried (cooked) · 271 kcal · P 17 C 9 F 20
+- White beans, boiled (cooked) · 139 kcal · P 9.7 C 18.8 F 0.4
+- White beans, dry (uncooked) · 333 kcal · P 23.4 C 45.1 F 0.9
+- White beans, from canned, fat added (cooked) · 211 kcal · P 10.4 C 22.9 F 6.1
+- White beans, from canned, no added fat (cooked) · 168 kcal · P 10.8 C 23.7 F 0.6
+- White beans, from dried, fat added (cooked) · 188 kcal · P 9 C 17.4 F 6.8
+- White beans, from dried, no added fat (cooked) · 138 kcal · P 9.7 C 18.6 F 0.4
+- Winged beans, mature seeds, raw (uncooked) · 409 kcal · P 29.7 C 15.8 F 16.3
+- Yardlong beans, mature seeds, cooked, boiled, with salt (cooked) · 118 kcal · P 8.3 C 17.3 F 0.5
+- Yardlong beans, mature seeds, cooked, boiled, without salt (cooked) · 118 kcal · P 8.3 C 17.3 F 0.5
+- Yardlong beans, mature seeds, raw (uncooked) · 347 kcal · P 24.3 C 50.9 F 1.3
+
+### Legumes › Lentils (8)
+
+- Lentil salad · 140 kcal · P 7 C 14 F 5.5
+- Lentils, boiled (cooked) · 116 kcal · P 9 C 12.2 F 0.4
+- Lentils, dry (uncooked) · 352 kcal · P 24.6 C 52.7 F 1.1
+- Lentils, from canned (cooked) · 166 kcal · P 8.4 C 11.4 F 6.8
+- Lentils, from dried, fat added (cooked) · 166 kcal · P 8.4 C 11.4 F 6.9
+- Lentils, from dried, no added fat (cooked) · 115 kcal · P 9 C 12.1 F 0.4
+- Lentils, mature seeds, cooked, boiled, with salt (cooked) · 114 kcal · P 9 C 11.6 F 0.4
+- Lentils, pink or red, raw (uncooked) · 358 kcal · P 23.9 C 52.3 F 2.2
+
+### Legumes › Chickpeas (17)
+
+- Chickpea flour (besan) · 387 kcal · P 22.4 C 47 F 6.7
+- Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained, rinsed in tap water (cooked) · 138 kcal · P 7 C 16.6 F 2.5
+- Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, solids and liquids (cooked) · 88 kcal · P 4.9 C 9.1 F 2
+- Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, solids and liquids, low sodium (cooked) · 88 kcal · P 4.9 C 9.1 F 2
+- Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, with salt (cooked) · 164 kcal · P 8.9 C 19.8 F 2.6
+- Chickpeas, boiled (cooked) · 164 kcal · P 8.9 C 19.8 F 2.6
+- Chickpeas, canned and drained · 139 kcal · P 7.1 C 16.1 F 2.8
+- Chickpeas, dry (uncooked) · 378 kcal · P 20.5 C 50.8 F 6
+- Chickpeas, from canned, fat added (cooked) · 197 kcal · P 7.9 C 14.6 F 9.4
+- Chickpeas, from canned, no added fat (cooked) · 146 kcal · P 8.2 C 15.1 F 3.2
+- Chickpeas, from canned, reduced sodium (cooked) · 197 kcal · P 7.9 C 14.5 F 9.4
+- Chickpeas, from dried, fat added (cooked) · 211 kcal · P 8.2 C 18.4 F 8.9
+- Chickpeas, from dried, no added fat (cooked) · 163 kcal · P 8.8 C 19.7 F 2.6
+- Falafel (cooked) · 333 kcal · P 13 C 28 F 18
+- Hummus · 166 kcal · P 7.9 C 8.4 F 9.6
+- Hummus, commercial · 237 kcal · P 7.8 C 9.5 F 17.8
+- Hummus, home prepared · 177 kcal · P 4.9 C 16.1 F 8.6
+
+### Legumes › Fava (6)
+
+- Broadbeans (fava beans), mature seeds, canned (cooked) · 71 kcal · P 5.5 C 8.7 F 0.2
+- Broadbeans (fava beans), mature seeds, cooked, boiled, with salt (cooked) · 110 kcal · P 7.6 C 14.3 F 0.4
+- Broadbeans (fava beans), mature seeds, cooked, boiled, without salt (cooked) · 110 kcal · P 7.6 C 14.3 F 0.4
+- Broadbeans (fava beans), mature seeds, raw (uncooked) · 341 kcal · P 26.1 C 33.3 F 1.5
+- Fava (split pea puree) (cooked) · 140 kcal · P 7 C 16 F 5
+- Fava (split peas), dry (uncooked) · 352 kcal · P 23.8 C 61 F 1.2
+
+## Nuts & seeds (105)
+
+### Nuts & seeds › General (23)
+
+- Cashews · 553 kcal · P 18.2 C 27 F 43.9
+- Cashews, dry roasted with salt · 574 kcal · P 15.3 C 29.7 F 46.4
+- Chestnuts, raw (uncooked) · 213 kcal · P 2.4 C 37.4 F 2.3
+- Chestnuts, roasted (cooked) · 245 kcal · P 3.2 C 47.9 F 2.2
+- Coconut meat, raw (uncooked) · 354 kcal · P 3.3 C 6.2 F 33.5
+- Hazelnuts · 628 kcal · P 15 C 7 F 60.8
+- Hazelnuts, blanched · 629 kcal · P 13.7 C 6 F 61.2
+- Macadamia nuts, dry roasted with salt · 716 kcal · P 7.8 C 4.8 F 76.1
+- Mixed nuts · 607 kcal · P 20 C 16 F 54
+- Nuts, butternuts, dried · 612 kcal · P 24.9 C 7.4 F 57
+- Nuts, coconut cream, canned, sweetened (cooked) · 357 kcal · P 1.2 C 53 F 16.3
+- Nuts, coconut cream, raw (liquid expressed from grated meat) (uncooked) · 330 kcal · P 3.6 C 4.5 F 34.7
+- Nuts, coconut meat, dried (desiccated), not sweetened · 660 kcal · P 6.9 C 7.4 F 64.5
+- Nuts, coconut meat, dried (desiccated), sweetened, flaked, canned (cooked) · 443 kcal · P 3.4 C 36.4 F 31.7
+- Nuts, coconut meat, dried (desiccated), sweetened, flaked, packaged · 456 kcal · P 3.1 C 42 F 28
+- Nuts, coconut meat, dried (desiccated), sweetened, shredded · 501 kcal · P 2.9 C 43.2 F 35.5
+- Nuts, coconut milk, raw (liquid expressed from grated meat and water) (uncooked) · 230 kcal · P 2.3 C 3.3 F 23.8
+- Nuts, ginkgo nuts, canned (cooked) · 111 kcal · P 2.3 C 12.8 F 1.6
+- Nuts, hickorynuts, dried · 657 kcal · P 12.7 C 11.9 F 64.4
+- Nuts, pine nuts, pinyon, dried · 629 kcal · P 11.6 C 8.6 F 61
+- Pecans, dry roasted with salt · 710 kcal · P 9.5 C 4.2 F 74.3
+- Pistachios · 560 kcal · P 20.2 C 18 F 45.3
+- Pistachios, dry roasted with salt · 569 kcal · P 21.1 C 17.3 F 45.8
+
+### Nuts & seeds › Peanut butter (4)
+
+- Almond butter · 614 kcal · P 21 C 9 F 55.5
+- Almond butter with salt · 614 kcal · P 21 C 8.5 F 55.5
+- Cashew butter with salt · 609 kcal · P 12.1 C 27.3 F 53
+- Peanut butter · 588 kcal · P 25 C 20 F 50
+
+### Nuts & seeds › Peanuts (9)
+
+- Nuts, mixed nuts, dry roasted, with peanuts, with salt added (cooked) · 594 kcal · P 17.3 C 16.4 F 51.5
+- Nuts, mixed nuts, dry roasted, with peanuts, without salt added (cooked) · 607 kcal · P 19.5 C 16 F 53.5
+- Nuts, mixed nuts, oil roasted, with peanuts, lightly salted (cooked) · 607 kcal · P 20 C 14.1 F 54
+- Nuts, mixed nuts, oil roasted, with peanuts, with salt added (cooked) · 607 kcal · P 20 C 14.1 F 54
+- Nuts, mixed nuts, oil roasted, with peanuts, without salt added (cooked) · 607 kcal · P 20 C 14.1 F 54
+- Nuts, mixed nuts, oil roasted, without peanuts, lightly salted (cooked) · 607 kcal · P 17.9 C 17.9 F 50
+- Nuts, mixed nuts, oil roasted, without peanuts, with salt added (cooked) · 615 kcal · P 15.5 C 16.8 F 56.2
+- Nuts, mixed nuts, oil roasted, without peanuts, without salt added (cooked) · 615 kcal · P 15.5 C 16.8 F 56.2
+- Peanuts · 567 kcal · P 25.8 C 16.1 F 49.2
+
+### Nuts & seeds › Almonds (11)
+
+- Almond paste · 458 kcal · P 9 C 43 F 27.7
+- Almonds · 579 kcal · P 21.2 C 9.1 F 49.9
+- Almonds, blanched · 590 kcal · P 21.4 C 8.8 F 52.5
+- Almonds, dry roasted and salted · 598 kcal · P 21 C 10.1 F 52.5
+- Almonds, dry roasted without salt · 598 kcal · P 21 C 10.1 F 52.5
+- Almonds, oil roasted, lightly salted · 607 kcal · P 21.2 C 7.2 F 55.2
+- Nuts, almond butter, plain, without salt added · 614 kcal · P 21 C 8.5 F 55.5
+- Nuts, almonds, honey roasted, unblanched (cooked) · 594 kcal · P 18.2 C 14.2 F 49.9
+- Nuts, almonds, oil roasted, with salt added (cooked) · 607 kcal · P 21.2 C 7.2 F 55.2
+- Nuts, almonds, oil roasted, with salt added, smoke flavor (cooked) · 607 kcal · P 21.4 C 7.2 F 55.9
+- Nuts, almonds, oil roasted, without salt added (cooked) · 607 kcal · P 21.2 C 7.2 F 55.2
+
+### Nuts & seeds › Walnuts & other nuts (22)
+
+- Brazil nuts, dried with skin · 659 kcal · P 14.3 C 4.2 F 67.1
+- Hazelnuts, dry roasted without salt · 646 kcal · P 15 C 8.2 F 62.4
+- Macadamia nuts, dry roasted without salt · 718 kcal · P 7.8 C 5.4 F 76.1
+- Macadamia nuts, raw · 718 kcal · P 7.9 C 5.2 F 75.8
+- Nuts, cashew butter, plain, without salt added · 587 kcal · P 17.6 C 25.6 F 49.4
+- Nuts, cashew nuts, dry roasted, without salt added (cooked) · 574 kcal · P 15.3 C 29.7 F 46.4
+- Nuts, cashew nuts, oil roasted, with salt added (cooked) · 581 kcal · P 16.8 C 26.9 F 47.8
+- Nuts, cashew nuts, oil roasted, without salt added (cooked) · 580 kcal · P 16.8 C 26.6 F 47.8
+- Nuts, cashew nuts, raw (uncooked) · 553 kcal · P 18.2 C 26.9 F 43.9
+- Nuts, chestnuts, european, dried, unpeeled · 374 kcal · P 6.4 C 65.6 F 4.5
+- Nuts, pecans, oil roasted, with salt added (cooked) · 715 kcal · P 9.2 C 3.5 F 75.2
+- Nuts, pecans, oil roasted, without salt added (cooked) · 715 kcal · P 9.2 C 3.5 F 75.2
+- Nuts, pistachio nuts, dry roasted, without salt added (cooked) · 572 kcal · P 21.1 C 18 F 45.8
+- Nuts, pistachio nuts, raw (uncooked) · 560 kcal · P 20.2 C 16.6 F 45.3
+- Nuts, walnuts, black, dried · 619 kcal · P 24.1 C 2.8 F 59.3
+- Nuts, walnuts, dry roasted, with salt added (cooked) · 643 kcal · P 14.3 C 10.8 F 60.7
+- Nuts, walnuts, glazed · 500 kcal · P 8.3 C 44 F 35.7
+- Pecans · 691 kcal · P 9.2 C 4.3 F 72
+- Pecans, dry roasted without salt · 710 kcal · P 9.5 C 4.2 F 74.3
+- Pine nuts, dried · 673 kcal · P 13.7 C 9.4 F 68.4
+- Trail mix · 462 kcal · P 14 C 40 F 29
+- Walnuts · 654 kcal · P 15.2 C 7 F 65.2
+
+### Nuts & seeds › Seeds & tahini (36)
+
+- Chia seeds · 486 kcal · P 16.5 C 7.7 F 30.7
+- Flaxseed · 534 kcal · P 18.3 C 1.6 F 42.2
+- Hemp seeds, hulled · 553 kcal · P 31.6 C 4.7 F 48.8
+- Poppy seeds · 525 kcal · P 18 C 8.6 F 41.6
+- Pumpkin seeds · 559 kcal · P 30.2 C 4.7 F 49.1
+- Seeds, breadfruit seeds, boiled (cooked) · 168 kcal · P 5.3 C 27.2 F 2.3
+- Seeds, breadfruit seeds, raw (uncooked) · 191 kcal · P 7.4 C 24 F 5.6
+- Seeds, breadfruit seeds, roasted (cooked) · 207 kcal · P 6.2 C 34.1 F 2.7
+- Seeds, breadnut tree seeds, dried · 367 kcal · P 8.6 C 64.5 F 1.7
+- Seeds, cottonseed flour, partially defatted (glandless) · 359 kcal · P 41 C 37.5 F 6.2
+- Seeds, cottonseed kernels, roasted (glandless) (cooked) · 506 kcal · P 32.6 C 16.4 F 36.3
+- Seeds, pumpkin and squash seed kernels, roasted, with salt added (cooked) · 574 kcal · P 29.8 C 8.2 F 49.1
+- Seeds, pumpkin and squash seed kernels, roasted, without salt (cooked) · 574 kcal · P 29.8 C 8.2 F 49.1
+- Seeds, pumpkin and squash seeds, whole, roasted, with salt added (cooked) · 446 kcal · P 18.6 C 35.4 F 19.4
+- Seeds, pumpkin and squash seeds, whole, roasted, without salt (cooked) · 446 kcal · P 18.6 C 35.4 F 19.4
+- Seeds, sesame butter, paste · 586 kcal · P 18.1 C 18.6 F 50.9
+- Seeds, sesame butter, tahini, from raw and stone ground kernels (uncooked) · 570 kcal · P 17.8 C 16.9 F 48
+- Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type) (cooked) · 595 kcal · P 17 C 11.9 F 53.8
+- Seeds, sesame butter, tahini, from unroasted kernels (non-chemically removed seed coat) (cooked) · 607 kcal · P 18 C 8.6 F 56.4
+- Seeds, sesame butter, tahini, type of kernels unspecified · 592 kcal · P 17.4 C 16.8 F 53
+- Seeds, sesame seed kernels, toasted, with salt added (decorticated) · 567 kcal · P 17 C 9.1 F 48
+- Seeds, sesame seed kernels, toasted, without salt added (decorticated) · 567 kcal · P 17 C 9.1 F 48
+- Seeds, sunflower seed flour, partially defatted · 326 kcal · P 48.1 C 30.6 F 1.6
+- Seeds, sunflower seed kernels from shell, dry roasted, with salt added (cooked) · 546 kcal · P 19.3 C 6.3 F 49.8
+- Seeds, sunflower seed kernels, dry roasted, without salt (cooked) · 582 kcal · P 19.3 C 13 F 49.8
+- Seeds, sunflower seed kernels, oil roasted, with salt added (cooked) · 592 kcal · P 20.1 C 12.3 F 51.3
+- Seeds, sunflower seed kernels, oil roasted, without salt (cooked) · 592 kcal · P 20.1 C 12.3 F 51.3
+- Seeds, sunflower seed kernels, toasted, with salt added · 619 kcal · P 17.2 C 9.1 F 56.8
+- Seeds, sunflower seed kernels, toasted, without salt · 619 kcal · P 17.2 C 9.1 F 56.8
+- Sesame seeds, hulled, dried · 631 kcal · P 20.5 C 0.1 F 61.2
+- Sunflower seed butter, unsalted · 617 kcal · P 17.3 C 17.6 F 55.2
+- Sunflower seed kernels, dry roasted with salt · 582 kcal · P 19.3 C 15.1 F 49.8
+- Sunflower seeds · 584 kcal · P 20.8 C 11.4 F 51.5
+- Tahini · 595 kcal · P 17 C 21.2 F 53.8
+- Whole sesame seeds, dried · 573 kcal · P 17.7 C 11.7 F 49.7
+- Whole sesame seeds, toasted · 565 kcal · P 17 C 11.7 F 48
+
+## Oils, sauces & spreads (331)
+
+### Oils, sauces & spreads › Olive oil (3)
+
+- Mayonnaise, reduced fat, with olive oil · 361 kcal · P 0.4 C 0 F 40
+- Oil, corn, peanut, and olive · 884 kcal · P 0 C 0 F 100
+- Olive oil · 884 kcal · P 0 C 0 F 100
+
+### Oils, sauces & spreads › Other oil (185)
+
+- Animal fat, bacon grease · 897 kcal · P 0 C 0 F 99.5
+- Butter replacement, without fat, powder · 373 kcal · P 2 C 89 F 1
+- Butter, light, stick, with salt · 499 kcal · P 3.3 C 0 F 55.1
+- Butter, light, stick, without salt · 499 kcal · P 3.3 C 0 F 55.1
+- Coconut oil · 892 kcal · P 0 C 0 F 99
+- Creamy dressing, made with sour cream and/or buttermilk and oil, reduced calorie · 160 kcal · P 1.5 C 7 F 14
+- Creamy dressing, made with sour cream and/or buttermilk and oil, reduced calorie, cholesterol-free · 140 kcal · P 1 C 16 F 8
+- Creamy dressing, made with sour cream and/or buttermilk and oil, reduced calorie, fat-free · 107 kcal · P 1.4 C 20 F 2.7
+- Dressing, honey mustard, fat-free · 169 kcal · P 1.1 C 37.2 F 1.5
+- Fat, chicken · 900 kcal · P 0 C 0 F 99.8
+- Fat, goose · 900 kcal · P 0 C 0 F 99.8
+- Fat, turkey · 900 kcal · P 0 C 0 F 99.8
+- Margarine-like shortening, industrial, soy (partially hydrogenated), cottonseed, and soy, principal use flaky pastries · 628 kcal · P 0 C 0 F 71
+- Margarine-like spread with yogurt, 70% fat, stick, with salt · 630 kcal · P 0.3 C 0.5 F 70
+- Margarine-like spread with yogurt, approximately 40% fat, tub, with salt · 330 kcal · P 2 C 2 F 35
+- Margarine-like vegetable-oil spread, stick/tub/bottle, 60% fat, with added vitamin D · 535 kcal · P 0.6 C 0 F 59.2
+- Margarine-like, butter-margarine blend, 80% fat, stick, without salt · 718 kcal · P 0.9 C 0.6 F 80.7
+- Margarine-like, margarine-butter blend, soybean oil and butter · 727 kcal · P 0.3 C 0.8 F 80.3
+- Margarine-like, vegetable oil spread, 20% fat, with salt · 175 kcal · P 0 C 0.4 F 19.5
+- Margarine-like, vegetable oil spread, 20% fat, without salt · 175 kcal · P 0 C 0.4 F 19.5
+- Margarine-like, vegetable oil spread, 60% fat, stick, with salt · 537 kcal · P 0.1 C 0.7 F 60.4
+- Margarine-like, vegetable oil spread, 60% fat, stick, with salt, with added vitamin D · 537 kcal · P 0.1 C 0.7 F 60.4
+- Margarine-like, vegetable oil spread, 60% fat, stick/tub/bottle, with salt · 526 kcal · P 0.6 C 0 F 59.2
+- Margarine-like, vegetable oil spread, 60% fat, stick/tub/bottle, without salt · 533 kcal · P 0.2 C 0.9 F 59.8
+- Margarine-like, vegetable oil spread, 60% fat, stick/tub/bottle, without salt, with added vitamin D · 542 kcal · P 0.2 C 0.9 F 59.8
+- Margarine-like, vegetable oil spread, 60% fat, tub, with salt · 533 kcal · P 0.2 C 0.9 F 59.8
+- Margarine-like, vegetable oil spread, 60% fat, tub, with salt, with added vitamin D · 533 kcal · P 0.2 C 0.9 F 59.8
+- Margarine-like, vegetable oil spread, approximately 37% fat, unspecified oils, with salt, with added vitamin D · 339 kcal · P 0.5 C 0.7 F 37.8
+- Margarine-like, vegetable oil spread, fat free, liquid, with salt · 43 kcal · P 1.5 C 2.5 F 3
+- Margarine-like, vegetable oil spread, fat-free, tub · 44 kcal · P 0.1 C 4.3 F 3
+- Margarine-like, vegetable oil spread, stick or tub, sweetened · 534 kcal · P 0 C 16.7 F 52
+- Margarine-like, vegetable oil-butter spread, reduced calorie, tub, with salt · 450 kcal · P 1 C 1 F 50
+- Margarine-like, vegetable oil-butter spread, tub, with salt · 362 kcal · P 1 C 1 F 40
+- Margarine, 80% fat, stick, includes regular and hydrogenated corn and soybean oils · 717 kcal · P 0.2 C 0.7 F 80.7
+- Margarine, industrial, non-dairy, cottonseed, soy oil (partially hydrogenated ), for flaky pastries · 714 kcal · P 1.9 C 0 F 80.2
+- Margarine, industrial, soy and partially hydrogenated soy oil, use for baking, sauces and candy · 714 kcal · P 0.2 C 0.7 F 80
+- Margarine, margarine-like vegetable oil spread, 67-70% fat, tub · 606 kcal · P 0.1 C 0.6 F 68.3
+- Margarine, margarine-type vegetable oil spread, 70% fat, soybean and partially hydrogenated soybean, stick · 628 kcal · P 0.3 C 1.5 F 70.2
+- Margarine, regular, 80% fat, composite, stick, with salt · 717 kcal · P 0.2 C 0.7 F 80.7
+- Margarine, regular, 80% fat, composite, stick, with salt, with added vitamin D · 717 kcal · P 0.2 C 0.7 F 80.7
+- Margarine, regular, 80% fat, composite, stick, without salt · 717 kcal · P 0.2 C 0.7 F 80.7
+- Margarine, regular, 80% fat, composite, stick, without salt, with added vitamin D · 717 kcal · P 0.2 C 0.7 F 80.7
+- Margarine, regular, 80% fat, composite, tub, with salt · 713 kcal · P 0.2 C 0.8 F 80.2
+- Margarine, regular, 80% fat, composite, tub, with salt, with added vitamin D · 713 kcal · P 0.2 C 0.8 F 80.2
+- Margarine, regular, 80% fat, composite, tub, without salt · 713 kcal · P 0.2 C 0.8 F 80.2
+- Margarine, regular, hard, soybean (hydrogenated) · 719 kcal · P 0.9 C 0.9 F 80.5
+- Margarine,spread, 35-39% fat, tub · 349 kcal · P 0.2 C 1.5 F 38
+- Mayonnaise dressing, no cholesterol · 688 kcal · P 0 C 0.3 F 77.8
+- Mayonnaise, low sodium, low calorie or diet · 231 kcal · P 0.3 C 16 F 19.2
+- Mayonnaise, made with tofu · 322 kcal · P 6 C 2 F 31.8
+- Mayonnaise, reduced-calorie or diet, cholesterol-free · 333 kcal · P 0.9 C 6.7 F 33.3
+- Oil, almond · 884 kcal · P 0 C 0 F 100
+- Oil, apricot kernel · 884 kcal · P 0 C 0 F 100
+- Oil, avocado · 884 kcal · P 0 C 0 F 100
+- Oil, babassu · 884 kcal · P 0 C 0 F 100
+- Oil, canola · 884 kcal · P 0 C 0 F 100
+- Oil, cocoa butter · 884 kcal · P 0 C 0 F 100
+- Oil, coconut · 892 kcal · P 0 C 0 F 99.1
+- Oil, corn and canola · 884 kcal · P 0 C 0 F 100
+- Oil, corn, industrial and retail, all purpose salad or cooking · 900 kcal · P 0 C 0 F 100
+- Oil, cottonseed, salad or cooking · 884 kcal · P 0 C 0 F 100
+- Oil, cupu assu · 884 kcal · P 0 C 0 F 100
+- Oil, flaxseed, cold pressed · 884 kcal · P 0.1 C 0 F 100
+- Oil, flaxseed, contains added sliced flaxseed · 878 kcal · P 0.4 C 0.4 F 99
+- Oil, grapeseed · 884 kcal · P 0 C 0 F 100
+- Oil, hazelnut · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, canola (partially hydrogenated) oil for deep fat frying · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, canola for salads, woks and light frying · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, canola with antifoaming agent, principal uses salads, woks and light frying · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, canola, high oleic · 900 kcal · P 0 C 0 F 100
+- Oil, industrial, coconut (hydrogenated), used for whipped toppings and coffee whiteners · 880 kcal · P 0 C 0 F 99.5
+- Oil, industrial, coconut, confection fat, typical basis for ice cream coatings · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, coconut, principal uses candy coatings, oil sprays, roasting nuts · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, cottonseed, fully hydrogenated · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, mid-oleic, sunflower · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, palm and palm kernel, filling fat (non-hydrogenated) · 880 kcal · P 0 C 0 F 99.5
+- Oil, industrial, palm kernel (hydrogenated), confection fat, intermediate grade product · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, palm kernel (hydrogenated), confection fat, uses similar to 95 degree hard butter · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, palm kernel (hydrogenated), filling fat · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, palm kernel (hydrogenated), used for whipped toppings, non-dairy · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, palm kernel, confection fat, uses similar to high quality cocoa butter · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy ( partially hydrogenated), all purpose · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy (partially hydrogenated ) and soy (winterized), pourable clear fry · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy (partially hydrogenated ), palm, principal uses icings and fillings · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy (partially hydrogenated) and cottonseed, principal use as a tortilla shortening · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy (partially hydrogenated), multiuse for non-dairy butter flavor · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy (partially hydrogenated), principal uses popcorn and flavoring vegetables · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy, fully hydrogenated · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy, low linolenic · 900 kcal · P 0 C 0 F 100
+- Oil, industrial, soy, refined, for woks and light frying · 884 kcal · P 0 C 0 F 100
+- Oil, industrial, soy, ultra low linolenic · 884 kcal · P 0 C 0 F 100
+- Oil, mustard · 884 kcal · P 0 C 0 F 100
+- Oil, nutmeg butter · 884 kcal · P 0 C 0 F 100
+- Oil, oat · 884 kcal · P 0 C 0 F 100
+- Oil, palm · 884 kcal · P 0 C 0 F 100
+- Oil, peanut, salad or cooking · 884 kcal · P 0 C 0 F 100
+- Oil, poppyseed · 884 kcal · P 0 C 0 F 100
+- Oil, rice bran · 884 kcal · P 0 C 0 F 100
+- Oil, safflower, salad or cooking, high oleic (primary safflower oil of commerce) · 884 kcal · P 0 C 0 F 100
+- Oil, safflower, salad or cooking, linoleic, (over 70%) · 884 kcal · P 0 C 0 F 100
+- Oil, sesame, salad or cooking · 884 kcal · P 0 C 0 F 100
+- Oil, sheanut · 884 kcal · P 0 C 0 F 100
+- Oil, soybean lecithin · 763 kcal · P 0 C 0 F 100
+- Oil, soybean, salad or cooking · 884 kcal · P 0 C 0 F 100
+- Oil, soybean, salad or cooking, (partially hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Oil, soybean, salad or cooking, (partially hydrogenated) and cottonseed · 884 kcal · P 0 C 0 F 100
+- Oil, sunflower, high oleic (70% and over) · 884 kcal · P 0 C 0 F 100
+- Oil, sunflower, linoleic (less than 60%) · 884 kcal · P 0 C 0 F 100
+- Oil, sunflower, linoleic, (approx. 65%) · 884 kcal · P 0 C 0 F 100
+- Oil, sunflower, linoleic, (partially hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Oil, teaseed · 884 kcal · P 0 C 0 F 100
+- Oil, tomatoseed · 884 kcal · P 0 C 0 F 100
+- Oil, ucuhuba butter · 884 kcal · P 0 C 0 F 100
+- Oil, vegetable, soybean, refined · 884 kcal · P 0 C 0 F 100
+- Oil, walnut · 884 kcal · P 0 C 0 F 100
+- Oil, wheat germ · 884 kcal · P 0 C 0 F 100
+- Salad dressing, bacon and tomato · 326 kcal · P 1.8 C 1.8 F 35
+- Salad dressing, blue or roquefort cheese dressing, commercial, regular · 484 kcal · P 1.4 C 4.4 F 51.1
+- Salad dressing, blue or roquefort cheese dressing, fat-free · 115 kcal · P 1.5 C 23.8 F 1
+- Salad dressing, blue or roquefort cheese dressing, light · 86 kcal · P 2.1 C 13.2 F 2.7
+- Salad dressing, blue or roquefort cheese, low calorie · 99 kcal · P 5.1 C 2.9 F 7.2
+- Salad dressing, buttermilk, lite · 202 kcal · P 1.3 C 20.2 F 12.4
+- Salad dressing, caesar dressing, regular · 542 kcal · P 2.2 C 2.8 F 57.9
+- Salad dressing, caesar, fat-free · 131 kcal · P 1.5 C 30.5 F 0.2
+- Salad dressing, caesar, low calorie · 110 kcal · P 0.3 C 18.5 F 4.4
+- Salad dressing, coleslaw · 404 kcal · P 0.9 C 22.4 F 34.5
+- Salad dressing, french dressing, commercial, regular · 419 kcal · P 0.9 C 16.4 F 39.1
+- Salad dressing, french dressing, commercial, regular, without salt · 459 kcal · P 0.8 C 15.6 F 44.8
+- Salad dressing, french dressing, fat-free · 132 kcal · P 0.2 C 29.9 F 0.3
+- Salad dressing, french dressing, reduced calorie · 227 kcal · P 0.4 C 27 F 13
+- Salad dressing, french dressing, reduced fat · 222 kcal · P 0.6 C 29.7 F 11.5
+- Salad dressing, french dressing, reduced fat, without salt · 233 kcal · P 0.6 C 28.2 F 13.5
+- Salad dressing, french, cottonseed, oil, home recipe · 631 kcal · P 0.1 C 3.4 F 70.2
+- Salad dressing, french, home recipe · 631 kcal · P 0.1 C 3.4 F 70.2
+- Salad dressing, green goddess, regular · 427 kcal · P 1.9 C 7.3 F 43.3
+- Salad dressing, home recipe, vinegar and oil · 449 kcal · P 0 C 2.5 F 50.1
+- Salad dressing, honey mustard dressing, reduced calorie · 207 kcal · P 1 C 27.5 F 10
+- Salad dressing, honey mustard, regular · 464 kcal · P 0.9 C 22.9 F 40.8
+- Salad dressing, italian dressing, commercial, reduced fat · 102 kcal · P 0.4 C 10 F 6.7
+- Salad dressing, italian dressing, commercial, regular · 240 kcal · P 0.4 C 12.1 F 21.1
+- Salad dressing, italian dressing, commercial, regular, without salt · 292 kcal · P 0.4 C 10.4 F 28.4
+- Salad dressing, italian dressing, fat-free · 47 kcal · P 1 C 8.2 F 0.9
+- Salad dressing, italian dressing, reduced calorie · 200 kcal · P 0.3 C 6.5 F 20
+- Salad dressing, italian dressing, reduced fat, without salt · 76 kcal · P 0.5 C 4.6 F 6.4
+- Salad dressing, mayonnaise and mayonnaise-type, low calorie · 263 kcal · P 0.9 C 23.9 F 19
+- Salad dressing, mayonnaise type, regular, with salt · 250 kcal · P 0.7 C 14.8 F 21.6
+- Salad dressing, mayonnaise-type, light · 158 kcal · P 0.7 C 16.4 F 10
+- Salad dressing, mayonnaise, light · 238 kcal · P 0.4 C 9.2 F 22.2
+- Salad dressing, mayonnaise, regular · 680 kcal · P 1 C 0.6 F 74.9
+- Salad dressing, mayonnaise, soybean and safflower oil, with salt · 717 kcal · P 1.1 C 2.7 F 79.4
+- Salad dressing, mayonnaise, soybean oil, without salt · 717 kcal · P 1.1 C 2.7 F 79.4
+- Salad dressing, peppercorn dressing, commercial, regular · 564 kcal · P 1.2 C 3.5 F 61.4
+- Salad dressing, poppyseed, creamy · 399 kcal · P 0.9 C 23.4 F 33.3
+- Salad dressing, ranch dressing, fat-free · 119 kcal · P 0.3 C 26.4 F 1.9
+- Salad dressing, ranch dressing, reduced fat · 196 kcal · P 1.3 C 20.2 F 12.4
+- Salad dressing, ranch dressing, regular · 430 kcal · P 1.3 C 5.9 F 44.5
+- Salad dressing, russian dressing · 355 kcal · P 0.7 C 31.2 F 26.2
+- Salad dressing, russian dressing, low calorie · 141 kcal · P 0.5 C 27.3 F 4
+- Salad dressing, sesame seed dressing, regular · 443 kcal · P 3.1 C 7.6 F 45.2
+- Salad dressing, spray-style dressing, assorted flavors · 165 kcal · P 0.2 C 16.3 F 10.8
+- Salad dressing, sweet and sour · 15 kcal · P 0.1 C 3.7 F 0
+- Salad dressing, thousand island dressing, fat-free · 132 kcal · P 0.6 C 26 F 1.5
+- Salad dressing, thousand island dressing, reduced fat · 195 kcal · P 0.8 C 22.9 F 11.3
+- Sandwich spread, with chopped pickle, regular, unspecified oils · 389 kcal · P 0.9 C 22 F 34
+- Shortening bread, soybean (hydrogenated) and cottonseed · 884 kcal · P 0 C 0 F 100
+- Shortening confectionery, coconut (hydrogenated) and or palm kernel (hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Shortening frying (heavy duty), beef tallow and cottonseed · 900 kcal · P 0 C 0 F 100
+- Shortening frying (heavy duty), palm (hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Shortening frying (heavy duty), soybean (hydrogenated), linoleic (less than 1%) · 884 kcal · P 0 C 0 F 100
+- Shortening household soybean (hydrogenated) and palm · 884 kcal · P 0 C 0 F 100
+- Shortening industrial, lard and vegetable oil · 900 kcal · P 0 C 0 F 100
+- Shortening industrial, soybean (hydrogenated) and cottonseed · 884 kcal · P 0 C 0 F 100
+- Shortening, confectionery, fractionated palm · 884 kcal · P 0 C 0 F 100
+- Shortening, household, lard and vegetable oil · 900 kcal · P 0 C 0 F 100
+- Shortening, household, soybean (partially hydrogenated)-cottonseed (partially hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Shortening, industrial, soy (partially hydrogenated ) and corn for frying · 884 kcal · P 0 C 0 F 100
+- Shortening, industrial, soy (partially hydrogenated ) for baking and confections · 884 kcal · P 0 C 0 F 100
+- Shortening, industrial, soy (partially hydrogenated), pourable liquid fry shortening · 884 kcal · P 0 C 0 F 100
+- Shortening, multipurpose, soybean (hydrogenated) and palm (hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Shortening, special purpose for baking, soybean (hydrogenated) palm and cottonseed · 884 kcal · P 0 C 0 F 100
+- Shortening, special purpose for cakes and frostings, soybean (hydrogenated) · 884 kcal · P 0 C 0 F 100
+- Shortening, vegetable, household, composite · 884 kcal · P 0 C 0 F 100
+- Sunflower oil · 884 kcal · P 0 C 0 F 100
+- Vegetable oil-butter spread, reduced calorie · 465 kcal · P 0 C 0 F 53
+- Vegetable oil, palm kernel · 862 kcal · P 0 C 0 F 100
+
+### Oils, sauces & spreads › Honey (2)
+
+- Honey · 304 kcal · P 0.3 C 82.2 F 0
+- Maple syrup · 260 kcal · P 0 C 67 F 0.1
+
+### Oils, sauces & spreads › Jam (1)
+
+- Spoon sweet (glyko tou koutaliou) · 280 kcal · P 0.3 C 70 F 0.1
+
+### Oils, sauces & spreads › Sauces (80)
+
+- Aubergine dip (melitzanosalata) · 150 kcal · P 1.8 C 6 F 13
+- Balsamic vinegar · 88 kcal · P 0.5 C 17 F 0
+- BBQ sauce · 172 kcal · P 0.8 C 40 F 0.6
+- Béchamel sauce · 140 kcal · P 4 C 9 F 10
+- Bolognese sauce · 120 kcal · P 8 C 5 F 7.5
+- Caesar dressing · 540 kcal · P 2 C 3 F 58
+- Dip, bean, original flavor · 119 kcal · P 5.4 C 11 F 3.7
+- Dip, salsa con queso, cheese and salsa- medium · 143 kcal · P 3.1 C 10.4 F 9.5
+- Garlic dip (skordalia) · 200 kcal · P 2 C 18 F 13
+- Gravy · 50 kcal · P 1.5 C 5 F 2.5
+- Gravy, au jus, canned (cooked) · 16 kcal · P 1.2 C 2.5 F 0.2
+- Gravy, au jus, dry · 313 kcal · P 9.2 C 47.5 F 9.6
+- Gravy, beef, canned, ready-to-serve (cooked) · 53 kcal · P 3.8 C 4.4 F 2.4
+- Gravy, brown instant, dry · 380 kcal · P 8.5 C 56.6 F 11.9
+- Gravy, brown, dry · 367 kcal · P 10.7 C 57.4 F 9.6
+- Gravy, chicken, canned or bottled, ready-to-serve (cooked) · 48 kcal · P 0.7 C 5.2 F 2.6
+- Gravy, chicken, dry · 381 kcal · P 11.3 C 62.1 F 9.7
+- Gravy, instant beef, dry · 369 kcal · P 9.8 C 56.8 F 9.5
+- Gravy, instant turkey, dry · 409 kcal · P 11.7 C 53.8 F 14.7
+- Gravy, meat or poultry, low sodium, prepared · 53 kcal · P 3.8 C 5.9 F 2.4
+- Gravy, mushroom, canned (cooked) · 50 kcal · P 1.3 C 5.1 F 2.7
+- Gravy, mushroom, dry, powder · 328 kcal · P 10 C 59.9 F 4
+- Gravy, pork, dry, powder · 367 kcal · P 8.8 C 61.2 F 8.6
+- Gravy, turkey, canned, ready-to-serve (cooked) · 51 kcal · P 2.6 C 4.7 F 2.1
+- Gravy, turkey, dry · 367 kcal · P 10.4 C 65.1 F 7.2
+- Gravy, unspecified type, dry · 344 kcal · P 13 C 58 F 8
+- Guacamole · 155 kcal · P 2 C 2.5 F 14
+- Hot sauce (sriracha) · 93 kcal · P 1.9 C 17 F 0.9
+- Ketchup · 101 kcal · P 1 C 26 F 0.1
+- Mayonnaise · 680 kcal · P 1 C 0.6 F 75
+- Mustard · 66 kcal · P 4.4 C 5.8 F 4
+- Olive oil and lemon dressing · 450 kcal · P 0 C 3 F 49
+- Olive paste · 300 kcal · P 1.5 C 4 F 31
+- Pesto · 450 kcal · P 5 C 6 F 45
+- Prepared horseradish · 48 kcal · P 1.2 C 8 F 0.7
+- Prepared yellow mustard · 60 kcal · P 3.7 C 1.8 F 3.3
+- Salsa (tomato) · 36 kcal · P 1.5 C 5 F 0.2
+- Sauce, barbecue · 172 kcal · P 0.8 C 39.9 F 0.6
+- Sauce, cheese, ready-to-serve · 174 kcal · P 6.7 C 6.3 F 13.3
+- Sauce, chili, peppers, hot, immature green, canned (cooked) · 20 kcal · P 0.7 C 3.1 F 0.1
+- Sauce, cocktail, ready-to-serve · 128 kcal · P 1.4 C 26.4 F 1.1
+- Sauce, duck, ready-to-serve · 245 kcal · P 0.4 C 60.1 F 0.1
+- Sauce, enchilada, red, mild, ready to serve · 30 kcal · P 0.6 C 4.4 F 0.9
+- Sauce, fish, ready-to-serve · 35 kcal · P 5.1 C 3.6 F 0
+- Sauce, hoisin, ready-to-serve · 220 kcal · P 3.3 C 41.3 F 3.4
+- Sauce, homemade, white, medium · 147 kcal · P 3.8 C 9 F 10.6
+- Sauce, homemade, white, thick · 186 kcal · P 4 C 11.3 F 13.8
+- Sauce, horseradish · 503 kcal · P 1.1 C 9.1 F 50.9
+- Sauce, hot chile, sriracha · 93 kcal · P 1.9 C 17 F 0.9
+- Sauce, oyster, ready-to-serve · 51 kcal · P 1.4 C 10.6 F 0.3
+- Sauce, pasta, spaghetti/marinara, ready-to-serve · 50 kcal · P 1.4 C 5.6 F 1.6
+- Sauce, pasta, spaghetti/marinara, ready-to-serve, low sodium · 51 kcal · P 1.4 C 6.3 F 1.5
+- Sauce, peanut, made from coconut, water, sugar, peanuts · 179 kcal · P 2 C 27.4 F 6.3
+- Sauce, peanut, made from peanut butter, water, soy sauce · 257 kcal · P 6.3 C 20.2 F 16
+- Sauce, peppers, hot, chili, mature red, canned (cooked) · 21 kcal · P 0.9 C 3.2 F 0.6
+- Sauce, pesto, ready-to-serve, refrigerated · 418 kcal · P 9.8 C 8.3 F 37.6
+- Sauce, pesto, ready-to-serve, shelf stable · 426 kcal · P 5 C 4.4 F 42.4
+- Sauce, pizza, canned, ready-to-serve (cooked) · 54 kcal · P 2.2 C 6.7 F 1.2
+- Sauce, plum, ready-to-serve · 184 kcal · P 0.9 C 42.1 F 1
+- Sauce, ready-to-serve, pepper or hot · 11 kcal · P 0.5 C 1.5 F 0.4
+- Sauce, salsa, ready-to-serve · 29 kcal · P 1.5 C 4.7 F 0.2
+- Sauce, salsa, verde, ready-to-serve · 38 kcal · P 1.1 C 4.5 F 0.9
+- Sauce, sofrito, prepared from recipe · 237 kcal · P 12.8 C 3.8 F 18.2
+- Sauce, steak, tomato based · 95 kcal · P 1.3 C 20.5 F 0.2
+- Sauce, sweet and sour, prepared-from-recipe · 79 kcal · P 1.8 C 16.3 F 0.6
+- Sauce, sweet and sour, ready-to-serve · 154 kcal · P 0.3 C 38.1 F 0
+- Sauce, tartar, ready-to-serve · 211 kcal · P 1 C 12.8 F 16.7
+- Sauce, teriyaki, ready-to-serve · 89 kcal · P 5.9 C 15.5 F 0
+- Sauce, teriyaki, ready-to-serve, reduced sodium · 89 kcal · P 5.9 C 15.5 F 0
+- Sauce, tomato chili sauce, bottled, with salt · 92 kcal · P 2.5 C 17.4 F 0.3
+- Sauce, white, thin, prepared-from-recipe, with butter · 72 kcal · P 4 C 8.2 F 2.6
+- Sauce, worcestershire · 77 kcal · P 0 C 19.2 F 0
+- Soy sauce · 53 kcal · P 8.1 C 4.9 F 0.6
+- Spicy feta dip (tirokafteri) · 250 kcal · P 9 C 4 F 22
+- Sweet chili sauce · 230 kcal · P 0.4 C 55 F 0.5
+- Taramosalata · 450 kcal · P 3 C 9 F 45
+- Tomato ketchup · 101 kcal · P 1 C 27.1 F 0.1
+- Tomato pasta sauce · 50 kcal · P 1.5 C 8 F 1.5
+- Tzatziki, light · 75 kcal · P 5 C 4 F 4
+- Vinegar · 18 kcal · P 0 C 0 F 0
+
+### Oils, sauces & spreads › Sweet spreads (3)
+
+- Chocolate sauce · 280 kcal · P 2 C 62 F 1.5
+- Hazelnut chocolate spread · 539 kcal · P 6.3 C 57.5 F 30.9
+- Jam · 250 kcal · P 0.4 C 60 F 0.1
+
+### Oils, sauces & spreads › Sugar (1)
+
+- Sugar · 387 kcal · P 0 C 100 F 0
+
+### Oils, sauces & spreads › Salt & spices (56)
+
+- Anise seed · 337 kcal · P 17.6 C 35.4 F 15.9
+- Basil, dried · 233 kcal · P 23 C 10.1 F 4.1
+- Basil, fresh · 23 kcal · P 3.2 C 1.1 F 0.6
+- Bay leaf, dried · 313 kcal · P 7.6 C 48.7 F 8.4
+- Black pepper · 251 kcal · P 10.4 C 38.7 F 3.3
+- Capers, canned (cooked) · 23 kcal · P 2.4 C 1.7 F 0.9
+- Caraway seed · 333 kcal · P 19.8 C 11.9 F 14.6
+- Cardamom · 311 kcal · P 10.8 C 40.5 F 6.7
+- Cayenne pepper · 318 kcal · P 12 C 29.4 F 17.3
+- Celery seed · 392 kcal · P 18.1 C 29.6 F 25.3
+- Chervil, dried · 237 kcal · P 23.2 C 37.8 F 3.9
+- Chili powder, seasoning blend · 282 kcal · P 13.5 C 14.9 F 14.3
+- Cider vinegar · 21 kcal · P 0 C 0.9 F 0
+- Coriander leaf, dried · 279 kcal · P 21.9 C 41.7 F 4.8
+- Coriander seed · 298 kcal · P 12.4 C 13.1 F 17.8
+- Cumin seed · 375 kcal · P 17.8 C 33.7 F 22.3
+- Curry powder · 325 kcal · P 14.3 C 2.6 F 14
+- Dill seed · 305 kcal · P 16 C 34.1 F 14.5
+- Dill weed, dried · 253 kcal · P 20 C 42.2 F 4.4
+- Dill weed, fresh · 43 kcal · P 3.5 C 4.9 F 1.1
+- Distilled vinegar · 18 kcal · P 0 C 0 F 0
+- Fennel seed · 345 kcal · P 15.8 C 12.5 F 14.9
+- Fenugreek seed · 323 kcal · P 23 C 33.8 F 6.4
+- Garlic powder · 331 kcal · P 16.6 C 63.7 F 0.7
+- Ground allspice · 263 kcal · P 6.1 C 50.5 F 8.7
+- Ground cinnamon · 247 kcal · P 4 C 27.5 F 1.2
+- Ground cloves · 274 kcal · P 6 C 31.6 F 13
+- Ground ginger · 335 kcal · P 9 C 57.5 F 4.2
+- Ground mustard seed · 508 kcal · P 26.1 C 15.9 F 36.2
+- Ground nutmeg · 525 kcal · P 5.8 C 28.5 F 36.3
+- Ground sage · 315 kcal · P 10.6 C 20.4 F 12.8
+- Ground turmeric · 312 kcal · P 9.7 C 44.4 F 3.3
+- Marjoram, dried · 271 kcal · P 12.7 C 20.3 F 7
+- Onion powder · 341 kcal · P 10.4 C 63.9 F 1
+- Oregano, dried · 265 kcal · P 9 C 26.4 F 4.3
+- Paprika · 282 kcal · P 14.1 C 19.1 F 12.9
+- Parsley, dried · 292 kcal · P 26.6 C 23.9 F 5.5
+- Peppermint, fresh · 70 kcal · P 3.8 C 6.9 F 0.9
+- Red wine vinegar · 19 kcal · P 0 C 0.3 F 0
+- Rosemary, dried · 331 kcal · P 4.9 C 21.5 F 15.2
+- Rosemary, fresh · 131 kcal · P 3.3 C 6.6 F 5.9
+- Saffron · 310 kcal · P 11.4 C 61.5 F 5.9
+- Salt · 0 kcal · P 0 C 0 F 0
+- Salt, table · 0 kcal · P 0 C 0 F 0
+- Savory, ground · 272 kcal · P 6.7 C 23 F 5.9
+- Spearmint, dried · 285 kcal · P 19.9 C 22.2 F 6
+- Spearmint, fresh · 44 kcal · P 3.3 C 1.6 F 0.7
+- Spices, mace, ground · 475 kcal · P 6.7 C 30.3 F 32.4
+- Spices, poultry seasoning · 307 kcal · P 9.6 C 54.3 F 7.5
+- Spices, pumpkin pie spice · 342 kcal · P 5.8 C 54.5 F 12.6
+- Tarragon, dried · 295 kcal · P 22.8 C 42.8 F 7.2
+- Thyme, dried · 276 kcal · P 9.1 C 26.9 F 7.4
+- Thyme, fresh · 101 kcal · P 5.6 C 10.5 F 1.7
+- Vanilla extract · 288 kcal · P 0.1 C 12.7 F 0.1
+- Vinegar, balsamic · 88 kcal · P 0.5 C 17 F 0
+- White pepper · 296 kcal · P 10.4 C 42.4 F 2.1
+
+## Sweets & snacks (328)
+
+### Sweets & snacks › Chocolate (49)
+
+- Baking chocolate, mexican, squares · 426 kcal · P 3.6 C 73.4 F 15.6
+- Baking chocolate, unsweetened, squares · 642 kcal · P 14.3 C 11.8 F 52.3
+- Candies, caramels, chocolate-flavor roll · 387 kcal · P 1.6 C 87.6 F 3.3
+- Candies, chocolate covered, caramel with nuts · 470 kcal · P 9.5 C 56.4 F 21
+- Candies, chocolate covered, low sugar or low calorie · 590 kcal · P 12.4 C 34.2 F 43.3
+- Candies, coconut bar, not chocolate covered · 481 kcal · P 2.1 C 49.5 F 27.7
+- Candies, dark chocolate coated coffee beans · 540 kcal · P 7.5 C 52.5 F 30
+- Candies, fudge, chocolate marshmallow, prepared-from-recipe · 453 kcal · P 2.3 C 69.6 F 17.5
+- Candies, fudge, chocolate marshmallow, with nuts, prepared-by-recipe · 474 kcal · P 3.2 C 65.6 F 21.1
+- Candies, fudge, chocolate, prepared-from-recipe · 410 kcal · P 2.4 C 75 F 10.4
+- Candies, fudge, chocolate, with nuts, prepared-from-recipe · 460 kcal · P 4.4 C 65.7 F 18.9
+- Candies, milk chocolate · 535 kcal · P 7.7 C 56 F 29.7
+- Candies, milk chocolate coated coffee beans · 549 kcal · P 7.4 C 49.6 F 33.2
+- Candies, milk chocolate coated peanuts · 519 kcal · P 13.1 C 45 F 33.5
+- Candies, milk chocolate coated raisins · 390 kcal · P 4.1 C 65.3 F 14.8
+- Candies, milk chocolate, with almonds · 526 kcal · P 9 C 47.2 F 34.4
+- Candies, milk chocolate, with rice cereal · 511 kcal · P 7.6 C 56.4 F 29.4
+- Candies, semisweet chocolate · 480 kcal · P 4.2 C 58 F 30
+- Candies, semisweet chocolate, made with butter · 477 kcal · P 4.2 C 57.5 F 29.7
+- Candies, sweet chocolate · 507 kcal · P 3.9 C 54.9 F 34.2
+- Candies, sweet chocolate coated fondant · 366 kcal · P 2.2 C 78.3 F 9.3
+- Candies, white chocolate · 539 kcal · P 5.9 C 59 F 32.1
+- Chocolate bar (Snickers-type) · 488 kcal · P 7.5 C 59 F 24
+- Chocolate-flavored hazelnut spread · 539 kcal · P 5.4 C 57 F 29.7
+- Chocolate, dark, 45- 59% cacao solids · 546 kcal · P 4.9 C 54.2 F 31.3
+- Chocolate, dark, 60-69% cacao solids · 579 kcal · P 6.1 C 44.4 F 38.3
+- Chocolate, dark, 70-85% cacao solids · 598 kcal · P 7.8 C 35 F 42.6
+- Cocoa powder, unsweetened · 228 kcal · P 19.6 C 20.9 F 13.7
+- Cocoa, dry powder, hi-fat or breakfast, processed with alkali · 479 kcal · P 16.8 C 15.8 F 23.7
+- Dark chocolate 70% · 598 kcal · P 7.8 C 45.9 F 42.6
+- Desserts, mousse, chocolate, prepared-from-recipe · 225 kcal · P 4.1 C 15.5 F 16
+- Frostings, chocolate, creamy, ready-to-eat · 397 kcal · P 1.1 C 62.3 F 17.6
+- Frozen novelties, ice cream type, chocolate or caramel covered, with nuts · 323 kcal · P 4.4 C 30.3 F 20.2
+- Frozen novelties, ice cream type, vanilla ice cream, light, no sugar added, chocolate coated · 221 kcal · P 6.4 C 25.3 F 10.1
+- Frozen yogurts, chocolate · 131 kcal · P 3 C 19.3 F 3.6
+- Frozen yogurts, chocolate, nonfat milk, sweetened without sugar · 107 kcal · P 4.4 C 17.7 F 0.8
+- Frozen yogurts, chocolate, soft-serve · 160 kcal · P 4 C 22.7 F 6
+- Frozen yogurts, flavors other than chocolate · 127 kcal · P 3 C 21.6 F 3.6
+- Ice creams, chocolate · 216 kcal · P 3.8 C 27 F 11
+- Ice creams, chocolate, light · 187 kcal · P 5 C 24.9 F 7.2
+- Ice creams, chocolate, light, no sugar added · 173 kcal · P 3.5 C 25.9 F 5.7
+- Ice creams, chocolate, rich · 251 kcal · P 4.7 C 18.9 F 17
+- Ice creams, regular, low carbohydrate, chocolate · 237 kcal · P 3.8 C 22 F 12.7
+- Milk chocolate · 535 kcal · P 7.7 C 59 F 29.7
+- Milk dessert, frozen, milk-fat free, chocolate · 167 kcal · P 4.3 C 37.7 F 1
+- Puddings, chocolate, ready-to-eat · 142 kcal · P 2.1 C 23 F 4.6
+- Puddings, chocolate, ready-to-eat, fat free · 93 kcal · P 1.9 C 20.6 F 0.3
+- Syrups, chocolate, fudge-type · 350 kcal · P 4.6 C 60.1 F 8.9
+- Wafer chocolate bar (Bueno-type) · 572 kcal · P 8.6 C 49 F 37
+
+### Sweets & snacks › Biscuits (5)
+
+- Koulourakia (butter cookies) · 450 kcal · P 7 C 62 F 19
+- Kourabiedes · 520 kcal · P 7 C 55 F 30
+- Melomakarona · 430 kcal · P 5 C 55 F 21
+- Sandwich cookies (Oreo-type) · 480 kcal · P 5 C 68 F 20
+- Wafer (gofreta) · 520 kcal · P 6 C 62 F 27
+
+### Sweets & snacks › Crisps (120)
+
+- Breakfast bar, corn flake crust with fruit · 376 kcal · P 4.4 C 70.7 F 7.5
+- Breakfast bars, oats, sugar, raisins, coconut (include granola bar) · 464 kcal · P 9.8 C 63.6 F 17.6
+- Cheese puffs and twists, corn based, baked, low fat (cooked) · 432 kcal · P 8.5 C 68.8 F 12.1
+- Granola bar, soft, milk chocolate coated, peanut butter · 536 kcal · P 9.6 C 50.3 F 31.2
+- Milk and cereal bar · 413 kcal · P 6.5 C 71.7 F 11
+- Nachos with cheese · 306 kcal · P 8 C 32 F 17
+- Popcorn · 387 kcal · P 13 C 48 F 4.5
+- Popcorn, microwave, low fat and sodium · 429 kcal · P 12.6 C 59.2 F 9.5
+- Popcorn, microwave, regular (butter) flavor, made with palm oil · 535 kcal · P 8.4 C 47.3 F 30.2
+- Popcorn, sugar syrup/caramel, fat-free · 381 kcal · P 2 C 87.6 F 1.4
+- Potato chips, without salt, reduced fat · 487 kcal · P 7.1 C 61.7 F 20.8
+- Potato crisps · 536 kcal · P 7 C 49 F 34.6
+- Pretzels · 380 kcal · P 10 C 77 F 3
+- Pretzels, soft · 338 kcal · P 8.2 C 67.7 F 3.1
+- Pretzels, soft, unsalted · 345 kcal · P 8.2 C 69.3 F 3.1
+- Rice cake, cracker (include hain mini rice cakes) · 392 kcal · P 7.1 C 76.9 F 4.3
+- Rice crackers · 416 kcal · P 10 C 82.6 F 5
+- Snack, potato chips, made from dried potatoes, plain · 545 kcal · P 4.6 C 52.5 F 35.3
+- Snacks, bagel chips, plain · 451 kcal · P 12.3 C 62.3 F 15.1
+- Snacks, banana chips · 519 kcal · P 2.3 C 50.7 F 33.6
+- Snacks, beef jerky, chopped and formed · 410 kcal · P 33.2 C 9.2 F 25.6
+- Snacks, brown rice chips · 384 kcal · P 8.2 C 77.3 F 2.8
+- Snacks, candy bits, yogurt covered with vitamin C · 415 kcal · P 0 C 86.7 F 7.5
+- Snacks, candy rolls, yogurt-covered, fruit flavored with high vitamin C · 359 kcal · P 0.5 C 71.3 F 6.5
+- Snacks, corn cakes · 387 kcal · P 8.1 C 81.5 F 2.4
+- Snacks, corn-based, extruded, chips, barbecue-flavor · 523 kcal · P 7 C 51 F 32.7
+- Snacks, corn-based, extruded, chips, plain · 539 kcal · P 6.2 C 53.3 F 33.4
+- Snacks, corn-based, extruded, chips, unsalted · 557 kcal · P 6.6 C 53 F 33.4
+- Snacks, corn-based, extruded, cones, plain · 510 kcal · P 5.8 C 61.8 F 26.9
+- Snacks, corn-based, extruded, onion-flavor · 499 kcal · P 7.7 C 61.2 F 22.6
+- Snacks, corn-based, extruded, puffs or twists, cheese-flavor · 567 kcal · P 5.5 C 53.7 F 36.5
+- Snacks, corn-based, extruded, puffs or twists, cheese-flavor, unenriched · 558 kcal · P 5.8 C 51.9 F 35.8
+- Snacks, cornnuts, barbecue-flavor · 436 kcal · P 9 C 63.3 F 14.3
+- Snacks, crisped rice bar, almond · 458 kcal · P 7 C 61 F 20.4
+- Snacks, crisped rice bar, chocolate chip · 404 kcal · P 5.1 C 70.8 F 13.5
+- Snacks, fruit leather, pieces, with vitamin C · 373 kcal · P 0.1 C 81.7 F 3.5
+- Snacks, granola bar, chewy, reduced sugar, all flavors · 412 kcal · P 5.6 C 66.3 F 12.5
+- Snacks, granola bar, fruit-filled, nonfat · 342 kcal · P 5.9 C 70.2 F 0.9
+- Snacks, granola bar, with coconut, chocolate coated · 531 kcal · P 5.2 C 49 F 32.2
+- Snacks, granola bars, hard, almond · 495 kcal · P 7.7 C 57.2 F 25.5
+- Snacks, granola bars, hard, chocolate chip · 438 kcal · P 7.3 C 67.7 F 16.3
+- Snacks, granola bars, hard, peanut butter · 483 kcal · P 9.8 C 59.4 F 23.8
+- Snacks, granola bars, hard, plain · 471 kcal · P 10.1 C 59.1 F 19.8
+- Snacks, granola bars, soft, almond, confectioners coating · 455 kcal · P 8.6 C 55.8 F 20
+- Snacks, granola bars, soft, coated, milk chocolate coating, chocolate chip · 466 kcal · P 5.8 C 60.4 F 24.9
+- Snacks, granola bars, soft, coated, milk chocolate coating, peanut butter · 508 kcal · P 10.2 C 50.6 F 31.1
+- Snacks, granola bars, soft, uncoated, chocolate chip · 418 kcal · P 5.7 C 66.4 F 16.6
+- Snacks, granola bars, soft, uncoated, chocolate chip, graham and marshmallow · 427 kcal · P 6.1 C 66.8 F 15.5
+- Snacks, granola bars, soft, uncoated, nut and raisin · 454 kcal · P 8 C 58 F 20.4
+- Snacks, granola bars, soft, uncoated, peanut butter · 426 kcal · P 10.5 C 60.1 F 15.8
+- Snacks, granola bars, soft, uncoated, peanut butter and chocolate chip · 432 kcal · P 9.8 C 58 F 20
+- Snacks, granola bars, soft, uncoated, plain · 443 kcal · P 7.4 C 62.7 F 17.2
+- Snacks, granola bars, soft, uncoated, raisin · 448 kcal · P 7.6 C 62.2 F 17.8
+- Snacks, granola bites, mixed flavors · 451 kcal · P 7.2 C 60.6 F 17.5
+- Snacks, peas, roasted, wasabi-flavored (cooked) · 432 kcal · P 14.1 C 58.4 F 14.1
+- Snacks, pita chips, salted · 457 kcal · P 11.8 C 64.5 F 15.2
+- Snacks, plantain chips, salted · 531 kcal · P 2.3 C 60.3 F 29.6
+- Snacks, popcorn, air-popped · 387 kcal · P 12.9 C 63.3 F 4.5
+- Snacks, popcorn, cakes · 384 kcal · P 9.7 C 77.2 F 3.1
+- Snacks, popcorn, caramel-coated, with peanuts · 400 kcal · P 6.4 C 76.9 F 7.8
+- Snacks, popcorn, caramel-coated, without peanuts · 431 kcal · P 3.8 C 73.9 F 12.8
+- Snacks, popcorn, cheese-flavor · 526 kcal · P 9.3 C 41.7 F 33.2
+- Snacks, popcorn, home-prepared, oil-popped, unsalted · 500 kcal · P 9 C 48.1 F 28.1
+- Snacks, popcorn, microwave, 94% fat free · 402 kcal · P 10.7 C 62.4 F 6.1
+- Snacks, popcorn, microwave, low fat · 424 kcal · P 12.6 C 57.8 F 9.5
+- Snacks, popcorn, microwave, regular (butter) flavor, made with partially hydrogenated oil · 557 kcal · P 7.5 C 45.2 F 34
+- Snacks, popcorn, oil-popped, microwave, regular flavor, no trans fat · 583 kcal · P 7.3 C 37 F 43.6
+- Snacks, popcorn, oil-popped, white popcorn, salt added · 500 kcal · P 9 C 47.2 F 28.1
+- Snacks, pork skins, plain · 544 kcal · P 61.3 C 0 F 31.3
+- Snacks, potato chips, barbecue-flavor · 487 kcal · P 6.5 C 52.1 F 31.1
+- Snacks, potato chips, cheese-flavor · 496 kcal · P 8.5 C 52.5 F 27.2
+- Snacks, potato chips, fat free, salted · 379 kcal · P 9.6 C 76.3 F 0.6
+- Snacks, potato chips, fat-free, made with olestra · 274 kcal · P 7.7 C 58.2 F 0.7
+- Snacks, potato chips, lightly salted · 560 kcal · P 6.7 C 49.3 F 35.4
+- Snacks, potato chips, made from dried potatoes (preformed), multigrain · 505 kcal · P 5.3 C 62.6 F 24.7
+- Snacks, potato chips, made from dried potatoes, cheese-flavor · 551 kcal · P 7 C 47.2 F 37
+- Snacks, potato chips, made from dried potatoes, fat-free, made with olestra · 253 kcal · P 5.1 C 48.7 F 0.9
+- Snacks, potato chips, made from dried potatoes, reduced fat · 502 kcal · P 4.6 C 61.6 F 26.1
+- Snacks, potato chips, made from dried potatoes, sour-cream and onion-flavor · 547 kcal · P 6.6 C 50.1 F 37
+- Snacks, potato chips, plain, made with partially hydrogenated soybean oil, salted · 536 kcal · P 7 C 48.1 F 34.6
+- Snacks, potato chips, plain, made with partially hydrogenated soybean oil, unsalted · 536 kcal · P 7 C 48.1 F 34.6
+- Snacks, potato chips, plain, salted · 532 kcal · P 6.4 C 50.7 F 34
+- Snacks, potato chips, plain, unsalted · 536 kcal · P 7 C 48.1 F 34.6
+- Snacks, potato chips, reduced fat · 471 kcal · P 7.1 C 61 F 20.8
+- Snacks, potato chips, sour-cream-and-onion-flavor · 531 kcal · P 8.1 C 46.3 F 33.9
+- Snacks, potato chips, white, restructured, baked (cooked) · 469 kcal · P 5 C 66.6 F 18.2
+- Snacks, potato sticks · 522 kcal · P 6.7 C 49.9 F 34.4
+- Snacks, pretzels, hard, confectioner's coating, chocolate-flavor · 457 kcal · P 7.5 C 68.5 F 16.7
+- Snacks, pretzels, hard, plain, made with enriched flour, unsalted · 381 kcal · P 9.1 C 76.4 F 3.5
+- Snacks, pretzels, hard, plain, made with unenriched flour, salted · 381 kcal · P 9.1 C 76.4 F 3.5
+- Snacks, pretzels, hard, plain, made with unenriched flour, unsalted · 381 kcal · P 9.1 C 76.4 F 3.5
+- Snacks, pretzels, hard, plain, salted · 384 kcal · P 10 C 77 F 2.9
+- Snacks, pretzels, hard, whole-wheat including both salted and unsalted · 362 kcal · P 11.1 C 73.6 F 2.6
+- Snacks, rice cakes, brown rice, buckwheat · 380 kcal · P 9 C 76.3 F 3.5
+- Snacks, rice cakes, brown rice, corn · 385 kcal · P 8.4 C 78.3 F 3.2
+- Snacks, rice cakes, brown rice, multigrain · 387 kcal · P 8.5 C 77.1 F 3.5
+- Snacks, rice cakes, brown rice, plain, unsalted · 387 kcal · P 8.2 C 77.3 F 2.8
+- Snacks, rice cakes, brown rice, rye · 386 kcal · P 8.1 C 75.9 F 3.8
+- Snacks, rice cakes, brown rice, sesame seed · 392 kcal · P 7.6 C 76.1 F 3.8
+- Snacks, rice cracker brown rice, plain · 387 kcal · P 8.2 C 77.3 F 2.8
+- Snacks, sesame sticks, wheat-based, salted · 541 kcal · P 10.9 C 43.7 F 36.7
+- Snacks, shrimp cracker · 426 kcal · P 7.1 C 53.5 F 17.9
+- Snacks, soy chips or crisps, salted · 385 kcal · P 26.5 C 49.7 F 7.4
+- Snacks, sweet potato chips, unsalted · 532 kcal · P 2.9 C 48 F 32.4
+- Snacks, taro chips · 498 kcal · P 2.3 C 60.9 F 24.9
+- Snacks, tortilla chips, light (baked with less oil) (cooked) · 465 kcal · P 8.7 C 67.7 F 15.2
+- Snacks, tortilla chips, low fat, made with olestra, nacho cheese · 318 kcal · P 8.4 C 58.8 F 3.5
+- Snacks, tortilla chips, low fat, unsalted · 416 kcal · P 11 C 74.8 F 5.7
+- Snacks, tortilla chips, nacho cheese · 519 kcal · P 7.4 C 55.7 F 27.4
+- Snacks, tortilla chips, nacho-flavor, made with enriched masa flour · 511 kcal · P 7.8 C 57 F 25.6
+- Snacks, tortilla chips, nacho-flavor, reduced fat · 445 kcal · P 8.7 C 66.8 F 15.2
+- Snacks, tortilla chips, plain, white corn, salted · 472 kcal · P 7.1 C 62.4 F 20.7
+- Snacks, tortilla chips, ranch-flavor · 501 kcal · P 7.2 C 58.7 F 24.6
+- Snacks, tortilla chips, taco-flavor · 480 kcal · P 7.9 C 57.8 F 24.2
+- Snacks, tortilla chips, unsalted, white corn · 503 kcal · P 7.8 C 60 F 23.4
+- Snacks, vegetable chips, made from garden vegetables · 473 kcal · P 5.3 C 55.7 F 23.3
+- Snacks, yucca (cassava) chips, salted · 515 kcal · P 1.3 C 65.5 F 25.9
+- Tortilla chips · 489 kcal · P 7 C 59 F 24
+- Tortilla chips, low fat, baked without fat (cooked) · 448 kcal · P 11 C 74.9 F 5.7
+- Tortilla chips, yellow, plain, salted · 497 kcal · P 6.6 C 62.7 F 22.3
+
+### Sweets & snacks › Ice cream (4)
+
+- Frozen yogurt · 130 kcal · P 3.5 C 24 F 2.5
+- Ice cream cone (cornetto) · 280 kcal · P 4 C 34 F 14
+- Ice cream, chocolate · 216 kcal · P 3.8 C 27 F 11
+- Ice lolly (fruit) · 80 kcal · P 0 C 20 F 0
+
+### Sweets & snacks › Cakes & pastries (30)
+
+- Apple pie · 265 kcal · P 2.4 C 36 F 12.5
+- Baklava · 428 kcal · P 6.7 C 35 F 29
+- Banana bread · 326 kcal · P 4.3 C 53 F 10.5
+- Blueberry muffin · 377 kcal · P 4.4 C 52 F 16
+- Bougatsa sweet (cream) · 280 kcal · P 6 C 34 F 13
+- Brownie · 466 kcal · P 5.5 C 58 F 24
+- Cheesecake · 321 kcal · P 5.5 C 25 F 22.5
+- Chocolate biscuit cake (mosaiko) · 450 kcal · P 5 C 52 F 24
+- Chocolate cake · 389 kcal · P 4.5 C 52 F 18
+- Chocolate chip cookies · 490 kcal · P 5.5 C 62 F 23
+- Chocolate croissant (packaged) · 420 kcal · P 7 C 48 F 21
+- Chocolate pudding · 140 kcal · P 3 C 22 F 4.5
+- Cinnamon roll · 380 kcal · P 6 C 52 F 16
+- Crepe with chocolate · 300 kcal · P 6 C 38 F 14
+- Croissant · 406 kcal · P 8.2 C 43 F 21
+- Custard / crema · 122 kcal · P 3.5 C 19 F 3.5
+- Digestive biscuits · 480 kcal · P 7 C 62 F 21
+- Doughnut, glazed · 421 kcal · P 5 C 48 F 23
+- Galaktoboureko · 230 kcal · P 4.5 C 32 F 9
+- Kataifi · 430 kcal · P 6 C 50 F 23
+- Loukoumades with chocolate · 350 kcal · P 5 C 45 F 17
+- Loukoumades with honey · 330 kcal · P 4 C 49 F 13
+- Orange pie (portokalopita) · 320 kcal · P 4.5 C 45 F 14
+- Plain sponge cake (keik) · 350 kcal · P 6 C 52 F 13
+- Profiteroles · 330 kcal · P 5 C 30 F 21
+- Ravani · 330 kcal · P 4.5 C 55 F 10
+- Rice pudding (rizogalo) · 130 kcal · P 3.5 C 22 F 3
+- Tiramisu · 283 kcal · P 4.5 C 28 F 17
+- Tsoureki · 360 kcal · P 8 C 55 F 12
+- Waffle · 291 kcal · P 7.9 C 32 F 14
+
+### Sweets & snacks › Sweets (120)
+
+- Candies, butterscotch · 391 kcal · P 0 C 90.4 F 3.3
+- Candies, caramels · 382 kcal · P 4.6 C 77 F 8.1
+- Candies, carob, unsweetened · 540 kcal · P 8.2 C 52.5 F 31.4
+- Candies, confectioner's coating, butterscotch · 539 kcal · P 2.2 C 67.1 F 29.1
+- Candies, confectioner's coating, peanut butter · 529 kcal · P 18.3 C 41.9 F 29.8
+- Candies, confectioner's coating, yogurt · 522 kcal · P 5.9 C 63.9 F 27
+- Candies, crispy bar with peanut butter filling · 542 kcal · P 9.5 C 52.2 F 31.3
+- Candies, divinity, prepared-from-recipe · 364 kcal · P 1.3 C 89.1 F 0.1
+- Candies, fondant, prepared-from-recipe · 373 kcal · P 0 C 93.2 F 0
+- Candies, fruit snacks, with high vitamin C · 352 kcal · P 0.1 C 88 F 0
+- Candies, fudge, peanut butter, prepared-from-recipe · 387 kcal · P 3.8 C 77.1 F 6.6
+- Candies, fudge, vanilla with nuts · 435 kcal · P 3 C 73.7 F 13.7
+- Candies, fudge, vanilla, prepared-from-recipe · 383 kcal · P 1.1 C 82.2 F 5.5
+- Candies, gum drops, no sugar or low calorie (sorbitol) · 354 kcal · P 0 C 88.1 F 0.2
+- Candies, gumdrops, starch jelly pieces · 396 kcal · P 0 C 98.8 F 0
+- Candies, halavah, plain · 469 kcal · P 12.5 C 56 F 21.5
+- Candies, hard · 394 kcal · P 0 C 98 F 0.2
+- Candies, hard, dietetic or low calorie (sorbitol) · 394 kcal · P 0 C 98.6 F 0
+- Candies, honey-combed, with peanut butter · 473 kcal · P 8.7 C 65.5 F 20.2
+- Candies, jellybeans · 375 kcal · P 0 C 93.4 F 0.1
+- Candies, marshmallows · 318 kcal · P 1.8 C 81.2 F 0.2
+- Candies, nougat, with almonds · 398 kcal · P 3.3 C 89.1 F 1.7
+- Candies, peanut bar · 522 kcal · P 15.5 C 43.3 F 33.7
+- Candies, peanut brittle, prepared-from-recipe · 486 kcal · P 7.6 C 68.7 F 19
+- Candies, praline, prepared-from-recipe · 485 kcal · P 3.3 C 56.1 F 25.9
+- Candies, sesame crunch · 516 kcal · P 11.6 C 42.6 F 33.3
+- Candies, soft fruit and nut squares · 390 kcal · P 2.3 C 71.4 F 9.5
+- Candies, sugar-coated almonds · 465 kcal · P 10 C 65.8 F 17.9
+- Candies, taffy, prepared-from-recipe · 397 kcal · P 0 C 91.6 F 3.3
+- Candies, toffee, prepared-from-recipe · 560 kcal · P 1.1 C 64.7 F 32.8
+- Candies, truffles, prepared-from-recipe · 510 kcal · P 6.2 C 42.4 F 33.8
+- Chewing gum · 360 kcal · P 0 C 94.3 F 0.3
+- Desserts, apple crisp, prepared-from-recipe · 161 kcal · P 1.8 C 29.4 F 3.4
+- Desserts, egg custard, baked, prepared-from-recipe (cooked) · 104 kcal · P 5 C 11 F 4.6
+- Desserts, flan, caramel custard, prepared-from-recipe · 145 kcal · P 4.5 C 22.8 F 4
+- Desserts, rennin, tablets, unsweetened · 84 kcal · P 1 C 19.8 F 0.1
+- Energy balls (dates and nuts) · 400 kcal · P 9 C 45 F 19
+- Frostings, coconut-nut, ready-to-eat · 433 kcal · P 1.5 C 50.2 F 24
+- Frostings, cream cheese-flavor, ready-to-eat · 415 kcal · P 0.1 C 67.3 F 17.3
+- Frostings, glaze, prepared-from-recipe · 341 kcal · P 0.4 C 83.7 F 0.5
+- Frostings, vanilla, creamy, ready-to-eat · 418 kcal · P 0 C 67.9 F 16.2
+- Frozen novelties, fruit and juice bars · 87 kcal · P 1.2 C 19.2 F 0.1
+- Frozen novelties, ice cream type, sundae, prepackaged · 190 kcal · P 4.3 C 29.3 F 6
+- Frozen novelties, ice type, fruit, no sugar added · 24 kcal · P 0.5 C 6.2 F 0.1
+- Frozen novelties, ice type, lime · 128 kcal · P 0.4 C 32.6 F 0
+- Frozen novelties, ice type, pineapple-coconut · 113 kcal · P 0 C 23.2 F 2.6
+- Frozen novelties, ice type, pop · 79 kcal · P 0 C 19.2 F 0.2
+- Frozen novelties, ice type, pop, with low calorie sweetener · 24 kcal · P 0 C 5.9 F 0
+- Frozen novelties, juice type, juice with cream · 115 kcal · P 1.4 C 24 F 1.4
+- Frozen novelties, juice type, orange · 95 kcal · P 0.5 C 23.1 F 0
+- Frozen yogurts, vanilla, soft-serve · 159 kcal · P 4 C 24.2 F 5.6
+- Fruit butters, apple · 173 kcal · P 0.4 C 41 F 0.3
+- Fruit syrup · 341 kcal · P 0 C 85 F 0
+- Gelatins, dry powder, unsweetened · 335 kcal · P 85.6 C 0 F 0.1
+- Gummy candy · 330 kcal · P 6 C 77 F 0.2
+- Gums, seed gums (includes locust bean, guar) · 332 kcal · P 4.6 C 0 F 0.5
+- Halva (tahini) · 469 kcal · P 12.5 C 56 F 21.5
+- Ice cream, vanilla · 207 kcal · P 3.5 C 23 F 11
+- Ice creams, french vanilla, soft-serve · 222 kcal · P 4.1 C 21.5 F 13
+- Ice creams, regular, low carbohydrate, vanilla · 216 kcal · P 3.2 C 17.4 F 12.7
+- Ice creams, strawberry · 192 kcal · P 3.2 C 26.7 F 8.4
+- Ice creams, vanilla · 207 kcal · P 3.5 C 22.9 F 11
+- Ice creams, vanilla, fat free · 138 kcal · P 4.5 C 29.1 F 0
+- Ice creams, vanilla, light · 180 kcal · P 4.8 C 29.2 F 4.8
+- Ice creams, vanilla, light, no sugar added · 169 kcal · P 4 C 21.4 F 7.5
+- Ice creams, vanilla, light, soft-serve · 126 kcal · P 4.9 C 21.8 F 2.6
+- Ice creams, vanilla, rich · 249 kcal · P 3.5 C 22.3 F 16.2
+- Jams and preserves · 278 kcal · P 0.4 C 67.8 F 0.1
+- Jams and preserves, apricot · 242 kcal · P 0.7 C 64.1 F 0.2
+- Jams, preserves, marmalade, reduced sugar · 151 kcal · P 0 C 36.1 F 0.1
+- Jams, preserves, marmalades, sweetened with fruit juice · 212 kcal · P 0 C 52 F 0
+- Jellies · 266 kcal · P 0.2 C 69 F 0
+- Jellies, no sugar (with sodium saccharin), any flavors · 121 kcal · P 0.6 C 27.4 F 0
+- Jellies, reduced sugar, home preserved · 179 kcal · P 0.3 C 45.3 F 0
+- Loukoumi (Turkish delight) · 350 kcal · P 0.2 C 88 F 0.2
+- Marmalade, orange · 246 kcal · P 0.3 C 65.6 F 0
+- Marshmallows · 318 kcal · P 1.8 C 81 F 0.2
+- Molasses · 290 kcal · P 0 C 74.7 F 0.1
+- Pectin, liquid · 11 kcal · P 0 C 0 F 0
+- Pie fillings, apple, canned (cooked) · 100 kcal · P 0.1 C 25.1 F 0.1
+- Pie fillings, blueberry, canned (cooked) · 181 kcal · P 0.4 C 41.8 F 0.2
+- Pie fillings, canned, cherry (cooked) · 115 kcal · P 0.4 C 27.4 F 0.1
+- Pie fillings, cherry, low calorie · 53 kcal · P 0.8 C 10.8 F 0.2
+- Puddings, rice, ready-to-eat · 108 kcal · P 3.2 C 18.1 F 2.2
+- Puddings, tapioca, ready-to-eat · 130 kcal · P 2 C 21.7 F 3.9
+- Puddings, tapioca, ready-to-eat, fat free · 94 kcal · P 1.4 C 21.3 F 0.4
+- Puddings, vanilla, ready-to-eat · 130 kcal · P 1.5 C 22.6 F 3.8
+- Puddings, vanilla, ready-to-eat, fat free · 89 kcal · P 2 C 20.2 F 0
+- Sherbet, orange · 144 kcal · P 1.1 C 29.1 F 2
+- Snacks, fruit leather, pieces · 359 kcal · P 1 C 82.8 F 2.7
+- Snacks, fruit leather, rolls · 371 kcal · P 0.1 C 85.8 F 3
+- Sugars, brown · 380 kcal · P 0.1 C 98.1 F 0
+- Sugars, maple · 354 kcal · P 0.1 C 90.9 F 0.2
+- Sugars, powdered · 389 kcal · P 0 C 99.8 F 0
+- Sweetener, syrup, agave · 310 kcal · P 0.1 C 76.2 F 0.5
+- Sweeteners, sugar substitute, granulated, brown · 347 kcal · P 2.1 C 84.2 F 0
+- Sweeteners, tabletop, fructose, dry, powder · 368 kcal · P 0 C 100 F 0
+- Sweeteners, tabletop, fructose, liquid · 279 kcal · P 0 C 76 F 0
+- Sweeteners, tabletop, saccharin (sodium saccharin) · 360 kcal · P 0.9 C 89.1 F 0
+- Syrup, fruit flavored · 261 kcal · P 0 C 65.1 F 0
+- Syrup, maple, Canadian · 270 kcal · P 0 C 67.4 F 0
+- Syrups, corn, dark · 286 kcal · P 0 C 77.6 F 0
+- Syrups, corn, high-fructose · 281 kcal · P 0 C 76 F 0
+- Syrups, corn, light · 283 kcal · P 0 C 76.8 F 0.2
+- Syrups, grenadine · 268 kcal · P 0 C 66.9 F 0
+- Syrups, malt · 318 kcal · P 6.2 C 71.3 F 0
+- Syrups, maple · 260 kcal · P 0 C 67 F 0.1
+- Syrups, sorghum · 290 kcal · P 0 C 74.9 F 0
+- Syrups, sugar free · 51 kcal · P 0.8 C 11.3 F 0
+- Syrups, table blends, corn, refiner, and sugar · 319 kcal · P 0 C 83.9 F 0
+- Syrups, table blends, pancake · 234 kcal · P 0 C 61.5 F 0
+- Syrups, table blends, pancake, reduced-calorie · 165 kcal · P 0 C 44.6 F 0
+- Syrups, table blends, pancake, with 2% maple · 265 kcal · P 0 C 69.6 F 0.1
+- Syrups, table blends, pancake, with 2% maple, with added potassium · 265 kcal · P 0 C 69.6 F 0.1
+- Syrups, table blends, pancake, with butter · 291 kcal · P 0 C 72.4 F 0.1
+- Toppings, butterscotch or caramel · 216 kcal · P 1.2 C 57 F 0
+- Toppings, marshmallow cream · 322 kcal · P 0.8 C 78.9 F 0.3
+- Toppings, nuts in syrup · 448 kcal · P 4.5 C 55.8 F 22
+- Toppings, pineapple · 253 kcal · P 0.1 C 66 F 0.1
+- Toppings, strawberry · 254 kcal · P 0.2 C 65.6 F 0.1
+
+## Drinks (198)
+
+### Drinks › Juice (24)
+
+- Beverages, citrus fruit juice drink, frozen concentrate · 162 kcal · P 1.2 C 40 F 0.1
+- Beverages, citrus fruit juice drink, frozen concentrate, prepared with water · 46 kcal · P 0.3 C 11.3 F 0
+- Beverages, cranberry-apple juice drink, bottled · 63 kcal · P 0 C 15.9 F 0.1
+- Beverages, cranberry-apple juice drink, low calorie, with vitamin C added · 19 kcal · P 0.1 C 4.6 F 0
+- Beverages, cranberry-apricot juice drink, bottled · 64 kcal · P 0.2 C 16.1 F 0
+- Beverages, cranberry-grape juice drink, bottled · 56 kcal · P 0.2 C 13.9 F 0.1
+- Beverages, fruit juice drink, greater than 3% fruit juice, high vitamin C and added thiamin · 54 kcal · P 0.1 C 13.1 F 0
+- Beverages, fruit juice drink, greater than 3% juice, high vitamin C · 46 kcal · P 0.1 C 11.3 F 0.1
+- Beverages, fruit juice drink, reduced sugar, with vitamin E added · 39 kcal · P 0 C 10 F 0.1
+- Beverages, fruit punch juice drink, frozen concentrate · 175 kcal · P 0.3 C 42.9 F 0.7
+- Beverages, fruit punch juice drink, frozen concentrate, prepared with water · 42 kcal · P 0.1 C 11.4 F 0.2
+- Beverages, grape juice drink, canned (cooked) · 57 kcal · P 0 C 14.5 F 0
+- Beverages, orange and apricot juice drink, canned (cooked) · 51 kcal · P 0.3 C 12.6 F 0.1
+- Beverages, pineapple and grapefruit juice drink, canned (cooked) · 47 kcal · P 0.2 C 11.5 F 0.1
+- Beverages, pineapple and orange juice drink, canned (cooked) · 50 kcal · P 1.3 C 11.7 F 0
+- Beverages, vegetable and fruit juice blend, 100% juice, with added vitamins A, C, E · 46 kcal · P 0.3 C 11.2 F 0
+- Coconut water · 19 kcal · P 0.7 C 3.7 F 0.2
+- Cranberry juice cocktail, bottled · 54 kcal · P 0 C 13.5 F 0.1
+- Cranberry juice cocktail, bottled, low calorie, with calcium, saccharin and corn sweetener · 19 kcal · P 0 C 4.6 F 0
+- Cranberry juice cocktail, frozen concentrate · 201 kcal · P 0.1 C 51.3 F 0
+- Cranberry juice cocktail, frozen concentrate, prepared with water · 47 kcal · P 0 C 11.8 F 0
+- Fruit smoothie · 60 kcal · P 1 C 13 F 0.3
+- Milkshake · 112 kcal · P 3.4 C 18 F 3
+- Orange juice · 45 kcal · P 0.7 C 10.4 F 0.2
+
+### Drinks › Soft drinks (45)
+
+- Alcoholic beverage, pina colada, canned (cooked) · 237 kcal · P 0.6 C 27.5 F 7.6
+- Alcoholic beverage, pina colada, prepared-from-recipe · 174 kcal · P 0.4 C 22.4 F 1.9
+- Beverages, almond milk, chocolate, ready-to-drink · 50 kcal · P 0.6 C 9 F 1.3
+- Beverages, carbonated, club soda · 0 kcal · P 0 C 0 F 0
+- Beverages, carbonated, cola, fast-food cola · 37 kcal · P 0.1 C 9.6 F 0
+- Beverages, carbonated, cola, regular · 42 kcal · P 0 C 10.4 F 0.3
+- Beverages, carbonated, cola, without caffeine · 41 kcal · P 0 C 10.6 F 0
+- Beverages, carbonated, ginger ale · 34 kcal · P 0 C 8.8 F 0
+- Beverages, carbonated, grape soda · 43 kcal · P 0 C 11.2 F 0
+- Beverages, carbonated, lemon-lime soda, no caffeine · 41 kcal · P 0.1 C 10.4 F 0
+- Beverages, carbonated, limeade, high caffeine · 17 kcal · P 0 C 4.1 F 0.1
+- Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, contains caffeine · 2 kcal · P 0.1 C 0.3 F 0
+- Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, without caffeine · 1 kcal · P 0.1 C 0.1 F 0
+- Beverages, carbonated, low calorie, cola or pepper-types, with sodium saccharin, contains caffeine · 0 kcal · P 0 C 0.1 F 0
+- Beverages, carbonated, low calorie, other than cola or pepper, with aspartame, contains caffeine · 0 kcal · P 0.1 C 0 F 0
+- Beverages, carbonated, low calorie, other than cola or pepper, without caffeine · 0 kcal · P 0.1 C 0 F 0
+- Beverages, carbonated, orange · 48 kcal · P 0 C 12.3 F 0
+- Beverages, carbonated, pepper-type, contains caffeine · 41 kcal · P 0 C 10.4 F 0.1
+- Beverages, carbonated, reduced sugar, cola, contains caffeine and sweeteners · 20 kcal · P 0 C 5.2 F 0
+- Beverages, carbonated, tonic water · 34 kcal · P 0 C 8.8 F 0
+- Beverages, chocolate almond milk, unsweetened, shelf-stable, fortified with vitamin D2 and E · 21 kcal · P 0.8 C 0.9 F 1.5
+- Beverages, chocolate drink, milk and soy based, ready to drink, fortified · 101 kcal · P 4.2 C 16 F 1.7
+- Beverages, chocolate malt powder, prepared with 1% milk, fortified · 57 kcal · P 3.3 C 8.8 F 1
+- Beverages, chocolate malt, powder, prepared with fat free milk · 49 kcal · P 3.3 C 8.6 F 0.2
+- Beverages, chocolate powder, no sugar added · 350 kcal · P 9.1 C 59.2 F 4.5
+- Beverages, chocolate syrup · 279 kcal · P 2.1 C 62.5 F 1.1
+- Beverages, chocolate syrup, prepared with whole milk · 90 kcal · P 3.1 C 12.5 F 3
+- Beverages, lemonade-flavor drink, powder · 380 kcal · P 0 C 97.9 F 1
+- Beverages, lemonade-flavor drink, powder, prepared with water · 27 kcal · P 0 C 6.9 F 0.1
+- Beverages, lemonade, frozen concentrate, pink, prepared with water · 43 kcal · P 0.1 C 10.7 F 0.2
+- Beverages, rich chocolate, powder · 372 kcal · P 0 C 93 F 0
+- Carbonated beverage, chocolate-flavored soda · 42 kcal · P 0 C 10.7 F 0
+- Carbonated beverage, cream soda · 51 kcal · P 0 C 13.3 F 0
+- Carbonated beverage, low calorie, other than cola or pepper, with sodium saccharin, without caffeine · 0 kcal · P 0 C 0.1 F 0
+- Cola · 42 kcal · P 0 C 10.6 F 0
+- Cola zero · 0.3 kcal · P 0 C 0 F 0
+- Energy drink · 45 kcal · P 0 C 11 F 0
+- Iced tea · 30 kcal · P 0 C 7.5 F 0
+- Lemonade · 42 kcal · P 0 C 10.5 F 0
+- Lemonade, frozen concentrate, pink · 192 kcal · P 0.2 C 48.6 F 0.7
+- Lemonade, frozen concentrate, white · 196 kcal · P 0.2 C 49.6 F 0.7
+- Lemonade, frozen concentrate, white, prepared with water · 40 kcal · P 0.1 C 10.4 F 0
+- Lemonade, powder, prepared with water · 14 kcal · P 0 C 3.6 F 0
+- Sports drink (isotonic) · 26 kcal · P 0 C 6.4 F 0
+- Water, non-carbonated, bottles, natural fruit flavors, sweetened with low calorie sweetener · 1 kcal · P 0 C 0.1 F 0
+
+### Drinks › Coffee & tea (67)
+
+- Alcoholic beverage, liqueur, coffee with cream, 34 proof · 327 kcal · P 2.8 C 20.9 F 15.7
+- Alcoholic beverage, liqueur, coffee, 53 proof · 336 kcal · P 0.1 C 46.8 F 0.3
+- Alcoholic beverage, liqueur, coffee, 63 proof · 308 kcal · P 0.1 C 32.2 F 0.3
+- Beverages, coffee and cocoa, instant, decaffeinated, with whitener and low calorie sweetener · 440 kcal · P 9 C 66.6 F 13.2
+- Beverages, coffee substitute, cereal grain beverage, powder · 360 kcal · P 6 C 55.1 F 2.5
+- Beverages, coffee substitute, cereal grain beverage, powder, prepared with whole milk · 65 kcal · P 3.3 C 5.5 F 3.3
+- Beverages, coffee substitute, cereal grain beverage, prepared with water · 6 kcal · P 0.1 C 0.9 F 0
+- Beverages, coffee, brewed, breakfast blend · 2 kcal · P 0.3 C 0.2 F 0
+- Beverages, coffee, brewed, prepared with tap water · 1 kcal · P 0.1 C 0 F 0
+- Beverages, coffee, brewed, prepared with tap water, decaffeinated · 0 kcal · P 0.1 C 0 F 0
+- Beverages, coffee, instant, chicory · 3 kcal · P 0.1 C 0.8 F 0
+- Beverages, coffee, instant, decaffeinated, powder · 351 kcal · P 11.6 C 76 F 0.2
+- Beverages, coffee, instant, decaffeinated, prepared with water · 2 kcal · P 0.1 C 0.4 F 0
+- Beverages, coffee, instant, mocha, sweetened · 460 kcal · P 5.3 C 72.1 F 15.9
+- Beverages, coffee, instant, regular, half the caffeine · 352 kcal · P 14.4 C 73.2 F 0.5
+- Beverages, coffee, instant, regular, powder · 353 kcal · P 12.2 C 75.4 F 0.5
+- Beverages, coffee, instant, regular, prepared with water · 2 kcal · P 0.1 C 0.3 F 0
+- Beverages, coffee, instant, vanilla, sweetened, decaffeinated, with non dairy creamer · 465 kcal · P 0 C 86.3 F 13.3
+- Beverages, coffee, instant, with chicory · 355 kcal · P 9.3 C 78.4 F 0.2
+- Beverages, coffee, instant, with whitener, reduced calorie · 509 kcal · P 2 C 59.4 F 29.1
+- Beverages, coffee, ready to drink, iced, mocha, milk based · 60 kcal · P 1.5 C 11.4 F 1
+- Beverages, coffee, ready to drink, milk based, sweetened · 71 kcal · P 2 C 12.6 F 1.4
+- Beverages, coffee, ready to drink, vanilla, light, milk based, sweetened · 36 kcal · P 2.1 C 4.3 F 1.1
+- Beverages, tea, black, brewed, prepared with distilled water · 1 kcal · P 0 C 0.3 F 0
+- Beverages, tea, black, brewed, prepared with tap water · 1 kcal · P 0 C 0.3 F 0
+- Beverages, tea, black, brewed, prepared with tap water, decaffeinated · 1 kcal · P 0 C 0.3 F 0
+- Beverages, tea, black, ready to drink · 0 kcal · P 0 C 0 F 0
+- Beverages, tea, black, ready to drink, decaffeinated · 38 kcal · P 0 C 8.8 F 0
+- Beverages, tea, black, ready to drink, decaffeinated, diet · 0 kcal · P 0 C 0.8 F 0
+- Beverages, tea, black, ready-to-drink, lemon, diet · 1 kcal · P 0 C 0.2 F 0
+- Beverages, tea, black, ready-to-drink, lemon, sweetened · 45 kcal · P 0 C 10.8 F 0.2
+- Beverages, tea, black, ready-to-drink, peach, diet · 1 kcal · P 0 C 0.3 F 0
+- Beverages, tea, green, brewed, decaffeinated · 0 kcal · P 0 C 0 F 0
+- Beverages, tea, green, brewed, regular · 1 kcal · P 0.2 C 0 F 0
+- Beverages, tea, green, instant, decaffeinated, lemon, unsweetened, fortified with vitamin C · 378 kcal · P 0 C 94.5 F 0
+- Beverages, tea, green, ready to drink, ginseng and honey, sweetened · 30 kcal · P 0 C 7.2 F 0.2
+- Beverages, tea, green, ready to drink, unsweetened · 0 kcal · P 0 C 0 F 0
+- Beverages, tea, green, ready-to-drink, citrus, diet, fortified with vitamin C · 1 kcal · P 0 C 0.3 F 0
+- Beverages, tea, green, ready-to-drink, diet · 4 kcal · P 0 C 0.9 F 0
+- Beverages, tea, green, ready-to-drink, sweetened · 27 kcal · P 0 C 6.2 F 0.2
+- Beverages, tea, herb, brewed, chamomile · 1 kcal · P 0 C 0.2 F 0
+- Beverages, tea, herb, other than chamomile, brewed · 1 kcal · P 0 C 0.2 F 0
+- Beverages, tea, hibiscus, brewed · 0 kcal · P 0 C 0 F 0
+- Beverages, tea, instant, decaffeinated, lemon, diet · 338 kcal · P 3.3 C 85.4 F 0.6
+- Beverages, tea, instant, decaffeinated, lemon, sweetened · 401 kcal · P 0.1 C 98.6 F 0.7
+- Beverages, tea, instant, decaffeinated, unsweetened · 315 kcal · P 20.2 C 50.2 F 0
+- Beverages, tea, instant, lemon, diet · 2 kcal · P 0 C 0.4 F 0
+- Beverages, tea, instant, lemon, sweetened, powder · 401 kcal · P 0.1 C 97.9 F 0.7
+- Beverages, tea, instant, lemon, sweetened, prepared with water · 35 kcal · P 0 C 8.5 F 0.1
+- Beverages, tea, instant, lemon, unsweetened · 345 kcal · P 7.4 C 73.5 F 0.2
+- Beverages, tea, instant, lemon, with added ascorbic acid · 385 kcal · P 0.6 C 97.6 F 0.3
+- Beverages, tea, instant, sweetened with sodium saccharin, lemon-flavored, powder · 338 kcal · P 3.3 C 85.4 F 0.6
+- Beverages, tea, instant, unsweetened, powder · 315 kcal · P 20.2 C 50.2 F 0
+- Beverages, tea, instant, unsweetened, prepared with water · 1 kcal · P 0.1 C 0.2 F 0
+- Beverages, tea, ready-to-drink, lemon, diet · 2 kcal · P 0 C 0.4 F 0
+- Caffe latte · 54 kcal · P 3 C 4.5 F 2.6
+- Cappuccino · 40 kcal · P 2.2 C 3.4 F 2
+- Espresso · 9 kcal · P 0.1 C 1.7 F 0.2
+- Flat white · 60 kcal · P 3.3 C 5 F 3
+- Frappé, medium sweet, with milk · 40 kcal · P 0.8 C 7 F 1
+- Frappé, sweet, with milk · 55 kcal · P 0.8 C 11 F 0.8
+- Freddo cappuccino, no sugar · 25 kcal · P 1.3 C 1.9 F 1.3
+- Freddo espresso, no sugar · 2 kcal · P 0.1 C 0 F 0
+- Greek coffee, medium sweet · 30 kcal · P 0.1 C 7 F 0.1
+- Hot chocolate with milk · 85 kcal · P 3.2 C 11 F 3
+- Iced latte · 45 kcal · P 2.5 C 4 F 2
+- Tea with sugar · 20 kcal · P 0 C 5 F 0
+
+### Drinks › Water (26)
+
+- Alcoholic beverage, creme de menthe, 72 proof · 371 kcal · P 0 C 41.6 F 0.3
+- Alcoholic beverage, daiquiri, canned (cooked) · 125 kcal · P 0 C 15.7 F 0
+- Alcoholic beverage, daiquiri, prepared-from-recipe · 186 kcal · P 0.1 C 6.8 F 0.1
+- Alcoholic beverage, rice (sake) · 134 kcal · P 0.5 C 5 F 0
+- Alcoholic beverage, tequila sunrise, canned (cooked) · 110 kcal · P 0.3 C 11.3 F 0.1
+- Beverages, almond milk, sweetened, vanilla flavor, ready-to-drink · 38 kcal · P 0.4 C 6.2 F 1
+- Beverages, almond milk, unsweetened, shelf stable · 15 kcal · P 0.4 C 1.1 F 1
+- Beverages, coconut milk, sweetened, fortified with calcium, vitamins A, B12, D2 · 31 kcal · P 0.2 C 2.9 F 2.1
+- Beverages, fruit punch drink, without added nutrients, canned (cooked) · 48 kcal · P 0 C 12 F 0
+- Beverages, fruit punch-flavor drink, powder, without added sodium, prepared with water · 37 kcal · P 0 C 9.5 F 0
+- Beverages, grape drink, canned (cooked) · 61 kcal · P 0 C 15.7 F 0
+- Beverages, orange breakfast drink, ready-to-drink, with added nutrients · 53 kcal · P 0 C 13.1 F 0
+- Beverages, orange drink, canned, with added vitamin C (cooked) · 49 kcal · P 0 C 12.3 F 0.1
+- Beverages, orange-flavor drink, breakfast type, powder · 386 kcal · P 0 C 98.5 F 0
+- Beverages, orange-flavor drink, breakfast type, powder, prepared with water · 49 kcal · P 0 C 12.6 F 0
+- Beverages, rice milk, unsweetened · 47 kcal · P 0.3 C 8.9 F 1
+- Beverages, shake, fast food, strawberry · 113 kcal · P 3.4 C 18.5 F 2.8
+- Beverages, water, bottled, yumberry, pomegranate with anti-oxidants, zero calories · 5 kcal · P 0 C 1.3 F 0
+- Beverages, water, tap, drinking · 0 kcal · P 0 C 0 F 0
+- Beverages, water, tap, municipal · 0 kcal · P 0 C 0 F 0
+- Beverages, water, tap, well · 0 kcal · P 0 C 0 F 0
+- Beverages, yellow green colored citrus soft drink with caffeine · 49 kcal · P 0 C 12.8 F 0
+- Limeade, frozen concentrate, prepared with water · 52 kcal · P 0 C 13.8 F 0
+- Shake, fast food, vanilla · 148 kcal · P 3.4 C 18.7 F 6.5
+- Water, bottled, generic · 0 kcal · P 0 C 0 F 0
+- Water, with corn syrup and/or sugar and low calorie sweetener, fruit flavored · 18 kcal · P 0 C 4.5 F 0
+
+### Drinks › Alcohol (36)
+
+- Alcoholic beverage, beer, light · 29 kcal · P 0.2 C 1.6 F 0
+- Alcoholic beverage, beer, light, higher alcohol · 46 kcal · P 0.3 C 0.8 F 0
+- Alcoholic beverage, beer, light, low carb · 27 kcal · P 0.2 C 0.7 F 0
+- Alcoholic beverage, beer, regular, all · 43 kcal · P 0.5 C 3.6 F 0
+- Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 100 proof · 295 kcal · P 0 C 0 F 0
+- Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof · 231 kcal · P 0 C 0 F 0
+- Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 86 proof · 250 kcal · P 0 C 0.1 F 0
+- Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 90 proof · 263 kcal · P 0 C 0 F 0
+- Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 94 proof · 275 kcal · P 0 C 0 F 0
+- Alcoholic beverage, distilled, rum, 80 proof · 231 kcal · P 0 C 0 F 0
+- Alcoholic beverage, distilled, vodka, 80 proof · 231 kcal · P 0 C 0 F 0
+- Alcoholic beverage, distilled, whiskey, 86 proof · 250 kcal · P 0 C 0.1 F 0
+- Alcoholic beverage, malt beer, hard lemonade · 68 kcal · P 0 C 10.1 F 0
+- Alcoholic beverage, whiskey sour · 149 kcal · P 0 C 13.2 F 0
+- Alcoholic beverage, whiskey sour, canned (cooked) · 119 kcal · P 0 C 13.3 F 0
+- Alcoholic beverage, whiskey sour, prepared from item 14028 · 153 kcal · P 0.1 C 12.8 F 0.1
+- Alcoholic beverage, wine, cooking · 50 kcal · P 0.5 C 6.3 F 0
+- Alcoholic beverage, wine, dessert, dry · 152 kcal · P 0.2 C 11.7 F 0
+- Alcoholic beverage, wine, dessert, sweet · 160 kcal · P 0.2 C 13.7 F 0
+- Alcoholic beverage, wine, light · 49 kcal · P 0.1 C 1.2 F 0
+- Alcoholic beverage, wine, table, all · 83 kcal · P 0.1 C 2.7 F 0
+- Alcoholic beverage, wine, table, red · 85 kcal · P 0.1 C 2.6 F 0
+- Alcoholic beverage, wine, table, white · 82 kcal · P 0.1 C 2.6 F 0
+- Alcoholic beverages, beer, higher alcohol · 58 kcal · P 0.9 C 0.3 F 0
+- Alcoholic beverages, wine, rose · 83 kcal · P 0.4 C 3.8 F 0
+- Beer · 43 kcal · P 0.5 C 3.6 F 0
+- Beverages, carbonated, root beer · 41 kcal · P 0 C 10.6 F 0
+- Cider · 49 kcal · P 0 C 5.5 F 0
+- Cocktail (mojito-type) · 140 kcal · P 0 C 14 F 0
+- Light beer · 29 kcal · P 0.2 C 1.6 F 0
+- Malt beverage, includes non-alcoholic beer · 37 kcal · P 0.2 C 8.1 F 0.1
+- Red wine · 85 kcal · P 0.1 C 2.6 F 0
+- Tsipouro / ouzo · 220 kcal · P 0 C 0 F 0
+- Vodka / whisky / gin · 231 kcal · P 0 C 0 F 0
+- White wine · 82 kcal · P 0.1 C 2.6 F 0
+- Wine · 85 kcal · P 0.1 C 2.6 F 0
+
+## Supplements (12)
+
+### Supplements › Protein powder (5)
+
+- Casein protein · 360 kcal · P 78 C 8 F 1.5
+- Protein shake, ready to drink · 60 kcal · P 8 C 4 F 1
+- Protein smoothie (banana, milk, whey) · 95 kcal · P 8 C 12 F 1.5
+- Vegan protein powder · 380 kcal · P 75 C 8 F 6
+- Whey protein (typical) · 390 kcal · P 78 C 7 F 6
+
+### Supplements › Protein bar (7)
+
+- Cereal bar · 400 kcal · P 6 C 61 F 13
+- ION Caramel Protein Bar · 493 kcal · P 20 C 46.4 F 26
+- Mikres Farmes tou Vounou Cranberry Oat Cereal Bar · 425 kcal · P 5.3 C 65 F 15
+- Nature Valley Crunchy Oats & Honey Cereal Bars · 467 kcal · P 8.7 C 64.3 F 18.1
+- Oat bar (flapjack) · 430 kcal · P 6 C 58 F 18
+- Protein bar (typical) · 360 kcal · P 33 C 30 F 11
+- Protein cookie · 400 kcal · P 25 C 40 F 14
+
+## Ready meals (412)
+
+### Ready meals › Pizza (8)
+
+- Calzone · 260 kcal · P 12 C 30 F 10
+- Lahmacun · 230 kcal · P 10 C 30 F 8
+- Peinirli · 300 kcal · P 12 C 30 F 15
+- Pizza margherita · 250 kcal · P 11 C 31 F 9
+- Pizza special (mixed) · 260 kcal · P 11 C 28 F 11
+- Pizza with chicken · 245 kcal · P 13 C 28 F 9
+- Pizza, pepperoni · 290 kcal · P 12 C 32 F 12.5
+- Pizza, vegetarian · 220 kcal · P 9 C 28 F 8
+
+### Ready meals › Souvlaki & gyros (6)
+
+- Falafel wrap · 230 kcal · P 7 C 28 F 10
+- Gyros portion with fries and pita · 240 kcal · P 12 C 19 F 13
+- Pita gyros, chicken (whole wrap) · 215 kcal · P 11 C 23 F 9
+- Pita kebab · 250 kcal · P 12 C 23 F 12
+- Pita souvlaki, pork (whole wrap) · 235 kcal · P 12 C 22 F 11
+- Souvlaki portion with fries and pita · 220 kcal · P 13 C 18 F 11
+
+### Ready meals › Pies (11)
+
+- Bougatsa with cheese · 300 kcal · P 9 C 28 F 17
+- Bougatsa with cream · 260 kcal · P 6 C 30 F 13
+- Bougatsa with mince · 290 kcal · P 10 C 26 F 16
+- Cheese pie (tiropita) · 330 kcal · P 10 C 26 F 21
+- Chicken pie (kotopita) · 260 kcal · P 12 C 22 F 14
+- Greens pie (hortopita) · 240 kcal · P 6 C 22 F 14
+- Ham and cheese pie · 320 kcal · P 11 C 28 F 18
+- Kalitsounia (cheese pastries) · 320 kcal · P 11 C 32 F 16
+- Meat pie (kreatopita) · 290 kcal · P 11 C 24 F 17
+- Spinach and feta pie · 280 kcal · P 8 C 22 F 18
+- Spinach pie (spanakopita) · 260 kcal · P 8 C 22 F 16
+
+### Ready meals › Sandwiches (27)
+
+- Avocado toast · 190 kcal · P 5 C 18 F 11
+- Bagel with cream cheese · 290 kcal · P 9 C 41 F 10
+- Baguette sandwich (ham & cheese) · 260 kcal · P 13 C 30 F 9
+- Big Mac · 257 kcal · P 12 C 20 F 15
+- BLT sandwich · 250 kcal · P 10 C 22 F 13
+- Burrito, beef and beans · 200 kcal · P 9 C 24 F 7
+- Cheese toastie · 330 kcal · P 13 C 30 F 17
+- Cheeseburger · 265 kcal · P 14 C 24 F 13
+- Chicken burger, breaded · 260 kcal · P 12 C 25 F 12
+- Chicken wrap · 210 kcal · P 13 C 22 F 8
+- Club sandwich with fries · 250 kcal · P 10 C 25 F 12
+- Crepe, ham and cheese · 230 kcal · P 11 C 24 F 10
+- Double burger · 275 kcal · P 16 C 20 F 15
+- Egg muffin (breakfast sandwich) · 230 kcal · P 13 C 24 F 9
+- Grilled chicken sandwich · 220 kcal · P 15 C 22 F 8
+- Ham sandwich · 230 kcal · P 12 C 26 F 8
+- Hot dog (bun + sausage) · 270 kcal · P 10 C 23 F 15
+- Hummus and vegetable wrap · 190 kcal · P 6 C 24 F 7
+- McChicken · 250 kcal · P 10 C 26 F 12
+- Peanut butter toast · 370 kcal · P 13 C 35 F 19
+- Quesadilla, chicken · 280 kcal · P 15 C 22 F 15
+- Sub sandwich, 6 inch (chicken) · 170 kcal · P 11 C 22 F 3.5
+- Toast with turkey and cheese · 270 kcal · P 15 C 28 F 10
+- Tuna sandwich · 230 kcal · P 13 C 23 F 9
+- Turkey sandwich · 230 kcal · P 13 C 25 F 8
+- Vegetable sandwich · 180 kcal · P 6 C 26 F 6
+- Whopper · 231 kcal · P 10 C 18 F 13
+
+### Ready meals › Ready meal (360)
+
+- Baked fish plaki (cooked) · 140 kcal · P 13 C 5 F 7.5
+- Bean salad with tuna · 140 kcal · P 9 C 11 F 6
+- Bean soup (fasolada) · 110 kcal · P 5 C 13 F 4
+- Beef and rice bowl (cooked) · 165 kcal · P 10 C 18 F 5.5
+- Beef in tomato sauce (kokkinisto) · 160 kcal · P 16 C 4 F 9
+- Beef macaroni with tomato sauce, frozen entree, reduced fat · 113 kcal · P 5.9 C 16.6 F 2
+- Beef stew (cooked) · 140 kcal · P 13 C 6 F 7
+- Beef stew, canned entree (cooked) · 99 kcal · P 4.4 C 7 F 5.5
+- Beef stifado (with onions) (cooked) · 150 kcal · P 13 C 6 F 8
+- Beef stroganoff (cooked) · 150 kcal · P 11 C 6 F 9
+- Beef tacos · 220 kcal · P 10 C 18 F 12
+- Beef, corned beef hash, with potato, canned (cooked) · 164 kcal · P 8.7 C 8.2 F 10.2
+- Bifteki portion with fries · 210 kcal · P 11 C 15 F 12
+- Briam (baked vegetables) · 100 kcal · P 2 C 8 F 7
+- Buddha bowl (grains, veg, chickpeas) · 140 kcal · P 5 C 17 F 5.5
+- Burger (bun + patty) · 260 kcal · P 13 C 25 F 12
+- Burrito bowl (chicken) · 140 kcal · P 9 C 15 F 4.5
+- Burrito bowl, chicken · 161 kcal · P 21 C 0.3 F 8.1
+- Burrito bowl, chicken, with beans · 135 kcal · P 13.6 C 5.1 F 5.9
+- Burrito bowl, with beans · 129 kcal · P 8 C 11.6 F 3.4
+- Burrito, bean and cheese, frozen · 221 kcal · P 7.1 C 30.6 F 6.3
+- Burrito, beef and bean, frozen · 239 kcal · P 7.3 C 26.6 F 9.6
+- Burrito, beef and bean, microwaved · 298 kcal · P 8.7 C 32.1 F 11.9
+- Burrito, beef, cheese · 267 kcal · P 13.3 C 26.3 F 10.7
+- Burrito, beef, with beans, cheese · 219 kcal · P 11.1 C 21.4 F 8.5
+- Burrito, chicken, cheese · 244 kcal · P 13.7 C 26.3 F 8.1
+- Burrito, chicken, with beans, cheese · 203 kcal · P 11.4 C 21.4 F 6.7
+- Burrito, pork, cheese · 268 kcal · P 12.9 C 26.3 F 11
+- Burrito, pork, with beans, cheese · 220 kcal · P 10.8 C 21.4 F 8.8
+- Burrito, with beans, cheese · 196 kcal · P 8.1 C 24.6 F 5.2
+- Butter chicken (cooked) · 160 kcal · P 12 C 5 F 10
+- Cabbage rice (lahanorizo) (cooked) · 100 kcal · P 2 C 14 F 4
+- Chicken and quinoa salad · 140 kcal · P 11 C 10 F 6
+- Chicken biryani (cooked) · 170 kcal · P 9 C 22 F 5
+- Chicken Caesar salad · 140 kcal · P 10 C 5 F 9
+- Chicken curry (cooked) · 140 kcal · P 12 C 6 F 7.5
+- Chicken fajita filling (cooked) · 130 kcal · P 16 C 4 F 5.5
+- Chicken in tomato sauce (cooked) · 140 kcal · P 15 C 3 F 7.5
+- Chicken katsu curry (cooked) · 170 kcal · P 8 C 22 F 5.5
+- Chicken noodle soup (cooked) · 40 kcal · P 3 C 4.5 F 1.2
+- Chicken or turkey salad, made with light mayonnaise · 146 kcal · P 13.6 C 4.4 F 8.2
+- Chicken or turkey salad, made with mayonnaise · 235 kcal · P 13.9 C 2.5 F 18.8
+- Chicken pasta (cooked) · 160 kcal · P 11 C 18 F 4.5
+- Chicken pot pie, frozen entree, prepared · 204 kcal · P 5.1 C 18.1 F 11.9
+- Chicken rice bowl with vegetables (cooked) · 140 kcal · P 11 C 17 F 3
+- Chicken soup (cooked) · 50 kcal · P 4 C 4 F 1.8
+- Chicken soup avgolemono (cooked) · 60 kcal · P 4.5 C 5 F 2.5
+- Chicken stir-fry with vegetables (cooked) · 110 kcal · P 12 C 5 F 4.5
+- Chicken tenders, breaded, frozen, prepared · 240 kcal · P 14.6 C 13.2 F 13.6
+- Chicken teriyaki (cooked) · 160 kcal · P 20 C 8 F 5
+- Chicken tikka masala (cooked) · 145 kcal · P 12 C 6 F 8
+- Chicken with hilopites (cooked) · 150 kcal · P 10 C 16 F 5
+- Chicken with orzo (giouvetsi) (cooked) · 150 kcal · P 10 C 16 F 5
+- Chicken with rice · 150 kcal · P 12 C 16 F 4
+- Chicken, nuggets, dark and white meat, precooked, frozen, not reheated (cooked) · 268 kcal · P 12 C 14.5 F 17.3
+- Chicken, nuggets, white meat, precooked, frozen, not reheated (cooked) · 261 kcal · P 14.4 C 15.5 F 15.4
+- Chicken, thighs, frozen, breaded, reheated (cooked) · 334 kcal · P 18.7 C 14.1 F 22.5
+- Chickpea curry (cooked) · 140 kcal · P 5 C 15 F 6
+- Chickpea soup (revithia) (cooked) · 130 kcal · P 6 C 15 F 5
+- Chili con carne (cooked) · 120 kcal · P 9 C 9 F 5
+- Chili con carne with beans, canned entree (cooked) · 107 kcal · P 5.8 C 9.8 F 3.5
+- Chili with beans, microwavable bowls · 100 kcal · P 5.9 C 8 F 3.7
+- Chili, no beans, canned entree (cooked) · 118 kcal · P 7.5 C 5.6 F 7.1
+- Chow mein (cooked) · 150 kcal · P 7 C 18 F 5.5
+- Club sandwich · 240 kcal · P 11 C 20 F 13
+- Corn dogs, frozen, prepared · 250 kcal · P 8.6 C 26 F 12
+- Courgette fritters (cooked) · 230 kcal · P 7 C 16 F 15
+- Cream of mushroom soup (cooked) · 70 kcal · P 1.5 C 6 F 4.5
+- Dakos · 200 kcal · P 5 C 18 F 12
+- Dolmades (stuffed vine leaves) · 160 kcal · P 2.5 C 18 F 8.5
+- Dumpling, potato- or cheese-filled, frozen · 195 kcal · P 5.3 C 28.7 F 6.1
+- Dumplings (gyoza) (cooked) · 190 kcal · P 8 C 24 F 7
+- Egg rolls, chicken, refrigerated, heated (cooked) · 197 kcal · P 10.4 C 26.1 F 4.5
+- Egg rolls, pork, refrigerated, heated (cooked) · 227 kcal · P 9.9 C 28.5 F 8.2
+- Egg rolls, vegetable, frozen, prepared · 214 kcal · P 6 C 29.4 F 7
+- Fish and chips (cooked) · 220 kcal · P 9 C 20 F 12
+- Fish broth · 16 kcal · P 2 C 0.4 F 0.6
+- Fish soup (psarosoupa) (cooked) · 55 kcal · P 6 C 4 F 1.5
+- Gemista (stuffed vegetables) · 120 kcal · P 2 C 15 F 6
+- Gemista with mince (cooked) · 140 kcal · P 6 C 13 F 7
+- Gigantes beans, baked · 140 kcal · P 5 C 14 F 7
+- Giouvetsi (beef with orzo) · 170 kcal · P 10 C 16 F 7
+- Greek salad (horiatiki) · 125 kcal · P 3 C 4 F 11
+- Green beans in tomato (fasolakia) (cooked) · 95 kcal · P 1.8 C 6 F 7
+- Imam bayildi (cooked) · 130 kcal · P 1.8 C 8 F 10
+- Kebab box with fries · 230 kcal · P 11 C 20 F 12
+- Kebab with yogurt (yaourtlou) (cooked) · 170 kcal · P 10 C 12 F 9
+- Kung pao chicken (cooked) · 170 kcal · P 14 C 8 F 9
+- Lamb kleftiko (cooked) · 220 kcal · P 18 C 6 F 14
+- Lamb with potatoes (oven) (cooked) · 190 kcal · P 12 C 11 F 11
+- Lasagna (cooked) · 165 kcal · P 9 C 15 F 7.5
+- Lasagna with meat & sauce, frozen entree · 124 kcal · P 6.6 C 13 F 4.4
+- Lasagna with meat & sauce, low-fat, frozen entree · 101 kcal · P 6.8 C 12.2 F 2.2
+- Lasagna with meat sauce, frozen, prepared · 135 kcal · P 7.3 C 13.7 F 4.9
+- Lasagna, cheese, frozen, prepared · 130 kcal · P 6.5 C 12.1 F 5.3
+- Lasagna, cheese, frozen, unprepared (uncooked) · 145 kcal · P 5.1 C 19.9 F 4.2
+- Lemon chicken with potatoes (cooked) · 155 kcal · P 12 C 10 F 7.5
+- Lentil dal (cooked) · 115 kcal · P 6 C 14 F 3.5
+- Lentil soup (fakes) · 110 kcal · P 6 C 14 F 3.5
+- Macaroni and cheese (cooked) · 165 kcal · P 7 C 19 F 6.5
+- Macaroni and cheese, frozen entree · 149 kcal · P 5.6 C 16.2 F 6.4
+- Macaroni or noodles with cheese, microwaveable, unprepared (uncooked) · 388 kcal · P 11.5 C 69.2 F 6.6
+- Magiritsa (cooked) · 90 kcal · P 7 C 4 F 5
+- Meatball soup (giouvarlakia) (cooked) · 100 kcal · P 6 C 7 F 5.5
+- Moussaka · 150 kcal · P 7 C 9 F 10
+- Okra in tomato (bamies) (cooked) · 100 kcal · P 2 C 6 F 7.5
+- Pad thai (cooked) · 170 kcal · P 7 C 22 F 6
+- Paella (cooked) · 160 kcal · P 9 C 20 F 5
+- Papoutsakia (stuffed aubergines) (cooked) · 150 kcal · P 6 C 8 F 10.5
+- Pasta alfredo (cooked) · 190 kcal · P 6 C 20 F 9.5
+- Pasta salad · 160 kcal · P 4.5 C 20 F 7
+- Pasta with pesto (cooked) · 220 kcal · P 6 C 25 F 10
+- Pasta with tomato sauce (cooked) · 130 kcal · P 4.2 C 23 F 2.3
+- Pasta with tomato sauce, no meat, canned (cooked) · 71 kcal · P 2.2 C 13 F 0.7
+- Pastitsada (cooked) · 170 kcal · P 10 C 18 F 6.5
+- Pastitsio · 190 kcal · P 9 C 15 F 10
+- Peas in tomato (arakas) (cooked) · 110 kcal · P 4 C 10 F 5.5
+- Pita gyros, pork (whole wrap) · 230 kcal · P 10 C 22 F 11
+- Pita souvlaki, chicken (whole wrap) · 210 kcal · P 12 C 22 F 8
+- Pizza rolls, frozen, unprepared (uncooked) · 328 kcal · P 8.7 C 49.5 F 10
+- Pizza with pepperoni, from frozen, medium crust · 275 kcal · P 11.5 C 25.3 F 13.1
+- Pizza with pepperoni, from frozen, thick crust · 276 kcal · P 10.7 C 26 F 13.4
+- Pizza with pepperoni, from frozen, thin crust · 274 kcal · P 12.2 C 24.6 F 12.7
+- Pizza, cheese, from frozen, thick crust · 268 kcal · P 10.4 C 26.8 F 12.3
+- Pizza, cheese, from frozen, thin crust · 263 kcal · P 11.9 C 25.8 F 11.1
+- Pizza, cheese, with vegetables, from frozen, thin crust · 240 kcal · P 9.2 C 24.4 F 10.8
+- Poke bowl (salmon) · 150 kcal · P 8 C 18 F 5
+- Pork with celery (cooked) · 140 kcal · P 12 C 3 F 9
+- Pork with lemon (lemonato) (cooked) · 190 kcal · P 20 C 2 F 11
+- Potato salad with egg · 157 kcal · P 2 C 14.9 F 9.4
+- Potsticker or wonton, pork and vegetable, frozen, unprepared (uncooked) · 136 kcal · P 8.3 C 11.9 F 5.5
+- Pulled pork in barbecue sauce · 168 kcal · P 13.2 C 17.5 F 4.4
+- Pumpkin soup (cooked) · 55 kcal · P 1.2 C 7 F 2.5
+- Quesadilla, chicken · 287 kcal · P 14.4 C 25.4 F 13
+- Quesadilla, chicken, with vegetables · 270 kcal · P 11.3 C 26.1 F 12.1
+- Quesadilla, with vegetables · 253 kcal · P 8.1 C 27 F 11.3
+- Quinoa salad · 150 kcal · P 4 C 16 F 7.5
+- Ratatouille (cooked) · 70 kcal · P 1.3 C 6 F 4.5
+- Ravioli, cheese with tomato sauce, frozen, not prepared, includes regular and light entrees · 111 kcal · P 4.5 C 15.9 F 2.6
+- Ravioli, cheese-filled, canned (cooked) · 77 kcal · P 2.5 C 12.3 F 1.5
+- Ravioli, meat-filled, with tomato sauce or meat sauce, canned (cooked) · 97 kcal · P 3.2 C 11.8 F 3.4
+- Rice and beans (cooked) · 130 kcal · P 4.5 C 24 F 1.5
+- Rice bowl with chicken, frozen entree, prepared (includes fried, teriyaki, and sweet and sour varieties) (cooked) · 126 kcal · P 5.7 C 21.8 F 1.6
+- Salisbury steak with gravy, frozen · 149 kcal · P 7 C 5.8 F 10.5
+- Salmon and rice bowl (cooked) · 160 kcal · P 9 C 17 F 6
+- Salmon nigiri · 170 kcal · P 8 C 26 F 3.5
+- Sausage, egg and cheese breakfast biscuit · 324 kcal · P 9.5 C 19.6 F 22.1
+- Shrimp pasta (garidomakaronada) (cooked) · 150 kcal · P 9 C 19 F 4
+- Shrimp saganaki (cooked) · 140 kcal · P 12 C 4 F 8
+- Soup, bean & ham, canned, reduced sodium, prepared with water or ready-to-serve (cooked) · 81 kcal · P 4.2 C 9.7 F 1
+- Soup, bean with bacon, condensed, single brand · 117 kcal · P 6.5 C 13.4 F 2.1
+- Soup, bean with frankfurters, canned, condensed (cooked) · 142 kcal · P 7.6 C 12.2 F 5.3
+- Soup, bean with ham, canned, chunky, ready-to-serve (cooked) · 95 kcal · P 5.2 C 6.6 F 3.5
+- Soup, bean with pork, canned, condensed (cooked) · 129 kcal · P 5.9 C 11.1 F 4.4
+- Soup, bean with pork, canned, prepared with equal volume water (cooked) · 63 kcal · P 2.9 C 5.4 F 2.2
+- Soup, beef · 47 kcal · P 3.3 C 3.2 F 2.1
+- Soup, beef and mushroom, low sodium, chunk style · 69 kcal · P 4.3 C 9.4 F 2.3
+- Soup, beef and vegetables, canned, ready-to-serve (cooked) · 48 kcal · P 3.2 C 5 F 1.2
+- Soup, beef and vegetables, reduced sodium, canned, ready-to-serve (cooked) · 42 kcal · P 3.3 C 4.2 F 1
+- Soup, beef barley, ready to serve · 52 kcal · P 2.8 C 7 F 1
+- Soup, beef broth bouillon and consomme, canned, condensed (cooked) · 11 kcal · P 2.5 C 0.3 F 0
+- Soup, beef broth or bouillon canned, ready-to-serve (cooked) · 7 kcal · P 1.1 C 0 F 0.2
+- Soup, beef broth or bouillon, powder, dry · 213 kcal · P 16 C 17.4 F 8.9
+- Soup, beef broth or bouillon, powder, prepared with water · 3 kcal · P 0.2 C 0.3 F 0.1
+- Soup, beef broth, bouillon, consomme, prepared with equal volume water · 12 kcal · P 2.2 C 0.7 F 0
+- Soup, beef broth, cubed, dry · 170 kcal · P 17.3 C 16.1 F 4
+- Soup, beef broth, cubed, prepared with water · 3 kcal · P 0.2 C 0.3 F 0.1
+- Soup, beef broth, less/reduced sodium, ready to serve · 6 kcal · P 1.1 C 0.2 F 0.1
+- Soup, beef mushroom, canned, condensed (cooked) · 61 kcal · P 4.6 C 5 F 2.4
+- Soup, beef mushroom, canned, prepared with equal volume water (cooked) · 30 kcal · P 2.4 C 2.5 F 1.2
+- Soup, beef noodle, canned, condensed (cooked) · 67 kcal · P 3.9 C 6.6 F 2.5
+- Soup, beef noodle, canned, prepared with equal volume water (cooked) · 34 kcal · P 1.9 C 3.3 F 1.2
+- Soup, beef stroganoff, canned, chunky style, ready-to-serve (cooked) · 98 kcal · P 5.1 C 8.4 F 4.6
+- Soup, beef, canned · 37 kcal · P 1.9 C 4 F 1.2
+- Soup, black bean, canned, condensed (cooked) · 91 kcal · P 4.8 C 8.6 F 1.3
+- Soup, black bean, canned, prepared with equal volume water (cooked) · 46 kcal · P 2.4 C 4.3 F 0.7
+- Soup, bouillon cubes and granules, low sodium, dry · 438 kcal · P 16.7 C 64.7 F 13.9
+- Soup, broccoli cheese, canned, condensed, commercial (cooked) · 87 kcal · P 2.1 C 5.9 F 5.3
+- Soup, cheese, canned, condensed (cooked) · 82 kcal · P 0.8 C 9.1 F 3.9
+- Soup, cheese, canned, prepared with equal volume milk (cooked) · 92 kcal · P 3.8 C 6.1 F 5.8
+- Soup, cheese, canned, prepared with equal volume water (cooked) · 63 kcal · P 2.2 C 3.9 F 4.2
+- Soup, chicken · 40 kcal · P 3.4 C 3.2 F 1.1
+- Soup, chicken and vegetable, canned, ready-to-serve (cooked) · 33 kcal · P 2 C 3.8 F 0.7
+- Soup, chicken broth cubes, dry · 198 kcal · P 14.6 C 23.5 F 4.7
+- Soup, chicken broth or bouillon, dry · 267 kcal · P 16.7 C 18 F 13.9
+- Soup, chicken broth or bouillon, dry, prepared with water · 4 kcal · P 0.3 C 0.3 F 0.2
+- Soup, chicken broth, canned, condensed (cooked) · 31 kcal · P 4.4 C 0.8 F 1
+- Soup, chicken broth, canned, prepared with equal volume water (cooked) · 16 kcal · P 2 C 0.4 F 0.6
+- Soup, chicken broth, less/reduced sodium, ready to serve · 7 kcal · P 1.4 C 0.4 F 0
+- Soup, chicken broth, low sodium, canned (cooked) · 16 kcal · P 2 C 1.2 F 0.6
+- Soup, chicken broth, ready-to-serve · 6 kcal · P 0.6 C 0.4 F 0.2
+- Soup, chicken corn chowder, chunky, ready-to-serve, single brand · 99 kcal · P 3.1 C 6.6 F 6.3
+- Soup, chicken gumbo, canned, condensed (cooked) · 45 kcal · P 2.1 C 5.1 F 1.1
+- Soup, chicken gumbo, canned, prepared with equal volume water (cooked) · 23 kcal · P 1.1 C 2.6 F 0.6
+- Soup, chicken mushroom, canned, condensed (cooked) · 100 kcal · P 1.6 C 8.8 F 4.8
+- Soup, chicken mushroom, canned, prepared with equal volume water (cooked) · 54 kcal · P 1.8 C 3.7 F 3.8
+- Soup, chicken noodle · 53 kcal · P 3.8 C 5.5 F 1.4
+- Soup, chicken noodle, canned · 42 kcal · P 2.4 C 5.2 F 1
+- Soup, chicken noodle, canned, condensed (cooked) · 48 kcal · P 2.4 C 5.2 F 1.6
+- Soup, chicken noodle, canned, prepared with equal volume water (cooked) · 24 kcal · P 1.2 C 2.5 F 0.8
+- Soup, chicken noodle, low sodium, canned, prepared with equal volume water (cooked) · 25 kcal · P 1.3 C 2.8 F 1
+- Soup, chicken noodle, reduced sodium, canned, ready-to-serve (cooked) · 41 kcal · P 3.3 C 3 F 1.3
+- Soup, chicken rice, canned, chunky, ready-to-serve (cooked) · 53 kcal · P 5.1 C 5 F 1.3
+- Soup, chicken vegetable with potato and cheese, chunky, ready-to-serve · 65 kcal · P 1.2 C 4.9 F 4.5
+- Soup, chicken vegetable, canned, condensed (cooked) · 61 kcal · P 2.9 C 6.3 F 2.3
+- Soup, chicken with rice, canned, condensed (cooked) · 68 kcal · P 1.8 C 10.7 F 1.6
+- Soup, chicken with rice, canned, prepared with equal volume water (cooked) · 24 kcal · P 1.5 C 2.6 F 0.8
+- Soup, chicken, canned · 33 kcal · P 2 C 4 F 0.7
+- Soup, chicken, canned, chunky, ready-to-serve (cooked) · 71 kcal · P 5.1 C 6.3 F 2.6
+- Soup, chicken, canned, reduced sodium · 34 kcal · P 2 C 4 F 0.7
+- Soup, chili beef, canned, condensed (cooked) · 117 kcal · P 5.1 C 16.4 F 2.5
+- Soup, chili beef, canned, prepared with equal volume water (cooked) · 57 kcal · P 2.5 C 8 F 1.2
+- Soup, chunky beef, canned, ready-to-serve (cooked) · 66 kcal · P 4 C 9.5 F 1.1
+- Soup, chunky chicken noodle, canned, ready-to-serve (cooked) · 41 kcal · P 3.1 C 3.7 F 1.2
+- Soup, chunky vegetable, canned, ready-to-serve (cooked) · 39 kcal · P 1.1 C 6.8 F 0.4
+- Soup, chunky vegetable, reduced sodium, canned, ready-to-serve (cooked) · 50 kcal · P 1.2 C 9.2 F 0.5
+- Soup, clam chowder, manhattan style, canned, chunky, ready-to-serve (cooked) · 56 kcal · P 3 C 6.6 F 1.4
+- Soup, clam chowder, manhattan, canned, condensed (cooked) · 61 kcal · P 1.7 C 8.5 F 1.8
+- Soup, clam chowder, manhattan, canned, prepared with equal volume water (cooked) · 30 kcal · P 0.9 C 4.2 F 0.9
+- Soup, clam chowder, new england, canned, condensed (cooked) · 72 kcal · P 3.2 C 9.6 F 2.1
+- Soup, clam chowder, new england, canned, prepared with equal volume low fat (2%) milk (cooked) · 61 kcal · P 3.2 C 7.2 F 2
+- Soup, clam chowder, new england, canned, prepared with equal volume water (cooked) · 35 kcal · P 1.6 C 4.8 F 1
+- Soup, clam chowder, new england, canned, ready-to-serve (cooked) · 79 kcal · P 2.6 C 7.3 F 3.9
+- Soup, clam chowder, new england, reduced sodium, canned, ready-to-serve (cooked) · 70 kcal · P 2.3 C 4.9 F 4.2
+- Soup, cream of asparagus, canned, condensed (cooked) · 69 kcal · P 1.8 C 8.1 F 3.3
+- Soup, cream of asparagus, canned, prepared with equal volume milk (cooked) · 65 kcal · P 2.6 C 6.3 F 3.3
+- Soup, cream of asparagus, canned, prepared with equal volume water (cooked) · 35 kcal · P 0.9 C 4.2 F 1.7
+- Soup, cream of celery, canned, condensed (cooked) · 72 kcal · P 1.3 C 6.4 F 4.5
+- Soup, cream of celery, canned, prepared with equal volume milk (cooked) · 66 kcal · P 2.3 C 5.6 F 3.9
+- Soup, cream of celery, canned, prepared with equal volume water (cooked) · 37 kcal · P 0.7 C 3.3 F 2.3
+- Soup, cream of chicken, canned, condensed (cooked) · 90 kcal · P 2.4 C 7.2 F 5.8
+- Soup, cream of chicken, canned, condensed, reduced sodium (cooked) · 58 kcal · P 1.8 C 9.1 F 1.3
+- Soup, cream of chicken, canned, prepared with equal volume milk (cooked) · 77 kcal · P 3 C 5.9 F 4.6
+- Soup, cream of chicken, canned, prepared with equal volume water (cooked) · 48 kcal · P 1.4 C 3.7 F 3
+- Soup, cream of mushroom, canned, condensed (cooked) · 79 kcal · P 1.4 C 6.1 F 5.3
+- Soup, cream of mushroom, canned, condensed, reduced sodium (cooked) · 52 kcal · P 1.2 C 7.5 F 1.7
+- Soup, cream of mushroom, canned, prepared with equal volume low fat (2%) milk (cooked) · 65 kcal · P 2.4 C 5.5 F 3.6
+- Soup, cream of mushroom, canned, prepared with equal volume water (cooked) · 39 kcal · P 0.7 C 3 F 2.6
+- Soup, cream of mushroom, low sodium, ready-to-serve, canned (cooked) · 53 kcal · P 1 C 4.3 F 3.7
+- Soup, cream of onion, canned, condensed (cooked) · 88 kcal · P 2.2 C 10 F 4.2
+- Soup, cream of onion, canned, prepared with equal volume milk (cooked) · 75 kcal · P 2.7 C 7.1 F 3.8
+- Soup, cream of onion, canned, prepared with equal volume water (cooked) · 44 kcal · P 1.1 C 4.8 F 2.2
+- Soup, cream of potato, canned, condensed (cooked) · 74 kcal · P 1.5 C 11.5 F 1.9
+- Soup, cream of potato, canned, prepared with equal volume milk (cooked) · 60 kcal · P 2.3 C 6.7 F 2.6
+- Soup, cream of potato, canned, prepared with equal volume water (cooked) · 30 kcal · P 0.7 C 4.5 F 1
+- Soup, cream of shrimp, canned, condensed (cooked) · 72 kcal · P 2.2 C 6.3 F 4.1
+- Soup, cream of shrimp, canned, prepared with equal volume low fat (2%) milk (cooked) · 61 kcal · P 2.8 C 5.5 F 3.2
+- Soup, cream of shrimp, canned, prepared with equal volume water (cooked) · 36 kcal · P 1.1 C 3.2 F 2.1
+- Soup, cream of vegetable, dry, powder · 446 kcal · P 8 C 49.1 F 24.1
+- Soup, lentil · 60 kcal · P 3.8 C 6.5 F 0.7
+- Soup, lentil, canned · 43 kcal · P 2.5 C 4.7 F 0.6
+- Soup, lentil, canned, reduced sodium · 43 kcal · P 2.5 C 4.7 F 0.6
+- Soup, lentil, with meat · 78 kcal · P 5.9 C 5.6 F 2.3
+- Soup, minestrone · 40 kcal · P 1.7 C 5.8 F 0.5
+- Soup, minestrone, canned, chunky, ready-to-serve (cooked) · 53 kcal · P 2.1 C 6.2 F 1.2
+- Soup, minestrone, canned, condensed (cooked) · 68 kcal · P 3.5 C 8.4 F 2.1
+- Soup, minestrone, canned, prepared with equal volume water (cooked) · 34 kcal · P 1.8 C 4.3 F 1
+- Soup, minestrone, canned, reduced sodium, ready-to-serve (cooked) · 50 kcal · P 2 C 6.6 F 0.8
+- Soup, mushroom barley, canned, prepared with equal volume water (cooked) · 30 kcal · P 0.8 C 4.5 F 0.9
+- Soup, mushroom with beef stock, canned, condensed (cooked) · 68 kcal · P 2.5 C 7.3 F 3.2
+- Soup, mushroom with beef stock, canned, prepared with equal volume water (cooked) · 35 kcal · P 1.3 C 3.5 F 1.7
+- Soup, onion, canned, condensed (cooked) · 46 kcal · P 3.1 C 6 F 1.4
+- Soup, oyster stew, canned, condensed (cooked) · 48 kcal · P 1.7 C 3.3 F 3.1
+- Soup, oyster stew, canned, prepared with equal volume milk (cooked) · 55 kcal · P 2.5 C 4 F 3.2
+- Soup, pea, green, canned, condensed (cooked) · 125 kcal · P 6.5 C 16.3 F 2.2
+- Soup, pea, green, canned, prepared with equal volume milk (cooked) · 94 kcal · P 5 C 11.6 F 2.8
+- Soup, pea, green, canned, prepared with equal volume water (cooked) · 61 kcal · P 3.2 C 8 F 1.1
+- Soup, pea, low sodium, prepared with equal volume water · 62 kcal · P 3.2 C 8 F 1.1
+- Soup, pea, split with ham, canned, chunky, ready-to-serve (cooked) · 77 kcal · P 4.6 C 9.5 F 1.7
+- Soup, pea, split with ham, canned, condensed (cooked) · 141 kcal · P 7.7 C 19.1 F 3.3
+- Soup, pea, split with ham, canned, prepared with equal volume water (cooked) · 75 kcal · P 4.1 C 10.2 F 1.7
+- Soup, ramen noodle, any flavor, dry · 440 kcal · P 10.2 C 57.4 F 17.6
+- Soup, ramen noodle, beef flavor, dry · 441 kcal · P 10.1 C 57.3 F 17.7
+- Soup, ramen noodle, chicken flavor, dry · 439 kcal · P 10.2 C 57.3 F 17.5
+- Soup, ramen noodle, dry, any flavor, reduced fat, reduced sodium · 350 kcal · P 10.9 C 68.3 F 2.5
+- Soup, split pea · 61 kcal · P 3.6 C 6.8 F 0.7
+- Soup, split pea, with meat · 80 kcal · P 5.6 C 5.8 F 2.4
+- Soup, stock, beef, home-prepared · 13 kcal · P 2 C 1.2 F 0.1
+- Soup, stock, chicken, home-prepared · 36 kcal · P 2.5 C 3.5 F 1.2
+- Soup, stock, fish, home-prepared · 16 kcal · P 2.3 C 0 F 0.8
+- Soup, tomato · 19 kcal · P 0.7 C 2.7 F 0.4
+- Soup, tomato beef with noodle, canned, condensed (cooked) · 112 kcal · P 3.6 C 15.7 F 3.4
+- Soup, tomato beef with noodle, canned, prepared with equal volume water (cooked) · 56 kcal · P 1.8 C 7.8 F 1.7
+- Soup, tomato bisque, canned, condensed (cooked) · 96 kcal · P 1.8 C 17.7 F 2
+- Soup, tomato bisque, canned, prepared with equal volume milk (cooked) · 79 kcal · P 2.5 C 11.5 F 2.6
+- Soup, tomato bisque, canned, prepared with equal volume water (cooked) · 50 kcal · P 0.9 C 9.4 F 1
+- Soup, tomato rice, canned, condensed (cooked) · 93 kcal · P 1.6 C 15.8 F 2.1
+- Soup, tomato rice, canned, prepared with equal volume water (cooked) · 47 kcal · P 0.8 C 7.8 F 1.1
+- Soup, tomato, canned · 34 kcal · P 0.6 C 7.1 F 0.3
+- Soup, tomato, canned, condensed (cooked) · 66 kcal · P 1.5 C 14.1 F 0.4
+- Soup, tomato, canned, condensed, reduced sodium (cooked) · 65 kcal · P 1.6 C 12.2 F 0.6
+- Soup, tomato, canned, prepared with equal volume low fat (2%) milk (cooked) · 55 kcal · P 2.4 C 9.3 F 1.2
+- Soup, tomato, canned, prepared with equal volume water, commercial (cooked) · 32 kcal · P 0.7 C 7 F 0.2
+- Soup, tomato, low sodium, with water · 30 kcal · P 0.8 C 6 F 0.3
+- Soup, turkey noodle, canned, prepared with equal volume water (cooked) · 28 kcal · P 1.6 C 3.2 F 0.8
+- Soup, turkey vegetable, canned, prepared with equal volume water (cooked) · 30 kcal · P 1.3 C 3.4 F 1.3
+- Soup, vegetable · 27 kcal · P 0.8 C 4.1 F 0.5
+- Soup, vegetable beef, canned, condensed (cooked) · 63 kcal · P 4.5 C 6.5 F 1.5
+- Soup, vegetable beef, canned, prepared with equal volume water (cooked) · 31 kcal · P 2.2 C 3.3 F 0.8
+- Soup, vegetable beef, microwavable, ready-to-serve, single brand · 44 kcal · P 6.2 C 1.8 F 0.7
+- Soup, vegetable broth, ready to serve · 5 kcal · P 0.2 C 0.9 F 0.1
+- Soup, vegetable chicken, canned, prepared with water, low sodium (cooked) · 69 kcal · P 5.1 C 8.4 F 2
+- Soup, vegetable soup, condensed, low sodium, prepared with equal volume water · 33 kcal · P 1.1 C 5 F 0.5
+- Soup, vegetable with beef broth, canned, condensed (cooked) · 66 kcal · P 2.4 C 9.4 F 1.6
+- Soup, vegetable with beef broth, canned, prepared with equal volume water (cooked) · 33 kcal · P 1.2 C 4.7 F 0.8
+- Soup, vegetable, canned · 38 kcal · P 1.1 C 6.4 F 0.4
+- Soup, vegetable, canned, low sodium, condensed (cooked) · 65 kcal · P 2.2 C 10 F 0.9
+- Soup, vegetable, canned, reduced sodium · 38 kcal · P 1.1 C 6.4 F 0.4
+- Soup, vegetable, with meat · 44 kcal · P 3.4 C 3.2 F 1.6
+- Soup, vegetarian vegetable, canned, condensed (cooked) · 59 kcal · P 1.7 C 9.3 F 1.6
+- Soup, vegetarian vegetable, canned, prepared with equal volume water (cooked) · 28 kcal · P 0.9 C 4.6 F 0.8
+- Soutzoukakia (meatballs in tomato) (cooked) · 180 kcal · P 12 C 7 F 11
+- Spaghetti bolognese · 160 kcal · P 8 C 20 F 5
+- Spaghetti carbonara · 220 kcal · P 8 C 22 F 11
+- Spaghetti with meat sauce, frozen entree · 90 kcal · P 5.1 C 13.4 F 1
+- Spaghetti with mince (makaronada) (cooked) · 165 kcal · P 8.5 C 20 F 5.5
+- Spaghetti, with meatballs in tomato sauce, canned (cooked) · 100 kcal · P 4.4 C 8.8 F 4.1
+- Spetsofai (sausage and peppers) (cooked) · 200 kcal · P 8 C 6 F 16
+- Spinach rice (spanakorizo) (cooked) · 110 kcal · P 2.8 C 15 F 4.5
+- Split pea soup, canned, reduced sodium, prepared with water or ready-to serve (cooked) · 71 kcal · P 3.9 C 9.9 F 0.9
+- Split pea with ham soup, canned, reduced sodium, prepared with water or ready-to-serve (cooked) · 68 kcal · P 4 C 9.5 F 0.7
+- Spring rolls, fried (cooked) · 250 kcal · P 5.5 C 28 F 13
+- Stew, beef · 107 kcal · P 8.8 C 5 F 5.1
+- Stew, beef, canned · 100 kcal · P 5 C 5.4 F 6
+- Stew, chicken · 84 kcal · P 9.2 C 5 F 2.3
+- Stew, pork · 109 kcal · P 8.4 C 5 F 5.4
+- Stew, vegetable · 47 kcal · P 1.4 C 8 F 0.2
+- Stuffed cabbage rolls (cooked) · 110 kcal · P 6 C 9 F 5.5
+- Stuffed vine leaves with meat (cooked) · 140 kcal · P 7 C 10 F 8
+- Sushi (mixed rolls) · 150 kcal · P 6 C 28 F 1.5
+- Sweet and sour chicken (cooked) · 220 kcal · P 11 C 25 F 8
+- Taquitos, frozen, beef and cheese, oven-heated (cooked) · 287 kcal · P 9.4 C 30.7 F 12.8
+- Taquitos, frozen, chicken and cheese, oven-heated (cooked) · 284 kcal · P 9.2 C 30.7 F 12.5
+- Toast, ham & cheese · 280 kcal · P 14 C 28 F 12
+- Tomato fritters (Santorini) (cooked) · 210 kcal · P 4 C 20 F 12
+- Tomato soup (cooked) · 45 kcal · P 1 C 7 F 1.5
+- Tortellini, pasta with cheese filling, fresh-refrigerated, as purchased · 307 kcal · P 13.5 C 45.1 F 7.2
+- Trahanas soup (cooked) · 80 kcal · P 3 C 12 F 2
+- Tuna pasta (cooked) · 160 kcal · P 10 C 19 F 5
+- Tuna salad, made with light mayonnaise · 106 kcal · P 9.8 C 4.4 F 5.4
+- Tuna salad, made with mayonnaise · 194 kcal · P 10.1 C 2.5 F 15.8
+- Turkey, stuffing, mashed potatoes w/gravy, assorted vegetables, frozen, microwaved · 128 kcal · P 7 C 15 F 3.9
+- Turnover, cheese-filled, tomato-based sauce, frozen, unprepared (uncooked) · 235 kcal · P 10.2 C 25.7 F 9.5
+- Turnover, chicken- or turkey-, and vegetable-filled, reduced fat, frozen · 168 kcal · P 7.9 C 18.6 F 5.5
+- Turnover, filled with egg, meat and cheese, frozen · 228 kcal · P 7.9 C 19.9 F 12.6
+- Turnover, meat- and cheese-filled, tomato-based sauce, reduced fat, frozen · 215 kcal · P 9.5 C 31.1 F 5.5
+- Tzatziki · 110 kcal · P 4 C 4 F 8.5
+- Vegetable curry (cooked) · 100 kcal · P 2.5 C 10 F 5.5
+- Vegetable soup (cooked) · 40 kcal · P 1.2 C 5.5 F 1.5
+- Vegetarian moussaka (cooked) · 120 kcal · P 3 C 11 F 7
+- Veggie burger patty (cooked) · 190 kcal · P 11 C 15 F 9
+- Wasabi · 292 kcal · P 2.2 C 40 F 10.9
+- White pizza, cheese, thick crust · 280 kcal · P 11.8 C 30.5 F 11.4
+- White pizza, cheese, thin crust · 285 kcal · P 12.4 C 26.5 F 13.7
+- White pizza, cheese, with meat and vegetables, thick crust · 270 kcal · P 11.7 C 24.2 F 13.3
+- White pizza, cheese, with meat and vegetables, thin crust · 272 kcal · P 12.1 C 20.1 F 15.3
+- White pizza, cheese, with meat, thick crust · 296 kcal · P 12.8 C 26.1 F 14.8
+- White pizza, cheese, with meat, thin crust · 304 kcal · P 13.6 C 21.9 F 17.4
+- White pizza, cheese, with vegetables, thick crust · 244 kcal · P 10 C 26.5 F 10.1
+- White pizza, cheese, with vegetables, thin crust · 241 kcal · P 10.1 C 22.4 F 11.7
