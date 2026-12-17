@@ -1674,7 +1674,7 @@ body.pairtight .fab{padding-left:var(--s3)!important;padding-right:var(--s3)!imp
    (--clrTop) under its pinned top (the tab pills, or the title row on pages without pills): the first card starts there at rest, and cards scrolling up
    are hidden from there (solid band, then an --clrFade soft edge). The bottom twin is --clr in css/layout.css (12 px above the bar). */
 section.page>header{position:sticky;top:0;z-index:5;background:var(--t-bg);box-shadow:0 8px 0 0 var(--t-bg)}
-section.page:not(:has(>.pcar:not(.hide)))>header{box-shadow:0 var(--clrTop) 0 0 var(--t-bg)}   /* the 8px under the title row keeps cards from showing in the gap above the carousel */
+section.page:not(.bentopg):not(:has(>.pcar:not(.hide)))>header{box-shadow:0 var(--clrTop) 0 0 var(--t-bg)}   /* the 8px under the title row keeps cards from showing in the gap above the carousel */
 body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section.page>header{box-shadow:none}
 section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;margin-bottom:var(--clrTop);box-shadow:0 0 0 100vmax var(--t-bg)!important;clip-path:inset(-4px -100vmax calc(-1 * var(--clrTop)) -100vmax)}
 section.page>.pcar:not(.hide)~#foodSupps{margin-top:0}   /* its own 22 px would win over the 12 px (margins merge) */
@@ -2081,6 +2081,7 @@ html.bgfx .pgnew{background:transparent}
 html.bgfx section.page>header{background:transparent!important;box-shadow:none!important}
 html.bgfx section.page>header::before,html[data-look] section.page>header::after{content:'';position:absolute;z-index:-1;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * (var(--clrTop) + var(--clrFade)));left:-50vw;right:-50vw;pointer-events:none}
 html.bgfx section.page>header::before{background:linear-gradient(180deg,var(--t-bg) 0,var(--t-bg) calc(100% - var(--clrFade)),transparent)}
+html.bgfx section.page.bentopg>header::before,html[data-look] section.page.bentopg>header::after{bottom:-8px}   /* hub homes (outside the page spacing rule): the old 8 px, so the first tiles stay fully visible */
 html[data-look] section.page>header::after{background-image:var(--lk-tex);background-size:var(--lk-tex-size);opacity:calc(var(--lk-tex-op) * var(--lk-tex-top));
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--clrFade)),transparent);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - var(--clrFade)),transparent)}
 /* pages with the sticky tab pills (Foods, Fridge, Recipes…): their solid 100vmax band would end on a hard line too. One veil on the page instead,
