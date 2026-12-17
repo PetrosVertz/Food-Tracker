@@ -99,7 +99,7 @@ const Fuel = (() => {
   // ---- the windows of day d, with the amounts for each (they add up to the day's targets) ----
   function plan(d){
     d = d || today(); const w = when(d); let tg = null; try{ tg = typeof targetFor === 'function' ? targetFor(d) : null; }catch(e){}
-    const C = tg ? +tg.c || 0 : 0, P = tg ? +tg.p || 0 : 0, bw = (tg && +tg.bw) || (typeof latestWeight === 'function' && latestWeight()) || 75, daily = r50(35 * bw);
+    const C = tg ? +tg.c || 0 : 0, P = tg ? +tg.p || 0 : 0, bw = (tg && +tg.bw) || (typeof latestWeight === 'function' && latestWeight()) || 75, daily = r50(35 * bw + (typeof suppWaterFor === 'function' ? suppWaterFor(d) : 0));   // owner 17 Dec (#2): + the water the day's supplements ask for (creatine, electrolytes …)
     let segs;
     if(!w.gym){
       const rise = sunrise(d); segs = [['ftMorning', rise, 720, 'ftElMorning'], ['ftMidday', 720, 1020, 'ftElDay'], ['ftEvening', 1020, 1440, 'ftElDay']].map(([k, a, b, el]) => ({ k, a, b, c: C / 3, p: P / 3, ml: r50(daily / 3), el }));

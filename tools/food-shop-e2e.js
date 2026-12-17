@@ -58,17 +58,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(s.addL < s.scL && s.addR <= s.scL && s.scR <= 390 && s.scH === 44 && Math.abs(s.cy) <= 2, `#65 My Fridge: Add left (${s.addL}–${s.addR}), Scan Receipt right (${s.scL}–${s.scR}), 44 px high like the coach pill, centred together`);
   await go(p, '#foods'); await sleep(400); s = await p.evaluate(() => { const a = document.getElementById('fab').getBoundingClientRect(), b = document.getElementById('fab2').getBoundingClientRect(); return { sw: a.left < b.left, h: Math.round(b.height), ok: !document.getElementById('fab2').classList.contains('hide') }; });
   ok(s.ok ? s.sw && s.h === 44 : true, '#65 Foods window: same order and size');
-  // supplements tile
-  await go(p, '#food'); await p.evaluate(() => { if(!supps.length){ supps.push({ id: uid(), name: 'Vit D', dose: '1', often: 'daily' }); saveSupps(); } renderFoodHub(true); }); await sleep(700); s = await p.evaluate(() => ({ y: !!document.querySelector('#fhSupps [data-suppyes]'), n: !!document.querySelector('#fhSupps [data-suppno]') }));
-  if(!(s.y && s.n)) console.log('     tile html:', await p.evaluate(() => (document.getElementById('fhSupps') || {}).innerHTML + ' | hash ' + location.hash + ' | supps ' + supps.length + ' | hide ' + document.getElementById('pgFoods').className));
-  ok(s.y && s.n, '#70 Supplements tile has Yes and No');
-  await p.click('#fhSupps [data-suppno]'); await sleep(300);
-  s = await p.evaluate(() => ({ ans: (suppLog[todayKey()] || {}).ans, takes: JSON.stringify((suppLog[todayKey()] || {}).takes || {}), on: document.querySelector('#fhSupps [data-suppno]').classList.contains('on') }));
-  ok(s.ans === 'no' && s.takes === '{}' && s.on, '#70 No = explicit "none taken": no dose recorded, pill shows chosen');
-  await p.click('#fhSupps [data-suppyes]'); await sleep(300);
-  s = await p.evaluate(() => ({ ans: (suppLog[todayKey()] || {}).ans, n: Object.keys((suppLog[todayKey()] || {}).takes || {}).length }));
-  ok(s.ans === 'yes' && s.n === 1, '#70 Yes replaces No and logs the dose (mutually exclusive)');
-  await p.reload(); await sleep(1200); s = await p.evaluate(() => (suppLog[todayKey()] || {}).ans); ok(s === 'yes', '#70 survives reload');
+  // supplements tile (owner 17 Dec #4: the Yes / No pills and the day ticks are gone; the Supplements page keeps its own Yes / No)
+  await go(p, '#food'); await p.evaluate(() => { if(!supps.length){ supps.push({ id: uid(), name: 'Vit D', dose: '1', often: 'daily' }); saveSupps(); } renderFoodHub(true); }); await sleep(700);
+  s = await p.evaluate(() => ({ y: !!document.querySelector('#fhSupps [data-suppyes],#fhSupps [data-suppno],#fhSupps .sdot'), ring: !!document.querySelector('#fhSupps .btringrow') }));
+  ok(!s.y && s.ring, '#4 (17 Dec) Supplements tile: no Yes / No, no day ticks; a taken-today ring');
   // shopping
   await p.evaluate(() => { groc.length = 0; groc.push({ id: uid(), foodId: null, name: 'Milk', count: 1, size: null, unit: 'g', why: null, done: false }, { id: uid(), foodId: null, name: 'A very long shopping item name that will not fit in one line on this phone', count: 2, size: null, unit: 'g', why: null, done: false }); saveGroc(); });
   await go(p, '#groc'); await sleep(900);

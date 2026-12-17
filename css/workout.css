@@ -1980,3 +1980,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 @media (max-width:379px){.rxch{gap:10px;padding:12px 12px 12px 10px}.rxpic{width:62px;height:76px}.rxmid .rtn{font-size:17px}.rxwhen{font-size:13px;margin-top:8px}
   .rxpct{width:46px;height:46px}.rxpct svg{width:46px;height:46px}.rxpct b{font-size:14px}.rxfin{padding:2px 14px 16px}.rxstats>div{padding:10px 8px}.rxstats b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.rxfold,.rxfin,.rxhd,.rxbar i,.rxchev,.rxcard,.rxch{transition:none!important}}
+/* owner 17 Dec (#6): Gym Buddy Progress tile: the next two muscles under the strongest gain */
+#ghProg .ghmus{display:grid;gap:6px;margin-top:auto}
+#ghProg .ghmus span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:var(--fs-label)}
+#ghProg .ghmus em{font-style:normal;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ghProg .ghmus b{font-weight:800;font-style:italic;color:var(--t-text)}
+#ghProg .ghmus b.up{color:var(--t-done)} #ghProg .ghmus b.down{color:var(--t-sore)} :root[data-theme="light"] #ghProg .ghmus b.down{color:var(--t-fail)}

@@ -651,6 +651,9 @@ catch (e) { fail('gym coach: tools/gym-coach-test.js\n' + String(e.stdout || '')
 // Achievements: the 44 unlock rules on fake histories (tools/ach-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/ach-test.js')], { stdio: 'pipe' }).toString(); ok('achievements: ' + (out.match(/^ok /gm) || []).length + ' rule checks pass (tools/ach-test.js)'); }
 catch (e) { fail('achievements: tools/ach-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Supplements catalogue (owner 17 Dec #3): js/data/supplements.js ids, doses, units, times, needs and their words (tools/supp-data-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/supp-data-test.js')], { stdio: 'pipe' }).toString(); ok('supplements catalogue: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/supp-data-test.js)'); }
+catch (e) { fail('supplements catalogue: tools/supp-data-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Changes #12 / #13 + Patch 27: workout streak, Streak Freeze, all-rest reset, Stats pins + 24 h rotation (tools/streak-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/streak-test.js')], { stdio: 'pipe' }).toString(); ok('streak + stats: ' + (out.match(/^ok /gm) || []).length + ' streak / freeze / all-rest / pin / rotation checks pass (tools/streak-test.js)'); }
 catch (e) { fail('streak + stats: tools/streak-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
@@ -775,6 +778,7 @@ const E2E = [
   { f: 'tools/foodqty-e2e.js', ok: 'Log Food quantity editor e2e', fail: 'Log Food quantity editor e2e', strict: false, t: 240000 },
   { f: 'tools/selection-e2e.js', ok: 'Log Food selection + bubbles e2e', fail: 'Log Food selection + bubbles e2e', strict: false, t: 240000 },
   { f: 'tools/food-inset-e2e.js', ok: 'Food card top inset e2e', fail: 'Food card top inset e2e', strict: false, t: 120000 },
+  { f: 'tools/supp-log-e2e.js', ok: 'Supplements on My Food Log + Full Breakdown e2e', fail: 'Supplements on My Food Log e2e', strict: false, t: 120000 },
   { f: 'tools/fillmacros-e2e.js', ok: 'Fill My Macros grey bars + next-day cleanup e2e', fail: 'Fill My Macros grey bars + next-day cleanup e2e', strict: false, t: 180000 },
   { f: 'tools/resume-e2e.js', ok: 'live workout reopen e2e', fail: 'live workout reopen e2e', strict: false, t: 240000 },
   { f: 'tools/hist-edit-e2e.js', ok: 'edit past workout e2e', fail: 'edit past workout e2e', strict: false, t: 240000 },

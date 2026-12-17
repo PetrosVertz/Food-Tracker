@@ -41,12 +41,48 @@ function renderSupps(){
       ${tk.length ? `<div class="takes">${tk.map((tm, i) => `<span class="take"><span>${svgIcon('check', 14, 2.4)}</span><input type="time" value="${tm}" data-tkt="${i}" aria-label="${t('logATime')}"><button data-tkx="${i}" aria-label="${t('logATakeRm')}">${svgIcon('x', 14, 2.4)}</button></span>`).join('')}</div>` : ''}</div></div>`; }).join('');
 }
 
+// ---------- what a supplement needs (owner 17 Dec #2 #3; catalogue js/data/supplements.js) ----------
+// the catalogue entry of a saved supplement: by its quick-pick id, else by its name (a "Creatine" typed by hand still counts)
+function suppInfo(s){ if(!s) return null; if(s.qid && QBY[s.qid]) return QBY[s.qid]; const n = norm(s.name || '');
+  return n ? QUICK.find(q => norm(q.en) === n || norm(q.el) === n) || null : null; }
+// one line per need, in the app's language: { k: 'water' | 'carbs' | 'protein' | 'how' | 'apart' | 'late', txt }
+function suppNeedLines(q){ const n = q && q.need; if(!n) return []; const out = [];
+  if(n.water > 0) out.push({ k: 'water', txt: t('snWater', { ml: n.water }) });
+  if(n.carbs > 0) out.push({ k: 'carbs', txt: n.protein > 0 ? t('snCarbsP', { c: n.carbs, p: n.protein }) : t('snCarbs', { c: n.carbs }) });
+  const how = { meal: 'snMeal', fat: 'snFat', empty: 'snEmpty', water: 'snGlass' }[n.with]; if(how) out.push({ k: 'how', txt: t(how) });
+  if(n.apart && n.apart.length) out.push({ k: 'apart', txt: t('snApart', { list: n.apart.map(id => QBY[id] ? L(QBY[id]) : id).join(', ') }) });
+  if(n.late) out.push({ k: 'late', txt: t('snLate') });
+  return out; }
+// the small note under Name in Add / Edit Supplement
+function drawSupNeed(){ const box = $('supNeed'); if(!box) return; const q = SU && SU.qid ? QBY[SU.qid] : suppInfo({ name: $('supName').value }), ls = suppNeedLines(q);
+  box.classList.toggle('hide', !ls.length); box.innerHTML = ls.length ? `${svgIcon('alert', 16, 2)}<span>${ls.map(x => esc(x.txt)).join('<br>')}</span>` : ''; }
+// ---------- owner 17 Dec #1 #2: supplements on My Food Log and in Full Breakdown (never counted in any macro) ----------
+// the supplements meant for day d: every-day ones, training-day ones on a gym day; "when needed" ones never remind
+function suppsDue(d){ const gym = typeof dayInfo === 'function' && dayInfo(d).type === 'gym';
+  return suppsByTime().filter(s => s.often !== 'needed' && s.often !== 'asneeded' && (s.often !== 'training' || gym)); }
+// extra water the day's supplements ask for (Carb and Protein Timing adds it to the day's water, js/fuel.js)
+function suppWaterFor(d){ return suppsDue(d).reduce((a, s) => { const q = suppInfo(s); return a + (q && q.need.water > 0 ? q.need.water : 0); }, 0); }
+// My Food Log: one grey card per supplement not taken yet today, with an Add pill (Add = taken now; the card leaves the list, Undo in the toast)
+function suppCardsHtml(d){ if(d !== todayKey()) return '';
+  return suppsDue(d).filter(s => !takesOf(d, s.id).length).map(s => { const ls = suppNeedLines(suppInfo(s)), tip = ls.length ? ls[0].txt : '';
+    return `<div class="card eatrow sugg supprow" data-ssid="${s.id}"><div class="et"><span class="name"><span class="nmt">${svgIcon('capsule', 16, 2)}${esc(suppName(s))}</span></span><small class="esub"><span class="eamt">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span>${tip ? ` · ${esc(tip)}` : ''}</small></div><button class="sgadd" type="button" data-sadd>${esc(t('add'))}</button></div>`; }).join(''); }
+// Full Breakdown: one small box with a ! that says which supplement changes what (water added to the day; carbs / protein to have with it)
+function suppNeedBoxHtml(d){ const rows = [];
+  suppsDue(d).forEach(s => { const ls = suppNeedLines(suppInfo(s)).filter(x => x.k === 'water' || x.k === 'carbs'); if(ls.length) rows.push(`<li><b>${esc(suppName(s))}</b><span>${ls.map(x => esc(x.txt)).join(' · ')}</span></li>`); });
+  return rows.length ? `<div class="suppbox" role="note">${svgIcon('alert', 18, 2)}<div><b class="sbt">${esc(t('snBoxT'))}</b><ul>${rows.join('')}</ul></div></div>` : ''; }
+function suppAddFromLog(id){ const d = todayKey(), s = supps.find(x => x.id === id); if(!s) return; const before = takesOf(d, id).slice();
+  setTakes(d, id, [...before, nowHM()].sort()); Phone.haptic(); renderAll();
+  toast(t('snTaken', { n: suppName(s) }), t('undo'), () => { setTakes(d, id, before); renderAll(); }); }
+// quick picks in Add Supplement: the most used ones first; typing a name searches the whole catalogue (English, Greek, Greeklish)
+function drawSupQuick(q){ const have = new Set(supps.map(x => x.qid).filter(Boolean)), n = Search.fold(q || '').trim();
+  const L0 = QUICK.filter(x => !have.has(x.id) && (n ? [x.en, x.el, x.id].some(v => Search.fold(v).includes(n)) : x.top));
+  const box = $('supQuickList'), on = box.querySelector('.on'), keep = on && on.dataset.q;
+  box.innerHTML = L0.slice(0, 16).map(x => `<button data-q="${x.id}"${x.id === keep ? ' class="on"' : ''}>${esc(L(x))}</button>`).join(''); }
 function openSupp(s){
   SU = { id: s ? s.id : null, qid: s ? s.qid || null : null, times: s ? [...s.times] : ['any'], often: s ? s.often : 'daily', icon: s ? s.icon || null : null };
   $('supTitle').textContent = s ? t('editSupp') : t('addSupp');
   $('supQuick').classList.toggle('hide', !!s);
-  const have = new Set(supps.map(x => x.qid).filter(Boolean));
-  $('supQuickList').innerHTML = QUICK.filter(q => !have.has(q.id)).map(q => `<button data-q="${q.id}">${esc(L(q))}</button>`).join('');
+  drawSupQuick('');
   $('supName').value = s ? suppName(s) : ''; $('supDose').value = s ? s.dose : ''; $('supNotes').value = s ? s.notes || '' : ''; $('supTime').value = s && s.usualTime || '';
   $('supUnit').innerHTML = SUNITS.map(u => { const long = t('ul_' + u); return `<option value="${u}">${esc(unitLabel(u))}${long && long !== 'ul_' + u ? ' · ' + esc(long) : ''}</option>`; }).join('');   // C = capsules, T = tablets, S = scoops, D = drops
   $('supUnit').value = s ? s.unit : 'mg';
@@ -54,7 +90,7 @@ function openSupp(s){
   $('supFood').innerHTML = `<option value="">${t('supLinkNone')}</option>` + opts.map(f => `<option value="${f.id}">${esc(foodName(f))}${f.brand ? ' · ' + esc(f.brand) : ''}</option>`).join('');
   $('supFood').value = s && s.foodId ? s.foodId : '';
   $('supLinkHint').textContent = t('supLinkHint');
-  drawSupTimes(); setSeg('#supOften', SU.often);
+  drawSupTimes(); setSeg('#supOften', SU.often); drawSupNeed();
   $('supDel').classList.toggle('hide', !s);
   open('ovSupp');
 }

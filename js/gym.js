@@ -2052,6 +2052,10 @@ function ghSpider(t0, keys){ const tot = { ...t0, core: (t0.abs || 0) + (t0.obli
 function ghFabClear(){ const fab = $('fab'), pg = $('pgGym'); if(!fab || !pg || fab.classList.contains('hide')) return;
   const cs = getComputedStyle(fab), m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform), tr = cs.translate && cs.translate !== 'none' ? parseFloat(cs.translate.split(' ')[1] || 0) || 0 : 0;
   const top = fab.getBoundingClientRect().top - m.m42 - tr; if(top > 0) pg.style.setProperty('--fabclear', Math.round(pg.clientHeight - top + 7) + 'px'); }
+// the Progress tile's muscles: strength change per muscle over the Progress page's period (js/progress.js sbmStat), the biggest first, three at most
+function ghProgTop(){ if(typeof sbmMuscles !== 'function') return []; let L = [];
+  try{ L = sbmMuscles().map(sbmStat).filter(x => x && Number.isFinite(x.pct)); }catch(e){ return []; }
+  return L.some(x => Math.abs(x.pct) >= .5) ? L.sort((a, b) => b.pct - a.pct).slice(0, 3) : []; }   // all flat: the old stat + volume line says more
 function renderGymHub(fresh){
   if(!$('ghLib')) return;
   // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
@@ -2060,10 +2064,16 @@ function renderGymHub(fresh){
     const html = ghHead('workouts', 'hubLib', per) + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`);
     if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_LIB.side));
     { const r = box.querySelector('.bth .btr'), b = box.querySelector('.bth b'); if(r && b){ r.hidden = false; r.hidden = b.scrollWidth > b.clientWidth + 1; } } }   // no room next to a long title (Greek, small phones): the title wins
-  // Progress: one rotating stat + the 8-week volume line
+  // Progress (owner 17 Dec #6): the Progress page in small: the muscle with the strongest strength gain (as the page's ring, same period),
+  // then the next two muscles; with no muscle numbers yet it falls back to the rotating stat + the 8-week volume line
+  { const top = sessions.length >= GH_MIN ? ghProgTop() : [];
+    if(top.length){ const [a, ...rest] = top;   // no period label beside the title: it would cut "Progress" short on a half-width tile
+      setHTML($('ghProg'), ghHead('progress', 'hubProg') + `<div class="btstat big ${a.dir || 'flat'}"><b>${esc(sbmPct(a.pct))}</b><span>${esc(t(a.pct > 0 ? 'ghBestGain' : 'ghTopMus', { m: a.name }))}</span></div>`
+        + (rest.length ? `<div class="ghmus">${rest.map(x => `<span><em>${esc(x.name)}</em><b class="${x.dir || 'flat'}">${esc(sbmPct(x.pct))}</b></span>`).join('')}</div>` : ''));
+    } else
   { const ok = sessions.length >= GH_MIN, st = ok ? ghStats() : { out: [], wv: [] }, s = ok ? ghPick(st.out, fresh) : null;
     setHTML($('ghProg'), ghHead('progress', 'hubProg') + (s ? `<div class="btstat big ${s.dir || 'flat'}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : `<p class="btempty">${esc(ok ? t('ghNoStat') : t('ghNoSes', { n: GH_MIN, d: Math.min(sessions.length, GH_MIN) }))}</p>`) +
-      (ok ? `<div class="ghvol ${st.vdir}">${ghLine(st.wv)}<small class="btsub">${esc(t('ghVol8'))}</small></div>` : '')); }
+      (ok ? `<div class="ghvol ${st.vdir}">${ghLine(st.wv)}<small class="btsub">${esc(t('ghVol8'))}</small></div>` : '')); } }
   // RECOVERY+: only the body, front and back, sliding every 9 s
   { const rr = RecoveryPlus.compute(), col = recHeadColors(rr.tr), fig = v => recoveryAnatomySVG({ sex: recSex(), view: v, colorsByHead: col, idPrefix: 'gh' + v, maxWidth: 260 });
     const side = GH_REC.side, key = JSON.stringify(col) + recSex() + lang;

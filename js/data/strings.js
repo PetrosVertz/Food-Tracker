@@ -2092,3 +2092,15 @@ Object.assign(S, { askT: ['Please Confirm', 'Επιβεβαίωση'], pickT: ['
 
 // owner 17 Dec (#5): My Food Log with nothing logged: only this faint title
 Object.assign(S, { noLoggedFoods: ['No Logged Foods', 'Δεν Υπάρχουν Καταγραφές'] });
+// owner 17 Dec (#2 #3): what a supplement needs (catalogue js/data/supplements.js); shown in Add Supplement, on the Log Food reminder cards and in Full Breakdown
+Object.assign(S, { snWater: ['About {ml} ml more water today', 'Περίπου {ml} ml νερό παραπάνω σήμερα'],
+  snCarbs: ['Take with about {c} g carbs', 'Πάρ\' το με περίπου {c} g υδατάνθρακες'],
+  snCarbsP: ['Take with about {c} g carbs and {p} g protein', 'Πάρ\' το με περίπου {c} g υδατάνθρακες και {p} g πρωτεΐνη'],
+  snMeal: ['Take with a meal', 'Πάρ\' το με γεύμα'], snFat: ['Take with a meal that has some fat', 'Πάρ\' το με γεύμα που έχει λίπος'],
+  snEmpty: ['Take on an empty stomach', 'Πάρ\' το με άδειο στομάχι'], snGlass: ['Take with a big glass of water', 'Πάρ\' το με ένα μεγάλο ποτήρι νερό'],
+  snApart: ['Keep a few hours apart from {list}', 'Κράτα το λίγες ώρες μακριά από: {list}'], snLate: ['Not within 6 hours of bed', 'Όχι μέσα σε 6 ώρες πριν τον ύπνο'] });
+Object.assign(S, { snBoxT: ['Your Supplements Change', 'Τα Συμπληρώματα Αλλάζουν'], snTaken: ['{n} taken', '{n}: το πήρες'] });
+// owner 17 Dec (#4): the Supplements tile in the Database: taken today, the next one, the extra water
+Object.assign(S, { fhSuppTaken: ['{a} of {b} taken today', '{a} από {b} σήμερα'], fhSuppNext: ['Next: {n}', 'Επόμενο: {n}'], fhSuppAll: ['All Taken Today', 'Όλα Πάρθηκαν Σήμερα'], fhSuppWater: ['+{ml} ml water today', '+{ml} ml νερό σήμερα'] });
+// owner 17 Dec (#6): the Progress tile on Gym Buddy
+Object.assign(S, { ghBestGain: ['{m} · strongest gain', '{m} · μεγαλύτερη άνοδος'], ghTopMus: ['{m} · biggest change', '{m} · μεγαλύτερη αλλαγή'] });
