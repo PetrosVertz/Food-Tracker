@@ -29,19 +29,25 @@ const AthleteScore = (() => {
     if(n) b.put(KEY, L.slice(-MAX)).catch(() => {});
     return n;
   }
-  // the first workout after the prediction that has the exercise with a working set → { hit, at } | null (still open)
-  function outcome(x){ const s = S().filter(q => startOf(q) > x.at + 6e4 && (q.exercises || []).some(e => e && e.exId === x.ex && (e.sets || []).some(work))).sort((a, b) => startOf(a) - startOf(b))[0];
-    if(!s) return null; const sets = s.exercises.filter(e => e.exId === x.ex).flatMap(e => (e.sets || []).filter(work));
-    return { hit: sets.some(z => +z.w >= x.w - .01 && +z.r >= x.r), at: startOf(s) }; }
+  // the first workout after the prediction that has the exercise with a working set → { hit, at } | null (still open).
+  // Fairer check (Dec 2026): a clearly lighter day is not a test of the suggestion (top working weight more than 15 % under it, or the
+  // workout rated Low effort: 1-2 of 10) — the next workout with the exercise decides instead. Two lighter days in a row → { skip } (not judged).
+  const effort = s => { try{ return typeof RecoveryCore !== 'undefined' && RecoveryCore.effortOf ? RecoveryCore.effortOf(s) : null; }catch(e){ return null; } };
+  function outcome(x){ const ss = S().filter(q => startOf(q) > x.at + 6e4 && (q.exercises || []).some(e => e && e.exId === x.ex && (e.sets || []).some(work))).sort((a, b) => startOf(a) - startOf(b)).slice(0, 2);
+    for(const s of ss){ const sets = s.exercises.filter(e => e.exId === x.ex).flatMap(e => (e.sets || []).filter(work)), at = startOf(s);
+      if(sets.some(z => +z.w >= x.w - .01 && +z.r >= x.r)) return { hit: true, at };
+      const top = Math.max(0, ...sets.map(z => +z.w || 0)), ef = effort(s), light = top < x.w * .85 || (ef != null && ef <= 2);
+      if(!light) return { hit: false, at }; }
+    return ss.length >= 2 ? { skip: true, at: startOf(ss[1]) } : null; }
   const done = x => !!outcome(x);
   // → { n, hit, rate (0-1 | null), open } over the last `days` (default 90)
   function weight(days){ const from = Date.now() - (days || 90) * DAY; let n = 0, hit = 0, open = 0;
-    list().filter(x => x.at >= from).forEach(x => { const o = outcome(x); if(!o){ open++; return; } n++; if(o.hit) hit++; });
+    list().filter(x => x.at >= from).forEach(x => { const o = outcome(x); if(!o){ open++; return; } if(o.skip) return; n++; if(o.hit) hit++; });
     return { n, hit, rate: n ? Math.round(hit / n * 100) / 100 : null, open }; }
   // Learning 1.0 batch 3: the last n weight INCREASES the coach suggested for one exercise that have been tried → [true (reached) | false]
   // oldest first. GymIntel.progression() uses it to go up more carefully (2 missed in a row) or a little sooner (3 reached in a row).
   function forEx(ex, n){ n = n || 3; const out = [];
-    list().filter(x => x.ex === ex && x.act === 'increase').slice(-(n + 2)).forEach(x => { const o = outcome(x); if(o) out.push(!!o.hit); });
+    list().filter(x => x.ex === ex && x.act === 'increase').slice(-(n + 2)).forEach(x => { const o = outcome(x); if(o && !o.skip) out.push(!!o.hit); });
     return out.slice(-n); }
   // Learning 1.0 batch 6 (item 28, optional): does eating to target the day before go with reaching the coach's suggested weight? Only from
   // the scorecard's own checked suggestions; the day before must be a complete food day (AthleteState.counts). Fed = 95 %+ of that day's
@@ -49,7 +55,7 @@ const AthleteScore = (() => {
   // (rates 0-1), else null. A link, never a cause; the coaches word it that way.
   function foodLink(){ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, DL = typeof dayLog !== 'undefined' && dayLog ? dayLog : null; if(!St || !St.counts || !DL || typeof targetFor !== 'function') return null;
     const g = { fed: [0, 0], under: [0, 0] };
-    list().forEach(x => { const o = outcome(x); if(!o) return; const d0 = new Date(o.at); d0.setDate(d0.getDate() - 1); const d = d0.toLocaleDateString('en-CA');
+    list().forEach(x => { const o = outcome(x); if(!o || o.skip) return; const d0 = new Date(o.at); d0.setDate(d0.getDate() - 1); const d = d0.toLocaleDateString('en-CA');
       if(!St.counts(d)) return; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !(+tg.k > 0)) return;
       const r = (DL[d] || []).reduce((a, e) => a + (+e.kcal || 0), 0) / +tg.k, k = r >= .95 ? 'fed' : r < .85 ? 'under' : null; if(!k) return; g[k][0]++; if(o.hit) g[k][1]++; });
     if(g.fed[0] < 8 || g.under[0] < 8) return null; const fed = g.fed[1] / g.fed[0], under = g.under[1] / g.under[0];
