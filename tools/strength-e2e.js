@@ -73,8 +73,9 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(JSON.stringify(b.curl) === '["20x10","22x10"]', `history main sets = completed only (planned 80, warm-up, drop stage, R side and skipped side 95 out): ${JSON.stringify(b.curl)}`);
   const want = (0.85 * FAM(1) * Math.log(22 / 20) + 0.9 * FAM(1) * Math.log(44 / 40)) / (0.85 + 0.9);
   ok(Math.abs(b.pct - (Math.exp(want) - 1) * 100) < 0.01, `#30 planned 80 kg vs completed 22 kg: biceps moves +${b.pct.toFixed(1)}% from the completed 22 × 10 (and preacher 44 × 10), not the 80, the drop, the R side or the skipped side`);
-  // a past workout corrected (what Patch 10's editor will do): the numbers follow at once, nothing is cached
-  const b2 = await page.evaluate(() => { const s = sessions.find(x => x.id === 'w5'); s.exercises[0].sets.find(z => z.w === '22').w = '24'; const m = sbmMuscles().find(x => x.key === 'biceps');
+  // a past workout corrected (what Patch 10's editor does: change, then save): the numbers follow at once (Dec 2026: the page's own memory is
+  // dropped on every save of the workouts, js/progress.js sbmCache)
+  const b2 = await page.evaluate(() => { const s = sessions.find(x => x.id === 'w5'); s.exercises[0].sets.find(z => z.w === '22').w = '24'; saveG('ses'); const m = sbmMuscles().find(x => x.key === 'biceps');
     renderProgress(); return { pct: sbmStat(m).pct, row: $('gProgV').innerText }; });
   const want2 = (0.85 * FAM(1) * Math.log(24 / 20) + 0.9 * FAM(1) * Math.log(44 / 40)) / (0.85 + 0.9);
   ok(Math.abs(b2.pct - (Math.exp(want2) - 1) * 100) < 0.01 && b2.row.includes(SHOW((Math.exp(want2) - 1) * 100)), `history correction 22 → 24 kg is reflected straight away (+${b2.pct.toFixed(1)}%)`);
