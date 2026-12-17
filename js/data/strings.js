@@ -99,7 +99,7 @@ const S = {
  grpMine:['My foods','Τα τρόφιμά μου'], grpStd:['Standard foods','Βασικά τρόφιμα'], grpOnline:['Online · Open Food Facts','Online · Open Food Facts'],
  searching:['Searching online…','Αναζήτηση online…'], searchOnline:['Search Online for “{q}”','Αναζήτηση online για «{q}»'],
  onlineNone:['Nothing found online either. Add it as a new food from My foods.','Δεν βρέθηκε ούτε online. Πρόσθεσέ το ως νέο τρόφιμο από τα Τρόφιμά μου.'],
- onlineFail:['Online search failed (no internet?)','Η online αναζήτηση απέτυχε (χωρίς ίντερνετ;)'], typeToSearch:['Start typing to search.','Ξεκίνα να γράφεις για αναζήτηση.'],
+ onlineFail:['Online search failed (no internet?)','Η online αναζήτηση απέτυχε (χωρίς ίντερνετ;)'], onlineNoNet:['No internet. Your saved and built-in foods still work.','Χωρίς ίντερνετ. Τα αποθηκευμένα και τα έτοιμα τρόφιμα δουλεύουν κανονικά.'], onlineBusy:['The online food sites are busy. Try again in a minute.','Οι online σελίδες τροφίμων είναι φορτωμένες. Δοκίμασε ξανά σε ένα λεπτό.'], typeToSearch:['Start typing to search.','Ξεκίνα να γράφεις για αναζήτηση.'],
  alsoSave:['Also save it to My foods for next time','Αποθήκευση και στα Τρόφιμά μου για την επόμενη φορά'], stdValues:['standard values','βασικές τιμές'],
  recipeIdea:['Recipe idea','Πρόταση συνταγής'], recipeIdeaSub:['Use it and it’s saved with this meal, with the ingredients filled in. Say no and the meal just keeps its ingredients.','Αν τη χρησιμοποιήσεις αποθηκεύεται με το φαγητό και συμπληρώνονται τα υλικά. Αλλιώς το φαγητό κρατάει μόνο τα υλικά του.'],
  noThanks:['No thanks','Όχι, ευχαριστώ'], useRecipe:['Use this recipe','Χρήση συνταγής'],

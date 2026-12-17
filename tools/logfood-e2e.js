@@ -41,6 +41,11 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.setViewportSize({ width: w, height: Math.round(h * .55) }); await sleep(400);
     ok(await p.evaluate(() => { const s = document.getElementById('lSearch').getBoundingClientRect(); return s.bottom <= innerHeight && s.top >= 0; }), `${w}: with a short (keyboard) viewport the search stays visible`);
     await p.setViewportSize({ width: w, height: h }); await sleep(300);
+    // Android (Dec 2026): the keyboard shrinks only the visible screen (visualViewport), the page keeps its height; the window must not be lifted twice
+    const kb = await p.evaluate(async () => { const vv = visualViewport, H = innerHeight, K = Math.round(H * .4); Object.defineProperty(vv, 'height', { get: () => H - K, configurable: true }); vv.dispatchEvent(new Event('resize'));
+      await new Promise(r => setTimeout(r, 400)); const s = document.getElementById('lSearch').getBoundingClientRect(), sh = document.querySelector('#ovLog .sheet').getBoundingClientRect(), out = { sB: s.bottom, shT: sh.top, top: H - K };
+      delete vv.height; vv.dispatchEvent(new Event('resize')); await new Promise(r => setTimeout(r, 300)); return out; });
+    ok(kb.sB <= kb.top && kb.sB >= kb.top - 40 && kb.shT >= 0, `${w}: Android keyboard: the search sits right above the keyboard and the window top stays on screen (bar ${Math.round(kb.sB)} / keyboard ${kb.top} / top ${Math.round(kb.shT)})`);
     // rows
     await p.fill('#lSearch', 'chicken'); await sleep(500);
     const rw = await p.evaluate(() => { const r = document.querySelector('#ovLog .lrow'); if(!r) return null; const b = r.getBoundingClientRect(), pl = r.querySelector('.lplus').getBoundingClientRect(), cs = getComputedStyle(r); return { h: b.height, rad: parseFloat(cs.borderTopLeftRadius), pbg: getComputedStyle(r.querySelector('.lplus')).backgroundColor, ico: !!r.querySelector('.nm .cico'), kh: getComputedStyle(r.querySelector('.lkh')).display, pw: pl.width, ph: pl.height, prad: getComputedStyle(r.querySelector('.lplus')).borderRadius, txt: r.querySelector('.lplus').textContent.trim(), svg: !!r.querySelector('.lplus svg') }; });
@@ -106,5 +111,22 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(await p.evaluate(() => (dayLog[curDay] || []).length) === 1, 'pulling it down drops the draft, like Back (nothing logged)');
     await p.close(); }
   console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'ok   no page errors'); if(errs.length) fails++;
+  // online search (Dec 2026 Android report): busy food sites never claim "no internet", typing past a search never shows its error, Greek skips USDA, results are reused
+  { const p = await open(390, 844), hits = { usda: 0, off: 0 }; let busy = true;
+    await p.route(/api\.nal\.usda\.gov/, r => { hits.usda++; r.fulfill({ status: busy ? 429 : 200, contentType: 'application/json', body: busy ? '{}' : '{"foods":[]}' }); });
+    await p.route(/openfoodfacts\.org/, r => { hits.off++; r.fulfill(busy ? { status: 503, contentType: 'text/html', body: '<html>busy</html>' } : { status: 200, contentType: 'application/json', body: JSON.stringify({ hits: [{ code: '5201', product_name: 'Μακαρόνια Νο10', brands: ['xx:Misko'], countries: ['en:greece'], nutriments: { 'energy-kcal_100g': 355, proteins_100g: 12, carbohydrates_100g: 71, fat_100g: 1.5 } }] }) }); });
+    await go(p, '#today'); await p.evaluate(() => openLogSearch()); await sleep(500);
+    const toasts = () => p.evaluate(() => [...document.querySelectorAll('.toast,#toast')].map(e => e.textContent).join('|'));
+    await p.fill('#lSearch', 'Μακαρ'); await sleep(1800);
+    ok(hits.usda === 0 && hits.off > 0, `Greek letters ask Open Food Facts only, not USDA (usda ${hits.usda}, off ${hits.off})`);
+    ok(!/no internet/i.test(await toasts()) && await p.evaluate(() => !!document.getElementById('lOnline')), 'busy sites while typing: no "no internet" pop-up, the Search Online button comes back');
+    await p.click('#lOnline'); await sleep(900);
+    ok(/busy/i.test(await toasts()) && !/no internet/i.test(await toasts()), `tapping Search Online on busy sites says they are busy, not "no internet" (${await toasts()})`);
+    busy = false; await p.fill('#lSearch', 'Μακαρό'); await sleep(400); await p.click('#lOnline'); await sleep(900);
+    ok(await p.evaluate(() => /Μακαρόνια/.test(document.getElementById('lResults').textContent)), 'when the sites answer, the online results show');
+    const n = hits.off; await p.fill('#lSearch', 'Μακαρ'); await sleep(100); await p.fill('#lSearch', 'Μακαρό'); await sleep(1500);
+    ok(hits.off === n, `the same search again is answered from memory (${hits.off - n} new asks)`);
+    ok(await p.evaluate(() => LOGON.res.length > 0 && LOGON.res[0].brand === 'Misko'), 'brand names from the new Open Food Facts search read cleanly (no "xx:" tag)');
+    await p.close(); }
   await browser.close(); srv.close(); console.log(fails ? 'exit 1' : 'All checks passed'); process.exit(fails ? 1 : 0);
 })();

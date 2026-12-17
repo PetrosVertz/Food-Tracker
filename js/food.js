@@ -542,7 +542,7 @@ async function runOnline(text){
   status($('iStatus'), ''); ING.busy = true; $('iResults').insertAdjacentHTML('beforeend', skRows(3));
   try{ const res = await searchOnline(text); if($('iSearch').value.trim() !== text) return;
     ING.online = res; ING.onlineQ = text; ING.busy = false; status($('iStatus'), ''); drawIngResults(); }
-  catch(e){ ING.busy = false; drawIngResults(); status($('iStatus'), t('onlineFail'), true); }
+  catch(e){ if($('iSearch').value.trim() !== text) return; ING.busy = false; drawIngResults(); status($('iStatus'), t(e && e.message === 'offline' ? 'onlineNoNet' : 'onlineBusy'), true); }
 }
 
 function pickIng(ref){ close('ovIng'); ING.cb && ING.cb(ref); }
