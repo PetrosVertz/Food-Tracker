@@ -263,7 +263,13 @@ const Search = (() => {
   // build the word lists once while the phone is idle, so the first search does not wait for them
   if(typeof setTimeout === 'function') setTimeout(() => { try{ ensureVocab(); }catch(e){} }, 4000);
 
-  return { words, local, matches, filter, fold, canon, didYouMean, related, online, cached, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
+  // Start-up speed (Dec 2026): the built-in list's word index (6,300 foods) is built in small pieces while the phone is idle after start-up,
+  // so the first search in Log Food answers at once instead of building it then (~0.7 s on a phone). Nothing is saved; a language change rebuilds on use.
+  function warm(){ if(typeof GEN === 'undefined') return; let i = 0;
+    const idle = cb => typeof requestIdleCallback === 'function' ? requestIdleCallback(cb, { timeout: 2000 }) : setTimeout(() => cb({ timeRemaining: () => 8 }), 50);
+    const step = dl => { const t0 = Date.now(); while(i < GEN.length && (dl.timeRemaining() > 2 || Date.now() - t0 < 6)){ try{ idxOf('g', GEN[i]); }catch(e){} i++; if(Date.now() - t0 > 12) break; } if(i < GEN.length) idle(step); };
+    idle(step); }
+  return { words, local, matches, filter, fold, canon, didYouMean, related, online, cached, quality, usda, off, dist, stem, wordScore, warm };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
 })();
 
 // the names the rest of the app uses
