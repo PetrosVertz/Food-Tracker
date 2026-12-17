@@ -494,10 +494,20 @@ function drawLog(){
   if(!reducedMotion()) box.querySelectorAll('.lrow.sel').forEach(r => { if(seen.has(r.querySelector('.nm').textContent) && !wasSel.has(r.querySelector('.nm').textContent)){ const i = r.querySelector('.lplus svg'); if(i) i.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' }); } });   // a food just picked: its tick pops in
 }
 
-async function runLogOnline(q){
+// Dec 2026 (Android report): a new search cancels the one still loading, and a search you already typed past never shows an error.
+// When the servers are busy (too many searches in a minute) the as-you-type search rests for a minute; the Search Online button still works.
+let LOGON_CTL = null, LOGON_REST = 0;
+async function runLogOnline(q, auto){
+  if(auto && Date.now() < LOGON_REST && !Search.cached(q)) return;   // a search already in memory costs the servers nothing
+  if(LOGON_CTL) LOGON_CTL.abort(); const ctl = LOGON_CTL = new AbortController();
   LOGON = { q, res: [], busy: true, timer: null }; drawLog();
-  try{ const res = await searchOnlineAll(q); if($('lSearch').value.trim() !== q) return; LOGON = { q, res, busy: false }; }
-  catch(e){ LOGON = { q, res: [], busy: false }; toast(t('onlineFail')); }
+  try{ const res = await searchOnlineAll(q, ctl.signal); if(ctl !== LOGON_CTL || $('lSearch').value.trim() !== q) return; LOGON = { q, res, busy: false }; }
+  catch(e){ if(ctl !== LOGON_CTL || ctl.signal.aborted || $('lSearch').value.trim() !== q) return;
+    LOGON = { q, res: [], busy: false }; const off = e && e.message === 'offline';
+    if(!off) LOGON_REST = Date.now() + 60000;
+    if(!auto || off) toast(t(off ? 'onlineNoNet' : 'onlineBusy')); else LOGON.q = '';   // as-you-type: no pop-up, the Search Online button comes back
+  }
+  if(ctl === LOGON_CTL) LOGON_CTL = null;
   drawLog();
 }
 

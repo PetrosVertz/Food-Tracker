@@ -199,9 +199,9 @@ const Search = (() => {
     return q;
   }
   const NOISE = /,?\s*(broilers or fryers|meat only|meat and skin|ns as to [a-z ]+|without salt|with salt|nfs|from fresh|all commercial varieties|composite of [a-z ]+)/gi;
-  async function usda(text){
+  async function usda(text, signal){
     const key = settings.usdaKey || 'DEMO_KEY';
-    const r = await fetchT(`https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${key}&query=${encodeURIComponent(text)}&pageSize=30&dataType=Foundation,SR%20Legacy,Survey%20%28FNDDS%29`, {}, 9000);
+    const r = await fetchT(`https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${key}&query=${encodeURIComponent(text)}&pageSize=30&dataType=Foundation,SR%20Legacy,Survey%20%28FNDDS%29`, {}, 9000, signal);
     if(!r.ok) throw new Error('USDA ' + r.status); const j = await r.json();
     const nv = (f, ids) => { for(const n of f.foodNutrients || []){ if(ids.includes(n.nutrientId) || ids.includes(+n.nutrientNumber)) return n.value; } return null; };
     return (j.foods || []).map(f => { let kcal = nv(f, [1008, 208]); if(kcal == null){ const kj = nv(f, [1062]); if(kj != null) kcal = Math.round(kj / 4.184); }
@@ -212,18 +212,40 @@ const Search = (() => {
         state: /\braw\b/i.test(nm) ? 'uncooked' : /cooked|boiled|roasted|grilled|baked|fried|steamed|braised|scrambled|poached/i.test(nm) ? 'cooked' : 'ready', source: 'USDA', fdc: f.fdcId }; })
       .filter(d => d.protein != null && d.carbs != null && d.fat != null);
   }
-  async function off(text){
-    const base = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(text)}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`;
-    const [gr, all] = await Promise.allSettled([fetchT(base + '&countries_tags_en=greece', {}, 9000).then(r => r.json()), fetchT(base, {}, 9000).then(r => r.json())]);
+  // a busy server answers 429 / 503 with a web page, not data: that is a failed answer, not "no internet"
+  const okJson = r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  // Dec 2026: Open Food Facts closed its old search page (cgi/search.pl) to anyone not signed in, so every online search failed.
+  // Its newer search service is used instead: fast, open to the app, Greek with or without accents (langs=el,en), and the last word
+  // also matches as the start of a word, so "Μακαρ" finds Μακαρόνια while you are still typing.
+  const offFields = () => OFF_FIELDS.replace('categories_tags', 'categories') + ',countries';   // read when searching: some test tools load this file alone
+  function offQuery(text){
+    const w = String(text).replace(/[+\-=&|><!(){}[\]^"~*?:\\/]/g, ' ').split(/\s+/).filter(Boolean);
+    if(!w.length) return '';
+    const last = w.pop(); return [...w, last.length >= 2 ? `(${last} OR ${last}*)` : last].join(' ');
+  }
+  // the new service gives brands and categories as lists with a language tag ("xx:Melissa"); the label reader expects the old shape
+  const offShape = p => ({ ...p, brands: Array.isArray(p.brands) ? p.brands.map(b => String(b).replace(/^\w\w:/, '')).join(',') : p.brands || '',
+    categories_tags: Array.isArray(p.categories) ? p.categories : p.categories_tags || [] });
+  async function off(text, signal){
+    const q = offQuery(text); if(!q) return [];
+    const base = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=el,en&page_size=20&fields=${offFields()}`;
+    const [gr, all] = await Promise.allSettled([fetchT(base.replace('q=', 'q=' + encodeURIComponent('countries:"en:greece" ')), {}, 12000, signal).then(okJson), fetchT(base, {}, 12000, signal).then(okJson)]);
     if(gr.status === 'rejected' && all.status === 'rejected') throw new Error('offline');
-    const seen = new Set(), tag = (arr, gr_) => (arr || []).map(p => ({ p, gr: gr_ }));
-    return [...tag(gr.value?.products, true), ...tag(all.value?.products, false)].filter(({ p }) => p.code && !seen.has(p.code) && seen.add(p.code))
+    const seen = new Set(), tag = (arr, gr_) => (arr || []).map(p => ({ p: offShape(p), gr: gr_ || (p.countries || []).includes('en:greece') }));
+    return [...tag(gr.value?.hits, true), ...tag(all.value?.hits, false)].filter(({ p }) => p.code && !seen.has(p.code) && seen.add(p.code))
       .map(({ p, gr: g }) => ({ ...offToFood(p, p.code), greek: g })).filter(d => d.protein !== null && d.carbs !== null && d.fat !== null && d.name);
   }
+  // Dec 2026 (Android report): results are kept for 10 minutes, so typing back and forth does not ask the servers again
+  // (both have a per-phone limit: USDA's free key 30 an hour, Open Food Facts about 10 searches a minute); USDA has English names only, so Greek letters skip it
+  const CACHE = new Map(), GREEK = /[\u0370-\u03ff\u1f00-\u1fff]/;
   // both sources at once; English: USDA first, Greek: Greek supermarket products first; ranked by match × quality
-  async function online(text){
-    const [u, o] = await Promise.allSettled([usda(text), off(text)]);
-    if(u.status === 'rejected' && o.status === 'rejected') throw new Error('offline');
+  const cached = text => { const hit = CACHE.get(lang + '|' + norm(text)); return !!hit && Date.now() - hit.at < 6e5; };
+  async function online(text, signal){
+    const ck = lang + '|' + norm(text), hit = CACHE.get(ck);
+    if(hit && Date.now() - hit.at < 6e5) return hit.res;
+    const [u, o] = await Promise.allSettled([GREEK.test(text) ? Promise.resolve([]) : usda(text, signal), off(text, signal)]);
+    if(signal && signal.aborted) throw new Error('aborted');
+    if((u.status === 'rejected' || GREEK.test(text)) && o.status === 'rejected') throw new Error(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'busy');
     const qw = words(text), qn = qw.join(' '), el = lang === 'el';
     const rows = [...(u.status === 'fulfilled' ? u.value : []), ...(o.status === 'fulfilled' ? o.value.map(d => ({ ...d, source: 'openfoodfacts' })) : [])]
       .map(d => { const q = quality(d), rel = score(qw, mkIdx([d.name, d.brand], d.generic || ''), qn);
@@ -232,19 +254,22 @@ const Search = (() => {
       .filter(r => r.s > 0).sort((a, b) => b.s - a.s);
     const out = [], seen = new Set();
     rows.forEach(({ d, q }) => { const k = norm(d.name + '|' + (d.brand || '')); if(seen.has(k)) return; seen.add(k); out.push({ ...d, check: q < .8 }); });
-    return out.slice(0, 30);
+    const res = out.slice(0, 30);
+    if(CACHE.size > 40) CACHE.delete(CACHE.keys().next().value);
+    CACHE.set(ck, { at: Date.now(), res });
+    return res;
   }
 
   // build the word lists once while the phone is idle, so the first search does not wait for them
   if(typeof setTimeout === 'function') setTimeout(() => { try{ ensureVocab(); }catch(e){} }, 4000);
 
-  return { words, local, matches, filter, fold, canon, didYouMean, related, online, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
+  return { words, local, matches, filter, fold, canon, didYouMean, related, online, cached, quality, usda, off, dist, stem, wordScore };   // stem, wordScore, dist: also used by the exercise search (exsearch.js)
 })();
 
 // the names the rest of the app uses
 const searchLocal = (text, raw, opts) => Search.local(text, raw, opts);
 const searchOnline = text => Search.online(text);
-const searchOnlineAll = text => Search.online(text);
+const searchOnlineAll = (text, signal) => Search.online(text, signal);
 
 // ---------- 0.7.3 search boxes: an X inside the box when text is typed, one tap clears it ----------
 // Wrap a search input in <div class="logfX">; the X shows only while the box has text (CSS :placeholder-shown).

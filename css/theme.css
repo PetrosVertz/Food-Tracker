@@ -1814,6 +1814,9 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog.kbfit{top:var(--lwvt,0px)!important;bottom:auto!important;height:var(--lwvh,var(--appH,100vh))!important}
 /* with the keyboard up the window is sized to what is left of the screen, so the search bar stays above the keyboard */
 #ovLog.kbfit .sheet.logwin{height:min(712px,calc(var(--lwvh,var(--appH,100vh)) - max(52px,calc(env(safe-area-inset-top) + 8px)) - 12px))!important;margin-top:max(12px,calc(env(safe-area-inset-top) + 4px))!important}
+/* Dec 2026 (Android): the window already follows the visible screen, so the pop-up keyboard gap (--kb) must not lift it a second time; on Android it left the search bar half-way up with the top cut off */
+#ovLog.kbfit.popov{padding-bottom:0!important}
+#ovLog.kbfit.popov>.sheet.logwin{max-height:none!important}
 
 /* Refinement Patch 34 (#70): Yes and No side by side on the Supplements tile; the chosen one is filled */
 .btyn{display:flex;gap:var(--s2);align-self:flex-start}

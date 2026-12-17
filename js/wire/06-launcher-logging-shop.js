@@ -7,8 +7,8 @@ const fInfo_ = record => {
   return { name: foodName(f), icon: iconOf(f) || '', unit: f.unit, per: f, food: f, piece: foodPieceSize(f), pw: f.pieces };
 };
 
-$('lSearch').addEventListener('input', () => { clearTimeout(LOGON.timer); const q = $('lSearch').value.trim(); if(LOGON.q !== q){ LOGON.res = []; LOGON.busy = false; }
-  if(q.length >= 3) LOGON.timer = setTimeout(() => { if($('lSearch').value.trim() === q) runLogOnline(q); }, 550); });   // online results load as you type
+$('lSearch').addEventListener('input', () => { clearTimeout(LOGON.timer); const q = $('lSearch').value.trim(); if(LOGON.q !== q){ LOGON.q = ''; LOGON.res = []; LOGON.busy = false; }
+  if(q.length >= 3) LOGON.timer = setTimeout(() => { if($('lSearch').value.trim() === q) runLogOnline(q, true); }, 800); });   // online results load as you type
 
 $('lScanIn').addEventListener('click', () => { close('ovLog'); startScan('log'); });
 
