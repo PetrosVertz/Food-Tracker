@@ -89,11 +89,11 @@ function renderFoodHub(fresh){
   // Meals: top 3 by times logged this month
   { const lg = fhLogged('meal'), top = Object.keys(lg).map(id => [meals.find(m => m.id === id), lg[id]]).filter(x => x[0] && x[0].quick).sort((a, b) => b[1] - a[1]).slice(0, 3), mx = top.length ? top[0][1] : 1;
     setHTML($('fhMeals'), fhHead('bowl', 'tabMyMeals', top.length ? esc(t('fhMonthL')) : '') + (top.length ? `<div class="btbars">${top.map(([m, n], i) => `<div class="btbar"><span><em>${esc(m.name)}</em><b>${n}×</b></span><i><u style="transform:scaleX(${(n / mx).toFixed(3)})"></u></i></div>`).join('')}</div>` : empty(meals.some(m => m.quick) ? 'fhNoMealsMonth' : 'fhNoMeals'))); }
-  // Supps: title only, a small question under it with a Yes button that logs today's supplements (wire/02), the last 7 days (a tick = all taken)
-  { const d0 = todayKey(), left = fhSuppLeft().length, noAns = (suppLog[d0] || {}).ans === 'no';   // Patch 34 (#70): a No pill beside Yes (explicit "took none", never a dose)
-    const wd = t('wdShort').split(' '), dots = Array.from({ length: 7 }, (_, i) => { const d = addDays(d0, i - 6), st = suppDayState(d), dw = new Date(d + 'T12:00:00').getDay();
-      return `<span class="sdot ${st}${i === 6 ? ' today' : ''}"><i>${st === 'done' ? svgIcon('check', 12, 3) : ''}</i><small>${esc((wd[dw] || '').charAt(0))}</small></span>`; }).join('');
-    setHTML($('fhSupps'), fhHead('capsule', 'tabSupps') + (supps.length ? `<small class="btsub btask">${esc(t(left ? 'fhSuppAsk' : 'fhSuppDone'))}</small>${left ? `<div class="btyn"><button class="btn primary btyes" type="button" data-suppyes>${esc(t('fhYes'))}</button><button class="btn btyes btno${noAns ? ' on' : ''}" type="button" data-suppno aria-pressed="${noAns}">${esc(t('suppNo'))}</button></div>` : ''}<div class="sdots">${dots}</div>` : empty('fhNoSupps'))); }
+  // Supps (owner 17 Dec #4): no Yes / No pills and no day ticks any more. A ring of today's supplements taken, the next one still to take,
+  // and the extra water today's supplements ask for (catalogue js/data/supplements.js). Tap = the Supplements page.
+  { const d0 = todayKey(), due = suppsDue(d0), L0 = due.length ? due : supps, done = L0.filter(s => takesOf(d0, s.id).length), next = L0.find(s => !takesOf(d0, s.id).length), ml = suppWaterFor(d0);
+    setHTML($('fhSupps'), fhHead('capsule', 'tabSupps') + (supps.length ? `<div class="btringrow">${fhMiniRing(done.length, L0.length, 'ok')}<span class="btsub">${esc(t('fhSuppTaken', { a: done.length, b: L0.length }))}</span></div>`
+      + `<b class="btname">${esc(next ? t('fhSuppNext', { n: suppName(next) }) : t('fhSuppAll'))}</b>${ml > 0 ? `<span class="btsub btwater">${esc(t('fhSuppWater', { ml }))}</span>` : ''}` : empty('fhNoSupps'))); }
   // Recipes: one you can cook now
   { const r = fhCookable();
     setHTML($('fhRecipes'), fhHead('pot', 'tabMeals') + (r ? `<div class="btringrow">${fhMiniRing(r.have, r.of, 'acc')}<span class="btsub">${esc(t('fhInFridge'))}</span></div><b class="btname">${esc(r.m.name)}</b><span class="btsub">${esc(r.miss.length ? t('fhMissing', { x: r.miss.map(i => i.ref.name).slice(0, 2).join(', ') }) : t('fhReady'))}</span>`

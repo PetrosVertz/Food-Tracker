@@ -2069,3 +2069,7 @@ Object.assign(S, { snWater: ['About {ml} ml more water today', 'Περίπου {
   snEmpty: ['Take on an empty stomach', 'Πάρ\' το με άδειο στομάχι'], snGlass: ['Take with a big glass of water', 'Πάρ\' το με ένα μεγάλο ποτήρι νερό'],
   snApart: ['Keep a few hours apart from {list}', 'Κράτα το λίγες ώρες μακριά από: {list}'], snLate: ['Not within 6 hours of bed', 'Όχι μέσα σε 6 ώρες πριν τον ύπνο'] });
 Object.assign(S, { snBoxT: ['Your Supplements Change', 'Τα Συμπληρώματα Αλλάζουν'], snTaken: ['{n} taken', '{n}: το πήρες'] });
+// owner 17 Dec (#4): the Supplements tile in the Database: taken today, the next one, the extra water
+Object.assign(S, { fhSuppTaken: ['{a} of {b} taken today', '{a} από {b} σήμερα'], fhSuppNext: ['Next: {n}', 'Επόμενο: {n}'], fhSuppAll: ['All Taken Today', 'Όλα Πάρθηκαν Σήμερα'], fhSuppWater: ['+{ml} ml water today', '+{ml} ml νερό σήμερα'] });
+// owner 17 Dec (#6): the Progress tile on Gym Buddy
+Object.assign(S, { ghBestGain: ['{m} · strongest gain', '{m} · μεγαλύτερη άνοδος'], ghTopMus: ['{m} · biggest change', '{m} · μεγαλύτερη αλλαγή'] });

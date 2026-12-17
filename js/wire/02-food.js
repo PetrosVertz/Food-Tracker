@@ -25,7 +25,6 @@ function fhSegAt(ring, x, y){ const segs = [...ring.querySelectorAll('[data-seg]
   return segs.sort((p, q) => dist(p) - dist(q))[0].dataset.seg; }
 $('fHub').addEventListener('click', e => { const ring = e.target.closest('#fhFoods .fring'), seg = ring && fhSegAt(ring, e.clientX, e.clientY);
   if(ring){ e.stopPropagation(); if(!seg) return; Phone.haptic(); fhBubble(FH_BUB.k === seg ? null : seg); return; }   // the ring never opens the Foods page; the same arc again closes the bubble
-  if(e.target.closest('[data-suppyes],[data-suppno]')){ e.stopPropagation(); suppAnswer(e.target.closest('[data-suppno]') ? 'no' : 'yes'); renderAll(); renderFoodHub(); return; }   // Supplements tile: Yes = took them today, No = took none (same answer as the Supplements page; No records no dose)
   if(FH_BUB.k){ fhBubble(null); if(e.target.closest('.fring')) return; }
   const b = e.target.closest('[data-fsec]'); if(!b) return;
   if(b.classList.contains('off')){ Phone.haptic(); toast(t('invOffT')); return; } go(b.dataset.fsec); });

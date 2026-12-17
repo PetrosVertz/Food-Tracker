@@ -1402,17 +1402,6 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .fbub.k-p{--k:var(--t-p)} .fbub.k-c{--k:var(--t-c)} .fbub.k-f{--k:var(--t-f)}
 /* Supps: 7 day dots (done green, missed dark, today an accent ring, half filled when partly done) */
 /* Supplements tile: a small question under the title (scrolls sideways when too long), a Yes pill that logs today, days with a tick */
-.btask{display:block;margin-top:-4px;white-space:nowrap;overflow:hidden}
-.btyes{align-self:flex-start;min-height:0!important;height:30px;padding:0 18px!important;margin:2px 0 0;border-radius:999px;font-size:var(--fs-label)!important;font-weight:var(--w-bold)}
-.sdots{display:flex;justify-content:space-between;margin-top:auto}
-.sdot{display:flex;flex-direction:column;align-items:center;gap:6px}
-.sdot i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--t-card2)}
-.sdot.done i{background:transparent;box-shadow:inset 0 0 0 2px var(--t-done);color:var(--t-done)}   /* a tick in a ring, not a filled dot */
-.sdot.part i{background:linear-gradient(90deg,var(--t-done) 50%,var(--t-card2) 50%)}
-.sdot.today i{box-shadow:inset 0 0 0 2px var(--t-accent);background:transparent}
-.sdot.today.part i{background:linear-gradient(90deg,var(--t-accent) 50%,transparent 50%)}
-.sdot.today.done i{background:transparent;box-shadow:inset 0 0 0 2px var(--t-done)}
-.sdot small{font-size:10px;font-weight:var(--w-med);color:var(--t-muted)} .sdot.today small{color:var(--t-text)}
 /* My Fridge: stacked bar by kind + legend */
 .fstack{display:flex;gap:3px;height:10px;margin-top:auto}
 .fstack i,.flegend i{background:var(--t-p)}
@@ -1825,10 +1814,6 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog.kbfit.popov>.sheet.logwin{max-height:none!important}
 
 /* Refinement Patch 34 (#70): Yes and No side by side on the Supplements tile; the chosen one is filled */
-.btyn{display:flex;gap:var(--s2);align-self:flex-start}
-.btyn .btyes{margin:2px 0 0}
-.btno{background:var(--t-card2)!important;color:var(--t-text)!important;border:1px solid var(--t-line)!important}
-.btno.on{border-color:var(--t-danger)!important;color:var(--t-danger)!important}
 
 /* ===== Refinement Patch 32 (#66, #67): Food Library total + category pills + My Food Log cards ===== */
 .fltotal{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s2);font-size:var(--fs-title);font-weight:var(--w-bold);color:var(--t-text)}
@@ -2566,3 +2551,6 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .suppbox .sbt{display:block;font-size:var(--fs-body);font-weight:var(--w-bold);margin-bottom:4px}
 .suppbox ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .suppbox li b{font-weight:var(--w-bold)} .suppbox li span{color:var(--t-muted)} .suppbox li b::after{content:' · '}
+
+/* owner 17 Dec (#4): Supplements tile: the extra water line */
+#fhSupps .btwater{color:var(--t-muted)}
