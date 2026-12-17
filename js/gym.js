@@ -2130,8 +2130,6 @@ function renderGym(){
   $('gHub').classList.toggle('hide', !!sec);
   $('gScanBox').classList.toggle('hide', sec !== 'tpl');   // Patch 18 (#27): Scan a Workout is a QR icon next to the title, Workouts only
   $('gRecHelpBox').classList.toggle('hide', sec !== 'rec');   // RECOVERY+: "?" opens the Recovery+ help window
-  $('pgGym').classList.toggle('recpg', sec === 'rec');   // RECOVERY+: the title and the tab bar stay pinned, the page scrolls under them (css/workout.css)
-  if(sec === 'rec') requestAnimationFrame(() => { const hd = $('pgGym').querySelector(':scope>header'); if(hd) $('pgGym').style.setProperty('--rxhd', hd.offsetHeight + (parseFloat(getComputedStyle(hd).marginBottom) || 0) + 'px'); });
   $('gBackBtn').classList.toggle('hide', !sec);
   $('gTabs').classList.toggle('hide', !sec);   // Refinements: Recovery is in the carousel too
   if(sec && typeof GYM_CAR === 'object') GYM_CAR.set(h);

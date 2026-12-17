@@ -1278,7 +1278,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .tpcard .stepper.pillstep button{border-radius:var(--r-pill);width:34px;height:34px;flex:0 0 34px}
 
 /* Patch 21 (#61): Saved + Past Workouts are always open. Dec 2026 (owner): every row shows and the whole page scrolls (no inner 3-row windows) */
-#gTplV .libsec{margin-top:14px}
+#gTplV .libsec{margin-top:14px} #gTplV>.libsec:first-child{margin-top:0}   /* the first one starts 12 px under the tab pills (page spacing rule) */
 #gTplV .libh{display:flex;align-items:center;gap:8px;padding:0 4px 2px}
 #gTplV .libh b{font-size:16px}
 #gTplV .libh .fn{font-size:14px;color:var(--muted);padding:0;background:none;border-radius:0}   /* count: a faint dot, then the number (no circled pill) */
@@ -1861,9 +1861,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
   --rx-track:rgba(0,0,0,.06);--rx-hi:0 1px 2px rgba(0,0,0,.04),0 10px 28px rgba(20,25,35,.07);--rx-sel:#000;--rx-spot:rgba(143,187,18,.12)}
 
 /* the title and the tab bar stay pinned; the page scrolls under them (a soft fade of the page colour behind) */
-#pgGym.recpg>header,#pgGym.recpg>#gTabs{position:sticky;z-index:6;background:var(--t-bg)}
-#pgGym.recpg>header{top:0;padding-bottom:4px} #pgGym.recpg>#gTabs{margin-top:0}
-#pgGym.recpg>#gTabs{top:var(--rxhd,64px);background:linear-gradient(180deg,var(--t-bg) 72%,transparent);padding-bottom:12px;margin-bottom:-4px}
+/* RECOVERY+: the title and the tab pills stay pinned by the shared page rule (theme.css, Patch 02 + docs/layout-spacing.md), no page-only copy */
 .rxq span{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--t-line);display:grid;place-items:center;color:var(--t-muted)}
 
 #gRecV{--rx-ease:cubic-bezier(.22,1,.36,1)}
@@ -1910,7 +1908,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #gRecV .rxh{margin:24px 4px 10px;font-size:20px;font-weight:700;letter-spacing:-.015em;color:var(--t-text);text-transform:none}
 .rxlist{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .rxcard{--c:var(--rx-mid);--ct:var(--rx-midt);--tn:242,169,59;background:linear-gradient(160deg,rgba(var(--tn),.09),var(--t-card) 55%);border:1px solid var(--t-edge);border-radius:24px;box-shadow:var(--rx-hi);overflow:hidden;
-  transition:border-color .35s ease;scroll-margin-top:calc(var(--rxhd,72px) + 76px)}
+  transition:border-color .35s ease;scroll-margin-top:calc(var(--chromeTop) + var(--pcarh) + 12px)}
 .rxcard.low{--c:var(--rx-low);--ct:var(--rx-lowt);--tn:255,107,74}
 :root[data-theme="light"] .rxcard{--tn:224,138,18;background:linear-gradient(160deg,rgba(var(--tn),.06),var(--t-card) 55%)} :root[data-theme="light"] .rxcard.low{--tn:224,72,42}
 .rxcard.open{border-color:rgba(var(--tn),.45)}
