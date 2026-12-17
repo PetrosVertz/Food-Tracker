@@ -1811,7 +1811,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
   mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .rxpic svg{display:block;width:100%;height:100%}
 .rxmid{flex:1;min-width:0;display:block}
-.rxmid .rtn{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;margin:2px 0 4px;color:var(--t-text);overflow-wrap:anywhere}
+.rxmid .rtn{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;margin:2px 0 4px;color:var(--t-text);overflow-wrap:break-word;hyphens:auto}
 .rxst{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ct)}
 .rxst i{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 .rxwhen{display:block;margin-top:10px;font-size:14px;font-weight:600;color:var(--t-text)}
@@ -1847,7 +1847,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxhn{display:block;color:var(--t-muted);font-size:12px;margin:4px 0 0 17px}
 .rxstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border:1px solid var(--t-line);border-radius:16px;overflow:hidden}
 .rxstats>div{padding:12px;min-width:0} .rxstats>div+div{border-left:1px solid var(--t-line)}
-.rxstats b{display:block;font-size:18px;font-weight:700;letter-spacing:-.02em;color:var(--t-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxstats b{display:block;font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--t-text);overflow-wrap:break-word}
 .rxstats small{display:block;color:var(--t-muted);font-size:11px;margin-top:2px}
 .rxwhy{color:var(--t-muted);font-size:12px;line-height:1.5;margin:12px 0 0}
 .rxfin .rtsure{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--t-muted)}
@@ -1863,4 +1863,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxctx .radc b{color:var(--t-muted);font-size:12px;font-weight:600} .rxctx .radc p{margin:2px 0 0;font-size:14.5px;line-height:1.35;color:var(--t-text)}
 .rxctx .radsw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 0;font-size:15px;font-weight:500;color:var(--t-text)}
 .rxrule{color:var(--t-muted);font-size:12px;margin:14px 0 2px}
+/* small phones (320–359 px) and long Greek names: a smaller picture and type so words never break in the middle */
+@media (max-width:379px){.rxch{gap:10px;padding:12px 12px 12px 10px}.rxpic{width:62px;height:76px}.rxmid .rtn{font-size:17px}.rxwhen{font-size:13px;margin-top:8px}
+  .rxpct{width:46px;height:46px}.rxpct svg{width:46px;height:46px}.rxpct b{font-size:14px}.rxfin{padding:2px 14px 16px}.rxstats>div{padding:10px 8px}.rxstats b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.rxfold,.rxfin,.rxhd,.rxbar i,.rxchev,.rxcard,.rxch{transition:none!important}}
