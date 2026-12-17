@@ -110,6 +110,18 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(await p.evaluate(() => !document.getElementById('ovLog').classList.contains('open')), 'pulling Log Food down by its title closes it');
     ok(await p.evaluate(() => (dayLog[curDay] || []).length) === 1, 'pulling it down drops the draft, like Back (nothing logged)');
     await p.close(); }
+  // Food times (Dec 2026): the basket's Eaten At pill (Now by default) puts every food of the basket at the time picked; Carb and Protein Timing reads it
+  { const p = await open(390, 844); await go(p, '#today');
+    await p.evaluate(() => openLogSearch()); await sleep(400); await p.fill('#lSearch', 'banana'); await sleep(500);
+    await p.click('#ovLog .lrow [data-lplus]'); await sleep(400);
+    const pill = await p.evaluate(() => { const l = document.querySelector('#ovLog .lwwhen'), r = l && l.getBoundingClientRect(), i = document.getElementById('lWhen'); return l ? { h: Math.round(i.getBoundingClientRect().height), v: i.value, now: nowHM(), txt: l.textContent.trim() } : null; });
+    ok(pill && pill.v === pill.now && pill.h >= 32, `the basket shows an Eaten At pill at the time now, easy to tap (${JSON.stringify(pill)})`);
+    await p.evaluate(() => { const i = document.getElementById('lWhen'); i.value = '08:15'; i.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(300);
+    const txt = await p.evaluate(() => document.querySelector('#ovLog .lwwhen span').textContent);
+    await p.evaluate(() => lwDone()); await sleep(400);
+    const last = await p.evaluate(() => { const l = dayLog[curDay] || []; return l[l.length - 1]; });
+    ok(last && last.time === '08:15' && /8:15/.test(txt), `Done logs the food at the time picked (${last && last.time}, pill ${txt})`);
+    await p.close(); }
   console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'ok   no page errors'); if(errs.length) fails++;
   // online search (Dec 2026 Android report): busy food sites never claim "no internet", typing past a search never shows its error, Greek skips USDA, results are reused
   { const p = await open(390, 844), hits = { usda: 0, off: 0 }; let busy = true;

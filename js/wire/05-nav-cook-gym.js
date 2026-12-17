@@ -162,6 +162,7 @@ for (const data of [...SR_FOODS, ...SURVEY_FOODS, ...LABEL_FOODS, ...SR_MORE_FOO
   GEN.push(g);
   GENBY[g.gid] = g;
 }
+setTimeout(() => Search.warm(), 1500);   // start-up speed: the search word index is built while the phone is idle (js/search.js warm())
 const LABEL_BY_CODE = Object.fromEntries(LABEL_FOODS.filter(g => g.barcode).map(g => [g.barcode, GENBY[g.gid]]));
 
 const POPI = Object.fromEntries(POP.map((g, i) => [g, i]));

@@ -39,7 +39,7 @@ const FOOD_CAR = pillCarousel($('fTabs'), {
   page: { area: $('pgFoods'), views: () => ['storeView', 'myMealsView', 'mealsView', 'foodSupps', 'knowsView', 'fridgeView', 'pgGroc'].map($).filter(el => !el.classList.contains('hide')),
     // Petros: the section a swipe brings in is shown while the finger moves (ui.js swipePages)
     viewsFor: key => ({ foods: ['storeView'], mymeals: ['myMealsView'], meals: ['mealsView'], supps: ['foodSupps'], knows: ['knowsView'], fridge: ['fridgeView'], groc: ['pgGroc'] }[key] || []).map($),
-    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); } }
+    prep: key => { if(key === 'fridge') renderFridge(); else if(key === 'groc') renderGroc(); else if(key === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); else if(key === 'meals') renderRecipeTiles(true); } }
 });
 
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it
@@ -326,8 +326,11 @@ $('mdLog').addEventListener('click', async () => { const m = meals.find(x => x.i
   if(!(await ask(t('rpLogQ', { n: m.name, k: Math.round(m.kcal * g / 100) })))) return; close('ovMeal'); logServing(m); });
 // Preset tiles
 let rpKey = '', rpHtml = '';
-function renderRecipeTiles(){
-  const box = $('rpGrid'); if(!box) return; const key = lang + '|' + foods.length;
+// Worked out only while the Recipes section is on screen (or about to slide in: force). Each tile's calories need a food search per ingredient
+// over the whole built-in list (~50 searches over 6,300 foods): at start-up that was ~4 s on a slow phone, for a section that is usually not open.
+// route() redraws the section (renderMeals) when it opens, so the tiles are there the moment it shows.
+function renderRecipeTiles(force){
+  const box = $('rpGrid'); if(!box) return; if(!force && $('mealsView').classList.contains('hide')) return; const key = lang + '|' + foods.length;
   if(key !== rpKey){ rpKey = key; rpHtml = Recipes.presets().map(r => { const nu = Recipes.nutrition(r, r.servings);
     return `<button class="rptile" type="button" data-rp="${r.id}"><b>${esc(r.title)}</b><small>${t('minutes', { n: r.minutes })} · ${t('serves', { n: r.servings })}</small>${nu.kcal ? `<span class="rpk">${nu.complete ? '' : '≈ '}${nu.kcal} kcal · P ${fmt(nu.protein)}</span>` : ''}</button>`; }).join(''); }
   box.innerHTML = rpHtml; }

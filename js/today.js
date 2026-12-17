@@ -48,7 +48,7 @@ function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !
   ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
 if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
 // pulled down = Back (drafts are dropped with the same note)
-function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
+function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
 
 // ---------- targets ----------
 // ---------- Fill My Macros (0.7.4.3): its 2–3 suggestions wait greyed at the top of Eaten, looking exactly like Eaten cards, each with Add ----------
@@ -404,13 +404,14 @@ function lwDone(){
       const key = m.key, stock = key ? (key.foodId ? stockOf(key.foodId) : mealStock(key.mealId)) : 0;
       if(key && stock > 0){ const x = takeFromFridge(key, m.g); if(x && x.added) toList = true; } });
     saveUI();
+    if(LW.time) list.forEach(e => { e.time = LW.time; });   // the time picked in the basket (lwChips)
     dayLog[day] = (dayLog[day] || []).concat(list); saveLog();   // one write for the whole basket
     planRollover(); renderAll();
     const ids = new Set(list.map(z => z.id));
     toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
       () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
   }
-  LW = { rows: {}, open: null, added: [] }; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); close('ovLog');
+  LW = { rows: {}, open: null, added: [] }; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); close('ovLog');
 }
 // Refinement Patch 24 (#52): the basket floats above the search bar as bubbles. Tap a bubble = edit that food (its own small editor, even if the
 // search shows something else); X = remove only that one. Everything stays a draft until Done. Combo items have no editor state: X only.
@@ -418,6 +419,11 @@ function lwAmtText(e){ const m = (LW.meta || {})[e.id]; if(!m || !m.st) return f
   const st = m.st, un = st.units[st.u], n = +st.n || 0;
   return un.k === 'g' ? fmtSize(e.amt, e.unit) : `${fmt(n)} ${n === 1 || lang === 'el' || /sp$/.test(un.l) ? un.l : un.l + 's'}`; }
 function lwChips(){ const x = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  // Food times (Dec 2026): the time these foods were eaten (Now by default; a past day starts at the food's usual time). Carb and Protein Timing
+  // reads the diary's times, so a breakfast logged at 2 PM can be put back at breakfast. Picked once for the whole basket; applied on Done.
+  const tmw = LW.time || (daysUntil(curDay) === 0 ? nowHM() : (LW.added[0] || {}).time || nowHM());
+  // (in the title bar's right side, not among the bubbles: on a small phone the bubble row would wrap and the food editor cover the list)
+  $('lWhenBox').innerHTML = LW.added.length ? `<label class="lwwhen" title="${esc(t('ateAt'))}">${svgIcon('clock', 11, 2.2)}<span>${esc(fmtClock(tmw))}</span><input id="lWhen" type="time" value="${tmw}" aria-label="${esc(t('ateAt'))}"></label>` : '';
   $('lAdded').innerHTML = LW.added.map(e => { const ed = (LW.meta || {})[e.id] && LW.meta[e.id].st;
     return `<span class="lchip ${LW.edit === e.id ? 'editing' : ''}">${ed ? `<button class="lchipn" type="button" data-chipedit="${e.id}" aria-expanded="${LW.edit === e.id}">` : '<span class="lchipn">'}<b>${esc(foodTitle(e.name))}</b><i>· ${esc(lwAmtText(e))}</i>${ed ? '</button>' : '</span>'}<button class="lchipx" type="button" data-chiprm="${e.id}" aria-label="${t('logChipRm')}">${x}</button></span>`; }).join('') +
   (LW.added.length >= 2 ? (LW.naming ? `<span class="lcombo"><input id="lComboName" placeholder="${t('comboPh')}" autocomplete="off"><button type="button" class="lwdone" id="lComboSave">${t('save')}</button></span>` : `<button type="button" class="lsave" id="lComboBtn">${svgIcon('plus', 14, 2.4)}${t('comboSave')}</button>`) : '');

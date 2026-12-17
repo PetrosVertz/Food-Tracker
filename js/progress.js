@@ -30,14 +30,26 @@ function sbmPrimary(id){ const mu = exById(id).mu || {}, by = {};
 // how much an exercise's change counts after k earlier workouts with it (k >= 1): .36 .52 .68 .84 1 …
 const SBM_FAM = { base: .2, step: .16 };
 const sbmFam = k => Math.min(1, SBM_FAM.base + SBM_FAM.step * Math.max(1, k || 0));
-function sbmSeries(m){
-  const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id) && sbmPrimary(id).includes(m.key));
+// Speed (Dec 2026): what the Progress page works out from the workouts is kept until the workouts change (added, edited, deleted, a recalibrated
+// exercise, a new custom exercise, a weigh-in, the language), so a redraw, a period switch or opening a muscle does not re-read every workout again.
+// Nothing is saved. exHistory() per exercise is shared by the strength line and the ring chart.
+let SBM_C = { k: null }, SBM_V = 0;
+if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(n => { if(n === 'sessions' || n === 'profile' || n === 'exCustom' || n === 'weights') SBM_V++; });   // any save of these: work it out again
+function sbmSig(){ const n = sessions.length, l = sessions[n - 1];
+  return [SBM_V, n, l && l.id, l && l.start, sessions.reduce((a, s) => a + ((s.edits && s.edits.length) || 0) + (s.exercises ? s.exercises.length : 0), 0), JSON.stringify((typeof profile !== 'undefined' && profile && profile.exCalib) || {}),
+    typeof exCustom !== 'undefined' && Array.isArray(exCustom) ? exCustom.length : 0, typeof weights !== 'undefined' && weights ? Object.keys(weights).length : 0, lang].join('|'); }
+function sbmCache(){ const k = sbmSig(); if(SBM_C.k !== k) SBM_C = { k, ser: {}, brk: {}, hist: {}, ids: null, byStart: new Map(sessions.map(s => [s.start, s])) }; return SBM_C; }
+const sbmHist = id => { const C = sbmCache(); return C.hist[id] || (C.hist[id] = exHistory(id)); };
+const sbmIds = () => { const C = sbmCache(); return C.ids || (C.ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id))); };
+function sbmSeries(m){ const C = sbmCache(), ck = m.key + '|' + m.heads.join(); if(C.ser[ck]) return C.ser[ck]; const r = sbmSeries0(m); C.ser[ck] = r; return r; }
+function sbmSeries0(m){
+  const ids = sbmIds().filter(id => sbmPrimary(id).includes(m.key)), byStart = sbmCache().byStart;
   const ex = [], byT = {};
   ids.forEach(id => { const mu = exById(id).mu || {}, share = m.heads.reduce((a, h) => a + (+mu[h] || 0), 0); if(!(share > 0)) return;   // a part (one head) only counts the exercises that work it
     // part 07: a workout done with an attachment counts with that attachment's split (the research table); none chosen = the same share as before
-    const shareAt = st => { const z = sessions.find(q => q.start === st), x = z && z.exercises.find(q => q.exId === id), sh = x && x.att && typeof attShift === 'function' ? attShift(id, x.att) : null;
+    const shareAt = st => { const z = byStart.get(st), x = z && z.exercises.find(q => q.exId === id), sh = x && x.att && typeof attShift === 'function' ? attShift(id, x.att) : null;
       return sh ? m.heads.reduce((a, h) => a + (+sh[h] || 0), 0) : share; };
-    let n = 0, sets = 0; exHistory(id).forEach(h => { const ms = h.sets.filter(isMainSet), e1 = Math.max(0, ...ms.map(st => e1rm(+st.w, +st.r, id))) * spotFactor(h.spot);   // 0.7.11 #16: lifted tired counts a little more
+    let n = 0, sets = 0; sbmHist(id).forEach(h => { const ms = h.sets.filter(isMainSet), e1 = Math.max(0, ...ms.map(st => e1rm(+st.w, +st.r, id))) * spotFactor(h.spot);   // 0.7.11 #16: lifted tired counts a little more
       if(e1 > 0){ n++; sets += ms.length; (byT[h.start] = byT[h.start] || []).push({ id, e1, share: shareAt(h.start), sets }); } });
     if(n) ex.push({ id, share }); });
   // 0.7.11 #12 (owner): an exercise counts by how well it is known. The first time only sets its start; after that its change counts
@@ -126,13 +138,14 @@ const sbmDay = d => new Date(d).toLocaleDateString(lang === 'el' ? 'el-GR' : 'en
 
 // the exercises that feed a muscle (primary movers, as sbmSeries), with what the rings and the exercise window need, for the chosen period:
 // hs = share per head of this muscle, sets = main sets in the period, pts = best e1rm per workout (from the last reading before the period), pct
-function sbmBreak(m){
+function sbmBreak(m){ const C = sbmCache(), f0 = sbmFrom(), ck = m.key + '|' + m.heads.join() + '|' + (f0 ? f0.toISOString() : 'all'); if(C.brk[ck]) return C.brk[ck]; const r = sbmBreak0(m); C.brk[ck] = r; return r; }
+function sbmBreak0(m){
   const from = sbmFrom(), inP = t => !from || new Date(t) >= from;
-  const ids = [...new Set(sessions.flatMap(s => s.exercises.map(x => x.exId)))].filter(id => exById(id) && !isCardio(id) && sbmPrimary(id).includes(m.key));
+  const ids = sbmIds().filter(id => sbmPrimary(id).includes(m.key));
   const ex = ids.map(id => { const mu = exById(id).mu || {}, hs = {}; m.heads.forEach(h => { if(+mu[h] > 0) hs[h] = +mu[h]; });
     const share = Object.values(hs).reduce((a, v) => a + v, 0); if(!share) return null;
     let sets = 0, before = null, best = null; const pts = [];
-    exHistory(id).forEach(h => { const ms = h.sets.filter(isMainSet); let top = null;
+    sbmHist(id).forEach(h => { const ms = h.sets.filter(isMainSet); let top = null;
       ms.forEach(s => { const e = e1rm(+s.w, +s.r, id); if(e > 0 && (!top || e > top.e)) top = { e, w: s.w, r: s.r }; });
       if(!top) return; if(!inP(h.start)){ before = top; return; }
       sets += ms.length; pts.push({ t: h.start, v: top.e, w: top.w, r: top.r }); if(!best || top.e > best.e) best = { ...top, t: h.start }; });

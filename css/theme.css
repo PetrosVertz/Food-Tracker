@@ -1803,6 +1803,12 @@ section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;box-shadow:0 0
 #ovLog .lwbar .logfXb{right:48px;top:0;bottom:0}
 #ovLog .lwtop .lwadded{max-height:96px}
 #ovLog .lwtop .lwadded .lchip{box-shadow:none}
+/* Log Food: the Eaten At time pill (right side of the title bar while foods are in the basket; the whole pill opens the phone's time picker) */
+#ovLog .lwwhenbox{display:flex;justify-content:center;margin:-16px 0 -4px}#ovLog .lwwhenbox:empty{display:none}
+#ovLog .lwwhen{position:relative;display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 8px;border-radius:999px;background:transparent;color:var(--t-muted);font-size:11.5px;font-weight:600;flex:0 0 auto}
+#ovLog .lwwhen svg{color:var(--t-muted)}
+#ovLog .lwwhen input{position:absolute;inset:-12px -8px;width:auto;height:auto;opacity:0;margin:0;padding:0;border:0}
+#ovLog .lwwhen:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 #ovLog .lwfloat{bottom:calc(64px + env(safe-area-inset-bottom))}
 #ovLog .lwdonewrap{display:flex;justify-content:center;pointer-events:none}
 #ovLog .lwdonewrap .lwdone{pointer-events:auto;border-radius:999px;min-height:40px;padding:0 var(--s6,28px);box-shadow:0 6px 18px rgba(0,0,0,.35);
@@ -2468,9 +2474,15 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 
 /* ---------- Carb and Protein Timing (Dec 2026, owner; mock-up v10): the day slider in Full Breakdown, the window card (also in the Gym Coach chat) ---------- */
 .ftl{padding:8px 0 0;--ft-day:color-mix(in srgb,var(--t-text) 16%,var(--t-track));--ft-near:color-mix(in srgb,var(--t-accent) 52%,var(--t-track));--ft-gym:var(--t-accent)}
-.fticons{position:relative;height:22px;margin-bottom:2px}
-.ftend,.ftwic{position:absolute;top:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--t-muted);pointer-events:none}
-.ftend.l{left:0}.ftend.r{right:0}.ftwic{transform:translateX(-50%)}
+/* owner 17 Dec 2026: sunrise and moon at the two ends of the bar, in colour (carbs yellow / protein blue); the window icons above the bar
+   line up with it (same side room: icon 22px + gap 14px, so the dot at either end never touches them) */
+.fticons{position:relative;height:22px;margin:0 36px 2px}
+.ftline{display:flex;align-items:center;gap:14px}.ftline>.ftrack{flex:1;min-width:0}
+.ftend,.ftwic{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--t-muted);pointer-events:none}
+.ftwic{position:absolute;top:0;transform:translateX(-50%)}
+.ftend{flex:0 0 22px}
+.ftend.l .ftico,.ftend.l .ftico.on{color:var(--t-c)}.ftend.r .ftico,.ftend.r .ftico.on{color:var(--t-p)}
+.ftend .ftico,.ftend .ftico.on{transform:scale(1.08)}.ftend .ftico{opacity:.6}.ftend .ftico.on{opacity:1}   /* the two ends always the same size; the current one is brighter */
 /* the icon of the window under the dot grows and floats; the others shrink a little and fade */
 .ftico{display:flex;transform:scale(.88);opacity:.45;transition:transform .4s cubic-bezier(.2,.9,.25,1),opacity .3s,color .3s}
 .ftico.on{transform:scale(1.22);opacity:1;color:var(--t-text)}

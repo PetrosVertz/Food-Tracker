@@ -68,7 +68,7 @@ async function foodCatalogueCases(){
   const st=lwState('m',0);
   check(st.n===1 && st.units[st.u].k==='pc' && lwCalc(st).g===35, 'saved bar opens as one');
   st.n=2;
-  lwAdd(st);
+  lwAdd(st); lwDone();   // Log Food (Patch 22): every pick is a draft until Done
   const logged=dayLog[curDay].at(-1);
   check(logged.amt===70 && logged.kcal===280, 'log/save scales once');
   check(foodPieceSize(saveOnlineFood({...single,barcode:'demo-code'})) === 35, 'rescan preserves saved portion');

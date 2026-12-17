@@ -184,7 +184,9 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   const x17 = await p.evaluate(() => { const st = sbmStat(sbmMuscles().find(m => m.key === 'chest')), xs = sbmExtra(st); return { best: xs.best && xs.best.w + 'x' + xs.best.r, vol: xs.vol, bench: xs.per.bench.vol, txt: document.getElementById('sbmBody').innerText }; });
   ok(x17.best === '82.5x8', '#17 best set = the strongest completed set (82.5 × 8 beats 85 × 5; the unticked 100 × 1 and the warm-up are out): ' + x17.best);
   ok(x17.bench === 80 * 8 + 85 * 5 + 82.5 * 8 && x17.vol === x17.bench + 15 * 12, '#17 total volume = kg × reps of the completed working sets (' + x17.vol + ' kg), each exercise its own');
-  ok(/Best Set/.test(x17.txt) && /Total Volume/.test(x17.txt) && /Best 82\.5 kg × 8/.test(x17.txt), '#17 both boxes and the per-exercise line show in the window');
+  // Progress redesign (Dec 2026): each exercise's own best set moved from the muscle window to its exercise window (tap the exercise)
+  const ex17 = await p.evaluate(async () => { SBM.list = [{ m: sbmMuscles().find(m => m.key === 'chest') }]; SBM.cur = 'chest'; SBM.ex = []; openSbmEx('bench'); await new Promise(r => setTimeout(r, 400)); return document.getElementById('sbmExBody').innerText; });   // (under 10 workouts the page itself stays locked, so the muscle is set here)
+  ok(/Best Set/.test(x17.txt) && /Total Volume/.test(x17.txt) && /82\.5 kg × 8/.test(x17.txt) && /Best/.test(ex17) && /82\.5 kg × 8/.test(ex17), '#17 both boxes show in the muscle window, and the exercise window shows its own best set (' + ex17.replace(/\s+/g, ' ').trim().slice(0, 90) + ')');
 
   // ---- Batch 4 #18: tendon work: new held / slow-lowering moves with a tag on the card, and the Gym Coach offers one when a muscle's
   // training has grown for months with none
