@@ -1277,19 +1277,15 @@ function renderTpls(){
   const pastHtml = past.length ? `<div class="list" style="margin-top:6px">${past.map(s => `<div class="card" data-ses="${s.id}"><div class="ficon lic">${svgIcon('workouts', 22, 1.8)}</div><div class="body">
       <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${nExT(s.exercises.length)}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div></div>`).join('')}</div>`
     : `<p class="hint">${t('noPast')}</p>`;
-  // Patch 21 (#61): both sections are always open; each shows about three rows and scrolls on its own (all records stay reachable)
-  const sec = (k, title, n, body) => `<section class="libsec" data-libsec="${k}"><div class="libh"><b>${title}</b><span class="fn">${n}</span></div><div class="libscroll ${n > 3 ? 'more' : ''}" data-libscroll="${k}" ${n > 3 ? 'tabindex="0" role="region" aria-label="' + title + '"' : ''}>${body}</div></section>`;
+  // Patch 21 (#61): both sections are always open. Dec 2026 (owner): no more 3-row windows that scroll on their own; every row is on the page and the whole page scrolls
+  const sec = (k, title, n, body) => `<section class="libsec" data-libsec="${k}"><div class="libh"><b>${title}</b><span class="fn">${n}</span></div><div class="libscroll" data-libscroll="${k}">${body}</div></section>`;
   $('gTplV').innerHTML = sec('saved', t('savedWorkouts'), tpls.length, saved) + sec('past', t('pastWorkouts'), past.length, pastHtml);
   libFit();
 }
-// the window is exactly the height of its first three rows (rows differ in height with long titles / many muscle groups); redone on resize
 function nExT(n){ return t(n === 1 ? 'nEx1' : 'nEx', { n }); }   // 1 Exercise / 2 Exercises
 function tpmgScroll(){ document.querySelectorAll('#gTplV .tpmg').forEach(m => { const i = m.firstElementChild, d = i ? i.scrollWidth - m.clientWidth : 0;
   m.classList.toggle('ov', d > 2); if(d > 2){ i.style.setProperty('--tpd', '-' + d + 'px'); i.style.setProperty('--tpt', Math.max(6, d / 12) + 's'); } }); }
-function libFit(){ tpmgScroll(); const ws = [...document.querySelectorAll('#gTplV .libscroll')]; if(!ws.length || !ws[0].offsetParent) return;
-  ws.forEach(w => { w.style.maxHeight = ''; });
-  // each window is exactly its own first three rows tall (Saved shows 3 full templates); the page scrolls down to Past, which stops above the nav bar via the page's bottom padding
-  ws.forEach(w => { const c = w.querySelectorAll('.card'); if(c.length > 3) w.style.maxHeight = Math.ceil(c[2].getBoundingClientRect().bottom - w.getBoundingClientRect().top + w.scrollTop + 2) + 'px'; }); }
+function libFit(){ tpmgScroll(); }   // the long muscle-group lines slide; redone on resize (the lists themselves no longer have a height of their own)
 addEventListener('resize', () => { clearTimeout(libFit.tm); libFit.tm = setTimeout(libFit, 150); });
 
 // ---------- "What next?" understands push / pull / bro-split days ----------
@@ -2132,7 +2128,8 @@ function renderGym(){
   // 0.7.4.0.5: the section name is the page title (no second title under the header)
   $('pgGym').querySelector('header h1').textContent = t(sec ? { plan: 'hubWeek', tpl: 'hubLib', prog: 'hubProg', rec: 'hubRec' }[sec] : 'tabGym');
   ['plan', 'tpl', 'prog', 'rec'].forEach(k => $({ plan: 'gPlanV', tpl: 'gTplV', prog: 'gProgV', rec: 'gRecV' }[k]).classList.toggle('hide', sec !== k));
-  $('gWeigh').classList.toggle('hide', sec !== 'prog'); if(sec === 'prog' && typeof drawWeigh === 'function') drawWeigh();   // 0.5.9: weigh-in lives in Progress
+  $('gWeigh').classList.add('hide');   // Progress redesign (Dec 2026, owner): Body Weight is no longer on the Progress page (its new place is the owner's call)
+  if(sec === 'prog' && typeof sbmSync === 'function') requestAnimationFrame(sbmSync);
   const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
   $('gStart').textContent = active ? t('resume', { m: Math.floor((Date.now() - new Date(active.start)) / 60000) }) : tp ? t('startToday', { n: tp.name }) : t('startAny');
   $('gStart').classList.toggle('hide', !!sec);   // 0.6.1: no Start button inside the Library
