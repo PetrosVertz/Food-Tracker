@@ -6,7 +6,7 @@ It does **not** apply to pop-up windows (they follow `docs/popup-redesign/RULES.
 ## Top: 12 px under the pinned top
 - The pinned top is the title row, plus the tab pills (`.pcar`) when the page has them, plus the Week Planner's Advanced switch (`.wpadv`).
 - **At rest:** the first card starts 12 px (`--clrTop`) under the pinned top.
-- **While scrolling:** cards going up are hidden from 12 px under the pinned top (solid page colour), then an 8 px soft edge (`--clrFade`). Content never shows right against the pills.
+- **While scrolling (owner, 17 Dec 2026: "frosted glass"):** the pinned top is frosted glass. Cards slide up under the title, the pills and the Advanced switch and show through blurred and tinted in the page colour (`--glassTint`, `--glassBlur`); the glass reaches 10 px past the pinned top (`--glassEdge`), then a 10 px soft edge (`--glassFade`). The title and pill names stay sharp. The tab pills, the Advanced switch and the back button are a milky see-through glass on top (`--glassFill`, `--glassPillBlur`), lighter than the page in dark mode, like the phone's own glass. This replaces the earlier solid band. Hub homes (`.bentopg`) keep their old look; while a window is open the glass is hidden, as before.
 - The tab pills are one size on every page (52 px, `--pcarh`). A page never adds its own sticky or padding rules for the title or the pills: the shared rule pins them (css/theme.css, "Refinement Patch 02" block).
 
 ## Bottom: 12 px above the bar
@@ -14,6 +14,6 @@ It does **not** apply to pop-up windows (they follow `docs/popup-redesign/RULES.
 - Done by the shared `var(--clr)` page padding (css/layout.css), measured by `navClear()` in js/ui.js. In the iPhone Home Screen app it measures from the real screen height (`--appH`), not the shorter reported one. Never a fixed bottom padding.
 
 ## Where it lives
-- Values: `--clrTop`, `--clrFade`, `--pcarh`, `--chromeTop` (css/theme.css), `--clr`, `--clr-full`, `--clr-sunk` (css/layout.css, set by `navClear()`).
-- Test: `node tools/page-spacing-e2e.js` (plays the iPhone Home Screen app at 375 × 812; every page, bar full and shrunk).
+- Values: `--clrTop`, `--clrFade`, `--pcarh`, `--chromeTop`, and the glass: `--glassTint`, `--glassBlur`, `--glassFill`, `--glassPillBlur`, `--glassEdge`, `--glassFade`, `--veilH` (css/theme.css, "frosted glass" block at the end), `--clr`, `--clr-full`, `--clr-sunk` (css/layout.css, set by `navClear()`).
+- Test: `node tools/page-spacing-e2e.js` (plays the iPhone Home Screen app at 375 × 812; every page, bar full and shrunk; checks the glass is there and covers the whole pinned top).
 - Known exception: Today with the pinned food list (`#pgToday.pinned`) scrolls inside its own list under the pinned summary row; its bottom follows the rule, its top is the list's own row.

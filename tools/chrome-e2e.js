@@ -49,14 +49,10 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
       await reach(p, 'pgGym', '#gPlanV .daycard:last-child', `${w}x${h} ${mode}`);
       // nothing from the scrolled cards shows in the strip between the title row and the Advanced row: the element at those points is the chrome, not a card
       await scrollPg(p, 'pgGym', 300); if(process.env.SHOT && w === 390) await p.screenshot({ path: process.env.SHOT + '/planner-' + mode + '.png' });
-      // pixels, not hit-testing (the bands are shadows): every row of pixels between the title, carousel and Advanced row shows only the page colour, no card edge
-      const bad = await p.evaluate(async () => { const c = document.getElementById('gTabs').getBoundingClientRect(), a = document.querySelector('.wpadv').getBoundingClientRect(), h = document.querySelector('#pgGym>header').getBoundingClientRect();
-        return { gaps: [[h.bottom, c.top], [c.bottom, a.top]].map(g => [Math.ceil(g[0]), Math.floor(g[1])]), w: innerWidth }; });
-      const png = await p.screenshot(); const px = await p.evaluate(async ([b64, gaps, w]) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
-        const k = im.width / w, bg = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number), off = [];
-        for(const [y0, y1] of gaps) for(let y = y0; y < y1; y++) for(const fx of [.1, .5, .9]){ const d = x.getImageData(Math.round(w * fx * k), Math.round(y * k), 1, 1).data; if(Math.abs(d[0] - bg[0]) + Math.abs(d[1] - bg[1]) + Math.abs(d[2] - bg[2]) > 6) off.push(y); }
-        return off; }, [png.toString('base64'), bad.gaps, bad.w]);
-      ok(px.length === 0, `${w}x${h} ${mode}: gaps between title, carousel and Advanced row (${JSON.stringify(bad.gaps)}) show only the page colour${px.length ? ' (off at ' + [...new Set(px)] + ')' : ''}`);
+      // owner 17 Dec ("frosted glass"): the cards behind the title, carousel and Advanced row show only through the page's frosted veil (blur), never sharp
+      const g = await p.evaluate(() => { const pg = document.getElementById('pgGym'), cs = getComputedStyle(pg, '::before'), a = document.querySelector('.wpadv').getBoundingClientRect();
+        return { pos: cs.position, blur: (cs.backdropFilter || cs.webkitBackdropFilter || '') + '', veil: pg.getBoundingClientRect().top + parseFloat(cs.height), adv: a.bottom }; });
+      ok(g.pos === 'sticky' && /blur\(/.test(g.blur) && g.veil >= g.adv, `${w}x${h} ${mode}: title, carousel and Advanced row sit on frosted glass (${g.blur}, veil to ${Math.round(g.veil)} px, Advanced row ends ${Math.round(g.adv)} px)`);
       await scrollPg(p, 'pgGym', 0); }
     const sw = await p.evaluate(() => { const r = document.querySelector('.wpadv').getBoundingClientRect(); return { h: Math.round(r.height), rad: getComputedStyle(document.querySelector('.wpadv')).borderTopLeftRadius }; });
     ok(sw.h <= 40 && parseFloat(sw.rad) >= sw.h / 2, `${w}x${h} Advanced row is slim (${sw.h} px) and pill shaped (radius ${sw.rad})`);
