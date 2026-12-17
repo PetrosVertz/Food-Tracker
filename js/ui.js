@@ -552,39 +552,47 @@ function swipePages(page, car, stepTo, pills){
   page.area.style.touchAction = 'pan-y';   // sideways is ours: the phone never starts its own pan (which cancelled the swipe or made the page wobble); rows that scroll sideways inside still do
   if(getComputedStyle(page.area).position === 'static') page.area.style.position = 'relative';   // the neighbour is placed inside the page
   const sideScroll = t => { for(let e = t; e && e !== page.area; e = e.parentElement){ if(e.scrollWidth > e.clientWidth + 2){ const ox = getComputedStyle(e).overflowX; if(ox === 'auto' || ox === 'scroll') return true; } } return false; };
-  const put = (els, x) => els.forEach(v => { v.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`; });
-  function hideNb(){ if(!nb) return; nb.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.classList.add('hide'); ['position', 'top', 'left', 'width', 'transform', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); }); nb = null; nbDir = 0; }
+  // Petros (premium swipe): the pages ease back a little while they travel (deepest halfway, full size again when they land), each one
+  // around the middle of the screen, so the stacked parts of a section stay joined. Transform only: nothing is measured while the finger moves.
+  const DEPTH = .04, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cy = 0;   // the middle of the screen, in the page's own coordinates (read once when a drag starts)
+  const sc = dx => still() || !w ? 1 : 1 - DEPTH * Math.sin(Math.PI * Math.min(1, Math.abs(dx) / w));
+  const orig = (v, top) => { v.style.transformOrigin = `50% ${(cy - top).toFixed(1)}px`; };
+  const put = (els, x, k) => els.forEach(v => { v.style.transform = `translate3d(${x.toFixed(1)}px,0,0) scale(${k.toFixed(4)})`; });
+  function hideNb(){ if(!nb) return; nb.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.classList.add('hide'); ['position', 'top', 'left', 'width', 'transform', 'transformOrigin', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); }); nb = null; nbDir = 0; }
   function showNb(dir){   // the section on that side, drawn and laid next to the current one (same top, same width)
     if(nbDir === dir) return; hideNb(); const key = pills.peek(dir); if(!key || !page.viewsFor) return;
     const els = page.viewsFor(key).filter(Boolean); if(!els.length || els.some(v => vs.includes(v))) return;
     try{ if(page.prep) page.prep(key); }catch(e){}
     const c = vs[0], st = page.area.scrollTop; top0 = c.offsetTop;
     let y = top0 + Math.max(0, st - top0);   // scrolled down: the neighbour starts at the top of the screen
-    els.forEach(v => { v.classList.remove('hide'); Object.assign(v.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0', zIndex: '1', willChange: 'transform' }); y += v.offsetHeight; });
+    els.forEach(v => { v.classList.remove('hide'); Object.assign(v.style, { position: 'absolute', top: y + 'px', left: c.offsetLeft + 'px', width: c.offsetWidth + 'px', margin: '0', zIndex: '1', willChange: 'transform' }); orig(v, y); y += v.offsetHeight; });
     nb = { dir, els }; nbDir = dir; }
   dragger(page.area, { axis: 'x', slop: 12,
     item: e => car.classList.contains('hide') || document.querySelector('.overlay.open') || e.target.closest(NO) || sideScroll(e.target) ? null : page.area,
-    start: () => { w = page.area.clientWidth || 360; hideNb(); vs = page.views(); vs.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.style.willChange = 'transform'; }); },
-    move: s => { const d = s.dx < 0 ? 1 : -1; if(Math.abs(s.dx) > 2) showNb(d);
-      put(vs, s.dx); if(nb) put(nb.els, s.dx + nb.dir * w); pills.drag(-s.dx / w); },
+    start: () => { w = page.area.clientWidth || 360; cy = page.area.scrollTop + page.area.clientHeight / 2; hideNb(); vs = page.views();
+      vs.forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.style.willChange = 'transform'; orig(v, v.offsetTop); }); },
+    move: s => { const d = s.dx < 0 ? 1 : -1; if(Math.abs(s.dx) > 2) showNb(d); const k = sc(s.dx);
+      put(vs, s.dx, k); if(nb) put(nb.els, s.dx + nb.dir * w, k); pills.drag(-s.dx / w); },
     end: (s, ok) => { const dx = s.dx, dir = dx < 0 ? 1 : -1;
-      const clear = v => { v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; };
+      const clear = v => { v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; }, k0 = sc(dx);
+      const plain = v => { v.style.transformOrigin = ''; };   // once its spring is over
       const go = ok && !!nb && nb.dir === dir && (Math.abs(dx) > w * .28 || (Math.abs(s.vx) > .45 && Math.abs(dx) > 40 && Math.sign(s.vx) === Math.sign(dx)));
       const spring = { k: 210, damp: 1, fill: 'forwards' };   // one spring for both, so they stay joined
-      if(!go){ pills.back(); const n0 = nb; vs.forEach(v => { clear(v); springTo(v, { x: dx }, { x: 0 }, { x: s.vx }, { k: 260, damp: 1 }); });
-        if(n0){ let a = null; n0.els.forEach(v => { v.style.transform = ''; a = springTo(v, { x: dx + n0.dir * w }, { x: n0.dir * w }, { x: s.vx }, { k: 260, damp: 1, fill: 'forwards' }); });
+      if(!go){ pills.back(); const n0 = nb; vs.forEach(v => { clear(v); const a = springTo(v, { x: dx, s: k0 }, { x: 0 }, { x: s.vx }, { k: 260, damp: 1 }); a.onfinish = () => plain(v); });
+        if(n0){ let a = null; n0.els.forEach(v => { v.style.transform = ''; a = springTo(v, { x: dx + n0.dir * w, s: k0 }, { x: n0.dir * w }, { x: s.vx }, { k: 260, damp: 1, fill: 'forwards' }); });
           if(a) a.onfinish = () => { if(nb === n0) hideNb(); }; else hideNb(); }
         return; }
       pills.lead(dir); const n0 = nb, old = vs; let last = null;
-      old.forEach(v => { clear(v); springTo(v, { x: dx }, { x: -dir * w }, { x: s.vx }, spring); });
-      n0.els.forEach(v => { v.style.transform = ''; last = springTo(v, { x: dx + dir * w }, { x: 0 }, { x: s.vx }, spring); });
+      old.forEach(v => { clear(v); springTo(v, { x: dx, s: k0 }, { x: -dir * w }, { x: s.vx }, spring); });
+      n0.els.forEach(v => { v.style.transform = ''; last = springTo(v, { x: dx + dir * w, s: k0 }, { x: 0 }, { x: s.vx }, spring); });
       let done = false; const land = () => { if(done) return; done = true;
-        if(nb !== n0){ old.forEach(v => v.getAnimations().forEach(a => a.cancel())); return; }   // a new drag took over
+        if(nb !== n0){ old.forEach(v => { v.getAnimations().forEach(a => a.cancel()); if(!vs.includes(v)) plain(v); }); return; }   // a new drag took over
         navKeepScroll = true;
-        if(!stepTo(dir)){ pills.back(); old.forEach(v => v.getAnimations().forEach(a => a.cancel())); hideNb(); navKeepScroll = false; return; }
+        if(!stepTo(dir)){ pills.back(); old.forEach(v => { v.getAnimations().forEach(a => a.cancel()); plain(v); }); hideNb(); navKeepScroll = false; return; }
         navKeepScroll = false;
-        n0.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); ['position', 'top', 'left', 'width', 'transform', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); });
-        nb = null; nbDir = 0; old.forEach(v => v.getAnimations().forEach(a => a.cancel()));
+        n0.els.forEach(v => { v.getAnimations().forEach(a => a.cancel()); ['position', 'top', 'left', 'width', 'transform', 'transformOrigin', 'willChange', 'zIndex', 'margin'].forEach(k => { v.style[k] = ''; }); });
+        nb = null; nbDir = 0; old.forEach(v => { v.getAnimations().forEach(a => a.cancel()); plain(v); });
         page.area.scrollTop = Math.min(page.area.scrollTop, top0); };   // the new section stays exactly where it was on screen (scrolled down: its top at the top)
       if(last) last.onfinish = land; else land(); setTimeout(land, 900); } });
 }
@@ -596,6 +604,8 @@ function pillCarousel(el, { items, onPick, page }){
   const row = el.querySelector('.pcrow'), btns = [...row.querySelectorAll('button')], faces = btns.map(b => b.firstChild), itm = i => items[i % n];
   const dis = i => { const it = itm(i); return !!(it.soon || (it.off && it.off())); };   // can be seen, never chosen   // faces: what turns and fades (the buttons stay square, so the snap reads true boxes)
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const head = page && page.area.querySelector('header h1');   // the page title: it names the pill in the highlight
+  let shown = -1, leadI = -1;   // shown: the pill drawn as chosen (and named in the title) while the page swipe pushes the strip; leadI: the one a released swipe is going to
   let cur = -1, near = -1, step = 0, w = 0, labels = '', raf = 0, settleT = 0, jumping = false, gliding = false, hold = false;   // hold: this pill's own tap / swipe is picking, so set() must not jump the strip (the glide does the moving)
   // Petros: while the page under the pills is swiped, the pills turn with it like a wheel (the chosen label slides out of the highlight while
   // the next slides in). off = how far the strip is pushed past its scroll spot sl. While pushed, the strip's scroll snap is off (with snap
@@ -618,7 +628,7 @@ function pillCarousel(el, { items, onPick, page }){
   function endSlide(s){ if(sld !== s) return; sld = null; clearTimeout(s.tm); off = s.to;
     if(nat()) row.scrollLeft = sl + off; else { frame(); faces.forEach(b => b.getAnimations().forEach(a => a.cancel())); } if(s.done) s.done(); }   // .pcnat: never cancel (that would stop the browser's own turn)
   function dragOff(f){ if(!step) return; const s = stopSlide(); if(s && s.done) s.done();   // a new drag during a glide: finish that change first
-    push(); off = Math.max(-step, Math.min(step, f * step)); if(nat()) row.scrollLeft = sl + off; frame(); }
+    leadI = -1; push(); off = Math.max(-step, Math.min(step, f * step)); if(nat()) row.scrollLeft = sl + off; frame(); }
   function slideOff(to, ms, done){ if(!step){ if(done) done(); return; } stopSlide(); push(); const from = off;
     if(reduce() || Math.abs(to - from) < .5){ off = to; if(nat()) row.scrollLeft = sl + off; frame(); if(done) done(); return; }
     const s = sld = { from, to, t0: performance.now(), ms, done };
@@ -645,8 +655,10 @@ function pillCarousel(el, { items, onPick, page }){
     if(!nat()) faces.forEach((f, i) => { const [tf, op] = look(i, x, off, red); f.style.transform = tf; f.style.opacity = op; });
     const k = Math.max(0, Math.min(btns.length - 1, Math.round(x / step)));
     if(k !== near){ if(near !== -1 && !jumping) Phone.haptic(); near = k; }   // a light tick each time a new pill reaches the middle
+    if(pushed) show(leadI >= 0 ? leadI : dis(k) ? cur : k);   // Petros: while the page is swiped the highlight and the title follow the finger (they waited for the page to land)
   }
-  function mark(i){ cur = i; btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i)); }); }
+  function show(i){ if(i < 0 || i === shown) return; shown = i; btns.forEach((b, j) => b.classList.toggle('on', j === i)); if(head) head.textContent = itm(i).label(); }   // looks only: cur and the route change on landing
+  function mark(i){ cur = shown = i; leadI = -1; btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i)); }); }
   function centre(i, smooth){ if(!step) return; const sm = smooth && !reduce(); gliding = sm; row.style.scrollSnapType = sm ? 'none' : ''; row.scrollTo({ left: i * step, behavior: sm ? 'smooth' : 'auto' }); if(!sm) frame(); }
   function wrap(){   // back to the same pill in the middle copy, without any visible change
     if(cur < 0 || (cur >= n && cur < 2 * n) || !step) return; const j = n + cur % n;
@@ -665,17 +677,19 @@ function pillCarousel(el, { items, onPick, page }){
   row.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const i = +b.dataset.i;
     if(dis(i)){ Phone.haptic(); return; }
     if(i === cur) return; Phone.haptic(); const same = cur >= 0 && cur % n === i % n; mark(i); if(!same){ hold = true; try{ onPick(itm(i).key); } finally{ hold = false; } fade(); } centre(i, true); });
-  function stepTo(dir){   // the next (1) or previous (-1) pill that can be chosen, round the loop; false if there is none
-    if(cur < 0) return false; let i = cur;
+  function nextI(dir){ if(cur < 0) return -1; let i = cur;   // the next (1) or previous (-1) pill that can be chosen, round the loop; -1 if there is none
     for(let k = 0; k < n; k++){ i = (i + dir + 3 * n) % (3 * n); if(!dis(i)) break; }
-    if(i % n === cur % n) return false;
+    return i % n === cur % n ? -1 : i; }
+  function stepTo(dir){   // move to nextI(dir); false if there is none
+    const i = nextI(dir); if(i < 0) return false;
     const from = cur, was = pushed; mark(i); hold = true; try{ onPick(itm(i).key); } finally{ hold = false; }
     if(!was){ centre(i, true); return true; }
     const land = () => { if(near !== i) Phone.haptic(); off = 0; jumping = true; near = i; row.scrollLeft = sl = i * step; frame(); unpush(); setTimeout(() => { jumping = false; wrap(); }, 60); };
     const s = sliding((i - from) * step); if(s) s.done = land; else slideOff((i - from) * step, 240, land);   // the glide started on release carries on, one move
     return true; }
-  function peek(dir){ if(cur < 0) return null; let i = cur; for(let k = 0; k < n; k++){ i = (i + dir + 3 * n) % (3 * n); if(!dis(i)) break; } return i % n === cur % n ? null : itm(i).key; }   // the section a swipe that way would open
-  if(page) swipePages(page, el, stepTo, { peek, drag: dragOff, back: () => slideOff(0, 260, () => { off = 0; frame(); unpush(); }), lead: dir => slideOff(dir * step, 380) });   // in step with the page glide (Petros: smoother)
+  function peek(dir){ const i = nextI(dir); return i < 0 ? null : itm(i).key; }   // the section a swipe that way would open
+  if(page) swipePages(page, el, stepTo, { peek, drag: dragOff, back: () => { leadI = -1; slideOff(0, 260, () => { off = 0; frame(); unpush(); show(cur); }); },
+    lead: dir => { leadI = nextI(dir); if(pushed) show(leadI); slideOff(dir * step, 380); } });   // lead: the new name shows the moment the finger lets go   // in step with the page glide (Petros: smoother)
   if(window.ResizeObserver) new ResizeObserver(() => { if(cur >= 0 && measure()) centre(cur, false); }).observe(el);
   function refresh(){ btns.forEach((b, i) => { const d = dis(i), off = d && !itm(i).soon; b.classList.toggle('off', off); if(d) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }); frame(); }
   refresh();
@@ -794,7 +808,7 @@ function enhanceSel(s){
   s.after(b);
   b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); PICKSEL = s;
     const lbl = s.id && document.querySelector(`label[for="${s.id}"]`);
-    $('pickT').textContent = lbl ? lbl.textContent : '';
+    $('pickT').textContent = (lbl && lbl.textContent.trim()) || t('pickT');   // never an empty title
     $('pickList').innerHTML = [...s.options].map((o, i) => `<button class="pickopt ${i === s.selectedIndex ? 'on' : ''}" data-pi="${i}" ${o.disabled ? 'disabled' : ''}>${esc(o.textContent)}${i === s.selectedIndex ? `<b>${svgIcon('check', 18, 2.4)}</b>` : ''}</button>`).join('');
     open('ovPick'); });
 }
@@ -1140,7 +1154,7 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 // Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
 // shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
 function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft');
-  sh.style.removeProperty('height'); if(!bd) return;   // lists too: the size class is the most it may grow to, a short list keeps it small (owner, Dec 2026)
+  sh.style.removeProperty('height'); if(!bd || sh.classList.contains('pfill')) return;   // .pfill (Full Breakdown, owner Dec 2026): always fills the screen, never lowers to fit
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const outer = e => { if(!e) return 0; const c = getComputedStyle(e); return e.offsetHeight + (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); }, sc = getComputedStyle(sh);
   // margins (a footer's .actions has an 18 px top margin) and the sheet's own border count too: left out, the body came out a few px short, scrolled and faded its last line (Dec 2026)

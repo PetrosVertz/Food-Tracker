@@ -113,7 +113,7 @@ const sbmKg = v => t('sbmVolKg', { v: Math.round(v).toLocaleString(lang === 'el'
 // the exercise window (openSbmEx). Body Weight is no longer on this page (owner). Real lifted kg only in the exercise window; the muscle stays %.
 const SBM_COLS = 5, SBM_TOP = 5, SBM_ROW = 44;   // colours per muscle, exercises in the rings, wheel row height (css .sbmwl li)
 const SBM_BACK = new Set(['lats', 'upper_back', 'traps', 'lower_back', 'delt_rear', 'triceps', 'hamstrings', 'glutes']);   // seen from behind
-const SBM_SLIDE = { out: 520, in: 600, gap: .7 };   // front ↔ back: the RECOVERY+ slide-and-fade (ghSlide), quicker (owner)
+const SBM_SLIDE = { out: 360, in: 420, gap: .7 };   // front ↔ back: the RECOVERY+ slide-and-fade (ghSlide), quicker (owner)
 const sbmSetsLbl = n => n >= 1000 ? (n >= 100000 ? Math.round(n / 1000) : Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : String(n);   // 1000 → 1k, 1500 → 1.5k
 const sbmHead = h => exTitle(HEADS[h][lang === 'el' ? 1 : 0]);
 const sbmMu = () => SBM.list.find(x => x.m.key === SBM.cur);

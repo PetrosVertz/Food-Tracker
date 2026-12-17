@@ -494,10 +494,20 @@ function drawLog(){
   if(!reducedMotion()) box.querySelectorAll('.lrow.sel').forEach(r => { if(seen.has(r.querySelector('.nm').textContent) && !wasSel.has(r.querySelector('.nm').textContent)){ const i = r.querySelector('.lplus svg'); if(i) i.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' }); } });   // a food just picked: its tick pops in
 }
 
-async function runLogOnline(q){
+// Dec 2026 (Android report): a new search cancels the one still loading, and a search you already typed past never shows an error.
+// When the servers are busy (too many searches in a minute) the as-you-type search rests for a minute; the Search Online button still works.
+let LOGON_CTL = null, LOGON_REST = 0;
+async function runLogOnline(q, auto){
+  if(auto && Date.now() < LOGON_REST && !Search.cached(q)) return;   // a search already in memory costs the servers nothing
+  if(LOGON_CTL) LOGON_CTL.abort(); const ctl = LOGON_CTL = new AbortController();
   LOGON = { q, res: [], busy: true, timer: null }; drawLog();
-  try{ const res = await searchOnlineAll(q); if($('lSearch').value.trim() !== q) return; LOGON = { q, res, busy: false }; }
-  catch(e){ LOGON = { q, res: [], busy: false }; toast(t('onlineFail')); }
+  try{ const res = await searchOnlineAll(q, ctl.signal); if(ctl !== LOGON_CTL || $('lSearch').value.trim() !== q) return; LOGON = { q, res, busy: false }; }
+  catch(e){ if(ctl !== LOGON_CTL || ctl.signal.aborted || $('lSearch').value.trim() !== q) return;
+    LOGON = { q, res: [], busy: false }; const off = e && e.message === 'offline';
+    if(!off) LOGON_REST = Date.now() + 60000;
+    if(!auto || off) toast(t(off ? 'onlineNoNet' : 'onlineBusy')); else LOGON.q = '';   // as-you-type: no pop-up, the Search Online button comes back
+  }
+  if(ctl === LOGON_CTL) LOGON_CTL = null;
   drawLog();
 }
 
@@ -1631,14 +1641,14 @@ function logCalDraw(){
 function logCalTap(k){
   if(logCalMode){ const m = logCalMode; if(!m.has.has(k)) return; close('ovCal'); m.pick(k); return; }   // a coach chat day
   const wk = sessions.filter(x => x.date === k), food = (dayLog[k] || []).length > 0;
-  if(wk.length && food){ calPickDay = k; $('calPickT').textContent = new Date(k + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); close('ovCal'); open('ovCalPick'); }
+  if(wk.length && food){ calPickDay = k; $('calPickT').textContent = new Date(k + 'T12:00:00').toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'long' }); close('ovCal'); open('ovCalPick'); }
   else if(wk.length) logCalSession(k);
   else logCalGo(k);
 }
 let calPickDay = '';
 function logCalSession(k){
   const loc = lang === 'el' ? 'el-GR' : 'en-GB';
-  $('dsTitle').textContent = new Date(k + 'T12:00:00').toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('dsTitle').textContent = new Date(k + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'long' });
   $('dsBody').innerHTML = sessions.filter(x => x.date === k).map(ses => `<h3 class="dsname">${esc(ses.name || t('gymAny'))}</h3>
     <div class="statgrid"><div><b>${ses.mins || 0}</b><small>${t('smDur')}</small></div><div><b>${(ses.vol || 0).toLocaleString()}</b><small>${t('smVol')}</small></div>
       <div><b>${ses.exercises.reduce((a, x) => a + x.sets.filter(st => st.done && isMainSet(st)).length, 0)}</b><small>${t('smSets')}</small></div><div><b>≈${ses.kcal || 0}</b><small>${t('smKcal')}</small></div></div>

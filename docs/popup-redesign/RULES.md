@@ -23,7 +23,7 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 7. **Back arrow on the left, never an X.** A question closed with Back or a pull is a No.
 8. **Title in the exact middle**, Title Case, optional `svgIcon()` line icon, no emoji.
 9. **Fits its content.** As small as what is in it, never taller than the screen; it grows and shrinks with a glide when the content changes (`popFit()` / `popWatch()` / `popResize()`), new rows fade in. The bottom fade shows only when the body scrolls. The body never scrolls sideways.
-10. **Every button is a pill.** Main action on the right in the theme colour.
+10. **Every button is a pill.** Main action on the right in the theme colour. No Close / Done / lone Cancel pill: the back arrow and the pull already close the window (owner, Dec 2026). Cancel stays only next to a Save-type action.
 11. **All words in `js/data/strings.js`**, English and Greek.
 12. **Exceptions are listed, not made up** (below). Check frames in Playwright when opening, closing and pulling.
 
@@ -49,5 +49,6 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 | `#ovLog` | Today's log keeps its own layout; it already has the back arrow, centred title, glass and grab line | `POP_LAYOUT` in tools/check.js |
 | `#ovCal` | the calendar header holds the month arrows; back arrow on the left | `POP_LAYOUT` in tools/check.js |
 | `#ovSetup` | drawn by `drawSetup()`; it draws the frame itself | `POP_DRAWN` in tools/check.js |
+| `#ovAdv` (Full Breakdown) | owner (Dec 2026): "dont have a done button since you have the go back arrow just make it fill the screen and be not scrollable" — no footer, class `pfill` (always full height, `popFit()` skips it), body does not scroll, kept compact to fit a small phone | `pfill` in js/ui.js `popFit()`, css/theme.css `#ovAdv` |
 
 To add an exception: put it in one of these lists with its reason, here and in the code, in the same branch. Ask Petros first.
