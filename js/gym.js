@@ -929,7 +929,7 @@ function recGroupsAt(tr, at){ const R = RecoveryCore, rank = { unknown: 0, ready
   R.HEADS21.forEach(h => { const s = R.stateAt(tr, h, at).state, g = R.GROUP[h]; if(g && rank[s] > rank[out[g]]) out[g] = s; });
   return out; }
 // The next planned workout (only with the Advanced Week Planner on): [icon] Template Name · Tomorrow, 6:00 PM, a short verdict on the right;
-// the full sentence of advice is in the "?" window (How RECOVERY+ Decided). Tick = ready, amber = close to ready (go lighter, no PRs),
+// the full sentence of advice is in the "?" window (the Recovery+ help window). Tick = ready, amber = close to ready (go lighter, no PRs),
 // red = not recovered (pick other muscles). Suggestions only, nothing in the plan changes.
 function recNextInfo(r){
   const tr = r.tr, nx = r.next, a = r.nextA, hist = tr.evidence.sessionsTotal;
@@ -963,7 +963,7 @@ function recNextCard(r){ const n = recNextInfo(r); if(!n) return '';
 // Pinned title + tab bar (css) · a small summary card (ring of the 10 groups, one sentence, the next workout) · the body coloured by STATE
 // (ready / recovering / needs rest, not by hours) with a soft glow, tap a muscle to open its card · "Muscles To Watch" cards that open
 // with every head, the hours, the sets and the reasons (the old Advanced switch is gone: the details are always in the cards) ·
-// the "?" button opens How RECOVERY+ Decided (#ovRecHelp) with the food / sleep switches. Nothing here writes workouts, plans, targets or logs.
+// the "?" button opens the Recovery+ help window (#ovRecHelp) with the food / sleep switches. Nothing here writes workouts, plans, targets or logs.
 const REC_K = s => s === 'needs_rest' ? 'low' : s === 'recovering' ? 'mid' : s === 'ready' ? 'ok' : 'unk';
 const REC_VAR = { ok: 'var(--rx-ok)', mid: 'var(--rx-mid)', low: 'var(--rx-low)' };
 const REC_STW = { ok: 'recReady', mid: 'recMid', low: 'recLow', unk: 'recUnknown' };
@@ -1104,7 +1104,7 @@ function recOpen(g, fromBody){
   const el = REC_SEL && box.querySelector(`.rxcard[data-rg="${REC_SEL}"]`);
   if(el && fromBody) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 60);
 }
-// How RECOVERY+ Decided (#ovRecHelp, the "?" next to the title): how sure, what it looked at, the food / sleep switches
+// the Recovery+ help window (#ovRecHelp, the "?" next to the title): how sure, what it looked at, the food / sleep switches
 function recHelpFill(){
   const r = RecoveryPlus.compute(), tr = r.tr, nx = recNextInfo(r), a = r.nextA;
   const rows = a && a.limitingDetail && a.limitingDetail.length ? a.limitingDetail.slice(0, 4).map(l => t('recWhyRow', { m: ML(l.h), h: l.hours, n: l.primary || l.any })).join(' ') : '';
@@ -2123,7 +2123,7 @@ function renderGym(){
   const h = location.hash.slice(1), sec = GSEC[h] || null;
   $('gHub').classList.toggle('hide', !!sec);
   $('gScanBox').classList.toggle('hide', sec !== 'tpl');   // Patch 18 (#27): Scan a Workout is a QR icon next to the title, Workouts only
-  $('gRecHelpBox').classList.toggle('hide', sec !== 'rec');   // RECOVERY+: "?" opens How RECOVERY+ Decided
+  $('gRecHelpBox').classList.toggle('hide', sec !== 'rec');   // RECOVERY+: "?" opens the Recovery+ help window
   $('pgGym').classList.toggle('recpg', sec === 'rec');   // RECOVERY+: the title and the tab bar stay pinned, the page scrolls under them (css/workout.css)
   if(sec === 'rec') requestAnimationFrame(() => { const hd = $('pgGym').querySelector(':scope>header'); if(hd) $('pgGym').style.setProperty('--rxhd', hd.offsetHeight + (parseFloat(getComputedStyle(hd).marginBottom) || 0) + 'px'); });
   $('gBackBtn').classList.toggle('hide', !sec);

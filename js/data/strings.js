@@ -1062,7 +1062,7 @@ Object.assign(S, {
   recAdvice: ['Suggestions only. Nothing in your plan changes.', 'Μόνο προτάσεις. Τίποτα στο πρόγραμμά σου δεν αλλάζει.'],
   recUnknown: ['Unknown', 'Άγνωστο'], recUnknownKey: ['Grey = no workout data yet', 'Γκρι = δεν υπάρχουν ακόμα δεδομένα'],
   recWatchT: ['Muscles To Watch', 'Μύες Που Θέλουν Προσοχή'], recInsightT: ['RECOVERY+ Insight', 'Συμβουλή RECOVERY+'],
-  recDetailsT: ['Details', 'Λεπτομέρειες'], recContextT: ['How RECOVERY+ Decided', 'Πώς Αποφάσισε Το RECOVERY+'],
+  recDetailsT: ['Details', 'Λεπτομέρειες'], recContextT: ['Recovery+', 'Recovery+'],
   recHint2: ['Colours and hours come from your logged sets and how long ago you did them. Estimates, not medical advice.', 'Τα χρώματα και οι ώρες βγαίνουν από τα σετ που κατέγραψες και πόσο παλιά τα έκανες. Εκτιμήσεις, όχι ιατρική συμβουλή.'],
   recCLow: ['Low', 'Χαμηλή'], recCMod: ['Moderate', 'Μέτρια'], recCHigh: ['High', 'Υψηλή'],
   recDSets: ['{n} hard sets this week', '{n} δύσκολα σετ αυτή την εβδομάδα'],

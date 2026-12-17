@@ -36,7 +36,7 @@ No sleep source exists in the app today, so the result is "unknown" and nothing 
 - Goal (`targets.goal`: bulk / recomp / cut) shapes interpretation only. A cut below maintenance is expected; concern only far below the user's own cut target (< 75 %) on several finished days. Bulk below target on finished days = a goal-mismatch note. Recomp / maintain: no surplus / deficit assumption.
 - `targets.goalAt` (new, additive): the day the goal last changed (set by Body and Goals Save and by setup). Food days before it are not judged against the new goal.
 - Carbohydrate is only relevant after an observed big session (≥ 20 working sets or ≥ 75 min within 24 h) with another planned session (≥ 4 exercises) within 12 h.
-- Opt-out: the "?" window (How RECOVERY+ Decided) › Use Food Data / Use Sleep Data (`settings.recNoFood` / `recNoSleep`, device only): not read, not published.
+- Opt-out: the "?" window (the Recovery+ help window) › Use Food Data / Use Sleep Data (`settings.recNoFood` / `recNoSleep`, device only): not read, not published.
 
 ## Page (route `gym-rec`, `renderRecovery()` in gym.js)
 2026-12 redesign (owner mock-up `mockups/recovery-new/interactive`): the title and tab bar stay pinned and the page scrolls under them →
@@ -44,7 +44,7 @@ summary card (a ring of the 10 groups, one sentence, the next planned workout wi
 the body coloured by **state** (ready / recovering / needs rest; grey = no data), recovering / needs-rest muscles softly glow; a tap on a watched muscle opens its card and the muscle gently pulses →
 "Muscles To Watch" cards (needs rest first, then most hours): picture, Ready <day part>, a % ring; open one for every head with its bar and time left, hard sets this week, ready window, last trained and the reasons (RIR / failure / drops, confidence, strength trend, own speed, effort, soreness) →
 at most one insight (a tip shown 3 days running steps aside for a day; `ui.recIns`). The old Advanced switch is gone: details are always in the cards.
-"?" next to the title opens How RECOVERY+ Decided (`#ovRecHelp`): how sure, why the suggestion, sleep, food, goal, data, and the food / sleep switches.
+"?" next to the title opens the Recovery+ help window (`#ovRecHelp`): how sure, why the suggestion, sleep, food, goal, data, and the food / sleep switches.
 No workouts yet: one message with Start A Workout and a grey body.
 
 ## Contract (`RecoveryPlus.snapshot()`) — see contracts.md › RECOVERY+

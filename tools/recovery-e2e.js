@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RECOVERY+ in the real app (Playwright): seeds workouts + a plan, opens #gym-rec and checks the page rules, then (with --shots DIR)
 // saves phone screenshots. Run: node tools/recovery-e2e.js [--shots DIR] [--root PATH]   (exit 1 = a check failed)
-// Rules checked: muscle cards only for Recovering / Needs Rest (they open with every head; "?" opens How RECOVERY+ Decided); the body is the new SVG (no <img>, 21 heads);
+// Rules checked: muscle cards only for Recovering / Needs Rest (they open with every head; "?" opens the Recovery+ help window); the body is the new SVG (no <img>, 21 heads);
 // unknown is never shown as ready; nothing in the saved workouts or plan changes; no page errors; 320 / 375 / 390 px fit without sideways scroll.
 const fs = require('fs'), path = require('path'), http = require('http');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -63,7 +63,7 @@ function seed(sex, withHistory){
   const before = { ses: s.ses, plan: s.plan };
   if(shots){ await p.screenshot({ path: path.join(shots, 'rec_m_dark_390.png'), fullPage: true });
     await p.evaluate(() => document.querySelector('#gRecV .rxh').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_tiles.png') }); }
-  // the redesign: no Advanced switch; a card opens with every head, a tap on the body opens its card, "?" opens How RECOVERY+ Decided
+  // the redesign: no Advanced switch; a card opens with every head, a tap on the body opens its card, "?" opens the Recovery+ help window
   ok(await p.locator('#recAdvSw').count() === 0, 'no Advanced switch any more (details live in the cards)');
   await p.click('.rxcard[data-rg="arms"] .rxch'); await p.waitForTimeout(700);
   const open1 = await p.evaluate(() => { const c = document.querySelector('.rxcard[data-rg="arms"]'); return { open: c.classList.contains('open'), exp: c.querySelector('.rxch').getAttribute('aria-expanded'),
@@ -74,7 +74,7 @@ function seed(sex, withHistory){
   ok(JSON.stringify(open2) === '["quads"]', 'a tap on the quads on the body opens the Quads card (one card open at a time)');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_open.png') });
   await p.click('#gRecHelp'); await p.waitForTimeout(700);
-  ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens How RECOVERY+ Decided with 5 reasons and the food / sleep switches');
+  ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens the Recovery+ help window with 5 reasons and the food / sleep switches');
   await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => settings.recNoSleep === true && /switched off/.test($('recHelpBd').innerText)), 'Use Sleep Data off: saved and shown as not used');
   await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
