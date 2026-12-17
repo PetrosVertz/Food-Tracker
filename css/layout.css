@@ -424,6 +424,13 @@ body.twofab #fab2 .fabic{display:inline-flex}
 .pop-hd h2.pop-t svg{flex:none;width:22px;height:22px}
 .pop-hd .pact{position:absolute;right:16px;top:50%;margin-top:-18px}
 .pop-bd{flex:1;min-height:0;overflow:hidden;padding:4px 16px 8px;position:relative}
+/* Pop-up rule 13: a window with a title and a tab pill keeps the pill in .pop-tabs, between the header and the body; only the body scrolls, behind both (like the RECOVERY+ page chrome) */
+.pop-tabs{flex:none;position:relative;z-index:2;padding:0 16px 4px}
+/* owner: "a tiny blur on the edge under the carousel pill when the window is scrolled, soft and faint": a 12 px strip that blurs what passes under it, fading out downwards; only while the body is scrolled */
+.pop-tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:12px;pointer-events:none;opacity:0;transition:opacity .2s;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);background:linear-gradient(color-mix(in srgb,var(--t-card2) 22%,transparent),transparent);
+  -webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.pop-tabs.under::after{opacity:1}
 .pop-bd.scrl{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.pop-bd.scrl::-webkit-scrollbar{display:none}
 .pop-bd.fade{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
 .pop-ft{flex:none;display:flex;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -543,7 +550,7 @@ body.twofab #fab2 .fabic{display:inline-flex}
 #ovExSet{align-items:flex-end!important}
 #ovExSet .sheet.exsheet.pop{height:var(--ph)!important;max-height:calc(var(--appH,100vh) - var(--kb,0px) - max(52px,calc(env(safe-area-inset-top) + 8px)))!important;max-width:520px;margin:0 auto!important;padding:0!important;border-radius:30px 30px 0 0!important;border:0!important;
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
-#ovExSet #exsMode{padding:0 16px}#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
+#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
 #exsFoot{display:flex;justify-content:center}#exsFoot .pop-pill{flex:none;width:auto;padding:0 30px}
 .sheet.pop.pf{--ph:calc(var(--appH,100vh) - 12px)}.sheet.pop.pf:not(.pfill)::after{display:none}   /* .pfill (Full Breakdown) keeps the grab line: owner, Dec 2026 */
 /* Achievements list (approved design) */
