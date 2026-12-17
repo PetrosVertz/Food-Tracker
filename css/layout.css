@@ -545,7 +545,7 @@ body.twofab #fab2 .fabic{display:inline-flex}
   background:color-mix(in srgb,var(--t-card2) var(--pop-a,52%),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important}
 #ovExSet #exsMode{padding:0 16px}#ovExSet #exsBody.pop-bd{padding:4px 16px 10px;min-height:0;flex:1 1 auto}#exsFoot .pop-pill{margin:0 auto}#exsFoot .pop-pill[disabled]{opacity:.4}
 #exsFoot{display:flex;justify-content:center}#exsFoot .pop-pill{flex:none;width:auto;padding:0 30px}
-.sheet.pop.pf{--ph:calc(var(--appH,100vh) - 12px)}.sheet.pop.pf::after{display:none}
+.sheet.pop.pf{--ph:calc(var(--appH,100vh) - 12px)}.sheet.pop.pf:not(.pfill)::after{display:none}   /* .pfill (Full Breakdown) keeps the grab line: owner, Dec 2026 */
 /* Achievements list (approved design) */
 .achcount{font-size:17px;font-weight:var(--w-bold);margin:4px 6px 8px}.achprog{height:6px;border-radius:9px;background:var(--t-line);margin:0 4px 14px;overflow:hidden}.achprog i{display:block;height:100%;border-radius:9px;background:var(--t-accent)}
 .achflt2{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--t-card);box-shadow:inset 0 0 0 1px var(--t-line);margin-bottom:12px}
