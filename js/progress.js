@@ -387,18 +387,24 @@ function weightChart(){
   let avg = '';
   if(mode === 'day' && s.length >= 5){   // faint 7-day average: daily weight jumps with water and food, this shows the real trend
     const a = s.map((p, i) => { const win = s.slice(Math.max(0, i - 6), i + 1); return win.reduce((q, z) => q + z.w, 0) / win.length; });
-    avg = `<path d="${a.map((w, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(w).toFixed(1)}`).join('')}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4" opacity=".55"/>`;
+    avg = `<path d="${a.map((w, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(w).toFixed(1)}`).join('')}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4" opacity=".55" class="wavg"/>`;
   }
   const ticks = [hi - pad, (hi + lo) / 2, lo + pad].map(v => `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text><line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`).join('');
   const xi = [...new Set([0, Math.round((s.length - 1) / 2), s.length - 1])];
   const xl = xi.map(i => `<text x="${x(i)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : i === s.length - 1 ? 'end' : 'middle'}">${esc(s[i].lbl)}</text>`).join('');
-  const dots = s.length <= 40 ? s.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('') : '';
-  return head + `<svg class="wtchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('wtChart')}">${ticks}${avg}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${xl}</svg>`;
+  const dots = s.length <= 40 ? s.map((p, i) => `<circle class="wdt" cx="${x(i).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('') : '';
+  return head + `<svg class="wtchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('wtChart')}">${ticks}${avg}<path class="wln" pathLength="1" d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${xl}</svg>`;
 }
 
+// owner 17 Dec: the Body Weight chart draws itself in when Your Body opens or a weigh-in is saved: the line left to right, the dots one after
+// another along it, then the dashed 7-day average. Reduce Motion: it is simply there
+function weightIn(ch){ if(reducedMotion()) return; const ln = ch.querySelector('.wln'); if(!ln || !ln.animate) return;
+  ln.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1100, delay: 150, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards' });
+  const dt = [...ch.querySelectorAll('.wdt')]; dt.forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 150 + 1000 * (dt.length > 1 ? i / (dt.length - 1) : 1), easing: 'ease-out', fill: 'backwards' }));
+  const av = ch.querySelector('.wavg'); if(av) av.animate([{ opacity: 0 }, { opacity: .55 }], { duration: 500, delay: 1150, easing: 'ease-out', fill: 'backwards' }); }
 // compact weigh-in under the chart
-function drawWeigh(){
+function drawWeigh(intro){
   const tk = todayKey(); $('wiU').textContent = bwU(); $('wiIn').value = weights[tk] ? bwOut(weights[tk]) : ''; $('wiIn').placeholder = bwOut((targets && targets.bw) || 75);
-  const ch = $('gWChart'); if(ch) ch.innerHTML = weightChart();
+  const ch = $('gWChart'); if(ch){ setHTML(ch, weightChart()); if(intro) weightIn(ch); }   // setHTML: the redraw right after opening (fillSettings) keeps the drawing in
   $('wiOut').innerHTML = '';   // 0.7.2: the weigh-in is just the title, the kg box and Save (no trend text or advice under it)
 }

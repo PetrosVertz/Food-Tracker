@@ -155,7 +155,7 @@ $('dmBody').addEventListener('click', e => { const b = e.target.closest('#dmPct'
  let weights = Store.load('weights', {});
 
 $('wiSave').addEventListener('click', () => { const w = r1(bwIn(num('wiIn'))); if(!(w > 30)) { $('wiIn').focus(); return; } weights[todayKey()] = w; Store.save('weights', weights);
-  if(targets){ targets.bw = w; Store.save('targets', targets); } $('tgBw').value = w; drawWeigh(); toast(t('wiSaved')); });
+  if(targets){ targets.bw = w; Store.save('targets', targets); } $('tgBw').value = w; drawWeigh(true); toast(t('wiSaved')); });
 
 
 
