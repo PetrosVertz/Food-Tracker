@@ -326,6 +326,7 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pkart svg.exicon{width:70px;height:70px}
 .pkcbot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:71px;padding:8px 9px 12px;text-align:center;background:linear-gradient(180deg,transparent 0,var(--pk-paper) 20%)}
 .pkname{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:center;font-size:14px;font-style:italic;font-weight:820;line-height:1.15;letter-spacing:-.25px;color:var(--pk-text)}
+.pksame{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:700;line-height:1.2;color:var(--t-accent-ink,var(--t-accent))}
 .pkuse{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;line-height:1.2;color:var(--pk-faint)}
 .pkin{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--t-accent);color:var(--t-on);box-shadow:0 0 0 2px var(--pk-paper)}
 .pkin svg{display:block;width:12px;height:12px}
@@ -1236,6 +1237,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .sbmbigp{display:flex;align-items:center;gap:4px;font-size:24px;font-weight:800;color:var(--t-muted)}
 .sbmbigp.up{color:var(--sbm-up)} .sbmbigp.down{color:var(--sbm-down)}
 .sbmchartw{position:relative;touch-action:pan-y}
+.sbmbig .sbmnone{display:flex;align-items:center;justify-content:center;aspect-ratio:340/190;padding:0 24px;border:1.5px dashed var(--t-line);border-radius:16px;box-sizing:border-box;text-align:center}
+.sbmbig .sbmnone p{margin:0;color:var(--t-muted);font-size:14px;line-height:1.4}
 .sbmbig .sbmchart{display:block;width:100%;height:auto;cursor:crosshair;border:1.5px solid color-mix(in srgb,currentColor 30%,var(--t-line));border-radius:16px;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,currentColor 9%,var(--t-card)),color-mix(in srgb,currentColor 3%,var(--t-card)))}
 .sbmlc text{fill:var(--t-muted);font-size:9px;font-family:inherit}
 .sbmlc .gridl{stroke:var(--t-line);stroke-dasharray:2 4;opacity:.8}

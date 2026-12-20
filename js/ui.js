@@ -872,14 +872,73 @@ function fixNum(inp){
 function close(id){ AI.noteClose(id); const el = $(id); if(!el) return; const was = el.classList.contains('open'); if(was) Draft.closed(id);
   const pose = was && el._ra && !reducedMotion() ? sheetPose(el) : null; if(el._ra){ el._ra.stop(); el._ra = null; if(!pose) el.classList.remove('reopen'); }   // closed again while still gliding in: carry on from where it is
   if(id === 'ovAsk' && ASK){ const r = ASK; ASK = null; r(false); }   // pulled down or Back: a question closed without an answer is a No
+  const deepBack = was ? stackOut(el) : false;   // two windows at once (stackIn below): bring the one behind forward, or slide back out of a deeper page
   el.classList.remove('open'); if(id === 'ovScan'){ stopScan(); shopScanClosed(); } if(id === 'ovSession') keepAwake(false); if(id === 'ovExPick') $('pkBulb').classList.add('hide'); if(id === 'ovExPick' && was && typeof gymEmptyBack === 'function') gymEmptyBack(); if(id === 'ovCoach' && was) Coach.closed();
   // body.ovopen stays on until the 200 ms close animation ends, so a sliding-out sheet never passes under the title bar
   const sync = () => document.body.classList.toggle('ovopen', !!document.querySelector('.overlay.open,.overlay.closing'));
   stripSync();
   // the exit is the window's kind in the motion set (css/motion.css, docs/popup-redesign/RULES.md); a window pulled off screen by the finger has already left
-  if(was && !el._pulled && !matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('closing'); if(pose) glide(el, pose, exitPose(el), outMs(), 'cubic-bezier(.4,0,1,1)'); clearTimeout(el._ct);
-    el._ct = setTimeout(() => { if(el._ra){ el._ra.stop(); el._ra = null; } el.classList.remove('closing', 'reopen'); sync(); }, outMs()); }
-  el._pulled = false; sync(); }
+  if(deepBack){ el.classList.add('closing'); clearTimeout(el._ct); el._ct = setTimeout(() => { el.classList.remove('closing', 'deep', 'deepmove'); sync(); }, deepBack); }
+  else if(was && !el._pulled && !matchMedia('(prefers-reduced-motion: reduce)').matches){ el.classList.add('closing'); if(pose) glide(el, pose, exitPose(el), outMs(), 'cubic-bezier(.4,0,1,1)'); clearTimeout(el._ct);
+    el._ct = setTimeout(() => { if(el._ra){ el._ra.stop(); el._ra = null; } el.classList.remove('closing', 'reopen', 'deephide', 'deep'); sync(); }, outMs()); }
+  else el.classList.remove('deephide', 'deep');
+  const pulledUnder = el._pulled && el._pullUnder; el._pulled = false; el._pullUnder = null; sync();
+  if(pulledUnder && pulledUnder.classList.contains('open')){ pulledUnder._pulled = true; close(pulledUnder.id); } }   // a deeper page pulled down takes its whole window with it
+
+// ---------- two windows at once (owner, Dec 2026; docs/popup-redesign/RULES.md rule 14) ----------
+// A pop-up opened from inside another pop-up either slides in INSIDE it (a deeper step of the same thing: its page comes in from the right in the same
+// glass frame, which glides to the new height; Back slides it out), or, for a separate window (POP_SEPARATE: a question, a scanner, a celebration),
+// the one behind steps back (smaller, darker, round corners) and only one dark layer stays. Pulling the front window down moves the one behind with the finger.
+// Only transform, clip-path and opacity move (css/motion.css kinds 6 and 7).
+const POP_SEPARATE = '#ovAsk,#ovLang,#ovScan,#ovWkScan,#ovAch,#ovAchList,#ovRank,#ovStreak,#ovSummary';
+function popUnder(el){ return [...document.querySelectorAll('.overlay.open.popov')].filter(o => o !== el && o.id !== 'ovLang')
+  .sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0] || null; }
+function stackIn(el, under){ if(!under) return;
+  if(el.matches(POP_SEPARATE)){ el._sb = under; el.classList.add('ontop'); stepBack(under, true); return; }
+  el._deep = under; under._deepKid = el; el.classList.add('deep'); [under, el].forEach(o => { const x = o.querySelector(':scope>.sheet'); if(x) x.classList.add('settled'); });
+  slideInside(under, el, 1, () => under.classList.add('deephide')); }
+function stepBack(ov, on){ const sh = ov.querySelector(':scope>.sheet'); if(!sh) return;
+  if(on && !sh._dim){ const d = sh._dim = document.createElement('div'); d.className = 'popdim'; d.setAttribute('aria-hidden', 'true'); sh.appendChild(d); }
+  clearTimeout(ov._sbT); ov.classList.remove('sbdrag'); ov.style.removeProperty('--sbp');
+  if(on){ sh.classList.add('settled'); ov.classList.add('sbk', 'stepback'); return; }
+  ov.classList.remove('stepback'); ov._sbT = setTimeout(() => ov.classList.remove('sbk'), 400); }
+// el is closing: undo what stackIn did. Returns how long a slide back out of a deeper page takes (ms), or 0.
+function stackOut(el){
+  if(el._sb){ const sb = el._sb; el._sb = null; el.classList.remove('ontop'); if(sb.classList.contains('open')) stepBack(sb, false); }
+  el.classList.remove('stepback', 'sbk', 'sbdrag'); el.style.removeProperty('--sbp');
+  document.querySelectorAll('.overlay.ontop').forEach(o => { if(o._sb === el){ o._sb = null; o.classList.remove('ontop'); } });   // its question stays, with its own dim again
+  const kid = el._deepKid; el._deepKid = null;
+  if(kid){ kid._deep = null;
+    if(kid._slide && kid._slide.dir < 0){ stopSlide(kid); el.classList.add('deephide'); kid.classList.remove('deepmove'); clearTimeout(kid._ct);   // closed together (Save): the page on show leaves with the window
+      kid._ct = setTimeout(() => { kid.classList.remove('closing', 'deep'); }, outMs()); }
+    else if(kid.classList.contains('open')){ const ks = kid.querySelector(':scope>.sheet'); const fresh = !!kid._slide; stopSlide(kid); if(fresh && ks) ks.classList.remove('settled'); kid.classList.remove('deep'); el.classList.add('deephide'); } }   // (just opened: it rises in as usual)   // the window under a deeper page closed by itself: the page stays as a window of its own
+  const par = el._deep; el._deep = null; if(!par) return 0; par._deepKid = null;
+  if(!par.classList.contains('open')){ el.classList.remove('deep'); return 0; }
+  if(el._pulled){ el._pullUnder = par; return 0; }
+  par.classList.remove('deephide'); const sh = el.querySelector(':scope>.sheet'); if(sh) sh.classList.add('settled');
+  if(reducedMotion()) return 0;
+  el.classList.add('deepmove'); slideInside(el, par, -1); return 300; }
+function stopSlide(ov){ const sl = ov && ov._slide; if(!sl) return; sl.anims.forEach(a => a.cancel()); sl.ghost.remove();
+  [sl.from, sl.to].forEach(o => { o._slide = null; o.classList.remove('deepmove'); const sh = o.querySelector(':scope>.sheet'); if(sh) sh.classList.remove('glassoff'); }); }
+// from's page leaves and to's page arrives inside one glass frame. dir 1: deeper (from the right), -1: back (from the left)
+function slideInside(from, to, dir, done){ stopSlide(from); stopSlide(to);
+  const fsh = from.querySelector(':scope>.sheet'), tsh = to.querySelector(':scope>.sheet'), low = dir > 0 ? from : to, lsh = low.querySelector(':scope>.sheet');
+  if(reducedMotion() || !fsh || !tsh || !lsh){ if(done) done(); return; }
+  const W = lsh.offsetWidth, hf = fsh.offsetHeight, ht = tsh.offsetHeight, H = Math.max(hf, ht), R = getComputedStyle(lsh).borderTopLeftRadius || '30px';
+  const bottom = lsh.offsetTop + lsh.offsetHeight, cs = getComputedStyle(lsh), g = document.createElement('div'); g.className = 'popghost';
+  Object.assign(g.style, { left: lsh.offsetLeft + 'px', top: (bottom - H) + 'px', width: W + 'px', height: H + 'px', borderRadius: `${R} ${R} 0 0`, backgroundColor: cs.backgroundColor,
+    backdropFilter: cs.backdropFilter, webkitBackdropFilter: cs.webkitBackdropFilter || cs.backdropFilter, boxShadow: cs.boxShadow, borderTop: cs.borderTop });
+  low.insertBefore(g, lsh);   // in the lower window, under both pages: neither page is blurred by the frame
+  const ms = dir > 0 ? 440 : 300, ease = dir > 0 ? 'cubic-bezier(.32,.72,0,1)' : 'cubic-bezier(.22,1,.36,1)', o = { duration: ms, easing: ease, fill: 'forwards' };
+  const ins = (t, r, l) => `inset(${t}px ${r}px 0px ${l}px round ${R} ${R} 0px 0px)`, out = dir > 0 ? -W : W;
+  fsh.classList.add('glassoff'); tsh.classList.add('glassoff'); from.classList.add('deepmove'); to.classList.add('deepmove');
+  const anims = [
+    g.animate([{ clipPath: ins(H - hf, 0, 0) }, { clipPath: ins(H - ht, 0, 0) }], o),
+    fsh.animate([{ transform: 'translate3d(0,0,0)', clipPath: ins(0, 0, 0) }, { transform: `translate3d(${out}px,0,0)`, clipPath: ins(Math.max(0, hf - ht), dir < 0 ? W : 0, dir > 0 ? W : 0) }], o),
+    tsh.animate([{ transform: `translate3d(${-out}px,0,0)`, clipPath: ins(Math.max(0, ht - hf), dir > 0 ? W : 0, dir < 0 ? W : 0) }, { transform: 'translate3d(0,0,0)', clipPath: ins(0, 0, 0) }], o)];
+  const sl = { from, to, dir, anims, ghost: g }; from._slide = to._slide = sl;
+  anims[0].onfinish = () => { if(from._slide !== sl) return; if(done) done(); stopSlide(from); }; }
+
 // windows that are NOT flagged as pop-ups: full-screen pages (POP_FULL) and windows with their own motion (POP_OWN: the coach chat grows out of its bubble,
 // the exercise picker is pulled up by the finger, the rank banner, the live workout)
 const POP_FULL = '.setpage,.formpage,.themepage,.session,.pksheet,.wqsheet,.rcptsheet,.cxsheet', POP_OWN = '#ovCoach,#ovRankFx,#ovSession,#ovExPick';
@@ -931,20 +990,28 @@ const skRows = n => Array.from({ length: n }, () => '<div class="skr"><div class
 const emptyState = (icon, title, sub) => `<div class="pop-empty"><span class="pe-ic">${svgIcon(icon, 26, 2)}</span><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
 // pull a pop window down by its top (grab line / title bar) to take it off: follows the finger 1:1 with transform, the dim behind lightens with it;
 // on release it leaves at the finger's speed (no jump back, no second exit) or springs home
-function popPull(sh, onClose){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; let h = 0;   // onClose: a window with its own way out (Log Food's Back) leaves the same way
+function popPull(sh, onClose){ if(sh._pp) return; sh._pp = 1; const ov = sh.parentNode; let h = 0, sb = null, dp = null;   // onClose: a window with its own way out (Log Food's Back) leaves the same way
   dragger(sh, { axis: 'y', slop: 6, item: e => e.target.closest('.pop-hd,.pop-grab') || (e.clientY - sh.getBoundingClientRect().top < 22 ? sh : null), claim: () => true,
-    start: () => { h = sh.offsetHeight || 1; sh.getAnimations().forEach(a => a.cancel()); sh.style.transition = 'none'; sh.style.willChange = 'transform'; ov.classList.add('pulling'); },
+    start: () => { h = sh.offsetHeight || 1; stopSlide(ov); sh.getAnimations().forEach(a => a.cancel()); sh.style.transition = 'none'; sh.style.willChange = 'transform'; ov.classList.add('pulling');
+      // two windows at once: the window stepped back behind this one (or, under a deeper page, its window's dim) follows the finger
+      sb = ov._sb && ov._sb.classList.contains('open') ? ov._sb : null; dp = ov._deep && ov._deep.classList.contains('open') ? ov._deep : null;
+      if(sb) sb.classList.add('sbdrag'); if(dp) dp.classList.add('pulling'); },
     // down: 1:1 with the finger; up: it gives a little and less and less (at most ~24 px), the sheet's own colour fills under it
-    move: st => { const dy = st.dy >= 0 ? st.dy : -Math.min(24, -rubber(st.dy, 160) * .5); sh.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`; ov.style.setProperty('--po', Math.max(0, 1 - Math.max(0, dy) / h).toFixed(3)); },
+    move: st => { const dy = st.dy >= 0 ? st.dy : -Math.min(24, -rubber(st.dy, 160) * .5); sh.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`; const p = Math.min(1, Math.max(0, dy) / h);
+      ov.style.setProperty('--po', (1 - p).toFixed(3)); if(sb) sb.style.setProperty('--sbp', p.toFixed(3)); if(dp) dp.style.setProperty('--po', (1 - p).toFixed(3)); },
     end: (st, ok) => { const up = st.dy < 0, dy = up ? -Math.min(24, -rubber(st.dy, 160) * .5) : st.dy; sh.style.willChange = ''; sh.style.transform = ''; sh.style.transition = '';
       if(ok && (dy > h * .28 || (st.vy > .5 && dy > 30))){
         const ms = Math.max(140, Math.min(300, (h - dy) / Math.max(st.vy, 1.2)));   // carry the finger's speed: a flick leaves fast, a slow drag a little slower
         const a = sh.animate([{ transform: `translate3d(0,${dy}px,0)` }, { transform: `translate3d(0,${h}px,0)` }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
-        let b = null; try{ b = ov.animate([{ opacity: Math.max(0, 1 - dy / h) }, { opacity: 0 }], { duration: ms, fill: 'forwards', pseudoElement: '::before' }); }catch(e){}
-        a.onfinish = () => { ov._pulled = true; ov.classList.add('pulled'); if(onClose) onClose(); else close(ov.id); ov.classList.remove('pulling'); ov.style.removeProperty('--po');
-          requestAnimationFrame(() => { a.cancel(); if(b) b.cancel(); ov.classList.remove('pulled'); }); };
+        let b = null, b2 = null; try{ b = ov.animate([{ opacity: Math.max(0, 1 - dy / h) }, { opacity: 0 }], { duration: ms, fill: 'forwards', pseudoElement: '::before' }); }catch(e){}
+        if(dp) try{ b2 = dp.animate([{ opacity: Math.max(0, 1 - dy / h) }, { opacity: 0 }], { duration: ms, fill: 'forwards', pseudoElement: '::before' }); }catch(e){}
+        if(sb){ sb.classList.remove('sbdrag'); sb.style.setProperty('--sbp', '1'); }   // the window behind finishes coming forward as this one leaves
+        a.onfinish = () => { ov._pulled = true; ov.classList.add('pulled'); if(dp) dp.classList.add('pulled'); if(onClose) onClose(); else close(ov.id); ov.classList.remove('pulling'); ov.style.removeProperty('--po');
+          if(dp){ dp.classList.remove('pulling'); dp.style.removeProperty('--po'); }
+          requestAnimationFrame(() => { a.cancel(); if(b) b.cancel(); if(b2) b2.cancel(); ov.classList.remove('pulled'); if(dp) dp.classList.remove('pulled'); }); };
         return; }
-      ov.style.removeProperty('--po'); if(!dy){ ov.classList.remove('pulling'); return; }
+      ov.style.removeProperty('--po'); if(sb){ sb.classList.remove('sbdrag'); sb.style.removeProperty('--sbp'); } if(dp){ dp.classList.remove('pulling'); dp.style.removeProperty('--po'); }
+      if(!dy){ ov.classList.remove('pulling'); return; }
       const sp = springTo(sh, { y: dy }, { y: 0 }, { y: up ? 0 : st.vy }), done = () => ov.classList.remove('pulling');   // keeps the fill under it until it is home
       sp.finished.then(done, done); } }); }
 
@@ -952,15 +1019,16 @@ function open(id){
   if(AI.holdOpen(id)) return;   // an AI answer is landing: the window waits behind the AI bubble
   const el = $(id), live = el.classList.contains('open'), pose = !live && el.classList.contains('closing') && !reducedMotion() ? sheetPose(el) : null;
   if(el._ra){ el._ra.stop(); el._ra = null; }
+  stopSlide(el); const under = live || pose ? null : popUnder(el); el.classList.remove('deep', 'deephide', 'deepmove', 'ontop');
   el.classList.remove('closing'); clearTimeout(el._ct); el.style.zIndex = ++zTop; if(!live) Draft.opened(id); el.classList.add('open'); document.body.classList.add('ovopen'); stripSync();
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
-  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); psh._h = 0; popWatch(psh); popPull(psh); requestAnimationFrame(() => { popFit(psh); psh._h = psh.offsetHeight; }); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
+  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); psh._h = 0; popWatch(psh); popPull(psh); stackIn(el, under); requestAnimationFrame(() => { popFit(psh); psh._h = psh.offsetHeight; }); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
   // every other pop-up window is flagged as a pop-up too (docs/popup-redesign/RULES.md): docked at the bottom, rises in, pulled down to close, a little see-through.
   // Full-screen pages and the windows with their own motion (POP_OWN) are left as they are.
-  const osh = el.querySelector(':scope>.sheet'); if(osh && !el.matches(POP_OWN) && !osh.matches(POP_FULL)){ el.classList.remove('center'); el.classList.add('popov', 'popany'); osh._h = 0; popPull(osh); popWatch(osh); requestAnimationFrame(() => { osh._h = osh.offsetHeight; }); return; }
+  const osh = el.querySelector(':scope>.sheet'); if(osh && !el.matches(POP_OWN) && !osh.matches(POP_FULL)){ el.classList.remove('center'); el.classList.add('popov', 'popany'); osh._h = 0; popPull(osh); popWatch(osh); stackIn(el, under); requestAnimationFrame(() => { osh._h = osh.offsetHeight; }); return; }
   if(searchy){ el.classList.remove('center'); return; }
   if(id === 'ovSession' || id === 'ovAsk' || id === 'ovCoach') return;   // 0.7.9.2: the coach chat places itself (coach.js lay)
   requestAnimationFrame(() => { const sh = el.querySelector('.sheet'); if(!sh) return; el.classList.add('measure'); const hgt = sh.offsetHeight; el.classList.remove('measure');

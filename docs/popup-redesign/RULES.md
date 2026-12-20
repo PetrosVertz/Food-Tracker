@@ -2,7 +2,7 @@
 
 Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windows and have a specific rules made for any new pop-up window being made, so all the pop-up windows are exactly the same. And this also applies to the current ones." · "add the rules with file check"
 
-`node tools/check.js` checks rules 1–3 and 13 on every window in `index.html` and every stylesheet (section "pop-up rules"). The rest are checked by eye and in Playwright.
+`node tools/check.js` checks rules 1–3, 13 and 14 on every window in `index.html` and every stylesheet (section "pop-up rules"). The rest are checked by eye and in Playwright.
 
 ## The rules
 
@@ -34,6 +34,11 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
    ```
    `popFit()` counts the `.pop-tabs` row. A pill that is a form choice inside the content (a size, a unit) is not a tab pill and stays in the body. Owner ask (verbatim, Dec 2026): "add a new rule where window that have a title and a carousel pill screoll behind both of them insetad of scrolling all the page please liek we did in recovery+" · "exept the social hub". The Social Hub keeps its lift carousel inside its list as it is.
 
+14. **Two windows at once.** A pop-up opened from inside another pop-up moves in one of two ways, picked by `open()` (`stackIn()` in js/ui.js), never by the window itself:
+    - **Slide Inside** (the default): the new window is a deeper step of the same thing (settings inside settings, picking a value, a sub-list). Its page slides in from the right inside the same glass frame, which glides to the new height; the first page is hidden under it, so glass never sits on glass and there is one dark layer. Back, the back arrow or a tap on the dark area slide it back out. Pulling it down closes it together with the window it is in.
+    - **Step Back**: the new window is a separate thing: a question (`ask()`), a scanner, a celebration. The first window steps back (a little smaller, darker, all four corners round) and the new one slides up in front; one dark layer only. Closing it brings the first window forward on the same beat, and pulling it down brings it forward with the finger.
+    A new window that is a separate thing goes in `POP_SEPARATE` (js/ui.js); every other window slides inside without any code of its own. Nothing else to do: open it with `open(id)` from the first window, close it with `close(id)`. To close both (Save), close the inner one, then the outer one. Owner ask (verbatim, Dec 2026): "Yes, I like it, and I like the animations as well. So add it." · "Don't forget to add this into the rules for pop-up windows. So when I make a new pop-up window, you already know how to make it." Approved mock-up: the "Two pop-up windows: motion mock-up" artifact. Test: `node tools/stack-e2e.js`.
+
 ## Motion set (css/motion.css)
 
 | Kind | Who | Open | Close |
@@ -43,6 +48,8 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 | 3 Search | nothing left uses it | drops in from the top | lifts out |
 | 4 Page | settings pages (`.setpage`) | slides in from the right | leaves to the right |
 | 5 Cover | full-screen sheets (`.session`, `.formpage`, `.themepage`, `.wqsheet`, `.rcptsheet`) | rises 36 px and fades in | the same backwards |
+| 6 Step Back | the window behind a separate window (rule 14) | shrinks to 93 %, moves up 10 px, darkens, corners round, 0.44 s with the front window | comes forward, 0.3 s (or with the finger) |
+| 7 Slide Inside | a deeper window opened from a pop-up (rule 14) | pages slide sideways inside one glass frame that glides to the new height, 0.44 s | slides back out to the right, 0.3 s |
 
 ## Listed exceptions
 

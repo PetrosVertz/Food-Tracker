@@ -15,8 +15,9 @@ const SBM_MIN_STEP = 0.01, SBM_PERIODS = [1, 3, 6, 12, 0];
 const SBM_PER_K = { 1: ['sbmPer1', 'sbmPerL1'], 3: ['sbmPer3', 'sbmPerL3'], 6: ['sbmPer6', 'sbmPerL6'], 12: ['sbmPer12', 'sbmPerL12'], 0: ['sbmPer0', 'sbmPerL0'] };   // chooser label, read-aloud name
 const SBM = { key: null, wpart: null, cur: null, part: null, view: 'f', list: [], ex: [], lines: {} };   // key / wpart: open in the muscle window; cur / part: picked on the page
 const sbmPeriod = () => { const v = settings && settings.sbmPeriod; return SBM_PERIODS.includes(v) ? v : 0; };
-// the start of the current period (local midnight on the 1st), null = all time
-function sbmFrom(now){ const m = sbmPeriod(); if(!m) return null; const d = now || new Date(); return new Date(d.getFullYear(), Math.floor(d.getMonth() / m) * m, 1); }
+// the start of the current period: a rolling window (owner, 20 Dec 2026: "1 month is 30 days"), local midnight that many days ago; null = all time
+const SBM_DAYS = { 1: 30, 3: 90, 6: 180, 12: 365 };
+function sbmFrom(now){ const m = sbmPeriod(); if(!m) return null; const d = now || new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - SBM_DAYS[m]); }
 
 // the rows: the app's muscle groups, with Arms and Core split into their own muscles (biceps, triceps, forearms, abs, obliques)
 function sbmMuscles(){
@@ -66,14 +67,14 @@ function sbmSeries0(m){
     row.forEach(r => { prev[r.id] = r.e1; seen[r.id] = (seen[r.id] || 0) + 1; }); });
   return { pts, ex: ex.sort((a, b) => b.share - a.share) };
 }
-// the muscle over the chosen period: pts from the period start to today (a last point "now" carries the latest reading, not a workout)
+// the muscle over the chosen period: pts from the first to the last workout inside it, then today (a last point "now" carries the latest reading,
+// not a workout). Owner (20 Dec 2026): fewer than 2 workouts inside the period = nothing to compare: no line, no % (pick a longer period).
 function sbmStat(m){
   const s = sbmSeries(m); if(!s.ex.length || !s.pts.length) return null;
   const from = sbmFrom(), all = s.pts, out = { ...m, ex: s.ex, name: ML(m.key), from: from ? from.toISOString() : null };
   let p;
   if(!from){ if(all.length < 2) return out; p = all.slice(); }
-  else { const before = all.filter(x => new Date(x.t) < from).pop(), inP = all.filter(x => new Date(x.t) >= from);
-    if(before) p = [{ t: from.toISOString(), v: before.v }, ...inP]; else if(inP.length >= 2) p = inP; else return out; }
+  else { const inP = all.filter(x => new Date(x.t) >= from); if(inP.length < 2) return out; p = inP; }
   const last = p[p.length - 1], nowIso = new Date().toISOString();
   if(last.t.slice(0, 10) < nowIso.slice(0, 10)) p.push({ t: nowIso, v: last.v, now: true });
   out.pts = p; out.pct = (last.v / p[0].v - 1) * 100;
@@ -106,7 +107,7 @@ const sbmFill = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2=
 const sbmArrow = dir => gymIco(dir === 'down' ? 'arrDown' : 'arrUp', 14, 2.4);
 // 0.7.11 #17 (owner): the muscle's best single set and total volume over the period, and the same per exercise. Real lifted numbers only
 // (a set as typed, per implement; volume the app's own kg × reps × sides, exVolBasis), never an estimated per-muscle kg.
-function sbmExtra(st){ const from = st.from ? new Date(st.from) : null, m = sbmPeriod(), prevFrom = from && new Date(from.getFullYear(), from.getMonth() - m, 1);
+function sbmExtra(st){ const from = st.from ? new Date(st.from) : null, m = sbmPeriod(), prevFrom = from && new Date(from.getFullYear(), from.getMonth(), from.getDate() - (SBM_DAYS[m] || 0));
   const prevTo = from && new Date(Math.min(+from, +prevFrom + (Date.now() - from)));   // the same number of days into the period before (half a month vs half a month)
   const inP = t => !from || new Date(t) >= from, inPrev = t => from && new Date(t) >= prevFrom && new Date(t) < prevTo;
   let best = null, vol = 0, pvol = 0; const per = {};
@@ -144,15 +145,15 @@ function sbmBreak0(m){
   const ids = sbmIds().filter(id => sbmPrimary(id).includes(m.key));
   const ex = ids.map(id => { const mu = exById(id).mu || {}, hs = {}; m.heads.forEach(h => { if(+mu[h] > 0) hs[h] = +mu[h]; });
     const share = Object.values(hs).reduce((a, v) => a + v, 0); if(!share) return null;
-    let sets = 0, before = null, best = null; const pts = [];
+    let sets = 0, best = null; const pts = [];
     sbmHist(id).forEach(h => { const ms = h.sets.filter(isMainSet); let top = null;
       ms.forEach(s => { const e = e1rm(+s.w, +s.r, id); if(e > 0 && (!top || e > top.e)) top = { e, w: s.w, r: s.r }; });
-      if(!top) return; if(!inP(h.start)){ before = top; return; }
+      if(!top || !inP(h.start)) return;
       sets += ms.length; pts.push({ t: h.start, v: top.e, w: top.w, r: top.r }); if(!best || top.e > best.e) best = { ...top, t: h.start }; });
     if(!sets) return null;
-    const base = before !== null ? before.e : pts.length > 1 ? pts[0].v : null;
-    return { id, hs, share, sets, n: pts.length, pts, best, pct: base ? (pts[pts.length - 1].v / base - 1) * 100 : undefined, w: share * sets,
-      chart: before !== null ? [{ t: from.toISOString(), v: before.e, w: before.w, r: before.r }, ...pts] : pts };
+    // owner (20 Dec 2026): only workouts inside the period are compared; one workout = no line, no %
+    const base = pts.length > 1 ? pts[0].v : null;
+    return { id, hs, share, sets, n: pts.length, pts, best, pct: base ? (pts[pts.length - 1].v / base - 1) * 100 : undefined, w: share * sets, chart: pts };
   }).filter(Boolean).sort((a, b) => b.w - a.w);
   ex.forEach((x, i) => { x.c = i % SBM_COLS + 1; });
   return ex;
@@ -343,9 +344,9 @@ function openSbmEx(id, again){
   const mu = sbmMu(); if(!mu) return; const x = SBM.ex.find(q => q.id === id) || sbmBreak(mu.m).find(q => q.id === id); if(!x) return; SBM.exId = id;
   const from = sbmFrom(), kg = v => `${fmt(Math.round(bwOut(v)))} ${bwU()}`;   // (the line's height = the set's estimated max, so a rep more counts; its words = the real set)
   $('sbmExT').textContent = exName(id);
-  $('sbmExBody').innerHTML = `<div class="sbmbig">${sbmKick(x.pct, from ? from.toISOString() : x.pts[0].t)}${sbmLine(x.chart, { id: 'ex', label: exName(id), col: `var(--sbm-c${x.c})`, fmt: kg, lbl: sbmSetTxt, noY: true, dots: true, best: true })}</div>
+  $('sbmExBody').innerHTML = `<div class="sbmbig">${sbmKick(x.pct, from ? from.toISOString() : x.pts[0].t)}${x.chart.length < 2 ? `<div class="sbmchartw sbmnone"><p>${esc(t('sbmNeed2'))}</p></div>` : sbmLine(x.chart, { id: 'ex', label: exName(id), col: `var(--sbm-c${x.c})`, fmt: kg, lbl: sbmSetTxt, noY: true, dots: true, best: true })}</div>
     <div class="sbmstats"><div class="sbmstat"><small>${t('sbmBest')}</small><b>${esc(sbmSetTxt(x.best))}</b><span>${esc(sbmDay(x.best.t))}</span></div>
-      <div class="sbmstat"><small>${t('sbmSetsLog')}</small><b class="sbmcn">${x.sets}</b><span>${esc(t('sbmWk', { n: x.n }))}</span></div></div>
+      <div class="sbmstat"><small>${t('sbmSetsLog')}</small><b class="sbmcn">${x.sets}</b><span>${esc(x.n === 1 ? t('sbmWk1') : t('sbmWk', { n: x.n }))}</span></div></div>
     <h3 class="sect">${t('sbmLastW')}</h3><div class="sbmsets">${x.pts.slice(-3).reverse().map(q => `<div class="sbms"><span>${esc(sbmSetTxt(q))}</span><small>${esc(sbmDay(q.t))}</small></div>`).join('')}</div>`;
   sbmRise('sbmExBody'); sbmCount($('sbmExBody').querySelector('.sbmcu'), x.pct, sbmPct, 900); sbmCount($('sbmExBody').querySelector('.sbmcn'), x.sets, v => String(Math.round(v)), 900);
   if(!again) open('ovSbmEx');
