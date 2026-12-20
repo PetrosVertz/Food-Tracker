@@ -61,10 +61,11 @@ function run(){
   if(LIST.some(x => x.id === 'iso_chest_press')) bad.push('a merged exercise should not be in the list');
   const sm2 = q('chest press machine').items[0]; if(!sm2 || sm2.id !== 'machine_press' || sm2.same) bad.push('"chest press machine": own name, no "Same As" line');
   const sm3 = q('45 degree leg press').items[0]; if(!sm3 || sm3.id !== 'leg_press' || !sm3.same) bad.push('"45 degree leg press" should find the leg press with a Same As line');
+  const sm4 = q('bent over lateral raise').items[0]; if(!sm4 || sm4.id !== 'reverse_fly') bad.push('"bent over lateral raise" should find the reverse dumbbell fly first, got ' + (sm4 && sm4.id));
   // speed: a whole picker's worth of keystrokes
   const keys = ['p', 'pe', 'pec', 'pec ', 'pec d', 'pec du', 'pec duc', 'pec duck', 'b', 'be', 'ben', 'benc', 'bench', 'ρ', 'ρο', 'ρου', 'ρουμ', 'ρουμα'];
   const t1 = process.hrtime.bigint(); for(let i = 0; i < 5; i++) keys.forEach(k => q(k)); const per = Number(process.hrtime.bigint() - t1) / 1e6 / (keys.length * 5);
-  return { bad, tests: n + EXTRA.length + 8, avg: ms / n, perKey: per };
+  return { bad, tests: n + EXTRA.length + 9, avg: ms / n, perKey: per };
 }
 
 if(require.main === module){

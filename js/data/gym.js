@@ -1097,7 +1097,8 @@ const ALSO = Object.fromEntries(Object.entries(ALSO_RAW).map(([k, v]) => [k, v.s
 // search synonyms of the right id, and a search that lands through one shows "Same As <that name>". The hidden id stays in LIB_ALL / LIB_RAW so saved
 // workouts, templates, records, ranks and old backups keep reading exactly as before (nothing is rewritten). New work is logged under the right id.
 const EX_SAME = { sled_leg_press_45: 'leg_press', iso_chest_press: 'machine_press', iso_incline_press: 'incline_machine', iso_row: 'machine_row',
-  seated_db_press: 'db_shoulder', single_arm_cable_lateral: 'cable_lateral', smith_seated_calf: 'seated_calf', neutral_pulldown: 'close_pulldown' };
+  seated_db_press: 'db_shoulder', single_arm_cable_lateral: 'cable_lateral', smith_seated_calf: 'seated_calf', neutral_pulldown: 'close_pulldown',
+  dumbbell_squeeze_press: 'hex_press', bent_over_lateral: 'reverse_fly', lat_prayer: 'straight_arm', tri_machine: 'machine_dip' };
 
 // ---------- Refinements change 16: the exercise search (js/exsearch.js) reads these two tables ----------
 // ALSO above = names that mean the EXACT same exercise. EX_NEAR = CLOSE neighbours only: a different exercise people confuse with it or
