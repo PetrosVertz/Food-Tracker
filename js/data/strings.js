@@ -2113,3 +2113,6 @@ Object.assign(S, { sbTick: ['Mark {n} as taken', 'Σημείωσε ότι πήρ
   sbUntaken: ['{n} not taken', '{n}: δεν το πήρες'] });
 // owner 17 Dec: AI-added foods say "Estimated" small, under the kcal
 Object.assign(S, { estUnder: ['Estimated', 'Εκτίμηση'] });
+
+// Food Picker 30 (Dec 2026): browse Log Food by the 30 flat categories
+Object.assign(S, { catBrowse: ['Browse By Category', 'Περιήγηση ανά κατηγορία'], catMore: ['Show More', 'Περισσότερα'], catLeft: ['{n} more', '{n} ακόμη'], catEmpty: ['Nothing In This Category Matches', 'Τίποτα σε αυτή την κατηγορία δεν ταιριάζει'] });

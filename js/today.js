@@ -48,7 +48,7 @@ function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !
   ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
 if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
 // pulled down = Back (drafts are dropped with the same note)
-function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [] }; $('lAdded').innerHTML = ''; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
+function openLogSearch(){ $('lSearch').value = ''; LW = { rows: {}, open: null, added: [], cat: null }; $('lAdded').innerHTML = ''; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); drawLog(); popPull($('ovLog').querySelector('.sheet'), () => $('ovLog').querySelector('.lwback').click()); open('ovLog'); lwFit(); setTimeout(() => $('lSearch').focus(), 120); }
 
 // ---------- targets ----------
 // ---------- Fill My Macros (0.7.4.3): its 2–3 suggestions wait greyed at the top of Eaten, looking exactly like Eaten cards, each with Add ----------
@@ -470,15 +470,35 @@ const comboIcons = c => c.items.slice(0, 3).map(e => { const f = e.kind === 'foo
 const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${comboIcons(c) ? `<span class="lcics">${comboIcons(c)}</span>` : ''}${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><span class="lkh">${comboKcal(c)}<small>kcal</small></span><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 22, 2.2)}</button></div>
   ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(foodTitle(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
 const LW_GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg>';
+// Food Picker 30: one category's foods listed straight away (the live built-ins by exact id + your own foods), paged; typing searches inside it
+const LW_CATPAGE = 60;
+function lwCatHtml(k, q){
+  const c = FOOD30_KEY[k]; let mine, std;
+  if(q){ const r = searchLocal(q, false, { log: true, meals: false, mineMax: 100000, stdMax: 100000 }); mine = r.mine.filter(f => foodCat30(f) === k); std = r.std.filter(g => foodCat30(g) === k); }
+  else { const have = new Set(foods.map(f => f.gid).filter(Boolean)), nm = x => norm(L(x) || x.name || '');
+    mine = foods.filter(f => foodCat30(f) === k).sort((a, b) => nm({ name: foodName(a) }).localeCompare(nm({ name: foodName(b) })));
+    std = GEN.filter(g => foodCat30(g) === k && !have.has(g.gid)).sort((a, b) => nm(a).localeCompare(nm(b))); }
+  const n = LW.catN || LW_CATPAGE, shown = std.slice(0, n); LS.meals = []; LS.mine = mine; LS.std = shown;
+  const left = std.length - shown.length;
+  let h = `<div class="lwcathd"><button class="lwcatback" id="lCatBack" type="button">${svgIcon('back', 20, 2.4)}<span>${t('allCats')}</span></button><b>${food30Icon(k, 24)}<span>${esc(L(c))}</span></b><small>${mine.length + std.length}</small></div>`;
+  if(!mine.length && !std.length) return h + `<div class="lwnone">${svgIcon('search', 30, 1.8)}<b>${t(q ? 'catEmpty' : 'lwNothing')}</b></div>`;
+  h += mine.map((f, i) => lwRow('m', i)).join('') + shown.map((g, i) => lwRow('s', i)).join('');
+  if(left > 0) h += `<button class="lmore" id="lCatMore" type="button">${t('catMore')} · ${t('catLeft', { n: left })}</button>`;
+  return h;
+}
+function lwCatOpen(k){ const box = $('lResults'); LW.catBack = box.scrollTop; LW.cat = k; LW.catN = LW_CATPAGE; LW.rows = {}; LW.open = null; LW.q = null; box.scrollTop = 0; drawLog(); box.scrollTop = 0; }
+function lwCatClose(){ const box = $('lResults'); LW.cat = null; LW.catN = 0; LW.rows = {}; LW.open = null; LW.q = null; drawLog(); box.scrollTop = LW.catBack || 0; }
 function drawLog(){
   const q = $('lSearch').value.trim();
   if(LW.q !== q){ LW.rows = {}; LW.open = null; LW.q = q; }
   let h = '';
-  if(!q){
+  if(LW.cat && FOOD30_KEY[LW.cat]){ h = lwCatHtml(LW.cat, q); }
+  else if(!q){
     LS.recent = usuals(); const ids = LS.recent.map((e, i) => i);
     if(combos.length) h += `<div class="lgrp">${t('comboT')}</div>` + combos.map(comboRow).join('');
     if(LS.recent.length && LS.hourN) h += `<div class="lgrp">${t('lwHourT')}</div>` + ids.slice(0, LS.hourN).map(i => lwRow('rc', i)).join('') + (LS.recent.length > LS.hourN ? `<div class="lgrp">${t('lwUsualsT')}</div>` + ids.slice(LS.hourN).map(i => lwRow('rc', i)).join('') : '');
     else if(LS.recent.length) h += `<div class="lgrp">${t('lwUsualsT')}</div>` + ids.map(i => lwRow('rc', i)).join('');
+    h += `<div class="lgrp">${t('catBrowse')}</div><div class="pgrid pgrid30 lwcats">${FOOD30.map(c => `<button type="button" class="pitem pitem30" data-fcat30="${c.k}">${food30Icon(c.k, 32)}<span>${esc(L(c))}</span></button>`).join('')}</div>`;
   } else {
     const s = searchLocal(q, false, { log: true, meals: true }); LS.meals = s.meals; LS.mine = s.mine; LS.std = s.std;
     const local = LS.meals.length + LS.mine.length + LS.std.length, onl = LOGON.q === q && LOGON.res.length;
