@@ -7,7 +7,7 @@
 --page:light-dark(#d4d6da,#0a0b0c);--bg:light-dark(#e2e3e6,#000);--sheet:light-dark(#f2f3f5,#121314);--card:light-dark(#fff,#1b1c1e);--card2:light-dark(#ebecee,#242629);
 --text:light-dark(#16181b,#eef0f2);--muted:light-dark(#596067,#8d9399);--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.08));
 --acc:light-dark(#8fbb12,#c6f432);--ink:light-dark(#4a6600,#c6f432);--on:#0f1113;--empty:light-dark(#e3e5e8,#2a2c30);
---ice:#38bdf8;--iceInk:light-dark(#0369a1,#7dd3fc);--red:light-dark(#b42318,#ff8a80)}
+--ice:#38bdf8;--iceInk:light-dark(#0369a1,#7dd3fc);--red:light-dark(#d1121f,#ff453a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 body{background:var(--page);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding:24px 16px 40px}
@@ -129,7 +129,16 @@ button.d:active{transform:scale(.9)}
 .lvl.grow{animation:lvlgrow .6s cubic-bezier(.2,.8,.2,1)}@keyframes lvlgrow{0%{transform:scaleY(var(--f0))}}
 .lvl.grow.breathe{animation:lvlgrow .6s cubic-bezier(.2,.8,.2,1),br 1.8s ease-in-out .6s infinite}
 .costs{display:flex;gap:6px;align-items:center;justify-content:center;line-height:0}
-.minus{font-size:30px;font-weight:600;color:var(--red);line-height:1;margin-top:-3px}
+.minus{font-size:30px;font-weight:600;color:color-mix(in srgb,var(--red) calc(35% + var(--u,1)*65%),var(--muted));line-height:1;margin-top:-3px}
+.costs .edge{transition:stroke-opacity .4s,stroke-width .4s}
+.costs.flash .edge{animation:edgeflash 1s ease-in-out infinite}
+.costs.flash .pshield{animation:redglow 1s ease-in-out infinite}
+@keyframes edgeflash{50%{stroke-opacity:.35}}
+@keyframes redglow{50%{filter:drop-shadow(0 0 5px var(--red))}}
+.d.today{outline:2px solid var(--acc);outline-offset:1px}
+.days-ctl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.days-ctl button{min-height:40px;border-radius:10px;background:var(--card2);font-weight:700;font-size:13px}
+.days-ctl button.sel{background:var(--text);color:var(--sheet)}
 .rules-pill{display:block;margin:14px auto 0;min-height:36px;padding:0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
 .rl{display:grid;gap:12px;text-align:left;margin-top:14px}
 .rl>div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
@@ -241,6 +250,8 @@ ol.steps b{color:var(--ink)}
   <section>
    <h2>Mock-up controls</h2>
    <div class="ctl"><button id="endwk">End Week</button><button class="sec" id="clr">Clear This Week</button></div>
+   <p class="note" style="margin-top:12px">Today is (the red outline grows as the week runs out):</p>
+   <div class="days-ctl" id="todayctl"></div>
    <p class="note" id="wkno" style="margin-top:10px"></p>
   </section>
   <section>
@@ -250,6 +261,7 @@ ol.steps b{color:var(--ink)}
     <li>Each workout adds +1 to the streak straight away, up to your plan. Tap the <b>2 / 3</b> number to change the plan.</li>
     <li>Keep going: each extra workout fills a piece of the Shield. Reach 5 and it's yours.</li>
     <li>Pick <b>Shields Full</b>: extra workouts add +1 streak each instead.</li>
+    <li>With the plan not done, change <b>Today is</b> to later days: the red outline on the Shields gets stronger, then flashes when you can't make it anymore.</li>
     <li>Log only 1 workout and press <b>End Week</b>: a Shield is used automatically and the flame freezes.</li>
    </ol>
   </section>
@@ -283,14 +295,14 @@ const $=id=>document.getElementById(id);
 
 // h.f = Shields were full at the start of that week (extra workouts counted as streak)
 const presets={
- fresh:{label:'Brand New',s:{streak:0,longest:0,shields:0,plan:3,next:3,days:[0,0,0,0,0,0,0],frozen:false,hist:[],wk:47,banner:null}},
- long:{label:'Long Streak',s:{streak:143,longest:176,shields:3,plan:3,next:3,days:[1,0,1,0,0,0,0],frozen:false,wk:47,banner:null,
+ fresh:{label:'Brand New',s:{streak:0,longest:0,shields:0,plan:3,next:3,days:[0,0,0,0,0,0,0],frozen:false,hist:[],wk:47,today:3,banner:null}},
+ long:{label:'Long Streak',s:{streak:143,longest:176,shields:3,plan:3,next:3,days:[1,0,1,0,0,0,0],frozen:false,wk:47,today:3,banner:null,
   hist:[{d:[1,1,0,1,0,0,0],p:3},{d:[1,1,1,0,1,0,0],p:3},{d:[1,0,1,1,1,1,0],p:3}]}},
- full:{label:'Shields Full',s:{streak:88,longest:88,shields:4,plan:3,next:3,days:[1,1,0,1,0,0,0],frozen:false,wk:47,banner:null,
+ full:{label:'Shields Full',s:{streak:88,longest:88,shields:4,plan:3,next:3,days:[1,1,0,1,0,0,0],frozen:false,wk:47,today:3,banner:null,
   hist:[{d:[1,1,1,0,1,1,0],p:3},{d:[1,1,0,1,1,0,1],p:3,f:1},{d:[1,1,1,1,0,0,0],p:3,f:1}]}},
- frozen:{label:'Frozen Week',s:{streak:146,longest:176,shields:2,plan:3,next:3,days:[0,1,0,0,0,0,0],frozen:true,wk:47,banner:{t:'saved',cost:1},
+ frozen:{label:'Frozen Week',s:{streak:146,longest:176,shields:2,plan:3,next:3,days:[0,1,0,0,0,0,0],frozen:true,wk:47,today:3,banner:{t:'saved',cost:1},
   hist:[{d:[1,1,0,1,0,0,0],p:3},{d:[1,1,0,1,1,0,1],p:3},{d:[1,0,0,0,0,0,0],p:3}]}},
- risk:{label:'No Shields Left',s:{streak:40,longest:52,shields:0,plan:4,next:4,days:[1,1,0,0,0,0,0],frozen:false,wk:47,banner:null,
+ risk:{label:'No Shields Left',s:{streak:40,longest:52,shields:0,plan:4,next:4,days:[1,1,0,0,0,0,0],frozen:false,wk:47,today:3,banner:null,
   hist:[{d:[1,1,1,1,1,0,0],p:4},{d:[1,0,1,0,0,0,0],p:4},{d:[1,1,1,1,0,1,0],p:4}]}}
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -315,7 +327,7 @@ function badge(frac,fill,edge,opts={}){
  const top=1.8,bot=25.7,done=frac>=1,from=opts.anim&&lastFrac!==null&&lastFrac!==frac?lastFrac:null;
  if(opts.anim)lastFrac=frac;
  const lvl=frac>0?`<g class="lvl ${done?'':'breathe'} ${from!==null?'grow':''}" style="transform:scaleY(${frac});--f0:${from??frac}"><rect x="0" y="${top}" width="24" height="${bot-top}" fill="${fill}"/></g>`:'';
- return `<svg class="pshield ${opts.cls||''}" viewBox="0 0 24 28" ${opts.key?`data-a="${opts.key}" data-an="${done?'earned':'none'}"`:''}><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)"><rect x="0" y="0" width="24" height="28" fill="color-mix(in srgb,var(--muted) 22%,var(--card2))"/>${lvl}<rect x="12" y="0" width="12" height="28" fill="#000" opacity="${frac?.14:.06}"/><path d="${SH}" fill="none" stroke="#fff" stroke-opacity="${frac?.35:0}" stroke-width="1.6" transform="translate(12 13.5) scale(.8) translate(-12 -13.5)"/></g><path d="${SH}" fill="none" stroke="${edge}" stroke-opacity="${frac?1:.5}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+ return `<svg class="pshield ${opts.cls||''}" viewBox="0 0 24 28" ${opts.key?`data-a="${opts.key}" data-an="${done?'earned':'none'}"`:''}><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)"><rect x="0" y="0" width="24" height="28" fill="color-mix(in srgb,var(--muted) 22%,var(--card2))"/>${lvl}<rect x="12" y="0" width="12" height="28" fill="#000" opacity="${frac?.14:.06}"/><path d="${SH}" fill="none" stroke="#fff" stroke-opacity="${frac?.35:0}" stroke-width="1.6" transform="translate(12 13.5) scale(.8) translate(-12 -13.5)"/></g><path d="${SH}" fill="none" stroke="${edge}" stroke-opacity="${opts.eo??(frac?1:.5)}" stroke-width="${opts.ew??1.5}" stroke-linejoin="round" class="edge"/></svg>`;
 }
 function partShield(parts,filled,gold){
  const frac=Math.min(1,filled/parts),done=frac>=1;
@@ -327,7 +339,7 @@ const kind=(k,plan,full)=>k<=plan?'w':k<=OPT?(full?'w':'x'):'z';
 function calHtml(v){
  let h=DN.map(d=>`<div class="h">${d}</div>`).join('');
  for(const w of S.hist.slice(-3)){let k=0;const g=w.d.filter(Boolean).length>=OPT;h+=w.d.map(x=>`<div class="d ${x?(g?'g':kind(++k,w.p,w.f)):''}">${x?ic('chk',11):''}</div>`).join('')}
- let k=0;h+=S.days.map((x,i)=>{const c=x?(v.gold?'g':kind(++k,S.plan,v.full)):'';return `<button class="d ${c}" data-d="${i}" data-a="c${i}|${c}" data-an="${x?'pop':'unpop'}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`}).join('');
+ let k=0;h+=S.days.map((x,i)=>{const c=x?(v.gold?'g':kind(++k,S.plan,v.full)):'';return `<button class="d ${c} ${i===(S.today??3)?'today':''}" data-d="${i}" data-a="c${i}|${c}" data-an="${x?'pop':'unpop'}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`}).join('');
  return h;
 }
 
@@ -342,7 +354,10 @@ function render(){
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
  const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
  if(b2k.startsWith('cost')||b2k==='none')lastFrac=null;
- const b2in=b2k.startsWith('cost')?`<span class="costs"><span class="minus">−</span>${badge(1,S.shields<cost?'color-mix(in srgb,var(--red) 22%,var(--card2))':'url(#shG)','var(--red)').repeat(cost)}</span>`
+ const today=S.today??3, daysLeft=7-today, needLeft=Math.max(0,S.plan-v.n);
+ const u=Math.min(1,needLeft/Math.max(1,daysLeft)), flash=needLeft>=daysLeft;   // 0 relaxed … 1 about to lose it
+ const eo=(.25+.75*u).toFixed(2), ew=(1.2+1.4*u).toFixed(2);
+ const b2in=b2k.startsWith('cost')?`<span class="costs ${flash?'flash':''}" style="--u:${u.toFixed(2)}"><span class="minus">−</span>${badge(1,S.shields<cost?'color-mix(in srgb,var(--red) 22%,var(--card2))':'url(#shG)','var(--red)',{eo,ew}).repeat(cost)}</span>`
   :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got,v.gold)}`;
  const b2=`<div class="box b2"><div class="in" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
  const bar=(i,cls,on)=>`<i class="${cls} ${on?'on':''}"><b data-a="bar${i}|${on}|${S.plan}" data-an="${on?'fillin':'drain'}"></b></i>`;
@@ -373,6 +388,7 @@ function render(){
  animatePass();
  countTo($('big'),prev.streak??v.streak,v.streak);
  prev={streak:v.streak,frozen:v.frozen,shields:v.shields};
+ $('todayctl').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>`<button data-t="${i}" class="${i===(S.today??3)?'sel':''}">${d}</button>`).join('');
  $('wkno').textContent=`Simulating week ${S.wk}. End Week closes it and starts the next one.`;
  $('log').innerHTML=log.length?log.slice().reverse().map(l=>`<div>${l}</div>`).join(''):'<div>Nothing yet. Tap this week in the calendar.</div>';
  window.claude?.hot?.snapshot?.(()=>({S,log}));
@@ -406,7 +422,7 @@ function toggleDay(i){
 function closeWeek(){
  S.hist.push({d:S.days.slice(),p:S.plan,f:S.shields>=MAXS?1:0});if(S.hist.length>8)S.hist.shift();
  if(S.next!==S.plan)note(`new plan ${S.next} / week starts next week.`);
- S.plan=S.next;S.days=[0,0,0,0,0,0,0];S.wk=S.wk>=52?1:S.wk+1;
+ S.plan=S.next;S.days=[0,0,0,0,0,0,0];S.today=0;S.wk=S.wk>=52?1:S.wk+1;
  S.longest=Math.max(S.longest,S.streak);render();
 }
 function endWeek(){
@@ -417,7 +433,7 @@ function endWeek(){
   const f=S.shields>=MAXS?1:0;S.streak=v.streak;S.shields=v.shields;S.frozen=false;
   S.hist.push({d:S.days.slice(),p:S.plan,f});if(S.hist.length>8)S.hist.shift();
   if(S.next!==S.plan)note(`new plan ${S.next} / week starts now.`);
-  S.plan=S.next;S.days=[0,0,0,0,0,0,0];S.wk=S.wk>=52?1:S.wk+1;S.longest=Math.max(S.longest,S.streak);
+  S.plan=S.next;S.days=[0,0,0,0,0,0,0];S.today=0;S.wk=S.wk>=52?1:S.wk+1;S.longest=Math.max(S.longest,S.streak);
   return render();
  }
  const cost=v.n>0?1:2;
@@ -462,6 +478,7 @@ $('app').addEventListener('click',e=>{
 });
 $('endwk').addEventListener('click',endWeek);
 $('clr').addEventListener('click',()=>{S.days=[0,0,0,0,0,0,0];render()});
+$('todayctl').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.today=+b.dataset.t;render()});
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDlg()});
 $('presets').innerHTML=Object.entries(presets).map(([k,p])=>`<button data-k="${k}">${p.label}</button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S=clone(presets[b.dataset.k].s);log=[];prev={};lastA=null;lastFrac=null;closeDlg();render();});
