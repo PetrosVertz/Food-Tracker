@@ -29,11 +29,11 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 /* ===== the app (copied from the app's own sizes and colours) ===== */
 #phone{--bg:#000;--card:#161718;--cardb:rgba(255,255,255,.04);--pkb:rgba(255,255,255,.1);--ink:#eef0f2;--mut:#8d9399;--mut2:#aaafb4;--seg:#202124;--pill:#282b2e;
   --field:#1d1e20;--line:#2c2e31;--okb:#3a3d41;--okc:#6b7178;--acc:#c8f53a;--acci:#c8f53a;--onind:#c8f53a;--onink:#0f1113;--use:#8d9399;--btn:#262729;
-  --dock:rgba(22,23,24,.86);--card2:#1d1e20;--glass:color-mix(in srgb,var(--card2) 52%,transparent);--tip:rgba(0,0,0,.78);--dang:#ff7a7a;--shade:0%;
+  --dock:rgba(22,23,24,.86);--card2:#1d1e20;--glass:color-mix(in srgb,var(--card2) 52%,transparent);--sheet:color-mix(in srgb,var(--card2) 92%,transparent);--hg:color-mix(in srgb,var(--card2) 80%,transparent);--mcard:#26272a;--mcardb:rgba(255,255,255,.07);--tip:rgba(0,0,0,.78);--dang:#ff7a7a;--shade:0%;
   background:var(--bg);color:var(--ink);font:400 15px/21px Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #phone.light{--bg:#e2e3e6;--card:#fff;--cardb:rgba(0,0,0,.08);--pkb:rgba(50,55,60,.1);--ink:#16181b;--mut:#596067;--mut2:#596067;--seg:#e1e3e6;--pill:#eceef0;
   --field:#ebecee;--line:#d3d5d9;--okb:#c9ccd1;--okc:#6b7178;--acc:#8cbb0d;--acci:#476300;--onind:#191c20;--onink:#c8f53a;--use:#6b7178;--btn:#e6e7ea;
-  --dock:rgba(255,255,255,.86);--card2:#ebecee;--glass:color-mix(in srgb,var(--card2) 52%,transparent);--tip:rgba(226,227,230,.78);--dang:#b02a2a;--shade:38%}
+  --dock:rgba(255,255,255,.86);--card2:#ebecee;--glass:color-mix(in srgb,var(--card2) 52%,transparent);--sheet:var(--glass);--hg:color-mix(in srgb,var(--card2) 66%,transparent);--mcard:#fff;--mcardb:rgba(50,55,60,.1);--tip:rgba(226,227,230,.78);--dang:#b02a2a;--shade:38%}
 :where(#phone) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :where(#phone) svg{display:block}
 .ses{position:absolute;inset:0;padding:0 16px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -77,14 +77,14 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .end{flex:1;color:#000;background:var(--acc) linear-gradient(rgba(255,255,255,.2),transparent 55%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.3)}
 
 /* ===== the exercise menu ===== */
-.menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(165%);backdrop-filter:blur(26px) saturate(165%);border-radius:30px 30px 0 0;overflow:hidden;
+.menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--sheet);-webkit-backdrop-filter:blur(26px) saturate(165%);backdrop-filter:blur(26px) saturate(165%);border-radius:30px 30px 0 0;overflow:hidden;
   box-shadow:0 -1px 0 rgba(255,255,255,.1),0 -10px 34px rgba(0,0,0,.22);transform:translate3d(0,110%,0);will-change:transform}
 #phone.light .menu{box-shadow:0 -1px 0 rgba(50,55,60,.1),0 -10px 34px rgba(0,0,0,.22)}
 .phd{position:absolute;left:0;right:0;top:0;z-index:3;--gb:200px}
 /* the header's frosted glass: a tall panel moved by transform only, so its lower edge glides with the filters (no layout while it moves) */
 .hglass{position:absolute;left:0;right:0;top:0;height:420px;transform:translate3d(0,calc(var(--gb) - 420px),0);transition:transform .42s cubic-bezier(.22,1,.36,1);
-  background:color-mix(in srgb,var(--card2) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);pointer-events:none;will-change:transform;
-  -webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent);mask:linear-gradient(#000 calc(100% - 10px),transparent)}
+  background:var(--hg);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);pointer-events:none;will-change:transform;
+  -webkit-mask:linear-gradient(#000 calc(100% - 36px),rgba(0,0,0,.82) calc(100% - 26px),rgba(0,0,0,.45) calc(100% - 14px),rgba(0,0,0,.14) calc(100% - 5px),transparent);mask:linear-gradient(#000 calc(100% - 36px),rgba(0,0,0,.82) calc(100% - 26px),rgba(0,0,0,.45) calc(100% - 14px),rgba(0,0,0,.14) calc(100% - 5px),transparent)}
 .pktop{position:relative;padding:8px 14px 0;touch-action:none}
 .pktop::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
 .pkbar{display:grid;grid-template-columns:88px 1fr 88px;align-items:center;height:48px;margin:0 -8px}
@@ -172,6 +172,8 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.ind,.stg,.card{transition:none}}
 .card{content-visibility:auto;contain-intrinsic-size:auto 202px}
+.menu{--card:var(--mcard)}
+.menu .card{border-color:var(--mcardb)}
 </style></head><body>
 <div class="top">
   <h1>Exercise Menu · Version 4</h1>
@@ -304,11 +306,11 @@ function stageHtml(){
 }
 let stKey = '';
 // one read of the header's sizes, then: the filter row's height, the glass edge and where the list starts. Nothing is read while anything moves.
-let headH = 0;
+let headH = 0, fadeOn = false; // the soft fade under the header shows only once the list has moved under it
 function layoutHead(flip){
   const st = $('stg'), q = !!PK.q, natural = st.scrollHeight, top = $('phd').querySelector('.pktop').offsetHeight, reg = q ? 0 : $('phd').querySelector('.pkreg').offsetHeight, pad = q ? 0 : 10;
   const shown = compact ? 0 : natural; st.offsetHeight; st.style.height = shown + 'px'; st.classList.toggle('fold', compact);
-  $('phd').style.setProperty('--gb', (top + reg + pad + shown) + 'px');
+  $('phd').style.setProperty('--gb', (top + reg + pad + shown + (fadeOn ? 26 : 0)) + 'px');
   const full = top + reg + pad + (q ? 0 : natural) + 4;
   if(full !== headH){ const d = headH ? headH - full : 0; headH = full; body.style.paddingTop = full + 'px';
     if(flip && d && !reduce && body.scrollTop < 4) $('inner').animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }); }
@@ -384,7 +386,7 @@ body.addEventListener('pointerdown', e => { const c = e.target.closest('.card');
 body.addEventListener('pointermove', e => { if(lpT && lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 8){ clearTimeout(lpT); lpT = 0; } });
 ['pointerup', 'pointercancel'].forEach(t => body.addEventListener(t, () => { clearTimeout(lpT); lpT = 0; }));
 let lastY = 0;
-body.addEventListener('scroll', () => { const y = body.scrollTop, c = compact ? y > 16 : y > 36; lastY = y; if(c !== compact && !PK.q){ compact = c; layoutHead(false); } }, { passive: true });
+body.addEventListener('scroll', () => { const y = body.scrollTop, c = compact ? y > 16 : y > 36; lastY = y; const f = y > 2; if((c !== compact && !PK.q) || f !== fadeOn){ if(!PK.q) compact = c; fadeOn = f; layoutHead(false); } }, { passive: true });
 function pick(ids){ ids.forEach(id => { if(!workout.includes(id)) workout.push(id); }); drawCard(); drop(0, 0, true); }
 
 // ---------- motion: the last card and the menu ride together (same rules as the app, js/wire/10-workout.js) ----------
