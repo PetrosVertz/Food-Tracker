@@ -125,6 +125,12 @@ button.d:active{transform:scale(.9)}
 .sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
 .fwrap{display:inline-flex}
 .pcg{transform-box:fill-box;transform-origin:bottom}
+.lvl{transform-box:fill-box;transform-origin:50% 100%;transition:none}
+.lvl.grow{animation:lvlgrow .6s cubic-bezier(.2,.8,.2,1)}@keyframes lvlgrow{0%{transform:scaleY(var(--f0))}}
+.lvl.grow.breathe{animation:lvlgrow .6s cubic-bezier(.2,.8,.2,1),br 1.8s ease-in-out .6s infinite}
+.costs{display:flex;gap:6px;align-items:center;justify-content:center;line-height:0}
+.costs .pshield{width:30px;height:35px}
+.b2 .in{line-height:0}
 /* animations, one per state change */
 .a-fillin{animation:fillin .45s cubic-bezier(.2,.8,.2,1)}@keyframes fillin{0%{transform:scaleX(0)}}
 .a-drain{animation:drain .35s ease-in}@keyframes drain{0%{transform:scaleX(1);background:var(--muted)}}
@@ -147,7 +153,7 @@ button.d:active{transform:scale(.9)}
 .box.ok{color:var(--ink)}.box.max{color:var(--goldInk)}.box.risk{color:var(--red)}.box.risk small{color:var(--muted)}
 .cost.short{color:var(--red)}
 .cost{font-size:22px;font-weight:700;line-height:1;display:flex;align-items:center;gap:3px;color:var(--iceInk)}
-.pshield{width:32px;height:37px}
+.pshield{width:34px;height:39px;display:block}
 .pshield .pc{transition:fill .3s}
 .pshield .breathe{animation:br 1.8s ease-in-out infinite}
 @keyframes br{50%{opacity:.55}}
@@ -297,17 +303,17 @@ const ember=()=>`<svg class="flame" viewBox="0 0 64 80" style="opacity:.5"><path
 
 // a shield cut into `parts` bands, filled from the bottom; filled bands breathe until the shield is complete
 const SH='M12 1.8c2.9 1.7 5.9 2.6 9 2.9v8.1c0 6.1-3.8 10.6-9 12.9C6.8 23.4 3 18.9 3 12.8V4.7c3.1-.3 6.1-1.2 9-2.9Z';
+// one shield badge; `frac` of it filled from the bottom as one smooth level (no lines), breathing until full
+let lastFrac=null;
+function badge(frac,fill,edge,opts={}){
+ const top=1.8,bot=25.7,done=frac>=1,from=opts.anim&&lastFrac!==null&&lastFrac!==frac?lastFrac:null;
+ if(opts.anim)lastFrac=frac;
+ const lvl=frac>0?`<g class="lvl ${done?'':'breathe'} ${from!==null?'grow':''}" style="transform:scaleY(${frac});--f0:${from??frac}"><rect x="0" y="${top}" width="24" height="${bot-top}" fill="${fill}"/></g>`:'';
+ return `<svg class="pshield ${opts.cls||''}" viewBox="0 0 24 28" ${opts.key?`data-a="${opts.key}" data-an="${done?'earned':'none'}"`:''}><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)"><rect x="0" y="0" width="24" height="28" fill="color-mix(in srgb,var(--muted) 22%,var(--card2))"/>${lvl}<rect x="12" y="0" width="12" height="28" fill="#000" opacity="${frac?.14:.06}"/><path d="${SH}" fill="none" stroke="#fff" stroke-opacity="${frac?.35:0}" stroke-width="1.6" transform="translate(12 13.5) scale(.8) translate(-12 -13.5)"/></g><path d="${SH}" fill="none" stroke="${edge}" stroke-opacity="${frac?1:.5}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
 function partShield(parts,filled,gold){
- const top=1.8,bot=25.7,h=(bot-top)/parts,done=filled>=parts;
- const fill=done?(gold?'url(#shGold)':'url(#shAcc)'):'var(--ice)', edge=done?(gold?'var(--gold)':'var(--acc)'):filled?'var(--ice)':'var(--muted)';
- let bands=`<rect x="0" y="0" width="24" height="28" fill="color-mix(in srgb,var(--muted) 22%,var(--card2))"/>`;
- if(done)bands+=`<g class="pcg" data-a="pcall|${parts}"><rect x="0" y="0" width="24" height="28" fill="${fill}"/></g>`;
- else for(let i=0;i<filled;i++){const y=bot-(i+1)*h;
-  bands+=`<g class="pcg" data-a="pc${i}|${parts}"><rect class="pc breathe" x="0" y="${y.toFixed(2)}" width="24" height="${(h+.02).toFixed(2)}" fill="${fill}"/></g>`;}
- if(!done)for(let i=1;i<parts;i++)bands+=`<rect x="0" y="${(bot-i*h-.45).toFixed(2)}" width="24" height=".9" fill="var(--card2)"/>`;
- // right half a touch darker + a soft inner edge: reads as a minted badge, still flat
- bands+=`<rect x="12" y="0" width="12" height="28" fill="#000" opacity="${filled?.14:.06}"/>`;
- return `<svg class="pshield" viewBox="0 0 24 28" data-a="sh|${done}|${!!gold}" data-an="${done?'earned':'none'}"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}<path d="${SH}" fill="none" stroke="#fff" stroke-opacity="${filled?.35:0}" stroke-width="1.6" transform="translate(12 13.5) scale(.8) translate(-12 -13.5)"/></g><path d="${SH}" fill="none" stroke="${edge}" stroke-opacity="${filled?1:.5}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+ const frac=Math.min(1,filled/parts),done=frac>=1;
+ return badge(frac,done?(gold?'url(#shGold)':'url(#shAcc)'):'var(--ice)',done?(gold?'var(--gold)':'var(--acc)'):frac?'var(--ice)':'var(--muted)',{anim:true,key:`sh|${done}|${!!gold}`});
 }
 
 // colour of the k-th workout of a week: lime = counts for the streak, blue = counts for a Shield, grey = no reward
@@ -329,7 +335,8 @@ function render(){
  // right: before the plan is met, what a miss would cost (−2 / −1 Shield); after, the Shield being earned in pieces
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
  const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
- const b2in=b2k.startsWith('cost')?`<span class="cost ${S.shields<cost?'short':''}">−${cost}${ic('shield',20,23)}</span>`
+ if(b2k.startsWith('cost')||b2k==='none')lastFrac=null;
+ const b2in=b2k.startsWith('cost')?`<span class="costs ${S.shields<cost?'short':''}">${badge(1,S.shields<cost?'var(--red)':'url(#shG)',S.shields<cost?'var(--red)':'var(--ice)').repeat(cost)}</span>`
   :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got,v.gold)}`;
  const b2=`<div class="box b2"><div class="in" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
  const bar=(i,cls,on)=>`<i class="${cls} ${on?'on':''}"><b data-a="bar${i}|${on}|${S.plan}" data-an="${on?'fillin':'drain'}"></b></i>`;
@@ -437,7 +444,7 @@ $('endwk').addEventListener('click',endWeek);
 $('clr').addEventListener('click',()=>{S.days=[0,0,0,0,0,0,0];render()});
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDlg()});
 $('presets').innerHTML=Object.entries(presets).map(([k,p])=>`<button data-k="${k}">${p.label}</button>`).join('');
-$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S=clone(presets[b.dataset.k].s);log=[];prev={};lastA=null;closeDlg();render();});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S=clone(presets[b.dataset.k].s);log=[];prev={};lastA=null;lastFrac=null;closeDlg();render();});
 
 function start(d){S=d&&d.S&&!d.S.hist?.some(h=>'r' in h)?d.S:clone(presets.long.s);log=d&&d.log||[];render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
