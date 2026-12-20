@@ -102,7 +102,7 @@ function sbmPath(p, W, H, pad, padX){
   return { d, area, lo, hi, P };
 }
 // the faint colour fill under a line (follows the row's green / red / gray through currentColor)
-const sbmFill = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
+const sbmFill = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".5"/><stop offset=".6" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
 const sbmArrow = dir => gymIco(dir === 'down' ? 'arrDown' : 'arrUp', 14, 2.4);
 // 0.7.11 #17 (owner): the muscle's best single set and total volume over the period, and the same per exercise. Real lifted numbers only
 // (a set as typed, per implement; volume the app's own kg × reps × sides, exVolBasis), never an estimated per-muscle kg.
@@ -298,10 +298,10 @@ function sbmFocus(id){ const rg = $('sbmRings'); if(!rg) return; rg.classList.to
 // ---------- the windows: a premium line (edge to edge, Patch 11), a finger-drag readout, blocks that rise in ----------
 function sbmLine(pts, o){
   const W = 340, H = 190, T = 26, B = 24, Hc = H - T - B, pa = sbmPath(pts, W, Hc, 8, 0), id = 'sbmg-' + o.id, P = pa.P, yv = v => T + 8 + (Hc - 16) * (1 - (v - pa.lo) / (pa.hi - pa.lo));
-  let s = `<svg class="wtchart sbmchart sbmlc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}" data-sbml="${o.id}" style="color:${o.col}"><defs>${sbmFill(id)}<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs>`;
+  let s = `<svg class="wtchart sbmchart sbmlc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}" data-sbml="${o.id}" style="color:${o.col}"><defs>${sbmFill(id)}<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity=".8"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs>`;
   [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].forEach(v => { s += `${o.noY ? '' : `<text class="yl" x="8" y="${(yv(v) - 5).toFixed(1)}">${esc(o.fmt(v))}</text>`}<line class="gridl" x1="0" x2="${W}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}"/>`; });
-  s += `<g transform="translate(0 ${T})"><path class="area" d="${pa.area}" fill="url(#${id})"/><path class="ln" pathLength="1" d="${pa.d}" fill="none" stroke="url(#${id}s)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if(o.dots && P.length <= 40) P.forEach((q, i) => { s += `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2" style="animation-delay:${300 + i * 40}ms"/>`; });
+  s += `<g transform="translate(0 ${T})"><path class="area" d="${pa.area}" fill="url(#${id})"/><path class="ln glow" pathLength="1" d="${pa.d}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path class="ln" pathLength="1" d="${pa.d}" fill="none" stroke="url(#${id}s)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(o.dots && P.length <= 40) P.forEach((q, i) => { s += `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.2" style="fill:currentColor;stroke:var(--t-card);stroke-width:1.5;animation-delay:${300 + i * 40}ms"/>`; });
   if(o.best && P.length > 1){ const bi = pts.reduce((b, q, i) => q.v > pts[b].v ? i : b, 0), bp = P[bi];
     s += `<g class="bestm"><circle cx="${bp[0].toFixed(1)}" cy="${bp[1].toFixed(1)}" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text class="bestt" x="${(bp[0] > W - 70 ? W - 6 : bp[0] < 70 ? 6 : bp[0]).toFixed(1)}" y="${(bp[1] - 11).toFixed(1)}" text-anchor="${bp[0] > W - 70 ? 'end' : bp[0] < 70 ? 'start' : 'middle'}">${esc(t('sbmBestM'))} ${esc(o.lbl ? o.lbl(pts[bi]) : o.fmt(pts[bi].v))}</text></g>`; }
   const L = P[P.length - 1];
