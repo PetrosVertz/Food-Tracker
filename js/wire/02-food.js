@@ -27,7 +27,7 @@ $('fHub').addEventListener('click', e => { const ring = e.target.closest('#fhFoo
   if(ring){ e.stopPropagation(); if(!seg) return; Phone.haptic(); fhBubble(FH_BUB.k === seg ? null : seg); return; }   // the ring never opens the Foods page; the same arc again closes the bubble
   if(FH_BUB.k){ fhBubble(null); if(e.target.closest('.fring')) return; }
   const b = e.target.closest('[data-fsec]'); if(!b) return;
-  if(b.classList.contains('off')){ Phone.haptic(); toast(t('invOffT')); return; } go(b.dataset.fsec); });
+  if(b.classList.contains('off')){ Phone.haptic(); toast(t('invOffT'), undefined, undefined, 'fridge'); return; } go(b.dataset.fsec); });
 $('fHub').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-fsec]')){ e.preventDefault(); e.target.click(); } });
 document.addEventListener('pointerdown', e => { if(FH_BUB.k && !e.target.closest('#fhFoods .fring')) fhBubble(null); }, true);
 const FOOD_CAR = pillCarousel($('fTabs'), {
@@ -110,7 +110,7 @@ $('saveBtn').addEventListener('click', trySave);
 $('delBtn').addEventListener('click', () => {
   const i = foods.findIndex(x => x.id === F.editingId); if(i === -1) return;
   const [gone] = foods.splice(i, 1); saveFoods(); close('ovForm'); renderAll();
-  toast(t('deleted', { n: foodName(gone) }), t('undo'), () => { foods.splice(i, 0, gone); saveFoods(); renderAll(); });
+  toast(t('deleted', { n: foodName(gone) }), t('undo'), () => { foods.splice(i, 0, gone); saveFoods(); renderAll(); }, 'delete');
 });
 
 $('dupBtn').addEventListener('click', () => {
@@ -132,7 +132,7 @@ $('scanCancel').addEventListener('click', () => close('ovScan'));
 
 $('torchBtn').addEventListener('click', async () => {
   const tr = stream && stream.getVideoTracks()[0]; if(!tr) return;
-  try{ torchOn = !torchOn; await tr.applyConstraints({ advanced:[{ torch: torchOn }] }); $('torchBtn').classList.toggle('on', torchOn); }catch(e){ toast(t('lightNA')); }
+  try{ torchOn = !torchOn; await tr.applyConstraints({ advanced:[{ torch: torchOn }] }); $('torchBtn').classList.toggle('on', torchOn); }catch(e){ toast(t('lightNA'), undefined, undefined, 'flash-off'); }
 });
 
 $('scanPhotoBtn').addEventListener('click', () => { $('barcodePhoto').value = ''; $('barcodePhoto').click(); });
@@ -150,8 +150,8 @@ $('barcodePhoto').addEventListener('change', async e => {
 
 $('lookupBtn').addEventListener('click', async () => {
   const c = $('manualCode').value.replace(/\D/g,'');
-  if(!c){ toast(t('typeCodeFirst')); $('manualCode').focus(); return; }
-  if(c.length < 8){ toast(t('codeShort')); return; }
+  if(!c){ toast(t('typeCodeFirst'), undefined, undefined, 'barcode'); $('manualCode').focus(); return; }
+  if(c.length < 8){ toast(t('codeShort'), undefined, undefined, 'barcode'); return; }
   if(!validGTIN(c) && !(await ask(t('codeInvalid')))) return;
   if(scanCtx === 'fridge' && SHOP.scan){ $('manualCode').value = ''; shopAddCode(c); return; }   // typed codes join the list too
   stopScan(); lookup(c);
@@ -236,12 +236,12 @@ $('addIng').addEventListener('click', () => {
 
 $('cSave').addEventListener('click', async () => {
   const name = $('cName').value.trim();
-  if(!name){ toast(t('needMealName')); $('cName').focus(); return; }
+  if(!name){ toast(t('needMealName'), undefined, undefined, 'edit'); $('cName').focus(); return; }
   const rows = D.rows.filter(r => r.ref || r.grams);
-  if(!rows.length){ toast(t('needIng')); return; }
-  if(rows.some(r => !r.ref)){ toast(t('unsetIng')); return; }
-  if(rows.some(r => !(r.grams > 0))){ toast(t('needGrams')); return; }
-  if(num('cPotFull') && num('cPotEmpty') !== null && num('cPotFull') <= num('cPotEmpty')){ toast(t('potNegative')); return; }
+  if(!rows.length){ toast(t('needIng'), undefined, undefined, 'add'); return; }
+  if(rows.some(r => !r.ref)){ toast(t('unsetIng'), undefined, undefined, 'choose'); return; }
+  if(rows.some(r => !(r.grams > 0))){ toast(t('needGrams'), undefined, undefined, 'amount'); return; }
+  if(num('cPotFull') && num('cPotEmpty') !== null && num('cPotFull') <= num('cPotEmpty')){ toast(t('potNegative'), undefined, undefined, 'warning'); return; }
   const tot = mealTotals(rows), w = num('cCooked');
   // 0.6.1: no cooked weight = worked out from the ingredients, no question
   const cooked = !D.quick && w > 0 ? w : tot.raw, m = 100 / cooked, now = new Date().toISOString();
@@ -254,20 +254,20 @@ $('cSave').addEventListener('click', async () => {
   else meals.push({ id: uid(), createdAt: now, cookedAt: now, timesCooked: 1, ...rec });
   if(!saveMeals()) return;
   const extra = afterCook(D.id || meals[meals.length - 1].id, rows, cooked);
-  close('ovCook'); go(D.quick ? 'mymeals' : 'meals'); renderAll(); toast(t('mealSaved', { n: name }) + extra);
+  close('ovCook'); go(D.quick ? 'mymeals' : 'meals'); renderAll(); toast(t('mealSaved', { n: name }) + extra, undefined, undefined, 'recipe');
 });
 
 $('cDelete').addEventListener('click', async () => {
   const i = meals.findIndex(x => x.id === D.id); if(i === -1) return;
   if(!(await ask(t('deleteMeal', { n: meals[i].name })))) return;
   const [gone] = meals.splice(i, 1); saveMeals(); close('ovCook'); renderAll();
-  toast(t('deleted', { n: gone.name }), t('undo'), () => { meals.splice(i, 0, gone); saveMeals(); renderAll(); });
+  toast(t('deleted', { n: gone.name }), t('undo'), () => { meals.splice(i, 0, gone); saveMeals(); renderAll(); }, 'delete');
 });
 
 $('suggestBtn').addEventListener('click', async () => {
   if(recCtl){ recCtl.abort(); return; }   // second tap = cancel
   const name = $('cName').value.trim();
-  if(!name){ toast(t('suggestNeedName')); $('cName').focus(); return; }
+  if(!name){ toast(t('suggestNeedName'), undefined, undefined, 'edit'); $('cName').focus(); return; }
   if(!AI.hasKey()){ $('suggestHint').textContent = t('needKey'); $('suggestHint').classList.add('warn'); return; }
   $('suggestHint').classList.remove('warn'); $('suggestHint').textContent = t('suggestHint');
   const btn = $('suggestBtn'); btn.innerHTML = AI.dots(t('thinking')); recCtl = new AbortController(); const ctl = recCtl;
@@ -310,8 +310,8 @@ function saveRecipeNow(){
   meals.push(rec); if(!saveMeals()){ meals.pop(); return null; } RV.savedId = rec.id; return rec; }
 function openRecipeInCook(){
   const r = { ...RV.r, servings: RV.n, ingredients: RV.r.ingredients.map(i => ({ ...i, grams: Math.round(i.grams * RV.n / (RV.r.servings || 1) * 10) / 10 })) };
-  close('ovRecipe'); openCook(null, 'new'); $('cName').value = r.title; applyRecipe(r, false); toast(t('rpSaveFix')); }
-$('rShop').addEventListener('click', () => { if(!RV) return; const o = Recipes.shop(RV.r, RV.n); renderAll(); Phone.haptic(); toast(t('rpShopDone', { a: o.added, s: o.skipped })); });
+  close('ovRecipe'); openCook(null, 'new'); $('cName').value = r.title; applyRecipe(r, false); toast(t('rpSaveFix'), undefined, undefined, 'choose'); }
+$('rShop').addEventListener('click', () => { if(!RV) return; const o = Recipes.shop(RV.r, RV.n); renderAll(); Phone.haptic(); toast(t('rpShopDone', { a: o.added, s: o.skipped }), undefined, undefined, 'basket'); });
 $('rLog').addEventListener('click', async () => {
   if(!RV) return; const nu = Recipes.nutrition(RV.r, RV.n); if(!nu.complete) return;
   if(!(await ask(t('rpLogQ', { n: RV.r.title, k: nu.kcal })))) return;
@@ -319,7 +319,7 @@ $('rLog').addEventListener('click', async () => {
 function logServing(m){
   const g = Recipes.servingGrams(m); if(!(g > 0)) return; const d = todayKey(), n = (dayLog[d] || []).length;
   logEntry(d, { name: m.name, icon: mealIcon(m), unit: 'g', per: m, meal: m, piece: null }, g); planRollover(); Phone.haptic(); renderAll();
-  toast(t('rpLogged', { n: m.name }), t('undo'), () => { if(dayLog[d] && dayLog[d].length > n){ dayLog[d].pop(); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } });
+  toast(t('rpLogged', { n: m.name }), t('undo'), () => { if(dayLog[d] && dayLog[d].length > n){ dayLog[d].pop(); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } }, 'meal');
 }
 $('mdLog').addEventListener('click', async () => { const m = meals.find(x => x.id === openMealId); if(!m) return; const g = Recipes.servingGrams(m);
   if(!(await ask(t('rpLogQ', { n: m.name, k: Math.round(m.kcal * g / 100) })))) return; close('ovMeal'); logServing(m); });
@@ -340,7 +340,7 @@ $('rNo').addEventListener('click', () => { pendingRecipe = null; RV = null; clos
 $('rYes').addEventListener('click', () => {
   if(RV && !RV.cook){   // Recipes tab: explicit save (nothing is saved or logged by itself)
     const m = saveRecipeNow(); if(!m){ openRecipeInCook(); return; }
-    close('ovRecipe'); go('meals'); renderAll(); toast(t('rpSaved', { n: m.name })); return; }
+    close('ovRecipe'); go('meals'); renderAll(); toast(t('rpSaved', { n: m.name }), undefined, undefined, 'recipe'); return; }
   if(pendingRecipe){ const r = pendingRecipe; if(!$('ovCook').classList.contains('open')){ openCook(null, 'new'); if(r.title) $('cName').value = r.title; }
     applyRecipe(r, false); pendingRecipe = null; }
   close('ovRecipe'); if(D && D.recipe && (D.recipe.servings || 1) <= 1) $('cLeft').checked = false; });   // one-plate recipes: no leftovers by default
@@ -422,8 +422,8 @@ $('supName').addEventListener('input', () => { if(!$('supQuick').classList.conta
 
 $('supSave').addEventListener('click', () => {
   const name = $('supName').value.trim(), dose = num('supDose');
-  if(!name){ toast(t('supNeedName')); $('supName').focus(); return; }
-  if(!(dose > 0)){ toast(t('supNeedDose')); $('supDose').focus(); return; }
+  if(!name){ toast(t('supNeedName'), undefined, undefined, 'edit'); $('supName').focus(); return; }
+  if(!(dose > 0)){ toast(t('supNeedDose'), undefined, undefined, 'capsule'); $('supDose').focus(); return; }
   if(!SU.times.length) SU.times = ['any']; SU.often = 'daily';   // name + dose only
   const now = new Date().toISOString();
   const rec = { name, qid: SU.qid, icon: SU.icon, dose, unit: $('supUnit').value, times: SLOTS.filter(x => SU.times.includes(x)), often: SU.often,
@@ -431,13 +431,13 @@ $('supSave').addEventListener('click', () => {
   if(SU.id){ const i = supps.findIndex(x => x.id === SU.id); supps[i] = { ...supps[i], ...rec }; }
   else supps.push({ id: uid(), createdAt: now, ...rec });
   if(!saveSupps()) return;
-  close('ovSupp'); renderAll(); toast(SU.id ? t('updated') : t('saved', { i: '' }).trim());
+  close('ovSupp'); renderAll(); toast(SU.id ? t('updated') : t('saved', { i: '' }).trim(), undefined, undefined, 'saved');
 });
 
 $('supDel').addEventListener('click', () => {
   const i = supps.findIndex(x => x.id === SU.id); if(i === -1) return;
   const [gone] = supps.splice(i, 1); saveSupps(); close('ovSupp'); renderAll();
-  toast(t('deleted', { n: suppName(gone) }), t('undo'), () => { supps.splice(i, 0, gone); saveSupps(); renderAll(); });
+  toast(t('deleted', { n: suppName(gone) }), t('undo'), () => { supps.splice(i, 0, gone); saveSupps(); renderAll(); }, 'delete');
 });
 
 // Food Track: folds per category
@@ -449,7 +449,7 @@ $('cantScanBtn').addEventListener('click', () => { const c = $('cantScan'), op =
 $('fAdvSw').addEventListener('change', () => $('fAdv').classList.toggle('hide', !$('fAdvSw').checked));
 
 // scanner: a photo of the whole item (the AI recognises it and fills in typical values)
-$('scanItemBtn').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst')); return; } $('itemPhoto').value = ''; $('itemPhoto').click(); });
+$('scanItemBtn').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst'), undefined, undefined, 'key'); return; } $('itemPhoto').value = ''; $('itemPhoto').click(); });
 $('itemPhoto').addEventListener('change', async () => {
   const file = $('itemPhoto').files[0]; if(!file) return; const ctx = scanCtx;
   try{
@@ -458,7 +458,7 @@ $('itemPhoto').addEventListener('change', async () => {
 {"food":boolean,"brand":string|null,"name":string,"kcal":number|null,"protein":number|null,"carbs":number|null,"fat":number|null,"fiber":number|null,"sugar":number|null,"satFat":number|null,"salt":number|null,"unit":"g"|"ml","packSize":number|null,"servingLabel":string|null,"quantityLabel":string|null}
 Values per 100 g / 100 ml, kcal not kJ, carbs = total carbohydrate. packSize = net weight of one pack in g or ml. food = false if it is not something people eat or drink (then only name is needed).`, img);
     if(d && d.food === false && d.name){ close('ovScan'); scanCtx = null;   // not food: it never goes in the fridge, but can be rescued from the skipped list
-      if(ctx === 'fridge'){ (SHOP.skipped = SHOP.skipped || []).push({ name: d.name, l: { line: d.name, name_en: d.name, name_el: d.name, brand: d.brand, count: 1 } }); SHOP.scan = null; shopReview(); } else toast(t('notFoodToast', { n: d.name }));
+      if(ctx === 'fridge'){ (SHOP.skipped = SHOP.skipped || []).push({ name: d.name, l: { line: d.name, name_en: d.name, name_el: d.name, brand: d.brand, count: 1 } }); SHOP.scan = null; shopReview(); } else toast(t('notFoodToast', { n: d.name }), undefined, undefined, 'info');
       return; }
     if(!d || !d.name) throw new Error('not recognised');
     photoPortions(d); if(d.unit !== 'g' && d.unit !== 'ml') d.unit = 'g';
@@ -474,9 +474,9 @@ Values per 100 g / 100 ml, kcal not kJ, carbs = total carbohydrate. packSize = n
     if(ctx === 'fridge' && SHOP.scan){ const f = saveOnlineFood({ ...d, source: 'item photo' }), x = shopItem({ scans: 1 }); shopSetFood(x, f); SHOP.items.push(x);
       SHOP.scan = null; close('ovScan'); scanCtx = null; renderAll(); shopReview(); return; }   // the photographed item joins the review list
     close('ovScan'); scanCtx = null;
-    if(ctx === 'log' || ctx === 'fridge'){ const f = saveOnlineFood({ ...d, source: 'item photo' }); renderAll(); if(ctx === 'log') openAmt({ mode: 'log', info: fInfo_(f) }); else openFridgeAdd(f); toast(t('scanSaved')); return; }
+    if(ctx === 'log' || ctx === 'fridge'){ const f = saveOnlineFood({ ...d, source: 'item photo' }); renderAll(); if(ctx === 'log') openAmt({ mode: 'log', info: fInfo_(f) }); else openFridgeAdd(f); toast(t('scanSaved'), undefined, undefined, 'library'); return; }
     d.source = 'item photo'; openForm(d, t('theItemPhoto'), 'new');
-  }catch(err){ if(!err.cancelled) toast(t('itemFail')); }
+  }catch(err){ if(!err.cancelled) toast(t('itemFail'), undefined, undefined, 'photo-error'); }
 });
 
 // 0.7.3 search boxes: the X clears the box (pointerdown keeps the keyboard up)

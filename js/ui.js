@@ -272,7 +272,7 @@ function applyLang(){
 
 // The small icon on the left says which part of the app the message comes from: four icons, one per main page.
 // My Food Log (a bowl), Gym (a dumbbell), the Food Library with Inventory and Groceries (a fridge), the Social Hub and Settings (a person).
-// A message from the live workout window is always a Gym one. A caller can still name an icon: toast(msg, label, undo, 'capsule').
+// A message from the live workout window is always a Gym one. A caller can still name an icon: toast(msg, label, undo, 'strength') (a name from js/toast-icons.js; old line-icon names still work).
 function toastKind(){
   const ov = document.getElementById('ovSession');
   if(ov && ov.classList.contains('open')) return 'gym';
@@ -280,7 +280,12 @@ function toastKind(){
   return tab === 'gym' ? 'gym' : tab === 'food' ? 'fridge' : tab === 'profile' ? 'user' : 'bowl';
 }
 function toast(msg, actLabel, act, kind){
-  $('toastIc').innerHTML = svgIcon(ICON[kind] ? kind : toastKind(), 18, 2);
+  const ic = $('toastIc'), named = typeof toastIcon === 'function' && typeof kind === 'string' && Object.hasOwn(toastIcons, kind);
+  if(named){   // a named notification icon (js/toast-icons.js): fresh trusted SVG every render, in the colour set that suits the toast's own background
+    const fg = (getComputedStyle($('toast')).color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);   // the toast's surface is frosted (theme.css). Its text is the opposite of it, so dark text = light surface
+    ic.innerHTML = toastIcon(kind, fg.length === 3 && (0.2126 * fg[0] + 0.7152 * fg[1] + 0.0722 * fg[2]) < 128);
+  } else ic.innerHTML = svgIcon(ICON[kind] ? kind : toastKind(), 18, 2);
+  ic.classList.toggle('ft', named);
   $('toastMsg').textContent = msg; const b = $('toastAct');
   if(actLabel){ b.textContent = actLabel; b.classList.remove('hide'); b.onclick = () => { $('toast').classList.remove('show'); act(); }; }
   else { b.classList.add('hide'); b.onclick = null; }
@@ -317,7 +322,7 @@ const AI_CTL = '.aiafter,.coachpill,.coachbub,[data-ai]';
 function aiGate(){ document.body.classList.toggle('noai', !AI.hasKey()); }
 function aiCtl(el){ const c = el && el.closest && el.closest('button,label,a,[role="button"]'); if(!c || c.closest('#ovSAI,#ovSetup,#toast')) return null;
   return c.matches(AI_CTL) || c.querySelector('.aiafter,.aibadge,.aib') ? c : null; }
-function aiNeedKey(){ Phone.haptic(); toast(t('aiNeedKey'), t('aiKeyGo'), () => { openSettings(); setTimeout(() => { fillSettings(); open('ovSAI'); }, 360); }); }
+function aiNeedKey(){ Phone.haptic(); toast(t('aiNeedKey'), t('aiKeyGo'), () => { openSettings(); setTimeout(() => { fillSettings(); open('ovSAI'); }, 360); }, 'key'); }
 document.addEventListener('click', e => { if(AI.hasKey() || !aiCtl(e.target)) return; e.preventDefault(); e.stopImmediatePropagation(); aiNeedKey(); }, true);
 
 // Refinements #4: moving around inside the app never adds a browser history step, so the iPhone's swipe from the left edge has
@@ -834,8 +839,8 @@ function backupBlob(){ return new Blob([JSON.stringify(Store.snapshot(), null, 2
 async function backupNow(){
   const name = `tracker-backup-${todayKey()}.json`, blob = backupBlob();   // 0.7.3: the date is in the file name
   try{ await Phone.shareFile(blob, name);
-    ui.lastBackup = new Date().toISOString(); saveUI(); toast(t('bkDone')); shellBkLast(); renderAll();
-  }catch(e){ if(e && e.name !== 'AbortError') toast(e.message || 'backup'); }
+    ui.lastBackup = new Date().toISOString(); saveUI(); toast(t('bkDone'), undefined, undefined, 'backup'); shellBkLast(); renderAll();
+  }catch(e){ if(e && e.name !== 'AbortError') toast(e.message || 'backup', undefined, undefined, 'file-error'); }
 }
 
 function ask(msg, yes, no){
@@ -1005,14 +1010,14 @@ async function phPick(src){
   const f = await Phone.pickPhoto(src); if(!f) return;
   const url = URL.createObjectURL(f), img = new Image(); img.alt = ''; img.draggable = false;
   img.onload = () => { PCROP = { img, url, w: img.naturalWidth, h: img.naturalHeight, x: 0, y: 0, z: 1 }; drawPhoto(); };
-  img.onerror = () => { URL.revokeObjectURL(url); toast(t('phBad')); }; img.src = url;
+  img.onerror = () => { URL.revokeObjectURL(url); toast(t('phBad'), undefined, undefined, 'photo-error'); }; img.src = url;
 }
 function phEnd(){ if(PCROP) URL.revokeObjectURL(PCROP.url); PCROP = null; drawPhoto(); }
 function phSave(){
   const c = PCROP; if(!c) return; phClamp(); const s = phCover(), k = PH_PX / PH_BOX, cv = document.createElement('canvas'); cv.width = cv.height = PH_PX;
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, PH_PX, PH_PX); ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(c.img, (PH_BOX / 2 + c.x - c.w * s / 2) * k, (PH_BOX / 2 + c.y - c.h * s / 2) * k, c.w * s * k, c.h * s * k);
-  profile.photo = cv.toDataURL('image/jpeg', .82); saveProfile(); phEnd(); railAvatar(); if(typeof renderProfile === 'function') renderProfile(); Phone.haptic(); toast(t('phSaved'));
+  profile.photo = cv.toDataURL('image/jpeg', .82); saveProfile(); phEnd(); railAvatar(); if(typeof renderProfile === 'function') renderProfile(); Phone.haptic(); toast(t('phSaved'), undefined, undefined, 'photo');
 }
 function phRemove(){ delete profile.photo; saveProfile(); drawPhoto(); railAvatar(); if(typeof renderProfile === 'function') renderProfile(); }
 function phName(v){ v = (v || '').trim().slice(0, 40); if(v) profile.name = v; else delete profile.name; saveProfile(); drawPhoto(); railAvatar(); if(typeof renderProfile === 'function') renderProfile(); }

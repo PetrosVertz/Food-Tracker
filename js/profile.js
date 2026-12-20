@@ -42,7 +42,7 @@ function drawRankPick(){
 }
 function togglePick(exId){
   const ranks = rankList(), cur = (Array.isArray(profile.rankPick) ? profile.rankPick : []).filter(id => ranks.some(r => r.exId === id));
-  if(cur.includes(exId)) cur.splice(cur.indexOf(exId), 1); else if(cur.length >= 3){ toast(t('rkMax')); return; } else cur.push(exId);
+  if(cur.includes(exId)) cur.splice(cur.indexOf(exId), 1); else if(cur.length >= 3){ toast(t('rkMax'), undefined, undefined, 'choose'); return; } else cur.push(exId);
   if(cur.length) profile.rankPick = cur; else delete profile.rankPick; saveProfile(); Phone.haptic(); drawRankPick(); renderProfile();
 }
 function resetRankPick(){ delete profile.rankPick; saveProfile(); Phone.haptic(); drawRankPick(); renderProfile(); }
@@ -291,8 +291,8 @@ function drawOrmList(){
 }
 function saveOrm(){
   const exId = $('ormEx').value, w = parseFloat(String($('ormW').value).replace(',', '.')), date = $('ormDate').value, bw = exById(exId).e === 'bodyweight';
-  if(!isBoardLift(exId) || !(w > 0 || (bw && w === 0)) || w > 600 || !/^\d{4}-\d\d-\d\d$/.test(date) || date > todayKey()){ toast(t('ormBad')); return; }
-  profile.orm = [...ormList(), { id: uid(), exId, w, date }]; saveProfile(); Phone.haptic(); close('ovOrm'); renderProfile(); toast(t('ormSaved')); AchUI.afterBoard();
+  if(!isBoardLift(exId) || !(w > 0 || (bw && w === 0)) || w > 600 || !/^\d{4}-\d\d-\d\d$/.test(date) || date > todayKey()){ toast(t('ormBad'), undefined, undefined, 'choose'); return; }
+  profile.orm = [...ormList(), { id: uid(), exId, w, date }]; saveProfile(); Phone.haptic(); close('ovOrm'); renderProfile(); toast(t('ormSaved'), undefined, undefined, 'strength'); AchUI.afterBoard();
 }
 function delOrm(id){ profile.orm = ormList().filter(o => o.id !== id); if(!profile.orm.length) delete profile.orm; saveProfile(); drawOrmList(); renderProfile(); }
 

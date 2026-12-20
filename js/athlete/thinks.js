@@ -159,10 +159,10 @@ const CoachThinks = (() => {
         li.insertAdjacentHTML('afterend', `<li class="thkfixli">${editor(k)}</li>`); const inp = el.querySelector('#thkFixIn'); if(inp) inp.focus(); return; }
       const vb = e.target.closest('[data-fixv], [data-fixsave]'); if(vb){ const box = vb.closest('.thkfixbox'), k = box.dataset.fixfor, v = vb.dataset.fixv != null ? vb.dataset.fixv : (el.querySelector('#thkFixIn') || {}).value;
         const u = fix(k, v); if(!u){ const inp = el.querySelector('#thkFixIn'); if(inp) inp.setAttribute('aria-invalid', 'true'); return; }
-        if(typeof Phone !== 'undefined') Phone.haptic(); render(); if(typeof toast === 'function') toast(T_('thkFixDone'), T_('undo'), () => { u(); render(); }); return; }
+        if(typeof Phone !== 'undefined') Phone.haptic(); render(); if(typeof toast === 'function') toast(T_('thkFixDone'), T_('undo'), () => { u(); render(); }, 'saved'); return; }
       const ub = e.target.closest('[data-thkunfix]'); if(ub){ if(typeof Phone !== 'undefined') Phone.haptic(); unfix(ub.dataset.thkunfix); render(); return; }
       const b = e.target.closest('[data-thkoff]'); if(!b) return; const k = b.dataset.thkoff; if(typeof Phone !== 'undefined') Phone.haptic();
-      if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }); }); }
+      if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }, 'info'); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
   const NAMES = { sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };

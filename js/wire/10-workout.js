@@ -178,7 +178,7 @@ $('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesB
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
 $('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }   // a tap on a word: its upper step (the word's middle)
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
-    if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name })); } up.remove(); }
+    if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name }), undefined, undefined, 'workout'); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
 // Refinement Patch 10 (#25): Edit Past Workout. Every tap changes only the draft copy (HE.d); Save commits it, Cancel / closing drops it.
 $('heList').addEventListener('input', e => { const f = e.target.closest('[data-hf]'); if(!f || !HE) return; const c = f.closest('[data-x]'), r = f.closest('[data-s]'); if(!c || !r) return;
@@ -265,7 +265,7 @@ $('ovExSet').addEventListener('click', e => {
   const hm = e.target.closest('[data-hm]'); if(hm){ Phone.haptic(); exsToggleM(hm.dataset.hm); return exsChanged(); }
   const kg = e.target.closest('[data-kgs]'); if(kg){ Phone.haptic(); const v = kg.dataset.kgs === 'auto' ? 'auto' : +kg.dataset.kgs; exsSetKg(v); exsKgPaint(v); return; }   // never redraws the card
   const g = e.target.closest('[data-gxk]'); if(g){ const k = g.dataset.gxk; Phone.haptic();
-    if(exsOne() && !GX_EACH.includes(k)) toast(t('exsSharedT'));   // shared by all exercises: changed for all
+    if(exsOne() && !GX_EACH.includes(k)) toast(t('exsSharedT'), undefined, undefined, 'info');   // shared by all exercises: changed for all
     exsSet(k, !exsOn(k)); return exsChanged(); }
 });
 // Kg Step marker: tap a choice or slide it (shared drag helper: 1:1 with transform only, springs to the nearest choice on release)

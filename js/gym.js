@@ -366,7 +366,7 @@ function markPages(){ const body = $('sesBody'); if(!body) return; const r = bod
 function holdButton(btn, ms, hint, fn){
   const fill = document.createElement('i'); fill.className = 'hfill'; fill.setAttribute('aria-hidden', 'true'); btn.prepend(fill); btn.classList.add('holdbtn'); btn.style.setProperty('--hold', ms + 'ms');
   let tm = 0, t0 = 0;
-  const stop = () => { if(!tm) return; clearTimeout(tm); tm = 0; btn.classList.remove('holding'); if(Date.now() - t0 < ms * .5) toast(t(hint)); };
+  const stop = () => { if(!tm) return; clearTimeout(tm); tm = 0; btn.classList.remove('holding'); if(Date.now() - t0 < ms * .5) toast(t(hint), undefined, undefined, 'hold'); };
   btn.addEventListener('pointerdown', e => { if(e.button > 0 || tm) return; t0 = Date.now(); btn.classList.add('holding'); Phone.haptic();
     tm = setTimeout(() => { tm = 0; btn.classList.remove('holding'); Phone.haptic(); fn(); }, ms); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => btn.addEventListener(k, stop));
@@ -522,9 +522,9 @@ function tickSet(x, s, row, xi, si, fromHold){
   const wi = row.querySelector('[data-w]'), ri = row.querySelector('[data-r]'), card = isCardio(x.exId);
   if(atOn(x) && s.type !== 'W') s.r = '1';   // attempt mode: a ticked set is a single
   if(s.w === '' && wi.placeholder && !wi.dataset.zero && !isNaN(+wi.placeholder)) s.w = wi.placeholder; if(s.r === '' && ri && ri.placeholder && !ri.dataset.zero && !isNaN(+ri.placeholder)) s.r = ri.placeholder;
-  if(s.r === '' || (!card && s.w === '' && !gymBwDash(x.exId))){ toast(t(card ? 'needCardio' : 'needSetVals')); (s.w === '' && !card ? wi : ri).focus(); return; }
+  if(s.r === '' || (!card && s.w === '' && !gymBwDash(x.exId))){ toast(t(card ? 'needCardio' : 'needSetVals'), undefined, undefined, 'amount'); (s.w === '' && !card ? wi : ri).focus(); return; }
   if(s.w === '') s.w = '0';
-  if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst')); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
+  if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst'), undefined, undefined, 'choose'); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
   if(isHold(x.exId) && s.type !== 'W' && !fromHold){ if(HOLDRUN && HOLDRUN.xi === xi && HOLDRUN.si === si) return holdStop(); if(HOLDRUN) HOLDRUN = null; return holdStart(x, xi, si); }   // a hold: the tick starts the countdown; the set is saved when it ends
   setAdopt(x, si);   // Refinements #9: the draft RIR / negatives / half reps on screen are kept with the set
   if(s.drop) dropTickAbove(x, si, row);   // 0.7.11 #14: ticking a drop stage ticks the open stages above it in its chain (and the set it hangs from)
@@ -533,7 +533,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(card){   // cardio records: longest time, farthest distance (only against earlier workouts)
     const hist = exHistory(x.exId, active.id);
     if(hist.length){ [['t', 'r'], ['d', 'w']].forEach(([kind, k]) => { const prev = Math.max(...hist.flatMap(h => h.sets.map(z => +z[k] || 0))), cur = +s[k] || 0;
-      if(cur > prev && !active.prs.some(p => p.exId === x.exId && p.kind === kind && p.v >= cur)){ active.prs = active.prs.filter(p => !(p.exId === x.exId && p.kind === kind)); active.prs.push({ exId: x.exId, kind, v: cur }); s.pr = kind; celebrate(); toast(t(kind === 't' ? 'prT' : 'prD', { n: exName(x.exId), v: fmt(cur) })); } }); }
+      if(cur > prev && !active.prs.some(p => p.exId === x.exId && p.kind === kind && p.v >= cur)){ active.prs = active.prs.filter(p => !(p.exId === x.exId && p.kind === kind)); active.prs.push({ exId: x.exId, kind, v: cur }); s.pr = kind; celebrate(); toast(t(kind === 't' ? 'prT' : 'prD', { n: exName(x.exId), v: fmt(cur) }), undefined, undefined, 'trophy'); } }); }
   }
   let both = false;   // one tap finishes the pair: this side and its mate (found by pair id, never by position), one set, one rest
   const mi2 = s.side && jointOn(x) ? Lat.mate(x, si) : -1;
@@ -543,11 +543,11 @@ function tickSet(x, s, row, xi, si, fromHold){
     const hist = exHistory(x.exId, active.id), same = active.exercises.filter(z => z.exId === x.exId);
     if(hist.length){
       const uw = Lat.unitW(x, s), prevMaxW = Math.max(...hist.flatMap(h => h.sets.map(z => +z.w))), curOther = Math.max(0, ...same.flatMap(o => o.sets.filter(z => z !== s && z.done && z.type !== 'W').map(z => Lat.unitW(o, z))));
-      if(exById(x.exId).e !== 'bodyweight' && uw > prevMaxW && uw > curOther){ s.pr = 'w'; active.prs.push({ exId: x.exId, kind: 'w', w: uw, r: +s.r }); celebrate(); toast(t('prW', { n: exName(x.exId), w: fmt(uw), r: s.r })); }
+      if(exById(x.exId).e !== 'bodyweight' && uw > prevMaxW && uw > curOther){ s.pr = 'w'; active.prs.push({ exId: x.exId, kind: 'w', w: uw, r: +s.r }); celebrate(); toast(t('prW', { n: exName(x.exId), w: fmt(uw), r: s.r }), undefined, undefined, 'strength'); }
       const prevVol = bestVolBefore(x.exId), curVol = same.reduce((a, z) => a + exVolBasis(x.exId, z.sets, z.cv), 0);
       if(!x.volPR && curVol > prevVol){ x.volPR = true; s.pr = 'v'; active.prs = active.prs.filter(p => !(p.exId === x.exId && p.kind === 'v'));
         active.prs.push({ exId: x.exId, kind: 'v', vol: Math.round(curVol), prev: Math.round(prevVol) });
-        celebrate(); setTimeout(celebrate, 350); toast(t('prV', { n: exName(x.exId), v: Math.round(curVol).toLocaleString() })); }
+        celebrate(); setTimeout(celebrate, 350); toast(t('prV', { n: exName(x.exId), v: Math.round(curVol).toLocaleString() }), undefined, undefined, 'volume'); }
       else if(x.volPR){ const p = active.prs.find(p => p.exId === x.exId && p.kind === 'v'); if(p) p.vol = Math.round(curVol); }
     }
   }
@@ -642,9 +642,9 @@ function wheelAct(k){ if(!WHEEL || !active) return; const xi = WHEEL.xi, x = act
   wheelClose(); if(!x || !k) return;
   Phone.haptic();
   if(k === 'uni'){ const to = !x.uni, flip = v => { makeUni(x, v); uniPrefSet(x.exId, !!x.uni); CV_POP = x.uni ? null : x; saveG('act'); renderSession(); };
-    flip(to); toast(t(to ? 'whUniOn' : 'whUniOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.uni === to) flip(!to); }); return; }
+    flip(to); toast(t(to ? 'whUniOn' : 'whUniOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.uni === to) flip(!to); }, 'sides'); return; }
   if(k === 'lb'){ const to = !x.attempt; atToggle(xi); if(!!x.attempt !== to) return; if(to) wheelShine(xi);
-    toast(t(to ? 'whLbOn' : 'whLbOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.attempt === to) atToggle(xi); }); return; }
+    toast(t(to ? 'whLbOn' : 'whLbOff'), t('undo'), () => { const y = active && active.exercises[xi]; if(y === x && !!x.attempt === to) atToggle(xi); }, 'podium'); return; }
   setTimeout(() => { if(!active || active.exercises[xi] !== x) return;
     if(k === 'form') openDemo(x.exId); else if(k === 'swap') openSwap(xi); else if(k === 'mach') openMachPos(x.exId); else if(k === 'att') openAttach(xi); else if(k === 'set') openExSet(x.exId); }, caOff() ? 0 : 140); }
 // the name turns gold with a light sweeping across it (css .exname.shine; once, never on later redraws)
@@ -654,7 +654,7 @@ function boardCheer(x, s){
   if(!isBoardLift(x.exId)) return; const kg = loadOf(x.exId, s.w); if(!(kg > 0)) return;
   const prev = boardBest(x.exId, s); if(prev && kg <= prev.kg) return;
   celebrate(); setTimeout(celebrate, 300); setTimeout(celebrate, 650); Phone.vibrate([60, 40, 60, 40, 120]);
-  toast(t('atNew', { n: exName(x.exId), kg: fmt(kg) }));
+  toast(t('atNew', { n: exName(x.exId), kg: fmt(kg) }), undefined, undefined, 'podium');
 }
 
 // ---------- supersets: linked exercises share a colour; tick A → straight to B (no rest) → rest (the longest of the group) → back to A ----------
@@ -675,7 +675,7 @@ function ssMerge(list, from, to){ const a = list[from], b = list[to]; if(!a || !
 // 0.7.4.2: a plain move (Create a Workout + live workout). Dropped past the top or bottom of the list (out) = taken out of its superset,
 // so the first or last exercise of a group can be unlinked too. Tells you when a move unlinked it.
 function ssMove(list, from, to, out){ const it = list[from]; if(!it) return; const had = it.ss;
-  list.splice(to, 0, list.splice(from, 1)[0]); if(out) delete it.ss; normalizeSS(list); if(had && !it.ss) toast(t('ssOut')); }
+  list.splice(to, 0, list.splice(from, 1)[0]); if(out) delete it.ss; normalizeSS(list); if(had && !it.ss) toast(t('ssOut'), undefined, undefined, 'unlink'); }
 
 // ---------- drop sets: the next row starts lighter (your last drop for this exercise, else ~22% less) ----------
 function dropWeight(x, w){
@@ -713,7 +713,7 @@ function tickHold(){ if(!HOLDRUN) return; if(!active){ HOLDRUN = null; return; }
   if(el){ const t0 = holdText(); if(el.textContent !== t0) el.textContent = t0; const sm = document.querySelector('#sesBody [data-hl]'); if(sm){ const k = t(l.lead ? 'holdReady' : 'holdGo'); if(sm.textContent !== k) sm.textContent = k; } } }
 function tickRest(){
   if(!REST) return; const left = REST.end - Date.now();
-  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'));
+  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'), undefined, undefined, 'timer');
     restClose('done', () => { if(REST && REST.rang){ const r0 = REST; REST = null; if(active && $('ovSession').classList.contains('open')){ renderSession(); snapNext(r0.xi, r0.si); } }
       else if(REST && active) renderSession(); }); }   // +15 s tapped during the send-off: the timer comes back whole
 }
@@ -1611,7 +1611,7 @@ function drawMachPos(){ if(!MP) return; const ex = exById(MP.id), d = MP.d, on =
     : `${brk}${d.note ? `<div class="mpcap">${t('mpNote')}</div><div class="mpnoteview">${esc(d.note)}</div>` : ''}`);
   $('mpDock').hidden = !ed; if(MP.own) setTimeout(() => { const i = $('mpOwnIn'); if(i) i.focus(); }, 30); }
 function mpSave(){ if(!MP) return; const n = $('mpNote'); if(n) MP.d.note = n.value.trim(); const pos = MP.d.pos.map(p => ({ n: p.n, v: Math.round(+p.v) || 0 }));
-  if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) })); MP.edit = false; drawMachPos(); if(active) renderSession(); }
+  if(!gearSave(MP.id, { pos, note: MP.d.note || null, at: todayKey() })) return; Phone.haptic(); toast(t('mpSaved', { n: exName(MP.id) }), undefined, undefined, 'saved'); MP.edit = false; drawMachPos(); if(active) renderSession(); }
 
 // ---------- Attachments (handoff parts 05 / 06, owner notes I, H9, H14, H22, H23) ----------
 // The menu: 15 tiles in a 2-column grid; tapping one opens a tall detail tile in the OPPOSITE column (tiles glide, transform only) with the name, a slowly
@@ -1753,8 +1753,8 @@ function drawAttach(animate){ if(!ATTM) return; const x = active && active.exerc
     if(b && (Math.abs(b.left - r.left) > 1 || Math.abs(b.top - r.top) > 1)) e.animate([{ transform: `translate(${b.left - r.left}px,${b.top - r.top}px)` }, { transform: 'translate(0,0)' }], { duration: 360, easing: E }); }); }
 // Use This / Remove: saved for this exercise (the last one used) and on this workout's entry; Remove returns both to "not set"
 function attChoose(k){ if(!ATTM || !active) return; const x = active.exercises[ATTM.xi]; if(!x) return;
-  if(x.att === k){ delete x.att; const mid = ATTM.id; gearSave(mid, { att: null }); toast(t('attCleared'), t('undo'), () => { if(!active || !active.exercises.includes(x)) return; x.att = k; gearSave(mid, { att: k }); saveG('act'); renderSession(); }); }
-  else { x.att = k; gearSave(ATTM.id, { att: k }); toast(t('attSaved', { n: attName(k) })); }
+  if(x.att === k){ delete x.att; const mid = ATTM.id; gearSave(mid, { att: null }); toast(t('attCleared'), t('undo'), () => { if(!active || !active.exercises.includes(x)) return; x.att = k; gearSave(mid, { att: k }); saveG('act'); renderSession(); }, 'remove'); }
+  else { x.att = k; gearSave(ATTM.id, { att: k }); toast(t('attSaved', { n: attName(k) }), undefined, undefined, 'saved'); }
   Phone.haptic(); saveG('act'); ATTM.open = null; drawAttach(true); renderSession(); }
 
 // an input's width follows its text (CSS field-sizing: content; the size attribute is the fallback where that is missing, e.g. older Safari)
@@ -2453,12 +2453,12 @@ const heLive = s => s.live || heClone({ exercises: s.exercises, prs: s.prs || []
 function heSave(){
   if(!HE) return false; const bad = heCheck(HE.d, $('heMins').value);
   $('heList').querySelectorAll('.bad').forEach(el => el.classList.remove('bad')); $('heMins').classList.remove('bad');
-  if(bad){ toast(t(bad.msg)); const el = bad.k === 'mins' ? $('heMins') : bad.k === 'all' ? null : document.querySelector(`#heList .hecard[data-x="${bad.xi}"] .herow[data-s="${bad.si}"] [data-hf="${bad.k}"]`);
+  if(bad){ toast(t(bad.msg), undefined, undefined, 'warning'); const el = bad.k === 'mins' ? $('heMins') : bad.k === 'all' ? null : document.querySelector(`#heList .hecard[data-x="${bad.xi}"] .herow[data-s="${bad.si}"] [data-hf="${bad.k}"]`);
     if(el){ el.classList.add('bad'); el.focus(); } return false; }
   const r = heCommit(HE.orig, HE.d, $('heName').value.trim(), Math.round(heNum($('heMins').value)));
-  if(!r){ toast(t('heFail')); return false; }
+  if(!r){ toast(t('heFail'), undefined, undefined, 'storage-error'); return false; }
   HE = null; close('ovHistEdit'); if(r.same) return true;   // nothing changed: nothing written
-  renderAll(); toast(t('heSaved'));
+  renderAll(); toast(t('heSaved'), undefined, undefined, 'workout');
   if($('ovSummary').classList.contains('open')) showSummary(r.d);
   return true;
 }
@@ -2566,7 +2566,7 @@ function acceptBulbPlan(){
   if(!BULB || !active) return;
   const ns = GS_SETS[gymStyle().k]; BULB.list.forEach(e => active.exercises.push({ exId: e.id, reps: defReps(e.rest), rest: e.rest, sets: Array.from({ length: ns }, () => newSet()) }));
   if(!active.tplId && !active.exercises.slice(0, -BULB.list.length).length){ active.type = BULB.type; active.name = typeLabel_(BULB.type); }
-  saveG('act'); close('ovBulb'); close('ovExPick'); renderSession(); toast(t('blAdded', { n: BULB.list.length })); BULB = null;
+  saveG('act'); close('ovBulb'); close('ovExPick'); renderSession(); toast(t('blAdded', { n: BULB.list.length }), undefined, undefined, 'add'); BULB = null;
 }
 
 // ---------- keep the screen on while a workout is open ----------
@@ -2622,7 +2622,7 @@ function saveSessionAsTpl(){
   const tpl = { id: uid(), name, type: inferDayType(SV.exercises),
     exercises: svExercises(SV) };
   SVX = { off: new Set(), tp: null }; tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
-  close('ovSaveTpl'); document.querySelectorAll('[data-smtpl]').forEach(b => b.remove()); renderAll(); toast(t('tplSavedT', { n: name }));
+  close('ovSaveTpl'); document.querySelectorAll('[data-smtpl]').forEach(b => b.remove()); renderAll(); toast(t('tplSavedT', { n: name }), undefined, undefined, 'workout');
 }
 
 // ---------- 0.6.1: rest in 30 s steps (0:30 – 5:00); long press to drag a block up or down ----------
@@ -2792,7 +2792,7 @@ function gcWorkoutCards(tpl, base){
   const foot = { cls: 'gcfoot', actions: [
     { label: t('save'), run(card, ch){ if(!W.list.length) return; const tp = { ...W.cur(), id: uid() }; tpls.push(tp); saveG('tpl'); renderAll(); W.done = true;
       ch.update(card, { done: t('gcSaved', { n: tp.name }), undo(){ W.done = false; const i = tpls.findIndex(x => x.id === tp.id); if(i > -1){ tpls.splice(i, 1); saveG('tpl'); renderAll(); } } }); } },
-    { label: t('gStartL'), primary: true, run(){ if(!W.list.length) return; if(active){ toast(t('gcLiveAlready')); return; }
+    { label: t('gStartL'), primary: true, run(){ if(!W.list.length) return; if(active){ toast(t('gcLiveAlready'), undefined, undefined, 'active'); return; }
       const tp = W.cur(); Coach.minimize(); setTimeout(() => startSession(tp), 260); } } ] };
   return { W, list: [head, ...exs, foot] };
 }

@@ -56,11 +56,11 @@ const LateDay = (() => {
   function drop(ids, today){ busy = true; try{ dayLog[today] = (dayLog[today] || []).filter(e => !ids.includes(e.id)); if(!dayLog[today].length) delete dayLog[today]; saveLog(); }finally{ busy = false; } try{ renderAll(); }catch(e){} }
   function answer(pick){
     const o = open; if(!o) return; close_(); const r = rec(), now = Date.now(), hr = new Date(now).getHours();
-    if(pick === 'back'){ drop(o.ids, o.today); try{ toast(t('ldCancelled')); }catch(e){} return; }
+    if(pick === 'back'){ drop(o.ids, o.today); try{ toast(t('ldCancelled'), undefined, undefined, 'remove'); }catch(e){} return; }
     const k = r.h[hr] = r.h[hr] || { y: 0, t: 0 }; k[pick]++;
     r.s = { pick, at: now, last: now }; save();
     if(pick === 'y') move(o.ids, o.today);
-    try{ Phone.haptic(); toast(t(pick === 'y' ? 'ldToY' : 'ldToT', { d: wd(pick === 'y' ? addD(o.today, -1) : o.today) })); }catch(e){}
+    try{ Phone.haptic(); toast(t(pick === 'y' ? 'ldToY' : 'ldToT', { d: wd(pick === 'y' ? addD(o.today, -1) : o.today) }), undefined, undefined, 'calendar'); }catch(e){}
   }
   function show(ids, today, pre){
     if(typeof document === 'undefined') return;

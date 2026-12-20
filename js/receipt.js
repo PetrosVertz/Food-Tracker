@@ -198,7 +198,7 @@ const Rcpt = (() => {
   function stop(){ clearTimeout(R.timer); if(R.stream){ R.stream.getTracks().forEach(tr => tr.stop()); R.stream = null; R.track = null; } const v = $v(); if(v) v.srcObject = null; }
   async function torch(){
     if(!R.track) return; R.torch = !R.torch;
-    try{ await R.track.applyConstraints({ advanced: [{ torch: R.torch }] }); $('rcptTorch').classList.toggle('on', R.torch); Phone.haptic(); }catch(e){ R.torch = false; toast(t('lightNA')); }
+    try{ await R.track.applyConstraints({ advanced: [{ torch: R.torch }] }); $('rcptTorch').classList.toggle('on', R.torch); Phone.haptic(); }catch(e){ R.torch = false; toast(t('lightNA'), undefined, undefined, 'flash-off'); }
   }
   // take the picture: the whole video frame at full size, then the clean-up
   function shoot(){
@@ -209,7 +209,7 @@ const Rcpt = (() => {
     setTimeout(() => process(c, gd), 30);
   }
   function process(c, gd){
-    let r; try{ r = clean(c, gd); }catch(e){ R.busy = false; toast(t('rcptFail')); return; }
+    let r; try{ r = clean(c, gd); }catch(e){ R.busy = false; toast(t('rcptFail'), undefined, undefined, 'photo-error'); return; }
     R.busy = false; R.parts.push(r); view();
   }
   function fromFile(file){
@@ -217,7 +217,7 @@ const Rcpt = (() => {
     img.onload = () => { const s = Math.min(1, 4032 / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       process(c, null); };
-    img.onerror = () => { URL.revokeObjectURL(url); toast(t('rcptFail')); }; img.src = url;
+    img.onerror = () => { URL.revokeObjectURL(url); toast(t('rcptFail'), undefined, undefined, 'photo-error'); }; img.src = url;
   }
   function drawPartTag(){ const n = R.parts.length; $('rcptPart').textContent = n ? t('rcptPartN', { n: n + 1 }) : ''; $('rcptPart').classList.toggle('hide', !n); }
   // the cleaned scan: every part top to bottom, Retake (the last part) / Add Next Part / Use

@@ -19,7 +19,7 @@ const AI = (() => {
 
   // daily use counter (a gentle warning past 100)
   function count(){ const d = todayKey(); if(!ui.ai || ui.ai.d !== d) ui.ai = { d, n: 0 }; ui.ai.n++; saveUI();
-    const n = ui.ai.n; if(n === 100 || (n > 100 && n % 25 === 0)) setTimeout(() => toast(t('aiMany', { n })), 400); }
+    const n = ui.ai.n; if(n === 100 || (n > 100 && n % 25 === 0)) setTimeout(() => toast(t('aiMany', { n }), undefined, undefined, 'usage'), 400); }
 
   // 0.7.1 robot bubble: the window that asked closes while the AI works; tap the bubble when it's ready to bring it back with the answer.
   // Chef robot = food jobs, the same robot with a lime sweatband = gym jobs (opts.robot, else Gym Buddy pages). Drawings from the "Robots and anatomy" canvas (v2).
@@ -99,7 +99,7 @@ const AI = (() => {
     if(st === 'hide'){ if(b) b.remove(); bubTrash(false); return; }
     if(!b){ b = document.createElement('button'); b.id = 'aiBub'; b.type = 'button'; b.className = 'aibub'; document.body.appendChild(b);
       b.addEventListener('click', () => { if(b._dragged){ b._dragged = false; return; }
-        if(b.classList.contains('ready')){ const ids = B.show; bubble('hide'); ids.forEach(id => { if($(id) && !$(id).classList.contains('open')) open(id); }); } else toast(t('aiStill')); });
+        if(b.classList.contains('ready')){ const ids = B.show; bubble('hide'); ids.forEach(id => { if($(id) && !$(id).classList.contains('open')) open(id); }); } else toast(t('aiStill'), undefined, undefined, 'coach'); });
       drag(b, () => { if(B.jobs){ B.drop = true; B.ctls.forEach(c => c.abort()); } B.show = []; bubble('hide'); }, 'aiBub'); }
     const run = st === 'run';
     b.className = 'aibub ' + st + ' r' + B.robot; b.dataset.area = B.area; areaSync(); if(run && B.mood) b.dataset.mood = B.mood; else delete b.dataset.mood;
@@ -196,11 +196,11 @@ const AI = (() => {
     // Coaches 2.0: the daily cap (Settings › AI › Usage). Past it nothing is sent; near it (80%) one warning a day.
     if(typeof AIUsage !== 'undefined' && AIUsage.cap){ const c = AIUsage.cap(), n = AIUsage.usedToday();
       if(c && n >= c) throw Object.assign(new Error(t('aiErrCap')), { kind: 'cap' });
-      if(c && n >= Math.floor(c * .8) && !(ui.ai && ui.ai.capW === todayKey())){ ui.ai = Object.assign(ui.ai || {}, { capW: todayKey() }); saveUI(); setTimeout(() => toast(t('aiCapNear', { n, c })), 300); } }
+      if(c && n >= Math.floor(c * .8) && !(ui.ai && ui.ai.capW === todayKey())){ ui.ai = Object.assign(ui.ai || {}, { capW: todayKey() }); saveUI(); setTimeout(() => toast(t('aiCapNear', { n, c }), undefined, undefined, 'usage'), 300); } }
     count();
     if(opts && opts.quiet) return call(prompt, img, onTry, outer, opts);   // background jobs (recovery check) stay invisible
     const ctl = new AbortController(); if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort', () => ctl.abort()); }
-    if(!B.jobs){ B.drop = false; B.was = [...document.querySelectorAll('.overlay.open')].map(o => o.id).filter(id => id !== 'ovAsk'); B.pending = []; B.closed = []; B.was.forEach(id => close(id)); toast(t('aiBg')); }
+    if(!B.jobs){ B.drop = false; B.was = [...document.querySelectorAll('.overlay.open')].map(o => o.id).filter(id => id !== 'ovAsk'); B.pending = []; B.closed = []; B.was.forEach(id => close(id)); toast(t('aiBg'), undefined, undefined, 'coach'); }
     B.robot = (opts && opts.robot) || (location.hash.startsWith('#gym') ? 'gym' : 'chef'); B.mood = (opts && opts.mood) || ''; if(!B.jobs) B.area = areaNow();   // mood 'cook': a recipe on the way
     B.jobs++; B.ctls.push(ctl); bubble('run'); let ok = false;
     try{ const r = await call(prompt, img, onTry, ctl.signal, opts); ok = true; return r; }

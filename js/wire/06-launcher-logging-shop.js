@@ -29,7 +29,7 @@ $('amSave').addEventListener('click', () => {
 async function skipGymDay(){
   const v = Streak.view();
   if(daysUntil(curDay) === 0 && v.kept > 0 && v.state === 'last' && !(await ask(t('stkSkipLast'), t('frzSkipBtn'), t('frzGoBtn')))){ gymStartToday(); return; }
-  setDay({ type: 'rest', skipped: true }); renderAll(); toast(t('gymSkippedT'));
+  setDay({ type: 'rest', skipped: true }); renderAll(); toast(t('gymSkippedT'), undefined, undefined, 'rest');
 }
 
 $('dBlocks').addEventListener('click', e => {
@@ -54,7 +54,7 @@ $('suBody').addEventListener('click', e => {
   const nv = e.target.closest('[data-sunav]'); if(!nv) return; readSetup();
   if(nv.dataset.skipkey !== undefined) SUP.key = settings.geminiKey || '';
   if(nv.dataset.sunav === 'done') return finishSetup();
-  const d = +nv.dataset.sunav; if(d > 0 && SUP.step === 1 && !(SUP.bw > 30)){ toast(t('suNeedW')); $('suBw').focus(); return; }
+  const d = +nv.dataset.sunav; if(d > 0 && SUP.step === 1 && !(SUP.bw > 30)){ toast(t('suNeedW'), undefined, undefined, 'scale'); $('suBw').focus(); return; }
   SUP.step = Math.max(0, Math.min(5, SUP.step + d)); drawSetup();
 });
 
@@ -66,7 +66,7 @@ $('shopOpts').addEventListener('click', e => {
   const b = e.target.closest('[data-shop]'); if(!b) return; const k = b.dataset.shop;
   if(k === 'search'){ close('ovShop'); openFridgeChooser(); return; }
   if(k === 'scan'){ close('ovShop'); startScan('fridge'); return; }
-  if(!AI.hasKey()){ toast(t('needKeyFirst')); return; }
+  if(!AI.hasKey()){ toast(t('needKeyFirst'), undefined, undefined, 'key'); return; }
   $('shopFile').value = ''; $('shopFile').click();
 });
 
@@ -75,8 +75,8 @@ $('shopFile').addEventListener('change', () => { const file = $('shopFile').file
 
 // table photo: after a receipt (when unsure), from the scan menu, or from the review list
 $('tableFile').addEventListener('change', () => { const file = $('tableFile').files[0]; if(!file) return; close('ovTable'); close('ovShop'); shopTable(file); });
-$('tableTake').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst')); return; } $('tableFile').value = ''; $('tableFile').click(); });
-$('shopTableBtn').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst')); return; } $('tableFile').value = ''; $('tableFile').click(); });
+$('tableTake').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst'), undefined, undefined, 'key'); return; } $('tableFile').value = ''; $('tableFile').click(); });
+$('shopTableBtn').addEventListener('click', () => { if(!AI.hasKey()){ toast(t('needKeyFirst'), undefined, undefined, 'key'); return; } $('tableFile').value = ''; $('tableFile').click(); });
 
 // the review list: tick, change the food, pack size, the count wheel, Add all
 $('shopList').addEventListener('click', e => {
@@ -155,7 +155,7 @@ $('dmBody').addEventListener('click', e => { const b = e.target.closest('#dmPct'
  let weights = Store.load('weights', {});
 
 $('wiSave').addEventListener('click', () => { const w = r1(bwIn(num('wiIn'))); if(!(w > 30)) { $('wiIn').focus(); return; } weights[todayKey()] = w; Store.save('weights', weights);
-  if(targets){ targets.bw = w; Store.save('targets', targets); } $('tgBw').value = w; drawWeigh(true); toast(t('wiSaved')); });
+  if(targets){ targets.bw = w; Store.save('targets', targets); } $('tgBw').value = w; drawWeigh(true); toast(t('wiSaved'), undefined, undefined, 'scale'); });
 
 
 
