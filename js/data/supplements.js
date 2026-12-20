@@ -12,14 +12,14 @@
 //   apart   ids it should be kept apart from (a few hours), e.g. iron and calcium
 //   late    true = stimulant: not within about 6 hours of bed
 //   wo      where it sits around a workout: 'pre' (before), 'during', 'post' (after), 'any' (workout timing does not matter)
-//   kind    the type tag, to be colour coded in the new window: 'pre' (Pre-Workout), 'during' (During Workout), 'post' (Post-Workout), 'workout' (a training
+//   kind    the type tag (read by the coaches' advice, js/supp-advice.js; not shown as a tag, owner 20 Dec): 'pre' (Pre-Workout), 'during' (During Workout), 'post' (Post-Workout), 'workout' (a training
 //           supplement you take at any time) or 'health' (an everyday health supplement)
-//   cat     the category (one of SUPP_CATS below; to be colour coded in the new Add Supplement window; its words go in strings.js when that window is built)
+//   cat     the category (one of SUPP_CATS below; colour coded in the Library and on the pill, words scat_* in strings.js)
 //   step    how much the + and - buttons next to the dose (new window) change it by, in the supplement's own unit
 //   ev      how strong the research is: 3 = Strong Evidence, 2 = Moderate Evidence, 1 = Limited Evidence (a label in the info window only)
 //   does    what it does, one plain line: [English, Greek] (the What It Does section of the info window)
 //   tip     the short plain-words tip for this supplement: [English, Greek]. When in the day, with food or not, before / during / after
-//           the workout, and any extra water. Not shown anywhere yet: the new Add Supplement window will show it (docs/supplements-v2/BUILD_WINDOW_PROMPT.md).
+//           the workout, and any extra water. Shown in the info window's Good To Know (js/supplements.js drawSuppInfo, owner 20 Dec 2026).
 // Sources: label doses and the ISSN position stands (creatine 2017, caffeine 2021, beta-alanine 2015, protein 2017, sodium bicarbonate 2021),
 // NIH Office of Dietary Supplements fact sheets (vitamin D, iron, zinc, magnesium, calcium, B12, omega-3, selenium, iodine, folate, B6).
 // Kept short on purpose: the app reminds, it does not prescribe. Anything with a health warning says to ask a doctor first.

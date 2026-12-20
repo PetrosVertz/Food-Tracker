@@ -70,6 +70,12 @@ const ICON = {
   flame: '<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3 1.8-5 3.3-6.6.4 1.6 1.2 2.7 2.4 3.3C10.4 8 11.6 4.8 14.2 2.5c.3 3 1.6 4.8 3 6.6 1.2 1.6 1.8 3.4 1.8 5.4 0 4-3 7-7 7z"/><path d="M12 21.5c-1.7 0-3-1.3-3-3 0-1.8 1.5-3 2.4-4.3.5 1.2 1.3 1.9 2.2 2.3.8.4 1.4 1.2 1.4 2.1 0 1.6-1.3 2.9-3 2.9z"/>',
   // Refinements #8: small chevrons (Workout Done rank row, Social Hub lift menu)
   chevR: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>', arrowUp: '<path d="M12 20V5M6 11l6-6 6 6"/>', chevD: '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
+  // owner 20 Dec 2026: the new Supplements page and its Library / info / add windows (approved mock-up mockups/supps-new.html)
+  drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  dish: '<path d="M3 15h18M5 15a7 7 0 0 1 14 0M12 6V5M2 19h20"/>', apart: '<path d="M7 7l-4 5 4 5M17 7l4 5-4 5M3 12h7M14 12h7"/>', bang: '<path d="M12 4v11M12 20h.01"/>',
+  scoop: '<path d="M3 10h12v2a6 6 0 0 1-12 0z"/><path d="M15 11l6-2"/>', jar: '<rect x="6" y="3" width="12" height="4" rx="1.5"/><path d="M7 7h10l1 3v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9z"/><path d="M9 13h6"/>',
+  tab: '<circle cx="12" cy="12" r="8"/><path d="M7 17L17 7"/>', bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
 };
 const svgIcon = (k, size, sw) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 

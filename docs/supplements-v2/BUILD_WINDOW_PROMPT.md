@@ -39,3 +39,6 @@ Paste this into a new Claude session (one branch). The data is ready: `js/data/s
 **Tests:** `node tools/supp-data-test.js`, `node tools/supp-log-e2e.js`, a Playwright pass on the window (100 rows, both chip rows filter, search, pick fills name + dose + unit + tip, + and - use the step and never go below 0, save works, English / Greek / Light), then `node tools/check.js --boot --strict` (it is slow, about 10 minutes). Add the new test to `docs/architecture/test-map.md` and fix the Supplements row in `docs/architecture/module-map.md`.
 
 **Finish with:** every agreed item and its status (done / not done + why).
+
+## Status (20 Dec 2026)
+Built: the Supplements page "My Day" and the Library / info / Add windows (js/supplements.js, index.html #ovSuppLib #ovSuppInfo #ovSuppAdd, css/theme.css owner 20 Dec block, strings.js). Test: `node tools/supp-page-e2e.js`. The old Add / Edit Supplement form (#ovSupp) stays for Add Your Own and for supplements not in the catalogue.

@@ -791,6 +791,7 @@ const E2E = [
   { f: 'tools/selection-e2e.js', ok: 'Log Food selection + bubbles e2e', fail: 'Log Food selection + bubbles e2e', strict: false, t: 240000 },
   { f: 'tools/food-inset-e2e.js', ok: 'Food card top inset e2e', fail: 'Food card top inset e2e', strict: false, t: 120000 },
   { f: 'tools/supp-log-e2e.js', ok: 'Supplements on My Food Log + Full Breakdown e2e', fail: 'Supplements on My Food Log e2e', strict: false, t: 120000 },
+  { f: 'tools/supp-page-e2e.js', ok: 'Supplements page My Day + Library / info / Add windows e2e', fail: 'Supplements page e2e', strict: false, t: 120000 },
   { f: 'tools/fillmacros-e2e.js', ok: 'Fill My Macros grey bars + next-day cleanup e2e', fail: 'Fill My Macros grey bars + next-day cleanup e2e', strict: false, t: 180000 },
   { f: 'tools/resume-e2e.js', ok: 'live workout reopen e2e', fail: 'live workout reopen e2e', strict: false, t: 240000 },
   { f: 'tools/hist-edit-e2e.js', ok: 'edit past workout e2e', fail: 'edit past workout e2e', strict: false, t: 240000 },

@@ -2149,3 +2149,33 @@ Object.assign(S, {
   stkNew3: ['Your streak now has Shields: every workout adds 1, and Shields protect a missed week.', 'Το σερί σου έχει πλέον Ασπίδες: κάθε προπόνηση προσθέτει 1 και οι Ασπίδες προστατεύουν μια χαμένη εβδομάδα.'],
   stkIntro: ['Your streak grows with every workout. Tap the flame to see how it works.', 'Το σερί σου μεγαλώνει με κάθε προπόνηση. Πάτα τη φλόγα για να δεις πώς λειτουργεί.'],
 });
+
+// owner 20 Dec 2026: the new Supplements page "My Day", the Library of 100, the info window and the Add window (js/supplements.js)
+Object.assign(S, {
+  scat_power: ['Strength & Power', 'Δύναμη'], scat_energy: ['Energy', 'Ενέργεια'], scat_focus: ['Focus', 'Συγκέντρωση'], scat_protein: ['Protein', 'Πρωτεΐνη'],
+  scat_amino: ['Amino Acids', 'Αμινοξέα'], scat_hydration: ['Hydration', 'Ενυδάτωση'], scat_vitamins: ['Vitamins', 'Βιταμίνες'], scat_minerals: ['Minerals', 'Μέταλλα'],
+  scat_omega: ['Omega-3', 'Ωμέγα-3'], scat_sleep: ['Sleep', 'Ύπνος'], scat_stress: ['Stress & Mood', 'Άγχος & Διάθεση'], scat_joints: ['Joints', 'Αρθρώσεις'],
+  scat_gut: ['Gut', 'Έντερο'], scat_hormone: ['Hormones', 'Ορμόνες'], scat_metabolic: ['Metabolism', 'Μεταβολισμός'], scat_antiox: ['Antioxidants', 'Αντιοξειδωτικά'],
+  scat_own: ['Your Own', 'Δικό Σου'],
+  sgrp_morning: ['Morning', 'Πρωί'], sgrp_pre: ['Before Training', 'Πριν Την Προπόνηση'], sgrp_midday: ['Midday', 'Μεσημέρι'], sgrp_post: ['After Training', 'Μετά Την Προπόνηση'],
+  sgrp_evening: ['Evening', 'Βράδυ'], sgrp_bed: ['Before Bed', 'Πριν Τον Ύπνο'], sgrp_any: ['Any Time', 'Οποιαδήποτε Ώρα'], sgrp_needed: ['When Needed', 'Όταν Χρειάζεται'],
+  sgsub_morning: ['with breakfast', 'με το πρωινό'], sgsub_pre: ['30–60 min before', '30–60 λεπτά πριν'], sgsub_midday: ['with lunch', 'με το μεσημεριανό'], sgsub_post: ['after your workout', 'μετά την προπόνηση'],
+  sgsub_evening: ['with dinner', 'με το βραδινό'], sgsub_needed: ['not counted in today', 'δεν μετράει στη μέρα'],
+  swhen_morning: ['Take in the morning', 'Πάρ’ το το πρωί'], swhen_pre: ['Take before training', 'Πάρ’ το πριν την προπόνηση'], swhen_midday: ['Take at midday', 'Πάρ’ το το μεσημέρι'],
+  swhen_post: ['Take after training', 'Πάρ’ το μετά την προπόνηση'], swhen_evening: ['Take in the evening', 'Πάρ’ το το βράδυ'], swhen_bed: ['Take before bed', 'Πάρ’ το πριν τον ύπνο'],
+  swhen_any: ['Take any time of day', 'Πάρ’ το όποια ώρα θέλεις'], swhen_needed: ['Take when you need it', 'Πάρ’ το όταν το χρειάζεσαι'], siAt: ['{g} · {t}', '{g} · {t}'],
+  sStreak: ['{n}-Day Streak', '{n} Μέρες Σερί'], sTakenAt: ['Taken {t}', 'Το Πήρες {t}'], sNextAt: ['Next: {n} at {t}', 'Επόμενο: {n} στις {t}'],
+  sEmptyT: ['No Supplements Yet', 'Δεν Έχεις Συμπληρώματα'], sEmptyS: ['Tap Add Supplement to pick from 100.', 'Πάτα Προσθήκη για να διαλέξεις από 100.'],
+  slSearch: ['Search 100 supplements', 'Αναζήτηση σε 100 συμπληρώματα'], slCount: ['{n} supplements', '{n} συμπληρώματα'], slCount1: ['1 supplement', '1 συμπλήρωμα'],
+  slNone: ['Nothing Found', 'Δεν Βρέθηκε Τίποτα'], slOwn: ['Add Your Own', 'Πρόσθεσε Δικό Σου'], slOwnS: ['Not in the list? Add it by name.', 'Δεν είναι στη λίστα; Πρόσθεσέ το με το όνομα.'],
+  slAddA: ['Add {n}', 'Προσθήκη: {n}'], slOnList: ['{n} is on your list', '{n}: είναι ήδη στη λίστα σου'],
+  ev_3: ['Strong Evidence', 'Ισχυρά Στοιχεία'], ev_2: ['Moderate Evidence', 'Μέτρια Στοιχεία'], ev_1: ['Limited Evidence', 'Περιορισμένα Στοιχεία'],
+  siDose: ['Dose', 'Δόση'], siWhen: ['When', 'Πότε'], siForm: ['Form', 'Μορφή'],
+  form_powder: ['Powder', 'Σκόνη'], form_caps: ['Capsule', 'Κάψουλα'], form_tabs: ['Tablet', 'Ταμπλέτα'], form_liquid: ['Liquid', 'Υγρό'], form_drops: ['Drops', 'Σταγόνες'],
+  siDoes: ['What It Does', 'Τι Κάνει'], siHow: ['How To Take It', 'Πώς Το Παίρνεις'], siWeek: ['This Week', 'Αυτή Την Εβδομάδα'], siKnow: ['Good To Know', 'Καλό Να Ξέρεις'],
+  siWater: ['+{ml} ml water a day', '+{ml} ml νερό τη μέρα'],
+  siRemove: ['Remove', 'Αφαίρεση'], siMark: ['Mark Taken', 'Το Πήρα'], siAdd: ['Add To My Day', 'Στη Μέρα Μου'],
+  adT: ['Add {n}', 'Προσθήκη: {n}'], adEditT: ['Change {n}', 'Αλλαγή: {n}'], adAmount: ['Amount Each Time', 'Ποσότητα Κάθε Φορά'], adLess: ['Less', 'Λιγότερο'], adMore: ['More', 'Περισσότερο'],
+  adLabel: ['Label dose: {d}', 'Δόση ετικέτας: {d}'], adUse: ['Use It', 'Χρήση'], adTime: ['Time', 'Ώρα'], adExact: ['Exact Time', 'Ακριβής Ώρα'],
+  adSaved: ['{n} added to {g}', '{n}: προστέθηκε στο «{g}»'], adChanged: ['{n} changed', '{n}: άλλαξε']
+});
