@@ -78,7 +78,7 @@ $('fCount').addEventListener('input', () => {
 });
 
 $('typeBtn').addEventListener('click', () => {
-  mountPicker($('typePicker'), F.cat ? { cat:F.cat, sub:F.sub } : null, v => { F.typeTouched = true; setType(v.cat, v.sub, false); close('ovType'); });
+  mountPicker($('typePicker'), F.cat ? { cat:F.cat, sub:F.sub, pc:F.pc, gid:F.gid } : null, v => { F.typeTouched = true; setType(v.cat, v.sub, false, v.pc); close('ovType'); });
   open('ovType');
 });
 
