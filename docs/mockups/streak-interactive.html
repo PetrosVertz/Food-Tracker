@@ -112,13 +112,35 @@ button.d:active{transform:scale(.9)}
 .cnt{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;min-height:36px;padding:0 4px}
 .cnt em{font-style:normal;font-size:15px;color:var(--muted);font-weight:500}
 .bar{display:flex;gap:4px}
-.bar i{flex:1;height:8px;border-radius:4px;background:var(--empty);transition:background .25s}
-.bar i.on{background:var(--acc)}
+.bar i{flex:1;height:8px;border-radius:4px;background:var(--empty);overflow:hidden;display:block}
+.bar i b{display:block;height:100%;border-radius:inherit;transform-origin:left;transform:scaleX(0)}
+.bar i.on b{transform:none;background:var(--acc)}
 .bar i.ex{background:color-mix(in srgb,var(--ice) 18%,var(--empty))}
-.bar i.ex.on{background:var(--ice)}.bar i.ex.fl{background:var(--empty)}.bar i.ex.fl.on{background:var(--acc)}
+.bar i.ex.on b{background:var(--ice)}.bar i.ex.fl.on b{background:var(--acc)}.bar i.ex.fl{background:var(--empty)}.bar i.ex.fl.on{background:var(--acc)}
 .box{background:var(--card2);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;height:60px}
 .box svg{flex:none}.box.col{flex-direction:column;gap:2px}.box small{font-size:12px;font-weight:600}
-.tw.one{grid-template-columns:1fr}
+.tw{transition:none}.tw.one{grid-template-columns:1fr 0fr;gap:0}.tw.one .b2{padding:0;overflow:hidden;min-width:0}
+.b2 .in{display:flex;align-items:center;justify-content:center;gap:10px}
+.sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.fwrap{display:inline-flex}
+.pcg{transform-box:fill-box;transform-origin:bottom}
+/* animations, one per state change */
+.a-fillin{animation:fillin .45s cubic-bezier(.2,.8,.2,1)}@keyframes fillin{0%{transform:scaleX(0)}}
+.a-drain{animation:drain .35s ease-in}@keyframes drain{0%{transform:scaleX(1);background:var(--muted)}}
+.a-flip{animation:flip .5s cubic-bezier(.3,1.5,.5,1)}@keyframes flip{0%{transform:scale(.2) rotate(-90deg);opacity:0}}
+.a-swap{animation:swap .45s cubic-bezier(.2,.9,.3,1.2)}@keyframes swap{0%{transform:translateY(12px) scale(.85);opacity:0}}
+.a-earned{animation:earned .8s cubic-bezier(.3,1.6,.5,1)}@keyframes earned{0%{transform:scale(.6)}40%{transform:scale(1.25);filter:drop-shadow(0 0 10px var(--acc))}}
+.pcg.a-pc0,.pcg[class*=a-]{animation:pcin .5s cubic-bezier(.2,.8,.2,1)}@keyframes pcin{0%{transform:scaleY(0)}}
+.a-pop{animation:dpop .4s cubic-bezier(.3,1.6,.5,1)}@keyframes dpop{0%{transform:scale(.5)}}
+.a-unpop{animation:unpop .3s ease-out}@keyframes unpop{0%{transform:scale(.85);opacity:.4}}
+.a-bump{display:inline-block;animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
+.a-fade{animation:fade .4s ease-out}@keyframes fade{0%{opacity:0;transform:translateY(-3px)}}
+.a-drop{animation:drop .5s cubic-bezier(.2,.9,.3,1)}@keyframes drop{0%{opacity:0;transform:translateY(-12px)}}
+.a-shift{animation:shift .55s cubic-bezier(.2,.8,.2,1)}@keyframes shift{0%{transform:translateY(28px);opacity:.3}}
+.a-collapse{animation:coll .45s cubic-bezier(.2,.8,.2,1)}@keyframes coll{0%{grid-template-columns:1fr 1fr;gap:8px}}
+.a-expand{animation:expd .45s cubic-bezier(.2,.8,.2,1)}@keyframes expd{0%{grid-template-columns:1fr 0fr;gap:0}}
+.a-freeze{animation:freeze .9s ease-out}@keyframes freeze{0%{transform:scale(1.2) rotate(8deg);opacity:0;filter:brightness(2)}}
+.a-ignite{animation:ign2 .9s cubic-bezier(.3,1.5,.5,1)}@keyframes ign2{0%{transform:scale(.3) translateY(20px);opacity:0}60%{filter:brightness(1.6)}}
 .plus{font-size:24px;font-weight:600;color:var(--muted);line-height:1;margin-right:-2px}
 .box.ok{color:var(--ink)}.box.risk{color:var(--red)}.box.risk small{color:var(--muted)}
 .cost.short{color:var(--red)}
@@ -149,7 +171,7 @@ button.d:active{transform:scale(.9)}
 .pick button.sel{background:var(--acc);color:var(--on)}
 .pick-note{font-size:12px;color:var(--muted);margin-top:10px}
 .toast{position:absolute;left:50%;top:12px;z-index:6;translate:-50% 0;white-space:nowrap;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18);color:var(--text);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:500;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-10px);transition:.3s;pointer-events:none}
-.toast.show{opacity:1;transform:none}
+.toast.show{opacity:1;transform:none;transition:.35s cubic-bezier(.3,1.5,.5,1)}
 
 /* side panel */
 .side h2{font-size:20px;margin-bottom:8px}
@@ -275,9 +297,10 @@ function partShield(parts,filled){
  const top=2,bot=25,h=(bot-top)/parts,done=filled>=parts;
  let bands='';
  for(let i=0;i<parts;i++){const y=bot-(i+1)*h, on=i<filled;
-  bands+=`<rect class="pc ${on&&!done?'breathe':''}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${on?(done?'var(--acc)':'url(#shG)'):'var(--empty)'}"/>`;
+  bands+=`<rect x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="var(--empty)"/>`;
+  if(on)bands+=`<g class="pcg" data-a="pc${i}|${parts}"><rect class="pc ${done?'':'breathe'}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${done?'var(--acc)':'url(#shG)'}"/></g>`;
   if(i>0&&!done)bands+=`<rect x="0" y="${(bot-i*h-.5).toFixed(2)}" width="24" height="1" fill="var(--card2)"/>`;}
- return `<svg class="pshield" viewBox="0 0 24 28"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${done?'var(--acc)':filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+ return `<svg class="pshield" viewBox="0 0 24 28" data-a="sh|${done}" data-an="${done?'earned':'none'}"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${done?'var(--acc)':filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
 // colour of the k-th workout of a week: lime = counts for the streak, blue = counts for a Shield, grey = no reward
@@ -285,7 +308,7 @@ const kind=(k,plan,full)=>k<=plan?'w':k<=OPT?(full?'w':'x'):'z';
 function calHtml(v){
  let h=DN.map(d=>`<div class="h">${d}</div>`).join('');
  for(const w of S.hist.slice(-3)){let k=0;h+=w.d.map(x=>`<div class="d ${x?kind(++k,w.p,w.f):''}">${x?ic('chk',11):''}</div>`).join('')}
- let k=0;h+=S.days.map((x,i)=>`<button class="d ${x?kind(++k,S.plan,v.full):''}" data-d="${i}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`).join('');
+ let k=0;h+=S.days.map((x,i)=>{const c=x?kind(++k,S.plan,v.full):'';return `<button class="d ${c}" data-d="${i}" data-a="c${i}|${c}" data-an="${x?'pop':'unpop'}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`}).join('');
  return h;
 }
 
@@ -295,43 +318,57 @@ function render(){
  // box 1: is the week safe? X until the plan is met (with what a miss would cost), then a tick
  const cost=v.n>0?1:2;
  // left: Week safe, red X until the plan is met, then a tick
- const b1=`<div class="box col ${v.met?'ok':'risk'}">${ic(v.met?'chk':'x',24)}<small>Week safe</small></div>`;
+ const b1=`<div class="box col ${v.met?'ok':'risk'}"><span class="ico" data-a="b1|${v.met}" data-an="flip">${ic(v.met?'chk':'x',24)}</span><small>Week safe</small></div>`;
  // right: before the plan is met, what a miss would cost (−2 / −1 Shield); after, the Shield being earned in pieces
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
- const b2=!v.met&&S.streak>0?`<div class="box"><span class="cost ${S.shields<cost?'short':''}">−${cost}${ic('shield',20,23)}</span></div>`
-  :v.full?'':`<div class="box">${got?'':'<span class="plus">+</span>'}${partShield(parts,got)}</div>`;
- const bars=Array.from({length:S.plan},(_,i)=>`<i class="${i<v.n?'on':''}"></i>`).join('')
-  +Array.from({length:need},(_,i)=>`<i class="ex ${v.full?'fl':''} ${i<v.extra?'on':''}"></i>`).join('');
+ const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
+ const b2in=b2k.startsWith('cost')?`<span class="cost ${S.shields<cost?'short':''}">−${cost}${ic('shield',20,23)}</span>`
+  :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got)}`;
+ const b2=`<div class="box b2"><div class="in" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
+ const bar=(i,cls,on)=>`<i class="${cls} ${on?'on':''}"><b data-a="bar${i}|${on}|${S.plan}" data-an="${on?'fillin':'drain'}"></b></i>`;
+ const bars=Array.from({length:S.plan},(_,i)=>bar(i,'',i<v.n)).join('')+Array.from({length:need},(_,i)=>bar(S.plan+i,`ex ${v.full?'fl':''}`,i<v.extra)).join('');
  const b=S.banner;
- const banner=b?(b.t==='saved'?`<div class="card banner saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.cost===2?'No workouts, so 2 Shields were used.':'1 Shield was used.'} Finish this week's plan to light the flame again.</p></div>`
-   :`<div class="card banner lost"><div class="ttl">${ic('x',14)}Streak Ended at ${b.was}</div><p>${b.why}</p></div>`):'';
+ const banner=b?(b.t==='saved'?`<div class="card banner saved" data-a="bn|${S.wk}" data-an="drop"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.cost===2?'No workouts, so 2 Shields were used.':'1 Shield was used.'} Finish this week's plan to light the flame again.</p></div>`
+   :`<div class="card banner lost" data-a="bn|${S.wk}" data-an="drop"><div class="ttl">${ic('x',14)}Streak Ended at ${b.was}</div><p>${b.why}</p></div>`):'';
 
  $('app').innerHTML=`
  <div class="hero ${t}"><div class="glow"></div>
-  <div class="hrow" id="hrow">${v.frozen?crystal():v.streak===0?ember():flame()}<div class="big" id="big">${v.streak}</div></div></div>
+  <div class="hrow" id="hrow"><span class="fwrap" data-a="fl|${v.frozen?'ice':v.streak?'fire':'out'}" data-an="${v.frozen?'freeze':'ignite'}">${v.frozen?crystal():v.streak===0?ember():flame()}</span><div class="big" id="big">${prev.streak??v.streak}</div></div></div>
  <div class="card stats">
   <div class="stat"><i>Longest</i><b>${Math.max(S.longest,v.streak)}</b></div>
   <div class="stat"><i>Avg Week</i><b>${avg}<em>workouts</em></b></div>
-  <div class="stat"><i>Shields</i><b style="color:var(--iceInk)">${v.shields}<em>/ ${MAXS}</em></b></div></div>
+  <div class="stat"><i>Shields</i><b style="color:var(--iceInk)" data-a="sv|${v.shields}" data-an="bump">${v.shields}<em>/ ${MAXS}</em></b></div></div>
  ${banner}
  <div class="card">
-  <div class="ch"><b>This Week</b><button class="cnt" id="goal" aria-label="Weekly plan, tap to change">${Math.min(v.n,S.plan)}<em> / ${S.plan}</em></button></div>
+  <div class="ch"><div><b>This Week</b><small class="sub" data-a="sub|${v.n}" data-an="fade">${v.n?`${v.n} workout${v.n>1?'s':''} done`:'No workouts yet'}</small></div><button class="cnt" id="goal" aria-label="Weekly plan, tap to change"><span data-a="cnt|${Math.min(v.n,S.plan)}|${S.plan}" data-an="bump">${Math.min(v.n,S.plan)}</span><em> / ${S.plan}</em></button></div>
   <div class="bar">${bars}</div>
-  <div class="tw ${b2?'':'one'}">${b1}${b2}</div>
+  <div class="tw ${b2k==='none'?'one':''}" data-a="tw|${b2k==='none'}" data-an="${b2k==='none'?'collapse':'expand'}">${b1}${b2}</div>
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
-  <div class="cal">${calHtml(v)}</div>
+  <div class="cal" data-a="cal|${S.wk}" data-an="shift">${calHtml(v)}</div>
  </div>`;
 
- if(prev.streak!==undefined&&v.streak!==prev.streak)$('big').classList.add('bump');
- if(prev.frozen&&!v.frozen&&v.streak>0)$('hrow').classList.add('ignite');
+ animatePass();
+ countTo($('big'),prev.streak??v.streak,v.streak);
  prev={streak:v.streak,frozen:v.frozen,shields:v.shields};
  $('wkno').textContent=`Simulating week ${S.wk}. End Week closes it and starts the next one.`;
  $('log').innerHTML=log.length?log.slice().reverse().map(l=>`<div>${l}</div>`).join(''):'<div>Nothing yet. Tap this week in the calendar.</div>';
  window.claude?.hot?.snapshot?.(()=>({S,log}));
 }
 
+// every element with data-a="id|state" animates (data-an) when its state differs from the last render
+let lastA=null;
+function animatePass(){
+ const now={};
+ document.querySelectorAll('#app [data-a]').forEach(e=>{const [id,...k]=e.dataset.a.split('|'),key=k.join('|');now[id]=key;
+  if(lastA&&lastA[id]!==key){e.classList.add('a-'+(e.dataset.an||'swap'))}});
+ lastA=now;
+}
+let cRaf;function countTo(el,a,b){cancelAnimationFrame(cRaf);if(a===b||matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=b;return}
+ el.classList.remove('a-bump');void el.offsetWidth;el.classList.add('a-bump');
+ const t0=performance.now(),d=Math.min(900,250+Math.abs(b-a)*60);
+ const step=t=>{const p=Math.min(1,(t-t0)/d),e=1-(1-p)**3;el.textContent=Math.round(a+(b-a)*e);if(p<1)cRaf=requestAnimationFrame(step)};cRaf=requestAnimationFrame(step)}
 let tt;function toast(html){const e=$('toast');e.innerHTML=html;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1600)}
 function dialog(html){$('dlg').innerHTML=html;$('scrim').classList.add('open')}
 function closeDlg(){$('scrim').classList.remove('open');$('dlg').onclick=null}
@@ -393,7 +430,7 @@ $('endwk').addEventListener('click',endWeek);
 $('clr').addEventListener('click',()=>{S.days=[0,0,0,0,0,0,0];render()});
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDlg()});
 $('presets').innerHTML=Object.entries(presets).map(([k,p])=>`<button data-k="${k}">${p.label}</button>`).join('');
-$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S=clone(presets[b.dataset.k].s);log=[];prev={};closeDlg();render();});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S=clone(presets[b.dataset.k].s);log=[];prev={};lastA=null;closeDlg();render();});
 
 function start(d){S=d&&d.S&&!d.S.hist?.some(h=>'r' in h)?d.S:clone(presets.long.s);log=d&&d.log||[];render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
