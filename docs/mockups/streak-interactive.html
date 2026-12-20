@@ -331,7 +331,7 @@ function render(){
  // box 1: is the week safe? X until the plan is met (with what a miss would cost), then a tick
  const cost=v.n>0?1:2;
  // left: Week safe, red X until the plan is met, then a tick
- const b1=`<div class="box col ${v.gold?'max':v.met?'ok':'risk'}"><span class="ico" data-a="b1|${v.met}|${v.gold}" data-an="flip">${ic(v.met?'chk':'x',24)}</span><small data-a="b1t|${v.gold}" data-an="fade">${v.gold?'Week maximized':'Week safe'}</small></div>`;
+ const b1=`<div class="box col ${v.gold?'max':v.met?'ok':'risk'}"><span class="ico" data-a="b1|${v.met}|${v.gold}" data-an="flip">${ic(v.met?'chk':'x',24)}</span><small data-a="b1t|${v.gold}" data-an="fade">${v.gold?'Week Maximized':'Week Safe'}</small></div>`;
  // right: before the plan is met, what a miss would cost (−2 / −1 Shield); after, the Shield being earned in pieces
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
  const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
@@ -392,7 +392,7 @@ function toggleDay(i){
  const before=view();S.days[i]=S.days[i]?0:1;const v=view();
  // the streak number itself counts +1 per workout; only the big moments get a small note
  if(!before.met&&v.met&&S.frozen)toast(`${ic('chk',14)}Flame lit again`);
- else if(!before.five&&v.five)toast(v.shieldGain?`${ic('shield',14,16)}Shield earned`:`${ic('chk',14)}Week maximized`);
+ else if(!before.five&&v.five)toast(v.shieldGain?`${ic('shield',14,16)}Shield earned`:`${ic('chk',14)}Week Maximized`);
  render();
 }
 
