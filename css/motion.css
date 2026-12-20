@@ -35,6 +35,24 @@ section.page{overflow-x:clip}
 .overlay.pulled>.sheet,.overlay.pulled::before{animation:none!important}   /* already off screen after a pull: no second exit */
 :root{--ease-back:cubic-bezier(.64,0,.78,0)}   /* 0.7.11 #8 curve, kept for anything that uses it; the motion set above already closes every window the way it opened */
 .overlay.reopen>.sheet,.overlay.reopen::before{animation:none!important}   /* V3: ui.js glide() is moving it */
+/* Two windows at once (owner, Dec 2026; RULES.md rule 14). ui.js stackIn() picks one of two:
+   6 Step Back: a separate window (a question, a scanner) opens over a pop-up: the one behind steps back, a little smaller and darker with all four corners round;
+     only one dark layer (the front window's own dim is off). --sbp (0..1) is how far the front window has been pulled down: the back one follows the finger. */
+.overlay.sbk>.sheet{transition:transform var(--m-sheet-in) var(--m-ease-sheet),border-radius var(--m-sheet-in) var(--m-ease-sheet)}
+.overlay.sbk:not(.stepback)>.sheet{transition-duration:.3s,.3s;transition-timing-function:var(--ease-out),var(--ease-out)}
+.overlay.stepback:not(#ovSession)>.sheet{transform-origin:50% 0;transform:translate3d(0,calc(-10px * (1 - var(--sbp,0))),0) scale(calc(.93 + .07 * var(--sbp,0)));border-radius:30px!important}
+.popdim{position:absolute;inset:0;z-index:9;background:var(--t-scrim);opacity:0;pointer-events:none;border-radius:inherit;transition:opacity .3s var(--ease-out)}
+.overlay.stepback .popdim{opacity:calc(1 - var(--sbp,0));transition:opacity var(--m-sheet-in) var(--m-ease-sheet)}
+.overlay.sbdrag>.sheet,.overlay.sbdrag .popdim{transition:none!important}
+.overlay.ontop::before{opacity:0!important;animation:none!important}
+/* 7 Slide Inside: a deeper step of the same window: its page slides in from the right inside one glass frame (.popghost, sized by clip-path), Back slides it out.
+   ui.js slideInside() moves the pages (transform + clip-path only); the window underneath is hidden while the deeper page is up, so glass never sits on glass. */
+.overlay.deep::before{opacity:0!important;animation:none!important}
+.overlay.deep.open>.sheet,.overlay.deepmove>.sheet{animation:none!important}
+.overlay.deephide>.sheet{visibility:hidden}
+.sheet.glassoff{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-color:transparent!important}
+.popghost{position:absolute;z-index:0;pointer-events:none;will-change:clip-path}
+.overlay.deepmove>.sheet{position:relative;z-index:1}
 @media(min-width:700px){.overlay:not(.popany).open>.sheet:not(.pop){animation-name:flIn}}
 /* 0.7.9.2: the page-open motion is now run from ui.js (route / switchTab) with the Web Animations API, so nothing stays on the page or header once it has finished */
 .enter{animation:rowIn .26s var(--ease-out) both} .ghostout{animation:rowOut .22s var(--ease-in) forwards}
