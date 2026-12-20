@@ -80,6 +80,11 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(165%);backdrop-filter:blur(26px) saturate(165%);border-radius:30px 30px 0 0;overflow:hidden;
   box-shadow:0 -1px 0 rgba(255,255,255,.1),0 -10px 34px rgba(0,0,0,.22);transform:translate3d(0,110%,0);will-change:transform}
 #phone.light .menu{box-shadow:0 -1px 0 rgba(50,55,60,.1),0 -10px 34px rgba(0,0,0,.22)}
+.phd{position:absolute;left:0;right:0;top:0;z-index:3;--gb:200px}
+/* the header's frosted glass: a tall panel moved by transform only, so its lower edge glides with the filters (no layout while it moves) */
+.hglass{position:absolute;left:0;right:0;top:0;height:420px;transform:translate3d(0,calc(var(--gb) - 420px),0);transition:transform .42s cubic-bezier(.22,1,.36,1);
+  background:color-mix(in srgb,var(--card2) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);pointer-events:none;will-change:transform;
+  -webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent);mask:linear-gradient(#000 calc(100% - 10px),transparent)}
 .pktop{position:relative;padding:8px 14px 0;touch-action:none}
 .pktop::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
 .pkbar{display:grid;grid-template-columns:88px 1fr 88px;align-items:center;height:48px;margin:0 -8px}
@@ -95,7 +100,8 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .pkseg button.on{color:var(--onink)!important}
 .ind{position:absolute;top:3px;left:3px;height:36px;width:calc((100% - 6px)/3);border-radius:999px;background:var(--onind);box-shadow:0 3px 10px rgba(0,0,0,.133);transition:transform .34s cubic-bezier(.3,1.25,.5,1)}
 .pkfil{padding:8px 15px 2px;touch-action:none}
-.stg{position:relative;overflow:hidden;transition:height .3s cubic-bezier(.3,1,.5,1),opacity .2s}
+.stg{position:relative;overflow:hidden;transition:height .42s cubic-bezier(.22,1,.36,1),opacity .26s ease,transform .42s cubic-bezier(.22,1,.36,1)}
+.stg.fold{opacity:0;transform:translateY(-10px) scale(.97);pointer-events:none}
 .lay{position:absolute;left:0;right:0;top:0;pointer-events:none}
 .stt{display:flex;justify-content:space-between;align-items:center;gap:8px;height:18px}
 .stt strong{font-size:12px;font-weight:850;letter-spacing:-.1px;white-space:nowrap}
@@ -114,7 +120,7 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .pill.sel .dot,.pill.selc .dot{box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .pill img{width:14px;height:14px}
 .reopen{display:flex;align-items:center;gap:11px;margin:0 auto 6px;height:34px;padding:0 18px!important;border-radius:999px;background:var(--pill)!important;font-size:12px!important;font-weight:800!important}
-#body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 13px 112px;touch-action:pan-y;scrollbar-width:none}
+#body{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:200px 13px 112px;touch-action:pan-y;scrollbar-width:none}
 #body::-webkit-scrollbar{display:none}
 .rtop{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:0 2px;touch-action:none}
 .rtop h2{margin:2px 0 0;font-size:17px;font-weight:850;letter-spacing:-.4px;line-height:20px}
@@ -133,7 +139,12 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .eq img{width:14px;height:14px}
 .info{width:28px;height:28px;margin-top:-3px;display:grid;place-items:center;border-radius:50%;color:var(--mut2)}
 .art{flex:1;display:flex;justify-content:center;padding:4px 11px 0;overflow:hidden}
-.fig{width:104px;height:116px;max-width:94%;flex:none;opacity:.93;filter:drop-shadow(0 4px 5px #00000010);background-image:url(figs.webp);background-size:2080px 1740px;background-repeat:no-repeat}
+.figw{position:relative;width:104px;height:116px;max-width:94%;flex:none}
+.fig{position:absolute;inset:0;opacity:.93;filter:drop-shadow(0 4px 5px #00000010);background-image:url(figs.webp);background-size:2080px 1740px;background-repeat:no-repeat}
+/* the chosen muscle or area glows on every figure: a soft fade in and out (opacity only) */
+.glow{position:absolute;inset:0;opacity:0;background-repeat:no-repeat;will-change:opacity;animation:glow 2.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes glow{0%,100%{opacity:0}50%{opacity:.95}}
+@media (prefers-reduced-motion:reduce){.glow{animation:none;opacity:.55}}
 .cbot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:20px 9px 12px;text-align:center;background:linear-gradient(transparent 0,var(--card) 20%)}
 .name{font-size:14px;font-weight:820;font-style:italic;letter-spacing:-.25px;line-height:16px}
 .use{font-size:11px;font-weight:600;line-height:13px;color:var(--use)}
@@ -160,13 +171,14 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
 .toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:9px 14px;border-radius:999px;white-space:nowrap;transition:opacity .2s,transform .2s;z-index:9}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.ind,.stg,.card{transition:none}}
+.card{content-visibility:auto;contain-intrinsic-size:auto 202px}
 </style></head><body>
 <div class="top">
-  <h1>Exercise Menu · Version 3</h1>
+  <h1>Exercise Menu · Version 4</h1>
   <div class="seg2" role="group" aria-label="Look"><button type="button" id="tDark">Dark</button><button type="button" id="tLight">Light</button></div>
   <button type="button" id="again">Start Again</button>
 </div>
-<p class="note">Version 3: tighter top, no Filters line, every filter pill animates when pressed. Swipe up on Pec Deck to open the menu, pull its top down to close it. Sample of 292 exercises.</p>
+<p class="note">Version 4: the chosen muscle glows on every figure; scroll down and the filters fold away under a frosted header the tiles slide behind. Swipe up on Pec Deck to open the menu, pull its top down to close it. Sample of 292 exercises.</p>
 <div class="stage"><div id="box"><div id="phone">
 
   <div class="ses" id="ses">
@@ -187,12 +199,13 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
   </div>
 
   <div class="menu" id="menu" role="dialog" aria-label="Add Exercise">
+    <header class="phd" id="phd"><div class="hglass" id="hglass"></div>
     <div class="pktop"><div class="pkbar"><button type="button" class="back" id="back" aria-label="Back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h2><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add Exercise</h2><div class="pkr"><button type="button" class="bulb" id="bulb" aria-label="What Next?"></button><button type="button" class="reset" id="reset" aria-label="Reset Filters"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.4h-4.4"/></svg></button></div></div></div>
     <div class="pkreg"><div class="pkseg" id="seg"><span class="ind" id="ind"></span><button type="button" data-r="up">Upper</button><button type="button" data-r="all">All Muscles</button><button type="button" data-r="low">Lower</button></div></div>
-    <section class="pkfil"><div class="stg" id="stg"></div></section>
-    <div id="body"><div class="rtop"><h2 id="rl">Exercises</h2><div class="meta" id="meta"></div></div><p class="hold" id="hold">Hold an Exercise to Select Several</p><div class="grid" id="grid"></div>
-      <button type="button" class="custom" id="custom"><span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span><strong>Create Custom Exercise</strong><small>Not in the library? Create your own.</small></span></button></div>
+    <section class="pkfil"><div class="stg" id="stg"></div></section></header>
+    <div id="body"><div id="inner"><div class="rtop"><h2 id="rl">Exercises</h2><div class="meta" id="meta"></div></div><p class="hold" id="hold">Hold an Exercise to Select Several</p><div class="grid" id="grid"></div>
+      <button type="button" class="custom" id="custom"><span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span><strong>Create Custom Exercise</strong><small>Not in the library? Create your own.</small></span></button></div></div>
     <div class="search"><button type="button" class="sbk" id="sbk" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <label class="sbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search Exercises…" autocomplete="off" aria-label="Search Exercises"><button type="button" class="sx" id="sx" aria-label="Clear Search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label></div>
     <div class="selbar"><button type="button" class="selx" id="selx" aria-label="Cancel Selection"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="seln">0 Selected</span><button type="button" class="seladd" id="seladd">Add (0)</button></div>
@@ -200,6 +213,7 @@ body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMac
   <div class="toast" id="toast" role="status"></div>
 </div></div></div>
 <script src="data.js"></script>
+<script src="glow.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), M = window.MOCK, phone = $('phone'), ses = $('ses'), card = $('card'), menu = $('menu'), body = $('body');
@@ -251,11 +265,20 @@ function list(){
     return { mode: 'grouped', secs, n: secs.reduce((a, s) => a + s.items.length, 0) }; }
   return { mode: 'list', items: M.discover.map(id => EX.get(id)).concat([...EX.values()].filter(x => !M.discover.includes(x.id))), discover: true };
 }
+// the chosen area (or muscle) for the glow: its cell in glow.webp, made from the app's own figure with only that area coloured
+const glowKey = () => PK.q ? null : PK.head ? 'h:' + PK.head : PK.muscle ? 'm:' + PK.muscle : null;
+function glowHtml(id){ const g = window.GLOW && GLOW[glowKey()]; if(!g) return ''; const k = g[3].indexOf(id); if(k < 0) return '';
+  return `<span class="glow" style="background-image:url(${g[0]});background-size:${g[1]}px ${g[2]}px;background-position:${-(k % 10) * 104}px ${-Math.floor(k / 10) * 116}px"></span>`; }
+// unpack every glow picture ahead of time, in quiet moments, so a tap never waits for one
+(function warmGlow(){ const fs = ['figs.webp'].concat(Object.values(window.GLOW || {}).map(g => g[0])); window.__glowImgs = [];
+  const next = () => { const f = fs.shift(); if(!f) return; const im = new Image(); im.src = f; window.__glowImgs.push(im);
+    (im.decode ? im.decode() : Promise.resolve()).catch(()=>{}).then(() => (window.requestIdleCallback || setTimeout)(next)); };
+  (window.requestIdleCallback || setTimeout)(next); })();
 function cardHtml(x, focus){
   const k = focus || primary(x), p = HEAD[k] && !MUS[k] ? x.h[k] || 0 : x.u[k] || 0, inW = workout.includes(x.id), si = PK.sel.indexOf(x.id), col = x.i % 20, row = Math.floor(x.i / 20);
   return `<div class="card${inW ? ' added' : ''}${si > -1 ? ' sel' : ''}" data-ex="${x.id}" role="button" tabindex="0" aria-label="Add ${esc(x.n)}">`
     + `<div class="ctop"><span class="eq">${eqImg(x.e)}<span style="color:${eqInk(x.e)}">${esc(x.eq)}</span></span><button type="button" class="info" data-info="${x.id}" aria-label="Details of ${esc(x.n)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></button></div>`
-    + `<div class="art"><span class="fig" style="background-position:${-col * 104}px ${-row * 116}px"></span></div>`
+    + `<div class="art"><span class="figw"><span class="fig" style="background-position:${-col * 104}px ${-row * 116}px"></span>${glowHtml(x.id)}</span></div>`
     + `<div class="cbot"><span class="name">${esc(x.n)}</span><span class="use">Muscle Usage ${Math.round(p)}%</span></div>`
     + (si > -1 ? `<span class="sn">${si + 1}</span>` : inW ? `<span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>` : '') + '</div>';
 }
@@ -280,6 +303,16 @@ function stageHtml(){
   return `<div class="stt"><strong>${title}</strong>${right}</div><div class="rail"><button type="button" class="pb" data-pkback aria-label="Previous Filter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${rail}</div>`;
 }
 let stKey = '';
+// one read of the header's sizes, then: the filter row's height, the glass edge and where the list starts. Nothing is read while anything moves.
+let headH = 0;
+function layoutHead(flip){
+  const st = $('stg'), q = !!PK.q, natural = st.scrollHeight, top = $('phd').querySelector('.pktop').offsetHeight, reg = q ? 0 : $('phd').querySelector('.pkreg').offsetHeight, pad = q ? 0 : 10;
+  const shown = compact ? 0 : natural; st.offsetHeight; st.style.height = shown + 'px'; st.classList.toggle('fold', compact);
+  $('phd').style.setProperty('--gb', (top + reg + pad + shown) + 'px');
+  const full = top + reg + pad + (q ? 0 : natural) + 4;
+  if(full !== headH){ const d = headH ? headH - full : 0; headH = full; body.style.paddingTop = full + 'px';
+    if(flip && d && !reduce && body.scrollTop < 4) $('inner').animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+}
 function drawStage(dir){
   const st = $('stg'), key = PK.step + '|' + PK.region + '|' + PK.muscle, h0 = st.offsetHeight, sl = st.querySelector('.rail')?.scrollLeft || 0;
   const move = dir && !reduce && key !== stKey && !compact;
@@ -288,7 +321,7 @@ function drawStage(dir){
   st.innerHTML = stageHtml();
   const rail = st.querySelector('.rail'); if(rail && key === stKey) rail.scrollLeft = sl;
   stKey = key;
-  const h1 = compact ? 0 : st.scrollHeight; st.style.height = h0 + 'px'; st.offsetHeight; st.style.height = h1 + 'px'; st.style.opacity = compact ? 0 : 1;
+  st.style.height = h0 + 'px'; layoutHead(true);
   if(!move) return;
   const kids = [...st.querySelectorAll(':scope>.stt,:scope>.reopen,.rail>*')];   // the new row only (before the old one is put back on top)
   st.appendChild(old); const o = { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' };
@@ -311,8 +344,10 @@ function drawList(){
   $('rl').textContent = L.mode === 'search' ? 'Search Results' : L.mode === 'grouped' ? 'Exercises By Muscle' : 'Exercises';
   const n = L.mode === 'grouped' ? L.n : L.items.length, sub = L.mode === 'search' ? 'Best Match First' : L.mode === 'grouped' ? 'Highest Usage First' : L.discover ? 'Discover Exercises' : 'Muscle Usage First';
   $('meta').innerHTML = `<b>${n} Exercises</b><span>${sub}</span>`;
-  if(L.mode === 'grouped') g.innerHTML = L.secs.map(s => `<div class="sec"><b style="color:${ink(MUS[s.m].pc)}">${esc(MUS[s.m].label)}</b><small>${s.items.length} Exercises</small></div>` + s.items.map(x => cardHtml(x, s.m)).join('')).join('');
-  else g.innerHTML = L.items.length ? L.items.map(x => cardHtml(x, L.focus)).join('') : '<div class="none">No Matching Exercises</div>';
+  let html;
+  if(L.mode === 'grouped') html = L.secs.map(s => `<div class="sec"><b style="color:${ink(MUS[s.m].pc)}">${esc(MUS[s.m].label)}</b><small>${s.items.length} Exercises</small></div>` + s.items.map(x => cardHtml(x, s.m)).join('')).join('');
+  else html = L.items.length ? L.items.map(x => cardHtml(x, L.focus)).join('') : '<div class="none">No Matching Exercises</div>';
+  if(html !== g._h){ g._h = html; g.innerHTML = html; } // same list: leave the cards alone (no rebuild, no flash)
   $('seln').textContent = `${PK.sel.length} Selected`; $('seladd').textContent = `Add (${PK.sel.length})`; menu.classList.toggle('selon', PK.selOn);
 }
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 1600); };
@@ -341,14 +376,15 @@ menu.addEventListener('click', e => {
     if(PK.selOn){ const i = PK.sel.indexOf(id); if(i > -1) PK.sel.splice(i, 1); else PK.sel.push(id); if(!PK.sel.length) PK.selOn = false; draw(); return; }
     pick([id]); }
 });
-$('q').addEventListener('input', () => { PK.q = $('q').value.trim(); draw(); body.scrollTop = 0; });
+$('q').addEventListener('input', () => { const was = !!PK.q; PK.q = $('q').value.trim(); compact = false; draw(); if(was !== !!PK.q) layoutHead(true); body.scrollTop = 0; });
 // long press: Select mode
 let lpT = 0, lpXY = null, eaten = false;
 body.addEventListener('pointerdown', e => { const c = e.target.closest('.card'); if(!c || PK.selOn || e.target.closest('.info')) return; lpXY = [e.clientX, e.clientY];
   lpT = setTimeout(() => { lpT = 0; PK.selOn = true; PK.sel = [c.dataset.ex]; eaten = true; navigator.vibrate?.(10); draw(); }, 480); });
 body.addEventListener('pointermove', e => { if(lpT && lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 8){ clearTimeout(lpT); lpT = 0; } });
 ['pointerup', 'pointercancel'].forEach(t => body.addEventListener(t, () => { clearTimeout(lpT); lpT = 0; }));
-body.addEventListener('scroll', () => { const c = body.scrollTop > 75 && PK.step !== 'region'; if(c !== compact){ compact = c; drawStage(); } }, { passive: true });
+let lastY = 0;
+body.addEventListener('scroll', () => { const y = body.scrollTop, c = compact ? y > 16 : y > 36; lastY = y; if(c !== compact && !PK.q){ compact = c; layoutHead(false); } }, { passive: true });
 function pick(ids){ ids.forEach(id => { if(!workout.includes(id)) workout.push(id); }); drawCard(); drop(0, 0, true); }
 
 // ---------- motion: the last card and the menu ride together (same rules as the app, js/wire/10-workout.js) ----------
