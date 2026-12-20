@@ -120,7 +120,8 @@ button.d:active{transform:scale(.9)}
 .box svg{flex:none}.box.col{flex-direction:column;gap:2px}.box small{font-size:12px;font-weight:600}
 .tw.one{grid-template-columns:1fr}
 .plus{font-size:24px;font-weight:600;color:var(--muted);line-height:1;margin-right:-2px}
-.box.ok{color:var(--ink)}.box.no{color:var(--muted)}.box.risk{color:var(--red)}
+.box.ok{color:var(--ink)}.box.risk{color:var(--red)}.box.risk small{color:var(--muted)}
+.cost.short{color:var(--red)}
 .cost{font-size:22px;font-weight:700;line-height:1;display:flex;align-items:center;gap:3px;color:var(--iceInk)}
 .pshield{width:32px;height:37px}
 .pshield .pc{transition:fill .3s}
@@ -293,12 +294,12 @@ function render(){
  const avg=S.hist.length?(S.hist.reduce((a,w)=>a+w.d.filter(Boolean).length,0)/S.hist.length).toFixed(1):'–';
  // box 1: is the week safe? X until the plan is met (with what a miss would cost), then a tick
  const cost=v.n>0?1:2;
- const b1=v.met?`<div class="box ok col">${ic('chk',24)}<small>Week safe</small></div>`
-  :S.streak>0&&S.shields>=cost?`<div class="box no">${ic('x',24)}<span class="cost">−${cost}${ic('shield',20,23)}</span></div>`
-  :`<div class="box ${S.streak>0?'risk':'no'}">${ic('x',24)}</div>`;
- // box 2: the Shield being earned, in pieces; "+" while empty, green once earned. Hidden when Shields are full.
+ // left: Week safe, red X until the plan is met, then a tick
+ const b1=`<div class="box col ${v.met?'ok':'risk'}">${ic(v.met?'chk':'x',24)}<small>Week safe</small></div>`;
+ // right: before the plan is met, what a miss would cost (−2 / −1 Shield); after, the Shield being earned in pieces
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
- const b2=v.full?'':`<div class="box">${got?'':'<span class="plus">+</span>'}${partShield(parts,got)}</div>`;
+ const b2=!v.met&&S.streak>0?`<div class="box"><span class="cost ${S.shields<cost?'short':''}">−${cost}${ic('shield',20,23)}</span></div>`
+  :v.full?'':`<div class="box">${got?'':'<span class="plus">+</span>'}${partShield(parts,got)}</div>`;
  const bars=Array.from({length:S.plan},(_,i)=>`<i class="${i<v.n?'on':''}"></i>`).join('')
   +Array.from({length:need},(_,i)=>`<i class="ex ${v.full?'fl':''} ${i<v.extra?'on':''}"></i>`).join('');
  const b=S.banner;
@@ -316,7 +317,7 @@ function render(){
  <div class="card">
   <div class="ch"><b>This Week</b><button class="cnt" id="goal" aria-label="Weekly plan, tap to change">${Math.min(v.n,S.plan)}<em> / ${S.plan}</em></button></div>
   <div class="bar">${bars}</div>
-  <div class="tw ${v.full?'one':''}">${b1}${b2}</div>
+  <div class="tw ${b2?'':'one'}">${b1}${b2}</div>
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
