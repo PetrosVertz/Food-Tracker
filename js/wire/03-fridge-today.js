@@ -209,6 +209,9 @@ $('lResults').addEventListener('click', e => {
     if(e.target.closest('[data-cplus]')) return logCombo(c);
     if(e.target.closest('[data-cdel]')){ combos.splice(i, 1); saveCombos(); LW.copen = null; drawLog(); toast(t('deleted'), t('undo'), () => { combos.splice(i, 0, c); saveCombos(); drawLog(); }, 'delete'); return; }
     if(e.target.closest('[data-copen]')){ LW.copen = LW.copen === i ? null : i; drawLog(); } return; }
+  const fc = e.target.closest('[data-fcat30]'); if(fc){ lwCatOpen(fc.dataset.fcat30); return; }
+  if(e.target.closest('#lCatBack')){ lwCatClose(); return; }
+  if(e.target.closest('#lCatMore')){ LW.catN = (LW.catN || 60) + 60; drawLog(); return; }
   if(e.target.closest('#lOnline')){ runLogOnline($('lSearch').value.trim()); return; }
   const dy = e.target.closest('[data-dym]'); if(dy){ $('lSearch').value = dy.dataset.dym; $('lSearch').dispatchEvent(new Event('input')); return; }
   if(e.target.closest('#lTakeaway')){ const q = $('lSearch').value.trim(); close('ovLog'); logQOpenSheet(q); return; }

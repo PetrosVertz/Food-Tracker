@@ -159,23 +159,11 @@ function render(){
 }
 
 // ======================= type picker =======================
+// Food Picker 30: one flat screen, 30 categories, no second screen. A tap picks the category and closes (js/data/food-picker.js).
 function mountPicker(el, current, onPick){
-  let showCat = current && current.cat ? current.cat : null;
-  const draw = () => {
-    if(!showCat){
-      el.innerHTML = `<div class="pgrid">${CATS.map(c => `<button class="pitem ${current&&current.cat===c.id?'on':''}" data-c="${c.id}">${catIcon(c.id, 22)}${esc(L(c))}</button>`).join('')}</div>`;
-    } else {
-      const c = CAT[showCat];
-      el.innerHTML = `<button class="pback" data-back>${svgIcon('back', 20, 2.4)}${t('allCats')}</button><div class="pgrid">${c.subs.map(s =>
-        `<button class="pitem ${current&&current.cat===c.id&&current.sub===s.id?'on':''}" data-s="${s.id}">${s.id==='general' ? `${t('general')} · ${esc(L(c))}` : esc(L(s))}</button>`).join('')}</div>`;
-    }
-  };
-  el.onclick = e => {
-    if(e.target.closest('[data-back]')){ showCat = null; draw(); return; }
-    const ci = e.target.closest('[data-c]'); if(ci){ showCat = ci.dataset.c; if(CAT[showCat].subs.length === 1){ current = { cat:showCat, sub:'general' }; onPick(current); } draw(); return; }
-    const si = e.target.closest('[data-s]'); if(si){ current = { cat:showCat, sub:si.dataset.s }; draw(); onPick(current); }
-  };
-  draw();
+  const on = current ? foodCat30(current) : null;
+  el.innerHTML = `<div class="pgrid pgrid30">${FOOD30.map(c => `<button type="button" class="pitem pitem30 ${on === c.k ? 'on' : ''}" data-k="${c.k}" aria-pressed="${on === c.k}">${food30Icon(c.k, 32)}<span>${esc(L(c))}</span></button>`).join('')}</div>`;
+  el.onclick = e => { const b = e.target.closest('[data-k]'); if(!b) return; const c = FOOD30_KEY[b.dataset.k], [cat, sub] = c.pair.split('/'); onPick({ cat, sub, pc: c.k }); };
 }
 
 function num(id){ const v = $(id).value.trim().replace(',', '.'); return v === '' ? null : Number(v); }
@@ -205,14 +193,14 @@ function pieceHint(){
   else el.textContent = t('weighOrCount', { w: W(F.pieces) });
 }
 
-function setType(cat, sub, guessed){
-  F.cat = cat; F.sub = sub;
+function setType(cat, sub, guessed, pc){
+  F.cat = cat; F.sub = sub; F.pc = pc && FOOD30_KEY[pc] ? pc : null;
   const s = subOf(cat, sub);
   $('typeBtn').classList.toggle('missing', !cat);
   $('typeBtn').innerHTML = cat
-    ? `<span>${esc(typeLabel(cat, sub))}<small>${guessed ? t('guessed') : t('tapChange')}</small></span>`
+    ? `<span>${esc(F.pc ? L(FOOD30_KEY[F.pc]) : typeLabel(cat, sub))}<small>${guessed ? t('guessed') : t('tapChange')}</small></span>`
     : `<span>${t('chooseType')}<small>${t('chooseTypeSub')}</small></span>`;
-  if(cat && !F.unitTouched && !F.editingId && s.opt.ml) setUnit('ml');
+  if(cat && !F.pc && !F.unitTouched && !F.editingId && s.opt.ml) setUnit('ml');   // the flat picker never changes the unit
   if(cat && !F.piecesTouched) setPieces(guessPieces(cat, sub, $('fName').value));
 }
 
@@ -275,7 +263,7 @@ function openForm(data, sourceNote, mode, opts){
   setNoBrand(!!data.noBrand);
   setUnit(data.unit || 'g');
   setState(mode === 'edit' || data.state !== 'ready' ? data.state : guessState(data.name || ''));
-  if(data.cat) setType(data.cat, data.sub || 'general', false);
+  if(data.cat) setType(data.cat, data.sub || 'general', false, data.pc);
   else { const g = guessType(`${data.name||''} ${data.hint||''}`); g ? setType(g.cat, g.sub, true) : setType(null, null); }
   if(F.piecesTouched) setPieces(data.pieces); else if(!F.cat) setPieces('none');
   setDisplay(data.display || 'auto');
@@ -315,7 +303,7 @@ async function commit(){
   const sameName = !sameCode && others.find(f => norm(foodName(f)) === norm(name) && norm(f.brand) === norm(brand));
   if(sameName && !(await ask(t('sameName', { n: (brand ? brand + ' ' : '') + name })))) return;
   const now = new Date().toISOString();
-  const rec = { brand, noBrand: F.noBrand, name, gid: F.gid, barcode: code || null, cat: F.cat, sub: F.sub || 'general', state: F.state, unit: F.unit,
+  const rec = { brand, noBrand: F.noBrand, name, gid: F.gid, barcode: code || null, cat: F.cat, sub: F.sub || 'general', ...(F.pc ? { pc: F.pc } : {}), state: F.state, unit: F.unit,
     packs: [...F.packs], usualPack: F.usual, pieces: F.pieces, piece: F.pieces !== 'none' ? num('fPiece') : null,
     pieceSkipped: F.pieceSkipped, display: F.display, serving: F.serving,
     notes: $('fNotes').value.trim(), source: F.source, ...vals, checked: null, updatedAt: now };   // editing a food takes its ✓ (Check My Foods) away

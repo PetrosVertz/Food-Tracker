@@ -2632,3 +2632,17 @@ section.page:not(.bentopg).scrolled>header .left>.backarrow{background:var(--gla
 .eatrow .ekc{text-align:right;line-height:1.15}
 .eatrow .ekc .eest{display:block;margin-top:1px;font-size:10px;font-weight:var(--w-reg);font-style:normal;color:var(--t-muted);letter-spacing:0;line-height:1.1}
 .eatrow .name .mq{flex:1 1 auto}
+
+/* Food Picker 30 (Dec 2026): flat category tiles (type picker + Log Food) and the category list header. Colours from theme vars, labels wrap, tap target ≥ 44 px. */
+.pgrid30{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:var(--s2)}
+.pitem30{min-height:84px;justify-content:flex-start;padding:10px 6px;background:var(--t-card);border-color:var(--t-line);color:var(--t-text);font-size:12px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+.pitem30.on{border-color:var(--t-accent);background:var(--t-sel)}
+.pitem30 img.cico{width:32px;height:32px;flex:none;margin:0 0 4px}
+.pitem30 span{display:block;max-width:100%}
+#ovLog .lwcats{margin:var(--s2) 0 var(--s3)}
+#ovLog .lwcathd{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s2);min-height:44px}
+#ovLog .lwcathd b{display:flex;align-items:center;gap:var(--s2);flex:1;min-width:0;font-weight:var(--w-semi,600);color:var(--t-text)}
+#ovLog .lwcathd b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovLog .lwcathd small{color:var(--t-muted);font-size:var(--fs-label)}
+#ovLog .lwcatback{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 var(--s2) 0 0;background:none;border:0;color:var(--t-accent-ink,var(--t-accent));font:inherit;font-size:var(--fs-label);cursor:pointer}
+#ovLog .lwcathd+.lrow{margin-top:0}
