@@ -882,8 +882,8 @@ Object.assign(S, {   // Refinements #7: the body weight chart picks its own leve
 Object.assign(S, {   // Refinements #7: Strength by Muscle rows with a trend line (Progress)
   sbmNoData: ['Not Enough Data Yet', 'Δεν Υπάρχουν Ακόμα Αρκετά Δεδομένα'], sbmSince: ['Since Your First Workout', 'Από Την Πρώτη Σου Προπόνηση'],
   sbmFrom: ['Since {d}', 'Από {d}'], sbmPerT: ['Strength Period', 'Περίοδος Δύναμης'],
-  sbmPer1: ['1M', '1Μ'], sbmPer3: ['3M', '3Μ'], sbmPer6: ['6M', '6Μ'], sbmPer12: ['1Y', '1Ε'], sbmPer0: ['All', 'Όλα'],
-  sbmPerL1: ['This Month', 'Αυτός Ο Μήνας'], sbmPerL3: ['3 Months', '3 Μήνες'], sbmPerL6: ['6 Months', '6 Μήνες'], sbmPerL12: ['1 Year', '1 Έτος'], sbmPerL0: ['All Time', 'Από Την Αρχή'],
+  sbmPer1: ['1M', '1Μ'], sbmPer3: ['3M', '3Μ'], sbmPer6: ['6M', '6Μ'], sbmPer12: ['1Y', '1Ε'], sbmPer0: ['All', 'Όλα'], sbmNeed2: ['Log this exercise in 2 workouts in this period to see your change, or pick a longer period.', 'Κατέγραψε αυτή την άσκηση σε 2 προπονήσεις σε αυτή την περίοδο για να δεις την αλλαγή σου, ή διάλεξε μεγαλύτερη περίοδο.'],
+  sbmPerL1: ['Last 30 Days', 'Τελευταίες 30 Μέρες'], sbmPerL3: ['Last 3 Months', 'Τελευταίοι 3 Μήνες'], sbmPerL6: ['Last 6 Months', 'Τελευταίοι 6 Μήνες'], sbmPerL12: ['Last Year', 'Τελευταίος Χρόνος'], sbmPerL0: ['All Time', 'Από Την Αρχή'],
   sbmFeeds: ['Exercises In This Line', 'Ασκήσεις Σε Αυτή Τη Γραμμή'],
   sbmHow: ['Your % change on the exercises where this is the main muscle, compared with yourself, from the start of the period you picked (1M, 3M, 6M, 1Y or All). It resets to 0 at the start of each period. Green is up, red is down, gray is no change yet.',
     'Η % αλλαγή σου στις ασκήσεις όπου αυτός είναι ο κύριος μυς, σε σύγκριση με τον εαυτό σου, από την αρχή της περιόδου που διάλεξες (1Μ, 3Μ, 6Μ, 1Ε ή Όλα). Μηδενίζεται στην αρχή κάθε περιόδου. Πράσινο σημαίνει πάνω, κόκκινο κάτω, γκρι καμία αλλαγή ακόμα.'],
@@ -1968,7 +1968,7 @@ Object.assign(S, {
   // Progress redesign (Dec 2026): body + wheel + ring chart, the muscle and exercise windows
   sbmTopEx: ['{m}: Your Top Exercises', '{m}: Οι Κορυφαίες Σου Ασκήσεις'], sbmSetsN: ['{n} Sets', '{n} Σετ'], sbmAllOf: ['All {m}', '{m}: Όλα'],
   sbmNoneP: ['No Sets In This Period', 'Κανένα Σετ Σε Αυτή Την Περίοδο'], sbmBodyA: ['Body', 'Σώμα'], sbmPickM: ['Muscle', 'Μυς'], sbmOpenM: ['Open {m}', 'Άνοιγμα: {m}'],
-  sbmTopT: ['Top Exercises', 'Κορυφαίες Ασκήσεις'], sbmBestM: ['Best', 'Καλύτερο'], sbmSetsLog: ['Sets Logged', 'Σετ Που Έκανες'], sbmWk: ['{n} Workouts', '{n} Προπονήσεις'],
+  sbmTopT: ['Top Exercises', 'Κορυφαίες Ασκήσεις'], sbmBestM: ['Best', 'Καλύτερο'], sbmSetsLog: ['Sets Logged', 'Σετ Που Έκανες'], sbmWk: ['{n} Workouts', '{n} Προπονήσεις'], sbmWk1: ['1 Workout', '1 Προπόνηση'],
   sbmLastW: ['Last Workouts', 'Τελευταίες Προπονήσεις'], sbmBwSet: ['Body Weight × {r}', 'Σωματικό Βάρος × {r}'],
 });
 // 0.7.11 #18: tendon work (held and slow-lowering moves), the tag on its card and the Gym Coach's suggestion

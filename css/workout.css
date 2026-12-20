@@ -1237,6 +1237,8 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .sbmbigp{display:flex;align-items:center;gap:4px;font-size:24px;font-weight:800;color:var(--t-muted)}
 .sbmbigp.up{color:var(--sbm-up)} .sbmbigp.down{color:var(--sbm-down)}
 .sbmchartw{position:relative;touch-action:pan-y}
+.sbmbig .sbmnone{display:flex;align-items:center;justify-content:center;aspect-ratio:340/190;padding:0 24px;border:1.5px dashed var(--t-line);border-radius:16px;box-sizing:border-box;text-align:center}
+.sbmbig .sbmnone p{margin:0;color:var(--t-muted);font-size:14px;line-height:1.4}
 .sbmbig .sbmchart{display:block;width:100%;height:auto;cursor:crosshair;border:1.5px solid color-mix(in srgb,currentColor 30%,var(--t-line));border-radius:16px;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,currentColor 9%,var(--t-card)),color-mix(in srgb,currentColor 3%,var(--t-card)))}
 .sbmlc text{fill:var(--t-muted);font-size:9px;font-family:inherit}
 .sbmlc .gridl{stroke:var(--t-line);stroke-dasharray:2 4;opacity:.8}
