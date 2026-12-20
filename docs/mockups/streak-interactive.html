@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Consistency streak mock-up</title>
-<meta name="claude:search" content="An interactive mock-up of a gym app's Consistency Streak pop-up. Tap days to log workouts, pick a weekly plan, end the week and watch the streak grow, Streak Shields get earned or spent, and the flame freeze into ice when a Shield saves a week. Dark phone screen with a blue flame, lime progress blocks and blue shield badges, like a habit-tracker streak screen.">
+<meta name="claude:search" content="An interactive mock-up of a gym app's Consistency Streak pop-up. Tap this week's calendar row to log workouts, pick a weekly plan, end the week and watch the streak grow, Streak Shields fill up piece by piece and get used automatically, and the flame freeze into ice when a Shield saves a week. Dark phone screen with a blue flame, lime progress blocks and blue shield badges, like a habit-tracker streak screen.">
 <style>
 :root{color-scheme:light dark;
 --page:light-dark(#d4d6da,#0a0b0c);--bg:light-dark(#e2e3e6,#000);--sheet:light-dark(#f2f3f5,#121314);--card:light-dark(#fff,#1b1c1e);--card2:light-dark(#ebecee,#242629);
@@ -20,7 +20,7 @@ header p{color:var(--muted);margin-top:6px;max-width:640px}
 
 /* phone */
 .phone{width:390px;border-radius:46px;background:var(--bg);box-shadow:0 0 0 10px light-dark(#b9bcc1,#1c1d20),0 30px 60px rgba(0,0,0,.35);overflow:hidden;position:relative;padding-top:52px}
-.sheet{background:var(--sheet);border-radius:30px 30px 0 0;padding:10px 14px 24px;position:relative;min-height:760px}
+.sheet{background:var(--sheet);border-radius:30px 30px 0 0;padding:10px 14px 24px;position:relative;min-height:640px}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--muted);opacity:.4;margin:0 auto 6px}
 .top{display:flex;align-items:center;height:40px}
 .top h2{flex:1;text-align:center;font-size:17px;font-weight:700;margin-right:40px}
@@ -102,17 +102,36 @@ svg{fill:currentColor}
 .banner{padding:10px 14px}.banner .ttl{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
 .banner p{font-size:12px;color:var(--muted);margin-top:2px}
 
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 46px;gap:5px}
+.cal{display:grid;grid-template-columns:repeat(7,30px);justify-content:space-between;row-gap:6px;padding:0 6px}
 .cal .h{font-size:10px;color:var(--muted);text-align:center;font-weight:600}
-.d{height:22px;border-radius:6px;background:var(--empty);display:grid;place-items:center;color:var(--on)}
+.d{height:22px;border-radius:6px;background:var(--empty);display:grid;place-items:center;color:var(--on);padding:0}
 .d.w{background:var(--acc)}.d.x{background:var(--ice);color:#04263a}.d.z{background:color-mix(in srgb,var(--muted) 45%,transparent)}
-
-.wk{font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px}
-.wk.ok{color:var(--ink)}.wk.sv{color:var(--iceInk)}.wk.ls{color:var(--red)}.wk.no{color:var(--muted)}
-.leg{display:flex;gap:12px;margin-top:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
-.leg span{display:flex;align-items:center;gap:5px}.leg i{width:10px;height:10px;border-radius:3px}
-
-.endwk{width:100%;margin-top:12px;min-height:44px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center}
+button.d:not(.w):not(.x):not(.z){background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--muted) 45%,transparent)}
+button.d:active{transform:scale(.9)}
+.tw{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:8px;align-items:stretch}
+.meter{display:flex;flex-direction:column;justify-content:center}
+.meter .cnt{font-size:30px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.meter .cnt em{font-style:normal;font-size:16px;color:var(--muted);font-weight:500}
+.bar{display:flex;gap:4px;margin:9px 0 6px}
+.bar i{flex:1;height:6px;border-radius:3px;background:var(--empty);transition:background .25s}
+.bar i.on{background:var(--acc)}
+.meter small{font-size:12px;color:var(--muted)}
+.meter small b{color:var(--text);font-weight:600}
+.box{background:var(--card2);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;text-align:center}
+.box .v{font-size:17px;font-weight:700;display:flex;align-items:center;gap:2px;line-height:1;min-height:30px}
+.box .v svg{color:var(--iceInk)}
+.box small{font-size:10.5px;color:var(--muted);line-height:1.2}
+.box.ok .v svg{color:var(--ink)}.box.risk .v svg{color:var(--red)}
+.pshield{width:26px;height:30px}
+.pshield .pc{transition:fill .3s}
+.pshield .breathe{animation:br 1.8s ease-in-out infinite}
+@keyframes br{50%{opacity:.3}}
+.planbtn{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center;min-height:32px;padding:0 10px;border-radius:10px;background:var(--card2)}
+.planbtn b{color:var(--text)}
+.expl{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.4}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.ctl button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;font-size:14px;background:var(--text);color:var(--sheet)}
+.ctl button.sec{background:var(--card2);color:var(--text);font-weight:600}
 
 /* dialog + toast inside the phone */
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:5;border-radius:30px 30px 0 0}
@@ -167,7 +186,7 @@ ol.steps b{color:var(--ink)}
 
 <header>
  <h1>Consistency Streak, try it out</h1>
- <p>A working mock-up of the new pop-up. Tap the round day buttons to log workouts, tap Your Plan to change it, then press End Week to see what the new rules do. Sample numbers, nothing is saved to the app.</p>
+ <p>A working mock-up of the new pop-up. Tap this week's row in the calendar to log workouts, tap the plan to change it, and press End Week (beside the phone) to see what happens. Sample numbers, nothing is saved to the app.</p>
 </header>
 
 <div class="wrap">
@@ -181,14 +200,18 @@ ol.steps b{color:var(--ink)}
 
  <div class="side">
   <section>
+   <h2>Mock-up controls</h2>
+   <div class="ctl"><button id="endwk">End Week</button><button class="sec" id="clr">Clear This Week</button></div>
+   <p class="note" id="wkno" style="margin-top:10px"></p>
+  </section>
+  <section>
    <h2>Try these</h2>
    <ol class="steps">
-    <li>Tap <b>3 days</b>: the plan is done, the streak grows by 3.</li>
-    <li>Tap <b>2 more</b>: you hit 5 workouts and earn a Shield.</li>
-    <li>Tap a 6th or 7th day: no extra reward.</li>
-    <li>Pick <b>Shields Full</b>: each extra day above the plan adds +1.</li>
-    <li>Clear the week to 1 day and press <b>End Week</b>: use a Shield and watch the flame freeze.</li>
-    <li>Next week, finish the plan: the flame lights again.</li>
+    <li>Tap the <b>bottom row of the calendar</b> (this week) to log workouts.</li>
+    <li>Reach your plan: the streak grows by your plan number.</li>
+    <li>Keep going: each extra workout fills a piece of the Shield. Reach 5 and it's yours.</li>
+    <li>Pick <b>Shields Full</b>: extra workouts add +1 streak each instead.</li>
+    <li>Log only 1 workout and press <b>End Week</b>: a Shield is used automatically and the flame freezes.</li>
    </ol>
   </section>
   <section>
@@ -201,7 +224,7 @@ ol.steps b{color:var(--ink)}
     <div><svg width="18" height="18" style="color:var(--ink)"><use href="#chk"/></svg><span>Finish your weekly plan: streak goes up by your plan (3 a week = +3). Extra workouts don't add streak.</span></div>
     <div><svg width="18" height="20" style="color:var(--iceInk)"><use href="#shield"/></svg><span>Reach 5 workouts in a week: earn 1 Shield. Hold up to 4.</span></div>
     <div><svg width="18" height="18" style="color:var(--iceInk)"><use href="#plus"/></svg><span>Shields full (4/4): every extra workout above your plan adds +1 streak, up to 5 workouts a week.</span></div>
-    <div><svg width="18" height="18" style="color:var(--iceInk)"><use href="#snow"/></svg><span>Missed your plan: 1 Shield saves it if you trained at least once, 2 if you did nothing. The saved week adds no streak.</span></div>
+    <div><svg width="18" height="18" style="color:var(--iceInk)"><use href="#snow"/></svg><span>Missed your plan: a Shield is used automatically. 1 if you trained at least once, 2 if you did nothing. The saved week adds no streak.</span></div>
     <div><svg width="18" height="18" style="color:var(--muted)"><use href="#lock"/></svg><span>A new plan starts next Monday; this week keeps the old one.</span></div>
    </div>
   </section>
@@ -219,61 +242,71 @@ const DN=['M','T','W','T','F','S','S'];
 const MAXS=4, OPT=5;
 const $=id=>document.getElementById(id);
 
+// h.f = Shields were full at the start of that week (extra workouts counted as streak)
 const presets={
  fresh:{label:'Brand New',s:{streak:0,longest:0,shields:0,plan:3,next:3,days:[0,0,0,0,0,0,0],frozen:false,hist:[],wk:47,banner:null}},
  long:{label:'Long Streak',s:{streak:143,longest:176,shields:3,plan:3,next:3,days:[1,0,1,0,0,0,0],frozen:false,wk:47,banner:null,
-  hist:[{d:[1,1,0,1,0,0,0],p:3,r:'ok'},{d:[1,1,1,0,1,0,0],p:3,r:'ok'},{d:[1,0,1,1,1,1,0],p:3,r:'ok'}]}},
- full:{label:'Shields Full',s:{streak:88,longest:88,shields:4,plan:4,next:4,days:[1,1,0,1,1,0,0],frozen:false,wk:47,banner:null,
-  hist:[{d:[1,1,1,0,1,1,0],p:4,r:'ok'},{d:[1,1,0,1,1,0,1],p:4,r:'ok'},{d:[1,1,1,1,1,0,0],p:4,r:'ok'}]}},
- frozen:{label:'Frozen Week',s:{streak:146,longest:176,shields:2,plan:3,next:3,days:[0,1,0,0,0,0,0],frozen:true,wk:47,banner:{t:'saved',cost:1,z:false},
-  hist:[{d:[1,1,0,1,0,0,0],p:3,r:'ok'},{d:[1,1,0,1,1,0,1],p:3,r:'ok'},{d:[1,0,0,0,0,0,0],p:3,r:'sv'}]}},
- risk:{label:'No Shields Left',s:{streak:40,longest:52,shields:0,plan:5,next:5,days:[1,1,0,1,0,0,0],frozen:false,wk:47,banner:null,
-  hist:[{d:[1,1,1,1,1,0,0],p:5,r:'ok'},{d:[1,0,1,0,0,0,0],p:5,r:'sv'},{d:[1,1,1,1,0,1,0],p:5,r:'ok'}]}}
+  hist:[{d:[1,1,0,1,0,0,0],p:3},{d:[1,1,1,0,1,0,0],p:3},{d:[1,0,1,1,1,1,0],p:3}]}},
+ full:{label:'Shields Full',s:{streak:88,longest:88,shields:4,plan:3,next:3,days:[1,1,0,1,0,0,0],frozen:false,wk:47,banner:null,
+  hist:[{d:[1,1,1,0,1,1,0],p:3},{d:[1,1,0,1,1,0,1],p:3,f:1},{d:[1,1,1,1,0,0,0],p:3,f:1}]}},
+ frozen:{label:'Frozen Week',s:{streak:146,longest:176,shields:2,plan:3,next:3,days:[0,1,0,0,0,0,0],frozen:true,wk:47,banner:{t:'saved',cost:1},
+  hist:[{d:[1,1,0,1,0,0,0],p:3},{d:[1,1,0,1,1,0,1],p:3},{d:[1,0,0,0,0,0,0],p:3}]}},
+ risk:{label:'No Shields Left',s:{streak:40,longest:52,shields:0,plan:4,next:4,days:[1,1,0,0,0,0,0],frozen:false,wk:47,banner:null,
+  hist:[{d:[1,1,1,1,1,0,0],p:4},{d:[1,0,1,0,0,0,0],p:4},{d:[1,1,1,1,0,1,0],p:4}]}}
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S, log=[], prev={};
 
 function view(){
  const n=S.days.filter(Boolean).length, met=n>=S.plan, five=n>=OPT;
- const full=S.shields>=MAXS, shieldGain=five&&!full?1:0, bonus=full?Math.max(0,Math.min(n,OPT)-S.plan):0;
- return {n,met,five,full,shieldGain,bonus,shields:S.shields+shieldGain,streak:S.streak+(met?S.plan:0)+bonus,frozen:S.frozen&&!met};
+ const full=S.shields>=MAXS, extra=Math.max(0,Math.min(n,OPT)-S.plan);
+ const shieldGain=five&&!full?1:0, bonus=full?extra:0;
+ return {n,met,five,full,extra,shieldGain,bonus,shields:S.shields+shieldGain,streak:S.streak+(met?S.plan:0)+bonus,frozen:S.frozen&&!met};
 }
 function tier(v,st){if(v.frozen)return 't-frozen';if(st===0)return 't-out';return st<50?'t-ember':st<150?'t-azure':'t-violet'}
 const flame=()=>`<svg class="flame" viewBox="0 0 64 80"><defs><linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fd)"/><stop offset=".6" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fb)"/></linearGradient><linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fc)"/></linearGradient></defs><path class="f f1" fill="url(#g1)" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/><path class="f f2" fill="url(#g2)" opacity=".9" d="M32 30c4 8 13 13 13 25 0 10-6 17-13 17s-13-7-13-17c0-6 3-9 5-12 1 4 3 6 5 6-2-7 0-14 3-19Z"/><path class="f f3" fill="var(--fc)" opacity=".85" d="M32 50c2 4 6 7 6 12 0 5-3 8-6 8s-6-3-6-8c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9Z"/></svg>`;
 const crystal=()=>`<svg class="flame" viewBox="0 0 64 80"><path fill="url(#c1)" d="M32 4 50 34 46 66 32 76 18 66 14 34Z"/><path fill="#e0f2fe" opacity=".55" d="M32 4 38 36 32 76 26 36Z"/><path fill="none" stroke="#e0f2fe" stroke-width="1.2" opacity=".8" d="M14 34h36M18 66l14-30 14 30"/><path fill="#fff" opacity=".7" d="m44 18 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>`;
 const ember=()=>`<svg class="flame" viewBox="0 0 64 80" style="opacity:.5"><path fill="none" stroke="currentColor" stroke-width="3" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/></svg>`;
 
-function dayCls(i){
- if(!S.days[i])return '';
- const k=S.days.slice(0,i+1).filter(Boolean).length; // which workout number this is
- return k<=S.plan?'on':k<=OPT?'bn':'xx';
+// a shield cut into `parts` bands, filled from the bottom; filled bands breathe until the shield is complete
+const SH='M12 2 3 5.5v7.2c0 5.6 3.8 10.4 9 12.3 5.2-1.9 9-6.7 9-12.3V5.5L12 2Z';
+function partShield(parts,filled){
+ const top=2,bot=25,h=(bot-top)/parts,done=filled>=parts;
+ let bands='';
+ for(let i=0;i<parts;i++){const y=bot-(i+1)*h, on=i<filled;
+  bands+=`<rect class="pc ${on&&!done?'breathe':''}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${on?'url(#shG)':'var(--empty)'}"/>`;
+  if(i>0)bands+=`<rect x="0" y="${(bot-i*h-.5).toFixed(2)}" width="24" height="1" fill="var(--card2)"/>`;}
+ return `<svg class="pshield" viewBox="0 0 24 28"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
-function calRows(v){
- const rows=S.hist.slice(-3).map(h=>{const c=h.d.filter(Boolean).length;let k=0;
-  const ds=h.d.map(x=>{if(!x)return'';k++;return k<=h.p?'w':k<=OPT?'x':'z'});
-  return {ds,score:`${Math.min(c,h.p)}/${h.p}`,r:h.r}});
- let k=0;rows.push({ds:S.days.map(x=>{if(!x)return'';k++;return k<=S.plan?'w':k<=OPT?'x':'z'}),score:`${Math.min(v.n,S.plan)}/${S.plan}`,r:'no'});
- return DN.map(d=>`<div class="h">${d}</div>`).join('')+'<div class="h">Week</div>'+rows.map(r=>
-  r.ds.map(c=>`<div class="d ${c}">${c&&c!=='now'?ic('chk',11):''}</div>`).join('')+
-  `<div class="wk ${r.r==='ok'?'ok':r.r==='sv'?'sv':r.r==='ls'?'ls':'no'}">${r.score}${r.r==='ok'?ic('chk',11):r.r==='sv'?ic('snow',11):r.r==='ls'?ic('x',10):''}</div>`).join('');
+
+// colour of the k-th workout of a week: lime = counts for the streak, blue = counts for a Shield, grey = no reward
+const kind=(k,plan,full)=>k<=plan?'w':k<=OPT?(full?'w':'x'):'z';
+function calHtml(v){
+ let h=DN.map(d=>`<div class="h">${d}</div>`).join('');
+ for(const w of S.hist.slice(-3)){let k=0;h+=w.d.map(x=>`<div class="d ${x?kind(++k,w.p,w.f):''}">${x?ic('chk',11):''}</div>`).join('')}
+ let k=0;h+=S.days.map((x,i)=>`<button class="d ${x?kind(++k,S.plan,v.full):''}" data-d="${i}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`).join('');
+ return h;
 }
 
 function render(){
  const v=view(), t=tier(v,v.streak);
- const avg=(()=>{const a=[...S.hist.map(h=>h.d.filter(Boolean).length)];return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'–'})();
+ const avg=S.hist.length?(S.hist.reduce((a,w)=>a+w.d.filter(Boolean).length,0)/S.hist.length).toFixed(1):'–';
  const chip=v.frozen?`<span class="chip ice">${ic('snow',12)}Protected</span>`:v.streak===0?'<span class="chip off">Not Started</span>':'<span class="chip">Active</span>';
- let msgs='';
  const left=S.plan-v.n;
- if(!v.met)msgs=`${ic('chk',14)}<span>${v.n} of ${S.plan} done · <b>${left} more</b> for +${S.plan} streak</span>`;
- else if(v.n>OPT)msgs=`${ic('moon',14)}<span>Plan done. Past 5 there's no extra reward, rest well.</span>`;
- else if(v.full)msgs=`${ic('chk',14)}<span>Plan done · <b>+${S.plan+v.bonus} streak</b>${S.plan<OPT&&v.n<OPT?' · each extra day +1':''}</span>`;
- else if(v.five)msgs=`${ic('shield',14,16)}<span>Plan done · <b>Shield earned</b></span>`;
- else msgs=`${ic('chk',14)}<span>Plan done · <b>+${S.plan} streak</b> · ${OPT-v.n} more for a Shield</span>`;
- msgs=`<div class="msg">${msgs}</div>`;
+ const cap=!v.met?`<b>${left} more</b> to reach your plan`:v.full&&v.extra<OPT-S.plan?`Plan done · extras <b>+1 each</b>`:'Plan done';
+ // box 1: what a miss would cost right now
+ const cost=v.n>0?1:2;
+ const b1=v.met?`<div class="box ok"><div class="v">${ic('chk',18)}</div><small>Week safe</small></div>`
+  :S.streak===0?`<div class="box"><div class="v" style="color:var(--muted)">–</div><small>Nothing to save yet</small></div>`
+  :S.shields>=cost?`<div class="box"><div class="v">−${cost}${ic('shield',15,17)}</div><small>to save if missed</small></div>`
+  :`<div class="box risk"><div class="v">${ic('x',16)}</div><small>Not enough Shields</small></div>`;
+ // box 2: the Shield being earned
+ const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
+ const b2=v.full?`<div class="box">${partShield(1,1)}<small>Full · ${v.bonus?`<b style="color:var(--ink)">+${v.bonus}</b> streak`:'extras +1'}</small></div>`
+  :`<div class="box">${partShield(parts,got)}<small>${got>=parts?'Shield earned':need?`${got} of ${need} extra`:'Finish plan to earn'}</small></div>`;
  const b=S.banner;
- const banner=b?(b.t==='saved'?`<div class="card banner saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.z?'No workouts, so it cost 2 Shields.':'You trained, so it cost 1 Shield.'} Finish this week's plan to light the flame again.</p></div>`
+ const banner=b?(b.t==='saved'?`<div class="card banner saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.cost===2?'No workouts, so 2 Shields were used.':'1 Shield was used.'} Finish this week's plan to light the flame again.</p></div>`
    :`<div class="card banner lost"><div class="ttl">${ic('x',14)}Streak Ended at ${b.was}</div><p>${b.why}</p></div>`):'';
- const shieldsHtml=Array.from({length:MAXS},(_,i)=>`<svg class="${i<v.shields?'sh-on':'sh-off'} ${i===v.shields-1&&v.shieldGain&&prev.shields<v.shields?'sh-new':''}"><use href="#shield"/></svg>`).join('');
 
  $('app').innerHTML=`
  <div class="hero ${t}"><div class="glow"></div>
@@ -285,33 +318,31 @@ function render(){
   <div class="stat"><i>Shields</i><b style="color:var(--iceInk)">${v.shields}<em>/ ${MAXS}</em></b></div></div>
  ${banner}
  <div class="card">
-  <div class="ch"><b>This Week</b><small>Week ${S.wk} · Mon – Sun</small></div>
-  <div class="plan"><button class="goal" id="goal" aria-label="Change weekly plan"><i>Your Plan</i><b>${S.plan} <em>/ week</em></b>${ic('edit',13)}</button>
-   <div class="lock">${ic('lock',13)}<span>${S.next!==S.plan?`From next Monday: <b>${S.next} / week</b>`:'Locked for this week.<br>Changes start next Monday.'}</span></div></div>
-  <div class="days">${DN.map((d,i)=>`<button class="day ${dayCls(i)}" data-d="${i}" aria-pressed="${!!S.days[i]}" aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}"><span>${S.days[i]?ic('chk',16):''}</span>${d}</button>`).join('')}</div>
-  ${msgs}
- </div>
- <div class="card">
-  <div class="srow"><div><div class="ch" style="margin-bottom:3px"><b>Streak Shields</b></div><p>${v.shields>=MAXS?'Full. Extra workouts now add +1 streak each.':'Reach 5 workouts in a week to earn one.'}</p></div><div class="shields">${shieldsHtml}</div></div>
-  <p class="msg">Saves a missed week: 1 Shield, or 2 if you didn't train.</p>
+  <div class="ch"><b>This Week</b><button class="planbtn" id="goal" aria-label="Change weekly plan">Plan <b>${S.next!==S.plan?`${S.plan} → ${S.next}`:S.plan} / week</b>${ic('edit',12)}</button></div>
+  <div class="tw">
+   <div class="meter"><div class="cnt">${Math.min(v.n,S.plan)}<em> / ${S.plan}</em></div>
+    <div class="bar">${Array.from({length:S.plan},(_,i)=>`<i class="${i<v.n?'on':''}"></i>`).join('')}</div>
+    <small>${cap}</small></div>
+   ${b1}${b2}
+  </div>
+  <p class="expl">Shields are used for you if you miss your plan: 1 for a week with at least 1 workout, 2 for a week with none.</p>
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
-  <div class="cal">${calRows(v)}</div>
-  <div class="leg"><span><i style="background:var(--acc)"></i>Plan</span><span><i style="background:var(--ice)"></i>Extra</span><span style="color:var(--iceInk)">${ic('snow',11)}Shield Used</span><span style="color:var(--red)">${ic('x',10)}Missed</span></div>
- </div>
- <button class="endwk" id="endwk">End Week ${S.wk}</button>`;
+  <div class="cal">${calHtml(v)}</div>
+ </div>`;
 
  if(prev.streak!==undefined&&v.streak!==prev.streak)$('big').classList.add('bump');
  if(prev.frozen&&!v.frozen&&v.streak>0)$('hrow').classList.add('ignite');
  prev={streak:v.streak,frozen:v.frozen,shields:v.shields};
- $('log').innerHTML=log.length?log.slice().reverse().map(l=>`<div>${l}</div>`).join(''):'<div>Nothing yet. Tap some days.</div>';
+ $('wkno').textContent=`Simulating week ${S.wk}. End Week closes it and starts the next one.`;
+ $('log').innerHTML=log.length?log.slice().reverse().map(l=>`<div>${l}</div>`).join(''):'<div>Nothing yet. Tap this week in the calendar.</div>';
  window.claude?.hot?.snapshot?.(()=>({S,log}));
 }
 
 let tt;function toast(html){const e=$('toast');e.innerHTML=html;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1600)}
 function dialog(html){$('dlg').innerHTML=html;$('scrim').classList.add('open')}
-function closeDlg(){$('scrim').classList.remove('open')}
+function closeDlg(){$('scrim').classList.remove('open');$('dlg').onclick=null}
 function note(s){log.push(`<b>Week ${S.wk}:</b> ${s}`);if(log.length>30)log.shift()}
 
 function toggleDay(i){
@@ -322,60 +353,57 @@ function toggleDay(i){
  render();
 }
 
-function closeWeek(result,extra){
- const v=view();
- S.hist.push({d:S.days.slice(),p:S.plan,r:result});if(S.hist.length>8)S.hist.shift();
- S.longest=Math.max(S.longest,S.streak);
- if(S.next!==S.plan)note(`new plan ${S.next} / week starts now.`);
+function closeWeek(){
+ S.hist.push({d:S.days.slice(),p:S.plan,f:S.shields>=MAXS?1:0});if(S.hist.length>8)S.hist.shift();
+ if(S.next!==S.plan)note(`new plan ${S.next} / week starts next week.`);
  S.plan=S.next;S.days=[0,0,0,0,0,0,0];S.wk=S.wk>=52?1:S.wk+1;
- prev.streak=S.streak;render();
+ S.longest=Math.max(S.longest,S.streak);render();
 }
 function endWeek(){
  const v=view();S.banner=null;
  if(v.met){
-  S.streak=v.streak;S.shields=v.shields;
-  note(`plan met (${v.n}/${S.plan}) → +${S.plan} streak${v.shieldGain?', +1 Shield':v.bonus?`, Shields full → +${v.bonus} extra`:''}.`);
-  const was=S.frozen;S.frozen=false;
-  
-  return closeWeek('ok');
+  note(`plan met (${v.n}/${S.plan}) → +${S.plan} streak${v.shieldGain?', +1 Shield':v.bonus?`, +${v.bonus} for extra workouts`:''}.`);
+  // keep the full-at-start flag for this week before the inventory changes
+  const f=S.shields>=MAXS?1:0;S.streak=v.streak;S.shields=v.shields;S.frozen=false;
+  S.hist.push({d:S.days.slice(),p:S.plan,f});if(S.hist.length>8)S.hist.shift();
+  if(S.next!==S.plan)note(`new plan ${S.next} / week starts now.`);
+  S.plan=S.next;S.days=[0,0,0,0,0,0,0];S.wk=S.wk>=52?1:S.wk+1;S.longest=Math.max(S.longest,S.streak);
+  return render();
  }
  const cost=v.n>0?1:2;
- if(S.streak===0){note(`plan not met, nothing to protect.`);return closeWeek('ls');}
+ if(S.streak===0){note('plan not met, no streak to protect.');return closeWeek();}
  if(S.shields>=cost){
-  dialog(`<div style="color:var(--iceInk)">${ic('snow',40)}</div><h3>You Missed This Week's Plan</h3>
-   <p>${v.n}/${S.plan} workouts. Use ${cost} Shield${cost>1?'s':''} to keep your streak of ${S.streak}?${cost>1?' It costs 2 because no workouts were logged.':''} The saved week adds no streak.</p>
-   <div class="btns"><button class="btn pri" id="useS">Use ${cost} Shield${cost>1?'s':''}</button><button class="btn" id="noS">Let the Streak End</button></div>`);
-  $('useS').onclick=()=>{closeDlg();S.shields-=cost;S.frozen=true;S.banner={t:'saved',cost,z:v.n===0};
-   note(`plan missed (${v.n}/${S.plan}) → ${cost} Shield${cost>1?'s':''} used, streak kept at ${S.streak}.`);toast(`${ic('snow',14)}Streak protected`);closeWeek('sv')};
-  $('noS').onclick=()=>{closeDlg();breakStreak(v,'You chose not to use a Shield.')};
- }else breakStreak(v,cost===2&&S.shields===1?'No workouts needs 2 Shields and you had 1.':'No Shields left to save it.');
-}
-function breakStreak(v,why){
+  S.shields-=cost;S.frozen=true;S.banner={t:'saved',cost};
+  note(`plan missed (${v.n}/${S.plan}) → ${cost} Shield${cost>1?'s':''} used automatically, streak kept at ${S.streak}.`);
+  toast(`${ic('snow',14)}Streak protected`);return closeWeek();
+ }
+ const why=cost===2&&S.shields===1?'A week with no workouts needs 2 Shields and there was only 1.':'There were no Shields left to save it.';
  S.banner={t:'lost',was:S.streak,why};note(`plan missed (${v.n}/${S.plan}) → streak ${S.streak} ended.`);
- S.longest=Math.max(S.longest,S.streak);S.streak=0;S.frozen=false;closeWeek('ls');
+ S.longest=Math.max(S.longest,S.streak);S.streak=0;S.frozen=false;closeWeek();
 }
 function pickPlan(){
- const row=(sel)=>[1,2,3,4,5].map(n=>`<button data-p="${n}" class="${n===sel?'sel':''}">${n}</button>`).join('');
- const draw=sel=>dialog(`<h3>Workouts per Week</h3><p>Higher plans grow the streak faster but are harder to keep.</p>
-  <div class="pick" id="pick">${row(sel)}</div>
-  <p class="pick-note" id="pn">${sel} / week: +${sel} streak per kept week, ${OPT-sel} extra for a Shield. Starts next Monday.</p>
+ const row=sel=>[1,2,3,4,5].map(n=>`<button data-p="${n}" class="${n===sel?'sel':''}">${n}</button>`).join('');
+ const txt=sel=>`${sel} / week: +${sel} streak per kept week${OPT-sel?`, ${OPT-sel} extra for a Shield`:', Shield with the plan'}. Starts next Monday.`;
+ let sel=S.next;
+ dialog(`<h3>Workouts per Week</h3><p>Higher plans grow the streak faster but are harder to keep.</p>
+  <div class="pick" id="pick">${row(sel)}</div><p class="pick-note" id="pn">${txt(sel)}</p>
   <div class="btns"><button class="btn acc" id="okP">Save Plan</button><button class="btn" id="cnP">Cancel</button></div>`);
- let sel=S.next;draw(sel);
- $('dlg').onclick=e=>{const p=e.target.closest('[data-p]');if(p){sel=+p.dataset.p;$('pick').innerHTML=row(sel);$('pn').textContent=`${sel} / week: +${sel} streak per kept week, ${OPT-sel} extra for a Shield. Starts next Monday.`}
-  if(e.target.id==='okP'){S.next=sel;if(sel!==S.plan)note(`plan changed to ${sel} / week from next Monday.`);closeDlg();$('dlg').onclick=null;render()}
-  if(e.target.id==='cnP'){closeDlg();$('dlg').onclick=null}};
+ $('dlg').onclick=e=>{const p=e.target.closest('[data-p]');if(p){sel=+p.dataset.p;$('pick').innerHTML=row(sel);$('pn').textContent=txt(sel)}
+  if(e.target.id==='okP'){if(sel!==S.next)note(`plan changed to ${sel} / week from next Monday.`);S.next=sel;closeDlg();render()}
+  if(e.target.id==='cnP')closeDlg()};
 }
 
 $('app').addEventListener('click',e=>{
  const d=e.target.closest('[data-d]');if(d)return toggleDay(+d.dataset.d);
  if(e.target.closest('#goal'))return pickPlan();
- if(e.target.closest('#endwk'))return endWeek();
 });
+$('endwk').addEventListener('click',endWeek);
+$('clr').addEventListener('click',()=>{S.days=[0,0,0,0,0,0,0];render()});
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDlg()});
 $('presets').innerHTML=Object.entries(presets).map(([k,p])=>`<button data-k="${k}">${p.label}</button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S=clone(presets[b.dataset.k].s);log=[];prev={};closeDlg();render();});
 
-function start(d){S=d&&d.S?d.S:clone(presets.long.s);log=d&&d.log||[];render()}
+function start(d){S=d&&d.S&&!d.S.hist?.some(h=>'r' in h)?d.S:clone(presets.long.s);log=d&&d.log||[];render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
