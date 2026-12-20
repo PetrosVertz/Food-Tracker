@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coloured icons · mock-up</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;background:#0a0b0c;color:#eef0f2;padding:28px 20px 40px}
+h1.page{font-size:20px;font-weight:700;text-align:center;margin-bottom:4px}
+p.sub{font-size:13px;color:#8d9399;text-align:center;margin-bottom:24px}
+.row{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.phone{--bg:#000;--card:#1b1c1e;--text:#eef0f2;--muted:#8d9399;--acc:#c6f432;--accInk:#c6f432;--on:#0f1113;
+  width:390px;border-radius:36px;background:var(--bg);padding:22px 16px 26px;box-shadow:0 0 0 10px #1c1d20;color:var(--text)}
+.phone.light{--bg:#e2e3e6;--card:#fff;--text:#16181b;--muted:#596067;--acc:#8fbb12;--accInk:#4a6600}
+.ttl{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 4px 8px}
+.ttl:first-child{margin-top:0}
+.ba{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center}
+.ba>span{font-size:11px;color:var(--muted);font-weight:600}
+/* gym-day line card */
+.gd{height:44px;border-radius:14px;background:var(--card);display:flex;align-items:center;gap:12px;padding:0 6px 0 12px;margin-bottom:8px}
+.gd b{flex:1;font-size:15px}
+.gd .ic{display:inline-flex;color:var(--accInk)} .gd.rest .ic{color:var(--muted)}
+.gd button{height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--acc);color:var(--on);font-weight:700;font-size:13px}
+.gd .skip{background:none;color:var(--muted);font-weight:500}
+/* hub tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.tile{background:var(--card);border-radius:16px;padding:12px;min-height:74px}
+.bth{display:flex;align-items:center;gap:8px;font-size:14px}
+.btic{display:flex;color:var(--muted)}
+.tile small{display:block;margin-top:14px;font-size:12px;color:var(--muted)}
+/* review grid */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cell{background:var(--card);border-radius:16px;padding:12px 4px 8px;text-align:center;font-size:11px;color:var(--muted)}
+.cell svg{display:block;margin:0 auto 6px}
+.note{max-width:808px;margin:26px auto 0;font-size:13px;color:#a6acb2;line-height:1.55}
+.note b{color:#eef0f2}
+</style></head><body>
+<h1 class="page">Coloured icons · mock-up</h1>
+<p class="sub">Same shapes as today's line icons, drawn in the food-icon style (colour fill, dark outline, white shine). Dark and Light mode.</p>
+<div class="row" id="row"></div>
+<div class="note">
+<b>What changes:</b> the Gym Day / Rest Day line on My Food Log (barbell on gym days, a new bed on rest days); the Workouts, Progress, Week Planner and Recovery tiles on the Gym page; the Foods, Meals and Supplements tiles on the Database page.<br>
+<b>Stays as is:</b> Athlete Profile (and the other Database tiles: Recipes, Groceries, Fridge) keep their grey line icons. The bottom bar and menus are not touched.<br>
+<b>Note:</b> Workouts and Gym Day share the same barbell, as they do today.
+</div>
+<script>
+const O='#251e32', H='#fffdf3';
+let n=0;
+function g(c){const id='g'+(++n);return [id,`<linearGradient id="${id}" x1="0%" y1="0%" x2="38%" y2="100%"><stop offset="0" stop-color="${c[0]}"/><stop offset=".44" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`];}
+function wrap(defs,body,s){return `<svg width="${s}" height="${s}" viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round">${defs?`<defs>${defs}</defs>`:''}${body}</svg>`;}
+const STEEL=['#f4f5f9','#c9cdd9','#8d93a6'], WHITE=['#ffffff','#eceaf2','#b9b5c6'];
+const C={
+ barbell(s){const [a,da]=g(['#9fb0ff','#5d6fe0','#4251b0']),[b,db]=g(STEEL);
+  return wrap(da+db,`<g transform="rotate(-45 16 16)">
+   <rect x="1.4" y="13.6" width="3.6" height="4.8" rx="1.2" fill="url(#${b})" stroke="${O}" stroke-width="1.5"/>
+   <rect x="27" y="13.6" width="3.6" height="4.8" rx="1.2" fill="url(#${b})" stroke="${O}" stroke-width="1.5"/>
+   <rect x="9" y="14.5" width="14" height="3" rx="1.2" fill="url(#${b})" stroke="${O}" stroke-width="1.5"/>
+   <rect x="4.4" y="8.2" width="5.2" height="15.6" rx="1.8" fill="url(#${a})" stroke="${O}" stroke-width="1.6"/>
+   <rect x="22.4" y="8.2" width="5.2" height="15.6" rx="1.8" fill="url(#${a})" stroke="${O}" stroke-width="1.6"/>
+   <path fill="none" stroke="${H}" stroke-width="1.6" d="M6.4 11V15.5M24.4 11V15.5"/></g>`,s);},
+ bed(s){const [w,dw]=g(['#e9b98a','#c4864f','#94603a']),[m,dm]=g(WHITE),[bl,dbl]=g(['#c4ceff','#8796f2','#5f6ec9']),[mo,dmo]=g(['#ffeea2','#ffe46b','#ccb560']);
+  return wrap(dw+dm+dbl+dmo,`
+   <path fill="url(#${mo})" stroke="${O}" stroke-width="1.3" d="M25.4 3.2A4 4 0 1 0 29.6 8.4A3.2 3.2 0 0 1 25.4 3.2Z"/>
+   <rect x="3" y="8" width="5" height="21" rx="2" fill="url(#${w})" stroke="${O}" stroke-width="1.6"/>
+   <rect x="25.6" y="16.5" width="3.6" height="12.5" rx="1.6" fill="url(#${w})" stroke="${O}" stroke-width="1.6"/>
+   <rect x="6" y="20.5" width="21" height="4.6" rx="1.4" fill="url(#${w})" stroke="${O}" stroke-width="1.6"/>
+   <rect x="7" y="16.4" width="19" height="4.6" rx="1.8" fill="url(#${m})" stroke="${O}" stroke-width="1.5"/>
+   <path fill="url(#${m})" stroke="${O}" stroke-width="1.5" d="M8.6 16.4Q8 12.6 11 12.6H13.4Q15.4 12.8 15 16.4Z"/>
+   <path fill="url(#${bl})" stroke="${O}" stroke-width="1.6" d="M14.6 21.6Q13.4 15.4 17.2 14H24.6Q26.6 14.4 26.4 17V21.6Z"/>
+   <path fill="none" stroke="${O}" stroke-width="1" opacity=".55" d="M19 15.4Q18 18.4 19 21.4"/>
+   <path fill="none" stroke="${H}" stroke-width="1.6" d="M5.2 11V15"/>`,s);},
+ progress(s){const [ar,dar]=g(['#d8ff8a','#9be03a','#5f9e22']),[l,dl]=g(['#c8f59a','#86d44f','#4e9a2c']);
+  return wrap(dar+dl+`<linearGradient id="pa${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86d44f" stop-opacity=".55"/><stop offset="1" stop-color="#86d44f" stop-opacity=".05"/></linearGradient>`,`
+   <path fill="url(#pa${n})" d="M9.3 26.4V20.6L14.7 15.2L18.7 19.2L24.6 11.6V26.4Z"/>
+   <path fill="none" stroke="${O}" stroke-width="4.4" d="M9.3 20.6L14.7 15.2L18.7 19.2L24.2 12.2"/>
+   <path fill="none" stroke="url(#${l})" stroke-width="2.2" d="M9.3 20.6L14.7 15.2L18.7 19.2L24.2 12.2"/>
+   <path fill="url(#${ar})" stroke="${O}" stroke-width="1.6" d="M20 6.2H27.4V13.6Z"/>
+   <path fill="none" stroke="${O}" stroke-width="4.2" d="M4.8 4.4V27.2H27.8"/><path fill="none" stroke="#dfe2ec" stroke-width="2" d="M4.8 4.4V27.2H27.8"/>`,s);},
+ calendar(s){const [b,db]=g(WHITE),[r,dr]=g(['#ffae9f','#f2604f','#c2433a']),[st,dst]=g(STEEL);
+  const dot=(x,y,c)=>`<rect x="${x-1.8}" y="${y-1.8}" width="3.6" height="3.6" rx="1.1" fill="${c}" stroke="${O}" stroke-width=".9"/>`;
+  return wrap(db+dr+dst,`
+   <rect x="4" y="6.6" width="24" height="22" rx="3.6" fill="url(#${b})" stroke="${O}" stroke-width="1.6"/>
+   <path fill="url(#${r})" stroke="${O}" stroke-width="1.6" d="M4 13.4V10.2Q4 6.6 7.6 6.6H24.4Q28 6.6 28 10.2V13.4Z"/>
+   <rect x="9" y="2.8" width="3" height="6.4" rx="1.5" fill="url(#${st})" stroke="${O}" stroke-width="1.3"/>
+   <rect x="20" y="2.8" width="3" height="6.4" rx="1.5" fill="url(#${st})" stroke="${O}" stroke-width="1.3"/>
+   <path fill="none" stroke="${H}" stroke-width="1.5" d="M6.6 10.4H8"/>
+   ${dot(10,18.6,'#9be03a')}${dot(16,18.6,'#ffc94a')}${dot(22,18.6,'#7d8ff0')}${dot(10,24,'#7d8ff0')}${dot(16,24,'#9be03a')}`,s);},
+ bolt(s){const [y,dy]=g(['#fff3b0','#ffd84a','#e0a92e']);
+  return wrap(dy,`<path fill="url(#${y})" stroke="${O}" stroke-width="1.7" d="M17.3 2.7L6 18H14.7L13.3 29.3L26 13.6H16.8Z"/>
+   <path fill="none" stroke="${H}" stroke-width="1.7" d="M14.6 7.2L10.2 13.4"/>`,s);},
+ bag(s){const [p,dp]=g(['#f2d3a4','#dcaa68','#aa7c46']),[f,df]=g(['#e8c08a','#c98f4e','#966536']);
+  return wrap(dp+df,`
+   <path fill="none" stroke="${O}" stroke-width="4" d="M11.6 13.6V8.6a4.4 4.4 0 0 1 8.8 0V13.6"/>
+   <path fill="none" stroke="#c98f4e" stroke-width="1.6" d="M11.6 13.6V8.6a4.4 4.4 0 0 1 8.8 0V13.6"/>
+   <path fill="url(#${p})" stroke="${O}" stroke-width="1.6" d="M6.4 10.8H25.6L24.3 27.4Q24.1 29.2 22.4 29.2H9.6Q7.9 29.2 7.7 27.4Z"/>
+   <path fill="url(#${f})" stroke="${O}" stroke-width="1.4" d="M6.4 10.8H25.6L25.4 13.6H6.6Z"/>
+   <circle cx="11.6" cy="16.4" r="1.1" fill="${O}"/><circle cx="20.4" cy="16.4" r="1.1" fill="${O}"/>
+   <path fill="none" stroke="${H}" stroke-width="1.7" d="M9.8 19V25"/>`,s);},
+ bowl(s){const [b,db]=g(['#ffcc82','#ffae39','#cc8b39']),[fd,dfd]=g(['#a8e68f','#75d74d','#61ab49']);
+  return wrap(db+dfd,`
+   <path fill="none" stroke="#b9b5c6" stroke-width="1.8" d="M12.6 9.6c0-2 1.4-2.7 1.4-4.7M18.4 9.6c0-2 1.4-2.7 1.4-4.7"/>
+   <path fill="url(#${fd})" stroke="${O}" stroke-width="1.5" d="M5.6 14.8Q7.6 11 11.4 11.9Q15.4 9.2 19.8 11.6Q24.4 10.6 26.4 14.8Z"/>
+   <path fill="url(#${b})" stroke="${O}" stroke-width="1.6" d="M3.6 14.6H28.4A12.4 12.4 0 0 1 3.6 14.6Z"/>
+   <rect x="11" y="26.2" width="10" height="2.8" rx="1.2" fill="url(#${b})" stroke="${O}" stroke-width="1.4"/>
+   <path fill="none" stroke="${H}" stroke-width="1.8" d="M7.6 18.2Q8.6 21.4 11.2 23"/>`,s);},
+ capsule(s){const [p,dp]=g(['#c9a8ff','#9361ed','#6e45bf']),[w,dw]=g(WHITE);
+  return wrap(dp+dw,`<g transform="rotate(-45 16 16)">
+   <path fill="url(#${p})" d="M16 10.6H8.6A5.4 5.4 0 0 0 8.6 21.4H16Z"/>
+   <path fill="url(#${w})" d="M16 10.6H23.4A5.4 5.4 0 0 1 23.4 21.4H16Z"/>
+   <rect x="3.2" y="10.6" width="25.6" height="10.8" rx="5.4" fill="none" stroke="${O}" stroke-width="1.7"/>
+   <path fill="none" stroke="${O}" stroke-width="1.4" d="M16 10.6V21.4"/>
+   <path fill="none" stroke="${H}" stroke-width="1.7" d="M7.6 13.4H12.4"/></g>`,s);}
+};
+const LINE={
+ workouts:'<g transform="rotate(-45 12 12)"><path d="M7.5 12h9"/><rect x="4" y="7.5" width="3.5" height="9" rx="1"/><rect x="16.5" y="7.5" width="3.5" height="9" rx="1"/><path d="M2 10.5v3M22 10.5v3"/></g>',
+ progress:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/>',
+ bolt:'<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+ bag:'<path d="M5 8h14l-1 12.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+ bowl:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 21h8M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
+ capsule:'<g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/>'
+};
+const li=(k,s,w)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${LINE[k]}</svg>`;
+const gd=(ic,lab,rest,btn)=>`<div class="gd${rest?' rest':''}"><span class="ic">${ic}</span><b>${lab}</b>${rest?'':'<button class="skip">Skip</button>'}<button>${btn}</button></div>`;
+const tile=(ic,lab,sub)=>`<div class="tile"><div class="bth"><span class="btic">${ic}</span><b>${lab}</b></div><small>${sub}</small></div>`;
+function phone(light){
+ const hub=[['workouts','barbell','Workouts','6 saved'],['progress','progress','Progress','+4.2% best gain'],['calendar','calendar','Week Planner','4 gym days'],['bolt','bolt','Recovery','Front · Back']];
+ const db=[['bag','bag','Foods','128 saved'],['bowl','bowl','Meals','Top this month'],['capsule','capsule','Supplements','3 of 5 taken']];
+ return `<div class="phone${light?' light':''}">
+ <div class="ttl">My Food Log · Gym Day line</div>
+ <div class="ba"><span>Now</span><div>${gd(li('workouts',20,1.9),'Gym Day',0,'Workout')}${gd(li('workouts',20,1.9),'Rest Day',1,'Workout')}</div></div>
+ <div class="ba"><span>New</span><div>${gd(C.barbell(24),'Gym Day',0,'Workout')}${gd(C.bed(24),'Rest Day',1,'Workout')}</div></div>
+ <div class="ttl">Gym page tiles</div>
+ <div class="ba"><span>Now</span><div class="tiles">${hub.map(h=>tile(li(h[0],18,2),h[2],h[3])).join('')}</div></div>
+ <div class="ba"><span>New</span><div class="tiles">${hub.map(h=>tile(C[h[1]](22),h[2],h[3])).join('')}</div></div>
+ <div class="ttl">Database page tiles</div>
+ <div class="ba"><span>Now</span><div class="tiles">${db.map(h=>tile(li(h[0],18,2),h[2],h[3])).join('')}${tile(li('user',18,2),'Athlete Profile','6 of 12 filled')}</div></div>
+ <div class="ba"><span>New</span><div class="tiles">${db.map(h=>tile(C[h[1]](22),h[2],h[3])).join('')}${tile(li('user',18,2),'Athlete Profile','6 of 12 filled')}</div></div>
+ <div class="ttl">Close-up</div>
+ <div class="grid">${[['barbell','Gym Day'],['bed','Rest Day'],['progress','Progress'],['calendar','Week Planner'],['bolt','Recovery'],['bag','Foods'],['bowl','Meals'],['capsule','Supplements']].map(([k,l])=>`<div class="cell">${C[k](48)}${l}</div>`).join('')}</div>
+ </div>`;}
+document.getElementById('row').innerHTML=phone(false)+phone(true);
+</script>
+</body></html>
