@@ -129,6 +129,12 @@ button.d:active{transform:scale(.9)}
 .lvl.grow{animation:lvlgrow .6s cubic-bezier(.2,.8,.2,1)}@keyframes lvlgrow{0%{transform:scaleY(var(--f0))}}
 .lvl.grow.breathe{animation:lvlgrow .6s cubic-bezier(.2,.8,.2,1),br 1.8s ease-in-out .6s infinite}
 .costs{display:flex;gap:6px;align-items:center;justify-content:center;line-height:0}
+.minus{font-size:30px;font-weight:600;color:var(--red);line-height:1;margin-top:-3px}
+.rules-pill{display:block;margin:14px auto 0;min-height:36px;padding:0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.rl{display:grid;gap:12px;text-align:left;margin-top:14px}
+.rl>div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
+.rl span{display:grid;place-items:center}.rl .pshield{width:22px;height:26px}
+.dlg .rl p{font-size:14px;color:var(--text)}
 .costs .pshield{width:30px;height:35px}
 .b2 .in{line-height:0}
 /* animations, one per state change */
@@ -336,7 +342,7 @@ function render(){
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
  const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
  if(b2k.startsWith('cost')||b2k==='none')lastFrac=null;
- const b2in=b2k.startsWith('cost')?`<span class="costs ${S.shields<cost?'short':''}">${badge(1,S.shields<cost?'var(--red)':'url(#shG)',S.shields<cost?'var(--red)':'var(--ice)').repeat(cost)}</span>`
+ const b2in=b2k.startsWith('cost')?`<span class="costs"><span class="minus">−</span>${badge(1,S.shields<cost?'color-mix(in srgb,var(--red) 22%,var(--card2))':'url(#shG)','var(--red)').repeat(cost)}</span>`
   :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got,v.gold)}`;
  const b2=`<div class="box b2"><div class="in" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
  const bar=(i,cls,on)=>`<i class="${cls} ${on?'on':''}"><b data-a="bar${i}|${on}|${S.plan}" data-an="${on?'fillin':'drain'}"></b></i>`;
@@ -361,7 +367,8 @@ function render(){
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
   <div class="cal" data-a="cal|${S.wk}" data-an="shift">${calHtml(v)}</div>
- </div>`;
+ </div>
+ <button class="rules-pill" id="rules">Streak Rules</button>`;
 
  animatePass();
  countTo($('big'),prev.streak??v.streak,v.streak);
@@ -424,6 +431,18 @@ function endWeek(){
  S.banner={t:'lost',was:v.streak,why};note(`plan missed (${v.n}/${S.plan}) → streak ${v.streak} ended.`);
  S.longest=Math.max(S.longest,S.streak);S.streak=0;S.frozen=false;closeWeek();
 }
+function showRules(){
+ const r=[[ic('chk',18),'var(--ink)','Each workout adds +1 streak, up to your weekly plan.'],
+  [ic('x',18),'var(--red)','Miss your plan and that week\'s points are taken back.'],
+  [badge(1,'url(#shG)','var(--ice)'),'','Reach 5 workouts in a week to earn a Shield. You can hold 4.'],
+  [`${badge(1,'url(#shG)','var(--red)')}`,'','A Shield is used for you if you miss: 1 if you trained, 2 if you didn\'t.'],
+  [ic('plus',18),'var(--ink)','With 4 Shields, each extra workout adds +1 streak.'],
+  [ic('chk',18),'var(--goldInk)','5 workouts is a maximized week. More gives no extra reward.'],
+  [ic('lock',18),'var(--muted)','A new plan starts next Monday.']];
+ dialog(`<h3>Streak Rules</h3><div class="rl">${r.map(([i,c,t])=>`<div><span style="color:${c}">${i}</span><p>${t}</p></div>`).join('')}</div>
+  <div class="btns"><button class="btn" id="okR">Close</button></div>`);
+ $('dlg').onclick=e=>{if(e.target.id==='okR')closeDlg()};
+}
 function pickPlan(){
  const row=sel=>[1,2,3,4,5].map(n=>`<button data-p="${n}" class="${n===sel?'sel':''}">${n}</button>`).join('');
  const txt=sel=>`${sel} / week: +${sel} streak per kept week${OPT-sel?`, ${OPT-sel} extra for a Shield`:', Shield with the plan'}. Starts next Monday.`;
@@ -439,6 +458,7 @@ function pickPlan(){
 $('app').addEventListener('click',e=>{
  const d=e.target.closest('[data-d]');if(d)return toggleDay(+d.dataset.d);
  if(e.target.closest('#goal'))return pickPlan();
+ if(e.target.closest('#rules'))return showRules();
 });
 $('endwk').addEventListener('click',endWeek);
 $('clr').addEventListener('click',()=>{S.days=[0,0,0,0,0,0,0];render()});
