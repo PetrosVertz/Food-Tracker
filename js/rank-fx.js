@@ -29,12 +29,28 @@ const RankFx = (() => {
   const tierOfN = n => TIERS[Math.floor(n / 3)];
   function coin(n){ const m = tierOfN(n), s = n >= 15 ? 'I' : ROMAN[n % 3], [main, dark] = COL[m];   // Titan: one level, the largest plate
     const R = (R64[s] + 1) * SIZE / 64, T = TH[s], off = Math.round(SIZE / 2 - R), dia = Math.round(R * 2), hole = Math.round(3.3 * SIZE / 64), box = `left:${off}px;top:${off}px;width:${dia}px;height:${dia}px`;
+    if(n >= 15) return `<span class="rcface">${rankIcon(m, n, SIZE)}</span>`;   // Titan is a figure, not a coin: no edge or back disc (owner 20 Dec 2026)
     let h = '';
     for(let k = 0; k < NL; k++){ const shade = (k < 2 || k > NL - 3 || k % 5 === 3) ? main : dark;
       h += `<i class="rcedge" style="${box};transform:translateZ(${(-T / 2 + T * k / (NL - 1)).toFixed(2)}px);border:3px solid ${shade}"></i>`; }
     h += `<i class="rcedge" style="${box};transform:translateZ(${(-T / 2 - .15).toFixed(2)}px) rotateY(180deg);background:radial-gradient(circle,transparent 0 ${hole}px,${dark} ${hole}px,${main} 60%,${dark} 100%)"></i>`;
     return h + `<span class="rcface" style="transform:translateZ(${(T / 2 + .15).toFixed(2)}px)">${rankIcon(m, n, SIZE)}</span>`; }
 
+  // rank plates 2.0 (owner 20 Dec 2026, "spin, then unlock"): the finish played over the new plate once the coin lands (motion in workout.css):
+  // a ring of light, three shine passes over the face, 8 stars around the rim. Titan is a figure, not a disc: stars only.
+  function finish(n){ const s = n >= 15 ? 'I' : ROMAN[n % 3], R = R64[s] * SIZE / 64, rd = Math.round(R * 2);
+    const stars = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 + .2, r = R + 9 + (i % 2) * 6;
+      const z = i % 2 ? 10 : 14;
+      return `<i class="rcstar" style="left:${(rd / 2 + r * Math.sin(a) - z / 2).toFixed(1)}px;top:${(rd / 2 - r * Math.cos(a) - z / 2).toFixed(1)}px;width:${z}px;height:${z}px;--d:${(i * .06).toFixed(2)}s"></i>`; }).join('');
+    return `<div class="rcfin${n >= 15 ? ' tt' : ''}" style="--rd:${rd}px"><i class="rcring"></i><span class="rcsheen"><i></i><i></i><i></i></span>${stars}</div>`; }
+  // Titan (owner 20 Dec 2026): not a coin. The old plate slides off to the left and fades, the Titan comes in from the right,
+  // and a fire burns behind him with embers rising (motion in workout.css, .rc-titan; Reduce Motion: a cross-fade and a still glow)
+  function titanStage(c){ const fl = [[-58, 34, 1.15, .1], [-40, 48, 1.4, .55], [-22, 60, 1.25, 0], [-6, 74, 1.5, .35], [10, 70, 1.35, .8], [26, 58, 1.2, .2], [44, 46, 1.45, .65],
+      [60, 32, 1.1, .4], [-30, 52, 1.3, .95], [18, 64, 1.55, 1.1], [0, 84, 1.7, .5], [36, 40, 1.25, 1.2]]
+      .map(([x, w, t, d]) => `<i style="--x:${x}px;--w:${w}px;--t:${t}s;--d:${d}s"></i>`).join('');
+    const em = Array.from({ length: 12 }, (_, k) => `<i class="rcpt" style="left:${22 + (k * 47) % 56}%;width:${3 + (k % 3)}px;height:${3 + (k % 3)}px;animation-delay:${(1 + (k % 6) * .23).toFixed(2)}s"></i>`).join('');
+    return `<div class="rcstage rtstage" aria-hidden="true" style="color:${COL.titan[0]}"><div class="rtfire">${fl}</div>${em}
+      ${c.from == null ? '' : `<div class="rtold">${rankIcon(tierOfN(c.from), c.from, SIZE)}</div>`}<div class="rtnew">${rankIcon('titan', c.to, SIZE)}</div></div>`; }
   // full (Refinements #8): the Rank Up screen before Workout Done — the whole screen, the exercise name big, Next instead of Nice
   function draw(c, full){ const box = $('rfxBody'), ov = $('ovRankFx'), tf = tierFor(c.exId, undefined, true), name = exName(c.exId), up = c.kind !== 'down';
     const to = c.to, tier = tierOfN(to), label = tierName(to), metal = c.from == null || tierOfN(c.from) !== tier;
@@ -42,9 +58,9 @@ const RankFx = (() => {
     [...ov.classList].filter(k => /^(rc-|tr-)/.test(k) || k === 'rfxready').forEach(k => ov.classList.remove(k));
     ov.classList.add('tr-' + tier); ov.classList.toggle('center', !full); ov.classList.toggle('rkup', !!full); box.classList.toggle('rkupsheet', !!full);
     box.innerHTML = `<p class="sub rfxex">${esc(name)}</p>
-      <div class="rcstage" aria-hidden="true" style="color:${COL[tier][0]}"><i class="rcflash"></i>${up ? Array.from({ length: 12 }, (_, k) =>
+      ${up && to >= 15 ? titanStage(c) : `<div class="rcstage" aria-hidden="true" style="color:${COL[tier][0]}"><i class="rcflash"></i>${up ? Array.from({ length: 12 }, (_, k) =>
         `<i class="rcpt" style="left:${18 + (k * 53) % 64}%;width:${4 + (k % 3) * 2}px;height:${4 + (k % 3) * 2}px;animation-delay:${(.9 + (k % 6) * .07).toFixed(2)}s"></i>`).join('') : ''}
-        <div class="rccoin">${c.from == null ? '' : `<div class="rcside rcA">${coin(c.from)}</div>`}<div class="rcside rcB">${coin(to)}</div></div></div>
+        <div class="rccoin">${c.from == null ? '' : `<div class="rcside rcA">${coin(c.from)}</div>`}<div class="rcside rcB">${coin(to)}</div></div>${up ? finish(to) : ''}</div>`}
       <div class="rclbl"><h2 class="rctag ${up ? 'up' : 'down'}" id="rfxT">${esc(tag)}</h2><b class="rcname">${esc(label)}</b></div>
       ${up ? '' : `<p class="rfxmsg">${esc(t('rfxDownMsg', { ex: name, rank: label }))}</p>`}
       ${tf && tf.label ? `<div class="tiergap rfxbar">${tierBarHtml(tf)}</div>` : ''}
@@ -55,10 +71,10 @@ const RankFx = (() => {
   // the motion is all in workout.css (rc-up / rc-down / rc-first, ported from rank-change.css); one class starts it.
   // The old coin hides and the new one shows at 50 %, exactly when the coin is edge-on (1890° up, 990° down).
   // DONE: when each motion has reached its end state (the label pop ends last); the Rank Up screen shows Next then
-  const DONE = { up: 1850, first: 1050, down: 1650, reduce: 450 };
-  function animate(c){ const ov = $('ovRankFx'), kind = reduce() ? 'reduce' : c.kind === 'down' ? 'down' : c.from == null ? 'first' : 'up';
+  const DONE = { up: 1850, first: 1050, down: 1650, reduce: 450, titan: 1600 };
+  function animate(c){ const ov = $('ovRankFx'), kind = reduce() ? 'reduce' : c.kind === 'down' ? 'down' : c.to >= 15 ? 'titan' : c.from == null ? 'first' : 'up';
     timers.push(setTimeout(() => { ov.classList.add('rc-' + kind); }, W));
-    if(c.kind !== 'down') timers.push(setTimeout(() => Phone.haptic(), W + ({ up: 900, first: 450, reduce: 400 })[kind]));
+    if(c.kind !== 'down') timers.push(setTimeout(() => Phone.haptic(), W + ({ up: 900, first: 450, reduce: 400, titan: 1000 })[kind]));
     timers.push(setTimeout(() => ov.classList.add('rfxready'), W + DONE[kind])); }
   function stop(){ timers.forEach(clearTimeout); timers = []; }
   // one window; resolves once it has closed (Nice / Got It, or a tap outside)

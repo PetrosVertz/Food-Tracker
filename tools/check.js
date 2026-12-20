@@ -602,6 +602,12 @@ try {
     const alt = (html.match(/alt="([^"]*)"/) || [])[1]; if (!alt || (n >= 15 ? alt !== 'Titan' : !alt.endsWith(' ' + ['III', 'II', 'I'][n % 3]))) bad.push(`rankIcon(${tier}, ${n}, ${size}) has alt "${alt}"`);
   }
   files.filter(f => !built.has(f)).forEach(f => bad.push(`${f} is never drawn by rankIcon()`));
+  // plates 2.0: the 30 plate files are exactly what tools/rank-plates/gen.js writes (no hand edits), no glow behind, motion stops with Reduce Motion
+  const gen = require('child_process').spawnSync(process.execPath, [path.join(root, 'tools/rank-plates/gen.js'), '--check'], { encoding: 'utf8' });
+  if (gen.status !== 0) bad.push('plate files differ from tools/rank-plates/gen.js: ' + (gen.stdout || gen.stderr).trim().split('\n').slice(0, 3).join('; '));
+  files.filter(f => /large\/(?!titan)/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(root, f), 'utf8');
+    if (/animation:/.test(s) && !/prefers-reduced-motion:reduce/.test(s)) bad.push(`${f} moves but does not stop with Reduce Motion`);
+    if (/-(III|II)\.svg$/.test(f) && !/diamond/.test(f) && /animation:/.test(s)) bad.push(`${f} moves (only I plates and Diamond move)`); });
   if (bad.length) bad.slice(0, 20).forEach(b => fail('rank plates: ' + b)); else ok(`rank plates: ${files.length} files, offline, and rankIcon() builds every path (n 0–15, small + large)`);
 } catch (e) { fail('could not check the rank plates: ' + e.message); }
 

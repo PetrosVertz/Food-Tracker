@@ -1,12 +1,22 @@
 # Rank plates
 
-15 ranks, low to high: Bronze III, II, I → Silver → Gold → Platinum → Diamond.
+15 ranks, low to high: Bronze III, II, I → Silver → Gold → Platinum → Diamond, then Titan.
 III = 5 kg plate, II = 10 kg, I = 25 kg, then rank up to the next metal.
 
-- `large/`: full detail (texture, engraved "KG" top + upside-down bottom, animations). Use at 36 px and up.
-- `small/`: no texture or labels, small plates drawn a bit bigger so they still read. Use under 36 px.
-- Files are vectors (viewBox 64×64): sharp at any size; set width/height in CSS.
-- Animations are inside each file (CSS): every "I" step has a shine sweep; Diamond has rainbow fire + sparkles. They stop with Reduce Motion.
-  Note: CSS animations inside an SVG run when it is inlined or used as <img>/<object>; inline it if you need several on one screen to look identical.
-- Ids are unique across all 30 files, so you can inline any mix on one page. Inlining the same file twice duplicates its ids: generate in code instead (claude/rank-plates-gen.py in the project).
-- Rank up / demote spin animation: see the "Rank Icons" canvas (Anim artboard) and claude/rank-anim-gen.py in the project.
+Plates 2.0 (owner decisions, 20 Dec 2026), built on Petros's own plates (Rank-Plates.html): his shapes, lettering and colours, new materials.
+
+- `large/`: full detail, from 36 px up. `small/`: still and clean (metal, rim, groove, hub; Diamond keeps its crystal), under 36 px.
+- Files are vectors (viewBox 64×64), shown as `<img>` by `rankIcon()` in js/gym.js. Same paths and names as before.
+- Materials: Bronze plain (III and II a little dirty), Silver brushed, Gold with the turned grooves of the old Silver plate,
+  Platinum with the engraving (guilloché, vine, rosette), Diamond = his crystal photo with a frosted outer band so "KG" reads.
+  No glow behind any plate.
+- Motion (inside each file, CSS): only the I plates of each metal and every Diamond plate move (slow reflection, shine sweep,
+  sparkle; Diamond: white and cyan shine, facet glints, a spark around the rim). III and II metal plates are still.
+  Everything stops with Reduce Motion.
+- Titan: Petros's Atlas. `large/titan.svg` is his spinning Earth, made lighter with the same look (tools/rank-plates/titan-lite.py);
+  `small/titan.svg` is his still version.
+- Hover (exercise card plate): 1.03 and a little brighter (css/workout.css). Rank Up: the coin spin, then a ring, three shine passes
+  and stars; Titan has its own entrance (old plate slides left, Titan in from the right with fire behind). See js/rank-fx.js.
+- To change a plate, edit `tools/rank-plates/gen.js` and run `node tools/rank-plates/gen.js` (writes the 30 plate files;
+  `--check` only compares). Do not edit the plate files by hand.
+- Ids are prefixed per file, so any mix can also be inlined on one page.
