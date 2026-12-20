@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Interactive mock-up of the CURRENT exercise menu (Add Exercise), 20 Dec 2026, for the redesign.
+     Not part of the app: it runs the app's real code (../../index.html) inside a phone frame,
+     starts a sample Push workout and puts you on its last exercise, so the swipe up into the menu and the pull down out of it are the real ones. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exercise menu, current look</title>
+<meta name="claude:search" content="An interactive phone mock-up of a gym app's Add Exercise menu, running the app's real screens inside a phone frame. It opens on the last exercise of a sample workout: swipe up to bring the exercise menu up, pull its top down to put it away, and browse muscles, filters and search. Light and Dark switch above the phone.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#0e0f11);--ink:light-dark(#16181b,#eef0f2);--mut:light-dark(#555b62,#9aa0a6);--btn:light-dark(#fff,#1d1f22);--line:light-dark(#d3d5d9,#2c2e31);--acc:#c8f53a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:12px 16px 8px}
+h1{font-size:18px;margin:0;font-weight:700}
+p{margin:0;color:var(--mut);font-size:13px;text-align:center;padding:0 16px 10px}
+.seg{display:inline-flex;background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:3px}
+button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer;background:transparent;color:var(--ink)}
+.seg button.on{background:#16181b;color:var(--acc)}
+#again{background:var(--btn);border:1px solid var(--line)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{flex:1;display:grid;place-items:center;padding:0 0 16px;overflow:hidden}
+#box{width:390px;height:844px;transform-origin:top center;position:relative}
+#phone{width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #17181a,0 0 0 11px #3a3c40,0 24px 60px #0007;background:#000}
+iframe{width:390px;height:844px;border:0;display:block}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px;color:#ccc;font-size:15px;pointer-events:none}
+/* on a phone: no frame, the app fills the screen */
+@media (max-width:520px){header{padding:8px 10px 6px}p{display:none}main{padding:0}
+  #box,#phone,iframe{width:100%;height:100%;border-radius:0;box-shadow:none;transform:none!important}}
+</style></head><body>
+<header>
+  <h1>Exercise Menu · Current</h1>
+  <div class="seg" role="group" aria-label="Theme"><button type="button" id="tLight">Light</button><button type="button" id="tDark">Dark</button></div>
+  <button type="button" id="again">Start Again</button>
+</header>
+<p>The real app with a sample Push workout. Swipe up on the last exercise (Pec Deck) to bring up the menu; pull its top down to put it away. On a computer, drag with the mouse.</p>
+<main><div id="box"><div id="phone"><iframe id="app" title="App" src="about:blank"></iframe></div><div id="msg">Loading…</div></div></main>
+<script>
+{
+  const fr = document.getElementById('app'), msg = document.getElementById('msg'), box = document.getElementById('box');
+  let mode = 'dark';
+  try { mode = localStorage.getItem('mock.exmenu.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch(e){}
+  // the sample workout: two exercises with sets done, the last one fresh
+  const TPL = { id: 'mock', name: 'Push Day', type: 'push', exercises: [
+    { exId: 'bench', sets: 3, reps: '8' }, { exId: 'incline_db', sets: 3, reps: '10' }, { exId: 'pec_deck', sets: 3, reps: '12' } ] };
+  const DONE = [[[80, 8], [80, 8], [80, 7]], [[28, 10], [28, 9]]];
+  // it only ever clears saved data it wrote itself: where the real app has data (the same address), it stops instead
+  function seed(){
+    const ls = localStorage, mine = ls.getItem('mock.exmenu.owned') === '1', ft = Object.keys(ls).filter(k => k.startsWith('ft.'));
+    if(ft.length && !mine) throw new Error('real');
+    ls.setItem('mock.exmenu.owned', '1');
+    ft.forEach(k => ls.removeItem(k));
+    ls.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', theme: { mode, preset: 'lime' } }));
+    ls.setItem('ft.profile.v1', JSON.stringify({ sex: 'm' }));
+  }
+  function start(){
+    const w = fr.contentWindow;
+    if(!w || typeof w.startSession !== 'function'){ return setTimeout(start, 100); }
+    setTimeout(() => { try {
+      w.location.hash = '#gym'; w.startSession(TPL);
+      const a = w.eval('active');
+      DONE.forEach((rows, i) => rows.forEach(([kg, r], j) => { const s = a.exercises[i].sets[j]; if(s){ s.w = String(kg); s.r = String(r); s.done = true; } }));
+      w.eval("saveG('act'); renderSession();");
+      setTimeout(() => { const cs = w.document.querySelectorAll('#sesBody>.exc'); w.showCard(cs[cs.length - 1], false); w.markPages && w.markPages(); msg.textContent = ''; }, 400);
+    } catch(e){ msg.textContent = 'Could not start the sample workout: ' + e.message; } }, 300);
+  }
+  function load(){
+    msg.textContent = 'Loading…';
+    try { seed(); } catch(e){ msg.textContent = e.message === 'real' ? 'The app already keeps real data at this address, so the mock-up will not start here (it would replace it). Open it from the preview link instead.' : 'This viewer blocks saved data, so the app cannot start here.'; return; }
+    document.getElementById('tLight').classList.toggle('on', mode === 'light');
+    document.getElementById('tDark').classList.toggle('on', mode === 'dark');
+    fr.onload = () => { if(fr.src.endsWith('about:blank')) return; start(); };
+    fr.src = '../../index.html?mock=' + Date.now();
+  }
+  function fit(){ if(innerWidth <= 520){ box.style.transform = ''; box.style.height = ''; return; }
+    const room = document.querySelector('main').clientHeight - 24, s = Math.min(1, room / 844, (innerWidth - 40) / 390);
+    box.style.transform = `scale(${s})`; box.style.marginBottom = `${-844 * (1 - s)}px`; }
+  document.getElementById('tLight').onclick = () => { mode = 'light'; try{ localStorage.setItem('mock.exmenu.theme', mode); }catch(e){} load(); };
+  document.getElementById('tDark').onclick = () => { mode = 'dark'; try{ localStorage.setItem('mock.exmenu.theme', mode); }catch(e){} load(); };
+  document.getElementById('again').onclick = load;
+  addEventListener('resize', fit); fit(); load();
+}
+</script>
+</body></html>
