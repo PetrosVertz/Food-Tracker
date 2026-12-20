@@ -120,3 +120,18 @@ Fits are listed from the most used to the least used (the order of the attachmen
 | Cable kickback `cable_kickback` | Ankle Strap | Ankle Strap, Single Handle | E | Main: Glutes; Also: Hamstrings (glutes 90, hamstrings 10) | **Single Handle** (estimate): glutes 88, hamstrings 12 (Main: Glutes; Also: Hamstrings) |
 | Cable hip abduction `cable_abduction` | Ankle Strap | Ankle Strap, Single Handle | N | Main: Abductors (side glutes) (abductors 100) | none |
 | Cable hip adduction `cable_adduction` | Ankle Strap | Ankle Strap, Single Handle | N | Main: Adductors (adductors 100) | none |
+| Cable Romanian deadlift `cable_rdl` | Straight Bar | Straight Bar, Rope, V-Bar | E | (hamstrings 50, glutes 35, lower back 15) | **Rope** (estimate): hamstrings 48, glutes 35, lower back 13, forearms 4<br>**V-Bar** (estimate): hamstrings 49, glutes 35, lower back 13, forearms 3 |
+| Standing cable leg curl `cable_leg_curl` | Ankle Strap | Ankle Strap | N | (hamstrings 100) | none |
+| Cable calf raise `cable_calf` | Straight Bar | Straight Bar | N | (calves 100) | none |
+| Incline cable fly `incline_cable_fly` | Single Handle | Single Handle, No Attachment, Ankle Strap | E | (chest upper 80, delt front 20) | **No Attachment** (estimate): chest upper 78, delt front 18, forearms 4<br>**Ankle Strap** (estimate): chest upper 83, delt front 17 |
+| Single-arm cable chest press `single_arm_cable_press` | Single Handle | Single Handle | N | (chest mid 55, delt front 20, triceps 15, obliques 10) | none |
+| Cable shoulder press `cable_shoulder_press` | Single Handle | Single Handle | N | (delt front 55, delt side 20, triceps 25) | none |
+| Cable external rotation `cable_ext_rot` | Single Handle | Single Handle | N | (delt rear 80, upper back 20) | none |
+| Cable side bend `cable_side_bend` | Single Handle | Single Handle | N | (obliques 85, abs 15) | none |
+| Standing cable crunch `standing_cable_crunch` | Rope | Rope | N | (abs 85, obliques 15) | none |
+| Cable lift, low to high `cable_lift` | Single Handle | Single Handle, Rope | E | (obliques 70, abs 20, delt front 10) | **Rope** (estimate): obliques 68, abs 21, delt front 8, forearms 3 |
+| Cable high row `cable_high_row` | Rope | Rope, Straight Bar | M | (upper back 45, delt rear 30, lats 15, biceps 10) | **Straight Bar** (estimate): upper back 47, delt rear 28, lats 15, biceps 10 |
+| Cable preacher curl `cable_preacher` | Straight Bar | Straight Bar, , Single Handle | E | (biceps 90, forearms 10) | **undefined** (estimate): biceps 88, forearms 12<br>**Single Handle** (estimate): biceps 91, forearms 9 |
+| Lying cable triceps extension `lying_cable_ext` | Straight Bar | Straight Bar, , Rope | E | (triceps 100) | **undefined** (estimate): triceps 98, forearms 2<br>**Rope** (estimate): triceps 96, forearms 4 |
+| Cable triceps kickback `cable_tri_kickback` | Single Handle | Single Handle, No Attachment | E | (triceps 100) | **No Attachment** (estimate): triceps 96, forearms 4 |
+| Cable reverse wrist curl `cable_reverse_wrist` | Straight Bar | Straight Bar | N | (forearms 100) | none |
