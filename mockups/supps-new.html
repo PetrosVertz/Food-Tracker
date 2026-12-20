@@ -367,7 +367,7 @@ $('q').oninput = drawLib;
 function drawLib(){ const q = $('q').value.trim().toLowerCase();
   const rows = CAT.map(r => BY[r[0]]).filter(s => (cat === 'All' || s.cat === cat) && (!q || s.name.toLowerCase().includes(q) || s.short.toLowerCase().includes(q)));
   $('lcount').textContent = rows.length + (rows.length === 1 ? ' supplement' : ' supplements');
-  $('llist').innerHTML = rows.length ? rows.map((s, i) => `<div class="row libitem" style="animation-delay:${Math.min(i, 10) * .03}s" data-id="${s.id}">${pill(s.cat, 34)}<span class="nm"><b>${s.name}<span class="ev ${PROOF[s.proof][1]}">${PROOF[s.proof][2]}</span></b><small>${s.short}</small></span>
+  $('llist').innerHTML = rows.length ? rows.map((s, i) => `<div class="row libitem" style="animation-delay:${Math.min(i, 10) * .03}s" data-id="${s.id}">${pill(s.cat, 34)}<span class="nm"><b>${s.name}</b><small>${s.short}</small></span>
     <button class="add${isIn(s.id) ? ' in' : ''}" data-add aria-label="Add">${ico(isIn(s.id) ? 'chk' : 'plus', 16)}</button></div>`).join('') : '<div class="empty">Nothing found</div>'; }
 function syncLib(id){ const b = document.querySelector(`#llist .row[data-id="${id}"] .add`); if(!b) return; b.classList.toggle('in', isIn(id)); b.innerHTML = ico(isIn(id) ? 'chk' : 'plus', 16); }
 $('llist').addEventListener('click', e => { const r = e.target.closest('.row'); if(!r) return; const id = r.dataset.id;
