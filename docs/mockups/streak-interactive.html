@@ -115,11 +115,13 @@ button.d:active{transform:scale(.9)}
 .bar i{flex:1;height:8px;border-radius:4px;background:var(--empty);transition:background .25s}
 .bar i.on{background:var(--acc)}
 .bar i.ex{background:color-mix(in srgb,var(--ice) 18%,var(--empty))}
-.bar i.ex.on{background:var(--ice)}.bar i.ex.fl.on{background:var(--acc)}
-.box{background:var(--card2);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;height:54px}
-.box svg{flex:none}
+.bar i.ex.on{background:var(--ice)}.bar i.ex.fl{background:var(--empty)}.bar i.ex.fl.on{background:var(--acc)}
+.box{background:var(--card2);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;height:60px}
+.box svg{flex:none}.box.col{flex-direction:column;gap:2px}.box small{font-size:12px;font-weight:600}
+.tw.one{grid-template-columns:1fr}
+.plus{font-size:24px;font-weight:600;color:var(--muted);line-height:1;margin-right:-2px}
 .box.ok{color:var(--ink)}.box.no{color:var(--muted)}.box.risk{color:var(--red)}
-.cost{font-size:13px;font-weight:700;display:flex;align-items:center;gap:2px;color:var(--iceInk)}
+.cost{font-size:22px;font-weight:700;line-height:1;display:flex;align-items:center;gap:3px;color:var(--iceInk)}
 .pshield{width:32px;height:37px}
 .pshield .pc{transition:fill .3s}
 .pshield .breathe{animation:br 1.8s ease-in-out infinite}
@@ -272,9 +274,9 @@ function partShield(parts,filled){
  const top=2,bot=25,h=(bot-top)/parts,done=filled>=parts;
  let bands='';
  for(let i=0;i<parts;i++){const y=bot-(i+1)*h, on=i<filled;
-  bands+=`<rect class="pc ${on&&!done?'breathe':''}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${on?'url(#shG)':'var(--empty)'}"/>`;
-  if(i>0)bands+=`<rect x="0" y="${(bot-i*h-.5).toFixed(2)}" width="24" height="1" fill="var(--card2)"/>`;}
- return `<svg class="pshield" viewBox="0 0 24 28"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  bands+=`<rect class="pc ${on&&!done?'breathe':''}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${on?(done?'var(--acc)':'url(#shG)'):'var(--empty)'}"/>`;
+  if(i>0&&!done)bands+=`<rect x="0" y="${(bot-i*h-.5).toFixed(2)}" width="24" height="1" fill="var(--card2)"/>`;}
+ return `<svg class="pshield" viewBox="0 0 24 28"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${done?'var(--acc)':filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
 // colour of the k-th workout of a week: lime = counts for the streak, blue = counts for a Shield, grey = no reward
@@ -291,13 +293,12 @@ function render(){
  const avg=S.hist.length?(S.hist.reduce((a,w)=>a+w.d.filter(Boolean).length,0)/S.hist.length).toFixed(1):'–';
  // box 1: is the week safe? X until the plan is met (with what a miss would cost), then a tick
  const cost=v.n>0?1:2;
- const b1=v.met?`<div class="box ok">${ic('chk',22)}</div>`
-  :S.streak>0&&S.shields>=cost?`<div class="box no">${ic('x',18)}<span class="cost">−${cost}${ic('shield',12,14)}</span></div>`
-  :`<div class="box ${S.streak>0?'risk':'no'}">${ic('x',18)}</div>`;
- // box 2: the Shield being earned, in pieces (or full: extras give +1 each)
+ const b1=v.met?`<div class="box ok col">${ic('chk',24)}<small>Week safe</small></div>`
+  :S.streak>0&&S.shields>=cost?`<div class="box no">${ic('x',24)}<span class="cost">−${cost}${ic('shield',20,23)}</span></div>`
+  :`<div class="box ${S.streak>0?'risk':'no'}">${ic('x',24)}</div>`;
+ // box 2: the Shield being earned, in pieces; "+" while empty, green once earned. Hidden when Shields are full.
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
- const b2=v.full?`<div class="box">${partShield(1,1)}${v.bonus?`<span class="cost" style="color:var(--ink)">+${v.bonus}</span>`:''}</div>`
-  :`<div class="box">${partShield(parts,got)}</div>`;
+ const b2=v.full?'':`<div class="box">${got?'':'<span class="plus">+</span>'}${partShield(parts,got)}</div>`;
  const bars=Array.from({length:S.plan},(_,i)=>`<i class="${i<v.n?'on':''}"></i>`).join('')
   +Array.from({length:need},(_,i)=>`<i class="ex ${v.full?'fl':''} ${i<v.extra?'on':''}"></i>`).join('');
  const b=S.banner;
@@ -315,7 +316,7 @@ function render(){
  <div class="card">
   <div class="ch"><b>This Week</b><button class="cnt" id="goal" aria-label="Weekly plan, tap to change">${Math.min(v.n,S.plan)}<em> / ${S.plan}</em></button></div>
   <div class="bar">${bars}</div>
-  <div class="tw">${b1}${b2}</div>
+  <div class="tw ${v.full?'one':''}">${b1}${b2}</div>
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
