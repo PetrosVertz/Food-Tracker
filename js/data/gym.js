@@ -369,6 +369,50 @@ const LIB_RAW = [
  ['kb_deadlift','Kettlebell deadlift','Άρσεις θανάτου με kettlebell','k','hinge','glutes:35 hamstrings:35 lower_back:30'],
  ['kb_carry','Kettlebell carry','Μεταφορά kettlebell','k','carry','forearms:35 traps:30 obliques:20 abs:15'],
  ['kb_two_hand_swing','American kettlebell swing','Αμερικάνικες αιωρήσεις kettlebell','k','hinge','glutes:40 hamstrings:30 delt_front:15 lower_back:15'],
+  // library 500, batch 1 (adductors, hamstrings, calves)
+ ['side_lying_adduction','Side-lying hip adduction','Πλάγια προσαγωγή ισχίου','w','hip','adductors:100'],
+ ['adductor_squeeze','Adductor ball squeeze','Ισομετρική σύσφιξη προσαγωγών με μπάλα','w','hip','adductors:100'],
+ ['copenhagen_adduction','Copenhagen hip adduction','Copenhagen προσαγωγή ισχίου','w','hip','adductors:75 obliques:25'],
+ ['short_copenhagen','Short-lever Copenhagen plank','Copenhagen σανίδα με στήριξη στο γόνατο','w','core_stab','adductors:65 obliques:35'],
+ ['slider_lateral_lunge','Slider lateral lunge','Πλάγιες προβολές με slider','w','lunge','adductors:45 quads:30 glutes:25'],
+ ['kb_lateral_lunge','Kettlebell lateral lunge','Πλάγιες προβολές με kettlebell','k','lunge','adductors:35 quads:35 glutes:30'],
+ ['landmine_lateral_lunge','Landmine lateral lunge','Πλάγιες προβολές με landmine','b','lunge','adductors:35 quads:35 glutes:30'],
+ ['kb_cossack','Goblet Cossack squat','Cossack καθίσματα με kettlebell','k','squat','adductors:35 quads:35 glutes:30'],
+ ['wide_leg_press','Wide-stance leg press','Πρέσα ποδιών με ανοιχτή στάση','m','squat','adductors:35 quads:35 glutes:30'],
+ ['kb_rdl','Kettlebell Romanian deadlift','Ρουμάνικες με kettlebell','k','hinge','hamstrings:55 glutes:30 lower_back:15'],
+ ['cable_rdl','Cable Romanian deadlift','Ρουμάνικες στο καλώδιο','c','hinge','hamstrings:50 glutes:35 lower_back:15'],
+ ['trap_bar_rdl','Trap bar Romanian deadlift','Ρουμάνικες με εξάγωνη μπάρα','b','hinge','hamstrings:50 glutes:30 lower_back:10 quads:10'],
+ ['deficit_rdl','Deficit Romanian deadlift','Ρουμάνικες με βάθος','b','hinge','hamstrings:60 glutes:25 lower_back:15'],
+ ['snatch_grip_rdl','Snatch-grip Romanian deadlift','Ρουμάνικες με πλατιά λαβή','b','hinge','hamstrings:45 glutes:25 upper_back:20 lower_back:10'],
+ ['b_stance_rdl','B-stance Romanian deadlift','Ρουμάνικες σε στάση B','d','hinge','hamstrings:50 glutes:40 lower_back:10'],
+ ['kb_sl_rdl','Kettlebell single-leg RDL','Ρουμάνικες με ένα πόδι με kettlebell','k','hinge','hamstrings:45 glutes:45 lower_back:10'],
+ ['landmine_sl_rdl','Landmine single-leg RDL','Ρουμάνικες με ένα πόδι με landmine','b','hinge','hamstrings:45 glutes:45 lower_back:10'],
+ ['db_stiff_leg','Dumbbell stiff-leg deadlift','Άρσεις με τεντωμένα πόδια με αλτήρες','d','hinge','hamstrings:60 glutes:25 lower_back:15'],
+ ['db_good_morning','Dumbbell good morning','Good morning με αλτήρα','d','hinge','hamstrings:45 lower_back:35 glutes:20'],
+ ['ssb_good_morning','Safety-bar good morning','Good morning με μπάρα ασφαλείας','b','hinge','hamstrings:45 lower_back:35 glutes:20'],
+ ['smith_good_morning','Smith machine good morning','Good morning στο Smith','m','hinge','hamstrings:45 lower_back:35 glutes:20'],
+ ['band_good_morning','Band good morning','Good morning με λάστιχο','e','hinge','hamstrings:45 lower_back:35 glutes:20'],
+ ['db_leg_curl','Dumbbell lying leg curl','Κάμψεις ποδιών πρηνηδόν με αλτήρα','d','legcurl','hamstrings:100'],
+ ['cable_leg_curl','Standing cable leg curl','Κάμψεις ποδιού όρθιος στο καλώδιο','c','legcurl','hamstrings:100'],
+ ['seated_sl_curl','Single-leg seated leg curl','Κάμψη ποδιού καθιστός με ένα πόδι','m','legcurl','hamstrings:100'],
+ ['kneeling_curl','Kneeling leg curl','Κάμψεις ποδιού γονατιστός','m','legcurl','hamstrings:100'],
+ ['razor_curl','Razor curl','Razor curl οπίσθιων μηριαίων','w','legcurl','hamstrings:75 glutes:15 calves:10'],
+ ['sl_ball_curl','Single-leg stability-ball curl','Κάμψεις ποδιού με μπάλα με ένα πόδι','w','legcurl','hamstrings:75 glutes:25'],
+ ['sl_back_ext','Single-leg back extension','Εκτάσεις μέσης με ένα πόδι','m','hinge','hamstrings:40 glutes:35 lower_back:25'],
+ ['ham_walkout','Hamstring walkout','Βηματισμοί γέφυρας οπίσθιων','w','hip','hamstrings:65 glutes:35'],
+ ['sl_ham_bridge','Single-leg hamstring bridge','Γέφυρα οπίσθιων με ένα πόδι','w','hip','hamstrings:55 glutes:45'],
+ ['bb_calf','Barbell calf raise','Γάμπες με μπάρα','b','calf','calves:100'],
+ ['bb_seated_calf','Barbell seated calf raise','Γάμπες καθιστός με μπάρα','b','calf','calves:100'],
+ ['db_seated_calf','Seated dumbbell calf raise','Γάμπες καθιστός με αλτήρες','d','calf','calves:100'],
+ ['cable_calf','Cable calf raise','Γάμπες στο καλώδιο','c','calf','calves:100'],
+ ['hack_calf','Hack squat calf raise','Γάμπες στο hack squat','m','calf','calves:100'],
+ ['belt_squat_calf','Belt squat calf raise','Γάμπες στο belt squat','m','calf','calves:100'],
+ ['sl_leg_press_calf','Single-leg calf press on leg press','Γάμπες στην πρέσα με ένα πόδι','m','calf','calves:100'],
+ ['sl_seated_calf','Single-leg seated calf raise','Γάμπες καθιστός με ένα πόδι','m','calf','calves:100'],
+ ['bent_knee_calf','Bent-knee calf raise','Γάμπες με λυγισμένα γόνατα','w','calf','calves:100'],
+ ['tiptoe_walk','Tiptoe farmer\'s walk','Περπάτημα στις μύτες με αλτήρες','d','carry','calves:70 forearms:20 traps:10'],
+ ['db_tibialis','Dumbbell tibialis raise','Ανυψώσεις κνήμης με αλτήρα','d','calf','calves:100'],
+ ['band_tibialis','Band tibialis raise','Ανυψώσεις κνήμης με λάστιχο','e','calf','calves:100'],
 ];
 
 // Cardio left the app (a possible future Cardio tab): the ids that were removed. Old workouts keep their history; saved presets and the week plan drop them (wire/05).
@@ -379,7 +423,8 @@ const CARDIO_GONE = new Set(['ski_erg', 'spin_bike', 'recumbent_bike', 'sled_pul
 const HOLD = { dead_hang: 8, active_hang: 6, flexed_arm_hang: 3, towel_hang: 6, plank: 10, side_plank: 8, reverse_plank: 8, bear_hold: 8, hollow_hold: 6, lsit: 4, tuck_lsit: 5,
   wall_sit: 8, glute_bridge_hold: 8, copenhagen: 6, pallof_hold: 6, spanish_squat: 6, superman: 5, plate_pinch: 6,
   farmer: 5, suitcase_carry: 5, kb_carry: 5,   // carries are timed (15 Dec 2026): seconds walked
-  leg_ext_hold: 6, calf_hold: 6, ham_bridge_hold: 8, wrist_hold: 5, curl_hold: 5, ext_rot_hold: 5 };   // 0.7.11 #18: tendon holds
+  leg_ext_hold: 6, calf_hold: 6, ham_bridge_hold: 8, wrist_hold: 5, curl_hold: 5, ext_rot_hold: 5,   // 0.7.11 #18: tendon holds
+  adductor_squeeze: 6, short_copenhagen: 6, tiptoe_walk: 5 };   // library 500, batch 1
 
 // 0.7.11 #18 (owner): tendon work per muscle (Strength by Muscle row / Gym hub group key): held and slow-lowering moves that load the tendon
 // under that muscle. The first id is the Gym Coach's pick when a muscle's training has grown for months with none of these (GymIntel.tendonNeed).
@@ -460,6 +505,14 @@ const SPECIFIC = {
   dips:['Stop if you feel a pinch at the front of the shoulder.','Σταμάτα αν νιώσεις τσίμπημα μπροστά στον ώμο.'],
   skullcrusher:['Lower toward the forehead or just behind the head; elbows point up.','Κατέβασε προς το μέτωπο ή λίγο πίσω από το κεφάλι· αγκώνες προς τα πάνω.'],
   face_pull:['Pull the rope toward your eyes and spread the ends apart.','Τράβα το σχοινί προς τα μάτια και άνοιξε τις άκρες.'],
+  side_lying_adduction:['Lie on your side, top leg crossed in front; lift the bottom leg with the inner thigh and lower slowly.','Ξάπλωσε στο πλάι με το πάνω πόδι μπροστά· σήκωσε το κάτω πόδι με τον εσωτερικό μηρό και κατέβασε αργά.'],
+  adductor_squeeze:['Ball or folded pad between the knees; squeeze hard and hold, breathing slowly.','Μπάλα ή διπλωμένο μαξιλάρι ανάμεσα στα γόνατα· σφίξε δυνατά και κράτα, αναπνέοντας αργά.'],
+  copenhagen_adduction:['Top leg on the bench, lift your hips up to a straight line, then lower them under control.','Το πάνω πόδι στον πάγκο· σήκωσε τη λεκάνη σε ευθεία γραμμή και κατέβασέ την ελεγχόμενα.'],
+  b_stance_rdl:['Back foot on its toes beside the front heel, only for balance; about 80 % of the weight stays on the front leg.','Το πίσω πόδι στις μύτες δίπλα στη μπροστινή φτέρνα, μόνο για ισορροπία· περίπου το 80 % του βάρους μένει στο μπροστινό πόδι.'],
+  razor_curl:['Knees just behind the pad; lean forward to flat while bending the knees, then pull back up with the hamstrings.','Γόνατα λίγο πίσω από το μαξιλάρι· γείρε μπροστά ως την οριζόντια λυγίζοντας τα γόνατα και τράβα πίσω με τους οπίσθιους.'],
+  bent_knee_calf:['Knees bent the whole time (this works the lower calf, the soleus); rise high and lower slowly.','Γόνατα λυγισμένα σε όλη την κίνηση (δουλεύει τον κάτω γαστροκνήμιο, τον υποκνημίδιο)· ανέβα ψηλά και κατέβα αργά.'],
+  tiptoe_walk:['Stay high on the balls of your feet for the whole walk; short steps, heels never touch.','Μείνε ψηλά στις μύτες σε όλη τη διαδρομή· μικρά βήματα, οι φτέρνες δεν ακουμπούν.'],
+  db_tibialis:['Sit on a bench with the dumbbell between your feet; pull the toes up toward the shins, then lower slowly.','Κάθισε σε πάγκο με τον αλτήρα ανάμεσα στα πέλματα· τράβα τα δάχτυλα προς τις κνήμες και κατέβασε αργά.'],
 };
 
 // ---------- other names (0.7.5): gym slang, big-brand machine names (Matrix, Technogym, Life Fitness, Hammer Strength, Cybex, Panatta, Gym80) and Greek names lifters use ----------
@@ -798,6 +851,49 @@ const ALSO_RAW = {
   kb_deadlift:'kb deadlift | kettlebell dl | sumo kettlebell deadlift',
   kb_carry:'kb carry | kettlebell farmer carry | kettlebell walk',
   kb_two_hand_swing:'american swing | overhead kettlebell swing | kb american swing',
+  side_lying_adduction:'side lying adduction | lying adductor raise | inner thigh leg raise | side lying inner thigh lift | προσαγωγοί στο πλάι | πλάγια προσαγωγή',
+  adductor_squeeze:'ball squeeze | adductor squeeze | groin squeeze | knee squeeze | σύσφιξη μπάλας | σφίξιμο μπάλας με τα γόνατα',
+  copenhagen_adduction:'copenhagen raise | copenhagen reps | copenhagen hip raise | dynamic copenhagen | copenhagen adductor raise | κοπεγχάγη επαναλήψεις',
+  short_copenhagen:'short copenhagen | bent-knee copenhagen | knee copenhagen plank | copenhagen regression | εύκολη copenhagen',
+  slider_lateral_lunge:'sliding lateral lunge | lateral slide lunge | side slide lunge | valslide lateral lunge | πλάγια ολίσθηση',
+  kb_lateral_lunge:'kb lateral lunge | kb side lunge | goblet lateral lunge | goblet side lunge | kettlebell side lunge | πλάγιες προβολές kettlebell',
+  landmine_lateral_lunge:'landmine side lunge | landmine lateral squat | landmine cossack | πλάγιες landmine',
+  kb_cossack:'kb cossack | kettlebell cossack squat | weighted cossack squat | goblet cossack | cossack με βάρος',
+  wide_leg_press:'wide leg press | wide stance leg press | sumo leg press | wide foot leg press | πρέσα ανοιχτά πόδια | πρέσα sumo',
+  kb_rdl:'kb rdl | kettlebell rdl | kb romanian deadlift | ρουμάνικες kettlebell',
+  cable_rdl:'cable rdl | cable romanian | cable stiff-leg deadlift | ρουμάνικες καλώδιο',
+  trap_bar_rdl:'trap bar rdl | hex bar rdl | hex bar romanian deadlift | ρουμάνικες εξάγωνη',
+  deficit_rdl:'deficit rdl | rdl off a plate | elevated rdl | ρουμάνικες σε πλατφόρμα',
+  snatch_grip_rdl:'snatch grip rdl | wide grip rdl | wide-grip romanian deadlift',
+  b_stance_rdl:'b stance rdl | kickstand rdl | staggered rdl | b-stance rdl | ρουμάνικες kickstand',
+  kb_sl_rdl:'kb single leg rdl | kettlebell single-leg deadlift | kb sl rdl | one-leg kettlebell rdl',
+  landmine_sl_rdl:'landmine rdl | landmine single leg deadlift | landmine sl rdl',
+  db_stiff_leg:'db stiff leg deadlift | dumbbell sldl | db sldl | dumbbell stiff-legged deadlift',
+  db_good_morning:'db good morning | goblet good morning | dumbbell goodmorning',
+  ssb_good_morning:'ssb good morning | safety squat bar good morning | yoke bar good morning',
+  smith_good_morning:'smith good morning | good morning smith machine | good morning στη μηχανή smith',
+  band_good_morning:'banded good morning | resistance band good morning | good morning λάστιχο',
+  db_leg_curl:'db leg curl | dumbbell hamstring curl | lying dumbbell leg curl | κάμψεις ποδιών με αλτήρα',
+  cable_leg_curl:'cable leg curl | cable hamstring curl | standing cable hamstring curl | ankle strap leg curl | κάμψεις ποδιού καλώδιο',
+  seated_sl_curl:'single leg seated curl | one leg seated curl | unilateral seated leg curl',
+  kneeling_curl:'kneeling leg curl machine | kneeling hamstring curl | kneeling single leg curl',
+  razor_curl:'razor curls | ghd razor curl | razor hamstring curl',
+  sl_ball_curl:'single leg swiss ball curl | one leg ball curl | single leg ball hamstring curl',
+  sl_back_ext:'single leg hyperextension | one leg back extension | single leg 45 back extension',
+  ham_walkout:'hamstring walk out | bridge walkout | glute bridge walkout | walkouts',
+  sl_ham_bridge:'single leg hamstring bridge | elevated single leg bridge | foot on bench bridge | one leg ham bridge | γέφυρα με ένα πόδι σε πάγκο',
+  bb_calf:'barbell standing calf raise | bb calf raise | standing barbell calf raise | γάμπες όρθιος με μπάρα',
+  bb_seated_calf:'seated barbell calf raise | bb seated calf | bar on knees calf raise',
+  db_seated_calf:'seated db calf raise | dumbbell seated calf | seated calf raise with dumbbells | dumbbell soleus raise',
+  cable_calf:'cable standing calf raise | calf raise cable | γάμπες καλώδιο',
+  hack_calf:'calf raise on hack squat | hack machine calf raise | hack calf press',
+  belt_squat_calf:'calf raise on belt squat | belt squat calves',
+  sl_leg_press_calf:'single leg calf press | one leg calf press | single leg leg press calf raise',
+  sl_seated_calf:'single leg seated calf | one leg seated calf raise | unilateral seated calf',
+  bent_knee_calf:'bent knee calf raise | bodyweight soleus raise | squat calf raise | γάμπες soleus',
+  tiptoe_walk:'farmer walk on toes | tiptoe walk | toe walk | calf walk | farmers walk on toes | περπάτημα στις μύτες',
+  db_tibialis:'db tibialis raise | weighted tib raise | seated tibialis raise | dumbbell tib raise | dumbbell shin raise',
+  band_tibialis:'band dorsiflexion | banded tib raise | band shin raise | band ankle dorsiflexion',
 };
 const ALSO = Object.fromEntries(Object.entries(ALSO_RAW).map(([k, v]) => [k, v.split('|').map(s => s.trim()).filter(Boolean)]));
 
@@ -811,7 +907,7 @@ const EX_NEAR_RAW = {
   lat_pulldown: 'wide_pulldown close_pulldown neutral_pulldown iso_pulldown',
   pec_deck: 'cable_fly db_fly cable_crossover pec_deck_single',
   cable_fly: 'cable_crossover low_cable_fly high_cable_fly',
-  rdl: 'stiff_leg db_rdl smith_rdl good_morning single_leg_rdl',
+  rdl: 'stiff_leg db_rdl smith_rdl good_morning single_leg_rdl kb_rdl cable_rdl trap_bar_rdl deficit_rdl snatch_grip_rdl',
   deadlift: 'sumo_deadlift trap_bar_dl rdl',
   skullcrusher: 'db_skullcrusher ez_overhead overhead_cable jm_press',
   pushdown: 'rope_pushdown single_arm_pushdown',
@@ -825,14 +921,31 @@ const EX_NEAR_RAW = {
   lateral_db: 'cable_lateral machine_lateral seated_lateral',
   reverse_pec: 'reverse_fly cable_rear_fly face_pull',
   hip_thrust: 'glute_bridge machine_thrust smith_hip_thrust',
-  lying_curl: 'seated_curl standing_curl',
+  lying_curl: 'seated_curl standing_curl db_leg_curl kneeling_curl',
   bb_curl: 'ez_curl db_curl cable_curl',
   hammer_curl: 'rope_hammer cross_body_hammer',
   dips: 'dip_bar_triceps machine_dip bench_dips',
   crunch: 'cable_crunch ab_machine',
   leg_raise: 'hanging_knee_raise knee_raise toes_to_bar',
-  standing_calf: 'seated_calf leg_press_calf smith_calf',
+  standing_calf: 'seated_calf leg_press_calf smith_calf bb_calf cable_calf hack_calf belt_squat_calf',
   bulgarian: 'smith_split_squat lunges reverse_lunge',
+  adductor: 'cable_adduction band_adduction side_lying_adduction wide_leg_press',
+  copenhagen: 'copenhagen_adduction short_copenhagen adductor_squeeze',
+  lateral_lunge: 'kb_lateral_lunge slider_lateral_lunge landmine_lateral_lunge cossack kb_cossack',
+  single_leg_rdl: 'kb_sl_rdl landmine_sl_rdl b_stance_rdl',
+  stiff_leg: 'db_stiff_leg deficit_rdl',
+  good_morning: 'db_good_morning ssb_good_morning smith_good_morning band_good_morning',
+  seated_curl: 'seated_sl_curl',
+  standing_curl: 'cable_leg_curl kneeling_curl',
+  nordic: 'razor_curl glute_ham_raise',
+  swiss_ball_curl: 'sl_ball_curl slider_curl ham_walkout',
+  sl_ham_bridge: 'ham_walkout single_leg_hip_thrust',
+  hyperextension: 'sl_back_ext',
+  seated_calf: 'db_seated_calf bb_seated_calf sl_seated_calf bent_knee_calf',
+  leg_press_calf: 'sl_leg_press_calf',
+  db_calf: 'single_leg_calf db_seated_calf',
+  tibialis: 'db_tibialis band_tibialis',
+  farmer: 'tiptoe_walk',
 };
 // short or other spellings of single words, read the same on both sides of a search (what you type and every name)
 const EX_WORDS = { db: 'dumbbell', dbs: 'dumbbell', dumbell: 'dumbbell', dumbel: 'dumbbell', bb: 'barbell', kb: 'kettlebell', ez: 'ez', ext: 'extension', exts: 'extension',
@@ -1200,7 +1313,9 @@ const ATT_EX = {
  woodchop:['single','single rope',{ rope:'obliques:73 abs:27' },'E'], pallof:['single','single vbar rope',{ vbar:'obliques:68 abs:32', rope:'obliques:69 abs:31' },'E'], pallof_hold:['single','single vbar rope',{ vbar:'obliques:68 abs:32', rope:'obliques:69 abs:31' },'E'],
  // legs
  cable_pullthrough:['rope','rope vbar straight',{ vbar:'glutes:56 hamstrings:44', straight:'glutes:54 hamstrings:46' },'E'], cable_kickback:['ankle','ankle single',{ single:'glutes:88 hamstrings:12' },'E'],
- cable_abduction:['ankle','ankle single',{},'N'], cable_adduction:['ankle','ankle single',{},'N'] };
+ cable_abduction:['ankle','ankle single',{},'N'], cable_adduction:['ankle','ankle single',{},'N'],
+ // library 500, batch 1 (adductors, hamstrings, calves)
+ cable_rdl:['straight','straight rope vbar',{ rope:'hamstrings:48 glutes:35 lower_back:13 forearms:4', vbar:'hamstrings:49 glutes:35 lower_back:13 forearms:3' },'E'], cable_leg_curl:['ankle','ankle',{},'N'], cable_calf:['straight','straight',{},'N'] };
 // ATT_EST: the shifts that are the app's own small estimates, not from studies or clear mechanics (owner, Dec 2026: every tile shows its muscles with
 // up / down arrows on the attachment dial). Mostly grip (a bare cable end or a rope = a bit more forearm; a wrist cuff = none) and hand width / angle.
 // Owner reviewed: no. Only exercises with one muscle in the app and no grip change stay without a shift (wrist curl, hip abduction / adduction, cuff on a cross-body extension).
@@ -1217,7 +1332,8 @@ rope_hammer.single rope_hammer.vbar pushdown.vbar pushdown.rope pushdown.ez push
 overhead_cable.straight overhead_cable.ez overhead_cable.single cross_body_ext.none single_arm_pushdown.none single_arm_pushdown.rope
 reverse_pushdown.ez reverse_pushdown.single cable_crunch.straight cable_crunch.vbar kneeling_cable_crunch.straight kneeling_cable_crunch.vbar
 oblique_cable_crunch.rope woodchop.rope pallof.vbar pallof.rope pallof_hold.vbar pallof_hold.rope cable_pullthrough.vbar cable_pullthrough.straight
-cable_kickback.single`.split(/\s+/));
+cable_kickback.single
+cable_rdl.rope cable_rdl.vbar`.split(/\s+/));
 // exercises that show both the Attachment and the Machine Position icon (owner H22)
 const ATT_BOTH = ['lat_pulldown', 'seated_row'];
 // Machine Position (handoff part 04, owner G2 / H11): the position names (strings mp_<key>) and which ones a kind of machine suggests first (by movement pattern)

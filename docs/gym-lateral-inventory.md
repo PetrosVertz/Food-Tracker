@@ -1,6 +1,6 @@
 # Exercise inventory — Left / Right default, load unit, rep unit
 
-333 built-in exercises · 76 open paired · 29 flagged AMBIGUOUS (equipment setup cannot be told from the catalog; a labelled default is used and the load chip changes it).
+376 built-in exercises · 95 open paired · 28 flagged AMBIGUOUS (equipment setup cannot be told from the catalog; a labelled default is used and the load chip changes it).
 
 Generated from `js/data/gym-lat.js` (the code is the source; `node tools/lat-test.js` checks every built-in ID is covered). Mode P = opens as Left / Right rows, C = one row.
 
@@ -339,3 +339,46 @@ Generated from `js/data/gym-lat.js` (the code is the source; `node tools/lat-tes
 | kb_deadlift | Kettlebell deadlift | kettlebell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
 | kb_carry | Kettlebell carry | kettlebell | C | hand | 1 | both | reps |  | **AMBIGUOUS: one implement assumed; can also be done one side at a time (use Left / Right)** |
 | kb_two_hand_swing | American kettlebell swing | kettlebell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| side_lying_adduction | Side-lying hip adduction | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| adductor_squeeze | Adductor ball squeeze | bodyweight | C | bw | 1 | both | sec |  | Hold; time is kept in the reps field as before |
+| copenhagen_adduction | Copenhagen hip adduction | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| short_copenhagen | Short-lever Copenhagen plank | bodyweight | P | bw | 1 | side | sec |  | Side hold per side; time is kept in the reps field as before |
+| slider_lateral_lunge | Slider lateral lunge | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| kb_lateral_lunge | Kettlebell lateral lunge | kettlebell | P | hand | 1 | side | reps |  | One goblet bell; reps per leg |
+| landmine_lateral_lunge | Landmine lateral lunge | barbell | P | bar | 1 | side | reps |  | Landmine: weight is the plates on the bar end; reps per leg. Barbell equipment but the L \| R control must exist |
+| kb_cossack | Goblet Cossack squat | kettlebell | P | hand | 1 | side | reps |  | One goblet bell; reps per side |
+| wide_leg_press | Wide-stance leg press | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| kb_rdl | Kettlebell Romanian deadlift | kettlebell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| cable_rdl | Cable Romanian deadlift | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| trap_bar_rdl | Trap bar Romanian deadlift | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| deficit_rdl | Deficit Romanian deadlift | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| snatch_grip_rdl | Snatch-grip Romanian deadlift | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| b_stance_rdl | B-stance Romanian deadlift | dumbbell | P | hand | 2 | side | reps |  | Two dumbbells; weight is per hand; reps per working leg |
+| kb_sl_rdl | Kettlebell single-leg RDL | kettlebell | P | hand | 1 | side | reps |  | One kettlebell, one side at a time |
+| landmine_sl_rdl | Landmine single-leg RDL | barbell | P | bar | 1 | side | reps |  | Landmine: weight is the plates on the bar end; reps per leg. Barbell equipment but the L \| R control must exist |
+| db_stiff_leg | Dumbbell stiff-leg deadlift | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| db_good_morning | Dumbbell good morning | dumbbell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| ssb_good_morning | Safety-bar good morning | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| smith_good_morning | Smith machine good morning | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| band_good_morning | Band good morning | band | C | band | 1 | both | reps |  | Band |
+| db_leg_curl | Dumbbell lying leg curl | dumbbell | C | hand | 1 | both | reps |  | One dumbbell held between the feet: weight is that dumbbell |
+| cable_leg_curl | Standing cable leg curl | cable | P | stack | 1 | side | reps |  | Single cable handle worked one side at a time: weight is the stack per side |
+| seated_sl_curl | Single-leg seated leg curl | machine | P | stack | 1 | side | reps |  | Machine one limb at a time: stack weight; reps per side |
+| kneeling_curl | Kneeling leg curl | machine | P | stack | 1 | side | reps |  | Machine one limb at a time: stack weight; reps per side |
+| razor_curl | Razor curl | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| sl_ball_curl | Single-leg stability-ball curl | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| sl_back_ext | Single-leg back extension | machine | P | stack | 1 | side | reps |  | Bench one leg at a time: added weight held; reps per side |
+| ham_walkout | Hamstring walkout | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| sl_ham_bridge | Single-leg hamstring bridge | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| bb_calf | Barbell calf raise | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| bb_seated_calf | Barbell seated calf raise | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| db_seated_calf | Seated dumbbell calf raise | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells on the knees: weight is per hand |
+| cable_calf | Cable calf raise | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| hack_calf | Hack squat calf raise | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| belt_squat_calf | Belt squat calf raise | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| sl_leg_press_calf | Single-leg calf press on leg press | machine | P | stack | 1 | side | reps |  | Machine one limb at a time: stack weight; reps per side |
+| sl_seated_calf | Single-leg seated calf raise | machine | P | stack | 1 | side | reps |  | Machine one limb at a time: stack weight; reps per side |
+| bent_knee_calf | Bent-knee calf raise | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| tiptoe_walk | Tiptoe farmer's walk | dumbbell | C | hand | 2 | both | sec |  | Carry; time walked in seconds, kept in the reps field. Two dumbbells: weight is per hand |
+| db_tibialis | Dumbbell tibialis raise | dumbbell | C | hand | 1 | both | reps |  | One dumbbell held between the feet: weight is that dumbbell |
+| band_tibialis | Band tibialis raise | band | P | band | 1 | side | reps |  | Band; reps per side |

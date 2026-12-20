@@ -120,3 +120,6 @@ Fits are listed from the most used to the least used (the order of the attachmen
 | Cable kickback `cable_kickback` | Ankle Strap | Ankle Strap, Single Handle | E | Main: Glutes; Also: Hamstrings (glutes 90, hamstrings 10) | **Single Handle** (estimate): glutes 88, hamstrings 12 (Main: Glutes; Also: Hamstrings) |
 | Cable hip abduction `cable_abduction` | Ankle Strap | Ankle Strap, Single Handle | N | Main: Abductors (side glutes) (abductors 100) | none |
 | Cable hip adduction `cable_adduction` | Ankle Strap | Ankle Strap, Single Handle | N | Main: Adductors (adductors 100) | none |
+| Cable Romanian deadlift `cable_rdl` | Straight Bar | Straight Bar, Rope, V-Bar | E | (hamstrings 50, glutes 35, lower back 15) | **Rope** (estimate): hamstrings 48, glutes 35, lower back 13, forearms 4<br>**V-Bar** (estimate): hamstrings 49, glutes 35, lower back 13, forearms 3 |
+| Standing cable leg curl `cable_leg_curl` | Ankle Strap | Ankle Strap | N | (hamstrings 100) | none |
+| Cable calf raise `cable_calf` | Straight Bar | Straight Bar | N | (calves 100) | none |
