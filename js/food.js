@@ -143,18 +143,18 @@ function render(){
     const pt = portion(f), x = pt.amt / 100;
     const sc = v => (v === null || v === undefined || isNaN(v)) ? null : v * x;
     const chk = f.checked ? `<span class="fchk" title="${t('chkTick')}" aria-label="${t('chkTick')}">${svgIcon('check', 10, 3.4)}</span>` : '';
-    return `<div class="card eatrow" data-id="${f.id}">${eatIco(f.cat, isAIFood(f))}<div class="et"><span class="name"><span class="nmt">${mqHtml(esc(foodTitle(foodName(f))))}</span>${nameTag(foodName(f), f.state)}${chk}</span>
+    return `<div class="card eatrow" data-id="${f.id}">${eatIco(f, isAIFood(f))}<div class="et"><span class="name"><span class="nmt">${mqHtml(esc(foodTitle(foodName(f))))}</span>${nameTag(foodName(f), f.state)}${chk}</span>
       <small class="esub"><b class="p">P ${fmt(sc(f.protein))}</b> · <b class="c">C ${fmt(sc(f.carbs))}</b> · <b class="f">F ${fmt(sc(f.fat))}</b> · <span class="eamt">${esc(pt.label)}${pt.size ? ' · ' + esc(pt.size) : ''}</span></small></div>
       <span class="ekc">${f.kcal == null ? '–' : Math.round(f.kcal * x)}<small>kcal</small>${estUnder(isAIFood(f))}</span></div>`;
   };
   // Refinement Patch 32 (#66): no All Foods drop-down. "Total Saved Foods : X", then one pill per category (icon, name, slanted count in the
   // theme colour, no arrow). A tap opens that category downwards; only one is open at a time (owner Q27). Searching shows the matches straight away.
   if(tokens.length){ $('list').innerHTML = items.map(cardOf).join(''); return; }
-  const groups = {}; items.forEach(f => (groups[f.cat || 'none'] = groups[f.cat || 'none'] || []).push(f));
-  const order = [...CATS.map(c => c.id).filter(id => groups[id]), ...(groups.none ? ['none'] : [])];
+  const groups = {}; items.forEach(f => { const k = foodCat30(f) || 'none'; (groups[k] = groups[k] || []).push(f); });   // Food Picker 30: the 30 categories, foods with none under No Type
+  const order = [...FOOD30.map(c => c.k).filter(id => groups[id]), ...(groups.none ? ['none'] : [])];
   if(FCAT.open && !groups[FCAT.open]) FCAT.open = null;
-  $('list').innerHTML = `<div class="fltotal"><span>${esc(t('totSaved'))}</span><b>${foods.length}</b></div>` + order.map(id => { const c = CATS.find(x => x.id === id), op = FCAT.open === id;
-    return `<button class="foldh catfold ${op ? 'open' : ''}" data-fcat="${id}" aria-expanded="${op}"><b>${c ? catIcon(c.id) + esc(L(c)) : t('noType')}</b><span class="fn">${groups[id].length}</span></button>` +
+  $('list').innerHTML = `<div class="fltotal"><span>${esc(t('totSaved'))}</span><b>${foods.length}</b></div>` + order.map(id => { const c = FOOD30_KEY[id], op = FCAT.open === id;
+    return `<button class="foldh catfold ${op ? 'open' : ''}" data-fcat="${id}" aria-expanded="${op}"><b>${c ? food30Icon(c.k, 20) + esc(L(c)) : t('noType')}</b><span class="fn">${groups[id].length}</span></button>` +
       (op ? `<div class="foldb catbody">${groups[id].map(cardOf).join('')}</div>` : ''); }).join('');
 }
 
@@ -517,8 +517,8 @@ function drawIngResults(){
   if(!text){ $('iResults').innerHTML = `<div class="hint">${t('typeToSearch')}</div>`; $('iSaveWrap').classList.add('hide'); return; }
   lastLocal = searchLocal(text);
   let h = '';
-  if(lastLocal.mine.length) h += `<div class="sgroup">${t('grpMine')}</div>` + lastLocal.mine.map((f,i) => itemHtml('m', i, catIcon(f.cat), foodName(f), `${f.noBrand ? '' : esc(f.brand) + ' · '}${macroLine(f)}`)).join('');
-  if(lastLocal.std.length) h += `<div class="sgroup">${t('grpStd')}</div>` + lastLocal.std.map((g,i) => itemHtml('s', i, catIcon(g.cat), L(g), `${macroLine(g)} · ${t('stdValues')}`)).join('');
+  if(lastLocal.mine.length) h += `<div class="sgroup">${t('grpMine')}</div>` + lastLocal.mine.map((f,i) => itemHtml('m', i, foodIcon(f), foodName(f), `${f.noBrand ? '' : esc(f.brand) + ' · '}${macroLine(f)}`)).join('');
+  if(lastLocal.std.length) h += `<div class="sgroup">${t('grpStd')}</div>` + lastLocal.std.map((g,i) => itemHtml('s', i, foodIcon(g), L(g), `${macroLine(g)} · ${t('stdValues')}`)).join('');
   if(ING.online.length && ING.onlineQ === text) h += `<div class="sgroup">${t('grpOnline')}</div>` + ING.online.map((d,i) => itemHtml('o', i, '', d.name, `${esc(d.brand || '')}${d.brand ? ' · ' : ''}${macroLine(d)}`)).join('');
   else h += `<button class="btn" id="iOnline" style="width:100%;margin-top:12px">${t('searchOnline', { q: esc(text) })}</button>`;
   if(ING.onlineQ === text && !ING.online.length && !lastLocal.mine.length && !lastLocal.std.length && !ING.busy) h = emptyState('search', t('nothingFound'), t('tryAnother'));
