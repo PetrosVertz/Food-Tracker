@@ -96,6 +96,11 @@ const POP_DRAWN = { ovSetup: 'drawSetup() in js/ui.js draws the frame' };
 function popRules(html, css, js, uiSrc){
   const bad = [], full = ((uiSrc.match(/POP_FULL = '([^']+)'/) || [])[1] || ''), own = ((uiSrc.match(/POP_OWN = '([^']+)'/) || [])[1] || '');
   if (!full || !own) return { bad: ['POP_FULL / POP_OWN not found in js/ui.js'], n: 0 };
+  // rule 14 (two windows at once): the separate-window list names real windows, and open()/close() still run the stacking
+  const sep = ((uiSrc.match(/POP_SEPARATE = '([^']+)'/) || [])[1] || '');
+  if (!sep) bad.push('POP_SEPARATE not found in js/ui.js (rule 14)');
+  else sep.split(',').map(x => x.trim().replace(/^#/, '')).forEach(id => { if (!html.includes(`id="${id}"`)) bad.push(`POP_SEPARATE names ${id}, which is not a window in index.html (rule 14)`); });
+  if (!/stackIn\(el, under\)/.test(uiSrc) || !/stackOut\(el\)/.test(uiSrc)) bad.push('open()/close() no longer call stackIn / stackOut (rule 14: two windows at once)');
   const fullCls = full.split(',').map(x => x.trim().replace(/^\./, '')), ownIds = own.split(',').map(x => x.trim().replace(/^#/, ''));
   let n = 0;
   for (const m of html.matchAll(/<div class="overlay[^"]*" id="(\w+)"[^>]*>\s*(<div class="sheet([^"]*)"[^>]*>)?((?:(?!<div class="overlay)[\s\S]){0,900})/g)) {
@@ -134,7 +139,7 @@ function popRules(html, css, js, uiSrc){
     [['css/x.css', '#ovNewX.open>.sheet{animation:myIn .3s}']], [['js/x.js', "$('ovNewX').classList.add('open')"]], read('js/ui.js'));
   if (probe.bad.length < 5) fail(`pop-up rules: the guard missed a bad test window (${probe.bad.length} of 5 caught: ${probe.bad.join(" / ")})`);
   if (r.bad.length) r.bad.forEach(b => fail('pop-up rules: ' + b));
-  else ok(`pop-up rules: ${r.n} windows use the frame or a listed exception, open/close only through open()/close(), all motion in css/motion.css, tab pills pinned under the title (docs/popup-redesign/RULES.md)`); }
+  else ok(`pop-up rules: ${r.n} windows use the frame or a listed exception, open/close only through open()/close(), all motion in css/motion.css, tab pills pinned under the title, two windows at once slide inside or step back (docs/popup-redesign/RULES.md)`); }
 
 // 6. Emoji left on screen (information only)
 const emo = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B06}\u{2190}-\u{21FF}\u{24D8}\u{FF0B}\u{2305}\u{25A5}\u{25B6}\u{25BE}\u{25B8}]/u;
@@ -791,6 +796,7 @@ const E2E = [
   { f: 'tools/hist-edit-e2e.js', ok: 'edit past workout e2e', fail: 'edit past workout e2e', strict: false, t: 240000 },
   { f: 'tools/effort-e2e.js', ok: 'effort e2e (slider, coach line, RECOVERY+ hours, Edit Workout one save)', fail: 'effort e2e', strict: false, t: 240000 },
   { f: 'tools/streak-e2e.js', ok: 'streak + freeze + planner icons e2e', fail: 'streak + freeze + planner icons e2e', strict: false, t: 240000 },
+  { f: 'tools/stack-e2e.js', ok: 'two windows at once e2e (Slide Inside, Step Back, finger pull, close both, Reduce Motion)', fail: 'two windows at once e2e', strict: false, t: 240000 },
   { f: 'tools/flame-e2e.js', ok: 'streak flame e2e (colour + intensity ladder, number colour, motion, Reduce Motion)', fail: 'streak flame e2e', strict: false, t: 240000 },
   { f: 'tools/tpl-del-e2e.js', ok: 'workout QR + template delete e2e', fail: 'workout QR + template delete e2e', strict: false, t: 240000 },
   { f: 'tools/lib-sections-e2e.js', ok: 'workout library sections e2e', fail: 'workout library sections e2e', strict: false, t: 240000 },
