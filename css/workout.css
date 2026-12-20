@@ -654,6 +654,10 @@ body.inses .coachbub{display:none!important}
 .tierbadge{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--trc);cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* 0.7.10.2 rank plate (rankIcon): an <img> of img/rank/…; fixed size from its width/height so nothing jumps while it loads */
 .rankic{display:block;flex:0 0 auto;object-fit:contain;-webkit-user-drag:none;user-select:none}
+/* rank plates 2.0 (owner 20 Dec 2026): hover lifts the plate a touch (1.03) and brightens its metal; no glow. Plates greyed out (no rank / re-rank) keep their look */
+@media (hover:hover){.tierbadge .rankic{transition:transform .45s cubic-bezier(.34,1.56,.64,1),filter .3s ease}
+  .tierbadge:not(.rankna):not(.rerank):hover .rankic{transform:scale(1.03);filter:brightness(1.08) contrast(1.04)}}
+@media (prefers-reduced-motion:reduce){.tierbadge .rankic{transition:none}}
 .pfempty{margin:0;padding:var(--s2) 0;color:var(--t-muted);font-size:var(--fs-label);line-height:1.45}
 .pform{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;margin-top:var(--s3)}
 .ormrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--t-line)}
@@ -805,6 +809,50 @@ body.inses .coachbub{display:none!important}
 .rc-first .rcflash{animation:rcFlash .9s .42s ease-out}
 .rc-first .rcpt{animation-delay:.45s!important}
 .rc-first .rclbl{animation:rcPop .5s .5s both cubic-bezier(.3,1.5,.6,1)}
+/* rank plates 2.0 (owner 20 Dec 2026, "spin, then unlock"): once the coin has landed, the new plate gets the unlock finish: a ring of light
+   opens out, three shine passes cross the face (left, right, left) and stars pop around the rim. Flat over the coin, transform/opacity only.
+   --rd: the plate's face size; Titan (.tt) is a figure, not a disc: stars only. Rank Changed (down) and Reduce Motion: none */
+.rcfin{position:absolute;left:50%;top:50%;width:var(--rd);height:var(--rd);margin:calc(var(--rd) / -2) 0 0 calc(var(--rd) / -2);pointer-events:none}
+.rcfin>*{position:absolute;opacity:0}
+.rcring{inset:0;border-radius:50%;border:3px solid currentColor}
+.rcsheen{inset:0;border-radius:50%;overflow:hidden;opacity:1}
+.rcsheen i{position:absolute;top:-10%;bottom:-10%;left:50%;width:34%;margin-left:-17%;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12) 30%,rgba(255,255,255,.75) 55%,rgba(255,255,255,.1) 70%,transparent);transform:translateX(-200%) skewX(-20deg)}
+.rcsheen i:nth-child(3){width:14%;margin-left:-7%}
+.rcstar{background:#fff;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)}
+.rcfin.tt .rcring,.rcfin.tt .rcsheen{display:none}
+.rc-up .rcring{animation:rcRing .7s 1.75s cubic-bezier(.2,.7,.3,1)}.rc-first .rcring{animation:rcRing .7s .85s cubic-bezier(.2,.7,.3,1)}
+.rc-up .rcsheen i:nth-child(1){animation:rcPass .5s 1.75s ease-in-out}.rc-first .rcsheen i:nth-child(1){animation:rcPass .5s .85s ease-in-out}
+.rc-up .rcsheen i:nth-child(2){animation:rcPassR .5s 2.05s ease-in-out}.rc-first .rcsheen i:nth-child(2){animation:rcPassR .5s 1.15s ease-in-out}
+.rc-up .rcsheen i:nth-child(3){animation:rcPass .4s 2.4s ease-in-out}.rc-first .rcsheen i:nth-child(3){animation:rcPass .4s 1.5s ease-in-out}
+.rc-up .rcstar{animation:rcStar .7s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(2.6s + var(--d))}
+.rc-first .rcstar{animation:rcStar .7s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(1.7s + var(--d))}
+@keyframes rcRing{0%{opacity:.95;transform:scale(.95)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes rcPass{0%{opacity:1;transform:translateX(-200%) skewX(-20deg)}100%{opacity:1;transform:translateX(200%) skewX(-20deg)}}
+@keyframes rcPassR{0%{opacity:1;transform:translateX(200%) skewX(-20deg)}100%{opacity:1;transform:translateX(-200%) skewX(-20deg)}}
+@keyframes rcStar{0%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1.4) rotate(45deg)}100%{opacity:0;transform:scale(0) rotate(90deg)}}
+/* Titan (owner 20 Dec 2026): not a coin. The old plate slides left and fades, the Titan comes in from the right, a fire burns behind him
+   (flames: soft drops of fire rising and shrinking, on a loop while the window is open) and embers rise. transform/opacity only */
+.rtstage .rtold,.rtstage .rtnew{position:absolute;left:50%;top:50%;width:168px;height:168px;margin:-84px 0 0 -84px}
+.rtstage .rtnew,.rtfire{opacity:0}
+.rtfire{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
+.rtfire::before{content:"";position:absolute;inset:4% -6% 0;border-radius:50%;background:radial-gradient(52% 48% at 50% 66%,rgba(255,130,40,.7),rgba(255,70,20,.3) 52%,rgba(255,60,20,0) 72%);animation:rtGlow 1.3s ease-in-out infinite alternate}
+.rtfire::after{content:"";position:absolute;left:14%;right:14%;bottom:12%;height:22%;border-radius:50%;background:radial-gradient(50% 50% at 50% 60%,#ffe9a0,#ff9a2a 45%,rgba(255,80,20,0) 75%);animation:rtGlow .9s ease-in-out infinite alternate-reverse}
+.rtfire i{position:absolute;bottom:14%;left:calc(50% + var(--x));width:var(--w);height:calc(var(--w) * 1.9);margin-left:calc(var(--w) / -2);opacity:0;transform-origin:50% 100%;
+  border-radius:50% 50% 50% 50% / 72% 72% 28% 28%;background:radial-gradient(50% 60% at 50% 72%,#fff4c0,#ffb32e 30%,#ff5c1f 56%,rgba(210,40,10,0) 78%);
+  animation:rtFlame var(--t) cubic-bezier(.4,0,.8,.6) var(--d) infinite}
+@keyframes rtFlame{0%{opacity:0;transform:translateY(8px) scale(.8,.45)}18%{opacity:1;transform:translateY(0) scale(1,.8)}100%{opacity:0;transform:translateY(-96px) scale(.25,1.15)}}
+@keyframes rtGlow{from{opacity:.7;transform:scale(.96)}to{opacity:1;transform:scale(1.04)}}
+.rc-titan .rtold{animation:rtOut .65s cubic-bezier(.5,0,.8,.4) forwards}
+.rc-titan .rtnew{animation:rtIn .8s .35s cubic-bezier(.2,.9,.3,1.15) both}
+.rc-titan .rtfire{animation:rtFireIn .6s .7s ease-out both}
+.rc-titan .rcpt{animation:rcRise 1.4s ease-out infinite}
+.rc-titan .rclbl{animation:rcPop .5s 1.05s both cubic-bezier(.3,1.5,.6,1)}
+@keyframes rtOut{to{transform:translateX(-150px) scale(.85);opacity:0}}
+@keyframes rtIn{from{transform:translateX(160px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@keyframes rtFireIn{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:none}}
+.rc-reduce .rtold{animation:rcFadeOut .4s forwards}.rc-reduce .rtnew{animation:rcFadeIn .4s both}.rc-reduce .rtfire{opacity:1}
+.rc-reduce .rtfire i,.rc-reduce .rtfire::before,.rc-reduce .rtfire::after{animation:none}
 /* Reduce Motion: a plain cross-fade, no spin, no sparks */
 .rc-reduce .rcA{visibility:visible;animation:rcFadeOut .4s forwards}
 .rc-reduce .rcB{visibility:visible;animation:rcFadeIn .4s both}
