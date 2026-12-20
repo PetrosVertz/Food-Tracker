@@ -43,7 +43,7 @@ const FOOD_CAR = pillCarousel($('fTabs'), {
 
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it
 $('fab').addEventListener('click', () => { const a = $('fab').dataset.action;
-  if(a === 'supps') openSupp(null); else if(a === 'today') openLogSearch(); else if(a === 'fridge') open('ovShop');
+  if(a === 'supps') openSuppLib(); else if(a === 'today') openLogSearch(); else if(a === 'fridge') open('ovShop');
   else if(a === 'gym') $('gStart').click(); else if(a === 'gymlib') openTplNew();
   else { pendingBarcode = null; openForm({}, null, 'new'); } });   // Food Track: ＋ Add Food = type it in
 // Refinements #4 (change 22A): Recipes shows its three options stacked: Suggest a Recipe and Quick Recipe (the Food Coach chef face
@@ -362,8 +362,6 @@ $('qmSearch').addEventListener('input', renderQuickMeals);
 $('mealNewBtn').addEventListener('click', () => { openCook(null, 'new', true); setTimeout(() => $('cName').focus(), 150); });
 $('qmList').addEventListener('click', e => { const lg = e.target.closest('[data-qlog]'); if(lg){ logQuickMeal(lg.dataset.qlog); return; } const c = e.target.closest('[data-qid]'); if(c) openMeal(c.dataset.qid); });
 $('mdMove').addEventListener('click', () => moveMeal(openMealId));
-// Supplements: the daily Yes / No question
-$('suppQ').addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if(!b) return; suppAnswer(b.dataset.sq); renderAll(); renderFoodHub(); });
 
 $('mList').addEventListener('click', e => { const c = e.target.closest('[data-mid]'); if(c) openMeal(c.dataset.mid); });
 
@@ -393,14 +391,19 @@ const suppIcon = s => `<span class="sic">${suppPic(16)}</span>`;
 
 const unitLabel = u => t('u_' + u);
 
-$('sList').addEventListener('click', e => { const c = e.target.closest('[data-sid]'); if(!c) return; const id = c.dataset.sid, d = todayKey();
-  if(e.target.closest('[data-take]')){ setTakes(d, id, [...takesOf(d, id), nowHM()].sort()); Phone.haptic(); renderAll(); return; }
-  const x = e.target.closest('[data-tkx]'); if(x){ const a = takesOf(d, id).slice(); a.splice(+x.dataset.tkx, 1); setTakes(d, id, a); renderAll(); return; }
-  if(e.target.closest('.take,input')) return;
-  const s = supps.find(x => x.id === id); if(s) openSupp(s); });
-
-$('sList').addEventListener('change', e => { const i = e.target.closest('[data-tkt]'); if(!i) return; const id = i.closest('[data-sid]').dataset.sid, d = todayKey(), a = takesOf(d, id).slice();
-  a[+i.dataset.tkt] = i.value || a[+i.dataset.tkt]; setTakes(d, id, a.sort()); renderAll(); });
+// the Supplements page (owner 20 Dec 2026): tick = taken now (tick again = not taken, Undo in the toast); tap a row = the info window
+$('sList').addEventListener('click', e => { const r = e.target.closest('.srow[data-sid]'); if(!r) return;
+  if(e.target.closest('[data-stick]')) suppTick(r.dataset.sid); else openSuppInfo(r.dataset.sid); });
+// Add Supplement = the Library: search, category chips, + = the Add window, a row = the info window, Add Your Own = the old form
+$('slQ').addEventListener('input', drawSuppLib);
+$('slCats').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if(!b) return; SL.cat = b.dataset.sc; drawSuppCats(); drawSuppLib();
+  const on = $('slCats').querySelector('.on'); if(on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }); });
+$('slList').addEventListener('click', e => { if(e.target.closest('[data-own]')){ openSupp(null); return; } const r = e.target.closest('[data-q]'); if(!r) return; const have = suppHave(r.dataset.q);
+  if(e.target.closest('[data-sladd]') && !have) openSuppAdd(r.dataset.q, null); else if(have) openSuppInfo(have.id); else openSuppInfo(null, r.dataset.q); });
+$('ovSuppInfo').addEventListener('click', suppInfoTap);
+$('ovSuppInfo').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-siedit]')){ e.preventDefault(); suppInfoTap(e); } });
+$('ovSuppAdd').addEventListener('click', suppAddTap);
+$('ovSuppAdd').addEventListener('change', suppAddTime);
 
 $('supTimes').addEventListener('click', e => { const b = e.target.closest('[data-t2]'); if(!b) return; const v = b.dataset.t2;
   SU.times = SU.times.includes(v) ? SU.times.filter(x => x !== v) : [...SU.times, v]; drawSupTimes(); });

@@ -86,12 +86,10 @@
     <div class="bar"><span id="mCount"></span></div>
     <div class="list" id="mList"></div>
   </div>
+  <!-- owner 20 Dec 2026: the Supplements page "My Day" (js/supplements.js renderSupps): ring card, then the supplements by time of day -->
   <div id="foodSupps">
-    <div class="card suppq" id="suppQ"></div>
-    <h3 class="sect"><span class="sic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g></svg><span data-t="suppMine"></span></span><button class="linkbtn" id="suppAddBtn" data-t="addSuppFab"></button></h3>
-    <div class="bar" style="margin-top:4px"><span id="sToday"></span><span id="sTodayN"></span></div>
-    <div class="progress"><i id="sProg" style="width:0"></i></div>
-    <div class="list" id="sList"></div>
+    <div class="card sday" id="sDay"></div>
+    <div id="sList"></div>
   </div>
   <!-- Coaches 3.0 B4: What Your Coach Thinks Of You (js/athlete/thinks.js draws it; self-contained so it can move to the future "your database" tab) -->
   <div id="knowsView" class="hide"><section id="apForm" class="apform"></section><section id="apMem" class="apform apmem"><h2 class="thkh" data-t="memT"></h2><p class="hint" data-t="memSub"></p><div id="aiMem"></div><div class="actions"><button class="btn small" id="aiMemCopy" data-t="memCopy"></button></div></section><div id="knowsThinks"></div></div>
@@ -598,6 +596,27 @@
 </div></div>
 
 <!-- ============ SUPPLEMENT FORM ============ -->
+<!-- owner 20 Dec 2026: Add Supplement = the Library of 100, the info window and the Add window (js/supplements.js; docs/popup-redesign/RULES.md) -->
+<div class="overlay" id="ovSuppLib"><div class="sheet pop pf slib">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="addSuppFab"></h2></div>
+  <div class="pop-bd scrl fade sfade">
+    <div class="logfX"><input class="search" id="slQ" type="search" data-tp="slSearch" autocomplete="off" enterkeyhint="search"></div>
+    <div class="slcats chips" id="slCats"></div>
+    <div class="slcount" id="slCount"></div>
+    <div class="card slist" id="slList"></div>
+  </div>
+</div></div>
+<div class="overlay" id="ovSuppInfo"><div class="sheet pop pt sinfo">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="siT"></h2></div>
+  <div class="siglow" aria-hidden="true"></div>
+  <div class="pop-bd scrl fade sfade" id="siBd"></div>
+  <div class="pop-ft actions" id="siFt"></div>
+</div></div>
+<div class="overlay" id="ovSuppAdd"><div class="sheet pop pl sadd">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="saT"></h2></div>
+  <div class="pop-bd scrl fade sfade" id="saBd"></div>
+  <div class="pop-ft actions"><button class="btn" type="button" data-close data-t="cancel"></button><button class="btn primary" type="button" id="saGo"></button></div>
+</div></div>
 <div class="overlay" id="ovSupp"><div class="sheet pop pl">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="supTitle"></h2></div>
   <div class="pop-bd scrl fade">
@@ -1042,6 +1061,7 @@
 <script src="js/search.js"></script>
 <script src="js/exsearch.js"></script>
 <script src="js/supplements.js"></script>
+<script src="js/supp-advice.js"></script>
 <script src="js/food-coach.js"></script>
 <script src="js/today.js"></script>
 <script src="js/fuel.js"></script>

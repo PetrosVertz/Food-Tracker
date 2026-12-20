@@ -174,7 +174,6 @@ input:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent
 .take{display:inline-flex;align-items:center;gap:var(--s1);padding:3px var(--s1) 3px 9px;border-radius:999px;background:rgba(89,211,140,.14);border:1px solid rgba(89,211,140,.45);color:var(--ok);font-size:13px}
 .take input{width:auto;padding:2px var(--s1);border:0;background:none;color:var(--text);font-size:16px}
 .take button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 5px}
-.takebtn{margin-left:auto}
 #supFood + .selbtn{display:none!important}   /* 0.6.3.1: no linked food in supplements */
 /* 0.7.9.5 log 1: Supplements window: centred, normal side padding, every field the same height, scrolls cleanly */
 #ovSupp .sheet{box-sizing:border-box;margin:0 auto!important;padding:18px 16px calc(20px + env(safe-area-inset-bottom))!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}

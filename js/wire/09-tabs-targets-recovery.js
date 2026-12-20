@@ -13,7 +13,6 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 addEventListener('pagehide', hubLeave);
 $('fScanBtn').addEventListener('click', () => startScan());
 // owner 17 Dec: My Food Log has no Scan pill any more (scan lives in the Log Food window)
-$('suppAddBtn').addEventListener('click', () => openSupp(null));
 
 // 0.7.2: no more pulling past the end of a page to change tabs; the bottom bar does it
 
