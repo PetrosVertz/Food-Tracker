@@ -21,7 +21,9 @@ D.forEach(([id, en, el, dose, unit, times, top, need]) => {
     if(!['pre', 'during', 'post', 'any'].includes(need.wo)) bad.push('wo');
     if(!ctx.SUPP_KINDS.includes(need.kind) || (need.wo !== 'any' && need.kind !== need.wo) || (need.wo === 'any' && ['pre', 'during', 'post'].includes(need.kind))) bad.push('kind');
     if(!ctx.SUPP_CATS.includes(need.cat)) bad.push('cat'); if(!(need.step > 0 && need.step <= dose * 2 + 1)) bad.push('step');
-    if(!Array.isArray(need.tip) || need.tip.length !== 2 || need.tip.some(x => typeof x !== 'string' || x.length < 20 || x.length > 330)) bad.push('tip (English + Greek, 20 to 330 letters)'); }
+    if(!Array.isArray(need.tip) || need.tip.length !== 2 || need.tip.some(x => typeof x !== 'string' || x.length < 20 || x.length > 330)) bad.push('tip (English + Greek, 20 to 330 letters)');
+    if(![1, 2, 3].includes(need.ev)) bad.push('ev (evidence 1 to 3)');
+    if(!Array.isArray(need.does) || need.does.length !== 2 || need.does.some(x => typeof x !== 'string' || x.length < 10 || x.length > 140)) bad.push('does (English + Greek, 10 to 140 letters)'); }
   ok(!bad.length, `${id}: ${bad.length ? 'bad ' + bad.join(', ') : 'valid'}`); });
 ok(D.filter(r => r[6]).length >= 8 && D.filter(r => r[6]).length <= 16, 'between 8 and 16 quick picks are shown first');
 ctx.SUPP_CATS.forEach(c => ok(D.some(r => r[7].cat === c), `category "${c}" has supplements`));
