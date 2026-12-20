@@ -11,7 +11,7 @@ const ex = id => { const r = LIB_RAW.find(a => a[0] === id); return r ? { id, en
 
 // 1. coverage
 const ids = LIB_RAW.map(a => a[0]);
-ok(ids.length === 376 && new Set(ids).size === 376, '376 built-in exercises, unique ids');
+ok(ids.length === 472 && new Set(ids).size === 472, '472 built-in exercises, unique ids');
 ok(ids.every(i => Array.isArray(LAT[i]) && LAT[i].length === 7), 'every built-in id has a reviewed entry (mode, load, n, rp, unit, alt, note)');
 ok(Object.keys(LAT).every(i => ids.includes(i)), 'no entry for an id that does not exist');
 ok(Object.values(LAT).every(a => ['P', 'C'].includes(a[0]) && ['hand', 'bar', 'stack', 'bw', 'band', 'none'].includes(a[1]) && [1, 2].includes(a[2]) && ['both', 'side'].includes(a[3]) && ['reps', 'sec', 'min'].includes(a[4])), 'every entry uses only known values');

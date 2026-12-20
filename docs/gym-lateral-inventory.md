@@ -1,6 +1,6 @@
 # Exercise inventory — Left / Right default, load unit, rep unit
 
-376 built-in exercises · 95 open paired · 28 flagged AMBIGUOUS (equipment setup cannot be told from the catalog; a labelled default is used and the load chip changes it).
+472 built-in exercises · 125 open paired · 32 flagged AMBIGUOUS (equipment setup cannot be told from the catalog; a labelled default is used and the load chip changes it).
 
 Generated from `js/data/gym-lat.js` (the code is the source; `node tools/lat-test.js` checks every built-in ID is covered). Mode P = opens as Left / Right rows, C = one row.
 
@@ -382,3 +382,99 @@ Generated from `js/data/gym-lat.js` (the code is the source; `node tools/lat-tes
 | tiptoe_walk | Tiptoe farmer's walk | dumbbell | C | hand | 2 | both | sec |  | Carry; time walked in seconds, kept in the reps field. Two dumbbells: weight is per hand |
 | db_tibialis | Dumbbell tibialis raise | dumbbell | C | hand | 1 | both | reps |  | One dumbbell held between the feet: weight is that dumbbell |
 | band_tibialis | Band tibialis raise | band | P | band | 1 | side | reps |  | Band; reps per side |
+| smith_decline_press | Smith machine decline press | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| decline_machine_press | Decline chest press machine | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| incline_cable_fly | Incline cable fly | cable | C | stack | 1 | both | reps |  | **AMBIGUOUS dual handles: type the stack weight shown on the machine (not per handle, not doubled)** |
+| single_arm_db_bench | Single-arm dumbbell bench press | dumbbell | P | hand | 1 | side | reps |  | One dumbbell, one side at a time |
+| db_floor_press | Dumbbell floor press | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| kb_floor_press | Kettlebell floor press | kettlebell | P | hand | 1 | side | reps |  | One kettlebell, one side at a time |
+| pause_bench | Paused bench press | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| wide_bench | Wide-grip bench press | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| plyo_pushup | Plyo push-up | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| band_pushup | Band push-up | band | C | band | 1 | both | reps |  | Band |
+| decline_db_fly | Decline dumbbell fly | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| single_arm_cable_press | Single-arm cable chest press | cable | P | stack | 1 | side | reps |  | Single cable handle worked one side at a time: weight is the stack per side |
+| knee_pushup | Knee push-up | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| seated_ohp | Seated barbell overhead press | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| btn_press | Behind-the-neck press | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| kb_bottoms_up | Kettlebell bottoms-up press | kettlebell | P | hand | 1 | side | reps |  | One kettlebell, one side at a time |
+| cable_shoulder_press | Cable shoulder press | cable | C | stack | 1 | both | reps |  | **AMBIGUOUS dual handles: type the stack weight shown on the machine (not per handle, not doubled)** |
+| band_ohp | Band overhead press | band | C | band | 1 | both | reps |  | Band |
+| db_z_press | Dumbbell Z press | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| side_lying_lateral | Side-lying lateral raise | dumbbell | P | hand | 1 | side | reps |  | One dumbbell; reps per side |
+| band_front_raise | Band front raise | band | C | band | 1 | both | reps |  | Band |
+| db_rear_delt_row | Dumbbell rear delt row | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| side_lying_rear_raise | Side-lying rear delt raise | dumbbell | P | hand | 1 | side | reps |  | One dumbbell; reps per side |
+| cable_ext_rot | Cable external rotation | cable | P | stack | 1 | side | reps |  | Single cable handle worked one side at a time: weight is the stack per side |
+| db_ext_rot | Side-lying dumbbell external rotation | dumbbell | P | hand | 1 | side | reps |  | One dumbbell; reps per side |
+| db_upright_row | Dumbbell upright row | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| scaption | Scaption raise | dumbbell | P | hand | 2 | both | reps | yes | Can be simultaneous (2 bells, reps together) or alternating (reps per side): compact mode asks which |
+| landmine_lateral_raise | Landmine lateral raise | barbell | P | bar | 1 | side | reps |  | Landmine: weight is the plates on the bar end; one side at a time. Barbell equipment but the L \| R control must exist |
+| heels_goblet | Heels-elevated goblet squat | dumbbell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| smith_front_squat | Smith machine front squat | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| landmine_squat | Landmine squat | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| kb_front_squat | Kettlebell front squat | kettlebell | C | hand | 2 | both | reps |  | Two kettlebells in the front rack: weight is per bell |
+| db_front_squat | Dumbbell front squat | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| db_squat | Dumbbell squat | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| bw_squat | Bodyweight squat | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| bb_lunge | Barbell lunge | barbell | C | bar | 1 | side | reps |  | Shared bar: weight is the bar total; reps per leg |
+| bb_step_up | Barbell step-up | barbell | C | bar | 1 | side | reps |  | Shared bar: weight is the bar total; reps per leg |
+| lateral_step_up | Lateral step-up | dumbbell | P | hand | 1 | side | reps |  | **AMBIGUOUS: one working leg with 1 or 2 bells; default 1 bell, change to 2 bells with the load chip. Weight typed is per bell; reps per leg** |
+| bw_lunge | Bodyweight lunge | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| jump_lunge | Jump lunge | bodyweight | C | bw | 1 | both | reps |  | Continuous alternating drill: reps are the natural total across both sides |
+| bb_bulgarian | Barbell Bulgarian split squat | barbell | C | bar | 1 | side | reps |  | Shared bar: weight is the bar total; reps per leg |
+| v_squat | V-squat machine | machine | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| b_stance_thrust | B-stance hip thrust | barbell | P | bar | 1 | side | reps |  | Barbell across the hips: weight is the bar total; reps per working leg. Barbell equipment but the L \| R control must exist |
+| band_hip_thrust | Band hip thrust | band | C | band | 1 | both | reps |  | Band |
+| bb_glute_bridge | Barbell glute bridge | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| band_kickback | Band kickback | band | P | band | 1 | side | reps |  | Band; reps per side |
+| kb_sumo_dl | Kettlebell sumo deadlift | kettlebell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| db_sumo_dl | Dumbbell sumo deadlift | dumbbell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| single_arm_kb_swing | Single-arm kettlebell swing | kettlebell | P | hand | 1 | side | reps |  | One kettlebell, one side at a time |
+| side_lying_abduction | Side-lying hip abduction | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| band_pullthrough | Band pull-through | band | C | band | 1 | both | reps |  | Band |
+| bb_reverse_lunge | Barbell reverse lunge | barbell | C | bar | 1 | side | reps |  | Shared bar: weight is the bar total; reps per leg |
+| deficit_reverse_lunge | Deficit reverse lunge | dumbbell | P | hand | 1 | side | reps |  | **AMBIGUOUS: one working leg with 1 or 2 bells; default 1 bell, change to 2 bells with the load chip. Weight typed is per bell; reps per leg** |
+| side_plank_leg_raise | Side plank leg raise | bodyweight | P | bw | 1 | side | reps |  | Bodyweight (added weight / assistance as before); reps per side |
+| hanging_oblique_raise | Hanging oblique knee raise | bodyweight | C | bw | 1 | both | reps |  | Continuous alternating drill: reps are the natural total across both sides |
+| lying_leg_raise | Lying leg raise | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| flutter_kick | Flutter kicks | bodyweight | C | bw | 1 | both | reps |  | Continuous alternating drill: reps are the natural total across both sides |
+| ball_crunch | Stability-ball crunch | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| heel_touch | Heel touches | bodyweight | C | bw | 1 | both | reps |  | Continuous alternating drill: reps are the natural total across both sides |
+| cable_side_bend | Cable side bend | cable | P | stack | 1 | side | reps |  | Single cable handle worked one side at a time: weight is the stack per side |
+| torso_rotation | Torso rotation machine | machine | P | stack | 1 | side | reps |  | Machine one side at a time: stack weight; reps per side |
+| ball_rollout | Stability-ball rollout | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| seated_knee_tuck | Seated knee tuck | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| spiderman_plank | Spiderman plank | bodyweight | C | bw | 1 | both | reps |  | Continuous alternating drill: reps are the natural total across both sides |
+| standing_cable_crunch | Standing cable crunch | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| cable_lift | Cable lift, low to high | cable | P | stack | 1 | side | reps |  | Single cable handle worked one side at a time: weight is the stack per side |
+| renegade_row | Renegade row | dumbbell | P | hand | 2 | side | reps |  | Two bells, one arm rows at a time: weight is per hand; reps per side |
+| kb_gorilla_row | Kettlebell gorilla row | kettlebell | P | hand | 2 | side | reps |  | Two bells, one arm rows at a time: weight is per hand; reps per side |
+| db_bent_row | Bent-over two-arm dumbbell row | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| trap_bar_shrug | Trap bar shrug | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| scap_pullup | Scapular pull-up | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| band_assisted_pullup | Band-assisted pull-up | band | C | band | 1 | both | reps |  | Band |
+| cable_high_row | Cable high row | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| prone_t_raise | Prone T raise | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| bb_pullover | Barbell pullover | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| ball_back_ext | Stability-ball back extension | bodyweight | C | bw | 1 | both | reps |  | Bodyweight (added weight / assistance as before) |
+| cable_preacher | Cable preacher curl | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| incline_hammer | Incline hammer curl | dumbbell | P | hand | 2 | both | reps | yes | Can be simultaneous (2 bells, reps together) or alternating (reps per side): compact mode asks which |
+| kb_curl | Kettlebell curl | kettlebell | P | hand | 1 | side | reps |  | One kettlebell, one side at a time |
+| band_hammer | Band hammer curl | band | C | band | 1 | both | reps |  | Band |
+| waiter_curl | Waiter curl | dumbbell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| db_drag_curl | Dumbbell drag curl | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| hammer_preacher | Dumbbell hammer preacher curl | dumbbell | P | hand | 1 | side | reps |  | One dumbbell; reps per side |
+| single_db_overhead | Single-arm dumbbell overhead extension | dumbbell | P | hand | 1 | side | reps |  | One dumbbell; reps per side |
+| incline_skull | Incline skull crusher | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| lying_cable_ext | Lying cable triceps extension | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
+| cable_tri_kickback | Cable triceps kickback | cable | P | stack | 1 | side | reps |  | Single cable handle worked one side at a time: weight is the stack per side |
+| kb_overhead_ext | Kettlebell overhead extension | kettlebell | C | hand | 1 | both | reps |  | One implement held with both hands: weight is that implement |
+| rolling_db_ext | Rolling dumbbell extension | dumbbell | C | hand | 2 | both | reps |  | Two dumbbells moved together: weight is per hand |
+| close_floor_press | Close-grip floor press | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| bb_reverse_wrist | Barbell reverse wrist curl | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| db_wrist_rotation | Dumbbell wrist rotation | dumbbell | P | hand | 1 | side | reps |  | One dumbbell; reps per side |
+| trap_bar_carry | Trap bar carry | barbell | C | bar | 1 | both | sec |  | Carry; time walked in seconds, kept in the reps field. Weight is the bar total |
+| finger_curl | Barbell finger curl | barbell | C | bar | 1 | both | reps |  | Shared bar: weight is the bar total |
+| db_reverse_curl | Dumbbell reverse curl | dumbbell | P | hand | 2 | both | reps | yes | Can be simultaneous (2 bells, reps together) or alternating (reps per side): compact mode asks which |
+| cable_reverse_wrist | Cable reverse wrist curl | cable | C | stack | 1 | both | reps |  | Machine stack / plates as shown on the machine |
