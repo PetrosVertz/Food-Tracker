@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!-- Ideas for the NEW Supplements tab (20 Dec 2026), for the owner to pick from. Not part of the app. Sample data only. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supplements — New Tab Ideas (Mock-Up)</title>
+<style>
+:root{--bg:#000;--card:#161718;--txt:#eef0f2;--muted:#8d9399;--line:#2c2e31;--field:#1d1e20;--seg:#202124;--segon:#2e3033;
+  --acc:#c8f53a;--accink:#c8f53a;--up:#59d38c;--warn:#ff8a2a;--btn:#26282b;--sheet:#1a1b1d;--pur:#a78bfa;--purbg:rgba(167,139,250,.14);--chip:#232427}
+body.light{--bg:#e2e3e6;--card:#fff;--txt:#16181b;--muted:#596067;--line:#d3d5d9;--field:#ebecee;--seg:#ebecee;--segon:#fff;
+  --acc:#8cbb0d;--accink:#4d6a00;--up:#167a43;--warn:#b04f00;--btn:#fff;--sheet:#f4f5f6;--pur:#6d4fd8;--purbg:rgba(109,79,216,.10);--chip:#eef0f2}
+*{box-sizing:border-box}
+body{margin:0;background:#0c0c0e;color:#ddd;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
+.bar{display:flex;gap:10px;align-items:center;margin:0 0 20px;flex-wrap:wrap}.bar h2{margin:0 12px 0 0;color:#fff;font-size:20px}
+.bar button{background:#222;color:#eee;border:1px solid #444;border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}.bar button.on{background:#c8f53a;color:#000;border-color:#c8f53a;font-weight:700}
+.grid{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.idea{width:330px}.idea>h3{color:#fff;margin:0 0 4px;font-size:17px}.idea>p.sub{color:#aaa;font-size:13px;line-height:1.5;margin:0 0 12px;min-height:58px}
+.notes{font-size:13px;line-height:1.55;color:#aaa;margin-top:12px}.notes b{color:#eee}.notes ul{padding-left:18px;margin:6px 0}
+/* phone */
+.ph{width:330px;height:700px;border-radius:40px;background:var(--bg);border:1px solid #333;overflow:hidden;position:relative;color:var(--txt);font-size:14px}
+.scr{position:absolute;inset:0;overflow:hidden;padding:14px 14px 96px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}.top h1{font-size:26px;font-style:italic;font-weight:800;margin:0;letter-spacing:-.5px}
+.rb{width:36px;height:36px;border-radius:50%;background:var(--btn);display:grid;place-items:center;color:var(--txt)}
+.pills{display:flex;background:var(--seg);border-radius:999px;padding:4px;margin-bottom:12px}.pills span{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-size:13px;color:var(--muted);font-weight:600}
+.pills span.on{background:var(--txt);color:var(--bg);font-style:italic}
+.card{background:var(--card);border-radius:22px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.muted{color:var(--muted)}.sm{font-size:12px}
+.navb{position:absolute;left:12px;right:12px;bottom:12px;height:58px;border-radius:26px;background:var(--seg);display:flex;justify-content:space-around;align-items:center;color:var(--muted)}
+.navb .on{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#000;display:grid;place-items:center}
+svg{flex:none}
+/* ring */
+.ringrow{display:flex;gap:14px;align-items:center}
+.ring{position:relative;width:78px;height:78px}.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;white-space:nowrap}
+.week{display:flex;justify-content:space-between;margin-top:12px}.week i{font-style:normal;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--up);display:grid;place-items:center;color:var(--up)}.dot.no{border-color:var(--line)}.dot.today{border-color:var(--acc)}.dot.miss{border-color:var(--warn);color:var(--warn)}
+/* slot timeline */
+.slot{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:8px 4px 4px}
+.slot em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;margin-left:auto}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0}.row+.row{border-top:1px solid var(--line)}
+.ic{width:34px;height:34px;border-radius:12px;background:var(--purbg);color:var(--pur);display:grid;place-items:center}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:600}.nm small{color:var(--muted);font-size:12px}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}.tick.on{background:var(--up);border-color:var(--up);color:#000}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chip{font-size:11px;padding:4px 8px;border-radius:999px;background:var(--chip);color:var(--txt);display:inline-flex;gap:4px;align-items:center}
+.chip.w{color:var(--warn)}.chip.p{color:var(--pur)}
+.done .nm b{color:var(--muted);text-decoration:line-through}
+/* library */
+.search{background:var(--field);border-radius:14px;padding:11px 12px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.cats{display:flex;gap:6px;overflow:hidden;margin-bottom:10px}.cats span{white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--seg);font-size:12px;font-weight:600;color:var(--muted)}.cats span.on{background:var(--acc);color:#000}
+.lib .nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.add{width:30px;height:30px;border-radius:50%;background:var(--btn);border:1px solid var(--line);display:grid;place-items:center}.add.in{background:var(--purbg);border-color:transparent;color:var(--pur)}
+.ev{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:2px}.ev.a{background:rgba(89,211,140,.18);color:var(--up)}.ev.b{background:rgba(255,138,42,.16);color:var(--warn)}
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:6px;right:6px;bottom:6px;top:96px;background:var(--sheet);border-radius:30px;padding:10px 18px 18px;overflow:hidden}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sh{display:flex;align-items:center;gap:12px}.sh .ic{width:48px;height:48px;border-radius:16px}.sh h4{margin:0;font-size:20px}
+.lbl{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:600}
+.box{background:var(--card);border-radius:16px;padding:12px;font-size:13px;line-height:1.5}
+.kv{display:flex;gap:8px}.kv div{flex:1;background:var(--card);border-radius:14px;padding:10px}.kv b{display:block;font-size:15px;white-space:nowrap}.kv small{color:var(--muted);font-size:11px}
+.btns{display:flex;gap:10px;position:absolute;left:18px;right:18px;bottom:18px}.btns span{flex:1;text-align:center;padding:13px;border-radius:999px;font-weight:700;background:var(--btn)}.btns .go{background:var(--acc);color:#000}
+/* stack */
+.big{display:flex;gap:12px;align-items:flex-start}.big .ic{width:44px;height:44px;border-radius:14px}
+.streak{display:flex;gap:3px;margin-top:8px}.streak i{width:14px;height:6px;border-radius:3px;background:var(--up)}.streak i.o{background:var(--line)}
+.takebig{margin-left:auto;padding:9px 16px;border-radius:999px;background:var(--acc);color:#000;font-weight:700;font-size:13px}
+.takebig.ok{background:transparent;color:var(--up);border:1.5px solid var(--up);display:flex;gap:4px;align-items:center}
+.tip{display:flex;gap:8px;align-items:flex-start;background:var(--purbg);border-radius:16px;padding:10px 12px;font-size:12px;line-height:1.45;margin-bottom:10px}
+.tip b{color:var(--pur)}
+.fab{position:absolute;left:50%;transform:translateX(-50%);bottom:82px;background:var(--acc);color:#000;font-weight:700;padding:12px 22px;border-radius:999px;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="cap" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g></symbol>
+<symbol id="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="srch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></g></symbol>
+<symbol id="drop" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></g></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></g></symbol>
+<symbol id="nav" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></g></symbol>
+<symbol id="tgt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></g></symbol>
+<symbol id="dmb" viewBox="0 0 24 24"><path d="M3 12h18M6 8v8M18 8v8M3 10v4M21 10v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="usr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5 8-5s6.5 1 8 5"/></g></symbol>
+</defs></svg>
+<template id="nb"><div class="navb"><svg width="22" height="22"><use href="#tgt"/></svg><svg width="22" height="22"><use href="#dmb"/></svg><span class="on"><svg width="20" height="20"><use href="#nav"/></svg></span><svg width="22" height="22"><use href="#usr"/></svg></div></template>
+
+<div class="bar"><h2>Supplements — New Tab Ideas</h2><button class="on" id="bd">Dark</button><button id="bl">Light</button><small style="color:#888">Sample data. Pick one, or mix parts from several.</small></div>
+<div class="grid">
+
+<!-- ============ IDEA A ============ -->
+<section class="idea"><h3>Idea A · My Day</h3><p class="sub">Today's supplements laid out by time of day, like a small timeline. One tap on the circle = taken. The Yes / No question goes; the ring and the week replace it.</p>
+<div class="ph"><div class="scr">
+  <div class="top"><span class="rb"><svg width="18" height="18"><use href="#back"/></svg></span><h1>Supplements</h1><span style="width:36px"></span></div>
+  <div class="pills"><span>Meals</span><span class="on">Supplements</span><span>Athlete Profile</span></div>
+  <div class="card"><div class="ringrow">
+    <div class="ring"><svg width="78" height="78" viewBox="0 0 78 78"><circle cx="39" cy="39" r="32" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="39" cy="39" r="32" fill="none" stroke="var(--up)" stroke-width="8" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="100" transform="rotate(-90 39 39)"/></svg><b>2<span class="muted" style="font-size:13px">/4</span></b></div>
+    <div><b style="font-size:16px">Today · Sun 20 Dec</b><div class="muted sm" style="margin-top:4px">Next: Omega-3 with dinner</div><div class="chips"><span class="chip" style="color:var(--up)"><svg width="12" height="12"><use href="#drop"/></svg>+500 ml water today</span></div></div></div>
+    <div class="week"><i><span class="dot miss"><svg width="12" height="12"><use href="#x"/></svg></span>Mon</i><i><span class="dot"><svg width="12" height="12"><use href="#chk"/></svg></span>Tue</i><i><span class="dot"><svg width="12" height="12"><use href="#chk"/></svg></span>Wed</i><i><span class="dot"><svg width="12" height="12"><use href="#chk"/></svg></span>Thu</i><i><span class="dot"><svg width="12" height="12"><use href="#chk"/></svg></span>Fri</i><i><span class="dot"><svg width="12" height="12"><use href="#chk"/></svg></span>Sat</i><i><span class="dot today"></span><b style="color:var(--txt)">Sun</b></i></div>
+  </div>
+  <div class="slot"><svg width="15" height="15"><use href="#sun"/></svg>Morning<em>with breakfast</em></div>
+  <div class="card" style="padding:4px 14px">
+    <div class="row done"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Vitamin D3</b><small>2000 IU · 08:40</small></span><span class="tick on"><svg width="16" height="16"><use href="#chk"/></svg></span></div>
+    <div class="row done"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Creatine</b><small>5 g · 09:10</small></span><span class="tick on"><svg width="16" height="16"><use href="#chk"/></svg></span></div>
+  </div>
+  <div class="slot"><svg width="15" height="15"><use href="#bolt"/></svg>Evening<em>with dinner</em></div>
+  <div class="card" style="padding:4px 14px">
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Omega-3</b><small>2 capsules · with some fat</small></span><span class="tick"></span></div>
+  </div>
+  <div class="slot"><svg width="15" height="15"><use href="#moon"/></svg>Before Bed</div>
+  <div class="card" style="padding:4px 14px">
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Magnesium</b><small>400 mg</small></span><span class="tick"></span></div>
+  </div>
+</div><div class="fab" style="padding:10px 18px;font-size:13px"><svg width="18" height="18"><use href="#plus"/></svg>Add Supplement</div></div>
+<div class="notes"><b>Good for:</b> a quick daily routine, fewest taps.<ul><li>Groups come from each supplement's usual time (already in the catalogue).</li><li>Tap a name → its info window (see Idea B, right).</li><li>Missed days show as an orange X in the week.</li></ul></div>
+</section>
+
+<!-- ============ IDEA B ============ -->
+<section class="idea"><h3>Idea B · Today + Library</h3><p class="sub">Two small pills inside the tab: <b>Today</b> (your checklist) and <b>Library</b> (all 100 supplements, searchable, by category, each with its short comment).</p>
+<div class="ph"><div class="scr">
+  <div class="top"><span class="rb"><svg width="18" height="18"><use href="#back"/></svg></span><h1>Supplements</h1><span style="width:36px"></span></div>
+  <div class="pills"><span>Today</span><span class="on">Library</span><span>Mine · 4</span></div>
+  <div class="search"><svg width="16" height="16"><use href="#srch"/></svg>Search 100 supplements</div>
+  <div class="cats"><span class="on">All</span><span>Performance</span><span>Vitamins</span><span>Minerals</span><span>Sleep</span><span>Joints</span></div>
+  <div class="card lib" style="padding:2px 14px">
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Creatine<span class="ev a">Strong</span></b><small>More strength and size over weeks. Daily, any time.</small></span><span class="add in"><svg width="14" height="14"><use href="#chk"/></svg></span></div>
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Caffeine<span class="ev a">Strong</span></b><small>Sharper, stronger sessions. 30–60 min before.</small></span><span class="add"><svg width="14" height="14"><use href="#plus"/></svg></span></div>
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Beta-Alanine<span class="ev a">Good</span></b><small>Helps hard sets of 1–4 min. Tingles, harmless.</small></span><span class="add"><svg width="14" height="14"><use href="#plus"/></svg></span></div>
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Citrulline<span class="ev b">Some</span></b><small>May help pump and reps. Before training.</small></span><span class="add"><svg width="14" height="14"><use href="#plus"/></svg></span></div>
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Ashwagandha<span class="ev b">Some</span></b><small>Stress and sleep. Take in the evening.</small></span><span class="add"><svg width="14" height="14"><use href="#plus"/></svg></span></div>
+    <div class="row"><span class="ic"><svg width="18" height="18"><use href="#cap"/></svg></span><span class="nm"><b>Zinc<span class="ev a">Good</span></b><small>If low. Keep apart from iron and calcium.</small></span><span class="add"><svg width="14" height="14"><use href="#plus"/></svg></span></div>
+  </div>
+</div></div>
+<div class="notes"><b>Good for:</b> the new 100-item list with comments.<ul><li><b>Mine</b> = your own list to edit (dose, unit, time).</li><li>The small tag shows how well-proven it is (Strong / Good / Some), if the new list has that.</li><li>Tap + to add with the label dose already filled.</li></ul></div>
+</section>
+
+<!-- ============ DETAIL SHEET ============ -->
+<section class="idea"><h3>Supplement Info Window</h3><p class="sub">Opens from any idea when you tap a supplement. Shows the comment, dose, units and what it changes in the app (water, meals, keep apart, not late).</p>
+<div class="ph"><div class="scr">
+  <div class="top"><span class="rb"><svg width="18" height="18"><use href="#back"/></svg></span><h1>Supplements</h1><span style="width:36px"></span></div>
+  <div class="pills"><span>Today</span><span class="on">Library</span><span>Mine · 4</span></div>
+</div><div class="dim"></div>
+<div class="sheet"><div class="grab"></div>
+  <div class="sh"><span class="rb"><svg width="18" height="18"><use href="#back"/></svg></span><span class="ic"><svg width="24" height="24"><use href="#cap"/></svg></span><div><h4>Creatine</h4><span class="muted sm">Performance · <span style="color:var(--up)">Strong proof</span></span></div></div>
+  <div class="lbl">What It Does</div>
+  <div class="box">Helps you do a rep or two more and build strength and size over weeks. Take it every day, training or not.</div>
+  <div class="lbl">Usual Dose</div>
+  <div class="kv"><div><b>5 g</b><small>each day</small></div><div><b>Any time</b><small>with a meal</small></div><div><b>Powder</b><small>g · scoops</small></div></div>
+  <div class="lbl">In The App</div>
+  <div class="chips"><span class="chip" style="color:var(--up)"><svg width="12" height="12"><use href="#drop"/></svg>+500 ml water a day</span><span class="chip p">With carbs + protein</span><span class="chip">About 50 g carbs, 30 g protein</span></div>
+  <div class="lbl">Good To Know</div>
+  <div class="box muted" style="display:flex;gap:8px"><svg width="16" height="16" style="margin-top:2px"><use href="#info"/></svg><span>You may gain 1–2 kg of water weight in the first weeks. That's normal.</span></div>
+  <div class="btns"><span>Close</span><span class="go">Add To Mine</span></div>
+</div></div>
+<div class="notes"><b>Uses</b> the comment + units from the new 100-item list. Same pop-up style as the rest of the app (back arrow, pull down to close).</div>
+</section>
+
+<!-- ============ IDEA C ============ -->
+<section class="idea"><h3>Idea C · Stack Cards</h3><p class="sub">Each of your supplements is a big card with its streak, how to take it and one Take button. A coach tip at the top when something matters today.</p>
+<div class="ph"><div class="scr">
+  <div class="top"><span class="rb"><svg width="18" height="18"><use href="#back"/></svg></span><h1>Supplements</h1><span style="width:36px"></span></div>
+  <div class="pills"><span>Meals</span><span class="on">Supplements</span><span>Athlete Profile</span></div>
+  <div class="tip"><svg width="16" height="16" style="color:var(--pur);margin-top:1px"><use href="#info"/></svg><span><b>Today:</b> Vitamin D3 works best with some fat. Have it with your eggs or yoghurt at breakfast.</span></div>
+  <div class="card"><div class="big"><span class="ic"><svg width="22" height="22"><use href="#cap"/></svg></span><div class="nm"><b>Creatine</b><small>5 g · any time · 21-day streak</small><div class="streak"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span class="takebig ok"><svg width="14" height="14"><use href="#chk"/></svg>09:10</span></div></div>
+  <div class="card"><div class="big"><span class="ic"><svg width="22" height="22"><use href="#cap"/></svg></span><div class="nm"><b>Vitamin D3</b><small>2000 IU · with breakfast</small><div class="streak"><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i class="o"></i></div></div><span class="takebig">Take</span></div><div class="chips"><span class="chip p">With some fat</span></div></div>
+  <div class="card"><div class="big"><span class="ic"><svg width="22" height="22"><use href="#cap"/></svg></span><div class="nm"><b>Zinc</b><small>15 mg · with dinner</small><div class="streak"><i></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></div></div><span class="takebig">Take</span></div><div class="chips"><span class="chip p">With a meal</span><span class="chip w">Apart from iron</span></div></div>
+  <div class="card"><div class="big"><span class="ic"><svg width="22" height="22"><use href="#cap"/></svg></span><div class="nm"><b>Magnesium</b><small>400 mg · before bed</small><div class="streak"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span class="takebig">Take</span></div></div>
+</div></div>
+<div class="notes"><b>Good for:</b> seeing habits and the "how to take it" rules at a glance.<ul><li>Each little bar = one of the last 7 days.</li><li>Takes more room: best with up to 6–8 supplements.</li></ul></div>
+</section>
+
+</div>
+<script>
+document.querySelectorAll('.ph').forEach(p=>!p.querySelector('.sheet')&&p.appendChild(document.getElementById('nb').content.cloneNode(true)));
+bd.onclick=()=>{document.body.classList.remove('light');bd.classList.add('on');bl.classList.remove('on')};
+bl.onclick=()=>{document.body.classList.add('light');bl.classList.add('on');bd.classList.remove('on')};
+</script>
+</body></html>
