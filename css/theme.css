@@ -1474,13 +1474,6 @@ body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 110
 #dBlocks .gdline .gymstartbtn{height:32px;padding:0 14px;border:0;background:var(--t-accent);color:var(--t-on);font-size:var(--fs-label);font-weight:var(--w-bold)}
 #dBlocks .gdline .skipbtn{height:32px;padding:0 10px;margin:0;border:0!important;background:none!important;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med)}
 @container (max-width:250px){ #dBlocks .gdline [data-skipday]{display:none} }
-/* streak history calendar (streak.js stkCalendar) */
-.stkcalg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:var(--s2) 0;text-align:center}
-.stkcalg small{font-size:var(--fs-label);color:var(--t-muted);font-weight:var(--w-med)}
-.stkcalg i{font-style:normal;display:flex;align-items:center;justify-content:center;height:32px;border-radius:50%;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);background:var(--t-card2)}
-.stkcalg i.on{background:var(--t-done);color:var(--t-done-ink);font-weight:var(--w-bold)}
-.stkcalg i.today{box-shadow:inset 0 0 0 2px var(--t-accent)}
-.stkcalg i.fut{opacity:.35}
 
 /* ======================= 0.8 (24 Nov): look tweaks ======================= */
 /* tab bars / main selectors: no border, just a slightly lighter dark fill (Light keeps its own) */

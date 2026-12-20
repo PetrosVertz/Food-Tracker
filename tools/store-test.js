@@ -349,6 +349,17 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(p4.next.streak.since === '2026-10-05' && J(p4.next.streak.fz) === J(mineFz.fz) && J(p4.next.streak.rs) === '["2026-11-25"]', 'streak import: a used freeze and an all-rest reset survive an older backup (no freeze given back)');
   const p5 = B.plan(p4.next, JSON.parse(J(snap)));
   check(!p5.changed.includes('streak'), 'streak import with a freeze ledger, twice: nothing changes');
+  // Streak Shields (rules 3): this phone already moved to the new rules; an older backup (rules 1/2, longer history) must not undo that move
+  // or give Shields back; only a higher personal best is taken from the file
+  const mine3 = { v: 1, rules: 3, since: '2026-11-22', epoch: '2026-12-14', base: 12, best: 20, plan: [['', 3]], tg: { '2026-12-14': 3 }, rs: [],
+    fz: { n0: 1, seal: '', ev: {} }, sh: { n0: 1, seal: '2026-12-14', ev: { '2026-12-14': { u: 1 } } }, mig3: { at: '2026-12-16', base: 12, n0: 1 } };
+  const p6 = B.plan({ ...base(), streak: mine3 }, JSON.parse(J({ ...snap, streak: { ...snap.streak, best: 30 } })));
+  check(p6.next.streak.rules === 3 && J(p6.next.streak.sh) === J(mine3.sh) && p6.next.streak.base === 12 && p6.next.streak.best === 30, 'streak import: an older-rules backup never undoes the Shield rules (ledger kept, best raised)');
+  const p7 = B.plan(p6.next, JSON.parse(J(snap)));
+  check(!p7.changed.includes('streak'), 'streak import of an older-rules backup, twice: nothing changes');
+  // a rules-3 backup onto a phone still on rules 2 (older since on the file): the file wins as before, nothing lost from it
+  const p8 = B.plan({ ...base(), streak: mineFz }, JSON.parse(J({ ...snap, streak: { ...mine3, since: '2026-10-01' } })));
+  check(p8.next.streak.rules === 3 && J(p8.next.streak.sh) === J(mine3.sh), 'streak import: a Shield-rules backup restores its Shield ledger');
 }
 
 // 9. Refinement Patch 36: profile.gymPrefAt (the Gym Coach Intensity / Rep Range were set once) is in backups and survives an import;

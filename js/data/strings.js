@@ -2116,3 +2116,36 @@ Object.assign(S, { estUnder: ['Estimated', 'Εκτίμηση'] });
 
 // Food Picker 30 (Dec 2026): browse Log Food by the 30 flat categories
 Object.assign(S, { catBrowse: ['Browse By Category', 'Περιήγηση ανά κατηγορία'], catMore: ['Show More', 'Περισσότερα'], catLeft: ['{n} more', '{n} ακόμη'], catEmpty: ['Nothing In This Category Matches', 'Τίποτα σε αυτή την κατηγορία δεν ταιριάζει'] });
+
+// Consistency Streak with Streak Shields (owner ruleset + approved mock-up, 20 Dec 2026)
+Object.assign(S, {
+  stkTitleW: ['Consistency Streak', 'Σερί Συνέπειας'],
+  stkAria: ['Consistency Streak: {n}. Streak Shields: {s} of 4', 'Σερί Συνέπειας: {n}. Ασπίδες Σερί: {s} από 4'],
+  stkLongest: ['Longest', 'Μεγαλύτερο'], stkAvgWeek: ['Avg Week', 'Μ.Ο. Εβδομάδας'], stkWorkouts: ['workouts', 'προπονήσεις'], stkShieldsT: ['Shields', 'Ασπίδες'],
+  stkTotalSub: ['Total workouts this week', 'Σύνολο προπονήσεων αυτή την εβδομάδα'],
+  stkSafe: ['Week Safe', 'Εβδομάδα Ασφαλής'], stkMaxed: ['Week Maximized', 'Εβδομάδα στο Μέγιστο'], stkNoShields: ['No Shields Available', 'Δεν Υπάρχουν Ασπίδες'],
+  stkWarn: ['Finish your plan this week or your streak resets to 0.', 'Ολοκλήρωσε το πλάνο σου αυτή την εβδομάδα, αλλιώς το σερί σου μηδενίζεται.'],
+  stkCostA: ['{n} Shield(s) will be used if you miss your plan', '{n} Ασπίδα(-ες) θα χρησιμοποιηθεί(-ούν) αν χάσεις το πλάνο σου'],
+  stkEarnA: ['Shield progress: {n} of {m}', 'Πρόοδος Ασπίδας: {n} από {m}'], stkEarnedA: ['Shield earned', 'Κέρδισες Ασπίδα'],
+  stkSavedB: ['Last Week Was Saved', 'Η Προηγούμενη Εβδομάδα Σώθηκε'],
+  stkSavedB1: ['1 Shield was used. Your streak is frozen until you finish a plan.', 'Χρησιμοποιήθηκε 1 Ασπίδα. Το σερί σου είναι παγωμένο μέχρι να ολοκληρώσεις ένα πλάνο.'],
+  stkSavedB2: ['2 Shields were used. Your streak is frozen until you finish a plan.', 'Χρησιμοποιήθηκαν 2 Ασπίδες. Το σερί σου είναι παγωμένο μέχρι να ολοκληρώσεις ένα πλάνο.'],
+  stkLostB: ['Streak Ended at {n}', 'Το Σερί Έληξε στο {n}'], stkLostBSub: ['Not enough Shields last week. A new streak has started.', 'Δεν υπήρχαν αρκετές Ασπίδες την προηγούμενη εβδομάδα. Ξεκίνησε νέο σερί.'],
+  stkActivity: ['Training Activity', 'Δραστηριότητα Προπόνησης'], stkLast4: ['Last 4 Weeks', 'Τελευταίες 4 Εβδομάδες'],
+  stkRules: ['Streak Rules', 'Κανόνες Σερί'],
+  stkR1: ['Your weekly plan is your Gym Days in the planner (up to 5). It is locked for the week; a change starts next Monday.', 'Το εβδομαδιαίο πλάνο σου είναι οι Ημέρες Γυμναστηρίου στον πλάνο (έως 5). Κλειδώνει για την εβδομάδα· μια αλλαγή ισχύει από την επόμενη Δευτέρα.'],
+  stkR2: ['Each workout day adds 1 to your streak, up to your plan.', 'Κάθε μέρα προπόνησης προσθέτει 1 στο σερί σου, έως το πλάνο σου.'],
+  stkR3: ['Plan met by Sunday: the points stay.', 'Πλάνο ολοκληρωμένο ως την Κυριακή: οι πόντοι μένουν.'],
+  stkR4: ['Plan missed: that week\'s points are taken back and Shields are used by themselves: 1 if you trained at least once, 2 if you did not train. Your streak stays frozen at its value before that week.', 'Πλάνο που χάθηκε: οι πόντοι της εβδομάδας αφαιρούνται και οι Ασπίδες χρησιμοποιούνται μόνες τους: 1 αν προπονήθηκες τουλάχιστον μία φορά, 2 αν δεν προπονήθηκες. Το σερί σου μένει παγωμένο στην τιμή που είχε πριν από εκείνη την εβδομάδα.'],
+  stkR5: ['Not enough Shields: your streak resets to 0.', 'Δεν υπάρχουν αρκετές Ασπίδες: το σερί σου μηδενίζεται.'],
+  stkR6: ['5 workouts in one week earn 1 Shield. You can hold up to 4.', '5 προπονήσεις σε μία εβδομάδα κερδίζουν 1 Ασπίδα. Μπορείς να έχεις έως 4.'],
+  stkR7: ['With 4 of 4 Shields, every workout above your plan (up to 5) adds 1 to your streak instead.', 'Με 4 από 4 Ασπίδες, κάθε προπόνηση πάνω από το πλάνο σου (έως 5) προσθέτει 1 στο σερί σου.'],
+  stkR8: ['5 workouts make a maximized week. A 6th or 7th workout adds nothing more.', '5 προπονήσεις κάνουν μια εβδομάδα στο μέγιστο. Η 6η ή 7η προπόνηση δεν προσθέτει κάτι.'],
+  stkSavedT: ['Last week was saved: 1 Shield was used to protect your streak.', 'Η προηγούμενη εβδομάδα σώθηκε: χρησιμοποιήθηκε 1 Ασπίδα για να προστατέψει το σερί σου.'],
+  stkSavedT2: ['Last week was saved: 2 Shields were used to protect your streak.', 'Η προηγούμενη εβδομάδα σώθηκε: χρησιμοποιήθηκαν 2 Ασπίδες για να προστατέψουν το σερί σου.'],
+  stkEarnT: ['Five workouts this week: you earned a Streak Shield.', 'Πέντε προπονήσεις αυτή την εβδομάδα: κέρδισες μια Ασπίδα Σερί.'],
+  stkRiskT: ['Not enough Shields this week: finish your plan or your streak resets to 0.', 'Δεν υπάρχουν αρκετές Ασπίδες αυτή την εβδομάδα: ολοκλήρωσε το πλάνο σου, αλλιώς το σερί σου μηδενίζεται.'],
+  stkSaverT: ['Your plan is out of reach this week. Your Shields will protect your streak on Sunday.', 'Το πλάνο σου δεν μπορεί πια να ολοκληρωθεί αυτή την εβδομάδα. Οι Ασπίδες σου θα προστατέψουν το σερί σου την Κυριακή.'],
+  stkNew3: ['Your streak now has Shields: every workout adds 1, and Shields protect a missed week.', 'Το σερί σου έχει πλέον Ασπίδες: κάθε προπόνηση προσθέτει 1 και οι Ασπίδες προστατεύουν μια χαμένη εβδομάδα.'],
+  stkIntro: ['Your streak grows with every workout. Tap the flame to see how it works.', 'Το σερί σου μεγαλώνει με κάθε προπόνηση. Πάτα τη φλόγα για να δεις πώς λειτουργεί.'],
+});

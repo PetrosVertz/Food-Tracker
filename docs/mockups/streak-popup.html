@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consistency Streak · pop-up mock-up</title>
+<style>
+:root{--acc:#c6f432;--ice:#7dd3fc;--ice2:#38bdf8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;background:#0a0b0c;color:#eef0f2;padding:28px 20px 40px}
+h1.page{font-size:20px;font-weight:700;text-align:center;margin-bottom:4px}
+p.sub{font-size:13px;color:#8d9399;text-align:center;margin-bottom:24px}
+.row{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:13px;color:#8d9399;text-align:center;margin-top:10px;font-weight:600;letter-spacing:.02em}
+
+/* theme */
+.phone{--bg:#000;--sheet:#121314;--card:#1b1c1e;--card2:#242629;--text:#eef0f2;--muted:#8d9399;--line:rgba(255,255,255,.08);--ink:var(--acc);--on:#0f1113;--empty:#2a2c30;--iceInk:#7dd3fc}
+.phone.light{--bg:#e2e3e6;--sheet:#f2f3f5;--card:#fff;--card2:#ebecee;--text:#16181b;--muted:#596067;--line:rgba(0,0,0,.08);--ink:#4a6600;--acc:#8fbb12;--empty:#e3e5e8;--iceInk:#0369a1}
+
+.phone{width:390px;height:1110px;border-radius:46px;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 0 0 10px #1c1d20,0 30px 60px rgba(0,0,0,.5);color:var(--text)}
+.behind{padding:58px 22px 0;text-align:center;opacity:.35}
+.behind b{font-size:26px}
+.sheet{position:absolute;inset:96px 0 0;background:var(--sheet);border-radius:30px 30px 0 0;padding:10px 14px 30px;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--muted);opacity:.4;margin:0 auto 8px}
+.top{display:flex;align-items:center;height:40px}
+.top .back{width:40px;height:40px;display:grid;place-items:center;color:var(--text)}
+.top h2{flex:1;text-align:center;font-size:17px;font-weight:700;margin-right:40px}
+
+/* hero */
+.hero{display:flex;flex-direction:column;align-items:center;padding:4px 0 12px;position:relative}
+.hero .glow{position:absolute;top:0;width:220px;height:140px;border-radius:50%;filter:blur(40px);opacity:.35;background:var(--fm)}
+.hrow{display:flex;align-items:center;gap:6px;position:relative}
+.flame{width:72px;height:90px}
+.flame path{transform-origin:32px 78px}
+.f1{animation:fl 2.4s ease-in-out infinite}.f2{animation:fl 1.8s ease-in-out infinite reverse}.f3{animation:fl 1.4s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:scale(1,1) skewX(0)}50%{transform:scale(.96,1.05) skewX(-2deg)}}
+.big{font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--fn);font-style:italic}
+.meta{display:flex;align-items:center;gap:8px;margin-top:4px;position:relative}
+.meta span{font-size:12px;letter-spacing:.14em;color:var(--muted);font-weight:600}
+.chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--acc);color:var(--on)}
+.chip.ice{background:color-mix(in srgb,var(--ice) 22%,transparent);color:var(--iceInk);display:flex;gap:4px;align-items:center}
+
+.azure{--fd:#1e3a8a;--fm:#2563eb;--fb:#60a5fa;--fc:#e0f2fe;--fn:#60a5fa}
+.light .azure{--fn:#1d4ed8}
+.frozen{--fd:#0c4a6e;--fm:#7dd3fc;--fb:#bae6fd;--fc:#ffffff;--fn:#bae6fd}
+.light .frozen{--fn:#0369a1}
+
+/* cards */
+.card{background:var(--card);border-radius:20px;padding:13px 14px;margin-top:10px;border:1px solid var(--line)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ch b{font-size:15px;font-weight:700}
+.ch small{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 4px}
+.stat{text-align:center;padding:0 4px}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat i{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-bottom:3px}
+.stat b{font-size:17px;font-weight:700}
+.stat b em{font-style:normal;font-size:12px;color:var(--muted);font-weight:500;margin-left:2px}
+
+/* reward track */
+.plan{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.goal{background:var(--card2);border-radius:14px;padding:7px 11px}
+.goal i{display:block;font-style:normal;font-size:11px;color:var(--muted)}
+.goal b{font-size:18px}.goal b em{font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
+.lock{font-size:11px;color:var(--muted);display:flex;gap:5px;align-items:center;line-height:1.3}
+.track{display:grid;grid-template-columns:repeat(5,1fr) 10px repeat(2,.6fr);gap:6px;align-items:end}
+.seg{height:34px;border-radius:10px;background:var(--empty);display:grid;place-items:center;color:var(--on)}
+.seg.done{background:var(--acc)}
+.seg.bonus{background:transparent;border:2px dashed color-mix(in srgb,var(--ice2) 60%,transparent)}
+.seg.bonus.done{background:var(--ice2);border:0;color:#04263a}
+.seg.cap{height:22px;opacity:.45}
+.tl{display:grid;grid-template-columns:3fr 2fr 10px 1.2fr;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
+.tl span:nth-child(2){text-align:center}.tl span:last-child{text-align:center}
+.bar{height:3px;border-radius:2px;margin-bottom:4px}
+.msg{margin-top:11px;font-size:13px;display:flex;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:8px 10px}
+.msg b{color:var(--ink)}
+.msg.ice b{color:var(--iceInk)}
+
+/* shields */
+.shields{display:flex;gap:8px;align-items:center}
+.shields svg{width:30px;height:34px}
+svg{fill:currentColor}
+.sh-on{fill:url(#shG);stroke:var(--ice2)}
+.sh-off{fill:none;stroke:var(--muted);stroke-dasharray:3 3;opacity:.7}
+.msg.ice svg,.cost svg{color:var(--iceInk)}
+.srow{display:flex;justify-content:space-between;align-items:center}
+.srow p{font-size:12px;color:var(--muted);max-width:150px;line-height:1.35}
+.cost{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.cost div{background:var(--card2);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--muted);line-height:1.35}
+.cost b{display:flex;align-items:center;gap:4px;color:var(--text);font-size:13px;margin-bottom:2px}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr) 44px;gap:5px}
+.cal .h{font-size:10px;color:var(--muted);text-align:center;font-weight:600}
+.d{aspect-ratio:1;border-radius:7px;background:var(--empty);display:grid;place-items:center;color:var(--on)}
+.d.w{background:var(--acc)}
+.d.x{background:var(--ice2);color:#04263a}
+.d.t{background:transparent;outline:2px solid var(--acc);outline-offset:-2px}
+.d.f{opacity:.25}
+.wk{font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px;border-radius:7px}
+.wk.ok{color:var(--ink)}
+.wk.sv{color:var(--iceInk)}
+.wk.no{color:var(--muted)}
+.leg{display:flex;gap:12px;margin-top:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.leg span{display:flex;align-items:center;gap:5px}
+.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+.saved{background:linear-gradient(135deg,color-mix(in srgb,var(--ice2) 25%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--ice2) 40%,transparent)}
+.saved p{font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px}
+.saved .ttl{font-size:14px;font-weight:700;display:flex;gap:6px;align-items:center}
+
+.notes{max-width:1250px;margin:34px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.notes div{background:#161718;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.5;color:#c9cdd1}
+.notes b{color:#fff;display:block;margin-bottom:4px}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <linearGradient id="shG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+  <symbol id="shield" viewBox="0 0 24 28"><path stroke-width="1.8" stroke-linejoin="round" d="M12 2 3 5.5v7.2c0 5.6 3.8 10.4 9 12.3 5.2-1.9 9-6.7 9-12.3V5.5L12 2Z"/></symbol>
+  <symbol id="chk" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></symbol>
+  <symbol id="snow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></g></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="tro" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></g></symbol>
+ </defs>
+</svg>
+
+<h1 class="page">Consistency Streak — new pop-up</h1>
+<p class="sub">Mock-up only. Same dark glass + lime look as the app, built around the new Streak Shield rules.</p>
+
+<div class="row" id="row"></div>
+
+<div class="notes">
+ <div><b>1 · One bar explains the whole week</b>The first 3 blocks are your plan (lime) — fill them and the streak goes up by 3. The dashed blue blocks are the "bonus to 5" that earns a Shield. Workouts 6 and 7 are shown faded: nothing extra, rest is good.</div>
+ <div><b>2 · Plan is locked for this week</b>Under the goal a small lock line says changes start next Monday, so nobody is surprised mid-week.</div>
+ <div><b>3 · Shields, max 4</b>Shown as 4 shield badges. Two small boxes say what a save costs: 1 Shield if you trained at least once, 2 if you did zero. When all 4 are full the card says the next one turns into streak progress instead.</div>
+ <div><b>4 · Frozen flame</b>When a Shield saves a week the flame turns into an ice-crystal flame, the chip reads "Protected" and a blue card says which week was saved — protected, not broken. Next completed week, the flame lights again.</div>
+ <div><b>5 · Calendar with week totals</b>Each row is a week with its score on the right: lime tick = plan met, blue snowflake = saved by a Shield. Blue days are bonus workouts that counted towards a Shield.</div>
+ <div><b>6 · Better than the reference</b>Fewer boxes saying the same thing (the old "Next Freeze" ring + "2 to go" chip merged into one line), three stats in one strip, and the "Using a Freeze" sheet folded into the Shields card.</div>
+</div>
+
+<script>
+const ic=(id,s=16,c='')=>`<svg width="${s}" height="${s}" class="${c}"><use href="#${id}"/></svg>`;
+const flame=()=>`<svg class="flame" viewBox="0 0 64 80"><defs>
+ <linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fd)"/><stop offset=".6" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fb)"/></linearGradient>
+ <linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fc)"/></linearGradient></defs>
+ <path class="f1" fill="url(#g1)" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/>
+ <path class="f2" fill="url(#g2)" opacity=".9" d="M32 30c4 8 13 13 13 25 0 10-6 17-13 17s-13-7-13-17c0-6 3-9 5-12 1 4 3 6 5 6-2-7 0-14 3-19Z"/>
+ <path class="f3" fill="var(--fc)" opacity=".85" d="M32 50c2 4 6 7 6 12 0 5-3 8-6 8s-6-3-6-8c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9Z"/></svg>`;
+const crystal=()=>`<svg class="flame" viewBox="0 0 64 80"><defs>
+ <linearGradient id="c1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c4a6e"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient></defs>
+ <path fill="url(#c1)" d="M32 4 50 34 46 66 32 76 18 66 14 34Z"/>
+ <path fill="#e0f2fe" opacity=".55" d="M32 4 38 36 32 76 26 36Z"/>
+ <path fill="none" stroke="#e0f2fe" stroke-width="1.2" opacity=".8" d="M14 34h36M18 66l14-30 14 30"/>
+ <path fill="#fff" opacity=".7" d="m44 18 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>`;
+const shields=(n)=>Array.from({length:4},(_,i)=>`<svg class="${i<n?'sh-on':'sh-off'}"><use href="#shield"/></svg>`).join('');
+
+function cal(frozen){
+ // rows: [days...], score type
+ const W='w',X='x',E='',T='t',F='f';
+ const rows=frozen
+ ?[[[W,W,E,W,E,E,E],'3/3','ok'],[[W,E,E,E,E,E,E],'1/3','sv'],[[W,W,E,W,X,E,X],'3/3','ok'],[[E,W,T,F,F,F,F],'1/3','now']]
+ :[[[W,W,E,W,E,E,E],'3/3','ok'],[[W,W,W,E,X,E,E],'3/3','ok'],[[W,E,W,W,X,X,E],'3/3','ok'],[[W,E,W,T,F,F,F],'2/3','now']];
+ let h=['M','T','W','T','F','S','S'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="h">Week</div>';
+ for(const [ds,s,t] of rows){
+  h+=ds.map(c=>`<div class="d ${c}">${c==='w'||c==='x'?ic('chk',12):''}</div>`).join('');
+  h+=`<div class="wk ${t==='ok'?'ok':t==='sv'?'sv':'no'}">${s}${t==='ok'?ic('chk',11):t==='sv'?ic('snow',11):''}</div>`;
+ }
+ return h;
+}
+
+function phone(o){
+ const fr=o.frozen;
+ const trackDone=o.done, plan=3;
+ let segs='';
+ for(let i=0;i<5;i++){const isB=i>=plan, d=i<trackDone;segs+=`<div class="seg ${isB?'bonus':''} ${d?'done':''}">${d?ic('chk',16):''}</div>`}
+ segs+=`<div></div><div class="seg cap"></div><div class="seg cap"></div>`;
+ const msg=fr
+  ? `<div class="msg">${ic('chk',16)}<span>1 done — <b>2 more</b> to keep the streak growing (+3)</span></div>`
+  : `<div class="msg">${ic('chk',16)}<span>Plan done this week — <b>+3 streak</b> on Sunday</span></div>
+     <div class="msg ice" style="margin-top:6px">${ic('shield',16)}<span><b>2 more workouts</b> earn a Streak Shield</span></div>`;
+ return `<div><div class="phone ${o.light?'light':''}">
+ <div class="behind"><b>Gym Buddy</b><div style="font-size:13px">Sunday 20 December</div></div>
+ <div class="sheet">
+  <div class="grab"></div>
+  <div class="top"><div class="back">${ic('back',22)}</div><h2>Consistency Streak</h2></div>
+  <div class="hero ${fr?'frozen':'azure'}"><div class="glow"></div>
+   <div class="hrow">${fr?crystal():flame()}<div class="big">${fr?'146':'143'}</div></div>
+   <div class="meta"><span>WORKOUT STREAK</span>${fr?`<span class="chip ice">${ic('snow',12)}Protected</span>`:'<span class="chip">Active</span>'}</div>
+  </div>
+  <div class="card stats">
+   <div class="stat"><i>Longest</i><b>176</b></div>
+   <div class="stat"><i>Avg Week</i><b>4.8<em>workouts</em></b></div>
+   <div class="stat"><i>Shields</i><b style="color:var(--iceInk)">${fr?2:3}<em>/ 4</em></b></div>
+  </div>
+  ${fr?`<div class="card saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>You trained once, so it cost 1 Shield. Your streak is safe — finish this week's plan to light the flame again.</p></div>`:''}
+  <div class="card">
+   <div class="ch"><b>This Week</b><small>Week 51 · Mon – Sun</small></div>
+   <div class="plan"><div class="goal"><i>Your Plan</i><b>3 <em>/ week</em></b></div>
+    <div class="lock">${ic('lock',13)}Locked for this week.<br>Changes start next Monday.</div></div>
+   <div class="track">${segs}</div>
+   <div class="tl"><span><div class="bar" style="background:var(--acc)"></div>Plan · +3 streak</span><span><div class="bar" style="background:var(--ice2)"></div>Bonus · Shield</span><span></span><span><div class="bar" style="background:var(--empty)"></div>Rest</span></div>
+   ${msg}
+  </div>
+  ${fr?'':`<div class="card">
+   <div class="srow"><div><div class="ch" style="margin-bottom:3px"><b>Streak Shields</b></div><p>Reach 5 workouts in a week to earn one.</p></div><div class="shields">${shields(3)}</div></div>
+   <div class="cost"><div><b>${ic('shield',14)}1 Shield</b>Saves a week with at least 1 workout</div><div><b>${ic('shield',14)}${ic('shield',14)}2 Shields</b>Saves a week with no workouts</div></div>
+  </div>`}
+  <div class="card">
+   <div class="ch"><b>Training Activity</b><small>December</small></div>
+   <div class="cal">${cal(fr)}</div>
+   <div class="leg"><span><i style="background:var(--acc)"></i>Plan</span><span><i style="background:var(--ice2)"></i>Bonus</span><span><i style="outline:2px solid var(--acc);outline-offset:-2px"></i>Today</span><span style="color:var(--iceInk)">${ic('snow',11)}Shield Used</span></div>
+  </div>
+ </div></div><div class="cap">${o.cap}</div></div>`;
+}
+document.getElementById('row').innerHTML=
+ phone({done:4,cap:'Active · Dark'})+
+ phone({done:1,frozen:true,cap:'Protected (Frozen Flame) · Dark'})+
+ phone({done:4,light:true,cap:'Active · Light'});
+</script>
+</body></html>
