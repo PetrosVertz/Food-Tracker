@@ -9,7 +9,7 @@
 //   ExSearch.query(text, options) → { items, dym }
 //     options: list (the exercises, EX()), lang ('en' | 'el', which name is shown), sessions (habits: recent and frequent first),
 //              ids (a Set: search only these), near / similar (false = leave those levels out), max (default 60)
-//     items: [{ id, x, level, reason, q, ranges, via, viaRanges }] best first, as ONE list:
+//     items: [{ id, x, level, reason, q, ranges, via, same, viaRanges }] best first, as ONE list:
 //       level 1 'exact'   the name or an exact other name (also written together / apart, other word order, plurals)
 //       level 2 'close'   starts with what you typed, or after fixing typos and spacing
 //       level 3 'near'    the same movement under another common name (EX_NEAR)
@@ -45,7 +45,7 @@ const ExSearch = (() => {
       (NEAR[a] = NEAR[a] || []).includes(b) || NEAR[a].push(b); (NEAR[b] = NEAR[b] || []).includes(a) || NEAR[b].push(a); })); }
     IDX = list.map((x, i) => {
       const names = [], seen = new Set(), add = (tx, kind) => { if(!tx) return; const r = mk(String(tx), kind); if(!r.c || seen.has(kind[0] === 'a' ? r.c : kind + r.c)) return; seen.add(r.c); names.push(r); };
-      add(x.en, 'en'); add(x.el, 'el'); (x.al || []).forEach(a => add(a, 'al'));
+      add(x.en, 'en'); add(x.el, 'el'); (x.al || []).forEach(a => add(a, 'al')); (x.sy || []).forEach(a => add(a, 'sy'));   // sy = names of a merged exercise (EX_SAME): first in the search, shown as "Same As …"
       // muscle and equipment words, each with how much this exercise uses that muscle
       const extra = [];
       Object.entries(x.mu || {}).forEach(([h, pct]) => { const hd = HEADS[h], g = hd && GROUPS[hd[2]]; [hd && hd[0], hd && hd[1], g && g[0], g && g[1]].forEach(tx => tx && mk(tx).w.forEach(w => extra.push({ w, pct }))); });
@@ -135,7 +135,7 @@ const ExSearch = (() => {
     const live = idx.filter(e => !only || only.has(e.x.id));
     // 1 and 2: the names
     live.forEach(e => { let b = null;
-      e.names.forEach(nm => { const m = match(Q, nm); if(!m.q) return; const q = m.q * (nm.kind === 'al' ? .97 : 1); if(!b || q > b.q) b = { q, nm, m }; });
+      e.names.forEach(nm => { const m = match(Q, nm); if(!m.q) return; const q = m.q * (nm.kind === 'al' ? .97 : 1) * (nm.kind === 'sy' ? 1.02 : 1); if(!b || q > b.q) b = { q, nm, m }; });
       if(b && b.m.exact) put(e, 1, 'exact', b.q, b.nm, b.m); else if(b && b.q >= .45) put(e, 2, 'close', b.q, b.nm, b.m); });
     const byQ = [...hit.values()].sort((a, b) => a.level - b.level || b.q - a.q), strong = byQ.filter(r => r.level === 1 || r.q >= .8).slice(0, 3);
     // 3: close neighbours of the best matches
@@ -170,7 +170,8 @@ const ExSearch = (() => {
       const x = r.e.x, shown = r.e.names.find(nm => nm.kind === lang) || mk(x[lang] || x.en || '', lang);
       const sm = match(Q, shown), it = { id: x.id, x, level: r.level, reason: r.reason, q: r.q, ranges: r.level <= 2 ? ranges(Q, shown, sm) : [], via: null, viaRanges: [] };
       // "Also Called …" only when the shown name itself did not really match (it did: its own letters are bold, that is enough)
-      if(r.nm && r.nm !== shown && !((sm.q || 0) >= .5 && (sm.q || 0) >= r.q - .15)){ it.via = r.nm.text; it.viaRanges = ranges(Q, r.nm, r.m); }
+      if(r.nm && r.nm.kind === 'sy' && r.level <= 2 && (sm.q || 0) < r.q / 1.02 - .001){ it.same = r.nm.text; it.viaRanges = ranges(Q, r.nm, r.m); }   // a merged name: always say so
+      else if(r.nm && r.nm.kind !== 'sy' && r.nm !== shown && !((sm.q || 0) >= .5 && (sm.q || 0) >= r.q - .15)){ it.via = r.nm.text; it.viaRanges = ranges(Q, r.nm, r.m); }
       return it; });
     return { items, dym };
   }

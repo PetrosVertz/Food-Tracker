@@ -12,7 +12,9 @@ const HEAVY = new Set(['bench','incline_bench','squat','front_squat','deadlift',
 
 const LIB_ALL = LIB_RAW.map(([id, en, el, eq, p, mu]) => { const m_ = parseMu(mu), th = topHead(m_);
   return { id, en, el, al: ALSO[id] || [], e: EQ[eq], p, mu: m_, h: th, m: HEADS[th] ? HEADS[th][2] : 'other', rest: HEAVY.has(id) ? 180 : REST_BY_PATTERN[p] ?? 90, ...(HOLD[id] ? { hold: HOLD[id] } : {}) }; });
-const LIB = typeof TENDON_ON !== 'undefined' && !TENDON_ON ? LIB_ALL.filter(x => !TENDON_NEW.has(x.id)) : LIB_ALL;   // 0.7.11 #18: tendon moves hidden for now (config.js TENDON_ON)
+// owner 20 Dec 2026: an exercise that is the same as another (EX_SAME in data/gym.js) is not listed; its names become synonyms (sy) of the one kept
+Object.entries(EX_SAME).forEach(([old, keep]) => { const o = LIB_ALL.find(x => x.id === old), k = LIB_ALL.find(x => x.id === keep); if(o && k) k.sy = (k.sy || []).concat([o.en, o.el], o.al); });
+const LIB = LIB_ALL.filter(x => !EX_SAME[x.id] && !(typeof TENDON_ON !== 'undefined' && !TENDON_ON && TENDON_NEW.has(x.id)));   // 0.7.11 #18: tendon moves hidden for now (config.js TENDON_ON)
 
 let exGear = Store.load('exGear', {});   // Machine Position + attachment per exercise (handoff parts 04-06); one owner: gearSave() in js/gym.js
 let exCustom = cxRestore(Store.load('exCustom', [])), tpls = Store.load('tpls', null), gymPlan = Store.load('gymPlan', {}), sessions = Store.load('sessions', []), active = Store.load('active', null), comeback = Store.load('comeback', null);

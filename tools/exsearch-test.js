@@ -33,7 +33,9 @@ function load(){
   vm.runInContext(normSrc + '\n' + read('js/data/gym.js') + '\n' + read('js/search.js') + '\n' + read('js/exsearch.js'), ctx);
   vm.runInContext(`var parseMu = s => { const o = {}; s.split(' ').forEach(p => { const [k, v] = p.split(':'); o[k] = +v; }); return o; };
     var LIST = LIB_RAW.map(([id, en, el, eq, p, mu]) => { const m_ = parseMu(mu), th = Object.entries(m_).sort((a, b) => b[1] - a[1])[0][0];
-      return { id, en, el, al: ALSO[id] || [], e: EQ[eq], p, mu: m_, h: th, m: HEADS[th] ? HEADS[th][2] : 'other' }; });`, ctx);
+      return { id, en, el, al: ALSO[id] || [], e: EQ[eq], p, mu: m_, h: th, m: HEADS[th] ? HEADS[th][2] : 'other' }; });
+    Object.entries(EX_SAME).forEach(([old, keep]) => { const o = LIST.find(x => x.id === old), k = LIST.find(x => x.id === keep); k.sy = (k.sy || []).concat([o.en, o.el], o.al); });   // as js/wire/04-gym.js
+    LIST = LIST.filter(x => !EX_SAME[x.id]);`, ctx);
   return ctx;
 }
 
@@ -54,10 +56,15 @@ function run(){
   // bold letters: "pec duck" bolds the whole name, "bench" the first five letters of "Bench press"
   const b = q('bench').items.find(i => i.id === 'bench'); if(!b || JSON.stringify(b.ranges) !== '[[0,5]]') bad.push('"bench": bold letters should be [[0,5]] on "Bench press", got ' + JSON.stringify(b && b.ranges));
   const al = q('butterfly').items[0]; if(!al || !al.via || !/butterfly/i.test(al.via)) bad.push('"butterfly": the row should say it matched "butterfly"');
+  // same exercise, two names (EX_SAME): the old name finds the one kept, first, with "Same As"; the hidden one is not in the list; the kept one's own name says nothing extra
+  const sm = q('plate-loaded chest press').items[0]; if(!sm || sm.id !== 'machine_press' || !/plate-loaded chest press/i.test(sm.same || '')) bad.push('"plate-loaded chest press": the chest press machine should come first with same = the old name, got ' + JSON.stringify(sm && [sm.id, sm.same]));
+  if(LIST.some(x => x.id === 'iso_chest_press')) bad.push('a merged exercise should not be in the list');
+  const sm2 = q('chest press machine').items[0]; if(!sm2 || sm2.id !== 'machine_press' || sm2.same) bad.push('"chest press machine": own name, no "Same As" line');
+  const sm3 = q('45 degree leg press').items[0]; if(!sm3 || sm3.id !== 'leg_press' || !sm3.same) bad.push('"45 degree leg press" should find the leg press with a Same As line');
   // speed: a whole picker's worth of keystrokes
   const keys = ['p', 'pe', 'pec', 'pec ', 'pec d', 'pec du', 'pec duc', 'pec duck', 'b', 'be', 'ben', 'benc', 'bench', 'ρ', 'ρο', 'ρου', 'ρουμ', 'ρουμα'];
   const t1 = process.hrtime.bigint(); for(let i = 0; i < 5; i++) keys.forEach(k => q(k)); const per = Number(process.hrtime.bigint() - t1) / 1e6 / (keys.length * 5);
-  return { bad, tests: n + EXTRA.length + 4, avg: ms / n, perKey: per };
+  return { bad, tests: n + EXTRA.length + 8, avg: ms / n, perKey: per };
 }
 
 if(require.main === module){

@@ -1093,6 +1093,12 @@ const ALSO_RAW = {
 };
 const ALSO = Object.fromEntries(Object.entries(ALSO_RAW).map(([k, v]) => [k, v.split('|').map(s => s.trim()).filter(Boolean)]));
 
+// ---------- Same exercise, two names (owner 20 Dec 2026): the left id is hidden from the picker and every list; its names (EN, GR and its other names) become
+// search synonyms of the right id, and a search that lands through one shows "Same As <that name>". The hidden id stays in LIB_ALL / LIB_RAW so saved
+// workouts, templates, records, ranks and old backups keep reading exactly as before (nothing is rewritten). New work is logged under the right id.
+const EX_SAME = { sled_leg_press_45: 'leg_press', iso_chest_press: 'machine_press', iso_incline_press: 'incline_machine', iso_row: 'machine_row',
+  seated_db_press: 'db_shoulder', single_arm_cable_lateral: 'cable_lateral', smith_seated_calf: 'seated_calf', neutral_pulldown: 'close_pulldown' };
+
 // ---------- Refinements change 16: the exercise search (js/exsearch.js) reads these two tables ----------
 // ALSO above = names that mean the EXACT same exercise. EX_NEAR = CLOSE neighbours only: a different exercise people confuse with it or
 // swap for it. When a search finds the exercise on the left, the ones on the right come up right after the direct matches. Two-way, so each
