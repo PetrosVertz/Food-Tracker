@@ -1,13 +1,15 @@
 // Exercise Picker V27 (Add Exercise): Upper | All Muscles | Lower on top (tap or drag the highlight), then ONE row of filter pills at a time
-// (muscle → head → equipment) that folds into the chosen pill, the chosen path under it, two-column exercise cards, global search at the bottom
-// (on top while there is text in it). One tap adds and closes; a long press selects several (live workout, workout builder).
+// (muscle → head → equipment), two-column exercise cards, global search at the bottom (on top while there is text in it).
+// Owner 20 Dec 2026 (exercise menu mock-up v4, mockups/exmenu-current): a see-through pop-up window; the title, Upper | All | Lower and the
+// filter row float on frosted glass and the cards scroll behind them; scrolling folds the filter row away; every pill tap animates (a squeeze,
+// the old row slides out, the next pills spring in one by one); the chosen muscle or area glows softly on every card's figure. One tap adds and closes; a long press selects several (live workout, workout builder).
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
 // Data: the built-in library + your own exercises (EX()), muscle list EXM (js/excustom.js), history = completed sets in `sessions` (read only).
 // Search is ExSearch.query (js/exsearch.js), always over every exercise. Nothing here saves anything except through the callers' own code.
 
 const PK_STEP = 72;                                    // cards drawn at once in one long list (Show More adds the next 72)
 PK = { cb: null, hist: new Map() };   // declared in js/data/config.js (shared state)
-let PK_ANIM = { on: false, n: 0, layer: null };       // the pill fold animation that is running (a new tap cancels it)
+let PK_ST = 0;                                         // the filter row change waiting for the pill's press to show (a new tap replaces it)
 const pkReduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pkName = k => k === 'abductors' ? t('pkAbd') : exTitle(ML(k));
 const pkHeadsOf = m => exmHasHeads(m) ? exmHeads(m) : [];
@@ -36,11 +38,12 @@ function openExPick(cb, o){
   o = o || {}; pkCancelAnim();
   const m = EXM[o.muscle] ? o.muscle : EXM[o.group] && o.group !== 'abductors' ? o.group : null;
   PK = { cb, multi: !!o.multi, done: o.done || null, sel: [], selOn: false, region: m ? exmRegion(m) : 'all', muscle: m, head: null, eq: null,
-    step: m ? (pkHeadsOf(m).length ? 'head' : 'equipment') : 'region', collapsed: false, user: true, limit: PK_STEP, q: '', last: null, hist: pkHistory() };
+    step: m ? (pkHeadsOf(m).length ? 'head' : 'equipment') : 'region', limit: PK_STEP, q: '', last: null, hist: pkHistory() };
   if(!m && o.group === 'arms') PK.region = 'up';
   $('exSearch').value = ''; pkClr(); pkToastHide(); pkSelBar();
   const wk = !m && o.multi ? pkWarmKey() : null; if(!(wk && PK_WARMED === wk)){ PK_QUIET = true; try{ pkDraw(); } finally{ PK_QUIET = false; } } PK_WARMED = null;   // the menu built in the background is reused when nothing changed
-  open('ovExPick'); pkFit(); $('pkBody').scrollTop = 0; pkSegPut(false);
+  PK_FADE = false; $('pkFil').classList.remove('compact');
+  open('ovExPick'); pkFit(); $('pkBody').scrollTop = 0; pkSegPut(false); pkHead(false);
 }
 // phone smoothness (owner, 2026-11-30): build the exercise menu once while nothing else happens (the window stays closed, so nothing is laid out),
 // so the first swipe up into it does not stall while the phone prepares that code for the first time
@@ -48,7 +51,7 @@ let PK_WARMED = null;   // the key of the menu drawn in the background (null = m
 const pkWarmKey = () => [...pkHave()].sort().join(',') + '|' + (typeof lang !== 'undefined' ? lang : '');
 let PK_QUIET = false;   // 2026-12-16: the menu drawn as it opens (or ahead, out of sight) shows its cards at once: no fade-in while it slides up
 function pkPrewarm(){ if($('ovExPick').classList.contains('open')) return; const was = PK; PK_QUIET = true;
-  try { PK = { cb: () => {}, multi: true, done: null, sel: [], selOn: false, region: 'all', muscle: null, head: null, eq: null, step: 'region', collapsed: false, user: true, limit: PK_STEP, q: '', last: null, hist: pkHistory() }; pkDraw(); PK_WARMED = pkWarmKey(); $('exSearch').value = ''; $('pkBody').scrollTop = 0; }
+  try { PK = { cb: () => {}, multi: true, done: null, sel: [], selOn: false, region: 'all', muscle: null, head: null, eq: null, step: 'region', limit: PK_STEP, q: '', last: null, hist: pkHistory() }; pkDraw(); PK_WARMED = pkWarmKey(); $('exSearch').value = ''; $('pkBody').scrollTop = 0; }
   catch(e){ PK_WARMED = null; } finally { PK = was; PK_QUIET = false; } }
 // the window always matches the visible screen, so the search strip sits right above the keyboard while typing
 function pkFit(){ const ov = $('ovExPick'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
@@ -93,12 +96,10 @@ function pkList(){
 }
 
 // ---------- the filter strip ----------
-function pkCrumbs(){
-  const p = [['region', PK.region === 'up' ? t('pkUp') : PK.region === 'low' ? t('pkLow') : t('all'), 'var(--t-accent-ink,var(--t-accent))']];
-  if(PK.muscle) p.push(['muscle', pkName(PK.muscle), gymInk(exmCol(PK.muscle))]);
-  if(PK.head) p.push(['head', pkName(PK.head), gymInk(HEAD_COL[PK.head] || exmCol(PK.muscle))]);
-  if(PK.eq) p.push(['equipment', exTitle(EL(PK.eq)), gymInk(EQ_COL[PK.eq])]);
-  return p.map(([k, v, c], i) => `${i ? '<span class="pkdotsep" aria-hidden="true">·</span>' : ''}<button type="button" class="pkcrumb" data-jump="${k === 'region' ? 'muscle' : k}" style="color:${c}" aria-label="${esc(t('pkChange', { n: v }))}">${esc(v)}</button>`).join('');
+// owner 20 Dec 2026: no Filters / path line under the strip any more; at the equipment step the chosen muscle · area sits on the title row
+function pkChosen(){
+  return [PK.muscle && [pkName(PK.muscle), gymInk(exmCol(PK.muscle))], PK.head && [pkName(PK.head), gymInk(HEAD_COL[PK.head] || exmCol(PK.muscle))]].filter(Boolean)
+    .map(([v, c]) => `<span style="color:${c}">${esc(v)}</span>`).join('<i aria-hidden="true">·</i>');
 }
 function pkPills(){
   const st = PK.step, all = [['all', t('all')]];
@@ -110,23 +111,64 @@ function pkPills(){
     const dot = st === 'muscle' && v !== 'all' ? exmCol(v) : st === 'head' ? (v === 'all' ? exmCol(PK.muscle) : HEAD_COL[v]) : null, eq = st === 'equipment' && v !== 'all' ? EQ_COL[v] : null;
     const col = dot || eq || exmCol(PK.muscle || 'other'), on = v === sel;
     const cls = ['pkpill', on ? 'sel' : '', v === 'all' ? 'all' : '', st === 'head' ? 'head' : '', st === 'muscle' && v !== 'all' ? 'mus' : '', st === 'equipment' ? 'eq' : ''].filter(Boolean).join(' ');
-    return `<button type="button" class="${cls}" data-c="${st}" data-v="${v}" aria-pressed="${on}" style="--dc:${dot || 'transparent'};--pc:${col};--sink:${pkInk(col)}"><span class="pkpl">${esc(l)}</span>${dot ? '<span class="pkdot" aria-hidden="true"></span>' : ''}${eq ? `<span class="pkpi" aria-hidden="true">${eqIcon(v, 16)}</span>` : ''}</button>`;
+    return `<button type="button" class="${cls}" data-c="${st}" data-v="${v}" aria-pressed="${on}" style="--dc:${dot || 'transparent'};--pc:${col};--sink:${pkInk(col)}">${eq ? `<span class="pkpi" aria-hidden="true">${eqIcon(v, 16)}</span>` : ''}<span class="pkpl">${esc(l)}</span>${dot ? '<span class="pkdot" aria-hidden="true"></span>' : ''}</button>`;
   }).join('');
 }
-function pkDrawFilters(){
-  const st = PK.step, fil = $('pkFil');
+function pkDrawFilters(keep){
+  const st = PK.step, sl = keep && $('pkRail') ? $('pkRail').scrollLeft : null;
   pkSegMark();
-  $('pkPath').innerHTML = pkCrumbs();
   const title = { muscle: 'pkChoose', head: 'pkChooseArea', equipment: 'pkChooseEq' }[st];
-  $('pkStt').innerHTML = title ? `<strong>${esc(t(title))}</strong>${st === 'muscle' || st === 'head' ? `<button type="button" class="pkgo" data-goto="equipment">${esc(t('pkEqGo'))}${svgIcon('chevR', 11, 2.6)}</button>` : ''}` : '';
+  const right = st === 'muscle' || st === 'head' ? `<button type="button" class="pkgo" data-goto="equipment">${esc(t('pkEqGo'))}${svgIcon('chevR', 11, 2.6)}</button>`
+    : st === 'equipment' && PK.muscle ? `<span class="pksum">${pkChosen()}</span>` : '';
+  $('pkStt').innerHTML = title ? `<strong>${esc(t(title))}${st === 'equipment' ? `<small>${esc(t('pkOptional'))}</small>` : ''}</strong>${right}` : '';
   $('pkStt').classList.toggle('hide', !title);
   $('pkOpts').innerHTML = st === 'region' ? `<button type="button" class="pkreopen" data-goto="muscle">${esc(t('pkChoose'))}${svgIcon('chevR', 13, 2.6)}</button>`
     : title ? `<div class="pkrow"><button type="button" class="pkpback" data-pkback aria-label="${esc(t('pkPrev'))}">${svgIcon('back', 22, 2.5)}</button><div class="pkrail" id="pkRail">${pkPills()}</div></div>` : '';
-  const hint = st === 'equipment' ? t('pkOptional') : ''; $('pkHint').textContent = hint; $('pkHint').classList.toggle('on', !!hint);
-  fil.classList.toggle('compact', !!PK.q || PK.collapsed || st === 'done' || ($('pkBody').scrollTop > 75 && !PK.user));
-  const stg = $('pkStage'); stg.style.setProperty('--pkstH', (stg.scrollHeight + 30) + 'px');   /* + room for the Optional line still growing in */   // owner 2026-12-16: folding on scroll runs over the row's real height (was a fixed 116 px: a dead start, then a snap)
-  const rail = $('pkRail'); if(rail){ const s = rail.querySelector('.sel'); if(s && rail.scrollWidth > rail.clientWidth) rail.scrollLeft = Math.max(0, s.offsetLeft - rail.offsetLeft - 8); }
+  const rail = $('pkRail'); if(!rail) return;
+  if(sl != null){ rail.scrollLeft = sl; return; }   // the same row redrawn (an equipment pill): it stays where the finger left it
+  const s = rail.querySelector('.sel'); if(s && rail.scrollWidth > rail.clientWidth) rail.scrollLeft = Math.max(0, s.offsetLeft - rail.offsetLeft - 8);
 }
+// the floating header: ONE read of its sizes, then the filter row's height, the frosted glass's lower edge (--gb, moved by transform) and where
+// the list starts (--pkhh). When the list's start moves while it sits at the top, it glides there (FLIP on #pkIn: transform only).
+let PK_HH = 0, PK_FADE = false, PK_FP = null;
+function pkHead(flip){
+  const ov = $('ovExPick'), hd = $('pkHd'), st = $('pkStage'), fil = $('pkFil'), body = $('pkBody'), op = $('pkOpts');
+  if(PK.q || ov.classList.contains('pksearching')) return;   // the header steps aside while searching (CSS)
+  const top = hd.querySelector('.pktop').offsetHeight; if(!top) return;   // not on screen yet (drawn ahead, closed): measured again when it opens
+  if(PK_FP == null){ const c = getComputedStyle(fil); PK_FP = (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); }
+  const reg = hd.querySelector('.pkreg').offsetHeight, nat = op.offsetTop + op.offsetHeight, shown = fil.classList.contains('compact') ? 0 : nat;
+  st.style.height = shown + 'px';
+  hd.style.setProperty('--gb', (top + reg + PK_FP + shown + (PK_FADE ? 26 : 0)) + 'px');   // + 26 once the list is under it: the frost fades out softly
+  const full = top + reg + PK_FP + nat + 4;
+  if(full === PK_HH) return;
+  const d = PK_HH ? PK_HH - full : 0; PK_HH = full; body.style.setProperty('--pkhh', full + 'px');
+  if(flip && d && !pkReduce() && body.scrollTop < 4 && ov.classList.contains('open') && $('pkIn').animate){
+    $('pkIn').getAnimations().forEach(a => a.cancel());
+    $('pkIn').animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+}
+function pkFold(f){ const fil = $('pkFil'); if(fil.classList.contains('compact') === f) return; fil.classList.toggle('compact', f); pkHead(false); }
+// a new filter row: the old one slides out (a copy that can't be tapped), the new pills spring in one after another (dir 1 forward, -1 back,
+// 0 = drawn in place). Transform and opacity only.
+let PK_SK = '';
+function pkStageSwap(dir){
+  const st = $('pkStage'), key = [PK.step, PK.region, PK.muscle].join('|'), same = key === PK_SK;
+  const move = !!dir && !same && !pkReduce() && !!st.animate && !PK.q && !$('pkFil').classList.contains('compact') && $('ovExPick').classList.contains('open');
+  st.querySelectorAll(':scope>.pklay').forEach(l => l.remove());
+  let old = null, osl = 0;
+  if(move){ old = document.createElement('div'); old.className = 'pklay'; old.setAttribute('aria-hidden', 'true'); old.inert = true; osl = $('pkRail') ? $('pkRail').scrollLeft : 0;
+    [...st.children].forEach(c => old.appendChild(c.cloneNode(true)));
+    old.querySelectorAll('[id],[data-c],[data-goto],[data-pkback]').forEach(e => { ['id', 'data-c', 'data-goto', 'data-pkback'].forEach(a => e.removeAttribute(a)); }); }
+  pkDrawFilters(same); PK_SK = key; pkHead(true);
+  if(!move) return;
+  const kids = [...st.querySelectorAll(':scope>.pkstt,#pkOpts .pkreopen,#pkOpts .pkpback,#pkRail>*')];   // the new row only (before the old copy goes on top)
+  st.appendChild(old); const orail = old.querySelector('.pkrail'); if(orail) orail.scrollLeft = osl;
+  old.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-32 * dir}px,0,0)`, opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = () => old.remove();
+  kids.forEach((k, i) => k.animate([{ transform: `translate3d(${34 * dir}px,0,0) scale(.86)`, opacity: 0 }, { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }],
+    { duration: 380, delay: 60 + Math.min(i, 8) * 32, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' }));
+}
+// a pressed pill: a quick squeeze and a pop as its colour fills in (shown at once; the row changes after it)
+function pkPress1(b){ if(!b || pkReduce() || !b.animate) return; b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.88)', offset: .35 }, { transform: 'scale(1.07)', offset: .7 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); }
+function pkMarkPill(b){ const r = b.closest('.pkrail'); if(!r) return; r.querySelectorAll('.pkpill').forEach(p => { const on = p === b; p.classList.toggle('sel', on); p.setAttribute('aria-pressed', String(on)); }); }
 
 // ---------- the cards ----------
 function pkArt(x){
@@ -142,18 +184,33 @@ function pkCard(x, k, have, i){
   const si = PK.sel ? PK.sel.indexOf(x.id) : -1;
   return `<div class="pkcard${inW ? ' added' : ''}${si > -1 ? ' sel' : ''}" data-ex="${x.id}" role="button" tabindex="0" aria-label="${esc(t('pkAddL', { n: nm }))}"${PK.selOn ? ` aria-pressed="${si > -1}"` : ''} style="--i:${Math.min(i, 9)}">`
     + `<span class="pksn" aria-hidden="true">${si > -1 ? si + 1 : ''}</span>`
-    + `<div class="pkctop"><span class="pkeq"><span>${esc(exTitle(EL(x.e)))}</span>${eqIcon(x.e, 14)}</span>${badge}</div>`
+    + `<div class="pkctop"><span class="pkeq" style="color:${gymInk(EQ_COL[x.e] || '#8b949c')}">${eqIcon(x.e, 14)}<span>${esc(exTitle(EL(x.e)))}</span></span>${badge}</div>`
     + `<div class="pkart" data-art="${x.id}" aria-hidden="true"></div>`
     + `<div class="pkcbot"><span class="pkname">${esc(nm)}</span>${PK.q && PK.same && PK.same[x.id] ? `<span class="pksame">${esc(t('exSame', { n: exTitle(PK.same[x.id]) }))}</span>` : ''}${use ? `<span class="pkuse">${esc(use)}</span>` : ''}${inW ? `<span class="pkin" aria-hidden="true">${svgIcon('check', 12, 3)}</span>` : ''}</div></div>`;
+}
+// owner 20 Dec 2026: the chosen muscle (or one area of it) slowly brightens and fades on every card's figure, so you see what the filter picked.
+// A light copy of only those regions lies over the figure and only its opacity moves, on one shared clock (every card pulses together).
+const pkGlowHeads = () => PK.q ? null : PK.head ? [PK.head] : PK.muscle && EXM[PK.muscle] ? exmHeads(PK.muscle) : null;
+const pkLite = hex => { const v = String(hex || '').replace('#', ''); if(!/^[0-9a-f]{6}$/i.test(v)) return '#ffffff';
+  return '#' + [0, 2, 4].map(i => { const c = parseInt(v.slice(i, i + 2), 16); return Math.round(c + (255 - c) * .45).toString(16).padStart(2, '0'); }).join(''); };
+function pkArtFill(el){
+  el.innerHTML = pkArt(exById(el.dataset.art));
+  const hs = pkGlowHeads(), svg = el.firstElementChild; if(!hs || !svg || !svg.classList.contains('ra-svg')) return;
+  const set = new Set(hs), ps = [...svg.querySelectorAll('path[data-h]')].filter(q => set.has(q.dataset.h)); if(!ps.length) return;
+  el.insertAdjacentHTML('beforeend', `<svg class="pkglow" viewBox="${svg.getAttribute('viewBox')}" width="${svg.getAttribute('width')}" height="${svg.getAttribute('height')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">`
+    + ps.map(q => `<path d="${q.getAttribute('d')}" fill="${pkLite(HEAD_COL[q.dataset.h])}"/>`).join('') + '</svg>');
+  const g = el.lastElementChild; if(pkReduce() || !g.animate) return;
+  const E = 'cubic-bezier(.45,0,.55,1)', a = g.animate([{ opacity: 0, easing: E }, { opacity: .85, offset: .5, easing: E }, { opacity: 0 }], { duration: 2600, iterations: Infinity });
+  try { a.startTime = 0; } catch(e){}
 }
 let PK_IO = null;
 function pkArtWatch(){
   const box = $('pkGrid'), arts = box.querySelectorAll('.pkart');
-  if(!('IntersectionObserver' in window)){ arts.forEach(el => { el.innerHTML = pkArt(exById(el.dataset.art)); }); return; }
+  if(!('IntersectionObserver' in window)){ arts.forEach(pkArtFill); return; }
   // only the cards near the screen carry their body drawing (each is a full anatomy figure); far ones are emptied again
   if(!PK_IO) PK_IO = new IntersectionObserver(es => es.forEach(e => { const el = e.target;
-    if(e.isIntersecting){ if(!el.firstChild) el.innerHTML = pkArt(exById(el.dataset.art)); } else if(el.firstChild) el.textContent = ''; }), { root: $('pkBody'), rootMargin: '600px 0px' });
-  PK_IO.disconnect(); arts.forEach((el, i) => { if(i < 6 && !el.firstChild) el.innerHTML = pkArt(exById(el.dataset.art)); PK_IO.observe(el); });   // the first rows are drawn at once (2026-12-16 video: empty tiles while the menu rose)
+    if(e.isIntersecting){ if(!el.firstChild) pkArtFill(el); } else if(el.firstChild) el.textContent = ''; }), { root: $('pkBody'), rootMargin: '600px 0px' });
+  PK_IO.disconnect(); arts.forEach((el, i) => { if(i < 6 && !el.firstChild) pkArtFill(el); PK_IO.observe(el); });   // the first rows are drawn at once (2026-12-16 video: empty tiles while the menu rose)
 }
 function pkDrawResults(){
   const L = pkList(), have = pkHave(), grid = $('pkGrid');
@@ -170,86 +227,48 @@ function pkDrawResults(){
   $('pkHold').classList.toggle('hide', !PK.multi || !n); $('pkHold').classList.toggle('off', !!PK.selOn);   // Select mode only fades the hint (its line stays: the list never jumps)
   pkArtWatch();
 }
-function pkDraw(){ pkDrawFilters(); pkDrawResults(); }
+function pkDraw(){ pkStageSwap(0); pkDrawResults(); }
 const drawExPick = pkDraw;   // the old name (docs/architecture/module-map.md)
 
 // ---------- choosing filters ----------
+// owner 20 Dec 2026 (mock-up v3): the list follows a tap at once; the filter row changes after the pill's press has shown (170 ms)
 function pkChoose(st, v){
   if(st === 'muscle'){ if(v === 'all'){ PK.muscle = null; PK.head = null; PK.step = 'muscle'; } else { PK.muscle = v; PK.head = null; PK.step = pkHeadsOf(v).length ? 'head' : 'equipment'; } }
   else if(st === 'head'){ PK.head = v === 'all' ? null : v; PK.step = 'equipment'; }
-  else if(st === 'equipment'){ PK.eq = v === 'all' ? null : v; PK.step = 'done'; PK.collapsed = true; }
-  PK.user = true; PK.limit = PK_STEP; $('pkBody').scrollTop = 0; pkDraw();
+  else if(st === 'equipment') PK.eq = v === 'all' ? null : v;   // the equipment row stays, with its pill chosen
+  PK.limit = PK_STEP; pkTop(); pkDrawResults();
 }
-// owner 2026-12-16 videos: a filter step that changes the strip's height no longer jumps the list. The old row fades out where it stood (a copy),
-// the strip takes its new height in one frame, and the list glides from where it was to its new place (FLIP: transform only, one curve).
-function pkGlide(fn){
-  const body = $('pkBody'), fil = $('pkFil'), st = $('pkStage');
-  if(pkReduce() || !body.animate || PK.q || !$('ovExPick').classList.contains('open')){ fn(); return; }
-  fil.querySelectorAll(':scope>.pkghost').forEach(g => g.remove());
-  const top0 = body.getBoundingClientRect().top, F = fil.getBoundingClientRect(), S = st.getBoundingClientRect();
-  const ghost = !fil.classList.contains('compact') && S.height > 4 ? st.cloneNode(true) : null;
-  fil.classList.add('pkinstant'); fn();
-  const dy = top0 - body.getBoundingClientRect().top; requestAnimationFrame(() => requestAnimationFrame(() => fil.classList.remove('pkinstant')));
-  if(ghost){ ghost.removeAttribute('id'); ghost.classList.remove('entering', 'revealing'); ghost.classList.add('pkghost'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
-    ghost.querySelectorAll('[id],[data-c],[data-goto],[data-pkback]').forEach(e => { e.removeAttribute('id'); e.removeAttribute('data-c'); e.removeAttribute('data-goto'); e.removeAttribute('data-pkback'); });
-    Object.assign(ghost.style, { left: (S.left - F.left) + 'px', top: (S.top - F.top) + 'px', width: S.width + 'px', height: S.height + 'px' }); fil.appendChild(ghost);
-    ghost.animate([{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(0,-6px,0)' }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = () => ghost.remove(); }
-  if(Math.abs(dy) > 1){ body.getAnimations().forEach(a => { if(a.id === 'pkglide') a.cancel(); });
-    const a = body.animate([{ transform: `translate3d(0,${dy.toFixed(1)}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 440, easing: 'cubic-bezier(.22,1,.36,1)' }); a.id = 'pkglide'; }
+const pkTop = () => { $('pkBody').scrollTop = 0; PK_FADE = false; pkFold(false); };
+function pkCancelAnim(){ clearTimeout(PK_ST); PK_ST = 0; const st = $('pkStage'); if(st) st.querySelectorAll(':scope>.pklay').forEach(l => l.remove()); }
+function pkPickPill(st, v, btn){
+  pkCancelAnim(); Phone.haptic(); pkMarkPill(btn); pkPress1(btn);
+  const was = PK.step + '|' + PK.muscle; pkChoose(st, v);
+  const dir = st === 'equipment' || was === PK.step + '|' + PK.muscle ? 0 : v === 'all' ? -1 : 1;
+  if(pkReduce()){ pkStageSwap(dir); return; }
+  PK_ST = setTimeout(() => { PK_ST = 0; pkStageSwap(dir); }, 170);
 }
-// the next row arrives while the old one is still folding (V27: about 250 ms, overlapping by ~100 ms)
-function pkEnter(){
-  if(pkReduce()) return; const st = $('pkStage'), fil = $('pkFil');
-  st.classList.remove('entering', 'revealing'); fil.classList.remove('updated'); void st.offsetWidth;
-  if(PK.step !== 'done' && PK.step !== 'region') st.classList.add('entering'); fil.classList.add('updated');
-}
-function pkCancelAnim(){ PK_ANIM.n++; if(PK_ANIM.layer){ PK_ANIM.layer.remove(); PK_ANIM.layer = null; } const r = document.querySelector('#pkOpts .pkrow.folding'); if(r) r.classList.remove('folding'); PK_ANIM.on = false; }
-// the other pills travel into the one you tapped and fade; copies do the moving (the real row is hidden), so nothing below jumps
-async function pkPickPill(st, v, btn){
-  if(PK_ANIM.on) pkCancelAnim();
-  if(st === 'muscle' && v === 'all' && !PK.muscle){ pkGlide(() => pkChoose(st, v)); return; }
-  const row = btn.closest('.pkrow'), rail = row && row.querySelector('.pkrail'), pills = rail ? [...rail.querySelectorAll('[data-c]')] : [], host = $('ovExPick').querySelector('.pksheet');
-  Phone.haptic();
-  if(pkReduce() || !row || !pills.length || !btn.animate){ pkGlide(() => { pkChoose(st, v); pkEnter(); }); return; }
-  PK_ANIM.on = true; const n = ++PK_ANIM.n;
-  const T = btn.getBoundingClientRect(), P = host.getBoundingClientRect(), R = rail.getBoundingClientRect(), cx = T.left + T.width / 2, cy = T.top + T.height / 2;
-  const layer = document.createElement('div'); layer.className = 'pkfold'; host.appendChild(layer); PK_ANIM.layer = layer;
-  const anims = [];
-  pills.forEach(p => { const r = p.getBoundingClientRect(); if(r.right <= R.left || r.left >= R.right || !r.width) return;
-    const c = p.cloneNode(true), me = p === btn; c.removeAttribute('data-c'); c.removeAttribute('data-v'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; if(me) c.classList.add('sel');
-    Object.assign(c.style, { position: 'absolute', left: (r.left - P.left) + 'px', top: (r.top - P.top) + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', zIndex: me ? '2' : '1' });
-    layer.appendChild(c); const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-    // owner 2026-12-16 (more premium): the tapped pill lifts a touch and settles, then fades up; the others gather a little toward it and fade out early
-    const k = me ? [{ offset: 0, transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }, { offset: .35, transform: 'translate3d(0,0,0) scale(1.06)', opacity: 1 }, { offset: .7, transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }, { offset: 1, transform: 'translate3d(0,-5px,0) scale(.98)', opacity: 0 }]
-      : [{ offset: 0, transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }, { offset: .55, transform: `translate3d(${dx * .22}px,${dy * .22}px,0) scale(.9)`, opacity: 0 }, { offset: 1, transform: `translate3d(${dx * .3}px,${dy * .3}px,0) scale(.88)`, opacity: 0 }];
-    anims.push(c.animate(k, { duration: me ? 300 : 260, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).finished.catch(() => {})); });
-  row.classList.add('folding');
-  try{ await new Promise(r => setTimeout(r, 150)); if(n !== PK_ANIM.n) return; pkGlide(() => { pkChoose(st, v); pkEnter(); }); await Promise.all(anims); }
-  finally{ if(n === PK_ANIM.n){ layer.remove(); PK_ANIM.layer = null; row.classList.remove('folding'); PK_ANIM.on = false; } }
-}
-function pkJump(st){ pkCancelAnim(); pkGlide(() => { PK.step = st; PK.collapsed = false; PK.user = true; $('pkBody').scrollTop = 0; pkDrawFilters(); pkEnter(); }); }
-function pkExpand(){ pkCancelAnim(); pkGlide(() => { PK.step = 'muscle'; PK.collapsed = false; PK.user = true; $('pkBody').scrollTop = 0; pkDrawFilters();
-  if(pkReduce()) return; const st = $('pkStage'); st.classList.remove('revealing'); void st.offsetWidth; st.classList.add('revealing'); }); }
+function pkJump(st){ pkCancelAnim(); PK.step = st; pkTop(); pkStageSwap(1); }
+function pkExpand(){ pkCancelAnim(); PK.step = 'muscle'; pkTop(); pkStageSwap(1); }
 // the back chevron: one step back, and that step's choice (and what depended on it) is cleared
-function pkStepBack(){ pkCancelAnim(); pkGlide(pkStepBack0); }
+function pkStepBack(){ pkCancelAnim(); pkStepBack0(); pkStageSwap(-1); }
 function pkStepBack0(){
-  if(PK.step === 'done'){ PK.eq = null; PK.step = 'equipment'; }
-  else if(PK.step === 'equipment'){ PK.eq = null;
+  if(PK.step === 'equipment'){ PK.eq = null;
     if(PK.muscle && pkHeadsOf(PK.muscle).length){ PK.head = null; PK.step = 'head'; }
     else if(PK.muscle){ PK.muscle = null; PK.head = null; PK.step = 'muscle'; }
     else if(PK.region !== 'all'){ PK.region = 'all'; PK.step = 'muscle'; }
     else PK.step = 'muscle'; }
   else if(PK.step === 'head'){ PK.muscle = null; PK.head = null; PK.eq = null; PK.step = 'muscle'; }
   else { PK.region = 'all'; PK.muscle = null; PK.head = null; PK.eq = null; PK.step = 'region'; }
-  PK.collapsed = false; PK.user = true; PK.limit = PK_STEP; $('pkBody').scrollTop = 0; pkDraw(); pkEnter();
+  PK.limit = PK_STEP; pkTop(); pkDrawResults(); pkSegPut(true);
 }
-function pkReset(){ pkCancelAnim(); pkGlide(pkReset0); }
-function pkReset0(){ Object.assign(PK, { region: 'all', muscle: null, head: null, eq: null, step: 'region', collapsed: false, limit: PK_STEP, user: true, q: '' });
-  $('exSearch').value = ''; pkClr(); $('pkBody').scrollTop = 0; pkDraw(); pkSegPut(true); }
+function pkReset(){ pkCancelAnim(); pkReset0(); }
+function pkReset0(){ Object.assign(PK, { region: 'all', muscle: null, head: null, eq: null, step: 'region', limit: PK_STEP, q: '' });
+  $('exSearch').value = ''; pkClr(); pkTop(); pkDrawResults(); pkSegPut(true); pkStageSwap(-1); }
 function pkRegion(r){
   if(r === PK.region && PK.step !== 'region'){ pkSegPut(true); return; }
-  pkCancelAnim(); Phone.haptic(); pkGlide(() => { Object.assign(PK, { region: r, muscle: null, head: null, step: 'muscle', collapsed: false, user: true, limit: PK_STEP });
-    $('pkBody').scrollTop = 0; pkDraw(); pkSegPut(true); pkEnter(); });
+  const dir = PK_REG.indexOf(r) >= PK_REG.indexOf(PK.region) ? 1 : -1;
+  pkCancelAnim(); Phone.haptic(); Object.assign(PK, { region: r, muscle: null, head: null, step: 'muscle', limit: PK_STEP });
+  pkTop(); pkDrawResults(); pkSegPut(true); pkStageSwap(dir);
 }
 
 // ---------- Upper | All Muscles | Lower: the highlight glides to a tap, and follows a finger 1:1 when dragged (shared drag helper) ----------
@@ -352,10 +371,10 @@ function pkClr(){ const on = !!$('exSearch').value, ov = $('ovExPick'), was = ov
   if(on === was) return;
   const body = $('pkBody'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; body.getAnimations().forEach(a => a.cancel());
   if(on){ ov.classList.add('pksearching'); if(!reduce && body.animate) body.animate([{ transform: 'translate3d(0,100%,0)', opacity: .4 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,1.08,.5,1)' }); return; }
-  if(reduce || !body.animate || !ov.classList.contains('open')){ ov.classList.remove('pksearching'); return; }
-  body.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: 'translate3d(0,100%,0)', opacity: .4 }], { duration: 240, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => { if(!$('exSearch').value) ov.classList.remove('pksearching'); }; }
-function pkSearch(){ pkCancelAnim(); PK.q = $('exSearch').value.trim(); pkClr(); PK.limit = PK_STEP; if(!PK.q) PK.user = true;
-  $('pkBody').scrollTop = 0; pkDraw(); pkSelBar(); }
+  if(reduce || !body.animate || !ov.classList.contains('open')){ ov.classList.remove('pksearching'); pkHead(false); return; }
+  body.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: 'translate3d(0,100%,0)', opacity: .4 }], { duration: 240, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => { if(!$('exSearch').value){ ov.classList.remove('pksearching'); pkHead(false); } }; }
+function pkSearch(){ pkCancelAnim(); PK.q = $('exSearch').value.trim(); pkClr(); PK.limit = PK_STEP;
+  $('pkBody').scrollTop = 0; PK_FADE = false; $('pkFil').classList.toggle('compact', !!PK.q); pkDraw(); pkSelBar(); }
 // Done on the keyboard: the chosen exercises are added (Select mode); otherwise the keyboard goes away and the results slide back down
 function pkSearchDone(){ const sx = $('exSearch'); sx.blur();
   if(PK.selOn && PK.sel.length){ pkSelAdd(); return; }
@@ -365,12 +384,11 @@ function pkSearchDone(){ const sx = $('exSearch'); sx.blur();
 function pkSetup(){
   const body = $('pkBody'), fil = $('pkFil');
   $('pkReset').innerHTML = gymIco('reset', 19, 2.1); $('pkSelX').innerHTML = svgIcon('x', 18, 2.4); $('ovExPick').querySelector('.pksi').innerHTML = svgIcon('search', 19, 2.1);
-  $('pkClr').innerHTML = svgIcon('x', 13, 2.6); $('pkCustom').querySelector('.pkplus').innerHTML = svgIcon('plus', 18, 2.2);
+  $('pkClr').innerHTML = svgIcon('x', 13, 2.6); $('pkCustom').querySelector('.pkplus').innerHTML = svgIcon('plus', 18, 2.2); $('pkTPlus').innerHTML = svgIcon('plus', 18, 2.6);
   fil.addEventListener('click', e => {
-    const back = e.target.closest('[data-pkback]'), pill = e.target.closest('[data-c]'), jump = e.target.closest('[data-jump]'), go = e.target.closest('[data-goto]');
-    if(back){ Phone.haptic(); pkStepBack(); }
+    const back = e.target.closest('[data-pkback]'), pill = e.target.closest('[data-c]'), go = e.target.closest('[data-goto]');
+    if(back){ Phone.haptic(); pkPress1(back); pkStepBack(); }
     else if(pill) pkPickPill(pill.dataset.c, pill.dataset.v, pill);
-    else if(jump){ if(PK.q){ $('exSearch').value = ''; PK.q = ''; pkClr(); pkDrawResults(); } pkJump(jump.dataset.jump); }
     else if(go){ if(go.dataset.goto === 'muscle' && PK.step === 'region') pkExpand(); else pkJump(go.dataset.goto); } });
   $('pkReset').addEventListener('click', () => { Phone.haptic(); pkReset(); });
   pkSegSetup();
@@ -382,12 +400,15 @@ function pkSetup(){
   pkLongPress(body); pkPress(body);
   $('pkSBack').innerHTML = svgIcon('back', 20, 2.3); $('pkSBack').addEventListener('click', () => { Phone.haptic(); pkBack(); $('exSearch').blur(); });   // 0.8.2 #14: visible back while typing
   body.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pkcard[data-ex]')){ e.preventDefault(); pkPick(e.target.dataset.ex); } });
-  // scrolling the cards folds the filter row away (the region pill stays); back at the top it opens again
-  let folded = false;
-  body.addEventListener('scroll', () => { if(PK.q) return; PK.user = false; const f = body.scrollTop > 75 || PK.collapsed || PK.step === 'done'; if(f !== folded || f !== fil.classList.contains('compact')){ folded = f; fil.classList.toggle('compact', f); } }, { passive: true });
+  // scrolling the cards folds the filter row away (title and Upper | All | Lower stay, on frosted glass); back near the top it opens again.
+  // The frost's soft lower edge shows once the cards are under it. Only class changes and one size read per change (pkHead), never per frame.
+  body.addEventListener('scroll', () => { if(PK.q) return; const y = body.scrollTop, c = fil.classList.contains('compact') ? y > 16 : y > 36, f = y > 2;
+    if(f !== PK_FADE){ PK_FADE = f; if(c === fil.classList.contains('compact')) pkHead(false); }
+    if(c !== fil.classList.contains('compact')) pkFold(c); }, { passive: true });
   const sx = $('exSearch');
   sx.addEventListener('input', pkSearch);
   sx.addEventListener('focus', () => { if(PK.q) fil.classList.add('compact'); });
+  if(window.ResizeObserver) new ResizeObserver(() => pkHead(false)).observe($('pkHd').querySelector('.pktop'));   // a turned phone / bigger text: measured again
   sx.addEventListener('keydown', e => { if(e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); pkSearchDone(); });
   $('pkDone').addEventListener('click', () => { Phone.haptic(); pkSearchDone(); });
   $('pkClr').addEventListener('click', () => { sx.value = ''; pkSearch(); sx.blur(); });

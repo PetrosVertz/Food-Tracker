@@ -49,9 +49,10 @@ async function run(browser, port){
     must(t.head === 'chest_upper' && t.step === 'equipment' && /Muscle Usage First/.test(t.meta), 'head chosen → equipment row');
     await p.click('[data-c="equipment"][data-v="cable"]'); await wait(p); t = await S(p);
     const eqs = await p.evaluate(ids => [...new Set(ids.map(id => exById(id).e))], t.cards);
-    must(t.eq === 'cable' && t.step === 'done' && t.compact && eqs.join() === 'cable', 'equipment chosen: cable only, filter row folded');
-    must((await p.$eval('#pkPath', e => e.innerText.replace(/\s+/g, ' '))) === 'All · Chest · Upper Chest · Cable', 'path shows All · Chest · Upper Chest · Cable');
-    await p.click('[data-pkback]', { timeout: 1500 }).catch(() => {}); await p.click('.pkcrumb[data-jump="equipment"]'); await wait(p); await p.click('[data-pkback]'); await wait(p); t = await S(p);
+    must(t.eq === 'cable' && t.step === 'equipment' && !t.compact && eqs.join() === 'cable' && await p.$eval('#pkRail [data-v="cable"]', e => e.classList.contains('sel')), 'equipment chosen: cable only, the equipment row stays with Cable chosen');
+    // owner 20 Dec 2026: no Filters / path line; the chosen muscle · area sits on the title row of the equipment step
+    must(!(await p.$('#pkPath')) && (await p.$eval('#pkStt .pksum', e => e.textContent.replace(/\s*·\s*/g, ' · ').trim())) === 'Chest · Upper Chest', 'title row shows Chest · Upper Chest, no path line');
+    await p.click('[data-pkback]'); await wait(p); t = await S(p);
     must(t.eq === null && t.head === null && t.step === 'head' && t.muscle === 'chest', 'back from equipment clears equipment and head');
     await p.click('#pkReset'); await wait(p); t = await S(p);
     must(!t.muscle && !t.eq && t.region === 'all' && t.step === 'region', 'reset clears everything');
@@ -71,12 +72,21 @@ async function run(browser, port){
     await p.mouse.move(sb.x + sb.w * .83, sb.y); await p.mouse.down(); await p.mouse.move(sb.x + sb.w * .83 - 18, sb.y, { steps: 3 }); await p.mouse.up(); await wait(p, 500);
     must((await S(p)).region === 'low', 'a short drag snaps back (no out-of-range jump)');
     await p.click('[data-r="up"]'); await wait(p); must((await S(p)).region === 'up', 'a tap on a region still works');
-    // 5. scrolling folds the filter row, the top opens it again
+    // 5. scrolling folds the filter row, the top opens it again; the cards scroll behind the frosted header (owner 20 Dec 2026)
     await p.click('#pkReset'); await p.click('.pkreopen'); await wait(p);
     await p.evaluate(() => { const b = $('pkBody'); b.scrollTop = 700; b.dispatchEvent(new Event('scroll')); }); await wait(p, 120);
     must((await S(p)).compact, 'scrolling down folds the filter row');
+    { const g = await p.evaluate(() => { const hd = $('pkHd').getBoundingClientRect(), b = $('pkBody').getBoundingClientRect(), hg = getComputedStyle($('pkHg'));
+        return { under: b.top < hd.bottom - 20, blur: /blur/.test(hg.backdropFilter || hg.webkitBackdropFilter || ''), line: getComputedStyle(document.querySelector('.pktop')).borderBottomWidth }; });
+      must(g.under && g.blur && g.line === '0px', 'the list runs under a frosted header with no line ' + JSON.stringify(g)); }
     await p.evaluate(() => { const b = $('pkBody'); b.scrollTop = 0; b.dispatchEvent(new Event('scroll')); }); await wait(p, 120);
     must(!(await S(p)).compact, 'back at the top it opens again');
+    // the chosen muscle glows on the card figures (only opacity moves); a search turns it off
+    await p.click('[data-c="muscle"][data-v="back"]'); await wait(p, 500);
+    { const g = await p.evaluate(() => { const l = [...document.querySelectorAll('#pkGrid .pkglow')], a = l[0] && l[0].getAnimations()[0];
+        return { n: l.length, paths: l[0] ? l[0].querySelectorAll('path').length : 0, anim: !!a && a.effect.getKeyframes().every(k => Object.keys(k).filter(x => !['offset', 'easing', 'composite', 'computedOffset'].includes(x)).join() === 'opacity') }; });
+      must(g.n >= 4 && g.paths > 0 && g.anim, 'Back chosen: the back glows on the cards, opacity only ' + JSON.stringify(g)); }
+    await p.click('[data-pkback]'); await wait(p, 500);
     // 6. search is global, uses ExSearch (typos, Greek), clearing restores the filters
     await p.click('[data-c="muscle"][data-v="chest"]'); await wait(p);
     await p.fill('#exSearch', 'squat'); await wait(p, 150); t = await S(p);
@@ -135,7 +145,7 @@ async function run(browser, port){
     await p.click('#pkReset'); await p.click('.pkreopen'); await wait(p, 120);
     for(const v of ['back', 'all', 'quads', 'all', 'calves']){ await p.click(`#pkRail [data-c="muscle"][data-v="${v}"]`, { timeout: 600 }).catch(() => {}); await p.waitForTimeout(60); }
     await wait(p, 500); t = await S(p);
-    must(!p.errs.length && !(await p.$('.pkfold')) && t.step && (t.muscle === null || EXMOK(t.muscle)), 'rapid taps: no errors, no stuck animation (' + JSON.stringify([t.muscle, t.step]) + ')');
+    must(!p.errs.length && !(await p.$('.pklay')) && t.step && (t.muscle === null || EXMOK(t.muscle)), 'rapid taps: no errors, no stuck animation (' + JSON.stringify([t.muscle, t.step]) + ')');
     must(!p.errs.length, 'no page errors in the picker run ' + p.errs.join(' | '));
     await p.close(); }
   // 9. history: most completed sets first, then the latest; planned / undone sets don't count

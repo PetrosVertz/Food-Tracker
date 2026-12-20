@@ -671,15 +671,16 @@
 <!-- Title row (back arrow from wire/10, title, gym robot in a live workout, Reset Filters); Upper | All Muscles | Lower (stays while the
      cards scroll); one progressive filter row + the chosen path; the cards; the search pill floating at the bottom over a soft fade (on top while you type); the Select bar (long press). -->
 <div class="overlay" id="ovExPick"><div class="sheet tall pksheet">
+  <div class="pkhd" id="pkHd"><div class="pkhg" id="pkHg" aria-hidden="true"></div>
   <div class="pktop">
-    <div class="pkbar" id="pkBar"><h2 data-t="pkTitle"></h2><div class="pkbarr"><button class="pkbulb hide" type="button" id="pkBulb" aria-label="What next?" data-ta="nxT"></button><button type="button" class="pkreset" id="pkReset" data-ta="pkReset"></button></div></div>
+    <div class="pkbar" id="pkBar"><h2><span class="pktplus" id="pkTPlus" aria-hidden="true"></span><span data-t="pkTitle"></span></h2><div class="pkbarr"><button class="pkbulb hide" type="button" id="pkBulb" aria-label="What next?" data-ta="nxT"></button><button type="button" class="pkreset" id="pkReset" data-ta="pkReset"></button></div></div>
   </div>
   <div class="pkreg"><div class="pkseg" id="pkRegion" role="group" data-ta="pkRegionL"><span class="pkind" id="pkInd" aria-hidden="true"></span><button type="button" data-r="up" data-t="pkUp"></button><button type="button" data-r="all" data-t="allMuscles"></button><button type="button" data-r="low" data-t="pkLow"></button></div></div>
-  <section class="pkfil" id="pkFil"><div class="pkstage" id="pkStage"><div class="pkstt" id="pkStt"></div><div id="pkOpts"></div><div class="pkskip" id="pkHint"></div></div>
-    <div class="pkfh"><span class="pkft" data-t="pkFilters"></span></div><div class="pkpath" id="pkPath"></div></section>
-  <div id="pkBody"><div class="pkrtop"><h2 id="pkRLabel"></h2><div class="pkmeta" id="pkMeta"></div><button type="button" class="pkdone hide" id="pkDone"></button></div><p class="pkhold hide" id="pkHold" data-t="pkHold"></p><div id="pkGrid"></div>
+  <section class="pkfil" id="pkFil"><div class="pkstage" id="pkStage"><div class="pkstt" id="pkStt"></div><div id="pkOpts"></div></div></section>
+  </div>
+  <div id="pkBody"><div class="pkwrap" id="pkIn"><div class="pkrtop"><h2 id="pkRLabel"></h2><div class="pkmeta" id="pkMeta"></div><button type="button" class="pkdone hide" id="pkDone"></button></div><p class="pkhold hide" id="pkHold" data-t="pkHold"></p><div id="pkGrid"></div>
     <button type="button" class="pkmore hide" id="pkMore"></button>
-    <button type="button" class="pkcustom" id="pkCustom"><span class="pkplus" aria-hidden="true"></span><span class="pkcc"><strong data-t="pkCreate"></strong><small data-t="pkCreateSub"></small></span></button></div>
+    <button type="button" class="pkcustom" id="pkCustom"><span class="pkplus" aria-hidden="true"></span><span class="pkcc"><strong data-t="pkCreate"></strong><small data-t="pkCreateSub"></small></span></button></div></div>
   <div class="pksearch"><button type="button" class="pksbk" id="pkSBack" data-ta="back"></button><label class="pksbox"><span class="pksi" aria-hidden="true"></span><input id="exSearch" name="exq" type="search" data-tp="pkSearchPh" data-ta="pkSearchPh" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="pkclr hide" id="pkClr" data-ta="pkClear"></button></label></div>
   <div class="pktoast" id="pkToast" role="status" aria-live="polite"><span class="pktm"></span></div>
   <div class="pkselbar" id="pkSelBar" aria-hidden="true"><button type="button" class="pkselx" id="pkSelX" data-ta="pkSelCancel"></button><span class="pkseln" id="pkSelN" role="status" aria-live="polite"></span><button type="button" class="pkseladd" id="pkSelAdd"></button></div>
