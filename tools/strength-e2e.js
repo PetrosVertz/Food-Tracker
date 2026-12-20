@@ -101,24 +101,26 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   // ---- no per-muscle figure reaches other systems (static wiring check)
   const users = fs.readdirSync(path.join(root, 'js'), { recursive: true }).filter(f => f.endsWith('.js')).filter(f => /\bsbm(Series|Stat)\b/.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')));
   ok(JSON.stringify(users.sort()) === '["gym.js","progress.js"]', `only the Progress screen and the Gym hub stat read Strength by Muscle: ${users.join(', ')}`);
-  // ---- C: owner answer to Q30 — primary movers only, % per calendar period (default 1 month), graph
+  // ---- C: owner answer to Q30 — primary movers only, % per period, graph. Owner 20 Dec 2026: periods are rolling ("1 month is 30 days")
+  //      and only workouts inside the period are compared: fewer than 2 there = no line, no %
   const pr = await page.evaluate(() => ({ chin: sbmPrimary('chinup'), pd: sbmPrimary('lat_pulldown'), row: sbmPrimary('bb_row'), curl: sbmPrimary('db_curl'), rev: sbmPrimary('reverse_curl'), ham: sbmPrimary('hammer_curl') }));
   ok(pr.chin.join() === 'back' && pr.pd.join() === 'back' && pr.row.join() === 'back' && pr.curl.join() === 'biceps' && pr.ham.join() === 'biceps' && pr.rev.join() === 'forearms',
     `primary mover only: chin-up / pulldown / row → back, curls → biceps, reverse curl → forearms (${JSON.stringify(pr)})`);
   await load(A);
   const feeds = await page.evaluate(() => sbmStat(sbmMuscles().find(x => x.key === 'biceps')).ex.map(x => x.id));
   ok(JSON.stringify(feeds) === '["db_curl"]', `biceps line fed by curls only, not chin-ups / pulldowns / rows: ${feeds}`);
-  // period fixture around the start of this month: 20 × 10 and 21 × 10 before it, 22 × 10 today
-  const C = await page.evaluate(() => { const from = new Date(new Date().getFullYear(), new Date().getMonth(), 1), at = d => ({ date: d.toISOString().slice(0, 10), start: d.toISOString(), end: d.toISOString() });
+  // period fixture: 20 × 10 forty days ago (outside the last 30 days), 21 × 10 ten days ago and 22 × 10 today (inside)
+  const C = await page.evaluate(() => { const at = d => ({ date: d.toISOString().slice(0, 10), start: d.toISOString(), end: d.toISOString() });
     const mk = (id, d, w) => ({ id, ...at(d), mins: 30, name: 'Arms', type: 'pull', prs: [], vol: 200, exercises: [{ exId: 'db_curl', sets: [{ id: id + 's', type: 'N', w: String(w), r: '10', done: true }] }] });
-    return [mk('c1', new Date(from - 20 * 864e5), 20), mk('c2', new Date(from - 5 * 864e5), 21), mk('c3', new Date(Date.now() - 6e4), 22)]; });
+    return [mk('c1', new Date(Date.now() - 40 * 864e5), 20), mk('c2', new Date(Date.now() - 10 * 864e5), 21), mk('c3', new Date(Date.now() - 6e4), 22)]; });
   const pad = []; for(let i = 0; i < 9; i++) pad.push(ses(200 + i, [{ exId: 'bench', sets: [S(60, 8)] }]));
   // Progress redesign (owner, Dec 2026): All is the default period now
   await load([...C, ...pad], [['ft.settings.v1', '{}']]);
   ok(await page.evaluate(() => sbmPeriod()) === 0, 'no period chosen yet: All (all time) is the default');
   await load([...C, ...pad], [['ft.settings.v1', '{"sbmPeriod":1}']]);
-  const m1 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { per: sbmPeriod(), pct: s.pct, dir: s.dir, t0: s.pts[0].t, from: sbmFrom().toISOString() }; });
-  ok(m1.per === 1 && Math.abs(m1.pct - PCT(FAM(2) * Math.log(22 / 21))) < 0.01 && m1.t0 === m1.from && m1.dir === 'up', `1 month: resets on the 1st, starts from the last workout before it (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
+  const m1 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')), f = sbmFrom(), want = new Date(); want.setHours(0, 0, 0, 0); want.setDate(want.getDate() - 30);
+    return { per: sbmPeriod(), pct: s.pct, dir: s.dir, t0: s.pts[0].t, c2: sessions.find(x => x.id === 'c2').start, rolling: +f === +want }; });
+  ok(m1.per === 1 && m1.rolling && Math.abs(m1.pct - PCT(FAM(2) * Math.log(22 / 21))) < 0.01 && m1.t0 === m1.c2 && m1.dir === 'up', `1 month = the last 30 days, compares the first and last workout inside them (21 → 22 = +${m1.pct.toFixed(1)}%), green`);
   await page.evaluate(() => { location.hash = '#gym-prog'; }); await page.waitForTimeout(800);
   const seg = await page.evaluate(() => [...document.querySelectorAll('#gProgV [data-sbmp]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
   ok(seg.join(' ') === '1M* 3M 6M 1Y All', `period chooser on Progress: ${seg.join(' ')}`);
@@ -126,14 +128,21 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   const m0 = await page.evaluate(() => ({ per: sbmPeriod(), saved: JSON.parse(localStorage.getItem('ft.settings.v1')).sbmPeriod, pct: sbmStat(sbmMuscles().find(x => x.key === 'biceps')).pct, row: $('gProgV').innerText }));
   ok(m0.per === 0 && m0.saved === 0 && Math.abs(m0.pct - ALL) < 0.01 && m0.row.includes('+' + SHOW(ALL)), `All: tap saves the choice, % since the first workout (+${m0.pct.toFixed(1)}%) and the row follows`);
   await page.click('#gProgV [data-sbmp="12"]'); await page.waitForTimeout(200);
-  const m12 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); return { from: s.from, jan: new Date(new Date().getFullYear(), 0, 1).toISOString(), t0: s.pts[0].t, first: sessions.find(x => x.id === 'c1').start, pct: s.pct }; });
-  ok(m12.from === m12.jan && (m12.first < m12.jan ? m12.t0 === m12.jan : m12.t0 === m12.first && Math.abs(m12.pct - ALL) < 0.01), '1 year: the period starts on 1 January (from the last workout before it, or the first workout this year)');
+  const m12 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')), want = new Date(); want.setHours(0, 0, 0, 0); want.setDate(want.getDate() - 365);
+    return { from: s.from, want: want.toISOString(), t0: s.pts[0].t, first: sessions.find(x => x.id === 'c1').start, pct: s.pct }; });
+  ok(m12.from === m12.want && m12.t0 === m12.first && Math.abs(m12.pct - ALL) < 0.01, '1 year = the last 365 days: all three workouts are inside, so the same % as All');
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => sbmPeriod()) === 12, 'the period choice survives a reload');
-  // nothing in this month yet: 0 %, gray
-  await load(C.slice(0, 2).concat(pad), [['ft.settings.v1', '{"sbmPeriod":1}']]);
-  const e0 = await page.evaluate(() => { const s = sbmStat(sbmMuscles().find(x => x.key === 'biceps')); renderProgress(); return { pct: s.pct, dir: s.dir, row: $('gProgV').innerText, hub: (ghStats().out.find(x => x.key === 'mus') || null) }; });
-  ok(e0.pct === 0 && e0.dir === 'flat' && /\+0%/.test(e0.row) && !e0.hub, 'no biceps workout yet this month: +0%, gray, no "most improved" claim on the Gym hub');
+  // only one workout in the last 30 days (the owner's Cable Rear Delt Fly case, 20 Dec 2026): no %, no line, no Gym hub claim
+  await load([C[0], C[2]].concat(pad), [['ft.settings.v1', '{"sbmPeriod":1}']]);
+  const e0 = await page.evaluate(() => { const m = sbmMuscles().find(x => x.key === 'biceps'), s = sbmStat(m); renderProgress(); const x = sbmBreak(m).find(q => q.id === 'db_curl');
+    return { pct: s.pct, pts: s.pts, row: $('gProgV').innerText, hub: (ghStats().out.find(x => x.key === 'mus') || null), xp: x && x.pct, xc: x && x.chart.length }; });
+  ok(e0.pct === undefined && !e0.pts && /–/.test(e0.row) && !/\+\d/.test(e0.row.split('Biceps')[1] || '') && !e0.hub, 'one biceps workout in the last 30 days: no %, a dash, no "most improved" claim on the Gym hub');
+  ok(e0.xp === undefined && e0.xc === 1, `the exercise has no % and one point (not compared with the workout 40 days ago): ${JSON.stringify([e0.xp, e0.xc])}`);
+  await page.evaluate(() => { SBM.cur = 'biceps'; SBM.list = sbmMuscles().map(m => ({ m, st: sbmStat(m) })); openSbmEx('db_curl'); }); await page.waitForTimeout(300);
+  const e1w = await page.evaluate(() => ({ line: !!document.querySelector('#sbmExBody .sbmchart'), none: (document.querySelector('#sbmExBody .sbmnone') || {}).innerText || '', big: document.querySelector('#sbmExBody .sbmcu').textContent }));
+  ok(!e1w.line && /2 workouts/.test(e1w.none) && e1w.big === "–", `exercise window with one workout: no line, a note, no % (${JSON.stringify(e1w)})`);
+  await page.evaluate(() => close('ovSbmEx')); await page.waitForTimeout(300);
   // graph: smooth curve, faint fill, framed; sheet says "Since 1 <month>"
   await load([...C, ...pad], [['ft.settings.v1', '{"sbmPeriod":1}']]);
   await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
@@ -142,7 +151,7 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
     const fill = e => [...e.querySelectorAll('path')].some(p => /^url\(#sbmg-/.test(p.getAttribute('fill') || '')), curve = e => [...e.querySelectorAll('path')].some(p => /C/.test(p.getAttribute('d') || ''));
     return { sp: fill(sp) && curve(sp) && parseFloat(cs(sp).borderTopWidth) >= 1 && edge(sp), big: fill(big) && curve(big) && parseFloat(cs(big).borderTopWidth) >= 1 && edge(big), head: $('sbmBody').innerText.split('\n').slice(0, 2).join(' ') }; });
   ok(g.sp && g.big, 'muscle window graph: smooth curve, faint colour fill under it, a frame around it, the line touching both sides of the frame (no gap)');
-  ok(/Since 1 /.test(g.head), `sheet headline: ${g.head}`);
+  ok(/Since \d+ /.test(g.head), `sheet headline: ${g.head}`);
 
   // final regression with Patch 10's real editor (Edit Past Workout): lower today's curl 22 → 18 kg, the % follows at once and after a reload
   await page.evaluate(() => { document.querySelectorAll('.overlay.show').forEach(o => close(o.id)); showSummary(sessions.find(s => s.id === 'c3')); }); await page.waitForTimeout(300);
