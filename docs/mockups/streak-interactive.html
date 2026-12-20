@@ -3,7 +3,7 @@
 <title>Consistency streak mock-up</title>
 <meta name="claude:search" content="An interactive mock-up of a gym app's Consistency Streak pop-up. Tap this week's calendar row to log workouts, pick a weekly plan, end the week and watch the streak grow, Streak Shields fill up piece by piece and get used automatically, and the flame freeze into ice when a Shield saves a week. Dark phone screen with a blue flame, lime progress blocks and blue shield badges, like a habit-tracker streak screen.">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--gold:light-dark(#d4a017,#facc15);--goldInk:light-dark(#8a6100,#facc15);
 --page:light-dark(#d4d6da,#0a0b0c);--bg:light-dark(#e2e3e6,#000);--sheet:light-dark(#f2f3f5,#121314);--card:light-dark(#fff,#1b1c1e);--card2:light-dark(#ebecee,#242629);
 --text:light-dark(#16181b,#eef0f2);--muted:light-dark(#596067,#8d9399);--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.08));
 --acc:light-dark(#8fbb12,#c6f432);--ink:light-dark(#4a6600,#c6f432);--on:#0f1113;--empty:light-dark(#e3e5e8,#2a2c30);
@@ -105,18 +105,19 @@ svg{fill:currentColor}
 .cal{display:grid;grid-template-columns:repeat(7,30px);justify-content:space-between;row-gap:6px;padding:0 6px}
 .cal .h{font-size:10px;color:var(--muted);text-align:center;font-weight:600}
 .d{height:22px;border-radius:6px;background:var(--empty);display:grid;place-items:center;color:var(--on);padding:0}
-.d.w{background:var(--acc)}.d.x{background:var(--ice);color:#04263a}.d.z{background:color-mix(in srgb,var(--muted) 45%,transparent)}
-button.d:not(.w):not(.x):not(.z){background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--muted) 45%,transparent)}
+.d.w{background:var(--acc)}.d.g{background:var(--gold);color:#3b2a00}.d.x{background:var(--ice);color:#04263a}.d.z{background:color-mix(in srgb,var(--muted) 45%,transparent)}
+button.d:not(.w):not(.x):not(.z):not(.g){background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--muted) 45%,transparent)}
 button.d:active{transform:scale(.9)}
 .tw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .cnt{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;min-height:36px;padding:0 4px}
+.cnt .cm{color:var(--ink)}.cnt .cg{color:var(--goldInk)}.cnt span,.cnt em{transition:color .3s}
 .cnt em{font-style:normal;font-size:15px;color:var(--muted);font-weight:500}
 .bar{display:flex;gap:4px}
 .bar i{flex:1;height:8px;border-radius:4px;background:var(--empty);overflow:hidden;display:block}
 .bar i b{display:block;height:100%;border-radius:inherit;transform-origin:left;transform:scaleX(0)}
 .bar i.on b{transform:none;background:var(--acc)}
 .bar i.ex{background:color-mix(in srgb,var(--ice) 18%,var(--empty))}
-.bar i.ex.on b{background:var(--ice)}.bar i.ex.fl.on b{background:var(--acc)}.bar i.ex.fl{background:var(--empty)}.bar i.ex.fl.on{background:var(--acc)}
+.bar i.ex.on b{background:var(--ice)}.bar i.ex.fl.on b{background:var(--acc)}.bar i.ex.fl{background:var(--empty)}.bar.gold i.on b,.bar.gold i.ex.on b{background:var(--gold)}.bar i.ex.fl.on{background:var(--acc)}
 .box{background:var(--card2);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;height:60px}
 .box svg{flex:none}.box.col{flex-direction:column;gap:2px}.box small{font-size:12px;font-weight:600}
 .tw{transition:none}.tw.one{grid-template-columns:1fr 0fr;gap:0}.tw.one .b2{padding:0;overflow:hidden;min-width:0}
@@ -131,6 +132,7 @@ button.d:active{transform:scale(.9)}
 .a-swap{animation:swap .45s cubic-bezier(.2,.9,.3,1.2)}@keyframes swap{0%{transform:translateY(12px) scale(.85);opacity:0}}
 .a-earned{animation:earned .8s cubic-bezier(.3,1.6,.5,1)}@keyframes earned{0%{transform:scale(.6)}40%{transform:scale(1.25);filter:drop-shadow(0 0 10px var(--acc))}}
 .pcg.a-pc0,.pcg[class*=a-]{animation:pcin .5s cubic-bezier(.2,.8,.2,1)}@keyframes pcin{0%{transform:scaleY(0)}}
+.a-shine i b{animation:shine .7s ease-out}@keyframes shine{0%{filter:brightness(1.8)}}
 .a-pop{animation:dpop .4s cubic-bezier(.3,1.6,.5,1)}@keyframes dpop{0%{transform:scale(.5)}}
 .a-unpop{animation:unpop .3s ease-out}@keyframes unpop{0%{transform:scale(.85);opacity:.4}}
 .a-bump{display:inline-block;animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
@@ -142,7 +144,7 @@ button.d:active{transform:scale(.9)}
 .a-freeze{animation:freeze .9s ease-out}@keyframes freeze{0%{transform:scale(1.2) rotate(8deg);opacity:0;filter:brightness(2)}}
 .a-ignite{animation:ign2 .9s cubic-bezier(.3,1.5,.5,1)}@keyframes ign2{0%{transform:scale(.3) translateY(20px);opacity:0}60%{filter:brightness(1.6)}}
 .plus{font-size:24px;font-weight:600;color:var(--muted);line-height:1;margin-right:-2px}
-.box.ok{color:var(--ink)}.box.risk{color:var(--red)}.box.risk small{color:var(--muted)}
+.box.ok{color:var(--ink)}.box.max{color:var(--goldInk)}.box.risk{color:var(--red)}.box.risk small{color:var(--muted)}
 .cost.short{color:var(--red)}
 .cost{font-size:22px;font-weight:700;line-height:1;display:flex;align-items:center;gap:3px;color:var(--iceInk)}
 .pshield{width:32px;height:37px}
@@ -195,6 +197,7 @@ ol.steps b{color:var(--ink)}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
  <linearGradient id="shG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+ <linearGradient id="shGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d4a017"/></linearGradient>
  <symbol id="shield" viewBox="0 0 24 28"><path stroke-width="1.8" stroke-linejoin="round" d="M12 2 3 5.5v7.2c0 5.6 3.8 10.4 9 12.3 5.2-1.9 9-6.7 9-12.3V5.5L12 2Z"/></symbol>
  <symbol id="chk" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></symbol>
@@ -284,7 +287,7 @@ function view(){
  const n=S.days.filter(Boolean).length, met=n>=S.plan, five=n>=OPT;
  const full=S.shields>=MAXS, extra=Math.max(0,Math.min(n,OPT)-S.plan);
  const shieldGain=five&&!full?1:0, bonus=full?extra:0;
- return {n,met,five,full,extra,shieldGain,bonus,shields:S.shields+shieldGain,streak:S.streak+(met?S.plan:0)+bonus,frozen:S.frozen&&!met};
+ return {gold:n>=OPT,n,met,five,full,extra,shieldGain,bonus,shields:S.shields+shieldGain,streak:S.streak+(met?S.plan:0)+bonus,frozen:S.frozen&&!met};
 }
 function tier(v,st){if(v.frozen)return 't-frozen';if(st===0)return 't-out';return st<50?'t-ember':st<150?'t-azure':'t-violet'}
 const flame=()=>`<svg class="flame" viewBox="0 0 64 80"><defs><linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fd)"/><stop offset=".6" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fb)"/></linearGradient><linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fc)"/></linearGradient></defs><path class="f f1" fill="url(#g1)" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/><path class="f f2" fill="url(#g2)" opacity=".9" d="M32 30c4 8 13 13 13 25 0 10-6 17-13 17s-13-7-13-17c0-6 3-9 5-12 1 4 3 6 5 6-2-7 0-14 3-19Z"/><path class="f f3" fill="var(--fc)" opacity=".85" d="M32 50c2 4 6 7 6 12 0 5-3 8-6 8s-6-3-6-8c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9Z"/></svg>`;
@@ -293,22 +296,22 @@ const ember=()=>`<svg class="flame" viewBox="0 0 64 80" style="opacity:.5"><path
 
 // a shield cut into `parts` bands, filled from the bottom; filled bands breathe until the shield is complete
 const SH='M12 2 3 5.5v7.2c0 5.6 3.8 10.4 9 12.3 5.2-1.9 9-6.7 9-12.3V5.5L12 2Z';
-function partShield(parts,filled){
+function partShield(parts,filled,gold){
  const top=2,bot=25,h=(bot-top)/parts,done=filled>=parts;
  let bands='';
  for(let i=0;i<parts;i++){const y=bot-(i+1)*h, on=i<filled;
   bands+=`<rect x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="var(--empty)"/>`;
-  if(on)bands+=`<g class="pcg" data-a="pc${i}|${parts}"><rect class="pc ${done?'':'breathe'}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${done?'var(--acc)':'url(#shG)'}"/></g>`;
+  if(on)bands+=`<g class="pcg" data-a="pc${i}|${parts}"><rect class="pc ${done?'':'breathe'}" x="0" y="${y.toFixed(2)}" width="24" height="${h.toFixed(2)}" fill="${done?(gold?'url(#shGold)':'var(--acc)'):'url(#shG)'}"/></g>`;
   if(i>0&&!done)bands+=`<rect x="0" y="${(bot-i*h-.5).toFixed(2)}" width="24" height="1" fill="var(--card2)"/>`;}
- return `<svg class="pshield" viewBox="0 0 24 28" data-a="sh|${done}" data-an="${done?'earned':'none'}"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${done?'var(--acc)':filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+ return `<svg class="pshield" viewBox="0 0 24 28" data-a="sh|${done}|${!!gold}" data-an="${done?'earned':'none'}"><defs><clipPath id="shc"><path d="${SH}"/></clipPath></defs><g clip-path="url(#shc)">${bands}</g><path d="${SH}" fill="none" stroke="${done?(gold?'var(--gold)':'var(--acc)'):filled?'var(--ice)':'var(--muted)'}" stroke-opacity="${filled?1:.5}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
 // colour of the k-th workout of a week: lime = counts for the streak, blue = counts for a Shield, grey = no reward
 const kind=(k,plan,full)=>k<=plan?'w':k<=OPT?(full?'w':'x'):'z';
 function calHtml(v){
  let h=DN.map(d=>`<div class="h">${d}</div>`).join('');
- for(const w of S.hist.slice(-3)){let k=0;h+=w.d.map(x=>`<div class="d ${x?kind(++k,w.p,w.f):''}">${x?ic('chk',11):''}</div>`).join('')}
- let k=0;h+=S.days.map((x,i)=>{const c=x?kind(++k,S.plan,v.full):'';return `<button class="d ${c}" data-d="${i}" data-a="c${i}|${c}" data-an="${x?'pop':'unpop'}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`}).join('');
+ for(const w of S.hist.slice(-3)){let k=0;const g=w.d.filter(Boolean).length>=OPT;h+=w.d.map(x=>`<div class="d ${x?(g?'g':kind(++k,w.p,w.f)):''}">${x?ic('chk',11):''}</div>`).join('')}
+ let k=0;h+=S.days.map((x,i)=>{const c=x?(v.gold?'g':kind(++k,S.plan,v.full)):'';return `<button class="d ${c}" data-d="${i}" data-a="c${i}|${c}" data-an="${x?'pop':'unpop'}" aria-pressed="${!!x}" aria-label="This week, ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x?ic('chk',11):''}</button>`}).join('');
  return h;
 }
 
@@ -318,12 +321,12 @@ function render(){
  // box 1: is the week safe? X until the plan is met (with what a miss would cost), then a tick
  const cost=v.n>0?1:2;
  // left: Week safe, red X until the plan is met, then a tick
- const b1=`<div class="box col ${v.met?'ok':'risk'}"><span class="ico" data-a="b1|${v.met}" data-an="flip">${ic(v.met?'chk':'x',24)}</span><small>Week safe</small></div>`;
+ const b1=`<div class="box col ${v.gold?'max':v.met?'ok':'risk'}"><span class="ico" data-a="b1|${v.met}|${v.gold}" data-an="flip">${ic(v.met?'chk':'x',24)}</span><small data-a="b1t|${v.gold}" data-an="fade">${v.gold?'Week maximized':'Week safe'}</small></div>`;
  // right: before the plan is met, what a miss would cost (−2 / −1 Shield); after, the Shield being earned in pieces
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
  const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
  const b2in=b2k.startsWith('cost')?`<span class="cost ${S.shields<cost?'short':''}">−${cost}${ic('shield',20,23)}</span>`
-  :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got)}`;
+  :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got,v.gold)}`;
  const b2=`<div class="box b2"><div class="in" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
  const bar=(i,cls,on)=>`<i class="${cls} ${on?'on':''}"><b data-a="bar${i}|${on}|${S.plan}" data-an="${on?'fillin':'drain'}"></b></i>`;
  const bars=Array.from({length:S.plan},(_,i)=>bar(i,'',i<v.n)).join('')+Array.from({length:need},(_,i)=>bar(S.plan+i,`ex ${v.full?'fl':''}`,i<v.extra)).join('');
@@ -340,8 +343,8 @@ function render(){
   <div class="stat"><i>Shields</i><b style="color:var(--iceInk)" data-a="sv|${v.shields}" data-an="bump">${v.shields}<em>/ ${MAXS}</em></b></div></div>
  ${banner}
  <div class="card">
-  <div class="ch"><div><b>This Week</b><small class="sub" data-a="sub|${v.n}" data-an="fade">${v.n?`${v.n} workout${v.n>1?'s':''} done`:'No workouts yet'}</small></div><button class="cnt" id="goal" aria-label="Weekly plan, tap to change"><span data-a="cnt|${Math.min(v.n,S.plan)}|${S.plan}" data-an="bump">${Math.min(v.n,S.plan)}</span><em> / ${S.plan}</em></button></div>
-  <div class="bar">${bars}</div>
+  <div class="ch"><div><b>This Week</b><small class="sub">Total workouts this week</small></div><button class="cnt" id="goal" aria-label="Weekly plan, tap to change"><span data-a="cnt|${v.n}|${S.plan}" data-an="bump" class="${v.gold?'cg':v.met?'cm':''}">${v.n}</span><em class="${v.gold?'cg':v.met?'cm':''}"> / ${S.plan}</em></button></div>
+  <div class="bar ${v.gold?'gold':''}" data-a="barc|${v.gold}" data-an="${v.gold?'shine':'none'}">${bars}</div>
   <div class="tw ${b2k==='none'?'one':''}" data-a="tw|${b2k==='none'}" data-an="${b2k==='none'?'collapse':'expand'}">${b1}${b2}</div>
  </div>
  <div class="card">
