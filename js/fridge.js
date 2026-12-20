@@ -175,8 +175,8 @@ function shopFDone(list, key, before, name){
   fridge = fridge.filter(it => it.qty > 0.05); saveFridge();
   const gone = !fridge.some(x => shopFKey(x) === key), fid = list[0] && list[0].foodId;
   const onList = fid && checkRestock(fid);
-  if(gone){ SHOPF.open = null; toast(t('deleted', { n: name }) + (onList ? ' ' + t('toList') : ''), t('undo'), () => { fridge = before; saveFridge(); renderAll(); }); }
-  else if(onList) toast(t('toList').trim());
+  if(gone){ SHOPF.open = null; toast(t('deleted', { n: name }) + (onList ? ' ' + t('toList') : ''), t('undo'), () => { fridge = before; saveFridge(); renderAll(); }, onList ? 'basket' : 'delete'); }
+  else if(onList) toast(t('toList').trim(), undefined, undefined, 'basket');
   renderAll();
 }
 
@@ -199,7 +199,7 @@ function shopFClick(e){
   if(tg){ const v = tg.dataset.ftag, own = info.food ? info.food.state : 'cooked'; list.forEach(x => { if(v === own) delete x.tag; else x.tag = v; }); saveFridge(); renderFridge(); return; }
   if(e.target.closest('[data-ffrz]')){ const to = list[0].loc === 'freezer' ? 'fridge' : 'freezer'; list.forEach(x => x.loc = to); SHOPF.open = shopFKey(list[0]); saveFridge(); renderFridge(); return; }
   if(e.target.closest('[data-frm]')){ fridge = fridge.filter(x => !list.includes(x)); SHOPF.open = null; saveFridge(); renderAll();
-    toast(t('deleted', { n: name }), t('undo'), () => { fridge = before; saveFridge(); renderAll(); }); }
+    toast(t('deleted', { n: name }), t('undo'), () => { fridge = before; saveFridge(); renderAll(); }, 'delete'); }
 }
 
 // pack size: saved when the box is left or Enter is pressed; a guessed pack (from a receipt) becomes the real one
@@ -208,8 +208,8 @@ function shopFChange(e){
   const row = box.closest('[data-fkey]'), list = shopFList(row.dataset.fkey), v = r1(parseFloat(box.value)); if(!list.length || !(v > 0)) return;
   list.forEach(x => { if(x.qtyGuess){ x.qty = v; delete x.qtyGuess; } x.packSize = v; });
   if(list[0].foodId) learnPack(list[0].foodId, v);
-  saveFridge(); renderAll(); toast(t('updated'));
+  saveFridge(); renderAll(); toast(t('updated'), undefined, undefined, 'saved');
 }
 
 // Fridge: the Scan Receipt button opens the receipt camera (receipt.js)
-function shopCamera(){ if(!AI.hasKey()){ open('ovShop'); toast(t('needKeyFirst')); return; } Rcpt.begin(); }
+function shopCamera(){ if(!AI.hasKey()){ open('ovShop'); toast(t('needKeyFirst'), undefined, undefined, 'key'); return; } Rcpt.begin(); }

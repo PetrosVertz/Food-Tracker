@@ -226,7 +226,7 @@ function drawPacks(){
 }
 
 function addPack(){
-  const v = num('packIn'); if(!v || v <= 0){ toast(t('typePack')); return; }
+  const v = num('packIn'); if(!v || v <= 0){ toast(t('typePack'), undefined, undefined, 'amount'); return; }
   if(!F.packs.includes(v)) F.packs.push(v);
   if(F.usual === null) F.usual = v;
   $('packIn').value = ''; drawPacks();
@@ -329,10 +329,10 @@ async function commit(){
   if(!wasEdit && scanCtx){ const c = scanCtx; scanCtx = null;
     if(c === 'fridge') return openFridgeAdd(saved);
     if(c === 'log') return openAmt({ mode: 'log', info: { name: foodName(saved), icon: iconOf(saved) || '', unit: saved.unit, per: saved, food: saved, piece: foodPieceSize(saved), pw: saved.pieces } }); }
-  if(wasEdit) toast(t('updated'));
-  else if(F.fromScan) toast(lastAutoFridge ? t('inFridgeToo', { i: '' }) : t('saved', { i: '' }), t('scanNext'), () => startScan());
-  else if(lastAutoFridge){ const it = lastAutoFridge; toast(t('inFridgeToo', { i: '' }), t('notInFridge'), () => { fridge = fridge.filter(x => x.id !== it.id); saveFridge(); renderAll(); }); }
-  else toast(t('saved', { i: '' }));
+  if(wasEdit) toast(t('updated'), undefined, undefined, 'saved');
+  else if(F.fromScan) toast(lastAutoFridge ? t('inFridgeToo', { i: '' }) : t('saved', { i: '' }), t('scanNext'), () => startScan(), lastAutoFridge ? 'fridge' : 'saved');
+  else if(lastAutoFridge){ const it = lastAutoFridge; toast(t('inFridgeToo', { i: '' }), t('notInFridge'), () => { fridge = fridge.filter(x => x.id !== it.id); saveFridge(); renderAll(); }, 'fridge'); }
+  else toast(t('saved', { i: '' }), undefined, undefined, 'saved');
 }
 
 function validGTIN(c){
@@ -479,7 +479,7 @@ async function lookup(code){
   if(existing){ close('ovScan');
     if(scanCtx === 'fridge'){ scanCtx = null; openFridgeAdd(existing); return; }
     if(scanCtx === 'log'){ scanCtx = null; openAmt({ mode: 'log', info: fInfo_(existing) }); return; }
-    toast(t('alreadyHave')); openForm(barcodePortionsForView(existing), null, 'edit'); return; }
+    toast(t('alreadyHave'), undefined, undefined, 'existing'); openForm(barcodePortionsForView(existing), null, 'edit'); return; }
   const local = LABEL_BY_CODE[code];
   if(local){
     close('ovScan');
@@ -497,7 +497,7 @@ async function lookup(code){
     if([data.kcal, data.protein, data.carbs, data.fat].some(v => v == null)){
       close('ovScan'); openForm(data, 'Open Food Facts', 'new', { fromScan: true }); return;
     }
-    if(scanCtx === 'log'){ scanCtx = null; close('ovScan'); const f = saveOnlineFood({ ...data, source: 'openfoodfacts' }); renderAll(); openAmt({ mode: 'log', info: fInfo_(f) }); toast(t('scanSaved')); return; }
+    if(scanCtx === 'log'){ scanCtx = null; close('ovScan'); const f = saveOnlineFood({ ...data, source: 'openfoodfacts' }); renderAll(); openAmt({ mode: 'log', info: fInfo_(f) }); toast(t('scanSaved'), undefined, undefined, 'library'); return; }
     close('ovScan'); openForm(data, 'Open Food Facts', 'new', { fromScan: true });
   }catch(e){ notFound(code, t('lookupFail')); }
 }
@@ -600,13 +600,13 @@ async function foodsQuickRecipe(){
 Return ONLY JSON: {"title":string,"servings":number,"ingredients":[{"name":string,"name_en":string,"grams":number}],"steps":[string]}
 Rules: grams for the whole batch as weighed raw; convert spoons/cups/pieces to grams; include oil; servings = the portions the text mentions, else 1; title = a short dish name; name_en = plain generic English food name; steps only if the text has them.
 Foods the user already has (use these names when they fit): ${have || 'none listed'}`, null, null, null, { robot: 'chef', mood: 'cook' }); }
-    catch(err){ if(err.cancelled) return; toast(t('cqFail')); r = null; }
+    catch(err){ if(err.cancelled) return; toast(t('cqFail'), undefined, undefined, 'warning'); r = null; }
   }
-  if(!r || !Array.isArray(r.ingredients) || !r.ingredients.length){ r = parseRecipe(txt); if(!r.ingredients.length){ toast(t(AI.hasKey() ? 'cqFail' : 'cqNoKey')); return; } }
+  if(!r || !Array.isArray(r.ingredients) || !r.ingredients.length){ r = parseRecipe(txt); if(!r.ingredients.length){ toast(t(AI.hasKey() ? 'cqFail' : 'cqNoKey'), undefined, undefined, 'warning'); return; } }
   if(!Array.isArray(r.steps)) r.steps = [];
   close('ovQRec'); openCook(null, 'new');
   if(r.title) $('cName').value = r.title;
-  applyRecipe(r, true); $('foodsQrIn').value = ''; toast(t('cqDone', { n: r.ingredients.length }));
+  applyRecipe(r, true); $('foodsQrIn').value = ''; toast(t('cqDone', { n: r.ingredients.length }), undefined, undefined, 'add');
 }
 
 function parseRecipe(text){
@@ -686,7 +686,7 @@ function logQuickMeal(id){
   const d = todayKey(), n = (dayLog[d] || []).length;
   logEntry(d, { name: m.name, icon: mealIcon(m), unit: 'g', per: m, meal: m, piece: null }, m.cookedWeight);
   planRollover(); Phone.haptic(); renderAll();
-  toast(t('mealLogged', { n: m.name }), t('undo'), () => { if(dayLog[d] && dayLog[d].length > n){ dayLog[d].pop(); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } });
+  toast(t('mealLogged', { n: m.name }), t('undo'), () => { if(dayLog[d] && dayLog[d].length > n){ dayLog[d].pop(); if(!dayLog[d].length) delete dayLog[d]; saveLog(); renderAll(); } }, 'meal');
 }
 // Move a saved meal between Recipes and Meals. A weighed batch becomes one plate: its numbers are scaled so the whole raw total is one meal. Undo restores the original.
 function moveMeal(id){
@@ -700,7 +700,7 @@ function moveMeal(id){
   m.updatedAt = new Date().toISOString();
   if(!saveMeals()){ meals[i] = before; return; }
   close('ovMeal'); renderAll(); go(m.quick ? 'mymeals' : 'meals');
-  toast(t(m.quick ? 'mealMoved' : 'mealMovedBack', { n: m.name }), t('undo'), () => { const j = meals.findIndex(x => x.id === id); if(j > -1){ meals[j] = before; saveMeals(); renderAll(); } });
+  toast(t(m.quick ? 'mealMoved' : 'mealMovedBack', { n: m.name }), t('undo'), () => { const j = meals.findIndex(x => x.id === id); if(j > -1){ meals[j] = before; saveMeals(); renderAll(); } }, m.quick ? 'meal' : 'recipe');
 }
 
 function openMeal(id){
@@ -734,9 +734,9 @@ function amRes(){
 }
 
 async function shareList(){
-  const text = grocText(); if(!text){ toast(t('nothingToSend')); return; }
+  const text = grocText(); if(!text){ toast(t('nothingToSend'), undefined, undefined, 'empty'); return; }
   try{ if(await Phone.shareText(t('tGroc'), text)) return; }catch(e){ if(e && e.name === 'AbortError') return; }
-  await Phone.copy(text); toast(t('listCopied'));
+  await Phone.copy(text); toast(t('listCopied'), undefined, undefined, 'copy');
 }
 
 function updateTake(){
@@ -852,9 +852,9 @@ function saveOnlineFood(d){
 // ---------- fewer pop-ups when saving a food ----------
 function trySave(){
   const { name, brand, vals } = readForm();
-  if(!name){ toast(t('needName')); $('fName').focus(); return; }
-  if(vals.protein === null || vals.carbs === null || vals.fat === null){ toast(t('needMacros')); return; }
-  if(Object.values(vals).some(v => v !== null && (isNaN(v) || v < 0))){ toast(t('numbersOff')); return; }
+  if(!name){ toast(t('needName'), undefined, undefined, 'edit'); $('fName').focus(); return; }
+  if(vals.protein === null || vals.carbs === null || vals.fat === null){ toast(t('needMacros'), undefined, undefined, 'amount'); return; }
+  if(Object.values(vals).some(v => v !== null && (isNaN(v) || v < 0))){ toast(t('numbersOff'), undefined, undefined, 'warning'); return; }
   if(!brand && !F.noBrand) setNoBrand(true);
   if(!F.cat){ const g = guessType(name + ' ' + (F.hint || '')); if(g) setType(g.cat, g.sub, false); else setType('other', 'general', false); }
   if(F.pieces !== 'none' && !num('fPiece')) F.pieceSkipped = true;

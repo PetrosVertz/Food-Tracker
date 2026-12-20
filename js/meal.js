@@ -293,7 +293,7 @@ async function askShow(txt, ch, a, det){
 function askGo(m, forceEst){
   const x = FC[m.id], A = m.ask; if(!x || !A || m.state === 'logged') return;
   const brandy = !!A.label, gen = !!forceEst || (A.a.kind === 'pick' && A.pick < 0), est = gen || brandy, M = askBuild(m, gen, brandy);
-  if(!M.parts.some(p => p.on)){ toast(t('logQNothing')); return; }
+  if(!M.parts.some(p => p.on)){ toast(t('logQNothing'), undefined, undefined, 'empty'); return; }
   m.meal = M; m.ask = null; m.mk = 'meal:' + norm(m.txt);
   x.ch.update(x.card, { actions: [{ label: t('add'), primary: true, run: () => mealLog(m) }, { label: t('logQAddSave'), run: () => logQNameAsk(m) }], body: fcHtml(m) });
   if(brandy) x.ch.say(t('askBrandSay', { b: A.place || A.label, d: askName(A.a).toLowerCase() }));
@@ -398,7 +398,7 @@ function mealSaveLib(M, name){
 }
 function mealLog(m, keep){
   const x = FC[m.id]; if(!x || m.state === 'logged') return;
-  const M = m.meal, tot = mealTotal(M); if(!(tot.g > 0)){ toast(t('logQNothing')); return; }
+  const M = m.meal, tot = mealTotal(M); if(!(tot.g > 0)){ toast(t('logQNothing'), undefined, undefined, 'empty'); return; }
   const day = curDay, tm = daysUntil(day) === 0 ? nowHM() : '13:00', on = M.parts.filter(p => p.on && p.g > 0);
   const ex = on.reduce((a, p) => { const q = macrosFor(p.per, p.g); return { na: a.na + q.na, k: a.k + q.k }; }, { na: 0, k: 0 });
   const saved = keep ? mealSaveLib(M, keep) : null;
@@ -415,7 +415,7 @@ function mealLog(m, keep){
     m.state = 'ready'; m.undo = null; x.card.done = ''; x.card.undo = null; renderAll(); logQRedraw(m); };
   m.undo = undo; m.state = 'logged'; M.open = false;
   x.card.body = fcHtml(m); x.ch.update(x.card, { done: msg, undo }); renderAll();
-  toast(msg, t('undo'), undo);
+  toast(msg, t('undo'), undo, 'meal');
 }
 // the parts of a logged meal, in its edit window (Eaten › tap the meal); scaled when the amount there changes
 function mealPartsHtml(e, amt){

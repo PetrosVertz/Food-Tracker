@@ -64,8 +64,8 @@ $('sgChips').addEventListener('click', e => { const b = e.target.closest('[data-
 $('sgGo').addEventListener('click', async () => {
   if(sgCtl){ sgCtl.abort(); return; }
   const dish = $('sgIn').value.trim() || $('cName').value.trim();
-  if(!SG.sel.size && !dish){ toast(t('sgPick')); return; }
-  if(!AI.hasKey()){ toast(t('needKey')); openSettings(); return; }
+  if(!SG.sel.size && !dish){ toast(t('sgPick'), undefined, undefined, 'choose'); return; }
+  if(!AI.hasKey()){ toast(t('needKey'), undefined, undefined, 'key'); openSettings(); return; }
   const btn = $('sgGo'); sgCtl = new AbortController(); const ctl = sgCtl; btn.innerHTML = AI.dots(t('thinking'));
   const rm = remainingToday(), fr = liveItems().map(x => x.info.name).slice(0, 30).join(', ');
   try{
@@ -77,7 +77,7 @@ ${kitchenOn() ? `In their fridge (use these when they fit): ${fr || 'unknown'}.\
 Rules: servings = the number of portions they ask for, else 1. Amounts in grams for the whole recipe, raw as they go in (dry pasta/rice, raw meat). Include cooking oil. No steps about weighing the cooked food. 3–10 ingredients, 4–10 short steps. name_en = plain generic English food name (e.g. "chicken breast", "olive oil").${AI.dietRules()}${AI.knows('food', 'fridge')}`, null, { onTry: (i, n) => { if(sgCtl === ctl) btn.textContent = t('cancelRec', { i, n }); }, signal: ctl.signal });   // Athlete OS: Fridge AI
     const v = Recipes.validate(r); if(!v.ok) throw new Error(t('rpBad'));   // Patch 40: a bad answer is never shown as a recipe or saved; the AI's own macro numbers are not used
     close('ovSuggest'); showRecipe(v.recipe, 'ai', false);
-  }catch(err){ if(!err.cancelled) toast(err.message === t('rpBad') ? err.message : t('recipeFail', { e: err.message })); }
+  }catch(err){ if(!err.cancelled) toast(err.message === t('rpBad') ? err.message : t('recipeFail', { e: err.message }), undefined, undefined, 'warning'); }
   finally{ sgCtl = null; btn.textContent = t('sgGo'); }
 });
 

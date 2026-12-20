@@ -54,10 +54,10 @@ const AthleteCycle = (() => {
     const n = now(); $_('cycNow').textContent = n ? T_('cycNow', { d: n.day, l: n.len }) : ''; }
   function wire(){ if(!$_('cycBox')) return;
     $_('cycOn').addEventListener('change', e => { if(!setOn(e.target.checked)) e.target.checked = !e.target.checked; draw(); });
-    $_('cycLast').addEventListener('change', e => { if(e.target.value && !setStart(e.target.value) && typeof toast === 'function') toast(T_('cycBad')); draw(); });
+    $_('cycLast').addEventListener('change', e => { if(e.target.value && !setStart(e.target.value) && typeof toast === 'function') toast(T_('cycBad'), undefined, undefined, 'date'); draw(); });
     $_('cycLen').addEventListener('change', e => { setLen(e.target.value); draw(); });
-    $_('cycToday').addEventListener('click', () => { if(typeof Phone !== 'undefined' && Phone.haptic) Phone.haptic(); if(setStart(today()) && typeof toast === 'function') toast(T_('cycSaved')); draw(); });
-    $_('cycDel').addEventListener('click', async () => { if(typeof ask === 'function' && !(await ask(T_('cycDelQ'), T_('cycDelYes')))) return; if(del() && typeof toast === 'function') toast(T_('cycDeleted')); draw(); });
+    $_('cycToday').addEventListener('click', () => { if(typeof Phone !== 'undefined' && Phone.haptic) Phone.haptic(); if(setStart(today()) && typeof toast === 'function') toast(T_('cycSaved'), undefined, undefined, 'saved'); draw(); });
+    $_('cycDel').addEventListener('click', async () => { if(typeof ask === 'function' && !(await ask(T_('cycDelQ'), T_('cycDelYes')))) return; if(del() && typeof toast === 'function') toast(T_('cycDeleted'), undefined, undefined, 'delete'); draw(); });
     document.querySelectorAll('#sSex button').forEach(b => b.addEventListener('click', () => setTimeout(draw, 0))); }
   if(typeof document !== 'undefined' && document.getElementById) wire();
   return { now, on, quiet, aiLine, starts, length, setOn, setStart, setLen, del, draw };

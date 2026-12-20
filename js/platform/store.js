@@ -55,9 +55,9 @@ const Store = (() => {
   const read = k => { const v = raw(k); if(!v) return undefined; try{ return JSON.parse(v); }catch(e){ quarantine(k, v); return undefined; } };
   // write(): true only when the browser really stored it. undefined (and null through save) removes the key; [] and {} are stored as they are.
   const write = (k, v, quiet) => {
-    if(locked.has(k)){ if(!quiet) try{ toast(t('saveFail')); }catch(_){} return false; }
+    if(locked.has(k)){ if(!quiet) try{ toast(t('saveFail'), undefined, undefined, 'storage-error'); }catch(_){} return false; }
     try{ if(v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; }
-    catch(e){ if(!quiet) try{ toast(t('saveFail')); }catch(_){} return false; } };
+    catch(e){ if(!quiet) try{ toast(t('saveFail'), undefined, undefined, 'storage-error'); }catch(_){} return false; } };
   const mustWrite = (k, v) => { if(!write(k, v, true)) throw new Error('could not write ' + k); };
   const putRaw = (k, txt) => { try{ localStorage.removeItem(k); if(txt != null) localStorage.setItem(k, txt); return true; }catch(e){ return false; } };
 
@@ -165,7 +165,7 @@ const Store = (() => {
   // does not fit (storage nearly full) the group still rolls back from memory on a failed write; only a crash in those few ms is then unguarded.
   function saveMany(obj){
     const items = Object.entries(obj).map(([k, v]) => { const n = nameOf(k); if(!n) throw new Error('unknown store name ' + k); return { n, key: C[n][0], v, sync: C[n][2] }; });
-    if(items.some(it => locked.has(it.key))){ try{ toast(t('saveFail')); }catch(_){} return false; }
+    if(items.some(it => locked.has(it.key))){ try{ toast(t('saveFail'), undefined, undefined, 'storage-error'); }catch(_){} return false; }
     items.forEach(it => { if(it.sync){ ensureIds(C[it.n][1], it.v); it.d = diff(it.n, it.v); } it.old = raw(it.key); });
     const journaled = write(JOURNAL_KEY, { at: Date.now(), old: Object.fromEntries(items.map(it => [it.key, it.old])) }, true);
     let failed = false;
@@ -174,7 +174,7 @@ const Store = (() => {
       const back = items.filter(it => it.done).every(it => putRaw(it.key, it.old));
       if(back && journaled) write(JOURNAL_KEY, undefined, true);
       if(!back) problems.push({ kind: 'rollbackFailed', at: Date.now() });
-      try{ toast(t('saveFail')); }catch(_){}
+      try{ toast(t('saveFail'), undefined, undefined, 'storage-error'); }catch(_){}
       return false;
     }
     const chs = items.map(it => it.d ? commit(it.n, it.d) : null);

@@ -32,7 +32,7 @@ function fillModelPicks(list){ ['sModelPick', 'sModelAdvPick'].forEach(id => { c
 $('sProv').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b || b.dataset.v === SPROV) return; Phone.haptic(); provKeep(); drawAiProv(b.dataset.v); });
 $('getKey').addEventListener('click', () => Phone.openUrl(PROV_URL[SPROV] || KEY_URL));
 
-$('aiKnowReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiKnowAsk'), t('aiKnowYes')))) return; Know.reset(); if(typeof GymIntel !== 'undefined') GymIntel.forget(); drawAiMem(); toast(t('aiKnowDone')); });   // 0.7.9 ai: Settings › AI
+$('aiKnowReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiKnowAsk'), t('aiKnowYes')))) return; Know.reset(); if(typeof GymIntel !== 'undefined') GymIntel.forget(); drawAiMem(); toast(t('aiKnowDone'), undefined, undefined, 'reset'); });   // 0.7.9 ai: Settings › AI
 // Athlete OS: what you told the coaches (AthleteMemory), each with when it ends and a delete button; Copy gives you all of it as text.
 // Item 21: drawn on Database › Athlete Profile (#apMem in #knowsView), no longer in Settings › AI (which links there).
 // Each note can be edited in place (AthleteMemory.edit: the same checks as a note from the chat; its id, kind, topic and end date stay).
@@ -50,15 +50,15 @@ function drawAiMem(){ const el = $('aiMem'); if(!el || typeof AthleteMemory === 
 function memSave(id){ const inp = $('aiMem').querySelector('[data-memin]'), st = $('aiMem').querySelector('[data-memst]'); if(!inp) return;
   const txt = inp.value.trim(), say = k => { if(st) status(st, t(k), true); };
   if(!txt){ say('memEditEmpty'); return; }
-  if(!AthleteMemory.list().some(x => x.id === id)){ MEM_EDIT = null; drawAiMem(); toast(t('memEditGone')); return; }   // deleted (or ended) while it was being edited
+  if(!AthleteMemory.list().some(x => x.id === id)){ MEM_EDIT = null; drawAiMem(); toast(t('memEditGone'), undefined, undefined, 'delete'); return; }   // deleted (or ended) while it was being edited
   if(!AthleteMemory.edit(id, txt)){ say('memEditBad'); return; }   // refused by the same rules as a note from the chat (instructions, links, too short)
-  MEM_EDIT = null; Phone.haptic(); drawAiMem(); toast(t('memEdited')); }
+  MEM_EDIT = null; Phone.haptic(); drawAiMem(); toast(t('memEdited'), undefined, undefined, 'saved'); }
 $('aiMem').addEventListener('click', e => {
   const ed = e.target.closest('[data-memed]'); if(ed){ Phone.haptic(); MEM_EDIT = ed.dataset.memed; drawAiMem(); return; }
   if(e.target.closest('[data-memcancel]')){ MEM_EDIT = null; drawAiMem(); return; }
   const sv = e.target.closest('[data-memsave]'); if(sv){ memSave(sv.dataset.memsave); return; }
   const b = e.target.closest('[data-memx]'); if(!b) return; Phone.haptic();
-  const gone = AthleteMemory.remove(b.dataset.memx); if(MEM_EDIT === b.dataset.memx) MEM_EDIT = null; drawAiMem(); if(gone) toast(t('memDeleted'), t('undo'), () => { AthleteMemory.restore([gone]); drawAiMem(); }); });
+  const gone = AthleteMemory.remove(b.dataset.memx); if(MEM_EDIT === b.dataset.memx) MEM_EDIT = null; drawAiMem(); if(gone) toast(t('memDeleted'), t('undo'), () => { AthleteMemory.restore([gone]); drawAiMem(); }, 'delete'); });
 $('aiMem').addEventListener('keydown', e => { const i = e.target.closest('[data-memin]'); if(!i) return;
   if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); memSave(i.dataset.memin); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); MEM_EDIT = null; drawAiMem(); } });
 // Coaches 2.0 step 4: Settings › AI › Coach Style — pick a style per coach (Default or one from the library), preview, share code, import a friend's, delete
@@ -75,30 +75,30 @@ function drawAiStyle(){ const el = $('aiStyle'); if(!el || typeof Persona === 'u
     + (S.lib.length ? `<ul class="aimem">${S.lib.map(x => `<li><span>${esc(x.name)}<small>${esc(x.text)}</small></span><button type="button" class="aimemx" data-styshare="${esc(x.id)}" aria-label="${esc(t('styShare'))}">${svgIcon('share', 18, 2)}</button><button type="button" class="aimemx" data-styx="${esc(x.id)}" aria-label="${esc(t('memDel'))}">${svgIcon('trash', 18, 2)}</button></li>`).join('')}</ul>` : '')
     + `<label for="styCode">${esc(t('styImportT'))}</label><input id="styCode" type="text" autocomplete="off" placeholder="FS1~…"><div class="status" id="styStatus"></div><div class="actions"><button type="button" class="btn small" id="styImport">${esc(t('styImport'))}</button></div>`;
 }
-$('aiStyle').addEventListener('change', e => { const s = e.target.closest('[data-sty]'); if(!s) return; Phone.haptic(); Persona.pick(s.dataset.sty, s.value || null); drawAiStyle(); toast(t('stySaved')); });
+$('aiStyle').addEventListener('change', e => { const s = e.target.closest('[data-sty]'); if(!s) return; Phone.haptic(); Persona.pick(s.dataset.sty, s.value || null); drawAiStyle(); toast(t('stySaved'), undefined, undefined, 'saved'); });
 $('aiStyle').addEventListener('click', async e => {
-  const sh = e.target.closest('[data-styshare]'); if(sh){ Phone.haptic(); await Phone.copy(Persona.pack(sh.dataset.styshare)); toast(t('styCopied')); return; }
+  const sh = e.target.closest('[data-styshare]'); if(sh){ Phone.haptic(); await Phone.copy(Persona.pack(sh.dataset.styshare)); toast(t('styCopied'), undefined, undefined, 'copy'); return; }
   const x = e.target.closest('[data-styx]'); if(x){ Phone.haptic(); Persona.removeStyle(x.dataset.styx); drawAiStyle(); return; }
   if(e.target.closest('#styImport')){ const st = $('styStatus'), r = Persona.unpack($('styCode').value);
     if(r.error){ status(st, t(r.error === 'newer' ? 'styNewer' : r.error === 'bad' && !/^FS\d+~/.test($('styCode').value.trim()) ? 'styBadCode' : 'styRefused'), true); return; }
     if(!(await ask(t('styPreview', { n: r.name, x: r.text }), t('styAdd')))) return;
-    Persona.addStyle(r.name, r.text, 'import'); Phone.haptic(); drawAiStyle(); toast(t('styAdded', { n: r.name })); }
+    Persona.addStyle(r.name, r.text, 'import'); Phone.haptic(); drawAiStyle(); toast(t('styAdded', { n: r.name }), undefined, undefined, 'add'); }
 });
 $('aiMemOpen').addEventListener('click', () => { Phone.haptic(); [...document.querySelectorAll('.overlay.open')].forEach(o => close(o.id)); location.hash = '#knows'; setTimeout(() => { const m = $('apMem'); if(m) m.scrollIntoView({ block: 'start' }); }, 400); });   // item 21: the list moved to Database › Athlete Profile
-$('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied')); });
-$('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone')); });   // Coaches 2.0: the late-night question forgets the habit it learned
-$('fixExport').addEventListener('click', async () => { Phone.haptic(); const f = FixLog.exportFile(); if(!f.count){ toast(t('fxNone')); return; }
-  try{ const how = await Phone.shareFile(f.blob, f.name); toast(t(how === 'shared' ? 'fxShared' : 'fxSaved', { n: f.count })); }catch(e){ if(!e || e.name !== 'AbortError') toast(t('fxFail')); } });   // Corrections For Review: the file goes to the share sheet, nowhere else
-$('fixClear').addEventListener('click', async () => { Phone.haptic(); if(!FixLog.info().n){ toast(t('fxNone')); return; } if(!(await ask(t('fxAsk'), t('aiuYes')))) return; await FixLog.clear(); FixLog.draw(); toast(t('fxDone')); });
+$('aiMemCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AthleteMemory.exportAll()); toast(t('memCopied'), undefined, undefined, 'copy'); });
+$('lateReset').addEventListener('click', () => { Phone.haptic(); LateDay.reset(); toast(t('lateResetDone'), undefined, undefined, 'rest'); });   // Coaches 2.0: the late-night question forgets the habit it learned
+$('fixExport').addEventListener('click', async () => { Phone.haptic(); const f = FixLog.exportFile(); if(!f.count){ toast(t('fxNone'), undefined, undefined, 'empty'); return; }
+  try{ const how = await Phone.shareFile(f.blob, f.name); toast(t(how === 'shared' ? 'fxShared' : 'fxSaved', { n: f.count }), undefined, undefined, 'backup'); }catch(e){ if(!e || e.name !== 'AbortError') toast(t('fxFail'), undefined, undefined, 'file-error'); } });   // Corrections For Review: the file goes to the share sheet, nowhere else
+$('fixClear').addEventListener('click', async () => { Phone.haptic(); if(!FixLog.info().n){ toast(t('fxNone'), undefined, undefined, 'empty'); return; } if(!(await ask(t('fxAsk'), t('aiuYes')))) return; await FixLog.clear(); FixLog.draw(); toast(t('fxDone'), undefined, undefined, 'delete'); });
 $('fixToggle').addEventListener('click', () => { Phone.haptic(); settings.fixLog = FixLog.on() ? false : true; Store.save('settings', settings); FixLog.draw(); });
-$('aiuCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AIUsage.report()); toast(t('aiuCopied')); });   // Coaches 4.0: the numbers as plain text to send
-$('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone')); });   // Athlete OS step 1: Settings › AI › Usage
+$('aiuCopy').addEventListener('click', async () => { Phone.haptic(); await Phone.copy(AIUsage.report()); toast(t('aiuCopied'), undefined, undefined, 'copy'); });   // Coaches 4.0: the numbers as plain text to send
+$('aiuReset').addEventListener('click', async () => { Phone.haptic(); if(!(await ask(t('aiuAsk'), t('aiuYes')))) return; AIUsage.reset(); AIUsage.draw(); toast(t('aiuDone'), undefined, undefined, 'delete'); });   // Athlete OS step 1: Settings › AI › Usage
 $('saveSettings').addEventListener('click', () => { const key = $('sKey').value.trim(), model = $('sModel').value.trim(), adv = $('sModelAdv').value.trim();
   if(SPROV === 'gemini'){ if(key !== settings.geminiKey) Store.save('models', null); settings.geminiKey = key; settings.model = model || DEFAULT_MODEL; if(adv) settings.modelAdvanced = adv; else delete settings.modelAdvanced; }
   else { settings.aiKeys = { ...(settings.aiKeys || {}), [SPROV]: key }; const m = { ...(model ? { default: model } : {}), ...(adv ? { advanced: adv } : {}) };
     settings.aiModels = { ...(settings.aiModels || {}) }; if(Object.keys(m).length) settings.aiModels[SPROV] = m; else delete settings.aiModels[SPROV]; }
   settings.provider = SPROV; delete PDRAFT[SPROV];
-  if(Store.save('settings', settings)) toast(t('settingsSaved')); aiGate(); drawAiProv(SPROV); });
+  if(Store.save('settings', settings)) toast(t('settingsSaved'), undefined, undefined, 'saved'); aiGate(); drawAiProv(SPROV); });
 
 document.querySelectorAll('#sLang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.v)));
 
@@ -106,9 +106,9 @@ $('langBack').addEventListener('click', () => close('ovLang'));   // Back keeps 
 document.querySelectorAll('#ovLang [data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang); close('ovLang'); }));
 
 $('copyClaude').addEventListener('click', async () => {
-  if(!foods.length && !meals.length && !supps.length && !fridge.length){ toast(t('nothingCopy')); return; }
+  if(!foods.length && !meals.length && !supps.length && !fridge.length){ toast(t('nothingCopy'), undefined, undefined, 'empty'); return; }
   const txt = claudeText();
-  await Phone.copy(txt); toast(t('copied'));
+  await Phone.copy(txt); toast(t('copied'), undefined, undefined, 'copy');
 });
 
 $('exportJson').addEventListener('click', () => { Phone.download(backupBlob(), `tracker-backup-${todayKey()}.json`); ui.lastBackup = new Date().toISOString(); saveUI(); });
@@ -120,11 +120,11 @@ $('importBtn').addEventListener('click', () => { $('importInput').value=''; $('i
 $('importInput').addEventListener('change', async e => {
   const file = e.target.files[0]; if(!file) return;
   let data;
-  try{ if(file.size > 25e6) throw new Error('too big'); data = Store.upgradeBackup(JSON.parse(await file.text())); }catch(err){ toast(t('badBackup')); return; }
+  try{ if(file.size > 25e6) throw new Error('too big'); data = Store.upgradeBackup(JSON.parse(await file.text())); }catch(err){ toast(t('badBackup'), undefined, undefined, 'file-error'); return; }
   let p;
   try{ p = Backup.plan({ foods, meals, supps, suppLog, fridge, groc, dayLog, days, plans, targets, weights, combos, logPhr, foodFix: logFix, profile,
-    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null), muscleFlags: injFlags }, data); }catch(err){ console.error('import', err); toast(t('badBackup')); return; }
-  if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup')); return; }
+    sessions, tpls, exCustom, gymPlan, active, exGear, streak: Store.load('streak', null), athleteMem: Store.load('athleteMem', null), muscleFlags: injFlags }, data); }catch(err){ console.error('import', err); toast(t('badBackup'), undefined, undefined, 'file-error'); return; }
+  if(!p.ok){ toast(t(p.reason === 'tooNew' ? 'backupTooNew' : 'badBackup'), undefined, undefined, 'file-error'); return; }
   if(p.changed.length && !Store.saveMany(Object.fromEntries(p.changed.map(k => [k, p.next[k]])))) return;   // saveMany already said it could not save
   const n = p.next;
   foods = n.foods; meals = n.meals; supps = n.supps; suppLog = n.suppLog; fridge = n.fridge; groc = n.groc; dayLog = n.dayLog; days = n.days; plans = n.plans; targets = n.targets;
@@ -133,7 +133,7 @@ $('importInput').addEventListener('change', async e => {
   if(p.changed.includes('athleteMem') && typeof AthleteMemory !== 'undefined') AthleteMemory._reset();   // Coaches 2.0: memories from the file are read again
   if(Array.isArray(data.rechist) && typeof AthleteRecHist !== 'undefined') AthleteRecHist.importAll(data.rechist);   // part 2: recovery history, days you lack only
   if(Array.isArray(data.chats) && typeof AthleteChats !== 'undefined') AthleteChats.importAll(data.chats).catch(e => console.warn('chat import', e));   // the chat archive goes to the large store (additive)
-  renderAll(); toast(t('imported', { a: p.added, u: p.updated })); AchUI.afterImport();   // achievements found in the restored history: one summary
+  renderAll(); toast(t('imported', { a: p.added, u: p.updated }), undefined, undefined, 'import'); AchUI.afterImport();   // achievements found in the restored history: one summary
   if(p.activeRestored) setTimeout(checkAbandoned, 1200);   // a restored live workout follows the same "left open" rule as at start-up
 });
 
@@ -145,7 +145,7 @@ route();
 
 { const pr = Store.problems();   // V3 hardening: say once if start-up found an interrupted import or saved data it could not read
   const msg = pr.some(p => p.kind === 'rolledBack') ? 'importUndone' : pr.some(p => /^(corrupt|migration|rollbackFailed)$/.test(p.kind) && !p.again) ? 'dataProblem' : null;
-  if(msg) setTimeout(() => toast(t(msg)), 900); }
+  if(msg) setTimeout(() => toast(t(msg), undefined, undefined, 'file-error'), 900); }
 
 if(!ui.setupDone) openSetup();
 else { resumeLive(); setTimeout(checkAbandoned, 1200); }   // Refinement Patch 09 (#8): a live workout opens on start-up, as it was
@@ -166,9 +166,9 @@ $('sBodySave').addEventListener('click', async () => {
   { const ag = Math.round(num('sAge') || 0); if(ag >= 13 && ag <= 100) profile.age = ag; else if($('sAge') && $('sAge').value === '') delete profile.age; }   // Coaches 3.0 B2: age (calcTargets uses it)
   saveProfile();
   if(w > 30 && w < 300){ weights[todayKey()] = w; Store.save('weights', weights); if(targets){ targets.bw = w; Store.save('targets', targets); } }
-  renderAll(); drawWeigh(true); toast(t('bodySaved'));   // the Body Weight chart sits on this page (Progress redesign, Dec 2026)
+  renderAll(); drawWeigh(true); toast(t('bodySaved'), undefined, undefined, 'saved');   // the Body Weight chart sits on this page (Progress redesign, Dec 2026)
   const bw = w > 30 ? w : latestWeight() || (targets && targets.bw);
-  if(bw && await ask(t('recalcQ'), t('recalcYes'), t('recalcNo'))){ const tg = calcTargets(bw, (targets && targets.goal) || 'bulk'); targets = targetsStamp(targets, { ...(targets || {}), ...tg }); Store.save('targets', targets); renderAll(); fillTargets(); toast(t('targetsSaved')); }   // 20B: the new numbers show in the targets on this page
+  if(bw && await ask(t('recalcQ'), t('recalcYes'), t('recalcNo'))){ const tg = calcTargets(bw, (targets && targets.goal) || 'bulk'); targets = targetsStamp(targets, { ...(targets || {}), ...tg }); Store.save('targets', targets); renderAll(); fillTargets(); toast(t('targetsSaved'), undefined, undefined, 'target'); }   // 20B: the new numbers show in the targets on this page
 });
 addEventListener('hashchange', () => { if(location.hash === '#settings') fillSettings(); });
 $('pfGear').addEventListener('click', () => { Phone.haptic(); go('settings'); });   // 0.7.7: Settings opens from the gear on Profile
@@ -254,13 +254,13 @@ if(!ui.ghSetsMo){ if(ui.ghSets === 'week') ui.ghSets = 'month'; ui.ghSetsMo = 1;
 drawSpiderRange();
 
 // 0.6.9.3: Customize › Use the app for (also asked at first launch)
-$('sUse').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.gymFirst = b.dataset.v === 'gym'; saveUI(); applyTabOrder(); toast(t(ui.gymFirst ? 'useGymOn' : 'useBothOn')); });
+$('sUse').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ui.gymFirst = b.dataset.v === 'gym'; saveUI(); applyTabOrder(); toast(t(ui.gymFirst ? 'useGymOn' : 'useBothOn'), undefined, undefined, 'info'); });
 // Settings › Tabs › Inventory (Petros): off = the Inventory and Groceries pills and tiles in Food Library are greyed out (Recipes always stay)
 $('sKitchen').addEventListener('change', e => { ui.noKitchen = !e.target.checked; if(!ui.noKitchen) delete ui.noKitchen; saveUI(); applyTabOrder(); markRail(tabOf(location.hash.slice(1))); renderAll(); });   // Refinements #4: stock and fridge bits appear or vanish at once
 applyTabOrder();
 
 $('sFoodBody').addEventListener('click', e => { const c = e.target.closest('.fpchips button'); if(c){ c.classList.toggle('on'); Phone.haptic(); } });
-$('sFoodSave').addEventListener('click', () => { saveFoodPrefs(readFoodPrefs($('sFoodBody'))); toast(t('fpSaved')); close('ovSFood'); });
+$('sFoodSave').addEventListener('click', () => { saveFoodPrefs(readFoodPrefs($('sFoodBody'))); toast(t('fpSaved'), undefined, undefined, 'saved'); close('ovSFood'); });
 
 // 0.7.4.3: the shared coach chat (js/coach.js)
 Coach.init(); aiGate(); pillsBoot();   // and greys out the AI controls when there is no key

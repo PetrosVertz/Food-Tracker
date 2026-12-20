@@ -99,7 +99,7 @@ function suppBoxToggle(){ const sb = document.querySelector('#suppShow .spbox');
 // tick = taken now; tick a ticked one = not taken today (Undo in the toast either way)
 function suppTick(id){ const d = todayKey(), s = supps.find(x => x.id === id); if(!s) return; const before = takesOf(d, id).slice();
   setTakes(d, id, before.length ? [] : [nowHM()]); Phone.haptic(); renderAll();
-  toast(t(before.length ? 'sbUntaken' : 'snTaken', { n: suppName(s) }), t('undo'), () => { setTakes(d, id, before); renderAll(); }); }
+  toast(t(before.length ? 'sbUntaken' : 'snTaken', { n: suppName(s) }), t('undo'), () => { setTakes(d, id, before); renderAll(); }, 'capsule'); }
 // Full Breakdown: one small box with a ! that says which supplement changes what (water added to the day; carbs / protein to have with it)
 function suppNeedBoxHtml(d){ const rows = [];
   suppsDue(d).forEach(s => { const ls = suppNeedLines(suppInfo(s)).filter(x => x.k === 'water' || x.k === 'carbs'); if(ls.length) rows.push(`<li><b>${esc(suppName(s))}</b><span>${ls.map(x => esc(x.txt)).join(' · ')}</span></li>`); });

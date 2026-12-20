@@ -75,7 +75,7 @@ $('gPlanV').addEventListener('change', e => {
   if(e.target.matches('[data-ptpl]')){ p.tpl = e.target.value || null; if(p.tpl && p.tpl !== 'rest' && !p.time) p.time = '18:00'; }
   if(e.target.matches('[data-ptime]')) p.time = e.target.value;
   if(p.tpl || p.work) gymPlan[wd] = p; else delete gymPlan[wd];
-  saveG('plan'); renderGymPlan(); renderToday(); toast(t('planSaved'));
+  saveG('plan'); renderGymPlan(); renderToday(); toast(t('planSaved'), undefined, undefined, 'calendar');
 });
 
 // the weight a set really moved: body weight + belt on bodyweight moves, body weight − assistance on assisted machines
@@ -212,7 +212,7 @@ $('swList').addEventListener('click', e => {
   const hadDone = x.sets.some(s => s.done); x.exId = nx.id; x.rest = nx.rest; x.volPR = false; x.sets = x.sets.filter(s => s.done).length ? x.sets.filter(s => !s.done).length ? x.sets.map(s => s.done ? s : newSet()) : [...x.sets, newSet()] : x.sets.filter(s => s.type !== 'W').map(() => newSet());
   if(!x.sets.length) x.sets = [newSet()];
   if(!hadDone) latReset(x);   // nothing finished yet: the new exercise starts from its own reviewed layout and load convention (finished sets keep the meaning they were typed with)
-  saveG('act'); close('ovSwap'); renderSession(); toast(t('swapped', { n: exName(nx) }));
+  saveG('act'); close('ovSwap'); renderSession(); toast(t('swapped', { n: exName(nx) }), undefined, undefined, 'swap');
 });
 
 $('sesNext').addEventListener('click', openNext);
@@ -261,7 +261,7 @@ async function finishWorkout(auto){
   if(sessions.some(s => s.id === active.id)){ liveDropSaved(); return true; }   // Patch 09: already in past workouts (closed mid-save): never a second copy
   if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && !s.skip && s.w !== '' && s.r !== ''){ s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done
   const doneSets = active.exercises.flatMap(x => x.sets.filter(s => s.done));
-  if(!doneSets.length){ if(!auto) toast(t('noSets')); return false; }
+  if(!doneSets.length){ if(!auto) toast(t('noSets'), undefined, undefined, 'warning'); return false; }
   // owner 2026-12-08: End Exercise is not needed. Ending the workout ends every exercise that has finished sets (as End Exercise would, at its last set); its sets are kept
   active.exercises.forEach(x => { if(x.ended || !x.sets.some(s => s.done)) return; x.ended = true; const at = Math.max(0, ...x.sets.filter(s => s.done && s.at).map(s => s.at)); if(x.t0 && !x.t1) x.t1 = at || Date.now(); });
   const end = auto ? new Date(lastSetAt()) : new Date(), mins = Math.max(1, Math.round((end - (active.clock0 || new Date(active.start).getTime())) / 60000));
@@ -282,7 +282,7 @@ async function finishWorkout(auto){
   active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null;
   if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent) $('restBar').classList.add('hide');
   close('ovSession');
-  if(auto === true){ const achAuto = AchUI.afterWorkout(); if(achAuto.length) setTimeout(() => AchUI.announce(achAuto), 900); renderAll(); toast(t('autoEnded', { t: fmtClock(fromMin(end.getHours() * 60 + end.getMinutes())) })); RankFx.play(rk.slice(0, 3)); return true; }
+  if(auto === true){ const achAuto = AchUI.afterWorkout(); if(achAuto.length) setTimeout(() => AchUI.announce(achAuto), 900); renderAll(); toast(t('autoEnded', { t: fmtClock(fromMin(end.getHours() * 60 + end.getMinutes())) }), undefined, undefined, 'workout'); RankFx.play(rk.slice(0, 3)); return true; }
   if(gOn('sound')) Phone.sound('done');
   startRecLine(ses);   // the Gym Coach's recovery line: asked now, while the Rank Up screens play (it never waits for them)
   renderAll();
@@ -327,7 +327,7 @@ async function checkEmptyIdle(now){
   if(await ask(t('idleQ', { m: Math.round((now - active.last) / 60000) }), t('idleBack'), t('idleEnd'))){ markActive(); saveG('act'); openSession(); return; }
   if(!active) return;
   if(active.dayBefore !== undefined){ if(active.dayBefore) days[active.date] = active.dayBefore; else delete days[active.date]; saveDays(); }
-  active = null; saveG('act'); REST = null; $('restBar').classList.add('hide'); renderAll(); toast(t('idleDiscarded'));
+  active = null; saveG('act'); REST = null; $('restBar').classList.add('hide'); renderAll(); toast(t('idleDiscarded'), undefined, undefined, 'delete');
 }
 // ---------- Refinement Patch 09 (#8): the app always reopens in the live workout ----------
 // Start-up (wire/08) and coming back to the app after 60 s or more away: a live workout opens straight away, as it was: every set, ticked or
@@ -450,7 +450,7 @@ function tnPaint(list){ const sh = $('tnSheet'); sh.classList.toggle('ps', !list
 $('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', gymIco('card', 22, 1.9));
 function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); tnPaint(false); open('ovTplNew'); }
 $('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
-$('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'));
+$('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'), undefined, undefined, 'empty');
   $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');
   $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); tnPaint(true); });
 $('tnList').addEventListener('click', e => { const b = e.target.closest('[data-tn]'); if(!b) return; const x = tpls.find(y => y.id === b.dataset.tn); if(!x) return;
@@ -459,7 +459,7 @@ $('tnList').addEventListener('click', e => { const b = e.target.closest('[data-t
 function commitTpl(name){
   TP.type = inferType(TP.exercises); TP.name = name.trim() || typeLabel_(TP.type);
   if(TP.id){ const i = tpls.findIndex(y => y.id === TP.id); if(i >= 0) tpls[i] = TP; else tpls.push(TP); } else { TP.id = uid(); tpls.push(TP); }
-  saveG('tpl'); close('ovTplName'); close('ovTpl'); renderAll(); toast(t('updated'));
+  saveG('tpl'); close('ovTplName'); close('ovTpl'); renderAll(); toast(t('updated'), undefined, undefined, 'saved');
 }
 $('tpSave').addEventListener('click', () => { TP.type = inferType(TP.exercises); $('tnName').value = TP.name || ''; open('ovTplName'); setTimeout(() => $('tnName').focus(), 150); });
 $('tnSave').addEventListener('click', () => commitTpl($('tnName').value));
@@ -470,7 +470,7 @@ $('tnBack').addEventListener('click', () => close('ovTplName'));
 // Only the template goes (past workouts keep their records, a running workout is untouched); Undo in the toast puts it back in the same place.
 function delTpl(id){ const i = tpls.findIndex(y => y.id === id); if(i === -1) return false; const [gone] = tpls.splice(i, 1); saveG('tpl'); renderAll();
   if($('ovStart').classList.contains('open') || $('ovTplPick').classList.contains('open')){ if(tpls.length) fillStartList(); else { close('ovTplPick'); close('ovStart'); } }
-  toast(t('deleted', { n: gone.name }), t('undo'), () => { if(!tpls.some(y => y.id === gone.id)) tpls.splice(Math.min(i, tpls.length), 0, gone); saveG('tpl'); renderAll(); if($('ovStart').classList.contains('open') || $('ovTplPick').classList.contains('open')) fillStartList(); }); return true; }
+  toast(t('deleted', { n: gone.name }), t('undo'), () => { if(!tpls.some(y => y.id === gone.id)) tpls.splice(Math.min(i, tpls.length), 0, gone); saveG('tpl'); renderAll(); if($('ovStart').classList.contains('open') || $('ovTplPick').classList.contains('open')) fillStartList(); }, 'delete'); return true; }
 makeSwipeDelete($('gTplV'), '.card[data-tp]', c => delTpl(c.dataset.tp), { buttons: true });
 makeSwipeDelete($('stList'), '.strow', c => delTpl(c.dataset.st), { buttons: true });
 // Patch 19 (#58): the same press-and-hold as the live workout's Discard (1 s, fill sweep, haptic, "Hold to Delete" nudge on an early release)
@@ -506,22 +506,22 @@ if('wtMode' in ui){ delete ui.wtMode; saveUI(); }   // Refinements #7: the Day /
 
 // long press to reorder exercises (workout editor + live workout)
 makeSortable($('tpList'), '.tpcard', (a, b, out) => { ssMove(TP.exercises, a, b, out); drawTpl(); },
-  (a, b) => { ssMerge(TP.exercises, a, b); drawTpl(); toast(t('ssMade')); },
+  (a, b) => { ssMerge(TP.exercises, a, b); drawTpl(); toast(t('ssMade'), undefined, undefined, 'link'); },
   (a, b) => !isCardio(TP.exercises[a].exId) && !isCardio(TP.exercises[b].exId));   // cardio doesn't superset
 // the live workout is one exercise per page now, so hold-to-reorder / hold-to-superset live in the workout editor only (the list above)
 
 // swipe to delete: exercises (live workout + workout editor) and sets, with Undo
 makeSwipeDelete($('sesBody'), '.exc', c => { const i = +c.dataset.x, gone = active.exercises.splice(i, 1)[0]; if(!gone) return;
   const rest = REST; if(REST && REST.xi === i){ REST = null; $('restBar').classList.add('hide'); } else if(REST && REST.xi > i) REST.xi--;
-  saveG('act'); renderSession(); toast(t('exRemoved', { n: exName(gone.exId) }), t('undo'), () => { active.exercises.splice(i, 0, gone); if(rest && rest.xi >= i && REST) REST.xi++; saveG('act'); renderSession(); }); });
+  saveG('act'); renderSession(); toast(t('exRemoved', { n: exName(gone.exId) }), t('undo'), () => { active.exercises.splice(i, 0, gone); if(rest && rest.xi >= i && REST) REST.xi++; saveG('act'); renderSession(); }, 'remove'); });
 makeSwipeDelete($('tpList'), '.tpcard', c => { const i = +c.dataset.i, gone = TP.exercises.splice(i, 1)[0]; if(!gone) return; drawTpl();
-  toast(t('exRemoved', { n: exName(gone.exId) }), t('undo'), () => { TP.exercises.splice(i, 0, gone); drawTpl(); }); });
+  toast(t('exRemoved', { n: exName(gone.exId) }), t('undo'), () => { TP.exercises.splice(i, 0, gone); drawTpl(); }, 'remove'); });
 makeSwipeDelete($('sesBody'), '.setrow', row => { const xi = +row.closest('[data-x]').dataset.x, si = +row.dataset.s, x = active.exercises[xi]; if(!x || !x.sets[si]) return;
   // a Left / Right set is ONE set: both of its rows go together (and come back together with Undo), so no lone arm is left behind to throw the numbers off
   Lat.ensurePairs(x); const idx = x.sets[si].side ? Lat.pairIdx(x, si) : [si], gone = idx.map(k => x.sets[k]);
   [...idx].reverse().forEach(k => x.sets.splice(k, 1));
   if(REST && REST.xi === xi){ if(idx.includes(REST.si)){ REST = null; $('restBar').classList.add('hide'); } else REST.si -= idx.filter(k => k < REST.si).length; }
-  saveG('act'); renderSession(); toast(t('setRemoved'), t('undo'), () => { idx.forEach((k, n) => x.sets.splice(Math.min(k, x.sets.length), 0, gone[n])); saveG('act'); renderSession(); }); });
+  saveG('act'); renderSession(); toast(t('setRemoved'), t('undo'), () => { idx.forEach((k, n) => x.sets.splice(Math.min(k, x.sets.length), 0, gone[n])); saveG('act'); renderSession(); }, 'remove'); });
 
 // ---------- 0.7.4.3 Gym Coach (the shared coach chat, sweatband robot) ----------
 // 0.7.9.6: suggestion chips under the opening message (Improve only once there is a saved workout)
@@ -621,7 +621,7 @@ $('sesBody').addEventListener('click', e => { const d = e.target.closest('.attdi
 $('sesBody').addEventListener('keydown', e => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const d = e.target.closest('.attdial'); if(!d || !d._ad || !e.target.closest('.adtrack')) return;
   e.preventDefault(); attDialGo(d, d._ad.cur + (e.key === 'ArrowRight' ? 1 : -1), 0); });
 // a muscle the coach marked: "Mark As Healed" removes the mark (the map goes back to the usual recovery colours)
-$('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }); renderRecovery(); });
+$('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }, 'recovery'); renderRecovery(); });
 
 // ---------- Tools wheel (js/gym.js › wheelOpen): press the card's wheel button and it opens at once; drag to a slice and let go to pick it,
 // let go in the centre (or after leaving every slice) to cancel. The shared drag helper tracks the finger (capture on the card list, so a redraw

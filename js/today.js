@@ -125,7 +125,7 @@ function planLogItems(day, m, its, all){
     logEntry(day, info, g, m.time && toMin(m.time) !== null ? m.time : nowHM()); const l = dayLog[day]; added.push(l[l.length - 1]); marked.push(it);
     if(it.from === 'fridge' && kitchenOn()){ const key = info.meal ? { mealId: info.meal.id } : { foodId: info.food.id }; try{ takeFromFridge(key, g); }catch(e){} }
   });
-  if(!added.length){ toast(t('planUnmatched', { n: miss })); return null; }
+  if(!added.length){ toast(t('planUnmatched', { n: miss }), undefined, undefined, 'missing'); return null; }
   marked.forEach(it => { it.logged = true; });
   m.logged = (m.items || []).every(it => it.logged || !(Number(it.grams) > 0));
   Store.save('plans', plans); planRollover(); renderAll();
@@ -139,12 +139,12 @@ const planLogMeal = (day, m) => planLogItems(day, m, (m && m.items) || [], true)
 const PUNDO = new WeakMap(), PLANCH = [];   // a suggestion's Undo; the suggestion cards shown in Food Coach ({ m, card, ch })
 function planAddMeal(day, m){
   const r = planLogMeal(day, m); if(!r) return; Phone.haptic(); planChatSync();
-  toast(t(r.n === 1 ? 'planLoggedOne' : 'planLogged', { n: r.n }) + (r.miss ? ' · ' + t('planUnmatched', { n: r.miss }) : ''), t('undo'), r.undo);
+  toast(t(r.n === 1 ? 'planLoggedOne' : 'planLogged', { n: r.n }) + (r.miss ? ' · ' + t('planUnmatched', { n: r.miss }) : ''), t('undo'), r.undo, r.miss ? 'missing' : 'meal');
 }
 function planAddItem(i, j){
   const p = plans[curDay], m = p && p.meals[i], it = m && (m.items || [])[j]; if(!it) return;
   const r = planLogItems(curDay, m, [it]); if(!r) return; Phone.haptic(); planChatSync();
-  toast(t(r.n === 1 ? 'planLoggedOne' : 'planLogged', { n: r.n }) + (r.miss ? ' · ' + t('planUnmatched', { n: r.miss }) : ''), t('undo'), r.undo);
+  toast(t(r.n === 1 ? 'planLoggedOne' : 'planLogged', { n: r.n }) + (r.miss ? ' · ' + t('planUnmatched', { n: r.miss }) : ''), t('undo'), r.undo, r.miss ? 'missing' : 'meal');
 }
 // Patch 26 (#63): what the Fill My Macros cards still waiting for Add would bring if eaten (the same cards renderPlan shows).
 // Only for the grey "would land here" part of the bars: never counted as eaten, never in totals, history, Athlete OS or RECOVERY+.
@@ -177,7 +177,7 @@ function planRollover(){
 function planDropItem(i, j){ const p = plans[curDay], m = p && p.meals[i], it = m && (m.items || [])[j]; if(!it) return; it.logged = 'dropped';
   const done = () => (m.items || []).every(x => x.logged || !(Number(x.grams) > 0)); if(done()) m.logged = m.items.every(x => x.logged === 'dropped' || !(Number(x.grams) > 0)) ? 'dropped' : true;
   Store.save('plans', plans); renderToday(); planChatSync();   // owner 9 Dec 2026: a removed suggestion leaves the grey part of the bars at once
-  toast(t('planDropped'), t('undo'), () => { it.logged = false; m.logged = false; Store.save('plans', plans); renderToday(); planChatSync(); }); }
+  toast(t('planDropped'), t('undo'), () => { it.logged = false; m.logged = false; Store.save('plans', plans); renderToday(); planChatSync(); }, 'remove'); }
 // the chat's suggestion cards follow what happened on Today (and the other way round)
 function planChatSync(){
   PLANCH.forEach(x => { const on = !!x.m.logged;
@@ -372,7 +372,7 @@ function lwUpdate(row, st){ const r = lwCalc(st);
 // Refinement Patch 22 (Q22): a food added in Log Food is only a DRAFT. Nothing reaches the diary, totals, fridge or
 // unit memory until Done (lwDone). Back discards the drafts.
 function lwAdd(st){
-  const r = lwCalc(st); if(!(r.g > 0)){ toast(t('needAmount')); return; }
+  const r = lwCalc(st); if(!(r.g > 0)){ toast(t('needAmount'), undefined, undefined, 'amount'); return; }
   let info = st.info;
   if(info.gen) info = fInfo_(saveGeneric(info.gen)); else if(info.online) info = fInfo_(saveOnlineFood(info.online));
   info = { ...info, per: lwPer(st) };
@@ -409,7 +409,7 @@ function lwDone(){
     planRollover(); renderAll();
     const ids = new Set(list.map(z => z.id));
     toast(t('loggedN', { n: list.length, k: Math.round(list.reduce((a, e) => a + e.kcal, 0)) }) + (toList ? ' ' + t('toList') : ''), t('undo'),
-      () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); });
+      () => { dayLog[day] = (dayLog[day] || []).filter(z => !ids.has(z.id)); saveLog(); renderAll(); }, toList ? 'basket' : 'meal');
   }
   LW = { rows: {}, open: null, added: [] }; $('lWhenBox').innerHTML = ''; $('lEdit').innerHTML = ''; $('lEdit').classList.remove('open'); $('ovLog').classList.remove('hasadded'); close('ovLog');
 }
@@ -451,7 +451,7 @@ function lwEditOpen(id){
 function lwEditClose(){ LW.edit = null; LW.draft = null; lwEditBox(); lwChips(); }
 function lwEditSave(){
   const id = LW.edit, m = (LW.meta || {})[id], e = LW.added.find(z => z.id === id), st = LW.draft; if(!m || !e || !st) return lwEditClose();
-  const r = lwCalc(st); if(!(r.g > 0)){ toast(t('needAmount')); return; }
+  const r = lwCalc(st); if(!(r.g > 0)){ toast(t('needAmount'), undefined, undefined, 'amount'); return; }
   const info = { ...st.info, per: lwPer(st) };
   Object.assign(e, mkEntry(info, r.g, e.time), { id: e.id, time: e.time });
   m.g = r.g; m.un = st.units[st.u].k; m.ck = st.cook ? st.ck : undefined; m.st = { ...st, info };
@@ -511,7 +511,7 @@ async function runLogOnline(q, auto){
   catch(e){ if(ctl !== LOGON_CTL || ctl.signal.aborted || $('lSearch').value.trim() !== q) return;
     LOGON = { q, res: [], busy: false }; const off = e && e.message === 'offline';
     if(!off) LOGON_REST = Date.now() + 60000;
-    if(!auto || off) toast(t(off ? 'onlineNoNet' : 'onlineBusy')); else LOGON.q = '';   // as-you-type: no pop-up, the Search Online button comes back
+    if(!auto || off) toast(t(off ? 'onlineNoNet' : 'onlineBusy'), undefined, undefined, off ? 'offline' : 'warning'); else LOGON.q = '';   // as-you-type: no pop-up, the Search Online button comes back
   }
   if(ctl === LOGON_CTL) LOGON_CTL = null;
   drawLog();
@@ -634,12 +634,12 @@ function qaLocal(q){
 }
 async function saveQuick(){
   const q = $('qaName').value.trim(), size = +(document.querySelector('#qaSize .on') || {}).dataset?.v || 1;
-  if(!q){ toast(t('qaNeedTxt')); $('qaName').focus(); return; }
+  if(!q){ toast(t('qaNeedTxt'), undefined, undefined, 'edit'); $('qaName').focus(); return; }
   if(QAbusy) return;
   const time = QA ? QA.time : daysUntil(curDay) === 0 ? nowHM() : '13:00';
   const dropOld = () => { if(QA){ const l = dayLog[curDay] || [], i = l.indexOf(QA); if(i > -1) l.splice(i, 1); } };
   const done = (entry, label) => { const l = dayLog[curDay] = dayLog[curDay] || []; l.push(entry); saveLog(); planRollover(); close('ovQuick'); renderAll();
-    toast(t('qaLogged', { n: label, k: entry.kcal }), t('undo'), () => { dayLog[curDay] = (dayLog[curDay] || []).filter(x => x !== entry); saveLog(); renderAll(); }); };
+    toast(t('qaLogged', { n: label, k: entry.kcal }), t('undo'), () => { dayLog[curDay] = (dayLog[curDay] || []).filter(x => x !== entry); saveLog(); renderAll(); }, 'meal'); };
   const loc = qaLocal(q);
   if(loc){
     let info, por;
@@ -882,7 +882,7 @@ function dishMeal(d){
 
 // Eaten: swipe a food right-to-left to delete it (Undo in the toast)
 function delEntry(id){ const l = dayLog[curDay] || [], i = l.findIndex(x => x.id === id); if(i < 0) return; const [gone] = l.splice(i, 1); saveLog(); renderAll();
-  toast(t('entryDel', { n: gone.name }), t('undo'), () => { (dayLog[curDay] = dayLog[curDay] || []).splice(i, 0, gone); saveLog(); renderAll(); }); }
+  toast(t('entryDel', { n: gone.name }), t('undo'), () => { (dayLog[curDay] = dayLog[curDay] || []).splice(i, 0, gone); saveLog(); renderAll(); }, 'delete'); }
 
 // Fill My Food: shrink portions if the plan would go over what's left
 function planFit(r, rem){ const tot = r.meals.reduce((a, m) => a + (+m.kcal || 0), 0), k = Math.max(0, rem.k);
@@ -1545,15 +1545,15 @@ const logQAutoName = infos => { const n = infos.map(i => bareName(i.name)); retu
 // Add & Save: first the name YOU use for this plate (the card shows a name box); the meal keeps both names, so the AI learns that yours means this
 function logQNameAsk(m){
   if(m.state === 'logged') return;
-  if(!m.meal && m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
-  if(!m.meal && !m.items.some(it => it.st)){ toast(t('logQNothing')); return; }
+  if(!m.meal && m.items.some(it => it.busy)){ toast(t('logQFind'), undefined, undefined, 'search'); return; }
+  if(!m.meal && !m.items.some(it => it.st)){ toast(t('logQNothing'), undefined, undefined, 'empty'); return; }
   if(!m.mname && !m.meal) m.mname = titleCase(logQAutoName(m.items.filter(it => it.st).map(it => it.st.info)));   // owner 8 Dec 2026: the AI's name is filled in, ready to edit
   m.naming = true; logQRedraw(m);
   setTimeout(() => { const i = document.querySelector(`#coachList [data-mid="${m.id}"] [data-qname]`); if(i){ try{ i.focus(); }catch(e){} } }, 30);
 }
 function logQNameOk(m){
   const name = String(m.mname || '').trim().slice(0, 60);
-  if(!name){ toast(t('needMealName')); const i = document.querySelector(`#coachList [data-mid="${m.id}"] [data-qname]`); if(i) i.focus(); return; }
+  if(!name){ toast(t('needMealName'), undefined, undefined, 'edit'); const i = document.querySelector(`#coachList [data-mid="${m.id}"] [data-qname]`); if(i) i.focus(); return; }
   m.naming = false; logQLogAll(m, name);
 }
 function logQSaveMeal(rows, name){
@@ -1576,8 +1576,8 @@ function logQSaveMeal(rows, name){
 function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   if(m.meal) return mealLog(m, keep);   // a complex meal: one Eaten entry (js/meal.js)
   const x = FC[m.id]; if(!x || m.state === 'logged') return;
-  if(m.items.some(it => it.busy)){ toast(t('logQFind')); return; }
-  if(!logQCanAdd(m)){ toast(t(m.items.length ? 'logQPickRows' : 'logQNothing')); return; }   // never a silent skip
+  if(m.items.some(it => it.busy)){ toast(t('logQFind'), undefined, undefined, 'search'); return; }
+  if(!logQCanAdd(m)){ toast(t(m.items.length ? 'logQPickRows' : 'logQNothing'), undefined, undefined, 'choose'); return; }   // never a silent skip
   const fx = m.fixOf; if(fx && fx.state === 'logged' && fx.undo) fx.undo();   // a correction replaces the list it corrects
   const one = m.items.filter(it => it.st && lwCalc(it.st).g > 0).length === 1 && m.items.some(it => it.st && it.st.info.tmp);
   const day = m.day || curDay, added = [], rows = [];   // 0.8: "yesterday" in the message = yesterday
@@ -1595,7 +1595,7 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
     const key = info.meal ? { mealId: info.meal.id } : { foodId: info.food.id };   // same as logging it in Log Food: it comes out of the fridge
     try{ if(key.foodId ? stockOf(key.foodId) > 0 : mealStock(key.mealId) > 0) takeFromFridge(key, r.g); }catch(e){}
   });
-  if(!added.length){ toast(t('needAmount')); return; }
+  if(!added.length){ toast(t('needAmount'), undefined, undefined, 'amount'); return; }
   const memo = logQSer(m).map(p => ({ ...p, tmp: null, assumed: '', doubt: false }));
   const mkey = !m.fixOf ? m.mk : fx && fx.mk;   // a correction: the first message now gives the corrected list next time
   if(mkey){ delete logPhr[mkey]; logPhr[mkey] = memo; }   // re-inserted, so the newest are last (logQTrim drops the oldest)
@@ -1605,7 +1605,7 @@ function logQLogAll(m, keep){   // keep: the meal name for Add & Save
   m.added = { day, ids: added.map(e => e.id), meal: meal ? meal.id : null };
   const undo = logQUndoOf(m, m.added);
   m.undo = undo; m.state = 'logged'; x.card.body = fcHtml(m); x.ch.update(x.card, { done: msg, undo }); planRollover(); renderAll();
-  toast(msg, t('undo'), undo);
+  toast(msg, t('undo'), undo, 'meal');
 }
 // a found food saved to My Foods (marked as from Food Coach); the same name + values already saved by Food Coach is not saved twice
 function logQSaveTmp(d){
@@ -1724,7 +1724,7 @@ function logChipRm(id){
 
 // ---------- Log Food sheet wiring (0.7.4.3: the pill beside Log Food is now the Food Coach pill, js/coach.js) ----------
 function logFabWire(){
-  $('ovLog').querySelector('.lwback').addEventListener('click', () => { const n = LW.added.length; if(n) toast(t('lwDiscarded', { n })); goBack(); });
+  $('ovLog').querySelector('.lwback').addEventListener('click', () => { const n = LW.added.length; if(n) toast(t('lwDiscarded', { n }), undefined, undefined, 'empty'); goBack(); });
   $('lwDone').addEventListener('click', lwDone);
   $('lAdded').addEventListener('click', e => { const x = e.target.closest('[data-chiprm]'); if(x){ e.stopPropagation(); logChipRm(x.dataset.chiprm); return; }
     const b = e.target.closest('[data-chipedit]'); if(b){ e.stopPropagation(); lwEditOpen(b.dataset.chipedit); } });

@@ -28,8 +28,8 @@ function grocTick(g){
   const f = g.foodId && foods.find(x => x.id === g.foodId);
   if(f){ const known = g.size || f.usualPack, n = known ? Math.max(1, g.count || 1) : 1;
     g.fids = putPacks(f, known || guessPack(f), n, !known); if(known) learnPack(f.id, known, n);
-    toast(t('tickedIn', { n: foodName(f) })); }
-  else if(!g.foodId && g.name){ const nm = g.name; setTimeout(() => toast(t('grocMakeFood', { n: nm }), t('grocMakeBtn'), () => openForm({ name: nm }, null, 'new')), 0); }   // 0.8: a plain text item can become a proper food
+    toast(t('tickedIn', { n: foodName(f) }), undefined, undefined, 'fridge'); }
+  else if(!g.foodId && g.name){ const nm = g.name; setTimeout(() => toast(t('grocMakeFood', { n: nm }), t('grocMakeBtn'), () => openForm({ name: nm }, null, 'new'), 'library'), 0); }   // 0.8: a plain text item can become a proper food
   saveGroc(); renderAll();
 }
 
@@ -67,7 +67,7 @@ function shopRow(x, i){
 }
 function shopRemove(x){
   const i = SHOP.items.indexOf(x); if(i < 0) return; SHOP.items.splice(i, 1); drawShop();
-  toast(t('deleted', { n: shopName(x) }), t('undo'), () => { SHOP.items.splice(Math.min(i, SHOP.items.length), 0, x); drawShop(); });
+  toast(t('deleted', { n: shopName(x) }), t('undo'), () => { SHOP.items.splice(Math.min(i, SHOP.items.length), 0, x); drawShop(); }, 'delete');
 }
 // the edit window for one card: name, which food, tag, pack size, count
 let SHED = null;
@@ -119,7 +119,7 @@ function shopAddAll(){
   let n = 0, skip = 0; const ids = [];
   list.forEach(x => { const r = shopPut(x); if(r){ ids.push(...r); n++; } else skip++; });
   close('ovShopRev'); renderAll();
-  toast(t('shopAdded', { n }) + (skip ? ' · ' + t('shopSkipped', { n: skip }) : ''), t('undo'), () => { takeBack(ids); renderAll(); });
+  toast(t('shopAdded', { n }) + (skip ? ' · ' + t('shopSkipped', { n: skip }) : ''), t('undo'), () => { takeBack(ids); renderAll(); }, n ? 'fridge' : 'warning');
 }
 
 // ---------- barcode scanning into the fridge: first scan asks "More items?", then it keeps scanning quietly ----------
@@ -334,9 +334,9 @@ let CHK = null;
 function checkTodo(){ return foods.filter(f => !f.checked && !f.gid && f.protein != null); }   // built-in foods come from the curated list already
 async function checkFoods(){
   if(CHK && CHK.running){ open('ovCheck'); return; }
-  if(!AI.hasKey()){ toast(t('needKeyFirst')); return; }
-  if(!AI.can('search')){ toast(t('aiErrNoSearch', { p: AIProvider.active().name })); return; }   // Check My Foods looks every food up on the web
-  const todo = checkTodo(); if(!todo.length){ toast(t('chkAllDone')); return; }
+  if(!AI.hasKey()){ toast(t('needKeyFirst'), undefined, undefined, 'key'); return; }
+  if(!AI.can('search')){ toast(t('aiErrNoSearch', { p: AIProvider.active().name }), undefined, undefined, 'info'); return; }   // Check My Foods looks every food up on the web
+  const todo = checkTodo(); if(!todo.length){ toast(t('chkAllDone'), undefined, undefined, 'saved'); return; }
   const nb = Math.ceil(todo.length / 20);
   if(!(await ask(t(nb === 1 ? 'chkAsk1' : 'chkAsk', { n: todo.length, b: nb }), t('chkGo')))) return;
   CHK = { rows: [], ok: 0, nf: 0, done: 0, total: todo.length, running: true, ctl: new AbortController(), err: '' };
@@ -386,7 +386,7 @@ function checkDecide(i, accept){
   const r = CHK.rows[i]; if(!r) return; const f = foods.find(x => x.id === r.id);
   if(f){ if(accept){ ['kcal', 'protein', 'carbs', 'fat'].forEach(k => { f[k] = r.sug[k]; }); if(r.sug.fiber != null) f.fiber = r.sug.fiber; f.updatedAt = new Date().toISOString(); }
     f.checked = { at: todayKey(), how: accept ? 'fixed' : 'kept' }; saveFoods(); }
-  CHK.rows.splice(i, 1); drawCheck(); render(); if(accept) toast(t('updated'));
+  CHK.rows.splice(i, 1); drawCheck(); render(); if(accept) toast(t('updated'), undefined, undefined, 'saved');
 }
 
 // ---------- table photo: shopping laid out on a table, combined with the receipt ----------

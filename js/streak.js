@@ -237,7 +237,7 @@ const Streak = (() => {
     if(name !== 'gymPlan' || how !== 'save' || typeof toast !== 'function') return;
     const r = Store.load('streak', null), last = valid(r) && r.plan.length ? +r.plan[r.plan.length - 1][1] : null;
     if(last === null || last === gymDays(g('gymPlan'), g('tpls'))) return;
-    setTimeout(() => { const note = planNote(); if(note) toast(t(note.k, note.p)); }, 0);   // after the planner's own "saved" toast
+    setTimeout(() => { const note = planNote(); if(note) toast(t(note.k, note.p), undefined, undefined, 'streak'); }, 0);   // after the planner's own "saved" toast
   });
 
   return { compute, notices, planTarget, gymDays, qualDays, view, planNote, summary, pending, markSeen, monday, add, monthEnd, migrate, EARN_NEED, FREEZE_MAX };
@@ -305,11 +305,11 @@ function drawStreak(intro){
 function streakNotify(){
   if(!ui.setupDone || document.querySelector('.overlay.open')) return;
   const all = Streak.pending(); if(!ui.stk || !ui.stk.intro0){ ui.stk = Object.assign({}, ui.stk, { intro0: 1 }); saveUI();
-    if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(true)); Streak.markSeen(all.map(x => x.key)); return; } }
+    if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(true), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
   if(!all.length) return; const say = all.find(x => !x.quiet); Streak.markSeen(all.map(x => x.key)); if(!say) return;
   if(say.kind === 'saved' || say.kind === 'used'){ STK_ANIM = Date.now() + 1600; renderTodayRec(); if(typeof renderProfile === 'function') renderProfile(); }
   const msg = { saved: 'stkSavedT', used: 'stkUsedT', lost: 'stkLost', saver: 'stkSaver', last: 'stkLast', one: 'stkOne', earned: 'stkEarnT', off: 'stkOffT' }[say.kind];
-  toast(t(msg), t('stkMore'), () => openStreak());
+  toast(t(msg), t('stkMore'), () => openStreak(), 'streak');
 }
 if(typeof document !== 'undefined' && document.addEventListener){
   setTimeout(() => { try{ streakNotify(); }catch(e){ console.warn('streak', e); } }, 2600);   // after start-up (a workout left open is asked about first)

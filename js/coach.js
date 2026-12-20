@@ -344,7 +344,7 @@ Return ONLY JSON: {"reply": string}`, img);
     if(!cur) return; const id = cur, c = CH[id], ta = $('coachIn'); if(c.view) return; micOff();
     const text = again ? again.text : ta.value.trim(), ims = again ? imgsOf(again) : (c.imgs || []).slice(), img = ims.length ? (ims.length === 1 ? ims[0] : ims) : null;   // one photo stays one string, several go as a list
     if(!text && !img) return;
-    if(c.busy){ toast(t('aiStill')); return; }
+    if(c.busy){ toast(t('aiStill'), undefined, undefined, 'coach'); return; }
     if(!again){ ta.value = ''; c.draft = ''; c.imgs = []; preview(); }
     if(dayReset(id)){ c.msgs = []; head(); }   // the first message of a new day starts a fresh chat (the old one is in the archive)
     const at = Date.now(), mid = typeof uid === 'function' ? uid() : at.toString(36);
@@ -407,7 +407,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const txt = add.length ? t('memNoted', { x: add.map(x => x.text).join('; ') }) : closed.length ? t('memHealed', { x: closed.map(x => x.text).join('; ') }) : t('memForgot');
     c.msgs.push({ who: 'bot', note: true, text: txt, hold: true });
     toast(t(add.length ? 'memSaved' : 'memForgot'), t('undo'), () => { add.forEach(x => AthleteMemory.remove(x.id)); AthleteMemory.restore(drop); closed.forEach(x => { x.open = true; delete x.closedAt; AthleteMemory.restore([]); });
-      const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } });
+      const i = c.msgs.findIndex(m => m.note && m.text === txt); if(i > -1){ c.msgs.splice(i, 1); draw(); } }, 'memory');
   }
 
   // Coaches 2.0: the soreness slider on a reportSoreness card — tap a number, or slide the knob with the shared drag helper (1:1, transform only;
@@ -449,7 +449,7 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciOddKeep'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciOddKeepDone') }); } },
       { label: t('ciOddCal'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const o = ci.odd, m = profile.exCalib && typeof profile.exCalib === 'object' && !Array.isArray(profile.exCalib) ? profile.exCalib : (profile.exCalib = {}), was = m[o.exId];
         m[o.exId] = o.day; saveProfile(); AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciOddCalDone', { n: o.n }) });
-        toast(t('ciOddCalDone', { n: o.n }), t('undo'), () => { if(was) m[o.exId] = was; else delete m[o.exId]; saveProfile(); }); } } ] }] };
+        toast(t('ciOddCalDone', { n: o.n }), t('undo'), () => { if(was) m[o.exId] = was; else delete m[o.exId]; saveProfile(); }, 'reset'); } } ] }] };
     // Coaches 3.0 B5: a ready coach action (the lighter week) → Show Me puts its Discard / Apply card (with Undo) in the chat
     if(ci.act && ci.act.id) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, act: ci.act }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
@@ -467,7 +467,7 @@ Return ONLY JSON: {"reply": string}`, img);
       body: done ? '' : `<label class="ciagel"><span>${esc(t('ciAgeLbl'))}</span><input class="ciage" type="number" inputmode="numeric" min="13" max="100" step="1" aria-label="${esc(t('ciAgeLbl'))}"></label>`, actions: [
       { label: t('ciAgeSkip'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSkipped'), body: '' }); } },
       { label: t('ciAgeSave'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const el = document.querySelector(`#coachList [data-cid="${cd.cid}"] .ciage`);
-        if(!el || !AthleteCheckins.setAge(el.value)){ toast(t('ciAgeBad')); if(el) el.focus(); return; } AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSaved', { n: Math.round(+el.value) }), body: '' }); } } ] }] };
+        if(!el || !AthleteCheckins.setAge(el.value)){ toast(t('ciAgeBad'), undefined, undefined, 'amount'); if(el) el.focus(); return; } AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciAgeSaved', { n: Math.round(+el.value) }), body: '' }); } } ] }] };
     // Learning 1.0 batch 5: the Monday review — up to 3 "what I learned" lines and one tip, quietly under the chart
     const lw = Array.isArray(ci.learned) && ci.learned.length ? `<div class="cilearn"><b>${esc(t('ciLearnT'))}</b><ul>${ci.learned.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
     const hn = ci.hint && ci.hint.text ? `<p class="cihint">${esc(ci.hint.text)}</p>` : '';
@@ -504,7 +504,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   function copyWire(){ const list = $('coachList'); let tm = 0, x0 = 0, y0 = 0;
     const stop = () => { clearTimeout(tm); tm = 0; };
     list.addEventListener('pointerdown', e => { const el = e.target.closest('[data-copy]'); if(!el || e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; stop();
-      tm = setTimeout(() => { tm = 0; const txt = (el.innerText || '').trim(); if(!txt) return; Phone.haptic(); Phone.copy(txt); toast(t('coachCopied')); el.classList.add('copied'); setTimeout(() => el.classList.remove('copied'), 400); }, 500); });
+      tm = setTimeout(() => { tm = 0; const txt = (el.innerText || '').trim(); if(!txt) return; Phone.haptic(); Phone.copy(txt); toast(t('coachCopied'), undefined, undefined, 'copy'); el.classList.add('copied'); setTimeout(() => el.classList.remove('copied'), 400); }, 500); });
     list.addEventListener('pointermove', e => { if(tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); }, { passive: true });
     ['pointerup', 'pointercancel', 'scroll'].forEach(n => list.addEventListener(n, stop, { passive: true }));
     list.addEventListener('contextmenu', e => { if(e.target.closest('[data-copy]')) e.preventDefault(); }); }
@@ -583,8 +583,8 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
   function micGo(){ if(MIC){ Phone.haptic(); micOff(); return; } if(!cur) return; Phone.haptic();
     const ta = $('coachIn'), base = ta.value.trim(), m = MIC = { stop: () => {} }; micUi(true); ghost(false);
     m.stop = Phone.listen(lang === 'el' ? 'el-GR' : 'en-US', txt => { if(MIC !== m) return; ta.value = (base ? base + ' ' : '') + txt.trim(); grow(); ta.scrollTop = ta.scrollHeight; ghost(true); },
-      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e === 'idle'){ toast(t('coachMicIdle')); return; }
-        if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail')); }); }
+      e => { if(MIC !== m) return; MIC = null; micUi(false); if(e === 'idle'){ toast(t('coachMicIdle'), undefined, undefined, 'mic-off'); return; }
+        if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail'), undefined, undefined, 'mic-off'); }); }
   // close() calls this whenever the chat window closes (Back, the phone's back, a tap outside, tapping the bubble, opening Settings…):
   // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes
   function closed(){ if(!cur) return; const id = cur; keep(); cur = null; anc = null;
@@ -767,7 +767,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     soreWire();
     pickWire();
     $('coachFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f || !cur) return; const c = CH[cur];
-      try{ const d = await shrink(f, 1600, .85); c.imgs = (c.imgs || []).concat(d).slice(-PHOTOS); preview(); $('coachIn').focus({ preventScroll: true }); }catch(x){ toast(t('coachFail', { e: x.message })); } });
+      try{ const d = await shrink(f, 1600, .85); c.imgs = (c.imgs || []).concat(d).slice(-PHOTOS); preview(); $('coachIn').focus({ preventScroll: true }); }catch(x){ toast(t('coachFail', { e: x.message }), undefined, undefined, 'warning'); } });
     $('coachPrev').addEventListener('click', e => { if(!cur) return; const c = CH[cur], p = $('coachPrev');
       if(!p.classList.contains('open')){ if(e.target.closest('.fc')){ Phone.haptic(); p.classList.add('open'); p.setAttribute('aria-expanded', 'true'); } return; }   // the hand spreads out first
       const x = e.target.closest('[data-cpx]'); if(x){ Phone.haptic(); (c.imgs || []).splice(+x.dataset.cpx, 1); preview(); return; }
