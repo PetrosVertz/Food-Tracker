@@ -15,6 +15,7 @@
 //   NEW records without an id (very old backups) are matched by their content, so importing the same file twice adds nothing twice.
 //   NEW streak (Change #13)            the record with the longer history (earlier `since`) wins; the higher personal best is kept.
 //                                       Savers and weekly results are worked out again from the workouts, so an import can never grant twice.
+//                                       Streak Shields (rules 3): a record already on the Shield rules is never replaced by an older-rules file.
 //   NEW gym.gear (Machine Position + attachment per exercise): yours win; the file fills the exercises you have nothing saved for.
 //   NEW athleteMem (Coaches 2.0): yours win (by id / key), the file adds the memories you lack; bad or instruction-like items skipped.
 //   NEW muscleFlags (Athlete Profile part 2): yours win; the file adds the marks you lack that are still in force.
@@ -95,8 +96,12 @@ const Backup = (() => {
     // the streak record: valid shape only; the longer history wins, best = the higher of both
     const sr = data.streak, okRec = r => isObj(r) && r.v === 1 && DAY.test(r.since || '') && DAY.test(r.epoch || '') && Array.isArray(r.plan);
     if(okRec(sr)){ const mine = okRec(next.streak) ? next.streak : null, best = Math.max(+sr.best || 0, mine ? +mine.best || 0 : 0);
+      // Streak Shields (rules 3): the move to the Shield rules is one way. A record already moved here is never replaced by an older-rules file
+      // (that would hand back Shields or re-run the move); only a higher best is taken from it.
+      const moved = r => +r.rules === 3;
+      if(mine && moved(mine) && !moved(sr)){ if(best > (+mine.best || 0)) next.streak = { ...mine, best }; }
       // Patch 27: the file's longer history wins, but freeze events and all-rest resets already written here are never dropped (no freeze minted twice)
-      if(!mine || sr.since < mine.since){ const nx = { ...clone(sr), best };
+      else if(!mine || sr.since < mine.since){ const nx = { ...clone(sr), best };
         if(mine){ if(mine.fz && !sr.fz) nx.fz = clone(mine.fz); if(Array.isArray(mine.rs)) nx.rs = [...new Set([...(Array.isArray(sr.rs) ? sr.rs : []), ...mine.rs])].sort(); }
         next.streak = nx; }
       else if(best > (+mine.best || 0)) next.streak = { ...mine, best }; }

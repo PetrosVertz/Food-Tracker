@@ -2,7 +2,7 @@
 // Refinement Patch 27 (#4, #31, #32) in the real app (Playwright). Run: node tools/streak-e2e.js   (also run by check.js --boot)
 // Clock fixed to Thursday 26 Nov 2026 (Monday = 23 Nov). Week Planner pills: planned + done = tick, planned + missed = red X, today planned = gym icon,
 // rest + workout = tick, rest = dash, future planned = gym icon, Skip = red X, a workout added to a skipped day = tick. Streak: +1 per workout day,
-// the Streak Freeze card (one, never expires, no challenge), How Streaks Work says reset (not pause), all-rest planner = 0 at once and stays 0.
+// the Consistency Streak window (Shields, This Week bars and boxes, Training Activity, Streak Rules), all-rest planner = 0 at once and stays 0.
 const path = require('path'), fs = require('fs'), http = require('http');
 const root = path.resolve(__dirname, '..');
 let pass = 0, fails = 0;
@@ -54,18 +54,21 @@ const pills = p => p.evaluate(() => [...document.querySelectorAll('#ghWeek .wpd'
     must(w[1] === 'skip:' + X && s === 2, 'that workout removed again: back to the red X, streak 2');
     // the streak window
     await p.evaluate(() => openStreak()); await p.waitForTimeout(400);
-    s = await p.evaluate(() => { const b = $('stkBody'); return { sh: b.querySelectorAll('.stksavers .stkshield').length, on: b.querySelectorAll('.stksavers .stkshield.on').length, txt: b.querySelector('.stksavers').textContent,
-      chal: !!b.querySelector('.stkchal'), how: [...b.querySelectorAll('.stkhow li')].map(l => l.textContent), n: b.querySelector('.stkn').textContent }; });
-    must(s.sh === 1 && s.on === 1 && /Streak Freeze/.test(s.txt) && /1\/1/.test(s.txt) && /Complete 5 workouts in a week to earn 1/.test(s.txt), 'Streak Freeze card: one filled shield, "1/1" and the earn rule line');
-    must(!s.chal && !s.how.some(x => /Consistency|every month|expire at the end|kept, not lost/i.test(x)), 'no Consistency Challenge, no monthly / expiring savers, no "kept, not lost"');
-    must(s.how.some(x => /Rest Days turns streaks off and resets your streak to 0/.test(x)) && s.how.some(x => /Train 5 days in one week/.test(x)) && s.how.some(x => /adds 1 to your streak/.test(x)), 'How Streaks Work: +1 per workout, 5 days earn a freeze, all-rest = reset to 0');
+    await p.waitForTimeout(1200);   // the number counts up
+    s = await p.evaluate(() => { const b = $('stkBody'); return { title: $('ovStreak').textContent, cnt: b.querySelector('.stkcnt').textContent.replace(/\s+/g, ''), bars: b.querySelectorAll('.stkbars i').length,
+      on: b.querySelectorAll('.stkbars i.on').length, safe: b.querySelector('.stkbox').className + ':' + b.querySelector('.stkbox').textContent, boxes: b.querySelectorAll('.stktw .stkbox').length,
+      stats: b.querySelector('.stkstats').textContent, warn: !!b.querySelector('.stkwarnbox'), cal: b.querySelectorAll('.stkcalg i.w').length, rules: [...b.querySelectorAll('.stkrules li')].map(l => l.textContent), n: b.querySelector('.stkn').textContent }; });
+    must(/Consistency Streak/.test(s.title) && /Longest/.test(s.stats) && /Shields0\/ 4/.test(s.stats.replace(/\s+/g, ' ').replace('Shields ', 'Shields')), 'window: Consistency Streak, stats row with Longest and Shields 0 / 4 (a new user starts with none): ' + s.stats);
+    must(s.cnt === '2/4' && s.bars === 5 && s.on === 2, `This Week: count 2 / 4 and five bars, two filled (${s.cnt}, ${s.on}/${s.bars})`);
+    must(/risk/.test(s.safe) && /Week Safe/.test(s.safe) && s.boxes === 2 && !s.warn, 'plan not met yet: red X with Week Safe, the Shield box beside it, no warning (nothing to lose yet)');
+    must(s.cal === 2 && s.rules.length === 8 && s.rules.some(x => /2 if you did not train/.test(x)) && s.rules.some(x => /up to 4/.test(x)), 'Training Activity shows the 2 workout days; Streak Rules list the Shield rules');
     must(s.n === '2', 'streak window shows 2');
     await p.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'p27-streak-dark.png') });
     await p.evaluate(() => close('ovStreak')); await p.waitForTimeout(300);
     // all-rest planner: 0 at once, reset saved, back to Gym Days: still 0
     await p.evaluate(() => { for(let d = 0; d < 7; d++) gymPlan[d] = { tpl: 'rest' }; saveG('plan'); renderAll(); }); await p.waitForTimeout(400);
-    s = await p.evaluate(() => { const v = Streak.view(), r = JSON.parse(localStorage.getItem('ft.streak.v1')); return { total: v.total, on: v.on, rs: r.rs, fz: v.freeze.n, toast: $('toast').textContent, bub: document.querySelector('.stkbub b') && document.querySelector('.stkbub b').textContent }; });
-    must(s.total === 0 && !s.on && s.rs.includes('2026-11-26') && s.fz === 1, `all-rest planner: streak 0 now, reset saved, freeze kept (${JSON.stringify(s.rs)})`);
+    s = await p.evaluate(() => { const v = Streak.view(), r = JSON.parse(localStorage.getItem('ft.streak.v1')); return { total: v.total, on: v.on, rs: r.rs, fz: v.shields.n, toast: $('toast').textContent, bub: document.querySelector('.stkbub b') && document.querySelector('.stkbub b').textContent }; });
+    must(s.total === 0 && !s.on && s.rs.includes('2026-11-26') && s.fz === 0, `all-rest planner: streak 0 now, reset saved, Shields kept (${JSON.stringify(s.rs)})`);
     must(/reset to 0/.test(s.toast), 'the planner message says reset: "' + s.toast.trim() + '"');
     await p.evaluate(() => { [1, 2, 4, 6].forEach(d => { gymPlan[d] = { tpl: 'gym' }; }); saveG('plan'); renderAll(); }); await p.waitForTimeout(300);
     await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(600);
@@ -82,7 +85,11 @@ const pills = p => p.evaluate(() => [...document.querySelectorAll('#ghWeek .wpd'
     await p.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'p27-planner-light-el.png') });
     await p.evaluate(() => openStreak()); await p.waitForTimeout(400);
     s = await p.evaluate(() => $('stkBody').textContent);
-    must(/Πάγωμα Σερί/.test(s) && !/Challenge/.test(s), 'Greek: Πάγωμα Σερί, no challenge');
+    must(/Ασπίδες/.test(s) && /Εβδομάδα Ασφαλής/.test(s) && !/Πάγωμα/.test(s), 'Greek: Ασπίδες, Εβδομάδα Ασφαλής, no old freeze wording');
+    s = await p.evaluate(() => { const o = [], L = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+      const bgc = getComputedStyle(document.querySelector('#stkBody .stkcard')).backgroundColor;
+      for(const sel of ['.stkcard small', '.stkbox.risk', '.stkbox small', '.stkstats b', '.stkcnt em']){ const e = document.querySelector('#stkBody ' + sel); if(!e) continue; const x = L(getComputedStyle(e).color), y = L(sel.startsWith('.stkbox') ? getComputedStyle(e.closest('.stkbox')).backgroundColor : bgc); o.push(sel + ' ' + ((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(1)); } return o; });
+    must(s.every(x => +x.split(' ').pop() >= 4.5), 'light mode: streak window text readable: ' + s.join(', '));
     await p.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'p27-streak-light-el.png') });
     await p.context().close();
     p = await open(browser, port, {});

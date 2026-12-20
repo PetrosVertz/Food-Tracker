@@ -1,30 +1,33 @@
-// Workout streak and the Streak Freeze (owner notes #31, #32; refinement Patch 27; replaces Change #13's monthly savers + Consistency Challenge).
+// Consistency Streak with Streak Shields (owner ruleset "Consistency Streak System — New Ruleset", approved mock-up docs/mockups/streak-interactive.html,
+// owner 20 Dec 2026). Replaces the Streak Freeze rules of refinement Patch 27 (those stay below only to move an old record over, once).
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
 //
-// The ONE owner of streak numbers. Rules (docs/refinement/OWNER_DECISIONS.md Q1–Q6, OWNER_FINAL_CLARIFICATION.md):
-//   • the streak is a count of qualifying workout DAYS: +1 the moment a workout is finished, one per local calendar date (s.date), however many workouts
-//   • the weekly planner's Gym Days = the week's target, LOCKED at Monday (a change applies from the next Monday). The target only decides whether
-//     the count is kept when the week closes: met → kept; missed with ≥ 1 workout and a freeze held → the freeze protects the week; else → 0
-//   • a zero-workout week can never be protected (the freeze is kept); the freeze is used automatically at week end, or as soon as the goal is out of
-//     reach (today counts while it is still open) and at least one workout was done; workouts after that still count; one use per week at most
-//   • one Streak Freeze at the start, at most one held, never expires; 5 qualifying days in one Monday–Sunday week earn one (once per week, only
-//     when none is held: an award with no room is dropped, not saved for later)
-//   • a planner with only Rest Days turns streaks off and resets the current streak to 0 at once (best and an unused freeze are kept). Nothing counts
+// The ONE owner of streak numbers. Rules (rules 3):
+//   • the weekly plan = the planner's Gym Days, capped at 5, LOCKED at Monday (a change applies from the next Monday)
+//   • a workout DAY counts once (one per local calendar date, s.date). Each one adds +1 to the streak at once, up to the plan
+//   • the week closes on Sunday: plan met → the week's points stay. Plan missed → the week's points are taken back and a Streak Shield is used by
+//     itself: 1 if at least one workout was done, 2 if none. The streak stays at what it was before that week (the flame shows frozen until a plan
+//     is met again). Not enough Shields → the streak goes to 0. A streak that was 0 before the week has nothing to protect: no Shield is spent
+//   • 5 workout days in one week earn 1 Shield (on the 5th day). At most 4 are held. With 4 held at the start of a week, every workout above the
+//     plan (up to 5) adds +1 to the streak instead. A 6th or 7th day adds nothing (5 days = a maximized week)
+//   • a planner with only Rest Days turns streaks off and resets the current streak to 0 at once (best and Shields are kept). Nothing counts
 //     until a training plan is set again (from its next Monday); the old count never comes back
-// Saved here (Store 'streak', synced, in backups): { v: 1, rules: 2, since, epoch, base, best, plan: [[date, n]…], tg: { monday: n }, rs: [date…],
-//   fz: { n0, seal, ev: { monday: { u, e, x } } }, cf: [] }
-//   since = first day this system ran on this data · epoch = its Monday (the first week assessed) · base = the old streak carried over
-//   plan = Gym-Day count changes ([''] = before since) · tg = the target locked for each week · best = personal best (never goes down)
+// Saved here (Store 'streak', synced, in backups): { v: 1, rules: 3, since, epoch, base, best, plan: [[date, n]…], tg: { monday: n }, rs: [date…],
+//   sh: { n0, seal, ev: { monday: { e, u } } }, cf: [], mig3, e2, fz }
+//   since = first day a streak record existed on this data · epoch = the first week judged by these rules · base = the streak carried into it
+//   plan = Gym-Day count changes ([''] = before since) · tg = the target locked for each week (raw Gym Days; capped at 5 when judged) · best = never goes down
 //   rs = the dates an all-rest planner was switched on (each one a reset, kept for good so a same-day undo cannot bring the count back)
-//   fz = the freeze ledger: n0 = freezes held at the start (1, or a migrated balance capped at 1), ev[week] = the date a freeze was used (u),
-//        earned (e) or an award dropped because one was already held (x); seal = the last finished week written to the ledger
-//   cf = freeze ledger events the replay no longer agrees with after a history change (kept as they happened, never re-awarded: owner decides)
-// The streak count is always replayed from sessions (history edits / imports re-judge their week); freeze events, once written, are fixed.
-// Device only (ui.stk): which streak messages were already shown, and whether the How Streaks Work intro was seen.
+//   sh = the Shield ledger: n0 = Shields held at the epoch, ev[week].e = the date one was earned, ev[week].u = how many were used for that week;
+//        seal = the last finished week written to the ledger. Once written, ledger events never change (an edit never mints or refunds a Shield)
+//   cf = ledger events the replay no longer agrees with after a history change (kept as they happened: owner decides)
+//   mig3 = when and how the record moved to these rules ({ at, base, n0, fresh }) · e2 / fz = the Patch 27 epoch and freeze ledger, kept as they were
+// The streak count is always replayed from sessions (history edits / imports re-judge their week); Shield events, once written, are fixed.
+// Device only (ui.stk): which streak messages were already shown, the last streak number shown in the window (it counts up from there).
 
 const Streak = (() => {
   // ---------- calendar: date keys 'YYYY-MM-DD' (the date a workout was saved under), arithmetic in UTC so DST / time zone moves never shift a day ----------
-  const DK = /^\d{4}-\d{2}-\d{2}$/, DAY = 864e5, EARN_NEED = 5, FREEZE_MAX = 1;
+  const DK = /^\d{4}-\d{2}-\d{2}$/, DAY = 864e5, EARN_NEED = 5, FREEZE_MAX = 1;   // EARN_NEED / FREEZE_MAX: the old Patch 27 rules (compute2 only)
+  const OPT = 5, SHIELD_MAX = 4, PLAN_MAX = 5;   // 5 days = a maximized week and a Shield · 4 Shields at most · plans count up to 5
   const ms = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
   const add = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
   const dow = d => (new Date(ms(d)).getUTCDay() + 6) % 7;   // Monday 0 … Sunday 6
@@ -36,9 +39,73 @@ const Streak = (() => {
   function planTarget(plan, w){ let n = 0; for(const e of plan || []) if(Array.isArray(e) && e[0] < w) n = +e[1] || 0; return n; }
   const targetOf = (rec, w) => rec.tg && rec.tg[w] != null ? +rec.tg[w] || 0 : planTarget(rec.plan, w);
 
-  // ---------- the replay (pure): qualifying days + saved record + today → every week's result, the freeze and this week's state ----------
+  // ---------- the replay (pure): qualifying days + saved record + today → every week's result, the Shields and this week's state ----------
   // days: Set of date keys with at least one finished workout. Never reads globals; tools/streak-test.js runs it in Node.
   function compute(days, rec, today){
+    const has = d => days.has(d), W0 = monday(today), sh = rec.sh && typeof rec.sh === 'object' ? rec.sh : {};
+    const led = sh.ev && typeof sh.ev === 'object' ? sh.ev : {}, seal = DK.test(sh.seal || '') ? sh.seal : '';
+    const rs = (Array.isArray(rec.rs) ? rec.rs : []).filter(d => typeof d === 'string' && DK.test(d) && d <= today).sort();
+    let inv = Math.min(SHIELD_MAX, Math.max(0, +sh.n0 || 0));
+    let total = Math.max(0, +rec.base || 0), best = Math.max(+rec.best || 0, total);
+    const weeks = [], log = [], conflicts = [];
+    const note = (w, k, at, why) => conflicts.push({ w, k, at, why });
+
+    for(let w = rec.epoch, n = 0; w <= W0 && n < 1200; w = add(w, 7), n++){
+      const cur = w === W0, sun = add(w, 6), lastI = cur ? dow(today) : 6, t = Math.min(PLAN_MAX, targetOf(rec, w)), before = total;
+      const L = led[w] && typeof led[w] === 'object' ? led[w] : {}, sealed = !cur && !!seal && w <= seal;
+      const resets = rs.filter(r => r >= w && r <= sun);
+      let c = 0; for(let i = 0; i <= lastI; i++) if(has(add(w, i))) c++;
+      // all-rest planner (target 0) or switched to all-rest during this week: streak off, current count to 0, no Shield used or earned
+      if(t <= 0 || resets.length){ let lost = 0;   // what the reset took away (for the once-only message): the count, plus this week's days before the switch
+        if(resets.length){ lost = before; for(let i = 0, k = 0; i <= lastI; i++){ const d = add(w, i); if(d >= resets[0]) break; if(has(d) && ++k <= Math.max(1, t)) lost++; } }
+        total = 0; weeks.push({ w, t, c, o: 'off', before, after: 0, reset: resets[0] || null, lost }); continue; }
+      const full = inv >= SHIELD_MAX;   // Shields full when the week starts: workouts above the plan (up to 5) add to the streak instead of earning one
+      let k = 0, gain = 0, bonus = 0, earned = null;
+      for(let i = 0; i <= lastI; i++){
+        const d = add(w, i); if(!has(d)) continue;
+        k++;
+        if(k <= t) gain++; else if(k <= OPT && full) bonus++;
+        if(k === OPT && !full && !L.e && !sealed){ inv = Math.min(SHIELD_MAX, inv + 1); earned = d; log.push({ w, kind: 'e', at: d }); }
+      }
+      // a Shield written as earned stays earned, even if an edit later removed days (and a sealed week never earns one after the fact)
+      if(L.e && (!cur || L.e <= today)){ earned = L.e; if(inv < SHIELD_MAX) inv++; else note(w, 'e', L.e, 'full'); log.push({ w, kind: 'e', at: L.e }); }
+      const live = before + gain + bonus; best = Math.max(best, live);
+      if(cur){ total = live; weeks.push({ w, t, c, o: 'open', before, after: live, gain, bonus, full, earned }); break; }
+      // the week closes (Sunday is over)
+      let o, used = 0;
+      if(L.u){ used = Math.max(1, Math.min(2, +L.u || 1)); if(inv >= used) inv -= used; else { note(w, 'u', used, 'noShield'); inv = 0; } log.push({ w, kind: 'u', at: used }); }
+      if(c >= t){ o = 'ok'; total = live; if(used) note(w, 'u', used, 'notNeeded'); }   // a history change made the used Shield unnecessary: kept as used, owner decides
+      else if(used) { o = 'saved'; total = before; }
+      else if(before <= 0 || sealed){ o = 'fail'; total = 0; }   // nothing to protect, or a finished week re-judged after an edit: no Shield spent after the fact
+      else { const cost = c > 0 ? 1 : 2;
+        if(inv >= cost){ inv -= cost; used = cost; o = 'saved'; total = before; log.push({ w, kind: 'u', at: cost }); }
+        else { o = 'fail'; total = 0; } }
+      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, used });
+    }
+
+    // this week (not final yet)
+    const cw = weeks[weeks.length - 1] || { w: W0, t: 0, c: 0, o: 'off', before: 0 }, t = cw.t, c = cw.c, idx = dow(today), todayDone = has(today);
+    if(cw.o === 'off') total = 0;
+    const open = 6 - idx + (todayDone ? 0 : 1);   // days left that can still add a workout (today too, if not trained yet)
+    const need = Math.max(0, t - c), cost = c > 0 ? 1 : 2, before = Math.max(0, +cw.before || 0);
+    let state;
+    if(cw.o === 'off') state = 'off';
+    else if(c >= t) state = 'met';
+    else if(c + open >= t) state = need === open && !todayDone ? 'last' : 'on';
+    else state = before <= 0 ? 'missed' : inv >= cost ? 'saver' : 'reset';   // out of reach: a Shield will save it / it will reset on Sunday
+    const finished = weeks.filter(x => x.o !== 'open'), last = finished[finished.length - 1] || null;
+    const frozen = cw.o !== 'off' && !!last && last.o === 'saved' && last.w === add(W0, -7) && state !== 'met';
+    const shields = { n: inv, max: SHIELD_MAX, need: OPT, log, conflicts };
+    return {
+      rules: 3, on: cw.o !== 'off', state, total, kept: total, best, weeks, last, frozen,
+      week: { start: W0, end: add(W0, 6), target: t, done: c, need, open, todayDone, before, gain: cw.gain || 0, bonus: cw.bonus || 0, full: !!cw.full,
+        earned: cw.earned || null, cost, maxed: c >= OPT, reset: cw.reset || null, lost: cw.lost || 0, next: Math.min(PLAN_MAX, planTarget(rec.plan, add(W0, 7))) },
+      shields, freeze: shields, savers: { n: inv },   // freeze / savers: older names, kept for readers outside this file
+    };
+  }
+
+  // ---------- the old Patch 27 rules (one Streak Freeze), only to move an old record to the Shield rules once (moveToShields) ----------
+  function compute2(days, rec, today){
     const has = d => days.has(d), W0 = monday(today), fz = rec.fz && typeof rec.fz === 'object' ? rec.fz : {};
     const led = fz.ev && typeof fz.ev === 'object' ? fz.ev : {}, seal = DK.test(fz.seal || '') ? fz.seal : '';
     const rs = (Array.isArray(rec.rs) ? rec.rs : []).filter(d => typeof d === 'string' && DK.test(d) && d <= today).sort();
@@ -107,16 +174,16 @@ const Streak = (() => {
   // ---------- notices (pure): what is worth saying once, with a key so it is never repeated ----------
   function notices(v){
     const out = [], wk = v.week.start, L = v.last;
+    if(v.mig3 && !v.mig3.fresh) out.push({ key: 'rules3', kind: 'new3' });   // once: the streak now has Shields (existing users)
     // all-rest reset: said once, only when it actually took a streak away (a new user with an empty planner hears nothing)
     if(v.week.reset){ if(v.week.lost > 0) out.push({ key: 'off:' + v.week.reset, kind: 'off' }); }
     else if(L && L.o === 'off' && L.reset && L.lost > 0) out.push({ key: 'off:' + L.reset, kind: 'off' });
-    if(v.week.used) out.push({ key: 'used:' + wk, kind: 'used' });
-    else if(L && L.o === 'saved') out.push({ key: 'used:' + L.w, kind: 'saved' });
-    if(L && L.o === 'fail' && L.before + L.c > 0) out.push({ key: 'lost:' + L.w, kind: 'lost' });
-    if(v.state === 'reset') out.push({ key: 'lost:' + wk, kind: 'lost' });
+    if(L && L.o === 'saved') out.push({ key: 'used:' + L.w, kind: 'saved', n: L.used });
+    if(L && L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) out.push({ key: 'lost:' + L.w, kind: 'lost' });
     if(v.week.earned) out.push({ key: 'earn:' + wk, kind: 'earned' });
     else if(L && L.earned) out.push({ key: 'earn:' + L.w, kind: 'earned' });
-    if(v.state === 'saver' && v.kept > 0) out.push({ key: 'saver:' + wk, kind: 'saver' });
+    if(v.state === 'reset') out.push({ key: 'risk:' + wk, kind: 'risk' });
+    if(v.state === 'saver') out.push({ key: 'saver:' + wk, kind: 'saver', n: v.week.cost });
     if(v.kept > 0 && v.state === 'last') out.push({ key: 'last:' + wk + ':' + v.week.need, kind: 'last', need: v.week.need });
     else if(v.kept > 0 && v.state === 'on' && v.week.need === 1) out.push({ key: 'one:' + wk, kind: 'one' });
     return out;
@@ -153,9 +220,7 @@ const Streak = (() => {
 
   const valid = r => !!r && typeof r === 'object' && r.v === 1 && DK.test(r.since || '') && DK.test(r.epoch || '') && Array.isArray(r.plan);
   const lastN = rec => { const e = rec.plan[rec.plan.length - 1]; return e ? +e[1] || 0 : null; };
-  // Patch 27 migration (rules 1 → 2), once, keeps everything that was saved: the all-rest switches already in the planner log become resets,
-  // the freeze starts at 1 (the first monthly saver was the initial grant; a held bonus saver is not carried: one at most) and every week from the
-  // epoch is re-judged by the new rules, so a saver already used under the old rules is used here too and nothing is granted twice.
+  // Patch 27 migration (rules 1 → 2), kept so a very old record can still move through it on its way to the Shield rules
   function migrate(rec){
     rec.rules = 2;
     rec.rs = Array.isArray(rec.rs) ? rec.rs.filter(d => DK.test(d)) : [];
@@ -166,16 +231,30 @@ const Streak = (() => {
     if(!rec.fz || typeof rec.fz !== 'object') rec.fz = { n0: FREEZE_MAX, seal: '', ev: {} };
     return rec;
   }
+  // the move to the Shield rules (rules 2 → 3), once, and nothing is lost: the streak as it stood before this week carries over (this week is
+  // counted again by the new rules, so nothing counts twice), a held Streak Freeze becomes a Shield (one used this week is handed back, because
+  // this week is judged again), the best is kept, and the old freeze ledger stays in the record untouched (fz).
+  function moveToShields(rec, dayset, today){
+    if(rec.rules !== 2) migrate(rec);
+    const old = compute2(dayset, rec, today), cw = old.weeks[old.weeks.length - 1];
+    const base = old.on && cw ? Math.max(0, +cw.before || 0) : 0;
+    const n0 = Math.min(SHIELD_MAX, Math.max(0, (+old.freeze.n || 0) + (cw && cw.used ? 1 : 0)));
+    rec.e2 = rec.epoch; rec.epoch = monday(today); rec.base = base; rec.best = Math.max(+rec.best || 0, +old.best || 0);
+    rec.sh = { n0, seal: '', ev: {} }; rec.rules = 3; rec.mig3 = { at: today, base, n0 };
+    return rec;
+  }
   let memo = null;
   // read + repair the saved record: seed it the first time, note planner changes (an all-rest switch = a reset, kept for good), lock this week's target
   function record(today, dayset){
     let rec = Store.load('streak', null), dirty = false;
     const n = gymDays(g('gymPlan'), g('tpls'));
-    if(!valid(rec)){ const L = legacy(dayset, today);
-      rec = { v: 1, rules: 2, since: today, epoch: monday(today), base: n > 0 ? L.base : 0, best: L.best, plan: [['', n]], tg: {}, rs: n > 0 ? [] : [today], fz: { n0: FREEZE_MAX, seal: '', ev: {} } };
+    if(!valid(rec)){ const L = legacy(dayset, today), base = n > 0 ? L.base : 0;
+      rec = { v: 1, rules: 3, since: today, epoch: monday(today), base, best: L.best, plan: [['', n]], tg: {}, rs: n > 0 ? [] : [today],
+        sh: { n0: 0, seal: '', ev: {} }, mig3: { at: today, base, n0: 0, fresh: 1 } };
       dirty = true; }
-    if(rec.rules !== 2){ migrate(rec); dirty = true; }
+    if(rec.rules !== 3){ moveToShields(rec, dayset, today); dirty = true; }
     rec.tg = rec.tg && typeof rec.tg === 'object' ? rec.tg : {};
+    rec.rs = Array.isArray(rec.rs) ? rec.rs : [];
     const was = lastN(rec);
     if(n <= 0 && was !== 0 && !rec.rs.includes(today)){ rec.rs.push(today); dirty = true; }   // switched to all-rest: reset now (before the log entry below can merge)
     if(was === null || was !== n){
@@ -186,15 +265,16 @@ const Streak = (() => {
     for(let w = rec.epoch, i = 0; w <= monday(today) && i < 1200; w = add(w, 7), i++) if(rec.tg[w] == null){ rec.tg[w] = planTarget(rec.plan, w); dirty = true; }
     return { rec, dirty };
   }
-  // write freeze events the replay produced into the ledger (once; later replays follow the ledger) and seal finished weeks
+  // write Shield events the replay produced into the ledger (once; later replays follow the ledger) and seal finished weeks
   function commit(rec, v){
-    const fz = rec.fz, ev = fz.ev = fz.ev && typeof fz.ev === 'object' ? fz.ev : {}; let dirty = false;
-    for(const x of v.freeze.log){ const e = ev[x.w] = ev[x.w] || {}; if(!e[x.kind]){ e[x.kind] = x.at; dirty = true; } }
+    const sh = rec.sh = rec.sh && typeof rec.sh === 'object' ? rec.sh : { n0: 0, seal: '', ev: {} };
+    const ev = sh.ev = sh.ev && typeof sh.ev === 'object' ? sh.ev : {}; let dirty = false;
+    for(const x of v.shields.log){ const e = ev[x.w] = ev[x.w] || {}; if(!e[x.kind]){ e[x.kind] = x.at; dirty = true; } }
     for(const w of Object.keys(ev)) if(!Object.keys(ev[w]).length) delete ev[w];
     const lastDone = add(v.week.start, -7);
-    if(lastDone >= rec.epoch && (fz.seal || '') < lastDone){ fz.seal = lastDone; dirty = true; }
-    if(v.freeze.conflicts.length){ const cf = rec.cf = Array.isArray(rec.cf) ? rec.cf : [];
-      for(const x of v.freeze.conflicts){ const key = x.w + x.k + x.at; if(!cf.some(y => y.w + y.k + y.at === key)){ cf.push(x); dirty = true; } }
+    if(lastDone >= rec.epoch && (sh.seal || '') < lastDone){ sh.seal = lastDone; dirty = true; }
+    if(v.shields.conflicts.length){ const cf = rec.cf = Array.isArray(rec.cf) ? rec.cf : [];
+      for(const x of v.shields.conflicts){ const key = x.w + x.k + x.at; if(!cf.some(y => y.w + y.k + y.at === key)){ cf.push(x); dirty = true; } }
       if(cf.length > 40) rec.cf = cf.slice(-40); }
     return dirty;
   }
@@ -206,7 +286,7 @@ const Streak = (() => {
     const { rec, dirty } = record(today, dayset), v = compute(dayset, rec, today);
     const d2 = commit(rec, v);
     if(dirty || d2 || v.best > (+rec.best || 0)){ rec.best = Math.max(+rec.best || 0, v.best); Store.save('streak', rec); }
-    v.since = rec.since;
+    v.since = rec.since; v.mig3 = rec.mig3 || null;
     memo = { fp: fp(), v };
     return v;
   }
@@ -222,7 +302,8 @@ const Streak = (() => {
   function summary(){
     const v = view();
     return { tracking: v.on, state: v.state, weeklyTarget: v.week.target, doneThisWeek: v.week.done, stillNeeded: v.week.need, daysLeft: v.week.open,
-      streak: v.total, best: v.best, saversHeld: v.freeze.n, freezeMax: v.freeze.max, kind: 'calculated', src: 'sessions+gymPlan' };
+      streak: v.total, best: v.best, shieldsHeld: v.shields.n, shieldMax: v.shields.max, protectedLastWeek: v.frozen,
+      saversHeld: v.shields.n, freezeMax: v.shields.max, kind: 'calculated', src: 'sessions+gymPlan' };
   }
   // device-only memory of messages already shown
   const seenGet = () => { const u = g('ui'); return (u && u.stk && typeof u.stk === 'object') ? u.stk : {}; };
@@ -240,78 +321,114 @@ const Streak = (() => {
     setTimeout(() => { const note = planNote(); if(note) toast(t(note.k, note.p), undefined, undefined, 'streak'); }, 0);   // after the planner's own "saved" toast
   });
 
-  return { compute, notices, planTarget, gymDays, qualDays, view, planNote, summary, pending, markSeen, monday, add, monthEnd, migrate, EARN_NEED, FREEZE_MAX };
+  return { compute, compute2, notices, planTarget, gymDays, qualDays, view, planNote, summary, pending, markSeen, monday, add, monthEnd, migrate, moveToShields,
+    OPT, SHIELD_MAX, PLAN_MAX, EARN_NEED, FREEZE_MAX };
 })();
 
-// ---------- drawing (Change #13 UI): the flame pill's shields, the warning line, the streak window, once-only messages ----------
-const STK_SHIELD = '<path d="M12 3l7 3v5.5c0 4.3-2.9 8-7 9.5-4.1-1.5-7-5.2-7-9.5V6z"/>';
-const stkShield = (on, size) => `<svg class="stkshield${on ? ' on' : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" fill-opacity="${on ? '.28' : '0'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${STK_SHIELD}</svg>`;
-let STK_ANIM = 0;   // until this time, the shield plays its short "used" pulse (a saver was just used for last week)
-// the small shield next to the streak number: filled while the Streak Freeze is held (one at most), an outline when it is not
-function saverMini(v){ if(!v || !v.on) return ''; const n = v.freeze.n, cls = Date.now() < STK_ANIM ? ' stkused' : '';
-  return `<span class="stksv${cls}">${stkShield(n > 0, 12)}</span>`; }
-const streakLabel = v => t('stkAria', { n: v.total, s: v.freeze.n });
-const stkDate = d => fmtDate(d + 'T12:00:00');
-// the status line. card = true: only the lines you can act on, in their short form (Today's gym card)
-function streakLine(v, card){
-  const w = v.week, k = v.state;
-  if(card) return k === 'last' && v.kept > 0 ? t('stkCLast') : k === 'on' && w.need === 1 && v.kept > 0 ? t('stkCOne') : k === 'saver' && v.kept > 0 ? t('stkCSaver') : k === 'saved' ? t('stkCSaved') : k === 'reset' ? t('stkCLost') : null;
-  if(k === 'last' && v.kept > 0) return t('stkLast');
-  if(k === 'on' && w.need === 1 && v.kept > 0) return t('stkOne');
-  if(k === 'saver') return t(v.kept > 0 ? 'stkSaver' : 'stkMissed');
-  if(k === 'saved') return t('stkSavedNow');
-  if(k === 'reset') return t('stkLost');
-  if(k === 'off') return t(w.next > 0 ? 'stkOffNext' : 'stkOff');
-  if(k === 'met') return t('stkMet');
-  if(k === 'missed') return t('stkMissed');
-  if(k === 'last') return t('stkLastNew');
-  return t(w.need === 1 ? 'stkOneNew' : 'stkOn', { n: w.need, d: w.open });
+// ---------- drawing (Streak Shields, owner mock-up 20 Dec 2026): the streak bubble, the streak window, once-only messages ----------
+const streakLabel = v => t('stkAria', { n: v.total, s: v.shields.n });
+// the frozen flame: an ice crystal shown while a Shield is protecting the streak (last week was saved, this week's plan not met yet)
+const STK_ICE = (size, gid) => `<svg class="stkice" width="${Math.round(size * .8)}" height="${size}" viewBox="0 0 64 80" aria-hidden="true">${gid ? `<defs><linearGradient id="${gid}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c4a6e"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient></defs>` : ''}<path fill="${gid ? `url(#${gid})` : '#38bdf8'}" d="M32 4 50 34 46 66 32 76 18 66 14 34Z"/><path fill="#e0f2fe" opacity=".55" d="M32 4 38 36 32 76 26 36Z"/><path fill="none" stroke="#e0f2fe" stroke-width="1.2" opacity=".8" d="M14 34h36M18 66l14-30 14 30"/><path fill="#fff" opacity=".7" d="m44 18 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>`;
+// gradients shared by every shield and the crystal (drawn once per window / bubble; ids are page-wide)
+const STK_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
+  + '<linearGradient id="stkShG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd"/><stop offset="1" stop-color="#0284c7"/></linearGradient>'
+  + '<linearGradient id="stkShAcc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--stk-acc-hi)"/><stop offset="1" style="stop-color:var(--t-accent)"/></linearGradient>'
+  + '<linearGradient id="stkShGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e1a0"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#9c7a1a"/></linearGradient>'
+  + '</defs></svg>';
+// one shield badge, `frac` of it filled from the bottom as one smooth level; o: { edge, eo (outline strength), ew (outline width), cls, breathe }
+const STK_SH = 'M12 1.8c2.9 1.7 5.9 2.6 9 2.9v8.1c0 6.1-3.8 10.6-9 12.9C6.8 23.4 3 18.9 3 12.8V4.7c3.1-.3 6.1-1.2 9-2.9Z';
+let STK_CLIP = 0;
+function stkBadge(frac, fill, o = {}){
+  const id = 'stkc' + (++STK_CLIP), done = frac >= 1, top = 1.8, bot = 25.7;
+  const lvl = frac > 0 ? `<g class="stklvl${!done && o.breathe ? ' stkbr' : ''}" style="--f:${frac}"><rect x="0" y="${top}" width="24" height="${(bot - top).toFixed(1)}" style="fill:${fill}"/></g>` : '';
+  return `<svg class="stkbdg ${o.cls || ''}" viewBox="0 0 24 28" aria-hidden="true"><defs><clipPath id="${id}"><path d="${STK_SH}"/></clipPath></defs><g clip-path="url(#${id})">`
+    + `<rect width="24" height="28" class="stkbg"/>${lvl}<rect x="12" width="12" height="28" fill="#000" opacity="${frac ? .14 : .06}"/>`
+    + `<path d="${STK_SH}" fill="none" stroke="#fff" stroke-opacity="${frac ? .35 : 0}" stroke-width="1.6" transform="translate(12 13.5) scale(.8) translate(-12 -13.5)"/></g>`
+    + `<path class="stkedge" d="${STK_SH}" fill="none" style="stroke:${o.edge || 'currentColor'}" stroke-opacity="${o.eo != null ? o.eo : frac ? 1 : .5}" stroke-width="${o.ew || 1.5}" stroke-linejoin="round"/></svg>`;
 }
-// 0.8: the streak bubble in the top left of My Food Log, Food Library and Gym Buddy: the shield with the flame inside, and the number
-const STK_BUB_ICON = () => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${STK_SHIELD}<g transform="translate(7.4 7.6) scale(.38)" fill="currentColor" stroke="none">${ICON.flame}</g></svg>`;
+// 0.8: the streak bubble in the top left of My Food Log, Food Library and Gym Buddy: the flame (the crystal while protected) and the number
 function drawStkBubs(){ const bs = document.querySelectorAll('.stkbub'); if(!bs.length) return; let v; try{ v = Streak.view(); }catch(e){ return; }
-  const html = `<span class="stkbi">${flameIcon(v.total, 22)}</span><b class="flnum ${flameCls(v.total)}">${v.total}</b>`, lab = streakLabel(v);
+  const html = `<span class="stkbi">${v.frozen ? STK_ICE(22) : flameIcon(v.total, 22)}</span><b class="flnum ${v.frozen ? 'stkfrz' : flameCls(v.total)}">${v.total}</b>`, lab = streakLabel(v);
   bs.forEach(b => { if(b.__stk !== html){ b.innerHTML = html; b.__stk = html; } b.setAttribute('aria-label', lab); }); }   // compare with what was drawn (the browser rewrites SVG markup), so the moving flame never restarts for nothing
-// 0.8: the streak history: the last four weeks, Monday to Sunday, every day you trained in green (today has a ring)
-function stkCalendar(){ const days = Streak.qualDays(sessions), tk = todayKey(), w0 = Streak.add(Streak.monday(tk), -21), wd = t('wdShort').split(' ');
+// Training Activity: the last four weeks, Monday to Sunday. Lime = a workout that counts for the streak, blue = one that counts towards a Shield,
+// gold = every workout of a week with 5 or more, grey = a 6th / 7th workout (no reward). Today has a ring; days still to come are faded.
+function stkCalendar(v){ const days = Streak.qualDays(sessions), tk = todayKey(), w0 = Streak.add(Streak.monday(tk), -21), wd = t('wdShort').split(' ');
   const head = [1, 2, 3, 4, 5, 6, 0].map(d => `<small>${esc((wd[d] || '').charAt(0))}</small>`).join('');
-  const cells = Array.from({ length: 28 }, (_, i) => { const d = Streak.add(w0, i), on = days.has(d), fut = d > tk;
-    return `<i class="${on ? 'on' : ''}${d === tk ? ' today' : ''}${fut ? ' fut' : ''}">${+d.slice(8)}</i>`; }).join('');
-  return `<div class="stkcard stkcal"><div class="stkrowt"><b>${esc(t('stkCal'))}</b></div><div class="stkcalg">${head}${cells}</div><small>${esc(t('stkCalSub'))}</small></div>`; }
-function openStreak(intro){ drawStreak(intro); $('toast').classList.remove('show'); open('ovStreak');
+  let cells = '';
+  for(let r = 0; r < 4; r++){ const w = Streak.add(w0, r * 7), wk = v.weeks.find(x => x.w === w), tg = wk && wk.o !== 'off' ? wk.t : null;
+    let c = 0; for(let i = 0; i < 7; i++) if(days.has(Streak.add(w, i))) c++;
+    let k = 0; for(let i = 0; i < 7; i++){ const d = Streak.add(w, i), on = days.has(d);
+      let cls = '';
+      if(on){ k++; cls = c >= Streak.OPT ? 'g' : tg == null || k <= tg ? 'w' : k <= Streak.OPT ? (wk.full ? 'w' : 'x') : 'z'; }
+      cells += `<i class="${cls}${d === tk ? ' today' : ''}${d > tk ? ' fut' : ''}">${on ? svgIcon('check', 12, 3) : ''}</i>`; } }
+  return `<div class="stkcard"><div class="stkrowt"><b>${esc(t('stkActivity'))}</b><small>${esc(t('stkLast4'))}</small></div><div class="stkcalg">${head}${cells}</div></div>`; }
+function openStreak(){ drawStreak(); $('toast').classList.remove('show'); open('ovStreak');
   if(!(ui.stk && ui.stk.intro)){ ui.stk = Object.assign({}, ui.stk, { intro: 1 }); saveUI(); } }
-function drawStreak(intro){
+// the number counts up (or down) from the last one this window showed, once per change
+function stkCount(el, to){ const from = ui.stk && ui.stk.shown != null ? +ui.stk.shown : to;
+  ui.stk = Object.assign({}, ui.stk, { shown: to }); saveUI();
+  if(from === to || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.textContent = to; return; }
+  const t0 = performance.now(), d = Math.min(900, 250 + Math.abs(to - from) * 60); el.textContent = from;
+  const step = n => { const p = Math.min(1, (n - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if(p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+function drawStreak(){
   const v = Streak.view(), w = v.week, box = $('stkBody'); if(!box) return;
-  const firstTime = intro || !(ui.stk && ui.stk.intro);
-  const chip = { on: 'stkStOn', last: 'stkStOn', met: 'stkStMet', saver: 'stkStSaver', saved: 'stkStSaved', off: 'stkStOff', reset: 'stkStReset', missed: 'stkStMissed' }[v.state];
-  const cells = v.on ? Array.from({ length: Math.min(7, Math.max(w.target, w.done)) }, (_, i) => `<i class="${i < w.done ? (i < w.target ? 'on' : 'on extra') : ''}"></i>`).join('') : '';
-  const fzN = v.freeze.n;   // Streak Freeze: one at most, never expires; 5 training days in one week earn one when none is held
-  const savers = `<div class="stkcard stksavers"><span class="stkshields">${stkShield(fzN > 0, 26)}</span>
-      <span class="stksv"><b>${esc(t('stkSavers'))}</b><small>${esc(t('stkSaverRule', { n: v.freeze.need }))}</small></span><b class="stkfrac">${fzN}/1</b></div>`;
-  const how = `<details class="stkhow"${firstTime ? ' open' : ''}><summary><span>${esc(t('stkHow'))}</span><i class="stkchev" aria-hidden="true">${svgIcon('chevD', 18, 2.4)}</i></summary><ul>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `<li>${esc(t('stkHow' + i))}</li>`).join('')}</ul></details>`;
-  // layout (0.8): a centred header (flame + number, the label and status under it), Personal Best right under it, then the week, the four-week history,
-  // the Streak Freeze and the how-to. The status sentence is shown only when it says something the week card does not (a lost / protected streak, a last chance).
-  const line = ['on', 'met'].includes(v.state) ? '' : streakLine(v, false);
-  box.innerHTML = `<div class="stkhead stk-${v.state}"><div class="stkbig"><span class="stkfl">${flameIcon(v.total, 48)}</span><b class="stkn flnum ${flameCls(v.total)}">${v.total}</b></div><div class="stksub"><span>${esc(t('pfStreak'))}</span><span class="stkchip stk-${v.state}">${esc(t(chip))}</span></div></div>
-    <div class="stkcard stkbest"><span>${esc(t('stkBest'))}</span><b>${v.best}</b></div>
-    ${line ? `<p class="stkline">${esc(line)}</p>` : ''}
-    ${v.on ? `<div class="stkcard stkweek"><div class="stkrowt"><b>${esc(t('stkWeek'))}</b><span>${esc(t('stkWeekOf', { d: w.done, t: w.target }))}</span></div><div class="stkcells">${cells}</div>
-      <small>${esc(w.need ? t(w.open === 1 ? 'stkWeekNeed1' : 'stkWeekNeed', { n: w.need, d: w.open }) : t('stkWeekDone'))}${w.next !== w.target ? ' · ' + esc(t('stkWeekNext', { n: w.next })) : ''}</small></div>` : ''}
-    ${stkCalendar()}
-    ${savers}
-    ${how}`;
+  const L = v.last, ok = w.done >= w.target, gold = w.maxed, OPT = Streak.OPT;
+  // header: the flame (the ice crystal while a Shield protects the streak) and the number
+  const head = `<div class="stkhead"><div class="stkbig"><span class="stkfl">${v.frozen ? STK_ICE(76, 'stkIceG') : flameIcon(v.total, 76)}</span><b class="stkn flnum ${v.frozen ? 'stkfrz' : flameCls(v.total)}">${v.total}</b></div></div>`;
+  // Avg Week: workout days per week over the last 4 finished weeks that had any training (from the workouts, so it is there from day one)
+  const qd = Streak.qualDays(sessions), wk4 = [1, 2, 3, 4].map(i => { const m = Streak.add(w.start, -7 * i); let c = 0; for(let j = 0; j < 7; j++) if(qd.has(Streak.add(m, j))) c++; return c; });
+  const first = wk4.findLastIndex ? wk4.findLastIndex(c => c > 0) : -1, used = first < 0 ? [] : wk4.slice(0, first + 1), avg = used.length ? (used.reduce((a, c) => a + c, 0) / used.length).toFixed(1).replace(/\.0$/, '') : '–';
+  const stats = `<div class="stkcard stkstats"><div><small>${esc(t('stkLongest'))}</small><b>${v.best}</b></div><div><small>${esc(t('stkAvgWeek'))}</small><b>${avg}<em>${esc(t('stkWorkouts'))}</em></b></div>`
+    + `<div><small>${esc(t('stkShieldsT'))}</small><b class="stkice-ink">${v.shields.n}<em>/ ${v.shields.max}</em></b></div></div>`;
+  // last week: saved by a Shield, or the streak ended (shown during the week after)
+  let banner = '';
+  if(v.on && L && L.w === Streak.add(w.start, -7)){
+    if(L.o === 'saved' && v.frozen) banner = `<div class="stkcard stkban saved"><b>${svgIcon('snow', 16, 2)}${esc(t('stkSavedB'))}</b><small>${esc(t(L.used === 2 ? 'stkSavedB2' : 'stkSavedB1'))}</small></div>`;
+    else if(L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) banner = `<div class="stkcard stkban lost"><b>${svgIcon('x', 14, 2.6)}${esc(t('stkLostB', { n: L.before + (L.gain || 0) + (L.bonus || 0) }))}</b><small>${esc(t('stkLostBSub'))}</small></div>`;
+  }
+  // this week: the count, one bar per workout (lime = the plan, blue = towards a Shield, all gold at 5), Week Safe and the Shield box
+  let week = '';
+  if(v.on){
+    const need = OPT - w.target, ex = Math.max(0, Math.min(w.done, OPT) - w.target);
+    const bars = Array.from({ length: Math.max(OPT, w.target) }, (_, i) => { const plan = i < w.target, on = plan ? i < w.done : i - w.target < ex;
+      return `<i class="${plan ? '' : 'ex'}${w.full ? ' fl' : ''}${on ? ' on' : ''}" style="--i:${i}"><b></b></i>`; }).join('');
+    const safe = `<div class="stkbox col ${gold ? 'max' : ok ? 'ok' : 'risk'}">${svgIcon(ok ? 'check' : 'x', 24, 2.6)}<small>${esc(t(gold ? 'stkMaxed' : 'stkSafe'))}</small></div>`;
+    let right = '';
+    const atRisk = !ok && w.before > 0 && v.shields.n < w.cost;
+    if(!ok && w.before > 0){
+      if(v.shields.n === 0) right = `<div class="stkbox col risk">${svgIcon('x', 24, 2.6)}<small>${esc(t('stkNoShields'))}</small></div>`;
+      else { // the Shields this week would cost: red outline that grows stronger as the week runs out, flashing once the plan can't be reached
+        const u = Math.min(1, w.need / Math.max(1, w.open)), flash = w.need >= w.open, short = v.shields.n < w.cost;
+        const one = stkBadge(1, short ? 'var(--stk-red-soft)' : 'url(#stkShG)', { edge: 'var(--t-danger)', eo: (.25 + .75 * u).toFixed(2), ew: (1.2 + 1.4 * u).toFixed(2) });
+        right = `<div class="stkbox"><span class="stkcost${flash ? ' flash' : ''}" style="--u:${u.toFixed(2)}" aria-label="${esc(t('stkCostA', { n: w.cost }))}"><span class="stkminus">−</span>${one.repeat(w.cost)}</span></div>`; }
+    } else if(!w.full){   // the Shield being earned: fills as one smooth level with each workout above the plan; green when earned, gold in a maximized week
+      const got = need ? Math.min(ex, need) : ok ? 1 : 0, frac = need ? got / need : got, done = frac >= 1;
+      right = `<div class="stkbox" aria-label="${esc(done ? t('stkEarnedA') : t('stkEarnA', { n: got, m: need || 1 }))}">${got ? '' : '<span class="stkplus">+</span>'}`
+        + stkBadge(frac, done ? (gold ? 'url(#stkShGold)' : 'url(#stkShAcc)') : 'var(--stk-ice)', { edge: done ? (gold ? 'var(--stk-gold)' : 'var(--t-accent)') : frac ? 'var(--stk-ice)' : 'var(--t-muted)', breathe: true, cls: done ? 'stkdone' : '' }) + '</div>'; }
+    week = `<div class="stkcard stkweek"><div class="stkrowt"><div><b>${esc(t('stkWeek'))}</b><small>${esc(t('stkTotalSub'))}</small></div>`
+      + `<span class="stkcnt${gold ? ' max' : ok ? ' ok' : ''}"><b>${w.done}</b><em> / ${w.target}</em></span></div>`
+      + `<div class="stkbars${gold ? ' gold' : ''}">${bars}</div><div class="stktw${right ? '' : ' one'}">${safe}${right}</div>`
+      + (atRisk ? `<div class="stkwarnbox">${svgIcon('warn', 22, 2)}<p>${esc(t('stkWarn'))}</p></div>` : '')
+      + (w.next !== w.target ? `<small class="stknext">${esc(t('stkWeekNext', { n: w.next }))}</small>` : '') + '</div>';
+  } else week = `<div class="stkcard"><small class="stkoff">${esc(t(w.next > 0 ? 'stkOffNext' : 'stkOff'))}</small></div>`;
+  const rules = `<details class="stkrules"><summary>${esc(t('stkRules'))}</summary><ul>${['stkR1', 'stkR2', 'stkR3', 'stkR4', 'stkR5', 'stkR6', 'stkR7', 'stkR8'].map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></details>`;
+  box.innerHTML = STK_DEFS + head + stats + banner + week + stkCalendar(v) + rules;
+  stkCount(box.querySelector('.stkn'), v.total);
 }
-// once-only messages (a streak lost, protected, a last chance…): shown as one toast when the app opens or comes back; the rest are marked seen
+// once-only messages (Shield used, streak lost, Shield earned, last chance…): shown as one toast when the app opens or comes back; the rest are marked seen
 function streakNotify(){
   if(!ui.setupDone || document.querySelector('.overlay.open')) return;
   const all = Streak.pending(); if(!ui.stk || !ui.stk.intro0){ ui.stk = Object.assign({}, ui.stk, { intro0: 1 }); saveUI();
-    if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(true), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
-  if(!all.length) return; const say = all.find(x => !x.quiet); Streak.markSeen(all.map(x => x.key)); if(!say) return;
-  if(say.kind === 'saved' || say.kind === 'used'){ STK_ANIM = Date.now() + 1600; renderTodayRec(); if(typeof renderProfile === 'function') renderProfile(); }
-  const msg = { saved: 'stkSavedT', used: 'stkUsedT', lost: 'stkLost', saver: 'stkSaver', last: 'stkLast', one: 'stkOne', earned: 'stkEarnT', off: 'stkOffT' }[say.kind];
+    if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
+  if(!all.length) return; const say = all[0]; Streak.markSeen(all.map(x => x.key));
+  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', lost: 'stkLost', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: 'stkEarnT', off: 'stkOffT' }[say.kind];
   toast(t(msg), t('stkMore'), () => openStreak(), 'streak');
 }
 if(typeof document !== 'undefined' && document.addEventListener){
   setTimeout(() => { try{ streakNotify(); }catch(e){ console.warn('streak', e); } }, 2600);   // after start-up (a workout left open is asked about first)
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') setTimeout(() => { try{ streakNotify(); }catch(e){} }, 900); });
 }
+// the small shield next to the streak number on the profile: the Shields held (n of 4), drawn in ice blue while any is held
+function saverMini(v){ if(!v || !v.on) return ''; const n = v.shields.n;
+  return `<span class="stksv${n ? ' on' : ''}">${stkBadge(n ? 1 : 0, 'var(--stk-ice)', { edge: n ? 'var(--stk-ice)' : 'currentColor' })}<b>${n}</b></span>`; }

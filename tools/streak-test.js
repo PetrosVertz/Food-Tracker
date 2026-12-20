@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Workout streak + Streak Freeze (refinement Patch 27: owner notes #4, #31, #32; OWNER_DECISIONS Q1–Q6) in js/streak.js,
+// Consistency Streak + Streak Shields (owner ruleset + approved mock-up, 20 Dec 2026; replaces the Patch 27 Streak Freeze) in js/streak.js,
 // and Stats pins + 24-hour rotation (js/profile.js). Runs offline in Node (no browser). Run:  node tools/streak-test.js      Exit code 1 = a rule broke.
 // Calendar used below (2026): Mondays are 2 Nov, 9 Nov, 16 Nov, 23 Nov, 30 Nov, 7 Dec … 28 Dec; 4 Jan 2027 is a Monday.
 
@@ -16,137 +16,138 @@ const J = JSON.stringify;
 const E = (() => { const c = { console }; vm.createContext(c); vm.runInContext(read('js/streak.js') + '\n;this.__S = Streak;', c); return c.__S; })();
 const days = (...list) => new Set(list.flat());
 const range = (from, n) => Array.from({ length: n }, (_, i) => E.add(from, i));
-const rec = (o = {}) => Object.assign({ v: 1, rules: 2, since: '2026-11-02', epoch: '2026-11-02', base: 0, best: 0, plan: [['', 3]], tg: {}, rs: [], fz: { n0: 1, seal: '', ev: {} } }, o);
+const rec = (o = {}) => Object.assign({ v: 1, rules: 3, since: '2026-11-02', epoch: '2026-11-02', base: 0, best: 0, plan: [['', 3]], tg: {}, rs: [], sh: { n0: 0, seal: '', ev: {} } }, o);
+const sh = (n0, o = {}) => ({ sh: Object.assign({ n0, seal: '', ev: {} }, o) });
 const run = (d, r, today) => E.compute(d, rec(r), today);
-const kinds = v => v.freeze.log.map(x => x.kind + '@' + x.at).join(',');
-
-// ---------- #31: the streak bumps with each workout day; the weekly goal only keeps it or zeroes it ----------
+const kinds = v => v.shields.log.map(x => x.kind + '@' + x.at).join(',');
+// ---------- rule 2: each workout day adds +1 at once, up to the plan ----------
 {
-  let v = run(days('2026-11-02', '2026-11-03'), {}, '2026-11-04');
-  check(v.total === 2 && v.state === 'on', 'two workouts so far this week: streak 2 already (bumps with each workout, not at week end)');
+  let v = run(days('2026-11-02'), {}, '2026-11-02');
+  check(v.total === 1 && v.state === 'on', 'first workout of the week: streak 1 at once');
+  v = run(days('2026-11-02', '2026-11-03'), {}, '2026-11-04');
+  check(v.total === 2 && v.state === 'on' && v.week.need === 1, 'second workout: streak 2, one more needed');
   v = run(days('2026-11-02', '2026-11-03', '2026-11-04'), {}, '2026-11-04');
-  check(v.total === 3 && v.state === 'met', 'today\'s finished workout counts at once: 3, goal met');
-  v = run(days('2026-11-03', '2026-11-05', '2026-11-07'), {}, '2026-11-09');
-  check(v.last.o === 'ok' && v.total === 3, '3-day target, three completed: week kept, streak 3');
-  v = run(days('2026-11-02', '2026-11-03', '2026-11-05', '2026-11-08'), {}, '2026-11-09');
-  check(v.last.o === 'ok' && v.total === 4, '3-day target, four completed: extras count too (4)');
-  v = run(days(range('2026-11-02', 5)), { plan: [['', 5]] }, '2026-11-09');
-  check(v.last.o === 'ok' && v.total === 5, '5-day target, five completed: kept, 5');
-  v = run(days(range('2026-11-02', 4)), { plan: [['', 5]], fz: { n0: 0, seal: '', ev: {} } }, '2026-11-09');
-  check(v.last.o === 'fail' && v.total === 0, '5-day target, four completed, no freeze: reset to 0');
+  check(v.total === 3 && v.state === 'met', 'third workout: 3, plan met');
+  v = run(days(range('2026-11-02', 4)), {}, '2026-11-05');
+  check(v.total === 3 && v.week.done === 4, 'a 4th workout above a plan of 3 (Shields not full): streak stays 3, it goes towards a Shield');
   const ses = [{ date: '2026-11-03', exercises: [] }, { date: '2026-11-03', exercises: [] }, { date: '2026-11-05', exercises: [] }, { date: '2026-11-06' }, { date: 'bad', exercises: [] }];
-  check(E.qualDays(ses).size === 2, 'Q1: two workouts on one day = one day; a record without exercises (unfinished / discarded) or a bad date never counts');
-  v = run(E.qualDays(ses.concat({ date: '2026-11-07', exercises: [] })), {}, '2026-11-09');
-  check(v.total === 3, 'double day + two more days: streak 3, not 4');
-  v = run(days(range('2026-11-02', 3), range('2026-11-09', 4), range('2026-11-16', 3)), {}, '2026-11-23');
-  check(J(v.weeks.slice(0, 3).map(w => w.after)) === '[3,7,10]', 'accumulates across kept weeks: 3, 7, 10');
+  check(E.qualDays(ses).size === 2, 'two workouts on one day = one day; a record without exercises or a bad date never counts');
+  v = run(days(range('2026-11-02', 3), range('2026-11-09', 3), range('2026-11-16', 3)), {}, '2026-11-23');
+  check(J(v.weeks.slice(0, 3).map(w => w.after)) === '[3,6,9]' && v.total === 9, 'plans met three weeks running: 3, 6, 9');
   v = run(days(range('2026-11-02', 3)), { best: 40 }, '2026-11-23');
-  check(v.best === 40 && v.total === 0, 'personal best is kept when the streak resets');
+  check(v.best === 40 && v.total === 0, 'the longest streak is kept when the streak resets');
   v = run(days(range('2026-11-02', 3), range('2026-11-09', 2)), {}, '2026-11-11');
-  check(v.best === 5 && v.total === 5, 'personal best follows the live count');
+  check(v.best === 5 && v.total === 5, 'the longest follows the live count');
+  v = run(days(range('2026-11-02', 7)), { plan: [['', 7]] }, '2026-11-09');
+  check(v.weeks[0].t === 5 && v.last.o === 'ok' && v.total === 5, 'a planner with 7 Gym Days counts as a plan of 5');
 }
 
-// ---------- #32 / Q2 / Q3: the Streak Freeze is used by itself ----------
+// ---------- rule 3: Sunday — plan met keeps the points; missed takes them back and uses Shields (1 or 2); not enough → 0 ----------
 {
-  let v = run(days('2026-11-03', '2026-11-05'), { base: 10 }, '2026-11-09');
-  check(v.last.o === 'saved' && v.total === 12 && v.freeze.n === 0 && kinds(v) === 'u@2026-11-08', 'two of three, freeze held: used at week end, streak kept (10 + 2 = 12), none left');
-  v = run(days('2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12'), { base: 10 }, '2026-11-16');
-  check(J(v.weeks.slice(0, 2).map(w => w.o)) === '["saved","fail"]' && v.total === 0, 'missed again with no freeze: reset (one freeze, used once)');
-  v = run(days('2026-11-03'), { base: 10 }, '2026-11-09');
-  check(v.last.o === 'saved' && v.total === 11 && kinds(v) === 'u@2026-11-07', 'one of three: the freeze steps in as soon as the goal is out of reach (end of Saturday)');
-  v = run(days(), { base: 5 }, '2026-11-09');
-  check(v.last.o === 'fail' && v.total === 0 && v.freeze.n === 1 && !v.freeze.log.length, 'Q3: a zero-workout week is never rescued; the freeze is kept');
-  // early use, today still open
-  v = run(days('2026-11-02'), { base: 4 }, '2026-11-07');
-  check(v.state === 'last' && v.freeze.n === 1, 'Saturday, 1 of 3, Saturday not trained yet: today still counts, freeze not used, last chance');
-  v = run(days('2026-11-02'), { base: 4 }, '2026-11-08');
-  check(v.state === 'saved' && v.week.used === '2026-11-07' && v.freeze.n === 0 && v.total === 5, 'Sunday: out of reach → freeze already used, streak kept');
-  v = run(days('2026-11-02', '2026-11-08'), { base: 4 }, '2026-11-08');
-  check(v.state === 'saved' && v.total === 6, 'Q2: a workout after the freeze was used still counts (+1)');
-  v = run(days('2026-11-02', '2026-11-08'), { base: 4 }, '2026-11-09');
-  check(v.last.o === 'saved' && v.total === 6 && v.freeze.log.filter(x => x.kind === 'u').length === 1, 'week closes: no second freeze taken');
-  // no workout yet: defer, a later first workout triggers it
-  v = run(days(), { base: 4 }, '2026-11-07');
-  check(v.state === 'saver' && v.freeze.n === 1, 'no workout yet and out of reach: freeze waits (one workout and it protects)');
-  v = run(days('2026-11-07'), { base: 4 }, '2026-11-07');
-  check(v.state === 'saved' && v.week.used === '2026-11-07' && v.total === 5, 'first workout on Saturday: the freeze is used at once, streak 5');
-  // no freeze: early reset shown as 0
-  v = run(days('2026-11-02'), { base: 4, fz: { n0: 0, seal: '', ev: {} } }, '2026-11-08');
-  check(v.state === 'reset' && v.total === 0 && v.kept === 5, 'out of reach with no freeze: shown as 0 right away');
+  let v = run(days('2026-11-03', '2026-11-05'), { base: 10, ...sh(1) }, '2026-11-09');
+  check(v.last.o === 'saved' && v.last.used === 1 && v.total === 10 && v.shields.n === 0 && kinds(v) === 'u@1', 'two of three, 1 Shield: used, the week\'s points taken back (10, not 12)');
+  check(v.frozen && v.state === 'on', 'the week after a save: the flame is frozen until the plan is met');
+  v = run(days('2026-11-03', '2026-11-05', range('2026-11-09', 3)), { base: 10, ...sh(1) }, '2026-11-11');
+  check(!v.frozen && v.total === 13 && v.state === 'met', 'plan met again: no longer frozen, the streak grows from the saved value (13)');
+  v = run(days(), { base: 10, ...sh(2) }, '2026-11-09');
+  check(v.last.o === 'saved' && v.last.used === 2 && v.total === 10 && v.shields.n === 0, 'a week with no workout costs 2 Shields');
+  v = run(days(), { base: 10, ...sh(1) }, '2026-11-09');
+  check(v.last.o === 'fail' && v.total === 0 && v.shields.n === 1, 'no workout and only 1 Shield: the streak goes to 0, the Shield is kept');
+  v = run(days('2026-11-03'), { base: 10, ...sh(0) }, '2026-11-09');
+  check(v.last.o === 'fail' && v.total === 0, 'missed with no Shields: reset to 0');
+  v = run(days('2026-11-03'), { base: 0, ...sh(2) }, '2026-11-09');
+  check(v.last.o === 'fail' && v.shields.n === 2 && !v.shields.log.length, 'a streak that was 0 before the week: nothing to protect, no Shield spent');
+  v = run(days('2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12'), { base: 10, ...sh(1) }, '2026-11-16');
+  check(J(v.weeks.slice(0, 2).map(w => w.o)) === '["saved","fail"]' && v.total === 0, 'missed again with no Shield left: reset');
+  v = run(days(), { base: 10, ...sh(4) }, '2026-11-16');
+  check(J(v.weeks.slice(0, 2).map(w => w.o)) === '["saved","saved"]' && v.total === 10 && v.shields.n === 0, 'two empty weeks with 4 Shields: 2 + 2 used, streak held at 10');
 }
 
-// ---------- #32 / Q5: one at a time, earned with 5 days in a week, never expires ----------
+// ---------- this week's state (shown in the window and the coach summary) ----------
 {
-  let v = run(days(range('2026-11-02', 5)), { fz: { n0: 0, seal: '', ev: {} } }, '2026-11-09');
-  check(v.freeze.n === 1 && kinds(v) === 'e@2026-11-06', 'five training days in a week, none held: one freeze earned (on the 5th day)');
-  v = run(days(range('2026-11-02', 5)), {}, '2026-11-09');
-  check(v.freeze.n === 1 && kinds(v) === 'x@2026-11-06', 'five days while one is held: cap 1, the award is dropped, not saved for later');
-  v = run(days(range('2026-11-02', 7)), { fz: { n0: 0, seal: '', ev: {} } }, '2026-11-09');
-  check(v.freeze.n === 1 && v.freeze.log.filter(x => x.kind === 'e').length === 1, 'seven days: still only one freeze (judged once per week)');
-  v = run(days(range('2026-11-02', 5), '2026-11-08'), { plan: [['', 7]] }, '2026-11-09');
-  check(kinds(v) === 'x@2026-11-06,u@2026-11-07' && v.freeze.n === 0 && v.last.o === 'saved', '7-day goal: 5th day dropped (full), freeze used Saturday, Sunday\'s 6th day does not earn again');
-  v = run(days(range('2026-11-02', 5), '2026-11-08', range('2026-11-09', 5)), { plan: [['', 7]], tg: { '2026-11-09': 5 } }, '2026-11-16');
-  check(v.freeze.n === 1 && v.weeks[1].earned === '2026-11-13', 'next eligible 5-day week earns it back');
+  let v = run(days('2026-11-02'), { base: 4, ...sh(1) }, '2026-11-07');
+  check(v.state === 'last' && v.total === 5, 'Saturday, 1 of 3, not trained today: today still counts, last chance');
+  v = run(days('2026-11-02'), { base: 4, ...sh(1) }, '2026-11-08');
+  check(v.state === 'saver' && v.week.cost === 1 && v.total === 5 && v.shields.n === 1, 'Sunday, out of reach, 1 Shield: it will save the week (nothing used before Sunday ends)');
+  v = run(days(), { base: 4, ...sh(1) }, '2026-11-08');
+  check(v.state === 'reset' && v.week.cost === 2, 'no workout, 1 Shield, out of reach: the streak will reset');
+  v = run(days('2026-11-02'), { base: 0 }, '2026-11-08');
+  check(v.state === 'missed', 'out of reach with nothing carried in: missed');
+  v = run(days(), { base: 6, ...sh(0) }, '2026-11-04');
+  check(v.week.need === 3 && v.week.open === 5 && v.week.cost === 2 && v.state === 'on', 'Wednesday, nothing yet: 3 needed, 5 days left, would cost 2');
+}
+
+// ---------- rules 4–6: earning Shields, the cap, the full-Shield bonus, the maximized week ----------
+{
+  let v = run(days(range('2026-11-02', 5)), {}, '2026-11-09');
+  check(v.shields.n === 1 && kinds(v) === 'e@2026-11-06' && v.weeks[0].earned === '2026-11-06', '5 workouts: 1 Shield earned on the 5th day');
+  v = run(days(range('2026-11-02', 5)), {}, '2026-11-06');
+  check(v.week.maxed && v.week.earned === '2026-11-06' && v.shields.n === 1 && v.total === 3, 'this week: maximized, the Shield is there at once, streak 3 (the plan)');
+  v = run(days(range('2026-11-02', 7)), {}, '2026-11-09');
+  check(v.shields.n === 1 && v.total === 3, '6th and 7th workouts add nothing');
+  v = run(days(range('2026-11-02', 5)), sh(3), '2026-11-09');
+  check(v.shields.n === 4, '3 held + 5 workouts: 4');
+  v = run(days(range('2026-11-02', 5)), sh(4), '2026-11-09');
+  check(v.shields.n === 4 && !v.shields.log.length && v.total === 5, '4 of 4 at the start: no Shield, every workout above the plan adds to the streak (5)');
+  v = run(days(range('2026-11-02', 4)), sh(4), '2026-11-05');
+  check(v.total === 4 && v.week.full && v.week.bonus === 1, 'full Shields, 4th workout: +1 (streak 4)');
+  v = run(days(range('2026-11-02', 7)), sh(4), '2026-11-09');
+  check(v.total === 5, 'full Shields: the bonus stops at 5 workouts (a 7-day week is still 5)');
+  v = run(days(range('2026-11-02', 5), range('2026-11-09', 4)), sh(3), '2026-11-12');
+  check(v.week.full && v.total === 7, 'the week after reaching 4: extras count for the streak (3 + 4)');
+  v = run(days(range('2026-11-02', 4), '2026-11-05'), {}, '2026-11-09');
+  check(v.shields.n === 0, 'workouts on four days do not reach the 5-day mark');
   const many = []; for (let w = '2026-11-02'; w < '2027-03-01'; w = E.add(w, 7)) many.push(...range(w, 3));
-  v = run(days(many), {}, '2027-03-01');
-  check(v.freeze.n === 1 && !v.freeze.log.length, 'no monthly expiry: the starting freeze is still there four months later');
-  v = run(days('2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12'), { base: 3 }, '2026-12-07');
-  check(v.freeze.n === 0, 'no new freeze on the 1st of a month (monthly saver removed)');
-  v = run(days(range('2026-11-02', 2), range('2026-11-09', 3), range('2026-11-16', 2)), { fz: { n0: 1, seal: '', ev: {} } }, '2026-11-23');
-  check(J(v.weeks.slice(0, 3).map(w => w.o)) === '["saved","ok","fail"]', 'freeze used, then a kept week does not refill it (only 5 days does)');
-  v = run(E.qualDays(range('2026-11-02', 4).map(d => ({ date: d, exercises: [] })).concat({ date: '2026-11-05', exercises: [] })), { fz: { n0: 0, seal: '', ev: {} } }, '2026-11-09');
-  check(v.freeze.n === 0, 'Q1: five workouts on four days do not reach the 5-day mark');
+  v = run(days(many), sh(2), '2027-03-01');
+  check(v.shields.n === 2 && !v.shields.log.length, 'Shields never expire');
 }
 
-// ---------- Q4: an all-rest planner turns streaks off and resets them at once ----------
+// ---------- an all-rest planner turns streaks off and resets them at once ----------
 {
-  let v = run(days(range('2026-11-02', 3), '2026-11-09', '2026-11-10'), { plan: [['', 3], ['2026-11-11', 0]], rs: ['2026-11-11'], base: 8 }, '2026-11-11');
-  check(v.state === 'off' && !v.on && v.total === 0 && v.freeze.n === 1, 'active streak (with a freeze) switched to all-rest midweek: 0 now, off, freeze kept');
-  check(v.best === 11, 'personal best from before the reset is kept');
-  v = run(days(range('2026-11-02', 3), '2026-11-09', '2026-11-10'), { plan: [['', 3], ['2026-11-11', 0]], rs: ['2026-11-11'], base: 8, fz: { n0: 0, seal: '', ev: {} } }, '2026-11-11');
-  check(v.state === 'off' && v.total === 0 && v.freeze.n === 0, 'same switch without a freeze: 0, off');
-  v = run(days(range('2026-11-16', 5)), { plan: [['', 3], ['2026-11-11', 0]], rs: ['2026-11-11'], base: 8, fz: { n0: 0, seal: '', ev: {} } }, '2026-11-23');
-  check(v.total === 0 && v.freeze.n === 0 && v.weeks[2].o === 'off', 'while off: workouts add nothing and earn no freeze');
-  v = run(days('2026-11-03'), { plan: [['', 0]], rs: ['2026-11-02'], base: 5 }, '2026-11-05');
-  check(v.state === 'off' && v.total === 0, 'starting with all-rest: no streak at all (the carried-over count is not used)');
+  let v = run(days(range('2026-11-02', 3), '2026-11-09', '2026-11-10'), { plan: [['', 3], ['2026-11-11', 0]], rs: ['2026-11-11'], base: 8, ...sh(2) }, '2026-11-11');
+  check(v.state === 'off' && !v.on && v.total === 0 && v.shields.n === 2 && v.best === 11, 'switched to all-rest midweek: 0 now, off, Shields and the longest kept');
+  v = run(days(range('2026-11-16', 5)), { plan: [['', 3], ['2026-11-11', 0]], rs: ['2026-11-11'], base: 8 }, '2026-11-23');
+  check(v.total === 0 && v.shields.n === 0 && v.weeks[2].o === 'off', 'while off: workouts add nothing and earn no Shield');
   v = run(days('2026-11-03', '2026-11-05', range('2026-11-10', 3)), { plan: [['', 0], ['2026-11-04', 3]], rs: ['2026-11-02'], base: 5 }, '2026-11-16');
-  check(v.weeks[0].o === 'off' && v.weeks[1].o === 'ok' && v.total === 3, 'reactivation: counts again from the Monday after, from zero (old count never back)');
+  check(v.weeks[0].o === 'off' && v.weeks[1].o === 'ok' && v.total === 3, 'back on: counts again from the next Monday, from zero');
   v = run(days('2026-11-03', range('2026-11-09', 3)), { plan: [['', 3], ['2026-11-04', 0], ['2026-11-04', 3]], rs: ['2026-11-04'], base: 6 }, '2026-11-16');
-  check(v.weeks[0].o === 'off' && v.total === 3, 'switched to all-rest and back the same day: the reset stays (recorded once)');
-  v = run(days('2026-11-03', '2026-11-05', '2026-11-07'), { plan: [['', 3], ['2026-11-11', 0]], rs: ['2026-11-11'] }, '2026-11-16');
-  check(v.weeks[0].o === 'ok' && v.weeks[1].o === 'off' && v.total === 0, 'history replay keeps the reset (no count restored by re-judging)');
+  check(v.weeks[0].o === 'off' && v.total === 3, 'all-rest and back the same day: the reset stays');
 }
 
-// ---------- Q6: freeze events, once written, never change (no award minted by an edit) ----------
+// ---------- the Shield ledger: once written, never changes ----------
 {
-  const fzUsed = { n0: 1, seal: '2026-11-02', ev: { '2026-11-02': { u: '2026-11-08' } } };
-  let v = run(days('2026-11-03', '2026-11-05', '2026-11-07'), { fz: fzUsed }, '2026-11-09');
-  check(v.last.o === 'ok' && v.freeze.n === 0 && v.freeze.conflicts.length === 1 && v.freeze.conflicts[0].why === 'notNeeded', 'a workout added to a protected week: week kept, the used freeze is NOT handed back (flagged for the owner)');
-  v = run(days('2026-11-03'), { fz: { n0: 1, seal: '2026-11-02', ev: {} } }, '2026-11-09');
-  check(v.last.o === 'fail' && v.freeze.n === 1, 'a sealed week re-judged after an edit: reset, but no freeze is spent after the fact');
-  v = run(days('2026-11-03'), { fz: { n0: 0, seal: '2026-11-02', ev: { '2026-11-02': { e: '2026-11-06' } } } }, '2026-11-09');
-  check(v.freeze.n === 1, 'an earned freeze stays earned even if an edit later removes days');
-  v = run(days(range('2026-11-02', 5)), { fz: { n0: 0, seal: '2026-11-02', ev: {} } }, '2026-11-09');
-  check(v.freeze.n === 0, 'imported days in a sealed week: no freeze minted silently');
-  const r0 = rec({ fz: { n0: 1, seal: '', ev: {} } }), d0 = days('2026-11-03', '2026-11-05', range('2026-11-09', 5));
-  const a = E.compute(d0, r0, '2026-11-16');
-  const ev = {}; a.freeze.log.forEach(x => { (ev[x.w] = ev[x.w] || {})[x.kind] = x.at; });
-  const b = E.compute(d0, rec({ fz: { n0: 1, seal: '2026-11-09', ev } }), '2026-11-16');
-  check(J(a.weeks) === J(b.weeks) && a.freeze.n === b.freeze.n && a.total === b.total && !b.freeze.conflicts.length, 'replaying with the written ledger gives the same answer (idempotent across restart)');
+  let v = run(days('2026-11-03', '2026-11-05', '2026-11-07'), sh(1, { seal: '2026-11-02', ev: { '2026-11-02': { u: 1 } } }), '2026-11-09');
+  check(v.last.o === 'ok' && v.shields.n === 0 && v.shields.conflicts[0].why === 'notNeeded', 'a workout added to a saved week: kept, the used Shield is NOT handed back (flagged)');
+  v = run(days('2026-11-03'), { base: 5, ...sh(1, { seal: '2026-11-02' }) }, '2026-11-09');
+  check(v.last.o === 'fail' && v.shields.n === 1, 'a sealed week re-judged after an edit: reset, but no Shield spent after the fact');
+  v = run(days('2026-11-03'), sh(0, { seal: '2026-11-02', ev: { '2026-11-02': { e: '2026-11-06' } } }), '2026-11-09');
+  check(v.shields.n === 1, 'an earned Shield stays earned if an edit removes days');
+  v = run(days(range('2026-11-02', 5)), sh(0, { seal: '2026-11-02' }), '2026-11-09');
+  check(v.shields.n === 0, 'imported days in a sealed week: no Shield minted silently');
+  const d0 = days('2026-11-03', '2026-11-05', range('2026-11-09', 5)), a = E.compute(d0, rec({ base: 4, ...sh(1) }), '2026-11-16');
+  const ev = {}; a.shields.log.forEach(x => { (ev[x.w] = ev[x.w] || {})[x.kind] = x.at; });
+  const b = E.compute(d0, rec({ base: 4, ...sh(1, { seal: '2026-11-09', ev }) }), '2026-11-16');
+  check(J(a.weeks) === J(b.weeks) && a.shields.n === b.shields.n && a.total === b.total && !b.shields.conflicts.length, 'replaying with the written ledger gives the same answer');
 }
 
 // ---------- notices: each said once ----------
 {
-  let v = run(days('2026-11-07'), { base: 4 }, '2026-11-07');
-  check(E.notices(v).some(x => x.key === 'used:2026-11-02'), 'freeze used this week: one "protected" message');
-  v = run(days('2026-11-07'), { base: 4 }, '2026-11-09');
-  check(E.notices(v).filter(x => x.key === 'used:2026-11-02').length === 1, 'the same week seen next Monday: same key, so it is not shown again');
-  v = run(days(range('2026-11-02', 5)), { fz: { n0: 0, seal: '', ev: {} } }, '2026-11-06');
-  check(E.notices(v).some(x => x.kind === 'earned'), 'earned a freeze: one message');
+  let v = run(days('2026-11-03'), { base: 4, ...sh(2) }, '2026-11-09');
+  check(E.notices(v).some(x => x.key === 'used:2026-11-02' && x.kind === 'saved' && x.n === 1), 'a saved week: one "saved" message saying 1 Shield');
+  v = run(days('2026-11-03'), { base: 4, ...sh(0) }, '2026-11-09');
+  check(E.notices(v).some(x => x.kind === 'lost'), 'a lost streak: one message');
+  v = run(days(range('2026-11-02', 5)), {}, '2026-11-06');
+  check(E.notices(v).some(x => x.kind === 'earned'), 'earned a Shield: one message');
+  v = run(days(), { base: 4, ...sh(1) }, '2026-11-08');
+  check(E.notices(v).some(x => x.kind === 'risk'), 'not enough Shields and out of reach: one warning');
   v = run(days('2026-11-02'), { plan: [['', 3], ['2026-11-04', 0]], rs: ['2026-11-04'], base: 4 }, '2026-11-04');
   check(E.notices(v).some(x => x.key === 'off:2026-11-04'), 'all-rest switch: one "reset" message');
   v = run(days(), { plan: [['', 0]], rs: ['2026-11-04'], since: '2026-11-04' }, '2026-11-04');
-  check(!E.notices(v).some(x => x.kind === 'off'), 'a new user with an empty planner: no "reset" message (nothing was lost)');
+  check(!E.notices(v).some(x => x.kind === 'off'), 'a new user with an empty planner: no "reset" message');
+  v = run(days(), {}, '2026-11-04'); v.mig3 = { at: '2026-11-04', base: 0, n0: 0, fresh: 1 };
+  check(!E.notices(v).some(x => x.kind === 'new3'), 'a brand-new user: no "your streak now has Shields" message');
+  v.mig3 = { at: '2026-11-04', base: 5, n0: 1 };
+  check(E.notices(v).some(x => x.key === 'rules3'), 'an existing user moved to Shields: told once');
 }
 
 // ---------- planner: targets locked at Monday ----------
@@ -154,13 +155,13 @@ const kinds = v => v.freeze.log.map(x => x.kind + '@' + x.at).join(',');
   const plan = [['', 3], ['2026-11-04', 5]];
   check(E.planTarget(plan, '2026-11-02') === 3 && E.planTarget(plan, '2026-11-09') === 5, 'planner changed on Wednesday: this week stays 3, next Monday 5');
   check(E.planTarget([['', 3], ['2026-11-09', 5]], '2026-11-09') === 3, 'a change made ON Monday applies from the following Monday');
-  let v = run(days(range('2026-11-02', 3), range('2026-11-09', 4)), { plan, fz: { n0: 0, seal: '', ev: {} } }, '2026-11-16');
+  let v = run(days(range('2026-11-02', 3), range('2026-11-09', 4)), { plan }, '2026-11-16');
   check(v.weeks[0].t === 3 && v.weeks[0].o === 'ok' && v.weeks[1].t === 5 && v.weeks[1].o === 'fail', 'week 1 judged on 3, week 2 on 5');
   v = run(days(range('2026-11-02', 3), range('2026-11-09', 4)), { plan, tg: { '2026-11-09': 4 } }, '2026-11-16');
   check(v.weeks[1].t === 4 && v.weeks[1].o === 'ok', 'a locked week target wins over the planner log');
 }
 
-// ---------- the app side: saved record, restart, migration, restore, history edits ----------
+// ---------- the app side: saved record, restart, move from the Streak Freeze rules, history edits ----------
 {
   const store = {};
   const app = (sessions, gymPlan, today) => {
@@ -173,58 +174,63 @@ const kinds = v => v.freeze.log.map(x => x.kind + '@' + x.at).join(',');
   const gp = { 1: { tpl: 'gym' }, 3: { tpl: 'gym' }, 5: { tpl: 'gym' } }, rest = {}, ses = d => ({ id: 's' + d, date: d, start: d + 'T18:00:00', exercises: [{}] });
   let S = app([], gp, '2026-11-04');
   let v = S.view(), r = JSON.parse(store.streak);
-  check(r.since === '2026-11-04' && r.rules === 2 && J(r.plan) === '[["",3]]' && r.tg['2026-11-02'] === 3 && r.fz.n0 === 1 && v.freeze.n === 1, 'first run: record seeded, target locked at 3, one starting freeze');
-  S = app([], { ...gp, 2: { tpl: 'gym' }, 4: { tpl: 'gym' } }, '2026-11-04'); v = S.view(); r = JSON.parse(store.streak);
+  check(r.since === '2026-11-04' && r.rules === 3 && J(r.plan) === '[["",3]]' && r.tg['2026-11-02'] === 3 && r.sh.n0 === 0 && v.shields.n === 0 && r.mig3.fresh === 1, 'first run: record seeded on the Shield rules, plan locked at 3, a new user starts with 0 Shields');
+  check(!S.pending().some(x => x.kind === 'new3'), 'first run: no "now has Shields" message');
+  S = app([], { ...gp, 2: { tpl: 'gym' }, 4: { tpl: 'gym' } }, '2026-11-04'); v = S.view();
   check(v.week.target === 3 && v.week.next === 5 && J(S.planNote()) === J({ k: 'stkPlanNext', p: { n: 3, m: 5 } }), 'planner edit midweek: this week 3, next week 5, explained');
   S = app([], gp, '2026-11-04'); S.view(); r = JSON.parse(store.streak);
   check(J(r.plan) === '[["",3]]', 'changed back the same day: one entry');
-  // all-rest switch: recorded at once, survives a same-day undo and a restart
   const live = ['2026-11-02', '2026-11-03'].map(ses);
-  v = app(live, gp, '2026-11-04').view(); check(v.total === 2, 'before the switch: streak 2');
+  v = app(live, gp, '2026-11-04').view(); check(v.total === 2, 'before an all-rest switch: streak 2');
   S = app(live, rest, '2026-11-04'); v = S.view(); r = JSON.parse(store.streak);
-  check(v.total === 0 && !v.on && J(r.rs) === '["2026-11-04"]' && J(S.planNote()) === J({ k: 'stkPlanOff', p: {} }), 'all-rest saved: streak 0 now, reset written, message says reset');
-  v = app(live.concat(ses('2026-11-05')), gp, '2026-11-05').view(); r = JSON.parse(store.streak);
-  check(v.total === 0 && J(r.rs) === '["2026-11-04"]', 'back to a training plan: still 0 this week (no restore), reset recorded once');
+  check(v.total === 0 && !v.on && J(r.rs) === '["2026-11-04"]' && J(S.planNote()) === J({ k: 'stkPlanOff', p: {} }), 'all-rest saved: streak 0 now, reset written');
+  v = app(live.concat(ses('2026-11-05')), gp, '2026-11-05').view(); check(v.total === 0, 'back to a training plan midweek: still 0 this week (no restore)');
   v = app(live.concat(ses('2026-11-05'), ses('2026-11-10')), gp, '2026-11-10').view();
   check(v.on && v.total === 1, 'from next Monday a new streak starts from zero');
   // restart / ledger
   clear();
-  const hist = ['2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12'].map(ses);
+  const hist = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-10', '2026-11-12'].map(ses);
   app(hist.slice(0, 2), gp, '2026-11-04').view();
-  const a = app(hist, gp, '2026-11-16').view(), led = JSON.parse(store.streak).fz;
+  const a = app(hist, gp, '2026-11-16').view(), led = JSON.parse(store.streak).sh;
   const b = app(hist, gp, '2026-11-16').view();
-  check(J(a.weeks) === J(b.weeks) && a.freeze.n === b.freeze.n && J(JSON.parse(store.streak).fz) === J(led), 'restart: identical result and ledger');
-  check(led.seal === '2026-11-09' && led.ev['2026-11-02'].u === '2026-11-08' && a.weeks[1].o === 'fail', 'ledger: the week-end freeze use written once, finished weeks sealed');
-  const c2 = app(hist.concat(ses('2026-11-12'), { ...ses('2026-11-12'), id: 'x2' }), gp, '2026-11-16').view();
-  check(J(c2.weeks) === J(a.weeks), 'duplicate completions on one day change nothing');
-  // history edit adds a workout to the protected week: count recomputed, freeze not refunded, flagged
-  const e1 = app(hist.concat(ses('2026-11-07')), gp, '2026-11-16').view(), rr = JSON.parse(store.streak);
-  check(e1.weeks[0].o === 'ok' && e1.freeze.n === 0 && Array.isArray(rr.cf) && rr.cf.length === 1, 'history edit: week re-judged, used freeze stays used, conflict kept for the owner');
-  // restore of the same record: no extra freeze
-  const saved = store.streak; const r1 = app(hist, gp, '2026-11-20').view(); store.streak = saved; const r2 = app(hist, gp, '2026-11-20').view();
-  check(J(r1.freeze.n) === J(r2.freeze.n) && r1.freeze.n === 0, 'restore of the same record: no duplicate freeze');
-  // migration from the old monthly-saver record (rules 1)
+  check(J(a.weeks) === J(b.weeks) && a.shields.n === b.shields.n && J(JSON.parse(store.streak).sh) === J(led), 'restart: identical result and ledger');
+  check(led.seal === '2026-11-09' && led.ev['2026-11-02'].e === '2026-11-06' && led.ev['2026-11-09'].u === 1 && a.weeks[1].o === 'saved' && a.total === 3 && a.shields.n === 0, 'ledger: Shield earned in week 1, used for week 2 (written once); finished weeks sealed');
+  const c2 = app(hist.concat({ ...ses('2026-11-12'), id: 'x2' }), gp, '2026-11-16').view();
+  check(J(c2.weeks) === J(a.weeks), 'two workouts on one day change nothing');
+  const e1 = app(hist.concat(ses('2026-11-14')), gp, '2026-11-16').view(), rr = JSON.parse(store.streak);
+  check(e1.weeks[1].o === 'ok' && e1.shields.n === 0 && Array.isArray(rr.cf) && rr.cf.length === 1, 'history edit: week re-judged, the used Shield stays used, flagged for the owner');
+  // move from the Streak Freeze rules (rules 2) — numbers kept, a held freeze becomes a Shield
+  clear();
+  const h2 = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-16'].map(ses);
+  store.streak = J({ v: 1, rules: 2, since: '2026-11-02', epoch: '2026-11-02', base: 0, best: 9, plan: [['', 3]], tg: { '2026-11-02': 3, '2026-11-09': 3, '2026-11-16': 3 }, rs: [], fz: { n0: 1, seal: '2026-11-09', ev: {} } });
+  S = app(h2, gp, '2026-11-18'); const m1 = S.view(); r = JSON.parse(store.streak);
+  check(r.rules === 3 && r.base === 6 && r.epoch === '2026-11-16' && r.e2 === '2026-11-02' && r.sh.n0 === 1 && m1.total === 7 && m1.shields.n === 1 && r.best === 9, 'move to Shields: streak before this week kept (6), this week counted again (7), the held Streak Freeze became 1 Shield, longest kept');
+  check(J(r.fz) === J({ n0: 1, seal: '2026-11-09', ev: {} }) && r.mig3.base === 6 && r.mig3.n0 === 1 && !r.mig3.fresh, 'the old freeze ledger is kept untouched; the move is noted');
+  check(S.pending().some(x => x.kind === 'new3'), 'existing user: told once that the streak now has Shields');
+  const m2 = app(h2, gp, '2026-11-18').view();
+  check(J(m2.weeks) === J(m1.weeks) && JSON.parse(store.streak).epoch === '2026-11-16', 'the move runs once (second start: same answer)');
+  clear();
+  store.streak = J({ v: 1, rules: 2, since: '2026-11-02', epoch: '2026-11-02', base: 5, best: 5, plan: [['', 3]], tg: { '2026-11-02': 3 }, rs: [], fz: { n0: 1, seal: '', ev: {} } });
+  const m3 = app(['2026-11-02'].map(ses), gp, '2026-11-08').view(); r = JSON.parse(store.streak);
+  check(r.sh.n0 === 1 && r.base === 5 && m3.total === 6 && m3.state === 'saver', 'a freeze the old rules used THIS week is handed back as a Shield (this week is judged again)');
+  // the oldest record (rules 1) moves through both steps
   clear();
   store.streak = J({ v: 1, since: '2026-11-02', epoch: '2026-11-02', base: 2, best: 9, plan: [['', 3]], tg: { '2026-11-02': 3, '2026-11-09': 3 } });
-  const m1 = app(hist, gp, '2026-12-01').view(); r = JSON.parse(store.streak);
-  check(r.rules === 2 && r.fz.n0 === 1 && m1.weeks[0].o === 'saved' && m1.freeze.n === 0 && r.best === 9, 'migration: old saver use re-judged once, no December saver, no second starting freeze, best kept');
-  const m2 = app(hist, gp, '2026-12-01').view();
-  check(J(m2.weeks) === J(m1.weeks) && JSON.parse(store.streak).rules === 2, 'migration runs once (second start: same answer)');
+  const m4 = app(['2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12'].map(ses), gp, '2026-12-01').view(); r = JSON.parse(store.streak);
+  check(r.rules === 3 && r.best === 9 && r.epoch === '2026-11-30' && m4.total === 0, 'a rules-1 record moves to Shields; best kept');
   clear();
   store.streak = J({ v: 1, since: '2026-11-02', epoch: '2026-11-02', base: 4, best: 4, plan: [['', 3], ['2026-11-04', 0]], tg: { '2026-11-02': 3 } });
-  const m3 = app(hist.slice(0, 1), rest, '2026-11-12').view(); r = JSON.parse(store.streak);
-  check(J(r.rs) === '["2026-11-04"]' && m3.total === 0 && !m3.on, 'migration: an old all-rest pause becomes a reset (no paused count kept)');
-  clear();
-  store.streak = J({ v: 1, since: '2026-11-02', epoch: '2026-11-02', base: 0, best: 0, plan: [['', 0]], tg: {} });
-  const m4 = app([], rest, '2026-11-04').view(); r = JSON.parse(store.streak);
-  check(J(r.rs) === '["2026-11-02"]' && !m4.on, 'migration: a user who started all-rest stays off');
+  const m5 = app([ses('2026-11-03')], rest, '2026-11-12').view(); r = JSON.parse(store.streak);
+  check(r.rs.includes('2026-11-04') && m5.total === 0 && !m5.on, 'an old all-rest pause stays a reset after the move');
   clear();
   const old = ['2026-10-26', '2026-10-28', '2026-10-30', '2026-11-03'].map(ses);
   const c3 = app(old, gp, '2026-11-04').view(); r = JSON.parse(store.streak);
-  check(r.base === 3 && c3.total === 4, 'first run on old data: the old streak\'s days before this week carry over (3), this week adds (4)');
+  check(r.base === 3 && c3.total === 4 && r.sh.n0 === 0, 'first run on old data: the old streak carries over (3), this week adds (4), 0 Shields');
   clear();
   const c4 = app(old, rest, '2026-11-04').view(); r = JSON.parse(store.streak);
   check(r.base === 0 && c4.total === 0 && J(r.rs) === '["2026-11-04"]', 'first run with an all-rest planner: no carried-over streak');
+  const sm = app(old, gp, '2026-11-04').summary();
+  check(sm.shieldsHeld === 0 && sm.shieldMax === 4 && typeof sm.saversHeld === 'number' && sm.kind === 'calculated', 'coach summary carries the Shields');
 }
 
 // ---------- Stats: two pins, 24-hour rotation ----------
