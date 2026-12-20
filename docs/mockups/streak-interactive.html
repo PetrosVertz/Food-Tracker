@@ -139,13 +139,15 @@ button.d:active{transform:scale(.9)}
 .days-ctl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
 .days-ctl button{min-height:40px;border-radius:10px;background:var(--card2);font-weight:700;font-size:13px}
 .days-ctl button.sel{background:var(--text);color:var(--sheet)}
+.warnbox{display:flex;gap:10px;align-items:center;margin-top:8px;padding:11px 12px;border-radius:14px;background:color-mix(in srgb,var(--red) 14%,var(--card2));border:1px solid color-mix(in srgb,var(--red) 45%,transparent);color:var(--red)}
+.warnbox svg{flex:none}.warnbox p{font-size:13px;font-weight:600;color:var(--text);line-height:1.35}
 .rules-pill{display:block;margin:14px auto 0;min-height:36px;padding:0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
 .rl{display:grid;gap:12px;text-align:left;margin-top:14px}
 .rl>div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
 .rl span{display:grid;place-items:center}.rl .pshield{width:22px;height:26px}
 .dlg .rl p{font-size:14px;color:var(--text)}
 .costs .pshield{width:30px;height:35px}
-.b2 .in{line-height:0}
+.b2 .in{line-height:0}.b2 .in.col{flex-direction:column;gap:2px;line-height:normal}.b2 .in.col small{font-size:12px;font-weight:600;color:var(--muted)}
 /* animations, one per state change */
 .a-fillin{animation:fillin .45s cubic-bezier(.2,.8,.2,1)}@keyframes fillin{0%{transform:scaleX(0)}}
 .a-drain{animation:drain .35s ease-in}@keyframes drain{0%{transform:scaleX(1);background:var(--muted)}}
@@ -227,6 +229,7 @@ ol.steps b{color:var(--ink)}
  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="warn" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5M12 17.5v.01"/></g></symbol>
  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
  <linearGradient id="c1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c4a6e"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
@@ -352,14 +355,15 @@ function render(){
  const b1=`<div class="box col ${v.gold?'max':v.met?'ok':'risk'}"><span class="ico" data-a="b1|${v.met}|${v.gold}" data-an="flip">${ic(v.met?'chk':'x',24)}</span><small data-a="b1t|${v.gold}" data-an="fade">${v.gold?'Week Maximized':'Week Safe'}</small></div>`;
  // right: before the plan is met, what a miss would cost (−2 / −1 Shield); after, the Shield being earned in pieces
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
- const b2k=!v.met&&S.streak>0?'cost'+cost:v.full?'none':got?'got':'plus';
- if(b2k.startsWith('cost')||b2k==='none')lastFrac=null;
+ const b2k=!v.met&&S.streak>0?(S.shields===0?'none0':'cost'+cost):v.full?'none':got?'got':'plus';
+ if(b2k.startsWith('cost')||b2k.startsWith('none'))lastFrac=null;
  const today=S.today??3, daysLeft=7-today, needLeft=Math.max(0,S.plan-v.n);
  const u=Math.min(1,needLeft/Math.max(1,daysLeft)), flash=needLeft>=daysLeft;   // 0 relaxed … 1 about to lose it
  const eo=(.25+.75*u).toFixed(2), ew=(1.2+1.4*u).toFixed(2);
- const b2in=b2k.startsWith('cost')?`<span class="costs ${flash?'flash':''}" style="--u:${u.toFixed(2)}"><span class="minus">−</span>${badge(1,S.shields<cost?'color-mix(in srgb,var(--red) 22%,var(--card2))':'url(#shG)','var(--red)',{eo,ew}).repeat(cost)}</span>`
+ const atRisk=!v.met&&S.streak>0&&S.shields<cost;
+ const b2in=b2k==='none0'?`<span class="ico" style="color:var(--red)">${ic('x',24)}</span><small>No Shields Available</small>`:b2k.startsWith('cost')?`<span class="costs ${flash?'flash':''}" style="--u:${u.toFixed(2)}"><span class="minus">−</span>${badge(1,S.shields<cost?'color-mix(in srgb,var(--red) 22%,var(--card2))':'url(#shG)','var(--red)',{eo,ew}).repeat(cost)}</span>`
   :b2k==='none'?'':`${got?'':'<span class="plus">+</span>'}${partShield(parts,got,v.gold)}`;
- const b2=`<div class="box b2"><div class="in" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
+ const b2=`<div class="box b2"><div class="in ${b2k==='none0'?'col':''}" data-a="b2|${b2k.startsWith('got')?'got':b2k}" data-an="swap">${b2in}</div></div>`;
  const bar=(i,cls,on)=>`<i class="${cls} ${on?'on':''}"><b data-a="bar${i}|${on}|${S.plan}" data-an="${on?'fillin':'drain'}"></b></i>`;
  const bars=Array.from({length:S.plan},(_,i)=>bar(i,'',i<v.n)).join('')+Array.from({length:need},(_,i)=>bar(S.plan+i,`ex ${v.full?'fl':''}`,i<v.extra)).join('');
  const b=S.banner;
@@ -378,6 +382,7 @@ function render(){
   <div class="ch"><div><b>This Week</b><small class="sub">Total workouts this week</small></div><button class="cnt" id="goal" aria-label="Weekly plan, tap to change"><span data-a="cnt|${v.n}|${S.plan}" data-an="bump" class="${v.gold?'cg':v.met?'cm':''}">${v.n}</span><em class="${v.gold?'cg':v.met?'cm':''}"> / ${S.plan}</em></button></div>
   <div class="bar ${v.gold?'gold':''}" data-a="barc|${v.gold}" data-an="${v.gold?'shine':'none'}">${bars}</div>
   <div class="tw ${b2k==='none'?'one':''}" data-a="tw|${b2k==='none'}" data-an="${b2k==='none'?'collapse':'expand'}">${b1}${b2}</div>
+  ${atRisk?`<div class="warnbox" data-a="warn|1" data-an="drop">${ic('warn',22)}<p>Finish your plan this week or your streak resets to 0.</p></div>`:''}
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
