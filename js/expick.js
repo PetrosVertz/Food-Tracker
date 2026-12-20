@@ -72,6 +72,7 @@ function pkList(){
   const byName = (a, b) => exName(a).localeCompare(exName(b));
   if(PK.q){
     const r = ExSearch.query(PK.q, { list: EX(), lang, sessions });
+    PK.same = {}; r.items.forEach(i => { if(i.same) PK.same[i.id] = i.same; });   // owner 20 Dec 2026: a merged name that found this exercise → "Same As …"
     return { mode: 'search', items: r.items.map(i => i.x).filter(Boolean) };
   }
   let l = EX();
@@ -143,7 +144,7 @@ function pkCard(x, k, have, i){
     + `<span class="pksn" aria-hidden="true">${si > -1 ? si + 1 : ''}</span>`
     + `<div class="pkctop"><span class="pkeq"><span>${esc(exTitle(EL(x.e)))}</span>${eqIcon(x.e, 14)}</span>${badge}</div>`
     + `<div class="pkart" data-art="${x.id}" aria-hidden="true"></div>`
-    + `<div class="pkcbot"><span class="pkname">${esc(nm)}</span>${use ? `<span class="pkuse">${esc(use)}</span>` : ''}${inW ? `<span class="pkin" aria-hidden="true">${svgIcon('check', 12, 3)}</span>` : ''}</div></div>`;
+    + `<div class="pkcbot"><span class="pkname">${esc(nm)}</span>${PK.q && PK.same && PK.same[x.id] ? `<span class="pksame">${esc(t('exSame', { n: exTitle(PK.same[x.id]) }))}</span>` : ''}${use ? `<span class="pkuse">${esc(use)}</span>` : ''}${inW ? `<span class="pkin" aria-hidden="true">${svgIcon('check', 12, 3)}</span>` : ''}</div></div>`;
 }
 let PK_IO = null;
 function pkArtWatch(){
