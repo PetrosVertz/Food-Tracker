@@ -27,13 +27,13 @@ header p{color:var(--muted);margin-top:6px;max-width:640px}
 .top span{width:40px;display:grid;place-items:center}
 
 .hero{display:flex;flex-direction:column;align-items:center;padding:4px 0 6px;position:relative}
-.glow{position:absolute;top:6px;width:150px;height:80px;border-radius:50%;filter:blur(40px);opacity:.14;background:var(--fm);transition:background .6s}
+.glow{position:absolute;top:10px;width:220px;height:110px;border-radius:50%;filter:blur(40px);opacity:.14;background:var(--fm);transition:background .6s}
 .hrow{display:flex;align-items:center;gap:6px;position:relative}
-.flame{width:44px;height:56px}
+.flame{width:76px;height:96px}
 .flame .f{transform-origin:32px 78px}
 .f1{animation:fl 2.4s ease-in-out infinite}.f2{animation:fl 1.8s ease-in-out infinite reverse}.f3{animation:fl 1.4s ease-in-out infinite}
 @keyframes fl{50%{transform:scale(.95,1.06) skewX(-2deg)}}
-.big{font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--fn);font-variant-numeric:tabular-nums;transition:color .6s}
+.big{font-size:84px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--fn);font-variant-numeric:tabular-nums;transition:color .6s}
 .bump{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{40%{transform:scale(1.05)}}
 .ignite{animation:ign .9s ease-out}
@@ -108,21 +108,19 @@ svg{fill:currentColor}
 .d.w{background:var(--acc)}.d.x{background:var(--ice);color:#04263a}.d.z{background:color-mix(in srgb,var(--muted) 45%,transparent)}
 button.d:not(.w):not(.x):not(.z){background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--muted) 45%,transparent)}
 button.d:active{transform:scale(.9)}
-.tw{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:8px;align-items:stretch}
-.meter{display:flex;flex-direction:column;justify-content:center}
-.meter .cnt{font-size:30px;font-weight:700;line-height:1;letter-spacing:-.02em}
-.meter .cnt em{font-style:normal;font-size:16px;color:var(--muted);font-weight:500}
-.bar{display:flex;gap:4px;margin:9px 0 6px}
-.bar i{flex:1;height:6px;border-radius:3px;background:var(--empty);transition:background .25s}
+.tw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cnt{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;min-height:36px;padding:0 4px}
+.cnt em{font-style:normal;font-size:15px;color:var(--muted);font-weight:500}
+.bar{display:flex;gap:4px}
+.bar i{flex:1;height:8px;border-radius:4px;background:var(--empty);transition:background .25s}
 .bar i.on{background:var(--acc)}
-.meter small{font-size:12px;color:var(--muted)}
-.meter small b{color:var(--text);font-weight:600}
-.box{background:var(--card2);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;text-align:center}
-.box .v{font-size:17px;font-weight:700;display:flex;align-items:center;gap:2px;line-height:1;min-height:30px}
-.box .v svg{color:var(--iceInk)}
-.box small{font-size:10.5px;color:var(--muted);line-height:1.2}
-.box.ok .v svg{color:var(--ink)}.box.risk .v svg{color:var(--red)}
-.pshield{width:26px;height:30px}
+.bar i.ex{background:color-mix(in srgb,var(--ice) 18%,var(--empty))}
+.bar i.ex.on{background:var(--ice)}.bar i.ex.fl.on{background:var(--acc)}
+.box{background:var(--card2);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;height:54px}
+.box svg{flex:none}
+.box.ok{color:var(--ink)}.box.no{color:var(--muted)}.box.risk{color:var(--red)}
+.cost{font-size:13px;font-weight:700;display:flex;align-items:center;gap:2px;color:var(--iceInk)}
+.pshield{width:32px;height:37px}
 .pshield .pc{transition:fill .3s}
 .pshield .breathe{animation:br 1.8s ease-in-out infinite}
 @keyframes br{50%{opacity:.3}}
@@ -208,7 +206,7 @@ ol.steps b{color:var(--ink)}
    <h2>Try these</h2>
    <ol class="steps">
     <li>Tap the <b>bottom row of the calendar</b> (this week) to log workouts.</li>
-    <li>Reach your plan: the streak grows by your plan number.</li>
+    <li>Reach your plan: the streak grows by your plan number. Tap the <b>2 / 3</b> number to change the plan.</li>
     <li>Keep going: each extra workout fills a piece of the Shield. Reach 5 and it's yours.</li>
     <li>Pick <b>Shields Full</b>: extra workouts add +1 streak each instead.</li>
     <li>Log only 1 workout and press <b>End Week</b>: a Shield is used automatically and the flame freezes.</li>
@@ -291,41 +289,33 @@ function calHtml(v){
 function render(){
  const v=view(), t=tier(v,v.streak);
  const avg=S.hist.length?(S.hist.reduce((a,w)=>a+w.d.filter(Boolean).length,0)/S.hist.length).toFixed(1):'–';
- const chip=v.frozen?`<span class="chip ice">${ic('snow',12)}Protected</span>`:v.streak===0?'<span class="chip off">Not Started</span>':'<span class="chip">Active</span>';
- const left=S.plan-v.n;
- const cap=!v.met?`<b>${left} more</b> to reach your plan`:v.full&&v.extra<OPT-S.plan?`Plan done · extras <b>+1 each</b>`:'Plan done';
- // box 1: what a miss would cost right now
+ // box 1: is the week safe? X until the plan is met (with what a miss would cost), then a tick
  const cost=v.n>0?1:2;
- const b1=v.met?`<div class="box ok"><div class="v">${ic('chk',18)}</div><small>Week safe</small></div>`
-  :S.streak===0?`<div class="box"><div class="v" style="color:var(--muted)">–</div><small>Nothing to save yet</small></div>`
-  :S.shields>=cost?`<div class="box"><div class="v">−${cost}${ic('shield',15,17)}</div><small>to save if missed</small></div>`
-  :`<div class="box risk"><div class="v">${ic('x',16)}</div><small>Not enough Shields</small></div>`;
- // box 2: the Shield being earned
+ const b1=v.met?`<div class="box ok">${ic('chk',22)}</div>`
+  :S.streak>0&&S.shields>=cost?`<div class="box no">${ic('x',18)}<span class="cost">−${cost}${ic('shield',12,14)}</span></div>`
+  :`<div class="box ${S.streak>0?'risk':'no'}">${ic('x',18)}</div>`;
+ // box 2: the Shield being earned, in pieces (or full: extras give +1 each)
  const need=OPT-S.plan, parts=Math.max(1,need), got=need?Math.min(v.extra,need):(v.met?1:0);
- const b2=v.full?`<div class="box">${partShield(1,1)}<small>Full · ${v.bonus?`<b style="color:var(--ink)">+${v.bonus}</b> streak`:'extras +1'}</small></div>`
-  :`<div class="box">${partShield(parts,got)}<small>${got>=parts?'Shield earned':need?`${got} of ${need} extra`:'Finish plan to earn'}</small></div>`;
+ const b2=v.full?`<div class="box">${partShield(1,1)}${v.bonus?`<span class="cost" style="color:var(--ink)">+${v.bonus}</span>`:''}</div>`
+  :`<div class="box">${partShield(parts,got)}</div>`;
+ const bars=Array.from({length:S.plan},(_,i)=>`<i class="${i<v.n?'on':''}"></i>`).join('')
+  +Array.from({length:need},(_,i)=>`<i class="ex ${v.full?'fl':''} ${i<v.extra?'on':''}"></i>`).join('');
  const b=S.banner;
  const banner=b?(b.t==='saved'?`<div class="card banner saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.cost===2?'No workouts, so 2 Shields were used.':'1 Shield was used.'} Finish this week's plan to light the flame again.</p></div>`
    :`<div class="card banner lost"><div class="ttl">${ic('x',14)}Streak Ended at ${b.was}</div><p>${b.why}</p></div>`):'';
 
  $('app').innerHTML=`
  <div class="hero ${t}"><div class="glow"></div>
-  <div class="hrow" id="hrow">${v.frozen?crystal():v.streak===0?ember():flame()}<div class="big" id="big">${v.streak}</div></div>
-  <div class="meta"><span>workout streak</span>${chip}</div></div>
+  <div class="hrow" id="hrow">${v.frozen?crystal():v.streak===0?ember():flame()}<div class="big" id="big">${v.streak}</div></div></div>
  <div class="card stats">
   <div class="stat"><i>Longest</i><b>${Math.max(S.longest,v.streak)}</b></div>
   <div class="stat"><i>Avg Week</i><b>${avg}<em>workouts</em></b></div>
   <div class="stat"><i>Shields</i><b style="color:var(--iceInk)">${v.shields}<em>/ ${MAXS}</em></b></div></div>
  ${banner}
  <div class="card">
-  <div class="ch"><b>This Week</b><button class="planbtn" id="goal" aria-label="Change weekly plan">Plan <b>${S.next!==S.plan?`${S.plan} → ${S.next}`:S.plan} / week</b>${ic('edit',12)}</button></div>
-  <div class="tw">
-   <div class="meter"><div class="cnt">${Math.min(v.n,S.plan)}<em> / ${S.plan}</em></div>
-    <div class="bar">${Array.from({length:S.plan},(_,i)=>`<i class="${i<v.n?'on':''}"></i>`).join('')}</div>
-    <small>${cap}</small></div>
-   ${b1}${b2}
-  </div>
-  <p class="expl">Shields are used for you if you miss your plan: 1 for a week with at least 1 workout, 2 for a week with none.</p>
+  <div class="ch"><b>This Week</b><button class="cnt" id="goal" aria-label="Weekly plan, tap to change">${Math.min(v.n,S.plan)}<em> / ${S.plan}</em></button></div>
+  <div class="bar">${bars}</div>
+  <div class="tw">${b1}${b2}</div>
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
