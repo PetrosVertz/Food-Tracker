@@ -26,22 +26,22 @@ header p{color:var(--muted);margin-top:6px;max-width:640px}
 .top h2{flex:1;text-align:center;font-size:17px;font-weight:700;margin-right:40px}
 .top span{width:40px;display:grid;place-items:center}
 
-.hero{display:flex;flex-direction:column;align-items:center;padding:2px 0 10px;position:relative}
-.glow{position:absolute;top:0;width:230px;height:140px;border-radius:50%;filter:blur(42px);opacity:.38;background:var(--fm);transition:background .6s}
+.hero{display:flex;flex-direction:column;align-items:center;padding:4px 0 6px;position:relative}
+.glow{position:absolute;top:6px;width:150px;height:80px;border-radius:50%;filter:blur(40px);opacity:.14;background:var(--fm);transition:background .6s}
 .hrow{display:flex;align-items:center;gap:6px;position:relative}
-.flame{width:72px;height:90px}
+.flame{width:44px;height:56px}
 .flame .f{transform-origin:32px 78px}
 .f1{animation:fl 2.4s ease-in-out infinite}.f2{animation:fl 1.8s ease-in-out infinite reverse}.f3{animation:fl 1.4s ease-in-out infinite}
 @keyframes fl{50%{transform:scale(.95,1.06) skewX(-2deg)}}
-.big{font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--fn);font-style:italic;font-variant-numeric:tabular-nums;transition:color .6s}
+.big{font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--fn);font-variant-numeric:tabular-nums;transition:color .6s}
 .bump{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
-@keyframes bump{40%{transform:scale(1.14)}}
+@keyframes bump{40%{transform:scale(1.05)}}
 .ignite{animation:ign .9s ease-out}
-@keyframes ign{0%{transform:scale(.6);filter:brightness(2.2)}60%{transform:scale(1.15)}}
+@keyframes ign{0%{opacity:.4}}
 .meta{display:flex;align-items:center;gap:8px;margin-top:4px;position:relative}
-.meta>span:first-child{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:600}
-.chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--acc);color:var(--on);display:flex;gap:4px;align-items:center}
-.chip.ice{background:color-mix(in srgb,var(--ice) 22%,transparent);color:var(--iceInk)}
+.meta>span:first-child{font-size:13px;color:var(--muted)}
+.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--ink);display:flex;gap:4px;align-items:center}
+.chip.ice{background:color-mix(in srgb,var(--ice) 14%,transparent);color:var(--iceInk)}
 .chip.off{background:var(--card2);color:var(--muted)}
 .t-ember{--fd:#9a3412;--fm:#f97316;--fb:#fdba74;--fc:#fff4e0;--fn:light-dark(#c2410c,#fdba74)}
 .t-azure{--fd:#1e3a8a;--fm:#2563eb;--fb:#60a5fa;--fc:#e0f2fe;--fn:light-dark(#1d4ed8,#60a5fa)}
@@ -66,27 +66,27 @@ header p{color:var(--muted);margin-top:6px;max-width:640px}
 .lock b{color:var(--ink)}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:10px}
 .day{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);font-weight:600}
-.day span{width:100%;aspect-ratio:1;max-width:44px;border-radius:12px;background:var(--empty);display:grid;place-items:center;color:var(--on);transition:background .2s,transform .2s}
+.day span{width:100%;aspect-ratio:1;max-width:36px;border-radius:50%;background:var(--empty);display:grid;place-items:center;color:var(--on);transition:background .2s,transform .2s}
 .day:active span{transform:scale(.9)}
 .day.on span{background:var(--acc)}
 .day.bn span{background:var(--ice);color:#04263a}
 .day.xx span{background:color-mix(in srgb,var(--muted) 45%,transparent)}
 .hint{font-size:11px;color:var(--muted);text-align:center;margin:-4px 0 10px}
 .track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 8px repeat(2,minmax(0,.6fr));gap:6px;align-items:end}
-.seg{height:30px;border-radius:9px;background:var(--empty);transition:background .25s}
+.seg{height:8px;border-radius:4px;background:var(--empty);transition:background .25s}
 .seg.p.d{background:var(--acc)}
-.seg.b{background:transparent;border:2px dashed color-mix(in srgb,var(--ice) 60%,transparent)}
-.seg.b.d{background:var(--ice);border:0}
-.seg.c{height:18px;opacity:.5}.seg.c.d{background:color-mix(in srgb,var(--muted) 45%,transparent)}
+.seg.b{background:color-mix(in srgb,var(--ice) 14%,var(--empty))}
+.seg.b.d{background:var(--ice)}
+.seg.c{height:6px;opacity:.5}.seg.c.d{background:color-mix(in srgb,var(--muted) 45%,transparent)}
 .tl{display:grid;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
 .tl i{display:block;height:3px;border-radius:2px;margin-bottom:3px}
-.msg{margin-top:8px;font-size:13px;display:flex;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:8px 10px}
-.msg b{color:var(--ink)}.msg.ice b{color:var(--iceInk)}.msg.ice svg{color:var(--iceInk)}.msg.mute{color:var(--muted)}
+.msg{margin-top:10px;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.msg b{color:var(--text);font-weight:600}.msg svg{opacity:.8}.msg.mute{color:var(--muted)}
 .msg svg{flex:none}
 
 svg{fill:currentColor}
 .shields{display:flex;gap:7px}
-.shields svg{width:28px;height:32px}
+.shields svg{width:22px;height:26px}
 .sh-on{fill:url(#shG);stroke:var(--ice)}.sh-off{fill:none;stroke:var(--muted);stroke-dasharray:3 3;opacity:.7}
 .sh-new{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(0)}}
@@ -97,14 +97,14 @@ svg{fill:currentColor}
 .cost b{display:flex;align-items:center;gap:3px;color:var(--text);font-size:13px;margin-bottom:2px}
 .cost svg{color:var(--iceInk)}
 
-.saved{background:linear-gradient(135deg,color-mix(in srgb,var(--ice) 25%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--ice) 40%,transparent)}
-.lost{background:linear-gradient(135deg,color-mix(in srgb,var(--red) 18%,var(--card)),var(--card))}
-.banner .ttl{font-size:14px;font-weight:700;display:flex;gap:6px;align-items:center}
+.saved .ttl svg{color:var(--iceInk)}
+.lost .ttl svg{color:var(--red)}
+.banner{padding:10px 14px}.banner .ttl{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
 .banner p{font-size:12px;color:var(--muted);margin-top:2px}
 
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 46px;gap:5px}
 .cal .h{font-size:10px;color:var(--muted);text-align:center;font-weight:600}
-.d{aspect-ratio:1;border-radius:7px;background:var(--empty);display:grid;place-items:center;color:var(--on)}
+.d{height:22px;border-radius:6px;background:var(--empty);display:grid;place-items:center;color:var(--on)}
 .d.w{background:var(--acc)}.d.x{background:var(--ice);color:#04263a}.d.z{background:color-mix(in srgb,var(--muted) 45%,transparent)}
 
 .wk{font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px}
@@ -112,7 +112,7 @@ svg{fill:currentColor}
 .leg{display:flex;gap:12px;margin-top:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
 .leg span{display:flex;align-items:center;gap:5px}.leg i{width:10px;height:10px;border-radius:3px}
 
-.endwk{width:100%;margin-top:12px;min-height:48px;border-radius:16px;background:var(--text);color:var(--sheet);font-weight:700;display:flex;gap:8px;align-items:center;justify-content:center}
+.endwk{width:100%;margin-top:12px;min-height:44px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center}
 
 /* dialog + toast inside the phone */
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:5;border-radius:30px 30px 0 0}
@@ -128,7 +128,7 @@ svg{fill:currentColor}
 .pick button{min-height:52px;border-radius:14px;background:var(--card2);font-size:20px;font-weight:800}
 .pick button.sel{background:var(--acc);color:var(--on)}
 .pick-note{font-size:12px;color:var(--muted);margin-top:10px}
-.toast{position:absolute;left:14px;right:14px;top:58px;z-index:6;background:var(--text);color:var(--sheet);border-radius:16px;padding:11px 14px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-10px);transition:.3s;pointer-events:none}
+.toast{position:absolute;left:50%;top:12px;z-index:6;translate:-50% 0;white-space:nowrap;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18);color:var(--text);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:500;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-10px);transition:.3s;pointer-events:none}
 .toast.show{opacity:1;transform:none}
 
 /* side panel */
@@ -162,14 +162,12 @@ ol.steps b{color:var(--ink)}
  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
- <linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fd)"/><stop offset=".6" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fb)"/></linearGradient>
- <linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fc)"/></linearGradient>
  <linearGradient id="c1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0c4a6e"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
 </defs></svg>
 
 <header>
  <h1>Consistency Streak, try it out</h1>
- <p>A working mock-up of the new pop-up. Tap days to log workouts, change your plan, then press End Week to see what the new rules do. Sample numbers, nothing is saved to the app.</p>
+ <p>A working mock-up of the new pop-up. Tap the round day buttons to log workouts, tap Your Plan to change it, then press End Week to see what the new rules do. Sample numbers, nothing is saved to the app.</p>
 </header>
 
 <div class="wrap">
@@ -187,7 +185,8 @@ ol.steps b{color:var(--ink)}
    <ol class="steps">
     <li>Tap <b>3 days</b>: the plan is done, the streak grows by 3.</li>
     <li>Tap <b>2 more</b>: you hit 5 workouts and earn a Shield.</li>
-    <li>Tap a 6th or 7th day: no extra reward, it says rest is fine.</li>
+    <li>Tap a 6th or 7th day: no extra reward.</li>
+    <li>Pick <b>Shields Full</b>: each extra day above the plan adds +1.</li>
     <li>Clear the week to 1 day and press <b>End Week</b>: use a Shield and watch the flame freeze.</li>
     <li>Next week, finish the plan: the flame lights again.</li>
    </ol>
@@ -201,11 +200,10 @@ ol.steps b{color:var(--ink)}
    <div class="rules">
     <div><svg width="18" height="18" style="color:var(--ink)"><use href="#chk"/></svg><span>Finish your weekly plan: streak goes up by your plan (3 a week = +3). Extra workouts don't add streak.</span></div>
     <div><svg width="18" height="20" style="color:var(--iceInk)"><use href="#shield"/></svg><span>Reach 5 workouts in a week: earn 1 Shield. Hold up to 4.</span></div>
-    <div><svg width="18" height="18" style="color:var(--iceInk)"><use href="#plus"/></svg><span>Shields full: the Shield turns into +1 streak instead.</span></div>
+    <div><svg width="18" height="18" style="color:var(--iceInk)"><use href="#plus"/></svg><span>Shields full (4/4): every extra workout above your plan adds +1 streak, up to 5 workouts a week.</span></div>
     <div><svg width="18" height="18" style="color:var(--iceInk)"><use href="#snow"/></svg><span>Missed your plan: 1 Shield saves it if you trained at least once, 2 if you did nothing. The saved week adds no streak.</span></div>
     <div><svg width="18" height="18" style="color:var(--muted)"><use href="#lock"/></svg><span>A new plan starts next Monday; this week keeps the old one.</span></div>
    </div>
-   <p class="note">Your rules don't say how much a "full Shields" bonus is worth. I used +1 streak; tell me if you want something else.</p>
   </section>
   <section>
    <h2>What happened</h2>
@@ -218,7 +216,7 @@ ol.steps b{color:var(--ink)}
 {
 const ic=(id,w=16,h=w,c='')=>`<svg width="${w}" height="${h}" class="${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const DN=['M','T','W','T','F','S','S'];
-const MAXS=4, OPT=5, FULL_BONUS=1;
+const MAXS=4, OPT=5;
 const $=id=>document.getElementById(id);
 
 const presets={
@@ -237,11 +235,11 @@ let S, log=[], prev={};
 
 function view(){
  const n=S.days.filter(Boolean).length, met=n>=S.plan, five=n>=OPT;
- const shieldGain=five&&S.shields<MAXS?1:0, bonus=five&&S.shields>=MAXS?FULL_BONUS:0;
- return {n,met,five,shieldGain,bonus,shields:S.shields+shieldGain,streak:S.streak+(met?S.plan:0)+bonus,frozen:S.frozen&&!met};
+ const full=S.shields>=MAXS, shieldGain=five&&!full?1:0, bonus=full?Math.max(0,Math.min(n,OPT)-S.plan):0;
+ return {n,met,five,full,shieldGain,bonus,shields:S.shields+shieldGain,streak:S.streak+(met?S.plan:0)+bonus,frozen:S.frozen&&!met};
 }
 function tier(v,st){if(v.frozen)return 't-frozen';if(st===0)return 't-out';return st<50?'t-ember':st<150?'t-azure':'t-violet'}
-const flame=()=>`<svg class="flame" viewBox="0 0 64 80"><path class="f f1" fill="url(#g1)" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/><path class="f f2" fill="url(#g2)" opacity=".9" d="M32 30c4 8 13 13 13 25 0 10-6 17-13 17s-13-7-13-17c0-6 3-9 5-12 1 4 3 6 5 6-2-7 0-14 3-19Z"/><path class="f f3" fill="var(--fc)" opacity=".85" d="M32 50c2 4 6 7 6 12 0 5-3 8-6 8s-6-3-6-8c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9Z"/></svg>`;
+const flame=()=>`<svg class="flame" viewBox="0 0 64 80"><defs><linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fd)"/><stop offset=".6" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fb)"/></linearGradient><linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--fm)"/><stop offset="1" stop-color="var(--fc)"/></linearGradient></defs><path class="f f1" fill="url(#g1)" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/><path class="f f2" fill="url(#g2)" opacity=".9" d="M32 30c4 8 13 13 13 25 0 10-6 17-13 17s-13-7-13-17c0-6 3-9 5-12 1 4 3 6 5 6-2-7 0-14 3-19Z"/><path class="f f3" fill="var(--fc)" opacity=".85" d="M32 50c2 4 6 7 6 12 0 5-3 8-6 8s-6-3-6-8c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9Z"/></svg>`;
 const crystal=()=>`<svg class="flame" viewBox="0 0 64 80"><path fill="url(#c1)" d="M32 4 50 34 46 66 32 76 18 66 14 34Z"/><path fill="#e0f2fe" opacity=".55" d="M32 4 38 36 32 76 26 36Z"/><path fill="none" stroke="#e0f2fe" stroke-width="1.2" opacity=".8" d="M14 34h36M18 66l14-30 14 30"/><path fill="#fff" opacity=".7" d="m44 18 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>`;
 const ember=()=>`<svg class="flame" viewBox="0 0 64 80" style="opacity:.5"><path fill="none" stroke="currentColor" stroke-width="3" d="M32 4c6 14 22 22 22 44 0 16-10 28-22 28S10 64 10 48c0-10 5-16 9-21 1 7 4 11 8 12-3-13 0-24 5-35Z"/></svg>`;
 
@@ -265,25 +263,22 @@ function render(){
  const avg=(()=>{const a=[...S.hist.map(h=>h.d.filter(Boolean).length)];return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'–'})();
  const chip=v.frozen?`<span class="chip ice">${ic('snow',12)}Protected</span>`:v.streak===0?'<span class="chip off">Not Started</span>':'<span class="chip">Active</span>';
  let msgs='';
- if(v.met)msgs+=`<div class="msg">${ic('chk',16)}<span>Plan done${v.frozen?'':''} — <b>+${S.plan} streak</b>${S.frozen?', flame lit again':''}</span></div>`;
- else msgs+=`<div class="msg">${ic('chk',16)}<span>${v.n} of ${S.plan} done — <b>${S.plan-v.n} more</b> for +${S.plan} streak</span></div>`;
- if(v.n>OPT)msgs+=`<div class="msg mute">${ic('moon',16)}<span>Workout ${v.n} gives no extra reward. Rest is part of training.</span></div>`;
- else if(v.five)msgs+=v.shieldGain?`<div class="msg ice">${ic('shield',16,18)}<span><b>Shield earned</b> for reaching 5 this week</span></div>`
-   :`<div class="msg ice">${ic('plus',16)}<span>Shields full, so this one became <b>+${FULL_BONUS} streak</b></span></div>`;
- else if(S.plan<OPT)msgs+=`<div class="msg ice">${ic('shield',16,18)}<span><b>${OPT-v.n} more workout${OPT-v.n>1?'s':''}</b> ${S.shields>=MAXS?`gives +${FULL_BONUS} streak (Shields full)`:'earns a Streak Shield'}</span></div>`;
- let segs='';for(let i=0;i<5;i++)segs+=`<div class="seg ${i<S.plan?'p':'b'} ${i<v.n?'d':''}"></div>`;
- segs+=`<div></div><div class="seg c ${v.n>5?'d':''}"></div><div class="seg c ${v.n>6?'d':''}"></div>`;
- const pc=S.plan, bc=OPT-S.plan;
- const tl=`<div class="tl" style="grid-template-columns:${pc}fr ${bc?bc+'fr ':''}8px 1.2fr"><span><i style="background:var(--acc)"></i>Plan · +${S.plan}</span>${bc?'<span><i style="background:var(--ice)"></i>Bonus · Shield</span>':''}<span></span><span><i style="background:var(--empty)"></i>Rest</span></div>`;
+ const left=S.plan-v.n;
+ if(!v.met)msgs=`${ic('chk',14)}<span>${v.n} of ${S.plan} done · <b>${left} more</b> for +${S.plan} streak</span>`;
+ else if(v.n>OPT)msgs=`${ic('moon',14)}<span>Plan done. Past 5 there's no extra reward, rest well.</span>`;
+ else if(v.full)msgs=`${ic('chk',14)}<span>Plan done · <b>+${S.plan+v.bonus} streak</b>${S.plan<OPT&&v.n<OPT?' · each extra day +1':''}</span>`;
+ else if(v.five)msgs=`${ic('shield',14,16)}<span>Plan done · <b>Shield earned</b></span>`;
+ else msgs=`${ic('chk',14)}<span>Plan done · <b>+${S.plan} streak</b> · ${OPT-v.n} more for a Shield</span>`;
+ msgs=`<div class="msg">${msgs}</div>`;
  const b=S.banner;
- const banner=b?(b.t==='saved'?`<div class="card banner saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.z?'No workouts, so it cost 2 Shields.':'You trained, so it cost 1 Shield.'} Your streak is safe. Finish this week's plan to light the flame again.</p></div>`
-   :`<div class="card banner lost"><div class="ttl">${ic('x',14)}Streak Ended at ${b.was}</div><p>${b.why} Every new week is a fresh start.</p></div>`):'';
+ const banner=b?(b.t==='saved'?`<div class="card banner saved"><div class="ttl">${ic('snow',16)}Last Week Was Saved</div><p>${b.z?'No workouts, so it cost 2 Shields.':'You trained, so it cost 1 Shield.'} Finish this week's plan to light the flame again.</p></div>`
+   :`<div class="card banner lost"><div class="ttl">${ic('x',14)}Streak Ended at ${b.was}</div><p>${b.why}</p></div>`):'';
  const shieldsHtml=Array.from({length:MAXS},(_,i)=>`<svg class="${i<v.shields?'sh-on':'sh-off'} ${i===v.shields-1&&v.shieldGain&&prev.shields<v.shields?'sh-new':''}"><use href="#shield"/></svg>`).join('');
 
  $('app').innerHTML=`
  <div class="hero ${t}"><div class="glow"></div>
   <div class="hrow" id="hrow">${v.frozen?crystal():v.streak===0?ember():flame()}<div class="big" id="big">${v.streak}</div></div>
-  <div class="meta"><span>WORKOUT STREAK</span>${chip}</div></div>
+  <div class="meta"><span>workout streak</span>${chip}</div></div>
  <div class="card stats">
   <div class="stat"><i>Longest</i><b>${Math.max(S.longest,v.streak)}</b></div>
   <div class="stat"><i>Avg Week</i><b>${avg}<em>workouts</em></b></div>
@@ -294,20 +289,18 @@ function render(){
   <div class="plan"><button class="goal" id="goal" aria-label="Change weekly plan"><i>Your Plan</i><b>${S.plan} <em>/ week</em></b>${ic('edit',13)}</button>
    <div class="lock">${ic('lock',13)}<span>${S.next!==S.plan?`From next Monday: <b>${S.next} / week</b>`:'Locked for this week.<br>Changes start next Monday.'}</span></div></div>
   <div class="days">${DN.map((d,i)=>`<button class="day ${dayCls(i)}" data-d="${i}" aria-pressed="${!!S.days[i]}" aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}"><span>${S.days[i]?ic('chk',16):''}</span>${d}</button>`).join('')}</div>
-  <p class="hint">Tap a day to log or remove a workout</p>
-  <div class="track">${segs}</div>${tl}
   ${msgs}
  </div>
  <div class="card">
-  <div class="srow"><div><div class="ch" style="margin-bottom:3px"><b>Streak Shields</b></div><p>${v.shields>=MAXS?`Full. More Shields turn into +${FULL_BONUS} streak.`:'Reach 5 workouts in a week to earn one.'}</p></div><div class="shields">${shieldsHtml}</div></div>
-  <div class="cost"><div><b>${ic('shield',13,15)}1 Shield</b>Saves a week with at least 1 workout</div><div><b>${ic('shield',13,15)}${ic('shield',13,15)}2 Shields</b>Saves a week with no workouts</div></div>
+  <div class="srow"><div><div class="ch" style="margin-bottom:3px"><b>Streak Shields</b></div><p>${v.shields>=MAXS?'Full. Extra workouts now add +1 streak each.':'Reach 5 workouts in a week to earn one.'}</p></div><div class="shields">${shieldsHtml}</div></div>
+  <p class="msg">Saves a missed week: 1 Shield, or 2 if you didn't train.</p>
  </div>
  <div class="card">
   <div class="ch"><b>Training Activity</b><small>Last 4 weeks</small></div>
   <div class="cal">${calRows(v)}</div>
-  <div class="leg"><span><i style="background:var(--acc)"></i>Plan</span><span><i style="background:var(--ice)"></i>Bonus</span><span style="color:var(--iceInk)">${ic('snow',11)}Shield Used</span><span style="color:var(--red)">${ic('x',10)}Missed</span></div>
+  <div class="leg"><span><i style="background:var(--acc)"></i>Plan</span><span><i style="background:var(--ice)"></i>Extra</span><span style="color:var(--iceInk)">${ic('snow',11)}Shield Used</span><span style="color:var(--red)">${ic('x',10)}Missed</span></div>
  </div>
- <button class="endwk" id="endwk">End Week ${S.wk} — see what happens</button>`;
+ <button class="endwk" id="endwk">End Week ${S.wk}</button>`;
 
  if(prev.streak!==undefined&&v.streak!==prev.streak)$('big').classList.add('bump');
  if(prev.frozen&&!v.frozen&&v.streak>0)$('hrow').classList.add('ignite');
@@ -316,16 +309,16 @@ function render(){
  window.claude?.hot?.snapshot?.(()=>({S,log}));
 }
 
-let tt;function toast(html){const e=$('toast');e.innerHTML=html;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)}
+let tt;function toast(html){const e=$('toast');e.innerHTML=html;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1600)}
 function dialog(html){$('dlg').innerHTML=html;$('scrim').classList.add('open')}
 function closeDlg(){$('scrim').classList.remove('open')}
 function note(s){log.push(`<b>Week ${S.wk}:</b> ${s}`);if(log.length>30)log.shift()}
 
 function toggleDay(i){
  const before=view();S.days[i]=S.days[i]?0:1;const v=view();
- if(!before.met&&v.met)toast(`${ic('chk',16)}Plan done: +${S.plan} streak${S.frozen?', flame lit again':''}`);
- else if(!before.five&&v.five)toast(v.shieldGain?`${ic('shield',16,18)}Streak Shield earned`:`${ic('plus',16)}Shields full: +${FULL_BONUS} streak instead`);
- else if(v.n===6&&before.n===5)toast(`${ic('moon',16)}No extra reward past 5. Rest well.`);
+ if(!before.met&&v.met)toast(`${ic('chk',14)}+${S.plan} streak${S.frozen?' · flame lit again':''}`);
+ else if(v.bonus>before.bonus)toast(`${ic('plus',14)}+1 streak`);
+ else if(!before.five&&v.five&&v.shieldGain)toast(`${ic('shield',14,16)}Shield earned`);
  render();
 }
 
@@ -341,9 +334,9 @@ function endWeek(){
  const v=view();S.banner=null;
  if(v.met){
   S.streak=v.streak;S.shields=v.shields;
-  note(`plan met (${v.n}/${S.plan}) → +${S.plan} streak${v.shieldGain?', +1 Shield':v.bonus?`, Shields full → +${v.bonus} streak`:''}.`);
+  note(`plan met (${v.n}/${S.plan}) → +${S.plan} streak${v.shieldGain?', +1 Shield':v.bonus?`, Shields full → +${v.bonus} extra`:''}.`);
   const was=S.frozen;S.frozen=false;
-  toast(`${ic('chk',16)}Week kept: streak ${S.streak}${was?', flame lit again':''}`);
+  
   return closeWeek('ok');
  }
  const cost=v.n>0?1:2;
@@ -353,7 +346,7 @@ function endWeek(){
    <p>${v.n}/${S.plan} workouts. Use ${cost} Shield${cost>1?'s':''} to keep your streak of ${S.streak}?${cost>1?' It costs 2 because no workouts were logged.':''} The saved week adds no streak.</p>
    <div class="btns"><button class="btn pri" id="useS">Use ${cost} Shield${cost>1?'s':''}</button><button class="btn" id="noS">Let the Streak End</button></div>`);
   $('useS').onclick=()=>{closeDlg();S.shields-=cost;S.frozen=true;S.banner={t:'saved',cost,z:v.n===0};
-   note(`plan missed (${v.n}/${S.plan}) → ${cost} Shield${cost>1?'s':''} used, streak kept at ${S.streak}.`);toast(`${ic('snow',16)}Streak protected`);closeWeek('sv')};
+   note(`plan missed (${v.n}/${S.plan}) → ${cost} Shield${cost>1?'s':''} used, streak kept at ${S.streak}.`);toast(`${ic('snow',14)}Streak protected`);closeWeek('sv')};
   $('noS').onclick=()=>{closeDlg();breakStreak(v,'You chose not to use a Shield.')};
  }else breakStreak(v,cost===2&&S.shields===1?'No workouts needs 2 Shields and you had 1.':'No Shields left to save it.');
 }
