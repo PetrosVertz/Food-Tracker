@@ -2568,7 +2568,8 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 .sbx{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;border:0;background:none;cursor:pointer}
 .sbx i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid color-mix(in srgb,var(--t-supp) 65%,transparent);color:transparent;transition:background-color .25s,border-color .25s,color .2s}
 .sbr.done .sbx i{background:var(--t-supp);border-color:var(--t-supp);color:var(--t-bg)}
-.sbr.done .sbn b{color:var(--t-muted)} .sbr.done .sbic{opacity:.6}
+/* owner 20 Dec 2026: not taken yet = greyed out; ticked = normal colour (no strike-through) */
+.sbn b,.sbic{transition:color .3s ease,opacity .3s ease} .sbr:not(.done) .sbn b{color:var(--t-muted)} .sbr:not(.done) .sbic{opacity:.55}
 .sbx:active i{transform:scale(.9)}
 .sbr.tickin .sbx i{animation:sbFill .5s cubic-bezier(.2,.9,.3,1.3) both}
 .sbr.tickin .sbx svg *{stroke-dasharray:24;stroke-dashoffset:24;animation:sbDraw .32s .14s ease-out forwards}
@@ -2576,6 +2577,16 @@ body.ovopen #bgfx>*{animation-play-state:paused}
 @keyframes sbDraw{to{stroke-dashoffset:0}}
 @keyframes sbOutUp{to{opacity:0;transform:translate3d(0,-100%,0)}} @keyframes sbInUp{from{opacity:0;transform:translate3d(0,100%,0)}} @keyframes sbOutDn{to{opacity:0;transform:translate3d(0,100%,0)}} @keyframes sbInDn{from{opacity:0;transform:translate3d(0,-100%,0)}}
 @keyframes sbGlow{0%{filter:drop-shadow(0 0 0 transparent)}40%{filter:drop-shadow(0 0 8px var(--t-supp))}100%{filter:drop-shadow(0 0 0 transparent)}}
+/* owner 20 Dec 2026: everything taken = gold (ring, number, every tick), a short celebration when it happens, gold for the rest of the day */
+:root{--t-gold:#f5c542;--t-gold-ink:#f5c542;--t-on-gold:#1a1300} :root[data-theme="light"]{--t-gold:#e0a91b;--t-gold-ink:#7d5a00;--t-on-gold:#1a1300}
+.sbrg .arc{transition:stroke-dashoffset .7s cubic-bezier(.2,.9,.3,1),stroke .45s ease .3s} .sbrg b{transition:color .45s ease .3s}
+.spbox.gold .sbrg .arc{stroke:var(--t-gold)} .spbox.gold .sbrg b{color:var(--t-gold-ink)}
+.spbox.gold .sbr.done .sbx i{background:var(--t-gold);border-color:var(--t-gold);color:var(--t-on-gold)}
+.spbox.all .sbrg{animation:sbGold 1s ease-out}
+.spbox.all.open .sbr.done .sbx i{animation:sbGoldTick .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i,0) * 70ms + 250ms)}
+@keyframes sbGold{0%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}45%{transform:scale(1.12);filter:drop-shadow(0 0 9px var(--t-gold))}100%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}}
+@keyframes sbGoldTick{50%{transform:scale(1.2) rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){.spbox.all .sbrg,.spbox.all.open .sbr.done .sbx i{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.sbbody,.sbr,.sbch,.sbrg .arc{transition:none!important}.sbr.tickin .sbx i,.sbr.tickin .sbx svg *,.sbc i,.spbox.all .sbrg,.spbox.glowin::before,.spbox.glowin::after{animation:none!important;stroke-dashoffset:0}.sbc .ro{display:none}}
 /* owner 17 Dec (#2): Full Breakdown: which supplement changes what, one small box with a ! */
 .suppbox{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:12px 14px;border-radius:16px;background:var(--t-card);border:1px solid var(--t-glass-edge);color:var(--t-text);font-size:var(--fs-label);line-height:1.35}

@@ -252,7 +252,7 @@ const AthleteActions = (() => {
     fixWorkout: a => { const S = g('sessions') || [], n = S.filter(s => s && (s.date || String(s.start || '').slice(0, 10)) === a.date).length; return [...why.said(), T('whyFixWk', { d: DAY.test(a.date || '') ? dShow(a.date) : '', n })]; },
   };
   // the tools the coach looked up for this answer → plain names (unknown ones are left out)
-  const TOOLW = { workouts: 'whyTWk', exerciseHistory: 'whyTEx', weekPlan: 'whyTPlan', savedWorkouts: 'whyTSaved', diary: 'whyTDiary', targets: 'whyTTg', weightTrend: 'whyTW', supplements: 'whyTSupp',
+  const TOOLW = { workouts: 'whyTWk', exerciseHistory: 'whyTEx', weekPlan: 'whyTPlan', savedWorkouts: 'whyTSaved', diary: 'whyTDiary', targets: 'whyTTg', weightTrend: 'whyTW', supplements: 'whyTSupp', supplementAdvice: 'whyTSupp',
     fridge: 'whyTFridge', shopping: 'whyTShop', savedMeals: 'whyTMeals', foodLibrary: 'whyTFoods', weeklyDigest: 'whyTWeeks', muscleFlags: 'whyTFlags', memories: 'whyTMem', chatSearch: 'whyTChats',
     recoveryFull: 'whyTRec', recoveryForecast: 'whyTRec', recoveryWhatIf: 'whyTRec', nextWorkoutCheck: 'whyTRec', recoveryHistory: 'whyTRec', recoverySupport: 'whyTRec' };
   function basis(id, args, tools){ let out = []; try{ out = BASIS[id] ? BASIS[id](args || {}) : []; }catch(e){ out = []; }

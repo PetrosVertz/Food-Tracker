@@ -38,6 +38,7 @@ const AthleteTools = (() => {
     RecoveryPlus: () => typeof RecoveryPlus !== 'undefined' ? RecoveryPlus : undefined,
     exByName: () => typeof exByName !== 'undefined' ? exByName : undefined,
     AthleteRecHist: () => typeof AthleteRecHist !== 'undefined' ? AthleteRecHist : undefined,
+    SuppAdvice: () => typeof SuppAdvice !== 'undefined' ? SuppAdvice : undefined,
   };
   const G = n => { try{ return REF[n] ? REF[n]() : undefined; }catch(e){ return undefined; } };
   const dk = d => { const x = d instanceof Date ? d : new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
@@ -100,6 +101,14 @@ const AthleteTools = (() => {
       const sp = G('supps') || [], sl = G('suppLog') || {}, { from, to } = range(a, 7); if(!sp.length) return 'No supplements set up.';
       const days = Object.keys(sl).filter(d => d >= from && d <= to).sort();
       return `Supplements: ${sp.map(s => s.name + (s.dose ? ' ' + s.dose : '')).join(', ')}.` + (days.length ? '\n' + days.map(d => { const tk = (sl[d] && sl[d].takes) || {}; return `${d}: ${Object.keys(tk).filter(k => (tk[k] || []).length).map(k => `${(sp.find(s => s.id === k) || {}).name || k} at ${tk[k].join(', ')}`).join('; ') || (sl[d] && sl[d].ans === 'no' ? 'said none taken' : 'none ticked')}`; }).join('\n') : ' No ticks in that range.'); } },
+    // owner 20 Dec 2026: the coaches recommend or advise against supplements from the user's own records (js/supp-advice.js; plain rules, never a guess)
+    // the rules (label doses, ask a doctor, never diagnose) come with the answer, so the desc stays short (prompt size)
+    supplementAdvice: { desc: 'supplement verdicts from their records + catalogue facts {name}', run(a){
+      const A = G('SuppAdvice'); if(!A) return 'Supplement advice unknown.'; let out = A.text();
+      const sp = G('supps') || [], ids = sp.map(s => (A.rowOf(s) || {}).id).filter(Boolean);
+      if(a && a.name){ const r = A.rowOf({ name: a.name }); if(r) ids.unshift(r.id); else out += `\n${a.name}: not in the catalogue (unknown: say so, do not guess a dose).`; }
+      const fx = [...new Set(ids)].slice(0, 12).map(id => A.facts(id)).filter(Boolean); if(fx.length) out += '\nCatalogue facts:\n- ' + fx.join('\n- ');
+      return out; } },
     fridge: { desc: 'what is in the Inventory (fridge) list', run(){
       const s = G('settings') || {}, f = G('fridge') || []; if(G('ui') && G('ui').noKitchen) return 'Inventory is switched off (unknown).';
       return f.length ? f.slice(0, 60).map(x => x.name + (x.qty ? ` ${x.qty}${x.unit || ''}` : '')).join(', ') : 'Inventory list is empty or not kept (unknown).'; } },

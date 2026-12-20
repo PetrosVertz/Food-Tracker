@@ -43,7 +43,7 @@ Type tags: Pre-Workout · During Workout · Post-Workout · Workout · Health
 - **Συμβουλή:** Μεγάλη δόση: πάρε την 60 με 90 λεπτά πριν από σκληρή προπόνηση, σε περίπου 750 ml νερό, μαζί με ένα σνακ με υδατάνθρακες για να το αντέξει το στομάχι. Δοκίμασε πρώτα μικρότερη δόση. Απόφυγέ την αν πρέπει να περιορίσεις το αλάτι.
 
 ### 5. HMB
-- **Type:** Pre-Workout
+- **Type:** Workout
 - **Dose:** 3 g (each + or - press: 0.5 g)
 - **When:** Any time
 - **Tip:** Take 3 g a day with meals, on training days about 30 to 60 minutes before the workout. It works with daily use and helps most when you are new to training or cutting.
@@ -605,8 +605,8 @@ Type tags: Pre-Workout · During Workout · Post-Workout · Workout · Health
 - **Type:** Health
 - **Dose:** 500 mg (each + or - press: 100 mg)
 - **When:** Dinner
-- **Tip:** Take 500 mg with a meal that has some fat, and with black pepper if the product has it, so it absorbs better. The time does not matter.
-- **Συμβουλή:** Πάρε 500 mg με γεύμα που έχει λίγο λίπος και με μαύρο πιπέρι αν το προϊόν το περιέχει, για καλύτερη απορρόφηση. Η ώρα δεν παίζει ρόλο.
+- **Tip:** Take 500 mg with a meal that has some fat, and with black pepper if the product has it, so it absorbs better. The time does not matter. Ask a doctor first if you take blood thinners.
+- **Συμβουλή:** Πάρε 500 mg με γεύμα που έχει λίγο λίπος και με μαύρο πιπέρι αν το προϊόν το περιέχει, για καλύτερη απορρόφηση. Η ώρα δεν παίζει ρόλο. Ρώτα πρώτα γιατρό αν παίρνεις αντιπηκτικά.
 
 ### 79. Bromelain (Βρωμελαΐνη)
 - **Type:** Post-Workout
@@ -674,8 +674,8 @@ Type tags: Pre-Workout · During Workout · Post-Workout · Workout · Health
 - **Type:** Health
 - **Dose:** 500 mg (each + or - press: 100 mg)
 - **When:** Breakfast
-- **Tip:** Take 500 mg with a meal. The effect on testosterone and appetite is small, and it can lower blood sugar. It smells like maple syrup.
-- **Συμβουλή:** Πάρε 500 mg με γεύμα. Η επίδραση στην τεστοστερόνη και στην όρεξη είναι μικρή και μπορεί να χαμηλώσει το σάκχαρο. Μυρίζει σιρόπι σφενδάμου.
+- **Tip:** Take 500 mg with a meal. The effect on testosterone and appetite is small, and it can lower blood sugar, so ask a doctor first if you take diabetes medicine. It smells like maple syrup.
+- **Συμβουλή:** Πάρε 500 mg με γεύμα. Η επίδραση στην τεστοστερόνη και στην όρεξη είναι μικρή και μπορεί να χαμηλώσει το σάκχαρο, γι’ αυτό ρώτα πρώτα γιατρό αν παίρνεις φάρμακα για διαβήτη. Μυρίζει σιρόπι σφενδάμου.
 
 ### 88. Shilajit
 - **Type:** Health

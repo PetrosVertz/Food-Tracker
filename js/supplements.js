@@ -74,8 +74,9 @@ function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';   // no
       <button class="sbx" type="button" data-stick aria-pressed="${done}" aria-label="${esc(t(done ? 'sbUntick' : 'sbTick', { n: suppName(s) }))}"><i>${svgIcon('check', 16, 2.8)}</i></button></div>`; }).join('');
   const n = L.filter(s => takesOf(d, s.id).length).length, was = SB.day === d && SB.cnt != null ? SB.cnt : n, C = 2 * Math.PI * 15, off = k => (C * (1 - k / L.length)).toFixed(2), open = !!ui.suppOpen;
   // only the taken number rolls (up when one is ticked, down when untaken); the "/4" stays still
+  // owner 20 Dec 2026 (everything done = gold, CLAUDE.md): all taken → ring, number and ticks gold ('gold' stays all day; 'all' = the moment it happened)
   const cnt = was !== n ? `<i class="ro ${n > was ? 'up' : 'dn'}">${was}</i><i class="rn ${n > was ? 'up' : 'dn'}">${n}</i>` : `<i>${n}</i>`;
-  return `<div class="spbox${open ? ' open' : ''}${n === L.length && was !== n ? ' all' : ''}" data-n="${n}"><button class="sbh" type="button" data-stog aria-expanded="${open}" aria-controls="sbBody">
+  return `<div class="spbox${open ? ' open' : ''}${n === L.length ? ' gold' : ''}${n === L.length && was !== n ? ' all' : ''}" data-n="${n}"><button class="sbh" type="button" data-stog aria-expanded="${open}" aria-controls="sbBody">
     <span class="sbrg"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" class="trk"/><circle cx="20" cy="20" r="15" class="arc" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off(was)}" data-to="${off(n)}" transform="rotate(-90 20 20)"/></svg><b><span class="sbc">${cnt}</span>/${L.length}</b></span>
     <span class="sbht"><b>${esc(t('tabSupps'))}</b><span class="sbti">${suppPic(20)}</span></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
     <div class="sbbody" id="sbBody"><div class="sbin">${rows}</div></div></div>`; }

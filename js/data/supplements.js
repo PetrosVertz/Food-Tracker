@@ -1,4 +1,4 @@
-// Supplements catalogue (owner 17 Dec, #3; grown to 100 on 20 Dec): the supplements people use most, with a typical label dose and what each one needs.
+// Supplements catalogue (owner 17 Dec, #3; grown to 100 on 20 Dec; checked 20 Dec: HMB is a Workout supplement, curcumin and fenugreek say to ask a doctor): the supplements people use most, with a typical label dose and what each one needs.
 // Plain data, no functions. Read by the Add Supplement window (quick picks, wire/02-food.js QUICK), the Log Food reminder cards and
 // Full Breakdown (js/today.js supplement needs). Doses are common label doses, always editable. A supplement never counts toward macros.
 //
@@ -50,7 +50,7 @@ const SUPP_DATA = [
   ['bicarb', 'Sodium Bicarbonate', 'Διττανθρακικό Νάτριο', 20, 'g', ['pre'], 0, { water: 750, with: 'carbs', carbs: 40, wo: 'pre', kind: 'pre', cat: 'power', step: 2.5,
     tip: ['A big dose: take it 60 to 90 minutes before hard training, in about 750 ml of water, with a carb snack so your stomach copes. Try a smaller dose first. Skip it if you need to limit salt.',
           'Μεγάλη δόση: πάρε την 60 με 90 λεπτά πριν από σκληρή προπόνηση, σε περίπου 750 ml νερό, μαζί με ένα σνακ με υδατάνθρακες για να το αντέξει το στομάχι. Δοκίμασε πρώτα μικρότερη δόση. Απόφυγέ την αν πρέπει να περιορίσεις το αλάτι.'] }],
-  ['hmb', 'HMB', 'HMB', 3, 'g', ['any'], 0, { with: 'meal', wo: 'pre', kind: 'pre', cat: 'power', step: 0.5,
+  ['hmb', 'HMB', 'HMB', 3, 'g', ['any'], 0, { with: 'meal', wo: 'any', kind: 'workout', cat: 'power', step: 0.5,
     tip: ['Take 3 g a day with meals, on training days about 30 to 60 minutes before the workout. It works with daily use and helps most when you are new to training or cutting.',
           'Πάρε 3 g τη μέρα με γεύματα, τις μέρες προπόνησης περίπου 30 με 60 λεπτά πριν. Δουλεύει με καθημερινή χρήση και βοηθά περισσότερο όταν ξεκινάς προπόνηση ή κάνεις διατροφή για απώλεια λίπους.'] }],
   ['betaine', 'Betaine', 'Βεταΐνη', 2.5, 'g', ['pre'], 0, { wo: 'pre', kind: 'pre', cat: 'power', step: 0.5,
@@ -278,8 +278,8 @@ const SUPP_DATA = [
     tip: ['Take 100 mg any time, with or without food, and drink plenty of water. It is for joints and skin and needs 4 to 8 weeks.',
           'Πάρε 100 mg όποτε θέλεις, με ή χωρίς φαγητό, και πιες άφθονο νερό. Είναι για αρθρώσεις και δέρμα και θέλει 4 με 8 εβδομάδες.'] }],
   ['curcumin', 'Turmeric / Curcumin', 'Κουρκουμίνη', 500, 'mg', ['dinner'], 0, { with: 'fat', wo: 'any', kind: 'health', cat: 'joints', step: 100,
-    tip: ['Take 500 mg with a meal that has some fat, and with black pepper if the product has it, so it absorbs better. The time does not matter.',
-          'Πάρε 500 mg με γεύμα που έχει λίγο λίπος και με μαύρο πιπέρι αν το προϊόν το περιέχει, για καλύτερη απορρόφηση. Η ώρα δεν παίζει ρόλο.'] }],
+    tip: ['Take 500 mg with a meal that has some fat, and with black pepper if the product has it, so it absorbs better. The time does not matter. Ask a doctor first if you take blood thinners.',
+          'Πάρε 500 mg με γεύμα που έχει λίγο λίπος και με μαύρο πιπέρι αν το προϊόν το περιέχει, για καλύτερη απορρόφηση. Η ώρα δεν παίζει ρόλο. Ρώτα πρώτα γιατρό αν παίρνεις αντιπηκτικά.'] }],
   ['bromelain', 'Bromelain', 'Βρωμελαΐνη', 500, 'mg', ['post'], 0, { with: 'empty', wo: 'post', kind: 'post', cat: 'joints', step: 50,
     tip: ['Take 500 mg on an empty stomach between meals, for soreness and swelling after training. Not with a meal, because then it works on the food instead.',
           'Πάρε 500 mg με άδειο στομάχι ανάμεσα στα γεύματα, για πόνο και πρήξιμο μετά την προπόνηση. Όχι με γεύμα, γιατί τότε δουλεύει πάνω στο φαγητό.'] }],
@@ -312,8 +312,8 @@ const SUPP_DATA = [
     tip: ['Take 400 mg in the morning, with or without food. Use it in blocks of a few weeks, then take a break. Check with a doctor if you have any health condition.',
           'Πάρε 400 mg το πρωί, με ή χωρίς φαγητό. Χρήση σε κύκλους μερικών εβδομάδων και μετά διάλειμμα. Ρώτα γιατρό αν έχεις οποιοδήποτε πρόβλημα υγείας.'] }],
   ['fenugreek', 'Fenugreek', 'Τριγωνέλλα', 500, 'mg', ['breakfast'], 0, { with: 'meal', wo: 'any', kind: 'health', cat: 'hormone', step: 100,
-    tip: ['Take 500 mg with a meal. The effect on testosterone and appetite is small, and it can lower blood sugar. It smells like maple syrup.',
-          'Πάρε 500 mg με γεύμα. Η επίδραση στην τεστοστερόνη και στην όρεξη είναι μικρή και μπορεί να χαμηλώσει το σάκχαρο. Μυρίζει σιρόπι σφενδάμου.'] }],
+    tip: ['Take 500 mg with a meal. The effect on testosterone and appetite is small, and it can lower blood sugar, so ask a doctor first if you take diabetes medicine. It smells like maple syrup.',
+          'Πάρε 500 mg με γεύμα. Η επίδραση στην τεστοστερόνη και στην όρεξη είναι μικρή και μπορεί να χαμηλώσει το σάκχαρο, γι’ αυτό ρώτα πρώτα γιατρό αν παίρνεις φάρμακα για διαβήτη. Μυρίζει σιρόπι σφενδάμου.'] }],
   ['shilajit', 'Shilajit', 'Shilajit', 250, 'mg', ['morning'], 0, { wo: 'any', kind: 'health', cat: 'hormone', step: 50,
     tip: ['Take 250 mg in the morning dissolved in warm water, on an empty stomach or with breakfast. Buy a purified, lab-tested one. Skip it if your iron levels are high.',
           'Πάρε 250 mg το πρωί διαλυμένα σε ζεστό νερό, με άδειο στομάχι ή με το πρωινό. Αγόρασε καθαρισμένο προϊόν με εργαστηριακό έλεγχο. Απόφυγέ το αν έχεις υψηλό σίδηρο.'] }],
