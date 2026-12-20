@@ -1,84 +1,422 @@
 <!DOCTYPE html>
-<!-- Interactive mock-up of the CURRENT exercise menu (Add Exercise), 20 Dec 2026, for the redesign.
-     Not part of the app: it runs the app's real code (../../index.html) inside a phone frame,
-     starts a sample Push workout and puts you on its last exercise, so the swipe up into the menu and the pull down out of it are the real ones. -->
+<!-- Mock-up of the CURRENT exercise menu (20 Dec 2026), not part of the app. Rebuilt by hand from the app's measured sizes, colours and swipe rules (js/wire/10-workout.js);
+     body figures (figs.webp) and data.js were exported from the real app. Live copy: https://claude.ai/artifact/B8fdu2kAg3quK3qy2mpt5r -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Exercise menu, current look</title>
-<meta name="claude:search" content="An interactive phone mock-up of a gym app's Add Exercise menu, running the app's real screens inside a phone frame. It opens on the last exercise of a sample workout: swipe up to bring the exercise menu up, pull its top down to put it away, and browse muscles, filters and search. Light and Dark switch above the phone.">
+<title>Exercise menu mock-up</title>
+<meta name="claude:search" content="An interactive phone mock-up of a gym app's Add Exercise menu during a live workout. Swipe up on the last exercise card to bring the menu up with it, pull the menu down to put it away, browse Upper, All Muscles and Lower, filter by muscle, area and equipment, search, and add exercises. Light and Dark looks.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#0e0f11);--ink:light-dark(#16181b,#eef0f2);--mut:light-dark(#555b62,#9aa0a6);--btn:light-dark(#fff,#1d1f22);--line:light-dark(#d3d5d9,#2c2e31);--acc:#c8f53a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:12px 16px 8px}
-h1{font-size:18px;margin:0;font-weight:700}
-p{margin:0;color:var(--mut);font-size:13px;text-align:center;padding:0 16px 10px}
-.seg{display:inline-flex;background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:3px}
-button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer;background:transparent;color:var(--ink)}
-.seg button.on{background:#16181b;color:var(--acc)}
-#again{background:var(--btn);border:1px solid var(--line)}
-button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-main{flex:1;display:grid;place-items:center;padding:0 0 16px;overflow:hidden}
-#box{width:390px;height:844px;transform-origin:top center;position:relative}
-#phone{width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #17181a,0 0 0 11px #3a3c40,0 24px 60px #0007;background:#000}
-iframe{width:390px;height:844px;border:0;display:block}
-#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px;color:#ccc;font-size:15px;pointer-events:none}
-/* on a phone: no frame, the app fills the screen */
-@media (max-width:520px){header{padding:8px 10px 6px}p{display:none}main{padding:0}
-  #box,#phone,iframe{width:100%;height:100%;border-radius:0;box-shadow:none;transform:none!important}}
+/* page around the phone */
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#0c0d0f;color:#e9eaec;font:15px/1.4 Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px 12px 8px}
+.top h1{font-size:16px;margin:0;font-weight:700}
+.seg2{display:inline-flex;background:#1d1f22;border:1px solid #2c2e31;border-radius:999px;padding:3px}
+.top button{font:inherit;font-size:13px;font-weight:650;border:0;border-radius:999px;padding:7px 13px;min-height:34px;cursor:pointer;background:transparent;color:#e9eaec}
+.seg2 button.on{background:#c8f53a;color:#0f1113}
+#again{background:#1d1f22;border:1px solid #2c2e31}
+.top button:focus-visible{outline:2px solid #c8f53a;outline-offset:2px}
+.note{margin:0;color:#9aa0a6;font-size:12px;text-align:center;padding:0 14px 10px}
+.stage{flex:1;display:grid;place-items:start center;overflow:hidden}
+#box{width:390px;height:844px;transform-origin:top center}
+#phone{position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;box-shadow:0 0 0 10px #17181a,0 0 0 11px #3a3c40,0 24px 60px #0008;isolation:isolate}
+@media (max-width:520px){.top{padding:6px 8px}.top h1,.note{display:none}.stage{place-items:stretch}
+  #box,#phone{width:100%;height:100%;transform:none!important;border-radius:0;box-shadow:none}}
+
+/* ===== the app (copied from the app's own sizes and colours) ===== */
+#phone{--bg:#000;--card:#161718;--cardb:rgba(255,255,255,.04);--pkb:rgba(255,255,255,.1);--ink:#eef0f2;--mut:#8d9399;--mut2:#aaafb4;--seg:#202124;--pill:#282b2e;
+  --field:#1d1e20;--line:#2c2e31;--okb:#3a3d41;--okc:#6b7178;--acc:#c8f53a;--acci:#c8f53a;--onind:#c8f53a;--onink:#0f1113;--use:#8d9399;--btn:#262729;
+  --dock:rgba(22,23,24,.86);--tip:rgba(0,0,0,.78);--dang:#ff7a7a;--shade:0%;
+  background:var(--bg);color:var(--ink);font:400 15px/21px Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#phone.light{--bg:#e2e3e6;--card:#fff;--cardb:rgba(0,0,0,.08);--pkb:rgba(50,55,60,.1);--ink:#16181b;--mut:#596067;--mut2:#596067;--seg:#e1e3e6;--pill:#eceef0;
+  --field:#ebecee;--line:#d3d5d9;--okb:#c9ccd1;--okc:#6b7178;--acc:#8cbb0d;--acci:#476300;--onind:#191c20;--onink:#c8f53a;--use:#6b7178;--btn:#e6e7ea;
+  --dock:rgba(255,255,255,.86);--tip:rgba(226,227,230,.78);--dang:#b02a2a;--shade:38%}
+:where(#phone) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:where(#phone) svg{display:block}
+.ses{position:absolute;inset:0;padding:0 16px;touch-action:none;user-select:none;-webkit-user-select:none}
+.seshead{height:56px;padding:20px 16px 8px;text-align:center;font-size:20px;font-weight:700;line-height:28px;color:var(--mut)}
+.exc{position:absolute;left:16px;right:16px;height:316px;background:var(--card);border:1px solid var(--cardb);border-radius:20px;padding:10px 16px 16px;will-change:transform}
+#phone.light .exc{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.extop{display:flex;justify-content:space-between;height:50px}
+.rank{width:50px;height:51px;background-size:contain;background-repeat:no-repeat}
+.wheel{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-top:3px;background:var(--card);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.5)}
+#phone.light .wheel{box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(0,0,0,.14)}
+.exname{margin-top:-1px;text-align:center;font-size:28px;font-weight:700;font-style:italic;letter-spacing:-.4px;line-height:32px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone.light .exname{color:#000}
+.exmeta{text-align:center;font-size:11px;font-weight:500;letter-spacing:-.2px;line-height:22px;margin-top:4px;color:var(--mut)}
+.sets{display:grid;gap:8px;margin:8px 1px 0}
+.setrow{display:grid;grid-template-columns:30px 1fr 1fr 48px;gap:8px;align-items:center;height:38px}
+.snum{font-size:15px;font-weight:800;text-align:center}
+.box{display:flex;align-items:center;justify-content:space-between;height:38px;background:var(--field);border:1px solid var(--line);border-radius:10px;color:var(--mut)}
+.box i{width:24px;height:36px;display:grid;place-items:center;color:var(--ink)}
+.box span{font-size:16px;font-weight:600;font-style:italic;opacity:.55}.box em{font-size:12px;font-weight:600;font-style:italic;margin-left:3px}
+.box.full span{opacity:1;color:var(--ink);font-weight:800}
+.ok{height:38px;border:1px solid var(--okb);background:var(--field);border-radius:10px;display:grid;place-items:center;color:var(--okc)}
+.ok.done{background:var(--acc);border-color:var(--acc);color:#0f1113}
+.exfoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 1px 0}
+.exfoot div{height:36px;border-radius:999px;display:grid;place-items:center;font-size:15px;font-weight:800}
+.newset{color:var(--acci);background:var(--btn) linear-gradient(rgba(255,255,255,.07),transparent 55%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14)}
+.skip{background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+#phone.light .newset{background:#e6e7ea linear-gradient(rgba(255,255,255,.7),transparent 55%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),inset 0 1px 0 #fff}
+.tip{position:absolute;left:0;right:0;bottom:128px;height:34px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.2px;color:#fff;background:linear-gradient(transparent,var(--tip));padding-bottom:4px;width:100%}
+#phone.light .tip{color:var(--ink)}
+.dock{position:absolute;left:8px;right:8px;bottom:10px;height:118px;border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--dock);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -12px 22px -14px color-mix(in srgb,var(--acc) 30%,transparent),0 8px 24px rgba(0,0,0,.28)}
+.row1{display:flex;justify-content:space-between;height:50px}.row1 img{display:block}
+.dmid{flex:1;display:flex;flex-direction:column;align-items:center;padding-top:7px;gap:0}
+.dmid small{font-size:11px;font-weight:500;color:var(--mut);line-height:13px}
+.dots{display:flex;gap:2px;height:24px;align-items:center}.dots b{width:14px;display:grid;place-items:center}.dots b::before{content:"";width:6px;height:6px;border-radius:3px;background:var(--line)}
+.dots b.on{width:24px}.dots b.on::before{width:18px;background:var(--acc)}
+.row2{display:flex;gap:12px;height:44px}
+.row2 div{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-size:15px;font-weight:700}
+.disc{width:120px;color:var(--dang);background:var(--btn) linear-gradient(rgba(255,255,255,.07),transparent 55%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14)}
+#phone.light .disc{background:#e6e7ea linear-gradient(rgba(255,255,255,.7),transparent 55%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),inset 0 1px 0 #fff,0 1px 3px rgba(0,0,0,.08)}
+.end{flex:1;color:#000;background:var(--acc) linear-gradient(rgba(255,255,255,.2),transparent 55%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.3)}
+
+/* ===== the exercise menu ===== */
+.menu{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--bg);border-radius:30px 30px 0 0;overflow:hidden;
+  box-shadow:0 -1px 0 rgba(255,255,255,.1),0 -10px 34px rgba(0,0,0,.22);transform:translate3d(0,110%,0);will-change:transform}
+#phone.light .menu{box-shadow:0 -1px 0 rgba(50,55,60,.1),0 -10px 34px rgba(0,0,0,.22)}
+.pktop{position:relative;padding:10px 14px 0;touch-action:none}
+.pktop::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
+.pkbar{display:grid;grid-template-columns:44px 1fr auto;align-items:center;height:56px;border-bottom:1px solid var(--line);margin:0 -14px;padding:0 0 0 6px}
+.pkbar h2{margin:0;text-align:center;font-size:17px;font-weight:800;letter-spacing:-.45px;line-height:20px;padding-left:38px}
+.back{width:44px;height:44px;display:grid;place-items:center}
+.pkr{display:flex;align-items:center;padding-right:14px}
+.bulb{width:44px;height:44px;background-size:44px 44px}
+.reset{width:38px;height:42px;display:grid;place-items:center;border-radius:12px}
+.pkreg{padding:9px 14px 4px;touch-action:none}
+.pkseg{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--seg);border-radius:999px;padding:4px;height:48px}
+.pkseg button{position:relative;z-index:1;height:40px;border-radius:999px;font-size:12px!important;font-weight:850!important;color:var(--mut2)!important;transition:color .2s}
+.pkseg button.on{color:var(--onink)!important}
+.ind{position:absolute;top:4px;left:4px;height:40px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--onind);box-shadow:0 3px 10px rgba(0,0,0,.133);transition:transform .34s cubic-bezier(.3,1.25,.5,1)}
+.pkfil{padding:6px 15px 5px;touch-action:none}
+.stg{overflow:hidden;transition:height .28s ease,opacity .2s}
+.stt{display:flex;justify-content:space-between;align-items:center;height:22px;margin-top:3px}
+.stt strong{font-size:12px;font-weight:850;letter-spacing:-.1px}
+.go{display:flex;align-items:center;gap:2px;font-size:10px!important;font-weight:800!important;color:var(--mut2)!important;padding:5px 2px!important}
+.rail{display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:6px 0 6px;margin:0 -15px 0 0;touch-action:pan-x}
+.rail::-webkit-scrollbar{display:none}
+.pb{flex:none;width:34px;height:37px;display:grid;place-items:center}
+.pill{flex:none;display:flex;align-items:center;gap:7px;height:37px;padding:0 13px!important;border-radius:999px;background:var(--pill)!important;font-size:12px!important;font-weight:790!important;line-height:12px;white-space:nowrap}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--pc)}
+.pill.tint{background:color-mix(in srgb,var(--pc) 16%,var(--card))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 40%,transparent)}
+.pill.sel{background:var(--onind)!important;color:var(--onink)!important;font-weight:820!important;box-shadow:0 2px 7px rgba(0,0,0,.133)}
+#phone:not(.light) .pill.sel{background:var(--acc)!important;color:#0f1113!important}
+.pill.selc{background:var(--pc)!important;color:var(--sink)!important}
+.pill.sel .dot,.pill.selc .dot{box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.pill img{width:14px;height:14px}
+.reopen{display:flex;align-items:center;gap:11px;margin:3px auto 0;height:37px;padding:0 18px!important;border-radius:999px;background:var(--pill)!important;font-size:12px!important;font-weight:800!important}
+.opt{font-size:10px;color:var(--mut2);line-height:14px;height:14px}
+.fh{display:flex;justify-content:center;padding-top:7px}
+.ft{font-size:10px;font-weight:850;letter-spacing:1.1px;line-height:12px;padding:1px 0;color:var(--mut2)}
+.path{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;padding:0 0 4px;min-height:26px}
+.crumb{font-size:12px!important;font-weight:850!important;letter-spacing:-.2px;line-height:15px;padding:4px 2px 3px!important;border-radius:4px}
+.sep{font-size:12px;color:var(--mut);padding:0 3px}
+#body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 13px 112px;touch-action:pan-y;scrollbar-width:none}
+#body::-webkit-scrollbar{display:none}
+.rtop{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:0 2px;touch-action:none}
+.rtop h2{margin:4px 0 0;font-size:17px;font-weight:850;letter-spacing:-.4px;line-height:20px}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:10px;line-height:12px;color:var(--mut2);padding-right:8px}
+.meta b{font-size:11px;font-weight:750;line-height:14px;color:var(--ink)}
+.hold{margin:5px 2px 10px;font-size:11px;font-weight:650;line-height:15px;color:var(--mut2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sec{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px 0}
+.sec b{font-size:14px;font-weight:850}.sec small{font-size:10px;color:var(--mut2)}
+.card{position:relative;height:202px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--pkb);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.024);overflow:hidden;cursor:pointer;transition:transform .16s,border-color .2s}
+.card:active{transform:scale(.97)}
+.card.added{border-color:var(--acc)}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.ctop{display:flex;justify-content:space-between;gap:5px;padding:9px 10px 0;height:31px}
+.eq{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;line-height:10px;color:var(--mut2);padding:4px 0}
+.eq img{width:14px;height:14px}
+.info{width:28px;height:28px;margin-top:-3px;display:grid;place-items:center;border-radius:50%;color:var(--mut2)}
+.art{flex:1;display:flex;justify-content:center;padding:4px 11px 0;overflow:hidden}
+.fig{width:104px;height:116px;max-width:94%;flex:none;opacity:.93;filter:drop-shadow(0 4px 5px #00000010);background-image:url(figs.webp);background-size:2080px 1740px;background-repeat:no-repeat}
+.cbot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:20px 9px 12px;text-align:center;background:linear-gradient(transparent 0,var(--card) 20%)}
+.name{font-size:14px;font-weight:820;font-style:italic;letter-spacing:-.25px;line-height:16px}
+.use{font-size:11px;font-weight:600;line-height:13px;color:var(--use)}
+.chk{position:absolute;right:8px;bottom:8px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#0f1113;display:grid;place-items:center}
+.sn{position:absolute;right:8px;bottom:8px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#0f1113;font-size:12px;font-weight:850;display:grid;place-items:center}
+.custom{margin-top:14px;width:100%;display:flex;align-items:center;justify-content:center;gap:14px;height:64px;border-radius:16px;border:2px dashed var(--line)!important;text-align:left}
+.custom .plus{width:28px;height:28px;border-radius:50%;background:var(--pill);display:grid;place-items:center}
+.custom strong{display:block;font-size:12px;font-weight:800}.custom small{font-size:10px;color:var(--mut2)}
+.none{grid-column:1/-1;text-align:center;padding:40px 0;color:var(--mut2);font-size:13px}
+.search{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:29px 13px 18px;background:linear-gradient(transparent,var(--bg) 40%,var(--bg))}
+.sbk{display:none;flex:none;width:48px;height:48px;border-radius:50%;place-items:center;background:var(--card)!important;border:1px solid var(--pkb)!important}
+.sbox{flex:1;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--pkb);box-shadow:0 3px 14px rgba(0,0,0,.055);color:var(--ink)}
+.sbox input{flex:1;border:0;background:none;outline:0;font:400 16px Inter,system-ui,sans-serif;color:var(--ink);padding:0 2px}
+.sbox input::placeholder{color:var(--mut)}
+.sbox input::-webkit-search-cancel-button,.sbox input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.sx{display:none;width:28px;height:28px;place-items:center;color:var(--mut2)}
+.menu.q .sbk,.menu.q .sx{display:grid}.menu.q .sbox{border:2px solid var(--acc)}
+.menu.q .pkreg,.menu.q .pkfil{display:none}
+.selbar{position:absolute;left:13px;right:13px;bottom:18px;height:48px;display:none;align-items:center;gap:8px;padding:0 6px;border-radius:999px;background:var(--card);border:1px solid var(--pkb);box-shadow:0 3px 14px rgba(0,0,0,.2)}
+.menu.selon .selbar{display:flex}.menu.selon .search{visibility:hidden}
+.selbar span{flex:1;text-align:center;font-size:13px;font-weight:800}
+.selx{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--pill)!important}
+.seladd{height:36px;padding:0 16px!important;border-radius:999px;background:var(--acc)!important;color:#0f1113!important;font-size:13px!important;font-weight:850!important}
+.toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:9px 14px;border-radius:999px;white-space:nowrap;transition:opacity .2s,transform .2s;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.ind,.stg,.card{transition:none}}
 </style></head><body>
-<header>
+<div class="top">
   <h1>Exercise Menu · Current</h1>
-  <div class="seg" role="group" aria-label="Theme"><button type="button" id="tLight">Light</button><button type="button" id="tDark">Dark</button></div>
+  <div class="seg2" role="group" aria-label="Look"><button type="button" id="tDark">Dark</button><button type="button" id="tLight">Light</button></div>
   <button type="button" id="again">Start Again</button>
-</header>
-<p>The real app with a sample Push workout. Swipe up on the last exercise (Pec Deck) to bring up the menu; pull its top down to put it away. On a computer, drag with the mouse.</p>
-<main><div id="box"><div id="phone"><iframe id="app" title="App" src="about:blank"></iframe></div><div id="msg">Loading…</div></div></main>
+</div>
+<p class="note">Rebuilt from the app's real sizes, colours and swipe motion. Swipe up on Pec Deck to open the menu, pull its top down to close it. Sample of 292 exercises.</p>
+<div class="stage"><div id="box"><div id="phone">
+
+  <div class="ses" id="ses">
+    <div class="seshead">Push Day</div>
+    <div class="exc" id="card">
+      <div class="extop"><span class="rank" id="rank"></span><span class="wheel"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.6" stroke-opacity=".45"/><circle cx="12" cy="12" r="9.4"/><circle cx="12" cy="12" r="4.6"/><path d="M10 7.86 7.92 3.53M14 7.86l2.08-4.33M16.48 10.98l4.68-1.07M15.6 14.87l3.75 2.99M12 16.6v4.8M8.4 14.87l-3.75 2.99M7.52 10.98 2.84 9.91"/></svg></span></div>
+      <div class="exname" id="cName">Pec Deck</div>
+      <div class="exmeta" id="cMeta"></div>
+      <div class="sets" id="cSets"></div>
+      <div class="exfoot"><div class="newset">+ New Set</div><div class="skip">Skip Exercise</div></div>
+    </div>
+    <button type="button" class="tip" id="tip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span>Swipe To Add Exercise</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="dock">
+      <div class="row1"><img id="clock" width="120" height="50" alt="Timer 0:01"><div class="dmid"><small>Push Day</small><div class="dots" id="dots"></div></div><img id="coach" width="56" height="50" alt="Coach"></div>
+      <div class="row2"><div class="disc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6"/></svg>Discard</div>
+        <div class="end"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h14v10H5"/><path fill="currentColor" stroke="none" d="M5 4h3.5v5H5zM12 4h3.5v5H12zM8.5 9H12v5H8.5zM15.5 9H19v5h-3.5z"/></svg>End Workout</div></div>
+    </div>
+  </div>
+
+  <div class="menu" id="menu" role="dialog" aria-label="Add Exercise">
+    <div class="pktop"><div class="pkbar"><button type="button" class="back" id="back" aria-label="Back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>Add Exercise</h2><div class="pkr"><button type="button" class="bulb" id="bulb" aria-label="What Next?"></button><button type="button" class="reset" id="reset" aria-label="Reset Filters"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.4h-4.4"/></svg></button></div></div></div>
+    <div class="pkreg"><div class="pkseg" id="seg"><span class="ind" id="ind"></span><button type="button" data-r="up">Upper</button><button type="button" data-r="all">All Muscles</button><button type="button" data-r="low">Lower</button></div></div>
+    <section class="pkfil"><div class="stg" id="stg"></div><div class="fh"><span class="ft">Filters</span></div><div class="path" id="path"></div></section>
+    <div id="body"><div class="rtop"><h2 id="rl">Exercises</h2><div class="meta" id="meta"></div></div><p class="hold" id="hold">Hold an Exercise to Select Several</p><div class="grid" id="grid"></div>
+      <button type="button" class="custom" id="custom"><span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span><strong>Create Custom Exercise</strong><small>Not in the library? Create your own.</small></span></button></div>
+    <div class="search"><button type="button" class="sbk" id="sbk" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label class="sbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search Exercises…" autocomplete="off" aria-label="Search Exercises"><button type="button" class="sx" id="sx" aria-label="Clear Search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label></div>
+    <div class="selbar"><button type="button" class="selx" id="selx" aria-label="Cancel Selection"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="seln">0 Selected</span><button type="button" class="seladd" id="seladd">Add (0)</button></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</div></div></div>
+<script src="data.js"></script>
 <script>
 {
-  const fr = document.getElementById('app'), msg = document.getElementById('msg'), box = document.getElementById('box');
-  let mode = 'dark';
-  try { mode = localStorage.getItem('mock.exmenu.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch(e){}
-  // the sample workout: two exercises with sets done, the last one fresh
-  const TPL = { id: 'mock', name: 'Push Day', type: 'push', exercises: [
-    { exId: 'bench', sets: 3, reps: '8' }, { exId: 'incline_db', sets: 3, reps: '10' }, { exId: 'pec_deck', sets: 3, reps: '12' } ] };
-  const DONE = [[[80, 8], [80, 8], [80, 7]], [[28, 10], [28, 9]]];
-  // it only ever clears saved data it wrote itself: where the real app has data (the same address), it stops instead
-  function seed(){
-    const ls = localStorage, mine = ls.getItem('mock.exmenu.owned') === '1', ft = Object.keys(ls).filter(k => k.startsWith('ft.'));
-    if(ft.length && !mine) throw new Error('real');
-    ls.setItem('mock.exmenu.owned', '1');
-    ft.forEach(k => ls.removeItem(k));
-    ls.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', theme: { mode, preset: 'lime' } }));
-    ls.setItem('ft.profile.v1', JSON.stringify({ sex: 'm' }));
+const $ = id => document.getElementById(id), M = window.MOCK, phone = $('phone'), ses = $('ses'), card = $('card'), menu = $('menu'), body = $('body');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- data ----------
+const EX = new Map(M.ex.map((a, i) => [a[0], { id: a[0], n: a[1], e: a[2], eq: a[3], r: a[4], u: a[5], h: a[6], i }]));
+const MUS = Object.fromEntries(M.mus.map(([v, label, pc, sink]) => [v, { v, label, pc, sink }]));
+const HEAD = {}; Object.entries(M.heads).forEach(([m, l]) => l.forEach(([v, label, pc, sink]) => HEAD[v] = { v, label, pc, sink, m }));
+const EQC = { barbell: '#ff5c5c', dumbbell: '#5ab0ff', machine: '#b388ff', cable: '#4dd0e1', bodyweight: '#59d38c', kettlebell: '#ffb547', band: '#f48fb1' };
+const primary = x => Object.entries(x.u).sort((a, b) => b[1] - a[1])[0]?.[0] || 'core';
+const ink = c => light ? `color-mix(in srgb,${c} 62%,#000)` : c;
+// ---------- state ----------
+let light = false, workout, PK;
+function fresh(){ workout = ['bench', 'incline_db', 'pec_deck']; PK = { region: 'all', muscle: null, head: null, eq: null, step: 'region', q: '', sel: [], selOn: false }; }
+// ---------- session screen ----------
+const SETS = { def: [['', ''], ['', ''], ['', '']] };
+function drawCard(){
+  const x = EX.get(workout[workout.length - 1]), m = primary(x), hk = Object.entries(x.h).filter(([k]) => HEAD[k]).sort((a, b) => b[1] - a[1])[0];
+  const area = hk ? HEAD[hk[0]] : MUS[m], label = area.label.charAt(0) + area.label.slice(1).toLowerCase();
+  $('cName').textContent = x.n;
+  $('cMeta').innerHTML = `<span style="color:${ink(area.pc)}">${esc(label)}</span> · <span style="color:${ink(EQC[x.e] || '#8d9399')}">${esc(x.eq)}</span>`;
+  const minus = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>', plus = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>';
+  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+  $('cSets').innerHTML = [1, 2, 3].map(n => `<div class="setrow"><span class="snum">${n}</span><div class="box"><i>${minus}</i><span>0<em>Kg</em></span><i>${plus}</i></div><div class="box"><i>${minus}</i><span>0<em>Reps</em></span><i>${plus}</i></div><div class="ok">${tick}</div></div>`).join('');
+  $('dots').innerHTML = workout.map((_, i) => `<b class="${i === workout.length - 1 ? 'on' : ''}"></b>`).join('');
+}
+function theme(){
+  phone.classList.toggle('light', light); const t = light ? 'light' : 'dark';
+  $('rank').style.backgroundImage = `url(rank-${t}.png)`; $('bulb').style.backgroundImage = `url(bulb-${t}.png)`;
+  $('clock').src = `clock-${t}.png`; $('coach').src = `coach-${t}.png`;
+  $('tDark').classList.toggle('on', !light); $('tLight').classList.toggle('on', light);
+  drawCard(); draw();
+}
+// ---------- menu content ----------
+const chev = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>`;
+const eqImg = e => `<img src="eq/${light ? 'light' : 'dark'}-${e}.svg" alt="">`;
+const regionMus = () => M.mus.map(m => m[0]).filter(v => PK.region === 'all' || M.region[v] === PK.region);
+function list(){
+  if(PK.q){ const w = PK.q.toLowerCase().split(/\s+/).filter(Boolean);
+    return { mode: 'search', items: [...EX.values()].map(x => { const n = x.n.toLowerCase(); let s = 0;
+      for(const t of w){ if(!n.includes(t) && !x.eq.toLowerCase().includes(t)) return null; s += n.startsWith(t) ? 3 : n.split(/[\s-]/).some(p => p.startsWith(t)) ? 2 : 1; } return [x, s - n.length / 100]; }).filter(Boolean).sort((a, b) => b[1] - a[1]).map(a => a[0]) }; }
+  if(PK.muscle){ const m = PK.muscle, hd = PK.head; let l = [...EX.values()].filter(x => (x.u[m] || 0) >= 25 && (!hd || (x.h[hd] || 0) >= 25) && (!PK.eq || x.e === PK.eq));
+    const by = M.by[m] || [], pos = id => { const i = by.indexOf(id); return i < 0 ? 999 : i; };
+    l.sort((a, b) => hd ? (b.h[hd] || 0) - (a.h[hd] || 0) || pos(a.id) - pos(b.id) : (b.u[m] || 0) - (a.u[m] || 0) || pos(a.id) - pos(b.id));
+    return { mode: 'list', items: l, focus: hd || m }; }
+  if(PK.region !== 'all' || PK.eq){ const secs = regionMus().map(m => ({ m, items: [...EX.values()].filter(x => primary(x) === m && (!PK.eq || x.e === PK.eq)).sort((a, b) => (b.u[m] || 0) - (a.u[m] || 0)) })).filter(s => s.items.length);
+    return { mode: 'grouped', secs, n: secs.reduce((a, s) => a + s.items.length, 0) }; }
+  return { mode: 'list', items: M.discover.map(id => EX.get(id)).concat([...EX.values()].filter(x => !M.discover.includes(x.id))), discover: true };
+}
+function cardHtml(x, focus){
+  const k = focus || primary(x), p = HEAD[k] && !MUS[k] ? x.h[k] || 0 : x.u[k] || 0, inW = workout.includes(x.id), si = PK.sel.indexOf(x.id), col = x.i % 20, row = Math.floor(x.i / 20);
+  return `<div class="card${inW ? ' added' : ''}${si > -1 ? ' sel' : ''}" data-ex="${x.id}" role="button" tabindex="0" aria-label="Add ${esc(x.n)}">`
+    + `<div class="ctop"><span class="eq"><span>${esc(x.eq)}</span>${eqImg(x.e)}</span><button type="button" class="info" data-info="${x.id}" aria-label="Details of ${esc(x.n)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></button></div>`
+    + `<div class="art"><span class="fig" style="background-position:${-col * 104}px ${-row * 116}px"></span></div>`
+    + `<div class="cbot"><span class="name">${esc(x.n)}</span><span class="use">Muscle Usage ${Math.round(p)}%</span></div>`
+    + (si > -1 ? `<span class="sn">${si + 1}</span>` : inW ? `<span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>` : '') + '</div>';
+}
+function pills(kind, items, cur, parent){
+  const pc = parent ? (HEAD[parent] || MUS[parent]).pc : null;
+  const all = `<button type="button" class="pill${cur ? '' : ' sel'}" data-c="${kind}" data-v="" style="--pc:${pc || 'transparent'}">All${pc ? '<span class="dot"></span>' : ''}</button>`;
+  return all + items.map(o => { const on = cur === o.v;
+    if(kind === 'equipment') return `<button type="button" class="pill${on ? ' sel' : ''}" data-c="equipment" data-v="${o.v}">${esc(o.label)}${eqImg(o.v)}</button>`;
+    return `<button type="button" class="pill${on ? ' selc' : kind === 'head' ? ' tint' : ''}" data-c="${kind}" data-v="${o.v}" style="--pc:${o.pc};--sink:${o.sink}">${esc(o.label)}<span class="dot"></span></button>`; }).join('');
+}
+function drawStage(){
+  const s = PK.step, st = $('stg'); let h = '';
+  if(s === 'region') h = `<button type="button" class="reopen" data-goto="muscle">Choose Muscle${chev(13)}</button>`;
+  else if(s !== 'done'){
+    const title = s === 'muscle' ? 'Choose Muscle' : s === 'head' ? 'Choose Area' : 'Choose Equipment';
+    const go = s !== 'equipment' ? `<button type="button" class="go" data-goto="equipment">Equipment${chev(11)}</button>` : '';
+    const rail = s === 'muscle' ? pills('muscle', regionMus().map(v => MUS[v]), PK.muscle)
+      : s === 'head' ? pills('head', (M.heads[PK.muscle] || []).map(a => HEAD[a[0]]), PK.head, PK.muscle)
+      : pills('equipment', M.equip.map(([v, label]) => ({ v, label })), PK.eq);
+    h = `<div class="stt"><strong>${title}</strong>${go}</div><div class="rail"><button type="button" class="pb" data-pkback aria-label="Previous Filter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${rail}</div>${s === 'equipment' ? '<div class="opt">Optional</div>' : ''}`;
   }
-  function start(){
-    const w = fr.contentWindow;
-    if(!w || typeof w.startSession !== 'function'){ return setTimeout(start, 100); }
-    setTimeout(() => { try {
-      w.location.hash = '#gym'; w.startSession(TPL);
-      const a = w.eval('active');
-      DONE.forEach((rows, i) => rows.forEach(([kg, r], j) => { const s = a.exercises[i].sets[j]; if(s){ s.w = String(kg); s.r = String(r); s.done = true; } }));
-      w.eval("saveG('act'); renderSession();");
-      setTimeout(() => { const cs = w.document.querySelectorAll('#sesBody>.exc'); w.showCard(cs[cs.length - 1], false); w.markPages && w.markPages(); msg.textContent = ''; }, 400);
-    } catch(e){ msg.textContent = 'Could not start the sample workout: ' + e.message; } }, 300);
-  }
-  function load(){
-    msg.textContent = 'Loading…';
-    try { seed(); } catch(e){ msg.textContent = e.message === 'real' ? 'The app already keeps real data at this address, so the mock-up will not start here (it would replace it). Open it from the preview link instead.' : 'This viewer blocks saved data, so the app cannot start here.'; return; }
-    document.getElementById('tLight').classList.toggle('on', mode === 'light');
-    document.getElementById('tDark').classList.toggle('on', mode === 'dark');
-    fr.onload = () => { if(fr.src.endsWith('about:blank')) return; start(); };
-    fr.src = '../../index.html?mock=' + Date.now();
-  }
-  function fit(){ if(innerWidth <= 520){ box.style.transform = ''; box.style.height = ''; return; }
-    const room = document.querySelector('main').clientHeight - 24, s = Math.min(1, room / 844, (innerWidth - 40) / 390);
-    box.style.transform = `scale(${s})`; box.style.marginBottom = `${-844 * (1 - s)}px`; }
-  document.getElementById('tLight').onclick = () => { mode = 'light'; try{ localStorage.setItem('mock.exmenu.theme', mode); }catch(e){} load(); };
-  document.getElementById('tDark').onclick = () => { mode = 'dark'; try{ localStorage.setItem('mock.exmenu.theme', mode); }catch(e){} load(); };
-  document.getElementById('again').onclick = load;
-  addEventListener('resize', fit); fit(); load();
+  st.innerHTML = h; st.style.height = (s === 'done' || compact) ? '0px' : st.scrollHeight + 'px'; st.style.opacity = compact ? 0 : 1;
+}
+function drawPath(){
+  const parts = [[PK.region === 'up' ? 'Upper' : PK.region === 'low' ? 'Lower' : 'All', 'var(--acci)', 'muscle']];
+  if(PK.muscle) parts.push([MUS[PK.muscle].label, ink(MUS[PK.muscle].pc), 'muscle']);
+  if(PK.head) parts.push([HEAD[PK.head].label, ink(HEAD[PK.head].pc), 'head']);
+  if(PK.eq) parts.push([M.equip.find(e => e[0] === PK.eq)[1], ink(EQC[PK.eq]), 'equipment']);
+  $('path').innerHTML = parts.map(([t, c, j], i) => (i ? '<span class="sep">·</span>' : '') + `<button type="button" class="crumb" data-jump="${j}" style="color:${c}">${esc(t)}</button>`).join('');
+}
+let compact = false;
+function draw(){
+  menu.classList.toggle('q', !!PK.q);
+  $('seg').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', b.dataset.r === PK.region));
+  $('ind').style.transform = `translateX(${['up', 'all', 'low'].indexOf(PK.region) * 100}%)`;
+  drawStage(); drawPath();
+  const L = list(), g = $('grid');
+  $('rl').textContent = L.mode === 'search' ? 'Search Results' : L.mode === 'grouped' ? 'Exercises By Muscle' : 'Exercises';
+  const n = L.mode === 'grouped' ? L.n : L.items.length, sub = L.mode === 'search' ? 'Best Match First' : L.mode === 'grouped' ? 'Highest Usage First' : L.discover ? 'Discover Exercises' : 'Muscle Usage First';
+  $('meta').innerHTML = `<b>${n} Exercises</b><span>${sub}</span>`;
+  if(L.mode === 'grouped') g.innerHTML = L.secs.map(s => `<div class="sec"><b style="color:${ink(MUS[s.m].pc)}">${esc(MUS[s.m].label)}</b><small>${s.items.length} Exercises</small></div>` + s.items.map(x => cardHtml(x, s.m)).join('')).join('');
+  else g.innerHTML = L.items.length ? L.items.map(x => cardHtml(x, L.focus)).join('') : '<div class="none">No Matching Exercises</div>';
+  $('seln').textContent = `${PK.sel.length} Selected`; $('seladd').textContent = `Add (${PK.sel.length})`; menu.classList.toggle('selon', PK.selOn);
+}
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 1600); };
+// filters
+menu.addEventListener('click', e => {
+  if(eaten){ eaten = false; return; }
+  const b = e.target.closest('button,[data-ex]'); if(!b) return;
+  if(b.dataset.r){ PK.region = b.dataset.r; PK.muscle = PK.head = PK.eq = null; PK.step = PK.region === 'all' ? 'region' : 'muscle'; compact = false; draw(); body.scrollTop = 0; return; }
+  if(b.dataset.goto){ PK.step = b.dataset.goto; compact = false; draw(); return; }
+  if(b.dataset.pkback !== undefined){ const s = PK.step;
+    if(s === 'muscle'){ PK.step = 'region'; PK.muscle = null; }
+    else if(s === 'head'){ PK.step = 'muscle'; PK.muscle = PK.head = null; }
+    else if(s === 'equipment'){ PK.eq = null; PK.step = PK.muscle ? (M.heads[PK.muscle] ? 'head' : 'muscle') : 'muscle'; PK.head = null; if(PK.step === 'muscle') PK.muscle = null; }
+    draw(); return; }
+  if(b.dataset.c === 'muscle'){ PK.muscle = b.dataset.v || null; PK.head = null; PK.step = !PK.muscle ? 'region' : M.heads[PK.muscle] ? 'head' : 'equipment'; draw(); body.scrollTop = 0; return; }
+  if(b.dataset.c === 'head'){ PK.head = b.dataset.v || null; PK.step = 'equipment'; draw(); body.scrollTop = 0; return; }
+  if(b.dataset.c === 'equipment'){ PK.eq = b.dataset.v || null; PK.step = 'done'; draw(); body.scrollTop = 0; return; }
+  if(b.dataset.jump){ PK.step = b.dataset.jump === 'head' && !PK.muscle ? 'muscle' : b.dataset.jump; compact = false; draw(); return; }
+  if(b.id === 'reset'){ Object.assign(PK, { region: 'all', muscle: null, head: null, eq: null, step: 'region' }); compact = false; draw(); body.scrollTop = 0; return; }
+  if(b.id === 'bulb'){ toast('The coach suggests what to do next (not in the mock-up)'); return; }
+  if(b.id === 'custom'){ toast('Create Custom Exercise opens here (not in the mock-up)'); return; }
+  if(b.dataset.info){ toast('Exercise details open here (not in the mock-up)'); return; }
+  if(b.id === 'sx' || b.id === 'sbk'){ $('q').value = ''; PK.q = ''; draw(); return; }
+  if(b.id === 'selx'){ PK.sel = []; PK.selOn = false; draw(); return; }
+  if(b.id === 'seladd'){ if(PK.sel.length){ const ids = PK.sel.slice(); PK.sel = []; PK.selOn = false; pick(ids); } return; }
+  if(b.id === 'back'){ if(PK.q){ $('q').value = ''; PK.q = ''; draw(); return; } if(PK.selOn){ PK.sel = []; PK.selOn = false; draw(); return; } drop(0, 0); return; }
+  if(b.dataset.ex){ const id = b.dataset.ex;
+    if(PK.selOn){ const i = PK.sel.indexOf(id); if(i > -1) PK.sel.splice(i, 1); else PK.sel.push(id); if(!PK.sel.length) PK.selOn = false; draw(); return; }
+    pick([id]); }
+});
+$('q').addEventListener('input', () => { PK.q = $('q').value.trim(); draw(); body.scrollTop = 0; });
+// long press: Select mode
+let lpT = 0, lpXY = null, eaten = false;
+body.addEventListener('pointerdown', e => { const c = e.target.closest('.card'); if(!c || PK.selOn || e.target.closest('.info')) return; lpXY = [e.clientX, e.clientY];
+  lpT = setTimeout(() => { lpT = 0; PK.selOn = true; PK.sel = [c.dataset.ex]; eaten = true; navigator.vibrate?.(10); draw(); }, 480); });
+body.addEventListener('pointermove', e => { if(lpT && lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 8){ clearTimeout(lpT); lpT = 0; } });
+['pointerup', 'pointercancel'].forEach(t => body.addEventListener(t, () => { clearTimeout(lpT); lpT = 0; }));
+body.addEventListener('scroll', () => { const c = body.scrollTop > 75 && PK.step !== 'region'; if(c !== compact){ compact = c; drawStage(); } }, { passive: true });
+function pick(ids){ ids.forEach(id => { if(!workout.includes(id)) workout.push(id); }); drawCard(); drop(0, 0, true); }
+
+// ---------- motion: the last card and the menu ride together (same rules as the app, js/wire/10-workout.js) ----------
+const GAP = 14; let R = null, anim = 0, state = 'closed';
+const H = () => phone.clientHeight;
+function place(){ const h = H(); card.style.top = Math.round(56 + (h - 184) / 2 - 174) + 'px'; }
+function geo(){ const h = H(), cb = card.offsetTop + card.offsetHeight, extra = Math.max(0, h - cb - GAP); return { H: h, cb, extra, ramp: Math.max(1, Math.min(Math.max(80, extra), cb + GAP)) }; }
+const menuAt = d => Math.max(0, Math.min(R.H, R.cb - d + GAP + R.extra * Math.max(0, 1 - d / R.ramp)));
+const put = (cy, my) => { card.style.transform = `translate3d(0,${cy.toFixed(1)}px,0)`; menu.style.transform = `translate3d(0,${my.toFixed(1)}px,0)`; };
+const follow = (lead, y) => lead === 'card' ? menuAt(-y) : Math.min(0, y - GAP - R.cb);
+// one spring for both (k 240, damping .92): the one being led moves on the spring, the other is worked out from it every frame
+function pair(lead, a0, a1, v, done){
+  cancelAnimationFrame(anim); const k = 240, cc = 2 * Math.sqrt(k) * .92, way = a1 - a0;
+  let p = 0, u = Math.abs(way) > 1 ? Math.max(-8, Math.min(8, v * 1000 / way)) : 0, last = performance.now();
+  const step = now => { let dt = Math.min(.05, (now - last) / 1000); last = now;
+    while(dt > 0){ const h = Math.min(dt, 1 / 120); u += (-k * (p - 1) - cc * u) * h; p += u * h; dt -= h; }
+    const fin = reduce || (Math.abs(p - 1) < .002 && Math.abs(u) < .02), y = fin ? a1 : a0 + way * p, f = follow(lead, y);
+    lead === 'card' ? put(y, f) : put(f, y);
+    if(fin){ anim = 0; done && done(); } else anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+function openMenu(d, vy){ state = 'opening'; pair('card', -d, Math.min(-d, -(R.cb + GAP)), vy, () => { state = 'open'; }); }
+function drop(y0, vy, added){ R = R || geo(); state = 'closing'; if(!added) {} pair('menu', y0, R.H, vy, () => { state = 'closed'; card.style.transform = ''; menu.style.transform = ''; PK.q = ''; $('q').value = ''; PK.sel = []; PK.selOn = false; }); }
+function openFromTap(){ if(state !== 'closed') return; R = geo(); Object.assign(PK, { region: 'all', muscle: null, head: null, eq: null, step: 'region' }); compact = false; draw(); body.scrollTop = 0; put(0, R.H); openMenu(0, 0); }
+$('tip').addEventListener('click', () => { if(!tipEat) openFromTap(); tipEat = false; });
+let tipEat = false;
+
+// finger / mouse tracking like the app's drag helper (ui.js dragger): 8 px before it decides, smoothed speed, no fling if the finger had stopped
+function tracker(el, o){
+  let s = null; const k = () => SC;
+  el.addEventListener('pointerdown', e => { if(s || (e.pointerType === 'mouse' && e.button) || !e.isPrimary || !o.item(e)) return;
+    s = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: 0, dy: 0, vy: 0, t: e.timeStamp, on: false }; });
+  el.addEventListener('pointermove', e => { if(!s || e.pointerId !== s.id) return; const dt = e.timeStamp - s.t;
+    if(dt > 0){ s.vy += ((e.clientY - s.y) / k() / dt - s.vy) * Math.min(1, dt / 32); }
+    s.x = e.clientX; s.y = e.clientY; s.t = e.timeStamp; s.dx = (s.x - s.x0) / k(); s.dy = (s.y - s.y0) / k();
+    if(!s.on){ const ax = Math.abs(s.dx), ay = Math.abs(s.dy); if(Math.max(ax, ay) < 8) return; if(!(ay > ax * 1.2) || !o.claim(s)){ s = null; return; }
+      s.on = true; try{ el.setPointerCapture(s.id); }catch(x){} o.start(s); }
+    o.move(s); });
+  const fin = (e, ok) => { if(!s || e.pointerId !== s.id) return; const w = s; s = null; if(!w.on) return; if(performance.now() - w.t > 80 && e.timeStamp - w.t > 80) w.vy = 0; o.end(w, ok);
+    const eat = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); }; el.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => el.removeEventListener('click', eat, true), 60); };
+  el.addEventListener('pointerup', e => fin(e, true)); el.addEventListener('pointercancel', e => fin(e, false));
+}
+// swipe up on the last exercise
+let y0 = 0;
+tracker(ses, { item: e => state === 'closed' && !e.target.closest('.dock'),
+  claim: s => true,
+  start: s => { y0 = s.dy; cancelAnimationFrame(anim); R = geo(); if(s.dy < 0){ Object.assign(PK, { region: 'all', muscle: null, head: null, eq: null, step: 'region' }); compact = false; draw(); body.scrollTop = 0; } s.mode = s.dy < 0 ? 'ride' : 'band'; tipEat = true; },
+  move: s => { const dy = s.dy - y0; if(s.mode === 'band'){ put(Math.max(0, dy) ** .7, R.H); return; } const d = Math.max(0, -dy); put(-d, menuAt(d)); },
+  end: (s, ok) => { const dy = s.dy - y0; setTimeout(() => tipEat = false, 80);
+    if(s.mode === 'band'){ pair('card', Math.max(0, dy) ** .7, 0, s.vy, () => { card.style.transform = ''; menu.style.transform = ''; }); return; }
+    const d = Math.max(0, -dy);
+    if(ok && s.vy < .3 && (d > Math.min(140, R.cb * .22) || (s.vy < -.45 && d > 24))){ navigator.vibrate?.(8); openMenu(d, s.vy); }
+    else { state = 'returning'; pair('card', -d, 0, s.vy, () => { state = 'closed'; card.style.transform = ''; menu.style.transform = ''; }); } } });
+// pull the menu down: its top strip, or the list while it is at the top
+const PULL = '.pktop,.pkreg,.pkfil,.rtop,.hold';
+let fromTop = false, ty = 0, tx = 0, tw = '';
+menu.addEventListener('touchstart', e => { const p = e.touches[0]; ty = p.clientY; tx = p.clientX; tw = e.target.closest('input,.search,.rail') ? '' : e.target.closest(PULL) ? 'top' : e.target.closest('#body') ? 'list' : ''; }, { passive: true });
+menu.addEventListener('touchmove', e => { if(!tw || state !== 'open' || !e.cancelable || e.touches.length > 1) return; const p = e.touches[0], dy = p.clientY - ty, dx = p.clientX - tx;
+  if(dy > 0 && dy > Math.abs(dx) && (tw === 'top' || body.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
+tracker(menu, { item: e => { if(state !== 'open' || e.target.closest('input,.search,.selbar,.rail')) return false; if(!e.target.closest(PULL + ',#body')) return false; fromTop = !!e.target.closest(PULL); return true; },
+  claim: s => s.dy > 0 && (fromTop || body.scrollTop <= 0),
+  start: s => { y0 = s.dy; cancelAnimationFrame(anim); R = geo(); clearTimeout(lpT); lpT = 0; },
+  move: s => { const dy = s.dy - y0, y = dy > 0 ? dy : 0; put(Math.min(0, y - GAP - R.cb), y); },
+  end: (s, ok) => { const y = Math.max(0, s.dy - y0);
+    if(ok && (y > R.H * .22 || (s.vy > .45 && y > 24))){ navigator.vibrate?.(8); drop(y, s.vy); }
+    else pair('menu', y, 0, s.vy, () => { state = 'open'; }); } });
+// a mouse wheel or trackpad: down on the last exercise opens the menu
+let wAcc = 0; ses.addEventListener('wheel', e => { if(state !== 'closed') return; e.preventDefault(); wAcc += e.deltaY; if(wAcc > 40){ wAcc = 0; openFromTap(); } }, { passive: false });
+
+// ---------- page ----------
+function start(){ cancelAnimationFrame(anim); state = 'closed'; fresh(); card.style.transform = ''; menu.style.transform = ''; $('q').value = ''; compact = false; place(); theme(); }
+try { light = localStorage.getItem('mock.exmenu.look') === 'light'; } catch(e){}
+$('tDark').onclick = () => { light = false; try{ localStorage.setItem('mock.exmenu.look', 'dark'); }catch(e){} theme(); };
+$('tLight').onclick = () => { light = true; try{ localStorage.setItem('mock.exmenu.look', 'light'); }catch(e){} theme(); };
+$('again').onclick = start;
+let SC = 1;
+function fit(){ const box = $('box'); SC = 1; if(innerWidth <= 520){ box.style.transform = ''; box.style.marginBottom = ''; place(); return; }
+  const room = document.querySelector('.stage').clientHeight - 36, s = Math.min(1, room / 844, (innerWidth - 40) / 390);
+  SC = s; box.style.transform = `scale(${s})`; box.style.marginBottom = `${-844 * (1 - s)}px`; place(); }
+addEventListener('resize', fit); fit(); start();
 }
 </script>
 </body></html>
