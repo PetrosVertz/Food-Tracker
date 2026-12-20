@@ -122,9 +122,12 @@ const CAT_ICON = { dairy:'dairy', eggs:'dairy', meat:'meat', fish:'fish', bread:
 const catIcon = (cat, s) => FOOD_ICON[CAT_ICON[cat]] ? `<img class="cico" src="${FOOD_ICON[CAT_ICON[cat]]}" width="${s || 16}" height="${s || 16}" alt="" aria-hidden="true" decoding="async">` : '';
 // the category picture at the left edge of a food card (My Food Log + the Food Library), centred on the card's height
 // Food Picker 30: a food (or built-in) shows its own category picture from the 30; a food with no category falls back to its old one
-const foodIcon = (f, s) => { const k = foodCat30(f); return k ? food30Icon(k, s) : catIcon(f && f.cat, s); };
-const eatIco = (x, ai) => { if(ai && window.AI && AI.robot) return `<span class="eic ai">${AI.robot('chef', 22)}</span>`; const i = x && typeof x === 'object' ? foodIcon(x, 26) : catIcon(x, 26); return i ? `<span class="eic">${i}</span>` : ''; };
-// owner 17 Dec: a food or meal the Food Coach / an AI estimate added shows the Food Coach robot where the category picture would be, and "Estimated" under its kcal
+// owner 20 Dec: a food with no category shows the No Type plate; a food or meal the Food Coach / an AI estimate added shows the Coach Chat bag
+const NOTYPE_ICON = 'img/icons/food30/no-type.svg', COACH_ICON = 'img/icons/food30/coach-chat.svg';
+const picIcon = (src, s) => `<img class="cico" src="${src}" width="${s || 22}" height="${s || 22}" alt="" aria-hidden="true" decoding="async">`;
+const foodIcon = (f, s) => { const k = foodCat30(f); return k ? food30Icon(k, s) : (catIcon(f && f.cat, s) || (f ? picIcon(NOTYPE_ICON, s) : '')); };
+const eatIco = (x, ai) => { if(ai) return `<span class="eic">${picIcon(COACH_ICON, 26)}</span>`; const i = x && typeof x === 'object' ? foodIcon(x, 26) : catIcon(x, 26); return i ? `<span class="eic">${i}</span>` : ''; };
+// owner 17 Dec: a food or meal the Food Coach / an AI estimate added shows "Estimated" under its kcal (its picture is the Coach Chat bag, owner 20 Dec)
 const isAIFood = f => !!f && (f.source === 'estimate' || f.via === 'coach');
 const estUnder = ai => ai ? `<span class="eest">${t('estUnder')}</span>` : '';
 

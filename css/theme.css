@@ -2620,7 +2620,6 @@ section.page:not(.bentopg).scrolled>header .left>.backarrow{background:var(--gla
 #dLog .card.eatrow,#list .card.eatrow{padding:var(--s2) var(--s3)!important;gap:var(--s2)}
 .eatrow>.eic{width:26px;height:26px}
 .eatrow>.eic .cico{width:26px;height:26px}
-.eatrow>.eic.ai svg.robot{width:22px;height:auto;display:block}
 .eatrow .et{gap:2px}
 .eatrow .ekc{text-align:right;line-height:1.15}
 .eatrow .ekc .eest{display:block;margin-top:1px;font-size:10px;font-weight:var(--w-reg);font-style:normal;color:var(--t-muted);letter-spacing:0;line-height:1.1}
