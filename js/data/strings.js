@@ -215,7 +215,7 @@ const S = {
 Object.assign(S, {
  tGym:['Gym','Γυμναστήριο'],
  finish:['Finish','Τέλος'], addExercise:['Add exercise','Προσθήκη άσκησης'],
- exAlso:['Also Called {n}','Αλλιώς {n}'],
+ exAlso:['Also Called {n}','Αλλιώς {n}'], exSame:['Same As {n}','Ίδιο με {n}'],
  swapSub:['Same muscles, closest match first','Ίδιοι μύες, πιο κοντινό πρώτο'], swapT:['Swap {n}','Αλλαγή: {n}'], taken:['Taken','Πιασμένο'], swapped:['Swapped to {n}','Άλλαξε σε {n}'],
  workoutType:['Type (sets up My Food Log)','Τύπος (ρυθμίζει το Ημερολόγιο Φαγητού)'], exercises:['Exercises','Ασκήσεις'],
  newWorkout:['New Workout', 'Νέα Προπόνηση'], editWorkout:['Edit Workout', 'Αλλαγή Προπόνησης'], emptyWorkout:['Empty workout','Κενή προπόνηση'],
