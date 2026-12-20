@@ -466,7 +466,7 @@ function comboFromEntries(name, list){
   combos.unshift(c); saveCombos(); return c; }
 function logCombo(c){ const tm = logTimeFor(curDay, (c.items[0] || {}).refId), added = c.items.map(e => ({ ...e, id: uid(), time: tm }));
   LW.added.push(...added); lwChips(); drawLog(); Phone.haptic(); }   // a draft like any other pick: Done commits it
-const comboIcons = c => c.items.slice(0, 3).map(e => { const f = e.kind === 'food' && foods.find(x => x.id === e.refId), ic = f ? catIcon(f.cat, 16) : ''; return ic ? `<i class="lcico">${ic}</i>` : ''; }).join('');
+const comboIcons = c => c.items.slice(0, 3).map(e => { const f = e.kind === 'food' && foods.find(x => x.id === e.refId), ic = f ? foodIcon(f, 16) : ''; return ic ? `<i class="lcico">${ic}</i>` : ''; }).join('');
 const comboRow = (c, i) => `<div class="lrow combo" data-combo="${i}"><div class="lrh"><button class="lrn" type="button" data-copen><span class="nm">${comboIcons(c) ? `<span class="lcics">${comboIcons(c)}</span>` : ''}${esc(c.name)}</span><small class="ls">${t('comboSub', { n: c.items.length, k: comboKcal(c) })}</small></button><span class="lkh">${comboKcal(c)}<small>kcal</small></span><button class="lplus" type="button" data-cplus aria-label="${t('lwUsual')}">${svgIcon('plus', 22, 2.2)}</button></div>
   ${LW.copen === i ? `<div class="lpn"><div class="cmlist">${c.items.map(e => `<div><span>${esc(foodTitle(e.name))}</span><small>${fmtSize(e.amt, e.unit)} · ${Math.round(e.kcal)} kcal</small></div>`).join('')}</div><button type="button" class="linkbtn danger" data-cdel>${t('comboDel')}</button></div>` : ''}</div>`;
 const LW_GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg>';
@@ -761,7 +761,7 @@ function renderToday(){
   // log
   // Eaten rows (0.6.9): name + Cooked / Raw / Ready tag; under it P · C · F then the grams; calories bold italic on the right.
   // The time shows only when you tap the row (the edit sheet).
-  const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f ? f.cat : null; };
+  const catOf = e => { if(e.kind !== 'food') return null; const f = foods.find(x => x.id === e.refId); return f || null; };
   const aiOf = e => !!e.ai || (e.kind === 'food' ? isAIFood(foods.find(x => x.id === e.refId)) : e.kind === 'meal' && isAIFood(meals.find(x => x.id === e.refId)));
   const stOf = e => { if(e.kind !== 'food') return ''; const f = foods.find(x => x.id === e.refId); return f ? f.state : ''; };
   setHTML($('dLog'), entries.length ? entries.map(e => `<div class="card eatrow" data-eid="${e.id}">${eatIco(catOf(e), aiOf(e))}<div class="et"><span class="name"><span class="nmt">${mqHtml(esc(foodTitle(e.name)))}</span>${stTag(stOf(e))}</span><small class="esub"><b class="p">P ${fmt(e.p)}</b> · <b class="c">C ${fmt(e.c)}</b> · <b class="f">F ${fmt(e.f)}</b> · <span class="eamt">${fmtSize(e.amt, e.unit)}</span></small></div><span class="ekc">${Math.round(e.kcal)}<small>kcal</small>${estUnder(aiOf(e))}</span></div>`).join('')

@@ -118,8 +118,8 @@ $('gIn').addEventListener('input', () => {
   GS = searchLocal(q, false, { mineMax: 40 }); const R = grocRank(GS.mine).slice(0, 5); GS.mine = R.map(r => r.f); GS.std = GS.std.slice(0, 3);
   const usual = f => [f.usualPack ? fmtSize(f.usualPack, f.unit || 'g') : '', (f.usualCount || 1) > 1 ? '×' + f.usualCount : ''].filter(Boolean).join(' ');
   $('gSugg').innerHTML = R.map((r, i) => { const f = r.f, u = r.k === 0 ? usual(f) : '';
-      return itemHtml('m', i, catIcon(f.cat), foodName(f), [r.k === 0 ? t('grpBought') : r.k === 1 ? t('grpLogged') : (f.brand && !f.noBrand ? esc(f.brand) : t('grpMine')), u ? esc(u) : ''].filter(Boolean).join(' · ')); }).join('') +
-    GS.std.map((g, i) => itemHtml('s', i, catIcon(g.cat), L(g), t('grpStd'))).join('') +
+      return itemHtml('m', i, foodIcon(f), foodName(f), [r.k === 0 ? t('grpBought') : r.k === 1 ? t('grpLogged') : (f.brand && !f.noBrand ? esc(f.brand) : t('grpMine')), u ? esc(u) : ''].filter(Boolean).join(' · ')); }).join('') +
+    GS.std.map((g, i) => itemHtml('s', i, foodIcon(g), L(g), t('grpStd'))).join('') +
     `<button class="sitem" data-k="t"><span class="t"><b>${t('addAsText', { q: esc(q) })}</b></span></button>`;
 });
 
