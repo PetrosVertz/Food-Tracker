@@ -346,7 +346,7 @@ function openSbmEx(id, again){
   $('sbmExT').textContent = exName(id);
   $('sbmExBody').innerHTML = `<div class="sbmbig">${sbmKick(x.pct, from ? from.toISOString() : x.pts[0].t)}${x.chart.length < 2 ? `<div class="sbmchartw sbmnone"><p>${esc(t('sbmNeed2'))}</p></div>` : sbmLine(x.chart, { id: 'ex', label: exName(id), col: `var(--sbm-c${x.c})`, fmt: kg, lbl: sbmSetTxt, noY: true, dots: true, best: true })}</div>
     <div class="sbmstats"><div class="sbmstat"><small>${t('sbmBest')}</small><b>${esc(sbmSetTxt(x.best))}</b><span>${esc(sbmDay(x.best.t))}</span></div>
-      <div class="sbmstat"><small>${t('sbmSetsLog')}</small><b class="sbmcn">${x.sets}</b><span>${esc(t('sbmWk', { n: x.n }))}</span></div></div>
+      <div class="sbmstat"><small>${t('sbmSetsLog')}</small><b class="sbmcn">${x.sets}</b><span>${esc(x.n === 1 ? t('sbmWk1') : t('sbmWk', { n: x.n }))}</span></div></div>
     <h3 class="sect">${t('sbmLastW')}</h3><div class="sbmsets">${x.pts.slice(-3).reverse().map(q => `<div class="sbms"><span>${esc(sbmSetTxt(q))}</span><small>${esc(sbmDay(q.t))}</small></div>`).join('')}</div>`;
   sbmRise('sbmExBody'); sbmCount($('sbmExBody').querySelector('.sbmcu'), x.pct, sbmPct, 900); sbmCount($('sbmExBody').querySelector('.sbmcn'), x.sets, v => String(Math.round(v)), 900);
   if(!again) open('ovSbmEx');

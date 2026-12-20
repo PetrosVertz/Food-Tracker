@@ -1968,7 +1968,7 @@ Object.assign(S, {
   // Progress redesign (Dec 2026): body + wheel + ring chart, the muscle and exercise windows
   sbmTopEx: ['{m}: Your Top Exercises', '{m}: Οι Κορυφαίες Σου Ασκήσεις'], sbmSetsN: ['{n} Sets', '{n} Σετ'], sbmAllOf: ['All {m}', '{m}: Όλα'],
   sbmNoneP: ['No Sets In This Period', 'Κανένα Σετ Σε Αυτή Την Περίοδο'], sbmBodyA: ['Body', 'Σώμα'], sbmPickM: ['Muscle', 'Μυς'], sbmOpenM: ['Open {m}', 'Άνοιγμα: {m}'],
-  sbmTopT: ['Top Exercises', 'Κορυφαίες Ασκήσεις'], sbmBestM: ['Best', 'Καλύτερο'], sbmSetsLog: ['Sets Logged', 'Σετ Που Έκανες'], sbmWk: ['{n} Workouts', '{n} Προπονήσεις'],
+  sbmTopT: ['Top Exercises', 'Κορυφαίες Ασκήσεις'], sbmBestM: ['Best', 'Καλύτερο'], sbmSetsLog: ['Sets Logged', 'Σετ Που Έκανες'], sbmWk: ['{n} Workouts', '{n} Προπονήσεις'], sbmWk1: ['1 Workout', '1 Προπόνηση'],
   sbmLastW: ['Last Workouts', 'Τελευταίες Προπονήσεις'], sbmBwSet: ['Body Weight × {r}', 'Σωματικό Βάρος × {r}'],
 });
 // 0.7.11 #18: tendon work (held and slow-lowering moves), the tag on its card and the Gym Coach's suggestion

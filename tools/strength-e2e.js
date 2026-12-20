@@ -140,8 +140,9 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(e0.pct === undefined && !e0.pts && /–/.test(e0.row) && !/\+\d/.test(e0.row.split('Biceps')[1] || '') && !e0.hub, 'one biceps workout in the last 30 days: no %, a dash, no "most improved" claim on the Gym hub');
   ok(e0.xp === undefined && e0.xc === 1, `the exercise has no % and one point (not compared with the workout 40 days ago): ${JSON.stringify([e0.xp, e0.xc])}`);
   await page.evaluate(() => { SBM.cur = 'biceps'; SBM.list = sbmMuscles().map(m => ({ m, st: sbmStat(m) })); openSbmEx('db_curl'); }); await page.waitForTimeout(300);
-  const e1w = await page.evaluate(() => ({ line: !!document.querySelector('#sbmExBody .sbmchart'), none: (document.querySelector('#sbmExBody .sbmnone') || {}).innerText || '', big: document.querySelector('#sbmExBody .sbmcu').textContent }));
+  const e1w = await page.evaluate(() => ({ line: !!document.querySelector('#sbmExBody .sbmchart'), none: (document.querySelector('#sbmExBody .sbmnone') || {}).innerText || '', big: document.querySelector('#sbmExBody .sbmcu').textContent, wk: $('sbmExBody').innerText }));
   ok(!e1w.line && /2 workouts/.test(e1w.none) && e1w.big === "–", `exercise window with one workout: no line, a note, no % (${JSON.stringify(e1w)})`);
+  ok(/\b1 Workout\b(?!s)/.test(e1w.wk), 'one workout reads "1 Workout", not "1 Workouts"');
   await page.evaluate(() => close('ovSbmEx')); await page.waitForTimeout(300);
   // graph: smooth curve, faint fill, framed; sheet says "Since 1 <month>"
   await load([...C, ...pad], [['ft.settings.v1', '{"sbmPeriod":1}']]);
