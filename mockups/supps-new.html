@@ -133,7 +133,7 @@ svg{flex:none}.muted{color:var(--muted)}
 .ist>div{position:relative;overflow:hidden;border-radius:20px;padding:14px 12px 13px;animation:rise .5s both;background:linear-gradient(160deg,color-mix(in srgb,var(--hm) 20%,var(--card)) 0%,var(--card) 62%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hm) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}
 .ist>div::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-18deg);animation:sheen 1.1s .5s ease both}
 @keyframes sheen{to{left:130%}}
-.ist .ti{display:block;margin-bottom:10px;filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--hm) 55%,transparent))}
+.ist .ti{display:block;margin-bottom:10px;color:var(--muted)}.ist .ti svg{display:block}
 .ist .v{display:flex;align-items:baseline;gap:4px;font-size:22px;font-weight:800;letter-spacing:-.4px;white-space:nowrap}.ist .v em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
 .ist .k{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;color:var(--muted);margin-top:3px}
 .ist>div:nth-child(1){animation-delay:.14s}.ist>div:nth-child(2){animation-delay:.2s}.ist>div:nth-child(3){animation-delay:.26s}.ist>div:nth-child(2)::after{animation-delay:.6s}.ist>div:nth-child(3)::after{animation-delay:.7s}
@@ -143,7 +143,7 @@ svg{flex:none}.muted{color:var(--muted)}
 .blk{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;animation:rise .55s both}
 .blk h5{margin:0 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .blk h5 svg{width:20px;height:20px}
-.blk h5 svg{color:var(--accink)}
+.blk h5 svg{color:var(--muted)}
 .blk p{margin:0;line-height:1.55;font-size:14.5px}
 .how{display:flex;gap:12px;align-items:center;padding:9px 0;font-weight:600;font-size:14.5px}.how+.how{border-top:1px solid var(--line)}
 .wkbig{display:flex;justify-content:space-between}.wkbig div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
@@ -304,7 +304,9 @@ const UNITS = ['g', 'mg', 'mcg', 'IU', 'caps', 'tablet', 'scoop'];
 const START = () => [{ id: 'vitd', dose: 2000, unit: 'IU', time: '08:00', wk: [1,1,0,1,1,1], at: '08:40' }, { id: 'creatine', dose: 5, unit: 'g', time: '08:30', wk: [1,1,1,1,1,1], at: '09:10' },
   { id: 'omega3', dose: 2, unit: 'caps', time: '20:00', wk: [1,0,1,1,0,1] }, { id: 'magnesium', dose: 400, unit: 'mg', time: '22:30', wk: [1,1,1,1,1,1] }];
 let mine = START(), lastN = -1, cat = 'All';
-const tile = id => `<svg class="ti" width="30" height="30" viewBox="0 0 24 24">${document.getElementById('i-' + id).innerHTML.replace(/currentColor/g, 'url(#tg)').replace(/stroke-width="2"/g, 'stroke-width="2.2"')}</svg>`;
+// info window icons (owner 20 Dec): grey, thicker lines, no colour
+const thick = (id, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${document.getElementById('i-' + id).innerHTML.replace(/stroke-width="[\d.]+"/g, 'stroke-width="2.6"')}</svg>`;
+const tile = id => `<span class="ti">${thick(id, 28)}</span>`;
 const ico = (id, s = 18) => `<svg width="${s}" height="${s}"><use href="#i-${id}"/></svg>`;
 const fmt = n => String(Math.round(n * 10) / 10);
 const unitL = (u, n) => u === 'caps' ? (n == 1 ? 'capsule' : 'capsules') : (u === 'tablet' || u === 'scoop') && n != 1 ? u + 's' : u;
@@ -378,7 +380,7 @@ function openInfo(id){ infoId = id; const s = BY[id], m = mine.find(x => x.id ==
   how.push(['clock', m ? `${SLOTS[slotM(m)][4]} · ${m.time}` : SLOTS[s.slot][4], 'var(--txt)']);
   if(n.apart) how.push(['apart', `Keep apart from ${n.apart}`, 'var(--warn)']);
   if(n.late) how.push(['moon', 'Not late in the day', 'var(--warn)']);
-  const wk = m ? `<div class="blk" style="animation-delay:.36s"><h5>${ico('cal', 20)}This Week</h5><div class="wkbig">${DAYS.map((d, i) => { const v = i < 6 ? (m.wk[i] === null ? '' : m.wk[i] ? 'y' : 'n') : m.at ? 'y' : 't';
+  const wk = m ? `<div class="blk" style="animation-delay:.36s"><h5>${thick('cal', 20)}This Week</h5><div class="wkbig">${DAYS.map((d, i) => { const v = i < 6 ? (m.wk[i] === null ? '' : m.wk[i] ? 'y' : 'n') : m.at ? 'y' : 't';
       return `<div><i class="${v}" style="animation-delay:${.45 + i * .05}s">${v === 'y' ? ico('chk', 14) : v === 'n' ? ico('x', 13) : ''}</i>${d}</div>`; }).join('')}</div></div>` : '';
   const el = $('shInfo'); el.classList.add('full'); el.style.setProperty('--hc', hu[1] + '55'); el.style.setProperty('--hs', hu[2] + '88'); el.style.setProperty('--hm', hu[1]); document.querySelector('#tg stop').setAttribute('stop-color', hu[0]); document.querySelectorAll('#tg stop')[1].setAttribute('stop-color', hu[2]);
   el.innerHTML = `<div class="sglow"></div>${popHead('')}<div class="pop-bd" style="padding:0">
@@ -386,10 +388,10 @@ function openInfo(id){ infoId = id; const s = BY[id], m = mine.find(x => x.id ==
       <div class="sub"><span class="catdot" style="background:${hu[1]}"></span>${s.cat} · <span class="proof">${[1,2,3].map(i => `<i class="${i <= s.proof ? 'f' : ''}"></i>`).join('')}</span><span style="color:${s.proof === 3 ? 'var(--up)' : s.proof === 2 ? 'var(--pur)' : 'var(--warn)'}">${p[0]}</span></div></div>
     <div style="padding:0 18px 20px">
       <div class="ist"><div>${tile('scoop')}<span class="v">${fmt(m ? m.dose : s.dose)}<em>${m ? m.unit : s.unit}</em></span><span class="k">Dose</span></div><div>${tile('clock')}<span class="v">${m ? m.time : SLOTS[s.slot][3]}</span><span class="k">When</span></div><div>${tile(s.form === 'Powder' ? 'jar' : s.form === 'Tablet' ? 'tab' : 'cap')}<span class="v" style="font-size:19px">${s.form}</span><span class="k">Form</span></div></div>
-      <div class="blk" style="animation-delay:.22s"><h5>${ico('bang', 20)}What It Does</h5><p>${s.what}</p></div>
-      <div class="blk" style="animation-delay:.29s"><h5>${ico('quest', 20)}How To Take It</h5>${how.map(([i, b, c]) => `<div class="how"><span style="color:${c};display:grid">${ico(i, 20)}</span>${b}</div>`).join('')}</div>
+      <div class="blk" style="animation-delay:.22s"><h5>${thick('bang', 20)}What It Does</h5><p>${s.what}</p></div>
+      <div class="blk" style="animation-delay:.29s"><h5>${thick('quest', 20)}How To Take It</h5>${how.map(([i, b, c]) => `<div class="how"><span style="color:var(--muted);display:grid">${thick(i, 22)}</span>${b}</div>`).join('')}</div>
       ${wk}
-      <div class="blk" style="animation-delay:.42s"><h5>${ico('bulb', 20)}Good To Know</h5><p class="muted" style="font-size:14px">${s.tip}</p></div>
+      <div class="blk" style="animation-delay:.42s"><h5>${thick('bulb', 20)}Good To Know</h5><p class="muted" style="font-size:14px">${s.tip}</p></div>
     </div></div>
     <div class="pop-ft">${m ? `<button class="rm" data-rm>Remove</button><button class="go" data-tk>${m.at ? 'Taken ' + m.at : 'Mark Taken'}</button>` : `<button class="go" data-ad>Add To My Day</button>`}</div>`;
   openSheet(el); }
