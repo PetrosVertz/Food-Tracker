@@ -277,7 +277,7 @@ const SLOTS = { morning: ['Morning', 'with breakfast', 'sun', '08:00', 'Take in 
   evening: ['Evening', 'with dinner', 'dish', '20:00', 'Take in the evening'], bed: ['Before Bed', '', 'moon', '22:30', 'Take before bed'] };
 const slotOf = t => { const [h, m] = t.split(':').map(Number), x = h + m / 60; return x < 11 ? 'morning' : x < 18.5 ? 'pre' : x < 21.5 ? 'evening' : 'bed'; };
 const CATS = ['All', 'Performance', 'Protein', 'Hydration', 'Vitamins', 'Minerals', 'Health', 'Sleep', 'Joints', 'Gut'];
-const PROOF = { 3: ['Strong proof', 's', 'Strong'], 2: ['Good proof', 'g', 'Good'], 1: ['Some proof', 'm', 'Some'] };
+const PROOF = { 3: ['Strong Evidence', 's', 'Strong'], 2: ['Moderate Evidence', 'g', 'Moderate'], 1: ['Limited Evidence', 'm', 'Limited'] };
 // category colour: the coloured half of the pill [light, mid, dark]
 const HUE = { Performance: ['#e2ff8a', '#a6e22e', '#5e9a12'], Protein: ['#ffd27a', '#f59e0b', '#b45309'], Hydration: ['#a5e8ff', '#38bdf8', '#0369a1'],
   Vitamins: ['#fff09a', '#facc15', '#b98a06'], Minerals: ['#dbe3ee', '#94a3b8', '#526075'], Health: ['#ff95a8', '#ff5675', '#cc4768'],
@@ -398,7 +398,7 @@ function openInfo(id){ infoId = id; const s = BY[id], m = mine.find(x => x.id ==
   const el = $('shInfo'); el.classList.add('full'); el.style.setProperty('--hc', hu[1] + '55'); el.style.setProperty('--hs', hu[2] + '88'); el.style.setProperty('--hm', hu[1]); document.querySelector('#tg stop').setAttribute('stop-color', hu[0]); document.querySelectorAll('#tg stop')[1].setAttribute('stop-color', hu[2]);
   el.innerHTML = `<div class="sglow"></div>${popHead('')}<div class="pop-bd" style="padding:0">
     <div class="hero"><div class="big">${pill(s.cat, 110)}</div><div class="shadow"></div><h2>${s.name}</h2>
-      <div class="sub"><span class="lab"><span class="catdot" style="background:${hu[1]}"></span>${s.cat}</span><span class="lab pf${s.proof}">${thick('shield', 14)}${p[0].replace(' proof', ' Proof')}</span></div></div>
+      <div class="sub"><span class="lab"><span class="catdot" style="background:${hu[1]}"></span>${s.cat}</span><span class="lab pf${s.proof}">${thick('shield', 14)}${p[0]}</span></div></div>
     <div style="padding:0 18px 20px">
       <div class="ist"><div>${tile('scoop')}<span class="v">${fmt(m ? m.dose : s.dose)}<em>${m ? m.unit : s.unit}</em></span><span class="k">Dose</span></div><div>${tile('clock')}<span class="v">${m ? m.time : SLOTS[s.slot][3]}</span><span class="k">When</span></div><div>${tile(s.form === 'Powder' ? 'jar' : s.form === 'Tablet' ? 'tab' : 'cap')}<span class="v" style="font-size:19px">${s.form}</span><span class="k">Form</span></div></div>
       <div class="blk" style="animation-delay:.22s"><h5>${thick('bang', 20)}What It Does</h5><p>${s.what}</p></div>
