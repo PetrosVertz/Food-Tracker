@@ -13,10 +13,10 @@ body{margin:0;background:#26262c;font-family:-apple-system,"SF Pro Text",Inter,s
 
 /* ---------- phone (app theme tokens) ---------- */
 .ph{--bg:#000;--card:#161718;--card2:#1d1e20;--track:#26282b;--tx:#eef0f2;--sub:#8d9399;--acc:#c6f432;--on:#0f1113;
- --sl:#7d86ff;--sl-ink:#9aa1ff;--fd:#4fd1a5;--fd-ink:#5fdcb1;--rs:#ff8a5c;--rs-ink:#ff9c75;--seg-dim:.22;--sh:none;
+ --sl:#7d86ff;--sl-ink:#9aa1ff;--fd:#ff4fa8;--fd-ink:#ff6fb8;--rs:#2fdcff;--rs-ink:#5ee4ff;--seg-dim:.24;--glow:1;--sh:none;
  position:relative;width:390px;border-radius:40px;background:var(--bg);color:var(--tx);padding:14px 16px 40px;box-shadow:0 14px 50px #0009;overflow:hidden}
 .ph.lt{--bg:#e2e3e6;--card:#fff;--card2:#ebecee;--track:#e3e4e7;--tx:#16181b;--sub:#596067;--acc:#8fbb12;
- --sl:#5b63f0;--sl-ink:#3d43c4;--fd:#22b585;--fd-ink:#0b6f4f;--rs:#f0703e;--rs-ink:#a8401a;--seg-dim:.18;--sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(20,25,35,.06)}
+ --sl:#5b63f0;--sl-ink:#3d43c4;--fd:#ec3a92;--fd-ink:#a8155f;--rs:#0bb8de;--rs-ink:#006f88;--seg-dim:.2;--glow:0;--sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(20,25,35,.06)}
 .sb{display:flex;justify-content:space-between;font-weight:600;font-size:15px;padding:4px 14px 10px}
 .hd{display:flex;align-items:center;justify-content:center;position:relative;height:52px}
 .hd .bk{position:absolute;left:0;top:4px;width:44px;height:44px;border-radius:50%;background:var(--card2);display:grid;place-items:center}
@@ -39,7 +39,7 @@ body{margin:0;background:#26262c;font-family:-apple-system,"SF Pro Text",Inter,s
 .ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .ring .num small{display:block;font-size:11px;font-weight:600;color:var(--sub);text-align:center;margin-top:-6px;letter-spacing:.02em}
 .seg-t{fill:none;stroke-width:22;stroke-linecap:round;opacity:var(--seg-dim)}
-.seg-f{fill:none;stroke-width:22;stroke-linecap:round;transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
+.seg-f{fill:none;stroke-width:22;stroke-linecap:round;filter:drop-shadow(0 0 calc(var(--glow)*6px) currentColor);transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
 .hr{height:1px;background:var(--track);margin:14px 0 12px}
 .say{font-size:17px;line-height:1.38;margin:0}
 .say b{font-weight:700}
@@ -88,6 +88,16 @@ h2{font-size:22px;margin:20px 4px 10px;display:flex;justify-content:space-betwee
 .wmus{margin:8px 0 6px;padding:10px 12px;background:var(--card2);border-radius:14px}
 .wm{display:grid;grid-template-columns:86px 1fr 92px;align-items:center;gap:10px;font-size:13px;padding:4px 0}
 .wm .wbar{height:6px}.wm span:last-child{text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+
+/* parts pop: soft tint of their colour on each card, glowing ring */
+.tint-sl{background:linear-gradient(155deg,color-mix(in srgb,var(--sl) 20%,var(--card)) 0%,var(--card) 70%)}
+.tint-fd{background:linear-gradient(155deg,color-mix(in srgb,var(--fd) 20%,var(--card)) 0%,var(--card) 70%)}
+.tint-rs{background:linear-gradient(155deg,color-mix(in srgb,var(--rs) 20%,var(--card)) 0%,var(--card) 70%)}
+.ph.lt .tint-sl,.ph.lt .tint-fd,.ph.lt .tint-rs{background-blend-mode:normal}
+.legend i{box-shadow:0 0 calc(var(--glow)*8px) currentColor}
+.mbar .tr i,.line .tr i{box-shadow:0 0 calc(var(--glow)*8px) color-mix(in srgb,var(--fd) 60%,transparent)}
+.dot.tr{background:color-mix(in srgb,var(--rs) 30%,transparent)}
+.dot.rest{box-shadow:0 0 calc(var(--glow)*10px) color-mix(in srgb,var(--rs) 55%,transparent)}
 </style></head><body>
 <div class="top"><h1>RECOVERY+ › Insight tab · Recovery Score</h1>
 <p>One score out of 100 from three parts: <b>Sleep</b> (40 points), <b>Food</b> (35) and <b>Rest Days</b> (25). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. Below the ring: one card per part, then <b>Workout Readiness</b> (each saved workout gets a bar that fills as the muscles it trains rest), then Highlights (the insight that is on the page today).</p>
@@ -122,7 +132,7 @@ function ring(){
   ORDER.forEach(k => { const [mx] = P[k], len = C*mx/100 - GAP;
     const off = -(at + GAP/2);
     h += `<circle cx="75" cy="75" r="${R}" class="seg-t" stroke="var(--${k})" stroke-dasharray="${len} ${C}" stroke-dashoffset="${off}" transform="rotate(-90 75 75)"/>`;
-    h += `<circle cx="75" cy="75" r="${R}" class="seg-f" data-k="${k}" data-len="${len}" stroke="var(--${k})" stroke-dasharray="0.01 ${C}" stroke-dashoffset="${off}" transform="rotate(-90 75 75)"/>`;
+    h += `<circle cx="75" cy="75" r="${R}" class="seg-f" data-k="${k}" data-len="${len}" stroke="var(--${k})" style="color:var(--${k})" stroke-dasharray="0.01 ${C}" stroke-dashoffset="${off}" transform="rotate(-90 75 75)"/>`;
     at += C*mx/100; });
   return `<svg width="150" height="150" viewBox="0 0 150 150">${h}</svg>`;
 }
@@ -133,23 +143,23 @@ function home(lt){
   <div class="tabs"><span>Muscles</span><span class="on">Insight</span></div>
   <div class="card hero"><div class="ctop"><span class="ctl ink-sl" style="color:var(--tx)">Recovery Score</span><span class="chev">${I.chev}</span></div>
     <div class="row2"><div><div class="word">Fair</div><div class="legend">
-      <div><i style="background:var(--sl)"></i><b>Sleep:</b> <span>${P.sl[1]}/${P.sl[0]}</span></div>
-      <div><i style="background:var(--fd)"></i><b>Food:</b> <span>${P.fd[1]}/${P.fd[0]}</span></div>
-      <div><i style="background:var(--rs)"></i><b>Rest Days:</b> <span>${P.rs[1]}/${P.rs[0]}</span></div></div></div>
+      <div><i style="background:var(--sl);color:var(--sl)"></i><b>Sleep:</b> <span>${P.sl[1]}/${P.sl[0]}</span></div>
+      <div><i style="background:var(--fd);color:var(--fd)"></i><b>Food:</b> <span>${P.fd[1]}/${P.fd[0]}</span></div>
+      <div><i style="background:var(--rs);color:var(--rs)"></i><b>Rest Days:</b> <span>${P.rs[1]}/${P.rs[0]}</span></div></div></div>
       <div class="ring">${ring()}<div class="num"><div><span class="cnt">0</span><small>OF 100</small></div></div></div></div>
     <div class="hr"></div>
     <p class="say">Food and rest were on point. <b>Sleep held you back</b>: 5 h 10 min last night. An earlier night will lift tomorrow's score.</p></div>
   <div class="duo">
-    <div class="card"><div class="ctop"><span class="ctl ink-sl">${I.moon}Sleep</span><span class="chev">${I.chev}</span></div>
+    <div class="card tint-sl"><div class="ctop"><span class="ctl ink-sl">${I.moon}Sleep</span><span class="chev">${I.chev}</span></div>
       <div class="sleepbars"><i style="flex:.6"></i><i style="flex:2.6"></i><i style="flex:.5"></i><i style="flex:1.4"></i></div>
       <div class="times"><span>00:40</span><span>05:50</span></div>
       <div class="big ink-sl">5<small>h</small> 10<small>min</small></div></div>
-    <div class="card"><div class="ctop"><span class="ctl ink-fd">${I.bowl}Food</span><span class="chev">${I.chev}</span></div>
+    <div class="card tint-fd"><div class="ctop"><span class="ctl ink-fd">${I.bowl}Food</span><span class="chev">${I.chev}</span></div>
       <div class="mbar"><div class="lab"><span>Protein</span><b>148 / 160 g</b></div><div class="tr"><i data-w="92.5" style="width:0"></i></div></div>
       <div class="mbar"><div class="lab"><span>Calories</span><b>2,540</b></div><div class="tr"><i data-w="97" style="width:0"></i></div></div>
       <div class="big ink-fd" style="margin-top:12px">On Target</div></div>
   </div>
-  <div class="card" style="margin-top:12px"><div class="ctop"><span class="ctl ink-rs">${I.cal}Rest Days</span><span class="chev">${I.chev}</span></div>
+  <div class="card tint-rs" style="margin-top:12px"><div class="ctop"><span class="ctl ink-rs">${I.cal}Rest Days</span><span class="chev">${I.chev}</span></div>
     <div class="week">${['M','T','W','T','F','S','S'].map((d,i)=>{ const k=['tr','tr','rest','tr','tr','rest','fut'][i];
       return `<div class="day${i===5?' today':''}"><span class="dot ${k}${i===5?' now':''}">${k==='tr'?I.dumb:''}</span>${d}</div>`;}).join('')}</div>
     <div class="ctop"><div class="big ink-rs">2 <small>Rest Days</small></div><p class="sub" style="text-align:right">Legs and back<br>ready for Pull A</p></div></div>
@@ -186,13 +196,13 @@ function sheet(){
     `<div><i style="height:${d[2]}%;background:var(--rs)"></i><i style="height:${d[1]}%;background:var(--fd)"></i><i style="height:${d[0]}%;background:var(--sl)"></i></div>`).join('');
   return `<div class="ph"><div class="sb"><span>7:42</span><span>5G</span></div>
   <div class="sheet"><div class="grab"></div><div class="hd"><span class="bk">${I.back}</span><h1 style="font-style:normal;font-size:20px">Recovery Score</h1></div>
-  <div class="card"><div class="part"><div class="pt"><span class="ink-sl" style="display:flex;gap:7px;align-items:center">${I.moon}Sleep</span><span>14/40</span></div>
+  <div class="card tint-sl"><div class="part"><div class="pt"><span class="ink-sl" style="display:flex;gap:7px;align-items:center">${I.moon}Sleep</span><span>14/40</span></div>
     ${line('sl','Hours Slept',6,30,'5 h 10 min · 7 h or more gives the full 30')}
     ${line('sl','Bedtime',8,10,'00:40 · your usual is 00:10')}</div></div>
-  <div class="card"><div class="part"><div class="pt"><span class="ink-fd" style="display:flex;gap:7px;align-items:center">${I.bowl}Food</span><span>30/35</span></div>
+  <div class="card tint-fd"><div class="part"><div class="pt"><span class="ink-fd" style="display:flex;gap:7px;align-items:center">${I.bowl}Food</span><span>30/35</span></div>
     ${line('fd','Protein Yesterday',17,20,'148 of 160 g')}
     ${line('fd','Calories',13,15,'2,540 · inside your bulk range')}</div></div>
-  <div class="card"><div class="part"><div class="pt"><span class="ink-rs" style="display:flex;gap:7px;align-items:center">${I.cal}Rest Days</span><span>25/25</span></div>
+  <div class="card tint-rs"><div class="part"><div class="pt"><span class="ink-rs" style="display:flex;gap:7px;align-items:center">${I.cal}Rest Days</span><span>25/25</span></div>
     ${line('rs','Ready For Pull A',15,15,'every muscle it trains is ready')}
     ${line('rs','Rest This Week',10,10,'2 rest days in the last 7')}</div></div>
   <div class="card"><div class="ctop"><span class="ctl">Last 7 Days</span><span class="sub">avg 74</span></div>
