@@ -2523,9 +2523,9 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 #suppShow:not(:empty){margin-bottom:var(--s2)}
 .spbox{position:relative;border-radius:var(--r-row);background:var(--t-card);border:1px solid var(--t-line);overflow:hidden}
 /* owner: no hard line on the left, a soft purple glow that fades into the card */
-.spbox::before{content:'';position:absolute;inset:0 0 0 -6px;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--t-supp) 30%,transparent),color-mix(in srgb,var(--t-supp) 8%,transparent) 15%,transparent 34%);filter:blur(6px)}
+.spbox::before{content:'';position:absolute;inset:0 0 0 -6px;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--sb-glow) 30%,transparent),color-mix(in srgb,var(--sb-glow) 8%,transparent) 15%,transparent 34%);filter:blur(6px)}
 /* owner: the first time the box arrives a brighter purple glow sweeps in from the right and settles on the left */
-.spbox.glowin::after{content:'';position:absolute;inset:0 0 0 -6px;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--t-supp) 80%,transparent),color-mix(in srgb,var(--t-supp) 35%,transparent) 16%,transparent 36%);filter:blur(8px);animation:sbGlowIn 1.3s cubic-bezier(.3,.7,.2,1) both}
+.spbox.glowin::after{content:'';position:absolute;inset:0 0 0 -6px;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--sb-glow) 80%,transparent),color-mix(in srgb,var(--sb-glow) 35%,transparent) 16%,transparent 36%);filter:blur(8px);animation:sbGlowIn 1.3s cubic-bezier(.3,.7,.2,1) both}
 .spbox.glowin::before{animation:sbGlowRest 1.3s ease-out both}
 @keyframes sbGlowIn{0%{transform:translate3d(72%,0,0);opacity:0}12%{opacity:1}60%{opacity:1}100%{transform:translate3d(0,0,0);opacity:0}}
 @keyframes sbGlowRest{0%,45%{opacity:0}100%{opacity:1}}
@@ -2572,6 +2572,10 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 .spbox.gold .sbrg .arc{stroke:var(--t-gold)} .spbox.gold .sbrg b{color:var(--t-gold-ink)}
 .spbox.gold .sbr.done .sbx i{background:var(--t-gold);border-color:var(--t-gold);color:var(--t-on-gold)}
 .spbox.all .sbrg{animation:sbGold 1s ease-out}
+/* owner 22 Dec 2026: the soft glow on the card's left edge follows the ring: purple, gold once everything is taken (it melts from one to the other) */
+@property --sb-glow{syntax:'<color>';inherits:true;initial-value:#b49cff}
+.spbox{--sb-glow:var(--t-supp)} .spbox.gold{--sb-glow:var(--t-gold)} .spbox.all{animation:sbGlowGold .75s ease both}
+@keyframes sbGlowGold{0%,30%{--sb-glow:var(--t-supp)}100%{--sb-glow:var(--t-gold)}}
 .spbox.all.open .sbr.done .sbx i{animation:sbGoldTick .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i,0) * 70ms + 250ms)}
 @keyframes sbGold{0%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}45%{transform:scale(1.12);filter:drop-shadow(0 0 9px var(--t-gold))}100%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}}
 @keyframes sbGoldTick{50%{transform:scale(1.2) rotate(10deg)}}
@@ -2706,7 +2710,7 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 .satm span{color:var(--t-muted);font-size:13px;font-weight:600}.satm input{width:auto;margin:0;font-size:20px;font-weight:700;padding:8px 12px}
 @media (prefers-reduced-motion:reduce){.sday,.sgh,.sgrp,.srow,.slrow,.sibig,.sishad,.siglow,.sihero h2,.silab,.sist>div,.sist>div::after,.siblk,.siwk i,.sadd .pop-bd>*,.sdring,.sdall,.stick,.sdc i,.saroll i{animation:none!important}}
 
-@media(prefers-reduced-motion:reduce){.spbox.all .sbrg,.spbox.all.open .sbr.done .sbx i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.spbox.all,.spbox.all .sbrg,.spbox.all.open .sbr.done .sbx i{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.sbbody,.sbr,.sbch,.sbrg .arc{transition:none!important}.sbr.tickin .sbx i,.sbr.tickin .sbx svg *,.sbc i,.spbox.all .sbrg,.spbox.glowin::before,.spbox.glowin::after{animation:none!important;stroke-dashoffset:0}.sbc .ro{display:none}}
 /* owner 17 Dec (#2): Full Breakdown: which supplement changes what, one small box with a ! */
 .suppbox{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:12px 14px;border-radius:16px;background:var(--t-card);border:1px solid var(--t-glass-edge);color:var(--t-text);font-size:var(--fs-label);line-height:1.35}

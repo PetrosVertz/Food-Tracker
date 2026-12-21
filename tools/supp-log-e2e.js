@@ -80,6 +80,17 @@ const tapC = async (p, sel) => { await p.$eval(sel, e => e.scrollIntoView({ bloc
     let q = await p.evaluate(() => new Promise(res => { const t0 = performance.now(), seen = {}; const f = () => { const t = performance.now() - t0, sb = document.querySelector('#suppShow .spbox'), fc = document.querySelector('#dLog [data-eid="n1"]');
       if(sb && !sb.classList.contains('shold') && seen.box == null) seen.box = t; if(fc && !fc.classList.contains('lhold') && seen.food == null) seen.food = t; if(t < 1500) requestAnimationFrame(f); else res(seen); }; requestAnimationFrame(f); }));
     must(q.box != null && q.food != null && Math.abs(q.box - q.food) < 20, `then the box flies in together with the food (box ${Math.round(q.box)} ms, food ${Math.round(q.food)} ms)`);
+    // owner 22 Dec 2026: a redraw while the first food is still on its way, with the page left or a window over it, calls the fly-in off: box and food must simply be there
+    for(const [how, away, back] of [['the page is left', () => { location.hash = '#foods'; }, () => { location.hash = '#today'; }], ['a window opens over it', () => { openTargets(); }, () => close('ovTargets')]]){
+      await p.evaluate(() => { dayLog[curDay] = []; renderToday(); dayLog[curDay] = [{ id: 'c1', time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 }]; renderToday(); });
+      await p.evaluate(away); await p.waitForTimeout(80); await p.evaluate(() => renderAll()); await p.waitForTimeout(600); await p.evaluate(back); await p.waitForTimeout(700);
+      a = await p.evaluate(() => ({ box: document.querySelector('#suppShow .spbox').offsetHeight, food: document.querySelector('#dLog [data-eid="c1"]').offsetHeight }));
+      must(a.box > 0 && a.food > 0, `first food, then ${how} at once: the box and the food still show (box ${a.box} px, food ${a.food} px)`); }
+    // owner 22 Dec 2026: the glow on the card's edge is purple, gold once everything is taken, purple again when one is unticked
+    const glow = q => q.evaluate(() => { const x = document.createElement('i'); document.body.append(x); const v = k => { x.style.color = `var(${k})`; return getComputedStyle(x).color; }, sb = document.querySelector('#suppShow .spbox');
+      const bg = getComputedStyle(sb, '::before').backgroundImage, r = { v: getComputedStyle(sb).getPropertyValue('--sb-glow').trim(), gold: v('--t-gold'), supp: v('--t-supp'), bg }; x.remove(); return r; });
+    const g0 = await glow(p); await p.evaluate(() => suppTick('s1')); await p.waitForTimeout(1000); const g1 = await glow(p); await p.evaluate(() => suppTick('s1')); await p.waitForTimeout(300); const g2 = await glow(p);
+    must(g0.v === g0.supp && g1.v === g1.gold && g2.v === g2.supp && g0.bg !== g1.bg && g2.bg === g0.bg, `the card's edge glow: purple → gold when all are taken → purple when unticked (${g0.v} → ${g1.v} → ${g2.v})`);
     await p.evaluate(() => { dayLog[curDay] = [0, 1, 2].map(i => ({ id: 'l' + i, time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 })); renderToday(); });
     await p.click('#advBtn'); await p.waitForTimeout(700);
     a = await p.evaluate(() => { const b = document.querySelector('#dSuppNeed .suppbox'); return b ? { txt: b.innerText.replace(/\s+/g, ' '), ic: !!b.querySelector('svg') } : null; });

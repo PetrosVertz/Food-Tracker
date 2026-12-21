@@ -729,7 +729,7 @@ function landSeen(d, entries){ const ids = entries.map(e => e.id), shown = !$('p
 function landTotals(d){ const tot = dayTotals(d); if(!LAND.wait.length || LAND.day !== d) return tot;
   (dayLog[d] || []).forEach(e => { if(LAND.wait.includes(e.id)) Object.keys(tot).forEach(k => { tot[k] -= +e[k] || 0; }); }); return tot; }
 const landCard = id => [...$('dLog').children].find(c => c.dataset.eid === String(id));
-function landHold(){ LAND.wait.forEach(id => { const c = landCard(id); if(c) c.classList.add('lhold'); });
+function landHold(){ const w = new Set(LAND.wait.map(String)); [...$('dLog').children].forEach(c => c.classList.toggle('lhold', w.has(c.dataset.eid)));   // both ways: a called-off landing shows its foods again
   if(LAND.wait.length && !LAND.tm){ LAND.gap = LAND.wait.length > 1 ? Math.min(800, 1600 / (LAND.wait.length - 1)) : 800; LAND.tm = setTimeout(landNext, 300); } }   // 300 ms: the Log Food window is closing
 function landNext(){ LAND.tm = 0;
   if(todayCovered()){   // a window covers My Food Log (e.g. added from the coach chat): no one would see it, so they are simply there

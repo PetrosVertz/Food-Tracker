@@ -123,7 +123,7 @@ function renderSuppBox(d, nFoods){ const box = $('suppShow'), today = d === toda
   if(first && html) SB.pop = 1;   // waits hidden; the first food's landing (js/today.js landNext) brings it in at the same moment
   if(SB.pop && !(typeof LAND !== 'undefined' && LAND.wait.length)) SB.pop = 0;   // the food landing was called off (day changed, window opened): just show it
   setHTML(box, html); const sb = box.querySelector('.spbox');
-  if(sb && SB.pop) sb.classList.add('shold');
+  if(sb) sb.classList.toggle('shold', !!SB.pop);   // both ways: setHTML keeps an unchanged box, so a called-off landing must also take the hidden class off (owner 22 Dec: the box never showed)
   if(sb && SB.glow > Date.now()) sb.classList.add('glowin');   // a redraw mid-sweep keeps the glow going
   const arc = sb && sb.querySelector('.arc'); if(arc && arc.getAttribute('stroke-dashoffset') !== arc.dataset.to) requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute('stroke-dashoffset', arc.dataset.to)));
   const L = today ? suppsDue(d) : [];
