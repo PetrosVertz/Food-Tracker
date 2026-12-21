@@ -926,6 +926,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .fpwarn{display:flex;gap:var(--s2);align-items:flex-start;margin:var(--s2) 0 var(--s1);font-size:var(--fs-label);line-height:1.35;color:#e6b44c}
 .fpwarn svg{flex:none;margin-top:1px}
 :root[data-theme="light"] .fpwarn{color:#8a5a00}
+:root[data-theme="light"] #rBody .fpwarn{color:#6b4500}   /* on the recipe window's grey glass: 5.1:1 */
 .fpchips{margin-bottom:2px} #suBody label,#sFoodBody label{margin-top:14px}
 /* Dec 2026 new setup: "Type It In" pill next to Allergies / Foods You Don't Eat, and its field */
 .fphd{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:14px}

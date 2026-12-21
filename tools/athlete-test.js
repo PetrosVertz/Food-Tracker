@@ -1250,6 +1250,30 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(G.reply('Try a peanut butter shake after training.') === 'guardAllergy', 'guard: a reply that suggests an allergen gets a note');
     check(G.reply('Avoid peanuts, try sunflower seed butter instead.') === '', 'guard: a reply that says to avoid it gets no note');
     check(G.reply('Chicken, rice and broccoli.') === '', 'guard: a safe reply gets no note');
+    // Engines 1.0 fix 2: 200+ sentences (English + Greek): every suggestion of a food on the list is flagged, "avoid it" and look-alikes are not
+    { const L = require('./allergy-sentences.js'), was = c.profile.foodPrefs;
+      Object.entries(L).forEach(([n, l]) => { const bad = l.filter(([k, s, w]) => { c.profile.foodPrefs = { allergies: [k] }; return !!G.reply(s) !== !!w; });
+        check(!bad.length, `guard: list ${n}, ${l.length - bad.length} of ${l.length} sentences read right` + bad.map(x => `\n        ${x[2] ? 'MISSED' : 'FALSE ALARM'} ${x[0]}: ${x[1]}`).join('')); });
+      const hit = (k, name) => { c.profile.foodPrefs = { allergies: [k] }; return G.foodHits(name).some(h => h.key === k); };
+      const must = [['soy', 'Soybeans, boiled'], ['soy', 'Soymilk, unsweetened'], ['tree_nuts', 'Πεκάν ψημένα'], ['eggs', 'Σακσούκα'], ['fish', 'Αντζούγιες σε λάδι'], ['gluten', 'Μπέιγκελ'], ['milk', 'Γκούντα σε φέτες'], ['shellfish', 'Αχιβάδες']],
+        not = [['shellfish', 'Φιστίκια, καβουρδισμένα με αλάτι'], ['milk', 'Μοσχάρι γάλακτος, οσφύς'], ['shellfish', 'Scalloped potatoes'], ['soy', 'Tamarind, raw'], ['fish', 'Τσίπουρο / ούζο'], ['gluten', 'Breadfruit, raw'], ['gluten', 'Νουντλς ρυζιού'], ['eggs', 'Αυγά ψαριού, ωμά'], ['milk', 'Βούτυρο αμυγδάλου'], ['gluten', 'Ζυμαρικά καλαμποκιού χωρίς γλουτένη']];
+      check(must.every(x => hit(...x)), 'guard: real food names that were missed are found ' + must.filter(x => !hit(...x)).join('; ')); check(!not.some(x => hit(...x)), 'guard: look-alike food names are not hits ' + not.filter(x => hit(...x)).join('; '));
+      // typed allergies mean the whole group; "none" typed in the box is not a rule; an avoided food never warns about "often has it" dishes
+      const typed = (x, name) => { c.profile.foodPrefs = { allergyText: x }; return G.foodHits(name).length > 0; };
+      check(typed('nuts', 'Almonds') && typed('nut allergy', 'Peanut butter') && typed('Dairy', 'Feta') && typed('ξηροί καρποί', 'Καρύδια') && typed('celiac', 'Bread') && typed('γαρίδες', 'Γαρίδα σχάρας'), 'guard: "nuts", "dairy", "celiac" typed by hand cover every food of that group');
+      check(!typed('none', 'None of these') && !typed('Καμία', 'Καμία ιδέα') && typed('lactose', 'Whole milk') && !typed('lactose', 'Lactose-free milk') && hit('milk', 'Lactose-free milk'), 'guard: "none" is no rule; lactose-free milk is fine for lactose, not for a milk allergy');
+      c.profile.foodPrefs = { avoid: ['dairy'] }; check(!G.foodHits('Croissant').some(h => !h.maybe) && G.foodHits('Feta').length === 1, 'guard: an avoided food is only found when it is really there');
+      // the ideas and recipes: an idea with an allergen is left out and the note says so; an avoided food stays with a note; nothing set = untouched
+      const M = (title, ...n) => ({ title, items: n.map(x => ({ name: x, grams: 100 })) }), meals = [M('Chicken Bowl', 'Chicken breast', 'Rice'), M('Bowl', 'Greek yogurt', 'Walnuts'), M('Pesto Pasta', 'Pasta', 'Sauce')];
+      c.profile.foodPrefs = { allergies: ['tree_nuts'] }; let r = G.ideas(meals); check(r.keep.length === 1 && r.keep[0].title === 'Chicken Bowl' && r.cut === 2 && r.note === 'guardIdeasCut', 'guard: ideas with an allergen in a food or in the name are left out, with a note');
+      r = G.ideas(meals.slice(1)); check(r.none && !r.keep.length && r.note === 'guardIdeasNone', 'guard: every idea has it → none are shown and the note says why');
+      c.profile.foodPrefs = { avoid: ['chicken'] }; r = G.ideas(meals); check(r.keep.length === 3 && r.note === 'guardIdeasSoft', 'guard: an avoided food stays, with a note');
+      c.profile.foodPrefs = {}; r = G.ideas(meals); check(r.keep === meals && !r.note, 'guard: no food rules → the ideas are untouched');
+      const R = (title, ...n) => ({ title, ingredients: n.map(x => ({ name: x[0], name_en: x[1] || x[0], grams: 50, note: x[2] || null })) });
+      c.profile.foodPrefs = { allergies: ['gluten'] };
+      check(G.recipe(R('Toast', ['Bread', 'bread', 'gluten-free'], ['Egg'])).strict === false && G.recipe(R('Ψωμί', ['Ψωμί χωρίς γλουτένη', 'bread'], ['Αυγό', 'egg'])).strict === false, 'guard: an ingredient that says gluten-free (name, English name or note) passes');
+      check(G.recipe(R('Stew', ['Αλεύρι', 'flour'], ['Μοσχάρι', 'beef'])).strict && G.recipe(R('Stir-Fry', ['Soy sauce'], ['Rice'])).note === 'guardMay', 'guard: a recipe with flour is stopped; soy sauce "often has it"');
+      c.profile.foodPrefs = was; }
     // the reply note reaches the coach answer, and an allergen never goes on the shopping list
     c.groc = []; c.saveGroc = () => true; c.uid = () => 'u' + Math.random();
     const sc = A.AthleteActions.propose([{ id: 'addShopping', args: { items: ['Peanut butter', 'Oats', 'Whole milk'] } }], 'food').cards[0];

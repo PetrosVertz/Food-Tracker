@@ -326,8 +326,8 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 
 ## 10. Progress
 
-- [ ] 1 Week plan Undo
-- [ ] 2 Allergy check
+- [x] 1 Week plan Undo (also: `check.js` now finds names used but defined nowhere)
+- [x] 2 Allergy check (sentences written after the rules, first run: 38 of 48, old code 36; after fixing the causes a new unseen list: 45 of 52, old code 32; all 220 read right now)
 - [ ] 3 Injuries everywhere
 - [ ] 4 Light weeks
 - [ ] 5 One set counter

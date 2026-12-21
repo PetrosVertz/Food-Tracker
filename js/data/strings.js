@@ -1846,6 +1846,13 @@ Object.assign(S, {
   exsExtrasT: ['Set Extras', 'Επιπλέον Σετ'], exsTipsC: ['Gym Coach Tips', 'Συμβουλές Gym Coach'], exsLbC: ['Leaderboard Attempts', 'Προσπάθειες Κατάταξης'],
   // Athlete Profile part 2: the answer checker (js/athlete/guard.js)
   guardAllergy: ['Heads up: this mentions {n}, which is on your allergy list. Skip it or pick a safe swap.', 'Προσοχή: εδώ αναφέρεται {n}, που είναι στις αλλεργίες σου. Παράλειψέ το ή διάλεξε μια ασφαλή εναλλακτική.'],
+  guardIdeasCut: ['Ideas left out because of your allergies: {c} ({n}).', 'Ιδέες που άφησα έξω λόγω αλλεργίας: {c} ({n}).'],
+  guardIdeasNone: ['Every idea had something from your allergy list in it ({n}), so none are shown. Try again.', 'Όλες οι ιδέες είχαν κάτι από τις αλλεργίες σου ({n}), οπότε δεν δείχνω καμία. Δοκίμασε ξανά.'],
+  guardIdeasSoft: ['One of these has something you said you avoid: {n}.', 'Κάποια από αυτές έχει κάτι που είπες ότι αποφεύγεις: {n}.'],
+  guardRecipe: ['it had something from your allergy list in it ({n}). Try again or name another dish.', 'είχε κάτι από τις αλλεργίες σου ({n}). Δοκίμασε ξανά ή πες άλλο πιάτο.'],
+  guardHas: ['This has something on your allergy list: {n}.', 'Αυτό έχει κάτι από τις αλλεργίες σου: {n}.'],
+  guardMay: ['This often has {n} in it. Check the labels.', 'Αυτό συχνά περιέχει {n}. Έλεγξε τις ετικέτες.'],
+  guardHasSoft: ['This has something you said you avoid: {n}.', 'Αυτό έχει κάτι που είπες ότι αποφεύγεις: {n}.'],
   guardAvoid: ['Note: this mentions {n}, which you said you avoid. Swap it for something you eat.', 'Σημείωση: εδώ αναφέρεται {n}, που είπες ότι αποφεύγεις. Άλλαξέ το με κάτι που τρως.'],
   gcRecInj: ['Careful: {e} works your {m}, marked as a risk of injury. Pick another exercise until it heals.', 'Προσοχή: το {e} δουλεύει περιοχή με σήμανση κινδύνου τραυματισμού ({m}). Διάλεξε άλλη άσκηση μέχρι να επουλωθεί.'],
   gcRecStrain: ['Go easy: {e} works your {m}, marked as strained. Keep it light or swap it.', 'Με προσοχή: το {e} δουλεύει περιοχή με σήμανση καταπόνησης ({m}). Κράτα το ελαφρύ ή άλλαξέ το.'],
