@@ -5,6 +5,10 @@
 }
 *{box-sizing:border-box}
 /* 0.7.9.1: no scroll bars anywhere (pages, windows, lists, chat, pickers): it should feel like an app. Scrolling and momentum still work */
+/* owner 21 Dec 2026: no press-and-hold text selection (the blue handles) anywhere in the app; only the boxes you type in select. Chat messages copy
+   through their own press-and-hold ([data-copy], theme.css), not the phone's selection. */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]:not([contenteditable="false"]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,*{scrollbar-width:none} *::-webkit-scrollbar{display:none;width:0;height:0}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}

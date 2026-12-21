@@ -41,6 +41,33 @@ const port = srv.address().port, S = id => ({ id, type: 'N', w: '', r: '', done:
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(700);
   ok(await p.evaluate(() => document.getElementById('ovDemo').classList.contains('open')), 'press, slide to Form, let go: Form opens'); await closeWins(); await swipes('after sliding to Form and closing it');
   b = await btn(); await touch(line(b, [b[0] - 40, b[1] + 330], 14), 120); await sleep(600); await closeWins(); await swipes('press, slide, let go anywhere');
+  // owner 21 Dec 2026 (video): a tap on the tip turns the page with the swipe's own motion (no browser scroll); on the last card it opens the menu the same way,
+  // Back lands the last card where it rests and it stays; a hidden card's wheel button never opens the wheel; no text selection outside typing boxes
+  await closeWins(); await p.evaluate(() => showCard(document.querySelector('#sesBody>.exc'), false)); await sleep(700);
+  const tipAt = await p.evaluate(() => { const r = $('sesTip').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const watch = () => p.evaluate(() => { window.__F = []; const t0 = performance.now(), cs = [...document.querySelectorAll('#sesBody>.exc')];
+    const f = () => { __F.push({ st: $('sesBody').scrollTop, an: cs.reduce((n, c) => n + c.getAnimations().length, 0) }); if(performance.now() - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  let t0 = await cur(); await watch(); await touch([tipAt]); await sleep(1100); let F = await p.evaluate(() => __F);
+  ok(await cur() === t0 + 1, `tap on Swipe For Next: the next exercise (${t0} -> ${await cur()})`);
+  ok(F.filter(f => f.an > 0).length >= 5 && new Set(F.filter(f => f.an > 0).map(f => f.st)).size === 1, 'tap on Swipe For Next: the page-turn spring moves the cards (page not scrolled while it moves)');
+  await touch([tipAt]); await sleep(1100);
+  const last = await p.evaluate(() => document.querySelectorAll('#sesBody>.exc').length - 1); ok(await cur() === last, 'second tap: on the last exercise');
+  ok(await p.evaluate(() => $('sesTip').querySelector('span').dataset.t) === 'swipeAdd', 'the tip now says Swipe To Add Exercise');
+  await touch([tipAt]); await sleep(300);
+  ok(await p.evaluate(() => document.querySelector('#sesBody>.exc:last-of-type').getAnimations().length > 0 || /translate/.test(document.querySelector('#sesBody>.exc:last-of-type').style.transform)), 'tap on Swipe To Add: the last card rides up');
+  await sleep(1000); ok(await p.evaluate(() => $('ovExPick').classList.contains('open')), 'tap on Swipe To Add: the exercise menu opens');
+  const bk = await p.evaluate(() => { const r = $('pkBar').querySelector('.sback').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await touch([bk]); await sleep(1100);
+  const land1 = await p.evaluate(() => [$('sesBody').scrollTop, document.querySelector('#sesBody>.exc:last-of-type').getBoundingClientRect().top, $('sesBody').classList.contains('ride')]); await sleep(700);
+  const land2 = await p.evaluate(() => [$('sesBody').scrollTop, document.querySelector('#sesBody>.exc:last-of-type').getBoundingClientRect().top]);
+  ok(!land1[2] && await cur() === last && Math.abs(land1[0] - land2[0]) < 1 && Math.abs(land1[1] - land2[1]) < 1, `Back from the menu: the last card lands and stays (${land1.slice(0, 2)} -> ${land2})`);
+  await p.evaluate(() => showCard(document.querySelector('#sesBody>.exc'), false)); await sleep(700);
+  const ghost = await p.evaluate(() => { const b = document.querySelector('#sesBody>.exc.after [data-wheel]'); if(!b) return 'none';
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true, pointerType: 'touch', pointerId: 9 })); b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const w = !!WHEEL; if(w) wheelClose(); return w; });
+  ok(ghost === false, `the next card's wheel button (hidden) never opens the wheel (${ghost})`);
+  const sel = await p.evaluate(() => { const i = document.createElement('input'); document.body.appendChild(i); const r = [getComputedStyle($('sesTip').querySelector('span')).userSelect, getComputedStyle(document.body).userSelect, getComputedStyle(i).userSelect]; i.remove(); return r; });
+  ok(sel[0] === 'none' && sel[1] === 'none' && sel[2] !== 'none', `no press-and-hold text selection outside typing boxes (tip ${sel[0]}, page ${sel[1]}, input ${sel[2]})`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });
