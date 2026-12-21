@@ -251,27 +251,29 @@ document.addEventListener('scroll', e => { const el = e.target; if(el.nodeType =
 
 // Owner 21 Dec 2026: the tab pills at the top tuck away while you scroll down and come back as soon as you scroll up a little, at the top,
 // or when you tap the title. Pages: the pinned pill carousel (section.page > .pcar) and its frosted top (.pctuck on the page). Windows: the
-// .pop-tabs row over a scrolling .pop-bd (.tuck on the row). One class flip per change, the slide is css/motion.css (transform + opacity only).
+// .pop-tabs row over a scrolling .pop-bd (.tuck on the row). The exercise menu: Upper | All | Lower (.tuck on .pkreg, js/expick.js). One class flip per change, the slide is css/motion.css (transform + opacity only).
 // A twitch does nothing: down needs PT_DOWN px in a row, up PT_UP px; the bounce at the end of a list never counts as scrolling up.
 const PT_TOP = 56, PT_DOWN = 10, PT_UP = 28, ptLast = new WeakMap();
 function pillTuckHost(sc){
   if(sc.matches('section.page:not(.bentopg)')){ const car = sc.querySelector(':scope>.pcar'); return car && !car.classList.contains('hide') ? [sc, 'pctuck'] : null; }
   if(sc.classList.contains('pop-bd')){ const tb = sc.previousElementSibling; return tb && tb.classList.contains('pop-tabs') ? [tb, 'tuck'] : null; }
+  if(sc.id === 'pkBody' && typeof pkTuckHost === 'function') return pkTuckHost();   // the exercise menu's Upper | All | Lower (js/expick.js)
   return null; }
-function pillTuck(sc, on){ const h = pillTuckHost(sc); if(h) h[0].classList.toggle(h[1], on); else if(!on) sc.classList.remove('pctuck'); }
+function ptSet(h, on){ if(h[0].classList.contains(h[1]) === on) return; h[0].classList.toggle(h[1], on); if(h[2]) h[2](on); }   // h[2]: the owner re-measures (exercise menu frost)
+function pillTuck(sc, on){ const h = pillTuckHost(sc); if(h) ptSet(h, on); else if(!on) sc.classList.remove('pctuck'); }
 document.addEventListener('scroll', e => { const sc = e.target; if(sc.nodeType !== 1) return;
   const h = pillTuckHost(sc); if(!h){ if(sc.classList.contains('pctuck')) sc.classList.remove('pctuck'); return; }
   const y = sc.scrollTop, max = sc.scrollHeight - sc.clientHeight, st = ptLast.get(sc) || { y, run: 0 }, dy = y - st.y, prev = st.y; st.y = y; ptLast.set(sc, st);
   const [el, cls] = h, tucked = el.classList.contains(cls);
-  if(y <= PT_TOP){ st.run = 0; if(tucked) el.classList.remove(cls); return; }
+  if(y <= PT_TOP){ st.run = 0; if(tucked) ptSet(h, false); return; }
   if(y >= max - 2 || prev > max){ st.run = 0; return; }   // at the end, or bouncing back from it
   if(!dy) return; if(Math.sign(dy) !== Math.sign(st.run)) st.run = 0; st.run += dy;
-  if(!tucked && st.run > PT_DOWN && !el.contains(document.activeElement)) el.classList.add(cls);
-  else if(tucked && st.run < -PT_UP) el.classList.remove(cls); }, { capture: true, passive: true });
-document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('section.page>header h1,.pop-hd .pop-t'); if(!t) return;   // a tap on the title brings the pills back
-  const sc = t.closest('section.page') || (t.closest('.sheet') && t.closest('.sheet').querySelector(':scope>.pop-bd')); if(sc) pillTuck(sc, false); });
-document.addEventListener('focusin', e => { const p = e.target.closest && e.target.closest('.pcar,.pop-tabs'); if(!p) return;   // moving to the pills with a keyboard shows them
-  const sc = p.parentElement.matches('section.page') ? p.parentElement : p.nextElementSibling; if(sc) pillTuck(sc, false); });
+  if(!tucked && st.run > PT_DOWN && !el.contains(document.activeElement)) ptSet(h, true);
+  else if(tucked && st.run < -PT_UP) ptSet(h, false); }, { capture: true, passive: true });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('section.page>header h1,.pop-hd .pop-t,#pkBar h2'); if(!t) return;   // a tap on the title brings the pills back
+  const sc = t.closest('#ovExPick') ? $('pkBody') : t.closest('section.page') || (t.closest('.sheet') && t.closest('.sheet').querySelector(':scope>.pop-bd')); if(sc) pillTuck(sc, false); });
+document.addEventListener('focusin', e => { const p = e.target.closest && e.target.closest('.pcar,.pop-tabs,#ovExPick .pkreg'); if(!p) return;   // moving to the pills with a keyboard shows them
+  const sc = p.classList.contains('pkreg') ? $('pkBody') : p.parentElement.matches('section.page') ? p.parentElement : p.nextElementSibling; if(sc) pillTuck(sc, false); });
 
 const PILL_SEL = '.mpill,.seg,.rail';
 const RAIL_KNOB = 44;   // the bottom bar's selected-tab circle (theme.css .rail>.knob; the profile photo is 36 px inside it)

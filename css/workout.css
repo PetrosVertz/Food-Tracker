@@ -233,13 +233,19 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 /* title row */
 .pktop{padding:env(safe-area-inset-top) calc(14px + var(--pkx)) 0;background:var(--pk-bg);border-bottom:1px solid var(--pk-line)}
 /* the floating header (title · Upper | All | Lower · filter row): over the cards, on ONE frosted panel whose lower edge (--gb, set by pkHead in
-   js/expick.js) moves by transform only and fades out softly, so the cards show faintly through it as they scroll behind (no line under it) */
+   js/expick.js) glides by its mask only and fades out softly, so the cards show faintly through it as they scroll behind (no line under it) */
 #ovExPick .pkhd{position:absolute;left:0;right:0;top:0;z-index:6;--gb:200px}
 #ovExPick .pkhd .pktop,#ovExPick .pkhd .pkreg,#ovExPick .pkhd .pkfil{background:transparent;border-bottom:0}
-.pkhg{position:absolute;left:0;right:0;top:0;height:520px;transform:translate3d(0,calc(var(--gb) - 520px),0);transition:transform .42s cubic-bezier(.22,1,.36,1);pointer-events:none;
+/* owner 21 Dec 2026 video (iPhone): the frost flickered while scrolling down. It used to slide by transform, and while a blurred, masked layer
+   moves the phone drops its blur for a moment (the cards read sharp under the title, then blur again). Now the glass never moves: it sits still
+   over the top 520 px and only its mask (the soft lower edge, --gb) glides, so the blur is never interrupted. */
+.pkhg{position:absolute;left:0;right:0;top:0;height:520px;pointer-events:none;
   background:var(--pk-hg);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
   -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),rgba(0,0,0,.82) calc(100% - 26px),rgba(0,0,0,.45) calc(100% - 14px),rgba(0,0,0,.14) calc(100% - 5px),transparent);
-  mask-image:linear-gradient(#000 calc(100% - 36px),rgba(0,0,0,.82) calc(100% - 26px),rgba(0,0,0,.45) calc(100% - 14px),rgba(0,0,0,.14) calc(100% - 5px),transparent)}
+  mask-image:linear-gradient(#000 calc(100% - 36px),rgba(0,0,0,.82) calc(100% - 26px),rgba(0,0,0,.45) calc(100% - 14px),rgba(0,0,0,.14) calc(100% - 5px),transparent);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 520px;mask-size:100% 520px;
+  -webkit-mask-position:0 calc(var(--gb) - 520px);mask-position:0 calc(var(--gb) - 520px);
+  transition:-webkit-mask-position .42s cubic-bezier(.22,1,.36,1),mask-position .42s cubic-bezier(.22,1,.36,1)}
 #ovExPick .pkhd>:not(.pkhg){position:relative}
 .pkbar h2{display:flex;align-items:center;justify-content:center;gap:6px} .pktplus{display:flex;flex:none} .pktplus svg{display:block}
 #ovExPick.pksearching .pkhd{display:none}
