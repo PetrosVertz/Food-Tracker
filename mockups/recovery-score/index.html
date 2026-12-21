@@ -120,11 +120,11 @@ h2{font-size:22px;margin:20px 4px 10px;display:flex;justify-content:space-betwee
 .ring{width:134px;height:134px}.ring svg{width:134px;height:134px}.ring .num{font-size:36px}
 </style></head><body>
 <div class="top"><h1>RECOVERY+ · Recovery Insights card + pop-up window</h1>
-<p>One score out of 100 from three parts: <b>Sleep</b> (40 points), <b>Food</b> (35) and <b>Muscle Rest</b> (25). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. The card is pinned at the top of RECOVERY+ (it takes over the old summary card: ring + next workout). Tapping it opens a pop-up window with every detail: each part's points, <b>Workout Readiness</b> for every saved workout, the last 7 days and Highlights.</p>
+<p>One score out of 100 from three parts: <b>Sleep</b> (50 points), <b>Food</b> (35) and <b>Muscle Rest</b> (15). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. The card is pinned at the top of RECOVERY+ (it takes over the old summary card: ring + next workout). Tapping it opens a pop-up window with every detail: each part's points, <b>Workout Readiness</b> for every saved workout, the last 7 days and Highlights.</p>
 <button class="replay" onclick="play()">Replay The Fill</button></div>
 <div class="row" id="board"></div>
 <div class="notes">
- <div class="note"><b>1 · How the points are shared</b><p><b>Sleep 40</b>: hours slept 30 (7 h or more = full) + bedtime 10 (within 45 min of your usual time).<br><b>Food 35</b>: protein yesterday 20 (vs your target) + calories 15 (inside your goal's range: bulk, cut or recomp).<br><b>Muscle Rest 25</b>: rest days 15 (at least 1–2 in the last 7) + hard days spaced out 10 (no muscle trained hard two days in a row, no 3 hard weeks in a row). Whether each workout is ready lives in Workout Readiness, so nothing is counted twice.</p></div>
+ <div class="note"><b>1 · How the points are shared</b><p><b>Sleep 50</b>: hours slept 40 (7 h or more = full) + bedtime 10 (within 45 min of your usual time).<br><b>Food 35</b>: protein yesterday 20 (vs your target) + calories 15 (inside your goal's range: bulk, cut or recomp).<br><b>Muscle Rest 15</b>: rest days 10 (at least 1–2 in the last 7) + hard days spaced out 5 (no muscle trained hard two days in a row, no 3 hard weeks in a row). Whether each workout is ready lives in Workout Readiness, so nothing is counted twice.</p></div>
  <div class="note"><b>2 · Score words</b><p>0–49 <b>Low</b> · 50–69 <b>Fair</b> · 70–84 <b>Good</b> · 85–100 <b>Great</b>. One sentence under the ring names the part that held the score back and one simple thing to do, like the Apple card. When all three parts are full the ring turns <b>gold</b> for the day (the "everything done = gold" rule).</p></div>
  <div class="note"><b>3 · Sleep before we have the data</b><p>Shown now as if it exists. Until a source is ready (a quick "Bedtime / Woke Up" entry, later Apple Health), the Sleep piece is grey with "Add Sleep", and the score is worked out from Food + Muscle Rest only, marked "2 of 3 parts". It never invents a number.</p></div>
  <div class="note"><b>4 · The fill</b><p>When the page opens (and again when the pop-up opens) the three pieces fill one after another (Sleep, Food, Muscle Rest), the number counts up to the score at the same time, about 1 second in all. No fill with reduced motion: it just shows the result.</p></div>
@@ -144,7 +144,7 @@ const I = {
  dumb:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>'
 };
 // parts: [key, max, earned]
-const P = { sl:[40,14], fd:[35,30], rs:[25,25] };
+const P = { sl:[50,16], fd:[35,30], rs:[15,15] };
 const ORDER = ['sl','fd','rs'];
 // ring geometry: one circle, pieces proportional to max points, small gaps (room for the round ends)
 function ring(){
@@ -182,26 +182,26 @@ const BODY = '<svg width="80" height="170" viewBox="0 0 80 170" aria-hidden="tru
 // the pop-up window (from the bottom, see-through glass, back arrow, title in the middle); part = 'top' | 'low'
 function pop(part){
   const line = (k,lab,v,mx,note) => `<div class="line"><span>${lab}</span><b style="font-variant-numeric:tabular-nums">${v}/${mx}</b><div class="tr"><i data-w="${v/mx*100}" style="width:0;background:var(--${k})"></i></div><em>${note}</em></div>`;
-  const days = [[34,33,20],[30,28,25],[12,31,25],[36,30,15],[28,35,25],[14,30,25],[null]];
+  const days = [[42,33,12],[38,28,15],[16,31,15],[45,30,9],[36,35,15],[16,30,15],[null]];
   const hist = days.map(d => d[0]==null ? `<div style="background:var(--card2)"></div>` :
     `<div><i style="height:${d[2]}%;background:var(--rs)"></i><i style="height:${d[1]}%;background:var(--fd)"></i><i style="height:${d[0]}%;background:var(--sl)"></i></div>`).join('');
   const top = `<div class="card hero">${scoreTop()}<div class="hr"></div>
       <p class="say">Food and rest were on point. <b>Sleep held you back</b>: 5 h 10 min last night. An earlier night will lift tomorrow's score.</p></div>
-    <div class="card tint-sl"><div class="part"><div class="pt"><span class="ink-sl ptl">${I.moon}Sleep</span><span>14/40</span></div>
+    <div class="card tint-sl"><div class="part"><div class="pt"><span class="ink-sl ptl">${I.moon}Sleep</span><span>16/50</span></div>
       <div class="sleepbars" style="height:40px;margin:4px 0 4px"><i style="flex:.6"></i><i style="flex:2.6"></i><i style="flex:.5"></i><i style="flex:1.4"></i></div>
       <div class="times" style="margin:0"><span>00:40</span><span>05:50</span></div>
-      ${line('sl','Hours Slept',6,30,'5 h 10 min · 7 h or more gives the full 30')}
+      ${line('sl','Hours Slept',8,40,'5 h 10 min · 7 h or more gives the full 40')}
       ${line('sl','Bedtime',8,10,'00:40 · your usual is 00:10')}</div></div>
     <div class="card tint-fd"><div class="part"><div class="pt"><span class="ink-fd ptl">${I.bowl}Food</span><span>30/35</span></div>
       ${line('fd','Protein Yesterday',17,20,'148 of 160 g')}
       ${line('fd','Calories Yesterday',13,15,'2,540 · inside your bulk range')}</div></div>
-    <div class="card tint-rs"><div class="part"><div class="pt"><span class="ink-rs ptl">${I.cal}Muscle Rest</span><span>25/25</span></div>
+    <div class="card tint-rs"><div class="part"><div class="pt"><span class="ink-rs ptl">${I.cal}Muscle Rest</span><span>15/15</span></div>
       <div class="week" style="margin:4px 0 2px">${['M','T','W','T','F','S','S'].map((d,i)=>{ const k=['tr','tr','rest','tr','tr','rest','fut'][i];
         return `<div class="day${i===5?' today':''}"><span class="dot ${k}${i===5?' now':''}">${k==='tr'?I.dumb:''}</span>${d}</div>`;}).join('')}</div>
-      ${line('rs','Rest Days',15,15,'2 rest days in the last 7')}
-      ${line('rs','Hard Days Spaced Out',10,10,'no muscle trained hard two days in a row')}</div></div>`;
+      ${line('rs','Rest Days',10,10,'2 rest days in the last 7')}
+      ${line('rs','Hard Days Spaced Out',5,5,'no muscle trained hard two days in a row')}</div></div>`;
   const low = `${readyCard(2)}
-    <div class="card"><div class="ctop"><span class="ctl">Last 7 Days</span><span class="sub">avg 74</span></div>
+    <div class="card"><div class="ctop"><span class="ctl">Last 7 Days</span><span class="sub">avg 77</span></div>
       <div class="hist">${hist}</div><div class="hlab">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div></div>
     <h2>Highlights <a>Show All</a></h2>
     <div class="card hl"><span class="ctl ink-sl">${I.bolt}Sleep · Last 7 Nights</span><p>You slept under 6 hours on 3 of the last 4 nights. Heavy leg days feel harder after short nights.</p></div>`;
