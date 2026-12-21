@@ -1080,6 +1080,44 @@ function stripSync(){ const top = [...document.querySelectorAll('.overlay.open')
 // V3: a window that is told to open while it is still sliding out glides back from where it is (transform + opacity only, no jump), and one that
 // is already open is left alone (restarting its slide made it flicker). Nothing here touches the window's contents, timers or scroll.
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- the graph window's motion (owner, 22 Dec 2026: look B "Deep Glass", "a nice flowing animation", no glow on the last dot) ----------
+// graphFlow(root, t0): every svg[data-gf] in root draws itself in one flowing move: the line runs left to right with its end dot riding the tip,
+// the colour under it washes in behind the tip with a soft edge, points light up as the line passes them, bars rise one after another like a wave with their numbers
+// on top. The svg is written in its finished state (Reduce Motion, no script, a redraw = simply there). t0 = when the move began, so a graph that is
+// redrawn half way (the chat redraws while words come in) goes on from where it was.
+// Markup: .gf-s one series (.gf-a its fill, .gf-r its line(s), .gf-l the path the dot follows, .gf-tip the dot) · .gf-pt a point · .gf-bar a bar,
+// .gf-n its number (same order) · .gf-late comes in at the end
+const GF_MS = 1700, GF_WAIT = 180, GF_LINE = .8, GF_SOFT = 90, gfEase = p => p * p * (3 - 2 * p), gf01 = v => Math.max(0, Math.min(1, v)); let gfId = 0;
+function graphFlow(root, t0){ if(!root || reducedMotion()) return; const at = t0 || performance.now();
+  if(performance.now() - at < GF_WAIT + GF_MS) root.querySelectorAll('svg[data-gf]').forEach(s => gfRun(s, at)); }
+function gfRun(svg, at){
+  if(svg._gfEnd) svg._gfEnd();
+  const all = c => [...svg.querySelectorAll(c)], num = (e, k) => +e.getAttribute(k), NS = 'http://www.w3.org/2000/svg', undo = [];
+  const S = all('.gf-s').map(g => { const ln = g.querySelector('.gf-l'), tip = g.querySelector('.gf-tip'), len = ln.getTotalLength(), n = 160, X = [], Y = [];
+    for(let i = 0; i <= n; i++){ const q = ln.getPointAtLength(len * i / n); X.push(q.x); Y.push(q.y); }
+    const mk = (tag, o, up) => { const e = document.createElementNS(NS, tag); Object.entries(o).forEach(([k, v]) => e.setAttribute(k, v)); up.appendChild(e); return e; }, box = { x: X[0] - 12, y: -60, height: 400, width: 0 };
+    const put = (c, tag, at) => { const el = g.querySelector(c); if(!el) return null; const id = 'gfc' + (++gfId), w = mk(tag, { id }, g); el.setAttribute(at, `url(#${id})`); undo.push(() => { el.removeAttribute(at); w.remove(); }); return w; };
+    const cp = put('.gf-r', 'clipPath', 'clip-path'), r = cp && mk('rect', box, cp), mask = put('.gf-a', 'mask', 'mask'); let a = null;
+    if(mask){ Object.entries({ maskUnits: 'userSpaceOnUse', x: -100, y: -60, width: 700, height: 400 }).forEach(([k, v]) => mask.setAttribute(k, v)); const gr = mk('linearGradient', { id: mask.id + 'g' }, mask);
+      mk('stop', { offset: 0, 'stop-color': '#fff' }, gr); mk('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, gr); a = [mk('rect', { ...box, fill: '#fff' }, mask), mk('rect', { ...box, width: GF_SOFT, fill: `url(#${gr.id})` }, mask)]; }
+    if(tip){ const cx = tip.getAttribute('cx'), cy = tip.getAttribute('cy'); undo.push(() => { tip.setAttribute('cx', cx); tip.setAttribute('cy', cy); }); }
+    return { X, Y, tip, a, r, k: 0 }; });
+  const fade = e => { undo.push(() => { e.style.opacity = ''; }); return e; };
+  const pts = all('.gf-pt').map(e => [fade(e), num(e, 'cx')]), late = all('.gf-late').map(fade), nums = all('.gf-n').map(fade);
+  const bars = all('.gf-bar').map((e, i) => { const y = num(e, 'y'), h = num(e, 'height'), t = nums[i]; undo.push(() => { e.setAttribute('y', y); e.setAttribute('height', h); if(t) t.removeAttribute('transform'); }); return { e, y, h, t }; });
+  const x0 = Math.min(...S.map(s => s.X[0])), x1 = Math.max(...S.map(s => s.X[s.X.length - 1])), gap = .42 / Math.max(1, bars.length - 1);
+  const end = () => { undo.forEach(f => f()); svg._gfEnd = null; }; let live = true; svg._gfEnd = () => { live = false; end(); };
+  const draw = p => {
+    const x = x0 + (x1 - x0) * gfEase(gf01(p / GF_LINE)), more = GF_SOFT * gfEase(gf01((p - GF_LINE) / (1 - GF_LINE)));   // the fill's soft edge ends at the tip, then fills up
+    S.forEach(s => { const n = s.X.length - 1, tx = Math.max(s.X[0], Math.min(s.X[n], x)); while(s.k < n - 1 && s.X[s.k + 1] < tx) s.k++;
+      const a = s.X[s.k], b = s.X[s.k + 1], ty = s.Y[s.k] + (s.Y[s.k + 1] - s.Y[s.k]) * (b > a ? gf01((tx - a) / (b - a)) : 0);
+      if(s.r) s.r.setAttribute('width', tx - s.X[0] + 12); if(s.a){ const e = tx - GF_SOFT + more; s.a[0].setAttribute('width', Math.max(0, e - s.X[0] + 12)); s.a[1].setAttribute('x', e); } if(s.tip){ s.tip.setAttribute('cx', tx); s.tip.setAttribute('cy', ty); } });
+    pts.forEach(([e, px]) => { e.style.opacity = gf01((x - px) / 16); }); late.forEach(e => { e.style.opacity = gf01((p - .8) / .2); });
+    bars.forEach((b, i) => { const g = 1 - (1 - gf01((p / .9 - i * gap) / .58)) ** 3, h = Math.max(.01, b.h * g); b.e.setAttribute('y', b.y + b.h - h); b.e.setAttribute('height', h);
+      if(b.t){ b.t.setAttribute('transform', `translate(0 ${(b.h - h).toFixed(2)})`); b.t.style.opacity = gf01(g * 1.6 - .3); } }); };
+  const step = now => { if(!live) return; if(!svg.isConnected){ live = false; return; } const p = (now - at - GF_WAIT) / GF_MS; if(p >= 1){ live = false; end(); return; } draw(gf01(p)); requestAnimationFrame(step); };
+  step(performance.now()); }
 function sheetPose(el){ const sh = el.querySelector(':scope>.sheet'); if(!sh) return null; const c = getComputedStyle(sh); return { sh, tf: c.transform, op: c.opacity, bo: getComputedStyle(el, '::before').opacity }; }
 function glide(el, p, to, ms, ease, done){
   el.classList.add('reopen');   // motion.css: the CSS slide steps aside while this one runs

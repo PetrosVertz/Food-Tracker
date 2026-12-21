@@ -144,14 +144,21 @@ for(let i = 0; i < 9; i++) B.push(ses(60 + i * 2, [{ exId: 'bench', sets: [S(60,
   ok(!e1w.line && /2 workouts/.test(e1w.none) && e1w.big === "–", `exercise window with one workout: no line, a note, no % (${JSON.stringify(e1w)})`);
   ok(/\b1 Workout\b(?!s)/.test(e1w.wk), 'one workout reads "1 Workout", not "1 Workouts"');
   await page.evaluate(() => close('ovSbmEx')); await page.waitForTimeout(300);
-  // graph: smooth curve, faint fill, framed; sheet says "Since 1 <month>"
+  // graph (look B, owner 22 Dec 2026): smooth curve, faint fill, in the sunken graph window, the whole last dot inside it, no glow; sheet says "Since 1 <month>"
   await load([...C, ...pad], [['ft.settings.v1', '{"sbmPeriod":1}']]);
   await page.evaluate(() => { renderProgress(); openSbm('biceps'); }); await page.waitForTimeout(300);
   const g = await page.evaluate(() => { const sp = document.querySelector('#sbmBody .sbmchart'), big = document.querySelector('#sbmBody .sbmchart'), cs = e => getComputedStyle(e);
-    const edge = e => { const d = [...e.querySelectorAll('path')].find(p => p.getAttribute('fill') === 'none').getAttribute('d'), W = e.viewBox.baseVal.width, xs = d.match(/-?[\d.]+(?=,)/g).map(Number); return xs[0] === 0 && Math.abs(xs[xs.length - 1] - W) < 0.2; };
+    const inside = e => { const b = e.getBoundingClientRect(), d = e.querySelector('.gf-tip').getBoundingClientRect(); return d.left > b.left && d.right < b.right && d.top > b.top; };
     const fill = e => [...e.querySelectorAll('path')].some(p => /^url\(#sbmg-/.test(p.getAttribute('fill') || '')), curve = e => [...e.querySelectorAll('path')].some(p => /C/.test(p.getAttribute('d') || ''));
-    return { sp: fill(sp) && curve(sp) && parseFloat(cs(sp).borderTopWidth) >= 1 && edge(sp), big: fill(big) && curve(big) && parseFloat(cs(big).borderTopWidth) >= 1 && edge(big), head: $('sbmBody').innerText.split('\n').slice(0, 2).join(' ') }; });
-  ok(g.sp && g.big, 'muscle window graph: smooth curve, faint colour fill under it, a frame around it, the line touching both sides of the frame (no gap)');
+    return { sp: fill(sp) && curve(sp), big: /inset/.test(cs(big).boxShadow) && inside(big) && !big.querySelector('.halo'), head: $('sbmBody').innerText.split('\n').slice(0, 2).join(' ') }; });
+  ok(g.sp && g.big, 'muscle window graph: smooth curve, faint colour fill, the sunken graph window, the last dot whole inside it and without a glow');
+  // the flowing motion (ui.js graphFlow): the dot rides the line from the first point to the last, then the graph is exactly as drawn; Reduce Motion = simply there
+  const fl = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); openSbm('biceps', null, true); const s = document.querySelector('#sbmBody .sbmchart'), tip = s.querySelector('.gf-tip'), X = [], still = sbmLine(SBM.lines.big.pts, { id: 'zz', label: '', col: 'red', fmt: String });
+    for(let i = 0; i < 9; i++){ X.push(+tip.getAttribute('cx')); await w(130); } await w(1400); const end = SBM.lines.big.P.slice(-1)[0][0];
+    return { X: X.map(Math.round), up: X.every((x, i) => !i || x >= X[i - 1]) && X[0] < 5 && X[8] > X[2], end: Math.abs(+tip.getAttribute('cx') - end) < .2, clean: !s.querySelector('clipPath, mask') && !s.querySelector('[clip-path], [mask]'), still: !/mask|clip/i.test(still) }; });
+  ok(fl.up && fl.end && fl.clean && fl.still, `the graph flows in and ends clean (${JSON.stringify(fl)})`);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); const rm = await page.evaluate(() => { openSbm('biceps', null, true); const s = document.querySelector('#sbmBody .sbmchart'); return !s.querySelector('clipPath, mask') && Math.abs(+s.querySelector('.gf-tip').getAttribute('cx') - SBM.lines.big.P.slice(-1)[0][0]) < .2; });
+  await page.emulateMedia({ reducedMotion: null }); ok(rm, 'Reduce Motion: the graph is simply there');
   ok(/Since \d+ /.test(g.head), `sheet headline: ${g.head}`);
 
   // final regression with Patch 10's real editor (Edit Past Workout): lower today's curl 22 → 18 kg, the % follows at once and after a reload

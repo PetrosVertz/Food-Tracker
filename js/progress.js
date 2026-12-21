@@ -84,10 +84,10 @@ function sbmStat(m){
 // one decimal under 10 %, whole numbers from 10 %; always a sign
 const sbmPct = p => { const a = Math.abs(p), v = a < 10 ? Math.round(a * 10) / 10 : Math.round(a); return `${p < 0 && v ? '−' : '+'}${fmt(v)}%`; };
 // a smooth curve through the points (monotone cubic: no wiggles or overshoot between workouts), plus the area under it for the fill
-function sbmPath(p, W, H, pad, padX){
+function sbmPath(p, W, H, pad, padX, rng){   // rng: a fixed { lo, hi } (the body weight chart)
   if(padX === undefined) padX = pad;   // Patch 11: 0 = the line runs from the frame's left side to its right side (no gap)
   const t0 = new Date(p[0].t).getTime(), t1 = new Date(p[p.length - 1].t).getTime(), ks = p.map(x => x.v);
-  let lo = Math.min(...ks), hi = Math.max(...ks); if(hi - lo < 1e-6){ lo -= .01; hi += .01; }
+  let lo = Math.min(...ks), hi = Math.max(...ks); if(hi - lo < 1e-6){ lo -= .01; hi += .01; } if(rng){ lo = rng.lo; hi = rng.hi; }
   const P = p.map(x => [padX + (W - 2 * padX) * (t1 > t0 ? (new Date(x.t).getTime() - t0) / (t1 - t0) : .5), pad + (H - 2 * pad) * (1 - (x.v - lo) / (hi - lo))]);
   const n = P.length, dl = [], m = [];
   for(let i = 0; i < n - 1; i++){ const dx = P[i + 1][0] - P[i][0]; dl.push(dx > 0 ? (P[i + 1][1] - P[i][1]) / dx : 0); }
@@ -103,7 +103,7 @@ function sbmPath(p, W, H, pad, padX){
   return { d, area, lo, hi, P };
 }
 // the faint colour fill under a line (follows the row's green / red / gray through currentColor)
-const sbmFill = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".5"/><stop offset=".6" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
+const sbmFill = id => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
 const sbmArrow = dir => gymIco(dir === 'down' ? 'arrDown' : 'arrUp', 14, 2.4);
 // 0.7.11 #17 (owner): the muscle's best single set and total volume over the period, and the same per exercise. Real lifted numbers only
 // (a set as typed, per implement; volume the app's own kg × reps × sides, exVolBasis), never an estimated per-muscle kg.
@@ -259,8 +259,9 @@ function sbmSubs(keep){
   if(!keep){ void ind.offsetWidth; ind.style.transition = ''; }
   if(keep) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
-function sbmCount(el, to, f, ms){ if(!el) return; if(reducedMotion() || to === undefined){ el.textContent = to === undefined ? '–' : f(to); return; }
-  const t0 = performance.now(), step = n => { const k = Math.min(1, (n - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = f(to * e); if(k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function sbmCount(el, to, f, ms, flow){   // flow: counts together with the graph under it (ui.js graphFlow)
+  if(!el) return; if(reducedMotion() || to === undefined){ el.textContent = to === undefined ? '–' : f(to); return; }
+  const t0 = performance.now() + (flow ? GF_WAIT : 0), step = n => { const k = Math.max(0, Math.min(1, (n - t0) / ms)), e = flow ? gfEase(k) : 1 - (1 - k) ** 3; el.textContent = f(to * e); if(k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 // the ring chart: rings start at 3 o'clock and run counter-clockwise up to 3/4 of a turn (the biggest ring); each piece at least MIN long so
 // its sets badge fits; the part's name runs along its ring in the free corner; the middle shows the muscle's (or part's) % and opens its window
 function sbmDrawRings(now){
@@ -308,30 +309,30 @@ function sbmDrawRings(now){
 function sbmFocus(id){ const rg = $('sbmRings'); if(!rg) return; rg.classList.toggle('focus', id != null);
   rg.querySelectorAll('.seg[data-sbmx],.lbl,.knob').forEach(a => { a.classList.toggle('fade', id != null && a.dataset.sbmx !== id); a.classList.toggle('hot', id != null && a.dataset.sbmx === id); }); }
 
-// ---------- the windows: a premium line (edge to edge, Patch 11), a finger-drag readout, blocks that rise in ----------
+// ---------- the windows: the line in the shared graph window (css .gwin; look B, owner 22 Dec 2026), a finger-drag readout, blocks that rise in ----------
 function sbmLine(pts, o){
-  const W = 340, H = 190, T = 26, B = 24, Hc = H - T - B, pa = sbmPath(pts, W, Hc, 8, 0), id = 'sbmg-' + o.id, P = pa.P, yv = v => T + 8 + (Hc - 16) * (1 - (v - pa.lo) / (pa.hi - pa.lo));
-  let s = `<svg class="wtchart sbmchart sbmlc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}" data-sbml="${o.id}" style="color:${o.col}"><defs>${sbmFill(id)}<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity=".8"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs>`;
-  [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].forEach(v => { s += `${o.noY ? '' : `<text class="yl" x="8" y="${(yv(v) - 5).toFixed(1)}">${esc(o.fmt(v))}</text>`}<line class="gridl" x1="0" x2="${W}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}"/>`; });
-  s += `<g transform="translate(0 ${T})"><path class="area" d="${pa.area}" fill="url(#${id})"/><path class="ln glow" pathLength="1" d="${pa.d}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path class="ln" pathLength="1" d="${pa.d}" fill="none" stroke="url(#${id}s)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if(o.dots && P.length <= 40) P.forEach((q, i) => { s += `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.2" style="fill:currentColor;stroke:var(--t-card);stroke-width:1.5;animation-delay:${300 + i * 40}ms"/>`; });
-  if(o.best && P.length > 1){ const bi = pts.reduce((b, q, i) => q.v > pts[b].v ? i : b, 0), bp = P[bi];
-    s += `<g class="bestm"><circle cx="${bp[0].toFixed(1)}" cy="${bp[1].toFixed(1)}" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text class="bestt" x="${(bp[0] > W - 70 ? W - 6 : bp[0] < 70 ? 6 : bp[0]).toFixed(1)}" y="${(bp[1] - 11).toFixed(1)}" text-anchor="${bp[0] > W - 70 ? 'end' : bp[0] < 70 ? 'start' : 'middle'}">${esc(t('sbmBestM'))} ${esc(o.lbl ? o.lbl(pts[bi]) : o.fmt(pts[bi].v))}</text></g>`; }
-  const L = P[P.length - 1];
-  s += `<circle class="halo" cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="9" fill="currentColor"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="4.6" style="fill:var(--t-card)" stroke="currentColor" stroke-width="2.4"/>`;
-  s += `<g class="scrub" style="opacity:0"><line class="sl" y1="-8" y2="${Hc}"/><circle class="sd" r="5" style="fill:var(--t-card)" stroke="currentColor" stroke-width="2.4"/></g></g>`;
+  const W = 340, H = 190, L = 16, R = o.noY ? 16 : 54, T = 28, B = 30, PW = W - L - R, Hc = H - T - B, pa = sbmPath(pts, PW, Hc, 0, 0), id = 'sbmg-' + o.id, P = pa.P, f = v => v.toFixed(1), yv = v => T + Hc * (1 - (v - pa.lo) / (pa.hi - pa.lo));
+  let s = `<svg class="wtchart sbmchart sbmlc gwin" data-gf viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}" data-sbml="${o.id}" style="color:${o.col}">${sbmFill(id)}`;
+  [pa.hi, (pa.hi + pa.lo) / 2, pa.lo].forEach((v, i) => { s += `<line class="gwl${i === 2 ? ' b' : ''}" x1="${L}" x2="${W - R}" y1="${f(yv(v))}" y2="${f(yv(v))}"/>${o.noY ? '' : `<text class="yl" x="${W - 12}" y="${f(yv(v) + 4)}" text-anchor="end">${esc(o.fmt(v))}</text>`}`; });
+  const E = P[P.length - 1];
+  s += `<g transform="translate(${L} ${T})"><g class="gf-s"><path class="gf-a" d="${pa.area}" fill="url(#${id})"/><g class="gf-r" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${pa.d}" stroke-width="7" stroke-opacity=".13"/><path class="gf-l" d="${pa.d}" stroke-width="2.5"/></g>`;
+  if(o.dots && P.length <= 40) P.slice(0, -1).forEach(q => { s += `<circle class="gf-pt" cx="${f(q[0])}" cy="${f(q[1])}" r="2.6" fill="currentColor"/>`; });
+  if(o.best && P.length > 1){ const bi = pts.reduce((b, q, i) => q.v > pts[b].v ? i : b, 0), bp = P[bi], end = bp[0] > PW - 60, st = bp[0] < 60;
+    s += `<g class="gf-late">${bi < P.length - 1 ? `<circle cx="${f(bp[0])}" cy="${f(bp[1])}" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/>` : ''}<text class="bestt" x="${f(end ? PW : st ? 0 : bp[0])}" y="${f(bp[1] - 11)}" text-anchor="${end ? 'end' : st ? 'start' : 'middle'}">${esc(t('sbmBestM'))} ${esc(o.lbl ? o.lbl(pts[bi]) : o.fmt(pts[bi].v))}</text></g>`; }
+  s += `<circle class="gf-tip gwd" cx="${f(E[0])}" cy="${f(E[1])}" r="4.6"/></g>`;
+  s += `<g class="scrub" style="opacity:0"><line class="sl" y1="-8" y2="${Hc}"/><circle class="sd gwd" r="5"/></g></g>`;
   const xi = [...new Set([0, Math.round((P.length - 1) / 2), P.length - 1])];
-  s += xi.map(i => `<text x="${(i === 0 ? 8 : i === P.length - 1 ? W - 8 : P[i][0]).toFixed(1)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === P.length - 1 ? 'end' : 'middle'}">${esc(sbmDay(pts[i].t))}</text>`).join('');
-  SBM.lines[o.id] = { P, pts, fmt: o.lbl ? q => q : o.fmt, lbl: o.lbl, W, H, T };
+  s += xi.filter(i => i === 0 || i === P.length - 1 || (P[i][0] > 70 && P[i][0] < PW - 70)).map(i => `<text x="${f(L + P[i][0])}" y="${H - 11}" text-anchor="${i === 0 ? 'start' : i === P.length - 1 ? 'end' : 'middle'}">${esc(sbmDay(pts[i].t))}</text>`).join('');
+  SBM.lines[o.id] = { P, pts, fmt: o.lbl ? q => q : o.fmt, lbl: o.lbl, W, H, T, L };
   return `<div class="sbmchartw">${s}</svg><div class="sbmtip" aria-hidden="true"></div></div>`;
 }
 // the readout under the finger (wire/04 sends pointer moves on a chart here)
-function sbmScrub(svg, ev){ const D = SBM.lines[svg.dataset.sbml]; if(!D) return; const r = svg.getBoundingClientRect(), xv = (ev.clientX - r.left) / r.width * D.W;
+function sbmScrub(svg, ev){ const D = SBM.lines[svg.dataset.sbml]; if(!D) return; if(svg._gfEnd) svg._gfEnd(); const r = svg.getBoundingClientRect(), xv = (ev.clientX - r.left) / r.width * D.W - D.L;
   let i = 0; D.P.forEach((q, k) => { if(Math.abs(q[0] - xv) < Math.abs(D.P[i][0] - xv)) i = k; });
   const q = D.P[i], g = svg.querySelector('.scrub'), tip = svg.parentNode.querySelector('.sbmtip');
   g.style.opacity = 1; const l = g.querySelector('.sl'); l.setAttribute('x1', q[0]); l.setAttribute('x2', q[0]); const c = g.querySelector('.sd'); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]);
   tip.innerHTML = `<b>${esc(D.lbl ? D.lbl(D.pts[i]) : D.fmt(D.pts[i].v))}</b><span>${esc(sbmDay(D.pts[i].t))}</span>`; tip.style.opacity = 1;
-  const px = q[0] / D.W * r.width; tip.style.transform = `translate(${Math.max(4, Math.min(r.width - tip.offsetWidth - 4, px - tip.offsetWidth / 2))}px,${Math.max(0, (q[1] + D.T) / D.H * r.height - 50)}px)`; }
+  const px = (q[0] + D.L) / D.W * r.width; tip.style.transform = `translate(${Math.max(4, Math.min(r.width - tip.offsetWidth - 4, px - tip.offsetWidth / 2))}px,${Math.max(0, (q[1] + D.T) / D.H * r.height - 50)}px)`; }
 function sbmUnscrub(svg){ const g = svg.querySelector('.scrub'), tip = svg.parentNode.querySelector('.sbmtip'); if(g) g.style.opacity = 0; if(tip) tip.style.opacity = 0; }
 const sbmPerSeg = () => `<div class="seg sbmper" role="group" aria-label="${esc(t('sbmPerT'))}">${SBM_PERIODS.map(v => `<button type="button" data-sbmp="${v}" class="${v === sbmPeriod() ? 'on' : ''}" aria-label="${esc(t(SBM_PER_K[v][1]))}" aria-pressed="${v === sbmPeriod()}">${t(SBM_PER_K[v][0])}</button>`).join('')}</div>`;
 const sbmKick = (p, from) => `<div class="sbmkick"><div><b class="sbmp sbmbigp ${p === undefined ? 'flat' : p >= SBM_MIN_STEP * 100 ? 'up' : p <= -SBM_MIN_STEP * 100 ? 'down' : 'flat'}">${p === undefined ? '' : sbmArr(p, 20)}<span class="sbmcu">${p === undefined ? '–' : sbmPct(p)}</span></b><small>${sbmSince(from)}</small></div>${sbmPerSeg()}</div>`;
@@ -348,7 +349,7 @@ function openSbm(key, part, again){
       <div class="sbmstat"><small>${t('sbmVol')}</small><b>${esc(sbmKg(xs.vol))}</b><span class="${vp == null ? '' : vp >= 1 ? 'up' : vp <= -1 ? 'down' : ''}">${vp == null ? (st.from ? t('sbmVolNew') : '') : esc(t('sbmVolVs', { p: sbmPct(vp) }))}</span></div></div>
     ${ex.length ? `<h3 class="sect">${t('sbmTopT')}</h3><div class="sbmmix" aria-hidden="true">${ex.map((x, j) => `<i style="flex:${(x.w * (part ? x.hs[part] / x.share : 1) / tot).toFixed(3)};--c:var(--sbm-c${x.c});--j:${j}"></i>`).join('')}</div>
     <div class="sbmex">${ex.map(x => `<button type="button" class="sbmexr" data-sbmx="${esc(x.id)}" style="--c:var(--sbm-c${x.c})"><i class="dot"></i><span>${esc(exName(x.id))}<em>${esc(t('sbmSetsN', { n: sbmSetsLbl(x.sets) }))}</em></span>${x.pct === undefined ? '' : `<b class="sbmpc ${x.pct < 0 ? 'down' : 'up'}">${sbmArr(x.pct, 12)}${sbmPct(x.pct)}</b>`}${svgIcon('chevR', 14, 2.4)}</button>`).join('')}</div>` : ''}`;
-  sbmRise('sbmBody'); sbmCount($('sbmBody').querySelector('.sbmcu'), st.pct, sbmPct, 900);
+  sbmRise('sbmBody'); graphFlow($('sbmBody')); sbmCount($('sbmBody').querySelector('.sbmcu'), st.pct, sbmPct, GF_MS * GF_LINE, true);
   if(!again) open('ovSbm');
 }
 // the exercise window ovSbmEx: real lifted numbers (best set per workout as an estimated max, the best set, sets logged, the last workouts)
@@ -356,11 +357,11 @@ function openSbmEx(id, again){
   const mu = sbmMu(); if(!mu) return; const x = SBM.ex.find(q => q.id === id) || sbmBreak(mu.m).find(q => q.id === id); if(!x) return; SBM.exId = id;
   const from = sbmFrom(), kg = v => `${fmt(Math.round(bwOut(v)))} ${bwU()}`;   // (the line's height = the set's estimated max, so a rep more counts; its words = the real set)
   $('sbmExT').textContent = exName(id);
-  $('sbmExBody').innerHTML = `<div class="sbmbig">${sbmKick(x.pct, from ? from.toISOString() : x.pts[0].t)}${x.chart.length < 2 ? `<div class="sbmchartw sbmnone"><p>${esc(t('sbmNeed2'))}</p></div>` : sbmLine(x.chart, { id: 'ex', label: exName(id), col: `var(--sbm-c${x.c})`, fmt: kg, lbl: sbmSetTxt, noY: true, dots: true, best: true })}</div>
+  $('sbmExBody').innerHTML = `<div class="sbmbig">${sbmKick(x.pct, from ? from.toISOString() : x.pts[0].t)}${x.chart.length < 2 ? `<div class="sbmchartw sbmnone gwin"><p>${esc(t('sbmNeed2'))}</p></div>` : sbmLine(x.chart, { id: 'ex', label: exName(id), col: `var(--sbm-c${x.c})`, fmt: kg, lbl: sbmSetTxt, noY: true, dots: true, best: true })}</div>
     <div class="sbmstats"><div class="sbmstat"><small>${t('sbmBest')}</small><b>${esc(sbmSetTxt(x.best))}</b><span>${esc(sbmDay(x.best.t))}</span></div>
       <div class="sbmstat"><small>${t('sbmSetsLog')}</small><b class="sbmcn">${x.sets}</b><span>${esc(x.n === 1 ? t('sbmWk1') : t('sbmWk', { n: x.n }))}</span></div></div>
     <h3 class="sect">${t('sbmLastW')}</h3><div class="sbmsets">${x.pts.slice(-3).reverse().map(q => `<div class="sbms"><span>${esc(sbmSetTxt(q))}</span><small>${esc(sbmDay(q.t))}</small></div>`).join('')}</div>`;
-  sbmRise('sbmExBody'); sbmCount($('sbmExBody').querySelector('.sbmcu'), x.pct, sbmPct, 900); sbmCount($('sbmExBody').querySelector('.sbmcn'), x.sets, v => String(Math.round(v)), 900);
+  sbmRise('sbmExBody'); graphFlow($('sbmExBody')); sbmCount($('sbmExBody').querySelector('.sbmcu'), x.pct, sbmPct, GF_MS * GF_LINE, true); sbmCount($('sbmExBody').querySelector('.sbmcn'), x.sets, v => String(Math.round(v)), 900);
   if(!again) open('ovSbmEx');
 }
 // the blocks of a window rise in one after another (css .sbmw > *, off with Reduce Motion)
@@ -387,37 +388,31 @@ function weightPoints(){
   return { level, pts: Object.keys(g).sort().map(k => ({ k, w: g[k].reduce((a, b) => a + b, 0) / g[k].length,
     lbl: level === 'month' ? new Date(k + '-15T12:00:00').toLocaleDateString(loc, { month: 'short', year: '2-digit' }) : dayLbl(k) })) };
 }
-function weightChart(){
+function weightChart(gid){   // gid: the fill's id, one per place it is drawn (Settings, a chat card)
   const wp = weightPoints(), mode = wp.level, s = wp.pts.map(p => ({ ...p, w: bwOut(p.w) })), all = Object.entries(weights).filter(([, w]) => +w > 0).sort((a, b) => a[0].localeCompare(b[0])).map(([d, w]) => [d, bwOut(w)]);
   const seg = s.length >= 2 ? `<small class="wtlvl">${t({ day: 'wtLvl_day', week: 'wtLvl_week', month: 'wtLvl_month' }[mode])}</small>` : '';
   const last = all.length ? +all[all.length - 1][1] : null, firstW = all.length ? +all[0][1] : null;
   const head = `<div class="wthead"><span><b>${last !== null ? fmt(last) + ' ' + bwU() : '–'}</b>${all.length > 1 ? `<small class="${last - firstW > 0 ? 'up' : last - firstW < 0 ? 'down' : ''}">${last - firstW > 0 ? '+' : ''}${fmt(Math.round((last - firstW) * 10) / 10)} ${bwU()} ${t('wtSince', { d: fmtDate(all[0][0] + 'T12:00:00') })}</small>` : ''}</span>${seg}</div>`;
   if(s.length < 2) return head + `<div class="wtempty">${t('wtNeed')}</div>`;
-  const W = 340, H = 150, L = 34, R = 8, T = 10, B = 22, ws = s.map(p => p.w);
-  let lo = Math.min(...ws), hi = Math.max(...ws); if(hi - lo < 1){ const m = (hi + lo) / 2; lo = m - .5; hi = m + .5; } const pad = (hi - lo) * .12; lo -= pad; hi += pad;
-  const x = i => L + (W - L - R) * (s.length === 1 ? .5 : i / (s.length - 1)), y = w => T + (H - T - B) * (1 - (w - lo) / (hi - lo));
-  const line = s.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.w).toFixed(1)}`).join('');
+  const W = 340, H = 172, L = 16, R = 52, T = 18, B = 30, PW = W - L - R, Hc = H - T - B, ws = s.map(p => p.w), id = 'wtg-' + (gid || 's'), f = v => v.toFixed(1);
+  let lo = Math.min(...ws), hi = Math.max(...ws); if(hi - lo < 1){ const m = (hi + lo) / 2; lo = m - .5; hi = m + .5; }
+  const at = a => a.map((v, i) => ({ t: i, v })), pa = sbmPath(at(ws), PW, Hc, 0, 0, { lo, hi }), P = pa.P, y = w => T + Hc * (1 - (w - lo) / (hi - lo));
   let avg = '';
   if(mode === 'day' && s.length >= 5){   // faint 7-day average: daily weight jumps with water and food, this shows the real trend
     const a = s.map((p, i) => { const win = s.slice(Math.max(0, i - 6), i + 1); return win.reduce((q, z) => q + z.w, 0) / win.length; });
-    avg = `<path d="${a.map((w, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(w).toFixed(1)}`).join('')}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4" opacity=".55" class="wavg"/>`;
+    avg = `<path class="wavg" d="${sbmPath(at(a), PW, Hc, 0, 0, { lo, hi }).d}" stroke-width="2" stroke-dasharray="4 5"/>`;
   }
-  const ticks = [hi - pad, (hi + lo) / 2, lo + pad].map(v => `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text><line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const ticks = [hi, (hi + lo) / 2, lo].map((v, i) => `<line class="gwl${i === 2 ? ' b' : ''}" x1="${L}" x2="${W - R}" y1="${f(y(v))}" y2="${f(y(v))}"/><text x="${W - 12}" y="${f(y(v) + 4)}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text>`).join('');
   const xi = [...new Set([0, Math.round((s.length - 1) / 2), s.length - 1])];
-  const xl = xi.map(i => `<text x="${x(i)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : i === s.length - 1 ? 'end' : 'middle'}">${esc(s[i].lbl)}</text>`).join('');
-  const dots = s.length <= 40 ? s.map((p, i) => `<circle class="wdt" cx="${x(i).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('') : '';
-  return head + `<svg class="wtchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('wtChart')}">${ticks}${avg}<path class="wln" pathLength="1" d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${xl}</svg>`;
+  const xl = xi.map(i => `<text x="${f(L + P[i][0])}" y="${H - 11}" text-anchor="${i === 0 ? 'start' : i === s.length - 1 ? 'end' : 'middle'}">${esc(s[i].lbl)}</text>`).join('');
+  const dots = s.length <= 40 ? P.slice(0, -1).map(q => `<circle class="gf-pt" cx="${f(q[0])}" cy="${f(q[1])}" r="2.4" fill="currentColor"/>`).join('') : '', E = P[P.length - 1];
+  return head + `<svg class="wtchart gwin" data-gf style="color:var(--accent)" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('wtChart')}">${sbmFill(id)}${ticks}<g transform="translate(${L} ${T})"><g class="gf-s"><path class="gf-a" d="${pa.area}" fill="url(#${id})"/><g class="gf-r" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${avg}<path d="${pa.d}" stroke-width="7" stroke-opacity=".13"/><path class="gf-l" d="${pa.d}" stroke-width="2.5"/></g>${dots}<circle class="gf-tip gwd" cx="${f(E[0])}" cy="${f(E[1])}" r="4.6"/></g></g>${xl}</svg>`;
 }
 
-// owner 17 Dec: the Body Weight chart draws itself in when Your Body opens or a weigh-in is saved: the line left to right, the dots one after
-// another along it, then the dashed 7-day average. Reduce Motion: it is simply there
-function weightIn(ch){ if(reducedMotion()) return; const ln = ch.querySelector('.wln'); if(!ln || !ln.animate) return;
-  ln.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1100, delay: 150, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards' });
-  const dt = [...ch.querySelectorAll('.wdt')]; dt.forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 150 + 1000 * (dt.length > 1 ? i / (dt.length - 1) : 1), easing: 'ease-out', fill: 'backwards' }));
-  const av = ch.querySelector('.wavg'); if(av) av.animate([{ opacity: 0 }, { opacity: .55 }], { duration: 500, delay: 1150, easing: 'ease-out', fill: 'backwards' }); }
+// owner 17 Dec: the Body Weight chart draws itself in when Your Body opens or a weigh-in is saved (ui.js graphFlow, the motion every graph shares)
 // compact weigh-in under the chart
 function drawWeigh(intro){
   const tk = todayKey(); $('wiU').textContent = bwU(); $('wiIn').value = weights[tk] ? bwOut(weights[tk]) : ''; $('wiIn').placeholder = bwOut((targets && targets.bw) || 75);
-  const ch = $('gWChart'); if(ch){ setHTML(ch, weightChart()); if(intro) weightIn(ch); }   // setHTML: the redraw right after opening (fillSettings) keeps the drawing in
+  const ch = $('gWChart'); if(ch){ setHTML(ch, weightChart()); if(intro) graphFlow(ch); }   // setHTML: the redraw right after opening (fillSettings) keeps the drawing in
   $('wiOut').innerHTML = '';   // 0.7.2: the weigh-in is just the title, the kg box and Save (no trend text or advice under it)
 }
