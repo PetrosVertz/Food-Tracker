@@ -44,7 +44,7 @@ async function run(browser, port){
     must(t.muscle === 'chest' && t.step === 'head', 'chest → head row');
     must(use.every((v, i) => i === 0 || v <= use[i - 1]) && use.every(v => v >= 25), 'chest list ordered by real chest usage, all train chest');
     must(await p.$$eval('#pkRail [data-c="head"]', l => l.length) === 4, 'head row: All + 3 chest heads');
-    must(await p.evaluate(() => document.querySelectorAll('#pkStage .pkrow').length === 1), 'only one filter row at a time');
+    must(await p.evaluate(() => document.querySelectorAll('#pkOpts .pkrow').length === 1 && document.querySelectorAll('#pkStage .pklay .pkrow [data-c]').length === 0), 'only one filter row at a time (a leaving copy may still be fading: it has nothing to tap)');
     await p.click('[data-c="head"][data-v="chest_upper"]'); await wait(p); t = await S(p);
     must(t.head === 'chest_upper' && t.step === 'equipment' && /Muscle Usage First/.test(t.meta), 'head chosen → equipment row');
     await p.click('[data-c="equipment"][data-v="cable"]'); await wait(p); t = await S(p);
