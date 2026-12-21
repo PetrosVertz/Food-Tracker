@@ -42,7 +42,7 @@ function openExPick(cb, o){
   if(!m && o.group === 'arms') PK.region = 'up';
   $('exSearch').value = ''; pkClr(); pkToastHide(); pkSelBar();
   const wk = !m && o.multi ? pkWarmKey() : null; if(!(wk && PK_WARMED === wk)){ PK_QUIET = true; try{ pkDraw(); } finally{ PK_QUIET = false; } } PK_WARMED = null;   // the menu built in the background is reused when nothing changed
-  PK_FADE = false; $('pkFil').classList.remove('compact');
+  PK_FADE = false; $('pkFil').classList.remove('compact'); pkReg().classList.remove('tuck');   // a new menu starts with Upper | All | Lower showing
   open('ovExPick'); pkFit(); $('pkBody').scrollTop = 0; pkSegPut(false); pkHead(false);
 }
 // phone smoothness (owner, 2026-11-30): build the exercise menu once while nothing else happens (the window stays closed, so nothing is laid out),
@@ -128,7 +128,11 @@ function pkDrawFilters(keep){
   if(sl != null){ rail.scrollLeft = sl; return; }   // the same row redrawn (an equipment pill): it stays where the finger left it
   const s = rail.querySelector('.sel'); if(s && rail.scrollWidth > rail.clientWidth) rail.scrollLeft = Math.max(0, s.offsetLeft - rail.offsetLeft - 8);
 }
-// the floating header: ONE read of its sizes, then the filter row's height, the frosted glass's lower edge (--gb, moved by transform) and where
+// owner 21 Dec 2026 (video): Upper | All | Lower tucks away like every other tab pill (shared pillTuck in js/ui.js: scrolling down past 56 px
+// slides it up and fades it, a small scroll up, the top or a tap on the title brings it back). The frost then shrinks to the title row.
+const pkReg = () => $('pkHd').querySelector('.pkreg');
+function pkTuckHost(){ return PK.q || $('ovExPick').classList.contains('pksearching') ? null : [pkReg(), 'tuck', () => pkHead(false)]; }
+// the floating header: ONE read of its sizes, then the filter row's height, the frosted glass's lower edge (--gb: only its soft mask edge glides, the glass never moves) and where
 // the list starts (--pkhh). When the list's start moves while it sits at the top, it glides there (FLIP on #pkIn: transform only).
 let PK_HH = 0, PK_FADE = false, PK_FP = null;
 function pkHead(flip){
@@ -138,7 +142,8 @@ function pkHead(flip){
   if(PK_FP == null){ const c = getComputedStyle(fil); PK_FP = (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); }
   const reg = hd.querySelector('.pkreg').offsetHeight, nat = op.offsetTop + op.offsetHeight, shown = fil.classList.contains('compact') ? 0 : nat;
   st.style.height = shown + 'px';
-  hd.style.setProperty('--gb', (top + reg + PK_FP + shown + (PK_FADE ? 26 : 0)) + 'px');   // + 26 once the list is under it: the frost fades out softly
+  const tk = hd.querySelector('.pkreg').classList.contains('tuck');   // Upper | All | Lower tucked away: the frost covers the title row only
+  hd.style.setProperty('--gb', (top + (tk ? 0 : reg + PK_FP + shown) + (PK_FADE ? 26 : 0)) + 'px');   // + 26 once the list is under it: the frost fades out softly
   const full = top + reg + PK_FP + nat + 4;
   if(full === PK_HH) return;
   const d = PK_HH ? PK_HH - full : 0; PK_HH = full; body.style.setProperty('--pkhh', full + 'px');
@@ -246,7 +251,7 @@ function pkChoose(st, v){
   else if(st === 'equipment') PK.eq = v === 'all' ? null : v;   // the equipment row stays, with its pill chosen
   PK.limit = PK_STEP; pkTop(); pkDrawResults();
 }
-const pkTop = () => { $('pkBody').scrollTop = 0; PK_FADE = false; pkFold(false); };
+const pkTop = () => { $('pkBody').scrollTop = 0; PK_FADE = false; pkReg().classList.remove('tuck'); pkFold(false); };
 function pkCancelAnim(){ clearTimeout(PK_ST); PK_ST = 0; const st = $('pkStage'); if(st) st.querySelectorAll(':scope>.pklay').forEach(l => l.remove()); }
 function pkPickPill(st, v, btn){
   pkCancelAnim(); Phone.haptic(); pkMarkPill(btn); pkPress1(btn);
@@ -382,7 +387,7 @@ function pkClr(){ const on = !!$('exSearch').value, ov = $('ovExPick'), was = ov
   if(reduce || !body.animate || !ov.classList.contains('open')){ ov.classList.remove('pksearching'); pkHead(false); return; }
   body.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: 'translate3d(0,100%,0)', opacity: .4 }], { duration: 240, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => { if(!$('exSearch').value){ ov.classList.remove('pksearching'); pkHead(false); } }; }
 function pkSearch(){ pkCancelAnim(); PK.q = $('exSearch').value.trim(); pkClr(); PK.limit = PK_STEP;
-  $('pkBody').scrollTop = 0; PK_FADE = false; $('pkFil').classList.toggle('compact', !!PK.q); pkDraw(); pkSelBar(); }
+  $('pkBody').scrollTop = 0; PK_FADE = false; pkReg().classList.remove('tuck'); $('pkFil').classList.toggle('compact', !!PK.q); pkDraw(); pkSelBar(); }
 // Done on the keyboard: the chosen exercises are added (Select mode); otherwise the keyboard goes away and the results slide back down
 function pkSearchDone(){ const sx = $('exSearch'); sx.blur();
   if(PK.selOn && PK.sel.length){ pkSelAdd(); return; }

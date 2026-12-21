@@ -4,7 +4,7 @@
 // Plays the iPhone Home Screen app at 375 × 812. On every page with the pinned pill carousel: a twitch does nothing; scrolling down hides the pills
 // (faded, can't be tapped) and lifts the frosted top to the title row; a small scroll up brings them back; so does the top and a tap on the title;
 // the bounce at the end of a list never brings them back; a new page starts with them showing. The same in a window with a .pop-tabs row
-// (Exercise Settings). Only transform / opacity change: the pills and the cards never move in the layout.
+// (Exercise Settings), and in the Add Exercise menu (Upper | All Muscles | Lower). Only transform / opacity change: the pills and the cards never move in the layout.
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
 let fails = 0; const ok = (c, m) => { if(c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
@@ -91,6 +91,32 @@ const PAGES = ['#gym-prog', '#gym-rec', '#gym-week', '#gym-lib', '#foods', '#mym
     ok(!(await win()).tuck, 'window: a small scroll up brings it back');
     await glide('#exsBody', 0); await page.waitForTimeout(300);
   } else ok(false, `window: Exercise Settings too short to scroll (${w0.max} px)`);
+
+  // the Add Exercise menu (owner 21 Dec 2026 video): Upper | All Muscles | Lower tucks the same way; its frost shrinks to the title row and the
+  // blurred glass itself never moves (only its mask edge glides: a moving blurred layer flickered on iPhone)
+  await page.evaluate(() => { const o = document.querySelector('.overlay.open'); if(o) close(o.id); }); await page.waitForTimeout(500);
+  await page.evaluate(() => openExPick(() => {}, { multi: true })); await page.waitForTimeout(700);
+  const pk = () => page.evaluate(() => { const r = document.querySelector('#ovExPick .pkreg'), cs = getComputedStyle(r), hg = $('pkHg'), hs = getComputedStyle(hg);
+    return { tuck: r.classList.contains('tuck'), op: +cs.opacity, vis: cs.visibility, pe: cs.pointerEvents, gb: parseFloat(getComputedStyle($('pkHd')).getPropertyValue('--gb')),
+      title: document.querySelector('#ovExPick .pktop').getBoundingClientRect().bottom, reg: r.getBoundingClientRect().bottom, hgTop: hg.getBoundingClientRect().top, hgTr: hs.transform,
+      blur: /blur/.test(hs.backdropFilter || hs.webkitBackdropFilter || '') }; });
+  const k0 = await pk();
+  ok(!k0.tuck && k0.op === 1 && k0.gb >= k0.reg - 2, `menu: at rest Upper | All | Lower shows and the frost covers it (frost ${k0.gb} px, pill ends ${Math.round(k0.reg)} px)`);
+  await glide('#pkBody', 30); await page.waitForTimeout(450);
+  ok(!(await pk()).tuck, 'menu: a small scroll near the top keeps the pill');
+  await glide('#pkBody', 500); await page.waitForTimeout(500);
+  const k1 = await pk();
+  ok(k1.tuck && k1.op === 0 && k1.vis === 'hidden' && k1.pe === 'none', `menu: scrolling down hides Upper | All | Lower (opacity ${k1.op}, ${k1.vis})`);
+  ok(k1.gb <= k1.title + 30 && k1.gb >= k1.title, `menu: the frost shrinks to the title row (frost ${k1.gb} px, title ends ${Math.round(k1.title)} px)`);
+  ok(k1.hgTr === 'none' && k1.hgTop === k0.hgTop && k1.blur, `menu: the blurred glass never moves, only its edge (transform ${k1.hgTr}, top ${k0.hgTop} → ${k1.hgTop})`);
+  await glide('#pkBody', 460); await page.waitForTimeout(450);
+  ok(!(await pk()).tuck, 'menu: a small scroll up brings it back');
+  await glide('#pkBody', 900); await page.waitForTimeout(450);
+  await page.evaluate(() => document.querySelector('#pkBar h2').click()); await page.waitForTimeout(450);
+  ok(!(await pk()).tuck, 'menu: a tap on the title brings it back');
+  await glide('#pkBody', 1300); await page.waitForTimeout(300); await glide('#pkBody', 0); await page.waitForTimeout(450);
+  const k2 = await pk();
+  ok(!k2.tuck && k2.gb >= k2.reg - 2, `menu: back at the top the pill and its frost are back (frost ${k2.gb} px)`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
