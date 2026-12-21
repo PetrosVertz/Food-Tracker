@@ -49,7 +49,7 @@ const shots = process.env.SHOTS || '/tmp';
           let mix = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number).slice(0, 3);   // the page colour under everything
           for(const c of layers.reverse()) mix = mix.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); const bg = 'rgb(' + mix.map(Math.round).join(',') + ')';
           const fi = getComputedStyle(fl).getPropertyValue('--fi').trim(), tmp = document.createElement('i'); tmp.style.color = fi; document.body.appendChild(tmp); const want = getComputedStyle(tmp).color; tmp.remove();
-          const fill = getComputedStyle(fl.querySelector('.fl-fx path:nth-of-type(2)')).fill;
+          const fill = getComputedStyle(fl.querySelector('.fl-fx .fl-o')).fill;
           const bub = document.querySelector('.stkbub b'), bfl = document.querySelector('.stkbub .flame');
           return { cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
             ngw: !!fl.querySelector('.fl-ngw'), bubSame: !!(bub && bfl && bub.classList.contains('flnum') && getComputedStyle(bub).color === want),
@@ -68,12 +68,16 @@ const shots = process.env.SHOTS || '/tmp';
     }
     // 3. it moves: the outline changes shape over time
     await fake(p, 120); await p.evaluate(() => openStreak()); await p.waitForTimeout(400);
-    const shape = () => p.evaluate(() => { const b = $('stkBody').querySelector('.fl-fx .fl-b').getBBox(); return [b.x, b.y, b.width, b.height].map(v => v.toFixed(2)).join(','); });
+    const shape = () => p.evaluate(() => { const b = $('stkBody').querySelector('.fl-fx .fl-o').getBBox(); return [b.x, b.y, b.width, b.height].map(v => v.toFixed(2)).join(','); });
     const a = await shape(); await p.waitForTimeout(350); const b = await shape();
     must(a !== b, `the flame changes shape as it moves (${a} → ${b})`);
+    const lk = await p.evaluate(() => ['.fl-lk', '.stkburst i'].map(q => $('stkBody').querySelectorAll(q).length).join('/'));
+    must(lk === '3/8', 'licks of fire rise off the tips and sparks fly when the window opens (' + lk + ')');
     // 4. the bubble keeps the same flame when nothing changed (its animation does not restart)
     const kept = await p.evaluate(() => { const f = document.querySelector('.stkbub .flame'); if(!f) return 'no bubble'; drawStkBubs(); const g = document.querySelector('.stkbub .flame'); g.__mark = 1; drawStkBubs(); drawStkBubs(); if(g !== document.querySelector('.stkbub .flame')) return false; return document.querySelector('.stkbub .flame').__mark === 1; });
     must(kept === true, 'streak bubble: redrawing with the same streak keeps the same flame (' + kept + ')');
+    const up = await p.evaluate(() => { const v = Streak.view, on = () => !!document.querySelector('.stkbub .stkbi.up'), a = on(); Streak.view = () => Object.assign(v(), { total: 121 }); drawStkBubs(); const b = on(); Streak.view = v; drawStkBubs(); return [a, b, on()].join(); });
+    must(up === 'false,true,false', 'one workout more: the small flame flares once; not when the number goes down (' + up + ')');
     // 5. frame rate of the open streak window at about phone speed (printed only: machines differ)
     const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const fps = await p.evaluate(() => new Promise(res => { const ts = []; const go = t => { ts.push(t); if(t - ts[0] < 3000) requestAnimationFrame(go); else { const d = ts.slice(1).map((x, i) => x - ts[i]); res({ fps: +(d.length / ((ts.at(-1) - ts[0]) / 1000)).toFixed(1), slow: d.filter(x => x > 25).length }); } }; requestAnimationFrame(go); }));
