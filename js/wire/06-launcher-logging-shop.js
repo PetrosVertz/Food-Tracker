@@ -41,24 +41,40 @@ $('dBlocks').addEventListener('click', e => {
 
 const WD1 = () => [1, 2, 3, 4, 5, 6, 0];
 
+// First setup (js/ui.js drawSetup): every choice is a tap; General applies at once (language, theme, units, time) so they see it
 $('suBody').addEventListener('click', e => {
-  const L2 = e.target.closest('[data-sulang]'); if(L2){ lang = L2.dataset.sulang; ui.lang = lang; saveUI(); applyLang(); route(); drawSetup(); return; }
-  const fc = e.target.closest('.fpchips button'); if(fc){ fc.classList.toggle('on'); Phone.haptic(); return; }
-  const g = e.target.closest('#suGoal [data-v]'); if(g){ SUP.goal = g.dataset.v; setSeg('#suGoal', SUP.goal); return; }
-  const us = e.target.closest('#suUse [data-v]'); if(us){ SUP.use = us.dataset.v; setSeg('#suUse', SUP.use); return; }
-  const gd = e.target.closest('[data-sugym]'); if(gd){ readSetup(); const d = +gd.dataset.sugym; SUP.gym.has(d) ? SUP.gym.delete(d) : SUP.gym.add(d); drawSetup(); return; }
-  const wd = e.target.closest('[data-suwd]'); if(wd){ readSetup(); const d = +wd.dataset.suwd; SUP.workDays.has(d) ? SUP.workDays.delete(d) : SUP.workDays.add(d); drawSetup(); return; }
-  if(e.target.closest('#suGetKey')){ const gk = $('getKey'); if(gk) gk.click(); return; }
-  if(e.target.closest('[data-suclose]')){ close('ovSetup'); return; }
-  if(e.target.closest('[data-suskip]')){ ui.setupDone = true; ui.lang = lang; saveUI(); close('ovSetup'); return; }
-  const nv = e.target.closest('[data-sunav]'); if(!nv) return; readSetup();
-  if(nv.dataset.skipkey !== undefined) SUP.key = settings.geminiKey || '';
-  if(nv.dataset.sunav === 'done') return finishSetup();
-  const d = +nv.dataset.sunav; if(d > 0 && SUP.step === 1 && !(SUP.bw > 30)){ toast(t('suNeedW'), undefined, undefined, 'scale'); $('suBw').focus(); return; }
-  SUP.step = Math.max(0, Math.min(5, SUP.step + d)); drawSetup();
+  const on = (sel, v) => $('suBody').querySelectorAll(sel).forEach(b => { const y = b === v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', String(y)); });
+  const nv = e.target.closest('[data-sunav]'); if(nv){ Phone.haptic(); readSetup(); const k = nv.dataset.sunav;
+    if(k === 'back') return suMove(-1);
+    if(k === 'skip'){ suSkipPage(); return suMove(1); }
+    if(SUP.step === 'you' && !(SUP.bw > 30)){ toast(t('suNeedW'), undefined, undefined, 'scale'); $('suBw').focus(); return; }
+    SUP.skipped = SUP.skipped.filter(x => x !== SUP.step); return suMove(1); }
+  const L2 = e.target.closest('[data-sulang]'); if(L2){ Phone.haptic(); readSetup(); setLang(L2.dataset.sulang); SUP.dir = ''; drawSetup(); return; }
+  const th = e.target.closest('[data-suth]'); if(th){ Phone.haptic(); pickMode(th.dataset.suth); on('[data-suth]', th); return; }
+  const un = e.target.closest('[data-suun]'); if(un){ Phone.haptic(); const imp = un.dataset.suun === 'imperial'; ui.units = { w: imp ? 'lb' : 'kg', h: imp ? 'ft' : 'cm', f: imp ? 'oz' : 'g' }; saveUI(); on('[data-suun]', un); renderAll(); return; }
+  const tf = e.target.closest('[data-sutf]'); if(tf){ Phone.haptic(); if(tf.dataset.sutf === 'system') delete ui.timeFmt; else ui.timeFmt = tf.dataset.sutf; saveUI(); on('[data-sutf]', tf); renderAll(); return; }
+  const bk = e.target.closest('[data-subk]'); if(bk){ Phone.haptic(); SUP.bk = !SUP.bk; bk.classList.toggle('on', SUP.bk); bk.setAttribute('aria-checked', String(SUP.bk)); return; }
+  const sx = e.target.closest('[data-susex]'); if(sx){ Phone.haptic(); readSetup(); SUP.sex = sx.dataset.susex; on('[data-susex]', sx); $('suKcal').innerHTML = suKcalText(); return; }
+  const g = e.target.closest('[data-sugoal]'); if(g){ Phone.haptic(); readSetup(); SUP.goal = g.dataset.sugoal; on('[data-sugoal]', g); $('suKcal').innerHTML = suKcalText(); return; }
+  const gd = e.target.closest('[data-sugym]'); if(gd){ Phone.haptic(); const d = +gd.dataset.sugym; SUP.gym.has(d) ? SUP.gym.delete(d) : SUP.gym.add(d); gd.classList.toggle('on', SUP.gym.has(d)); gd.setAttribute('aria-pressed', String(SUP.gym.has(d)));
+    const n = SUP.gym.size; $('suBody').querySelector('.su-count').textContent = n ? t(n === 1 ? 'su2Day1' : 'su2DaysN', { n }) : t('su2Day0'); return; }
+  const td = e.target.closest('[data-sutod]'); if(td){ Phone.haptic(); SUP.tod = td.dataset.sutod; on('[data-sutod]', td); return; }
+  const ex = e.target.closest('[data-suexp]'); if(ex){ Phone.haptic(); SUP.exp = ex.dataset.suexp; on('[data-suexp]', ex); return; }
+  const all = e.target.closest('[data-suall]'); if(all){ Phone.haptic(); SUP.fp = { allergies: [], allergyText: '', avoid: [], avoidText: '' }; SUP.dir = ''; drawSetup(); return; }
+  const fc = e.target.closest('.fpchips button'); if(fc){ fc.classList.toggle('on'); Phone.haptic(); readSetup(); const a = $('suBody').querySelector('[data-suall]'); if(a){ const f = SUP.fp || {}, none = !f.allergies.length && !f.avoid.length && !f.allergyText && !f.avoidText; a.classList.toggle('on', none); a.setAttribute('aria-pressed', String(none)); } return; }
 });
+// the calories line follows the weight / height as they type
+$('suBody').addEventListener('input', e => { if(['suBw', 'suH', 'suAge'].includes(e.target.id) && $('suKcal')){ readSetup(); $('suKcal').innerHTML = suKcalText(); } });
+$('suBody').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList.contains('su-num')) e.target.blur(); });
 
-$('suBody').addEventListener('change', e => { if(e.target.id === 'suWork'){ readSetup(); SUP.work = e.target.checked; drawSetup(); } });
+// Food Preferences "Type It In" (setup, Settings › Food Preferences, Athlete Profile): the pill opens a field, Add (or Done on the keyboard) adds a chip
+function fpAddFrom(el){ const box = el.closest('.fpadd'), root = box && box.parentElement; if(!root || !foodPrefsAdd(root, box.dataset.fpadd)) return; Phone.haptic();
+  if(root.id === 'apFood') saveFoodPrefs(readFoodPrefs(root));
+  const all = root.classList.contains('su-fp') && $('suBody').querySelector('[data-suall]'); if(all){ all.classList.remove('on'); all.setAttribute('aria-pressed', 'false'); } }
+document.addEventListener('click', e => {
+  const ty = e.target.closest('[data-fptype]'); if(ty){ const box = ty.closest('.fphd').nextElementSibling; box.classList.toggle('hide'); if(!box.classList.contains('hide')) box.querySelector('input').focus(); return; }
+  const go = e.target.closest('[data-fpaddgo]'); if(go) fpAddFrom(go); });
+document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.closest('.fpadd')){ e.preventDefault(); fpAddFrom(e.target); } });
 
 // ---------- fridge = stock only; shopping in by photo, receipt or barcode ----------
 
@@ -175,8 +191,11 @@ $('qaSave').addEventListener('click', saveQuick);
  $('qaDel').addEventListener('click', delQuick);
 
 $('suAgainBtn').addEventListener('click', () => { close('ovSettings'); openSetup(); });
+// Dec 2026: Settings › About › Watch The Tour Again, and Settings › Your Data › Weekly Backup Reminder (on unless turned off)
+$('tourAgainBtn').addEventListener('click', () => { close('ovSAbout'); setTimeout(() => Tour.start(), 280); });
+$('bkRemOn').addEventListener('change', e => { if(e.target.checked) delete ui.bkRemindOff; else ui.bkRemindOff = true; saveUI(); });
+document.addEventListener('click', e => { if(e.target.closest('[data-sp="ovSData"]')) $('bkRemOn').checked = !ui.bkRemindOff; }, true);
 
 applyTabOrder(); history.replaceState(null, '', homeHash()); NAV = [homeHash().slice(1)]; NAVI = 0;   // the app opens on the first tab (Today's Food, or Gym Buddy for mainly-gym use)
 
 // Setup: male / female
-document.addEventListener('click', e => { const b = e.target.closest('#suSex [data-v]'); if(!b) return; readSetup(); SUP.sex = b.dataset.v; setSeg('#suSex', SUP.sex); });

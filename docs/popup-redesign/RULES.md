@@ -55,14 +55,13 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 
 | Window | Why | Where it is listed |
 |---|---|---|
-| Full-screen pages: `.setpage`, `.formpage`, `.themepage`, `.session`, `.pksheet`, `.wqsheet`, `.rcptsheet`, `.cxsheet` | they cover the whole screen (Page / Cover kind) | `POP_FULL` in js/ui.js |
+| Full-screen pages: `.setpage`, `.formpage`, `.themepage`, `.session`, `.pksheet`, `.wqsheet`, `.rcptsheet`, `.cxsheet`, `.supage`, `.tourpage` | they cover the whole screen (Page / Cover kind). `.supage` (first setup `#ovSetup`) and `.tourpage` (app tour `#ovTour`), owner (Dec 2026): "one time setup pages after the logo loading screen", "full screen", the tour "like a short form video tutorial" | `POP_FULL` in js/ui.js |
 | `#ovCoach` | the coach chat grows out of its bubble | `POP_OWN` in js/ui.js |
 | `#ovRankFx` | the rank banner has its own show | `POP_OWN` |
 | `#ovSession` | the live workout | `POP_OWN` |
 | `#ovExPick` | the exercise menu is pulled up and down by the finger (tap open/close uses the Sheet kind) | `POP_OWN` |
 | `#ovLog` | Today's log keeps its own layout; it already has the back arrow, centred title, glass and grab line | `POP_LAYOUT` in tools/check.js |
 | `#ovCal` | the calendar header holds the month arrows; back arrow on the left | `POP_LAYOUT` in tools/check.js |
-| `#ovSetup` | drawn by `drawSetup()`; it draws the frame itself | `POP_DRAWN` in tools/check.js |
 | `#ovAdv` (Full Breakdown) | owner (Dec 2026): "dont have a done button since you have the go back arrow just make it fill the screen and be not scrollable" — no footer, class `pfill` (always full height, `popFit()` skips it), body does not scroll, kept compact to fit a small phone | `pfill` in js/ui.js `popFit()`, css/theme.css `#ovAdv` |
 
 To add an exception: put it in one of these lists with its reason, here and in the code, in the same branch. Ask Petros first.

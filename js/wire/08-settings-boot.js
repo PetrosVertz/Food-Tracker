@@ -216,7 +216,7 @@ addEventListener('hashchange', () => setTimeout(syncFab2, 0));
 
 // Backup reminder when the app opens (iPhone can't show anything when a web app closes)
 setTimeout(async () => {
-  if(!ui.setupDone || document.querySelector('.overlay.open')) return;
+  if(!ui.setupDone || ui.bkRemindOff || document.querySelector('.overlay.open')) return;   // Dec 2026: the reminder can be turned off (first setup, Settings › Your Data)
   const hasData = foods.length || Object.keys(dayLog).length || sessions.length; if(!hasData) return;
   const last = ui.lastBackup ? new Date(ui.lastBackup).getTime() : 0, days3 = Date.now() - last >= 3 * 864e5;
   if(!days3 || ui.bkAsked === todayKey()) return; ui.bkAsked = todayKey(); saveUI();

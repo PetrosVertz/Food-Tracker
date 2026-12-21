@@ -156,7 +156,7 @@ let ui = Object.assign({ sort:'recent', cat:'all', lang:null }, Store.load('ui',
 // 0.7.1: new installs start on Automatic + Lime; a device that already had settings keeps what it was showing (Dark)
 if(!ui.theme){ ui.theme = { mode: Store.load('ui', null) ? 'dark' : 'auto', preset: 'lime' }; Store.save('ui', ui); }
 
-lang = ui.lang || 'en';
+lang = ui.lang || (/^el\b/i.test((navigator.languages || [navigator.language || ''])[0] || '') ? 'el' : 'en');   // first launch: the phone's own language (Greek or English) until they pick one
 
 const saveFoods = () => Store.save('foods', foods);
 

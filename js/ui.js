@@ -60,6 +60,7 @@ const ICON = {
   trash: '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M10 11v6M14 11v6"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   starOn: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
   play: '<path d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.7 4.1a.8.8 0 0 0-1.2.7z"/>',
   snow: '<path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5M4 10.4l3.4.9-.9 3.4M20 13.6l-3.4-.9.9-3.4M4 13.6l3.4-.9-.9-3.4M20 10.4l-3.4.9.9 3.4"/>',
   // 0.7.7 Profile: you, friends, share, streak flame
@@ -809,56 +810,102 @@ function pillCarousel(el, { items, onPick, page }){
 }
 
 // ---------- Food Preferences (setup step + Settings): allergies and foods you don't eat, saved in profile.foodPrefs (optional field) ----------
-const FP_ALLERGY = ['peanuts', 'tree_nuts', 'milk', 'eggs', 'fish', 'shellfish', 'soy', 'gluten', 'sesame'];
-const FP_AVOID = ['vegetarian', 'vegan', 'pescatarian', 'pork', 'beef', 'lamb', 'alcohol', 'mushrooms'];
+// the 14 allergens food labels must name (EU), and diets + foods people leave out; 'alcohol' is no longer offered (owner, Dec 2026)
+// but a saved one still shows and stays (FP_AVOID_OLD)
+const FP_ALLERGY = ['peanuts', 'tree_nuts', 'milk', 'eggs', 'fish', 'shellfish', 'molluscs', 'soy', 'gluten', 'sesame', 'celery', 'mustard', 'lupin', 'sulphites'];
+const FP_AVOID = ['vegetarian', 'vegan', 'pescatarian', 'halal', 'kosher', 'pork', 'beef', 'lamb', 'chicken', 'seafood', 'dairy', 'mushrooms', 'onions', 'spicy'], FP_AVOID_OLD = ['alcohol'];
 function foodPrefsHtml(fp){
-  fp = fp || {}; const chips = (list, pre, on) => `<div class="tchips fpchips">${list.map(k => `<button type="button" data-fp="${k}" class="${(on || []).includes(k) ? 'on' : ''}">${esc(t(pre + k))}</button>`).join('')}</div>`;
-  return `<p class="sub">${t('fpSub')}</p><label>${t('fpAllergies')}</label>${chips(FP_ALLERGY, 'fpA_', fp.allergies)}
-    <input class="fpAx" autocomplete="off" value="${esc(fp.allergyText || '')}" placeholder="${esc(t('fpOtherPh'))}" style="margin-top:8px">
+  fp = fp || {}; const extra = x => String(x || '').split(/[,;\n]/).map(v => v.trim()).filter(Boolean);
+  const chips = (list, pre, on, typed, side) => `<div class="tchips fpchips" data-fpside="${side}">${list.map(k => `<button type="button" data-fp="${k}" class="${(on || []).includes(k) ? 'on' : ''}">${esc(t(pre + k))}</button>`).join('')}${typed.map(x => `<button type="button" data-fpx class="on">${esc(x)}</button>`).join('')}</div>`;
+  // "Type It In": a small pill next to the label opens a field; Add puts the word in as a chip (saved in allergyText / avoidText, as before)
+  const head = (side, key) => `<div class="fphd"><label>${t(key)}</label><button type="button" class="fptype" data-fptype="${side}">${svgIcon('search', 14, 2.4)}<span>${t('fpType')}</span></button></div>
+    <div class="fpadd hide" data-fpadd="${side}"><input autocomplete="off" enterkeyhint="done" aria-label="${esc(t('fpType'))}" placeholder="${esc(t('fpTypePh'))}"><button type="button" class="btn primary" data-fpaddgo="${side}">${t('fpAdd')}</button></div>`;
+  const avoid = [...FP_AVOID, ...FP_AVOID_OLD.filter(k => (fp.avoid || []).includes(k))];
+  return `<p class="sub">${t('fpSub')}</p>${head('a', 'fpAllergies')}${chips(FP_ALLERGY, 'fpA_', fp.allergies, extra(fp.allergyText), 'a')}
     <div class="fpwarn">${svgIcon('warn', 16, 2.2)}<span>${t('fpWarn')}</span></div>
-    <label>${t('fpAvoid')}</label>${chips(FP_AVOID, 'fpD_', fp.avoid)}
-    <input class="fpDx" autocomplete="off" value="${esc(fp.avoidText || '')}" placeholder="${esc(t('fpOtherPh'))}" style="margin-top:8px">`;
+    ${head('d', 'fpAvoid')}${chips(avoid, 'fpD_', fp.avoid, extra(fp.avoidText), 'd')}`;
 }
+// Type It In → Add: one more chip, already on; a word already there is just switched on
+function foodPrefsAdd(root, side){ const box = root.querySelector(`[data-fpadd="${side}"]`), inp = box && box.querySelector('input'); if(!inp) return false;
+  const w = inp.value.trim().replace(/[,;]/g, ' ').slice(0, 40); inp.value = ''; if(!w) return false;
+  const list = root.querySelector(`.fpchips[data-fpside="${side}"]`), have = [...list.querySelectorAll('button')].find(b => b.textContent.trim().toLowerCase() === w.toLowerCase());
+  if(have) have.classList.add('on'); else list.insertAdjacentHTML('beforeend', `<button type="button" data-fpx class="on">${esc(w)}</button>`);
+  return true; }
 function readFoodPrefs(root){
-  const on = pre => [...root.querySelectorAll('.fpchips button.on')].map(b => b.dataset.fp).filter(k => (pre === 'a' ? FP_ALLERGY : FP_AVOID).includes(k));
-  const tx = sel => (root.querySelector(sel) || {}).value || '';
-  return { allergies: on('a'), allergyText: tx('.fpAx').trim(), avoid: on('d'), avoidText: tx('.fpDx').trim() };
+  const on = side => [...root.querySelectorAll(`.fpchips[data-fpside="${side}"] button.on[data-fp]`)].map(b => b.dataset.fp).filter(k => (side === 'a' ? FP_ALLERGY : [...FP_AVOID, ...FP_AVOID_OLD]).includes(k));
+  const typed = side => { const w = [...root.querySelectorAll(`.fpchips[data-fpside="${side}"] button.on[data-fpx]`)].map(b => b.textContent.trim());
+    const box = root.querySelector(`[data-fpadd="${side}"] input`), left = box && box.value.trim(); if(left) w.push(left.replace(/[,;]/g, ' ')); return w.join(', '); };
+  return { allergies: on('a'), allergyText: typed('a'), avoid: on('d'), avoidText: typed('d') };
 }
 function saveFoodPrefs(fp){ if(fp.allergies.length || fp.allergyText || fp.avoid.length || fp.avoidText) profile.foodPrefs = fp; else delete profile.foodPrefs; saveProfile(); }
 
+// ---------- First setup (Dec 2026, owner-approved Version 2 mock-up): full-screen pages after the app opens the first time.
+// Welcome → General (language, theme, units, time, backup reminder) → About You (sex, age, height, weight, goal) → Your Training
+// (days, time of day, level) → Your Food (allergies, foods you don't eat) → the app tour (js/tour.js) → Opening Gym Buddy.
+// Every page has Skip: a skipped page saves nothing (a new user keeps the usual settings; a re-run keeps what they had). Gym Buddy is
+// always the first tab and My Food Log the second (owner). Everything is saved when the food page is left, before the tour starts.
+const SU_PAGES = ['general', 'you', 'train', 'food'], SU_TOD = { morning: '08:00', midday: '13:00', evening: '18:00' };
+function suTod(v){ const h = +String(v || '18').slice(0, 2); return h < 11 ? 'morning' : h < 16 ? 'midday' : 'evening'; }
 function openSetup(){
-  const tg = targets || {}; const gymDays = Object.entries(gymPlan).filter(([, p]) => p && p.tpl && p.tpl !== 'rest').map(([wd]) => +wd);
-  const workDays = Object.entries(gymPlan).filter(([, p]) => p && p.work).map(([wd]) => +wd), w0 = workDays.length ? gymPlan[workDays[0]].work : { from: '09:00', to: '17:00' };
-  SUP = { step: 0, lang: lang, use: ui.gymFirst ? 'gym' : 'both', bw: tg.bw || '', goal: tg.goal || 'bulk', gym: new Set(gymDays.length ? gymDays : [1, 3, 5]), time: profile.gymTime || '18:00',
-    work: workDays.length > 0, workDays: new Set(workDays.length ? workDays : [1, 2, 3, 4, 5]), from: w0.from, to: w0.to, key: settings.geminiKey || '', sex: profile.sex || null, h: profile.height || '', fp: profile.foodPrefs || null };
+  const tg = targets || {}, gymDays = Object.entries(gymPlan).filter(([, p]) => p && p.tpl && p.tpl !== 'rest').map(([wd]) => +wd);
+  SUP = { step: 'start', dir: 'r', skipped: [], sex: profile.sex || null, age: profile.age || '', h: profile.height || '', bw: tg.bw || latestWeight() || '', goal: tg.goal || 'bulk',
+    gym: new Set(gymDays.length ? gymDays : [1, 3, 5]), tod: suTod(profile.gymTime), exp: profile.expSelf || null, fp: profile.foodPrefs || null, bk: !ui.bkRemindOff,
+    look: { lang, theme: ui.theme ? { ...ui.theme } : null, units: ui.units ? { ...ui.units } : null, timeFmt: ui.timeFmt } };
   drawSetup(); open('ovSetup');
 }
-
+function suSeg(attr, opts, on){ return `<div class="seg su-seg">${opts.map(([v, l]) => `<button type="button" data-${attr}="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}">${esc(l)}</button>`).join('')}</div>`; }
+function suCards(attr, list, on){ return list.map(([v, ti, sub], i) => `<button type="button" class="su-card su-rise${v === on ? ' on' : ''}" style="animation-delay:${(0.1 + i * 0.06).toFixed(2)}s" data-${attr}="${v}" aria-pressed="${v === on}"><b>${esc(ti)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>`).join(''); }
+function suKcalText(){ const bw = +SUP.bw; if(!(bw > 30)) return `<span>${t('su2KcalNeed')}</span>`;
+  const tg = calcTargets(bw, SUP.goal, SUP.sex, +SUP.h); return `<span>${t('su2Kcal')}</span><b>${tg.gym.k.toLocaleString()} / ${tg.rest.k.toLocaleString()} kcal</b>`; }
 function drawSetup(){
-  const s = SUP.step, wdn = WD(), dayChips = (set, attr) => `<div class="tchips daychips">${WD1().map(d => `<button data-${attr}="${d}" class="${set.has(d) ? 'on' : ''}">${wdn[d].slice(0, 3)}</button>`).join('')}</div>`;
-  let h = `<div class="sudots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
-  const useSeg = `<label style="margin-top:16px">${t('suUse')}</label><div class="seg" id="suUse"><button data-v="both" class="${SUP.use !== 'gym' ? 'on' : ''}">${t('useBoth')}</button><button data-v="gym" class="${SUP.use === 'gym' ? 'on' : ''}">${t('useGym')}</button></div>`;
-  if(s === 0) h += `<p class="sub">${t('suWelcomeSub')}</p><div class="langpick"><button data-sulang="en" class="${lang === 'en' ? 'on' : ''}">English</button><button data-sulang="el" class="${lang === 'el' ? 'on' : ''}">Ελληνικά</button></div>` + useSeg;
-  if(s === 1) h += `<label>${t('suSex')}</label><div class="seg" id="suSex"><button data-v="m" class="${SUP.sex === 'm' ? 'on' : ''}">${t('suMale')}</button><button data-v="f" class="${SUP.sex === 'f' ? 'on' : ''}">${t('suFemale')}</button></div>
-    <label for="suH">${t('suHeight')}</label><div class="brandrow"><input id="suH" type="number" inputmode="numeric" value="${SUP.h || ''}" placeholder="178" style="flex:1"><span style="color:var(--muted)">cm</span></div><label for="suBw">${t('suWeight')}</label><div class="brandrow"><input id="suBw" type="number" inputmode="decimal" step="any" value="${SUP.bw}" placeholder="75" style="flex:1"><span style="color:var(--muted)">kg</span></div>
-    <label>${t('suGoal')}</label><div class="seg" id="suGoal">${['bulk', 'recomp', 'cut'].map(g => `<button data-v="${g}" class="${SUP.goal === g ? 'on' : ''}">${t({ bulk: 'gBulk', recomp: 'gRecomp', cut: 'gCut' }[g])}</button>`).join('')}</div>`;
-  if(s === 2) h += `<label>${t('suGymDays')}</label>${dayChips(SUP.gym, 'sugym')}
-    <div class="brandrow" style="margin-top:12px"><label for="suTime" style="margin:0;flex:1">${t('suGymTime')}</label><input id="suTime" type="time" value="${SUP.time}" style="flex:0 0 130px"></div>
-    <label class="check" style="margin-top:14px"><input type="checkbox" id="suWork" ${SUP.work ? 'checked' : ''}><span>${t('suWorkQ')}</span></label>
-    <div id="suWorkBox" class="${SUP.work ? '' : 'hide'}"><label>${t('suWorkDays')}</label>${dayChips(SUP.workDays, 'suwd')}
-      <div class="grid" style="margin-top:8px"><div><label for="suFrom">${t('suFrom')}</label><input id="suFrom" type="time" value="${SUP.from}"></div><div><label for="suTo">${t('suTo')}</label><input id="suTo" type="time" value="${SUP.to}"></div></div></div>`;
-  if(s === 3) h += `${foodPrefsHtml(SUP.fp)}`;
-  if(s === 4) h += `<p class="sub">${t('suAiSub')}</p><input id="suKey" type="password" autocomplete="off" value="${esc(SUP.key)}" placeholder="AIza…"><div class="actions" style="margin-top:8px"><button class="btn" id="suGetKey">${t('getKey')}</button></div>`;
-  if(s === 5){ const tg = calcTargets(SUP.bw, SUP.goal); h += `<div style="text-align:center;margin:10px 0;color:var(--t-accent-ink,var(--t-accent))">${svgIcon('check', 54, 2)}</div><p class="sub" style="text-align:center">${t('suDoneSub', { g: tg.gym.k.toLocaleString(), r: tg.rest.k.toLocaleString(), p: tg.gym.p })}</p>`; }
-  // pop-up frame (docs/popup-redesign/RULES.md): the step's title centred with a back arrow (the step before; on the first step it closes), the step in the scroll area, the buttons as pills at the bottom
-  const ttl = t(['suWelcome', 'suAbout', 'suWeek', 'stFoodPrefs', 'suAi', 'suDone'][s]);
-  const ft = `<div class="pop-ft actions">${s === 0 ? `<button class="btn" data-suskip>${t('suSkip')}</button>` : ''}${s === 4 ? `<button class="btn" data-sunav="1" data-skipkey>${t('suSkip')}</button>` : ''}<button class="btn primary" data-sunav="${s === 5 ? 'done' : 1}">${s === 5 ? t('suFinish') : t('suNext')}</button></div>`;
-  h = `<div class="pop-hd"><button class="pbk" type="button" ${s > 0 ? 'data-sunav="-1"' : 'data-suclose'} data-ta="back" aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.2)}</button><h2 class="pop-t">${esc(ttl)}</h2></div><div class="pop-bd scrl fade">${h}</div>` + ft;
-  $('suBody').innerHTML = h;
+  const st = SUP.step, box = $('suBody'), enter = SUP.dir === 'l' ? 'su-inL' : 'su-inR';
+  if(st === 'start'){
+    box.innerHTML = `<div class="su-start"><img src="icon-192.png" alt="" class="su-logo"><h1 class="su-rise" style="animation-delay:.12s">${esc(t('su2Welcome'))}</h1>
+      <p class="su-rise" style="animation-delay:.2s">${esc(t('su2Thanks'))}</p><p class="su-rise" style="animation-delay:.28s">${esc(t('su2Quick'))}</p>
+      <div class="su-grow"></div><button type="button" class="btn primary su-go su-rise" style="animation-delay:.42s" data-sunav="next">${esc(t('su2Start'))}</button><p class="su-note">${esc(t('su2SkipNote'))}</p></div>`;
+    return; }
+  if(st === 'done'){
+    const names = SUP.skipped.map(k => t('su2P_' + k)), txt = names.length ? t('su2DoneSkip', { x: names.join(', ') }) : t('su2DoneAll');
+    box.innerHTML = `<div class="su-done"><div class="su-tick"><i class="su-ring"></i><span class="su-pop">${svgIcon('check', 44, 2.4)}</span></div><h1 class="su-rise" style="animation-delay:.25s">${esc(t('su2DoneT'))}</h1><p class="su-rise" style="animation-delay:.35s">${esc(txt)}</p></div>`;
+    return; }
+  const n = SU_PAGES.indexOf(st) + 1, wd = WD(), wf = t('wdFull').split(' ');
+  let h = '';
+  if(st === 'general'){ const th = themeNow(), u = UN(), tf = ui.timeFmt === '12' || ui.timeFmt === '24' ? ui.timeFmt : 'system';
+    h = `<h2>${esc(t('su2GenT'))}</h2><p class="su-sub">${esc(t('su2GenSub'))}</p><span class="su-lbl">${esc(t('su2Lang'))}</span>
+      <div class="su-two">${[['en', 'English'], ['el', 'Ελληνικά']].map(([v, l]) => `<button type="button" class="su-card su-lang${lang === v ? ' on' : ''}" data-sulang="${v}" aria-pressed="${lang === v}"><b>${l}</b></button>`).join('')}</div>
+      <span class="su-lbl">${esc(t('su2Look'))}</span>
+      <div class="su-row"><div><b>${esc(t('themeT'))}</b><span>${esc(t('su2ThemeSub'))}</span></div>${suSeg('suth', [['auto', t('su2Auto')], ['light', t('thLight')], ['dark', t('thDark')]], th.fixed ? null : ((ui.theme || {}).mode || 'auto'))}</div>
+      <div class="su-row"><div><b>${esc(t('su2Units'))}</b><span>${esc(t('su2UnitsSub'))}</span></div>${suSeg('suun', [['metric', t('su2Metric')], ['imperial', t('su2Imperial')]], u.w === 'lb' ? 'imperial' : 'metric')}</div>
+      <div class="su-row"><div><b>${esc(t('su2Time'))}</b><span>${esc(t('su2TimeSub'))}</span></div>${suSeg('sutf', [['system', t('su2Auto')], ['24', '24h'], ['12', '12h']], tf)}</div>
+      <div class="su-row"><div><b>${esc(t('su2Bk'))}</b><span>${esc(t('su2BkSub'))}</span></div><button type="button" class="su-sw${SUP.bk ? ' on' : ''}" data-subk role="switch" aria-checked="${SUP.bk}" aria-label="${esc(t('su2Bk'))}"><i></i></button></div>`; }
+  if(st === 'you'){
+    const goals = [['bulk', t('su2G_bulk'), t('su2Gs_bulk')], ['cut', t('su2G_cut'), t('su2Gs_cut')], ['recomp', t('su2G_recomp'), t('su2Gs_recomp')]];
+    h = `<h2>${esc(t('su2YouT'))}</h2><p class="su-sub">${esc(t('su2YouSub'))}</p><span class="su-lbl">${esc(t('su2Sex'))}</span>
+      <div class="su-two">${[['m', t('suMale')], ['f', t('suFemale')]].map(([v, l]) => `<button type="button" class="su-chip${SUP.sex === v ? ' on' : ''}" data-susex="${v}" aria-pressed="${SUP.sex === v}">${esc(l)}</button>`).join('')}</div>
+      <div class="su-three"><div><label class="su-lbl" for="suAge">${esc(t('su2Age'))}</label><input id="suAge" class="su-num" type="number" inputmode="numeric" value="${esc(SUP.age || '')}" placeholder="25"></div>
+      <div><label class="su-lbl" for="suH">${esc(t('suHeight'))} · ${UN().h === 'ft' ? 'ft/in' : 'cm'}</label><input id="suH" class="su-num" ${UN().h === 'ft' ? 'type="text" inputmode="text"' : 'type="number" inputmode="numeric"'} value="${esc(hOut(SUP.h))}" placeholder="${UN().h === 'ft' ? '5\'10' : '178'}"></div>
+      <div><label class="su-lbl" for="suBw">${esc(t('su2W'))} · ${bwU()}</label><input id="suBw" class="su-num" type="number" inputmode="decimal" step="any" value="${esc(bwOut(SUP.bw))}" placeholder="${bwU() === 'lb' ? '165' : '75'}"></div></div>
+      <span class="su-lbl">${esc(t('su2Goal'))}</span><div class="su-list">${suCards('sugoal', goals, SUP.goal)}</div>
+      <div class="su-kcal" id="suKcal">${suKcalText()}</div>`; }
+  if(st === 'train'){ const cnt = SUP.gym.size;
+    h = `<h2>${esc(t('su2TrT'))}</h2><p class="su-sub">${esc(t('su2TrSub'))}</p><span class="su-lbl">${esc(t('su2Days'))}</span>
+      <div class="su-days">${WD1().map(d => `<button type="button" data-sugym="${d}" class="${SUP.gym.has(d) ? 'on' : ''}" aria-pressed="${SUP.gym.has(d)}" aria-label="${esc(wf[d])}">${esc(wd[d].slice(0, lang === 'el' ? 2 : 1))}</button>`).join('')}</div>
+      <p class="su-count">${esc(cnt ? t(cnt === 1 ? 'su2Day1' : 'su2DaysN', { n: cnt }) : t('su2Day0'))}</p>
+      <span class="su-lbl">${esc(t('su2When'))}</span><div class="su-three">${['morning', 'midday', 'evening'].map(v => `<button type="button" class="su-chip${SUP.tod === v ? ' on' : ''}" data-sutod="${v}" aria-pressed="${SUP.tod === v}">${esc(t('su2T_' + v))}</button>`).join('')}</div>
+      <span class="su-lbl">${esc(t('su2Exp'))}</span><div class="su-list">${suCards('suexp', ['new', 'some', 'years'].map(v => [v, t('su2E_' + v), t('su2Es_' + v)]), SUP.exp)}</div>`; }
+  if(st === 'food'){ const fp = SUP.fp || {}, none = !(fp.allergies || []).length && !(fp.avoid || []).length && !fp.allergyText && !fp.avoidText;
+    h = `<h2>${esc(t('su2FoodT'))}</h2><p class="su-sub">${esc(t('su2FoodSub'))}</p><button type="button" class="su-card su-all${none ? ' on' : ''}" data-suall aria-pressed="${none}"><b>${esc(t('su2EatAll'))}</b></button>
+      <div class="su-fp">${foodPrefsHtml(fp)}</div>`; }
+  box.innerHTML = `<div class="su-top"><button type="button" class="pbk" data-sunav="back" data-ta="back" aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.2)}</button><span class="su-pg">${esc(t('su2Page', { n, m: SU_PAGES.length + 1 }))}</span><span class="su-sp"></span></div>
+    <div class="su-bars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="su-bd scrl"><div class="${enter}">${h}</div></div>
+    <div class="su-ft"><button type="button" class="btn su-skip" data-sunav="skip">${esc(t('su2Skip'))}</button><button type="button" class="btn primary" data-sunav="next">${esc(t('su2Continue'))}</button></div>`;
 }
-
-function readSetup(){ const v = id => $(id) ? $(id).value : null;
-  if($('suBw')) SUP.bw = num('suBw') || ''; if($('suH')) SUP.h = num('suH') || ''; if($('suTime')) SUP.time = v('suTime') || '18:00'; if($('suFrom')) SUP.from = v('suFrom') || '09:00'; if($('suTo')) SUP.to = v('suTo') || '17:00'; if($('suKey')) SUP.key = v('suKey').trim(); if(SUP.step === 3) SUP.fp = readFoodPrefs($('suBody')); }
+function readSetup(){ const v = id => $(id) ? $(id).value.trim() : null;
+  if($('suBw')){ const w = v('suBw'); SUP.bw = w ? Math.round(bwIn(w) * 10) / 10 : ''; }
+  if($('suH')){ const x = v('suH'); SUP.h = x ? Math.round(hIn(x)) : ''; }
+  if($('suAge')){ const a = Math.round(+v('suAge')); SUP.age = a >= 13 && a <= 100 ? a : ''; }
+  if(SUP.step === 'food' && $('suBody').querySelector('.su-fp')) SUP.fp = readFoodPrefs($('suBody').querySelector('.su-fp')); }
 
 function calcTargets(bw, goal, sex, hcm){
   sex = sex || profile.sex; hcm = hcm || profile.height;
@@ -873,19 +920,30 @@ function calcTargets(bw, goal, sex, hcm){
   return { goal, bw, gym: mk(bw * kg, .9), rest: mk(bw * kg - (goal === 'cut' ? 200 : 250), 1) };
 }
 
+// Skip: this page saves nothing; the General page also goes back to how it was when the setup opened
+function suSkipPage(){ const st = SUP.step; if(!SUP.skipped.includes(st)) SUP.skipped.push(st);
+  if(st === 'general'){ const L = SUP.look; if(L.theme) ui.theme = { ...L.theme }; if(L.units) ui.units = { ...L.units }; else delete ui.units;
+    if(L.timeFmt) ui.timeFmt = L.timeFmt; else delete ui.timeFmt; SUP.bk = !ui.bkRemindOff; saveUI(); applyTheme(); if(lang !== L.lang) setLang(L.lang); renderAll(); } }
+function suMove(d){ const i = SU_PAGES.indexOf(SUP.step);
+  if(d < 0){ if(i <= 0){ SUP.dir = 'l'; SUP.step = 'start'; } else { SUP.dir = 'l'; SUP.step = SU_PAGES[i - 1]; } drawSetup(); return; }
+  if(SUP.step === 'start'){ SUP.dir = 'r'; SUP.step = SU_PAGES[0]; drawSetup(); return; }
+  if(i < SU_PAGES.length - 1){ SUP.dir = 'r'; SUP.step = SU_PAGES[i + 1]; drawSetup(); return; }
+  finishSetup(); }
 function finishSetup(){
-  if(SUP.sex) profile.sex = SUP.sex; if(SUP.h > 120) profile.height = SUP.h; if(SUP.bw > 30 && !Object.keys(weights || {}).length){ weights[todayKey()] = SUP.bw; Store.save('weights', weights); }
-  const tg = calcTargets(SUP.bw, SUP.goal), gAt = targets && targets.goal === tg.goal && targets.goalAt ? targets.goalAt : todayKey(); targets = targetsStamp(targets, { ...(targets || {}), ...tg, goalAt: gAt }); Store.save('targets', targets);   // goalAt: RECOVERY+ judges food only since the goal's last change
-  if(SUP.fp) saveFoodPrefs(SUP.fp);
-  profile.gymTime = SUP.time; WD1().forEach(d => { const p = { ...(gymPlan[d] || {}) };
-    if(SUP.gym.has(d)){ if(!p.tpl || p.tpl === 'rest') p.tpl = 'gym'; p.time = p.time || SUP.time; } else if(p.tpl === 'gym') delete p.tpl;
-    if(SUP.work && SUP.workDays.has(d)) p.work = { from: SUP.from, to: SUP.to }; else delete p.work;
-    if(p.tpl || p.work) gymPlan[d] = p; else delete gymPlan[d]; });
-  saveG('plan');
-  // Athlete Profile H1: a Claude key (sk-ant-…) pasted here goes to Claude's own slot and Claude is used; any other key is a Gemini key as before
-  if(/^sk-ant-/.test(SUP.key || '')){ if(((settings.aiKeys || {}).anthropic || '') !== SUP.key){ settings.aiKeys = { ...(settings.aiKeys || {}), anthropic: SUP.key }; settings.provider = 'anthropic'; Store.save('settings', settings); aiGate(); } }
-  else if(SUP.key !== settings.geminiKey){ settings.geminiKey = SUP.key; Store.save('settings', settings); aiGate(); }
-  ui.gymFirst = SUP.use === 'gym'; applyTabOrder(); ui.setupDone = true; ui.lang = lang; saveUI(); saveProfile(); close('ovSetup'); renderAll();
+  const sk = k => SUP.skipped.includes(k);
+  if(!sk('general')){ if(SUP.bk) delete ui.bkRemindOff; else ui.bkRemindOff = true; }
+  if(!sk('you')){ if(SUP.sex) profile.sex = SUP.sex; if(SUP.h > 120 && SUP.h < 240) profile.height = SUP.h; if(SUP.age) profile.age = SUP.age;
+    if(SUP.bw > 30){ if(!Object.keys(weights || {}).length){ weights[todayKey()] = SUP.bw; Store.save('weights', weights); }
+      const tg = calcTargets(+SUP.bw, SUP.goal, SUP.sex, +SUP.h), gAt = targets && targets.goal === tg.goal && targets.goalAt ? targets.goalAt : todayKey(); targets = targetsStamp(targets, { ...(targets || {}), ...tg, goalAt: gAt }); Store.save('targets', targets); } }   // goalAt: RECOVERY+ judges food only since the goal's last change
+  if(!sk('train')){ if(SUP.exp) profile.expSelf = SUP.exp; profile.gymTime = SU_TOD[SUP.tod] || '18:00';
+    WD1().forEach(d => { const p = { ...(gymPlan[d] || {}) };
+      if(SUP.gym.has(d)){ if(!p.tpl || p.tpl === 'rest') p.tpl = 'gym'; p.time = p.time || profile.gymTime; } else if(p.tpl === 'gym') delete p.tpl;
+      if(p.tpl || p.work) gymPlan[d] = p; else delete gymPlan[d]; });
+    saveG('plan'); }
+  if(!sk('food') && SUP.fp) saveFoodPrefs(SUP.fp);
+  ui.gymFirst = true; applyTabOrder(); ui.setupDone = true; ui.lang = lang; saveUI(); saveProfile(); renderAll(); go('gym');
+  // the tour, then Opening Gym Buddy (Reduce Motion: the tour still runs; it only moves less)
+  Tour.start(() => { SUP.step = 'done'; drawSetup(); setTimeout(() => { if($('ovSetup').classList.contains('open')) close('ovSetup'); }, 1700); });
 }
 
 // ---------- weekly backup, one tap to the share sheet (iCloud Drive / Files) ----------
@@ -996,7 +1054,7 @@ function slideInside(from, to, dir, done){ stopSlide(from); stopSlide(to);
 
 // windows that are NOT flagged as pop-ups: full-screen pages (POP_FULL) and windows with their own motion (POP_OWN: the coach chat grows out of its bubble,
 // the exercise picker is pulled up by the finger, the rank banner, the live workout)
-const POP_FULL = '.setpage,.formpage,.themepage,.session,.pksheet,.wqsheet,.rcptsheet,.cxsheet', POP_OWN = '#ovCoach,#ovRankFx,#ovSession,#ovExPick';
+const POP_FULL = '.setpage,.formpage,.themepage,.session,.pksheet,.wqsheet,.rcptsheet,.cxsheet,.supage,.tourpage', POP_OWN = '#ovCoach,#ovRankFx,#ovSession,#ovExPick';
 // motion set: how long a window takes to leave (one number for every kind, css --m-out-ms) and where each kind leaves to
 const outMs = () => +getComputedStyle(document.documentElement).getPropertyValue('--m-out-ms') || 260;
 function exitPose(el){ const sh = el.querySelector(':scope>.sheet');
