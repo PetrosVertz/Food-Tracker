@@ -816,12 +816,11 @@ function drawSwap(){
 }
 
 // ---------- what next? muscles you haven't hit yet (free) + Gemini ----------
-function hitsFrom(list, includeUndone){
-  const hits = {};
-  list.forEach(s => s.exercises.forEach(x => { const ex = exById(x.exId), mu = (x.att && attShift(x.exId, x.att)) || ex.mu;   // the attachment's split when one was used
-    x.sets.filter(z => z.type !== 'W' && (z.done || (includeUndone && !x.ended))).forEach(() => Object.entries(mu).forEach(([h, v]) => { if(HEADS[h]) hits[h] = (hits[h] || 0) + v / 100; })); }));
-  return hits;
-}
+// sets per muscle, always through the one counter (RecoveryCore.countSets): hitsFrom = per head (direct = only the sets where it does most of the work,
+// for "is it covered yet"), groupSets = per muscle group
+const setsOf = (list, undone) => RecoveryCore.countSets(list, exById, { attMu: attShift, undone });
+function hitsFrom(list, includeUndone, direct){ return setsOf(list, includeUndone)[direct ? 'direct' : 'heads']; }
+function groupSets(list){ return setsOf(list).groups; }
 
 function openNext(){
   const list = nextSuggestions();
@@ -1049,7 +1048,7 @@ function recScoreOf(d){
   if(!sessions.length || first > days[0]) P.rs = { none: true };
   else { const by = {}; sessions.forEach(s => { if(s && days.includes(s.date)) (by[s.date] = by[s.date] || []).push(s); });
     const rest = days.filter(x => x >= first && !by[x]).length, rp = rest >= 2 ? 10 : rest === 1 ? 6 : 0;
-    const gs = x => { const o = {}; (by[x] || []).forEach(s => Object.entries(RecoveryCore.groupSetsOf(s, exById)).forEach(([g, n]) => { o[g] = (o[g] || 0) + n; })); return o; };
+    const gs = x => { const o = {}; (by[x] || []).forEach(s => Object.entries(RecoveryCore.groupSetsOf(s, exById, attShift)).forEach(([g, n]) => { o[g] = (o[g] || 0) + n; })); return o; };
     let back = 0; for(let i = 0; i < days.length - 1; i++){ const a = gs(days[i]), b = gs(days[i + 1]); if(Object.keys(a).some(g => a[g] >= 4 && (b[g] || 0) >= 4)) back++; }
     const sp = back === 0 ? 5 : back === 1 ? 2 : 0;
     P.rs = { pts: rp + sp, max: 15, rest, back, rp, sp }; }
@@ -1400,11 +1399,11 @@ function nextSuggestions(){
   if(!active) return [];
   // Engines 1.0 fix 3: nothing that loads a muscle that hurts right now; a muscle with no other exercise left gives its place to the next one
   const used = new Set(active.exercises.map(x => x.exId)), av = AthleteGuard.avoid(), pool = EX().filter(e => !used.has(e.id) && e.mu && !(av && av(e.id)));
-  const ses = hitsFrom([active], true), week = hitsFrom(sessions.filter(s => -daysUntil(s.date) <= 6), false), ty = active.type;
+  const ses = hitsFrom([active], true), own = hitsFrom([active], true, true), week = hitsFrom(sessions.filter(s => -daysUntil(s.date) <= 6), false), ty = active.type;
   const want = h => { if(h === 'cardio') return false; if(TYPE_HEADS[ty]) return TYPE_HEADS[ty].includes(h); const r = GROUPS[HEADS[h][2]][2];
     return ty === 'full' || (workKind(ty) === 'legs' ? r === 'low' : r === 'up'); };
   const heads = Object.keys(HEADS).filter(want).filter(h => h !== 'forearms' && h !== 'lower_back')
-    .map(h => ({ h, s: ses[h] || 0, w: week[h] || 0 })).filter(x => x.s < 2 && pool.some(e => (e.mu[x.h] || 0) >= 50)).sort((a, b) => (a.s * 3 + a.w) - (b.s * 3 + b.w)).slice(0, 4);
+    .map(h => ({ h, s: ses[h] || 0, w: week[h] || 0 })).filter(x => (own[x.h] || 0) < 2 && pool.some(e => (e.mu[x.h] || 0) >= 50)).sort((a, b) => (a.s * 3 + a.w) - (b.s * 3 + b.w)).slice(0, 4);
   return heads.map(x => ({ ...x, ex: pool.filter(e => (e.mu[x.h] || 0) >= 50).sort((a, b) => (exHistory(b.id).length - exHistory(a.id).length) || (b.mu[x.h] - a.mu[x.h]) || (b.rest - a.rest)).slice(0, 3) })).filter(x => x.ex.length);
 }
 
@@ -2664,7 +2663,7 @@ function buildWorkout(type){
   return out.sort((a, b) => b.rest - a.rest);
 }
 function bulbSuggest(){
-  const ty = active.type && active.type !== 'full' && active.type !== 'cardio' ? active.type : inferDayType(active.exercises), used = new Set(active.exercises.map(x => x.exId)), hits = hitsFrom([active], true);
+  const ty = active.type && active.type !== 'full' && active.type !== 'cardio' ? active.type : inferDayType(active.exercises), used = new Set(active.exercises.map(x => x.exId)), hits = hitsFrom([active], true, true);
   const heads = headsFor(ty).filter(h => h !== 'forearms').map(h => ({ h, s: hits[h] || 0 })).sort((a, b) => a.s - b.s);
   const picks = []; heads.forEach(({ h, s }) => { if(picks.length >= 3 || s >= 2) return; const e = bestFor(h, new Set([...used, ...picks.map(p => p.ex.id)]))[0]; if(e) picks.push({ h, ex: e }); });
   return { ty, picks };
@@ -3258,7 +3257,7 @@ function gymStyleRead(only, one){
     rests.push(+x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
   if(!sets) return null;
   const weeks = Math.max(1, (Date.now() - Math.min(...list.map(s => new Date(s.start).getTime()))) / 6048e5), g = {};
-  Object.entries(hitsFrom(list, false)).forEach(([h, v]) => { const k = HEADS[h] && HEADS[h][2]; if(k && k !== 'cardio' && k !== 'other') g[k] = Math.max(g[k] || 0, v); });
+  Object.assign(g, groupSets(list));
   const gv = Object.values(g).filter(v => v >= 1), perWk = gv.length ? gv.reduce((a, v) => a + v, 0) / gv.length / weeks : 0;
   const med = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
   const r = med(reps), fp = fail / sets, rest = Math.round(rests.reduce((a, v) => a + v, 0) / rests.length);

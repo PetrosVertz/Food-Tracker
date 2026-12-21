@@ -190,12 +190,7 @@ const GymIntel = (() => {
 
   // ---------------------------------------------------------------- the running workout
   const groupOf = h => HEADS[h] && HEADS[h][2];
-  // hard sets per muscle group from completed sets (max over the group's heads, like Athlete OS state)
-  function groups(list){ const g = {}; Object.entries(hitsFrom(list, false)).forEach(([h, v]) => { const k = groupOf(h); if(k && k !== 'cardio' && k !== 'other') g[k] = Math.max(g[k] || 0, v); }); return g; }
-  // this session: one hard set counts once for every group the exercise mainly trains (a head at 50% or more), the usual way sets per muscle are counted
-  function sessionGroups(act){ const g = {};
-    act.exercises.forEach(x => { const e = exById(x.exId); if(!e || !e.mu || isCardio(x.exId)) return; const gs = new Set(Object.entries(e.mu).filter(([, p]) => p >= 50).map(([h]) => groupOf(h)).filter(k => k && k !== 'other'));
-      const n = (x.sets || []).filter(z => z.done && isMainSet(z)).length; gs.forEach(k => { g[k] = (g[k] || 0) + n; }); }); return g; }
+  // hard sets per muscle group: groupSets() (gym.js), the app's one counter
   function live(act){
     act = act === undefined ? (typeof active !== 'undefined' ? active : null) : act; if(!act || !Array.isArray(act.exercises)) return null;
     const xs = act.exercises.map((x, i) => {
@@ -210,7 +205,7 @@ const GymIntel = (() => {
         if(+d[k].w !== +d[k - 1].w) continue; const r0 = +d[k - 1].r, r1 = +d[k].r; if(r1 <= r0 * .6 && r0 - r1 >= 3) flags.push('sharp' + k); }
       return { i, exId: x.exId, done: d.length, planned, ended: !!x.ended, sets: d.map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' ? +z.rir : null })), flags, drop, ev: ev.level, last: L || null, reps: x.reps };
     });
-    const g = sessionGroups(act), left = xs.filter(x => !x.ended && x.done < x.planned);
+    const g = groupSets([act]), left = xs.filter(x => !x.ended && x.done < x.planned);
     return { name: act.name || act.type || 'workout', mins: act.clock0 ? Math.round((Date.now() - act.clock0) / 6e4) : act.start ? Math.round(ago(act.start) * 1440) : null,
       xs, groups: g, left, cur: typeof act.cur === 'number' ? act.cur : null };
   }
@@ -505,10 +500,10 @@ const GymIntel = (() => {
   function bodyPack(hs, mode){
     const out = [`The athlete asks about: ${hs.map(HN).join(', ')}.`], unknown = [];
     const act = mode === 'live' && typeof active !== 'undefined' && active ? active : null;
-    if(act){ const done = [], todo = []; let eff = 0;
+    if(act){ const done = [], todo = [], hit0 = hitsFrom([act]), eff = Math.max(0, ...hs.map(h => hit0[h] || 0));
       act.exercises.forEach(x => { const sh = Math.max(0, ...hs.map(h => share(x.exId, h))); if(!sh || isCardio(x.exId)) return;
         const d = (x.sets || []).filter(z => z.done && isMainSet(z)).length, p = (x.sets || []).filter(z => !z.done && isMainSet(z) && !x.ended).length;
-        if(d){ done.push(`${nm(x.exId)} (${moveOf(x.exId)}): ${d} sets done, works it about ${sh}%`); eff += d * sh / 100; }
+        if(d){ done.push(`${nm(x.exId)} (${moveOf(x.exId)}): ${d} sets done, works it about ${sh}%`); }
         if(p) todo.push(`${nm(x.exId)} ${p} sets`); });
       out.push(done.length ? `This workout, COMPLETED sets that train it: ${done.join('; ')}. About ${Math.round(eff * 10) / 10} hard sets' worth for it so far.` : 'This workout: no completed sets that train it yet.');
       if(todo.length) out.push(`Still PLANNED in this workout (not done; do not count them): ${todo.join('; ')}.`); }

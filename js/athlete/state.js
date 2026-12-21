@@ -27,7 +27,7 @@ const AthleteState = (() => {
     sessions: () => typeof sessions !== 'undefined' ? sessions : undefined,
     active: () => typeof active !== 'undefined' ? active : undefined,
     isMainSet: () => typeof isMainSet !== 'undefined' ? isMainSet : undefined,
-    hitsFrom: () => typeof hitsFrom !== 'undefined' ? hitsFrom : undefined,
+    groupSets: () => typeof groupSets !== 'undefined' ? groupSets : undefined,
     HEADS: () => typeof HEADS !== 'undefined' ? HEADS : undefined,
     RecoveryPlus: () => typeof RecoveryPlus !== 'undefined' ? RecoveryPlus : undefined,
     RecoveryCore: () => typeof RecoveryCore !== 'undefined' ? RecoveryCore : undefined,
@@ -353,9 +353,7 @@ const AthleteState = (() => {
       const last = list.slice(0, 3).map(s => ({ date: s.date, name: s.name || s.type || null, sets: sets(s), mins: num(s.mins) }));
       const out = { workouts7: list.filter(s => ago(s.date) <= 6).length, workouts28: list.filter(s => ago(s.date) <= 27).length,
         daysSinceLast: list.length ? ago(list[0].date) : null, last, kind: 'measured', src: 'sessions' };
-      if(g('hitsFrom') && g('HEADS')){ const H = g('HEADS'), grp = {};
-        Object.entries(g('hitsFrom')(list.filter(s => ago(s.date) <= 6), false)).forEach(([h, v]) => { const gr = H[h] && H[h][2]; if(gr && gr !== 'cardio' && gr !== 'other') grp[gr] = Math.max(grp[gr] || 0, Math.round(v)); });
-        out.hardSets7 = { byGroup: grp, kind: 'calculated' }; }
+      if(g('groupSets')) out.hardSets7 = { byGroup: g('groupSets')(list.filter(s => ago(s.date) <= 6)), kind: 'calculated' };   // Engines 1.0 fix 5: the one counter; helpers count half
       // Change #13: the weekly streak summary from its one owner (js/streak.js): numbers only, never the history; null when unavailable
       try{ out.streak = g('Streak') ? g('Streak').summary() : null; }catch(e){ out.streak = null; }
       return out; } },

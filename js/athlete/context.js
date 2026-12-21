@@ -83,8 +83,8 @@ const AthleteContext = (() => {
     // Coaches 3.0 B7: cycle tracking (private, off by default): one line only on the days around a period, nothing on the others
     cycle(){ try{ return typeof AthleteCycle !== 'undefined' ? AthleteCycle.aiLine() : ''; }catch(e){ return ''; } },
     training(){ const t = S('training'); if(!t.last.length) return 'Training: no workouts recorded yet.';
-      const hs = t.hardSets7 && Object.entries(t.hardSets7.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ');   // item 19: every group (the Gym Coach's own list is gone)
-      return `Training: ${t.workouts7} workouts in the last 7 days, ${t.workouts28} in 28; last ${t.last[0].name || 'workout'} on ${t.last[0].date} (${t.last[0].sets} sets).${hs ? ` Hard sets this week: ${hs}.` : ''}`; },
+      const hs = t.hardSets7 && Object.entries(t.hardSets7.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v * 2) / 2}`).join(', ');   // item 19: every group (the Gym Coach's own list is gone)
+      return `Training: ${t.workouts7} workouts in the last 7 days, ${t.workouts28} in 28; last ${t.last[0].name || 'workout'} on ${t.last[0].date} (${t.last[0].sets} sets).${hs ? ` Hard sets this week (a helper muscle counts as half a set): ${hs}.` : ''}`; },
     // Change #13: its own part, so the Gym Coach (whose packet replaces 'training') still gets it
     streak(){ const t = S('training'); return streakLine(t && t.streak).trim(); },
     // item 19: the ONE recovery line for both coaches (the Gym Coach's own packet no longer repeats it). Unknown stays unknown: "ready" is said

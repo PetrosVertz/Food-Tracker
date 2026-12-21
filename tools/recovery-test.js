@@ -308,6 +308,12 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const sc = C.pairScore(sp.concat(fp)); ok(sc.n === sp.length + fp.length && sc.fast === 3 && sc.rate != null && sc.rate < 1, 'score: how often the base model was right is counted from the same comparisons');
   ok(C.groupSetsOf(ses('g', 5, [['bench', sets(4)], ['curl', sets(3)], ['squat', [set({ type: 'W' }), set({}), set({ drop: true })]]]), ex).chest === 4 && C.groupSetsOf(ses('g', 5, [['curl', sets(3)]]), ex).arms === 3
     && C.groupSetsOf(ses('g', 5, [['squat', [set({ type: 'W' }), set({}), set({ drop: true })]]]), ex).quads === 1, 'group sets: by main muscle, warm-ups and drop stages left out');
+  // Engines 1.0 fix 5: one counter. Main muscle 1, helper half, under 30% of the main one nothing; parts of a muscle are one, biceps and triceps are two
+  { const X = { bench: { mu: { chest_mid: 60, chest_lower: 45, delt_front: 25, triceps: 20, abs: 5 } }, curl: { mu: { biceps: 80, forearms: 20 } }, push: { mu: { triceps: 90 } }, dl: { mu: { lower_back: 40, glutes: 38, hamstrings: 30, upper_back: 14 } } }, e = id => X[id], W = (id, z) => [id, z];
+    const s = ses('u', 5, [W('bench', [set({ type: 'W' }), set({}), set({}), set({ drop: true }), set({ skip: true }), set({ side: 'R' }), set({ done: false })]), W('curl', sets(3)), W('push', sets(4)), W('dl', sets(2))]), r = C.countSets([s], e);
+    ok(JSON.stringify([r.groups.chest, r.groups.shoulders, r.groups.arms, r.groups.core || 0]) === '[2,1,5,0]', 'one counter: bench 2 sets = chest 2, shoulders 1; arms = the triceps 5 (4 + half of 2), not triceps and biceps added up ' + JSON.stringify(r.groups));
+    ok(r.groups.back === 2 && r.groups.glutes === 2 && r.groups.hamstrings === 2 && r.direct.triceps === 4 && r.heads.triceps === 5, 'one counter: a deadlift counts for the lower back, glutes and hamstrings; direct = only where it is the main muscle');
+    ok(C.countSets([s], e, { undone: true }).groups.chest === 3 && C.groupSetsOf(s, e).chest === 2 && JSON.stringify(C.countSets(null, e)) === '{"heads":{},"groups":{},"direct":{}}', 'one counter: planned sets only when asked; nothing logged = nothing'); }
   const tl = C.volumeTolerance([{ g: 'chest', s: 8, x: 1.8 }, { g: 'chest', s: 7, x: 1.6 }, { g: 'quads', s: 2, x: 1.5 }, { g: 'quads', s: 3, x: 2 }, { g: 'back', s: 9, x: 1.1 }, { g: 'arms', s: 9, x: 2 }]);
   ok(tl.chest.level === 'low' && tl.quads.level === 'high' && !tl.back && !tl.arms, 'tolerance: 2+ answers after big jumps per group; small jumps and single answers ignored'); }
 

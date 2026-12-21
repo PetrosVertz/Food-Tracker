@@ -183,12 +183,23 @@ const RecoveryCore = (() => {
     return out;
   }
 
-  // Learning 1.0 batch 2: working sets per muscle GROUP in one workout, by each exercise's main muscle (the head with the biggest share, ≥ 40 %):
-  // done, not warm-up, not a drop stage, the L/R pair once, not skipped. Used by the soreness check-in and its chart. → { group: sets }
-  function groupSetsOf(s, ex){ const out = {}; (s && Array.isArray(s.exercises) ? s.exercises : []).forEach(x => { if(!x || !x.exId) return; const mu = muOf(ex(x.exId)); if(!mu) return;
-      const [h, pc] = Object.entries(mu).sort((a, b) => b[1] - a[1])[0]; if(pc < CFG.primary) return;
-      const n = (x.sets || []).filter(z => z && z.done && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R').length; if(n) out[GROUP[h]] = (out[GROUP[h]] || 0) + n; });
+  // ONE way to count sets for the whole app (Engines 1.0 fix 5; before: three ways, so the same week read 8, 11 or 14 chest sets depending on the page).
+  // A done working set (no warm-up, no drop stage, a Left + Right pair once, not skipped) counts 1 for the muscles that do most of the work and half for
+  // the helpers: a head with 70%+ of the exercise's top head = 1, 30%+ = half, less = nothing. The parts of one muscle (upper / mid / lower chest; lats, upper back, traps) are one; muscles that only share a group (biceps and
+  // triceps, front and rear delts) are counted apart and the group shows its best trained one, so 10-20 sets a week means the same for every group.
+  // The attachment's own split counts when one was used (o.attMu). o.undone also counts sets still to do in the running workout.
+  // → { heads: { h: sets }, groups: { g: sets }, direct: { h: sets counted 1 only } }
+  const SETW = { full: .7, half: .3 }, UNIT = { chest_upper: 'chest', chest_mid: 'chest', chest_lower: 'chest', lats: 'back', upper_back: 'back', traps: 'back' }, unitOf = h => UNIT[h] || h;
+  function setShares(mu){ const top = Math.max(0, ...Object.values(mu || {})), heads = {}, units = {}; if(!(top > 0)) return { heads, units };
+    Object.entries(mu).forEach(([h, v]) => { const w = v >= top * SETW.full ? 1 : v >= top * SETW.half ? .5 : 0; if(!w || !GROUP[h]) return; heads[h] = w; units[unitOf(h)] = Math.max(units[unitOf(h)] || 0, w); });
+    return { heads, units }; }
+  function countSets(list, ex, o){ o = o || {}; const out = { heads: {}, groups: {}, direct: {} }, un = {}, add = (m, k, v) => { m[k] = (m[k] || 0) + v; };
+    (Array.isArray(list) ? list : []).forEach(s => (s && Array.isArray(s.exercises) ? s.exercises : []).forEach(x => { if(!x || !x.exId) return; const mu = muWith(ex(x.exId), x, o.attMu); if(!mu) return;
+      const n = (x.sets || []).filter(z => z && (z.done || (o.undone && !x.ended)) && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R').length; if(!n) return;
+      const w = setShares(mu); Object.entries(w.units).forEach(([u, v]) => add(un, u, v * n)); Object.entries(w.heads).forEach(([h, v]) => { add(out.heads, h, v * n); if(v === 1) add(out.direct, h, n); }); }));
+    Object.keys(GROUP).forEach(h => { const v = un[unitOf(h)]; if(v) out.groups[GROUP[h]] = Math.max(out.groups[GROUP[h]] || 0, v); });
     return out; }
+  const groupSetsOf = (s, ex, attMu) => countSets([s], ex, { attMu }).groups;   // one workout, per muscle group
   // Learning 1.0 batch 2: how much EXTRA work a muscle group handles. entries = the soreness check-in answers after a workout that gave that
   // group clearly more hard sets than usual: [{ g, s (0-10), x (sets ÷ usual) }]. Per group with 2+ answers (x ≥ 1.3): mean ≤ 3.5 → 'high'
   // (big jumps leave it fresh), ≥ 6.5 → 'low' (big jumps hit it hard), else 'normal'. Soreness is a weak signal, so this is only ever a
@@ -559,7 +570,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, countSets, setShares, SETW, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 

@@ -50,10 +50,10 @@ const AthleteCheckins = (() => {
       const y = back(1), r = rec() || {}, last = r.sore && typeof r.sore === 'object' ? r.sore : {}, exf = id => { try{ return exById(id); }catch(e){ return null; } };
       const all = S().filter(s => s && Array.isArray(s.exercises)).sort((a, b) => sday(a).localeCompare(sday(b))), ys = all.filter(s => sday(s) === y); if(!ys.length) return null;
       let pg = {}; try{ pg = ((typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : {}).personal || {}).groups || {}; }catch(e){}
-      const tot = {}; ys.forEach(s => Object.entries(C.groupSetsOf(s, exf)).forEach(([g, n]) => { tot[g] = (tot[g] || 0) + n; }));
+      const tot = {}; ys.forEach(s => Object.entries(C.groupSetsOf(s, exf, typeof attShift === 'function' ? attShift : null)).forEach(([g, n]) => { tot[g] = (tot[g] || 0) + n; }));
       const cands = [];
       Object.entries(tot).forEach(([g, n]) => { const wait = pg[g] && pg[g].basis !== 'start' && (pg[g].n || 0) >= 8 ? 28 : 14; if(last[g] && last[g] > back(wait)) return;
-        const prior = all.filter(s => sday(s) < y).map(s => ({ d: sday(s), n: C.groupSetsOf(s, exf)[g] || 0 })).filter(o => o.n > 0);
+        const prior = all.filter(s => sday(s) < y).map(s => ({ d: sday(s), n: C.groupSetsOf(s, exf, typeof attShift === 'function' ? attShift : null)[g] || 0 })).filter(o => o.n > 0);
         const win = prior.filter(o => o.d >= back(57)), lastD = prior.length ? prior[prior.length - 1].d : null, off = lastD ? Math.round((new Date(y + 'T12:00:00') - new Date(lastD + 'T12:00:00')) / DAY) : null;
         if(win.length >= 4){ const v = win.map(o => o.n).sort((a, b) => a - b), u = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
           if(n >= u * 1.5 && n - u >= 3) cands.push({ g, n, u: Math.round(u), x: n / u, back: off != null && off >= 10 ? off : null }); }

@@ -37,7 +37,7 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'attShift', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
@@ -209,6 +209,14 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     c.profile = { lightWk: c.todayKey() }; const p = c.GymIntel.progression('bench', '6-8'), q = c.GymIntel.progression('pullup', '6-8'); check(p.act === 'light' && p.w === 90 && p.r === 6, `Light Week on: 90 kg for 6 (${p.act} ${p.w} x ${p.r})`);
     c.active = { id: 'a', exercises: [] }; check(c.GymIntel.progression('bench', '6-8').act === 'increase', 'Light Week: a workout that was already running keeps its normal numbers'); c.active = { id: 'a', light: true, exercises: [] }; c.profile = {}; check(c.GymIntel.progression('bench', '6-8').act === 'light', 'Light Week: … and one that started light stays light to its end'); }
   { const c = boot({}); check([1, 2, 3, 4, 5, 6].map(c.lwSets).join() === '1,1,2,2,3,4', 'Light Week: about 60% of the sets, at least one'); }
+}
+// ================================================================ Engines 1.0 fix 5: one set counter, with the app's real exercise library
+{
+  const st = n => Array.from({ length: n }, () => [60, 10]), day = (d, l) => ses(d, l.map(([e, n]) => [e, st(n)]));
+  const chest = [['bench', 4], ['incline_db', 4], ['cable_fly', 3], ['pushup', 3]], push = [['bench', 4], ['ohp', 3], ['lateral_db', 3], ['rope_pushdown', 3]], pull = [['bb_row', 4], ['lat_pulldown', 3], ['bb_curl', 3]], legs = [['squat', 4], ['rdl', 3], ['leg_ext', 3], ['lying_curl', 3]];
+  const c = boot({}), G = c.groupSets([day(1, chest)]); check(G.chest === 14 && G.shoulders === 5.5 && G.arms === 3.5, 'sets: a chest day of 14 sets is chest 14, shoulders 5.5, arms 3.5 ' + JSON.stringify(G));
+  const W = c.groupSets([day(6, push), day(5, pull), day(4, legs), day(3, push), day(2, pull), day(1, legs)]); check(['chest', 'shoulders', 'back', 'arms', 'quads', 'hamstrings'].every(g => W[g] >= 7 && W[g] <= 16), 'sets: a normal 6-day week reads 7-16 sets per muscle, no more 26 for "arms" ' + JSON.stringify(W));
+  const lv = boot({ active: { id: 'x', type: 'push', exercises: [{ exId: 'bench', sets: st(4).map(([w, r]) => ({ w, r, done: true, type: 'N' })) }] } }); check(lv.GymIntel.live().groups.chest === 4 && lv.GymIntel.live().groups.shoulders === 2, 'sets: the running workout is counted the same way');
 }
 // ================================================================ 6. one unusually weak session; and two in a row
 {

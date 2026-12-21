@@ -2240,6 +2240,7 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 .chartcard i.t-acc,.chartcard .ccbar.b-acc>i{background:var(--t-accent)} .chartcard i.t-p,.chartcard .ccbar.b-p>i{background:var(--t-p)} .chartcard i.t-c,.chartcard .ccbar.b-c>i{background:var(--t-c)} .chartcard i.t-f,.chartcard .ccbar.b-f>i{background:var(--t-f)}
 .chartcard i.t-pos,.chartcard .ccbar.b-pos>i{background:var(--kw-pos)} .chartcard i.t-rec{background:var(--kw-rec)} .chartcard i.t-warn{background:var(--kw-warn)} .chartcard i.t-x5{background:var(--kw-sci)} .chartcard i.t-mute{background:var(--t-muted)}
 .chartcard i.t-trk{background:var(--t-sel)} .chartcard .ccleg.row i.t-tgt{width:14px;border-radius:0;background:linear-gradient(90deg,var(--t-muted) 4px,transparent 4px) left center/5px 2px repeat-x} .chartcard i.t-band{background:color-mix(in srgb,var(--kw-pos) 35%,transparent)}
+.cchalf{margin:0;font-size:var(--fs-label);color:var(--t-muted)}
 .chartcard .arc{fill:none;stroke-width:14;stroke-linecap:round} .chartcard .arc.t-acc{stroke:var(--t-accent)} .chartcard .arc.t-p{stroke:var(--t-p)} .chartcard .arc.t-c{stroke:var(--t-c)} .chartcard .arc.t-f{stroke:var(--t-f)} .chartcard .arc.t-pos{stroke:var(--kw-pos)}
 .chartcard .trk{fill:var(--t-sel)} .chartcard circle.trk{fill:none;stroke:var(--t-sel);stroke-width:14}
 .ccv{color:var(--t-accent)} .ccv text{font-size:11px;fill:var(--t-muted);font-family:inherit;font-variant-numeric:tabular-nums}

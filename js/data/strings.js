@@ -2013,6 +2013,7 @@ Object.assign(S, { ciSoreVol: ['Big {g} day yesterday: {n} sets, against your us
   ciSoreBack: ['Yesterday was your first {g} work in {d} days. How does it feel today?', 'Χθες δούλεψες {g} πρώτη φορά μετά από {d} μέρες. Πώς το νιώθεις σήμερα;'],
   ciSoreAsk: ['How sore should my {g} be after a session like yesterday\'s?', 'Πόσο πιασμένος πρέπει να είμαι στο {g} μετά από προπόνηση σαν τη χθεσινή;'],
   ciSoreSave: ['Save', 'Αποθήκευση'], ciSoreSaved: ['Noted, {n} out of 10. Thanks.', 'Σημειώθηκε, {n} στα 10. Ευχαριστώ.'],
+  chHalf: ['A helper muscle counts as half a set, the same everywhere in the app.', 'Ένας βοηθητικός μυς μετράει για μισό σετ, με τον ίδιο τρόπο σε όλη την εφαρμογή.'],
   chMuscleSets: ['{g}: Sets Per Workout', '{g}: Σετ Ανά Προπόνηση'], chUsualN: ['usually {n}', 'συνήθως {n}'] });
 // Learning 1.0 batch 2: Settings › AI › How Right The App Has Been (the silent scorecard)
 Object.assign(S, { scT: ['How Right The App Has Been', 'Πόσο Σωστή Ήταν Η Εφαρμογή'], scSub: ['The app writes down what it expects and checks it against what really happened. Last 90 days, on this phone.', 'Η εφαρμογή σημειώνει τι περιμένει και το ελέγχει με ό,τι έγινε στην πράξη. Τελευταίες 90 μέρες, σε αυτό το κινητό.'],
