@@ -191,10 +191,17 @@ function bgfxIcons(){ let sd = 11; const rnd = () => { sd = (sd * 16807) % 21474
     out.push(`<span style="left:${(rnd() * 94).toFixed(1)}%;--ys:${ys}vh;animation-duration:${up}s;animation-delay:-${Math.round(rnd() * up)}s"><img src="img/bg/gray/${k}.svg" width="${sz}" height="${sz}" alt="" decoding="async" style="animation-duration:${ro}s;animation-delay:-${Math.round(rnd() * ro)}s;animation-direction:${rnd() < .5 ? 'normal' : 'reverse'}"></span>`); }
   return out.join(''); }
 function applyBgfx(kind){ let el = document.getElementById('bgfx'); const r = document.documentElement;
-  r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); return; }
+  r.classList.toggle('bgfx', !!kind); if(!kind){ if(el) el.remove(); sesBgfx(null); return; }
   if(!el){ el = document.createElement('div'); el.id = 'bgfx'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   if(el.dataset.k === kind) return; el.dataset.k = kind; el.className = kind === 'icons' ? 'bgicons' : 'bglook';
-  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; }
+  el.innerHTML = kind === 'icons' ? bgfxIcons() : '<i class="bgh h1"></i><i class="bgh h2"></i><i class="bgh h3"></i><i class="bgtex"></i>'; sesBgfx(el); }
+// owner 21 Dec 2026, glass exercise cards: the live workout window is solid (so pulling it down shows the page under it), so it carries its own still copy of the
+// background (.sesbg, first child of the window, under everything in it); the exercise cards and timer card are see-through glass over it (css/workout.css). Held still: no drift
+// behind the cards while you train, nothing redrawn every frame.
+function sesBgfx(src){ const sh = document.querySelector('#ovSession>.sheet'); if(!sh) return; let m = sh.querySelector(':scope>.sesbg');
+  if(!src){ if(m) m.remove(); return; }
+  if(!m){ m = document.createElement('div'); m.setAttribute('aria-hidden', 'true'); sh.prepend(m); }
+  if(m.dataset.k === src.dataset.k) return; m.dataset.k = src.dataset.k; m.className = 'sesbg ' + src.className; m.innerHTML = src.innerHTML; }
 function applyTheme(){
   const { p, look, fixed, icons } = themeNow(), L = look === 'light', mono = p[0] === 'mono', r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
   r.setAttribute('data-theme', look); document.querySelectorAll('img[data-eqi]').forEach(im => { const u = 'img/icons/equip/' + (look === 'light' ? 'light' : 'dark') + '/' + im.dataset.eqi + '.svg'; if(im.getAttribute('src') !== u) im.setAttribute('src', u); }); if(fixed) r.setAttribute('data-look', p[0]); else r.removeAttribute('data-look');

@@ -2098,24 +2098,27 @@ body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section
 body.ovopen section.page>header::before,body.ovopen section.page>header::after,body:has(.overlay.open,.overlay.closing) section.page>header::before,body:has(.overlay.open,.overlay.closing) section.page>header::after{visibility:hidden}
 body.ovopen section.page>.pcar,body:has(.overlay.open,.overlay.closing) section.page>.pcar{box-shadow:none!important}
 #bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
-#bgfx>*{position:absolute;will-change:transform}
+#ovSession>.sheet>.sesbg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}   /* the live workout's still copy (sesBgfx() in js/ui.js), held still */
+html.bgfx #ovSession>.sheet.session{position:relative;isolation:isolate}
+.sesbg,.sesbg *{animation-play-state:paused!important}
+#bgfx>*,.sesbg>*{position:absolute;will-change:transform}
 /* icons: the text colour at a whisper, each on its own very slow back-and-forth (positions, sizes and speeds set inline, seeded so they never jump around) */
-#bgfx.bgicons{--gym-pattern-opacity:.125;opacity:var(--gym-pattern-opacity)}
-:root[data-theme="light"] #bgfx.bgicons{--gym-pattern-opacity:.15}
-#bgfx.bgicons>span{display:block;line-height:0;top:0;animation:bgrise 140s linear infinite}
-#bgfx.bgicons>span>img{display:block;animation:bgturn 200s linear infinite}
+#bgfx.bgicons,.sesbg.bgicons{--gym-pattern-opacity:.125;opacity:var(--gym-pattern-opacity)}
+:root[data-theme="light"] #bgfx.bgicons,:root[data-theme="light"] .sesbg.bgicons{--gym-pattern-opacity:.15}
+#bgfx.bgicons>span,.sesbg.bgicons>span{display:block;line-height:0;top:0;animation:bgrise 140s linear infinite}
+#bgfx.bgicons>span>img,.sesbg.bgicons>span>img{display:block;animation:bgturn 200s linear infinite}
 @keyframes bgrise{from{transform:translate3d(0,108vh,0)} to{transform:translate3d(0,-14vh,0)}}
 @keyframes bgturn{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){ #bgfx.bgicons>span{transform:translate3d(0,var(--ys),0)} #bgfx.bgicons>span>img{animation:none!important} }
+@media (prefers-reduced-motion: reduce){ #bgfx.bgicons>span,.sesbg.bgicons>span{transform:translate3d(0,var(--ys),0)} #bgfx.bgicons>span>img,.sesbg.bgicons>span>img{animation:none!important} }
 @keyframes bgdrift{from{transform:translate3d(0,0,0) rotate(var(--r0))} to{transform:translate3d(var(--dx),var(--dy),0) rotate(var(--r1))}}
 /* Special Looks */
-#bgfx.bglook{background:var(--lk-base)}
-#bgfx .bgh{width:120vmax;height:120vmax;border-radius:50%;animation:bghaze 110s ease-in-out infinite alternate}
-#bgfx .h1{left:5%;top:6%;--hx:-8vmax;--hy:6vmax;background:radial-gradient(closest-side,var(--lk-h1),transparent)}
-#bgfx .h2{left:-50%;top:55%;--hx:10vmax;--hy:-5vmax;animation-duration:140s;animation-delay:-40s;background:radial-gradient(closest-side,var(--lk-h2),transparent 70%)}
-#bgfx .h3{left:-70%;top:14%;--hx:12vmax;--hy:8vmax;animation-duration:125s;animation-delay:-70s;background:radial-gradient(closest-side,var(--lk-h3),transparent)}
+#bgfx.bglook,.sesbg.bglook{background:var(--lk-base)}
+#bgfx .bgh,.sesbg .bgh{width:120vmax;height:120vmax;border-radius:50%;animation:bghaze 110s ease-in-out infinite alternate}
+#bgfx .h1,.sesbg .h1{left:5%;top:6%;--hx:-8vmax;--hy:6vmax;background:radial-gradient(closest-side,var(--lk-h1),transparent)}
+#bgfx .h2,.sesbg .h2{left:-50%;top:55%;--hx:10vmax;--hy:-5vmax;animation-duration:140s;animation-delay:-40s;background:radial-gradient(closest-side,var(--lk-h2),transparent 70%)}
+#bgfx .h3,.sesbg .h3{left:-70%;top:14%;--hx:12vmax;--hy:8vmax;animation-duration:125s;animation-delay:-70s;background:radial-gradient(closest-side,var(--lk-h3),transparent)}
 @keyframes bghaze{from{transform:translate3d(0,0,0)} to{transform:translate3d(var(--hx),var(--hy),0)}}
-#bgfx .bgtex{inset:0;will-change:auto;background-image:var(--lk-tex);background-size:var(--lk-tex-size);opacity:var(--lk-tex-op);-webkit-mask-image:var(--lk-tex-mask);mask-image:var(--lk-tex-mask)}
+#bgfx .bgtex,.sesbg .bgtex{inset:0;will-change:auto;background-image:var(--lk-tex);background-size:var(--lk-tex-size);opacity:var(--lk-tex-op);-webkit-mask-image:var(--lk-tex-mask);mask-image:var(--lk-tex-mask)}
 /* Settings › Theme: the Special Looks as wide tiles painted like their swatch, the name on a small pill */
 .thlooks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
 .thlooks button{position:relative;height:88px;border-radius:var(--r-row);border:2px solid transparent;display:flex;align-items:flex-end;padding:var(--s3);cursor:pointer;font-family:inherit;font-size:var(--fs-label);font-weight:var(--w-bold);transition:border-color .2s;overflow:hidden;color:#ffffff}
@@ -2133,7 +2136,7 @@ body.ovopen section.page>.pcar,body:has(.overlay.open,.overlay.closing) section.
 .thlooks .lk-lantern{background:linear-gradient(170deg,#262c48 0%,#5a5878 32%,#a890b0 55%,#f0d9a8 80%,#e8a860 100%)}
 .thlooks .lk-persimmon{background:linear-gradient(170deg,#dfe8ec 0%,#f0d0c0 38%,#f0a080 62%,#e8603a 85%,#d44a24 100%)}
 /* while a window is open the layer is covered or dimmed: its drift pauses (unnoticeable at this speed), so the window's own motion gets the phone's full frame budget */
-body.ovopen #bgfx>*{animation-play-state:paused}
+body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the icon spin rule (#bgfx.bgicons>span>img) is more specific and kept them turning behind windows */
 @media (prefers-reduced-motion: reduce){ #bgfx>*{animation:none!important} }
 /* Coaches 3.0 A9: more pieces in the answers — small tables, progress bars, steps, the sets "good range" band, answer buttons */
 .cctab{width:100%;border-collapse:collapse;font-size:var(--fs-label);font-variant-numeric:tabular-nums}
