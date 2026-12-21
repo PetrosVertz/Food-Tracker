@@ -38,7 +38,7 @@ const fhMonth = () => todayKey().slice(0, 7);
 function fhLogged(kind){ const m = fhMonth(), n = {};
   Object.keys(dayLog).forEach(d => { if(d.slice(0, 7) !== m) return; (dayLog[d] || []).forEach(e => { if(e.kind === kind && e.refId) n[e.refId] = (n[e.refId] || 0) + 1; }); });
   return n; }
-const FH_CI = { bag: 'pile', bowl: 'bowl', capsule: 'caps', user: 'lifter' };   // owner 20 Dec: Foods, Meals, Supplements get coloured icons; 21 Dec: Foods = a food pile, Athlete Profile = the lifter; the rest keep line icons
+const FH_CI = { bag: 'groceries', bowl: 'bowl', capsule: 'caps', user: 'lifter' };   // owner 20 Dec: Foods, Meals, Supplements get coloured icons; 21 Dec: Foods = a grocery bag, Athlete Profile = the lifter; the rest keep line icons
 const fhIco = k => `<span class="btic">${FH_CI[k] ? colorIcon(FH_CI[k], 22) : svgIcon(k, 18, 2)}</span>`;
 const fhHead = (ic, key, right) => `<div class="bth">${fhIco(ic)}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
 // a small progress ring (Recipes, Shopping List): a of b, coloured stroke on the inner track
