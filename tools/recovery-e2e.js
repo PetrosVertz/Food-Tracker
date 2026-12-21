@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // RECOVERY+ in the real app (Playwright): seeds workouts + a plan, opens #gym-rec and checks the page rules, then (with --shots DIR)
 // saves phone screenshots. Run: node tools/recovery-e2e.js [--shots DIR] [--root PATH]   (exit 1 = a check failed)
-// Rules checked: muscle cards only for Recovering / Needs Rest (they open with every head; "?" opens the Recovery+ help window); the body is the new SVG (no <img>, 21 heads);
-// unknown is never shown as ready; nothing in the saved workouts or plan changes; no page errors; 320 / 375 / 390 px fit without sideways scroll.
+// Rules checked (one screen, owner 21 Dec 2026): Recovery Insights score card (Sleep 50 · Food 35 · Muscle Rest 15; a part with no data is left out),
+// a plain body card, a slim Workout Readiness card (most rested saved workout); each opens its window (#ovRecIns / #ovRecMu / #ovRecWk); "?" opens the
+// Recovery+ help window; the body is the new SVG (no <img>, 21 heads); unknown is never shown as ready; nothing in the saved workouts or plan changes;
+// no page errors; 320 / 375 / 390 px fit without sideways scroll; at 390 x 844 the three cards fit without scrolling.
 const fs = require('fs'), path = require('path'), http = require('http');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const root = path.resolve(arg('--root') || path.join(__dirname, '..')), shots = arg('--shots');
@@ -43,10 +45,11 @@ function seed(sex, withHistory){
     return page;
   };
   const state = page => page.evaluate(() => { const r = RecoveryPlus.compute(), not = RecoveryCore.GROUPS10.filter(g => ['recovering', 'needs_rest'].includes(r.tr.groups[g].state));
-    const tiles = [...document.querySelectorAll('#gRecV .rxcard')].map(el => el.dataset.rg), heads = [...document.querySelectorAll('#recFig svg path[data-h]')].map(p => p.dataset.h);
-    return { not, tiles, heads: [...new Set(heads)], img: document.querySelectorAll('#gRecV img').length, next: (document.querySelector('.rxnext') || {}).innerText || '',
-      ins: document.querySelectorAll('.recins').length, overflow: document.documentElement.scrollWidth > innerWidth + 1, ses: localStorage.getItem('ft.gym.sessions'), plan: localStorage.getItem('ft.gym.plan') }; });
-
+    const heads = [...document.querySelectorAll('#recFig svg path[data-h]')].map(p => p.dataset.h), pg = $('pgGym');
+    return { not, heads: [...new Set(heads)], img: document.querySelectorAll('#gRecV img').length, cards: [...document.querySelectorAll('#gRecV .rxone>*')].map(e => e.className.split(' ')[0]),
+      score: (document.querySelector('#gRecV .rscnt') || {}).textContent || '', wk: (document.querySelector('#gRecV .rxwk') || {}).innerText || '',
+      fits: pg.scrollHeight <= pg.clientHeight + 1, overflow: document.documentElement.scrollWidth > innerWidth + 1, ses: localStorage.getItem('ft.gym.sessions'), plan: localStorage.getItem('ft.gym.plan') }; });
+  const isOpen = (page, id) => page.evaluate(i => $(i).classList.contains('open'), id);
   if(arg('--picker')){   // only the exercise picker's map (for a pixel compare against main)
     const p = await open({ hash: 'gym', sex: arg('--picker') });
     await p.evaluate(() => { ui.pkMode = 'map'; openExPick(() => {}, {}); }); await p.waitForTimeout(600);
@@ -54,45 +57,70 @@ function seed(sex, withHistory){
   }
   // 1. male, with history, dark: rules
   let p = await open({ sex: 'm' }); let s = await state(p);
-  ok(s.not.length > 0 && s.tiles.length === s.not.length && s.tiles.every(g => s.not.includes(g)), `cards = only non-ready groups (${s.tiles.join(', ')})`);
+  ok(JSON.stringify(s.cards) === '["rxins","rxbody2","rxwk"]', `one screen: Recovery Insights, the body, Workout Readiness (${s.cards.join(', ')})`);
+  ok(s.fits, '390 x 844: the three cards fit without scrolling');
   ok(s.img === 0 && s.heads.length >= 21, `body is live SVG regions (${s.heads.length} ids incl. skin/hair), no <img>`);
-  ok(/Push Day/.test(s.next) && /Tomorrow/.test(s.next), 'next workout card names the planned workout and day: ' + s.next.replace(/\s+/g, ' ').slice(0, 140));
-  ok(s.tiles.includes('arms') && !(await p.locator('.rxcard[data-rg="arms"] .rtn').innerText()).includes('Triceps'), 'curls this morning: Arms card names Biceps, not Triceps');
-  { const su = await p.evaluate(() => [...document.querySelectorAll('#gRecV .rxcard')].map(el => { const x = el.querySelector('.rtsure'); return x ? [x.dataset.sure, x.textContent.trim(), getComputedStyle(x).fontSize] : null; }));
-    ok(su.length && su.every(x => x && ['learning', 'fair', 'sure'].includes(x[0]) && x[1].length > 1 && parseFloat(x[2]) <= 13), `Learning 1.0 batch 3: every card has a small "how sure" label (${JSON.stringify(su[0])})`); }
+  ok(await p.locator('#gRecV .rxbody2 h3, #gRecV .rxbody2 .rxkey, #gRecV .rxcard, #gRecV .injal, #gRecV .recins').count() === 0, 'the body card has no title or key; no muscle cards, alerts or insight line on the page');
+  { const sc = await p.evaluate(() => { const x = recScoreOf(); return { on: x.on, score: x.score, sl: x.P.sl, fd: x.P.fd, rs: x.P.rs }; });
+    ok(sc.sl.none && !sc.on.includes('sl'), 'no sleep in the app: the Sleep part is left out (not counted as 0)');
+    ok(sc.on.includes('rs') && sc.rs.max === 15 && sc.score != null && String(sc.score) === s.score.trim(), `the score (${sc.score}) is worked out from the parts that are on (${sc.on.join(', ')}) and shown in the ring`); }
+  ok(/Push Day/.test(s.wk) && /Most Rested/i.test(s.wk) && /%/.test(s.wk), 'Workout Readiness names the saved workout with its %: ' + s.wk.replace(/\s+/g, ' ').slice(0, 80));
   const before = { ses: s.ses, plan: s.plan };
-  if(shots){ await p.screenshot({ path: path.join(shots, 'rec_m_dark_390.png'), fullPage: true });
-    await p.evaluate(() => document.querySelector('#gRecV .rxh').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_tiles.png') }); }
-  // the redesign: no Advanced switch; a card opens with every head, a tap on the body opens its card, "?" opens the Recovery+ help window
-  ok(await p.locator('#recAdvSw').count() === 0, 'no Advanced switch any more (details live in the cards)');
-  await p.click('.rxcard[data-rg="arms"] .rxch'); await p.waitForTimeout(700);
-  const open1 = await p.evaluate(() => { const c = document.querySelector('.rxcard[data-rg="arms"]'); return { open: c.classList.contains('open'), exp: c.querySelector('.rxch').getAttribute('aria-expanded'),
-    heads: [...c.querySelectorAll('.rxhd b')].map(b => b.textContent), h: c.querySelector('.rxfold').getBoundingClientRect().height, sel: document.querySelectorAll('#recFig .rxsel path').length }; });
-  ok(open1.open && open1.exp === 'true' && open1.heads.length === 3 && open1.h > 150 && open1.sel > 0, `a tapped card opens with all 3 arm heads (${open1.heads.join(', ')}) and the muscle pulses on the body`);
-  await p.evaluate(() => document.querySelector('#recFig path[data-h="quads"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(900);
-  const open2 = await p.evaluate(() => [...document.querySelectorAll('.rxcard.open')].map(c => c.dataset.rg));
-  ok(JSON.stringify(open2) === '["quads"]', 'a tap on the quads on the body opens the Quads card (one card open at a time)');
-  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_open.png') });
+  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390.png') });
+  ok(await p.locator('#recAdvSw').count() === 0, 'no Advanced switch any more');
+  // the score window
+  await p.click('#gRecV [data-recwin="ins"]'); await p.waitForTimeout(800);
+  const ins = await p.evaluate(() => ({ parts: [...document.querySelectorAll('#ovRecInsBd [data-rspart]')].map(e => e.dataset.rspart), say: ($('ovRecInsBd').querySelector('.rssay') || {}).textContent || '', bars: document.querySelectorAll('#ovRecInsBd .rsh').length }));
+  ok((await isOpen(p, 'ovRecIns')) && ins.parts.join() === 'sl,fd,rs' && ins.say.length > 10 && ins.bars === 7, `Recovery Insights opens: Sleep, Food, Muscle Rest, a sentence, 7 days (${ins.say.slice(0, 70)})`);
+  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_ins.png') });
+  await p.click('#ovRecIns .pbk'); await p.waitForTimeout(500);
+  // a muscle on the body opens its window: zoomed muscle, state, its parts, workouts that train it
+  await p.evaluate(() => document.querySelector('#recFig path[data-h="biceps"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(900);
+  const mu = await p.evaluate(() => ({ t: $('ovRecMuT').textContent, zoom: document.querySelectorAll('#ovRecMuBd .rszoom svg').length, heads: [...document.querySelectorAll('#ovRecMuBd .rshr>span:first-child')].map(x => x.textContent),
+    chip: ($('ovRecMuBd').querySelector('.rschip') || {}).textContent || '', sure: document.querySelectorAll('#ovRecMuBd .rtsure').length, sel: document.querySelectorAll('#recFig .rxsel path').length, wk: document.querySelectorAll('#ovRecMuBd [data-recwkgo]').length }));
+  ok((await isOpen(p, 'ovRecMu')) && /Arms/i.test(mu.t) && mu.zoom === 1 && mu.heads.length === 3 && /Needs Rest|Recovering/.test(mu.chip) && mu.sure === 1 && mu.sel > 0, `a tap on the biceps opens the Arms window (${mu.chip}; ${mu.heads.join(', ')}), the muscle breathes on the body`);
+  ok(mu.wk >= 1, 'the muscle window lists the saved workouts that train it');
+  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_muscle.png') });
+  { const g0 = await p.evaluate(() => { const b = document.querySelector('#ovRecMuBd [data-recswap]'); return b ? b.dataset.recswap : null; });
+    if(g0){ await p.click(`#ovRecMuBd [data-recswap="${g0}"]`); await p.waitForTimeout(800);
+      ok(await p.evaluate(g => REC_MU === g && $('ovRecMuT').textContent === recTC(ML(g)) && $('ovRecMu').classList.contains('open'), g0), `Also Keep An Eye On swaps to ${g0} in the same window`); } }
+  // Workouts That Train It → Workout Readiness slides inside the muscle window; a muscle row there slides the muscle back in; Start follows the open row
+  await p.evaluate(() => { REC_MU = 'arms'; recWinFill('ovRecMu', true); }); await p.click('#ovRecMuBd [data-recwkgo]'); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => $('ovRecWk').classList.contains('open') && $('ovRecWk')._deep === $('ovRecMu') && REC_WK === 'tpush' && !!document.querySelector('#ovRecWkBd .rswr.open') && /Start Push Day/.test($('ovRecWkFt').innerText)),
+    'Workouts That Train It opens Workout Readiness inside the same window, that workout open, Start Push Day');
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#ovRecWkBd .rswm')].length);
+  ok(rows >= 3, `the open workout lists its muscles with bars (${rows})`);
+  await p.click('#ovRecWk .pbk'); await p.waitForTimeout(700); await p.click('#ovRecMu .pbk'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => !$('ovRecMu').classList.contains('open') && !$('ovRecWk').classList.contains('open') && REC_SEL === null && !document.querySelector('#recFig .rxsel path')), 'Back closes both; the muscle stops breathing on the body');
+  await p.click('#gRecV [data-recwin="wk"]'); await p.waitForTimeout(800);
+  ok(await isOpen(p, 'ovRecWk'), 'the Workout Readiness card opens its window');
+  if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_wk.png') });
+  await p.click('#ovRecWk .pbk'); await p.waitForTimeout(600);
   await p.click('#gRecHelp'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens the Recovery+ help window with 5 reasons and the food / sleep switches');
   await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => settings.recNoSleep === true && /switched off/.test($('recHelpBd').innerText)), 'Use Sleep Data off: saved and shown as not used');
+  ok(await p.evaluate(() => settings.recNoSleep === true && /switched off/.test($('recHelpBd').innerText) && recScoreOf().P.sl.off), 'Use Sleep Data off: saved, shown as not used, the score leaves sleep out');
   await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
+  await p.click('#recHelpBd [data-recopt="recNoFood"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => recScoreOf().P.fd.off && /Food:\s*Off/.test($('gRecV').innerText)), 'Use Food Data off: the score card shows Food as Off');
+  await p.click('#recHelpBd [data-recopt="recNoFood"]'); await p.waitForTimeout(300);
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_help.png') });
   const s2 = await state(p);
-  ok(s2.ses === before.ses && s2.plan === before.plan, 'opening RECOVERY+, its cards and its help window changed no workouts or plans');
+  ok(s2.ses === before.ses && s2.plan === before.plan, 'opening RECOVERY+, its windows and its help window changed no workouts or plans');
   await p.close();
   // 2. female, light, 3 widths; Greek once
   for(const [w, th, sx, lang] of [[320, 'light', 'f'], [375, 'dark', 'f'], [390, 'light', 'm'], [390, 'dark', 'f', 'el']]){
     p = await open({ sex: sx, theme: th, w, lang }); s = await state(p);
     ok(!s.overflow, `${sx} ${th} ${w}px${lang ? ' ' + lang : ''}: no sideways scroll`);
-    ok(s.tiles.every(g => s.not.includes(g)), `${sx} ${th} ${w}px: cards only for non-ready muscles`);
+    ok(s.cards.length === 3, `${sx} ${th} ${w}px: the three cards`);
     if(shots) await p.screenshot({ path: path.join(shots, `rec_${sx}_${th}_${w}${lang ? '_' + lang : ''}.png`), fullPage: true });
     await p.close(); }
   // 3. no history: honest neutral state, body all unknown (graphite), no "All Muscles Ready"
   p = await open({ sex: 'm', history: false }); s = await state(p);
   const txt = await p.locator('#gRecV').innerText();
-  ok(s.tiles.length === 0 && !/All Muscles Ready/.test(txt) && /No Recovery Data Yet/.test(txt) && (txt.match(/No Recovery Data Yet|appear as you log workouts|Log your first workout/g) || []).length === 2 && await p.locator('[data-recstart]').count() === 1, 'no history: no cards, no all-ready claim, one honest message with Start A Workout');
+  ok(!/All Muscles Ready/.test(txt) && await p.locator('[data-recstart]').count() === 1 && await p.locator('#gRecV [data-recwin="wk"]').count() === 0, 'no history: no all-ready claim, one Start A Workout');
+  await p.evaluate(() => document.querySelector('#recFig path[data-h="quads"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(500);
+  ok(!(await isOpen(p, 'ovRecMu')), 'no history: a tap on the body opens nothing');
   const fills = await p.evaluate(() => [...new Set([...document.querySelectorAll('#recFig path[data-h]')].map(x => x.getAttribute('fill')))]);
   ok(fills.length === 1, 'no history: every region neutral (one gradient)');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_nohistory.png'), fullPage: true });
@@ -108,14 +136,14 @@ function seed(sex, withHistory){
   // one snapshot for everyone: the Recovery page, Athlete OS and Gym Coach read the same RECOVERY+ version; a finished workout changes it for all three
   { const q = await open({ sex: 'm' });
     const look = () => q.evaluate(() => { const s = RecoveryPlus.snapshot(), st = AthleteState.get('recovery'), pk = AthleteContext.build(Supervisor.spec('gym'), {}).text;   // item 19: the Gym Coach reads recovery from the one shared sheet
-      return { id: s.snapshotId, ver: s.version, until: s.validUntil, at: s.at, st: st.snapshotId, coach: (pk.match(/RECOVERY\+ (r1-[a-z0-9]+)/) || [])[1] || null, chest: s.groups.chest.state, tiles: [...document.querySelectorAll('#gRecV .rxcard')].map(e => e.dataset.rg) }; });
+      return { id: s.snapshotId, ver: s.version, until: s.validUntil, at: s.at, st: st.snapshotId, coach: (pk.match(/RECOVERY\+ (r1-[a-z0-9]+)/) || [])[1] || null, chest: s.groups.chest.state, wk: ($('gRecV').querySelector('.rxwk .rxpc') || {}).textContent || '' }; });
     const a = await look();
     ok(a.ver === 'recovery.v1' && a.id && a.st === a.id && a.coach === a.id && a.until > a.at && a.until - a.at <= 10 * 6e4 + 1, `one snapshot (${a.id}): Recovery page, Athlete OS and the Gym Coach packet read the same version; valid for ${Math.round((a.until - a.at) / 6e4)} min`);
     // a finished chest workout, saved the normal way
     await q.evaluate(() => { const now = Date.now(); sessions.push({ id: 'sx', date: todayKey(), start: new Date(now - 50 * 6e4).toISOString(), end: new Date(now - 5 * 6e4).toISOString(), name: 'Chest', mins: 45, vol: 4000,
       exercises: [{ exId: 'bench', sets: Array.from({ length: 6 }, () => ({ w: '80', r: '6', done: true, rir: 1 })) }, { exId: 'incline_db', sets: Array.from({ length: 4 }, () => ({ w: '30', r: '10', done: true })) }] }); saveG('ses'); renderRecovery(); });
     await q.waitForTimeout(300); const b = await look();
-    ok(b.id !== a.id && b.st === b.id && b.coach === b.id && b.chest === 'recovering' && b.tiles.includes('chest'), `after a finished chest workout: new snapshot ${b.id}; the page shows a Chest card, Athlete OS and Gym Coach have ${b.coach}`);
+    ok(b.id !== a.id && b.st === b.id && b.coach === b.id && b.chest === 'recovering' && b.wk !== a.wk, `after a finished chest workout: new snapshot ${b.id}; Push Day readiness drops (${a.wk} → ${b.wk}), Athlete OS and Gym Coach have ${b.coach}`);
     // time alone: Athlete OS keeps the slice only until validUntil
     const exp = await q.evaluate(u => { AthleteState.get('recovery'); const s0 = AthleteState.stats().builds; AthleteState.get('recovery', u - 1000); const s1 = AthleteState.stats().builds; AthleteState.get('recovery', u + 1000); return [s1 - s0, AthleteState.stats().builds - s1]; }, b.until);
     ok(exp[0] === 0 && exp[1] === 1, 'Athlete OS reuses the recovery slice until validUntil, then reads RECOVERY+ again (time alone can change a muscle state)');

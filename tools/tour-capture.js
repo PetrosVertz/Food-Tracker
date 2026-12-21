@@ -18,7 +18,7 @@ const SCREENS = [
   { n: 'live', nav: LIVE, stops: [['tools', { sel: '.exwbtn', shape: 'c' }, 'trN_wheel']] },
   { n: 'wheel', nav: [...LIVE, 'wheel'], via: '.exwbtn', stops: [['slide', { sel: '.wdisc', shape: 'c' }], ['formswap', { pie: [25.7, 128.6] }], ['lrset', { pie: [-77.1, 25.7] }], ['machine', { pie: [128.6, 282.9] }]] },
   { n: 'live', nav: LIVE, stops: [['time', { sel: '.wclock', r: 10 }], ['gymcoach', { circleOf: '#sesCoach svg', rad: 32 }], ['end', '#sesFinish']] },
-  { n: 'rec', nav: ['#ghRec'], stops: [['ready', '.rxhero'], ['map', '.rxbody'], ['alerts', '.injal']] },
+  { n: 'rec', nav: ['#ghRec'], stops: [['ready', '.rxins'], ['map', '.rxbody2'], ['workouts', '.rxwk']] },
   { n: 'prog', nav: ['#ghProg'], stops: [['range', { pt: [280, 160], closest: '.seg', shape: 'p' }], ['sbm', '.sbmpick'], ['top', { sel: '#sbmCard', cut: [0, 750] }]] },
   { n: 'log', nav: TODAY, via: '#rail button[data-tab=today]', stops: [['day', '.remind'], ['macros', '.macrocard'], ['breakdown', { sel: '#advBtn', shape: 'p' }, 'trN_adv']] },
   { n: 'adv', nav: [...TODAY, '#advBtn'], via: '#advBtn', stops: [['macros2', { union: ['#advKcal', '#advKcal + *'], pad: 6, r: 16 }], ['elec', { sel: '.elec', pad: 6, r: 16 }], ['suppneed', { sel: '#dSuppNeed', r: 15 }], ['timing', { sel: '.advtiming', pad: 6, r: 18 }]] },

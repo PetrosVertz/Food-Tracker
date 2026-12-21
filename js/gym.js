@@ -953,26 +953,15 @@ function recNextInfo(r){
   const lowHist = hist > 0 && (hist < 3 || tr.evidence.recent14 === 0) ? ` ${t('recLimited')}` : '';
   return { ico, msg: msg + lowHist, name: nx.name || t('recGymDay'), when: recWhen(nx.date, nx.time) };
 }
-function recNextCard(r){ const n = recNextInfo(r); if(!n) return '';
-  const k = { check: 'ok', warn: 'mid', bad: 'low', info: 'unk' }[n.ico], word = { check: 'recGoGood', warn: 'recGoLight', bad: 'recGoOther' }[n.ico];
-  return `<div class="rxnext" data-st="${k}"><span class="rxnic">${svgIcon(n.ico === 'info' ? 'bolt' : n.ico === 'bad' ? 'x' : n.ico === 'warn' ? 'warn' : 'check', 12, 3)}</span>
-    <span class="rxnt"><b>${esc(n.name)}</b> <span>· ${esc(n.when)}</span></span>${word ? `<span class="rxnv">${t(word)}</span>` : ''}<span class="sr">${esc(n.msg)}</span></div>`;
-}
-
-// ---------- RECOVERY+ page, 2026-12 redesign (owner-approved mock-up: mockups/recovery-new/interactive) ----------
-// Pinned title + tab bar (css) · a small summary card (ring of the 10 groups, one sentence, the next workout) · the body coloured by STATE
-// (ready / recovering / needs rest, not by hours) with a soft glow, tap a muscle to open its card · "Muscles To Watch" cards that open
-// with every head, the hours, the sets and the reasons (the old Advanced switch is gone: the details are always in the cards) ·
-// the "?" button opens the Recovery+ help window (#ovRecHelp) with the food / sleep switches. Nothing here writes workouts, plans, targets or logs.
+// ---------- RECOVERY+ shared bits (state words, colours, hours, the body figure); the page itself is below (owner 21 Dec 2026) ----------
+// Pinned title + tab bar (css); the "?" button opens the Recovery+ help window (#ovRecHelp) with the food / sleep switches.
 const REC_K = s => s === 'needs_rest' ? 'low' : s === 'recovering' ? 'mid' : s === 'ready' ? 'ok' : 'unk';
 const REC_VAR = { ok: 'var(--rx-ok)', mid: 'var(--rx-mid)', low: 'var(--rx-low)' };
-const REC_STW = { ok: 'recReady', mid: 'recMid', low: 'recLow', unk: 'recUnknown' };
-const REC_REG = { chest: 'recRegUpper', shoulders: 'recRegUpper', back: 'recRegUpper', arms: 'recRegUpper', core: 'recRegCore', quads: 'recRegLegs', hamstrings: 'recRegLegs', glutes: 'recRegLegs', adductors: 'recRegLegs', calves: 'recRegLegs' };
 const recTC = s => String(s).replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase());
 const recLoc = () => lang === 'el' ? 'el-GR' : 'en-GB';
 // state colours for the page's body (theme vars, so Light / Dark follow the theme) + the coach's muscle marks on top
 function recStateColors(tr){ const out = {}; RecoveryCore.HEADS21.forEach(h => { const k = REC_K(tr.heads[h].state); if(k !== 'unk') out[h] = REC_VAR[k]; }); return injColors(out); }
-let REC_T = 0, REC_SEL = null;   // REC_SEL: the open muscle card (device memory for this visit only)
+let REC_T = 0, REC_SEL = null, REC_SIG = '';   // REC_SEL: the muscle whose window is open (it breathes on the body)
 const recLastEnd = hs => Math.max(0, ...hs.flatMap(h => ((RecoveryPlus.compute().tr.heads[h] || {}).contrib || []).map(c => +new Date(c.end) || 0)));
 function recAgo(ms){ if(!ms) return ''; const h = (Date.now() - ms) / 36e5;
   return h < 1 ? t('recAgoNow') : h < 24 ? t('recAgoH', { n: Math.round(h) }) : h < 48 ? t('recAgoD1') : t('recAgoD', { n: Math.round(h / 24) }); }
@@ -986,21 +975,9 @@ function recReadyWhen(hours){
   return t('recReadyAt', { d: recTC(day), p: t({ Morning: 'recPartMorning', Afternoon: 'recPartAfternoon', Evening: 'recPartEvening', Night: 'recPartNight' }[part]) }); }
 // the short form for the Last Trained box: "2 h ago", "1 day", "3 days"
 function recAgoShort(ms){ if(!ms) return ''; const h = (Date.now() - ms) / 36e5; return h < 24 ? recAgo(ms) : h < 48 ? t('recAgoSD1') : t('recAgoSD', { n: Math.round(h / 24) }); }
-const recAbout = h => h < 22 ? t('recInH', { n: Math.max(1, Math.round(h)) }) : h < 36 ? t('recIn1D') : t('recInD', { n: Math.round(h / 24) });
 // how far through its rest a head is: time since its last hard sets ÷ (that + the hours left)
 function recPct(h){ const tr = RecoveryPlus.compute().tr, x = tr.heads[h]; if(!x || x.state === 'ready') return 100; if(x.state === 'unknown') return 0;
   const end = recLastEnd([h]), el = end ? Math.max(0, (Date.now() - end) / 36e5) : 0; return Math.max(1, Math.min(99, Math.round(100 * el / Math.max(1, el + x.hours)))); }
-// the reasons behind a head's hours (were the Advanced rows): reps in reserve, failure, drop sets, range, confidence, trend, your own speed, effort, soreness
-function recHeadFacts(x){ const cs = x.contrib || [], sets = cs.reduce((a, c) => a + c.sets, 0), rir = cs.reduce((a, c) => a + c.rirSets, 0),
-    fail = cs.reduce((a, c) => a + c.failSets, 0), drop = cs.reduce((a, c) => a + c.dropSets, 0), exs = [...new Set(cs.flatMap(c => c.ex))];
-  const top = exs[0], sc = top ? strengthChange(top) : null;
-  return { exs, lines: [sets ? (rir ? t('recDRir', { a: rir, b: sets }) : t('recDRirNone')) : '', fail ? t('recDFail', { n: fail }) : '', drop ? t('recDDrop', { n: drop }) : '',
-    t('recDConf', { c: REC_CONF(x.conf) }),
-    sc && sc.pct != null ? t('recDTrend', { e: exName(top), s: (sc.pct >= 0 ? '+' : '') + Math.round(sc.pct) + '%' }) : top ? t('recDTrendNone') : '',
-    x.reasons.includes('personal_faster') ? t('recPersFast') : x.reasons.includes('personal_slower') ? t('recPersSlow') : '',
-    x.reasons.includes('unmapped_exercise_in_session') ? t('recDUnmapped') : '',
-    (() => { const ef = cs.map(c => c.effort).filter(Boolean).pop(); return ef && (x.reasons.includes('rated_very_hard') || x.reasons.includes('rated_easy')) ? t(ef >= RecoveryCore.CFG.sessionEffort.hard ? 'recDEffHard' : 'recDEffEasy', { e: t(efWordKey(ef)) }) : ''; })(),   // the Effort slider
-    x.reasons.includes('user_reported_sore') ? t('recDYouSore') : x.reasons.includes('user_reported_fresh') ? t('recDYouFresh') : ''].filter(Boolean) }; }   // Coaches 2.0: the soreness slider
 function recFigure(r){ r = r || RecoveryPlus.compute(); const tr = r.tr;
   // recovering / needs-rest muscles get a soft glow of their own colour: a blurred copy drawn UNDER the muscles (it shows only in the seams
   // and around the edge, never over a neighbour); an SVG filter, no CSS filter on paths
@@ -1013,76 +990,184 @@ function recSelPaint(){ const svg = document.querySelector('#recFig svg'); if(!s
   const tr = RecoveryPlus.compute().tr, v = tr.groups[REC_SEL], hs = new Set(v && v.heads.length ? v.heads : (v ? v.all : [])), D = RA_DATA[raSex(recSex())];
   const d = ['f', 'b'].flatMap(f => D[f].p.filter(([id]) => hs.has(id)).map(([, p]) => p)); if(!d.length) return;
   svg.insertAdjacentHTML('beforeend', `<g class="rxsel" aria-hidden="true">${d.map(p => `<path d="${p}"/>`).join('')}</g>`); }
-// summary card: a ring of the 10 groups (ready / recovering / needs rest / no data), the date, one sentence, then the next workout
-function recHero(r, list){
-  const tr = r.tr, G = RecoveryCore.GROUPS10, ks = G.map(g => REC_K(tr.groups[g].state)), n = ks.filter(k => k === 'ok').length;
-  const ord = ['ok', 'unk', 'mid', 'low'].flatMap(k => ks.filter(x => x === k)), C = 2 * Math.PI * 38, seg = C / G.length;
-  const ring = ord.map((k, i) => `<circle cx="46" cy="46" r="38" class="rxseg ${k}" stroke-dasharray="${(seg - 4).toFixed(2)} ${(C - seg + 4).toFixed(2)}" stroke-dashoffset="${(-i * seg).toFixed(2)}" transform="rotate(-90 46 46)"/>`).join('');
-  // "needs" / "need": more than one name, or one plural muscle (Quads, Calves, Lats …); Greek uses its own wording for both
-  const PL = new Set(['quads', 'hamstrings', 'glutes', 'adductors', 'calves', 'abs', 'obliques', 'lats', 'traps', 'forearms', 'abductors', 'shoulders', 'arms']);
-  const nm = k => list.filter(([, v]) => REC_K(v.state) === k), and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + t('recAnd') + a[a.length - 1];
-  const sent = (a, one, many) => { if(!a.length) return ''; const [g, v] = a[0], ks = v.heads.length && v.heads.length < v.all.length ? v.heads : [g];
-    const s = and(a.map(([g, v], i) => i ? recCardName(g, v).toLocaleLowerCase() : recCardName(g, v)));
-    return t(a.length > 1 || ks.length > 1 || PL.has(ks[0]) ? many : one, { m: `<b>${esc(s)}</b>` }); };
-  const low = sent(nm('low'), 'recHeroLow1', 'recHeroLowN'), mid = sent(nm('mid'), 'recHeroMid1', 'recHeroMidN'), unk = ks.includes('unk');
-  const tail = !low && !mid ? t(unk ? 'recHeroAllKnown' : 'recHeroAll') : n ? t('recHeroRest') : '';
-  const date = new Date().toLocaleDateString(recLoc(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
-  return `<section class="rxhero"><div class="rxtop"><div class="rxring" role="img" aria-label="${esc(t('recRingAria', { n, t: G.length }))}"><svg width="62" height="62" viewBox="0 0 92 92" aria-hidden="true">${ring}</svg>
-      <span aria-hidden="true"><b>${n}</b><small>/${G.length}</small></span></div>
-    <div class="rxsum"><small class="rxover">${esc(t('recHeroOver', { d: date, n, t: G.length }))}</small>
-      <p><span class="low">${low}</span>${low && mid ? ' ' : ''}<span class="mid">${mid}</span>${tail ? `${low || mid ? ' ' : ''}<span class="rest">${esc(tail)}</span>` : ''}</p></div></div>
-    ${recNextCard(r)}</section>`; }
-// card title: the not-ready heads in Title Case (Biceps, Side Delt), or the group; the overline is the group, or the body region
-const recCardName = (g, v) => v.heads.length && v.heads.length < v.all.length ? v.heads.map(h => recTC(ML(h))).join(', ') : recTC(ML(g));
-const recCardOver = (g, v) => v.heads.length && v.heads.length < v.all.length ? ML(g) : t(REC_REG[g]);
-function recMuscleCard([g, v], i){
-  const tr = RecoveryPlus.compute().tr, k = REC_K(v.state), bad = v.heads.length ? v.heads : v.all, w = bad.slice().sort((a, b) => tr.heads[b].hours - tr.heads[a].hours)[0];
-  const pct = recPct(w), C = 144.5, open = REC_SEL === g, week = Date.now() - 7 * 864e5;
-  const sets = Math.max(0, ...bad.map(h => (tr.heads[h].contrib || []).filter(c => +new Date(c.end) >= week).reduce((a, c) => a + c.sets, 0)));
-  const wx = tr.heads[w], f = recHeadFacts(wx), last = recLastEnd(v.all), multi = v.all.length > 1, nBad = v.all.filter(h => ['low', 'mid'].includes(REC_K(tr.heads[h].state))).length;
-  const heads = v.all.map((h, j) => { const x = tr.heads[h], hk = REC_K(x.state), cs = x.contrib || [], ex = [...new Set(cs.flatMap(c => c.ex))].slice(0, 2).map(id => exName(id)), e = recLastEnd([h]);
-    return `<div class="rxhd ${hk}" style="--j:${j}"><div class="rxhr"><i></i><b>${esc(recTC(ML(h)))}</b><span>${t(REC_STW[hk])}</span></div>
-      <div class="rxhb"><div class="rxbar"><i style="--w:${hk === 'ok' ? 100 : recPct(h)}%"></i></div><small>${x.hours > 0 ? t('recLeftH', { n: x.hours }) : hk === 'unk' ? t('recUnknown') : t('recGoodTrain')}</small></div>
-      <small class="rxhn">${ex.length ? esc(ex.join(', ')) + ' · ' + esc(recAgo(e)) : t('recNotTrained')}</small></div>`; }).join('');
-  return `<div class="rxcard ${k}${open ? ' open' : ''}" data-rg="${g}" data-h="${v.hours}" data-st="${k}" style="--i:${i}">
-    <button class="rxch" type="button" aria-expanded="${open}" aria-controls="rxf-${g}">
-      <span class="rxpic" aria-hidden="true">${recMuscleSVG(g)}</span>
-      <span class="rxmid"><small class="rxover">${esc(recCardOver(g, v))}</small><b class="rtn">${esc(recCardName(g, v))}</b>
-        <span class="rxst"><i></i>${t(REC_STW[k])}</span><span class="rxwhen">${esc(recReadyWhen(v.hours))}</span><small class="rxabout">${esc(recAbout(v.hours))}</small></span>
-      <span class="rxside"><span class="rxpct" role="img" aria-label="${esc(t('recPctAria', { n: pct }))}"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" class="rxtrack"/><circle cx="27" cy="27" r="23" class="rxarc" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}" transform="rotate(-90 27 27)"/></svg>
-        <span aria-hidden="true"><b>${pct}</b><small>%</small></span></span><span class="rxchev">${svgIcon('chevR', 16, 2.2)}</span></span></button>
-    <div class="rxfold" id="rxf-${g}" ${open ? '' : 'inert'}><div><div class="rxfin">
-      <div class="rxfh"><small class="rxover">${t(multi ? 'recHeadsT' : 'recMuscleT')}</small><small>${multi ? t(k === 'low' ? 'recHeadsLow' : 'recHeadsMid', { a: nBad, b: v.all.length }) : t('recSingle')}</small></div>
-      ${heads}
-      <div class="rxstats"><div><b>${sets}</b><small>${t('recStSets')}</small></div><div><b>${wx.range && wx.hours > 0 ? `${wx.range[0]}–${wx.range[1]} h` : '–'}</b><small>${t('recStWin')}</small></div><div><b>${esc(recAgoShort(last) || '–')}</b><small>${t('recStLast')}</small></div></div>
-      <p class="rxwhy">${f.exs.length ? esc(t('recFrom', { e: f.exs.slice(0, 3).map(id => exName(id)).join(', ') })) + ' ' : ''}${esc(f.lines.map(l => l.replace(/\.?$/, '.')).join(' '))}</p>
-      ${recSure(g)}</div></div></div></div>`;
-}
+// ---------- RECOVERY+ page, owner 21 Dec 2026 (mock-up mockups/recovery-score): one screen, three cards ----------
+// 1 Recovery Insights: one score out of 100 from Sleep 50 · Food 35 · Muscle Rest 15 (a ring, a piece per part, the earned part fills).
+// 2 The body: a plain card, no title; tap a muscle → its window (zoomed muscle, rest time, Strained / Injured).
+// 3 Workout Readiness: the saved workout that has recovered best.
+// Windows: #ovRecIns (score details), #ovRecWk (every saved workout), #ovRecMu (one muscle); one opened from another slides inside it (open()).
+// Display only: nothing here writes workouts, plans, targets or logs. Sleep and food never change muscle colours or hours. A part with no data
+// (no sleep source yet, yesterday not logged) or switched off in the "?" window is left out: the score is worked out from the parts that are on.
+const REC_PART = ['sl', 'fd', 'rs'], REC_PMAX = { sl: 50, fd: 35, rs: 15 }, REC_PICO = { sl: 'moon', fd: 'bowl', rs: 'calendar' };
+const recPartName = k => t({ sl: 'recPSleep', fd: 'recPFood', rs: 'recPRest' }[k]);
+const recHm = h => { const m = Math.round(h * 60); return t('recHm', { h: Math.floor(m / 60), m: m % 60 }); };
+const recClock = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// the main sleep that ended on the morning of day d (3 h or more, kind asleep), from the same source RECOVERY+ reads; bedtime as minutes after noon
+function recSleepOf(d){ let recs = []; try{ recs = typeof athleteSleepRecords === 'function' ? (athleteSleepRecords() || []) : []; }catch(e){ recs = []; }
+  const ts = x => typeof x === 'number' ? x : Date.parse(x), dayOf = ms => new Date(ms).toLocaleDateString('en-CA');
+  const main = recs.map(r => ({ s: ts(r.start), e: ts(r.end), k: r.kind || 'asleep' })).filter(r => r.k === 'asleep' && isFinite(r.s) && isFinite(r.e) && r.e - r.s >= 3 * 36e5 && r.e - r.s < 20 * 36e5);
+  const night = main.filter(x => dayOf(x.e) === d).sort((a, b) => (b.e - b.s) - (a.e - a.s))[0]; if(!night) return null;
+  const bed = x => { const t0 = new Date(x.s); let m = t0.getHours() * 60 + t0.getMinutes(); if(m < 720) m += 1440; return m; };
+  const prev = main.filter(x => x.e <= night.s && night.s - x.e < 8 * 864e5).map(bed).sort((a, b) => a - b);
+  return { h: (night.e - night.s) / 36e5, s: night.s, e: night.e, bed: bed(night), usual: prev.length >= 3 ? prev[prev.length >> 1] : null }; }
+const recDayFull = d => { try{ if(typeof AthleteState !== 'undefined' && AthleteState.dayStatus) return ['full', 'ok'].includes(AthleteState.dayStatus(d)); }catch(e){} return (dayLog[d] || []).length > 0; };
+// the score for day d (today by default); each part { pts, max, … } or { off } (switched off) or { none } (no data)
+function recScoreOf(d){
+  d = d || todayKey(); const P = {};
+  if(settings.recNoSleep) P.sl = { off: true };
+  else { const s = recSleepOf(d); if(!s) P.sl = { none: true };
+    else { const hp = Math.round(40 * Math.max(0, Math.min(1, (s.h - 4) / 3))), late = s.usual == null ? null : Math.max(0, s.bed - s.usual);
+      const bp = late == null || late <= 45 ? 10 : late >= 120 ? 0 : Math.round(10 * (120 - late) / 75);   // no usual bedtime yet: not held against you
+      P.sl = { pts: hp + bp, max: 50, s, hp, bp }; } }
+  if(settings.recNoFood) P.fd = { off: true };
+  else { const y = addDays(d, -1), tg = typeof targetFor === 'function' ? targetFor(y) : null, tot = dayTotals(y);
+    if(!recDayFull(y) || !tg || !(tg.p > 0) || !(tg.k > 0)) P.fd = { none: true };
+    else { const pp = Math.round(20 * Math.min(1, tot.p / tg.p)), dv = (tot.kcal - tg.k) / tg.k, goal = targets && targets.goal;
+      const [lo, hi] = goal === 'cut' ? [-.15, .05] : goal === 'bulk' ? [-.05, .15] : [-.1, .1], out = dv < lo ? lo - dv : dv > hi ? dv - hi : 0;
+      const kp = Math.round(15 * Math.max(0, 1 - out / .15));
+      P.fd = { pts: pp + kp, max: 35, p: Math.round(tot.p), pt: Math.round(tg.p), k: Math.round(tot.kcal), kt: Math.round(tg.k), pp, kp, inR: out === 0, goal }; } }
+  const days = [1, 2, 3, 4, 5, 6, 7].map(i => addDays(d, -i)), first = sessions.reduce((m, s) => s && s.date && s.date < m ? s.date : m, '9999');
+  if(!sessions.length || first > days[0]) P.rs = { none: true };
+  else { const by = {}; sessions.forEach(s => { if(s && days.includes(s.date)) (by[s.date] = by[s.date] || []).push(s); });
+    const rest = days.filter(x => x >= first && !by[x]).length, rp = rest >= 2 ? 10 : rest === 1 ? 6 : 0;
+    const gs = x => { const o = {}; (by[x] || []).forEach(s => Object.entries(RecoveryCore.groupSetsOf(s, exById)).forEach(([g, n]) => { o[g] = (o[g] || 0) + n; })); return o; };
+    let back = 0; for(let i = 0; i < days.length - 1; i++){ const a = gs(days[i]), b = gs(days[i + 1]); if(Object.keys(a).some(g => a[g] >= 4 && (b[g] || 0) >= 4)) back++; }
+    const sp = back === 0 ? 5 : back === 1 ? 2 : 0;
+    P.rs = { pts: rp + sp, max: 15, rest, back, rp, sp }; }
+  const on = REC_PART.filter(k => P[k].max), sum = on.reduce((a, k) => a + P[k].pts, 0), max = on.reduce((a, k) => a + P[k].max, 0);
+  const score = max ? Math.round(sum / max * 100) : null;
+  return { d, P, on, score, word: score == null ? '' : t(score < 50 ? 'recScLow' : score < 70 ? 'recScFair' : score < 85 ? 'recScGood' : 'recScGreat'),
+    gold: on.length === 3 && on.every(k => P[k].pts === P[k].max) }; }
+// one sentence: the part that held the score back and one thing to do (the detailed window only)
+function recScoreSay(sc){ if(sc.score == null) return t('recScNone');
+  const w = sc.on.slice().sort((a, b) => sc.P[a].pts / sc.P[a].max - sc.P[b].pts / sc.P[b].max)[0], x = sc.P[w];
+  if(x.pts / x.max >= .9) return t('recSayAll');
+  return w === 'sl' ? t('recSaySl', { h: recHm(x.s.h) }) : w === 'fd' ? t('recSayFd', { p: x.p, t: x.pt }) : t(x.rest < 2 ? 'recSayRsRest' : 'recSayRsBack', { n: x.rest }); }
+// the ring: one piece per part, as long as the points it can give; the dim piece is the most, the bright piece fills with what was earned
+function recRing(sc, sz){ const R = 58, C = 2 * Math.PI * R, GAP = 26; let at = 0, h = '';
+  REC_PART.forEach(k => { const len = C * REC_PMAX[k] / 100 - GAP, off = -(at + GAP / 2), x = sc.P[k], on = !!x.max, f = on ? Math.max(.01, len * x.pts / x.max) : 0;
+    h += `<circle cx="75" cy="75" r="${R}" class="rsgt${on ? '' : ' off'}" style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 75 75)"/>`;
+    if(on) h += `<circle cx="75" cy="75" r="${R}" class="rsgf" style="--c:var(--rx-${k});--f:${f.toFixed(1)};--i:${REC_PART.indexOf(k)}" stroke-dasharray="${f.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 75 75)"/>`;
+    at += C * REC_PMAX[k] / 100; });
+  return `<span class="rsring${sc.gold ? ' gold' : ''}" role="img" aria-label="${esc(t('recScAria', { n: sc.score == null ? '–' : sc.score }))}" style="--sz:${sz}px"><svg viewBox="0 0 150 150" aria-hidden="true">${h}</svg>
+    <span aria-hidden="true"><b class="rscnt" data-to="${sc.score == null ? '' : sc.score}">${sc.score == null ? '–' : sc.score}</b><small>${t('recOf100')}</small></span></span>`; }
+function recScoreTop(sc, jump){
+  const leg = REC_PART.map(k => { const x = sc.P[k], v = x.off ? t('recPOff') : x.none ? t('recPNone') : `${x.pts}/${x.max}`;
+    return `<${jump && x.max ? 'button type="button"' : 'div'} class="rsleg${x.max ? '' : ' dim'}"${jump && x.max ? ` data-rsjump="${k}"` : ''} style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><i></i><b>${recPartName(k)}:</b> <span>${v}</span></${jump && x.max ? 'button' : 'div'}>`; }).join('');
+  return `<div class="rstop"><div class="rsl"><b class="rsword">${sc.score == null ? t('recScNoneT') : esc(sc.word)}</b>${sc.on.length && sc.on.length < 3 ? `<small class="rsparts">${t('recScParts', { n: sc.on.length })}</small>` : ''}<div class="rslegs">${leg}</div></div>${recRing(sc, jump ? 134 : 104)}</div>`; }
+// Workout Readiness: every saved workout, how far its muscles have rested (each muscle weighted by the sets the workout gives it), most rested first
+function recWkList(){
+  const r = RecoveryPlus.compute(), tr = r.tr, nx = r.next;
+  return tpls.filter(tp => tp && Array.isArray(tp.exercises) && tp.exercises.length).map(tp => { const w = {};
+    tp.exercises.forEach(x => { const mu = RecoveryCore.muOf(exById(x.exId)); if(!mu) return; const n = Math.max(1, Array.isArray(x.sets) ? x.sets.length : (+x.sets || 3));
+      Object.entries(mu).forEach(([h, v]) => { if(v >= 25) w[h] = (w[h] || 0) + n * v / 100; }); });
+    const hs = Object.keys(w).filter(h => tr.heads[h] && tr.heads[h].state !== 'unknown'), W = hs.reduce((a, h) => a + w[h], 0);
+    if(!W) return { tp, p: null, hours: 0, wait: [], heads: [], next: !!(nx && nx.id === tp.id) };
+    const big = hs.filter(h => w[h] / W >= .08), p = Math.round(hs.reduce((a, h) => a + w[h] * recPct(h), 0) / W);
+    return { tp, p, hours: Math.max(0, ...big.map(h => tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours || 0)), wait: big.filter(h => tr.heads[h].state !== 'ready').sort((a, b) => recPct(a) - recPct(b)),
+      heads: hs.sort((a, b) => w[b] - w[a]), next: !!(nx && nx.id === tp.id) }; })
+    .sort((a, b) => (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p)); }
+const recWkK = p => p == null ? 'unk' : p >= 100 ? 'ok' : p >= 60 ? 'mid' : 'low';
+function recWaiting(x){ const n = [...new Set(x.wait.map(h => recTC(ML(h))))];
+  return x.p == null ? t('recWkNoData') : !n.length ? t('recWkAll') : n.length === 1 ? t('recWkOn1', { a: n[0] }) : n.length === 2 ? t('recWkOn2', { a: n[0], b: n[1] }) : t('recWkOnMany'); }
+const recWkWhen = h => h <= 0 ? t('recReadyNow') : h < 12 ? t('recReadyInH', { n: Math.ceil(h) }) : recReadyWhen(h);
+// a muscle group as the muscle window shows it: its parts, the worst state, a coach mark on it (red wins), hours left, % recovered
+function recGroupInfo(g){
+  const tr = RecoveryPlus.compute().tr, v = tr.groups[g], all = RecoveryCore.HEADS21.filter(h => RecoveryCore.GROUP[h] === g);
+  const marks = injShown().filter(f => f.head ? RecoveryCore.GROUP[f.head] === g : f.group === g).sort((a, b) => (b.level === 'red') - (a.level === 'red'));
+  const st = REC_K(v.state), mk = marks[0] || null, k = mk ? (mk.level === 'red' ? 'inj' : 'str') : st;
+  const known = all.filter(h => tr.heads[h].state !== 'unknown');
+  return { g, v, all, st, mk, k, hours: v.hours || 0, pct: known.length ? Math.round(known.reduce((a, h) => a + recPct(h), 0) / known.length) : null,
+    word: t({ inj: 'recStInj', str: 'recStStr', low: 'recLow', mid: 'recMid', ok: 'recReady', unk: 'recUnknown' }[k]) }; }
+const REC_KRANK = { inj: 0, str: 1, low: 2, mid: 3 };
+const recWatch = () => RecoveryCore.GROUPS10.map(recGroupInfo).filter(x => REC_KRANK[x.k] != null).sort((a, b) => REC_KRANK[a.k] - REC_KRANK[b.k] || b.hours - a.hours);
+// fit the page to one screen: the body card takes what is left between the pinned top and the bar (a small phone scrolls instead of shrinking it too far)
+function recFit(){ const v = $('gRecV'), pg = $('pgGym'); if(!v || !pg || v.classList.contains('hide')) return;
+  const top = v.getBoundingClientRect().top - pg.getBoundingClientRect().top + pg.scrollTop, pad = parseFloat(getComputedStyle(pg).paddingBottom) || 0;
+  v.style.setProperty('--rxh', Math.max(440, Math.floor(pg.clientHeight - top - pad)) + 'px'); }
 function renderRecovery(){
   const box = $('gRecV'); if(!box) return;
-  const r = RecoveryPlus.compute(), tr = r.tr, hist = tr.evidence.sessionsTotal;
-  // needs rest first, then the most hours left (a muscle the next workout leans on comes first within its colour)
-  const order = r.nextA ? new Set(r.nextA.limiting.map(h => RecoveryCore.GROUP[h])) : new Set(), rank = { needs_rest: 2, recovering: 1 };
-  const sore = RecoveryCore.GROUPS10.map(g => [g, tr.groups[g]]).filter(([, v]) => v.state === 'recovering' || v.state === 'needs_rest')
-    .sort((a, b) => rank[b[1].state] - rank[a[1].state] || order.has(b[0]) - order.has(a[0]) || b[1].hours - a[1].hours || ML(a[0]).localeCompare(ML(b[0])));
-  if(REC_SEL && !sore.some(([g]) => g === REC_SEL)) REC_SEL = null;
-  const ins = recInsight(r), stale = hist && (!tr.evidence.lastAt || Date.now() - tr.evidence.lastAt > 21 * 864e5);
-  const none = stale ? `<div class="recall neutral">${svgIcon('clock', 20, 2.2)}<b>${t('recStale')}</b></div>` : `<div class="recall">${svgIcon('check', 22, 2.6)}<b>${t('recAllReady')}</b></div>`;
-  // no workouts yet: one message only (grey ring, Start A Workout), a grey body with its key, nothing else
-  const empty = `<section class="rxhero rxempty"><div class="rxtop"><div class="rxring" aria-hidden="true"><svg width="62" height="62" viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" class="rxseg unk" stroke-dasharray="none"/></svg><span><b>–</b></span></div>
-      <div class="rxsum"><small class="rxover">${t('recNoData')}</small><p class="rxet">${t('recEmptyT')}</p><small class="rxes">${t('recEmptyTx')}</small></div></div>
-    <button class="btn primary rxstart" type="button" data-recstart>${svgIcon('plus', 18, 2.6)}<span>${t('recStartW')}</span></button></section>`;
-  box.innerHTML = (hist ? recHero(r, sore) : empty) +
-    `<section class="rxbody"><div id="recFig">${recFigure(r)}</div>
-      ${!hist ? `<span class="rxkey"><i></i>${t('recGreyKey')}</span>` : sore.length ? `<small class="rxtap">${t('recTapHint')}</small>` : ''}</section>
-    ${injAlertsHtml()}
-    ${!hist ? '' : sore.length ? `<h3 class="rech rxh">${t('recWatchT')}</h3><div class="rxlist" id="recTiles">${sore.map(recMuscleCard).join('')}</div>` : none}
-    ${hist && ins ? `<div class="recins"><span class="rnic">${svgIcon('bolt', 16, 2.2)}</span><div><b>${t('recInsightT')}</b><p>${esc(ins.text)}</p></div></div>` : ''}
-    <p class="rxfoot">${t('recFoot')}</p>`;
-  recSelPaint();
-  clearInterval(REC_T); REC_T = sore.length ? setInterval(recTick, 60000) : 0;
+  const r = RecoveryPlus.compute(), tr = r.tr, hist = tr.evidence.sessionsTotal, sc = recScoreOf(), wl = recWkList(), best = wl.find(x => x.p != null) || wl[0];
+  const k = best ? recWkK(best.p) : 'unk';
+  const wk = !hist ? `<div class="rxwk rxempty2"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p>${t('recEmptyTx')}</p>
+      <button class="btn primary rxstart" type="button" data-recstart>${svgIcon('plus', 18, 2.6)}<span>${t('recStartW')}</span></button></div>`
+    : !best ? `<div class="rxwk"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p class="rxwkno">${t('recWkNone')}</p></div>`
+    : `<button class="rxwk rxtapc" type="button" data-recwin="wk"><span class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span>${wl.length > 1 ? `<span class="rxmore">${t('recWkMore', { n: wl.length - 1 })}${svgIcon('chevR', 14, 2.4)}</span>` : svgIcon('chevR', 14, 2.4)}</span>
+      <span class="rxwkm"><span class="rxwkn"><b>${esc(best.tp.name)}</b><span class="rxtag ok">${t('recWkBest')}</span></span><b class="rxpc" data-k="${k}">${best.p == null ? '–' : best.p + '%'}</b></span>
+      <span class="rxbar2"><i data-k="${k}" style="--w:${best.p || 0}%"></i></span></button>`;
+  box.innerHTML = `<div class="rxone">
+    <button class="rxins rxtapc" type="button" data-recwin="ins"><span class="rxwkh"><span class="rxct">${svgIcon('gauge', 18, 2.2)}${t('recInsT')}</span>${svgIcon('chevR', 16, 2.4)}</span>${recScoreTop(sc, false)}</button>
+    <section class="rxbody2${hist ? '' : ' rxnone'}"><div id="recFig">${recFigure(r)}</div></section>
+    ${wk}</div>`;
+  recFit(); requestAnimationFrame(recFit); setTimeout(recFit, 450); recSelPaint();   // again once the page is on screen (it can be drawn while still sliding in)
+  REC_SIG = recSig(); clearInterval(REC_T); REC_T = hist ? setInterval(recTick, 60000) : 0;
   if($('ovRecHelp') && $('ovRecHelp').classList.contains('open')) recHelpFill();
+  ['ovRecIns', 'ovRecWk', 'ovRecMu'].forEach(id => { const o = $(id); if(o && o.classList.contains('open')) recWinFill(id, true); });
 }
+// ---------- the three windows (drawn when opened; drawn again quietly when RECOVERY+ changes while one is open) ----------
+let REC_WK = null, REC_MU = null;   // the open workout row (this visit) and the muscle on show
+const recLine = (k, lab, v, mx, note) => `<div class="rsline" style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><span>${lab}</span><b>${v}/${mx}</b><span class="rxbar2"><i style="--w:${Math.round(v / mx * 100)}%"></i></span><small>${esc(note)}</small></div>`;
+function recInsBody(){
+  const sc = recScoreOf(), r = RecoveryPlus.compute(), P = sc.P, d0 = todayKey();
+  const off = k => `<div class="rspart dim" data-rspart="${k}"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].off ? t('recPOff') : t('recPNone')}</b></div><p class="rxmut">${t(P[k].off ? 'recPOffTx' : { sl: 'recPNoSl', fd: 'recPNoFd', rs: 'recPNoRs' }[k])}</p></div>`;
+  const sl = P.sl.max ? `<div class="rspart" data-rspart="sl" style="--c:var(--rx-sl);--ci:var(--rx-sl-ink)"><div class="rsph"><span>${svgIcon('moon', 18, 2.2)}${recPartName('sl')}</span><b>${P.sl.pts}/50</b></div>
+      <div class="rsnight"><i></i></div><div class="rstimes"><span>${recClock(P.sl.s.s)}</span><span>${recClock(P.sl.s.e)}</span></div>
+      ${recLine('sl', t('recLHours'), P.sl.hp, 40, t('recLHoursN', { h: recHm(P.sl.s.h) }))}${recLine('sl', t('recLBed'), P.sl.bp, 10, P.sl.s.usual == null ? t('recLBedNew', { t: recClock(P.sl.s.s) }) : t('recLBedN', { t: recClock(P.sl.s.s), u: String(Math.floor(P.sl.s.usual / 60) % 24).padStart(2, '0') + ':' + String(P.sl.s.usual % 60).padStart(2, '0') }))}</div>` : off('sl');
+  const fd = P.fd.max ? `<div class="rspart" data-rspart="fd" style="--c:var(--rx-fd);--ci:var(--rx-fd-ink)"><div class="rsph"><span>${svgIcon('bowl', 18, 2.2)}${recPartName('fd')}</span><b>${P.fd.pts}/35</b></div>
+      ${recLine('fd', t('recLProt'), P.fd.pp, 20, t('recLProtN', { a: P.fd.p, b: P.fd.pt }))}${recLine('fd', t('recLKcal'), P.fd.kp, 15, t(P.fd.inR ? 'recLKcalIn' : 'recLKcalOut', { k: P.fd.k.toLocaleString(recLoc()), g: t({ cut: 'gCut', bulk: 'gBulk', recomp: 'gRecomp' }[P.fd.goal] || 'goal') }))}</div>` : off('fd');
+  const days = [6, 5, 4, 3, 2, 1, 0].map(i => addDays(d0, -i));
+  const wkDots = days.map(d => { const tr = sessions.some(s => s && s.date === d), now = d === d0; return `<span class="rsday${now ? ' now' : ''}"><i class="${tr ? 'tr' : now ? 'fut' : 'rest'}">${tr ? svgIcon('gym', 14, 2.4) : ''}</i>${new Date(d + 'T12:00:00').toLocaleDateString(recLoc(), { weekday: 'narrow' })}</span>`; }).join('');
+  const rs = P.rs.max ? `<div class="rspart" data-rspart="rs" style="--c:var(--rx-rs);--ci:var(--rx-rs-ink)"><div class="rsph"><span>${svgIcon('calendar', 18, 2.2)}${recPartName('rs')}</span><b>${P.rs.pts}/15</b></div>
+      <div class="rsweek">${wkDots}</div>${recLine('rs', t('recLRest'), P.rs.rp, 10, t('recLRestN', { n: P.rs.rest }))}${recLine('rs', t('recLSpace'), P.rs.sp, 5, t(P.rs.back ? 'recLSpaceBad' : 'recLSpaceOk', { n: P.rs.back }))}</div>` : off('rs');
+  const hist = days.map(d => recScoreOf(d)), vals = hist.filter(x => x.score != null);
+  const bars = hist.map(x => `<span class="rsh">${x.score == null ? '<i class="none"></i>' : REC_PART.filter(k => x.P[k].max).map(k => `<i style="--c:var(--rx-${k});height:${(x.P[k].pts / x.P[k].max * REC_PMAX[k] * (100 / x.on.reduce((a, q) => a + REC_PMAX[q], 0))).toFixed(1)}%"></i>`).reverse().join('')}</span>`).join('');
+  const ins = recInsight(r);
+  return `<div class="rspart top">${recScoreTop(sc, true)}<p class="rssay">${esc(recScoreSay(sc))}</p></div>${sl}${fd}${rs}
+    <div class="rspart"><div class="rsph"><span>${svgIcon('chart', 18, 2.2)}${t('recL7')}</span>${vals.length ? `<small>${t('recAvg', { n: Math.round(vals.reduce((a, x) => a + x.score, 0) / vals.length) })}</small>` : ''}</div>
+      <div class="rshist">${bars}</div><div class="rshlab">${days.map(d => `<span>${new Date(d + 'T12:00:00').toLocaleDateString(recLoc(), { weekday: 'narrow' })}</span>`).join('')}</div></div>
+    ${ins ? `<h3 class="rsh3">${t('recHlT')}</h3><div class="rspart"><div class="rsph"><span style="color:var(--rx-sl-ink)">${svgIcon('bolt', 16, 2.2)}${t('recInsightT')}</span></div><p class="rshl">${esc(ins.text)}</p></div>` : ''}
+    <p class="rxfoot">${t('recScFoot')}</p>`; }
+function recWkBody(){
+  const wl = recWkList(); if(!REC_WK || !wl.some(x => x.tp.id === REC_WK)) REC_WK = (wl.find(x => x.p != null) || wl[0] || {}).tp ? (wl.find(x => x.p != null) || wl[0]).tp.id : null;
+  const tr = RecoveryPlus.compute().tr;
+  return `<div class="rspart">${wl.map((x, i) => { const k = recWkK(x.p), open = x.tp.id === REC_WK;
+    const mus = [...new Set(x.heads)].sort((a, b) => recPct(a) - recPct(b)).map(h => { const p = recPct(h), hk = recWkK(p), hh = tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours;
+      return `<button type="button" class="rswm" data-recmu="${RecoveryCore.GROUP[h]}"><span>${esc(recTC(ML(h)))}</span><span class="rxbar2 sm"><i data-k="${hk}" style="--w:${p}%"></i></span><span><b data-k="${hk}">${p}%</b>${hh > 0 ? ' · ' + t('recHShort', { n: Math.ceil(hh) }) : ''}${svgIcon('chevR', 13, 2.4)}</span></button>`; }).join('');
+    return `<div class="rswr${open ? ' open' : ''}" data-recwk="${esc(x.tp.id)}"><button type="button" class="rswrh" aria-expanded="${open}"><span class="rswn"><b>${esc(x.tp.name)}</b>${i === 0 && x.p != null ? `<span class="rxtag ok">${t('recWkBest')}</span>` : ''}${x.next ? `<span class="rxtag">${t('recWkNext')}</span>` : ''}</span>
+        <b class="rxpc" data-k="${k}">${x.p == null ? '–' : x.p + '%'}${svgIcon('chevR', 14, 2.4)}</b></button>
+      <span class="rxbar2"><i data-k="${k}" style="--w:${x.p || 0}%"></i></span>
+      <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${k}">${x.p == null ? '' : esc(recWkWhen(x.hours))}</b></span>
+      <div class="rswmus"><div><div class="rswmi">${mus}</div></div></div></div>`; }).join('')}</div>
+    <p class="rxfoot">${t('recWkFoot')}</p>`; }
+function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('gym', 18, 2.4)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
+function recMuBody(g){
+  const x = recGroupInfo(g), tr = RecoveryPlus.compute().tr, wk = Date.now() - 7 * 864e5;
+  const head = x.mk ? injSafeTxt(x.mk) : x.k === 'unk' ? t('recUnknown') : x.hours > 0 ? t('recReadyInH', { n: Math.ceil(x.hours) }) : t('recReadyTrain');
+  const sub = x.mk ? (x.hours > 0 ? t('recMuRestLeft', { h: Math.ceil(x.hours), w: recReadyWhen(x.hours) }) : t('recMuHeal')) : x.k === 'unk' ? t('recNotTrained') : x.hours > 0 ? `${recReadyWhen(x.hours)} · ${t('recPctRec', { n: x.pct })}` : t('recMuAllRest');
+  const alert = x.mk ? `<div class="injal ${x.mk.level}"><span class="injic" aria-hidden="true">${svgIcon('warn', 20, 2.2)}</span><span class="injtx"><b>${t(x.mk.level === 'red' ? 'injRiskT' : 'injMinorT')} · ${esc(injName(x.mk))}</b><small>${esc(injSafeTxt(x.mk))}</small></span><button type="button" class="pill2" data-injheal="${x.mk.id}">${t('injHealed')}</button></div>` : '';
+  const parts = x.all.length > 1 ? `<div class="rspart"><small class="rxkick">${t('recHeadsT')}</small>${x.all.map(h => { const hx = tr.heads[h], hk = REC_K(hx.state), p = recPct(h), m = injShown().find(f => f.head === h);
+      return `<div class="rshr"><span>${esc(recTC(ML(h)))}</span><span class="rxbar2 sm"><i data-k="${hk}" style="--w:${hk === 'unk' ? 0 : p}%"></i></span><span>${m ? `<b data-k="${m.level === 'red' ? 'inj' : 'str'}">${t(m.level === 'red' ? 'recStInj' : 'recStStr')}</b>` : hk === 'unk' ? t('recUnknown') : `<b data-k="${hk}">${p}%</b>`}${hx.hours > 0 && hk !== 'ok' ? ' · ' + t('recHShort', { n: Math.ceil(hx.hours) }) : ''}</span></div>`; }).join('')}</div>` : '';
+  const sets = Math.max(0, ...x.all.map(h => (tr.heads[h].contrib || []).filter(c => +new Date(c.end) >= wk).reduce((a, c) => a + c.sets, 0))), last = recLastEnd(x.all);
+  const uses = recWkList().filter(w => w.heads.some(h => RecoveryCore.GROUP[h] === g)), others = recWatch().filter(o => o.g !== g);
+  return `<div class="rszoom" data-k="${x.k}"><span class="rschip" data-k="${x.k}"><i></i>${esc(x.word)}</span>${recMuscleSVG(g)}</div>
+    <div class="rshead" data-k="${x.k}"><b>${esc(head)}</b><span>${esc(sub)}</span></div>
+    ${alert}${parts}
+    <div class="rsstats"><div><b>${sets}</b><small>${t('recStSets')}</small></div><div><b>${esc(recAgoShort(last) || '–')}</b><small>${t('recStLast')}</small></div><div><b>${x.pct == null ? '–' : x.pct + '%'}</b><small>${t('recStRec')}</small></div></div>
+    ${recSure(g)}
+    ${uses.length ? `<h3 class="rsh3">${t('recMuWk')}</h3><div class="rspart">${uses.map(w => { const k = recWkK(w.p); return `<button type="button" class="rswk" data-recwkgo="${esc(w.tp.id)}"><b>${esc(w.tp.name)}</b><span class="rxbar2 sm"><i data-k="${k}" style="--w:${w.p || 0}%"></i></span><b class="rxpc" data-k="${k}">${w.p == null ? '–' : w.p + '%'}</b>${svgIcon('chevR', 14, 2.4)}</button>`; }).join('')}</div>` : ''}
+    ${others.length ? `<h3 class="rsh3">${t('recMuAlso')}</h3><div class="rschips">${others.map(o => `<button type="button" data-recswap="${o.g}" data-k="${o.k}"><i></i>${esc(recTC(ML(o.g)))}</button>`).join('')}</div>` : ''}`; }
+// fill a window (quiet = no entrance motion: a refresh while it is open)
+function recWinFill(id, quiet){
+  const bd = $(id + 'Bd'); if(!bd) return; const y = bd.scrollTop;
+  if(id === 'ovRecIns') bd.innerHTML = recInsBody();
+  if(id === 'ovRecWk'){ bd.innerHTML = recWkBody(); $('ovRecWkFt').innerHTML = recWkFoot(); }
+  if(id === 'ovRecMu' && REC_MU){ $('ovRecMuT').textContent = recTC(ML(REC_MU)); bd.innerHTML = recMuBody(REC_MU); }
+  const o = $(id); o.classList.toggle('rsquiet', !!quiet); if(quiet) bd.scrollTop = y; else bd.scrollTop = 0; }
+function recWinOpen(id){ recWinFill(id); open(id); }
+function recMuOpen(g){ REC_MU = g; REC_SEL = g; recSelPaint(); recWinOpen('ovRecMu'); }
+// another muscle from "Also Keep An Eye On": the page slides across inside the same window (no new window)
+function recMuSwap(g){ const bd = $('ovRecMuBd'); REC_MU = g; REC_SEL = g; recSelPaint();
+  if(reducedMotion()){ recWinFill('ovRecMu'); return; }
+  bd.classList.add('rsout'); setTimeout(() => { recWinFill('ovRecMu'); bd.classList.remove('rsout'); bd.classList.add('rsin'); setTimeout(() => bd.classList.remove('rsin'), 460); }, 180); }
 // Learning 1.0 batch 3: how sure the hours are for THIS person (from how many of their own workouts the speed rests on) — a quiet label, no tap
 function recSure(g){ let c; try{ c = ((RecoveryPlus.compute().tr || {}).calib || {})[g]; }catch(e){}
   const s = c && c.sure ? c.sure : 'learning'; return `<small class="rtsure" data-sure="${s}">${t(s === 'sure' ? 'recSureSure' : s === 'fair' ? 'recSureFair' : 'recSureLearn')}</small>`; }
@@ -1094,15 +1179,6 @@ function recInsight(r){
   const pick = RecoveryCore.buildDecisionInsight({ sleep: r.sleep, nutr: r.nutr, next: r.nextA, recentCodes: recent, lastEffort: ev.lastEffort, lastSurprise: ev.lastSurprise, lastAt: ev.lastAt, now: Date.now() }); if(!pick) return null;
   const m = mem[pick.code] || { n: 0, last: '' }; if(m.last !== tk){ mem[pick.code] = { n: m.last === addDays(tk, -1) ? m.n + 1 : 1, last: tk }; ui.recIns = mem; saveUI(); }
   return { code: pick.code, text: t('recI_' + pick.code.replace('insight_', '')) };
-}
-// open / close one muscle card (only one open at a time); from the body, the card also scrolls into view under the pinned header
-function recOpen(g, fromBody){
-  const box = $('recTiles'); if(!box) return; const was = REC_SEL; REC_SEL = was === g && !fromBody ? null : g;
-  box.querySelectorAll('.rxcard').forEach(el => { const on = el.dataset.rg === REC_SEL; el.classList.toggle('open', on);
-    el.querySelector('.rxch').setAttribute('aria-expanded', on); const f = el.querySelector('.rxfold'); if(on) f.removeAttribute('inert'); else f.setAttribute('inert', ''); });
-  recSelPaint();
-  const el = REC_SEL && box.querySelector(`.rxcard[data-rg="${REC_SEL}"]`);
-  if(el && fromBody) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 60);
 }
 // the Recovery+ help window (#ovRecHelp, the "?" next to the title): how sure, what it looked at, the food / sleep switches
 function recHelpFill(){
@@ -1136,13 +1212,13 @@ function recMuscleSVG(g){
   const cols = {}; v.all.forEach(h => { const k = REC_K(r.tr.heads[h].state); if(k !== 'unk') cols[h] = REC_VAR[k]; });
   return recoveryAnatomySVG({ sex: recSex(), view: c.fig === 'f' ? 'front' : 'back', colorsByHead: cols, only: v.all, crop: c.box, idPrefix: 'rt' + g });
 }
-// every minute: when any watched muscle's hours or colour change, the page is drawn again quietly (no entrance motion), the open card stays open
+// every minute: when any muscle's hours or colour change, the page is drawn again quietly (no entrance motion); an open window refreshes in place
+const recSig = () => { const tr = RecoveryPlus.compute().tr; return RecoveryCore.HEADS21.map(h => tr.heads[h].state + ':' + Math.ceil(tr.heads[h].hours || 0)).join(',') + '|' + injShown().length; };
 function recTick(){
-  const box = $('recTiles'); if(!box || !box.isConnected){ clearInterval(REC_T); return; }
-  if(document.hidden || $('gRecV').classList.contains('hide')) return;
-  const tr = RecoveryPlus.compute().tr;
-  if(![...box.children].some(el => +el.dataset.h !== tr.groups[el.dataset.rg].hours || REC_K(tr.groups[el.dataset.rg].state) !== el.dataset.st)) return;
-  const v = $('gRecV'); v.classList.add('rxquiet'); renderRecovery(); setTimeout(() => v.classList.remove('rxquiet'), 1200);
+  const v = $('gRecV'); if(!v || !v.isConnected){ clearInterval(REC_T); return; }
+  if(document.hidden || v.classList.contains('hide')) return;
+  const sig = recSig(); if(sig === REC_SIG) return; REC_SIG = sig;
+  v.classList.add('rxquiet'); renderRecovery(); setTimeout(() => v.classList.remove('rxquiet'), 1200);
 }
 
 // 0.7.2: the new body (Body Muscles by Ivan Vulović, Apache 2.0, rounded shapes; data in js/data/gym-anatomy.js).
@@ -2947,8 +3023,6 @@ const INJ_COL = { red: '#e5484d', orange: '#f59e0b' };
 function injColors(out){ injShown().forEach(f => RecoveryCore.HEADS21.forEach(h => { if(f.head ? h === f.head : RecoveryCore.GROUP[h] === f.group) out[h] = INJ_COL[f.level]; })); return out; }
 const injLeft = f => Math.max(0, Math.ceil((f.at + f.days * 864e5 - Date.now()) / 864e5));
 const injSafeTxt = f => { const d = injLeft(f); return d > 1 ? t('injSafe', { d }) : d === 1 ? t('injSafe1') : t('injSafe0'); };
-function injAlertsHtml(){ const l = injShown(); if(!l.length) return '';
-  return `<h3 class="rech">${t('injAlertsT')}</h3><div class="injlist">${l.map(f => `<div class="injal ${f.level}"><span class="injic" aria-hidden="true">${svgIcon('warn', 20, 2.2)}</span><span class="injtx"><b>${t(f.level === 'red' ? 'injRiskT' : 'injMinorT')} · ${esc(injName(f))}</b><small>${esc(injSafeTxt(f))}</small></span><button type="button" class="pill2" data-injheal="${f.id}">${t('injHealed')}</button></div>`).join('')}</div>`; }
 // the live card: an exercise that trains a marked muscle gets the warning in the mark's colour
 function injFor(exId){ const ex = exById(exId); if(!ex || isCardio(exId)) return null; const mu = ex.mu || {}, l = injShown(); if(!l.length) return null;
   const hits = l.filter(f => Object.entries(mu).some(([h, v]) => v >= 25 && (f.head ? h === f.head : (HEADS[h] && (RecoveryCore.GROUP[h] || HEADS[h][2]) === f.group))));
