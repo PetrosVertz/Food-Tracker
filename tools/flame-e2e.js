@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Streak flame (owner note 10) in the real app (Playwright). Run: node tools/flame-e2e.js   (also run by check.js --boot)
-// Colour + intensity by streak length (5 · 10 · 15 · 20 · 30 · 50 · 100, every 50 to 300, gold at 365 with a neon accent that changes every 365),
+// Colour + intensity by streak length (5 · 10 · 15 · 20 · 30 · 50 · 100, every 50 to 300, gold at 365 with neon fire inside that changes every 365),
 // the number takes the flame's colour (readable in Dark and Light), the flame really moves, Reduce Motion keeps it still, the streak bubble
 // does not redraw (restart) the flame when nothing changed, and the frame rate of the streak window at phone speed (printed, not judged).
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -49,7 +49,7 @@ const shots = process.env.SHOTS || '/tmp';
           let mix = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number).slice(0, 3);   // the page colour under everything
           for(const c of layers.reverse()) mix = mix.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); const bg = 'rgb(' + mix.map(Math.round).join(',') + ')';
           const fi = getComputedStyle(fl).getPropertyValue('--fi').trim(), tmp = document.createElement('i'); tmp.style.color = fi; document.body.appendChild(tmp); const want = getComputedStyle(tmp).color; tmp.remove();
-          const fill = getComputedStyle(fl.querySelector('.fl-fx path:nth-of-type(2)')).fill;
+          const fill = getComputedStyle(fl.querySelector('.fl-fx .fl-o')).fill;
           const bub = document.querySelector('.stkbub b'), bfl = document.querySelector('.stkbub .flame');
           return { cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
             ngw: !!fl.querySelector('.fl-ngw'), bubSame: !!(bub && bfl && bub.classList.contains('flnum') && getComputedStyle(bub).color === want),
@@ -68,12 +68,24 @@ const shots = process.env.SHOTS || '/tmp';
     }
     // 3. it moves: the outline changes shape over time
     await fake(p, 120); await p.evaluate(() => openStreak()); await p.waitForTimeout(400);
-    const shape = () => p.evaluate(() => { const b = $('stkBody').querySelector('.fl-fx .fl-b').getBBox(); return [b.x, b.y, b.width, b.height].map(v => v.toFixed(2)).join(','); });
+    const shape = () => p.evaluate(() => { const b = $('stkBody').querySelector('.fl-fx .fl-o').getBBox(); return [b.x, b.y, b.width, b.height].map(v => v.toFixed(2)).join(','); });
     const a = await shape(); await p.waitForTimeout(350); const b = await shape();
     must(a !== b, `the flame changes shape as it moves (${a} → ${b})`);
+    const lk = await p.evaluate(() => ['.fl-lk', '.stkburst i'].map(q => $('stkBody').querySelectorAll(q).length).join('/'));
+    must(lk === '3/8', 'licks of fire rise off the tips and sparks fly when the window opens (' + lk + ')');
     // 4. the bubble keeps the same flame when nothing changed (its animation does not restart)
     const kept = await p.evaluate(() => { const f = document.querySelector('.stkbub .flame'); if(!f) return 'no bubble'; drawStkBubs(); const g = document.querySelector('.stkbub .flame'); g.__mark = 1; drawStkBubs(); drawStkBubs(); if(g !== document.querySelector('.stkbub .flame')) return false; return document.querySelector('.stkbub .flame').__mark === 1; });
     must(kept === true, 'streak bubble: redrawing with the same streak keeps the same flame (' + kept + ')');
+    const up = await p.evaluate(() => { const v = Streak.view, on = () => !!document.querySelector('.stkbub .stkbi.up'), a = on(); Streak.view = () => Object.assign(v(), { total: 121 }); drawStkBubs(); const b = on(); Streak.view = v; drawStkBubs(); return [a, b, on()].join(); });
+    must(up === 'false,true,false', 'one workout more: the small flame flares once; not when the number goes down (' + up + ')');
+    // the year fire: neon burning inside the gold, its own faster movement; and no flame ever blinks (no animation drops the light of a whole layer suddenly)
+    const yr = await p.evaluate(() => { const box = document.createElement('div'); document.body.appendChild(box); const out = [1, 2, 3, 8].map(y => { box.innerHTML = flameIcon(365 * y, 76); const n = box.querySelector('.fl-ne'); return getComputedStyle(n).fill.replace(/"/g, '') + (box.querySelector('.fl-nb') ? '+' : ''); });
+      const move = getComputedStyle(box.querySelector('.fl-fw')).animationName; box.innerHTML = flameIcon(300, 76); const other = getComputedStyle(box.querySelector('.fl-fw')).animationName;
+      const blink = []; for(const n of [34, 120, 200, 250, 300, 400]){ box.innerHTML = flameIcon(n, 76); for(const a of box.getAnimations({ subtree: true })){ const el = a.effect.target, k = a.effect.getKeyframes(), d = a.effect.getTiming().duration;
+        if(el.matches('.fl-lk,.fl-gl')) continue; for(let i = 1; i < k.length; i++) if(k[i].opacity != null && k[i - 1].opacity != null && Math.abs(k[i].opacity - k[i - 1].opacity) > .25 && (k[i].computedOffset - k[i - 1].computedOffset) * d < 150) blink.push(a.animationName); } }
+      box.remove(); return { out: out.join(' '), move, other, blink: blink.join() }; });
+    must(yr.out === 'url(#flN-0)+ url(#flN-1)+ url(#flN-2)+ url(#flN-7)+' && yr.move === 'flErupt' && yr.other !== yr.move, 'year flames: neon fire inside and between the gold, with their own eruption ' + JSON.stringify(yr));
+    must(!yr.blink, 'no flame blinks (' + (yr.blink || 'all light changes are slow') + ')');
     // 5. frame rate of the open streak window at about phone speed (printed only: machines differ)
     const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const fps = await p.evaluate(() => new Promise(res => { const ts = []; const go = t => { ts.push(t); if(t - ts[0] < 3000) requestAnimationFrame(go); else { const d = ts.slice(1).map((x, i) => x - ts[i]); res({ fps: +(d.length / ((ts.at(-1) - ts[0]) / 1000)).toFixed(1), slow: d.filter(x => x > 25).length }); } }; requestAnimationFrame(go); }));
@@ -83,7 +95,7 @@ const shots = process.env.SHOTS || '/tmp';
     await p.evaluate(() => close('ovStreak')); await fake(p, 400); await p.evaluate(() => { location.hash = '#profile'; }); await p.waitForTimeout(800);
     const pill = await p.evaluate(() => { const b = document.querySelector('.pfstpill'); if(!b) return null; const n = b.querySelector('b'), f = b.querySelector('.flame');
       return { num: n.textContent, cls: n.className, mini: f.classList.contains('fl-mini'), neon: !!f.querySelector('.fl-ne'), fg: getComputedStyle(n).color, fi: getComputedStyle(f).getPropertyValue('--fi').trim() }; });
-    must(pill && pill.num === '400' && /flnum/.test(pill.cls) && pill.mini && pill.neon, 'profile picture pill: small flame with the neon line, number in the flame\'s colour ' + JSON.stringify(pill));
+    must(pill && pill.num === '400' && /flnum/.test(pill.cls) && pill.mini && pill.neon, 'profile picture pill: small flame with the neon fire, number in the flame\'s colour ' + JSON.stringify(pill));
     const pb = await p.$('.pfavw'); if(pb) await pb.screenshot({ path: path.join(shots, 'flame-profile-400.png') });
     must(!p.errs.length, 'no page errors ' + p.errs.join(' | '));
     await p.context().close();
