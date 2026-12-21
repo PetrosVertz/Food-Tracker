@@ -142,10 +142,16 @@ function pkHead(flip){
   const full = top + reg + PK_FP + nat + 4;
   if(full === PK_HH) return;
   const d = PK_HH ? PK_HH - full : 0; PK_HH = full; body.style.setProperty('--pkhh', full + 'px');
+  PK_FA.forEach(a => a.cancel()); PK_FA = [];
   if(flip && d && !pkReduce() && body.scrollTop < 4 && ov.classList.contains('open') && $('pkIn').animate){
-    $('pkIn').getAnimations().forEach(a => a.cancel());
-    $('pkIn').animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+    // owner 2026-12-21 video (iPhone): moving the whole list (#pkIn, thousands of px of body figures) made the phone draw all of it first, so the
+    // glide was lost in a stall. Only the parts on screen glide now; 'add' keeps a card's own rise (pkCardIn) on top of it.
+    const lim = innerHeight + Math.abs(d);
+    for(const el of $('pkIn').querySelectorAll('.pkrtop,#pkHold:not(.hide),.pksech,.pkcard')){
+      if(el.getBoundingClientRect().top > lim) break;
+      PK_FA.push(el.animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', composite: 'add' })); } }
 }
+let PK_FA = [];   // the glides pkHead started (a new change cancels them)
 function pkFold(f){ const fil = $('pkFil'); if(fil.classList.contains('compact') === f) return; fil.classList.toggle('compact', f); pkHead(false); }
 // a new filter row: the old one slides out (a copy that can't be tapped), the new pills spring in one after another (dir 1 forward, -1 back,
 // 0 = drawn in place). Transform and opacity only.
@@ -176,13 +182,15 @@ function pkArt(x){
   const mu = x.custom ? Object.fromEntries(Object.keys(x.mu || {}).map(h => [h, 100])) : x.mu;   // your own: the chosen muscles lit evenly (no made-up shares)
   return miniMap({ id: x.id, mu }, true);   // the RECOVERY+ figure, cut to the card (raExerciseSVG in js/recovery-anatomy.js)
 }
+let PK_CN = 0;   // cards drawn so far in this list (pkDrawResults)
 function pkCard(x, k, have, i){
   const nm = exName(x), inW = have.has(x.id), focus = PK.head && k === PK.muscle ? PK.head : k;
   const use = x.custom ? t('pkCustom') : t('muUse', { p: Math.round(HEADS[focus] && !EXM[focus] ? +(x.mu || {})[focus] || 0 : exmUse(x, focus)) });
   const badge = x.custom ? `<span class="pkpuz" role="img" aria-label="${esc(t('pkCustomL'))}">${gymIco('puzzle', 18, 1.9)}</span>`
     : `<button type="button" class="pkinfo" data-exinfo="${x.id}" aria-label="${esc(t('pkInfoL', { n: nm }))}">${svgIcon('info', 18, 2)}</button>`;
   const si = PK.sel ? PK.sel.indexOf(x.id) : -1;
-  return `<div class="pkcard${inW ? ' added' : ''}${si > -1 ? ' sel' : ''}" data-ex="${x.id}" role="button" tabindex="0" aria-label="${esc(t('pkAddL', { n: nm }))}"${PK.selOn ? ` aria-pressed="${si > -1}"` : ''} style="--i:${Math.min(i, 9)}">`
+  const still = PK_CN++ >= 8 ? ' pkst' : '';   // only the first cards (what fits on screen) rise in; the rest are simply there (2026-12-21 iPhone video)
+  return `<div class="pkcard${inW ? ' added' : ''}${si > -1 ? ' sel' : ''}${still}" data-ex="${x.id}" role="button" tabindex="0" aria-label="${esc(t('pkAddL', { n: nm }))}"${PK.selOn ? ` aria-pressed="${si > -1}"` : ''} style="--i:${Math.min(i, 9)}">`
     + `<span class="pksn" aria-hidden="true">${si > -1 ? si + 1 : ''}</span>`
     + `<div class="pkctop"><span class="pkeq" style="color:${gymInk(EQ_COL[x.e] || '#8b949c')}">${eqIcon(x.e, 14)}<span>${esc(exTitle(EL(x.e)))}</span></span>${badge}</div>`
     + `<div class="pkart" data-art="${x.id}" aria-hidden="true"></div>`
@@ -217,7 +225,7 @@ function pkDrawResults(){
   const n = L.mode === 'grouped' ? L.n : L.items.length, H = PK.hist;
   $('pkRLabel').textContent = t(L.mode === 'search' ? 'pkSearchRes' : L.mode === 'grouped' ? 'pkByMuscle' : 'pkExercises');
   $('pkMeta').innerHTML = `<b>${esc(t(n === 1 ? 'pkCount1' : 'pkCount', { n }))}</b><span>${esc(t(L.mode === 'search' ? 'pkBest' : L.mode === 'grouped' ? 'pkHigh' : PK.muscle ? 'pkUsageFirst' : H.size ? 'pkMostSets' : 'pkDiscover'))}</span>`;
-  let html = '', more = 0;
+  let html = '', more = 0; PK_CN = 0;
   if(!n) html = `<div class="pkempty"><b>${esc(t('pkNoMatch'))}</b>${esc(t('pkNoMatchSub'))}</div>`;
   else if(L.mode === 'grouped') html = L.groups.map(g => `<section class="pksec" style="--sc:${gymInk(exmCol(g.k))}"><div class="pksech"><strong>${esc(g.k === 'other' ? t('pkOther') : pkName(g.k))}</strong><span>${esc(t(g.items.length === 1 ? 'pkCount1' : 'pkCount', { n: g.items.length }))}</span></div>`
     + `<div class="pkgrid">${g.items.map((x, i) => pkCard(x, g.k, have, i)).join('')}</div></section>`).join('');
