@@ -345,8 +345,9 @@ function toastKind(){
 }
 function toast(msg, actLabel, act, kind){
   const ic = $('toastIc'), named = typeof toastIcon === 'function' && typeof kind === 'string' && Object.hasOwn(toastIcons, kind);
-  if(named){   // a named notification icon (js/toast-icons.js): fresh trusted SVG every render, its own colours on any surface
-    ic.innerHTML = toastIcon(kind);
+  if(named){   // a named notification icon (js/toast-icons.js): fresh trusted SVG every render, in the colour set that suits the toast's own background
+    const fg = (getComputedStyle($('toast')).color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);   // the toast's surface is frosted (theme.css). Its text is the opposite of it, so dark text = light surface
+    ic.innerHTML = toastIcon(kind, fg.length === 3 && (0.2126 * fg[0] + 0.7152 * fg[1] + 0.0722 * fg[2]) < 128);
   } else ic.innerHTML = svgIcon(ICON[kind] ? kind : toastKind(), 18, 2);
   ic.classList.toggle('ft', named);
   $('toastMsg').textContent = msg; const b = $('toastAct');
