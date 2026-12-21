@@ -328,7 +328,7 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 
 - [x] 1 Week plan Undo (also: `check.js` now finds names used but defined nowhere)
 - [x] 2 Allergy check (sentences written after the rules, first run: 38 of 48, old code 36; after fixing the causes a new unseen list: 45 of 52, old code 32; all 220 read right now)
-- [ ] 3 Injuries everywhere
+- [x] 3 Injuries everywhere (RECOVERY+ page, What Next, Swap, weight increases, check-ins, two muscles in one note; also: three more lines a comment had swallowed, among them the Reset button of the rank picks, and `check.js` now finds that kind)
 - [ ] 4 Light weeks
 - [ ] 5 One set counter
 - [ ] Training Load replaces Muscle Rest (section 3)

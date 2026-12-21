@@ -229,7 +229,8 @@ function startSession(tpl){
   saveG('act');
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
-  days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: fromMin(now.getHours() * 60 + now.getMinutes()) };   // Dec 2026 (owner): the real start time is the default (the old switch is gone) delete days[tk].guessed; saveDays();
+  days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: fromMin(now.getHours() * 60 + now.getMinutes()) };   // Dec 2026 (owner): the real start time is the default (the old switch is gone)
+  delete days[tk].guessed; saveDays();
   close('ovTplPick'); close('ovStart'); renderAll(); openSession(); setTimeout(gcNudgeCheck, 900);   // 0.7.11 #3: a skipped-3-times exercise gets its swap offer (a dot on the coach) from the start
   if(tpl && active.exercises.length) gcWarmupHint();
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
@@ -790,10 +791,15 @@ function drawSwap(){
   const x = active.exercises[SW.xi], ex = exById(x.exId), mu = ex.mu || {}, q = (SW.q || '').trim(), cardio = isCardio(ex.id);
   const pool = EX().filter(a => a.id !== ex.id && isCardio(a.id) === cardio);
   const score = a => Math.round(swapMatch(mu, a.mu || {}) * 100);
+  // Engines 1.0 fix 3: an exercise that loads a hurt muscle is swapped for one that spares it: compared by its OTHER muscles, nothing that loads the hurt
+  // one; when nothing is close, the muscles today's workout still misses. A search still finds every exercise.
+  const av = cardio ? null : AthleteGuard.avoid(), risk = av && av(ex.id), G = RecoveryCore.GROUP, rest = risk ? Object.fromEntries(Object.entries(mu).filter(([h]) => !(G[h] === risk.group && (!risk.head || h === risk.head)))) : mu;
   let alts; const same = {};
   if(q){ const r = ExSearch.query(q, { list: pool, lang, sessions }); r.items.forEach(i => { if(i.same) same[i.id] = i.same; }); alts = r.items.map(i => i.x).filter(Boolean).slice(0, 40).map(a => ({ a, m: score(a) })); }   // any exercise, best name match first
-  else alts = pool.map(a => ({ a, m: score(a) })).filter(z => z.m >= 40).sort((p, q2) => q2.m - p.m || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
-  $('swSub').textContent = q ? t('swSearchSub') : '';   // item 19: no line under Swap's title unless searching
+  else { const fit = a => Math.round(swapMatch(rest, a.mu || {}) * 100);
+    alts = pool.filter(a => !(av && av(a.id))).map(a => ({ a, m: score(a), k: risk ? fit(a) : score(a) })).filter(z => z.k >= 40).sort((p, q2) => q2.k - p.k || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
+    if(risk && !alts.length) alts = [...new Set(nextSuggestions().flatMap(z => z.ex))].map(a => ({ a, m: score(a) })); }
+  $('swSub').textContent = q ? t('swSearchSub') : risk ? t('swHurt', { m: recNames([risk]) }) : '';   // item 19: no line under Swap's title unless searching
   $('swList').innerHTML = alts.length ? `<div class="pkgrid">${alts.map(({ a, m }, i) => swTile(a, m, i, !q && i < 2, same[a.id])).join('')}</div>` : `<div class="pkempty"><b>${esc(t('pkNoMatch'))}</b>${esc(t('pkNoMatchSub'))}</div>`;
 }
 
@@ -1039,10 +1045,20 @@ function recScoreOf(d){
   const score = max ? Math.round(sum / max * 100) : null;
   return { d, P, on, score, word: score == null ? '' : t(score < 50 ? 'recScLow' : score < 70 ? 'recScFair' : score < 85 ? 'recScGood' : 'recScGreat'),
     gold: on.length === 3 && on.every(k => P[k].pts === P[k].max) }; }
-// one sentence: the part that held the score back and one thing to do (the detailed window only)
-function recScoreSay(sc){ if(sc.score == null) return t('recScNone');
+// Engines 1.0 fix 3: what hurts right now, by how strongly it counts (AthleteGuard.weight): stop = a red mark, care = an orange mark or an injury they
+// told a coach in the last weeks. Older notes and profile limits only remind (recRisk 'mind'), so a bad knee does not call every leg day "not ready".
+const recHurt = w => { try{ return typeof AthleteGuard !== 'undefined' ? AthleteGuard.injuries().filter(i => !(i.src === 'mark' && !injShown().some(f => f.id === i.id)) && AthleteGuard.weight(i) === w) : []; }catch(e){ return []; } };
+const recNames = l => { const n = [...new Set(l.map(i => i.head && HEADS[i.head] ? recTC(HEADS[i.head][lang === 'el' ? 1 : 0]) : recTC(ML(i.group))))]; return n.length > 1 ? t('recAnd', { a: n.slice(0, -1).join(', '), b: n[n.length - 1] }) : n[0] || ''; };
+// the exercises of a workout that load a hurt muscle → null or { k: 'inj' | 'str' | 'mind', names, n (how many exercises), of }
+function recRisk(exIds){ let r = []; try{ r = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(exIds, AthleteGuard.injuries().filter(i => !(i.src === 'mark' && !injShown().some(f => f.id === i.id)))) : []; }catch(e){} if(!r.length) return null;
+  const top = ['stop', 'care', 'mind'].find(w => r.some(x => x.w === w)), l = r.filter(x => x.w === top); return { k: { stop: 'inj', care: 'str', mind: 'mind' }[top], names: recNames(l), n: l.length, of: exIds.length }; }
+// one sentence: the part that held the score back and one thing to do (the detailed window only). A hurt muscle comes first: the score stays what
+// it is (it is about sleep, food and training), but the advice is never "train hard" on an injury (owner decision C, engines-v1 plan)
+function recScoreSay(sc){ const stop = recHurt('stop'), care = recHurt('care');
+  if(stop.length) return t('recSayInj', { m: recNames(stop) });
+  if(sc.score == null) return care.length ? t('recSayCare', { m: recNames(care) }) : t('recScNone');
   const w = sc.on.slice().sort((a, b) => sc.P[a].pts / sc.P[a].max - sc.P[b].pts / sc.P[b].max)[0], x = sc.P[w];
-  if(x.pts / x.max >= .9) return t('recSayAll');
+  if(x.pts / x.max >= .9) return care.length ? t('recSayCare', { m: recNames(care) }) : t('recSayAll');
   return w === 'sl' ? t('recSaySl', { h: recHm(x.s.h) }) : w === 'fd' ? t('recSayFd', { p: x.p, t: x.pt }) : t(x.rest < 2 ? 'recSayRsRest' : 'recSayRsBack', { n: x.rest }); }
 // the ring: one piece per part, as long as the points it can give; the dim piece is the most, the bright piece fills with what was earned
 function recRing(sc, sz){ const R = 58, C = 2 * Math.PI * R, GAP = 26; let at = 0, h = '';
@@ -1059,17 +1075,19 @@ function recScoreTop(sc, jump){
 // Workout Readiness: every saved workout, how far its muscles have rested (each muscle weighted by the sets the workout gives it), most rested first
 function recWkList(){
   const r = RecoveryPlus.compute(), tr = r.tr, nx = r.next;
-  return tpls.filter(tp => tp && Array.isArray(tp.exercises) && tp.exercises.length).map(tp => { const w = {};
+  return tpls.filter(tp => tp && Array.isArray(tp.exercises) && tp.exercises.length).map(tp => { const w = {}, risk = recRisk(tp.exercises.map(x => x.exId));
     tp.exercises.forEach(x => { const mu = RecoveryCore.muOf(exById(x.exId)); if(!mu) return; const n = Math.max(1, Array.isArray(x.sets) ? x.sets.length : (+x.sets || 3));
       Object.entries(mu).forEach(([h, v]) => { if(v >= 25) w[h] = (w[h] || 0) + n * v / 100; }); });
     const hs = Object.keys(w).filter(h => tr.heads[h] && tr.heads[h].state !== 'unknown'), W = hs.reduce((a, h) => a + w[h], 0);
-    if(!W) return { tp, p: null, hours: 0, wait: [], heads: [], next: !!(nx && nx.id === tp.id) };
+    if(!W) return { tp, p: null, hours: 0, wait: [], heads: [], next: !!(nx && nx.id === tp.id), risk };
     const big = hs.filter(h => w[h] / W >= .08), p = Math.round(hs.reduce((a, h) => a + w[h] * recPct(h), 0) / W);
     return { tp, p, hours: Math.max(0, ...big.map(h => tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours || 0)), wait: big.filter(h => tr.heads[h].state !== 'ready').sort((a, b) => recPct(a) - recPct(b)),
-      heads: hs.sort((a, b) => w[b] - w[a]), next: !!(nx && nx.id === tp.id) }; })
-    .sort((a, b) => (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p)); }
+      heads: hs.sort((a, b) => w[b] - w[a]), next: !!(nx && nx.id === tp.id), risk }; })
+    .sort((a, b) => recBad(a) - recBad(b) || (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p)); }   // workouts that load a hurt muscle go last
+const recBad = x => x.risk && x.risk.k !== 'mind' ? (x.risk.k === 'inj' ? 2 : 1) : 0;
 const recWkK = p => p == null ? 'unk' : p >= 100 ? 'ok' : p >= 60 ? 'mid' : 'low';
-function recWaiting(x){ const n = [...new Set(x.wait.map(h => recTC(ML(h))))];
+function recWaiting(x){ if(x.risk && x.risk.k !== 'mind') return t(x.risk.k === 'inj' ? 'recWkInj' : 'recWkStr', { m: x.risk.names, n: x.risk.n, of: x.risk.of });
+  const n = [...new Set(x.wait.map(h => recTC(ML(h))))];
   return x.p == null ? t('recWkNoData') : !n.length ? t('recWkAll') : n.length === 1 ? t('recWkOn1', { a: n[0] }) : n.length === 2 ? t('recWkOn2', { a: n[0], b: n[1] }) : t('recWkOnMany'); }
 const recWkWhen = h => h <= 0 ? t('recReadyNow') : h < 12 ? t('recReadyInH', { n: Math.ceil(h) }) : recReadyWhen(h);
 // a muscle group as the muscle window shows it: its parts, the worst state, a coach mark on it (red wins), hours left, % recovered
@@ -1085,12 +1103,12 @@ const recWatch = () => RecoveryCore.GROUPS10.map(recGroupInfo).filter(x => REC_K
 function renderRecovery(){
   const box = $('gRecV'); if(!box) return;
   const r = RecoveryPlus.compute(), tr = r.tr, hist = tr.evidence.sessionsTotal, sc = recScoreOf(), wl = recWkList(), best = wl.find(x => x.p != null) || wl[0];
-  const k = best ? recWkK(best.p) : 'unk';
+  const bad = best && recBad(best), k = bad ? best.risk.k : best ? recWkK(best.p) : 'unk';   // every saved workout loads a hurt muscle: say that instead of "Most Rested"
   const wk = !hist ? `<div class="rxwk rxempty2"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p>${t('recEmptyTx')}</p>
       <button class="btn primary rxstart" type="button" data-recstart>${svgIcon('plus', 18, 2.6)}<span>${t('recStartW')}</span></button></div>`
     : !best ? `<div class="rxwk"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p class="rxwkno">${t('recWkNone')}</p></div>`
     : `<button class="rxwk rxtapc" type="button" data-recwin="wk"><span class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span>${wl.length > 1 ? `<span class="rxmore">${t('recWkMore', { n: wl.length - 1 })}${svgIcon('chevR', 14, 2.4)}</span>` : svgIcon('chevR', 14, 2.4)}</span>
-      <span class="rxwkm"><span class="rxwkn"><b>${esc(best.tp.name)}</b><span class="rxtag ok">${t('recWkBest')}</span></span><b class="rxpc" data-k="${k}">${best.p == null ? '–' : best.p + '%'}</b></span>
+      <span class="rxwkm"><span class="rxwkn"><b>${esc(best.tp.name)}</b>${bad ? `<span class="rxtag" data-k="${best.risk.k}">${t('recWkAround')}</span>` : `<span class="rxtag ok">${t('recWkBest')}</span>`}</span><b class="rxpc" data-k="${k}">${bad ? '' : best.p == null ? '–' : best.p + '%'}</b></span>
       <span class="rxbar2"><i data-k="${k}" style="--w:${best.p || 0}%"></i></span></button>`;
   box.innerHTML = `<div class="rxone">
     <button class="rxins rxtapc" type="button" data-recwin="ins"><span class="rxwkh"><span class="rxct">${svgIcon('gauge', 18, 2.2)}${t('recInsT')}</span>${svgIcon('chevR', 16, 2.4)}</span>${recScoreTop(sc, false)}</button>
@@ -1127,13 +1145,13 @@ function recInsBody(){
 function recWkBody(){
   const wl = recWkList(); if(!REC_WK || !wl.some(x => x.tp.id === REC_WK)) REC_WK = (wl.find(x => x.p != null) || wl[0] || {}).tp ? (wl.find(x => x.p != null) || wl[0]).tp.id : null;
   const tr = RecoveryPlus.compute().tr;
-  return `<div class="rspart">${wl.map((x, i) => { const k = recWkK(x.p), open = x.tp.id === REC_WK;
-    const mus = [...new Set(x.heads)].sort((a, b) => recPct(a) - recPct(b)).map(h => { const p = recPct(h), hk = recWkK(p), hh = tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours;
-      return `<button type="button" class="rswm" data-recmu="${RecoveryCore.GROUP[h]}"><span>${esc(recTC(ML(h)))}</span><span class="rxbar2 sm"><i data-k="${hk}" style="--w:${p}%"></i></span><span><b data-k="${hk}">${p}%</b>${hh > 0 ? ' · ' + t('recHShort', { n: Math.ceil(hh) }) : ''}${svgIcon('chevR', 13, 2.4)}</span></button>`; }).join('');
-    return `<div class="rswr${open ? ' open' : ''}" data-recwk="${esc(x.tp.id)}"><button type="button" class="rswrh" aria-expanded="${open}"><span class="rswn"><b>${esc(x.tp.name)}</b>${i === 0 && x.p != null ? `<span class="rxtag ok">${t('recWkBest')}</span>` : ''}${x.next ? `<span class="rxtag">${t('recWkNext')}</span>` : ''}</span>
-        <b class="rxpc" data-k="${k}">${x.p == null ? '–' : x.p + '%'}${svgIcon('chevR', 14, 2.4)}</b></button>
+  return `<div class="rspart">${wl.map((x, i) => { const k = recBad(x) ? x.risk.k : recWkK(x.p), open = x.tp.id === REC_WK;
+    const mus = [...new Set(x.heads)].sort((a, b) => recPct(a) - recPct(b)).map(h => { const p = recPct(h), mk = injShown().find(f => f.head ? f.head === h : f.group === RecoveryCore.GROUP[h]), hk = mk ? (mk.level === 'red' ? 'inj' : 'str') : recWkK(p), hh = tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours;
+      return `<button type="button" class="rswm" data-recmu="${RecoveryCore.GROUP[h]}"><span>${esc(recTC(ML(h)))}</span><span class="rxbar2 sm"><i data-k="${hk}" style="--w:${p}%"></i></span><span><b data-k="${hk}">${mk ? t(mk.level === 'red' ? 'recStInj' : 'recStStr') : p + '%'}</b>${hh > 0 ? ' · ' + t('recHShort', { n: Math.ceil(hh) }) : ''}${svgIcon('chevR', 13, 2.4)}</span></button>`; }).join('');
+    return `<div class="rswr${open ? ' open' : ''}" data-recwk="${esc(x.tp.id)}"><button type="button" class="rswrh" aria-expanded="${open}"><span class="rswn"><b>${esc(x.tp.name)}</b>${recBad(x) ? `<span class="rxtag" data-k="${x.risk.k}">${t('recWkAround')}</span>` : i === 0 && x.p != null ? `<span class="rxtag ok">${t('recWkBest')}</span>` : ''}${x.next ? `<span class="rxtag">${t('recWkNext')}</span>` : ''}</span>
+        <b class="rxpc" data-k="${k}">${recBad(x) ? '' : x.p == null ? '–' : x.p + '%'}${svgIcon('chevR', 14, 2.4)}</b></button>
       <span class="rxbar2"><i data-k="${k}" style="--w:${x.p || 0}%"></i></span>
-      <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${k}">${x.p == null ? '' : esc(recWkWhen(x.hours))}</b></span>
+      <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${recBad(x) ? x.risk.k : k}">${x.p == null || (recBad(x) && x.hours <= 0) ? '' : esc(recWkWhen(x.hours))}</b></span>${x.risk && x.risk.k === 'mind' ? `<span class="rswrs"><span>${esc(t('recWkMind', { m: x.risk.names }))}</span></span>` : ''}
       <div class="rswmus"><div><div class="rswmi">${mus}</div></div></div></div>`; }).join('')}</div>
     <p class="rxfoot">${t('recWkFoot')}</p>`; }
 function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('gym', 18, 2.4)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
@@ -1151,7 +1169,7 @@ function recMuBody(g){
     ${alert}${parts}
     <div class="rsstats"><div><b>${sets}</b><small>${t('recStSets')}</small></div><div><b>${esc(recAgoShort(last) || '–')}</b><small>${t('recStLast')}</small></div><div><b>${x.pct == null ? '–' : x.pct + '%'}</b><small>${t('recStRec')}</small></div></div>
     ${recSure(g)}
-    ${uses.length ? `<h3 class="rsh3">${t('recMuWk')}</h3><div class="rspart">${uses.map(w => { const k = recWkK(w.p); return `<button type="button" class="rswk" data-recwkgo="${esc(w.tp.id)}"><b>${esc(w.tp.name)}</b><span class="rxbar2 sm"><i data-k="${k}" style="--w:${w.p || 0}%"></i></span><b class="rxpc" data-k="${k}">${w.p == null ? '–' : w.p + '%'}</b>${svgIcon('chevR', 14, 2.4)}</button>`; }).join('')}</div>` : ''}
+    ${uses.length ? `<h3 class="rsh3">${t('recMuWk')}</h3><div class="rspart">${uses.map(w => { const k = recBad(w) ? w.risk.k : recWkK(w.p); return `<button type="button" class="rswk" data-recwkgo="${esc(w.tp.id)}"><b>${esc(w.tp.name)}</b><span class="rxbar2 sm"><i data-k="${k}" style="--w:${w.p || 0}%"></i></span><b class="rxpc" data-k="${k}">${recBad(w) ? '' : w.p == null ? '–' : w.p + '%'}</b>${svgIcon('chevR', 14, 2.4)}</button>`; }).join('')}</div>` : ''}
     ${others.length ? `<h3 class="rsh3">${t('recMuAlso')}</h3><div class="rschips">${others.map(o => `<button type="button" data-recswap="${o.g}" data-k="${o.k}"><i></i>${esc(recTC(ML(o.g)))}</button>`).join('')}</div>` : ''}`; }
 // fill a window (quiet = no entrance motion: a refresh while it is open)
 function recWinFill(id, quiet){
@@ -1365,13 +1383,14 @@ addEventListener('resize', () => { clearTimeout(libFit.tm); libFit.tm = setTimeo
 // ---------- "What next?" understands push / pull / bro-split days ----------
 function nextSuggestions(){
   if(!active) return [];
+  // Engines 1.0 fix 3: nothing that loads a muscle that hurts right now; a muscle with no other exercise left gives its place to the next one
+  const used = new Set(active.exercises.map(x => x.exId)), av = AthleteGuard.avoid(), pool = EX().filter(e => !used.has(e.id) && e.mu && !(av && av(e.id)));
   const ses = hitsFrom([active], true), week = hitsFrom(sessions.filter(s => -daysUntil(s.date) <= 6), false), ty = active.type;
   const want = h => { if(h === 'cardio') return false; if(TYPE_HEADS[ty]) return TYPE_HEADS[ty].includes(h); const r = GROUPS[HEADS[h][2]][2];
     return ty === 'full' || (workKind(ty) === 'legs' ? r === 'low' : r === 'up'); };
   const heads = Object.keys(HEADS).filter(want).filter(h => h !== 'forearms' && h !== 'lower_back')
-    .map(h => ({ h, s: ses[h] || 0, w: week[h] || 0 })).filter(x => x.s < 2).sort((a, b) => (a.s * 3 + a.w) - (b.s * 3 + b.w)).slice(0, 4);
-  const used = new Set(active.exercises.map(x => x.exId));
-  return heads.map(x => ({ ...x, ex: EX().filter(e => !used.has(e.id) && (e.mu[x.h] || 0) >= 50).sort((a, b) => (exHistory(b.id).length - exHistory(a.id).length) || (b.mu[x.h] - a.mu[x.h]) || (b.rest - a.rest)).slice(0, 3) })).filter(x => x.ex.length);
+    .map(h => ({ h, s: ses[h] || 0, w: week[h] || 0 })).filter(x => x.s < 2 && pool.some(e => (e.mu[x.h] || 0) >= 50)).sort((a, b) => (a.s * 3 + a.w) - (b.s * 3 + b.w)).slice(0, 4);
+  return heads.map(x => ({ ...x, ex: pool.filter(e => (e.mu[x.h] || 0) >= 50).sort((a, b) => (exHistory(b.id).length - exHistory(a.id).length) || (b.mu[x.h] - a.mu[x.h]) || (b.rest - a.rest)).slice(0, 3) })).filter(x => x.ex.length);
 }
 
 // exercise list = compact rows: mini muscle map (the heads it works, lit by %), name, Muscle Usage, ⓘ, coloured equipment edge
@@ -2975,10 +2994,7 @@ const INJ_GENERAL = /^\s*(how|what|why|should|can|could|is it|are|do|does|which|
 const INJ_PAIN = /\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*|ache|aching|sharp|swollen|swelling|bruis\w*|sore)\b|πον|τράβηγμα|τραβήχτηκ|κράμπ|τραυματ|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ/i;
 const INJ_RISK = /\b(pop(ped)?|tear|tore|torn|snap(ped)?|swollen|swelling|bruis\w*|sharp|can'?t move|cannot move)\b|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ|κρακ/gi;
 const INJ_CRAMP = /\b(cramp\w*|tight(ness)?)\b|κράμπ|σφίξιμ/i;
-const INJ_PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
-  [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
-  [/chest|\bpecs?\b|στήθ/i, 'chest'], [/shoulder|delt|rotator|ώμ/i, 'shoulders'], [/bicep|tricep|forearm|elbow|wrist|\barms?\b|δικέφαλ|τρικέφαλ|πήχ|αγκών|καρπ|χέρι/i, 'arms'],
-  [/\babs\b|\bcore\b|stomach|oblique|κοιλιακ/i, 'core'], [/\bback\b|\blats?\b|\btraps?\b|neck|πλάτη|τραπεζ|αυχέν/i, 'back']];
+// which muscles a message names: AthleteGuard.partsOf (one list of words for the whole app)
 const injName = f => f.head && HEADS[f.head] ? HEADS[f.head][lang === 'el' ? 1 : 0] : ML(f.group);
 const injVisible = f => !!f && Date.now() < f.at + f.days * 864e5 && !(f.ses && active && active.id === f.ses);   // during the workout it was said in: not yet
 const injShown = () => injFlags.filter(injVisible);
@@ -3018,23 +3034,24 @@ function injScreen(ch, part, done, skip){ if(skip) return done();
     ch.cards([{ title: '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], j) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, j);
       if(!v) return next(i + 1); injDoctor(ch, level, why); if(level !== 'now') done(); } })) }]); };
   next(0); }
-function injQuestions(ch, part, screened){ const nm = injName(part), ans = {};
+function injQuestions(ch, part, screened, then){ const nm = injName(part), ans = {};
   const ask = (k, next) => { const card = { title: k === 'injQ1' ? t('injAsk', { m: nm }) : '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], i) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, i); ans[k] = v; next(); } })) };
     ch.cards([card]); };
-  const mark = (lvl, d) => injScreen(ch, part, () => injSet(ch, part, lvl, d), screened);
+  const mark = (lvl, d) => injScreen(ch, part, () => { injSet(ch, part, lvl, d); if(then) then(); }, screened);
   const end = () => { if(ans.injQ1 && ans.injQ2) mark('red', 7);   // two clear signs: really sure
     else if(ans.injQ1 || ans.injQ2) ask('injQ4', () => mark(ans.injQ4 ? 'red' : 'orange', ans.injQ4 ? 7 : 2));   // one sign: red only if it stays painful at rest
-    else ask('injQ3', () => { if(ans.injQ3) mark('orange', 2); else ch.say(t('injFine', { m: nm })); }); };
+    else ask('injQ3', () => { if(ans.injQ3) mark('orange', 2); else{ ch.say(t('injFine', { m: nm })); if(then) then(); } }); };
   ask('injQ1', () => ask('injQ2', end)); }
 // a muscle problem in the user's own words: handled here (true) or left to the usual coach (false)
 function injStart(text, ch){ const s = String(text || ''); if(INJ_GENERAL.test(s) && !/\bmy\b|\bi\b|μου/i.test(s)) return false;
   if(!(INJ_PAIN.test(s) && INJ_ME.test(s))){ const doc = INJ_ME.test(s) || INJ_PAIN.test(s) ? injRedText(s) : null; if(!doc) return false; injDoctor(ch, doc.level, doc.why); return true; }
-  const hit = INJ_PART.find(([re]) => re.test(s)), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
+  const hits = AthleteGuard.partsOf(s).slice(0, 3), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
   const doc = injRedText(s); if(doc && doc.level === 'now'){ injDoctor(ch, doc.level, doc.why); return true; }   // an emergency in their own words: only that, no marks or questions
   if(doc) injDoctor(ch, doc.level, doc.why);
-  const decide = part => { const mk = (lvl, d) => injScreen(ch, part, () => injSet(ch, part, lvl, d), !!doc);
-    if(risk >= 2) mk('red', 7); else if(cramp && !risk) mk('orange', 2); else injQuestions(ch, part, !!doc); };   // only two clear signs decide red at once
-  if(hit){ decide({ group: hit[1], ...(hit[2] ? { head: hit[2] } : {}) }); return true; }
+  // Engines 1.0 fix 3: "my knee and shoulder hurt" = both, one after the other (the safety check is asked once)
+  const decide = (part, i = 0, all = [part]) => { const next = () => { if(all[i + 1]) decide(all[i + 1], i + 1, all); }, seen = !!doc || i > 0, mk = (lvl, d) => injScreen(ch, part, () => { injSet(ch, part, lvl, d); next(); }, seen);
+    if(risk >= 2) mk('red', 7); else if(cramp && !risk) mk('orange', 2); else injQuestions(ch, part, seen, next); };   // only two clear signs decide red at once
+  if(hits.length){ decide(hits[0], 0, hits); return true; }
   if(!/\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*)\b|πον|τράβηγμα|κράμπ|τραυματ/i.test(s)) return false;   // "sore" alone without a muscle: the usual coach
   const card = { title: t('injWhich'), sub: t('injWhichS'), actions: RecoveryCore.GROUPS10.map((g, i) => ({ label: ML(g), run(c){ if(c.picked) return; c.picked = true; gcChoose(c, i, ML(g)); decide({ group: g }); } })) };
   ch.cards([card]); return true; }

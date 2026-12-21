@@ -3,6 +3,8 @@
 // user sees it:
 //   injuries()        ONE list of what hurts: the Gym Coach's muscle marks (red / orange, js/gym.js injFlags) + open injuries the user told a coach
 //                     (memory kind 'injury', mapped to a muscle group by its words). Read-only: each stays owned by its own list.
+//   partsOf(text)     every muscle a text names (partOf: only the first) · weight(entry) how strongly it counts today · hurt(groups)
+//   avoid()           → a test for "does this exercise load something that hurts now" (What Next, swaps, weight increases)
 //   workoutRisk(ids)  which exercises of a workout load a muscle on that list (≥ 20% of the exercise's work, from the exercise's own muscle map)
 //   foodRules()       the user's allergies (strict) and foods they avoid, as words to look for in English and Greek
 //   foodHits(text)    which rules a food name / a line of text breaks
@@ -248,20 +250,41 @@ const AthleteGuard = (() => {
     [/chest|\bpecs?\b|στήθ/i, 'chest'], [/shoulder|delt|rotator|ώμ/i, 'shoulders'], [/bicep|tricep|forearm|elbow|wrist|\barms?\b|δικέφαλ|τρικέφαλ|πήχ|αγκών|καρπ|χέρι/i, 'arms'],
     [/\babs\b|\bcore\b|stomach|oblique|κοιλιακ/i, 'core'], [/\bback\b|\blats?\b|\btraps?\b|neck|πλάτη|τραπεζ|αυχέν/i, 'back']];
   function partOf(text){ const s = String(text || ''); const p = PART.find(([re]) => re.test(s)); return p ? { group: p[1], ...(p[2] ? { head: p[2] } : {}) } : null; }
-  // → [{ group, head?, level: 'red' | 'orange' | 'said', src: 'mark' | 'memory', at, id, text? }] (marks first; a said injury on a marked muscle is not repeated)
+  // Engines 1.0 fix 3: EVERY muscle a text names ("my left knee and shoulder hurt" = both; partOf gives only the first). "Lower back" is not also the
+  // back; "my leg" = quads + hamstrings; a foot counts as the calves, a hand as the arms. A part the same text calls fine ("but my back is fine") is
+  // left out, unless nothing else is named. exact place first, so an injured lower back never hides a sore upper back.
+  const PART2 = [...PART, [/\b(foot|feet|heel|plantar|toes?)\b|πέλμα|φτέρνα|πατούσα/i, 'calves'], [/\b(hands?|fingers?|thumb)\b|δάχτυλ|παλάμη/i, 'arms'], [/\blegs?\b|πόδι/i, 'quads'], [/\blegs?\b|πόδι/i, 'hamstrings']];
+  const FINE = /\b(is|are|feels?|it'?s|all)\s+(all\s+)?(fine|ok|okay|good|healed|recovered|better now|100%)\b|\bno (pain|problems?|issues?)\b|\b(does|do)n'?t hurt\b|δεν (με )?πονά|μια χαρά|είναι (καλά|εντάξει)|πέρασε/i;
+  // an exercise or a workout day is where it hurt, not what hurt ("my shoulder hurts on chest press / on leg day" = the shoulder)
+  const MOVE = /\b(?:chest|shoulders?|back|legs?|calf|arms?|biceps?|triceps?|hips?|hamstrings?|quads?|glutes?|lats?|core)\s+(?:press(?:es)?|curls?|raises?|extensions?|flys?|flies|rows?|thrusts?|kickbacks?|pulldowns?|days?|workouts?|exercises?|machines?)\b|(?<![α-ωά-ώ])(?:η?μέρα|πιέσεις|εκτάσεις|κάμψεις|άρσεις)\s+(?:για\s+)?(?:τ\S+\s+)?[α-ωά-ώ]+/gi;
+  function partsOf(text){
+    const run = (skip, txt) => { const out = []; txt.split(/[,;.\n]|\bbut\b|αλλά|όμως/i).forEach(c => { if(skip && FINE.test(c)) return; let s = c, leg = false;
+      PART2.forEach(([re, g, h], i) => { const isLeg = i >= PART2.length - 2; if(isLeg ? !(re.test(c) && !leg) : !re.test(s)) return; if(!isLeg){ if(['quads', 'hamstrings', 'glutes', 'calves', 'adductors'].includes(g)) leg = true; s = s.replace(new RegExp(re.source, 'gi'), ' '); }
+        if(!out.some(o => o.group === g && (o.head || '') === (h || ''))) out.push({ group: g, ...(h ? { head: h } : {}) }); }); }); return out; };
+    const all = String(text || ''), body = all.replace(MOVE, ' '); let l = run(true, body); if(!l.length) l = run(false, body); return l.length ? l : run(false, all); }
+  // → [{ group, head?, level: 'red' | 'orange' | 'said', src: 'mark' | 'memory' | 'profile', at, id, text? }] (marks first; a said injury on a marked muscle
+  // is not repeated; one note that names two muscles gives two entries with the same id)
   function injuries(now){
     now = now || Date.now(); const out = [];
     let F = []; try{ F = typeof injFlags !== 'undefined' ? injFlags : (Store.load('muscleFlags', []) || []); }catch(e){}
     (Array.isArray(F) ? F : []).forEach(f => { if(f && f.group && now < f.at + f.days * DAY) out.push({ group: f.group, ...(f.head ? { head: f.head } : {}), level: f.level === 'red' ? 'red' : 'orange', src: 'mark', at: f.at, id: f.id }); });
     let M = []; try{ M = typeof AthleteMemory !== 'undefined' ? AthleteMemory.all() : []; }catch(e){}
-    M.forEach(x => { if(!x || x.kind !== 'injury' || x.open === false) return; const p = partOf((x.key || '') + ' ' + x.text); if(!p) return;
+    M.forEach(x => { if(!x || x.kind !== 'injury' || x.open === false) return; partsOf(String(x.key || '').replace(/^\w+:/, '') + ', ' + x.text).forEach(p => {
       if(out.some(o => o.group === p.group && (!p.head || !o.head || o.head === p.head))) return;
-      out.push({ ...p, level: 'said', src: 'memory', at: x.at, id: x.id, text: String(x.text).slice(0, 80) }); });
+      out.push({ ...p, level: 'said', src: 'memory', at: x.last || x.at, id: x.id, text: String(x.text).slice(0, 80) }); }); });
     // Athlete Profile part 5: limits they typed in the profile ("bad left knee") count too, as said injuries, until they remove them
-    try{ const L = typeof AthleteProfile !== 'undefined' ? AthleteProfile.visible().limits : ''; String(L || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).forEach(txt => { const p = partOf(txt); if(!p) return;
-      if(out.some(o => o.group === p.group && (!p.head || !o.head || o.head === p.head))) return; out.push({ ...p, level: 'said', src: 'profile', at: 0, id: 'profile', text: txt.slice(0, 80) }); }); }catch(e){}
+    try{ const L = typeof AthleteProfile !== 'undefined' ? AthleteProfile.visible().limits : ''; String(L || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).forEach(txt => partsOf(txt).forEach(p => {
+      if(out.some(o => o.group === p.group && (!p.head || !o.head || o.head === p.head))) return; out.push({ ...p, level: 'said', src: 'profile', at: 0, id: 'profile', text: txt.slice(0, 80) }); })); }catch(e){}
     return out;
   }
+  // how strongly one entry counts today: 'stop' (red mark) · 'care' (orange mark, or an injury they told a coach in the last 3 weeks) · 'mind' (an older
+  // note, or a limit from the profile: they train with it, so it is a reminder, never a reason to call a workout not ready)
+  const SAIDDAYS = 21, weight = (i, now) => i.level === 'red' ? 'stop' : i.level === 'orange' ? 'care' : i.src === 'memory' && (now || Date.now()) - (+i.at || 0) < SAIDDAYS * DAY ? 'care' : 'mind';
+  // is this whole muscle group being rested because it hurts? (used before the app says "you skipped it")
+  const hurt = groups => { try{ return injuries().some(i => groups.includes(i.group)); }catch(e){ return false; } };
+  // the exercises nothing should suggest or push today: they load a muscle that is marked, or that they said hurts in the last weeks → fn(exId) → risk | null
+  // (null when nothing hurts, so callers can skip the work)
+  function avoid(){ let l = []; try{ l = injuries().filter(i => weight(i) !== 'mind'); }catch(e){} if(!l.length) return null; return id => workoutRisk([id], l)[0] || null; }
   // exercises of a workout that load a muscle on the list → [{ exId, group, head?, level, share }] (worst level first)
   function workoutRisk(exIds, list){
     list = list || injuries(); if(!list.length) return [];
@@ -271,8 +294,8 @@ const AthleteGuard = (() => {
       const mu = ex && ex.mu && typeof ex.mu === 'object' ? ex.mu : null; if(!mu) return;
       const best = list.map(inj => { let share = 0; Object.entries(mu).forEach(([h, v]) => { if(G[h] === inj.group && (!inj.head || h === inj.head)) share += +v || 0; }); return { inj, share }; })
         .filter(x => x.share >= SHARE).sort((a, b) => rank[a.inj.level] - rank[b.inj.level] || b.share - a.share)[0];
-      if(best) out.push({ exId: id, group: best.inj.group, ...(best.inj.head ? { head: best.inj.head } : {}), level: best.inj.level, share: Math.min(100, Math.round(best.share)) }); });
+      if(best) out.push({ exId: id, group: best.inj.group, ...(best.inj.head ? { head: best.inj.head } : {}), level: best.inj.level, w: weight(best.inj), share: Math.min(100, Math.round(best.share)) }); });
     return out.sort((a, b) => rank[a.level] - rank[b.level]);
   }
-  return { injuries, workoutRisk, foodRules, foodHits, ideas, recipe, reply, numbers, recovery, certain, partOf, _WORDS: WORDS };
+  return { injuries, weight, hurt, avoid, partsOf, workoutRisk, foodRules, foodHits, ideas, recipe, reply, numbers, recovery, certain, partOf, _WORDS: WORDS };
 })();

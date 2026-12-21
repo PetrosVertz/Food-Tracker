@@ -2,7 +2,7 @@
 // Finds names the app uses but nobody defines (Engines 1.0 fix 1: a line swallowed by a comment left `was` undefined, so Undo crashed; no
 // other check could see it). Reads every script of index.html as one shared global scope, the way the browser does.
 // No package needed: it uses the JavaScript reader that comes inside Node. A name that is asked about with `typeof name` in the same file is a
-// planned slot (athleteSleepRecords …) and is fine.   Run:  node --expose-internals tools/names-check.js      (tools/check.js runs it)
+// planned slot (athleteSleepRecords …) and is fine. It also finds code that a comment on the same line swallowed (three more were found that way).   Run:  node --expose-internals tools/names-check.js      (tools/check.js runs it)
 const fs = require('fs'), path = require('path');
 let acorn, walk; try { acorn = require('internal/deps/acorn/acorn/dist/acorn'); walk = require('internal/deps/acorn/acorn-walk/dist/walk'); } catch (e) { console.log('SKIP this Node has no built-in reader'); process.exit(0); }
 const root = path.resolve(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -38,5 +38,8 @@ asts.forEach(({ f, src, ast }) => { const slots = new Set([...src.matchAll(/type
     for (let i = anc.length - 1; i >= 0; i--) { const a = anc[i]; if (!cache.has(a)) cache.set(a, declare(a)); if (cache.get(a).has(name)) return; }
     bad.push(`${f}:${n.loc.start.line} ${name}`); };
   walk.fullAncestor(ast, (n, anc, _s) => { if (n.type === 'Identifier') use(n, Array.isArray(anc) ? anc : _s); }); });
+// code swallowed by the comment in front of it: a comment after code on the same line that ends in a statement ("… (old note) saveDays();")
+asts.forEach(({ f, src }) => acorn.parse(src, { ecmaVersion: 'latest', onComment(block, text, start){ if (block) return; const from = src.lastIndexOf('\n', start) + 1; if (!src.slice(from, start).trim()) return;
+  if (/(?:^|[)\s.])(?:(?:const|let|var)\s+[\w$]+\s*=[^;]*|(?:delete|return)\s[^;]*|[\w$]+(?:\([^()]*\))?(?:\.[\w$]+)*\([^()]*\))\s*;\s*$/.test(text)) bad.push(`${f}:${src.slice(0, start).split('\n').length} code inside a comment: …${text.slice(-60)}`); } }));
 console.log(bad.length ? 'BAD ' + [...new Set(bad)].join('\nBAD ') : `OK ${files.length} files, ${top.size} shared names`);
 process.exit(bad.length ? 1 : 0);

@@ -280,11 +280,13 @@ const AthleteActions = (() => {
   // part 2: markHealed for an open injury the user told a coach (memory kind 'injury'), found by its muscle; Undo opens it again
   function healedSaid(a){
     if(typeof AthleteMemory === 'undefined' || typeof AthleteGuard === 'undefined') return { error: 'entry' };
-    const p = AthleteGuard.partOf(String(a.muscle || '').replace(/_/g, ' ')), x = p && AthleteMemory.all().find(m => m.kind === 'injury' && m.key && m.open !== false && (AthleteGuard.partOf((m.key || '') + ' ' + m.text) || {}).group === p.group);
+    const p = AthleteGuard.partOf(String(a.muscle || '').replace(/_/g, ' ')), namesOf = m => AthleteGuard.partsOf(String(m.key || '').replace(/^\w+:/, '') + ', ' + m.text), x = p && AthleteMemory.all().find(m => m.kind === 'injury' && m.key && m.open !== false && namesOf(m).some(q => q.group === p.group));
     if(!x) return { error: 'entry' };
-    return { title: T('actHealed', { n: clean(x.text, 40) }), sub: T('actHealedSub'), apply(){ const y = AthleteMemory.all().find(m => m.id === x.id); if(!y || y.open === false) return null;
-      const r = AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text, healed: true }], 'gym', {}); if(!r || !r.closed || !r.closed.length) return null; redraw();
-      return () => { AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text }], 'gym', {}); redraw(); }; } };
+    // Engines 1.0 fix 3: one note can name two muscles ("knee and shoulder"): healing one keeps the other open, as its own note
+    const rest = namesOf(x).filter(q => q.group !== p.group).map(q => (q.head || q.group).replace(/_/g, ' ')), left = m => rest.map(w => ({ kind: 'injury', topic: m.topic || 'gym', key: 'injury:' + w, text: w + ' hurts' }));
+    return { title: T('actHealed', { n: rest.length ? (p.head || p.group).replace(/_/g, ' ') : clean(x.text, 40) }), sub: T('actHealedSub'), apply(){ const y = AthleteMemory.all().find(m => m.id === x.id); if(!y || y.open === false) return null;
+      const r = AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text, healed: true }], 'gym', {}); if(!r || !r.closed || !r.closed.length) return null; if(rest.length) AthleteMemory.accept(left(y), 'gym', {}); redraw();
+      return () => { if(rest.length) AthleteMemory.accept(left(y).map(z => ({ ...z, healed: true })), 'gym', {}); AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text }], 'gym', {}); redraw(); }; } };
   }
   // a generic Discard / Apply card. spec: { title, sub, body, why, basis: [lines] (C4: the "Why?" fold), apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
   const FIXED = new Set(['changeFood', 'deleteFood', 'moveFood', 'changeNutrition', 'fixWorkout']);   // Corrections For Review (js/fixlog.js): a coach changed something already saved

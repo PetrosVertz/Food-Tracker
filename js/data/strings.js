@@ -1582,7 +1582,7 @@ Object.assign(S, {   // Gym Coach: a muscle problem (owner, 2026-11-30): questio
   injHealed: ['Mark As Healed', 'Σήμανση Ως Επουλωμένο'], injAlertsT: ['Muscle Alerts', 'Ειδοποιήσεις Μυών'], injCleared: ['Marked as healed', 'Σημειώθηκε ως επουλωμένο'],
   injWarnLive: ['{m}: {t}. Consider skipping or going very light.', '{m}: {t}. Σκέψου να το παραλείψεις ή να πας πολύ ελαφριά.'] });
 Object.assign(S, {   // Swap Exercise: tiles like the exercise menu, a match pill, search at the bottom (owner, 2026-12-01)
-  swMatch: ['{p}% Match', '{p}% Ταίριασμα'], swSearchPh: ['Search Any Exercise…', 'Αναζήτηση Οποιασδήποτε Άσκησης…'], swSearchSub: ['Search results, with how close each one is', 'Αποτελέσματα αναζήτησης, με το πόσο κοντά είναι'] });
+  swHurt: ['Exercises that spare your {m}', 'Ασκήσεις που δεν πιέζουν: {m}'], swMatch: ['{p}% Match', '{p}% Ταίριασμα'], swSearchPh: ['Search Any Exercise…', 'Αναζήτηση Οποιασδήποτε Άσκησης…'], swSearchSub: ['Search results, with how close each one is', 'Αποτελέσματα αναζήτησης, με το πόσο κοντά είναι'] });
 Object.assign(S, {   // Coaches 2.0 step 1 (Athlete OS 2.0 core): memories in the chat, the daily AI cap, the chat archive size
   memNoted: ['Remembered: {x}', 'Το θυμάμαι: {x}'], memHealed: ['Marked as healed: {x}', 'Σημειώθηκε ότι έγινε καλά: {x}'],
   aiErrCap: ['Today\'s AI limit is reached. You can raise it in Settings › AI › Usage.', 'Έφτασες το σημερινό όριο AI. Μπορείς να το αυξήσεις στις Ρυθμίσεις › AI › Χρήση.'],
@@ -1641,6 +1641,7 @@ Object.assign(S, {   // Coaches 2.0 step 6: check-ins (the coach speaks first, a
   ciFlatAsk: ['My weight has been flat for 3 weeks. Should my targets change?', 'Το βάρος μου είναι σταθερό 3 εβδομάδες. Να αλλάξουν οι στόχοι μου;'],
   ciStuck: ['{n} hasn\'t moved in your last 5 sessions.', 'Το {n} δεν έχει προχωρήσει στις τελευταίες 5 προπονήσεις.'], ciStuckAsk: ['My {n} is stuck. How do I break the plateau?', 'Το {n} μου έχει κολλήσει. Πώς σπάω το plateau;'],
   ciDeload: ['RECOVERY+ flagged caution on {n} of the last {d} days.', 'Το RECOVERY+ έδειξε προσοχή σε {n} από τις τελευταίες {d} μέρες.'], ciDeloadAsk: ['Do I need a deload week? Plan one if so.', 'Χρειάζομαι εβδομάδα αποφόρτισης; Αν ναι, φτιάξε μία.'],
+  ciMarkEnd: ['Your {m} mark has run out. How does it feel now?', 'Η σήμανση για {m} έληξε. Πώς είναι τώρα;'], ciMarkEndAsk: ['About my {m}: it was marked as injured and the days have passed. Help me decide if I can train it again.', 'Για {m}: ήταν σημειωμένος τραυματισμός και πέρασαν οι μέρες. Βοήθησέ με να δω αν μπορώ να το γυμνάσω ξανά.'],
   ciInjury: ['You mentioned: "{x}". How is it now?', 'Είχες πει: «{x}». Πώς είναι τώρα;'], ciInjuryAsk: ['About "{x}": here is how it feels now.', 'Για το «{x}»: να πώς είναι τώρα.'],
   ciWeekFood: ['New week: here is how last week\'s eating went.', 'Νέα εβδομάδα: έτσι πήγε η διατροφή της προηγούμενης.'], ciWeekFoodAsk: ['Give me my weekly food review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση διατροφής.'],
   ciWeekGym: ['New week: here is last week\'s training.', 'Νέα εβδομάδα: αυτή ήταν η προπόνηση της προηγούμενης.'], ciWeekGymAsk: ['Give me my weekly training review.', 'Κάνε μου την εβδομαδιαία ανασκόπηση προπόνησης.'],
@@ -2303,6 +2304,11 @@ Object.assign(S, {
   recPNoSl: ['No sleep is recorded in the app yet. Until it is, the score is worked out from Food and Muscle Rest.', 'Δεν έχει καταγραφεί ύπνος ακόμα. Μέχρι τότε ο βαθμός βγαίνει από το Φαγητό και την Ξεκούραση Μυών.'],
   recPNoFd: ['Yesterday was not logged in full, so food is left out today.', 'Το χθες δεν καταγράφηκε ολόκληρο, οπότε το φαγητό μένει εκτός σήμερα.'],
   recPNoRs: ['No workouts in the last 7 days yet.', 'Καμία προπόνηση τις τελευταίες 7 μέρες ακόμα.'],
+  recAnd: ['{a} and {b}', '{a} και {b}'],
+  recSayInj: ['{m} is marked as injured. Train around it, not through it.', 'Σημειωμένος τραυματισμός: {m}. Γυμνάσου γύρω από αυτό, όχι πάνω του.'],
+  recSayCare: ['Go easy on {m}: it was hurting. The rest is good to train.', 'Προσοχή: {m}, πονούσε. Τα υπόλοιπα είναι έτοιμα για προπόνηση.'],
+  recWkAround: ['Train Around It', 'Με Προσοχή'], recWkInj: ['Works {m}, marked as injured ({n} of {of} exercises)', 'Δουλεύει {m}, σημειωμένος τραυματισμός ({n} από {of} ασκήσεις)'],
+  recWkStr: ['Works {m}, which was hurting ({n} of {of} exercises)', 'Δουλεύει {m}, που πονούσε ({n} από {of} ασκήσεις)'], recWkMind: ['Mind your {m}', 'Πρόσεχε: {m}'],
   recSayAll: ['Everything is on track. A good day to train hard.', 'Όλα πάνε καλά. Καλή μέρα για δυνατή προπόνηση.'],
   recSaySl: ['Sleep held you back: {h} last night. An earlier night helps most.', 'Ο ύπνος σε κράτησε πίσω: {h} χθες. Ένα νωρίτερο βράδυ βοηθά πιο πολύ.'],
   recSayFd: ['Food held you back: {p} g of {t} g protein yesterday. A protein-rich meal helps.', 'Το φαγητό σε κράτησε πίσω: {p} g από {t} g πρωτεΐνη χθες. Ένα γεύμα με πρωτεΐνη βοηθά.'],

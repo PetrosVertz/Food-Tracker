@@ -1294,6 +1294,37 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(hc && hc.kind === 'markHealed', 'guard: markHealed is offered for a said injury');
     if (hc) { hc.actions[1].run(hc, ch); check(G.injuries().length === 1, 'guard: healed: the said injury leaves the list');
       hc.undo(); check(G.injuries().length === 2, 'guard: Undo opens it again'); }
+    // Engines 1.0 fix 3: every muscle in a text, in English and Greek; the exercise it hurt on is not the injury; a part that is fine is left out
+    const P = x => G.partsOf(x).map(p => p.head || p.group).join('+');
+    [['my left knee and shoulder hurt', 'quads+shoulders'], ['lower back pain', 'lower_back'], ['my lower back and my upper back hurt', 'lower_back+back'], ['sore hamstring and a bad elbow', 'hamstrings+arms'], ['my knee hurts but my back is fine', 'quads'],
+      ['my shoulder hurts on chest press', 'shoulders'], ['my knee hurts on leg day', 'quads'], ['pain in my wrist when I do back rows', 'arms'], ['my leg hurts', 'quads+hamstrings'], ['pain in my foot', 'calves'], ['my back is fine now', 'back'], ['pain on chest press', 'chest'],
+      ['πονάει το γόνατο και ο ώμος μου', 'shoulders+quads'], ['πονάω στη μέση', 'lower_back'], ['με πονάει το γόνατο αλλά η πλάτη είναι καλά', 'quads'], ['πονάει ο ώμος στις πιέσεις στήθους', 'shoulders'], ['I slept badly', ''], ['no injuries', '']]
+      .forEach(([x, want]) => check(P(x).split('+').sort().join('+') === want.split('+').sort().join('+'), `injuries: "${x}" → ${want || 'nothing'} (${P(x)})`));
+    // two muscles in one note: both on the list, and healing one keeps the other open; Undo puts both back
+    { c.injFlags = []; A.AthleteMemory.all().filter(x => x.kind === 'injury').forEach(x => { x.open = false; });
+      A.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:knee and shoulder', text: 'left knee and right shoulder hurt' }], 'gym', {});
+      const gs = () => G.injuries().map(x => x.group).sort().join('+'); check(gs() === 'quads+shoulders', 'injuries: one note, two muscles, both respected (' + gs() + ')');
+      const h2 = A.AthleteActions.propose([{ id: 'markHealed', args: { muscle: 'knee' } }], 'gym').cards[0]; h2.actions[1].run(h2, ch);
+      check(gs() === 'shoulders', 'injuries: the knee healed, the shoulder of the same note stays open (' + gs() + ')'); h2.undo(); check(gs() === 'quads+shoulders', 'injuries: Undo puts both back (' + gs() + ')'); }
+    // how strongly each one counts, and what is never suggested
+    { const now = Date.now(), D = 864e5; check(G.weight({ level: 'red' }) === 'stop' && G.weight({ level: 'orange' }) === 'care' && G.weight({ level: 'said', src: 'memory', at: now - 5 * D }) === 'care' && G.weight({ level: 'said', src: 'memory', at: now - 40 * D }) === 'mind' && G.weight({ level: 'said', src: 'profile', at: 0 }) === 'mind',
+      'injuries: a red mark stops, a strain or a fresh note takes care, an old note or a profile limit only reminds');
+      const av = G.avoid(); check(av && av('ohp') && av('squat') && !av('bench'), 'injuries: What Next / swaps / weight increases avoid what loads them, and nothing else');
+      A.AthleteMemory.all().forEach(x => { if(x.kind === 'injury') x.open = false; }); check(G.avoid() === null, 'injuries: nothing hurts → no work at all'); }
+    // no "you skipped legs" while a leg hurts; a red mark that ran out is asked about once
+    { const legs = A.AthleteCheckins._rule('legs'), me = A.AthleteCheckins._rule('markend');
+      check(legs && me, 'check-ins: the legs and mark-ended rules exist');
+      if (legs && me) { const D = 864e5, n = Date.now(); c.sessions = [20, 15, 11, 8, 5, 2].map((d, i) => ({ id: 'L' + i, start: new Date(n - d * D).toISOString(), date: new Date(n - d * D).toISOString().slice(0, 10), type: 'push', exercises: [{ exId: 'bench', sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }] }] }));
+        c.injFlags = [{ id: 'k', group: 'quads', level: 'red', days: 7, at: n - D }]; check(!legs.test(), 'check-ins: no "you skipped legs" while the knee is marked');
+        check(!me.test(), 'check-ins: a mark that still runs is not asked about');
+        c.injFlags = [{ id: 'k', group: 'quads', level: 'red', days: 7, at: n - 8 * D }]; const m = me.test(); check(m && m.key === 'markend:k', 'check-ins: a red mark that ran out yesterday → "how does it feel now?" (' + (m && m.key) + ')');
+        c.injFlags = [{ id: 'k', group: 'quads', level: 'red', days: 7, at: n - 12 * D }]; check(!me.test(), 'check-ins: not asked again days later'); c.injFlags = []; } }
+  }
+  // Engines 1.0 fix 3: a mark set or healed tells the coaches at once (their picture was cached until something else changed)
+  {
+    const A = boot(), seen = []; A.AthleteEvents.on('recovery.mark_changed', e => seen.push(e.name)); const v0 = JSON.stringify(A.AthleteState.versions());
+    A.Store.save('muscleFlags', [{ id: 'm1', group: 'chest', level: 'red', days: 7, at: Date.now() }]); A.Store.save('muscleFlags', []);
+    check(seen.length === 2 && JSON.stringify(A.AthleteState.versions()) !== v0, 'events: a muscle mark set and healed is heard by every coach (' + seen.join() + ')');
   }
   // ---------------------------------------------------------------- Athlete Profile part 5: one profile, visible (typed) + background (worked out)
   {

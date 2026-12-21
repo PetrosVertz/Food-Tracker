@@ -123,7 +123,8 @@ const AthleteCheckins = (() => {
       const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
       const low = ds.filter(d => { const tg = targetFor(d), l = dayLog[d], k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); return tg && k >= tg.k * .6 && p < tg.p * .8; });
       return low.length === 4 ? { key: 'protein:' + ds[3], text: T_('ciProtein'), ask: T_('ciProteinAsk'), chart: { kind: 'protein', days: 7 } } : null; } },
-    { key: 'legs', coach: 'gym', test(){ const ss = S().filter(s => sday(s) >= back(28)); if(ss.length < 4) return null;
+    { key: 'legs', coach: 'gym', test(){ if(typeof AthleteGuard !== 'undefined' && AthleteGuard.hurt(['quads', 'hamstrings', 'glutes', 'calves', 'adductors'])) return null;   // Engines 1.0 fix 3: never "you skipped legs" to someone whose leg hurts
+      const ss = S().filter(s => sday(s) >= back(28)); if(ss.length < 4) return null;
       let legs = null; try{ legs = S().filter(s => (s.exercises || []).some(x => { const e = typeof exById === 'function' ? exById(x.exId) : null; return e && ['quads', 'hamstrings', 'glutes', 'legs'].includes(e.m); })).map(sday).sort().pop() || null; }catch(e){ return null; }
       const ago = legs ? Math.round((new Date(today()) - new Date(legs)) / DAY) : 99; return ago >= 10 ? { key: 'legs:' + (legs || 'never'), text: T_('ciLegs', { n: ago >= 99 ? '10+' : ago }), ask: T_('ciLegsAsk') } : null; } },
     { key: 'weight', coach: 'food', test(){ const tg = typeof targets !== 'undefined' ? targets : null; if(!tg || (tg.goal !== 'cut' && tg.goal !== 'bulk') || typeof weights === 'undefined') return null;
@@ -160,6 +161,10 @@ const AthleteCheckins = (() => {
       const exs = tp.exercises.map(e => { const x = exById(e.exId); return x ? { name: x.en, sets: Math.max(1, Math.round((+e.sets || 3) * .6)), reps: e.reps, rest: e.rest } : null; }).filter(Boolean); if(!exs.length) return null;
       return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : spike ? T_('ciLightLoad', { p: Math.round((wl.load.ratio - 1) * 100) }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'saveWorkout', args: { name: T_('ciLightName', { n: tp.name }).slice(0, 40), type: tp.type, exercises: exs }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
+    // Engines 1.0 fix 3: a red mark ran out in the last 3 days (nobody tapped Mark As Healed) → ask once how it feels, instead of quietly calling it safe
+    { key: 'markend', coach: 'gym', test(){ let F = []; try{ F = typeof injFlags !== 'undefined' ? injFlags : []; }catch(e){}
+      const end = x => x.at + x.days * DAY, f = (Array.isArray(F) ? F : []).filter(x => x && x.level === 'red' && end(x) <= Date.now() && end(x) > Date.now() - 3 * DAY).sort((a, b) => end(b) - end(a))[0]; if(!f) return null;
+      const m = typeof injName === 'function' ? injName(f) : f.head || f.group; return { key: 'markend:' + f.id, text: T_('ciMarkEnd', { m }), ask: T_('ciMarkEndAsk', { m }) }; } },
     { key: 'injury', coach: 'gym', test(){ if(typeof AthleteMemory === 'undefined') return null;
       const i = AthleteMemory.list().filter(x => x.kind === 'injury' && x.open !== false && Date.now() - (x.last || x.at) > 14 * DAY)[0];
       return i ? { key: 'injury:' + i.id, text: T_('ciInjury', { x: i.text }), ask: T_('ciInjuryAsk', { x: i.text }) } : null; } },
@@ -243,5 +248,5 @@ const AthleteCheckins = (() => {
     if(!(coach === 'gym' ? x >= h - 1 && x <= h + .25 : x >= h - .5 && x <= h + 1)) return false;
     if(coach === 'gym' && typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')){ const p = gymPlan[n.getDay()]; if(!p || !p.tpl || p.tpl === 'rest') return false; }
     return true; }
-  return { next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, learnedWeek, hintFor, rules: () => RULES.map(r => r.key) };
+  return { next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, learnedWeek, hintFor, rules: () => RULES.map(r => r.key), _rule: k => RULES.find(r => r.key === k) };
 })();

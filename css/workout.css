@@ -1974,6 +1974,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxwkn{display:flex;align-items:center;gap:8px;min-width:0} .rxwkn b{font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rxpc{display:flex;align-items:center;gap:4px;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ki)}
 .rxtag{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:8px;background:var(--t-card2);color:var(--t-muted)}
+.rxtag:is([data-k="inj"],[data-k="str"]){background:color-mix(in srgb,var(--k) 18%,transparent);color:var(--ki)}
 .rxtag.ok{background:color-mix(in srgb,var(--rx-ring) 20%,transparent);color:var(--rx-okt)}
 .rxbar2{display:block;height:8px;border-radius:8px;background:var(--rx-track);overflow:hidden} .rxbar2.sm{height:6px}
 .rxbar2 i{display:block;height:100%;width:var(--w,0);border-radius:inherit;background:var(--k,var(--rx-unk))}

@@ -142,6 +142,9 @@ const GymIntel = (() => {
     if(topHit && upOk && lvl !== 'beginner' && B.ef != null && B.ef >= EFFORT_PROG.hold && !twice && !roomRir){
       why.push(`the top of ${range} was reached but the workout was rated ${EFN(B.ef)} on the Effort slider: the same weight once more before going up`);
       return { ...base, act: 'consolidate', w: W, r: hi, why, effort: B.ef }; }
+    // Engines 1.0 fix 3: an exercise that loads a muscle that hurts is never pushed up; the last weight stays the ceiling (the card already warns)
+    if(topHit && upOk){ const av = avoidNow(), hurt = av && av(exId);
+      if(hurt){ why.push(`it loads the ${hurt.head || hurt.group}, which hurts right now: no increase until it feels fine`); return { ...base, act: 'hold', w: W, r: range, strength: 'tentative', why, hurt: true }; } }
     if(topHit && upOk){
       if(lvl === 'beginner' && !(allHit || twice || room)) why.push('new to lifting: weights can go up as soon as the top set reaches the top of the range');
       if(lvl === 'advanced') why.push('advanced: going up only once every set holds the top of the range');
@@ -188,10 +191,11 @@ const GymIntel = (() => {
   function skipRun(exId, exclId){ let n = 0; const ss = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.id !== exclId).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')));
     for(const s of ss){ if((s.skips || []).includes(exId)) { n++; continue; } if((s.exercises || []).some(x => x.exId === exId && (x.sets || []).some(z => z && z.done))) break; }
     return n; }
+  const avoidNow = () => { try{ return typeof AthleteGuard !== 'undefined' && AthleteGuard.avoid ? AthleteGuard.avoid() : null; }catch(e){ return null; } };   // exercises that load something that hurts
   // the closest exercise to swap in for one that keeps being skipped: same kind (cardio or not), most alike by muscles (swapMatch), never skipped itself
   function skipAlt(exId, act){ const e = exById(exId); if(!e || typeof EX !== 'function' || typeof swapMatch !== 'function') return null;
-    const inWk = new Set((act.exercises || []).map(x => x.exId)), c = isCardio(exId);
-    const pool = EX().filter(a => a.id !== exId && !inWk.has(a.id) && isCardio(a.id) === c && skipRun(a.id) === 0).map(a => ({ a, m: swapMatch(e.mu || {}, a.mu || {}), h: typeof exHistory === 'function' ? exHistory(a.id).length : 0 }));
+    const inWk = new Set((act.exercises || []).map(x => x.exId)), c = isCardio(exId), av = avoidNow();
+    const pool = EX().filter(a => a.id !== exId && !inWk.has(a.id) && isCardio(a.id) === c && skipRun(a.id) === 0 && !(av && av(a.id))).map(a => ({ a, m: swapMatch(e.mu || {}, a.mu || {}), h: typeof exHistory === 'function' ? exHistory(a.id).length : 0 }));
     const sc = z => z.m + (z.a.e === e.e ? .12 : 0) + (z.h ? .06 : 0);   // close by muscles first; the same equipment and something they already do win ties
     const best = pool.filter(z => z.m >= .6).sort((p, q) => sc(q) - sc(p))[0]; return best ? best.a.id : null; }
   // ONE proactive hint, rarely: { key, kind, xi, exId, text (strings key + params), op (a change to propose) | null }. Deterministic; no AI.
@@ -213,7 +217,7 @@ const GymIntel = (() => {
   function nudge(act, seenKeys){
     const L = live(act); if(!L) return null; const seen = new Set(seenKeys || []), rej = new Set(load().said.filter(x => x.out === 'no').map(x => x.key));
     if([...seen].filter(k => k.startsWith(act.id + ':')).length >= 2) return null;   // at most two hints in one workout
-    const K = k => `${act.id}:${k}`, open = k => !seen.has(K(k)) && !rej.has(K(k));
+    const av = avoidNow(), K = k => `${act.id}:${k}`, open = k => !seen.has(K(k)) && !rej.has(K(k));
     // 0.7.11 #3 (Petros): an exercise skipped the last 3+ times in a row and not started today: offer a swap for something close
     for(const x of L.xs){ const ex = act.exercises[x.i]; if(x.ended || x.done || (ex.sets || []).some(z => z.done) || !open('skip' + x.i)) continue;
       const k = skipRun(x.exId, act.id); if(k < 3) continue; const to = skipAlt(x.exId, act); if(!to) continue;
@@ -221,7 +225,7 @@ const GymIntel = (() => {
     for(const x of L.xs){ if(x.cardio || x.ended || !x.done) continue;
       const ex = act.exercises[x.i], undone = (ex.sets || []).filter(z => !z.done && z.type !== 'W' && !z.drop).length, last = x.sets[x.sets.length - 1], [, hi] = repRange(ex.reps);
       // ahead of last time and the top of the range already on the first sets: a small step up for what is left (only with some history behind it)
-      if(x.flags.includes('ahead') && undone && x.ev !== 'thin' && x.ev !== 'none' && last.r >= hi + 1 && !bw(x.exId) && !assist(x.exId) && open('up' + x.i)){
+      if(x.flags.includes('ahead') && undone && x.ev !== 'thin' && x.ev !== 'none' && last.r >= hi + 1 && !bw(x.exId) && !assist(x.exId) && !(av && av(x.exId)) && open('up' + x.i)){
         const w = round(last.w + step(x.exId), x.exId);
         if(w > last.w) return { key: K('up' + x.i), kind: 'up', xi: x.i, exId: x.exId, text: ['gciNUp', { n: exName(x.exId), r: last.r, w: fmtW(w) }], op: { type: 'weight', xi: x.i, exId: x.exId, w } }; }
       // two big drops in a row at the same weight (well beyond normal set-to-set fatigue): offer a lighter weight for what is left
@@ -231,7 +235,7 @@ const GymIntel = (() => {
         if(w > 0 && w < last.w) return { key: K('drop' + x.i), kind: 'drop', xi: x.i, exId: x.exId, text: ['gciNDrop', { n: exName(x.exId), w: fmtW(w) }], op: { type: 'weight', xi: x.i, exId: x.exId, w } }; }
     }
     // 0.7.11 #18 (owner): a muscle in today's workout whose training has grown for months with no tendon work: offer ONE hold (or slow lowering)
-    { const tn = tendonNeed(act); if(tn && open('tendon' + tn.g)) return { key: K('tendon' + tn.g), kind: 'tendon', group: tn.g, text: [typeof HOLD !== 'undefined' && HOLD[tn.to] ? 'gciNTendon' : 'gciNTendonE', { g: ML(tn.g), to: exName(tn.to) }], op: { type: 'add', exId: tn.to, to: tn.to, why: '' } }; }
+    { const tn = tendonNeed(act); if(tn && !(av && av(tn.to)) && open('tendon' + tn.g)) return { key: K('tendon' + tn.g), kind: 'tendon', group: tn.g, text: [typeof HOLD !== 'undefined' && HOLD[tn.to] ? 'gciNTendon' : 'gciNTendonE', { g: ML(tn.g), to: exName(tn.to) }], op: { type: 'add', exId: tn.to, to: tn.to, why: '' } }; }
     // a lot of work for one muscle group in this session and more of it still planned: a heads-up, no change proposed
     for(const [g, v] of Object.entries(L.groups)){ if(v < 12 || !open('vol' + g)) continue;
       const more = L.left.some(x => { const e = exById(x.exId); return e && e.mu && Object.entries(e.mu).some(([h, p]) => p >= 50 && groupOf(h) === g); });
