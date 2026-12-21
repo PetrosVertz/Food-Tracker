@@ -138,11 +138,11 @@ h2{font-size:20px;margin:18px 4px 10px;display:flex;justify-content:space-betwee
 .ins .seg-t,.ins .seg-f{stroke-width:20}
 .ins .say{font-size:13.5px;color:var(--sub);margin-top:8px;padding-top:8px;border-top:1px solid var(--track)}.ins .say b{color:var(--tx)}
 /* body card fills the space between the two cards */
-.body{flex:1 1 auto!important;min-height:0;display:flex;flex-direction:column;padding:10px 10px 10px;overflow:hidden;
+.body{flex:1 1 auto!important;min-height:0;display:flex;flex-direction:column;padding:14px 10px;overflow:hidden;
  background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--ok) 9%,transparent),transparent 62%),var(--card)}
 .body{position:relative}.body .bh{position:absolute;left:16px;right:16px;top:12px;z-index:2;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--sub);pointer-events:none}
 .body .bh b{color:var(--tx);font-size:14px;display:flex;align-items:center;gap:6px}
-.body .fig{flex:1 1 auto;min-height:0;display:flex;justify-content:center;max-width:none;margin:22px 0 0}
+.body .fig{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center;max-width:none;margin:0}
 .body .fig svg{height:100%!important;width:auto!important;max-width:100%!important;margin:0!important}
 .body .fig path[data-h]{cursor:pointer;transition:filter .25s var(--e-out)}
 .body .fig path.pick{filter:brightness(1.55) saturate(1.2)}
@@ -189,12 +189,13 @@ h2{font-size:20px;margin:18px 4px 10px;display:flex;justify-content:space-betwee
  transform:translateY(20px);opacity:0;transition:transform .4s var(--e-spring),opacity .25s;pointer-events:none}
 .toast.on{transform:none;opacity:1;pointer-events:auto}.toast a{font-weight:800;color:var(--acc);cursor:pointer}.ph.lt .toast a{color:#c6f432}
 @media (prefers-reduced-motion:reduce){.rise,.zoom svg,.pop-bd.swap-in,.pop-bd.swap-out{animation:none!important}.ov .sheet{transition:none!important}}
+.scr>.wrc.slim{padding:11px 16px 13px}.wrc.slim .wbig{margin:5px 0 7px}.wrc.slim .wbig b{font-size:18px}.wrc.slim .wbig .pc{font-size:20px}.wrc.slim .wbar{height:8px}.wrc.slim .morechip{font-size:12px}
 </style></head><body>
 <div class="wrap">
 <div id="phone"></div>
 <div class="side">
  <h1>RECOVERY+ · tap-through mock-up</h1>
- <p>One screen, no scrolling: <b>Recovery Insights</b> on top, <b>your muscles</b> in the middle, <b>Workout Readiness</b> at the bottom. Tap a card for its window, tap any muscle on the body for its own window. Pull a window down by its top to close it, or tap the back arrow or the dark area.</p>
+ <p>One screen, no scrolling: <b>Recovery Insights</b> on top, <b>the body</b> in the middle (a plain card, no title, no key), <b>Workout Readiness</b> at the bottom. Tap a card for its window, tap any muscle on the body for its own window. Pull a window down by its top to close it, or tap the back arrow or the dark area.</p>
  <div class="ctl-row"><button id="bDark" class="on">Dark</button><button id="bLight">Light</button><button id="bFill">Replay</button><button id="bHot">Show Tap Areas</button></div>
  <div class="ctl-row"><button data-go="page">Page</button><button data-go="ins">Recovery Insights</button><button data-go="wr">Workout Readiness</button></div>
  <div class="ctl-row"><button data-go="m:quads">Quads (needs rest)</button><button data-go="m:hamstrings">Hamstrings (strained)</button><button data-go="m:back">Back (injured)</button><button data-go="m:chest">Chest (ready)</button></div>
@@ -250,14 +251,11 @@ function page(){
     <div class="pills"><span>Week Planner</span><span class="on">RECOVERY+</span><span>Workouts</span></div></div>
   <div class="scr" id="scr">
     <div class="card ins tap rise" style="--i:0" data-open="ins"><div class="ctop"><span class="ctl">${ic('gauge',18,2.2)}Recovery Insights</span><span class="chev">${ic('chevR',16,2.4)}</span></div>
-      ${scoreTop()}<p class="say"><b>Sleep held you back</b> · 5 h 10 min last night</p></div>
-    <div class="card body rise" style="--i:1"><div class="bh"><b>${ic('user',16,2.2)}Your Muscles</b><span>Tap a muscle</span></div>
-      <div class="fig" id="fig">${BODY}</div>
-      <div class="keys">${[['ok','Ready'],['mid','Recovering'],['low','Needs Rest'],['str','Strained'],['inj','Injured']].map(([c,l])=>`<span><i style="background:var(--${c})"></i>${l}</span>`).join('')}</div></div>
-    <div class="card wrc tap rise" style="--i:2" data-open="wr"><div class="ctop"><span class="ctl">${ic('gym',18,2.2)}Workout Readiness</span><span class="morechip">${list.length-1} more${ic('chevR',15,2.4)}</span></div>
+      ${scoreTop()}</div>
+    <div class="card body rise" style="--i:1"><div class="fig" id="fig">${BODY}</div></div>
+    <div class="card wrc slim tap rise" style="--i:2" data-open="wr"><div class="ctop"><span class="kick" style="display:flex;align-items:center;gap:6px">${ic('gym',14,2.4)}Workout Readiness</span><span class="morechip">${list.length-1} more${ic('chevR',14,2.4)}</span></div>
       <div class="wbig"><div><b>${best.n}</b><span class="tag best">MOST RESTED</span></div><span class="pc" style="color:var(--${k}-ink)">${best.p}%</span></div>
-      <div class="wbar"><i data-w="${best.p}" style="background:var(--${k})"></i></div>
-      <div class="wrs"><span>${waiting(best.m)}</span><span style="color:var(--${k}-ink)">${when(best.h)}</span></div></div>
+      <div class="wbar"><i data-w="${best.p}" style="background:var(--${k})"></i></div></div>
   </div>
   <div class="bar"><span>${ic('today',24,2)}</span><span class="on">${ic('gym',24,2.4)}</span><span>${ic('food',24,2)}</span><span class="av">T</span></div>
   <div class="toast" id="toast"><span id="toastT"></span><a id="toastU">Undo</a></div>`;
