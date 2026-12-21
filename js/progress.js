@@ -270,24 +270,25 @@ function sbmDrawRings(now){
   $('sbmRT').textContent = t('sbmTopEx', { m: nm });
   $('sbmRS').textContent = `${t(SBM_PER_K[sbmPeriod()][1])} · ${t('sbmSetsN', { n: top.reduce((a, x) => a + x.sets, 0) })}`;
   if(!RS.length){ rg.innerHTML = `<p class="hint">${t('sbmNoneP')}</p>`; card.classList.remove('pre'); return; }
-  const n = RS.length, KR = 10.5, g = 8, pitch = n >= 3 ? 26 : n === 2 ? 30 : 36, w = pitch - g, r0 = [0, 70, 60, 50, 44][n] || 44, Ro = r0 + n * pitch - g, cx = Ro + 16, cy = Ro + 14, GAP = 5, MIN = 30, max = RS[0].tot;
+  // owner 21 Dec: the sets badge sits on the end of its piece and fully hides it (taller than the ring is wide, bigger when there is one ring)
+  const n = RS.length, g = 8, pitch = n >= 3 ? 26 : n === 2 ? 30 : 36, w = pitch - g, KR = Math.max(10.5, w / 2 + 2), r0 = [0, 70, 60, 50, 44][n] || 44, Ro = r0 + n * pitch - g, cx = Ro + 16 + KR - 10.5, cy = Ro + 14 + KR - 10.5, GAP = 0, MIN = Math.max(30, 2 * KR + 8), max = RS[0].tot, kf = 9 * KR / 10.5;
   const tf = `transform="translate(${2 * cx} 0) scale(-1 1) rotate(180 ${cx} ${cy})"`;
   let defs = `<radialGradient id="sbmHubG" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--sbm-hub-hi)"/><stop offset="1" style="stop-color:var(--sbm-hub-lo)"/></radialGradient>`, s = '', knobs = '', d = 0;
   top.forEach(x => { const cv = `var(--sbm-c${x.c})`; defs += `<linearGradient id="sbmEg${x.c}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb,${cv} 60%,var(--t-bg))"/><stop offset=".55" style="stop-color:${cv}"/><stop offset="1" style="stop-color:color-mix(in srgb,${cv} 72%,#fff)"/></linearGradient>`; });
-  RS.forEach((R, k) => { const r = r0 + k * (w + g) + w / 2, C = 2 * Math.PI * r, full = C * (R.tot / max) * .74, ri = r - w * .24;
+  RS.forEach((R, k) => { const r = r0 + k * (w + g) + w / 2, C = 2 * Math.PI * r, full = C * (R.tot / max) * .72, ri = r - w * .24;
     s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" style="animation-delay:${k * 120}ms"/><!--sh${k}-->`;
     const raw = R.segs.map(x => full * x.v / R.tot), tot0 = Math.max(full, R.segs.length * (MIN + GAP)), small = raw.filter(v => v < MIN + GAP).length, bigSum = raw.filter(v => v >= MIN + GAP).reduce((a, v) => a + v, 0), rest = tot0 - small * (MIN + GAP);
     const lens = raw.map(v => v < MIN + GAP ? MIN : Math.max(MIN, v * rest / (bigSum || 1) - GAP)), fullR = lens.reduce((a, v) => a + v + GAP, 0);
-    // each piece is a curved pill (owner 21 Dec): round ends, so the dash is shortened by the ring width and starts half a width in;
-    // its shadow and highlight are drawn per piece so the gaps stay clear
-    let at = 0, sh = '', gl = '';
-    R.segs.forEach((x, j) => { const len = lens[j]; d += 90; const id = esc(x.x.id), pl = Math.max(.01, len - w), po = -(at + w / 2), q = ri / r;
-      sh += `<circle class="seg sh" cx="${cx}" cy="${cy + 1.8}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf} style="transition-delay:${d}ms"/>`;
+    // the pieces of a ring join into one band (owner 21 Dec): square joins, no gaps; only the start is round: the first piece has round
+    // ends and starts half a width in (so it begins at 3 o'clock); its far round end hides under the next piece or its own sets badge
+    let at = w / 2, sh = '', gl = '';
+    R.segs.forEach((x, j) => { const len = lens[j]; d += 90; const id = esc(x.x.id), pl = len, po = -at, q = ri / r, cp = j ? '' : ' cap';
+      sh += `<circle class="seg sh${cp}" cx="${cx}" cy="${cy + 1.8}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf} style="transition-delay:${d}ms"/>`;
       gl += `<circle class="seg gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="0 ${C}" data-to="${pl * q} ${C}" stroke-dashoffset="${po * q}" ${tf} style="transition-delay:${d}ms"/>`;
-      s += `<circle class="segg" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf} style="transition-delay:${d}ms"/>`;
-      s += `<circle class="seg" data-sbmx="${id}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#sbmEg${x.x.c})" stroke-width="${w}" style="--wh:${w + 4}px;transition-delay:${d}ms" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf}/>`;
-      const lbl = sbmSetsLbl(x.sets), bw = Math.max(2 * KR, lbl.length * 5.2 + 8), ang = -2 * Math.PI * (at + len) / C, x0 = cx + r * Math.cos(ang), y0 = cy + r * Math.sin(ang);
-      knobs += `<g class="knob" data-sbmx="${id}" style="transition-delay:${d + 650}ms"><rect x="${x0 - bw / 2}" y="${y0 - KR}" width="${bw}" height="${2 * KR}" rx="${KR}" style="fill:var(--sbm-knob)"/><rect class="kb" x="${x0 - bw / 2}" y="${y0 - KR}" width="${bw}" height="${2 * KR}" rx="${KR}" fill="none" style="stroke:var(--sbm-c${x.x.c})" stroke-width="1.8"/><text x="${x0}" y="${y0 + 3.1}" text-anchor="middle">${lbl}</text></g>`;
+      s += `<circle class="segg${cp}" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf} style="transition-delay:${d}ms"/>`;
+      s += `<circle class="seg${cp}" data-sbmx="${id}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#sbmEg${x.x.c})" stroke-width="${w}" style="--wh:${w + 4}px;transition-delay:${d}ms" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf}/>`;
+      const lbl = sbmSetsLbl(x.sets), bw = Math.max(2 * KR, lbl.length * kf * .58 + 8), ang = -2 * Math.PI * (at + len) / C, x0 = cx + r * Math.cos(ang), y0 = cy + r * Math.sin(ang);
+      knobs += `<g class="knob" data-sbmx="${id}" style="transition-delay:${d + 650}ms"><rect x="${x0 - bw / 2}" y="${y0 - KR}" width="${bw}" height="${2 * KR}" rx="${KR}" style="fill:var(--sbm-knob)"/><rect class="kb" x="${x0 - bw / 2}" y="${y0 - KR}" width="${bw}" height="${2 * KR}" rx="${KR}" fill="none" style="stroke:var(--sbm-c${x.x.c})" stroke-width="1.8"/><text x="${x0}" y="${y0 + kf * .345}" font-size="${kf}" text-anchor="middle">${lbl}</text></g>`;
       at += len + GAP; });
     s = s.replace(`<!--sh${k}-->`, sh) + gl;
     if(n > 1){ const a0 = 7 * Math.PI / 180, a1 = 86 * Math.PI / 180, P = a => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`, fs = Math.min(10, w * .5);
