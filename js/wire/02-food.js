@@ -8,28 +8,32 @@ $('backBtn').addEventListener('click', () => goBack());
 $('backBtn2').addEventListener('click', () => goBack());
 
 
-// 0.8: the Food Library home is a bento grid (renderFoodHub in food.js). A tile opens its page; an arc of the macro ring pops a small bubble instead.
-const FH_BUB = { k: null, tm: 0 };
-function fhBubble(k){ const box = $('fhFoods').querySelector('.fring'), bub = $('fhFoods').querySelector('.fbub'); if(!box || !bub) return; clearTimeout(FH_BUB.tm);
-  box.querySelectorAll('[data-seg]').forEach(a => a.classList.toggle('dim', !!k && a.dataset.seg !== k));
-  if(!k){ FH_BUB.k = null; if(!bub.classList.contains('hide')){ const done = () => { bub.classList.add('hide'); };
-      if(bub.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) bub.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 140 }).onfinish = done; else done(); } return; }
-  const n = foods.filter(f => foodRich(f).includes(k)).length; FH_BUB.k = k;
-  bub.className = 'fbub k-' + k; bub.textContent = t(n === 1 ? 'fhBub1' : 'fhBub', { n, k: t('fhRich1_' + k) });
-  if(bub.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) bub.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: .6 }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.6,1)' });
-  FH_BUB.tm = setTimeout(() => fhBubble(null), 2000); }
+// 0.8: the Food Library home is a bento grid (renderFoodHub in food.js). A tile opens its page; the controls inside it do their own thing.
 // the arc under a tap on the ring: by angle round the centre, so a tap a little off the thin arc (or in the middle) still counts
 function fhSegAt(ring, x, y){ const segs = [...ring.querySelectorAll('[data-seg]')]; if(!segs.length) return null; const r = ring.getBoundingClientRect();
   const a = ((Math.atan2(x - (r.left + r.width / 2), -(y - (r.top + r.height / 2))) / (2 * Math.PI)) + 1) % 1;
   const dist = s => a >= +s.dataset.a0 && a < +s.dataset.a1 ? 0 : Math.min(...[s.dataset.a0, s.dataset.a1].map(v => { const d = Math.abs(a - v); return Math.min(d, 1 - d); }));
   return segs.sort((p, q) => dist(p) - dist(q))[0].dataset.seg; }
-$('fHub').addEventListener('click', e => { const ring = e.target.closest('#fhFoods .fring'), seg = ring && fhSegAt(ring, e.clientX, e.clientY);
-  if(ring){ e.stopPropagation(); if(!seg) return; Phone.haptic(); fhBubble(FH_BUB.k === seg ? null : seg); return; }   // the ring never opens the Foods page; the same arc again closes the bubble
-  if(FH_BUB.k){ fhBubble(null); if(e.target.closest('.fring')) return; }
+const FH_DO = { food: () => { pendingBarcode = null; openForm({}, null, 'new'); }, meal: () => $('mealNewBtn').click(), supp: () => openSuppLib(), prof: () => go('knows') };
+$('fHub').addEventListener('click', e => { const hit = s => e.target.closest(s); let x;
+  if(x = hit('#fhFoods .fring:not(.e)')){ const r = x.getBoundingClientRect(), mid = !e.detail || Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .3, ks = [null, ...[...x.querySelectorAll('[data-seg]')].map(a => a.dataset.seg)];
+    const k = mid ? ks[(ks.indexOf(FHT.mac) + 1) % ks.length] : fhSegAt(x, e.clientX, e.clientY); FHT.mac = !mid && k === FHT.mac ? null : k; Phone.haptic(); fhFoodsTile(); return; }   // the ring never opens the Foods page: an arc = the best foods for that macro (again = back), the middle goes round them
+  if(x = hit('[data-fhfood]')){ fhLogFood(x.dataset.fhfood); return; }
+  if(x = hit('[data-fhmeal]')){ fhMealTap(x.dataset.fhmeal); return; }
+  if(x = hit('[data-fhgo]')){ Phone.haptic(); fhMealGo(+x.dataset.fhgo); return; }
+  if(x = hit('[data-fhsupp]')){ suppTick(x.dataset.fhsupp); return; }
+  if(x = hit('[data-fhtime]')){ const g = SGRP.filter(k => supps.some(s => suppGroup(s) === k)).indexOf(x.dataset.fhtime); go('supps'); setTimeout(() => { const h = document.querySelectorAll('#sList .sgh')[g]; if(h) h.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }, 350); return; }
+  if(x = hit('[data-fhstat]')){ FHT.flip = FHT.flip === x.dataset.fhstat ? null : x.dataset.fhstat; Phone.haptic(); fhProfTile(); return; }
+  if(x = hit('[data-fhdo]')){ FH_DO[x.dataset.fhdo](); return; }
   const b = e.target.closest('[data-fsec]'); if(!b) return;
   if(b.classList.contains('off')){ Phone.haptic(); toast(t('invOffT'), undefined, undefined, 'fridge'); return; } go(b.dataset.fsec); });
 $('fHub').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-fsec]')){ e.preventDefault(); e.target.click(); } });
-document.addEventListener('pointerdown', e => { if(FH_BUB.k && !e.target.closest('#fhFoods .fring')) fhBubble(null); }, true);
+// the Meals plates swipe sideways through the shared drag helper: 1:1 with the finger, a flick or a third of the way turns to the next one
+{ let w = 1, tr = null; dragger($('fhMeals'), { axis: 'x', slop: 8, item: e => e.target.closest('.fhdeck') && (FHT.meals || []).length > 1 ? $('fhMeals').querySelector('.fhtrack') : null,
+    start: s => { tr = s.it; w = tr.offsetWidth || 1; tr._drag = true; tr.style.transition = 'none'; },
+    move: s => { const n = FHT.meals.length, dx = (FHT.i === 0 && s.dx > 0) || (FHT.i === n - 1 && s.dx < 0) ? rubber(s.dx, 60) : s.dx; tr.style.transform = `translate3d(${(-FHT.i * w + dx).toFixed(1)}px,0,0)`; },
+    end: (s, ok) => { tr._drag = false; void tr.offsetWidth; tr.style.transition = ''; const d = ok && (Math.abs(s.dx) > w / 3 || Math.abs(s.vx) > .35 && Math.sign(s.vx) === Math.sign(s.dx)) ? -Math.sign(s.dx) : 0, i = FHT.i + d;
+      if(d && i >= 0 && i < FHT.meals.length){ FHT.i = i; Phone.haptic(); } fhMealsTile(); } }); }
 const FOOD_CAR = pillCarousel($('fTabs'), {
   items: [{ key: 'foods', label: () => t('tabStore') }, { key: 'mymeals', label: () => t('tabMyMeals') }, { key: 'meals', label: () => t('tabMeals') }, { key: 'supps', label: () => t('tabSupps') },
     { key: 'knows', label: () => t('tabKnows') },   // Coaches 3.0 B4: What Your Coach Thinks Of You (a quiet page, never pushed)
