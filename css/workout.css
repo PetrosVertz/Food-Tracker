@@ -1193,7 +1193,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sbmRings .rsvg{display:block;margin:0 auto;overflow:visible;max-width:100%;height:auto}
 #sbmRings .trk{fill:none;stroke:var(--t-line);opacity:.35;transform-box:fill-box;transform-origin:center;animation:sbmTrk .6s cubic-bezier(.22,1,.36,1) both}
 @keyframes sbmTrk{from{opacity:0;transform:scale(.85)}}
-#sbmRings .seg,#sbmRings .segg{fill:none;stroke-linecap:butt;transition:stroke-dasharray .75s cubic-bezier(.22,1,.36,1),opacity .45s cubic-bezier(.22,1,.36,1),stroke-width .35s cubic-bezier(.34,1.56,.5,1)}
+#sbmRings .seg,#sbmRings .segg{fill:none;stroke-linecap:round;transition:stroke-dasharray .75s cubic-bezier(.22,1,.36,1),opacity .45s cubic-bezier(.22,1,.36,1),stroke-width .35s cubic-bezier(.34,1.56,.5,1)}
 #sbmRings .segg{stroke:var(--sbm-grey);pointer-events:none}
 #sbmRings .seg[data-sbmx]{cursor:pointer}
 #sbmRings .seg.sh{stroke:#000;opacity:.35;pointer-events:none}

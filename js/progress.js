@@ -198,9 +198,17 @@ function renderProgress(){
 function sbmWheelMark(){ const ul = document.querySelector('#gProgV .sbmwl'); if(!ul) return; const c = ul.scrollTop / SBM_ROW;
   [...ul.children].forEach((li, i) => { const d = Math.min(Math.abs(i - c), 3); li.style.transform = `scale(${1 - d * .07})`; li.style.opacity = 1 - d * .22;
     const on = li.dataset.sbmm === SBM.cur; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); }); }
-function sbmWheelTo(key, how){ const ul = document.querySelector('#gProgV .sbmwl'); if(!ul) return; const i = SBM.list.findIndex(x => x.m.key === key);
-  SBM.quiet = true; ul.scrollTo({ top: i * SBM_ROW, behavior: how === 'smooth' && !reducedMotion() ? 'smooth' : 'auto' }); clearTimeout(SBM.qt);
-  SBM.qt = setTimeout(() => { SBM.quiet = false; sbmWheelMark(); }, how === 'smooth' ? 450 : 0); sbmWheelMark(); }
+// the glide is driven here with snapping paused: iPhone Safari ignores (or snaps back) a smooth scrollTo on a snapping list (owner video 21 Dec)
+function sbmWheelTo(key, how){ const ul = document.querySelector('#gProgV .sbmwl'); if(!ul) return; const i = SBM.list.findIndex(x => x.m.key === key), to = i * SBM_ROW;
+  cancelAnimationFrame(SBM.ga); clearTimeout(SBM.qt); SBM.quiet = true;
+  const done = () => { ul.style.scrollSnapType = ''; ul.scrollTop = to; SBM.qt = setTimeout(() => { SBM.quiet = false; sbmWheelMark(); }, 60); sbmWheelMark(); };
+  const from = ul.scrollTop; if(how !== 'smooth' || reducedMotion() || Math.abs(to - from) < 1){ done(); return; }
+  ul.style.scrollSnapType = 'none'; const ms = Math.min(420, 220 + Math.abs(to - from) * .8), t0 = performance.now();
+  const stop = () => { cancelAnimationFrame(SBM.ga); ul.style.scrollSnapType = ''; SBM.quiet = false; };   // a finger on the wheel takes over
+  ul.addEventListener('touchstart', stop, { once: true, passive: true });
+  const step = n => { const k = Math.min(1, (n - t0) / ms), e = 1 - (1 - k) ** 3; ul.scrollTop = from + (to - from) * e; sbmWheelMark();
+    if(k < 1) SBM.ga = requestAnimationFrame(step); else { ul.removeEventListener('touchstart', stop); done(); } };
+  SBM.ga = requestAnimationFrame(step); }
 // called on scroll (wire/04): when the wheel settles, the muscle in the lens is picked
 function sbmWheelScroll(){ if(SBM.quiet) return; sbmWheelMark(); clearTimeout(SBM.wt);
   SBM.wt = setTimeout(() => { const ul = document.querySelector('#gProgV .sbmwl'); if(!ul) return; const i = Math.max(0, Math.min(SBM.list.length - 1, Math.round(ul.scrollTop / SBM_ROW)));
@@ -262,23 +270,26 @@ function sbmDrawRings(now){
   $('sbmRT').textContent = t('sbmTopEx', { m: nm });
   $('sbmRS').textContent = `${t(SBM_PER_K[sbmPeriod()][1])} · ${t('sbmSetsN', { n: top.reduce((a, x) => a + x.sets, 0) })}`;
   if(!RS.length){ rg.innerHTML = `<p class="hint">${t('sbmNoneP')}</p>`; card.classList.remove('pre'); return; }
-  const n = RS.length, KR = 10.5, g = 8, pitch = n >= 3 ? 26 : n === 2 ? 30 : 36, w = pitch - g, r0 = [0, 70, 60, 50, 44][n] || 44, Ro = r0 + n * pitch - g, cx = Ro + 16, cy = Ro + 14, GAP = 2.6, MIN = 30, max = RS[0].tot;
+  const n = RS.length, KR = 10.5, g = 8, pitch = n >= 3 ? 26 : n === 2 ? 30 : 36, w = pitch - g, r0 = [0, 70, 60, 50, 44][n] || 44, Ro = r0 + n * pitch - g, cx = Ro + 16, cy = Ro + 14, GAP = 5, MIN = 30, max = RS[0].tot;
   const tf = `transform="translate(${2 * cx} 0) scale(-1 1) rotate(180 ${cx} ${cy})"`;
   let defs = `<radialGradient id="sbmHubG" cx=".35" cy=".3" r=".9"><stop offset="0" style="stop-color:var(--sbm-hub-hi)"/><stop offset="1" style="stop-color:var(--sbm-hub-lo)"/></radialGradient>`, s = '', knobs = '', d = 0;
   top.forEach(x => { const cv = `var(--sbm-c${x.c})`; defs += `<linearGradient id="sbmEg${x.c}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb,${cv} 60%,var(--t-bg))"/><stop offset=".55" style="stop-color:${cv}"/><stop offset="1" style="stop-color:color-mix(in srgb,${cv} 72%,#fff)"/></linearGradient>`; });
   RS.forEach((R, k) => { const r = r0 + k * (w + g) + w / 2, C = 2 * Math.PI * r, full = C * (R.tot / max) * .74, ri = r - w * .24;
-    s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" style="animation-delay:${k * 120}ms"/>`;
+    s += `<circle class="trk" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" style="animation-delay:${k * 120}ms"/><!--sh${k}-->`;
     const raw = R.segs.map(x => full * x.v / R.tot), tot0 = Math.max(full, R.segs.length * (MIN + GAP)), small = raw.filter(v => v < MIN + GAP).length, bigSum = raw.filter(v => v >= MIN + GAP).reduce((a, v) => a + v, 0), rest = tot0 - small * (MIN + GAP);
     const lens = raw.map(v => v < MIN + GAP ? MIN : Math.max(MIN, v * rest / (bigSum || 1) - GAP)), fullR = lens.reduce((a, v) => a + v + GAP, 0);
-    s += `<circle class="seg sh" cx="${cx}" cy="${cy + 1.8}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${fullR - GAP} ${C}" ${tf} style="transition-delay:${d}ms"/>`;
-    let at = 0;
-    R.segs.forEach((x, j) => { const len = lens[j]; d += 90; const id = esc(x.x.id);
-      s += `<circle class="segg" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${len} ${C}" stroke-dashoffset="${-at}" ${tf} style="transition-delay:${d}ms"/>`;
-      s += `<circle class="seg" data-sbmx="${id}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#sbmEg${x.x.c})" stroke-width="${w}" style="--wh:${w + 4}px;transition-delay:${d}ms" stroke-dasharray="0 ${C}" data-to="${len} ${C}" stroke-dashoffset="${-at}" ${tf}/>`;
+    // each piece is a curved pill (owner 21 Dec): round ends, so the dash is shortened by the ring width and starts half a width in;
+    // its shadow and highlight are drawn per piece so the gaps stay clear
+    let at = 0, sh = '', gl = '';
+    R.segs.forEach((x, j) => { const len = lens[j]; d += 90; const id = esc(x.x.id), pl = Math.max(.01, len - w), po = -(at + w / 2), q = ri / r;
+      sh += `<circle class="seg sh" cx="${cx}" cy="${cy + 1.8}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf} style="transition-delay:${d}ms"/>`;
+      gl += `<circle class="seg gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="0 ${C}" data-to="${pl * q} ${C}" stroke-dashoffset="${po * q}" ${tf} style="transition-delay:${d}ms"/>`;
+      s += `<circle class="segg" cx="${cx}" cy="${cy}" r="${r}" stroke-width="${w}" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf} style="transition-delay:${d}ms"/>`;
+      s += `<circle class="seg" data-sbmx="${id}" cx="${cx}" cy="${cy}" r="${r}" stroke="url(#sbmEg${x.x.c})" stroke-width="${w}" style="--wh:${w + 4}px;transition-delay:${d}ms" stroke-dasharray="0 ${C}" data-to="${pl} ${C}" stroke-dashoffset="${po}" ${tf}/>`;
       const lbl = sbmSetsLbl(x.sets), bw = Math.max(2 * KR, lbl.length * 5.2 + 8), ang = -2 * Math.PI * (at + len) / C, x0 = cx + r * Math.cos(ang), y0 = cy + r * Math.sin(ang);
       knobs += `<g class="knob" data-sbmx="${id}" style="transition-delay:${d + 650}ms"><rect x="${x0 - bw / 2}" y="${y0 - KR}" width="${bw}" height="${2 * KR}" rx="${KR}" style="fill:var(--sbm-knob)"/><rect class="kb" x="${x0 - bw / 2}" y="${y0 - KR}" width="${bw}" height="${2 * KR}" rx="${KR}" fill="none" style="stroke:var(--sbm-c${x.x.c})" stroke-width="1.8"/><text x="${x0}" y="${y0 + 3.1}" text-anchor="middle">${lbl}</text></g>`;
       at += len + GAP; });
-    s += `<circle class="seg gl" cx="${cx}" cy="${cy}" r="${ri}" stroke-width="1.4" stroke-dasharray="0 ${C}" data-to="${(fullR - GAP) * ri / r} ${C}" ${tf} style="transition-delay:${d}ms"/>`;
+    s = s.replace(`<!--sh${k}-->`, sh) + gl;
     if(n > 1){ const a0 = 7 * Math.PI / 180, a1 = 86 * Math.PI / 180, P = a => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`, fs = Math.min(10, w * .5);
       defs += `<path id="sbmHp${k}" d="M${P(a0)} A${r} ${r} 0 0 1 ${P(a1)}"/>`;
       s += `<text class="hname" data-sbmpart="${R.h}" font-size="${fs}" dy="${fs * .36}"><textPath href="#sbmHp${k}">${esc(R.name.toLocaleUpperCase(lang === 'el' ? 'el-GR' : 'en-GB'))}</textPath></text>`; } });
