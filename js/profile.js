@@ -322,7 +322,7 @@ function lbListHtml(){
   return `${list}${empty}${join}<button class="btn pform" type="button" data-orm>${svgIcon('plus', 18, 2.2)}<span>${esc(t('ormAdd'))}</span></button>`;
 }
 function lbHtml(){
-  return `<h3 class="pfh">${svgIcon('podium', 18, 2)}<span>${esc(t('pfBoards'))}</span></h3><p class="pfsub">${esc(t('pfBoardsSub'))}</p><div class="lbcar" id="lbCar" aria-label="${esc(t('pfBoards'))}"></div>
+  return `<h3 class="pfh">${colorIcon('podium', 22)}<span>${esc(t('pfBoards'))}</span></h3><p class="pfsub">${esc(t('pfBoardsSub'))}</p><div class="lbcar" id="lbCar" aria-label="${esc(t('pfBoards'))}"></div>
     <div class="pfcard pfboards lblist" id="lbList">${lbListHtml()}</div>`;
 }
 // the carousel is built again each time the Social Hub is drawn (renderProfile), then shows the remembered lift without a glide
@@ -357,12 +357,12 @@ function renderProfile(){
   const rkBtns = `<span class="pfrkb"><button class="pflink" type="button" data-rkcustom>${esc(t('rkCustomize'))}</button>${custom ? `<button class="pflink" type="button" data-rkreset>${esc(t('rkReset'))}</button>` : ''}</span>`;
   box.innerHTML = circles
     + `<div class="pfacts"><button class="btn pfshare" type="button" id="pfShare">${svgIcon('share', 18, 2.2)}<span>${esc(t('pfShare'))}</span></button>`
-    + `<button class="btn pfshare pfach" type="button" id="pfAch" aria-label="${esc(t('achBtn'))}">${svgIcon('medal', 18, 2.2)}<span>${esc(t('achBtn'))}</span></button></div>`
-    + `<div class="pfcard pfpr pfrkfull${picks.length ? ' tr-' + picks[0].tier : ''}"><small class="pflab">${svgIcon('medal', 16, 2)}${esc(t('pfHighRank'))}</small>${rk}${d.ranks.length ? rkBtns : ''}</div>`
+    + `<button class="btn pfshare pfach" type="button" id="pfAch" aria-label="${esc(t('achBtn'))}">${colorIcon('medal', 22)}<span>${esc(t('achBtn'))}</span></button></div>`
+    + `<div class="pfcard pfpr pfrkfull${picks.length ? ' tr-' + picks[0].tier : ''}"><small class="pflab">${colorIcon('medal', 20)}${esc(t('pfHighRank'))}</small>${rk}${d.ranks.length ? rkBtns : ''}</div>`
     + lbHtml()
-    + `<h3 class="pfh">${svgIcon('progress', 18, 2)}<span>${esc(t('pfStats'))}</span><button class="iconbtn pfshuf" type="button" data-statshuf aria-label="${esc(t('stShuffle'))}">${pfIcon(ICO_SHUF, 20)}</button></h3>`
+    + `<h3 class="pfh">${colorIcon('progress', 22)}<span>${esc(t('pfStats'))}</span><button class="iconbtn pfshuf" type="button" data-statshuf aria-label="${esc(t('stShuffle'))}">${pfIcon(ICO_SHUF, 20)}</button></h3>`
     + `<p class="pfsub">${esc(t(statPins().length >= STAT_PIN_MAX ? 'stPinsFull' : 'stPinsSub', { n: statPins().length, m: STAT_PIN_MAX }))}</p>`
     + `<div class="pfstatgrid">${statCards()}</div>`
-    + `<button class="btn pform" type="button" data-statall>${svgIcon('progress', 18, 2)}<span>${esc(t('stViewAll'))}</span></button>`;
+    + `<button class="btn pform" type="button" data-statall>${colorIcon('progress', 22)}<span>${esc(t('stViewAll'))}</span></button>`;
   lbCarMount();
 }
