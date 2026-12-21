@@ -42,6 +42,8 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   await page.evaluate(() => { const d = curDay; (dayLog[d] = dayLog[d] || []).push({ id: 'yy1', time: '23:00', kind: 'meal', name: 'Soup', amt: 100, unit: 'g', kcal: 100, p: 5, c: 10, f: 2 }); saveLog(); });
   await sleep(200); ok(!(await bubble()), 'viewing yesterday: logging there never asks');
   await page.evaluate(() => { curDay = todayKey(); });
+  // owner 22 Dec 2026: the Supplements box is on yesterday, where the late-night food went
+  ok(await page.evaluate(() => { const k = supps; supps = [{ id: 's1', name: 'Creatine', dose: 5, unit: 'g', often: 'daily', times: ['any'] }]; curDay = addDays(todayKey(), -1); renderToday(); const r = !!document.querySelector('#suppShow .spbox:not(.shold)'); supps = k; curDay = todayKey(); renderToday(); return r; }), 'a food answered Yesterday: the Supplements box shows on yesterday');
   // 4. Today keeps it; the settings button forgets the habit
   await add('Milk'); await sleep(250); await page.click('#lateDay [data-ld="t"]'); await sleep(200);
   ok(await where('Milk') === 'today', 'Today: the food stays on today');
