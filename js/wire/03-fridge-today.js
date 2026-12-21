@@ -275,7 +275,7 @@ $('tgSave').addEventListener('click', saveTargets);
 $('tgPopSave').addEventListener('click', () => { Phone.haptic(); saveTargets(); close('ovTargets'); });
 
 // owner 17 Dec (design C): the Supplements box on My Food Log: tap the header to open / close, tick a circle = taken now (js/supplements.js suppTick)
-$('suppShow').addEventListener('click', e => { if(e.target.closest('[data-stog]')) return suppBoxToggle(); const c = e.target.closest('[data-ssid]'); if(c && e.target.closest('[data-stick]')) suppTick(c.dataset.ssid); });
+$('suppShow').addEventListener('click', e => { if(e.target.closest('[data-stog]')) return suppBoxToggle(); const c = e.target.closest('[data-ssid]'); if(c && e.target.closest('[data-stick]')) suppTick(c.dataset.ssid, curDay); });
 $('planShow').addEventListener('click', e => {
   const b = e.target.closest('[data-plog]'); if(!b) return;
   planAddItem(+b.dataset.plog, +b.dataset.pj);

@@ -98,7 +98,20 @@ const tapC = async (p, sel) => { await p.$eval(sel, e => e.scrollIntoView({ bloc
     // a supplement with no needs (melatonin) shows no box; yesterday shows no cards
     a = await p.evaluate(() => { supps = [{ id: 'm1', name: 'Melatonin', qid: 'melatonin', dose: 1, unit: 'mg', often: 'daily', times: ['bed'] }]; renderToday(); const box = $('dSuppNeed').innerHTML;
       curDay = addDays(todayKey(), -1); renderToday(); const y = document.querySelectorAll('#suppShow .sbr').length; curDay = todayKey(); renderToday(); return { box, y, t: document.querySelectorAll('#suppShow .sbr').length }; });
-    must(a.box === '' && a.y === 0 && a.t === 1, `no needs → no box; box only on today (yesterday ${a.y} rows, today ${a.t})`);
+    must(a.box === '' && a.y === 0 && a.t === 1, `no needs → no box; a day without foods has no Supplements box (yesterday ${a.y} rows, today ${a.t})`);
+    // owner 22 Dec 2026: "if you add it yesterday, it goes yesterday": the box is on the day the food is on and its ticks count for that day only
+    await p.evaluate(() => close('ovAdv')); await p.waitForTimeout(500);
+    await p.evaluate(() => { const y = addDays(todayKey(), -1); supps = [{ id: 's1', name: 'Creatine', dose: 5, unit: 'g', often: 'daily', times: ['any'], usualTime: '09:15', createdAt: addDays(y, -5) + 'T10:00:00Z' }, { id: 'nw', name: 'Zinc', dose: 1, unit: 'tab', often: 'daily', times: ['any'], createdAt: new Date().toISOString() }];
+      suppLog = {}; dayLog[y] = []; ui.suppOpen = true; curDay = y; renderToday(); dayLog[y] = [{ id: 'y1', time: '23:00', kind: 'meal', refId: 'm2', name: 'Soup', amt: 100, unit: 'g', kcal: 100, p: 5, c: 10, f: 2 }]; renderToday(); });
+    await p.waitForTimeout(1200); b = await box();
+    must(!!b && !b.hold && b.rows.length === 1 && b.rows[0].startsWith('Creatine'), `first food on yesterday: the box comes in there, without a supplement added only today (${b && b.rows.join(', ')})`);
+    await tapC(p, '#suppShow [data-stick]'); await p.waitForTimeout(500); b = await box();
+    a = await p.evaluate(() => ({ y: takesOf(addDays(todayKey(), -1), 's1').join(), t: takesOf(todayKey(), 's1').length }));
+    must(b.num === '1/1' && a.y === '09:15' && a.t === 0, `a tick there counts for yesterday, not today (yesterday ${a.y}, today ${a.t})`);
+    await p.evaluate(() => { const b = document.querySelector('#toast button'); if(b) b.click(); }); await p.waitForTimeout(300);
+    must(await p.evaluate(() => takesOf(addDays(todayKey(), -1), 's1').length === 0), 'Undo there takes it back from yesterday');
+    a = await p.evaluate(() => { const m = addDays(todayKey(), 1); dayLog[m] = [{ ...dayLog[curDay][0], id: 'm9' }]; curDay = m; renderToday(); const n = document.querySelectorAll('#suppShow .spbox').length; delete dayLog[m]; curDay = todayKey(); renderToday(); return n; });
+    must(a === 0, 'a day still to come has no box');
     // Light mode: the box and card text read
     const pl = await open(browser, port, { hash: '#today', light: true });
     const c = await pl.evaluate(() => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
