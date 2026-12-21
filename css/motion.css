@@ -107,3 +107,23 @@ body.pillswap :is(#fab,#fab2,.coachpill):not(.pillghost){opacity:0!important;tra
 .tr-rip{transition:none} .tr-dot[data-ph="up"] .tr-rip{transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s ease-out}
 .tr-btns button,.tr-pp,.tr-skip{transition:transform .18s cubic-bezier(.2,.8,.2,1)} .tr-btns button:active,.tr-pp:active{transform:scale(.96)}
 .tr-calm *{transition:none!important;animation:none!important}
+
+/* RECOVERY+ one screen (owner 21 Dec 2026, js/gym.js renderRecovery / recWinFill): the cards rise in one after another, the score ring fills piece by
+   piece, the bars fill, a tapped card sinks a little and springs back; in the windows the cards rise as the window opens (not on a quiet refresh),
+   another muscle slides across in place, a legend jump flashes its card. transform and opacity only; all off with Reduce Motion. */
+@keyframes rxRise{from{opacity:0;transform:translate3d(0,14px,0) scale(.985)}} @keyframes rxFill{from{stroke-dasharray:0 999}}
+@keyframes rxBar{from{transform:scaleX(0)}} @keyframes rxZoom{from{opacity:0;transform:scale(.86)}}
+@keyframes rxSwOut{to{opacity:0;transform:translate3d(-28px,0,0)}} @keyframes rxSwIn{from{opacity:0;transform:translate3d(36px,0,0)}}
+@keyframes rxFlash{0%,100%{box-shadow:var(--rx-hi)}35%{box-shadow:0 0 0 2px var(--c,var(--t-accent))}}
+@media (prefers-reduced-motion:no-preference){
+  .rxtapc{transition:transform .45s cubic-bezier(.34,1.4,.64,1)} .rxtapc:active{transform:scale(.975);transition:transform .12s cubic-bezier(.22,1,.36,1)}
+  #gRecV:not(.rxquiet) .rxone>*{animation:rxRise .55s cubic-bezier(.22,1,.36,1) both} #gRecV:not(.rxquiet) .rxone>:nth-child(2){animation-delay:55ms} #gRecV:not(.rxquiet) .rxone>:nth-child(3){animation-delay:110ms}
+  #gRecV:not(.rxquiet) .rsgf,.overlay.open:not(.rsquiet) .rsgf{animation:rxFill .9s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(160ms + var(--i,0) * 120ms)}
+  .rxbar2 i{transform-origin:left center} #gRecV:not(.rxquiet) .rxbar2 i,.overlay.open:not(.rsquiet) .rxbar2 i{animation:rxBar .8s cubic-bezier(.22,1,.36,1) .2s both}
+  .overlay.open:not(.rsquiet) .rswin>*{animation:rxRise .5s cubic-bezier(.22,1,.36,1) both} .overlay.open:not(.rsquiet) .rswin>:nth-child(2){animation-delay:50ms}
+  .overlay.open:not(.rsquiet) .rswin>:nth-child(3){animation-delay:100ms} .overlay.open:not(.rsquiet) .rswin>:nth-child(n+4){animation-delay:150ms}
+  .overlay.open:not(.rsquiet) .rszoom svg{animation:rxZoom .6s cubic-bezier(.22,1,.36,1) .08s both}
+  .rswin.rsout{animation:rxSwOut .18s cubic-bezier(.4,0,.9,.55) forwards} .rswin.rsin{animation:rxSwIn .44s cubic-bezier(.22,1,.36,1)}
+  .rspart.rsflash{animation:rxFlash 1.1s ease both}
+  .rschips button,.rswm,.rswk{transition:transform .4s cubic-bezier(.34,1.4,.64,1)} .rschips button:active,.rswm:active,.rswk:active{transform:scale(.96);transition-duration:.1s}
+}

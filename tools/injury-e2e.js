@@ -52,12 +52,17 @@ const port = srv.address().port;
   await say('my back is sore'); await tap('injQ1', 'No'); await tap('injQ2', 'No'); await tap('injQ3', 'No'); await sleep(100);
   ok(!/back/.test(await flags()) && await p.evaluate(() => /normal training soreness/.test(__ch.said.join(' '))), 'normal soreness: no mark, a calm answer');
   ok(await p.evaluate(() => { let c = 0; __ch.cardsL = []; return gymCoachSend('how do I avoid injuries?', { id: 'gym', say(){}, cards(){ c++; return []; }, status(){}, ask: () => Promise.reject(new Error('x')) }).catch(() => {}).then(() => c === 0); }), 'a general question about injuries is not taken as a problem');
-  // 4. the Recovery page lists the marks with their safe time; Mark As Healed removes one
+  // 4. the Recovery page: a marked muscle on the body opens its window with the mark and its safe time; Mark As Healed removes it
   await p.evaluate(() => { location.hash = 'gym-rec'; }); await sleep(800);
-  let v = await p.evaluate(() => [...document.querySelectorAll('#gRecV .injal')].map(e => e.className.split(' ')[1] + ':' + e.querySelector('b').textContent + ':' + e.querySelector('small').textContent));
-  ok(v.length === 3 && v.some(x => /^red:Risk of Injury · Hamstrings:Safe to train in 7 days$/.test(x)), 'Recovery page: Muscle Alerts with "Risk of Injury" and the safe time ' + JSON.stringify(v));
+  const muAl = g => p.evaluate(async g => { document.querySelectorAll('#recFig path[data-h]').forEach(x => { if(x.dataset.h === g && !window.__t){ window.__t = 1; x.dispatchEvent(new MouseEvent('click', { bubbles: true })); } }); window.__t = 0;
+    await new Promise(f => setTimeout(f, 700)); return [...document.querySelectorAll('#ovRecMuBd .injal')].map(e => e.className.split(' ')[1] + ':' + e.querySelector('b').textContent + ':' + e.querySelector('small').textContent).concat((document.querySelector('#ovRecMuBd .rschip') || {}).textContent || ''); }, g);
+  let v = await muAl('hamstrings');
+  ok(v.length === 2 && /^red:Risk of Injury · Hamstrings:Safe to train in 7 days$/.test(v[0]) && /Injured/.test(v[1]), 'Recovery page: a tap on the hamstrings opens their window with "Risk of Injury", the safe time and Injured ' + JSON.stringify(v));
   if(shots) await p.screenshot({ path: path.join(shots, 'inj-recovery.png'), fullPage: false });
-  await p.click('#gRecV .injal.orange [data-injheal]'); await sleep(250); ok(!/calves/.test(await flags()), 'Mark As Healed removes the mark');
+  await p.click('#ovRecMu .pbk'); await sleep(500);
+  v = await muAl('calves'); ok(v.length === 2 && /^orange:/.test(v[0]) && /Strained/.test(v[1]), 'a cramp shows as Strained in the calves window ' + JSON.stringify(v));
+  await p.click('#ovRecMuBd .injal.orange [data-injheal]'); await sleep(250); ok(!/calves/.test(await flags()) && !(await p.evaluate(() => document.querySelector('#ovRecMuBd .injal'))), 'Mark As Healed removes the mark (the window updates in place)');
+  await p.click('#ovRecMu .pbk'); await sleep(500);
   // 5. during a workout: the mark waits until the workout ends; the next workout warns on cards that train that muscle
   await p.evaluate(() => { startSession({ id: 't', name: 'Legs', exercises: [{ exId: 'leg_ext', sets: 2, reps: '10', rest: 90 }, { exId: 'lying_curl', sets: 2, reps: '10', rest: 90 }] }); }); await sleep(700);
   await say('I tore something in my quad, sharp pain'); await sleep(100); await apply();

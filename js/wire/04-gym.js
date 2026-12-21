@@ -563,13 +563,35 @@ $('stAllList').addEventListener('click', e => { const b = e.target.closest('[dat
 $('ormList').addEventListener('click', e => { const b = e.target.closest('[data-ormdel]'); if(b){ Phone.haptic(); delOrm(b.dataset.ormdel); } });
 $('pfBody').addEventListener('click', e => { if(!e.target.closest('[data-tierbody]')) return; Phone.haptic(); openSettings(); setTimeout(() => { fillSettings(); open('ovSBody'); }, 360); });
 
-// RECOVERY+ page: a muscle card opens / closes (one at a time); a tap on a watched muscle on the body opens its card; no data yet: Start A Workout
+// RECOVERY+ page (owner 21 Dec 2026): the score card opens Recovery Insights, a muscle on the body opens its window, the workout card opens
+// Workout Readiness; no data yet: Start A Workout
 $('gRecV').addEventListener('click', e => {
-  const c = e.target.closest('.rxch'); if(c){ Phone.haptic(); recOpen(c.closest('.rxcard').dataset.rg); return; }
   if(e.target.closest('[data-recstart]')){ Phone.haptic(); $('gStart').click(); return; }
+  const w = e.target.closest('[data-recwin]'); if(w){ Phone.haptic(); recWinOpen(w.dataset.recwin === 'ins' ? 'ovRecIns' : 'ovRecWk'); return; }
   const p = e.target.closest('#recFig path[data-h]'), g = p && RecoveryCore.GROUP[p.dataset.h];
-  if(g && document.querySelector(`#recTiles .rxcard[data-rg="${g}"]`)){ Phone.haptic(); recOpen(g, true); }
+  if(g && (RecoveryPlus.compute().tr.evidence.sessionsTotal || injShown().some(f => f.head ? RecoveryCore.GROUP[f.head] === g : f.group === g))){ Phone.haptic(); recMuOpen(g); }   // no workouts yet: only a marked muscle opens
 });
+addEventListener('resize', () => recFit(), { passive: true }); addEventListener('hashchange', () => setTimeout(recFit, 60));
+// Recovery Insights: a part in the legend glides to its card
+$('ovRecInsBd').addEventListener('click', e => { const j = e.target.closest('[data-rsjump]'); if(!j) return; const c = $('ovRecInsBd').querySelector(`[data-rspart="${j.dataset.rsjump}"]`); if(!c) return;
+  Phone.haptic(); c.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); c.classList.remove('rsflash'); void c.offsetWidth; c.classList.add('rsflash'); });
+// Workout Readiness: a row opens (one at a time, remembered for this visit); a muscle in it slides its window in; Start = the usual Start Workout
+$('ovRecWkBd').addEventListener('click', e => {
+  const m = e.target.closest('[data-recmu]'); if(m){ Phone.haptic(); recMuOpen(m.dataset.recmu); return; }
+  const h = e.target.closest('.rswrh'); if(!h) return; const row = h.closest('[data-recwk]'); Phone.haptic();
+  REC_WK = row.dataset.recwk; $('ovRecWkBd').querySelectorAll('[data-recwk]').forEach(r => { const on = r === row; r.classList.toggle('open', on); r.querySelector('.rswrh').setAttribute('aria-expanded', on); });
+  $('ovRecWkFt').innerHTML = recWkFoot(); });
+$('ovRecWkFt').addEventListener('click', e => { if(!e.target.closest('[data-recgo]')) return; const tp = tpls.find(x => x.id === REC_WK); if(!tp) return;
+  Phone.haptic(); ['ovRecMu', 'ovRecWk', 'ovRecIns'].forEach(id => close(id)); setTimeout(() => startSession(tp), 260); });
+// the muscle window: Mark As Healed (Undo in the toast); a workout that trains it (back to Workout Readiness with that row open); another muscle swaps in place
+$('ovRecMuBd').addEventListener('click', e => {
+  const b = e.target.closest('[data-injheal]'); if(b){ Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave();
+    toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }, 'recovery'); renderRecovery(); return; }
+  const w = e.target.closest('[data-recwkgo]'); if(w){ Phone.haptic(); REC_WK = w.dataset.recwkgo;
+    if($('ovRecWk').classList.contains('open') && $('ovRecMu')._deep === $('ovRecWk')){ recWinFill('ovRecWk', true); close('ovRecMu'); } else recWinOpen('ovRecWk'); return; }
+  const s = e.target.closest('[data-recswap]'); if(s){ Phone.haptic(); recMuSwap(s.dataset.recswap); } });
+// the muscle stops breathing on the body once its window has closed
+new MutationObserver(() => { if(!$('ovRecMu').classList.contains('open') && REC_SEL){ REC_SEL = null; recSelPaint(); } }).observe($('ovRecMu'), { attributes: true, attributeFilter: ['class'] });
 // the "?" next to the title, and its window's food / sleep data switches (settings.recNoFood / recNoSleep: off = not read, not shared)
 $('gRecHelp').innerHTML = `<span>${svgIcon('qmark', 16, 2.2)}</span>`;
 $('gRecHelp').addEventListener('click', () => { Phone.haptic(); openRecHelp(); });
@@ -622,8 +644,6 @@ $('sesBody').addEventListener('click', e => { const d = e.target.closest('.attdi
   const tl = e.target.closest('[data-adk]'); if(tl && !d._ad.closing) attDialGo(d, +tl.dataset.adk, 0); });
 $('sesBody').addEventListener('keydown', e => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const d = e.target.closest('.attdial'); if(!d || !d._ad || !e.target.closest('.adtrack')) return;
   e.preventDefault(); attDialGo(d, d._ad.cur + (e.key === 'ArrowRight' ? 1 : -1), 0); });
-// a muscle the coach marked: "Mark As Healed" removes the mark (the map goes back to the usual recovery colours)
-$('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }, 'recovery'); renderRecovery(); });
 
 // owner 21 Dec 2026 (video): only the card you are on opens its wheel. The next card's button sits under the tip while the page settles after a swipe;
 // a press there opened the wheel (and Swap) for the next exercise.
