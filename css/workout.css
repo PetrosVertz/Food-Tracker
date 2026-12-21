@@ -32,7 +32,17 @@
 .wthead b{font-size:24px;font-weight:800;letter-spacing:-.4px}
 .wthead small{display:block;font-size:12px;color:var(--muted)} .wthead small.up{color:var(--ok)} .wthead small.down{color:var(--orange)}
 .wtchart{display:block;width:100%;height:auto}
-.wtchart text{fill:var(--muted);font-size:10px;font-family:inherit}
+.wtchart text{fill:var(--t-muted);font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+/* The graph window (owner, 22 Dec 2026, look B "Deep Glass"): every line / bar graph sits in one sunken screen, darker than the page it is on, with a
+   soft inner shadow on top and a thin light lip under it; no coloured box. The last point is an open dot without a glow. Its motion: ui.js graphFlow */
+:root{--gw-a:color-mix(in srgb,var(--t-bg) 72%,var(--t-card));--gw-b:color-mix(in srgb,var(--t-bg) 55%,var(--t-card));
+  --gw-sh:inset 0 2px 8px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.08)}
+:root[data-theme="light"]{--gw-a:color-mix(in srgb,var(--t-bg) 97%,#000);--gw-b:color-mix(in srgb,var(--t-bg) 88%,#fff);
+  --gw-sh:inset 0 2px 7px rgba(20,24,30,.13),inset 0 0 0 1px rgba(20,24,30,.05),0 1px 0 rgba(255,255,255,.9)}
+.gwin{display:block;width:100%;height:auto;box-sizing:border-box;border:0;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,var(--gw-a),var(--gw-b));box-shadow:var(--gw-sh)}
+.gwl{stroke:var(--t-muted);stroke-opacity:.16;stroke-width:1} .gwl.b{stroke-opacity:.36}
+.gwd{fill:var(--gw-b);stroke:currentColor;stroke-width:2.4}
+.wavg{stroke:var(--t-muted);stroke-opacity:.6}
 .wtempty{padding:22px 6px;text-align:center;color:var(--muted);font-size:13px}
 .wibox.wismall{margin-top:var(--s2);padding:var(--s2) 10px;border-radius:14px}
 .wismall .brandrow{gap:var(--s2);align-items:center} .wismall label{margin:0;flex:1;font-size:13px;text-transform:none;letter-spacing:0}
@@ -1245,21 +1255,11 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .sbmbigp{display:flex;align-items:center;gap:4px;font-size:24px;font-weight:800;color:var(--t-muted)}
 .sbmbigp.up{color:var(--sbm-up)} .sbmbigp.down{color:var(--sbm-down)}
 .sbmchartw{position:relative;touch-action:pan-y}
-.sbmbig .sbmnone{display:flex;align-items:center;justify-content:center;aspect-ratio:340/190;padding:0 24px;border:1.5px dashed var(--t-line);border-radius:16px;box-sizing:border-box;text-align:center}
+.sbmbig .sbmnone{display:flex;align-items:center;justify-content:center;aspect-ratio:340/190;padding:0 24px;box-sizing:border-box;text-align:center}
 .sbmbig .sbmnone p{margin:0;color:var(--t-muted);font-size:14px;line-height:1.4}
-.sbmbig .sbmchart{display:block;width:100%;height:auto;cursor:crosshair;border:1.5px solid color-mix(in srgb,currentColor 30%,var(--t-line));border-radius:16px;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,currentColor 9%,var(--t-card)),color-mix(in srgb,currentColor 3%,var(--t-card)))}
-.sbmlc text{fill:var(--t-muted);font-size:9px;font-family:inherit}
-.sbmlc .gridl{stroke:var(--t-line);stroke-dasharray:2 4;opacity:.8}
-.sbmlc .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:sbmDraw 1.2s cubic-bezier(.22,1,.36,1) .1s forwards}
-.sbmlc .ln.glow{opacity:.16}
-.sbmlc .area{opacity:0;animation:sbmFade .8s ease .5s forwards}
-.sbmlc .pt{fill:currentColor;opacity:0;animation:sbmFade .3s ease forwards}
-.sbmlc .halo{opacity:.35;transform-box:fill-box;transform-origin:center;animation:sbmPulse 2.2s ease-in-out infinite}
-.sbmlc .bestm{opacity:0;animation:sbmFade .4s ease 1.1s forwards}
-.sbmlc text.bestt{font-size:9px;font-weight:800;fill:currentColor}
-.sbmlc .sl{stroke:var(--t-muted);stroke-width:1;stroke-dasharray:3 3}
-@keyframes sbmDraw{to{stroke-dashoffset:0}} @keyframes sbmFade{to{opacity:1}}
-@keyframes sbmPulse{0%,100%{transform:scale(.7);opacity:.35}50%{transform:scale(1.5);opacity:0}}
+.sbmbig .sbmchart{cursor:crosshair}
+.sbmlc text.bestt{font-weight:800;fill:currentColor}
+.sbmlc .sl{stroke:var(--t-muted);stroke-width:1;stroke-opacity:.6}
 .sbmtip{position:absolute;top:0;left:0;opacity:0;pointer-events:none;background:var(--t-text);color:var(--t-bg);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .15s}
 .sbmtip b{font-weight:800;margin-right:6px} .sbmtip span{opacity:.75}
 .sbmw .sbmstats{margin:12px 0 18px}

@@ -196,6 +196,7 @@ Return ONLY JSON: {"reply": string}`, img);
     setTimeout(tick, 35);
   }
   // ---- one thing at a time: the next held message is shown when the one before it is done (text written out / card animation finished) ----
+  const FLOW = new WeakMap();   // a card's graphs draw in once, when it first shows (ui.js graphFlow); the chat's redraws carry the move on
   const POP = 420;   // a card's entrance (theme.css .cpop)
   function reveal(c){
     if(c.rv) return; c.rv = true; const l = $('coachList'); if(l) l.setAttribute('data-revealing', '');
@@ -205,7 +206,7 @@ Return ONLY JSON: {"reply": string}`, img);
       const m = c.msgs.find(x => x.hold); if(!m){ end(); return; }
       if(!(cur && chat(cur) === c)){ c.msgs.forEach(x => { delete x.hold; delete x.sw; }); end(); return; }   // not on screen: everything at once
       delete m.hold;
-      if(m.cards || m.note){ m.pop = !rmo(); draw(); if(!m.pop){ step(); return; } setTimeout(() => { delete m.pop; const e = document.querySelector(`#coachList [data-pk="${m.pk}"]`); if(e) e.classList.remove('cpop'); step(); }, POP); return; }
+      if(m.cards || m.note){ m.pop = !rmo(); if(m.cards) FLOW.set(m, performance.now()); draw(); if(!m.pop){ step(); return; } setTimeout(() => { delete m.pop; const e = document.querySelector(`#coachList [data-pk="${m.pk}"]`); if(e) e.classList.remove('cpop'); step(); }, POP); return; }
       if(m.inst){ delete m.inst; draw(); step(); return; }   // Coaches 4.0: they already watched it being written
       draw(); stream(c, m, step); };
     step();
@@ -259,6 +260,7 @@ Return ONLY JSON: {"reply": string}`, img);
     const ms = c.msgs.slice(from).filter(m => !m.hold);   // held = not its turn yet (reveal)
     el.innerHTML = (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
       + (c.spH ? `<div class="cspace" aria-hidden="true" style="height:${c.spH}px"></div>` : '');
+    ms.forEach(m => { if(FLOW.has(m)) graphFlow(el.querySelector(`[data-pk="${m.pk}"]`), FLOW.get(m)); });
     if(c.rv || c.msgs.some(x => x.hold)) el.setAttribute('data-revealing', ''); else el.removeAttribute('data-revealing');
     if(c.pin) pinKeep(); else if(stick && !c.spH) requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
   }

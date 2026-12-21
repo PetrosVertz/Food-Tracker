@@ -34,37 +34,37 @@ const CoachCharts = (() => {
   const hdr = (big, unit, chips) => `<div class="cchd"><div class="ccbig"><b>${E(grp(big))}</b>${unit ? `<span>${E(unit)}</span>` : ''}</div>${chips ? `<div class="ccchips">${chips}</div>` : ''}</div>`;
   const legend = items => `<ul class="ccleg row">${items.map(([cls, n]) => `<li><i class="${cls}" aria-hidden="true"></i><span>${E(n)}</span></li>`).join('')}</ul>`;
   const R1 = v => Math.round(v * 10) / 10, dlt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + F(Math.abs(R1(v)));
-  // columns, one per day: the target is a soft track behind each bar (no line through it); today's column is solid, the rest calmer
+  // columns, one per day, in the graph window (css .gwin): the target is a dashed level across each bar's place (targets differ on gym and rest
+  // days; equal ones join into one line); today's column is solid, the rest calmer
   function cols(items, label){
-    const n = items.length, VW = 320, H = 150, base = 124, top = 22, slot = VW / n, bw = Math.min(30, slot * .58), max = Math.max(1, ...items.map(i => Math.max(i.v, i.target || 0))) * 1.04;
-    const y = v => base - (base - top) * Math.min(v, max) / max;
-    return `<svg class="ccv" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}">` + items.map((it, k) => { const x = slot * k + (slot - bw) / 2, cx = x + bw / 2, vy = Math.min(base - 2, y(it.v)), r = Math.min(9, bw / 2);
-      return (it.target ? `<rect class="trk" x="${x.toFixed(1)}" y="${y(it.target).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - y(it.target)).toFixed(1)}" rx="${r}"/>` : '')
-        + `<rect class="bar${it.today ? ' on' : ''}" x="${x.toFixed(1)}" y="${vy.toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - vy).toFixed(1)}" rx="${r}"/>`
-        + `<text class="vt${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${(vy - 7).toFixed(1)}" text-anchor="middle">${E(F(Math.round(it.v)))}</text>`
-        + `<text class="xl${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${E(it.lbl)}</text>`; }).join('') + `</svg>`;
+    const n = items.length, VW = 320, H = 158, base = 126, top = 28, sd = 10, slot = (VW - 2 * sd) / n, bw = Math.min(22, slot * .5), max = Math.max(1, ...items.map(i => Math.max(i.v, i.target || 0)));
+    const y = v => base - (base - top) * Math.min(v, max) / max, X = k => sd + slot * k, B = items.map((it, k) => ({ it, cx: X(k) + slot / 2, vy: Math.min(base - 2, y(it.v)) }));
+    return `<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}">`
+      + B.map(({ it, cx, vy }) => `<rect class="bar gf-bar${it.today ? ' on' : ''}" x="${(cx - bw / 2).toFixed(1)}" y="${vy.toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - vy).toFixed(1)}" rx="${Math.min(6, bw / 2)}"/>`).join('')
+      + items.map((it, k) => it.target ? `<line class="tgt" x1="${X(k).toFixed(1)}" x2="${X(k + 1).toFixed(1)}" y1="${y(it.target).toFixed(1)}" y2="${y(it.target).toFixed(1)}"/>` : '').join('')
+      + B.map(({ it, cx, vy }) => `<text class="vt gf-n${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${(vy - 7).toFixed(1)}" text-anchor="middle">${E(F(Math.round(it.v)))}</text><text class="xl${it.today ? ' on' : ''}" x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle">${E(it.lbl)}</text>`).join('') + `</svg>`;
   }
-  // a smooth line with a soft glow under it; the last point has a halo, an optional best point an open ring
+  // a smooth line with its colour under it in the graph window; the last point is an open dot (no glow, owner 22 Dec), an optional best point a ring
   function area(pts, label, o){
     o = o || {}; if(pts.length < 2) return '';
-    const VW = 320, H = o.h || 150, L = 4, R = o.r == null ? 34 : o.r, T = 12, B = o.noX ? 8 : 24, vs = pts.map(p => p.v).concat(o.target != null ? [o.target] : []); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; } const pad = (hi - lo) * .14; lo -= pad; hi += pad;
+    const VW = 320, H = o.h || 158, L = 16, R = o.r == null ? 56 : 16, T = o.noX ? 14 : 18, B = o.noX ? 14 : 30, vs = pts.map(p => p.v).concat(o.target != null ? [o.target] : []); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; }
     const x = i => L + (VW - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), P = pts.map((p, i) => [x(i), y(p.v)]), id = uq();
     let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`; for(let i = 1; i < P.length; i++){ const [x0, y0] = P[i - 1], [x1, y1] = P[i], m = (x1 - x0) / 2; d += ` C${(x0 + m).toFixed(1)},${y0.toFixed(1)} ${(x1 - m).toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
-    const last = P[P.length - 1], ticks = R > 20 ? [hi - pad, lo + pad].map(v => `<line class="gl" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="xl" x="${VW - R + 6}" y="${(y(v) + 4).toFixed(1)}">${E(F(Math.round(v * 10) / 10))}</text>`).join('') : '';
-    const best = o.best != null && P[o.best] && o.best !== P.length - 1 ? `<circle class="ring" cx="${P[o.best][0].toFixed(1)}" cy="${P[o.best][1].toFixed(1)}" r="4"/>` : '';
-    const xl = o.noX ? '' : [0, pts.length - 1].map(i => `<text class="xl" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}">${E(pts[i].lbl)}</text>`).join('');
-    return `<svg class="ccv" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>${ticks}${o.target != null ? `<line class="tg" x1="${L}" x2="${VW - R}" y1="${y(o.target).toFixed(1)}" y2="${y(o.target).toFixed(1)}"/>` : ''}`
-      + `<path d="${d} L${last[0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#${id})"/><path class="ln" d="${d}"/>${best}<circle class="halo" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="9"/><circle class="dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5"/>${xl}</svg>`;
+    const last = P[P.length - 1], ticks = R > 20 ? [hi, lo].map((v, i) => `<line class="gwl${i ? ' b' : ''}" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="xl" x="${VW - 10}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${E(F(Math.round(v * 10) / 10))}</text>`).join('') : '';
+    const best = o.best != null && P[o.best] && o.best !== P.length - 1 ? `<circle class="ring gf-late" cx="${P[o.best][0].toFixed(1)}" cy="${P[o.best][1].toFixed(1)}" r="4"/>` : '';
+    const xl = o.noX ? '' : [0, pts.length - 1].map(i => `<text class="xl" x="${x(i).toFixed(1)}" y="${H - 11}" text-anchor="${i ? 'end' : 'start'}">${E(pts[i].lbl)}</text>`).join('');
+    return `<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>${ticks}${o.target != null ? `<line class="tg" x1="${L}" x2="${VW - R}" y1="${y(o.target).toFixed(1)}" y2="${y(o.target).toFixed(1)}"/>` : ''}`
+      + `<g class="gf-s"><path class="gf-a" d="${d} L${last[0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#${id})"/><g class="gf-r"><path class="ln soft" d="${d}"/><path class="ln gf-l" d="${d}"/></g><circle class="gwd gf-tip" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.6"/></g>${best}${xl}</svg>`;
   }
   // two series on one time axis (dates); each line carries its own name at its end, so there is no legend to match up
   function line2(ser, names, label){
     const all = ser.flat(), ds = [...new Set(all.map(p => p.d))].sort(), vs = all.map(p => p.v); let lo = Math.min(...vs), hi = Math.max(...vs); if(hi - lo < 1e-6){ lo -= 1; hi += 1; } const pad = (hi - lo) * .12; lo -= pad; hi += pad;
-    const VW = 320, H = 160, L = 4, R = 78, T = 14, B = 24, x = d => L + (VW - L - R) * (ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : .5), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), CL = ['s0', 's1'];
+    const VW = 320, H = 166, L = 16, R = 98, T = 18, B = 30, x = d => L + (VW - L - R) * (ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : .5), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), CL = ['s0', 's1'];
     const ends = ser.map(s => y(s[s.length - 1].v)); if(Math.abs(ends[0] - ends[1]) < 28){ const m = (ends[0] + ends[1]) / 2, up = ends[0] <= ends[1] ? 0 : 1; ends[up] = m - 14; ends[1 - up] = m + 14; }
-    const paths = ser.map((s, k) => `<path class="ln ${CL[k]}" d="${s.map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}"/><circle class="dot ${CL[k]}" cx="${x(s[s.length - 1].d).toFixed(1)}" cy="${y(s[s.length - 1].v).toFixed(1)}" r="4.5"/>`
+    const paths = ser.map((s, k) => `<g class="gf-s"><g class="gf-r"><path class="ln gf-l ${CL[k]}" d="${s.map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}"/></g><circle class="gwd gf-tip ${CL[k]}" cx="${x(s[s.length - 1].d).toFixed(1)}" cy="${y(s[s.length - 1].v).toFixed(1)}" r="4.6"/></g>`
       + `<text class="nm ${CL[k]}" x="${VW - R + 10}" y="${(ends[k] - 1).toFixed(1)}">${E(String(names[k]).slice(0, 12))}</text><text class="xl" x="${VW - R + 10}" y="${(ends[k] + 12).toFixed(1)}">${E(F(s[s.length - 1].v))} kg</text>`).join('');
-    const xl = [ds[0], ds[ds.length - 1]].map((d, i) => `<text class="xl" x="${x(d).toFixed(1)}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}">${E(short(d))}</text>`).join('');
-    return `<svg class="ccv" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}">${[lo + pad, (lo + hi) / 2, hi - pad].map(v => `<line class="gl" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`).join('')}${paths}${xl}</svg>`;
+    const xl = [ds[0], ds[ds.length - 1]].map((d, i) => `<text class="xl" x="${x(d).toFixed(1)}" y="${H - 11}" text-anchor="${i ? 'end' : 'start'}">${E(short(d))}</text>`).join('');
+    return `<svg class="ccv gwin" data-gf viewBox="0 0 ${VW} ${H}" role="img" aria-label="${E(label)}">${[hi - pad, (lo + hi) / 2, lo + pad].map((v, i) => `<line class="gwl${i === 2 ? ' b' : ''}" x1="${L}" x2="${VW - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`).join('')}${paths}${xl}</svg>`;
   }
   // a progress row: name, value / of, a thin track; tone = the fill colour class (p / c / f / acc / pos)
   const prow = (lbl, v, of, unit, tone, note) => { const pc = of > 0 ? Math.max(0, Math.min(100, Math.round(v / of * 100))) : 0;
@@ -111,7 +111,7 @@ const CoachCharts = (() => {
   // a common weekly range of hard sets per muscle group for growth (about 10-20); shown as a faint band, never as a rule
   const SET_BAND = [10, 20];
   const K = {
-    weight(){ if(typeof weightChart !== 'function' || typeof weights === 'undefined' || Object.keys(weights).filter(d => +weights[d] > 0).length < 2) return null; return { title: T_('chWeight'), html: weightChart() }; },
+    weight(){ if(typeof weightChart !== 'function' || typeof weights === 'undefined' || Object.keys(weights).filter(d => +weights[d] > 0).length < 2) return null; return { title: T_('chWeight'), html: weightChart(uq()) }; },
     kcal(a){ return dayBars(a, 'kcal', 'k', T_('chKcal'), ' kcal'); },
     protein(a){ return dayBars(a, 'p', 'p', T_('chProtein'), ' g'); },
 macros(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') return null; const d = todayKey(), x = dayTotals(d), tg = typeof targetFor === 'function' ? targetFor(d) : null;
@@ -249,7 +249,7 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
       const bw = typeof targets !== 'undefined' && targets && +targets.bw > 30 ? +targets.bw : 0, per = bw ? Math.round(bw * .4) : 30;
       const items = SL.map(([a2, b2, k]) => ({ lbl: T_(k), v: l.filter(e => hr(e) >= a2 && hr(e) < b2).reduce((s, e) => s + (+e.p || 0), 0), target: per })).filter(x => x.v > 0);
       if(!items.length) return null; const hit = items.filter(x => x.v >= per * .9).length;
-      return { title: T_('chProtMeals'), html: hdr(String(hit), T_('chMealsHit', { n: items.length, g: per }), chip(T_('chPerMeal', { g: per }), 'mute')) + cols(items, T_('chProtMeals')) + legend([['t-acc', T_('chEaten')], ['t-trk', T_('chPerMealT')]]) }; },
+      return { title: T_('chProtMeals'), html: hdr(String(hit), T_('chMealsHit', { n: items.length, g: per }), chip(T_('chPerMeal', { g: per }), 'mute')) + cols(items, T_('chProtMeals')) + legend([['t-acc', T_('chEaten')], ['t-tgt', T_('chPerMealT')]]) }; },
     // food: the last 28 days as a calendar: protein target reached, logged but short, nothing logged
     consistency(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null; const ds = []; for(let i = 27; i >= 0; i--) ds.push(back(i));
       const st = d => { const l = dayLog[d] || []; if(!l.length) return 'none'; let tg = null; try{ tg = targetFor(d); }catch(e){} const p = l.reduce((s, e) => s + (+e.p || 0), 0); return tg && tg.p && p >= tg.p * .9 ? 'hit' : 'low'; };
@@ -313,7 +313,7 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
     workouts(){ if(typeof sessions === 'undefined' || !Array.isArray(sessions)) return null; const pl = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0, wk = [];
       for(let k = 5; k >= 0; k--){ const to = back(k * 7), fr = back(k * 7 + 6); wk.push({ lbl: k ? short(fr) : T_('chNowWk'), v: new Set(sessions.filter(s => s && s.date >= fr && s.date <= to).map(s => s.date)).size, target: pl || null, today: !k }); }
       if(wk.filter(x => x.v > 0).length < 2) return null; const met = pl ? wk.slice(0, 5).filter(x => x.v >= pl).length : null;
-      return { title: T_('chWorkoutsWk'), html: hdr(String(wk[5].v), pl ? T_('chOfPlan', { n: pl }) : T_('chThisWk1'), met != null ? chip(T_('chWeeksMet', { n: met, m: 5 }), met >= 4 ? 'pos' : 'mute') : '') + cols(wk, T_('chWorkoutsWk')) + (pl ? legend([['t-acc', T_('chDone')], ['t-trk', T_('chPlanned')]]) : '') }; },
+      return { title: T_('chWorkoutsWk'), html: hdr(String(wk[5].v), pl ? T_('chOfPlan', { n: pl }) : T_('chThisWk1'), met != null ? chip(T_('chWeeksMet', { n: met, m: 5 }), met >= 4 ? 'pos' : 'mute') : '') + cols(wk, T_('chWorkoutsWk')) + (pl ? legend([['t-acc', T_('chDone')], ['t-tgt', T_('chPlanned')]]) : '') }; },
     // injury: the muscles marked now (risk of injury or a strain), each with how far it is to safe training
     injuries(){ if(typeof injShown !== 'function') return null; const l = injShown(); if(!l.length) return null;
       return { title: T_('chInjuries'), html: `<ul class="ccgoal">${l.map(f => { const left = typeof injLeft === 'function' ? injLeft(f) : 0, done = Math.max(0, f.days - left);
@@ -335,7 +335,7 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
     const of = last.target ? T_(last.today ? 'chOfToday' : 'chOfOn', { t: F(Math.round(last.target)) + ' ' + u, d: last.lbl }) : u;
     const chips = (left == null ? '' : left >= 0 ? chip(T_('chToGo', { n: F(Math.round(left)) + ' ' + u }), 'acc') : chip(T_('chOverBy', { n: F(Math.round(-left)) + ' ' + u }), key === 'p' || key === 'fib' ? 'pos' : 'warn'))
       + chip(T_('chAvgN', { n: show.length, v: F(Math.round(avg)) + ' ' + u }), 'mute');
-    return { title, html: hdr(F(Math.round(last.v)), of, chips) + cols(show, title) + legend([['t-acc', T_('chEaten')], ['t-trk', T_('chTarget')]]) };
+    return { title, html: hdr(F(Math.round(last.v)), of, chips) + cols(show, title) + legend([['t-acc', T_('chEaten')], ['t-tgt', T_('chTarget')]]) };
   }
   // say (owner, 9 Dec 2026): the coach's one-line takeaway for this chart ("You're 96 g short. One big protein dinner fixes it.") as the card's
   // headline. Words only: plain text, one line, no markup; every number in the picture still comes from the app's records.
