@@ -292,7 +292,7 @@ body.noai .sescoach>*{opacity:.42;filter:grayscale(1)}   /* the face only: a tip
 .pkdot{display:block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 2px color-mix(in srgb,var(--dc) 17%,transparent);transition:box-shadow .18s,background .18s}
 #ovExPick .pkpill.mus.sel .pkdot,#ovExPick .pkpill.head.sel .pkdot{box-shadow:0 0 0 1.5px var(--sink),0 0 0 3px color-mix(in srgb,var(--sink) 24%,transparent)}
 .pkpi{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px} .pkpi svg{display:block;width:16px;height:16px;overflow:visible}
-#pkGrid.pkquiet .pkcard{animation:none}   /* drawn as the menu opens: no fade-in (js/expick.js PK_QUIET) */
+#pkGrid.pkquiet .pkcard,#pkGrid .pkcard.pkst{animation:none}   /* drawn as the menu opens: no fade-in (js/expick.js PK_QUIET) */
 /* the cards */
 #ovExPick #pkBody{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:var(--pkhh,214px) calc(13px + var(--pkx)) 112px}
 .pkrtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:center;column-gap:8px;margin:0 2px 11px}
@@ -1522,7 +1522,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sesDock .segbox,.sesdock .segbox{border-radius:calc(var(--r-card) - 9px)}
 .dkrow1 .wclock{padding-left:0}
 /* phone smoothness (owner, 2026-11-30): exercise cards in the menu that are off screen are not laid out or painted until they scroll in, so the menu opens without a stall */
-#pkBody .pkcard{content-visibility:auto;contain-intrinsic-size:auto 202px}
+#pkBody .pkcard.pkst{content-visibility:auto;contain-intrinsic-size:auto 202px}   /* owner 2026-12-21 video: not the first 8 (.pkst = 9th on, js/expick.js pkCard): skipped there, they showed as empty outlines while the menu slid up */
 #ovExPick>.sheet{contain:layout paint}
 /* ===== Live Workout (handoff part 03, owner H2.5 / H2.6) ===== */
 .rbt .sgo{fill:var(--t-rest)}   /* the rest countdown is always the hourglass blue */
