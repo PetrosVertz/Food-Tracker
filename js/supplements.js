@@ -148,7 +148,7 @@ function drawSupQuick(q){ const have = new Set(supps.map(x => x.qid).filter(Bool
   const box = $('supQuickList'), on = box.querySelector('.on'), keep = on && on.dataset.q;
   box.innerHTML = L0.slice(0, 16).map(x => `<button data-q="${x.id}"${x.id === keep ? ' class="on"' : ''}>${esc(L(x))}</button>`).join(''); }
 function openSupp(s){
-  SU = { id: s ? s.id : null, qid: s ? s.qid || null : null, times: s ? [...s.times] : ['any'], often: s ? s.often : 'daily', icon: s ? s.icon || null : null };
+  SU = { id: s ? s.id : null, qid: s ? s.qid || null : null, times: s && s.times && s.times.length ? [...s.times] : ['any'], often: s ? s.often : 'daily', icon: s ? s.icon || null : null };
   $('supTitle').textContent = s ? t('editSupp') : t('addSupp');
   $('supQuick').classList.toggle('hide', !!s);
   drawSupQuick('');

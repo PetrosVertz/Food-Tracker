@@ -92,7 +92,6 @@ try {
 // 5c. Pop-up rules 1–3 (docs/popup-redesign/RULES.md): every window uses the pop frame (header with a back arrow and a centred title, a size),
 //     opens and closes only through open()/close(), and has no open/close animation outside css/motion.css. Exceptions are listed, not made up.
 const POP_LAYOUT = { ovLog: "Today's log keeps its own layout (back arrow, centred title, glass, grab line)", ovCal: 'calendar header holds the month arrows' };
-const POP_DRAWN = { ovSetup: 'drawSetup() in js/ui.js draws the frame' };
 function popRules(html, css, js, uiSrc){
   const bad = [], full = ((uiSrc.match(/POP_FULL = '([^']+)'/) || [])[1] || ''), own = ((uiSrc.match(/POP_OWN = '([^']+)'/) || [])[1] || '');
   if (!full || !own) return { bad: ['POP_FULL / POP_OWN not found in js/ui.js'], n: 0 };
@@ -110,7 +109,6 @@ function popRules(html, css, js, uiSrc){
     if (!c.includes('pop')) { bad.push(`${id}: not on the pop frame (class "sheet pop pm" …)`); continue; }
     if (!c.some(x => /^p[smltf]$/.test(x))) bad.push(`${id}: no size class (ps / pm / pl / pt / pf)`);
     const body = rest.trim();
-    if (POP_DRAWN[id] && body.startsWith('</div>')) continue;
     const hd = body.match(/^<div class="pop-hd[^"]*">([\s\S]*?)<\/div>/);
     if (!hd) { bad.push(`${id}: the first thing inside is not the .pop-hd header`); continue; }
     if (!/<button class="pbk[ "]/.test(hd[1])) bad.push(`${id}: no back arrow (.pbk) in the header`);
@@ -775,6 +773,7 @@ const E2E = [
   { f: 'tools/food-coach-e2e.js', ok: 'food coach e2e', fail: 'food coach e2e', strict: true, t: 240000, failOnly: true, extra: out => '; ' + ((out.match(/^speed[^\n]*/m) || [''])[0]) },
   { f: 'tools/coach-actions-e2e.js', ok: 'coach actions + undo e2e', fail: 'coach actions + undo e2e', strict: false, t: 180000 },
   { f: 'tools/coach-talk-e2e.js', ok: 'coaches as a real conversation (turns, text first, streaming, corrected cards) e2e', fail: 'coach conversation e2e', strict: true, t: 180000 },
+  { f: 'tools/setup-tour-e2e.js', ok: 'first setup + app tour (skip, save, Greek, tour controls, Reduce Motion, Settings) e2e', fail: 'first setup + app tour e2e', strict: true, t: 240000 },
   { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },
   { f: 'tools/ach-e2e.js', ok: 'achievements e2e', fail: 'achievements e2e', strict: false, t: 240000 },

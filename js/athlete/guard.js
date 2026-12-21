@@ -30,10 +30,17 @@ const AthleteGuard = (() => {
     lamb: ['lamb', 'mutton', 'αρνί', 'αρνίσ'],
     alcohol: ['beer', 'wine', 'vodka', 'whisky', 'whiskey', 'rum', 'gin', 'alcohol', 'μπύρ', 'κρασ', 'βότκα', 'ουίσκι', 'αλκοόλ', 'ούζο', 'τσίπουρ'],
     mushrooms: ['mushroom', 'μανιτάρ'],
+    molluscs: ['mussel', 'clam', 'oyster', 'scallop', 'squid', 'octopus', 'calamari', 'snail', 'μύδι', 'στρείδ', 'χτένι', 'καλαμάρ', 'χταπόδ', 'σουπιά', 'σαλιγκάρ'],
+    celery: ['celery', 'celeriac', 'σέλιν'], mustard: ['mustard', 'μουστάρδ'], lupin: ['lupin', 'lupine', 'λούπιν'],
+    sulphites: ['sulphite', 'sulfite', 'wine', 'dried apricot', 'θειώδ', 'κρασ'],
+    chicken: ['chicken', 'κοτόπουλ'], onions: ['onion', 'shallot', 'leek', 'κρεμμύδ', 'πράσ'],
+    spicy: ['chili', 'chilli', 'jalapeno', 'jalapeño', 'sriracha', 'cayenne', 'hot sauce', 'καυτερ', 'τσίλι', 'μπούκοβο'],
     vegetarian: ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'bacon', 'ham', 'steak', 'fish', 'salmon', 'tuna', 'shrimp', 'κοτόπουλ', 'μοσχ', 'χοιριν', 'αρνί', 'γαλοπούλ', 'ψάρι', 'σολομ', 'τόνο', 'γαρίδ'],
     pescatarian: ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'bacon', 'ham', 'steak', 'κοτόπουλ', 'μοσχ', 'χοιριν', 'αρνί', 'γαλοπούλ'],
   };
   WORDS.vegan = [...WORDS.vegetarian, ...WORDS.milk, ...WORDS.eggs, 'honey', 'μέλι'];
+  WORDS.seafood = [...WORDS.fish, ...WORDS.shellfish, ...WORDS.molluscs]; WORDS.dairy = [...WORDS.milk];
+  WORDS.halal = [...WORDS.pork, ...WORDS.alcohol]; WORDS.kosher = [...WORDS.pork, ...WORDS.shellfish, ...WORDS.molluscs];
   // a word that looks like a rule word but is not that food ("coconut" is not a tree nut here, "butternut" is a squash, "peanut" is not "nut butter")
   const NOT = /coconut|butternut|nutmeg|doughnut|donut|eggplant|buttermilk substitute|almond milk|soy-free|gluten[- ]free|dairy[- ]free|lactose[- ]free|egg[- ]free|nut[- ]free|vegan (cheese|butter)|plant[- ]based|καρύδα/;
   // a sentence that tells them NOT to eat it is not a suggestion

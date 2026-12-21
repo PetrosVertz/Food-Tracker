@@ -110,7 +110,7 @@ function claudeText(){
   }
   if(supps.length){
     out.push('\nMy supplement routine:');
-    supps.forEach(s => out.push(`- ${s.qid && QBY[s.qid] ? QBY[s.qid].en : s.name}: ${fmt(s.dose)} ${S['u_' + s.unit][0]}, ${s.times.map(x => S['slot_' + x][0].toLowerCase()).join(' + ')}, ${s.often === 'daily' ? 'every day' : s.often === 'training' ? 'training days' : 'when needed'}${s.notes ? ' — ' + s.notes : ''}`));
+    supps.forEach(s => out.push(`- ${s.qid && QBY[s.qid] ? QBY[s.qid].en : s.name}: ${fmt(s.dose)} ${S['u_' + s.unit][0]}, ${(s.times && s.times.length ? s.times : ['any']).map(x => (S['slot_' + x] || S.slot_any)[0].toLowerCase()).join(' + ')}, ${s.often === 'daily' ? 'every day' : s.often === 'training' ? 'training days' : 'when needed'}${s.notes ? ' — ' + s.notes : ''}`));
   }
   return out.join('\n');
 }
