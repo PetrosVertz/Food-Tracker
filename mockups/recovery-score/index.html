@@ -7,7 +7,7 @@ body{margin:0;background:#26262c;font-family:-apple-system,"SF Pro Text",Inter,s
 .replay{background:#c6f432;color:#0f1113;border:0;border-radius:20px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:22px}
 .row{display:flex;gap:34px;align-items:flex-start;flex-wrap:wrap}.col{width:390px;flex:none}
 .cap{font-size:15px;font-weight:700;margin:0 0 4px;color:#fff}.cap2{font-size:12.5px;color:#a2a2ae;margin:0 0 12px;min-height:34px;line-height:1.4}
-.notes{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1240px}
+.notes{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1650px}
 .note{background:#1c1c22;border:1px solid #34343d;border-radius:18px;padding:16px 18px}.note>b{display:block;font-size:15px;margin-bottom:6px}
 .note p{margin:0;color:#c2c2cc;font-size:13.5px;line-height:1.5}
 
@@ -76,9 +76,21 @@ h2{font-size:22px;margin:20px 4px 10px;display:flex;justify-content:space-betwee
 .hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;border-radius:8px;overflow:hidden;gap:2px}
 .hist div i{display:block;border-radius:3px}
 .hlab{display:flex;gap:10px;margin:0 2px}.hlab span{flex:1;text-align:center;font-size:12px;color:var(--sub);font-weight:600}
+/* workout readiness */
+.ph{--ok:#6fd49a;--ok-ink:#6fd49a;--mid:#f2a93b;--mid-ink:#f5b54f;--low:#ff6b4a;--low-ink:#ff8466}
+.ph.lt{--ok:#3fae72;--ok-ink:#1d7a46;--mid:#e08a12;--mid-ink:#9a5800;--low:#e0482a;--low-ink:#b8321a}
+.wr{padding:6px 0;border-top:1px solid var(--track)}.wr:first-of-type{border-top:0}
+.wrh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 0 7px}
+.wrh b{font-size:16px;font-weight:700}.wrh .tag{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:8px;background:var(--card2);color:var(--sub);margin-left:6px;vertical-align:2px}
+.wrh .pc{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.wbar{height:10px;border-radius:10px;background:var(--track);overflow:hidden}.wbar i{display:block;height:100%;border-radius:10px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.wrs{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin:6px 0 4px}.wrs span:last-child{font-weight:600}
+.wmus{margin:8px 0 6px;padding:10px 12px;background:var(--card2);border-radius:14px}
+.wm{display:grid;grid-template-columns:86px 1fr 92px;align-items:center;gap:10px;font-size:13px;padding:4px 0}
+.wm .wbar{height:6px}.wm span:last-child{text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
 </style></head><body>
 <div class="top"><h1>RECOVERY+ › Insight tab · Recovery Score</h1>
-<p>One score out of 100 from three parts: <b>Sleep</b> (40 points), <b>Food</b> (35) and <b>Rest Days</b> (25). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. Below the ring: one card per part, then Highlights (the insight that is on the page today).</p>
+<p>One score out of 100 from three parts: <b>Sleep</b> (40 points), <b>Food</b> (35) and <b>Rest Days</b> (25). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. Below the ring: one card per part, then <b>Workout Readiness</b> (each saved workout gets a bar that fills as the muscles it trains rest), then Highlights (the insight that is on the page today).</p>
 <button class="replay" onclick="play()">Replay The Fill</button></div>
 <div class="row" id="board"></div>
 <div class="notes">
@@ -87,7 +99,9 @@ h2{font-size:22px;margin:20px 4px 10px;display:flex;justify-content:space-betwee
  <div class="note"><b>3 · Sleep before we have the data</b><p>Shown now as if it exists. Until a source is ready (a quick "Bedtime / Woke Up" entry, later Apple Health), the Sleep piece is grey with "Add Sleep", and the score is worked out from Food + Rest Days only, marked "2 of 3 parts". It never invents a number.</p></div>
  <div class="note"><b>4 · The fill</b><p>On opening the tab the three pieces fill one after another (Sleep, Food, Rest Days), the number counts up to the score at the same time, about 1 second in all. No fill with reduced motion: it just shows the result.</p></div>
  <div class="note"><b>5 · Tapping</b><p>The big card opens a breakdown window (third phone): each part with its small lines, and the last 7 days of scores as stacked bars, so you can see which part moves your score. Each small card opens its own part.</p></div>
+ 
  <div class="note"><b>6 · What stays the same</b><p>The score is information only: it does not change muscle hours or colours on the Muscles tab (same rule as today, sleep and food never change recovery hours). The Food / Sleep switches in the RECOVERY+ help window still turn those parts off.</p></div>
+ <div class="note"><b>7 · Workout Readiness</b><p>One bar per saved workout. It fills as the muscles that workout trains get rested, weighted by how many sets each muscle gets (a muscle with 1 set barely holds it back). The colour is the Muscles tab's: green ready, amber nearly, red needs rest. Right side: when it will be fully ready. Today's planned workout comes first (NEXT), then the readiest. Tapping a row shows each muscle's own bar and percentage.</p></div>
 </div>
 <script>
 const I = {
@@ -139,9 +153,31 @@ function home(lt){
     <div class="week">${['M','T','W','T','F','S','S'].map((d,i)=>{ const k=['tr','tr','rest','tr','tr','rest','fut'][i];
       return `<div class="day${i===5?' today':''}"><span class="dot ${k}${i===5?' now':''}">${k==='tr'?I.dumb:''}</span>${d}</div>`;}).join('')}</div>
     <div class="ctop"><div class="big ink-rs">2 <small>Rest Days</small></div><p class="sub" style="text-align:right">Legs and back<br>ready for Pull A</p></div></div>
+  ${readyCard(false)}
   <h2>Highlights <a>Show All</a></h2>
   <div class="card hl"><span class="ctl ink-sl">${I.bolt}Sleep · Last 7 Nights</span><p>You slept under 6 hours on 3 of the last 4 nights. Heavy leg days feel harder after short nights.</p></div>
   </div>`;
+}
+// saved workouts: [name, tag, % ready, when, muscles [name, %, label]]
+const WK = [
+ ['Pull A','NEXT',100,'Ready Now',[['Lats',100,'ready'],['Rear Delts',100,'ready'],['Biceps',100,'ready']]],
+ ['Upper B','',86,'Ready in 6 h',[['Chest',100,'ready'],['Side Delts',70,'6 h'],['Triceps',82,'4 h']]],
+ ['Push A','',64,'Tomorrow 09:00',[['Chest',100,'ready'],['Side Delts',70,'6 h'],['Triceps',40,'21 h']]],
+ ['Legs','',38,'Mon 18:00',[['Quads',22,'44 h'],['Hamstrings',35,'34 h'],['Glutes',60,'18 h'],['Calves',100,'ready']]]];
+const stc = v => v >= 100 ? 'ok' : v >= 60 ? 'mid' : 'low';
+function readyCard(openIx){
+  const rows = WK.map(([n,tag,v,when,mus],i) => { const k = stc(v), op = openIx === i;
+    return `<div class="wr"><div class="wrh"><span><b>${n}</b>${tag?`<span class="tag">${tag}</span>`:''}</span><span class="pc" style="color:var(--${k}-ink)">${v}%</span></div>
+      <div class="wbar"><i data-w="${v}" style="width:0;background:var(--${k})"></i></div>
+      <div class="wrs"><span>${v>=100?'Every muscle it trains is ready':'Waiting on '+mus.filter(m=>m[1]<100).sort((a,b)=>a[1]-b[1])[0][0]}</span><span style="color:var(--${k}-ink)">${when}</span></div>
+      ${op?`<div class="wmus">${mus.map(([m,p,l])=>`<div class="wm"><span>${m}</span><div class="wbar"><i data-w="${p}" style="width:0;background:var(--${stc(p)})"></i></div><span><b style="color:var(--${stc(p)}-ink)">${p}%</b>${p<100?' · '+l:''}</span></div>`).join('')}</div>`:''}</div>`; }).join('');
+  return `<div class="card"><div class="ctop"><span class="ctl">${I.dumb}Workout Readiness</span><span class="chev">${I.chev}</span></div>${rows}</div>`;
+}
+function readyPage(){
+  return `<div class="ph"><div class="sb"><span>7:42</span><span>5G</span></div>
+  <div class="hd"><span class="bk">${I.back}</span><h1>RECOVERY+</h1></div>
+  <div class="tabs"><span>Muscles</span><span class="on">Insight</span></div>
+  ${readyCard(2)}</div>`;
 }
 function sheet(){
   const line = (k,lab,v,mx,note) => `<div class="line"><span>${lab}</span><b style="font-variant-numeric:tabular-nums">${v}/${mx}</b><div class="tr"><i data-w="${v/mx*100}" style="width:0;background:var(--${k})"></i></div><em>${note}</em></div>`;
@@ -165,6 +201,7 @@ function sheet(){
 }
 const cols = [['Insight tab · Dark','The ring fills piece by piece when the tab opens; the number counts up with it.',home(false)],
               ['Insight tab · Light','Same layout in Light mode; part colours as text use darker inks (4.5:1).',home(true)],
+              ['Workout Readiness · tap a workout','Each saved workout fills as its muscles rest. Tap one to see which muscle it waits on.',readyPage()],
               ['Tap the score · Breakdown','Each part split into its small lines, plus the last 7 days as stacked bars.',sheet()]];
 document.getElementById('board').innerHTML = cols.map(([a,b,h])=>`<div class="col"><p class="cap">${a}</p><p class="cap2">${b}</p>${h}</div>`).join('');
 function play(){
