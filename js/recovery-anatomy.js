@@ -103,7 +103,7 @@ function recoveryAnatomySVG(o){
     `<g clip-path="url(#${P}clip)"><use href="#${P}body" stroke="${RA_LINE}" stroke-width="4.5" stroke-linejoin="round"/></g>` +
     `<path d="${wl}" fill="${RA_LINE}"/>` +
     `<g stroke="none"><g id="${P}body">${paths.join('')}</g></g>` +
-    z.map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join('') +
+    z.map(([c, d], i) => `<path class="ra-z" data-z="${i}" d="${d}" fill="${c}"/>`).join('') +
     (fades.length ? `<g clip-path="url(#${P}clip)">${fades.join('')}</g>` : '') +
     `<g fill="#fff">${hl.map((d, i) => `<path d="${d}" fill-opacity="${[.05, .055, .06][i]}"/>`).join('')}</g></svg>`;
 }
@@ -149,5 +149,5 @@ function raSelectSVG(o){
     `<use href="#${P}sil" fill="${RA_BODY}" style="stroke:var(--ra-edge,${RA_LINE})" stroke-width="4" stroke-linejoin="round" pointer-events="none"/>` +
     `<g clip-path="url(#${P}clip)" pointer-events="none"><use href="#${P}body" stroke="${RA_LINE}" stroke-width="4.5" stroke-linejoin="round"/></g>` +
     `<path d="${wl}" fill="${RA_LINE}" pointer-events="none"/><g id="${P}body">${paths.join('')}</g>` +
-    `<g pointer-events="none">${z.map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join('')}<g fill="#fff">${hl.map((d, i) => `<path d="${d}" fill-opacity="${[.05, .055, .06][i]}"/>`).join('')}</g></g></svg>`;
+    `<g pointer-events="none">${z.map(([c, d], i) => `<path class="ra-z" data-z="${i}" d="${d}" fill="${c}"/>`).join('')}<g fill="#fff">${hl.map((d, i) => `<path d="${d}" fill-opacity="${[.05, .055, .06][i]}"/>`).join('')}</g></g></svg>`;
 }

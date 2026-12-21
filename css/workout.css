@@ -1167,6 +1167,10 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .sbmfig svg{height:100%;width:auto!important;max-width:100%!important}
 .sbmfig path[data-h]{fill:var(--sbm-neu);transition:fill .25s;cursor:pointer}
 .sbmfig path[data-h="skin"]{fill:var(--sbm-skin);cursor:default}
+/* hair, hands and feet: the same grey as the unselected body, a soft shade per tone level, never near-black (owner 21 Dec) */
+.sbmfig .ra-z{fill:color-mix(in srgb,var(--sbm-neu) 92%,#000)}
+.sbmfig .ra-z[data-z="2"],.sbmfig .ra-z[data-z="3"]{fill:color-mix(in srgb,var(--sbm-neu) 96%,#000)}
+.sbmfig .ra-z[data-z="4"]{fill:var(--sbm-neu)}
 .sbmfig path[data-h].dim{fill:color-mix(in srgb,var(--t-accent) 38%,var(--sbm-neu))}
 .sbmfig path[data-h].on{fill:var(--t-accent);animation:sbmFlash .7s ease-out}
 @keyframes sbmFlash{0%{fill-opacity:.35}45%{fill-opacity:1}100%{fill-opacity:.95}}
@@ -1199,8 +1203,9 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sbmRings .rsvg{display:block;margin:0 auto;overflow:visible;max-width:100%;height:auto}
 #sbmRings .trk{fill:none;stroke:var(--t-line);opacity:.35;transform-box:fill-box;transform-origin:center;animation:sbmTrk .6s cubic-bezier(.22,1,.36,1) both}
 @keyframes sbmTrk{from{opacity:0;transform:scale(.85)}}
-#sbmRings .seg,#sbmRings .segg{fill:none;stroke-linecap:round;transition:stroke-dasharray .75s cubic-bezier(.22,1,.36,1),opacity .45s cubic-bezier(.22,1,.36,1),stroke-width .35s cubic-bezier(.34,1.56,.5,1)}
+#sbmRings .seg,#sbmRings .segg{fill:none;stroke-linecap:butt;transition:stroke-dasharray .75s cubic-bezier(.22,1,.36,1),opacity .45s cubic-bezier(.22,1,.36,1),stroke-width .35s cubic-bezier(.34,1.56,.5,1)}
 #sbmRings .segg{stroke:var(--sbm-grey);pointer-events:none}
+#sbmRings .cap{stroke-linecap:round}   /* the band's one round end, at its start (owner 21 Dec) */
 #sbmRings .seg[data-sbmx]{cursor:pointer}
 #sbmRings .seg.sh{stroke:#000;opacity:.35;pointer-events:none}
 :root[data-theme="light"] #sbmRings .seg.sh{opacity:.12}
@@ -1209,7 +1214,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 #sbmRings .seg.hot{stroke-width:var(--wh)}
 #sbmRings.focus .seg.gl{opacity:0}
 #sbmRings .knob{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.34,1.7,.5,1),opacity .45s}
-#sbmRings .knob text{font-size:9px;font-weight:800;fill:var(--t-text)}
+#sbmRings .knob text{font-weight:800;fill:var(--t-text)}
 #sbmRings .knob.fade{opacity:.55} #sbmRings .knob.fade .kb{stroke:var(--t-muted)!important}
 #sbmRings .knob.hot{transform:scale(1.12)}
 #sbmRings .hname{fill:var(--t-muted);font-weight:800;letter-spacing:.9px;cursor:pointer;transition:opacity .4s .6s}
@@ -2127,3 +2132,16 @@ button.rsleg{cursor:pointer;padding:2px 0}
 #stkBody .stkrules summary::-webkit-details-marker{display:none}
 #stkBody .stkrules ul{margin:10px 0 0;padding:12px 14px 12px 30px;border-radius:20px;background:var(--t-card);display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.4;color:var(--t-text);text-align:left}
 @media (prefers-reduced-motion: reduce){ #stkBody *,#stkBody *::before{animation:none!important;transition:none!important} }
+
+/* owner 21 Dec 2026: glass exercise cards + timer card. Over a background layer (Background Icons on, or a Special Look) the live workout window shows its own
+   still copy of the background (.sesbg, sesBgfx() in js/ui.js) and the exercise cards and the timer card (clock, Discard, End Workout) are see-through glass over
+   it: the card colour at 62 % (Special Looks, whose haze is already soft) or 82 % (normal themes, so their line icons don't show sharply through), plus a light
+   glass edge. No live blur (backdrop-filter): it was tried and halved the frame rate of the page swipe, the RIR slider and the card collapse in the smoothness
+   tests (card-pills-e2e, card-anim-e2e, glass-cards-e2e), so it stays out. The title row goes see-through to match. Background Icons Off: nothing changes. */
+html.bgfx #ovSession .sheet.session{background:var(--t-bg)!important}
+html.bgfx #ovSession .seshead3{background:transparent}
+html.bgfx #ovSession{--glassA:82%}
+html[data-look] #ovSession{--glassA:62%}
+html.bgfx #ovSession #sesBody>.exc{background:color-mix(in srgb,var(--t-card) var(--glassA),transparent)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent)}
+html.bgfx #ovSession #sesBody>.exc.capped>.setlist>.sethead,html.bgfx #ovSession #sesBody>.exc.short>.exfoot{background:color-mix(in srgb,var(--t-card) 92%,transparent)}
+html.bgfx #ovSession .sesdock{background:color-mix(in srgb,var(--t-card) var(--glassA),transparent);border-color:var(--t-glass-edge)}
