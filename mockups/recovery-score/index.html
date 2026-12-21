@@ -98,20 +98,40 @@ h2{font-size:22px;margin:20px 4px 10px;display:flex;justify-content:space-betwee
 .mbar .tr i,.line .tr i{box-shadow:0 0 calc(var(--glow)*8px) color-mix(in srgb,var(--fd) 60%,transparent)}
 .dot.tr{background:color-mix(in srgb,var(--rs) 30%,transparent)}
 .dot.rest{box-shadow:0 0 calc(var(--glow)*10px) color-mix(in srgb,var(--rs) 55%,transparent)}
+
+/* page card + pop-up window */
+.say.sm{font-size:15px;margin-top:10px}
+.next .wbar{height:8px}
+.body .fig{display:flex;justify-content:center;gap:40px;padding:8px 0 10px}
+.mw{display:flex;align-items:center;gap:12px;padding:14px 16px}.mw div{flex:1;display:flex;flex-direction:column;gap:2px}.mw b{font-size:16px}
+.mwd{width:10px;height:10px;border-radius:50%}.mw .pc{font-weight:800;font-variant-numeric:tabular-nums}
+.ptl{display:flex;gap:7px;align-items:center}
+.popbg{height:1180px}
+.popbg .under{filter:brightness(.45)}
+.popbg::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45);pointer-events:none;z-index:1}
+.glass{position:absolute;left:0;right:0;bottom:0;top:96px;z-index:2;border-radius:34px 34px 40px 40px;background:color-mix(in srgb,#1b1c1f 88%,transparent);backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.08);padding:8px 14px 0;overflow:hidden}
+.glass .grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:2px auto 8px}
+.phd{position:relative;height:46px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.phd .bk{position:absolute;left:0;top:1px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.phd b{font-size:19px;font-weight:700}
+.pbd{height:calc(100% - 62px);overflow:hidden;-webkit-mask:linear-gradient(#000 90%,transparent)}
+.pbd.low>*:first-child{margin-top:0}
+.legend{font-size:15px}.legend div{white-space:nowrap}
+.ring{width:134px;height:134px}.ring svg{width:134px;height:134px}.ring .num{font-size:36px}
 </style></head><body>
-<div class="top"><h1>RECOVERY+ › Insight tab · Recovery Score</h1>
-<p>One score out of 100 from three parts: <b>Sleep</b> (40 points), <b>Food</b> (35) and <b>Rest Days</b> (25). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. Below the ring: one card per part, then <b>Workout Readiness</b> (each saved workout gets a bar that fills as the muscles it trains rest), then Highlights (the insight that is on the page today).</p>
+<div class="top"><h1>RECOVERY+ · Recovery Insights card + pop-up window</h1>
+<p>One score out of 100 from three parts: <b>Sleep</b> (40 points), <b>Food</b> (35) and <b>Muscle Rest</b> (25). Each part is a piece of the ring, its length = how many points it can give. The dim piece is what you could get, the bright piece fills up with what you earned. The card is pinned at the top of RECOVERY+ (it takes over the old summary card: ring + next workout). Tapping it opens a pop-up window with every detail: each part's points, <b>Workout Readiness</b> for every saved workout, the last 7 days and Highlights.</p>
 <button class="replay" onclick="play()">Replay The Fill</button></div>
 <div class="row" id="board"></div>
 <div class="notes">
- <div class="note"><b>1 · How the points are shared</b><p><b>Sleep 40</b>: hours slept 30 (7 h or more = full) + bedtime 10 (within 45 min of your usual time).<br><b>Food 35</b>: protein yesterday 20 (vs your target) + calories 15 (inside your goal's range: bulk, cut or recomp).<br><b>Rest Days 25</b>: muscles ready for today's workout 15 + rest in the last 7 days 10 (at least 1–2 rest days, no 3 hard weeks in a row).</p></div>
+ <div class="note"><b>1 · How the points are shared</b><p><b>Sleep 40</b>: hours slept 30 (7 h or more = full) + bedtime 10 (within 45 min of your usual time).<br><b>Food 35</b>: protein yesterday 20 (vs your target) + calories 15 (inside your goal's range: bulk, cut or recomp).<br><b>Muscle Rest 25</b>: rest days 15 (at least 1–2 in the last 7) + hard days spaced out 10 (no muscle trained hard two days in a row, no 3 hard weeks in a row). Whether each workout is ready lives in Workout Readiness, so nothing is counted twice.</p></div>
  <div class="note"><b>2 · Score words</b><p>0–49 <b>Low</b> · 50–69 <b>Fair</b> · 70–84 <b>Good</b> · 85–100 <b>Great</b>. One sentence under the ring names the part that held the score back and one simple thing to do, like the Apple card. When all three parts are full the ring turns <b>gold</b> for the day (the "everything done = gold" rule).</p></div>
- <div class="note"><b>3 · Sleep before we have the data</b><p>Shown now as if it exists. Until a source is ready (a quick "Bedtime / Woke Up" entry, later Apple Health), the Sleep piece is grey with "Add Sleep", and the score is worked out from Food + Rest Days only, marked "2 of 3 parts". It never invents a number.</p></div>
- <div class="note"><b>4 · The fill</b><p>On opening the tab the three pieces fill one after another (Sleep, Food, Rest Days), the number counts up to the score at the same time, about 1 second in all. No fill with reduced motion: it just shows the result.</p></div>
- <div class="note"><b>5 · Tapping</b><p>The big card opens a breakdown window (third phone): each part with its small lines, and the last 7 days of scores as stacked bars, so you can see which part moves your score. Each small card opens its own part.</p></div>
+ <div class="note"><b>3 · Sleep before we have the data</b><p>Shown now as if it exists. Until a source is ready (a quick "Bedtime / Woke Up" entry, later Apple Health), the Sleep piece is grey with "Add Sleep", and the score is worked out from Food + Muscle Rest only, marked "2 of 3 parts". It never invents a number.</p></div>
+ <div class="note"><b>4 · The fill</b><p>When the page opens (and again when the pop-up opens) the three pieces fill one after another (Sleep, Food, Muscle Rest), the number counts up to the score at the same time, about 1 second in all. No fill with reduced motion: it just shows the result.</p></div>
+ <div class="note"><b>5 · Card on top, details in the pop-up</b><p>The old summary card (ring of 10 muscle groups + next workout) is replaced: the new card keeps the next workout's readiness bar, so nothing it did is lost. The pop-up follows the window rules: slides up from the bottom, see-through glass, back arrow on the left, title in the middle, pull down to close.</p></div>
  
- <div class="note"><b>6 · What stays the same</b><p>The score is information only: it does not change muscle hours or colours on the Muscles tab (same rule as today, sleep and food never change recovery hours). The Food / Sleep switches in the RECOVERY+ help window still turn those parts off.</p></div>
- <div class="note"><b>7 · Workout Readiness</b><p>One bar per saved workout. It fills as the muscles that workout trains get rested, weighted by how many sets each muscle gets (a muscle with 1 set barely holds it back). The colour is the Muscles tab's: green ready, amber nearly, red needs rest. Right side: when it will be fully ready. Today's planned workout comes first (NEXT), then the readiest. Tapping a row shows each muscle's own bar and percentage.</p></div>
+ <div class="note"><b>6 · What stays the same</b><p>The score is information only: it does not change muscle hours or colours on the body map (same rule as today, sleep and food never change recovery hours). The Food / Sleep switches in the RECOVERY+ help window still turn those parts off.</p></div>
+ <div class="note"><b>7 · Workout Readiness</b><p>One bar per saved workout. It fills as the muscles that workout trains get rested, weighted by how many sets each muscle gets (a muscle with 1 set barely holds it back). The colour is the body map's: green ready, amber nearly, red needs rest. Right side: when it will be fully ready. Today's planned workout comes first (NEXT), then the readiest. Tapping a row shows each muscle's own bar and percentage.</p></div>
 </div>
 <script>
 const I = {
@@ -137,36 +157,58 @@ function ring(){
   return `<svg width="150" height="150" viewBox="0 0 150 150">${h}</svg>`;
 }
 const total = () => ORDER.reduce((a,k)=>a+P[k][1],0);
+const PN = { sl:'Sleep', fd:'Food', rs:'Muscle Rest' };
+function legend(){ return ORDER.map(k=>`<div><i style="background:var(--${k});color:var(--${k})"></i><b>${PN[k]}:</b> <span>${P[k][1]}/${P[k][0]}</span></div>`).join(''); }
+function scoreTop(big){ return `<div class="row2"><div><div class="word">Fair</div><div class="legend">${legend()}</div></div>
+      <div class="ring">${ring()}<div class="num"><div><span class="cnt">0</span><small>OF 100</small></div></div></div></div>`; }
+// the RECOVERY+ page: the Recovery Insights card replaces the old summary card at the top
 function home(lt){
   return `<div class="ph${lt?' lt':''}"><div class="sb"><span>7:42</span><span>5G</span></div>
   <div class="hd"><span class="bk">${I.back}</span><h1>RECOVERY+</h1></div>
-  <div class="tabs"><span>Muscles</span><span class="on">Insight</span></div>
-  <div class="card hero"><div class="ctop"><span class="ctl ink-sl" style="color:var(--tx)">Recovery Score</span><span class="chev">${I.chev}</span></div>
-    <div class="row2"><div><div class="word">Fair</div><div class="legend">
-      <div><i style="background:var(--sl);color:var(--sl)"></i><b>Sleep:</b> <span>${P.sl[1]}/${P.sl[0]}</span></div>
-      <div><i style="background:var(--fd);color:var(--fd)"></i><b>Food:</b> <span>${P.fd[1]}/${P.fd[0]}</span></div>
-      <div><i style="background:var(--rs);color:var(--rs)"></i><b>Rest Days:</b> <span>${P.rs[1]}/${P.rs[0]}</span></div></div></div>
-      <div class="ring">${ring()}<div class="num"><div><span class="cnt">0</span><small>OF 100</small></div></div></div></div>
+  <div class="card hero pin"><div class="ctop"><span class="ctl">Recovery Insights</span><span class="chev">${I.chev}</span></div>
+    ${scoreTop()}
     <div class="hr"></div>
-    <p class="say">Food and rest were on point. <b>Sleep held you back</b>: 5 h 10 min last night. An earlier night will lift tomorrow's score.</p></div>
-  <div class="duo">
-    <div class="card tint-sl"><div class="ctop"><span class="ctl ink-sl">${I.moon}Sleep</span><span class="chev">${I.chev}</span></div>
-      <div class="sleepbars"><i style="flex:.6"></i><i style="flex:2.6"></i><i style="flex:.5"></i><i style="flex:1.4"></i></div>
-      <div class="times"><span>00:40</span><span>05:50</span></div>
-      <div class="big ink-sl">5<small>h</small> 10<small>min</small></div></div>
-    <div class="card tint-fd"><div class="ctop"><span class="ctl ink-fd">${I.bowl}Food</span><span class="chev">${I.chev}</span></div>
-      <div class="mbar"><div class="lab"><span>Protein</span><b>148 / 160 g</b></div><div class="tr"><i data-w="92.5" style="width:0"></i></div></div>
-      <div class="mbar"><div class="lab"><span>Calories</span><b>2,540</b></div><div class="tr"><i data-w="97" style="width:0"></i></div></div>
-      <div class="big ink-fd" style="margin-top:12px">On Target</div></div>
-  </div>
-  <div class="card tint-rs" style="margin-top:12px"><div class="ctop"><span class="ctl ink-rs">${I.cal}Rest Days</span><span class="chev">${I.chev}</span></div>
-    <div class="week">${['M','T','W','T','F','S','S'].map((d,i)=>{ const k=['tr','tr','rest','tr','tr','rest','fut'][i];
-      return `<div class="day${i===5?' today':''}"><span class="dot ${k}${i===5?' now':''}">${k==='tr'?I.dumb:''}</span>${d}</div>`;}).join('')}</div>
-    <div class="ctop"><div class="big ink-rs">2 <small>Rest Days</small></div><p class="sub" style="text-align:right">Legs and back<br>ready for Pull A</p></div></div>
-  ${readyCard(false)}
-  <h2>Highlights <a>Show All</a></h2>
-  <div class="card hl"><span class="ctl ink-sl">${I.bolt}Sleep · Last 7 Nights</span><p>You slept under 6 hours on 3 of the last 4 nights. Heavy leg days feel harder after short nights.</p></div>
+    <div class="next"><div class="wrh" style="padding-top:0"><span><span class="tag" style="margin:0 6px 0 0">NEXT</span><b>Pull A</b></span><span class="pc" style="color:var(--ok-ink)">100%</span></div>
+      <div class="wbar"><i data-w="100" style="width:0;background:var(--ok)"></i></div>
+      <div class="wrs"><span>Every muscle it trains is ready</span><span style="color:var(--ok-ink)">Ready Now</span></div></div>
+    <p class="say sm"><b>Sleep held you back</b>: 5 h 10 min last night.</p></div>
+  <div class="card body"><div class="fig">${BODY}${BODY}</div><small class="sub" style="text-align:center;display:block">Body map, Muscles To Watch and the rest of the page stay as they are</small></div>
+  <h2 style="font-size:19px">Muscles To Watch</h2>
+  <div class="card mw"><span class="mwd" style="background:var(--low)"></span><div><b>Quads</b><small class="sub">Needs rest · ready Mon 18:00</small></div><span class="pc" style="color:var(--low-ink)">22%</span></div>
+  <div class="card mw"><span class="mwd" style="background:var(--mid)"></span><div><b>Triceps</b><small class="sub">Recovering · 21 h left</small></div><span class="pc" style="color:var(--mid-ink)">40%</span></div>
   </div>`;
+}
+const BODY = '<svg width="80" height="170" viewBox="0 0 80 170" aria-hidden="true"><g fill="var(--card2)"><circle cx="40" cy="16" r="12"/><rect x="22" y="32" width="36" height="58" rx="14"/><rect x="8" y="36" width="12" height="54" rx="6"/><rect x="60" y="36" width="12" height="54" rx="6"/><rect x="24" y="92" width="14" height="74" rx="7"/><rect x="42" y="92" width="14" height="74" rx="7"/></g><rect x="24" y="100" width="14" height="30" rx="7" fill="var(--low)" opacity=".75"/><rect x="42" y="100" width="14" height="30" rx="7" fill="var(--low)" opacity=".75"/><rect x="60" y="40" width="12" height="22" rx="6" fill="var(--mid)" opacity=".75"/><rect x="8" y="40" width="12" height="22" rx="6" fill="var(--mid)" opacity=".75"/></svg>';
+// the pop-up window (from the bottom, see-through glass, back arrow, title in the middle); part = 'top' | 'low'
+function pop(part){
+  const line = (k,lab,v,mx,note) => `<div class="line"><span>${lab}</span><b style="font-variant-numeric:tabular-nums">${v}/${mx}</b><div class="tr"><i data-w="${v/mx*100}" style="width:0;background:var(--${k})"></i></div><em>${note}</em></div>`;
+  const days = [[34,33,20],[30,28,25],[12,31,25],[36,30,15],[28,35,25],[14,30,25],[null]];
+  const hist = days.map(d => d[0]==null ? `<div style="background:var(--card2)"></div>` :
+    `<div><i style="height:${d[2]}%;background:var(--rs)"></i><i style="height:${d[1]}%;background:var(--fd)"></i><i style="height:${d[0]}%;background:var(--sl)"></i></div>`).join('');
+  const top = `<div class="card hero">${scoreTop()}<div class="hr"></div>
+      <p class="say">Food and rest were on point. <b>Sleep held you back</b>: 5 h 10 min last night. An earlier night will lift tomorrow's score.</p></div>
+    <div class="card tint-sl"><div class="part"><div class="pt"><span class="ink-sl ptl">${I.moon}Sleep</span><span>14/40</span></div>
+      <div class="sleepbars" style="height:40px;margin:4px 0 4px"><i style="flex:.6"></i><i style="flex:2.6"></i><i style="flex:.5"></i><i style="flex:1.4"></i></div>
+      <div class="times" style="margin:0"><span>00:40</span><span>05:50</span></div>
+      ${line('sl','Hours Slept',6,30,'5 h 10 min · 7 h or more gives the full 30')}
+      ${line('sl','Bedtime',8,10,'00:40 · your usual is 00:10')}</div></div>
+    <div class="card tint-fd"><div class="part"><div class="pt"><span class="ink-fd ptl">${I.bowl}Food</span><span>30/35</span></div>
+      ${line('fd','Protein Yesterday',17,20,'148 of 160 g')}
+      ${line('fd','Calories Yesterday',13,15,'2,540 · inside your bulk range')}</div></div>
+    <div class="card tint-rs"><div class="part"><div class="pt"><span class="ink-rs ptl">${I.cal}Muscle Rest</span><span>25/25</span></div>
+      <div class="week" style="margin:4px 0 2px">${['M','T','W','T','F','S','S'].map((d,i)=>{ const k=['tr','tr','rest','tr','tr','rest','fut'][i];
+        return `<div class="day${i===5?' today':''}"><span class="dot ${k}${i===5?' now':''}">${k==='tr'?I.dumb:''}</span>${d}</div>`;}).join('')}</div>
+      ${line('rs','Rest Days',15,15,'2 rest days in the last 7')}
+      ${line('rs','Hard Days Spaced Out',10,10,'no muscle trained hard two days in a row')}</div></div>`;
+  const low = `${readyCard(2)}
+    <div class="card"><div class="ctop"><span class="ctl">Last 7 Days</span><span class="sub">avg 74</span></div>
+      <div class="hist">${hist}</div><div class="hlab">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div></div>
+    <h2>Highlights <a>Show All</a></h2>
+    <div class="card hl"><span class="ctl ink-sl">${I.bolt}Sleep · Last 7 Nights</span><p>You slept under 6 hours on 3 of the last 4 nights. Heavy leg days feel harder after short nights.</p></div>`;
+  return `<div class="ph popbg"><div class="sb"><span>7:42</span><span>5G</span></div>
+    <div class="under"><div class="hd"><span class="bk">${I.back}</span><h1>RECOVERY+</h1></div></div>
+    <div class="glass"><div class="grab"></div><div class="phd"><span class="bk">${I.back}</span><b>Recovery Insights</b></div>
+      <div class="pbd${part==='low'?' low':''}">${part==='low'?low:top}</div></div></div>`;
 }
 // saved workouts: [name, tag, % ready, when, muscles [name, %, label]]
 const WK = [
@@ -183,36 +225,10 @@ function readyCard(openIx){
       ${op?`<div class="wmus">${mus.map(([m,p,l])=>`<div class="wm"><span>${m}</span><div class="wbar"><i data-w="${p}" style="width:0;background:var(--${stc(p)})"></i></div><span><b style="color:var(--${stc(p)}-ink)">${p}%</b>${p<100?' · '+l:''}</span></div>`).join('')}</div>`:''}</div>`; }).join('');
   return `<div class="card"><div class="ctop"><span class="ctl">${I.dumb}Workout Readiness</span><span class="chev">${I.chev}</span></div>${rows}</div>`;
 }
-function readyPage(){
-  return `<div class="ph"><div class="sb"><span>7:42</span><span>5G</span></div>
-  <div class="hd"><span class="bk">${I.back}</span><h1>RECOVERY+</h1></div>
-  <div class="tabs"><span>Muscles</span><span class="on">Insight</span></div>
-  ${readyCard(2)}</div>`;
-}
-function sheet(){
-  const line = (k,lab,v,mx,note) => `<div class="line"><span>${lab}</span><b style="font-variant-numeric:tabular-nums">${v}/${mx}</b><div class="tr"><i data-w="${v/mx*100}" style="width:0;background:var(--${k})"></i></div><em>${note}</em></div>`;
-  const days = [[34,33,20],[30,28,25],[12,31,25],[36,30,15],[28,35,25],[14,30,25],[null]];
-  const hist = days.map(d => d[0]==null ? `<div style="background:var(--card2)"></div>` :
-    `<div><i style="height:${d[2]}%;background:var(--rs)"></i><i style="height:${d[1]}%;background:var(--fd)"></i><i style="height:${d[0]}%;background:var(--sl)"></i></div>`).join('');
-  return `<div class="ph"><div class="sb"><span>7:42</span><span>5G</span></div>
-  <div class="sheet"><div class="grab"></div><div class="hd"><span class="bk">${I.back}</span><h1 style="font-style:normal;font-size:20px">Recovery Score</h1></div>
-  <div class="card tint-sl"><div class="part"><div class="pt"><span class="ink-sl" style="display:flex;gap:7px;align-items:center">${I.moon}Sleep</span><span>14/40</span></div>
-    ${line('sl','Hours Slept',6,30,'5 h 10 min · 7 h or more gives the full 30')}
-    ${line('sl','Bedtime',8,10,'00:40 · your usual is 00:10')}</div></div>
-  <div class="card tint-fd"><div class="part"><div class="pt"><span class="ink-fd" style="display:flex;gap:7px;align-items:center">${I.bowl}Food</span><span>30/35</span></div>
-    ${line('fd','Protein Yesterday',17,20,'148 of 160 g')}
-    ${line('fd','Calories',13,15,'2,540 · inside your bulk range')}</div></div>
-  <div class="card tint-rs"><div class="part"><div class="pt"><span class="ink-rs" style="display:flex;gap:7px;align-items:center">${I.cal}Rest Days</span><span>25/25</span></div>
-    ${line('rs','Ready For Pull A',15,15,'every muscle it trains is ready')}
-    ${line('rs','Rest This Week',10,10,'2 rest days in the last 7')}</div></div>
-  <div class="card"><div class="ctop"><span class="ctl">Last 7 Days</span><span class="sub">avg 74</span></div>
-    <div class="hist">${hist}</div><div class="hlab">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div></div>
-  </div></div>`;
-}
-const cols = [['Insight tab · Dark','The ring fills piece by piece when the tab opens; the number counts up with it.',home(false)],
-              ['Insight tab · Light','Same layout in Light mode; part colours as text use darker inks (4.5:1).',home(true)],
-              ['Workout Readiness · tap a workout','Each saved workout fills as its muscles rest. Tap one to see which muscle it waits on.',readyPage()],
-              ['Tap the score · Breakdown','Each part split into its small lines, plus the last 7 days as stacked bars.',sheet()]];
+const cols = [['RECOVERY+ page · Dark','The Recovery Insights card is pinned at the top, in place of the old summary card: the ring fills, and the next workout keeps its readiness bar.',home(false)],
+              ['RECOVERY+ page · Light','Same card in Light mode. Tap it to open the pop-up window.',home(true)],
+              ['Pop-up window · top','Every detail: the score, then Sleep, Food and Muscle Rest with how each point was earned.',pop('top')],
+              ['Pop-up window · scrolled','Workout Readiness for every saved workout (one opened), the last 7 days, Highlights.',pop('low')]];
 document.getElementById('board').innerHTML = cols.map(([a,b,h])=>`<div class="col"><p class="cap">${a}</p><p class="cap2">${b}</p>${h}</div>`).join('');
 function play(){
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash === '#done';
