@@ -461,6 +461,16 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     r = X.propose([{ id: 'addShopping', args: { items: ['Eggs', 'eggs', '<b>x</b>', 'Oats'] } }], 'food'); r.cards[0].actions[1].run(r.cards[0], ch);
     check(c.groc.map(x => x.name).join() === 'Eggs,x,Oats', 'actions: shopping items are cleaned and added once each');
     check(/changeFood/.test(X.list('food')) && !/setWeekPlan/.test(X.list('food')) && /setWeekPlan/.test(X.list('gym')), 'actions: each coach is told only its own actions');
+    // Engines 1.0 fix 1: the week plan card, Apply → Undo puts every day back exactly; a save that fails changes nothing (both crashed and lost the plan)
+    { const wk = { 1: { tpl: 'a', time: '18:00' }, 3: { tpl: 'b', time: '19:00' }, 5: { tpl: 'a' } }; let okSave = true;
+      Object.assign(c.gymPlan, JSON.parse(JSON.stringify(wk))); c.tpls = [{ id: 'a', name: 'Push' }, { id: 'b', name: 'Pull' }]; c.saveG = k => okSave && A.Store.save(k === 'plan' ? 'gymPlan' : k, c.gymPlan);
+      const card = () => X.propose([{ id: 'setWeekPlan', args: { days: { Mon: 'Pull', Wed: 'none', Sat: 'rest' } } }], 'gym').cards[0], was = JSON.stringify(c.gymPlan);
+      let w = card(), boom = ''; try { w.actions[1].run(w, ch); } catch (e) { boom = e.message; }
+      check(!boom && c.gymPlan[1].tpl === 'b' && c.gymPlan[1].time === '18:00' && !c.gymPlan[3] && c.gymPlan[6].tpl === 'rest' && c.gymPlan[5].tpl === 'a', 'actions: the week plan card changes only the days it names');
+      try { w.undo(); } catch (e) { boom = e.message; }
+      check(!boom && JSON.stringify(c.gymPlan) === was, 'actions: Undo on a week plan puts the whole plan back exactly' + (boom ? ' (' + boom + ')' : ''));
+      okSave = false; w = card(); try { w.actions[1].run(w, ch); } catch (e) { boom = e.message; }
+      check(!boom && JSON.stringify(c.gymPlan) === was, 'actions: a week plan that cannot be saved leaves the old plan as it was' + (boom ? ' (' + boom + ')' : '')); }
   }
 
   {
