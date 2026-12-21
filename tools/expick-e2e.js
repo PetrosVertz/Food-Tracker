@@ -285,7 +285,8 @@ async function run(browser, port){
   { const p = await page(browser, port, { dark: true });
     await p.evaluate(() => { close('ovExPick'); addToSession('bench'); addToSession('ohp'); renderSession(); }); await wait(p, 600);
     // the Settings slice of the card's tools wheel (tap the wheel button, then the slice)
-    const gear = async () => { await p.click('.exc[data-x="0"] [data-wheel]'); await wait(p, 600);
+    const gear = async () => { // only the card you are on opens its wheel (owner 21 Dec 2026): go to it first
+    await p.evaluate(i => { showCard(document.querySelector(`#sesBody .exc[data-x="${i}"]`), false); markPages(); }, 0); await wait(p, 300); await p.click('.exc[data-x="0"] [data-wheel]'); await wait(p, 600);
       const xy = await p.evaluate(() => { const a = -Math.PI / 2 + WHEEL_KEYS.indexOf('set') * 2 * Math.PI / 7; return [WHEEL.cx + Math.cos(a) * 115 * WHEEL.k, WHEEL.cy + Math.sin(a) * 115 * WHEEL.k]; });
       await p.mouse.click(xy[0], xy[1]); };
     await gear(); await wait(p, 500);

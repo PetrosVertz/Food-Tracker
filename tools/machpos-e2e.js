@@ -20,7 +20,8 @@ const act = ids => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
       localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: 'm', name: 'T' })); localStorage.setItem('ft.gym.active', JSON.stringify(a)); }, [act(['leg_ext', 'bench', 'lat_pulldown']), o.theme || 'dark']);
     await p.goto(`http://localhost:${port}/?r=1`); await sleep(400); await p.evaluate(() => { if(!document.getElementById('ovSession').classList.contains('open')) openSession(); }); await sleep(700); return p; };
   // the card's tools wheel: tap the button, then tap the slice (its centre, from the wheel's own geometry)
-  const pick = async (p, i, k) => { await p.click(`#sesBody .exc[data-x="${i}"] [data-wheel]`); await sleep(600);
+  const pick = async (p, i, k) => { // only the card you are on opens its wheel (owner 21 Dec 2026): go to it first
+    await p.evaluate(i => { showCard(document.querySelector(`#sesBody .exc[data-x="${i}"]`), false); markPages(); }, i); await sleep(300); await p.click(`#sesBody .exc[data-x="${i}"] [data-wheel]`); await sleep(600);
     const xy = await p.evaluate(k => { const a = -Math.PI / 2 + WHEEL_KEYS.indexOf(k) * 2 * Math.PI / 7; return [WHEEL.cx + Math.cos(a) * 115 * WHEEL.k, WHEEL.cy + Math.sin(a) * 115 * WHEEL.k]; }, k);
     await p.mouse.click(xy[0], xy[1]); await sleep(150); };
   let p = await open();

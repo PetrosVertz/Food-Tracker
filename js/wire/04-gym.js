@@ -139,7 +139,7 @@ $('ovSx').addEventListener('click', e => { if(e.target === $('ovSx')) sxSave(); 
 
 $('sesBody').addEventListener('click', e => { if(CARDANIM > Date.now() && e.target.closest('.exc')){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // the finish / reopen animation plays: taps wait (~3/4 s)
 $('sesBody').addEventListener('click', e => {
-  const wb = e.target.closest('[data-wheel]'); if(wb){ if(!WHEEL){ const c = wb.closest('.exc'); if(c) wheelOpen(+c.dataset.x, wb); } return; }   // tools wheel: a tap (or Enter) opens it and leaves it open; a press-and-drag is handled below
+  const wb = e.target.closest('[data-wheel]'); if(wb){ if(!WHEEL){ const c = wb.closest('.exc'); if(c && wheelHere(c)) wheelOpen(+c.dataset.x, wb); } return; }   // tools wheel: a tap (or Enter) opens it and leaves it open; a press-and-drag is handled below
   const rs = e.target.closest('[data-rs]'); if(rs) return restAdjust(rs.dataset.rs);
   const sp = e.target.closest('[data-step]'); if(sp) return stepSet(sp);
   const tb = e.target.closest('[data-tierinfo]'); if(tb){ Phone.haptic(); return showTierGap(tb); }
@@ -625,12 +625,15 @@ $('sesBody').addEventListener('keydown', e => { if(e.key !== 'ArrowLeft' && e.ke
 // a muscle the coach marked: "Mark As Healed" removes the mark (the map goes back to the usual recovery colours)
 $('gRecV').addEventListener('click', e => { const b = e.target.closest('[data-injheal]'); if(!b) return; Phone.haptic(); const gone = injFlags.find(f => f.id === b.dataset.injheal); injFlags = injFlags.filter(f => f.id !== b.dataset.injheal); injSave(); toast(t('injCleared'), gone ? t('undo') : undefined, () => { if(!injFlags.some(f => f.id === gone.id)) injFlags.push(gone); injSave(); renderRecovery(); }, 'recovery'); renderRecovery(); });
 
+// owner 21 Dec 2026 (video): only the card you are on opens its wheel. The next card's button sits under the tip while the page settles after a swipe;
+// a press there opened the wheel (and Swap) for the next exercise.
+const wheelHere = c => { const bd = $('sesBody'); return !!bd && !bd.classList.contains('paging') && +c.dataset.x === +(bd.dataset.cur || 0) && !c.matches('.after,.before,.far'); };
 // ---------- Tools wheel (js/gym.js › wheelOpen): press the card's wheel button and it opens at once; drag to a slice and let go to pick it,
 // let go in the centre (or after leaving every slice) to cancel. The shared drag helper tracks the finger (capture on the card list, so a redraw
 // under the finger never loses it); nothing moves with the finger, the slice under it springs out (css). A plain tap leaves the wheel open: then a
 // slice is picked with a tap (or a press-and-slide on the wheel itself), and a tap anywhere else closes it.
 $('sesBody').addEventListener('pointerdown', e => { const wb = e.target.closest('[data-wheel]'); if(!wb || (e.pointerType === 'mouse' && e.button > 0)) return;
-  const c = wb.closest('.exc'); if(!c) return; if(WHEEL && WHEEL.xi === +c.dataset.x) return; wheelOpen(+c.dataset.x, wb); if(WHEEL) WHEEL.pid = e.pointerId;
+  const c = wb.closest('.exc'); if(!c || !wheelHere(c)) return; if(WHEEL && WHEEL.xi === +c.dataset.x) return; wheelOpen(+c.dataset.x, wb); if(WHEEL) WHEEL.pid = e.pointerId;
   try{ wb.setPointerCapture(e.pointerId); }catch(x){} }, true);   // the press stays with the button (a mouse too), so the slide is followed under the wheel
 dragger($('sesBody'), { slop: 6, item: e => e.target.closest('[data-wheel]'),
   move: st => { if(WHEEL) wheelHover(wheelAt(st.x, st.y)); },

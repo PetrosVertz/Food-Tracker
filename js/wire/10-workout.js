@@ -35,6 +35,11 @@ $('blBody').addEventListener('click', e => {
   const cardY = y => `translate3d(0,${y.toFixed(1)}px,0)`;
   const put = (cy, my) => { R.c.style.transform = cardY(cy); sh.style.transform = cardY(my); };
   const land = () => { stopAnim(); if(R){ R.c.style.transform = ''; R.c.classList.remove('exride'); } bd.classList.remove('ride'); R = null; };   // the card back in its place, as an ordinary card
+  // owner 21 Dec 2026 (video): after Back from the menu the last card hopped (iPhone snapped the page again the moment snapping came back on, sometimes
+  // to the card before). Like a page turn: the page is put exactly where the card rests while snapping is still off, and snapping returns a frame later.
+  const landAt = () => { if(!R) return land(); const c = R.c; stopAnim(); c.style.transform = ''; c.classList.remove('exride'); R = null;
+    const st = restTop(c); bd.scrollTop = st; markPages();
+    requestAnimationFrame(() => { if(R || PG) return; bd.scrollTop = st; bd.classList.remove('ride'); markPages(); }); };
   // one spring for both: the same curve and timing, so the gap between the card and the menu changes smoothly and never jumps (u: speed as a share of the way per ms)
   // one spring moves the one being led (the card going up, the menu going down); the other is worked out from it at every step of the same curve, so the
   // menu's top stays just under the card's bottom the whole way (sampled once into keyframes, the same way as springTo in ui.js: runs on the compositor)
@@ -54,7 +59,7 @@ $('blBody').addEventListener('click', e => {
     menuA.onfinish = () => { const a = menuA; menuA = null; sh.style.transform = m1 ? cardY(m1) : ''; if(a) a.cancel(); if(done) done(); }; };
   // the menu goes away and the last card comes down with its top edge, landing in its resting place as the menu leaves
   const drop = (m0, vy) => { if(!R) return; dropping = true; cool = Date.now() + 1200; pk.classList.remove('pkdim');   // the dim lifts as the menu falls (2026-12-16 video: it stayed until the end, then snapped off)
-    pair('menu', m0, R.H, vy, () => { const c = R.c; land(); if(onAdd()){ showCard(c, false); markPages(); } dropping = false; rideCool = Date.now() + 150; pk.classList.add('pkcancel'); close('ovExPick'); }); };   // pkcancel stays while it is closed (the next opening clears it)
+    pair('menu', m0, R.H, vy, () => { landAt(); dropping = false; rideCool = Date.now() + 150; pk.classList.add('pkcancel'); close('ovExPick'); }); };   // pkcancel stays while it is closed (the next opening clears it)
   // an open menu (any way it was opened) gets the last card ready under its top edge: the page is put on the last card at once, out of sight under the menu
   const rideOpen = () => { if(R) return true; const c = lastCard(); if(!c) return false; if(onAdd() || +(bd.dataset.cur || 0) !== cards().length - 1){ showCard(c, false); markPages(); }
     R = geo(c); stopAnim(); R.c.style.transform = cardY(-(R.cb + GAP)); pk.classList.add('pkdrag'); pk.classList.remove('pkdim'); return true; };
@@ -76,7 +81,7 @@ $('blBody').addEventListener('click', e => {
   const curIx = () => Math.min(cards().length - 1, +(bd.dataset.cur || 0));
   const onPage = el => !!(el && (bd.contains(el) || el === $('sesTip') || $('sesTip').contains(el) || el === sesSheet));   // the cards, the space around them, the tip (not the header or the bottom card)
   const canPage = el => !!(active && active.exercises.length && $('ovSession').classList.contains('open') && (returning || (!pk.classList.contains('open') && !riding)) && !dropping && !PG && onPage(el)
-    && !WHEEL && !(el.closest && el.closest('[data-wheel]')));   // the tools wheel button and an open wheel keep the finger (two drags on one finger got one stuck)
+    && !WHEEL && !(el.closest && el.closest('.exc:not(.after):not(.before):not(.far) [data-wheel]')));   // the tools wheel button and an open wheel keep the finger (two drags on one finger got one stuck)
   const canRide = () => Date.now() >= rideCool && curIx() === cards().length - 1;   // its own short pause (was the 0.6 s one: a second swipe right after a cancelled one only bounced)
   // where the page must stand for card c to rest where the snapping puts it (centred between the top gap and the bottom card; a too-tall card by its top)
   const restTop = c => { const b = bd.getBoundingClientRect(), r = c.getBoundingClientRect(), H = bd.clientHeight, max = Math.max(0, bd.scrollHeight - H);
@@ -130,12 +135,20 @@ $('blBody').addEventListener('click', e => {
     end: (s, ok) => { const dy = s.dy - y0; if(mode === 'page'){ pgEnd({ dy, vy: s.vy }, ok); return; } if(!R){ riding = false; return; } const d = Math.max(0, base - dy); base = 0;
       if(ok && s.vy < .3 && (d > Math.min(140, R.cb * .22) || (s.vy < -.45 && d > 24))){ Phone.haptic();
         pair('card', -d, Math.min(-d, -(R.cb + GAP)), s.vy, () => { riding = false; pk.classList.add('pkdim'); }); }   // open: the card waits up out of sight, the menu is an ordinary window again
-      else { cool = Date.now() + 600; returning = true; pk.classList.add('pkret'); pair('card', -d, 0, s.vy, () => { returning = false; pk.classList.remove('pkret'); land(); riding = false; rideCool = Date.now() + 150; pk.classList.add('pkcancel'); close('ovExPick'); }); } } });
+      else { cool = Date.now() + 600; returning = true; pk.classList.add('pkret'); pair('card', -d, 0, s.vy, () => { returning = false; pk.classList.remove('pkret'); landAt(); riding = false; rideCool = Date.now() + 150; pk.classList.add('pkcancel'); close('ovExPick'); }); } } });
   // a mouse wheel or trackpad (computer): one notch, one exercise; down on the last one opens the menu
   let wAcc = 0, wCool = 0;
   bd.addEventListener('wheel', e => { if(returning || !canPage(e.target) || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); const now = Date.now(); if(now < wCool) return;
     wAcc += e.deltaY; if(Math.abs(wAcc) < 40) return; const cs = cards(), i = curIx(), to = i + Math.sign(wAcc); wAcc = 0; wCool = now + 450;
     if(to >= cs.length){ $('sesAddEx').click(); return; } if(to >= 0) showCard(cs[to]); }, { passive: false });
+  // owner 21 Dec 2026: a tap on the tip does what the swipe does, with the same motion: Swipe For Next turns the page to the next exercise (the
+  // page-turn spring), Swipe To Add sends the last card up and brings the exercise menu in under it (the ride spring). Nothing is scrolled by the browser.
+  const TIPV = -.6;   // as if a gentle flick up (px per ms)
+  $('sesTip').addEventListener('click', () => { if(!active || !active.exercises.length || PG || riding || dropping || returning || WHEEL || pk.classList.contains('open')) return;
+    const cs = cards(), i = curIx(); if(!cs.length) return;
+    if(i < cs.length - 1){ pgStart(); pgEnd({ dy: -1, vy: TIPV }, true); return; }   // pgEnd gives the buzz as the next exercise lands
+    if(!canRide()) return; Phone.haptic(); stopAnim(); riding = true; pk.classList.remove('pkcancel', 'pkdim'); pk.classList.add('pkdrag'); sh.style.transform = 'translate3d(0,100%,0)';
+    $('sesAddEx').click(); R = geo(lastCard()); put(0, menuAt(0)); pair('card', 0, -(R.cb + GAP), TIPV, () => { riding = false; pk.classList.add('pkdim'); }); });
   $('sesAddEx').addEventListener('click', () => { if(riding) return; stopAnim(); pk.classList.remove('pkdrag', 'pkcancel', 'pkdim'); sh.style.transform = ''; }, true);
   // the app's own scrolling (dots, the tip, reopening, a card growing): when it stops, the card on screen is worked out again
   let tm = 0, settle = () => {};
@@ -172,9 +185,6 @@ $('blBody').addEventListener('click', e => {
     e.stopImmediatePropagation(); e.preventDefault(); Phone.haptic(); if(rideOpen()) drop(0, 0); else close('ovExPick'); }, true);
 }
 $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-dot]'); if(!d) return; $('sesBody').querySelectorAll(':scope>.exc.far').forEach(c => c.classList.remove('far'));   /* a jump across several: the cards on the way show while it travels */ showCard($('sesBody').querySelectorAll(':scope>.exc')[+d.dataset.dot]); });
-// the tip: Swipe For Next goes to the next exercise; only Swipe To Add opens the exercise menu
-$('sesTip').addEventListener('click', () => { Phone.haptic(); const bd = $('sesBody'), cs = bd.querySelectorAll(':scope>.exc'), c = +(bd.dataset.cur || 0);
-  if(c < cs.length - 1) showCard(cs[c + 1]); else $('sesAddEx').click(); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
 $('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }   // a tap on a word: its upper step (the word's middle)
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
