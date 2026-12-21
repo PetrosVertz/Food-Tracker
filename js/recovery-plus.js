@@ -130,10 +130,11 @@ const RecoveryCore = (() => {
   //   clearly worse than expected (6+ points under)                                       → "recovers slower" evidence (not when the best set had 3+ reps in reserve)
   //   anything else                                                                        → neutral (counts as a comparison, moves nothing)
   // So both directions can be learned at any gap, not only on days the model calls "not ready". o.dayW(day) (optional, 0-1) makes an odd day
-  // (very little food logged …) count for less. Pure: the result is recomputed from the records, never stored as a second truth.
+  // (very little food logged …) count for less. o.light (a Set of workout ids): easy workouts say nothing about recovery, so they are neither judged
+  // nor used as the usual (Engines 1.0 fix 4; before, every light week read as "recovers slower"). Pure: the result is recomputed from the records, never stored as a second truth.
   const PERF = { k: .3, fastHeld: .98, fastExp: .96, slowBy: .06, repsNear: 3, posNear: .34, minGapH: 24, maxGapH: 240, refDays: 60, easyRir: 3 };
   function pairEvidence(idx, ex, now, o){
-    o = o || {}; const from = now - CFG.calib.days * 864e5, out = [];
+    o = o || {}; const from = now - CFG.calib.days * 864e5, out = [], easy = o.light && o.light.has ? o.light : new Set();
     // the base model's fatigue history per head (all workouts from 10 days before the window), uncalibrated on purpose
     const hist = {}; idx.list.filter(s => sesEnd(s) >= from - 10 * 864e5 && sesEnd(s) <= now + 6e4).forEach(s => { let r; try{ r = sessionHeadLoads(s, idx, ex, o.loadOf, o.attMu); }catch(e){ return; }
       Object.entries(r.heads).forEach(([h, v]) => { if(v.load < CFG.minLoad) return; (hist[h] = hist[h] || []).push({ end: sesEnd(s), A: Math.min(1, v.load / CFG.loadFull), T: headHours(h, v.load) }); }); });
@@ -141,9 +142,9 @@ const RecoveryCore = (() => {
     const near = (a, b) => (!(a.reps > 0) || !(b.reps > 0) || Math.abs(a.reps - b.reps) <= PERF.repsNear) && Math.abs((a.pos || 0) - (b.pos || 0)) <= PERF.posNear;
     Object.entries(idx.byEx).forEach(([id, arr]) => {
       const mu = muOf(ex(id)); if(!mu) return; const [h, pc] = Object.entries(mu).sort((a, b) => b[1] - a[1])[0]; if(pc < CFG.primary) return;
-      for(let i = 1; i < arr.length; i++){ const B = arr[i]; if(B.end < from || B.end > now + 6e4 || !(B.best > 0)) continue;
-        const prev = arr.slice(0, i).filter(A => A.best > 0 && A.end < B.start && B.start - A.end <= PERF.refDays * 864e5 && near(A, B)); if(!prev.length) continue;
-        const gap = (B.start - prev[prev.length - 1].end) / 36e5; if(gap < PERF.minGapH || gap > PERF.maxGapH) continue;
+      for(let i = 1; i < arr.length; i++){ const B = arr[i]; if(easy.has(B.sid) || B.end < from || B.end > now + 6e4 || !(B.best > 0)) continue;
+        const all = arr.slice(0, i).filter(A => A.best > 0 && A.end < B.start && B.start - A.end <= PERF.refDays * 864e5 && near(A, B)), prev = all.filter(A => !easy.has(A.sid)); if(!prev.length) continue;
+        const gap = (B.start - all[all.length - 1].end) / 36e5; if(gap < PERF.minGapH || gap > PERF.maxGapH) continue;
         const ref = prev.slice(-3).map(x => x.best).sort((a, b) => a - b), mid = ref.length % 2 ? ref[(ref.length - 1) / 2] : (ref[ref.length / 2 - 1] + ref[ref.length / 2]) / 2;
         const F = fatigue(h, B.start), exp = 1 - PERF.k * F, ratio = B.best / mid;
         let w = 1; if(o.dayW){ try{ const x = +o.dayW(new Date(B.start).toISOString().slice(0, 10)); if(isNum(x)) w = Math.max(0, Math.min(1, x)); }catch(e){} }
@@ -624,7 +625,7 @@ const RecoveryPlus = (() => {
     now = now || Date.now();
     if(cache && !dirty && now - cache.base.at < 10 * 6e4 && cache.base.day === todayKey()) return derive(cache.base, now);
     const S = typeof sessions !== 'undefined' ? sessions : [];
-    const idx = C.indexHistory(S, exFn, loadFn), pairs = C.pairEvidence(idx, exFn, now, { loadOf: loadFn, attMu: attMuFn, dayW: oddDay });   // Learning 1.0: expected vs actual
+    const idx = C.indexHistory(S, exFn, loadFn), pairs = C.pairEvidence(idx, exFn, now, { loadOf: loadFn, attMu: attMuFn, dayW: oddDay, light: typeof GymIntel !== 'undefined' && GymIntel.light ? GymIntel.light() : null });   // Learning 1.0: expected vs actual
     const calib = C.calibrate(idx, exFn, now, { extra: soreEvidence(), prior: priorNow(), pairs });
     const tk = todayKey(), tg = typeof targets !== 'undefined' ? targets : null;
     const next = nextPlan(now);

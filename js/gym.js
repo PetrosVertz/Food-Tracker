@@ -27,13 +27,21 @@ function exIcon(x, size){
     <path d="${f[2]}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f[0]}" cy="${f[1]}" r="3.6" fill="${col}"/></svg>`;
 }
 
+// ---------- Light Week (Engines 1.0 fix 4, owner 21 Dec 2026) ----------
+// One tap: 7 days with about 60% of the sets and about 10% less weight. Saved as profile.lightWk = its first day ('YYYY-MM-DD'); every workout started in it
+// carries light: true, so nothing it did is ever judged (GymIntel.light() is the one reader). → { day: 1-7, left } | null
+function lightWk(){ const d = profile && profile.lightWk; if(typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null; const n = 1 - daysUntil(d); return n >= 1 && n <= 7 ? { day: n, left: 7 - n } : null; }
+function setLightWk(on){ const was = profile.lightWk; if(on) profile.lightWk = todayKey(); else delete profile.lightWk; if(saveProfile() === false){ if(was) profile.lightWk = was; else delete profile.lightWk; return false; } return true; }
+const lwSets = n => Math.max(1, Math.round(n * .6));
+const lightSes = id => GymIntel.light().has(id);   // a light workout (Light Week, or clearly easier than usual)
+
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
   return sessions.filter(s => s.id !== excludeId && exCalibOk(exId, s)).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
-    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), spot: exSpot(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
+    return { date: s.date, start: s.start, ...(lightSes(s.id) ? { light: true } : {}), cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), spot: exSpot(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // 0.7.11 #13 + #16 (owner): how fresh you were. An exercise's SPOT in a workout = the working sets already done before it that day (warm-ups,
@@ -154,7 +162,8 @@ const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l =
 const MEM_BREAK_D = 21, memDay = ses => Date.parse(String(ses.start || ses.date || '').slice(0, 10)) || 0;
 const memScore = s => { const w = +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };
 function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
-  const list = sessions.filter(s => s.id !== exclId && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
+  const LS = GymIntel.light(), some = sessions.some(s => s.id !== exclId && !LS.has(s.id) && (s.exercises || []).some(z => z.exId === x.exId && (z.sets || []).some(q => q && q.done)));   // easy workouts are not remembered as your numbers
+  const list = sessions.filter(s => s.id !== exclId && !(some && LS.has(s.id)) && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
     .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
   if(!list.length) return out;
   // #13: when some past workouts had this exercise at a spot like today's, only those are remembered (tired numbers for a tired spot,
@@ -180,14 +189,15 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
 function sugReps(sug){ const r = String(sug.r); if(!/-/.test(r)) return r; const [lo, hi] = r.split('-').map(Number), last = sug.last && sug.last.top ? +sug.last.top.r : 0;
   return String(sug.act === 'increase' || sug.act === 'lighten' || !last ? lo : Math.max(lo, Math.min(hi, last))); }
 // the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
-function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId);
+function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId), lite = !!sug && sug.act === 'light';
   let prev = null;
   return x.sets.map((s, j) => { const m = mem[sl[j]];
     // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
     let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: sugReps(sug) } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
-    if(m && sug && sug.cb && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
+    if(m && sug && (sug.cb || lite) && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
     if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
-    const xd = {}; if(s.type !== 'W' && m) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
+    if(m && lite && s.type !== 'W' && !s.drop && !hold) ph.r = sugReps(sug);   // Light Week: easy reps, and none of last time's extras (reps in reserve, negatives, half reps)
+    const xd = {}; if(s.type !== 'W' && m && !lite) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
     if(s.type !== 'W' && !s.drop && (s.w !== '' || s.r !== '' || m)){ const xo = {}; SX_KEYS.forEach(k => { const v = sxHas(s, k) ? +s[k] : s.dx && s.dx[k] ? undefined : xd[k]; if(v !== undefined) xo[k] = v; });
       prev = { w: s.w || ph.w, r: s.r || ph.r, x: xo }; }
     return { ph, xd, mem: !!m }; }); }
@@ -199,7 +209,8 @@ function setAdopt(x, j){ const s = x.sets[j]; if(!s) return; if(s.type !== 'W' &
   delete s.dx; }
 function sxDismiss(s, k){ s.dx = { ...(s.dx || {}), [k]: 1 }; }
 // new rows: a set that was a failure set last time starts with its F mark again (a draft until ticked; one tap changes it)
-function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
+function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x) || (active && active.light)) return;   // Light Week: no set starts as a failure set
+  const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
   rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; if(m && m.ul && z.side === 'L' && !z.done && z.ul == null) z.ul = 1; });   // 0.7.11 #10: a pair unlinked last time starts unlinked
   memDropRows(x, rows, mem, sl); }
 // owner C6.4 / H5.2: a set that had a drop set last time shows its remembered drop stages again, automatically, as grey draft rows under it
@@ -216,13 +227,13 @@ function memDrop(x, rows){ if(atOn(x)) return; const mem = setMemory(x, active &
   rows.forEach(z => { if(!z.done && mem[sl[x.sets.indexOf(z)]]) z.w = ''; }); }
 
 function startSession(tpl){
-  const now = new Date(), gap = gapDays();
+  const now = new Date(), gap = gapDays(), lw = lightWk();
   if(gap !== null && gap >= 14 && !comeback){
-    const ref = {}; sessions.forEach(s => s.exercises.forEach(x => { const h = exHistory(x.exId); if(h.length) ref[x.exId] = +h[h.length - 1].top.w; }));
+    const ref = {}; sessions.forEach(s => s.exercises.forEach(x => { const h = exHistory(x.exId), n = h.filter(z => !z.light); if(h.length) ref[x.exId] = +(n.length ? n : h).pop().top.w; }));
     comeback = { at: now.toISOString(), base: cbBase(gap), gap, ref }; saveG('cb');
   }
-  active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [],
-    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
+  active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [], ...(lw ? { light: true } : {}),
+    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: lw && !isCardio(e.exId) ? lwSets(e.sets || 3) : e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
   active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
   active.exercises.forEach(x => { memTypes(x, x.sets); attInit(x); });   // Refinements #7 (+ the attachment remembered for the exercise, part 06): a set that was a failure set last time starts marked F (draft)
@@ -233,6 +244,7 @@ function startSession(tpl){
   delete days[tk].guessed; saveDays();
   close('ovTplPick'); close('ovStart'); renderAll(); openSession(); setTimeout(gcNudgeCheck, 900);   // 0.7.11 #3: a skipped-3-times exercise gets its swap offer (a dot on the coach) from the start
   if(tpl && active.exercises.length) gcWarmupHint();
+  if(lw && active.exercises.length) toast(t('lwStart'), undefined, undefined, 'workout');
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
 }
 // Gym Coach, when a saved workout is started: "I would suggest warm-ups for these", 1-2 light sets (kg x reps) for each lift that has a known working weight.
@@ -1107,7 +1119,7 @@ function renderRecovery(){
   const wk = !hist ? `<div class="rxwk rxempty2"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p>${t('recEmptyTx')}</p>
       <button class="btn primary rxstart" type="button" data-recstart>${svgIcon('plus', 18, 2.6)}<span>${t('recStartW')}</span></button></div>`
     : !best ? `<div class="rxwk"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p class="rxwkno">${t('recWkNone')}</p></div>`
-    : `<button class="rxwk rxtapc" type="button" data-recwin="wk"><span class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span>${wl.length > 1 ? `<span class="rxmore">${t('recWkMore', { n: wl.length - 1 })}${svgIcon('chevR', 14, 2.4)}</span>` : svgIcon('chevR', 14, 2.4)}</span>
+    : `<button class="rxwk rxtapc" type="button" data-recwin="wk"><span class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}${lightWk() ? `<span class="rxtag">${t('lwT')}</span>` : ''}</span>${wl.length > 1 ? `<span class="rxmore">${t('recWkMore', { n: wl.length - 1 })}${svgIcon('chevR', 14, 2.4)}</span>` : svgIcon('chevR', 14, 2.4)}</span>
       <span class="rxwkm"><span class="rxwkn"><b>${esc(best.tp.name)}</b>${bad ? `<span class="rxtag" data-k="${best.risk.k}">${t('recWkAround')}</span>` : `<span class="rxtag ok">${t('recWkBest')}</span>`}</span><b class="rxpc" data-k="${k}">${bad ? '' : best.p == null ? '–' : best.p + '%'}</b></span>
       <span class="rxbar2"><i data-k="${k}" style="--w:${best.p || 0}%"></i></span></button>`;
   box.innerHTML = `<div class="rxone">
@@ -1153,7 +1165,10 @@ function recWkBody(){
       <span class="rxbar2"><i data-k="${k}" style="--w:${x.p || 0}%"></i></span>
       <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${recBad(x) ? x.risk.k : k}">${x.p == null || (recBad(x) && x.hours <= 0) ? '' : esc(recWkWhen(x.hours))}</b></span>${x.risk && x.risk.k === 'mind' ? `<span class="rswrs"><span>${esc(t('recWkMind', { m: x.risk.names }))}</span></span>` : ''}
       <div class="rswmus"><div><div class="rswmi">${mus}</div></div></div></div>`; }).join('')}</div>
-    <p class="rxfoot">${t('recWkFoot')}</p>`; }
+    ${lwRow()}<p class="rxfoot">${t('recWkFoot')}</p>`; }
+// the Light Week switch (in the Workout Readiness window, where the next workout is chosen); a run of hard weeks is said as the reason for one
+function lwRow(){ const l = lightWk(), W = RecoveryPlus.compute().weeks || {}, n = W.status === 'accumulating' ? W.hardWeeksInRow : 0;
+  return `<div class="rspart lwrow"><span class="lwtx"><b>${t('lwT')}</b><small>${esc(l ? t('lwOn', { d: l.day }) : n ? t('lwGood', { n }) + ' ' + t('lwOff') : t('lwOff'))}</small></span><button class="switch ${l ? 'on' : ''}" type="button" role="switch" data-lightwk aria-checked="${!!l}" aria-label="${t('lwT')}"><i></i></button></div>`; }
 function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('gym', 18, 2.4)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
 function recMuBody(g){
   const x = recGroupInfo(g), tr = RecoveryPlus.compute().tr, wk = Date.now() - 7 * 864e5;
@@ -3204,6 +3219,7 @@ function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.do
   if(sr) return { text: t('tipSore', { m: ML(sr.head) }), kind: 'recover' };
   if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
   if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };
+  if(sug && sug.act === 'light') return { text: +sug.w > 0 ? t('tipLightWk', { w: fmt(sug.w), r: rr }) : t('tipLightWkBw', { r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'lighten') return { text: t('tipLight', { w: fmt(sug.w), r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'comeback') return { text: t('tipBack', { w: fmt(sug.w), r: rr }), kind: 'recover' };
   return null; }

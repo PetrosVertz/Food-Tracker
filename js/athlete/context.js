@@ -89,7 +89,8 @@ const AthleteContext = (() => {
     streak(){ const t = S('training'); return streakLine(t && t.streak).trim(); },
     // item 19: the ONE recovery line for both coaches (the Gym Coach's own packet no longer repeats it). Unknown stays unknown: "ready" is said
     // only of groups RECOVERY+ actually knows; overall readiness with no sleep or readiness data is "not measured", never low.
-    recovery(){ const r = S('recovery'); if(!r.known) return 'Recovery: unknown (no finished workouts to judge from; never call a muscle ready or tired from this).';
+    recovery(){ let lw = ''; try{ const l = typeof lightWk === 'function' && lightWk(); if(l) lw = ` They are in a Light Week they switched on (day ${l.day} of 7): about 60% of the sets, about 10% less weight, nothing judged. Never push for more weight, sets or records, and never call it a step back.`; }catch(e){}
+      const r = S('recovery'); if(!r.known) return 'Recovery: unknown (no finished workouts to judge from; never call a muscle ready or tired from this).' + lw;
       const src = (r.src === 'recovery+' ? `RECOVERY+${r.snapshotId ? ' ' + r.snapshotId : ''} (authoritative; explain it, never recompute or change it)` : 'app estimate') + (r.stale ? ', may be out of date' : '');
       const unk = (r.unknown || []).length ? ` Unknown (no recent data; never call these ready): ${r.unknown.join(', ')}.` : '';
       const rec = (r.recovering.length ? `still recovering ${r.recovering.slice(0, 6).map(x => `${x.group}${x.heads && x.heads.length ? ` (${x.heads.join(', ')})` : ''} ~${x.hoursLeft} h`).join(', ')}; the rest${unk ? ' of the known groups' : ''} ready.` : `every${unk ? ' known' : ''} muscle group ready.`) + unk
@@ -106,7 +107,7 @@ const AthleteContext = (() => {
         // Learning 1.0 batch 2: how much EXTRA work a group handles (their soreness answers after unusually big days; a label, never hours)
         const tol = ((RecoveryPlus.snapshot() || {}).personal || {}).tolerance || {}, lo = Object.keys(tol).filter(g => tol[g].level === 'low'), hi = Object.keys(tol).filter(g => tol[g].level === 'high');
         if(lo.length || hi.length) pers += ` Extra-work tolerance (their soreness after unusually big days): ${[lo.length ? `${lo.join(', ')} get very sore after big jumps (when building workouts or adding sets there, grow the sets slowly, about +2 a week)` : '', hi.length ? `${hi.join(', ')} handle big jumps well` : ''].filter(Boolean).join('; ')}.`; }catch(e){}
-      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''}${pers} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${wk}${tiringLine(r)}`; },
+      return `Recovery (${src}): ${rec}${nx}${ctx ? ` Context: ${ctx}.` : ''}${pers} Missing food or sleep logs mean unknown, not bad. More detail: the recovery tools (recoveryFull, recoveryForecast, recoveryWhatIf, nextWorkoutCheck, liveFatigue, recoverySupport, recoveryHistory).${hist ? ' ' + hist : ''}${lw || wk}${tiringLine(r)}`; },
     // how complete each record is (Athlete OS usage slice), so the coach knows which data can carry a claim. Fridge AI: food + fridge only.
     usage(spec){ const u = S('usage'); if(!u || u.error) return '';
       const when = a => a === 0 ? 'today' : a === 1 ? 'yesterday' : `${a} days ago`;

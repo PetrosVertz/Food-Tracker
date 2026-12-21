@@ -26,6 +26,7 @@ const AthleteCheckins = (() => {
   const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
   const sday = s => s.date || String(s.start || '').slice(0, 10);
 
+  const easy = () => { try{ return typeof GymIntel !== 'undefined' && GymIntel.light ? GymIntel.light() : new Set(); }catch(e){ return new Set(); } };   // Engines 1.0 fix 4: light workouts
   let AT = null; const clock = () => AT || new Date();   // the time a rule is judged at (next(coach, at); tests and the right-time nudge)
   const RULES = [
     // owner 8 Dec 2026 (items 5-6): an odd jump in a workout finished today (GymIntel.odd) → asked once: Recalibrate / Keep As Is; comes first, with a "!" on the coach
@@ -135,13 +136,15 @@ const AthleteCheckins = (() => {
       const ch = at(ds[0]) != null && at(ds[ds.length - 1]) != null ? at(ds[ds.length - 1]) - at(ds[0]) : +weights[ds[ds.length - 1]] - +weights[ds[0]]; return Math.abs(ch) < .3 ? { key: 'weight:' + ds[ds.length - 1].slice(0, 7), text: T_(tg.goal === 'cut' ? 'ciFlatCut' : 'ciFlatBulk'), ask: T_('ciFlatAsk'), chart: { kind: 'weight' } } : null; } },
     { key: 'stuck', coach: 'gym', test(){ if(typeof exHistory !== 'function' || typeof e1rm !== 'function') return null;
       const ids = [...new Set(S().slice(-20).flatMap(s => (s.exercises || []).map(x => x.exId)))];
-      for(const id of ids){ const h = exHistory(id).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(-5); if(h.length < 5 || String(h[0].start).slice(0, 10) < back(56)) continue;
+      for(const id of ids){ const h = exHistory(id).filter(x => !x.light).sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(-5); if(h.length < 5 || String(h[0].start).slice(0, 10) < back(56)) continue;
         const best = x => Math.max(0, ...x.sets.map(s => e1rm(+s.w, +s.r, id))); const first = best(h[0]); if(!(first > 0)) continue;
         if(h.slice(1).every(x => best(x) <= first * 1.005)){ const n = typeof exName === 'function' ? exName(id) : id; return { key: 'stuck:' + id + ':' + String(h[4].start).slice(0, 10), text: T_('ciStuck', { n }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; } }
       return null; } },
     // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2 of the 3 most-done lifts below 95% of their best of the
-    // last 6 weeks at their latest session → Show Me puts a lighter copy (about 60% of the sets) of the most-used saved workout as an Apply card
-    { key: 'lighter', coach: 'gym', test(){ if(typeof e1rm !== 'function' || typeof exById !== 'function' || typeof tpls === 'undefined' || !Array.isArray(tpls)) return null;
+    // last 6 weeks at their latest session → Show Me puts the Light Week switch as an Apply card (Engines 1.0 fix 4; before: a lighter copy of one workout)
+    { key: 'lighter', coach: 'gym', test(){ if(typeof e1rm !== 'function') return null;
+      // Engines 1.0 fix 4: not in a Light Week, nor in the three weeks after one (the switch, or two clearly easier workouts)
+      const LS = easy(), li = S().filter(s => LS.has(s.id) && sday(s) >= back(21)); if((typeof lightWk === 'function' && lightWk()) || li.length >= 2 || li.some(s => s.light === true)) return null;
       const ss = S().filter(s => sday(s) >= back(42) && sday(s) < today());
       for(let w = 0; w < 5; w++) if(ss.filter(s => sday(s) >= back(7 * w + 7) && sday(s) < back(7 * w)).length < 2) return null;
       const per = {}; ss.forEach(s => (s.exercises || []).forEach(x => { const b = Math.max(0, ...(x.sets || []).filter(st => st && st.done && !st.skip && st.type !== 'W').map(st => e1rm(+st.w, +st.r, x.exId) || 0));
@@ -156,11 +159,8 @@ const AthleteCheckins = (() => {
       // Effort (Dec 2026): a fourth reason for the SAME check-in: this week's workout load (Effort step × minutes) jumped to 1.5× the usual week (RECOVERY+ effortLoad)
       const spike = !!(wl && wl.load && wl.load.status === 'spike');
       const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built && !hist && !spike) return null;
-      const cnt = {}; ss.forEach(s => { if(s.tplId) cnt[s.tplId] = (cnt[s.tplId] || 0) + 1; });
-      const tp = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id]) => tpls.find(x => x && x.id === id)).find(x => x && (x.exercises || []).length); if(!tp) return null;
-      const exs = tp.exercises.map(e => { const x = exById(e.exId); return x ? { name: x.en, sets: Math.max(1, Math.round((+e.sets || 3) * .6)), reps: e.reps, rest: e.rest } : null; }).filter(Boolean); if(!exs.length) return null;
       return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : spike ? T_('ciLightLoad', { p: Math.round((wl.load.ratio - 1) * 100) }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
-        act: { id: 'saveWorkout', args: { name: T_('ciLightName', { n: tp.name }).slice(0, 40), type: tp.type, exercises: exs }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
+        act: { id: 'lightWeek', args: { on: true }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
     // Engines 1.0 fix 3: a red mark ran out in the last 3 days (nobody tapped Mark As Healed) → ask once how it feels, instead of quietly calling it safe
     { key: 'markend', coach: 'gym', test(){ let F = []; try{ F = typeof injFlags !== 'undefined' ? injFlags : []; }catch(e){}
       const end = x => x.at + x.days * DAY, f = (Array.isArray(F) ? F : []).filter(x => x && x.level === 'red' && end(x) <= Date.now() && end(x) > Date.now() - 3 * DAY).sort((a, b) => end(b) - end(a))[0]; if(!f) return null;

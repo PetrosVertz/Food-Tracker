@@ -2034,6 +2034,8 @@ button.rsleg{cursor:pointer;padding:2px 0}
 .rswn{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap} .rswn b{font-size:16px}
 .rswrh .rxpc{font-size:17px} .rswrh .rxpc svg{color:var(--t-muted);transition:transform .3s var(--rx-ease)} .rswr.open .rswrh .rxpc svg{transform:rotate(90deg)}
 .rswrs{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--t-muted);margin-top:7px} .rswrs b{color:var(--ki);white-space:nowrap}
+.lwrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px} .lwtx{min-width:0} .lwtx b{display:block;font-size:15px;color:var(--t-text)} .lwtx small{display:block;font-size:12.5px;line-height:1.35;color:var(--t-muted);margin-top:3px}
+.rxkick .rxtag{margin-left:8px}
 .rswmus{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s var(--rx-ease)} .rswr.open .rswmus{grid-template-rows:1fr}
 .rswmus>div{min-height:0;overflow:hidden} .rswmi{margin-top:10px;padding:4px 12px;background:var(--t-card2);border-radius:14px}
 .rswm,.rshr,.rswk{width:100%;display:grid;align-items:center;gap:10px;font:inherit;font-size:13px;color:var(--t-text);background:none;border:0;padding:7px 0;text-align:left}

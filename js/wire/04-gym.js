@@ -578,6 +578,7 @@ $('ovRecInsBd').addEventListener('click', e => { const j = e.target.closest('[da
   Phone.haptic(); c.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); c.classList.remove('rsflash'); void c.offsetWidth; c.classList.add('rsflash'); });
 // Workout Readiness: a row opens (one at a time, remembered for this visit); a muscle in it slides its window in; Start = the usual Start Workout
 $('ovRecWkBd').addEventListener('click', e => {
+  if(e.target.closest('[data-lightwk]')){ Phone.haptic(); const on = !lightWk(); if(!setLightWk(on)) return; toast(t(on ? 'lwToastOn' : 'lwToastOff'), undefined, undefined, 'recovery'); renderRecovery(); return; }
   const m = e.target.closest('[data-recmu]'); if(m){ Phone.haptic(); recMuOpen(m.dataset.recmu); return; }
   const h = e.target.closest('.rswrh'); if(!h) return; const row = h.closest('[data-recwk]'); Phone.haptic();
   REC_WK = row.dataset.recwk; $('ovRecWkBd').querySelectorAll('[data-recwk]').forEach(r => { const on = r === row; r.classList.toggle('open', on); r.querySelector('.rswrh').setAttribute('aria-expanded', on); });

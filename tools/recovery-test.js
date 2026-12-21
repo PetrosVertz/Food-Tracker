@@ -300,6 +300,8 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const easy = [hv('e0', 300, 100), hv('e1', 200, 100), hv('e2', 100, 85, 5, { rir: 4 })], ep = C.pairEvidence(C.indexHistory(easy, ex, loadOf), ex, NOW, { loadOf });
   ok(ep[ep.length - 1].kind === 'even', 'pairs: a weaker set with 4 reps in reserve is not read as slow recovery');
   // an odd day counts for less (half) — 3 slow comparisons on odd days are not enough to move anything
+  { const L = [100, 100, 70, 70, 100].map((w, i) => hv('L' + i, 600 - i * 96, w)), pr = l => C.pairEvidence(C.indexHistory(L, ex, loadOf), ex, NOW, { loadOf, light: l });   // Engines 1.0 fix 4
+    ok(pr(null).some(x => x.kind === 'slow') && !pr(new Set(['L2', 'L3'])).some(x => x.kind === 'slow') && pr(new Set(['L2', 'L3'])).length === 2, 'fix 4: a light week never reads as "recovers slower", and the workout after it is compared with the ones before it'); }
   const odd = C.calibrate(C.indexHistory(slowS.concat(hv('s9', 120, 80)), ex, loadOf), ex, NOW, { loadOf, dayW: () => .5 });
   const even = C.calibrate(C.indexHistory(slowS.concat(hv('s9', 120, 80)), ex, loadOf), ex, NOW, { loadOf });
   ok(even.chest && even.chest.used && even.chest.f > 1 && (!odd.chest.used || odd.chest.f < even.chest.f), `odd days: the same evidence moves less when the days were odd (${even.chest && even.chest.f} vs ${odd.chest && odd.chest.f})`);

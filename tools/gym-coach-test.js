@@ -37,7 +37,7 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
@@ -190,6 +190,25 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   { const t10 = W(1, 70, null, { effort10: 7 }); check((run([W(4, 80), t10]).r || {}).code === 'hard_down', 'effortCheck: a 10-step rating (Very High, step 7) with volume down → hard_down');
     check(run([W(4, 80), W(1, 70, null, { effort10: 6 })]).r === null, 'effortCheck: High (step 6) is not hard enough to flag'); }
   check(/Effort slider: not rated/.test(boot({ sessions: [W(4, 80), W(1, 70)] }).GymIntel.brief('chat', 'd', 'how did my last workout go?').text), 'effortCheck: not rated is said as not rated (never guessed)');
+}
+// ================================================================ Engines 1.0 fix 4: light sessions and the Light Week
+{
+  const D = (d, k, r, extra) => ses(d, [['bench', [[100 * k, r || 8], [100 * k, r || 8], [100 * k, r || 8]]], ['squat', [[140 * k, r || 6], [140 * k, r || 6]]]], extra);
+  const n = S => { const c = boot({ sessions: S }); return { c, l: S.map((s, i) => c.GymIntel.light().has(s.id) ? i : -1).filter(i => i >= 0).join(), p: c.GymIntel.progression('bench', '6-8') }; };
+  let r = n([D(14, .95), D(10, 1), D(7, .7), D(3, .7)]); check(r.l === '2,3' && r.p.act === 'repeat' && r.p.w === 100, `light: a light week is seen and the next weight is still 100 kg, not ${r.p.w === 100 ? '72.5' : r.p.w} (${r.l}; ${r.p.act})`);
+  r = n([D(21, 1), D(17, .7), D(14, .7), D(10, 1), D(3, 1)]); check(r.l === '1,2' && r.p.act === 'increase' && r.p.w === 102.5 && !r.p.ev.onBreak, `light: after it they carry on upwards; it is not a break (${r.p.act} ${r.p.w})`);
+  r = n([D(24, 1), D(20, .8), D(16, .8), D(12, .8), D(6, .8), D(3, .8)]); check(!r.l.includes('4') && !r.l.includes('5') && r.p.w <= 85, `light: longer than 12 days = the new normal, and the app follows (${r.l}; ${r.p.w})`);
+  r = n([D(10, 1), D(3, .85, 5, { effort10: 8 })]); check(r.l === '', 'light: less weight but rated Very High = a bad day, not an easy one');
+  r = n([D(10, 1), D(3, .8, 16)]); check(r.l === '', 'light: less weight for many more reps is not a light day');
+  r = n([D(10, 1), ses(3, [['bench', [[80, 8], [80, 8]]], ['squat', [[140, 6]]], ['lat_pulldown', [[60, 10]]]])]); check(r.l === '', 'light: one lighter lift in a normal workout is not a light day');
+  { const S = [D(10, 1), D(3, .7)], f = S[1].exercises[0].sets[2]; f.type = 'F'; check(n(S).l === '', 'light: a set to failure = not an easy day'); }
+  // edited afterwards: the answer follows the record
+  { const S = [D(10, 1), D(3, .7)], c = boot({ sessions: S }); check(c.GymIntel.light().size === 1, 'light: seen'); S[1].exercises.forEach(x => x.sets.forEach(z => { z.w = String(+z.w / .7); })); S[1].vol = 1; check(c.GymIntel.light().size === 0, 'light: … and gone once the workout is corrected'); }
+  // the switch: about 10% under for the bottom of the range, never judged, whatever the numbers say
+  { const S = [D(14, .95), D(10, 1), D(2, .98, 8, { light: true })], c = boot({ sessions: S }); check(c.GymIntel.light().has(S[2].id) && c.GymIntel.progression('bench', '6-8').act === 'increase', 'Light Week: a workout done in it is never judged; the increase earned before it is still there');
+    c.profile = { lightWk: c.todayKey() }; const p = c.GymIntel.progression('bench', '6-8'), q = c.GymIntel.progression('pullup', '6-8'); check(p.act === 'light' && p.w === 90 && p.r === 6, `Light Week on: 90 kg for 6 (${p.act} ${p.w} x ${p.r})`);
+    c.active = { id: 'a', exercises: [] }; check(c.GymIntel.progression('bench', '6-8').act === 'increase', 'Light Week: a workout that was already running keeps its normal numbers'); c.active = { id: 'a', light: true, exercises: [] }; c.profile = {}; check(c.GymIntel.progression('bench', '6-8').act === 'light', 'Light Week: … and one that started light stays light to its end'); }
+  { const c = boot({}); check([1, 2, 3, 4, 5, 6].map(c.lwSets).join() === '1,1,2,2,3,4', 'Light Week: about 60% of the sets, at least one'); }
 }
 // ================================================================ 6. one unusually weak session; and two in a row
 {

@@ -117,6 +117,16 @@ function seed(sex, withHistory){
   await p.click('#gRecV [data-recwin="wk"]'); await p.waitForTimeout(800);
   ok(await isOpen(p, 'ovRecWk'), 'the Workout Readiness card opens its window');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_wk.png') });
+  // Engines 1.0 fix 4: the Light Week switch: one tap, 7 days, fewer sets and lighter weights in the next workout, nothing in the saved workouts changed
+  { await p.click('#ovRecWkBd [data-lightwk]'); await p.waitForTimeout(400);
+    let l = await p.evaluate(() => ({ wk: lightWk(), saved: JSON.parse(localStorage.getItem('ft.profile.v1')).lightWk === todayKey(), on: document.querySelector('#ovRecWkBd [data-lightwk]').classList.contains('on'), tx: document.querySelector('#ovRecWkBd .lwrow').innerText, tag: /Light Week/i.test(document.querySelector('#gRecV .rxwk').innerText) }));
+    ok(l.wk && l.wk.day === 1 && l.saved && l.on && /Day 1 of 7/.test(l.tx) && l.tag, 'Light Week: one tap turns it on (Day 1 of 7) and the page says so');
+    if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_lightweek.png') });
+    l = await p.evaluate(() => { const was = suggestFor('bench', '6-8').act, before = JSON.stringify(sessions); startSession(tpls[0]); const x = active.exercises, d = setDrafts(x[0], suggestFor('bench', x[0].reps)); const o = { light: active.light, sets: x.map(e => e.sets.length).join(), w: d.map(z => z.ph.w + 'x' + z.ph.r).join(), xd: d.every(z => !Object.keys(z.xd).length), was, tip: (exTip(x[1]) || {}).text, same: JSON.stringify(sessions) === before };
+      active = null; saveG('act'); document.querySelectorAll('#ovSession').forEach(e => e.classList.remove('open')); renderAll(); return o; });
+    ok(l.light === true && l.sets === '2,2,2' && /^72\.5x6/.test(l.w) && l.xd && /Light Week/.test(l.tip || '') && l.same, 'Light Week: Push Day starts with 2 sets instead of 4 / 3 / 3 and 72.5 kg instead of 80 ' + JSON.stringify(l));
+    await p.evaluate(() => { location.hash = 'gym-rec'; }); await p.waitForTimeout(500); if(!(await isOpen(p, 'ovRecWk'))){ await p.click('#gRecV [data-recwin="wk"]'); await p.waitForTimeout(700); }
+    await p.click('#ovRecWkBd [data-lightwk]'); await p.waitForTimeout(400); ok(await p.evaluate(() => !lightWk() && !('lightWk' in JSON.parse(localStorage.getItem('ft.profile.v1')))), 'Light Week: a second tap turns it off again'); }
   await p.click('#ovRecWk .pbk'); await p.waitForTimeout(600);
   await p.click('#gRecHelp'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens the Recovery+ help window with 5 reasons and the food / sleep switches');
