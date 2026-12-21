@@ -248,6 +248,30 @@ document.addEventListener('DOMContentLoaded', () => ibtnFill(document));
 // 0.7.9: pages and windows get .scrolled once their content moves, so the pinned back arrow shows its round backing (theme.css)
 document.addEventListener('scroll', e => { const el = e.target; if(el.nodeType === 1 && el.matches('section.page,.overlay .sheet')) el.classList.toggle('scrolled', el.scrollTop > 6); }, { capture: true, passive: true });
 
+// Owner 21 Dec 2026: the tab pills at the top tuck away while you scroll down and come back as soon as you scroll up a little, at the top,
+// or when you tap the title. Pages: the pinned pill carousel (section.page > .pcar) and its frosted top (.pctuck on the page). Windows: the
+// .pop-tabs row over a scrolling .pop-bd (.tuck on the row). One class flip per change, the slide is css/motion.css (transform + opacity only).
+// A twitch does nothing: down needs PT_DOWN px in a row, up PT_UP px; the bounce at the end of a list never counts as scrolling up.
+const PT_TOP = 56, PT_DOWN = 10, PT_UP = 28, ptLast = new WeakMap();
+function pillTuckHost(sc){
+  if(sc.matches('section.page:not(.bentopg)')){ const car = sc.querySelector(':scope>.pcar'); return car && !car.classList.contains('hide') ? [sc, 'pctuck'] : null; }
+  if(sc.classList.contains('pop-bd')){ const tb = sc.previousElementSibling; return tb && tb.classList.contains('pop-tabs') ? [tb, 'tuck'] : null; }
+  return null; }
+function pillTuck(sc, on){ const h = pillTuckHost(sc); if(h) h[0].classList.toggle(h[1], on); else if(!on) sc.classList.remove('pctuck'); }
+document.addEventListener('scroll', e => { const sc = e.target; if(sc.nodeType !== 1) return;
+  const h = pillTuckHost(sc); if(!h){ if(sc.classList.contains('pctuck')) sc.classList.remove('pctuck'); return; }
+  const y = sc.scrollTop, max = sc.scrollHeight - sc.clientHeight, st = ptLast.get(sc) || { y, run: 0 }, dy = y - st.y, prev = st.y; st.y = y; ptLast.set(sc, st);
+  const [el, cls] = h, tucked = el.classList.contains(cls);
+  if(y <= PT_TOP){ st.run = 0; if(tucked) el.classList.remove(cls); return; }
+  if(y >= max - 2 || prev > max){ st.run = 0; return; }   // at the end, or bouncing back from it
+  if(!dy) return; if(Math.sign(dy) !== Math.sign(st.run)) st.run = 0; st.run += dy;
+  if(!tucked && st.run > PT_DOWN && !el.contains(document.activeElement)) el.classList.add(cls);
+  else if(tucked && st.run < -PT_UP) el.classList.remove(cls); }, { capture: true, passive: true });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('section.page>header h1,.pop-hd .pop-t'); if(!t) return;   // a tap on the title brings the pills back
+  const sc = t.closest('section.page') || (t.closest('.sheet') && t.closest('.sheet').querySelector(':scope>.pop-bd')); if(sc) pillTuck(sc, false); });
+document.addEventListener('focusin', e => { const p = e.target.closest && e.target.closest('.pcar,.pop-tabs'); if(!p) return;   // moving to the pills with a keyboard shows them
+  const sc = p.parentElement.matches('section.page') ? p.parentElement : p.nextElementSibling; if(sc) pillTuck(sc, false); });
+
 const PILL_SEL = '.mpill,.seg,.rail';
 const RAIL_KNOB = 44;   // the bottom bar's selected-tab circle (theme.css .rail>.knob; the profile photo is 36 px inside it)
 // 0.8 performance: the knob moves with transform only. Its size is written only when it really changes (equal columns: once), never
@@ -594,7 +618,7 @@ function route(){
   // a section change inside the same page (a pill or a page swipe: Gym sections, Food Library sections) redraws only that page; any other move redraws
   // everything as before. Measured: renderAll() was ~19 ms of a ~25 ms section change at 4× CPU slowdown, the frame the swipe lands on.
   const same = route.page === page && !!route.page; route.page = page;
-  if(!same){ document.body.classList.remove('pillsunk'); const ds = $('dScroll'); if(ds && page === 'today' && !navKeepScroll) ds.scrollTop = 0; }   // Patch 01 (#35): a new page never inherits the collapsed bar / sunk pills or the old list offset, even when no hashchange fired (go() to the same hash, direct route())
+  if(!same){ document.querySelectorAll('section.page.pctuck').forEach(p => p.classList.remove('pctuck')); document.body.classList.remove('pillsunk'); const ds = $('dScroll'); if(ds && page === 'today' && !navKeepScroll) ds.scrollTop = 0; }   // Patch 01 (#35): a new page never inherits the collapsed bar / sunk pills or the old list offset, even when no hashchange fired (go() to the same hash, direct route())
   if(same && page === 'gym'){ renderGym(); renderTodayRec(); syncFab2(); }
   else if(same && page === 'foods'){ render(); renderMeals(); renderQuickMeals(); renderSupps(); if(kv === 'fridge') renderFridge(); else if(kv === 'groc') renderGroc(); syncFab2(); }
   else renderAll();
@@ -1055,7 +1079,7 @@ function open(id){
   if(pose){ const sh = pose.sh; sh.classList.remove('settled'); glide(el, pose, { tf: 'none', op: '1', bo: '1' }, 260, 'cubic-bezier(.22,1,.36,1)', () => { sh.classList.add('settled'); el.classList.remove('reopen'); }); }
   else { el.classList.remove('reopen'); if(!live) settle(el); }
   // search windows sit in the top two thirds at a fixed size (the list drops down under the box); short ones float in the middle at a steady size
-  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); popFit(psh); psh._h = 0; popWatch(psh); popPull(psh); stackIn(el, under); requestAnimationFrame(() => { popFit(psh); psh._h = psh.offsetHeight; }); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
+  if(el.querySelector(':scope>.sheet.pop')){ el.classList.remove('center', 'searchy'); el.classList.add('popov'); const psh = el.querySelector(':scope>.sheet.pop'); psh.querySelectorAll('.pbk:empty').forEach(b => { b.innerHTML = svgIcon('back', 22, 2.2); }); psh.querySelectorAll(':scope>.pop-tabs.tuck').forEach(b => b.classList.remove('tuck')); popFit(psh); psh._h = 0; popWatch(psh); popPull(psh); stackIn(el, under); requestAnimationFrame(() => { popFit(psh); psh._h = psh.offsetHeight; }); return; }   // pop-up redesign windows keep their own fixed size, docked at the bottom
   const searchy = !!el.querySelector('input[type=search],input.search,#exSearch,#iSearch,#lSearch,#fSearch2'); el.classList.toggle('searchy', searchy);
   // every other pop-up window is flagged as a pop-up too (docs/popup-redesign/RULES.md): docked at the bottom, rises in, pulled down to close, a little see-through.
   // Full-screen pages and the windows with their own motion (POP_OWN) are left as they are.
@@ -1301,6 +1325,7 @@ function popHead(titleHtml, icon){ return `<div class="pop-hd"><button class="pb
 // Pop-up redesign: a window never keeps a big empty space at the bottom. The fixed size (ps / pm / pl / pt) is the MOST it takes; when the content (header + body + footer) is clearly
 // shorter, the sheet lowers to fit it. Windows whose body scrolls (long lists, search windows) keep their full size so they do not jump while you type.
 function popFit(sh){ if(!sh || !sh.classList.contains('pop')) return; const hd = sh.querySelector(':scope>.pop-hd'), bd = sh.querySelector(':scope>.pop-bd'), ft = sh.querySelector(':scope>.pop-ft'), tb = sh.querySelector(':scope>.pop-tabs');
+  if(tb && tb.classList.contains('pop-tabs')){ sh.style.setProperty('--ptH', tb.offsetHeight + 'px'); }   // the pill row floats over the body (layout.css): the body's spacer matches it
   sh.style.removeProperty('height'); if(!bd || sh.classList.contains('pfill')) return;   // .pfill (Full Breakdown, owner Dec 2026): always fills the screen, never lowers to fit
   const full = sh.offsetHeight, f0 = bd.style.flex, o0 = bd.style.overflow; bd.style.flex = 'none'; bd.style.overflow = 'visible';
   const outer = e => { if(!e) return 0; const c = getComputedStyle(e); return e.offsetHeight + (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); }, sc = getComputedStyle(sh);

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Refinement Patch 02 (#26, #62): page title, section carousel and Week Planner Advanced switch stay put while content scrolls (Playwright). Run: node tools/chrome-e2e.js   (exit 1 = a check failed)
+// (owner 21 Dec 2026: scrolling down also tucks the tab pills away; that is tools/pill-tuck-e2e.js. Here the pills are brought back after each scroll and their pinned place is checked.)
 
 
 
@@ -26,7 +27,10 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     return { h: location.hash, sunk: document.body.classList.contains('pillsunk'), railW: Math.round(r.width), railTop: Math.round(r.top), ds: ds ? ds.scrollTop : 0 }; });
 
   const top = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if(!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom) }; }, sel);
-  const scrollPg = (p, id, y) => p.evaluate(([id, y]) => { document.getElementById(id).scrollTop = y; }, [id, y]).then(() => sleep(250));
+  // owner 21 Dec 2026: scrolling down now tucks the tab pills away (tools/pill-tuck-e2e.js checks that). Here we check where the pinned pieces sit,
+  // so after each scroll the pills are brought back (as a small scroll up would) and given time to land.
+  const untuck = p => p.evaluate(() => document.querySelectorAll('.pctuck').forEach(e => e.classList.remove('pctuck'))).then(() => sleep(450));
+  const scrollPg = (p, id, y) => p.evaluate(([id, y]) => { document.getElementById(id).scrollTop = y; }, [id, y]).then(() => sleep(800)).then(() => untuck(p));   // pages scroll smoothly: wait for the scroll to end first
   // the first thing under the fixed chrome must be reachable: scroll to the end, the last card ends above the bottom bar; at the top, the first card starts below the chrome
   const reach = async (p, id, lastSel, tag) => { for(let i = 0; i < 6; i++) await scrollPg(p, id, 99999);   // a few tries: the pages that draw more rows while scrolling grow under the finger
     const r = await p.evaluate(([l]) => { const e = document.querySelector(l), rail = document.getElementById('rail').getBoundingClientRect(); return e ? Math.round(e.getBoundingClientRect().bottom - rail.top) : null; }, [lastSel]);

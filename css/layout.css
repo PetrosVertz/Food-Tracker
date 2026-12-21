@@ -430,6 +430,12 @@ body.twofab #fab2 .fabic{display:inline-flex}
   -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);background:linear-gradient(color-mix(in srgb,var(--t-card2) 22%,transparent),transparent);
   -webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .pop-tabs.under::after{opacity:1}
+/* owner 21 Dec 2026: the tab pill tucks away while the body scrolls down and comes back on a small scroll up (ui.js pillTuck). So the body can use the
+   freed space, the pill row floats over the top of the body: it takes no room of its own (--ptH, its height, set by popFit when the window opens) and
+   the body starts with an equal spacer, so at rest everything sits exactly where it did. While scrolled the row is frosted glass, like the pages' pinned top. */
+.pop-tabs{margin-bottom:calc(-1 * var(--ptH,0px))}
+.pop-tabs+.pop-bd::before{content:'';display:block;height:var(--ptH,0px);pointer-events:none}
+.pop-tabs.under{background:color-mix(in srgb,var(--t-card2) 45%,transparent);-webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%)}
 .pop-bd.scrl{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.pop-bd.scrl::-webkit-scrollbar{display:none}
 .pop-bd.fade{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
 .pop-ft{flex:none;display:flex;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
