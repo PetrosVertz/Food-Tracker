@@ -114,7 +114,7 @@ const GymIntel = (() => {
   // flat(id): is this lift really standing still? Two periods of FLAT weeks for the person's level (a beginner moves every week, an advanced lifter over months):
   // the later one against the one before it, same kind of reps, tired days read as fresh, no light workouts. Its typical level AND its best must both be no
   // better. Too few workouts in either period, or eating under maintenance (holding strength in a cut IS the success) → null. → { weeks } | null
-  const FLAT = { beginner: 4, intermediate: 8, advanced: 12 }, inCut = () => typeof targets !== 'undefined' && !!targets && targets.goal === 'cut';
+  const FLAT = { beginner: 4, improving: 6, intermediate: 8, advanced: 12 }, inCut = () => typeof targets !== 'undefined' && !!targets && targets.goal === 'cut';
   function flat(id){ if(inCut()) return null; const lv = typeof AthleteProfile !== 'undefined' && AthleteProfile.experienceLevel ? AthleteProfile.experienceLevel().level : '', N = FLAT[lv] || FLAT.intermediate, h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 14 * N); if(!h.length) return null;
     const L = h[h.length - 1], c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4), rec = c.filter(x => ago(x.start) <= 7 * N), old = c.filter(x => ago(x.start) > 7 * N); if(rec.length < Math.max(4, Math.round(N * .75)) || old.length < 3) return null;
     const late = l => median(l.slice(Math.floor(l.length / 2)).map(x => x.e1n)), best = l => Math.max(...l.map(x => x.e1n)); return late(rec) <= late(old) * 1.005 && best(rec) <= best(old) * 1.005 ? { weeks: N } : null; }
@@ -161,7 +161,11 @@ const GymIntel = (() => {
   function rangeOf(id){ let x = null, at = ''; (typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : []).forEach(s => { if(!s || !s.start || !(String(s.start) > at) || !Array.isArray(s.exercises)) return;
       const z = s.exercises.find(q => q && q.exId === id); if(z){ x = z; at = String(s.start); } });
     if(x && /\d/.test(String(x.reps || ''))) return String(x.reps); const h = x ? hist(id) : [], r = h.length ? h[h.length - 1].top.r : 0;
-    return r ? r <= 3 ? '1-3' : r <= 5 ? '3-5' : r <= 8 ? '5-8' : r <= 12 ? '8-12' : r <= 15 ? '10-15' : '12-20' : defReps(exById(id).rest); }
+    return r ? bandOf(r) : defReps(exById(id).rest); }
+  // what they really do on an exercise (AthleteState.lifts: the middle of their last workouts, 4+ of them), so a new card starts there and not from a
+  // general default. → { reps: 'lo-hi', sets: number | null }
+  const bandOf = r => r <= 3 ? '1-3' : r <= 5 ? '3-5' : r <= 8 ? '5-8' : r <= 12 ? '8-12' : r <= 15 ? '10-15' : '12-20';
+  function mine(id){ let v = null; try{ v = AthleteState.lifts()[id] || null; }catch(e){} return { reps: v && v.reps ? bandOf(v.reps) : rangeOf(id), sets: v && v.sets ? Math.min(8, v.sets) : null }; }
   function progression(exId, reps){
     if(!lift(exId)) return null; reps = reps || rangeOf(exId);
     const [lo, hi] = repRange(reps), all = hist(exId, typeof active !== 'undefined' && active ? active.id : null); const u = usual(all); let h = u;
@@ -224,7 +228,8 @@ const GymIntel = (() => {
     // Coaches 3.0 C10: the experience level sets how fast weights go up — a beginner goes up once the top set reaches the top of the range;
     // an advanced lifter needs every set there AND it twice in a row (or room logged); intermediate / unknown: as before
     let lvl = 'unknown'; try{ lvl = typeof AthleteProfile !== 'undefined' ? AthleteProfile.experienceLevel().level : typeof AthleteState !== 'undefined' && AthleteState.experience && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('exp')) ? AthleteState.experience().level : 'unknown'; }catch(e){}   // item 10: a corrected level is used   // part 5: the history, else what they typed in the Athlete Profile
-    let upOk = lvl === 'beginner' ? held || twice || room : lvl === 'advanced' ? allHit && (twice || room) : allHit || (twice && held) || room;   // fix 6: 12, 7 and 5 reps is not ready for more, for a beginner either
+    const solid = held && atW.length >= 2 && median(atW) >= hi - 1;   // improving: the middle set at most a rep under the top
+    let upOk = lvl === 'beginner' ? held || twice || room : lvl === 'improving' ? allHit || twice || room || solid : lvl === 'advanced' ? allHit && (twice || room) : allHit || (twice && held) || room;   // fix 6: 12, 7 and 5 reps is not ready for more, for a beginner either
     // Learning 1.0 batch 3: progression speed per lift, from the scorecard — the last suggested increases for THIS exercise that were tried.
     // 2 missed in a row → go up only when every set holds the top of the range twice (or with room logged); 3 reached in a row (not advanced)
     // → the top set alone is enough. Nothing logged yet = the usual rule.
@@ -240,6 +245,7 @@ const GymIntel = (() => {
       if(hurt){ why.push(`it loads the ${hurt.head || hurt.group}, which hurts right now: no increase until it feels fine`); return { ...base, act: 'hold', w: W, r: range, strength: 'tentative', why, hurt: true }; } }
     if(topHit && upOk){
       if(lvl === 'beginner' && !(allHit || twice || room)) why.push('new to lifting: weights can go up once the best set reaches the top of the range and no set falls under it');
+      if(lvl === 'improving' && !(allHit || twice || room)) why.push('still gaining quickly: weights go up once the best set reaches the top of the range and most sets are within a rep of it');
       if(lvl === 'advanced') why.push('advanced: going up only once every set holds the top of the range');
       why.push(allHit ? `all ${atW.length} sets at ${kg(W)} reached ${hi}+ reps` : twice ? `top of ${range} reached two sessions in a row at ${kg(W)}` : roomEf ? `top of ${range} reached and the workout was rated ${EFN(B.ef)} on the Effort slider` : `top of ${range} reached with ${B.topSet.rir} reps in reserve logged`);
       if(bw(exId)) return { ...base, act: 'harder', w: W, r: range, why };
@@ -370,7 +376,7 @@ const GymIntel = (() => {
     if(!stillFits(op, act)) return null;
     const mk = typeof newSet === 'function' ? newSet : () => ({ id: Math.random().toString(36).slice(2), type: 'N', w: '', r: '', done: false });
     // a new exercise card with ITS OWN defaults (rep target from its rest, its rest, load convention, L | R pairs, remembered set types), like adding it by hand
-    const fresh = (id, n) => { const e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : defReps(e.rest), rest: e.rest, sets: Array.from({ length: Math.max(1, n) }, () => mk()) };
+    const fresh = (id, n) => { const e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : mine(id).reps, rest: e.rest, sets: Array.from({ length: Math.max(1, n) }, () => mk()) };
       if(typeof cvInit === 'function') cvInit(x); if(typeof wantUni === 'function' && typeof makeUni === 'function' && wantUni(id)) makeUni(x, true);
       if(typeof memTypes === 'function') try{ memTypes(x, x.sets); }catch(e2){}
       if(typeof attInit === 'function') try{ attInit(x); }catch(e3){}
@@ -395,7 +401,7 @@ const GymIntel = (() => {
         return () => { const i = act.exercises.indexOf(n); if(i < 0 || n.sets.some(z => z.done)) return;   // Undo puts back only what was still to do
           act.exercises.splice(i, 1); if(act.cur != null && act.cur > i) act.cur--; else if(act.cur === i) act.cur = curWas;
           gone.forEach(([k, z]) => { if(!x.sets.includes(z)) x.sets.splice(Math.min(k, x.sets.length), 0, z); }); }; }
-      const was = { exId: x.exId, rest: x.rest, uni: x.uni, reps: x.reps, ws: x.sets.map(z => [z, z.w]) }; x.exId = op.to; x.rest = e.rest || x.rest; if(!isCardio(op.to)) x.reps = defReps(e.rest); x.sets.forEach(z => { if(!z.done){ z.w = ''; } }); if(!x.sets.some(z => z.done) && typeof latReset === 'function'){ was.cv = x.cv; was.sets = x.sets; was.uni2 = x.uni; was.jt = x.jt; latReset(x); }
+      const was = { exId: x.exId, rest: x.rest, uni: x.uni, reps: x.reps, ws: x.sets.map(z => [z, z.w]) }; x.exId = op.to; x.rest = e.rest || x.rest; if(!isCardio(op.to)) x.reps = mine(op.to).reps; x.sets.forEach(z => { if(!z.done){ z.w = ''; } }); if(!x.sets.some(z => z.done) && typeof latReset === 'function'){ was.cv = x.cv; was.sets = x.sets; was.uni2 = x.uni; was.jt = x.jt; latReset(x); }
       return () => { if(!x.sets.some(z => z.done)){ x.exId = was.exId; x.rest = was.rest; x.reps = was.reps; was.ws.forEach(([z, w]) => { z.w = w; }); if(was.sets){ x.sets = was.sets; x.uni = was.uni2; x.jt = was.jt; if(was.cv) x.cv = was.cv; else delete x.cv; } else if(was.uni) x.uni = was.uni; } }; }
     return null;
   }
@@ -770,6 +776,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
-  return { light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  return { light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, mine, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();
