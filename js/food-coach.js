@@ -310,7 +310,7 @@ const FoodCoach = (() => {
           .map(e => `${e.time || '?'} ${String(e.name || '?').slice(0, 40)} ${e.amt != null ? Math.round(e.amt) + (e.unit === 'ml' ? ' ml' : ' g') : ''}: ${Math.round(e.kcal || 0)} kcal, P ${Math.round(e.p || 0)}, C ${Math.round(e.c || 0)}, F ${Math.round(e.f || 0)}`);
         out.push(`Logged foods (the only foods eaten; foods you suggested or listed in the chat that are not here were NOT eaten):\n${rows.join('\n')}\n`); }
       // the usual day: average of up to 7 earlier days that have entries, so "more than usual" can be answered
-      const prev = Object.keys(dayLog).filter(k => k < d && (dayLog[k] || []).length).sort().slice(-7);
+      const full = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true, prev = Object.keys(dayLog).filter(k => k < d && (dayLog[k] || []).length && full(k)).sort().slice(-7);   // half-logged days are not a usual day
       if(prev.length){ const sum = prev.reduce((a, k) => { const x = dayTotals(k); return { k: a.k + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }; }, { k: 0, p: 0, c: 0, f: 0 }), m = prev.length;
         out.push(`Usual logged day (average of ${m} earlier days with entries): ${Math.round(sum.k / m)} kcal, P ${Math.round(sum.p / m)} g, C ${Math.round(sum.c / m)} g, F ${Math.round(sum.f / m)} g.`); }
       // micronutrients, the last 3 days' foods, supplements, saved meals and the fridge: all read-only, all in the app's own words

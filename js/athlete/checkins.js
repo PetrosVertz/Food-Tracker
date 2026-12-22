@@ -130,7 +130,7 @@ const AthleteCheckins = (() => {
     { key: 'age', coach: 'food', test(){ const p = P(); if(!p || +p.age > 0 || typeof dayLog === 'undefined' || asked()) return null;   // D2: one question about them a day
       return Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length).length >= 5 ? { key: 'age', age: true, text: T_('ciAge'), ask: T_('ciAgeAsk') } : null; } },
     { key: 'protein', coach: 'food', test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
-      const ds = Object.keys(dayLog).filter(d => d < today() && !away(d) && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
+      const ds = Object.keys(dayLog).filter(d => d < today() && !away(d) && (dayLog[d] || []).length >= 3 && (typeof AthleteState === 'undefined' || !AthleteState.counts || AthleteState.counts(d))).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
       const low = ds.filter(d => { const tg = targetFor(d), l = dayLog[d], k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); return tg && k >= tg.k * .6 && p < tg.p * .8; });
       return low.length === 4 ? { key: 'protein:' + ds[3], text: T_('ciProtein'), ask: T_('ciProteinAsk'), chart: { kind: 'protein', days: 7 } } : null; } },
     { key: 'legs', coach: 'gym', test(){ if(typeof AthleteGuard !== 'undefined' && AthleteGuard.hurt(['quads', 'hamstrings', 'glutes', 'calves', 'adductors'])) return null;   // Engines 1.0 fix 3: never "you skipped legs" to someone whose leg hurts
@@ -145,9 +145,11 @@ const AthleteCheckins = (() => {
       const ch = at(ds[0]) != null && at(ds[ds.length - 1]) != null ? at(ds[ds.length - 1]) - at(ds[0]) : +weights[ds[ds.length - 1]] - +weights[ds[0]]; return Math.abs(ch) < .3 ? { key: 'weight:' + ds[ds.length - 1].slice(0, 7), text: T_(tg.goal === 'cut' ? 'ciFlatCut' : 'ciFlatBulk'), ask: T_('ciFlatAsk'), chart: { kind: 'weight' } } : null; } },
     // Engines 1.0 fix 8: a lift standing still for 4 / 8 / 12 weeks by level (GymIntel.flat: never in a cut, never from a light week or one tired day)
     { key: 'stuck', coach: 'gym', test(){ if(typeof GymIntel === 'undefined' || !GymIntel.flat) return null;
+      // what their own sets show next to it: nearly every set to failure, or reps lost after short rests (AthleteState.lifts; not when they said it is not right)
+      const why = id => { try{ const v = AthleteState.lifts()[id] || {}, o = CoachThinks.off(); return v.failPct >= 80 && !o.includes('fail') ? 'ciStuckFail' : v.restCost && !o.includes('rest') ? 'ciStuckRest' : 'ciStuck'; }catch(e){ return 'ciStuck'; } };
       const ids = [...new Set(S().slice(-20).flatMap(s => (s.exercises || []).map(x => x.exId)))];
       for(const id of ids){ const f = GymIntel.flat(id); if(!f) continue; const n = typeof exName === 'function' ? exName(id) : id;
-        return { key: 'stuck:' + id + ':' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (f.weeks * 7 * DAY)), text: T_('ciStuck', { n, w: f.weeks }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; }
+        return { key: 'stuck:' + id + ':' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (f.weeks * 7 * DAY)), text: T_(why(id), { n, w: f.weeks }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; }
       return null; } },
     // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2+ of the 4 most-done lifts clearly under what is typical
     // for them the last TWO times (GymIntel.drops, fix 8) → Show Me puts the Light Week switch as an Apply card (Engines 1.0 fix 4; before: a lighter copy of one workout)

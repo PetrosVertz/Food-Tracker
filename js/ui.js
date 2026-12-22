@@ -609,7 +609,7 @@ function route(){
   $('fHub').classList.toggle('hide', !fhub); $('fTabs').classList.toggle('hide', fhub); $('backBtn').classList.toggle('hide', fhub);
   $('pgFoods').querySelector('header h1').textContent = t(fhub ? 'tabFood' : { store: 'tabStore', mymeals: 'tabMyMeals', meals: 'tabMeals', supps: 'tabSupps', knows: 'tabKnows', fridge: 'tFridge', groc: 'tGroc' }[tab]);
   hubHead('pgFoods', 'fDate', fhub);   // 0.8: bento home = centred title, date under it, streak bubble on the left; no floating buttons
-  $('fScanBtn').classList.toggle('hide', !!kv || h === 'knows');   // the barcode button is for Store-Bought foods; Inventory has its own scan button
+  $('fScanBtn').classList.toggle('hide', fhub || !!kv || h === 'knows');   // not on the Database home (owner 22 Dec); the barcode button is for Store-Bought foods; Inventory has its own scan button
   { const fresh = fhub && !route.fhub; route.fhub = fhub; if(fhub) renderFoodHub(fresh); else if(page === 'foods' && typeof FOOD_CAR === 'object') FOOD_CAR.set(h); }
   $('storeView').classList.toggle('hide', fhub || tab !== 'store');
   $('myMealsView').classList.toggle('hide', fhub || tab !== 'mymeals');
@@ -903,7 +903,7 @@ function drawSetup(){
       <div class="su-days">${WD1().map(d => `<button type="button" data-sugym="${d}" class="${SUP.gym.has(d) ? 'on' : ''}" aria-pressed="${SUP.gym.has(d)}" aria-label="${esc(wf[d])}">${esc(wd[d].slice(0, lang === 'el' ? 2 : 1))}</button>`).join('')}</div>
       <p class="su-count">${esc(cnt ? t(cnt === 1 ? 'su2Day1' : 'su2DaysN', { n: cnt }) : t('su2Day0'))}</p>
       <span class="su-lbl">${esc(t('su2When'))}</span><div class="su-three">${['morning', 'midday', 'evening'].map(v => `<button type="button" class="su-chip${SUP.tod === v ? ' on' : ''}" data-sutod="${v}" aria-pressed="${SUP.tod === v}">${esc(t('su2T_' + v))}</button>`).join('')}</div>
-      <span class="su-lbl">${esc(t('su2Exp'))}</span><div class="su-list">${suCards('suexp', ['new', 'some', 'years'].map(v => [v, t('su2E_' + v), t('su2Es_' + v)]), SUP.exp)}</div>`; }
+      <span class="su-lbl">${esc(t('su2Exp'))}</span><div class="su-list">${suCards('suexp', ['new', 'mid', 'some', 'years'].map(v => [v, t('su2E_' + v), t('su2Es_' + v)]), SUP.exp)}</div>`; }
   if(st === 'food'){ const fp = SUP.fp || {}, none = !(fp.allergies || []).length && !(fp.avoid || []).length && !fp.allergyText && !fp.avoidText;
     h = `<h2>${esc(t('su2FoodT'))}</h2><p class="su-sub">${esc(t('su2FoodSub'))}</p><button type="button" class="su-card su-all${none ? ' on' : ''}" data-suall aria-pressed="${none}"><b>${esc(t('su2EatAll'))}</b></button>
       <div class="su-fp">${foodPrefsHtml(fp)}</div>`; }
@@ -1401,7 +1401,8 @@ document.addEventListener('compositionend', e => { e.target._cxComposing = false
 // ===== Refinement Patch 31 (#68, #36): one shared "long title scrolls slowly" helper =====
 // mqHtml(inner) wraps a title; if it does not fit it waits 2 s, scrolls slowly to the end, rests, returns, and repeats after the wait.
 // Short titles stay still. One IntersectionObserver: only titles on screen animate. Reduced motion: no animation, swipe the title by hand.
-// The full text always stays in the page (screen readers read it). Used by food cards, RECOVERY+ tiles and Shopping rows.
+// The full text always stays in the page (screen readers read it). Used by food cards, RECOVERY+ tiles and Shopping rows;
+// every other one-line title gets it by itself: MQ_TITLES in core.js.
 const mqHtml = (inner, cls) => `<span class="mq${cls ? ' ' + cls : ''}"><span class="mqi">${inner}</span></span>`;
 const MQ = { io: null, mo: null, anim: new WeakMap(), raf: 0 };
 function mqReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -1415,7 +1416,7 @@ function mqFit(el){   // measure one title and (re)start its animation
     { transform: `translateX(-${d}px)`, offset: (2000 + move) / T }, { transform: `translateX(-${d}px)`, offset: (2000 + move + 1500) / T, easing: 'ease-in-out' },
     { transform: 'translateX(0)', offset: 1 }], { duration: T, iterations: Infinity });
   // opt-in (class mqfade, the exercise card title, owner note C4): the edge fade exists only on a side that has hidden text, moving in step with the scroll
-  if(el.classList.contains('mqfade')){ const F = 22, k = (fl, fr, o, e) => ({ '--fl': fl + 'px', '--fr': fr + 'px', offset: o, ...(e ? { easing: e } : {}) });
+  if(el.classList.contains('mqfade')){ const F = Math.min(22, Math.round(el.clientWidth * .2)), k = (fl, fr, o, e) => ({ '--fl': fl + 'px', '--fr': fr + 'px', offset: o, ...(e ? { easing: e } : {}) });
     try { el._mqf = el.animate([k(0, F, 0), k(0, F, 2000 / T, 'ease-in-out'), k(F, 0, (2000 + move) / T), k(F, 0, (2000 + move + 1500) / T, 'ease-in-out'), k(0, F, 1)], { duration: T, iterations: Infinity }); } catch(e){ el._mqf = null; }
     if(el._mqf && !el.dataset.mqOn) el._mqf.pause(); }
   MQ.anim.set(el, an); if(!el.dataset.mqOn) an.pause(); }

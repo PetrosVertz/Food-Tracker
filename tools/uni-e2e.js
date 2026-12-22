@@ -70,7 +70,10 @@ const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
     const add = id => p.evaluate(id => { addToSession(id); return active.exercises.length - 1; }, id);
     const uniOf = i => p.evaluate(i => !!active.exercises[i].uni, i);
     // the L | R slice on the card's tools wheel: press the wheel button and slide to the slice (the real drag), let go = switched at once
-    const pill = async i => { const r = await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-wheel]`); if(!c) throw new Error('no wheel button'); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i);
+    const pill = async i => { // only the card you are on opens its wheel (owner 21 Dec 2026): go to it first and wait until the app knows (GitHub's slower machine pressed too early)
+      await p.evaluate(i => { showCard(document.querySelector(`#sesBody .exc[data-x="${i}"]`), false); markPages(); }, i);
+      await p.waitForFunction(i => wheelHere(document.querySelector(`#sesBody .exc[data-x="${i}"]`)), i, { timeout: 5000 }); await p.waitForTimeout(300);
+      const r = await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-wheel]`); if(!c) throw new Error('no wheel button'); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i);
       await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForTimeout(80);
       const t = await p.evaluate(() => [WHEEL.cx, WHEEL.cy - 115 * WHEEL.k]);
       for(let s = 1; s <= 8; s++) await p.mouse.move(r[0] + (t[0] - r[0]) * s / 8, r[1] + (t[1] - r[1]) * s / 8);

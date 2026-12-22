@@ -233,6 +233,11 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   // the same file again, on top of the result: nothing new, nothing to write
   const p2 = B.plan(p1.next, JSON.parse(J(file)));
   check(p2.ok && p2.added === 0 && p2.changed.length === 0, 'import twice: nothing added, nothing to save (changed: ' + p2.changed.join(',') + ')');
+  // Engines 1.0 fix 19: the one-tap sleep hours (sleepLog: wake-up day → hours): in backups, yours win, broken values and non-dates skipped, old files without it still import
+  { const k = empty(); k.sleepLog = { '2026-12-01': 7.5 }; const q = B.plan(k, { app: 'tracker', schema: 2, foods: [], sleepLog: { '2026-12-01': 5.5, '2026-12-02': 6.5, '2026-12-03': 'long', '2026-12-04': 40, nope: 7 } });
+    check(q.ok && J(q.next.sleepLog) === J({ '2026-12-01': 7.5, '2026-12-02': 6.5 }), 'fix 19: import adds the nights this phone lacks, yours win, broken ones skipped ' + J(q.next.sleepLog));
+    const old = B.plan(k, JSON.parse(J(file))); check(old.ok && J(old.next.sleepLog) === J({ '2026-12-01': 7.5 }) && !old.changed.includes('sleepLog'), 'fix 19: an old backup without sleep imports and changes nothing there');
+    const S = boot({ 'ft.schema': '2', 'ft.sleep.v1': '{"2026-12-01":7.5}' }), sn = vm.runInContext('Store.snapshot()', S.c); check(sn.sleepLog && sn.sleepLog['2026-12-01'] === 7.5, 'fix 19: the sleep hours are in the backup file'); }
   // a live workout on this phone is never replaced
   const mine = empty(); mine.active = { id: 'mine', start: '2026-11-22T09:00:00Z', exercises: [] };
   const p3 = B.plan(mine, JSON.parse(J(file)));
@@ -497,6 +502,7 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'some', limits: 'bad left knee' });
   const snap = Store.snapshot().profile;
   check(snap.trainAt === 'home' && snap.expSelf === 'some' && snap.limits === 'bad left knee', 'athlete profile: typed fields are in a backup');
+  Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'mid', limits: 'bad left knee' }); check(Store.snapshot().profile.expSelf === 'mid', 'athlete profile: "about a year" (new answer) is kept in a backup'); Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'some', limits: 'bad left knee' });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
   const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
     sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {}, athleteMem: null };

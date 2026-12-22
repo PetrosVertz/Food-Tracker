@@ -201,7 +201,7 @@ function cxMapSetup(){
   $('cxMap').querySelectorAll('[data-cm]').forEach(el => { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); el.setAttribute('aria-label', pkName(el.dataset.cm)); el.setAttribute('aria-pressed', 'false'); });
   const stopHold = () => { clearTimeout(hold); hold = 0; };
   vp.addEventListener('pointerdown', e => { if(e.pointerType === 'mouse' && e.button) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if(P.size === 1){ moved = false; held = false; const m = e.target.closest('[data-cm]'); down = { x: e.clientX, y: e.clientY, m: m ? m.dataset.cm : null };
+    if(P.size === 1){ moved = false; held = false; const m = raPressAt(vp, '[data-cm]', e); down = { x: e.clientX, y: e.clientY, m: m ? m.dataset.cm : null };
       if(down.m) hold = setTimeout(() => { hold = 0; if(moved || P.size !== 1) return; held = true; Phone.vibrate && Phone.vibrate(12); cxFromMap(down.m, true); }, CX_HOLD); }
     else if(P.size === 2){ stopHold(); moved = true; const [a, b] = [...P.values()]; pin = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: CX.zoom, px: CX.px, py: CX.py, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; } });
   const pinch = () => { raf = 0; if(!pin || P.size < 2) return; const [a, b] = [...P.values()];

@@ -562,6 +562,14 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
         Y.Store.big.put('score:w', [{ ex: 'row', at, w: 80, r: 8, act: 'increase' }]); Y.c.sessions.length = 0; Y.c.sessions.push(ses(8, 77.5, 2), ses(6, 60));
         check(SY.weight().n === 0 && SY.weight().open === 0 && SY.forEx('row').length === 0, 'scorecard: a Low-effort day then a lighter day → not judged (no miss, nothing open)');
         Y.c.sessions.length = 0; Y.c.sessions.push(ses(8, 77.5)); check(SY.weight().n === 1 && SY.weight().hit === 0, 'scorecard: a real attempt a little under (77.5 kg) still counts as not reached'); }
+      // Engines 1.0 fix 13: a weight INCREASE is answered as a rep range ("8-12"); it used to read as no number, so none was ever saved
+      { const Q = boot(); vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.__Q = AthleteScore;', Q.c); const SQ = Q.c.__Q, at = Date.now() - 9 * DAY; Q.c.repRange = r => String(r).split('-').map(Number);
+        const wk = (k, w, r, reps) => ({ id: 'q' + k, date: addDays(TODAY, -k), start: new Date(Date.now() - k * DAY).toISOString(), exercises: [{ exId: 'bench', reps: reps || '8-12', sets: [{ w, r, done: true }] }] });
+        Q.c.GymIntel = { progression: () => ({ act: 'increase', w: 62.5, r: '8-12', lo: 8, hi: 12 }) };
+        check(SQ.afterWorkout(wk(10, 60, 12), at) === 1 && SQ._list()[0].act === 'increase' && SQ._list()[0].r === 8 && SQ._list()[0].rg === '8-12', `fix 13: an increase is written down, reached = the bottom of the range (${JSON.stringify(SQ._list()[0])})`);
+        Q.c.sessions.push(wk(8, 62.5, 8)); check(JSON.stringify(SQ.forEx('bench')) === '[true]' && SQ.weight().hit === 1, 'fix 13: 62.5 kg × 8 → reached, and the next suggestion can learn from it');
+        Q.c.sessions[0] = wk(8, 62.5, 6); check(JSON.stringify(SQ.forEx('bench')) === '[false]', 'fix 13: 62.5 kg × 6 → missed, and that is remembered too');
+        Q.c.sessions[0] = wk(8, 75, 4, '3-5'); check(SQ.weight().open === 1 && SQ.weight().n === 0, 'fix 13: trained in another rep range that day → not a test of it'); }
       Z.Store.big.put('score:w', 'broken'); check(SC.weight().n === 0, 'scorecard: a damaged list reads as empty');
     }
     // what worked: card answers by action id reach both coaches
@@ -647,6 +655,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(ci && ci.key === 'dayfull:' + y && ci.day === y && /ciDayLight/.test(ci.text), 'B1: the Food Coach asks "Was that everything?" about a light yesterday (first check-in of the day)');
     check(CI.markDay(y, true) && c.profile.dayFull[y] === 1 && St.dayStatus(y) === 'full' && St.counts(y), 'B1: "Yes, that was all" → a full day (counts)');
     CI.markDay(y, false); check(c.profile.dayFull[y] === 0 && St.dayStatus(y) === 'part' && !St.counts(y), 'B1: "No, I missed some" → half-logged (left out)');
+    // Engines 1.0 fix 14: RECOVERY+ uses the same answer; fix 17: logging food does not read every workout again
+    { const R = boot(); vm.runInContext(read('js/recovery-plus.js') + '\n;this.RC = RecoveryCore; this.RP = RecoveryPlus;', R.c); const D = i => addDays(TODAY, -i); R.c.saveProfile = () => R.Store.save('profile', R.c.profile); R.c.addDays = addDays; R.c.RecoveryPlus = R.c.RP;
+      R.c.exById = id => ({ id, en: id, m: 'chest', p: 'press_h', mu: { chest_mid: 60, triceps: 20 } });
+      for(let i = 1; i <= 5; i++) R.c.dayLog[D(i)] = [0, 1, 2].map(k => entry('f' + i + k, 'Food', 900, 55));
+      for(let i = 30; i >= 2; i -= 4) R.c.sessions.push(session('w' + i, D(i), { exercises: [{ exId: 'bench', sets: [1, 2, 3].map(() => ({ w: 80, r: 8, done: true, type: 'N' })) }] }));
+      let n = 0; const ih = R.c.RC.indexHistory; R.c.RC.indexHistory = (...a) => { n++; return ih(...a); }; const days = () => R.c.RP.compute().nutr.coverage.eligibleDays;
+      check(days() === 5 && n === 1, `fix 14: five complete days count (${days()})`);
+      R.AthleteCheckins.markDay(D(1), false); check(days() === 4, 'fix 14: "No, that wasn\'t everything" → RECOVERY+ leaves that day out');
+      R.c.dayLog[D(2)] = [entry('s', 'Toast', 300, 8)]; R.Store.save('dayLog', R.c.dayLog); check(days() === 3, 'fix 14: a half-logged day is left out too');
+      const n1 = n; R.c.dayLog[TODAY] = [entry('t', 'Oats', 500, 20)]; R.Store.save('dayLog', R.c.dayLog); days(); check(n === n1, 'fix 17: logging a food does not read the workouts again');
+      R.c.dayLog[D(6)] = [entry('l', 'Apple', 90, 0)]; R.Store.save('dayLog', R.c.dayLog); days(); check(n === n1 + 1, 'fix 17: … except when it makes a day around a workout an odd one');
+      { const wait = () => R.c.RP.compute().tr.groups.chest.hours, keep = R.c.sessions.slice(); R.c.sessions.push(session('hard', D(1), { exercises: [{ exId: 'bench', sets: [1, 2, 3, 4, 5, 6].map(() => ({ w: 80, r: 8, done: true, type: 'N' })) }] })); R.Store.save('sessions', R.c.sessions);
+        const h0 = wait(), undo = R.CoachThinks.fix('recov', 'slower'), h1 = wait(); undo(); const h2 = wait(); check(h0 > 0 && h1 > h0 && h2 === h0, `fix 16: "I recover slower" on About You gives more hours in RECOVERY+, Undo takes it back (${h0} → ${h1} → ${h2})`);
+        R.c.sessions.length = 0; R.c.sessions.push(...keep); R.Store.save('sessions', R.c.sessions); days(); n = n1 + 1; }
+      R.c.sessions.push(session('new', TODAY, { exercises: [{ exId: 'bench', sets: [{ w: 85, r: 8, done: true, type: 'N' }] }] })); R.Store.save('sessions', R.c.sessions); days(); check(n === n1 + 2, 'fix 17: a new workout does'); }
     check(!CI.markDay('nonsense', true) && Object.keys(c.profile.dayFull).length === 1, 'B1: a bad date is never saved');
     for(let i = 0; i < 130; i++) CI.markDay(addDays(TODAY, -10 - i), true); check(Object.keys(c.profile.dayFull).length === 120 && c.profile.dayFull[y] === 0, 'B1: at most 120 answers kept (the newest)');
     const A2 = boot(); A2.c.dayLog[y] = [entry('a', 'Toast', 400, 15)]; A2.c.profile.dayFull = { [y]: 1 };
@@ -1207,16 +1230,22 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       return A; };
     const lv = (b, q, e) => mk(b, q, e).AthleteState.experience(), is = (x, l, b) => x.level === l && x.basis === b;
     check(is(lv(9, 10), 'intermediate', 'strength'), 'fix 9: Platinum lifts → intermediate, whatever the body weight');
-    check(is(lv(5, 6), 'beginner', 'strength'), 'C10: below Platinum, a few months → beginner');
+    check(is(lv(2, 3), 'beginner', 'strength') && is(lv(5, 6), 'improving', 'strength') && is(lv(3, 4), 'improving', 'strength'), 'level: low lifts → beginner; past the first steps but under Platinum → improving (owner, 22 Dec 2026)');
     check(is(lv(12, 13), 'advanced', 'strength'), 'fix 9: Diamond lifts → advanced');
-    check(is(lv(5, 5, 'years'), 'intermediate', 'typed') && is(lv(6, 7, 'some'), 'intermediate', 'typed') && is(lv(3, 4, 'some'), 'beginner', 'strength') && is(lv(12, 12, 'new'), 'advanced', 'strength'), 'fix 9: what they typed can lift a beginner to intermediate, never to advanced; strong lifts win over "new"');
+    check(is(lv(5, 5, 'years'), 'intermediate', 'typed') && is(lv(6, 7, 'some'), 'intermediate', 'typed') && is(lv(2, 3, 'some'), 'improving', 'typed') && is(lv(2, 3, 'mid'), 'improving', 'typed') && is(lv(2, 3, 'new'), 'beginner', 'strength') && is(lv(12, 12, 'new'), 'advanced', 'strength'), 'fix 9: what they typed can lift a beginner to intermediate, never to advanced; strong lifts win over "new"');
+    { const A = mk(null, null, 'mid'); check(A.AthleteProfile.experienceLevel().level === 'improving' && /about a year/.test(A.AthleteProfile.line()), 'level: "about a year" typed, nothing measured → improving'); }
+    // owner, Dec 2026: "I am not a beginner": the best lift per push / pull / legs decides, not every light machine
+    const many = (o, e) => { const A = mk(null, null, e); A.c.rankStrength = id => o[id] ?? null; A.c.sessions.forEach(s => { s.exercises = Object.keys(o).map(id => ({ exId: id, sets: [{ w: 50, r: 8, done: true }] })); }); return A.AthleteState.experience(); };
+    check(is(many({ bench: 10, bb_row: 9, squat: 3, lunges: 2, lateral_db: 1, bb_curl: 1, front_raise: 0 }), 'intermediate', 'strength'), 'level: good press and row, light legs and curls → intermediate, not a beginner');
+    check(is(many({ bench: 10, squat: 3 }), 'intermediate', 'strength') && is(many({ bench: 10, bb_row: 3, squat: 3 }), 'improving', 'strength') && is(many({ bench: 10, bb_row: 3, squat: 3 }, 'some'), 'intermediate', 'typed'), 'level: a tie never makes a beginner; one strong kind out of three → improving, with 1-3 years typed intermediate');
+    check(is(many({ bench: 3, bb_row: 3, squat: 2 }), 'beginner', 'strength') && is(many({ bench: 5, bb_row: 5, squat: 2, lateral_db: 1, bb_curl: 1, front_raise: 1, leg_ext: 0 }), 'improving', 'strength') && is(many({ bench: 9, incline_bench: 8, dips: 10 }), 'intermediate', 'strength'), 'level: light on every kind → beginner; two kinds past the first steps → improving, whatever the small lifts say; one kind only → the middle of its lifts');
     { const A = mk(null, null, 'years'); check(A.AthleteState.experience().level === 'unknown' && A.AthleteProfile.experienceLevel().level === 'advanced' && A.AthleteProfile.experienceLevel().src === 'profile', 'fix 9: only machines (never ranked) → their own answer is the level'); }
     { const A = mk(5, 5); A.AthleteState.experience(); A.c.rankStrength = () => 13; A.c.sessions[1].exercises[0].sets[0].w = 200; A.Store.save('sessions', A.c.sessions); check(A.AthleteState.experience().level === 'advanced', 'fix 9: a workout edited on the same day is seen'); }
-    { const B = mk(5, 5).AthleteState.setBand; check(B('beginner')[1] < B('intermediate')[1] && B('nonsense').join() === '10,20', 'fix 5c: the weekly set band follows the level'); }
+    { const B = mk(5, 5).AthleteState.setBand; check(B('beginner')[1] < B('improving')[1] && B('improving')[1] < B('intermediate')[1] && B('nonsense').join() === '10,20', 'fix 5c: the weekly set band follows the level'); }
     const U = boot(); U.c.sessions.push(session('u', TODAY)); check(U.AthleteState.experience().level === 'unknown', 'C10: new to the app with no strength numbers → unknown (never "beginner" without numbers)');
     const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
     check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
-    const A = mk(5, 5), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
+    const A = mk(2, 2), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
     check(/What the app learned about them[^\n]*experience beginner \(high; from their lifts for their sex and size\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
@@ -1249,7 +1278,38 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const lvl = (ranks, typed) => { const B = mk(), ids = ['dips', 'pullup', 'incline_bench', 'ez_preacher', 'db_bench'].slice(0, ranks.length); B.c.rankStrength = id => ranks[ids.indexOf(id)] ?? null; if(typed) B.c.profile.expSelf = typed;
       [20, 10].forEach(d => push(B, d, null, ids.map(id => [id, Z(40, 8)]))); const x = B.AthleteState.experience(); return x.level + ':' + x.basis; };
     check(lvl([9, 9, 12, 13]) === 'intermediate:strength' && lvl([12, 12, 12, 9]) === 'advanced:strength', 'level: half of the lifts at Diamond is not advanced yet, most of them is');
-    check(lvl([3, 4, 4, 11]) === 'beginner:strength' && lvl([3, 4, 4, 11], 'some') === 'intermediate:typed' && lvl([3, 4, 4, 5], 'some') === 'beginner:strength', 'level: one strong lift alone is not enough, together with 1-3 years typed it is');
+    { const bw = (n, id) => { const B = mk(); B.c.RANK04 = { bwVar: { dips: ['dips', 1], pullup: ['pullup', 1], db_bench: ['pushup', 1] } }; B.c.rankStrength = () => n; [20, 10].forEach(d => push(B, d, null, id.map(i => [i, Z('', 8)]))); return B.AthleteState.experience().level; };
+      check(bw(6, ['dips', 'pullup']) === 'intermediate' && bw(3, ['dips', 'pullup']) === 'improving' && bw(2, ['dips', 'pullup']) === 'beginner' && bw(6, ['incline_bench', 'ez_preacher']) === 'improving', 'level: pull-ups and dips have their own steps, next to barbell lifts'); }
+    check(lvl([3, 4, 4, 11]) === 'improving:strength' && lvl([3, 4, 4, 11], 'some') === 'intermediate:typed' && lvl([3, 4, 4, 5], 'some') === 'improving:strength', 'level: one strong lift alone is not enough, together with 1-3 years typed it is');
+    // ---- the Usage Profiler's details in the app systems (owner, 22 Dec 2026)
+    { // one exercise, n workouts; sets = [[w, r, secondsSinceTheSetBefore, type]]
+      const one = (n, f, id) => { const B = mk(); for(let i = 0; i < n; i++){ const d = addDays(TODAY, -(n - i) * 3); let t = Date.parse(d + 'T18:00:00'); push(B, (n - i) * 3, null, [[id || 'incline_bench', f(i).map(([w, r, s, ty]) => ({ w, r, done: true, type: ty || 'N', at: (t += (s || 0) * 1000) }))]]); } return B; };
+      const ctx = B => { B.AthleteContext._clear(); return B.AthleteContext.build(B.Supervisor.spec('gym'), {}).text; }, L = (B, k) => B.CoachThinks.lines().find(x => x.key === k);
+      const steady = one(6, () => [[70, 8, 0], [70, 8, 150], [70, 7, 150]]), v = steady.AthleteState.lifts().incline_bench;
+      check(v.sets === 3 && v.reps === 8 && v.rest === 150 && !v.restCost, `lifts: sets, reps and time from set to set as really done; the same rest every time says nothing about its cost (${JSON.stringify(v)})`);
+      check(L(steady, 'rest').text.startsWith('thkRest') && /what they really do: Incline bench press 3 x about 8, 2:30 from set to set/.test(ctx(steady)), 'lifts: on About You and with the coaches');
+      check(steady.c.GymIntel ? steady.c.GymIntel.mine('incline_bench').sets === 3 : true, 'lifts: suggestions start from it');
+      const few = one(3, () => [[70, 8, 0], [70, 8, 150]]).AthleteState.lifts().incline_bench; check(!few.sets && !few.rest, 'lifts: 3 workouts are too few to speak');
+      const mixed = one(8, i => Array.from({ length: 2 + i % 4 }, (_, k) => [70, 8, k * 100 && 100])).AthleteState.lifts().incline_bench; check(!mixed.sets && mixed.reps === 8, 'lifts: a different number of sets every time → no usual number');
+      const cost = one(10, i => i % 2 ? [[70, 10, 0], [70, 7, 70], [70, 4, 70]] : [[70, 10, 0], [70, 9, 200], [70, 8, 200]]), cv = cost.AthleteState.lifts().incline_bench.restCost;
+      check(cv && cv.reps === 2 && cv.short === 70 && cv.long === 200, `rest: shorter rests that cost reps are seen, with how many (${JSON.stringify(cv)})`); check(L(cost, 'rest').text.startsWith('thkRestCost') && /after shorter rests they lose more reps on Incline/.test(ctx(cost)), 'rest: said on About You and to the coaches');
+      cost.CoachThinks.forget('rest'); check(!L(cost, 'rest') && !/after shorter rests they lose/.test(ctx(cost)) && !/from set to set/.test(ctx(cost)), 'rest: Not Right → nobody uses it');
+      const same = one(10, i => i % 2 ? [[70, 10, 0], [70, 9, 70], [70, 8, 70]] : [[70, 10, 0], [70, 9, 200], [70, 8, 200]]); check(!same.AthleteState.lifts().incline_bench.restCost, 'rest: no cost when the reps hold; later sets being harder is not blamed on the rest');
+      const order = one(10, () => [[70, 10, 0], [70, 9, 200], [70, 5, 70]]); check(!order.AthleteState.lifts().incline_bench.restCost, 'rest: always short before the last set → cannot be told apart from tiredness, so nothing is said');
+      const F = one(8, () => [[70, 8, 0, 'F'], [70, 7, 150, 'F']]); F.c.GymIntel = { flat: () => null }; check(!L(F, 'fail'), 'failure: every set to failure on a lift that improves → nothing'); F.c.GymIntel = { flat: id => ({ weeks: 8 }) };
+      check(L(F, 'fail') && /stood still for 8 weeks while 100% of its sets go to failure/.test(ctx(F)) && F.AthleteCheckins.all ? true : !!L(F, 'fail'), 'failure: on a lift that stands still → said, as something to try');
+      F.CoachThinks.forget('fail'); check(!L(F, 'fail') && !/go to failure/.test(ctx(F)), 'failure: Not Right → nobody uses it');
+      steady.c.GymIntel = { flat: () => ({ weeks: 8 }) }; check(!L(steady, 'fail'), 'failure: a lift that stands still without failure sets → no failure line'); }
+    { const T = (days, times) => { const B = mk(); for(let i = 1; i <= days; i++) B.c.dayLog[addDays(TODAY, -i)] = times.map(([t, k], j) => ({ ...entry(`e${i}-${j}`, 'Food', k, 40), time: t })); return B; };
+      const late = T(14, [['10:00', 400], ['14:00', 600], ['19:00', 700], ['21:30', 800]]), f = late.AthleteState.foodTiming();
+      check(f && f.most === 'evening' && f.evening === 60 && f.midday === 24 && f.first === '10:00' && f.last === '21:30', `food timing: when they really eat (${JSON.stringify(f)})`);
+      check(late.CoachThinks.lines().some(x => x.key === 'eat' && x.text.startsWith('thkEat_evening')) && /60% after 17:00/.test(late.AthleteContext.build(late.Supervisor.spec('chef'), {}).text), 'food timing: on About You and with the Food Coach');
+      check(!T(14, [['21:00', 900], ['21:01', 800], ['21:02', 800]]).AthleteState.foodTiming(), 'food timing: a day written down in one go at night says nothing about when they ate'); check(!T(8, [['10:00', 900], ['14:00', 900], ['20:00', 700]]).AthleteState.foodTiming(), 'food timing: 8 days are too few'); }
+    { const W = mk(); W.c.gymBwDash = id => id === 'pullup' || id === 'dips'; W.c.profile.sex = 'm'; push(W, 5, null, [['pullup', Z('', 12)], ['incline_bench', Z('', 8, 3)]]); W.c.weights = { [addDays(TODAY, -26)]: 70 };
+      const G = W.AthleteState.gaps(); check(G[0].k === 'weigh' && G[0].days === 26 && G[0].bw === 'pullup' && G.some(x => x.k === 'kg' && x.id === 'incline_bench' && x.n === 3) && !G.some(x => x.k === 'food' || x.k === 'sex'), `missing data: an old weigh-in with pull-ups, sets with no weight; nothing about food they do not log (${JSON.stringify(G)})`);
+      check(W.CoachThinks.lines().some(x => x.key === 'gapWeigh' && x.group === 'gap' && x.sub.startsWith('thkGapWBw')) && /last weigh-in 26 days ago/.test(W.AthleteContext.build(W.Supervisor.spec('gym'), {}).text), 'missing data: on About You and with the coaches');
+      W.CoachThinks.forget('gapWeigh'); check(!W.CoachThinks.lines().some(x => x.key === 'gapWeigh') && !/not right/.test(W.CoachThinks.aiOff()), 'missing data: hiding a tip is not told to the coaches as "not right"');
+      W.c.weights[addDays(TODAY, -3)] = 70; check(!W.AthleteState.gaps().some(x => x.k === 'weigh'), 'missing data: gone after a new weigh-in'); check(!mk().AthleteState.gaps().length, 'missing data: a new user is not nagged'); }
     // recovery speed: three groups a little slow, but RECOVERY+ right in 31 of 36 checks → no "you need more rest"
     const rp = (sc) => { const Q = petros(); Q.c.RecoveryPlus = { snapshot: () => ({ personal: { groups: { arms: { f: 1.06, basis: 'workouts' }, shoulders: { f: 1.05, basis: 'workouts' }, calves: { f: 1.06, basis: 'workouts' } } } }), score: () => sc }; return Q.AthleteState.habits().recov; };
     check(rp({ n: 36, right: 31, fast: 0, slow: 5 }) === 'normal' && rp({ n: 20, right: 10, fast: 0, slow: 10 }) === 'slower', 'recovery speed: a label only when the checks back it up');

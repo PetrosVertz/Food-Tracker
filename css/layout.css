@@ -386,6 +386,9 @@ html.pwa .fab{top:calc(var(--appH,100vh) - 58px - max(6px, env(safe-area-inset-b
 .mq{display:block;overflow:hidden;white-space:nowrap;min-width:0;max-width:100%}
 .mqi{display:inline-block;white-space:nowrap;will-change:auto}
 .mq.ov .mqi{will-change:transform}
+/* titles wrapped automatically (MQ_TITLES, js/core.js): the edge fades only on a side that has hidden text */
+.mq.mqauto{flex:1 1 auto}
+.mq.mqauto.ov{text-align:left;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
 @media (prefers-reduced-motion: reduce){ .mq.ov{overflow-x:auto;scrollbar-width:none} .mq.ov::-webkit-scrollbar{display:none} }
 
 /* Refinement Patch 33 (#65): My Fridge + Foods pair swapped (Add on the left, Scan on the right); the Scan pill is the Food Coach pill's size (44 high, 14 px bold, content width) and sits on the Add button's centre line */

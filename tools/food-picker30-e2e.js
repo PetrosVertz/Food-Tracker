@@ -65,6 +65,11 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   await p.fill('#lSearch', 'cheddar'); await sleep(300); ok(await p.evaluate(() => LS.std.length > 0), 'blank selection: global search still searches the full library'); await p.fill('#lSearch', '');
   await p.evaluate(() => close('ovLog'));
 
+  // ---- the user's own cereal / oats (scanned or typed: guessed type, no picked category) show the bowl, not bread (owner 22 Dec)
+  const cer = await p.evaluate(() => ['Corn flakes', 'Granola', 'Δημητριακά', 'Quaker oats', 'Βρώμη'].map(n => { const g = guessType(n), f = { id: 'x_own', name: n, cat: g && g.cat, sub: g && g.sub }; return [n, foodCat30(f), foodIcon(f).includes('food30/cereals.svg')]; }));
+  ok(cer.every(c => c[1] === 'cereals' && c[2]), 'own cereal and oats show the Oats & Cereal picture ' + JSON.stringify(cer));
+  ok(await p.evaluate(() => foodCat30({ id: 'x_own', cat: 'bread', sub: 'cereal', pc: 'cakes' }) === 'cakes'), 'a category picked by hand still wins over the old type');
+
   // ---- form: flat picker, no second screen, unit and numbers untouched
   await p.evaluate(() => openForm({ name: 'Test Shake', kcal: 60, protein: 3, carbs: 8, fat: 1.5, unit: 'g', serving: 250 }, null, 'new')); await sleep(400);
   await p.evaluate(() => document.getElementById('typeBtn').click()); await sleep(300);

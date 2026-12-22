@@ -2,7 +2,7 @@
 // First setup + app tour (Dec 2026, owner-approved Version 2 mock-up) in the real app (Playwright). Run: node tools/setup-tour-e2e.js [--shots DIR]
 // A new user gets the full-screen setup (Welcome without a numbered list, the phone's language), Skip on every page saves nothing,
 // a filled setup saves sex / age / height / weight / goal / training / food (Type It In too) and Gym Buddy is the first tab; the tour
-// (17 screens, 55 parts, every word in both languages, pictures on disk) steps, jumps, pauses, shows the finger, follows Reduce Motion;
+// (17 screens, 54 parts, every word in both languages, pictures on disk) steps, jumps, pauses, shows the finger, follows Reduce Motion;
 // Settings › About › Watch The Tour Again; the backup reminder switch; an old supplement with no times no longer breaks a workout.
 const path = require('path'), fs = require('fs'), http = require('http');
 const root = path.resolve(__dirname, '..'), SHOTS = (process.argv.indexOf('--shots') > 0 && process.argv[process.argv.indexOf('--shots') + 1]) || null;
@@ -27,11 +27,11 @@ const skip = async (p, ms = 650) => { await p.click('[data-sunav="skip"]'); awai
   let chromium; try { ({ chromium } = require('playwright')); } catch(e) { console.log('skip: no Playwright'); process.exit(process.argv.includes('--strict') ? 1 : 0); }
   const srv = await serve(), port = srv.address().port, browser = await chromium.launch();
   try {
-    // 0. the tour data: 17 screens, 55 parts, pictures on disk, words in both languages
+    // 0. the tour data: 17 screens, 54 parts, pictures on disk, words in both languages
     { const p = await fresh(browser, port);
       const d = await p.evaluate(() => { const out = {}; for(const L of ['en', 'el']){ const sc = TOUR_SHOTS[L]; out[L] = { n: sc.length, parts: sc.reduce((a, z) => a + z.stops.length, 0), imgs: sc.map(z => z.img),
         miss: sc.flatMap(z => [['trS_' + z.n], ...z.stops.map(s => ['tr_' + s[5] + 'T', 'tr_' + s[5], ...(s[6] ? [s[6]] : [])])].flat()).filter(k => !S[k] || !S[k][0] || !S[k][1]) }; } return out; });
-      for(const L of ['en', 'el']){ must(d[L].n === 17 && d[L].parts === 55, `tour data (${L}): 17 screens, 55 parts (${d[L].n}, ${d[L].parts})`);
+      for(const L of ['en', 'el']){ must(d[L].n === 17 && d[L].parts === 54, `tour data (${L}): 17 screens, 54 parts (${d[L].n}, ${d[L].parts})`);
         must(d[L].imgs.every(f => fs.existsSync(path.join(root, f))), `tour pictures (${L}): all 17 are on disk`);
         must(!d[L].miss.length, `tour words (${L}): every screen name, part title, part text and button has English and Greek` + (d[L].miss.length ? ': missing ' + d[L].miss.slice(0, 5).join(', ') : '')); }
       await p.context().close(); }

@@ -33,15 +33,15 @@ const shots = process.env.SHOTS || '/tmp';
   try {
     let p = await open(browser, port);
     // 1. the ladder
-    const t = await p.evaluate(() => [1, 4, 5, 9, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 364, 365, 730, 1095, 365 * 9].map(n => { const f = flameTier(n); return n + ':' + f.key + f.lv + (f.sig ? '/' + f.sig : '') + (f.year ? '/y' + f.year : '') + '|' + flameCls(n); }));
-    must(t.join(' ') === ['1:ember0|fl-ember', '4:ember0|fl-ember', '5:ember1|fl-ember', '9:ember1|fl-ember', '10:crimson1|fl-crimson', '15:crimson2|fl-crimson', '20:azure2|fl-azure',
+    const t = await p.evaluate(() => [0, 1, 4, 5, 9, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 364, 365, 730, 1095, 365 * 9].map(n => { const f = flameTier(n); return n + ':' + f.key + f.lv + (f.sig ? '/' + f.sig : '') + (f.year ? '/y' + f.year : '') + '|' + flameCls(n); }));
+    must(t.join(' ') === ['0:out0|fl-out', '1:ember0|fl-ember', '4:ember0|fl-ember', '5:ember1|fl-ember', '9:ember1|fl-ember', '10:crimson1|fl-crimson', '15:crimson2|fl-crimson', '20:azure2|fl-azure',
       '30:azure3|fl-azure', '50:violet3|fl-violet', '100:emerald4|fl-emerald', '150:frost4/frost|fl-frost', '200:rose4/beat|fl-rose', '250:uv4/shift|fl-uv', '300:star4/glint|fl-star',
       '364:star4/glint|fl-star', '365:gold5/y1|fl-gold fl-n0', '730:gold5/y2|fl-gold fl-n1', '1095:gold5/y3|fl-gold fl-n2', '3285:gold5/y9|fl-gold fl-n0'].join(' '),
-      'colour at 10 · 20 · 50 · 100, then every 50 to 300; intensity at 5 · 15 · 30 · 100; gold at 365 with a new neon every year (cycles after 8): ' + t.join(' '));
+      'out at 0; colour at 10 · 20 · 50 · 100, then every 50 to 300; intensity at 5 · 15 · 30 · 100; gold at 365 with a new neon every year (cycles after 8): ' + t.join(' '));
     // 2. the streak window + bubble, dark and light, at four lengths
     for(const light of [false, true]){
       if(light){ await p.context().close(); p = await open(browser, port, { light: true }); }
-      for(const n of [3, 23, 120, 400]){
+      for(const n of [0, 3, 23, 120, 400]){
         await fake(p, n); await p.evaluate(() => { location.hash = '#gym'; }); await p.waitForTimeout(300);
         await p.evaluate(() => { drawStkBubs(); openStreak(); }); await p.waitForTimeout(500);
         const s = await p.evaluate(() => { const b = $('stkBody'), num = b.querySelector('.stkn'), fl = b.querySelector('.flame'), sheet = b.closest('.sheet');
@@ -52,13 +52,14 @@ const shots = process.env.SHOTS || '/tmp';
           const fill = getComputedStyle(fl.querySelector('.fl-fx .fl-o')).fill;
           const bub = document.querySelector('.stkbub b'), bfl = document.querySelector('.stkbub .flame');
           return { cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, white: fl.querySelectorAll('.fl-hi,.fl-sh').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
-            ngw: !!fl.querySelector('.fl-ngw'), bubSame: !!(bub && bfl && bub.classList.contains('flnum') && getComputedStyle(bub).color === want),
+            ngw: !!fl.querySelector('.fl-ngw'), burst: b.querySelectorAll('.stkburst').length, move: fl.getAnimations({ subtree: true }).length, bubSame: !!(bub && bfl && bub.classList.contains('flnum') && getComputedStyle(bub).color === want),
             defs: document.querySelectorAll('#flDefs').length, h: Math.round(fl.getBoundingClientRect().height), sheetW: sheet ? sheet.getBoundingClientRect().width : 0 }; });
         const r = ratio(s.bg, s.fg), tag = `${light ? 'light' : 'dark'} ${n}`;
         must(s.fg === s.want, `${tag}: the number is the flame's colour (${s.fg})`);
         must(r >= 4.5, `${tag}: the number reads at ${r.toFixed(1)}:1 on its background (${s.bg})`);
         must(/url\("?#flG-/.test(s.fill), `${tag}: flame painted with its gradient (${s.fill})`);
-        must(s.anim >= 4 && !s.white && s.gw && s.defs === 1, `${tag}: moving layers, no white shine line on it, a glow behind, shared colours added once (${s.anim} / ${s.gw} / ${s.defs})`);
+        if(!n) must(s.anim === 0 && !s.gw && !s.burst && !s.move && s.defs === 1, `${tag}: the fire is out: still, no glow, no sparks (${s.anim} / ${s.gw} / ${s.burst} / ${s.move})`);
+        else must(s.anim >= 4 && !s.white && s.gw && s.defs === 1, `${tag}: moving layers, no white shine line on it, a glow behind, shared colours added once (${s.anim} / ${s.gw} / ${s.defs})`);
         must(s.em === (n >= 365 ? 6 : n >= 100 ? 5 : n >= 30 ? 4 : n >= 15 ? 2 : 0) && s.ngw === (n >= 365), `${tag}: embers ${s.em}, neon aura ${s.ngw}`);
         must(s.bubSame, `${tag}: the streak bubble's number takes the flame's colour too`);
         must(s.h >= 44, `${tag}: the big flame in the streak window (${s.h} px tall)`);

@@ -39,6 +39,14 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
   let chromium; try { ({ chromium } = require('playwright')); } catch(e) { console.log('skip: no Playwright'); process.exit(process.argv.includes('--strict') ? 1 : 0); }
   const srv = await serve(), port = srv.address().port, browser = await chromium.launch();
   try {
+    // ---- long titles scroll by themselves (owner rule, 22 Dec 2026) ----
+    { const q = await open(browser, port, { hash: '#food' }); await q.evaluate(() => { foods.find(f => f.id === FHT.foods.ids[0]).name = 'Chicken breast fillets with lemon and oregano'; meals.find(m => m.quick).name = 'Protein toast with yoghurt and honey'; supps[0].name = 'Magnesium bisglycinate with vitamin B6'; delete supps[0].qid; FHT.foods = null; location.hash = '#food'; renderFoodHub(true); }); await q.waitForTimeout(900);
+      const x = sel => q.evaluate(sel => [...document.querySelectorAll(sel)].map(e => { const m = e.querySelector('.mq'), i = m && m.firstElementChild; return { t: e.textContent, w: !!m, ov: !!m && m.classList.contains('ov'), x: i ? new DOMMatrix(getComputedStyle(i).transform).m41 : 0 }; }), sel);
+      const a = [await x('.fhf em'), await x('.fhmn'), await x('.fhnext')]; await q.waitForTimeout(3600); const b = [await x('.fhf em'), await x('.fhmn'), await x('.fhnext')];
+      a.forEach((l, k) => { const n = ['food', 'meal', 'supplement'][k], i = l.findIndex(e => e.ov); must(i >= 0 && l[i].x === 0 && b[k][i].x < -5, `long titles: a ${n} name that does not fit waits, then scrolls (${i >= 0 ? Math.round(b[k][i].x) : 'none'} px)`); });
+      must(a[0].some(e => !e.w), 'long titles: a food name that fits is left alone');
+      await q.evaluate(() => { supps[0].name = 'Zinc'; renderFoodHub(true); }); await q.waitForTimeout(200); must((await x('.fhnext')).every(e => !e.w), 'long titles: a shorter name stops scrolling');
+      must(!q.errs.length, 'long titles: no errors ' + q.errs.join('|')); await q.close(); }
     // ---- Food Library ----
     let p = await open(browser, port, { hash: '#food' });
     let s = await p.evaluate(() => ({ tiles: [...document.querySelectorAll('#fBento > .bt')].map(e => e.id), scroll: $('pgFoods').scrollHeight - $('pgFoods').clientHeight, fab: !$('fab').classList.contains('hide') || !$('fab2').classList.contains('hide'),
@@ -47,7 +55,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     must(s.tiles.join() === 'fhFoods,fhMeals,fhSupps,fhRecipes,fhProf,fhGroc,fhInv', 'Food Library: seven tiles in order ' + s.tiles.join());
     must(s.shown === 'fhFoods,fhMeals,fhSupps,fhProf', 'owner 8 Dec: Recipes, Shopping and My Fridge are hidden; four tiles show ' + s.shown);
     must(s.scroll <= 1 && s.last < s.railTop && s.railTop - s.last <= 24 && s.mid > s.first, `Food Library: fills the screen, no scroll, small gap above the bar (${Math.round(s.railTop - s.last)} px), Meals + Supplements row is the tallest`);
-    must(!s.fab && s.title === 'Database' && s.date.length > 5 && s.bub && s.scan >= 46, `header: centred title + date "${s.date}", streak bubble, scan ${s.scan} px; no floating buttons`);
+    must(!s.fab && s.title === 'Database' && s.date.length > 5 && s.bub && s.scan === 0, `header: centred title + date "${s.date}", streak on the left, no scan button; no floating buttons`);
     s = await p.evaluate(() => ({ n: $('fhFoods').querySelector('.btnum').textContent, segs: [...document.querySelectorAll('#fhFoods [data-seg]')].map(e => e.dataset.seg).join(), list: [...document.querySelectorAll('#fhFoods .fhf')].map(e => e.textContent.trim()).join('|'), right: $('fhFoods').querySelector('.btr').textContent,
       chev: !!$('fHub').querySelector('.chev,[class*="chevron"]'), chips: !!$('fhFoods').querySelector('.mchip'), names: [...document.querySelectorAll('#fBento .bth b')].map(e => e.textContent).join('|') }));
     must(s.n === '8' && s.segs === 'p,c,f' && s.list.split('|').length >= 1 && !!s.right && !s.chev, `Foods: 8 saved in the ring (split p/c/f), "${s.right}": ${s.list}`);
@@ -92,7 +100,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     { const g = () => p.evaluate(() => ({ st: [...document.querySelectorAll('#fhProf .fhst>span')].map(e => e.textContent).join('|'), v: [...document.querySelectorAll('#fhProf .fhst>b')].map(e => e.textContent).join('|'), pills: document.querySelectorAll('#fhProf input,#fhProf select,#fhProf .chip').length, hash: location.hash })); let a = await g();
       must(a.st === 'Level|You train|You burn|You recover' && !a.pills, 'Profile: ' + a.st + ' = ' + a.v); await tap(p, '[data-fhstat="train"]'); await p.waitForTimeout(150); a = await g(); must(/From|Log a few|You told/.test(a.st.split('|')[1]) && a.hash === '#food', 'Profile: tap a stat = where it comes from ("' + a.st.split('|')[1] + '"), page stays');
       const f = await p.evaluate(() => { const k = AthletePicture.get; AthletePicture.get = x => ({ experience: { value: 'intermediate', src: 'x' }, trainsPerWeek: { value: 4, src: 'x' }, maintenanceKcal: { value: { kcal: 2780 }, src: 'x' }, recoverySpeed: { value: 'faster', src: 'RECOVERY+' } })[x] || null; FHT.flip = null; renderFoodHub(); const o = [...document.querySelectorAll('#fhProf .fhst')].map(e => e.querySelector('b').textContent + ' ' + e.querySelectorAll('u.on').length + '/' + e.querySelectorAll('u').length).join('|'); AthletePicture.get = k; renderFoodHub(); return o; });
-      must(f === 'Intermediate 2/3|4 days 4/7|2,780 kcal 1/1|Fast 3/3', 'Profile: known stats and their bars: ' + f); }
+      must(f === 'Intermediate 3/4|4 days 4/7|2,780 kcal 1/1|Fast 3/3', 'Profile: known stats and their bars: ' + f); }
     must(/2\/2/.test(s.rec) && /Chicken & rice/.test(s.rec), 'Recipes: a recipe you can cook now, 2/2 in the fridge');
     must(/1\/2/.test(s.groc) && /1 left to buy/.test(s.groc) && /Eggs/.test(s.groc), 'Shopping List: ticked ring, left to buy, next item');
     must(/2/.test(s.inv) && /items/.test(s.inv) && /Meat 1/.test(s.inv) && /Rice 1/.test(s.inv) && !/Protein/.test(s.inv), 'My Fridge: item count + bar and legend by Food Library category');

@@ -121,8 +121,8 @@ function fhMealTap(id){ const on = fhMealToday(id), d = todayKey(); if(!on.lengt
   toast(t('fhMealOff', { n: e.name }), t('undo'), () => { const x = dayLog[d] = dayLog[d] || []; x.splice(Math.min(i, x.length), 0, e); saveLog(); renderAll(); }, 'remove'); }
 // Supplements: a circle for each one due today, on the arc from the sun (morning) to the moon (before bed), at its own time of day; the ones of the same time
 // share a holder. Tap = taken, tap again = not. More than six: one circle per time of day with how many are left; a tap opens that part of the page.
-const FH_DAY = ['morning', 'pre', 'midday', 'any', 'post', 'evening', 'bed'], FH_ARC = 100 + Math.PI * 51, FH_STEP = 43, FH_PATH = 'M20 125V75A51 51 0 0 1 122 75V125';
-const fhXY = d => { if(d <= 50) return [20, 125 - d]; if(d >= FH_ARC - 50) return [122, 125 - (FH_ARC - d)]; const a = (d - 50) / 51; return [71 - 51 * Math.cos(a), 75 - 51 * Math.sin(a)]; };
+const FH_DAY = ['morning', 'pre', 'midday', 'any', 'post', 'evening', 'bed'], FH_R = 63, FH_LEG = 38, FH_W = 40 + 2 * FH_R, FH_ARC = 2 * FH_LEG + Math.PI * FH_R, FH_STEP = 43, FH_PATH = `M20 125V${125 - FH_LEG}A${FH_R} ${FH_R} 0 0 1 ${FH_W - 20} ${125 - FH_LEG}V125`;   // FH_R = how wide and soft the curve is, FH_LEG = the straight part at each end (css .fharc has the same width)
+const fhXY = d => { if(d <= FH_LEG) return [20, 125 - d]; if(d >= FH_ARC - FH_LEG) return [FH_W - 20, 125 - (FH_ARC - d)]; const a = (d - FH_LEG) / FH_R; return [20 + FH_R - FH_R * Math.cos(a), 125 - FH_LEG - FH_R * Math.sin(a)]; };
 // groups: [[time index, how many]] in day order → where each circle sits along the arc (0 = sun, FH_ARC = moon) and the holders [start, length]
 function fhPlace(gs){ if(!gs.length) return { pos: [], hold: [] }; const w = g => (g[1] - 1) * FH_STEP, first = gs[0][0] === 0, last = gs[gs.length - 1][0] === 6 && gs.length > (first ? 1 : 0), mid = gs.slice(first ? 1 : 0, last ? -1 : gs.length);
   const lo = first ? w(gs[0]) : -FH_STEP, hi = last ? FH_ARC - w(gs[gs.length - 1]) : FH_ARC + FH_STEP, gap = (hi - lo - mid.reduce((n, g) => n + w(g), 0)) / (mid.length + 1), pos = [], hold = [];
@@ -133,9 +133,9 @@ function fhSuppsTile(){ const el = $('fhSupps'), d = todayKey();
   suppDefs(); const gi = s => Math.max(0, FH_DAY.indexOf(suppGroup(s))), L = suppsDue(d).map((s, i) => [s, i]).sort((a, b) => gi(a[0]) - gi(b[0]) || a[1] - b[1]).map(x => x[0]), took = s => takesOf(d, s.id).length > 0;
   const n = L.filter(took).length, all = L.length > 0 && n === L.length, next = L.find(s => !took(s)), ml = suppWaterFor(d), by = [...new Set(L.map(gi))].map(g => [g, L.filter(s => gi(s) === g)]), many = L.length > 6;
   const P = fhPlace(by.map(([g, x]) => [g, many ? 1 : x.length])), at = i => { const [x, y] = fhXY(P.pos[i]); return `--x:${(x - 20).toFixed(1)};--y:${(y - 20).toFixed(1)}`; };
-  setHTML(el, fhHd('capsule', 'tabSupps') + `<div class="fhbox fhsupps"><div class="fharc"><svg viewBox="0 0 142 170" aria-hidden="true"><defs><linearGradient id="fhDay" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f6b33c"/><stop offset=".5" stop-color="#6fb4f2"/><stop offset="1" stop-color="#8f74f0"/></linearGradient></defs>
+  setHTML(el, fhHd('capsule', 'tabSupps') + `<div class="fhbox fhsupps"><div class="fharc"><svg viewBox="0 0 ${FH_W} 170" aria-hidden="true"><defs><linearGradient id="fhDay" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f6b33c"/><stop offset=".5" stop-color="#6fb4f2"/><stop offset="1" stop-color="#8f74f0"/></linearGradient></defs>
       <path d="${FH_PATH}" class="ln"/>${P.hold.map(([a, w]) => `<path d="${FH_PATH}" class="hold" stroke-dasharray="${w} 999" stroke-dashoffset="${(-a).toFixed(1)}"/>`).join('')}
-      <g transform="translate(20 162)" class="sun"><circle r="3.5"/><path d="M0-8v1.5M0 6.5V8M-8 0h1.5M6.5 0H8M-5.6-5.6l1 1M4.6 4.6l1 1M-5.6 5.6l1-1M4.6-4.6l1-1"/></g><path transform="translate(122 162)" class="moon" d="M7 1.5A7 7 0 1 1-1.5-7 5.5 5.5 0 0 0 7 1.5Z"/></svg>
+      <g transform="translate(20 162)" class="sun"><circle r="3.5"/><path d="M0-8v1.5M0 6.5V8M-8 0h1.5M6.5 0H8M-5.6-5.6l1 1M4.6 4.6l1 1M-5.6 5.6l1-1M4.6-4.6l1-1"/></g><path transform="translate(${FH_W - 20} 162)" class="moon" d="M7 1.5A7 7 0 1 1-1.5-7 5.5 5.5 0 0 0 7 1.5Z"/></svg>
       <span class="fhnum" role="img"><b><span></span><small></small></b><em></em><i></i></span>
       ${many ? by.map(([g], i) => `<button class="fhdose fhp" type="button" data-fhtime="${FH_DAY[g]}" style="${at(i)}"><b></b><span class="tk">${svgIcon('check', 22, 3.4)}</span></button>`).join('')
         : L.map((s, i) => `<button class="fhdose fhp" type="button" data-fhsupp="${esc(s.id)}" style="${at(i)}">${suppPill(suppCatOf(suppInfo(s)), 28)}<span class="tk">${svgIcon('check', 22, 3.4)}</span></button>`).join('')}</div><b class="fhnext"></b></div>`);
@@ -149,11 +149,11 @@ function fhBurst(box){ const b = document.createElement('div'); b.className = 's
   for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2, d = 50 + (i % 3) * 10, e = document.createElement('i'); e.style.setProperty('--x', (Math.cos(a) * d).toFixed(1) + 'px'); e.style.setProperty('--y', (Math.sin(a) * d).toFixed(1) + 'px'); if(i % 2) e.className = 'l'; b.appendChild(e); }
   box.appendChild(b); setTimeout(() => b.remove(), 1000); }
 // Athlete Profile: stats only, all from the Athlete Picture (what the app worked out, the user's corrections first). A tap shows where a stat comes from.
-function fhFacts(){ const get = k => { try{ return AthletePicture.get(k); }catch(e){ return null; } }, LV = ['beginner', 'intermediate', 'advanced'], RC = ['slower', 'normal', 'faster'];
+function fhFacts(){ const get = k => { try{ return AthletePicture.get(k); }catch(e){ return null; } }, LV = ['beginner', 'improving', 'intermediate', 'advanced'], RC = ['slower', 'normal', 'faster'];
   const lb = () => { let b = ''; try{ b = AthleteState.experience().basis; }catch(e){} return { history: 'gym', typed: 'you' }[b] || 'lifts'; };   // where the level comes from (AthleteState.experience)
   const x = get('experience'), xl = x ? { level: x.value, src: x.fixed ? 'you' : lb() } : (() => { const e = AthleteProfile.experienceLevel(); return { level: e.level, src: e.src === 'history' ? lb() : 'you' }; })(), lv = LV.indexOf(xl.level);
   const w = get('trainsPerWeek'), pd = AthleteProfile.visible().trainDays, days = Math.min(7, Math.round((w ? +w.value : pd) || 0)), b = get('maintenanceKcal'), r = get('recoverySpeed'), rv = r ? RC.indexOf(r.value) : -1;
-  return [{ k: 'level', v: lv < 0 ? null : t('fhLv_' + xl.level), src: xl.src, n: lv + 1, of: 3 },
+  return [{ k: 'level', v: lv < 0 ? null : t('fhLv_' + xl.level), src: xl.src, n: lv + 1, of: 4 },
     { k: 'train', v: days > 0 ? t(days === 1 ? 'fhDay1' : 'fhDays', { n: days }) : null, src: w ? w.fixed ? 'you' : 'weeks' : 'plan', n: days, of: 7 },
     { k: 'burn', v: b && b.value && b.value.kcal ? `${Math.round(b.value.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')} kcal` : null, src: b && b.fixed ? 'you' : 'diary', n: 1, of: 1 },
     { k: 'recov', v: rv < 0 ? null : t('fhRc_' + r.value), src: r && r.fixed ? 'you' : r && /RECOVERY/.test(r.src) ? 'recov' : 'gym', n: rv + 1, of: 3 }]; }

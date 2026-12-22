@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Refinement #13 + #17 (Playwright, real app): the workout name sits small and faint right above the exercise dots in the bottom card; it never overlaps
-// the clock, the dots, the Gym Coach or the buttons; long names are cut with "…"; an unnamed workout shows nothing; many exercises (3 / 14 counter) work;
+// the clock, the dots, the Gym Coach or the buttons; long names scroll slowly (owner rule, 22 Dec 2026); an unnamed workout shows nothing; many exercises (3 / 14 counter) work;
 // Greek; and the units inside the kg / reps boxes read Kg and Reps (no Set / Kg / Reps header row since the card redesign, owner H13). Run: node tools/wtitle-e2e.js [--shots DIR]   (exit 1 = a check failed)
 const fs = require('fs'), path = require('path'), http = require('http');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -41,7 +41,8 @@ const act = (name, nEx) => ({ id: 'a1', date: new Date().toISOString().slice(0, 
     ok(g.ph.join() === 'Kg,Reps', `${vw}: input labels ${g.ph.join()}`);
     if(vw === 390 && shots) await p.screenshot({ path: path.join(shots, 'title-390.png') }); await p.close(); }
   let p = await open({ name: 'An Extremely Long Workout Name That Cannot Possibly Fit Here', w: 320, h: 568 }); let g = await info(p);
-  ok(g.cut && g.ti.r <= g.dock.r && g.ti.l >= g.dock.l && !hit(g.ti, g.clock) && !hit(g.ti, g.coach), 'long name: cut with …, stays between clock and coach'); await p.close();
+  await p.waitForTimeout(400); const scr = await p.evaluate(() => { const m = document.querySelector('.dktitle .mq.ov .mqi'); return !!m && m.getAnimations().some(a => a.playState === 'running'); });
+  ok(scr && g.ti.r <= g.dock.r && g.ti.l >= g.dock.l && !hit(g.ti, g.clock) && !hit(g.ti, g.coach), 'long name: scrolls, stays between clock and coach'); await p.close();
   p = await open({ name: '', n: 3 }); g = await info(p); ok(!g.shown && g.hdr === '', 'unnamed workout: no title, no empty gap'); await p.close();
   p = await open({ name: 'Push Day', n: 14 }); g = await info(p); ok(g.shown && await p.evaluate(() => { const d = document.querySelectorAll('#sesDots .dkdot'); return d.length === 14 && [...d].filter(x => x.classList.contains('on')).length === 1; }) && !hit(g.ti, g.dots), '14 exercises: 14 carousel dots (five in view), one lit, title fine'); await p.close();
   p = await open({ name: 'Push Day', lang: 'el' }); g = await info(p); ok(g.shown && g.kg[1] === 'Επαν.', `Greek: title shown, boxes read ${g.kg.join('/')}`); await p.close();
