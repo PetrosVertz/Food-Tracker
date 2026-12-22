@@ -1492,8 +1492,8 @@ function exTiles(list, key, vias, have){ have = have || new Set();
 // 0.7.9: cardio list starts with the machines people use most
 const CARDIO_FIRST = ['treadmill', 'bike', 'rower', 'elliptical', 'stairs', 'walking'], cardioRank = id => { const i = CARDIO_FIRST.indexOf(id); return i < 0 ? 99 : i; };
 // gym-day card on Today (0.6.9): can't be hidden. Workout (today only) opens today's planned workout; Resume while one is running; Done once trained.
-// The gym-day card on My Food Log is one slim pill as wide as its content, centred (owner 22 Dec): icon + "Gym Day" / "Rest Day" + streak, then a red
-// Skip and an accent Workout, both press and hold. Nothing else goes in here: no workout name, no time, no second line (owner rule).
+// The gym-day card on My Food Log is one slim pill as wide as its content, centred (owner 22 Dec): icon + "Gym Day" / "Rest Day", then a red
+// Skip and an accent Workout, both press and hold. Nothing else goes in here: no workout name, no time, no second line (owner rule); the streak sits in the page's top left corner.
 function renderTodayRec(){
   const el = $('dRec'); if(el) el.innerHTML = '';
   const isToday = daysUntil(curDay) === 0, di = dayInfo(curDay), live = !!active && active.date === curDay, skipped = !!(days[curDay] && days[curDay].skipped);
@@ -1507,14 +1507,14 @@ function renderTodayRec(){
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
   if(Away.isOff(curDay) && !live && !sessions.some(s => s.date === curDay)){ gym = false; lab = t('awShort');   // Away Mode: the line says so, one tap to see or end it
     btns = `<button class="undobtn" type="button" data-away>${t('awDetails')}</button>` + (isToday && !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''); }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
   const sk = $('dBlocks').querySelector('[data-skipday]'), go = $('dBlocks').querySelector('[data-gymstart]');   // owner 22 Dec: both are press and hold, so a stray tap never skips or starts
   if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
   if(go) holdButton(go, 500, 'holdStart', () => gymStartToday());
-  if(typeof drawStkBubs === 'function') drawStkBubs();   // owner 17 Dec: the streak (icon + number, tap = streak window) sits right after the Gym Day / Rest Day title
+  if(typeof drawStkBubs === 'function') drawStkBubs();    // the streak in the top left corner follows an added / removed workout
   gdFit();
 }
-// the pill never cuts its words: when they do not fit (long language, wide phone font, small screen, long streak) it gets tighter in two steps
+// the pill never cuts its words: when they do not fit (long language, wide phone font, small screen) it gets tighter in two steps
 function gdFit(){ const L = document.querySelector('#dBlocks .gdline'); if(!L || !L.offsetWidth) return; L.classList.remove('tight', 'tighter');
   const lab = L.querySelector('.gdlab'), cut = () => lab.scrollWidth > lab.clientWidth || L.scrollWidth > L.clientWidth;
   if(cut()) L.classList.add('tight'); if(cut()) L.classList.add('tighter'); }

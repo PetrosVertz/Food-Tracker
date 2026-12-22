@@ -24,7 +24,7 @@ const SCREENS = [
   { n: 'adv', nav: [...TODAY, '#advBtn'], via: '#advBtn', stops: [['macros2', { union: ['#advKcal', '#advKcal + *'], pad: 6, r: 16 }], ['elec', { sel: '.elec', pad: 6, r: 16 }], ['suppneed', { sel: '#dSuppNeed', r: 15 }], ['timing', { sel: '.advtiming', pad: 6, r: 18 }]] },
   { n: 'log', nav: TODAY, via: '#ovAdv .pbk', stops: [['logged', { sel: '#dLog', r: 16 }], ['logfood', { sel: '#fab', shape: 'p' }, 'trN_logf']] },
   { n: 'logf', nav: [...TODAY, '#fab'], via: '#fab', stops: [['search', { sel: '.logfX', shape: 'p', leftOf: '#lScanIn' }], ['scan', { sel: '#lScanIn', shape: 'c' }], ['browse', { sel: '#lResults', cut: [150, 'above:.logfX'], pad: 4, r: 20 }]] },
-  { n: 'db', nav: ['#rail button[data-tab=food]'], stops: [['foods', '#fhFoods'], ['supps', '#fhSupps'], ['profile', '#fhProf'], ['dbscan', { sel: '.scanpill', shape: 'p' }]] },
+  { n: 'db', nav: ['#rail button[data-tab=food]'], stops: [['foods', '#fhFoods'], ['supps', '#fhSupps'], ['profile', '#fhProf']] },
   { n: 'hub', nav: HUB, via: '#rail button >> nth=3', stops: [['share', '#pfShare'], ['ach', '#pfAch'], ['myrank', '.pfcard']] },
   { n: 'hub', nav: [...HUB, 'scroll'], via: 'scroll', stops: [['lb', '#lbCar'], ['join', '#lbList'], ['stats', { union: ['statsHead', '.pfstatgrid'], pad: 6, r: 22, cut: [0, 758] }], ['pin', 'statsBtn']] },
   { n: 'set', nav: [...HUB, '#pfGear'], via: '#pfGear', stops: [['backup', '#sBackupNow'], ['body', { text: 'stBody' }], ['foodp', { text: 'stFoodPrefs' }]] }];
@@ -63,7 +63,7 @@ const center = async (p, sel) => { if(sel === 'scroll') return 'scroll'; const b
 (async () => {
   const { chromium } = require('playwright'); const srv = await serve(), port = srv.address().port, browser = await chromium.launch();
   const out = {}; let bad = 0;
-  for(const L of ['en', 'el']){
+  await Promise.all(['en', 'el'].map(async L => {   // both languages side by side
     fs.mkdirSync(path.join(root, 'img/tour', L), { recursive: true }); out[L] = [];
     for(let i = 0; i < SCREENS.length; i++){ const S = SCREENS[i];
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
@@ -88,7 +88,7 @@ const center = async (p, sel) => { if(sel === 'scroll') return 'scroll'; const b
       await p.screenshot({ path: path.join(root, file), type: 'jpeg', quality: 72 });
       out[L].push({ n: S.n, img: file, stops, next: nextVia });
       console.log(`ok    ${L} ${String(i).padStart(2)} ${S.n}: ${stops.length} parts${errs.length ? '  page error: ' + errs[0] : ''}`); if(errs.length) bad++;
-      await ctx.close(); } }
+      await ctx.close(); } }));
   // the tap the finger shows to reach a screen is measured on the screen before it
   for(const L in out) out[L].forEach((s, i) => { s.via = i ? out[L][i - 1].next : null; }), out[L].forEach(s => delete s.next);
   const js = `// Food Track · Gym Buddy — the app tour's pictures and outlines, made by tools/tour-capture.js (do not edit by hand: run it again).\n// One list per language; each screen: n (name key trS_<n>), img, via ([x, y] where the finger taps to reach it, 'scroll', or null),\n// stops: [x, y, w, h, shape (corner radius | 'c' circle | 'p' pill | { pie }), key (tr_<key>T / tr_<key>), next-button word key or 0]. 390 × 844 points.\nconst TOUR_SHOTS = ${JSON.stringify(out)};\n`;

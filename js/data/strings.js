@@ -2306,7 +2306,6 @@ Object.assign(S, {
   tr_foodsT: ['Your Foods', 'Τα Τρόφιμά Σου'], tr_foods: ['Every food you saved, and which ones still need checking.', 'Όλα τα τρόφιμα που αποθήκευσες, και ποια θέλουν ακόμα έλεγχο.'],
   tr_suppsT: ['Supplements', 'Συμπληρώματα'], tr_supps: ['Your supplements and what you took today.', 'Τα συμπληρώματά σου και τι πήρες σήμερα.'],
   tr_profileT: ['Athlete Profile', 'Προφίλ Αθλητή'], tr_profile: ['Fill it in so the coaches know you better.', 'Συμπλήρωσέ το για να σε ξέρουν καλύτερα οι προπονητές.'],
-  tr_dbscanT: ['Scan', 'Σάρωση'], tr_dbscan: ['Scan a product straight into your foods.', 'Σάρωσε ένα προϊόν κατευθείαν στα τρόφιμά σου.'],
   tr_shareT: ['Share A Workout', 'Κοινοποίηση Προπόνησης'], tr_share: ['Make a picture of your workout to send to friends.', 'Φτιάξε μια εικόνα της προπόνησής σου για να τη στείλεις σε φίλους.'],
   tr_achT: ['Achievements', 'Επιτεύγματα'], tr_ach: ['Badges you earn as you train.', 'Διακρίσεις που κερδίζεις καθώς προπονείσαι.'],
   tr_myrankT: ['Your Rank', 'Η Κατάταξή Σου'], tr_myrank: ['Your best exercises and their ranks. Customize picks which ones show.', 'Οι καλύτερες ασκήσεις σου και η κατάταξή τους. Από την Προσαρμογή διαλέγεις ποιες φαίνονται.'],

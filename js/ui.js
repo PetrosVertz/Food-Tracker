@@ -606,7 +606,7 @@ function route(){
   $('fHub').classList.toggle('hide', !fhub); $('fTabs').classList.toggle('hide', fhub); $('backBtn').classList.toggle('hide', fhub);
   $('pgFoods').querySelector('header h1').textContent = t(fhub ? 'tabFood' : { store: 'tabStore', mymeals: 'tabMyMeals', meals: 'tabMeals', supps: 'tabSupps', knows: 'tabKnows', fridge: 'tFridge', groc: 'tGroc' }[tab]);
   hubHead('pgFoods', 'fDate', fhub);   // 0.8: bento home = centred title, date under it, streak bubble on the left; no floating buttons
-  $('fScanBtn').classList.toggle('hide', !!kv || h === 'knows');   // the barcode button is for Store-Bought foods; Inventory has its own scan button
+  $('fScanBtn').classList.toggle('hide', fhub || !!kv || h === 'knows');   // not on the Database home (owner 22 Dec); the barcode button is for Store-Bought foods; Inventory has its own scan button
   { const fresh = fhub && !route.fhub; route.fhub = fhub; if(fhub) renderFoodHub(fresh); else if(page === 'foods' && typeof FOOD_CAR === 'object') FOOD_CAR.set(h); }
   $('storeView').classList.toggle('hide', fhub || tab !== 'store');
   $('myMealsView').classList.toggle('hide', fhub || tab !== 'mymeals');

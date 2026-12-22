@@ -360,7 +360,7 @@ function stkBadge(frac, fill, o = {}){
 }
 // 0.8: the streak bubble in the top left of My Food Log, Food Library and Gym Buddy: the flame (the crystal while protected) and the number
 function drawStkBubs(){ const bs = document.querySelectorAll('.stkbub'); if(!bs.length) return; let v; try{ v = Streak.view(); }catch(e){ return; }
-  const html = `<span class="stkbi">${v.frozen ? STK_ICE(22) : flameIcon(v.total, 22)}</span><b class="flnum ${v.frozen ? 'stkfrz' : flameCls(v.total)}">${v.total}</b>`, lab = streakLabel(v);
+  const html = `<span class="stkbi">${v.frozen ? STK_ICE(28) : flameIcon(v.total, 28)}</span><b class="flnum ${v.frozen ? 'stkfrz' : flameCls(v.total)}">${v.total}</b>`, lab = streakLabel(v);
   bs.forEach(b => { if(b.__stk !== html){ const up = b.__n != null && v.total > b.__n && !v.frozen; b.innerHTML = html; b.__stk = html; if(up) b.querySelector('.stkbi').classList.add('up'); } b.__n = v.total; b.setAttribute('aria-label', lab); }); }   // compare with what was drawn (the browser rewrites SVG markup), so the moving flame never restarts for nothing; one workout more = the flame flares up once (.up)
 // Training Activity: the last four weeks, Monday to Sunday. Lime = a workout that counts for the streak, blue = one that counts towards a Shield,
 // gold = every workout of a week with 5 or more, grey = a 6th / 7th workout (no reward). Today has a ring; days still to come are faded.
