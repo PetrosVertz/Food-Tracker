@@ -572,7 +572,7 @@ $('pfBody').addEventListener('click', e => { if(!e.target.closest('[data-tierbod
 $('gRecV').addEventListener('click', e => {
   if(e.target.closest('[data-recstart]')){ Phone.haptic(); $('gStart').click(); return; }
   const w = e.target.closest('[data-recwin]'); if(w){ Phone.haptic(); recWinOpen(w.dataset.recwin === 'ins' ? 'ovRecIns' : 'ovRecWk'); return; }
-  const p = e.target.closest('#recFig path[data-h]'), g = p && RecoveryCore.GROUP[p.dataset.h];
+  const p = $('recFig') && raPressAt($('recFig'), 'path[data-h]', e, x => RecoveryCore.GROUP[x.dataset.h]), g = p && RecoveryCore.GROUP[p.dataset.h];
   if(g && (RecoveryPlus.compute().tr.evidence.sessionsTotal || injShown().some(f => f.head ? RecoveryCore.GROUP[f.head] === g : f.group === g))){ Phone.haptic(); recMuOpen(g); }   // no workouts yet: only a marked muscle opens
 });
 // Recovery Insights: a part in the legend glides to its card
