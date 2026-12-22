@@ -2042,18 +2042,20 @@ button.rsleg{cursor:pointer;padding:2px 0}
 .rshr{grid-template-columns:minmax(0,104px) 1fr auto;font-size:14px}
 .rswk{grid-template-columns:minmax(0,1fr) 72px auto auto;font-size:14.5px;cursor:pointer} .rswk .rxpc{font-size:15px} .rswk>svg{color:var(--t-muted)}
 /* muscle window */
-.rszoom{position:relative;height:220px;border-radius:24px;overflow:hidden;display:flex;justify-content:center;align-items:center;margin-bottom:12px;
+.rszoom{position:relative;height:240px;border-radius:24px;overflow:hidden;display:flex;justify-content:center;align-items:center;margin-bottom:12px;
   background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--k) 26%,transparent),transparent 65%),var(--t-card);border:1px solid var(--t-edge)}
-.rszoom svg{height:190px;width:auto;max-width:92%;
-  -webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}
+.rszoom svg{display:block;width:100%;height:100%}
+#ovRecWkFt .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px} #ovRecWkFt .btn svg{flex:none;margin:0}
 .rschip{position:absolute;z-index:2;left:14px;top:14px;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800;letter-spacing:.03em;padding:5px 10px;border-radius:12px;
   background:color-mix(in srgb,var(--k) 22%,var(--t-card));color:var(--ki)}
 .rschip i,.rschips i{width:7px;height:7px;border-radius:50%;background:var(--k)}
 .rshead{margin:2px 4px 12px} .rshead b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ki)} .rshead span{color:var(--t-muted);font-size:14px}
 .rswin .injal{margin-bottom:10px}
 .rsstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
-.rsstats div{background:var(--t-card2);border-radius:16px;padding:10px;text-align:center;min-width:0}
-.rsstats b{display:block;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:break-word} .rsstats small{color:var(--t-muted);font-size:11.5px}
+/* title above, a small box with only the value under it (owner 22 Dec 2026) */
+.rsstats div{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;text-align:center;min-width:0}
+.rsstats small{color:var(--t-muted);font-size:12px;font-weight:600;line-height:1.2}
+.rsstats b{display:block;background:var(--t-card2);border-radius:12px;padding:7px 6px;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
 .rswin .rtsure{display:block;margin:0 4px 4px;font-size:11.5px;font-weight:600;color:var(--t-muted)}
 .rschips{display:flex;gap:8px;flex-wrap:wrap}
 .rschips button{display:flex;align-items:center;gap:6px;border:0;border-radius:16px;padding:8px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;
