@@ -345,3 +345,10 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 - [x] 10 Another rep range: the weight comes from the same strength, a little light (5 × 120 kg → 100-105 kg for 8-12)
 - [x] 11 Calorie cut by body size, one rule for new targets and the coach's card; saved targets never change by themselves
 - [x] 12 Many or few reps no longer change what a set costs. Kept: a set that was clearly far from your best (under 60%, no reps in reserve logged) counts a little less, because that is closeness to failure, not light or heavy
+
+**Round 3** (branch `engines-1.0-r3`, 22 Dec 2026).
+- [x] 13 The app learns if its weight increases were right (they were never written down before: not one)
+- [x] 14 One rule for "was this food day complete": "No, I missed some" now reaches RECOVERY+ too, and half-logged days are out of every average that still used them (week digest, usual day, protein check-in, profile report)
+- [x] 16 Proven by a test (20 → 20 hours), then fixed: "I recover slower" gives about 10% more hours, "faster" about 7% fewer, and their workouts keep counting for half; Undo takes it back
+- [x] 17 Logging a food no longer reads every workout again
+- [x] 18 The profile report's calorie targets, kcal and protein hit rates and food corrections were empty (its test used the same wrong names, so it never noticed); the coaches now also hear "moderate" sureness. No other part reads targets under a wrong name (searched)

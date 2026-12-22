@@ -544,6 +544,14 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
         Y.Store.big.put('score:w', [{ ex: 'row', at, w: 80, r: 8, act: 'increase' }]); Y.c.sessions.length = 0; Y.c.sessions.push(ses(8, 77.5, 2), ses(6, 60));
         check(SY.weight().n === 0 && SY.weight().open === 0 && SY.forEx('row').length === 0, 'scorecard: a Low-effort day then a lighter day → not judged (no miss, nothing open)');
         Y.c.sessions.length = 0; Y.c.sessions.push(ses(8, 77.5)); check(SY.weight().n === 1 && SY.weight().hit === 0, 'scorecard: a real attempt a little under (77.5 kg) still counts as not reached'); }
+      // Engines 1.0 fix 13: a weight INCREASE is answered as a rep range ("8-12"); it used to read as no number, so none was ever saved
+      { const Q = boot(); vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.__Q = AthleteScore;', Q.c); const SQ = Q.c.__Q, at = Date.now() - 9 * DAY; Q.c.repRange = r => String(r).split('-').map(Number);
+        const wk = (k, w, r, reps) => ({ id: 'q' + k, date: addDays(TODAY, -k), start: new Date(Date.now() - k * DAY).toISOString(), exercises: [{ exId: 'bench', reps: reps || '8-12', sets: [{ w, r, done: true }] }] });
+        Q.c.GymIntel = { progression: () => ({ act: 'increase', w: 62.5, r: '8-12', lo: 8, hi: 12 }) };
+        check(SQ.afterWorkout(wk(10, 60, 12), at) === 1 && SQ._list()[0].act === 'increase' && SQ._list()[0].r === 8 && SQ._list()[0].rg === '8-12', `fix 13: an increase is written down, reached = the bottom of the range (${JSON.stringify(SQ._list()[0])})`);
+        Q.c.sessions.push(wk(8, 62.5, 8)); check(JSON.stringify(SQ.forEx('bench')) === '[true]' && SQ.weight().hit === 1, 'fix 13: 62.5 kg × 8 → reached, and the next suggestion can learn from it');
+        Q.c.sessions[0] = wk(8, 62.5, 6); check(JSON.stringify(SQ.forEx('bench')) === '[false]', 'fix 13: 62.5 kg × 6 → missed, and that is remembered too');
+        Q.c.sessions[0] = wk(8, 75, 4, '3-5'); check(SQ.weight().open === 1 && SQ.weight().n === 0, 'fix 13: trained in another rep range that day → not a test of it'); }
       Z.Store.big.put('score:w', 'broken'); check(SC.weight().n === 0, 'scorecard: a damaged list reads as empty');
     }
     // what worked: card answers by action id reach both coaches
@@ -629,6 +637,21 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(ci && ci.key === 'dayfull:' + y && ci.day === y && /ciDayLight/.test(ci.text), 'B1: the Food Coach asks "Was that everything?" about a light yesterday (first check-in of the day)');
     check(CI.markDay(y, true) && c.profile.dayFull[y] === 1 && St.dayStatus(y) === 'full' && St.counts(y), 'B1: "Yes, that was all" → a full day (counts)');
     CI.markDay(y, false); check(c.profile.dayFull[y] === 0 && St.dayStatus(y) === 'part' && !St.counts(y), 'B1: "No, I missed some" → half-logged (left out)');
+    // Engines 1.0 fix 14: RECOVERY+ uses the same answer; fix 17: logging food does not read every workout again
+    { const R = boot(); vm.runInContext(read('js/recovery-plus.js') + '\n;this.RC = RecoveryCore; this.RP = RecoveryPlus;', R.c); const D = i => addDays(TODAY, -i); R.c.saveProfile = () => R.Store.save('profile', R.c.profile); R.c.addDays = addDays; R.c.RecoveryPlus = R.c.RP;
+      R.c.exById = id => ({ id, en: id, m: 'chest', p: 'press_h', mu: { chest_mid: 60, triceps: 20 } });
+      for(let i = 1; i <= 5; i++) R.c.dayLog[D(i)] = [0, 1, 2].map(k => entry('f' + i + k, 'Food', 900, 55));
+      for(let i = 30; i >= 2; i -= 4) R.c.sessions.push(session('w' + i, D(i), { exercises: [{ exId: 'bench', sets: [1, 2, 3].map(() => ({ w: 80, r: 8, done: true, type: 'N' })) }] }));
+      let n = 0; const ih = R.c.RC.indexHistory; R.c.RC.indexHistory = (...a) => { n++; return ih(...a); }; const days = () => R.c.RP.compute().nutr.coverage.eligibleDays;
+      check(days() === 5 && n === 1, `fix 14: five complete days count (${days()})`);
+      R.AthleteCheckins.markDay(D(1), false); check(days() === 4, 'fix 14: "No, that wasn\'t everything" → RECOVERY+ leaves that day out');
+      R.c.dayLog[D(2)] = [entry('s', 'Toast', 300, 8)]; R.Store.save('dayLog', R.c.dayLog); check(days() === 3, 'fix 14: a half-logged day is left out too');
+      const n1 = n; R.c.dayLog[TODAY] = [entry('t', 'Oats', 500, 20)]; R.Store.save('dayLog', R.c.dayLog); days(); check(n === n1, 'fix 17: logging a food does not read the workouts again');
+      R.c.dayLog[D(6)] = [entry('l', 'Apple', 90, 0)]; R.Store.save('dayLog', R.c.dayLog); days(); check(n === n1 + 1, 'fix 17: … except when it makes a day around a workout an odd one');
+      { const wait = () => R.c.RP.compute().tr.groups.chest.hours, keep = R.c.sessions.slice(); R.c.sessions.push(session('hard', D(1), { exercises: [{ exId: 'bench', sets: [1, 2, 3, 4, 5, 6].map(() => ({ w: 80, r: 8, done: true, type: 'N' })) }] })); R.Store.save('sessions', R.c.sessions);
+        const h0 = wait(), undo = R.CoachThinks.fix('recov', 'slower'), h1 = wait(); undo(); const h2 = wait(); check(h0 > 0 && h1 > h0 && h2 === h0, `fix 16: "I recover slower" on About You gives more hours in RECOVERY+, Undo takes it back (${h0} → ${h1} → ${h2})`);
+        R.c.sessions.length = 0; R.c.sessions.push(...keep); R.Store.save('sessions', R.c.sessions); days(); n = n1 + 1; }
+      R.c.sessions.push(session('new', TODAY, { exercises: [{ exId: 'bench', sets: [{ w: 85, r: 8, done: true, type: 'N' }] }] })); R.Store.save('sessions', R.c.sessions); days(); check(n === n1 + 2, 'fix 17: a new workout does'); }
     check(!CI.markDay('nonsense', true) && Object.keys(c.profile.dayFull).length === 1, 'B1: a bad date is never saved');
     for(let i = 0; i < 130; i++) CI.markDay(addDays(TODAY, -10 - i), true); check(Object.keys(c.profile.dayFull).length === 120 && c.profile.dayFull[y] === 0, 'B1: at most 120 answers kept (the newest)');
     const A2 = boot(); A2.c.dayLog[y] = [entry('a', 'Toast', 400, 15)]; A2.c.profile.dayFull = { [y]: 1 };
