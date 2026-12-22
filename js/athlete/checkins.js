@@ -10,7 +10,7 @@
 // Athlete Profile part 7: after a hard workout with little food logged so far → one line about eating (food, at once).
 // Coaches 3.0 D2: at most ONE question about the user a day across both coaches (the age card or a question inside a chat): profile.checkins.q.
 // Saved in profile.checkins (synced, in backups; yours win): { day: { food, gym }, off: { <key>: 'YYYY-MM-DD' }, q: 'YYYY-MM-DD', sore?: { <group>: 'YYYY-MM-DD' },
-//   wk?: { food | gym: { d, h: { <About You key>: text } } } (the Monday review's last "what I learned"), hints?: [tip key] (tips shown once) }
+//   pages?: { <page>: 'YYYY-MM-DD' } (page tips shown, owner 22 Dec 2026), wk?: { food | gym: { d, h: { <About You key>: text } } } (the Monday review's last "what I learned"), hints?: [tip key] (tips shown once) }
 // (sore, Learning 1.0 batch 2: the day each muscle group was last asked how it feels; old profiles have none).
 
 const AthleteCheckins = (() => {
@@ -179,7 +179,27 @@ const AthleteCheckins = (() => {
       const lw = learnedWeek(coach), hint = hintFor(coach);
       return { key: 'weekly:' + coach + ':' + today(), text: T_(coach === 'gym' ? 'ciWeekGym' : 'ciWeekFood'), ask: T_(coach === 'gym' ? 'ciWeekGymAsk' : 'ciWeekFoodAsk'), chart: coach === 'gym' ? { kind: 'sets' } : { kind: 'kcal', days: 7 },
         ...(lw.lines.length ? { learned: lw.lines } : {}), wkSnap: lw.snap, ...(hint ? { hint } : {}) }; } },
+    // owner 22 Dec 2026: a page they do not use yet → one line about it and a button that opens it. Always the LAST rule: anything about their
+    // own training or food comes first. See PAGES below for when.
+    { key: 'page', coach: 'both', test(coach){ const p = pageFor(coach); return p ? { key: 'page:' + p, page: p, text: T_('ciPg_' + p), ask: T_('ciPgAsk', { n: T_(PAGES[p].name) }) } : null; } },
   ];
+  // Page tips: each page once ever (profile.checkins.pages = { <page>: the day it was shown }), one a week per coach, never in a running workout or in Away Mode.
+  // Only a page not opened in the last 21 days (ui.seen, written by pageSeen() in ui.js; this device), and only once this phone has watched for
+  // 7 days (so nobody is sent to a page they open daily), and only when the records give that page something to show.
+  const PAGES = {
+    'gym-prog': { coach: 'gym', name: 'hubProg', ok: () => S().length >= 4 },
+    'gym-rec': { coach: 'gym', name: 'hubRec', ok: () => S().filter(s => sday(s) >= back(14)).length >= 2 },
+    'gym-week': { coach: 'gym', name: 'hubWeek', ok: r => S().filter(s => sday(s) >= back(28)).length >= 3 && !hasPlan() && !(Array.isArray(r.hints) && r.hints.includes('plan')) },
+    'gym-lib': { coach: 'gym', name: 'hubLib', ok: () => S().filter(s => sday(s) >= back(28)).length >= 3 },
+    mymeals: { coach: 'food', name: 'tabMyMeals', ok: () => logged() >= 5 },
+    knows: { coach: 'food', name: 'tabKnows', ok: () => logged() >= 10 },
+    supps: { coach: 'food', name: 'tabSupps', ok: () => logged() >= 7 } };
+  const hasPlan = () => !!(typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest'));
+  const logged = () => typeof dayLog === 'undefined' ? 0 : Object.keys(dayLog).filter(d => d >= back(28) && (dayLog[d] || []).length).length;
+  function pageFor(coach){ const r = rec(), sn = typeof ui !== 'undefined' && ui && ui.seen; if(!r || away(today()) || !sn || !sn.from || sn.from > back(7) || (typeof active !== 'undefined' && active)) return null;
+    const was = r.pages && typeof r.pages === 'object' ? r.pages : {}, op = sn.p || {}, mine = Object.keys(PAGES).filter(p => PAGES[p].coach === coach);
+    if(mine.some(p => was[p] > back(7))) return null;
+    return mine.find(p => !was[p] && !(op[p] > back(21)) && (typeof libShown !== 'function' || libShown(p)) && PAGES[p].ok(r)) || null; }
   // Learning 1.0 batch 5: the Monday review's "what I learned" — the About You conclusions (CoachThinks) for this coach that are new or changed
   // since the last review it showed (profile.checkins.wk[coach] = { d, h: { <key>: text } }, written by shown()); at most 3. Nothing is said
   // about lines the user marked Not Right. → { lines: [text], snap: { <key>: text } }
@@ -206,7 +226,7 @@ const AthleteCheckins = (() => {
   function hintFor(coach){ const r = rec(), seen = r && Array.isArray(r.hints) ? r.hints : [];
     const H = coach === 'food' ? [['weigh', () => { const w = typeof weights !== 'undefined' && weights ? weights : {}; return !Object.keys(w).some(d => d >= back(14)); }, 'ciHintWeigh']]
       : [['effort', () => { const ss = S().filter(s => sday(s) >= back(28)); return ss.length >= 3 && !ss.some(s => +s.effort > 0 || +s.effort10 > 0); }, 'ciHintEffort'],
-         ['plan', () => S().filter(s => sday(s) >= back(28)).length >= 2 && !(typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')), 'ciHintPlan']];
+         ['plan', () => S().filter(s => sday(s) >= back(28)).length >= 2 && !hasPlan() && !(r && r.pages && r.pages['gym-week']), 'ciHintPlan']];
     for(const [k, test, str] of H){ if(seen.includes(k)) continue; let ok = false; try{ ok = test(); }catch(e){} if(ok) return { k, text: T_(str) }; }
     return null; }
   // Coaches 3.0 B3: a kind turned down 3 times in 60 days rests 30 days from the last time
@@ -231,6 +251,7 @@ const AthleteCheckins = (() => {
     if(ci && ci.sore && ci.sore.g){ r.sore = r.sore && typeof r.sore === 'object' && !Array.isArray(r.sore) ? r.sore : {}; r.sore[ci.sore.g] = today(); }   // Learning 1.0: when that group was last asked
     if(ci && ci.wkSnap && typeof ci.wkSnap === 'object'){ r.wk = r.wk && typeof r.wk === 'object' && !Array.isArray(r.wk) ? r.wk : {}; r.wk[coach] = { d: today(), h: ci.wkSnap }; }   // batch 5: what the review said
     if(ci && ci.hint && ci.hint.k){ r.hints = [...(Array.isArray(r.hints) ? r.hints : []).filter(k => k !== ci.hint.k), ci.hint.k].slice(-10); }
+    if(ci && PAGES[ci.page]){ r.pages = r.pages && typeof r.pages === 'object' && !Array.isArray(r.pages) ? r.pages : {}; r.pages[ci.page] = today(); }   // a page tip: once ever
     save(); }
   // Coaches 3.0 D2: a coach asked a question about the user today (the age card or one inside a chat) → no other one until tomorrow
   function asked(){ const p = P(); return !!(p && p.checkins && p.checkins.q === today()); }
@@ -250,9 +271,10 @@ const AthleteCheckins = (() => {
   // a check-in is waiting and it is about that hour (Food Coach: from 30 min before to 1 h after; Gym Coach: the hour before, on a planned day
   // when there is a plan) → coach.js puts a quiet dot on the coach's pill (once a day)
   function due(coach, at){ const n = at || new Date(), c = next(coach, n); if(!c) return false; if(c.now) return true;   // C2: a comment on what just happened: at once
+    if(c.page) return n.getHours() >= 9 && n.getHours() < 22;   // a page tip is not about a meal or a workout: any time of the day
     const h = usual(coach); if(h == null) return false; const x = n.getHours() + n.getMinutes() / 60;
     if(!(coach === 'gym' ? x >= h - 1 && x <= h + .25 : x >= h - .5 && x <= h + 1)) return false;
     if(coach === 'gym' && typeof gymPlan !== 'undefined' && gymPlan && Object.values(gymPlan).some(p => p && p.tpl && p.tpl !== 'rest')){ const p = gymPlan[n.getDay()]; if(!p || !p.tpl || p.tpl === 'rest') return false; }
     return true; }
-  return { next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, learnedWeek, hintFor, rules: () => RULES.map(r => r.key), _rule: k => RULES.find(r => r.key === k) };
+  return { PAGES, next, shown, dismiss, markDay, setAge, usual, due, asked, markAsked, learnedWeek, hintFor, rules: () => RULES.map(r => r.key), _rule: k => RULES.find(r => r.key === k) };
 })();

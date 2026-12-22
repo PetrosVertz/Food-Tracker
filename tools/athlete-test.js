@@ -498,6 +498,24 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     B.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:shoulder', text: 'shoulder hurts on bench' }], 'gym', {});
     B.AthleteMemory.all()[0].at = Date.now() - 20 * DAY; B.AthleteMemory.all()[0].last = undefined;
     const inj = B.AthleteCheckins.next('gym'); check(inj && /^(injury|weekly)/.test(inj.key), 'check-in: an open injury not mentioned for 14+ days → the Gym Coach asks how it is');
+    // owner 22 Dec 2026: page tips — a page not used yet, last in line, one a week per coach, each once ever
+    {
+      const G = boot(), K = G.AthleteCheckins, g = G.c; g.saveProfile = () => {}; const pg = k => { const r = K._rule('page').test(k); return r && r.page; };
+      for(const k of [2, 4, 6, 9]) g.sessions.push(session('p' + k, addDays(TODAY, -k)));
+      check(pg('gym') === null, 'page tip: nothing before this phone has watched which pages are opened');
+      g.ui = { seen: { from: addDays(TODAY, -3), p: {} } }; check(pg('gym') === null, 'page tip: nothing in the first 7 days of watching');
+      g.ui.seen.from = addDays(TODAY, -30); check(pg('gym') === 'gym-prog' && pg('food') === null, 'page tip: 4 workouts and Progress never opened → Progress; no food logged → no food tip');
+      g.ui.seen.p['gym-prog'] = addDays(TODAY, -5); check(pg('gym') === 'gym-rec', 'page tip: a page opened in the last 21 days is skipped');
+      g.ui.seen.p['gym-prog'] = addDays(TODAY, -40); check(pg('gym') === 'gym-prog', 'page tip: … and comes back into line when it was not opened for longer');
+      g.active = { name: 'x' }; check(pg('gym') === null, 'page tip: never during a workout'); g.active = null;
+      vm.runInContext('globalThis.__off = Away.isOff; Away.isOff = () => true;', g); check(pg('gym') === null, 'page tip: never in Away Mode'); vm.runInContext('Away.isOff = __off;', g);
+      K.shown('gym', K._rule('page').test('gym')); check(g.profile.checkins.pages['gym-prog'] === TODAY && pg('gym') === null, 'page tip: shown → no other for a week');
+      g.profile.checkins.pages['gym-prog'] = addDays(TODAY, -8); check(pg('gym') === 'gym-rec', 'page tip: a week later the next page, never the same one again');
+      for(let i = 1; i <= 6; i++) g.dayLog[addDays(TODAY, -i)] = [entry('q' + i, 'Rice', 2400, 170)];
+      check(pg('food') === 'mymeals', 'page tip: 5+ logged days and Meals not opened → Meals');
+      check(K.rules()[K.rules().length - 1] === 'page', 'page tip: always the last rule (their own training and food come first)');
+      g.profile.checkins.day = {}; const real = K.next('gym'); if(real && real.page){ check(K.due('gym', new Date(TODAY + 'T12:00:00')) && !K.due('gym', new Date(TODAY + 'T23:30:00')), 'page tip: the dot shows in the day, not late at night'); } else check(real, 'page tip: another check-in took the day (weekly / monthly come first)');
+    }
     // Learning 1.0 batch 2: the soreness check-in — yesterday's chest work well over its usual → the Gym Coach asks, once, with the sets graph
     {
       const R = boot(); R.c.saveProfile = () => R.Store.save('profile', R.c.profile);
