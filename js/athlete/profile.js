@@ -9,13 +9,13 @@
 //   line()        the short "Profile they entered" line for the coaches' fact sheet (only what no other part already says)
 // Owners stay where they are: the profile record (profile.*), targets, weights, gymPlan, foodPrefs, the memory. This module only READS and
 // joins them; the visible page (js/athlete/profile-ui.js) saves through saveProfile() like every other profile field.
-// New optional profile fields (part 5): trainAt 'gym' | 'home' | 'both', expSelf 'new' | 'some' | 'years', limits (text, ≤ 200).
+// New optional profile fields (part 5): trainAt 'gym' | 'home' | 'both', expSelf 'new' | 'mid' (about a year, 22 Dec 2026) | 'some' | 'years', limits (text, ≤ 200).
 
 const AthleteProfile = (() => {
   const G = n => { try{ return (0, eval)(n); }catch(e){ return undefined; } };
   const num = v => v === '' || v == null || !isFinite(+v) ? null : +v;
   const P = () => G('profile') || {};
-  const TRAIN_AT = ['gym', 'home', 'both'], EXP = ['new', 'some', 'years'];
+  const TRAIN_AT = ['gym', 'home', 'both'], EXP = ['new', 'mid', 'some', 'years'], LV = { new: 'beginner', mid: 'improving', some: 'intermediate', years: 'advanced' };
 
   // ---- the visible part: what they told the app ----
   function visible(){
@@ -53,7 +53,7 @@ const AthleteProfile = (() => {
     try{ const st = S && S.stress ? S.stress() : null; if(st && st.status === 'raised') add('stress', 'raised', st.basis === 'said' ? 'a chat' : 'watch', 'low'); }catch(e){}
     try{ const u = S && S.get ? S.get('usage') : null; if(u && !u.error){ add('logsFood', u.food && u.food.level, 'diary', 'high'); add('logsWorkouts', u.gym && u.gym.level, 'workouts', 'high'); } }catch(e){}
     // where the two parts disagree, the coaches should know (e.g. typed "new" but lifts like an intermediate): the measured one wins for numbers
-    const bx = out.find(x => x.key === 'experience'); if(bx && v.experience){ const want = { new: 'beginner', some: 'intermediate', years: 'advanced' }[v.experience]; if(want !== bx.value) add('experienceDiffers', `typed ${v.experience}, history says ${bx.value}`, 'profile vs workouts', 'medium'); }
+    const bx = out.find(x => x.key === 'experience'); if(bx && v.experience){ const want = LV[v.experience]; if(want !== bx.value) add('experienceDiffers', `typed ${v.experience}, history says ${bx.value}`, 'profile vs workouts', 'medium'); }
     return out;
   }
   // item 20: the learned half as ONE door for everything that reads what the app worked out about the person. learned() = background();
@@ -73,11 +73,11 @@ const AthleteProfile = (() => {
   // the experience the engines should use: the history when it can tell, else what the user typed (part 5: the visible profile feeds the systems)
   function experienceLevel(){ let x = null; try{ const S = G('AthleteState'), CT = G('CoachThinks'); x = S && S.experience && !(CT && CT.off().includes('exp')) ? S.experience() : null; }catch(e){}   // item 10: corrected or Not Right → their own answer
     if(x && x.level && x.level !== 'unknown') return { level: x.level, src: 'history' };
-    const e = visible().experience; return e ? { level: { new: 'beginner', some: 'intermediate', years: 'advanced' }[e], src: 'profile' } : { level: 'unknown', src: 'none' }; }
+    const e = visible().experience; return e ? { level: LV[e], src: 'profile' } : { level: 'unknown', src: 'none' }; }
 
   // the fact-sheet line: only what no other part already carries (age, sex, height, weight, goal and food rules are said elsewhere)
   function line(){ const v = visible(), bits = [];
-    if(v.experience) bits.push(`experience they gave: ${{ new: 'new to training (under a year)', some: '1-3 years', years: 'over 3 years' }[v.experience]}`);
+    if(v.experience) bits.push(`experience they gave: ${{ new: 'new to training (under a year)', mid: 'about a year', some: '1-3 years', years: 'over 3 years' }[v.experience]}`);
     if(v.trainAt) bits.push(`trains ${{ gym: 'in a gym (full equipment)', home: 'at home (suggest exercises that need little equipment; ask what they have if it matters)', both: 'both in a gym and at home' }[v.trainAt]}`);
     if(v.trainDays) bits.push(`plans ${v.trainDays} training days a week`);
     if(v.limits) bits.push(`limits they wrote (respect them in every workout): "${v.limits.replace(/["\n]/g, ' ')}"`);

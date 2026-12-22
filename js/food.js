@@ -149,11 +149,11 @@ function fhBurst(box){ const b = document.createElement('div'); b.className = 's
   for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2, d = 50 + (i % 3) * 10, e = document.createElement('i'); e.style.setProperty('--x', (Math.cos(a) * d).toFixed(1) + 'px'); e.style.setProperty('--y', (Math.sin(a) * d).toFixed(1) + 'px'); if(i % 2) e.className = 'l'; b.appendChild(e); }
   box.appendChild(b); setTimeout(() => b.remove(), 1000); }
 // Athlete Profile: stats only, all from the Athlete Picture (what the app worked out, the user's corrections first). A tap shows where a stat comes from.
-function fhFacts(){ const get = k => { try{ return AthletePicture.get(k); }catch(e){ return null; } }, LV = ['beginner', 'intermediate', 'advanced'], RC = ['slower', 'normal', 'faster'];
+function fhFacts(){ const get = k => { try{ return AthletePicture.get(k); }catch(e){ return null; } }, LV = ['beginner', 'improving', 'intermediate', 'advanced'], RC = ['slower', 'normal', 'faster'];
   const lb = () => { let b = ''; try{ b = AthleteState.experience().basis; }catch(e){} return { history: 'gym', typed: 'you' }[b] || 'lifts'; };   // where the level comes from (AthleteState.experience)
   const x = get('experience'), xl = x ? { level: x.value, src: x.fixed ? 'you' : lb() } : (() => { const e = AthleteProfile.experienceLevel(); return { level: e.level, src: e.src === 'history' ? lb() : 'you' }; })(), lv = LV.indexOf(xl.level);
   const w = get('trainsPerWeek'), pd = AthleteProfile.visible().trainDays, days = Math.min(7, Math.round((w ? +w.value : pd) || 0)), b = get('maintenanceKcal'), r = get('recoverySpeed'), rv = r ? RC.indexOf(r.value) : -1;
-  return [{ k: 'level', v: lv < 0 ? null : t('fhLv_' + xl.level), src: xl.src, n: lv + 1, of: 3 },
+  return [{ k: 'level', v: lv < 0 ? null : t('fhLv_' + xl.level), src: xl.src, n: lv + 1, of: 4 },
     { k: 'train', v: days > 0 ? t(days === 1 ? 'fhDay1' : 'fhDays', { n: days }) : null, src: w ? w.fixed ? 'you' : 'weeks' : 'plan', n: days, of: 7 },
     { k: 'burn', v: b && b.value && b.value.kcal ? `${Math.round(b.value.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')} kcal` : null, src: b && b.fixed ? 'you' : 'diary', n: 1, of: 1 },
     { k: 'recov', v: rv < 0 ? null : t('fhRc_' + r.value), src: r && r.fixed ? 'you' : r && /RECOVERY/.test(r.src) ? 'recov' : 'gym', n: rv + 1, of: 3 }]; }
