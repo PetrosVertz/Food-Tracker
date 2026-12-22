@@ -37,11 +37,11 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'SPOT', 'spotNear', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'attShift', 'setsOf', 'groupSets', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
-  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec'], 'wire/04'),
+  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec', 'gymBwDash'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/recovery-plus.js').replace(/^const /gm, 'var '), 'RecoveryPlus = undefined;',   // only RecoveryCore.effortOf (the one Effort reader); these tests run without RECOVERY+
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
@@ -58,7 +58,7 @@ function boot(o) {
   o = o || {};
   const ls = o.ls || fakeStorage(); if (!o.ls) ls.setItem('ft.schema', '2');
   const c = {
-    localStorage: ls, console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, Map, Set, String, Number, Error, RegExp, Promise, isFinite, isNaN, parseInt, parseFloat, structuredClone, queueMicrotask,
+    localStorage: ls, console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, Map, Set, String, Number, Error, RegExp, Promise, isFinite, isNaN, parseInt, parseFloat, structuredClone, queueMicrotask, WeakMap,
     setTimeout: () => 0, clearTimeout: () => {}, addEventListener() {}, document: { visibilityState: 'visible', querySelector: () => null }, toast() {}, VERSION: 'test',
     lang: o.lang || 'en', todayKey: () => TODAY, profile: {}, targets: { goal: 'bulk' }, settings: {}, weights: {}, exCustom: [], tpls: o.tpls || [], comeback: null,
     sessions: o.sessions || [], active: o.active || null, bodyW: () => 80, gymPlan: o.plan || {}, addDays: (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return dk(d); },
@@ -77,6 +77,48 @@ const ses = (dAgo, ex, extra) => { const d = daysAgo(dAgo); sid++; return { id: 
 const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e4).toISOString(), clock0: Date.now() - 30 * 6e4, name: 'Push', type: 'push', prs: [],
   exercises: ex.map(([exId, sets, reps]) => ({ exId, reps: reps || '8-12', rest: 120, sets: sets.map(([w, r, done]) => ({ id: 'q' + Math.random(), type: 'N', w: w === '' ? '' : String(w), r: r === '' ? '' : String(r), done: !!done })) })), ...(extra || {}) });
 
+// ================================================================ Owner 22 Dec 2026: how tired the muscles are (muscle work before it + the clock)
+{
+  // tw: a workout with real tick times: [[exId, minute of the first set, [[w, r], …]], …], sets 3 min apart
+  const tw = (dAgo, list) => { const s = ses(dAgo, list.map(([id, , z]) => [id, z])), t0 = Date.parse(s.start); s.exercises.forEach((x, i) => x.sets.forEach((z, j) => { z.at = t0 + (list[i][1] + j * 3) * 6e4; })); return s; };
+  const n = (k, w, r) => Array.from({ length: k }, () => [w, r]), c = boot(), T = (list, i) => c.exTired(tw(3, list), i);
+  const first = T([['preacher', 0, n(3, 30, 10)]], 0), late = T([['bench', 0, n(4, 80, 8)], ['cable_fly', 14, n(4, 20, 12)], ['pec_deck', 28, n(4, 50, 12)], ['preacher', 45, n(3, 30, 10)]], 3);
+  const pull = T([['pullup', 0, n(4, 0, 8)], ['preacher', 13, n(3, 30, 10)]], 1), curls = T([['bench', 0, n(3, 80, 8)], ['db_curl', 10, n(3, 14, 10)], ['bb_curl', 20, n(3, 30, 10)], ['preacher', 30, n(3, 30, 10)]], 3);
+  check(first === 0 && late > 1 && late < 3 && c.tiredNear(first, late), `tired: chest, chest, chest, then curls at 45 min = mostly fresh (${late.toFixed(1)} %), still remembered with the fresh ones`);
+  check(pull > late && curls > pull && !c.tiredNear(first, pull) && !c.tiredNear(first, curls), `tired: after pull-ups ${pull.toFixed(1)} %, after two other curls ${curls.toFixed(1)} %: each kept apart from fresh`);
+  const push = T([['pushdown', 0, n(4, 30, 10)], ['bench', 13, n(3, 80, 8)]], 1), ord = T([['ohp', 0, n(4, 40, 8)], ['pushdown', 14, n(4, 30, 10)], ['bench', 28, n(3, 80, 8)]], 2);
+  check(push > 4 && push < 9 && ord > push && ord < 16, `tired: triceps hold a bench press back (${push.toFixed(1)} % after pushdowns, ${ord.toFixed(1)} % after overhead press + pushdowns; study: about 16 % at the most)`);
+  const legs = T([['squat', 0, n(4, 100, 8)], ['leg_press', 15, n(4, 150, 10)], ['bench', 40, n(3, 80, 8)]], 2); check(legs < 2.5 && legs > 0, `tired: legs before a bench press count only as time (${legs.toFixed(1)} %)`);
+  check(c.tiredFactor(0) === 1 && Math.abs(c.tiredFactor(8) - 1.04) < 1e-9 && c.tiredFactor(22) === 1.06, 'Strength by Muscle: half of the estimate, at most +6 %');
+  const rest = T([['db_curl', 0, n(4, 14, 10)], ['preacher', 60, n(3, 30, 10)]], 1), soon = T([['db_curl', 0, n(4, 14, 10)], ['preacher', 13, n(3, 30, 10)]], 1);
+  check(rest < soon && rest > 3, `tired: curls an hour ago count less than curls just now (${rest.toFixed(1)} % < ${soon.toFixed(1)} %)`);
+  // the clock, not the card order: the first card really done last, and the last card really done first
+  const swap = [['preacher', 40, n(3, 25, 10)], ['db_curl', 0, n(6, 14, 10)]];
+  check(T(swap, 0) > 5 && T(swap, 1) === 0, 'tired: the first card done last is tired, the last card done first is fresh (tick times win over the card order)');
+  const bulk = tw(3, [['db_curl', 0, n(6, 14, 10)], ['preacher', 0, n(3, 25, 10)]]); bulk.exercises.forEach(x => x.sets.forEach(z => { z.at = Date.parse(bulk.start) + 60 * 6e4; }));
+  const old = ses(3, [['db_curl', n(6, 14, 10)], ['preacher', n(3, 25, 10)]]);
+  check(c.exTired(bulk, 1) > 5 && c.exTired(bulk, 1) === c.exTired(old, 1) && c.exTired(bulk, 0) === 0, 'tired: sets all ticked at once by Finish, or old ones without a time, fall back to the card order');
+
+  // memory + advice in a running workout
+  const fresh = tw(3, [['preacher', 0, n(3, 30, 10)]]), tired = tw(7, [['db_curl', 0, n(6, 14, 10)], ['preacher', 20, n(3, 25, 10)]]);
+  const open = n(3, '', '').map(z => [...z, false]), after = () => live([['db_curl', n(6, 14, 10).map(z => [...z, true])], ['preacher', open]]);
+  const run = (S, act) => { const q = boot({ sessions: S, active: act }), x = act.exercises.find(z => z.exId === 'preacher'); act.exercises.forEach((e, i) => e.sets.forEach((z, j) => { if(z.done) z.at = act.clock0 + (i * 20 + j * 3) * 6e4; })); return { m: q.setMemory(x, act.id), p: q.suggestFor('preacher', '8-12'), q }; };
+  const a = run([tired, fresh], after()), b = run([tired, fresh], live([['preacher', open]]));
+  check(a.m.M1.w === '25' && b.m.M1.w === '30', `memory: preacher curls after 6 curl sets 25 kg, first 30 kg (${a.m.M1.w} / ${b.m.M1.w})`);
+  check(a.p.w === 25 && b.p.w === 30 && a.p.act !== 'repeat', `Gym Coach's advice agrees with the memory: ${a.p.w} kg tired, ${b.p.w} kg fresh`);
+  const plan = live([['db_curl', n(6, '', '').map(z => [...z, false])], ['preacher', open]]);
+  check(run([tired, fresh], plan).m.M1.w === '25', 'memory: before anything is ticked, the sets planned above count');
+  // never done this tired: a careful, lighter first guess; never a raised one
+  const g = run([fresh], after()), e = (w, r) => w * (1 + r / 30);
+  check(e(+g.m.M1.w, +g.m.M1.r) < e(30, 10) && e(+g.m.M1.w, +g.m.M1.r) > e(30, 10) * .85 && g.p.act === 'tired' && g.p.w <= 30, `first time this tired: 30 × 10 becomes ${g.m.M1.w} × ${g.m.M1.r}, the coach says ${g.p.w} × ${g.p.r}`);
+  { const lw = after(); lw.light = true; const p = run([fresh], lw).p; check(p.act === 'light' && p.w <= 27.5, `Light Week wins over "tired today": ${p.w} kg, ${p.act}`); }
+  check(run([tired], live([['preacher', open]])).m.M1.w === '25', 'only tired workouts known, now fresh: the known 25 kg, not a made-up higher one');
+  const bw = c.tiredSet('pullup', 0, 10, 0, 8); check(bw.w === 0 && bw.r < 10 && bw.r >= 6, `bodyweight: fewer reps, same weight (${bw.r})`);
+  // one tired day is not a weaker athlete
+  const S = [12, 9, 6].map(d => tw(d, [['preacher', 0, n(3, 30, 12)]])).concat(tw(2, [['db_curl', 0, n(6, 14, 10)], ['preacher', 20, n(3, 25, 10)]])), pp = boot({ sessions: S }).GymIntel.progression('preacher', '8-12');
+  check(pp.act === 'increase' && pp.w === 32.5, `a tired day does not hold back the usual fresh advice (${pp.act} ${pp.w} kg)`);
+  const before = JSON.stringify(S); boot({ sessions: S }).setMemory({ exId: 'preacher', sets: [] }); check(JSON.stringify(S) === before, 'saved workouts are only read, never changed');
+}
 // ================================================================ 1. new athlete, no history
 {
   const c = boot(), G = c.GymIntel;

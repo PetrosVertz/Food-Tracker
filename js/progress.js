@@ -50,7 +50,7 @@ function sbmSeries0(m){
     // part 07: a workout done with an attachment counts with that attachment's split (the research table); none chosen = the same share as before
     const shareAt = st => { const z = byStart.get(st), x = z && z.exercises.find(q => q.exId === id), sh = x && x.att && typeof attShift === 'function' ? attShift(id, x.att) : null;
       return sh ? m.heads.reduce((a, h) => a + (+sh[h] || 0), 0) : share; };
-    let n = 0, sets = 0; sbmHist(id).forEach(h => { const ms = h.sets.filter(isMainSet), e1 = Math.max(0, ...ms.map(st => e1rm(+st.w, +st.r, id))) * spotFactor(h.spot);   // 0.7.11 #16: lifted tired counts a little more
+    let n = 0, sets = 0; sbmHist(id).forEach(h => { const ms = h.sets.filter(isMainSet), e1 = Math.max(0, ...ms.map(st => e1rm(+st.w, +st.r, id))) * tiredFactor(h.tired);   // 0.7.11 #16: lifted tired counts a little more
       if(e1 > 0){ n++; sets += ms.length; (byT[h.start] = byT[h.start] || []).push({ id, e1, share: shareAt(h.start), sets }); } });
     if(n) ex.push({ id, share }); });
   // 0.7.11 #12 (owner): an exercise counts by how well it is known. The first time only sets its start; after that its change counts

@@ -156,7 +156,7 @@ const AthleteCheckins = (() => {
       // Athlete Profile part 3 (one lighter-week signal): the recovery history (10+ of the last 14-21 recorded days with a caution verdict) is a third
       // reason for the SAME check-in, with the same Apply card; there is no separate "deload" check-in any more
       const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : [], hc = H.length >= 14 ? H.filter(r => r.overall === 'caution').length : 0, hist = hc >= 10;
-      // (a jump against the usual week is no longer a reason: it does not predict injury; it is information inside Training Load, engines-v1 section 3)
+      // (a jump against the usual week is no longer a reason: it does not predict injury; it is information inside Muscle Recovery (Recovery Insights), engines-v1 section 3)
       const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built && !hist) return null;
       return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'lightWeek', args: { on: true }, why: T_('ciLightWhy'), coach: 'gym' } }; } },

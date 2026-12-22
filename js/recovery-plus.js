@@ -336,7 +336,7 @@ const RecoveryCore = (() => {
   //    harder = 2+ steps (a whole word) above that, easier = 2+ below. Comparing a person only with themselves removes "everyone rates differently".
   const EFS = { weeks: 12, need: 6, word: 2 };
   const sessionWork = s => (s && s.exercises || []).reduce((a, x) => a + (x && x.sets || []).reduce((b, z) => b + (z ? setEffort(z) || 0 : 0), 0), 0);
-  // Engines 1.0: Training Load, the first part of the Recovery Insights score (js/gym.js recScoreOf), 40 points. Display only.
+  // Engines 1.0: Muscle Recovery, the first part of the Recovery Insights score (js/gym.js recScoreOf), 40 points. Display only.
   //  now  (25): how recovered the trained muscles are at this moment (each group = its least recovered head; big muscles count double)
   //  week (15): the hard work of the last 7 days against the person's own usual week (the middle of the 4 weeks before; 3+ of them trained, else it is
   //             still being learned and "now" counts for all 40). Up to 15% more is free, 75% more = 0. LESS than usual never costs anything.
@@ -721,7 +721,7 @@ const RecoveryPlus = (() => {
   function recoveringAt(at){ const r = compute(), b = cache && cache.base; if(!b || !(+at < r.now)) return null;
     const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }); if(!tr.evidence || !tr.evidence.sessionsTotal) return null;
     return C.GROUPS10.filter(gr => tr.groups[gr] && tr.groups[gr].state !== 'unknown' && tr.groups[gr].state !== 'ready'); }
-  // Engines 1.0: Training Load (RecoveryCore.trainingLoad) now, or at a past moment (ms) from the workouts finished before it; past ones are kept
+  // Engines 1.0: Muscle Recovery (RecoveryCore.trainingLoad) now, or at a past moment (ms) from the workouts finished before it; past ones are kept
   // with the cached base, so the seven bars of the score window cost their work once
   function load(at){ const r = compute(), S = typeof sessions !== 'undefined' ? sessions : [], b = cache && cache.base; if(!(+at < r.now) || !b) return C.trainingLoad({ tr: r.tr, sessions: S, now: r.now });
     b.past = b.past || {}; if(!(at in b.past)) b.past[at] = C.trainingLoad({ tr: C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }), sessions: S, now: +at });

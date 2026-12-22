@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RECOVERY+ in the real app (Playwright): seeds workouts + a plan, opens #gym-rec and checks the page rules, then (with --shots DIR)
 // saves phone screenshots. Run: node tools/recovery-e2e.js [--shots DIR] [--root PATH]   (exit 1 = a check failed)
-// Rules checked (owner 21 Dec 2026): Recovery Insights score card (Training Load 40 · Sleep 35 · Food 25; a part with no data is left out),
+// Rules checked (owner 21 Dec 2026): Recovery Insights score card (Muscle Recovery 40 · Sleep 35 · Food 25; a part with no data is left out),
 // a slim Workout Readiness card (most rested saved workout), a plain big body card (front and back side by side); each opens its window (#ovRecIns / #ovRecMu / #ovRecWk); "?" opens the
 // Recovery+ help window; the body is the new SVG (no <img>, 21 heads); unknown is never shown as ready; nothing in the saved workouts or plan changes;
 // no page errors; 320 / 375 / 390 px fit without sideways scroll; the page scrolls: pills tuck away, the bar shrinks, the feet of the back figure clear the bar.
@@ -93,7 +93,7 @@ function seed(sex, withHistory){
   // the score window
   await p.click('#gRecV [data-recwin="ins"]'); await p.waitForTimeout(800);
   const ins = await p.evaluate(() => ({ parts: [...document.querySelectorAll('#ovRecInsBd [data-rspart]')].map(e => e.dataset.rspart), say: ($('ovRecInsBd').querySelector('.rssay') || {}).textContent || '', bars: document.querySelectorAll('#ovRecInsBd .rsh').length }));
-  ok((await isOpen(p, 'ovRecIns')) && ins.parts.join() === 'tl,sl,fd' && ins.say.length > 10 && ins.bars === 7, `Recovery Insights opens: Training Load, Sleep, Food, a sentence, 7 days (${ins.say.slice(0, 70)})`);
+  ok((await isOpen(p, 'ovRecIns')) && ins.parts.join() === 'tl,sl,fd' && ins.say.length > 10 && ins.bars === 7, `Recovery Insights opens: Muscle Recovery, Sleep, Food, a sentence, 7 days (${ins.say.slice(0, 70)})`);
   ok(/^Still recovering: /.test(ins.say), 'the sentence names the muscles that still recover');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_ins.png') });
   await p.click('#ovRecIns .pbk'); await p.waitForTimeout(500);

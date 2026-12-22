@@ -57,18 +57,20 @@ const GymIntel = (() => {
   // were done in the last 4 weeks, and two thirds of those with a top weight 7%+ under last time AND a lower estimated 1RM (lighter for more reps is
   // not a light day). A workout that was HARD at less weight is a bad day, never an easy one: rated High or more on the Effort slider, or with a set to
   // failure / one rep in reserve. A run of them longer than 12 days is the new normal, not a light week, and counts again. An exercise done clearly later
-  // in the workout than last time (spotNear, the same rule as the set memory) says nothing: it is lighter because they were tired.
+  // in the workout than last time (exTired / tiredNear, D31: its muscles clearly more tired) says nothing: it is lighter because they were tired.
   const LIGHT = { under: .93, share: .67, known: .5, refDays: 28, runDays: 12, hard: 5 };
   let LC = null; if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(n => { if(n === 'sessions' || n === 'profile' || n === 'exCustom') LC = null; });
   function light(){ const S = typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [], z = S[S.length - 1] || {}, k = `${S.length}|${z.id}|${z.vol}|${z.light}`; if(LC && LC.S === S && LC.k === k) return LC.v;
     const L = S.filter(s => s && s.start && Array.isArray(s.exercises)).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))), ref = {}, out = new Set(); let run = null;
     L.forEach(s => { if(s.light === true){ out.add(s.id); return; }
       const cur = {}; s.exercises.forEach((x, xi) => { if(!x || !lift(x.exId) || x.attempt || !exCalibOk(x.exId, s)) return; const key = x.exId + (x.cv && x.cv.l === 'total' ? '|t' : '');   // a typed total and a per-hand weight are not compared
-        (x.sets || []).forEach(q => { if(!q || !q.done || !isMainSet(q) || !(+q.w > 0) || !(+q.r > 0)) return; const c = cur[key] = cur[key] || { w: 0, e: 0, at: exSpot(s, xi) }; c.w = Math.max(c.w, +q.w); c.e = Math.max(c.e, e1rm(+q.w, +q.r, x.exId)); }); });
-      const ids = Object.keys(cur), at = +new Date(s.start), known = ids.filter(id => ref[id] && at - ref[id].at < LIGHT.refDays * DAY && !(cur[id].at > ref[id].spot && !spotNear(cur[id].at, ref[id].spot))), low = known.filter(id => cur[id].w <= ref[id].w * LIGHT.under && cur[id].e < ref[id].e * LIGHT.under);
+        (x.sets || []).forEach(q => { if(!q || !q.done || !isMainSet(q) || !(+q.w > 0) || !(+q.r > 0)) return; const c = cur[key] = cur[key] || { w: 0, e: 0, s, xi }; c.w = Math.max(c.w, +q.w); c.e = Math.max(c.e, e1rm(+q.w, +q.r, x.exId)); }); });
+      const ids = Object.keys(cur), at = +new Date(s.start), under = id => cur[id].w <= ref[id].w * LIGHT.under && cur[id].e < ref[id].e * LIGHT.under; let known = ids.filter(id => ref[id] && at - ref[id].at < LIGHT.refDays * DAY);
+      if(known.some(under)) known = known.filter(id => { const a = exTired(s, cur[id].xi), b = exTired(ref[id].s, ref[id].xi); return !(a > b && !tiredNear(a, b)); });   // (only worked out when something was lighter: it reads the whole workout)
+      const low = known.filter(under);
       const ef = efOf(s), hard = (ef != null && ef >= LIGHT.hard) || s.exercises.some(x => x && (x.sets || []).some(q => q && q.done && isMainSet(q) && (q.type === 'F' || (q.rir != null && q.rir !== '' && +q.rir <= 1))));
       if(!hard && known.length && known.length >= ids.length * LIGHT.known && low.length >= Math.ceil(known.length * LIGHT.share)){ if(run === null) run = at; if(at - run <= LIGHT.runDays * DAY){ out.add(s.id); return; } }
-      run = null; ids.forEach(id => { ref[id] = { w: cur[id].w, e: cur[id].e, at, spot: cur[id].at }; }); });
+      run = null; ids.forEach(id => { ref[id] = { ...cur[id], at }; }); });
     LC = { S, k, v: out }; return out; }
   // is the next (or the running) workout a Light Week one? The running workout keeps the choice it started with
   const lightNow = () => { try{ return typeof active !== 'undefined' && active ? active.light === true : typeof lightWk === 'function' && !!lightWk(); }catch(e){ return false; } };
@@ -87,7 +89,8 @@ const GymIntel = (() => {
       if(!sets.length) return;
       const top = sets.reduce((b, z) => z.w > b.w || (z.w === b.w && z.r > b.r) ? z : b, sets[0]);
       out.push({ id: s.id, date: s.date, start: s.start, ...(LS.has(s.id) ? { light: true } : {}), pos, sets, ef: efOf(s), top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(z => z.r),
-        e1: Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))) }); });
+        e1: Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))), tired: exTired(s, pos) }); });
+    out.forEach(x => { x.e1n = x.e1 / (1 - x.tired / 100); });   // e1n: the same strength read as if fresh (a tired day is not a weaker athlete)
     return out.sort((a, b) => String(a.start).localeCompare(String(b.start)));
   }
   // the athlete's own rhythm: median days between workouts (last ~12), null with fewer than 3
@@ -106,10 +109,10 @@ const GymIntel = (() => {
     const breakAt = Math.max(14, 3 * Math.max(own || 0, cad || 0, 2.5)), since = ago(h[h.length - 1].start);   // a light workout is not a break, it is only not a measure
     let from = 0; for(let i = 1; i < h.length; i++) if((t[i] - t[i - 1]) / DAY > breakAt) from = i;   // the history since the last break counts most
     const recent = usual(h.slice(from)), last = recent[recent.length - 1], comp = recent.filter(x => Math.abs(x.top.r - last.top.r) <= 4);   // comparable: same kind of rep work
-    const e = comp.slice(-5).map(x => x.e1).filter(v => v > 0), spread = e.length >= 2 ? Math.max(...e) / Math.min(...e) - 1 : null;
+    const e = comp.slice(-5).map(x => x.e1n).filter(v => v > 0), spread = e.length >= 2 ? Math.max(...e) / Math.min(...e) - 1 : null;
     let trend = null;
-    if(comp.length >= 3){ const ref = median(comp.slice(-4, -1).map(x => x.e1)), d = ref ? last.e1 / ref - 1 : 0; trend = d > .02 ? 'up' : d < -.03 ? 'down' : 'flat'; }
-    else if(comp.length === 2){ const d = comp[0].e1 ? last.e1 / comp[0].e1 - 1 : 0; trend = d > .02 ? 'up' : d < -.05 ? 'down' : 'flat'; }
+    if(comp.length >= 3){ const ref = median(comp.slice(-4, -1).map(x => x.e1n)), d = ref ? last.e1n / ref - 1 : 0; trend = d > .02 ? 'up' : d < -.03 ? 'down' : 'flat'; }
+    else if(comp.length === 2){ const d = comp[0].e1n ? last.e1n / comp[0].e1n - 1 : 0; trend = d > .02 ? 'up' : d < -.05 ? 'down' : 'flat'; }
     const consistent = spread === null ? null : spread < .15, onBreak = since > breakAt;
     let level = comp.length >= 4 && consistent !== false ? 'solid' : comp.length >= 2 ? 'some' : 'thin';
     if(onBreak) level = level === 'solid' ? 'some' : 'thin';
@@ -118,17 +121,30 @@ const GymIntel = (() => {
   }
 
   // ---------------------------------------------------------------- next-session recommendation for one exercise
-  // act: start | comeback | increase | consolidate | reps | repeat | hold | lighten | harder
+  // act: start | comeback | increase | consolidate | reps | repeat | hold | lighten | harder | tired (never done this tired before)
   // Same fields suggestFor() always returned ({ w, r, last, first, est, cb, p }) plus act, strength (firm | suggest | tentative) and why (facts).
   function progression(exId, reps){
     if(!lift(exId)) return null;
-    const [lo, hi] = repRange(reps), all = hist(exId, typeof active !== 'undefined' && active ? active.id : null), h = usual(all);
+    const [lo, hi] = repRange(reps), all = hist(exId, typeof active !== 'undefined' && active ? active.id : null); const u = usual(all); let h = u;
     if(!h.length){ const ur = (typeof usualReps === 'function' && usualReps(exId)) || hi, est = typeof estimateNew === 'function' ? estimateNew(exId, ur) : null;
       return est ? { act: 'start', first: true, est: true, w: est, r: ur, lo, hi, strength: 'tentative', why: ['no sessions of this exercise yet; estimate from related lifts'] }
         : { act: 'start', first: true, lo, hi, strength: 'tentative', why: ['no sessions of this exercise yet'] }; }
+    // owner 22 Dec 2026: judged from the workouts where these muscles were about as tired as now (running workout) or as they usually are
+    // (planning: the lower middle of the last 5); light workouts never count (usual). None like it, or only 8+ weeks older ones: all of them, then a little lighter (act 'tired')
+    const lx = typeof active !== 'undefined' && active && typeof liveTired === 'function' ? active.exercises.find(x => x.exId === exId && !x.ended) : null, l5 = u.slice(-5).map(x => x.tired).sort((a, b) => a - b);
+    const now = lx ? liveTired(lx) : l5[(l5.length - 1) >> 1], near = typeof tiredNear === 'function' ? u.filter(x => tiredNear(x.tired, now)) : u;
+    if(near.length && (new Date(u[u.length - 1].start) - new Date(near[near.length - 1].start)) / DAY <= TIRE_STALE()) h = near;
+    const p = progress(exId, all, h, lo, hi); p.tired = now; if(h !== u && h.length < u.length) p.why.push('only workouts where these muscles were about as tired are compared');
+    if(lx && h === u && !near.length && !p.cb && p.act !== 'light'){ const a = tiredSet(exId, p.w, p.r === `${lo}-${hi}` ? p.last.top.r : p.r, p.from.tired, now);
+      if(now > p.from.tired && !tiredNear(now, p.from.tired)) return { ...p, act: 'tired', w: a.w, r: Math.max(1, a.r), strength: 'tentative', why: [...p.why, 'these muscles are more tired today than in any recorded workout of this exercise: a careful, slightly lighter estimate'] }; }
+    return p;
+  }
+  const TIRE_STALE = () => typeof TIRE !== 'undefined' ? TIRE.staleD : 56;
+  // all = every comparable session, h = the ones the advice is judged from; from = the session the weight comes from
+  function progress(exId, all, h, lo, hi){
     const ev = evidence(exId, all), L = h[h.length - 1], range = `${lo}-${hi}`, strength = { solid: 'firm', some: 'suggest' }[ev.level] || 'tentative';
     const fact = x => `${x.date}: ${x.sets.map(z => `${+z.w}x${z.r}${z.rir != null ? ` (${z.rir} in reserve)` : ''}${z.f ? ' (to failure)' : ''}`).join(', ')}`;
-    const base = { lo, hi, last: L, ev, strength };
+    const base = { lo, hi, last: L, from: L, ev, strength };
     // the app's own comeback rule (a long break for every lift) comes first: it is already on screen elsewhere
     const f = typeof comebackFactor === 'function' ? comebackFactor() : 1;
     if(f < 1){ const pre = comeback && comeback.ref && comeback.ref[exId] ? comeback.ref[exId] : L.top.w;
@@ -145,13 +161,13 @@ const GymIntel = (() => {
       return { ...base, act: 'repeat', w: L.top.w, r: Math.min(hi, L.top.r), strength: 'tentative', why: [`last (clearly easier than usual, so not a measure): ${fact(z)}`, `before it: ${fact(L)}`] }; }
     // one weak day is not a trend: judge from the best of the previous few; two weak days in a row is worth a hold
     let B = L, act = null; const why = [`last: ${fact(L)}`];
-    if(h.length >= 2){ const prev = h.slice(-4, -1), best = prev.reduce((b, x) => x.e1 > b.e1 ? x : b, prev[0] || L);
-      if(best && best.e1 > 0 && L.e1 < best.e1 * .92){
-        const p2 = h[h.length - 2], before = h.slice(-5, -2), ref2 = before.length ? Math.max(...before.map(x => x.e1)) : 0;
-        if(ref2 && p2 !== best && p2.e1 < ref2 * .95){ act = 'hold'; why.push(`the previous session was also below their earlier best (${fact(p2)})`); }
+    if(h.length >= 2){ const prev = h.slice(-4, -1), best = prev.reduce((b, x) => x.e1n > b.e1n ? x : b, prev[0] || L);
+      if(best && best.e1n > 0 && L.e1n < best.e1n * .92){
+        const p2 = h[h.length - 2], before = h.slice(-5, -2), ref2 = before.length ? Math.max(...before.map(x => x.e1n)) : 0;
+        if(ref2 && p2 !== best && p2.e1n < ref2 * .95){ act = 'hold'; why.push(`the previous session was also below their earlier best (${fact(p2)})`); }
         else { act = 'repeat'; B = best; why.push(`one session below their recent best (${fact(best)}); treat it as an off day`); } } }
     if(act === 'hold') return { ...base, act, w: L.top.w, r: range, strength: 'tentative', why };
-    if(act === 'repeat') return { ...base, act, w: B.top.w, r: Math.min(hi, B.top.r), strength: 'tentative', why };
+    if(act === 'repeat') return { ...base, act, from: B, w: B.top.w, r: Math.min(hi, B.top.r), strength: 'tentative', why };
     if(L !== h[0]) why.push(`before: ${fact(h[h.length - 2])}`);
     const W = B.top.w, atW = B.atTop, topHit = B.top.r >= hi;
     const allHit = atW.length >= 2 && atW.every(r => r >= hi);
@@ -541,7 +557,7 @@ const GymIntel = (() => {
   const line = (x) => `${x.date} ${x.sets.map(z => `${+z.w}x${z.r}${z.rir != null ? '@' + z.rir + 'RIR' : ''}${z.f ? 'F' : ''}`).join(' ')}${x.light ? ' (a light session, not their level)' : ''}`;
   const ACT_TXT = { start: 'no history: start conservatively', comeback: 'returning after a break: rebuild below the old weight', increase: 'ready for a small weight increase',
     consolidate: 'same weight, get more sets to the top of the range', reps: 'same weight, add a rep', repeat: 'one off day: repeat the best recent weight',
-    hold: 'two weaker sessions: hold the weight, keep reps clean', light: 'their Light Week: easy on purpose, do not push', lighten: 'reps below the range twice: a slightly lighter weight', harder: 'bodyweight top of range: add load or a harder version' };
+    hold: 'two weaker sessions: hold the weight, keep reps clean', light: 'their Light Week: easy on purpose, do not push', lighten: 'reps below the range twice: a slightly lighter weight', harder: 'bodyweight top of range: add load or a harder version', tired: 'the muscles are already tired at this point of the workout: a slightly lighter set' };
   function focusPack(ids){
     return ids.map(id => { const x = exById(id), act = typeof active !== 'undefined' && active ? active.exercises.find(z => z.exId === id) : null;
       const reps = (act && act.reps) || (typeof usualReps === 'function' && usualReps(id) ? `${Math.max(1, usualReps(id) - 2)}-${usualReps(id) + 2}` : defReps(x.rest));
@@ -650,7 +666,7 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
     if(ids.length && (it === 'progress' || it === 'chat' || it === 'next')){ const id = ids[0], x = exById(id), a = typeof active !== 'undefined' && active ? active.exercises.find(z => z.exId === id) : null;
       const p = progression(id, (a && a.reps) || defReps(x.rest)); if(!p) return '';
       const n = exName(id), w = p.w ? fmtW(p.w) : null;
-      const k = { start: w ? 'gciLStart' : 'gciLStartN', comeback: 'gciLBack', increase: 'gciLUp', consolidate: 'gciLCons', reps: 'gciLReps', repeat: 'gciLRepeat', hold: 'gciLHold', lighten: 'gciLLight', harder: 'gciLHarder' }[p.act];
+      const k = { start: w ? 'gciLStart' : 'gciLStartN', comeback: 'gciLBack', increase: 'gciLUp', consolidate: 'gciLCons', reps: 'gciLReps', repeat: 'gciLRepeat', hold: 'gciLHold', lighten: 'gciLLight', harder: 'gciLHarder', tired: 'gciLTired' }[p.act];
       return k ? t(k, { n, w, r: p.r }) : ''; }
     if(it === 'next' && mode === 'live'){ const L = live(); const nx = L && L.left.find(x => !x.done) || (L && L.left[0]); if(nx) return t('gciLNext', { n: exName(nx.exId) }); }
     // Learning 1.0 batch 5: a recovery question → RECOVERY+'s own reading (muscles still recovering, hours); anything else the app has

@@ -927,7 +927,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
     check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
-    // Engines 1.0 (owner approved 21 Dec 2026): a jump in workout load is information inside Training Load, no longer a card (it does not predict injury)
+    // Engines 1.0 (owner approved 21 Dec 2026): a jump in workout load is information inside Muscle Recovery (Recovery Insights), no longer a card (it does not predict injury)
     const J = setup('steady'); J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'spike', ratio: 1.6 } } }) };
     const lj = J.AthleteCheckins.next('gym'); check(!lj || !/^lighter:/.test(lj.key), `Effort: a jump in workout load alone → no lighter-week check-in (${lj && lj.text})`);
     J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'ok', ratio: 1.1 } } }) }; J.AthleteState._clear();
