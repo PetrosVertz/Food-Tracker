@@ -809,6 +809,7 @@ const E2E = [
   { f: 'tools/coach-chat-e2e.js', ok: 'Coach chat e2e (date, calendar, keywords, retry, copy)', fail: 'Coach chat e2e', strict: true, t: 240000 },
   { f: 'tools/coach-charts-e2e.js', ok: 'coach charts + cards e2e', fail: 'coach charts + cards e2e', strict: true, t: 180000 },
   { f: 'tools/coach-dock-e2e.js', ok: 'coach docking e2e', fail: 'coach docking e2e', strict: false, t: 240000 },
+  { f: 'tools/lifters-e2e.js', ok: 'simulated lifters (weights that fit, increases they can do, no false cards) e2e', fail: 'simulated lifters e2e', strict: true, t: 180000 },
   { f: 'tools/set-memory-e2e.js', ok: 'set memory e2e', fail: 'set memory e2e', strict: false, t: 240000 },
   { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },
   { f: 'tools/muscle-sets-e2e.js', ok: 'muscle sets e2e', fail: 'muscle sets e2e', strict: false, t: 240000 },
