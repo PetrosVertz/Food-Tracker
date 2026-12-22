@@ -6,7 +6,7 @@
 //   weight    the Gym Coach's next-weight suggestion (GymIntel.progression) for each exercise of a finished workout, checked at the next
 //             workout with that exercise: "hit" = a working set at that weight (or more) with at least the suggested reps.
 //             forEx() feeds this back into the next suggestion for that exercise (batch 3: progression speed per lift).
-// Saved: Store.big 'score:w' = [{ ex, at (ms), w, r, act }] on this device only (never in backups, rebuilt by use), newest 300, one open
+// Saved: Store.big 'score:w' = [{ ex, at (ms), w, r, act, t? (tiredness it was meant for, exTired) }] on this device only (never in backups, rebuilt by use), newest 300, one open
 // prediction per exercise (a newer one replaces it). A damaged list reads as empty; nothing else is written.
 
 const AthleteScore = (() => {
@@ -25,7 +25,7 @@ const AthleteScore = (() => {
       let p = null; try{ p = GymIntel.progression(ex); }catch(e){ p = null; }
       if(!p || !(+p.w > 0) || !(+p.r > 0) || p.est) return;   // estimates for a new lift are not the coach's call yet
       const i = L.findIndex(x => x.ex === ex && !done(x)); if(i > -1) L.splice(i, 1);
-      L.push({ ex, at: now, w: +p.w, r: Math.round(+p.r), act: String(p.act || '').slice(0, 12) }); n++; });
+      L.push({ ex, at: now, w: +p.w, r: Math.round(+p.r), act: String(p.act || '').slice(0, 12), ...(p.tired >= 0 ? { t: Math.round(p.tired * 10) / 10 } : {}) }); n++; });
     if(n) b.put(KEY, L.slice(-MAX)).catch(() => {});
     return n;
   }
@@ -33,10 +33,12 @@ const AthleteScore = (() => {
   // Fairer check (Dec 2026): a clearly lighter day is not a test of the suggestion (top working weight more than 15 % under it, or the
   // workout rated Low effort: 1-2 of 10) — the next workout with the exercise decides instead. Two lighter days in a row → { skip } (not judged).
   const effort = s => { try{ return typeof RecoveryCore !== 'undefined' && RecoveryCore.effortOf ? RecoveryCore.effortOf(s) : null; }catch(e){ return null; } };
+  // 22 Dec 2026: the suggestion was for muscles about as tired as x.t; done clearly more tired that day = not a test of it either
+  const moreTired = (x, s) => { if(!(x.t >= 0) || typeof exTired !== 'function') return false; const i = s.exercises.findIndex(e => e.exId === x.ex), v = exTired(s, i); return v > x.t && !tiredNear(v, x.t); };
   function outcome(x){ const ss = S().filter(q => startOf(q) > x.at + 6e4 && (q.exercises || []).some(e => e && e.exId === x.ex && (e.sets || []).some(work))).sort((a, b) => startOf(a) - startOf(b)).slice(0, 2);
     for(const s of ss){ const sets = s.exercises.filter(e => e.exId === x.ex).flatMap(e => (e.sets || []).filter(work)), at = startOf(s);
       if(sets.some(z => +z.w >= x.w - .01 && +z.r >= x.r)) return { hit: true, at };
-      const top = Math.max(0, ...sets.map(z => +z.w || 0)), ef = effort(s), light = top < x.w * .85 || (ef != null && ef <= 2);
+      const top = Math.max(0, ...sets.map(z => +z.w || 0)), ef = effort(s), light = top < x.w * .85 || (ef != null && ef <= 2) || moreTired(x, s);
       if(!light) return { hit: false, at }; }
     return ss.length >= 2 ? { skip: true, at: startOf(ss[1]) } : null; }
   const done = x => !!outcome(x);
