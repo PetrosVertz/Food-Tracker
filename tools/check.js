@@ -793,6 +793,7 @@ const E2E = [
   { f: 'tools/food-coach-e2e.js', ok: 'food coach e2e', fail: 'food coach e2e', strict: true, t: 240000, failOnly: true, extra: out => '; ' + ((out.match(/^speed[^\n]*/m) || [''])[0]) },
   { f: 'tools/coach-actions-e2e.js', ok: 'coach actions + undo e2e', fail: 'coach actions + undo e2e', strict: false, t: 180000 },
   { f: 'tools/coach-talk-e2e.js', ok: 'coaches as a real conversation (turns, text first, streaming, corrected cards) e2e', fail: 'coach conversation e2e', strict: true, t: 180000 },
+  { f: 'tools/pagetips-e2e.js', ok: 'coach page tips (dot, card, Open, restart, both languages) e2e', fail: 'coach page tips e2e', strict: true, t: 120000 },
   { f: 'tools/setup-tour-e2e.js', ok: 'first setup + app tour (skip, save, Greek, tour controls, Reduce Motion, Settings) e2e', fail: 'first setup + app tour e2e', strict: true, t: 240000 },
   { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },

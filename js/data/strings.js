@@ -2412,3 +2412,13 @@ Object.assign(S, {
   stkSavedAw0: ['You were away: no Shield was used. Your streak is frozen until you finish a plan.', 'Έλειπες: δεν χρησιμοποιήθηκε Ασπίδα. Το σερί σου είναι παγωμένο μέχρι να ολοκληρώσεις ένα πλάνο.'],
   stkSavedAwT: ['You were away last week: 1 Shield protected your streak.', 'Έλειπες την προηγούμενη εβδομάδα: 1 Ασπίδα προστάτεψε το σερί σου.'], stkSavedAwT0: ['You were away last week: your streak is safe.', 'Έλειπες την προηγούμενη εβδομάδα: το σερί σου είναι ασφαλές.'],
   stkR9: ['In Away Mode (travelling or sick) a missed week uses 1 Shield at most and never resets your streak.', 'Στη Λειτουργία Απουσίας (ταξίδι ή αρρώστια) μια χαμένη εβδομάδα χρησιμοποιεί το πολύ 1 Ασπίδα και δεν μηδενίζει ποτέ το σερί σου.'] });
+Object.assign(S, {   // owner 22 Dec 2026: page tips, a coach points at a page you do not use yet (js/athlete/checkins.js › PAGES)
+  ciPgTitle: ['Worth A Look', 'Αξίζει Μια Ματιά'], ciPgOpen: ['Open', 'Άνοιγμα'], ciPgDone: ['Opened', 'Άνοιξε'], ciPgAsk: ['What can I do in {n}?', 'Τι μπορώ να κάνω εδώ: {n};'],
+  'ciPg_gym-prog': ['You have enough workouts for your Progress page to show something. See which lifts and muscles are getting stronger.', 'Έχεις αρκετές προπονήσεις για να δείξει κάτι η σελίδα Πρόοδος. Δες ποιες ασκήσεις και ποιοι μύες δυναμώνουν.'],
+  'ciPg_gym-rec': ['The Recovery page shows which muscles are ready and which still need rest. Handy before you pick your next workout.', 'Η σελίδα Αποκατάσταση δείχνει ποιοι μύες είναι έτοιμοι και ποιοι θέλουν ξεκούραση. Χρήσιμη πριν διαλέξεις την επόμενη προπόνηση.'],
+  'ciPg_gym-week': ['You train regularly but your week has no plan yet. Set your training days once and I can plan around them.', 'Προπονείσαι τακτικά, αλλά η εβδομάδα σου δεν έχει ακόμα πρόγραμμα. Όρισε μία φορά τις μέρες προπόνησης και θα τις λαμβάνω υπόψη.'],
+  'ciPg_gym-lib': ['The Workouts page keeps the workouts you repeat. Save one there and start it in one tap.', 'Η σελίδα Προπονήσεις κρατάει όσες προπονήσεις επαναλαμβάνεις. Αποθήκευσε μία εκεί και ξεκίνα την με ένα πάτημα.'],
+  ciPg_mymeals: ['Do you eat some meals again and again? Save them in Meals and log each one in one tap.', 'Τρως κάποια γεύματα ξανά και ξανά; Αποθήκευσέ τα στα Γεύματα και κατέγραψέ τα με ένα πάτημα.'],
+  ciPg_knows: ['Your Athlete Profile shows what I have learned about you so far. Have a look and tell me if something is wrong.', 'Το Προφίλ Αθλητή δείχνει τι έχω μάθει για σένα μέχρι τώρα. Ρίξε μια ματιά και πες μου αν κάτι είναι λάθος.'],
+  ciPg_supps: ['If you take any supplements, the Supplements page keeps your daily list and lets you tick them off.', 'Αν παίρνεις συμπληρώματα, η σελίδα Συμπληρώματα κρατάει τη λίστα της μέρας και τα σημειώνεις εκεί.'],
+});

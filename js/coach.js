@@ -452,6 +452,11 @@ Return ONLY JSON: {"reply": string}`, img);
       return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, away: ci.away }, cards: [{ cid: uid(), cls: 'cicard', title: t('awTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: ci.away.rev
         ? [{ label: t('awBack'), pill: true, run: aw('stop') }, { label: t('awStill'), primary: true, pill: true, run: aw('still') }]
         : [{ label: t('awBreak'), pill: true, run: aw('break') }, { label: t('awWhy_sick'), pill: true, run: aw('start', { why: 'sick' }) }, { label: t('awWhy_travel'), primary: true, pill: true, run: aw('start', { why: 'travel' }) }] }] }; }
+    // owner 22 Dec 2026: a page they do not use yet → Open goes there (the chat shrinks into its bubble); nothing sent to the AI
+    if(ci.page) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, page: ci.page }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciPgTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
+      { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
+      { label: t('ciPgOpen'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciPgDone') }); minimize();
+        document.querySelectorAll('.overlay.open').forEach(o => { if(o.id !== 'ovCoach') close(o.id); }); go(ci.page); } } ] }] };
     // owner 8 Dec 2026: an odd jump → Recalibrate (profile.exCalib, with Undo) or Keep As Is; nothing sent to the AI
     if(ci.odd && ci.odd.exId) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, odd: ci.odd }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
       { label: t('ciOddKeep'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciOddKeepDone') }); } },

@@ -723,6 +723,18 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!('wk' in old) && !('hints' in old), 'weekly learned + tips: an old backup without them imports unchanged');
 }
 
+// owner 22 Dec 2026: profile.checkins.pages (the page tips already shown) rides in the profile record; old profiles have none
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  const pf = { sex: 'm', checkins: { day: {}, off: {}, pages: { 'gym-prog': '2026-12-20' } } };
+  Store.save('profile', pf); check(Store.snapshot().profile.checkins.pages['gym-prog'] === '2026-12-20', 'page tips shown: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.checkins.pages['gym-prog'] === '2026-12-20', 'page tips shown: a backup fills a phone that has none');
+  check(!('pages' in B.plan({ ...base, profile: { sex: 'm', checkins: { day: {}, off: {} } } }, { foods: [], profile: { sex: 'm' } }).next.profile.checkins), 'page tips shown: an old backup without them imports unchanged');
+}
+
 // Coaches 3.0 B2: profile.age (asked once by the Food Coach) rides in the profile; calcTargets uses it (no age → 25 as before)
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

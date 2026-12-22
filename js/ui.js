@@ -584,6 +584,9 @@ function barsPlay(root, kept){ if(!root || !kept || reducedMotion()) return; con
 // the same, around one redraw: barsRedraw(el, () => el.innerHTML = …)
 function barsRedraw(root, draw){ const kept = barsKeep(root); draw(); barsPlay(root, kept); }
 
+// owner 22 Dec 2026: the day each page was last opened on this phone (ui.seen = { from: the first day watched, p: { <page>: day } }), so a
+// coach only points at a page that is not used (AthleteCheckins, PAGES). Never sent anywhere, not in backups.
+function pageSeen(h){ const d = todayKey(); if(!ui.seen || !ui.seen.p) ui.seen = { from: d, p: {} }; ui.seen.p[h] = d; }
 function route(){
   let h = location.hash.slice(1);
   if(!h || h === 'start' || h === 'home'){ history.replaceState(null, '', h === 'home' ? '#foods' : homeHash()); }
@@ -615,7 +618,7 @@ function route(){
   { const kn = $('knowsView'); if(kn){ kn.classList.toggle('hide', fhub || tab !== 'knows'); if(!fhub && tab === 'knows') (typeof ProfileUI !== 'undefined' ? ProfileUI : CoachThinks).render(); } }
   if(fhub) bentoFit('pgFoods', 'fBento');   // 0.8: measured once the other sections are hidden
   const ft = tabOf(h); markRail(ft);
-  ui['lastIn_' + ft] = h; saveUI();
+  ui['lastIn_' + ft] = h; pageSeen(h); saveUI();
   const fab = $('fab');
   fab.classList.toggle('hide', (page === 'foods' && (fhub || tab === 'meals' || tab === 'mymeals' || tab === 'groc' || tab === 'knows')) || page === 'settings' || page === 'profile' || (page === 'gym' && !!GSEC[h] && GSEC[h] !== 'tpl'));
   { const fl = page === 'today' ? t('logFab') : tab === 'fridge' && !fhub ? t('fridgeFab') : tab === 'supps' ? t('addSuppFab') : t('addFoodFab');
