@@ -14,7 +14,7 @@ const pw = require('playwright'), types = { '.html': 'text/html', '.js': 'text/j
   const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if(p.endsWith('/')) p += 'index.html'; const f = path.join(root, p);
     if(!f.startsWith(root) || !fs.existsSync(f)){ r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0); await new Promise(r => srv.once('listening', r));
   const port = srv.address().port, browser = await pw.chromium.launch(), ctx = await browser.newContext({ serviceWorkers: 'block' }); await ctx.route(u => u.hostname !== 'localhost', r => r.abort());
-  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://localhost:${port}/`);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://localhost:${port}/manifest.webmanifest`);
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() })); }); await p.goto(`http://localhost:${port}/?r=1`); await p.waitForTimeout(500);
   const out = await p.evaluate(([raw, last]) => {
     const d = Store.upgradeBackup(raw), pl = Backup.plan({ foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {}, profile: {}, sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null }, d);

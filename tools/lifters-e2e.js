@@ -70,7 +70,7 @@ const inPage = () => {
 (async () => {
   const srv = await serve(), port = srv.address().port, browser = await pw.chromium.launch(), jobs = Object.entries(LIFTERS), out = {}, errs = [];
   const work = async () => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); await ctx.route(u => u.hostname !== 'localhost', r => r.abort());
-    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://localhost:${port}/`);
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://localhost:${port}/manifest.webmanifest`);
     await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: 'en', lastBackup: new Date().toISOString() })); }); await p.goto(`http://localhost:${port}/?r=1`); await p.waitForTimeout(500); await p.evaluate(inPage);
     while(jobs.length){ const [k, o] = jobs.shift(); const { max, min, ...lifter } = o; out[k] = await p.evaluate(x => { try{ return LIVE(x); }catch(e){ return { err: e.message }; } }, { ...lifter, seed: seed0 }); } await ctx.close(); };
   await Promise.all([work(), work(), work()]); await browser.close(); srv.close();
