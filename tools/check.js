@@ -844,7 +844,8 @@ function e2eAll() {
   return Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, worker)).then(calm).then(() => E2E.forEach((x, i) => { const r = res[i];
     if (!r.err) ok(`${x.ok}: ${(r.out.match(/^ok /gm) || []).length} browser cases pass (${x.f})${x.extra ? x.extra(r.out) : ''} · ${r.s.toFixed(0)} s`
       + (r.calm ? `\n      passed when run alone; with ${jobs} side by side it failed: ${r.calm}` : ''));
-    else fail(`${x.fail}: ${x.f}${r.err.killed ? ` (stopped after ${x.t / 1000} s)` : ''}\n` + (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL') || (!x.failOnly && /Error/.test(l))).join('\n')); }));
+    else fail(`${x.fail}: ${x.f}${r.err.killed ? ` (stopped after ${x.t / 1000} s)` : ''}\n` + (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL') || (!x.failOnly && /Error/.test(l))).join('\n')
+      + (/^FAIL/m.test(r.out) ? '' : '\nstopped halfway: ' + String(r.err.message || '').split('\n').filter(l => /Error|Timeout|closed/i.test(l)).slice(0, 3).join(' | ').slice(0, 600))); }));
 }
 aiTests().then(() => process.argv.includes('--boot') ? boot().then(e2eAll) : null).then(() => {
   const partial = !process.argv.includes('--boot') ? ' (browser checks not run: add --boot)' : '';
