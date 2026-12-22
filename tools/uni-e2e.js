@@ -15,6 +15,8 @@ const port = srv.address().port;
 const pairs = (n, done, w, r) => Array.from({ length: n }, (_, i) => ['L', 'R'].map(side => ({ id: `s${i}${side}`, type: 'N', w: i < done ? w : '', r: i < done ? r : '', done: i < done, side, pr: 'p' + i, ...(i < done ? { at: Date.now() - 1e4 * (9 - i) } : {}) }))).flat();
 const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), start: new Date(Date.now() - 6e5).toISOString(), clock0: Date.now() - 6e5, name: 'Pull', type: 'pull', prs: [],
   exercises: [{ exId: o.exId || 'pushdown', reps: '10', rest: 90, uni: true, jt: true, sets: pairs(o.n, o.done, o.wt || '6.8', o.rp || '10') }, { exId: 'ohp', reps: '8', rest: 90, sets: [{ id: 'z', type: 'N', w: '', r: '', done: false }] }] });
+// a crash (not a failed check) says why on the normal output: check.js shows only that
+process.on('unhandledRejection', e => { console.log('FAIL the test stopped: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); process.exit(1); });
 (async () => {
   const browser = await pw.chromium.launch(), errs = [];
   const open = async (o, keep) => {
@@ -70,13 +72,15 @@ const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
     const add = id => p.evaluate(id => { addToSession(id); return active.exercises.length - 1; }, id);
     const uniOf = i => p.evaluate(i => !!active.exercises[i].uni, i);
     // the L | R slice on the card's tools wheel: press the wheel button and slide to the slice (the real drag), let go = switched at once
+    // addToSession() glides to the new card 60 ms later; a slow machine then presses where the button was. Here the glide is a jump, and is waited for on both new cards, so nothing moves under the press (polling: on a timer; the default waits for screen frames, which a busy machine hardly draws, and can freeze for seconds)
+    await p.evaluate(() => { const go = showCard; window.__shown = []; window.showCard = el => { go(el, false); if(el) window.__shown.push(+el.dataset.x); }; });
     const pill = async i => { const r = await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-wheel]`); if(!c) throw new Error('no wheel button'); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i);
-      await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForTimeout(80);
+      await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForFunction(() => !!WHEEL, null, { timeout: 15000, polling: 50 }).catch(() => { throw new Error('the wheel did not open under the finger'); });
       const t = await p.evaluate(() => [WHEEL.cx, WHEEL.cy - 115 * WHEEL.k]);
       for(let s = 1; s <= 8; s++) await p.mouse.move(r[0] + (t[0] - r[0]) * s / 8, r[1] + (t[1] - r[1]) * s / 8);
-      await p.waitForFunction(() => WHEEL && WHEEL.hot === 'uni', null, { timeout: 3000 }).catch(() => { throw new Error('L | R slice not lit under the finger'); });   // the wheel follows on the next frame
+      await p.waitForFunction(() => WHEEL && WHEEL.hot === 'uni', null, { timeout: 15000, polling: 50 }).catch(() => { throw new Error('L | R slice not lit under the finger'); });   // the wheel follows on the next frame
       await p.mouse.up(); await p.waitForTimeout(300); };
-    const a = await add('dbcurl'), b = await add('pushdown');
+    const a = await add('dbcurl'), b = await add('pushdown'); await p.evaluate(ids => new Promise(done => { const look = () => ids.every(i => window.__shown.includes(i)) ? done() : setTimeout(look, 30); look(); }), [a, b]);
     const a0 = await uniOf(a), b0 = await uniOf(b);
     await pill(a);   // flip A only
     ok((await uniOf(a)) === !a0 && (await uniOf(b)) === b0, 'tapping the pill on one exercise leaves the other alone');
