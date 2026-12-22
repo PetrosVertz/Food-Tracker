@@ -129,7 +129,7 @@ strength(a){
       return null; },
 sets(){ let hs = null; try{ hs = AthleteState.get('training').hardSets7; }catch(e){} if(!hs || !hs.byGroup) return null;
       const items = Object.entries(hs.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v }));
-      if(!items.length) return null; const tot = items.reduce((s2, x) => s2 + x.v, 0), inR = items.filter(x => x.v >= SET_BAND[0] && x.v <= SET_BAND[1]).length;
+      if(!items.length) return null; const tot = hs.total != null ? hs.total : items.reduce((s2, x) => s2 + x.v, 0), inR = items.filter(x => x.v >= SET_BAND[0] && x.v <= SET_BAND[1]).length;
       return { title: T_('chSets'), html: hdr(F(Math.round(tot)), T_('chSetsU'), chip(T_('chInRange', { a: inR, b: items.length }), inR === items.length ? 'pos' : 'mute')) + hbars(items, T_('chSets'), SET_BAND)
         + legend([['t-acc', T_('chYourSets')], ['t-band', T_('chBandN', { a: SET_BAND[0], b: SET_BAND[1] })]]) + `<p class="cchalf">${E(T_('chHalf'))}</p>` }; },
 recovery(){ let s = null; try{ s = typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : null; }catch(e){} if(!s || !s.groups) return null;

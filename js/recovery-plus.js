@@ -188,15 +188,15 @@ const RecoveryCore = (() => {
   // the helpers: a head with 70%+ of the exercise's top head = 1, 30%+ = half, less = nothing. The parts of one muscle (upper / mid / lower chest; lats, upper back, traps) are one; muscles that only share a group (biceps and
   // triceps, front and rear delts) are counted apart and the group shows its best trained one, so 10-20 sets a week means the same for every group.
   // The attachment's own split counts when one was used (o.attMu). o.undone also counts sets still to do in the running workout.
-  // → { heads: { h: sets }, groups: { g: sets }, direct: { h: sets counted 1 only } }
+  // → { n: sets really done, heads: { h: sets }, groups: { g: sets }, direct: { h: sets counted 1 only } }
   const SETW = { full: .7, half: .3 }, UNIT = { chest_upper: 'chest', chest_mid: 'chest', chest_lower: 'chest', lats: 'back', upper_back: 'back', traps: 'back' }, unitOf = h => UNIT[h] || h;
   function setShares(mu){ const top = Math.max(0, ...Object.values(mu || {})), heads = {}, units = {}; if(!(top > 0)) return { heads, units };
     Object.entries(mu).forEach(([h, v]) => { const w = v >= top * SETW.full ? 1 : v >= top * SETW.half ? .5 : 0; if(!w || !GROUP[h]) return; heads[h] = w; units[unitOf(h)] = Math.max(units[unitOf(h)] || 0, w); });
     return { heads, units }; }
-  function countSets(list, ex, o){ o = o || {}; const out = { heads: {}, groups: {}, direct: {} }, un = {}, add = (m, k, v) => { m[k] = (m[k] || 0) + v; };
+  function countSets(list, ex, o){ o = o || {}; const out = { n: 0, heads: {}, groups: {}, direct: {} }, un = {}, add = (m, k, v) => { m[k] = (m[k] || 0) + v; };
     (Array.isArray(list) ? list : []).forEach(s => (s && Array.isArray(s.exercises) ? s.exercises : []).forEach(x => { if(!x || !x.exId) return; const mu = muWith(ex(x.exId), x, o.attMu); if(!mu) return;
       const n = (x.sets || []).filter(z => z && (z.done || (o.undone && !x.ended)) && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R').length; if(!n) return;
-      const w = setShares(mu); Object.entries(w.units).forEach(([u, v]) => add(un, u, v * n)); Object.entries(w.heads).forEach(([h, v]) => { add(out.heads, h, v * n); if(v === 1) add(out.direct, h, n); }); }));
+      out.n += n; const w = setShares(mu); Object.entries(w.units).forEach(([u, v]) => add(un, u, v * n)); Object.entries(w.heads).forEach(([h, v]) => { add(out.heads, h, v * n); if(v === 1) add(out.direct, h, n); }); }));
     Object.keys(GROUP).forEach(h => { const v = un[unitOf(h)]; if(v) out.groups[GROUP[h]] = Math.max(out.groups[GROUP[h]] || 0, v); });
     return out; }
   const groupSetsOf = (s, ex, attMu) => countSets([s], ex, { attMu }).groups;   // one workout, per muscle group
