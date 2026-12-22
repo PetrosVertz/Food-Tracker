@@ -830,7 +830,7 @@ const E2E = [
 function e2eAll() {
   const { execFile } = require('child_process'), jobs = Math.max(1, +process.env.CHECK_JOBS || Math.min(4, require('os').cpus().length));
   const run = x => new Promise(res => { const t0 = Date.now();
-    execFile(process.execPath, [path.join(root, x.f), ...(x.strict && STRICT ? ['--strict'] : [])], { timeout: x.t, maxBuffer: 64 << 20 }, (err, stdout) => res({ err, out: String(stdout || ''), s: (Date.now() - t0) / 1000 })); });
+    execFile(process.execPath, [path.join(root, x.f), ...(x.strict && STRICT ? ['--strict'] : [])], { timeout: x.t, maxBuffer: 64 << 20 }, (err, stdout, stderr) => res({ err, out: String(stdout || '') + (err ? '\n' + (String(stderr || '').match(/^.*Error: .*$/m) || [''])[0].replace(/^/, 'crashed: ') : ''), s: (Date.now() - t0) / 1000 })); });
   const res = new Array(E2E.length); let next = 0;
   const worker = async () => { while (next < E2E.length) { const i = next++; res[i] = await run(E2E[i]); } };
   // A file that failed while CHECK_JOBS browsers shared the machine runs once more ALONE, after the others (one at a time).

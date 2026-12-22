@@ -70,8 +70,14 @@ const act = (o) => ({ id: 'a1', date: new Date().toISOString().slice(0, 10), sta
     const add = id => p.evaluate(id => { addToSession(id); return active.exercises.length - 1; }, id);
     const uniOf = i => p.evaluate(i => !!active.exercises[i].uni, i);
     // the L | R slice on the card's tools wheel: press the wheel button and slide to the slice (the real drag), let go = switched at once
-    const pill = async i => { const r = await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-wheel]`); if(!c) throw new Error('no wheel button'); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i);
-      await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForTimeout(80);
+    // adding an exercise glides the page to it, and only the card you are on opens its wheel: wait for the page to rest, go to the card, wait until it is
+    // the current one (a slow machine used to press while the page was still gliding away: no wheel, the test crashed)
+    const rest = () => p.evaluate(() => new Promise((res, rej) => { const bd = $('sesBody'), t0 = performance.now(); let y = bd.scrollTop, since = t0;
+      const f = () => { const n = performance.now(); if(bd.scrollTop !== y || bd.classList.contains('paging')){ y = bd.scrollTop; since = n; } if(n - since > 400) return res(); if(n - t0 > 10000) return rej(new Error('the page never came to rest')); requestAnimationFrame(f); }; f(); }));
+    const goTo = async i => { await rest(); await p.evaluate(i => document.querySelector(`.exc[data-x="${i}"] [data-wheel]`).scrollIntoView({ block: 'center', behavior: 'instant' }), i); await rest();
+      await p.waitForFunction(i => { const c = document.querySelector(`.exc[data-x="${i}"]`); return +$('sesBody').dataset.cur === i && !c.matches('.after,.before,.far'); }, i, { timeout: 5000 }); };
+    const pill = async i => { await goTo(i); const r = await p.evaluate(i => { const c = document.querySelector(`.exc[data-x="${i}"] [data-wheel]`); if(!c) throw new Error('no wheel button'); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, i);
+      await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.waitForFunction(() => !!WHEEL, null, { timeout: 5000 });
       const t = await p.evaluate(() => [WHEEL.cx, WHEEL.cy - 115 * WHEEL.k]);
       for(let s = 1; s <= 8; s++) await p.mouse.move(r[0] + (t[0] - r[0]) * s / 8, r[1] + (t[1] - r[1]) * s / 8);
       await p.waitForFunction(() => WHEEL && WHEEL.hot === 'uni', null, { timeout: 3000 }).catch(() => { throw new Error('L | R slice not lit under the finger'); });   // the wheel follows on the next frame
