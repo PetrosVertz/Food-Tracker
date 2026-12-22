@@ -2014,6 +2014,7 @@ body.pillsunk .shopdock{translate:0 62px;opacity:0;pointer-events:none;transitio
 .ctext p{margin:0} .ctext p+p,.ctext p+ul,.ctext p+ol,.ctext ul+p,.ctext ol+p{margin-top:.65em}
 .ctext ul,.ctext ol{margin:0;padding-left:1.3em} .ctext li+li{margin-top:.3em} .ctext b{font-weight:var(--w-bold)}
 .cmsg.bot .ccacts{justify-content:flex-start}
+.ccard.cicard .ccacts:has(>.ccbtn:nth-child(3)) .ccbtn{flex:1 1 auto;min-width:0;padding:0 8px}   /* Away Mode: three answers share the row inside the card */
 .cme{max-width:85%;border-radius:20px 20px 6px 20px;font-size:16px;line-height:1.5;box-shadow:none}
 :root[data-theme="light"] .cme{background:var(--t-sel);border:0}
 /* a keyword question: outlined, no fill, faint text, a plain question mark the size of the text */

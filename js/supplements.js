@@ -37,13 +37,14 @@ function suppGroup(s){ if(s.often === 'asneeded' || s.often === 'needed') return
   return { morning: 'morning', breakfast: 'morning', lunch: 'midday', dinner: 'evening', bed: 'bed' }[ts[0]] || 'any'; }
 const suppDueOn = (s, d) => s.often === 'asneeded' || s.often === 'needed' ? false : s.often === 'training' ? typeof dayInfo === 'function' && dayInfo(d).type === 'gym' : true;
 const suppBorn = s => { const c = s.createdAt ? new Date(s.createdAt) : null; return c && !isNaN(c) ? c.toLocaleDateString('en-CA') : ''; };
+const suppAway = d => typeof Away !== 'undefined' && Away.isOff(d);   // Away Mode: not taken on an away day = grey, never a miss, and the run goes on
 // this week, Monday to Sunday: 'y' taken, 'n' missed, '' grey (not on the list yet / not due), 'f' a day still to come; today gets ' t'
 function suppWeek(s, d0){ const dow = (new Date(d0 + 'T12:00:00').getDay() + 6) % 7, born = suppBorn(s);
   return Array.from({ length: 7 }, (_, i) => { const d = addDays(d0, i - dow), took = takesOf(d, s.id).length > 0;
-    if(d > d0) return 'f'; if(d === d0) return took ? 'y t' : 't'; if(took) return 'y'; return born && d < born ? '' : suppDueOn(s, d) ? 'n' : ''; }); }
+    if(d > d0) return 'f'; if(d === d0) return took ? 'y t' : 't'; if(took) return 'y'; return (born && d < born) || suppAway(d) ? '' : suppDueOn(s, d) ? 'n' : ''; }); }
 // days in a row taken (days it was not due are skipped; today counts once taken)
 function suppStreak(s, d0){ const born = suppBorn(s); let n = takesOf(d0, s.id).length ? 1 : 0;
-  for(let i = 1; i < 120; i++){ const d = addDays(d0, -i); if(born && d < born) break; if(takesOf(d, s.id).length){ n++; continue; } if(suppDueOn(s, d)) break; }
+  for(let i = 1; i < 120; i++){ const d = addDays(d0, -i); if(born && d < born) break; if(takesOf(d, s.id).length){ n++; continue; } if(suppDueOn(s, d) && !suppAway(d)) break; }
   return n; }
 const SP = { day: null, n: null, done: null, fresh: null };
 const SWD = () => t('wdShort').split(' ');   // Sun Mon … (the app's short weekday names)
