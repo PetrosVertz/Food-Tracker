@@ -67,7 +67,7 @@ const pills = p => p.evaluate(() => [...document.querySelectorAll('#ghWeek .wpd'
     // Streak Rules: its own window, opened from the pill; Back returns to the streak window
     await p.evaluate(() => document.querySelector('[data-stkrules]').scrollIntoView()); await p.click('[data-stkrules]'); await p.waitForTimeout(700);
     s = await p.evaluate(() => { const b = $('stkRulesBody'), bd = b.closest('.pop-bd'); return { open: $('ovStkRules').classList.contains('open'), cards: b.querySelectorAll('.srcard').length, rows: [...b.querySelectorAll('dl>div')].map(r => r.querySelectorAll('.stkbdg').length + ' ' + r.querySelector('dd').textContent).join(' | '), text: b.textContent, wide: bd.scrollWidth - bd.clientWidth }; });
-    must(s.open && s.cards === 4 && s.rows === '1 1 Shield | 2 2 Shields | 0 Back to 0' && /up to 4/.test(s.text) && s.wide <= 0, 'Streak Rules window: four cards, a missed week costs 1 or 2 Shields or the streak (' + s.rows + ')');
+    must(s.open && s.cards === 5 && /Away Mode/.test(s.text) && s.rows === '1 1 Shield | 2 2 Shields | 0 Back to 0' && /up to 4/.test(s.text) && s.wide <= 0, 'Streak Rules window: five cards (Away Mode last), a missed week costs 1 or 2 Shields or the streak (' + s.rows + ')');
     await p.click('#ovStkRules .pbk'); await p.waitForTimeout(500);
     s = await p.evaluate(() => [$('ovStkRules').classList.contains('open'), $('ovStreak').classList.contains('open')].join());
     must(s === 'false,true', 'Back from Streak Rules returns to the streak window (' + s + ')');

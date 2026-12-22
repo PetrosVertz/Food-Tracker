@@ -62,7 +62,7 @@ const AthleteContext = (() => {
       else if(s.status === 'planned_gym') st = `gym day${s.plan && s.plan.kind === 'inferred' ? ' (guessed from last week, not set)' : ' planned'}${wkName(s.plan)}, not trained yet`;
       else if(s.status === 'rest') st = `rest day${s.plan && s.plan.kind === 'inferred' ? ' (guessed)' : ''}`;
       else st = 'schedule unknown';
-      return `Now: ${s.date} (${WD[d.getDay()]}); ${st}.${s.tomorrow ? ` Tomorrow: ${s.tomorrow.type === 'gym' ? 'gym' + wkName(s.tomorrow) : 'rest'}${s.tomorrow.kind === 'inferred' ? ' (guess)' : ''}.` : ''}`; },
+      return `Now: ${s.date} (${WD[d.getDay()]}); ${st}.${s.tomorrow ? ` Tomorrow: ${s.tomorrow.type === 'gym' ? 'gym' + wkName(s.tomorrow) : 'rest'}${s.tomorrow.kind === 'inferred' ? ' (guess)' : ''}.` : ''}${typeof Away !== 'undefined' ? Away.aiLine() : ''}`; },
     dayplan(){ let fu = ''; try{ fu = typeof Fuel !== 'undefined' ? Fuel.coachLine() : ''; }catch(e){}   // Dec 2026: Carb and Protein Timing, today's windows with eaten / suggested (js/fuel.js)
       return (dayPlan(S('schedule')) + fu).trim(); },   // C5: its own part (after Now), so a small budget can drop it whole
     nutrition(){ const n = S('nutrition');

@@ -446,6 +446,12 @@ Return ONLY JSON: {"reply": string}`, img);
       { label: t('ciNotNow'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key, true); ch.update(cd, { done: t('ciDismissed') }); } },
       { label: t('ciShowMe'), primary: true, pill: true, run(cd, ch){ if(cd.done) return; const r = typeof AthleteActions !== 'undefined' ? AthleteActions.propose([{ id: 'setTargets', args: ci.tgt, why: t('ciTgtWhy') }], 'food') : { cards: [] };
         AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciShown') }); if(r.cards.length) ch.cards(r.cards); } } ] }] };
+    // Away Mode (js/away.js): Travelling / Sick start the pause from the day the routine broke, Just A Break counts as normal days; nothing sent to the AI
+    if(ci.away && ci.away.from && typeof Away !== 'undefined'){ const aw = (k, o) => (cd, ch) => { if(cd.done) return; const r = Away.answer(k, { ask: { key: ci.key }, from: ci.away.from, ...(o || {}) }); if(!r){ ch.update(cd, { done: t('actStale') }); return; }
+        AthleteCheckins.dismiss(ci.key, k === 'break'); ch.update(cd, { done: r.text, ...(r.undo ? { undo: r.undo } : {}) }); };
+      return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, away: ci.away }, cards: [{ cid: uid(), cls: 'cicard', title: t('awTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: ci.away.rev
+        ? [{ label: t('awBack'), pill: true, run: aw('stop') }, { label: t('awStill'), primary: true, pill: true, run: aw('still') }]
+        : [{ label: t('awBreak'), pill: true, run: aw('break') }, { label: t('awWhy_sick'), pill: true, run: aw('start', { why: 'sick' }) }, { label: t('awWhy_travel'), primary: true, pill: true, run: aw('start', { why: 'travel' }) }] }] }; }
     // owner 8 Dec 2026: an odd jump → Recalibrate (profile.exCalib, with Undo) or Keep As Is; nothing sent to the AI
     if(ci.odd && ci.odd.exId) return { who: 'bot', ci: { key: ci.key, text: ci.text, ask: ci.ask, chart: null, odd: ci.odd }, cards: [{ cid: uid(), cls: 'cicard', title: t('ciTitle'), sub: ci.text, body: '', ...(done ? { done } : {}), actions: [
       { label: t('ciOddKeep'), pill: true, run(cd, ch){ if(cd.done) return; AthleteCheckins.dismiss(ci.key); ch.update(cd, { done: t('ciOddKeepDone') }); } },
