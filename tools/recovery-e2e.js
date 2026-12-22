@@ -61,6 +61,20 @@ function seed(sex, withHistory){
   { const g = await p.evaluate(() => { const b = [...document.querySelectorAll('#recFig svg')].map(x => x.getBoundingClientRect()), m = document.querySelector('#recFig path[data-h="biceps"]').getBoundingClientRect();
       return { n: b.length, h: b.map(x => Math.round(x.height)), side: b.length === 2 && b[1].left >= b[0].right && Math.abs(b[1].top - b[0].top) < 2, w: b.length === 2 ? Math.round(b[1].right - b[0].left) : 0, bw: Math.round(m.width) }; });
     ok(!s.fits && g.n === 2 && g.side && g.w >= 340 && g.h.every(h => h >= 430), `the body is big: front and back side by side, ${g.w} px wide, ${g.h.join(' and ')} px tall (was 290); the page scrolls`); }
+  // owner 22 Dec 2026: a press on a white line or a thin gap between muscles opens the nearest muscle (it used to do nothing on a third of the body)
+  { await p.evaluate(() => document.querySelector('.rxbody2').scrollIntoView({ block: 'center' })); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const fig = $('recFig'), D = 'path[data-h]', G = x => x && x.matches(D) && RecoveryCore.GROUP[x.dataset.h], b = fig.getBoundingClientRect(), o = { line: 0, dead: 0, wrong: 0, spot: null };
+      for(let y = b.top + 40; y < b.bottom - 30; y += 7) for(let x = b.left + 2; x < b.right; x += 7){ const el = document.elementFromPoint(x, y); if(!fig.contains(el)) continue;
+        const p = raPressAt(fig, D, { target: el, clientX: x, clientY: y }, G);
+        if(G(el)){ if(p !== el) o.wrong++; continue; }
+        const near = [[4, 0], [-4, 0], [0, 4], [0, -4]].map(([a, c]) => G(document.elementFromPoint(x + a, y + c))); if(!near.some(Boolean)) continue; o.line++; if(!p) o.dead++;
+        if(near.every(g => g === 'quads')) o.spot = [x, y]; }
+      const hd = fig.querySelector('svg').getBoundingClientRect(), hx = hd.left + hd.width / 2, hy = hd.top + 25; o.head = raPressAt(fig, D, { target: document.elementFromPoint(hx, hy), clientX: hx, clientY: hy }, G); return o; });
+    ok(r.line > 100 && !r.dead && !r.wrong && !r.head, `no dead spots between muscles: ${r.line} presses on lines and gaps, ${r.dead} did nothing; ${r.wrong} moved off the muscle pressed; the face stays quiet`);
+    ok(!!r.spot, 'found a white line on the thigh');
+    if(r.spot){ await p.mouse.click(r.spot[0], r.spot[1]); await p.waitForTimeout(700); ok(await isOpen(p, 'ovRecMu') && await p.evaluate(() => REC_MU === 'quads'), 'a real press on a white line of the thigh opens Quads');
+      await p.evaluate(() => close('ovRecMu')); await p.waitForTimeout(500); }
+    await p.evaluate(() => { $('pgGym').scrollTop = 0; }); await p.waitForTimeout(500); }
   { const pg = p.locator('#pgGym'); await p.mouse.move(195, 600);
     for(let i = 0; i < 12; i++){ await p.mouse.wheel(0, 12); await p.waitForTimeout(30); } await p.waitForTimeout(600);
     const a = await p.evaluate(() => ({ tuck: $('pgGym').classList.contains('pctuck'), bar: $('rail').getBoundingClientRect().height, y: $('pgGym').scrollTop }));

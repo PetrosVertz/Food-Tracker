@@ -211,6 +211,12 @@ async function run(browser, port){
     const g2 = await mp('calves'); await p.mouse.click(g2.x, g2.y); await wait(p, 350);
     cx = await p.evaluate(() => ({ mode: CX.mode, mus: CX.mus.join(), st: CX.stage, done: !!document.querySelector('.cxdone'), lit: document.querySelectorAll('#cxMap .cxm.sel').length }));
     must(cx.mode === 'map-multi' && cx.mus === 'quads,calves' && cx.st === 'equipment' && !cx.done && cx.lit >= 2, 'map hold: several muscles, lit on the map, no Done/head step');
+    { const sp = await p.evaluate(() => { const vp = $('cxVp'), at = (x, y) => { const e = document.elementFromPoint(x, y); return e && vp.contains(e) ? e.dataset.cm : undefined; }; vp.scrollIntoView({ block: 'center' }); const b = vp.getBoundingClientRect();   // a white line inside a muscle that is not chosen yet
+        for(let y = b.top + 4; y < b.bottom - 4; y += 1) for(let x = b.left + 4; x < b.right - 4; x += 1){ const e = document.elementFromPoint(x, y); if(!vp.contains(e) || at(x, y)) continue; const m = at(x + 2, y);
+          if(m && !cxHas(m) && [[-2, 0], [0, 2], [0, -2]].every(([c, d]) => at(x + c, y + d) === m)) return [x, y, m]; } return null; });
+      must(!!sp, 'map: found a white line inside a muscle');
+      if(sp){ await p.mouse.click(sp[0], sp[1]); await wait(p, 350); must(await p.evaluate(m => CX.mus.includes(m), sp[2]), `map: a press on a white line picks the muscle around it (${sp[2]})`);
+        await p.mouse.click(sp[0], sp[1]); await wait(p, 350); must(await p.evaluate(() => CX.mus.join() === 'quads,calves'), 'map: the same press again takes it off'); } }
     await p.click('[data-zoom="in"]'); await wait(p, 100); const z = await p.evaluate(() => CX.zoom);
     const g3 = await mp('calves'); await p.mouse.move(g3.x, g3.y); await p.mouse.down(); await p.mouse.move(g3.x + 40, g3.y + 30, { steps: 5 }); await p.mouse.up(); await wait(p, 200);
     cx = await p.evaluate(() => ({ mus: CX.mus.join(), px: CX.px }));

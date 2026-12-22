@@ -136,6 +136,19 @@ function raExerciseSVG(mu, o){
   return recoveryAnatomySVG({ sex: S, view: fig === 'f' ? 'front' : 'back', colorsByHead: cols, crop: [cx - cw / 2, cy - ch / 2, cw, ch], idPrefix: P, w: o.w, h: o.h });
 }
 
+// ---------- which muscle a finger meant (the big RECOVERY+ body and the creator's tap map) ----------
+// The white lines, highlights and thin gaps between the muscles cover about a third of the drawing: a press there goes to the nearest muscle
+// (within RA_REACH screen px) instead of doing nothing. A press right on a muscle is always that muscle; the head, the middle of a hand or a foot stay quiet.
+// root: the figure's box, sel: the muscle paths, ok(path): may this path be pressed (default: all). Returns the path or null.
+const RA_REACH = 14;
+function raPressAt(root, sel, e, ok){
+  const hit = el => { const p = el && el.closest && el.closest(sel); return p && root.contains(p) && (!ok || ok(p)) ? p : null; };
+  const own = hit(e.target); if(own) return own;
+  if(!root.contains(e.target)) return null;
+  for(let r = 2; r <= RA_REACH; r += 2) for(let i = 0; i < 12; i++){ const a = i * Math.PI / 6, p = hit(document.elementFromPoint(e.clientX + r * Math.cos(a), e.clientY + r * Math.sin(a))); if(p) return p; }
+  return null;
+}
+
 // ---------- the creator's tap map on the new figure (owner 8 Dec 2026: Create Custom Exercise uses the RECOVERY+ figures) ----------
 // o: { sex, muscleOf(headId) → creator muscle or null, colorOf(muscle) → css colour, idPrefix, maxWidth }. Every region a muscle stands for is a
 // <path class="cxm" data-cm> (js/excreate.js handles taps, .sel / .pri come from there); its fill comes from CSS (.ra-sel .cxm in workout.css):
