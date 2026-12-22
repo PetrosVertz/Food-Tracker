@@ -1175,9 +1175,51 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
     check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
     const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
-    check(/What the app learned about them[^\n]*experience beginner \(high; from workouts strength vs body weight\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
+    check(/What the app learned about them[^\n]*experience beginner \(medium; from workouts strength vs body weight\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
+  }
+  // Dec 2026 (owner: "I never skip dips or pull-ups", "I am not a beginner"): the learned lines on real-life data
+  {
+    const X = { console: {}, window: {} }; vm.createContext(X); vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/data/gym.js'), 'utf8') + '\n;this.__T = { TIER_STD, TIER_VARIANT };', X); const { TIER_STD, TIER_VARIANT } = X.__T;
+    const EX = { dips: ['Chest dips', 'chest', 'bodyweight'], pullup: ['Pull-up', 'back', 'bodyweight'], incline_bench: ['Incline bench press', 'chest', 'barbell'], seated_row: ['Seated cable row', 'back', 'cable'], machine_row: ['Row machine', 'back', 'machine'],
+      pushdown: ['Triceps pushdown', 'arms', 'cable'], hack_squat: ['Hack squat', 'quads', 'machine'], lying_curl: ['Lying leg curl', 'hamstrings', 'machine'], machine_thrust: ['Hip thrust machine', 'glutes', 'machine'], ez_preacher: ['EZ-bar preacher curl', 'arms', 'barbell'], db_bench: ['Dumbbell bench', 'chest', 'dumbbell'] };
+    const mk = () => { const A = boot(), { c } = A; c.saveProfile = () => {}; c.latestWeight = () => 70; c.exById = id => EX[id] ? { id, en: EX[id][0], m: EX[id][1], e: EX[id][2] } : null; c.exName = id => EX[id][0];
+      c.e1rm = (w, r, id) => { const L = EX[id][2] === 'bodyweight' ? 70 + (+w || 0) : +w || 0; return r >= 1 && r <= 20 && L > 0 ? L * (1 + r / 30) : 0; };
+      c.tierStd = id => { const v = TIER_VARIANT[id], base = v ? v[0] : id, s = TIER_STD[base]; return s ? { s, k: v ? v[1] : 1, base } : null; }; return A; };
+    const Z = (w, r, n, x) => Array.from({ length: n || 2 }, () => ({ w, r, done: true, ...(x || {}) }));
+    const push = (A, ago, tplId, list) => A.c.sessions.push(session('r' + A.c.sessions.length, addDays(TODAY, -ago), { tplId, exercises: list.map(([exId, sets]) => ({ exId, sets })) }));
+    const tp = (id, name, ids) => ({ id, name, exercises: ids.map(exId => ({ exId, sets: 3, reps: '8', rest: 120 })) });
+    const petros = () => { const A = mk(); A.c.tpls = [tp('p', 'PUSH', ['dips', 'incline_bench']), tp('q', 'PULL', ['pullup'])];
+      [30, 23, 16, 9].forEach((d, i) => { push(A, d, 'p', [['dips', Z(i % 2 ? '' : 0, 15, i > 1 ? 1 : 3)], ['incline_bench', Z(70, 7)]]);
+        push(A, d - 1, 'q', [['pullup', Z('', 12, i > 1 ? 1 : 3)], ['seated_row', Z(55.3, 8)], ['machine_row', Z(54.3, 9)], ['pushdown', Z(9.1, 8, 2, { side: 'L' })]]);
+        push(A, d - 2, null, [['hack_squat', Z(40, 10)], ['lying_curl', Z(29.5, 7)], ['machine_thrust', Z(25, 6)]]); }); return A; };
+    const A = petros(), h = A.AthleteState.habits();
+    check(!h.skips.length && !h.swaps.length, `profiler: bodyweight sets (no kg typed, or 0) are done sets: dips and pull-ups are never "left out" or "swapped", also with a set less (${JSON.stringify([h.skips, h.swaps])})`);
+    check(A.AthleteState.experience().level === 'intermediate', `profiler: intermediate press and pull, light leg machines and one-arm pushdowns → intermediate, not a beginner (${JSON.stringify(A.AthleteState.experience())})`);
+    // still finds the real ones
+    const R = mk(); R.c.tpls = [tp('q', 'PULL', ['pullup', 'machine_row'])]; [30, 23, 16, 9].forEach(d => push(R, d, 'q', [['seated_row', Z(55, 8)], ['machine_row', Z(54, 9)]]));
+    check(R.AthleteState.habits().swaps.some(x => x.from === 'pullup' && x.to === 'seated_row'), 'profiler: a pull-up that really is replaced every time is still a swap');
+    const N = mk(); N.c.tpls = [tp('q', 'PULL', ['machine_row', 'pullup'])]; [40, 33, 26, 19].forEach(d => push(N, d, 'q', [['machine_row', Z(54, 9)]])); push(N, 5, 'q', [['machine_row', Z(54, 9)], ['pullup', Z('', 10)]]);
+    check(!N.AthleteState.habits().skips.length, 'profiler: an exercise added to the saved workout later was not skipped before that');
+    const O = mk(); O.c.tpls = [tp('q', 'PULL', ['machine_row', 'pullup'])]; [30, 23, 16, 9].forEach(d => { push(O, d, 'q', [['machine_row', Z(54, 9)]]); push(O, d - 2, null, [['pullup', Z('', 10)]]); });
+    check(!O.AthleteState.habits().skips.length, 'profiler: missing in one saved workout but done in others lately → not "you usually leave out"');
+    // the level: what they told the app
+    const B = mk(); [20, 10].forEach(d => push(B, d, null, [['incline_bench', Z(35, 8)], ['hack_squat', Z(40, 8)]]));
+    check(B.AthleteState.experience().level === 'beginner', 'level: light on every kind of lift, nothing typed → beginner');
+    B.c.profile.expSelf = 'some'; check(B.AthleteState.experience().level === 'intermediate' && B.AthleteState.experience().basis === 'told' && B.AthleteProfile.experienceLevel().src === 'profile', 'level: 1-3 years typed → never called a beginner because of light weights');
+    B.c.profile.expSelf = 'years'; check(B.AthleteState.experience().level === 'intermediate', 'level: years typed lifts the measured level one step, not to advanced');
+    B.c.profile.expSelf = 'new'; check(B.AthleteState.experience().level === 'beginner', 'level: typed new + light lifts → beginner');
+    A.c.profile.expSelf = 'new'; check(A.AthleteState.experience().level === 'intermediate', 'level: typed new but lifts intermediate → the lifts win');
+    const M = mk(); [20, 10].forEach(d => push(M, d, null, [['incline_bench', Z(70, 7)], ['hack_squat', Z(40, 8)]]));
+    check(M.AthleteState.experience().level === 'unknown', 'level: strong press, light legs, nothing else → no guess');
+    // recovery speed: three groups a little slow, but RECOVERY+ right in 31 of 36 checks → no "you need more rest"
+    const rp = (sc) => { const Q = petros(); Q.c.RecoveryPlus = { snapshot: () => ({ personal: { groups: { arms: { f: 1.06, basis: 'workouts' }, shoulders: { f: 1.05, basis: 'workouts' }, calves: { f: 1.06, basis: 'workouts' } } } }), score: () => sc }; return Q.AthleteState.habits().recov; };
+    check(rp({ n: 36, right: 31, fast: 0, slow: 5 }) === 'normal' && rp({ n: 20, right: 10, fast: 0, slow: 10 }) === 'slower', 'recovery speed: a label only when the checks back it up');
+    // best rep range: two good days are luck, not a habit
+    const L = mk(); [[30, 41, 1], [26, 38, 6], [22, 37, 4], [18, 27, 1], [14, 31, 1], [10, 36, 7], [6, 38, 7]].forEach(([d, w, r]) => push(L, d, null, [['ez_preacher', Z(w, r)]]));
+    L.c.sessions.splice(1, 1); check(!L.AthleteState.habits().reps.length, `best rep range: not from fewer than 3 workouts in that range (${JSON.stringify(L.AthleteState.habits().reps)})`);
+    const G = petros(); G.c.profile.strengthGoals = [{ exId: 'pullup', kg: 20, reps: 1 }]; check(G.AthleteState.strengthEta(G.AthleteState.strengthGoals()[0]).cur > 90, 'strength goal: bodyweight pull-ups count towards a weighted pull-up goal');
   }
   // Coaches 3.0 C11: About You shows the equipment learned from what they log (Not Right → GymIntel stops filtering)
   {

@@ -1696,10 +1696,11 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   cycDel: ['Delete Cycle Data', 'Διαγραφή Δεδομένων Κύκλου'], cycDelQ: ['Delete all your cycle data from this app?', 'Να διαγραφούν όλα τα δεδομένα του κύκλου σου από την εφαρμογή;'],
   cycDelYes: ['Delete', 'Διαγραφή'], cycDeleted: ['Cycle data deleted', 'Τα δεδομένα του κύκλου διαγράφηκαν'],
   // Coaches 3.0 C10: experience level (What Your Coach Thinks Of You)
-  thkExpB: ['Fairly new to lifting: weights can go up quickly', 'Λίγος καιρός στα βάρη: τα κιλά μπορούν να ανεβαίνουν γρήγορα'],
+  thkExpB: ['Building your strength base: weights can go up quickly', 'Χτίζεις τη βάση της δύναμής σου: τα κιλά μπορούν να ανεβαίνουν γρήγορα'],
   thkExpI: ['Intermediate lifter: steady progress week to week', 'Μεσαίο επίπεδο: σταθερή πρόοδος από εβδομάδα σε εβδομάδα'],
   thkExpA: ['Advanced lifter: progress is slower and earned', 'Προχωρημένο επίπεδο: η πρόοδος είναι πιο αργή και κερδίζεται'],
   thkExpSubS: ['From your strength for your body weight. Weight suggestions follow it.', 'Από τη δύναμή σου σε σχέση με το βάρος σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  thkExpSubT: ['From what you told the app and your workouts. Weight suggestions follow it.', 'Από όσα είπες στην εφαρμογή και τις προπονήσεις σου. Οι προτάσεις κιλών το ακολουθούν.'],
   thkExpSubH: ['From your months of training. Weight suggestions follow it.', 'Από τους μήνες προπόνησής σου. Οι προτάσεις κιλών το ακολουθούν.'],
   // Coaches 3.0 C11: equipment learned from what you log (What Your Coach Thinks Of You)
   thkEquip: ['Equipment you use: {x}', 'Εξοπλισμός που χρησιμοποιείς: {x}'],
@@ -1751,7 +1752,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkSwap: ['You usually do {b} instead of {a}', 'Συνήθως κάνεις {b} αντί για {a}'],
   thkReps: ['Your best rep range: {l}', 'Το καλύτερο εύρος επαναλήψεών σου: {l}'], thkRepsSub: ['Where your estimated max went up the most', 'Εκεί που ανέβηκε περισσότερο το εκτιμώμενο μέγιστό σου'],
   thkRecFast: ['You usually recover a bit faster than expected', 'Συνήθως αναρρώνεις λίγο πιο γρήγορα από το αναμενόμενο'], thkRecSlow: ['You usually need a bit more rest than expected', 'Συνήθως χρειάζεσαι λίγη παραπάνω ξεκούραση από το αναμενόμενο'],
-  thkRecSub: ['From how you lifted before RECOVERY+ said ready. RECOVERY+ still decides.', 'Από το πώς σήκωσες πριν σε δείξει έτοιμο το RECOVERY+. Αποφασίζει πάντα το RECOVERY+.'],
+  thkRecSub: ['From how your workouts went for the rest you had. RECOVERY+ still decides.', 'Από το πώς πήγαν οι προπονήσεις σου με την ξεκούραση που είχες. Αποφασίζει πάντα το RECOVERY+.'],
   ciLight: ['After 5 weeks of steady training, {n} of your main lifts are below their recent best. A lighter week usually brings them back.', 'Μετά από 5 εβδομάδες σταθερής προπόνησης, {n} από τις βασικές σου ασκήσεις είναι κάτω από το πρόσφατο καλύτερό τους. Μια πιο ελαφριά εβδομάδα συνήθως τις φέρνει πίσω.'],
   ciLightAsk: ['Do I need a lighter week?', 'Χρειάζομαι μια πιο ελαφριά εβδομάδα;'], ciLightName: ['Lighter {n}', 'Ελαφριά {n}'],
   ciLightWhy: ['Same exercises with about 60% of the sets. Use a little less weight and stop 2–3 reps before failure, then go back to your usual plan.', 'Ίδιες ασκήσεις με περίπου το 60% των σετ. Βάλε λίγο λιγότερο βάρος και σταμάτα 2–3 επαναλήψεις πριν την αποτυχία, μετά γύρνα στο κανονικό σου πρόγραμμα.'],

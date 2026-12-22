@@ -156,7 +156,7 @@ const AthleteContext = (() => {
       const why = x => `(${x.conf}; from ${String(x.src).replace(/[()]/g, '').replace(/ +/g, ' ')})`;
       const txt = x => x.key === 'experience' ? `experience ${x.value} ${why(x)}: ${how[x.value] || ''}; the app's weight suggestions already follow this`
         : x.key === 'trainsPerWeek' ? `trains about ${x.value} days a week ${why(x)}`
-        : x.key === 'recoverySpeed' ? `${x.value === 'faster' ? 'training a little before RECOVERY+ said ready usually went fine for them (may recover a bit faster)' : 'training before RECOVERY+ said ready usually went worse for them (may need a bit more rest)'} ${why(x)}; a label only, RECOVERY+ states still rule` : '';
+        : x.key === 'recoverySpeed' ? `${x.value === 'faster' ? 'their workouts usually went better than expected for the rest they had (may recover a bit faster)' : 'their workouts usually went worse than expected for the rest they had (may need a bit more rest)'} ${why(x)}; a label only, RECOVERY+ states still rule` : '';
       const out = L.map(txt).filter(Boolean);
       // Learning 1.0 batch 6: from the Athlete Picture, how right the app's own numbers have been for them, and the food ↔ lifting link (only
       // ever present when sure; a link, never a cause)

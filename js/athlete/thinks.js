@@ -103,7 +103,7 @@ const CoachThinks = (() => {
     // Coaches 3.0 C11: the equipment they use, learned from what they log (Not Right → no equipment filter for suggestions)
     let eqU = null; try{ eqU = typeof GymIntel !== 'undefined' && GymIntel.equipment && (typeof sessions !== 'undefined' ? sessions : []).length >= 5 ? GymIntel.equipment() : null; }catch(e){}
     if(eqU && eqU.types.length) out.push({ key: 'equip', group: 'gym', text: T_('thkEquip', { x: list(eqU.types.map(e => typeof EL === 'function' ? EL(e) : e)) }), sub: eqU.machines.length ? T_('thkEquipSubM', { n: eqU.machines.length }) : T_('thkEquipSub') });
-    if(xp && xp.level !== 'unknown') out.push({ key: 'exp', group: 'gym', text: T_({ beginner: 'thkExpB', intermediate: 'thkExpI', advanced: 'thkExpA' }[xp.level]), sub: T_(xp.basis === 'strength' ? 'thkExpSubS' : 'thkExpSubH') });
+    if(xp && xp.level !== 'unknown') out.push({ key: 'exp', group: 'gym', text: T_({ beginner: 'thkExpB', intermediate: 'thkExpI', advanced: 'thkExpA' }[xp.level]), sub: T_({ strength: 'thkExpSubS', told: 'thkExpSubT' }[xp.basis] || 'thkExpSubH') });
     const o = off(); return out.filter(x => !o.includes(x.key)); }
 
   // Coaches 3.0 B6: the goal timeline in words ({ text }) from AthleteState.goalEta(); dates as "around 14 March" (8 weeks or less) or "around March 2027"

@@ -150,7 +150,7 @@ function fhBurst(box){ const b = document.createElement('div'); b.className = 's
   box.appendChild(b); setTimeout(() => b.remove(), 1000); }
 // Athlete Profile: stats only, all from the Athlete Picture (what the app worked out, the user's corrections first). A tap shows where a stat comes from.
 function fhFacts(){ const get = k => { try{ return AthletePicture.get(k); }catch(e){ return null; } }, LV = ['beginner', 'intermediate', 'advanced'], RC = ['slower', 'normal', 'faster'];
-  const x = get('experience'), xl = x ? { level: x.value, src: x.fixed ? 'you' : 'lifts' } : (() => { const e = AthleteProfile.experienceLevel(); return { level: e.level, src: e.src === 'history' ? 'lifts' : 'you' }; })(), lv = LV.indexOf(xl.level);
+  const x = get('experience'), xl = x ? { level: x.value, src: x.fixed || /told/.test(x.src) ? 'you' : 'lifts' } : (() => { const e = AthleteProfile.experienceLevel(); return { level: e.level, src: e.src === 'history' ? 'lifts' : 'you' }; })(), lv = LV.indexOf(xl.level);
   const w = get('trainsPerWeek'), pd = AthleteProfile.visible().trainDays, days = Math.min(7, Math.round((w ? +w.value : pd) || 0)), b = get('maintenanceKcal'), r = get('recoverySpeed'), rv = r ? RC.indexOf(r.value) : -1;
   return [{ k: 'level', v: lv < 0 ? null : t('fhLv_' + xl.level), src: xl.src, n: lv + 1, of: 3 },
     { k: 'train', v: days > 0 ? t(days === 1 ? 'fhDay1' : 'fhDays', { n: days }) : null, src: w ? w.fixed ? 'you' : 'weeks' : 'plan', n: days, of: 7 },

@@ -249,6 +249,9 @@ const Profiler = (() => {
     r.progress = progress(m, r.recovery.check);
     // Learning 1.0 batch 2: the silent scorecard (how right the app has been: recovery expected vs actual, next-weight suggestions reached)
     try{ r.scorecard = typeof AthleteScore !== 'undefined' ? AthleteScore.summary() : null; }catch(e){ r.scorecard = null; }
+    // Dec 2026: what the app concluded about the person and from what, so a wrong line on the Athlete Profile page can be traced from this file
+    try{ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, h = St && St.habits ? St.habits() : null, CT = typeof CoachThinks !== 'undefined' ? CoachThinks : null;
+      r.learned = St ? { typedExperience: (g('profile') || {}).expSelf || null, experience: St.experience ? St.experience() : null, habits: h ? { skips: h.skips, swaps: h.swaps, reps: h.reps, recovery: h.recov } : null, hidden: CT ? CT.off() : [] } : null; }catch(e){ r.learned = null; }
     r.log = { opensPerDay: m.opens, errors: m.errors, workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { weekPlannerAdvanced: r.settings.weekPlannerAdvanced, usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };

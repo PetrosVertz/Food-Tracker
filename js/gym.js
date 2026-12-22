@@ -1529,7 +1529,7 @@ function planFor(d){ const wd = new Date(d + 'T12:00:00').getDay(); const p = gy
 const tierBody = () => { const bw = (typeof latestWeight === 'function' && latestWeight()) || (targets && +targets.bw) || 0, sex = profile && profile.sex;
   return bw > 30 && (sex === 'm' || sex === 'f') ? { bw, sex } : null; };
 // the standard an exercise is measured against: [Beginner…Elite ratios, strength next to the board lift] or null (no tiers)
-function tierStd(exId){ const v = TIER_VARIANT[exId], base = v ? v[0] : exId, s = TIER_STD[base]; return s ? { s, k: v ? v[1] : 1 } : null; }
+function tierStd(exId){ const v = TIER_VARIANT[exId], base = v ? v[0] : exId, s = TIER_STD[base]; return s ? { s, k: v ? v[1] : 1, base } : null; }
 // one summary per workout with this lift, for rankParts(): finished normal sets only (no warm-ups, drops or the right side of L/R);
 // estimated 1RMs from sets of 1–12 reps, volume from every such set; saved workouts + the live one (noLive: saved workouts only)
 function tierList(exId, noLive){ const out = [];
