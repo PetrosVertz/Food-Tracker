@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // RECOVERY+ in the real app (Playwright): seeds workouts + a plan, opens #gym-rec and checks the page rules, then (with --shots DIR)
 // saves phone screenshots. Run: node tools/recovery-e2e.js [--shots DIR] [--root PATH]   (exit 1 = a check failed)
-// Rules checked (one screen, owner 21 Dec 2026): Recovery Insights score card (Sleep 50 · Food 35 · Muscle Rest 15; a part with no data is left out),
-// a plain body card, a slim Workout Readiness card (most rested saved workout); each opens its window (#ovRecIns / #ovRecMu / #ovRecWk); "?" opens the
+// Rules checked (owner 21 Dec 2026): Recovery Insights score card (Sleep 50 · Food 35 · Muscle Rest 15; a part with no data is left out),
+// a slim Workout Readiness card (most rested saved workout), a plain big body card (front and back side by side); each opens its window (#ovRecIns / #ovRecMu / #ovRecWk); "?" opens the
 // Recovery+ help window; the body is the new SVG (no <img>, 21 heads); unknown is never shown as ready; nothing in the saved workouts or plan changes;
-// no page errors; 320 / 375 / 390 px fit without sideways scroll; at 390 x 844 the three cards fit without scrolling.
+// no page errors; 320 / 375 / 390 px fit without sideways scroll; the page scrolls: pills tuck away, the bar shrinks, the feet of the back figure clear the bar.
 const fs = require('fs'), path = require('path'), http = require('http');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const root = path.resolve(arg('--root') || path.join(__dirname, '..')), shots = arg('--shots');
@@ -57,8 +57,30 @@ function seed(sex, withHistory){
   }
   // 1. male, with history, dark: rules
   let p = await open({ sex: 'm' }); let s = await state(p);
-  ok(JSON.stringify(s.cards) === '["rxins","rxbody2","rxwk"]', `one screen: Recovery Insights, the body, Workout Readiness (${s.cards.join(', ')})`);
-  ok(s.fits, '390 x 844: the three cards fit without scrolling');
+  ok(JSON.stringify(s.cards) === '["rxins","rxwk","rxbody2"]', `order: Recovery Insights, Workout Readiness, the body (${s.cards.join(', ')})`);
+  { const g = await p.evaluate(() => { const b = [...document.querySelectorAll('#recFig svg')].map(x => x.getBoundingClientRect()), m = document.querySelector('#recFig path[data-h="biceps"]').getBoundingClientRect();
+      return { n: b.length, h: b.map(x => Math.round(x.height)), side: b.length === 2 && b[1].left >= b[0].right && Math.abs(b[1].top - b[0].top) < 2, w: b.length === 2 ? Math.round(b[1].right - b[0].left) : 0, bw: Math.round(m.width) }; });
+    ok(!s.fits && g.n === 2 && g.side && g.w >= 340 && g.h.every(h => h >= 430), `the body is big: front and back side by side, ${g.w} px wide, ${g.h.join(' and ')} px tall (was 290); the page scrolls`); }
+  { const pg = p.locator('#pgGym'); await p.mouse.move(195, 600);
+    for(let i = 0; i < 12; i++){ await p.mouse.wheel(0, 12); await p.waitForTimeout(30); } await p.waitForTimeout(600);
+    const a = await p.evaluate(() => ({ tuck: $('pgGym').classList.contains('pctuck'), bar: $('rail').getBoundingClientRect().height, y: $('pgGym').scrollTop }));
+    if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_scrolled.png') });
+    const keep = await p.evaluate(() => { const y = $('pgGym').scrollTop; renderRecovery(); return Math.abs($('pgGym').scrollTop - y); });
+    ok(keep < 2, 'the page keeps its place when it is drawn again');
+    await p.waitForTimeout(800);
+    const hit = await p.evaluate(() => { const at = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && e.matches('#recFig path[data-h="quads"]'); };   // a 24 px wide spot that is all thigh: a finger, not a pixel
+      for(let y = 150; y < 700; y += 6) for(let x = 30; x < 360; x += 6) if([[0, 0], [-12, 0], [12, 0], [0, -12], [0, 12]].every(([a, b]) => at(x + a, y + b))) return [x, y]; return null; });
+    ok(!!hit, 'the thigh has a spot at least 24 px wide to press'); if(!hit) throw new Error('no thigh spot');
+    await p.mouse.click(hit[0], hit[1]); await p.waitForTimeout(900);
+    ok(await isOpen(p, 'ovRecMu') && await p.evaluate(() => REC_MU === 'quads'), 'scrolled down, a real press on the thigh opens the Quads window'); await p.click('#ovRecMu .pbk'); await p.waitForTimeout(600);
+    for(let i = 0; i < 12; i++){ await p.mouse.wheel(0, 300); await p.waitForTimeout(40); } await p.waitForTimeout(700);
+    const e = await p.evaluate(() => ({ gap: Math.round($('rail').getBoundingClientRect().top - document.querySelector('.rxbody2').getBoundingClientRect().bottom) }));
+    if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_end.png') });
+    await pg.evaluate(x => { x.scrollTop = 0; }); await p.waitForTimeout(700);
+    const b = await p.evaluate(() => ({ tuck: $('pgGym').classList.contains('pctuck'), bar: $('rail').getBoundingClientRect().height }));
+    ok(a.tuck && !b.tuck, 'scrolling down hides the tab pills, the top brings them back');
+    ok(a.bar < b.bar - 4, `scrolling down shrinks the bottom bar (${Math.round(b.bar)} → ${Math.round(a.bar)} px)`);
+    ok(e.gap >= 8 && e.gap <= 16, `at the end the body card stops ${e.gap} px above the bar`); }
   ok(s.img === 0 && s.heads.length >= 21, `body is live SVG regions (${s.heads.length} ids incl. skin/hair), no <img>`);
   ok(await p.locator('#gRecV .rxbody2 h3, #gRecV .rxbody2 .rxkey, #gRecV .rxcard, #gRecV .injal, #gRecV .recins').count() === 0, 'the body card has no title or key; no muscle cards, alerts or insight line on the page');
   { const sc = await p.evaluate(() => { const x = recScoreOf(); return { on: x.on, score: x.score, sl: x.P.sl, fd: x.P.fd, rs: x.P.rs }; });
@@ -121,6 +143,11 @@ function seed(sex, withHistory){
     ok(s.cards.length === 3, `${sx} ${th} ${w}px: the three cards`);
     if(shots) await p.screenshot({ path: path.join(shots, `rec_${sx}_${th}_${w}${lang ? '_' + lang : ''}.png`), fullPage: true });
     await p.close(); }
+  // a large phone has the least left to scroll: the pills must still tuck away and the bar shrink
+  p = await open({ w: 430, h: 932 }); await p.mouse.move(215, 600); { const b0 = await p.evaluate(() => $('rail').getBoundingClientRect().height);
+    for(let i = 0; i < 20; i++){ await p.mouse.wheel(0, 12); await p.waitForTimeout(30); } await p.waitForTimeout(600);
+    const x = await p.evaluate(() => ({ tuck: $('pgGym').classList.contains('pctuck'), bar: $('rail').getBoundingClientRect().height, y: $('pgGym').scrollTop }));
+    ok(x.tuck && x.bar < b0 - 4, `430 x 932: pills tuck away and the bar shrinks (scrolled ${Math.round(x.y)} px)`); } await p.close();
   // 3. no history: honest neutral state, body all unknown (graphite), no "All Muscles Ready"
   p = await open({ sex: 'm', history: false }); s = await state(p);
   const txt = await p.locator('#gRecV').innerText();
@@ -128,13 +155,13 @@ function seed(sex, withHistory){
   await p.evaluate(() => document.querySelector('#recFig path[data-h="quads"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(500);
   ok(!(await isOpen(p, 'ovRecMu')), 'no history: a tap on the body opens nothing');
   const fills = await p.evaluate(() => [...new Set([...document.querySelectorAll('#recFig path[data-h]')].map(x => x.getAttribute('fill')))]);
-  ok(fills.length === 1, 'no history: every region neutral (one gradient)');
+  ok(fills.length === 2, 'no history: every region neutral (one gradient per figure)');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_nohistory.png'), fullPage: true });
   await p.close();
   // 4. offline + no Athlete OS: still renders
   p = await open({ sex: 'f' }); await p.context().setOffline(true);
   const offline = await p.evaluate(() => { window.AthleteState = undefined; renderRecovery(); return document.querySelectorAll('#recFig svg').length; });
-  ok(offline === 1, 'offline and without Athlete OS: RECOVERY+ renders');
+  ok(offline === 2, 'offline and without Athlete OS: RECOVERY+ renders');
   await p.close();
   // 5. Gym hub mini map uses the new figure
   p = await open({ sex: 'f', hash: 'gym' }); const mini = await p.evaluate(() => !!document.querySelector('#ghRec svg.ra-svg'));
