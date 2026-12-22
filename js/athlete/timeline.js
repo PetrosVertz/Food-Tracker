@@ -29,7 +29,8 @@ const AthleteTimeline = (() => {
     (g('sessions') || []).forEach(s => { if(!s) return; const d = sday(s), sets = (s.exercises || []).reduce((n, x) => n + (x.sets || []).filter(z => z && z.done && main(z)).length, 0);
       add(d, 'workout', `${s.name || s.type || 'workout'}${sets ? `, ${sets} sets` : ''}${+s.mins ? `, ${Math.round(+s.mins)} min` : ''}`, 'sessions');
       (Array.isArray(s.prs) ? s.prs : []).forEach(p => { if(!p) return; if(p.kind === 'w' && +p.w > 0) add(d, 'pr', `new best: ${exn(p.exId)} ${r1(+p.w)} kg × ${+p.r || 1}`, 'sessions');
-        else if(p.kind === 'v') add(d, 'pr', `most volume yet: ${exn(p.exId)}`, 'sessions'); }); });
+        else if(p.kind === 'v') add(d, 'pr', `most volume yet: ${exn(p.exId)}`, 'sessions');
+        else if((p.kind === 't' || p.kind === 'd') && +p.v > 0) add(d, 'pr', `${p.kind === 't' ? 'longest time' : 'farthest distance'} yet: ${exn(p.exId)}`, 'sessions'); }); });
     // weight: the last weigh-in of each week (a full list stays in the weights record / the weightTrend tool)
     const w = g('weights') || {}, wk = {}; Object.keys(w).filter(d => DAY.test(d) && +w[d] > 30).sort().forEach(d => { wk[wkOf(d)] = d; });
     Object.values(wk).forEach(d => add(d, 'weight', `weight ${r1(+w[d])} kg`, 'weights'));
