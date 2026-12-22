@@ -1,7 +1,7 @@
 // App settings: version, storage keys, defaults and small lookup tables.
 // Food Track · Gym Buddy — plain browser script (no build step). All files share one global scope; load order is set in index.html.
 
-const VERSION = '0.8.2.2.4';
+const VERSION = '0.8.2.2.5';
 
 // Food Library sections hidden for now (owner, 2026-12-08: "Hide recipes, fridge and shopping"). Their saved data stays untouched and in
 // backups; empty this list to bring them back. Hidden = no hub tile, no pill, an old link opens the Food Library hub, no coach card adds to them.

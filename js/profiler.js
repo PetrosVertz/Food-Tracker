@@ -170,8 +170,10 @@ const Profiler = (() => {
     const ses = sesSorted(), wkOf = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return dayKey(x.getTime()); };
     const cur = wkOf(dayKey(Date.now())), weeks = new Set(ses.map(s => wkOf(s.date))), back = n => { const x = new Date(cur + 'T12:00:00'); x.setDate(x.getDate() - 7 * n); return dayKey(x.getTime()); };
     const count = (from, to) => { let c = 0; for(let i = from; i < to; i++) if(weeks.has(back(i))) c++; return c; };
+    // Away Mode (js/away.js): a week without training that was mostly away (4+ days) is excused, never a sign of falling consistency
+    const aw = (from, to) => { let c = 0; if(typeof Away !== 'undefined') for(let i = from; i < to; i++){ const w = back(i), e = new Date(w + 'T12:00:00'); e.setDate(e.getDate() + 6); if(!weeks.has(w) && Away.count(w, dayKey(e.getTime())) >= 4) c++; } return c; };
     const plan = Object.keys(g('gymPlan') || {}).filter(k => (g('gymPlan')[k] || {}).tpl && g('gymPlan')[k].tpl !== 'rest').length;
-    return { weeksTrainedLast12: count(1, 13), weeksTrainedPrev12: count(13, 25), plannedGymDaysPerWeek: plan || null, streak: (() => { try{ return typeof Streak !== 'undefined' && Streak.summary ? Streak.summary() : null; }catch(e){ return null; } })() };
+    return { weeksTrainedLast12: count(1, 13), weeksTrainedPrev12: count(13, 25), awayWeeksLast12: aw(1, 13), awayWeeksPrev12: aw(13, 25), plannedGymDaysPerWeek: plan || null, streak: (() => { try{ return typeof Streak !== 'undefined' && Streak.summary ? Streak.summary() : null; }catch(e){ return null; } })() };
   }
   function nutritionOutcome(){
     const log = g('dayLog') || {}, t = g('targets') || {}, days = Object.keys(log).filter(d => (log[d] || []).length && d >= dayKey(Date.now() - 30 * 864e5) && (g('counts') || (() => true))(d)).sort(); if(!days.length) return null;   // complete days only (fix 14)
@@ -196,7 +198,7 @@ const Profiler = (() => {
     const ch = lifts.map(l => l.changePct).filter(v => v !== null);
     if(ch.length >= 2){ const up = ch.filter(v => v > 2).length, down = ch.filter(v => v < -2).length; ind.push({ what: 'strength', value: `${up} of ${ch.length} main lifts up, ${down} down (est. 1RM, first 3 vs last 3 workouts)`, verdict: up > down ? 'improving' : down > up ? 'declining' : 'flat' }); }
     else ind.push({ what: 'strength', value: 'fewer than 2 lifts with 4+ workouts', verdict: 'not enough data' });
-    if(cons.weeksTrainedLast12 + cons.weeksTrainedPrev12 >= 4) ind.push({ what: 'consistency', value: `${cons.weeksTrainedLast12} of the last 12 weeks trained vs ${cons.weeksTrainedPrev12} of the 12 before`, verdict: cons.weeksTrainedLast12 > cons.weeksTrainedPrev12 ? 'improving' : cons.weeksTrainedLast12 < cons.weeksTrainedPrev12 ? 'declining' : 'flat' });
+    if(cons.weeksTrainedLast12 + cons.weeksTrainedPrev12 >= 4) ind.push({ what: 'consistency', value: `${cons.weeksTrainedLast12} of the last 12 weeks trained vs ${cons.weeksTrainedPrev12} of the 12 before${cons.awayWeeksLast12 ? ` (${cons.awayWeeksLast12} away, excused)` : ''}`, verdict: cons.weeksTrainedLast12 > cons.weeksTrainedPrev12 ? 'improving' : cons.weeksTrainedLast12 + cons.awayWeeksLast12 < cons.weeksTrainedPrev12 + cons.awayWeeksPrev12 ? 'declining' : 'flat' });
     else ind.push({ what: 'consistency', value: 'under 24 weeks of history', verdict: 'not enough data' });
     if(nut) ind.push({ what: 'nutrition', value: `kcal within 10% of target on ${nut.kcalWithin10pctOfTarget}% of complete days, protein ≥90% on ${nut.proteinAtLeast90pctOfTarget}%`, verdict: nut.proteinAtLeast90pctOfTarget >= 70 ? 'improving' : 'flat' });
     if(early.tested >= 3) ind.push({ what: 'recovery advice', value: `${early.clearlyWorse} of ${early.tested} early retests were clearly worse than his own norm`, verdict: early.clearlyWorse / early.tested >= .5 ? 'warnings were useful' : early.clearlyWorse === 0 ? 'warnings looked too cautious' : 'mixed' });
