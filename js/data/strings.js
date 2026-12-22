@@ -2259,7 +2259,7 @@ Object.assign(S, {
   tr_timeT: ['Workout Time', 'Χρόνος Προπόνησης'], tr_time: ['How long you have been training today.', 'Πόση ώρα προπονείσαι σήμερα.'],
   tr_gymcoachT: ['Coach In The Gym', 'Ο Προπονητής Στο Γυμναστήριο'], tr_gymcoach: ['Ask the coach mid-workout, for example to swap an exercise.', 'Ρώτα τον προπονητή στη μέση της προπόνησης, για παράδειγμα για να αλλάξεις άσκηση.'],
   tr_endT: ['End Workout', 'Τέλος Προπόνησης'], tr_end: ['Finish and save. Your progress and recovery update by themselves.', 'Τελείωσε και αποθήκευσε. Η πρόοδος και η αποκατάσταση ενημερώνονται μόνες τους.'],
-  tr_readyT: ['Recovery Insights', 'Εικόνα Αποκατάστασης'], tr_ready: ['One score out of 100 from your sleep, food and muscle rest.', 'Ένα σκορ στα 100 από τον ύπνο, το φαγητό και την ξεκούραση των μυών σου.'],
+  tr_readyT: ['Recovery Insights', 'Εικόνα Αποκατάστασης'], tr_ready: ['One score out of 100 from your training load, sleep and food.', 'Ένα σκορ στα 100 από τον φόρτο της προπόνησης, τον ύπνο και το φαγητό σου.'],
   tr_mapT: ['Body Map', 'Χάρτης Σώματος'], tr_map: ['Front and back. Orange means still tired from your last workouts.', 'Μπρος και πίσω. Πορτοκαλί σημαίνει ακόμα κουρασμένο από τις τελευταίες προπονήσεις.'],
   tr_recwkT: ['Workout Readiness', 'Ετοιμότητα Προπονήσεων'], tr_recwk: ['Your saved workout whose muscles have rested the most.', 'Η αποθηκευμένη σου προπόνηση με τους πιο ξεκούραστους μύες.'],
   tr_rangeT: ['Time Range', 'Χρονικό Διάστημα'], tr_range: ['See one month, three months, a year or all time.', 'Δες έναν μήνα, τρεις μήνες, έναν χρόνο ή όλο το διάστημα.'],

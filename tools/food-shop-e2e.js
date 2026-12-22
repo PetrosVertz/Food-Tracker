@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   let p = await open(390, 844);
   // seed: 3 foods in 2 categories, one with a very long name; one supplement
-  await p.evaluate(() => { const mk = (n, cat) => normFood({ id: uid(), name: n, cat, sub: 'general', kcal: 100, protein: 10, carbs: 10, fat: 5, unit: 'g', basis: 100 });
+  await p.evaluate(() => { const mk = (n, cat) => normFood({ id: uid(), name: n, cat, sub: 'general', pc: cat, kcal: 100, protein: 10, carbs: 10, fat: 5, unit: 'g', basis: 100 });
     foods.length = 0; foods.push(mk('Short', 'fruit'), mk('An extremely long food name that cannot possibly fit on one line of a phone card', 'fruit'), mk('Other', 'dairy'));
     saveFoods(); supps.length = 0; supps.push({ id: uid(), name: 'Vit D', dose: '1', often: 'daily' }); Store.save('supps', supps); renderAll(); });
   // ---- #66 #67 library
@@ -49,7 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(s, '#68 off-screen titles are paused');
   await p.close();
   // reduced motion
-  p = await open(390, 844, { rm: true }); await p.evaluate(() => { foods.length = 0; foods.push(normFood({ id: uid(), name: 'An extremely long food name that cannot possibly fit on one line of a phone card', cat: 'fruit', sub: 'general', kcal: 1, protein: 1, carbs: 1, fat: 1, unit: 'g', basis: 100 })); saveFoods(); FCAT.open = 'fruit'; });
+  p = await open(390, 844, { rm: true }); await p.evaluate(() => { foods.length = 0; foods.push(normFood({ id: uid(), name: 'An extremely long food name that cannot possibly fit on one line of a phone card', cat: 'fruit', sub: 'general', pc: 'fruit', kcal: 1, protein: 1, carbs: 1, fat: 1, unit: 'g', basis: 100 })); saveFoods(); FCAT.open = 'fruit'; });
   await go(p, '#foods'); await sleep(900); s = await p.evaluate(() => { const m = document.querySelector('#list .mq'); return { ov: m.classList.contains('ov'), a: m.firstElementChild.getAnimations().length }; });
   ok(s.ov && s.a === 0, '#68 reduced motion: no animation (swipe by hand)'); await p.close();
 
