@@ -1203,6 +1203,61 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
   }
+  // Dec 2026 (owner: "I never skip dips or pull-ups", "I am not a beginner"): the learned lines on real-life data
+  {
+    const EX = { dips: ['Chest dips', 'chest', 'bodyweight'], pullup: ['Pull-up', 'back', 'bodyweight'], incline_bench: ['Incline bench press', 'chest', 'barbell'], seated_row: ['Seated cable row', 'back', 'cable'], machine_row: ['Row machine', 'back', 'machine'],
+      pushdown: ['Triceps pushdown', 'arms', 'cable'], hack_squat: ['Hack squat', 'quads', 'machine'], lying_curl: ['Lying leg curl', 'hamstrings', 'machine'], machine_thrust: ['Hip thrust machine', 'glutes', 'machine'], ez_preacher: ['EZ-bar preacher curl', 'arms', 'barbell'], db_bench: ['Dumbbell bench', 'chest', 'dumbbell'] };
+    const mk = () => { const A = boot(), { c } = A; c.saveProfile = () => {}; c.latestWeight = () => 70; c.exById = id => EX[id] ? { id, en: EX[id][0], m: EX[id][1], e: EX[id][2] } : null; c.exName = id => EX[id][0];
+      c.e1rm = (w, r, id) => { const L = EX[id][2] === 'bodyweight' ? 70 + (+w || 0) : +w || 0; return r >= 1 && r <= 20 && L > 0 ? L * (1 + r / 30) : 0; };
+      c.rankStrength = id => ({ dips: 4, pullup: 4, incline_bench: 11, ez_preacher: 13 })[id] ?? null; return A; };
+    const Z = (w, r, n, x) => Array.from({ length: n || 2 }, () => ({ w, r, done: true, ...(x || {}) }));
+    const push = (A, ago, tplId, list) => A.c.sessions.push(session('r' + A.c.sessions.length, addDays(TODAY, -ago), { tplId, exercises: list.map(([exId, sets]) => ({ exId, sets })) }));
+    const tp = (id, name, ids) => ({ id, name, exercises: ids.map(exId => ({ exId, sets: 3, reps: '8', rest: 120 })) });
+    const petros = () => { const A = mk(); A.c.tpls = [tp('p', 'PUSH', ['dips', 'incline_bench']), tp('q', 'PULL', ['pullup'])];
+      [30, 23, 16, 9].forEach((d, i) => { push(A, d, 'p', [['dips', Z(i % 2 ? '' : 0, 15, i > 1 ? 1 : 3)], ['incline_bench', Z(70, 7)], ['ez_preacher', Z(35, 9)]]);
+        push(A, d - 1, 'q', [['pullup', Z('', 12, i > 1 ? 1 : 3)], ['seated_row', Z(55.3, 8)], ['machine_row', Z(54.3, 9)], ['pushdown', Z(9.1, 8, 2, { side: 'L' })]]);
+        push(A, d - 2, null, [['hack_squat', Z(40, 10)], ['lying_curl', Z(29.5, 7)], ['machine_thrust', Z(25, 6)]]); }); return A; };
+    const A = petros(), h = A.AthleteState.habits();
+    check(!h.skips.length && !h.swaps.length, `profiler: bodyweight sets (no kg typed, or 0) are done sets: dips and pull-ups are never "left out" or "swapped", also with a set less (${JSON.stringify([h.skips, h.swaps])})`);
+    check(A.AthleteState.experience().level === 'intermediate', `level: 15 dips, 12 pull-ups, 70 x 7 incline, 35 x 9 curls: half of the lifts at Platinum → intermediate, not a beginner (${JSON.stringify(A.AthleteState.experience())})`);
+    // still finds the real ones
+    const R = mk(); R.c.tpls = [tp('q', 'PULL', ['pullup', 'machine_row'])]; [30, 23, 16, 9].forEach(d => push(R, d, 'q', [['seated_row', Z(55, 8)], ['machine_row', Z(54, 9)]]));
+    check(R.AthleteState.habits().swaps.some(x => x.from === 'pullup' && x.to === 'seated_row'), 'profiler: a pull-up that really is replaced every time is still a swap');
+    const N = mk(); N.c.tpls = [tp('q', 'PULL', ['machine_row', 'pullup'])]; [40, 33, 26, 19].forEach(d => push(N, d, 'q', [['machine_row', Z(54, 9)]])); push(N, 5, 'q', [['machine_row', Z(54, 9)], ['pullup', Z('', 10)]]);
+    check(!N.AthleteState.habits().skips.length, 'profiler: an exercise added to the saved workout later was not skipped before that');
+    const O = mk(); O.c.tpls = [tp('q', 'PULL', ['machine_row', 'pullup'])]; [30, 23, 16, 9].forEach(d => { push(O, d, 'q', [['machine_row', Z(54, 9)]]); push(O, d - 2, null, [['pullup', Z('', 10)]]); });
+    check(!O.AthleteState.habits().skips.length, 'profiler: missing in one saved workout but done in others lately → not "you usually leave out"');
+    // the level: a tie counts up to intermediate, never to advanced; "1-3 years" typed with one Platinum lift = intermediate
+    const lvl = (ranks, typed) => { const B = mk(), ids = ['dips', 'pullup', 'incline_bench', 'ez_preacher', 'db_bench'].slice(0, ranks.length); B.c.rankStrength = id => ranks[ids.indexOf(id)] ?? null; if(typed) B.c.profile.expSelf = typed;
+      [20, 10].forEach(d => push(B, d, null, ids.map(id => [id, Z(40, 8)]))); const x = B.AthleteState.experience(); return x.level + ':' + x.basis; };
+    check(lvl([9, 9, 12, 13]) === 'intermediate:strength' && lvl([12, 12, 12, 9]) === 'advanced:strength', 'level: half of the lifts at Diamond is not advanced yet, most of them is');
+    check(lvl([3, 4, 4, 11]) === 'beginner:strength' && lvl([3, 4, 4, 11], 'some') === 'intermediate:typed' && lvl([3, 4, 4, 5], 'some') === 'beginner:strength', 'level: one strong lift alone is not enough, together with 1-3 years typed it is');
+    // recovery speed: three groups a little slow, but RECOVERY+ right in 31 of 36 checks → no "you need more rest"
+    const rp = (sc) => { const Q = petros(); Q.c.RecoveryPlus = { snapshot: () => ({ personal: { groups: { arms: { f: 1.06, basis: 'workouts' }, shoulders: { f: 1.05, basis: 'workouts' }, calves: { f: 1.06, basis: 'workouts' } } } }), score: () => sc }; return Q.AthleteState.habits().recov; };
+    check(rp({ n: 36, right: 31, fast: 0, slow: 5 }) === 'normal' && rp({ n: 20, right: 10, fast: 0, slow: 10 }) === 'slower', 'recovery speed: a label only when the checks back it up');
+    // best rep range: two good days are luck, not a habit
+    const L = mk(); [[30, 41, 1], [26, 38, 6], [22, 37, 4], [18, 27, 1], [14, 31, 1], [10, 36, 7], [6, 38, 7]].forEach(([d, w, r]) => push(L, d, null, [['ez_preacher', Z(w, r)]]));
+    L.c.sessions.splice(1, 1); check(!L.AthleteState.habits().reps.length, `best rep range: not from fewer than 3 workouts in that range (${JSON.stringify(L.AthleteState.habits().reps)})`);
+    const G = petros(); G.c.profile.strengthGoals = [{ exId: 'pullup', kg: 20, reps: 1 }]; check(G.AthleteState.strengthEta(G.AthleteState.strengthGoals()[0]).cur > 90, 'strength goal: bodyweight pull-ups count towards a weighted pull-up goal');
+  }
+  // Dec 2026 (owner: "maybe one less set, but I never skip it"): sets done vs planned, from the plan saved with the workout; the scorecard keeps every suggestion
+  {
+    const mk = (n, did) => { const A = boot(), { c } = A; c.exById = id => ({ id, en: id === 'pullup' ? 'Pull-up' : id, m: 'back', e: id === 'pullup' ? 'bodyweight' : 'machine' }); c.exName = id => id;
+      c.tpls = [{ id: 'q', name: 'PULL', exercises: [{ exId: 'pullup', sets: 3 }, { exId: 'row', sets: 3 }] }];
+      for(let i = 0; i < n; i++) c.sessions.push(session('pl' + i, addDays(TODAY, -30 + i * 4), { tplId: 'q', planned: [['pullup', 3], ['row', 3]], exercises: [{ exId: 'pullup', sets: Array.from({ length: did(i) }, () => ({ w: '0', r: '10', done: true })) }, { exId: 'row', sets: [1, 2, 3].map(() => ({ w: 50, r: 8, done: true })) }] })); return A; };
+    const A = mk(5, i => i === 0 ? 3 : 2), h = A.AthleteState.habits();
+    check(h.sets.length === 1 && h.sets[0].id === 'pullup' && h.sets[0].did === 2 && h.sets[0].planned === 3 && h.sets[0].n === 4 && !h.skips.length, `sets: one set less is said as one set less, never as a skip (${JSON.stringify(h.sets)})`);
+    check(A.CoachThinks.lines().some(x => x.key === 'sets') && /usually does 2 sets of Pull-up where 3 are planned/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'sets: About You and the coaches get it');
+    A.CoachThinks.forget('sets'); A.AthleteContext._clear(); check(!A.CoachThinks.lines().some(x => x.key === 'sets') && !/usually does 2 sets/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'sets: Not Right hides it everywhere');
+    check(!mk(3, () => 2).AthleteState.habits().sets.length && !mk(6, i => i % 2 ? 2 : 3).AthleteState.habits().sets.length, 'sets: not from 3 workouts, and not when it is only sometimes');
+    const X = mk(4, () => 2); X.c.sessions.forEach(s => { s.planned = [['row', 3]]; s.exercises = s.exercises.slice(1); }); check(!X.AthleteState.habits().skips.length, 'skips: an exercise the plan of that day did not have was not skipped');
+    const Z = boot(); vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.__Z = AthleteScore;', Z.c); const SC = Z.c.__Z; Z.c.exById = id => ({ id, e: id === 'pullup' ? 'bodyweight' : 'barbell' }); Z.c.gymIsAssist = id => /assist/.test(id);
+    const P = { bench: { act: 'increase', w: 82.5, r: '6-8' }, pullup: { act: 'reps', w: 0, r: 11 }, assist_dip: { act: 'increase', w: 15, r: '6-8' }, dips: { act: 'harder', w: 0, r: '8-12' } }; let asked = null;
+    Z.c.GymIntel = { progression: (id, reps) => { if(id === 'bench') asked = reps; return P[id]; } }; const t0 = Date.now() - 5 * DAY, ses = (at, l) => ({ id: 'z' + at, date: addDays(TODAY, -1), start: new Date(at).toISOString(), exercises: l.map(([exId, w, r]) => ({ exId, reps: '6-8', sets: [{ w, r, done: true, type: 'N' }] })) });
+    SC.afterWorkout(ses(t0 - 1e6, Object.keys(P).map(id => [id, 0, 8])), t0); const L = SC._list();
+    check(L.length === 3 && L.find(x => x.ex === 'bench').r === 6 && L.find(x => x.ex === 'pullup').w === 0 && asked === '6-8', `scorecard: a weight increase (a rep range) and bodyweight reps are kept, asked for the reps the exercise uses (${JSON.stringify(L.map(x => [x.ex, x.w, x.r]))})`);
+    Z.c.sessions.push(ses(t0 + DAY, [['bench', 82.5, 7], ['pullup', '0', 9], ['assist_dip', 10, 7]])); const wk = SC.weight(); check(wk.n === 3 && wk.hit === 2 && SC.forEx('bench')[0] === true, `scorecard: reached / not reached is checked for all of them; less help on an assisted machine is a hit (${JSON.stringify(wk)})`);
+  }
   // Coaches 3.0 C11: About You shows the equipment learned from what they log (Not Right → GymIntel stops filtering)
   {
     const A = boot(), { c } = A; c.EL = e => e; c.GymIntel = { equipment: () => ({ types: ['barbell', 'machine'], machines: ['machine_press'] }) };

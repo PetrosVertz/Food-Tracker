@@ -12,7 +12,10 @@
 const AthleteScore = (() => {
   const KEY = 'score:w', MAX = 300, DAY = 864e5;
   const big = () => (typeof Store !== 'undefined' && Store.big) ? Store.big : null;
-  const list = () => { const b = big(), l = b ? b.get(KEY) : null; return Array.isArray(l) ? l.filter(x => x && typeof x.ex === 'string' && +x.at > 0 && +x.w > 0 && +x.r > 0) : []; };
+  const list = () => { const b = big(), l = b ? b.get(KEY) : null; return Array.isArray(l) ? l.filter(x => x && typeof x.ex === 'string' && +x.at > 0 && x.w != null && +x.w >= 0 && +x.r > 0) : []; };
+  // the reps to reach: a number, or the low end of a range ("6-8" after a weight increase)
+  const repsOf = r => Math.round(parseFloat(r)) || 0;
+  const kind = id => { try{ return typeof gymIsAssist === 'function' && gymIsAssist(id) ? 'assist' : (exById(id) || {}).e === 'bodyweight' ? 'bw' : ''; }catch(e){ return ''; } };
   const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
   const startOf = s => { const v = Date.parse(s && (s.start || s.date) || ''); return isFinite(v) ? v : 0; };
   const work = z => z && z.done && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R';
@@ -22,11 +25,10 @@ const AthleteScore = (() => {
     const b = big(); if(!b || !ses || !Array.isArray(ses.exercises) || typeof GymIntel === 'undefined' || !GymIntel.progression) return 0;
     now = now || Date.now(); const L = list(); let n = 0;
     [...new Set(ses.exercises.filter(x => x && x.exId && (x.sets || []).some(work)).map(x => x.exId))].forEach(ex => {
-      let p = null; try{ p = GymIntel.progression(ex); }catch(e){ p = null; }
-      if(!p || !(+p.w > 0) || !(+p.r > 0) || p.est || p.act === 'light') return;   // a Light Week number is not a prediction: the open one waits
-        // estimates for a new lift are not the coach's call yet
+      let p = null; try{ p = GymIntel.progression(ex, (ses.exercises.find(x => x.exId === ex) || {}).reps); }catch(e){ p = null; }
+      const r = p ? repsOf(p.r) : 0; if(!p || p.w == null || !(+p.w > 0 || (+p.w === 0 && kind(ex))) || !(r > 0) || p.est || p.act === 'harder' || p.act === 'light') return;   // a Light Week number is not a prediction: the open one waits; estimates for a new lift are not the coach's call yet
       const i = L.findIndex(x => x.ex === ex && !done(x)); if(i > -1) L.splice(i, 1);
-      L.push({ ex, at: now, w: +p.w, r: Math.round(+p.r), act: String(p.act || '').slice(0, 12), ...(p.tired >= 0 ? { t: Math.round(p.tired * 10) / 10 } : {}) }); n++; });
+      L.push({ ex, at: now, w: +p.w, r, act: String(p.act || '').slice(0, 12), ...(p.tired >= 0 ? { t: Math.round(p.tired * 10) / 10 } : {}) }); n++; });
     if(n) b.put(KEY, L.slice(-MAX)).catch(() => {});
     return n;
   }
@@ -39,8 +41,8 @@ const AthleteScore = (() => {
   const moreTired = (x, s) => { if(!(x.t >= 0) || typeof exTired !== 'function') return false; const i = s.exercises.findIndex(e => e.exId === x.ex), v = exTired(s, i); return v > x.t && !tiredNear(v, x.t); };
   function outcome(x){ const LS = easy(), ss = S().filter(q => !LS.has(q.id) && startOf(q) > x.at + 6e4 && (q.exercises || []).some(e => e && e.exId === x.ex && (e.sets || []).some(work))).sort((a, b) => startOf(a) - startOf(b)).slice(0, 2);
     for(const s of ss){ const sets = s.exercises.filter(e => e.exId === x.ex).flatMap(e => (e.sets || []).filter(work)), at = startOf(s);
-      if(sets.some(z => +z.w >= x.w - .01 && +z.r >= x.r)) return { hit: true, at };
-      const top = Math.max(0, ...sets.map(z => +z.w || 0)), ef = effort(s), light = top < x.w * .85 || (ef != null && ef <= 2) || moreTired(x, s);
+      const as = kind(x.ex) === 'assist'; if(sets.some(z => (as ? (+z.w || 0) <= x.w + .01 : (+z.w || 0) >= x.w - .01) && +z.r >= x.r)) return { hit: true, at };
+      const top = Math.max(0, ...sets.map(z => +z.w || 0)), ef = effort(s), light = (!as && top < x.w * .85) || (ef != null && ef <= 2) || moreTired(x, s);
       if(!light) return { hit: false, at }; }
     return ss.length >= 2 ? { skip: true, at: startOf(ss[1]) } : null; }
   const done = x => !!outcome(x);

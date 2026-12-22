@@ -22,6 +22,8 @@ const CoachCharts = (() => {
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
   const nm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  // a lift with something to measure: kg typed, or your own body weight (dips and pull-ups with no kg)
+  const lifted = e => { let bw = false; try{ bw = typeof exById === 'function' && (exById(e.exId) || {}).e === 'bodyweight'; }catch(_){} return (e.sets || []).some(st => st.done && !st.skip && (+st.w > 0 || (bw && +st.r > 0))); };
   const back = n => { const d = new Date((typeof todayKey === 'function' ? todayKey() : dk(new Date())) + 'T12:00:00'); d.setDate(d.getDate() - n); return dk(d); };
   const short = d => new Date(d + 'T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'short' });
 
@@ -120,7 +122,7 @@ macros(){ if(typeof dayTotals !== 'function' || typeof todayKey !== 'function') 
       return { title: T_('chMacros'), html: hdr(F(Math.round(x.kcal)), 'kcal', tg && tg.k ? chip(T_('chOfN', { n: F(Math.round(tg.k)) + ' kcal' }), 'mute') : '') + `<ul class="ccgoal">${row(T_('chP'), x.p, tg && tg.p, 't-p') + row(T_('chC'), x.c, tg && tg.c, 't-c') + row(T_('chF'), x.f, tg && tg.f, 't-f')}</ul>` }; },
 strength(a){
       // no exercise named: the lift you have trained most often (strength progression card, Coach chat spec)
-      if(!(a && a.exercise) && typeof sessions !== 'undefined' && typeof exById === 'function'){ const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if((e.sets || []).some(st => st.done && +st.w > 0)) n[e.exId] = (n[e.exId] || 0) + 1; }));
+      if(!(a && a.exercise) && typeof sessions !== 'undefined' && typeof exById === 'function'){ const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if(lifted(e)) n[e.exId] = (n[e.exId] || 0) + 1; }));
         const top = Object.entries(n).sort((p, q2) => q2[1] - p[1])[0]; if(!top || top[1] < 2) return null; const xx = exById(top[0]); a = { ...(a || {}), exercise: (xx && xx.en) || top[0] }; }
       if(a && a.exercise && typeof exHistory === 'function' && typeof e1rm === 'function'){ const x = exOf(a.exercise); if(!x) return null;
         const pts = exHistory(x.id).slice().sort((p, q2) => String(p.start).localeCompare(String(q2.start))).map(h => ({ lbl: short(String(h.start).slice(0, 10)), v: Math.max(0, ...h.sets.filter(s => typeof isMainSet !== 'function' || isMainSet(s)).map(s => e1rm(+s.w, +s.r, x.id))) })).filter(p => p.v > 0).slice(-30).map(p => ({ ...p, v: R1(p.v) }));
@@ -299,7 +301,7 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
       const prev = items.slice(0, -1).map(x => x.v).sort((x, y) => x - y), u = prev.length % 2 ? prev[(prev.length - 1) / 2] : (prev[prev.length / 2 - 1] + prev[prev.length / 2]) / 2, nm = typeof ML === 'function' ? ML(g) : g;
       return { title: T_('chMuscleSets', { g: nm }), html: hdr(String(items[items.length - 1].v), T_('chSetsU'), chip(T_('chUsualN', { n: F(Math.round(u * 10) / 10) }), 'mute')) + cols(items, T_('chMuscleSets', { g: nm })) + `<p class="cchalf">${E(T_('chHalf'))}</p>` }; },
     // strength: each main lift's estimated max now against 4 weeks ago (most trained first)
-    lifts(){ if(typeof exHistory !== 'function' || typeof sessions === 'undefined') return null; const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if((e.sets || []).some(st => st.done && +st.w > 0)) n[e.exId] = (n[e.exId] || 0) + 1; }));
+    lifts(){ if(typeof exHistory !== 'function' || typeof sessions === 'undefined') return null; const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if(lifted(e)) n[e.exId] = (n[e.exId] || 0) + 1; }));
       const from = back(28), rows = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => { const h = exHistory(id).filter(x => +x.e1 > 0); if(h.length < 2) return null;
         const old = h.filter(x => String(x.start || x.date).slice(0, 10) <= from).pop() || h[0], now = h[h.length - 1]; return old === now ? null : { n: typeof exName === 'function' ? exName(id) : id, v: R1(+now.e1), ch: R1(+now.e1 - +old.e1) }; }).filter(Boolean).slice(0, 5);
       if(!rows.length) return null; const up = rows.filter(r => r.ch > 0).length;

@@ -38,7 +38,7 @@ const lightSes = id => GymIntel.light().has(id);   // a light workout (Light Wee
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
   return sessions.filter(s => s.id !== excludeId && exCalibOk(exId, s)).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
-    const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
+    const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && (st.w !== '' || gymBwDash(exId)) && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => { const d = (+st.w - +b.w) * (gymIsAssist(exId) ? -1 : 1); return d > 0 || (d === 0 && +st.r > +b.r) ? st : b; }, work[0]);
     return { date: s.date, start: s.start, ...(lightSes(s.id) ? { light: true } : {}), cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), tired: exTired(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
@@ -275,6 +275,8 @@ function startSession(tpl){
     comeback = { at: now.toISOString(), base: cbBase(gap), gap, ref }; saveG('cb');
   }
   active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [], ...(lw ? { light: true } : {}),
+    // what the saved workout asked for that day (a Light Week asks for fewer sets), so a skip or a set less is known, not guessed (AthleteState.habits)
+    ...(tpl && tpl.exercises.length ? { planned: tpl.exercises.map(e => [e.exId, lw && !isCardio(e.exId) ? lwSets(+e.sets || 3) : +e.sets || 3]) } : {}),
     exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: lw && !isCardio(e.exId) ? lwSets(e.sets || 3) : e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
   active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets

@@ -15,6 +15,7 @@ const Profiler = (() => {
     foods: () => typeof foods === 'undefined' ? undefined : foods,
     meals: () => typeof meals === 'undefined' ? undefined : meals,
     fridge: () => typeof fridge === 'undefined' ? undefined : fridge,
+    suppLog: () => typeof suppLog === 'undefined' ? undefined : suppLog,
     supps: () => typeof supps === 'undefined' ? undefined : supps,
     logPhr: () => typeof logPhr === 'undefined' ? undefined : logPhr,
     foodFix: () => typeof foodFix === 'undefined' ? undefined : foodFix,
@@ -67,7 +68,7 @@ const Profiler = (() => {
       m.workouts = m.workouts.slice(-60); save(m);
     }catch(e){}
   }
-  function logError(msg, src){ try{ const m = load(); m.errors.push({ at: Date.now(), msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120) }); m.errors = m.errors.slice(-KEEP_ERRORS); save(m); }catch(e){} }
+  function logError(msg, src){ try{ const m = load(); m.errors.push({ at: Date.now(), v: typeof VERSION === 'undefined' ? null : VERSION, msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120) }); m.errors = m.errors.slice(-KEEP_ERRORS); save(m); }catch(e){} }
   if(typeof window !== 'undefined' && window.addEventListener){
     window.addEventListener('error', e => logError(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno));
     window.addEventListener('unhandledrejection', e => logError('promise: ' + (e.reason && e.reason.message || e.reason), ''));
@@ -75,16 +76,26 @@ const Profiler = (() => {
   }
 
   // ---------- the report ----------
+  // one way to read a set, everywhere below: ok = done; mainSet = counts on its own (not a warm-up, not a drop stage, a Left / Right pair once);
+  // kgOf = kg per dumbbell when a total was typed; bodyweight exercises have no kg and still count
+  const exOf = id => { try{ return exById(id); }catch(e){ return null; } }, isBw = id => (exOf(id) || {}).e === 'bodyweight';
+  const okSet = z => !!z && z.done !== false && !z.skip, mainSet = z => okSet(z) && z.type !== 'W' && !z.drop && z.side !== 'R';
+  const kgOf = (x, z) => { try{ return typeof Lat !== 'undefined' ? Lat.unitW(x, z) : +z.w || 0; }catch(e){ return +z.w || 0; } };
+  const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const att = (f, d) => { try{ const v = f(); return v === undefined ? d : v; }catch(e){ return d; } };
+  // seconds from one ticked set to the next in the same exercise (the set itself included); a gap over 10 minutes is a pause, not a rest
+  const setGaps = x => { const ts = (x.sets || []).filter(z => mainSet(z) && +z.at > 0).map(z => +z.at).sort((a, b) => a - b), out = []; for(let i = 1; i < ts.length; i++){ const s = (ts[i] - ts[i - 1]) / 1000; if(s >= 20 && s <= 600) out.push(Math.round(s)); } return out; };
   const SEX = { m: 'male', f: 'female' };
   function body(){
     const p = g('profile') || {}, w = g('weights') || {}, keys = Object.keys(w).sort(), vals = keys.map(k => num(w[k] && w[k].kg !== undefined ? w[k].kg : w[k])).filter(v => v !== null);
     const lastK = keys[keys.length - 1], d30 = keys.filter(k => k >= dayKey(Date.now() - 30 * 864e5)), v30 = d30.map(k => num(w[k] && w[k].kg !== undefined ? w[k].kg : w[k])).filter(v => v !== null);
-    return { sex: SEX[p.sex] || p.sex || null, heightCm: num(p.height), birth: p.birth || p.birthYear || null, weighIns: keys.length, firstWeighIn: keys[0] || null, lastWeighIn: lastK || null,
+    return { sex: SEX[p.sex] || p.sex || null, heightCm: num(p.height), age: num(p.age), birth: p.birth || p.birthYear || null, typedExperience: p.expSelf || null, trainAt: p.trainAt || null, hasLimits: !!(p.limits && String(p.limits).trim()), goalWeightKg: num((p.goalWeight || {}).kg), strengthGoals: Array.isArray(p.strengthGoals) ? p.strengthGoals.slice(0, 3) : [],
+      weighInList: keys.slice(-30).map(k => [k, num(w[k] && w[k].kg !== undefined ? w[k].kg : w[k])]), daysSinceWeighIn: lastK ? Math.round((new Date(dayKey(Date.now()) + 'T12:00:00') - new Date(lastK + 'T12:00:00')) / 864e5) : null, weighIns: keys.length, firstWeighIn: keys[0] || null, lastWeighIn: lastK || null,
       weightKgNow: vals.length ? r1(vals[vals.length - 1]) : null, weightKgFirst: vals.length ? r1(vals[0]) : null, change30dKg: v30.length > 1 ? r1(v30[v30.length - 1] - v30[0]) : null,
       gymStyle: p.gymStyle || null, gymTime: p.gymTime || null, gymReps: p.gymReps || null, rankPick: p.rankPick || null, realStart: p.realStart || null, ormEntries: Array.isArray(p.orm) ? p.orm.length : (p.orm ? Object.keys(p.orm).length : 0) };
   }
   function goals(){
-    const t = g('targets') || {}, pick = o => o ? { kcal: num(o.kcal), p: num(o.p), c: num(o.c), f: num(o.f) } : null;
+    const t = g('targets') || {}, pick = o => o ? { kcal: num(o.k ?? o.kcal), p: num(o.p), c: num(o.c), f: num(o.f) } : null;
     return { gym: pick(t.gym), rest: pick(t.rest), mode: t.mode || t.goal || null, raw: Object.keys(t).filter(k => !['gym', 'rest'].includes(k)).slice(0, 8).reduce((a, k) => (a[k] = typeof t[k] === 'object' ? '[object]' : t[k], a), {}) };
   }
   function settingsSummary(){
@@ -94,7 +105,7 @@ const Profiler = (() => {
   }
   function food(){
     const log = g('dayLog') || {}, days = Object.keys(log).filter(d => (log[d] || []).length).sort(), n = days.length, tot = d => (log[d] || []).reduce((s, e) => ({ kcal: s.kcal + (+e.kcal || 0), p: s.p + (+e.p || 0), c: s.c + (+e.c || 0), f: s.f + (+e.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 });
-    const within = k => days.filter(d => d >= dayKey(Date.now() - k * 864e5)), last14 = within(14).map(tot).filter(t => t.kcal > 0);
+    const within = k => days.filter(d => d >= dayKey(Date.now() - k * 864e5)), last14 = within(14).filter(d => d < dayKey(Date.now())).map(tot).filter(t => t.kcal > 0);
     const entries = days.reduce((a, d) => a + log[d].length, 0);
     const first = days[0], span = first ? Math.max(1, Math.round((Date.now() - new Date(first + 'T12:00:00')) / 864e5) + 1) : 0;
     return { daysLogged: n, firstDay: first || null, lastDay: days[n - 1] || null, share: span ? r1(n / span) : null, last7: within(7).length, last30: within(30).length, last90: within(90).length, entriesPerLoggedDay: n ? r1(entries / n) : null,
@@ -104,28 +115,66 @@ const Profiler = (() => {
   }
   function training(){
     const ses = (g('sessions') || []).slice().sort((a, b) => (a.start || '').localeCompare(b.start || '')), n = ses.length;
-    const exOf = id => { try{ return exById(id); }catch(e){ return null; } };
     const attMuOf = (x, e) => { try{ const sh = x.att && typeof attShift === 'function' ? attShift(x.exId, x.att) : null; return sh || e.mu; }catch(_){ return e.mu; } };   // a workout done with an attachment counts with that attachment's split (js/gym.js › attShift)
     const real = s => (s.exercises || []).filter(x => { const e = exOf(x.exId); return !(e && e.m === 'cardio'); });
     const wk = {}; ses.forEach(s => { const d = new Date((s.date || '') + 'T12:00:00'); if(isNaN(d)) return; const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = dayKey(m.getTime()); wk[k] = (wk[k] || 0) + 1; });
-    const weeks12 = Object.keys(wk).sort().slice(-12).map(k => wk[k]);
-    const allSets = ses.flatMap(s => real(s).flatMap(x => x.sets.filter(z => z.done !== false).map(z => ({ ...z, exId: x.exId, dt: s.date, uni: !!x.uni }))));
-    const work = allSets.filter(z => z.type !== 'W'), pct = (a, b) => b ? Math.round(100 * a / b) : null;
-    const byEx = {}; ses.forEach(s => real(s).forEach(x => { const o = byEx[x.exId] || (byEx[x.exId] = { sessions: 0, sets: 0, topKg: 0, topReps: 0, first: s.date, last: s.date }); o.sessions++; o.sets += x.sets.filter(z => z.type !== 'W').length; o.last = s.date;
-      x.sets.filter(z => z.type !== 'W').forEach(z => { if(+z.w > o.topKg || (+z.w === o.topKg && +z.r > o.topReps)){ o.topKg = +z.w || 0; o.topReps = +z.r || 0; } }); }));
-    const top = Object.entries(byEx).sort((a, b) => b[1].sets - a[1].sets).slice(0, 25).map(([id, o]) => { const e = exOf(id); return { id, name: e ? e.en : id, ...o }; });
+    // every full week since the first workout, weeks with no workout as 0 (the running week is apart: it is not over)
+    const mon = ms => { const d = new Date(ms); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }, cur = dayKey(mon(Date.now()).getTime()), allW = [], w0 = Object.keys(wk).sort()[0];
+    if(w0) for(const d = new Date(w0 + 'T12:00:00'); dayKey(d.getTime()) < cur; d.setDate(d.getDate() + 7)) allW.push(wk[dayKey(d.getTime())] || 0);
+    const weeks12 = allW.length ? allW.slice(-12) : w0 ? [wk[w0]] : [];
+    const allSets = ses.flatMap(s => real(s).flatMap(x => x.sets.filter(z => okSet(z) && z.side !== 'R').map(z => ({ ...z, exId: x.exId, dt: s.date, uni: !!x.uni }))));
+    const work = allSets.filter(z => z.type !== 'W'), hard = work.filter(z => !z.drop), pct = (a, b) => b ? Math.round(100 * a / b) : null;
+    const byEx = {}; ses.forEach(s => real(s).forEach(x => { const o = byEx[x.exId] || (byEx[x.exId] = { sessions: 0, sets: 0, topKg: 0, topReps: 0, first: s.date, last: s.date }); o.sessions++; const ms = x.sets.filter(mainSet); o.sets += ms.length; o.last = s.date;
+      const d = o._ || (o._ = { reps: [], per: [], gaps: [], fail: 0, e1: 0 }); d.per.push(ms.length); d.gaps.push(...setGaps(x)); d.att = x.att || d.att;
+      ms.forEach(z => { const kg = kgOf(x, z), r = +z.r || 0; if(r) d.reps.push(r); if(z.type === 'F') d.fail++; d.e1 = Math.max(d.e1, e1(kg, r, x.exId) || 0); if(kg > o.topKg || (kg === o.topKg && r > o.topReps)){ o.topKg = kg; o.topReps = r; } });
+      d.last = ms.map(z => setTxt(x, z)).join(', '); }));
+    const top = Object.entries(byEx).sort((a, b) => b[1].sets - a[1].sets).slice(0, 40).map(([id, { _: d, ...o }]) => { const e = exOf(id); return { id, name: e ? e.en : id, ...o, ...(isBw(id) ? { bodyweight: true, note: 'topKg is weight added to body weight' } : {}), ...(d.att ? { attachment: d.att } : {}),
+      bestE1rm: d.e1 ? r1(d.e1) : null, usualReps: median(d.reps), usualSets: median(d.per), toFailurePct: o.sets ? Math.round(100 * d.fail / o.sets) : null, setToSetSeconds: median(d.gaps), lastWorkout: d.last }; });
     const muscles = {}, since = dayKey(Date.now() - 28 * 864e5);
-    ses.filter(s => s.date >= since).forEach(s => real(s).forEach(x => { const e = exOf(x.exId); if(!e || !e.mu) return; const n2 = x.sets.filter(z => z.type !== 'W').length; Object.entries(attMuOf(x, e)).forEach(([h, p]) => { muscles[h] = r1((muscles[h] || 0) + n2 * p / 100); }); }));
+    ses.filter(s => s.date >= since).forEach(s => real(s).forEach(x => { const e = exOf(x.exId); if(!e || !e.mu) return; const n2 = x.sets.filter(mainSet).length; Object.entries(attMuOf(x, e)).forEach(([h, p]) => { muscles[h] = r1((muscles[h] || 0) + n2 * p / 100); }); }));
     const mins = ses.map(s => +s.mins).filter(v => v > 0);
     const rests = real({ exercises: ses.flatMap(s => s.exercises || []) }).map(x => +x.rest).filter(v => v > 0);
     const gaps = []; for(let i = 1; i < ses.length; i++){ const a = new Date(ses[i - 1].start), b = new Date(ses[i].start); if(!isNaN(a) && !isNaN(b)) gaps.push((b - a) / 36e5); }
     return { sessions: n, first: ses[0] ? ses[0].date : null, last: ses[n - 1] ? ses[n - 1].date : null, sessionsLast28d: ses.filter(s => s.date >= since).length, perWeekLast12: weeks12, avgPerWeek: r1(avg(weeks12)),
-      avgMinutes: mins.length ? Math.round(avg(mins)) : null, avgWorkingSetsPerSession: n ? r1(work.length / n) : null, hoursBetweenSessions: { avg: r1(avg(gaps)), min: gaps.length ? r1(Math.min(...gaps)) : null, under30h: gaps.filter(h => h < 30).length },
-      annotationUse: { rirPct: pct(work.filter(z => z.rir !== undefined && z.rir !== '').length, work.length), halfRepsPct: pct(work.filter(z => +z.hr > 0).length, work.length), negativesPct: pct(work.filter(z => +z.ng > 0).length, work.length),
-        failurePct: pct(work.filter(z => z.type === 'F').length, work.length), dropPct: pct(work.filter(z => z.drop).length, work.length), warmUpSetsPct: pct(allSets.filter(z => z.type === 'W').length, allSets.length), leftRightPct: pct(work.filter(z => z.side).length, work.length) },
-      setsByMuscleLast28d: muscles, topExercises: top, customExercises: (g('exCustom') || []).length, templates: (g('tpls') || []).length, plannedDays: Object.keys(g('gymPlan') || {}).length, typicalRestSeconds: rests.length ? Math.round(avg(rests)) : null,
+      avgMinutes: mins.length ? Math.round(avg(mins)) : null, avgWorkingSetsPerSession: n ? r1(hard.length / n) : null, hoursBetweenSessions: { avg: r1(avg(gaps)), min: gaps.length ? r1(Math.min(...gaps)) : null, under30h: gaps.filter(h => h < 30).length },
+      annotationUse: { rirPct: pct(hard.filter(z => z.rir != null && z.rir !== '').length, hard.length), halfRepsPct: pct(hard.filter(z => +z.hr > 0).length, hard.length), negativesPct: pct(hard.filter(z => +z.ng > 0).length, hard.length),
+        failurePct: pct(hard.filter(z => z.type === 'F').length, hard.length), dropPct: pct(work.filter(z => z.drop).length, work.length), warmUpSetsPct: pct(allSets.filter(z => z.type === 'W').length, allSets.length), leftRightPct: pct(hard.filter(z => z.side).length, hard.length) },
+      setsByMuscleLast28d: muscles, topExercises: top, customExercises: (g('exCustom') || []).length, templates: (g('tpls') || []).length, plannedDays: Object.keys(g('gymPlan') || {}).length, typicalRestSeconds: rests.length ? Math.round(avg(rests)) : null, realSetToSetSeconds: median(ses.flatMap(s => real(s).flatMap(setGaps))),
       prs: ses.reduce((a, s) => a + ((s.prs || []).length), 0), volumeKgTotal: Math.round(ses.reduce((a, s) => a + (+s.vol || 0), 0)) };
   }
+  // one set in a few letters: 70x7F · BWx12 · BW+10x6 · 9.1x8L · W warm-up · D drop set, d drop stage · hr half reps, ng negatives, rir reps in reserve
+  function setTxt(x, z){ const kg = kgOf(x, z), a = isBw(x.exId) ? (kg > 0 ? 'BW+' + r1(kg) : 'BW') : r1(kg); return `${a}x${+z.r || 0}${z.type && z.type !== 'N' ? z.type : ''}${z.drop ? 'd' : ''}${z.side || ''}${+z.hr > 0 ? ` hr${+z.hr}` : ''}${+z.ng > 0 ? ` ng${+z.ng}` : ''}${z.rir != null && z.rir !== '' ? ` rir${+z.rir}` : ''}`; }
+  // the last workouts, set by set, next to what the saved workout asked for that day (s.planned; older workouts did not save it)
+  function workoutLog(){ const tp = Object.fromEntries((g('tpls') || []).map(x => [x.id, x.name])), RC = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null;
+    return sesSorted().slice(-30).map(s => { const xs = s.exercises || [], did = new Set(xs.filter(x => (x.sets || []).some(okSet)).map(x => x.exId)), plan = Array.isArray(s.planned) ? s.planned : null, pl = id => { const p = plan && plan.find(q => q && q[0] === id); return p ? +p[1] : null; };
+      return { date: s.date, start: new Date(s.start).toTimeString().slice(0, 5), minutes: s.mins || null, name: s.name || null, savedWorkout: s.tplId ? tp[s.tplId] || 'deleted' : null, effortStep: RC && RC.effortOf ? RC.effortOf(s) : null, volumeKg: s.vol || null, records: (s.prs || []).length,
+        ...(s.autoEnded ? { endedByItself: true } : {}), ...((s.edits || []).length ? { editedLater: s.edits.length } : {}), ...((s.skips || []).length ? { skipped: s.skips } : {}), ...(plan ? { plannedNotDone: plan.map(q => q && q[0]).filter(id => id && !did.has(id)) } : {}),
+        exercises: xs.map(x => ({ id: x.exId, ...(pl(x.exId) ? { plannedSets: pl(x.exId) } : {}), mainSets: (x.sets || []).filter(mainSet).length, sets: (x.sets || []).filter(okSet).map(z => setTxt(x, z)).join(', '), ...(x.att ? { attachment: x.att } : {}), ...(setGaps(x).length ? { setToSetSeconds: median(setGaps(x)) } : {}) })) }; }); }
+  // how complete the logging itself is: what is missing or odd, so a wrong conclusion can be traced to the record it came from
+  function loggingQuality(){ const ss = sesSorted(), L = [], ids = new Set(); let dup = 0; ss.forEach(s => { if(ids.has(s.id)) dup++; ids.add(s.id); (s.exercises || []).forEach(x => { if(!isCardioEx(x.exId)) (x.sets || []).filter(okSet).forEach(z => L.push({ x, z, bw: att(() => gymBwDash(x.exId), isBw(x.exId)) })); }); });
+    const c = f => L.filter(f).length, pc = v => L.length ? Math.round(100 * v / L.length) : null;
+    return { sets: L.length, bodyweightSetsNoKg: c(o => o.bw && !(+o.z.w > 0)), weightedSetsNoKg: c(o => !o.bw && !(+o.z.w > 0)), setsNoReps: c(o => !(+o.z.r > 0)), setsOver20RepsNoStrengthEstimate: c(o => +o.z.r > 20), setsWithTimePct: pc(c(o => +o.z.at > 0)), unknownExercises: [...new Set(L.filter(o => !exOf(o.x.exId)).map(o => o.x.exId))],
+      duplicateWorkoutIds: dup, workoutsFromSavedWorkoutPct: ss.length ? Math.round(100 * ss.filter(s => s.tplId).length / ss.length) : null, workoutsWithPlanSaved: ss.filter(s => Array.isArray(s.planned)).length, endedByThemselves: ss.filter(s => s.autoEnded).length, editedLater: ss.filter(s => (s.edits || []).length).length }; }
+  // food day by day: totals against that day's target, first and last entry, and whether the app trusts the day as complete
+  function foodDetail(){ const log = g('dayLog') || {}, td = dayKey(Date.now()), St = typeof AthleteState !== 'undefined' ? AthleteState : null, ds = Object.keys(log).filter(d => (log[d] || []).length && d >= dayKey(Date.now() - 30 * 864e5)).sort(), t = g('targets') || {};
+    const tgt = d => t[(att(() => dayInfo(d), {}) || {}).type === 'gym' ? 'gym' : 'rest'] || null, names = {}, hours = { morning: 0, midday: 0, evening: 0, night: 0 }, sum = (d, k) => Math.round(log[d].reduce((a, e) => a + (+e[k] || 0), 0));
+    ds.forEach(d => log[d].forEach(e => { const n = String(e.name || '?').slice(0, 60), o = names[n] || (names[n] = { times: 0, kcal: 0, p: 0 }); o.times++; o.kcal += +e.kcal || 0; o.p += +e.p || 0;
+      const h = parseInt(e.time, 10); if(isFinite(h)) hours[h < 5 ? 'night' : h < 11 ? 'morning' : h < 16 ? 'midday' : h < 22 ? 'evening' : 'night'] += +e.kcal || 0; }));
+    const all = Object.values(hours).reduce((a, b) => a + b, 0), E = ds.flatMap(d => log[d]);
+    return { days: ds.map(d => { const T = tgt(d), tm = log[d].map(e => e.time).filter(Boolean).sort(); return { date: d, kcal: sum(d, 'kcal'), p: sum(d, 'p'), c: sum(d, 'c'), f: sum(d, 'f'), fibre: sum(d, 'fib'), entries: log[d].length, targetKcal: T ? num(T.k ?? T.kcal) : null, targetP: T ? num(T.p) : null, first: tm[0] || null, last: tm[tm.length - 1] || null,
+        status: d === td ? 'today, not over' : St && St.dayStatus ? att(() => St.dayStatus(d), null) : null, countsAsComplete: d === td ? false : St && St.counts ? !!att(() => St.counts(d), false) : null }; }),
+      kcalByTimeOfDayPct: all ? Object.fromEntries(Object.entries(hours).map(([k, v]) => [k, Math.round(100 * v / all)])) : null, entriesWithoutTime: E.filter(e => !e.time).length, entriesWithoutKcal: E.filter(e => !(+e.kcal > 0)).length,
+      topFoods: Object.entries(names).sort((a, b) => b[1].times - a[1].times).slice(0, 25).map(([name, o]) => ({ name, times: o.times, kcalEach: Math.round(o.kcal / o.times), proteinEach: r1(o.p / o.times) })) }; }
+  function supplements(){ const L = g('suppLog') || {}, d14 = Array.from({ length: 14 }, (_, i) => dayKey(Date.now() - (i + 1) * 864e5));
+    return (g('supps') || []).slice(0, 30).map(s => ({ name: String(s.name || s.id).slice(0, 60), daysTakenOfLast14: d14.filter(d => (((L[d] || {}).takes || {})[s.id] || []).length).length })); }
+  // everything the app has concluded about the person: each fact with its source and how sure, and the lines on the Athlete Profile page
+  function learned(){ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, CT = typeof CoachThinks !== 'undefined' ? CoachThinks : null, AP = typeof AthletePicture !== 'undefined' ? AthletePicture : null; if(!St) return null;
+    const h = att(() => St.habits(), null);
+    return { typedExperience: (g('profile') || {}).expSelf || null, experience: att(() => St.experience(), null), habits: h ? { skips: h.skips, swaps: h.swaps, setsVsPlan: h.sets, reps: h.reps, plannedDays: h.plan, realDays: h.real, recovery: h.recov, recoveryFrom: h.recovBasis || null } : null,
+      facts: AP ? att(() => AP.facts().map(f => ({ key: f.key, value: f.value, from: f.src, sure: f.sure, ...(f.fixed ? { correctedByUser: true } : {}) })), []) : [], pageLines: CT ? att(() => CT.lines().map(l => ({ key: l.key, text: l.text, why: l.sub })), []) : [], hidden: CT ? att(() => CT.off(), []) : [] }; }
+  // the same error many times is one line: how often, first and last time, and the app versions it was seen in
+  function errorKinds(list){ const by = {}; (list || []).forEach(e => { const k = e.msg, o = by[k] || (by[k] = { msg: e.msg, places: [], times: 0, first: e.at, last: e.at, versions: [] }); o.times++; o.first = Math.min(o.first, e.at); o.last = Math.max(o.last, e.at); if(e.src && !o.places.includes(e.src)) o.places.push(e.src); if(e.v && !o.versions.includes(e.v)) o.versions.push(e.v); });
+    return Object.values(by).sort((a, b) => b.last - a.last).map(o => ({ ...o, first: new Date(o.first).toISOString(), last: new Date(o.last).toISOString() })); }
   // each forecast RECOVERY+ issued vs when that muscle group was really trained next (and how many hours early/late against the forecast)
   function forecastCheck(m){
     const ses = (g('sessions') || []).filter(s => s.start).map(s => ({ t: new Date(s.start).getTime(), s })).filter(o => !isNaN(o.t)).sort((a, b) => a.t - b.t);
@@ -133,18 +182,21 @@ const Profiler = (() => {
     const rows = [];
     m.forecasts.forEach(f => Object.entries(f.groups || {}).forEach(([gname, v]) => {
       if(v.st !== 'recovering' || v.h === null || v.h === undefined) return;
-      const ready = f.at + v.h * 3600e3, next = ses.find(o => o.t > f.at && o.s.exercises.some(x => grp(x.exId) === gname && x.sets.some(z => z.done && z.type !== 'W')));
+      const ready = f.at + v.h * 3600e3, next = ses.find(o => o.t > f.at && o.s.exercises.some(x => grp(x.exId) === gname && x.sets.some(mainSet)));
       rows.push({ issued: new Date(f.at).toISOString(), group: gname, hoursLeft: v.h, conf: v.c, nextTrainedAt: next ? new Date(next.t).toISOString() : null,
         trainedHoursBeforeReady: next ? r1((ready - next.t) / 3600e3) : null, status: next ? (next.t < ready ? 'trained_before_ready' : 'trained_after_ready') : (Date.now() > ready ? 'ready_not_trained_yet' : 'still_recovering') });
     }));
-    const tested = rows.filter(r => r.trainedHoursBeforeReady !== null);
-    return { issued: m.forecasts.length, groupRows: rows.slice(-60), trainedBeforeReady: tested.filter(r => r.trainedHoursBeforeReady > 0).length, trainedAfterReady: tested.filter(r => r.trainedHoursBeforeReady <= 0).length,
+    // one workout is one test: of all the forecasts opened before it, only the last one per muscle group counts (30 openings are not 30 tests)
+    const uniq = new Map(); rows.sort((a, b) => a.issued.localeCompare(b.issued)).forEach(r => uniq.set(r.group + '|' + (r.nextTrainedAt || ''), r)); const one = [...uniq.values()];
+    const tested = one.filter(r => r.trainedHoursBeforeReady !== null);
+    return { issued: m.forecasts.length, groupRows: one.slice(-60), trainedBeforeReady: tested.filter(r => r.trainedHoursBeforeReady > 0).length, trainedAfterReady: tested.filter(r => r.trainedHoursBeforeReady <= 0).length,
       note: 'trained_before_ready means the person trained the muscle group again earlier than the app said it would be ready. Whether that session went well is NOT known from this table; compare with the feel notes and the set numbers.' };
   }
   function recovery(m){
     let now = null; try{ now = forecastNow('report'); }catch(e){}
     return { engine: now ? now.eng : null, snapshotNow: now, journalDays: [...new Set(m.forecasts.map(f => dayKey(f.at)))].length, check: forecastCheck(m),
-      recent: m.forecasts.slice(-12) };
+      // the last saved readings, short: only the muscles that were not ready
+      recent: m.forecasts.slice(-12).map(({ groups, heads, at, ...f }) => { const nr = Object.fromEntries(Object.entries(groups || {}).filter(([, v]) => v.st !== 'ready')); return { at: new Date(at).toISOString(), ...f, notReady: nr, readyGroups: Object.keys(groups || {}).length - Object.keys(nr).length }; }) };
   }
 
   // ---------- is the app helping? (outcomes over time; indicators, never proof) ----------
@@ -154,7 +206,7 @@ const Profiler = (() => {
   const trend = (a, b) => a && b ? r1(100 * (b - a) / a) : null;
   function liftSeries(){   // best estimated 1RM per workout for each frequently trained lift (warm-ups, drops and cardio left out)
     const by = {}; sesSorted().forEach(s => (s.exercises || []).forEach(x => { if(isCardioEx(x.exId)) return;
-      const best = Math.max(0, ...x.sets.filter(z => z.done !== false && z.type !== 'W' && !z.drop && z.side !== 'R').map(z => e1(z.w, z.r, x.exId) || 0)); if(best > 0) (by[x.exId] || (by[x.exId] = [])).push({ d: s.date, v: best }); }));
+      const best = Math.max(0, ...x.sets.filter(mainSet).map(z => e1(kgOf(x, z), z.r, x.exId) || 0)); if(best > 0) (by[x.exId] || (by[x.exId] = [])).push({ d: s.date, v: best }); }));
     return Object.entries(by).filter(([, a]) => a.length >= 4).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([id, a]) => {
       const first = avg(a.slice(0, 3).map(z => z.v)), last = avg(a.slice(-3).map(z => z.v)), best = Math.max(...a.map(z => z.v)), recent = a.slice(-4).map(z => z.v), plateau = a.length >= 6 && Math.max(...recent) < best * 1.005 && Math.max(...recent) <= avg(a.slice(-8, -4).map(z => z.v)) * 1.01;
       let name = id; try{ name = exById(id).en; }catch(e){}
@@ -162,7 +214,7 @@ const Profiler = (() => {
   }
   function monthly(){
     const out = {}; sesSorted().forEach(s => { const k = (s.date || '').slice(0, 7); if(!k) return; const o = out[k] || (out[k] = { workouts: 0, workingSets: 0, volumeKg: 0, prs: 0, minutes: 0 });
-      o.workouts++; o.workingSets += (s.exercises || []).reduce((a, x) => a + (isCardioEx(x.exId) ? 0 : x.sets.filter(z => z.type !== 'W').length), 0); o.volumeKg += +s.vol || 0; o.prs += (s.prs || []).length; o.minutes += +s.mins || 0; });
+      o.workouts++; o.workingSets += (s.exercises || []).reduce((a, x) => a + (isCardioEx(x.exId) ? 0 : x.sets.filter(mainSet).length), 0); o.volumeKg += +s.vol || 0; o.prs += (s.prs || []).length; o.minutes += +s.mins || 0; });
     return Object.keys(out).sort().slice(-8).map(k => ({ month: k, ...out[k], volumeKg: Math.round(out[k].volumeKg) }));
   }
   function consistency(){
@@ -175,10 +227,10 @@ const Profiler = (() => {
     return { weeksTrainedLast12: count(1, 13), weeksTrainedPrev12: count(13, 25), awayWeeksLast12: aw(1, 13), awayWeeksPrev12: aw(13, 25), plannedGymDaysPerWeek: plan || null, streak: (() => { try{ return typeof Streak !== 'undefined' && Streak.summary ? Streak.summary() : null; }catch(e){ return null; } })() };
   }
   function nutritionOutcome(){
-    const log = g('dayLog') || {}, t = g('targets') || {}, days = Object.keys(log).filter(d => (log[d] || []).length && d >= dayKey(Date.now() - 30 * 864e5)).sort(); if(!days.length) return null;
+    const log = g('dayLog') || {}, t = g('targets') || {}, days = Object.keys(log).filter(d => (log[d] || []).length && d < dayKey(Date.now()) && d >= dayKey(Date.now() - 30 * 864e5) && (typeof AthleteState === 'undefined' || !AthleteState.counts || att(() => AthleteState.counts(d), true))).sort(); if(!days.length) return null;
     const di = d => { try{ return dayInfo(d); }catch(e){ return {}; } }, tg = d => (t[di(d).type === 'gym' ? 'gym' : 'rest']) || null;
-    let kOk = 0, pOk = 0, n = 0; days.forEach(d => { const T = tg(d); if(!T || !T.kcal) return; const tot = log[d].reduce((a, e) => ({ k: a.k + (+e.kcal || 0), p: a.p + (+e.p || 0) }), { k: 0, p: 0 }); n++; if(Math.abs(tot.k - T.kcal) <= T.kcal * .1) kOk++; if(T.p && tot.p >= T.p * .9) pOk++; });
-    return n ? { daysChecked: n, kcalWithin10pctOfTarget: Math.round(100 * kOk / n), proteinAtLeast90pctOfTarget: Math.round(100 * pOk / n), note: 'Only days with food logged; unlogged days are unknown, not counted as misses.' } : null;
+    let kOk = 0, pOk = 0, n = 0; days.forEach(d => { const T = tg(d); const TK = T ? +(T.k ?? T.kcal) : 0; if(!(TK > 0)) return; const tot = log[d].reduce((a, e) => ({ k: a.k + (+e.kcal || 0), p: a.p + (+e.p || 0) }), { k: 0, p: 0 }); n++; if(Math.abs(tot.k - TK) <= TK * .1) kOk++; if(T.p && tot.p >= T.p * .9) pOk++; });
+    return n ? { daysChecked: n, kcalWithin10pctOfTarget: Math.round(100 * kOk / n), proteinAtLeast90pctOfTarget: Math.round(100 * pOk / n), note: 'Only finished days the app trusts as complete; unlogged and half-logged days are unknown, not counted as misses.' } : null;
   }
   // did training a muscle group before RECOVERY+ said "ready" go worse than usual? compares the main lifts of that workout with the person's own recent norm
   function earlyRetestOutcomes(chk){
@@ -226,11 +278,14 @@ const Profiler = (() => {
       if(ef.trend && ef.trend.kind !== 'steady') o.push(`Effort trend: workouts of the same size feel ${ef.trend.kind} than they did (${ef.trend.diff > 0 ? '+' : ''}${ef.trend.diff} steps, ${ef.trend.n} rated).`);
       const hs = (ef.last || []).filter(x => x.felt === 'harder').length; if(hs >= 2) o.push(`${hs} of the last ${(ef.last || []).length} rated workouts felt harder than workouts of their size usually feel for this person.`); }
     if(t.hoursBetweenSessions.under30h) o.push(`${t.hoursBetweenSessions.under30h} gaps between workouts were under 30 hours, which makes early retests possible.`);
+    const q = r.logging || {}; if(q.weightedSetsNoKg) o.push(`${q.weightedSetsNoKg} finished sets of weighted exercises have no kg: they count as sets but not for strength.`);
+    if(q.setsNoReps) o.push(`${q.setsNoReps} finished sets have no reps.`); if(q.duplicateWorkoutIds) o.push(`${q.duplicateWorkoutIds} workout(s) are saved twice.`);
+    if(b.daysSinceWeighIn > 21) o.push(`Last weigh-in was ${b.daysSinceWeighIn} days ago: bodyweight lifts, the training level and maintenance calories use that weight.`);
     if(!b.weighIns) o.push('No weigh-ins: bodyweight-based exercises and ranks use a default weight.'); else if(b.change30dKg !== null) o.push(`Bodyweight changed ${b.change30dKg} kg over the last 30 days.`);
     if(r.recovery.check.issued < 3) o.push('Too few RECOVERY+ forecasts saved yet to say anything about accuracy.');
-    else o.push(`Of ${r.recovery.check.trainedBeforeReady + r.recovery.check.trainedAfterReady} forecasts later tested by a workout, ${r.recovery.check.trainedBeforeReady} were trained before the forecast ready time.`);
+    else o.push(`Of ${r.recovery.check.trainedBeforeReady + r.recovery.check.trainedAfterReady} muscle-group forecasts later tested by a workout (one per workout), ${r.recovery.check.trainedBeforeReady} were trained before the forecast ready time.`);
     (r.progress ? r.progress.indicators : []).forEach(i => o.push(`Is the app helping? ${i.what}: ${i.value} → ${i.verdict}.`));
-    if(r.log.errors.length) o.push(`${r.log.errors.length} app error(s) were caught on this device; see log.errors.`);
+    if(r.log.errors.length) o.push(`${r.log.errors.reduce((a, e) => a + e.times, 0)} app error(s) of ${r.log.errors.length} kind(s) were caught on this device; see log.errors.`);
     return o;
   }
   // Effort slider (Dec 2026: 5 words on screen, a step 1-10 saved; old 6-level ratings read as their step). How often it is used, the spread, and what
@@ -242,8 +297,9 @@ const Profiler = (() => {
       return { date: s.date, name: s.name || null, step: RC.effortOf(s), word: words[RC.effortWord(RC.effortOf(s)) - 1], minutes: s.mins || null, load: RC.sessionLoad ? RC.sessionLoad(s) : null, oldScale: !('effort10' in s), ...(sp ? { expected: sp.expected, felt: sp.kind } : {}) }; });
     return { available: true, ratedLast12w: R.length, workoutsLast12w: L.length, ratedPct: L.length ? Math.round(R.length / L.length * 100) : null, medianStep: steps.length ? steps[Math.floor(steps.length / 2)] : null,
       spread, oldScaleRatings: R.filter(s => !('effort10' in s)).length, load: RC.effortLoad ? RC.effortLoad(ss, Date.now()) : null, trend: RC.effortTrend ? RC.effortTrend(ss, Date.now()) : null, last }; }
-  function report(){
-    const m = load(), r = { kind: 'food-tracker-beta-profile', schema: 1, generatedAt: new Date().toISOString(), app: { version: typeof VERSION === 'undefined' ? null : VERSION, language: (g('ui') || {}).lang || null,
+  // o.brief: only what other parts of the app read (AthleteState.habits asks for the early retests); never the learned part, which asks habits back
+  function report(o){
+    const m = load(), r = { kind: 'food-tracker-beta-profile', schema: 2, generatedAt: new Date().toISOString(), app: { version: typeof VERSION === 'undefined' ? null : VERSION, language: (g('ui') || {}).lang || null,
         timezone: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || null, screen: typeof screen === 'object' ? screen.width + 'x' + screen.height : null, standalone: !!(typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) },
       loggingSince: new Date(m.since).toISOString() };
     r.body = body(); r.goals = goals(); r.settings = settingsSummary(); r.food = food(); r.training = training();
@@ -251,12 +307,14 @@ const Profiler = (() => {
     r.progress = progress(m, r.recovery.check);
     // Learning 1.0 batch 2: the silent scorecard (how right the app has been: recovery expected vs actual, next-weight suggestions reached)
     try{ r.scorecard = typeof AthleteScore !== 'undefined' ? AthleteScore.summary() : null; }catch(e){ r.scorecard = null; }
-    r.log = { opensPerDay: m.opens, errors: m.errors, workoutsFinishedSinceLogging: m.workouts.length };
+    r.workouts = o && o.brief ? null : att(workoutLog, null); r.logging = att(loggingQuality, null); r.foodDetail = o && o.brief ? null : att(foodDetail, null); r.supplements = att(supplements, null);
+    r.learned = o && o.brief ? null : att(learned, null);   // what the app concluded about the person and from what, so a wrong line can be traced from this file
+    r.log = { opensPerDay: m.opens, errors: errorKinds(m.errors), workoutsFinishedSinceLogging: m.workouts.length };
     r.features = { weekPlannerAdvanced: r.settings.weekPlannerAdvanced, usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };
     r.who = who(r);
     r.observations = observations(r);
-    r.howToRead = 'Observations first, then the numbers. recovery.check compares each issued RECOVERY+ forecast with the next time that muscle group was trained. Missing data means unknown, not bad. Nothing here was changed by the profiler.';
+    r.howToRead = 'Observations first, then the numbers. workouts = the last 30, set by set (BW = body weight, F = to failure, W = warm-up, D / d = drop, L / R = one side). A Left / Right pair counts as one set everywhere. foodDetail = the last 30 days. learned = what the app concluded and why. logging = what is missing in the records. recovery.check compares each issued RECOVERY+ forecast with the next time that muscle group was trained. Missing data means unknown, not bad. Nothing here was changed by the profiler.';
     return r;
   }
   // a plain-text version for the screen in Settings (short)
