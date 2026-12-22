@@ -16,7 +16,7 @@ const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg)
 function pick(src, names, file) {
   const lines = src.split('\n'), out = [];
   for (const n of names) {
-    const re = new RegExp(`^(async )?function ${n}\\(|^(const|let) ${n}\\b`);
+    const re = new RegExp(`^(async )?function ${n}\\(|^(const|let|var) ${n}\\b`);
     const i = lines.findIndex(l => re.test(l)); if (i < 0) throw new Error(`${file}: ${n} not found`);
     if (/function/.test(lines[i].slice(0, 15))) {   // brace-match the function body
       let depth = 0, j = i, started = false, txt = '';
@@ -37,7 +37,7 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'attShift', 'setsOf', 'groupSets', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'SPOT', 'spotNear', 'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'attShift', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
@@ -201,6 +201,9 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   r = n([D(10, 1), D(3, .85, 5, { effort10: 8 })]); check(r.l === '', 'light: less weight but rated Very High = a bad day, not an easy one');
   r = n([D(10, 1), D(3, .8, 16)]); check(r.l === '', 'light: less weight for many more reps is not a light day');
   r = n([D(10, 1), ses(3, [['bench', [[80, 8], [80, 8]]], ['squat', [[140, 6]]], ['lat_pulldown', [[60, 10]]]])]); check(r.l === '', 'light: one lighter lift in a normal workout is not a light day');
+  { const fly = [['cable_fly', Array.from({ length: 5 }, () => [20, 12])], ['machine_press', Array.from({ length: 5 }, () => [50, 10])], ['rope_pushdown', Array.from({ length: 5 }, () => [25, 12])]], F = ses(9, [['ohp', [[50, 8], [50, 8]]]]), T = ses(4, [fly[0], ['ohp', [[42, 8], [40, 8]]]]), T3 = ses(4, [...fly, ['ohp', [[42, 8], [40, 8]]]]);
+    check(n([F, ses(4, [['ohp', [[40, 8], [40, 8]]]])]).l === '1', 'light: the same lift, first in the workout, clearly lighter = an easy day');
+    check(n([F, T3]).l === '' && n([F, T]).l === '', 'light: a lift done late in the workout is lighter because they are tired, not because the day was easy'); }
   { const S = [D(10, 1), D(3, .7)], f = S[1].exercises[0].sets[2]; f.type = 'F'; check(n(S).l === '', 'light: a set to failure = not an easy day'); }
   // edited afterwards: the answer follows the record
   { const S = [D(10, 1), D(3, .7)], c = boot({ sessions: S }); check(c.GymIntel.light().size === 1, 'light: seen'); S[1].exercises.forEach(x => x.sets.forEach(z => { z.w = String(+z.w / .7); })); S[1].vol = 1; check(c.GymIntel.light().size === 0, 'light: … and gone once the workout is corrected'); }

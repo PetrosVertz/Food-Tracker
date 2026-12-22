@@ -615,7 +615,7 @@ const wheelHint = (x, k) => t(k === 'uni' || k === 'lb' ? 'whToggle' : 'whOpenS'
 // graphics chip (transform + opacity only) instead of redrawing the whole wheel each frame. The gradients sit once in a hidden <svg> (WHEEL_DEFS).
 const WHEEL_DEFS = (() => { const gr = (id, r, a, b) => `<radialGradient id="${id}" cx="180" cy="180" r="${r}" gradientUnits="userSpaceOnUse"><stop offset=".35" style="stop-color:var(${a})"/><stop offset="1" style="stop-color:var(${b})"/></radialGradient>`;
   return `<svg class="wdefs" width="0" height="0" aria-hidden="true"><defs>${gr('ewSl', 175, '--ew-sl0', '--ew-sl1')}${gr('ewAct', 185, '--ew-act0', '--ew-act1')}${gr('ewOn', 175, '--ew-on0', '--ew-on1')}${gr('ewAtt', 185, '--ew-att0', '--ew-att1')}${gr('ewGold', 185, '--ew-gold0', '--ew-gold1')}${gr('ewGoldOn', 175, '--ew-goldon0', '--ew-goldon1')}</defs></svg>`; })();
-function wheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (C + r * Math.cos(a)).toFixed(1) + ',' + (C + r * Math.sin(a)).toFixed(1);
+function toolWheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (C + r * Math.cos(a)).toFixed(1) + ',' + (C + r * Math.sin(a)).toFixed(1);
   const sl = WHEEL_KEYS.map((k, i) => { const a0 = -Math.PI / 2 - Math.PI / N + i * 2 * Math.PI / N, a1 = a0 + 2 * Math.PI / N, m = (a0 + a1) / 2, rm = (R0 + R1) / 2 + 4;
     const d = `M${pt(R0, a0)}L${pt(R1, a0)}A${R1},${R1} 0 0 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0},${R0} 0 0 0 ${pt(R0, a0)}Z`, hl = `M${pt(165, a0 + .08)}A165,165 0 0 1 ${pt(165, a1 - .08)}`;
     const lx = C + rm * Math.cos(m), ly = C + rm * Math.sin(m), can = wheelCan(x, k), on = can && wheelOn(x, k), lbl = esc(can ? wheelLbl(x, k) : t('whUnav'));   // a slice that does not apply: "Unavailable", greyed, never grows
@@ -632,7 +632,7 @@ function wheelEl(){ let w = $('exWheel'); if(w) return w;
   w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div>'; document.body.appendChild(w); return w; }
 // opens over the card, centred on the screen's width, a little below the button; it grows out of the button (transform-origin = the button)
 function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || !btn) return; const w = wheelEl(), box = w.querySelector('.ewbox');
-  clearTimeout(w._tm); box.innerHTML = wheelHtml(x);
+  clearTimeout(w._tm); box.innerHTML = toolWheelHtml(x);
   const b = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, sz = Math.min(340, vw - 24, vh - 120), left = (vw - sz) / 2, top = Math.max(12, Math.min(b.bottom + 6, vh - sz - 60));
   Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
   WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
@@ -916,7 +916,6 @@ const recFill = m => Object.fromEntries(Object.entries(m).filter(([, v]) => v.co
 const recDim = (c, h) => document.documentElement.getAttribute('data-theme') === 'dark' ? recMix(c, '#2a2f33', h <= 0 ? .30 : h <= 24 ? .30 - .24 * (h / 24) : Math.max(0, .06 - .06 * ((h - 24) / 48))) : c;
 function recHeadColors(tr){ const out = {}; RecoveryCore.HEADS21.forEach(h => { const v = tr.heads[h]; if(v.state !== 'unknown') out[h] = recDim(recColor(v.hours), v.hours); }); return injColors(out); }   // + the coach's muscle marks
 
-function tplGroups(tp){ const s = new Set(); tp.exercises.forEach(e => Object.entries(exById(e.exId).mu).forEach(([h, v]) => { if(v >= 40 && HEADS[h] && HEADS[h][2] !== 'cardio') s.add(HEADS[h][2]); })); return [...s]; }
 
 // Today's gym card lines (RECOVERY+): tomorrow's planned workout judged by its own exercises' heads, and a rest-day note. Advice only.
 function recoveryWarnings(){
@@ -1058,7 +1057,7 @@ function recScoreOf(d){
 // Engines 1.0 fix 3: what hurts right now, by how strongly it counts (AthleteGuard.weight): stop = a red mark, care = an orange mark or an injury they
 // told a coach in the last weeks. Older notes and profile limits only remind (recRisk 'mind'), so a bad knee does not call every leg day "not ready".
 const recHurt = w => { try{ return typeof AthleteGuard !== 'undefined' ? AthleteGuard.injuries().filter(i => !(i.src === 'mark' && !injShown().some(f => f.id === i.id)) && AthleteGuard.weight(i) === w) : []; }catch(e){ return []; } };
-const recNames = l => { const n = [...new Set(l.map(i => i.head && HEADS[i.head] ? recTC(HEADS[i.head][lang === 'el' ? 1 : 0]) : recTC(ML(i.group))))]; return n.length > 1 ? t('recAnd', { a: n.slice(0, -1).join(', '), b: n[n.length - 1] }) : n[0] || ''; };
+const recNames = l => { const n = [...new Set(l.map(i => i.head && HEADS[i.head] ? recTC(HEADS[i.head][lang === 'el' ? 1 : 0]) : recTC(ML(i.group))))]; return n.length > 1 ? t('recTwo', { a: n.slice(0, -1).join(', '), b: n[n.length - 1] }) : n[0] || ''; };
 // the exercises of a workout that load a hurt muscle → null or { k: 'inj' | 'str' | 'mind', names, n (how many exercises), of }
 function recRisk(exIds){ let r = []; try{ r = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(exIds, AthleteGuard.injuries().filter(i => !(i.src === 'mark' && !injShown().some(f => f.id === i.id)))) : []; }catch(e){} if(!r.length) return null;
   const top = ['stop', 'care', 'mind'].find(w => r.some(x => x.w === w)), l = r.filter(x => x.w === top); return { k: { stop: 'inj', care: 'str', mind: 'mind' }[top], names: recNames(l), n: l.length, of: exIds.length }; }
@@ -1170,10 +1169,10 @@ function recWkBody(){
       <span class="rxbar2"><i data-k="${k}" style="--w:${x.p || 0}%"></i></span>
       <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${recBad(x) ? x.risk.k : k}">${x.p == null || (recBad(x) && x.hours <= 0) ? '' : esc(recWkWhen(x.hours))}</b></span>${x.risk && x.risk.k === 'mind' ? `<span class="rswrs"><span>${esc(t('recWkMind', { m: x.risk.names }))}</span></span>` : ''}
       <div class="rswmus"><div><div class="rswmi">${mus}</div></div></div></div>`; }).join('')}</div>
-    ${lwRow()}<p class="rxfoot">${t('recWkFoot')}</p>`; }
+    ${lightWkRow()}<p class="rxfoot">${t('recWkFoot')}</p>`; }
 // the Light Week switch (in the Workout Readiness window, where the next workout is chosen); a run of hard weeks is said as the reason for one
-function lwRow(){ const l = lightWk(), W = RecoveryPlus.compute().weeks || {}, n = W.status === 'accumulating' ? W.hardWeeksInRow : 0;
-  return `<div class="rspart lwrow"><span class="lwtx"><b>${t('lwT')}</b><small>${esc(l ? t('lwOn', { d: l.day }) : n ? t('lwGood', { n }) + ' ' + t('lwOff') : t('lwOff'))}</small></span><button class="switch ${l ? 'on' : ''}" type="button" role="switch" data-lightwk aria-checked="${!!l}" aria-label="${t('lwT')}"><i></i></button></div>`; }
+function lightWkRow(){ const l = lightWk(), W = RecoveryPlus.compute().weeks || {}, n = W.status === 'accumulating' ? W.hardWeeksInRow : 0;
+  return `<div class="rspart rxlw"><span class="rxlwtx"><b>${t('lwT')}</b><small>${esc(l ? t('lwOn', { d: l.day }) : n ? t('lwGood', { n }) + ' ' + t('lwOff') : t('lwOff'))}</small></span><button class="switch ${l ? 'on' : ''}" type="button" role="switch" data-lightwk aria-checked="${!!l}" aria-label="${t('lwT')}"><i></i></button></div>`; }
 function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('gym', 18, 2.4)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
 function recMuBody(g){
   const x = recGroupInfo(g), tr = RecoveryPlus.compute().tr, wk = Date.now() - 7 * 864e5;

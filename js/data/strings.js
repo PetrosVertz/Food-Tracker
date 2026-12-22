@@ -2305,7 +2305,7 @@ Object.assign(S, {
   recPNoSl: ['No sleep is recorded in the app yet. Until it is, the score is worked out from Training Load and Food.', 'Δεν έχει καταγραφεί ύπνος ακόμα. Μέχρι τότε ο βαθμός βγαίνει από τον Φόρτο Προπόνησης και το Φαγητό.'],
   recPNoFd: ['The last 3 days were not logged in full, so food is left out today.', 'Οι τελευταίες 3 μέρες δεν καταγράφηκαν ολόκληρες, οπότε το φαγητό μένει εκτός σήμερα.'],
   recPNoTl: ['No finished workouts yet.', 'Καμία ολοκληρωμένη προπόνηση ακόμα.'],
-  recAnd: ['{a} and {b}', '{a} και {b}'],
+  recTwo: ['{a} and {b}', '{a} και {b}'],
   recSayInj: ['{m} is marked as injured. Train around it, not through it.', 'Σημειωμένος τραυματισμός: {m}. Γυμνάσου γύρω από αυτό, όχι πάνω του.'],
   recSayCare: ['Go easy on {m}: it was hurting. The rest is good to train.', 'Προσοχή: {m}, πονούσε. Τα υπόλοιπα είναι έτοιμα για προπόνηση.'],
   recWkAround: ['Train Around It', 'Με Προσοχή'], recWkInj: ['Works {m}, marked as injured ({n} of {of} exercises)', 'Δουλεύει {m}, σημειωμένος τραυματισμός ({n} από {of} ασκήσεις)'],

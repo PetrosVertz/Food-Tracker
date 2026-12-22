@@ -37,6 +37,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   s = await p.evaluate(() => ({ cards: document.querySelectorAll('#list .card.eatrow').length, open: [...document.querySelectorAll('#list .catfold.open')].map(x => x.dataset.fcat) }));
   ok(s.cards === 1 && s.open.length === 1 && s.open[0] === 'dairy', 'Q27 only one category is open: opening Dairy closes Fruit');
   await p.click('#list [data-fcat="dairy"]'); await sleep(200); s = await p.evaluate(() => document.querySelectorAll('#list .card').length); ok(s === 0, 'a second tap closes it');
+  ok(await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = wheelHtml(3); return d.querySelectorAll('[data-wn]').length === 30 && d.querySelector('[data-wn].on').dataset.wn === '3'; }), 'Shopping: the packs wheel is its own wheel (1-30), not the gym tools wheel');
   // ---- #68 marquee
   await p.click('#list [data-fcat="fruit"]'); await sleep(900);
   s = await p.evaluate(() => [...document.querySelectorAll('#list .card .mq')].map(m => ({ ov: m.classList.contains('ov'), anim: (m.firstElementChild.getAnimations() || []).length, state: (m.firstElementChild.getAnimations()[0] || {}).playState, txt: m.textContent })));

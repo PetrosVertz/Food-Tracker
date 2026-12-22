@@ -56,18 +56,19 @@ const GymIntel = (() => {
   // recovery speed, the scorecard). Two ways in: the workout was done in a Light Week (session.light), or it shows: at least half of its exercises
   // were done in the last 4 weeks, and two thirds of those with a top weight 7%+ under last time AND a lower estimated 1RM (lighter for more reps is
   // not a light day). A workout that was HARD at less weight is a bad day, never an easy one: rated High or more on the Effort slider, or with a set to
-  // failure / one rep in reserve. A run of them longer than 12 days is the new normal, not a light week, and counts again.
+  // failure / one rep in reserve. A run of them longer than 12 days is the new normal, not a light week, and counts again. An exercise done clearly later
+  // in the workout than last time (spotNear, the same rule as the set memory) says nothing: it is lighter because they were tired.
   const LIGHT = { under: .93, share: .67, known: .5, refDays: 28, runDays: 12, hard: 5 };
   let LC = null; if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(n => { if(n === 'sessions' || n === 'profile' || n === 'exCustom') LC = null; });
   function light(){ const S = typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [], z = S[S.length - 1] || {}, k = `${S.length}|${z.id}|${z.vol}|${z.light}`; if(LC && LC.S === S && LC.k === k) return LC.v;
     const L = S.filter(s => s && s.start && Array.isArray(s.exercises)).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))), ref = {}, out = new Set(); let run = null;
     L.forEach(s => { if(s.light === true){ out.add(s.id); return; }
-      const cur = {}; s.exercises.forEach(x => { if(!x || !lift(x.exId) || x.attempt || !exCalibOk(x.exId, s)) return; const key = x.exId + (x.cv && x.cv.l === 'total' ? '|t' : '');   // a typed total and a per-hand weight are not compared
-        (x.sets || []).forEach(q => { if(!q || !q.done || !isMainSet(q) || !(+q.w > 0) || !(+q.r > 0)) return; const c = cur[key] = cur[key] || { w: 0, e: 0 }; c.w = Math.max(c.w, +q.w); c.e = Math.max(c.e, e1rm(+q.w, +q.r, x.exId)); }); });
-      const ids = Object.keys(cur), at = +new Date(s.start), known = ids.filter(id => ref[id] && at - ref[id].at < LIGHT.refDays * DAY), low = known.filter(id => cur[id].w <= ref[id].w * LIGHT.under && cur[id].e < ref[id].e * LIGHT.under);
+      const cur = {}; s.exercises.forEach((x, xi) => { if(!x || !lift(x.exId) || x.attempt || !exCalibOk(x.exId, s)) return; const key = x.exId + (x.cv && x.cv.l === 'total' ? '|t' : '');   // a typed total and a per-hand weight are not compared
+        (x.sets || []).forEach(q => { if(!q || !q.done || !isMainSet(q) || !(+q.w > 0) || !(+q.r > 0)) return; const c = cur[key] = cur[key] || { w: 0, e: 0, at: exSpot(s, xi) }; c.w = Math.max(c.w, +q.w); c.e = Math.max(c.e, e1rm(+q.w, +q.r, x.exId)); }); });
+      const ids = Object.keys(cur), at = +new Date(s.start), known = ids.filter(id => ref[id] && at - ref[id].at < LIGHT.refDays * DAY && !(cur[id].at > ref[id].spot && !spotNear(cur[id].at, ref[id].spot))), low = known.filter(id => cur[id].w <= ref[id].w * LIGHT.under && cur[id].e < ref[id].e * LIGHT.under);
       const ef = efOf(s), hard = (ef != null && ef >= LIGHT.hard) || s.exercises.some(x => x && (x.sets || []).some(q => q && q.done && isMainSet(q) && (q.type === 'F' || (q.rir != null && q.rir !== '' && +q.rir <= 1))));
       if(!hard && known.length && known.length >= ids.length * LIGHT.known && low.length >= Math.ceil(known.length * LIGHT.share)){ if(run === null) run = at; if(at - run <= LIGHT.runDays * DAY){ out.add(s.id); return; } }
-      run = null; ids.forEach(id => { ref[id] = { w: cur[id].w, e: cur[id].e, at }; }); });
+      run = null; ids.forEach(id => { ref[id] = { w: cur[id].w, e: cur[id].e, at, spot: cur[id].at }; }); });
     LC = { S, k, v: out }; return out; }
   // is the next (or the running) workout a Light Week one? The running workout keeps the choice it started with
   const lightNow = () => { try{ return typeof active !== 'undefined' && active ? active.light === true : typeof lightWk === 'function' && !!lightWk(); }catch(e){ return false; } };

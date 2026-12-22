@@ -33,6 +33,10 @@ function declare(node) { const s = new Set();
 const asts = files.map(f => ({ f, src: read(f) })).map(x => ({ ...x, ast: acorn.parse(x.src, { ecmaVersion: 'latest', locations: true }) }));
 const top = new Set(); asts.forEach(({ ast, src }) => { declare(ast).forEach(n => top.add(n)); for (const m of src.matchAll(/(?:window|self|globalThis)\.([A-Za-z_$][\w$]*)\s*=[^=]/g)) top.add(m[1]); });
 const bad = [];
+// the same top-level name in two files, or a function written twice in one: the last one silently wins and the first one's callers get the wrong code
+// (Dec 2026: the Light Week switch was drawn instead of the foods in Log Food; the Shop's packs wheel drew the gym's tools wheel for 11 days)
+{ const at = new Map(); asts.forEach(({ f, ast }) => ast.body.forEach(b => { const l = b.type === 'VariableDeclaration' ? b.declarations.flatMap(d => names(d.id, [])) : (b.type === 'FunctionDeclaration' || b.type === 'ClassDeclaration') && b.id ? [b.id.name] : [];
+  l.forEach(n => { const was = at.get(n); if (was) bad.push(`${f}:${b.loc.start.line} ${n} is already the name of something in ${was}`); else at.set(n, `${f}:${b.loc.start.line}`); }); })); }
 asts.forEach(({ f, src, ast }) => { const slots = new Set([...src.matchAll(/typeof\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1])), cache = new Map();
   const use = (n, anc) => { const name = n.name; if (top.has(name) || FREE.has(name) || slots.has(name)) return;
     for (let i = anc.length - 1; i >= 0; i--) { const a = anc[i]; if (!cache.has(a)) cache.set(a, declare(a)); if (cache.get(a).has(name)) return; }
