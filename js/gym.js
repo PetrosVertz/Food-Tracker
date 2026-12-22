@@ -1214,7 +1214,7 @@ function recWkBody(){
 // the Light Week switch (in the Workout Readiness window, where the next workout is chosen); a run of hard weeks is said as the reason for one
 function lightWkRow(){ const l = lightWk(), W = RecoveryPlus.compute().weeks || {}, n = W.status === 'accumulating' ? W.hardWeeksInRow : 0;
   return `<div class="rspart rxlw"><span class="rxlwtx"><b>${t('lwT')}</b><small>${esc(l ? t('lwOn', { d: l.day }) : n ? t('lwGood', { n }) + ' ' + t('lwOff') : t('lwOff'))}</small></span><button class="switch ${l ? 'on' : ''}" type="button" role="switch" data-lightwk aria-checked="${!!l}" aria-label="${t('lwT')}"><i></i></button></div>`; }
-function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('gym', 18, 2.4)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
+function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('play', 18, 2)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
 function recMuBody(g){
   const x = recGroupInfo(g), tr = RecoveryPlus.compute().tr, wk = Date.now() - 7 * 864e5;
   const head = x.mk ? injSafeTxt(x.mk) : x.k === 'unk' ? t('recUnknown') : x.hours > 0 ? t('recReadyInH', { n: Math.ceil(x.hours) }) : t('recReadyTrain');
@@ -1227,7 +1227,7 @@ function recMuBody(g){
   return `<div class="rszoom" data-k="${x.k}"><span class="rschip" data-k="${x.k}"><i></i>${esc(x.word)}</span>${recMuscleSVG(g)}</div>
     <div class="rshead" data-k="${x.k}"><b>${esc(head)}</b><span>${esc(sub)}</span></div>
     ${alert}${parts}
-    <div class="rsstats"><div><b>${sets}</b><small>${t('recStSets')}</small></div><div><b>${esc(recAgoShort(last) || '–')}</b><small>${t('recStLast')}</small></div><div><b>${x.pct == null ? '–' : x.pct + '%'}</b><small>${t('recStRec')}</small></div></div>
+    <div class="rsstats">${[['recStSets', sets], ['recStLast', recAgoShort(last) || '–'], ['recStRec', x.pct == null ? '–' : x.pct + '%']].map(([k, v]) => `<div><small>${t(k)}</small><b>${esc(String(v))}</b></div>`).join('')}</div>
     ${recSure(g)}
     ${uses.length ? `<h3 class="rsh3">${t('recMuWk')}</h3><div class="rspart">${uses.map(w => { const k = recBad(w) ? w.risk.k : recWkK(w.p); return `<button type="button" class="rswk" data-recwkgo="${esc(w.tp.id)}"><b>${esc(w.tp.name)}</b><span class="rxbar2 sm"><i data-k="${k}" style="--w:${w.p || 0}%"></i></span><b class="rxpc" data-k="${k}">${recBad(w) ? '' : w.p == null ? '–' : w.p + '%'}</b>${svgIcon('chevR', 14, 2.4)}</button>`; }).join('')}</div>` : ''}
     ${others.length ? `<h3 class="rsh3">${t('recMuAlso')}</h3><div class="rschips">${others.map(o => `<button type="button" data-recswap="${o.g}" data-k="${o.k}"><i></i>${esc(recTC(ML(o.g)))}</button>`).join('')}</div>` : ''}`; }
@@ -1282,11 +1282,12 @@ function recHelpFill(){
 }
 function openRecHelp(){ recHelpFill(); open('ovRecHelp'); }
 const fmtDay = d => { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'short' }); };
-// one muscle group cut from the RECOVERY+ body (same artwork), each head in its state colour; crop from the drawn geometry
+// one muscle group cut from the RECOVERY+ body (same artwork), each head in its state colour: the body fills the whole card edge to edge
+// (owner 22 Dec 2026: no vignette), centred on the figure so both sides show
 function recMuscleSVG(g){
   const r = RecoveryPlus.compute(), v = r.tr.groups[g], hs = v.heads.length ? v.heads : v.all, c = raCropFor(recSex(), hs); if(!c) return '';
   const cols = {}; v.all.forEach(h => { const k = REC_K(r.tr.heads[h].state); if(k !== 'unk') cols[h] = REC_VAR[k]; });
-  return recoveryAnatomySVG({ sex: recSex(), view: c.fig === 'f' ? 'front' : 'back', colorsByHead: cols, only: v.all, crop: c.box, idPrefix: 'rt' + g });
+  return recoveryAnatomySVG({ sex: recSex(), view: c.fig === 'f' ? 'front' : 'back', colorsByHead: cols, only: v.all, crop: raCardCrop(recSex(), c.fig, hs), fit: 'slice', idPrefix: 'rt' + g });
 }
 // every minute: when any muscle's hours or colour change, the page is drawn again quietly (no entrance motion); an open window refreshes in place
 const recSig = () => { const tr = RecoveryPlus.compute().tr; return RecoveryCore.HEADS21.map(h => tr.heads[h].state + ':' + Math.ceil(tr.heads[h].hours || 0)).join(',') + '|' + injShown().length; };

@@ -1135,7 +1135,7 @@ Object.assign(S, {
   recNotTrained: ['Not trained in the last week', 'Χωρίς προπόνηση την τελευταία εβδομάδα'],
   recAgoNow: ['just now', 'μόλις τώρα'], recAgoH: ['{n} h ago', 'πριν {n} ώρες'], recAgoD1: ['yesterday', 'χθες'], recAgoD: ['{n} days ago', 'πριν {n} μέρες'],
   recAgoSD1: ['1 day', '1 μέρα'], recAgoSD: ['{n} days', '{n} μέρες'],
-  recStSets: ['Hard Sets This Week', 'Δύσκολα Σετ Εβδομάδας'], recStWin: ['Ready Window', 'Παράθυρο Ετοιμότητας'], recStLast: ['Last Trained', 'Τελευταία Προπόνηση'],
+  recStSets: ['Hard Sets', 'Δύσκολα Σετ'], recStWin: ['Ready Window', 'Παράθυρο Ετοιμότητας'], recStLast: ['Last Trained', 'Τελευταία Προπόνηση'],
   recFrom: ['From {e}.', 'Από: {e}.'],
   recSureT: ['How Sure: {c}', 'Βεβαιότητα: {c}'],
   recSureTx: ['Applies to every muscle on the page. More repeat workouts will sharpen these estimates.', 'Ισχύει για όλους τους μύες της σελίδας. Περισσότερες επαναλαμβανόμενες προπονήσεις θα κάνουν τις εκτιμήσεις πιο ακριβείς.'],
