@@ -461,6 +461,16 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     r = X.propose([{ id: 'addShopping', args: { items: ['Eggs', 'eggs', '<b>x</b>', 'Oats'] } }], 'food'); r.cards[0].actions[1].run(r.cards[0], ch);
     check(c.groc.map(x => x.name).join() === 'Eggs,x,Oats', 'actions: shopping items are cleaned and added once each');
     check(/changeFood/.test(X.list('food')) && !/setWeekPlan/.test(X.list('food')) && /setWeekPlan/.test(X.list('gym')), 'actions: each coach is told only its own actions');
+    // Engines 1.0 fix 1: the week plan card, Apply → Undo puts every day back exactly; a save that fails changes nothing (both crashed and lost the plan)
+    { const wk = { 1: { tpl: 'a', time: '18:00' }, 3: { tpl: 'b', time: '19:00' }, 5: { tpl: 'a' } }; let okSave = true;
+      Object.assign(c.gymPlan, JSON.parse(JSON.stringify(wk))); c.tpls = [{ id: 'a', name: 'Push' }, { id: 'b', name: 'Pull' }]; c.saveG = k => okSave && A.Store.save(k === 'plan' ? 'gymPlan' : k, c.gymPlan);
+      const card = () => X.propose([{ id: 'setWeekPlan', args: { days: { Mon: 'Pull', Wed: 'none', Sat: 'rest' } } }], 'gym').cards[0], was = JSON.stringify(c.gymPlan);
+      let w = card(), boom = ''; try { w.actions[1].run(w, ch); } catch (e) { boom = e.message; }
+      check(!boom && c.gymPlan[1].tpl === 'b' && c.gymPlan[1].time === '18:00' && !c.gymPlan[3] && c.gymPlan[6].tpl === 'rest' && c.gymPlan[5].tpl === 'a', 'actions: the week plan card changes only the days it names');
+      try { w.undo(); } catch (e) { boom = e.message; }
+      check(!boom && JSON.stringify(c.gymPlan) === was, 'actions: Undo on a week plan puts the whole plan back exactly' + (boom ? ' (' + boom + ')' : ''));
+      okSave = false; w = card(); try { w.actions[1].run(w, ch); } catch (e) { boom = e.message; }
+      check(!boom && JSON.stringify(c.gymPlan) === was, 'actions: a week plan that cannot be saved leaves the old plan as it was' + (boom ? ' (' + boom + ')' : '')); }
   }
 
   {
@@ -875,7 +885,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       const hx = X.AthleteState.habits().effort, tx = X.AthleteContext.build(X.Supervisor.spec('gym'), {}).text;
       check(hx.trend === 'easier' && hx.last.kind === 'harder' && hx.load.status === 'spike', `Effort: the habits carry the trend, the last workout against expectation and the load (${JSON.stringify(hx)})`);
       check((X.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffFitter', 'Effort: About You says they are getting fitter (same-size workouts feel easier)');
-      check(/getting fitter/.test(tx) && /the last workout felt harder than their workouts of that size usually feel \(\+2\.4 steps\)/.test(tx) && /training load \(Effort × minutes\) is 1\.6× their usual week, a sudden jump/.test(tx), 'Effort: the coaches\' fact sheet carries all three'); }
+      check(/getting fitter/.test(tx) && /the last workout felt harder than their workouts of that size usually feel \(\+2\.4 steps\)/.test(tx) && /training load \(Effort × minutes\) is 1\.6× their usual week, clearly more than usual \(information only/.test(tx), 'Effort: the coaches\' fact sheet carries all three'); }
     const h1 = tired.AthleteState.habits(); tired.c.sessions[0].effort = 1; check(tired.AthleteState.habits() !== h1, 'Effort: changing a rating works the habits out again');
   }
   // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
@@ -907,27 +917,26 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(!(A.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: no lighter week while the main lifts are fine');
     const B = setup('steady'); check(!(B.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && B.AthleteState.habits().reps.length === 0 && B.AthleteState.habits().recov === null, 'B5: steady progress → no lighter week, no rep-range or recovery line without the data');
     const C = setup('drop'), lc = C.AthleteCheckins.next('gym');
-    check(lc && /^lighter:/.test(lc.key) && lc.act && lc.act.id === 'saveWorkout' && lc.act.coach === 'gym', `B5: 5 weeks of training and 2 main lifts below 95% of their best → the lighter-week check-in (${lc && lc.key})`);
-    const ex = lc && lc.act.args.exercises;
-    check(ex && ex.map(x => `${x.name} ${x.sets}`).join(', ') === 'Bench press 2, Cable fly 2, Leg curl 2' && ex[0].reps === '6-8', `B5: a lighter copy of the most-used saved workout, about 60% of the sets (${ex && JSON.stringify(ex)})`);
+    check(lc && /^lighter:/.test(lc.key) && lc.act && lc.act.id === 'lightWeek' && lc.act.coach === 'gym', `B5: 5 weeks of training and 2 main lifts below 95% of their best → the lighter-week check-in (${lc && lc.key})`);
+    check(lc && lc.act.args.on === true, 'B5 (Engines 1.0 fix 4): Apply turns the Light Week on, for every workout, instead of one lighter copy');
     C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
     // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) also leads to the lighter week, even when the lifts are fine
     const E = setup('steady'); E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'accumulating', hardWeeksInRow: 6, kind: 'estimated' } }) };
-    const le = E.AthleteCheckins.next('gym'); check(le && /^lighter:/.test(le.key) && le.text === 'ciLightWk' && le.act && le.act.id === 'saveWorkout', `C8: 6 hard weeks in a row → the lighter-week check-in, with its own words (${le && le.text})`);
+    const le = E.AthleteCheckins.next('gym'); check(le && /^lighter:/.test(le.key) && le.text === 'ciLightWk' && le.act && le.act.id === 'lightWeek', `C8: 6 hard weeks in a row → the lighter-week check-in, with its own words (${le && le.text})`);
     E.AthleteState._clear(); E.AthleteContext._clear();
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
     check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
-    // Effort (Dec 2026): a sudden jump in workout load (Effort × minutes, 1.5×+ the usual week) is a fourth reason for the SAME lighter-week check-in
+    // Engines 1.0 (owner approved 21 Dec 2026): a jump in workout load is information inside Muscle Recovery (Recovery Insights), no longer a card (it does not predict injury)
     const J = setup('steady'); J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'spike', ratio: 1.6 } } }) };
-    const lj = J.AthleteCheckins.next('gym'); check(lj && /^lighter:/.test(lj.key) && lj.text === 'ciLightLoad' && lj.act && lj.act.id === 'saveWorkout', `Effort: a jump in workout load → the lighter-week check-in in its own words (${lj && lj.text})`);
+    const lj = J.AthleteCheckins.next('gym'); check(!lj || !/^lighter:/.test(lj.key), `Effort: a jump in workout load alone → no lighter-week check-in (${lj && lj.text})`);
     J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'ok', ratio: 1.1 } } }) }; J.AthleteState._clear();
     check(!(J.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'Effort: a usual week of load → no check-in');
     // Athlete Profile part 3: ONE lighter-week signal — many caution days in the recovery history lead to the same check-in (with its Apply card); no "deload" check-in
     const F = setup('steady'); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
     F.AthleteRecHist.importAll(Array.from({ length: 15 }, (_, i) => ({ day: addDays(TODAY, -i - 1), at: Date.now() - (i + 1) * DAY, overall: i < 11 ? 'caution' : 'ready', rec: [] })));
     const lf = F.AthleteCheckins.next('gym');
-    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'saveWorkout', `part 3: 11 caution days of 15 → the one lighter-week check-in, with Apply (${lf && lf.key})`);
+    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'lightWeek', `part 3: 11 caution days of 15 → the one lighter-week check-in, with Apply (${lf && lf.key})`);
     F.AthleteCheckins.dismiss(lf.key, true); F.c.profile.checkins.day.gym = null;
     check(!(F.AthleteCheckins.next('gym') || { key: '' }).key.match(/^(lighter|deload)/), 'part 3: Not Now → neither a lighter week nor a separate deload check-in');
   }
@@ -1240,6 +1249,30 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(G.reply('Try a peanut butter shake after training.') === 'guardAllergy', 'guard: a reply that suggests an allergen gets a note');
     check(G.reply('Avoid peanuts, try sunflower seed butter instead.') === '', 'guard: a reply that says to avoid it gets no note');
     check(G.reply('Chicken, rice and broccoli.') === '', 'guard: a safe reply gets no note');
+    // Engines 1.0 fix 2: 200+ sentences (English + Greek): every suggestion of a food on the list is flagged, "avoid it" and look-alikes are not
+    { const L = require('./allergy-sentences.js'), was = c.profile.foodPrefs;
+      Object.entries(L).forEach(([n, l]) => { const bad = l.filter(([k, s, w]) => { c.profile.foodPrefs = { allergies: [k] }; return !!G.reply(s) !== !!w; });
+        check(!bad.length, `guard: list ${n}, ${l.length - bad.length} of ${l.length} sentences read right` + bad.map(x => `\n        ${x[2] ? 'MISSED' : 'FALSE ALARM'} ${x[0]}: ${x[1]}`).join('')); });
+      const hit = (k, name) => { c.profile.foodPrefs = { allergies: [k] }; return G.foodHits(name).some(h => h.key === k); };
+      const must = [['soy', 'Soybeans, boiled'], ['soy', 'Soymilk, unsweetened'], ['tree_nuts', 'Πεκάν ψημένα'], ['eggs', 'Σακσούκα'], ['fish', 'Αντζούγιες σε λάδι'], ['gluten', 'Μπέιγκελ'], ['milk', 'Γκούντα σε φέτες'], ['shellfish', 'Αχιβάδες']],
+        not = [['shellfish', 'Φιστίκια, καβουρδισμένα με αλάτι'], ['milk', 'Μοσχάρι γάλακτος, οσφύς'], ['shellfish', 'Scalloped potatoes'], ['soy', 'Tamarind, raw'], ['fish', 'Τσίπουρο / ούζο'], ['gluten', 'Breadfruit, raw'], ['gluten', 'Νουντλς ρυζιού'], ['eggs', 'Αυγά ψαριού, ωμά'], ['milk', 'Βούτυρο αμυγδάλου'], ['gluten', 'Ζυμαρικά καλαμποκιού χωρίς γλουτένη']];
+      check(must.every(x => hit(...x)), 'guard: real food names that were missed are found ' + must.filter(x => !hit(...x)).join('; ')); check(!not.some(x => hit(...x)), 'guard: look-alike food names are not hits ' + not.filter(x => hit(...x)).join('; '));
+      // typed allergies mean the whole group; "none" typed in the box is not a rule; an avoided food never warns about "often has it" dishes
+      const typed = (x, name) => { c.profile.foodPrefs = { allergyText: x }; return G.foodHits(name).length > 0; };
+      check(typed('nuts', 'Almonds') && typed('nut allergy', 'Peanut butter') && typed('Dairy', 'Feta') && typed('ξηροί καρποί', 'Καρύδια') && typed('celiac', 'Bread') && typed('γαρίδες', 'Γαρίδα σχάρας'), 'guard: "nuts", "dairy", "celiac" typed by hand cover every food of that group');
+      check(!typed('none', 'None of these') && !typed('Καμία', 'Καμία ιδέα') && typed('lactose', 'Whole milk') && !typed('lactose', 'Lactose-free milk') && hit('milk', 'Lactose-free milk'), 'guard: "none" is no rule; lactose-free milk is fine for lactose, not for a milk allergy');
+      c.profile.foodPrefs = { avoid: ['dairy'] }; check(!G.foodHits('Croissant').some(h => !h.maybe) && G.foodHits('Feta').length === 1, 'guard: an avoided food is only found when it is really there');
+      // the ideas and recipes: an idea with an allergen is left out and the note says so; an avoided food stays with a note; nothing set = untouched
+      const M = (title, ...n) => ({ title, items: n.map(x => ({ name: x, grams: 100 })) }), meals = [M('Chicken Bowl', 'Chicken breast', 'Rice'), M('Bowl', 'Greek yogurt', 'Walnuts'), M('Pesto Pasta', 'Pasta', 'Sauce')];
+      c.profile.foodPrefs = { allergies: ['tree_nuts'] }; let r = G.ideas(meals); check(r.keep.length === 1 && r.keep[0].title === 'Chicken Bowl' && r.cut === 2 && r.note === 'guardIdeasCut', 'guard: ideas with an allergen in a food or in the name are left out, with a note');
+      r = G.ideas(meals.slice(1)); check(r.none && !r.keep.length && r.note === 'guardIdeasNone', 'guard: every idea has it → none are shown and the note says why');
+      c.profile.foodPrefs = { avoid: ['chicken'] }; r = G.ideas(meals); check(r.keep.length === 3 && r.note === 'guardIdeasSoft', 'guard: an avoided food stays, with a note');
+      c.profile.foodPrefs = {}; r = G.ideas(meals); check(r.keep === meals && !r.note, 'guard: no food rules → the ideas are untouched');
+      const R = (title, ...n) => ({ title, ingredients: n.map(x => ({ name: x[0], name_en: x[1] || x[0], grams: 50, note: x[2] || null })) });
+      c.profile.foodPrefs = { allergies: ['gluten'] };
+      check(G.recipe(R('Toast', ['Bread', 'bread', 'gluten-free'], ['Egg'])).strict === false && G.recipe(R('Ψωμί', ['Ψωμί χωρίς γλουτένη', 'bread'], ['Αυγό', 'egg'])).strict === false, 'guard: an ingredient that says gluten-free (name, English name or note) passes');
+      check(G.recipe(R('Stew', ['Αλεύρι', 'flour'], ['Μοσχάρι', 'beef'])).strict && G.recipe(R('Stir-Fry', ['Soy sauce'], ['Rice'])).note === 'guardMay', 'guard: a recipe with flour is stopped; soy sauce "often has it"');
+      c.profile.foodPrefs = was; }
     // the reply note reaches the coach answer, and an allergen never goes on the shopping list
     c.groc = []; c.saveGroc = () => true; c.uid = () => 'u' + Math.random();
     const sc = A.AthleteActions.propose([{ id: 'addShopping', args: { items: ['Peanut butter', 'Oats', 'Whole milk'] } }], 'food').cards[0];
@@ -1260,6 +1293,37 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(hc && hc.kind === 'markHealed', 'guard: markHealed is offered for a said injury');
     if (hc) { hc.actions[1].run(hc, ch); check(G.injuries().length === 1, 'guard: healed: the said injury leaves the list');
       hc.undo(); check(G.injuries().length === 2, 'guard: Undo opens it again'); }
+    // Engines 1.0 fix 3: every muscle in a text, in English and Greek; the exercise it hurt on is not the injury; a part that is fine is left out
+    const P = x => G.partsOf(x).map(p => p.head || p.group).join('+');
+    [['my left knee and shoulder hurt', 'quads+shoulders'], ['lower back pain', 'lower_back'], ['my lower back and my upper back hurt', 'lower_back+back'], ['sore hamstring and a bad elbow', 'hamstrings+arms'], ['my knee hurts but my back is fine', 'quads'],
+      ['my shoulder hurts on chest press', 'shoulders'], ['my knee hurts on leg day', 'quads'], ['pain in my wrist when I do back rows', 'arms'], ['my leg hurts', 'quads+hamstrings'], ['pain in my foot', 'calves'], ['my back is fine now', 'back'], ['pain on chest press', 'chest'],
+      ['πονάει το γόνατο και ο ώμος μου', 'shoulders+quads'], ['πονάω στη μέση', 'lower_back'], ['με πονάει το γόνατο αλλά η πλάτη είναι καλά', 'quads'], ['πονάει ο ώμος στις πιέσεις στήθους', 'shoulders'], ['I slept badly', ''], ['no injuries', '']]
+      .forEach(([x, want]) => check(P(x).split('+').sort().join('+') === want.split('+').sort().join('+'), `injuries: "${x}" → ${want || 'nothing'} (${P(x)})`));
+    // two muscles in one note: both on the list, and healing one keeps the other open; Undo puts both back
+    { c.injFlags = []; A.AthleteMemory.all().filter(x => x.kind === 'injury').forEach(x => { x.open = false; });
+      A.AthleteMemory.accept([{ kind: 'injury', topic: 'gym', key: 'injury:knee and shoulder', text: 'left knee and right shoulder hurt' }], 'gym', {});
+      const gs = () => G.injuries().map(x => x.group).sort().join('+'); check(gs() === 'quads+shoulders', 'injuries: one note, two muscles, both respected (' + gs() + ')');
+      const h2 = A.AthleteActions.propose([{ id: 'markHealed', args: { muscle: 'knee' } }], 'gym').cards[0]; h2.actions[1].run(h2, ch);
+      check(gs() === 'shoulders', 'injuries: the knee healed, the shoulder of the same note stays open (' + gs() + ')'); h2.undo(); check(gs() === 'quads+shoulders', 'injuries: Undo puts both back (' + gs() + ')'); }
+    // how strongly each one counts, and what is never suggested
+    { const now = Date.now(), D = 864e5; check(G.weight({ level: 'red' }) === 'stop' && G.weight({ level: 'orange' }) === 'care' && G.weight({ level: 'said', src: 'memory', at: now - 5 * D }) === 'care' && G.weight({ level: 'said', src: 'memory', at: now - 40 * D }) === 'mind' && G.weight({ level: 'said', src: 'profile', at: 0 }) === 'mind',
+      'injuries: a red mark stops, a strain or a fresh note takes care, an old note or a profile limit only reminds');
+      const av = G.avoid(); check(av && av('ohp') && av('squat') && !av('bench'), 'injuries: What Next / swaps / weight increases avoid what loads them, and nothing else');
+      A.AthleteMemory.all().forEach(x => { if(x.kind === 'injury') x.open = false; }); check(G.avoid() === null, 'injuries: nothing hurts → no work at all'); }
+    // no "you skipped legs" while a leg hurts; a red mark that ran out is asked about once
+    { const legs = A.AthleteCheckins._rule('legs'), me = A.AthleteCheckins._rule('markend');
+      check(legs && me, 'check-ins: the legs and mark-ended rules exist');
+      if (legs && me) { const D = 864e5, n = Date.now(); c.sessions = [20, 15, 11, 8, 5, 2].map((d, i) => ({ id: 'L' + i, start: new Date(n - d * D).toISOString(), date: new Date(n - d * D).toISOString().slice(0, 10), type: 'push', exercises: [{ exId: 'bench', sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }] }] }));
+        c.injFlags = [{ id: 'k', group: 'quads', level: 'red', days: 7, at: n - D }]; check(!legs.test(), 'check-ins: no "you skipped legs" while the knee is marked');
+        check(!me.test(), 'check-ins: a mark that still runs is not asked about');
+        c.injFlags = [{ id: 'k', group: 'quads', level: 'red', days: 7, at: n - 8 * D }]; const m = me.test(); check(m && m.key === 'markend:k', 'check-ins: a red mark that ran out yesterday → "how does it feel now?" (' + (m && m.key) + ')');
+        c.injFlags = [{ id: 'k', group: 'quads', level: 'red', days: 7, at: n - 12 * D }]; check(!me.test(), 'check-ins: not asked again days later'); c.injFlags = []; } }
+  }
+  // Engines 1.0 fix 3: a mark set or healed tells the coaches at once (their picture was cached until something else changed)
+  {
+    const A = boot(), seen = []; A.AthleteEvents.on('recovery.mark_changed', e => seen.push(e.name)); const v0 = JSON.stringify(A.AthleteState.versions());
+    A.Store.save('muscleFlags', [{ id: 'm1', group: 'chest', level: 'red', days: 7, at: Date.now() }]); A.Store.save('muscleFlags', []);
+    check(seen.length === 2 && JSON.stringify(A.AthleteState.versions()) !== v0, 'events: a muscle mark set and healed is heard by every coach (' + seen.join() + ')');
   }
   // ---------------------------------------------------------------- Athlete Profile part 5: one profile, visible (typed) + background (worked out)
   {

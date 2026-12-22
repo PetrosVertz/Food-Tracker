@@ -16,7 +16,7 @@ const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg)
 function pick(src, names, file) {
   const lines = src.split('\n'), out = [];
   for (const n of names) {
-    const re = new RegExp(`^(async )?function ${n}\\(|^(const|let) ${n}\\b`);
+    const re = new RegExp(`^(async )?function ${n}\\(|^(const|let|var) ${n}\\b`);
     const i = lines.findIndex(l => re.test(l)); if (i < 0) throw new Error(`${file}: ${n} not found`);
     if (/function/.test(lines[i].slice(0, 15))) {   // brace-match the function body
       let depth = 0, j = i, started = false, txt = '';
@@ -37,7 +37,7 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
@@ -111,6 +111,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   // never done this tired: a careful, lighter first guess; never a raised one
   const g = run([fresh], after()), e = (w, r) => w * (1 + r / 30);
   check(e(+g.m.M1.w, +g.m.M1.r) < e(30, 10) && e(+g.m.M1.w, +g.m.M1.r) > e(30, 10) * .85 && g.p.act === 'tired' && g.p.w <= 30, `first time this tired: 30 × 10 becomes ${g.m.M1.w} × ${g.m.M1.r}, the coach says ${g.p.w} × ${g.p.r}`);
+  { const lw = after(); lw.light = true; const p = run([fresh], lw).p; check(p.act === 'light' && p.w <= 27.5, `Light Week wins over "tired today": ${p.w} kg, ${p.act}`); }
   check(run([tired], live([['preacher', open]])).m.M1.w === '25', 'only tired workouts known, now fresh: the known 25 kg, not a made-up higher one');
   const bw = c.tiredSet('pullup', 0, 10, 0, 8); check(bw.w === 0 && bw.r < 10 && bw.r >= 6, `bodyweight: fewer reps, same weight (${bw.r})`);
   // one tired day is not a weaker athlete
@@ -231,6 +232,36 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   { const t10 = W(1, 70, null, { effort10: 7 }); check((run([W(4, 80), t10]).r || {}).code === 'hard_down', 'effortCheck: a 10-step rating (Very High, step 7) with volume down → hard_down');
     check(run([W(4, 80), W(1, 70, null, { effort10: 6 })]).r === null, 'effortCheck: High (step 6) is not hard enough to flag'); }
   check(/Effort slider: not rated/.test(boot({ sessions: [W(4, 80), W(1, 70)] }).GymIntel.brief('chat', 'd', 'how did my last workout go?').text), 'effortCheck: not rated is said as not rated (never guessed)');
+}
+// ================================================================ Engines 1.0 fix 4: light sessions and the Light Week
+{
+  const D = (d, k, r, extra) => ses(d, [['bench', [[100 * k, r || 8], [100 * k, r || 8], [100 * k, r || 8]]], ['squat', [[140 * k, r || 6], [140 * k, r || 6]]]], extra);
+  const n = S => { const c = boot({ sessions: S }); return { c, l: S.map((s, i) => c.GymIntel.light().has(s.id) ? i : -1).filter(i => i >= 0).join(), p: c.GymIntel.progression('bench', '6-8') }; };
+  let r = n([D(14, .95), D(10, 1), D(7, .7), D(3, .7)]); check(r.l === '2,3' && r.p.act === 'repeat' && r.p.w === 100, `light: a light week is seen and the next weight is still 100 kg, not ${r.p.w === 100 ? '72.5' : r.p.w} (${r.l}; ${r.p.act})`);
+  r = n([D(21, 1), D(17, .7), D(14, .7), D(10, 1), D(3, 1)]); check(r.l === '1,2' && r.p.act === 'increase' && r.p.w === 102.5 && !r.p.ev.onBreak, `light: after it they carry on upwards; it is not a break (${r.p.act} ${r.p.w})`);
+  r = n([D(24, 1), D(20, .8), D(16, .8), D(12, .8), D(6, .8), D(3, .8)]); check(!r.l.includes('4') && !r.l.includes('5') && r.p.w <= 85, `light: longer than 12 days = the new normal, and the app follows (${r.l}; ${r.p.w})`);
+  r = n([D(10, 1), D(3, .85, 5, { effort10: 8 })]); check(r.l === '', 'light: less weight but rated Very High = a bad day, not an easy one');
+  r = n([D(10, 1), D(3, .8, 16)]); check(r.l === '', 'light: less weight for many more reps is not a light day');
+  r = n([D(10, 1), ses(3, [['bench', [[80, 8], [80, 8]]], ['squat', [[140, 6]]], ['lat_pulldown', [[60, 10]]]])]); check(r.l === '', 'light: one lighter lift in a normal workout is not a light day');
+  { const fly = [['cable_fly', Array.from({ length: 5 }, () => [20, 12])], ['machine_press', Array.from({ length: 5 }, () => [50, 10])], ['rope_pushdown', Array.from({ length: 5 }, () => [25, 12])]], F = ses(9, [['ohp', [[50, 8], [50, 8]]]]), T = ses(4, [fly[0], ['ohp', [[42, 8], [40, 8]]]]), T3 = ses(4, [...fly, ['ohp', [[42, 8], [40, 8]]]]);
+    check(n([F, ses(4, [['ohp', [[40, 8], [40, 8]]]])]).l === '1', 'light: the same lift, first in the workout, clearly lighter = an easy day');
+    check(n([F, T3]).l === '' && n([F, T]).l === '', 'light: a lift done late in the workout is lighter because they are tired, not because the day was easy'); }
+  { const S = [D(10, 1), D(3, .7)], f = S[1].exercises[0].sets[2]; f.type = 'F'; check(n(S).l === '', 'light: a set to failure = not an easy day'); }
+  // edited afterwards: the answer follows the record
+  { const S = [D(10, 1), D(3, .7)], c = boot({ sessions: S }); check(c.GymIntel.light().size === 1, 'light: seen'); S[1].exercises.forEach(x => x.sets.forEach(z => { z.w = String(+z.w / .7); })); S[1].vol = 1; check(c.GymIntel.light().size === 0, 'light: … and gone once the workout is corrected'); }
+  // the switch: about 10% under for the bottom of the range, never judged, whatever the numbers say
+  { const S = [D(14, .95), D(10, 1), D(2, .98, 8, { light: true })], c = boot({ sessions: S }); check(c.GymIntel.light().has(S[2].id) && c.GymIntel.progression('bench', '6-8').act === 'increase', 'Light Week: a workout done in it is never judged; the increase earned before it is still there');
+    c.profile = { lightWk: c.todayKey() }; const p = c.GymIntel.progression('bench', '6-8'), q = c.GymIntel.progression('pullup', '6-8'); check(p.act === 'light' && p.w === 90 && p.r === 6, `Light Week on: 90 kg for 6 (${p.act} ${p.w} x ${p.r})`);
+    c.active = { id: 'a', exercises: [] }; check(c.GymIntel.progression('bench', '6-8').act === 'increase', 'Light Week: a workout that was already running keeps its normal numbers'); c.active = { id: 'a', light: true, exercises: [] }; c.profile = {}; check(c.GymIntel.progression('bench', '6-8').act === 'light', 'Light Week: … and one that started light stays light to its end'); }
+  { const c = boot({}); check([1, 2, 3, 4, 5, 6].map(c.lwSets).join() === '1,1,2,2,3,4', 'Light Week: about 60% of the sets, at least one'); }
+}
+// ================================================================ Engines 1.0 fix 5: one set counter, with the app's real exercise library
+{
+  const st = n => Array.from({ length: n }, () => [60, 10]), day = (d, l) => ses(d, l.map(([e, n]) => [e, st(n)]));
+  const chest = [['bench', 4], ['incline_db', 4], ['cable_fly', 3], ['pushup', 3]], push = [['bench', 4], ['ohp', 3], ['lateral_db', 3], ['rope_pushdown', 3]], pull = [['bb_row', 4], ['lat_pulldown', 3], ['bb_curl', 3]], legs = [['squat', 4], ['rdl', 3], ['leg_ext', 3], ['lying_curl', 3]];
+  const c = boot({}), G = c.groupSets([day(1, chest)]); check(G.chest === 14 && G.shoulders === 5.5 && G.arms === 3.5, 'sets: a chest day of 14 sets is chest 14, shoulders 5.5, arms 3.5 ' + JSON.stringify(G));
+  const W = c.groupSets([day(6, push), day(5, pull), day(4, legs), day(3, push), day(2, pull), day(1, legs)]); check(['chest', 'shoulders', 'back', 'arms', 'quads', 'hamstrings'].every(g => W[g] >= 7 && W[g] <= 16), 'sets: a normal 6-day week reads 7-16 sets per muscle, no more 26 for "arms" ' + JSON.stringify(W));
+  const lv = boot({ active: { id: 'x', type: 'push', exercises: [{ exId: 'bench', sets: st(4).map(([w, r]) => ({ w, r, done: true, type: 'N' })) }] } }); check(lv.GymIntel.live().groups.chest === 4 && lv.GymIntel.live().groups.shoulders === 2, 'sets: the running workout is counted the same way');
 }
 // ================================================================ 6. one unusually weak session; and two in a row
 {

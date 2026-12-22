@@ -193,10 +193,10 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
   const lw = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .cicard')].pop(); return c ? { t: c.textContent, b: [...c.querySelectorAll('button')].map(b => b.textContent) } : null; });
   ok(lw && /lighter week/.test(lw.t) && lw.b.join('|') === 'Not Now|Show Me', `B5: the Gym Coach offers a lighter week (${lw && lw.t.replace(/\s+/g, ' ').slice(0, 140)})`);
   await page.evaluate(() => [...document.querySelectorAll('#coachList .cicard button')].find(b => b.textContent === 'Show Me').click()); await sleep(700);
-  const nb5 = await page.evaluate(() => tpls.length);
-  const sw = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard')].find(x => /Lighter Push Day/.test(x.textContent) && x.querySelector('.ccbtn.pri')); if(!c) return null; const t = c.textContent; c.querySelector('.ccbtn.pri').click(); return t; }); await sleep(400);
-  const nt = await page.evaluate(() => { const x = tpls.find(tp => tp.name === 'Lighter Push Day'); return { n: tpls.length, sets: x ? x.exercises.map(e => e.sets).join(',') : '' }; });
-  ok(sw && nt.n === nb5 + 1 && nt.sets === '2,2', `B5: Show Me → the saved-workout card; Apply saves the lighter copy (sets ${nt.sets})`);
+  const nb5 = await page.evaluate(() => tpls.length);   // Engines 1.0 fix 4: one card that turns the Light Week on (before: a lighter copy of one saved workout)
+  const sw = await page.evaluate(() => { const c = [...document.querySelectorAll('#coachList .ccard')].find(x => /Start A Light Week/.test(x.textContent) && x.querySelector('.ccbtn.pri')); if(!c) return null; const t = c.textContent; c.querySelector('.ccbtn.pri').click(); return t; }); await sleep(400);
+  const nt = await page.evaluate(() => ({ n: tpls.length, lw: lightWk() }));
+  ok(sw && nt.n === nb5 && nt.lw && nt.lw.day === 1, `B5: Show Me → the Light Week card; Apply turns it on, no saved workout is added (${JSON.stringify(nt)})`);
   // Coaches 3.0 B6: a check-in waits and it is the hour this person usually eats → a quiet dot on the Food Coach pill; opening it clears the dot
   await page.evaluate(() => { Coach.minimize(); close('ovCoach'); Coach.dismiss('gym'); Coach.dismiss('chef'); location.hash = '#today'; const t0 = new Date(), hm = String(t0.getHours()).padStart(2, '0') + ':' + String(t0.getMinutes()).padStart(2, '0');
     const d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };

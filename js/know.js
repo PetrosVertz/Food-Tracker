@@ -80,8 +80,8 @@ const Know = (() => {
     const gaps = dates.slice(1).map((d, i) => -daysUntil(dates[i]) + daysUntil(d));
     // hard sets per muscle group per week, and how many days pass between two workouts of the same group
     const lift = list.filter(s => s.exercises.some(x => !isCardio(x.exId))), grp = {}, hitDays = {};
-    Object.entries(hitsFrom(lift, false)).forEach(([h, v]) => { const g = HEADS[h] && HEADS[h][2]; if(g && g !== 'cardio' && g !== 'other') grp[g] = Math.max(grp[g] || 0, v); });
-    lift.forEach(s => Object.entries(hitsFrom([s], false)).forEach(([h, v]) => { const g = HEADS[h] && HEADS[h][2]; if(!g || g === 'cardio' || g === 'other' || v < 1) return;
+    Object.assign(grp, groupSets(lift));
+    lift.forEach(s => Object.entries(hitsFrom([s], false, true)).forEach(([h, v]) => { const g = HEADS[h] && HEADS[h][2]; if(!g || g === 'cardio' || g === 'other' || v < 1) return;
       (hitDays[g] = hitDays[g] || new Set()).add(s.date); }));
     const every = Object.entries(hitDays).map(([g, set]) => { const a = [...set].sort(); if(a.length < 2) return null;
       return [g, avg(a.slice(1).map((d, i) => daysUntil(d) - daysUntil(a[i])))]; }).filter(Boolean).sort((a, b) => a[1] - b[1]);

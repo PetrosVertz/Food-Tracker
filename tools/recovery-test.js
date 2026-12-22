@@ -40,6 +40,20 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const a = C.assessWorkout(t, { at: NOW + 5 * H, exercises: ['bench'] }, ex);
   ok(a.assessment === 'unknown', 'no history: next workout assessment unknown'); }
 
+// Engines 1.0, Training Load (Recovery Insights, 40 points): muscles recovered now 25 + this week against the usual week 15
+{ const D = 24, wk = (days, weeks, from, mk) => { const l = []; for(let w = 0; w < weeks; w++) days.forEach((d, i) => l.push(mk(from * 7 * D + w * 7 * D + d * D, i))); return l; }, id = (() => { let k = 0; return () => 'tl' + k++; })();
+  const EX3 = [['squat', 5], ['row', 5], ['bench', 5]], mk = o => (h, i) => ses(id(), h, [[EX3[i % 3][0], sets(EX3[i % 3][1], o)], [EX3[i % 3][0], sets(3, o)]]), TL = (list, now = NOW) => C.trainingLoad({ tr: TR(list, now), sessions: list, now });
+  ok(C.trainingLoad && TL([]) === null, 'training load: no finished workout = no score, never 0 and never full');
+  const three = wk([1, 3, 5], 6, 0, mk()), n = TL(three); ok(n.week && Math.abs(n.week.x - 1) < .01 && n.wp === 15 && n.pts >= 32 && n.pts === n.mp + n.wp && n.max === 40, `training load: a normal week costs almost nothing (${n.pts} of 40)`);
+  const six = TL(wk([1, 2, 3, 4, 5, 6], 6, 0, mk())); ok(six.wp === 15 && six.pts >= n.pts - 8, `training load: 6 days a week, used to it, is not punished for having few rest days (${six.pts})`);
+  const jump = TL([...wk([1, 2, 3, 4, 5, 6], 1, 0, mk({ type: 'F' })), ...wk([1, 3, 5], 5, 1, mk())]); ok(jump.week.x >= 1.75 && jump.wp === 0 && jump.pts < n.pts - 12, `training load: suddenly twice the hard work is seen (${jump.pts}, ${jump.week.x}x)`);
+  const easy = TL([...wk([1, 3, 5], 1, 0, (h, i) => ses(id(), h, [[EX3[i % 3][0], sets(2, { rir: 4 })]])), ...wk([1, 3, 5], 5, 1, mk())]); ok(easy.week.x < .6 && easy.wp === 15 && easy.pts > n.pts, `training load: less than usual is never a minus (${easy.pts}, ${easy.week.x}x)`);
+  const nw = TL([ses(id(), 24, [['squat', sets(5)]]), ses(id(), 96, [['bench', sets(4)]])]); ok(nw.week === null && nw.wp === null && nw.mp === nw.pts && nw.max === 40 && nw.pts < 40, `training load: the first weeks count the muscles only, the usual week is still learned (${nw.pts})`);
+  const off = TL(wk([1, 3, 5], 5, 6, mk())); ok(off.off && off.daysOff >= 42 && off.pts === 40 && off.tired.length === 0, 'training load: 6 weeks off = rested, and marked as a long break');
+  ok(!n.off && n.tired.every(g => C.GROUPS10.includes(g)) && nw.tired[0] === 'quads', 'training load: names the muscles that still recover, the least recovered first');
+  const past = NOW - 7 * D * H, p = C.trainingLoad({ tr: TR(three, past), sessions: three, now: past }); ok(p.week && p.pts === n.pts, 'training load: a past day is worked out only from the workouts finished before it');
+  const f = deep(three); freeze(f); TL(f); ok(true, 'training load: the saved workouts are never changed'); }
+
 // 2. Compound (bench) → chest / front delts / triceps by their own shares; biceps untouched
 { const t = TR([ses('a', 2, [['bench', sets(5)]])]);
   ok(['recovering', 'needs_rest'].includes(t.heads.chest_mid.state), 'bench: mid chest not ready');
@@ -300,12 +314,20 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const easy = [hv('e0', 300, 100), hv('e1', 200, 100), hv('e2', 100, 85, 5, { rir: 4 })], ep = C.pairEvidence(C.indexHistory(easy, ex, loadOf), ex, NOW, { loadOf });
   ok(ep[ep.length - 1].kind === 'even', 'pairs: a weaker set with 4 reps in reserve is not read as slow recovery');
   // an odd day counts for less (half) — 3 slow comparisons on odd days are not enough to move anything
+  { const L = [100, 100, 70, 70, 100].map((w, i) => hv('L' + i, 600 - i * 96, w)), pr = l => C.pairEvidence(C.indexHistory(L, ex, loadOf), ex, NOW, { loadOf, light: l });   // Engines 1.0 fix 4
+    ok(pr(null).some(x => x.kind === 'slow') && !pr(new Set(['L2', 'L3'])).some(x => x.kind === 'slow') && pr(new Set(['L2', 'L3'])).length === 2, 'fix 4: a light week never reads as "recovers slower", and the workout after it is compared with the ones before it'); }
   const odd = C.calibrate(C.indexHistory(slowS.concat(hv('s9', 120, 80)), ex, loadOf), ex, NOW, { loadOf, dayW: () => .5 });
   const even = C.calibrate(C.indexHistory(slowS.concat(hv('s9', 120, 80)), ex, loadOf), ex, NOW, { loadOf });
   ok(even.chest && even.chest.used && even.chest.f > 1 && (!odd.chest.used || odd.chest.f < even.chest.f), `odd days: the same evidence moves less when the days were odd (${even.chest && even.chest.f} vs ${odd.chest && odd.chest.f})`);
   const sc = C.pairScore(sp.concat(fp)); ok(sc.n === sp.length + fp.length && sc.fast === 3 && sc.rate != null && sc.rate < 1, 'score: how often the base model was right is counted from the same comparisons');
   ok(C.groupSetsOf(ses('g', 5, [['bench', sets(4)], ['curl', sets(3)], ['squat', [set({ type: 'W' }), set({}), set({ drop: true })]]]), ex).chest === 4 && C.groupSetsOf(ses('g', 5, [['curl', sets(3)]]), ex).arms === 3
     && C.groupSetsOf(ses('g', 5, [['squat', [set({ type: 'W' }), set({}), set({ drop: true })]]]), ex).quads === 1, 'group sets: by main muscle, warm-ups and drop stages left out');
+  // Engines 1.0 fix 5: one counter. Main muscle 1, helper half, under 30% of the main one nothing; parts of a muscle are one, biceps and triceps are two
+  { const X = { bench: { mu: { chest_mid: 60, chest_lower: 45, delt_front: 25, triceps: 20, abs: 5 } }, curl: { mu: { biceps: 80, forearms: 20 } }, push: { mu: { triceps: 90 } }, dl: { mu: { lower_back: 40, glutes: 38, hamstrings: 30, upper_back: 14 } } }, e = id => X[id], W = (id, z) => [id, z];
+    const s = ses('u', 5, [W('bench', [set({ type: 'W' }), set({}), set({}), set({ drop: true }), set({ skip: true }), set({ side: 'R' }), set({ done: false })]), W('curl', sets(3)), W('push', sets(4)), W('dl', sets(2))]), r = C.countSets([s], e);
+    ok(JSON.stringify([r.groups.chest, r.groups.shoulders, r.groups.arms, r.groups.core || 0]) === '[2,1,5,0]', 'one counter: bench 2 sets = chest 2, shoulders 1; arms = the triceps 5 (4 + half of 2), not triceps and biceps added up ' + JSON.stringify(r.groups));
+    ok(r.groups.back === 2 && r.groups.glutes === 2 && r.groups.hamstrings === 2 && r.direct.triceps === 4 && r.heads.triceps === 5, 'one counter: a deadlift counts for the lower back, glutes and hamstrings; direct = only where it is the main muscle');
+    ok(C.countSets([s], e, { undone: true }).groups.chest === 3 && C.groupSetsOf(s, e).chest === 2 && JSON.stringify(C.countSets(null, e)) === '{"n":0,"heads":{},"groups":{},"direct":{}}' && r.n === 11, 'one counter: the total is the sets really done; planned sets only when asked; nothing logged = nothing'); }
   const tl = C.volumeTolerance([{ g: 'chest', s: 8, x: 1.8 }, { g: 'chest', s: 7, x: 1.6 }, { g: 'quads', s: 2, x: 1.5 }, { g: 'quads', s: 3, x: 2 }, { g: 'back', s: 9, x: 1.1 }, { g: 'arms', s: 9, x: 2 }]);
   ok(tl.chest.level === 'low' && tl.quads.level === 'high' && !tl.back && !tl.arms, 'tolerance: 2+ answers after big jumps per group; small jumps and single answers ignored'); }
 
