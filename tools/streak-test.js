@@ -99,8 +99,23 @@ const kinds = v => v.shields.log.map(x => x.kind + '@' + x.at).join(',');
   check(v.shields.n === 0, 'workouts on four days do not reach the 5-day mark');
   const many = []; for (let w = '2026-11-02'; w < '2027-03-01'; w = E.add(w, 7)) many.push(...range(w, 3));
   v = run(days(many), sh(2), '2027-03-01');
-  check(v.shields.n === 2 && !v.shields.log.length, 'Shields never expire');
+  check(v.shields.n === 4 && kinds(v) === 'e@2026-11-18,e@2026-12-09', 'a 3-day plan kept from 2 Shields: one more every 3 weeks, up to 4, and they never expire');
 }
+
+// ---------- owner decision J (22 Dec 2026, Engines 1.0 fix 20): your own plan kept 3 weeks in a row earns 1 Shield too ----------
+{ const wk = (w, n) => range(w, n), W = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'];
+  let v = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 2)), {}, '2026-11-17'); check(v.shields.n === 0 && v.week.run === 2, 'two weeks kept, the third not yet: no Shield, 2 of 3');
+  v = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 3)), {}, '2026-11-18'); check(v.shields.n === 1 && v.week.earned === '2026-11-18' && v.week.byPlan && kinds(v) === 'e@2026-11-18', 'the third week kept: 1 Shield on the day the plan is met');
+  check(E.notices(v).some(x => x.kind === 'earned' && x.by === 'plan'), 'and its own message');
+  v = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 5)), {}, '2026-11-23'); check(v.shields.n === 1, 'the same week also reaches 5 days: still one Shield a week');
+  v = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 3), wk(W[3], 3), wk(W[4], 3)), {}, '2026-12-04'); check(v.shields.n === 1 && v.week.run === 1 && v.week.done === 3, 'the count starts again after a Shield (weeks 4 and 5 = 2 of 3)');
+  v = run(days(wk(W[0], 3), wk(W[1], 5), wk(W[2], 3)), {}, '2026-11-18'); check(v.shields.n === 1 && kinds(v) === 'e@2026-11-13', 'a Shield from 5 days starts the count again too');
+  v = run(days(wk(W[0], 3), wk(W[1], 2), wk(W[2], 3), wk(W[3], 3)), {}, '2026-11-25'); check(v.shields.n === 0 && v.week.run === 1, 'a missed week starts the count again');
+  v = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 3)), sh(4), '2026-11-18'); check(v.shields.n === 4 && !v.shields.log.length && v.total === 9, 'with 4 held: nothing to earn, the streak grows as before');
+  v = run(days(wk(W[0], 4), wk(W[1], 4), wk(W[2], 4)), { plan: [['', 4]] }, '2026-11-19'); check(v.shields.n === 1 && v.week.earned === '2026-11-19', 'any own plan under 5 days: a 4-day plan too');
+  v = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 3)), sh(0, { seal: '2026-11-16' }), '2026-11-24'); check(v.shields.n === 0, 'a finished week already closed never earns one afterwards (an edit or import cannot mint a Shield)');
+  const a = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 3)), {}, '2026-11-24'), ev = {}; a.shields.log.forEach(x => { (ev[x.w] = ev[x.w] || {})[x.kind] = x.at; });
+  const b = run(days(wk(W[0], 3), wk(W[1], 3), wk(W[2], 3)), sh(0, { seal: '2026-11-16', ev }), '2026-11-24'); check(J(a.weeks) === J(b.weeks) && b.shields.n === 1 && b.week.run === 0, 'replayed from the written ledger: the same answer'); }
 
 // ---------- an all-rest planner turns streaks off and resets them at once ----------
 {
@@ -279,6 +294,9 @@ const kinds = v => v.shields.log.map(x => x.kind + '@' + x.at).join(',');
   v = E.compute(new Set(['2026-11-02', '2026-11-04', '2026-11-06']), N0(2), '2026-11-09', off('2026-11-07', '2026-11-08')); check(v.total === 13 && v.shields.n === 2, 'away: the plan was met anyway: points stay, no Shield used');
   v = E.compute(none, R({ sh: { n0: 2, seal: '2026-11-02', ev: { '2026-11-02': { u: 2 } } } }), '2026-11-09', wk); check(v.total === 10 && v.shields.n === 1, 'away: noted after the week closed: it counts as 1 Shield instead of 2');
   v = E.compute(none, R({ sh: { n0: 0, seal: '2026-11-02', ev: {} } }), '2026-11-10', wk); check(v.total === 10, 'away: noted after the streak was reset: the streak comes back');
+  { const wk3 = (...m) => new Set(m.flatMap(d => [0, 2, 4].map(i => E.add(d, i)))), kept = wk3('2026-11-02', '2026-11-09', '2026-11-23'), gone = off('2026-11-16', '2026-11-22');   // Engines 1.0 fix 20: 3 weeks of the own plan = a Shield
+    const a = E.compute(kept, N0(0), '2026-11-28', gone), b = E.compute(kept, N0(0), '2026-11-28'); check(a.week.earned === '2026-11-27' && a.week.byPlan && a.weeks[2].away && !b.week.earned, `away: a week away neither breaks nor counts towards 3 weeks in a row (${a.week.earned})`);
+    const c = E.compute(wk3('2026-11-02', '2026-11-09'), N0(0), '2026-11-24', gone); check(c.week.run === 2 && !c.weeks[2].earned, 'away: the week away itself is not the third week'); }
   v = E.compute(none, N0(0), '2026-11-05', d => d >= '2026-11-03' && d <= '2026-11-05'); check(v.state === 'away' && v.total === 10 && v.week.cost === 0 && !E.notices(v).length, 'away now: this week is protected, no warnings');
 }
 

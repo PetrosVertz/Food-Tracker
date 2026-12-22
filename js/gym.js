@@ -1066,14 +1066,28 @@ const REC_PART = ['tl', 'sl', 'fd'], REC_PMAX = { tl: 40, sl: 35, fd: 25 }, REC_
 const recPartName = k => t({ tl: 'recPLoad', sl: 'recPSleep', fd: 'recPFood' }[k]);
 const recHm = h => { const m = Math.round(h * 60); return t('recHm', { h: Math.floor(m / 60), m: m % 60 }); };
 const recClock = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// Engines 1.0 fix 19 (owner decision I): "How long did you sleep?", one tap on this page only, never a pop-up and never a coach question. sleepLog = { wake-up day: hours }
+// (saved, in backups). It fills the slot every reader already looks at (athleteSleepRecords, decision D14); a watch later puts its own nights there and wins.
+// Only the hours are known, so the record says so (hoursOnly) and no bedtime is ever made up.
+let sleepLog = Store.load('sleepLog', {});
+const SLP = [[4.5, 'slpA'], [5.5, 'slpB'], [6.5, 'slpC'], [7.5, 'slpD'], [8.5, 'slpE']], SLP_ASKS = 4;
+let SLP_FROM = 4;   // the hour the question starts (after midnight, before bed, there is nothing to ask yet); let: the tests run at any hour
+function athleteSleepRecords(){ const now = Date.now(); return Object.entries(sleepLog || {}).filter(([d, h]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && +h >= 2 && +h <= 16).map(([d, h]) => { const end = Math.min(now, +new Date(d + 'T07:00:00')); return { start: end - h * 36e5, end, kind: 'asleep', source: 'manual', hoursOnly: true, day: d }; }); }
+// one tap: the hours of last night; the same tap again takes it back. → the value now saved (null = none)
+function sleepSet(h){ const d = todayKey(), was = sleepLog[d]; if(h == null || was === h) delete sleepLog[d]; else sleepLog[d] = h; Store.save('sleepLog', sleepLog); if(ui.slpAsk){ delete ui.slpAsk; saveUI(); } return sleepLog[d] == null ? null : sleepLog[d]; }
+// on the page itself it asks until it is answered that day; left alone on SLP_ASKS days, it stays only in the Recovery Insights window (until it is used again)
+function sleepAsk(){ if(settings.recNoSleep || sleepLog[todayKey()] != null || new Date().getHours() < SLP_FROM) return false;
+   const tk = todayKey(), a = ui.slpAsk && typeof ui.slpAsk === 'object' ? ui.slpAsk : { n: 0, d: '' };
+  if(a.d === tk) return a.n <= SLP_ASKS; if(a.n >= SLP_ASKS) return false; ui.slpAsk = { n: a.n + 1, d: tk }; saveUI(); return true; }
+const sleepChips = () => `<div class="rxslc" role="group" aria-label="${esc(t('slpQ'))}">${SLP.map(([h, k]) => { const on = sleepLog[todayKey()] === h; return `<button type="button" data-slp="${h}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(t(k))}</button>`; }).join('')}</div>`;
 // the main sleep that ended on the morning of day d (3 h or more, kind asleep), from the same source RECOVERY+ reads; bedtime as minutes after noon
 function recSleepOf(d){ let recs = []; try{ recs = typeof athleteSleepRecords === 'function' ? (athleteSleepRecords() || []) : []; }catch(e){ recs = []; }
   const ts = x => typeof x === 'number' ? x : Date.parse(x), dayOf = ms => new Date(ms).toLocaleDateString('en-CA');
-  const main = recs.map(r => ({ s: ts(r.start), e: ts(r.end), k: r.kind || 'asleep' })).filter(r => r.k === 'asleep' && isFinite(r.s) && isFinite(r.e) && r.e - r.s >= 3 * 36e5 && r.e - r.s < 20 * 36e5);
-  const night = main.filter(x => dayOf(x.e) === d).sort((a, b) => (b.e - b.s) - (a.e - a.s))[0]; if(!night) return null;
+  const main = recs.map(r => ({ s: ts(r.start), e: ts(r.end), k: r.kind || 'asleep', only: !!r.hoursOnly, day: r.day })).filter(r => r.k === 'asleep' && isFinite(r.s) && isFinite(r.e) && r.e - r.s >= 3 * 36e5 && r.e - r.s < 20 * 36e5);
+  const night = main.filter(x => (x.day || dayOf(x.e)) === d).sort((a, b) => a.only - b.only || (b.e - b.s) - (a.e - a.s))[0]; if(!night) return null;
   const bed = x => { const t0 = new Date(x.s); let m = t0.getHours() * 60 + t0.getMinutes(); if(m < 720) m += 1440; return m; };
-  const prev = main.filter(x => x.e <= night.s && night.s - x.e < 8 * 864e5).map(bed).sort((a, b) => a - b);
-  return { h: (night.e - night.s) / 36e5, s: night.s, e: night.e, bed: bed(night), usual: prev.length >= 3 ? prev[prev.length >> 1] : null }; }
+  const prev = main.filter(x => !x.only && x.e <= night.s && night.s - x.e < 8 * 864e5).map(bed).sort((a, b) => a - b);
+  return { h: (night.e - night.s) / 36e5, s: night.s, e: night.e, only: night.only, bed: night.only ? null : bed(night), usual: prev.length >= 3 ? prev[prev.length >> 1] : null }; }
 const recDayFull = d => { try{ if(typeof AthleteState !== 'undefined' && AthleteState.dayStatus) return ['full', 'ok'].includes(AthleteState.dayStatus(d)); }catch(e){} return (dayLog[d] || []).length > 0; };
 // the score for day d (today by default); each part { pts, max, … } or { off } (switched off) or { none } (no data)
 function recScoreOf(d){
@@ -1084,9 +1098,9 @@ function recScoreOf(d){
   if(settings.recNoSleep) P.sl = { off: true };
   else { const N = [d, addDays(d, -1), addDays(d, -2)].map((x, i) => ({ s: recSleepOf(x), w: [.5, .3, .2][i] })), s = N[0].s; if(!s) P.sl = { none: true };
     else { const on = N.filter(x => x.s), W = on.reduce((a, x) => a + x.w, 0), av = f => on.reduce((a, x) => a + x.w * f(x.s), 0) / W;
-      const hp = Math.round(28 * av(x => Math.max(0, Math.min(1, (x.h - 4) / 3)))), late = s.usual == null ? null : Math.max(0, s.bed - s.usual);
-      const bp = late == null || late <= 45 ? 7 : late >= 120 ? 0 : Math.round(7 * (120 - late) / 75);   // no usual bedtime yet: not held against you
-      P.sl = { pts: hp + bp, max: 35, s, hp, bp, h: av(x => x.h), nights: on.length }; } }
+      const only = !!s.only, hp = Math.round((only ? 35 : 28) * av(x => Math.max(0, Math.min(1, (x.h - 4) / 3)))), late = s.usual == null ? null : Math.max(0, s.bed - s.usual);
+      const bp = only ? 0 : late == null || late <= 45 ? 7 : late >= 120 ? 0 : Math.round(7 * (120 - late) / 75);   // no usual bedtime yet: not held against you
+      P.sl = { pts: hp + bp, max: 35, s, only, hp, bp, h: av(x => x.h), nights: on.length }; } }
   // Food: the daily average of the fully logged days among the last 3 (yesterday, or two of them). Protein is full from 1.6 g per kg (or the target, if
   // lower); eating more than planned never costs recovery points, only too little does
   if(settings.recNoFood) P.fd = { off: true };
@@ -1113,12 +1127,12 @@ function recScoreSay(sc){ const stop = recHurt('stop'), care = recHurt('care');
   if(stop.length) return t('recSayInj', { m: recNames(stop) });
   if(sc.score == null) return care.length ? t('recSayCare', { m: recNames(care) }) : t('recScNone');
   const T = sc.P.tl, F = sc.P.fd;
-  if(!care.length && T.off) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
+  if(!care.length && T.longBreak) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
   const w = sc.on.slice().sort((a, b) => sc.P[a].pts / sc.P[a].max - sc.P[b].pts / sc.P[b].max)[0], x = sc.P[w];
   if(x.pts / x.max >= .9) return care.length ? t('recSayCare', { m: recNames(care) }) : t(lightWk() ? 'recSayLight' : 'recSayAll');
   // what really cost the points inside that part (before: overeating with enough protein was told to eat more protein)
   if(w === 'tl') return T.week && T.wx - T.wp > T.mx - T.mp ? t('recSayTlWk', { n: Math.round((T.week.x - 1) * 100) }) : t('recSayTlMu', { m: recTiredNames(T, 2) });
-  return w === 'sl' ? t(x.nights > 1 ? 'recSaySl' : 'recSaySl1', { h: recHm(x.h), n: x.nights }) : 15 - F.pp >= 10 - F.kp ? t('recSayFd', { p: F.p, t: F.pt }) : t('recSayFdK', { n: (Math.round((F.kt - F.k) / 10) * 10).toLocaleString(recLoc()) }); }
+  return w === 'sl' ? t(x.nights > 1 ? 'recSaySl' : x.only ? 'recSaySlA' : 'recSaySl1', { h: recHm(x.h), n: x.nights }) : 15 - F.pp >= 10 - F.kp ? t('recSayFd', { p: F.p, t: F.pt }) : t('recSayFdK', { n: (Math.round((F.kt - F.k) / 10) * 10).toLocaleString(recLoc()) }); }
 // the muscles that still recover, the least recovered first ("Quads, Back")
 const recTiredNames = (T, n) => T.tired.slice(0, n).map(g => recTC(ML(g))).join(', ');
 // the ring: one piece per part, as long as the points it can give; the dim piece is the most, the bright piece fills with what was earned
@@ -1173,6 +1187,7 @@ function renderRecovery(){
       <span class="rxbar2"><i data-k="${k}" style="--w:${best.p || 0}%"></i></span></button>`;
   box.innerHTML = `<div class="rxone">
     <button class="rxins rxtapc" type="button" data-recwin="ins"><span class="rxwkh"><span class="rxct">${svgIcon('gauge', 18, 2.2)}${t('recInsT')}</span>${svgIcon('chevR', 16, 2.4)}</span>${recScoreTop(sc, false)}</button>
+    ${hist && sleepAsk() ? `<div class="rxslp"><span class="rxkick">${svgIcon('moon', 14, 2.4)}${t('slpQ')}</span>${sleepChips()}</div>` : ''}
     ${wk}
     <section class="rxbody2${hist ? '' : ' rxnone'}"><div id="recFig" role="img" aria-label="${esc(recFigLabel(r))}">${recFigure(r)}</div></section></div>`;
   recSelPaint();
@@ -1185,14 +1200,15 @@ let REC_WK = null, REC_MU = null;   // the open workout row (this visit) and the
 const recLine = (k, lab, v, mx, note) => `<div class="rsline" style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><span>${lab}</span><b>${v}/${mx}</b><span class="rxbar2"><i style="--w:${Math.round(v / mx * 100)}%"></i></span><small>${esc(note)}</small></div>`;
 function recInsBody(){
   const sc = recScoreOf(), r = RecoveryPlus.compute(), P = sc.P, d0 = todayKey();
-  const off = k => `<div class="rspart dim" data-rspart="${k}"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].off ? t('recPOff') : t('recPNone')}</b></div><p class="rxmut">${t(P[k].off ? 'recPOffTx' : { tl: 'recPNoTl', sl: 'recPNoSl', fd: 'recPNoFd' }[k])}</p></div>`;
+  const off = k => `<div class="rspart${k === 'sl' && !P[k].off ? '' : ' dim'}" data-rspart="${k}"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].off ? t('recPOff') : t('recPNone')}</b></div>${k === 'sl' && !P[k].off ? `<p class="rxslq">${t('slpQ')}</p>${sleepChips()}` : ''}<p class="rxmut">${t(P[k].off ? 'recPOffTx' : { tl: 'recPNoTl', sl: 'recPNoSl', fd: 'recPNoFd' }[k])}</p></div>`;
   const days = [6, 5, 4, 3, 2, 1, 0].map(i => addDays(d0, -i)), T = P.tl, F = P.fd, gl = t({ cut: 'gCut', bulk: 'gBulk', recomp: 'gRecomp' }[F.goal] || 'goal');
   const head = k => `<div class="rspart" data-rspart="${k}" style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].pts}/${P[k].max}</b></div>`;
   const wkDots = days.map(d => { const tr = sessions.some(s => s && s.date === d), now = d === d0; return `<span class="rsday${now ? ' now' : ''}"><i class="${tr ? 'tr' : now ? 'fut' : 'rest'}">${tr ? svgIcon('gym', 14, 2.4) : ''}</i>${new Date(d + 'T12:00:00').toLocaleDateString(recLoc(), { weekday: 'narrow' })}</span>`; }).join('');
   const ch = T.week ? Math.round((T.week.x - 1) * 100) : 0;   // within 10% of the usual week reads as "about the same"
   const tl = T.max ? `${head('tl')}<p class="rxmut">${t('recTlWhat')}</p><div class="rsweek">${wkDots}</div>
       ${recLine('tl', t('recLMu'), T.mp, T.mx, T.tired.length ? t('recLMuN', { m: recTiredNames(T, 3) }) : t('recLMuAll'))}${T.week ? recLine('tl', t('recLWk'), T.wp, T.wx, Math.abs(ch) <= 10 ? t('recLWkSame') : t(ch > 0 ? 'recLWkMore' : 'recLWkLess', { n: Math.abs(ch) })) : `<p class="rxmut">${t('recLWkNew')}</p>`}</div>` : off('tl');
-  const sl = P.sl.max ? `${head('sl')}<div class="rsnight"><i></i></div><div class="rstimes"><span>${recClock(P.sl.s.s)}</span><span>${recClock(P.sl.s.e)}</span></div>
+  const sl = P.sl.max && P.sl.only ? `${head('sl')}<p class="rxslq">${t('slpQ')}</p>${sleepChips()}${recLine('sl', t('recLHours'), P.sl.hp, 35, t(P.sl.nights > 1 ? 'recLHoursN' : 'recLHoursA', { h: recHm(P.sl.h), n: P.sl.nights }))}</div>`
+    : P.sl.max ? `${head('sl')}<div class="rsnight"><i></i></div><div class="rstimes"><span>${recClock(P.sl.s.s)}</span><span>${recClock(P.sl.s.e)}</span></div>
       ${recLine('sl', t('recLHours'), P.sl.hp, 28, t(P.sl.nights > 1 ? 'recLHoursN' : 'recLHours1', { h: recHm(P.sl.h), n: P.sl.nights }))}${recLine('sl', t('recLBed'), P.sl.bp, 7, P.sl.s.usual == null ? t('recLBedNew', { t: recClock(P.sl.s.s) }) : t('recLBedN', { t: recClock(P.sl.s.s), u: String(Math.floor(P.sl.s.usual / 60) % 24).padStart(2, '0') + ':' + String(P.sl.s.usual % 60).padStart(2, '0') }))}</div>` : off('sl');
   const fd = F.max ? `${head('fd')}${recLine('fd', t('recLProt'), F.pp, 15, t('recLProtN', { a: F.p, b: F.pt }))}${recLine('fd', t('recLKcal'), F.kp, 10, t({ in: 'recLKcalIn', low: 'recLKcalLow', over: 'recLKcalOver' }[F.rel], { k: F.k.toLocaleString(recLoc()), g: gl }))}
       <p class="rxmut">${t(F.days > 1 ? 'recFdDays' : 'recFdDay1', { n: F.days })}</p></div>` : off('fd');

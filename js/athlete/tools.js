@@ -136,14 +136,14 @@ const AthleteTools = (() => {
       if(typeof AthleteTimeline === 'undefined') return 'unknown';
       const L = AthleteTimeline.list({ from: /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') ? a.from : null, to: /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') ? a.to : null, kinds: a.kind ? [String(a.kind)] : null, limit: 150 });
       return L.length ? L.map(e => `${e.d} ${e.kind}: ${e.text}`).join('\n') : 'Nothing in that range.'; } },
-    weeklyDigest: { desc: 'week-by-week summary for the last {n} weeks (default 4): workouts, sets, average kcal / protein on logged days vs target, weight', run(a){
+    weeklyDigest: { desc: 'week-by-week summary for the last {n} weeks (default 4): workouts, sets, average kcal / protein on complete days vs target, weight', run(a){
       const n = Math.max(1, Math.min(12, +(a && a.n) || 4)), dl = G('dayLog') || {}, w = G('weights') || {}, tf = G('targetFor'), out = [];
       for(let k = 0; k < n; k++){ const to = back(k * 7), from = back(k * 7 + 6);
         const ss = sess().filter(s => { const d = dayOfS(s); return d >= from && d <= to; }), sets = ss.reduce((s, x) => s + (x.exercises || []).reduce((a2, e) => a2 + (e.sets || []).filter(st => st.done !== false).length, 0), 0);
-        const days = Object.keys(dl).filter(d => d >= from && d <= to && (dl[d] || []).length), avg = key => days.length ? r0(days.reduce((s, d) => s + dl[d].reduce((a2, e) => a2 + (+e[key] || 0), 0), 0) / days.length) : null;
+        const logged = Object.keys(dl).filter(d => d >= from && d <= to && (dl[d] || []).length), full = typeof AthleteState !== 'undefined' && AthleteState.counts ? AthleteState.counts : () => true, days = logged.filter(d => full(d)), avg = key => days.length ? r0(days.reduce((s, d) => s + dl[d].reduce((a2, e) => a2 + (+e[key] || 0), 0), 0) / days.length) : null;
         let tg = null; try{ tg = typeof tf === 'function' ? tf(to) : null; }catch(e){}
         const ws = Object.keys(w).filter(d => d >= from && d <= to).sort(), wv = ws.length ? +(typeof w[ws[ws.length - 1]] === 'object' ? w[ws[ws.length - 1]].kg : w[ws[ws.length - 1]]) : null;
-        out.push(`${from}..${to}: ${ss.length} workouts, ${sets} sets; food logged ${days.length}/7 days${days.length ? `, avg ${avg('kcal')} kcal, protein ${avg('p')} g${tg ? ` (target ${tg.k} / ${tg.p})` : ''}` : ''}${wv ? `; weight ${r1(wv)} kg` : ''}`); }
+        out.push(`${from}..${to}: ${ss.length} workouts, ${sets} sets; food logged ${logged.length}/7 days${days.length < logged.length ? ` (${days.length} complete)` : ''}${days.length ? `, avg ${avg('kcal')} kcal, protein ${avg('p')} g${tg ? ` (target ${tg.k} / ${tg.p})` : ''}` : ''}${wv ? `; weight ${r1(wv)} kg` : ''}`); }
       return out.join('\n'); } },
     outcomes: { desc: 'what the user did with this coach\'s earlier suggestions (applied / undone / dismissed)', run(a, ctx){
       const M = G('AthleteMemory'); if(!M || !M.ledger) return 'No history.'; const l = M.ledger(null, 40); if(!l.length) return 'No suggestions decided yet.';
