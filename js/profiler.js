@@ -17,7 +17,8 @@ const Profiler = (() => {
     fridge: () => typeof fridge === 'undefined' ? undefined : fridge,
     supps: () => typeof supps === 'undefined' ? undefined : supps,
     logPhr: () => typeof logPhr === 'undefined' ? undefined : logPhr,
-    foodFix: () => typeof foodFix === 'undefined' ? undefined : foodFix,
+    foodFix: () => typeof logFix === 'undefined' ? undefined : logFix,   // Engines 1.0 fix 18: the corrections live in logFix (js/today.js), saved as 'foodFix'
+    counts: () => typeof AthleteState === 'undefined' || !AthleteState.counts ? undefined : AthleteState.counts,
     sessions: () => typeof sessions === 'undefined' ? undefined : sessions,
     exCustom: () => typeof exCustom === 'undefined' ? undefined : exCustom,
     tpls: () => typeof tpls === 'undefined' ? undefined : tpls,
@@ -84,7 +85,7 @@ const Profiler = (() => {
       gymStyle: p.gymStyle || null, gymTime: p.gymTime || null, gymReps: p.gymReps || null, rankPick: p.rankPick || null, realStart: p.realStart || null, ormEntries: Array.isArray(p.orm) ? p.orm.length : (p.orm ? Object.keys(p.orm).length : 0) };
   }
   function goals(){
-    const t = g('targets') || {}, pick = o => o ? { kcal: num(o.kcal), p: num(o.p), c: num(o.c), f: num(o.f) } : null;
+    const t = g('targets') || {}, pick = o => o ? { kcal: num(o.k), p: num(o.p), c: num(o.c), f: num(o.f) } : null;
     return { gym: pick(t.gym), rest: pick(t.rest), mode: t.mode || t.goal || null, raw: Object.keys(t).filter(k => !['gym', 'rest'].includes(k)).slice(0, 8).reduce((a, k) => (a[k] = typeof t[k] === 'object' ? '[object]' : t[k], a), {}) };
   }
   function settingsSummary(){
@@ -94,7 +95,7 @@ const Profiler = (() => {
   }
   function food(){
     const log = g('dayLog') || {}, days = Object.keys(log).filter(d => (log[d] || []).length).sort(), n = days.length, tot = d => (log[d] || []).reduce((s, e) => ({ kcal: s.kcal + (+e.kcal || 0), p: s.p + (+e.p || 0), c: s.c + (+e.c || 0), f: s.f + (+e.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 });
-    const within = k => days.filter(d => d >= dayKey(Date.now() - k * 864e5)), last14 = within(14).map(tot).filter(t => t.kcal > 0);
+    const within = k => days.filter(d => d >= dayKey(Date.now() - k * 864e5)), full = g('counts') || (() => true), last14 = within(14).filter(d => full(d)).map(tot).filter(t => t.kcal > 0);
     const entries = days.reduce((a, d) => a + log[d].length, 0);
     const first = days[0], span = first ? Math.max(1, Math.round((Date.now() - new Date(first + 'T12:00:00')) / 864e5) + 1) : 0;
     return { daysLogged: n, firstDay: first || null, lastDay: days[n - 1] || null, share: span ? r1(n / span) : null, last7: within(7).length, last30: within(30).length, last90: within(90).length, entriesPerLoggedDay: n ? r1(entries / n) : null,
@@ -173,10 +174,10 @@ const Profiler = (() => {
     return { weeksTrainedLast12: count(1, 13), weeksTrainedPrev12: count(13, 25), plannedGymDaysPerWeek: plan || null, streak: (() => { try{ return typeof Streak !== 'undefined' && Streak.summary ? Streak.summary() : null; }catch(e){ return null; } })() };
   }
   function nutritionOutcome(){
-    const log = g('dayLog') || {}, t = g('targets') || {}, days = Object.keys(log).filter(d => (log[d] || []).length && d >= dayKey(Date.now() - 30 * 864e5)).sort(); if(!days.length) return null;
-    const di = d => { try{ return dayInfo(d); }catch(e){ return {}; } }, tg = d => (t[di(d).type === 'gym' ? 'gym' : 'rest']) || null;
-    let kOk = 0, pOk = 0, n = 0; days.forEach(d => { const T = tg(d); if(!T || !T.kcal) return; const tot = log[d].reduce((a, e) => ({ k: a.k + (+e.kcal || 0), p: a.p + (+e.p || 0) }), { k: 0, p: 0 }); n++; if(Math.abs(tot.k - T.kcal) <= T.kcal * .1) kOk++; if(T.p && tot.p >= T.p * .9) pOk++; });
-    return n ? { daysChecked: n, kcalWithin10pctOfTarget: Math.round(100 * kOk / n), proteinAtLeast90pctOfTarget: Math.round(100 * pOk / n), note: 'Only days with food logged; unlogged days are unknown, not counted as misses.' } : null;
+    const log = g('dayLog') || {}, t = g('targets') || {}, days = Object.keys(log).filter(d => (log[d] || []).length && d >= dayKey(Date.now() - 30 * 864e5) && (g('counts') || (() => true))(d)).sort(); if(!days.length) return null;   // complete days only (fix 14)
+    const di = d => { try{ return dayInfo(d); }catch(e){ return {}; } }, tg = d => { try{ if(typeof targetFor === 'function') return targetFor(d) || null; }catch(e){} return (t[di(d).type === 'gym' ? 'gym' : 'rest']) || null; };   // the target of THAT day
+    let kOk = 0, pOk = 0, n = 0; days.forEach(d => { const T = tg(d); if(!T || !(+T.k > 0)) return; const tot = log[d].reduce((a, e) => ({ k: a.k + (+e.kcal || 0), p: a.p + (+e.p || 0) }), { k: 0, p: 0 }); n++; if(Math.abs(tot.k - T.k) <= T.k * .1) kOk++; if(T.p && tot.p >= T.p * .9) pOk++; });
+    return n ? { daysChecked: n, kcalWithin10pctOfTarget: Math.round(100 * kOk / n), proteinAtLeast90pctOfTarget: Math.round(100 * pOk / n), note: 'Only complete food days; unlogged or half-logged days are unknown, not counted as misses.' } : null;
   }
   // did training a muscle group before RECOVERY+ said "ready" go worse than usual? compares the main lifts of that workout with the person's own recent norm
   function earlyRetestOutcomes(chk){
@@ -197,7 +198,7 @@ const Profiler = (() => {
     else ind.push({ what: 'strength', value: 'fewer than 2 lifts with 4+ workouts', verdict: 'not enough data' });
     if(cons.weeksTrainedLast12 + cons.weeksTrainedPrev12 >= 4) ind.push({ what: 'consistency', value: `${cons.weeksTrainedLast12} of the last 12 weeks trained vs ${cons.weeksTrainedPrev12} of the 12 before`, verdict: cons.weeksTrainedLast12 > cons.weeksTrainedPrev12 ? 'improving' : cons.weeksTrainedLast12 < cons.weeksTrainedPrev12 ? 'declining' : 'flat' });
     else ind.push({ what: 'consistency', value: 'under 24 weeks of history', verdict: 'not enough data' });
-    if(nut) ind.push({ what: 'nutrition', value: `kcal within 10% of target on ${nut.kcalWithin10pctOfTarget}% of logged days, protein ≥90% on ${nut.proteinAtLeast90pctOfTarget}%`, verdict: nut.proteinAtLeast90pctOfTarget >= 70 ? 'improving' : 'flat' });
+    if(nut) ind.push({ what: 'nutrition', value: `kcal within 10% of target on ${nut.kcalWithin10pctOfTarget}% of complete days, protein ≥90% on ${nut.proteinAtLeast90pctOfTarget}%`, verdict: nut.proteinAtLeast90pctOfTarget >= 70 ? 'improving' : 'flat' });
     if(early.tested >= 3) ind.push({ what: 'recovery advice', value: `${early.clearlyWorse} of ${early.tested} early retests were clearly worse than his own norm`, verdict: early.clearlyWorse / early.tested >= .5 ? 'warnings were useful' : early.clearlyWorse === 0 ? 'warnings looked too cautious' : 'mixed' });
     else ind.push({ what: 'recovery advice', value: `${early.tested} early retests with enough history`, verdict: 'not enough data' });
     return { sinceFirstWorkout: sesSorted()[0] ? sesSorted()[0].date : null, strengthByLift: lifts, monthly: months, consistency: cons, nutritionOutcome: nut, earlyRetests: early, weight: { now: b.weightKgNow, first: b.weightKgFirst, change30dKg: b.change30dKg }, indicators: ind,

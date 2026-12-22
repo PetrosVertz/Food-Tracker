@@ -17,8 +17,8 @@ function make(seed){
     const exById = id => LIBX[id] || { id, en: id, m: 'other', mu: {} };
     const e1rm = (w, r) => w * (1 + r / 30);
     const dayInfo = () => ({ type: 'gym' });
-    let profile = { sex: 'm', height: 180 }, weights = {}, targets = { gym: { kcal: 2800, p: 160, c: 300, f: 80 }, rest: { kcal: 2500, p: 160, c: 250, f: 80 } }, settings = {}, ui = { lang: 'en' };
-    let dayLog = {}, foods = [], meals = [], fridge = [], supps = [], logPhr = {}, foodFix = {}, sessions = [], exCustom = [], tpls = [], gymPlan = {};
+    let profile = { sex: 'm', height: 180 }, weights = {}, targets = { gym: { k: 2800, p: 160, c: 300, f: 80 }, rest: { k: 2500, p: 160, c: 250, f: 80 } }, settings = {}, ui = { lang: 'en' };
+    let dayLog = {}, foods = [], meals = [], fridge = [], supps = [], logPhr = {}, logFix = {}, sessions = [], exCustom = [], tpls = [], gymPlan = {};
     const RecoveryPlus = { snapshot: () => ({ v: 1, engineVersion: 't', dataFreshness: 'current', groups: { chest: { state: 'recovering', detail: 'recovering', hoursLeft: 20, conf: 'moderate' }, quads: { state: 'ready' } }, muscleHeads: {}, readiness: { level: 'normal', conf: 'low' }, overall: { assessment: 'ready', confidence: 'low' } }) };
   `, ctx);
   vm.runInContext(read('js/profiler.js') + '\n;this.Profiler = Profiler;', ctx);
@@ -48,6 +48,11 @@ const sets = (w, r, k) => Array.from({ length: k }, () => ({ w: String(w), r: St
     run(ctx, 'weights = ' + JSON.stringify({ [key(NOW - 30 * DAY)]: { kg: 80 }, [key(NOW)]: { kg: 82 } }));
   });
   r = c.Profiler.report();
+  // Engines 1.0 fix 18: the report reads what the app really stores (targets.gym.k, logFix), and half-logged days stay out of the average (fix 14)
+  ok(r.goals && r.goals.gym.kcal === 2800 && r.goals.rest.kcal === 2500, `fix 18: the calorie targets are in the report (${JSON.stringify(r.goals && r.goals.gym)})`);
+  { run(c, 'logFix = { "gyros": { name: "Gyros", n: 2 }, "toast": { name: "Toast", n: 1 } }'); ok(c.Profiler.report().food.foodFixes === 2, 'fix 18: the food corrections are counted');
+    const part = [key(NOW - 1 * DAY), key(NOW - 2 * DAY)]; run(c, 'dayLog[' + JSON.stringify(part[0]) + '] = [{ kcal: 300, p: 10, c: 30, f: 8 }]; dayLog[' + JSON.stringify(part[1]) + '] = [{ kcal: 300, p: 10, c: 30, f: 8 }];');
+    c.AthleteState = { counts: d => !part.includes(d) }; ok(c.Profiler.report().food.avgLast14.kcal === 2780, 'fix 14: half-logged days are not in the average'); delete c.AthleteState; }
   const bench = r.progress.strengthByLift.find(l => l.id === 'bench'), squat = r.progress.strengthByLift.find(l => l.id === 'squat');
   ok(r.training.sessions === 25 && r.training.avgPerWeek >= 1.9, 'lifter: sessions and weekly rate read from the history');
   ok(bench && bench.changePct > 3, 'bench: estimated 1RM trend is up (' + (bench && bench.changePct) + '%)');
