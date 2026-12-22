@@ -41,7 +41,7 @@ function seed(sex, withHistory){
     const data = seed(o.sex || 'm', o.history !== false); if(o.theme) data['ft.ui.v1'].theme.mode = o.theme; if(o.adv) data['ft.ui.v1'].recAdv = true; if(o.lang) data['ft.ui.v1'].lang = o.lang;
     await page.evaluate(d => { localStorage.clear(); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))); }, data);
     await page.goto(`http://localhost:${port}/?r=1`, { waitUntil: 'load' }); await page.waitForTimeout(400);   // the app starts on its home page
-    await page.evaluate(h => { location.hash = h; }, o.hash || 'gym-rec'); await page.waitForTimeout(700);
+    await page.evaluate(h => { if(typeof SLP_FROM !== 'undefined') SLP_FROM = 0; location.hash = h; }, o.hash || 'gym-rec'); await page.waitForTimeout(700);
     return page;
   };
   const state = page => page.evaluate(() => { const r = RecoveryPlus.compute(), not = RecoveryCore.GROUPS10.filter(g => ['recovering', 'needs_rest'].includes(r.tr.groups[g].state));
@@ -146,7 +146,7 @@ function seed(sex, withHistory){
     ok(/5–6 h/.test(w.on) && w.lines === 1 && !w.bed, 'sleep: Recovery Insights shows the choice and the hours, no made-up bedtime'); if(shots){ await p.evaluate(() => document.querySelector('#ovRecInsBd [data-rspart="sl"]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_sleepins.png') }); }
     await p.click('#ovRecInsBd [data-slp="7.5"]'); await p.waitForTimeout(400); s = await st(); ok(s.saved === 7.5 && s.pts === 35, 'sleep: changed in the window (7–8 h): 35 of 35');
     await p.click('#ovRecInsBd [data-slp="7.5"]'); await p.waitForTimeout(400); s = await st(); ok(s.saved == null && s.none && s.row, 'sleep: the same tap again takes it back'); await p.click('#ovRecIns .pbk'); await p.waitForTimeout(600);
-    ok(await p.evaluate(() => { ui.slpAsk = { n: 4, d: addDays(todayKey(), -1) }; renderRecovery(); const gone = !document.querySelector('#gRecV .rxslp'); delete ui.slpAsk; saveUI(); renderRecovery(); return gone; }), 'sleep: left alone on 4 days, the page stops asking (it stays in Recovery Insights)'); }
+    ok(await p.evaluate(() => { ui.slpAsk = { n: 4, d: addDays(todayKey(), -1) }; renderRecovery(); const gone = !document.querySelector('#gRecV .rxslp'); delete ui.slpAsk; saveUI(); SLP_FROM = 24; renderRecovery(); const early = !document.querySelector('#gRecV .rxslp'); SLP_FROM = 0; renderRecovery(); return gone && early; }), 'sleep: not asked before 4 in the morning; left alone on 4 days, the page stops asking (it stays in Recovery Insights)'); }
   await p.click('#gRecHelp'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens the Recovery+ help window with 5 reasons and the food / sleep switches');
   await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);

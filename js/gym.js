@@ -1067,11 +1067,13 @@ const recClock = ms => { const d = new Date(ms); return String(d.getHours()).pad
 // Only the hours are known, so the record says so (hoursOnly) and no bedtime is ever made up.
 let sleepLog = Store.load('sleepLog', {});
 const SLP = [[4.5, 'slpA'], [5.5, 'slpB'], [6.5, 'slpC'], [7.5, 'slpD'], [8.5, 'slpE']], SLP_ASKS = 4;
+let SLP_FROM = 4;   // the hour the question starts (after midnight, before bed, there is nothing to ask yet); let: the tests run at any hour
 function athleteSleepRecords(){ const now = Date.now(); return Object.entries(sleepLog || {}).filter(([d, h]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && +h >= 2 && +h <= 16).map(([d, h]) => { const end = Math.min(now, +new Date(d + 'T07:00:00')); return { start: end - h * 36e5, end, kind: 'asleep', source: 'manual', hoursOnly: true, day: d }; }); }
 // one tap: the hours of last night; the same tap again takes it back. → the value now saved (null = none)
 function sleepSet(h){ const d = todayKey(), was = sleepLog[d]; if(h == null || was === h) delete sleepLog[d]; else sleepLog[d] = h; Store.save('sleepLog', sleepLog); if(ui.slpAsk){ delete ui.slpAsk; saveUI(); } return sleepLog[d] == null ? null : sleepLog[d]; }
 // on the page itself it asks until it is answered that day; left alone on SLP_ASKS days, it stays only in the Recovery Insights window (until it is used again)
-function sleepAsk(){ if(settings.recNoSleep || sleepLog[todayKey()] != null) return false; const tk = todayKey(), a = ui.slpAsk && typeof ui.slpAsk === 'object' ? ui.slpAsk : { n: 0, d: '' };
+function sleepAsk(){ if(settings.recNoSleep || sleepLog[todayKey()] != null || new Date().getHours() < SLP_FROM) return false;
+   const tk = todayKey(), a = ui.slpAsk && typeof ui.slpAsk === 'object' ? ui.slpAsk : { n: 0, d: '' };
   if(a.d === tk) return a.n <= SLP_ASKS; if(a.n >= SLP_ASKS) return false; ui.slpAsk = { n: a.n + 1, d: tk }; saveUI(); return true; }
 const sleepChips = () => `<div class="rxslc" role="group" aria-label="${esc(t('slpQ'))}">${SLP.map(([h, k]) => { const on = sleepLog[todayKey()] === h; return `<button type="button" data-slp="${h}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(t(k))}</button>`; }).join('')}</div>`;
 // the main sleep that ended on the morning of day d (3 h or more, kind asleep), from the same source RECOVERY+ reads; bedtime as minutes after noon
