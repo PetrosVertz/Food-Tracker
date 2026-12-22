@@ -57,13 +57,20 @@ const pills = p => p.evaluate(() => [...document.querySelectorAll('#ghWeek .wpd'
     await p.waitForTimeout(1200);   // the number counts up
     s = await p.evaluate(() => { const b = $('stkBody'); return { title: $('ovStreak').textContent, cnt: b.querySelector('.stkcnt').textContent.replace(/\s+/g, ''), bars: b.querySelectorAll('.stkbars i').length,
       on: b.querySelectorAll('.stkbars i.on').length, safe: b.querySelector('.stkbox').className + ':' + b.querySelector('.stkbox').textContent, boxes: b.querySelectorAll('.stktw .stkbox').length,
-      stats: b.querySelector('.stkstats').textContent, warn: !!b.querySelector('.stkwarnbox'), cal: b.querySelectorAll('.stkcalg i.w').length, rules: [...b.querySelectorAll('.stkrules li')].map(l => l.textContent), n: b.querySelector('.stkn').textContent }; });
+      stats: b.querySelector('.stkstats').textContent, warn: !!b.querySelector('.stkwarnbox'), cal: b.querySelectorAll('.stkcalg i.w').length, n: b.querySelector('.stkn').textContent }; });
     must(/Consistency Streak/.test(s.title) && /Longest/.test(s.stats) && /Shields0\/ 4/.test(s.stats.replace(/\s+/g, ' ').replace('Shields ', 'Shields')), 'window: Consistency Streak, stats row with Longest and Shields 0 / 4 (a new user starts with none): ' + s.stats);
     must(s.cnt === '2/4' && s.bars === 5 && s.on === 2, `This Week: count 2 / 4 and five bars, two filled (${s.cnt}, ${s.on}/${s.bars})`);
     must(/risk/.test(s.safe) && /Week Safe/.test(s.safe) && s.boxes === 2 && !s.warn, 'plan not met yet: red X with Week Safe, the Shield box beside it, no warning (nothing to lose yet)');
-    must(s.cal === 2 && s.rules.length === 8 && s.rules.some(x => /2 if you did not train/.test(x)) && s.rules.some(x => /up to 4/.test(x)), 'Training Activity shows the 2 workout days; Streak Rules list the Shield rules');
+    must(s.cal === 2, 'Training Activity shows the 2 workout days');
     must(s.n === '2', 'streak window shows 2');
     await p.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'p27-streak-dark.png') });
+    // Streak Rules: its own window, opened from the pill; Back returns to the streak window
+    await p.evaluate(() => document.querySelector('[data-stkrules]').scrollIntoView()); await p.click('[data-stkrules]'); await p.waitForTimeout(700);
+    s = await p.evaluate(() => { const b = $('stkRulesBody'), bd = b.closest('.pop-bd'); return { open: $('ovStkRules').classList.contains('open'), cards: b.querySelectorAll('.srcard').length, rows: [...b.querySelectorAll('dl>div')].map(r => r.querySelectorAll('.stkbdg').length + ' ' + r.querySelector('dd').textContent).join(' | '), text: b.textContent, wide: bd.scrollWidth - bd.clientWidth }; });
+    must(s.open && s.cards === 4 && s.rows === '1 1 Shield | 2 2 Shields | 0 Back to 0' && /up to 4/.test(s.text) && s.wide <= 0, 'Streak Rules window: four cards, a missed week costs 1 or 2 Shields or the streak (' + s.rows + ')');
+    await p.click('#ovStkRules .pbk'); await p.waitForTimeout(500);
+    s = await p.evaluate(() => [$('ovStkRules').classList.contains('open'), $('ovStreak').classList.contains('open')].join());
+    must(s === 'false,true', 'Back from Streak Rules returns to the streak window (' + s + ')');
     await p.evaluate(() => close('ovStreak')); await p.waitForTimeout(300);
     // all-rest planner: 0 at once, reset saved, back to Gym Days: still 0
     await p.evaluate(() => { for(let d = 0; d < 7; d++) gymPlan[d] = { tpl: 'rest' }; saveG('plan'); renderAll(); }); await p.waitForTimeout(400);

@@ -623,7 +623,7 @@ body.inses .coachbub{display:none!important}
 .fl-azure{--fd:#1a2f86;--fm:#2b6cf0;--fb:#5cb8ff;--fh:#a6e2ff;--fc:#f0fbff;--fi:#60a5fa}.fl-violet{--fd:#3a1183;--fm:#7c3aed;--fb:#b08cff;--fh:#dccbff;--fc:#faf6ff;--fi:#c4b5fd}
 .fl-emerald{--fd:#065142;--fm:#0fa968;--fb:#5fe39a;--fh:#c0ffcf;--fc:#f6fff4;--fi:#6ee7b7}.fl-frost{--fd:#155e85;--fm:#12b0d8;--fb:#7be9fb;--fh:#d0fbff;--fc:#ffffff;--fi:#a5f3fc}
 .fl-rose{--fd:#831850;--fm:#e8357f;--fb:#ff8cbc;--fh:#ffcadf;--fc:#fff6fa;--fi:#f9a8d4}.fl-uv{--fd:#2f2290;--fm:#6b2fe0;--fb:#b58cff;--fh:#e4ccff;--fc:#fdf6ff;--fi:#d8b4fe;--ad:#6a0a4a;--am:#e0348f;--ab:#ff9cd0}
-.fl-star{--fd:#3b4a70;--fm:#93a5c8;--fb:#dbe5f7;--fh:#f6f9ff;--fc:#ffffff;--fi:#e2e8f0}.fl-gold{--fd:#8a4f00;--fm:#e09a14;--fb:#ffd34a;--fh:#fff0a0;--fc:#fffdf0;--fi:#ffd66b}.fl-sheen{--fsh:#ffffff}
+.fl-star{--fd:#3b4a70;--fm:#93a5c8;--fb:#dbe5f7;--fh:#f6f9ff;--fc:#ffffff;--fi:#e2e8f0}.fl-gold{--fd:#8a4f00;--fm:#e09a14;--fb:#ffd34a;--fh:#fff0a0;--fc:#fffdf0;--fi:#ffd66b}
 .fl-n0{--fn:#ff1f4b;--fn2:#ffc2c9}.fl-n1{--fn:#1b8dff;--fn2:#c4ecff}.fl-n2{--fn:#f2ff1a;--fn2:#ffffd2}.fl-n3{--fn:#1ff07e;--fn2:#d2ffdf}.fl-n4{--fn:#b13dff;--fn2:#ecd0ff}.fl-n5{--fn:#ff35ba;--fn2:#ffd0ee}.fl-n6{--fn:#0cf5e0;--fn2:#d4fffa}
 .fl-n7{--fn:#ff1f4b;--fn2:#f6ff3d;--fnb:#1b8dff}   /* year 8: red inside, a yellow heart, blue between the gold tongues */
 :root[data-theme="light"] .fl-ember{--fi:#9c3d00}:root[data-theme="light"] .fl-crimson{--fi:#b91c1c}:root[data-theme="light"] .fl-azure{--fi:#1d4ed8}
@@ -636,8 +636,7 @@ body.inses .coachbub{display:none!important}
 .fl-fw>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* the outline is painted under the fill, so the three tongues read as one fire */
 .fl-fx .fl-o{stroke:var(--fo);stroke-width:6.4;stroke-linejoin:round;paint-order:stroke}.fl-fx .fl-sd{fill:var(--fd);opacity:.42}.fl-fx .fl-c,.fl-fx .fl-gl{fill:var(--fc)}
-.fl-fx .fl-hi{fill:none;stroke:#fffdf3;stroke-width:3.3;stroke-linecap:round;opacity:.95}.fl-mini .fl-hi{stroke-width:4}
-.fl-fx .fl-alt,.fl-fx .fl-sh,.fl-fx .fl-gl,.fl-fx .fl-lk{opacity:0}.fl-fx .fl-gl{transform-box:fill-box;transform-origin:50% 50%}
+.fl-fx .fl-alt,.fl-fx .fl-gl,.fl-fx .fl-lk{opacity:0}.fl-fx .fl-gl{transform-box:fill-box;transform-origin:50% 50%}
 /* the year fire: neon tongues inside the gold (a thin deep-gold seam keeps them apart) and between the gold tongues */
 [class*="fl-n"]{--fnh:color-mix(in srgb,var(--fn) 72%,#fff);--fnd:color-mix(in srgb,var(--fn) 72%,#3a0b4a)}.fl-fx .fl-ne{stroke:var(--fd);stroke-width:3.4;stroke-linejoin:round;paint-order:stroke}.fl-fx .fl-nb{fill:var(--fnb,var(--fn));stroke:var(--fo);stroke-width:6.4;stroke-linejoin:round;paint-order:stroke}.yr .fl-fx .fl-c{fill:var(--fn2)}.fl-mini .fl-ne{stroke-width:2}
 /* licks of fire: break off a tip, stretch, drift up and burn out */
@@ -646,7 +645,7 @@ body.inses .coachbub{display:none!important}
 /* the glow and the neon aura: still layers (own compositing layer), only their size / opacity move */
 .fl-gw{fill:var(--fm);filter:blur(calc(var(--fs) * .1));opacity:var(--go);transform-origin:50% 100%;will-change:transform;animation:flGlow 3.1s ease-in-out infinite}.yr .fl-gw{fill:var(--fb);animation:none}
 .fl-ngw{fill:none;stroke:var(--fn);stroke-width:10;stroke-opacity:.6;stroke-linejoin:round;filter:blur(calc(var(--fs) * .08));will-change:opacity;animation:flAura 2.4s ease-in-out infinite}
-.lv4 .fl-sh,.yr .fl-sh{opacity:1;animation:flSheen 4.2s ease-in-out infinite}.sig-shift .fl-alt{animation:flShift 5s ease-in-out infinite}
+.sig-shift .fl-alt{animation:flShift 5s ease-in-out infinite}
 .sig-glint .fl-gl,.yr .fl-gl{animation:flGlint 3.4s ease-in-out infinite}
 .fl-full.lv3 .fl-fw{animation:flFlare 5.5s ease-in-out infinite}.fl-full.lv4 .fl-fw{animation:flFlare 4.4s ease-in-out infinite}.fl-full.yr .fl-fw{animation:flErupt 3.1s cubic-bezier(.4,0,.6,1) infinite}
 .sig-beat .fl-fw{animation:flBeat 1.6s ease-in-out infinite!important}
@@ -658,7 +657,7 @@ body.inses .coachbub{display:none!important}
 .fl-em.d{--e:calc(var(--fs) * .062);--dx:calc(var(--fs) * .24);animation-delay:.35s;animation-duration:1.8s}.fl-em.e{--e:calc(var(--fs) * .04);--dx:calc(var(--fs) * -.44);animation-delay:1.05s;animation-duration:2.4s}
 .fl-em.f{--dx:calc(var(--fs) * .46);animation-delay:1.75s;animation-duration:1.6s}.sig-frost .fl-em{animation-duration:3.4s}
 @keyframes flGlow{0%,100%{transform:scale(.96,.97)}35%{transform:scale(1.03,1.05)}70%{transform:scale(.99,1.02)}}
-@keyframes flSheen{0%,50%{transform:translateX(0)}100%{transform:translateX(130px)}}@keyframes flShift{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes flShift{0%,100%{opacity:0}50%{opacity:1}}
 @keyframes flAura{0%,100%{opacity:.7}50%{opacity:1}}@keyframes flGlint{0%,68%,100%{opacity:0;transform:scale(.2) rotate(0)}80%{opacity:1;transform:scale(1) rotate(45deg)}}
 @keyframes flLick{0%,34%{opacity:0;transform:translate(0,12px) scale(.05)}35%{opacity:1;transform:translate(0,12px) scale(.05)}56%{opacity:1;transform:translate(calc(var(--lx,5px) * .5),-4px) rotate(8deg) scale(var(--lk,.85),calc(var(--lk,.85) * 1.25))}
   76%{opacity:1;transform:translate(var(--lx,5px),-15px) rotate(-9deg) scale(calc(var(--lk,.85) * .6),calc(var(--lk,.85) * .75))}97%{opacity:1}98%,100%{opacity:0;transform:translate(calc(var(--lx,5px) * .7),-27px) rotate(6deg) scale(.03)}}
@@ -2071,10 +2070,10 @@ button.rsleg{cursor:pointer;padding:2px 0}
 .setx.lrhost>.lrlink{top:calc(50% - 11px)}
 
 /* ======================= Consistency Streak with Streak Shields (owner mock-up, 20 Dec 2026) — streak.js drawStreak ======================= */
-#stkBody{--stk-ice:#38bdf8;--stk-ice-ink:#7dd3fc;--stk-gold:#d4af37;--stk-gold-ink:#e2c060;--stk-goldfill:linear-gradient(180deg,#f2d78c,#d4af37 55%,#a8841f);
+#stkBody,#stkRulesBody{--stk-ice:#38bdf8;--stk-ice-ink:#7dd3fc;--stk-gold:#d4af37;--stk-gold-ink:#e2c060;--stk-goldfill:linear-gradient(180deg,#f2d78c,#d4af37 55%,#a8841f);
   --stk-red:var(--t-danger);--stk-red-soft:color-mix(in srgb,var(--t-danger) 22%,var(--t-card2));--stk-acc-hi:color-mix(in srgb,var(--t-accent) 55%,#fff);
   display:flex;flex-direction:column;gap:10px;width:100%;margin:0;align-items:stretch}
-:root[data-theme="light"] #stkBody{--stk-red:#b02020;--stk-ice-ink:#0369a1;--stk-gold:#b8901f;--stk-gold-ink:#7a5a00}
+:root[data-theme="light"] :is(#stkBody,#stkRulesBody){--stk-red:#b02020;--stk-ice-ink:#0369a1;--stk-gold:#b8901f;--stk-gold-ink:#7a5a00}
 .stksv{display:inline-flex;align-items:center;gap:2px;margin-left:3px;color:var(--t-muted);--stk-ice:#38bdf8}
 .stksv svg{width:11px;height:13px}.stksv b{font-size:11px;font-weight:700;font-style:normal}
 .stksv.on{color:#0369a1}:root:not([data-theme="light"]) .stksv.on{color:#7dd3fc}
@@ -2091,7 +2090,7 @@ button.rsleg{cursor:pointer;padding:2px 0}
 #stkBody .stkcard{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:20px;background:var(--t-card);border:1px solid var(--t-edge);animation:stkDrop .45s cubic-bezier(.2,.9,.3,1) both}
 #stkBody .stkcard small{font-size:12px;color:var(--t-muted);line-height:1.35}
 #stkBody .stkrowt{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#stkBody .stkrowt b{font-size:15px}#stkBody .stkrowt>div{display:flex;flex-direction:column}
+#stkBody .stkrowt b{font-size:15px}#stkBody .stkrowt>small{text-align:right}#stkBody .stkrowt>div{display:flex;flex-direction:column}
 @keyframes stkDrop{0%{opacity:0;transform:translateY(-8px)}}
 #stkBody .stkstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 4px;gap:0}
 #stkBody .stkstats>div{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -2101,7 +2100,7 @@ button.rsleg{cursor:pointer;padding:2px 0}
 #stkBody .stkice-ink{color:var(--stk-ice-ink)}
 #stkBody .stkban{gap:2px;padding:10px 14px}#stkBody .stkban b{display:flex;align-items:center;gap:6px;font-size:13px}
 #stkBody .stkban.saved b svg{color:var(--stk-ice-ink)}#stkBody .stkban.lost b svg{color:var(--stk-red)}
-#stkBody .stkcnt{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#stkBody .stkcnt{white-space:nowrap;font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #stkBody .stkcnt em{font-style:normal;font-size:15px;color:var(--t-muted);font-weight:500}
 #stkBody .stkcnt.ok b{color:var(--t-accent-ink,var(--t-accent))}#stkBody .stkcnt.max b{color:var(--stk-gold-ink)}
 #stkBody .stkbars{display:flex;gap:4px}
@@ -2115,7 +2114,7 @@ button.rsleg{cursor:pointer;padding:2px 0}
 @keyframes stkFill{0%{transform:scaleX(0)}}
 #stkBody .stktw{display:grid;grid-template-columns:1fr 1fr;gap:8px}#stkBody .stktw.one{grid-template-columns:1fr}
 #stkBody .stkbox{background:var(--t-card2);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;height:62px;animation:stkSwap .45s cubic-bezier(.2,.9,.3,1.2) .2s both}
-#stkBody .stkbox.col{flex-direction:column;gap:2px}#stkBody .stkbox small{font-size:12px;font-weight:600}
+#stkBody .stkbox.col{flex-direction:column;gap:2px}#stkBody .stkbox small{font-size:12px;font-weight:600;text-align:center;line-height:1.2}
 #stkBody .stkbox.ok{color:var(--t-accent-ink,var(--t-accent))}#stkBody .stkbox.max{color:var(--stk-gold-ink)}
 #stkBody .stkbox.risk{color:var(--stk-red)}#stkBody .stkbox.risk small{color:var(--t-muted)}
 #stkBody .stkbox.ok small,#stkBody .stkbox.max small{color:var(--t-text)}
@@ -2140,10 +2139,21 @@ button.rsleg{cursor:pointer;padding:2px 0}
 #stkBody .stkcalg i:is(.w,.x,.g,.z){animation:stkPop .4s cubic-bezier(.3,1.6,.5,1) both}
 #stkBody .stkcalg i.today{outline:2px solid var(--t-accent-ink,var(--t-accent));outline-offset:1px}#stkBody .stkcalg i.fut{opacity:.4}
 @keyframes stkPop{0%{transform:scale(.5)}}
-#stkBody .stkrules{align-self:center;display:flex;flex-direction:column;align-items:center;margin-top:4px;width:100%}
-#stkBody .stkrules summary{list-style:none;cursor:pointer;min-height:36px;display:flex;align-items:center;padding:0 16px;border-radius:18px;background:var(--t-card);border:1px solid var(--t-edge);font-size:13px;font-weight:600;color:var(--t-muted)}
-#stkBody .stkrules summary::-webkit-details-marker{display:none}
-#stkBody .stkrules ul{margin:10px 0 0;padding:12px 14px 12px 30px;border-radius:20px;background:var(--t-card);display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.4;color:var(--t-text);text-align:left}
+#stkBody .stkrulesb{align-self:center;min-height:44px;margin-top:4px;padding:0 18px;display:flex;align-items:center;gap:6px;border-radius:var(--r-pill);background:var(--t-card);border:1px solid var(--t-edge);font-size:13px;font-weight:600;color:var(--t-text)}
+#stkBody .stkrulesb svg{color:var(--t-muted)}
+/* Streak Rules, its own window (owner 22 Dec 2026): four cards; the missed week as a small table with the Shields it costs */
+#stkRulesBody .srcard{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:20px;background:var(--t-card);border:1px solid var(--t-edge);text-align:left}
+#stkRulesBody h3{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:700;color:var(--t-text)}
+#stkRulesBody .sric{flex:0 0 26px;height:26px;display:grid;place-items:center;color:var(--t-accent-ink,var(--t-accent))}
+#stkRulesBody .sric.risk{color:var(--stk-red)}#stkRulesBody .sric .stkbdg{width:20px;height:23px}
+#stkRulesBody p{margin:0;padding-left:34px;font-size:13px;line-height:1.4;color:var(--t-text)}
+#stkRulesBody dl~p{padding-left:0}
+#stkRulesBody p.srm{color:var(--t-muted)}
+#stkRulesBody dl{margin:2px 0;display:flex;flex-direction:column;border-radius:14px;background:var(--t-card2);padding:0 12px}
+#stkRulesBody dl>div{padding:6px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;font-size:13px;line-height:1.3}
+#stkRulesBody dl>div+div{border-top:1px solid var(--t-line)}
+#stkRulesBody dt{color:var(--t-text)}#stkRulesBody dd{margin:0;flex:0 0 auto;display:flex;align-items:center;gap:5px;font-weight:700;color:var(--stk-ice-ink)}
+#stkRulesBody dd.risk{color:var(--stk-red)}#stkRulesBody dd .stkbdg{width:16px;height:19px}
 @media (prefers-reduced-motion: reduce){ #stkBody *,#stkBody *::before{animation:none!important;transition:none!important} }
 
 /* owner 21 Dec 2026: glass exercise cards + timer card. Over a background layer (Background Icons on, or a Special Look) the live workout window shows its own

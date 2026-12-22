@@ -96,7 +96,7 @@ $('gBento').addEventListener('click', e => {
 $('gBento').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sec]')){ e.preventDefault(); e.target.click(); } });
 
 // 0.8: the streak bubble (top left of the main pages) opens the streak history
-document.addEventListener('click', e => { if(e.target.closest('.stkbub')){ Phone.haptic(); openStreak(); } });
+document.addEventListener('click', e => { if(e.target.closest('.stkbub')){ Phone.haptic(); openStreak(); } else if(e.target.closest('[data-stkrules]')){ Phone.haptic(); openStreakRules(); } });
 
 $('gBackBtn').addEventListener('click', goBack);
 
