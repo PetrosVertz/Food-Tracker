@@ -1,0 +1,137 @@
+// Away Mode (owner, 22 Dec 2026): the user is travelling or sick, so their usual routine is out of their hands. Those days must not change what
+// the app thinks of them. Food Track · Gym Buddy — plain browser script, before streak.js. The ONE owner of "was this an away day?".
+//   Saved: profile.away = [{ from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' | null (still away), why: 'travel' | 'sick', ok?: day last confirmed, keep?: day
+//          it was told to carry on }], newest last, at most 40 (synced and in backups with the profile). Damaged entries are ignored on read.
+//   isOff(d)      day d is an away day (up to today) · count(a, b) away days from a to b · reach(n) how many days back hold n days at home
+//   suspect()     the Gym Coach's question: 2+ days in a row up to yesterday with the usual routine broken (planned workouts, supplements, food
+//                 log; only the ones this person normally keeps up) → { from, days, quiet } or null
+//   review()      away for 14+ days since the last confirmation → ask whether they still are
+//   settle()      the first full normal day ends it (with Undo)
+// Left out on away days: training average and usual days, supplement misses, food averages, maintenance, the coaches' nudges.
+// NOT changed: anything logged stays in the history; RECOVERY+, body weight and the comeback weights use the real time off (the body did rest).
+// Streak rule for an away week: js/streak.js › compute().
+
+const Away = (() => {
+  const DK = /^\d{4}-\d{2}-\d{2}$/, DAY = 864e5, WHY = ['travel', 'sick'], MAX = 40, REVIEW = 14, SCAN = 21;
+  const today = () => typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA');
+  const ms = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+  const add = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
+  const diff = (a, b) => Math.round((ms(b) - ms(a)) / DAY);
+  const P = () => typeof profile !== 'undefined' && profile ? profile : null;
+  const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
+
+  // ---------- the record ----------
+  const okE = e => !!e && typeof e === 'object' && DK.test(e.from || '') && (e.to == null || (DK.test(e.to) && e.to >= e.from)) && WHY.includes(e.why);
+  const list = () => { const l = (P() || {}).away; return Array.isArray(l) ? l.filter(okE) : []; };
+  const covers = (e, d, td) => d >= e.from && d <= (e.to || td);
+  function isOff(d){ const td = today(); return d <= td && list().some(e => covers(e, d, td)); }
+  function now(){ const td = today(); return list().find(e => !e.to && e.from <= td) || null; }
+  function count(a, b){ const l = list(); if(!l.length) return 0; let n = 0; for(let d = a, i = 0; d <= b && i < 800; d = add(d, 1), i++) if(isOff(d)) n++; return n; }
+  // how many days back from yesterday hold n days that were not away (so a trip never empties a "last 28 days" look-back); at most n + 60
+  function reach(n){ if(!list().length) return n; const td = today(); let k = 0, i = 0; while(k < n && i < n + 60){ i++; if(!isOff(add(td, -i))) k++; } return i; }
+  // the latest trip of 3+ days that ended less than `within` days ago (or goes on)
+  function lastTrip(within){ const td = today(); return list().filter(e => diff(e.from, e.to || td) >= 2 && e.from <= td && (!e.to || diff(e.to, td) < within)).sort((a, b) => b.from.localeCompare(a.from))[0] || null; }
+
+  const changed = () => { try{ if(typeof AthleteContext !== 'undefined' && AthleteContext._clear) AthleteContext._clear(); if(typeof renderAll === 'function') renderAll();
+    if(typeof ProfileUI !== 'undefined' && typeof location !== 'undefined' && location.hash === '#knows') ProfileUI.render(); }catch(e){ console.warn('away', e); } };
+  // every change goes through here → an undo function, or null when it could not be saved
+  function write(next){ const p = P(); if(!p) return null; const was = p.away === undefined ? undefined : JSON.parse(JSON.stringify(p.away));
+    const back = () => { if(was === undefined) delete p.away; else p.away = was; };
+    if(next.length) p.away = next.slice(-MAX); else delete p.away;
+    if(typeof saveProfile === 'function' && saveProfile() === false){ back(); return null; }
+    changed(); return () => { back(); if(typeof saveProfile === 'function') saveProfile(); changed(); }; }
+  // start (or note a past) away time; overlapping ones are joined into one
+  function start(why, from, to){ const td = today(); from = DK.test(from || '') ? from : td; to = DK.test(to || '') ? to : null;
+    if(!WHY.includes(why) || from > td || diff(from, td) > 365 || (to && (to < from || to > td))) return null;
+    let e = { from, to, why, ok: td }; const rest = [];
+    list().forEach(x => { if(x.from <= (e.to || '9999-12-31') && (x.to || '9999-12-31') >= e.from) e = { ...e, from: x.from < e.from ? x.from : e.from, to: !x.to || !e.to ? null : x.to > e.to ? x.to : e.to }; else rest.push(x); });
+    return write([...rest, e].sort((a, b) => a.from.localeCompare(b.from))); }
+  // back home: `last` = the last away day (default yesterday); a pause that never covered a day goes away
+  function stop(last){ const e = now(); if(!e) return null; last = last || add(today(), -1);
+    return write(list().filter(x => x !== e).concat(last >= e.from ? [{ from: e.from, to: last, why: e.why }] : []).sort((a, b) => a.from.localeCompare(b.from))); }
+  const patch = o => { const e = now(); return e ? write(list().map(x => x === e ? { ...x, ...o } : x)) : null; };
+  const still = () => patch({ ok: today() });
+  const remove = from => write(list().filter(x => x.from !== from));
+
+  // ---------- one day read against the routine: 'g' kept, 'b' broken, null nothing to judge ----------
+  const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
+  const READ = {
+    gym(d, X){ if(X.trained.has(d)) return 'g'; const o = typeof days !== 'undefined' && days ? days[d] : null;
+      if(o) return o.type === 'gym' || o.skipped ? 'b' : null; const p = typeof planFor === 'function' ? planFor(d) : null; return p && p.type === 'gym' ? 'b' : null; },
+    supp(d){ if(typeof supps === 'undefined' || !Array.isArray(supps) || typeof suppDueOn !== 'function') return null;
+      const due = supps.filter(s => { const b = suppBorn(s); return (!b || b <= d) && suppDueOn(s, d); }); if(!due.length) return null;
+      const n = due.filter(s => (((suppLog[d] || {}).takes || {})[s.id] || []).length).length; return n >= due.length / 2 ? 'g' : 'b'; },
+    food(d){ if(typeof AthleteState === 'undefined' || !AthleteState.dayStatus) return null; const st = AthleteState.dayStatus(d); return st === 'full' || st === 'ok' ? 'g' : 'b'; },
+  };
+  const ctx = () => ({ trained: new Set(S().map(s => s && s.date)) });
+  // what this person normally keeps up, from the 28 days at home before `before`: kept on 60 %+ of the days it was due, and often enough to be a habit
+  function habits(before, X){ const n = { gym: [0, 0], supp: [0, 0], food: [0, 0] };
+    for(let d = add(before, -1), i = 0, k = 0; k < 28 && i < 90; d = add(d, -1), i++){ if(isOff(d)) continue; k++;
+      for(const h in READ){ const r = READ[h](d, X); if(r){ n[h][1]++; if(r === 'g') n[h][0]++; } } }
+    return Object.keys(n).filter(h => n[h][0] >= (h === 'gym' ? 4 : 8) && n[h][0] >= n[h][1] * .6); }
+  const readDay = (d, use, X) => { const o = { g: [], b: [] }; use.forEach(h => { const r = READ[h](d, X); if(r) o[r].push(h); }); return o; };
+  function run(use, X){ const td = today(), bad = []; let from = null;
+    for(let i = 1; i <= SCAN; i++){ const d = add(td, -i); if(isOff(d)) return { bad, from }; const o = readDay(d, use, X);
+      if(!o.g.length && !o.b.length) continue;
+      if(o.b.length && o.b.length >= o.g.length){ bad.push(o.b); from = d; } else return { bad, from }; }
+    return { bad: [], from: null }; }   // three weeks without an answer: that is the new normal, never ask about it
+  function suspect(){ const td = today(), X = ctx(); if(now() || X.trained.has(td)) return null;
+    let use = habits(add(td, -7), X), r = run(use, X); if(!r.from) return null;
+    use = habits(r.from, X); r = run(use, X); if(!r.from || r.bad.length < 2) return null;   // judged again with the days before it all began
+    const quiet = [...new Set(r.bad.flat())]; if(quiet.length < 2 && !(use.length === 1 && use[0] === 'gym')) return null;
+    return { key: 'away:' + r.from, from: r.from, days: diff(r.from, td), quiet }; }
+  function review(){ const e = now(); if(!e) return null; const at = e.ok && e.ok > e.from ? e.ok : e.from, td = today(); return diff(at, td) >= REVIEW ? { key: 'awayrev:' + td, from: e.from, days: diff(e.from, td) } : null; }
+  // the first full normal day after the start: trained (when training is a habit) with nothing broken, and two things kept when there are two
+  function settle(){ const e = now(); if(!e) return null; const X = ctx(), use = habits(e.from, X), td = today(); if(!use.length) return null;
+    const after = e.keep && e.keep > e.from ? e.keep : e.from;
+    for(let d = add(after, 1); d < td; d = add(d, 1)){ const o = readDay(d, use, X); if(o.b.length || o.g.length < Math.min(2, use.length) || (use.includes('gym') && !o.g.includes('gym'))) continue;
+      const u = stop(add(d, -1)); return u ? { day: d, undo: () => { u(); patch({ keep: d }); } } : null; }
+    return null; }
+
+  // ---------- for the coaches ----------
+  function aiLine(){ const e = now(), td = today(), W = { travel: 'travelling', sick: 'sick' };
+    if(e) return ` Away Mode is on: they are ${W[e.why]} since ${e.from}. Their normal routine is paused: missed workouts, supplements and food logs in this time are not a habit and not a failure, so do not count them, mention them as misses or push the plan. ${e.why === 'sick' ? 'Rest first; no hard training until they feel well.' : 'If they ask: short hotel or bodyweight workouts and simple eating-out choices.'}`;
+    const l = list().filter(x => x.to && diff(x.to, td) <= 14).pop();
+    return l ? ` They were ${W[l.why]} from ${l.from} to ${l.to} (Away Mode): missed days in that time say nothing about their habits; ease them back in.` : ''; }
+
+  // ---------- the window (#ovAway) and the notification ----------
+  const D = d => new Date(d + 'T12:00:00').toLocaleDateString(typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const say = (msg, undo) => toast(msg, undo ? T_('undo') : undefined, undo || undefined, 'calendar');
+  let W = { why: 'travel', ask: null };
+  function draw(){ const box = $('awayBody'), ft = $('awayFt'); if(!box) return; const e = now(), td = today(), rv = review(), past = list().filter(x => x.to).slice(-3).reverse();
+    const pastH = past.length ? `<h3 class="sect">${esc(T_('awPast'))}</h3>` + past.map(x => `<div class="apro awrow"><span>${esc(T_('awWhy_' + x.why))}</span><b>${esc(x.from === x.to ? D(x.from) : D(x.from) + ' – ' + D(x.to))}</b><button type="button" class="btn small" data-awrm="${x.from}">${esc(T_('awRemove'))}</button></div>`).join('') : '';
+    if(e){ box.innerHTML = `<p class="awlead">${esc(rv ? T_('awReviewQ', { n: rv.days }) : T_('awOnQ', { d: D(e.from) }))}</p><p class="hint">${esc(T_('awOnSub'))}</p>` + pastH;
+      ft.innerHTML = (rv ? `<button type="button" class="btn" data-aw="still">${esc(T_('awStill'))}</button>` : '') + `<button type="button" class="btn primary" data-aw="stop">${esc(T_('awBack'))}</button>`; }
+    else { const a = W.ask; box.innerHTML = `<p class="awlead">${esc(a ? T_('awAskQ', { n: a.days }) : T_('awStartQ'))}</p>`
+        + `<div class="seg" role="radiogroup" aria-label="${esc(T_('awWhyL'))}">${WHY.map(k => `<button type="button" role="radio" data-awwhy="${k}" aria-checked="${W.why === k}" class="${W.why === k ? 'on' : ''}">${esc(T_('awWhy_' + k))}</button>`).join('')}</div>`
+        + `<label for="awFrom">${esc(T_('awFrom'))}</label><input id="awFrom" type="date" max="${td}" min="${add(td, -365)}" value="${a ? a.from : td}">`
+        + `<label for="awTo">${esc(T_('awTo'))}</label><input id="awTo" type="date" max="${td}" value="">`
+        + `<p class="hint">${esc(T_('awSub'))}</p>` + pastH;
+      ft.innerHTML = (a ? `<button type="button" class="btn" data-aw="break">${esc(T_('awBreak'))}</button>` : '') + `<button type="button" class="btn primary" data-aw="start">${esc(T_('awStart'))}</button>`; } }
+  function openWin(ask){ W = { why: 'travel', ask: ask === undefined ? suspect() : ask }; draw(); $('toast').classList.remove('show'); open('ovAway'); }
+  const noted = k => { try{ if(typeof AthleteCheckins !== 'undefined' && k) AthleteCheckins.dismiss(k, true); }catch(e){} };
+  // the answers, shared by the window and the Gym Coach's card → { text, undo } | null
+  function answer(k, o){ o = o || {};
+    if(k === 'break'){ const a = o.ask || suspect(); if(a) noted(a.key); return { text: T_('awBreakDone') }; }
+    const u = k === 'start' ? start(o.why, o.from, o.to) : k === 'stop' ? stop() : k === 'still' ? still() : null; if(!u) return null;
+    return { text: T_(k === 'start' ? (now() ? 'awStartDone' : 'awPastDone') : k === 'stop' ? 'awStopDone' : 'awStillDone'), undo: u }; }
+  // in the app only (no phone notification: the app has no server that could send one while it is closed). Once a day, up to 3 days for the same time
+  // away; the "!" on the Gym Coach and his card in the chat stay as well. → true when it spoke, so the streak message waits for the next opening
+  function notify(){ if(typeof ui === 'undefined' || !ui.setupDone || document.visibilityState === 'hidden' || document.querySelector('.overlay.open') || (typeof active !== 'undefined' && active)) return false;
+    const s = settle(); if(s){ toast(T_('awSettled'), T_('undo'), s.undo, 'calendar'); return true; }
+    const a = suspect() || review(); if(!a) return false; const td = today(), off = ((P() || {}).checkins || {}).off || {}; if(off[a.key]) return false;
+    const m = ui.awayT && typeof ui.awayT === 'object' ? ui.awayT : {}, key = a.key.startsWith('awayrev') ? 'rev:' + a.from : a.key, n = m.k === key ? +m.n || 0 : 0; if(m.d === td || n >= 3) return false;
+    ui.awayT = { k: key, d: td, n: n + 1 }; saveUI();
+    toast(T_(now() ? 'awNoteRev' : 'awNote', { n: a.days }), T_(now() ? 'awNoteRevB' : 'awNoteB'), () => openWin(now() ? null : a), 'coach'); return true; }
+
+  if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-away],#ovAway [data-aw],#ovAway [data-awwhy],#ovAway [data-awrm]'); if(!el) return;
+    Phone.haptic(); const d = el.dataset;
+    if(d.away !== undefined) return openWin();
+    if(d.awwhy){ W.why = d.awwhy; el.parentElement.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); return; }
+    if(d.awrm){ const u = remove(d.awrm); draw(); if(u) say(T_('awRemoved'), () => { u(); draw(); }); return; }
+    const r = answer(d.aw, { ask: W.ask, why: W.why, from: d.aw === 'start' ? $('awFrom').value : null, to: d.aw === 'start' ? $('awTo').value : null });
+    if(!r) return toast(T_('awBad'), undefined, undefined, 'date');
+    close('ovAway'); say(r.text, r.undo); });
+
+  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, settle, aiLine, answer, openWin, notify, day: D };
+})();

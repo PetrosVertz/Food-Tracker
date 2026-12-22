@@ -51,10 +51,10 @@ const SuppAdvice = (() => {
     const dayStatus = d => { try{ return typeof AthleteState !== 'undefined' && AthleteState.dayStatus ? AthleteState.dayStatus(d) : ''; }catch(e){ return ''; } };
     const tk = G('todayKey');
     return { supps: G('supps') || [], suppLog: G('suppLog') || {}, sessions: G('sessions') || [], dayLog: G('dayLog') || {}, targetFor: G('targetFor'), dayInfo: G('dayInfo'),
-      dayStatus, sleep, today: typeof tk === 'function' ? tk() : dk(new Date()) }; }
+      dayStatus, sleep, away: d => typeof Away !== 'undefined' && Away.isOff(d), today: typeof tk === 'function' ? tk() : dk(new Date()) }; }
 
   function review(ctx){ ctx = ctx || read();
-    const today = ctx.today, sl = ctx.suppLog || {}, list = (ctx.supps || []).filter(s => s && s.id), flags = [];
+    const isAway = d => !!(ctx.away && ctx.away(d)), today = ctx.today, sl = ctx.suppLog || {}, list = (ctx.supps || []).filter(s => s && s.id), flags = [];
     const add = (level, code, txt, x) => flags.push(Object.assign({ level, code, txt }, x || {}));
     // ---- workouts: last 28 days and the 28 before ----
     const ses = (ctx.sessions || []).filter(s => s && s.start).map(s => ({ d: s.date || String(s.start).slice(0, 10), h: new Date(s.start).getHours(), mins: +s.mins || 0 }));
@@ -64,12 +64,12 @@ const SuppAdvice = (() => {
     const gymDay = d => { try{ return typeof ctx.dayInfo === 'function' ? ctx.dayInfo(d).type === 'gym' : ses.some(s => s.d === d); }catch(e){ return false; } };
     // ---- protein: complete days in the last 14 (half-logged days never count) ----
     let pDays = 0, pMet = 0, pLow = 0;
-    for(let i = 1; i <= 14; i++){ const d = addD(today, -i), l = (ctx.dayLog || {})[d] || []; if(!l.length) continue; const st = ctx.dayStatus ? ctx.dayStatus(d) : ''; if(st === 'low' || st === 'part') continue;
+    for(let i = 1; i <= 14; i++){ const d = addD(today, -i), l = (ctx.dayLog || {})[d] || []; if(!l.length) continue; const st = ctx.dayStatus ? ctx.dayStatus(d) : ''; if(isAway(d) || st === 'low' || st === 'part') continue;
       let tg = null; try{ tg = typeof ctx.targetFor === 'function' ? ctx.targetFor(d) : null; }catch(e){} if(!tg || !(+tg.p > 0)) continue;
       const p = l.reduce((a, e) => a + (+e.p || 0), 0); pDays++; if(p >= +tg.p * .95) pMet++; else if(p < +tg.p * .8) pLow++; }
     // ---- the list ----
     const mine = list.map(s => { const r = rowOf(s), due = [];
-      for(let i = 0; i < 7; i++){ const d = addD(today, -i); if(s.often === 'needed' || s.often === 'asneeded') continue; if(s.often === 'training' && !gymDay(d)) continue; if(i === 0) continue; due.push(d); }
+      if(s.often !== 'needed' && s.often !== 'asneeded') for(let i = 1, n = 0; n < 6 && i < 90; i++){ const d = addD(today, -i); if(isAway(d)) continue; n++; if(s.often === 'training' && !gymDay(d)) continue; due.push(d); }   // Away Mode: days away are skipped, the 6 days at home before count
       const taken = due.filter(d => (((sl[d] || {}).takes || {})[s.id] || []).length).length;
       return { s, r, id: r ? r.id : null, name: s.name || (r && r.en) || '?', due: due.length, taken, time: s.usualTime || '' }; });
     const ids = new Set(mine.map(m => m.id).filter(Boolean)), has = id => ids.has(id), nameIn = id => (mine.find(m => m.id === id) || {}).name || nameOf(id);
@@ -85,7 +85,7 @@ const SuppAdvice = (() => {
     for(const m of mine){ const r = m.r, n = r ? r.need : {}; if(!r) continue; const tip = (n.tip || [''])[0];
       if(n.late && (lateShare >= .5 || ctx.sleep === 'possible_concern')) add('caution', 'late', `${m.name} is a stimulant (not within about 6 hours of bed)` + (lateShare >= .5 ? `, and most workouts start at 18:00 or later.` : `, and sleep looks short lately (RECOVERY+).`), { id: r.id });
       const doc = tip.match(/[^.]*\bdoctor[^.]*\./i); if(doc) add('caution', 'doctor', `${m.name}: ${doc[0].trim()}`, { id: r.id });
-      if(['pre', 'during', 'post'].includes(n.kind) && ses.length && !last14.length) add('discourage', 'no_training', `${m.name} is a workout supplement and there has been no workout in the last 14 days.`, { id: r.id });
+      if(['pre', 'during', 'post'].includes(n.kind) && ses.length && !last14.length && !Array.from({ length: 14 }, (_, i) => addD(today, -i)).some(isAway)) add('discourage', 'no_training', `${m.name} is a workout supplement and there has been no workout in the last 14 days.`, { id: r.id });
       if(PROTEIN.includes(r.id) && r.id !== 'gainer' && pDays >= 5 && pMet / pDays >= .7) add('discourage', 'protein_covered', `Food alone reached the protein target on ${pMet} of ${pDays} complete days: ${m.name} may not be needed every day.`, { id: r.id });
       if(BUILDS.includes(r.id) && m.due >= 4 && m.taken <= 3) add('caution', 'not_steady', `${m.name} works with daily use, but it was ticked on ${m.taken} of its last ${m.due} days.`, { id: r.id });
       else if(m.due >= 4 && m.taken >= m.due - 1) add('good', 'steady', `${m.name}: taken on ${m.taken} of its last ${m.due} days.`, { id: r.id }); }

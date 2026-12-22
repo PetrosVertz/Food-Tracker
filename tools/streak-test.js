@@ -267,5 +267,20 @@ const kinds = v => v.shields.log.map(x => x.kind + '@' + x.at).join(',');
   const next = P.statsPick(all, t0 + 864e5 + 60e3).map(x => x.id); check(next[0] === A.ids[2] && next[1] === 'p', 'pinned stats never rotate');
 }
 
+// ---------- Away Mode (owner, 22 Dec 2026): a missed week while away costs 1 Shield at most and never resets the streak ----------
+{
+  const R = (x) => ({ epoch: '2026-11-02', base: 10, best: 10, plan: [['', 3]], tg: {}, rs: [], sh: { n0: 0, seal: '', ev: {} }, ...x });
+  const off = (a, b) => d => d >= a && d <= b, none = new Set(), wk = off('2026-11-03', '2026-11-06'), N0 = n => R({ sh: { n0: n, seal: '', ev: {} } });
+  let v = E.compute(none, N0(0), '2026-11-09'); check(v.total === 0, 'away: without it, a missed week and no Shields still resets');
+  v = E.compute(none, N0(0), '2026-11-09', wk); check(v.total === 10 && v.weeks[0].o === 'saved' && v.weeks[0].used === 0 && v.weeks[0].away, 'away: no Shields left, the streak is kept for free');
+  v = E.compute(none, N0(3), '2026-11-09', wk); check(v.total === 10 && v.shields.n === 2, 'away: a week with no workout costs 1 Shield, not 2');
+  v = E.compute(none, N0(0), '2026-11-09', off('2026-11-03', '2026-11-03')); check(v.total === 0, 'away: one day away does not excuse three missed workouts');
+  v = E.compute(new Set(['2026-11-02', '2026-11-04']), N0(0), '2026-11-09', off('2026-11-06', '2026-11-07')); check(v.total === 10, 'away: two done and the rest missed while away: protected');
+  v = E.compute(new Set(['2026-11-02', '2026-11-04', '2026-11-06']), N0(2), '2026-11-09', off('2026-11-07', '2026-11-08')); check(v.total === 13 && v.shields.n === 2, 'away: the plan was met anyway: points stay, no Shield used');
+  v = E.compute(none, R({ sh: { n0: 2, seal: '2026-11-02', ev: { '2026-11-02': { u: 2 } } } }), '2026-11-09', wk); check(v.total === 10 && v.shields.n === 1, 'away: noted after the week closed: it counts as 1 Shield instead of 2');
+  v = E.compute(none, R({ sh: { n0: 0, seal: '2026-11-02', ev: {} } }), '2026-11-10', wk); check(v.total === 10, 'away: noted after the streak was reset: the streak comes back');
+  v = E.compute(none, N0(0), '2026-11-05', d => d >= '2026-11-03' && d <= '2026-11-05'); check(v.state === 'away' && v.total === 10 && v.week.cost === 0 && !E.notices(v).length, 'away now: this week is protected, no warnings');
+}
+
 console.log(fails ? `\n${fails} streak/stats problem(s), ${passes} ok.` : `\nAll ${passes} streak/stats checks passed.`);
 process.exit(fails ? 1 : 0);

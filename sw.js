@@ -51,7 +51,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/gym-intel.js',
   'js/recipes.js',
   'js/profiler.js',
-  'js/streak.js',
+  'js/away.js', 'js/streak.js',
   'js/vendor/qrcode.js',
   'js/gym-share.js', 'js/excustom.js', 'js/expick.js', 'js/excreate.js', 'js/progress.js', 'js/profile.js', 'js/achievements.js', 'js/ach-ui.js', 'js/rank-fx.js', 'js/rank-engine.js', 'js/rank-v04.js', 'js/know.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/scorecard.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/picture.js', 'js/athlete/exam.js', 'js/athlete/profile-ui.js', 'js/athlete/cycle.js',
   'js/wire/01-core.js',

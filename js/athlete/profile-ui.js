@@ -31,6 +31,7 @@ const ProfileUI = (() => {
       + `<label>${E(T_('apExp'))}</label>${seg('exp', [['new', 'apExpNew'], ['some', 'apExpSome'], ['years', 'apExpYears']], v.experience)}`
       + `<label>${E(T_('apWhere'))}</label>${seg('at', [['gym', 'apAtGym'], ['home', 'apAtHome'], ['both', 'apAtBoth']], v.trainAt)}`
       + `<div class="apro"><span>${E(T_('apDays'))}</span><b>${E(v.trainDays ? T_('apDaysN', { n: v.trainDays }) : T_('apNotSet'))}</b><small>${E(T_('apDaysWhere'))}</small></div>`
+      + (typeof Away !== 'undefined' ? `<div class="apro"><span>${E(T_('awTitle'))}</span><button type="button" class="btn small" data-away>${E(T_(Away.now() ? 'awDetails' : 'awSet'))}</button><small>${E(Away.now() ? T_('awOnQ', { d: Away.day(Away.now().from) }) : T_('awProfSub'))}</small></div>` : '')
       + `<label for="apLim">${E(T_('apLimits'))}</label><textarea id="apLim" rows="2" maxlength="200" placeholder="${E(T_('apLimitsPh'))}">${E(v.limits)}</textarea><p class="hint">${E(T_('apLimitsHint'))}</p>`
       + `<h3 class="sect">${E(T_('apFood'))}</h3><div id="apFood">${typeof foodPrefsHtml === 'function' ? foodPrefsHtml(p.foodPrefs) : ''}</div>`;
     if(typeof drawAiMem === 'function') drawAiMem();   // item 21: What You Told the Coaches lives on this page now (one screen for what the app knows)
