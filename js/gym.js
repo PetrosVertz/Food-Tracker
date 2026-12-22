@@ -1529,7 +1529,7 @@ function gymStartToday(){
 
 // ---------- workout streak: the weekly streak lives in js/streak.js (Change #13); this file only draws it ----------
 // Streak flame (owner note 10; redrawn 21 Dec 2026 in the food icon style: dark outline, shaded colours; no white shine line on it, owner 22 Dec): a living flame that grows with the streak.
-//   colour: Ember 1 · Crimson 10 · Azure 20 · Violet 50 · Emerald 100 · Frost 150 · Rose 200 · Ultraviolet 250 · Starfire 300 ·
+//   colour: Out 0 (the fire is out: the same flame cold and grey, standing still, no glow, no sparks) · Ember 1 · Crimson 10 · Azure 20 · Violet 50 · Emerald 100 · Frost 150 · Rose 200 · Ultraviolet 250 · Starfire 300 ·
 //           Golden Crown 365 (gold fire with neon flames burning inside it; the neon changes colour every 365 days)
 //   intensity (lv 0–4, 5 = a year): 5 a lick of fire breaks off the tip, breathing glow · 15 embers · 30 flare-ups + a second lick · 100 white-hot core
 //   150–300 each add their own touch (drifting embers, heartbeat, colour shift, a star glint at the tip)
@@ -1538,7 +1538,7 @@ function gymStartToday(){
 // while the flame moves. A year and up is its own, violent fire: five gold tongues that lash up in turn, neon tongues whipping inside and between them,
 // eruptions, a double-length loop (72 frames). Nothing blinks: brightness only ever changes slowly (owner 21 Dec). Colours (Light-safe numbers) live in workout.css (.fl-<key>).
 const FLAME_TIERS = [[365, 'gold', 5, ''], [300, 'star', 4, 'glint'], [250, 'uv', 4, 'shift'], [200, 'rose', 4, 'beat'], [150, 'frost', 4, 'frost'],
-  [100, 'emerald', 4, ''], [50, 'violet', 3, ''], [30, 'azure', 3, ''], [20, 'azure', 2, ''], [15, 'crimson', 2, ''], [10, 'crimson', 1, ''], [5, 'ember', 1, ''], [0, 'ember', 0, '']];
+  [100, 'emerald', 4, ''], [50, 'violet', 3, ''], [30, 'azure', 3, ''], [20, 'azure', 2, ''], [15, 'crimson', 2, ''], [10, 'crimson', 1, ''], [5, 'ember', 1, ''], [1, 'ember', 0, ''], [0, 'out', 0, '']];
 const FLAME_NEON = 8;   // the neon fire after a year, one per year in turn: red, blue, yellow, green, violet, pink, turquoise, all three (blue, red, yellow) at once
 function flameTier(n){ n = Math.max(0, Math.floor(+n || 0)); const r = FLAME_TIERS.find(x => n >= x[0]);
   return { key: r[1], lv: r[2], sig: r[3], year: n >= 365 ? Math.floor(n / 365) : 0 }; }
@@ -1590,7 +1590,7 @@ const flameFrames = (() => { const TAU = Math.PI * 2, cache = {}, f = v => Math.
 // the shared gradients, once per page (colours come from the .fl-<key> classes in workout.css)
 function flameDefs(){ if(document.getElementById('flDefs')) return;
   const st = (o, v) => `<stop offset="${o}" style="stop-color:var(${v})"/>`, body = 'gradientUnits="userSpaceOnUse" x1="24" y1="6" x2="38" y2="78"', inner = 'gradientUnits="userSpaceOnUse" x1="32" y1="28" x2="32" y2="76"';
-  const g = ['ember', 'crimson', 'azure', 'violet', 'emerald', 'frost', 'rose', 'uv', 'star', 'gold'].map(k =>
+  const g = ['out', 'ember', 'crimson', 'azure', 'violet', 'emerald', 'frost', 'rose', 'uv', 'star', 'gold'].map(k =>
     `<linearGradient id="flG-${k}" class="fl-${k}" ${body}>${st(0, '--fb')}${st(0.45, '--fm')}${st(1, '--fd')}</linearGradient>`
     + `<linearGradient id="flM-${k}" class="fl-${k}" ${inner}>${st(0, '--fb')}${st(0.6, '--fh')}${st(1, '--fb')}</linearGradient>`).join('');
   document.body.insertAdjacentHTML('beforeend', `<svg id="flDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${g}`
@@ -1599,7 +1599,7 @@ function flameDefs(){ if(document.getElementById('flDefs')) return;
     + '</defs></svg>'); }
 // size = the flame's height in px. 30 px and up is the big flame (glow, embers, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
 function flameIcon(n, size){ flameDefs();
-  const f = flameTier(n), s = size || 22, full = s >= 30, still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const f = flameTier(n), s = size || 22, full = s >= 30, out = f.key === 'out', still = out || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const dur = [2.5, 2.3, 2.1, 1.95, 1.8, 3.1][f.lv], fr = flameFrames(f.lv), rest = flameFrames(0).o[0];
   const layer = (k, attrs) => { const v = full ? fr[k] : fr[k].filter((x, i) => i % 2 === 0);   // small flames: every second frame is plenty
     return `<path ${attrs} d="${fr[k][0]}">${still ? '' : `<animate attributeName="d" dur="${dur}s" repeatCount="indefinite" values="${v.join(';')}"/>`}</path>`; };
@@ -1613,14 +1613,14 @@ function flameIcon(n, size){ flameDefs();
     + layer('c', 'class="fl-c"')
     + (full && (f.year || f.sig === 'glint') ? '<path class="fl-gl" d="M42-9l1.4 7.6L51 0l-7.6 1.4L42 9l-1.4-7.6L33 0l7.6-1.4z"/>' : '')
     + '</svg>';
-  const back = full ? `<svg class="fl-gw" viewBox="0 0 64 80" aria-hidden="true"><path d="${rest}"/></svg>`
+  const back = full && !out ? `<svg class="fl-gw" viewBox="0 0 64 80" aria-hidden="true"><path d="${rest}"/></svg>`
     + (f.year ? `<svg class="fl-ngw" viewBox="0 0 64 80" aria-hidden="true"><path d="${rest}"/></svg>` : '') : '';
   const embers = full && f.lv >= 2 ? '<i class="fl-em a"></i><i class="fl-em b"></i>' + (f.lv >= 3 ? '<i class="fl-em c"></i><i class="fl-em d"></i>' : '')
     + (f.lv >= 4 ? '<i class="fl-em e"></i>' : '') + (f.year ? '<i class="fl-em f"></i>' : '') : '';
   const cls = ['flame', flameCls(n), 'lv' + f.lv, f.sig ? 'sig-' + f.sig : '', f.year ? 'yr' : '', full ? 'fl-full' : 'fl-mini'].filter(Boolean).join(' ');
   return `<span class="${cls}" style="--fs:${s}px"><span class="fl-fw">${back}${embers}${svg}</span></span>`; }
 // the burst of sparks when the streak window opens (once per drawing; workout.css .stkburst)
-const flameBurst = n => `<span class="stkburst ${flameCls(n)}" aria-hidden="true">${[-78, -48, -20, 14, 42, 70, -104, 100].map((a, i) => `<i style="--a:${a}deg;--d:${[58, 70, 62, 66, 72, 56, 44, 46][i]}px;--w:${i * 25 % 90}ms"></i>`).join('')}</span>`;
+const flameBurst = n => flameTier(n).key === 'out' ? '' : `<span class="stkburst ${flameCls(n)}" aria-hidden="true">${[-78, -48, -20, 14, 42, 70, -104, 100].map((a, i) => `<i style="--a:${a}deg;--d:${[58, 70, 62, 66, 72, 56, 44, 46][i]}px;--w:${i * 25 % 90}ms"></i>`).join('')}</span>`;
 
 function planFor(d){ const wd = new Date(d + 'T12:00:00').getDay(); const p = gymPlan[wd]; if(!p || !p.tpl) return null;
   if(p.tpl === 'rest') return { type: 'rest' };
