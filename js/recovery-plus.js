@@ -336,6 +336,21 @@ const RecoveryCore = (() => {
   //    harder = 2+ steps (a whole word) above that, easier = 2+ below. Comparing a person only with themselves removes "everyone rates differently".
   const EFS = { weeks: 12, need: 6, word: 2 };
   const sessionWork = s => (s && s.exercises || []).reduce((a, x) => a + (x && x.sets || []).reduce((b, z) => b + (z ? setEffort(z) || 0 : 0), 0), 0);
+  // Engines 1.0: Training Load, the first part of the Recovery Insights score (js/gym.js recScoreOf), 40 points. Display only.
+  //  now  (25): how recovered the trained muscles are at this moment (each group = its least recovered head; big muscles count double)
+  //  week (15): the hard work of the last 7 days against the person's own usual week (the middle of the 4 weeks before; 3+ of them trained, else it is
+  //             still being learned and "now" counts for all 40). Up to 15% more is free, 75% more = 0. LESS than usual never costs anything.
+  // off: the last workout is more than 14 days ago (rested, but not a day to train hard). → { pts, max, mp, mx, wp, wx, week, tired: [groups], off, daysOff } | null
+  const TLOAD = { max: 40, now: 25, week: 15, free: 1.15, zero: 1.75, need: 3, big: ['quads', 'back', 'chest', 'hamstrings', 'glutes'], tired: .8, offDays: 14 };
+  function trainingLoad(o){ const now = o.now, D = 864e5, L = (Array.isArray(o.sessions) ? o.sessions : []).filter(s => s && isFinite(sesEnd(s)) && sesEnd(s) <= now + 6e4); if(!L.length || !o.tr) return null;
+    const g = {}; Object.entries(o.tr.heads).forEach(([h, v]) => { if(!isNum(v.p) || (!(v.contrib || []).length && v.p >= 1)) return; const G = GROUP[h]; g[G] = Math.min(g[G] == null ? 1 : g[G], v.p); });
+    let a = 0, w = 0; Object.entries(g).forEach(([G, p]) => { const k = TLOAD.big.includes(G) ? 2 : 1; a += k * p; w += k; }); const A = w ? a / w : 1;
+    const work = [0, 0, 0, 0, 0]; let last = 0; L.forEach(s => { const e = sesEnd(s), i = Math.floor(Math.max(0, now - e) / (7 * D)); if(i < 5) work[i] += sessionWork(s); last = Math.max(last, e); });
+    const was = work.slice(1).filter(v => v > 0).sort((x, y) => x - y), usual = was.length >= TLOAD.need ? was[was.length >> 1] : null, x = usual ? Math.round(work[0] / usual * 100) / 100 : null;
+    const B = x == null ? null : Math.max(0, Math.min(1, 1 - (x - TLOAD.free) / (TLOAD.zero - TLOAD.free))), mx = B == null ? TLOAD.max : TLOAD.now, mp = Math.round(mx * A), wp = B == null ? null : Math.round(TLOAD.week * B), daysOff = Math.floor((now - last) / D);
+    const low = Object.entries(g).sort((p, q) => p[1] - q[1]), tired = low.filter(([, p]) => p < TLOAD.tired);
+    return { pts: mp + (wp || 0), max: TLOAD.max, mp, mx, wp, wx: TLOAD.week, week: x == null ? null : { x, usual: Math.round(usual * 10) / 10, now: Math.round(work[0] * 10) / 10 }, learned: was.length,
+      tired: (tired.length || A >= .9 ? tired : low.slice(0, 1)).map(([G]) => G), off: daysOff > TLOAD.offDays, daysOff }; }
   function effortModel(list){ const P = list.map(x => [sessionWork(x), effortOf(x)]).filter(p => p[0] > 0 && p[1]); if(P.length < EFS.need) return null;
     const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, sxx = P.reduce((a, p) => a + (p[0] - mx) * (p[0] - mx), 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
     const b = sxx > 0 ? Math.max(0, sxy / sxx) : 0; return { n: P.length, at: w => Math.max(1, Math.min(10, my + b * (w - mx))) }; }
@@ -570,7 +585,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, countSets, setShares, SETW, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, countSets, setShares, SETW, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, trainingLoad, TLOAD, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
@@ -706,5 +721,10 @@ const RecoveryPlus = (() => {
   function recoveringAt(at){ const r = compute(), b = cache && cache.base; if(!b || !(+at < r.now)) return null;
     const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }); if(!tr.evidence || !tr.evidence.sessionsTotal) return null;
     return C.GROUPS10.filter(gr => tr.groups[gr] && tr.groups[gr].state !== 'unknown' && tr.groups[gr].state !== 'ready'); }
-  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt, score, tolerance };
+  // Engines 1.0: Training Load (RecoveryCore.trainingLoad) now, or at a past moment (ms) from the workouts finished before it; past ones are kept
+  // with the cached base, so the seven bars of the score window cost their work once
+  function load(at){ const r = compute(), S = typeof sessions !== 'undefined' ? sessions : [], b = cache && cache.base; if(!(+at < r.now) || !b) return C.trainingLoad({ tr: r.tr, sessions: S, now: r.now });
+    b.past = b.past || {}; if(!(at in b.past)) b.past[at] = C.trainingLoad({ tr: C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }), sessions: S, now: +at });
+    return b.past[at]; }
+  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt, load, score, tolerance };
 })();

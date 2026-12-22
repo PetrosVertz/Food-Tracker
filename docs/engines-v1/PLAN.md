@@ -331,4 +331,4 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 - [x] 3 Injuries everywhere (RECOVERY+ page, What Next, Swap, weight increases, check-ins, two muscles in one note; also: three more lines a comment had swallowed, among them the Reset button of the rank picks, and `check.js` now finds that kind)
 - [x] 4 Light weeks + the one-tap Light Week switch (simulated light-week lifter on the real app: usable next weights 26% → 100%, the other eight lifters unchanged; a workout rated High or harder is a bad day, never a light one)
 - [x] 5 One set counter (changed while building: muscles that only share a group, like biceps and triceps, are counted apart and the group shows its best trained one; adding them up would have shown 26 "arm" sets on a normal 6-day split)
-- [ ] Training Load replaces Muscle Rest (section 3)
+- [x] Training Load replaces Muscle Rest (section 3): Training Load 40 · Sleep 35 · Food 25. Food reads the last 3 days, sleep the last 3 nights; eating above the target never costs recovery points; the "1.5x more than usual" card is gone (information only). This also did the food message of fix 15

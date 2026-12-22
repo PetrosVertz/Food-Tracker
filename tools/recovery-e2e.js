@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RECOVERY+ in the real app (Playwright): seeds workouts + a plan, opens #gym-rec and checks the page rules, then (with --shots DIR)
 // saves phone screenshots. Run: node tools/recovery-e2e.js [--shots DIR] [--root PATH]   (exit 1 = a check failed)
-// Rules checked (owner 21 Dec 2026): Recovery Insights score card (Sleep 50 · Food 35 · Muscle Rest 15; a part with no data is left out),
+// Rules checked (owner 21 Dec 2026): Recovery Insights score card (Training Load 40 · Sleep 35 · Food 25; a part with no data is left out),
 // a slim Workout Readiness card (most rested saved workout), a plain big body card (front and back side by side); each opens its window (#ovRecIns / #ovRecMu / #ovRecWk); "?" opens the
 // Recovery+ help window; the body is the new SVG (no <img>, 21 heads); unknown is never shown as ready; nothing in the saved workouts or plan changes;
 // no page errors; 320 / 375 / 390 px fit without sideways scroll; the page scrolls: pills tuck away, the bar shrinks, the feet of the back figure clear the bar.
@@ -83,9 +83,9 @@ function seed(sex, withHistory){
     ok(e.gap >= 8 && e.gap <= 16, `at the end the body card stops ${e.gap} px above the bar`); }
   ok(s.img === 0 && s.heads.length >= 21, `body is live SVG regions (${s.heads.length} ids incl. skin/hair), no <img>`);
   ok(await p.locator('#gRecV .rxbody2 h3, #gRecV .rxbody2 .rxkey, #gRecV .rxcard, #gRecV .injal, #gRecV .recins').count() === 0, 'the body card has no title or key; no muscle cards, alerts or insight line on the page');
-  { const sc = await p.evaluate(() => { const x = recScoreOf(); return { on: x.on, score: x.score, sl: x.P.sl, fd: x.P.fd, rs: x.P.rs }; });
+  { const sc = await p.evaluate(() => { const x = recScoreOf(); return { on: x.on, score: x.score, sl: x.P.sl, fd: x.P.fd, tl: x.P.tl, lens: REC_PART.map(k => REC_PMAX[k]).join() }; });
     ok(sc.sl.none && !sc.on.includes('sl'), 'no sleep in the app: the Sleep part is left out (not counted as 0)');
-    ok(sc.on.includes('rs') && sc.rs.max === 15 && sc.score != null && String(sc.score) === s.score.trim(), `the score (${sc.score}) is worked out from the parts that are on (${sc.on.join(', ')}) and shown in the ring`); }
+    ok(sc.on.join() === 'tl' && sc.tl.max === 40 && sc.lens === '40,35,25' && sc.score != null && String(sc.score) === s.score.trim(), `the score (${sc.score}) is worked out from the parts that are on (${sc.on.join(', ')}) and shown in the ring`); }
   ok(/Push Day/.test(s.wk) && /Most Rested/i.test(s.wk) && /%/.test(s.wk), 'Workout Readiness names the saved workout with its %: ' + s.wk.replace(/\s+/g, ' ').slice(0, 80));
   const before = { ses: s.ses, plan: s.plan };
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390.png') });
@@ -93,7 +93,8 @@ function seed(sex, withHistory){
   // the score window
   await p.click('#gRecV [data-recwin="ins"]'); await p.waitForTimeout(800);
   const ins = await p.evaluate(() => ({ parts: [...document.querySelectorAll('#ovRecInsBd [data-rspart]')].map(e => e.dataset.rspart), say: ($('ovRecInsBd').querySelector('.rssay') || {}).textContent || '', bars: document.querySelectorAll('#ovRecInsBd .rsh').length }));
-  ok((await isOpen(p, 'ovRecIns')) && ins.parts.join() === 'sl,fd,rs' && ins.say.length > 10 && ins.bars === 7, `Recovery Insights opens: Sleep, Food, Muscle Rest, a sentence, 7 days (${ins.say.slice(0, 70)})`);
+  ok((await isOpen(p, 'ovRecIns')) && ins.parts.join() === 'tl,sl,fd' && ins.say.length > 10 && ins.bars === 7, `Recovery Insights opens: Training Load, Sleep, Food, a sentence, 7 days (${ins.say.slice(0, 70)})`);
+  ok(/^Still recovering: /.test(ins.say), 'the sentence names the muscles that still recover');
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_ins.png') });
   await p.click('#ovRecIns .pbk'); await p.waitForTimeout(500);
   // a muscle on the body opens its window: zoomed muscle, state, its parts, workouts that train it
@@ -138,6 +139,20 @@ function seed(sex, withHistory){
   await p.click('#recHelpBd [data-recopt="recNoFood"]'); await p.waitForTimeout(300);
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_help.png') });
   const s2 = await state(p);
+  // Engines 1.0 (owner 21 Dec 2026): the sentence names what really cost the points; the food part reads 3 days; a long break is never "train hard"
+  { const say = await p.evaluate(() => { const out = {}, K = JSON.stringify([sessions, dayLog, weights, profile]), D = i => addDays(todayKey(), -i), put = (d, k, p) => { dayLog[d] = [0, 1, 2].map(i => ({ id: d + i, n: 'x', kcal: k / 3, p: p / 3, c: 0, f: 0, t: ['08:00', '13:00', '20:00'][i] })); }, clr = () => { RecoveryPlus.invalidate(); AthleteState._clear(); };
+      const keep = sessions, one = (n, id) => ({ id: 'z' + n + id, date: D(n), start: new Date(Date.now() - n * 864e5 - 36e5).toISOString(), end: new Date(Date.now() - n * 864e5).toISOString(), mins: 60, vol: 1, prs: [], exercises: [{ exId: id, sets: [1, 2, 3, 4].map(() => ({ w: 60, r: 10, done: true })) }] });
+      const old = [20, 24, 28, 31].map(n => one(n, 'bench')), ate = (l) => { l.forEach(([k, pr], i) => put(D(i + 1), k, pr)); clr(); const s = recScoreOf(); return { say: recScoreSay(s), f: s.P.fd, sc: s.score }; };
+      sessions = [...old, one(6, 'bench')].sort((a, b) => a.start < b.start ? -1 : 1);
+      out.over = ate([[3200, 170], [3100, 165], [3000, 160]]); out.prot = ate([[2150, 60], [2100, 70], [2100, 65]]); out.few = ate([[1300, 160], [1350, 160], [1300, 165]]); out.p130 = ate([[2100, 130], [2100, 130], [2100, 130]]);
+      profile.lightWk = todayKey(); out.light = ate([[2100, 160], [2100, 160], [2100, 160]]); delete profile.lightWk;
+      sessions = old; out.off = ate([[2100, 160], [2100, 160], [2100, 160]]);
+      delete dayLog[D(1)]; clr(); out.two = recScoreOf().P.fd; delete dayLog[D(2)]; clr(); out.one = recScoreOf().P.fd;
+      const o = JSON.parse(K); sessions = keep; Object.keys(dayLog).forEach(k => delete dayLog[k]); Object.assign(dayLog, o[1]); clr(); out.same = JSON.stringify([sessions, dayLog, weights, profile]) === K; return out; });
+    ok(say.over.f.pts === 25 && /on track/.test(say.over.say), 'food: eating above the target with enough protein costs nothing and is not told to eat more protein: ' + say.over.say);
+    ok(/g of protein a day, 128 g is enough/.test(say.prot.say) && say.prot.f.kp === 10, 'food: too little protein is named: ' + say.prot.say); ok(/kcal a day under your target/.test(say.few.say) && say.few.f.pp === 15, 'food: too few calories are named: ' + say.few.say);
+    ok(say.p130.f.pp === 15, 'food: 1.6 g of protein per kg gives the full points (130 g at 80 kg, target 160)'); ok(/Light Week/.test(say.light.say) && !/train hard/.test(say.light.say), 'a Light Week never hears "train hard": ' + say.light.say);
+    ok(/After 20 days off, ease back in/.test(say.off.say) && say.off.sc >= 95, 'a long break: rested, but ease back in: ' + say.off.say); ok(say.two.days === 2 && say.one.none && say.same, 'food: two full days of the last three are enough, one old day is not; nothing was changed'); }
   ok(s2.ses === before.ses && s2.plan === before.plan, 'opening RECOVERY+, its windows and its help window changed no workouts or plans');
   await p.close();
   // 2. female, light, 3 widths; Greek once

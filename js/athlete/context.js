@@ -186,7 +186,7 @@ const AthleteContext = (() => {
         + (e.tod ? `; ${e.tod} workouts usually feel easier for them` : '')
         + (e.trend === 'easier' ? '; workouts of the same size feel easier than they did weeks ago (getting fitter: they can likely progress)' : e.trend === 'harder' ? '; workouts of the same size feel harder than they did weeks ago (watch sleep, food and recovery)' : '')
         + (e.last && e.last.kind !== 'as_expected' ? `; the last workout felt ${e.last.kind} than their workouts of that size usually feel (${e.last.diff > 0 ? '+' : ''}${e.last.diff} steps)` : '')
-        + (e.load ? `; this week's training load (Effort × minutes) is ${e.load.ratio}× their usual week${e.load.status === 'spike' ? ', a sudden jump: suggest easing off a little' : e.load.status === 'low' ? ', much lighter than usual' : ''}` : ''));
+        + (e.load ? `; this week's training load (Effort × minutes) is ${e.load.ratio}× their usual week${e.load.status === 'spike' ? ', clearly more than usual (information only: it does not predict injury)' : e.load.status === 'low' ? ', much lighter than usual' : ''}` : ''));
       // the recovery-speed label: in the 'learned' part (item 20), with how sure it is
       return L.length ? `Training habits (last 12 weeks of workouts; use quietly, never list them back): ${L.join('; ')}.` : ''; },
     changes(spec){ const m = Store.meta ? Store.meta() : null; if(!m || !m.upd) return '';

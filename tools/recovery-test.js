@@ -40,6 +40,20 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const a = C.assessWorkout(t, { at: NOW + 5 * H, exercises: ['bench'] }, ex);
   ok(a.assessment === 'unknown', 'no history: next workout assessment unknown'); }
 
+// Engines 1.0, Training Load (Recovery Insights, 40 points): muscles recovered now 25 + this week against the usual week 15
+{ const D = 24, wk = (days, weeks, from, mk) => { const l = []; for(let w = 0; w < weeks; w++) days.forEach((d, i) => l.push(mk(from * 7 * D + w * 7 * D + d * D, i))); return l; }, id = (() => { let k = 0; return () => 'tl' + k++; })();
+  const EX3 = [['squat', 5], ['row', 5], ['bench', 5]], mk = o => (h, i) => ses(id(), h, [[EX3[i % 3][0], sets(EX3[i % 3][1], o)], [EX3[i % 3][0], sets(3, o)]]), TL = (list, now = NOW) => C.trainingLoad({ tr: TR(list, now), sessions: list, now });
+  ok(C.trainingLoad && TL([]) === null, 'training load: no finished workout = no score, never 0 and never full');
+  const three = wk([1, 3, 5], 6, 0, mk()), n = TL(three); ok(n.week && Math.abs(n.week.x - 1) < .01 && n.wp === 15 && n.pts >= 32 && n.pts === n.mp + n.wp && n.max === 40, `training load: a normal week costs almost nothing (${n.pts} of 40)`);
+  const six = TL(wk([1, 2, 3, 4, 5, 6], 6, 0, mk())); ok(six.wp === 15 && six.pts >= n.pts - 8, `training load: 6 days a week, used to it, is not punished for having few rest days (${six.pts})`);
+  const jump = TL([...wk([1, 2, 3, 4, 5, 6], 1, 0, mk({ type: 'F' })), ...wk([1, 3, 5], 5, 1, mk())]); ok(jump.week.x >= 1.75 && jump.wp === 0 && jump.pts < n.pts - 12, `training load: suddenly twice the hard work is seen (${jump.pts}, ${jump.week.x}x)`);
+  const easy = TL([...wk([1, 3, 5], 1, 0, (h, i) => ses(id(), h, [[EX3[i % 3][0], sets(2, { rir: 4 })]])), ...wk([1, 3, 5], 5, 1, mk())]); ok(easy.week.x < .6 && easy.wp === 15 && easy.pts > n.pts, `training load: less than usual is never a minus (${easy.pts}, ${easy.week.x}x)`);
+  const nw = TL([ses(id(), 24, [['squat', sets(5)]]), ses(id(), 96, [['bench', sets(4)]])]); ok(nw.week === null && nw.wp === null && nw.mp === nw.pts && nw.max === 40 && nw.pts < 40, `training load: the first weeks count the muscles only, the usual week is still learned (${nw.pts})`);
+  const off = TL(wk([1, 3, 5], 5, 6, mk())); ok(off.off && off.daysOff >= 42 && off.pts === 40 && off.tired.length === 0, 'training load: 6 weeks off = rested, and marked as a long break');
+  ok(!n.off && n.tired.every(g => C.GROUPS10.includes(g)) && nw.tired[0] === 'quads', 'training load: names the muscles that still recover, the least recovered first');
+  const past = NOW - 7 * D * H, p = C.trainingLoad({ tr: TR(three, past), sessions: three, now: past }); ok(p.week && p.pts === n.pts, 'training load: a past day is worked out only from the workouts finished before it');
+  const f = deep(three); freeze(f); TL(f); ok(true, 'training load: the saved workouts are never changed'); }
+
 // 2. Compound (bench) → chest / front delts / triceps by their own shares; biceps untouched
 { const t = TR([ses('a', 2, [['bench', sets(5)]])]);
   ok(['recovering', 'needs_rest'].includes(t.heads.chest_mid.state), 'bench: mid chest not ready');

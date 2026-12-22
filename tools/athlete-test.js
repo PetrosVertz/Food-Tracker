@@ -885,7 +885,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       const hx = X.AthleteState.habits().effort, tx = X.AthleteContext.build(X.Supervisor.spec('gym'), {}).text;
       check(hx.trend === 'easier' && hx.last.kind === 'harder' && hx.load.status === 'spike', `Effort: the habits carry the trend, the last workout against expectation and the load (${JSON.stringify(hx)})`);
       check((X.CoachThinks.lines().find(x => x.key === 'effort') || {}).text === 'thkEffFitter', 'Effort: About You says they are getting fitter (same-size workouts feel easier)');
-      check(/getting fitter/.test(tx) && /the last workout felt harder than their workouts of that size usually feel \(\+2\.4 steps\)/.test(tx) && /training load \(Effort × minutes\) is 1\.6× their usual week, a sudden jump/.test(tx), 'Effort: the coaches\' fact sheet carries all three'); }
+      check(/getting fitter/.test(tx) && /the last workout felt harder than their workouts of that size usually feel \(\+2\.4 steps\)/.test(tx) && /training load \(Effort × minutes\) is 1\.6× their usual week, clearly more than usual \(information only/.test(tx), 'Effort: the coaches\' fact sheet carries all three'); }
     const h1 = tired.AthleteState.habits(); tired.c.sessions[0].effort = 1; check(tired.AthleteState.habits() !== h1, 'Effort: changing a rating works the habits out again');
   }
   // Coaches 3.0 B5: training habits — left out / swapped exercises of a saved workout, best rep range, real vs planned days, recovery label, lighter week
@@ -927,9 +927,9 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
     check(!(E.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter') && !/Fatigue over weeks/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: a recent lighter week → nothing');
-    // Effort (Dec 2026): a sudden jump in workout load (Effort × minutes, 1.5×+ the usual week) is a fourth reason for the SAME lighter-week check-in
+    // Engines 1.0 (owner approved 21 Dec 2026): a jump in workout load is information inside Training Load, no longer a card (it does not predict injury)
     const J = setup('steady'); J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'spike', ratio: 1.6 } } }) };
-    const lj = J.AthleteCheckins.next('gym'); check(lj && /^lighter:/.test(lj.key) && lj.text === 'ciLightLoad' && lj.act && lj.act.id === 'lightWeek', `Effort: a jump in workout load → the lighter-week check-in in its own words (${lj && lj.text})`);
+    const lj = J.AthleteCheckins.next('gym'); check(!lj || !/^lighter:/.test(lj.key), `Effort: a jump in workout load alone → no lighter-week check-in (${lj && lj.text})`);
     J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'ok', ratio: 1.1 } } }) }; J.AthleteState._clear();
     check(!(J.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'Effort: a usual week of load → no check-in');
     // Athlete Profile part 3: ONE lighter-week signal — many caution days in the recovery history lead to the same check-in (with its Apply card); no "deload" check-in
