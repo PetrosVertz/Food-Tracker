@@ -33,32 +33,27 @@ function exHistory(exId, excludeId){
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
-    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), spot: exSpot(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
+    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), tired: exTired(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
-// 0.7.11 #13 + #16 (owner): how fresh you were. An exercise's SPOT in a workout = the working sets already done before it that day (warm-ups,
-// drop stages and the Right half of a pair not counted). Read from the saved order of the workout, so nothing new is saved and old workouts
-// have it too. Used by Strength by Muscle (spotFactor); set memory and the Gym Coach use the finer exTired() below.
+// a working set that counts as work done: no warm-up, drop stage, Right half of a pair or skipped side
 function exMain(s){ return !!s && s.type !== 'W' && s.side !== 'R' && !s.drop && !s.skip; }
-function exSpot(ses, xi){ let n = 0; (ses && ses.exercises || []).slice(0, Math.max(0, xi)).forEach(z => { if(!isCardio(z.exId)) n += (z.sets || []).filter(st => st && st.done && exMain(st)).length; }); return n; }
-var SPOT = { perSet: .004, max: .06 };
-// #16: a set done late in a workout was lifted tired, so for Strength by Muscle it counts a little more: +0.4 % per earlier set, at most +6 %
-function spotFactor(n){ return 1 + Math.min(SPOT.max, SPOT.perSet * Math.max(0, +n || 0)); }
 // Owner 22 Dec 2026: how TIRED an exercise's own muscles were when it was started, as an estimated % of strength lost. Two parts:
 //   muscle   every working set done before it, by how much it works the same muscles (a curl fully, a pull-up partly, a bench press not at all
-//            for biceps), fading with the time since that set (half after 45 min); up to 15 %
-//   general  the minutes already trained: .05 % a minute, up to 5 %
-// So chest, chest, chest, then curls = mostly fresh; curls after two other curls or after pull-ups = tired. The numbers are careful estimates,
-// not measurements. Real order and time come from each set's tick time (s.at), not from the card order; a set without a usable time is placed
+//            for biceps), fading with the time since that set (half after 45 min); up to 18 %
+//   general  the minutes already trained: .04 % a minute, up to 4 %
+// So chest, chest, chest, then curls = mostly fresh; curls after two other curls or after pull-ups = tired. The numbers are careful estimates
+// from exercise-order studies (sources and reasoning: decisions.md D31), not measurements. Real order and time come from each set's tick time (s.at), not from the card order; a set without a usable time is placed
 // 3 min after the one before it. Read-only, nothing new is saved, so old workouts have it too.
+// weak / helper: the most tired muscle doing 15 %+ of the lift counts half of the answer (tired triceps hold a bench press back, not only their 25 %)
 // full: a muscle share of 50 %+ = one full set for it · sib: how much a set for another part of the same area counts (upper chest for mid chest)
-const TIRE = { full: 50, max: 15, per: 6, half: 45, perMin: .05, minMax: 5, setMin: 3, tol: 3, rel: 1 / 3, staleD: 56, sib: { chest: .7, back: .4, shoulders: .3 } };
+const TIRE = { full: 50, max: 18, per: 6, half: 45, perMin: .04, minMax: 4, weak: .5, helper: 15, setMin: 3, tol: 3, rel: 1 / 3, staleD: 56, sib: { chest: .7, back: .4, shoulders: .3 } };
 const tireMu = x => (x.att && typeof attShift === 'function' && attShift(x.exId, x.att)) || exById(x.exId).mu || {};
 // what one set of a counts as for b's muscles: 0 (nothing shared) … 1 (the same muscles)
-function tireShare(a, b){ const on = {}; Object.entries(a).forEach(([h, v]) => { on[h] = Math.min(1, v / TIRE.full); }); let sum = 0, all = 0;
+function tireShare(a, b){ const on = {}; Object.entries(a).forEach(([h, v]) => { on[h] = Math.min(1, v / TIRE.full); }); let sum = 0, all = 0, top = 0;
   Object.entries(b).forEach(([h, v]) => { all += v; const g = HEADS[h] && HEADS[h][2], k = TIRE.sib[g] || 0;
     const near = k ? Math.max(0, ...Object.keys(on).filter(q => q !== h && HEADS[q] && HEADS[q][2] === g).map(q => on[q])) * k : 0;
-    sum += v * Math.max(on[h] || 0, near); }); return all ? sum / all : 0; }
+    const k1 = Math.max(on[h] || 0, near); sum += v * k1; if(v >= TIRE.helper) top = Math.max(top, k1); }); return all ? Math.max(sum / all, (1 - TIRE.weak) * sum / all + TIRE.weak * top) : 0; }
 // the finished working sets of a workout with their minute: [{ xi, m }] in the order they were really done
 function tireSets(ses){ const t0 = +ses.clock0 || Date.parse(ses.start || '') || 0, out = [], same = {};
   (ses.exercises || []).forEach((z, xi) => (z.sets || []).forEach(s => { if(!s || !s.done || !exMain(s)) return; const m = t0 && s.at ? (+s.at - t0) / 6e4 : NaN; out.push({ xi, at: s.at, m: m >= -1 && m <= 720 ? Math.max(0, m) : null }); }));
@@ -81,6 +76,10 @@ function exTired0(ses, xi, live){ const xs = ses && ses.exercises || [], x = xs[
 const liveTired = x => { const xi = active && active.exercises ? active.exercises.indexOf(x) : -1; return xi < 0 ? null : exTired(active, xi, true); };
 // about as tired: within 3 points, or within a third of the bigger one
 function tiredNear(a, b){ return Math.abs(a - b) <= Math.max(TIRE.tol, TIRE.rel * Math.max(a, b)); }
+// Strength by Muscle (0.7.11 #16, owner; by muscle since 22 Dec 2026): a lift done tired counts a little more. Only HALF of the estimate and at
+// most +6 %, so a wrong estimate cannot draw a gain or a loss that never happened.
+const TIRE_SBM = { part: .5, max: .06 };
+function tiredFactor(v){ return 1 + Math.min(TIRE_SBM.max, TIRE_SBM.part * Math.max(0, +v || 0) / 100); }
 // a set done at tiredness `was`, careful for tiredness `now`: a little less weight (or fewer reps when the weight cannot go down by so little).
 // Only ever lighter: tired numbers are never raised to guess a fresh set.
 function tiredSet(exId, w, r, was, now){ w = +w || 0; r = +r || 0; if(!(now > was) || tiredNear(was, now) || !(r > 0)) return { w, r }; const f = (1 - now / 100) / (1 - was / 100);

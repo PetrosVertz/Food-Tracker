@@ -168,14 +168,14 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   await p.close(); p = await boot({ sessions: [fresh, tired], active: act([plan(14, false), { exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
   mm = await p.evaluate(() => setMemory(active.exercises[1], active.id));
   ok(mm.M1 && mm.M1.w === '42' && mm.M2.w === '40', '#13 after 14 sets (tired): memory comes from the tired workout (' + (mm.M1 && mm.M1.w) + ' / ' + (mm.M2 && mm.M2.w) + ' kg)');
-  ok(await p.evaluate(() => exSpot(sessions.find(s => s.id === 'T1'), 1) === 15 && exTired(sessions.find(s => s.id === 'T1'), 1) > 5 && exSpot(sessions.find(s => s.id === 'F1'), 0) === 0), '#13 the spot is read from the saved order of the workout (15 sets before, 0 sets before)');
+  ok(await p.evaluate(() => exTired(sessions.find(s => s.id === 'T1'), 1) > 5 && exTired(sessions.find(s => s.id === 'F1'), 0) === 0), '#13 tiredness is read from the saved workout (after 15 sets, and first)');
 
   // ---- Batch 4 #16: the same lift done tired counts a little more in Strength by Muscle
   await p.close();
   const sh = [one('S1', 9, [{ exId: 'leg_ext', reps: '10', sets: [S(60, 10)] }]), one('S2', 3, [filler(20), { exId: 'leg_ext', reps: '10', sets: [S(58, 10)] }])];
   p = await boot({ sessions: sh }); await p.evaluate(() => { settings.sbmPeriod = 0; });
-  const t16 = await p.evaluate(() => ({ pct: sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct, f: spotFactor(20), f0: spotFactor(0) }));
-  ok(t16.f0 === 1 && Math.abs(t16.f - 1.06) < 1e-9 && t16.pct > 0, '#16 58 kg after 20 sets vs 60 kg fresh reads as holding strength, not a drop (' + t16.pct.toFixed(1) + '%)');
+  const t16 = await p.evaluate(() => ({ pct: sbmStat(sbmMuscles().find(m => m.key === 'quads')).pct, f: tiredFactor(exTired(sessions.find(s => s.id === 'S2'), 1)), f0: tiredFactor(0), cap: tiredFactor(99) }));
+  ok(t16.f0 === 1 && t16.cap === 1.06 && t16.f > 1.005 && t16.f < 1.025, '#16 leg extensions after 20 chest sets get only a small credit (only the clock): ×' + t16.f.toFixed(3) + ' (' + t16.pct.toFixed(1) + '%)');
 
   // ---- Batch 4 #17: best single set + total volume in the Strength by Muscle window, also per exercise
   await p.close();

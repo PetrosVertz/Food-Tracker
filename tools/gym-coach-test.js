@@ -37,7 +37,7 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'exSpot', 'exMain', 'TIRE', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
+  pick(GYM, ['parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
@@ -86,6 +86,10 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   const pull = T([['pullup', 0, n(4, 0, 8)], ['preacher', 13, n(3, 30, 10)]], 1), curls = T([['bench', 0, n(3, 80, 8)], ['db_curl', 10, n(3, 14, 10)], ['bb_curl', 20, n(3, 30, 10)], ['preacher', 30, n(3, 30, 10)]], 3);
   check(first === 0 && late > 1 && late < 3 && c.tiredNear(first, late), `tired: chest, chest, chest, then curls at 45 min = mostly fresh (${late.toFixed(1)} %), still remembered with the fresh ones`);
   check(pull > late && curls > pull && !c.tiredNear(first, pull) && !c.tiredNear(first, curls), `tired: after pull-ups ${pull.toFixed(1)} %, after two other curls ${curls.toFixed(1)} %: each kept apart from fresh`);
+  const push = T([['pushdown', 0, n(4, 30, 10)], ['bench', 13, n(3, 80, 8)]], 1), ord = T([['ohp', 0, n(4, 40, 8)], ['pushdown', 14, n(4, 30, 10)], ['bench', 28, n(3, 80, 8)]], 2);
+  check(push > 4 && push < 9 && ord > push && ord < 16, `tired: triceps hold a bench press back (${push.toFixed(1)} % after pushdowns, ${ord.toFixed(1)} % after overhead press + pushdowns; study: about 16 % at the most)`);
+  const legs = T([['squat', 0, n(4, 100, 8)], ['leg_press', 15, n(4, 150, 10)], ['bench', 40, n(3, 80, 8)]], 2); check(legs < 2.5 && legs > 0, `tired: legs before a bench press count only as time (${legs.toFixed(1)} %)`);
+  check(c.tiredFactor(0) === 1 && Math.abs(c.tiredFactor(8) - 1.04) < 1e-9 && c.tiredFactor(22) === 1.06, 'Strength by Muscle: half of the estimate, at most +6 %');
   const rest = T([['db_curl', 0, n(4, 14, 10)], ['preacher', 60, n(3, 30, 10)]], 1), soon = T([['db_curl', 0, n(4, 14, 10)], ['preacher', 13, n(3, 30, 10)]], 1);
   check(rest < soon && rest > 3, `tired: curls an hour ago count less than curls just now (${rest.toFixed(1)} % < ${soon.toFixed(1)} %)`);
   // the clock, not the card order: the first card really done last, and the last card really done first
