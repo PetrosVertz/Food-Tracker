@@ -102,6 +102,8 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(r => {   // always ask GitHub whether the file changed (a cheap 304 when not): the page and its scripts can never come from different versions
       if (shell && r.ok && r.type === 'basic') { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy))); }
+      // an error page instead of an app file (a busy or half-updated server): the copy on the phone, or the app would start with a piece missing
+      if (shell && r.status >= 400) return caches.match(key).then(hit => hit || r);
       return r;
     }).catch(() => caches.match(shell ? key : e.request, { ignoreSearch: true }).then(hit => hit || (e.request.mode === 'navigate' ? caches.match(BASE) : hit)))
   );

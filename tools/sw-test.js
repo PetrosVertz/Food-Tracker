@@ -52,6 +52,8 @@ const get = (url, mode) => ({ url: new URL(url, BASE).href, method: 'GET', mode:
   check(w.stores.get(w.CACHE).get(appJs).body === 'v2:' + appJs, 'a 404 answer does not replace the cached app file');
   w.setNet(u => new Res('oops', 500)); await w.fire('fetch', get('js/today.js?x=1'));
   check(w.stores.get(w.CACHE).get(appJs).body === 'v2:' + appJs, 'a 500 answer (even with ?query) does not replace the cached app file');
+  r = await w.fire('fetch', get('js/today.js'));
+  check(r.res.status === 200 && r.res.body === 'v2:' + appJs, 'an error page for an app file: the copy on the phone is used, the app never starts with a piece missing');
   // files that are not part of the app are not cached (no private or one-off answers kept)
   w.setNet(u => new Res('private', 200)); await w.fire('fetch', get('my-backup.json'));
   check(!w.stores.get(w.CACHE).has(BASE + 'my-backup.json'), 'a same-site file outside SHELL is not cached');

@@ -261,7 +261,7 @@ holdButton($('sesFinish'), 800, 'holdEnd', () => finishWorkout());
 async function finishWorkout(auto){
   if(!active) return false;
   if(sessions.some(s => s.id === active.id)){ liveDropSaved(); return true; }   // Patch 09: already in past workouts (closed mid-save): never a second copy
-  if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && !s.skip && s.w !== '' && s.r !== ''){ s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done
+  if(!auto) active.exercises.forEach(x => x.sets.forEach(s => { if(!s.done && !s.skip && s.r !== '' && (s.w !== '' || ((gymBwDash(x.exId) || isCardio(x.exId)) && !s.auto && !s.dm))){ if(s.w === '') s.w = '0'; s.done = true; s.at = Date.now(); if(!x.t0) x.t0 = s.at; } }));   // kilograms and reps typed but not ticked: counts as done (bodyweight and cardio: the reps / minutes are enough, as when ticking)
   const doneSets = active.exercises.flatMap(x => x.sets.filter(s => s.done));
   if(!doneSets.length){ if(!auto) toast(t('noSets'), undefined, undefined, 'warning'); return false; }
   // owner 2026-12-08: End Exercise is not needed. Ending the workout ends every exercise that has finished sets (as End Exercise would, at its last set); its sets are kept

@@ -44,7 +44,8 @@ function targetFor(d){ const tg = targetsOn(d); if(!tg) return null; const di = 
 // carbWindows() left in Dec 2026: the windows of the day are Fuel.plan(d) (js/fuel.js), one engine for every screen and both coaches
 
 // the Log Food window follows the visible screen, so the search bar sits right above the keyboard
-function lwFit(){ const ov = $('ovLog'), vv = window.visualViewport; if(!vv || !ov.classList.contains('open')) return;
+// (by id, not $(): the phone can resize while the app is still loading, before $ exists)
+function lwFit(){ const ov = document.getElementById('ovLog'), vv = window.visualViewport; if(!vv || !ov || !ov.classList.contains('open')) return;
   ov.style.setProperty('--lwvh', vv.height + 'px'); ov.style.setProperty('--lwvt', vv.offsetTop + 'px'); ov.classList.add('kbfit'); }
 if(window.visualViewport){ visualViewport.addEventListener('resize', lwFit); visualViewport.addEventListener('scroll', lwFit); }
 // pulled down = Back (drafts are dropped with the same note)

@@ -176,6 +176,7 @@ const AthleteContext = (() => {
       let o = []; try{ o = typeof CoachThinks !== 'undefined' ? CoachThinks.off() : []; }catch(e){} const L = [], qn = s => String(s || '').replace(/"/g, "'");
       if(h.skips.length && !o.includes('skip')) L.push(`usually leaves out ${h.skips.slice(0, 4).map(x => `${x.name} (missing in ${x.n} of ${x.of} "${qn(x.tpl)}")`).join(', ')}: do not build plans around these unless they ask`);
       if(h.swaps.length && !o.includes('swap')) L.push(`usually swaps ${h.swaps.slice(0, 4).map(x => `${x.name} for ${x.toName}`).join(', ')}: suggest the one they actually do`);
+      if(h.sets && h.sets.length && !o.includes('sets')) L.push(`usually does ${h.sets.slice(0, 3).map(x => `${x.did} sets of ${x.name} where ${x.planned} are planned`).join(', ')}: they do the exercise, so never call it skipped; plan the sets they really do`);
       if(h.reps.length && !o.includes('reps')) L.push(`progressed best (estimated 1RM) at ${h.reps.map(x => `${x.range} reps on ${x.name}`).join(', ')}`);
       if(h.plan && h.real != null && Math.abs(h.plan - h.real) >= 1 && !o.includes('days')) L.push(`plans ${h.plan} workouts a week but does about ${h.real}: fit plans to what they really do`);
       // Effort slider ratings (how hard the workouts felt): what they usually say, and what the ratings show

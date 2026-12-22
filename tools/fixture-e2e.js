@@ -34,6 +34,16 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   const ctxText = typeof seen.ctx === 'string' ? seen.ctx : JSON.stringify(seen.ctx);
   ok(seen.allergy === 'peanuts', 'the app reads the peanut allergy');
   ok(/Muscle problems/i.test(ctxText), 'the Gym Coach fact sheet lists the muscle mark');
+  // Dec 2026 (owner: "I never skip chest dips"): body weight reps typed but not ticked are kept at Finish, with the plan of the day; the strength charts show them
+  const fin = await page.evaluate(async () => { const ids = ['dips', 'bench', 'pullup'], tp = { id: 'tpX', name: 'X', type: 'push', exercises: ids.map(exId => ({ id: uid(), exId, sets: 3, reps: '8', rest: 90 })) }; tpls.push(tp);
+    const go = async (days, reps) => { startSession(tp); const [d, b] = active.exercises; b.sets.forEach(s => { s.w = '70'; s.r = '8'; s.done = true; s.at = Date.now(); }); d.sets.slice(0, 2).forEach(s => { s.r = String(reps); });
+      await finishWorkout(); const s = sessions[sessions.length - 1]; s.date = addDays(todayKey(), -days); s.start = new Date(Date.now() - days * 864e5).toISOString(); return s; };
+    const s = await go(9, 10); await go(5, 11); const l = await go(2, 12); AthleteState.touch && AthleteState.touch(); const d = s.exercises.find(x => x.exId === 'dips');
+    return { sets: d ? d.sets.map(z => [z.w, z.r]) : null, planned: s.planned, chart: CoachCharts.render({ kind: 'strength', exercise: exById('dips').en }, 'gym'), rows: Profiler.report().workouts.filter(w => w.plannedNotDone).pop() }; });
+  ok(fin.sets && fin.sets.length === 2 && fin.sets.every(z => z[0] === '0' && z[1] === '10'), 'finish: 2 dips sets typed but not ticked are saved, the empty third is not (' + JSON.stringify(fin.sets) + ')');
+  ok(JSON.stringify(fin.planned) === JSON.stringify([['dips', 3], ['bench', 3], ['pullup', 3]]), 'finish: the plan of the day is saved with the workout');
+  ok(fin.rows && fin.rows.plannedNotDone.join() === 'pullup' && fin.rows.exercises[0].mainSets === 2 && fin.rows.exercises[0].plannedSets === 3, 'the profiler report: one set less is not a skip, a real skip is');
+  ok(fin.chart && /<svg|class="/.test(JSON.stringify(fin.chart)), 'the strength chart draws a bodyweight exercise (' + JSON.stringify(fin.chart).slice(0, 80) + ')');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);

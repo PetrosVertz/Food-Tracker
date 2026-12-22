@@ -1257,7 +1257,7 @@ Object.assign(S, {   // Food Library: the My Meals Coming Soon tile and pill (no
 
 Object.assign(S, {   // Beta profiler (js/profiler.js)
   stBeta: ['User Profile (Beta)', 'Προφίλ Χρήστη (Beta)'],
-  betaSub: ['This pre-release build quietly keeps a profile of how you use the app and how your training goes. Nothing is sent anywhere. Tap Export and send the file to the developer.', 'Αυτή η δοκιμαστική έκδοση κρατά διακριτικά ένα προφίλ για το πώς χρησιμοποιείς την εφαρμογή και πώς πάει η προπόνησή σου. Τίποτα δεν στέλνεται πουθενά. Πάτα Εξαγωγή και στείλε το αρχείο στον δημιουργό.'],
+  betaSub: ['This pre-release build quietly keeps a profile of how you use the app and how your training goes. The file lists your workouts set by set and your food days with food names. Nothing is sent anywhere. Tap Export and send the file to the developer.', 'Αυτή η δοκιμαστική έκδοση κρατά διακριτικά ένα προφίλ για το πώς χρησιμοποιείς την εφαρμογή και πώς πάει η προπόνησή σου. Το αρχείο έχει τις προπονήσεις σου σετ προς σετ και τις μέρες φαγητού με τα ονόματα των τροφίμων. Τίποτα δεν στέλνεται πουθενά. Πάτα Εξαγωγή και στείλε το αρχείο στον δημιουργό.'],
   betaExport: ['Export Profile', 'Εξαγωγή Προφίλ'],
   betaDone: ['Profile file ready.', 'Το αρχείο προφίλ είναι έτοιμο.'],
 });
@@ -1750,6 +1750,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   // Coaches 3.0 B5: training habits (About You) and the lighter-week check-in
   thkSkip: ['You usually leave out {x}', 'Συνήθως παραλείπεις {x}'], thkSkipSub: ['From your saved workouts in the last 12 weeks', 'Από τις αποθηκευμένες προπονήσεις σου τις τελευταίες 12 εβδομάδες'],
   thkSwap: ['You usually do {b} instead of {a}', 'Συνήθως κάνεις {b} αντί για {a}'],
+  thkSets: ['{x}: you usually do {a} sets, {b} are planned', '{x}: συνήθως κάνεις {a} σετ, το πλάνο έχει {b}'], thkSetsSub: ['{a} of your last {b} workouts with it', '{a} από τις τελευταίες {b} προπονήσεις που την έχουν'],
   thkReps: ['Your best rep range: {l}', 'Το καλύτερο εύρος επαναλήψεών σου: {l}'], thkRepsSub: ['Where your estimated max went up the most', 'Εκεί που ανέβηκε περισσότερο το εκτιμώμενο μέγιστό σου'],
   thkRecFast: ['You usually recover a bit faster than expected', 'Συνήθως αναρρώνεις λίγο πιο γρήγορα από το αναμενόμενο'], thkRecSlow: ['You usually need a bit more rest than expected', 'Συνήθως χρειάζεσαι λίγη παραπάνω ξεκούραση από το αναμενόμενο'],
   thkRecSub: ['From how your workouts went for the rest you had. RECOVERY+ still decides.', 'Από το πώς πήγαν οι προπονήσεις σου με την ξεκούραση που είχες. Αποφασίζει πάντα το RECOVERY+.'],

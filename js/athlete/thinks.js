@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none. Item 10: profile.thinksFix = { <key>: { v, at } }: the user's correction (see fix()).
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'sets', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal'];
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
   const F = v => typeof fmt === 'function' ? fmt(v) : String(v);
@@ -93,6 +93,7 @@ const CoachThinks = (() => {
     if(h){ const xn = id => typeof exName === 'function' ? exName(id) : id;
       if(h.skips.length) out.push({ key: 'skip', group: 'gym', text: T_('thkSkip', { x: list(h.skips.slice(0, 3).map(x => xn(x.id))) }), sub: T_('thkSkipSub') });
       if(h.swaps.length) out.push({ key: 'swap', group: 'gym', text: T_('thkSwap', { a: xn(h.swaps[0].from), b: xn(h.swaps[0].to) }), sub: T_('thkSkipSub') });
+      if(h.sets && h.sets.length) out.push({ key: 'sets', group: 'gym', text: T_('thkSets', { x: xn(h.sets[0].id), a: h.sets[0].did, b: h.sets[0].planned }), sub: T_('thkSetsSub', { a: h.sets[0].n, b: h.sets[0].of }) });
       if(h.reps.length) out.push({ key: 'reps', group: 'gym', text: T_('thkReps', { l: h.reps.slice(0, 3).map(x => `${xn(x.id)} ${x.range.replace('-', '–')}`).join(' · ') }), sub: T_('thkRepsSub') });
       if(h.recov && h.recov !== 'normal') out.push({ key: 'recov', group: 'gym', text: T_(h.recov === 'faster' ? 'thkRecFast' : 'thkRecSlow'), sub: T_('thkRecSub') });
       // the Effort slider: the one most telling line (harder lately > getting fitter > room to push > time of day > the usual rating)
@@ -165,7 +166,7 @@ const CoachThinks = (() => {
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_('thkForgot'), T_('undo'), () => { restore(k); render(); }, 'info'); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
-  const NAMES = { sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
+  const NAMES = { sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', sets: 'how many of the planned sets they usually do', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
   const FIXAI = { exp: v => `their experience level is ${v}`, days: v => `they train about ${v} days a week`, recov: v => v === 'normal' ? 'they recover at a normal speed (not faster or slower)' : `they recover ${v} than most`,
     cook: v => v === 'own' ? 'they often cook their own meals' : 'they mostly eat quick, ready foods (little cooking)', equip: v => ({ gym: 'they train in a gym', home: 'they train at home', both: 'they train both in a gym and at home' }[v]),
     time: v => `they usually train around ${v}`, maint: v => `their maintenance is about ${v} kcal a day` };

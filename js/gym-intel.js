@@ -58,7 +58,7 @@ const GymIntel = (() => {
     (typeof sessions !== 'undefined' ? sessions : []).forEach(s => { if(!s || !s.start || s.id === skipId || !Array.isArray(s.exercises)) return;
       const pos = s.exercises.findIndex(x => x && x.exId === exId); if(pos < 0 || !exCalibOk(exId, s)) return;
       const sets = s.exercises.filter(x => x && x.exId === exId).flatMap(x => x.sets || [])
-        .filter(z => z && z.done && isMainSet(z) && z.w !== '' && z.w != null && +z.r > 0 && isFinite(+z.w))
+        .filter(z => z && z.done && isMainSet(z) && ((z.w !== '' && z.w != null) || bw(exId) || assist(exId)) && +z.r > 0 && isFinite(+z.w))
         .map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
       if(!sets.length) return;
       const top = sets.reduce((b, z) => z.w > b.w || (z.w === b.w && z.r > b.r) ? z : b, sets[0]);

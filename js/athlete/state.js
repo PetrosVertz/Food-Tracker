@@ -262,11 +262,12 @@ const AthleteState = (() => {
     const did = (s, id) => (s.exercises || []).some(y => y && y.exId === id && (y.sets || []).some(z => z && z.done && !z.skip));
     const lately = id => ss.filter(s => s.date >= addD(today(), -28) && did(s, id)).length >= 2;   // still done elsewhere → not something they leave out
     const E1 = (w, r, id) => { try{ return g('e1rm') ? g('e1rm')(+w, +r, id) : +w * (1 + +r / 30); }catch(e){ return 0; } };
-    const out = { skips: [], swaps: [], reps: [], plan: null, real: null, recov: null, effort: null };
+    const out = { skips: [], swaps: [], sets: [], reps: [], plan: null, real: null, recov: null, effort: null };
     // skipped / swapped: per saved workout still there, each of its exercises vs the sessions started from it (3+ sessions)
     (g('tpls') || []).forEach(tp => { const from = ss.filter(s => s.tplId === tp.id); if(from.length < 3) return;
       (tp.exercises || []).forEach(te => { if(lately(te.exId)) return;
-        const i0 = from.findIndex(s => did(s, te.exId)), seen = i0 > 0 ? from.slice(i0) : from;   // added to the saved workout later: only the workouts since then count
+        const i0 = from.findIndex(s => did(s, te.exId)), asked = s => !Array.isArray(s.planned) || s.planned.some(p => p && p[0] === te.exId);
+        const seen = (i0 > 0 ? from.slice(i0) : from).filter(asked);   // added to the saved workout later: only the workouts since then count (s.planned says it exactly on newer workouts)
         const miss = seen.filter(s => !did(s, te.exId)); if(miss.length < 3 || miss.length < seen.length * .66) return;
         const grp = (ex(te.exId) || {}).m, inst = {}; miss.forEach(s => (s.exercises || []).forEach(y => { if(!(tp.exercises || []).some(z => z.exId === y.exId) && did(s, y.exId) && grp && (ex(y.exId) || {}).m === grp) inst[y.exId] = (inst[y.exId] || 0) + 1; }));
         const best = Object.entries(inst).sort((a, b) => b[1] - a[1])[0];
@@ -275,6 +276,12 @@ const AthleteState = (() => {
     { const cnt = {}; ss.forEach(s => (s.skips || []).forEach(id => { (cnt[id] = cnt[id] || { n: 0 }).n++; }));
       Object.keys(cnt).forEach(id => { const of = ss.filter(s => (s.skips || []).includes(id) || did(s, id)).length;
         if(cnt[id].n >= 3 && cnt[id].n >= of * .5 && !out.skips.some(z => z.id === id) && !out.swaps.some(z => z.from === id)) out.skips.push({ id, name: nm(id), n: cnt[id].n, of, tpl: '', chosen: true }); }); }
+    // sets done vs sets planned (workouts that saved their plan, s.planned): 4+ times, and at least three quarters of them the same way (one less, one more)
+    { const by = {}; ss.forEach(s => { if(!Array.isArray(s.planned)) return; s.planned.forEach(p => { if(!Array.isArray(p) || !(+p[1] > 0) || !did(s, p[0])) return;
+        const n = (s.exercises || []).filter(x => x && x.exId === p[0]).reduce((a, x) => a + (x.sets || []).filter(z => z && z.done && !z.skip && !z.drop && z.side !== 'R').length, 0); (by[p[0]] = by[p[0]] || []).push([+p[1], n]); }); });
+      Object.entries(by).forEach(([id, l]) => { if(l.length < 4) return; const less = l.filter(([p, n]) => n < p), more = l.filter(([p, n]) => n > p), k = less.length >= more.length ? less : more; if(k.length < l.length * .75) return;
+        const d = k.map(x => x[1]).sort((a, b) => a - b); out.sets.push({ id, name: nm(id), planned: l[l.length - 1][0], did: d[Math.floor(d.length / 2)], n: k.length, of: l.length }); });
+      out.sets = out.sets.filter(x => x.did !== x.planned).sort((a, b) => b.n - a.n); }
     // best rep range: for the most-done exercises (6+ sessions), the bracket of the sessions that raised the estimated 1RM most on average
     // (3+ workouts in it and 2+ in another one to compare with: one or two good days are luck)
     const BR = [[1, 5, '3-5'], [6, 8, '6-8'], [9, 12, '8-12'], [13, 30, '12-20']], byEx = {};
@@ -314,7 +321,7 @@ const AthleteState = (() => {
       if(RC.effortSurprise){ const sp = RC.effortSurprise(r[r.length - 1], ss); if(sp) e.last = { kind: sp.kind, diff: sp.diff }; }
       if(RC.effortLoad){ const L = RC.effortLoad(ss, Date.now()); if(L && L.status !== 'unknown') e.load = { status: L.status, ratio: L.ratio }; }
       out.effort = e; } }catch(e){}
-    if(!out.recov) try{ const P = g('Profiler'), r = P && P.report ? P.report() : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
+    if(!out.recov) try{ const P = g('Profiler'), r = P && P.report ? P.report({ brief: true }) : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
       if(rows.length >= 4){ const v = rows.map(x => +x.e1rmVsOwnRecentNormPct).filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)], worse = v.filter(x => x < -5).length;
         out.recov = med >= -2 && worse <= v.length * .25 ? 'faster' : worse >= v.length * .6 ? 'slower' : 'normal'; } }catch(e){}
     return out; }

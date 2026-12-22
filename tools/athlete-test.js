@@ -1221,6 +1221,24 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     L.c.sessions.splice(1, 1); check(!L.AthleteState.habits().reps.length, `best rep range: not from fewer than 3 workouts in that range (${JSON.stringify(L.AthleteState.habits().reps)})`);
     const G = petros(); G.c.profile.strengthGoals = [{ exId: 'pullup', kg: 20, reps: 1 }]; check(G.AthleteState.strengthEta(G.AthleteState.strengthGoals()[0]).cur > 90, 'strength goal: bodyweight pull-ups count towards a weighted pull-up goal');
   }
+  // Dec 2026 (owner: "maybe one less set, but I never skip it"): sets done vs planned, from the plan saved with the workout; the scorecard keeps every suggestion
+  {
+    const mk = (n, did) => { const A = boot(), { c } = A; c.exById = id => ({ id, en: id === 'pullup' ? 'Pull-up' : id, m: 'back', e: id === 'pullup' ? 'bodyweight' : 'machine' }); c.exName = id => id;
+      c.tpls = [{ id: 'q', name: 'PULL', exercises: [{ exId: 'pullup', sets: 3 }, { exId: 'row', sets: 3 }] }];
+      for(let i = 0; i < n; i++) c.sessions.push(session('pl' + i, addDays(TODAY, -30 + i * 4), { tplId: 'q', planned: [['pullup', 3], ['row', 3]], exercises: [{ exId: 'pullup', sets: Array.from({ length: did(i) }, () => ({ w: '0', r: '10', done: true })) }, { exId: 'row', sets: [1, 2, 3].map(() => ({ w: 50, r: 8, done: true })) }] })); return A; };
+    const A = mk(5, i => i === 0 ? 3 : 2), h = A.AthleteState.habits();
+    check(h.sets.length === 1 && h.sets[0].id === 'pullup' && h.sets[0].did === 2 && h.sets[0].planned === 3 && h.sets[0].n === 4 && !h.skips.length, `sets: one set less is said as one set less, never as a skip (${JSON.stringify(h.sets)})`);
+    check(A.CoachThinks.lines().some(x => x.key === 'sets') && /usually does 2 sets of Pull-up where 3 are planned/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'sets: About You and the coaches get it');
+    A.CoachThinks.forget('sets'); A.AthleteContext._clear(); check(!A.CoachThinks.lines().some(x => x.key === 'sets') && !/usually does 2 sets/.test(A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text), 'sets: Not Right hides it everywhere');
+    check(!mk(3, () => 2).AthleteState.habits().sets.length && !mk(6, i => i % 2 ? 2 : 3).AthleteState.habits().sets.length, 'sets: not from 3 workouts, and not when it is only sometimes');
+    const X = mk(4, () => 2); X.c.sessions.forEach(s => { s.planned = [['row', 3]]; s.exercises = s.exercises.slice(1); }); check(!X.AthleteState.habits().skips.length, 'skips: an exercise the plan of that day did not have was not skipped');
+    const Z = boot(); vm.runInContext(read('js/athlete/scorecard.js') + '\n;this.__Z = AthleteScore;', Z.c); const SC = Z.c.__Z; Z.c.exById = id => ({ id, e: id === 'pullup' ? 'bodyweight' : 'barbell' }); Z.c.gymIsAssist = id => /assist/.test(id);
+    const P = { bench: { act: 'increase', w: 82.5, r: '6-8' }, pullup: { act: 'reps', w: 0, r: 11 }, assist_dip: { act: 'increase', w: 15, r: '6-8' }, dips: { act: 'harder', w: 0, r: '8-12' } }; let asked = null;
+    Z.c.GymIntel = { progression: (id, reps) => { if(id === 'bench') asked = reps; return P[id]; } }; const t0 = Date.now() - 5 * DAY, ses = (at, l) => ({ id: 'z' + at, date: addDays(TODAY, -1), start: new Date(at).toISOString(), exercises: l.map(([exId, w, r]) => ({ exId, reps: '6-8', sets: [{ w, r, done: true, type: 'N' }] })) });
+    SC.afterWorkout(ses(t0 - 1e6, Object.keys(P).map(id => [id, 0, 8])), t0); const L = SC._list();
+    check(L.length === 3 && L.find(x => x.ex === 'bench').r === 6 && L.find(x => x.ex === 'pullup').w === 0 && asked === '6-8', `scorecard: a weight increase (a rep range) and bodyweight reps are kept, asked for the reps the exercise uses (${JSON.stringify(L.map(x => [x.ex, x.w, x.r]))})`);
+    Z.c.sessions.push(ses(t0 + DAY, [['bench', 82.5, 7], ['pullup', '0', 9], ['assist_dip', 10, 7]])); const wk = SC.weight(); check(wk.n === 3 && wk.hit === 2 && SC.forEx('bench')[0] === true, `scorecard: reached / not reached is checked for all of them; less help on an assisted machine is a hit (${JSON.stringify(wk)})`);
+  }
   // Coaches 3.0 C11: About You shows the equipment learned from what they log (Not Right → GymIntel stops filtering)
   {
     const A = boot(), { c } = A; c.EL = e => e; c.GymIntel = { equipment: () => ({ types: ['barbell', 'machine'], machines: ['machine_press'] }) };
