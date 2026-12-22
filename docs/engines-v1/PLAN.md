@@ -65,7 +65,7 @@ I read study summaries, not the full papers (the paper sites are blocked from he
 | Legs to failure yesterday | 100% | 88% |
 | 6 weeks off | 100% "Great, train hard" | 100% with "Rested. Ease back in." |
 
-**Points.** Studies do not give exact points; this is our choice. My recommendation: **Training Load 40 · Sleep 35 · Food 25** (today: Sleep 50 · Food 35 · Muscle Rest 15), because training load has the strongest evidence and gets the least today.
+**Points.** Studies do not give exact points; this is our choice. My recommendation: **Training Load 40 · Sleep 35 · Food 25** (today: Sleep 50 · Food 35 · Muscle Rest 15), because training load has the strongest evidence and gets the least today. *Owner, 22 Dec 2026: "I am good with the current split" (40 / 35 / 25).*
 
 **What this branches into**
 - **Food should look at the last 3 days, not only yesterday**, because recovery takes 1–4 days.
