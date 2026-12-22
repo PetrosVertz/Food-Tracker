@@ -19,7 +19,7 @@ const Store = (() => {
   const C = {
     foods: ['ft.foods.v1', 'list', 1], meals: ['ft.meals.v1', 'list', 1], supps: ['ft.supps.v1', 'list', 1], suppLog: ['ft.supplog.v1', 'map', 1],
     fridge: ['ft.fridge.v1', 'list', 1], groc: ['ft.groc.v1', 'list', 1], dayLog: ['ft.log.v1', 'days', 1], days: ['ft.days.v1', 'map', 1],
-    targets: ['ft.targets.v1', 'one', 1], plans: ['ft.plans.v1', 'map', 1], weights: ['ft.weights.v1', 'map', 1], profile: ['ft.profile.v1', 'one', 1],
+    targets: ['ft.targets.v1', 'one', 1], plans: ['ft.plans.v1', 'map', 1], weights: ['ft.weights.v1', 'map', 1], sleepLog: ['ft.sleep.v1', 'map', 1], profile: ['ft.profile.v1', 'one', 1],
     exCustom: ['ft.gym.custom', 'list', 1], tpls: ['ft.gym.tpl', 'list', 1], gymPlan: ['ft.gym.plan', 'map', 1], sessions: ['ft.gym.sessions', 'list', 1],
     active: ['ft.gym.active', 'one', 1], comeback: ['ft.gym.comeback', 'one', 1], exGear: ['ft.gym.gear', 'map', 1], combos: ['ft.combos.v1', 'list', 1],   // exGear (handoff parts 04-06): per exercise Machine Position { pos: [{ n, v }], note, at } and the chosen attachment att
     logPhr: ['ft.logphr.v1', 'map', 1],   // 0.7.1 Quick Log: typed phrase → food, so repeats need no AI matching
@@ -239,7 +239,7 @@ const Store = (() => {
     Object.entries(rescued).forEach(([k, txt]) => { if(!Object.values(rec).includes(txt)) rec[k] = txt; });
     return { app: 'tracker', version: VERSION, schema: SCHEMA, exportedAt: new Date().toISOString(), account: Account.current().id,
       foods: g('foods'), meals: g('meals'), supps: g('supps'), suppLog: g('suppLog'), fridge: g('fridge'), groc: g('groc'), dayLog: g('dayLog'), days: g('days'),
-      targets: g('targets'), plans: g('plans'), weights: g('weights'), profile: g('profile') || {},
+      targets: g('targets'), plans: g('plans'), weights: g('weights'), sleepLog: g('sleepLog'), profile: g('profile') || {},
       gym: { custom: g('exCustom'), tpl: g('tpls') || [], plan: g('gymPlan'), sessions: g('sessions'), comeback: g('comeback'), active: g('active'), gear: g('exGear') },
       combos: g('combos'), logPhr: g('logPhr'), foodFix: g('foodFix'), streak: g('streak'), athleteMem: load('athleteMem', null), chats: big.list('chat:').map(k => mirror.get(k)).filter(Boolean),
       muscleFlags: g('muscleFlags'), rechist: big.list('rechist:').map(k => mirror.get(k)).filter(Boolean), sync: M(), ...(Object.keys(rec).length ? { recovery: rec } : {}) };

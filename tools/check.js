@@ -826,6 +826,7 @@ const E2E = [
   { f: 'tools/coach-chat-e2e.js', ok: 'Coach chat e2e (date, calendar, keywords, retry, copy)', fail: 'Coach chat e2e', strict: true, t: 240000 },
   { f: 'tools/coach-charts-e2e.js', ok: 'coach charts + cards e2e', fail: 'coach charts + cards e2e', strict: true, t: 180000 },
   { f: 'tools/coach-dock-e2e.js', ok: 'coach docking e2e', fail: 'coach docking e2e', strict: false, t: 240000 },
+  { f: 'tools/lifters-e2e.js', ok: 'simulated lifters (weights that fit, increases they can do, no false cards) e2e', fail: 'simulated lifters e2e', strict: true, t: 180000 },
   { f: 'tools/set-memory-e2e.js', ok: 'set memory e2e', fail: 'set memory e2e', strict: false, t: 240000 },
   { f: 'tools/strength-e2e.js', ok: 'strength data e2e', fail: 'strength data e2e', strict: false, t: 240000 },
   { f: 'tools/muscle-sets-e2e.js', ok: 'muscle sets e2e', fail: 'muscle sets e2e', strict: false, t: 240000 },
@@ -856,7 +857,8 @@ function e2eAll() {
   return Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, worker)).then(calm).then(() => E2E.forEach((x, i) => { const r = res[i];
     if (!r.err) ok(`${x.ok}: ${(r.out.match(/^ok /gm) || []).length} browser cases pass (${x.f})${x.extra ? x.extra(r.out) : ''} · ${r.s.toFixed(0)} s`
       + (r.calm ? `\n      passed when run alone; with ${jobs} side by side it failed: ${r.calm}` : ''));
-    else fail(`${x.fail}: ${x.f}${r.err.killed ? ` (stopped after ${x.t / 1000} s)` : ''}\n` + (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL') || (!x.failOnly && /Error/.test(l))).join('\n')); }));
+    else fail(`${x.fail}: ${x.f}${r.err.killed ? ` (stopped after ${x.t / 1000} s)` : ''}\n` + (r.out || r.err.message).split('\n').filter(l => l.startsWith('FAIL') || (!x.failOnly && /Error/.test(l))).join('\n')
+      + (/^FAIL/m.test(r.out) ? '' : '\nstopped halfway: ' + String(r.err.message || '').split('\n').filter(l => /Error|Timeout|closed/i.test(l)).slice(0, 3).join(' | ').slice(0, 600))); }));
 }
 aiTests().then(() => process.argv.includes('--boot') ? boot().then(e2eAll) : null).then(() => {
   const partial = !process.argv.includes('--boot') ? ' (browser checks not run: add --boot)' : '';

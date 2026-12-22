@@ -20,12 +20,14 @@ let exGear = Store.load('exGear', {});   // Machine Position + attachment per ex
 let exCustom = cxRestore(Store.load('exCustom', [])), tpls = Store.load('tpls', null), gymPlan = Store.load('gymPlan', {}), sessions = Store.load('sessions', []), active = Store.load('active', null), comeback = Store.load('comeback', null);
 
 // V27: keyed on the list, its length AND its last id (removing one and importing another keeps the length the same)
-const EX = () => { const k = exCustom.length + '|' + ((exCustom[exCustom.length - 1] || {}).id || ''); return (_exc && _exc.a === exCustom && _exc.n === k) ? _exc.l : (_exc = { a: exCustom, n: k, l: LIB.concat(exCustom.map(normEx)) }).l; };
+const EX = () => { const n = exCustom.length, z = (exCustom[n - 1] || {}).id || ''; return (_exc && _exc.a === exCustom && _exc.n === n && _exc.z === z) ? _exc.l : (_exc = { a: exCustom, n, z, l: LIB.concat(exCustom.map(normEx)) }).l; };
 
 // V3 performance: a direct id → exercise lookup, rebuilt whenever EX() hands out a new list (same answers as EX().find, first match wins)
 let _exIdx = null;
 const exById = id => { const l = EX(); if(!_exIdx || _exIdx.l !== l){ const m = new Map(); l.forEach(x => { if(!m.has(x.id)) m.set(x.id, x); }); _exIdx = { l, m }; }
-  return _exIdx.m.get(id) || (LIB !== LIB_ALL && LIB_ALL.find(x => x.id === id)) || normEx({ id, en: id, el: id, m: 'other', e: 'machine', rest: 90 }); };   // a hidden tendon move in a saved workout still reads by its name
+  let x = _exIdx.m.get(id); if(x) return x;
+  // not in the list: a hidden tendon move in a saved workout still reads by its name, a deleted own exercise gets a plain stand-in. Kept, so an old workout does not search the whole library on every look-up
+  x = (LIB !== LIB_ALL && LIB_ALL.find(x => x.id === id)) || normEx({ id, en: id, el: id, m: 'other', e: 'machine', rest: 90 }); _exIdx.m.set(id, x); return x; };
 
 // 0.6.9: exercise names are titles — a capital on every word ("Lateral Raise")
 const exTitle = s => String(s || '').replace(/(^|[\s(\-/])(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
@@ -575,6 +577,11 @@ $('gRecV').addEventListener('click', e => {
   const p = e.target.closest('#recFig path[data-h]'), g = p && RecoveryCore.GROUP[p.dataset.h];
   if(g && (RecoveryPlus.compute().tr.evidence.sessionsTotal || injShown().some(f => f.head ? RecoveryCore.GROUP[f.head] === g : f.group === g))){ Phone.haptic(); recMuOpen(g); }   // no workouts yet: only a marked muscle opens
 });
+// Engines 1.0 fix 19: how long did you sleep (on the page and in the Sleep part of Recovery Insights): one tap saves, Undo in the message, the same tap again clears it
+{ const tap = e => { const b = e.target.closest('[data-slp]'); if(!b) return false; const was = sleepLog[todayKey()], now = sleepSet(+b.dataset.slp); Phone.haptic();
+    const back = () => { if(was == null) sleepSet(null); else { sleepLog[todayKey()] = was; Store.save('sleepLog', sleepLog); } renderRecovery(); };
+    toast(t(now == null ? 'slpOff' : 'slpSaved'), t('undo'), back, 'recovery'); const v = $('gRecV'); v.classList.add('rxquiet'); renderRecovery(); setTimeout(() => v.classList.remove('rxquiet'), 1200); return true; };
+  $('gRecV').addEventListener('click', tap); $('ovRecInsBd').addEventListener('click', tap); }
 // Recovery Insights: a part in the legend glides to its card
 $('ovRecInsBd').addEventListener('click', e => { const j = e.target.closest('[data-rsjump]'); if(!j) return; const c = $('ovRecInsBd').querySelector(`[data-rspart="${j.dataset.rsjump}"]`); if(!c) return;
   Phone.haptic(); c.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); c.classList.remove('rsflash'); void c.offsetWidth; c.classList.add('rsflash'); });

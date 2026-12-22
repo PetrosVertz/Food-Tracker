@@ -49,7 +49,7 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const jump = TL([...wk([1, 2, 3, 4, 5, 6], 1, 0, mk({ type: 'F' })), ...wk([1, 3, 5], 5, 1, mk())]); ok(jump.week.x >= 1.75 && jump.wp === 0 && jump.pts < n.pts - 12, `training load: suddenly twice the hard work is seen (${jump.pts}, ${jump.week.x}x)`);
   const easy = TL([...wk([1, 3, 5], 1, 0, (h, i) => ses(id(), h, [[EX3[i % 3][0], sets(2, { rir: 4 })]])), ...wk([1, 3, 5], 5, 1, mk())]); ok(easy.week.x < .6 && easy.wp === 15 && easy.pts > n.pts, `training load: less than usual is never a minus (${easy.pts}, ${easy.week.x}x)`);
   const nw = TL([ses(id(), 24, [['squat', sets(5)]]), ses(id(), 96, [['bench', sets(4)]])]); ok(nw.week === null && nw.wp === null && nw.mp === nw.pts && nw.max === 40 && nw.pts < 40, `training load: the first weeks count the muscles only, the usual week is still learned (${nw.pts})`);
-  const off = TL(wk([1, 3, 5], 5, 6, mk())); ok(off.off && off.daysOff >= 42 && off.pts === 40 && off.tired.length === 0, 'training load: 6 weeks off = rested, and marked as a long break');
+  const off = TL(wk([1, 3, 5], 5, 6, mk())); ok(off.longBreak && off.off === undefined && off.daysOff >= 42 && off.pts === 40 && off.tired.length === 0, 'training load: 6 weeks off = rested, and marked as a long break');
   ok(!n.off && n.tired.every(g => C.GROUPS10.includes(g)) && nw.tired[0] === 'quads', 'training load: names the muscles that still recover, the least recovered first');
   const past = NOW - 7 * D * H, p = C.trainingLoad({ tr: TR(three, past), sessions: three, now: past }); ok(p.week && p.pts === n.pts, 'training load: a past day is worked out only from the workouts finished before it');
   const f = deep(three); freeze(f); TL(f); ok(true, 'training load: the saved workouts are never changed'); }
@@ -284,6 +284,17 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   const t = TR(wk(10)), rd = C.buildOverallReadiness(t, null, null, null), s0 = C.snapshot({ tr: t, readiness: rd, now: NOW }), s1 = C.snapshot({ tr: t, readiness: rd, now: NOW, weeks: a });
   ok(s1.weeksLoad && s1.weeksLoad.status === 'accumulating' && s1.weeksLoad.hardWeeksInRow === 8 && !s0.weeksLoad && s1.snapshotId === s0.snapshotId && JSON.stringify(s1.overall) === JSON.stringify(s0.overall) && JSON.stringify(s1.groups) === JSON.stringify(s0.groups),
     'weeks: published as weeksLoad (estimated); readiness, groups and the snapshot id are unchanged (separate signal)'); }
+
+// Engines 1.0 fix 16: "I recover slower / faster / about normal" (the user's own correction, About You) is the start instead of age / experience, and stays half of the answer
+{ const one = [ses('a', 12, [['bench', sets(5)]])], idx = C.indexHistory(one, ex, loadOf), hrsOf = o => C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW, idx, calib: C.calibrate(idx, ex, NOW, o) }).groups.chest.hours;
+  const b = hrsOf({}), s = hrsOf({ said: 1.1 }), f = hrsOf({ said: .93 });
+  ok(s > b && f < b, `fix 16: "slower" gives the chest more hours, "faster" fewer (${f} / ${b} / ${s})`);
+  ok(hrsOf({ said: 1, prior: 1.15 }) === b, 'fix 16: "about normal" replaces the age / experience start');
+  const mk = Array.from({ length: 6 }, (_, i) => ses('c' + i, (6 - i) * 30, [['bench', sets(5, { w: 100, r: 5 })]])), ix = C.indexHistory(mk, ex, loadOf), own = C.calibrate(ix, ex, NOW).chest.f, said = C.calibrate(ix, ex, NOW, { said: 1.1 }).chest;
+  ok(own < 1 && said.f > own && said.f < 1.1 && said.said === true, `fix 16: workouts that say the opposite still count, but only for half (own ×${own}, said ×1.1 → ×${said.f})`);
+  ok(C.calibrate(idx, ex, NOW, { said: 9 }).chest.prior <= C.CFG.calib.max && C.calibrate(idx, ex, NOW, { said: .1 }).chest.prior >= C.CFG.calib.min, 'fix 16: bounded');
+  const t = C.trainingRecovery({ sessions: one, ex, loadOf, now: NOW, idx, calib: C.calibrate(idx, ex, NOW, { said: 1.1 }) }), sn = C.snapshot({ tr: t, readiness: C.buildOverallReadiness(t, null, null, null), now: NOW });
+  ok(sn.personal.groups.chest.basis === 'start' && sn.personal.groups.chest.said === true, 'fix 16: the snapshot says it is what the user said, not learned'); }
 
 // ---- Coaches 3.0 C9: which exercises tire this person most — a bounded factor per exercise, relative to its group's calibration
 { const ex2 = id => id === 'fly' ? { id: 'fly', mu: { chest_mid: 80, delt_front: 20 }, p: 'fly' } : ex(id);
