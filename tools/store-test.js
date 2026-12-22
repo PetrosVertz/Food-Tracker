@@ -608,6 +608,21 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(Store.snapshot().athleteMem.items[0].fu === '2026-12-07', 'memory follow-up day: in a backup');
 }
 
+// Away Mode (22 Dec 2026): profile.away rides in the profile: saved, in backups, old backups still import, damaged entries ignored on read
+{
+  const { Store, c } = boot({ 'ft.schema': '2' }), away = [{ from: '2026-12-19', to: null, why: 'travel' }], pf = { sex: 'm', away };
+  Store.save('profile', pf);
+  check(Store.snapshot().profile.away[0].from === '2026-12-19', 'away: in a backup (inside profile)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  check(B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: pf }).next.profile.away.length === 1, 'away: a backup fills a phone that has none');
+  check(B.plan({ ...base, profile: pf }, { foods: [], profile: { sex: 'm' } }).next.profile.away[0].why === 'travel', 'away: an old backup without it imports and keeps yours');
+  const cx = { profile: { away: [null, 5, { from: 'x' }, { from: '2026-12-01', to: '2026-11-01', why: 'travel' }, { from: '2026-12-01', to: '2026-12-03', why: 'sick' }] }, todayKey: () => '2026-12-22', console };
+  vm.createContext(cx); vm.runInContext(fs.readFileSync(path.join(root, 'js/away.js'), 'utf8') + ';this.A = Away;', cx);
+  check(cx.A.list().length === 1 && cx.A.isOff('2026-12-02') && !cx.A.isOff('2026-12-04') && !cx.A.now() && cx.profile.away.length === 5, 'away: damaged entries are ignored, never deleted');
+}
+
 // Coaches 3.0 B4: profile.thinksOff (lines of "What Your Coach Thinks Of You" the user said are not right) rides in the profile; CoachThinks reads it
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

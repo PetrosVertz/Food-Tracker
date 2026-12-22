@@ -18,6 +18,8 @@ const CoachThinks = (() => {
   const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions.filter(s => s && s.date) : [];
   const loc = () => typeof lang !== 'undefined' && lang === 'el' ? 'el-GR' : 'en-GB';
   const wdName = (wd, many) => { const d = new Date(2026, 10, 1 + ((wd - 0 + 7) % 7)); /* 1 Nov 2026 is a Sunday */ const n = d.toLocaleDateString(loc(), { weekday: 'long' }); return many && loc() === 'en-GB' ? n + 's' : n; };
+  // Away Mode (js/away.js): away days are no evidence about habits; reach(n) = how far back n days at home go
+  const offDay = d => typeof Away !== 'undefined' && Away.isOff(d), reach = n => typeof Away !== 'undefined' ? Away.reach(n) : n;
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + T_('thkAnd') + ' ' + a[a.length - 1];
 
   // the keys the user said are not right (last 60 days); damaged entries are ignored
@@ -61,7 +63,7 @@ const CoachThinks = (() => {
     let mt = null; try{ mt = St && St.maintenance ? St.maintenance() : null; }catch(e){}
     if(mt) out.push({ key: 'maint', group: 'food', text: T_('thkMaint', { m: F(mt.kcal) }), sub: T_('thkMaintSub', { n: mt.days }) });
     if(typeof dayLog !== 'undefined' && typeof targetFor === 'function' && St && St.counts){ let n = 0, hit = 0;
-      for(let i = 1; i <= 14; i++){ const d = addD(today(), -i); if(!St.counts(d)) continue; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !tg.p) continue; n++;
+      for(let i = 1, R = reach(14); i <= R; i++){ const d = addD(today(), -i); if(!St.counts(d)) continue; let tg = null; try{ tg = targetFor(d); }catch(e){} if(!tg || !tg.p) continue; n++;
         if((dayLog[d] || []).reduce((a, e) => a + (+e.p || 0), 0) >= tg.p * .9) hit++; }
       if(n >= 5) out.push({ key: 'protein', group: 'food', text: T_('thkProtein', { a: hit, b: n }), sub: T_('thkProteinSub') }); }
     let tw = null; try{ tw = St && St.trendWeight && typeof weights !== 'undefined' ? St.trendWeight(weights) : null; }catch(e){}
@@ -71,8 +73,8 @@ const CoachThinks = (() => {
     // Coaches 3.0 C13: the strength goals they stated, with the honest timeline (one line each)
     let sg = []; try{ sg = St && St.strengthGoals ? St.strengthGoals() : []; }catch(e){}
     sg.forEach(x => { let e = null; try{ e = St.strengthEta(x); }catch(err){} const s = strengthText(e); if(s) out.push({ key: 'sgoal', group: 'gym', text: s, sub: T_('thkSGoalSub') }); });
-    const ss = S().filter(s => s.date >= addD(today(), -56) && s.date < today()), first = ss.map(s => s.date).sort()[0];
-    if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY / 7) || 1)), days = new Set(ss.map(s => s.date)).size;
+    const ss = S().filter(s => s.date >= addD(today(), -reach(56)) && s.date < today() && !offDay(s.date)), first = ss.map(s => s.date).sort()[0];
+    if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round(((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY - (typeof Away !== 'undefined' ? Away.count(first, addD(today(), -1)) : 0)) / 7) || 1)), days = new Set(ss.map(s => s.date)).size;
       const plan = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0;
       out.push({ key: 'days', group: 'gym', text: T_('thkDays', { n: F(Math.round(days / wks * 10) / 10) }), sub: plan ? T_('thkDaysPlan', { p: plan }) : T_('thkDaysSub', { w: wks }) });
       const by = [0, 0, 0, 0, 0, 0, 0]; [...new Set(ss.map(s => s.date))].forEach(d => { by[new Date(d + 'T12:00:00').getDay()]++; });
@@ -121,9 +123,9 @@ const CoachThinks = (() => {
   // ---- how well the app knows you, 0-100: the basics, weigh-ins, complete food days, workouts, what you told the coaches, chats ----
   function meter(){ const p = P() || {}, St = typeof AthleteState !== 'undefined' ? AthleteState : null; let s = 0;
     s += (p.sex ? 4 : 0) + (+p.height > 0 ? 4 : 0) + (+p.age > 0 ? 4 : 0) + (typeof targets !== 'undefined' && targets && targets.goal ? 3 : 0);   // 15
-    const w = typeof weights !== 'undefined' && weights ? Object.keys(weights).filter(d => d >= addD(today(), -28) && +weights[d] > 30).length : 0; s += Math.min(15, w * 15 / 6);   // 15: 6 weigh-ins in 4 weeks
-    let cd = 0; if(St && St.counts) for(let i = 1; i <= 28; i++) if(St.counts(addD(today(), -i))) cd++; s += Math.min(25, cd * 25 / 18);   // 25: 18 complete days in 4 weeks
-    s += Math.min(25, S().filter(x => x.date >= addD(today(), -56)).length * 25 / 12);   // 25: 12 workouts in 8 weeks
+    const w = typeof weights !== 'undefined' && weights ? Object.keys(weights).filter(d => d >= addD(today(), -reach(28)) && +weights[d] > 30).length : 0; s += Math.min(15, w * 15 / 6);   // 15: 6 weigh-ins in 4 weeks
+    let cd = 0; if(St && St.counts) for(let i = 1, R = reach(28); i <= R; i++) if(St.counts(addD(today(), -i))) cd++; s += Math.min(25, cd * 25 / 18);   // 25: 18 complete days in 4 weeks
+    s += Math.min(25, S().filter(x => x.date >= addD(today(), -reach(56))).length * 25 / 12);   // 25: 12 workouts in 8 weeks
     let mem = 0; try{ mem = typeof AthleteMemory !== 'undefined' ? AthleteMemory.list().length : 0; }catch(e){} s += Math.min(10, mem * 10 / 4);   // 10: 4 things told
     let ch = 0; try{ ch = typeof AthleteChats !== 'undefined' && AthleteChats.days ? ['chef', 'gym'].reduce((a, c) => a + ((AthleteChats.days(c) || []).length), 0) : 0; }catch(e){} s += Math.min(10, ch * 10 / 6);   // 10: 6 days of chats
     const pct = Math.round(Math.max(0, Math.min(100, s)));
