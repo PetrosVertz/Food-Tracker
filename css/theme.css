@@ -1510,17 +1510,30 @@ section.page>header .hbtns{align-items:center}
 body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 110px;opacity:0!important;pointer-events:none}
 @media (prefers-reduced-motion: reduce){ :is(#fab,#fab2,.coachpill){transition:none} }
 /* a slimmer hero card */
-#pgToday .macrocard{padding:var(--s3) var(--s4)!important;margin-top:var(--s2)}
+#pgToday .macrocard{padding:var(--s3) var(--s4)!important;margin-top:2px}   /* 12 px under the Gym Day pill, with the gap above it */
 #pgToday .mrow.hero{margin-top:var(--s2)}
 #pgToday .advwrap{margin-top:var(--s2);padding-top:var(--s1)}
-/* the gym-day card is one slim line (about 44 px): icon + Gym Day / Rest Day, then Start and Skip */
-#dBlocks .remind.gdline{height:44px;min-height:0;padding:0 6px 0 var(--s3)!important;margin:var(--s2) 0 0;align-items:center;gap:var(--s2);animation:none;container-type:inline-size}
-#dBlocks .gdline .gdlab{flex:1;min-width:0;text-align:left;font-size:var(--fs-body);font-weight:var(--w-bold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the gym-day card: one slim pill (44 px) as wide as its content, centred (owner 22 Dec): icon + Gym Day / Rest Day + streak, then Skip and Workout */
+#dBlocks .remind.gdline{width:fit-content;max-width:100%;height:44px;min-height:0;padding:0 5px 0 var(--s3)!important;margin:var(--s2) auto 0;align-items:center;gap:10px;border-radius:999px;animation:none}
+#dBlocks .gdline .gdlab{flex:0 1 auto;min-width:0;text-align:left;font-size:17px;font-weight:var(--w-bold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dBlocks .gdline.rest .gymdayic{color:var(--t-muted)}
-#dBlocks .gdline .gymdaybtns{gap:2px}
-#dBlocks .gdline .gymstartbtn{height:32px;padding:0 14px;border:0;background:var(--t-accent);color:var(--t-on);font-size:var(--fs-label);font-weight:var(--w-bold)}
-#dBlocks .gdline .skipbtn{height:32px;padding:0 10px;margin:0;border:0!important;background:none!important;color:var(--t-muted);font-size:var(--fs-label);font-weight:var(--w-med)}
-@container (max-width:250px){ #dBlocks .gdline [data-skipday]{display:none} }
+#dBlocks .gdline .stkbub.gdstk{margin-left:-6px}
+#dBlocks .gdline .gymdaybtns>*{height:32px;margin:0;padding:0 14px;border:0;border-radius:999px;font-size:14px;line-height:1;font-weight:var(--w-bold);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .18s ease-out}
+#dBlocks .gdline .gymstartbtn{background:var(--t-accent);color:var(--t-on)}
+#dBlocks .gdline .skipbtn{background:var(--t-danger);color:var(--t-done-ink)}
+#dBlocks .gdline .undobtn{background:color-mix(in srgb,var(--t-text) 14%,var(--t-card));color:var(--t-text);font-family:inherit;cursor:pointer}
+#dBlocks .gdline .gddone{background:var(--t-gold);color:#0f1113}   /* everything done = gold */
+#dBlocks .gdline .holdbtn.holding{transform:scale(.96)}
+#dBlocks .gdline .hfill{background:color-mix(in srgb,currentColor 28%,transparent)}
+/* words that do not fit (gdFit() in js/gym.js): first the icon goes and the type gets smaller, then smaller again */
+#dBlocks .remind.gdline.tight{gap:var(--s2)}
+#dBlocks .gdline.tight .gymdayic{display:none}
+#dBlocks .gdline.tight .gdlab{font-size:15px}
+#dBlocks .gdline.tight .gymdaybtns>*{font-size:13px;padding:0 10px}
+#dBlocks .remind.gdline.tighter{gap:5px;padding-left:10px!important}
+#dBlocks .gdline.tighter .gdlab{font-size:12px}
+#dBlocks .gdline.tighter .gymdaybtns{gap:4px}
+#dBlocks .gdline.tighter .gymdaybtns>*{font-size:11px;padding:0 6px}
 
 /* ======================= 0.8 (24 Nov): look tweaks ======================= */
 /* tab bars / main selectors: no border, just a slightly lighter dark fill (Light keeps its own) */
@@ -1568,10 +1581,6 @@ body.pillsunk .rail{transform:translateX(-50%) translateY(8px) scale(.78);transi
 #dEatenFold>summary .eyest{width:26px;height:26px;border-radius:50%;margin-left:var(--s2);flex:0 0 auto;position:relative;top:0;align-self:center}
 #dEatenFold>summary .eyest svg{width:15px;height:15px}
 #dEatenFold>summary::after{margin-left:auto!important}
-/* the gym / rest day line: the label a little bigger and moved away from the dumbbell; Skip + a Workout bubble on the right */
-#dBlocks .gdline{gap:var(--s3)}
-#dBlocks .gdline .gdlab{font-size:17px;padding-left:var(--s2)}
-#dBlocks .gdline .gymstartbtn{height:34px;padding:0 16px;font-size:var(--fs-body)}
 
 /* ======================= 0.8 (24 Nov): Logged Foods line — Fill My Macros pill, always open, soft fade under the title ======================= */
 /* no arrow any more: the list is always open and the Fill My Macros pill sits where the arrow was */
@@ -1608,9 +1617,6 @@ body.pillsunk .rail{transform:translateX(-50%) translateY(8px) scale(.78);transi
 .toast.slow:not(.show){transition:transform 1.2s cubic-bezier(.4,0,.6,1),opacity 1.2s ease!important}
 @media (prefers-reduced-motion: reduce){ .toast.slow,.toast.slow:not(.show){transition:opacity .8s ease!important} }
 .toast.slow #toastAct{margin-left:auto;padding:5px 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.2px;color:var(--t-toast-act,#3d6b00);background:color-mix(in srgb,var(--t-toast-act,#3d6b00) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t-toast-act,#3d6b00) 45%,transparent)}
-
-/* the Workout / Resume pill on the Gym Day / Rest Day line: smaller, hugging its word */
-#dBlocks .gdline .gymstartbtn{height:28px;padding:0 12px;font-size:13px;line-height:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;letter-spacing:0}
 
 /* pop-up icon: a small tilted icon on the left saying where the message comes from (ui.js toastKind) */
 .toast .toastic{flex:0 0 auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:var(--t-toast-act,#3d6b00)}   /* no circle behind it; the icon leans a little, like it is tilted */
@@ -2553,10 +2559,7 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 
 /* owner 17 Dec (#7 #8): the streak is a plain icon + number, no pill. On My Food Log it sits right after the Gym Day / Rest Day title
    (still a button: tap opens the streak window); on Gym Buddy the header bubble loses its pill too */
-#dBlocks .gdline .gdlab{flex:0 1 auto}
-#dBlocks .gdline .gymdaybtns{margin-left:auto}
 .stkbub.gdstk,#pgGym>header .stkbub{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;height:34px;min-width:34px;gap:3px;flex:0 0 auto}
-.stkbub.gdstk{margin-left:2px}
 .stkbub.gdstk b{font-size:var(--fs-label)}
 #pgToday>header .left h1{padding:0 var(--s4)!important}
 /* owner 17 Dec (#5): nothing logged → the Logged Foods title reads "No Logged Foods", faint; no empty card */
