@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 0.7.11 batches 1 + 2 (docs/fixes-0.7.11.md) in the real app (Playwright): camera / scan button (#1, #5), Reopen pill (#2), Save As New Workout
-// leave-out (#7), pull-down close (#8), drum picker (#9), drop stage ticks (#14), drop chain memory (#15), coach from the pill closes to a bubble (#19); Skip Exercise (#3), Left/Right chain (#10), Start Workout vs Week Planner (#6).
+// leave-out (#7), pull-down close (#8), drum picker (#9), drop stage ticks (#14), drop chain memory (#15), coach from the pill closes back into the pill, a moved bubble stays (#19); Skip Exercise (#3), Left/Right chain (#10), Start Workout vs Week Planner (#6).
 // Run: node tools/fixes-0711-e2e.js   (exit 1 = a check failed)
 const fs = require('fs'), path = require('path'), http = require('http');
 const root = path.join(__dirname, '..');
@@ -43,13 +43,30 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   ok(await p.evaluate(() => !document.getElementById('coachPick').classList.contains('open')), '#1 second press folds them back');
   ok(await p.evaluate(() => Math.abs(new DOMMatrix(getComputedStyle(document.getElementById('coachChips')).transform).m41) < 3), '#1 the quick pills slide back');
 
-  // ---- #19: a low saved bubble spot no longer lands it on the pill
-  await p.close(); p = await boot({ ui: { coachBub_gym: { s: 'r', y: .95 } } });
-  await p.evaluate(() => { location.hash = 'gym'; }); await p.waitForTimeout(600);
-  await p.evaluate(() => { AI.hasKey = () => true; aiGate(); document.getElementById('cp-gym').click(); }); await p.waitForTimeout(700);
-  await p.evaluate(() => Coach.minimize()); await p.waitForTimeout(800);
-  const pos = await p.evaluate(() => { const b = document.getElementById('cb-gym'); return b ? b.getBoundingClientRect().top : -1; });
-  ok(pos > 0 && pos < 400, '#19 opened from the pill, closed: a bubble at the top, not on the pill (' + Math.round(pos) + ')');
+  // ---- #19, changed by the owner on 22 Dec 2026: opened from the pill, closing goes back into the pill; only moving the bubble itself (also out of its open chat) makes it stay a bubble
+  for(const [id, pg] of [['chef', 'today'], ['gym', 'gym']]){
+    await p.close(); p = await boot(); await p.evaluate(pg => { location.hash = pg; AI.hasKey = () => true; aiGate(); }, pg); await p.addStyleTag({ content: '#toast{display:none!important}' });   // a passing notice may lie over the bubble
+    await p.waitForTimeout(900);
+    const st = () => p.evaluate(id => { const b = document.getElementById('cb-' + id), pl = document.getElementById('cp-' + id), r = b && b.getBoundingClientRect();
+      return { b: r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }, n: document.querySelectorAll('.coachbub').length, pill: !pl.classList.contains('hide') && pl.getClientRects().length > 0 && +getComputedStyle(pl).opacity > .95, open: document.getElementById('ovCoach').classList.contains('open') }; }, id);
+    const drag = async (x, y) => { const v = await st(); await p.mouse.move(v.b.x, v.b.y); await p.mouse.down(); await p.mouse.move(v.b.x - 6, v.b.y + 14, { steps: 3 }); await p.mouse.move(x, y, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(900); };
+    for(const how of ['back arrow', 'bubble tap']){
+      await p.click('#cp-' + id); await p.waitForTimeout(700); let v = await st(); ok(v.open && v.b && !v.pill, `#19 ${id}: the pill opens the chat as a bubble`);
+      if(how === 'bubble tap') await p.mouse.click(v.b.x, v.b.y);
+      else await p.click('#coachBack');
+      await p.waitForTimeout(1200); v = await st(); ok(!v.open && !v.n && v.pill, `#19 ${id}: closed (${how}): back in its pill, no bubble left`); }
+    // the bubble itself moved while its chat is open: the chat closes, the bubble follows the finger and stays
+    await p.click('#cp-' + id); await p.waitForTimeout(700); const o = await st(); await p.mouse.move(o.b.x, o.b.y); await p.mouse.down(); await p.mouse.move(o.b.x - 6, o.b.y + 14, { steps: 3 }); await p.mouse.move(70, 420, { steps: 12 }); await p.waitForTimeout(400);
+    const m = await st(); ok(!m.open && m.b && Math.hypot(m.b.x - 70, m.b.y - 420) < 4, `#19 ${id}: pulled out of its chat: the chat closes, the bubble is under the finger`);
+    await p.mouse.up(); await p.waitForTimeout(900); const a = await st(); ok(a.b && !a.open && !a.pill && a.b.x < 60 && Math.abs(a.b.y - 420) < 4, `#19 ${id}: moved: it stays a bubble where it was left`);
+    await p.mouse.click(a.b.x, a.b.y); await p.waitForTimeout(700); ok((await st()).open, `#19 ${id}: the moved bubble opens its chat`);
+    await p.click('#coachBack'); await p.waitForTimeout(1000); const z = await st(); ok(!z.open && z.b && !z.pill && Math.hypot(z.b.x - a.b.x, z.b.y - a.b.y) < 3, `#19 ${id}: closed again: still a bubble, in the same place`);
+    await p.click('#cb-' + id); await p.waitForTimeout(700); await drag(300, 800); const q = await st(); ok(!q.n && q.pill && !q.open, `#19 ${id}: pulled from its chat onto the pill's spot: back in its pill`); }
+  // the chat led to a page without the pill: no bubble left behind, the pill is back on its own page
+  await p.close(); p = await boot(); await p.evaluate(() => { location.hash = 'today'; AI.hasKey = () => true; aiGate(); }); await p.waitForTimeout(700);
+  await p.click('#cp-chef'); await p.waitForTimeout(700); await p.evaluate(() => { Coach.minimize(); location.hash = 'gym'; }); await p.waitForTimeout(1000);
+  ok(await p.evaluate(() => !document.querySelector('.coachbub')), '#19 closed onto another page: no bubble left behind');
+  await p.evaluate(() => { location.hash = 'today'; }); await p.waitForTimeout(1000); ok(await p.evaluate(() => !document.getElementById('cp-chef').classList.contains('hide')), '#19 the pill waits on its own page');
 
   // ---- #7: Save As New Workout, a change left out
   await p.close(); p = await boot();
