@@ -132,24 +132,31 @@ const AthleteState = (() => {
   // Coaches 3.0 C10, Engines 1.0 fix 9: the training level → how fast weights go up (GymIntel.progression), how long "stuck" takes, the weekly set
   // band (setBand) and how the coaches talk. Three things together, the measured one first:
   //   lifts   how strong each ranked lift of the last 90 days is for their sex and size (rankStrength in js/rank-v04.js: the rank's own maths on one
-  //           fixed scale, so a new season or an easier ladder never changes anybody's coaching); the median, 2+ lifts done in 2+ workouts.
-  //           Platinum = intermediate, Diamond = advanced. (Until 22 Dec 2026: 1RM ÷ body weight, which called strong heavier people beginners.)
+  //           fixed scale, so a new season or an easier ladder never changes anybody's coaching). Only the big lifts (BIG; machines are never
+  //           ranked): the best one per kind (push, pull, legs) and the middle of the kinds, so curls or legs they rarely train do not make a
+  //           beginner (owner, Dec 2026: "I am not a beginner"); one kind only: the middle of its lifts. 2+ lifts, each done in 2+ workouts.
+  //           Platinum = intermediate, Diamond = advanced. Beginner only when no kind reaches Platinum; one strong and one light kind and
+  //           nothing else = unknown, no guess
   //   months  12+ calendar months with 4+ workouts in the app = at least intermediate
-  //   typed   the Athlete Profile's experience: "over 3 years" = at least intermediate; "1-3 years" with lifts from Gold = intermediate; with no
+  //   typed   the Athlete Profile's experience: 1-3 years or more = at least intermediate, light lifts or not; with no
   //           measured lift their own answer is the level (AthleteProfile.experienceLevel). It never makes anybody advanced against their lifts
   // unknown: nothing measured and nothing typed (a lifter new to the app is never called a beginner without numbers). basis: strength | typed | history.
   // Not Right on About You (key 'exp') turns it off everywhere. Kept until workouts, profile or weigh-ins change (an edit on the same day counts).
-  const LVL = { plat: 9, dia: 12, gold: 6, days: 90, months: 12 };
+  const LVL = { plat: 9, dia: 12, days: 90, months: 12 };
+  const BIG = Object.fromEntries([['push', 'bench incline_bench decline_bench db_bench incline_db decline_db floor_press dips ohp db_shoulder push_press'],
+    ['pull', 'pullup chinup wide_pullup neutral_pullup bb_row pendlay_row tbar_row db_row chest_supported_row seal_row'],
+    ['legs', 'squat front_squat box_squat deadlift sumo_deadlift trap_bar_dl rdl hip_thrust bulgarian lunges']].flatMap(([k, l]) => l.split(' ').map(id => [id, k])));
   let EXP = null;
   function experience(){ const k = [today(), (g('sessions') || []).length, ver.sessions || 0, ver.profile || 0, ver.weights || 0, (g('profile') || {}).sex || '', (g('profile') || {}).expSelf || '', g('latestWeight') ? g('latestWeight')() : ''].join('|');
     if(EXP && EXP.k === k) return EXP.v; let v = null; try{ v = experience_(); }catch(e){ v = { level: 'unknown' }; } EXP = { k, v }; return v; }
   function experience_(){ const S = (g('sessions') || []).filter(s => s && s.date), mon = {}; S.forEach(s => { const m = s.date.slice(0, 7); mon[m] = (mon[m] || 0) + 1; });
-    const months = Object.values(mon).filter(n => n >= 4).length, P = g('profile') || {}, typed = ['new', 'some', 'years'].includes(P.expSelf) ? P.expSelf : null, rs = g('rankStrength'), from = addD(today(), -LVL.days), cnt = {}, ns = [];
+    const months = Object.values(mon).filter(n => n >= 4).length, P = g('profile') || {}, typed = ['new', 'some', 'years'].includes(P.expSelf) ? P.expSelf : null, rs = g('rankStrength'), from = addD(today(), -LVL.days), cnt = {}, ns = [], kinds = {};
     if(rs){ S.filter(s => s.date >= from).forEach(s => new Set((s.exercises || []).map(x => x && x.exId).filter(Boolean)).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }));
-      Object.keys(cnt).filter(id => cnt[id] >= 2).forEach(id => { const n = rs(id, from); if(n != null) ns.push(n); }); }
-    const med = ns.length >= 2 ? ns.sort((a, b) => a - b)[Math.floor((ns.length - 1) / 2)] : null, out = (level, basis) => ({ level, months, lifts: ns.length, strength: med, basis });
+      Object.keys(cnt).filter(id => cnt[id] >= 2 && BIG[id]).forEach(id => { const n = rs(id, from), q = BIG[id]; if(n != null){ ns.push(n); kinds[q] = Math.max(n, kinds[q] ?? -1); } }); }
+    const ks = Object.values(kinds), use = ks.length >= 2 ? ks : ns, med = ns.length >= 2 ? use.slice().sort((a, b) => a - b)[Math.floor((use.length - 1) / 2)] : null, out = (level, basis) => ({ level, months, lifts: ns.length, strength: med, basis });
     if(med != null){ if(med >= LVL.dia) return out('advanced', 'strength'); if(med >= LVL.plat) return out('intermediate', 'strength');
-      if(months >= LVL.months) return out('intermediate', 'history'); if(typed === 'years' || (typed === 'some' && med >= LVL.gold)) return out('intermediate', 'typed'); return out('beginner', 'strength'); }
+      if(months >= LVL.months) return out('intermediate', 'history'); if(typed === 'years' || typed === 'some') return out('intermediate', 'typed');
+      return use.some(n => n >= LVL.plat) ? out('unknown', 'none') : out('beginner', 'strength'); }
     return months >= LVL.months && typed !== 'years' ? out('intermediate', 'history') : out('unknown', 'none'); }
   // how many hard sets a week a muscle needs to grow, by level (the coaches' band): [enough for most, plenty]. Beginners grow on less
   const SETBAND = { beginner: [6, 12], intermediate: [10, 20], advanced: [12, 20], unknown: [10, 20] };
