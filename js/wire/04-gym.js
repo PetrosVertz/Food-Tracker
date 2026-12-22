@@ -20,12 +20,14 @@ let exGear = Store.load('exGear', {});   // Machine Position + attachment per ex
 let exCustom = cxRestore(Store.load('exCustom', [])), tpls = Store.load('tpls', null), gymPlan = Store.load('gymPlan', {}), sessions = Store.load('sessions', []), active = Store.load('active', null), comeback = Store.load('comeback', null);
 
 // V27: keyed on the list, its length AND its last id (removing one and importing another keeps the length the same)
-const EX = () => { const k = exCustom.length + '|' + ((exCustom[exCustom.length - 1] || {}).id || ''); return (_exc && _exc.a === exCustom && _exc.n === k) ? _exc.l : (_exc = { a: exCustom, n: k, l: LIB.concat(exCustom.map(normEx)) }).l; };
+const EX = () => { const n = exCustom.length, z = (exCustom[n - 1] || {}).id || ''; return (_exc && _exc.a === exCustom && _exc.n === n && _exc.z === z) ? _exc.l : (_exc = { a: exCustom, n, z, l: LIB.concat(exCustom.map(normEx)) }).l; };
 
 // V3 performance: a direct id → exercise lookup, rebuilt whenever EX() hands out a new list (same answers as EX().find, first match wins)
 let _exIdx = null;
 const exById = id => { const l = EX(); if(!_exIdx || _exIdx.l !== l){ const m = new Map(); l.forEach(x => { if(!m.has(x.id)) m.set(x.id, x); }); _exIdx = { l, m }; }
-  return _exIdx.m.get(id) || (LIB !== LIB_ALL && LIB_ALL.find(x => x.id === id)) || normEx({ id, en: id, el: id, m: 'other', e: 'machine', rest: 90 }); };   // a hidden tendon move in a saved workout still reads by its name
+  let x = _exIdx.m.get(id); if(x) return x;
+  // not in the list: a hidden tendon move in a saved workout still reads by its name, a deleted own exercise gets a plain stand-in. Kept, so an old workout does not search the whole library on every look-up
+  x = (LIB !== LIB_ALL && LIB_ALL.find(x => x.id === id)) || normEx({ id, en: id, el: id, m: 'other', e: 'machine', rest: 90 }); _exIdx.m.set(id, x); return x; };
 
 // 0.6.9: exercise names are titles — a capital on every word ("Lateral Raise")
 const exTitle = s => String(s || '').replace(/(^|[\s(\-/])(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
