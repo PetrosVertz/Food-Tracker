@@ -168,7 +168,7 @@ const S = (w, r, o) => ({ id: Math.random().toString(36).slice(2), type: 'N', w:
   await p.close(); p = await boot({ sessions: [fresh, tired], active: act([plan(14, false), { exId: 'ohp', reps: '8', rest: 90, sets: [S('', '', { done: false }), S('', '', { done: false })] }]) });
   mm = await p.evaluate(() => setMemory(active.exercises[1], active.id));
   ok(mm.M1 && mm.M1.w === '42' && mm.M2.w === '40', '#13 after 14 sets (tired): memory comes from the tired workout (' + (mm.M1 && mm.M1.w) + ' / ' + (mm.M2 && mm.M2.w) + ' kg)');
-  ok(await p.evaluate(() => exSpot(sessions.find(s => s.id === 'T1'), 1) === 15 && exSpot(sessions.find(s => s.id === 'F1'), 0) === 0), '#13 the spot is read from the saved order of the workout (15 sets before, 0 sets before)');
+  ok(await p.evaluate(() => exSpot(sessions.find(s => s.id === 'T1'), 1) === 15 && exTired(sessions.find(s => s.id === 'T1'), 1) > 5 && exSpot(sessions.find(s => s.id === 'F1'), 0) === 0), '#13 the spot is read from the saved order of the workout (15 sets before, 0 sets before)');
 
   // ---- Batch 4 #16: the same lift done tired counts a little more in Strength by Muscle
   await p.close();
