@@ -126,15 +126,20 @@ const AthleteActions = (() => {
         const val = nm(v); const tp = val === 'rest' || val === 'none' ? null : TP.find(x => nm(x.name) === val); if(!tp && val !== 'rest' && val !== 'none') return { error: 'entry' };
         ch.push({ wd, tpl: val === 'rest' ? 'rest' : val === 'none' ? null : tp.id, label: tp ? tp.name : T(val === 'rest' ? 'actRest' : 'actNone'), k }); }
       if(!ch.length) return { error: 'items' };
-      return { title: T('actPlan'), sub: ch.map(c => `${c.k}: ${c.label}`).join(' · '), body: typeof gcPlanCheck === 'function' ? gcPlanCheck(ch) : '', apply(){   // item 16: injuries + recovery checked before Apply const was = JSON.parse(JSON.stringify(P));
+      return { title: T('actPlan'), sub: ch.map(c => `${c.k}: ${c.label}`).join(' · '), body: typeof gcPlanCheck === 'function' ? gcPlanCheck(ch) : '', apply(){   // item 16: injuries + recovery checked before Apply
+        const was = JSON.parse(JSON.stringify(P));
         ch.forEach(c => { if(c.tpl) P[c.wd] = { ...(P[c.wd] || {}), tpl: c.tpl }; else delete P[c.wd]; }); if(g('saveG')('plan') === false){ Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); return null; } redraw();
         return () => { Object.keys(P).forEach(k => delete P[k]); Object.assign(P, was); g('saveG')('plan'); redraw(); }; } }; } },
-    saveWorkout: { coach: 'gym', desc: 'save a workout to their saved workouts {name, type: push|pull|legs|upper|lower|full, exercises: [{name: exact library name, sets, reps: "8-12", rest: seconds}]} — use several (plus setWeekPlan) for a multi-week programme or a deload week (lighter copies); a warm-up set is just an extra light set in the plan', check(a){
+    saveWorkout: { coach: 'gym', desc: 'save a workout to their saved workouts {name, type: push|pull|legs|upper|lower|full, exercises: [{name: exact library name, sets, reps: "8-12", rest: seconds}]} — use several (plus setWeekPlan) for a multi-week programme (for a deload week use lightWeek); a warm-up set is just an extra light set in the plan', check(a){
       if(typeof gcWorkout !== 'function') return { error: 'bad' }; const r = gcWorkout({ name: clean(a.name, 40), type: a.type, exercises: Array.isArray(a.exercises) ? a.exercises.slice(0, 10) : [] }); if(!r || !r.tpl) return { error: 'entry' };
       const tp = r.tpl, names = tp.exercises.map(e => `${typeof exName === 'function' ? exName(e.exId) : e.exId} ${e.sets}×${e.reps}`).join(', ');
       return { title: T('actSaveWk', { n: tp.name }), ref: tp.name, sub: names, body: typeof gcRecCheck === 'function' ? gcRecCheck(tp.exercises) : '', apply(){ const TP = g('tpls'); if(!TP) return null; const x = { ...JSON.parse(JSON.stringify(tp)), id: g('uid')() }; TP.push(x);
         if(g('saveG')('tpl') === false){ TP.splice(TP.indexOf(x), 1); return null; } redraw();
         return () => { const k = TP.indexOf(x); if(k > -1){ TP.splice(k, 1); g('saveG')('tpl'); redraw(); } }; } }; } },
+    lightWeek: { coach: 'gym', desc: 'turn their Light Week on or off {on: true|false}: 7 days with about 60% of the sets and about 10% less weight in every workout they start, and nothing from it is judged. Offer it when they are worn down, come back from being ill, or ask for a deload; prefer it to saving lighter copies of workouts', check(a){
+      if(typeof lightWk !== 'function' || typeof setLightWk !== 'function') return { error: 'bad' }; const on = a.on !== false && a.on !== 'false'; if(on === !!lightWk()) return { error: 'entry' };
+      return { title: T(on ? 'actLwOn' : 'actLwOff'), sub: T(on ? 'lwOff' : 'actLwOffSub'), apply(){ const was = profile.lightWk; if(!setLightWk(on)) return null; redraw();
+        return () => { if(was) profile.lightWk = was; else delete profile.lightWk; saveProfile(); redraw(); }; } }; } },
     reportSoreness: { coach: 'both', desc: 'when the user says a muscle feels different from what RECOVERY+ shows (e.g. "legs still wrecked" while it says ready, or fresh while it says recovering), offer a soreness slider card {group: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves|legs}; their rating adjusts the RECOVERY+ estimate for 1-2 days (bounded)', check(a){
       const G = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves', 'legs'], grp = nm(a.group).replace(/\s+/g, '_'); if(!G.includes(grp)) return { error: 'entry' };
       if(typeof AthleteMemory === 'undefined') return { error: 'bad' };
@@ -244,6 +249,7 @@ const AthleteActions = (() => {
       return sp.length ? [T('whySupp', { d: dShow(day), n: sp.filter(s => d.takes && (d.takes[s.id] || []).length).length, m: sp.length })] : []; },
     setWeekPlan: () => [...why.plan(), ...why.workouts(), ...why.recovery()],
     saveWorkout: () => [T('whySaved', { n: (g('tpls') || []).length }), ...why.workouts(), ...why.recovery()],
+    lightWeek: () => [...why.said(), ...why.workouts(), ...why.recovery()],
     reportSoreness: () => [...why.said(), ...why.recovery()],
     markHealed: a => { const F = g('injFlags') || [], q = nm(a.muscle).replace(/\s+/g, '_'), f = F.find(x => nm(x.head || '') === q || nm(x.group) === q || (q.length > 3 && nm((x.head || '') + ' ' + x.group).includes(q)));
       return [...why.said(), ...(f && f.at ? [T('whyFlag', { n: typeof injName === 'function' ? injName(f) : (f.head || f.group), d: dShow(new Date(f.at).toLocaleDateString('en-CA')) })] : [])]; },
@@ -279,11 +285,13 @@ const AthleteActions = (() => {
   // part 2: markHealed for an open injury the user told a coach (memory kind 'injury'), found by its muscle; Undo opens it again
   function healedSaid(a){
     if(typeof AthleteMemory === 'undefined' || typeof AthleteGuard === 'undefined') return { error: 'entry' };
-    const p = AthleteGuard.partOf(String(a.muscle || '').replace(/_/g, ' ')), x = p && AthleteMemory.all().find(m => m.kind === 'injury' && m.key && m.open !== false && (AthleteGuard.partOf((m.key || '') + ' ' + m.text) || {}).group === p.group);
+    const p = AthleteGuard.partOf(String(a.muscle || '').replace(/_/g, ' ')), namesOf = m => AthleteGuard.partsOf(String(m.key || '').replace(/^\w+:/, '') + ', ' + m.text), x = p && AthleteMemory.all().find(m => m.kind === 'injury' && m.key && m.open !== false && namesOf(m).some(q => q.group === p.group));
     if(!x) return { error: 'entry' };
-    return { title: T('actHealed', { n: clean(x.text, 40) }), sub: T('actHealedSub'), apply(){ const y = AthleteMemory.all().find(m => m.id === x.id); if(!y || y.open === false) return null;
-      const r = AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text, healed: true }], 'gym', {}); if(!r || !r.closed || !r.closed.length) return null; redraw();
-      return () => { AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text }], 'gym', {}); redraw(); }; } };
+    // Engines 1.0 fix 3: one note can name two muscles ("knee and shoulder"): healing one keeps the other open, as its own note
+    const rest = namesOf(x).filter(q => q.group !== p.group).map(q => (q.head || q.group).replace(/_/g, ' ')), left = m => rest.map(w => ({ kind: 'injury', topic: m.topic || 'gym', key: 'injury:' + w, text: w + ' hurts' }));
+    return { title: T('actHealed', { n: rest.length ? (p.head || p.group).replace(/_/g, ' ') : clean(x.text, 40) }), sub: T('actHealedSub'), apply(){ const y = AthleteMemory.all().find(m => m.id === x.id); if(!y || y.open === false) return null;
+      const r = AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text, healed: true }], 'gym', {}); if(!r || !r.closed || !r.closed.length) return null; if(rest.length) AthleteMemory.accept(left(y), 'gym', {}); redraw();
+      return () => { if(rest.length) AthleteMemory.accept(left(y).map(z => ({ ...z, healed: true })), 'gym', {}); AthleteMemory.accept([{ kind: 'injury', topic: y.topic || 'gym', key: y.key, text: y.text }], 'gym', {}); redraw(); }; } };
   }
   // a generic Discard / Apply card. spec: { title, sub, body, why, basis: [lines] (C4: the "Why?" fold), apply() → undo | null, onDone(result), off() (Apply disabled while true), sore }
   const FIXED = new Set(['changeFood', 'deleteFood', 'moveFood', 'changeNutrition', 'fixWorkout']);   // Corrections For Review (js/fixlog.js): a coach changed something already saved

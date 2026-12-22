@@ -227,12 +227,12 @@ $('nxBody').addEventListener('click', async e => {
   try{
     const done = active.exercises.map(x => `${exById(x.exId).en}: ${x.sets.filter(s => s.done && s.type !== 'W').map(s => `${s.w}x${s.r}`).join(', ') || 'planned'}`).join('; ');
     const wk = hitsFrom(sessions.filter(s => -daysUntil(s.date) <= 6), false), wkTxt = Object.entries(wk).map(([h, v]) => `${HEADS[h][0]} ${Math.round(v)} sets`).join(', ');
-    const names = EX().filter(x => x.m !== 'cardio').map(x => x.en).join('; ');
+    const av = AthleteGuard.avoid(), names = EX().filter(x => x.m !== 'cardio' && !(av && av(x.id))).map(x => x.en).join('; ');   // Engines 1.0 fix 3: nothing that loads a hurt muscle is on the list
     const r = await gemini(`You are a gym coach. Today's workout type: ${active.type}. Done so far: ${done || 'nothing yet'}. Hard sets per muscle in the last 7 days: ${wkTxt || 'none'}. Goal: ${targets ? targets.goal : 'build muscle'}.
 ${gymStyleRule()}${AI.knows('gym')}
 Suggest the 3 best next exercises to balance this session (fill muscles that are missing, avoid overdoing ones already hit). Pick ONLY from this list, using the exact English names: ${names}.
 Reply in ${lang === 'el' ? 'Greek' : 'English'} for the "why". Return ONLY JSON: {"picks":[{"name":string,"why":string,"sets":number,"reps":string}]}`, null, (i, n) => { ai.textContent = `${t('gThinking')} ${i}/${n}`; });
-    const picks = (r.picks || []).map(p => ({ ...p, ex: EX().find(x => norm(x.en) === norm(p.name)) || EX().find(x => norm(x.en).includes(norm(p.name)) || norm(p.name).includes(norm(x.en))) })).filter(p => p.ex);
+    const picks = (r.picks || []).map(p => ({ ...p, ex: EX().find(x => norm(x.en) === norm(p.name)) || EX().find(x => norm(x.en).includes(norm(p.name)) || norm(p.name).includes(norm(x.en))) })).filter(p => p.ex && !(av && av(p.ex.id)));
     $('nxAIOut').innerHTML = picks.map(p => `<div class="nxrow"><small class="rmeta">${esc(p.why || '')}${p.sets ? ` · ${p.sets}×${esc(p.reps || '')}` : ''} ${AI.badge()}</small>${exTiles([p.ex])}</div>`).join('') || `<p class="hint">${t('nothingHere')}</p>`;
     ai.remove();
   }catch(err){ ai.disabled = false; ai.innerHTML = t('nxAI') + ' ' + AI.badge(); $('nxAIOut').innerHTML = `<p class="hint">${esc(err.message)}</p>`; }
@@ -282,7 +282,8 @@ async function finishWorkout(auto){
   const ups = RankFx.upList(ses, rk), downs = rk.filter(c => c.kind === 'down'); if(ups.length){ ses.rankUps = ups; saveG('ses'); }
   if(comeback && comebackFactor() >= 1){ comeback = null; saveG('cb'); }
   active = null; saveG('act'); REST = null; SSNEXT = null; _recMapV = null;
-  if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent) $('restBar').classList.add('hide');
+  if(typeof AthleteScore !== 'undefined') try{ AthleteScore.afterWorkout(ses); }catch(e){ console.warn('scorecard', e); }   // Learning 1.0: the next-weight suggestions, checked at the next workout (silent)
+  $('restBar').classList.add('hide');
   close('ovSession');
   if(auto === true){ const achAuto = AchUI.afterWorkout(); if(achAuto.length) setTimeout(() => AchUI.announce(achAuto), 900); renderAll(); toast(t('autoEnded', { t: fmtClock(fromMin(end.getHours() * 60 + end.getMinutes())) }), undefined, undefined, 'workout'); RankFx.play(rk.slice(0, 3)); return true; }
   if(gOn('sound')) Phone.sound('done');
@@ -559,7 +560,8 @@ $('ormEx').addEventListener('change', ormHint);
 $('ormSave').addEventListener('click', saveOrm);
 $('rkList').addEventListener('click', e => { const b = e.target.closest('[data-rkpick]'); if(b) togglePick(b.dataset.rkpick); });
 $('rkSearch').addEventListener('input', drawRankPick); $('stAllSearch').addEventListener('input', drawStatAll);
-$('stAllList').addEventListener('click', e => { const b = e.target.closest('[data-statpin2]'); if(b) togglePin(b.dataset.statpin2).then(drawStatAll); });   // View All: the same pin, same saved order $('rkReset').addEventListener('click', resetRankPick);
+$('stAllList').addEventListener('click', e => { const b = e.target.closest('[data-statpin2]'); if(b) togglePin(b.dataset.statpin2).then(drawStatAll); });   // View All: the same pin, same saved order
+$('rkReset').addEventListener('click', resetRankPick);
 $('ormList').addEventListener('click', e => { const b = e.target.closest('[data-ormdel]'); if(b){ Phone.haptic(); delOrm(b.dataset.ormdel); } });
 $('pfBody').addEventListener('click', e => { if(!e.target.closest('[data-tierbody]')) return; Phone.haptic(); openSettings(); setTimeout(() => { fillSettings(); open('ovSBody'); }, 360); });
 
@@ -576,6 +578,7 @@ $('ovRecInsBd').addEventListener('click', e => { const j = e.target.closest('[da
   Phone.haptic(); c.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); c.classList.remove('rsflash'); void c.offsetWidth; c.classList.add('rsflash'); });
 // Workout Readiness: a row opens (one at a time, remembered for this visit); a muscle in it slides its window in; Start = the usual Start Workout
 $('ovRecWkBd').addEventListener('click', e => {
+  if(e.target.closest('[data-lightwk]')){ Phone.haptic(); const on = !lightWk(); if(!setLightWk(on)) return; toast(t(on ? 'lwToastOn' : 'lwToastOff'), undefined, undefined, 'recovery'); renderRecovery(); return; }
   const m = e.target.closest('[data-recmu]'); if(m){ Phone.haptic(); recMuOpen(m.dataset.recmu); return; }
   const h = e.target.closest('.rswrh'); if(!h) return; const row = h.closest('[data-recwk]'); Phone.haptic();
   REC_WK = row.dataset.recwk; $('ovRecWkBd').querySelectorAll('[data-recwk]').forEach(r => { const on = r === row; r.classList.toggle('open', on); r.querySelector('.rswrh').setAttribute('aria-expanded', on); });

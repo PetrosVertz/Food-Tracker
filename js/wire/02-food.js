@@ -284,6 +284,7 @@ Return ONLY JSON: {"title":string,"servings":number,"minutes":number,"ingredient
 Rules: amounts in grams for the whole batch (liquids: 1 ml = 1 g), weighed raw as they go in (dry pasta and rice, raw meat). Include cooking oil explicitly. 3–10 ingredients, 4–10 short clear steps. name_en is a plain generic English food name (e.g. "chicken breast", "olive oil", "onion", "beef mince").
 Foods the user already has (prefer them when they fit): ${have || 'none listed'}${AI.dietRules()}${AI.knows('food', 'fridge')}`, null, { onTry, signal: ctl.signal, robot: 'chef', mood: 'cook' });   // Athlete OS: Fridge AI (recipe for a dish); the Food Coach cooks it (owner 2026-12-15)
     const v = Recipes.validate(r); if(!v.ok) throw new Error(t('rpBad'));
+    if(typeof AthleteGuard !== 'undefined'){ const gd = AthleteGuard.recipe(v.recipe); if(gd.strict) throw Object.assign(new Error(t('guardRecipe', { n: gd.block.join(', ') })), { guard: true }); }   // Engines 1.0 fix 2: the prompt has the allergies, the answer is checked too
     showRecipe(v.recipe, 'ai', true);
   }catch(err){ if(!err.cancelled){ $('suggestHint').textContent = t('recipeFail', { e: err.message }); $('suggestHint').classList.add('warn'); } }
   finally{ recCtl = null; btn.textContent = t('suggestRecipe'); }
@@ -296,11 +297,12 @@ function showRecipe(r, src, cook){
   RV = { r, n: r.servings || 1, src, cook: !!cook, savedId: null }; pendingRecipe = r; drawRecipeSheet(); open('ovRecipe'); }
 function drawRecipeSheet(){
   const { r, n, cook } = RV, nu = Recipes.nutrition(r, n), k = n / (r.servings || 1), step = (d, ic, lbl) => `<button type="button" data-rvn="${d}" aria-label="${esc(t(lbl))}" ${(d < 0 && n <= 1) || (d > 0 && n >= 12) ? 'disabled' : ''}>${svgIcon(ic, 18, 2.6)}</button>`;
-  const nut = nu.complete ? `<div class="rvnut">${t('rpNutFull')}</div>` : `<div class="rvnut est">${nu.missing.length === nu.rows.length ? t('rpNutNone') : t('rpNutEst', { m: esc(nu.missing.join(', ')) })}</div>`;
+  const nut = nu.complete ? `<div class="rvnut">${t('rpNutFull')}</div>` : `<div class="rvnut est">${nu.missing.length === nu.rows.length ? t('rpNutNone') : t('rpNutEst', { m: esc(nu.missing.join(', ')) })}</div>`, gd = typeof AthleteGuard !== 'undefined' ? AthleteGuard.recipe(r).note : '';
   $('rBody').innerHTML = `<div class="recipe"><b>${esc(r.title)}</b>
     <div class="rmeta">${[RV.src === 'ai' ? t('rpAi') : t('rpPreset'), r.minutes ? t('minutes', { n: r.minutes }) : ''].filter(Boolean).join(' · ')}</div></div>
     ${cook ? '' : `<div class="rvstep"><span class="rvl">${t('rpServings')}</span>${step(-1, 'minus', 'rpMore')}<output aria-live="polite">${n}</output>${step(1, 'plus', 'rpLess')}</div>`}
     ${nu.kcal || nu.protein ? `<div class="macroline"><span class="m kc"><b>${nu.kcal}</b> kcal</span><span class="m p">P <b>${fmt(nu.protein)}</b></span><span class="m c">C <b>${fmt(nu.carbs)}</b></span><span class="m f">F <b>${fmt(nu.fat)}</b></span> <small class="rmeta">${nu.complete ? '' : '≈ '}${t('rpPerServing')}</small></div>` : ''}${nut}
+    ${gd ? `<div class="fpwarn">${svgIcon('warn', 16, 2.2)}<span>${esc(gd)}</span></div>` : ''}
     <div class="recipe"><div class="sgroup">${t('ingredients')}</div><ul>${r.ingredients.map(i => `<li>${esc(i.name)} — ${rvFmt(Math.round(i.grams * k * 10) / 10)}${i.note ? ` (${esc(i.note)})` : ''}</li>`).join('')}</ul>
     <div class="sgroup">${t('steps')}</div><ol>${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
   $('rvx').classList.toggle('hide', cook); $('rShop').classList.toggle('hide', !kitchenOn()); $('rLog').classList.toggle('hide', !nu.complete);

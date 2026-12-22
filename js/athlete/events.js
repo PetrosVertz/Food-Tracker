@@ -37,7 +37,7 @@ const AthleteEvents = (() => {
     athleteMem: { '*': 'memory.updated' },
   };
   // device-only names that still matter to athlete state (no record diff exists for them)
-  const PLAIN = { athleteMem: 'memory.updated', aiKnow: 'patterns.rebuilt' };
+  const PLAIN = { athleteMem: 'memory.updated', muscleFlags: 'recovery.mark_changed', aiKnow: 'patterns.rebuilt' };   // Engines 1.0 fix 3: a muscle mark set or healed changes what every coach may say
 
   function remember(id){ if(seen.has(id)) return false; seen.add(id); seenQ.push(id); if(seenQ.length > SEEN_MAX) seen.delete(seenQ.shift()); return true; }
   function deliver(ev){

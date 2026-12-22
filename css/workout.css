@@ -1950,11 +1950,11 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxctx .radsw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 0;font-size:15px;font-weight:500;color:var(--t-text)}
 .rxrule{color:var(--t-muted);font-size:12px;margin:14px 0 2px}
 /* ---------- RECOVERY+ cards (owner 21 Dec 2026, mock-up mockups/recovery-score): score card · slim Workout Readiness · big body card; the page scrolls;
-   windows #ovRecIns / #ovRecWk / #ovRecMu. Part colours --rx-sl / --rx-fd / --rx-rs (fills) and -ink (text, >= 4.5:1 in both themes);
+   windows #ovRecIns / #ovRecWk / #ovRecMu. Part colours --rx-sl / --rx-fd / --rx-tl (fills) and -ink (text, >= 4.5:1 in both themes);
    marks --rx-inj (injured) / --rx-str (strained). Motion lives in css/motion.css (RECOVERY+ block). ---------- */
-:root{--rx-sl:#7d86ff;--rx-sl-ink:#9aa1ff;--rx-fd:#ff4fa8;--rx-fd-ink:#ff6fb8;--rx-rs:#2fdcff;--rx-rs-ink:#5ee4ff;--rx-dim:.24;--rx-glow:1;
+:root{--rx-sl:#7d86ff;--rx-sl-ink:#9aa1ff;--rx-fd:#ff4fa8;--rx-fd-ink:#ff6fb8;--rx-tl:#2fdcff;--rx-tl-ink:#5ee4ff;--rx-dim:.24;--rx-glow:1;
   --rx-inj:#e5484d;--rx-inj-ink:#ff7a7e;--rx-str:#f59e0b;--rx-str-ink:#fbbf4a}
-:root[data-theme="light"]{--rx-sl:#5b63f0;--rx-sl-ink:#3d43c4;--rx-fd:#ec3a92;--rx-fd-ink:#a8155f;--rx-rs:#0bb8de;--rx-rs-ink:#006f88;--rx-dim:.2;--rx-glow:0;
+:root[data-theme="light"]{--rx-sl:#5b63f0;--rx-sl-ink:#3d43c4;--rx-fd:#ec3a92;--rx-fd-ink:#a8155f;--rx-tl:#0bb8de;--rx-tl-ink:#006f88;--rx-dim:.2;--rx-glow:0;
   --rx-inj:#d93036;--rx-inj-ink:#b01e24;--rx-str:#d97706;--rx-str-ink:#8a4b00}
 /* state colours by data-k: fill --k, text --ki */
 :is(#gRecV,.rswin) [data-k]{--k:var(--rx-unk);--ki:var(--t-muted)}
@@ -1974,19 +1974,20 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxwkn{display:flex;align-items:center;gap:8px;min-width:0} .rxwkn b{font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rxpc{display:flex;align-items:center;gap:4px;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ki)}
 .rxtag{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:8px;background:var(--t-card2);color:var(--t-muted)}
+.rxtag:is([data-k="inj"],[data-k="str"]){background:color-mix(in srgb,var(--k) 18%,transparent);color:var(--ki)}
 .rxtag.ok{background:color-mix(in srgb,var(--rx-ring) 20%,transparent);color:var(--rx-okt)}
 .rxbar2{display:block;height:8px;border-radius:8px;background:var(--rx-track);overflow:hidden} .rxbar2.sm{height:6px}
 .rxbar2 i{display:block;height:100%;width:var(--w,0);border-radius:inherit;background:var(--k,var(--rx-unk))}
 .rxwk p,.rxwkno{margin:6px 0 0;color:var(--t-muted);font-size:13.5px;line-height:1.4}
 /* the score: word + legend on the left, the ring on the right */
 .rstop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
-.rsl{min-width:0} .rsword{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-bottom:6px}
+.rsl{flex:1 1 0;min-width:0} .rsword{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-bottom:6px}
 .rsparts{display:block;color:var(--t-muted);font-size:12px;margin:-4px 0 6px}
 .rslegs{display:flex;flex-direction:column;gap:4px}
-.rsleg{display:flex;align-items:center;gap:8px;white-space:nowrap;font:inherit;font-size:14px;color:var(--t-text);background:none;border:0;padding:0;text-align:left}
+.rsleg{display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;color:var(--t-text);background:none;border:0;padding:0;text-align:left}
 button.rsleg{cursor:pointer;padding:2px 0}
 .rsleg i{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 calc(var(--rx-glow) * 8px) var(--c)}
-.rsleg b{font-weight:600} .rsleg span{font-variant-numeric:tabular-nums;color:var(--ci)} .rsleg.dim i{opacity:.35;box-shadow:none} .rsleg.dim span{color:var(--t-muted)}
+.rsleg b{font-weight:600;min-width:0;line-height:1.15} .rsleg span{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ci)} .rsleg.dim i{opacity:.35;box-shadow:none} .rsleg.dim span{color:var(--t-muted)}
 .rsring{position:relative;width:var(--sz);height:var(--sz);flex:none;display:block}
 .rsring svg{width:100%;height:100%;display:block;overflow:visible}
 .rsgt,.rsgf{fill:none;stroke:var(--c);stroke-width:20;stroke-linecap:round}
@@ -1995,6 +1996,7 @@ button.rsleg{cursor:pointer;padding:2px 0}
 .rsring>span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .rsring b{font-size:calc(var(--sz) * .28);font-weight:800;line-height:1} .rsring small{font-size:9.5px;font-weight:600;color:var(--t-muted);letter-spacing:.03em;margin-top:2px}
 .rsring.gold b{color:var(--t-gold-ink,var(--t-gold))}
+@media(max-width:359px){.rsring{--sz:96px!important}}
 /* the body: a plain card (no title, no key); front and back side by side fill its whole width, so muscles are easy to press; the page scrolls */
 .rxbody2{padding:18px 4px;background:radial-gradient(circle at 50% 42%,var(--rx-spot),transparent 62%),var(--t-card)}
 .rxbody2 #recFig{gap:4px;align-items:flex-start} .rxbody2 #recFig>span{display:block;min-width:0}
@@ -2033,6 +2035,8 @@ button.rsleg{cursor:pointer;padding:2px 0}
 .rswn{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap} .rswn b{font-size:16px}
 .rswrh .rxpc{font-size:17px} .rswrh .rxpc svg{color:var(--t-muted);transition:transform .3s var(--rx-ease)} .rswr.open .rswrh .rxpc svg{transform:rotate(90deg)}
 .rswrs{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--t-muted);margin-top:7px} .rswrs b{color:var(--ki);white-space:nowrap}
+.rxlw{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px} .rxlwtx{min-width:0} .rxlwtx b{display:block;font-size:15px;color:var(--t-text)} .rxlwtx small{display:block;font-size:12.5px;line-height:1.35;color:var(--t-muted);margin-top:3px}
+.rxkick .rxtag{margin-left:8px}
 .rswmus{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s var(--rx-ease)} .rswr.open .rswmus{grid-template-rows:1fr}
 .rswmus>div{min-height:0;overflow:hidden} .rswmi{margin-top:10px;padding:4px 12px;background:var(--t-card2);border-radius:14px}
 .rswm,.rshr,.rswk{width:100%;display:grid;align-items:center;gap:10px;font:inherit;font-size:13px;color:var(--t-text);background:none;border:0;padding:7px 0;text-align:left}

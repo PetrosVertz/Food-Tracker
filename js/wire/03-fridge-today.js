@@ -294,7 +294,7 @@ $('planBtn').addEventListener('click', async () => {
   Phone.haptic(); planCtl = new AbortController(); const ctl = planCtl; planBusy(true);
   try{
     const r = await gemini(planPrompt(), null, null, ctl.signal, { quiet: true });
-    planKeep(r);
+    planKeep(r, n => toast(n, undefined, undefined, 'warning'));
     setTimeout(() => $('planShow').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }catch(err){ if(!err.cancelled) toast(t('planFail', { e: err.message }), undefined, undefined, 'warning'); renderPlan(); }
   finally{ planCtl = null; planBusy(false); }

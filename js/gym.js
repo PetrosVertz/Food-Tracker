@@ -27,13 +27,21 @@ function exIcon(x, size){
     <path d="${f[2]}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f[0]}" cy="${f[1]}" r="3.6" fill="${col}"/></svg>`;
 }
 
+// ---------- Light Week (Engines 1.0 fix 4, owner 21 Dec 2026) ----------
+// One tap: 7 days with about 60% of the sets and about 10% less weight. Saved as profile.lightWk = its first day ('YYYY-MM-DD'); every workout started in it
+// carries light: true, so nothing it did is ever judged (GymIntel.light() is the one reader). → { day: 1-7, left } | null
+function lightWk(){ const d = profile && profile.lightWk; if(typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null; const n = 1 - daysUntil(d); return n >= 1 && n <= 7 ? { day: n, left: 7 - n } : null; }
+function setLightWk(on){ const was = profile.lightWk; if(on) profile.lightWk = todayKey(); else delete profile.lightWk; if(saveProfile() === false){ if(was) profile.lightWk = was; else delete profile.lightWk; return false; } return true; }
+const lwSets = n => Math.max(1, Math.round(n * .6));
+const lightSes = id => GymIntel.light().has(id);   // a light workout (Light Week, or clearly easier than usual)
+
 // ---------- history helpers ----------
 function exHistory(exId, excludeId){
   return sessions.filter(s => s.id !== excludeId && exCalibOk(exId, s)).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
-    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), tired: exTired(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
+    return { date: s.date, start: s.start, ...(lightSes(s.id) ? { light: true } : {}), cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), tired: exTired(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // a working set that counts as work done: no warm-up, drop stage, Right half of a pair or skipped side
@@ -192,7 +200,8 @@ const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l =
 const MEM_BREAK_D = 21, memDay = ses => Date.parse(String(ses.start || ses.date || '').slice(0, 10)) || 0;
 const memScore = s => { const w = +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };
 function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
-  const list = sessions.filter(s => s.id !== exclId && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
+  const LS = GymIntel.light(), some = sessions.some(s => s.id !== exclId && !LS.has(s.id) && (s.exercises || []).some(z => z.exId === x.exId && (z.sets || []).some(q => q && q.done)));   // easy workouts are not remembered as your numbers
+  const list = sessions.filter(s => s.id !== exclId && !(some && LS.has(s.id)) && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
     .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
   if(!list.length) return out;
   // #13 (finer since 22 Dec 2026, exTired): when some past workouts had this exercise about as tired as today, only those are remembered.
@@ -221,14 +230,15 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
 function sugReps(sug){ const r = String(sug.r); if(!/-/.test(r)) return r; const [lo, hi] = r.split('-').map(Number), last = sug.last && sug.last.top ? +sug.last.top.r : 0;
   return String(sug.act === 'increase' || sug.act === 'lighten' || !last ? lo : Math.max(lo, Math.min(hi, last))); }
 // the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
-function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId);
+function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId), lite = !!sug && sug.act === 'light';
   let prev = null;
   return x.sets.map((s, j) => { const m = mem[sl[j]];
     // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
     let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: sugReps(sug) } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
-    if(m && sug && sug.cb && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
+    if(m && sug && (sug.cb || lite) && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
     if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
-    const xd = {}; if(s.type !== 'W' && m) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
+    if(m && lite && s.type !== 'W' && !s.drop && !hold) ph.r = sugReps(sug);   // Light Week: easy reps, and none of last time's extras (reps in reserve, negatives, half reps)
+    const xd = {}; if(s.type !== 'W' && m && !lite) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
     if(s.type !== 'W' && !s.drop && (s.w !== '' || s.r !== '' || m)){ const xo = {}; SX_KEYS.forEach(k => { const v = sxHas(s, k) ? +s[k] : s.dx && s.dx[k] ? undefined : xd[k]; if(v !== undefined) xo[k] = v; });
       prev = { w: s.w || ph.w, r: s.r || ph.r, x: xo }; }
     return { ph, xd, mem: !!m }; }); }
@@ -240,7 +250,8 @@ function setAdopt(x, j){ const s = x.sets[j]; if(!s) return; if(s.type !== 'W' &
   delete s.dx; }
 function sxDismiss(s, k){ s.dx = { ...(s.dx || {}), [k]: 1 }; }
 // new rows: a set that was a failure set last time starts with its F mark again (a draft until ticked; one tap changes it)
-function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x)) return; const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
+function memTypes(x, rows){ if(!x || isCardio(x.exId) || atOn(x) || (active && active.light)) return;   // Light Week: no set starts as a failure set
+  const mem = setMemory(x, active && active.id), sl = setSlots(x.sets);
   rows.forEach(z => { const m = mem[sl[x.sets.indexOf(z)]]; if(m && m.f && z.type === 'N' && !z.drop && !z.done) z.type = 'F'; if(m && m.ul && z.side === 'L' && !z.done && z.ul == null) z.ul = 1; });   // 0.7.11 #10: a pair unlinked last time starts unlinked
   memDropRows(x, rows, mem, sl); }
 // owner C6.4 / H5.2: a set that had a drop set last time shows its remembered drop stages again, automatically, as grey draft rows under it
@@ -257,22 +268,24 @@ function memDrop(x, rows){ if(atOn(x)) return; const mem = setMemory(x, active &
   rows.forEach(z => { if(!z.done && mem[sl[x.sets.indexOf(z)]]) z.w = ''; }); }
 
 function startSession(tpl){
-  const now = new Date(), gap = gapDays();
+  const now = new Date(), gap = gapDays(), lw = lightWk();
   if(gap !== null && gap >= 14 && !comeback){
-    const ref = {}; sessions.forEach(s => s.exercises.forEach(x => { const h = exHistory(x.exId); if(h.length) ref[x.exId] = +h[h.length - 1].top.w; }));
+    const ref = {}; sessions.forEach(s => s.exercises.forEach(x => { const h = exHistory(x.exId), n = h.filter(z => !z.light); if(h.length) ref[x.exId] = +(n.length ? n : h).pop().top.w; }));
     comeback = { at: now.toISOString(), base: cbBase(gap), gap, ref }; saveG('cb');
   }
-  active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [],
-    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
+  active = { id: uid(), date: todayKey(), start: now.toISOString(), clock0: tpl && tpl.exercises.length ? now.getTime() : null, tplId: tpl ? tpl.id : null, name: tpl ? tpl.name : '', type: tpl ? tpl.type : 'full', prs: [], ...(lw ? { light: true } : {}),
+    exercises: tpl ? tpl.exercises.map(e => ({ exId: e.exId, reps: e.reps, rest: e.rest ?? exById(e.exId).rest, sets: Array.from({ length: lw && !isCardio(e.exId) ? lwSets(e.sets || 3) : e.sets || 3 }, () => newSet()), ...(e.ss ? { ss: e.ss } : {}) })) : [] };
   normalizeSS(active.exercises);   // only neighbours stay linked
   active.exercises.forEach((x, i) => { const e = tpl && tpl.exercises[i]; cvInit(x); if(e && e.uni !== undefined ? e.uni : wantUni(x.exId)) makeUni(x, true); });   // one side at a time: L / R sets
   active.exercises.forEach(x => { memTypes(x, x.sets); attInit(x); });   // Refinements #7 (+ the attachment remembered for the exercise, part 06): a set that was a failure set last time starts marked F (draft)
   saveG('act');
   // today becomes a gym day; discarding the workout puts the day back as it was
   const tk = todayKey(), di = dayInfo(tk); active.dayBefore = days[tk] ? { ...days[tk] } : null;
-  days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: fromMin(now.getHours() * 60 + now.getMinutes()) };   // Dec 2026 (owner): the real start time is the default (the old switch is gone) delete days[tk].guessed; saveDays();
+  days[tk] = { ...di, type: 'gym', work: workKind(active.type), time: fromMin(now.getHours() * 60 + now.getMinutes()) };   // Dec 2026 (owner): the real start time is the default (the old switch is gone)
+  delete days[tk].guessed; saveDays();
   close('ovTplPick'); close('ovStart'); renderAll(); openSession(); setTimeout(gcNudgeCheck, 900);   // 0.7.11 #3: a skipped-3-times exercise gets its swap offer (a dot on the coach) from the start
   if(tpl && active.exercises.length) gcWarmupHint();
+  if(lw && active.exercises.length) toast(t('lwStart'), undefined, undefined, 'workout');
   if(!active.exercises.length){ EMPTY_START = true; $('sesAddEx').click(); }   // an empty workout goes straight to the exercise list; picking one starts it
 }
 // Gym Coach, when a saved workout is started: "I would suggest warm-ups for these", 1-2 light sets (kg x reps) for each lift that has a known working weight.
@@ -643,7 +656,7 @@ const wheelHint = (x, k) => t(k === 'uni' || k === 'lb' ? 'whToggle' : 'whOpenS'
 // graphics chip (transform + opacity only) instead of redrawing the whole wheel each frame. The gradients sit once in a hidden <svg> (WHEEL_DEFS).
 const WHEEL_DEFS = (() => { const gr = (id, r, a, b) => `<radialGradient id="${id}" cx="180" cy="180" r="${r}" gradientUnits="userSpaceOnUse"><stop offset=".35" style="stop-color:var(${a})"/><stop offset="1" style="stop-color:var(${b})"/></radialGradient>`;
   return `<svg class="wdefs" width="0" height="0" aria-hidden="true"><defs>${gr('ewSl', 175, '--ew-sl0', '--ew-sl1')}${gr('ewAct', 185, '--ew-act0', '--ew-act1')}${gr('ewOn', 175, '--ew-on0', '--ew-on1')}${gr('ewAtt', 185, '--ew-att0', '--ew-att1')}${gr('ewGold', 185, '--ew-gold0', '--ew-gold1')}${gr('ewGoldOn', 175, '--ew-goldon0', '--ew-goldon1')}</defs></svg>`; })();
-function wheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (C + r * Math.cos(a)).toFixed(1) + ',' + (C + r * Math.sin(a)).toFixed(1);
+function toolWheelHtml(x){ const N = 7, C = 180, R0 = 62, R1 = 168, pt = (r, a) => (C + r * Math.cos(a)).toFixed(1) + ',' + (C + r * Math.sin(a)).toFixed(1);
   const sl = WHEEL_KEYS.map((k, i) => { const a0 = -Math.PI / 2 - Math.PI / N + i * 2 * Math.PI / N, a1 = a0 + 2 * Math.PI / N, m = (a0 + a1) / 2, rm = (R0 + R1) / 2 + 4;
     const d = `M${pt(R0, a0)}L${pt(R1, a0)}A${R1},${R1} 0 0 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0},${R0} 0 0 0 ${pt(R0, a0)}Z`, hl = `M${pt(165, a0 + .08)}A165,165 0 0 1 ${pt(165, a1 - .08)}`;
     const lx = C + rm * Math.cos(m), ly = C + rm * Math.sin(m), can = wheelCan(x, k), on = can && wheelOn(x, k), lbl = esc(can ? wheelLbl(x, k) : t('whUnav'));   // a slice that does not apply: "Unavailable", greyed, never grows
@@ -660,7 +673,7 @@ function wheelEl(){ let w = $('exWheel'); if(w) return w;
   w.innerHTML = '<div class="ewbg"></div><div class="ewbox" role="menu"></div>'; document.body.appendChild(w); return w; }
 // opens over the card, centred on the screen's width, a little below the button; it grows out of the button (transform-origin = the button)
 function wheelOpen(xi, btn){ const x = active && active.exercises[xi]; if(!x || !btn) return; const w = wheelEl(), box = w.querySelector('.ewbox');
-  clearTimeout(w._tm); box.innerHTML = wheelHtml(x);
+  clearTimeout(w._tm); box.innerHTML = toolWheelHtml(x);
   const b = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, sz = Math.min(340, vw - 24, vh - 120), left = (vw - sz) / 2, top = Math.max(12, Math.min(b.bottom + 6, vh - sz - 60));
   Object.assign(box.style, { width: sz + 'px', height: sz + 'px', left: left + 'px', top: top + 'px', transformOrigin: `${(b.left + b.width / 2 - left).toFixed(0)}px ${(b.top + b.height / 2 - top).toFixed(0)}px` });
   WHEEL = { xi, hot: null, went: false, cx: left + sz / 2, cy: top + sz / 2, k: sz / 360, btn };
@@ -831,20 +844,24 @@ function drawSwap(){
   const x = active.exercises[SW.xi], ex = exById(x.exId), mu = ex.mu || {}, q = (SW.q || '').trim(), cardio = isCardio(ex.id);
   const pool = EX().filter(a => a.id !== ex.id && isCardio(a.id) === cardio);
   const score = a => Math.round(swapMatch(mu, a.mu || {}) * 100);
+  // Engines 1.0 fix 3: an exercise that loads a hurt muscle is swapped for one that spares it: compared by its OTHER muscles, nothing that loads the hurt
+  // one; when nothing is close, the muscles today's workout still misses. A search still finds every exercise.
+  const av = cardio ? null : AthleteGuard.avoid(), risk = av && av(ex.id), G = RecoveryCore.GROUP, rest = risk ? Object.fromEntries(Object.entries(mu).filter(([h]) => !(G[h] === risk.group && (!risk.head || h === risk.head)))) : mu;
   let alts; const same = {};
   if(q){ const r = ExSearch.query(q, { list: pool, lang, sessions }); r.items.forEach(i => { if(i.same) same[i.id] = i.same; }); alts = r.items.map(i => i.x).filter(Boolean).slice(0, 40).map(a => ({ a, m: score(a) })); }   // any exercise, best name match first
-  else alts = pool.map(a => ({ a, m: score(a) })).filter(z => z.m >= 40).sort((p, q2) => q2.m - p.m || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
-  $('swSub').textContent = q ? t('swSearchSub') : '';   // item 19: no line under Swap's title unless searching
+  else { const fit = a => Math.round(swapMatch(rest, a.mu || {}) * 100);
+    alts = pool.filter(a => !(av && av(a.id))).map(a => ({ a, m: score(a), k: risk ? fit(a) : score(a) })).filter(z => z.k >= 40).sort((p, q2) => q2.k - p.k || (exHistory(q2.a.id).length - exHistory(p.a.id).length)).slice(0, 24);
+    if(risk && !alts.length) alts = [...new Set(nextSuggestions().flatMap(z => z.ex))].map(a => ({ a, m: score(a) })); }
+  $('swSub').textContent = q ? t('swSearchSub') : risk ? t('swHurt', { m: recNames([risk]) }) : '';   // item 19: no line under Swap's title unless searching
   $('swList').innerHTML = alts.length ? `<div class="pkgrid">${alts.map(({ a, m }, i) => swTile(a, m, i, !q && i < 2, same[a.id])).join('')}</div>` : `<div class="pkempty"><b>${esc(t('pkNoMatch'))}</b>${esc(t('pkNoMatchSub'))}</div>`;
 }
 
 // ---------- what next? muscles you haven't hit yet (free) + Gemini ----------
-function hitsFrom(list, includeUndone){
-  const hits = {};
-  list.forEach(s => s.exercises.forEach(x => { const ex = exById(x.exId), mu = (x.att && attShift(x.exId, x.att)) || ex.mu;   // the attachment's split when one was used
-    x.sets.filter(z => z.type !== 'W' && (z.done || (includeUndone && !x.ended))).forEach(() => Object.entries(mu).forEach(([h, v]) => { if(HEADS[h]) hits[h] = (hits[h] || 0) + v / 100; })); }));
-  return hits;
-}
+// sets per muscle, always through the one counter (RecoveryCore.countSets): hitsFrom = per head (direct = only the sets where it does most of the work,
+// for "is it covered yet"), groupSets = per muscle group
+const setsOf = (list, undone) => RecoveryCore.countSets(list, exById, { attMu: attShift, undone });
+function hitsFrom(list, includeUndone, direct){ return setsOf(list, includeUndone)[direct ? 'direct' : 'heads']; }
+function groupSets(list){ return setsOf(list).groups; }
 
 function openNext(){
   const list = nextSuggestions();
@@ -940,7 +957,6 @@ const recFill = m => Object.fromEntries(Object.entries(m).filter(([, v]) => v.co
 const recDim = (c, h) => document.documentElement.getAttribute('data-theme') === 'dark' ? recMix(c, '#2a2f33', h <= 0 ? .30 : h <= 24 ? .30 - .24 * (h / 24) : Math.max(0, .06 - .06 * ((h - 24) / 48))) : c;
 function recHeadColors(tr){ const out = {}; RecoveryCore.HEADS21.forEach(h => { const v = tr.heads[h]; if(v.state !== 'unknown') out[h] = recDim(recColor(v.hours), v.hours); }); return injColors(out); }   // + the coach's muscle marks
 
-function tplGroups(tp){ const s = new Set(); tp.exercises.forEach(e => Object.entries(exById(e.exId).mu).forEach(([h, v]) => { if(v >= 40 && HEADS[h] && HEADS[h][2] !== 'cardio') s.add(HEADS[h][2]); })); return [...s]; }
 
 // Today's gym card lines (RECOVERY+): tomorrow's planned workout judged by its own exercises' heads, and a rest-day note. Advice only.
 function recoveryWarnings(){
@@ -1034,14 +1050,15 @@ function recSelPaint(){ const svgs = document.querySelectorAll('#recFig svg'); i
   ['f', 'b'].forEach((f, i) => { const d = D[f].p.filter(([id]) => hs.has(id)).map(([, p]) => p); if(!d.length || !svgs[i]) return;
   svgs[i].insertAdjacentHTML('beforeend', `<g class="rxsel" aria-hidden="true">${d.map(p => `<path d="${p}"/>`).join('')}</g>`); }); }
 // ---------- RECOVERY+ page, owner 21 Dec 2026 (mock-up mockups/recovery-score): three cards, the page scrolls ----------
-// 1 Recovery Insights: one score out of 100 from Sleep 50 · Food 35 · Muscle Rest 15 (a ring, a piece per part, the earned part fills).
+// 1 Recovery Insights: one score out of 100 from Muscle Recovery 40 (key tl; called Training Load until 22 Dec, renamed with the owner) · Sleep 35 · Food 25 (a ring, a piece per part, the earned part fills). Until 21 Dec
+//   2026 it was Sleep 50 · Food 35 · Muscle Rest 15; changed with the owner after the studies in docs/engines-v1/PLAN.md section 2 and 3.
 // 2 Workout Readiness: the saved workout that has recovered best.
 // 3 The body, big (front and back side by side, as wide as the card): a plain card, no title; tap a muscle → its window (zoomed muscle, rest time, Strained / Injured).
 // Windows: #ovRecIns (score details), #ovRecWk (every saved workout), #ovRecMu (one muscle); one opened from another slides inside it (open()).
 // Display only: nothing here writes workouts, plans, targets or logs. Sleep and food never change muscle colours or hours. A part with no data
 // (no sleep source yet, yesterday not logged) or switched off in the "?" window is left out: the score is worked out from the parts that are on.
-const REC_PART = ['sl', 'fd', 'rs'], REC_PMAX = { sl: 50, fd: 35, rs: 15 }, REC_PICO = { sl: 'moon', fd: 'bowl', rs: 'calendar' };
-const recPartName = k => t({ sl: 'recPSleep', fd: 'recPFood', rs: 'recPRest' }[k]);
+const REC_PART = ['tl', 'sl', 'fd'], REC_PMAX = { tl: 40, sl: 35, fd: 25 }, REC_PICO = { tl: 'gym', sl: 'moon', fd: 'bowl' };
+const recPartName = k => t({ tl: 'recPLoad', sl: 'recPSleep', fd: 'recPFood' }[k]);
 const recHm = h => { const m = Math.round(h * 60); return t('recHm', { h: Math.floor(m / 60), m: m % 60 }); };
 const recClock = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 // the main sleep that ended on the morning of day d (3 h or more, kind asleep), from the same source RECOVERY+ reads; bedtime as minutes after noon
@@ -1056,35 +1073,49 @@ const recDayFull = d => { try{ if(typeof AthleteState !== 'undefined' && Athlete
 // the score for day d (today by default); each part { pts, max, … } or { off } (switched off) or { none } (no data)
 function recScoreOf(d){
   d = d || todayKey(); const P = {};
+  // Muscle Recovery (RecoveryCore.trainingLoad): how recovered the muscles are now + this week against the usual one. A past day is read at its noon
+  P.tl = RecoveryPlus.load(d < todayKey() ? +new Date(d + 'T12:00:00') : undefined) || { none: true };
+  // Sleep: the last 3 nights, last night counting most (.5 / .3 / .2; a night that is missing is left out, last night has to be there)
   if(settings.recNoSleep) P.sl = { off: true };
-  else { const s = recSleepOf(d); if(!s) P.sl = { none: true };
-    else { const hp = Math.round(40 * Math.max(0, Math.min(1, (s.h - 4) / 3))), late = s.usual == null ? null : Math.max(0, s.bed - s.usual);
-      const bp = late == null || late <= 45 ? 10 : late >= 120 ? 0 : Math.round(10 * (120 - late) / 75);   // no usual bedtime yet: not held against you
-      P.sl = { pts: hp + bp, max: 50, s, hp, bp }; } }
+  else { const N = [d, addDays(d, -1), addDays(d, -2)].map((x, i) => ({ s: recSleepOf(x), w: [.5, .3, .2][i] })), s = N[0].s; if(!s) P.sl = { none: true };
+    else { const on = N.filter(x => x.s), W = on.reduce((a, x) => a + x.w, 0), av = f => on.reduce((a, x) => a + x.w * f(x.s), 0) / W;
+      const hp = Math.round(28 * av(x => Math.max(0, Math.min(1, (x.h - 4) / 3)))), late = s.usual == null ? null : Math.max(0, s.bed - s.usual);
+      const bp = late == null || late <= 45 ? 7 : late >= 120 ? 0 : Math.round(7 * (120 - late) / 75);   // no usual bedtime yet: not held against you
+      P.sl = { pts: hp + bp, max: 35, s, hp, bp, h: av(x => x.h), nights: on.length }; } }
+  // Food: the daily average of the fully logged days among the last 3 (yesterday, or two of them). Protein is full from 1.6 g per kg (or the target, if
+  // lower); eating more than planned never costs recovery points, only too little does
   if(settings.recNoFood) P.fd = { off: true };
-  else { const y = addDays(d, -1), tg = typeof targetFor === 'function' ? targetFor(y) : null, tot = dayTotals(y);
-    if(!recDayFull(y) || !tg || !(tg.p > 0) || !(tg.k > 0)) P.fd = { none: true };
-    else { const pp = Math.round(20 * Math.min(1, tot.p / tg.p)), dv = (tot.kcal - tg.k) / tg.k, goal = targets && targets.goal;
-      const [lo, hi] = goal === 'cut' ? [-.15, .05] : goal === 'bulk' ? [-.05, .15] : [-.1, .1], out = dv < lo ? lo - dv : dv > hi ? dv - hi : 0;
-      const kp = Math.round(15 * Math.max(0, 1 - out / .15));
-      P.fd = { pts: pp + kp, max: 35, p: Math.round(tot.p), pt: Math.round(tg.p), k: Math.round(tot.kcal), kt: Math.round(tg.k), pp, kp, inR: out === 0, goal }; } }
-  const days = [1, 2, 3, 4, 5, 6, 7].map(i => addDays(d, -i)), first = sessions.reduce((m, s) => s && s.date && s.date < m ? s.date : m, '9999');
-  if(!sessions.length || first > days[0]) P.rs = { none: true };
-  else { const by = {}; sessions.forEach(s => { if(s && days.includes(s.date)) (by[s.date] = by[s.date] || []).push(s); });
-    const rest = days.filter(x => x >= first && !by[x]).length, rp = rest >= 2 ? 10 : rest === 1 ? 6 : 0;
-    const gs = x => { const o = {}; (by[x] || []).forEach(s => Object.entries(RecoveryCore.groupSetsOf(s, exById)).forEach(([g, n]) => { o[g] = (o[g] || 0) + n; })); return o; };
-    let back = 0; for(let i = 0; i < days.length - 1; i++){ const a = gs(days[i]), b = gs(days[i + 1]); if(Object.keys(a).some(g => a[g] >= 4 && (b[g] || 0) >= 4)) back++; }
-    const sp = back === 0 ? 5 : back === 1 ? 2 : 0;
-    P.rs = { pts: rp + sp, max: 15, rest, back, rp, sp }; }
+  else { const L = [1, 2, 3].map(i => addDays(d, -i)).map(x => ({ x, tg: typeof targetFor === 'function' ? targetFor(x) : null })).filter(o => o.tg && o.tg.p > 0 && o.tg.k > 0 && recDayFull(o.x));
+    if(!L.length || (L.length < 2 && L[0].x !== addDays(d, -1))) P.fd = { none: true };
+    else { const av = f => L.reduce((a, o) => a + f(o), 0) / L.length, p = av(o => dayTotals(o.x).p), k = av(o => dayTotals(o.x).kcal), kt = av(o => +o.tg.k), bw = (typeof latestWeight === 'function' && latestWeight()) || (targets && +targets.bw) || 0;
+      const pt = Math.min(av(o => +o.tg.p), bw > 30 ? 1.6 * bw : Infinity), goal = targets && targets.goal, dv = (k - kt) / kt, lo = goal === 'cut' ? -.15 : goal === 'bulk' ? -.05 : -.1, hi = goal === 'cut' ? .05 : goal === 'bulk' ? .15 : .1;
+      const pp = Math.round(15 * Math.min(1, p / pt)), kp = Math.round(10 * Math.max(0, 1 - Math.max(0, lo - dv) / .15));
+      P.fd = { pts: pp + kp, max: 25, p: Math.round(p), pt: Math.round(pt), k: Math.round(k), kt: Math.round(kt), pp, kp, rel: dv < lo ? 'low' : dv > hi ? 'over' : 'in', goal, days: L.length }; } }
   const on = REC_PART.filter(k => P[k].max), sum = on.reduce((a, k) => a + P[k].pts, 0), max = on.reduce((a, k) => a + P[k].max, 0);
   const score = max ? Math.round(sum / max * 100) : null;
   return { d, P, on, score, word: score == null ? '' : t(score < 50 ? 'recScLow' : score < 70 ? 'recScFair' : score < 85 ? 'recScGood' : 'recScGreat'),
     gold: on.length === 3 && on.every(k => P[k].pts === P[k].max) }; }
-// one sentence: the part that held the score back and one thing to do (the detailed window only)
-function recScoreSay(sc){ if(sc.score == null) return t('recScNone');
+// Engines 1.0 fix 3: what hurts right now, by how strongly it counts (AthleteGuard.weight): stop = a red mark, care = an orange mark or an injury they
+// told a coach in the last weeks. Older notes and profile limits only remind (recRisk 'mind'), so a bad knee does not call every leg day "not ready".
+const recHurt = w => { try{ return typeof AthleteGuard !== 'undefined' ? AthleteGuard.injuries().filter(i => !(i.src === 'mark' && !injShown().some(f => f.id === i.id)) && AthleteGuard.weight(i) === w) : []; }catch(e){ return []; } };
+const recNames = l => { const n = [...new Set(l.map(i => i.head && HEADS[i.head] ? recTC(HEADS[i.head][lang === 'el' ? 1 : 0]) : recTC(ML(i.group))))]; return n.length > 1 ? t('recTwo', { a: n.slice(0, -1).join(', '), b: n[n.length - 1] }) : n[0] || ''; };
+// the exercises of a workout that load a hurt muscle → null or { k: 'inj' | 'str' | 'mind', names, n (how many exercises), of }
+function recRisk(exIds){ let r = []; try{ r = typeof AthleteGuard !== 'undefined' ? AthleteGuard.workoutRisk(exIds, AthleteGuard.injuries().filter(i => !(i.src === 'mark' && !injShown().some(f => f.id === i.id)))) : []; }catch(e){} if(!r.length) return null;
+  const top = ['stop', 'care', 'mind'].find(w => r.some(x => x.w === w)), l = r.filter(x => x.w === top); return { k: { stop: 'inj', care: 'str', mind: 'mind' }[top], names: recNames(l), n: l.length, of: exIds.length }; }
+// one sentence: the part that held the score back and one thing to do (the detailed window only). A hurt muscle comes first: the score stays what
+// it is (it is about sleep, food and training), but the advice is never "train hard" on an injury (owner decision C, engines-v1 plan)
+function recScoreSay(sc){ const stop = recHurt('stop'), care = recHurt('care');
+  if(stop.length) return t('recSayInj', { m: recNames(stop) });
+  if(sc.score == null) return care.length ? t('recSayCare', { m: recNames(care) }) : t('recScNone');
+  const T = sc.P.tl, F = sc.P.fd;
+  if(!care.length && T.off) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
   const w = sc.on.slice().sort((a, b) => sc.P[a].pts / sc.P[a].max - sc.P[b].pts / sc.P[b].max)[0], x = sc.P[w];
-  if(x.pts / x.max >= .9) return t('recSayAll');
-  return w === 'sl' ? t('recSaySl', { h: recHm(x.s.h) }) : w === 'fd' ? t('recSayFd', { p: x.p, t: x.pt }) : t(x.rest < 2 ? 'recSayRsRest' : 'recSayRsBack', { n: x.rest }); }
+  if(x.pts / x.max >= .9) return care.length ? t('recSayCare', { m: recNames(care) }) : t(lightWk() ? 'recSayLight' : 'recSayAll');
+  // what really cost the points inside that part (before: overeating with enough protein was told to eat more protein)
+  if(w === 'tl') return T.week && T.wx - T.wp > T.mx - T.mp ? t('recSayTlWk', { n: Math.round((T.week.x - 1) * 100) }) : t('recSayTlMu', { m: recTiredNames(T, 2) });
+  return w === 'sl' ? t(x.nights > 1 ? 'recSaySl' : 'recSaySl1', { h: recHm(x.h), n: x.nights }) : 15 - F.pp >= 10 - F.kp ? t('recSayFd', { p: F.p, t: F.pt }) : t('recSayFdK', { n: (Math.round((F.kt - F.k) / 10) * 10).toLocaleString(recLoc()) }); }
+// the muscles that still recover, the least recovered first ("Quads, Back")
+const recTiredNames = (T, n) => T.tired.slice(0, n).map(g => recTC(ML(g))).join(', ');
 // the ring: one piece per part, as long as the points it can give; the dim piece is the most, the bright piece fills with what was earned
 function recRing(sc, sz){ const R = 58, C = 2 * Math.PI * R, GAP = 26; let at = 0, h = '';
   REC_PART.forEach(k => { const len = C * REC_PMAX[k] / 100 - GAP, off = -(at + GAP / 2), x = sc.P[k], on = !!x.max, f = on ? Math.max(.01, len * x.pts / x.max) : 0;
@@ -1095,22 +1126,24 @@ function recRing(sc, sz){ const R = 58, C = 2 * Math.PI * R, GAP = 26; let at = 
     <span aria-hidden="true"><b class="rscnt" data-to="${sc.score == null ? '' : sc.score}">${sc.score == null ? '–' : sc.score}</b><small>${t('recOf100')}</small></span></span>`; }
 function recScoreTop(sc, jump){
   const leg = REC_PART.map(k => { const x = sc.P[k], v = x.off ? t('recPOff') : x.none ? t('recPNone') : `${x.pts}/${x.max}`;
-    return `<${jump && x.max ? 'button type="button"' : 'div'} class="rsleg${x.max ? '' : ' dim'}"${jump && x.max ? ` data-rsjump="${k}"` : ''} style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><i></i><b>${recPartName(k)}:</b> <span>${v}</span></${jump && x.max ? 'button' : 'div'}>`; }).join('');
-  return `<div class="rstop"><div class="rsl"><b class="rsword">${sc.score == null ? t('recScNoneT') : esc(sc.word)}</b>${sc.on.length && sc.on.length < 3 ? `<small class="rsparts">${t('recScParts', { n: sc.on.length })}</small>` : ''}<div class="rslegs">${leg}</div></div>${recRing(sc, jump ? 134 : 104)}</div>`; }
+    return `<${jump && x.max ? 'button type="button"' : 'div'} class="rsleg${x.max ? '' : ' dim'}"${jump && x.max ? ` data-rsjump="${k}"` : ''} style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><i></i><b>${k === 'tl' ? t('recPLoadS') : recPartName(k)}:</b> <span>${v}</span></${jump && x.max ? 'button' : 'div'}>`; }).join('');
+  return `<div class="rstop"><div class="rsl"><b class="rsword">${sc.score == null ? t('recScNoneT') : esc(sc.word)}</b>${sc.on.length && sc.on.length < 3 ? `<small class="rsparts">${t('recScParts', { n: sc.on.length })}</small>` : ''}<div class="rslegs">${leg}</div></div>${recRing(sc, jump ? 122 : 104)}</div>`; }
 // Workout Readiness: every saved workout, how far its muscles have rested (each muscle weighted by the sets the workout gives it), most rested first
 function recWkList(){
   const r = RecoveryPlus.compute(), tr = r.tr, nx = r.next;
-  return tpls.filter(tp => tp && Array.isArray(tp.exercises) && tp.exercises.length).map(tp => { const w = {};
+  return tpls.filter(tp => tp && Array.isArray(tp.exercises) && tp.exercises.length).map(tp => { const w = {}, risk = recRisk(tp.exercises.map(x => x.exId));
     tp.exercises.forEach(x => { const mu = RecoveryCore.muOf(exById(x.exId)); if(!mu) return; const n = Math.max(1, Array.isArray(x.sets) ? x.sets.length : (+x.sets || 3));
       Object.entries(mu).forEach(([h, v]) => { if(v >= 25) w[h] = (w[h] || 0) + n * v / 100; }); });
     const hs = Object.keys(w).filter(h => tr.heads[h] && tr.heads[h].state !== 'unknown'), W = hs.reduce((a, h) => a + w[h], 0);
-    if(!W) return { tp, p: null, hours: 0, wait: [], heads: [], next: !!(nx && nx.id === tp.id) };
+    if(!W) return { tp, p: null, hours: 0, wait: [], heads: [], next: !!(nx && nx.id === tp.id), risk };
     const big = hs.filter(h => w[h] / W >= .08), p = Math.round(hs.reduce((a, h) => a + w[h] * recPct(h), 0) / W);
     return { tp, p, hours: Math.max(0, ...big.map(h => tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours || 0)), wait: big.filter(h => tr.heads[h].state !== 'ready').sort((a, b) => recPct(a) - recPct(b)),
-      heads: hs.sort((a, b) => w[b] - w[a]), next: !!(nx && nx.id === tp.id) }; })
-    .sort((a, b) => (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p)); }
+      heads: hs.sort((a, b) => w[b] - w[a]), next: !!(nx && nx.id === tp.id), risk }; })
+    .sort((a, b) => recBad(a) - recBad(b) || (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p)); }   // workouts that load a hurt muscle go last
+const recBad = x => x.risk && x.risk.k !== 'mind' ? (x.risk.k === 'inj' ? 2 : 1) : 0;
 const recWkK = p => p == null ? 'unk' : p >= 100 ? 'ok' : p >= 60 ? 'mid' : 'low';
-function recWaiting(x){ const n = [...new Set(x.wait.map(h => recTC(ML(h))))];
+function recWaiting(x){ if(x.risk && x.risk.k !== 'mind') return t(x.risk.k === 'inj' ? 'recWkInj' : 'recWkStr', { m: x.risk.names, n: x.risk.n, of: x.risk.of });
+  const n = [...new Set(x.wait.map(h => recTC(ML(h))))];
   return x.p == null ? t('recWkNoData') : !n.length ? t('recWkAll') : n.length === 1 ? t('recWkOn1', { a: n[0] }) : n.length === 2 ? t('recWkOn2', { a: n[0], b: n[1] }) : t('recWkOnMany'); }
 const recWkWhen = h => h <= 0 ? t('recReadyNow') : h < 12 ? t('recReadyInH', { n: Math.ceil(h) }) : recReadyWhen(h);
 // a muscle group as the muscle window shows it: its parts, the worst state, a coach mark on it (red wins), hours left, % recovered
@@ -1126,12 +1159,12 @@ const recWatch = () => RecoveryCore.GROUPS10.map(recGroupInfo).filter(x => REC_K
 function renderRecovery(){
   const box = $('gRecV'); if(!box) return;
   const r = RecoveryPlus.compute(), tr = r.tr, hist = tr.evidence.sessionsTotal, sc = recScoreOf(), wl = recWkList(), best = wl.find(x => x.p != null) || wl[0];
-  const k = best ? recWkK(best.p) : 'unk';
+  const bad = best && recBad(best), k = bad ? best.risk.k : best ? recWkK(best.p) : 'unk';   // every saved workout loads a hurt muscle: say that instead of "Most Rested"
   const wk = !hist ? `<div class="rxwk rxempty2"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p>${t('recEmptyTx')}</p>
       <button class="btn primary rxstart" type="button" data-recstart>${svgIcon('plus', 18, 2.6)}<span>${t('recStartW')}</span></button></div>`
     : !best ? `<div class="rxwk"><div class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span></div><p class="rxwkno">${t('recWkNone')}</p></div>`
-    : `<button class="rxwk rxtapc" type="button" data-recwin="wk"><span class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}</span>${wl.length > 1 ? `<span class="rxmore">${t('recWkMore', { n: wl.length - 1 })}${svgIcon('chevR', 14, 2.4)}</span>` : svgIcon('chevR', 14, 2.4)}</span>
-      <span class="rxwkm"><span class="rxwkn"><b>${esc(best.tp.name)}</b><span class="rxtag ok">${t('recWkBest')}</span></span><b class="rxpc" data-k="${k}">${best.p == null ? '–' : best.p + '%'}</b></span>
+    : `<button class="rxwk rxtapc" type="button" data-recwin="wk"><span class="rxwkh"><span class="rxkick">${svgIcon('gym', 14, 2.4)}${t('recWkT')}${lightWk() ? `<span class="rxtag">${t('lwT')}</span>` : ''}</span>${wl.length > 1 ? `<span class="rxmore">${t('recWkMore', { n: wl.length - 1 })}${svgIcon('chevR', 14, 2.4)}</span>` : svgIcon('chevR', 14, 2.4)}</span>
+      <span class="rxwkm"><span class="rxwkn"><b>${esc(best.tp.name)}</b>${bad ? `<span class="rxtag" data-k="${best.risk.k}">${t('recWkAround')}</span>` : `<span class="rxtag ok">${t('recWkBest')}</span>`}</span><b class="rxpc" data-k="${k}">${bad ? '' : best.p == null ? '–' : best.p + '%'}</b></span>
       <span class="rxbar2"><i data-k="${k}" style="--w:${best.p || 0}%"></i></span></button>`;
   box.innerHTML = `<div class="rxone">
     <button class="rxins rxtapc" type="button" data-recwin="ins"><span class="rxwkh"><span class="rxct">${svgIcon('gauge', 18, 2.2)}${t('recInsT')}</span>${svgIcon('chevR', 16, 2.4)}</span>${recScoreTop(sc, false)}</button>
@@ -1147,20 +1180,21 @@ let REC_WK = null, REC_MU = null;   // the open workout row (this visit) and the
 const recLine = (k, lab, v, mx, note) => `<div class="rsline" style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><span>${lab}</span><b>${v}/${mx}</b><span class="rxbar2"><i style="--w:${Math.round(v / mx * 100)}%"></i></span><small>${esc(note)}</small></div>`;
 function recInsBody(){
   const sc = recScoreOf(), r = RecoveryPlus.compute(), P = sc.P, d0 = todayKey();
-  const off = k => `<div class="rspart dim" data-rspart="${k}"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].off ? t('recPOff') : t('recPNone')}</b></div><p class="rxmut">${t(P[k].off ? 'recPOffTx' : { sl: 'recPNoSl', fd: 'recPNoFd', rs: 'recPNoRs' }[k])}</p></div>`;
-  const sl = P.sl.max ? `<div class="rspart" data-rspart="sl" style="--c:var(--rx-sl);--ci:var(--rx-sl-ink)"><div class="rsph"><span>${svgIcon('moon', 18, 2.2)}${recPartName('sl')}</span><b>${P.sl.pts}/50</b></div>
-      <div class="rsnight"><i></i></div><div class="rstimes"><span>${recClock(P.sl.s.s)}</span><span>${recClock(P.sl.s.e)}</span></div>
-      ${recLine('sl', t('recLHours'), P.sl.hp, 40, t('recLHoursN', { h: recHm(P.sl.s.h) }))}${recLine('sl', t('recLBed'), P.sl.bp, 10, P.sl.s.usual == null ? t('recLBedNew', { t: recClock(P.sl.s.s) }) : t('recLBedN', { t: recClock(P.sl.s.s), u: String(Math.floor(P.sl.s.usual / 60) % 24).padStart(2, '0') + ':' + String(P.sl.s.usual % 60).padStart(2, '0') }))}</div>` : off('sl');
-  const fd = P.fd.max ? `<div class="rspart" data-rspart="fd" style="--c:var(--rx-fd);--ci:var(--rx-fd-ink)"><div class="rsph"><span>${svgIcon('bowl', 18, 2.2)}${recPartName('fd')}</span><b>${P.fd.pts}/35</b></div>
-      ${recLine('fd', t('recLProt'), P.fd.pp, 20, t('recLProtN', { a: P.fd.p, b: P.fd.pt }))}${recLine('fd', t('recLKcal'), P.fd.kp, 15, t(P.fd.inR ? 'recLKcalIn' : 'recLKcalOut', { k: P.fd.k.toLocaleString(recLoc()), g: t({ cut: 'gCut', bulk: 'gBulk', recomp: 'gRecomp' }[P.fd.goal] || 'goal') }))}</div>` : off('fd');
-  const days = [6, 5, 4, 3, 2, 1, 0].map(i => addDays(d0, -i));
+  const off = k => `<div class="rspart dim" data-rspart="${k}"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].off ? t('recPOff') : t('recPNone')}</b></div><p class="rxmut">${t(P[k].off ? 'recPOffTx' : { tl: 'recPNoTl', sl: 'recPNoSl', fd: 'recPNoFd' }[k])}</p></div>`;
+  const days = [6, 5, 4, 3, 2, 1, 0].map(i => addDays(d0, -i)), T = P.tl, F = P.fd, gl = t({ cut: 'gCut', bulk: 'gBulk', recomp: 'gRecomp' }[F.goal] || 'goal');
+  const head = k => `<div class="rspart" data-rspart="${k}" style="--c:var(--rx-${k});--ci:var(--rx-${k}-ink)"><div class="rsph"><span>${svgIcon(REC_PICO[k], 18, 2.2)}${recPartName(k)}</span><b>${P[k].pts}/${P[k].max}</b></div>`;
   const wkDots = days.map(d => { const tr = sessions.some(s => s && s.date === d), now = d === d0; return `<span class="rsday${now ? ' now' : ''}"><i class="${tr ? 'tr' : now ? 'fut' : 'rest'}">${tr ? svgIcon('gym', 14, 2.4) : ''}</i>${new Date(d + 'T12:00:00').toLocaleDateString(recLoc(), { weekday: 'narrow' })}</span>`; }).join('');
-  const rs = P.rs.max ? `<div class="rspart" data-rspart="rs" style="--c:var(--rx-rs);--ci:var(--rx-rs-ink)"><div class="rsph"><span>${svgIcon('calendar', 18, 2.2)}${recPartName('rs')}</span><b>${P.rs.pts}/15</b></div>
-      <div class="rsweek">${wkDots}</div>${recLine('rs', t('recLRest'), P.rs.rp, 10, t('recLRestN', { n: P.rs.rest }))}${recLine('rs', t('recLSpace'), P.rs.sp, 5, t(P.rs.back ? 'recLSpaceBad' : 'recLSpaceOk', { n: P.rs.back }))}</div>` : off('rs');
+  const ch = T.week ? Math.round((T.week.x - 1) * 100) : 0;   // within 10% of the usual week reads as "about the same"
+  const tl = T.max ? `${head('tl')}<p class="rxmut">${t('recTlWhat')}</p><div class="rsweek">${wkDots}</div>
+      ${recLine('tl', t('recLMu'), T.mp, T.mx, T.tired.length ? t('recLMuN', { m: recTiredNames(T, 3) }) : t('recLMuAll'))}${T.week ? recLine('tl', t('recLWk'), T.wp, T.wx, Math.abs(ch) <= 10 ? t('recLWkSame') : t(ch > 0 ? 'recLWkMore' : 'recLWkLess', { n: Math.abs(ch) })) : `<p class="rxmut">${t('recLWkNew')}</p>`}</div>` : off('tl');
+  const sl = P.sl.max ? `${head('sl')}<div class="rsnight"><i></i></div><div class="rstimes"><span>${recClock(P.sl.s.s)}</span><span>${recClock(P.sl.s.e)}</span></div>
+      ${recLine('sl', t('recLHours'), P.sl.hp, 28, t(P.sl.nights > 1 ? 'recLHoursN' : 'recLHours1', { h: recHm(P.sl.h), n: P.sl.nights }))}${recLine('sl', t('recLBed'), P.sl.bp, 7, P.sl.s.usual == null ? t('recLBedNew', { t: recClock(P.sl.s.s) }) : t('recLBedN', { t: recClock(P.sl.s.s), u: String(Math.floor(P.sl.s.usual / 60) % 24).padStart(2, '0') + ':' + String(P.sl.s.usual % 60).padStart(2, '0') }))}</div>` : off('sl');
+  const fd = F.max ? `${head('fd')}${recLine('fd', t('recLProt'), F.pp, 15, t('recLProtN', { a: F.p, b: F.pt }))}${recLine('fd', t('recLKcal'), F.kp, 10, t({ in: 'recLKcalIn', low: 'recLKcalLow', over: 'recLKcalOver' }[F.rel], { k: F.k.toLocaleString(recLoc()), g: gl }))}
+      <p class="rxmut">${t(F.days > 1 ? 'recFdDays' : 'recFdDay1', { n: F.days })}</p></div>` : off('fd');
   const hist = days.map(d => recScoreOf(d)), vals = hist.filter(x => x.score != null);
   const bars = hist.map(x => `<span class="rsh">${x.score == null ? '<i class="none"></i>' : REC_PART.filter(k => x.P[k].max).map(k => `<i style="--c:var(--rx-${k});height:${(x.P[k].pts / x.P[k].max * REC_PMAX[k] * (100 / x.on.reduce((a, q) => a + REC_PMAX[q], 0))).toFixed(1)}%"></i>`).reverse().join('')}</span>`).join('');
   const ins = recInsight(r);
-  return `<div class="rspart top">${recScoreTop(sc, true)}<p class="rssay">${esc(recScoreSay(sc))}</p></div>${sl}${fd}${rs}
+  return `<div class="rspart top">${recScoreTop(sc, true)}<p class="rssay">${esc(recScoreSay(sc))}</p></div>${tl}${sl}${fd}
     <div class="rspart"><div class="rsph"><span>${svgIcon('chart', 18, 2.2)}${t('recL7')}</span>${vals.length ? `<small>${t('recAvg', { n: Math.round(vals.reduce((a, x) => a + x.score, 0) / vals.length) })}</small>` : ''}</div>
       <div class="rshist">${bars}</div><div class="rshlab">${days.map(d => `<span>${new Date(d + 'T12:00:00').toLocaleDateString(recLoc(), { weekday: 'narrow' })}</span>`).join('')}</div></div>
     ${ins ? `<h3 class="rsh3">${t('recHlT')}</h3><div class="rspart"><div class="rsph"><span style="color:var(--rx-sl-ink)">${svgIcon('bolt', 16, 2.2)}${t('recInsightT')}</span></div><p class="rshl">${esc(ins.text)}</p></div>` : ''}
@@ -1168,15 +1202,18 @@ function recInsBody(){
 function recWkBody(){
   const wl = recWkList(); if(!REC_WK || !wl.some(x => x.tp.id === REC_WK)) REC_WK = (wl.find(x => x.p != null) || wl[0] || {}).tp ? (wl.find(x => x.p != null) || wl[0]).tp.id : null;
   const tr = RecoveryPlus.compute().tr;
-  return `<div class="rspart">${wl.map((x, i) => { const k = recWkK(x.p), open = x.tp.id === REC_WK;
-    const mus = [...new Set(x.heads)].sort((a, b) => recPct(a) - recPct(b)).map(h => { const p = recPct(h), hk = recWkK(p), hh = tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours;
-      return `<button type="button" class="rswm" data-recmu="${RecoveryCore.GROUP[h]}"><span>${esc(recTC(ML(h)))}</span><span class="rxbar2 sm"><i data-k="${hk}" style="--w:${p}%"></i></span><span><b data-k="${hk}">${p}%</b>${hh > 0 ? ' · ' + t('recHShort', { n: Math.ceil(hh) }) : ''}${svgIcon('chevR', 13, 2.4)}</span></button>`; }).join('');
-    return `<div class="rswr${open ? ' open' : ''}" data-recwk="${esc(x.tp.id)}"><button type="button" class="rswrh" aria-expanded="${open}"><span class="rswn"><b>${esc(x.tp.name)}</b>${i === 0 && x.p != null ? `<span class="rxtag ok">${t('recWkBest')}</span>` : ''}${x.next ? `<span class="rxtag">${t('recWkNext')}</span>` : ''}</span>
-        <b class="rxpc" data-k="${k}">${x.p == null ? '–' : x.p + '%'}${svgIcon('chevR', 14, 2.4)}</b></button>
+  return `<div class="rspart">${wl.map((x, i) => { const k = recBad(x) ? x.risk.k : recWkK(x.p), open = x.tp.id === REC_WK;
+    const mus = [...new Set(x.heads)].sort((a, b) => recPct(a) - recPct(b)).map(h => { const p = recPct(h), mk = injShown().find(f => f.head ? f.head === h : f.group === RecoveryCore.GROUP[h]), hk = mk ? (mk.level === 'red' ? 'inj' : 'str') : recWkK(p), hh = tr.heads[h].state === 'ready' ? 0 : tr.heads[h].hours;
+      return `<button type="button" class="rswm" data-recmu="${RecoveryCore.GROUP[h]}"><span>${esc(recTC(ML(h)))}</span><span class="rxbar2 sm"><i data-k="${hk}" style="--w:${p}%"></i></span><span><b data-k="${hk}">${mk ? t(mk.level === 'red' ? 'recStInj' : 'recStStr') : p + '%'}</b>${hh > 0 ? ' · ' + t('recHShort', { n: Math.ceil(hh) }) : ''}${svgIcon('chevR', 13, 2.4)}</span></button>`; }).join('');
+    return `<div class="rswr${open ? ' open' : ''}" data-recwk="${esc(x.tp.id)}"><button type="button" class="rswrh" aria-expanded="${open}"><span class="rswn"><b>${esc(x.tp.name)}</b>${recBad(x) ? `<span class="rxtag" data-k="${x.risk.k}">${t('recWkAround')}</span>` : i === 0 && x.p != null ? `<span class="rxtag ok">${t('recWkBest')}</span>` : ''}${x.next ? `<span class="rxtag">${t('recWkNext')}</span>` : ''}</span>
+        <b class="rxpc" data-k="${k}">${recBad(x) ? '' : x.p == null ? '–' : x.p + '%'}${svgIcon('chevR', 14, 2.4)}</b></button>
       <span class="rxbar2"><i data-k="${k}" style="--w:${x.p || 0}%"></i></span>
-      <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${k}">${x.p == null ? '' : esc(recWkWhen(x.hours))}</b></span>
+      <span class="rswrs"><span>${esc(recWaiting(x))}</span><b data-k="${recBad(x) ? x.risk.k : k}">${x.p == null || (recBad(x) && x.hours <= 0) ? '' : esc(recWkWhen(x.hours))}</b></span>${x.risk && x.risk.k === 'mind' ? `<span class="rswrs"><span>${esc(t('recWkMind', { m: x.risk.names }))}</span></span>` : ''}
       <div class="rswmus"><div><div class="rswmi">${mus}</div></div></div></div>`; }).join('')}</div>
-    <p class="rxfoot">${t('recWkFoot')}</p>`; }
+    ${lightWkRow()}<p class="rxfoot">${t('recWkFoot')}</p>`; }
+// the Light Week switch (in the Workout Readiness window, where the next workout is chosen); a run of hard weeks is said as the reason for one
+function lightWkRow(){ const l = lightWk(), W = RecoveryPlus.compute().weeks || {}, n = W.status === 'accumulating' ? W.hardWeeksInRow : 0;
+  return `<div class="rspart rxlw"><span class="rxlwtx"><b>${t('lwT')}</b><small>${esc(l ? t('lwOn', { d: l.day }) : n ? t('lwGood', { n }) + ' ' + t('lwOff') : t('lwOff'))}</small></span><button class="switch ${l ? 'on' : ''}" type="button" role="switch" data-lightwk aria-checked="${!!l}" aria-label="${t('lwT')}"><i></i></button></div>`; }
 function recWkFoot(){ const tp = tpls.find(x => x.id === REC_WK); return tp ? `<button class="btn primary" type="button" data-recgo>${svgIcon('play', 18, 2)}<span>${esc(t('recWkStart', { n: tp.name }))}</span></button>` : ''; }
 function recMuBody(g){
   const x = recGroupInfo(g), tr = RecoveryPlus.compute().tr, wk = Date.now() - 7 * 864e5;
@@ -1192,7 +1229,7 @@ function recMuBody(g){
     ${alert}${parts}
     <div class="rsstats">${[['recStSets', sets], ['recStLast', recAgoShort(last) || '–'], ['recStRec', x.pct == null ? '–' : x.pct + '%']].map(([k, v]) => `<div><small>${t(k)}</small><b>${esc(String(v))}</b></div>`).join('')}</div>
     ${recSure(g)}
-    ${uses.length ? `<h3 class="rsh3">${t('recMuWk')}</h3><div class="rspart">${uses.map(w => { const k = recWkK(w.p); return `<button type="button" class="rswk" data-recwkgo="${esc(w.tp.id)}"><b>${esc(w.tp.name)}</b><span class="rxbar2 sm"><i data-k="${k}" style="--w:${w.p || 0}%"></i></span><b class="rxpc" data-k="${k}">${w.p == null ? '–' : w.p + '%'}</b>${svgIcon('chevR', 14, 2.4)}</button>`; }).join('')}</div>` : ''}
+    ${uses.length ? `<h3 class="rsh3">${t('recMuWk')}</h3><div class="rspart">${uses.map(w => { const k = recBad(w) ? w.risk.k : recWkK(w.p); return `<button type="button" class="rswk" data-recwkgo="${esc(w.tp.id)}"><b>${esc(w.tp.name)}</b><span class="rxbar2 sm"><i data-k="${k}" style="--w:${w.p || 0}%"></i></span><b class="rxpc" data-k="${k}">${recBad(w) ? '' : w.p == null ? '–' : w.p + '%'}</b>${svgIcon('chevR', 14, 2.4)}</button>`; }).join('')}</div>` : ''}
     ${others.length ? `<h3 class="rsh3">${t('recMuAlso')}</h3><div class="rschips">${others.map(o => `<button type="button" data-recswap="${o.g}" data-k="${o.k}"><i></i>${esc(recTC(ML(o.g)))}</button>`).join('')}</div>` : ''}`; }
 // fill a window (quiet = no entrance motion: a refresh while it is open)
 function recWinFill(id, quiet){
@@ -1407,13 +1444,14 @@ addEventListener('resize', () => { clearTimeout(libFit.tm); libFit.tm = setTimeo
 // ---------- "What next?" understands push / pull / bro-split days ----------
 function nextSuggestions(){
   if(!active) return [];
-  const ses = hitsFrom([active], true), week = hitsFrom(sessions.filter(s => -daysUntil(s.date) <= 6), false), ty = active.type;
+  // Engines 1.0 fix 3: nothing that loads a muscle that hurts right now; a muscle with no other exercise left gives its place to the next one
+  const used = new Set(active.exercises.map(x => x.exId)), av = AthleteGuard.avoid(), pool = EX().filter(e => !used.has(e.id) && e.mu && !(av && av(e.id)));
+  const ses = hitsFrom([active], true), own = hitsFrom([active], true, true), week = hitsFrom(sessions.filter(s => -daysUntil(s.date) <= 6), false), ty = active.type;
   const want = h => { if(h === 'cardio') return false; if(TYPE_HEADS[ty]) return TYPE_HEADS[ty].includes(h); const r = GROUPS[HEADS[h][2]][2];
     return ty === 'full' || (workKind(ty) === 'legs' ? r === 'low' : r === 'up'); };
   const heads = Object.keys(HEADS).filter(want).filter(h => h !== 'forearms' && h !== 'lower_back')
-    .map(h => ({ h, s: ses[h] || 0, w: week[h] || 0 })).filter(x => x.s < 2).sort((a, b) => (a.s * 3 + a.w) - (b.s * 3 + b.w)).slice(0, 4);
-  const used = new Set(active.exercises.map(x => x.exId));
-  return heads.map(x => ({ ...x, ex: EX().filter(e => !used.has(e.id) && (e.mu[x.h] || 0) >= 50).sort((a, b) => (exHistory(b.id).length - exHistory(a.id).length) || (b.mu[x.h] - a.mu[x.h]) || (b.rest - a.rest)).slice(0, 3) })).filter(x => x.ex.length);
+    .map(h => ({ h, s: ses[h] || 0, w: week[h] || 0 })).filter(x => (own[x.h] || 0) < 2 && pool.some(e => (e.mu[x.h] || 0) >= 50)).sort((a, b) => (a.s * 3 + a.w) - (b.s * 3 + b.w)).slice(0, 4);
+  return heads.map(x => ({ ...x, ex: pool.filter(e => (e.mu[x.h] || 0) >= 50).sort((a, b) => (exHistory(b.id).length - exHistory(a.id).length) || (b.mu[x.h] - a.mu[x.h]) || (b.rest - a.rest)).slice(0, 3) })).filter(x => x.ex.length);
 }
 
 // exercise list = compact rows: mini muscle map (the heads it works, lit by %), name, Muscle Usage, ⓘ, coloured equipment edge
@@ -2678,7 +2716,7 @@ function buildWorkout(type){
   return out.sort((a, b) => b.rest - a.rest);
 }
 function bulbSuggest(){
-  const ty = active.type && active.type !== 'full' && active.type !== 'cardio' ? active.type : inferDayType(active.exercises), used = new Set(active.exercises.map(x => x.exId)), hits = hitsFrom([active], true);
+  const ty = active.type && active.type !== 'full' && active.type !== 'cardio' ? active.type : inferDayType(active.exercises), used = new Set(active.exercises.map(x => x.exId)), hits = hitsFrom([active], true, true);
   const heads = headsFor(ty).filter(h => h !== 'forearms').map(h => ({ h, s: hits[h] || 0 })).sort((a, b) => a.s - b.s);
   const picks = []; heads.forEach(({ h, s }) => { if(picks.length >= 3 || s >= 2) return; const e = bestFor(h, new Set([...used, ...picks.map(p => p.ex.id)]))[0]; if(e) picks.push({ h, ex: e }); });
   return { ty, picks };
@@ -3023,10 +3061,7 @@ const INJ_GENERAL = /^\s*(how|what|why|should|can|could|is it|are|do|does|which|
 const INJ_PAIN = /\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*|ache|aching|sharp|swollen|swelling|bruis\w*|sore)\b|πον|τράβηγμα|τραβήχτηκ|κράμπ|τραυματ|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ/i;
 const INJ_RISK = /\b(pop(ped)?|tear|tore|torn|snap(ped)?|swollen|swelling|bruis\w*|sharp|can'?t move|cannot move)\b|πρήξ|πρησμέν|μελάν|σουβλι|σκίστ|κρακ/gi;
 const INJ_CRAMP = /\b(cramp\w*|tight(ness)?)\b|κράμπ|σφίξιμ/i;
-const INJ_PART = [[/lower back|μέση|οσφυ/i, 'back', 'lower_back'], [/hamstring|οπίσθι/i, 'hamstrings'], [/groin|adductor|inner thigh|βουβων|προσαγωγ/i, 'adductors'],
-  [/quad|thigh|knee|τετρακέφαλ|μηρ|γόνατ/i, 'quads'], [/glute|butt|\bhip|γλουτ|ισχί/i, 'glutes'], [/calf|calves|shin|achilles|ankle|γάμπ|αστράγαλ|αχίλλει/i, 'calves'],
-  [/chest|\bpecs?\b|στήθ/i, 'chest'], [/shoulder|delt|rotator|ώμ/i, 'shoulders'], [/bicep|tricep|forearm|elbow|wrist|\barms?\b|δικέφαλ|τρικέφαλ|πήχ|αγκών|καρπ|χέρι/i, 'arms'],
-  [/\babs\b|\bcore\b|stomach|oblique|κοιλιακ/i, 'core'], [/\bback\b|\blats?\b|\btraps?\b|neck|πλάτη|τραπεζ|αυχέν/i, 'back']];
+// which muscles a message names: AthleteGuard.partsOf (one list of words for the whole app)
 const injName = f => f.head && HEADS[f.head] ? HEADS[f.head][lang === 'el' ? 1 : 0] : ML(f.group);
 const injVisible = f => !!f && Date.now() < f.at + f.days * 864e5 && !(f.ses && active && active.id === f.ses);   // during the workout it was said in: not yet
 const injShown = () => injFlags.filter(injVisible);
@@ -3066,23 +3101,24 @@ function injScreen(ch, part, done, skip){ if(skip) return done();
     ch.cards([{ title: '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], j) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, j);
       if(!v) return next(i + 1); injDoctor(ch, level, why); if(level !== 'now') done(); } })) }]); };
   next(0); }
-function injQuestions(ch, part, screened){ const nm = injName(part), ans = {};
+function injQuestions(ch, part, screened, then){ const nm = injName(part), ans = {};
   const ask = (k, next) => { const card = { title: k === 'injQ1' ? t('injAsk', { m: nm }) : '', sub: t(k), actions: [[t('injYes'), true], [t('injNo'), false]].map(([label, v], i) => ({ label, run(c){ if(c.answered) return; c.answered = true; gcChoose(c, i); ans[k] = v; next(); } })) };
     ch.cards([card]); };
-  const mark = (lvl, d) => injScreen(ch, part, () => injSet(ch, part, lvl, d), screened);
+  const mark = (lvl, d) => injScreen(ch, part, () => { injSet(ch, part, lvl, d); if(then) then(); }, screened);
   const end = () => { if(ans.injQ1 && ans.injQ2) mark('red', 7);   // two clear signs: really sure
     else if(ans.injQ1 || ans.injQ2) ask('injQ4', () => mark(ans.injQ4 ? 'red' : 'orange', ans.injQ4 ? 7 : 2));   // one sign: red only if it stays painful at rest
-    else ask('injQ3', () => { if(ans.injQ3) mark('orange', 2); else ch.say(t('injFine', { m: nm })); }); };
+    else ask('injQ3', () => { if(ans.injQ3) mark('orange', 2); else{ ch.say(t('injFine', { m: nm })); if(then) then(); } }); };
   ask('injQ1', () => ask('injQ2', end)); }
 // a muscle problem in the user's own words: handled here (true) or left to the usual coach (false)
 function injStart(text, ch){ const s = String(text || ''); if(INJ_GENERAL.test(s) && !/\bmy\b|\bi\b|μου/i.test(s)) return false;
   if(!(INJ_PAIN.test(s) && INJ_ME.test(s))){ const doc = INJ_ME.test(s) || INJ_PAIN.test(s) ? injRedText(s) : null; if(!doc) return false; injDoctor(ch, doc.level, doc.why); return true; }
-  const hit = INJ_PART.find(([re]) => re.test(s)), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
+  const hits = AthleteGuard.partsOf(s).slice(0, 3), risk = (s.match(INJ_RISK) || []).length, cramp = INJ_CRAMP.test(s);
   const doc = injRedText(s); if(doc && doc.level === 'now'){ injDoctor(ch, doc.level, doc.why); return true; }   // an emergency in their own words: only that, no marks or questions
   if(doc) injDoctor(ch, doc.level, doc.why);
-  const decide = part => { const mk = (lvl, d) => injScreen(ch, part, () => injSet(ch, part, lvl, d), !!doc);
-    if(risk >= 2) mk('red', 7); else if(cramp && !risk) mk('orange', 2); else injQuestions(ch, part, !!doc); };   // only two clear signs decide red at once
-  if(hit){ decide({ group: hit[1], ...(hit[2] ? { head: hit[2] } : {}) }); return true; }
+  // Engines 1.0 fix 3: "my knee and shoulder hurt" = both, one after the other (the safety check is asked once)
+  const decide = (part, i = 0, all = [part]) => { const next = () => { if(all[i + 1]) decide(all[i + 1], i + 1, all); }, seen = !!doc || i > 0, mk = (lvl, d) => injScreen(ch, part, () => { injSet(ch, part, lvl, d); next(); }, seen);
+    if(risk >= 2) mk('red', 7); else if(cramp && !risk) mk('orange', 2); else injQuestions(ch, part, seen, next); };   // only two clear signs decide red at once
+  if(hits.length){ decide(hits[0], 0, hits); return true; }
   if(!/\b(pain|painful|hurts?|hurting|injur\w*|pulled|strain\w*|tweak\w*|pop(ped)?|tear|torn|cramp\w*|sprain\w*)\b|πον|τράβηγμα|κράμπ|τραυματ/i.test(s)) return false;   // "sore" alone without a muscle: the usual coach
   const card = { title: t('injWhich'), sub: t('injWhichS'), actions: RecoveryCore.GROUPS10.map((g, i) => ({ label: ML(g), run(c){ if(c.picked) return; c.picked = true; gcChoose(c, i, ML(g)); decide({ group: g }); } })) };
   ch.cards([card]); return true; }
@@ -3235,6 +3271,7 @@ function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.do
   if(sr) return { text: t('tipSore', { m: ML(sr.head) }), kind: 'recover' };
   if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
   if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };
+  if(sug && sug.act === 'light') return { text: +sug.w > 0 ? t('tipLightWk', { w: fmt(sug.w), r: rr }) : t('tipLightWkBw', { r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'lighten') return { text: t('tipLight', { w: fmt(sug.w), r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'tired') return { text: t('tipTired', { w: fmt(sug.w), r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'comeback') return { text: t('tipBack', { w: fmt(sug.w), r: rr }), kind: 'recover' };
@@ -3274,7 +3311,7 @@ function gymStyleRead(only, one){
     rests.push(+x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
   if(!sets) return null;
   const weeks = Math.max(1, (Date.now() - Math.min(...list.map(s => new Date(s.start).getTime()))) / 6048e5), g = {};
-  Object.entries(hitsFrom(list, false)).forEach(([h, v]) => { const k = HEADS[h] && HEADS[h][2]; if(k && k !== 'cardio' && k !== 'other') g[k] = Math.max(g[k] || 0, v); });
+  Object.assign(g, groupSets(list));
   const gv = Object.values(g).filter(v => v >= 1), perWk = gv.length ? gv.reduce((a, v) => a + v, 0) / gv.length / weeks : 0;
   const med = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
   const r = med(reps), fp = fail / sets, rest = Math.round(rests.reduce((a, v) => a + v, 0) / rests.length);

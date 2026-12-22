@@ -91,6 +91,41 @@ const port = srv.address().port;
   await say('I pulled my quad, numb down my leg'); await sleep(50);
   ok(await doc() === 'today:See A Doctor Today' && await p.evaluate(() => !__ch.cardsL.some(c => c.sub === t('injRfNerve'))), 'said in their words: the doctor card, and the safety questions are not asked again');
   ok(await p.evaluate(() => { let c = 0; return gymCoachSend('what if someone has chest pain and is dizzy?', { id: 'gym', say(){}, cards(){ c++; return []; }, status(){}, ask: () => Promise.reject(new Error('x')) }).catch(() => {}).then(() => c === 0); }), 'a general question is not treated as their own emergency');
+  // 7. Engines 1.0 fix 3: a hurt muscle is respected everywhere: the Recovery page, What Next, Swap, weight increases; two muscles in one message
+  await p.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); active = null; saveG('act'); sessions = []; injFlags = [];
+    const d = n => new Date(Date.now() - n * 864e5).toISOString(), S = (n, w, r) => Array.from({ length: n }, () => ({ w, r, done: true, type: 'N' }));
+    [22, 15, 8].forEach((n, i) => sessions.push({ id: 'z' + i, date: d(n).slice(0, 10), start: d(n), end: d(n - .04), name: 'Push', type: 'push', mins: 60, vol: 1, exercises: [{ exId: 'bench', reps: '6-8', sets: S(3, 80, 8) }, { exId: 'squat', reps: '6-8', sets: S(3, 100, 8) }] })); saveG('ses');
+    tpls = [{ id: 'pu', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 150 }, { exId: 'ohp', sets: 3, reps: '8-10', rest: 120 }] }, { id: 'le', name: 'Leg Day', type: 'legs', exercises: [{ exId: 'squat', sets: 4, reps: '6-8', rest: 150 }, { exId: 'leg_ext', sets: 3, reps: '10-12', rest: 90 }] }]; saveG('tpl'); });
+  await say('my knee and my shoulder hurt'); await tap('injQ1', 'Yes'); await tap('injQ2', 'Yes'); await sleep(50); await apply(); await sleep(50);
+  await tap('injQ1', 'Yes'); await p.evaluate(() => { const l = __ch.cardsL.filter(c => c.sub === t('injQ1')); const c = l[l.length - 1]; c.actions.find(a => a.label === t('injYes')).run(c); }); await p.evaluate(() => { const l = __ch.cardsL.filter(c => c.sub === t('injQ2')); const c = l[l.length - 1]; c.actions.find(a => a.label === t('injYes')).run(c); }); await sleep(50); await apply();
+  { const f = await flags(); ok(/quads:red/.test(f) && /shoulders:red/.test(f), 'two muscles in one message: both are asked about and marked (' + f + ')'); }
+  const only = g => p.evaluate(g => { injFlags = g.map((x, i) => ({ id: 'q' + i, group: x[0], level: x[1], days: 7, at: Date.now() - 1000 })); saveG('flags'); Store.save('muscleFlags', injFlags); RecoveryPlus.invalidate(); renderRecovery(); }, g);
+  await p.evaluate(() => { location.hash = 'gym-rec'; }); await sleep(600);
+  await only([]); let w = await p.evaluate(() => ({ l: recWkList().map(x => x.tp.id + ':' + (x.risk ? x.risk.k : '-')).join(), up: suggestFor('squat', '6-8').act, say: recScoreSay(recScoreOf()) }));
+  ok(!/inj/.test(w.l) && w.up === 'increase', `nothing hurts: no warnings, the squat goes up (${JSON.stringify(w)})`);
+  await only([['quads', 'red']]); w = await p.evaluate(() => ({ l: recWkList().map(x => x.tp.id + ':' + (x.risk ? x.risk.k : '-')).join(), up: suggestFor('squat', '6-8').act, upB: suggestFor('bench', '6-8').act, say: recScoreSay(recScoreOf()), sc: recScoreOf().score, card: document.querySelector('#gRecV .rxwk').innerText }));
+  ok(w.l === 'pu:-,le:inj' && /Push Day/.test(w.card) && /Most Rested/i.test(w.card), `quads marked: Leg Day goes last and is never "Most Rested" (${w.l})`);
+  ok(/Quads/i.test(w.say) && /Train around it/.test(w.say) && !/train hard/i.test(w.say), 'the score window says to train around it: ' + w.say);
+  ok(w.up === 'hold' && w.upB === 'increase', `no weight increase on the squat, the bench still goes up (${w.up}, ${w.upB})`);
+  await p.click('#gRecV [data-recwin="wk"]'); await sleep(700);
+  w = await p.evaluate(() => { const r = document.querySelectorAll('#ovRecWkBd .rswr')[1]; r.querySelector('.rswrh').click(); return r.innerText.replace(/\s+/g, ' '); }); await sleep(500);
+  ok(/Train Around It/i.test(w) && /marked as injured \(2 of 2 exercises\)/.test(w) && !/Ready now/i.test(w) && !/It 100%/i.test(w), 'Workout Readiness: Leg Day says why: ' + w.slice(0, 140));
+  if(shots) await p.screenshot({ path: path.join(shots, 'inj-readiness.png') });
+  await p.click('#ovRecWk .pbk'); await sleep(500); await p.click('#gRecV [data-recwin="ins"]'); await sleep(900); if(shots) await p.screenshot({ path: path.join(shots, 'inj-insights.png') }); await p.click('#ovRecIns .pbk'); await sleep(500);
+  await only([['quads', 'red'], ['chest', 'red'], ['shoulders', 'orange']]); w = await p.evaluate(() => document.querySelector('#gRecV .rxwk').innerText.replace(/\s+/g, ' '));
+  ok(/Train Around It/i.test(w) && !/Most Rested/i.test(w), 'every saved workout loads something that hurts: "Train Around It", not "Most Rested" (' + w.slice(0, 110) + ')');
+  if(shots) await p.screenshot({ path: path.join(shots, 'inj-allhurt.png') });
+  // What Next and Swap during a workout
+  await only([['quads', 'red']]); await p.evaluate(() => { startSession({ id: 'le', name: 'Leg Day', type: 'legs', exercises: [{ exId: 'squat', sets: 2, reps: '6-8', rest: 90 }] }); }); await sleep(700);
+  w = await p.evaluate(() => { const q = id => Object.entries(exById(id).mu || {}).reduce((a, [h, v]) => a + (RecoveryCore.GROUP[h] === 'quads' ? v : 0), 0), nx = nextSuggestions(), ids = nx.flatMap(x => x.ex.map(e => e.id)); openSwap(0);
+    const sw = [...document.querySelectorAll('#swList [data-ex]')].map(e => e.dataset.ex); return { n: ids.length, bad: ids.filter(i => q(i) >= 20), sn: sw.length, sbad: sw.filter(i => q(i) >= 20), sub: $('swSub').textContent, first: sw.slice(0, 4).map(i => exById(i).en) }; });
+  ok(w.n > 0 && !w.bad.length, `What Next: ${w.n} ideas for leg day, none loads the hurt quads`);
+  ok(w.sn > 0 && !w.sbad.length && /spare your Quads/i.test(w.sub), `Swap the squat: ${w.sn} exercises that spare the quads (${w.first.join(', ')})`);
+  if(shots){ await sleep(600); await p.screenshot({ path: path.join(shots, 'inj-swap.png') }); }
+  w = await p.evaluate(() => { SW.q = 'leg press'; drawSwap(); return document.querySelectorAll('#swList [data-ex]').length; }); ok(w > 0, 'Swap: a search still finds every exercise');
+  // light mode + Greek
+  if(shots){ await p.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); active = null; saveG('act'); const u = JSON.parse(localStorage.getItem('ft.ui.v1')); u.lang = 'el'; u.theme = { ...(u.theme || {}), mode: 'light' }; localStorage.setItem('ft.ui.v1', JSON.stringify(u)); }); await p.goto(`http://localhost:${port}/?r=3#gym-rec`); await sleep(900);
+    await p.evaluate(() => { location.hash = 'gym'; location.hash = 'gym-rec'; }); await sleep(700); await p.click('#gRecV [data-recwin="wk"]'); await sleep(800); await p.evaluate(() => document.querySelectorAll('#ovRecWkBd .rswr')[1].querySelector('.rswrh').click()); await sleep(500); await p.screenshot({ path: path.join(shots, 'inj-readiness-el-light.png') }); }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });

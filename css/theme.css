@@ -926,6 +926,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .fpwarn{display:flex;gap:var(--s2);align-items:flex-start;margin:var(--s2) 0 var(--s1);font-size:var(--fs-label);line-height:1.35;color:#e6b44c}
 .fpwarn svg{flex:none;margin-top:1px}
 :root[data-theme="light"] .fpwarn{color:#8a5a00}
+:root[data-theme="light"] #rBody .fpwarn{color:#6b4500}   /* on the recipe window's grey glass: 5.1:1 */
 .fpchips{margin-bottom:2px} #suBody label,#sFoodBody label{margin-top:14px}
 /* Dec 2026 new setup: "Type It In" pill next to Allergies / Foods You Don't Eat, and its field */
 .fphd{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:14px}
@@ -2245,6 +2246,7 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 .chartcard i.t-acc,.chartcard .ccbar.b-acc>i{background:var(--t-accent)} .chartcard i.t-p,.chartcard .ccbar.b-p>i{background:var(--t-p)} .chartcard i.t-c,.chartcard .ccbar.b-c>i{background:var(--t-c)} .chartcard i.t-f,.chartcard .ccbar.b-f>i{background:var(--t-f)}
 .chartcard i.t-pos,.chartcard .ccbar.b-pos>i{background:var(--kw-pos)} .chartcard i.t-rec{background:var(--kw-rec)} .chartcard i.t-warn{background:var(--kw-warn)} .chartcard i.t-x5{background:var(--kw-sci)} .chartcard i.t-mute{background:var(--t-muted)}
 .chartcard i.t-trk{background:var(--t-sel)} .chartcard .ccleg.row i.t-tgt{width:14px;border-radius:0;background:linear-gradient(90deg,var(--t-muted) 4px,transparent 4px) left center/5px 2px repeat-x} .chartcard i.t-band{background:color-mix(in srgb,var(--kw-pos) 35%,transparent)}
+.cchalf{margin:0;font-size:var(--fs-label);color:var(--t-muted)}
 .chartcard .arc{fill:none;stroke-width:14;stroke-linecap:round} .chartcard .arc.t-acc{stroke:var(--t-accent)} .chartcard .arc.t-p{stroke:var(--t-p)} .chartcard .arc.t-c{stroke:var(--t-c)} .chartcard .arc.t-f{stroke:var(--t-f)} .chartcard .arc.t-pos{stroke:var(--kw-pos)}
 .chartcard .trk{fill:var(--t-sel)} .chartcard circle.trk{fill:none;stroke:var(--t-sel);stroke-width:14}
 .ccv{color:var(--t-accent)} .ccv text{font-size:11px;fill:var(--t-muted);font-family:inherit;font-variant-numeric:tabular-nums}

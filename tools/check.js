@@ -30,6 +30,10 @@ for (const f of [...scripts, 'sw.js']) {
 }
 if (!bad) ok(`syntax: ${scripts.length + 1} scripts`);
 
+// 1b. Names the app uses but nobody defines (a line swallowed by a comment, a typo): they only crash when that line runs
+try { const o = execFileSync(process.execPath, ['--expose-internals', path.join(root, 'tools/names-check.js')], { stdio: 'pipe' }).toString().trim(); (/^SKIP/.test(o) ? note : ok)('names: ' + o.replace(/^(OK|SKIP) /, '')); }
+catch (e) { fail('names used but defined nowhere:\n' + String(e.stdout || e.message).trim()); }
+
 // 2. sw.js offline list matches index.html
 const sw = read('sw.js');
 const shell = [...(sw.match(/const SHELL = \[([\s\S]*?)\];/) || ['', ''])[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
