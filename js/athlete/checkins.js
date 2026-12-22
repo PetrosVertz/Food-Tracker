@@ -123,7 +123,7 @@ const AthleteCheckins = (() => {
     { key: 'age', coach: 'food', test(){ const p = P(); if(!p || +p.age > 0 || typeof dayLog === 'undefined' || asked()) return null;   // D2: one question about them a day
       return Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length).length >= 5 ? { key: 'age', age: true, text: T_('ciAge'), ask: T_('ciAgeAsk') } : null; } },
     { key: 'protein', coach: 'food', test(){ if(typeof dayLog === 'undefined' || typeof targetFor !== 'function') return null;
-      const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
+      const ds = Object.keys(dayLog).filter(d => d < today() && (dayLog[d] || []).length >= 3 && (typeof AthleteState === 'undefined' || !AthleteState.counts || AthleteState.counts(d))).sort().slice(-4); if(ds.length < 4 || ds[0] < back(7)) return null;
       const low = ds.filter(d => { const tg = targetFor(d), l = dayLog[d], k = l.reduce((a, e) => a + (+e.kcal || 0), 0), p = l.reduce((a, e) => a + (+e.p || 0), 0); return tg && k >= tg.k * .6 && p < tg.p * .8; });
       return low.length === 4 ? { key: 'protein:' + ds[3], text: T_('ciProtein'), ask: T_('ciProteinAsk'), chart: { kind: 'protein', days: 7 } } : null; } },
     { key: 'legs', coach: 'gym', test(){ if(typeof AthleteGuard !== 'undefined' && AthleteGuard.hurt(['quads', 'hamstrings', 'glutes', 'calves', 'adductors'])) return null;   // Engines 1.0 fix 3: never "you skipped legs" to someone whose leg hurts
