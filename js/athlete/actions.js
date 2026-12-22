@@ -89,6 +89,13 @@ const AthleteActions = (() => {
         if(off) delete P2.goalWeight; else P2.goalWeight = { kg, at: typeof todayKey === 'function' ? todayKey() : new Date().toLocaleDateString('en-CA') };
         if(g('saveProfile')() === false){ if(was) P2.goalWeight = was; else delete P2.goalWeight; return null; } redraw();
         return () => { if(was) P2.goalWeight = was; else delete P2.goalWeight; g('saveProfile')(); redraw(); }; } }; } },
+    // Away Mode (js/away.js): the user says they are travelling, on holiday or sick (or were, or are back)
+    awayMode: { coach: 'both', desc: 'pause the normal routine when the user says they are travelling / on holiday / away from home (why: "travel") or sick (why: "sick") {why, from: "YYYY-MM-DD" (first day, today or earlier; ask or use today), to: "YYYY-MM-DD" (last day, only when it is already over)}; {back: true} when they say they are home / well again. Missed workouts, supplements and food in that time then never count against their profile', check(a){
+      if(typeof Away === 'undefined') return { error: 'bad' }; const td = g('todayKey')(), cur = Away.now();
+      if(a.back === true){ if(!cur) return { error: 'have' }; return { title: T('awBack'), sub: T('awOnQ', { d: Away.day(cur.from) }), apply: () => Away.stop() }; }
+      const why = a.why === 'sick' ? 'sick' : a.why === 'travel' ? 'travel' : null, from = DAY.test(a.from || '') ? a.from : td, to = DAY.test(a.to || '') ? a.to : null; if(!why) return { error: 'bad' };
+      if(from > td || (to && (to > td || to < from))) return { error: 'day' }; if(cur && !to && cur.why === why && from >= cur.from) return { error: 'have' };
+      return { title: T('awTitle') + ' · ' + T('awWhy_' + why), sub: `${Away.day(from)}${to ? ' – ' + Away.day(to) : ' –'}`, body: `<p class="hint">${T('awSub')}</p>`, apply: () => Away.start(why, from, to) }; } },
     // Coaches 3.0 C13: a strength goal, only when the user states one in this chat ("100 kg bench by summer"); tracked with an honest timeline
     setStrengthGoal: { coach: 'gym', desc: 'save a strength goal the user states in this chat {exercise: exact library name, kg, reps (default 1), by: "YYYY-MM-DD" (only if they say when)}; only when they say one; {exercise, kg: 0} removes it when they ask', check(a){
       const P = g('profile'); if(!P || typeof exByName !== 'function') return { error: 'bad' }; const ex = exByName(String(a.exercise || '')); if(!ex) return { error: 'entry' };
@@ -243,7 +250,7 @@ const AthleteActions = (() => {
     changeFood: a => why.diary(a), deleteFood: a => why.diary(a), moveFood: a => why.diary(a),
     addShopping: () => [T('whyShop', { n: (g('groc') || []).filter(x => !x.done).length })],
     addAllergy: () => { const f = (g('profile') || {}).foodPrefs || {}, s = [f.allergyText, f.avoidText].filter(Boolean).join(', '); return [...why.said(), s ? T('whyRules', { x: clean(s, 120) }) : T('whyRulesNone')]; },
-    setGoalWeight: () => [...why.said(), ...why.weight()],
+    setGoalWeight: () => [...why.said(), ...why.weight()], awayMode: () => why.said(),
     setTargets: () => [...why.targets(), ...why.intake(), ...why.weight(), ...why.workouts()],
     logSupplement: a => { const day = DAY.test(a.day || '') ? a.day : (g('todayKey') ? g('todayKey')() : back(0)), sp = g('supps') || [], d = (g('suppLog') || {})[day] || {};
       return sp.length ? [T('whySupp', { d: dShow(day), n: sp.filter(s => d.takes && (d.takes[s.id] || []).length).length, m: sp.length })] : []; },

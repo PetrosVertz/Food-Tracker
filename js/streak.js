@@ -43,7 +43,11 @@ const Streak = (() => {
 
   // ---------- the replay (pure): qualifying days + saved record + today → every week's result, the Shields and this week's state ----------
   // days: Set of date keys with at least one finished workout. Never reads globals; tools/streak-test.js runs it in Node.
-  function compute(days, rec, today){
+  // off(d): an away day (Away Mode, js/away.js; owner 22 Dec 2026). An away week = a missed plan where every missing workout could have fallen on an
+  // away day (workouts done + away days ≥ the plan; while they are away now, the days left this week count as away too). It uses ONE Shield at most
+  // and never resets the streak, even with no Shield left. Judged from the away days each time, so a trip noted later repairs its week too.
+  function compute(days, rec, today, off){
+    const isOff = d => !!off && off(d), awayNow = isOff(today), offIn = (w, c) => { let n = 0; for(let i = 0; i < 7; i++){ const d = add(w, i); if(!has(d) && (d <= today ? isOff(d) : awayNow)) n++; } return n; };
     const has = d => days.has(d), W0 = monday(today), sh = rec.sh && typeof rec.sh === 'object' ? rec.sh : {};
     const led = sh.ev && typeof sh.ev === 'object' ? sh.ev : {}, seal = DK.test(sh.seal || '') ? sh.seal : '';
     const rs = (Array.isArray(rec.rs) ? rec.rs : []).filter(d => typeof d === 'string' && DK.test(d) && d <= today).sort();
@@ -76,25 +80,28 @@ const Streak = (() => {
       if(cur){ total = live; weeks.push({ w, t, c, o: 'open', before, after: live, gain, bonus, full, earned, byPlan, run }); break; }
       // the week closes (Sunday is over)
       let o, used = 0;
-      if(L.u){ used = Math.max(1, Math.min(2, +L.u || 1)); if(inv >= used) inv -= used; else { note(w, 'u', used, 'noShield'); inv = 0; } log.push({ w, kind: 'u', at: used }); }
+      const aw = !!off && c < t && c + offIn(w) >= t;
+      if(L.u){ used = aw ? 1 : Math.max(1, Math.min(2, +L.u || 1)); if(inv >= used) inv -= used; else { if(!aw) note(w, 'u', used, 'noShield'); inv = 0; } log.push({ w, kind: 'u', at: used }); }
       if(c >= t){ o = 'ok'; total = live; if(used) note(w, 'u', used, 'notNeeded'); }   // a history change made the used Shield unnecessary: kept as used, owner decides
       else if(used) { o = 'saved'; total = before; }
+      else if(aw && before > 0){ o = 'saved'; total = before; if(inv > 0 && !sealed){ inv--; used = 1; log.push({ w, kind: 'u', at: 1 }); } }   // no Shield left, or a week already closed: protected for free
       else if(before <= 0 || sealed){ o = 'fail'; total = 0; }   // nothing to protect, or a finished week re-judged after an edit: no Shield spent after the fact
       else { const cost = c > 0 ? 1 : 2;
         if(inv >= cost){ inv -= cost; used = cost; o = 'saved'; total = before; log.push({ w, kind: 'u', at: cost }); }
         else { o = 'fail'; total = 0; } }
-      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, byPlan, used });
-      run = o !== 'ok' || earned || full || run + 1 >= KEEP ? 0 : run + 1;
+      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, byPlan, used, ...(aw ? { away: true } : {}) });
+      run = earned || full ? 0 : aw ? run : o !== 'ok' || run + 1 >= KEEP ? 0 : run + 1;   // an away week is no evidence: it neither breaks nor counts towards "3 weeks in a row"
     }
 
     // this week (not final yet)
     const cw = weeks[weeks.length - 1] || { w: W0, t: 0, c: 0, o: 'off', before: 0 }, t = cw.t, c = cw.c, idx = dow(today), todayDone = has(today);
     if(cw.o === 'off') total = 0;
     const open = 6 - idx + (todayDone ? 0 : 1);   // days left that can still add a workout (today too, if not trained yet)
-    const need = Math.max(0, t - c), cost = c > 0 ? 1 : 2, before = Math.max(0, +cw.before || 0);
+    const need = Math.max(0, t - c), away = cw.o !== 'off' && c < t && !!off && offIn(W0) > 0 && c + offIn(W0) >= t && (awayNow || c + open < t), cost = away ? Math.min(1, inv) : c > 0 ? 1 : 2, before = Math.max(0, +cw.before || 0);
     let state;
     if(cw.o === 'off') state = 'off';
     else if(c >= t) state = 'met';
+    else if(away) state = 'away';
     else if(c + open >= t) state = need === open && !todayDone ? 'last' : 'on';
     else state = before <= 0 ? 'missed' : inv >= cost ? 'saver' : 'reset';   // out of reach: a Shield will save it / it will reset on Sunday
     const finished = weeks.filter(x => x.o !== 'open'), last = finished[finished.length - 1] || null;
@@ -102,7 +109,7 @@ const Streak = (() => {
     const shields = { n: inv, max: SHIELD_MAX, need: OPT, log, conflicts };
     return {
       rules: 3, on: cw.o !== 'off', state, total, kept: total, best, weeks, last, frozen,
-      week: { start: W0, end: add(W0, 6), target: t, done: c, need, open, todayDone, before, gain: cw.gain || 0, bonus: cw.bonus || 0, full: !!cw.full,
+      week: { start: W0, end: add(W0, 6), target: t, done: c, need, open, todayDone, before, gain: cw.gain || 0, bonus: cw.bonus || 0, full: !!cw.full, away,
         earned: cw.earned || null, byPlan: !!cw.byPlan, run: cw.run || 0, keep: KEEP, cost, maxed: c >= OPT, reset: cw.reset || null, lost: cw.lost || 0, next: Math.min(PLAN_MAX, planTarget(rec.plan, add(W0, 7))) },
       shields, freeze: shields, savers: { n: inv },   // freeze / savers: older names, kept for readers outside this file
     };
@@ -182,7 +189,7 @@ const Streak = (() => {
     // all-rest reset: said once, only when it actually took a streak away (a new user with an empty planner hears nothing)
     if(v.week.reset){ if(v.week.lost > 0) out.push({ key: 'off:' + v.week.reset, kind: 'off' }); }
     else if(L && L.o === 'off' && L.reset && L.lost > 0) out.push({ key: 'off:' + L.reset, kind: 'off' });
-    if(L && L.o === 'saved') out.push({ key: 'used:' + L.w, kind: 'saved', n: L.used });
+    if(L && L.o === 'saved') out.push({ key: 'used:' + L.w, kind: L.away ? 'savedAway' : 'saved', n: L.used });
     if(L && L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) out.push({ key: 'lost:' + L.w, kind: 'lost' });
     if(v.week.earned) out.push({ key: 'earn:' + wk, kind: 'earned', by: v.week.byPlan ? 'plan' : 'days' });
     else if(L && L.earned) out.push({ key: 'earn:' + L.w, kind: 'earned', by: L.byPlan ? 'plan' : 'days' });
@@ -202,6 +209,7 @@ const Streak = (() => {
     ui: () => typeof ui !== 'undefined' ? ui : undefined,
   };
   const g = n => G[n] ? G[n]() : undefined;
+  const AW = () => typeof Away !== 'undefined' ? Away : null;
   // Gym Days in the planner: a weekday set to Gym or to a saved workout that still exists (the same rule as planFor in gym.js)
   function gymDays(plan, tp){ let n = 0; for(let wd = 0; wd < 7; wd++){ const p = plan && plan[wd]; if(!p || !p.tpl || p.tpl === 'rest') continue;
     if(p.tpl === 'gym' || (tp || []).some(x => x && x.id === p.tpl)) n++; } return n; }
@@ -284,10 +292,10 @@ const Streak = (() => {
   }
   function view(){
     const today = g('todayKey') ? g('todayKey')() : new Date().toLocaleDateString('en-CA');
-    const dayset = qualDays(g('sessions')), key = [...dayset].sort().join(',') + '|' + gymDays(g('gymPlan'), g('tpls'));
+    const dayset = qualDays(g('sessions')), key = [...dayset].sort().join(',') + '|' + gymDays(g('gymPlan'), g('tpls')) + '|' + JSON.stringify(AW() ? AW().list() : 0);
     const fp = () => today + '|' + key + '|' + JSON.stringify(Store.load('streak', null));
     if(memo && memo.fp === fp()) return memo.v;
-    const { rec, dirty } = record(today, dayset), v = compute(dayset, rec, today);
+    const { rec, dirty } = record(today, dayset), v = compute(dayset, rec, today, AW() && AW().list().length ? AW().isOff : null);
     const d2 = commit(rec, v);
     if(dirty || d2 || v.best > (+rec.best || 0)){ rec.best = Math.max(+rec.best || 0, v.best); Store.save('streak', rec); }
     v.since = rec.since; v.mig3 = rec.mig3 || null;
@@ -306,7 +314,7 @@ const Streak = (() => {
   function summary(){
     const v = view();
     return { tracking: v.on, state: v.state, weeklyTarget: v.week.target, doneThisWeek: v.week.done, stillNeeded: v.week.need, daysLeft: v.week.open,
-      streak: v.total, best: v.best, shieldsHeld: v.shields.n, shieldMax: v.shields.max, ...(v.on && v.week.target < OPT && !v.week.full ? { planWeeksKept: v.week.run, planWeeksForShield: KEEP } : {}), protectedLastWeek: v.frozen,
+      streak: v.total, best: v.best, shieldsHeld: v.shields.n, shieldMax: v.shields.max, ...(v.on && v.week.target < OPT && !v.week.full ? { planWeeksKept: v.week.run, planWeeksForShield: KEEP } : {}), protectedLastWeek: v.frozen, ...(v.week.away ? { awayWeek: true } : {}),
       saversHeld: v.shields.n, freezeMax: v.shields.max, kind: 'calculated', src: 'sessions+gymPlan' };
   }
   // device-only memory of messages already shown
@@ -388,7 +396,7 @@ function drawStreak(){
   // last week: saved by a Shield, or the streak ended (shown during the week after)
   let banner = '';
   if(v.on && L && L.w === Streak.add(w.start, -7)){
-    if(L.o === 'saved' && v.frozen) banner = `<div class="stkcard stkban saved"><b>${svgIcon('snow', 16, 2)}${esc(t('stkSavedB'))}</b><small>${esc(t(L.used === 2 ? 'stkSavedB2' : 'stkSavedB1'))}</small></div>`;
+    if(L.o === 'saved' && v.frozen) banner = `<div class="stkcard stkban saved"><b>${svgIcon('snow', 16, 2)}${esc(t('stkSavedB'))}</b><small>${esc(t(L.away ? (L.used ? 'stkSavedAw1' : 'stkSavedAw0') : L.used === 2 ? 'stkSavedB2' : 'stkSavedB1'))}</small></div>`;
     else if(L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) banner = `<div class="stkcard stkban lost"><b>${svgIcon('x', 14, 2.6)}${esc(t('stkLostB', { n: L.before + (L.gain || 0) + (L.bonus || 0) }))}</b><small>${esc(t('stkLostBSub'))}</small></div>`;
   }
   // this week: the count, one bar per workout (lime = the plan, blue = towards a Shield, all gold at 5), Week Safe and the Shield box
@@ -398,10 +406,11 @@ function drawStreak(){
     const need = OPT - w.target, ex = Math.max(0, Math.min(w.done, OPT) - w.target);
     const bars = Array.from({ length: Math.max(OPT, w.target) }, (_, i) => { const plan = i < w.target, on = plan ? i < w.done : i - w.target < ex;
       return `<i class="${plan ? '' : 'ex'}${w.full ? ' fl' : ''}${on ? ' on' : ''}" style="--i:${i}"><b></b></i>`; }).join('');
-    const safe = `<div class="stkbox col ${gold ? 'max' : ok ? 'ok' : 'risk'}">${svgIcon(ok ? 'check' : 'x', 24, 2.6)}<small>${esc(t(gold ? 'stkMaxed' : 'stkSafe'))}</small></div>`;
+    const safe = `<div class="stkbox col ${gold ? 'max' : ok ? 'ok' : w.away ? '' : 'risk'}">${svgIcon(ok ? 'check' : w.away ? 'shield' : 'x', 24, 2.6)}<small>${esc(t(gold ? 'stkMaxed' : w.away ? 'stkAwSafe' : 'stkSafe'))}</small></div>`;
     let right = '';
-    const atRisk = !ok && w.before > 0 && v.shields.n < w.cost;
-    if(!ok && w.before > 0){
+    const atRisk = !ok && !w.away && w.before > 0 && v.shields.n < w.cost;
+    if(!ok && w.away) right = `<div class="stkbox col">${svgIcon('pause', 24, 2)}<small>${esc(t('awShort'))}</small></div>`;   // Away Mode: protected, nothing to warn about
+    else if(!ok && w.before > 0){
       if(v.shields.n === 0) right = `<div class="stkbox col risk">${svgIcon('x', 24, 2.6)}<small>${esc(t('stkNoShields'))}</small></div>`;
       else { // the Shields this week would cost: red outline that grows stronger as the week runs out, flashing once the plan can't be reached
         const u = Math.min(1, w.need / Math.max(1, w.open)), flash = w.need >= w.open, short = v.shields.n < w.cost;
@@ -429,15 +438,17 @@ function openStreakRules(){ const box = $('stkRulesBody'), ic = n => svgIcon(n, 
   box.innerHTML = card(ic('calendar'), 'stkRPlan', p('stkRPlan1') + p('stkRPlan2', 'srm') + p('stkRPlan3', 'srm'))
     + card(ic('flame'), 'stkRGrow', p('stkRGrow1') + p('stkRGrow2'))
     + card(sh, 'stkRShield', p('stkRShield1') + p('stkRShield1b') + p('stkRShield2') + p('stkRShield3', 'srm'))
-    + card(ic('warn'), 'stkRMiss', `<dl>${row('stkRMissA', 'stkRUse1', 1)}${row('stkRMissB', 'stkRUse2', 2)}${row('stkRMissC', 'stkRReset', 0)}</dl>` + p('stkRMiss1'), 'risk');
+    + card(ic('warn'), 'stkRMiss', `<dl>${row('stkRMissA', 'stkRUse1', 1)}${row('stkRMissB', 'stkRUse2', 2)}${row('stkRMissC', 'stkRReset', 0)}</dl>` + p('stkRMiss1'), 'risk')
+    + card(ic('pause'), 'awTitle', p('stkR9'));
   open('ovStkRules'); }
 // once-only messages (Shield used, streak lost, Shield earned, last chance…): shown as one toast when the app opens or comes back; the rest are marked seen
 function streakNotify(){
   if(!ui.setupDone || document.querySelector('.overlay.open')) return;
+  try{ if(Away.notify()) return; }catch(e){ console.warn('away', e); }   // the Gym Coach's "are you away?" goes first; the streak message waits for the next opening
   const all = Streak.pending(); if(!ui.stk || !ui.stk.intro0){ ui.stk = Object.assign({}, ui.stk, { intro0: 1 }); saveUI();
     if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
   if(!all.length) return; const say = all[0]; Streak.markSeen(all.map(x => x.key));
-  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', lost: 'stkLost', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: say.by === 'plan' ? 'stkEarnP' : 'stkEarnT', off: 'stkOffT' }[say.kind];
+  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', savedAway: say.n ? 'stkSavedAwT' : 'stkSavedAwT0', lost: 'stkLost', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: say.by === 'plan' ? 'stkEarnP' : 'stkEarnT', off: 'stkOffT' }[say.kind];
   toast(t(msg), t('stkMore'), () => openStreak(), 'streak');
 }
 if(typeof document !== 'undefined' && document.addEventListener){

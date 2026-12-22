@@ -1123,7 +1123,7 @@ function recScoreSay(sc){ const stop = recHurt('stop'), care = recHurt('care');
   if(stop.length) return t('recSayInj', { m: recNames(stop) });
   if(sc.score == null) return care.length ? t('recSayCare', { m: recNames(care) }) : t('recScNone');
   const T = sc.P.tl, F = sc.P.fd;
-  if(!care.length && T.away) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
+  if(!care.length && T.longBreak) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
   const w = sc.on.slice().sort((a, b) => sc.P[a].pts / sc.P[a].max - sc.P[b].pts / sc.P[b].max)[0], x = sc.P[w];
   if(x.pts / x.max >= .9) return care.length ? t('recSayCare', { m: recNames(care) }) : t(lightWk() ? 'recSayLight' : 'recSayAll');
   // what really cost the points inside that part (before: overeating with enough protein was told to eat more protein)
@@ -1501,6 +1501,8 @@ function renderTodayRec(){
   else if(skipped){ lab = t('gymSkipped'); btns = `<button class="undobtn" type="button" data-unskip>${t('undo')}</button>`; }
   else{ lab = t('gdRest');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
+  if(Away.isOff(curDay) && !live && !sessions.some(s => s.date === curDay)){ gym = false; lab = t('awShort');   // Away Mode: the line says so, one tap to see or end it
+    btns = `<button class="undobtn" type="button" data-away>${t('awDetails')}</button>` + (isToday && !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''); }
   $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
   const sk = $('dBlocks').querySelector('[data-skipday]'), go = $('dBlocks').querySelector('[data-gymstart]');   // owner 22 Dec: both are press and hold, so a stray tap never skips or starts
   if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
@@ -2380,11 +2382,11 @@ function renderGymWeek(){
   const qd = Streak.qualDays(sessions);
   let n = 0;
   const pills = [1, 2, 3, 4, 5, 6, 0].map((d, i) => { const p = gymPlan[d] || {}, date = addDays(monday, i), done = qd.has(date), gym = !!p.tpl && p.tpl !== 'rest', today = d === twd;
-    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest')));
+    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest'))), aw = skip && Away.isOff(date);   // Away Mode: a missed day while away is grey, no red X
     if(gym || done) n++;
-    const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = !gym && !done && !skip ? t('restDayS') : adv ? (tp ? tp.name : t('gymL')) : t('gymL');
-    const ic = done ? svgIcon('check', 18, 3) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
-    const st = done ? 'done' : skip ? 'skip' : gym ? 'gym' : 'rest', aria = done ? ` aria-label="${esc(t('wpDoneA'))}"` : skip ? ` aria-label="${esc(t('wpSkipA'))}"` : '';
+    const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = aw ? t('awShort') : !gym && !done && !skip ? t('restDayS') : adv ? (tp ? tp.name : t('gymL')) : t('gymL');
+    const ic = done ? svgIcon('check', 18, 3) : aw ? svgIcon('pause', 16, 2) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
+    const st = done ? 'done' : aw ? 'rest' : skip ? 'skip' : gym ? 'gym' : 'rest', aria = done ? ` aria-label="${esc(t('wpDoneA'))}"` : aw ? ` aria-label="${esc(t('awTitle'))}"` : skip ? ` aria-label="${esc(t('wpSkipA'))}"` : '';
     return `<span class="wpd ${st}${today ? ' today' : ''}"><small>${esc((wd[d] || '').charAt(0))}</small><i${aria ? ' role="img"' + aria : ''}>${ic}</i><em>${esc(lab)}</em></span>`; }).join('');
   pauseOffscreen($('ghWeek'));
   if(!setHTML($('ghWeek'), ghHead('calendar', 'hubWeek', `${esc(t('ghTotal'))} <b>${n}</b>`) + `<div class="wpdays">${pills}</div>`)) return;   // unchanged: the ticker keeps running

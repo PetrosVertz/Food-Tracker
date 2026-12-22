@@ -18,9 +18,10 @@ const Know = (() => {
   const top = (map, n, min) => Object.entries(map).filter(([, v]) => v >= (min || 1)).sort((a, b) => b[1] - a[1]).slice(0, n);
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
+  const away = d => typeof Away !== 'undefined' && Away.isOff(d), awayN = (a, b) => typeof Away !== 'undefined' ? Away.count(a, b) : 0;
   // the days to learn from: before today, after the reset date, at most n days back
   function window_(n, since){ const today = todayKey(), out = [];
-    for(let i = 1; i <= n; i++){ const d = addDays(today, -i); if(since && d <= since) break; out.push(d); }
+    for(let i = 1, R = typeof Away !== 'undefined' ? Away.reach(n) : n; i <= R; i++){ const d = addDays(today, -i); if(since && d <= since) break; if(!away(d)) out.push(d); }   // Away Mode: days away are no habits
     return out; }
 
   // ---- food ----
@@ -72,19 +73,19 @@ const Know = (() => {
   function gym(since){
     const ds = new Set(window_(GYM_DAYS, since)), list = sessions.filter(s => ds.has(s.date)).sort((a, b) => a.start.localeCompare(b.start));
     if(list.length < 2) return null;
-    const span = -daysUntil(list[0].date), weeks = Math.max(1, span / 7), dates = [...new Set(list.map(s => s.date))];
+    const span = -daysUntil(list[0].date) - awayN(list[0].date, todayKey()), weeks = Math.max(1, span / 7), dates = [...new Set(list.map(s => s.date))];
     const wd = {}; dates.forEach(d => { const w = new Date(d + 'T12:00:00').getDay(); wd[w] = (wd[w] || 0) + 1; });
     const days_ = Object.keys(wd).map(Number).filter(w => wd[w] >= weeks * .5).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(w => WD[w]);
     const starts = list.map(s => { const d = new Date(s.start); return d.getHours() * 60 + d.getMinutes(); }), mins = list.map(s => +s.mins).filter(m => m > 0);
     const split = {}; list.forEach(s => { const k = s.type || inferDayType(s.exercises); if(k) split[k] = (split[k] || 0) + 1; });
-    const gaps = dates.slice(1).map((d, i) => -daysUntil(dates[i]) + daysUntil(d));
+    const gaps = dates.slice(1).map((d, i) => -daysUntil(dates[i]) + daysUntil(d) - awayN(dates[i], d));
     // hard sets per muscle group per week, and how many days pass between two workouts of the same group
     const lift = list.filter(s => s.exercises.some(x => !isCardio(x.exId))), grp = {}, hitDays = {};
     Object.assign(grp, groupSets(lift));
     lift.forEach(s => Object.entries(hitsFrom([s], false, true)).forEach(([h, v]) => { const g = HEADS[h] && HEADS[h][2]; if(!g || g === 'cardio' || g === 'other' || v < 1) return;
       (hitDays[g] = hitDays[g] || new Set()).add(s.date); }));
     const every = Object.entries(hitDays).map(([g, set]) => { const a = [...set].sort(); if(a.length < 2) return null;
-      return [g, avg(a.slice(1).map((d, i) => daysUntil(d) - daysUntil(a[i])))]; }).filter(Boolean).sort((a, b) => a[1] - b[1]);
+      return [g, avg(a.slice(1).map((d, i) => daysUntil(d) - daysUntil(a[i]) - awayN(a[i], d)))]; }).filter(Boolean).sort((a, b) => a[1] - b[1]);
     const st = typeof gymStyleRead === 'function' ? gymStyleRead() : null;
     // strength: the most-done lifts, best estimated 1RM in the last 4 weeks vs the 4 weeks before, plus the rank (tier)
     const cnt = {}; lift.forEach(s => s.exercises.forEach(x => { if(!isCardio(x.exId) && x.sets.some(z => z.done && isMainSet(z))) cnt[x.exId] = (cnt[x.exId] || 0) + 1; }));

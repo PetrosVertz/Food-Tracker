@@ -343,8 +343,8 @@ const RecoveryCore = (() => {
   //  now  (25): how recovered the trained muscles are at this moment (each group = its least recovered head; big muscles count double)
   //  week (15): the hard work of the last 7 days against the person's own usual week (the middle of the 4 weeks before; 3+ of them trained, else it is
   //             still being learned and "now" counts for all 40). Up to 15% more is free, 75% more = 0. LESS than usual never costs anything.
-  // away: the last workout is more than 14 days ago (rested, but not a day to train hard; never called `off`: in the score that means switched off).
-  // → { pts, max, mp, mx, wp, wx, week, tired: [groups], away, daysOff } | null
+  // longBreak: the last workout is more than 14 days ago (rested, but not a day to train hard; never called `off`: in the score that means switched off; Away Mode is something else, js/away.js).
+  // → { pts, max, mp, mx, wp, wx, week, tired: [groups], longBreak, daysOff } | null
   const TLOAD = { max: 40, now: 25, week: 15, free: 1.15, zero: 1.75, need: 3, big: ['quads', 'back', 'chest', 'hamstrings', 'glutes'], tired: .8, offDays: 14 };
   function trainingLoad(o){ const now = o.now, D = 864e5, L = (Array.isArray(o.sessions) ? o.sessions : []).filter(s => s && isFinite(sesEnd(s)) && sesEnd(s) <= now + 6e4); if(!L.length || !o.tr) return null;
     const g = {}; Object.entries(o.tr.heads).forEach(([h, v]) => { if(!isNum(v.p) || (!(v.contrib || []).length && v.p >= 1)) return; const G = GROUP[h]; g[G] = Math.min(g[G] == null ? 1 : g[G], v.p); });
@@ -354,7 +354,7 @@ const RecoveryCore = (() => {
     const B = x == null ? null : Math.max(0, Math.min(1, 1 - (x - TLOAD.free) / (TLOAD.zero - TLOAD.free))), mx = B == null ? TLOAD.max : TLOAD.now, mp = Math.round(mx * A), wp = B == null ? null : Math.round(TLOAD.week * B), daysOff = Math.floor((now - last) / D);
     const low = Object.entries(g).sort((p, q) => p[1] - q[1]), tired = low.filter(([, p]) => p < TLOAD.tired);
     return { pts: mp + (wp || 0), max: TLOAD.max, mp, mx, wp, wx: TLOAD.week, week: x == null ? null : { x, usual: Math.round(usual * 10) / 10, now: Math.round(work[0] * 10) / 10 }, learned: was.length,
-      tired: (tired.length || A >= .9 ? tired : low.slice(0, 1)).map(([G]) => G), away: daysOff > TLOAD.offDays, daysOff }; }
+      tired: (tired.length || A >= .9 ? tired : low.slice(0, 1)).map(([G]) => G), longBreak: daysOff > TLOAD.offDays, daysOff }; }
   function effortModel(list){ const P = list.map(x => [sessionWork(x), effortOf(x)]).filter(p => p[0] > 0 && p[1]); if(P.length < EFS.need) return null;
     const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, sxx = P.reduce((a, p) => a + (p[0] - mx) * (p[0] - mx), 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
     const b = sxx > 0 ? Math.max(0, sxy / sxx) : 0; return { n: P.length, at: w => Math.max(1, Math.min(10, my + b * (w - mx))) }; }
