@@ -433,7 +433,7 @@ function openStreakRules(){ const box = $('stkRulesBody'), ic = n => svgIcon(n, 
     + card(ic('flame'), 'stkRGrow', p('stkRGrow1') + p('stkRGrow2'))
     + card(sh, 'stkRShield', p('stkRShield1') + p('stkRShield2') + p('stkRShield3', 'srm'))
     + card(ic('warn'), 'stkRMiss', `<dl>${row('stkRMissA', 'stkRUse1', 1)}${row('stkRMissB', 'stkRUse2', 2)}${row('stkRMissC', 'stkRReset', 0)}</dl>` + p('stkRMiss1'), 'risk')
-    + card(ic('pause'), 'awT', p('stkR9'));
+    + card(ic('pause'), 'awTitle', p('stkR9'));
   open('ovStkRules'); }
 // once-only messages (Shield used, streak lost, Shield earned, last chance…): shown as one toast when the app opens or comes back; the rest are marked seen
 function streakNotify(){
