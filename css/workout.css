@@ -1950,7 +1950,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxctx .radc b{color:var(--t-muted);font-size:12px;font-weight:600} .rxctx .radc p{margin:2px 0 0;font-size:14.5px;line-height:1.35;color:var(--t-text)}
 .rxctx .radsw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 0;font-size:15px;font-weight:500;color:var(--t-text)}
 .rxrule{color:var(--t-muted);font-size:12px;margin:14px 0 2px}
-/* ---------- RECOVERY+ one screen (owner 21 Dec 2026, mock-up mockups/recovery-score): score card · plain body card · slim Workout Readiness;
+/* ---------- RECOVERY+ cards (owner 21 Dec 2026, mock-up mockups/recovery-score): score card · slim Workout Readiness · big body card; the page scrolls;
    windows #ovRecIns / #ovRecWk / #ovRecMu. Part colours --rx-sl / --rx-fd / --rx-rs (fills) and -ink (text, >= 4.5:1 in both themes);
    marks --rx-inj (injured) / --rx-str (strained). Motion lives in css/motion.css (RECOVERY+ block). ---------- */
 :root{--rx-sl:#7d86ff;--rx-sl-ink:#9aa1ff;--rx-fd:#ff4fa8;--rx-fd-ink:#ff6fb8;--rx-rs:#2fdcff;--rx-rs-ink:#5ee4ff;--rx-dim:.24;--rx-glow:1;
@@ -1961,7 +1961,7 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 :is(#gRecV,.rswin) [data-k]{--k:var(--rx-unk);--ki:var(--t-muted)}
 :is(#gRecV,.rswin) [data-k="ok"]{--k:var(--rx-ring);--ki:var(--rx-okt)} :is(#gRecV,.rswin) [data-k="mid"]{--k:var(--rx-mid);--ki:var(--rx-midt)} :is(#gRecV,.rswin) [data-k="low"]{--k:var(--rx-low);--ki:var(--rx-lowt)}
 :is(#gRecV,.rswin) [data-k="inj"]{--k:var(--rx-inj);--ki:var(--rx-inj-ink)} :is(#gRecV,.rswin) [data-k="str"]{--k:var(--rx-str);--ki:var(--rx-str-ink)}
-.rxone{display:flex;flex-direction:column;gap:10px;min-height:var(--rxh,auto)}
+.rxone{display:flex;flex-direction:column;gap:10px}
 .rxone>*{flex:none;margin:0}
 .rxins,.rxwk,.rxbody2,.rswin .rspart{background:var(--t-card);border:1px solid var(--t-edge);border-radius:24px;box-shadow:var(--rx-hi);color:var(--t-text)}
 .rxins,.rxwk{display:block;width:100%;text-align:left;font:inherit;padding:13px 16px}
@@ -1996,12 +1996,9 @@ button.rsleg{cursor:pointer;padding:2px 0}
 .rsring>span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .rsring b{font-size:calc(var(--sz) * .28);font-weight:800;line-height:1} .rsring small{font-size:9.5px;font-weight:600;color:var(--t-muted);letter-spacing:.03em;margin-top:2px}
 .rsring.gold b{color:var(--t-gold-ink,var(--t-gold))}
-/* the body: a plain card that takes the space left (no title, no key) */
-.rxbody2{flex:1 1 auto!important;min-height:200px;display:flex;flex-direction:column;padding:12px 10px;overflow:hidden;
-  background:radial-gradient(circle at 50% 42%,var(--rx-spot),transparent 62%),var(--t-card)}
-.rxbody2{position:relative}
-.rxbody2 #recFig{position:absolute;inset:12px 10px;align-items:center}
-.rxbody2 #recFig svg{height:100%;width:auto;max-width:100%}
+/* the body: a plain card (no title, no key); front and back side by side fill its whole width, so muscles are easy to press; the page scrolls */
+.rxbody2{padding:18px 4px;background:radial-gradient(circle at 50% 42%,var(--rx-spot),transparent 62%),var(--t-card)}
+.rxbody2 #recFig{gap:4px;align-items:flex-start} .rxbody2 #recFig>span{display:block;min-width:0}
 .rxbody2.rxnone #recFig path[data-h]{cursor:default}
 /* windows */
 .rswin .rspart{padding:14px 16px;margin-bottom:10px;scroll-margin-top:8px}

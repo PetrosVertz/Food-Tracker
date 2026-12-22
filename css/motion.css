@@ -108,7 +108,7 @@ body.pillswap :is(#fab,#fab2,.coachpill):not(.pillghost){opacity:0!important;tra
 .tr-btns button,.tr-pp,.tr-skip{transition:transform .18s cubic-bezier(.2,.8,.2,1)} .tr-btns button:active,.tr-pp:active{transform:scale(.96)}
 .tr-calm *{transition:none!important;animation:none!important}
 
-/* RECOVERY+ one screen (owner 21 Dec 2026, js/gym.js renderRecovery / recWinFill): the cards rise in one after another, the score ring fills piece by
+/* RECOVERY+ cards (owner 21 Dec 2026, js/gym.js renderRecovery / recWinFill): the cards rise in one after another, the score ring fills piece by
    piece, the bars fill, a tapped card sinks a little and springs back; in the windows the cards rise as the window opens (not on a quiet refresh),
    another muscle slides across in place, a legend jump flashes its card. transform and opacity only; all off with Reduce Motion. */
 @keyframes rxRise{from{opacity:0;transform:translate3d(0,14px,0) scale(.985)}} @keyframes rxFill{from{stroke-dasharray:0 999}}
