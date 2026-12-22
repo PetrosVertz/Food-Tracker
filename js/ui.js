@@ -1398,7 +1398,8 @@ document.addEventListener('compositionend', e => { e.target._cxComposing = false
 // ===== Refinement Patch 31 (#68, #36): one shared "long title scrolls slowly" helper =====
 // mqHtml(inner) wraps a title; if it does not fit it waits 2 s, scrolls slowly to the end, rests, returns, and repeats after the wait.
 // Short titles stay still. One IntersectionObserver: only titles on screen animate. Reduced motion: no animation, swipe the title by hand.
-// The full text always stays in the page (screen readers read it). Used by food cards, RECOVERY+ tiles and Shopping rows.
+// The full text always stays in the page (screen readers read it). Used by food cards, RECOVERY+ tiles and Shopping rows;
+// every other one-line title gets it by itself: MQ_TITLES in core.js.
 const mqHtml = (inner, cls) => `<span class="mq${cls ? ' ' + cls : ''}"><span class="mqi">${inner}</span></span>`;
 const MQ = { io: null, mo: null, anim: new WeakMap(), raf: 0 };
 function mqReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -1412,7 +1413,7 @@ function mqFit(el){   // measure one title and (re)start its animation
     { transform: `translateX(-${d}px)`, offset: (2000 + move) / T }, { transform: `translateX(-${d}px)`, offset: (2000 + move + 1500) / T, easing: 'ease-in-out' },
     { transform: 'translateX(0)', offset: 1 }], { duration: T, iterations: Infinity });
   // opt-in (class mqfade, the exercise card title, owner note C4): the edge fade exists only on a side that has hidden text, moving in step with the scroll
-  if(el.classList.contains('mqfade')){ const F = 22, k = (fl, fr, o, e) => ({ '--fl': fl + 'px', '--fr': fr + 'px', offset: o, ...(e ? { easing: e } : {}) });
+  if(el.classList.contains('mqfade')){ const F = Math.min(22, Math.round(el.clientWidth * .2)), k = (fl, fr, o, e) => ({ '--fl': fl + 'px', '--fr': fr + 'px', offset: o, ...(e ? { easing: e } : {}) });
     try { el._mqf = el.animate([k(0, F, 0), k(0, F, 2000 / T, 'ease-in-out'), k(F, 0, (2000 + move) / T), k(F, 0, (2000 + move + 1500) / T, 'ease-in-out'), k(0, F, 1)], { duration: T, iterations: Infinity }); } catch(e){ el._mqf = null; }
     if(el._mqf && !el.dataset.mqOn) el._mqf.pause(); }
   MQ.anim.set(el, an); if(!el.dataset.mqOn) an.pause(); }

@@ -143,6 +143,19 @@ function popRules(html, css, js, uiSrc){
   if (r.bad.length) r.bad.forEach(b => fail('pop-up rules: ' + b));
   else ok(`pop-up rules: ${r.n} windows use the frame or a listed exception, open/close only through open()/close(), all motion in css/motion.css, tab pills pinned under the title, two windows at once slide inside or step back (docs/popup-redesign/RULES.md)`); }
 
+// 5d. Long titles scroll (owner rule, 22 Dec 2026): every css rule that cuts a line with text-overflow:ellipsis is a title in MQ_TITLES (js/core.js, scrolls by itself),
+//     a pill of the ticker / a title already built with mqHtml(), or one of the listed lines that are not titles (details, sub-lines, values).
+{ const cut = `.brand .name .eatrow_.name .eatrow_.nmt #ovLog_.lrow_.lrn_.nm #ovAmt_.amnewbox_.lrn_.nm h1 header_.left_h1 header>h1 .mpill>button .seg>button .pkseg>button .dkrow2_.pillbtn>span:not(.dkic,.hlbl)
+    .sbmwl_li_b #sbmRings_.lbl_b .pfstat_b .btstat.big_b .sist_.v .sachrow_.sachr .shopdone_small .scanflash .scanq_small.scanmac .chksrc .rcpthint .rkbub .btlow .qmcard_.qming #ovLog_.lrow_.lrn_.ls #ovAmt_.amnewbox_.lrn_.ls
+    .slrow_.snm_small .pksum .pkmeta_span .pksame .pkuse .exsechd_small .exsub_.exmeta .tpcard_.tpmeta_.exmeta .ghrange_button`.split(/\s+/).map(s => s.replace(/_/g, ' '));
+  const split = s => { const out = []; let d = 0, c = ''; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(c); c = ''; } else c += ch; } return [...out, c].map(x => x.trim().replace(/\s+/g, ' ')); };
+  const m = read('js/core.js').match(/const MQ_TITLES = ([^;]+);/), known = new Set([...cut, ...(m ? split(vm.runInNewContext(m[1])) : [])]);
+  const missed = css => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{[^{}]*text-overflow:\s*ellipsis/g)].flatMap(x => split(x[1])).filter(s => !known.has(s));
+  const bad = styles.flatMap(f => missed(read(f)).map(s => `${f} "${s}"`));
+  if (!m || missed('.newthing b{text-overflow:ellipsis}').length !== 1) fail('long titles: the guard does not work (MQ_TITLES not found, or a new cut title is not noticed)');
+  else if (bad.length) bad.forEach(b => fail(`long titles: ${b} ends in "…": add it to MQ_TITLES (js/core.js) so it scrolls, or to the list of non-titles here`));
+  else ok('long titles: every title that can be cut scrolls (MQ_TITLES in js/core.js)'); }
+
 // 6. Emoji left on screen (information only)
 const emo = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B06}\u{2190}-\u{21FF}\u{24D8}\u{FF0B}\u{2305}\u{25A5}\u{25B6}\u{25BE}\u{25B8}]/u;
 const files = ['index.html', ...styles, ...scripts.filter(f => fs.existsSync(path.join(root, f)))];
