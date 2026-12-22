@@ -37,11 +37,11 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'sugReps', 'setDrafts', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
-  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec', 'gymBwDash'], 'wire/04'),
+  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'KBELLS', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec', 'gymBwDash'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/recovery-plus.js').replace(/^const /gm, 'var '), 'RecoveryPlus = undefined;',   // only RecoveryCore.effortOf (the one Effort reader); these tests run without RECOVERY+
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
@@ -188,6 +188,49 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(fa.act === 'increase' && fa.w === 62.5 && fa.why.some(w => /last three weight increases/.test(w)), 'pace: 3 reached in a row → the top set alone is enough');
   check(at('advanced', one, [true, true, true]).act === 'consolidate', 'pace: an advanced lifter never speeds up');
   check(at('intermediate', twice, null).act === 'increase', 'pace: a broken scorecard is ignored');
+}
+// ================================================================ Engines 1.0 fixes 6, 7, 10: when the weight goes up, by how much, and another rep range
+{
+  const lvl = (l, S, id, reps, extra) => { const c = boot({ sessions: S, ...(extra || {}) }); c.AthleteState = { experience: () => ({ level: l }) }; c.AthleteProfile = { experienceLevel: () => ({ level: l }) }; return c.GymIntel.progression(id, reps); };
+  const last = (id, sets, reps) => { const l = [ses(4, [[id, sets.map(z => [z[0], Math.max(1, z[1] - 1)])]]), ses(1, [[id, sets]])]; if(reps) l.forEach(s => { s.exercises[0].reps = reps; }); return l; };
+  const f6 = lvl('beginner', last('bench', [[40, 12], [40, 7], [40, 5]]), 'bench', '8-12'); check(f6.act !== 'increase' && f6.w === 40, 'fix 6: beginner, 12, 7 and 5 reps in 8-12 is not ready for more');
+  check(lvl('beginner', last('bench', [[40, 12], [40, 9], [40, 8]]), 'bench', '8-12').act === 'increase', 'fix 6: beginner, best set at the top and none under the range → up');
+  // small weights
+  const lat = lvl('beginner', last('lateral_db', [[4, 15], [4, 14], [4, 13]]), 'lateral_db', '10-15'); check(lat.act === 'reps' && lat.w === 4 && lat.r === 16 && lat.stretch === 20, `fix 7: 4 → 5 kg is a quarter more: extra reps first (${lat.act} ${lat.w} × ${lat.r})`);
+  const l2 = lvl('beginner', last('lateral_db', [[4, 20], [4, 18], [4, 17]]), 'lateral_db', '10-15'); check(l2.act === 'increase' && l2.w === 5, `fix 7: then 5 kg, not 6 (${l2.act} ${l2.w})`);
+  const kb = lvl('beginner', last('sumo_squat_kb', [[8, 17], [8, 17], [8, 16]]), 'sumo_squat_kb', '8-12'); check(kb.act === 'increase' && kb.w === 10, `fix 7: a kettlebell goes 8 → 10, never 12.5 (${kb.act} ${kb.w})`);
+  const nx = (S, id, w) => boot({ sessions: S }).GymIntel.nextW(id, w);
+  check(nx([], 'db_bench', 20) === 22 && nx([], 'db_bench', 8) === 9 && nx([], 'bench', 60) === 62.5 && nx([], 'sumo_squat_kb', 24) === 28, 'fix 7: next weights without history: 20 → 22 and 8 → 9 kg dumbbells, 60 → 62.5 bar, 24 → 28 kettlebell');
+  const gym = [ses(9, [['db_curl', [[10, 10], [12.5, 8]]]]), ses(5, [['db_bench', [[15, 10], [17.5, 9], [20, 8]]]])]; check(nx(gym, 'db_bench', 15) === 17.5 && nx(gym, 'db_row', 12.5) === 15, 'fix 7: a gym with 2.5 kg dumbbells is learned from what was logged, across exercises');
+  const st = [ses(9, [['leg_ext', [[40, 12], [45, 12], [50, 10]]]])]; check(nx(st, 'leg_ext', 45) === 50 && nx(st, 'leg_ext', 50) === 55 && nx(st, 'lat_pulldown', 50) === 52.5, "fix 7: a machine's own steps of 5 kg are learned, for that machine only");
+  const as = [ses(4, [['assisted_pullup', [[40, 12], [30, 9]]]]), ses(1, [['assisted_pullup', [[40, 12], [30, 10], [30, 10]]]])], pa = lvl('intermediate', as, 'assisted_pullup', '6-10');
+  check(pa.last.top.w === 30 && pa.w < 30 && pa.act === 'increase', `fix 7: assisted pull-ups are judged from the set with the least help, and go to less help (${pa.last.top.w} → ${pa.w})`);
+  { const c = boot({ sessions: as }), m = c.setMemory({ exId: 'assisted_pullup', sets: [{ type: 'N', w: '', r: '' }] }, null); check(m.M1 && m.M1.w === '40', 'fix 7: the set memory still follows the set, first set 40 kg of help'); }
+  // another rep range
+  const five = last('squat', [[120, 5], [120, 5], [120, 5]], '3-5'), cv = lvl('advanced', five, 'squat', '8-12'); check(cv.act === 'convert' && cv.w >= 97.5 && cv.w <= 105, `fix 10: 5 × 120 kg, now 8-12 → ${cv.w} kg (100-105 is realistic)`);
+  const up = lvl('advanced', last('squat', [[100, 10], [100, 10]], '8-12'), 'squat', '3-5'); check(up.act === 'convert' && up.w > 105 && up.w <= 117.5, `fix 10: 10 × 100 kg, now 3-5 → ${up.w} kg, not 100`);
+  check(lvl('advanced', five, 'squat', '4-6').act !== 'convert' && lvl('advanced', five, 'squat').act !== 'convert', 'fix 10: the same kind of reps, or no range given (their last one counts) → nothing converted');
+  { const far = lvl('intermediate', last('bench', [[60, 4], [60, 3]], '8-12'), 'bench', '8-12'); check(far.act === 'lighten' && far.w < 60, `fix 10: far under the same range is a lighter weight, not "a new range" (${far.act} ${far.w})`); }
+  { const c = boot({ sessions: five, active: live([['squat', [[ '', '', false ]]]]) }); c.active.exercises[0].reps = '8-12'; const d = c.setDrafts(c.active.exercises[0], c.suggestFor('squat', '8-12')); check(+d[0].ph.w === c.suggestFor('squat', '8-12').w && +d[0].ph.r >= 8, `fix 10: the grey numbers on the card follow (${d[0].ph.w} × ${d[0].ph.r})`); }
+}
+// ================================================================ Engines 1.0 fix 8: standing still / clearly down
+{
+  const run = (n, every, f, o) => { const S = []; for(let i = 0; i < n; i++) S.push(ses(1 + (n - 1 - i) * every, [['bench', f(i, n)], ['squat', ((o && o.sq) || f)(i, n)]], o && o.x ? o.x(i, n) : {})); const c = boot({ sessions: S }); c.targets = { goal: (o && o.goal) || 'recomp', bw: 80 }; c.AthleteProfile = { experienceLevel: () => ({ level: (o && o.lvl) || 'intermediate' }) }; return c.GymIntel; };
+  const same = () => [[80, 8], [80, 8], [80, 7]], slow = i => [[80, 6 + Math.floor(i / 12)], [80, 6]], q = Math.round;
+  const st = run(34, 3.5, same); check((st.flat('bench') || {}).weeks === 8, 'fix 8: the same bench for months → standing still, judged over 8 weeks');
+  check(run(34, 3.5, slow).flat('bench') === null, 'fix 8: a rep more every six weeks is progress, however slow');
+  check(run(34, 3.5, same, { goal: 'cut' }).flat('bench') === null, 'fix 8: the same strength in a cut is success, not standing still');
+  check(run(12, 3.5, same).flat('bench') === null, 'fix 8: six weeks at the same level says nothing yet for an intermediate lifter');
+  check((run(16, 3.5, same, { lvl: 'beginner' }).flat('bench') || {}).weeks === 4 && run(24, 3.5, same, { lvl: 'advanced' }).flat('bench') === null, 'fix 8: a beginner is judged over 4 weeks; an advanced lifter needs 12');
+  check(run(34, 3.5, (i, n) => i >= n - 4 ? [[70, 8], [70, 8]] : [[70 + q(i / 4) * 2.5, 8]], { x: (i, n) => i >= n - 4 ? { light: true } : {} }).flat('bench') === null, 'fix 8: light weeks do not make a growing lift look stuck');
+  const dn = (k, sq) => run(12, 3, (i, n) => i >= n - k ? [[75, 8], [75, 8]] : [[80, 8], [80, 8]], sq ? { sq } : {}).drops();
+  check(dn(1).level === '' && dn(1).of === 2, `fix 8: one bad day is one bad day (${JSON.stringify(dn(1))})`);
+  check(dn(2).level === 'clear' && dn(2).n === 2, 'fix 8: two lifts clearly down two times in a row → clear'); check(dn(2, () => [[100, 8]]).level === 'some', 'fix 8: one lift down → only a sign next to others, no card by itself');
+  { const n = [7, 8, 7, 7, 9, 7, 8, 7, 7, 7, 6, 7], f = i => [[80, n[i]], [80, 6]], g = i => [[120, n[(i + 5) % 12]], [120, 6]]; check(run(12, 3, f, { sq: g }).drops().level === '', 'fix 8: normal ups and downs of a rep after one lucky day are not a drop'); }
+  { const L3 = f => { const S = []; for(let i = 0; i < 8; i++){ const q = i === 7 ? f : [1, 1, 1]; S.push(ses(1 + (7 - i) * 3, [['bench', [[100 * q[0], 8]]], ['squat', [[120 * q[1], 8]]], ['bb_row', [[80 * q[2], 8]]]])); } return boot({ sessions: S }).GymIntel.light().size; };
+    check(L3([.85, .85, 1]) === 1 && L3([.85, 1, 1]) === 0, 'fix 4: two of three exercises clearly lighter is two thirds, so a light day; one of three is not'); }
+  { const up = (a, k) => (i, n) => { const w = a + i * k, r = i >= n - 2 ? 4 : 8; return [[w, r], [w, r]]; }, D = run(14, 3, up(100, 2), { sq: up(120, 1.5) }).drops(); check(D.level === 'clear', `fix 8: someone gaining fast who then drops twice is found too (measured against the last weeks) ${JSON.stringify(D)}`); }
+  check(run(12, 3, i => i % 2 ? [[70, 10], [70, 10]] : [[85, 5], [85, 5]]).drops().level === '', 'fix 8: a lighter day for more reps is not a drop');
 }
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
 {

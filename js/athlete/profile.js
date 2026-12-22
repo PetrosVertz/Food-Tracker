@@ -40,7 +40,7 @@ const AthleteProfile = (() => {
   function background(){
     const out = [], add = (key, value, src, conf) => { if(value != null && value !== '' && !(Array.isArray(value) && !value.length)) out.push({ key, value, src, conf }); };
     const S = G('AthleteState'), v = visible();
-    try{ const x = S && S.experience ? S.experience() : null; if(x && x.level !== 'unknown') add('experience', x.level, x.basis === 'strength' ? 'workouts (strength vs body weight)' : 'workouts (months trained)', x.basis === 'strength' ? 'high' : 'medium'); }catch(e){}
+    try{ const x = S && S.experience ? S.experience() : null; if(x && x.level !== 'unknown') add('experience', x.level, { strength: 'their lifts for their sex and size', typed: 'their lifts and the experience they typed' }[x.basis] || 'workouts (months trained)', x.basis === 'strength' ? 'high' : 'medium'); }catch(e){}
     try{ const h = S && S.habits ? S.habits() : null; if(h){ if(h.real != null) add('trainsPerWeek', h.real, 'workouts (last 8 weeks)', 'high');
       if(h.effort) add('usualEffort', ['low', 'medium', 'high', 'very_high', 'max'][h.effort.usualWord - 1], 'Effort ratings after workouts (last 12 weeks)', h.effort.n >= 10 ? 'high' : 'medium');
       if(h.recov) add('recoverySpeed', h.recov, h.recovBasis === 'recovery+' ? 'RECOVERY+ (learned from workouts)' : 'profiler', h.recovBasis === 'recovery+' ? 'medium' : 'low'); } }catch(e){}

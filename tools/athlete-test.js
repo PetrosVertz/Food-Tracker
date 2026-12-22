@@ -663,6 +663,12 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     check(cb && cb.tgt && cb.tgt.gym.k === 2550 && cb.tgt.rest.k === 2250, `B2: gaining faster than a bulk needs → a lower target is offered (${JSON.stringify(cb && cb.tgt)})`);
     const C = mk(2400, .02, X => { X.c.targets = { goal: 'bulk', gym: { k: 2750, p: 180, c: 320, f: 80 }, rest: { k: 2600, p: 170, c: 260, f: 80 } }; });
     check(!(C.AthleteCheckins.next('food') || { key: '' }).key.startsWith('targets'), 'B2: targets already close to what the numbers say → nothing offered');
+    // Engines 1.0 fix 11: on a cut the card uses the same body-size rule as new targets (js/ui.js cutOff), and nothing changes by itself
+    { const small = X => { vm.runInContext(read('js/ui.js').match(/const cutOff = [^\n]*/)[0].replace('const ', 'var '), X.c); Object.keys(X.c.weights).forEach(d => { X.c.weights[d] = 52; }); X.c.targets = { goal: 'cut', bw: 52, gym: { k: 1350, p: 115, c: 90, f: 50 }, rest: { k: 1150, p: 115, c: 40, f: 55 } }; };
+      const K = mk(1240, 0, small), g0 = JSON.stringify(K.c.targets), kc = K.AthleteCheckins.next('food'), m52 = K.AthleteState.maintenance();
+      check(JSON.stringify(K.c.targets) === g0, 'fix 11: existing targets never change by themselves');
+      const O = mk(1800, 0, small), oc = O.AthleteCheckins.next('food'), mo = O.AthleteState.maintenance(), av = oc && oc.tgt ? (oc.tgt.gym.k * 3 + oc.tgt.rest.k * 4) / 7 : 0;
+      check(m52 && mo && oc && /^targets:/.test(oc.key) && Math.abs(mo.kcal - av - Math.min(52 * 6.6, mo.kcal * .2)) <= 60, `fix 11: 52 kg on a cut, maintenance ${mo && mo.kcal} → about ${Math.round(mo.kcal - av)} under, not 450-650 (${JSON.stringify(oc && oc.tgt)}${kc ? '; ' + kc.key : ''})`); }
     const D = mk(2400, -.5, X => { for(let i = 1; i <= 28; i++) if(i % 4 === 0) X.c.dayLog[addDays(TODAY, -i)] = [entry('h' + i, 'Toast', 300, 10)]; });
     check(D.AthleteState.maintenance().days === 21 && D.AthleteState.maintenance().intake === 2400, 'B2: half-logged days never pull the maintenance down');
     const E = mk(2400, -.5, X => { for(let i = 1; i <= 28; i++) if(i > 12) delete X.c.dayLog[addDays(TODAY, -i)]; });
@@ -895,6 +901,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const setup = (mode, prof) => { const A = boot(), { c } = A; c.saveProfile = () => A.Store.save('profile', c.profile); c.exById = id => EX[id] || null; c.e1rm = (w, r) => r >= 1 && r <= 20 && w > 0 ? w * (1 + r / 30) : 0; c.exName = id => (EX[id] || {}).en || id;
       if(prof) c.Profiler = { report: () => ({ progress: { earlyRetests: { rows: prof.map(v => ({ e1rmVsOwnRecentNormPct: v })) } } }) };
       c.tpls = [{ id: 'tA', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 120 }, { exId: 'cable_fly', sets: 3, reps: '10-12', rest: 60 }, { exId: 'leg_curl', sets: 3, reps: '10-12', rest: 60 }] }];
+      c.GymIntel = { light: () => new Set(), flat: () => null, drops: () => mode === 'drop' ? { n: 2, of: 3, level: 'clear' } : { n: 0, of: 3, level: '' } };   // the judging itself: tools/gym-coach-test.js (fix 8)
       c.gymPlan = { 0: { tpl: 'tA' }, 1: { tpl: 'tA' }, 3: { tpl: 'tA' }, 5: { tpl: 'tA' }, 6: { tpl: 'tA' } };
       let k = 0; for(let n = 49; n >= 1; n -= 3, k++){ const d = addDays(TODAY, -n), drop = mode === 'drop' && n === 1 ? .85 : 1, S = (w, r) => [1, 2, 3].map(() => ({ w: Math.round(w * drop * 10) / 10, r, done: true }));
         const b = mode === 'reps' ? (k % 2 ? S(80, 10) : S(100 + k * 2, 5)) : S(100 + k * 1.5, 8);
@@ -922,7 +929,10 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
     // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) also leads to the lighter week, even when the lifts are fine
     const E = setup('steady'); E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'accumulating', hardWeeksInRow: 6, kind: 'estimated' } }) };
-    const le = E.AthleteCheckins.next('gym'); check(le && /^lighter:/.test(le.key) && le.text === 'ciLightWk' && le.act && le.act.id === 'lightWeek', `C8: 6 hard weeks in a row → the lighter-week check-in, with its own words (${le && le.text})`);
+    const le = E.AthleteCheckins.next('gym'); check(!le || !/^lighter:/.test(le.key), 'fix 8: 6 hard weeks in a row with the lifts fine → no lighter-week card (training steadily is not a problem)');
+    { const E2 = setup('steady'); E2.c.GymIntel.drops = () => ({ n: 1, of: 3, level: 'some' }); E2.c.RecoveryPlus = E.c.RecoveryPlus; const l2 = E2.AthleteCheckins.next('gym'); check(l2 && /^lighter:/.test(l2.key) && l2.text === 'ciLightWk' && l2.act && l2.act.id === 'lightWeek', `C8: … with one lift down twice → the card, with its own words (${l2 && l2.text})`); }
+    { const E3 = setup('steady'); E3.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: {}, weeksLoad: { status: 'accumulating', hardWeeksInRow: 5, byEffort: true, effortRun: 5, kind: 'estimated' } }) }; const l3 = E3.AthleteCheckins.next('gym'); check(l3 && /^lighter:/.test(l3.key) && l3.text === 'ciLightEff', `fix 8: their own ratings stay very hard → the card, lifts or not (${l3 && l3.text})`); }
+    { const E4 = setup('steady'); E4.c.GymIntel.flat = id => id === 'bench' ? { weeks: 8 } : null; const l4 = E4.AthleteCheckins.next('gym'); check(l4 && /^stuck:bench:/.test(l4.key), `fix 8: a lift standing still (GymIntel.flat) → the card (${l4 && l4.key})`); }
     E.AthleteState._clear(); E.AthleteContext._clear();
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
@@ -933,10 +943,10 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'ok', ratio: 1.1 } } }) }; J.AthleteState._clear();
     check(!(J.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'Effort: a usual week of load → no check-in');
     // Athlete Profile part 3: ONE lighter-week signal — many caution days in the recovery history lead to the same check-in (with its Apply card); no "deload" check-in
-    const F = setup('steady'); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
+    const F = setup('steady'); F.c.GymIntel.drops = () => ({ n: 1, of: 3, level: 'some' }); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
     F.AthleteRecHist.importAll(Array.from({ length: 15 }, (_, i) => ({ day: addDays(TODAY, -i - 1), at: Date.now() - (i + 1) * DAY, overall: i < 11 ? 'caution' : 'ready', rec: [] })));
     const lf = F.AthleteCheckins.next('gym');
-    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'lightWeek', `part 3: 11 caution days of 15 → the one lighter-week check-in, with Apply (${lf && lf.key})`);
+    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'lightWeek', `part 3: 11 caution days of 15 and a lift down → the one lighter-week check-in, with Apply (${lf && lf.key})`);
     F.AthleteCheckins.dismiss(lf.key, true); F.c.profile.checkins.day.gym = null;
     check(!(F.AthleteCheckins.next('gym') || { key: '' }).key.match(/^(lighter|deload)/), 'part 3: Not Now → neither a lighter week nor a separate deload check-in');
   }
@@ -1172,19 +1182,24 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
   }
   // Coaches 3.0 C10: experience level from the history (strength for body weight vs the app's standards; months of training)
   {
-    const mk = (bench, squat) => { const A = boot(), { c } = A; c.profile.sex = 'm'; c.latestWeight = () => 80; c.e1rm = (w, r) => w * (1 + r / 30);
-      c.tierStd = id => ({ bench: { s: { m: [.5, .75, 1.25, 1.75, 2] }, k: 1 }, squat: { s: { m: [.75, 1.25, 1.5, 2.25, 2.75] }, k: 1 } })[id] || null;
-      const st = w => [{ w, r: 1, done: true }]; [20, 10].forEach((d, i) => c.sessions.push({ id: 'x' + i, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: st(bench) }, { exId: 'squat', sets: st(squat) }] }));
+    // n = the lift's level on the fixed 2026 ladder (rankStrength): 9 = Platinum III, 12 = Diamond III
+    const mk = (bench, squat, exp) => { const A = boot(), { c } = A; c.profile.sex = 'm'; if(exp) c.profile.expSelf = exp; c.latestWeight = () => 85;
+      c.rankStrength = id => ({ bench, squat })[id] ?? null;
+      const st = [{ w: 80, r: 5, done: true }]; [20, 10].forEach((d, i) => c.sessions.push({ id: 'x' + i, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: st }, { exId: 'squat', sets: st }, { exId: 'pec_deck', sets: st }] }));
       return A; };
-    const lv = (b, q) => { const A = mk(b, q); return A.AthleteState.experience(); };
-    check(lv(97, 120).level === 'intermediate' && lv(97, 120).basis === 'strength', 'C10: bench and squat at the Intermediate standard → intermediate');
-    check(lv(58, 77).level === 'beginner', 'C10: below Intermediate, a few months → beginner');
-    check(lv(145, 184).level === 'advanced', 'C10: at the Advanced standard → advanced');
+    const lv = (b, q, e) => mk(b, q, e).AthleteState.experience(), is = (x, l, b) => x.level === l && x.basis === b;
+    check(is(lv(9, 10), 'intermediate', 'strength'), 'fix 9: Platinum lifts → intermediate, whatever the body weight');
+    check(is(lv(5, 6), 'beginner', 'strength'), 'C10: below Platinum, a few months → beginner');
+    check(is(lv(12, 13), 'advanced', 'strength'), 'fix 9: Diamond lifts → advanced');
+    check(is(lv(5, 5, 'years'), 'intermediate', 'typed') && is(lv(6, 7, 'some'), 'intermediate', 'typed') && is(lv(3, 4, 'some'), 'beginner', 'strength') && is(lv(12, 12, 'new'), 'advanced', 'strength'), 'fix 9: what they typed can lift a beginner to intermediate, never to advanced; strong lifts win over "new"');
+    { const A = mk(null, null, 'years'); check(A.AthleteState.experience().level === 'unknown' && A.AthleteProfile.experienceLevel().level === 'advanced' && A.AthleteProfile.experienceLevel().src === 'profile', 'fix 9: only machines (never ranked) → their own answer is the level'); }
+    { const A = mk(5, 5); A.AthleteState.experience(); A.c.rankStrength = () => 13; A.c.sessions[1].exercises[0].sets[0].w = 200; A.Store.save('sessions', A.c.sessions); check(A.AthleteState.experience().level === 'advanced', 'fix 9: a workout edited on the same day is seen'); }
+    { const B = mk(5, 5).AthleteState.setBand; check(B('beginner')[1] < B('intermediate')[1] && B('nonsense').join() === '10,20', 'fix 5c: the weekly set band follows the level'); }
     const U = boot(); U.c.sessions.push(session('u', TODAY)); check(U.AthleteState.experience().level === 'unknown', 'C10: new to the app with no strength numbers → unknown (never "beginner" without numbers)');
     const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
     check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
-    const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
-    check(/What the app learned about them[^\n]*experience beginner \(high; from workouts strength vs body weight\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
+    const A = mk(5, 5), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
+    check(/What the app learned about them[^\n]*experience beginner \(high; from their lifts for their sex and size\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
   }

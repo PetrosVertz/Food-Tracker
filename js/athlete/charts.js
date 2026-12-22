@@ -12,7 +12,7 @@
 //        day's calories came from, by food). Buttons inside cards open the app's own windows (coach.js data-cxdemo / data-cxinfo).
 // Coaches 3.0 A9: compare (two lifts on one chart), weeks (this week next to last week, a small table), goals (progress bars toward today's
 //        targets and the week's planned workouts), history (an exercise's last sessions as a table), exercises (two or three exercises side by
-//        side), steps (the coach's own words as numbered steps); sets shows a faint 10-20 "good range" band.
+//        side), steps (the coach's own words as numbered steps); sets shows a faint "good range" band by training level.
 // render(spec) → { title, html } | null. Theme vars only; Light mode contrast comes from the theme tokens.
 
 const CoachCharts = (() => {
@@ -108,8 +108,9 @@ const CoachCharts = (() => {
   const btns = id => `<div class="ccacts ccx"><button type="button" class="ccbtn pill" data-cxinfo="${E(id)}">${E(T_('coachExInfo'))}</button><button type="button" class="ccbtn pill pri" data-cxdemo="${E(id)}">${E(T_('coachWatchForm'))}</button></div>`;
   const exOf = q => { try{ if(typeof exByName === 'function'){ const x = exByName(q); if(x) return x; } }catch(e){} return null; };
 
-  // a common weekly range of hard sets per muscle group for growth (about 10-20); shown as a faint band, never as a rule
-  const SET_BAND = [10, 20];
+  // a common weekly range of hard sets per muscle group for growth, by training level (AthleteState.setBand: beginners grow on less); shown as a
+  // faint band, never as a rule
+  const setBandNow = () => { try{ return AthleteState.setBand(AthleteProfile.experienceLevel().level); }catch(e){ return [10, 20]; } };
   const K = {
     weight(){ if(typeof weightChart !== 'function' || typeof weights === 'undefined' || Object.keys(weights).filter(d => +weights[d] > 0).length < 2) return null; return { title: T_('chWeight'), html: weightChart(uq()) }; },
     kcal(a){ return dayBars(a, 'kcal', 'k', T_('chKcal'), ' kcal'); },
@@ -127,7 +128,7 @@ strength(a){
         return { title: T_('chStrength', { n }), html: hdr(F(last), T_('chKgMax'), (ch ? chip(T_('chSince', { n: dlt(ch) + ' kg', d: pts[0].lbl }), ch > 0 ? 'pos' : 'warn', ch > 0 ? 1 : -1) : '') + (bi === pts.length - 1 && ch > 0 ? chip(T_('chNewBest'), 'acc') : ''))
           + area(pts, T_('chStrength', { n }), { best: bi }) }; }
       return null; },
-sets(){ let hs = null; try{ hs = AthleteState.get('training').hardSets7; }catch(e){} if(!hs || !hs.byGroup) return null;
+sets(){ let hs = null; try{ hs = AthleteState.get('training').hardSets7; }catch(e){} if(!hs || !hs.byGroup) return null; const SET_BAND = setBandNow();
       const items = Object.entries(hs.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v }));
       if(!items.length) return null; const tot = hs.total != null ? hs.total : items.reduce((s2, x) => s2 + x.v, 0), inR = items.filter(x => x.v >= SET_BAND[0] && x.v <= SET_BAND[1]).length;
       return { title: T_('chSets'), html: hdr(F(Math.round(tot)), T_('chSetsU'), chip(T_('chInRange', { a: inR, b: items.length }), inR === items.length ? 'pos' : 'mute')) + hbars(items, T_('chSets'), SET_BAND)
