@@ -1123,7 +1123,7 @@ function recScoreSay(sc){ const stop = recHurt('stop'), care = recHurt('care');
   if(stop.length) return t('recSayInj', { m: recNames(stop) });
   if(sc.score == null) return care.length ? t('recSayCare', { m: recNames(care) }) : t('recScNone');
   const T = sc.P.tl, F = sc.P.fd;
-  if(!care.length && T.off) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
+  if(!care.length && T.away) return t('recSayEase', { n: T.daysOff });   // rested after a long break is not "a good day to train hard"
   const w = sc.on.slice().sort((a, b) => sc.P[a].pts / sc.P[a].max - sc.P[b].pts / sc.P[b].max)[0], x = sc.P[w];
   if(x.pts / x.max >= .9) return care.length ? t('recSayCare', { m: recNames(care) }) : t(lightWk() ? 'recSayLight' : 'recSayAll');
   // what really cost the points inside that part (before: overeating with enough protein was told to eat more protein)
