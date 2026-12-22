@@ -402,14 +402,14 @@ function markPages(){ const body = $('sesBody'); if(!body) return; const r = bod
   const ex = active ? active.exercises : [];
   dotsDraw($('sesDots'), cards.map(c => !!(ex[+c.dataset.x] && ex[+c.dataset.x].ended)), cur);
   body.dataset.cur = cur; return cur; }
-// press and hold (End Workout, Discard): a fill sweeps across the button and the action runs when it is full. Letting go early does nothing
+// press and hold (End Workout, Discard, Skip / Workout on the Gym Day pill): a fill sweeps across the button and the action runs when it is full. Letting go early does nothing
 // (a quick tap shows how it works). Enter / Space still work for keyboards.
 function holdButton(btn, ms, hint, fn){
   const fill = document.createElement('i'); fill.className = 'hfill'; fill.setAttribute('aria-hidden', 'true'); btn.prepend(fill); btn.classList.add('holdbtn'); btn.style.setProperty('--hold', ms + 'ms');
   let tm = 0, t0 = 0;
   const stop = () => { if(!tm) return; clearTimeout(tm); tm = 0; btn.classList.remove('holding'); if(Date.now() - t0 < ms * .5) toast(t(hint), undefined, undefined, 'hold'); };
   btn.addEventListener('pointerdown', e => { if(e.button > 0 || tm) return; t0 = Date.now(); btn.classList.add('holding'); Phone.haptic();
-    tm = setTimeout(() => { tm = 0; btn.classList.remove('holding'); Phone.haptic(); fn(); }, ms); });
+    tm = setTimeout(() => { tm = 0; btn.classList.remove('holding'); if(!btn.isConnected) return; Phone.haptic(); fn(); }, ms); });   // redrawn away while held: do nothing
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => btn.addEventListener(k, stop));
   btn.addEventListener('click', e => { if(e.detail === 0) fn(); });
   btn.addEventListener('contextmenu', e => e.preventDefault()); }
@@ -1431,25 +1431,31 @@ function exTiles(list, key, vias, have){ have = have || new Set();
 
 // 0.7.9: cardio list starts with the machines people use most
 const CARDIO_FIRST = ['treadmill', 'bike', 'rower', 'elliptical', 'stairs', 'walking'], cardioRank = id => { const i = CARDIO_FIRST.indexOf(id); return i < 0 ? 99 : i; };
-// gym-day card on Today (0.6.9): can't be hidden (no ✎ / ✕); the pills sit on the right.
-// With no gym time set, tapping anywhere else on the card opens the time picker.
-// 0.7.2: the diagonal Workouts icon on the left; Start (today only) next to Skip opens today's planned workout in one tap; Resume while one is running.
-// 0.8 (24 Nov): the gym-day card on My Food Log is one slim line: the gym icon + "Gym Day" (or "Rest Day"), then a small accent Start and a
-// grey Skip text button. No time and no streak here (the streak is the bubble in the top left). A long press on the card also skips
-// (used when the phone is too narrow to show Skip). 0.6.9 named it Gym Day / Rest Day; the old "Gym Today" label is gone.
+// gym-day card on Today (0.6.9): can't be hidden. Workout (today only) opens today's planned workout; Resume while one is running; Done once trained.
+// The gym-day card on My Food Log is one slim pill as wide as its content, centred (owner 22 Dec): icon + "Gym Day" / "Rest Day" + streak, then a red
+// Skip and an accent Workout, both press and hold. Nothing else goes in here: no workout name, no time, no second line (owner rule).
 function renderTodayRec(){
   const el = $('dRec'); if(el) el.innerHTML = '';
   const isToday = daysUntil(curDay) === 0, di = dayInfo(curDay), live = !!active && active.date === curDay, skipped = !!(days[curDay] && days[curDay].skipped);
   let lab, btns = '', gym = false;
-  if(di.type === 'gym'){ gym = true; lab = t('gymDay');
+  if(di.type === 'gym'){ gym = true; lab = t('gdGym');
     if(isToday && live) btns = `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>`;
+    else if(!live && sessions.some(s => s && s.date === curDay)) btns = `<span class="gddone">${svgIcon('check', 14, 3)}${t('gdDone')}</span>`;   // trained that day: a gold Done, nothing left to skip or start
     else if(!live) btns = `<button class="skipbtn" type="button" data-skipday>${t('skipGym')}</button>` + (isToday && !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''); }
-  else if(skipped){ lab = t('gymSkipped'); btns = `<button class="skipbtn" type="button" data-unskip>${t('undo')}</button>`; }
-  else{ lab = t('restDay');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
+  else if(skipped){ lab = t('gymSkipped'); btns = `<button class="undobtn" type="button" data-unskip>${t('undo')}</button>`; }
+  else{ lab = t('gdRest');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"${gym && !live ? ' data-gdhold' : ''}><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  const sk = $('dBlocks').querySelector('[data-skipday]'), go = $('dBlocks').querySelector('[data-gymstart]');   // owner 22 Dec: both are press and hold, so a stray tap never skips or starts
+  if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
+  if(go) holdButton(go, 500, 'holdStart', () => gymStartToday());
   if(typeof drawStkBubs === 'function') drawStkBubs();   // owner 17 Dec: the streak (icon + number, tap = streak window) sits right after the Gym Day / Rest Day title
+  gdFit();
 }
+// the pill never cuts its words: when they do not fit (long language, wide phone font, small screen, long streak) it gets tighter in two steps
+function gdFit(){ const L = document.querySelector('#dBlocks .gdline'); if(!L || !L.offsetWidth) return; L.classList.remove('tight', 'tighter');
+  const lab = L.querySelector('.gdlab'), cut = () => lab.scrollWidth > lab.clientWidth || L.scrollWidth > L.clientWidth;
+  if(cut()) L.classList.add('tight'); if(cut()) L.classList.add('tighter'); }
 
 // Start on the gym-day card: today's planned workout straight away; no plan → the same Saved Workouts sheet as the Gym tab's Start
 function gymStartToday(){

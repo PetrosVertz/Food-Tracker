@@ -222,7 +222,7 @@ Object.assign(S, {
  postMeal:['Plan my post-workout meal','Γεύμα μετά την προπόνηση'], done:['Done','Τέλος'],
  startToday:['Start {n}','Έναρξη: {n}'], startAny:['Start a Workout','Έναρξη προπόνησης'], resume:['Resume Workout · {m} min','Συνέχεια προπόνησης · {m}′'],
  restDone:['Rest is over','Τέλος ξεκούρασης'],
- setLbl:['Set','Σετ'], repsLbl:['Reps','Επαν.'], secLbl:['sec','δλ'], holdReady:['Get Ready','Ετοιμάσου'], gdWorkout:['Workout','Προπόνηση'], holdGo:['Hold','Κράτα'], kgLbl:['Kg','Kg'], minLbl:['min','λεπτά'], kmLbl:['km','km'],
+ setLbl:['Set','Σετ'], repsLbl:['Reps','Επαν.'], secLbl:['sec','δλ'], holdReady:['Get Ready','Ετοιμάσου'], gdWorkout:['Workout','Έναρξη'], holdGo:['Hold','Κράτα'], kgLbl:['Kg','Kg'], minLbl:['min','λεπτά'], kmLbl:['km','km'],
  gcWarmIntro:['I\'d suggest warming up before these lifts. Here is a light ramp-up for each one, with the kilos to use.','Σου προτείνω ζέσταμα πριν από αυτές τις ασκήσεις. Να ένα ελαφρύ ανέβασμα για την καθεμία, με τα κιλά που πρέπει να βάλεις.'],
  gcWarmT:['Warm-Up Plan','Πρόγραμμα Ζεσταμάτος'], gcWarmSub:['1-2 light sets per lift','1-2 ελαφρά σετ ανά άσκηση'], gcWarmAdd:['Add Warm-Ups','Προσθήκη Ζεσταμάτων'], gcWarmDone:['Warm-ups added','Τα ζεσταμάτα προστέθηκαν'],
  needSetVals:['Type the weight and reps','Γράψε βάρος και επαναλήψεις'],
@@ -441,7 +441,7 @@ Object.assign(S, {
 Object.assign(S, {
   superset: ['Superset', 'Υπερσετ'], ssHint: ['Hold an exercise and drop it on another to make a superset. Drop it past the top or bottom of the list to unlink it.', 'Κράτα μια άσκηση και άφησέ τη πάνω σε άλλη για υπερσετ. Άφησέ τη πέρα από την αρχή ή το τέλος της λίστας για να τη χωρίσεις.'], ssOut: ['Taken out of the superset', 'Βγήκε από το υπερσετ'], formPill: ['Form', 'Τεχνική'], swapPill: ['Swap', 'Αλλαγή'], newSetPill: ['+ New Set', '+ Νέο σετ'], endExPill: ['End Exercise', 'Τέλος άσκησης'],
   setDoneL: ['Set done', 'Σετ ολοκληρώθηκε'], markDoneL: ['Mark set done', 'Σημείωσε το σετ'], add15: ['Add 15 seconds', 'Πρόσθεσε 15 δευτερόλεπτα'], sub15: ['Subtract 15 seconds', 'Αφαίρεσε 15 δευτερόλεπτα'],
-  discardBtn: ['Discard', 'Απόρριψη'], keepBtn: ['Keep', 'Κράτησέ τη'], endWorkoutPill: ['End Workout', 'Τέλος προπόνησης'], skipGym: ['Skip', 'Παράλειψη'], gymSkipped: ['Gym Skipped Today', 'Χωρίς γυμναστήριο σήμερα'],
+  discardBtn: ['Discard', 'Απόρριψη'], keepBtn: ['Keep', 'Κράτησέ τη'], endWorkoutPill: ['End Workout', 'Τέλος προπόνησης'], skipGym: ['Skip', 'Παράλειψη'], gymSkipped: ['Gym Skipped', 'Χωρίς Γυμναστήριο'],
   gymSkippedT: ['Skipped: today uses your rest-day targets', 'Παράλειψη: σήμερα ισχύουν οι στόχοι ημέρας ξεκούρασης'],
   gymL: ['Gym', 'Γυμναστήριο'], restDayS: ['Rest', 'Ξεκούραση'], muUse: ['Muscle Usage {p}%', 'Χρήση μυός {p}%'], estNew: ['Based on your other exercises, try {w} kg for {r} reps', 'Με βάση τις άλλες σου ασκήσεις, δοκίμασε {w} kg για {r} επαναλήψεις'],
   autoEnded: ['Workout saved. It ended by itself at {t}, your last set.', 'Η προπόνηση αποθηκεύτηκε. Έληξε μόνη της στις {t}, στο τελευταίο σου σετ.'], aeQ: ['Finished Your Workout?', 'Τελείωσες την προπόνηση;'], aeFinish: ['Finish', 'Τέλος'], aeResume: ['Resume', 'Συνέχεια'],
@@ -848,7 +848,7 @@ Object.assign(S, {   // 0.7.10.7 Settings › Theme › Status Bar
   thBarNote: ['Takes effect the next time you open the app. If nothing changes, remove the icon and add it again.', 'Ισχύει την επόμενη φορά που θα ανοίξεις την εφαρμογή. Αν δεν αλλάξει τίποτα, αφαίρεσε το εικονίδιο και πρόσθεσέ το ξανά.'],
 });
 Object.assign(S, {   // Refinements: live workout bottom card, Exercise Settings tabs, Workout Done
-  holdEnd: ['Hold To End Workout', 'Κράτα Για Τέλος Προπόνησης'], holdDiscard: ['Hold To Discard', 'Κράτα Για Απόρριψη'],
+  holdEnd: ['Hold To End Workout', 'Κράτα Για Τέλος Προπόνησης'], holdDiscard: ['Hold To Discard', 'Κράτα Για Απόρριψη'], holdSkip: ['Hold To Skip', 'Κράτα Για Παράλειψη'], holdStart: ['Hold To Start', 'Κράτα Για Έναρξη'], gdDone: ['Done', 'Έγινε'], gdGym: ['Gym Day', 'Γυμναστήριο'], gdRest: ['Rest Day', 'Ξεκούραση'],
   sxHalf: ['Half Reps', 'Μισές'], sxNeg: ['Negatives', 'Αρνητικές'],   // the short titles beside the circles on a set
   setMemL: ['Remembered From Last Time: {v}', 'Από Την Προηγούμενη Φορά: {v}'],   // Refinements #9: aria label of a grey remembered RIR / negatives / half reps value
   swipeAdd: ['Swipe To Add Exercise', 'Σύρε Για Νέα Άσκηση'], swipeNext: ['Swipe For Next Exercise', 'Σύρε Για Επόμενη Άσκηση'], smSaveTpl: ['Save As Workout', 'Αποθήκευση Ως Προπόνηση'],

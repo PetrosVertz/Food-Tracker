@@ -18,12 +18,6 @@ $('amSave').addEventListener('click', () => {
   const m = macrosFor(AM.info.per, e.amt); Object.assign(e, m); saveLog();
 });
 
-// 0.8: a long press on the slim gym-day line also skips (the Skip button is hidden when the phone is too narrow for it)
-{ let tm = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(tm); tm = 0; };
-  $('dBlocks').addEventListener('pointerdown', e => { stop(); const c = e.target.closest('[data-gdhold]'); if(!c || e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY;
-    tm = setTimeout(() => { tm = 0; Phone.haptic(); skipGymDay(); }, 550); }, { passive: true });
-  $('dBlocks').addEventListener('pointermove', e => { if(tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); }, { passive: true });
-  ['pointerup', 'pointercancel'].forEach(k => $('dBlocks').addEventListener(k, stop, { passive: true })); }
 // Skip on the Gym Day card. Change #13: the streak counts workouts per week, not which days, so skipping needs no freeze;
 // when today was the last chance to reach this week's goal, say so first (Skip anyway / Go to Gym).
 async function skipGymDay(){
@@ -33,9 +27,8 @@ async function skipGymDay(){
 }
 
 $('dBlocks').addEventListener('click', e => {
-  if(e.target.closest('[data-gymstart]') || e.target.closest('[data-gymresume]')) return gymStartToday();   // Start / Resume on the gym-day card
+  if(e.target.closest('[data-gymresume]')) return gymStartToday();   // Resume is a tap; Skip and Workout are press and hold (renderTodayRec)
   if(e.target.closest('[data-streak]')){ Phone.haptic(); openStreak(); return; }
-  if(e.target.closest('[data-skipday]')){ skipGymDay(); return; }   // skip: a warning first when today was the last chance for this week's goal
   if(e.target.closest('[data-unskip]')){ const pl = planFor(curDay) || {}; setDay({ type: 'gym', skipped: false, work: pl.work || 'upper', time: pl.time || profile.gymTime || '18:00' }); renderAll(); return; }
   if(e.target.closest('[data-rmx]')){ ui.remHide = curDay; saveUI(); renderTodayRec(); } if(e.target.closest('[data-gorec]')) go('gym-rec'); });
 
