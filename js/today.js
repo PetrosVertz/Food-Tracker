@@ -693,7 +693,7 @@ function delQuick(){ if(!QA) return; const l = dayLog[curDay] || [], i = l.index
 // ---------- Today: just gym or rest; a small reminder instead of time + type fields ----------
 // 0.8 (24 Nov): the top of My Food Log (gym-day line + hero card) stays put and only the Eaten list scrolls. When the top takes too much of
 // the screen (small phone, Advanced open, larger text) the whole page scrolls as before. One layout read per change (ResizeObserver), never while moving.
-function todayFit(){ const pg = $('pgToday'), w = $('dEatenWrap'); if(!pg || !w || pg.classList.contains('hide')) return;
+function todayFit(){ const pg = $('pgToday'), w = $('dEatenWrap'); if(!pg || !w || pg.classList.contains('hide')) return; gdFit();
   const room = pg.clientHeight - w.offsetTop; pg.classList.toggle('pinned', room >= 240);
   // the title row's real height: measured with its height released, and with offsetHeight (scrollHeight counted the blur band under it and its own
   // old height, so every re-check made the row taller and left a gap above and below "Logged Foods")
