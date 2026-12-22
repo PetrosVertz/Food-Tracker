@@ -132,17 +132,18 @@ const AthleteState = (() => {
   // Coaches 3.0 C10, Engines 1.0 fix 9: the training level → how fast weights go up (GymIntel.progression), how long "stuck" takes, the weekly set
   // band (setBand) and how the coaches talk. Three things together, the measured one first:
   //   lifts   how strong each ranked lift of the last 90 days is for their sex and size (rankStrength in js/rank-v04.js: the rank's own maths on one
-  //           fixed scale, so a new season or an easier ladder never changes anybody's coaching). Only the big lifts (BIG; machines are never
-  //           ranked): the best one per kind (push, pull, legs) and the middle of the kinds, so curls or legs they rarely train do not make a
-  //           beginner (owner, Dec 2026: "I am not a beginner"); one kind only: the middle of its lifts. 2+ lifts, each done in 2+ workouts.
-  //           Platinum = intermediate, Diamond = advanced. Beginner only when no kind reaches Platinum; one strong and one light kind and
-  //           nothing else = unknown, no guess
+  //           fixed scale, so a new season or an easier ladder never changes anybody's coaching); 2+ lifts, each done in 2+ workouts. Platinum =
+  //           intermediate: at least half of the lifts there, or the best big lift (BIG) of at least half of the kinds (push, pull, legs), so curls
+  //           or legs they rarely train do not make a beginner (owner, Dec 2026: "I am not a beginner"), and a tie never does (owner, 22 Dec 2026:
+  //           the ladder asks a lot of pull-ups and dips next to barbell lifts). Diamond = advanced: the middle of the kinds, a tie counts down.
+  //           One strong kind among light ones and nothing typed = unknown, no guess. (Until 22 Dec 2026: 1RM ÷ body weight, which called
+  //           strong heavier people beginners.)
   //   months  12+ calendar months with 4+ workouts in the app = at least intermediate
-  //   typed   the Athlete Profile's experience: 1-3 years or more = at least intermediate, light lifts or not; with no
+  //   typed   the Athlete Profile's experience: "over 3 years" = at least intermediate; "1-3 years" with lifts from Gold, or one from Platinum = intermediate; with no
   //           measured lift their own answer is the level (AthleteProfile.experienceLevel). It never makes anybody advanced against their lifts
   // unknown: nothing measured and nothing typed (a lifter new to the app is never called a beginner without numbers). basis: strength | typed | history.
   // Not Right on About You (key 'exp') turns it off everywhere. Kept until workouts, profile or weigh-ins change (an edit on the same day counts).
-  const LVL = { plat: 9, dia: 12, days: 90, months: 12 };
+  const LVL = { plat: 9, dia: 12, gold: 6, days: 90, months: 12 };
   const BIG = Object.fromEntries([['push', 'bench incline_bench decline_bench db_bench incline_db decline_db floor_press dips ohp db_shoulder push_press'],
     ['pull', 'pullup chinup wide_pullup neutral_pullup bb_row pendlay_row tbar_row db_row chest_supported_row seal_row'],
     ['legs', 'squat front_squat box_squat deadlift sumo_deadlift trap_bar_dl rdl hip_thrust bulgarian lunges']].flatMap(([k, l]) => l.split(' ').map(id => [id, k])));
@@ -150,12 +151,13 @@ const AthleteState = (() => {
   function experience(){ const k = [today(), (g('sessions') || []).length, ver.sessions || 0, ver.profile || 0, ver.weights || 0, (g('profile') || {}).sex || '', (g('profile') || {}).expSelf || '', g('latestWeight') ? g('latestWeight')() : ''].join('|');
     if(EXP && EXP.k === k) return EXP.v; let v = null; try{ v = experience_(); }catch(e){ v = { level: 'unknown' }; } EXP = { k, v }; return v; }
   function experience_(){ const S = (g('sessions') || []).filter(s => s && s.date), mon = {}; S.forEach(s => { const m = s.date.slice(0, 7); mon[m] = (mon[m] || 0) + 1; });
-    const months = Object.values(mon).filter(n => n >= 4).length, P = g('profile') || {}, typed = ['new', 'some', 'years'].includes(P.expSelf) ? P.expSelf : null, rs = g('rankStrength'), from = addD(today(), -LVL.days), cnt = {}, ns = [], kinds = {};
+    const months = Object.values(mon).filter(n => n >= 4).length, P = g('profile') || {}, typed = ['new', 'some', 'years'].includes(P.expSelf) ? P.expSelf : null, rs = g('rankStrength'), from = addD(today(), -LVL.days), cnt = {}, ns = [], kinds = {}; let big = 0;
     if(rs){ S.filter(s => s.date >= from).forEach(s => new Set((s.exercises || []).map(x => x && x.exId).filter(Boolean)).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }));
-      Object.keys(cnt).filter(id => cnt[id] >= 2 && BIG[id]).forEach(id => { const n = rs(id, from), q = BIG[id]; if(n != null){ ns.push(n); kinds[q] = Math.max(n, kinds[q] ?? -1); } }); }
-    const ks = Object.values(kinds), use = ks.length >= 2 ? ks : ns, med = ns.length >= 2 ? use.slice().sort((a, b) => a - b)[Math.floor((use.length - 1) / 2)] : null, out = (level, basis) => ({ level, months, lifts: ns.length, strength: med, basis });
-    if(med != null){ if(med >= LVL.dia) return out('advanced', 'strength'); if(med >= LVL.plat) return out('intermediate', 'strength');
-      if(months >= LVL.months) return out('intermediate', 'history'); if(typed === 'years' || typed === 'some') return out('intermediate', 'typed');
+      Object.keys(cnt).filter(id => cnt[id] >= 2).forEach(id => { const n = rs(id, from), q = BIG[id]; if(n != null){ ns.push(n); if(q){ big++; kinds[q] = Math.max(n, kinds[q] ?? -1); } } }); }
+    ns.sort((a, b) => a - b); const ks = Object.values(kinds).sort((a, b) => a - b), use = big >= 2 && ks.length >= 2 ? ks : ns, two = ns.length >= 2, med = two ? use[Math.floor((use.length - 1) / 2)] : null,
+      half = two ? Math.max(use[Math.floor(use.length / 2)], ns[Math.floor(ns.length / 2)]) : null, out = (level, basis) => ({ level, months, lifts: ns.length, strength: med, basis });
+    if(med != null){ if(med >= LVL.dia) return out('advanced', 'strength'); if(half >= LVL.plat) return out('intermediate', 'strength');
+      if(months >= LVL.months) return out('intermediate', 'history'); if(typed === 'years' || (typed === 'some' && (med >= LVL.gold || ns[ns.length - 1] >= LVL.plat))) return out('intermediate', 'typed');
       return use.some(n => n >= LVL.plat) ? out('unknown', 'none') : out('beginner', 'strength'); }
     return months >= LVL.months && typed !== 'years' ? out('intermediate', 'history') : out('unknown', 'none'); }
   // how many hard sets a week a muscle needs to grow, by level (the coaches' band): [enough for most, plenty]. Beginners grow on less
@@ -190,7 +192,7 @@ const AthleteState = (() => {
   function strengthEta(goal, now){ const e1 = g('e1rm'); if(!goal || !e1) return null; const td = today(), D = 864e5, main = g('isMainSet') || (z => z.type !== 'W');
     const target = Math.round(e1(+goal.kg, Math.max(1, +goal.reps || 1), goal.exId) * 10) / 10, from = addD(td, -84), pts = [];
     (g('sessions') || []).filter(s => s && s.date && s.date >= from && s.date <= td).forEach(s => { let b = 0;
-      (s.exercises || []).forEach(x => { if(x && x.exId === goal.exId) (x.sets || []).forEach(z => { if(z && z.done && main(z) && +z.w > 0 && +z.r >= 1 && +z.r <= 12) b = Math.max(b, e1(+z.w, +z.r, x.exId)); }); });
+      (s.exercises || []).forEach(x => { if(x && x.exId === goal.exId) (x.sets || []).forEach(z => { if(z && z.done && main(z) && +z.r >= 1 && +z.r <= 12) b = Math.max(b, e1(+z.w || 0, +z.r, x.exId)); }); });
       if(b > 0) pts.push({ t: (new Date(s.date + 'T12:00:00') - new Date(td + 'T12:00:00')) / D, b }); });
     const base = { exId: goal.exId, kg: +goal.kg, reps: +goal.reps || 1, by: goal.by || null, target };
     if(pts.length < 3 || pts[pts.length - 1].t - pts[0].t < 14) return { ...base, status: 'unknown', cur: pts.length ? Math.round(Math.max(...pts.map(p => p.b)) * 10) / 10 : null };
@@ -261,31 +263,44 @@ const AthleteState = (() => {
   // range they progress best in, real vs planned training days, and a recovery-speed label (bounded: RECOVERY+'s numbers never change;
   // the label only says whether lifting a bit before RECOVERY+'s "ready" usually went fine). Missing data → that part is absent.
   let HAB = null;   // cached per day and per change of workouts / saved workouts / plan
-  function habits(){ const hk = [today(), (g('sessions') || []).length, (g('sessions') || []).reduce((a, s) => a + (s && (+s.effort || 0) + (+s.effort10 || 0) * 11), 0), JSON.stringify((g('tpls') || []).map(x => x.id)), JSON.stringify(g('gymPlan') || {}), JSON.stringify((g('profile') || {}).away || 0)].join('|'); if(HAB && HAB.k === hk) return HAB.v;
+  function habits(){ const hk = [today(), (g('sessions') || []).length, (g('sessions') || []).reduce((a, s) => a + (s && (+s.effort || 0) + (+s.effort10 || 0) * 11), 0), JSON.stringify((g('tpls') || []).map(x => [x.id, (x.exercises || []).map(y => y.exId)])), JSON.stringify(g('gymPlan') || {}), JSON.stringify((g('profile') || {}).away || 0)].join('|'); if(HAB && HAB.k === hk) return HAB.v;
     const v = habits_(); HAB = { k: hk, v }; return v; }
   function habits_(){ const ss = (g('sessions') || []).filter(s => s && s.date && s.date >= addD(today(), -84)).sort((a, b) => String(a.start || a.date).localeCompare(String(b.start || b.date)));
     const ex = id => { try{ return g('exById') ? g('exById')(id) : null; }catch(e){ return null; } }, nm = id => { const x = ex(id); return (x && x.en) || id; };
-    const work = x => (x.sets || []).filter(st => st && st.done && !st.skip && st.type !== 'W' && +st.w > 0 && +st.r > 0);
+    const work = x => (x.sets || []).filter(st => st && st.done && !st.skip && st.type !== 'W' && +st.r > 0);
+    // done at all: any ticked set counts, also with no kg (bodyweight, bands, holds) and also one set less than planned (owner, Dec 2026)
+    const did = (s, id) => (s.exercises || []).some(y => y && y.exId === id && (y.sets || []).some(z => z && z.done && !z.skip));
+    const lately = id => ss.filter(s => s.date >= addD(today(), -28) && did(s, id)).length >= 2;   // still done elsewhere → not something they leave out
     const E1 = (w, r, id) => { try{ return g('e1rm') ? g('e1rm')(+w, +r, id) : +w * (1 + +r / 30); }catch(e){ return 0; } };
-    const out = { skips: [], swaps: [], reps: [], plan: null, real: null, recov: null, effort: null };
+    const out = { skips: [], swaps: [], sets: [], reps: [], plan: null, real: null, recov: null, effort: null };
     // skipped / swapped: per saved workout still there, each of its exercises vs the sessions started from it (3+ sessions)
     (g('tpls') || []).forEach(tp => { const from = ss.filter(s => s.tplId === tp.id); if(from.length < 3) return;
-      (tp.exercises || []).forEach(te => { const miss = from.filter(s => { const x = (s.exercises || []).find(y => y.exId === te.exId); return !x || !work(x).length; }); if(miss.length < 3 || miss.length < from.length * .66) return;
-        const grp = (ex(te.exId) || {}).m, inst = {}; miss.forEach(s => (s.exercises || []).forEach(y => { if(!(tp.exercises || []).some(z => z.exId === y.exId) && work(y).length && grp && (ex(y.exId) || {}).m === grp) inst[y.exId] = (inst[y.exId] || 0) + 1; }));
+      (tp.exercises || []).forEach(te => { if(lately(te.exId)) return;
+        const i0 = from.findIndex(s => did(s, te.exId)), asked = s => !Array.isArray(s.planned) || s.planned.some(p => p && p[0] === te.exId);
+        const seen = (i0 > 0 ? from.slice(i0) : from).filter(asked);   // added to the saved workout later: only the workouts since then count (s.planned says it exactly on newer workouts)
+        const miss = seen.filter(s => !did(s, te.exId)); if(miss.length < 3 || miss.length < seen.length * .66) return;
+        const grp = (ex(te.exId) || {}).m, inst = {}; miss.forEach(s => (s.exercises || []).forEach(y => { if(!(tp.exercises || []).some(z => z.exId === y.exId) && did(s, y.exId) && grp && (ex(y.exId) || {}).m === grp) inst[y.exId] = (inst[y.exId] || 0) + 1; }));
         const best = Object.entries(inst).sort((a, b) => b[1] - a[1])[0];
-        if(best && best[1] >= 2) out.swaps.push({ from: te.exId, to: best[0], name: nm(te.exId), toName: nm(best[0]), n: miss.length, tpl: tp.name || '' }); else out.skips.push({ id: te.exId, name: nm(te.exId), n: miss.length, of: from.length, tpl: tp.name || '' }); }); });
+        if(best && best[1] >= 2) out.swaps.push({ from: te.exId, to: best[0], name: nm(te.exId), toName: nm(best[0]), n: miss.length, tpl: tp.name || '' }); else out.skips.push({ id: te.exId, name: nm(te.exId), n: miss.length, of: seen.length, tpl: tp.name || '' }); }); });
     // 0.7.11 #3: skips the user chose (Skip Exercise, s.skips) in any workout: 3+ in 12 weeks and at least half the times it was planned
     { const cnt = {}; ss.forEach(s => (s.skips || []).forEach(id => { (cnt[id] = cnt[id] || { n: 0 }).n++; }));
-      Object.keys(cnt).forEach(id => { const of = ss.filter(s => (s.skips || []).includes(id) || (s.exercises || []).some(x => x && x.exId === id && work(x).length)).length;
+      Object.keys(cnt).forEach(id => { const of = ss.filter(s => (s.skips || []).includes(id) || did(s, id)).length;
         if(cnt[id].n >= 3 && cnt[id].n >= of * .5 && !out.skips.some(z => z.id === id) && !out.swaps.some(z => z.from === id)) out.skips.push({ id, name: nm(id), n: cnt[id].n, of, tpl: '', chosen: true }); }); }
+    // sets done vs sets planned (workouts that saved their plan, s.planned): 4+ times, and at least three quarters of them the same way (one less, one more)
+    { const by = {}; ss.forEach(s => { if(!Array.isArray(s.planned)) return; s.planned.forEach(p => { if(!Array.isArray(p) || !(+p[1] > 0) || !did(s, p[0])) return;
+        const n = (s.exercises || []).filter(x => x && x.exId === p[0]).reduce((a, x) => a + (x.sets || []).filter(z => z && z.done && !z.skip && !z.drop && z.side !== 'R').length, 0); (by[p[0]] = by[p[0]] || []).push([+p[1], n]); }); });
+      Object.entries(by).forEach(([id, l]) => { if(l.length < 4) return; const less = l.filter(([p, n]) => n < p), more = l.filter(([p, n]) => n > p), k = less.length >= more.length ? less : more; if(k.length < l.length * .75) return;
+        const d = k.map(x => x[1]).sort((a, b) => a - b); out.sets.push({ id, name: nm(id), planned: l[l.length - 1][0], did: d[Math.floor(d.length / 2)], n: k.length, of: l.length }); });
+      out.sets = out.sets.filter(x => x.did !== x.planned).sort((a, b) => b.n - a.n); }
     // best rep range: for the most-done exercises (6+ sessions), the bracket of the sessions that raised the estimated 1RM most on average
+    // (3+ workouts in it and 2+ in another one to compare with: one or two good days are luck)
     const BR = [[1, 5, '3-5'], [6, 8, '6-8'], [9, 12, '8-12'], [13, 30, '12-20']], byEx = {};
     ss.forEach(s => (s.exercises || []).forEach(x => { const w = work(x); if(!w.length) return; const reps = w.map(st => +st.r).sort((a, b) => a - b), med = reps[Math.floor(reps.length / 2)];
-      (byEx[x.exId] = byEx[x.exId] || []).push({ e: Math.max(...w.map(st => E1(st.w, st.r, x.exId))), b: (BR.find(b => med >= b[0] && med <= b[1]) || BR[3])[2] }); }));
+      const row = { e: Math.max(...w.map(st => E1(+st.w || 0, st.r, x.exId))), b: (BR.find(b => med >= b[0] && med <= b[1]) || BR[3])[2] }; if(row.e > 0) (byEx[x.exId] = byEx[x.exId] || []).push(row); }));
     Object.entries(byEx).filter(([, l]) => l.length >= 6).sort((a, b) => b[1].length - a[1].length).slice(0, 5).forEach(([id, l]) => { const gain = {};
       for(let i = 1; i < l.length; i++){ const k = l[i].b, gn = (l[i].e - Math.max(...l.slice(Math.max(0, i - 3), i).map(z => z.e))) / Math.max(1, l[i - 1].e); (gain[k] = gain[k] || []).push(gn); }
-      const best = Object.entries(gain).filter(([, v]) => v.length >= 2).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => b[1] - a[1])[0];
-      if(best && best[1] > 0 && Object.keys(gain).length >= 2) out.reps.push({ id, name: nm(id), range: best[0] }); });
+      const rk = Object.entries(gain).filter(([, v]) => v.length >= 2).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length, v.length]).sort((a, b) => b[1] - a[1]), best = rk[0];
+      if(best && best[1] > 0 && best[2] >= 3 && rk.length >= 2) out.reps.push({ id, name: nm(id), range: best[0] }); });
     // real vs planned training days (last 8 weeks, at least 4 workouts)
     const s8 = ss.filter(s => s.date >= addD(today(), -reach(56)) && s.date < today() && !offDay(s.date)), first = s8.map(s => s.date).sort()[0], plan = g('gymPlan') || {};
     const pl = [0, 1, 2, 3, 4, 5, 6].filter(d => plan[d] && plan[d].tpl && plan[d].tpl !== 'rest').length; if(pl) out.plan = pl;
@@ -293,7 +308,9 @@ const AthleteState = (() => {
     // Athlete Profile part 4 (one recovery-speed answer): RECOVERY+'s own personal speed (learned per muscle group from their workouts and ratings) when it
     // has learned 3+ groups; the profiler's early retests below only when RECOVERY+ has not learned enough yet
     try{ const R = g('RecoveryPlus'), pg = R && R.snapshot ? ((R.snapshot() || {}).personal || {}).groups || {} : {}, fs = Object.values(pg).filter(x => x && x.basis !== 'start').map(x => +x.f).filter(isFinite);
-      if(fs.length >= 3){ const avg = fs.reduce((a, b) => a + b, 0) / fs.length; out.recov = avg <= .97 ? 'faster' : avg >= 1.03 ? 'slower' : 'normal'; out.recovBasis = 'recovery+'; } }catch(e){}
+      if(fs.length >= 3){ const avg = fs.reduce((a, b) => a + b, 0) / fs.length; out.recov = avg <= .97 ? 'faster' : avg >= 1.03 ? 'slower' : 'normal'; out.recovBasis = 'recovery+';
+        // the groups listed are only the ones that differ, so ask the checks too: under a quarter of 8+ checks that way = normal for them
+        const sc = R.score ? R.score() : null, off = out.recov === 'faster' ? 'fast' : 'slow'; if(out.recov !== 'normal' && sc && sc.n >= 8 && (+sc[off] || 0) < sc.n * .25) out.recov = 'normal'; } }catch(e){}
     // recovery speed: early retests from the profiler's RECOVERY+ forecasts (when it runs): 4+ of them, lifted at or above their own norm → 'faster'; mostly clearly worse → 'slower'
     // Effort slider (a step 1-10 behind 5 words, read through RecoveryCore.effortOf; old 6-level ratings read as their step; not rated = left out,
     // never guessed). 5+ rated workouts: usual (median step; usualWord 1 Low .. 5 Max), hardRun (latest in a row at step 7+, Very High / Max),
@@ -314,7 +331,7 @@ const AthleteState = (() => {
       if(RC.effortSurprise){ const sp = RC.effortSurprise(r[r.length - 1], ss); if(sp) e.last = { kind: sp.kind, diff: sp.diff }; }
       if(RC.effortLoad){ const L = RC.effortLoad(ss, Date.now()); if(L && L.status !== 'unknown') e.load = { status: L.status, ratio: L.ratio }; }
       out.effort = e; } }catch(e){}
-    if(!out.recov) try{ const P = g('Profiler'), r = P && P.report ? P.report() : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
+    if(!out.recov) try{ const P = g('Profiler'), r = P && P.report ? P.report({ brief: true }) : null, er = r && r.progress && r.progress.earlyRetests; const rows = er && Array.isArray(er.rows) ? er.rows : [];
       if(rows.length >= 4){ const v = rows.map(x => +x.e1rmVsOwnRecentNormPct).filter(isFinite).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)], worse = v.filter(x => x < -5).length;
         out.recov = med >= -2 && worse <= v.length * .25 ? 'faster' : worse >= v.length * .6 ? 'slower' : 'normal'; } }catch(e){}
     return out; }
