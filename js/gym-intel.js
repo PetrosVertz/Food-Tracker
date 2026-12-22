@@ -75,7 +75,7 @@ const GymIntel = (() => {
   // not a light day). A workout that was HARD at less weight is a bad day, never an easy one: rated High or more on the Effort slider, or with a set to
   // failure / one rep in reserve. A run of them longer than 12 days is the new normal, not a light week, and counts again. An exercise done clearly later
   // in the workout than last time (exTired / tiredNear, D31: its muscles clearly more tired) says nothing: it is lighter because they were tired.
-  const LIGHT = { under: .93, share: .67, known: .5, refDays: 28, runDays: 12, hard: 5 };
+  const LIGHT = { under: .93, share: .66, known: .5, refDays: 28, runDays: 12, hard: 5 };
   let LC = null; if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(n => { if(n === 'sessions' || n === 'profile' || n === 'exCustom') LC = null; });
   function light(){ const S = typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [], z = S[S.length - 1] || {}, k = `${S.length}|${z.id}|${z.vol}|${z.light}`; if(LC && LC.S === S && LC.k === k) return LC.v;
     const L = S.filter(s => s && s.start && Array.isArray(s.exercises)).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))), ref = {}, out = new Set(); let run = null;
@@ -86,7 +86,7 @@ const GymIntel = (() => {
       if(known.some(under)) known = known.filter(id => { const a = exTired(s, cur[id].xi), b = exTired(ref[id].s, ref[id].xi); return !(a > b && !tiredNear(a, b)); });   // (only worked out when something was lighter: it reads the whole workout)
       const low = known.filter(under);
       const ef = efOf(s), hard = (ef != null && ef >= LIGHT.hard) || s.exercises.some(x => x && (x.sets || []).some(q => q && q.done && isMainSet(q) && (q.type === 'F' || (q.rir != null && q.rir !== '' && +q.rir <= 1))));
-      if(!hard && known.length && known.length >= ids.length * LIGHT.known && low.length >= Math.ceil(known.length * LIGHT.share)){ if(run === null) run = at; if(at - run <= LIGHT.runDays * DAY){ out.add(s.id); return; } }
+      if(!hard && known.length && known.length >= ids.length * LIGHT.known && low.length >= known.length * LIGHT.share){ if(run === null) run = at; if(at - run <= LIGHT.runDays * DAY){ out.add(s.id); return; } }
       run = null; ids.forEach(id => { ref[id] = { ...cur[id], at }; }); });
     LC = { S, k, v: out }; return out; }
   // is the next (or the running) workout a Light Week one? The running workout keeps the choice it started with
@@ -118,12 +118,12 @@ const GymIntel = (() => {
   function flat(id){ if(inCut()) return null; const lv = typeof AthleteProfile !== 'undefined' && AthleteProfile.experienceLevel ? AthleteProfile.experienceLevel().level : '', N = FLAT[lv] || FLAT.intermediate, h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 14 * N); if(!h.length) return null;
     const L = h[h.length - 1], c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4), rec = c.filter(x => ago(x.start) <= 7 * N), old = c.filter(x => ago(x.start) > 7 * N); if(rec.length < Math.max(4, Math.round(N * .75)) || old.length < 3) return null;
     const late = l => median(l.slice(Math.floor(l.length / 2)).map(x => x.e1n)), best = l => Math.max(...l.map(x => x.e1n)); return late(rec) <= late(old) * 1.005 && best(rec) <= best(old) * 1.005 ? { weeks: N } : null; }
-  // drops(): the four lifts done most in the last 6 weeks, the last TWO times against what is TYPICAL for each (the median of the times before; one lucky best day
+  // drops(): the four lifts done most in the last 6 weeks, the last TWO times against what is TYPICAL for each (the median of the five times before, so someone who gains fast is measured against now, not against five weeks ago; one lucky best day
   // is not the measure). level 'clear' = two or more lifts 3.5%+ under it both times and all of them together 3%+ down; 'some' = one lift, 2.5%+ together (only next
   // to another sign of tiredness). Picked on simulated lifters: healthy ones never set it off, a worn-out one always does. → { n, of, avg, level: '' | 'some' | 'clear' }
   function drops(){ const n = {}, S = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.start && ago(s.start) <= 42); S.forEach(s => new Set((s.exercises || []).map(x => x && x.exId)).forEach(id => { if(id && lift(id)) n[id] = (n[id] || 0) + 1; }));
     let of = 0, down = 0, sum = 0; Object.keys(n).filter(id => n[id] >= 4).sort((a, b) => n[b] - n[a]).slice(0, 4).forEach(id => { const h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 42), L = h[h.length - 1]; if(!L) return;
-      const c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4).map(x => x.e1n); if(c.length < 4) return; const b = median(c.slice(0, -2)), r = c.slice(-2), d = (r[0] + r[1]) / 2 / b - 1; of++; sum += d; if(d <= -.035 && r.every(v => v < b * .99)) down++; });
+      const c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4).map(x => x.e1n); if(c.length < 4) return; const b = median(c.slice(-7, -2)), r = c.slice(-2), d = (r[0] + r[1]) / 2 / b - 1; of++; sum += d; if(d <= -.035 && r.every(v => v < b * .99)) down++; });
     const avg = of ? sum / of : 0; return { n: down, of, avg, level: down >= 2 && avg <= -.03 ? 'clear' : down >= 1 && avg <= -.025 ? 'some' : '' }; }
 
   // the athlete's own rhythm: median days between workouts (last ~12), null with fewer than 3

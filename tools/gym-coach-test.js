@@ -227,6 +227,9 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(dn(1).level === '' && dn(1).of === 2, `fix 8: one bad day is one bad day (${JSON.stringify(dn(1))})`);
   check(dn(2).level === 'clear' && dn(2).n === 2, 'fix 8: two lifts clearly down two times in a row → clear'); check(dn(2, () => [[100, 8]]).level === 'some', 'fix 8: one lift down → only a sign next to others, no card by itself');
   { const n = [7, 8, 7, 7, 9, 7, 8, 7, 7, 7, 6, 7], f = i => [[80, n[i]], [80, 6]], g = i => [[120, n[(i + 5) % 12]], [120, 6]]; check(run(12, 3, f, { sq: g }).drops().level === '', 'fix 8: normal ups and downs of a rep after one lucky day are not a drop'); }
+  { const L3 = f => { const S = []; for(let i = 0; i < 8; i++){ const q = i === 7 ? f : [1, 1, 1]; S.push(ses(1 + (7 - i) * 3, [['bench', [[100 * q[0], 8]]], ['squat', [[120 * q[1], 8]]], ['bb_row', [[80 * q[2], 8]]]])); } return boot({ sessions: S }).GymIntel.light().size; };
+    check(L3([.85, .85, 1]) === 1 && L3([.85, 1, 1]) === 0, 'fix 4: two of three exercises clearly lighter is two thirds, so a light day; one of three is not'); }
+  { const up = (a, k) => (i, n) => { const w = a + i * k, r = i >= n - 2 ? 4 : 8; return [[w, r], [w, r]]; }, D = run(14, 3, up(100, 2), { sq: up(120, 1.5) }).drops(); check(D.level === 'clear', `fix 8: someone gaining fast who then drops twice is found too (measured against the last weeks) ${JSON.stringify(D)}`); }
   check(run(12, 3, i => i % 2 ? [[70, 10], [70, 10]] : [[85, 5], [85, 5]]).drops().level === '', 'fix 8: a lighter day for more reps is not a drop');
 }
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
