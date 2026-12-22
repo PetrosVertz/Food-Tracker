@@ -198,8 +198,8 @@ function mkEntry(info, amt, time){
     name: info.name, icon: info.icon, amt: r1(amt), unit: info.unit, kcal: m.kcal, p: m.p, c: m.c, f: m.f, fib: m.fib, na: m.na, k: m.k };
 }
 function logEntry(date, info, amt, time){
-  (dayLog[date] = dayLog[date] || []).push(mkEntry(info, amt, time));
-  saveLog();
+  const e = mkEntry(info, amt, time); (dayLog[date] = dayLog[date] || []).push(e);
+  saveLog(); return e;
 }
 
 function dayTotals(d){ return (dayLog[d] || []).reduce((s, e) => ({ kcal: s.kcal + e.kcal, p: s.p + e.p, c: s.c + e.c, f: s.f + e.f, fib: s.fib + (e.fib || 0), na: s.na + (e.na || 0), k: s.k + (e.k || 0) }), { kcal: 0, p: 0, c: 0, f: 0, fib: 0, na: 0, k: 0 }); }
@@ -656,11 +656,11 @@ function qaLocal(q){
 async function saveQuick(){
   const q = $('qaName').value.trim(), size = +(document.querySelector('#qaSize .on') || {}).dataset?.v || 1;
   if(!q){ toast(t('qaNeedTxt'), undefined, undefined, 'edit'); $('qaName').focus(); return; }
-  if(QAbusy) return;
+  if(QAbusy) return; const day = curDay;   // the day it was typed for: the AI answer or Undo can come after you moved to another day
   const time = QA ? QA.time : daysUntil(curDay) === 0 ? nowHM() : '13:00';
-  const dropOld = () => { if(QA){ const l = dayLog[curDay] || [], i = l.indexOf(QA); if(i > -1) l.splice(i, 1); } };
-  const done = (entry, label) => { const l = dayLog[curDay] = dayLog[curDay] || []; l.push(entry); saveLog(); planRollover(); close('ovQuick'); renderAll();
-    toast(t('qaLogged', { n: label, k: entry.kcal }), t('undo'), () => { dayLog[curDay] = (dayLog[curDay] || []).filter(x => x !== entry); saveLog(); renderAll(); }, 'meal'); };
+  const dropOld = () => { if(QA){ const l = dayLog[day] || [], i = l.indexOf(QA); if(i > -1) l.splice(i, 1); } };
+  const done = (entry, label) => { const l = dayLog[day] = dayLog[day] || []; l.push(entry); saveLog(); planRollover(); close('ovQuick'); renderAll();
+    toast(t('qaLogged', { n: label, k: entry.kcal }), t('undo'), () => { dayLog[day] = (dayLog[day] || []).filter(x => x.id !== entry.id); saveLog(); renderAll(); }, 'meal'); };
   const loc = qaLocal(q);
   if(loc){
     let info, por;
@@ -902,8 +902,8 @@ function dishMeal(d){
 }
 
 // Eaten: swipe a food right-to-left to delete it (Undo in the toast)
-function delEntry(id){ const l = dayLog[curDay] || [], i = l.findIndex(x => x.id === id); if(i < 0) return; const [gone] = l.splice(i, 1); saveLog(); renderAll();
-  toast(t('entryDel', { n: gone.name }), t('undo'), () => { (dayLog[curDay] = dayLog[curDay] || []).splice(i, 0, gone); saveLog(); renderAll(); }, 'delete'); }
+function delEntry(id){ const day = curDay, l = dayLog[day] || [], i = l.findIndex(x => x.id === id); if(i < 0) return; const [gone] = l.splice(i, 1); saveLog(); renderAll();
+  toast(t('entryDel', { n: gone.name }), t('undo'), () => { (dayLog[day] = dayLog[day] || []).splice(i, 0, gone); saveLog(); renderAll(); }, 'delete'); }
 
 // Fill My Food: shrink portions if the plan would go over what's left
 function planFit(r, rem){ const tot = r.meals.reduce((a, m) => a + (+m.kcal || 0), 0), k = Math.max(0, rem.k);

@@ -44,6 +44,13 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   ok(JSON.stringify(fin.planned) === JSON.stringify([['dips', 3], ['bench', 3], ['pullup', 3]]), 'finish: the plan of the day is saved with the workout');
   ok(fin.rows && fin.rows.plannedNotDone.join() === 'pullup' && fin.rows.exercises[0].mainSets === 2 && fin.rows.exercises[0].plannedSets === 3, 'the profiler report: one set less is not a skip, a real skip is');
   ok(fin.chart && /<svg|class="/.test(JSON.stringify(fin.chart)), 'the strength chart draws a bodyweight exercise (' + JSON.stringify(fin.chart).slice(0, 80) + ')');
+  // Undo acts on the food and the day it belongs to, also after another food was added or another day opened
+  const un = await page.evaluate(() => { const td = todayKey(), y = addDays(td, -1), key = d => (dayLog[d] || []).map(e => e.id).join(); let undo; const real = toast; window.toast = (m, l, f) => { if(f) undo = f; };
+    curDay = td; const t0 = key(td), y0 = key(y); delEntry(dayLog[td][0].id); const gone = key(td) !== t0; curDay = y; undo(); const del = gone && key(td) === t0 && key(y) === y0;
+    const m = { id: 'mUndo', name: 'Pot', cookedWeight: 300, kcal: 100, protein: 5, carbs: 5, fat: 5 }; meals.push(m); logQuickMeal('mUndo'); const last = { ...dayLog[td][0], id: 'later' }; dayLog[td].push(last); undo(); const quick = key(td) === t0 + ',later';
+    window.toast = real; curDay = td; return { del, quick }; });
+  ok(un.del, 'undo of a deleted food puts it back on its own day, not the day on screen');
+  ok(un.quick, 'undo of a logged meal removes that meal, not the food added after it');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
