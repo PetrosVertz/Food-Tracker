@@ -1411,7 +1411,12 @@ function renderTodayRec(){
   if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
   if(go) holdButton(go, 500, 'holdStart', () => gymStartToday());
   if(typeof drawStkBubs === 'function') drawStkBubs();   // owner 17 Dec: the streak (icon + number, tap = streak window) sits right after the Gym Day / Rest Day title
+  gdFit();
 }
+// the pill never cuts its words: when they do not fit (long language, wide phone font, small screen, long streak) it gets tighter in two steps
+function gdFit(){ const L = document.querySelector('#dBlocks .gdline'); if(!L || !L.offsetWidth) return; L.classList.remove('tight', 'tighter');
+  const lab = L.querySelector('.gdlab'), cut = () => lab.scrollWidth > lab.clientWidth || L.scrollWidth > L.clientWidth;
+  if(cut()) L.classList.add('tight'); if(cut()) L.classList.add('tighter'); }
 
 // Start on the gym-day card: today's planned workout straight away; no plan → the same Saved Workouts sheet as the Gym tab's Start
 function gymStartToday(){

@@ -15,6 +15,7 @@ function portion(f){
 
 function renderAll(){ render(); renderMeals(); renderQuickMeals(); renderSupps(); renderToday(); renderFridge(); renderGroc(); renderGym(); renderTodayRec(); drawStkBubs();
   const fab = $('fab'); if(fab.dataset.action === 'gym') { if(active) fab.textContent = t('resume', { m: Math.floor(sesMs() / 60000) }); else fab.innerHTML = fabBtn('play', t('startWk')); }
+  if($('fHub').offsetParent) renderFoodHub();   // the Database tiles log and tick too: they follow every change while they show
   syncFab2(); }
 
 // the second floating button (0.6.9): the same pair on Food Tracker and Fridge — scan first (line scanner icon), then ＋ Add Food
@@ -25,7 +26,7 @@ function syncFab2(){ const a = $('fab').dataset.action, hid = $('fab').classList
   if(on) requestAnimationFrame(() => document.documentElement.style.setProperty('--f2w', Math.ceil($('fab2').offsetWidth) + 'px')); }   // Patch 33: the Add pill fills what the Scan pill leaves
 
 // 0.8 (24 Nov): the Food Library home is a bento grid. Six tiles, each a live preview of its own page (tap = that page).
-// Everything here only READS saved data. The rotating Foods stat is picked once per visit (never the same as last time: ui.fhStat).
+// The Foods, Meals and Supplements tiles also log in one tap (through the diary's and the supplements' own functions); the rest only READ saved data.
 // where most of a food's calories come from: protein ×4, carbs ×4, fat ×9 (null: no macros, e.g. water)
 function foodClass(f){ const p = (+f.protein || 0) * 4, c = (+f.carbs || 0) * 4, fa = (+f.fat || 0) * 9;
   if(p + c + fa <= 0) return null; return p >= c && p >= fa ? 'p' : c >= fa ? 'c' : 'f'; }
@@ -44,64 +45,131 @@ const fhHead = (ic, key, right) => `<div class="bth">${fhIco(ic)}<b>${esc(t(key)
 // a small progress ring (Recipes, Shopping List): a of b, coloured stroke on the inner track
 function fhMiniRing(a, b, cls){ const R = 18, C = 2 * Math.PI * R, f = b ? Math.min(1, a / b) : 0;
   return `<span class="btring ${cls || ''}"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="${R}" class="trk"/>${f ? `<circle cx="22" cy="22" r="${R}" class="val" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/>` : ''}</svg><b>${a}/${b}</b></span>`; }
-// the rotating Foods stat: every one that has something to say; then one at random, never the last one shown
-function fhStats(){
-  const out = [], cls = { p: 0, c: 0, f: 0 }; foods.forEach(f => foodRich(f).forEach(k => cls[k]++));
-  ['p', 'c', 'f'].forEach(k => { if(cls[k]) out.push({ key: 'n' + k, num: String(cls[k]), sub: t('fhRich_' + k) }); });
-  const best = foods.filter(f => +f.kcal >= 20 && +f.protein > 0).map(f => ({ f, v: +f.protein / +f.kcal * 100 })).sort((a, b) => b.v - a.v)[0];
-  if(best) out.push({ key: 'ppc', num: `${fmt(Math.round(best.v * 10) / 10)} g`, sub: t('fhPerKcal', { n: foodName(best.f) }) });
-  const ok = foods.filter(f => f.checked).length; if(foods.length) out.push({ key: 'chk', num: String(ok), sub: t('fhChecked', { n: foods.length - ok }) });
-  const lg = fhLogged('food'), top = Object.keys(lg).map(id => [foods.find(f => f.id === id), lg[id]]).filter(x => x[0]).sort((a, b) => b[1] - a[1])[0];
-  if(top) out.push({ key: 'top', num: `${top[1]}×`, sub: foodName(top[0]), big: true });
-  const nw = foods.filter(f => f.createdAt).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
-  if(nw) out.push({ key: 'new', num: fmtDate(nw.createdAt), sub: t('fhNewest', { n: foodName(nw) }) });
-  return { out, cls };
-}
-let FH_STAT = null;
-function fhPick(list, fresh){
-  if(!fresh && FH_STAT && list.some(x => x.key === FH_STAT)) return list.find(x => x.key === FH_STAT);
-  const pool = list.length > 1 ? list.filter(x => x.key !== ui.fhStat) : list, pick = pool[Math.floor(Math.random() * pool.length)];
-  FH_STAT = pick ? pick.key : null; if(pick && ui.fhStat !== pick.key){ ui.fhStat = pick.key; saveUI(); } return pick; }
-// the macro ring: one arc per class (protein / carbs / fat), a small gap between them; a tap anywhere on the ring picks the arc at that
-// angle (data-a0 / data-a1 = where each arc starts and ends, 0-1 clockwise from the top) and shows a bubble along the tile's foot (wire/02)
-function fhRing(cls){ const tot = cls.p + cls.c + cls.f, R = 46, C = 2 * Math.PI * R, gap = tot && [cls.p, cls.c, cls.f].filter(Boolean).length > 1 ? 7 : 0;
+// how many saved foods are rich in each macro (the Foods ring)
+function fhCls(){ const cls = { p: 0, c: 0, f: 0 }; foods.forEach(f => foodRich(f).forEach(k => cls[k]++)); return cls; }
+// the macro ring: one arc per class (protein / carbs / fat); a tap on an arc (data-a0 / data-a1 = where it starts and ends, 0-1 clockwise from
+// the top) turns the list beside it into the best foods for that macro; the middle goes round the macros (fhSegAt, wire/02)
+function fhRing(cls){ const tot = cls.p + cls.c + cls.f, R = 50, C = 2 * Math.PI * R, gap = tot && [cls.p, cls.c, cls.f].filter(Boolean).length > 1 ? 17 : 0;
   let off = 0; const arcs = tot ? ['p', 'c', 'f'].filter(k => cls[k]).map(k => { const len = C * cls[k] / tot, d = Math.max(.5, len - gap);
     const a = `<circle cx="60" cy="60" r="${R}" class="seg s-${k}" data-seg="${k}" data-a0="${(off / C).toFixed(3)}" data-a1="${((off + len) / C).toFixed(3)}" stroke-dasharray="${d.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off - gap / 2).toFixed(1)}"/>`; off += len; return a; }).join('') : '';
-  return `<div class="fring" aria-label="${esc(t('fhRingA', { p: cls.p, c: cls.c, f: cls.f }))}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="trk"/><g transform="rotate(-90 60 60)">${arcs}</g></svg>
-    <span class="fringt"><b>${esc(t('fhSplit'))}</b><small>${esc(t('fhSplit2'))}</small></span></div><span class="fbub hide" aria-live="polite"></span>`; }
-// Supps: a day counts when every daily supplement was taken (training-day / when-needed ones never break it)
-// today's supplements not taken yet (the daily ones; when there are none, all of them) — the Yes button on the tile logs these
-function fhSuppLeft(){ const d = todayKey(), need = supps.filter(s => s.often !== 'training' && s.often !== 'needed'), L = need.length ? need : supps; return L.filter(s => !takesOf(d, s.id).length); }
-function suppDayState(d){ const need = supps.filter(s => s.often !== 'training' && s.often !== 'needed'), L = need.length ? need : supps;
-  if(!L.length) return 'none'; const n = L.filter(s => takesOf(d, s.id).length).length; return n === L.length ? 'done' : n ? 'part' : 'miss'; }
+  return `<button class="fring" type="button" aria-label="${esc(t('fhRingA', { p: cls.p, c: cls.c, f: cls.f }))}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="trk"/><g transform="rotate(-90 60 60)">${arcs}</g></svg>
+    <span class="fringt"><b class="btnum"></b><small></small></span></button>`; }
 // Recipes: the saved recipe you can cook now with the most of its ingredients in My Fridge
 function fhCookable(){ const ids = r => r && r.type === 'my' ? r.id : r && r.type === 'gen' ? ((foods.find(f => f.gid === r.id) || {}).id || null) : null;
   return meals.filter(m => !m.quick && (m.ingredients || []).some(i => i.ref)).map(m => { const ing = m.ingredients.filter(i => i.ref), miss = ing.filter(i => { const id = ids(i.ref); return !id || stockOf(id) <= 0; });
     return { m, have: ing.length - miss.length, of: ing.length, miss }; }).sort((a, b) => (b.have / b.of) - (a.have / a.of) || (b.m.timesCooked || 0) - (a.m.timesCooked || 0))[0] || null; }
 
+// ---------- Database tiles (owner, 21-22 Dec 2026; mock-up "Database tiles"): Foods ring + tap to log, the Meals plate, Supplements through the day, Athlete Profile stats ----------
+// Each tile is built once and then only painted (classes and texts), so a tick, a logged plate and the ring can move. The order of foods and meals is
+// picked when the page opens and stays put while you tap (FHT.foods / FHT.meals); the numbers follow the diary.
+const FHT = { mac: null, foods: null, meals: null, i: 0, flip: null, gold: null, hot: null };
+const fhHd = (ic, key) => `<div class="bth"><button class="fhopen" type="button">${fhIco(ic)}<b>${esc(t(key))}</b></button><span class="btr"></span></div>`;   // the title is the button that opens the page (a tap anywhere free on the tile does too)
+const fhText = (el, s) => { if(el && el.textContent !== s) el.textContent = s; };
+// times each saved food / meal was logged in the last 30 days: { refId: n }
+function fhLogged30(kind){ const n = {}, d0 = todayKey(); for(let i = 0; i < 30; i++) (dayLog[addDays(d0, -i)] || []).forEach(e => { if(e.kind === kind && e.refId) n[e.refId] = (n[e.refId] || 0) + 1; }); return n; }
+const fhTop = (list, n) => list.filter(x => n[x.id]).sort((a, b) => n[b.id] - n[a.id] || String(a.id).localeCompare(String(b.id)));
+// Foods: the four most eaten this month (early in a month: the last 30 days; nothing logged yet: the newest saved ones)
+function fhFoodPick(){ const m = fhTop(foods, fhLogged('food')); if(m.length >= 4) return { k: 'month', ids: m.slice(0, 4).map(f => f.id) };
+  const l = fhTop(foods, fhLogged30('food')); if(l.length) return l.length > m.length ? { k: '30', ids: l.slice(0, 4).map(f => f.id) } : { k: 'month', ids: m.map(f => f.id) };
+  return { k: 'new', ids: foods.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 4).map(f => f.id) }; }
+const FH_MK = { p: 'protein', c: 'carbs', f: 'fat' };
+// what one tap logs: your last amount, else the portion on the label, one piece, a spoon of oil, a handful of nuts, or 100
+function fhUsual(f){ const last = lastEntryOf(f.id); if(last && last.amt > 0) return last.amt; const info = fInfo_(f), u = defaultLabelUnit(info, lwUnits(info));
+  return (u && u.size) || info.piece || (f.cat === 'oils' ? 10 : f.cat === 'nuts' ? 30 : 100); }
+function fhFoodsTile(){ const el = $('fhFoods');
+  if(!foods.length){ FHT.mac = null; setHTML(el, fhHd('bag', 'tabStore') + `<div class="fhbox fhfoods e">${fhRingE()}<div class="fhside"><p class="btempty">${esc(t('fhFoodsE'))}</p><button class="fhbtn acc" type="button" data-fhdo="food">${esc(t('fhAddFood'))}</button></div></div>`); return; }
+  const cls = fhCls(); if(FHT.mac && !cls[FHT.mac]) FHT.mac = null; const k = FHT.mac;
+  if(!FHT.foods || !FHT.foods.ids.some(id => foods.some(f => f.id === id))) FHT.foods = fhFoodPick();
+  setHTML(el, fhHd('bag', 'tabStore') + `<div class="fhbox fhfoods">${fhRing(cls)}<div class="fhlist"></div></div>`);
+  const ring = el.querySelector('.fring'); ring.className = 'fring' + (k ? ' k-' + k : '');
+  ring.querySelectorAll('[data-seg]').forEach(a => a.classList.toggle('dim', !!k && a.dataset.seg !== k));
+  fhText(ring.querySelector('.btnum'), String(k ? cls[k] : foods.length)); fhText(ring.querySelector('small'), t(k ? 'fhMac_' + k : 'fhSavedS'));
+  const n = FHT.foods.k === 'month' ? fhLogged('food') : fhLogged30('food'), L = k ? foods.filter(f => foodRich(f).includes(k)).sort((a, b) => b[FH_MK[k]] - a[FH_MK[k]]).slice(0, 4) : FHT.foods.ids.map(id => foods.find(f => f.id === id)).filter(Boolean);
+  fhText(el.querySelector('.btr'), t(k ? 'fhPer_' + k : 'fhList_' + FHT.foods.k)); const box = el.querySelector('.fhlist'); box.className = 'fhlist' + (k ? ' k-' + k : '') + (L.length < 3 ? ' one' : '');
+  setHTML(box, L.map(f => { const info = fInfo_(f); return `<button class="fhf fhp" type="button" data-fhfood="${esc(f.id)}" aria-label="${esc(t('fhLogA', { n: foodName(f), a: fmtSize(fhUsual(f), info.unit) }))}">${foodIcon(f, 26)}<span><em>${esc(foodName(f))}</em><b>${k ? `${Math.round(+f[FH_MK[k]])} g` : FHT.foods.k === 'new' ? String(Math.round(+f.kcal || 0)) : (n[f.id] || 0) + '×'}</b></span></button>`; }).join(''));
+  if(FHT.hot){ const h = [...box.querySelectorAll('[data-fhfood]')].find(b => b.dataset.fhfood === FHT.hot); FHT.hot = null; if(h){ h.classList.add('hot'); setTimeout(() => h.classList.remove('hot'), 700); } } }
+const fhRingE = () => `<span class="fring e"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)">${['p', 'c', 'f'].map((k, i) => `<circle cx="60" cy="60" r="50" class="seg s-${k}" stroke-dasharray="90 400" stroke-dashoffset="${-105 * i}"/>`).join('')}</g></svg></span>`;
+function fhLogFood(id){ const f = foods.find(x => x.id === id); if(!f) return; const d = todayKey(), info = fInfo_(f), amt = fhUsual(f); logEntry(d, info, amt); const e = dayLog[d][dayLog[d].length - 1];
+  FHT.hot = id; planRollover(); Phone.haptic(); renderAll();
+  toast(`${t('mealLogged', { n: foodName(f) })} · ${fmtSize(amt, info.unit)}`, t('undo'), () => fhUnlog(d, e.id), 'food'); }
+function fhUnlog(d, id){ const l = dayLog[d]; if(!l) return; const i = l.findIndex(e => e.id === id); if(i < 0) return; l.splice(i, 1); if(!l.length) delete dayLog[d]; saveLog(); renderAll(); }
+// Meals: up to three saved meals (the ones you log most, then the newest), each on its plate: its foods' pictures, a rim split by where the calories come from
+function fhMealIcons(m){ const seen = new Set(), out = []; (m.ingredients || []).slice().sort((a, b) => (+b.grams || 0) - (+a.grams || 0)).forEach(i => { const r = i.ref, f = r && (r.type === 'my' ? foods.find(x => x.id === r.id) : GENBY[r.id]); const h = f ? foodIcon(f, 44) : ''; if(h && !seen.has(h) && out.length < 3){ seen.add(h); out.push(h); } });
+  return out.length ? out : [picIcon(FOOD_ICON.meal, 44)]; }
+const fhMealToday = id => (dayLog[todayKey()] || []).filter(e => e.kind === 'meal' && e.refId === id);
+function fhSlot(id){ const v = toMin(usualTimeOf(id, null)); return v == null ? '' : t('fhSl_' + (v < 660 ? 'b' : v < 990 ? 'l' : v < 1140 ? 's' : 'd')); }   // needs two logs to know when you eat it
+function fhMealsTile(){ const el = $('fhMeals'), all = meals.filter(m => m.quick && m.cookedWeight > 0);
+  if(!all.length){ setHTML(el, fhHd('bowl', 'tabMyMeals') + `<div class="fhbox fhe"><svg class="fhplate0" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="45" class="pl"/><circle cx="55" cy="55" r="34" class="wl"/><circle cx="55" cy="55" r="51.5" class="rm"/></svg><p class="btempty">${esc(t('fhMealsE'))}</p><button class="fhbtn" type="button" data-fhdo="meal">${esc(t('fhMakeMeal'))}</button></div>`); return; }
+  if(!FHT.meals || !FHT.meals.length || FHT.meals.some(id => !all.some(m => m.id === id)) || FHT.meals.length < Math.min(3, all.length)){ const n = fhLogged30('meal'), at = m => m.updatedAt || m.cookedAt || '';
+    FHT.meals = all.slice().sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || String(at(b)).localeCompare(String(at(a)))).slice(0, 3).map(m => m.id); FHT.i = 0; }
+  const L = FHT.meals.map(id => all.find(m => m.id === id)); FHT.i = Math.min(FHT.i, L.length - 1);
+  setHTML(el, fhHd('bowl', 'tabMyMeals') + `<div class="fhbox fhmeals"><div class="fhdeck" data-noswipe><div class="fhtrack">${L.map(m => { const w = mealWhole(m), cal = [w.protein * 4, w.carbs * 4, w.fat * 9], sum = cal[0] + cal[1] + cal[2], C = 2 * Math.PI * 51.5, gap = cal.filter(Boolean).length > 1 ? 10 : 0; let o = 0;
+      const arcs = sum > 0 ? cal.map((c, j) => { const len = C * c / sum, a = c ? `<circle cx="55" cy="55" r="51.5" class="s-${'pcf'[j]}" stroke-dasharray="${Math.max(.5, len - gap).toFixed(1)} 400" stroke-dashoffset="${(-(o + gap / 2)).toFixed(1)}"/>` : ''; o += len; return a; }).join('') : '', ic = fhMealIcons(m);
+      return `<div class="fhslide"><button class="fhplate fhp" type="button" data-fhmeal="${esc(m.id)}"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="45" class="pl"/><circle cx="55" cy="55" r="34" class="wl"/><g transform="rotate(-90 55 55)" class="rim">${arcs}</g></svg>
+        <span class="fhics n${ic.length}">${ic.map(h => `<i>${h}</i>`).join('')}</span><span class="fhck">${svgIcon('check', 44, 3)}</span><span class="fhplus"><i>${svgIcon('plus', 16, 3.2)}</i><i>${svgIcon('check', 16, 3.2)}</i></span></button>
+        <b class="fhmn">${esc(m.name)}</b><span class="fhmk"><b></b><small></small></span></div>`; }).join('')}</div></div>
+    ${L.length > 1 ? `<button class="fharr fhp" type="button" data-fhgo="-1" aria-label="${esc(t('fhPrevMeal'))}">${svgIcon('back', 16, 2.8)}</button><button class="fharr r fhp" type="button" data-fhgo="1" aria-label="${esc(t('fhNextMeal'))}">${svgIcon('back', 16, 2.8)}</button><span class="fhdots" aria-hidden="true">${L.map(() => '<i></i>').join('')}</span>` : ''}</div>`);
+  el.querySelectorAll('.fhslide').forEach((sl, i) => { const m = L[i], w = mealWhole(m), on = fhMealToday(m.id).length > 0, b = sl.querySelector('.fhplate'); sl.classList.toggle('on', on); sl.inert = i !== FHT.i;
+    fhText(sl.querySelector('.fhmk b'), on ? t('fhOn') : String(w.kcal)); fhText(sl.querySelector('.fhmk small'), on ? '' : ' kcal');
+    b.setAttribute('aria-label', on ? t('fhMealOffA', { n: m.name }) : t('fhMealA', { n: m.name, k: w.kcal, p: fmt(w.protein), c: fmt(w.carbs), f: fmt(w.fat) })); });
+  el.querySelectorAll('.fhdots i').forEach((d, i) => d.classList.toggle('on', i === FHT.i));
+  fhText(el.querySelector('.btr'), fhSlot(L[FHT.i].id)); const tr = el.querySelector('.fhtrack'); if(!tr._drag) tr.style.transform = `translate3d(${-100 * FHT.i}%,0,0)`; }
+function fhMealGo(d){ const n = (FHT.meals || []).length; if(n < 2) return; FHT.i = (FHT.i + d + n) % n; fhMealsTile(); }
+// tap the plate = logged today; tap it again = taken out again (Undo either way)
+function fhMealTap(id){ const on = fhMealToday(id), d = todayKey(); if(!on.length){ logQuickMeal(id); return; }
+  const e = on[on.length - 1], l = dayLog[d], i = l.indexOf(e); l.splice(i, 1); if(!l.length) delete dayLog[d]; saveLog(); Phone.haptic(); renderAll();
+  toast(t('fhMealOff', { n: e.name }), t('undo'), () => { const x = dayLog[d] = dayLog[d] || []; x.splice(Math.min(i, x.length), 0, e); saveLog(); renderAll(); }, 'remove'); }
+// Supplements: a circle for each one due today, on the arc from the sun (morning) to the moon (before bed), at its own time of day; the ones of the same time
+// share a holder. Tap = taken, tap again = not. More than six: one circle per time of day with how many are left; a tap opens that part of the page.
+const FH_DAY = ['morning', 'pre', 'midday', 'any', 'post', 'evening', 'bed'], FH_ARC = 100 + Math.PI * 51, FH_STEP = 43, FH_PATH = 'M20 125V75A51 51 0 0 1 122 75V125';
+const fhXY = d => { if(d <= 50) return [20, 125 - d]; if(d >= FH_ARC - 50) return [122, 125 - (FH_ARC - d)]; const a = (d - 50) / 51; return [71 - 51 * Math.cos(a), 75 - 51 * Math.sin(a)]; };
+// groups: [[time index, how many]] in day order → where each circle sits along the arc (0 = sun, FH_ARC = moon) and the holders [start, length]
+function fhPlace(gs){ if(!gs.length) return { pos: [], hold: [] }; const w = g => (g[1] - 1) * FH_STEP, first = gs[0][0] === 0, last = gs[gs.length - 1][0] === 6 && gs.length > (first ? 1 : 0), mid = gs.slice(first ? 1 : 0, last ? -1 : gs.length);
+  const lo = first ? w(gs[0]) : -FH_STEP, hi = last ? FH_ARC - w(gs[gs.length - 1]) : FH_ARC + FH_STEP, gap = (hi - lo - mid.reduce((n, g) => n + w(g), 0)) / (mid.length + 1), pos = [], hold = [];
+  const put = (g, at) => { for(let i = 0; i < g[1]; i++) pos.push(at + i * FH_STEP); if(g[1] > 1) hold.push([at, w(g)]); };
+  if(first) put(gs[0], 0); let at = lo; mid.forEach(g => { at += gap; put(g, at); at += w(g); }); if(last) put(gs[gs.length - 1], hi); return { pos, hold }; }
+function fhSuppsTile(){ const el = $('fhSupps'), d = todayKey();
+  if(!supps.length){ el.classList.remove('gold'); FHT.gold = null; setHTML(el, fhHd('capsule', 'tabSupps') + `<div class="fhbox fhe"><svg class="fhsun0" viewBox="0 0 142 80" aria-hidden="true"><path d="M20 72A51 51 0 0 1 122 72"/></svg><p class="btempty">${esc(t('fhSuppsE'))}</p><button class="fhbtn" type="button" data-fhdo="supp">${esc(t('fhAddSupp'))}</button></div>`); return; }
+  suppDefs(); const gi = s => Math.max(0, FH_DAY.indexOf(suppGroup(s))), L = suppsDue(d).map((s, i) => [s, i]).sort((a, b) => gi(a[0]) - gi(b[0]) || a[1] - b[1]).map(x => x[0]), took = s => takesOf(d, s.id).length > 0;
+  const n = L.filter(took).length, all = L.length > 0 && n === L.length, next = L.find(s => !took(s)), ml = suppWaterFor(d), by = [...new Set(L.map(gi))].map(g => [g, L.filter(s => gi(s) === g)]), many = L.length > 6;
+  const P = fhPlace(by.map(([g, x]) => [g, many ? 1 : x.length])), at = i => { const [x, y] = fhXY(P.pos[i]); return `--x:${(x - 20).toFixed(1)};--y:${(y - 20).toFixed(1)}`; };
+  setHTML(el, fhHd('capsule', 'tabSupps') + `<div class="fhbox fhsupps"><div class="fharc"><svg viewBox="0 0 142 170" aria-hidden="true"><defs><linearGradient id="fhDay" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f6b33c"/><stop offset=".5" stop-color="#6fb4f2"/><stop offset="1" stop-color="#8f74f0"/></linearGradient></defs>
+      <path d="${FH_PATH}" class="ln"/>${P.hold.map(([a, w]) => `<path d="${FH_PATH}" class="hold" stroke-dasharray="${w} 999" stroke-dashoffset="${(-a).toFixed(1)}"/>`).join('')}
+      <g transform="translate(20 162)" class="sun"><circle r="3.5"/><path d="M0-8v1.5M0 6.5V8M-8 0h1.5M6.5 0H8M-5.6-5.6l1 1M4.6 4.6l1 1M-5.6 5.6l1-1M4.6-4.6l1-1"/></g><path transform="translate(122 162)" class="moon" d="M7 1.5A7 7 0 1 1-1.5-7 5.5 5.5 0 0 0 7 1.5Z"/></svg>
+      <span class="fhnum" role="img"><b><span></span><small></small></b><em></em><i></i></span>
+      ${many ? by.map(([g], i) => `<button class="fhdose fhp" type="button" data-fhtime="${FH_DAY[g]}" style="${at(i)}"><b></b><span class="tk">${svgIcon('check', 22, 3.4)}</span></button>`).join('')
+        : L.map((s, i) => `<button class="fhdose fhp" type="button" data-fhsupp="${esc(s.id)}" style="${at(i)}">${suppPill(suppCatOf(suppInfo(s)), 28)}<span class="tk">${svgIcon('check', 22, 3.4)}</span></button>`).join('')}</div><b class="fhnext"></b></div>`);
+  el.querySelectorAll('[data-fhsupp]').forEach(b => { const s = L.find(x => x.id === b.dataset.fhsupp), on = took(s); b.classList.toggle('on', on); b.classList.toggle('nx', s === next); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${t(on ? 'sbUntick' : 'sbTick', { n: suppName(s) })}, ${t('sgrp_' + suppGroup(s))}`); });
+  el.querySelectorAll('[data-fhtime]').forEach((b, i) => { const x = by[i][1], left = x.filter(s => !took(s)).length; b.classList.toggle('on', !left); b.classList.toggle('nx', x.includes(next)); fhText(b.querySelector('b'), left ? String(left) : ''); b.setAttribute('aria-label', `${t('sgrp_' + b.dataset.fhtime)}: ${t('fhSuppTaken', { a: x.length - left, b: x.length })}`); });
+  const num = el.querySelector('.fhnum'); num.setAttribute('aria-label', t('fhSuppTaken', { a: n, b: L.length })); fhText(num.querySelector('b>span'), String(n)); fhText(num.querySelector('small'), '/' + L.length);
+  fhText(num.querySelector('em'), ml > 0 ? `+${ml} ml` : ''); fhText(num.querySelector('i'), t(ml > 0 ? 'fhWater' : 'fhTaken')); fhText(el.querySelector('.fhnext'), all ? t('fhSuppAll') : next ? t('fhSuppNext', { n: suppName(next) }) : t('fhNoDue'));
+  el.classList.toggle('gold', all); if(all && FHT.gold === d + '0' && el.offsetParent && !reducedMotion()) fhBurst(el.querySelector('.fharc')); FHT.gold = d + (all ? 1 : 0); }
+// everything taken: the short gold burst of the Supplements page (css .sdburst)
+function fhBurst(box){ const b = document.createElement('div'); b.className = 'sdburst'; b.setAttribute('aria-hidden', 'true');
+  for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2, d = 50 + (i % 3) * 10, e = document.createElement('i'); e.style.setProperty('--x', (Math.cos(a) * d).toFixed(1) + 'px'); e.style.setProperty('--y', (Math.sin(a) * d).toFixed(1) + 'px'); if(i % 2) e.className = 'l'; b.appendChild(e); }
+  box.appendChild(b); setTimeout(() => b.remove(), 1000); }
+// Athlete Profile: stats only, all from the Athlete Picture (what the app worked out, the user's corrections first). A tap shows where a stat comes from.
+function fhFacts(){ const get = k => { try{ return AthletePicture.get(k); }catch(e){ return null; } }, LV = ['beginner', 'intermediate', 'advanced'], RC = ['slower', 'normal', 'faster'];
+  const x = get('experience'), xl = x ? { level: x.value, src: x.fixed ? 'you' : 'lifts' } : (() => { const e = AthleteProfile.experienceLevel(); return { level: e.level, src: e.src === 'history' ? 'lifts' : 'you' }; })(), lv = LV.indexOf(xl.level);
+  const w = get('trainsPerWeek'), pd = AthleteProfile.visible().trainDays, days = Math.min(7, Math.round((w ? +w.value : pd) || 0)), b = get('maintenanceKcal'), r = get('recoverySpeed'), rv = r ? RC.indexOf(r.value) : -1;
+  return [{ k: 'level', v: lv < 0 ? null : t('fhLv_' + xl.level), src: xl.src, n: lv + 1, of: 3 },
+    { k: 'train', v: days > 0 ? t(days === 1 ? 'fhDay1' : 'fhDays', { n: days }) : null, src: w ? w.fixed ? 'you' : 'weeks' : 'plan', n: days, of: 7 },
+    { k: 'burn', v: b && b.value && b.value.kcal ? `${Math.round(b.value.kcal).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB')} kcal` : null, src: b && b.fixed ? 'you' : 'diary', n: 1, of: 1 },
+    { k: 'recov', v: rv < 0 ? null : t('fhRc_' + r.value), src: r && r.fixed ? 'you' : r && /RECOVERY/.test(r.src) ? 'recov' : 'gym', n: rv + 1, of: 3 }]; }
+function fhProfTile(){ const el = $('fhProf'), F = typeof AthleteProfile !== 'undefined' ? fhFacts() : [];
+  if(!F.some(f => f.v)){ setHTML(el, fhHd('user', 'fhProfT') + `<div class="fhbox fhprof0"><p class="btempty">${esc(t('fhProfE'))}</p><button class="fhbtn" type="button" data-fhdo="prof">${esc(t('fhSetProf'))}</button></div>`); return; }
+  setHTML(el, fhHd('user', 'fhProfT') + `<div class="fhbox"><div class="fhstats">${F.map(f => `<button class="fhst fhp st-${f.k}${f.v ? '' : ' no'}" type="button" data-fhstat="${f.k}"><span></span><b>${esc(f.v || t('fhLearn'))}</b><i>${Array.from({ length: f.of }, (_, i) => `<u${f.v && i < f.n ? ' class="on"' : ''}></u>`).join('')}</i></button>`).join('')}</div></div>`);
+  el.querySelectorAll('[data-fhstat]').forEach((b, i) => { const f = F[i], on = FHT.flip === f.k, src = t(f.v ? 'fhSrc_' + f.src : 'fhNeed_' + f.k); b.classList.toggle('flip', on); fhText(b.querySelector('span'), on ? src : t('fhSt_' + f.k)); b.setAttribute('aria-label', `${t('fhSt_' + f.k)}: ${f.v || t('fhLearn')}. ${src}`); }); }
+
 function renderFoodHub(fresh){
   if(!$('fhFoods')) return;
   const on = kitchenOn(), empty = (k, ic) => `<p class="btempty">${esc(t(k))}</p>`;
-  // Foods
-  { const st = fhStats(), s = fhPick(st.out, fresh);
-    setHTML($('fhFoods'), `<div class="btcol">${fhHead('bag', 'tabStore')}${foods.length ? `<div class="bthero"><b class="btnum">${foods.length}</b><span>${esc(t(foods.length === 1 ? 'fhSaved1' : 'fhSaved'))}</span></div>
-      ${s ? `<div class="btstat${s.big ? ' big' : ''}"><b>${esc(s.num)}</b><span>${esc(s.sub)}</span></div>` : ''}` : empty('fhNoFoods')}</div>${foods.length ? fhRing(st.cls) : ''}`);
-    $('fhFoods').setAttribute('aria-label', t('tabStore')); }
-  // Meals: top 3 by times logged this month
-  { const lg = fhLogged('meal'), top = Object.keys(lg).map(id => [meals.find(m => m.id === id), lg[id]]).filter(x => x[0] && x[0].quick).sort((a, b) => b[1] - a[1]).slice(0, 3), mx = top.length ? top[0][1] : 1;
-    setHTML($('fhMeals'), fhHead('bowl', 'tabMyMeals', top.length ? esc(t('fhMonthL')) : '') + (top.length ? `<div class="btbars">${top.map(([m, n], i) => `<div class="btbar"><span><em>${esc(m.name)}</em><b>${n}×</b></span><i><u style="transform:scaleX(${(n / mx).toFixed(3)})"></u></i></div>`).join('')}</div>` : empty(meals.some(m => m.quick) ? 'fhNoMealsMonth' : 'fhNoMeals'))); }
-  // Supps (owner 17 Dec #4): no Yes / No pills and no day ticks any more. A ring of today's supplements taken, the next one still to take,
-  // and the extra water today's supplements ask for (catalogue js/data/supplements.js). Tap = the Supplements page.
-  { const d0 = todayKey(), due = suppsDue(d0), L0 = due.length ? due : supps, done = L0.filter(s => takesOf(d0, s.id).length), next = L0.find(s => !takesOf(d0, s.id).length), ml = suppWaterFor(d0);
-    setHTML($('fhSupps'), fhHead('capsule', 'tabSupps') + (supps.length ? `<div class="btringrow">${fhMiniRing(done.length, L0.length, 'ok')}<span class="btsub">${esc(t('fhSuppTaken', { a: done.length, b: L0.length }))}</span></div>`
-      + `<b class="btname">${esc(next ? t('fhSuppNext', { n: suppName(next) }) : t('fhSuppAll'))}</b>${ml > 0 ? `<span class="btsub btwater">${esc(t('fhSuppWater', { ml }))}</span>` : ''}` : empty('fhNoSupps'))); }
+  if(fresh) Object.assign(FHT, { mac: null, foods: null, meals: null, i: 0, flip: null });
+  fhFoodsTile(); fhMealsTile(); fhSuppsTile(); fhProfTile();
   // Recipes: one you can cook now
   { const r = fhCookable();
     setHTML($('fhRecipes'), fhHead('pot', 'tabMeals') + (r ? `<div class="btringrow">${fhMiniRing(r.have, r.of, 'acc')}<span class="btsub">${esc(t('fhInFridge'))}</span></div><b class="btname">${esc(r.m.name)}</b><span class="btsub">${esc(r.miss.length ? t('fhMissing', { x: r.miss.map(i => i.ref.name).slice(0, 2).join(', ') }) : t('fhReady'))}</span>`
       : empty(meals.some(m => !m.quick) ? 'fhNoIng' : 'fhNoRecipes'))); }
-  // Athlete Profile part 6: the profile tile (before Shopping; it takes Shopping's place when Shopping leaves the Food Library)
-  if($('fhProf')){ const f = typeof AthleteProfile !== 'undefined' ? AthleteProfile.filled() : { n: 0, of: 8 };
-    setHTML($('fhProf'), fhHead('user', 'fhProfT') + `<div class="btringrow">${fhMiniRing(f.n, f.of, 'acc')}<span class="btsub">${esc(t('fhProfSub', { n: f.n, m: f.of }))}</span></div>`); }
   // Shopping List
   { const tot = groc.length, done = groc.filter(g => g.done).length, next = groc.filter(g => !g.done).slice(0, 2);
     setHTML($('fhGroc'), fhHead('cart', 'fhGrocT') + (!on ? empty('invOff') : tot ? `<div class="btringrow">${fhMiniRing(done, tot, 'ok')}<span class="btsub">${esc(tot - done ? t('fhToBuy', { n: tot - done }) : t('fhAllBought'))}</span></div><div class="btlist">${next.map(g => `<span>${esc(g.name)}${g.size ? ' ' + esc(fmtSize(g.size, g.unit || 'g')) : ''}${g.count > 1 ? ' ×' + g.count : ''}</span>`).join('')}</div>` : empty('fhNoGroc'))); }
@@ -115,7 +183,7 @@ function renderFoodHub(fresh){
   ['fhInv', 'fhGroc'].forEach(id => { $(id).classList.toggle('off', !on); $(id).setAttribute('aria-disabled', String(!on)); });
   document.querySelectorAll('#fBento [data-fsec]').forEach(el => el.classList.toggle('hide', !libShown(el.dataset.fsec)));   // hidden sections (config.js LIB_HIDDEN)
   $('fBento').classList.toggle('fb4', !libShown('meals') && !libShown('fridge') && !libShown('groc'));
-  [['fhMeals', 'tabMyMeals'], ['fhSupps', 'tabSupps'], ['fhRecipes', 'tabMeals'], ['fhProf', 'fhProfT'], ['fhGroc', 'tGroc'], ['fhInv', 'tFridge']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
+  [['fhFoods', 'tabStore'], ['fhMeals', 'tabMyMeals'], ['fhSupps', 'tabSupps'], ['fhRecipes', 'tabMeals'], ['fhProf', 'fhProfT'], ['fhGroc', 'tGroc'], ['fhInv', 'tFridge']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
   bentoFit('pgFoods', 'fBento');
   if(fresh) bentoRise($('fBento'));
 }

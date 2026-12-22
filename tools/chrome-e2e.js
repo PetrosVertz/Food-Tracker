@@ -65,7 +65,7 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     await p.close(); }
 
   // other pages: title (and carousel) fixed while their content scrolls
-  { const p = await open(390, 844); await go(p, '#food'); await p.click('#fhFoods'); await sleep(900);
+  { const p = await open(390, 844); await go(p, '#food'); await p.click('#fhFoods .fhopen'); await sleep(900);
     await p.evaluate(() => { for(let i = 0; i < 40; i++){ const d = document.createElement('div'); d.className = 'card'; d.style.height = '60px'; d.textContent = 'row ' + i; document.getElementById('list').appendChild(d); } }); await sleep(200);   // filler rows: the folded library list is short, this only gives the page height to scroll
     const b = { hd: await top(p, '#pgFoods>header'), car: await top(p, '#fTabs') }; await scrollPg(p, 'pgFoods', 500);
     const s = { hd: await top(p, '#pgFoods>header'), car: await top(p, '#fTabs') }, sc = await p.evaluate(() => document.getElementById('pgFoods').scrollTop);

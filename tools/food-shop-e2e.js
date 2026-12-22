@@ -60,8 +60,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(s.ok ? s.sw && s.h === 44 : true, '#65 Foods window: same order and size');
   // supplements tile (owner 17 Dec #4: the Yes / No pills and the day ticks are gone; the Supplements page keeps its own Yes / No)
   await go(p, '#food'); await p.evaluate(() => { if(!supps.length){ supps.push({ id: uid(), name: 'Vit D', dose: '1', often: 'daily' }); saveSupps(); } renderFoodHub(true); }); await sleep(700);
-  s = await p.evaluate(() => ({ y: !!document.querySelector('#fhSupps [data-suppyes],#fhSupps [data-suppno],#fhSupps .sdot'), ring: !!document.querySelector('#fhSupps .btringrow') }));
-  ok(!s.y && s.ring, '#4 (17 Dec) Supplements tile: no Yes / No, no day ticks; a taken-today ring');
+  s = await p.evaluate(() => ({ y: !!document.querySelector('#fhSupps [data-suppyes],#fhSupps [data-suppno],#fhSupps .sdot'), ring: !!document.querySelector('#fhSupps .fhdose') }));
+  ok(!s.y && s.ring, '#4 (17 Dec) Supplements tile: no Yes / No, no day ticks; a circle to tap per supplement');
   // shopping
   await p.evaluate(() => { groc.length = 0; groc.push({ id: uid(), foodId: null, name: 'Milk', count: 1, size: null, unit: 'g', why: null, done: false }, { id: uid(), foodId: null, name: 'A very long shopping item name that will not fit in one line on this phone', count: 2, size: null, unit: 'g', why: null, done: false }); saveGroc(); });
   await go(p, '#groc'); await sleep(900);
