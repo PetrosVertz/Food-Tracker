@@ -47,7 +47,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     must(s.tiles.join() === 'fhFoods,fhMeals,fhSupps,fhRecipes,fhProf,fhGroc,fhInv', 'Food Library: seven tiles in order ' + s.tiles.join());
     must(s.shown === 'fhFoods,fhMeals,fhSupps,fhProf', 'owner 8 Dec: Recipes, Shopping and My Fridge are hidden; four tiles show ' + s.shown);
     must(s.scroll <= 1 && s.last < s.railTop && s.railTop - s.last <= 24 && s.mid > s.first, `Food Library: fills the screen, no scroll, small gap above the bar (${Math.round(s.railTop - s.last)} px), Meals + Supplements row is the tallest`);
-    must(!s.fab && s.title === 'Database' && s.date.length > 5 && s.bub && s.scan >= 46, `header: centred title + date "${s.date}", streak bubble, scan ${s.scan} px; no floating buttons`);
+    must(!s.fab && s.title === 'Database' && s.date.length > 5 && s.bub && s.scan === 0, `header: centred title + date "${s.date}", streak on the left, no scan button; no floating buttons`);
     s = await p.evaluate(() => ({ n: $('fhFoods').querySelector('.btnum').textContent, segs: [...document.querySelectorAll('#fhFoods [data-seg]')].map(e => e.dataset.seg).join(), list: [...document.querySelectorAll('#fhFoods .fhf')].map(e => e.textContent.trim()).join('|'), right: $('fhFoods').querySelector('.btr').textContent,
       chev: !!$('fHub').querySelector('.chev,[class*="chevron"]'), chips: !!$('fhFoods').querySelector('.mchip'), names: [...document.querySelectorAll('#fBento .bth b')].map(e => e.textContent).join('|') }));
     must(s.n === '8' && s.segs === 'p,c,f' && s.list.split('|').length >= 1 && !!s.right && !s.chev, `Foods: 8 saved in the ring (split p/c/f), "${s.right}": ${s.list}`);

@@ -1478,22 +1478,24 @@ section.page.bentopg:not(.bentofree){overflow-y:hidden;overscroll-behavior:none}
 .wpd>i u{display:block;width:10px;height:2px;border-radius:1px;background:var(--t-tick-edge)}
 .wpd em{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-align:center;font-style:normal;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-text)}
 .wpd.rest em{color:var(--t-muted)} .wpd.today em{font-weight:var(--w-bold)}
-/* header on a bento home: centred title, date under it, streak bubble left, bigger scan button right */
+/* header on a bento home: centred title, date under it, streak left */
 section.page.bentopg>header{height:calc(var(--hpad) + 70px)}
 section.page.bentopg>header.longtitle .left h1{font-size:22px!important}
 section.page>header .hdate{position:absolute!important;left:0;right:0;top:calc(var(--hpad) + 42px);margin:0;text-align:center;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted);pointer-events:none;white-space:nowrap}
 .scanpill{display:inline-flex;align-items:center;gap:6px;height:36px;width:60px;padding:0;justify-content:center;flex:0 0 60px;border-radius:var(--r-pill);background:var(--t-card)!important;border:1px solid var(--t-glass-edge)!important;color:var(--t-text);font-family:var(--font);font-size:var(--fs-body);font-weight:var(--w-bold);cursor:pointer;align-self:center}
 .scanpill svg{color:var(--t-accent-ink,var(--t-accent))}
-/* My Food Log: the title keeps clear of the streak bubble and the Scan pill (shrinks in Greek) */
-/* streak bubble and Scan pill are the same size (60 x 36) on the two pages that have both */
-#pgToday>header .stkbub,#pgFoods>header .stkbub{width:60px;height:36px;padding:0;justify-content:center;flex:0 0 60px}
+/* My Food Log: the title keeps clear of the streak and the Scan pill (shrinks in Greek) */
 #pgToday>header .left h1,#pgFoods>header .left h1{padding:0 72px!important}
-@media (max-width:340px){#pgToday>header .left h1,#pgFoods>header .left h1{font-size:18px!important}}
+/* the long Greek titles fit beside the streak without sliding */
+#pgFoods.bentopg>header .left h1:lang(el){font-size:22px!important}
+#pgToday>header .left h1:lang(el){font-size:20px!important}
+@media (max-width:385px){#pgToday>header .left h1:lang(el){font-size:18px!important}}
+@media (max-width:340px){#pgFoods.bentopg>header .left h1:lang(el),#pgToday>header .left h1,#pgFoods>header .left h1{font-size:18px!important}#pgToday>header .left h1{padding:0 4px 0 64px!important}}   /* smallest phones: nothing on the right of My Food Log, so its long Greek title takes that room */
 section.page>header .hbtns{align-items:center}
-.stkbub{position:relative;z-index:1;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px 0 8px;border-radius:var(--r-pill);flex:0 0 auto;
-  background:var(--t-card)!important;border:1px solid var(--t-glass-edge)!important;color:var(--t-text);cursor:pointer}
+/* the streak, top left of My Food Log, Database and Gym Buddy: a plain icon + number, no pill (owner 17 + 22 Dec); a tap opens the streak window */
+.stkbub{position:relative;z-index:1;display:inline-flex;align-items:center;gap:3px;height:44px;min-width:44px;padding:0;flex:0 0 auto;background:none;border:0;color:var(--t-text);cursor:pointer}
 .stkbub .stkbi{display:flex;color:var(--t-accent-ink,var(--t-accent))}
-.stkbub b{font-size:var(--fs-body);font-weight:800;font-style:italic}
+.stkbub b{font-size:20px;line-height:1;font-weight:800;font-style:italic}
 .stkbub:empty{display:none}
 
 /* ======================= 0.8 (24 Nov): My Food Log ======================= */
@@ -1513,11 +1515,10 @@ body.pillsunk :is(#fab,#fab2,.coachpill):not(.pillghost,.cghost){translate:0 110
 #pgToday .macrocard{padding:var(--s3) var(--s4)!important;margin-top:2px}   /* 12 px under the Gym Day pill, with the gap above it */
 #pgToday .mrow.hero{margin-top:var(--s2)}
 #pgToday .advwrap{margin-top:var(--s2);padding-top:var(--s1)}
-/* the gym-day card: one slim pill (44 px) as wide as its content, centred (owner 22 Dec): icon + Gym Day / Rest Day + streak, then Skip and Workout */
+/* the gym-day card: one slim pill (44 px) as wide as its content, centred (owner 22 Dec): icon + Gym Day / Rest Day, then Skip and Workout */
 #dBlocks .remind.gdline{width:fit-content;max-width:100%;height:44px;min-height:0;padding:0 5px 0 var(--s3)!important;margin:var(--s2) auto 0;align-items:center;gap:10px;border-radius:999px;animation:none}
 #dBlocks .gdline .gdlab{flex:0 1 auto;min-width:0;text-align:left;font-size:17px;font-weight:var(--w-bold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dBlocks .gdline.rest .gymdayic{color:var(--t-muted)}
-#dBlocks .gdline .stkbub.gdstk{margin-left:-6px}
 #dBlocks .gdline .gymdaybtns>*{height:32px;margin:0;padding:0 14px;border:0;border-radius:999px;font-size:14px;line-height:1;font-weight:var(--w-bold);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .18s ease-out}
 #dBlocks .gdline .gymstartbtn{background:var(--t-accent);color:var(--t-on)}
 #dBlocks .gdline .skipbtn{background:var(--t-danger);color:var(--t-done-ink)}
@@ -2558,11 +2559,6 @@ body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the 
 .cicard .cilearn ul{margin:0;padding-left:1.1em} .cicard .cilearn li{margin:2px 0}
 .cicard .cihint{margin:var(--s2) 0 0;font-size:var(--fs-label);color:var(--t-muted)}
 
-/* owner 17 Dec (#7 #8): the streak is a plain icon + number, no pill. On My Food Log it sits right after the Gym Day / Rest Day title
-   (still a button: tap opens the streak window); on Gym Buddy the header bubble loses its pill too */
-.stkbub.gdstk,#pgGym>header .stkbub{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;height:34px;min-width:34px;gap:3px;flex:0 0 auto}
-.stkbub.gdstk b{font-size:var(--fs-label)}
-#pgToday>header .left h1{padding:0 var(--s4)!important}
 /* owner 17 Dec (#5): nothing logged → the Logged Foods title reads "No Logged Foods", faint; no empty card */
 #dEatenFold .nologt{display:none}
 /* owner 17 Dec (#3): what a supplement needs, under Name in Add Supplement */
