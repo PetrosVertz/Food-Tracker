@@ -105,8 +105,11 @@ Return ONLY JSON: {"pick":boolean,"meals":[{"time":"HH:MM","title":string,"items
 // a new plan: never over what's left, saved for the day, shown on Today
 // pick (owner, 9 Dec 2026): the ideas are alternatives for one meal ("tonight, 95 g protein"), not parts of a plan: each one alone fits what is
 // left, and they stay in the chat only (never the day's Fill My Macros cards, whose grey "would land here" part would count all of them)
-function planKeep(r){
+// Engines 1.0 fix 2: the ideas are checked against the allergy / avoided foods here, the one door every idea comes through (Fill My Macros and the
+// Food Coach). An idea with an allergen is left out; say(note) tells the user. All of them left out = an error with .guard (nothing is saved).
+function planKeep(r, say){
   if(!r || !Array.isArray(r.meals) || !r.meals.length) throw new Error('empty plan');
+  if(typeof AthleteGuard !== 'undefined'){ const g = AthleteGuard.ideas(r.meals); if(g.none) throw Object.assign(new Error(g.note), { guard: true }); r.meals = g.keep; if(g.note && say) say(g.note); }
   const tg = targetFor(curDay), tot = dayTotals(curDay); r.meals = r.meals.slice(0, 3);
   const rem = tg ? { k: tg.k - tot.kcal, p: tg.p - tot.p, c: tg.c - tot.c, f: tg.f - tot.f } : null;
   if(r.pick === true){ if(rem) r.meals.forEach(m => planFit({ meals: [m] }, rem)); return r; }
@@ -1543,10 +1546,11 @@ const foodWords = () => FOODW || (FOODW = new Set(GEN.flatMap(g => [g.en, g.el, 
 async function logQSuggest(ch, reply, meals, ask, pick){
   if(!targetFor(curDay)){ ch.say(t('planNeedTargets')); return; }
   if(meals === null){ ch.say(reply || t('logQSuggSpent')); return; }
-  let r; const day = curDay;
-  if(meals){ try{ r = planKeep({ pick: pick === true, meals: meals.map(m => ({ ...m, items: (m.items || []).map(it => ({ ...it, from: it.from || 'foods' })) })), tip: '' }); }catch(e){ ch.say(reply || t('logQSuggSpent')); return; } }
-  else r = planKeep(await ch.ask(planPrompt(ask), null, { task: 'food-suggest', deadlineMs: 25000, timeoutMs: 15000 }));
-  ch.say(reply || t(r.pick === true ? 'logQSuggPick' : 'logQSugg'));
+  let r, note = ''; const day = curDay, say = n => { note = n; };
+  if(meals){ try{ r = planKeep({ pick: pick === true, meals: meals.map(m => ({ ...m, items: (m.items || []).map(it => ({ ...it, from: it.from || 'foods' })) })), tip: '' }, say); }catch(e){ ch.say(e.guard ? e.message : reply || t('logQSuggSpent')); return; } }
+  else{ const a = await ch.ask(planPrompt(ask), null, { task: 'food-suggest', deadlineMs: 25000, timeoutMs: 15000 });
+    try{ r = planKeep(a, say); }catch(e){ if(!e.guard) throw e; ch.say(e.message); return; } }
+  ch.say((reply || t(r.pick === true ? 'logQSuggPick' : 'logQSugg')) + (note ? '\n\n' + note : ''));
   const cards = ch.cards(r.meals.map(m => ({ body: `<div class="eatrow sugg">${planRowHtml(m)}</div>`, dim: true,
     actions: [{ label: t('add'), primary: true, run: () => planAddMeal(day, m) }] })));
   cards.forEach((card, i) => PLANCH.push({ m: r.meals[i], card, ch }));

@@ -130,10 +130,11 @@ const RecoveryCore = (() => {
   //   clearly worse than expected (6+ points under)                                       → "recovers slower" evidence (not when the best set had 3+ reps in reserve)
   //   anything else                                                                        → neutral (counts as a comparison, moves nothing)
   // So both directions can be learned at any gap, not only on days the model calls "not ready". o.dayW(day) (optional, 0-1) makes an odd day
-  // (very little food logged …) count for less. Pure: the result is recomputed from the records, never stored as a second truth.
+  // (very little food logged …) count for less. o.light (a Set of workout ids): easy workouts say nothing about recovery, so they are neither judged
+  // nor used as the usual (Engines 1.0 fix 4; before, every light week read as "recovers slower"). Pure: the result is recomputed from the records, never stored as a second truth.
   const PERF = { k: .3, fastHeld: .98, fastExp: .96, slowBy: .06, repsNear: 3, posNear: .34, minGapH: 24, maxGapH: 240, refDays: 60, easyRir: 3 };
   function pairEvidence(idx, ex, now, o){
-    o = o || {}; const from = now - CFG.calib.days * 864e5, out = [];
+    o = o || {}; const from = now - CFG.calib.days * 864e5, out = [], easy = o.light && o.light.has ? o.light : new Set();
     // the base model's fatigue history per head (all workouts from 10 days before the window), uncalibrated on purpose
     const hist = {}; idx.list.filter(s => sesEnd(s) >= from - 10 * 864e5 && sesEnd(s) <= now + 6e4).forEach(s => { let r; try{ r = sessionHeadLoads(s, idx, ex, o.loadOf, o.attMu); }catch(e){ return; }
       Object.entries(r.heads).forEach(([h, v]) => { if(v.load < CFG.minLoad) return; (hist[h] = hist[h] || []).push({ end: sesEnd(s), A: Math.min(1, v.load / CFG.loadFull), T: headHours(h, v.load) }); }); });
@@ -141,9 +142,9 @@ const RecoveryCore = (() => {
     const near = (a, b) => (!(a.reps > 0) || !(b.reps > 0) || Math.abs(a.reps - b.reps) <= PERF.repsNear) && Math.abs((a.pos || 0) - (b.pos || 0)) <= PERF.posNear;
     Object.entries(idx.byEx).forEach(([id, arr]) => {
       const mu = muOf(ex(id)); if(!mu) return; const [h, pc] = Object.entries(mu).sort((a, b) => b[1] - a[1])[0]; if(pc < CFG.primary) return;
-      for(let i = 1; i < arr.length; i++){ const B = arr[i]; if(B.end < from || B.end > now + 6e4 || !(B.best > 0)) continue;
-        const prev = arr.slice(0, i).filter(A => A.best > 0 && A.end < B.start && B.start - A.end <= PERF.refDays * 864e5 && near(A, B)); if(!prev.length) continue;
-        const gap = (B.start - prev[prev.length - 1].end) / 36e5; if(gap < PERF.minGapH || gap > PERF.maxGapH) continue;
+      for(let i = 1; i < arr.length; i++){ const B = arr[i]; if(easy.has(B.sid) || B.end < from || B.end > now + 6e4 || !(B.best > 0)) continue;
+        const all = arr.slice(0, i).filter(A => A.best > 0 && A.end < B.start && B.start - A.end <= PERF.refDays * 864e5 && near(A, B)), prev = all.filter(A => !easy.has(A.sid)); if(!prev.length) continue;
+        const gap = (B.start - all[all.length - 1].end) / 36e5; if(gap < PERF.minGapH || gap > PERF.maxGapH) continue;
         const ref = prev.slice(-3).map(x => x.best).sort((a, b) => a - b), mid = ref.length % 2 ? ref[(ref.length - 1) / 2] : (ref[ref.length / 2 - 1] + ref[ref.length / 2]) / 2;
         const F = fatigue(h, B.start), exp = 1 - PERF.k * F, ratio = B.best / mid;
         let w = 1; if(o.dayW){ try{ const x = +o.dayW(new Date(B.start).toISOString().slice(0, 10)); if(isNum(x)) w = Math.max(0, Math.min(1, x)); }catch(e){} }
@@ -182,12 +183,23 @@ const RecoveryCore = (() => {
     return out;
   }
 
-  // Learning 1.0 batch 2: working sets per muscle GROUP in one workout, by each exercise's main muscle (the head with the biggest share, ≥ 40 %):
-  // done, not warm-up, not a drop stage, the L/R pair once, not skipped. Used by the soreness check-in and its chart. → { group: sets }
-  function groupSetsOf(s, ex){ const out = {}; (s && Array.isArray(s.exercises) ? s.exercises : []).forEach(x => { if(!x || !x.exId) return; const mu = muOf(ex(x.exId)); if(!mu) return;
-      const [h, pc] = Object.entries(mu).sort((a, b) => b[1] - a[1])[0]; if(pc < CFG.primary) return;
-      const n = (x.sets || []).filter(z => z && z.done && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R').length; if(n) out[GROUP[h]] = (out[GROUP[h]] || 0) + n; });
+  // ONE way to count sets for the whole app (Engines 1.0 fix 5; before: three ways, so the same week read 8, 11 or 14 chest sets depending on the page).
+  // A done working set (no warm-up, no drop stage, a Left + Right pair once, not skipped) counts 1 for the muscles that do most of the work and half for
+  // the helpers: a head with 70%+ of the exercise's top head = 1, 30%+ = half, less = nothing. The parts of one muscle (upper / mid / lower chest; lats, upper back, traps) are one; muscles that only share a group (biceps and
+  // triceps, front and rear delts) are counted apart and the group shows its best trained one, so 10-20 sets a week means the same for every group.
+  // The attachment's own split counts when one was used (o.attMu). o.undone also counts sets still to do in the running workout.
+  // → { n: sets really done, heads: { h: sets }, groups: { g: sets }, direct: { h: sets counted 1 only } }
+  const SETW = { full: .7, half: .3 }, UNIT = { chest_upper: 'chest', chest_mid: 'chest', chest_lower: 'chest', lats: 'back', upper_back: 'back', traps: 'back' }, unitOf = h => UNIT[h] || h;
+  function setShares(mu){ const top = Math.max(0, ...Object.values(mu || {})), heads = {}, units = {}; if(!(top > 0)) return { heads, units };
+    Object.entries(mu).forEach(([h, v]) => { const w = v >= top * SETW.full ? 1 : v >= top * SETW.half ? .5 : 0; if(!w || !GROUP[h]) return; heads[h] = w; units[unitOf(h)] = Math.max(units[unitOf(h)] || 0, w); });
+    return { heads, units }; }
+  function countSets(list, ex, o){ o = o || {}; const out = { n: 0, heads: {}, groups: {}, direct: {} }, un = {}, add = (m, k, v) => { m[k] = (m[k] || 0) + v; };
+    (Array.isArray(list) ? list : []).forEach(s => (s && Array.isArray(s.exercises) ? s.exercises : []).forEach(x => { if(!x || !x.exId) return; const mu = muWith(ex(x.exId), x, o.attMu); if(!mu) return;
+      const n = (x.sets || []).filter(z => z && (z.done || (o.undone && !x.ended)) && !z.skip && z.type !== 'W' && !z.drop && z.side !== 'R').length; if(!n) return;
+      out.n += n; const w = setShares(mu); Object.entries(w.units).forEach(([u, v]) => add(un, u, v * n)); Object.entries(w.heads).forEach(([h, v]) => { add(out.heads, h, v * n); if(v === 1) add(out.direct, h, n); }); }));
+    Object.keys(GROUP).forEach(h => { const v = un[unitOf(h)]; if(v) out.groups[GROUP[h]] = Math.max(out.groups[GROUP[h]] || 0, v); });
     return out; }
+  const groupSetsOf = (s, ex, attMu) => countSets([s], ex, { attMu }).groups;   // one workout, per muscle group
   // Learning 1.0 batch 2: how much EXTRA work a muscle group handles. entries = the soreness check-in answers after a workout that gave that
   // group clearly more hard sets than usual: [{ g, s (0-10), x (sets ÷ usual) }]. Per group with 2+ answers (x ≥ 1.3): mean ≤ 3.5 → 'high'
   // (big jumps leave it fresh), ≥ 6.5 → 'low' (big jumps hit it hard), else 'normal'. Soreness is a weak signal, so this is only ever a
@@ -324,6 +336,21 @@ const RecoveryCore = (() => {
   //    harder = 2+ steps (a whole word) above that, easier = 2+ below. Comparing a person only with themselves removes "everyone rates differently".
   const EFS = { weeks: 12, need: 6, word: 2 };
   const sessionWork = s => (s && s.exercises || []).reduce((a, x) => a + (x && x.sets || []).reduce((b, z) => b + (z ? setEffort(z) || 0 : 0), 0), 0);
+  // Engines 1.0: Muscle Recovery, the first part of the Recovery Insights score (js/gym.js recScoreOf), 40 points. Display only.
+  //  now  (25): how recovered the trained muscles are at this moment (each group = its least recovered head; big muscles count double)
+  //  week (15): the hard work of the last 7 days against the person's own usual week (the middle of the 4 weeks before; 3+ of them trained, else it is
+  //             still being learned and "now" counts for all 40). Up to 15% more is free, 75% more = 0. LESS than usual never costs anything.
+  // off: the last workout is more than 14 days ago (rested, but not a day to train hard). → { pts, max, mp, mx, wp, wx, week, tired: [groups], off, daysOff } | null
+  const TLOAD = { max: 40, now: 25, week: 15, free: 1.15, zero: 1.75, need: 3, big: ['quads', 'back', 'chest', 'hamstrings', 'glutes'], tired: .8, offDays: 14 };
+  function trainingLoad(o){ const now = o.now, D = 864e5, L = (Array.isArray(o.sessions) ? o.sessions : []).filter(s => s && isFinite(sesEnd(s)) && sesEnd(s) <= now + 6e4); if(!L.length || !o.tr) return null;
+    const g = {}; Object.entries(o.tr.heads).forEach(([h, v]) => { if(!isNum(v.p) || (!(v.contrib || []).length && v.p >= 1)) return; const G = GROUP[h]; g[G] = Math.min(g[G] == null ? 1 : g[G], v.p); });
+    let a = 0, w = 0; Object.entries(g).forEach(([G, p]) => { const k = TLOAD.big.includes(G) ? 2 : 1; a += k * p; w += k; }); const A = w ? a / w : 1;
+    const work = [0, 0, 0, 0, 0]; let last = 0; L.forEach(s => { const e = sesEnd(s), i = Math.floor(Math.max(0, now - e) / (7 * D)); if(i < 5) work[i] += sessionWork(s); last = Math.max(last, e); });
+    const was = work.slice(1).filter(v => v > 0).sort((x, y) => x - y), usual = was.length >= TLOAD.need ? was[was.length >> 1] : null, x = usual ? Math.round(work[0] / usual * 100) / 100 : null;
+    const B = x == null ? null : Math.max(0, Math.min(1, 1 - (x - TLOAD.free) / (TLOAD.zero - TLOAD.free))), mx = B == null ? TLOAD.max : TLOAD.now, mp = Math.round(mx * A), wp = B == null ? null : Math.round(TLOAD.week * B), daysOff = Math.floor((now - last) / D);
+    const low = Object.entries(g).sort((p, q) => p[1] - q[1]), tired = low.filter(([, p]) => p < TLOAD.tired);
+    return { pts: mp + (wp || 0), max: TLOAD.max, mp, mx, wp, wx: TLOAD.week, week: x == null ? null : { x, usual: Math.round(usual * 10) / 10, now: Math.round(work[0] * 10) / 10 }, learned: was.length,
+      tired: (tired.length || A >= .9 ? tired : low.slice(0, 1)).map(([G]) => G), off: daysOff > TLOAD.offDays, daysOff }; }
   function effortModel(list){ const P = list.map(x => [sessionWork(x), effortOf(x)]).filter(p => p[0] > 0 && p[1]); if(P.length < EFS.need) return null;
     const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, sxx = P.reduce((a, p) => a + (p[0] - mx) * (p[0] - mx), 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
     const b = sxx > 0 ? Math.max(0, sxy / sxx) : 0; return { n: P.length, at: w => Math.max(1, Math.min(10, my + b * (w - mx))) }; }
@@ -558,7 +585,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, countSets, setShares, SETW, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, trainingLoad, TLOAD, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
@@ -624,7 +651,7 @@ const RecoveryPlus = (() => {
     now = now || Date.now();
     if(cache && !dirty && now - cache.base.at < 10 * 6e4 && cache.base.day === todayKey()) return derive(cache.base, now);
     const S = typeof sessions !== 'undefined' ? sessions : [];
-    const idx = C.indexHistory(S, exFn, loadFn), pairs = C.pairEvidence(idx, exFn, now, { loadOf: loadFn, attMu: attMuFn, dayW: oddDay });   // Learning 1.0: expected vs actual
+    const idx = C.indexHistory(S, exFn, loadFn), pairs = C.pairEvidence(idx, exFn, now, { loadOf: loadFn, attMu: attMuFn, dayW: oddDay, light: typeof GymIntel !== 'undefined' && GymIntel.light ? GymIntel.light() : null });   // Learning 1.0: expected vs actual
     const calib = C.calibrate(idx, exFn, now, { extra: soreEvidence(), prior: priorNow(), pairs });
     const tk = todayKey(), tg = typeof targets !== 'undefined' ? targets : null;
     const next = nextPlan(now);
@@ -694,5 +721,10 @@ const RecoveryPlus = (() => {
   function recoveringAt(at){ const r = compute(), b = cache && cache.base; if(!b || !(+at < r.now)) return null;
     const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }); if(!tr.evidence || !tr.evidence.sessionsTotal) return null;
     return C.GROUPS10.filter(gr => tr.groups[gr] && tr.groups[gr].state !== 'unknown' && tr.groups[gr].state !== 'ready'); }
-  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt, score, tolerance };
+  // Engines 1.0: Muscle Recovery (RecoveryCore.trainingLoad) now, or at a past moment (ms) from the workouts finished before it; past ones are kept
+  // with the cached base, so the seven bars of the score window cost their work once
+  function load(at){ const r = compute(), S = typeof sessions !== 'undefined' ? sessions : [], b = cache && cache.base; if(!(+at < r.now) || !b) return C.trainingLoad({ tr: r.tr, sessions: S, now: r.now });
+    b.past = b.past || {}; if(!(at in b.past)) b.past[at] = C.trainingLoad({ tr: C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }), sessions: S, now: +at });
+    return b.past[at]; }
+  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt, load, score, tolerance };
 })();

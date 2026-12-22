@@ -625,6 +625,24 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   check(!!off && off.includes('maint') && !off.includes('pace') && !off.includes('<b>'), 'coach view: a forgotten line stays forgotten 60 days; old or damaged entries are ignored');
 }
 
+// Engines 1.0 fix 4: the Light Week (profile.lightWk = its first day, a date, additive) and workouts done in it (session.light: true, additive)
+{
+  const { Store, c } = boot({ 'ft.schema': '2' });
+  Store.save('profile', { sex: 'm', lightWk: '2026-12-21' }); Store.save('sessions', [{ id: 's1', date: '2026-12-21', start: '2026-12-21T18:00:00Z', light: true, exercises: [{ exId: 'bench', sets: [{ id: 'a', w: '60', r: '8', done: true }] }] }]);
+  const sn = Store.snapshot(); check(sn.profile.lightWk === '2026-12-21' && sn.gym.sessions[0].light === true, 'light week: in a backup (inside the profile and the workout)');
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
+  const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
+    sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
+  const nx = B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: sn.profile, gym: sn.gym }).next;
+  check(nx.profile.lightWk === '2026-12-21' && nx.sessions[0].light === true, 'light week: a backup brings it back');
+  const old = B.plan({ ...base, profile: { sex: 'm' } }, { foods: [], profile: { sex: 'm' }, gym: { sessions: [{ id: 's0', date: '2026-01-01', start: '2026-01-01T18:00:00Z', exercises: [{ exId: 'bench', sets: [{ id: 'b', w: '60', r: '8', done: true }] }] }] } }).next;
+  check(!('lightWk' in old.profile) && !('light' in old.sessions[0]), 'light week: an old backup without it imports unchanged');
+  // the reader ignores anything that is not a date, a day in the future and a week that is over
+  const src = fs.readFileSync(path.join(root, 'js/gym.js'), 'utf8'), fn = (/^function lightWk\(.*$/m.exec(src) || [''])[0], T = '2026-12-21', day = s => Math.round((new Date(s + 'T12:00:00') - new Date(T + 'T12:00:00')) / 864e5);
+  const read = v => { const cx = { profile: { lightWk: v }, daysUntil: day }; vm.createContext(cx); try { return vm.runInContext(fn + ';lightWk()', cx); } catch (e) { return 'error ' + e.message; } };
+  check(!!fn && (read('2026-12-21') || {}).day === 1 && (read('2026-12-15') || {}).day === 7 && read('2026-12-14') === null && read('2026-12-25') === null && read(undefined) === null && read('soon') === null && read(5) === null, 'light week: day 1 to 7, then over; damaged values read as off');
+}
+
 // Coaches 3.0 B3: profile.checkins.no (check-ins the user turned down, by kind) rides in the profile record; old profiles have none
 {
   const { Store, c } = boot({ 'ft.schema': '2' });

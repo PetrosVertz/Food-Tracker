@@ -137,6 +137,35 @@ const shots = (() => { const i = process.argv.indexOf('--shots'); return i > -1 
     ok(pl[addDays_(D.T, 2)] && pl[addDays_(D.T, 2)].meals.length === 1 && pl[D.T].meals[0].items.length === 3, 'today and future-day cards are kept');
     await p.close(); }
 
+  // Engines 1.0 fix 2: the AI's ideas and recipes are checked against the allergies before they are shown (the AI is told, but its answer is not trusted)
+  for(const light of [false, true]){ const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); p.on('pageerror', e => errs.push(e.message));
+    let answer = {}, asked = ''; await p.route(/generativelanguage\.googleapis\.com/, (route, q) => { asked = q.postData() || '';
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }) }); });
+    await boot(p, { light }); await go(p, '#today'); await seed(p); await sleep(300);
+    const it = n => ({ name: n, name_en: n, grams: 100, from: 'foods' }), IDEA = { ok: { title: 'Chicken and Rice', items: [it('Chicken breast'), it('Rice')] }, nut: { title: 'Bowl', items: [it('Banana'), it('Walnuts')] }, pork: { title: 'Pork Chop', items: [it('Pork chop')] } };
+    const fill = async (allergies, avoid, titles) => { answer = { pick: false, tip: '', meals: titles.map(k => ({ time: '20:00', kcal: 400, protein: 30, carbs: 40, fat: 8, why: '', ...IDEA[k] })) };
+      const r = await p.evaluate(async ([allergies, avoid]) => { plans = {}; Store.save('plans', plans); renderPlan(); profile.foodPrefs = { allergies, allergyText: '', avoid, avoidText: '' };
+      document.getElementById('toastMsg').textContent = ''; document.getElementById('planBtn').click(); for(let i = 0; i < 40 && planCtl; i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 60));
+      return { saved: JSON.stringify(plans[curDay] || null), cards: [...document.querySelectorAll('#planShow .nmt')].map(x => x.textContent), toast: document.getElementById('toastMsg').textContent }; }, [allergies, avoid]); return { ...r, told: /ALLERGIC/.test(asked) }; };
+    let r = await fill(['tree_nuts'], [], ['ok', 'nut']);
+    ok(r.told && r.cards.join() === 'Chicken breast,Rice' && !/Walnut/.test(r.saved) && /left out because of your allergies: 1 \(Tree Nuts\)/.test(r.toast), `allergy ${light ? 'light' : 'dark'}: the idea with walnuts is not shown or saved, and the app says so (${r.toast})`);
+    r = await fill(['tree_nuts'], [], ['nut']); ok(!r.cards.length && r.saved === 'null' && /Every idea had something from your allergy list in it \(Tree Nuts\)/.test(r.toast), 'allergy: only an unsafe idea came back → nothing shown, plain message');
+    r = await fill([], ['pork'], ['ok', 'pork']); ok(r.cards.length === 3 && /you avoid: Pork/.test(r.toast), 'avoided food: the idea stays, with a note');
+    r = await fill([], [], ['ok', 'nut']); ok(r.cards.length === 4 && !r.toast, 'no food rules: ideas untouched, no message');
+    // a recipe from the AI with an allergen never opens; a preset that has it opens with a note
+    const rec = await p.evaluate(async () => { profile.foodPrefs = { allergies: ['tree_nuts', 'milk'], allergyText: '', avoid: [], avoidText: '' }; const ing = n => ({ name: n, name_en: n, grams: 100, note: null });
+      let out = {}; const ask = Supervisor.ask; Supervisor.ask = async () => ({ title: 'Pasta', servings: 1, minutes: 20, ingredients: [ing('Pasta'), ing('Pesto')], steps: ['Boil.', 'Mix.'] });
+      SG.sel.add('pasta'); open('ovSuggest'); document.getElementById('sgGo').click(); await new Promise(r => setTimeout(r, 400)); out.open = document.getElementById('ovRecipe').classList.contains('open'); out.toast = document.getElementById('toastMsg').textContent;
+      Supervisor.ask = ask; close('ovSuggest'); await showRecipe(Recipes.presets().find(x => /Oats/.test(x.title)), 'preset'); await new Promise(r => setTimeout(r, 500)); const n = document.querySelector('#rBody .fpwarn'); out.note = n && n.textContent; return out; });
+    ok(!rec.open && /Tree Nuts/.test(rec.toast), `allergy: a recipe with pesto is not shown to someone allergic to nuts (${rec.toast})`);
+    ok(/your allergy list: Milk/.test(rec.note || ''), `allergy: a preset recipe with milk says so (${rec.note})`);
+    if(shots){ fs.mkdirSync(shots, { recursive: true }); await sleep(400); await p.screenshot({ path: path.join(shots, `allergy-recipe-${light ? 'light' : 'dark'}.png`) }); }
+    // the Food Coach's ideas use the same door
+    const say = await p.evaluate(async () => { const said = [], cards = []; const it = n => ({ name: n, name_en: n, grams: 100 });
+      await logQSuggest({ say: x => said.push(x), cards: l => { cards.push(...l); return l; }, ask: async () => ({}) }, 'Two ideas.', [{ title: 'Chicken', items: [it('Chicken breast')] }, { title: 'Nut mix', items: [it('Cashews')] }], 'x', true); return { said, n: cards.length }; });
+    ok(say.n === 1 && /left out because of your allergies: 1/.test(say.said[0]) && /^Two ideas\./.test(say.said[0]), `allergy: Food Coach shows the safe idea and says one was left out (${say.said[0].replace(/\n+/g, ' / ')})`);
+    await p.close(); }
+
   // every confirmed log path calls the cleanup (source check, so a new path cannot silently skip it)
   { const src = f => fs.readFileSync(path.join(root, f), 'utf8');
     const t = src('js/today.js'), w3 = src('js/wire/03-fridge-today.js'), fo = src('js/food.js'), me = src('js/meal.js');

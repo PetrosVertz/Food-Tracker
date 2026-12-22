@@ -131,9 +131,9 @@ strength(a){
       return null; },
 sets(){ let hs = null; try{ hs = AthleteState.get('training').hardSets7; }catch(e){} if(!hs || !hs.byGroup) return null;
       const items = Object.entries(hs.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g, v]) => ({ lbl: typeof ML === 'function' ? ML(g) : g, v }));
-      if(!items.length) return null; const tot = items.reduce((s2, x) => s2 + x.v, 0), inR = items.filter(x => x.v >= SET_BAND[0] && x.v <= SET_BAND[1]).length;
+      if(!items.length) return null; const tot = hs.total != null ? hs.total : items.reduce((s2, x) => s2 + x.v, 0), inR = items.filter(x => x.v >= SET_BAND[0] && x.v <= SET_BAND[1]).length;
       return { title: T_('chSets'), html: hdr(F(Math.round(tot)), T_('chSetsU'), chip(T_('chInRange', { a: inR, b: items.length }), inR === items.length ? 'pos' : 'mute')) + hbars(items, T_('chSets'), SET_BAND)
-        + legend([['t-acc', T_('chYourSets')], ['t-band', T_('chBandN', { a: SET_BAND[0], b: SET_BAND[1] })]]) }; },
+        + legend([['t-acc', T_('chYourSets')], ['t-band', T_('chBandN', { a: SET_BAND[0], b: SET_BAND[1] })]]) + `<p class="cchalf">${E(T_('chHalf'))}</p>` }; },
 recovery(){ let s = null; try{ s = typeof RecoveryPlus !== 'undefined' ? RecoveryPlus.snapshot() : null; }catch(e){} if(!s || !s.groups) return null;
       // RECOVERY+ owns the state; this only names it: ready → Fresh, recovering → Recovering, needs_rest → Fatigued (unknown groups are left out)
       const ST = { ready: ['fresh', 'recFresh'], recovering: ['recovering', 'recRecovering'], needs_rest: ['fatigued', 'recFatigued'] }, ORD = ['fatigued', 'recovering', 'fresh'], TONE = { fatigued: 't-warn', recovering: 't-rec', fresh: 't-pos' };
@@ -295,10 +295,10 @@ steps(a){ const st = (Array.isArray(a && a.steps) ? a.steps : []).map(s => Strin
     musclesets(a){ const C = typeof RecoveryCore !== 'undefined' ? RecoveryCore : null, g = String(a && a.muscle || '').toLowerCase().trim();
       if(!C || !C.groupSetsOf || !C.GROUPS10.includes(g) || typeof sessions === 'undefined' || !Array.isArray(sessions) || typeof exById !== 'function') return null;
       const from = back(56), exf = id => { try{ return exById(id); }catch(e){ return null; } };
-      const pts = sessions.filter(s => s && s.date >= from).sort((x, y) => String(x.start || x.date).localeCompare(String(y.start || y.date))).map(s => ({ d: s.date, v: C.groupSetsOf(s, exf)[g] || 0 })).filter(p => p.v > 0);
+      const pts = sessions.filter(s => s && s.date >= from).sort((x, y) => String(x.start || x.date).localeCompare(String(y.start || y.date))).map(s => ({ d: s.date, v: C.groupSetsOf(s, exf, typeof attShift === 'function' ? attShift : null)[g] || 0 })).filter(p => p.v > 0);
       if(pts.length < 2) return null; const items = pts.slice(-12).map((p, i, l) => ({ lbl: short(p.d), v: p.v, today: i === l.length - 1 }));
       const prev = items.slice(0, -1).map(x => x.v).sort((x, y) => x - y), u = prev.length % 2 ? prev[(prev.length - 1) / 2] : (prev[prev.length / 2 - 1] + prev[prev.length / 2]) / 2, nm = typeof ML === 'function' ? ML(g) : g;
-      return { title: T_('chMuscleSets', { g: nm }), html: hdr(String(items[items.length - 1].v), T_('chSetsU'), chip(T_('chUsualN', { n: F(Math.round(u * 10) / 10) }), 'mute')) + cols(items, T_('chMuscleSets', { g: nm })) }; },
+      return { title: T_('chMuscleSets', { g: nm }), html: hdr(String(items[items.length - 1].v), T_('chSetsU'), chip(T_('chUsualN', { n: F(Math.round(u * 10) / 10) }), 'mute')) + cols(items, T_('chMuscleSets', { g: nm })) + `<p class="cchalf">${E(T_('chHalf'))}</p>` }; },
     // strength: each main lift's estimated max now against 4 weeks ago (most trained first)
     lifts(){ if(typeof exHistory !== 'function' || typeof sessions === 'undefined') return null; const n = {}; sessions.forEach(s => (s.exercises || []).forEach(e => { if(lifted(e)) n[e.exId] = (n[e.exId] || 0) + 1; }));
       const from = back(28), rows = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => { const h = exHistory(id).filter(x => +x.e1 > 0); if(h.length < 2) return null;
