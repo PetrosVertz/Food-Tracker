@@ -37,7 +37,9 @@ const holdSec = id => { const e = exById(id); return e && e.hold > 0 ? e.hold : 
 // reps a set counts as in volume, recovery and progress: a hold's seconds ÷ its factor (never below 1), the plain reps otherwise
 const setReps = (exId, r) => { const h = holdSec(exId), n = +r || 0; return h && n > 0 ? Math.max(1, Math.round(n / h)) : n; };
 
-const r25 = (x, e) => e === 'dumbbell' ? Math.round(x) : Math.round(x / 2.5) * 2.5;
+// a weight that exists: dumbbells to 1 kg, kettlebells to a real bell (Engines 1.0 fix 7), everything else to 2.5 kg
+const KBELLS = [4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48];
+const r25 = (x, e) => e === 'dumbbell' ? Math.round(x) : e === 'kettlebell' && x > 0 ? (x > 48 ? Math.round(x / 4) * 4 : KBELLS.reduce((b, k) => Math.abs(k - x) < Math.abs(b - x) ? k : b, KBELLS[0])) : Math.round(x / 2.5) * 2.5;
 
 const repRange = s => { const m = String(s || '').match(/(\d+)\s*[-–]\s*(\d+)/); if(m) return [+m[1], +m[2]]; const n = parseInt(s); return n ? [n, n] : [8, 12]; };
 

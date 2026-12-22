@@ -954,6 +954,7 @@ Object.assign(S, {   // ==== branch: gym — Gym Coach intelligence (js/gym-inte
   gciLReps: ['stay at {w} kg on {n} and aim for {r} reps.', 'μείνε στα {w} kg στο {n} και στόχευσε σε {r} επαναλήψεις.'],
   gciLRepeat: ['your last {n} session looks like an off day. Repeat {w} kg before moving on.', 'η τελευταία φορά στο {n} μοιάζει με κακή μέρα. Επανάλαβε τα {w} kg πριν προχωρήσεις.'],
   gciLHold: ['{n} has dipped for a couple of sessions. Hold {w} kg and keep the reps clean.', 'το {n} έπεσε λίγο δύο φορές στη σειρά. Κράτα τα {w} kg και καθαρές επαναλήψεις.'],
+  gciLConv: ['your reps on {n} are different this time, so the weight changes too: try about {w} kg for {r} reps.', 'οι επαναλήψεις στο {n} άλλαξαν, οπότε αλλάζουν και τα κιλά: δοκίμασε περίπου {w} kg για {r} επαναλήψεις.'],
   gciLTired: ['{n} comes later than usual today, so those muscles are already tired. Try {w} kg for {r} reps.', 'Το {n} γίνεται πιο αργά από ό,τι συνήθως σήμερα, οπότε αυτοί οι μύες είναι ήδη κουρασμένοι. Δοκίμασε {w} kg για {r} επαναλήψεις.'],
   gciLLight: ['{n} has been below your rep range lately. Try {w} kg and build the reps back up.', 'στο {n} είσαι κάτω από το εύρος επαναλήψεων τελευταία. Δοκίμασε {w} kg και χτίσε ξανά τις επαναλήψεις.'],
   gciLHarder: ['you are at the top of your range on {n}. Add a little weight or a harder version.', 'είσαι στο πάνω όριο στο {n}. Πρόσθεσε λίγο βάρος ή μια πιο δύσκολη παραλλαγή.'],
@@ -1504,6 +1505,8 @@ Object.assign(S, {   // Exercise card redesign (owner note C5b): press and hold 
   lpRir: ['Reps In Reserve', 'Εφεδρικές Επαναλήψεις'], lpRirS: ['How many more reps you could have done: tap a number or slide the marker.', 'Πόσες ακόμα επαναλήψεις θα μπορούσες να κάνεις: πάτα έναν αριθμό ή σύρε τον δείκτη.'],
   lpTick: ['Finish Set', 'Τέλος Γύρου'], lpTickS: ['Saves the set and starts its rest timer. Tap again to reopen it.', 'Αποθηκεύει τον γύρο και ξεκινά το διάλειμμα. Πάτα ξανά για να τον ανοίξεις.'],
   lpAdd: ['New Set', 'Νέος Γύρος'], lpAddS: ['Adds another set to this exercise.', 'Προσθέτει έναν ακόμα γύρο στην άσκηση.'],
+  tipRep: ['Same weight today: {w} kg, aim for {r} reps', 'Ίδια κιλά σήμερα: {w} kg, στόχος {r} επαναλήψεις'],
+  tipConv: ['New rep range: try {w} kg for {r} reps', 'Νέο εύρος επαναλήψεων: δοκίμασε {w} kg για {r} επαναλήψεις'],
   tipUp: ['Ready to go up: try {w} kg for {r} reps', 'Έτοιμος να ανέβεις: δοκίμασε {w} kg για {r} επαναλήψεις'],
   tipLight: ['Go lighter today: {w} kg for {r} reps', 'Πιο ελαφριά σήμερα: {w} kg για {r} επαναλήψεις'],
   tipLightWk: ['Light Week: {w} kg for {r} easy reps', 'Ελαφριά Εβδομάδα: {w} kg για {r} άνετες επαναλήψεις'], tipLightWkBw: ['Light Week: {r} easy reps', 'Ελαφριά Εβδομάδα: {r} άνετες επαναλήψεις'],
@@ -1642,7 +1645,7 @@ Object.assign(S, {   // Coaches 2.0 step 6: check-ins (the coach speaks first, a
   ciLegs: ['No leg work for {n} days.', 'Καθόλου πόδια εδώ και {n} μέρες.'], ciLegsAsk: ['I haven\'t trained legs in a while. Where should they go this week?', 'Έχω καιρό να κάνω πόδια. Πού να τα βάλω αυτή την εβδομάδα;'],
   ciFlatCut: ['Your weight has been flat for 3 weeks on a cut.', 'Το βάρος σου είναι σταθερό 3 εβδομάδες ενώ κάνεις cut.'], ciFlatBulk: ['Your weight has been flat for 3 weeks on a bulk.', 'Το βάρος σου είναι σταθερό 3 εβδομάδες ενώ κάνεις bulk.'],
   ciFlatAsk: ['My weight has been flat for 3 weeks. Should my targets change?', 'Το βάρος μου είναι σταθερό 3 εβδομάδες. Να αλλάξουν οι στόχοι μου;'],
-  ciStuck: ['{n} hasn\'t moved in your last 5 sessions.', 'Το {n} δεν έχει προχωρήσει στις τελευταίες 5 προπονήσεις.'], ciStuckAsk: ['My {n} is stuck. How do I break the plateau?', 'Το {n} μου έχει κολλήσει. Πώς σπάω το plateau;'],
+  ciStuck: ['{n} has been about the same for {w} weeks. Want to look at it together?', 'Το {n} είναι περίπου στα ίδια εδώ και {w} εβδομάδες. Θες να το δούμε μαζί;'], ciStuckAsk: ['My {n} is stuck. How do I break the plateau?', 'Το {n} μου έχει κολλήσει. Πώς σπάω το plateau;'],
   ciDeload: ['RECOVERY+ flagged caution on {n} of the last {d} days.', 'Το RECOVERY+ έδειξε προσοχή σε {n} από τις τελευταίες {d} μέρες.'], ciDeloadAsk: ['Do I need a deload week? Plan one if so.', 'Χρειάζομαι εβδομάδα αποφόρτισης; Αν ναι, φτιάξε μία.'],
   ciMarkEnd: ['Your {m} mark has run out. How does it feel now?', 'Η σήμανση για {m} έληξε. Πώς είναι τώρα;'], ciMarkEndAsk: ['About my {m}: it was marked as injured and the days have passed. Help me decide if I can train it again.', 'Για {m}: ήταν σημειωμένος τραυματισμός και πέρασαν οι μέρες. Βοήθησέ με να δω αν μπορώ να το γυμνάσω ξανά.'],
   ciInjury: ['You mentioned: "{x}". How is it now?', 'Είχες πει: «{x}». Πώς είναι τώρα;'], ciInjuryAsk: ['About "{x}": here is how it feels now.', 'Για το «{x}»: να πώς είναι τώρα.'],
@@ -1703,8 +1706,8 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkExpB: ['Building your strength base: weights can go up quickly', 'Χτίζεις τη βάση της δύναμής σου: τα κιλά μπορούν να ανεβαίνουν γρήγορα'],
   thkExpI: ['Intermediate lifter: steady progress week to week', 'Μεσαίο επίπεδο: σταθερή πρόοδος από εβδομάδα σε εβδομάδα'],
   thkExpA: ['Advanced lifter: progress is slower and earned', 'Προχωρημένο επίπεδο: η πρόοδος είναι πιο αργή και κερδίζεται'],
-  thkExpSubS: ['From your strength for your body weight. Weight suggestions follow it.', 'Από τη δύναμή σου σε σχέση με το βάρος σου. Οι προτάσεις κιλών το ακολουθούν.'],
-  thkExpSubT: ['From what you told the app and your workouts. Weight suggestions follow it.', 'Από όσα είπες στην εφαρμογή και τις προπονήσεις σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  thkExpSubS: ['From your lifts, compared with people of your size. Weight suggestions follow it.', 'Από τις άρσεις σου, σε σύγκριση με άτομα του μεγέθους σου. Οι προτάσεις κιλών το ακολουθούν.'],
+  thkExpSubT: ['From your lifts and the experience you gave. Weight suggestions follow it.', 'Από τις άρσεις σου και την εμπειρία που δήλωσες. Οι προτάσεις κιλών το ακολουθούν.'],
   thkExpSubH: ['From your months of training. Weight suggestions follow it.', 'Από τους μήνες προπόνησής σου. Οι προτάσεις κιλών το ακολουθούν.'],
   // Coaches 3.0 C11: equipment learned from what you log (What Your Coach Thinks Of You)
   thkEquip: ['Equipment you use: {x}', 'Εξοπλισμός που χρησιμοποιείς: {x}'],
@@ -1758,7 +1761,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   thkReps: ['Your best rep range: {l}', 'Το καλύτερο εύρος επαναλήψεών σου: {l}'], thkRepsSub: ['Where your estimated max went up the most', 'Εκεί που ανέβηκε περισσότερο το εκτιμώμενο μέγιστό σου'],
   thkRecFast: ['You usually recover a bit faster than expected', 'Συνήθως αναρρώνεις λίγο πιο γρήγορα από το αναμενόμενο'], thkRecSlow: ['You usually need a bit more rest than expected', 'Συνήθως χρειάζεσαι λίγη παραπάνω ξεκούραση από το αναμενόμενο'],
   thkRecSub: ['From how your workouts went for the rest you had. RECOVERY+ still decides.', 'Από το πώς πήγαν οι προπονήσεις σου με την ξεκούραση που είχες. Αποφασίζει πάντα το RECOVERY+.'],
-  ciLight: ['After 5 weeks of steady training, {n} of your main lifts are below their recent best. A lighter week usually brings them back.', 'Μετά από 5 εβδομάδες σταθερής προπόνησης, {n} από τις βασικές σου ασκήσεις είναι κάτω από το πρόσφατο καλύτερό τους. Μια πιο ελαφριά εβδομάδα συνήθως τις φέρνει πίσω.'],
+  ciLight: ['After 5 weeks of steady training, {n} of your main lifts have been clearly below your usual twice in a row. A lighter week can take the edge off tiredness.', 'Μετά από 5 εβδομάδες σταθερής προπόνησης, {n} από τις βασικές σου ασκήσεις είναι καθαρά κάτω από το συνηθισμένο σου δύο φορές στη σειρά. Μια πιο ελαφριά εβδομάδα μπορεί να μειώσει την κούραση.'],
   ciLightAsk: ['Do I need a lighter week?', 'Χρειάζομαι μια πιο ελαφριά εβδομάδα;'],
   ciLightWhy: ['One tap: 7 days with about 60% of the sets and 10% less weight in every workout you start. Stop 2–3 reps before failure; nothing from it counts against you.', 'Ένα πάτημα: 7 μέρες με περίπου το 60% των σετ και 10% λιγότερο βάρος σε κάθε προπόνηση που ξεκινάς. Σταμάτα 2–3 επαναλήψεις πριν την εξάντληση· τίποτα δεν μετράει εναντίον σου.'],
   // Coaches 3.0 B6: goal timeline (About You + the goal-weight card) and the monthly look back
@@ -1813,7 +1816,7 @@ Object.assign(S, {   // Coach chat (owner follow-up, 1 Dec 2026): pictures and p
   ciPhaseBulk: ['You\'ve been bulking for {w} weeks (since {d}). A good moment to look at it: keep going, take a few weeks at maintenance, or change the goal?', 'Κάνεις όγκο εδώ και {w} εβδομάδες (από {d}). Καλή στιγμή να το δούμε: συνεχίζεις, κάνεις λίγες εβδομάδες συντήρηση ή αλλάζεις στόχο;'],
   ciPhaseCutAsk: ['Should I take a break from cutting?', 'Να κάνω ένα διάλειμμα από τη γράμμωση;'], ciPhaseBulkAsk: ['Should I keep bulking?', 'Να συνεχίσω τον όγκο;'],
   // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) → the lighter-week check-in
-  ciLightWk: ['{n} hard weeks in a row without an easier one. Tiredness builds up over weeks even when every muscle looks ready; a lighter week now helps you come back stronger.', '{n} δύσκολες εβδομάδες στη σειρά χωρίς μια πιο ελαφριά. Η κούραση μαζεύεται με τις εβδομάδες ακόμα κι όταν κάθε μυς δείχνει έτοιμος· μια πιο ελαφριά εβδομάδα τώρα σε βοηθά να επιστρέψεις με περισσότερη δύναμη.'],
+  ciLightWk: ['{n} hard weeks in a row without an easier one. Tiredness builds up over weeks even when every muscle looks ready; a lighter week can take the edge off.', '{n} δύσκολες εβδομάδες στη σειρά χωρίς μια πιο ελαφριά. Η κούραση μαζεύεται με τις εβδομάδες ακόμα κι όταν κάθε μυς δείχνει έτοιμος· μια πιο ελαφριά εβδομάδα μπορεί να τη μειώσει.'],
   // Coaches 3.0 D7: the answer length they like, per coach (a preference note; the text starts with "more" for more detail)
   lenShort: ['shorter answers', 'πιο σύντομες απαντήσεις'], lenLong: ['more detail in answers', 'πιο αναλυτικές απαντήσεις'],
   // Coaches 3.0 A9: more pieces in the answers (js/athlete/charts.js)
@@ -1957,7 +1960,7 @@ Object.assign(S, { thkEffHarder: ['Your workouts have felt harder lately for the
   thkEffAm: ['Morning workouts usually feel easier for you', 'Οι πρωινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'], thkEffPm: ['Evening workouts usually feel easier for you', 'Οι βραδινές προπονήσεις συνήθως σου φαίνονται πιο εύκολες'],
   thkEffUsual: ['Your usual workout effort is {e}', 'Η συνηθισμένη προσπάθειά σου στις προπονήσεις είναι {e}'],
   thkEffSub: ['From your Effort ratings after {n} workouts', 'Από τη βαθμολογία Προσπάθειας σε {n} προπονήσεις'],
-  ciLightEff: ['{n} hard weeks, and your last {e} workouts were rated Very High or Max effort. A lighter week can help you recover and come back stronger.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου βαθμολογήθηκαν με Πολύ Υψηλή ή Μέγιστη προσπάθεια. Μια πιο ελαφριά εβδομάδα σε βοηθά να αναρρώσεις και να επανέλθεις πιο δυνατά.'] });
+  ciLightEff: ['{n} hard weeks, and your last {e} workouts were rated Very High or Max effort. A lighter week can take the edge off tiredness.', '{n} δύσκολες εβδομάδες, και οι τελευταίες {e} προπονήσεις σου βαθμολογήθηκαν με Πολύ Υψηλή ή Μέγιστη προσπάθεια. Μια πιο ελαφριά εβδομάδα μπορεί να μειώσει την κούραση.'] });
 // Effort as information (Dec 2026): felt harder than expected (RECOVERY+ note), a jump in workout load (lighter-week check-in), getting fitter (About You)
 Object.assign(S, { recI_effort_surprise: ['Your last workout felt harder than workouts like it usually feel for you. Sleep, food or stress can do that: listen to your body today.', 'Η τελευταία σου προπόνηση ήταν πιο δύσκολη απ’ ό,τι συνήθως νιώθεις σε παρόμοιες προπονήσεις. Ο ύπνος, το φαγητό ή το άγχος παίζουν ρόλο: άκου το σώμα σου σήμερα.'],
   thkEffFitter: ['Workouts of the same size feel easier than they used to: you are getting fitter', 'Προπονήσεις ίδιου όγκου σου φαίνονται πιο εύκολες από πριν: η φυσική σου κατάσταση βελτιώνεται'] });
@@ -2340,7 +2343,7 @@ Object.assign(S, {
   recWkNoData: ['Its muscles have no data yet', 'Οι μύες της δεν έχουν δεδομένα ακόμα'], recWkAll: ['All its muscles are rested', 'Όλοι οι μύες της είναι ξεκούραστοι'],
   recWkOn1: ['Waiting on {a}', 'Περιμένει: {a}'], recWkOn2: ['Waiting on {a} and {b}', 'Περιμένει: {a} και {b}'], recWkOnMany: ['Waiting on multiple muscles', 'Περιμένει πολλούς μύες'],
   lwT: ['Light Week', 'Ελαφριά Εβδομάδα'], lwOff: ['7 days with about 60% of your sets and 10% less weight. Nothing from it counts against you.', '7 μέρες με περίπου το 60% των σετ και 10% λιγότερο βάρος. Τίποτα από αυτήν δεν μετράει εναντίον σου.'],
-  lwOn: ['Day {d} of 7. Fewer sets, lighter weights. Your normal numbers wait for you.', 'Μέρα {d} από 7. Λιγότερα σετ, πιο ελαφριά βάρη. Οι κανονικοί σου αριθμοί σε περιμένουν.'], lwGood: ['{n} hard weeks in a row: a good time for one.', '{n} δύσκολες εβδομάδες στη σειρά: καλή στιγμή για μία.'],
+  lwOn: ['Day {d} of 7. Fewer sets, lighter weights. Your normal numbers wait for you.', 'Μέρα {d} από 7. Λιγότερα σετ, πιο ελαφριά βάρη. Οι κανονικοί σου αριθμοί σε περιμένουν.'], lwGood: ['{n} hard weeks in a row. If you feel worn out, this can take the edge off.', '{n} δύσκολες εβδομάδες στη σειρά. Αν νιώθεις εξάντληση, αυτό μπορεί να βοηθήσει.'],
   lwToastOn: ['Light Week is on for 7 days', 'Η Ελαφριά Εβδομάδα ξεκίνησε για 7 μέρες'], lwToastOff: ['Light Week is off', 'Η Ελαφριά Εβδομάδα σταμάτησε'], lwStart: ['Light Week: fewer sets and lighter weights today', 'Ελαφριά Εβδομάδα: λιγότερα σετ και πιο ελαφριά βάρη σήμερα'],
   actLwOn: ['Start A Light Week', 'Έναρξη Ελαφριάς Εβδομάδας'], actLwOff: ['Stop The Light Week', 'Τέλος Ελαφριάς Εβδομάδας'], actLwOffSub: ['Your next workout has your usual sets and weights again.', 'Η επόμενη προπόνηση έχει ξανά τα κανονικά σου σετ και βάρη.'],
   recWkStart: ['Start {n}', 'Έναρξη: {n}'], recWkFoot: ['Each muscle counts as much as the sets the workout gives it.', 'Κάθε μυς μετράει όσο τα σετ που του δίνει η προπόνηση.'],

@@ -915,15 +915,20 @@ function readSetup(){ const v = id => $(id) ? $(id).value.trim() : null;
   if($('suAge')){ const a = Math.round(+v('suAge')); SUP.age = a >= 13 && a <= 100 ? a : ''; }
   if(SUP.step === 'food' && $('suBody').querySelector('.su-fp')) SUP.fp = readFoodPrefs($('suBody').querySelector('.su-fp')); }
 
+// Engines 1.0 fix 11: how far under maintenance a cut goes, on average over the week, for THIS body: about 0.6% of body weight a week (7,700 kcal a kg), never
+// more than 20% under maintenance. The one rule, for new targets (calcTargets) and the "your targets could change" card (js/athlete/checkins.js).
+// Targets already saved never change by it on their own: only a new setup, or a recalculation the person accepts
+const cutOff = (bw, maint) => Math.min(bw * .006 * 7700 / 7, maint * .2);
+const CUT_GYM = 114;   // rest days sit 200 under gym days; with about 3 gym days a week a gym day is this much over the week's average
 function calcTargets(bw, goal, sex, hcm){
   sex = sex || profile.sex; hcm = hcm || profile.height;
   if(sex && hcm > 120){   // 0.6.2: from sex + height + weight, lightly active + training; Coaches 3.0 B2: your age when given (else ~25 assumed)
-    const age = +profile.age >= 13 && +profile.age <= 100 ? +profile.age : 25, maint = (10 * bw + 6.25 * hcm - 5 * age + (sex === 'f' ? -161 : 5)) * 1.5, gymK = maint + { bulk: 250, recomp: 0, cut: -450 }[goal];
+    const age = +profile.age >= 13 && +profile.age <= 100 ? +profile.age : 25, maint = (10 * bw + 6.25 * hcm - 5 * age + (sex === 'f' ? -161 : 5)) * 1.5, gymK = maint + { bulk: 250, recomp: 0, cut: CUT_GYM - cutOff(bw, maint) }[goal];
     const prot = Math.round(bw * (goal === 'cut' ? 2.2 : 2) / 5) * 5, fpk = sex === 'f' ? .1 : 0;
     const mk = (k, fatPerKg) => { const f = Math.round(bw * fatPerKg / 5) * 5, kk = Math.round(k / 50) * 50; return { k: kk, p: prot, f, c: Math.max(0, Math.round((kk - prot * 4 - f * 9) / 4 / 5) * 5) }; };
     return { goal, bw, sex, h: hcm, gym: mk(gymK, .9 + fpk), rest: mk(gymK - (goal === 'cut' ? 200 : 250), 1 + fpk) };
   }
-  const kg = { bulk: 36, recomp: 33, cut: 28 }[goal], prot = Math.round(bw * (goal === 'cut' ? 2.2 : 2) / 5) * 5;
+  const kg = { bulk: 36, recomp: 33, cut: 33 - (cutOff(bw, bw * 33) - CUT_GYM) / bw }[goal], prot = Math.round(bw * (goal === 'cut' ? 2.2 : 2) / 5) * 5;
   const mk = (k, fatPerKg) => { const f = Math.round(bw * fatPerKg / 5) * 5, kk = Math.round(k / 50) * 50; return { k: kk, p: prot, f, c: Math.max(0, Math.round((kk - prot * 4 - f * 9) / 4 / 5) * 5) }; };
   return { goal, bw, gym: mk(bw * kg, .9), rest: mk(bw * kg - (goal === 'cut' ? 200 : 250), 1) };
 }

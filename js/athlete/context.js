@@ -72,7 +72,7 @@ const AthleteContext = (() => {
     goals(){ const gl = S('goals'); if(!gl.goal && !gl.gymDay) return '';
       const t = (x, w) => x ? `${w} ${x.kcal} kcal / ${x.protein} g protein` : '';
       let mt = null; try{ mt = AthleteState.maintenance && !(typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('maint')) ? AthleteState.maintenance() : null; }catch(e){}   // Coaches 3.0 B2 (not when the user said it is not right, B4)
-      return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}`
+      return `Goal: ${gl.goal || 'not set'}.${gl.gymDay || gl.restDay ? ` Targets: ${[t(gl.gymDay, 'gym day'), t(gl.restDay, 'rest day')].filter(Boolean).join('; ')}.` : ''}${gl.goal === 'cut' ? ' On a cut, holding their lifts IS success: say so, and never call a flat lift stuck or a plateau.' : ''}`
         + (mt ? ` Real maintenance (from ${mt.days} complete days and the trend weight): ~${mt.kcal} kcal a day${mt.lo ? ` (likely ${mt.lo}-${mt.hi}; ${mt.sure === 'sure' ? 'sure' : mt.sure === 'fair' ? 'fairly sure' : 'still rough, say it loosely'})` : ''}.` : '') + goalLine() + phaseLine() + strengthLine(); },
     body(){ const b = S('body'), id = S('identity');
       const w = b.weightKg ? `${fmt1(b.weightKg)} kg (weighed ${b.weighedOn}${b.ageDays > 14 ? ', may be out of date' : ''})` : `weight not recorded${b.targetBodyKg ? ` (entered ${b.targetBodyKg} kg in targets)` : ''}`;
@@ -82,9 +82,9 @@ const AthleteContext = (() => {
       return `Body: ${w}${tr}${who ? '; ' + who : ''}.` + stressLine(); },
     // Coaches 3.0 B7: cycle tracking (private, off by default): one line only on the days around a period, nothing on the others
     cycle(){ try{ return typeof AthleteCycle !== 'undefined' ? AthleteCycle.aiLine() : ''; }catch(e){ return ''; } },
-    training(){ const t = S('training'); if(!t.last.length) return 'Training: no workouts recorded yet.';
+    training(){ const t = S('training'), band = () => { try{ return AthleteState.setBand(AthleteProfile.experienceLevel().level).join('-'); }catch(e){ return '10-20'; } }; if(!t.last.length) return 'Training: no workouts recorded yet.';
       const hs = t.hardSets7 && Object.entries(t.hardSets7.byGroup).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v * 2) / 2}`).join(', ');   // item 19: every group (the Gym Coach's own list is gone)
-      return `Training: ${t.workouts7} workouts in the last 7 days, ${t.workouts28} in 28; last ${t.last[0].name || 'workout'} on ${t.last[0].date} (${t.last[0].sets} sets).${hs ? ` Hard sets this week (a helper muscle counts as half a set): ${hs}.` : ''}`; },
+      return `Training: ${t.workouts7} workouts in the last 7 days, ${t.workouts28} in 28; last ${t.last[0].name || 'workout'} on ${t.last[0].date} (${t.last[0].sets} sets).${hs ? ` Hard sets this week (a helper muscle counts as half a set; about ${band()} a week per muscle is plenty at their level, fewer still work): ${hs}.` : ''}`; },
     // Change #13: its own part, so the Gym Coach (whose packet replaces 'training') still gets it
     streak(){ const t = S('training'); return streakLine(t && t.streak).trim(); },
     // item 19: the ONE recovery line for both coaches (the Gym Coach's own packet no longer repeats it). Unknown stays unknown: "ready" is said
@@ -98,7 +98,7 @@ const AthleteContext = (() => {
       const nx = r.next ? ` Next planned workout: ${r.next.assessment}${r.next.limitingMuscles && r.next.limitingMuscles.length ? ` (limiting: ${r.next.limitingMuscles.join(', ')})` : ''}; advice only, the user decides.` : '';
       const ctx = [r.sleep && r.sleep.status !== 'unknown' ? `sleep ${r.sleep.status}` : '', r.food && r.food.status !== 'unknown' ? `food ${r.food.status}${r.food.reasons && r.food.reasons.length ? ` (${r.food.reasons.slice(0, 3).join(', ')})` : ''}` : ''].filter(Boolean).join('; ');
       const hist = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.trend() : '';
-      const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week${r.weeks.byEffort ? ` and their last ${r.weeks.effortRun} workouts rated Very High or Max on the Effort slider` : ''}; fatigue can build up even when each muscle shows ready, so a lighter week soon is sensible (suggest it when they ask about progress, plateaus or tiredness).` : '';   // C8
+      const wk = r.weeks && r.weeks.status === 'accumulating' ? ` Fatigue over weeks (RECOVERY+): ${r.weeks.hardWeeksInRow} hard weeks in a row with no lighter week${r.weeks.byEffort ? ` and their last ${r.weeks.effortRun} workouts rated Very High or Max on the Effort slider` : ''}; fatigue can build up even when each muscle shows ready; a lighter week can take the edge off tiredness (studies do not show it makes anyone stronger, so never promise that). Suggest it only when their lifts are down or they feel worn out; steady hard training that goes well needs no break.` : '';   // C8
       // Athlete Profile part 4: the one personal recovery speed (RECOVERY+ learned it, or a gentle start from age / experience)
       let pers = ''; try{ const pg = typeof RecoveryPlus !== 'undefined' ? ((RecoveryPlus.snapshot() || {}).personal || {}).groups || {} : {}, E = Object.entries(pg);
         const lrn = E.filter(([, v]) => v.basis !== 'start').map(([g, v]) => `${g} ${v.f > 1 ? 'slower' : 'faster'} (x${v.f}${v.sure ? `, ${v.sure === 'sure' ? 'sure' : v.sure === 'fair' ? 'fairly sure' : 'still learning, say it loosely'}` : ''})`), st = E.some(([, v]) => v.basis === 'start');

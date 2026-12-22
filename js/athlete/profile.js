@@ -40,7 +40,7 @@ const AthleteProfile = (() => {
   function background(){
     const out = [], add = (key, value, src, conf) => { if(value != null && value !== '' && !(Array.isArray(value) && !value.length)) out.push({ key, value, src, conf }); };
     const S = G('AthleteState'), v = visible();
-    try{ const x = S && S.experience ? S.experience() : null; if(x && x.level !== 'unknown') add('experience', x.level, { strength: 'workouts (strength vs body weight)', told: 'what they told the app + workouts' }[x.basis] || 'workouts (months trained)', x.basis === 'strength' && x.level !== 'beginner' && Object.keys(x.kinds || {}).length >= 2 ? 'high' : 'medium'); }catch(e){}
+    try{ const x = S && S.experience ? S.experience() : null; if(x && x.level !== 'unknown') add('experience', x.level, { strength: 'their lifts for their sex and size', typed: 'their lifts and the experience they typed' }[x.basis] || 'workouts (months trained)', x.basis === 'strength' ? 'high' : 'medium'); }catch(e){}
     try{ const h = S && S.habits ? S.habits() : null; if(h){ if(h.real != null) add('trainsPerWeek', h.real, 'workouts (last 8 weeks)', 'high');
       if(h.effort) add('usualEffort', ['low', 'medium', 'high', 'very_high', 'max'][h.effort.usualWord - 1], 'Effort ratings after workouts (last 12 weeks)', h.effort.n >= 10 ? 'high' : 'medium');
       if(h.recov) add('recoverySpeed', h.recov, h.recovBasis === 'recovery+' ? 'RECOVERY+ (learned from workouts)' : 'profiler', h.recovBasis === 'recovery+' ? 'medium' : 'low'); } }catch(e){}
@@ -72,7 +72,7 @@ const AthleteProfile = (() => {
     return all.filter(x => COACH_KEYS[x.key] && !off.includes(COACH_KEYS[x.key]) && !(x.key === 'recoverySpeed' && x.value === 'normal')); }
   // the experience the engines should use: the history when it can tell, else what the user typed (part 5: the visible profile feeds the systems)
   function experienceLevel(){ let x = null; try{ const S = G('AthleteState'), CT = G('CoachThinks'); x = S && S.experience && !(CT && CT.off().includes('exp')) ? S.experience() : null; }catch(e){}   // item 10: corrected or Not Right → their own answer
-    if(x && x.level && x.level !== 'unknown') return { level: x.level, src: x.basis === 'told' ? 'profile' : 'history' };
+    if(x && x.level && x.level !== 'unknown') return { level: x.level, src: 'history' };
     const e = visible().experience; return e ? { level: { new: 'beginner', some: 'intermediate', years: 'advanced' }[e], src: 'profile' } : { level: 'unknown', src: 'none' }; }
 
   // the fact-sheet line: only what no other part already carries (age, sex, height, weight, goal and food rules are said elsewhere)

@@ -131,6 +131,13 @@ function rank4Raw(exId, noLive){ const E = rank4(), c = E.classify(exId, exById(
   let list = rank4Sessions(exId, noLive); if(E.D.rerank){ const from = RankV4Core.seasonStart(RankV4Core.seasonOf(rank4Now())); list = list.filter(s => s.date >= from); }   // re-rank: this season's sets only
   if(list.some(s => !(s.bw > 30))) return { need: true, why: 'bodyweight' };
   return E.evaluate(c, sex, list); }
+// Engines 1.0 fix 9: how strong this lift is for the person's sex and size, on ONE scale that never moves (the 2026 ladder, RANK04: 9 = Platinum III,
+// 12 = Diamond III), from the workouts since `from`. For the training level only (AthleteState.experience): the visible rank restarts every season and
+// 2027 brings an easier ladder, neither of which makes a lifter stronger or weaker. null = this exercise is never ranked, or no sex / body weight / set yet
+function rankStrength(exId, from){ const sex = profile && profile.sex; if(sex !== 'm' && sex !== 'f') return null;
+  if(!_rank4.has(RANK04.version)) _rank4.set(RANK04.version, RankV4Core.create(RANK04, RankEngine.create(RankV4Core.bench(RANK_BENCH, RANK04))));
+  const E = _rank4.get(RANK04.version), c = E.classify(exId, exById(exId)); if(!c || !c.eng || c.hold) return null;
+  const r = E.evaluate(c, sex, rank4Sessions(exId, true).filter(s => !from || s.date >= from)); return r && r.n != null ? r.n : null; }
 // tierFor()'s shapes, plus: excluded / prOnly (the slot shows "Ranking not available"), raw (before season protection), protected, q (sourced |
 // provisional), next.{ w, r } | { reps } | { add, r } (what to do), fatigue (sets for the same muscles before the best set; context only)
 function rank4For(exId, noLive){

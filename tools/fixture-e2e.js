@@ -44,6 +44,13 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
   ok(JSON.stringify(fin.planned) === JSON.stringify([['dips', 3], ['bench', 3], ['pullup', 3]]), 'finish: the plan of the day is saved with the workout');
   ok(fin.rows && fin.rows.plannedNotDone.join() === 'pullup' && fin.rows.exercises[0].mainSets === 2 && fin.rows.exercises[0].plannedSets === 3, 'the profiler report: one set less is not a skip, a real skip is');
   ok(fin.chart && /<svg|class="/.test(JSON.stringify(fin.chart)), 'the strength chart draws a bodyweight exercise (' + JSON.stringify(fin.chart).slice(0, 80) + ')');
+  // the training level on the REAL rank scale with the owner's own lifts (15 dips, 12 pull-ups, incline 70 x 7, preacher curl 35 x 9 at 70 kg): intermediate
+  const lv = await page.evaluate(() => { const S0 = sessions, P0 = { ...profile }, W0 = weights, td = todayKey(), Z = (w, r) => [1, 2].map(() => ({ id: uid(), type: 'F', w: String(w), r: String(r), done: true }));
+    const go = l => { sessions = [20, 10].map(n => ({ id: uid(), date: addDays(td, -n), start: addDays(td, -n) + 'T18:00:00Z', mins: 50, prs: [], exercises: l.map(([exId, w, r]) => ({ exId, sets: Z(w, r) })) })); Store.save('sessions', sessions); return AthleteState.experience(); };
+    profile.sex = 'm'; profile.height = 170; delete profile.expSelf; Store.save('profile', profile); weights = { [addDays(td, -20)]: 70 }; Store.save('weights', weights);
+    const out = [go([['dips', 0, 15], ['pullup', 0, 12], ['incline_bench', 70, 7], ['ez_preacher', 35, 9]]), go([['dips', 0, 6], ['pullup', 0, 4], ['incline_bench', 35, 8], ['ez_preacher', 15, 8]])];
+    sessions = S0; Store.save('sessions', sessions); weights = W0; Store.save('weights', weights); Object.keys(profile).forEach(k => delete profile[k]); Object.assign(profile, P0); Store.save('profile', profile); return out; });
+  ok(lv[0].level === 'intermediate' && lv[1].level === 'beginner', 'training level: the owner\'s lifts are intermediate, light ones are not (' + JSON.stringify(lv) + ')');
   // Undo acts on the food and the day it belongs to, also after another food was added or another day opened
   const un = await page.evaluate(() => { const td = todayKey(), y = addDays(td, -1), key = d => (dayLog[d] || []).map(e => e.id).join(); let undo; const real = toast; window.toast = (m, l, f) => { if(f) undo = f; };
     curDay = td; const t0 = key(td), y0 = key(y); delEntry(dayLog[td][0].id); const gone = key(td) !== t0; curDay = y; undo(); const del = gone && key(td) === t0 && key(y) === y0;
