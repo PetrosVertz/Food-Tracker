@@ -796,7 +796,9 @@ function autoEndMark(t){ if(!active) return; active.idleFrom = Math.max(Date.now
 // The exercise picker (openExPick, pkFit, pkHave …) lives in js/expick.js (V27).
 
 // ---------- exercise details: muscles %, form, common mistakes ----------
-function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
+// reps and sets they really do on this exercise (GymIntel.mine), else its general default; sets null = not known, or they picked an Intensity themselves (that wins)
+function exMine(id){ const m = typeof GymIntel !== 'undefined' && GymIntel.mine ? GymIntel.mine(id) : { reps: defReps(exById(id).rest), sets: null }; return ['low', 'mid', 'high'].includes(profile.gymStyle) ? { ...m, sets: null } : m; }
+function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : exMine(id).reps, rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
   active.exercises.push(x); memTypes(x, x.sets); attInit(x); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
   const i = active.exercises.length - 1; setTimeout(() => { showCard(document.querySelector(`.exc[data-x="${i}"]`)); }, 60); }
 
@@ -2583,7 +2585,7 @@ function heAddSet(x){ const last = x.sets.filter(s => !s.drop && s.type !== 'W')
   if(last && last.side){ const m = Lat.mate(x, x.sets.indexOf(last)), pr = Lat.newPr(), a = x.sets.find(s => s.side === 'L' && s.pr === last.pr) || last, b = m >= 0 ? x.sets[m] : last;
     x.sets.push({ ...copy(a), side: 'L', pr }, { ...copy(b.side === 'R' ? b : a), side: 'R', pr }); }
   else x.sets.push(copy(last)); }
-function heAddEx(id){ if(!HE) return; const x = cvInit({ exId: id, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest, sets: [] });
+function heAddEx(id){ if(!HE) return; const x = cvInit({ exId: id, reps: isCardio(id) ? '20' : exMine(id).reps, rest: exById(id).rest, sets: [] });
   x.sets.push({ id: uid(), type: 'N', w: '', r: '', done: true }); HE.d.exercises.push(x); }
 // check the draft → null when good, else { xi, si, k, msg } (the first bad box)
 const heNum = v => v === '' || v == null ? null : +String(v).replace(',', '.');
@@ -2746,13 +2748,13 @@ function drawBulbTypes(){
 function drawBulbPlan(type){
   const list = buildWorkout(type); BULB = { type, list };
   document.querySelectorAll('#blBody .blchip').forEach(b => b.classList.toggle('on', b.dataset.bt === type));
-  $('blPlan').innerHTML = list.length ? `<h3>${typeLabel_(type)} · ${nExT(list.length)}</h3><ol class="blplan">${list.map(e => `<li><b>${esc(exName(e))}</b><small>${esc(ML(e.h))} · ${EL(e.e)} · ${GS_SETS[gymStyle().k]} × ${defReps(e.rest)}</small></li>`).join('')}</ol>
+  $('blPlan').innerHTML = list.length ? `<h3>${typeLabel_(type)} · ${nExT(list.length)}</h3><ol class="blplan">${list.map(e => `<li><b>${esc(exName(e))}</b><small>${esc(ML(e.h))} · ${EL(e.e)} · ${exMine(e.id).sets || GS_SETS[gymStyle().k]} × ${exMine(e.id).reps}</small></li>`).join('')}</ol>
     <div class="actions"><button class="btn primary" id="blAccept">${t('blAccept')}</button></div>` : `<p class="hint">${t('blNone')}</p>`;
   setTimeout(() => $('blPlan').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
 }
 function acceptBulbPlan(){
   if(!BULB || !active) return;
-  const ns = GS_SETS[gymStyle().k]; BULB.list.forEach(e => active.exercises.push({ exId: e.id, reps: defReps(e.rest), rest: e.rest, sets: Array.from({ length: ns }, () => newSet()) }));
+  const ns = GS_SETS[gymStyle().k]; BULB.list.forEach(e => active.exercises.push({ exId: e.id, reps: exMine(e.id).reps, rest: e.rest, sets: Array.from({ length: exMine(e.id).sets || ns }, () => newSet()) }));
   if(!active.tplId && !active.exercises.slice(0, -BULB.list.length).length){ active.type = BULB.type; active.name = typeLabel_(BULB.type); }
   saveG('act'); close('ovBulb'); close('ovExPick'); renderSession(); toast(t('blAdded', { n: BULB.list.length }), undefined, undefined, 'add'); BULB = null;
 }
@@ -2908,7 +2910,7 @@ ${img ? `The athlete also sent the attached photo${Array.isArray(img) && img.len
 function gcWorkout(w){
   if(!w || !Array.isArray(w.exercises)) return null;
   const list = w.exercises.map(e => { const x = exByName(e && e.name); if(!x) return null;
-    const sets = Math.max(1, Math.min(8, Math.round(+e.sets) || 3)), reps = /^\d+(\s*[-–]\s*\d+)?$/.test(String(e.reps || '').trim()) ? String(e.reps).trim().replace(/\s*[-–]\s*/, '-') : defReps(x.rest);
+    const sets = Math.max(1, Math.min(8, Math.round(+e.sets) || exMine(x.id).sets || 3)), reps = /^\d+(\s*[-–]\s*\d+)?$/.test(String(e.reps || '').trim()) ? String(e.reps).trim().replace(/\s*[-–]\s*/, '-') : exMine(x.id).reps;
     const rr = gymReps(), r2 = rr && !isCardio(x.id) && x.m !== 'core' && x.e !== 'bodyweight' ? rr : reps;   // 0.7.9: the chosen Rep Range wins
     return { exId: x.id, sets, reps: r2, rest: rest30(+e.rest || x.rest), ...(isUni(x.id) ? { uni: true } : {}) }; }).filter(Boolean)
     .filter((e, i, a) => a.findIndex(z => z.exId === e.exId) === i)

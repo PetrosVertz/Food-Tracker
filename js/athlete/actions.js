@@ -164,11 +164,11 @@ const AthleteActions = (() => {
       const name = typeof injName === 'function' ? injName(part) : grp, live = typeof active !== 'undefined' && !!active;
       return { title: T('injMarkQ', { m: name }), sub: T(red ? 'injRiskT' : 'injMinorT') + ' · ' + T('injMarkDays', { d: days }) + (live ? ' · ' + T('injAfter') : ''), ref: grp,
         apply(){ return injMark(part, red ? 'red' : 'orange', days); } }; } },
-    saveToProfile: { coach: 'both', desc: 'save a plain fact the user stated about themselves to their Athlete Profile {field: "experience" (new|some|years) | "trainAt" (gym|home|both) | "limits" (an injury or limit in their words, max 100 letters) | "age" (13-100) | "height" (cm, 120-230), value} — only what they clearly said; never guess, never stress or mood', check(a){
+    saveToProfile: { coach: 'both', desc: 'save a plain fact the user stated about themselves to their Athlete Profile {field: "experience" (new = under a year|mid = about a year|some = 1-3 years|years = over 3 years) | "trainAt" (gym|home|both) | "limits" (an injury or limit in their words, max 100 letters) | "age" (13-100) | "height" (cm, 120-230), value} — only what they clearly said; never guess, never stress or mood', check(a){
       const P = g('profile'); if(!P || !g('saveProfile')) return { error: 'bad' }; const f = String(a.field || ''), v = a.value;
-      const SET = { experience: ['expSelf', ['new', 'some', 'years']], trainAt: ['trainAt', ['gym', 'home', 'both']] }; let key, val, show;
+      const SET = { experience: ['expSelf', ['new', 'mid', 'some', 'years']], trainAt: ['trainAt', ['gym', 'home', 'both']] }; let key, val, show;
       if(SET[f]){ val = nm(v); if(!SET[f][1].includes(val)) return { error: 'entry' }; key = SET[f][0];
-        show = T({ new: 'apExpNew', some: 'apExpSome', years: 'apExpYears', gym: 'apAtGym', home: 'apAtHome', both: 'apAtBoth' }[val]); }
+        show = T({ new: 'apExpNew', mid: 'apExpMid', some: 'apExpSome', years: 'apExpYears', gym: 'apAtGym', home: 'apAtHome', both: 'apAtBoth' }[val]); }
       else if(f === 'age'){ val = Math.round(+v); if(!(val >= 13 && val <= 100)) return { error: 'entry' }; key = 'age'; show = String(val); }
       else if(f === 'height'){ val = Math.round(+v); if(!(val >= 120 && val <= 230)) return { error: 'entry' }; key = 'height'; show = typeof hOut === 'function' ? String(hOut(val)) : val + ' cm'; }
       else if(f === 'limits'){ const add = clean(v, 100); if(add.length < 3) return { error: 'entry' }; const was = String(P.limits || '');
