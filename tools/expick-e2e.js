@@ -11,10 +11,10 @@ function serve(){ const types = { '.html': 'text/html', '.js': 'text/javascript'
 async function page(browser, port, o = {}){
   const p = await browser.newPage({ viewport: { width: o.w || 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if(m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
-  await p.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
+  await p.goto(`http://localhost:${port}/manifest.webmanifest`);   // same storage, app not running: a starting app now and then wrote its own settings over these (1 in 24, seen as "not Greek")
   await p.evaluate(([o]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: o.lang || 'en', theme: { mode: o.dark ? 'dark' : 'light', preset: 'lime' } }));
     localStorage.setItem('ft.profile.v1', JSON.stringify({ sex: o.sex || 'm' })); for(const [k, v] of Object.entries(o.seed || {})) localStorage.setItem(k, JSON.stringify(v)); }, [o]);
-  await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:${port}/`, { waitUntil: 'load' }); await p.waitForTimeout(300);
   if(!o.noSession){ await p.evaluate(() => { location.hash = '#gym'; startSession({ id: 't', name: 'T', type: 'push', exercises: [] }); }); await p.waitForTimeout(200);
     await p.evaluate(() => openExPick(addToSession, { multi: true })); await p.waitForTimeout(450); }
   return p;

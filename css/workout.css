@@ -629,6 +629,9 @@ body.inses .coachbub{display:none!important}
 :root[data-theme="light"] .fl-ember{--fi:#9c3d00}:root[data-theme="light"] .fl-crimson{--fi:#b91c1c}:root[data-theme="light"] .fl-azure{--fi:#1d4ed8}
 :root[data-theme="light"] .fl-violet{--fi:#6d28d9}:root[data-theme="light"] .fl-emerald{--fi:#04684b}:root[data-theme="light"] .fl-frost{--fi:#0b6178}
 :root[data-theme="light"] .fl-rose{--fi:#a8154f}:root[data-theme="light"] .fl-uv{--fi:#6d28d9}:root[data-theme="light"] .fl-star{--fi:#475569}:root[data-theme="light"] .fl-gold{--fi:#735400}
+/* streak 0: the fire is out. Cold grey, a dark heart instead of a hot one; it stands still (flameIcon) and does not catch fire when the window opens */
+.fl-out{--fd:#5b6472;--fm:#98a1b0;--fb:#cbd2dc;--fh:#5b6472;--fc:#454c59;--fi:#a8b0bd}:root[data-theme="light"] .fl-out{--fi:#566070}
+.fl-out .fl-fx .fl-m{fill:#727b8a}#stkBody .stkfl>.fl-out:first-child{animation:none}
 .flnum{color:var(--fi)!important}
 .flame{position:relative;display:inline-flex;line-height:0;vertical-align:middle;--go:.2;--fo:#251e32}
 .flame.lv1{--go:.4}.flame.lv2{--go:.5}.flame.lv3{--go:.58}.flame.lv4{--go:.66}.flame.yr{--go:.74}
@@ -1978,6 +1981,12 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxtag.ok{background:color-mix(in srgb,var(--rx-ring) 20%,transparent);color:var(--rx-okt)}
 .rxbar2{display:block;height:8px;border-radius:8px;background:var(--rx-track);overflow:hidden} .rxbar2.sm{height:6px}
 .rxbar2 i{display:block;height:100%;width:var(--w,0);border-radius:inherit;background:var(--k,var(--rx-unk))}
+/* how long did you sleep: one row of five taps (Engines 1.0 fix 19) */
+.rxslp{padding:11px 14px 12px;background:var(--t-card);border:1px solid var(--t-edge);border-radius:24px;box-shadow:var(--rx-hi)}
+.rxslc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:9px}
+.rxslc button{min-height:44px;padding:4px 2px;border:1px solid var(--t-line);border-radius:14px;background:var(--t-card2);color:var(--t-text);font:inherit;font-size:13px;font-weight:700;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rxslc button.on{background:color-mix(in srgb,var(--rx-sl) 26%,var(--t-card));border-color:var(--rx-sl);color:var(--rx-sl-ink)}
+.rxslq{margin:10px 0 0;font-size:14px;font-weight:700}
 .rxwk p,.rxwkno{margin:6px 0 0;color:var(--t-muted);font-size:13.5px;line-height:1.4}
 /* the score: word + legend on the left, the ring on the right */
 .rstop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}

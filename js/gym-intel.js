@@ -96,18 +96,23 @@ const GymIntel = (() => {
   // → [{ id, date, start, pos, sets: [{ w, r, rir, f }], top: { w, r }, atTop: [reps at the top weight], e1, light? }] oldest first
   // usual(rows) = without the light sessions (every row when there is nothing else)
   const usual = h => { const l = h.filter(x => !x.light); return l.length ? l : h; };
+  // One question to the coach asks for the same histories dozens of times, so each saved workout's row is kept until something it is made of is saved
+  // again (workouts, own exercises, profile, body weight); like exTired(), a workout object itself is never changed without a save.
+  let ROWS = new WeakMap(); if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(n => { if(['sessions', 'exCustom', 'profile', 'weights', 'targets'].includes(n)) ROWS = new WeakMap(); });
+  function histRow(s, exId){
+    const pos = s.exercises.findIndex(x => x && x.exId === exId); if(pos < 0 || !exCalibOk(exId, s)) return null;
+    const sets = s.exercises.filter(x => x && x.exId === exId).flatMap(x => x.sets || [])
+      .filter(z => z && z.done && isMainSet(z) && ((z.w !== '' && z.w != null) || bw(exId) || assist(exId)) && +z.r > 0 && isFinite(+z.w))
+      .map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
+    if(!sets.length) return null;
+    const top = sets.reduce((b, z) => harder(z, b, exId) ? z : b, sets[0]), e1 = Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))), tired = exTired(s, pos);
+    return { id: s.id, date: s.date, start: s.start, pos, reps: s.exercises[pos].reps, sets, ef: efOf(s), top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(z => z.r),
+      e1, tired, e1n: e1 / (1 - tired / 100) };   // e1n: the same strength read as if fresh (a tired day is not a weaker athlete)
+  }
   function hist(exId, skipId){
     const out = [], LS = light();
     (typeof sessions !== 'undefined' ? sessions : []).forEach(s => { if(!s || !s.start || s.id === skipId || !Array.isArray(s.exercises)) return;
-      const pos = s.exercises.findIndex(x => x && x.exId === exId); if(pos < 0 || !exCalibOk(exId, s)) return;
-      const sets = s.exercises.filter(x => x && x.exId === exId).flatMap(x => x.sets || [])
-        .filter(z => z && z.done && isMainSet(z) && ((z.w !== '' && z.w != null) || bw(exId) || assist(exId)) && +z.r > 0 && isFinite(+z.w))
-        .map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
-      if(!sets.length) return;
-      const top = sets.reduce((b, z) => harder(z, b, exId) ? z : b, sets[0]);
-      out.push({ id: s.id, date: s.date, start: s.start, ...(LS.has(s.id) ? { light: true } : {}), pos, reps: s.exercises[pos].reps, sets, ef: efOf(s), top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(z => z.r),
-        e1: Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))), tired: exTired(s, pos) }); });
-    out.forEach(x => { x.e1n = x.e1 / (1 - x.tired / 100); });   // e1n: the same strength read as if fresh (a tired day is not a weaker athlete)
+      let c = ROWS.get(s); if(!c) ROWS.set(s, c = {}); const r = c[exId] === undefined ? (c[exId] = histRow(s, exId)) : c[exId]; if(r) out.push(LS.has(s.id) ? { ...r, light: true } : r); });
     return out.sort((a, b) => String(a.start).localeCompare(String(b.start)));
   }
   // ---------------------------------------------------------------- standing still, or down (Engines 1.0 fix 8; the check-ins and the coach read these two)
@@ -507,7 +512,7 @@ const GymIntel = (() => {
           const gl = Object.entries(s.groups).map(([group, v]) => ({ group, state: v && ['recovering', 'ready'].includes(v.state) ? v.state : 'unknown', hoursLeft: v && isFinite(v.hoursLeft) ? Math.round(v.hoursLeft) : null, low: v && v.conf === 'low' }));
           const rd = s.readiness && ['normal', 'reduced', 'low'].includes(s.readiness.level) ? { level: s.readiness.level, note: String(s.readiness.why || '').slice(0, 120) } : { level: 'unknown' };
           // Patch 37: per-head states (rear delts apart from the shoulders), and what RECOVERY+ says about sleep and food (when it has them)
-          const heads = {}; Object.entries(s.muscleHeads && typeof s.muscleHeads === 'object' ? s.muscleHeads : {}).forEach(([h, v]) => { if(v) heads[h] = { state: ['recovering', 'ready', 'unknown'].includes(v.state) ? v.state : v.state === 'unknown' ? 'unknown' : v.state ? 'recovering' : 'unknown', conf: ['low', 'medium', 'high'].includes(v.confidence) ? v.confidence : null }; });
+          const heads = {}; Object.entries(s.muscleHeads && typeof s.muscleHeads === 'object' ? s.muscleHeads : {}).forEach(([h, v]) => { if(v) heads[h] = { state: ['recovering', 'ready', 'unknown'].includes(v.state) ? v.state : v.state === 'unknown' ? 'unknown' : v.state ? 'recovering' : 'unknown', conf: ['low', 'moderate', 'high'].includes(v.confidence) ? v.confidence : null }; });
           const sp = s.support || {}, sleep = sp.sleep && sp.sleep.observedNights ? { status: String(sp.sleep.status || 'unknown'), nights: sp.sleep.observedNights } : null,
             food = sp.nutrition && sp.nutrition.eligibleCompletedDays ? { status: String(sp.nutrition.status || 'unknown'), days: sp.nutrition.eligibleCompletedDays } : null;
           return { src: 'recovery+', stale, groups: gl, heads, sleep, food, fresh: s.dataFreshness || null, readiness: rd, id: s.snapshotId || null, next: s.nextWorkout || null };

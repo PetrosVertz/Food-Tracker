@@ -582,8 +582,10 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     const T = Array.from({ length: 10 }, (_, i) => ({ id: 't' + i, name: 'Workout ' + i, type: 'push', exercises: ['bench', 'squat', 'lat_pulldown', 'lateral_raise', 'tricep_pushdown', 'incline_db'].map(e => ({ exId: e, sets: 3, reps: '8-12', rest: 90 })) }));
     const c = boot({ sessions: S, tpls: T });
     const ch = q => ({ id: 'gym', transcript: () => 'User: ' + q, history: () => [{ who: 'me', text: q }] });
-    let pq, ms = Infinity;   // the best of 3: one slow moment of a shared machine is not a slow app (the limit stays 150 ms)
-    for (let i = 0; i < 3; i++) { const t0 = Date.now(); pq = c.gcPrompt(ch('Should I increase the weight on bench?'), null, 'Should I increase the weight on bench?'); ms = Math.min(ms, Date.now() - t0); }
+    const bench = 'Should I increase the weight on bench?', timed = app => { const t0 = Date.now(), out = app.gcPrompt(ch(bench), null, bench); return { out, ms: Date.now() - t0 }; };
+    const first = timed(c), pq = first.out;
+    // the best of five first builds, each in a freshly started app (nothing remembered): one reading also counts a busy machine's pauses; the 150 ms limit is unchanged
+    const ms = Math.min(first.ms, ...[0, 1, 2, 3].map(() => timed(boot({ sessions: S, tpls: T })).ms));
     const pw = c.gcPrompt(ch('Build me a push workout'), null, 'Build me a push workout');
     const all = c.gcNames().length;
     check(!pq.includes('Exercise list') && pq.length < 12500, `prompt size (Coaches 2.0: one full packet, ≤ ~1.8× the old 7,000; owner allows 2–3×): a bench question is ${pq.length} letters (~${Math.round(pq.length / 4)} tokens), without the ${all}-letter exercise list`);
@@ -628,7 +630,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   // ================================================================ 23. Refinement Patch 37 (#23): "why are my back shoulders cooked?" mid-session
   {
     const snap = (o) => ({ version: 'recovery.v1', at: o.at || Date.now(), dataFreshness: o.fresh || 'current', groups: { shoulders: { state: 'recovering', hoursLeft: 20, conf: 'medium' } },
-      muscleHeads: o.noHeads ? {} : { delt_rear: { state: 'recovering', confidence: 'low' } }, readiness: { level: 'unknown' }, support: o.sleep ? { sleep: { status: 'short', observedNights: 3 } } : {} });
+      muscleHeads: o.noHeads ? {} : { delt_rear: { state: 'recovering', confidence: o.conf || 'low' } }, readiness: { level: 'unknown' }, support: o.sleep ? { sleep: { status: 'short', observedNights: 3 } } : {} });
     const A = live([['seated_row', [[60, 10, 1], [60, 10, 1], [60, 9, 1]]], ['face_pull', [[25, 15, 1], [25, 12, 1], [25, '', 0]]], ['bench', [[80, '', 0], [80, '', 0]]]], { cur: 1 });
     const S = [ses(2, [['reverse_pec', [[40, 12], [40, 12], [40, 10]]], ['lat_pulldown', [[60, 10]]]]), ses(5, [['bench', [[80, 8]]]])];
     const food = (c, entries) => { c.dayLog = { [TODAY]: entries }; c.curDay = TODAY; c.dayTotals = k => (c.dayLog[k] || []).reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: 0 }), { kcal: 0, p: 0, c: 0, f: 0 }); c.targetFor = () => ({ k: 2800, p: 160 }); };
@@ -640,6 +642,7 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
     check(/Still PLANNED[^\n]*Face pull 1 sets/.test(T) && !/Bench Press \(horizontal/.test(T), 'context: planned sets are listed apart (not counted); bench has no rear-delt share so it is left out');
     check(/last 7 days: about [\d.]+ hard sets[^\n]*Last trained before now: [\d-]+ \(2 days ago\) with Reverse pec deck/.test(T), 'context: recent rear-delt work from finished workouts (2 days ago, reverse pec deck)');
     check(/Rear delts recovering \(confidence low\)/.test(T) && /RECOVERY\+/.test(T), 'context: RECOVERY+ head state and its confidence, as RECOVERY+ says it');
+    { const cm = boot({ sessions: S, active: A }); cm.RecoveryPlus = { snapshot: () => snap({ conf: 'moderate' }) }; food(cm, []); check(/Rear delts recovering \(confidence moderate\)/.test(cm.GymIntel.brief('live', 'gymlive', 'why are my back shoulders cooked?').text), 'Engines 1.0 fix 18: "moderate" sureness reaches the coach too (it was dropped)'); }
     check(/today: 1 entries, last at 08:10, 350 kcal, protein 12 g/.test(T) && /looks incomplete: do not conclude they under-ate/.test(T) && /yesterday: nothing logged \(unknown, not zero\)/.test(T), 'context: incomplete food log is cited and flagged as incomplete, missing day = unknown');
     check(/Not known from the app: [^\n]*sleep \(no sleep data\)[^\n]*pump \/ burn, soreness or pain/.test(T) && /ask ONE short follow-up/.test(T) && /stop that movement/.test(T) && /never diagnose/.test(T), 'answer rules: unknowns named, one follow-up question, pain → stop and ask, no diagnosis');
     check(!/Logged foods \(the only foods/.test(T) && b.chars < 3500, `context: selective and bounded (${b.chars} letters, no full food diary)`);

@@ -117,12 +117,25 @@ function claudeText(){
 
 // ---------- 0.7.2: text that doesn't fit in a pill or bubble scrolls sideways like a news ticker ----------
 // Only when it overflows; off with Reduce Motion. The text is wrapped in <span class="tk"><span class="tki" data-tk="…">, the repeat is a CSS ::after (so textContent stays the same).
+// Owner rule (22 Dec 2026): a title or name that does not fit on its one line never just ends in "…": it scrolls. MQ_TITLES = every one-line title in the app.
+// One that is too long is wrapped here in the shared slow scroll (ui.js mqFit: waits 2 s, scrolls, rests, returns); one that fits is left alone.
+// A new title cut with text-overflow:ellipsis in the css goes in this list (written the same way); tools/check.js fails until it does.
+const MQ_TITLES = '.ipick span,.sitem .t b,.sachrow .sachl,.smhr .smn,.selbtn span,.ldb .ldl,.scanq b,.lqpick span,.calhead h2,.fnt,.fmode,.chead h2,.cdate,.pfrn b' +
+  ',.pcrow>button b,.sbmrow .sbmn,.lbname>span,.pfrkname,.pfstat>span,.bth>b,.btstat>span,.btname,.btlist span,.fhopen>b,.fhmn,.fhnext,.fhst>span,.fhst>b' +
+  ',.fhf em,#dBlocks .gdline .gdlab,#ovLog .lwadded .lchipn b,#ovLog .lwcathd b span,.ccleg span,.ccrank span,.cchb li>span,.sbmstat b,.sbmstat span' +
+  ',.sbn b,.snm b,.su-card span,.tr-chip,.gname .gn,.seshead3 h2,.pkbar h2,#ovExPick .pkrtop h2,#ovExCreate .cxtt h2,.pkeq span,.pktm span,.pkseln' +
+  ',.cxstat span,.sxb span,.dktitle,.cvchip span,.hexf span,.herow.hehd span,:is(#sesBody,#exsPrev) .hn .pl .pt,#mpBody .mprow2 b,.atttile .attnm span' +
+  ',.rxwkn b,.sbmwl li.on b,#ghProg .ghmus em';
 (() => {
-  const SEL = '.mpill>button,.seg>button,.chip,.chips>*,.tchips>*,.wrapchips>*,.daychips>*,.fchip,.hchip,.lchip,.eqchip,.restchip,.daypill,.tag,.stag,.sttag,.btn,.fab,.pillbtn,.lwacts button,section.page>header h1,.btstat.big>span,.wpd em,.btask';
+  const PILLS = '.mpill>button,.seg>button,.chip,.chips>*,.tchips>*,.wrapchips>*,.daychips>*,.fchip,.hchip,.lchip,.eqchip,.restchip,.daypill,.tag,.stag,.sttag,.btn,.fab,.pillbtn,.lwacts button,section.page>header h1,.btstat.big>span,.wpd em,.btask', SEL = PILLS + ',' + MQ_TITLES;
   const GAP = 32, SPEED = 32, SLOW = 10, rm = matchMedia('(prefers-reduced-motion: reduce)');
   const unwrap = el => { const i = el.querySelector(':scope>.tk>.tki'); if(!i) return; const k = i.parentNode; while(i.firstChild) el.insertBefore(i.firstChild, k); k.remove(); el.classList.remove('tkon'); };
+  function title(el){ if(el.querySelector('.mq,.tk') || !el.textContent.trim() || el.clientWidth < 8 || el.scrollWidth <= el.clientWidth + 2 || getComputedStyle(el).whiteSpace !== 'nowrap') return;
+    const k = document.createElement('x-mq'), i = document.createElement('x-mq'); k.className = 'mq mqauto mqfade'; i.className = 'mqi';   // not <span>: rules such as ".btlist span" must not style the wrapper
+    while(el.firstChild) i.appendChild(el.firstChild); k.appendChild(i); el.appendChild(k); }
   function tick(el){
-    if(el.closest('.tk') || !el.isConnected) return;
+    if(el.closest('.tk,.mq') || !el.isConnected) return;
+    if(!el.matches(PILLS)){ title(el); return; }
     if(el.querySelector(':scope>.tk')){ const k = el.querySelector(':scope>.tk'), i = k.firstChild;   // already scrolling: stop if it fits now
       if(rm.matches || +i.dataset.w <= k.clientWidth + 1) unwrap(el); return; }
     if(rm.matches || !el.textContent.trim() || el.clientWidth < 8) return;
