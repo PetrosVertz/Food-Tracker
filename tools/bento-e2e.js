@@ -39,6 +39,14 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
   let chromium; try { ({ chromium } = require('playwright')); } catch(e) { console.log('skip: no Playwright'); process.exit(process.argv.includes('--strict') ? 1 : 0); }
   const srv = await serve(), port = srv.address().port, browser = await chromium.launch();
   try {
+    // ---- long titles scroll by themselves (owner rule, 22 Dec 2026) ----
+    { const q = await open(browser, port, { hash: '#food' }); await q.evaluate(() => { foods.find(f => f.id === FHT.foods.ids[0]).name = 'Chicken breast fillets with lemon and oregano'; meals.find(m => m.quick).name = 'Protein toast with yoghurt and honey'; supps[0].name = 'Magnesium bisglycinate with vitamin B6'; delete supps[0].qid; FHT.foods = null; location.hash = '#food'; renderFoodHub(true); }); await q.waitForTimeout(900);
+      const x = sel => q.evaluate(sel => [...document.querySelectorAll(sel)].map(e => { const m = e.querySelector('.mq'), i = m && m.firstElementChild; return { t: e.textContent, w: !!m, ov: !!m && m.classList.contains('ov'), x: i ? new DOMMatrix(getComputedStyle(i).transform).m41 : 0 }; }), sel);
+      const a = [await x('.fhf em'), await x('.fhmn'), await x('.fhnext')]; await q.waitForTimeout(3600); const b = [await x('.fhf em'), await x('.fhmn'), await x('.fhnext')];
+      a.forEach((l, k) => { const n = ['food', 'meal', 'supplement'][k], i = l.findIndex(e => e.ov); must(i >= 0 && l[i].x === 0 && b[k][i].x < -5, `long titles: a ${n} name that does not fit waits, then scrolls (${i >= 0 ? Math.round(b[k][i].x) : 'none'} px)`); });
+      must(a[0].some(e => !e.w), 'long titles: a food name that fits is left alone');
+      await q.evaluate(() => { supps[0].name = 'Zinc'; renderFoodHub(true); }); await q.waitForTimeout(200); must((await x('.fhnext')).every(e => !e.w), 'long titles: a shorter name stops scrolling');
+      must(!q.errs.length, 'long titles: no errors ' + q.errs.join('|')); await q.close(); }
     // ---- Food Library ----
     let p = await open(browser, port, { hash: '#food' });
     let s = await p.evaluate(() => ({ tiles: [...document.querySelectorAll('#fBento > .bt')].map(e => e.id), scroll: $('pgFoods').scrollHeight - $('pgFoods').clientHeight, fab: !$('fab').classList.contains('hide') || !$('fab2').classList.contains('hide'),
