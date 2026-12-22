@@ -1420,10 +1420,10 @@ function gymStartToday(){
 }
 
 // ---------- workout streak: the weekly streak lives in js/streak.js (Change #13); this file only draws it ----------
-// Streak flame (owner note 10; redrawn 21 Dec 2026 in the food icon style: dark outline, shaded colours, cream shine): a living flame that grows with the streak.
+// Streak flame (owner note 10; redrawn 21 Dec 2026 in the food icon style: dark outline, shaded colours; no white shine line on it, owner 22 Dec): a living flame that grows with the streak.
 //   colour: Ember 1 · Crimson 10 · Azure 20 · Violet 50 · Emerald 100 · Frost 150 · Rose 200 · Ultraviolet 250 · Starfire 300 ·
 //           Golden Crown 365 (gold fire with neon flames burning inside it; the neon changes colour every 365 days)
-//   intensity (lv 0–4, 5 = a year): 5 a lick of fire breaks off the tip, breathing glow · 15 embers · 30 flare-ups + a second lick · 100 white-hot core + light sweep
+//   intensity (lv 0–4, 5 = a year): 5 a lick of fire breaks off the tip, breathing glow · 15 embers · 30 flare-ups + a second lick · 100 white-hot core
 //   150–300 each add their own touch (drifting embers, heartbeat, colour shift, a star glint at the tip)
 // The fire is three tongues; waves travel up each one and sway more towards its tip, and the inner fire follows a beat later. Every layer is a shape
 // redrawn as a smooth loop of 36 frames (SVG animate). The glow and the neon aura sit in still layers behind it, so a phone never re-blurs them
@@ -1470,16 +1470,14 @@ const flameFrames = (() => { const TAU = Math.PI * 2, cache = {}, f = v => Math.
   const fire = (th, lv, o, lags) => FLAME_TONGUES.map((T, i) => shape(spine(T, th, lv, Object.assign({}, o, { lag: lags[i] })))).join('');
   const edge = (P, a, b, side, inset) => P.slice(a, b + 1).map(p => [p[0] + side * Math.max(0, p[2] - inset), p[1]]);
   return lv => { if(cache[lv]) return cache[lv];
-    const L = { o: [], s: [], m: [], c: [], h: [], b: [] };
-    if(lv === 5){ const N = FLAME_STEPS * 2; for(let i = 0; i <= N; i++){ const th = TAU * (i % N) / N, body = spine(FLAME_YEAR.o[0], th, lv, {});
-        for(const k of ['o', 'b', 'm', 'c']) L[k].push(FLAME_YEAR[k].map(T => shape(spine(T, th, lv, {}))).join(''));
-        L.h.push(smooth(edge(body, 2, 4, -1, 4.6))); } return cache[lv] = L; }
+    const L = { o: [], s: [], m: [], c: [], b: [] };
+    if(lv === 5){ const N = FLAME_STEPS * 2; for(let i = 0; i <= N; i++){ const th = TAU * (i % N) / N;
+        for(const k of ['o', 'b', 'm', 'c']) L[k].push(FLAME_YEAR[k].map(T => shape(spine(T, th, lv, {}))).join('')); } return cache[lv] = L; }
     for(let i = 0; i <= FLAME_STEPS; i++){ const th = TAU * (i % FLAME_STEPS) / FLAME_STEPS, big = 0.607 + lv * 0.0105, body = spine(FLAME_TONGUES[0], th, lv, {});
       L.o.push(fire(th, lv, {}, [0, 0, 0]));                                                          // the whole fire
       const r = edge(body, 1, 4, 1, 0), back = edge(body, 1, 4, 1, 6.5).reverse(); back[0] = r[3]; back[3] = r[0]; L.s.push(smooth(r) + 'L' + smooth(back).slice(1) + 'Z');   // the shaded side
       L.m.push(fire(th, lv, { sx: big, sy: big, up: 3.6, amp: 1.05 }, [-0.55, 0.6, 1]));              // the inner fire, a beat behind
-      L.c.push(shape(spine(FLAME_TONGUES[0], th, lv, { sx: 0.36 + lv * 0.025, sy: 0.36 + lv * 0.035, lag: -1.1, amp: 0.9, up: 6.5 })));   // the hot core
-      L.h.push(smooth(edge(body, 2, 5, -1, 5.4))); }                                                  // the cream shine on the left
+      L.c.push(shape(spine(FLAME_TONGUES[0], th, lv, { sx: 0.36 + lv * 0.025, sy: 0.36 + lv * 0.035, lag: -1.1, amp: 0.9, up: 6.5 }))); }   // the hot core
     return cache[lv] = L; }; })();
 // the shared gradients, once per page (colours come from the .fl-<key> classes in workout.css)
 function flameDefs(){ if(document.getElementById('flDefs')) return;
@@ -1490,9 +1488,8 @@ function flameDefs(){ if(document.getElementById('flDefs')) return;
   document.body.insertAdjacentHTML('beforeend', `<svg id="flDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${g}`
     + `<linearGradient id="flA-uv" class="fl-uv" ${body}>${st(0, '--ab')}${st(0.45, '--am')}${st(1, '--ad')}</linearGradient>`
     + Array.from({ length: FLAME_NEON }, (x, i) => `<linearGradient id="flN-${i}" class="fl-n${i}" ${inner}>${st(0, '--fnh')}${st(0.45, '--fn')}${st(1, '--fnd')}</linearGradient>`).join('')   // the neon fire of each year
-    + `<linearGradient id="flSheen" class="fl-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--fsh);stop-opacity:0"/><stop offset="0.5" style="stop-color:var(--fsh);stop-opacity:.6"/><stop offset="1" style="stop-color:var(--fsh);stop-opacity:0"/></linearGradient>`
-    + `<clipPath id="flClip"><path d="${flameFrames(0).o[0]}"/></clipPath></defs></svg>`); }
-// size = the flame's height in px. 30 px and up is the big flame (glow, embers, light sweep, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
+    + '</defs></svg>'); }
+// size = the flame's height in px. 30 px and up is the big flame (glow, embers, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
 function flameIcon(n, size){ flameDefs();
   const f = flameTier(n), s = size || 22, full = s >= 30, still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const dur = [2.5, 2.3, 2.1, 1.95, 1.8, 3.1][f.lv], fr = flameFrames(f.lv), rest = flameFrames(0).o[0];
@@ -1504,10 +1501,8 @@ function flameIcon(n, size){ flameDefs();
     + (f.lv >= 1 && !still ? `<g transform="translate(37 14)">${lick('a')}</g>` + (f.lv >= 3 ? `<g transform="translate(16 32)">${lick('b')}</g>` : '') + (f.lv >= 4 ? `<g transform="translate(53 38)">${lick('c')}</g>` : '') : '')
     + layer('o', `class="fl-o" fill="url(#flG-${f.key})"`) + (f.sig === 'shift' ? layer('o', 'class="fl-alt" fill="url(#flA-uv)"') : '')
     + (full && !f.year ? layer('s', 'class="fl-sd"') : '')
-    + (full && f.lv >= 4 ? `<g clip-path="url(#flClip)"><rect class="fl-sh" x="-40" y="-10" width="26" height="92" fill="url(#flSheen)"/></g>` : '')
     + layer('m', f.year ? `class="fl-ne" fill="url(#flN-${(f.year - 1) % FLAME_NEON})"` : `class="fl-m" fill="url(#flM-${f.key})"`)
     + layer('c', 'class="fl-c"')
-    + layer('h', 'class="fl-hi"')
     + (full && (f.year || f.sig === 'glint') ? '<path class="fl-gl" d="M42-9l1.4 7.6L51 0l-7.6 1.4L42 9l-1.4-7.6L33 0l7.6-1.4z"/>' : '')
     + '</svg>';
   const back = full ? `<svg class="fl-gw" viewBox="0 0 64 80" aria-hidden="true"><path d="${rest}"/></svg>`

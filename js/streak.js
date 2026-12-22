@@ -412,10 +412,19 @@ function drawStreak(){
       + (atRisk ? `<div class="stkwarnbox">${svgIcon('warn', 22, 2)}<p>${esc(t('stkWarn'))}</p></div>` : '')
       + (w.next !== w.target ? `<small class="stknext">${esc(t('stkWeekNext', { n: w.next }))}</small>` : '') + '</div>';
   } else week = `<div class="stkcard"><small class="stkoff">${esc(t(w.next > 0 ? 'stkOffNext' : 'stkOff'))}</small></div>`;
-  const rules = `<details class="stkrules"><summary>${esc(t('stkRules'))}</summary><ul>${['stkR1', 'stkR2', 'stkR3', 'stkR4', 'stkR5', 'stkR6', 'stkR7', 'stkR8'].map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></details>`;
+  const rules = `<button type="button" class="stkrulesb" data-stkrules>${esc(t('stkRules'))}${svgIcon('chevR', 14, 2.4)}</button>`;
   box.innerHTML = STK_DEFS + head + stats + banner + week + stkCalendar(v) + rules;
   stkCount(box.querySelector('.stkn'), v.total);
 }
+// Streak Rules: its own window, a deeper page of the streak window. The words follow compute() above: change them together
+function openStreakRules(){ const box = $('stkRulesBody'), ic = n => svgIcon(n, 20, 2.1), sh = stkBadge(1, 'var(--stk-ice)', { edge: 'var(--stk-ice)' }), p = (k, c) => `<p${c ? ` class="${c}"` : ''}>${esc(t(k))}</p>`;
+  const card = (icon, title, body, cls) => `<section class="srcard"><h3><span class="sric${cls ? ' ' + cls : ''}" aria-hidden="true">${icon}</span>${esc(t(title))}</h3>${body}</section>`;
+  const row = (k, v, n) => `<div><dt>${esc(t(k))}</dt><dd${n ? '' : ' class="risk"'}>${n ? sh.repeat(n) : ''}<span>${esc(t(v))}</span></dd></div>`;
+  box.innerHTML = card(ic('calendar'), 'stkRPlan', p('stkRPlan1') + p('stkRPlan2', 'srm') + p('stkRPlan3', 'srm'))
+    + card(ic('flame'), 'stkRGrow', p('stkRGrow1') + p('stkRGrow2'))
+    + card(sh, 'stkRShield', p('stkRShield1') + p('stkRShield2') + p('stkRShield3', 'srm'))
+    + card(ic('warn'), 'stkRMiss', `<dl>${row('stkRMissA', 'stkRUse1', 1)}${row('stkRMissB', 'stkRUse2', 2)}${row('stkRMissC', 'stkRReset', 0)}</dl>` + p('stkRMiss1'), 'risk');
+  open('ovStkRules'); }
 // once-only messages (Shield used, streak lost, Shield earned, last chance…): shown as one toast when the app opens or comes back; the rest are marked seen
 function streakNotify(){
   if(!ui.setupDone || document.querySelector('.overlay.open')) return;
