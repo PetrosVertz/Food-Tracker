@@ -336,3 +336,12 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 - Round 1 closed 22 Dec 2026: full check 86 of 86 on the version combined with the new RECOVERY+ page; nine simulated lifters, none worse. 22 Dec: the part is called **Muscle Recovery** in the app (it confused the owner as "Training Load"; the text above keeps the old word).
 - 22 Dec, owner: "do all the rounds, when you finish 2 check fix and merge then move to round 3 without asking me until all are merged".
 - 22 Dec: another session made the set memory and next weights read how tired each muscle already is (decisions.md D31). Combined here: light workouts are left out first, then workouts at a similar tiredness are compared; a lift done clearly more tired never makes a workout "light".
+
+**Round 2** (branch `engines-1.0-r2`, 22 Dec 2026). Numbers: nine simulated lifters on the real app, 2 runs each, before Round 1 → after Round 2.
+- [x] 6 Beginners: up only when the best set reaches the top and no set falls under the range (beginner woman: increases she could not do 60% → 4%; beginner man 15% → 2%)
+- [x] 7 Weights that exist: 1 kg dumbbell steps under 10 kg, real kettlebells, the steps your own gym has (learned from your logs), extra reps first when the next weight is over 10% heavier; assisted machines read from the set with the least help (also in the set memory)
+- [x] 8 "Hasn't moved": beginner woman 13 → 0, intermediate 30 → 1, advanced improving slowly 46 → 3, cut 26 → 0, really stuck still found in every run. "Lighter week": 4-7 → 0 for every healthy lifter; the worn-out one is still found, once, in every run. (Changed while building: the plan's test compared two normal days with one lucky best day and still fired on healthy lifters; now the last two times are compared with what is typical, over all main lifts together.) No card says "come back stronger" any more; in a cut the coach calls held strength a success
+- [x] 9 Level from what you lift on one fixed scale (the 2027 ladder and its restart cannot move it) + the weekly set range by level
+- [x] 10 Another rep range: the weight comes from the same strength, a little light (5 × 120 kg → 100-105 kg for 8-12)
+- [x] 11 Calorie cut by body size, one rule for new targets and the coach's card; saved targets never change by themselves
+- [x] 12 Many or few reps no longer change what a set costs. Kept: a set that was clearly far from your best (under 60%, no reps in reserve logged) counts a little less, because that is closeness to failure, not light or heavy

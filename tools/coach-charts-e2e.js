@@ -183,10 +183,10 @@ const gem = o => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) 
     && /their maintenance is about 2450 kcal/.test(AthleteContext.build(Supervisor.spec('chef'), {}).text)), 'item 10: Correct It saves the answer, shows it in place of the line, and the coaches use it');
   await page.evaluate(() => document.querySelector('#knowsView [data-thkunfix="maint"]').click()); await sleep(300);
   ok(await page.evaluate(() => !!document.querySelector('#knowsView [data-thkoff="maint"]') && !profile.thinksFix), 'item 10: Undo on the corrected line brings the learned one back');
-  // Coaches 3.0 B5: 5 weeks of training with two main lifts dipping → the Gym Coach offers a lighter week; Show Me → a saved-workout card (Apply / Undo)
+  // Coaches 3.0 B5: 5 weeks of training, then the same weights for 3 reps less, two workouts in a row (Engines 1.0 fix 8: one bad day is no reason any more; much less weight on purpose is a light day) → the Gym Coach offers a lighter week; Show Me → a saved-workout card (Apply / Undo)
   await page.evaluate(() => { location.hash = '#today'; const t0 = new Date(), d = n => { const x = new Date(t0); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
     tpls.push({ id: 'tB5', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 120 }, { exId: 'cable_fly', sets: 3, reps: '10-12', rest: 60 }] }); saveG('tpl');
-    sessions.splice(0); let k = 0; for(let n = 40; n >= 1; n -= 3, k++){ const dr = n === 1 ? .85 : 1, S = (w, r) => [1, 2, 3].map(() => ({ type: 'N', w: String(Math.round(w * dr)), r: String(r), done: true }));
+    sessions.splice(0); let k = 0; for(let n = 40; n >= 1; n -= 3, k++){ const dr = n <= 4 ? 3 : 0, S = (w, r) => [1, 2, 3].map(() => ({ type: 'N', w: String(w), r: String(r - dr), done: true }));
       sessions.push({ id: 'b5' + k, date: d(n), start: d(n) + 'T18:00:00', tplId: 'tB5', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: S(100 + k * 2, 8) }, { exId: 'dips', sets: S(40 + k, 8) }, { exId: 'squat', sets: S(120 + k, 5) }] }); }
     saveG('ses'); profile.checkins.day.gym = null; Coach.dismiss('gym'); });
   await sleep(300); await page.evaluate(() => Coach.open('gym')); await sleep(700);

@@ -85,12 +85,12 @@ const freeze = o => { if(o && typeof o === 'object'){ Object.freeze(o); Object.v
   ok(L({ side: 'R' }) === 0 && L({ side: 'L' }) === 1, 'L/R pair counts once (on the L half)');
   ok(Math.abs(L({ drop: true }) - .4) < 1e-9, 'a drop under a set counts 40 %, not a full set');
   ok(L({ type: 'D' }) > L({}), 'a drop set counts a little more');
-  ok(C.setEffort({ done: true, w: 'abc', r: null }) === 1 && isFinite(C.setEffort({ done: true, rir: 'x' })), 'odd values do not produce NaN'); }
+  ok(C.setEffort({ done: true, w: 'abc', r: null }) === 1 && isFinite(C.setEffort({ done: true, rir: 'x' })), 'odd values do not produce NaN');
+  ok([3, 5, 8, 12, 20, 30].every(r => L({ r }) === 1), 'fix 12: 3 or 30 reps, a set is a set: sets done and closeness to failure decide'); }
 
 // 5b. Timed holds: the reps field holds SECONDS; rec.hold (seconds per rep-equivalent) turns them into reps, so a minute's plank is not "60 reps"
 { const plank = { id: 'plank', mu: { abs: 70, obliques: 30 }, p: 'core_stab', hold: 10 }, hang = { id: 'dead_hang', mu: { forearms: 50, lats: 30, upper_back: 20 }, p: 'hang', hold: 8 };
-  ok(C.setEffort(set({ r: 60 }), plank) === 1, 'a 60 s plank counts as a normal set (6 rep-equivalents), not a 60-rep light set');
-  ok(C.setEffort(set({ r: 60 })) < 1, 'without the hold factor 60 would read as 60 reps (the old, wrong reading)');
+  ok(C.setEffort(set({ r: 60 }), plank) === 1, 'a 60 s plank counts as a normal set');
   ok(C.setEffort(set({ r: 80 }), hang) === 1 && C.setEffort(set({ r: 80 }), plank) === 1 && isFinite(C.setEffort(set({ r: 'x' }), hang)), 'each hold has its own factor (80 s = 10 reps of a hang, 8 of a plank); odd values stay finite');
   const LIBH = { ...LIB, plank, dead_hang: hang }, exH = id => LIBH[id] || null;
   const idx = C.indexHistory([ses('h1', 30, [['plank', [set({ w: 0, r: 60 })]]])], exH, loadOf);

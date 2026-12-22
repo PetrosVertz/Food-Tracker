@@ -130,4 +130,14 @@ if(process.argv.includes('--inventory')){
     '| Exercise | Id | Equipment | Status | Engine / reason | Benchmark quality |', '|---|---|---|---|---|---|',
     ...rows.map(r => `| ${r.x.en} | \`${r.x.id}\` | ${r.x.e} | ${r.kind.replace('_', ' ')} | ${why(r.c)} | ${r.c && r.c.q ? r.c.q : ''} |`)];
   fs.mkdirSync(path.join(root, 'docs/rank'), { recursive: true }); fs.writeFileSync(path.join(root, 'docs/rank/RANK_V04_COVERAGE.md'), out.join('\n') + '\n'); console.log('     wrote docs/rank/RANK_V04_COVERAGE.md'); }
+// Engines 1.0 fix 9: the training level reads lifts on one fixed scale (rankStrength in the adapter): not the season's ladder, not its restart
+{ const c = {}; vm.createContext(c); const S = (id, date, w, r) => ({ date, exercises: [{ exId: id, sets: [{ w: String(w), r: String(r), done: true }] }] });
+  vm.runInContext(read('js/data/gym.js').replace(/^(const|let) /gm, 'var ') + '\n' + read('js/rank-engine.js') + '\n' + read('js/data/rank-bench.js').replace(/^const /gm, 'var ') + '\n' + read('js/data/rank-v04.js').replace(/^const /gm, 'var ') + '\n' + read('js/rank-v04.js').replace(/^const /gm, 'var ')
+    + '\nvar LIBM = Object.fromEntries(LIB_RAW.map(([id, en, el, eq, p, mu]) => [id, { id, en, e: EQ[eq], p, m: p === "cardio" ? "cardio" : "x", mu: {} }])); var exById = id => LIBM[id], isMainSet = z => z.type !== "W", profile = { sex: "m" }, weights = {}, targets = { bw: 80 }, sessions = [], active = null, todayKey = () => "2026-12-22";', c);
+  const at = (now, sessions, o) => { c.RANK4.now = Date.parse(now + 'T12:00:00Z'); c.sessions = sessions; c.targets = { bw: (o && o.bw) || 80 }; c.profile = { sex: o && 'sex' in o ? o.sex : 'm' }; return c.rankStrength(o && o.id || 'bench', o && o.from); };
+  const b = [S('bench', '2026-12-01', 100, 8)], d26 = at('2026-12-22', b), j27 = at('2027-01-10', b); console.log(`     level scale: bench 100 kg × 8 at 80 kg (man) = ${d26} in 2026, ${j27} in 2027`);
+  ok(d26 != null && d26 === j27, 'level scale: the same lift reads the same before and after the 2027 ladder and its restart');
+  ok(d26 === E.evaluate(cls('bench'), 'm', [{ date: '2026-12-01', bw: 80, sets: [{ w: 100, r: 8 }] }]).n, 'level scale: it is the 2026 ladder itself');
+  ok(at('2026-12-22', b, { bw: 120 }) < d26, 'level scale: the same bar at 120 kg body weight reads lower');
+  ok(at('2026-12-22', b, { sex: undefined }) === null && at('2026-12-22', b, { from: '2026-12-10' }) === null && at('2026-12-22', b, { id: 'treadmill' }) === null, 'level scale: no sex, no set in the window or cardio → null, never a guess'); }
 console.log(fails ? `\n${fails} of ${n} rank v0.4 checks failed` : `\nAll ${n} rank v0.4 checks pass.`); process.exit(fails ? 1 : 0);
