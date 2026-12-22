@@ -32,9 +32,11 @@ const RecoveryCore = (() => {
     significant: 25,       // % share of an exercise that makes a head matter for that exercise's warning
     primary: 40,           // % share that makes a head a primary mover
     dropChild: .4,         // a drop under another set adds 40 % of a set (it is not a new full set)
-    effort: { fail: 1.3, rir: [1.3, 1.15, 1, .9, .8], dropSet: 1.15, heavyReps: 1.08, lightReps: .85, negatives: 1.1, eccentric: 1.15 },
+    effort: { fail: 1.3, rir: [1.3, 1.15, 1, .9, .8], dropSet: 1.15, negatives: 1.1, eccentric: 1.15 },
     novelty: [1.15, 1.07, 1],  // first time / 1–2 times before / familiar (repeated-bout effect)
-    relInt: { hi: .92, hiX: 1.06, lo: .6, loX: .85 },
+    // Engines 1.0 fix 12: many or few reps no longer change what a set costs (studies do not show that light sets tire a muscle less: near failure they can take
+    // longer). Sets done and how close to failure decide. easy: a set with no reps in reserve logged whose estimated 1RM is under 60% of their best was far from failure
+    easy: { under: .6, x: .85 },
     calib: { min: .85, max: 1.2, needN: 3, step: .04, days: 90 },
     acuteHalfMin: 25,      // in-workout fatigue fades with a ~25 min half-life (separate from recovery)
     staleLogDays: 21,      // no logged workout for this long: "ready" only with low confidence
@@ -78,7 +80,6 @@ const RecoveryCore = (() => {
     let e = rir == null ? (z.type === 'F' ? E.fail : 1) : E.rir[Math.min(4, rir)];
     if(z.type === 'F' || z.fd) e = Math.max(e, E.fail);   // Patch 08: a finished failure drop (fd) is real failure work
     if(z.type === 'D') e *= E.dropSet;
-    const reps = repsOf(z, rec); if(reps >= 20) e *= E.lightReps; else if(reps > 0 && reps <= 5) e *= E.heavyReps;
     if(+z.ng > 0) e *= E.negatives;
     return (z.drop ? CFG.dropChild : 1) * e;
   }
@@ -111,7 +112,7 @@ const RecoveryCore = (() => {
       const ecc = /hinge|squat|lunge|rdl|split|nordic|bulgarian/i.test(`${rec.p || ''} ${x.exId}`) ? CFG.effort.eccentric : 1;
       const best = Math.max(0, ...recent.map(q => q.best));
       counted.forEach(z => { let e = setEffort(z, rec) * nov * ecc * (ownEffort(z) ? 1 : efX);
-        if(best > 0){ const v = e1(loadOf ? loadOf(x.exId, +z.w || 0) : (+z.w || 0), repsOf(z, rec)); if(v > 0){ const r = v / best; if(r >= CFG.relInt.hi) e *= CFG.relInt.hiX; else if(r < CFG.relInt.lo) e *= CFG.relInt.loX; } }
+        if(best > 0 && z.type !== 'F' && !z.fd && (z.rir == null || z.rir === '')){ const v = e1(loadOf ? loadOf(x.exId, +z.w || 0) : (+z.w || 0), repsOf(z, rec)); if(v > 0 && v < best * CFG.easy.under) e *= CFG.easy.x; }
         Object.entries(mu).forEach(([h, pc]) => { const o = out[h] = out[h] || { load: 0, sets: 0, rirSets: 0, failSets: 0, dropSets: 0, ex: [] };
           o.load += pc / 100 * e; if(exf) o.fl = (o.fl || 0) + pc / 100 * e * (exf[x.exId] ? exf[x.exId].f : 1);
           if(pc >= 10 && !z.drop){ o.sets++; if(z.rir != null && z.rir !== '') o.rirSets++; if(z.type === 'F' || z.rir === 0) o.failSets++; if(z.type === 'D') o.dropSets++; }
