@@ -80,6 +80,17 @@ const tapC = async (p, sel) => { await p.$eval(sel, e => e.scrollIntoView({ bloc
     let q = await p.evaluate(() => new Promise(res => { const t0 = performance.now(), seen = {}; const f = () => { const t = performance.now() - t0, sb = document.querySelector('#suppShow .spbox'), fc = document.querySelector('#dLog [data-eid="n1"]');
       if(sb && !sb.classList.contains('shold') && seen.box == null) seen.box = t; if(fc && !fc.classList.contains('lhold') && seen.food == null) seen.food = t; if(t < 1500) requestAnimationFrame(f); else res(seen); }; requestAnimationFrame(f); }));
     must(q.box != null && q.food != null && Math.abs(q.box - q.food) < 20, `then the box flies in together with the food (box ${Math.round(q.box)} ms, food ${Math.round(q.food)} ms)`);
+    // owner 22 Dec 2026: a redraw while the first food is still on its way, with the page left or a window over it, calls the fly-in off: box and food must simply be there
+    for(const [how, away, back] of [['the page is left', () => { location.hash = '#foods'; }, () => { location.hash = '#today'; }], ['a window opens over it', () => { openTargets(); }, () => close('ovTargets')]]){
+      await p.evaluate(() => { dayLog[curDay] = []; renderToday(); dayLog[curDay] = [{ id: 'c1', time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 }]; renderToday(); });
+      await p.evaluate(away); await p.waitForTimeout(80); await p.evaluate(() => renderAll()); await p.waitForTimeout(600); await p.evaluate(back); await p.waitForTimeout(700);
+      a = await p.evaluate(() => ({ box: document.querySelector('#suppShow .spbox').offsetHeight, food: document.querySelector('#dLog [data-eid="c1"]').offsetHeight }));
+      must(a.box > 0 && a.food > 0, `first food, then ${how} at once: the box and the food still show (box ${a.box} px, food ${a.food} px)`); }
+    // owner 22 Dec 2026: the glow on the card's edge is purple, gold once everything is taken, purple again when one is unticked
+    const glow = q => q.evaluate(() => { const x = document.createElement('i'); document.body.append(x); const v = k => { x.style.color = `var(${k})`; return getComputedStyle(x).color; }, sb = document.querySelector('#suppShow .spbox');
+      const bg = getComputedStyle(sb, '::before').backgroundImage, r = { v: getComputedStyle(sb).getPropertyValue('--sb-glow').trim(), gold: v('--t-gold'), supp: v('--t-supp'), bg }; x.remove(); return r; });
+    const g0 = await glow(p); await p.evaluate(() => suppTick('s1')); await p.waitForTimeout(1000); const g1 = await glow(p); await p.evaluate(() => suppTick('s1')); await p.waitForTimeout(300); const g2 = await glow(p);
+    must(g0.v === g0.supp && g1.v === g1.gold && g2.v === g2.supp && g0.bg !== g1.bg && g2.bg === g0.bg, `the card's edge glow: purple → gold when all are taken → purple when unticked (${g0.v} → ${g1.v} → ${g2.v})`);
     await p.evaluate(() => { dayLog[curDay] = [0, 1, 2].map(i => ({ id: 'l' + i, time: '12:00', kind: 'meal', refId: 'm2', name: 'Protein toast', amt: 300, unit: 'g', kcal: 500, p: 40, c: 50, f: 10 })); renderToday(); });
     await p.click('#advBtn'); await p.waitForTimeout(700);
     a = await p.evaluate(() => { const b = document.querySelector('#dSuppNeed .suppbox'); return b ? { txt: b.innerText.replace(/\s+/g, ' '), ic: !!b.querySelector('svg') } : null; });
@@ -87,7 +98,20 @@ const tapC = async (p, sel) => { await p.$eval(sel, e => e.scrollIntoView({ bloc
     // a supplement with no needs (melatonin) shows no box; yesterday shows no cards
     a = await p.evaluate(() => { supps = [{ id: 'm1', name: 'Melatonin', qid: 'melatonin', dose: 1, unit: 'mg', often: 'daily', times: ['bed'] }]; renderToday(); const box = $('dSuppNeed').innerHTML;
       curDay = addDays(todayKey(), -1); renderToday(); const y = document.querySelectorAll('#suppShow .sbr').length; curDay = todayKey(); renderToday(); return { box, y, t: document.querySelectorAll('#suppShow .sbr').length }; });
-    must(a.box === '' && a.y === 0 && a.t === 1, `no needs → no box; box only on today (yesterday ${a.y} rows, today ${a.t})`);
+    must(a.box === '' && a.y === 0 && a.t === 1, `no needs → no box; a day without foods has no Supplements box (yesterday ${a.y} rows, today ${a.t})`);
+    // owner 22 Dec 2026: "if you add it yesterday, it goes yesterday": the box is on the day the food is on and its ticks count for that day only
+    await p.evaluate(() => close('ovAdv')); await p.waitForTimeout(500);
+    await p.evaluate(() => { const y = addDays(todayKey(), -1); supps = [{ id: 's1', name: 'Creatine', dose: 5, unit: 'g', often: 'daily', times: ['any'], usualTime: '09:15', createdAt: addDays(y, -5) + 'T10:00:00Z' }, { id: 'nw', name: 'Zinc', dose: 1, unit: 'tab', often: 'daily', times: ['any'], createdAt: new Date().toISOString() }];
+      suppLog = {}; dayLog[y] = []; ui.suppOpen = true; curDay = y; renderToday(); dayLog[y] = [{ id: 'y1', time: '23:00', kind: 'meal', refId: 'm2', name: 'Soup', amt: 100, unit: 'g', kcal: 100, p: 5, c: 10, f: 2 }]; renderToday(); });
+    await p.waitForTimeout(1200); b = await box();
+    must(!!b && !b.hold && b.rows.length === 1 && b.rows[0].startsWith('Creatine'), `first food on yesterday: the box comes in there, without a supplement added only today (${b && b.rows.join(', ')})`);
+    await tapC(p, '#suppShow [data-stick]'); await p.waitForTimeout(500); b = await box();
+    a = await p.evaluate(() => ({ y: takesOf(addDays(todayKey(), -1), 's1').join(), t: takesOf(todayKey(), 's1').length }));
+    must(b.num === '1/1' && a.y === '09:15' && a.t === 0, `a tick there counts for yesterday, not today (yesterday ${a.y}, today ${a.t})`);
+    await p.evaluate(() => { const b = document.querySelector('#toast button'); if(b) b.click(); }); await p.waitForTimeout(300);
+    must(await p.evaluate(() => takesOf(addDays(todayKey(), -1), 's1').length === 0), 'Undo there takes it back from yesterday');
+    a = await p.evaluate(() => { const m = addDays(todayKey(), 1); dayLog[m] = [{ ...dayLog[curDay][0], id: 'm9' }]; curDay = m; renderToday(); const n = document.querySelectorAll('#suppShow .spbox').length; delete dayLog[m]; curDay = todayKey(); renderToday(); return n; });
+    must(a === 0, 'a day still to come has no box');
     // Light mode: the box and card text read
     const pl = await open(browser, port, { hash: '#today', light: true });
     const c = await pl.evaluate(() => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };

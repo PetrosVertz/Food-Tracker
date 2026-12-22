@@ -2211,7 +2211,7 @@ function ghLine(wv){ const W = 142, H = 44, n = wv.length, sm = wv.map((v, i) =>
   for(let i = 0; i < n - 1; i++){ const a = P[Math.max(0, i - 1)], b = P[i], e = P[i + 1], g = P[Math.min(n - 1, i + 2)];
     c += `C${f(b[0] + (e[0] - a[0]) / 6)},${f(cl(b[1] + (e[1] - a[1]) / 6))} ${f(e[0] - (g[0] - b[0]) / 6)},${f(cl(e[1] - (g[1] - b[1]) / 6))} ${f(e[0])},${f(e[1])}`; }
   const L = P[n - 1];
-  return `<svg class="ghline" viewBox="-5 0 ${W + 10} ${H}" aria-hidden="true"><path d="${c}L${W},${H - 0.5}L0,${H - 0.5}Z" class="ar"/><line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" class="base"/><path d="${c}" class="ln" pathLength="1"/><circle cx="${f(L[0])}" cy="${f(L[1])}" r="4" class="dot"/></svg>`; }
+  return `<svg class="ghline" data-gf viewBox="-6 0 ${W + 12} ${H}" aria-hidden="true"><g class="gf-s"><path d="${c}L${W},${H - 0.5}L0,${H - 0.5}Z" class="ar gf-a"/><line x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" class="base"/><g class="gf-r"><path d="${c}" class="ln gf-l"/></g><circle cx="${f(L[0])}" cy="${f(L[1])}" r="3.8" class="dot gf-tip"/></g></svg>`; }
 const GH_CI = { workouts: 'barbell', progress: 'progress', calendar: 'calendar', bolt: 'bolt' };   // owner 20 Dec: coloured tile icons (ui.js colorIcon)
 const ghHead = (ic, key, right) => `<div class="bth">${ic ? `<span class="btic">${GH_CI[ic] ? colorIcon(GH_CI[ic], 22) : svgIcon(ic, 18, 2)}</span>` : ''}<b>${esc(t(key))}</b>${right ? `<span class="btr">${right}</span>` : ''}</div>`;
 // the Workouts tile has two spiders, upper body and lower body, that slide over every 9 s exactly like the RECOVERY+ body (same timer, same motion): fewer spokes each, so the chart can be big
@@ -2241,11 +2241,7 @@ function ghGraphsIn(){ if(reducedMotion()) return; const A = (el, kf, o) => el &
     sp.querySelectorAll('.sh').forEach(sh => A(sh, [{ transform: 'scale(0)', opacity: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 900, delay: D + 120, easing: 'cubic-bezier(.3,1.25,.5,1)' }));
     sp.querySelectorAll('.dt').forEach((dt, i) => A(dt, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: D + 700 + i * 40, easing: 'ease-out' }));
     sp.querySelectorAll('.gsl b').forEach(b => countUp(b, 0, 900, D + 120)); });
-  { const g = $('ghProg'), ln = g.querySelector('.ghline .ln');
-    if(ln){ A(ln, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1100, delay: D + 150, easing: 'cubic-bezier(.45,0,.2,1)' });
-      A(g.querySelector('.ghline .ar'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: D + 950, easing: 'ease-out' });
-      const dot = g.querySelector('.ghline .dot'); if(dot){ dot.style.transformBox = 'fill-box'; dot.style.transformOrigin = 'center'; }
-      A(dot, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 420, delay: D + 1150, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+  { const g = $('ghProg'); graphFlow(g);
     g.querySelectorAll('.btstat.big b').forEach(b => countUp(b, 0, 900, D + 150));
     g.querySelectorAll('.ghmus span').forEach((r, i) => { A(r, [{ opacity: 0, transform: 'translate3d(-6px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 400, delay: D + 450 + i * 120, easing: 'cubic-bezier(.2,.9,.25,1)' });
       countUp(r.querySelector('b'), 0, 800, D + 450 + i * 120); }); } }

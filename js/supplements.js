@@ -105,7 +105,10 @@ function suppWaterFor(d){ return suppsDue(d).reduce((a, s) => { const q = suppIn
 // Motion: the box flies in with the first food (same move, same moment); the ring fills, the number rolls, a new tick fills and draws its check; open / close slides.
 // Supplements never count in any macro.
 const SB = { day: null, n: null, done: null, cnt: null, pop: 0, glow: 0 };
-function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';   // no supplements in the list (or none due today) → no box at all
+// owner 22 Dec 2026: the box belongs to the day the food is on (today or a past day), and its ticks count for that day. A past day lists only what was
+// already on the list then (or was ticked then); days to come have no box.
+function suppBoxList(d){ const now = todayKey(); if(d > now) return []; const L = suppsDue(d); return d === now ? L : L.filter(s => suppBorn(s) <= d || takesOf(d, s.id).length); }
+function suppBoxHtml(d){ const L = suppBoxList(d); if(!L.length) return '';   // no supplements in the list (or none due today) → no box at all
   const rows = L.map(s => { const done = !!takesOf(d, s.id).length, fresh = done && SB.day === d && SB.done && !SB.done.has(s.id);
     return `<div class="sbr${done ? ' done' : ''}${fresh ? ' tickin' : ''}" data-ssid="${s.id}"><span class="sbn"><span class="sbic">${suppPill(suppCatOf(suppInfo(s)), 22)}</span><b>${esc(suppName(s))}</b><span class="sbd">${fmt(s.dose)} ${esc(unitLabel(s.unit))}</span></span>
       <button class="sbx" type="button" data-stick aria-pressed="${done}" aria-label="${esc(t(done ? 'sbUntick' : 'sbTick', { n: suppName(s) }))}"><i>${svgIcon('check', 16, 2.8)}</i></button></div>`; }).join('');
@@ -117,16 +120,16 @@ function suppBoxHtml(d){ const L = suppsDue(d); if(!L.length) return '';   // no
     <span class="sbrg"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" class="trk"/><circle cx="20" cy="20" r="15" class="arc" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off(was)}" data-to="${off(n)}" transform="rotate(-90 20 20)"/></svg><b><span class="sbc">${cnt}</span>/${L.length}</b></span>
     <span class="sbht"><b>${esc(t('tabSupps'))}</b><span class="sbti">${suppPic(20)}</span></span><span class="sbch">${svgIcon('chevD', 20, 2.2)}</span></button>
     <div class="sbbody" id="sbBody"><div class="sbin">${rows}</div></div></div>`; }
-function renderSuppBox(d, nFoods){ const box = $('suppShow'), today = d === todayKey(); suppDefs();
-  const first = SB.day === d && SB.n === 0 && nFoods > 0 && today && !reducedMotion() && typeof LAND !== 'undefined' && LAND.wait.length;
-  const html = today && nFoods ? suppBoxHtml(d) : '';
+function renderSuppBox(d, nFoods){ const box = $('suppShow'); suppDefs();
+  const first = SB.day === d && SB.n === 0 && nFoods > 0 && !reducedMotion() && typeof LAND !== 'undefined' && LAND.wait.length;
+  const html = nFoods ? suppBoxHtml(d) : '';
   if(first && html) SB.pop = 1;   // waits hidden; the first food's landing (js/today.js landNext) brings it in at the same moment
   if(SB.pop && !(typeof LAND !== 'undefined' && LAND.wait.length)) SB.pop = 0;   // the food landing was called off (day changed, window opened): just show it
   setHTML(box, html); const sb = box.querySelector('.spbox');
-  if(sb && SB.pop) sb.classList.add('shold');
+  if(sb) sb.classList.toggle('shold', !!SB.pop);   // both ways: setHTML keeps an unchanged box, so a called-off landing must also take the hidden class off (owner 22 Dec: the box never showed)
   if(sb && SB.glow > Date.now()) sb.classList.add('glowin');   // a redraw mid-sweep keeps the glow going
   const arc = sb && sb.querySelector('.arc'); if(arc && arc.getAttribute('stroke-dashoffset') !== arc.dataset.to) requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute('stroke-dashoffset', arc.dataset.to)));
-  const L = today ? suppsDue(d) : [];
+  const L = suppBoxList(d);
   SB.day = d; SB.n = nFoods; SB.done = new Set(L.filter(s => takesOf(d, s.id).length).map(s => s.id)); SB.cnt = SB.done.size; }
 // owner: the box flies in together with the first food, same move and timing as the food (called by landNext in js/today.js)
 function suppPop(){ if(!SB.pop) return; SB.pop = 0; const sb = document.querySelector('#suppShow .spbox'); if(!sb || !sb.classList.contains('shold')) return;
@@ -134,9 +137,9 @@ function suppPop(){ if(!SB.pop) return; SB.pop = 0; const sb = document.querySel
   sb.animate([{ opacity: 0, transform: 'translate3d(110%,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1.05)' }); }
 function suppBoxToggle(){ const sb = document.querySelector('#suppShow .spbox'); if(!sb) return; ui.suppOpen = !ui.suppOpen; saveUI();
   sb.classList.toggle('open', ui.suppOpen); sb.querySelector('[data-stog]').setAttribute('aria-expanded', String(ui.suppOpen)); Phone.haptic(); }
-// tick = taken now; tick a ticked one = not taken today (Undo in the toast either way)
-function suppTick(id){ const d = todayKey(), s = supps.find(x => x.id === id); if(!s) return; const before = takesOf(d, id).slice();
-  setTakes(d, id, before.length ? [] : [nowHM()]); Phone.haptic(); renderAll();
+// tick = taken now (on a past day: at its usual time); tick a ticked one = not taken that day (Undo in the toast either way)
+function suppTick(id, d = todayKey()){ const s = supps.find(x => x.id === id); if(!s) return; const before = takesOf(d, id).slice();
+  setTakes(d, id, before.length ? [] : [d !== todayKey() && s.usualTime || nowHM()]); Phone.haptic(); renderAll();
   toast(t(before.length ? 'sbUntaken' : 'snTaken', { n: suppName(s) }), t('undo'), () => { setTakes(d, id, before); renderAll(); }, 'capsule'); }
 // Full Breakdown: one small box with a ! that says which supplement changes what (water added to the day; carbs / protein to have with it)
 function suppNeedBoxHtml(d){ const rows = [];

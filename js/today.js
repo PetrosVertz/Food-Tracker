@@ -729,7 +729,7 @@ function landSeen(d, entries){ const ids = entries.map(e => e.id), shown = !$('p
 function landTotals(d){ const tot = dayTotals(d); if(!LAND.wait.length || LAND.day !== d) return tot;
   (dayLog[d] || []).forEach(e => { if(LAND.wait.includes(e.id)) Object.keys(tot).forEach(k => { tot[k] -= +e[k] || 0; }); }); return tot; }
 const landCard = id => [...$('dLog').children].find(c => c.dataset.eid === String(id));
-function landHold(){ LAND.wait.forEach(id => { const c = landCard(id); if(c) c.classList.add('lhold'); });
+function landHold(){ const w = new Set(LAND.wait.map(String)); [...$('dLog').children].forEach(c => c.classList.toggle('lhold', w.has(c.dataset.eid)));   // both ways: a called-off landing shows its foods again
   if(LAND.wait.length && !LAND.tm){ LAND.gap = LAND.wait.length > 1 ? Math.min(800, 1600 / (LAND.wait.length - 1)) : 800; LAND.tm = setTimeout(landNext, 300); } }   // 300 ms: the Log Food window is closing
 function landNext(){ LAND.tm = 0;
   if(todayCovered()){   // a window covers My Food Log (e.g. added from the coach chat): no one would see it, so they are simply there
@@ -770,7 +770,7 @@ function renderToday(){
   const hasY = !entries.length && !!(dayLog[addDays(d, -1)] || []).length;   // owner 17 Dec: nothing logged + yesterday has foods → "Yesterday's Log" + reuse button on the left
   $('copyYesterday').classList.toggle('hide', !hasY); $('dEatenFold').classList.toggle('hasy', hasY);
   renderPlan();
-  renderSuppBox(d, entries.length);   // owner 17 Dec (design C): today's Supplements box, only once the day has a food (not in any macro)
+  renderSuppBox(d, entries.length);   // owner 17 Dec (design C): the shown day's Supplements box (today or a past day), only once that day has a food (not in any macro)
   try{ renderTodayRec(); }catch(e){}
   (dayLog[curDay] || []).filter(e => e.kind === 'quick').forEach(e => { const c = document.querySelector(`#dLog [data-eid="${e.id}"] .eamt`); if(c) c.textContent = t('qaTag'); });
   const n = (dayLog[curDay] || []).length; $('dEatenN').textContent = n ? ` · ${n}` : ''; $('dEatenFold').classList.toggle('nolog', !n);
