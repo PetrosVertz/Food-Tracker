@@ -51,14 +51,14 @@ const shots = process.env.SHOTS || '/tmp';
           const fi = getComputedStyle(fl).getPropertyValue('--fi').trim(), tmp = document.createElement('i'); tmp.style.color = fi; document.body.appendChild(tmp); const want = getComputedStyle(tmp).color; tmp.remove();
           const fill = getComputedStyle(fl.querySelector('.fl-fx .fl-o')).fill;
           const bub = document.querySelector('.stkbub b'), bfl = document.querySelector('.stkbub .flame');
-          return { cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
+          return { cls: fl.className, fg: getComputedStyle(num).color, want, bg, fill, anim: fl.querySelectorAll('animate').length, white: fl.querySelectorAll('.fl-hi,.fl-sh').length, gw: !!fl.querySelector('.fl-gw'), em: fl.querySelectorAll('.fl-em').length,
             ngw: !!fl.querySelector('.fl-ngw'), bubSame: !!(bub && bfl && bub.classList.contains('flnum') && getComputedStyle(bub).color === want),
             defs: document.querySelectorAll('#flDefs').length, h: Math.round(fl.getBoundingClientRect().height), sheetW: sheet ? sheet.getBoundingClientRect().width : 0 }; });
         const r = ratio(s.bg, s.fg), tag = `${light ? 'light' : 'dark'} ${n}`;
         must(s.fg === s.want, `${tag}: the number is the flame's colour (${s.fg})`);
         must(r >= 4.5, `${tag}: the number reads at ${r.toFixed(1)}:1 on its background (${s.bg})`);
         must(/url\("?#flG-/.test(s.fill), `${tag}: flame painted with its gradient (${s.fill})`);
-        must(s.anim >= 5 && s.gw && s.defs === 1, `${tag}: five moving layers, a glow behind, shared colours added once (${s.anim} / ${s.gw} / ${s.defs})`);
+        must(s.anim >= 4 && !s.white && s.gw && s.defs === 1, `${tag}: moving layers, no white shine line on it, a glow behind, shared colours added once (${s.anim} / ${s.gw} / ${s.defs})`);
         must(s.em === (n >= 365 ? 6 : n >= 100 ? 5 : n >= 30 ? 4 : n >= 15 ? 2 : 0) && s.ngw === (n >= 365), `${tag}: embers ${s.em}, neon aura ${s.ngw}`);
         must(s.bubSame, `${tag}: the streak bubble's number takes the flame's colour too`);
         must(s.h >= 44, `${tag}: the big flame in the streak window (${s.h} px tall)`);
@@ -102,7 +102,7 @@ const shots = process.env.SHOTS || '/tmp';
     // 7. Reduce Motion: a still flame (no moving layers), same colours
     p = await open(browser, port, { still: true }); await fake(p, 400); await p.evaluate(() => openStreak()); await p.waitForTimeout(400);
     const still = await p.evaluate(() => { const f = $('stkBody').querySelector('.flame'); return { anim: f.querySelectorAll('animate').length, paths: f.querySelectorAll('.fl-fx path').length }; });
-    must(still.anim === 0 && still.paths >= 5, `Reduce Motion: the flame stands still (${still.anim} moving layers, ${still.paths} shapes drawn)`);
+    must(still.anim === 0 && still.paths >= 4, `Reduce Motion: the flame stands still (${still.anim} moving layers, ${still.paths} shapes drawn)`);
     must(!p.errs.length, 'no page errors (Reduce Motion) ' + p.errs.join(' | '));
     await p.context().close();
   } catch(e){ fails++; console.log('FAIL  ' + (e && e.stack || e)); }

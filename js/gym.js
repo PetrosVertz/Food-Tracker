@@ -33,21 +33,59 @@ function exHistory(exId, excludeId){
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && (st.w !== '' || gymBwDash(exId)) && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
     const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
-    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), spot: exSpot(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
+    return { date: s.date, start: s.start, cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), tired: exTired(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
-// 0.7.11 #13 + #16 (owner): how fresh you were. An exercise's SPOT in a workout = the working sets already done before it that day (warm-ups,
-// drop stages and the Right half of a pair not counted). Read from the saved order of the workout, so nothing new is saved and old workouts
-// have it too. Live, before anything is ticked, the sets planned above the card count (the spot it will be done at).
+// a working set that counts as work done: no warm-up, drop stage, Right half of a pair or skipped side
 function exMain(s){ return !!s && s.type !== 'W' && s.side !== 'R' && !s.drop && !s.skip; }
-function exSpot(ses, xi){ let n = 0; (ses && ses.exercises || []).slice(0, Math.max(0, xi)).forEach(z => { if(!isCardio(z.exId)) n += (z.sets || []).filter(st => st && st.done && exMain(st)).length; }); return n; }
-function liveSpot(x){ const ex = active && active.exercises || [], xi = ex.indexOf(x); if(xi < 0) return null; let n = 0;
-  ex.slice(0, xi).forEach(z => { if(!isCardio(z.exId)) n += (z.sets || []).filter(exMain).length; }); return n; }
-// two spots are alike when they are within 4 sets, or within a third of the bigger one (fresh 0-4 · after 10 sets 6-14 · after 20 sets 14-26)
-var SPOT = { tol: 4, rel: 1 / 3, perSet: .004, max: .06 };
-function spotNear(a, b){ return Math.abs(a - b) <= Math.max(SPOT.tol, SPOT.rel * Math.max(a, b)); }
-// #16: a set done late in a workout was lifted tired, so for Strength by Muscle it counts a little more: +0.4 % per earlier set, at most +6 %
-function spotFactor(n){ return 1 + Math.min(SPOT.max, SPOT.perSet * Math.max(0, +n || 0)); }
+// Owner 22 Dec 2026: how TIRED an exercise's own muscles were when it was started, as an estimated % of strength lost. Two parts:
+//   muscle   every working set done before it, by how much it works the same muscles (a curl fully, a pull-up partly, a bench press not at all
+//            for biceps), fading with the time since that set (half after 45 min); up to 18 %
+//   general  the minutes already trained: .04 % a minute, up to 4 %
+// So chest, chest, chest, then curls = mostly fresh; curls after two other curls or after pull-ups = tired. The numbers are careful estimates
+// from exercise-order studies (sources and reasoning: decisions.md D31), not measurements. Real order and time come from each set's tick time (s.at), not from the card order; a set without a usable time is placed
+// 3 min after the one before it. Read-only, nothing new is saved, so old workouts have it too.
+// weak / helper: the most tired muscle doing 15 %+ of the lift counts half of the answer (tired triceps hold a bench press back, not only their 25 %)
+// full: a muscle share of 50 %+ = one full set for it · sib: how much a set for another part of the same area counts (upper chest for mid chest)
+const TIRE = { full: 50, max: 18, per: 6, half: 45, perMin: .04, minMax: 4, weak: .5, helper: 15, setMin: 3, tol: 3, rel: 1 / 3, staleD: 56, sib: { chest: .7, back: .4, shoulders: .3 } };
+const tireMu = x => (x.att && typeof attShift === 'function' && attShift(x.exId, x.att)) || exById(x.exId).mu || {};
+// what one set of a counts as for b's muscles: 0 (nothing shared) … 1 (the same muscles)
+function tireShare(a, b){ const on = {}; Object.entries(a).forEach(([h, v]) => { on[h] = Math.min(1, v / TIRE.full); }); let sum = 0, all = 0, top = 0;
+  Object.entries(b).forEach(([h, v]) => { all += v; const g = HEADS[h] && HEADS[h][2], k = TIRE.sib[g] || 0;
+    const near = k ? Math.max(0, ...Object.keys(on).filter(q => q !== h && HEADS[q] && HEADS[q][2] === g).map(q => on[q])) * k : 0;
+    const k1 = Math.max(on[h] || 0, near); sum += v * k1; if(v >= TIRE.helper) top = Math.max(top, k1); }); return all ? Math.max(sum / all, (1 - TIRE.weak) * sum / all + TIRE.weak * top) : 0; }
+// the finished working sets of a workout with their minute: [{ xi, m }] in the order they were really done
+function tireSets(ses){ const t0 = +ses.clock0 || Date.parse(ses.start || '') || 0, out = [], same = {};
+  (ses.exercises || []).forEach((z, xi) => (z.sets || []).forEach(s => { if(!s || !s.done || !exMain(s)) return; const m = t0 && s.at ? (+s.at - t0) / 6e4 : NaN; out.push({ xi, at: s.at, m: m >= -1 && m <= 720 ? Math.max(0, m) : null }); }));
+  // typed sets that Finish ticked all at once share one time: that is not when they were done
+  out.forEach(o => { const k = Math.round(o.at / 1000); (same[k] = same[k] || new Set()).add(o.xi); }); let last = -TIRE.setMin;
+  out.forEach(o => { if(o.m !== null && same[Math.round(o.at / 1000)].size > 1) o.m = null; if(o.m === null) o.m = last + TIRE.setMin; last = o.m; });
+  return out.sort((a, b) => a.m - b.m || a.xi - b.xi); }
+// xi = the exercise's place in ses.exercises; live = the running workout: an exercise not started yet is placed after the open sets above it
+// (a saved workout's answers are kept until workouts or custom exercises are saved again; the running one is always worked out fresh)
+let TIRE_C = new WeakMap(); if(typeof Store !== 'undefined' && Store.onChange) Store.onChange(n => { if(n === 'sessions' || n === 'exCustom') TIRE_C = new WeakMap(); });
+function exTired(ses, xi, live){ if(live || !ses) return exTired0(ses, xi, live); let c = TIRE_C.get(ses); if(!c) TIRE_C.set(ses, c = {}); return c[xi] === undefined ? (c[xi] = exTired0(ses, xi)) : c[xi]; }
+function exTired0(ses, xi, live){ const xs = ses && ses.exercises || [], x = xs[xi]; if(!x) return 0; const ev = tireSets(ses), own = ev.find(o => o.xi === xi); let from, before;
+  if(own){ from = own.m; before = ev.slice(0, ev.indexOf(own)); }
+  else { before = ev.slice(); from = Math.max(live && ses.clock0 ? (Date.now() - ses.clock0) / 6e4 : 0, ev.length ? ev[ev.length - 1].m : 0);
+    const begun = (x.sets || []).some(s => s.type !== 'W' && (s.w !== '' || s.r !== ''));   // numbers typed here: it is being done now, whatever is still open above
+    if(live && !begun) xs.slice(0, xi).forEach((z, i) => { if(!z.ended) (z.sets || []).filter(s => exMain(s) && !s.done).forEach(() => { before.push({ xi: i, m: from }); from += TIRE.setMin; }); }); }
+  const mu = tireMu(x), sh = {}; let n = 0;
+  before.forEach(o => { if(sh[o.xi] === undefined) sh[o.xi] = tireShare(tireMu(xs[o.xi]), mu); n += sh[o.xi] * Math.pow(.5, (from - o.m) / TIRE.half); });
+  return TIRE.max * (1 - Math.exp(-n / TIRE.per)) + Math.min(TIRE.minMax, TIRE.perMin * from); }
+const liveTired = x => { const xi = active && active.exercises ? active.exercises.indexOf(x) : -1; return xi < 0 ? null : exTired(active, xi, true); };
+// about as tired: within 3 points, or within a third of the bigger one
+function tiredNear(a, b){ return Math.abs(a - b) <= Math.max(TIRE.tol, TIRE.rel * Math.max(a, b)); }
+// Strength by Muscle (0.7.11 #16, owner; by muscle since 22 Dec 2026): a lift done tired counts a little more. Only HALF of the estimate and at
+// most +6 %, so a wrong estimate cannot draw a gain or a loss that never happened.
+const TIRE_SBM = { part: .5, max: .06 };
+function tiredFactor(v){ return 1 + Math.min(TIRE_SBM.max, TIRE_SBM.part * Math.max(0, +v || 0) / 100); }
+// a set done at tiredness `was`, careful for tiredness `now`: a little less weight (or fewer reps when the weight cannot go down by so little).
+// Only ever lighter: tired numbers are never raised to guess a fresh set.
+function tiredSet(exId, w, r, was, now){ w = +w || 0; r = +r || 0; if(!(now > was) || tiredNear(was, now) || !(r > 0)) return { w, r }; const f = (1 - now / 100) / (1 - was / 100);
+  if(isHold(exId)) return { w, r: Math.max(1, Math.round(r * f)) };
+  const w2 = w > 0 && !gymBwDash(exId) ? Math.min(w, r25(w * f, exById(exId).e)) || w : w, k = w > 0 && !gymBwDash(exId) ? w / w2 : 1;
+  return { w: w2, r: Math.max(1, Math.min(r, Math.round(30 * ((1 + r / 30) * f * k - 1)))) }; }
 function lastSessionDate(){ const s = sessions.slice().sort((a, b) => b.start.localeCompare(a.start))[0]; return s ? s.date : (profile.gymLast || null); }
 
 function comebackFactor(){ if(!comeback) return 1; const k = sessions.filter(s => s.start > comeback.at).length; return Math.min(1, comeback.base + .05 * k); }
@@ -157,16 +195,19 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
   const list = sessions.filter(s => s.id !== exclId && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
     .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
   if(!list.length) return out;
-  // #13: when some past workouts had this exercise at a spot like today's, only those are remembered (tired numbers for a tired spot,
-  // fresh ones when fresh); none like it = every workout, as before
-  { const now = x.spot != null ? x.spot : liveSpot(x); if(now != null){ const near = list.filter(e => spotNear(exSpot(e.ses, e.ses.exercises.indexOf(e.z[0])), now)); if(near.length && near.length < list.length) list.splice(0, list.length, ...near); } }
+  // #13 (finer since 22 Dec 2026, exTired): when some past workouts had this exercise about as tired as today, only those are remembered.
+  // None like it (or only ones 8+ weeks older than the newest) = every workout, and fresher numbers are made a little lighter (tiredSet)
+  const now = liveTired(x), was = new Map();
+  if(now != null){ list.forEach(e => e.z.forEach(z => was.set(z, exTired(e.ses, e.ses.exercises.indexOf(z)))));
+    const near = list.map(e => ({ ses: e.ses, z: e.z.filter(z => tiredNear(was.get(z), now)) })).filter(e => e.z.length);
+    if(near.length && (memDay(list[0].ses) - memDay(near[0].ses)) / 864e5 <= TIRE.staleD) list.splice(0, list.length, ...near); }
   const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
   // the run of sessions since the last long gap (newest first)
   let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
   const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
   list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets), mine = bySes[ses.id] = bySes[ses.id] || {};
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
-      const o = { w: String(s.w), r: String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; if(s.side === 'L' && s.ul === 1) o.ul = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      const a = now != null && s.type !== 'W' ? tiredSet(x.exId, s.w, s.r, was.get(z), now) : null, o = { w: a && a.w !== +s.w ? String(a.w) : String(s.w), r: a && a.r !== +s.r ? String(a.r) : String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; if(s.side === 'L' && s.ul === 1) o.ul = 1; Object.defineProperty(o, 'sid', { value: ses.id });
       if(!mine[k]) mine[k] = o;
       if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       out[k] = o; best[k] = memScore(s); }); }));
@@ -362,14 +403,14 @@ function markPages(){ const body = $('sesBody'); if(!body) return; const r = bod
   const ex = active ? active.exercises : [];
   dotsDraw($('sesDots'), cards.map(c => !!(ex[+c.dataset.x] && ex[+c.dataset.x].ended)), cur);
   body.dataset.cur = cur; return cur; }
-// press and hold (End Workout, Discard): a fill sweeps across the button and the action runs when it is full. Letting go early does nothing
+// press and hold (End Workout, Discard, Skip / Workout on the Gym Day pill): a fill sweeps across the button and the action runs when it is full. Letting go early does nothing
 // (a quick tap shows how it works). Enter / Space still work for keyboards.
 function holdButton(btn, ms, hint, fn){
   const fill = document.createElement('i'); fill.className = 'hfill'; fill.setAttribute('aria-hidden', 'true'); btn.prepend(fill); btn.classList.add('holdbtn'); btn.style.setProperty('--hold', ms + 'ms');
   let tm = 0, t0 = 0;
   const stop = () => { if(!tm) return; clearTimeout(tm); tm = 0; btn.classList.remove('holding'); if(Date.now() - t0 < ms * .5) toast(t(hint), undefined, undefined, 'hold'); };
   btn.addEventListener('pointerdown', e => { if(e.button > 0 || tm) return; t0 = Date.now(); btn.classList.add('holding'); Phone.haptic();
-    tm = setTimeout(() => { tm = 0; btn.classList.remove('holding'); Phone.haptic(); fn(); }, ms); });
+    tm = setTimeout(() => { tm = 0; btn.classList.remove('holding'); if(!btn.isConnected) return; Phone.haptic(); fn(); }, ms); });   // redrawn away while held: do nothing
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => btn.addEventListener(k, stop));
   btn.addEventListener('click', e => { if(e.detail === 0) fn(); });
   btn.addEventListener('contextmenu', e => e.preventDefault()); }
@@ -1391,25 +1432,31 @@ function exTiles(list, key, vias, have){ have = have || new Set();
 
 // 0.7.9: cardio list starts with the machines people use most
 const CARDIO_FIRST = ['treadmill', 'bike', 'rower', 'elliptical', 'stairs', 'walking'], cardioRank = id => { const i = CARDIO_FIRST.indexOf(id); return i < 0 ? 99 : i; };
-// gym-day card on Today (0.6.9): can't be hidden (no ✎ / ✕); the pills sit on the right.
-// With no gym time set, tapping anywhere else on the card opens the time picker.
-// 0.7.2: the diagonal Workouts icon on the left; Start (today only) next to Skip opens today's planned workout in one tap; Resume while one is running.
-// 0.8 (24 Nov): the gym-day card on My Food Log is one slim line: the gym icon + "Gym Day" (or "Rest Day"), then a small accent Start and a
-// grey Skip text button. No time and no streak here (the streak is the bubble in the top left). A long press on the card also skips
-// (used when the phone is too narrow to show Skip). 0.6.9 named it Gym Day / Rest Day; the old "Gym Today" label is gone.
+// gym-day card on Today (0.6.9): can't be hidden. Workout (today only) opens today's planned workout; Resume while one is running; Done once trained.
+// The gym-day card on My Food Log is one slim pill as wide as its content, centred (owner 22 Dec): icon + "Gym Day" / "Rest Day" + streak, then a red
+// Skip and an accent Workout, both press and hold. Nothing else goes in here: no workout name, no time, no second line (owner rule).
 function renderTodayRec(){
   const el = $('dRec'); if(el) el.innerHTML = '';
   const isToday = daysUntil(curDay) === 0, di = dayInfo(curDay), live = !!active && active.date === curDay, skipped = !!(days[curDay] && days[curDay].skipped);
   let lab, btns = '', gym = false;
-  if(di.type === 'gym'){ gym = true; lab = t('gymDay');
+  if(di.type === 'gym'){ gym = true; lab = t('gdGym');
     if(isToday && live) btns = `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>`;
+    else if(!live && sessions.some(s => s && s.date === curDay)) btns = `<span class="gddone">${svgIcon('check', 14, 3)}${t('gdDone')}</span>`;   // trained that day: a gold Done, nothing left to skip or start
     else if(!live) btns = `<button class="skipbtn" type="button" data-skipday>${t('skipGym')}</button>` + (isToday && !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''); }
-  else if(skipped){ lab = t('gymSkipped'); btns = `<button class="skipbtn" type="button" data-unskip>${t('undo')}</button>`; }
-  else{ lab = t('restDay');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
+  else if(skipped){ lab = t('gymSkipped'); btns = `<button class="undobtn" type="button" data-unskip>${t('undo')}</button>`; }
+  else{ lab = t('gdRest');   // a rest day has no Skip, but a Workout bubble (or Resume) when you feel like training anyway
     if(isToday) btns = live ? `<button class="gymstartbtn" type="button" data-gymresume>${t('gdResume')}</button>` : !active ? `<button class="gymstartbtn" type="button" data-gymstart>${t('gdWorkout')}</button>` : ''; }
-  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"${gym && !live ? ' data-gdhold' : ''}><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  $('dBlocks').innerHTML = `<div class="remind gdline${gym ? ' gym' : ' rest'}"><span class="gymdayic">${colorIcon(gym || skipped ? 'barbell' : 'bed', 24)}</span><b class="gdlab">${esc(lab)}</b><button class="stkbub gdstk" type="button" aria-label="Streak"></button>${btns ? `<div class="gymdaybtns">${btns}</div>` : ''}</div>`;
+  const sk = $('dBlocks').querySelector('[data-skipday]'), go = $('dBlocks').querySelector('[data-gymstart]');   // owner 22 Dec: both are press and hold, so a stray tap never skips or starts
+  if(sk) holdButton(sk, 700, 'holdSkip', () => skipGymDay());
+  if(go) holdButton(go, 500, 'holdStart', () => gymStartToday());
   if(typeof drawStkBubs === 'function') drawStkBubs();   // owner 17 Dec: the streak (icon + number, tap = streak window) sits right after the Gym Day / Rest Day title
+  gdFit();
 }
+// the pill never cuts its words: when they do not fit (long language, wide phone font, small screen, long streak) it gets tighter in two steps
+function gdFit(){ const L = document.querySelector('#dBlocks .gdline'); if(!L || !L.offsetWidth) return; L.classList.remove('tight', 'tighter');
+  const lab = L.querySelector('.gdlab'), cut = () => lab.scrollWidth > lab.clientWidth || L.scrollWidth > L.clientWidth;
+  if(cut()) L.classList.add('tight'); if(cut()) L.classList.add('tighter'); }
 
 // Start on the gym-day card: today's planned workout straight away; no plan → the same Saved Workouts sheet as the Gym tab's Start
 function gymStartToday(){
@@ -1420,10 +1467,10 @@ function gymStartToday(){
 }
 
 // ---------- workout streak: the weekly streak lives in js/streak.js (Change #13); this file only draws it ----------
-// Streak flame (owner note 10; redrawn 21 Dec 2026 in the food icon style: dark outline, shaded colours, cream shine): a living flame that grows with the streak.
+// Streak flame (owner note 10; redrawn 21 Dec 2026 in the food icon style: dark outline, shaded colours; no white shine line on it, owner 22 Dec): a living flame that grows with the streak.
 //   colour: Ember 1 · Crimson 10 · Azure 20 · Violet 50 · Emerald 100 · Frost 150 · Rose 200 · Ultraviolet 250 · Starfire 300 ·
 //           Golden Crown 365 (gold fire with neon flames burning inside it; the neon changes colour every 365 days)
-//   intensity (lv 0–4, 5 = a year): 5 a lick of fire breaks off the tip, breathing glow · 15 embers · 30 flare-ups + a second lick · 100 white-hot core + light sweep
+//   intensity (lv 0–4, 5 = a year): 5 a lick of fire breaks off the tip, breathing glow · 15 embers · 30 flare-ups + a second lick · 100 white-hot core
 //   150–300 each add their own touch (drifting embers, heartbeat, colour shift, a star glint at the tip)
 // The fire is three tongues; waves travel up each one and sway more towards its tip, and the inner fire follows a beat later. Every layer is a shape
 // redrawn as a smooth loop of 36 frames (SVG animate). The glow and the neon aura sit in still layers behind it, so a phone never re-blurs them
@@ -1470,16 +1517,14 @@ const flameFrames = (() => { const TAU = Math.PI * 2, cache = {}, f = v => Math.
   const fire = (th, lv, o, lags) => FLAME_TONGUES.map((T, i) => shape(spine(T, th, lv, Object.assign({}, o, { lag: lags[i] })))).join('');
   const edge = (P, a, b, side, inset) => P.slice(a, b + 1).map(p => [p[0] + side * Math.max(0, p[2] - inset), p[1]]);
   return lv => { if(cache[lv]) return cache[lv];
-    const L = { o: [], s: [], m: [], c: [], h: [], b: [] };
-    if(lv === 5){ const N = FLAME_STEPS * 2; for(let i = 0; i <= N; i++){ const th = TAU * (i % N) / N, body = spine(FLAME_YEAR.o[0], th, lv, {});
-        for(const k of ['o', 'b', 'm', 'c']) L[k].push(FLAME_YEAR[k].map(T => shape(spine(T, th, lv, {}))).join(''));
-        L.h.push(smooth(edge(body, 2, 4, -1, 4.6))); } return cache[lv] = L; }
+    const L = { o: [], s: [], m: [], c: [], b: [] };
+    if(lv === 5){ const N = FLAME_STEPS * 2; for(let i = 0; i <= N; i++){ const th = TAU * (i % N) / N;
+        for(const k of ['o', 'b', 'm', 'c']) L[k].push(FLAME_YEAR[k].map(T => shape(spine(T, th, lv, {}))).join('')); } return cache[lv] = L; }
     for(let i = 0; i <= FLAME_STEPS; i++){ const th = TAU * (i % FLAME_STEPS) / FLAME_STEPS, big = 0.607 + lv * 0.0105, body = spine(FLAME_TONGUES[0], th, lv, {});
       L.o.push(fire(th, lv, {}, [0, 0, 0]));                                                          // the whole fire
       const r = edge(body, 1, 4, 1, 0), back = edge(body, 1, 4, 1, 6.5).reverse(); back[0] = r[3]; back[3] = r[0]; L.s.push(smooth(r) + 'L' + smooth(back).slice(1) + 'Z');   // the shaded side
       L.m.push(fire(th, lv, { sx: big, sy: big, up: 3.6, amp: 1.05 }, [-0.55, 0.6, 1]));              // the inner fire, a beat behind
-      L.c.push(shape(spine(FLAME_TONGUES[0], th, lv, { sx: 0.36 + lv * 0.025, sy: 0.36 + lv * 0.035, lag: -1.1, amp: 0.9, up: 6.5 })));   // the hot core
-      L.h.push(smooth(edge(body, 2, 5, -1, 5.4))); }                                                  // the cream shine on the left
+      L.c.push(shape(spine(FLAME_TONGUES[0], th, lv, { sx: 0.36 + lv * 0.025, sy: 0.36 + lv * 0.035, lag: -1.1, amp: 0.9, up: 6.5 }))); }   // the hot core
     return cache[lv] = L; }; })();
 // the shared gradients, once per page (colours come from the .fl-<key> classes in workout.css)
 function flameDefs(){ if(document.getElementById('flDefs')) return;
@@ -1490,9 +1535,8 @@ function flameDefs(){ if(document.getElementById('flDefs')) return;
   document.body.insertAdjacentHTML('beforeend', `<svg id="flDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${g}`
     + `<linearGradient id="flA-uv" class="fl-uv" ${body}>${st(0, '--ab')}${st(0.45, '--am')}${st(1, '--ad')}</linearGradient>`
     + Array.from({ length: FLAME_NEON }, (x, i) => `<linearGradient id="flN-${i}" class="fl-n${i}" ${inner}>${st(0, '--fnh')}${st(0.45, '--fn')}${st(1, '--fnd')}</linearGradient>`).join('')   // the neon fire of each year
-    + `<linearGradient id="flSheen" class="fl-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--fsh);stop-opacity:0"/><stop offset="0.5" style="stop-color:var(--fsh);stop-opacity:.6"/><stop offset="1" style="stop-color:var(--fsh);stop-opacity:0"/></linearGradient>`
-    + `<clipPath id="flClip"><path d="${flameFrames(0).o[0]}"/></clipPath></defs></svg>`); }
-// size = the flame's height in px. 30 px and up is the big flame (glow, embers, light sweep, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
+    + '</defs></svg>'); }
+// size = the flame's height in px. 30 px and up is the big flame (glow, embers, neon aura, shaded side); smaller keeps the fire, the licks and the neon line
 function flameIcon(n, size){ flameDefs();
   const f = flameTier(n), s = size || 22, full = s >= 30, still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const dur = [2.5, 2.3, 2.1, 1.95, 1.8, 3.1][f.lv], fr = flameFrames(f.lv), rest = flameFrames(0).o[0];
@@ -1504,10 +1548,8 @@ function flameIcon(n, size){ flameDefs();
     + (f.lv >= 1 && !still ? `<g transform="translate(37 14)">${lick('a')}</g>` + (f.lv >= 3 ? `<g transform="translate(16 32)">${lick('b')}</g>` : '') + (f.lv >= 4 ? `<g transform="translate(53 38)">${lick('c')}</g>` : '') : '')
     + layer('o', `class="fl-o" fill="url(#flG-${f.key})"`) + (f.sig === 'shift' ? layer('o', 'class="fl-alt" fill="url(#flA-uv)"') : '')
     + (full && !f.year ? layer('s', 'class="fl-sd"') : '')
-    + (full && f.lv >= 4 ? `<g clip-path="url(#flClip)"><rect class="fl-sh" x="-40" y="-10" width="26" height="92" fill="url(#flSheen)"/></g>` : '')
     + layer('m', f.year ? `class="fl-ne" fill="url(#flN-${(f.year - 1) % FLAME_NEON})"` : `class="fl-m" fill="url(#flM-${f.key})"`)
     + layer('c', 'class="fl-c"')
-    + layer('h', 'class="fl-hi"')
     + (full && (f.year || f.sig === 'glint') ? '<path class="fl-gl" d="M42-9l1.4 7.6L51 0l-7.6 1.4L42 9l-1.4-7.6L33 0l7.6-1.4z"/>' : '')
     + '</svg>';
   const back = full ? `<svg class="fl-gw" viewBox="0 0 64 80" aria-hidden="true"><path d="${rest}"/></svg>`
@@ -3194,6 +3236,7 @@ function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.do
   if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
   if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };
   if(sug && sug.w != null && sug.act === 'lighten') return { text: t('tipLight', { w: fmt(sug.w), r: rr }), kind: 'recover' };
+  if(sug && sug.w != null && sug.act === 'tired') return { text: t('tipTired', { w: fmt(sug.w), r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'comeback') return { text: t('tipBack', { w: fmt(sug.w), r: rr }), kind: 'recover' };
   return null; }
 const GC_TIP_SEEN = new Set();   // screen state only: tips already shown in the chat this session
