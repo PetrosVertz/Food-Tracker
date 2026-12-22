@@ -224,9 +224,10 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check((run(16, 3.5, same, { lvl: 'beginner' }).flat('bench') || {}).weeks === 4 && run(24, 3.5, same, { lvl: 'advanced' }).flat('bench') === null, 'fix 8: a beginner is judged over 4 weeks; an advanced lifter needs 12');
   check(run(34, 3.5, (i, n) => i >= n - 4 ? [[70, 8], [70, 8]] : [[70 + q(i / 4) * 2.5, 8]], { x: (i, n) => i >= n - 4 ? { light: true } : {} }).flat('bench') === null, 'fix 8: light weeks do not make a growing lift look stuck');
   const dn = (k, sq) => run(12, 3, (i, n) => i >= n - k ? [[75, 8], [75, 8]] : [[80, 8], [80, 8]], sq ? { sq } : {}).drops();
-  check(dn(1).n === 0 && dn(1).of === 2, `fix 8: one bad day is one bad day (${JSON.stringify(dn(1))})`);
-  check(dn(2).n === 2, 'fix 8: two lifts clearly down two times in a row → counted'); check(dn(2, () => [[100, 8]]).n === 1, 'fix 8: only the one that is down counts');
-  check(run(12, 3, i => i % 2 ? [[70, 10], [70, 10]] : [[85, 5], [85, 5]]).drops().n === 0, 'fix 8: a lighter day for more reps is not a drop');
+  check(dn(1).level === '' && dn(1).of === 2, `fix 8: one bad day is one bad day (${JSON.stringify(dn(1))})`);
+  check(dn(2).level === 'clear' && dn(2).n === 2, 'fix 8: two lifts clearly down two times in a row → clear'); check(dn(2, () => [[100, 8]]).level === 'some', 'fix 8: one lift down → only a sign next to others, no card by itself');
+  { const n = [7, 8, 7, 7, 9, 7, 8, 7, 7, 7, 6, 7], f = i => [[80, n[i]], [80, 6]], g = i => [[120, n[(i + 5) % 12]], [120, 6]]; check(run(12, 3, f, { sq: g }).drops().level === '', 'fix 8: normal ups and downs of a rep after one lucky day are not a drop'); }
+  check(run(12, 3, i => i % 2 ? [[70, 10], [70, 10]] : [[85, 5], [85, 5]]).drops().level === '', 'fix 8: a lighter day for more reps is not a drop');
 }
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
 {

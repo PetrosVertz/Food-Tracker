@@ -708,10 +708,15 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
     sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {} };
   check(B.plan({ ...base, profile: { sex: 'f', age: 41 } }, { foods: [], profile: { sex: 'f' } }).next.profile.age === 41, 'age: an old backup without it imports and keeps yours');
-  const src = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8').match(/function calcTargets\(bw, goal, sex, hcm\)\{[\s\S]*?\n\}/)[0];
-  const cx = { profile: { sex: 'm', height: 180 }, Math }; vm.createContext(cx); vm.runInContext(src + ';this.f = calcTargets;', cx);
+  const src = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8').match(/const cutOff = [\s\S]*?function calcTargets\(bw, goal, sex, hcm\)\{[\s\S]*?\n\}/)[0];
+  const cx = { profile: { sex: 'm', height: 180 }, Math }; vm.createContext(cx); vm.runInContext(src + ';this.f = calcTargets; this.off = cutOff;', cx);
   const k25 = cx.f(80, 'recomp').gym.k; cx.profile.age = 45; const k45 = cx.f(80, 'recomp').gym.k;
   check(k25 === 2700 && k45 === 2550, `age: calcTargets uses it (80 kg, 180 cm man, recomp: 25 y → ${k25}, 45 y → ${k45} kcal on gym days)`);
+  // Engines 1.0 fix 11: a cut by body size: about 0.6% of body weight a week, never more than 20% under maintenance, on the week's average (3 gym days, 4 rest days)
+  const cut = (sex, bw, h, age) => { cx.profile = { sex, height: h, age }; const r = cx.f(bw, 'recomp'), c = cx.f(bw, 'cut'), m = (10 * bw + 6.25 * h - 5 * age + (sex === 'f' ? -161 : 5)) * 1.5, avg = (c.gym.k * 3 + c.rest.k * 4) / 7, d = m - avg;
+    return { d: Math.round(d), pct: d / m, wk: d * 7 / 7700 / bw, r: r.gym.k }; };
+  [['f', 50, 160, 28], ['f', 55, 163, 30], ['m', 85, 180, 30], ['m', 120, 185, 35]].forEach(a => { const x = cut(...a); check(x.pct <= .22 && x.wk <= .0067 && (x.pct >= .17 || x.wk >= .0055), `cut by body size: ${a[0]} ${a[1]} kg → ${x.d} kcal under (${(x.pct * 100).toFixed(0)}%, ${(x.wk * 100).toFixed(2)}% of body weight a week)`); });
+  cx.profile = {}; const p0 = cx.f(50, 'cut'), p1 = cx.f(100, 'cut'); check(p0.gym.k === 1450 && p0.rest.k === 1250 && p1.gym.k === 2750 && cx.f(80, 'bulk').gym.k === 2900 && cx.f(80, 'recomp').gym.k === 2650, `cut by body size: also without sex and height (50 kg ${p0.gym.k} / ${p0.rest.k}, 100 kg ${p1.gym.k}); bulk and recomp as before`);
 }
 
 // Coaches 3.0 B1: profile.dayFull (the answers to "Was that everything?") rides in the profile record: in backups, yours win, old backups import

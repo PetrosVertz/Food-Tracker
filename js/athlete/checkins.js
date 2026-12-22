@@ -22,7 +22,9 @@ const AthleteCheckins = (() => {
   const P = () => (typeof profile !== 'undefined' && profile) ? profile : null;
   const rec = () => { const p = P(); if(!p) return null; if(!p.checkins || typeof p.checkins !== 'object') p.checkins = { day: {}, off: {} }; p.checkins.day = p.checkins.day || {}; p.checkins.off = p.checkins.off || {}; return p.checkins; };
   const save = () => { try{ if(typeof saveProfile === 'function') saveProfile(); }catch(e){} };
-  const OFF = { bulk: 250, recomp: 0, cut: -450 };   // Coaches 3.0 B2: the goal's daily average vs real maintenance (as calcTargets)
+  // Coaches 3.0 B2: the goal's daily average against real maintenance, as calcTargets does it (a cut goes by body size: cutOff in js/ui.js, Engines 1.0 fix 11)
+  const OFF = { bulk: () => 250, recomp: () => 0, cut: (bw, m) => -cutOff(bw, m) };
+  const offBw = tg => { let w = null; try{ const tw = AthleteState.trendWeight && AthleteState.trendWeight(weights, 30); w = tw && tw.pts && tw.pts.length ? tw.pts[tw.pts.length - 1].kg : null; }catch(e){} return +w > 30 ? +w : +tg.bw > 30 ? +tg.bw : typeof bodyW === 'function' ? bodyW() : 75; };
   const S = () => typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions : [];
   const sday = s => s.date || String(s.start || '').slice(0, 10);
 
@@ -111,7 +113,7 @@ const AthleteCheckins = (() => {
       if(typeof AthleteCycle !== 'undefined' && AthleteCycle.quiet()) return null;   // B7: around a period a weigh-in can read high from water: wait
       const mt = AthleteState.maintenance(); if(!mt) return null;
       const gd = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length || 3 : 3;
-      const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal] - avg) / 50) * 50; if(Math.abs(sh) < 150) return null;
+      const avg = (gd * +tg.gym.k + (7 - gd) * +tg.rest.k) / 7; let sh = Math.round((mt.kcal + OFF[tg.goal](offBw(tg), mt.kcal) - avg) / 50) * 50; if(Math.abs(sh) < 150) return null;
       // Learning 1.0 batch 4: only when the maintenance range is narrow enough (not 'learning', ±300 or less) and the change is bigger than its doubt
       if(mt.sure === 'learning' || (mt.hi != null && Math.abs(sh) < mt.hi - mt.kcal)) return null; sh = Math.max(-400, Math.min(400, sh));
       const nx = x => ({ k: Math.round((+x.k + sh) / 50) * 50, p: +x.p, c: Math.max(0, Math.round((+x.c + sh / 4) / 5) * 5), f: +x.f }), fm = v => typeof fmt === 'function' ? fmt(v) : v;
@@ -140,14 +142,14 @@ const AthleteCheckins = (() => {
       for(const id of ids){ const f = GymIntel.flat(id); if(!f) continue; const n = typeof exName === 'function' ? exName(id) : id;
         return { key: 'stuck:' + id + ':' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (f.weeks * 7 * DAY)), text: T_('ciStuck', { n, w: f.weeks }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; }
       return null; } },
-    // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2 of the 3 most-done lifts clearly under their best of the
-    // last 6 weeks the last TWO times (GymIntel.drops, fix 8) → Show Me puts the Light Week switch as an Apply card (Engines 1.0 fix 4; before: a lighter copy of one workout)
+    // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2+ of the 4 most-done lifts clearly under what is typical
+    // for them the last TWO times (GymIntel.drops, fix 8) → Show Me puts the Light Week switch as an Apply card (Engines 1.0 fix 4; before: a lighter copy of one workout)
     { key: 'lighter', coach: 'gym', test(){
       // Engines 1.0 fix 4: not in a Light Week, nor in the three weeks after one (the switch, or two clearly easier workouts)
       const LS = easy(), li = S().filter(s => LS.has(s.id) && sday(s) >= back(21)); if((typeof lightWk === 'function' && lightWk()) || li.length >= 2 || li.some(s => s.light === true)) return null;
       const ss = S().filter(s => sday(s) >= back(42) && sday(s) < today());
       for(let w = 0; w < 5; w++) if(ss.filter(s => sday(s) >= back(7 * w + 7) && sday(s) < back(7 * w)).length < 2) return null;
-      const D = typeof GymIntel !== 'undefined' && GymIntel.drops ? GymIntel.drops() : { n: 0, of: 0 }, down = D.n;
+      const D = typeof GymIntel !== 'undefined' && GymIntel.drops ? GymIntel.drops() : { n: 0, level: '' };
       // Coaches 3.0 C8: or RECOVERY+ says fatigue has built up over weeks (5+ hard weeks in a row, no lighter week).
       // Fix 8: training steadily is not a reason by itself: hard weeks or caution days count only with a lift that is down, or when their own ratings stay very hard
       let wl = null; try{ wl = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot ? RecoveryPlus.snapshot().weeksLoad : null; }catch(e){}
@@ -155,8 +157,8 @@ const AthleteCheckins = (() => {
       // reason for the SAME check-in, with the same Apply card; there is no separate "deload" check-in any more
       const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : [], hc = H.length >= 14 ? H.filter(r => r.overall === 'caution').length : 0, hist = hc >= 10;
       // (a jump against the usual week is no longer a reason: it does not predict injury; it is information inside Muscle Recovery (Recovery Insights), engines-v1 section 3)
-      const built = !!(wl && wl.status === 'accumulating') && (!!wl.byEffort || down >= 1), lifts = down >= 2; if(!lifts && !built && !(hist && down >= 1)) return null;
-      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
+      const built = !!(wl && wl.status === 'accumulating') && (!!wl.byEffort || !!D.level), lifts = D.level === 'clear'; if(!lifts && !built && !(hist && D.level)) return null;
+      return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: D.n }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'lightWeek', args: { on: true }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
     // Engines 1.0 fix 3: a red mark ran out in the last 3 days (nobody tapped Mark As Healed) → ask once how it feels, instead of quietly calling it safe
     { key: 'markend', coach: 'gym', test(){ let F = []; try{ F = typeof injFlags !== 'undefined' ? injFlags : []; }catch(e){}

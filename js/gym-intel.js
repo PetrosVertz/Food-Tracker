@@ -118,12 +118,13 @@ const GymIntel = (() => {
   function flat(id){ if(inCut()) return null; const lv = typeof AthleteProfile !== 'undefined' && AthleteProfile.experienceLevel ? AthleteProfile.experienceLevel().level : '', N = FLAT[lv] || FLAT.intermediate, h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 14 * N); if(!h.length) return null;
     const L = h[h.length - 1], c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4), rec = c.filter(x => ago(x.start) <= 7 * N), old = c.filter(x => ago(x.start) > 7 * N); if(rec.length < Math.max(4, Math.round(N * .75)) || old.length < 3) return null;
     const late = l => median(l.slice(Math.floor(l.length / 2)).map(x => x.e1n)), best = l => Math.max(...l.map(x => x.e1n)); return late(rec) <= late(old) * 1.005 && best(rec) <= best(old) * 1.005 ? { weeks: N } : null; }
-  // drops(): of the three lifts done most in the last 6 weeks, how many were clearly down (4.5%+ under their best) the last TWO times? One bad day is one bad day.
+  // drops(): the four lifts done most in the last 6 weeks, the last TWO times against what is TYPICAL for each (the median of the times before; one lucky best day
+  // is not the measure). level 'clear' = two or more lifts 3.5%+ under it both times and all of them together 3%+ down; 'some' = one lift, 2.5%+ together (only next
+  // to another sign of tiredness). Picked on simulated lifters: healthy ones never set it off, a worn-out one always does. → { n, of, avg, level: '' | 'some' | 'clear' }
   function drops(){ const n = {}, S = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.start && ago(s.start) <= 42); S.forEach(s => new Set((s.exercises || []).map(x => x && x.exId)).forEach(id => { if(id && lift(id)) n[id] = (n[id] || 0) + 1; }));
-    const top = Object.keys(n).filter(id => n[id] >= 4).sort((a, b) => n[b] - n[a]).slice(0, 3); let of = 0, down = 0;
-    top.forEach(id => { const h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 42), L = h[h.length - 1]; if(!L) return; const c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4); if(c.length < 4) return; of++;
-      const m = Math.max(...c.slice(0, -2).map(x => x.e1n)) * .955; if(c.slice(-2).every(x => x.e1n < m)) down++; });
-    return { n: down, of }; }
+    let of = 0, down = 0, sum = 0; Object.keys(n).filter(id => n[id] >= 4).sort((a, b) => n[b] - n[a]).slice(0, 4).forEach(id => { const h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 42), L = h[h.length - 1]; if(!L) return;
+      const c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4).map(x => x.e1n); if(c.length < 4) return; const b = median(c.slice(0, -2)), r = c.slice(-2), d = (r[0] + r[1]) / 2 / b - 1; of++; sum += d; if(d <= -.035 && r.every(v => v < b * .99)) down++; });
+    const avg = of ? sum / of : 0; return { n: down, of, avg, level: down >= 2 && avg <= -.03 ? 'clear' : down >= 1 && avg <= -.025 ? 'some' : '' }; }
 
   // the athlete's own rhythm: median days between workouts (last ~12), null with fewer than 3
   function cadence(){
