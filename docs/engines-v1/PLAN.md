@@ -332,3 +332,5 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 - [x] 4 Light weeks + the one-tap Light Week switch (simulated light-week lifter on the real app: usable next weights 26% → 100%, the other eight lifters unchanged; a workout rated High or harder is a bad day, never a light one)
 - [x] 5 One set counter (changed while building: muscles that only share a group, like biceps and triceps, are counted apart and the group shows its best trained one; adding them up would have shown 26 "arm" sets on a normal 6-day split)
 - [x] Training Load replaces Muscle Rest (section 3): Training Load 40 · Sleep 35 · Food 25. Food reads the last 3 days, sleep the last 3 nights; eating above the target never costs recovery points; the "1.5x more than usual" card is gone (information only). This also did the food message of fix 15
+- [x] 15 The food message (done together with Training Load)
+- Round 1 closed 22 Dec 2026: full check 86 of 86 on the version combined with the new RECOVERY+ page; nine simulated lifters, none worse. Open: the owner's choice of a name for Training Load; start of Round 2.
