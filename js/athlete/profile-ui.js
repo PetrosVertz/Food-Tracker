@@ -28,7 +28,7 @@ const ProfileUI = (() => {
       + `<div class="apro"><span>${E(T_('apWeight'))}</span><b>${E(w)}</b><small>${E(T_('apWeightWhere'))}</small></div>`
       + `<div class="apro"><span>${E(T_('apGoal'))}</span><b>${E(goal)}</b><small>${E(T_('apGoalWhere'))}</small></div>`
       + `<h3 class="sect">${E(T_('apTraining'))}</h3>`
-      + `<label>${E(T_('apExp'))}</label>${seg('exp', [['new', 'apExpNew'], ['some', 'apExpSome'], ['years', 'apExpYears']], v.experience)}`
+      + `<label>${E(T_('apExp'))}</label>${seg('exp', [['new', 'apExpNew'], ['mid', 'apExpMid'], ['some', 'apExpSome'], ['years', 'apExpYears']], v.experience)}`
       + `<label>${E(T_('apWhere'))}</label>${seg('at', [['gym', 'apAtGym'], ['home', 'apAtHome'], ['both', 'apAtBoth']], v.trainAt)}`
       + `<div class="apro"><span>${E(T_('apDays'))}</span><b>${E(v.trainDays ? T_('apDaysN', { n: v.trainDays }) : T_('apNotSet'))}</b><small>${E(T_('apDaysWhere'))}</small></div>`
       + (typeof Away !== 'undefined' ? `<div class="apro"><span>${E(T_('awTitle'))}</span><button type="button" class="btn small" data-away>${E(T_(Away.now() ? 'awDetails' : 'awSet'))}</button><small>${E(Away.now() ? T_('awOnQ', { d: Away.day(Away.now().from) }) : T_('awProfSub'))}</small></div>` : '')
