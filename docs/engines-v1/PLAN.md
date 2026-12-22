@@ -352,3 +352,9 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 - [x] 16 Proven by a test (20 → 20 hours), then fixed: "I recover slower" gives about 10% more hours, "faster" about 7% fewer, and their workouts keep counting for half; Undo takes it back
 - [x] 17 Logging a food no longer reads every workout again
 - [x] 18 The profile report's calorie targets, kcal and protein hit rates and food corrections were empty (its test used the same wrong names, so it never noticed); the coaches now also hear "moderate" sureness. No other part reads targets under a wrong name (searched)
+
+**Round 4** (branch `engines-1.0-r4`, 22 Dec 2026).
+- [x] 19 Sleep in one tap: "How Long Did You Sleep?" on the RECOVERY+ page (5 choices, Undo, the same tap takes it back). Never a pop-up, never a coach question; after 4 days without an answer it leaves the page and stays only in Recovery Insights. Only hours are known, so Sleep is worth 35 from the hours alone and no bedtime is made up. In backups; old backups import as before
+- [x] 20 A Shield for keeping your own plan 3 weeks in a row (any plan under 5 days, so a 2- or 4-day plan is not left out), on the day the third week's plan is met; never two in one week; finished weeks never earn one afterwards
+- [ ] 21 Real history: `tools/replay.js` is ready and tried on a made-up history. It waits for a backup file from Petros. The live coach test (`tools/coach-eval.js`) waits for an AI key through the secure form
+- [x] 22 The nine simulated lifters are a permanent test (`tools/lifters-e2e.js`, ~10 s, part of the full check). The app from before this work fails it for 6 of the 9

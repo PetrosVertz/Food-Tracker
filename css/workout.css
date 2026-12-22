@@ -1978,6 +1978,12 @@ button.cvchip{cursor:pointer;color:var(--t-accent-ink,var(--t-accent))}
 .rxtag.ok{background:color-mix(in srgb,var(--rx-ring) 20%,transparent);color:var(--rx-okt)}
 .rxbar2{display:block;height:8px;border-radius:8px;background:var(--rx-track);overflow:hidden} .rxbar2.sm{height:6px}
 .rxbar2 i{display:block;height:100%;width:var(--w,0);border-radius:inherit;background:var(--k,var(--rx-unk))}
+/* how long did you sleep: one row of five taps (Engines 1.0 fix 19) */
+.rxslp{padding:11px 14px 12px;background:var(--t-card);border:1px solid var(--t-edge);border-radius:24px;box-shadow:var(--rx-hi)}
+.rxslc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:9px}
+.rxslc button{min-height:44px;padding:4px 2px;border:1px solid var(--t-line);border-radius:14px;background:var(--t-card2);color:var(--t-text);font:inherit;font-size:13px;font-weight:700;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rxslc button.on{background:color-mix(in srgb,var(--rx-sl) 26%,var(--t-card));border-color:var(--rx-sl);color:var(--rx-sl-ink)}
+.rxslq{margin:10px 0 0;font-size:14px;font-weight:700}
 .rxwk p,.rxwkno{margin:6px 0 0;color:var(--t-muted);font-size:13.5px;line-height:1.4}
 /* the score: word + legend on the left, the ring on the right */
 .rstop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}

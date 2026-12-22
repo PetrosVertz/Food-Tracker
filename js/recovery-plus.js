@@ -596,7 +596,7 @@ const RecoveryCore = (() => {
 const RecoveryPlus = (() => {
   const C = RecoveryCore, g = n => { try{ return (0, eval)(n); }catch(e){ return undefined; } };
   let cache = null, dirty = true, work = null, dirtyW = true;
-  const DEPS = new Set(['sessions', 'exCustom', 'gymPlan', 'tpls', 'days', 'dayLog', 'targets', 'weights', 'profile', 'settings']);
+  const DEPS = new Set(['sessions', 'exCustom', 'gymPlan', 'tpls', 'days', 'dayLog', 'targets', 'weights', 'sleepLog', 'profile', 'settings']);
   // Engines 1.0 fix 17: the slow part (every workout read again: who recovers how fast, the hard weeks) is redone only when something IT reads changes. Food reaches it in
   // one way only, the odd days (oddDay: very little food around a workout), so logging a meal recounts the food side and nothing else
   const DEPS_W = new Set(['sessions', 'exCustom', 'weights', 'profile', 'settings']);

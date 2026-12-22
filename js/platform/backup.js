@@ -7,6 +7,7 @@
 //   dayLog (food diary)                 add entries you don't have (by id)
 //   suppLog                             per day, the file's ticks are added over yours
 //   days, plans, weights, profile       yours win; the file only fills what you don't have
+//   NEW sleepLog (Engines 1.0)          yours win; hours that are not a number from 2 to 16 are skipped
 //   targets, gym plan                   only when you have none
 //   combos, sessions, tpls, exCustom    add the ones you don't have (by id)
 //   NEW logPhr, foodFix                 yours win; the file fills the rest
@@ -89,6 +90,8 @@ const Backup = (() => {
     fillMap('days', data.days, true);
     fillMap('plans', data.plans, true);
     fillMap('weights', data.weights, true);
+    // NEW (Engines 1.0 fix 19) sleepLog: hours slept, by wake-up day. Yours win; only real numbers of hours come in
+    if(isObj(data.sleepLog) && 'sleepLog' in cur) fillMap('sleepLog', Object.fromEntries(Object.entries(data.sleepLog).filter(([, h]) => typeof h === 'number' && h >= 2 && h <= 16)), true);
     if(isObj(data.targets) && !next.targets) next.targets = clone(data.targets);
     addMissing('combos', Array.isArray(data.combos) ? data.combos.filter(x => isObj(x) && goodId(x.id)) : [], () => true, bodyKey);
     fillMap('logPhr', data.logPhr, false);

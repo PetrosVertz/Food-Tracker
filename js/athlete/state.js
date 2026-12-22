@@ -367,7 +367,7 @@ const AthleteState = (() => {
     // RECOVERY+ is the one source (its snapshot: summaries and reason codes only, no food diary); the old map is only a fallback
     // deps = the engine's own inputs (custom exercise mappings, food / sleep switches, finished-day marks, weights, profile too); the slice is kept
     // only until the snapshot's validUntil (the next time a muscle changes state with time alone, at most 10 min)
-    recovery: { deps: ['sessions', 'exCustom', 'gymPlan', 'tpls', 'days', 'dayLog', 'targets', 'weights', 'profile', 'settings'], day: true, fn(){
+    recovery: { deps: ['sessions', 'exCustom', 'gymPlan', 'tpls', 'days', 'dayLog', 'targets', 'weights', 'sleepLog', 'profile', 'settings'], day: true, fn(){
       const R = g('RecoveryPlus');
       if(R && R.snapshot){ try{ const s = R.snapshot();
         if(s && s.v === 1 && s.groups){ const known = Object.values(s.groups).some(v => v.state !== 'unknown');

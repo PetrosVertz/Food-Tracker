@@ -57,7 +57,7 @@ function seed(sex, withHistory){
   }
   // 1. male, with history, dark: rules
   let p = await open({ sex: 'm' }); let s = await state(p);
-  ok(JSON.stringify(s.cards) === '["rxins","rxwk","rxbody2"]', `order: Recovery Insights, Workout Readiness, the body (${s.cards.join(', ')})`);
+  ok(JSON.stringify(s.cards) === '["rxins","rxslp","rxwk","rxbody2"]', `order: Recovery Insights, the sleep question, Workout Readiness, the body (${s.cards.join(', ')})`);
   { const g = await p.evaluate(() => { const b = [...document.querySelectorAll('#recFig svg')].map(x => x.getBoundingClientRect()), m = document.querySelector('#recFig path[data-h="biceps"]').getBoundingClientRect();
       return { n: b.length, h: b.map(x => Math.round(x.height)), side: b.length === 2 && b[1].left >= b[0].right && Math.abs(b[1].top - b[0].top) < 2, w: b.length === 2 ? Math.round(b[1].right - b[0].left) : 0, bw: Math.round(m.width) }; });
     ok(!s.fits && g.n === 2 && g.side && g.w >= 340 && g.h.every(h => h >= 430), `the body is big: front and back side by side, ${g.w} px wide, ${g.h.join(' and ')} px tall (was 290); the page scrolls`); }
@@ -135,6 +135,18 @@ function seed(sex, withHistory){
     await p.evaluate(() => { location.hash = 'gym-rec'; }); await p.waitForTimeout(500); if(!(await isOpen(p, 'ovRecWk'))){ await p.click('#gRecV [data-recwin="wk"]'); await p.waitForTimeout(700); }
     await p.click('#ovRecWkBd [data-lightwk]'); await p.waitForTimeout(400); ok(await p.evaluate(() => !lightWk() && !('lightWk' in JSON.parse(localStorage.getItem('ft.profile.v1')))), 'Light Week: a second tap turns it off again'); }
   await p.click('#ovRecWk .pbk'); await p.waitForTimeout(600);
+  // Engines 1.0 fix 19: how long did you sleep: one tap on the page, saved, in the score (hours only, no bedtime made up), Undo; asks again only until answered, and stops by itself
+  { const st = () => p.evaluate(() => { const s = recScoreOf().P.sl; return { row: !!document.querySelector('#gRecV .rxslp'), saved: (JSON.parse(localStorage.getItem('ft.sleep.v1') || '{}'))[todayKey()], pts: s.pts, max: s.max, only: s.only, none: !!s.none, tx: ($('gRecV').querySelector('.rslegs') || {}).innerText || '' }; });
+    let s = await st(); ok(s.row && s.none && s.saved == null, 'sleep: the question is on the page, nothing assumed');
+    if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_sleep.png') });
+    const box = await p.evaluate(() => [...document.querySelectorAll('#gRecV .rxslc button')].map(b => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), cut: b.scrollWidth > b.clientWidth + 1 }; })); ok(box.length === 5 && box.every(b => b.h === 44 && b.w >= 44 && !b.cut), 'sleep: five taps, each at least 44 × 44, no cut words ' + JSON.stringify(box[0]));
+    await p.click('#gRecV [data-slp="5.5"]'); await p.waitForTimeout(400); s = await st(); ok(!s.row && s.saved === 5.5 && s.only && s.max === 35 && s.pts === 18 && /Sleep:\s*18\/35/.test(s.tx), 'sleep: one tap (5–6 h) is saved, the question goes away, 18 of 35 points ' + JSON.stringify(s));
+    ok(await p.evaluate(() => { const r = athleteSleepRecords()[0], sn = RecoveryPlus.snapshot().support.sleep; return r.hoursOnly && sn && sn.status === 'possible_concern' && sn.confidence === 'low'; }), 'sleep: RECOVERY+ and the coaches read it (one short night, low confidence)');
+    await p.click('#gRecV [data-recwin="ins"]'); await p.waitForTimeout(800); const w = await p.evaluate(() => { const c = document.querySelector('#ovRecInsBd [data-rspart="sl"]'); return { on: (c.querySelector('.rxslc .on') || {}).textContent, lines: c.querySelectorAll('.rsline').length, bed: /Bedtime/.test(c.innerText), n: document.querySelectorAll('#ovRecInsBd .rshist .rsh').length }; });
+    ok(/5–6 h/.test(w.on) && w.lines === 1 && !w.bed, 'sleep: Recovery Insights shows the choice and the hours, no made-up bedtime'); if(shots){ await p.evaluate(() => document.querySelector('#ovRecInsBd [data-rspart="sl"]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_sleepins.png') }); }
+    await p.click('#ovRecInsBd [data-slp="7.5"]'); await p.waitForTimeout(400); s = await st(); ok(s.saved === 7.5 && s.pts === 35, 'sleep: changed in the window (7–8 h): 35 of 35');
+    await p.click('#ovRecInsBd [data-slp="7.5"]'); await p.waitForTimeout(400); s = await st(); ok(s.saved == null && s.none && s.row, 'sleep: the same tap again takes it back'); await p.click('#ovRecIns .pbk'); await p.waitForTimeout(600);
+    ok(await p.evaluate(() => { ui.slpAsk = { n: 4, d: addDays(todayKey(), -1) }; renderRecovery(); const gone = !document.querySelector('#gRecV .rxslp'); delete ui.slpAsk; saveUI(); renderRecovery(); return gone; }), 'sleep: left alone on 4 days, the page stops asking (it stays in Recovery Insights)'); }
   await p.click('#gRecHelp'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => $('ovRecHelp').classList.contains('open') && document.querySelectorAll('#recHelpBd .radc').length === 5 && document.querySelectorAll('#recHelpBd [data-recopt]').length === 2), '"?" opens the Recovery+ help window with 5 reasons and the food / sleep switches');
   await p.click('#recHelpBd [data-recopt="recNoSleep"]'); await p.waitForTimeout(300);
@@ -165,7 +177,7 @@ function seed(sex, withHistory){
   for(const [w, th, sx, lang] of [[320, 'light', 'f'], [375, 'dark', 'f'], [390, 'light', 'm'], [390, 'dark', 'f', 'el']]){
     p = await open({ sex: sx, theme: th, w, lang }); s = await state(p);
     ok(!s.overflow, `${sx} ${th} ${w}px${lang ? ' ' + lang : ''}: no sideways scroll`);
-    ok(s.cards.length === 3, `${sx} ${th} ${w}px: the three cards`);
+    ok(s.cards.length === 4, `${sx} ${th} ${w}px: the three cards and the sleep question`);
     if(shots) await p.screenshot({ path: path.join(shots, `rec_${sx}_${th}_${w}${lang ? '_' + lang : ''}.png`), fullPage: true });
     await p.close(); }
   // a large phone has the least left to scroll: the pills must still tuck away and the bar shrink
