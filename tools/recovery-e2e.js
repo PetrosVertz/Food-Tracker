@@ -80,6 +80,12 @@ function seed(sex, withHistory){
     chip: ($('ovRecMuBd').querySelector('.rschip') || {}).textContent || '', sure: document.querySelectorAll('#ovRecMuBd .rtsure').length, sel: document.querySelectorAll('#recFig .rxsel path').length, wk: document.querySelectorAll('#ovRecMuBd [data-recwkgo]').length }));
   ok((await isOpen(p, 'ovRecMu')) && /Arms/i.test(mu.t) && mu.zoom === 1 && mu.heads.length === 3 && /Needs Rest|Recovering/.test(mu.chip) && mu.sure === 1 && mu.sel > 0, `a tap on the biceps opens the Arms window (${mu.chip}; ${mu.heads.join(', ')}), the muscle breathes on the body`);
   ok(mu.wk >= 1, 'the muscle window lists the saved workouts that train it');
+  { const m = await p.evaluate(() => { const c = document.querySelector('#ovRecMuBd .rszoom'), v = c.querySelector('svg'), st = [...document.querySelectorAll('#ovRecMuBd .rsstats div')];
+      return { mask: getComputedStyle(v).maskImage, fill: v.clientWidth >= c.clientWidth - 1 && v.clientHeight >= c.clientHeight - 1, t: st.map(d => d.children[0].textContent), above: st.every(d => d.children[0].getBoundingClientRect().bottom <= d.children[1].getBoundingClientRect().top),
+        tall: ['ovRecIns', 'ovRecWk', 'ovRecMu'].every(i => $(i).querySelector('.sheet').classList.contains('pt')) }; });
+    ok(m.mask === 'none' && m.fill, 'the muscle picture fills its card edge to edge, no vignette');
+    ok(m.t.join() === 'Hard Sets,Last Trained,Recovered' && m.above, 'Hard Sets, Last Trained, Recovered: titles above their boxes');
+    ok(m.tall, 'the three RECOVERY+ windows use the tall size'); }
   if(shots) await p.screenshot({ path: path.join(shots, 'rec_m_dark_390_muscle.png') });
   { const g0 = await p.evaluate(() => { const b = document.querySelector('#ovRecMuBd [data-recswap]'); return b ? b.dataset.recswap : null; });
     if(g0){ await p.click(`#ovRecMuBd [data-recswap="${g0}"]`); await p.waitForTimeout(800);
