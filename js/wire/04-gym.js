@@ -571,7 +571,6 @@ $('gRecV').addEventListener('click', e => {
   const p = e.target.closest('#recFig path[data-h]'), g = p && RecoveryCore.GROUP[p.dataset.h];
   if(g && (RecoveryPlus.compute().tr.evidence.sessionsTotal || injShown().some(f => f.head ? RecoveryCore.GROUP[f.head] === g : f.group === g))){ Phone.haptic(); recMuOpen(g); }   // no workouts yet: only a marked muscle opens
 });
-addEventListener('resize', () => recFit(), { passive: true }); addEventListener('hashchange', () => setTimeout(recFit, 60));
 // Recovery Insights: a part in the legend glides to its card
 $('ovRecInsBd').addEventListener('click', e => { const j = e.target.closest('[data-rsjump]'); if(!j) return; const c = $('ovRecInsBd').querySelector(`[data-rspart="${j.dataset.rsjump}"]`); if(!c) return;
   Phone.haptic(); c.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); c.classList.remove('rsflash'); void c.offsetWidth; c.classList.add('rsflash'); });

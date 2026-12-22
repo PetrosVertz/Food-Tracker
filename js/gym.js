@@ -1020,22 +1020,24 @@ function recAgoShort(ms){ if(!ms) return ''; const h = (Date.now() - ms) / 36e5;
 // how far through its rest a head is: time since its last hard sets ÷ (that + the hours left)
 function recPct(h){ const tr = RecoveryPlus.compute().tr, x = tr.heads[h]; if(!x || x.state === 'ready') return 100; if(x.state === 'unknown') return 0;
   const end = recLastEnd([h]), el = end ? Math.max(0, (Date.now() - end) / 36e5) : 0; return Math.max(1, Math.min(99, Math.round(100 * el / Math.max(1, el + x.hours)))); }
-function recFigure(r){ r = r || RecoveryPlus.compute(); const tr = r.tr;
+// the page body: front and back side by side across the whole card, at one scale (each side's share of the width = its drawing's width)
+function recFigure(r){ r = r || RecoveryPlus.compute(); return ['front', 'back'].map(v => `<span style="flex:${RA_DATA[raSex(recSex())][v[0]].box[2]} 1 0">${recFigSide(r.tr, v)}</span>`).join(''); }
+function recFigSide(tr, view){ const P = 'rec' + view[0];
   // recovering / needs-rest muscles get a soft glow of their own colour: a blurred copy drawn UNDER the muscles (it shows only in the seams
   // and around the edge, never over a neighbour); an SVG filter, no CSS filter on paths
-  const s = recoveryAnatomySVG({ sex: recSex(), view: 'both', colorsByHead: recStateColors(tr), idPrefix: 'rec', maxWidth: 330, label: recFigLabel(r) }), glow = [];
+  const s = recoveryAnatomySVG({ sex: recSex(), view, colorsByHead: recStateColors(tr), idPrefix: P, maxWidth: 400 }), glow = [];
   s.replace(/<path d="([^"]+)" fill="([^"]+)" data-h="([a-z_]+)"\/>/g, (m, d, f, h) => { const k = REC_K((tr.heads[h] || {}).state); if(k === 'mid' || k === 'low') glow.push(`<path d="${d}" fill="${f}"/>`); return m; });
-  return !glow.length ? s : s.replace('<defs>', '<defs><filter id="recglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>')
-    .replace('<g stroke="none">', `<g filter="url(#recglow)" opacity=".75" aria-hidden="true">${glow.join('')}</g><g stroke="none">`); }
+  return !glow.length ? s : s.replace('<defs>', `<defs><filter id="${P}glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>`)
+    .replace('<g stroke="none">', `<g filter="url(#${P}glow)" opacity=".75" aria-hidden="true">${glow.join('')}</g><g stroke="none">`); }
 // the open muscle breathes gently on the body: a see-through copy of its paths fades in and out (css .rxsel; still with reduced motion)
-function recSelPaint(){ const svg = document.querySelector('#recFig svg'); if(!svg) return; svg.querySelectorAll('.rxsel').forEach(e => e.remove()); if(!REC_SEL) return;
+function recSelPaint(){ const svgs = document.querySelectorAll('#recFig svg'); if(!svgs.length) return; document.querySelectorAll('#recFig .rxsel').forEach(e => e.remove()); if(!REC_SEL) return;
   const tr = RecoveryPlus.compute().tr, v = tr.groups[REC_SEL], hs = new Set(v && v.heads.length ? v.heads : (v ? v.all : [])), D = RA_DATA[raSex(recSex())];
-  const d = ['f', 'b'].flatMap(f => D[f].p.filter(([id]) => hs.has(id)).map(([, p]) => p)); if(!d.length) return;
-  svg.insertAdjacentHTML('beforeend', `<g class="rxsel" aria-hidden="true">${d.map(p => `<path d="${p}"/>`).join('')}</g>`); }
-// ---------- RECOVERY+ page, owner 21 Dec 2026 (mock-up mockups/recovery-score): one screen, three cards ----------
+  ['f', 'b'].forEach((f, i) => { const d = D[f].p.filter(([id]) => hs.has(id)).map(([, p]) => p); if(!d.length || !svgs[i]) return;
+  svgs[i].insertAdjacentHTML('beforeend', `<g class="rxsel" aria-hidden="true">${d.map(p => `<path d="${p}"/>`).join('')}</g>`); }); }
+// ---------- RECOVERY+ page, owner 21 Dec 2026 (mock-up mockups/recovery-score): three cards, the page scrolls ----------
 // 1 Recovery Insights: one score out of 100 from Sleep 50 · Food 35 · Muscle Rest 15 (a ring, a piece per part, the earned part fills).
-// 2 The body: a plain card, no title; tap a muscle → its window (zoomed muscle, rest time, Strained / Injured).
-// 3 Workout Readiness: the saved workout that has recovered best.
+// 2 Workout Readiness: the saved workout that has recovered best.
+// 3 The body, big (front and back side by side, as wide as the card): a plain card, no title; tap a muscle → its window (zoomed muscle, rest time, Strained / Injured).
 // Windows: #ovRecIns (score details), #ovRecWk (every saved workout), #ovRecMu (one muscle); one opened from another slides inside it (open()).
 // Display only: nothing here writes workouts, plans, targets or logs. Sleep and food never change muscle colours or hours. A part with no data
 // (no sleep source yet, yesterday not logged) or switched off in the "?" window is left out: the score is worked out from the parts that are on.
@@ -1122,10 +1124,6 @@ function recGroupInfo(g){
     word: t({ inj: 'recStInj', str: 'recStStr', low: 'recLow', mid: 'recMid', ok: 'recReady', unk: 'recUnknown' }[k]) }; }
 const REC_KRANK = { inj: 0, str: 1, low: 2, mid: 3 };
 const recWatch = () => RecoveryCore.GROUPS10.map(recGroupInfo).filter(x => REC_KRANK[x.k] != null).sort((a, b) => REC_KRANK[a.k] - REC_KRANK[b.k] || b.hours - a.hours);
-// fit the page to one screen: the body card takes what is left between the pinned top and the bar (a small phone scrolls instead of shrinking it too far)
-function recFit(){ const v = $('gRecV'), pg = $('pgGym'); if(!v || !pg || v.classList.contains('hide')) return;
-  const top = v.getBoundingClientRect().top - pg.getBoundingClientRect().top + pg.scrollTop, pad = parseFloat(getComputedStyle(pg).paddingBottom) || 0;
-  v.style.setProperty('--rxh', Math.max(440, Math.floor(pg.clientHeight - top - pad)) + 'px'); }
 function renderRecovery(){
   const box = $('gRecV'); if(!box) return;
   const r = RecoveryPlus.compute(), tr = r.tr, hist = tr.evidence.sessionsTotal, sc = recScoreOf(), wl = recWkList(), best = wl.find(x => x.p != null) || wl[0];
@@ -1138,9 +1136,9 @@ function renderRecovery(){
       <span class="rxbar2"><i data-k="${k}" style="--w:${best.p || 0}%"></i></span></button>`;
   box.innerHTML = `<div class="rxone">
     <button class="rxins rxtapc" type="button" data-recwin="ins"><span class="rxwkh"><span class="rxct">${svgIcon('gauge', 18, 2.2)}${t('recInsT')}</span>${svgIcon('chevR', 16, 2.4)}</span>${recScoreTop(sc, false)}</button>
-    <section class="rxbody2${hist ? '' : ' rxnone'}"><div id="recFig">${recFigure(r)}</div></section>
-    ${wk}</div>`;
-  recFit(); requestAnimationFrame(recFit); setTimeout(recFit, 450); recSelPaint();   // again once the page is on screen (it can be drawn while still sliding in)
+    ${wk}
+    <section class="rxbody2${hist ? '' : ' rxnone'}"><div id="recFig" role="img" aria-label="${esc(recFigLabel(r))}">${recFigure(r)}</div></section></div>`;
+  recSelPaint();
   REC_SIG = recSig(); clearInterval(REC_T); REC_T = hist ? setInterval(recTick, 60000) : 0;
   if($('ovRecHelp') && $('ovRecHelp').classList.contains('open')) recHelpFill();
   ['ovRecIns', 'ovRecWk', 'ovRecMu'].forEach(id => { const o = $(id); if(o && o.classList.contains('open')) recWinFill(id, true); });
