@@ -171,6 +171,7 @@ const Profiler = (() => {
   function learned(){ const St = typeof AthleteState !== 'undefined' ? AthleteState : null, CT = typeof CoachThinks !== 'undefined' ? CoachThinks : null, AP = typeof AthletePicture !== 'undefined' ? AthletePicture : null; if(!St) return null;
     const h = att(() => St.habits(), null);
     return { typedExperience: (g('profile') || {}).expSelf || null, experience: att(() => St.experience(), null), habits: h ? { skips: h.skips, swaps: h.swaps, setsVsPlan: h.sets, reps: h.reps, plannedDays: h.plan, realDays: h.real, recovery: h.recov, recoveryFrom: h.recovBasis || null } : null,
+      lifts: att(() => St.lifts(), null), foodTiming: att(() => St.foodTiming(), null), missing: att(() => St.gaps(), null),
       facts: AP ? att(() => AP.facts().map(f => ({ key: f.key, value: f.value, from: f.src, sure: f.sure, ...(f.fixed ? { correctedByUser: true } : {}) })), []) : [], pageLines: CT ? att(() => CT.lines().map(l => ({ key: l.key, text: l.text, why: l.sub })), []) : [], hidden: CT ? att(() => CT.off(), []) : [] }; }
   // the same error many times is one line: how often, first and last time, and the app versions it was seen in
   function errorKinds(list){ const by = {}; (list || []).forEach(e => { const k = e.msg, o = by[k] || (by[k] = { msg: e.msg, places: [], times: 0, first: e.at, last: e.at, versions: [] }); o.times++; o.first = Math.min(o.first, e.at); o.last = Math.max(o.last, e.at); if(e.src && !o.places.includes(e.src)) o.places.push(e.src); if(e.v && !o.versions.includes(e.v)) o.versions.push(e.v); });
