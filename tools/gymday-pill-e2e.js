@@ -24,6 +24,8 @@ const look = p => p.evaluate(() => { const L = document.querySelector('.gdline')
     return { t: b.textContent, h: q.height, cr: (Math.max(x, y) + .05) / (Math.min(x, y) + .05), rgb: c.backgroundColor.startsWith('rgb'), cut: b.scrollWidth > b.clientWidth + 1 }; });
   return { h: r.height, w: r.width, off: Math.abs(r.left + r.right - innerWidth), inside: r.left >= 0 && r.right <= innerWidth, gap: m.top - r.bottom, cut: lab.scrollWidth > lab.clientWidth + 1 || L.scrollWidth > L.clientWidth + 1, lab: lab.textContent, txt: L.innerText.replace(/\s+/g, ' ').trim(), btns, day: dayInfo(curDay).type, live: !!active }; });
 const hold = async (p, sel, ms) => { const b = await p.locator(sel).boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await sleep(ms); };
+// a quick press inside the page: down and up in the same instant, so a slow machine can never turn it into a hold
+const quick = (p, sel) => p.evaluate(sel => { const b = document.querySelector(sel); for(const k of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(k, { bubbles: true, button: 0 })); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); }, sel);
 (async () => {
   const browser = await pw.chromium.launch();
   // one page per language + theme; the day, the width and the font change inside it (loading the app again for every look was too slow on GitHub)
@@ -43,22 +45,22 @@ const hold = async (p, sel, ms) => { const b = await p.locator(sel).boundingBox(
 
   let p = await open(browser), s = await look(p);
   ok(s.lab === 'Gym Day' && s.btns.map(b => b.t).join() === 'Skip,Workout', 'gym day: Skip and Workout');
-  await p.locator('[data-skipday]').click(); await sleep(300); s = await look(p);
+  await quick(p, '[data-skipday]'); await sleep(300); s = await look(p);
   ok(s.day === 'gym' && (await p.locator('#toastMsg').textContent()) === 'Hold To Skip', 'a tap on Skip only shows Hold To Skip');
   await sleep(800); ok((await look(p)).day === 'gym', 'still a gym day later');
-  await hold(p, '[data-skipday]', 250); ok(await p.evaluate(() => document.querySelector('[data-skipday]').classList.contains('holding')), 'the pill fills while held');
-  await p.evaluate(() => renderTodayRec()); await sleep(900); await p.mouse.up(); ok((await look(p)).day === 'gym', 'redrawn while held: nothing is skipped');
-  await hold(p, '[data-skipday]', 950); await p.mouse.up(); await sleep(200);
+  const held = await p.evaluate(() => { const b = document.querySelector('[data-skipday]'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); const on = b.classList.contains('holding'); renderTodayRec(); return on; });
+  ok(held, 'the pill fills while held'); await sleep(900); ok((await look(p)).day === 'gym', 'redrawn while held: nothing is skipped');
+  await hold(p, '[data-skipday]', 950); await p.mouse.up(); await p.waitForSelector('[data-unskip]');
   if(await p.locator('.ov.open').count()) console.log('     (a window is open after Skip)');
   s = await look(p); ok(s.day === 'rest' && s.lab === 'Gym Skipped' && s.btns[0].t === 'Undo', `holding Skip skips: "${s.txt}"`);
   await p.locator('[data-unskip]').click(); await sleep(200); s = await look(p); ok(s.day === 'gym' && s.btns.length === 2, 'Undo (a tap) brings the gym day back');
-  await p.locator('[data-gymstart]').click(); await sleep(700); ok(!(await look(p)).live, 'a tap on Workout does not start');
-  await hold(p, '[data-gymstart]', 750); await p.mouse.up(); await sleep(500); s = await look(p); ok(s.live, 'holding Workout starts the workout');
+  await quick(p, '[data-gymstart]'); await sleep(700); ok(!(await look(p)).live, 'a tap on Workout does not start');
+  await hold(p, '[data-gymstart]', 750); await p.mouse.up(); await p.waitForFunction(() => !!active); await sleep(1200); s = await look(p); ok(s.live, 'holding Workout starts the workout');
   await p.evaluate(() => { $('ovExPick').classList.remove('open'); $('ovSession').classList.remove('open'); renderTodayRec(); }); await sleep(500); s = await look(p); ok(s.btns.map(b => b.t).join() === 'Resume', 'running: only Resume');
-  await p.locator('[data-gymresume]').click(); await sleep(500); ok(await p.evaluate(() => $('ovSession').classList.contains('open')), 'Resume is a tap'); await p.context().close();
+  await p.locator('[data-gymresume]').click(); await p.waitForFunction(() => $('ovSession').classList.contains('open')); ok(await p.evaluate(() => $('ovSession').classList.contains('open')), 'Resume is a tap'); await p.context().close();
   p = await open(browser, { day: 'rest' }); s = await look(p); ok(s.lab === 'Rest Day' && s.btns.map(b => b.t).join() === 'Workout', 'rest day: only Workout');
   await p.locator('.gdstk').click(); await sleep(400); ok(await p.evaluate(() => $('ovStreak').classList.contains('open')), 'the streak still opens its window'); await p.context().close();
   p = await open(browser, { day: 'done' }); s = await look(p); ok(s.btns.map(b => b.t).join() === 'Done', 'trained today: a gold Done, no Skip or Workout'); await p.context().close();
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await browser.close(); srv.close(); console.log(fails ? `${fails} check(s) failed` : 'All checks passed'); process.exit(fails ? 1 : 0);
-})();
+})().catch(e => { console.log('FAIL Error: the test stopped: ' + String(e && e.message || e).split('\n').slice(0, 12).join(' | ')); process.exit(1); });
