@@ -213,6 +213,21 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   { const far = lvl('intermediate', last('bench', [[60, 4], [60, 3]], '8-12'), 'bench', '8-12'); check(far.act === 'lighten' && far.w < 60, `fix 10: far under the same range is a lighter weight, not "a new range" (${far.act} ${far.w})`); }
   { const c = boot({ sessions: five, active: live([['squat', [[ '', '', false ]]]]) }); c.active.exercises[0].reps = '8-12'; const d = c.setDrafts(c.active.exercises[0], c.suggestFor('squat', '8-12')); check(+d[0].ph.w === c.suggestFor('squat', '8-12').w && +d[0].ph.r >= 8, `fix 10: the grey numbers on the card follow (${d[0].ph.w} × ${d[0].ph.r})`); }
 }
+// ================================================================ Engines 1.0 fix 8: standing still / clearly down
+{
+  const run = (n, every, f, o) => { const S = []; for(let i = 0; i < n; i++) S.push(ses(1 + (n - 1 - i) * every, [['bench', f(i, n)], ['squat', ((o && o.sq) || f)(i, n)]], o && o.x ? o.x(i, n) : {})); const c = boot({ sessions: S }); c.targets = { goal: (o && o.goal) || 'recomp', bw: 80 }; c.AthleteProfile = { experienceLevel: () => ({ level: (o && o.lvl) || 'intermediate' }) }; return c.GymIntel; };
+  const same = () => [[80, 8], [80, 8], [80, 7]], slow = i => [[80, 6 + Math.floor(i / 12)], [80, 6]], q = Math.round;
+  const st = run(34, 3.5, same); check((st.flat('bench') || {}).weeks === 8, 'fix 8: the same bench for months → standing still, judged over 8 weeks');
+  check(run(34, 3.5, slow).flat('bench') === null, 'fix 8: a rep more every six weeks is progress, however slow');
+  check(run(34, 3.5, same, { goal: 'cut' }).flat('bench') === null, 'fix 8: the same strength in a cut is success, not standing still');
+  check(run(12, 3.5, same).flat('bench') === null, 'fix 8: six weeks at the same level says nothing yet for an intermediate lifter');
+  check((run(16, 3.5, same, { lvl: 'beginner' }).flat('bench') || {}).weeks === 4 && run(24, 3.5, same, { lvl: 'advanced' }).flat('bench') === null, 'fix 8: a beginner is judged over 4 weeks; an advanced lifter needs 12');
+  check(run(34, 3.5, (i, n) => i >= n - 4 ? [[70, 8], [70, 8]] : [[70 + q(i / 4) * 2.5, 8]], { x: (i, n) => i >= n - 4 ? { light: true } : {} }).flat('bench') === null, 'fix 8: light weeks do not make a growing lift look stuck');
+  const dn = (k, sq) => run(12, 3, (i, n) => i >= n - k ? [[75, 8], [75, 8]] : [[80, 8], [80, 8]], sq ? { sq } : {}).drops();
+  check(dn(1).n === 0 && dn(1).of === 2, `fix 8: one bad day is one bad day (${JSON.stringify(dn(1))})`);
+  check(dn(2).n === 2, 'fix 8: two lifts clearly down two times in a row → counted'); check(dn(2, () => [[100, 8]]).n === 1, 'fix 8: only the one that is down counts');
+  check(run(12, 3, i => i % 2 ? [[70, 10], [70, 10]] : [[85, 5], [85, 5]]).drops().n === 0, 'fix 8: a lighter day for more reps is not a drop');
+}
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
 {
   const S = [ses(4, [['bench', [[80, 7, { rir: 1 }], [80, 7, { rir: 0 }]]]]), ses(1, [['bench', [[80, 8, { rir: 3 }], [80, 7, { rir: 1 }]]]])];

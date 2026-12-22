@@ -110,6 +110,21 @@ const GymIntel = (() => {
     out.forEach(x => { x.e1n = x.e1 / (1 - x.tired / 100); });   // e1n: the same strength read as if fresh (a tired day is not a weaker athlete)
     return out.sort((a, b) => String(a.start).localeCompare(String(b.start)));
   }
+  // ---------------------------------------------------------------- standing still, or down (Engines 1.0 fix 8; the check-ins and the coach read these two)
+  // flat(id): is this lift really standing still? Two periods of FLAT weeks for the person's level (a beginner moves every week, an advanced lifter over months):
+  // the later one against the one before it, same kind of reps, tired days read as fresh, no light workouts. Its typical level AND its best must both be no
+  // better. Too few workouts in either period, or eating under maintenance (holding strength in a cut IS the success) → null. → { weeks } | null
+  const FLAT = { beginner: 4, intermediate: 8, advanced: 12 }, inCut = () => typeof targets !== 'undefined' && !!targets && targets.goal === 'cut';
+  function flat(id){ if(inCut()) return null; const lv = typeof AthleteProfile !== 'undefined' && AthleteProfile.experienceLevel ? AthleteProfile.experienceLevel().level : '', N = FLAT[lv] || FLAT.intermediate, h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 14 * N); if(!h.length) return null;
+    const L = h[h.length - 1], c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4), rec = c.filter(x => ago(x.start) <= 7 * N), old = c.filter(x => ago(x.start) > 7 * N); if(rec.length < Math.max(4, Math.round(N * .75)) || old.length < 3) return null;
+    const late = l => median(l.slice(Math.floor(l.length / 2)).map(x => x.e1n)), best = l => Math.max(...l.map(x => x.e1n)); return late(rec) <= late(old) * 1.005 && best(rec) <= best(old) * 1.005 ? { weeks: N } : null; }
+  // drops(): of the three lifts done most in the last 6 weeks, how many were clearly down (4.5%+ under their best) the last TWO times? One bad day is one bad day.
+  function drops(){ const n = {}, S = (typeof sessions !== 'undefined' ? sessions : []).filter(s => s && s.start && ago(s.start) <= 42); S.forEach(s => new Set((s.exercises || []).map(x => x && x.exId)).forEach(id => { if(id && lift(id)) n[id] = (n[id] || 0) + 1; }));
+    const top = Object.keys(n).filter(id => n[id] >= 4).sort((a, b) => n[b] - n[a]).slice(0, 3); let of = 0, down = 0;
+    top.forEach(id => { const h = hist(id).filter(x => !x.light && x.e1n > 0 && ago(x.start) <= 42), L = h[h.length - 1]; if(!L) return; const c = h.filter(x => Math.abs(x.top.r - L.top.r) <= 4); if(c.length < 4) return; of++;
+      const m = Math.max(...c.slice(0, -2).map(x => x.e1n)) * .955; if(c.slice(-2).every(x => x.e1n < m)) down++; });
+    return { n: down, of }; }
+
   // the athlete's own rhythm: median days between workouts (last ~12), null with fewer than 3
   function cadence(){
     const st = (typeof sessions !== 'undefined' ? sessions : []).map(s => s && s.start).filter(Boolean).sort().slice(-13).map(s => new Date(s).getTime());
@@ -754,6 +769,6 @@ You advise; the athlete decides. Never say you changed, saved, added or applied 
       const k = top.e / ref, gap = (Date.parse(day) - Date.parse(String(L.date))) / 864e5;
       if(k >= 1.3 || (k <= .7 && gap < 21)) out.push({ exId: x.exId, up: k > 1, pct: Math.round(Math.abs(k - 1) * 100), from: { w: L.top.w, r: L.top.r }, to: { w: top.w, r: top.r }, day }); });
     return out; }
-  return { light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, nextW, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
+  return { light, LIGHT, lightNow, tendonNeed, TENDON_CHECK, skipRun, skipAlt, odd, hist, effortCheck, EFFORT_PROG, EFFORT_CHECK, cadence, evidence, progression, rangeOf, nextW, flat, drops, live, nudge, proposal, stillFits, applyOp, describe, directive, command, inWk, recovery, intentOf, mentioned, brief, names, equipment, voice, offline,
     chatSave, chatLoad, seen, markSeen, said, outcome, prefAsked, prefMark, forget, _reset(){ M = null; Object.keys(FOCUS).forEach(k => delete FOCUS[k]); } };
 })();

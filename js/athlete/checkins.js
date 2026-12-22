@@ -3,7 +3,7 @@
 // Food Track · Gym Buddy — plain browser script, after charts.js.
 // Rules: at most ONE check-in per coach per day; a dismissed one never comes back (per key); missing data never triggers one (unknown ≠ bad).
 // Kinds (key → coach): protein low 4 logged days (food) · no leg work for 10+ days while training (gym) · weight flat 3 weeks on a cut / bulk (food)
-//   · a stuck lift (4 sessions, no better estimated 1RM) (gym) · (part 3: many caution days in RECOVERY+'s history are one more reason for the lighter-week check-in, not a check-in of their own) · an open injury not
+//   · a lift standing still for 4 / 8 / 12 weeks by level (gym) · (part 3: many caution days in RECOVERY+'s history are one more reason for the lighter-week check-in, not a check-in of their own) · an open injury not
 //   mentioned for 14 days (gym) · the weekly review on Mondays (both: food = calories / protein vs target, gym = sets and workouts).
 // Coaches 3.0 B1: "Was yesterday complete?" (food) comes first when yesterday's log looks half-logged; the answer goes to profile.dayFull.
 // Coaches 3.0 B2: a target change from the real maintenance (about every 2 weeks; shown as an Apply card) · the age, asked once.
@@ -134,30 +134,28 @@ const AthleteCheckins = (() => {
       // Coaches 3.0 B1: the change of the smoothed trend weight when there is one (a single light or heavy weigh-in does not decide it)
       const tw = typeof AthleteState !== 'undefined' && AthleteState.trendWeight ? AthleteState.trendWeight(weights, 30) : null, at = d => { const p = tw && tw.pts.find(x => x.d === d); return p ? p.kg : null; };
       const ch = at(ds[0]) != null && at(ds[ds.length - 1]) != null ? at(ds[ds.length - 1]) - at(ds[0]) : +weights[ds[ds.length - 1]] - +weights[ds[0]]; return Math.abs(ch) < .3 ? { key: 'weight:' + ds[ds.length - 1].slice(0, 7), text: T_(tg.goal === 'cut' ? 'ciFlatCut' : 'ciFlatBulk'), ask: T_('ciFlatAsk'), chart: { kind: 'weight' } } : null; } },
-    { key: 'stuck', coach: 'gym', test(){ if(typeof exHistory !== 'function' || typeof e1rm !== 'function') return null;
+    // Engines 1.0 fix 8: a lift standing still for 4 / 8 / 12 weeks by level (GymIntel.flat: never in a cut, never from a light week or one tired day)
+    { key: 'stuck', coach: 'gym', test(){ if(typeof GymIntel === 'undefined' || !GymIntel.flat) return null;
       const ids = [...new Set(S().slice(-20).flatMap(s => (s.exercises || []).map(x => x.exId)))];
-      for(const id of ids){ const h = exHistory(id).filter(x => !x.light).sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(-5); if(h.length < 5 || String(h[0].start).slice(0, 10) < back(56)) continue;
-        const best = x => Math.max(0, ...x.sets.map(s => e1rm(+s.w, +s.r, id))); const first = best(h[0]); if(!(first > 0)) continue;
-        if(h.slice(1).every(x => best(x) <= first * 1.005)){ const n = typeof exName === 'function' ? exName(id) : id; return { key: 'stuck:' + id + ':' + String(h[4].start).slice(0, 10), text: T_('ciStuck', { n }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; } }
+      for(const id of ids){ const f = GymIntel.flat(id); if(!f) continue; const n = typeof exName === 'function' ? exName(id) : id;
+        return { key: 'stuck:' + id + ':' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (f.weeks * 7 * DAY)), text: T_('ciStuck', { n, w: f.weeks }), ask: T_('ciStuckAsk', { n }), chart: { kind: 'strength', exercise: (typeof exById === 'function' && exById(id).en) || n } }; }
       return null; } },
-    // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2 of the 3 most-done lifts below 95% of their best of the
-    // last 6 weeks at their latest session → Show Me puts the Light Week switch as an Apply card (Engines 1.0 fix 4; before: a lighter copy of one workout)
-    { key: 'lighter', coach: 'gym', test(){ if(typeof e1rm !== 'function') return null;
+    // Coaches 3.0 B5: a lighter week — 5 weeks in a row with 2+ workouts each, and 2 of the 3 most-done lifts clearly under their best of the
+    // last 6 weeks the last TWO times (GymIntel.drops, fix 8) → Show Me puts the Light Week switch as an Apply card (Engines 1.0 fix 4; before: a lighter copy of one workout)
+    { key: 'lighter', coach: 'gym', test(){
       // Engines 1.0 fix 4: not in a Light Week, nor in the three weeks after one (the switch, or two clearly easier workouts)
       const LS = easy(), li = S().filter(s => LS.has(s.id) && sday(s) >= back(21)); if((typeof lightWk === 'function' && lightWk()) || li.length >= 2 || li.some(s => s.light === true)) return null;
       const ss = S().filter(s => sday(s) >= back(42) && sday(s) < today());
       for(let w = 0; w < 5; w++) if(ss.filter(s => sday(s) >= back(7 * w + 7) && sday(s) < back(7 * w)).length < 2) return null;
-      const per = {}; ss.forEach(s => (s.exercises || []).forEach(x => { const b = Math.max(0, ...(x.sets || []).filter(st => st && st.done && !st.skip && st.type !== 'W').map(st => e1rm(+st.w, +st.r, x.exId) || 0));
-        if(b > 0) (per[x.exId] = per[x.exId] || []).push({ d: sday(s), b }); }));
-      const top = Object.values(per).filter(l => l.length >= 3).sort((a, b) => b.length - a.length).slice(0, 3);
-      const down = top.filter(l => { l.sort((a, b) => a.d.localeCompare(b.d)); return l[l.length - 1].b < Math.max(...l.slice(0, -1).map(z => z.b)) * .95; }).length;
-      // Coaches 3.0 C8: or RECOVERY+ says fatigue has built up over weeks (5+ hard weeks in a row, no lighter week), even with no lift down yet
+      const D = typeof GymIntel !== 'undefined' && GymIntel.drops ? GymIntel.drops() : { n: 0, of: 0 }, down = D.n;
+      // Coaches 3.0 C8: or RECOVERY+ says fatigue has built up over weeks (5+ hard weeks in a row, no lighter week).
+      // Fix 8: training steadily is not a reason by itself: hard weeks or caution days count only with a lift that is down, or when their own ratings stay very hard
       let wl = null; try{ wl = typeof RecoveryPlus !== 'undefined' && RecoveryPlus.snapshot ? RecoveryPlus.snapshot().weeksLoad : null; }catch(e){}
       // Athlete Profile part 3 (one lighter-week signal): the recovery history (10+ of the last 14-21 recorded days with a caution verdict) is a third
       // reason for the SAME check-in, with the same Apply card; there is no separate "deload" check-in any more
       const H = typeof AthleteRecHist !== 'undefined' ? AthleteRecHist.list(21) : [], hc = H.length >= 14 ? H.filter(r => r.overall === 'caution').length : 0, hist = hc >= 10;
       // (a jump against the usual week is no longer a reason: it does not predict injury; it is information inside Muscle Recovery (Recovery Insights), engines-v1 section 3)
-      const built = !!(wl && wl.status === 'accumulating'), lifts = top.length >= 2 && down >= 2; if(!lifts && !built && !hist) return null;
+      const built = !!(wl && wl.status === 'accumulating') && (!!wl.byEffort || down >= 1), lifts = down >= 2; if(!lifts && !built && !(hist && down >= 1)) return null;
       return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: down }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'lightWeek', args: { on: true }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
     // Engines 1.0 fix 3: a red mark ran out in the last 3 days (nobody tapped Mark As Healed) → ask once how it feels, instead of quietly calling it safe

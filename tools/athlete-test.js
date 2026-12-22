@@ -895,6 +895,7 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     const setup = (mode, prof) => { const A = boot(), { c } = A; c.saveProfile = () => A.Store.save('profile', c.profile); c.exById = id => EX[id] || null; c.e1rm = (w, r) => r >= 1 && r <= 20 && w > 0 ? w * (1 + r / 30) : 0; c.exName = id => (EX[id] || {}).en || id;
       if(prof) c.Profiler = { report: () => ({ progress: { earlyRetests: { rows: prof.map(v => ({ e1rmVsOwnRecentNormPct: v })) } } }) };
       c.tpls = [{ id: 'tA', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 120 }, { exId: 'cable_fly', sets: 3, reps: '10-12', rest: 60 }, { exId: 'leg_curl', sets: 3, reps: '10-12', rest: 60 }] }];
+      c.GymIntel = { light: () => new Set(), flat: () => null, drops: () => ({ n: mode === 'drop' ? 2 : 0, of: 3 }) };   // the judging itself: tools/gym-coach-test.js (fix 8)
       c.gymPlan = { 0: { tpl: 'tA' }, 1: { tpl: 'tA' }, 3: { tpl: 'tA' }, 5: { tpl: 'tA' }, 6: { tpl: 'tA' } };
       let k = 0; for(let n = 49; n >= 1; n -= 3, k++){ const d = addDays(TODAY, -n), drop = mode === 'drop' && n === 1 ? .85 : 1, S = (w, r) => [1, 2, 3].map(() => ({ w: Math.round(w * drop * 10) / 10, r, done: true }));
         const b = mode === 'reps' ? (k % 2 ? S(80, 10) : S(100 + k * 2, 5)) : S(100 + k * 1.5, 8);
@@ -922,7 +923,10 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     C.AthleteCheckins.dismiss(lc.key, true); C.c.profile.checkins.day.gym = null; check(!(C.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'B5: Not Now → not offered again for this period');
     // Coaches 3.0 C8: fatigue over weeks (RECOVERY+) also leads to the lighter week, even when the lifts are fine
     const E = setup('steady'); E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'accumulating', hardWeeksInRow: 6, kind: 'estimated' } }) };
-    const le = E.AthleteCheckins.next('gym'); check(le && /^lighter:/.test(le.key) && le.text === 'ciLightWk' && le.act && le.act.id === 'lightWeek', `C8: 6 hard weeks in a row → the lighter-week check-in, with its own words (${le && le.text})`);
+    const le = E.AthleteCheckins.next('gym'); check(!le || !/^lighter:/.test(le.key), 'fix 8: 6 hard weeks in a row with the lifts fine → no lighter-week card (training steadily is not a problem)');
+    { const E2 = setup('steady'); E2.c.GymIntel.drops = () => ({ n: 1, of: 3 }); E2.c.RecoveryPlus = E.c.RecoveryPlus; const l2 = E2.AthleteCheckins.next('gym'); check(l2 && /^lighter:/.test(l2.key) && l2.text === 'ciLightWk' && l2.act && l2.act.id === 'lightWeek', `C8: … with one lift down twice → the card, with its own words (${l2 && l2.text})`); }
+    { const E3 = setup('steady'); E3.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: {}, weeksLoad: { status: 'accumulating', hardWeeksInRow: 5, byEffort: true, effortRun: 5, kind: 'estimated' } }) }; const l3 = E3.AthleteCheckins.next('gym'); check(l3 && /^lighter:/.test(l3.key) && l3.text === 'ciLightEff', `fix 8: their own ratings stay very hard → the card, lifts or not (${l3 && l3.text})`); }
+    { const E4 = setup('steady'); E4.c.GymIntel.flat = id => id === 'bench' ? { weeks: 8 } : null; const l4 = E4.AthleteCheckins.next('gym'); check(l4 && /^stuck:bench:/.test(l4.key), `fix 8: a lift standing still (GymIntel.flat) → the card (${l4 && l4.key})`); }
     E.AthleteState._clear(); E.AthleteContext._clear();
     check(/Fatigue over weeks \(RECOVERY\+\): 6 hard weeks in a row with no lighter week/.test(E.AthleteContext.build(E.Supervisor.spec('gym'), {}).text), 'C8: … and the coaches know it');
     E.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) }; E.AthleteState._clear(); E.AthleteContext._clear();
@@ -933,10 +937,10 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
     J.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated', load: { status: 'ok', ratio: 1.1 } } }) }; J.AthleteState._clear();
     check(!(J.AthleteCheckins.next('gym') || { key: '' }).key.startsWith('lighter'), 'Effort: a usual week of load → no check-in');
     // Athlete Profile part 3: ONE lighter-week signal — many caution days in the recovery history lead to the same check-in (with its Apply card); no "deload" check-in
-    const F = setup('steady'); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
+    const F = setup('steady'); F.c.GymIntel.drops = () => ({ n: 1, of: 3 }); F.c.RecoveryPlus = { snapshot: () => ({ v: 1, groups: { chest: { state: 'ready' } }, weeksLoad: { status: 'ok', hardWeeksInRow: 2, kind: 'estimated' } }) };
     F.AthleteRecHist.importAll(Array.from({ length: 15 }, (_, i) => ({ day: addDays(TODAY, -i - 1), at: Date.now() - (i + 1) * DAY, overall: i < 11 ? 'caution' : 'ready', rec: [] })));
     const lf = F.AthleteCheckins.next('gym');
-    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'lightWeek', `part 3: 11 caution days of 15 → the one lighter-week check-in, with Apply (${lf && lf.key})`);
+    check(lf && /^lighter:/.test(lf.key) && lf.text === 'ciDeload' && lf.act && lf.act.id === 'lightWeek', `part 3: 11 caution days of 15 and a lift down → the one lighter-week check-in, with Apply (${lf && lf.key})`);
     F.AthleteCheckins.dismiss(lf.key, true); F.c.profile.checkins.day.gym = null;
     check(!(F.AthleteCheckins.next('gym') || { key: '' }).key.match(/^(lighter|deload)/), 'part 3: Not Now → neither a lighter week nor a separate deload check-in');
   }

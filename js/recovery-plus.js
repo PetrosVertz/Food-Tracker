@@ -385,7 +385,7 @@ const RecoveryCore = (() => {
     const tr = loads.filter(v => v > 0).sort((a, b) => a - b); if(!tr.length) return out;
     const base = tr.length % 2 ? tr[(tr.length - 1) / 2] : (tr[tr.length / 2 - 1] + tr[tr.length / 2]) / 2;
     let k = 0; while(k < WEEKS.n && loads[k] >= base * WEEKS.hard) k++;
-    out.hardWeeksInRow = k; out.status = weeksStatus(k, effortRun); if(out.status === 'accumulating' && k < WEEKS.streak) out.byEffort = true; out.base = Math.round(base * 10) / 10;
+    out.hardWeeksInRow = k; out.status = weeksStatus(k, effortRun); if(out.status === 'accumulating' && effortRun >= WEEKS.effortRun) out.byEffort = true; out.base = Math.round(base * 10) / 10;
     out.lighterWeek = loads.slice(0, WEEKS.n).findIndex(v => v < base * WEEKS.light);   // weeks ago of the most recent lighter week (-1 none)
     return out;
   }
