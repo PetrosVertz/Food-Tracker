@@ -10,6 +10,8 @@
 //     is met again). Not enough Shields → the streak goes to 0. A streak that was 0 before the week has nothing to protect: no Shield is spent
 //   • 5 workout days in one week earn 1 Shield (on the 5th day). At most 4 are held. With 4 held at the start of a week, every workout above the
 //     plan (up to 5) adds +1 to the streak instead. A 6th or 7th day adds nothing (5 days = a maximized week)
+//   • your own plan (under 5 days) kept 3 weeks in a row earns 1 Shield too, on the day the third week's plan is met (owner decision J, 22 Dec 2026:
+//     a 3-day plan kept perfectly could never earn one). Never two Shields in one week; any Shield earned, a missed week or 4 held starts the 3 weeks again
 //   • a planner with only Rest Days turns streaks off and resets the current streak to 0 at once (best and Shields are kept). Nothing counts
 //     until a training plan is set again (from its next Monday); the old count never comes back
 // Saved here (Store 'streak', synced, in backups): { v: 1, rules: 3, since, epoch, base, best, plan: [[date, n]…], tg: { monday: n }, rs: [date…],
@@ -27,7 +29,7 @@
 const Streak = (() => {
   // ---------- calendar: date keys 'YYYY-MM-DD' (the date a workout was saved under), arithmetic in UTC so DST / time zone moves never shift a day ----------
   const DK = /^\d{4}-\d{2}-\d{2}$/, DAY = 864e5, EARN_NEED = 5, FREEZE_MAX = 1;   // EARN_NEED / FREEZE_MAX: the old Patch 27 rules (compute2 only)
-  const OPT = 5, SHIELD_MAX = 4, PLAN_MAX = 5;   // 5 days = a maximized week and a Shield · 4 Shields at most · plans count up to 5
+  const OPT = 5, SHIELD_MAX = 4, PLAN_MAX = 5, KEEP = 3;   // 5 days = a maximized week and a Shield · 4 Shields at most · plans count up to 5
   const ms = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
   const add = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
   const dow = d => (new Date(ms(d)).getUTCDay() + 6) % 7;   // Monday 0 … Sunday 6
@@ -51,7 +53,7 @@ const Streak = (() => {
     const rs = (Array.isArray(rec.rs) ? rec.rs : []).filter(d => typeof d === 'string' && DK.test(d) && d <= today).sort();
     let inv = Math.min(SHIELD_MAX, Math.max(0, +sh.n0 || 0));
     let total = Math.max(0, +rec.base || 0), best = Math.max(+rec.best || 0, total);
-    const weeks = [], log = [], conflicts = [];
+    const weeks = [], log = [], conflicts = []; let run = 0;   // run: weeks in a row the plan was kept, since the last Shield
     const note = (w, k, at, why) => conflicts.push({ w, k, at, why });
 
     for(let w = rec.epoch, n = 0; w <= W0 && n < 1200; w = add(w, 7), n++){
@@ -62,19 +64,20 @@ const Streak = (() => {
       // all-rest planner (target 0) or switched to all-rest during this week: streak off, current count to 0, no Shield used or earned
       if(t <= 0 || resets.length){ let lost = 0;   // what the reset took away (for the once-only message): the count, plus this week's days before the switch
         if(resets.length){ lost = before; for(let i = 0, k = 0; i <= lastI; i++){ const d = add(w, i); if(d >= resets[0]) break; if(has(d) && ++k <= Math.max(1, t)) lost++; } }
-        total = 0; weeks.push({ w, t, c, o: 'off', before, after: 0, reset: resets[0] || null, lost }); continue; }
+        total = 0; run = 0; weeks.push({ w, t, c, o: 'off', before, after: 0, reset: resets[0] || null, lost }); continue; }
       const full = inv >= SHIELD_MAX;   // Shields full when the week starts: workouts above the plan (up to 5) add to the streak instead of earning one
       let k = 0, gain = 0, bonus = 0, earned = null;
       for(let i = 0; i <= lastI; i++){
         const d = add(w, i); if(!has(d)) continue;
         k++;
         if(k <= t) gain++; else if(k <= OPT && full) bonus++;
-        if(k === OPT && !full && !L.e && !sealed){ inv = Math.min(SHIELD_MAX, inv + 1); earned = d; log.push({ w, kind: 'e', at: d }); }
+        if((k === OPT || (k === t && run === KEEP - 1)) && !earned && !full && !L.e && !sealed){ inv = Math.min(SHIELD_MAX, inv + 1); earned = d; log.push({ w, kind: 'e', at: d }); }
       }
       // a Shield written as earned stays earned, even if an edit later removed days (and a sealed week never earns one after the fact)
       if(L.e && (!cur || L.e <= today)){ earned = L.e; if(inv < SHIELD_MAX) inv++; else note(w, 'e', L.e, 'full'); log.push({ w, kind: 'e', at: L.e }); }
+      let byPlan = false; if(earned){ let m = 0; for(let i = 0; i <= lastI; i++){ const d = add(w, i); if(d <= earned && has(d)) m++; } byPlan = m < OPT; }   // which of the two ways (for the message)
       const live = before + gain + bonus; best = Math.max(best, live);
-      if(cur){ total = live; weeks.push({ w, t, c, o: 'open', before, after: live, gain, bonus, full, earned }); break; }
+      if(cur){ total = live; weeks.push({ w, t, c, o: 'open', before, after: live, gain, bonus, full, earned, byPlan, run }); break; }
       // the week closes (Sunday is over)
       let o, used = 0;
       const aw = !!off && c < t && c + offIn(w) >= t;
@@ -86,7 +89,8 @@ const Streak = (() => {
       else { const cost = c > 0 ? 1 : 2;
         if(inv >= cost){ inv -= cost; used = cost; o = 'saved'; total = before; log.push({ w, kind: 'u', at: cost }); }
         else { o = 'fail'; total = 0; } }
-      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, used, ...(aw ? { away: true } : {}) });
+      weeks.push({ w, t, c, o, before, after: total, gain, bonus, full, earned, byPlan, used, ...(aw ? { away: true } : {}) });
+      run = earned || full ? 0 : aw ? run : o !== 'ok' || run + 1 >= KEEP ? 0 : run + 1;   // an away week is no evidence: it neither breaks nor counts towards "3 weeks in a row"
     }
 
     // this week (not final yet)
@@ -106,7 +110,7 @@ const Streak = (() => {
     return {
       rules: 3, on: cw.o !== 'off', state, total, kept: total, best, weeks, last, frozen,
       week: { start: W0, end: add(W0, 6), target: t, done: c, need, open, todayDone, before, gain: cw.gain || 0, bonus: cw.bonus || 0, full: !!cw.full, away,
-        earned: cw.earned || null, cost, maxed: c >= OPT, reset: cw.reset || null, lost: cw.lost || 0, next: Math.min(PLAN_MAX, planTarget(rec.plan, add(W0, 7))) },
+        earned: cw.earned || null, byPlan: !!cw.byPlan, run: cw.run || 0, keep: KEEP, cost, maxed: c >= OPT, reset: cw.reset || null, lost: cw.lost || 0, next: Math.min(PLAN_MAX, planTarget(rec.plan, add(W0, 7))) },
       shields, freeze: shields, savers: { n: inv },   // freeze / savers: older names, kept for readers outside this file
     };
   }
@@ -187,8 +191,8 @@ const Streak = (() => {
     else if(L && L.o === 'off' && L.reset && L.lost > 0) out.push({ key: 'off:' + L.reset, kind: 'off' });
     if(L && L.o === 'saved') out.push({ key: 'used:' + L.w, kind: L.away ? 'savedAway' : 'saved', n: L.used });
     if(L && L.o === 'fail' && L.before + (L.gain || 0) + (L.bonus || 0) > 0) out.push({ key: 'lost:' + L.w, kind: 'lost' });
-    if(v.week.earned) out.push({ key: 'earn:' + wk, kind: 'earned' });
-    else if(L && L.earned) out.push({ key: 'earn:' + L.w, kind: 'earned' });
+    if(v.week.earned) out.push({ key: 'earn:' + wk, kind: 'earned', by: v.week.byPlan ? 'plan' : 'days' });
+    else if(L && L.earned) out.push({ key: 'earn:' + L.w, kind: 'earned', by: L.byPlan ? 'plan' : 'days' });
     if(v.state === 'reset') out.push({ key: 'risk:' + wk, kind: 'risk' });
     if(v.state === 'saver') out.push({ key: 'saver:' + wk, kind: 'saver', n: v.week.cost });
     if(v.kept > 0 && v.state === 'last') out.push({ key: 'last:' + wk + ':' + v.week.need, kind: 'last', need: v.week.need });
@@ -310,7 +314,7 @@ const Streak = (() => {
   function summary(){
     const v = view();
     return { tracking: v.on, state: v.state, weeklyTarget: v.week.target, doneThisWeek: v.week.done, stillNeeded: v.week.need, daysLeft: v.week.open,
-      streak: v.total, best: v.best, shieldsHeld: v.shields.n, shieldMax: v.shields.max, protectedLastWeek: v.frozen, ...(v.week.away ? { awayWeek: true } : {}),
+      streak: v.total, best: v.best, shieldsHeld: v.shields.n, shieldMax: v.shields.max, ...(v.on && v.week.target < OPT && !v.week.full ? { planWeeksKept: v.week.run, planWeeksForShield: KEEP } : {}), protectedLastWeek: v.frozen, ...(v.week.away ? { awayWeek: true } : {}),
       saversHeld: v.shields.n, freezeMax: v.shields.max, kind: 'calculated', src: 'sessions+gymPlan' };
   }
   // device-only memory of messages already shown
@@ -330,7 +334,7 @@ const Streak = (() => {
   });
 
   return { compute, compute2, notices, planTarget, gymDays, qualDays, view, planNote, summary, pending, markSeen, monday, add, monthEnd, migrate, moveToShields,
-    OPT, SHIELD_MAX, PLAN_MAX, EARN_NEED, FREEZE_MAX };
+    OPT, SHIELD_MAX, PLAN_MAX, KEEP, EARN_NEED, FREEZE_MAX };
 })();
 
 // ---------- drawing (Streak Shields, owner mock-up 20 Dec 2026): the streak bubble, the streak window, once-only messages ----------
@@ -398,6 +402,7 @@ function drawStreak(){
   // this week: the count, one bar per workout (lime = the plan, blue = towards a Shield, all gold at 5), Week Safe and the Shield box
   let week = '';
   if(v.on){
+    const keep = w.target < OPT && !w.full && !w.earned ? w.run + (ok ? 1 : 0) : 0;   // the other way to a Shield: your own plan, 3 weeks in a row (said once it is on its way)
     const need = OPT - w.target, ex = Math.max(0, Math.min(w.done, OPT) - w.target);
     const bars = Array.from({ length: Math.max(OPT, w.target) }, (_, i) => { const plan = i < w.target, on = plan ? i < w.done : i - w.target < ex;
       return `<i class="${plan ? '' : 'ex'}${w.full ? ' fl' : ''}${on ? ' on' : ''}" style="--i:${i}"><b></b></i>`; }).join('');
@@ -412,13 +417,14 @@ function drawStreak(){
         const one = stkBadge(1, short ? 'var(--stk-red-soft)' : 'url(#stkShG)', { edge: 'var(--t-danger)', eo: (.25 + .75 * u).toFixed(2), ew: (1.2 + 1.4 * u).toFixed(2) });
         right = `<div class="stkbox"><span class="stkcost${flash ? ' flash' : ''}" style="--u:${u.toFixed(2)}" aria-label="${esc(t('stkCostA', { n: w.cost }))}"><span class="stkminus">−</span>${one.repeat(w.cost)}</span></div>`; }
     } else if(!w.full){   // the Shield being earned: fills as one smooth level with each workout above the plan; green when earned, gold in a maximized week
-      const got = need ? Math.min(ex, need) : ok ? 1 : 0, frac = need ? got / need : got, done = frac >= 1;
-      right = `<div class="stkbox" aria-label="${esc(done ? t('stkEarnedA') : t('stkEarnA', { n: got, m: need || 1 }))}">${got ? '' : '<span class="stkplus">+</span>'}`
+      const got = need ? Math.min(ex, need) : ok ? 1 : 0, frac = w.earned ? 1 : need ? got / need : got, done = frac >= 1;
+      right = `<div class="stkbox" aria-label="${esc(done ? t('stkEarnedA') : t('stkEarnA', { n: got, m: need || 1 }))}">${got || done ? '' : '<span class="stkplus">+</span>'}`
         + stkBadge(frac, done ? (gold ? 'url(#stkShGold)' : 'url(#stkShAcc)') : 'var(--stk-ice)', { edge: done ? (gold ? 'var(--stk-gold)' : 'var(--t-accent)') : frac ? 'var(--stk-ice)' : 'var(--t-muted)', breathe: true, cls: done ? 'stkdone' : '' }) + '</div>'; }
     week = `<div class="stkcard stkweek"><div class="stkrowt"><div><b>${esc(t('stkWeek'))}</b><small>${esc(t('stkTotalSub'))}</small></div>`
       + `<span class="stkcnt${gold ? ' max' : ok ? ' ok' : ''}"><b>${w.done}</b><em> / ${w.target}</em></span></div>`
       + `<div class="stkbars${gold ? ' gold' : ''}">${bars}</div><div class="stktw${right ? '' : ' one'}">${safe}${right}</div>`
       + (atRisk ? `<div class="stkwarnbox">${svgIcon('warn', 22, 2)}<p>${esc(t('stkWarn'))}</p></div>` : '')
+      + (keep ? `<small class="stknext">${esc(t('stkKeep', { n: keep, m: w.keep }))}</small>` : '')
       + (w.next !== w.target ? `<small class="stknext">${esc(t('stkWeekNext', { n: w.next }))}</small>` : '') + '</div>';
   } else week = `<div class="stkcard"><small class="stkoff">${esc(t(w.next > 0 ? 'stkOffNext' : 'stkOff'))}</small></div>`;
   const rules = `<button type="button" class="stkrulesb" data-stkrules>${esc(t('stkRules'))}${svgIcon('chevR', 14, 2.4)}</button>`;
@@ -431,7 +437,7 @@ function openStreakRules(){ const box = $('stkRulesBody'), ic = n => svgIcon(n, 
   const row = (k, v, n) => `<div><dt>${esc(t(k))}</dt><dd${n ? '' : ' class="risk"'}>${n ? sh.repeat(n) : ''}<span>${esc(t(v))}</span></dd></div>`;
   box.innerHTML = card(ic('calendar'), 'stkRPlan', p('stkRPlan1') + p('stkRPlan2', 'srm') + p('stkRPlan3', 'srm'))
     + card(ic('flame'), 'stkRGrow', p('stkRGrow1') + p('stkRGrow2'))
-    + card(sh, 'stkRShield', p('stkRShield1') + p('stkRShield2') + p('stkRShield3', 'srm'))
+    + card(sh, 'stkRShield', p('stkRShield1') + p('stkRShield1b') + p('stkRShield2') + p('stkRShield3', 'srm'))
     + card(ic('warn'), 'stkRMiss', `<dl>${row('stkRMissA', 'stkRUse1', 1)}${row('stkRMissB', 'stkRUse2', 2)}${row('stkRMissC', 'stkRReset', 0)}</dl>` + p('stkRMiss1'), 'risk')
     + card(ic('pause'), 'awTitle', p('stkR9'));
   open('ovStkRules'); }
@@ -442,7 +448,7 @@ function streakNotify(){
   const all = Streak.pending(); if(!ui.stk || !ui.stk.intro0){ ui.stk = Object.assign({}, ui.stk, { intro0: 1 }); saveUI();
     if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }
   if(!all.length) return; const say = all[0]; Streak.markSeen(all.map(x => x.key));
-  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', savedAway: say.n ? 'stkSavedAwT' : 'stkSavedAwT0', lost: 'stkLost', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: 'stkEarnT', off: 'stkOffT' }[say.kind];
+  const msg = { new3: 'stkNew3', saved: say.n === 2 ? 'stkSavedT2' : 'stkSavedT', savedAway: say.n ? 'stkSavedAwT' : 'stkSavedAwT0', lost: 'stkLost', saver: 'stkSaverT', risk: 'stkRiskT', last: 'stkLast', one: 'stkOne', earned: say.by === 'plan' ? 'stkEarnP' : 'stkEarnT', off: 'stkOffT' }[say.kind];
   toast(t(msg), t('stkMore'), () => openStreak(), 'streak');
 }
 if(typeof document !== 'undefined' && document.addEventListener){

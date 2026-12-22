@@ -345,3 +345,44 @@ Stop and ask Petros if: a rank moves, a saved target would change by itself, an 
 - [x] 10 Another rep range: the weight comes from the same strength, a little light (5 × 120 kg → 100-105 kg for 8-12)
 - [x] 11 Calorie cut by body size, one rule for new targets and the coach's card; saved targets never change by themselves
 - [x] 12 Many or few reps no longer change what a set costs. Kept: a set that was clearly far from your best (under 60%, no reps in reserve logged) counts a little less, because that is closeness to failure, not light or heavy
+
+**Round 3** (branch `engines-1.0-r3`, 22 Dec 2026).
+- [x] 13 The app learns if its weight increases were right (they were never written down before: not one)
+- [x] 14 One rule for "was this food day complete": "No, I missed some" now reaches RECOVERY+ too, and half-logged days are out of every average that still used them (week digest, usual day, protein check-in, profile report)
+- [x] 16 Proven by a test (20 → 20 hours), then fixed: "I recover slower" gives about 10% more hours, "faster" about 7% fewer, and their workouts keep counting for half; Undo takes it back
+- [x] 17 Logging a food no longer reads every workout again
+- [x] 18 The profile report's calorie targets, kcal and protein hit rates and food corrections were empty (its test used the same wrong names, so it never noticed); the coaches now also hear "moderate" sureness. No other part reads targets under a wrong name (searched)
+
+**Round 4** (branch `engines-1.0-r4`, 22 Dec 2026).
+- [x] 19 Sleep in one tap: "How Long Did You Sleep?" on the RECOVERY+ page (5 choices, Undo, the same tap takes it back). Never a pop-up, never a coach question; after 4 days without an answer it leaves the page and stays only in Recovery Insights. Only hours are known, so Sleep is worth 35 from the hours alone and no bedtime is made up. In backups; old backups import as before
+- [x] 20 A Shield for keeping your own plan 3 weeks in a row (any plan under 5 days, so a 2- or 4-day plan is not left out), on the day the third week's plan is met; never two in one week; finished weeks never earn one afterwards
+- [ ] 21 Real history: `tools/replay.js` is ready and tried on a made-up history. It waits for a backup file from Petros. The live coach test (`tools/coach-eval.js`) waits for an AI key through the secure form
+- [x] 22 The nine simulated lifters are a permanent test (`tools/lifters-e2e.js`, ~10 s, part of the full check). The app from before this work fails it for 6 of the 9
+- 22 Dec, found while re-testing the five RECOVERY+ faults of the first review on the finished version: after a long break the page said "Muscle Recovery: Off" (one word, `off`, meant both "time off training" and "switched off"). Fixed (`longBreak`), with a browser test. The other four hold: a red chest mark recommends another workout and says "Train around it"; six weeks off says "ease back in"; five back days in a row after normal weeks give 55, Fair, with the reason; one rest day costs nothing
+- 22 Dec: another session (PRs #401 and #415, merged) recorded the owner's words "I am not a beginner" and "1 extra experience level". Fix 9 and that work are now one rule with four levels (beginner, improving, intermediate, advanced): 2+ lifts, each with its own step (pull-ups and dips have their own); at least half of the lifts there, or the best big lift of at least half of the kinds (push / pull / legs), whichever is higher (before: the middle of every ranked lift, so light legs or curls could pull somebody down). A tie never makes a beginner, one lift at intermediate is at least improving. The kinds only ever lift the level
+- 22 Dec: exercise look-ups and histories are faster (an exercise that left the list no longer searches the whole library each time; a workout's row is kept until it is saved again): the coach's prompt over 200 workouts 60 ms before this work, 80 with Rounds 1 and 2, 45 now
+
+---
+
+## 11. Scores again (22 Dec 2026, same strictness, all four rounds)
+
+First review → now. Not tested on real people or with live AI replies (fix 21), so nothing that depends on them gets more than 8 for accuracy.
+
+| Engine | Usability | Honesty | Usefulness | Accuracy | What decided it |
+|---|---|---|---|---|---|
+| Muscle recovery | 8.5 → 8.5 | 8 → 8.5 | 8 → 8 | 6.5 → 7.5 | light weeks, "I recover slower" and unfinished days now count right; hours are still an estimate |
+| Recovery Score | 8.5 → 8.5 | 4 → 8 | 4.5 → 7.5 | 4 → 7 | the five faults hold on re-test; with no sleep tapped and no food logged it rests on one part (it says so) |
+| Workout Readiness | 9 → 9 | 5 → 8.5 | 6.5 → 8 | 5 → 7.5 | a hurt muscle now changes what it recommends |
+| Next weight | 8.5 → 8.5 | 7.5 → 8.5 | 7.5 → 8.5 | 6 → 8 | 99-100% of weights fit in the permanent test; simulated lifters only |
+| Ranks | 8.5 → 8.5 | 8 → 8 | 7 → 7 | 7.5 → 7.5 | not changed by this work |
+| Athlete profile and level | 7 → 7 | 6.5 → 8 | 6 → 7.5 | 5 → 7.5 | level from big lifts on a fixed scale; its empty report parts are filled |
+| Athlete OS (facts, check-ins) | 7.5 → 8 | 7.5 → 8.5 | 6.5 → 8 | 5 → 8 | false "hasn't moved" 46 → 3 a run, false "lighter week" 4-7 → 0 |
+| Learning over time | unseen | 7 → 8 | 4 → 7 | 4 → 6.5 | it works now; it needs months of real workouts to prove itself |
+| AI coaches | 8 → 8.5 | 7.5 → 8 | 7.5 → 8 | 6 → 7 | right facts, working Undo; live replies not tested |
+| Allergy and injury checks | 8 → 8 | 5 → 8.5 | 7 → 8 | 4.5 → 8 | 220 of 220 known sentences, 45 of 52 on a list it had never seen |
+| Calorie targets | 8 → 8 | 8 → 8 | 7.5 → 8 | 6.5 → 7.5 | the cut follows body size |
+| Streaks | 8.5 → 8.5 | 9 → 9 | 7 → 8 | 9 → 9 | a Shield for your own plan |
+| **Average** | **8.2 → 8.3** | **6.9 → 8.3** | **6.6 → 7.8** | **5.8 → 7.6** | the goal of 8 is reached on two of four |
+
+What would lift the last two: a real history through `tools/replay.js`, a live coach test, a few months of real use, and work on ranks and the profile page (outside these fixes).
+
