@@ -114,7 +114,9 @@ const AthleteContext = (() => {
       const one = (name, x, unit) => x.level === 'never' ? `${name} never kept (unknown)` : `${name} ${x.rel}, ${x.n28} ${unit} of the last 28, last ${when(x.age)}`;
       const k = u.kitchen, kit = !k.on || !k.items ? 'fridge list not kept (unknown: ask or suggest generally)' : `fridge list ${k.rel}${k.age != null ? `, updated ${when(k.age)}` : ''}`;
       const rows = spec.short ? [one('food log', u.food, 'days'), kit] : [one('food log', u.food, 'days'), one('workouts', u.training, 'days'), one('weigh-ins', u.weight, 'days'), kit];
-      return `Records kept (how far they can back a claim; never name these labels): ${rows.join('; ')}.`; },
+      let gp = []; try{ gp = AthleteState.gaps ? AthleteState.gaps() : []; }catch(e){} const gl = gp.filter(x => !spec.short || x.k === 'food').map(x => x.k === 'weigh' ? `${x.days == null ? 'no weigh-in' : `last weigh-in ${x.days} days ago`}${x.bw ? ' (strength numbers of bodyweight exercises may be off)' : ' (the calorie estimate may be off)'}`
+        : x.k === 'sex' ? 'sex not set (no strength level or ranks without it)' : x.k === 'kg' ? `${x.n} sets with no weight written` : `${x.full} complete food days in 4 weeks, ${x.need} needed for the real maintenance`);
+      return `Records kept (how far they can back a claim; never name these labels): ${rows.join('; ')}.${gl.length ? ` Missing, and what it weakens (say it only when the answer depends on it): ${gl.join('; ')}.` : ''}`; },
     // Coaches 2.0: dated memories for every coach (both coaches see the same); open injuries first. Quote dates when it helps ("On 3 Nov you said …").
     // Coaches 3.0 D5: old facts fade — a lasting fact or preference said over 6 months ago is marked "said long ago, may have changed" and
     // goes after the recent ones (so it is the first left out past 30); allergies, intolerances and diet rules never fade (safety). Healed
@@ -153,7 +155,7 @@ const AthleteContext = (() => {
     // is and where it came from, in one part. Facts the other parts already state (maintenance, trend weight, injuries, food habits, records
     // kept, stress, recovery by muscle) are not repeated here. Lines the user corrected or said are not right are left out (CoachThinks).
     learned(){ let L = []; try{ L = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned({ forCoaches: true }) : []; }catch(e){}
-      const how = { beginner: 'weights can go up most sessions; keep advice simple and technique first', intermediate: 'progress comes week to week; small steps and some variation', advanced: 'progress is slow and earned over weeks; smaller jumps, planned lighter weeks' };
+      const how = { beginner: 'weights can go up most sessions; keep advice simple and technique first', improving: 'past the first months: weights still go up often, once the sets at a weight are solid', intermediate: 'progress comes week to week; small steps and some variation', advanced: 'progress is slow and earned over weeks; smaller jumps, planned lighter weeks' };
       const why = x => `(${x.conf}; from ${String(x.src).replace(/[()]/g, '').replace(/ +/g, ' ')})`;
       const txt = x => x.key === 'experience' ? `experience ${x.value} ${why(x)}: ${how[x.value] || ''}; the app's weight suggestions already follow this`
         : x.key === 'trainsPerWeek' ? `trains about ${x.value} days a week ${why(x)}`
@@ -168,7 +170,9 @@ const AthleteContext = (() => {
         if(f && f.value) out.push(`a link, not a cause: after days they ate to target they reached the suggested weight ${pc(f.value.fed)}% of the time, after under-eaten days ${pc(f.value.under)}% (${f.value.nFed} and ${f.value.nUnder} checks); mention it only if they ask about food and strength`); }catch(e){}
       return out.length ? `What the app learned about them (Athlete Profile, from their own records; how sure in brackets; they may know better): ${out.join('; ')}.` : ''; },
     // Coaches 3.0 C12: food preferences learned from the diary → meal ideas that fit (never listed back to them)
-    foodprefs(){ let f = null; try{ f = AthleteState.foodPrefs ? AthleteState.foodPrefs() : null; }catch(e){} if(!f) return ''; const off = typeof CoachThinks !== 'undefined' ? CoachThinks.off() : [], out = [];
+    foodprefs(){ let f = null; try{ f = AthleteState.foodPrefs ? AthleteState.foodPrefs() : null; }catch(e){} f = f || { greek: [] }; const off = typeof CoachThinks !== 'undefined' ? CoachThinks.off() : [], out = [];
+      let tm = null; try{ tm = AthleteState.foodTiming ? AthleteState.foodTiming() : null; }catch(e){}
+      if(tm && !off.includes('eat')) out.push(`when they eat (${tm.days} days logged as they went): first food about ${tm.first}, last about ${tm.last}, ${tm.morning}% of the calories before 12:00, ${tm.midday}% 12:00-17:00, ${tm.evening}% after 17:00 (fit ideas and the calories left to this; eating late is not a problem by itself, the day's total counts)`);
       if(f.greek.length && !off.includes('greek')) out.push(`they often eat Greek dishes (${f.greek.join(', ')})`);
       if(f.cook === 'own' && !off.includes('cook')) out.push('they often cook their own saved meals (home cooking is fine)');
       else if(f.cook === 'quick' && !off.includes('cook')) out.push('they mostly log quick, ready foods (keep ideas quick: little or no cooking)');
@@ -178,6 +182,11 @@ const AthleteContext = (() => {
       if(h.skips.length && !o.includes('skip')) L.push(`usually leaves out ${h.skips.slice(0, 4).map(x => `${x.name} (missing in ${x.n} of ${x.of} "${qn(x.tpl)}")`).join(', ')}: do not build plans around these unless they ask`);
       if(h.swaps.length && !o.includes('swap')) L.push(`usually swaps ${h.swaps.slice(0, 4).map(x => `${x.name} for ${x.toName}`).join(', ')}: suggest the one they actually do`);
       if(h.sets && h.sets.length && !o.includes('sets')) L.push(`usually does ${h.sets.slice(0, 3).map(x => `${x.did} sets of ${x.name} where ${x.planned} are planned`).join(', ')}: they do the exercise, so never call it skipped; plan the sets they really do`);
+      let lf = {}; try{ lf = AthleteState.lifts ? AthleteState.lifts() : {}; }catch(e){}
+      const LE = Object.entries(lf).sort((a, b) => b[1].n - a[1].n), ln = id => { try{ return exById(id).en; }catch(e){ return id; } }, mm = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      const us = LE.filter(([, v]) => v.sets && v.reps).slice(0, 5); if(us.length) L.push(`what they really do: ${us.map(([id, v]) => `${ln(id)} ${v.sets} x about ${v.reps}${v.rest && !o.includes('rest') ? `, ${mm(v.rest)} from set to set` : ''}`).join('; ')}: start plans from these numbers`);
+      const rc = LE.filter(([, v]) => v.restCost).slice(0, 3); if(rc.length && !o.includes('rest')) L.push(`after shorter rests they lose more reps on ${rc.map(([id, v]) => `${ln(id)} (about ${v.restCost.reps} more at ${mm(v.restCost.short)} than at ${mm(v.restCost.long)} from set to set)`).join(', ')}: a link in their own sets; suggest longer rests there when they ask why reps drop`);
+      let ff = null; try{ ff = CoachThinks.failFlat(); }catch(e){} if(ff && !o.includes('fail')) L.push(`${ln(ff.id)} has stood still for ${ff.weeks} weeks while ${ff.pct}% of its sets go to failure: one thing to try is stopping 1-2 reps short on the first sets for a few weeks; say it as something to try, not as the cause`);
       if(h.reps.length && !o.includes('reps')) L.push(`progressed best (estimated 1RM) at ${h.reps.map(x => `${x.range} reps on ${x.name}`).join(', ')}`);
       if(h.plan && h.real != null && Math.abs(h.plan - h.real) >= 1 && !o.includes('days')) L.push(`plans ${h.plan} workouts a week but does about ${h.real}: fit plans to what they really do`);
       // Effort slider ratings (how hard the workouts felt): what they usually say, and what the ratings show

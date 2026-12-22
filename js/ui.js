@@ -900,7 +900,7 @@ function drawSetup(){
       <div class="su-days">${WD1().map(d => `<button type="button" data-sugym="${d}" class="${SUP.gym.has(d) ? 'on' : ''}" aria-pressed="${SUP.gym.has(d)}" aria-label="${esc(wf[d])}">${esc(wd[d].slice(0, lang === 'el' ? 2 : 1))}</button>`).join('')}</div>
       <p class="su-count">${esc(cnt ? t(cnt === 1 ? 'su2Day1' : 'su2DaysN', { n: cnt }) : t('su2Day0'))}</p>
       <span class="su-lbl">${esc(t('su2When'))}</span><div class="su-three">${['morning', 'midday', 'evening'].map(v => `<button type="button" class="su-chip${SUP.tod === v ? ' on' : ''}" data-sutod="${v}" aria-pressed="${SUP.tod === v}">${esc(t('su2T_' + v))}</button>`).join('')}</div>
-      <span class="su-lbl">${esc(t('su2Exp'))}</span><div class="su-list">${suCards('suexp', ['new', 'some', 'years'].map(v => [v, t('su2E_' + v), t('su2Es_' + v)]), SUP.exp)}</div>`; }
+      <span class="su-lbl">${esc(t('su2Exp'))}</span><div class="su-list">${suCards('suexp', ['new', 'mid', 'some', 'years'].map(v => [v, t('su2E_' + v), t('su2Es_' + v)]), SUP.exp)}</div>`; }
   if(st === 'food'){ const fp = SUP.fp || {}, none = !(fp.allergies || []).length && !(fp.avoid || []).length && !fp.allergyText && !fp.avoidText;
     h = `<h2>${esc(t('su2FoodT'))}</h2><p class="su-sub">${esc(t('su2FoodSub'))}</p><button type="button" class="su-card su-all${none ? ' on' : ''}" data-suall aria-pressed="${none}"><b>${esc(t('su2EatAll'))}</b></button>
       <div class="su-fp">${foodPrefsHtml(fp)}</div>`; }

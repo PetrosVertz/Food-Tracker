@@ -3,7 +3,7 @@
 // your messages as bubbles on the right, the robot's answers as plain text on the left with its small face, results as cards.
 // Refinements (changes 13 + 18): one component for Food Coach and Gym Coach. Pill → robot bubble; tapping the bubble glides it to the top
 // right and the chat opens as a big panel hanging from that corner (transform + opacity only); Back (the arrow, the phone's back), a tap on
-// the dimmed page or on the bubble shrinks it back and the bubble glides home. Drag the bubble onto its pill's spot to turn it back into the pill.
+// the dimmed page or on the bubble shrinks it back and the bubble goes home: into the pill it was opened from, or, once you have moved it, to where you left it. Drag the bubble onto its pill's spot to turn it back into the pill.
 //
 // Other parts use it like this:
 //   Coach.setup(id, { kind, title, first, placeholder, camera, send })   once, to say how that coach answers (all optional)
@@ -538,9 +538,9 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       const was = c.entry && c.entry !== id ? (val(cfg(c.entry).first) || firstMsg(c.entry)) : null;   // the door you came from greets the same: nothing new to say
       if(c.entry !== id && was !== hi && !(last && last.first && last.text === hi)) c.msgs.push({ who: 'bot', text: hi, first: true }); }
     c.entry = id; c.view = null; c.pin = null; c.spH = 0;   // always opens on the live chat, nothing held at the top
-    if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot
-    if(from && !HEAD(id) && !has(id)) pillSpotReset(id);   // 0.7.11 #19: opened from the pill, it must close into a bubble, not back onto the pill
-    const b = HEAD(id) ? null : bubble(id); if(b){ b._home = true; b.classList.remove('new', 'alert'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new', 'alert');   // B6: the dot goes once opened
+    if(cur && cur !== id){ keep(); const ob = $('cb-' + cur); if(ob && ob._pill) ob.remove(); else if(ob){ ob._home = false; glide(ob, false); } }   // the other coach's bubble goes back to its spot (or its pill)
+    const fresh = !!from && !HEAD(id) && !has(id), b = HEAD(id) ? null : bubble(id); if(fresh) b._pill = true;   // owner 22 Dec 2026: opened from the pill = closes back into the pill, until the bubble is moved
+    if(b){ b._home = true; b.classList.remove('new', 'alert'); } const pl = $('cp-' + id); if(pl) pl.classList.remove('new', 'alert');   // B6: the dot goes once opened
     anc = HEAD(id) ? [...document.querySelectorAll('.sescoach')].find(e => e.getClientRects().length) || null : null;
     cur = id; head(); $('coachIn').value = c.draft || ''; preview(); draw();
     if(!again) AI.mood(HEAD(id) ? document.querySelector('#ovCoach .chrobot') : b, 'hello', 1600);   // owner 2026-12-15: the coach says hello as its chat opens
@@ -549,10 +549,6 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(!again) open('ovCoach'); fit(); if(b) glide(b, true, from); pillSync();
     requestAnimationFrame(() => { const el = $('coachList'); el.scrollTop = c.end === false ? c.sy : el.scrollHeight; });   // back where you left off (bottom unless you had scrolled up)
   }
-  // 0.7.11 #19 (Petros): a bubble whose saved resting spot is down on the pill's row closed "back into the pill" (it landed on top of it).
-  // Opening from the pill forgets such a spot, so the bubble rests at its normal place at the top right; any other saved spot is kept.
-  function pillSpotReset(id){ const k = 'coachBub_' + id, p = typeof ui !== 'undefined' && ui[k], pl = $('cp-' + id); if(!p || !pl || !pl.getClientRects().length) return;
-    if(p.y * innerHeight + 60 > pl.getBoundingClientRect().top - 12){ delete ui[k]; saveUI(); } }
   // the bubble's glide: up = to the top right spot (from = a rect it starts from, e.g. the pill's face), else back to its resting spot.
   // The end state is set as its transform; the animation only carries it there with the spring.
   function glide(b, up, from){
@@ -594,9 +590,11 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
       e => { if(MIC !== m) return; MIC = null; micUi(false); if(e === 'idle'){ toast(t('coachMicIdle'), undefined, undefined, 'mic-off'); return; }
         if(e && e !== 'no-speech' && e !== 'aborted') toast(t(/not-allowed|service-not-allowed/.test(e) ? 'coachMicDenied' : 'coachMicFail'), undefined, undefined, 'mic-off'); }); }
   // close() calls this whenever the chat window closes (Back, the phone's back, a tap outside, tapping the bubble, opening Settings…):
-  // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes
+  // the panel shrinks into the bubble's corner (theme.css #ovCoach.closing) and the bubble glides home as it finishes:
+  // owner, 22 Dec 2026 (replaces 0.7.11 #19): opened from the pill → back into the pill; moved by the finger → it stays a bubble
   function closed(){ if(!cur) return; const id = cur; keep(); cur = null; anc = null;
-    const b = !HEAD(id) && $('cb-' + id); if(b){ b._home = false; setTimeout(() => { if(!b._home && b.isConnected) glide(b, false); }, rmo() ? 0 : 100); }
+    const b = !HEAD(id) && $('cb-' + id); if(b){ b._home = false;
+      if(!b.classList.contains('drag')) setTimeout(() => { if(b._home || !b.isConnected || b.classList.contains('drag')) return; if(b._pill) toPill(b, id); else glide(b, false); }, rmo() ? 0 : 100); }   // already under the finger: it stays with it
     pillSync(); AI.areaSync(); }   // Patch 05 (#2): a bubble that waited for its chat to close is re-checked against the page it is on
   // Back: shrink into the bubble
   function minimize(id){
@@ -637,7 +635,7 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     b.addEventListener('click', () => { if(b._dragged){ b._dragged = false; return; } Phone.haptic();
       if(cur === id) minimize(); else open_(id); });   // tap it again to put the chat away
     // no trash bin (change 18): drag it near its pill's spot and a ghost pill shows; let go there and it turns back into the pill
-    AI.drag(b, null, 'coachBub_' + id, { start: () => ghostStart(id), move: ghostMove, end: (p, s) => ghostEnd(b, p, s) }); AI.areaSync();
+    AI.drag(b, null, 'coachBub_' + id, { lift: true, start: () => { b._pill = b._up = false; if(cur === id) close('ovCoach'); ghostStart(id); }, move: ghostMove, end: (p, s) => ghostEnd(b, p, s) }); AI.areaSync();
     return b;
   }
   // Fill My Macros thinking while this coach is already out as a bubble: the bubble glows and its robot does the thinking face (no second bubble)
@@ -689,22 +687,27 @@ Return ONLY JSON: {"reply": string}`, null, null, null, { quiet: true, task: 'co
     if(hot !== gh.hot){ gh.hot = hot; gh.g.classList.toggle('hot', hot); if(hot) Phone.haptic(); } }
   function ghostDrop(){ if(!gh) return; const g = gh; gh = null; g.f.style.transform = ''; g.g.classList.remove('on', 'hot'); setTimeout(() => g.g.remove(), 250); }
   function ghostEnd(b, p, s){ if(!gh) return false; if(!gh.hot || !s){ ghostDrop(); return false; }
-    const g = gh, id = g.id; gh = null; Phone.haptic();
+    const g = gh; gh = null; Phone.haptic(); toPill(b, g.id, p, s, g); return true; }
+  // the bubble turns back into its pill: dropped on the pill's spot (p = its offset, s = the drag, g = the ghost), or its chat, opened from the pill, was closed.
+  // The pill isn't on this page (the chat led somewhere else): the bubble just fades out, the pill waits on its own page
+  function toPill(b, id, p, s, g){
+    if(!p){ const r = b.getBoundingClientRect(); p = { x: r.left - b.offsetLeft, y: r.top - b.offsetTop }; b.getAnimations().forEach(a => a.cancel()); }
     b.id = ''; b.classList.add('gone'); b._home = true;   // no longer this coach's bubble: has() is false, so the pill comes back
-    // the main button already sits where the pill needs it (by its transform), so the layout change underneath is invisible
+    const f = $('fab'), pill = $('cp-' + id), at = ghostAt(id), fin = () => b.remove();
+    const fade = () => b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: rmo() ? 120 : 200, fill: 'forwards' }).finished.then(fin, fin);
+    if(!at){ fade(); pillSync(); return; }
+    // after a drop the main button already sits where the pill needs it (by its transform), so the layout change underneath is invisible
     // Patch 05 (#1): docked with the bar collapsed: the pill row comes up in the same step (the pill and the main button land in their slot at once, no transition,
     // so the bubble springs into the pill's real face above the bar, never into the sunk one behind it)
-    const was = g.sunk && sunk(), pl0 = $('cp-' + id); if(was){ [pl0, g.f].forEach(e => { if(e) e.style.transition = 'none'; }); document.body.classList.remove('pillsunk'); }
-    noRise = true; pillPlace(); noRise = false; g.f.style.transition = 'none'; g.f.style.transform = ''; g.f.offsetWidth; g.f.style.transition = '';
-    if(was) requestAnimationFrame(() => { [pl0, g.f].forEach(e => { if(e) e.style.transition = ''; }); });
-    const pill = $('cp-' + id), fc = pill.querySelector('.cpface').getBoundingClientRect(), w = b.offsetWidth;
+    const was = sunk(); if(was){ [pill, f].forEach(e => { e.style.transition = 'none'; }); document.body.classList.remove('pillsunk'); }
+    noRise = true; pillPlace(); noRise = false;
+    if(g){ f.style.transition = 'none'; f.style.transform = ''; f.offsetWidth; f.style.transition = ''; g.g.remove(); }
+    if(was) requestAnimationFrame(() => { [pill, f].forEach(e => { e.style.transition = ''; }); });
+    const fc = pill.querySelector('.cpface').getBoundingClientRect(), w = b.offsetWidth;
     pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: rmo() ? 120 : 220, delay: rmo() ? 0 : 90, easing: 'ease-out', fill: 'backwards' });
-    g.g.remove();
+    if(rmo()){ fade(); return; }
     const to = { x: fc.left + fc.width / 2 - w / 2 - b.offsetLeft, y: fc.top + fc.height / 2 - w / 2 - b.offsetTop, s: fc.width / w };
-    const a = rmo() ? b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' })
-      : springTo(b, { x: p.x, y: p.y }, to, { x: s.vx, y: s.vy }, { k: 320, damp: .9, fill: 'forwards', op: [1, 0] });
-    const fin = () => b.remove(); a.finished.then(fin, fin);
-    return true; }
+    springTo(b, { x: p.x, y: p.y }, to, { x: s ? s.vx : 0, y: s ? s.vy : 0 }, { k: 320, damp: .9, fill: 'forwards', op: [1, 0] }).finished.then(fin, fin); }
 
   // ---- the coach pills beside the main button (Food Coach next to Log Food, Gym Coach next to Create a Workout) ----
   // the pills show the robot's face instead of the AI badge: a robot face means a chat, the AI badge means a one-tap AI action

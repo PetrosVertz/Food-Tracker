@@ -502,6 +502,7 @@ if (typeof boot({ 'ft.schema': '2' }).Store.saveMany === 'function') {
   Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'some', limits: 'bad left knee' });
   const snap = Store.snapshot().profile;
   check(snap.trainAt === 'home' && snap.expSelf === 'some' && snap.limits === 'bad left knee', 'athlete profile: typed fields are in a backup');
+  Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'mid', limits: 'bad left knee' }); check(Store.snapshot().profile.expSelf === 'mid', 'athlete profile: "about a year" (new answer) is kept in a backup'); Store.save('profile', { sex: 'm', trainAt: 'home', expSelf: 'some', limits: 'bad left knee' });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8') + '\n;this.__B = Backup;', c);
   const B = c.__B, base = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {},
     sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null, streak: null, exGear: {}, athleteMem: null };
