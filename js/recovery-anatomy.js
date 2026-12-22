@@ -60,6 +60,12 @@ function raCropFor(sex, heads){
   let w = Math.max(60, (c.x1 - c.x0) * 1.22), h = Math.max(60, (c.y1 - c.y0) * 1.22); w = Math.max(w, h * A); h = Math.max(h, w / A);
   return { fig: c.fig, box: [cx - w / 2, cy - h / 2, w, h] };
 }
+// a wide card picture (the RECOVERY+ muscle window): both sides of the muscle, centred on the figure, in the card's own shape (w:h = A)
+function raCardCrop(sex, fig, heads, A = 1.5){
+  const F = RA_DATA[raSex(sex)][fig], b = raHeadsBox(sex, fig, heads).box, cx = F.box[0] + F.box[2] / 2;
+  const half = Math.max(cx - b[0], b[0] + b[2] - cx), h = Math.max(b[3] * 1.16, half * 2 * 1.1 / A, F.box[3] * .3), w = h * A;   // never closer than about a third of the body
+  return [cx - w / 2, b[1] + b[3] / 2 - h / 2, w, h];
+}
 const raKey = c => String(c).replace(/[^a-z0-9]/gi, '').slice(0, 40) || 'n';
 function raGrad(id, col){
   const mix = (p, w) => `color-mix(in srgb,${col} ${p}%,${w})`;
@@ -92,7 +98,7 @@ function recoveryAnatomySVG(o){
       F.p.forEach(([id, d]) => { if(id === 'skin'){ const b = raPathBox(d); if(b[1] > y88) tops.push(b[1]); } });
       if(tops.length){ const y = Math.min(...tops) - 6; fades.push(`<rect x="${F.box[0]}" y="${y}" width="${F.box[2]}" height="46" fill="url(#${P}gft)"/>`); } }); }
   const a11y = o.label ? `role="img" aria-label="${String(o.label).replace(/[<>&"]/g, '')}"` : 'aria-hidden="true"';
-  const size = o.crop ? `width="${o.w || '100%'}" height="${o.h || '100%'}" preserveAspectRatio="xMidYMid meet"` : `width="100%" style="max-width:${o.maxWidth || 360}px;display:block;margin:0 auto"`;
+  const size = o.crop ? `width="${o.w || '100%'}" height="${o.h || '100%'}" preserveAspectRatio="xMidYMid ${o.fit || 'meet'}"` : `width="100%" style="max-width:${o.maxWidth || 360}px;display:block;margin:0 auto"`;
   const sil = figs.map(f => D[f].sil).join(''), hl = [0, 1, 2].map(i => figs.map(f => D[f].hl[i]).join(''));
   const wl = figs.map(f => D[f].wl).join(''), z = RA_TONES.map((c, i) => [c, figs.map(f => D[f].z[i]).join('')]);
   // 1 light outline (theme: --ra-edge; transparent in Light) · 2 body silhouette · 3 white lines (clipped to the body) + wide white areas · 4 regions · 5 hair / hands / feet tones · 6 highlights
