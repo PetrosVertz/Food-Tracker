@@ -37,11 +37,11 @@ const SRC = [
   pick(CORE, ['norm', 't'], 'core.js'),
   pick(W01, ['uid', 'esc', 'r1', 'fmt'], 'wire/01'),
   pick(W03, ['daysUntil'], 'wire/03'), 'var _exc = null;',
-  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
+  pick(GYM, ['lightWk', 'setLightWk', 'lwSets', 'lightSes', 'parseMu', 'topHead', 'normEx', 'exHistory', 'exMain', 'TIRE', 'TIRE_SBM', 'tiredFactor', 'tireMu', 'tireShare', 'tireSets', 'TIRE_C', 'exTired', 'exTired0', 'liveTired', 'tiredNear', 'tiredSet', 'attShift', 'setSlots', 'SX_KEYS', 'sxHas', 'memCvOk', 'MEM_BREAK_D', 'memScore', 'setMemory', 'sugReps',  'comebackFactor', 'cbBase', 'suggestFor', 'sugReps', 'setDrafts', 'EQF', 'estimateNew', 'usualReps', 'newSet', 'setsOf', 'groupSets', 'hitsFrom',
     'UNI_RE', 'isUni', 'uniPair', 'rest30', 'exByName', 'gcEx', 'gcLang', 'gcNames', 'GC_REPLY', 'gcReply', 'GC_BUILD', 'GC_WORKOUT', 'GC_MACHINE', 'GC_CHANGE', 'gcPrompt',
     'gcActive', 'gcWorkout', 'gcRecCheck', 'gcPlanCheck', 'gcLiveCheck', 'inferType', 'gcAsk', 'gcChangeCard', 'GS_RULE', 'GS_SETS', 'gymStyleRead', 'gymStyle', 'gymStyleRule', 'GC_REPS', 'gymReps',
     'GC_LIVE', 'GC_PHOTO', 'GC_UNITS', 'GC_PHOTO_LIVE', 'gcApplyIn', 'gcNo', 'gcOrder', 'gcCommand', 'gcShow', 'GC_MATCH', 'gcMatchCard', 'gcSay', 'gymCoachSend', 'gcAIOk', 'gcStyleAfter', 'gymPrefSet', 'gymPrefMark', 'GC_PREF_RE', 'gcPrefAsked', 'gymPrefDrift', 'gsName', 'gcChoose', 'gymStyleBody', 'gymStyleCard', 'gymStyleSet', 'gymRepsCard'], 'gym.js'),
-  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec', 'gymBwDash'], 'wire/04'),
+  pick(W04, ['BIG_HEADS', 'MUSCLES', 'ML', 'HEAVY', 'LIB_ALL', 'LIB', 'EX', '_exIdx', 'exById', 'exTitle', 'exName', 'isCardio', 'KBELLS', 'r25', 'repRange', 'defReps', 'gymIsAssist', 'e1rm', 'loadOf', 'isMainSet', 'fmtRest', 'holdSec', 'gymBwDash'], 'wire/04'),
   read('js/platform/store.js').replace(/^const /gm, 'var '),
   read('js/recovery-plus.js').replace(/^const /gm, 'var '), 'RecoveryPlus = undefined;',   // only RecoveryCore.effortOf (the one Effort reader); these tests run without RECOVERY+
   read('js/gym-intel.js').replace(/^const /gm, 'var '),
@@ -188,6 +188,30 @@ const live = (ex, extra) => ({ id: 'live1', start: new Date(Date.now() - 30 * 6e
   check(fa.act === 'increase' && fa.w === 62.5 && fa.why.some(w => /last three weight increases/.test(w)), 'pace: 3 reached in a row → the top set alone is enough');
   check(at('advanced', one, [true, true, true]).act === 'consolidate', 'pace: an advanced lifter never speeds up');
   check(at('intermediate', twice, null).act === 'increase', 'pace: a broken scorecard is ignored');
+}
+// ================================================================ Engines 1.0 fixes 6, 7, 10: when the weight goes up, by how much, and another rep range
+{
+  const lvl = (l, S, id, reps, extra) => { const c = boot({ sessions: S, ...(extra || {}) }); c.AthleteState = { experience: () => ({ level: l }) }; c.AthleteProfile = { experienceLevel: () => ({ level: l }) }; return c.GymIntel.progression(id, reps); };
+  const last = (id, sets, reps) => { const l = [ses(4, [[id, sets.map(z => [z[0], Math.max(1, z[1] - 1)])]]), ses(1, [[id, sets]])]; if(reps) l.forEach(s => { s.exercises[0].reps = reps; }); return l; };
+  const f6 = lvl('beginner', last('bench', [[40, 12], [40, 7], [40, 5]]), 'bench', '8-12'); check(f6.act !== 'increase' && f6.w === 40, 'fix 6: beginner, 12, 7 and 5 reps in 8-12 is not ready for more');
+  check(lvl('beginner', last('bench', [[40, 12], [40, 9], [40, 8]]), 'bench', '8-12').act === 'increase', 'fix 6: beginner, best set at the top and none under the range → up');
+  // small weights
+  const lat = lvl('beginner', last('lateral_db', [[4, 15], [4, 14], [4, 13]]), 'lateral_db', '10-15'); check(lat.act === 'reps' && lat.w === 4 && lat.r === 16 && lat.stretch === 20, `fix 7: 4 → 5 kg is a quarter more: extra reps first (${lat.act} ${lat.w} × ${lat.r})`);
+  const l2 = lvl('beginner', last('lateral_db', [[4, 20], [4, 18], [4, 17]]), 'lateral_db', '10-15'); check(l2.act === 'increase' && l2.w === 5, `fix 7: then 5 kg, not 6 (${l2.act} ${l2.w})`);
+  const kb = lvl('beginner', last('sumo_squat_kb', [[8, 17], [8, 17], [8, 16]]), 'sumo_squat_kb', '8-12'); check(kb.act === 'increase' && kb.w === 10, `fix 7: a kettlebell goes 8 → 10, never 12.5 (${kb.act} ${kb.w})`);
+  const nx = (S, id, w) => boot({ sessions: S }).GymIntel.nextW(id, w);
+  check(nx([], 'db_bench', 20) === 22 && nx([], 'db_bench', 8) === 9 && nx([], 'bench', 60) === 62.5 && nx([], 'sumo_squat_kb', 24) === 28, 'fix 7: next weights without history: 20 → 22 and 8 → 9 kg dumbbells, 60 → 62.5 bar, 24 → 28 kettlebell');
+  const gym = [ses(9, [['db_curl', [[10, 10], [12.5, 8]]]]), ses(5, [['db_bench', [[15, 10], [17.5, 9], [20, 8]]]])]; check(nx(gym, 'db_bench', 15) === 17.5 && nx(gym, 'db_row', 12.5) === 15, 'fix 7: a gym with 2.5 kg dumbbells is learned from what was logged, across exercises');
+  const st = [ses(9, [['leg_ext', [[40, 12], [45, 12], [50, 10]]]])]; check(nx(st, 'leg_ext', 45) === 50 && nx(st, 'leg_ext', 50) === 55 && nx(st, 'lat_pulldown', 50) === 52.5, "fix 7: a machine's own steps of 5 kg are learned, for that machine only");
+  const as = [ses(4, [['assisted_pullup', [[40, 12], [30, 9]]]]), ses(1, [['assisted_pullup', [[40, 12], [30, 10], [30, 10]]]])], pa = lvl('intermediate', as, 'assisted_pullup', '6-10');
+  check(pa.last.top.w === 30 && pa.w < 30 && pa.act === 'increase', `fix 7: assisted pull-ups are judged from the set with the least help, and go to less help (${pa.last.top.w} → ${pa.w})`);
+  { const c = boot({ sessions: as }), m = c.setMemory({ exId: 'assisted_pullup', sets: [{ type: 'N', w: '', r: '' }] }, null); check(m.M1 && m.M1.w === '40', 'fix 7: the set memory still follows the set, first set 40 kg of help'); }
+  // another rep range
+  const five = last('squat', [[120, 5], [120, 5], [120, 5]], '3-5'), cv = lvl('advanced', five, 'squat', '8-12'); check(cv.act === 'convert' && cv.w >= 97.5 && cv.w <= 105, `fix 10: 5 × 120 kg, now 8-12 → ${cv.w} kg (100-105 is realistic)`);
+  const up = lvl('advanced', last('squat', [[100, 10], [100, 10]], '8-12'), 'squat', '3-5'); check(up.act === 'convert' && up.w > 105 && up.w <= 117.5, `fix 10: 10 × 100 kg, now 3-5 → ${up.w} kg, not 100`);
+  check(lvl('advanced', five, 'squat', '4-6').act !== 'convert' && lvl('advanced', five, 'squat').act !== 'convert', 'fix 10: the same kind of reps, or no range given (their last one counts) → nothing converted');
+  { const far = lvl('intermediate', last('bench', [[60, 4], [60, 3]], '8-12'), 'bench', '8-12'); check(far.act === 'lighten' && far.w < 60, `fix 10: far under the same range is a lighter weight, not "a new range" (${far.act} ${far.w})`); }
+  { const c = boot({ sessions: five, active: live([['squat', [[ '', '', false ]]]]) }); c.active.exercises[0].reps = '8-12'; const d = c.setDrafts(c.active.exercises[0], c.suggestFor('squat', '8-12')); check(+d[0].ph.w === c.suggestFor('squat', '8-12').w && +d[0].ph.r >= 8, `fix 10: the grey numbers on the card follow (${d[0].ph.w} × ${d[0].ph.r})`); }
 }
 // ================================================================ 4. advanced athlete with RIR; 5. stops logging RIR
 {

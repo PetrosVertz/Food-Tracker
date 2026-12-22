@@ -40,7 +40,7 @@ function exHistory(exId, excludeId){
   return sessions.filter(s => s.id !== excludeId && exCalibOk(exId, s)).map(s => { const x = s.exercises.find(e => e.exId === exId); if(!x) return null;
     const work = x.sets.filter(st => st.done && !st.skip && st.type !== 'W' && st.w !== '' && st.r !== '').map(st => x.cv && x.cv.l === 'total' && !st.side ? { ...st, w: String(Lat.unitW(x, st)) } : st);   // a typed total is read per implement; the saved set is untouched
     if(!work.length) return null;
-    const top = work.reduce((b, st) => (+st.w > +b.w || (+st.w === +b.w && +st.r > +b.r)) ? st : b, work[0]);
+    const top = work.reduce((b, st) => { const d = (+st.w - +b.w) * (gymIsAssist(exId) ? -1 : 1); return d > 0 || (d === 0 && +st.r > +b.r) ? st : b; }, work[0]);
     return { date: s.date, start: s.start, ...(lightSes(s.id) ? { light: true } : {}), cv: x.cv, sets: work, top, e1: Math.max(...work.map(st => e1rm(+st.w, +st.r, exId))), tired: exTired(s, s.exercises.indexOf(x)) }; }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -198,7 +198,7 @@ const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l =
 // long break); after MEM_BREAK_D days or more without it (strength and feel fade from about three weeks: detraining studies) each slot comes from
 // your MOST RECENT session instead, so old PRs are not asked of every set. Gym Coach's comeback weight still applies on top (setDrafts).
 const MEM_BREAK_D = 21, memDay = ses => Date.parse(String(ses.start || ses.date || '').slice(0, 10)) || 0;
-const memScore = s => { const w = +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };
+const memScore = (s, id) => { const w = gymBwDash(id) ? loadOf(id, s.w) : +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };   // assisted: less help = the better set (fix 7)
 function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
   const LS = GymIntel.light(), some = sessions.some(s => s.id !== exclId && !LS.has(s.id) && (s.exercises || []).some(z => z.exId === x.exId && (z.sets || []).some(q => q && q.done)));   // easy workouts are not remembered as your numbers
   const list = sessions.filter(s => s.id !== exclId && !(some && LS.has(s.id)) && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
@@ -218,8 +218,8 @@ function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
       const a = now != null && s.type !== 'W' ? tiredSet(x.exId, s.w, s.r, was.get(z), now) : null, o = { w: a && a.w !== +s.w ? String(a.w) : String(s.w), r: a && a.r !== +s.r ? String(a.r) : String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; if(s.side === 'L' && s.ul === 1) o.ul = 1; Object.defineProperty(o, 'sid', { value: ses.id });
       if(!mine[k]) mine[k] = o;
-      if(away ? out[k] : best[k] != null && memScore(s) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
-      out[k] = o; best[k] = memScore(s); }); }));
+      if(away ? out[k] : best[k] != null && memScore(s, x.exId) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
+      out[k] = o; best[k] = memScore(s, x.exId); }); }));
   // 0.7.11 #15: a drop chain is remembered whole, from the same workout as the set it hangs from (picking each stage's best on its own
   // mixed workouts, so the chain broke after its first stage). Stages of a set with no memory of its own are left as they were.
   Object.keys(out).forEach(k => { const mm = /^M(\d+)([LR]?)$/.exec(k); if(!mm) return; const src = bySes[out[k].sid] || {}, re = new RegExp(`^M${mm[1]}\\.\\d+${mm[2]}$`);
@@ -235,6 +235,7 @@ function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), me
   return x.sets.map((s, j) => { const m = mem[sl[j]];
     // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
     let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: sugReps(sug) } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
+    if(m && sug && sug.act === 'convert' && s.type !== 'W' && !s.drop){ ph.w = String(sug.w); ph.r = sugReps(sug); }   // another rep range than last time: the weight for these reps, not last time's
     if(m && sug && (sug.cb || lite) && s.type !== 'W' && !s.drop && sug.w != null) ph.w = String(sug.w);   // back after a break: the kg hint stays the Gym Coach's lighter comeback weight
     if(hold && !m && s.type !== 'W') ph = { ...ph, r: String((prev && +prev.r) || (sug && sug.last && +sug.last.top.r) || 30) };   // a hold: seconds, never the rep range
     if(m && lite && s.type !== 'W' && !s.drop && !hold) ph.r = sugReps(sug);   // Light Week: easy reps, and none of last time's extras (reps in reserve, negatives, half reps)
@@ -3263,6 +3264,8 @@ function exTip(x){ if(!x || x.ended || isCardio(x.exId) || x.sets.some(s => s.do
   const sug = suggestFor(x.exId, x.reps), sr = exSore(x.exId), rr = sug && sugReps(sug);
   if(sr) return { text: t('tipSore', { m: ML(sr.head) }), kind: 'recover' };
   if(sug && sug.est) return { text: t('estNew', { w: fmt(sug.w), r: sug.r }), kind: 'plain' };
+  if(sug && sug.w != null && sug.act === 'convert') return { text: t('tipConv', { w: fmt(sug.w), r: rr }), kind: 'plain' };
+  if(sug && +sug.w > 0 && sug.act === 'reps') return { text: t('tipRep', { w: fmt(sug.w), r: rr }), kind: 'progress' };
   if(sug && sug.w != null && ['increase', 'harder', 'reps'].includes(sug.act)) return { text: t('tipUp', { w: fmt(sug.w), r: rr }), kind: 'progress' };
   if(sug && sug.act === 'light') return { text: +sug.w > 0 ? t('tipLightWk', { w: fmt(sug.w), r: rr }) : t('tipLightWkBw', { r: rr }), kind: 'recover' };
   if(sug && sug.w != null && sug.act === 'lighten') return { text: t('tipLight', { w: fmt(sug.w), r: rr }), kind: 'recover' };

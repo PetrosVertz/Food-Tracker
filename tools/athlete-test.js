@@ -1172,19 +1172,24 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
   }
   // Coaches 3.0 C10: experience level from the history (strength for body weight vs the app's standards; months of training)
   {
-    const mk = (bench, squat) => { const A = boot(), { c } = A; c.profile.sex = 'm'; c.latestWeight = () => 80; c.e1rm = (w, r) => w * (1 + r / 30);
-      c.tierStd = id => ({ bench: { s: { m: [.5, .75, 1.25, 1.75, 2] }, k: 1 }, squat: { s: { m: [.75, 1.25, 1.5, 2.25, 2.75] }, k: 1 } })[id] || null;
-      const st = w => [{ w, r: 1, done: true }]; [20, 10].forEach((d, i) => c.sessions.push({ id: 'x' + i, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: st(bench) }, { exId: 'squat', sets: st(squat) }] }));
+    // n = the lift's level on the fixed 2026 ladder (rankStrength): 9 = Platinum III, 12 = Diamond III
+    const mk = (bench, squat, exp) => { const A = boot(), { c } = A; c.profile.sex = 'm'; if(exp) c.profile.expSelf = exp; c.latestWeight = () => 85;
+      c.rankStrength = id => ({ bench, squat })[id] ?? null;
+      const st = [{ w: 80, r: 5, done: true }]; [20, 10].forEach((d, i) => c.sessions.push({ id: 'x' + i, date: addDays(TODAY, -d), start: addDays(TODAY, -d) + 'T18:00:00', exercises: [{ exId: 'bench', sets: st }, { exId: 'squat', sets: st }, { exId: 'pec_deck', sets: st }] }));
       return A; };
-    const lv = (b, q) => { const A = mk(b, q); return A.AthleteState.experience(); };
-    check(lv(97, 120).level === 'intermediate' && lv(97, 120).basis === 'strength', 'C10: bench and squat at the Intermediate standard → intermediate');
-    check(lv(58, 77).level === 'beginner', 'C10: below Intermediate, a few months → beginner');
-    check(lv(145, 184).level === 'advanced', 'C10: at the Advanced standard → advanced');
+    const lv = (b, q, e) => mk(b, q, e).AthleteState.experience(), is = (x, l, b) => x.level === l && x.basis === b;
+    check(is(lv(9, 10), 'intermediate', 'strength'), 'fix 9: Platinum lifts → intermediate, whatever the body weight');
+    check(is(lv(5, 6), 'beginner', 'strength'), 'C10: below Platinum, a few months → beginner');
+    check(is(lv(12, 13), 'advanced', 'strength'), 'fix 9: Diamond lifts → advanced');
+    check(is(lv(5, 5, 'years'), 'intermediate', 'typed') && is(lv(6, 7, 'some'), 'intermediate', 'typed') && is(lv(3, 4, 'some'), 'beginner', 'strength') && is(lv(12, 12, 'new'), 'advanced', 'strength'), 'fix 9: what they typed can lift a beginner to intermediate, never to advanced; strong lifts win over "new"');
+    { const A = mk(null, null, 'years'); check(A.AthleteState.experience().level === 'unknown' && A.AthleteProfile.experienceLevel().level === 'advanced' && A.AthleteProfile.experienceLevel().src === 'profile', 'fix 9: only machines (never ranked) → their own answer is the level'); }
+    { const A = mk(5, 5); A.AthleteState.experience(); A.c.rankStrength = () => 13; A.c.sessions[1].exercises[0].sets[0].w = 200; A.Store.save('sessions', A.c.sessions); check(A.AthleteState.experience().level === 'advanced', 'fix 9: a workout edited on the same day is seen'); }
+    { const B = mk(5, 5).AthleteState.setBand; check(B('beginner')[1] < B('intermediate')[1] && B('nonsense').join() === '10,20', 'fix 5c: the weekly set band follows the level'); }
     const U = boot(); U.c.sessions.push(session('u', TODAY)); check(U.AthleteState.experience().level === 'unknown', 'C10: new to the app with no strength numbers → unknown (never "beginner" without numbers)');
     const H = boot(); const t0 = new Date(TODAY + 'T12:00:00'); for(let m = 1; m <= 13; m++) for(let k = 0; k < 4; k++) H.c.sessions.push(session(`h${m}-${k}`, new Date(t0.getFullYear(), t0.getMonth() - m, 2 + k * 5, 12).toLocaleDateString('en-CA')));
     check(H.AthleteState.experience().level === 'intermediate' && H.AthleteState.experience().basis === 'history', 'C10: 12+ months with 4+ workouts → intermediate from the history');
-    const A = mk(58, 77), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
-    check(/What the app learned about them[^\n]*experience beginner \(high; from workouts strength vs body weight\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
+    const A = mk(5, 5), t = () => { A.AthleteContext._clear(); return A.AthleteContext.build(A.Supervisor.spec('gym'), {}).text; };
+    check(/What the app learned about them[^\n]*experience beginner \(high; from their lifts for their sex and size\): weights can go up most sessions/.test(t()), 'C10: the coaches know the level, with how sure the app is (item 20: in the learned part)');
     check(A.CoachThinks.lines().some(x => x.key === 'exp' && x.text === 'thkExpB'), 'C10: About You shows it');
     A.CoachThinks.forget('exp'); check(!/Experience \(/.test(t()) && !A.CoachThinks.lines().some(x => x.key === 'exp'), 'C10: Not Right → the coaches stop using it');
   }
