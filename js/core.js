@@ -102,7 +102,7 @@ function claudeText(){
   if(td.length){ const tt = dayTotals(todayKey()); out.push(`\nToday (${di.type === 'gym' ? 'gym day: ' + (di.work || '') + ' at ' + (di.time || '?') : 'rest day'}) I've eaten ${Math.round(tt.kcal)} kcal, P${Math.round(tt.p)} C${Math.round(tt.c)} F${Math.round(tt.f)}:`);
     td.slice().sort((a, b) => a.time.localeCompare(b.time)).forEach(e => out.push(`- ${e.time} ${e.name} ${fmtSize(e.amt, e.unit)} (${e.kcal} kcal)`)); }
   if(sessions.length || Object.keys(gymPlan).length){
-    out.push('\nGym week: ' + [1, 2, 3, 4, 5, 6, 0].map(wd => { const p = gymPlan[wd]; const tp = p && tpls.find(x => x.id === p.tpl); return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][wd]} ${p && p.tpl === 'rest' ? 'rest' : tp ? tp.name + (p.time ? ' ' + p.time : '') : '-'}`; }).join(', '));
+    out.push('\nGym week: ' + [1, 2, 3, 4, 5, 6, 0].map(wd => { const p = gymPlan[wd]; const tp = p && tpls.find(x => x.id === p.tpl); return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][wd]} ${p && p.tpl === 'rest' ? 'rest' : tp ? tp.name : '-'}`; }).join(', '));
     const ids = [...new Set(sessions.flatMap(x => x.exercises.map(e => e.exId)))].filter(id => !isCardio(id));
     if(ids.length){ out.push('Lifts (last top set, best est. 1RM, change last 4 wks vs prior 4):');
       ids.forEach(id => { const c = strengthChange(id); if(!c) return; const top = c.h[c.h.length - 1].top; out.push(`- ${exById(id).en}: ${top.w} kg x ${top.r}, e1RM ${Math.round(c.best)}${c.pct !== null ? `, ${c.pct > 0 ? '+' : ''}${c.pct.toFixed(1)}%` : ''}`); }); }

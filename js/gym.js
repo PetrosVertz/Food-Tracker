@@ -984,18 +984,18 @@ function recFoodVerdict(){ return RecoveryPlus.compute().nutr; }
 function recFoodLine(){ return ''; }   // replaced by the one RECOVERY+ insight (renderRecovery)
 const REC_CONF = c => t({ low: 'recCLow', moderate: 'recCMod', high: 'recCHigh' }[c] || 'recUnknown');
 const recName = (g, v) => { const all = RecoveryCore.HEADS21.filter(h => RecoveryCore.GROUP[h] === g); return v.heads.length && v.heads.length < all.length ? `${ML(g)} · ${v.heads.map(h => ML(h)).join(', ')}` : ML(g); };
-const recWhen = (d, tm) => { const n = daysUntil(d); return t('recNextWhen', { d: n === 0 ? t('recDayToday') : n === 1 ? t('recDayTomorrow') : t('wdFull').split(' ')[new Date(d + 'T12:00:00').getDay()], t: fmtClock(tm) }); };
+const recWhen = d => { const n = daysUntil(d); return n === 0 ? t('recDayToday') : n === 1 ? t('recDayTomorrow') : t('wdFull').split(' ')[new Date(d + 'T12:00:00').getDay()]; };
 // Muscle groups as they will be at the planned time: the worst state of a group's heads (needs_rest = red, recovering = close to ready)
 function recGroupsAt(tr, at){ const R = RecoveryCore, rank = { unknown: 0, ready: 1, recovering: 2, needs_rest: 3 }, out = {};
   R.GROUPS10.forEach(g => { out[g] = 'unknown'; });
   R.HEADS21.forEach(h => { const s = R.stateAt(tr, h, at).state, g = R.GROUP[h]; if(g && rank[s] > rank[out[g]]) out[g] = s; });
   return out; }
-// The next planned workout (only with the Advanced Week Planner on): [icon] Template Name · Tomorrow, 6:00 PM, a short verdict on the right;
+// The next planned workout (Week Planner): [icon] Template Name · Tomorrow, a short verdict on the right;
 // the full sentence of advice is in the "?" window (the Recovery+ help window). Tick = ready, amber = close to ready (go lighter, no PRs),
 // red = not recovered (pick other muscles). Suggestions only, nothing in the plan changes.
 function recNextInfo(r){
   const tr = r.tr, nx = r.next, a = r.nextA, hist = tr.evidence.sessionsTotal;
-  if(!ui.wpAdv || !nx) return null;   // tied to the Advanced Week Planner switch (ui.wpAdv); no planned gym day = nothing
+  if(!nx) return null;   // no planned gym day = nothing
   const names = hs => hs.map(h => ML(h)).join(', '), top = (arr, n) => arr.slice(0, n).map(g => ML(g)).join(', ');
   let ico = 'info', msg = t('recAsNoHistory');
   if(hist){
@@ -1013,7 +1013,7 @@ function recNextInfo(r){
       else { ico = 'info'; msg = t('recAsNoHistory'); } }
   }
   const lowHist = hist > 0 && (hist < 3 || tr.evidence.recent14 === 0) ? ` ${t('recLimited')}` : '';
-  return { ico, msg: msg + lowHist, name: nx.name || t('recGymDay'), when: recWhen(nx.date, nx.time) };
+  return { ico, msg: msg + lowHist, name: nx.name || t('recGymDay'), when: recWhen(nx.date) };
 }
 // ---------- RECOVERY+ shared bits (state words, colours, hours, the body figure); the page itself is below (owner 21 Dec 2026) ----------
 // Pinned title + tab bar (css); the "?" button opens the Recovery+ help window (#ovRecHelp) with the food / sleep switches.
@@ -1391,27 +1391,43 @@ function applyRecipe(r, own){
   drawRecipeBox(); drawRows(); cookStep(true);
 }
 
-// Refinements: a planner time is plain text with the phone's own time wheel laid over it, invisible (like the gym card on Today's Food, .remtime).
-// Stored as "HH:MM", as before. Shown in the phone's 12 or 24 hour style, with the app language's words.
-function wpTime(v){ return fmtClock(v) || '--:--'; }   // V3: the shared clock formatter (ui.js)
-const wpTimeBox = (attr, v, lbl, off) => `<label class="wptime ${off ? 'off' : ''}"><span>${esc(wpTime(v))}</span><input type="time" class="remtime" ${attr} value="${esc(v || '')}" aria-label="${esc(t(lbl))}" ${off ? 'disabled' : ''}></label>`;
-
+// Week Planner (owner, 24 Dec 2026): each day is just Gym or Rest. Gym opens the card a little (css .wpmore) and shows one pill: Add Workout Plan, or the
+// chosen workout (tap = change it, the cross takes it off). No Advanced switch, no times, no work hours (old saved ones stay in gymPlan, unread).
+// The cards are drawn once and then only patched, so the card and the Gym / Rest knob can glide.
+const planTpl = wd => { const p = gymPlan[wd]; return p && p.tpl && p.tpl !== 'rest' && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) || null : null; };
 function renderGymPlan(){
-  const tk = todayKey(), twd = new Date(tk + 'T12:00:00').getDay(), monday = addDays(tk, -((twd + 6) % 7));
-  // Advanced off: just GYM or REST per day. On: saved workouts, times and work hours.
-  const adv = !!ui.wpAdv;
-  // 0.7.2: Advanced = a rounded card, label on the left, switch on the right; full day names, no dates
-  $('gPlanV').innerHTML = `<div class="wpadv"><span>${t('advancedT')}</span><button class="switch ${adv ? 'on' : ''}" id="wpAdv" type="button" role="switch" aria-checked="${adv}" aria-label="${t('advancedT')}"><i></i></button></div>` + [1, 2, 3, 4, 5, 6, 0].map((wd, i) => { const p = gymPlan[wd] || {}, date = addDays(monday, i), done = sessions.some(s => s.date === date);
-    const head = `<div class="daycard ${wd === twd ? 'today' : ''}" data-wd="${wd}">
-      <div class="dch"><b>${t('wdFull').split(' ')[wd]}</b>${done ? `<span class="chip ok">${svgIcon('check', 12, 2.6)} ${t('trained')}</span>` : ''}</div>`;
-    if(!adv){ const gym = p.tpl && p.tpl !== 'rest';
-      return head + `<div class="seg wpseg"><button data-wpset="gym" class="${gym ? 'on' : ''}">${t('gymL')}</button><button data-wpset="rest" class="${p.tpl === 'rest' ? 'on' : ''}">${t('restDayS')}</button></div></div>`; }
-    return head + `
-      <div class="dcrow"><span class="dcl lic">${gymIco('card', 18, 1.8)}</span><select data-ptpl><option value="">—</option><option value="rest" ${p.tpl === 'rest' ? 'selected' : ''}>${t('restDayL')}</option><option value="gym" ${p.tpl === 'gym' ? 'selected' : ''}>${t('gymAnyOpt')}</option>${tpls.map(x => `<option value="${x.id}" ${p.tpl === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        ${wpTimeBox('data-ptime', p.time, 'workoutAt', !p.tpl || p.tpl === 'rest')}</div>
-      ${p.work ? `<div class="dcrow"><span class="dcl lic">${gymIco('work', 18, 1.8)}</span>${wpTimeBox('data-wfrom', p.work.from, 'suFrom')}<span class="rmeta">–</span>${wpTimeBox('data-wto', p.work.to, 'suTo')}<button class="irm" data-wrm aria-label="${t('remove')}">${svgIcon('x', 16, 2.2)}</button></div>`
-        : `<button class="linkbtn" data-wadd>${t('addWork')}</button>`}</div>`; }).join('');
+  const tk = todayKey(), twd = new Date(tk + 'T12:00:00').getDay(), monday = addDays(tk, -((twd + 6) % 7)), V = $('gPlanV'), order = [1, 2, 3, 4, 5, 6, 0], names = t('wdFull').split(' ');
+  if(V.dataset.lang !== lang || !V.firstElementChild){ V.dataset.lang = lang;
+    V.innerHTML = order.map(wd => `<div class="daycard" data-wd="${wd}"><div class="dch"><b>${names[wd]}</b><span class="dcdone"></span></div>
+      <div class="seg wpseg"><button type="button" data-wpset="gym">${t('gymL')}</button><button type="button" data-wpset="rest">${t('restDayS')}</button></div>
+      <div class="wpmore"><div class="wpmin"><div class="wpplan"></div></div></div></div>`).join(''); }
+  order.forEach((wd, i) => { const c = V.querySelector(`[data-wd="${wd}"]`), p = gymPlan[wd] || {}, tp = planTpl(wd), gym = p.tpl === 'gym' || !!tp, more = c.querySelector('.wpmore');
+    c.classList.toggle('today', wd === twd);
+    setHTML(c.querySelector('.dcdone'), sessions.some(s => s.date === addDays(monday, i)) ? `<span class="chip ok">${svgIcon('check', 12, 2.6)} ${t('trained')}</span>` : '');
+    [['gym', gym], ['rest', p.tpl === 'rest']].forEach(([k, on]) => { const b = c.querySelector(`[data-wpset="${k}"]`); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    more.classList.toggle('on', gym); more.inert = !gym;
+    if(gym) setHTML(more.querySelector('.wpplan'), tp ? `<button type="button" class="wpadd has" data-wpadd>${gymIco('card', 20, 1.8)}${mqHtml(esc(tp.name))}</button><button type="button" class="wprm" data-wprm aria-label="${t('remove')}">${svgIcon('x', 16, 2.2)}</button>`
+      : `<button type="button" class="wpadd" data-wpadd>${svgIcon('plus', 18, 2.2)}<span>${t('wpAddPlan')}</span></button>`); });
 }
+// Add Workout Plan window (#ovWpPick): Empty Workout (build one now), Saved Workouts, Past Workouts. A past workout is first saved as a new saved workout
+// (or the same one is reused when it is already saved); the past workout itself is never changed.
+let WPD = null, WPNEW = null;   // WPD: the weekday being picked; WPNEW: the weekday waiting for the workout that is being built right now
+const pastList = () => sessions.slice().sort((a, b) => b.start.localeCompare(a.start));
+const sesSavable = s => (s.exercises || []).some(x => !isCardio(x.exId));
+function openWpPick(wd){ WPD = wd; const cur = planTpl(wd), past = pastList().filter(sesSavable);
+  const row = (a, n, sub, on) => `<button type="button" class="strow${on ? ' today' : ''}" ${a}><span class="t"><b>${esc(n)}</b><small>${sub}</small></span></button>`;
+  $('wpkTitle').innerHTML = svgIcon('calendar', 22, 1.9) + '<span>' + esc(t('wpAddPlan')) + '</span>';
+  $('wpkBody').innerHTML = `<button class="pop-pill" type="button" data-wpnew>${svgIcon('emptywk', 22, 1.9)}<span>${t('tnEmpty')}</span></button>`
+    + (tpls.length ? `<h3 class="pop-dl">${t('savedTpls')}</h3>` + tpls.map(x => row(`data-wptpl="${esc(x.id)}"`, x.name, nExT(x.exercises.length), x === cur)).join('') : '')
+    + (past.length ? `<h3 class="pop-dl">${t('pastWorkouts')}</h3>` + past.map(s => row(`data-wpses="${esc(s.id)}"`, s.name || typeLabel_(inferDayType(s.exercises)), `${fmtDate(s.start)} · ${nExT(s.exercises.length)}`)).join('') : '');
+  $('wpkBody').scrollTop = 0; open('ovWpPick'); }
+function setPlanTpl(wd, id){ gymPlan[wd] = { ...(gymPlan[wd] || {}), tpl: id }; saveG('plan'); renderAll(); }
+// a past workout as a saved workout's exercise list (old records can miss reps or rest)
+function sesTplRows(ses){ return ses.exercises.filter(x => !isCardio(x.exId)).map(x => { const ex = exById(x.exId) || {}, rest = x.rest || ex.rest || 90;
+  return { exId: x.exId, sets: (x.sets || []).filter(isMainSet).length || 3, reps: x.reps || defReps(rest), rest, ...(x.ss ? { ss: x.ss } : {}), ...(x.uni ? { uni: true } : isUni(x.exId) ? { uni: false } : {}) }; }); }
+function tplFromPast(ses){ const own = ses.tplId && tpls.find(x => x.id === ses.tplId); if(own && !tplChangeOf(ses)) return own;
+  const key = l => JSON.stringify(l.map(e => [e.exId, +e.sets, String(e.reps), +e.rest, e.ss || null])), rows = sesTplRows(ses), same = tpls.find(x => key(x.exercises) === key(rows)); if(same) return same;
+  const tp = { id: uid(), name: svFreeName(ses.name || typeLabel_(inferDayType(ses.exercises))), type: inferDayType(ses.exercises), exercises: rows }; tpls.push(tp); saveG('tpl'); return tp; }
 
 // Gym Buddy's own line icons (same stroke style as svgIcon): card = an old-console memory card (game save), work = a work bag
 const GYM_ICON = {
@@ -1447,12 +1463,13 @@ function renderTpls(){
       <div class="tpl1"><span class="name svname tpmg tptt"><span class="tpmgi">${esc(x.name)}</span></span><i class="tpdot" aria-hidden="true"></i><span class="rmeta">${nExT(n)}</span></div>
       ${gs.length ? `<div class="tpmg"><div class="tpmgi">${gs.map(k => `<span><i style="background:${GROUPS[k][3]}"></i>${esc(GROUPS[k][lang === 'el' ? 1 : 0])}</span>`).join('')}</div></div>` : ''}</div>
       <button class="tpqr" data-qr-tp aria-label="${t('wqShowL')}">${gymIco('qr', 22, 2)}</button></div>`; }).join('')}</div>` : `<div class="empty" style="margin-top:6px">${t('libEmpty')}</div>`;
-  const past = sessions.slice().sort((a, b) => b.start.localeCompare(a.start));
+  const past = pastList();
   const pastHtml = past.length ? `<div class="list" style="margin-top:6px">${past.map(s => `<div class="card" data-ses="${s.id}"><div class="ficon lic">${svgIcon('workouts', 22, 1.8)}</div><div class="body">
-      <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${nExT(s.exercises.length)}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div></div>`).join('')}</div>`
+      <div class="name">${esc(s.name)}</div><div class="rmeta">${fmtDate(s.start)} · ${s.mins} min · ${nExT(s.exercises.length)}${s.vol ? ' · ' + s.vol.toLocaleString() + ' kg' : ''}</div></div>
+      ${sesSavable(s) ? `<button class="tpqr" type="button" data-sessave aria-label="${t('smSaveTpl')}">${gymIco('card', 24, 1.6)}</button>` : ''}</div>`).join('')}</div>`
     : `<p class="hint">${t('noPast')}</p>`;
   // Patch 21 (#61): both sections are always open. Dec 2026 (owner): no more 3-row windows that scroll on their own; every row is on the page and the whole page scrolls
-  const sec = (k, title, n, body) => `<section class="libsec" data-libsec="${k}"><div class="libh"><b>${title}</b><span class="fn">${n}</span></div><div class="libscroll" data-libscroll="${k}">${body}</div></section>`;
+  const sec = (k, title, n, body) => `<section class="libsec" data-libsec="${k}"><div class="libh"><b>${title}</b><span class="fn">${n}</span>${k === 'saved' && past.length ? `<button type="button" class="libjump" data-libjump>${t('libPast')}${svgIcon('chevD', 16, 2.2)}</button>` : ''}</div><div class="libscroll" data-libscroll="${k}">${body}</div></section>`;
   $('gTplV').innerHTML = sec('saved', t('savedWorkouts'), tpls.length, saved) + sec('past', t('pastWorkouts'), past.length, pastHtml);
   libFit();
 }
@@ -1522,8 +1539,7 @@ function gdFit(){ const L = document.querySelector('#dBlocks .gdline'); if(!L ||
 // Start on the gym-day card: today's planned workout straight away; no plan → the same Saved Workouts sheet as the Gym tab's Start
 function gymStartToday(){
   if(active) return openSession();
-  const pl = planFor(todayKey()), tp = pl && pl.tpl && tpls.find(x => x.id === pl.tpl);
-  if(!tpls.length || (tp && !ui.wpAdv)) return startSession(tp || null);   // Advanced Week Planner on: always the list, never a preset on its own
+  if(!tpls.length) return startSession(null);   // else always the list (the planned one first), never a preset on its own
   $('gStart').click();
 }
 
@@ -2382,13 +2398,13 @@ function renderGymHub(fresh){
 // a Rest Day with a workout logged gets the tick too. "Done" is the streak's own rule (Streak.qualDays: a finished workout saved on that date),
 // so the icons and the streak always agree, and a corrected / added workout changes the icon at once (nothing is stored here).
 function renderGymWeek(){
-  const tk = todayKey(), twd = new Date(tk + 'T12:00:00').getDay(), monday = addDays(tk, -((twd + 6) % 7)), adv = !!ui.wpAdv, wd = t('wdShort').split(' ');
+  const tk = todayKey(), twd = new Date(tk + 'T12:00:00').getDay(), monday = addDays(tk, -((twd + 6) % 7)), wd = t('wdShort').split(' ');
   const qd = Streak.qualDays(sessions);
   let n = 0;
   const pills = [1, 2, 3, 4, 5, 6, 0].map((d, i) => { const p = gymPlan[d] || {}, date = addDays(monday, i), done = qd.has(date), gym = !!p.tpl && p.tpl !== 'rest', today = d === twd;
     const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest'))), aw = skip && Away.isOff(date);   // Away Mode: a missed day while away is grey, no red X
     if(gym || done) n++;
-    const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = aw ? t('awShort') : !gym && !done && !skip ? t('restDayS') : adv ? (tp ? tp.name : t('gymL')) : t('gymL');
+    const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = aw ? t('awShort') : !gym && !done && !skip ? t('restDayS') : tp ? tp.name : t('gymL');
     const ic = done ? svgIcon('check', 18, 3) : aw ? svgIcon('pause', 16, 2) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
     const st = done ? 'done' : aw ? 'rest' : skip ? 'skip' : gym ? 'gym' : 'rest', aria = done ? ` aria-label="${esc(t('wpDoneA'))}"` : aw ? ` aria-label="${esc(t('awTitle'))}"` : skip ? ` aria-label="${esc(t('wpSkipA'))}"` : '';
     return `<span class="wpd ${st}${today ? ' today' : ''}"><small>${esc((wd[d] || '').charAt(0))}</small><i${aria ? ' role="img"' + aria : ''}>${ic}</i><em>${esc(lab)}</em></span>`; }).join('');
@@ -2533,6 +2549,7 @@ function showSummary(ses, fresh){
   $('smBody').innerHTML = `<p class="smwn">${esc(ses.name)} · ${esc(dl)}</p>
     <div class="smtiles">${tile(ses.mins, t('minU'), t('smTime'))}${tile(ses.vol.toLocaleString(), 'kg', t('smVolL'))}${tile(ses.exercises.reduce((a, x) => a + x.sets.filter(isMainSet).length, 0), '', t('smSetsL'))}${tile(ses.kcal, t('kcalU'), t('smBurned'))}</div>
     ${rankUpCard(ses)}${smHighlights(ses)}${smRecords(ses)}${smCoach(ses, tg, post)}${effortHtml(ses)}
+    ${!fresh && sesSavable(ses) && sessions.some(s => s.id === ses.id) ? `<button class="btn smtpl" type="button" data-smtpl>${gymIco('card', 20, 1.8)}<span>${t('smSaveTpl')}</span></button>` : ''}
 `;
   // a long number (24,850 kg, 1,240 kcal) or a small phone: the number shrinks until it fits its tile (read once on open, never while moving)
   requestAnimationFrame(() => { document.querySelectorAll('#smBody .smt4 b').forEach(b => { let f = 21; while(b.scrollWidth > b.clientWidth && f > 12){ f--; b.style.fontSize = f + 'px'; } }); smRecFit(); });
@@ -2814,20 +2831,23 @@ function svExercises(ses){ const tp = SVX.tp, off = SVX.off;
 // "Push A" → "Push A 2" (or the next free number), so the new copy never has the same name as the old one
 function svNewName(base){ const b = String(base || '').replace(/\s+\d+$/, '').trim() || 'Workout', has = n => tpls.some(x => (x.name || '').trim().toLowerCase() === n.toLowerCase());
   let i = 2; while(has(`${b} ${i}`)) i++; return `${b} ${i}`; }
-function askSaveTpl(ses){
-  if(!ses || !ses.exercises.some(x => !isCardio(x.exId))) return; SV = ses; SVX = { off: new Set(), tp: null };
+// "Push A" when nothing has that name yet, else the next free number
+const svFreeName = n => tpls.some(x => (x.name || '').trim().toLowerCase() === n.trim().toLowerCase()) ? svNewName(n) : n.trim();
+// past: a workout from the history is saved exactly as it was done, as a new saved workout; the history record is not touched
+function askSaveTpl(ses, past){
+  if(!ses || !sesSavable(ses)) return; SV = ses; SVX = { off: new Set(), tp: null, past: !!past };
   $('svTitle').textContent = t('smSaveTpl'); $('svSkip').innerHTML = svgIcon('back', 22, 2.2);
-  const tp = ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; SVX.tp = ch ? tp : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
+  const tp = !past && ses.tplId && tpls.find(x => x.id === ses.tplId), ch = tp ? tplChangeOf(ses) : null; SVX.tp = ch ? tp : null; $('svChg').innerHTML = ch ? svChangesHtml(tp, ses) : '';
   const sh = $('ovSaveTpl').querySelector('.sheet'); sh.classList.toggle('ps', !ch); sh.classList.toggle('pm', !!ch);   // small when empty, medium with What Changed
   $('svSave').textContent = t(ch ? 'svSaveNew' : 'saveTplYes');
-  $('svName').value = ch ? svNewName(tp.name) : ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
+  $('svName').value = past ? svFreeName(ses.name || typeLabel_(inferDayType(ses.exercises))) : ch ? svNewName(tp.name) : ses.name && ses.name !== t('emptyWorkout') ? ses.name : typeLabel_(inferDayType(ses.exercises));
   open('ovSaveTpl');
 }
 function saveSessionAsTpl(){
   if(!SV) return; const name = $('svName').value.trim() || typeLabel_(inferDayType(SV.exercises));
   const tpl = { id: uid(), name, type: inferDayType(SV.exercises),
-    exercises: svExercises(SV) };
-  SVX = { off: new Set(), tp: null }; tpls.push(tpl); saveG('tpl'); SV.tplId = tpl.id; SV.name = name; saveG('ses'); SV = null;
+    exercises: SVX.past ? sesTplRows(SV) : svExercises(SV) }, past = SVX.past;
+  SVX = { off: new Set(), tp: null }; tpls.push(tpl); saveG('tpl'); if(!past){ SV.tplId = tpl.id; SV.name = name; saveG('ses'); } SV = null;
   close('ovSaveTpl'); document.querySelectorAll('[data-smtpl]').forEach(b => b.remove()); renderAll(); toast(t('tplSavedT', { n: name }), undefined, undefined, 'workout');
 }
 

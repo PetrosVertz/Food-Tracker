@@ -14,7 +14,7 @@ function fhSegAt(ring, x, y){ const segs = [...ring.querySelectorAll('[data-seg]
   const a = ((Math.atan2(x - (r.left + r.width / 2), -(y - (r.top + r.height / 2))) / (2 * Math.PI)) + 1) % 1;
   const dist = s => a >= +s.dataset.a0 && a < +s.dataset.a1 ? 0 : Math.min(...[s.dataset.a0, s.dataset.a1].map(v => { const d = Math.abs(a - v); return Math.min(d, 1 - d); }));
   return segs.sort((p, q) => dist(p) - dist(q))[0].dataset.seg; }
-const FH_DO = { food: () => { pendingBarcode = null; openForm({}, null, 'new'); }, meal: () => $('mealNewBtn').click(), supp: () => openSuppLib(), prof: () => go('knows') };
+const FH_DO = { food: () => { pendingBarcode = null; openForm({}, null, 'new'); }, meal: () => newQuickMeal(), supp: () => openSuppLib(), prof: () => go('knows') };
 $('fHub').addEventListener('click', e => { const hit = s => e.target.closest(s); let x;
   if(x = hit('#fhFoods .fring:not(.e)')){ const r = x.getBoundingClientRect(), mid = !e.detail || Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .3, ks = [null, ...[...x.querySelectorAll('[data-seg]')].map(a => a.dataset.seg)];
     const k = mid ? ks[(ks.indexOf(FHT.mac) + 1) % ks.length] : fhSegAt(x, e.clientX, e.clientY); FHT.mac = !mid && k === FHT.mac ? null : k; Phone.haptic(); fhFoodsTile(); return; }   // the ring never opens the Foods page: an arc = the best foods for that macro (again = back), the middle goes round them
@@ -47,7 +47,7 @@ const FOOD_CAR = pillCarousel($('fTabs'), {
 
 // the floating button does the main thing of each page; the second one (Food Track, Fridge) is next to it
 $('fab').addEventListener('click', () => { const a = $('fab').dataset.action;
-  if(a === 'supps') openSuppLib(); else if(a === 'today') openLogSearch(); else if(a === 'fridge') open('ovShop');
+  if(a === 'supps') openSuppLib(); else if(a === 'mymeals') newQuickMeal(); else if(a === 'today') openLogSearch(); else if(a === 'fridge') open('ovShop');
   else if(a === 'gym') $('gStart').click(); else if(a === 'gymlib') openTplNew();
   else { pendingBarcode = null; openForm({}, null, 'new'); } });   // Food Track: ＋ Add Food = type it in
 // Refinements #4 (change 22A): Recipes shows its three options stacked: Suggest a Recipe and Quick Recipe (the Food Coach chef face
@@ -365,7 +365,13 @@ $('mSearch').addEventListener('input', renderMeals);
 
 // Meals tab
 $('qmSearch').addEventListener('input', renderQuickMeals);
-$('mealNewBtn').addEventListener('click', () => { openCook(null, 'new', true); setTimeout(() => $('cName').focus(), 150); });
+function newQuickMeal(){ openCook(null, 'new', true); setTimeout(() => $('cName').focus(), 150); }   // Create a Meal: the floating pill on the Meals page and the Database tile
+// Every Database page (owner, 24 Dec 2026: every page with a pill): scrolling down sinks the bottom pills and the Shopping dock into the bar, like My Food Log and
+// Workouts (body.pillsunk); back at the top they return. Never while typing in the Shopping dock.
+{ const pg = $('pgFoods'); let last = 0;
+  pg.addEventListener('scroll', () => { const y = pg.scrollTop, was = last; last = y; if($('shopDock').contains(document.activeElement)) return;
+    if(y > 1 && y > was + 1) document.body.classList.add('pillsunk'); else if(y <= 2 && !navSinkHold()) document.body.classList.remove('pillsunk'); }, { passive: true });
+  addEventListener('hashchange', () => { document.body.classList.remove('pillsunk'); last = 0; }); }
 $('qmList').addEventListener('click', e => { const lg = e.target.closest('[data-qlog]'); if(lg){ logQuickMeal(lg.dataset.qlog); return; } const c = e.target.closest('[data-qid]'); if(c) openMeal(c.dataset.qid); });
 $('mdMove').addEventListener('click', () => moveMeal(openMealId));
 

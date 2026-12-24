@@ -133,7 +133,17 @@ button:not(.fab):active{transform:scale(.96);opacity:.85}
 /* selectors with many choices wrap onto rows of three; the knob still glides between them */
 .seg.wrapseg,#dWork,#fDisplay,#sLang{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:22px!important}
 .wthead .wtlvl{flex:0 0 auto;margin-top:6px;text-align:right}   /* Refinements #7: which level the weight chart shows */
-.wpseg{margin-top:var(--s2)}
+.seg.wpseg{margin:var(--s2) 0 0}
+/* Week Planner (24 Dec 2026): Gym opens the card a little and shows the workout plan pill */
+.wpmore{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .34s var(--ease-out),opacity .2s var(--ease-out)}
+.wpmore.on{grid-template-rows:1fr;opacity:1}
+.wpmin{min-height:0;overflow:hidden}
+.wpplan{display:flex;align-items:center;gap:var(--s1);padding-top:10px;transform:translate3d(0,-10px,0) scale(.97);transition:transform .34s var(--ease-out)}
+.wpmore.on .wpplan{transform:none}
+.wpadd{flex:1 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:var(--s2);padding:0 18px;border:1px solid var(--t-line);border-radius:var(--r-pill);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:15px;font-weight:var(--w-med);cursor:pointer}
+.wpadd svg{flex:none}.wpadd .mq{min-width:0}
+.wpadd.has{justify-content:flex-start}
+.wprm{flex:0 0 44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--t-muted);cursor:pointer}
 
 /* Bottom bar (Phones.dc.html): glass, 64 tall, radius 24, 16 from the sides and 24 from the bottom.
    Line icons 22px; 0.7.9.1: the active tab sits in a 44 px frosted accent circle (same size on every tab) that glides between tabs. */
@@ -381,7 +391,7 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .tile .e.lic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--t-sel);color:var(--t-text);font-size:0}
 .wil{display:inline-flex;align-items:center}
 .tpb button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:var(--t-sel)!important;border:0!important;color:var(--t-text)!important;font-size:0}
-.ficon.lic,.dcl.lic{display:flex;align-items:center;justify-content:center;color:var(--t-text);font-size:0}
+.ficon.lic{display:flex;align-items:center;justify-content:center;color:var(--t-text);font-size:0}
 /* Saved Workouts (0.6.9.3) */
 .strow{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:64px;padding:var(--s3) var(--s4);border-radius:var(--r-row);border:1px solid var(--t-edge);background:var(--t-card);color:var(--t-text);font-family:inherit;text-align:left;cursor:pointer}
 .strow.today{border-color:var(--t-accent-soft)}
@@ -525,8 +535,6 @@ body.twofab .fab{padding:var(--s4) var(--s5)!important}
 .gbm-base{fill:var(--gym-body);stroke:var(--gym-body);stroke-width:3.3;stroke-linejoin:round}
 .gbm-off{fill:var(--gym-off)} .gbm-on{fill:var(--t-accent)}
 .gymcredit{margin-top:var(--s4)} .gymcredit a{color:var(--t-muted);text-decoration:underline}
-/* 0.7.2 Week Planner: Advanced = rounded card, label left, switch right */
-.wpadv{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin:10px 0 var(--s3);padding:var(--s3) 14px;border-radius:var(--r-card);background:var(--t-card);border:1px solid var(--t-line);font-size:var(--fs-body);font-weight:var(--w-med);color:var(--t-text)}
 /* 0.7.3: room under the Week Planner so it scrolls clear of Start / Resume Workout */
 #pgGym{padding-bottom:calc(210px + env(safe-area-inset-bottom))!important}
 /* ==== end gym ==== */
@@ -1737,9 +1745,6 @@ body.ovopen section.page>header,body:has(.overlay.open,.overlay.closing) section
 section.page>.pcar{position:sticky;top:var(--chromeTop);z-index:4;margin-bottom:var(--clrTop);box-shadow:0 0 0 100vmax var(--t-bg)!important;clip-path:inset(-4px -100vmax calc(-1 * var(--clrTop)) -100vmax)}
 section.page>.pcar:not(.hide)~#foodSupps{margin-top:0}   /* its own 22 px would win over the 12 px (margins merge) */
 section.page:not(.bentopg):not(.pinned):not(:has(>.pcar:not(.hide)))>header{margin-bottom:var(--clrTop)}   /* merges with the first card's own smaller margin */
-.wpadv{position:sticky;top:calc(var(--chromeTop) + var(--pcarh) + 8px);z-index:3;margin:8px 0 var(--s3);padding:2px 6px 2px 16px;min-height:36px;border-radius:var(--r-pill);
-  box-shadow:0 0 0 100vmax var(--t-bg);clip-path:inset(-8px -100vmax calc(-1 * var(--clrTop)) -100vmax)}   /* slim pill; the band is the same trick as the carousel */
-.wpadv .switch{flex:0 0 40px}
 
 /* ===== Refinement Patch 22 (#46 #47 #48): Log Food — search + scan pills at the bottom, pill food rows, round quick-add ===== */
 #ovLog .lwtop{border-bottom:0}
@@ -2788,7 +2793,6 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
   --veilH:calc(var(--hpad) + 52px + var(--glassEdge))}
 :root[data-theme="light"]{--glassFill:rgba(255,255,255,.5)}
 section.page:not(.bentopg):has(>.pcar:not(.hide)){--veilH:calc(var(--chromeTop) + var(--pcarh) + var(--glassEdge))}
-section.page:not(.bentopg):has(>.pcar:not(.hide)):has(#gPlanV:not(.hide) .wpadv){--veilH:calc(var(--chromeTop) + var(--pcarh) + 8px + 40px + var(--glassEdge))}
 section.page:not(.bentopg)>header,html.bgfx section.page:not(.bentopg)>header{background:transparent!important;box-shadow:none!important}
 section.page:not(.bentopg)>header::before{content:none!important}
 html[data-look] section.page:not(.bentopg)>header::after{bottom:0!important;-webkit-mask-image:none;mask-image:none}
@@ -2799,7 +2803,6 @@ section.page:not(.bentopg)::before,html.bgfx section.page:not(.bentopg):has(>.pc
 section.page:not(.bentopg)>.pcar,html.bgfx section.page:not(.bentopg)>.pcar{background:var(--glassFill)!important;-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.04)!important;clip-path:none}
 :root[data-theme="light"] section.page:not(.bentopg)>.pcar{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.05)!important}
-section.page:not(.bentopg) .wpadv{background:var(--glassFill);-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);clip-path:none}
 section.page:not(.bentopg).scrolled>header .left>.backarrow{background:var(--glassFill)!important;-webkit-backdrop-filter:var(--glassPillBlur);backdrop-filter:var(--glassPillBlur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 1px var(--t-edge),0 4px 14px rgba(0,0,0,.22)!important}
 

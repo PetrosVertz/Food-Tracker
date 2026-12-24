@@ -69,11 +69,10 @@
   <div id="storeView">
     <div class="logfX"><input class="search" id="search" type="search" data-tp="searchFoods" autocomplete="off"></div>
     <div class="chips" id="catChips"></div>
-    <div class="bar"><button class="chkbtn aiafter" type="button" id="checkFoodsBtn" data-t="chkBtn"></button><button class="linkbtn" id="sortBtn"></button></div>
+    <div class="bar"><button class="chkbtn" type="button" id="checkFoodsBtn" data-ai><span data-t="chkBtn"></span><i data-face="chef"></i></button><button class="linkbtn" id="sortBtn"></button></div>
     <div class="list" id="list"></div>
   </div>
   <div id="myMealsView" class="hide">
-    <div class="recOpts"><button class="opt bigopt" id="mealNewBtn" type="button"><span><b data-t="mealNewOpt"></b><small data-t="mealNewOptSub"></small></span></button></div>
     <div class="logfX"><input class="search" id="qmSearch" type="search" data-tp="searchMyMeals" autocomplete="off"></div>
     <div class="bar"><span id="qmCount"></span></div>
     <div class="list" id="qmList"></div>
@@ -877,6 +876,11 @@
   <div class="pop-bd" id="tnBody"><div id="tnChoose"><button class="pop-pill" id="tnEmpty" type="button"><span data-t="tnEmpty"></span></button>
     <button class="pop-pill" id="tnSaved" type="button"><span data-t="tnSaved"></span></button></div>
   <div id="tnList" class="hide"></div></div>
+</div></div>
+<!-- Week Planner: Add Workout Plan (filled by openWpPick in js/gym.js) -->
+<div class="overlay" id="ovWpPick"><div class="sheet pop pl">
+  <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" id="wpkTitle"></h2></div>
+  <div class="pop-bd scrl fade" id="wpkBody"></div>
 </div></div>
 <div class="overlay" id="ovTplName"><div class="sheet pop ps">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="tnNameT"></h2></div>

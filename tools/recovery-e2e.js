@@ -28,7 +28,7 @@ function seed(sex, withHistory){
   ] : [];
   const tpls = [{ id: 'tpush', name: 'Push Day', type: 'push', exercises: [{ exId: 'bench', sets: 4, reps: '6-8', rest: 150 }, { exId: 'ohp', sets: 3, reps: '8-10', rest: 120 }, { exId: 'rope_pushdown', sets: 3, reps: '12', rest: 60 }] }];
   const wd = new Date(day(1) + 'T12:00:00').getDay(), plan = { [wd]: { tpl: 'tpush', time: '18:00' } };
-  return { 'ft.ui.v1': { setupDone: true, lang: 'en', wpAdv: true, lastBackup: new Date().toISOString(), theme: { mode: 'dark', preset: 'lime' } },   // wpAdv: the next-workout card shows only with the Advanced Week Planner
+  return { 'ft.ui.v1': { setupDone: true, lang: 'en', lastBackup: new Date().toISOString(), theme: { mode: 'dark', preset: 'lime' } },
     'ft.profile.v1': { sex, name: 'Test' }, 'ft.gym.sessions': sessions, 'ft.gym.tpl': tpls, 'ft.gym.plan': plan,
     'ft.targets.v1': { goal: 'cut', bw: 80, gym: { k: 2300, p: 160, c: 230, f: 70 }, rest: { k: 2100, p: 160, c: 190, f: 70 } } };
 }
