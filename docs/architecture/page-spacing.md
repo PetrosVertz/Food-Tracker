@@ -14,6 +14,8 @@ It does **not** apply to pop-up windows (they follow `docs/popup-redesign/RULES.
 - Scrolled to the end, the last card stops 12 px above the bottom bar: over the shrunk bar while it is shrunk, over the full bar and its pills (Log Food, Start Workout, coach pill) while they show.
 - Done by the shared `var(--clr)` page padding (css/layout.css), measured by `navClear()` in js/ui.js. In the iPhone Home Screen app it measures from the real screen height (`--appH`), not the shorter reported one. Never a fixed bottom padding.
 
+- **Pills sink while scrolling (owner, 24 Dec 2026):** on every page with a pill over the bar, scrolling down sinks the pill(s) into the shrunk bar (`body.pillsunk`); they return at the very top. My Food Log: wire/03; Gym Buddy: wire/04; every Database page: wire/02.
+
 ## Where it lives
 - Values: `--clrTop`, `--clrFade`, `--pcarh`, `--chromeTop`, and the glass: `--glassTint`, `--glassBlur`, `--glassFill`, `--glassPillBlur`, `--glassEdge`, `--glassFade`, `--veilH` (css/theme.css, "frosted glass" block at the end), `--clr`, `--clr-full`, `--clr-sunk` (css/layout.css, set by `navClear()`).
 - Test: `node tools/page-spacing-e2e.js` (plays the iPhone Home Screen app at 375 × 812; every page, bar full and shrunk; checks the glass is there and covers the whole pinned top).

@@ -13,6 +13,7 @@ const url = `http://localhost:${srv.address().port}/`;
   const browser = await pw.chromium.launch(), errs = [];
   for(const lang of ['en', 'el']){
     const p = await browser.newPage({ viewport: { width: 375, height: 760 } }); p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(() => { window.__libAll = true; });   // Inventory and Shopping are hidden for now (config.js LIB_HIDDEN): on here, to keep them working
     const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(700); };
     const scroll = async y => { await p.evaluate(y => $('pgFoods').scrollTo({ top: y, behavior: 'instant' }), y); await p.waitForTimeout(800); };
     const st = () => p.evaluate(() => { const f = $('fab'), r = f.getBoundingClientRect(), n = document.querySelector('.rail').getBoundingClientRect(), c = [...document.querySelectorAll('#qmList .card')].pop();
@@ -29,6 +30,18 @@ const url = `http://localhost:${srv.address().port}/`;
     await scroll(99999); s = await st(); ok(s.sunk && s.gap >= 0 && s.gap < 40, `${lang}: at the end the last card rests just above the shrunk bar (${s.gap} px)`);
     await scroll(0); s = await st(); ok(!s.sunk && s.op === 1, `${lang}: back at the top the pill returns`);
     await scroll(200); await go('#supps'); await p.waitForFunction(() => +getComputedStyle($('fab')).opacity === 1, null, { timeout: 5000 }).catch(() => {}); s = await st(); ok(!s.sunk && s.op === 1 && s.txt !== word, `${lang}: another section starts with its own pill showing`);
+    // owner: every page with a pill does the same (a tall filler makes each one scroll)
+    for(const [h, sel] of [['#foods', '#fab,#fab2'], ['#supps', '#fab'], ['#fridge', '#fab,#fab2'], ['#groc', '#shopDock'], ['#today', '#fab'], ['#gym-lib', '#fab']]){
+      await go(h);
+      await p.evaluate(() => { document.querySelectorAll('.tfill').forEach(e => e.remove()); const f = document.createElement('div'); f.className = 'tfill'; f.style.cssText = 'height:1500px;flex:none'; navScroller().appendChild(f); });
+      const to = y => p.evaluate(y => navScroller().scrollTo({ top: y, behavior: 'instant' }), y);
+      const see = v => p.waitForFunction(([sel, v]) => [...document.querySelectorAll(sel)].every(e => !e.classList.contains('hide') && +getComputedStyle(e).opacity === v), [sel, v], { timeout: 4000 }).then(() => true, () => false);
+      const a = await see(1);
+      if(h === '#groc'){ await p.focus('#gIn'); await to(150); await p.waitForTimeout(300); ok(!(await st()).sunk, `${lang}: Shopping: the bar never sinks while typing in it`); await p.evaluate(() => $('gIn').blur()); }
+      await to(300); const b = await see(0), k = (await st()).sunk; await p.waitForTimeout(550); await to(0); const c = await see(1);
+      ok(a && b && k && c, `${lang}: ${h}: pills show, sink into the bar on scroll, return at the top (${[a, b, k, c]})`);
+    }
+    await p.evaluate(() => document.querySelectorAll('.tfill').forEach(e => e.remove()));
     await go('#mymeals'); await p.click('#fab'); await p.waitForTimeout(700);
     ok(await p.evaluate(() => $('ovCook').classList.contains('open') && D.quick === true), `${lang}: the pill opens a new meal`);
     await p.evaluate(() => close('ovCook')); await p.waitForTimeout(500);

@@ -366,9 +366,10 @@ $('mSearch').addEventListener('input', renderMeals);
 // Meals tab
 $('qmSearch').addEventListener('input', renderQuickMeals);
 function newQuickMeal(){ openCook(null, 'new', true); setTimeout(() => $('cName').focus(), 150); }   // Create a Meal: the floating pill on the Meals page and the Database tile
-// Meals: scrolling the cards down sinks the Create a Meal pill into the bar, like My Food Log and Workouts (body.pillsunk); back at the top it returns
+// Every Database page (owner, 24 Dec 2026: every page with a pill): scrolling down sinks the bottom pills and the Shopping dock into the bar, like My Food Log and
+// Workouts (body.pillsunk); back at the top they return. Never while typing in the Shopping dock.
 { const pg = $('pgFoods'); let last = 0;
-  pg.addEventListener('scroll', () => { const y = pg.scrollTop, was = last; last = y; if($('myMealsView').classList.contains('hide')) return;
+  pg.addEventListener('scroll', () => { const y = pg.scrollTop, was = last; last = y; if($('shopDock').contains(document.activeElement)) return;
     if(y > 1 && y > was + 1) document.body.classList.add('pillsunk'); else if(y <= 2 && !navSinkHold()) document.body.classList.remove('pillsunk'); }, { passive: true });
   addEventListener('hashchange', () => { document.body.classList.remove('pillsunk'); last = 0; }); }
 $('qmList').addEventListener('click', e => { const lg = e.target.closest('[data-qlog]'); if(lg){ logQuickMeal(lg.dataset.qlog); return; } const c = e.target.closest('[data-qid]'); if(c) openMeal(c.dataset.qid); });
