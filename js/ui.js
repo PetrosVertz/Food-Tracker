@@ -533,6 +533,19 @@ addEventListener('resize', () => { clearTimeout(bentoFit.tm); bentoFit.tm = setT
 // 0.8 performance: looping work stops when it cannot be seen. App in the background: every CSS animation pauses (html.appbg);
 // an element scrolled out of view gets .offscr (its animations pause; JS loops check it). Only transform / opacity animate anyway.
 document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('appbg', document.hidden));
+// Owner 24 Dec 2026, iPhone Low Power Mode: iOS lets a web app draw only 30 times a second and slows the chip down. It never tells the page, so the frame
+// clock is read now and then: when even the quickest frames take ~33 ms the phone is holding them back (a busy moment still has some quick ones).
+// html.saver = the light look (css/theme.css, end): no live blur, no idle decoration. Two readings must agree before it goes on or off.
+function saverRead(gaps){ const d = gaps.filter(x => x > 0 && x < 120).sort((a, b) => a - b); if(d.length < 8) return null;
+  const q = d[Math.floor(d.length * .2)]; return q >= 28 && q <= 42 ? true : q < 24 ? false : null; }
+const SAVER = { tm: 0, on: false, say: null, busy: false };
+function saverCheck(){ clearTimeout(SAVER.tm); if(document.hidden || SAVER.busy) return; SAVER.busy = true; const g = []; let last = 0;
+  const step = t => { if(document.hidden){ SAVER.busy = false; SAVER.say = null; return; } if(last) g.push(t - last); last = t; if(g.length < 14) return requestAnimationFrame(step);
+    SAVER.busy = false; const r = saverRead(g), sure = r !== null && r === SAVER.say; SAVER.say = r;
+    if(sure && r !== SAVER.on){ SAVER.on = r; document.documentElement.classList.toggle('saver', r); }
+    SAVER.tm = setTimeout(saverCheck, r !== null && r !== SAVER.on ? 300 : 8000); };
+  requestAnimationFrame(step); }
+if(Phone.isIOS){ SAVER.tm = setTimeout(saverCheck, 1500); document.addEventListener('visibilitychange', () => { clearTimeout(SAVER.tm); if(!document.hidden) SAVER.tm = setTimeout(saverCheck, 500); }); }
 const offscrIO = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('offscr', !e.isIntersecting))) : null;
 function pauseOffscreen(el){ if(el && offscrIO && !el._io){ el._io = 1; offscrIO.observe(el); } }
 // only write when the markup really changed (no rebuild, no lost state such as a running slide or scroll)

@@ -2934,3 +2934,17 @@ body:has(#ovTour.open) .toast{visibility:hidden!important}
 .tr-back{flex:1;background:color-mix(in srgb,var(--t-bg) 10%,transparent);color:var(--t-bg)}
 .tr-back:disabled{opacity:.45;cursor:default}
 .tr-next{flex:2;background:var(--t-bg);color:var(--t-accent-ink,var(--t-accent))}
+
+/* ===== Owner 24 Dec 2026: the light look while iPhone Low Power Mode is on (html.saver, set by saverCheck() in js/ui.js) =====
+   The phone allows only half the frames and slows its chip, so what is redrawn every frame goes: live blur (glass turns solid or nearly solid instead, so text on it
+   stays readable) and idle decoration (drifting background, idle robots, flames burning still). Taps, drags, windows and coach alerts keep their motion. */
+html.saver *:not(#_):not(#_):not(#_),html.saver *:not(#_):not(#_):not(#_)::before,html.saver *:not(#_):not(#_):not(#_)::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.saver .sheet{--pop-a:100%!important}
+html.saver #ovLog .sheet.logwin:not(#_){background:var(--t-card2)!important}
+html.saver[data-theme="light"] #ovExPick.overlay>.sheet.pksheet{background:var(--t-card2)!important}
+html.saver .rail:not(#_){background:var(--t-card)!important}
+html.saver .toast:not(#_){background:color-mix(in srgb,var(--text) 94%,transparent)!important}
+html.saver .pop-tabs.under{background:var(--t-card2)}
+html.saver section.page.scrolled{--glassTint:color-mix(in srgb,var(--t-bg) 95%,transparent)}
+html.saver #bgfx *{animation-play-state:paused!important}
+html.saver .flame *,html.saver .robot :is(.ridle,.rblink,.rgi),html.saver :is(.coachpill,.coachbub):not(.new,.alert,[data-mood]) .robot .rbody{animation:none!important}
