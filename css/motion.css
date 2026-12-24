@@ -70,10 +70,10 @@ button{transition:transform .12s ease,background-color .15s,opacity .15s} button
    title row; a small scroll up (or the top of the page, or a tap on the title) brings them back. ui.js pillTuck flips one class (.pctuck on a page,
    .tuck on a window's .pop-tabs and on the exercise menu's .pkreg); only transform and opacity move. Hidden pills can't be tapped. Rule: docs/architecture/page-spacing.md */
 section.page:not(.bentopg)>.pcar,.pop-tabs,#ovExPick .pkreg{transition:transform .38s var(--ease-out),opacity .26s var(--ease-out),visibility 0s}
-section.page:not(.bentopg)::before,section.page:not(.bentopg) .wpadv{transition:transform .38s var(--ease-out)}
+section.page:not(.bentopg)::before{transition:transform .38s var(--ease-out)}
 section.page.pctuck:not(.bentopg)>.pcar,.pop-tabs.tuck,#ovExPick .pkreg.tuck{transform:translate3d(0,-16px,0) scale(.94);opacity:0;visibility:hidden;pointer-events:none;
   transition:transform .32s var(--ease-out),opacity .18s var(--ease-in),visibility 0s .32s}
-section.page.pctuck:not(.bentopg)::before,section.page.pctuck:not(.bentopg) .wpadv{transform:translate3d(0,calc(-1 * (var(--pcarh) + 4px)),0)}
+section.page.pctuck:not(.bentopg)::before{transform:translate3d(0,calc(-1 * (var(--pcarh) + 4px)),0)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 0.7.7: action pills on a tab switch (ui.js pillSwap): the real pills wait hidden while copies slide out */
 body.pillswap :is(#fab,#fab2,.coachpill):not(.pillghost){opacity:0!important;transition:none!important;animation:none!important;pointer-events:none}

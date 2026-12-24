@@ -278,9 +278,9 @@ Object.assign(S, {
  sgGo:['Get a Recipe','Φέρε συνταγή'], sgLeft:['Left today: {k} kcal · P {p} · C {c} · F {f}','Σου μένουν σήμερα: {k} kcal · P {p} · C {c} · F {f}'],
  sgNoTargets:['Set your Targets in My Food Log and recipes will fit your remaining macros.','Βάλε Στόχους στο Ημερολόγιο Φαγητού και οι συνταγές θα ταιριάζουν με τα μακρο που σου μένουν.'],
  sgPick:['Pick at least one, or type something','Διάλεξε τουλάχιστον ένα ή γράψε κάτι'],
- hubWeek:['Week planner','Εβδομάδα'], hubWeekSub:['Gym, work and rest days','Γυμναστήριο, δουλειά, ξεκούραση'], hubLib:['Workouts','Προπονήσεις'], hubLibSub:['{n} saved','{n} αποθηκευμένες'], hubLibSub1:['1 saved','1 αποθηκευμένη'],
+ hubWeek:['Week planner','Εβδομάδα'], hubWeekSub:['Gym and rest days','Γυμναστήριο και ξεκούραση'], hubLib:['Workouts','Προπονήσεις'], hubLibSub:['{n} saved','{n} αποθηκευμένες'], hubLibSub1:['1 saved','1 αποθηκευμένη'],
  hubProg:['Progress','Πρόοδος'], hubProgSub:['Strength over time','Δύναμη στον χρόνο'], hubRec:['Recovery','Αποκατάσταση'],
- work:['Work','Δουλειά'], gym:['Gym','Γυμναστήριο'], addWork:['Add Work','Προσθήκη δουλειάς'], trained:['trained','έγινε'],
+ work:['Work','Δουλειά'], gym:['Gym','Γυμναστήριο'], trained:['trained','έγινε'],
  libEmpty:['<b>No workouts yet</b>Build templates for quick workout logging.','<b>Δεν υπάρχουν προπονήσεις</b>Φτιάξε πρότυπα για γρήγορη καταγραφή.'],
  wPush:['Push','Ώθηση'], wPull:['Pull','Έλξη'], wLower:['Lower','Κάτω σώμα'], wChest:['Chest','Στήθος'], wBack:['Back','Πλάτη'], wShoulders:['Shoulders','Ώμοι'], wArms:['Arms','Χέρια'], wCore:['Core','Κορμός'], wGlutes:['Glutes','Γλουτοί'],
 
@@ -297,7 +297,7 @@ Object.assign(S, {
   suAi:['AI helper (optional)','Βοηθός AI (προαιρετικό)'], suAiSub:['A free Gemini key unlocks label photos, shopping photos, recipe ideas and Plan my day. Everything else works without it.','Ένα δωρεάν κλειδί Gemini ξεκλειδώνει φωτογραφίες ετικετών και ψωνιών, ιδέες συνταγών και το Πλάνο ημέρας. Όλα τα άλλα δουλεύουν χωρίς αυτό.'],
   suDone:['All set','Έτοιμο'], suDoneSub:['Gym days: {g} kcal · rest days: {r} kcal · protein {p} g. Change them anytime with Targets in My Food Log.','Μέρες γυμναστικής: {g} kcal · ξεκούρασης: {r} kcal · πρωτεΐνη {p} g. Αλλάζουν όποτε θες από τους Στόχους στο Ημερολόγιο Φαγητού.'],
   suNeedW:['Add your weight first','Βάλε πρώτα το βάρος σου'], suAgain:['Run the First Setup Again','Ξανά το αρχικό στήσιμο'],
-  remSetT:['Tap to Set a Time','Πάτα για να βάλεις ώρα'], gymAny:['Gym','Γυμναστήριο'], gymAnyOpt:['Gym (any workout)','Γυμναστήριο (οποιαδήποτε)'],
+  remSetT:['Tap to Set a Time','Πάτα για να βάλεις ώρα'], gymAny:['Gym','Γυμναστήριο'],
   qaName:['What was it? (optional)','Τι ήταν; (προαιρετικό)'], qaDef:['Quick add','Γρήγορη καταγραφή'], qaTag:['quick add','γρήγορη καταγραφή'],
   usuals:['Your usuals','Τα συνηθισμένα σου'], grpOnline2:['Online','Online'], onlineSearching:['Searching online…','Ψάχνω online…'], onlineMore:['Search online for more','Ψάξε online για περισσότερα'],
   rawTag:['RAW','ΩΜΟ'], suUse:['What will you use the app for?','Για τι θα χρησιμοποιείς την εφαρμογή;'], useBoth:['Food + Gym','Φαγητό + Γυμναστήριο'], useGym:['Mainly Gym','Κυρίως Γυμναστήριο'], useGymOn:['Gym Buddy is now the first tab','Το Gym Buddy είναι πλέον η πρώτη καρτέλα'], useBothOn:['Today\'s Food is the first tab again','Το Σημερινό φαγητό είναι ξανά η πρώτη καρτέλα'], comboT:['Your Combos','Οι συνδυασμοί σου'], comboSave:['Save as combo','Αποθήκευση ως συνδυασμός'], comboPh:['Name, e.g. My breakfast','Όνομα, π.χ. Το πρωινό μου'], comboSub:['{n} foods · {k} kcal','{n} τρόφιμα · {k} kcal'], comboLogged:['Logged {n} · {k} kcal','Καταγράφηκε: {n} · {k} kcal'], comboDel:['Delete Combo','Διαγραφή συνδυασμού'], comboSaved:['Combo saved: {n}','Ο συνδυασμός αποθηκεύτηκε: {n}'], startEmpty:['Start Empty Workout','Κενή προπόνηση'], stToday:['planned today','προγραμματισμένη σήμερα'], stCustom:['Customize','Προσαρμογή'], stBody:['Body and Goals','Σώμα και στόχοι'], stAI:['AI','AI'], stData:['Your Data','Τα δεδομένα σου'], stAbout:['About','Σχετικά'], langName:['English','Ελληνικά'], unitsT:['Units','Μονάδες'], unitsSub:['kg · cm · g','kg · cm · g'], unW:['Body weight','Σωματικό βάρος'], unH:['Height','Ύψος'], unF:['Food','Φαγητό'], unNote:['Everything is saved in metric; only what you see and type changes. Lifting weights stay in kg.','Όλα αποθηκεύονται μετρικά· αλλάζει μόνο ό,τι βλέπεις και γράφεις. Τα βάρη στο γυμναστήριο μένουν σε kg.'], dailyTargets:['Daily Targets','Ημερήσιοι στόχοι'], pgLocked:['Unlocks after {n} workouts · {k} to go','Ξεκλειδώνει μετά από {n} προπονήσεις · απομένουν {k}'], ssMade:['Superset made · drag one out to unlink','Έγινε superset · σύρε ένα έξω για να το χωρίσεις'], readyTag:['READY','ΕΤΟΙΜΟ'], cookedTag:['COOKED','ΜΑΓΕΙΡ.'], fromFridge:['Also comes out of your fridge (you have {s})','Βγαίνει και από το ψυγείο (έχεις {s})'], takeOutT:['Take Out: {n}','Βγάλε: {n}'], takeOutSub:['For cooking, or it went off. Eating gets logged in My Food Log.','Για μαγείρεμα ή αν χάλασε. Ό,τι τρως καταγράφεται στο Ημερολόγιο Φαγητού.'],
@@ -1054,7 +1054,7 @@ Object.assign(S, {
   recFigAria: ['Recovery body map. Muscles still recovering: {m}.', 'Χάρτης αποκατάστασης. Μύες που ακόμα αναρρώνουν: {m}.'],
   recNoneShort: ['none', 'κανένας'],
   recNextT: ['Next Workout', 'Επόμενη Προπόνηση'], recNoPlanT: ['No Workout Planned', 'Καμία Προγραμματισμένη Προπόνηση'],
-  recNextWhen: ['{d} at {t}', '{d} στις {t}'], recDayToday: ['Today', 'Σήμερα'], recDayTomorrow: ['Tomorrow', 'Αύριο'],
+  recDayToday: ['Today', 'Σήμερα'], recDayTomorrow: ['Tomorrow', 'Αύριο'],
   recAsProceed: ['The muscles this workout uses look ready. Train as planned.', 'Οι μύες που δουλεύει αυτή η προπόνηση φαίνονται έτοιμοι. Προπονήσου όπως το σχεδίασες.'],
   recAsMonitor: ['{m} may still be a little tired. Train as planned and see how those sets feel.', '{m}: ίσως ακόμα λίγο κουρασμένοι. Προπονήσου κανονικά και δες πώς νιώθεις σε αυτά τα σετ.'],
   recAsReduce: ['{m} may still be recovering. You can train as planned, or do fewer hard sets for them if they feel unusually heavy.', '{m}: ίσως ακόμα αναρρώνουν. Μπορείς να προπονηθείς κανονικά ή να κάνεις λιγότερα δύσκολα σετ γι’ αυτούς αν νιώθεις ασυνήθιστα βαριά.'],
@@ -2422,3 +2422,5 @@ Object.assign(S, {   // owner 22 Dec 2026: page tips, a coach points at a page y
   ciPg_knows: ['Your Athlete Profile shows what I have learned about you so far. Have a look and tell me if something is wrong.', 'Το Προφίλ Αθλητή δείχνει τι έχω μάθει για σένα μέχρι τώρα. Ρίξε μια ματιά και πες μου αν κάτι είναι λάθος.'],
   ciPg_supps: ['If you take any supplements, the Supplements page keeps your daily list and lets you tick them off.', 'Αν παίρνεις συμπληρώματα, η σελίδα Συμπληρώματα κρατάει τη λίστα της μέρας και τα σημειώνεις εκεί.'],
 });
+// Week Planner redesign (owner, 24 Dec 2026)
+Object.assign(S, { wpAddPlan: ['Add Workout Plan', 'Προσθήκη Προπόνησης'], libPast: ['Past Workouts', 'Παλιές'] });
