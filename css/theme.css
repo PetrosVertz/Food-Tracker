@@ -844,7 +844,13 @@ html:root .aibub.coachbub .rcore{background:color-mix(in srgb,var(--t-card2) 72%
 .cpdots i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:cpDot 1.2s ease-in-out infinite} .cpdots i:nth-child(2){animation-delay:.15s} .cpdots i:nth-child(3){animation-delay:.3s}
 .coachpill.cpthink::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;background:linear-gradient(90deg,transparent 30%,var(--t-accent) 50%,transparent 70%) 0 0/250% 100%;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:cpSheen 1.4s linear infinite}
-:is(.coachpill,.coachbub).new::after{animation:cpPop .5s cubic-bezier(.3,1.6,.5,1) both,cpRip 2.4s ease-out .5s infinite}
+:is(.coachpill,.coachbub).new::after{animation:cpPop .5s cubic-bezier(.3,1.6,.5,1) both}
+/* the ripple: a disc behind the dot that grows 9 px and fades (transform + opacity). It was a growing box-shadow, which redrew the page every frame, all the time a message waited */
+:is(.coachpill,.coachbub).new:not(.alert,.cpthink)::after{z-index:2}
+:is(.coachpill,.coachbub).new:not(.alert,.cpthink)::before{content:'';position:absolute;z-index:1;box-sizing:border-box;border-radius:50%;background:var(--t-accent);opacity:0;pointer-events:none;animation:cpRipD 2.4s ease-out .5s infinite}
+.coachbub.new:not(.alert,.cpthink)::before{top:1px;right:1px;width:18px;height:18px;--rip:2} .coachpill.new:not(.alert,.cpthink)::before{top:-2px;right:-2px;width:16px;height:16px;--rip:2.125}
+:is(.coachpill,.coachbub).new:is(.alert,.cpthink)::after{animation:cpPop .5s cubic-bezier(.3,1.6,.5,1) both,cpRip 2.4s ease-out .5s infinite}
+@keyframes cpRipD{0%{transform:scale(1);opacity:.6}70%,100%{transform:scale(var(--rip));opacity:0}}
 .coachpill.alert{border-color:rgba(255,176,32,.75);animation:cpWarn 1.3s ease-out infinite}
 .coachbub.alert::before{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:cpWarnB 1.3s ease-out infinite}
 @keyframes cpDot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
@@ -2196,7 +2202,7 @@ html.bgfx #ovSession>.sheet.session{position:relative;isolation:isolate}
 .thlooks .lk-lantern{background:linear-gradient(170deg,#262c48 0%,#5a5878 32%,#a890b0 55%,#f0d9a8 80%,#e8a860 100%)}
 .thlooks .lk-persimmon{background:linear-gradient(170deg,#dfe8ec 0%,#f0d0c0 38%,#f0a080 62%,#e8603a 85%,#d44a24 100%)}
 /* while a window is open the layer is covered or dimmed: its drift pauses (unnoticeable at this speed), so the window's own motion gets the phone's full frame budget */
-body.ovopen #bgfx *{animation-play-state:paused!important}   /* !important: the icon spin rule (#bgfx.bgicons>span>img) is more specific and kept them turning behind windows */
+body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !important: the icon spin rule (#bgfx.bgicons>span>img) is more specific and kept them turning behind windows */
 @media (prefers-reduced-motion: reduce){ #bgfx>*{animation:none!important} }
 /* Coaches 3.0 A9: more pieces in the answers — small tables, progress bars, steps, the sets "good range" band, answer buttons */
 .cctab{width:100%;border-collapse:collapse;font-size:var(--fs-label);font-variant-numeric:tabular-nums}

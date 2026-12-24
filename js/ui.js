@@ -252,6 +252,10 @@ function ibtnFill(root){ (root.matches && root.matches('.ibtn') ? [root] : []).c
   .forEach(b => { if(!b.querySelector('svg')) b.innerHTML = svgIcon('info', 18); }); }
 document.addEventListener('DOMContentLoaded', () => ibtnFill(document));
 
+// Low Power Mode (owner 24 Dec 2026): the drifting background (60 slow animations, about 7 px a second) holds still while something scrolls or is dragged, too
+// briefly to notice, so the scroll gets the phone's whole frame budget (theme.css #bgfx.hold)
+function bgHold(){ const b = $('bgfx'); if(!b) return; if(!bgHold.tm) b.classList.add('hold'); clearTimeout(bgHold.tm); bgHold.tm = setTimeout(() => { bgHold.tm = 0; const e = $('bgfx'); if(e) e.classList.remove('hold'); }, 250); }
+document.addEventListener('scroll', bgHold, { capture: true, passive: true });
 // 0.7.9: pages and windows get .scrolled once their content moves, so the pinned back arrow shows its round backing (theme.css)
 document.addEventListener('scroll', e => { const el = e.target; if(el.nodeType === 1 && el.matches('section.page,.overlay .sheet')) el.classList.toggle('scrolled', el.scrollTop > 6); }, { capture: true, passive: true });
 
@@ -1299,7 +1303,7 @@ function makeSwipeDelete(box, itemSel, onDelete, opts){
 //     o.multi(e)    a second finger touched down (pinch): the drag gives way
 function dragger(el, o){
   o = o || {}; const axis = o.axis || 'xy', slop = o.slop ?? 8; let s = null, raf = 0, tm = 0;
-  const frame = () => { raf = 0; if(s && s.on && o.move) o.move(s); };
+  const frame = () => { raf = 0; if(s && s.on && o.move){ bgHold(); o.move(s); } };
   const track = e => { const now = e.timeStamp || performance.now(), dt = now - s.t;
     if(dt > 0){ const k = Math.min(1, dt / 32); s.vx += ((e.clientX - s.x) / dt - s.vx) * k; s.vy += ((e.clientY - s.y) / dt - s.vy) * k; }   // smoothed finger speed
     s.x = e.clientX; s.y = e.clientY; s.t = now; s.dx = s.x - s.x0; s.dy = s.y - s.y0; };
