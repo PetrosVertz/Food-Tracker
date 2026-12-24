@@ -147,6 +147,11 @@ const AthleteActions = (() => {
       if(typeof lightWk !== 'function' || typeof setLightWk !== 'function') return { error: 'bad' }; const on = a.on !== false && a.on !== 'false'; if(on === !!lightWk()) return { error: 'entry' };
       return { title: T(on ? 'actLwOn' : 'actLwOff'), sub: T(on ? 'lwOff' : 'actLwOffSub'), apply(){ const was = profile.lightWk; if(!setLightWk(on)) return null; redraw();
         return () => { if(was) profile.lightWk = was; else delete profile.lightWk; saveProfile(); redraw(); }; } }; } },
+    // Recorder 1.0 step 4: the same swap in the last 3 workouts → put it in the saved workout. Only offered by the check-in `swapplan` (quiet: the AI does not list it)
+    swapInPlan: { coach: 'gym', quiet: true, desc: 'swap one exercise in a saved workout {tpl, from, to}', check(a){
+      const TP = g('tpls') || [], tp = TP.find(x => x.id === a.tpl), e = tp && tp.exercises.find(x => x.exId === a.from); if(!e || !a.to || tp.exercises.some(x => x.exId === a.to)) return { error: 'entry' };
+      return { title: T('actSwapPlan', { n: tp.name }), ref: tp.name, sub: T('actSwapPlanSub', { a: exName(a.from), b: exName(a.to) }), body: typeof gcRecCheck === 'function' ? gcRecCheck([{ exId: a.to }]) : '', apply(){ const was = { ...e }; e.exId = a.to; if(e.uni && typeof isUni === 'function' && !isUni(a.to)) delete e.uni; ['att', 'cv'].forEach(k => delete e[k]);
+        const back = () => { Object.keys(e).forEach(k => delete e[k]); Object.assign(e, was); }; if(g('saveG')('tpl') === false){ back(); return null; } redraw(); return () => { back(); g('saveG')('tpl'); redraw(); }; } }; } },
     reportSoreness: { coach: 'both', desc: 'when the user says a muscle feels different from what RECOVERY+ shows (e.g. "legs still wrecked" while it says ready, or fresh while it says recovering), offer a soreness slider card {group: chest|shoulders|back|arms|core|quads|hamstrings|glutes|adductors|calves|legs}; their rating adjusts the RECOVERY+ estimate for 1-2 days (bounded)', check(a){
       const G = ['chest', 'shoulders', 'back', 'arms', 'core', 'quads', 'hamstrings', 'glutes', 'adductors', 'calves', 'legs'], grp = nm(a.group).replace(/\s+/g, '_'); if(!G.includes(grp)) return { error: 'entry' };
       if(typeof AthleteMemory === 'undefined') return { error: 'bad' };
@@ -339,6 +344,6 @@ const AthleteActions = (() => {
     return { cards, refused, rested };
   }
   const hiddenAct = k => typeof libShown === 'function' && ((k === 'addShopping' && !libShown('groc')));   // no card that adds to a hidden list
-  const list = coach => Object.entries(A).filter(([k, v]) => !hiddenAct(k) && (v.coach === coach || v.coach === 'both')).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
+  const list = coach => Object.entries(A).filter(([k, v]) => !hiddenAct(k) && !v.quiet && (v.coach === coach || v.coach === 'both')).map(([k, v]) => `${k}: ${v.desc}`).join('\n');
   return { card, propose, memAsk, soreSpec, soreHtml, list, soreSet, basis, ids: () => Object.keys(A), _A: A };
 })();

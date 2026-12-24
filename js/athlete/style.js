@@ -196,5 +196,5 @@ const AthleteStyle = (() => {
       + '; use these rests in plans, longer where short rests cost them reps');
     return out; }
 
-  return { train, rest, timer, restsOf, trainLine, cards, ai, _clear(){ KP = {}; } };
+  return { train, rest, timer, restsOf, trainLine, cards, card, ai, _clear(){ KP = {}; } };
 })();

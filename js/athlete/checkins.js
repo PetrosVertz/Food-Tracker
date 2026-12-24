@@ -169,6 +169,9 @@ const AthleteCheckins = (() => {
       const built = !!(wl && wl.status === 'accumulating') && (!!wl.byEffort || !!D.level), lifts = D.level === 'clear'; if(!lifts && !built && !(hist && D.level)) return null;
       return { key: 'lighter:' + Math.floor(new Date(today() + 'T12:00:00').getTime() / (21 * DAY)), text: lifts ? T_('ciLight', { n: D.n }) : built ? T_(wl.byEffort ? 'ciLightEff' : 'ciLightWk', { n: wl.hardWeeksInRow, e: wl.effortRun }) : T_('ciDeload', { n: hc, d: H.length }), ask: T_('ciLightAsk'),
         act: { id: 'lightWeek', args: { on: true }, why: T_('ciLightWhy'), coach: 'gym' } }; } },
+    // Recorder 1.0 step 4 (owner, 24 Dec 2026): the same swap in each of the last 3 workouts from a saved workout → offer to put it in (Apply card); never again for that pair once turned down
+    { key: 'swapplan', coach: 'gym', test(){ if(typeof WorkoutFlow === 'undefined' || (typeof active !== 'undefined' && active)) return null; const w = WorkoutFlow.swaps()[0]; if(!w) return null; const n = id => typeof exName === 'function' ? exName(id) : id, p = { a: n(w.from), b: n(w.to), n: w.n, w: w.name };
+      return { key: `swapplan:${w.tpl}:${w.from}:${w.to}`, text: T_('ciSwapPlan', p), ask: T_('ciSwapPlanAsk', p), act: { id: 'swapInPlan', args: { tpl: w.tpl, from: w.from, to: w.to }, why: T_('ciSwapPlanWhy', p), coach: 'gym' } }; } },
     // Engines 1.0 fix 3: a red mark ran out in the last 3 days (nobody tapped Mark As Healed) → ask once how it feels, instead of quietly calling it safe
     { key: 'markend', coach: 'gym', test(){ let F = []; try{ F = typeof injFlags !== 'undefined' ? injFlags : []; }catch(e){}
       const end = x => x.at + x.days * DAY, f = (Array.isArray(F) ? F : []).filter(x => x && x.level === 'red' && end(x) <= Date.now() && end(x) > Date.now() - 3 * DAY).sort((a, b) => end(b) - end(a))[0]; if(!f) return null;

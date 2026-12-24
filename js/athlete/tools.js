@@ -63,8 +63,8 @@ const AthleteTools = (() => {
       const list = sess().filter(s => { const d = dayOfS(s); return d >= from && d <= to; }).filter(s => !q || (s.exercises || []).some(x => nm(exn(x.exId)).includes(q)));
       if(!list.length) return `No workouts recorded ${from}..${to}${q ? ' with ' + a.exercise : ''}.`;
       return list.slice(0, 20).map(s => `${dayOfS(s)} ${s.name || 'workout'}: ` + (s.exercises || []).filter(x => !q || nm(exn(x.exId)).includes(q)).map(x => `${exn(x.exId)} ${setsTxt(x) || 'no sets'}`).join('; ')).join('\n'); } },
-    trainingStyle: { desc: 'how they train and how they rest between sets, in detail (volume, reps, failure, progression, equipment, rests against the timer, what short rests cost)', run(){
-      const Y = G('AthleteStyle'), l = Y ? Y.ai(true) : []; return l.length ? l.join('\n') : 'Not enough workouts yet to tell.'; } },
+    trainingStyle: { desc: 'how they train and how they rest between sets, in detail (volume, reps, failure, progression, equipment, rests against the timer, what short rests cost), where the workout time goes, how long each saved workout will take them, when they are strongest', run(){
+      const Y = G('AthleteStyle'), F = G('WorkoutFlow'), l = [...(Y ? Y.ai(true) : []), ...(F ? F.ai(true) : [])]; return l.length ? l.join('\n') : 'Not enough workouts yet to tell.'; } },
     exerciseHistory: { desc: 'the last n sessions of one exercise {exercise, n}: date and sets', run(a){
       const q = nm(a && a.exercise); if(!q) return 'Say which exercise.'; const n = Math.max(1, Math.min(20, +(a && a.n) || 8)), out = [];
       for(const s of sess()){ for(const x of s.exercises || []){ if(nm(exn(x.exId)).includes(q) && setsTxt(x)){ out.push(`${dayOfS(s)} ${exn(x.exId)}: ${setsTxt(x)}`); break; } } if(out.length >= n) break; }
