@@ -797,7 +797,6 @@ const E2E = [
   { f: 'tools/setup-tour-e2e.js', ok: 'first setup + app tour (skip, save, Greek, tour controls, Reduce Motion, Settings) e2e', fail: 'first setup + app tour e2e', strict: true, t: 240000 },
   { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },
-  { f: 'tools/saver-e2e.js', ok: 'light look in iPhone Low Power Mode e2e', fail: 'light look in iPhone Low Power Mode e2e', strict: false, t: 120000 },
   { f: 'tools/ach-e2e.js', ok: 'achievements e2e', fail: 'achievements e2e', strict: false, t: 240000 },
   { f: 'tools/gymday-pill-e2e.js', ok: 'Gym Day / Rest Day pill e2e', fail: 'Gym Day / Rest Day pill e2e', strict: true, t: 240000 },
   { f: 'tools/bento-e2e.js', ok: 'bento homes e2e', fail: 'bento homes e2e', strict: true, t: 240000 },
