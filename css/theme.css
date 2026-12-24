@@ -2235,6 +2235,22 @@ body.ovopen #bgfx *,#bgfx.hold *{animation-play-state:paused!important}   /* !im
 .thkfixbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.thkfixbox .hint,.thkfixbox label{flex:1 1 100%;margin:0}
 .thkfixbox .thkchips{display:flex;flex-wrap:wrap;gap:8px}.thkfixbox input{flex:1 1 140px;min-height:44px}
 .thkh{margin:12px 2px 0;font-size:var(--fs-sub,20px);font-weight:var(--w-bold);color:var(--t-text)}
+/* Training Style and Resting Style cards (owner, 24 Dec 2026; js/athlete/style.js): name, one sentence, then a row per habit. Bars: seq = ordered (one hue, light to
+   strong), div = under · on · over the timer; every part has its name and number under it, never colour alone. List = one bar per kind */
+.stycard{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2)}
+.styhd{display:flex;align-items:center;gap:var(--s3)} .styhd .thkic{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--t-sel);color:var(--t-accent-ink,var(--t-accent))}
+.styhd>div{min-width:0} .styhd h3{margin:0;font-size:var(--fs-label);font-weight:var(--w-med);color:var(--t-muted)} .styhd .styhead{margin:1px 0 0;font-size:var(--fs-sub,20px);line-height:1.2;font-weight:var(--w-bold);color:var(--t-text)}
+.stysay{margin:0;color:var(--t-muted);font-size:var(--fs-body)}
+.styrows{list-style:none;margin:var(--s1,4px) 0 0;padding:0} .styrows>li{padding:11px 0;border-top:1px solid var(--t-line)} .styrows>li>small{display:block;margin-top:2px;color:var(--t-muted);font-size:var(--fs-label);line-height:1.35}
+.styl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:var(--fs-body);color:var(--t-text)} .styl b{margin-left:auto;font-weight:var(--w-bold);text-align:right;font-variant-numeric:tabular-nums}
+.stybar{display:flex;gap:2px;height:10px;margin:9px 0 7px} .stybar i{display:block;min-width:4px;border-radius:2px} .stybar i:first-child{border-radius:5px 2px 2px 5px} .stybar i:last-child{border-radius:2px 5px 5px 2px} .stybar i:only-child{border-radius:5px}
+.stykey{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--t-muted);font-size:var(--fs-label)} .stykey li{display:flex;align-items:center;gap:6px} .stykey b{font-weight:var(--w-bold);color:var(--t-text);font-variant-numeric:tabular-nums} .stykey i{flex:none;width:9px;height:9px;border-radius:3px}
+.styrows li>small{overflow-wrap:anywhere}
+.styft{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding-top:var(--s3);border-top:1px solid var(--t-line)} .styft small{flex:1 1 150px;color:var(--t-muted);font-size:var(--fs-label)} .stybtns{display:flex;gap:6px;margin-left:auto}
+.stycard .thkfixbox{padding-top:var(--s1,4px)} .styhint{margin:var(--s2) 2px 0}
+.stycard .seq .k0{background:color-mix(in srgb,var(--t-accent) 38%,var(--t-card,var(--t-sel)))} .stycard .seq .k1{background:color-mix(in srgb,var(--t-accent) 68%,var(--t-card,var(--t-sel)))} .stycard .seq .k2{background:var(--t-accent)}
+.stycard .div .k0{background:var(--t-p)} .stycard .div .k1{background:var(--t-accent)} .stycard .div .k2{background:var(--t-f)}
+.stylist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px} .stylist li{display:grid;grid-template-columns:minmax(92px,34%) 1fr 40px;align-items:center;gap:10px;font-size:var(--fs-label);color:var(--t-muted)} .stylist div{height:8px;border-radius:4px;background:var(--t-track);overflow:hidden} .stylist i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--t-accent)} .stylist b{text-align:right;font-weight:var(--w-bold);color:var(--t-text);font-variant-numeric:tabular-nums}
 /* owner 8 Dec 2026 (item 6): an important Gym Coach message (an odd jump) waits → the dot becomes a "!" badge */
 .coachbub.new.alert::after,.coachpill.new.alert::after{content:'!';width:18px;height:18px;display:grid;place-items:center;font:800 12px/1 var(--font,system-ui);color:#1a1206;background:#ffb020}   /* owner 2026-12-15: amber, the warning colour */
 /* Athlete Profile part 6: Your Info on the Athlete Profile page (#apForm, js/athlete/profile-ui.js), above What Your Coach Thinks Of You */

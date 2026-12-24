@@ -381,7 +381,7 @@ const GymIntel = (() => {
     if(!stillFits(op, act)) return null;
     const mk = typeof newSet === 'function' ? newSet : () => ({ id: Math.random().toString(36).slice(2), type: 'N', w: '', r: '', done: false });
     // a new exercise card with ITS OWN defaults (rep target from its rest, its rest, load convention, L | R pairs, remembered set types), like adding it by hand
-    const fresh = (id, n) => { const e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : mine(id).reps, rest: e.rest, sets: Array.from({ length: Math.max(1, n) }, () => mk()) };
+    const fresh = (id, n) => { const e = exById(id), x = { exId: id, reps: isCardio(id) ? '20' : mine(id).reps, rest: exRest(id), sets: Array.from({ length: Math.max(1, n) }, () => mk()) };
       if(typeof cvInit === 'function') cvInit(x); if(typeof wantUni === 'function' && typeof makeUni === 'function' && wantUni(id)) makeUni(x, true);
       if(typeof memTypes === 'function') try{ memTypes(x, x.sets); }catch(e2){}
       if(typeof attInit === 'function') try{ attInit(x); }catch(e3){}
@@ -406,7 +406,7 @@ const GymIntel = (() => {
         return () => { const i = act.exercises.indexOf(n); if(i < 0 || n.sets.some(z => z.done)) return;   // Undo puts back only what was still to do
           act.exercises.splice(i, 1); if(act.cur != null && act.cur > i) act.cur--; else if(act.cur === i) act.cur = curWas;
           gone.forEach(([k, z]) => { if(!x.sets.includes(z)) x.sets.splice(Math.min(k, x.sets.length), 0, z); }); }; }
-      const was = { exId: x.exId, rest: x.rest, uni: x.uni, reps: x.reps, ws: x.sets.map(z => [z, z.w]) }; x.exId = op.to; x.rest = e.rest || x.rest; if(!isCardio(op.to)) x.reps = mine(op.to).reps; x.sets.forEach(z => { if(!z.done){ z.w = ''; } }); if(!x.sets.some(z => z.done) && typeof latReset === 'function'){ was.cv = x.cv; was.sets = x.sets; was.uni2 = x.uni; was.jt = x.jt; latReset(x); }
+      const was = { exId: x.exId, rest: x.rest, uni: x.uni, reps: x.reps, ws: x.sets.map(z => [z, z.w]) }; x.exId = op.to; x.rest = exRest(op.to) || x.rest; if(!isCardio(op.to)) x.reps = mine(op.to).reps; x.sets.forEach(z => { if(!z.done){ z.w = ''; } }); if(!x.sets.some(z => z.done) && typeof latReset === 'function'){ was.cv = x.cv; was.sets = x.sets; was.uni2 = x.uni; was.jt = x.jt; latReset(x); }
       return () => { if(!x.sets.some(z => z.done)){ x.exId = was.exId; x.rest = was.rest; x.reps = was.reps; was.ws.forEach(([z, w]) => { z.w = w; }); if(was.sets){ x.sets = was.sets; x.uni = was.uni2; x.jt = was.jt; if(was.cv) x.cv = was.cv; else delete x.cv; } else if(was.uni) x.uni = was.uni; } }; }
     return null;
   }

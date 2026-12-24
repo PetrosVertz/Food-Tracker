@@ -266,12 +266,13 @@ const AthleteState = (() => {
     return out.slice(0, 5); }
 
   // ---- the Usage Profiler's details, for the app systems (owner, 22 Dec 2026). Read-only, from the records; too little data → that part is absent.
-  // lifts(): { exId: { n, sets, reps, rest, restCost, failPct } } over the last 12 weeks, Light Weeks left out:
+  // lifts(): { exId: { n, sets, reps, rest, restCost, restOk, failPct } } over the last 12 weeks, Light Weeks left out:
   //   sets / reps  what they really do: the middle number of main sets (only when 60%+ of the last 8 workouts agree) and of the best set's reps; 4+ workouts
   //   rest         seconds from one ticked set to the next (the set itself included; 20-600 s, the rest is a pause), 6+ gaps from 3+ workouts, no supersets
   //   restCost     { reps, short, long, n }: how many MORE reps the next set at the same weight loses after their shorter rests than after their longer
   //                ones. Each drop is first compared with the usual drop at that place in the workout, 6+ pairs each side, the longer rests 45 s+ longer,
   //                a rep or more apart and clearly over the noise (2 standard errors); a link in their own records
+  //   restOk       { short, long, n }: the opposite, just as strict: with the same two groups, a loss of a whole rep is ruled out (difference + 2 standard errors under 1)
   //   failPct      share of main sets marked Failure in the last 6 weeks (12+ sets)
   let LFT = null;
   const midOf = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
@@ -287,7 +288,7 @@ const AthleteState = (() => {
       if(pr.length >= 12){ const at = {}; pr.forEach(p => (at[p.i] = at[p.i] || []).push(p)); const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
         Object.values(at).forEach(l => { const m = avg(l.map(p => p.lost)), cut = midOf(l.map(p => p.s)); l.forEach(p => { p.x = p.lost - m; p.short = p.s < cut; }); });
         const A = pr.filter(p => p.short), B = pr.filter(p => !p.short); if(A.length >= 6 && B.length >= 6){ const ma = avg(A.map(p => p.x)), mb = avg(B.map(p => p.x)), vr = (l, m) => l.reduce((q, p) => q + (p.x - m) ** 2, 0) / (l.length - 1) / l.length;
-          const sh = midOf(A.map(p => p.s)), lo = midOf(B.map(p => p.s)), df = ma - mb; if(lo - sh >= 45 && df >= 1 && df >= 2 * Math.sqrt(vr(A, ma) + vr(B, mb))) o.restCost = { reps: Math.round(df), short: Math.round(sh / 5) * 5, long: Math.round(lo / 5) * 5, n: pr.length }; } }
+          const sh = midOf(A.map(p => p.s)), lo = midOf(B.map(p => p.s)), df = ma - mb, se = 2 * Math.sqrt(vr(A, ma) + vr(B, mb)), sl = { short: Math.round(sh / 5) * 5, long: Math.round(lo / 5) * 5, n: pr.length }; if(lo - sh >= 45){ if(df >= 1 && df >= se) o.restCost = { reps: Math.round(df), ...sl }; else if(df + se < 1) o.restOk = sl; } } }
       const f = L.filter(w => w.d >= f6).flatMap(w => w.z); if(f.length >= 12) o.failPct = Math.round(100 * f.filter(q => q.type === 'F').length / f.length);
       out[id] = o; });
     return out; }
