@@ -32,7 +32,7 @@ const PAGES = ['#gym-prog', '#gym-rec', '#gym-week', '#gym-lib', '#foods', '#mym
   const glide = (sel, to) => page.evaluate(async ([sel, to]) => { const sc = sel ? document.querySelector(sel) : navScroller(), from = sc.scrollTop, n = 8;
     for(let i = 1; i <= n; i++){ sc.scrollTop = from + (to - from) * i / n; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16))); } }, [sel, to]);
   const pageState = () => page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), car = pg.querySelector(':scope>.pcar'), cs = getComputedStyle(car);
-    const hd = Math.max(pg.querySelector(':scope>header').getBoundingClientRect().bottom, ...[...pg.querySelectorAll('.wpadv')].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect().bottom)),   // the Week Planner's Advanced switch stays pinned under the title
+    const hd = pg.querySelector(':scope>header').getBoundingClientRect().bottom,
     v = getComputedStyle(pg, '::before');
     const m = new DOMMatrix(v.transform === 'none' ? undefined : v.transform);
     return { tuck: pg.classList.contains('pctuck'), op: +cs.opacity, vis: cs.visibility, pe: cs.pointerEvents, veilEnd: pg.getBoundingClientRect().top + parseFloat(v.height) + m.m42, hd,

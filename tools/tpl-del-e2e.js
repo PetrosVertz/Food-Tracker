@@ -79,7 +79,7 @@ const tp = (id, name) => ({ id, name, type: 'push', exercises: [{ exId: 'bench',
   ok(await n() === 't1,t2', 'Undo after hold-delete restores it');
   // Start list swipe
   await page.evaluate(() => { location.hash = '#gym-week'; }); await page.waitForTimeout(400);
-  await page.evaluate(() => { forcePick = true; document.getElementById('gStart').click(); }); await page.waitForTimeout(600);
+  await page.evaluate(() => { document.getElementById('gStart').click(); }); await page.waitForTimeout(600);
   await page.click('#stSaved'); await page.waitForTimeout(500);   // pop-up redesign: Start Workout has a Saved Workouts pill that opens the templates list
   ok(await page.locator('#stList .strow').count() === 2, 'Saved Workouts list shows both saved workouts');
   await swipe('#stList .strow[data-st="t2"]', .6);

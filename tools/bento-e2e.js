@@ -27,7 +27,7 @@ async function open(browser, port, o = {}){
   const p = await browser.newPage({ viewport: { width: o.w || 390, height: o.h || 844 }, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if(m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
   await p.goto(`http://localhost:${port}/`, { waitUntil: 'load' });
-  await p.evaluate(([o, sd]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: o.lang || 'en', lastBackup: new Date().toISOString(), theme: { mode: o.light ? 'light' : 'dark' }, stk: { intro: 1, intro0: 1 }, wpAdv: !!o.adv }));
+  await p.evaluate(([o, sd]) => { localStorage.clear(); localStorage.setItem('ft.ui.v1', JSON.stringify({ setupDone: true, lang: o.lang || 'en', lastBackup: new Date().toISOString(), theme: { mode: o.light ? 'light' : 'dark' }, stk: { intro: 1, intro0: 1 } }));
     if(!o.empty) for(const [k, v] of Object.entries(sd)) localStorage.setItem(k, JSON.stringify(v)); }, [o, seed()]);
   await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(500);
   if(o.hash){ await p.evaluate(h => { location.hash = h; }, o.hash); await p.waitForTimeout(900); }
@@ -121,12 +121,12 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     await p.close();
     // iPhone 13 mini (375 wide) and smaller: the Workouts spider is a little smaller so no label (Shoulders) is cut off by its tile
     for(const [w, h] of [[375, 812]]) {
-      p = await open(browser, port, { hash: '#gym', adv: true, w, h });
+      p = await open(browser, port, { hash: '#gym', w, h });
       const sp = await p.evaluate(() => { const t = $('ghLib').getBoundingClientRect(), L = [...$('ghLib').querySelectorAll('.gsl')].map(e => e.getBoundingClientRect()); return { n: L.length, clip: L.filter(r => r.bottom > t.bottom + 0.5 || r.top < t.top - 0.5 || r.left < t.left - 0.5 || r.right > t.right + 0.5).length }; });
       must(sp.n > 0 && sp.clip === 0, `${w}×${h}: every spider label sits inside the Workouts tile (${sp.n} labels, ${sp.clip} cut off)`); await p.close();
     }
     // ---- Gym Buddy ----
-    p = await open(browser, port, { hash: '#gym', adv: true });
+    p = await open(browser, port, { hash: '#gym' });
     await p.evaluate(() => { ui.ghSets = 'all'; renderGymHub(); }); await p.waitForTimeout(200);
     await p.waitForFunction(() => { const w = $('ghWeek').getBoundingClientRect(), f = $('fab').getBoundingClientRect(); return f.top - w.bottom >= 0 && f.top - w.bottom <= 8; }, null, { timeout: 5000 }).catch(() => {});   // a busy machine (CI runs 4 browsers at a time) can still be laying the tiles out after 200 ms: wait for the layout to settle, the check below stays as strict   // Patch 12: the tile counts completed sets (Weekly by default); All Time is stable for this layout test
     s = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(); return { lib: r('ghLib'), prog: r('ghProg'), rec: r('ghRec'), week: r('ghWeek'), fab: $('fab').getBoundingClientRect(), fabOn: !$('fab').classList.contains('hide'),
@@ -153,7 +153,7 @@ const tap = async (p, sel) => { const b = await p.$eval(sel, e => { const r = e.
     must(s.bars >= 1 && s.acc === 2, `Workouts: two spider charts (upper + lower) with ${s.bars} muscles that have sets, one accent-coloured shape each`);
     must(!!s.stat && s.line, `Progress: rotating stat "${s.stat}" + 8-week line with an end dot`);
     must(s.text === 'RECOVERY+' && s.dots === 0, 'RECOVERY+: only the body, no dots, no numbers');
-    must(s.label.some(x => /Long Workout/.test(x)) && s.label.includes('Rest'), 'advanced mode: workout names under the pills');
+    must(s.label.some(x => /Long Workout/.test(x)) && s.label.includes('Rest'), 'workout names under the pills');
     must(await p.evaluate(() => [...document.querySelectorAll('#ghWeek .wpd em')].filter(e => e.firstChild && e.firstChild.className === 'tk' || e.scrollWidth <= e.clientWidth + 1).length === 7), 'long names: any day whose name does not fit scrolls like a news ticker (js/core.js), the rest sit still');
     must(await p.evaluate(async () => { const sp = $('ghProg').querySelector('.btstat.big span'); if(!sp) return true; sp.textContent = 'Best lift · Smith Incline Bench Press Machine Heavy'; await new Promise(r => setTimeout(r, 400));
       const i = sp.querySelector('.tk>.tki'); return !!i && getComputedStyle(i).animationName === 'tkRun'; }), 'Progress: a too-long line scrolls like a news ticker');

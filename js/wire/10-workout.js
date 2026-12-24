@@ -186,7 +186,7 @@ $('blBody').addEventListener('click', e => {
 }
 $('sesDots').addEventListener('click', e => { const d = e.target.closest('[data-dot]'); if(!d) return; $('sesBody').querySelectorAll(':scope>.exc.far').forEach(c => c.classList.remove('far'));   /* a jump across several: the cards on the way show while it travels */ showCard($('sesBody').querySelectorAll(':scope>.exc')[+d.dataset.dot]); });
 // Workout Done: Save As Workout (the old pop-up after finishing now lives here)
-$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES); }   // a tap on a word: its upper step (the word's middle)
+$('smBody').addEventListener('click', e => { const ef = e.target.closest('[data-ef]'); if(ef){ Phone.haptic(); setEffort(+ef.dataset.ef * 2); return; }   if(e.target.closest('[data-smtpl]') && SM_SES){ Phone.haptic(); askSaveTpl(SM_SES, true); }   // a tap on a word: its upper step (the word's middle)
   const up = e.target.closest('[data-smtplupd]'); if(up && SM_SES){ Phone.haptic(); const tp = tpls.find(x => x.id === SM_SES.tplId), nx = tplChangeOf(SM_SES);   // item 6: only on this tap, never by itself
     if(tp && nx){ tp.exercises = nx; saveG('tpl'); renderAll(); toast(t('tplUpdatedT', { n: tp.name }), undefined, undefined, 'workout'); } up.remove(); }
   if(e.target.closest('[data-smedit]') && SM_SES){ Phone.haptic(); openHistEdit(SM_SES); } });
@@ -212,7 +212,8 @@ $('svNo').addEventListener('click', () => { Phone.haptic(); SV = null; close('ov
 
 // Workout Library: open a past workout
 $('gTplV').addEventListener('click', e => {
-  const s = e.target.closest('[data-ses]'); if(s){ const ses = sessions.find(x => x.id === s.dataset.ses); if(ses) showSummary(ses); }
+  const s = e.target.closest('[data-ses]'); if(s){ const ses = sessions.find(x => x.id === s.dataset.ses); if(!ses) return;
+    if(e.target.closest('[data-sessave]')){ Phone.haptic(); return askSaveTpl(ses, true); } showSummary(ses); }
 });
 
 // after ticking a set, the next set slides to the middle of the screen
@@ -327,4 +328,4 @@ $('smEditB').addEventListener('click', () => { if(SM_SES){ Phone.haptic(); openH
 $('smBody').addEventListener('scroll', e => { const sc = e.target.closest && e.target.closest('.smsnap'); if(!sc) return; const dots = sc.parentNode.querySelectorAll('.smdots i'); if(!dots.length) return; const per = sc.classList.contains('smhl') ? 3 : 1, rows = sc.children.length, pages = Math.ceil(rows / per), h = sc.children[0].offsetHeight * per || 1, i = Math.min(dots.length - 1, Math.round(sc.scrollTop / h * (dots.length > 1 ? 1 : 0))); dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(i, pages - 1))); }, true);
 
 // Done: closes the summary, then (for a workout just finished) offers Save As New Workout as its own window
-$('smDone').addEventListener('click', () => { const ses = SM_SES, ask = SM_FRESH && ses && (!ses.tplId || tplChangeOf(ses)) && ses.exercises.some(x => !isCardio(x.exId)); close('ovSummary'); if(ask) setTimeout(() => askSaveTpl(ses), 260); });
+$('smDone').addEventListener('click', () => { const ses = SM_SES, ask = SM_FRESH && ses && (!tpls.some(x => x.id === ses.tplId) || tplChangeOf(ses)) && ses.exercises.some(x => !isCardio(x.exId)); close('ovSummary'); if(ask) setTimeout(() => askSaveTpl(ses), 260); });
