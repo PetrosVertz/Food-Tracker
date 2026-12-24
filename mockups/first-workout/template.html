@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First workout and tips mock-up</title>
+<meta name="claude:search" content="Tappable phone mock-up of a gym and food app's first-time setup. Choose training days, take a ready-made workout or pick your own exercises, then see a short welcome and tips that appear the first time a screen is opened. Dark screens with lime buttons.">
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#161718;--card2:#1d1e20;--text:#eef0f2;--muted:#9aa0a6;--acc:#c8f53a;--on:#0f1113;--line:#2c2e31}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#26292d;color:var(--text);font:16px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+nav{display:flex;gap:6px;padding:8px 10px;justify-content:center}
+nav button{min-height:44px;padding:0 13px;border-radius:22px;background:#3a3e43;font-size:14px;font-weight:600}
+nav button.on{background:#fff;color:#111}
+#wrap{margin:0 auto;overflow:hidden}
+#ph{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden;transform-origin:0 0}
+.pg{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);animation:in .28s ease-out}
+@keyframes in{from{opacity:0;transform:translateX(24px)}}
+.top{display:flex;align-items:center;padding:14px 16px 0}.top b{flex:1;text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+.bk{width:44px;height:44px;border-radius:22px;background:var(--card2);display:grid;place-items:center}.sp{width:44px}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:12px 20px 0}.bars i{height:5px;border-radius:3px;background:var(--card2)}.bars i.on{background:var(--acc)}
+.bd{flex:1;overflow-y:auto;padding:18px 20px 12px}
+h2{margin:0;font-size:28px;line-height:1.15;font-weight:800}.sub{margin:6px 0 0;font-size:15px;color:var(--muted)}
+.lbl{font-size:14px;font-weight:700;color:var(--muted);margin:20px 0 8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.days button{height:46px;border-radius:23px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.days .on{background:var(--acc);color:var(--on)}
+.c{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:13px 15px;margin-bottom:8px}
+.c.on{border-color:var(--acc)}.c b{display:block;font-size:16px}.c span{font-size:14px;color:var(--muted)}
+.big{padding:20px 18px;margin-top:14px;display:flex;gap:14px;align-items:center}.big svg{flex:none;color:var(--acc)}.big b{font-size:19px}.big span{display:block;margin-top:3px}
+.tag{display:inline-block!important;font-size:13px!important;font-weight:700;background:var(--acc);color:var(--on)!important;border-radius:20px;padding:2px 9px;margin-bottom:7px}
+.ft{display:flex;gap:10px;padding:10px 20px 20px}.b{flex:2;min-height:54px;border-radius:27px;background:var(--acc);color:var(--on);font-size:17px;font-weight:700}.b.g{flex:1;background:var(--card2);color:var(--text)}.b:disabled{opacity:.4;cursor:default}
+.ex{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:10px 13px;margin-bottom:9px}.ex .h{display:flex;align-items:center}.ex .h b{flex:1;font-style:italic;font-size:15px}.ex .x{width:44px;height:36px;display:grid;place-items:center;color:var(--muted);margin-right:-10px}
+.ex small{font-size:13px;color:var(--muted)}.st{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.st div{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:22px}.st button{width:42px;height:42px;border-radius:21px;background:var(--card2);font-size:20px}.st p{margin:0;text-align:center;font-size:15px;font-weight:700;line-height:1.1}.st p small{display:block;font-weight:500}
+.add{width:100%;min-height:50px;border-radius:25px;background:var(--card2);font-weight:600}
+.pk{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;text-align:left;border-bottom:1px solid var(--line)}.pk div{flex:1}.pk b{display:block;font-size:16px}.pk small{color:var(--muted);font-size:13px}.pk i{width:26px;height:26px;border-radius:13px;border:2px solid #555;display:grid;place-items:center;color:var(--on)}.pk.on i{background:var(--acc);border-color:var(--acc)}.pk:not(.on) i svg{display:none}
+input{width:100%;height:54px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--text);font:700 19px Inter,system-ui,sans-serif;padding:0 15px}
+.mid{align-items:center;justify-content:center;text-align:center;padding:0 30px}.tick{width:84px;height:84px;border-radius:42px;background:var(--acc);color:var(--on);display:grid;place-items:center;margin-bottom:20px}
+.shot{position:absolute;inset:0;width:390px;height:844px;display:block}
+.hot{position:absolute;border-radius:22px}
+.cover{position:absolute;background:var(--card)}
+.ring{position:absolute;border:2px solid var(--acc);border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.76),0 0 16px var(--acc);pointer-events:none}
+.block{position:absolute;inset:0}
+.tip{position:absolute;left:14px;right:14px;background:#eef0f2;color:#0b0c0d;border-radius:20px;padding:16px;animation:up .28s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.tip h3{margin:0;font-size:20px}.tip p{margin:4px 0 12px;font-size:15px;color:#33373b}.tip div{display:flex;gap:8px}.tip button{flex:1;min-height:46px;border-radius:23px;background:#d5d8dc;font-weight:700;font-size:15px}.tip .n{flex:1.5;background:#0b0c0d;color:var(--acc)}.tip small{display:block;margin-bottom:4px;font-size:13px;color:#555b61;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<nav aria-label="Jump to"><button data-j="train">Setup</button><button data-j="first">First Workout</button><button data-j="welcome">Welcome</button><button data-j="home">Tips</button></nav>
+<div id="wrap"><main id="ph"></main></div>
+<script>
+{
+const IMG=/*IMG*/{};
+const I=(d,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const BACK='M15 5l-7 7 7 7',X='M6 6l12 12M18 6L6 18',OK='M5 12.5l4.5 4.5L19 7.5',DB='M3 12h2M19 12h2M7 7v10M17 7v10M7 12h10',LIST='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01';
+const EX={leg:['Leg Press','Quads, Machine'],gob:['Goblet Squat','Quads, Dumbbell'],squat:['Back Squat','Quads, Barbell'],rdl:['Romanian Deadlift','Hamstrings, Barbell'],calf:['Calf Press On Leg Press','Calves, Machine'],bench:['Bench Press','Mid chest, Barbell'],lat:['Lat Pulldown','Lats, Cable'],row:['Seated Cable Row','Back, Cable'],dbs:['Dumbbell Shoulder Press','Shoulders, Dumbbell'],push:['Triceps Pushdown','Triceps, Cable'],plank:['Plank','Core, Bodyweight']};
+const DN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const LV=[['Beginner','Under a year, still learning the lifts.'],['Improving','About a year in, weights still go up often.'],['Intermediate','One to three years of steady training.'],['Advanced','Over three years, you know your numbers.']];
+const fresh=()=>({p:'train',days:[0,2,4],lv:0,w:[],name:'',own:false,saved:null,k:0,seen:{},off:false,tip:null});
+let s=fresh();const ph=document.getElementById('ph');
+const esc=v=>v.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const presets=()=>{const beg=s.lv===0,full=beg||s.days.length<=3;return [
+ {n:'Full Body',t:'All the big muscles in one workout.',e:[beg?'leg':'squat','bench','lat','dbs','plank'],r:full},
+ {n:'Upper Body',t:'Chest, back, shoulders and arms.',e:['bench','row','dbs','lat','push'],r:!full},
+ {n:'Lower Body',t:'Legs, glutes and core.',e:[beg?'gob':'squat','rdl','leg','calf','plank']}].sort((a,b)=>!!b.r-!!a.r)};
+const first=()=>DN[s.days[0]];
+const frame=(n,back,body,foot)=>`<section class="pg"><div class="top"><button class="bk" data-go="${back}" aria-label="Back">${I(BACK)}</button><b>Page ${n} of 6</b><span class="sp"></span></div><div class="bars">${[1,2,3,4,5,6].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><div class="bd">${body}</div><div class="ft">${foot}</div></section>`;
+const WEL=[['Gym Buddy','Your workouts, your recovery and your week live here.',[45,765,46,46]],['My Food Log','What you ate today against your targets.',[130,765,46,46]],['Database','Your foods, meals and supplements.',[215,765,46,46]],['Social Hub','Your achievements, leaderboards and settings.',[300,765,46,46]],['Start Workout','Press this when you are at the gym. Everything else explains itself the first time you open it.',[46,684,151,48]]];
+const TIPS={
+ workouts:['Workouts','Your saved workouts wait here. Tap one to change it, or press Create to make another.',[16,140,358,98]],
+ recovery:['RECOVERY+','Your body map. Green muscles are ready to train, orange ones still need rest. It lights up after your first workout.',[16,476,358,278]],
+ progress:['Progress','Your best lifts and how your weekly training grows. It fills in as you finish workouts.',[16,140,358,164]],
+ week:['Week Planner','Your gym days and rest days for the week. Tap a day to change it.',[16,188,358,240]],
+ food:['Calories And Macros','What you ate today against your targets: protein, carbs and fat.',[16,190,358,192]],
+ data:['Your Foods','Every food you save is kept here, so logging it again takes one tap.',[16,100,358,186]],
+ hub:['Achievements','Badges you earn as you train.',[199,214,176,58]]};
+const HOT={workouts:[16,100,174,194],progress:[16,305,174,195],recovery:[200,100,174,400],week:[16,510,358,166],gym:[45,765,46,46],food:[130,765,46,46],data:[215,765,46,46],hub:[300,765,46,46]};
+const box=b=>`left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`;
+const spot=(b,h)=>`<div class="block"></div><div class="ring" style="${box(b)};border-radius:${Math.min(b[3]/2,22)}px"></div><div class="tip" role="dialog" style="${b[1]+b[3]/2>430?`bottom:${844-b[1]+14}px`:`top:${b[1]+b[3]+14}px`}">${h}</div>`;
+const V={
+train:()=>frame(3,'train',`<h2>Your Training</h2><p class="sub">So Gym Buddy knows your week and how to coach you.</p><div class="lbl">Which days do you train?</div><div class="days">${'MTWTFSS'.split('').map((d,i)=>`<button data-d="${i}" class="${s.days.includes(i)?'on':''}" aria-label="${DN[i]}" aria-pressed="${s.days.includes(i)}">${d}</button>`).join('')}</div><div class="lbl">How long have you been training?</div>${LV.map((l,i)=>`<button class="c ${s.lv===i?'on':''}" data-lv="${i}"><b>${l[0]}</b><span>${l[1]}</span></button>`).join('')}`,`<button class="b" data-go="first" ${s.days.length?'':'disabled'}>Continue</button>`),
+first:()=>frame(4,'train',`<h2>Your First Workout</h2><p class="sub">Save one workout now, so you know how it works before you get to the gym.</p>
+ <button class="c big" data-go="presets">${I(LIST,30)}<div><b>Use A Ready-Made One</b><span>Pick one that fits you, then change anything.</span></div></button>
+ <button class="c big" data-own>${I(DB,30)}<div><b>Pick My Own Exercises</b><span>Start empty and build it yourself.</span></div></button>`,`<button class="b g" data-later>Later</button>`),
+presets:()=>frame(4,'first',`<h2>Ready-Made Workouts</h2><p class="sub">Chosen for your level and ${s.days.length} ${s.days.length===1?'day':'days'} a week.</p><div style="height:16px"></div>${presets().map(p=>`<button class="c ${p.r?'on':''}" data-pre="${p.n}">${p.r?'<span class="tag">Best For You</span>':''}<b>${p.n}</b><span>${p.t}<br>${p.e.map(e=>EX[e][0]).join(', ')}</span></button>`).join('')}`,`<button class="b g" data-own>Pick My Own Instead</button>`),
+pick:()=>frame(4,s.w.length&&!s.own?'edit':'first',`<h2>Choose Exercises</h2><p class="sub">Tap as many as you like. The real app shows the full list with search.</p><div style="height:8px"></div>${Object.keys(EX).map(e=>{const on=s.w.some(x=>x.e===e);return `<button class="pk ${on?'on':''}" data-pk="${e}" aria-pressed="${on}"><div><b>${EX[e][0]}</b><small>${EX[e][1]}</small></div><i>${I(OK,16)}</i></button>`}).join('')}`,`<button class="b" data-go="edit" ${s.w.length?'':'disabled'}>${s.w.length?`Continue With ${s.w.length}`:'Choose At Least One'}</button>`),
+edit:()=>frame(4,s.own?'pick':'presets',`<h2>${esc(s.name||'New Workout')}</h2><p class="sub">Change sets and rest, remove what you don't want. You add weights when you train.</p><div style="height:14px"></div>${s.w.map((x,i)=>`<div class="ex"><div class="h"><b>${EX[x.e][0]}</b><button class="x" data-rm="${i}" aria-label="Remove ${EX[x.e][0]}">${I(X,18)}</button></div><small>${EX[x.e][1]}</small><div class="st"><div><button data-s="${i},-1" aria-label="Fewer sets">−</button><p>${x.s}<small>Sets</small></p><button data-s="${i},1" aria-label="More sets">+</button></div><div><button data-r="${i},-30" aria-label="Less rest">−</button><p>${Math.floor(x.r/60)}:${String(x.r%60).padStart(2,'0')}<small>Rest</small></p><button data-r="${i},30" aria-label="More rest">+</button></div></div></div>`).join('')}<button class="add" data-go="pick">Add Exercise</button>`,`<button class="b" data-go="name" ${s.w.length?'':'disabled'}>Continue</button>`),
+name:()=>frame(4,'edit',`<h2>Name Your Workout</h2><p class="sub">It will be planned for ${first()}, your first training day.</p><div style="height:18px"></div><input id="nm" aria-label="Workout name" maxlength="30" value="${esc(s.name)}" placeholder="My Workout">`,`<button class="b" data-save>Save Workout</button>`),
+saved:()=>`<section class="pg mid"><div class="tick">${I(OK,44)}</div><h2>${esc(s.saved.n)} Is Ready</h2><p class="sub" style="margin:10px 0 26px">Saved in Workouts and planned for ${first()}. Your Food is the next page in the real app; it stays as it is today.</p><button class="b" style="flex:none;width:100%" data-wel>Continue</button></section>`,
+welcome:()=>{const w=WEL[s.k];return home()+spot(w[2],`<small>${s.k+1} of ${WEL.length}</small><h3>${w[0]}</h3><p>${w[1]}</p><div><button data-go="home">Skip</button><button class="n" data-wn>${s.k<WEL.length-1?'Next':'Done'}</button></div>`)},
+home:()=>home()+hots(['workouts','progress','recovery','week','food','data','hub']),
+page:()=>{const k=s.at,sub=!['food','data','hub'].includes(k);let h=`<img class="shot" src="${IMG[k]}" alt="${TIPS[k][0]} screen">`;
+ if(k==='workouts')h+=s.saved?`<div class="cover" style="left:76px;top:178px;width:232px;height:50px"><b style="display:block;font-size:16px">${esc(s.saved.n)}</b><span style="font-size:13px;color:var(--muted)">${s.saved.c} ${s.saved.c===1?'Exercise':'Exercises'}</span></div>`:`<div class="cover" style="left:14px;top:138px;width:362px;height:100px;background:#000"><button data-j="first" class="b" style="width:100%;margin-top:22px">Make Your First Workout</button></div>`;
+ h+=(sub?`<button class="hot" style="left:4px;top:22px;width:46px;height:46px" data-go="home" aria-label="Back"></button>`:'')+hots(['gym','food','data','hub']);
+ if(s.tip)h+=spot(TIPS[k][2],`<h3>${TIPS[k][0]}</h3><p>${TIPS[k][1]}</p><div><button data-off>Turn Off Tips</button><button class="n" data-got>Got It</button></div>`);return h}
+};
+const hots=l=>l.map(k=>`<button class="hot" style="${box(HOT[k])}" data-open="${k}" aria-label="Open ${k==='gym'?'Gym Buddy':TIPS[k][0]}"></button>`).join('');
+const home=()=>`<img class="shot" src="${IMG.home}" alt="Gym Buddy home screen">`+(s.saved?`<div class="cover" style="left:28px;top:134px;width:150px;height:60px"><b style="display:block;font-size:15px">${esc(s.saved.n)}</b><span style="font-size:13px;color:var(--muted)">Planned for ${first()}</span></div>`:`<div class="cover" style="left:28px;top:134px;width:150px;height:150px"><span style="font-size:14px;color:var(--muted)">No saved workouts yet.</span><span style="display:block;margin-top:22px;background:var(--acc);color:var(--on);border-radius:20px;padding:10px;text-align:center;font-size:14px;font-weight:700">Make Your First Workout</span></div>`);
+const JUMP={train:'train',first:'first',presets:'first',pick:'first',edit:'first',name:'first',saved:'first',welcome:'welcome',home:'home',page:'home'};
+function draw(keep){const o=ph.querySelector('.bd'),y=keep&&o?o.scrollTop:0;ph.innerHTML=V[s.p]();const n=ph.querySelector('.bd');if(n)n.scrollTop=y;if(keep){const g=ph.querySelector('.pg');if(g)g.style.animation='none'}
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.j===JUMP[s.p]))}
+const item=e=>({e,s:3,r:90});
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;let keep=false;
+ if('j' in d){if(d.j==='train')s=fresh();s.p=d.j;s.k=0;s.tip=null;if(d.j==='home'){s.seen={};s.off=false}}
+ else if('go' in d)s.p=d.go;
+ else if('d' in d){const i=+d.d;s.days=s.days.includes(i)?s.days.filter(x=>x!==i):[...s.days,i].sort();keep=true}
+ else if('lv' in d){s.lv=+d.lv;keep=true}
+ else if('own' in d){s.own=true;s.w=[];s.name='';s.p='pick'}
+ else if('pre' in d){const p=presets().find(x=>x.n===d.pre);s.own=false;s.w=p.e.map(item);s.name=p.n;s.p='edit'}
+ else if('pk' in d){s.w=s.w.some(x=>x.e===d.pk)?s.w.filter(x=>x.e!==d.pk):[...s.w,item(d.pk)];keep=true}
+ else if('rm' in d){s.w.splice(+d.rm,1);keep=true}
+ else if('s' in d){const[i,n]=d.s.split(',').map(Number);s.w[i].s=Math.max(1,Math.min(10,s.w[i].s+n));keep=true}
+ else if('r' in d){const[i,n]=d.r.split(',').map(Number);s.w[i].r=Math.max(30,Math.min(300,s.w[i].r+n));keep=true}
+ else if('save' in d){s.name=document.getElementById('nm').value.trim()||'My Workout';s.saved={n:s.name,c:s.w.length};s.p='saved'}
+ else if('later' in d){s.saved=null;s.p='welcome';s.k=0}
+ else if('wel' in d){s.p='welcome';s.k=0}
+ else if('wn' in d){if(s.k<WEL.length-1)s.k++;else s.p='home'}
+ else if('open' in d){if(d.open==='gym')s.p='home';else if(d.open==='workouts'&&!s.saved&&s.p==='home')s.p='first';else{s.p='page';s.at=d.open;s.tip=!s.off&&!s.seen[d.open]}}
+ else if('got' in d){s.seen[s.at]=1;s.tip=null}
+ else if('off' in d){s.off=true;s.tip=null}
+ else return;
+ draw(keep)});
+const fit=()=>{const w=document.documentElement.clientWidth,z=Math.min(1.1,w/390,Math.max(.6,(innerHeight-64)/844));ph.style.transform=`scale(${z})`;const r=document.getElementById('wrap').style;r.width=390*z+'px';r.height=844*z+'px'};
+addEventListener('resize',fit);fit();draw();
+}
+</script></body></html>
