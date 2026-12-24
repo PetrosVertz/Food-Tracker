@@ -48,7 +48,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon
   'js/recovery-plus.js',
   'js/gym-lat.js',
   'js/gym.js',
-  'js/gym-intel.js',
+  'js/workout-log.js', 'js/gym-intel.js',
   'js/recipes.js',
   'js/profiler.js',
   'js/away.js', 'js/streak.js',

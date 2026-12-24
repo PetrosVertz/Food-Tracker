@@ -127,6 +127,18 @@ const J = JSON.stringify;
   const upd = (Store.meta().upd || {}).sessions || {}; check(!!upd.w1 && J(upd) !== before, 'sync: rating a workout records that workout as changed (ft.sync.v1), so a future sync sends it');
   const up = Store.upgradeBackup ? Store.upgradeBackup(JSON.parse(J(s1))) : JSON.parse(J(s1)); check((up.gym || {}).sessions.find(x => x.id === 'w2').effort === 5, 'export: the schema upgrade of a file keeps Effort');
 }
+// 4b2. The workout recorder (sessions[].rec, active.tl; js/workout-log.js): saved, exported, upgraded and imported unchanged; workouts without it stay without it
+{
+  const rec = { v: 1, s: { z1: [null, '1'], z2: [30, 's', 28, 0, [80, 8]] }, t: { pre: 20, lift: 60, rest: 30, move: 0, pause: 0, post: 4 }, live: 100, st: { r: { chest: 14 }, eat: 45 }, pain: [['shoulders', 'orange', 'bench', 'z1']] };
+  const w = [{ id: 'w1', date: '2026-12-01', start: '2026-12-01T10:00:00Z', mins: 50, prs: [], exercises: [] }, { id: 'w2', date: '2026-12-02', start: '2026-12-02T10:00:00Z', mins: 50, prs: [], rec, exercises: [{ exId: 'bench', sets: [{ id: 'z1', w: '80', r: '8', done: true }, { id: 'z2', w: '80', r: '6', done: true }] }] }];
+  const act = { id: 'w3', start: '2026-12-03T10:00:00Z', exercises: [{ exId: 'bench', sets: [{ id: 'z3', w: '80', r: '8', done: true }] }], tl: { v: 1, t0: 1, e: [[60, 's', 'z3', 'bench', 'N', '80', '8']] } };
+  const { Store } = boot({ 'ft.schema': '2', 'ft.gym.sessions': J(w), 'ft.gym.active': J(act) }), s1 = Store.snapshot(), up = Store.upgradeBackup ? Store.upgradeBackup(JSON.parse(J(s1))) : s1, of = (f, id) => f.gym.sessions.find(x => x.id === id);
+  check(J(of(s1, 'w2').rec) === J(rec) && J(of(up, 'w2').rec) === J(rec) && !('rec' in of(up, 'w1')), 'recorder: in the backup and through the upgrade unchanged; an older workout gets none'); check(J(s1.gym.active.tl) === J(act.tl), 'recorder: a live workout keeps its timeline in a backup');
+  const BSRC = fs.readFileSync(path.join(root, 'js/platform/backup.js'), 'utf8'), { c } = boot({ 'ft.schema': '2' }); c.normFood = f => f; vm.runInContext(BSRC + '\n;this.__B = Backup;', c);
+  const none = { foods: [], meals: [], supps: [], suppLog: {}, fridge: [], groc: [], dayLog: {}, days: {}, plans: {}, targets: null, weights: {}, combos: [], logPhr: {}, foodFix: {}, profile: {}, sessions: [], tpls: [], exCustom: [], gymPlan: {}, active: null }, pl = c.__B.plan(none, JSON.parse(J(s1)));
+  check(pl.ok && J(pl.next.sessions.find(x => x.id === 'w2').rec) === J(rec), 'recorder: imported on an empty phone unchanged');
+  const mine = { ...none, sessions: [{ ...w[1], rec: { v: 1, s: {}, t: {}, live: 50 } }] }, p2 = c.__B.plan(mine, JSON.parse(J(s1))); check(p2.next.sessions.find(x => x.id === 'w2').rec.live === 50, 'recorder: a workout already here keeps its own recording');
+}
 // 4c. RECOVERY+: targets.goalAt (the day the goal last changed) is kept in backups, and an older file without it still upgrades unchanged
 {
   const tg = { goal: 'cut', goalAt: '2026-11-20', bw: 80, gym: { k: 2300, p: 160 }, rest: { k: 2100, p: 160 } };

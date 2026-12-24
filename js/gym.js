@@ -583,6 +583,7 @@ function tickSet(x, s, row, xi, si, fromHold){
   if(s.w === '') s.w = '0';
   if(x.cv && x.cv.ask && !x.uni && !s.side && !card && s.type !== 'W'){ toast(t('cvPickFirst'), undefined, undefined, 'choose'); openCv(xi, true); return; }   // a movement that can be done together OR alternating: say which before it is saved
   if(isHold(x.exId) && s.type !== 'W' && !fromHold){ if(HOLDRUN && HOLDRUN.xi === xi && HOLDRUN.si === si) return holdStop(); if(HOLDRUN) HOLDRUN = null; return holdStart(x, xi, si); }   // a hold: the tick starts the countdown; the set is saved when it ends
+  if(typeof WorkoutLog !== 'undefined') WorkoutLog.told(s.id, wi.dataset.zero ? '' : wi.placeholder, ri && !ri.dataset.zero ? ri.placeholder : '');   // the recorder: what the set's grey numbers said
   setAdopt(x, si);   // Refinements #9: the draft RIR / negatives / half reps on screen are kept with the set
   if(s.drop) dropTickAbove(x, si, row);   // 0.7.11 #14: ticking a drop stage ticks the open stages above it in its chain (and the set it hangs from)
   s.done = true; s.at = Date.now(); delete s.tw; delete s.tr; Phone.unlockAudio(); if(!x.t0) x.t0 = Date.now();
@@ -770,7 +771,7 @@ function tickHold(){ if(!HOLDRUN) return; if(!active){ HOLDRUN = null; return; }
   if(el){ const t0 = holdText(); if(el.textContent !== t0) el.textContent = t0; const sm = document.querySelector('#sesBody [data-hl]'); if(sm){ const k = t(l.lead ? 'holdReady' : 'holdGo'); if(sm.textContent !== k) sm.textContent = k; } } }
 function tickRest(){
   if(!REST) return; const left = REST.end - Date.now();
-  if(left <= 0 && !REST.rang){ REST.rang = true; if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'), undefined, undefined, 'timer');
+  if(left <= 0 && !REST.rang){ REST.rang = true; if(typeof WorkoutLog !== 'undefined') WorkoutLog.rest('ring', 0, REST.end); if(gOn('sound')) Phone.sound('bell'); Phone.vibrate([300, 120, 300]); if(!$('ovSession').classList.contains('open')) toast(t('restDone'), undefined, undefined, 'timer');
     restClose('done', () => { if(REST && REST.rang){ const r0 = REST; REST = null; if(active && $('ovSession').classList.contains('open')){ renderSession(); snapNext(r0.xi, r0.si); } }
       else if(REST && active) renderSession(); }); }   // +15 s tapped during the send-off: the timer comes back whole
 }
@@ -787,8 +788,8 @@ function restClose(kind, then){
   setTimeout(() => w.classList.add('fold'), wait + out * .35);
   setTimeout(then, wait + out + 40); }
 
-function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; autoEndMark(0); restClose('skip', () => { if(!active) return; renderSession(); snapNext(r0.xi, r0.si); }); return; }
-  REST.end = Math.max(Date.now() + 1000, REST.end + +v * 1000); REST.total = Math.max(REST.total, Math.round((REST.end - Date.now()) / 1000)); REST.rang = false; autoEndMark(REST.end); tickRest(); }
+function restAdjust(v){ if(!REST) return; if(v === 'skip'){ const r0 = REST; REST = null; if(typeof WorkoutLog !== 'undefined') WorkoutLog.rest('skip'); autoEndMark(0); restClose('skip', () => { if(!active) return; renderSession(); snapNext(r0.xi, r0.si); }); return; }
+  REST.end = Math.max(Date.now() + 1000, REST.end + +v * 1000); REST.total = Math.max(REST.total, Math.round((REST.end - Date.now()) / 1000)); REST.rang = false; if(typeof WorkoutLog !== 'undefined') WorkoutLog.rest('add', +v, REST.end); autoEndMark(REST.end); tickRest(); }
 // 0.7.4.2 auto-end: saved with the workout, so it also works out right after the app was closed. idleFrom = when the last rest ends or
 // was skipped (or the last set, with no rest); a new set, a rest change or Resume starts the wait again.
 function autoEndMark(t){ if(!active) return; active.idleFrom = Math.max(Date.now(), t || 0); delete active.askedAt; saveG('act'); }   // the bracket updates itself every frame
@@ -3106,7 +3107,8 @@ function injSave(){ injFlags = injFlags.filter(f => Date.now() < f.at + f.days *
 function injMark(part, level, days){ const f = { id: uid(), group: part.group, ...(part.head ? { head: part.head } : {}), level, days, at: Date.now(), ses: active ? active.id : null };
   const same = x => x.group === f.group && (x.head || '') === (f.head || ''), was = injFlags.filter(same);
   injFlags = injFlags.filter(x => !same(x)).concat(f); injSave(); injRedraw();
-  return () => { injFlags = injFlags.filter(x => x.id !== f.id).concat(was.filter(w => !injFlags.some(x => x.id === w.id))); injSave(); injRedraw(); }; }
+  const unlog = typeof WorkoutLog !== 'undefined' ? WorkoutLog.pain(part.group, level) : null;   // during a workout: tied to the set just done
+  return () => { if(unlog) unlog(); injFlags = injFlags.filter(x => x.id !== f.id).concat(was.filter(w => !injFlags.some(x => x.id === w.id))); injSave(); injRedraw(); }; }
 function injRedraw(){ if(typeof renderRecovery === 'function' && $('gRecV') && !$('gRecV').classList.contains('hide')) renderRecovery(); }
 function injSet(ch, part, level, days){ const nm = injName(part);
   ch.say(t(level === 'red' ? 'injRisk' : 'injMinor', { m: nm, d: days }));
