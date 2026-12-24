@@ -18,7 +18,7 @@ Owner ask (verbatim, Dec 2026): "make a batch of animations for the pop-up windo
 2. **Open and close only with `open(id)` / `close(id)`** (js/ui.js). Never add or remove `open` / `closing` on a window yourself.
 3. **No motion of its own.** Every window animation lives in `css/motion.css` (the motion set). No other stylesheet gives an open or closing window an `animation`. A new feel is changed there, for all windows at once.
 4. **From the bottom.** Every pop-up docks at the bottom and slides the whole way up and down (`popUp` / `popDown`, open 0.44 s, close 0.26 s: owner kept these). It never fades its glass. It closes the way it opened.
-5. **Draggable.** The grab line and title row follow the finger 1:1 with the shared drag helper (`popPull()`). Down past 28 % or a flick closes, from the finger, no jump back; up gives a little and springs back.
+5. **Draggable.** The grab line and title row follow the finger 1:1 with the shared drag helper (`popPull()`). Down past 28 % or a flick closes, from the finger, no jump back; up gives a little and springs back. Every size shows the grab line, full-height `pf` windows too (owner, 24 Dec 2026).
 6. **See-through.** One knob, `--pop-a` (52 %), with blur. Text on it reads at 4.5 : 1 in Light mode.
 7. **Back arrow on the left, never an X.** A question closed with Back or a pull is a No.
 8. **Title in the exact middle**, Title Case, optional `svgIcon()` line icon, no emoji.

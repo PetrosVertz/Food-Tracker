@@ -620,8 +620,8 @@ function route(){
   const ft = tabOf(h); markRail(ft);
   ui['lastIn_' + ft] = h; pageSeen(h); saveUI();
   const fab = $('fab');
-  fab.classList.toggle('hide', (page === 'foods' && (fhub || tab === 'meals' || tab === 'mymeals' || tab === 'groc' || tab === 'knows')) || page === 'settings' || page === 'profile' || (page === 'gym' && !!GSEC[h] && GSEC[h] !== 'tpl'));
-  { const fl = page === 'today' ? t('logFab') : tab === 'fridge' && !fhub ? t('fridgeFab') : tab === 'supps' ? t('addSuppFab') : t('addFoodFab');
+  fab.classList.toggle('hide', (page === 'foods' && (fhub || tab === 'meals' || tab === 'groc' || tab === 'knows')) || page === 'settings' || page === 'profile' || (page === 'gym' && !!GSEC[h] && GSEC[h] !== 'tpl'));
+  { const fl = page === 'today' ? t('logFab') : tab === 'fridge' && !fhub ? t('fridgeFab') : tab === 'supps' ? t('addSuppFab') : tab === 'mymeals' && !fhub ? t('mealNewOpt') : t('addFoodFab');
     fab.innerHTML = fabBtn('plus', fl); }   // Log Food gets the plus too (1 Dec, owner)
   fab.dataset.action = ['today','gym'].includes(page) ? page : fhub ? 'store' : tab;
   fab.removeAttribute('aria-label');   // Patch 01 (#57): only the short Create button below carries its own full name

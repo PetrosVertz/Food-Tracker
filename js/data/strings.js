@@ -1317,7 +1317,7 @@ Object.assign(S, {
 Object.assign(S, {
   suppMine: ['My Supplements', 'Τα Συμπληρώματά Μου'], suppNo: ['No', 'Όχι'], suppYesT: ['Yes', 'Ναι'],
   suppDayYes: ['Took them', 'Τα πήρες'], suppDayNo: ['Did not take them', 'Δεν τα πήρες'],
-  mealNewOpt: ['Create a Meal', 'Δημιούργησε Γεύμα'], mealNewOptSub: ['Put the foods you eat together on one card, then log it in one tap.', 'Βάλε τα φαγητά που τρως μαζί σε μία κάρτα και κατέγραψέ το με ένα πάτημα.'],
+  mealNewOpt: ['Create a Meal', 'Δημιούργησε Γεύμα'],
   searchMyMeals: ['Search your meals…', 'Αναζήτηση γευμάτων…'],
   noQMeals: ['<b>No meals yet</b>Tap “Create a Meal” to save foods you eat together, like Chicken and Rice.', '<b>Δεν έχεις γεύματα ακόμα</b>Πάτα «Δημιούργησε Γεύμα» για να αποθηκεύσεις φαγητά που τρως μαζί, όπως Κοτόπουλο με Ρύζι.'],
   newMealT: ['New Meal', 'Νέο Γεύμα'], editMealT: ['Edit Meal', 'Αλλαγή Γεύματος'],
