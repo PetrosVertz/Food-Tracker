@@ -22,7 +22,18 @@ const TESTS = [
   ['βυθισεις', 'dips'], ['σφυρια', 'hammer curl', 'TOP'], ['πρεσα ποδιων', 'leg press', 'TOP'], ['καθίσματα', 'squat', 'TOP'], ['κάμψεις με μπάρα', 'barbell curl', 'TOP'],
   // Greeklish
   ['elxeis', 'pull-up', 'TOP'], ['roumanikes', 'romanian deadlift', 'TOP'], ['piesis pagkou', 'bench press', 'TOP'], ['kathismata', 'squat', 'TOP'], ['presa podiwn', 'leg press', 'TOP'],
+  // more other names for every exercise (24 Dec 2026)
+  ['headbangers', 'skull crusher', 'TOP'], ['lat raise', 'lateral raise', 'TOP'], ['strict press', 'overhead press', 'TOP'], ['reverse butterfly', 'reverse pec deck', 'TOP'], ['hamstring curl', 'lying leg curl', 'TOP'],
+  ['chins', 'chin-up', 'TOP'], ['suitcase squat', 'dumbbell squat', 'TOP'], ['booty builder', 'hip thrust machine', 'TOP'], ['aussie pull up', 'inverted row', 'TOP'], ['strict pull up', 'pull-up', 'TOP'], ['rack deadlift', 'rack pull', 'TOP'],
+  ['πάγκος', 'bench press', 'TOP'], ['πλάγιες άρσεις', 'lateral raise', 'TOP'], ['γαλλικές πιέσεις', 'skull crusher', 'TOP'], ['ημικαθίσματα', 'squat', 'TOP'], ['ντεντλιφτ', 'deadlift', 'TOP'], ['ανασηκώματα ώμων με αλτήρες', 'dumbbell shrug', 'TOP'],
+  ['περπατητές προβολές', 'walking lunges', 'TOP'], ['μηχάνημα γάμπας', 'calf raise', 'TOP'], ['έσω μηρός', 'hip adductor machine', 'TOP'], ['ραχιαίοι στο πάτωμα', 'superman', 'TOP'], ['gallikes pieseis', 'skull crusher', 'TOP'],
+  // one word said another way (EX_WORDS): one-arm = single-arm, banded = band, τροχαλία = καλώδιο, Smith in Greek letters
+  ['one arm cable row', 'single-arm cable row', 'TOP'], ['banded glute bridge', 'banded glute bridge', 'TOP'], ['δικέφαλα στην τροχαλία', 'cable curl', 'TOP'], ['καθίσματα στο σμιθ', 'smith machine squat', 'TOP'],
+  // a name typed in full wins over another exercise whose shown name is only close
+  ['πλάγιες με λάστιχο', 'band lateral raise', 'TOP'], ['standing leg curl', 'standing single-leg curl', 'TOP'],
 ];
+// Other names two exercises already shared before 24 Dec 2026 (the search shows both). Anything new that is not here is a mistake: one name, one exercise.
+const SHARED = new Set(['shoulderpress', 'widepullup', 'μηχανημαδικεφαλων', 'singlearmdumbbellpress', 'onearmcablepress', 'forwardlunge', 'ελξεισμελαστιχο', 'highpulleyrow', 'onearmoverheadextension']);
 // "chest fly on the machine" must also show the pec deck somewhere in the list; Did You Mean must answer a word with no match
 const EXTRA = [['chest fly on the machine', 'pec_deck', 12], ['cable fly', 'pec_deck', 12]];
 
@@ -62,13 +73,36 @@ function run(){
   const sm2 = q('chest press machine').items[0]; if(!sm2 || sm2.id !== 'machine_press' || sm2.same) bad.push('"chest press machine": own name, no "Same As" line');
   const sm3 = q('45 degree leg press').items[0]; if(!sm3 || sm3.id !== 'leg_press' || !sm3.same) bad.push('"45 degree leg press" should find the leg press with a Same As line');
   const sm4 = q('bent over lateral raise').items[0]; if(!sm4 || sm4.id !== 'reverse_fly') bad.push('"bent over lateral raise" should find the reverse dumbbell fly first, got ' + (sm4 && sm4.id));
+  // every exercise you can see has at least 5 other names, one of them in Greek; one name belongs to one exercise
+  const plain = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, ''), owner = new Map();
+  LIST.forEach(x => { const al = x.al; if(al.length < 5) bad.push(`${x.id}: only ${al.length} other names (5 or more)`); if(!al.some(a => /[α-ω]/.test(norm(a)))) bad.push(`${x.id}: no Greek other name`);
+    new Set([x.en, x.el, ...al].map(plain)).forEach(k => { const o = owner.get(k); if(o && !SHARED.has(k)) bad.push(`"${k}" names both ${o} and ${x.id}`); else if(!o) owner.set(k, x.id); }); });
   // speed: a whole picker's worth of keystrokes
   const keys = ['p', 'pe', 'pec', 'pec ', 'pec d', 'pec du', 'pec duc', 'pec duck', 'b', 'be', 'ben', 'benc', 'bench', 'ρ', 'ρο', 'ρου', 'ρουμ', 'ρουμα'];
   const t1 = process.hrtime.bigint(); for(let i = 0; i < 5; i++) keys.forEach(k => q(k)); const per = Number(process.hrtime.bigint() - t1) / 1e6 / (keys.length * 5);
-  return { bad, tests: n + EXTRA.length + 9, avg: ms / n, perKey: per };
+  return { bad, tests: n + EXTRA.length + 12, avg: ms / n, perKey: per };
 }
 
-if(require.main === module){
+// --all (about 10 s, run it after adding names): types every name of every exercise and looks that its own exercise comes first. Split over the processor's cores.
+function runPart(part, of){
+  const { ExSearch, LIST, norm } = load(), bad = []; let n = 0, k = 0;
+  const plain = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, '');
+  LIST.forEach(x => [x.en, x.el, ...x.al, ...(x.sy || [])].forEach(a => { if(k++ % of !== part) return; n++;
+    const g = ExSearch.query(a, { list: LIST, lang: /[α-ω]/.test(norm(a)) ? 'el' : 'en', sessions: [], near: false, similar: false }).items[0];
+    if(!SHARED.has(plain(a)) && (!g || g.id !== x.id)) bad.push(`"${a}" should find ${x.id} first, got ${g ? g.id : 'nothing'}`); }));
+  return { bad, n };
+}
+async function runAll(){
+  const { Worker } = require('worker_threads'), of = Math.max(1, Math.min(4, require('os').cpus().length));
+  const parts = await Promise.all(Array.from({ length: of }, (_, part) => new Promise((ok, no) => { const w = new Worker(__filename, { workerData: { part, of } }); w.once('message', ok); w.once('error', no); })));
+  return { bad: parts.flatMap(p => p.bad), n: parts.reduce((s, p) => s + p.n, 0) };
+}
+
+const { workerData, parentPort, isMainThread } = require('worker_threads');
+if(!isMainThread && workerData && workerData.of) parentPort.postMessage(runPart(workerData.part, workerData.of));
+else if(require.main === module && process.argv.includes('--all')) runAll().then(r => {
+  r.bad.forEach(b => console.log('FAIL  ' + b)); console.log(`${r.bad.length ? 'FAIL' : 'ok  '}  every name finds its own exercise: ${r.n} names, ${r.bad.length} failed`); process.exit(r.bad.length ? 1 : 0); });
+else if(require.main === module){
   const r = run(); r.bad.forEach(b => console.log('FAIL  ' + b));
   console.log(`${r.bad.length ? 'FAIL' : 'ok  '}  exercise search: ${r.tests} checks, ${r.bad.length} failed, average ${r.avg.toFixed(2)} ms per search, ${r.perKey.toFixed(2)} ms per keystroke`);
   process.exit(r.bad.length ? 1 : 0);
