@@ -1293,7 +1293,7 @@ const TYPE_HEADS = {
 
 // ---------- Gym Buddy hub ----------
 // Pre-Saved workouts (Dec 2026, owner): Push, Pull and Legs, made only of things almost any gym has: dumbbells, a bench, the cable station and the
-// basic leg machines. Offered in the first setup and in Workouts › Create; picking one opens a copy in the editor, nothing is saved until Save.
+// basic leg machines. Offered only in the first setup (owner); picking one opens a copy in the editor, nothing is saved until Save.
 const PRE_WORKOUTS = [
   { k: 'push', name: 'wPush', sub: 'preS_push', ex: ['db_bench', 'incline_db', 'db_shoulder', 'lateral_db', 'pushdown'] },
   { k: 'pull', name: 'wPull', sub: 'preS_pull', ex: ['lat_pulldown', 'seated_row', 'db_row', 'face_pull', 'db_curl'] },

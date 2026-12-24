@@ -443,22 +443,19 @@ $('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push(
 
 // Create: Empty Workout (asks for the first exercise) or Use Saved Workout (a copy of one you have, saved as a new one). The name is asked at Save.
 // Add Workout: the first window on the pop-up foundation (css/layout.css .sheet.pop): plus icon in the title, two pills, the saved list in the taller size
-function tnPaint(list, title){ const sh = $('tnSheet'); sh.classList.toggle('pm', !list); sh.classList.toggle('pl', !!list); $('tnBody').classList.toggle('scrl', !!list); $('tnBody').classList.toggle('fade', !!list); popFit(sh);
-  $('tnTitle').innerHTML = (list ? gymIco('card', 22, 1.9) : svgIcon('plus', 22, 1.9)) + '<span>' + esc(t(list ? title || 'tpkTitle' : 'tnAdd')) + '</span>'; }
-$('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnPre').insertAdjacentHTML('afterbegin', svgIcon('workouts', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', gymIco('card', 22, 1.9));
-// Pre-Saved (data/gym.js PRE_WORKOUTS): an unsaved copy in the editor, with the usual sets, reps and rest of each exercise
+function tnPaint(list){ const sh = $('tnSheet'); sh.classList.toggle('ps', !list); sh.classList.toggle('pl', !!list); $('tnBody').classList.toggle('scrl', !!list); $('tnBody').classList.toggle('fade', !!list); popFit(sh);
+  $('tnTitle').innerHTML = (list ? gymIco('card', 22, 1.9) : svgIcon('plus', 22, 1.9)) + '<span>' + esc(t(list ? 'tpkTitle' : 'tnAdd')) + '</span>'; }
+$('tnBk').innerHTML = svgIcon('back', 22, 2.2); $('tnEmpty').insertAdjacentHTML('afterbegin', svgIcon('emptywk', 22, 1.9)); $('tnSaved').insertAdjacentHTML('afterbegin', gymIco('card', 22, 1.9));
+// Pre-Saved (data/gym.js PRE_WORKOUTS), only offered in the first setup (owner): an unsaved copy in the editor, with the usual sets, reps and rest of each exercise
 const exDefaults = id => ({ exId: id, sets: isCardio(id) ? 1 : 3, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest });
 const preExNames = p => p.ex.map(exName).join(', ');
 function openPre(k){ const p = PRE_WORKOUTS.find(x => x.k === k); if(p) openTpl({ id: null, name: t(p.name), type: p.k, exercises: p.ex.map(exDefaults) }); }
-$('tnPre').addEventListener('click', () => { $('tnList').innerHTML = PRE_WORKOUTS.map(p => `<button class="strow" data-tnp="${p.k}"><span class="t"><b>${esc(t(p.name))}</b><small>${esc(t(p.sub))}</small></span></button>`).join('');
-  $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); tnPaint(true, 'tnPreT'); });
 function openTplNew(){ $('tnChoose').classList.remove('hide'); $('tnList').classList.add('hide'); tnPaint(false); open('ovTplNew'); }
 $('tnEmpty').addEventListener('click', () => { close('ovTplNew'); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); });   // straight to the first exercise
 $('tnSaved').addEventListener('click', () => { if(!tpls.length) return toast(t('tnNoSaved'), undefined, undefined, 'empty');
   $('tnList').innerHTML = tpls.map(x => `<button class="strow" data-tn="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${nExT(x.exercises.length)}</small></span></button>`).join('');
   $('tnChoose').classList.add('hide'); $('tnList').classList.remove('hide'); tnPaint(true); });
-$('tnList').addEventListener('click', e => { const pr = e.target.closest('[data-tnp]'); if(pr){ close('ovTplNew'); openPre(pr.dataset.tnp); return; }
-  const b = e.target.closest('[data-tn]'); if(!b) return; const x = tpls.find(y => y.id === b.dataset.tn); if(!x) return;
+$('tnList').addEventListener('click', e => { const b = e.target.closest('[data-tn]'); if(!b) return; const x = tpls.find(y => y.id === b.dataset.tn); if(!x) return;
   const c = JSON.parse(JSON.stringify(x)); c.id = null; close('ovTplNew'); openTpl(c); $('tpTitle').textContent = t('newWorkout'); });   // a copy: the original stays as it is
 
 function commitTpl(name){

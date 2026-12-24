@@ -2425,7 +2425,7 @@ Object.assign(S, {   // owner 22 Dec 2026: page tips, a coach points at a page y
 
 // Dec 2026 (owner): Your First Workout in the setup, Pre-Saved workouts, the short welcome and the first-press tips (js/tips.js)
 Object.assign(S, {
-  tnPre: ['Use Pre-Saved', 'Χρήση Έτοιμης'], tnPreT: ['Pre-Saved', 'Έτοιμες'], preT: ['Pre-Saved Workouts', 'Έτοιμες Προπονήσεις'], preSub: ['Made for any gym. Pick one, then change anything you like.', 'Για κάθε γυμναστήριο. Διάλεξε μία και άλλαξε ό,τι θέλεις.'],
+  tnPre: ['Use Pre-Saved', 'Χρήση Έτοιμης'], preT: ['Pre-Saved Workouts', 'Έτοιμες Προπονήσεις'], preSub: ['Made for any gym. Pick one, then change anything you like.', 'Για κάθε γυμναστήριο. Διάλεξε μία και άλλαξε ό,τι θέλεις.'],
   preS_push: ['Chest, shoulders and triceps', 'Στήθος, ώμοι και τρικέφαλα'], preS_pull: ['Back, rear shoulders and biceps', 'Πλάτη, πίσω ώμοι και δικέφαλα'], preS_legs: ['Thighs, hamstrings and calves', 'Μηροί, οπίσθιοι μηριαίοι και γάμπες'],
   su2FiT: ['Your First Workout', 'Η Πρώτη Σου Προπόνηση'], su2P_first: ['Your First Workout', 'Η Πρώτη Σου Προπόνηση'],
   su2FiSub: ['Save one now, so you know how it works before you get to the gym.', 'Αποθήκευσε μία τώρα, για να ξέρεις πώς λειτουργεί πριν πας γυμναστήριο.'],
