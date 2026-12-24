@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none. Item 10: profile.thinksFix = { <key>: { v, at } }: the user's correction (see fix()).
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'sets', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal', 'rest', 'fail', 'eat', 'gapWeigh', 'gapSex', 'gapKg', 'gapFood'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'sets', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal', 'rest', 'fail', 'eat', 'tstyle', 'gapWeigh', 'gapSex', 'gapKg', 'gapFood'];
   const isGap = k => /^gap/.test(k), clock = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
@@ -34,7 +34,7 @@ const CoachThinks = (() => {
   // real field for it, that field is set too, so every engine uses the answer: exp → profile.expSelf (AthleteProfile.experienceLevel then skips
   // the history), time → profile.gymTime (the planned training time), equip → profile.trainAt. Undo removes the correction (and those fields).
   const FIX = { exp: ['beginner', 'improving', 'intermediate', 'advanced'], days: ['1', '2', '3', '4', '5', '6', '7'], recov: ['faster', 'normal', 'slower'], cook: ['own', 'quick'],
-    equip: ['gym', 'home', 'both'], time: 'time', maint: 'kcal' };
+    equip: ['gym', 'home', 'both'], time: 'time', maint: 'kcal', tstyle: ['low', 'mid', 'high'] };
   const FIELD = { exp: ['expSelf', v => ({ beginner: 'new', improving: 'mid', intermediate: 'some', advanced: 'years' }[v])], time: ['gymTime', v => v], equip: ['trainAt', v => v] };
   function fixOk(k, v){ const o = FIX[k]; if(!o) return null; v = String(v == null ? '' : v).trim();
     if(Array.isArray(o)) return o.includes(v) ? v : null;
@@ -42,7 +42,10 @@ const CoachThinks = (() => {
     const n = Math.round(+v); return n >= 1000 && n <= 6000 ? String(n) : null; }
   function fixes(){ const m = (P() || {}).thinksFix; if(!m || typeof m !== 'object') return {}; const out = {};
     Object.entries(m).forEach(([k, x]) => { const v = x && fixOk(k, x.v); if(v != null) out[k] = { v, at: x.at }; }); return out; }
-  function fix(k, val){ const p = P(), v = fixOk(k, val); if(!p || v == null) return null;
+  // the training style has a real setting already, the Gym Coach's Intensity (profile.gymStyle): Correct It sets that one, nothing in thinksFix; the card stays
+  function fixStyle(p, v){ const was = [p.gymStyle, p.gymPrefAt]; p.gymStyle = v; p.gymPrefAt = Date.now(); changed();
+    return () => { ['gymStyle', 'gymPrefAt'].forEach((f, i) => { if(was[i] === undefined) delete p[f]; else p[f] = was[i]; }); changed(); }; }
+  function fix(k, val){ const p = P(), v = fixOk(k, val); if(!p || v == null) return null; if(k === 'tstyle') return fixStyle(p, v);
     const was = { fix: p.thinksFix && p.thinksFix[k] ? { ...p.thinksFix[k] } : null, off: p.thinksOff && p.thinksOff[k], field: FIELD[k] ? p[FIELD[k][0]] : undefined };
     p.thinksFix = p.thinksFix && typeof p.thinksFix === 'object' ? p.thinksFix : {}; p.thinksFix[k] = { v, at: today() };
     p.thinksOff = p.thinksOff && typeof p.thinksOff === 'object' ? p.thinksOff : {}; p.thinksOff[k] = today();
@@ -56,7 +59,7 @@ const CoachThinks = (() => {
   const changed = () => { save(); try{ if(typeof AthleteContext !== 'undefined' && AthleteContext._clear) AthleteContext._clear(); if(typeof RecoveryPlus !== 'undefined' && RecoveryPlus.invalidate) RecoveryPlus.invalidate(); }catch(e){} };
   // the user's answer in words, for the page
   const FIXW = { exp: v => T_({ beginner: 'thkFixBeg', improving: 'thkFixImp', intermediate: 'thkFixInt', advanced: 'thkFixAdv' }[v]), days: v => T_('thkFixDaysV', { n: v }), recov: v => T_({ faster: 'thkFixFast', normal: 'thkFixNorm', slower: 'thkFixSlow' }[v]),
-    cook: v => T_(v === 'own' ? 'thkFixOwn' : 'thkFixQuick'), equip: v => T_({ gym: 'apAtGym', home: 'apAtHome', both: 'apAtBoth' }[v]), time: v => v, maint: v => T_('thkFixKcal', { n: F(+v) }) };
+    cook: v => T_(v === 'own' ? 'thkFixOwn' : 'thkFixQuick'), equip: v => T_({ gym: 'apAtGym', home: 'apAtHome', both: 'apAtBoth' }[v]), time: v => v, maint: v => T_('thkFixKcal', { n: F(+v) }), tstyle: v => T_('styT_' + v) };
   const FIXG = { exp: 'gym', days: 'gym', recov: 'gym', equip: 'gym', time: 'gym', cook: 'food', maint: 'food' };
 
   // ---- the lines: { key, group: 'food' | 'body' | 'gym', text, sub } — only what the records support; missing data = no line ----
@@ -76,6 +79,8 @@ const CoachThinks = (() => {
     // Coaches 3.0 C13: the strength goals they stated, with the honest timeline (one line each)
     let sg = []; try{ sg = St && St.strengthGoals ? St.strengthGoals() : []; }catch(e){}
     sg.forEach(x => { let e = null; try{ e = St.strengthEta(x); }catch(err){} const s = strengthText(e); if(s) out.push({ key: 'sgoal', group: 'gym', text: s, sub: T_('thkSGoalSub') }); });
+    // 24 Dec 2026: the training style in one line; the page shows it as a card with the details (js/athlete/style.js), like the resting style (key 'rest')
+    let ts = null; try{ ts = typeof AthleteStyle !== 'undefined' ? AthleteStyle.trainLine() : null; }catch(e){} if(ts) out.push({ key: 'tstyle', group: 'gym', ...ts });
     const ss = S().filter(s => s.date >= addD(today(), -reach(56)) && s.date < today() && !offDay(s.date)), first = ss.map(s => s.date).sort()[0];
     if(ss.length >= 4 && first){ const wks = Math.max(1, Math.min(8, Math.round(((new Date(today() + 'T12:00:00') - new Date(first + 'T12:00:00')) / DAY - (typeof Away !== 'undefined' ? Away.count(first, addD(today(), -1)) : 0)) / 7) || 1)), days = new Set(ss.map(s => s.date)).size;
       const plan = typeof gymPlan !== 'undefined' && gymPlan ? [0, 1, 2, 3, 4, 5, 6].filter(d => gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'rest').length : 0;
@@ -150,7 +155,8 @@ const CoachThinks = (() => {
   // ---- the page ----
   const ICON = { food: 'bowl', body: 'scale', gym: 'gym', gap: 'info' };
   function render(){ const el = typeof document !== 'undefined' && document.getElementById && (document.getElementById('knowsThinks') || document.getElementById('knowsView')); if(!el) return;   // part 6: under Your Info on the Athlete Profile page
-    const ls = lines(), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
+    let sty = { html: '', keys: [] }; try{ if(typeof AthleteStyle !== 'undefined') sty = AthleteStyle.cards(); }catch(e){ console.warn('style cards', e); }
+    const ls = lines().filter(l => !sty.keys.includes(l.key)), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
     // item 20: how sure the app is of each line, from the learned half of the Athlete Profile (AthleteProfile.learned(): source + confidence)
     let bg = []; try{ bg = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned() : []; }catch(e){}
     const BGK = { exp: 'experience', days: 'trainsPerWeek', recov: 'recoverySpeed', maint: 'maintenanceKcal', pace: 'weightTrendKgWeek', cook: 'cooking', greek: 'eatsGreekDishes' };
@@ -164,18 +170,19 @@ const CoachThinks = (() => {
       + `<circle cx="36" cy="36" r="${R}" fill="none" stroke="var(--t-accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * m.pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`
       + `<text x="36" y="41" text-anchor="middle">${m.pct}%</text></svg><div><h2>${E(T_('thkMeterT'))}</h2><p>${E(m.word)}</p></div></div>`
       + `<p class="hint thkintro">${E(T_('thkIntro'))}</p>`
-      + (ls.length ? ['gap', 'food', 'body', 'gym'].map(grp).join('') : fl.length ? '' : `<p class="hint thkempty">${E(T_('thkNone'))}</p>`) + fixed
+      + (sty.html ? `<h3 class="sect">${E(T_('styH'))}</h3>${sty.html}` : '')
+      + (ls.length ? ['gap', 'food', 'body', 'gym'].map(grp).join('') : fl.length || sty.html ? '' : `<p class="hint thkempty">${E(T_('thkNone'))}</p>`) + fixed
       + (off().filter(k => !fx[k] && !isGap(k)).length ? `<p class="hint thkoffn">${E(T_('thkOffN', { n: off().filter(k => !fx[k] && !isGap(k)).length }))}</p>` : ''); }
   // the inline editor under a line: one button per answer, or a time / calorie box with Save
-  function editor(k){ const o = FIX[k], cur = (fixes()[k] || {}).v;
+  function editor(k){ const o = FIX[k], cur = k === 'tstyle' ? (P() || {}).gymStyle : (fixes()[k] || {}).v;
     if(Array.isArray(o)) return `<div class="thkfixbox" data-fixfor="${E(k)}"><p class="hint">${E(T_('thkFixQ_' + k))}</p><div class="tchips thkchips">${o.map(v => `<button type="button" class="${cur === v ? 'on' : ''}" data-fixv="${E(v)}">${E(k === 'days' ? v : FIXW[k](v))}</button>`).join('')}</div></div>`;
     return `<div class="thkfixbox" data-fixfor="${E(k)}"><label for="thkFixIn">${E(T_('thkFixQ_' + k))}</label><input id="thkFixIn" ${o === 'time' ? 'type="time"' : 'type="number" inputmode="numeric" min="1000" max="6000" step="10"'} value="${E(cur || '')}">`
       + `<button type="button" class="btn small primary" data-fixsave="1">${E(T_('save'))}</button></div>`; }
   function wire(){ const el = typeof document !== 'undefined' && document.getElementById && document.getElementById('knowsView'); if(!el || el.dataset.w) return; el.dataset.w = '1';
     el.addEventListener('click', e => {
-      const fb = e.target.closest('[data-thkfix]'); if(fb){ const k = fb.dataset.thkfix, li = fb.closest('li'); if(typeof Phone !== 'undefined') Phone.haptic();
+      const fb = e.target.closest('[data-thkfix]'); if(fb){ const k = fb.dataset.thkfix, li = fb.closest('li, .styft'); if(typeof Phone !== 'undefined') Phone.haptic();
         const open = el.querySelector(`.thkfixbox[data-fixfor="${k}"]`); if(open){ open.remove(); return; } el.querySelectorAll('.thkfixbox').forEach(x => x.remove());
-        li.insertAdjacentHTML('afterend', `<li class="thkfixli">${editor(k)}</li>`); const inp = el.querySelector('#thkFixIn'); if(inp) inp.focus(); return; }
+        li.insertAdjacentHTML('afterend', li.matches('li') ? `<li class="thkfixli">${editor(k)}</li>` : editor(k)); const inp = el.querySelector('#thkFixIn'); if(inp) inp.focus(); return; }
       const vb = e.target.closest('[data-fixv], [data-fixsave]'); if(vb){ const box = vb.closest('.thkfixbox'), k = box.dataset.fixfor, v = vb.dataset.fixv != null ? vb.dataset.fixv : (el.querySelector('#thkFixIn') || {}).value;
         const u = fix(k, v); if(!u){ const inp = el.querySelector('#thkFixIn'); if(inp) inp.setAttribute('aria-invalid', 'true'); return; }
         if(typeof Phone !== 'undefined') Phone.haptic(); render(); if(typeof toast === 'function') toast(T_('thkFixDone'), T_('undo'), () => { u(); render(); }, 'saved'); return; }
@@ -184,7 +191,7 @@ const CoachThinks = (() => {
       if(!forget(k)) return; render(); if(typeof toast === 'function') toast(T_(isGap(k) ? 'thkHidden' : 'thkForgot'), T_('undo'), () => { restore(k); render(); }, 'info'); }); }
   if(typeof document !== 'undefined') wire();
   // the coaches: conclusions the user said are not right, in plain English (they must not rely on them)
-  const NAMES = { rest: 'how long they rest between sets and what it costs', fail: 'that sets to failure hold a lift back', eat: 'when they eat most of their calories', sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', sets: 'how many of the planned sets they usually do', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
+  const NAMES = { tstyle: 'how the app reads their training style (sets, reps, effort, habits)', rest: 'how long they rest between sets and what it costs', fail: 'that sets to failure hold a lift back', eat: 'when they eat most of their calories', sgoal: 'their strength goal timeline', greek: 'that they often eat Greek dishes', cook: 'how they usually cook', equip: 'the equipment they use', exp: 'their experience level', maint: 'the real maintenance estimate', pace: 'the weight trend pace', days: 'how many days a week they train', when: 'their usual training days', time: 'their usual training time', hard: 'their hardest training day', protein: 'how often they reach protein', skip: 'the exercises they usually leave out', swap: 'the exercises they usually swap', sets: 'how many of the planned sets they usually do', reps: 'their best rep ranges', recov: 'their recovery speed label', goal: 'the goal weight timeline' };
   const FIXAI = { exp: v => `their experience level is ${v}`, days: v => `they train about ${v} days a week`, recov: v => v === 'normal' ? 'they recover at a normal speed (not faster or slower)' : `they recover ${v} than most`,
     cook: v => v === 'own' ? 'they often cook their own meals' : 'they mostly eat quick, ready foods (little cooking)', equip: v => ({ gym: 'they train in a gym', home: 'they train at home', both: 'they train both in a gym and at home' }[v]),
     time: v => `they usually train around ${v}`, maint: v => `their maintenance is about ${v} kcal a day` };
@@ -199,7 +206,7 @@ const CoachThinks = (() => {
     ['pace', /body ?weight|\b(losing|gaining|lose weight|gain weight|weight trend|scale)\b|ζυγαρια|χανω κιλα|παιρνω κιλα|βαροσ μου/], ['goal', /\bgoal\b|target weight|στοχο/],
     ['protein', /protein|πρωτειν/], ['days', /how often|how many (days|times|workouts)|ποσεσ φορεσ|ποσεσ μερεσ/], ['when', /which days|what days|ποιεσ μερεσ/],
     ['time', /what time|when do i (train|lift|work ?out)|τι ωρα/], ['exp', /\b(my level|beginner|improving|intermediate|advanced)\b|επιπεδο/], ['sgoal', /strength goal|\b1 ?rm\b|στοχο δυναμ/],
-    ['recov', /recover|αποκατασ/], ['effort', /\beffort\b|how hard|ποσο δυσκολ/], ['skip', /skip|leave out|παραλειπ/], ['rest', /rest (between|time)|(long|much) .*\brest\b|διαλειμμα/], ['fail', /to failure|εξαντληση|αποτυχια/], ['eat', /when do i eat|what time .*\beat|eat(ing)? late|τι ωρα τρωω|τρωω αργα/], ['cook', /\bcook|μαγειρ/]];
+    ['recov', /recover|αποκατασ/], ['effort', /\beffort\b|how hard|ποσο δυσκολ/], ['skip', /skip|leave out|παραλειπ/], ['tstyle', /training style|how do i (usually )?train\b|high volume|low volume|στυλ προπονησ|πωσ προπονουμαι/], ['rest', /rest(ing)? (between|time|style)|στυλ διαλειμμ|(long|much) .*\brest\b|διαλειμμα/], ['fail', /to failure|εξαντληση|αποτυχια/], ['eat', /when do i eat|what time .*\beat|eat(ing)? late|τι ωρα τρωω|τρωω αργα/], ['cook', /\bcook|μαγειρ/]];
   function answer(text, coach){ const s = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ'); if(!s.trim()) return '';
     const want = ASK.filter(([, re]) => re.test(s)).map(([k]) => k); if(!want.length) return '';
     const groups = coach === 'gym' ? ['gym', 'body'] : ['food', 'body'];

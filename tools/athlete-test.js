@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const FILES = ['js/platform/store.js', 'js/away.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/picture.js', 'js/athlete/exam.js', 'js/athlete/cycle.js'];
+const FILES = ['js/platform/store.js', 'js/away.js', 'js/athlete/events.js', 'js/athlete/memory.js', 'js/athlete/guard.js', 'js/athlete/chats.js', 'js/athlete/tools.js', 'js/athlete/rechist.js', 'js/athlete/actions.js', 'js/athlete/lateday.js', 'js/athlete/charts.js', 'js/athlete/checkins.js', 'js/athlete/state.js', 'js/athlete/profile.js', 'js/athlete/timeline.js', 'js/athlete/context.js', 'js/athlete/persona.js', 'js/athlete/supervisor.js', 'js/athlete/thinks.js', 'js/athlete/style.js', 'js/athlete/picture.js', 'js/athlete/exam.js', 'js/athlete/cycle.js'];
 const SRC = FILES.map(read).join('\n;\n');
 let fails = 0, passes = 0;
 const check = (cond, msg) => { if (cond) { passes++; console.log('ok    ' + msg); } else { fails++; console.log('FAIL  ' + msg); } };
@@ -46,7 +46,7 @@ function boot(opts) {
     gemini: async (prompt, img, onTry, signal, o) => { calls.push({ prompt, o }); const a = (opts.answers || []).shift(); if (a instanceof Error) throw a; return typeof a === 'function' ? a(prompt, o) : a === undefined ? { reply: 'ok' } : a; },
   };
   vm.createContext(c);
-  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteProfile, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthletePicture, CoachExam, AthleteCycle };', c);
+  vm.runInContext(SRC + '\n;this.__A = { Store, AthleteEvents, AthleteMemory, AthleteGuard, AthleteProfile, AthleteChats, AthleteTools, AthleteRecHist, AthleteActions, LateDay, AthleteCheckins, AthleteState, AthleteTimeline, AthleteContext, Persona, Supervisor, CoachThinks, AthleteStyle, AthletePicture, CoachExam, AthleteCycle };', c);
   timers.splice(0).forEach(f => { try { f(); } catch (e) {} });   // the start-up tick (state notes the goal it started with)
   return Object.assign(c.__A, { c, ls, calls });
 }
@@ -1289,6 +1289,13 @@ const types = A => A.AthleteEvents.recent('', 500).map(e => e.type);
       check(v.sets === 3 && v.reps === 8 && v.rest === 150 && !v.restCost, `lifts: sets, reps and time from set to set as really done; the same rest every time says nothing about its cost (${JSON.stringify(v)})`);
       check(L(steady, 'rest').text.startsWith('thkRest') && /what they really do: Incline bench press 3 x about 8, 2:30 from set to set/.test(ctx(steady)), 'lifts: on About You and with the coaches');
       check(steady.c.GymIntel ? steady.c.GymIntel.mine('incline_bench').sets === 3 : true, 'lifts: suggestions start from it');
+      { const Y = one(10, i => [[70, 8, 0], [70, 8, 150], [70, 7, 150]]); Y.c.gymStyleRead = () => ({ k: 'high', perWk: 15, reps: 8, fail: 0, rest: 115, n: 10 }); Y.AthleteStyle._clear(); Y.AthletePicture._clear();
+        const Q = ctx(Y); check(/training style \(their records\): high volume, lower intensity, 3 working sets over 1 exercises/.test(Q) && /resting style \(estimated[^)]*\): about 2:00 between sets/.test(Q), 'style: Training Style and Resting Style are with the coaches, short');
+        check(/kept|from 10 workouts/.test(Y.AthleteTools.runAll ? JSON.stringify(await Y.AthleteTools.runAll([{ tool: 'trainingStyle', args: {} }])) : ''), 'style: the details come with the look-up trainingStyle'); check(Y.AthletePicture.get('trainingStyle').value.k === 'high' && Y.AthletePicture.get('restingStyle').value.size === 'mid', 'style: both are facts of the one Athlete Picture');
+        check(L(Y, 'tstyle').text === 'styLine_high' && /styLine_high/.test(Y.CoachThinks.answer('what is my training style?', 'gym')), 'style: one line on About You, also the answer without AI');
+        const u = Y.CoachThinks.fix('tstyle', 'low'); check(Y.c.profile.gymStyle === 'low' && Y.c.profile.gymPrefAt > 0 && !Y.c.profile.thinksFix && !Y.c.profile.thinksOff && Y.AthleteStyle.train().k === 'low' && Y.AthleteStyle.train().readK === 'high', 'style: Correct It sets the Gym Coach\'s own Intensity, nothing twice');
+        u(); check(!('gymStyle' in Y.c.profile) && !('gymPrefAt' in Y.c.profile) && Y.AthleteStyle.train().k === 'high', 'style: Undo puts it back'); check(Y.CoachThinks.fix('tstyle', 'xx') === null, 'style: an unknown answer is refused');
+        Y.CoachThinks.forget('tstyle'); check(!L(Y, 'tstyle') && !/training style \(their records\)/.test(ctx(Y)) && !Y.AthletePicture._clear() && !Y.AthletePicture.get('trainingStyle'), 'style: Not Right → nobody uses it'); }
       const few = one(3, () => [[70, 8, 0], [70, 8, 150]]).AthleteState.lifts().incline_bench; check(!few.sets && !few.rest, 'lifts: 3 workouts are too few to speak');
       const mixed = one(8, i => Array.from({ length: 2 + i % 4 }, (_, k) => [70, 8, k * 100 && 100])).AthleteState.lifts().incline_bench; check(!mixed.sets && mixed.reps === 8, 'lifts: a different number of sets every time → no usual number');
       const cost = one(10, i => i % 2 ? [[70, 10, 0], [70, 7, 70], [70, 4, 70]] : [[70, 10, 0], [70, 9, 200], [70, 8, 200]]), cv = cost.AthleteState.lifts().incline_bench.restCost;

@@ -680,6 +680,9 @@ catch (e) { fail('achievements: tools/ach-test.js\n' + String(e.stdout || '').sp
 // Supplements catalogue (owner 17 Dec #3): js/data/supplements.js ids, doses, units, times, needs and their words (tools/supp-data-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/supp-data-test.js')], { stdio: 'pipe' }).toString(); ok('supplements catalogue: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/supp-data-test.js)'); }
 catch (e) { fail('supplements catalogue: tools/supp-data-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Training Style and Resting Style (js/athlete/style.js): pretend lifters with known habits (tools/style-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/style-test.js')], { stdio: 'pipe' }).toString(); ok('training and resting style: ' + (out.match(/^ok /gm) || []).length + ' checks on pretend lifters pass (tools/style-test.js)'); }
+catch (e) { fail('training and resting style: tools/style-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Away Mode (js/away.js): when the Gym Coach asks, what away days leave alone, how it ends (tools/away-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/away-test.js')], { stdio: 'pipe' }).toString(); ok('away mode: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/away-test.js)'); }
 catch (e) { fail('away mode: tools/away-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
@@ -843,6 +846,7 @@ const E2E = [
   { f: 'tools/card-anim-e2e.js', ok: 'exercise card finish / reopen / rest animation e2e', fail: 'exercise card finish / reopen / rest animation e2e', strict: false, t: 240000 },
   { f: 'tools/card-pills-e2e.js', ok: 'exercise card layout + pills e2e', fail: 'exercise card layout + pills e2e', strict: false, t: 240000 },
   { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
+  { f: 'tools/style-e2e.js', ok: 'training + resting style cards e2e', fail: 'training + resting style cards e2e', strict: false, t: 240000 },
   { f: 'tools/chrome-e2e.js', ok: 'fixed page chrome e2e', fail: 'fixed page chrome e2e', strict: false, t: 240000 },
 ];
 function e2eAll() {

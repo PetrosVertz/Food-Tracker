@@ -207,7 +207,7 @@ if(window.visualViewport){ visualViewport.addEventListener('resize', swFit); vis
 $('swList').addEventListener('click', e => {
   const inf = e.target.closest('[data-exinfo]'); if(inf){ e.stopPropagation(); openExInfo(inf.dataset.exinfo); return; }
   const b = e.target.closest('[data-ex]'); if(!b) return; $('swSearch').blur(); const x = active.exercises[SW.xi], nx = exById(b.dataset.ex);
-  const hadDone = x.sets.some(s => s.done); x.exId = nx.id; x.rest = nx.rest; x.volPR = false; x.sets = x.sets.filter(s => s.done).length ? x.sets.filter(s => !s.done).length ? x.sets.map(s => s.done ? s : newSet()) : [...x.sets, newSet()] : x.sets.filter(s => s.type !== 'W').map(() => newSet());
+  const hadDone = x.sets.some(s => s.done); x.exId = nx.id; x.rest = exRest(nx.id); x.volPR = false; x.sets = x.sets.filter(s => s.done).length ? x.sets.filter(s => !s.done).length ? x.sets.map(s => s.done ? s : newSet()) : [...x.sets, newSet()] : x.sets.filter(s => s.type !== 'W').map(() => newSet());
   if(!x.sets.length) x.sets = [newSet()];
   if(!hadDone) latReset(x);   // nothing finished yet: the new exercise starts from its own reviewed layout and load convention (finished sets keep the meaning they were typed with)
   saveG('act'); close('ovSwap'); renderSession(); toast(t('swapped', { n: exName(nx) }), undefined, undefined, 'swap');
@@ -435,7 +435,7 @@ $('tpList').addEventListener('input', e => { if(e.target.matches('[data-reps]'))
 
 // Petros: one tap adds one exercise (its card with Sets and Rest, ready to change) and closes the picker; a long press selects several,
 // Add (N) adds them all with the usual sets and rest, then each card is set one by one. The first new card is brought into view.
-$('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push({ exId: id, sets: isCardio(id) ? 1 : 3, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exById(id).rest }); },
+$('tpAdd').addEventListener('click', () => openExPick(id => { TP.exercises.push({ exId: id, sets: isCardio(id) ? 1 : 3, reps: isCardio(id) ? '20' : defReps(exById(id).rest), rest: exRest(id) }); },
   { multi: true, done: ids => { const first = TP.exercises.length - ids.length; drawTpl();
     const c = $('tpList').querySelector(`.tpcard[data-i="${first}"]`); if(!c) return;
     setTimeout(() => { c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

@@ -798,7 +798,10 @@ function autoEndMark(t){ if(!active) return; active.idleFrom = Math.max(Date.now
 // ---------- exercise details: muscles %, form, common mistakes ----------
 // reps and sets they really do on this exercise (GymIntel.mine), else its general default; sets null = not known, or they picked an Intensity themselves (that wins)
 function exMine(id){ const m = typeof GymIntel !== 'undefined' && GymIntel.mine ? GymIntel.mine(id) : { reps: defReps(exById(id).rest), sets: null }; return ['low', 'mid', 'high'].includes(profile.gymStyle) ? { ...m, sets: null } : m; }
-function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : exMine(id).reps, rest: exById(id).rest, sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
+// the rest timer of a new exercise card: what they really take on it, or on lifts of that size (AthleteStyle.timer, 24 Dec 2026); too little known = the exercise's own
+// default. Only new cards: a rest saved in a workout, or changed by the user, stays theirs
+function exRest(id){ let s = null; try{ s = typeof AthleteStyle !== 'undefined' ? AthleteStyle.timer(id) : null; }catch(e){} return s || exById(id).rest; }
+function addToSession(id){ const x = { exId: id, reps: isCardio(id) ? '20' : exMine(id).reps, rest: exRest(id), sets: [newSet()] }; cvInit(x); if(wantUni(id)) makeUni(x, true);
   active.exercises.push(x); memTypes(x, x.sets); attInit(x); active.cur = active.exercises.length - 1; saveG('act'); renderSession();
   const i = active.exercises.length - 1; setTimeout(() => { showCard(document.querySelector(`.exc[data-x="${i}"]`)); }, 60); }
 
@@ -2777,7 +2780,7 @@ function drawBulbPlan(type){
 }
 function acceptBulbPlan(){
   if(!BULB || !active) return;
-  const ns = GS_SETS[gymStyle().k]; BULB.list.forEach(e => active.exercises.push({ exId: e.id, reps: exMine(e.id).reps, rest: e.rest, sets: Array.from({ length: exMine(e.id).sets || ns }, () => newSet()) }));
+  const ns = GS_SETS[gymStyle().k]; BULB.list.forEach(e => active.exercises.push({ exId: e.id, reps: exMine(e.id).reps, rest: exRest(e.id), sets: Array.from({ length: exMine(e.id).sets || ns }, () => newSet()) }));
   if(!active.tplId && !active.exercises.slice(0, -BULB.list.length).length){ active.type = BULB.type; active.name = typeLabel_(BULB.type); }
   saveG('act'); close('ovBulb'); close('ovExPick'); renderSession(); toast(t('blAdded', { n: BULB.list.length }), undefined, undefined, 'add'); BULB = null;
 }
@@ -2938,7 +2941,7 @@ function gcWorkout(w){
   const list = w.exercises.map(e => { const x = exByName(e && e.name); if(!x) return null;
     const sets = Math.max(1, Math.min(8, Math.round(+e.sets) || exMine(x.id).sets || 3)), reps = /^\d+(\s*[-–]\s*\d+)?$/.test(String(e.reps || '').trim()) ? String(e.reps).trim().replace(/\s*[-–]\s*/, '-') : exMine(x.id).reps;
     const rr = gymReps(), r2 = rr && !isCardio(x.id) && x.m !== 'core' && x.e !== 'bodyweight' ? rr : reps;   // 0.7.9: the chosen Rep Range wins
-    return { exId: x.id, sets, reps: r2, rest: rest30(+e.rest || x.rest), ...(isUni(x.id) ? { uni: true } : {}) }; }).filter(Boolean)
+    return { exId: x.id, sets, reps: r2, rest: rest30(+e.rest || exRest(x.id)), ...(isUni(x.id) ? { uni: true } : {}) }; }).filter(Boolean)
     .filter((e, i, a) => a.findIndex(z => z.exId === e.exId) === i)
     .filter((e, i, a) => { const x = exById(e.exId); return isCardio(e.exId) || a.findIndex(z => { const y = exById(z.exId); return y.p === x.p && y.h === x.h; }) === i; })   // Gym Coach intelligence: no redundant twins
     .slice(0, 10);
@@ -3343,18 +3346,20 @@ function gymStyleRead(only, one){
   if(list.length < (one ? 1 : 3)) return null;
   const reps = [], rests = []; let sets = 0, fail = 0;
   list.forEach(s => s.exercises.forEach(x => { if(isCardio(x.exId)) return; const d = x.sets.filter(z => z.done && isMainSet(z)); if(!d.length) return;
-    rests.push(+x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
+    // 24 Dec 2026: the rest they really took (from the ticks, the set itself taken off), not the timer's setting; no usable ticks = the timer
+    const rr = typeof AthleteStyle !== 'undefined' ? AthleteStyle.restsOf(x).map(q => q.s).sort((a, b) => a - b) : []; rests.push(rr.length ? rr[Math.floor(rr.length / 2)] : +x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
   if(!sets) return null;
   const weeks = Math.max(1, (Date.now() - Math.min(...list.map(s => new Date(s.start).getTime()))) / 6048e5), g = {};
   Object.assign(g, groupSets(list));
   const gv = Object.values(g).filter(v => v >= 1), perWk = gv.length ? gv.reduce((a, v) => a + v, 0) / gv.length / weeks : 0;
   const med = a => { const v = a.slice().sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; };
-  const r = med(reps), fp = fail / sets, rest = Math.round(rests.reduce((a, v) => a + v, 0) / rests.length);
+  const r = med(reps), fp = fail / sets, rest = Math.round(rests.reduce((a, v) => a + v, 0) / rests.length / 5) * 5;
   // points toward low (−) or high (+) volume
   const pts = (one ? 0 : perWk < 9 ? -1 : perWk >= 15 ? 1 : 0) + (r && r <= 7 ? -1 : r >= 12 ? 1 : 0) + (fp >= .35 ? -1 : fp < .1 ? .5 : 0) + (rest >= 150 ? -.5 : rest <= 75 ? .5 : 0);
   return { k: pts <= -1.5 ? 'low' : pts >= 1.5 ? 'high' : 'mid', perWk: Math.round(perWk), reps: r, fail: Math.round(fp * 100), rest, n: list.length };
 }
-function gymStyle(){ const read = gymStyleRead(), own = ['low', 'mid', 'high'].includes(profile.gymStyle) ? profile.gymStyle : null; return { ...(read || {}), read, own, k: own || (read && read.k) || 'mid' }; }
+// Not Right on the Training Style card (About You, key tstyle) → the reading is not used, only their own choice
+function gymStyle(){ const read = typeof CoachThinks !== 'undefined' && CoachThinks.off().includes('tstyle') ? null : gymStyleRead(), own = ['low', 'mid', 'high'].includes(profile.gymStyle) ? profile.gymStyle : null; return { ...(read || {}), read, own, k: own || (read && read.k) || 'mid' }; }
 const gsName = k => t({ low: 'gsLow', mid: 'gsMid', high: 'gsHigh' }[k]);
 // one line for every gym suggestion prompt
 function gymStyleRule(){ const s = gymStyle(), rr = gymReps();

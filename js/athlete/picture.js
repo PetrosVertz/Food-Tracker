@@ -14,7 +14,7 @@ const AthletePicture = (() => {
   const CONF = { low: 'learning', medium: 'fair', high: 'sure' };
   const byN = (n, a, b) => n >= b ? 'sure' : n >= a ? 'fair' : 'learning';
   // CoachThinks keys ↔ picture keys (a correction or "Not Right" on About You applies here too)
-  const THK = { exp: 'experience', days: 'trainsPerWeek', recov: 'recoverySpeed', maint: 'maintenanceKcal', pace: 'weightTrendKgWeek', effort: 'usualEffort', cook: 'cooking' };
+  const THK = { exp: 'experience', days: 'trainsPerWeek', recov: 'recoverySpeed', maint: 'maintenanceKcal', pace: 'weightTrendKgWeek', effort: 'usualEffort', cook: 'cooking', tstyle: 'trainingStyle', rest: 'restingStyle' };
   let C = null;
 
   function build(){ const out = [], at = today(), add = (key, value, src, sure, x) => { if(value == null || value === '' || (Array.isArray(value) && !value.length)) return; out.push({ key, value, src, sure, at, ...(x || {}) }); };
@@ -31,6 +31,8 @@ const AthletePicture = (() => {
     try{ const SC = G('AthleteScore'); if(SC){ const w = SC.weight(); if(w && w.n >= 3) add('weightSuggestions', { rate: w.rate, n: w.n }, 'scorecard (next-weight suggestions checked)', byN(w.n, 5, 15));
       const r = SC.recovery(); if(r && r.n >= 3) add('recoveryModel', { rate: r.rate, n: r.n }, 'scorecard (recovery estimates checked)', byN(r.n, 5, 15));
       const fl = SC.foodLink ? SC.foodLink() : null; if(fl) add('fuelLift', fl, 'scorecard + complete food days', 'sure'); } }catch(e){}
+    // the Training Style and Resting Style cards (js/athlete/style.js)
+    try{ const Y = G('AthleteStyle'); if(Y){ const a = Y.train(), b = Y.rest(); if(a) add('trainingStyle', { k: a.k, ...(a.perWk ? { perWeek: a.perWk } : {}) }, a.own ? 'you' : 'workouts (last 12 weeks)', a.own ? 'sure' : a.sure); if(b) add('restingStyle', { seconds: b.s, size: b.size }, 'when sets are ticked (last 12 weeks)', b.sure); } }catch(e){}
     // 5. the user's corrections win; what they said is not right is left out
     let fx = {}, off = []; try{ const CT = G('CoachThinks'); if(CT){ fx = CT.fixes(); off = CT.off(); } }catch(e){}
     const drop = new Set(off.map(k => THK[k]).filter(Boolean));
