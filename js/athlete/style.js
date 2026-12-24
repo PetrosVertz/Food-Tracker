@@ -41,7 +41,10 @@ const AthleteStyle = (() => {
     return out; }
   const secOf = (id, z) => on('isHold', id) ? Math.min(300, +z.r || 0) + SEC.set : Math.min(SEC.max, (+z.r || 0) * SEC.rep + SEC.set);
   const ends = u => u.all.map(z => +z.at || NaN);
-  function restsOf(x){ if(!x || x.ss || x.attempt) return []; const U = units(x), out = [];
+  // ses = the workout it belongs to: with a recording (js/workout-log.js) the rests that were really measured, else worked out from the ticks as above
+  function restsOf(x, ses){ if(!x || x.ss || x.attempt) return []; const W = ses && ses.rec ? G('WorkoutLog') : null, xi = W ? ses.exercises.indexOf(x) : -1;
+    if(xi >= 0){ const l = W.rows(ses).filter(r => r.xi === xi && r.type !== 'W').sort((a, b) => (a.at || 0) - (b.at || 0)); return l.map((r, i) => i && !r.kind && r.rest > 0 && 'srel'.includes(r.how) ? { i, last: i === l.length - 1, gap: Math.round(r.rest + (r.work || r.w0)), s: r.rest, a: l[i - 1].z, b: r.z, how: r.how } : null).filter(Boolean); }
+    const U = units(x), out = [];
     for(let i = 1; i < U.length; i++){ const a = U[i - 1], b = U[i]; if(b.brk) continue; const end = Math.max(...ends(a)), first = Math.min(...ends(b)), gap = (first - end) / 1000;
       if(!(end > 0) || !(first > 0) || !(gap >= GAP[0] && gap <= GAP[1])) continue;
       const work = b.all.filter(z => +z.at - first < 5000).reduce((s, z) => s + secOf(x.exId, z), 0);   // both sides (or all drop stages) ticked at once = all of that work came before the tick
@@ -88,7 +91,7 @@ const AthleteStyle = (() => {
     out.sure = byN(S.length, 8, 16); return out; }
 
   // ---------------------------------------------------------------- how they rest
-  function rows(){ const R = []; list().forEach((o, si) => o.x.forEach((x, xi) => restsOf(x).forEach(r => R.push({ ...r, id: x.exId, si, c: si + '.' + xi, d: o.s.date, t: +x.rest || 0 })))); return R; }
+  function rows(){ const R = []; list().forEach((o, si) => o.x.forEach((x, xi) => restsOf(x, o.s).forEach(r => R.push({ ...r, id: x.exId, si, c: si + '.' + xi, d: o.s.date, t: +x.rest || 0 })))); return R; }
   // the difference of two groups, only when it is clear: 15 s or more apart and over the noise (2 standard errors)
   function clear(a, b){ if(a.length < 8 || b.length < 8) return null; const v = l => { const m = avg(l); return l.reduce((s, x) => s + (x - m) ** 2, 0) / (l.length - 1) / l.length; }, d = avg(a) - avg(b); return Math.abs(d) >= 15 && Math.abs(d) >= 2 * Math.sqrt(v(a) + v(b)) ? r5(d) : null; }
   const sizeOf = s => s >= 150 ? 'long' : s < 90 ? 'short' : 'mid';

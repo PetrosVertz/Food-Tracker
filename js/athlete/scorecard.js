@@ -71,7 +71,8 @@ const AthleteScore = (() => {
     if(g.fed[0] < 8 || g.under[0] < 8) return null; const fed = g.fed[1] / g.fed[0], under = g.under[1] / g.under[0];
     return Math.abs(fed - under) >= .25 ? { fed: Math.round(fed * 100) / 100, under: Math.round(under * 100) / 100, nFed: g.fed[0], nUnder: g.under[0] } : null; }
   function recovery(){ try{ return typeof RecoveryPlus !== 'undefined' && RecoveryPlus.score ? RecoveryPlus.score() : null; }catch(e){ return null; } }
-  function summary(){ return { recovery: recovery(), weight: weight() }; }
+  // live: the silent tests on the recorded workouts (rest curve, hidden effort; js/athlete/livelearn.js): how far off the new way and the old way were, and which are in use
+  function summary(){ let live = null; try{ live = typeof LiveLearn !== 'undefined' ? LiveLearn.tests() : null; }catch(e){} return { recovery: recovery(), weight: weight(), live }; }
   function clear(){ const b = big(); if(b) b.del(KEY).catch(() => {}); }
   return { afterWorkout, forEx, foodLink, weight, recovery, summary, clear, _list: list };
 })();
