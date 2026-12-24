@@ -88,9 +88,11 @@ function tiredNear(a, b){ return Math.abs(a - b) <= Math.max(TIRE.tol, TIRE.rel 
 // most +6 %, so a wrong estimate cannot draw a gain or a loss that never happened.
 const TIRE_SBM = { part: .5, max: .06 };
 function tiredFactor(v){ return 1 + Math.min(TIRE_SBM.max, TIRE_SBM.part * Math.max(0, +v || 0) / 100); }
+// how much of the general estimate fits this lifter: 1, or their own share once it has proved better (LiveLearn, js/athlete/livelearn.js)
+const tireX = () => { try{ return typeof LiveLearn !== 'undefined' ? LiveLearn.tire() : 1; }catch(e){ return 1; } };
 // a set done at tiredness `was`, careful for tiredness `now`: a little less weight (or fewer reps when the weight cannot go down by so little).
 // Only ever lighter: tired numbers are never raised to guess a fresh set.
-function tiredSet(exId, w, r, was, now){ w = +w || 0; r = +r || 0; if(!(now > was) || tiredNear(was, now) || !(r > 0)) return { w, r }; const f = (1 - now / 100) / (1 - was / 100);
+function tiredSet(exId, w, r, was, now){ w = +w || 0; r = +r || 0; if(!(now > was) || tiredNear(was, now) || !(r > 0)) return { w, r }; const own = tireX(), f = (1 - now * own / 100) / (1 - was * own / 100);
   if(isHold(exId)) return { w, r: Math.max(1, Math.round(r * f)) };
   const w2 = w > 0 && !gymBwDash(exId) ? Math.min(w, r25(w * f, exById(exId).e)) || w : w, k = w > 0 && !gymBwDash(exId) ? w / w2 : 1;
   return { w: w2, r: Math.max(1, Math.min(r, Math.round(30 * ((1 + r / 30) * f * k - 1)))) }; }
@@ -217,10 +219,15 @@ function setMemory(x, exclId, at){ const out = {}, all = at ? at.ses : sessions;
   const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
   list.slice(0, away ? list.length : run).forEach(({ ses, z: zs }) => zs.forEach(z => { const sets = z.sets || [], sl = setSlots(sets), mine = bySes[ses.id] = bySes[ses.id] || {};
     sets.forEach((s, j) => { if(!s || !s.done || s.skip || s.w == null || s.r == null || s.w === '' || s.r === '') return; const k = sl[j];
-      const a = now != null && s.type !== 'W' ? tiredSet(x.exId, s.w, s.r, was.get(z), now) : null, o = { w: a && a.w !== +s.w ? String(a.w) : String(s.w), r: a && a.r !== +s.r ? String(a.r) : String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; if(s.side === 'L' && s.ul === 1) o.ul = 1; Object.defineProperty(o, 'sid', { value: ses.id });
+      const a = now != null && s.type !== 'W' ? tiredSet(x.exId, s.w, s.r, was.get(z), now) : null, o = { w: a && a.w !== +s.w ? String(a.w) : String(s.w), r: a && a.r !== +s.r ? String(a.r) : String(s.r) }; SX_KEYS.forEach(q => { if(sxHas(s, q)) o[q] = +s[q]; }); if(s.type === 'F' && !s.drop) o.f = 1; if(s.drop && s.fd) o.fd = 1; if(s.side === 'L' && s.ul === 1) o.ul = 1; Object.defineProperty(o, 'sid', { value: ses.id }); Object.defineProperty(o, 'zid', { value: s.id });
       if(!mine[k]) mine[k] = o;
       if(away ? out[k] : best[k] != null && memScore(s, x.exId) <= best[k]) return;   // back after a break: newest wins · training regularly: best wins (ties: newest)
       out[k] = o; best[k] = memScore(s, x.exId); }); }));
+  // Recorder 1.0 step 3 (owner, 24 Dec 2026): a best set they did not come near (6 % = about 2 reps under it) in each of the last three RECORDED workouts is no longer a number for today: the best of
+  // those three is shown until they beat it again. Sets done after a rushed rest say nothing here; the real best stays in the records.
+  if(!away) Object.keys(out).forEach(k => { if(/\./.test(k) || k[0] === 'W') return; const L3 = list.slice(0, run).filter(e => (bySes[e.ses.id] || {})[k]).slice(0, 3); if(L3.length < 3 || !L3.every(e => e.ses.rec)) return;
+    const c = L3.map(e => bySes[e.ses.id][k]), top = memScore(out[k], x.exId); if(!(top > 0) || c.some(o => memScore(o, x.exId) > top * .94) || (typeof LiveLearn !== 'undefined' && L3.some((e, i) => LiveLearn.rushed(e.ses, x.exId, c[i].zid)))) return;
+    out[k] = c.reduce((b, o) => memScore(o, x.exId) > memScore(b, x.exId) ? o : b); });
   // 0.7.11 #15: a drop chain is remembered whole, from the same workout as the set it hangs from (picking each stage's best on its own
   // mixed workouts, so the chain broke after its first stage). Stages of a set with no memory of its own are left as they were.
   Object.keys(out).forEach(k => { const mm = /^M(\d+)([LR]?)$/.exec(k); if(!mm) return; const src = bySes[out[k].sid] || {}, re = new RegExp(`^M${mm[1]}\\.\\d+${mm[2]}$`);
@@ -230,10 +237,19 @@ function setMemory(x, exclId, at){ const out = {}, all = at ? at.ses : sessions;
 // increase or a lighter weight it is the bottom of the range, otherwise the last session's top-set reps kept inside the range
 function sugReps(sug){ const r = String(sug.r); if(!/-/.test(r)) return r; const [lo, hi] = r.split('-').map(Number), last = sug.last && sug.last.top ? +sug.last.top.r : 0;
   return String(sug.act === 'increase' || sug.act === 'lighten' || !last ? lo : Math.max(lo, Math.min(hi, last))); }
+// Recorder 1.0 step 3 (owner, 24 Dec 2026: "this could merge with the new smart memory set"): the rest before the set that comes now: Skip = the time it really took, else the timer (±15 s in it);
+// they are still standing there 90 s later = that wait. z = the set just done
+function restNow(x, z){ const xi = active && active.exercises ? active.exercises.indexOf(x) : -1, at = +z.at || 0; if(xi < 0 || !at || x.ss) return null; const now = (Date.now() - at) / 1000, sk = typeof WorkoutLog !== 'undefined' ? WorkoutLog.skipped(at) : null;
+  const plan = sk != null ? sk : typeof REST !== 'undefined' && REST && REST.xi === xi ? (REST.end - at) / 1000 : +x.rest || 0; return now > plan + 90 ? now : plan; }
+// the grey reps of the open sets once today's first set is done: what this lifter really gets back after that rest (LiveLearn.next: null until it has beaten the remembered numbers in its silent
+// test). A little on the ambitious side, at most 2 over the remembered set, and only when it differs by a whole rep. Sets without a memory keep no reps (owner C6.1)
+function restReps(x, rows){ if(typeof LiveLearn === 'undefined' || !active || x.ss || x.attempt || isHold(x.exId)) return; const prev = {};
+  x.sets.forEach((s, j) => { if(!exMain(s) && s.side !== 'R' || s.type === 'W' || s.drop || s.skip) return; const sd = s.side || '', a = prev[sd]; if(s.done){ prev[sd] = { w: s.w, r: +s.r, z: s }; return; } if(!a) return; const d = rows[j], w = s.w !== '' ? s.w : d.ph.w; if(w == null || w === ''){ delete prev[sd]; return; }
+    const T = a.z ? restNow(x, a.z) : +x.rest || 0, p = LiveLearn.next(x.exId, a, w, T); if(p == null) return; prev[sd] = { w, r: s.r !== '' ? +s.r : p }; const m = +d.ph.r, q = Math.max(1, Math.round(p + .3)); if(!d.mem || !(m > 0)) return; if(+w !== +d.ph.w) d.ph.r = String(Math.min(q, 30)); else if(q !== m) d.ph.r = String(Math.min(q, m + 2)); }); }   // another weight typed: the reps for that weight
 // the draft of every row of a live exercise card: { ph: { w, r } grey hints, xd: { rir, hr, ng } draft extras, mem: from memory }
 function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), mem = at ? {} : setMemory(x, active && active.id), sl = setSlots(x.sets), hold = isHold(x.exId), lite = !!sug && sug.act === 'light';
   let prev = null;
-  return x.sets.map((s, j) => { const m = mem[sl[j]];
+  const rows = x.sets.map((s, j) => { const m = mem[sl[j]];
     // owner C6.1 / H24: a set with no memory of its own gets only the kg of the set above (never its reps or extras); a never-done exercise starts at a grey 0 / 0
     let ph = m ? { w: m.w, r: m.r } : s.type === 'W' ? {} : prev ? { w: prev.w } : (sug && !sug.first ? { w: sug.w, r: sugReps(sug) } : sug && sug.last ? { w: sug.last.top.w, r: sug.last.top.r } : {});
     if(m && sug && sug.act === 'convert' && s.type !== 'W' && !s.drop){ ph.w = String(sug.w); ph.r = sugReps(sug); }   // another rep range than last time: the weight for these reps, not last time's
@@ -243,7 +259,9 @@ function setDrafts(x, sug){ const at = typeof atOn === 'function' && atOn(x), me
     const xd = {}; if(s.type !== 'W' && m && !lite) SX_KEYS.forEach(k => { if(m[k] !== undefined) xd[k] = m[k]; });
     if(s.type !== 'W' && !s.drop && (s.w !== '' || s.r !== '' || m)){ const xo = {}; SX_KEYS.forEach(k => { const v = sxHas(s, k) ? +s[k] : s.dx && s.dx[k] ? undefined : xd[k]; if(v !== undefined) xo[k] = v; });
       prev = { w: s.w || ph.w, r: s.r || ph.r, x: xo }; }
-    return { ph, xd, mem: !!m }; }); }
+    return { ph, xd, mem: !!m }; });
+  if(!at && !lite && !(sug && (sug.cb || sug.act === 'convert'))) try{ restReps(x, rows); }catch(e){ console.warn('rest reps', e); }
+  return rows; }
 // a draft extra still showing on this row (not typed, not cleared)
 const sxDraft = (s, d, k) => !sxHas(s, k) && !(s.dx && s.dx[k]) && d && d.xd[k] !== undefined ? d.xd[k] : undefined;
 // ticking a set: the draft extras that are on screen become the set's values (like the grey kg / reps); hidden extras never invent data
