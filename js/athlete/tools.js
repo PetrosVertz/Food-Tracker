@@ -71,7 +71,7 @@ const AthleteTools = (() => {
       if(!all) return 'Exercise list unknown.'; return q ? (all.split('; ').filter(x => nm(x).includes(q)).join('; ') || all) : all; } },
     weekPlan: { desc: 'the weekly gym plan (which saved workout or rest on each weekday)', run(){
       const p = G('gymPlan') || {}, tp = G('tpls') || [], W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      const rows = [1, 2, 3, 4, 5, 6, 0].map(wd => { const x = p[wd]; const t_ = x && tp.find(y => y.id === x.tpl); return `${W[wd]}: ${!x || !x.tpl ? 'not set' : x.tpl === 'rest' ? 'rest' : t_ ? t_.name + (x.time ? ' at ' + x.time : '') : 'gym'}`; });
+      const rows = [1, 2, 3, 4, 5, 6, 0].map(wd => { const x = p[wd]; const t_ = x && tp.find(y => y.id === x.tpl); return `${W[wd]}: ${!x || !x.tpl ? 'not set' : x.tpl === 'rest' ? 'rest' : t_ ? t_.name : 'gym'}`; });
       return rows.join('; '); } },
     savedWorkouts: { desc: 'the saved workouts (templates) with exercises, sets x reps', run(){
       const tp = G('tpls') || []; if(!tp.length) return 'No saved workouts.';

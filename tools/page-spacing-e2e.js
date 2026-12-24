@@ -33,17 +33,15 @@ const PAGES = ['#gym-prog', '#gym-rec', '#gym-week', '#gym-lib', '#foods', '#sup
   for(const h of PAGES){
     await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(900); await page.evaluate(() => { navScroller().scrollTop = 0; }); await page.waitForTimeout(900);
     const r = await page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), sc = navScroller(), hd = pg.querySelector(':scope>header'), car = pg.querySelector(':scope>.pcar:not(.hide)');
-      const pin = [...pg.querySelectorAll('.wpadv')].filter(e => e.offsetHeight && getComputedStyle(e).position === 'sticky');   // the Week Planner's Advanced switch is pinned too
-      const top = Math.max((car || hd).getBoundingClientRect().bottom, ...pin.map(e => e.getBoundingClientRect().bottom));
-      const kids = [...sc.children].filter(e => e !== hd && e !== car && e.offsetHeight && !e.classList.contains('hide') && getComputedStyle(e).position !== 'sticky')
-        .flatMap(e => pin.some(p => e.contains(p)) ? [...e.children].filter(c => !pin.includes(c) && c.offsetHeight) : [e]);
+      const top = (car || hd).getBoundingClientRect().bottom;
+      const kids = [...sc.children].filter(e => e !== hd && e !== car && e.offsetHeight && !e.classList.contains('hide') && getComputedStyle(e).position !== 'sticky');
       return { car: car ? Math.round(car.getBoundingClientRect().height) : null, gap: Math.round(Math.min(...kids.map(k => k.getBoundingClientRect().top)) - top) }; });
     if(r.car) carH[h] = r.car;
     ok(r.gap === GAP, `${h}: at rest the first card starts ${r.gap} px under the pinned top (want ${GAP})`);
     {   // scrolled (owner 17 Dec, "frosted glass"): cards slide under the pinned top and show through one frosted veil that reaches past it (blur + page tint)
       await page.evaluate(() => { navScroller().scrollTop = 30; }); await page.waitForTimeout(400);
       const g = await page.evaluate(() => { const pg = document.querySelector('section.page:not(.hide)'), cs = getComputedStyle(pg, '::before');
-        const pins = [pg.querySelector(':scope>.pcar:not(.hide)') || pg.querySelector(':scope>header'), ...[...pg.querySelectorAll('.wpadv')].filter(e => e.offsetHeight)];
+        const pins = [pg.querySelector(':scope>.pcar:not(.hide)') || pg.querySelector(':scope>header')];
         const bottom = Math.max(...pins.map(e => e.getBoundingClientRect().bottom)), top = pg.getBoundingClientRect().top;
         return { pos: cs.position, blur: (cs.backdropFilter || cs.webkitBackdropFilter || '') + '', veil: top + parseFloat(cs.height), bottom }; });
       ok(g.pos === 'sticky' && /blur\(/.test(g.blur) && g.veil >= g.bottom, `${h}: scrolled, the pinned top is frosted glass (${g.pos}, ${g.blur}, veil to ${Math.round(g.veil)} px, pinned top ends ${Math.round(g.bottom)} px)`);

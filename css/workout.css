@@ -2183,3 +2183,10 @@ html[data-look] #ovSession{--glassA:62%}
 html.bgfx #ovSession #sesBody>.exc{background:color-mix(in srgb,var(--t-card) var(--glassA),transparent)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent)}
 html.bgfx #ovSession #sesBody>.exc.capped>.setlist>.sethead,html.bgfx #ovSession #sesBody>.exc.short>.exfoot{background:color-mix(in srgb,var(--t-card) 92%,transparent)}
 html.bgfx #ovSession .sesdock{background:color-mix(in srgb,var(--t-card) var(--glassA),transparent);border-color:var(--t-glass-edge)}
+/* Past Workouts: a save button on every row (24 Dec 2026), and a pill by Saved Workouts that jumps down to them */
+#gTplV .card[data-ses]{position:relative}
+#gTplV .card[data-ses] .body{padding-right:44px;min-width:0}
+#gTplV .libjump{margin-left:auto;min-height:36px;display:flex;align-items:center;gap:4px;padding:0 10px 0 14px;border:1px solid var(--t-line);border-radius:var(--r-pill);background:var(--t-card2);color:var(--t-text);font:inherit;font-size:14px;font-weight:var(--w-med);cursor:pointer}
+#gTplV .libjump{white-space:nowrap;flex:none}
+#ovWpPick .strow{margin-bottom:var(--s2)}
+#gTplV [data-libsec="past"]{scroll-margin-top:var(--veilH)}
