@@ -93,6 +93,7 @@ document.querySelectorAll('.overlay .sheet').forEach(sh => { const ov = sh.paren
   const b = document.createElement('button'); b.className = 'sback'; b.type = 'button'; b.setAttribute('aria-label', t('back')); b.dataset.ta = 'back'; b.innerHTML = BACK_SVG; b.addEventListener('click', goBack); sh.prepend(b); });
 
 $('gBento').addEventListener('click', e => {
+  if(e.target.closest('[data-ghfirst]')){ Phone.haptic(); openTplNew(); return; }   // no workout saved yet: straight to Pre-Saved / Empty Workout
   const b = e.target.closest('[data-sec]'); if(b) go(b.dataset.sec); });
 $('gBento').addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sec]')){ e.preventDefault(); e.target.click(); } });
 

@@ -321,7 +321,7 @@ let PK_WARM = false;   // the exercise menu has been built once in the backgroun
 function warmPicker(){ if(PK_WARM || typeof pkPrewarm !== 'function') return; const b = $('sesBody');
   if(b && b.classList.contains('moving')){ setTimeout(warmPicker, 800); return; }   // never while the finger moves the page
   PK_WARM = true; pkPrewarm(); }
-function openSession(){ if(!PK_WARM) (window.requestIdleCallback || (f => setTimeout(f, 600)))(warmPicker, { timeout: 2500 }); if(!active) return; renderSession(); open('ovSession'); fitPages(); revealLists(); keepAwake(true); }   // fitPages after open: the window only has a height once it is showing
+function openSession(){ if(!PK_WARM) (window.requestIdleCallback || (f => setTimeout(f, 600)))(warmPicker, { timeout: 2500 }); if(!active) return; renderSession(); open('ovSession'); fitPages(); revealLists(); keepAwake(true); Tips.live(); }   // fitPages after open: the window only has a height once it is showing
 
 // the sweatband robot in a title bar (live workout header, Start Workout window)
 function gymHeadRobot(id){ const cb = $(id); if(id === 'sesCoach' && cb.querySelector('svg.robot')) return; cb.innerHTML = AI.robot('gym', id === 'sesCoach' ? 54 : 30); if(id === 'sesCoach') cb.dataset.mood = 'work';   // owner 2026-12-15: in a live workout he pants and sweats
@@ -2351,7 +2351,7 @@ function renderGymHub(fresh){
   // Workouts: spider charts of completed sets per muscle (primary muscle only), upper and lower body, sliding like the RECOVERY+ body; period chosen in Settings (ui.ghSets)
   { const rg = ghSetsRange(), tot = ghMuscleSets(rg), any = [...GH_UP, ...GH_LO].some(k => k === 'core' ? tot.abs || tot.obliques : tot[k]), box = $('ghLib');
     const per = esc(t({ week: 'ghPerW', month: 'ghPerM', year: 'ghPerY' }[rg] || 'ghRangeA'));   // Dec 2026 (owner): the tile says which days its set counts cover
-    const html = ghHead('workouts', 'hubLib', per) + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>`);
+    const html = ghHead('workouts', 'hubLib', per) + (any ? `<div class="ghfigs spi">${[['upper', GH_UP], ['lower', GH_LO]].map(([v, ks]) => `<div class="ghfig" data-v="${v}" role="img" aria-label="${esc(t(v === 'upper' ? 'ghUpper' : 'ghLower'))}">${ghSpider(tot, ks)}</div>`).join('')}</div>` : `<p class="btempty">${esc(t(rg === 'all' ? 'ghNoSets' : 'ghNoSetsM'))}</p>` + (tpls.length || sessions.length ? '' : `<button class="fhbtn acc ghfirst" type="button" data-ghfirst>${esc(t('ghFirst'))}</button>`));
     if(setHTML(box, html)) box.querySelectorAll('.ghfig').forEach((f, i) => f.classList.toggle('off', i !== GH_LIB.side));
     { const r = box.querySelector('.bth .btr'), b = box.querySelector('.bth b'); if(r && b){ r.hidden = false; r.hidden = b.scrollWidth > b.clientWidth + 1; } } }   // no room next to a long title (Greek, small phones): the title wins
   // Progress (owner 17 Dec #6): the Progress page in small: the muscle with the strongest strength gain (as the page's ring, same period),
@@ -2384,9 +2384,10 @@ function renderGymHub(fresh){
 function renderGymWeek(){
   const tk = todayKey(), twd = new Date(tk + 'T12:00:00').getDay(), monday = addDays(tk, -((twd + 6) % 7)), adv = !!ui.wpAdv, wd = t('wdShort').split(' ');
   const qd = Streak.qualDays(sessions);
+  const from = ui.setupAt && !sessions.some(s => s.date && s.date < ui.setupAt) ? ui.setupAt : '';   // Dec 2026: days before a new user's first day were not missed (no red X); older workouts brought in = the usual rule
   let n = 0;
   const pills = [1, 2, 3, 4, 5, 6, 0].map((d, i) => { const p = gymPlan[d] || {}, date = addDays(monday, i), done = qd.has(date), gym = !!p.tpl && p.tpl !== 'rest', today = d === twd;
-    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest'))), aw = skip && Away.isOff(date);   // Away Mode: a missed day while away is grey, no red X
+    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && date >= from && !(own && own.type === 'rest'))), aw = skip && Away.isOff(date);   // Away Mode: a missed day while away is grey, no red X
     if(gym || done) n++;
     const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = aw ? t('awShort') : !gym && !done && !skip ? t('restDayS') : adv ? (tp ? tp.name : t('gymL')) : t('gymL');
     const ic = done ? svgIcon('check', 18, 3) : aw ? svgIcon('pause', 16, 2) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';

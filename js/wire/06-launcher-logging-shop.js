@@ -38,10 +38,13 @@ const WD1 = () => [1, 2, 3, 4, 5, 6, 0];
 $('suBody').addEventListener('click', e => {
   const on = (sel, v) => $('suBody').querySelectorAll(sel).forEach(b => { const y = b === v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', String(y)); });
   const nv = e.target.closest('[data-sunav]'); if(nv){ Phone.haptic(); readSetup(); const k = nv.dataset.sunav;
-    if(k === 'back') return suMove(-1);
+    if(k === 'back'){ if(SUP.step === 'first' && SUP.pre){ SUP.pre = false; SUP.dir = 'l'; drawSetup(); return; } return suMove(-1); }
     if(k === 'skip'){ suSkipPage(); return suMove(1); }
     if(SUP.step === 'you' && !(SUP.bw > 30)){ toast(t('suNeedW'), undefined, undefined, 'scale'); $('suBw').focus(); return; }
     SUP.skipped = SUP.skipped.filter(x => x !== SUP.step); return suMove(1); }
+  const pv = e.target.closest('[data-supre]'); if(pv){ Phone.haptic(); SUP.pre = true; SUP.dir = 'r'; drawSetup(); return; }
+  const pk = e.target.closest('[data-supick]'); if(pk){ Phone.haptic(); openPre(pk.dataset.supick); return; }
+  if(e.target.closest('[data-suown]')){ Phone.haptic(); openTpl(null); setTimeout(() => $('tpAdd').click(), 200); return; }
   const L2 = e.target.closest('[data-sulang]'); if(L2){ Phone.haptic(); readSetup(); setLang(L2.dataset.sulang); SUP.dir = ''; drawSetup(); return; }
   const th = e.target.closest('[data-suth]'); if(th){ Phone.haptic(); pickMode(th.dataset.suth); on('[data-suth]', th); return; }
   const un = e.target.closest('[data-suun]'); if(un){ Phone.haptic(); const imp = un.dataset.suun === 'imperial'; ui.units = { w: imp ? 'lb' : 'kg', h: imp ? 'ft' : 'cm', f: imp ? 'oz' : 'g' }; saveUI(); on('[data-suun]', un); renderAll(); return; }
@@ -186,6 +189,8 @@ $('qaSave').addEventListener('click', saveQuick);
 $('suAgainBtn').addEventListener('click', () => { close('ovSettings'); openSetup(); });
 // Dec 2026: Settings › About › Watch The Tour Again, and Settings › Your Data › Weekly Backup Reminder (on unless turned off)
 $('tourAgainBtn').addEventListener('click', () => { close('ovSAbout'); setTimeout(() => Tour.start(), 280); });
+$('tipsOn').addEventListener('change', e => Tips.set(e.target.checked));
+document.addEventListener('click', e => { if(e.target.closest('[data-sp="ovSAbout"]')) $('tipsOn').checked = Tips.on(); }, true);
 $('bkRemOn').addEventListener('change', e => { if(e.target.checked) delete ui.bkRemindOff; else ui.bkRemindOff = true; saveUI(); });
 document.addEventListener('click', e => { if(e.target.closest('[data-sp="ovSData"]')) $('bkRemOn').checked = !ui.bkRemindOff; }, true);
 

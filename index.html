@@ -404,7 +404,7 @@
     <button class="btn" id="importBtn" data-t="import"></button>
   </div><input type="file" id="importInput" accept="application/json,.json" class="hide"><p class="hint" data-t="chatBackupHint"></p><label class="advrow tabsw"><span data-t="su2Bk"></span><input type="checkbox" id="bkRemOn"></label></div></div>
 <div class="overlay" id="ovSBeta"><div class="sheet tall setpage"><h2 data-t="stBeta"></h2><p class="hint" data-t="betaSub"></p><pre class="betatxt" id="betaTxt"></pre><button class="btn primary" id="betaExport" type="button" data-t="betaExport"></button><p class="hint" id="betaMsg"></p></div></div>
-<div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button><button class="linkbtn" id="tourAgainBtn" data-t="trAgain" style="margin-top:4px"></button></div></div>
+<div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button><button class="linkbtn" id="tourAgainBtn" data-t="trAgain" style="margin-top:4px"></button><label class="advrow tabsw"><span data-t="tpSwitch"></span><input type="checkbox" id="tipsOn"></label></div></div>
 
 <!-- ============ THEME (Settings › Theme, canvas ThemeMenu.dc.html) ============ -->
 <div class="overlay" id="ovTheme"><div class="sheet tall themepage">
@@ -872,9 +872,10 @@
 </div></div>
 
 <!-- ============ ADD A WORKOUT: Empty Workout / Use Saved Workout, then the name at Save ============ -->
-<div class="overlay" id="ovTplNew"><div class="sheet pop ps" id="tnSheet">
+<div class="overlay" id="ovTplNew"><div class="sheet pop pm" id="tnSheet">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back" id="tnBk"></button><h2 class="pop-t" id="tnTitle" data-t="tnAdd"></h2></div>
-  <div class="pop-bd" id="tnBody"><div id="tnChoose"><button class="pop-pill" id="tnEmpty" type="button"><span data-t="tnEmpty"></span></button>
+  <div class="pop-bd" id="tnBody"><div id="tnChoose"><button class="pop-pill" id="tnPre" type="button"><span data-t="tnPre"></span></button>
+    <button class="pop-pill" id="tnEmpty" type="button"><span data-t="tnEmpty"></span></button>
     <button class="pop-pill" id="tnSaved" type="button"><span data-t="tnSaved"></span></button></div>
   <div id="tnList" class="hide"></div></div>
 </div></div>
@@ -1081,6 +1082,7 @@
 <script src="js/ui.js"></script>
 <script src="js/data/tour.js"></script>
 <script src="js/tour.js"></script>
+<script src="js/tips.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/fixlog.js"></script>
 <script src="js/food.js"></script>

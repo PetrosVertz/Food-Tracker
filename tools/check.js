@@ -840,6 +840,7 @@ const E2E = [
   { f: 'tools/card-anim-e2e.js', ok: 'exercise card finish / reopen / rest animation e2e', fail: 'exercise card finish / reopen / rest animation e2e', strict: false, t: 240000 },
   { f: 'tools/card-pills-e2e.js', ok: 'exercise card layout + pills e2e', fail: 'exercise card layout + pills e2e', strict: false, t: 240000 },
   { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
+  { f: 'tools/first-workout-e2e.js', ok: 'first workout + tips e2e', fail: 'first workout + tips e2e', strict: true, t: 240000 },
   { f: 'tools/chrome-e2e.js', ok: 'fixed page chrome e2e', fail: 'fixed page chrome e2e', strict: false, t: 240000 },
 ];
 function e2eAll() {

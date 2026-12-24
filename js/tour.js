@@ -4,7 +4,7 @@
 // cards, pills, circles, the slices of the tools wheel) and a card explains it. A timer line runs on each part (pause / play button);
 // Next / Back step one part at a time; tapping the right side of the screen jumps to the next screen, the left side to the one before.
 // Between screens a small dot travels to the button the user would press and presses it (or the page scrolls). Reduce Motion: the
-// timer starts paused, no finger, no glides. Opened by the first setup (finishSetup) and by Settings › About › Watch The Tour Again.
+// timer starts paused, no finger, no glides. Opened by Settings › About › Watch The Tour Again (a new user gets the short welcome instead: js/tips.js).
 // Public: Tour.start(onDone), Tour.running(). Words: strings.js (trS_*, tr_*, trN_*, tr*).
 const Tour = (() => {
   const W = 390, H = 844, NS = 'http://www.w3.org/2000/svg';

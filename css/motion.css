@@ -127,3 +127,8 @@ body.pillswap :is(#fab,#fab2,.coachpill):not(.pillghost){opacity:0!important;tra
   .rspart.rsflash{animation:rxFlash 1.1s ease both}
   .rschips button,.rxslc button,.rswm,.rswk{transition:transform .4s cubic-bezier(.34,1.4,.64,1)} .rschips button:active,.rxslc button:active,.rswm:active,.rswk:active{transform:scale(.96);transition-duration:.1s}
 }
+
+/* First-press tips (Dec 2026, js/tips.js): the card rises a little, nothing else moves */
+.tipcard.in{animation:tipIn .28s var(--ease-out)}
+@keyframes tipIn{from{opacity:0;transform:translate3d(0,12px,0)}}
+@media (prefers-reduced-motion:reduce){.tipcard.in{animation:none}}

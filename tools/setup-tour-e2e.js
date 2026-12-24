@@ -45,14 +45,12 @@ const skip = async (p, ms = 650) => { await p.click('[data-sunav="skip"]'); awai
     must(box[4] === 0, 'Welcome: no numbered list');
     await shot(p, '01-welcome-el');
     // 2. Skip on every page: nothing is saved, the tour opens, Skip Tour → Opening Gym Buddy → Gym Buddy
-    await next(p); for(let i = 0; i < 4; i++) await skip(p);
-    await p.waitForTimeout(800); ids = await openIds(p);
-    must(ids.includes('ovTour'), 'after the last page the tour opens');
+    await next(p); for(let i = 0; i < 5; i++) await skip(p);
+    must(!(await openIds(p)).includes('ovTour'), 'after the last page the long tour does not open by itself');
     let saved = await p.evaluate(() => ({ ui: JSON.parse(localStorage.getItem('ft.ui.v1')), prof: profile, tg: targets, plan: gymPlan, w: Object.keys(weights).length }));
     must(saved.ui.setupDone && saved.ui.gymFirst && saved.ui.lang === 'el', 'Skip on every page: setup is done, Gym Buddy first, the language kept');
     must(!saved.prof.sex && !saved.prof.height && !saved.prof.age && !saved.prof.expSelf && !saved.prof.foodPrefs && !saved.w && !Object.keys(saved.plan).length, 'Skip on every page: nothing about the user is saved');
-    await p.click('.tr-skip'); await p.waitForTimeout(500);
-    must(await p.isVisible('.su-done'), 'Skip Tour: Opening Gym Buddy shows');
+    must(await p.isVisible('.su-done'), 'Opening Gym Buddy shows');
     must(/Παραλείφθηκαν/.test(await p.textContent('.su-done p')), 'the done page names the skipped pages');
     await p.waitForTimeout(2200); ids = await openIds(p);
     must(!ids.length && (await p.evaluate(() => location.hash)) === '#gym', 'then the setup closes on Gym Buddy');
@@ -78,7 +76,7 @@ const skip = async (p, ms = 650) => { await p.click('[data-sunav="skip"]'); awai
     await shot(p, '03-you'); await next(p);
     await p.click('[data-sugym="2"]'); await p.click('[data-sutod="morning"]'); await p.click('[data-suexp="new"]');
     must(/4 days/.test(await p.textContent('.su-count')), 'Your Training: the day count follows the taps');
-    await shot(p, '04-train'); await next(p);
+    await shot(p, '04-train'); await next(p); await skip(p);
     await p.click('[data-fp="milk"]'); await p.click('[data-fp="halal"]'); await p.click('[data-fptype="d"]'); await p.fill('[data-fpadd="d"] input', 'Kiwi'); await p.press('[data-fpadd="d"] input', 'Enter'); await p.waitForTimeout(150);
     must(await p.evaluate(() => !document.querySelector('[data-fp="alcohol"]') && document.querySelectorAll('.fpchips[data-fpside="a"] [data-fp]').length === 14), 'Your Food: 14 allergens, Alcohol no longer offered');
     must(!(await p.evaluate(() => document.querySelector('[data-suall]').classList.contains('on'))), 'Your Food: I Eat Everything turns off when something is picked');
@@ -90,7 +88,7 @@ const skip = async (p, ms = 650) => { await p.click('[data-sunav="skip"]'); awai
     must(JSON.stringify(saved.prof.foodPrefs) === JSON.stringify({ allergies: ['milk'], allergyText: '', avoid: ['halal'], avoidText: 'Kiwi' }), 'saved: food choices, with the typed word');
     must(saved.ui.bkRemindOff === true && saved.ui.gymFirst === true, 'saved: backup reminder off; Gym Buddy first');
     // 4. the tour: outlines, timer, Next / Back, tap sides, finger, scroll
-    await p.waitForTimeout(1200); await shot(p, '06-tour');
+    await p.waitForTimeout(2300); await p.evaluate(() => { Tips.stop(); Tips.set(false); Tour.start(); }); await p.waitForTimeout(1500); await shot(p, '06-tour');
     let tr = await p.evaluate(() => { const b = document.querySelector('.tr-ring').getBBox(), s = TOUR_SHOTS.en[0].stops[0]; return { bars: document.querySelectorAll('.tr-bars i').length, b: [b.x, b.y, b.width, b.height].map(Math.round), s: s.slice(0, 4), card: document.querySelector('.tr-card').classList.contains('on'), t: document.querySelector('.tr-title').textContent }; });
     must(tr.bars === 17 && tr.card && tr.t === 'Workouts', 'tour: 17 bars, the first part paused with its card');
     must(tr.b.every((v, i) => Math.abs(v - tr.s[i]) <= 2), `tour: the outline sits on the part (${tr.b} vs ${tr.s})`);
@@ -118,8 +116,7 @@ const skip = async (p, ms = 650) => { await p.click('[data-sunav="skip"]'); awai
     await p.waitForTimeout(1400); must(scr && await p.textContent('.tr-title') === 'Leaderboards', 'tour: the lower Social Hub comes in as a page scroll, not a swipe');
     await p.evaluate(() => { for(let i = 0; i < 9; i++) document.querySelector('.tr-zr').click(); }); await p.waitForTimeout(400);
     await p.evaluate(() => { document.querySelector('.tr-zr').click(); }); await p.waitForTimeout(600);
-    must(await p.isVisible('.su-done'), 'tour: past the last screen it ends on Opening Gym Buddy');
-    await p.waitForTimeout(2200); must(!(await openIds(p)).length, 'the app is open on Gym Buddy');
+    must(!(await openIds(p)).length, 'tour: past the last screen it closes on the app');
     // 5. Settings › About › Watch The Tour Again; Your Data › Weekly Backup Reminder
     await p.evaluate(() => { go('settings'); open('ovSAbout'); }); await p.waitForTimeout(400); await p.evaluate(() => document.getElementById('tourAgainBtn').click()); await p.waitForTimeout(900);
     must((await openIds(p)).join() === 'ovTour', 'Settings › About › Watch The Tour Again opens the tour alone');

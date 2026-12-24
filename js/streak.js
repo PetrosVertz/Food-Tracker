@@ -443,7 +443,7 @@ function openStreakRules(){ const box = $('stkRulesBody'), ic = n => svgIcon(n, 
   open('ovStkRules'); }
 // once-only messages (Shield used, streak lost, Shield earned, last chance…): shown as one toast when the app opens or comes back; the rest are marked seen
 function streakNotify(){
-  if(!ui.setupDone || document.querySelector('.overlay.open')) return;
+  if(!ui.setupDone || document.querySelector('.overlay.open') || Tips.running()) return;
   try{ if(Away.notify()) return; }catch(e){ console.warn('away', e); }   // the Gym Coach's "are you away?" goes first; the streak message waits for the next opening
   const all = Streak.pending(); if(!ui.stk || !ui.stk.intro0){ ui.stk = Object.assign({}, ui.stk, { intro0: 1 }); saveUI();
     if(!(ui.stk && ui.stk.intro)){ toast(t('stkIntro'), t('stkIntroBtn'), () => openStreak(), 'streak'); Streak.markSeen(all.map(x => x.key)); return; } }

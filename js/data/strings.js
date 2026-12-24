@@ -2422,3 +2422,29 @@ Object.assign(S, {   // owner 22 Dec 2026: page tips, a coach points at a page y
   ciPg_knows: ['Your Athlete Profile shows what I have learned about you so far. Have a look and tell me if something is wrong.', 'Το Προφίλ Αθλητή δείχνει τι έχω μάθει για σένα μέχρι τώρα. Ρίξε μια ματιά και πες μου αν κάτι είναι λάθος.'],
   ciPg_supps: ['If you take any supplements, the Supplements page keeps your daily list and lets you tick them off.', 'Αν παίρνεις συμπληρώματα, η σελίδα Συμπληρώματα κρατάει τη λίστα της μέρας και τα σημειώνεις εκεί.'],
 });
+
+// Dec 2026 (owner): Your First Workout in the setup, Pre-Saved workouts, the short welcome and the first-press tips (js/tips.js)
+Object.assign(S, {
+  tnPre: ['Use Pre-Saved', 'Χρήση Έτοιμης'], tnPreT: ['Pre-Saved', 'Έτοιμες'], preT: ['Pre-Saved Workouts', 'Έτοιμες Προπονήσεις'], preSub: ['Made for any gym. Pick one, then change anything you like.', 'Για κάθε γυμναστήριο. Διάλεξε μία και άλλαξε ό,τι θέλεις.'],
+  preS_push: ['Chest, shoulders and triceps', 'Στήθος, ώμοι και τρικέφαλα'], preS_pull: ['Back, rear shoulders and biceps', 'Πλάτη, πίσω ώμοι και δικέφαλα'], preS_legs: ['Thighs, hamstrings and calves', 'Μηροί, οπίσθιοι μηριαίοι και γάμπες'],
+  su2FiT: ['Your First Workout', 'Η Πρώτη Σου Προπόνηση'], su2P_first: ['Your First Workout', 'Η Πρώτη Σου Προπόνηση'],
+  su2FiSub: ['Save one now, so you know how it works before you get to the gym.', 'Αποθήκευσε μία τώρα, για να ξέρεις πώς λειτουργεί πριν πας γυμναστήριο.'],
+  su2FiPreS: ['Push, Pull or Legs. Works in any gym.', 'Ώθηση, Έλξη ή Πόδια. Για κάθε γυμναστήριο.'], su2FiOwn: ['Pick My Own Exercises', 'Διαλέγω Δικές Μου Ασκήσεις'], su2FiOwnS: ['Start empty and build it yourself.', 'Ξεκίνα από το μηδέν και φτιάξε τη δική σου.'],
+  su2FiSaved: ['Saved', 'Αποθηκευμένες'], su2FiMore: ['Add Another', 'Πρόσθεσε Κι Άλλη'], su2FiFor: ['Planned for {d}', 'Στο πλάνο: {d}'], su2Later: ['Later', 'Αργότερα'],
+  ghFirst: ['Make Your First', 'Φτιάξε Την Πρώτη'],
+  tpGot: ['Got It', 'Κατάλαβα'], tpOff: ['Turn Off Tips', 'Χωρίς Συμβουλές'], tpOffT: ['Tips are off. Turn them on in Settings, About.', 'Οι συμβουλές έκλεισαν. Άνοιξέ τες στις Ρυθμίσεις, Σχετικά.'], tpSwitch: ['First-Press Tips', 'Συμβουλές Πρώτης Φοράς'],
+  twDone: ['Done', 'Τέλος'],
+  tw_gymT: ['Gym Buddy', 'Gym Buddy'], tw_gym: ['Your workouts, your recovery and your week.', 'Οι προπονήσεις, η αποκατάσταση και η εβδομάδα σου.'],
+  tw_todayT: ['My Food Log', 'Το Ημερολόγιό Μου'], tw_today: ['What you ate today against your targets.', 'Τι έφαγες σήμερα σε σχέση με τους στόχους σου.'],
+  tw_foodT: ['Database', 'Βάση Δεδομένων'], tw_food: ['Your foods, meals and supplements.', 'Τα τρόφιμα, τα γεύματα και τα συμπληρώματά σου.'],
+  tw_profileT: ['Social Hub', 'Social Hub'], tw_profile: ['Your achievements, leaderboards and settings.', 'Τα επιτεύγματα, οι κατατάξεις και οι ρυθμίσεις σου.'],
+  tw_startT: ['Start Workout', 'Έναρξη Προπόνησης'], tw_start: ['Press this at the gym. The main pages explain themselves the first time you open them.', 'Πάτα το στο γυμναστήριο. Οι βασικές σελίδες εξηγούνται μόνες τους την πρώτη φορά που τις ανοίγεις.'],
+  'tp_gym-libT': ['Workouts', 'Προπονήσεις'], 'tp_gym-lib': ['Your saved workouts are kept here. Tap one to change it, or press Create to make another.', 'Εδώ είναι οι αποθηκευμένες προπονήσεις σου. Πάτα μία για να την αλλάξεις ή φτιάξε νέα.'],
+  'tp_gym-recT': ['RECOVERY+', 'RECOVERY+'], 'tp_gym-rec': ['Shows which muscles have rested. Green ones are ready to train, orange ones still need rest. It fills in after your first workout.', 'Δείχνει ποιοι μύες ξεκουράστηκαν. Οι πράσινοι είναι έτοιμοι, οι πορτοκαλί θέλουν ξεκούραση. Γεμίζει μετά την πρώτη προπόνηση.'],
+  'tp_gym-progT': ['Progress', 'Πρόοδος'], 'tp_gym-prog': ['How your strength grows, muscle by muscle. It fills in as you finish workouts.', 'Πώς μεγαλώνει η δύναμή σου, μυ προς μυ. Γεμίζει όσο τελειώνεις προπονήσεις.'],
+  'tp_gym-weekT': ['Week Planner', 'Πλάνο Εβδομάδας'], 'tp_gym-week': ['Your gym days and rest days. Tap Gym or Rest to change a day.', 'Οι μέρες γυμναστηρίου και ξεκούρασης. Πάτα Γυμναστήριο ή Ξεκούραση για να αλλάξεις μια μέρα.'],
+  tp_todayT: ['Calories And Macros', 'Θερμίδες Και Μακροθρεπτικά'], tp_today: ['What you ate today against your targets: protein, carbs and fat.', 'Τι έφαγες σήμερα σε σχέση με τους στόχους σου: πρωτεΐνη, υδατάνθρακες και λιπαρά.'],
+  tp_foodT: ['Your Foods', 'Τα Τρόφιμά Σου'], tp_food: ['Every food you save is kept here, ready to log again.', 'Κάθε τρόφιμο που αποθηκεύεις μένει εδώ, έτοιμο να το ξαναγράψεις.'],
+  tp_profileT: ['Achievements', 'Επιτεύγματα'], tp_profile: ['Badges you earn as you train.', 'Διακρίσεις που κερδίζεις καθώς προπονείσαι.'],
+  tp_liveT: ['Your Exercise', 'Η Άσκησή Σου'], tp_live: ['Change the weight and reps with minus and plus, then tick each set when you finish it.', 'Άλλαξε τα κιλά και τις επαναλήψεις με το πλην και το συν και τσέκαρε κάθε σετ όταν το τελειώνεις.']
+});

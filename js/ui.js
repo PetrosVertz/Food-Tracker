@@ -852,15 +852,17 @@ function saveFoodPrefs(fp){ if(fp.allergies.length || fp.allergyText || fp.avoid
 
 // ---------- First setup (Dec 2026, owner-approved Version 2 mock-up): full-screen pages after the app opens the first time.
 // Welcome → General (language, theme, units, time, backup reminder) → About You (sex, age, height, weight, goal) → Your Training
-// (days, time of day, level) → Your Food (allergies, foods you don't eat) → the app tour (js/tour.js) → Opening Gym Buddy.
+// (days, time of day, level) → Your First Workout (Pre-Saved or your own, in the real editor; Later) → Your Food (allergies, foods you don't eat)
+// → Opening Gym Buddy → the short welcome (js/tips.js). The full tour (js/tour.js) is in Settings › About.
 // Every page has Skip: a skipped page saves nothing (a new user keeps the usual settings; a re-run keeps what they had). Gym Buddy is
-// always the first tab and My Food Log the second (owner). Everything is saved when the food page is left, before the tour starts.
-const SU_PAGES = ['general', 'you', 'train', 'food'], SU_TOD = { morning: '08:00', midday: '13:00', evening: '18:00' };
+// always the first tab and My Food Log the second (owner). A workout is saved when they press Save in
+// the editor; everything else when the food page is left.
+const SU_PAGES = ['general', 'you', 'train', 'first', 'food'], SU_TOD = { morning: '08:00', midday: '13:00', evening: '18:00' };
 function suTod(v){ const h = +String(v || '18').slice(0, 2); return h < 11 ? 'morning' : h < 16 ? 'midday' : 'evening'; }
 function openSetup(){
   const tg = targets || {}, gymDays = Object.entries(gymPlan).filter(([, p]) => p && p.tpl && p.tpl !== 'rest').map(([wd]) => +wd);
   SUP = { step: 'start', dir: 'r', skipped: [], sex: profile.sex || null, age: profile.age || '', h: profile.height || '', bw: tg.bw || latestWeight() || '', goal: tg.goal || 'bulk',
-    gym: new Set(gymDays.length ? gymDays : [1, 3, 5]), tod: suTod(profile.gymTime), exp: profile.expSelf || null, fp: profile.foodPrefs || null, bk: !ui.bkRemindOff,
+    gym: new Set(gymDays.length ? gymDays : [1, 3, 5]), tod: suTod(profile.gymTime), exp: profile.expSelf || null, fp: profile.foodPrefs || null, tpl: ui.setupDone ? [] : tpls.map(x => x.id), pre: false, bk: !ui.bkRemindOff,
     look: { lang, theme: ui.theme ? { ...ui.theme } : null, units: ui.units ? { ...ui.units } : null, timeFmt: ui.timeFmt } };
   drawSetup(); open('ovSetup');
 }
@@ -876,7 +878,7 @@ function drawSetup(){
       <div class="su-grow"></div><button type="button" class="btn primary su-go su-rise" style="animation-delay:.42s" data-sunav="next">${esc(t('su2Start'))}</button><p class="su-note">${esc(t('su2SkipNote'))}</p></div>`;
     return; }
   if(st === 'done'){
-    const names = SUP.skipped.map(k => t('su2P_' + k)), txt = names.length ? t('su2DoneSkip', { x: names.join(', ') }) : t('su2DoneAll');
+    const names = SUP.skipped.filter(k => k !== 'first').map(k => t('su2P_' + k)), txt = names.length ? t('su2DoneSkip', { x: names.join(', ') }) : t('su2DoneAll');
     box.innerHTML = `<div class="su-done"><div class="su-tick"><i class="su-ring"></i><span class="su-pop">${svgIcon('check', 44, 2.4)}</span></div><h1 class="su-rise" style="animation-delay:.25s">${esc(t('su2DoneT'))}</h1><p class="su-rise" style="animation-delay:.35s">${esc(txt)}</p></div>`;
     return; }
   const n = SU_PAGES.indexOf(st) + 1, wd = WD(), wf = t('wdFull').split(' ');
@@ -904,14 +906,24 @@ function drawSetup(){
       <p class="su-count">${esc(cnt ? t(cnt === 1 ? 'su2Day1' : 'su2DaysN', { n: cnt }) : t('su2Day0'))}</p>
       <span class="su-lbl">${esc(t('su2When'))}</span><div class="su-three">${['morning', 'midday', 'evening'].map(v => `<button type="button" class="su-chip${SUP.tod === v ? ' on' : ''}" data-sutod="${v}" aria-pressed="${SUP.tod === v}">${esc(t('su2T_' + v))}</button>`).join('')}</div>
       <span class="su-lbl">${esc(t('su2Exp'))}</span><div class="su-list">${suCards('suexp', ['new', 'mid', 'some', 'years'].map(v => [v, t('su2E_' + v), t('su2Es_' + v)]), SUP.exp)}</div>`; }
+  if(st === 'first'){ const mine = SUP.tpl.map(id => tpls.find(x => x.id === id)).filter(Boolean);
+    const big = (attr, ic, ti, sub) => `<button type="button" class="su-card su-big su-rise" ${attr}>${svgIcon(ic, 28, 1.9)}<span class="su-bigt"><b>${esc(t(ti))}</b><span>${esc(t(sub))}</span></span></button>`;
+    if(SUP.pre) h = `<h2>${esc(t('preT'))}</h2><p class="su-sub">${esc(t('preSub'))}</p><div class="su-list su-pre">${PRE_WORKOUTS.map(p => `<button type="button" class="su-card" data-supick="${p.k}"><b>${esc(t(p.name))}</b><span>${esc(t(p.sub))}</span><span class="su-ex">${esc(preExNames(p))}</span></button>`).join('')}</div>`;
+    else h = `<h2>${esc(t('su2FiT'))}</h2><p class="su-sub">${esc(t('su2FiSub'))}</p>`
+      + (mine.length ? `<span class="su-lbl">${esc(t('su2FiSaved'))}</span>${mine.map((x, i) => { const d = suTplDays()[i]; return `<div class="su-row su-mine"><div><b>${esc(x.name)}</b><span>${esc(d == null ? nExT(x.exercises.length) : t('su2FiFor', { d: wf[d] }))}</span></div>${svgIcon('check', 20, 2.6)}</div>`; }).join('')}<span class="su-lbl">${esc(t('su2FiMore'))}</span>` : '<div class="su-gap"></div>')
+      + `<div class="su-list">${big('data-supre', 'workouts', 'tnPre', 'su2FiPreS')}${big('data-suown', 'plus', 'su2FiOwn', 'su2FiOwnS')}</div>`; }
   if(st === 'food'){ const fp = SUP.fp || {}, none = !(fp.allergies || []).length && !(fp.avoid || []).length && !fp.allergyText && !fp.avoidText;
     h = `<h2>${esc(t('su2FoodT'))}</h2><p class="su-sub">${esc(t('su2FoodSub'))}</p><button type="button" class="su-card su-all${none ? ' on' : ''}" data-suall aria-pressed="${none}"><b>${esc(t('su2EatAll'))}</b></button>
       <div class="su-fp">${foodPrefsHtml(fp)}</div>`; }
   box.innerHTML = `<div class="su-top"><button type="button" class="pbk" data-sunav="back" data-ta="back" aria-label="${esc(t('back'))}">${svgIcon('back', 22, 2.2)}</button><span class="su-pg">${esc(t('su2Page', { n, m: SU_PAGES.length + 1 }))}</span><span class="su-sp"></span></div>
-    <div class="su-bars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="su-bars">${[...SU_PAGES, 0].map((_, i) => i + 1).map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>
     <div class="su-bd scrl"><div class="${enter}">${h}</div></div>
-    <div class="su-ft"><button type="button" class="btn su-skip" data-sunav="skip">${esc(t('su2Skip'))}</button><button type="button" class="btn primary" data-sunav="next">${esc(t('su2Continue'))}</button></div>`;
+    <div class="su-ft">${st === 'first' ? (SUP.pre ? '' : SUP.tpl.length ? `<button type="button" class="btn primary" data-sunav="next">${esc(t('su2Continue'))}</button>` : `<button type="button" class="btn su-skip" data-sunav="skip">${esc(t('su2Later'))}</button>`)
+      : `<button type="button" class="btn su-skip" data-sunav="skip">${esc(t('su2Skip'))}</button><button type="button" class="btn primary" data-sunav="next">${esc(t('su2Continue'))}</button>`}</div>`;
 }
+// the training days the saved workouts go on, in the order they were saved (Monday first); none when Your Training was skipped
+const suTplDays = () => SUP.skipped.includes('train') ? [] : WD1().filter(d => SUP.gym.has(d) && !(gymPlan[d] && gymPlan[d].tpl && gymPlan[d].tpl !== 'gym' && gymPlan[d].tpl !== 'rest'));
+function suTplSaved(id){ if(!SUP || SUP.step !== 'first' || !$('ovSetup').classList.contains('open')) return; SUP.tpl.push(id); SUP.pre = false; SUP.dir = ''; drawSetup(); }
 function readSetup(){ const v = id => $(id) ? $(id).value.trim() : null;
   if($('suBw')){ const w = v('suBw'); SUP.bw = w ? Math.round(bwIn(w) * 10) / 10 : ''; }
   if($('suH')){ const x = v('suH'); SUP.h = x ? Math.round(hIn(x)) : ''; }
@@ -951,15 +963,19 @@ function finishSetup(){
   if(!sk('you')){ if(SUP.sex) profile.sex = SUP.sex; if(SUP.h > 120 && SUP.h < 240) profile.height = SUP.h; if(SUP.age) profile.age = SUP.age;
     if(SUP.bw > 30){ if(!Object.keys(weights || {}).length){ weights[todayKey()] = SUP.bw; Store.save('weights', weights); }
       const tg = calcTargets(+SUP.bw, SUP.goal, SUP.sex, +SUP.h), gAt = targets && targets.goal === tg.goal && targets.goalAt ? targets.goalAt : todayKey(); targets = targetsStamp(targets, { ...(targets || {}), ...tg, goalAt: gAt }); Store.save('targets', targets); } }   // goalAt: RECOVERY+ judges food only since the goal's last change
+  const tplDays = suTplDays();
   if(!sk('train')){ if(SUP.exp) profile.expSelf = SUP.exp; profile.gymTime = SU_TOD[SUP.tod] || '18:00';
     WD1().forEach(d => { const p = { ...(gymPlan[d] || {}) };
       if(SUP.gym.has(d)){ if(!p.tpl || p.tpl === 'rest') p.tpl = 'gym'; p.time = p.time || profile.gymTime; } else if(p.tpl === 'gym') delete p.tpl;
       if(p.tpl || p.work) gymPlan[d] = p; else delete gymPlan[d]; });
+    SUP.tpl.filter(id => tpls.some(x => x.id === id) && !Object.values(gymPlan).some(p => p && p.tpl === id)).forEach((id, i) => { const d = tplDays[i]; if(d != null && gymPlan[d]) gymPlan[d].tpl = id; });
     saveG('plan'); }
   if(!sk('food') && SUP.fp) saveFoodPrefs(SUP.fp);
+  if(!ui.setupDone && !ui.setupAt) ui.setupAt = todayKey();   // the first day in the app: earlier days this week are not "missed" (gym.js renderGymWeek)
   ui.gymFirst = true; applyTabOrder(); ui.setupDone = true; ui.lang = lang; saveUI(); saveProfile(); renderAll(); go('gym');
-  // the tour, then Opening Gym Buddy (Reduce Motion: the tour still runs; it only moves less)
-  Tour.start(() => { SUP.step = 'done'; drawSetup(); setTimeout(() => { if($('ovSetup').classList.contains('open')) close('ovSetup'); }, 1700); });
+  // Opening Gym Buddy, then five short cards on the real page; everything else explains itself the first time it is opened (js/tips.js)
+  Tips.start(); SUP.step = 'done'; drawSetup();
+  setTimeout(() => { if($('ovSetup').classList.contains('open')) close('ovSetup'); setTimeout(() => { if(location.hash === '#gym' && !document.querySelector('.overlay.open')) Tips.welcome(); }, 500); }, 1700);
 }
 
 // ---------- weekly backup, one tap to the share sheet (iCloud Drive / Files) ----------

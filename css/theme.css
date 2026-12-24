@@ -2835,7 +2835,7 @@ section.page:not(.bentopg).scrolled>header .left>.backarrow{background:var(--gla
 .su-top .pbk{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--t-card2);color:var(--t-text);display:flex;align-items:center;justify-content:center;cursor:pointer;position:static;margin:0}
 .su-pg{flex:1;text-align:center;font-size:14px;font-weight:600;color:var(--t-muted)}
 .su-sp{width:44px;flex:none}
-.su-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:12px 20px 0}
+.su-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:12px 20px 0}
 .su-bars i{height:5px;border-radius:3px;background:var(--t-card2)}
 .su-bars i.on{background:var(--t-accent)}
 .su-bd{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 20px 12px}
@@ -2934,3 +2934,28 @@ body:has(#ovTour.open) .toast{visibility:hidden!important}
 .tr-back{flex:1;background:color-mix(in srgb,var(--t-bg) 10%,transparent);color:var(--t-bg)}
 .tr-back:disabled{opacity:.45;cursor:default}
 .tr-next{flex:2;background:var(--t-bg);color:var(--t-accent-ink,var(--t-accent))}
+
+/* ===== Your First Workout in the setup + first-press tips (Dec 2026, js/ui.js drawSetup, js/tips.js) ===== */
+.su-gap{height:16px}
+.su-pre{margin-top:16px}
+.su-pre .su-card span{white-space:normal;line-height:1.4}
+.su-pre .su-card b{font-size:18px}
+.su-big{flex-direction:row;align-items:center;gap:14px;padding:18px 16px}
+.su-big>svg{flex:none;color:var(--t-accent-ink,var(--t-accent))}
+.su-big .su-bigt{display:block;min-width:0;white-space:normal;color:var(--t-text)}
+.su-big .su-bigt b{display:block;font-size:18px}
+.su-big .su-bigt span{display:block;white-space:normal;margin-top:3px;line-height:1.35}
+.su-mine{padding-right:16px}
+.su-mine>svg{flex:none;color:var(--t-accent-ink,var(--t-accent))}
+#ghLib .ghfirst{width:100%;padding:0 6px;min-height:44px}
+.tiplay{position:fixed;inset:0;z-index:99990;touch-action:none}
+.tiplay.hide{display:none}
+.tipring{position:absolute;box-sizing:border-box;border:2px solid var(--t-accent);box-shadow:0 0 0 200vmax rgba(6,7,8,.76),0 0 14px var(--t-accent)}
+.tipcard{position:absolute;left:14px;right:14px;max-width:440px;margin:0 auto;box-sizing:border-box;background:var(--t-text);color:var(--t-bg);border-radius:20px;padding:16px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tipcard .tipn{display:block;font-size:13px;font-weight:600;opacity:.75}
+.tipcard .tipn:empty{display:none}
+.tipcard h3{margin:2px 0 0;font-size:20px;line-height:1.2;font-weight:800;color:var(--t-bg)}
+.tipcard p{margin:4px 0 0;font-size:15px;line-height:1.45;color:var(--t-bg);opacity:.85}
+.tipbtns{display:flex;gap:8px;margin-top:12px}
+.tipbtns button{flex:2;border:0;border-radius:999px;min-height:46px;padding:6px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:color-mix(in srgb,var(--t-bg) 10%,transparent);color:var(--t-bg)}
+.tipbtns .go{flex:3;background:var(--t-bg);color:var(--t-accent-ink,var(--t-accent))}
