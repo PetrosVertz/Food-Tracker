@@ -686,6 +686,9 @@ catch (e) { fail('training and resting style: tools/style-test.js\n' + String(e.
 // The workout recorder (js/workout-log.js): pretend live workouts on a controlled clock (tools/recorder-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/recorder-test.js')], { stdio: 'pipe' }).toString(); ok('workout recorder: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/recorder-test.js)'); }
 catch (e) { fail('workout recorder: tools/recorder-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Rest curve + hidden effort, the silent tests (js/athlete/livelearn.js): pretend lifters with a known curve (tools/livelearn-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/livelearn-test.js')], { stdio: 'pipe' }).toString(); ok('live learning: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/livelearn-test.js)'); }
+catch (e) { fail('live learning: tools/livelearn-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Away Mode (js/away.js): when the Gym Coach asks, what away days leave alone, how it ends (tools/away-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/away-test.js')], { stdio: 'pipe' }).toString(); ok('away mode: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/away-test.js)'); }
 catch (e) { fail('away mode: tools/away-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }

@@ -199,18 +199,19 @@ const memCvOk = (a, b) => { const ta = !!a && a.l === 'total', tb = !!b && b.l =
 // your MOST RECENT session instead, so old PRs are not asked of every set. Gym Coach's comeback weight still applies on top (setDrafts).
 const MEM_BREAK_D = 21, memDay = ses => Date.parse(String(ses.start || ses.date || '').slice(0, 10)) || 0;
 const memScore = (s, id) => { const w = gymBwDash(id) ? loadOf(id, s.w) : +s.w || 0, r = +s.r || 0; return w > 0 ? w * (1 + r / 30) : r; };   // assisted: less help = the better set (fix 7)
-function setMemory(x, exclId){ const out = {}; if(!x || isCardio(x.exId)) return out;
-  const LS = GymIntel.light(), some = sessions.some(s => s.id !== exclId && !LS.has(s.id) && (s.exercises || []).some(z => z.exId === x.exId && (z.sets || []).some(q => q && q.done)));   // easy workouts are not remembered as your numbers
-  const list = sessions.filter(s => s.id !== exclId && !(some && LS.has(s.id)) && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
+// at = as of an earlier day { ses: the workouts before it, tired, day }: only for the silent test of LiveLearn (js/athlete/livelearn.js), which asks what the grey numbers were then
+function setMemory(x, exclId, at){ const out = {}, all = at ? at.ses : sessions; if(!x || isCardio(x.exId)) return out;
+  const LS = GymIntel.light(), some = all.some(s => s.id !== exclId && !LS.has(s.id) && (s.exercises || []).some(z => z.exId === x.exId && (z.sets || []).some(q => q && q.done)));   // easy workouts are not remembered as your numbers
+  const list = all.filter(s => s.id !== exclId && !(some && LS.has(s.id)) && exCalibOk(x.exId, s)).sort((a, b) => String(b.start || b.date || '').localeCompare(String(a.start || a.date || '')))
     .map(ses => ({ ses, z: (ses.exercises || []).filter(z => z.exId === x.exId && !z.attempt && memCvOk(z.cv, x.cv) && (z.sets || []).some(s => s && s.done)) })).filter(e => e.z.length);
   if(!list.length) return out;
   // #13 (finer since 22 Dec 2026, exTired): when some past workouts had this exercise about as tired as today, only those are remembered.
   // None like it (or only ones 8+ weeks older than the newest) = every workout, and fresher numbers are made a little lighter (tiredSet)
-  const now = liveTired(x), was = new Map();
+  const now = at ? at.tired : liveTired(x), was = new Map();
   if(now != null){ list.forEach(e => e.z.forEach(z => was.set(z, exTired(e.ses, e.ses.exercises.indexOf(z)))));
     const near = list.map(e => ({ ses: e.ses, z: e.z.filter(z => tiredNear(was.get(z), now)) })).filter(e => e.z.length);
     if(near.length && (memDay(list[0].ses) - memDay(near[0].ses)) / 864e5 <= TIRE.staleD) list.splice(0, list.length, ...near); }
-  const today = Date.parse(todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
+  const today = Date.parse(at ? at.day : todayKey()) || Date.now(), away = (today - memDay(list[0].ses)) / 864e5 >= MEM_BREAK_D;
   // the run of sessions since the last long gap (newest first)
   let run = list.length; for(let i = 1; i < list.length; i++){ if((memDay(list[i - 1].ses) - memDay(list[i].ses)) / 864e5 >= MEM_BREAK_D){ run = i; break; } }
   const best = {}, bySes = {};   // bySes[session id][slot]: every remembered row of that workout (its first copy of the exercise)
@@ -3349,7 +3350,7 @@ function gymStyleRead(only, one){
   const reps = [], rests = []; let sets = 0, fail = 0;
   list.forEach(s => s.exercises.forEach(x => { if(isCardio(x.exId)) return; const d = x.sets.filter(z => z.done && isMainSet(z)); if(!d.length) return;
     // 24 Dec 2026: the rest they really took (from the ticks, the set itself taken off), not the timer's setting; no usable ticks = the timer
-    const rr = typeof AthleteStyle !== 'undefined' ? AthleteStyle.restsOf(x).map(q => q.s).sort((a, b) => a - b) : []; rests.push(rr.length ? rr[Math.floor(rr.length / 2)] : +x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
+    const rr = typeof AthleteStyle !== 'undefined' ? AthleteStyle.restsOf(x, s).map(q => q.s).sort((a, b) => a - b) : []; rests.push(rr.length ? rr[Math.floor(rr.length / 2)] : +x.rest || exById(x.exId).rest); d.forEach(z => { sets++; if(z.type === 'F') fail++; if(+z.r > 0) reps.push(+z.r); }); }));
   if(!sets) return null;
   const weeks = Math.max(1, (Date.now() - Math.min(...list.map(s => new Date(s.start).getTime()))) / 6048e5), g = {};
   Object.assign(g, groupSets(list));
