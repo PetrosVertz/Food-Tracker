@@ -1322,12 +1322,9 @@ Object.assign(S, {
   noQMeals: ['<b>No meals yet</b>Tap “Create a Meal” to save foods you eat together, like Chicken and Rice.', '<b>Δεν έχεις γεύματα ακόμα</b>Πάτα «Δημιούργησε Γεύμα» για να αποθηκεύσεις φαγητά που τρως μαζί, όπως Κοτόπουλο με Ρύζι.'],
   newMealT: ['New Meal', 'Νέο Γεύμα'], editMealT: ['Edit Meal', 'Αλλαγή Γεύματος'],
   mealWhole: ['Whole Meal', 'Ολόκληρο Γεύμα'], mealLog: ['Log', 'Καταγραφή'], mealLogged: ['{n} logged', 'Καταγράφηκε: {n}'],
-  recGymDay: ['Gym Day', 'Ημέρα Γυμναστηρίου'], recAsFreeAll: ['Based on RECOVERY+, every muscle group looks ready for that day.', 'Με βάση το RECOVERY+, όλες οι μυϊκές ομάδες φαίνονται έτοιμες εκείνη την ημέρα.'],
+  
   recAsRed: ['{m}: not recovered fully yet. Skip this workout or pick other muscle groups.', '{m}: δεν έχουν αναρρώσει πλήρως ακόμα. Παράλειψε την προπόνηση ή διάλεξε άλλες μυϊκές ομάδες.'],
   recAsAmber: ['{m}: close to ready. Go a bit lighter and don’t chase PRs that day.', '{m}: σχεδόν έτοιμοι. Πήγαινε λίγο πιο ελαφριά και μην κυνηγήσεις ρεκόρ εκείνη την ημέρα.'],
-  recAsFreeRed: ['{m}: not recovered fully yet, so leave them out. I’d train {r}.', '{m}: δεν έχουν αναρρώσει πλήρως ακόμα, άφησέ τους απ’ έξω. Θα πρότεινα {r}.'],
-  recAsFreeAmber: ['{m}: close to ready, so go lighter there and skip PRs. I’d train {r}.', '{m}: σχεδόν έτοιμοι, πήγαινε πιο ελαφριά εκεί και άφησε τα ρεκόρ. Θα πρότεινα {r}.'],
-  recAsFreeOk: ['Based on RECOVERY+, I’d suggest training {r}.', 'Με βάση το RECOVERY+, θα πρότεινα να δουλέψεις {r}.'],
   // Food Coach: the small card for a takeaway dish with no details (burger, pizza, crepe)
   askQ_burger: ['What was on your burger?', 'Τι είχε το μπέργκερ σου;'], askQ_crepe: ['Sweet or savoury? What was in it?', 'Γλυκιά ή αλμυρή; Τι είχε μέσα;'],
   askQ_pita: ['Which meat, and what was inside?', 'Τι κρέας είχε και τι έβαλες μέσα;'], askQ_sandwich: ['Which bread, and what was inside?', 'Τι ψωμί ήταν και τι είχε μέσα;'],

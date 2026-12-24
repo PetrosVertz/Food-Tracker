@@ -621,8 +621,8 @@ const RecoveryPlus = (() => {
     for(let i = 0; i <= 7; i++){ const d = addDays(tk, i), p = planFor(d); if(!p || p.type !== 'gym') continue;
       if(i === 0 && (typeof sessions !== 'undefined' && sessions.some(s => s.date === d))) continue;
       const at = new Date(`${d}T${p.time || '18:00'}:00`).getTime(); if(i === 0 && at < now - 2 * 36e5) continue;
-      const tp = p.tpl && typeof tpls !== 'undefined' && tpls ? tpls.find(x => x.id === p.tpl) : null;
-      return { id: tp ? tp.id : '', name: tp ? tp.name : '', date: d, time: p.time || '18:00', at, exercises: tp ? tp.exercises.map(e => e.exId).filter(id => !(exFn(id) && exFn(id).m === 'cardio')) : null }; }
+      const tp = p.tpl && typeof tpls !== 'undefined' && tpls ? tpls.find(x => x.id === p.tpl) : null; if(!tp) continue;   // owner, 24 Dec 2026: only a day with a workout added to it; a plain Gym day is not a planned workout
+      return { id: tp.id, name: tp.name, date: d, time: p.time || '18:00', at, exercises: tp.exercises.map(e => e.exId).filter(id => !(exFn(id) && exFn(id).m === 'cardio')) }; }
     return null;
   }
   function foodDays(today){

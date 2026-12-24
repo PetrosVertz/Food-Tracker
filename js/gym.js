@@ -985,18 +985,13 @@ function recFoodLine(){ return ''; }   // replaced by the one RECOVERY+ insight 
 const REC_CONF = c => t({ low: 'recCLow', moderate: 'recCMod', high: 'recCHigh' }[c] || 'recUnknown');
 const recName = (g, v) => { const all = RecoveryCore.HEADS21.filter(h => RecoveryCore.GROUP[h] === g); return v.heads.length && v.heads.length < all.length ? `${ML(g)} · ${v.heads.map(h => ML(h)).join(', ')}` : ML(g); };
 const recWhen = d => { const n = daysUntil(d); return n === 0 ? t('recDayToday') : n === 1 ? t('recDayTomorrow') : t('wdFull').split(' ')[new Date(d + 'T12:00:00').getDay()]; };
-// Muscle groups as they will be at the planned time: the worst state of a group's heads (needs_rest = red, recovering = close to ready)
-function recGroupsAt(tr, at){ const R = RecoveryCore, rank = { unknown: 0, ready: 1, recovering: 2, needs_rest: 3 }, out = {};
-  R.GROUPS10.forEach(g => { out[g] = 'unknown'; });
-  R.HEADS21.forEach(h => { const s = R.stateAt(tr, h, at).state, g = R.GROUP[h]; if(g && rank[s] > rank[out[g]]) out[g] = s; });
-  return out; }
 // The next planned workout (Week Planner): [icon] Template Name · Tomorrow, a short verdict on the right;
 // the full sentence of advice is in the "?" window (the Recovery+ help window). Tick = ready, amber = close to ready (go lighter, no PRs),
 // red = not recovered (pick other muscles). Suggestions only, nothing in the plan changes.
 function recNextInfo(r){
   const tr = r.tr, nx = r.next, a = r.nextA, hist = tr.evidence.sessionsTotal;
-  if(!nx) return null;   // no planned gym day = nothing
-  const names = hs => hs.map(h => ML(h)).join(', '), top = (arr, n) => arr.slice(0, n).map(g => ML(g)).join(', ');
+  if(!nx) return null;   // no workout added in the Week Planner = nothing
+  const names = hs => hs.map(h => ML(h)).join(', ');
   let ico = 'info', msg = t('recAsNoHistory');
   if(hist){
     const hasList = a && a.perExercise && a.perExercise.length, det = hasList ? (a.limitingDetail || []) : [];
@@ -1005,15 +1000,10 @@ function recNextInfo(r){
       if(red.length){ ico = 'bad'; msg = t('recAsRed', { m: names(red.slice(0, 3)) }); }
       else if(amber.length || (a.limiting || []).length){ ico = 'warn'; msg = t('recAsAmber', { m: names((amber.length ? amber : a.limiting).slice(0, 3)) }); }
       else { ico = 'check'; msg = t('recAsProceed'); }
-    } else {   // only "gym day" planned: suggest from the muscle groups as they will be then
-      const gs = recGroupsAt(tr, nx.at), G = RecoveryCore.GROUPS10, red = G.filter(g => gs[g] === 'needs_rest'), amber = G.filter(g => gs[g] === 'recovering'), ready = G.filter(g => gs[g] === 'ready');
-      if(red.length){ ico = 'bad'; msg = ready.length ? t('recAsFreeRed', { m: top(red, 3), r: top(ready, 4) }) : t('recAsRed', { m: top(red, 3) }); }
-      else if(amber.length){ ico = 'warn'; msg = ready.length ? t('recAsFreeAmber', { m: top(amber, 3), r: top(ready, 4) }) : t('recAsAmber', { m: top(amber, 3) }); }
-      else if(ready.length){ ico = 'check'; msg = ready.length === G.length ? t('recAsFreeAll') : t('recAsFreeOk', { r: top(ready, 4) }); }
-      else { ico = 'info'; msg = t('recAsNoHistory'); } }
+    }
   }
   const lowHist = hist > 0 && (hist < 3 || tr.evidence.recent14 === 0) ? ` ${t('recLimited')}` : '';
-  return { ico, msg: msg + lowHist, name: nx.name || t('recGymDay'), when: recWhen(nx.date) };
+  return { ico, msg: msg + lowHist, name: nx.name, when: recWhen(nx.date) };
 }
 // ---------- RECOVERY+ shared bits (state words, colours, hours, the body figure); the page itself is below (owner 21 Dec 2026) ----------
 // Pinned title + tab bar (css); the "?" button opens the Recovery+ help window (#ovRecHelp) with the food / sleep switches.

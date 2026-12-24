@@ -51,6 +51,10 @@ const ses = (i, name, exs, tplId) => ({ id: 's' + i, date: day(i + 8), start: da
     await p.click('#svSave'); await sleep(700); ok((await names()).join() === 'Push A,Old Push,Push A 2', 'saved as a third workout'); ok(was === await p.evaluate(() => localStorage.getItem('ft.gym.sessions')), 'the history did not change');
     await p.reload(); await sleep(900); ok(await p.locator('.card[data-tp]').count() === 3, 'still there after a restart'); await p.close(); }
 
+  { const p = await open({ hash: 'gym-rec' }), look = plan => p.evaluate(pl => { Object.keys(gymPlan).forEach(k => delete gymPlan[k]); Object.assign(gymPlan, pl); saveG('plan'); renderAll(); recHelpFill(); const n = RecoveryPlus.compute().next; return { n: n && n.name, tx: document.querySelector('#recHelpBd .radc p').textContent }; }, plan);
+    const wd = new Date().getDay(), D = i => (wd + i) % 7, none = await look({ [D(1)]: { tpl: 'gym' }, [D(3)]: { tpl: 'gym' } }), some = await look({ [D(1)]: { tpl: 'gym' }, [D(3)]: { tpl: 't1' } });
+    ok(!none.n && none.tx === 'No planned workout to compare with.', 'RECOVERY+: plain Gym days show no next workout'); ok(some.n === 'Push A' && some.tx !== none.tx, 'RECOVERY+: the next day with a workout added is the one shown'); await p.close(); }
+
   for(const o of [{ light: 1, lang: 'el', w: 320, h: 568 }]){ const p = await open(o); await p.click('#gPlanV [data-wd="2"] [data-wpset="gym"]'); await sleep(600); await shot(p, 'light-el');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.wpadd span')].every(e => e.scrollWidth <= e.clientWidth + 1 || e.closest('.mq,.mqi'))), 'Greek, Light, 320 px: fits');
     await p.evaluate(() => { location.hash = '#gym-lib'; }); await sleep(900); await shot(p, 'lib-el'); ok(await p.evaluate(() => { const h = document.querySelector('.libh'); return h.scrollWidth <= h.clientWidth; }), 'Greek header row fits'); await p.close(); }
