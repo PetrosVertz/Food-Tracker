@@ -689,6 +689,9 @@ catch (e) { fail('workout recorder: tools/recorder-test.js\n' + String(e.stdout 
 // Rest curve + hidden effort, the silent tests (js/athlete/livelearn.js): pretend lifters with a known curve (tools/livelearn-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/livelearn-test.js')], { stdio: 'pipe' }).toString(); ok('live learning: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/livelearn-test.js)'); }
 catch (e) { fail('live learning: tools/livelearn-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Recorded effort in RECOVERY+ (strainTest, js/recovery-plus.js): the silent test, its limits and the whole chain (tools/strain-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/strain-test.js')], { stdio: 'pipe' }).toString(); ok('recorded effort in RECOVERY+: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/strain-test.js)'); }
+catch (e) { fail('recorded effort in RECOVERY+: tools/strain-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Workout Rhythm + time forecast (js/athlete/flow.js): pretend lifters with known habits (tools/flow-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/flow-test.js')], { stdio: 'pipe' }).toString(); ok('workout rhythm: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/flow-test.js)'); }
 catch (e) { fail('workout rhythm: tools/flow-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }

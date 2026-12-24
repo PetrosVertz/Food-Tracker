@@ -28,3 +28,14 @@ Owner, 24 Dec 2026 (in chat, verbatim):
 3. **Set memory, rest timer, next weight** use them once they have proved themselves.
 4. **Profiler, Athlete OS, coaches**: where the time goes, fade point, habits, time forecast, best time of day, waiting, left against right.
 5. **Recovery**: a silent test of the recorded effort against today's way; used only if it predicts the next workout better.
+
+## What each step became (24 Dec 2026)
+| Step | Where | How it is checked |
+|---|---|---|
+| 1 | `js/workout-log.js` | `tools/recorder-test.js`, `tools/recorder-e2e.js` |
+| 2 | `js/athlete/livelearn.js` | `tools/livelearn-test.js` |
+| 3 | `js/gym.js` (`restReps()`, `restNow()`, `setMemory()`), `js/athlete/style.js` (`timer()`), `js/gym-intel.js` | `tools/restuse-e2e.js` |
+| 4 | `js/athlete/flow.js`, the `swapplan` check-in, minutes on Start Workout | `tools/flow-test.js`, `tools/flow-e2e.js` |
+| 5 | `js/recovery-plus.js` (`strainTest()`), `signals()` in `js/athlete/livelearn.js` | `tools/strain-test.js` |
+
+Waiting for the owner: a watch (heart rate), `rec.hr` is kept free for it.
