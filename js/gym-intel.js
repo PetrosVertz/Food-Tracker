@@ -103,11 +103,13 @@ const GymIntel = (() => {
     const pos = s.exercises.findIndex(x => x && x.exId === exId); if(pos < 0 || !exCalibOk(exId, s)) return null;
     const sets = s.exercises.filter(x => x && x.exId === exId).flatMap(x => x.sets || [])
       .filter(z => z && z.done && isMainSet(z) && ((z.w !== '' && z.w != null) || bw(exId) || assist(exId)) && +z.r > 0 && isFinite(+z.w))
-      .map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
+      .map(z => ({ id: z.id, w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' && isFinite(+z.rir) ? +z.rir : null, f: z.type === 'F' }));
     if(!sets.length) return null;
-    const top = sets.reduce((b, z) => harder(z, b, exId) ? z : b, sets[0]), e1 = Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))), tired = exTired(s, pos);
-    return { id: s.id, date: s.date, start: s.start, pos, reps: s.exercises[pos].reps, sets, ef: efOf(s), top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(z => z.r),
-      e1, tired, e1n: e1 / (1 - tired / 100) };   // e1n: the same strength read as if fresh (a tired day is not a weaker athlete)
+    const top = sets.reduce((b, z) => harder(z, b, exId) ? z : b, sets[0]), e1 = Math.max(0, ...sets.map(z => e1rm(z.w, z.r, exId))), tired = exTired(s, pos), own = typeof tireX === 'function' ? tireX() : 1;
+    // Recorder 1.0 step 3: sets done after a much shorter rest than usual are read as if they had rested as usual (only once the length of the rest has proved to matter for this lifter)
+    let rs = null; try{ rs = typeof LiveLearn !== 'undefined' ? LiveLearn.rested(s, exId) : null; }catch(e){} const asR = z => rs && rs.reps[z.id] || z.r;
+    return { id: s.id, date: s.date, start: s.start, pos, reps: s.exercises[pos].reps, sets, ef: efOf(s), top: { w: top.w, r: top.r }, topSet: top, atTop: sets.filter(z => z.w === top.w).map(asR), ...(rs ? { rushed: { n: rs.n, short: rs.short, usual: rs.usual, top: asR(top) } } : {}),
+      e1, tired, e1n: e1 / (1 - tired * own / 100) };   // e1n: the same strength read as if fresh (a tired day is not a weaker athlete)
   }
   function hist(exId, skipId){
     const out = [], LS = light();
@@ -226,6 +228,7 @@ const GymIntel = (() => {
       if(cw > 0 && Math.abs(cw - B.top.w) > .01 && !(was && B.top.r > hi && nextW(exId, B.top.w) >= cw)){ why.push(was ? `${B.top.r} reps is far ${B.top.r > hi ? 'over' : 'under'} ${range}: the weight comes from the same strength` : `other reps than last time (${range} now): the weight comes from the same strength, a little on the light side`);
         return { ...base, act: !was ? 'convert' : B.top.r > hi ? 'increase' : 'lighten', from: B, w: cw, r: range, strength: 'tentative', why }; } }
     const W = B.top.w, atW = B.atTop, topHit = B.top.r >= hi;
+    if(B.rushed && atW.length >= 2) why.push(`${B.rushed.n} of the sets came after a much shorter rest than usual (about ${B.rushed.short} s against ${B.rushed.usual} s): fewer reps there are read as too little rest, not as too much weight`);
     const allHit = atW.length >= 2 && atW.every(r => r >= hi), held = atW.every(r => r >= lo) && (atW.length >= 2 || B.sets.length === 1);   // held: no set at this weight fell under the range
     const prevSame = h.length >= 2 ? h[h.length - 2] : null, twice = !!prevSame && prevSame.top.w === W && prevSame.top.r >= hi;
     const roomRir = B.topSet && B.topSet.rir != null && B.topSet.rir >= 2;   // only when logged; a missing value is never read as 0
@@ -261,6 +264,7 @@ const GymIntel = (() => {
       return { ...base, act: 'increase', w: nw, r: range, why };
     }
     if(topHit){ why.push(`top of ${range} reached on one set only`); return { ...base, act: 'consolidate', w: W, r: hi, why }; }
+    if(B.rushed && B.top.r < lo && B.rushed.top >= lo){ why.push(`under ${lo} reps, but with the usual rest it would have been about ${B.rushed.top}: the same weight again, with the full rest`); return { ...base, act: 'repeat', w: W, r: range, strength: 'tentative', why }; }
     const lowTwice = B.top.r < lo && prevSame && prevSame.top.w === W && prevSame.top.r < lo;
     if(lowTwice && !bw(exId) && !assist(exId)){ why.push(`below ${lo} reps at ${kg(W)} two sessions in a row`); return { ...base, act: 'lighten', w: round(W * .93, exId), r: range, why }; }
     return { ...base, act: 'reps', w: W, r: Math.min(hi, Math.max(lo, B.top.r + 1)), why };
@@ -269,6 +273,7 @@ const GymIntel = (() => {
   // ---------------------------------------------------------------- the running workout
   const groupOf = h => HEADS[h] && HEADS[h][2];
   // hard sets per muscle group: groupSets() (gym.js), the app's one counter
+  const rushedNow = (act, id, z) => { try{ return typeof LiveLearn !== 'undefined' && LiveLearn.rushed(act, id, z, true); }catch(e){ return false; } };
   function live(act){
     act = act === undefined ? (typeof active !== 'undefined' ? active : null) : act; if(!act || !Array.isArray(act.exercises)) return null;
     const xs = act.exercises.map((x, i) => {
@@ -280,7 +285,7 @@ const GymIntel = (() => {
         else if(+f0.w <= ref.w && +f0.r <= ref.r * .75 && ref.r - +f0.r >= 2) flags.push('below'); }
       let drop = null, first = d[0];   // drop: reps lost from the first to the latest set at the same weight
       for(let k = 1; k < d.length; k++){ if(+d[k].w !== +first.w) first = d[k]; else drop = Math.max(drop || 0, 1 - +d[k].r / +first.r);
-        if(+d[k].w !== +d[k - 1].w) continue; const r0 = +d[k - 1].r, r1 = +d[k].r; if(r1 <= r0 * .6 && r0 - r1 >= 3) flags.push('sharp' + k); }
+        if(+d[k].w !== +d[k - 1].w) continue; const r0 = +d[k - 1].r, r1 = +d[k].r; if(r1 <= r0 * .6 && r0 - r1 >= 3) flags.push((rushedNow(act, x.exId, d[k].id) ? 'short' : 'sharp') + k); }   // short: the reps fell because the rest was short, so no lighter weight is suggested
       return { i, exId: x.exId, done: d.length, planned, ended: !!x.ended, sets: d.map(z => ({ w: +z.w, r: +z.r, rir: z.rir != null && z.rir !== '' ? +z.rir : null })), flags, drop, ev: ev.level, last: L || null, reps: x.reps };
     });
     const g = groupSets([act]), left = xs.filter(x => !x.ended && x.done < x.planned);

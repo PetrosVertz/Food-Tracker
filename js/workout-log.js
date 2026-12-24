@@ -32,7 +32,7 @@ const WorkoutLog = (() => {
   function base(a){ const kn = new Map(); a.exercises.forEach(x => (x.sets || []).forEach(z => { if(z && z.done) kn.set(z.id, val(z)); })); return { id: a.id, cards: a.exercises.map(card), rt: a.restT ? a.restT.end : null, kn }; }
   function begin(a){ const now = Date.now(), t0 = Date.parse(a.start) || now, mid = a.exercises.some(x => (x.sets || []).some(z => z && z.done));
     a.tl = { v: V, t0, e: [], ...(a.exercises.length ? { p: a.exercises.map(x => x.exId) } : {}), ...(mid ? { part: Math.round((now - t0) / 1000) } : {}) };
-    if(!mid) setTimeout(() => { try{ if(G('active') === a && a.tl && !a.tl.e.some(e => e[1] === 's')) a.tl.st = before(); }catch(e){} }, 1200); }
+    if(!mid) setTimeout(() => { try{ if(G('active') === a && a.tl && !a.tl.e.some(e => e[1] === 's')) a.tl.st = before(); const LL = G('LiveLearn'); if(LL) LL.tests(); }catch(e){} }, 1200); }   // (and the rest curve is worked out here, in a quiet moment, not at the first tick)
   // how recovered they were before the first set (RECOVERY+ keeps one picture a day, and the evening's replaces it)
   function before(){ const R = G('RecoveryPlus'), s = R && R.snapshot ? R.snapshot() : null, r = {}; if(!s) return {};
     Object.entries(s.groups || {}).forEach(([g, v]) => { if(v && v.state === 'recovering') r[g] = Math.round(+v.hoursLeft || 0); }); return { r, ...(s.readiness && s.readiness.level && s.readiness.level !== 'unknown' ? { lv: s.readiness.level } : {}) }; }
@@ -62,6 +62,8 @@ const WorkoutLog = (() => {
       if(what === 'skip') put(a, now, '-'); else if(what === 'add'){ put(a, now, '+', v); if(L) L.rt = end; } else if(what === 'ring' && now - end < 2500 && !(typeof document !== 'undefined' && document.hidden)) put(a, end, '!'); }catch(e){} }
   // the grey numbers a set showed at the moment it was ticked ('' or a never-done exercise's 0 = nothing was suggested)
   function told(id, w, r){ if(num(w) == null && num(r) == null) return; TOLD.set(id, [num(w), num(r)]); }
+  // seconds from the end of a set (its tick time) to the Skip that followed | null (not skipped, or only put away at once)
+  function skipped(at){ const a = G('active'); if(!a || !a.tl || !Array.isArray(a.tl.e) || !(at > 0)) return null; const from = (at - a.tl.t0) / 1000, e = a.tl.e.filter(e => e[1] === '-' && e[0] >= from - 1).pop(); return e && e[0] - from >= 12 ? Math.round(e[0] - from) : null; }
   // a muscle marked by the Gym Coach during the workout: tied to the last ticked set. → undo()
   function pain(group, level){ try{ const a = G('active'); if(!a || !a.tl) return () => {}; const z = a.tl.e.filter(e => e[1] === 's').pop(), ev = put(a, Date.now(), 'p', group, level, z ? z[3] : null, z ? z[2] : null);
       return () => { const i = a.tl ? a.tl.e.indexOf(ev) : -1; if(i >= 0) a.tl.e.splice(i, 1); }; }catch(e){ return () => {}; } }
@@ -133,5 +135,5 @@ const WorkoutLog = (() => {
   const timeline = id => { const B = (G('Store') || {}).big, k = B && B.list(BIG).find(x => x.endsWith(':' + id)); return k ? (B.get(k) || {}).tl || null : null; };
 
   if(typeof document !== 'undefined' && document.addEventListener){ let hid = 0; document.addEventListener('visibilitychange', () => { try{ if(document.hidden){ hid = Date.now(); return; } const a = G('active'); if(hid && a && a.tl && L && L.id === a.id && Date.now() - hid >= 5000) put(a, hid, 'h', Math.round((Date.now() - hid) / 1000)); hid = 0; }catch(e){} }); }
-  return { sync, rest, told, pain, finish, rows, timeline, KEEP, _: { build, resolve, tickAt } };
+  return { sync, rest, told, skipped, pain, finish, rows, timeline, KEEP, _: { build, resolve, tickAt } };
 })();

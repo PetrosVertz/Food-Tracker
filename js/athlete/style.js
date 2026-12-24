@@ -126,8 +126,11 @@ const AthleteStyle = (() => {
   // Never under half the exercise's default: who always starts a bit before the bell would otherwise get a shorter timer on every new card, and shorter again after that.
   // Not Right on Resting Style → null (the default). A rest saved in a workout template is theirs and is never touched
   function timer(id){ if(!id || off('rest') || on('isCardio', id)) return null; const l = (restRows() || []).filter(r => r.id === id), r = rest(), low = Math.floor((ex(id).rest || 90) / 60) * 30, t30 = s => Math.max(low, r30(s));
+    // Recorder 1.0 step 3 (owner, 24 Dec 2026): the shortest rest that still keeps the reps, once that is known (LiveLearn.need): also under the floor below, for somebody whose reps hold after a real 30 s.
+    // Never shorter than what they take themselves (their shorter rests, the lowest quarter): it follows them, it does not rush them
+    const own = l.length >= 6 && new Set(l.map(x => x.si)).size >= 3, LL = G('LiveLearn'), nd = own && LL ? LL.need(id) : null; if(nd) return r30(Math.max(nd, q(l.map(x => x.s), .25)));
     const c = r && r.cost.find(x => x.id === id); if(c) return r30(Math.max(ex(id).rest || 90, c.long - SEC.set - 24));
-    if(l.length >= 6 && new Set(l.map(x => x.si)).size >= 3) return t30(med(l.map(x => x.s)));
+    if(own) return t30(med(l.map(x => x.s)));
     const p = r && r.sure !== 'learning' ? (isBig(id) ? r.big : r.small) : null; return p ? t30(p.s) : null; }
 
   // ---------------------------------------------------------------- in words
