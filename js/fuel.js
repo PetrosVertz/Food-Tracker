@@ -4,7 +4,7 @@
 //
 // When is the workout? ("the exam", owner):
 //   1. a workout started or finished that day → its real start (and real length once done): sure
-//   2. the day's own time (a Gym Day set by hand) or the Advanced Week Planner's time for that weekday: sure
+//   2. the day's own time (a Gym Day set by hand): sure
 //   3. learned from the last 8 weeks of workouts (same weekday when there are 3+, else all days when there are 4+), scored out of 100:
 //      count up to 30 (8+ workouts) · start-time steadiness up to 40 (within ~45 min; 2 h spread = 0) · length steadiness up to 20
 //      (within ~20 min) · recency 10 (the last one within 14 days). 70+ passes: real times and real proportions.
@@ -84,11 +84,9 @@ const Fuel = (() => {
     const st = typeof dayStatus === 'function' ? dayStatus(d) : { type: di.type };
     if(st.type !== 'gym') return { gym: false, sure: true, src: 'rest' };
     const work = di.work || 'upper', toM = typeof toMin === 'function' ? toMin : () => null;
-    // 2. the day's own time, or the Advanced Week Planner's
+    // 2. the day's own time
     const own = typeof days !== 'undefined' && days[d] && days[d].type === 'gym' ? toM(days[d].time) : null;
     if(own != null) return { gym: true, sure: true, src: 'day', start: own, len: uL, work };
-    const wp = typeof gymPlan !== 'undefined' && gymPlan ? gymPlan[new Date(d + 'T12:00:00').getDay()] : null;
-    if(typeof ui !== 'undefined' && ui && ui.wpAdv && wp && wp.tpl && wp.tpl !== 'rest' && toM(wp.time) != null) return { gym: true, sure: true, src: 'plan', start: toM(wp.time), len: uL, work };
     // 3. learned
     const ex = exam(d);
     if(ex.pass) return { gym: true, sure: true, src: 'learned', start: ex.start, len: ex.len || uL, work, score: ex.score };

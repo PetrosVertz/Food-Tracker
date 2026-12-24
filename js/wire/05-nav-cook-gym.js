@@ -102,26 +102,18 @@ document.addEventListener('click', e => { if(e.target.closest('.stkbub')){ Phone
 
 $('gBackBtn').addEventListener('click', goBack);
 
-const workFor = d => { const p = gymPlan[new Date(d + 'T12:00:00').getDay()]; return p && p.work ? p.work : null; };
-
-$('gPlanV').addEventListener('click', e => { if(e.target.closest('#wpAdv')){ ui.wpAdv = !ui.wpAdv; saveUI(); renderGymPlan(); } });   // 0.7.2: a pill switch, not a checkbox
-$('gPlanV').addEventListener('click', e => {
-  const ws = e.target.closest('[data-wpset]'); if(ws){ const wd = +ws.closest('[data-wd]').dataset.wd, p = { ...(gymPlan[wd] || {}) };
-    if(ws.dataset.wpset === 'rest') p.tpl = 'rest'; else { if(!p.tpl || p.tpl === 'rest') p.tpl = 'gym'; p.time = p.time || profile.gymTime || '18:00'; }
+// Week Planner: Gym / Rest, and the workout plan of a Gym day (window #ovWpPick)
+$('gPlanV').addEventListener('click', e => { const row = e.target.closest('[data-wd]'); if(!row) return; const wd = +row.dataset.wd, ws = e.target.closest('[data-wpset]');
+  if(ws){ const p = { ...(gymPlan[wd] || {}) }; Phone.haptic();
+    if(ws.dataset.wpset === 'rest') p.tpl = 'rest'; else if(p.tpl !== 'gym' && !planTpl(wd)) p.tpl = 'gym';
     gymPlan[wd] = p; saveG('plan'); renderAll(); return; }
-  const row = e.target.closest('[data-wd]'); if(!row) return; const wd = +row.dataset.wd, p = gymPlan[wd] || {};
-  if(e.target.closest('[data-wadd]')){ p.work = { from: '09:00', to: '17:00' }; gymPlan[wd] = p; saveG('plan'); renderGymPlan(); renderToday(); }
-  if(e.target.closest('[data-wrm]')){ delete p.work; if(p.tpl) gymPlan[wd] = p; else delete gymPlan[wd]; saveG('plan'); renderGymPlan(); renderToday(); }
-});
-
-$('gPlanV').addEventListener('change', e => {
-  const row = e.target.closest('[data-wd]'); if(!row || !(e.target.matches('[data-wfrom]') || e.target.matches('[data-wto]'))) return;
-  const p = gymPlan[+row.dataset.wd]; if(!p || !p.work) return;
-  if(e.target.matches('[data-wfrom]')) p.work.from = e.target.value; else p.work.to = e.target.value; saveG('plan'); renderToday();
-  renderGymPlan();   // Refinements: the row may have been redrawn before this saved, so draw it again with the new work time
-});
-// Refinements: the time text follows the wheel while it turns (saving still happens on change, as before)
-$('gPlanV').addEventListener('input', e => { const sp = e.target.matches('.wptime input') && e.target.closest('.wptime'); if(sp) sp.firstElementChild.textContent = wpTime(e.target.value); });
+  if(e.target.closest('[data-wprm]')){ Phone.haptic(); return setPlanTpl(wd, 'gym'); }
+  if(e.target.closest('[data-wpadd]')){ Phone.haptic(); openWpPick(wd); } });
+$('wpkBody').addEventListener('click', e => { const b = e.target.closest('[data-wpnew],[data-wptpl],[data-wpses]'); if(!b || WPD == null) return; const wd = WPD; Phone.haptic();
+  if('wpnew' in b.dataset){ close('ovWpPick'); WPNEW = wd; openTpl(null); setTimeout(() => $('tpAdd').click(), 200); return; }   // straight to the first exercise, like Add Workout › Empty Workout
+  const s = b.dataset.wpses && sessions.find(x => x.id === b.dataset.wpses), tp = s ? tplFromPast(s) : tpls.find(x => x.id === b.dataset.wptpl); if(!tp) return;
+  close('ovWpPick'); setPlanTpl(wd, tp.id); toast(t('planSaved'), undefined, undefined, 'calendar'); });
+new MutationObserver(() => { if(!$('ovTpl').classList.contains('open')) WPNEW = null; }).observe($('ovTpl'), { attributes: true, attributeFilter: ['class'] });   // left without saving: the day stays as it was
 
 $('dBlocks').addEventListener('change', e => { if(e.target.id === 'dRemTime' && e.target.value){ setDay({ type: 'gym', time: e.target.value }); renderAll(); } });
 

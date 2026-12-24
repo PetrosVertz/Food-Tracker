@@ -798,6 +798,7 @@ const E2E = [
   { f: 'tools/fixture-e2e.js', ok: 'shared test athlete loads in the app e2e', fail: 'shared test athlete e2e', strict: true, t: 120000 },
   { f: 'tools/expick-e2e.js', ok: 'exercise picker e2e', fail: 'exercise picker e2e', strict: false, t: 300000 },
   { f: 'tools/ach-e2e.js', ok: 'achievements e2e', fail: 'achievements e2e', strict: false, t: 240000 },
+  { f: 'tools/planner-e2e.js', ok: 'Week Planner + saving past workouts e2e', fail: 'Week Planner + saving past workouts e2e', strict: true, t: 120000 },
   { f: 'tools/gymday-pill-e2e.js', ok: 'Gym Day / Rest Day pill e2e', fail: 'Gym Day / Rest Day pill e2e', strict: true, t: 240000 },
   { f: 'tools/bento-e2e.js', ok: 'bento homes e2e', fail: 'bento homes e2e', strict: true, t: 240000 },
   { f: 'tools/nav-e2e.js', ok: 'bottom bar e2e', fail: 'bottom bar e2e', strict: false, t: 420000 },   // ~190 s alone; on a GitHub machine with 4 side by side it ran past 240 s (2026-12-16)

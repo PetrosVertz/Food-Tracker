@@ -129,7 +129,7 @@ $('chkCancel').addEventListener('click', () => { if(CHK && CHK.running) CHK.ctl.
 $('chkList').addEventListener('click', e => { const r = e.target.closest('[data-ck]'); if(!r) return;
   if(e.target.closest('[data-cacc]')) checkDecide(+r.dataset.ck, true); else if(e.target.closest('[data-ckeep]')) checkDecide(+r.dataset.ck, false); });
 
-$('gOther').addEventListener('click', () => { forcePick = true; $('gStart').click(); });
+$('gOther').addEventListener('click', () => { $('gStart').click(); });
 
 // ---------- gym: big, labelled − / + steppers instead of empty boxes ----------
 const stepOf = (exId, k) => isCardio(exId) ? (k === 'w' ? .5 : k === 'cal' ? 10 : 1) : k === 'r' ? (isHold(exId) ? 5 : 1) : (kgStepOf(exId) !== 'auto' ? +kgStepOf(exId) : ({ dumbbell: 2, kettlebell: 4, bodyweight: 2.5, band: 1 }[exById(exId).e] || 2.5));   // Kg Step in Exercise Settings (Auto = this rule)

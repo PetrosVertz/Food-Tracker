@@ -120,7 +120,6 @@ let SUP = { step: 0 };
 let SHOP = { items: [], scan: null, busy: false };   // 0.7: the review list (scanned packs or receipt lines) and the live scan
 
 // ---------- gym: straight start on planned days ----------
-let forcePick = false;
 
 // ---------- correct-form demos (free-exercise-db, public domain; two photos flip like a GIF) ----------
 const FEDB_URLS = ['https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/dist/exercises.json', 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json'];

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Refinement Patch 02 (#26, #62): page title, section carousel and Week Planner Advanced switch stay put while content scrolls (Playwright). Run: node tools/chrome-e2e.js   (exit 1 = a check failed)
+// Refinement Patch 02 (#26, #62): page title and section carousel stay put while content scrolls (Playwright). Run: node tools/chrome-e2e.js   (exit 1 = a check failed)
 // (owner 21 Dec 2026: scrolling down also tucks the tab pills away; that is tools/pill-tuck-e2e.js. Here the pills are brought back after each scroll and their pinned place is checked.)
 
 
@@ -37,31 +37,25 @@ const port = srv.address().port, sleep = ms => new Promise(r => setTimeout(r, ms
     ok(r !== null && r <= 0, `${tag}: last card ends ${r === null ? '?' : -r} px above the bottom bar when scrolled to the end`); await scrollPg(p, id, 0); };
   for(const [w, h] of [[390, 844], [320, 568], [844, 390]]){
     const p = await open(w, h); await go(p, '#gym'); await p.click('#ghWeek'); await sleep(900);
-    const hd = '#pgGym>header', car = '#gTabs', adv = '#wpAdv';
-    const base = { hd: await top(p, hd), car: await top(p, car), adv: await top(p, '.wpadv') };
-    ok(base.car && base.adv, `${w}x${h} planner open: carousel and Advanced row exist`);
-    for(const mode of ['simple', 'advanced']){
-      if(mode === 'advanced'){ await p.click(adv); await sleep(400); } 
-      await scrollPg(p, 'pgGym', 60); const b = { hd: await top(p, hd), car: await top(p, car), adv: await top(p, '.wpadv') };   // the stuck spot (at 0 the row sits lower, in the flow)
+    const hd = '#pgGym>header', car = '#gTabs';
+    const base = { hd: await top(p, hd), car: await top(p, car) };
+    ok(base.car && await p.locator('#wpAdv').count() === 0, `${w}x${h} planner open: carousel exists, no Advanced switch`);
+    { const mode = 'planner';
+      await scrollPg(p, 'pgGym', 60); const b = { hd: await top(p, hd), car: await top(p, car) };   // the stuck spot (at 0 the row sits lower, in the flow)
       for(const y of [60, 300, 900]){ await scrollPg(p, 'pgGym', y);
-        const s = { hd: await top(p, hd), car: await top(p, car), adv: await top(p, '.wpadv') }, sc = await p.evaluate(() => document.getElementById('pgGym').scrollTop);
+        const s = { hd: await top(p, hd), car: await top(p, car) }, sc = await p.evaluate(() => document.getElementById('pgGym').scrollTop);
         ok(sc > 0, `${w}x${h} ${mode}: page really scrolled (${sc})`);
         ok(s.hd.t === 0 && s.hd.t === b.hd.t, `${w}x${h} ${mode} y=${y}: title row stays at the top (${s.hd.t})`);
         ok(Math.abs(s.car.t - Math.min(b.car.t, 999)) <= 0 || s.car.t === b.car.t, `${w}x${h} ${mode} y=${y}: carousel stays (${s.car.t} vs ${b.car.t})`);
-        ok(s.adv.t === b.adv.t, `${w}x${h} ${mode} y=${y}: Advanced row stays (${s.adv.t} vs ${b.adv.t})`);
-        ok(s.car.t >= s.hd.b && s.adv.t >= s.car.b, `${w}x${h} ${mode} y=${y}: title < carousel < Advanced, no overlap`); }
+        ok(s.car.t >= s.hd.b, `${w}x${h} ${mode} y=${y}: title < carousel, no overlap`); }
       await reach(p, 'pgGym', '#gPlanV .daycard:last-child', `${w}x${h} ${mode}`);
       // nothing from the scrolled cards shows in the strip between the title row and the Advanced row: the element at those points is the chrome, not a card
       await scrollPg(p, 'pgGym', 300); if(process.env.SHOT && w === 390) await p.screenshot({ path: process.env.SHOT + '/planner-' + mode + '.png' });
       // owner 17 Dec ("frosted glass"): the cards behind the title, carousel and Advanced row show only through the page's frosted veil (blur), never sharp
-      const g = await p.evaluate(() => { const pg = document.getElementById('pgGym'), cs = getComputedStyle(pg, '::before'), a = document.querySelector('.wpadv').getBoundingClientRect();
+      const g = await p.evaluate(() => { const pg = document.getElementById('pgGym'), cs = getComputedStyle(pg, '::before'), a = document.getElementById('gTabs').getBoundingClientRect();
         return { pos: cs.position, blur: (cs.backdropFilter || cs.webkitBackdropFilter || '') + '', veil: pg.getBoundingClientRect().top + parseFloat(cs.height), adv: a.bottom }; });
-      ok(g.pos === 'sticky' && /blur\(/.test(g.blur) && g.veil >= g.adv, `${w}x${h} ${mode}: title, carousel and Advanced row sit on frosted glass (${g.blur}, veil to ${Math.round(g.veil)} px, Advanced row ends ${Math.round(g.adv)} px)`);
+      ok(g.pos === 'sticky' && /blur\(/.test(g.blur) && g.veil >= g.adv, `${w}x${h} ${mode}: title and carousel sit on frosted glass (${g.blur}, veil to ${Math.round(g.veil)} px, carousel ends ${Math.round(g.adv)} px)`);
       await scrollPg(p, 'pgGym', 0); }
-    const sw = await p.evaluate(() => { const r = document.querySelector('.wpadv').getBoundingClientRect(); return { h: Math.round(r.height), rad: getComputedStyle(document.querySelector('.wpadv')).borderTopLeftRadius }; });
-    ok(sw.h <= 40 && parseFloat(sw.rad) >= sw.h / 2, `${w}x${h} Advanced row is slim (${sw.h} px) and pill shaped (radius ${sw.rad})`);
-    // the chosen mode is remembered; the rest of the planner is unchanged
-    ok(await p.evaluate(() => ui.wpAdv === true), `${w}x${h} Advanced setting kept`);
     await p.close(); }
 
   // other pages: title (and carousel) fixed while their content scrolls

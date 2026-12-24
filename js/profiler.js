@@ -101,7 +101,7 @@ const Profiler = (() => {
   }
   function settingsSummary(){
     const s = g('settings') || {}, u = g('ui') || {}, G = s.gx || {};
-    return { language: u.lang || null, units: u.units || null, timeFormat: u.timeFmt || 'system', weekPlannerAdvanced: !!u.wpAdv, recoveryAdvanced: !!u.recAdv, tabsUse: u.use || null,
+    return { language: u.lang || null, units: u.units || null, timeFormat: u.timeFmt || 'system', recoveryAdvanced: !!u.recAdv, tabsUse: u.use || null,
       exerciseSettingsMode: s.gxMode || 'unset', exerciseSettings: G, perExerciseOverrides: s.gxEx ? Object.keys(s.gxEx).length : 0, recoveryPlus: s.recoveryPlus || s.recovery || null, coach: s.coach ? { ...s.coach, memoryText: undefined } : null };
   }
   function food(){
@@ -312,7 +312,7 @@ const Profiler = (() => {
     r.workouts = o && o.brief ? null : att(workoutLog, null); r.logging = att(loggingQuality, null); r.foodDetail = o && o.brief ? null : att(foodDetail, null); r.supplements = att(supplements, null);
     r.learned = o && o.brief ? null : att(learned, null);   // what the app concluded about the person and from what, so a wrong line can be traced from this file
     r.log = { opensPerDay: m.opens, errors: errorKinds(m.errors), workoutsFinishedSinceLogging: m.workouts.length };
-    r.features = { weekPlannerAdvanced: r.settings.weekPlannerAdvanced, usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
+    r.features = { usesTemplates: r.training.templates > 0, usesCustomExercises: r.training.customExercises > 0, logsFood: r.food.daysLogged > 0, logsWeight: r.body.weighIns > 0,
       usesRank: !!(r.body.rankPick || (g('profile') || {}).rankSeason), usesRIR: (r.training.annotationUse.rirPct || 0) > 0, usesDrops: (r.training.annotationUse.dropPct || 0) > 0, usesLeftRight: (r.training.annotationUse.leftRightPct || 0) > 0 };
     r.who = who(r);
     r.observations = observations(r);
