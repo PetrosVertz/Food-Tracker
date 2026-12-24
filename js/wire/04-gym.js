@@ -65,6 +65,7 @@ const fmtRest = s => s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(
 // Refinement Patch 09 (#8): every save of the live workout also writes its running rest timer (restT), as clock times, never as a count,
 // so a workout reopened after the app was closed or killed shows the rest that is really left (resumeLive below)
 const saveG = k => { if(k === 'act' && active){ if(REST && active.exercises[REST.xi]) active.restT = { end: REST.end, total: REST.total, xi: REST.xi, si: REST.si }; else delete active.restT; }
+  if(k === 'act' && typeof WorkoutLog !== 'undefined') WorkoutLog.sync(active);   // the workout recorder (js/workout-log.js): writes down what changed since the save before
   return Store.save(GKEY[k], { custom: exCustom, tpl: tpls, plan: gymPlan, ses: sessions, act: active, cb: comeback }[k]); };
 
 if(!tpls){
@@ -269,6 +270,7 @@ async function finishWorkout(auto){
   const ses = { ...active, end: end.toISOString(), mins, kcal, vol, ...(skips.length ? { skips } : {}), exercises: active.exercises.map(x => ({ ...x, sets: x.sets.filter(s => s.done).map(s => { if(!s.dx && !s.dm && !s.dmo && !s.rested) return s; const c = { ...s }; delete c.dx; delete c.dm; delete c.dmo; delete c.rested; return c; }) })).filter(x => x.sets.length).map(x => { if(!('attNo' in x)) return x; const c = { ...x }; delete c.attNo; return c; }) };   // attNo: live only   // dx / dm / dmo: draft-only markers, never saved with the workout
   if(!ses.name || ses.name === t('emptyWorkout')) ses.name = typeLabel_(inferDayType(ses.exercises));   // unnamed: Push / Pull / Legs… from what was done
   delete ses.last; delete ses.dayBefore; delete ses.cur; delete ses.restT; delete ses.pg; delete ses.pgTop; delete ses.idleFrom; delete ses.askedAt; delete ses.idleAsked; if(auto === true) ses.autoEnded = true;
+  if(typeof WorkoutLog !== 'undefined') WorkoutLog.finish(active, ses, auto); delete ses.tl;   // the recording: a small summary (ses.rec) with the workout, the full timeline in the large store
   ses.recovEst = estimateRecovery(ses); ses.recov = { ...ses.recovEst };
   const rkBefore = rankNow(ses.exercises.map(x => x.exId));   // ranks before this workout (rank-fx.js)
   sessions.push(ses); saveG('ses');
