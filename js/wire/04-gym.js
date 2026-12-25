@@ -375,16 +375,18 @@ const GYM_CAR = pillCarousel($('gTabs'), {
 
 // Start Workout (pop-up redesign): the workout planned for today first (Week Planner), then Saved Workouts (opens the templates list), then Start Empty Workout.
 // The templates list is its own window, #ovTplPick (also redrawn after a swipe-delete while it is open).
+// how long it will take them, from their own recorded workouts (WorkoutFlow.forecast); nothing until it is known
+function tplMins(tp){ let n = null; try{ n = typeof WorkoutFlow !== 'undefined' ? WorkoutFlow.forecast(tp.exercises) : null; }catch(e){} return n ? ' · ' + t('flwAbout', { n }) : ''; }
 function tplRowsHtml(tp, q){
   const list = (tp ? [tp] : []).concat(tpls.filter(x => x !== tp)), shown = q ? Search.filter(list, q, x => [x.name]) : list;
-  return shown.map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${nExT(x.exercises.length)}${x === tp ? ' · ' + t('stPlannedToday') : ''}</small></span>${x === tp ? `<span class="stplan" role="img" aria-label="${esc(t('stPlannedToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
+  return shown.map(x => `<button class="strow ${x === tp ? 'today' : ''}" data-st="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${nExT(x.exercises.length)}${tplMins(x)}${x === tp ? ' · ' + t('stPlannedToday') : ''}</small></span>${x === tp ? `<span class="stplan" role="img" aria-label="${esc(t('stPlannedToday'))}">${svgIcon('star', 22, 1.6)}</span>` : ''}</button>`).join('');
 }
 function fillTplList(){ const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl), q = $('tpkSearch').value.trim();
   const html = tplRowsHtml(tp, q); $('stList').innerHTML = html; $('tpkNone').classList.toggle('hide', !!html || !q); }
 function fillStartList(){
   $('stTitle').innerHTML = svgIcon('play', 22, 1.9) + '<span>' + esc(t('stTitleStart')) + '</span>'; $('tpkTitle').innerHTML = gymIco('card', 22, 1.9) + '<span>' + esc(t('tpkTitle')) + '</span>';
   const today = planFor(todayKey()), tp = today && today.tpl && tpls.find(x => x.id === today.tpl);
-  $('stBody').innerHTML = (tp ? `<button class="pop-pill on" type="button" data-st="${tp.id}">${svgIcon('calendar', 22, 1.9)}<span>${esc(tp.name)}<small>${t('stPlannedToday')}</small></span></button>` : '')
+  $('stBody').innerHTML = (tp ? `<button class="pop-pill on" type="button" data-st="${tp.id}">${svgIcon('calendar', 22, 1.9)}<span>${esc(tp.name)}<small>${t('stPlannedToday')}${tplMins(tp)}</small></span></button>` : '')
     + (tpls.length ? `<button class="pop-pill" type="button" id="stSaved">${gymIco('card', 22, 1.9)}<span>${t('savedTpls')}</span></button>` : '')
     + `<button class="pop-pill" type="button" data-st="">${svgIcon('emptywk', 22, 1.9)}<span>${t('startEmpty')}</span></button>`;
   if($('ovTplPick').classList.contains('open')) fillTplList();

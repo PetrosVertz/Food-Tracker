@@ -67,6 +67,7 @@ function drawScore(){ const el = $('aiScore'); if(!el || typeof AthleteScore ===
   const r = s && s.recovery, w = s && s.weight, lines = [];
   lines.push(r && r.n >= 3 ? t('scRec', { a: r.right, b: r.n, f: r.fast, s: r.slow }) : t('scRecNone'));
   lines.push(w && w.n >= 3 ? t('scW', { a: w.hit, b: w.n }) : t('scWNone'));
+  const L = s && s.live && s.live.curve; if(L && L.n >= 15) lines.push(t(L.on ? 'scRest' : 'scRestOff', { a: fmt(L.now), b: fmt(L.was) }));   // the rest curve's silent test (js/athlete/livelearn.js)
   el.innerHTML = lines.map(x => `<span class="scline">${esc(x)}</span>`).join('<br>'); }
 function drawAiStyle(){ const el = $('aiStyle'); if(!el || typeof Persona === 'undefined') return; const S = Persona.styles();
   const sel = coach => `<label for="sty_${coach}">${esc(t(coach === 'gym' ? 'coachGym' : 'coachFood'))}</label><select id="sty_${coach}" data-sty="${coach}"><option value="">${esc(t('styDefault'))}</option>${S.lib.map(x => `<option value="${esc(x.id)}"${S[coach] === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`

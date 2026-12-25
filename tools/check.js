@@ -689,6 +689,9 @@ catch (e) { fail('workout recorder: tools/recorder-test.js\n' + String(e.stdout 
 // Rest curve + hidden effort, the silent tests (js/athlete/livelearn.js): pretend lifters with a known curve (tools/livelearn-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/livelearn-test.js')], { stdio: 'pipe' }).toString(); ok('live learning: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/livelearn-test.js)'); }
 catch (e) { fail('live learning: tools/livelearn-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Workout Rhythm + time forecast (js/athlete/flow.js): pretend lifters with known habits (tools/flow-test.js)
+try { const out = execFileSync(process.execPath, [path.join(root, 'tools/flow-test.js')], { stdio: 'pipe' }).toString(); ok('workout rhythm: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/flow-test.js)'); }
+catch (e) { fail('workout rhythm: tools/flow-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
 // Away Mode (js/away.js): when the Gym Coach asks, what away days leave alone, how it ends (tools/away-test.js)
 try { const out = execFileSync(process.execPath, [path.join(root, 'tools/away-test.js')], { stdio: 'pipe' }).toString(); ok('away mode: ' + (out.match(/^ok /gm) || []).length + ' checks pass (tools/away-test.js)'); }
 catch (e) { fail('away mode: tools/away-test.js\n' + String(e.stdout || '').split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
@@ -854,6 +857,7 @@ const E2E = [
   { f: 'tools/wtitle-e2e.js', ok: 'workout title + Kg/Reps e2e', fail: 'workout title + Kg/Reps e2e', strict: false, t: 240000 },
   { f: 'tools/recorder-e2e.js', ok: 'workout recorder e2e', fail: 'workout recorder e2e', strict: false, t: 240000 },
   { f: 'tools/restuse-e2e.js', ok: 'rest curve in use e2e', fail: 'rest curve in use e2e', strict: false, t: 240000 },
+  { f: 'tools/flow-e2e.js', ok: 'workout rhythm e2e', fail: 'workout rhythm e2e', strict: false, t: 240000 },
   { f: 'tools/style-e2e.js', ok: 'training + resting style cards e2e', fail: 'training + resting style cards e2e', strict: false, t: 240000 },
   { f: 'tools/chrome-e2e.js', ok: 'fixed page chrome e2e', fail: 'fixed page chrome e2e', strict: false, t: 240000 },
 ];

@@ -8,7 +8,7 @@
 // worked out again. Old profiles have none. Item 10: profile.thinksFix = { <key>: { v, at } }: the user's correction (see fix()).
 
 const CoachThinks = (() => {
-  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'sets', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal', 'rest', 'fail', 'eat', 'tstyle', 'gapWeigh', 'gapSex', 'gapKg', 'gapFood'];
+  const DAY = 864e5, OFF_DAYS = 60, KEYS = ['maint', 'pace', 'days', 'when', 'time', 'hard', 'protein', 'skip', 'swap', 'sets', 'reps', 'recov', 'effort', 'goal', 'exp', 'equip', 'greek', 'cook', 'sgoal', 'rest', 'fail', 'eat', 'tstyle', 'flow', 'gapWeigh', 'gapSex', 'gapKg', 'gapFood'];
   const isGap = k => /^gap/.test(k), clock = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
   const T_ = (k, o) => typeof t === 'function' ? t(k, o) : k;
   const E = s => typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"]/g, '');
@@ -156,6 +156,7 @@ const CoachThinks = (() => {
   const ICON = { food: 'bowl', body: 'scale', gym: 'gym', gap: 'info' };
   function render(){ const el = typeof document !== 'undefined' && document.getElementById && (document.getElementById('knowsThinks') || document.getElementById('knowsView')); if(!el) return;   // part 6: under Your Info on the Athlete Profile page
     let sty = { html: '', keys: [] }; try{ if(typeof AthleteStyle !== 'undefined') sty = AthleteStyle.cards(); }catch(e){ console.warn('style cards', e); }
+    try{ if(typeof WorkoutFlow !== 'undefined') sty = { ...sty, html: sty.html + WorkoutFlow.card() }; }catch(e){ console.warn('flow card', e); }   // Workout Rhythm (js/athlete/flow.js)
     const ls = lines().filter(l => !sty.keys.includes(l.key)), m = meter(), R = 30, C = 2 * Math.PI * R, ic = k => typeof svgIcon === 'function' ? svgIcon(ICON[k] || 'info', 18, 2) : '';
     // item 20: how sure the app is of each line, from the learned half of the Athlete Profile (AthleteProfile.learned(): source + confidence)
     let bg = []; try{ bg = typeof AthleteProfile !== 'undefined' && AthleteProfile.learned ? AthleteProfile.learned() : []; }catch(e){}
