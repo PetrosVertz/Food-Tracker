@@ -22,7 +22,10 @@ async function page(browser, port, o = {}){
 const S = p => p.evaluate(() => ({ region: PK.region, muscle: PK.muscle, head: PK.head, eq: PK.eq, step: PK.step, q: PK.q, n: active ? active.exercises.length : -1,
   cards: [...document.querySelectorAll('#pkGrid .pkcard')].map(c => c.dataset.ex), meta: document.querySelector('#pkMeta').innerText.replace(/\s+/g, ' '),
   compact: document.querySelector('#pkFil').classList.contains('compact'), toast: document.querySelector('#pkToast').classList.contains('show') ? document.querySelector('#pkToast').innerText.replace(/\s+/g, ' ') : '' }));
-const wait = (p, ms) => p.waitForTimeout(ms || 380);
+// the pause is counted by the page itself and ends after its next frame, so everything the app had planned for that time has really happened, also on a busy machine
+const wait = (p, ms) => p.evaluate(ms => new Promise(r => setTimeout(() => requestAnimationFrame(() => setTimeout(r, 0)), ms)), ms || 380).catch(() => p.waitForTimeout(ms || 380));
+// the same check, but asked until it is true (at most 4 s): on a busy machine one look after a fixed wait comes too early (GitHub, 24 + 25 Dec 2026)
+const until = async (p, f) => { const end = Date.now() + 4000; for(;;){ if(await p.evaluate(f)) return true; if(Date.now() > end) return false; await p.waitForTimeout(40); } };
 
 async function run(browser, port){
   const bad = [], ok = [], must = (v, what) => { (v ? ok : bad).push(what); if(process.env.PK_LIVE) console.log((v ? 'ok    ' : 'FAIL  ') + what); };   // PK_LIVE=1: print each check as it runs
@@ -110,14 +113,15 @@ async function run(browser, port){
     await reopen(); must(!(await p.evaluate(() => $('ovExPick').classList.contains('pksearching'))), 'reopened: no results panel, filters shown');
     // Enter (Done on the keyboard) with nothing chosen: the results slide back down, the picker stays
     await p.fill('#exSearch', 'curl'); await wait(p, 400); await p.press('#exSearch', 'Enter'); await wait(p, 400);
-    must(await p.evaluate(() => !$('ovExPick').classList.contains('pksearching') && !$('exSearch').value && $('ovExPick').classList.contains('open') && document.activeElement !== $('exSearch')), 'Enter: results slide down, keyboard hidden, picker open');
+    must(await until(p, () => !$('ovExPick').classList.contains('pksearching') && !$('exSearch').value && $('ovExPick').classList.contains('open') && document.activeElement !== $('exSearch')), 'Enter: results slide down, keyboard hidden, picker open');
     await p.fill('#exSearch', 'bench press'); await wait(p, 150); await p.click('#pkGrid .pkcard[data-ex="bench"]'); await wait(p, 150); t = await S(p);
     must(t.n === 1 && /Already/.test(t.toast) && await p.evaluate(() => $('ovExPick').classList.contains('open')), 'tapping an exercise already in the workout adds nothing, picker stays');
     await p.fill('#exSearch', ''); await wait(p, 450);   // the results panel slides down (240 ms)
     // a long press starts Select mode; taps select and unselect; Add (N) adds them in order and closes
     const ids = await p.evaluate(() => [...document.querySelectorAll('#pkGrid .pkcard:not(.added)')].slice(0, 4).map(c => c.dataset.ex));
-    const press = async (id, ms) => { const b = await p.$eval(`#pkGrid .pkcard[data-ex="${id}"]`, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-      await p.mouse.move(b.x, b.y); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); await wait(p, 80); };
+    const press = async (id, ms) => { await p.$eval(`#pkGrid .pkcard[data-ex="${id}"]`, e => e.scrollIntoView({ block: 'center' })); await wait(p, 60);   // the list stands still first: the app rightly drops a press while it moves
+      const b = await p.$eval(`#pkGrid .pkcard[data-ex="${id}"]`, e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await p.mouse.move(b.x, b.y); await p.mouse.down(); await wait(p, ms); await p.mouse.up(); await wait(p, 80); };
     await press(ids[0], 650);
     let sel = await p.evaluate(() => ({ on: PK.selOn, sel: PK.sel.slice(), bar: $('pkSelBar').classList.contains('show'), add: $('pkSelAdd').textContent, open: $('ovExPick').classList.contains('open'), n: active.exercises.length }));
     must(sel.on && sel.sel.join() === ids[0] && sel.bar && sel.add === 'Add (1)' && sel.open && sel.n === 1, 'long press: Select mode, that card chosen, nothing added yet ' + JSON.stringify(sel));
@@ -265,15 +269,15 @@ async function run(browser, port){
     await fire('pointercancel', box.x + 30, box.y); await p.evaluate(() => document.querySelector('#pkGrid .pkcard').click());
     must(await p.evaluate(() => !window.__picked), '#20 a cancelled pointer never picks');
     await fire('pointerdown', box.x, box.y); await wait(p, 120);
-    must(await p.evaluate(() => !!document.querySelector('.pkcard.pr')), '#20 a held tap still shows the press animation');
+    must(await until(p, () => !!document.querySelector('.pkcard.pr')), '#20 a held tap still shows the press animation');
     await fire('pointerup', box.x, box.y); await p.evaluate(() => document.querySelector('#pkGrid .pkcard').click());
     must(await p.evaluate(() => window.__picked === 1), '#20 a real tap still picks');
     await p.evaluate(() => openExPick(() => {}, {})); await wait(p, 450);
     await p.evaluate(() => { pkRegion('up'); }); await wait(p, 300);
     const before = await S(p); await p.fill('#exSearch', 'bench'); await wait(p, 500);
     must(await p.evaluate(() => getComputedStyle(document.getElementById('pkSBack')).display !== 'none'), '#14 a back button shows while typing');
-    await p.click('#pkSBack'); await wait(p, 400); const after = await S(p);
-    must(after.q === '' && await p.evaluate(() => !$('exSearch').value && $('ovExPick').classList.contains('open') && !$('ovExPick').classList.contains('pksearching')), '#14 back clears the search and keeps the picker open');
+    await p.click('#pkSBack'); await wait(p, 400); const shut = await until(p, () => !$('exSearch').value && !$('ovExPick').classList.contains('pksearching') && getComputedStyle(document.getElementById('pkSBack')).display === 'none'), after = await S(p);
+    must(shut && after.q === '' && await p.evaluate(() => !$('exSearch').value && $('ovExPick').classList.contains('open') && !$('ovExPick').classList.contains('pksearching')), '#14 back clears the search and keeps the picker open');
     must(after.region === before.region && after.step === before.step, '#14 back restores the earlier filter');
     must(await p.evaluate(() => getComputedStyle(document.getElementById('pkSBack')).display === 'none'), '#14 the back button hides when not searching');
     await p.close(); }

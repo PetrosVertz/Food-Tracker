@@ -100,8 +100,8 @@ const RecoveryCore = (() => {
   // attMu (optional, handoff part 07): (exId, attachmentKey) -> the split with that attachment ({ head: % }) or null. Not chosen or no shift known = the
   // exercise's own split, so the numbers are exactly as before. Pure: the caller passes it in; nothing here reads the screen or the store.
   const muWith = (rec, x, attMu) => { if(attMu && x && x.att && rec){ try{ const m = attMu(x.exId, x.att); if(m) return muOf({ ...rec, mu: m }) || muOf(rec); }catch(e){} } return muOf(rec); };
-  function sessionHeadLoads(s, idx, ex, loadOf, attMu, exf){   // exf (C9): { exId: { f } } → o.fl = the load weighted by each exercise's factor
-    const out = {}, unknown = [], end = sesEnd(s), ef = effortOf(s), efX = ef ? CFG.sessionEffort.x[ef - 1] : 1;
+  function sessionHeadLoads(s, idx, ex, loadOf, attMu, exf, felt){   // exf (C9): { exId: { f } } → o.fl = the load weighted by each exercise's factor · felt: the step (1-10) the recording says, only for a workout they did not rate (strainTest)
+    const out = {}, unknown = [], end = sesEnd(s), ef = effortOf(s) || felt || null, efX = ef ? CFG.sessionEffort.x[ef - 1] : 1;
     (s.exercises || []).forEach(x => {
       if(!x || !x.exId) return; const rec = ex(x.exId), mu = muWith(rec, x, attMu);
       const counted = (x.sets || []).filter(z => setEffort(z, rec) > 0);
@@ -154,6 +154,24 @@ const RecoveryCore = (() => {
     });
     return out;
   }
+  // Recorder 1.0 step 5 (owner, 24 Dec 2026): a silent test. What the recording says about a workout (LiveLearn.signals(): h = hidden effort: slower reps, bigger drops, longer
+  // rests than usual · d = the same work with shorter rests) against what this model got wrong the next time those muscles worked (pairEvidence: ratio − exp, so everything
+  // the model already counts is out of it, and nothing is counted twice). Walk-forward, one check per workout: how far off with and without the signal, each time only from
+  // the workouts before it. Used only while it wins (16+ checks, over one and a half standard errors, 5 % closer), and then only for a workout they did NOT rate, as a step on the same
+  // small Effort table (at most −5 % / +6 % on plain sets). A rating always wins. → { h: { on, n, now, was, b }, d: { … } } (now / was: percent points off)
+  const STRAIN = { need: 16, se: 1.5, edge: .95, within: 120, min: .2, ridge: 3, last: 60 };
+  function strainTest(idx, pairs, sig, ex){ const out = {}, got = id => sig && (sig.get ? sig.get(id) : sig[id]), by = new Map();
+    const tr = new Map(), trains = (s, h) => { let m = tr.get(s); if(!m){ m = new Set(); (s.exercises || []).forEach(x => { const mu = x && muOf(ex(x.exId)); if(mu && (x.sets || []).some(z => setEffort(z, ex(x.exId)) > 0)) Object.entries(mu).forEach(([k, pc]) => { if(pc >= CFG.significant) m.add(k); }); }); tr.set(s, m); } return m.has(h); };
+    (Array.isArray(pairs) ? pairs : []).forEach(p => { let s = null; for(let i = idx.list.length - 1; i >= 0; i--){ const q = idx.list[i], e = sesEnd(q); if(e < p.at && trains(q, p.h)){ s = q; break; } } if(!s) return;
+      const w = 1 - (p.at - sesEnd(s)) / 36e5 / STRAIN.within, z = got(s.id); if(!z || w < STRAIN.min) return; const b = by.get(p.at) || []; b.push({ r: p.ratio - p.exp, z, w }); by.set(p.at, b); });
+    const B = [...by.entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]), av = l => l.reduce((a, v) => a + v, 0) / (l.length || 1);
+    ['h', 'd'].forEach(k => { const C = []; let n = 0, mr = 0, mu = 0, sxx = 0, sxy = 0; const beta = () => Math.min(0, sxy / (sxx + STRAIN.ridge));   // harder can only mean weaker next time; the other way round is chance
+      B.forEach(l => { const q = l.filter(x => isNum(x.z[k])); if(!q.length) return; const r = av(q.map(x => x.r)), u = av(q.map(x => x.z[k] * x.w)); if(n >= 4) C.push([Math.abs(r - mr - beta() * (u - mu)), Math.abs(r - mr)]); n++; const dr = r - mr, du = u - mu; mr += dr / n; mu += du / n; sxx += du * (u - mu); sxy += du * (r - mr); });
+      const L = C.slice(-STRAIN.last), d = L.map(c => c[1] - c[0]), m = av(d), se = Math.sqrt(d.reduce((a, v) => a + (v - m) ** 2, 0) / Math.max(1, d.length - 1) / Math.max(1, d.length)), a = av(L.map(c => c[0])), b = av(L.map(c => c[1])), pt = v => Math.round(v * 1000) / 10;
+      out[k] = { on: L.length >= STRAIN.need && m > STRAIN.se * se && a <= b * STRAIN.edge, n: L.length, now: pt(a), was: pt(b), b: Math.round(beta() * 1000) / 1000 }; });
+    return out; }
+  // the step (1-10; 4 = normal, changes nothing) an unrated workout gets from the winning signal(s) | null
+  function strainStep(test, z){ const l = ['h', 'd'].filter(k => test && test[k] && test[k].on && z && isNum(z[k])).map(k => z[k]); return l.length ? Math.max(1, Math.min(10, Math.round(4 + 2 * l.reduce((a, v) => a + v, 0) / l.length))) : null; }
   // how right the base model was (the scorecard's recovery part): a comparison is "right" when the real performance landed within the
   // model's band (neutral), "off" when it was clearly faster or slower. → { n, right, fast, slow, rate (0-1 | null) } over the pairs given
   function pairScore(pairs){ const P = Array.isArray(pairs) ? pairs : [], n = P.length, fast = P.filter(x => x.kind === 'fast').length, slow = P.filter(x => x.kind === 'slow').length;
@@ -237,7 +255,7 @@ const RecoveryCore = (() => {
       lastAt: past.length ? sesEnd(past[past.length - 1]) : null, lastEffort: past.length ? effortOf(past[past.length - 1]) : null, lastSurprise: past.length ? (effortSurprise(past[past.length - 1], past) || {}).kind || null : null };
     const contrib = {}, unknownExercises = new Set();
     past.filter(s => now - sesEnd(s) <= CFG.windowH * 36e5).forEach(s => {
-      const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu, exf); r.unknown.forEach(u => unknownExercises.add(u));
+      const r = sessionHeadLoads(s, idx, ex, loadOf, o.attMu, exf, o.felt && o.felt[s.id]); r.unknown.forEach(u => unknownExercises.add(u));
       Object.entries(r.heads).forEach(([h, v]) => { if(v.load < CFG.minLoad) return;
         const cg = cal[GROUP[h]], fg = cg && cg.used ? cg.f : cg && cg.prior ? cg.prior : 1, fx = v.fl > 0 && v.load > 0 ? v.fl / v.load : 1;   // part 4: the age / experience start only until their own evidence
         const f = Math.max(CFG.calib.min, Math.min(CFG.calib.max, fg * fx));   // C9: group × exercise, bounded together
@@ -589,7 +607,7 @@ const RecoveryCore = (() => {
     s.snapshotId = 'r1-' + fingerprint(JSON.stringify([groups, Object.entries(head).map(([h, v]) => h + v.state), s.readiness.level, s.nextWorkout || null, s.support.nutrition ? s.support.nutrition.status : '', s.support.sleep ? s.support.sleep.status : '']));
     return s;
   }
-  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, countSets, setShares, SETW, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, trainingLoad, TLOAD, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
+  return { ENGINE, CFG, HEADS21, GROUP, GROUPS10, muOf, setEffort, indexHistory, sessionHeadLoads, countSets, setShares, SETW, STRAIN, strainTest, strainStep, effortOf, effortWord, OLD_EFFORT, EFL, EFS, sessionLoad, effortLoad, sessionWork, trainingLoad, TLOAD, effortSurprise, effortTrend, weeksStatus, calibrate, exerciseFactors, EXF, pairEvidence, pairScore, PERF, SORE_W, SURE, sureOf, volumeTolerance, groupSetsOf, trainingRecovery, stateAt, acuteFatigue, weeksLoad, WEEKS,
     applyReports, foodDayDone, evaluateSleepSupport, evaluateNutritionSupport, assessWorkout, buildOverallReadiness, buildDecisionInsight, snapshot, legacySt, headHours };
 })();
 
@@ -662,17 +680,22 @@ const RecoveryPlus = (() => {
   function workPart(S, now, tk){ const od = oddSig(S, now); if(work && !dirtyW && work.S === S && work.day === tk && work.od === od && now >= work.at && now - work.at < 10 * 6e4) return work;
     const idx = C.indexHistory(S, exFn, loadFn), pairs = C.pairEvidence(idx, exFn, now, { loadOf: loadFn, attMu: attMuFn, dayW: oddDay, light: typeof GymIntel !== 'undefined' && GymIntel.light ? GymIntel.light() : null });   // Learning 1.0: expected vs actual
     const calib = C.calibrate(idx, exFn, now, { extra: soreEvidence(), prior: priorNow(), said: saidNow(), pairs }), weeks = C.weeksLoad({ idx, sessions: S, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), exf = C.exerciseFactors(idx, exFn, now, calib, { pairs });   // C8, C9
-    dirtyW = false; return work = { S, at: now, day: tk, od, idx, pairs, calib, weeks, exf }; }
+    dirtyW = false; return work = { S, at: now, day: tk, od, idx, pairs, calib, weeks, exf, felt: feltNow(S, idx, pairs, now) }; }
+  // Recorder 1.0 step 5: the steps for the unrated, recorded workouts of the last 7 days, while the silent test is won. None of those → nothing is worked out at all
+  function feltNow(S, idx, pairs, now){ const out = {}; try{ if(typeof LiveLearn === 'undefined' || !LiveLearn.signals) return out; const l = S.filter(s => s && s.rec && !C.effortOf(s) && now - Date.parse(s.end || s.start) <= C.CFG.windowH * 36e5); if(!l.length || S.filter(s => s && s.rec).length < C.STRAIN.need) return out;
+      const sig = LiveLearn.signals(), test = sig && C.strainTest(idx, pairs, sig, exFn); if(test && (test.h.on || test.d.on)) l.forEach(s => { const v = C.strainStep(test, sig.get(s.id)); if(v) out[s.id] = v; }); }catch(e){ console.warn('recovery strain', e); } return out; }
+  // the two silent tests for the scorecard and the profile export (worked out when asked) | null
+  function strain(){ try{ const b = compute(Date.now()) && cache && cache.base, sig = typeof LiveLearn !== 'undefined' && LiveLearn.signals ? LiveLearn.signals() : null; return b && sig ? { ...C.strainTest(b.idx, b.pairs, sig, exFn), used: Object.keys(b.felt || {}).length } : null; }catch(e){ return null; } }
   function compute(now){
     now = now || Date.now();
     if(cache && !dirty && now - cache.base.at < 10 * 6e4 && cache.base.day === todayKey()) return derive(cache.base, now);
-    const S = typeof sessions !== 'undefined' ? sessions : [], tk = todayKey(), { at, idx, pairs, calib, weeks, exf } = workPart(S, now, tk);
+    const S = typeof sessions !== 'undefined' ? sessions : [], tk = todayKey(), { at, idx, pairs, calib, weeks, exf, felt } = workPart(S, now, tk);
     const tg = typeof targets !== 'undefined' ? targets : null;
     const next = nextPlan(now);
     const sleep = C.evaluateSleepSupport({ records: useSleep() ? sleepRecords() : [], optOut: !useSleep(), now });
     const nutr = C.evaluateNutritionSupport({ optOut: !useFood(), days: useFood() ? foodDays(tk) : {}, today: tk, targetFor: d => { try{ const x = targetFor(d); return x ? { k: +x.k, p: +x.p, c: +x.c } : null; }catch(e){ return null; } },
       goal: tg && tg.goal, goalSince: tg && tg.goalAt, bodyKg: typeof bodyW === 'function' ? bodyW() : null, weights: typeof weights !== 'undefined' ? weights : {}, demand: demand(now, next), now });
-    cache = { base: { at, day: tk, idx, calib, exf, next, sleep, nutr, weeks, pairs } }; dirty = false;
+    cache = { base: { at, day: tk, idx, calib, exf, felt, next, sleep, nutr, weeks, pairs } }; dirty = false;
     return derive(cache.base, now);
   }
   // Athlete Profile part 4: a gentle starting recovery speed from what the user told the app (age) and what the history shows (a beginner's
@@ -701,7 +724,7 @@ const RecoveryPlus = (() => {
   function reportsNow(){ try{ if(typeof AthleteMemory === 'undefined' || !AthleteMemory.all) return [];
     return AthleteMemory.all().filter(x => x.kind === 'reported' && x.group && isFinite(+x.score)).flatMap(x => (x.group === 'legs' ? ['quads', 'hamstrings', 'glutes'] : [x.group]).map(g => ({ group: g, score: +x.score, at: x.at }))); }catch(e){ return []; } }
   function derive(b, now){
-    const tr0 = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), reps = reportsNow(), tr = reps.length ? C.applyReports(tr0, reps, now) : tr0;
+    const tr0 = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, felt: b.felt, ex: exFn, loadOf: loadFn, now, attMu: attMuFn }), reps = reportsNow(), tr = reps.length ? C.applyReports(tr0, reps, now) : tr0;
     const nextA = b.next ? withMarks(C.assessWorkout(tr, b.next, exFn), b.next.exercises) : null;
     const readiness = C.buildOverallReadiness(tr, b.sleep, b.nutr, nextA);
     const act = typeof active !== 'undefined' && active ? C.acuteFatigue({ active, ex: exFn, now, attMu: attMuFn }) : {};
@@ -734,12 +757,12 @@ const RecoveryPlus = (() => {
   // trainingRecovery as today, so a day the app was not opened can be filled in the recovery history. Training only: past sleep, food and
   // readiness are not rebuilt (unknown). → [groups] | null (no workouts before that moment)
   function recoveringAt(at){ const r = compute(), b = cache && cache.base; if(!b || !(+at < r.now)) return null;
-    const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }); if(!tr.evidence || !tr.evidence.sessionsTotal) return null;
+    const tr = C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, felt: b.felt, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }); if(!tr.evidence || !tr.evidence.sessionsTotal) return null;
     return C.GROUPS10.filter(gr => tr.groups[gr] && tr.groups[gr].state !== 'unknown' && tr.groups[gr].state !== 'ready'); }
   // Engines 1.0: Muscle Recovery (RecoveryCore.trainingLoad) now, or at a past moment (ms) from the workouts finished before it; past ones are kept
   // with the cached base, so the seven bars of the score window cost their work once
   function load(at){ const r = compute(), S = typeof sessions !== 'undefined' ? sessions : [], b = cache && cache.base; if(!(+at < r.now) || !b) return C.trainingLoad({ tr: r.tr, sessions: S, now: r.now });
-    b.past = b.past || {}; if(!(at in b.past)) b.past[at] = C.trainingLoad({ tr: C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }), sessions: S, now: +at });
+    b.past = b.past || {}; if(!(at in b.past)) b.past[at] = C.trainingLoad({ tr: C.trainingRecovery({ idx: b.idx, calib: b.calib, exf: b.exf, felt: b.felt, ex: exFn, loadOf: loadFn, now: +at, attMu: attMuFn }), sessions: S, now: +at });
     return b.past[at]; }
-  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt, load, score, tolerance };
+  return { compute, snapshot, whatIf, legacyMap, invalidate, nextPlan, recoveringAt, load, score, strain, tolerance };
 })();

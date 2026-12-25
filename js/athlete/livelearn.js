@@ -54,27 +54,31 @@ const LiveLearn = (() => {
     o.R.forEach(r => { const e = B[r.exId]; if(!e || r.type === 'W') return; if(r.work > 0 && +r.z.r > 0 && e.pace.length >= 4) f.pace.push(Math.log(r.work / r.z.r / med(e.pace))); if(r.rest > 0 && !r.kind && r.how !== 'r' && KNOWN[r.how] && e.rest.length >= 4) f.rest.push(Math.log(r.rest / med(e.rest))); });
     P.forEach(p => { if(m.ex[p.id] && m.ex[p.id].n >= 4) f.drop.push(1 - p.k - lost(m, p.id, p.T, i)); });
     const z = Object.keys(f).filter(k => f[k].length >= 3).map(k => clip(avg(f[k]) / SD[k], -2.5, 2.5)); return z.length ? { h: Math.round(avg(z) * 100) / 100, n: z.length, parts: Object.fromEntries(Object.keys(f).filter(k => f[k].length >= 3).map(k => [k, Math.round(avg(f[k]) * 100) / 100])) } : null; }
+  // how tight the rests were against their usual ones on the same exercises (0 = normal, + = shorter rests, the same work in less time; in the usual spread)
+  function dense(m, o){ const l = []; o.R.forEach(r => { const e = m.by[r.exId]; if(e && r.type !== 'W' && r.rest > 0 && !r.kind && KNOWN[r.how] && e.rest.length >= 4) l.push(Math.log(med(e.rest) / r.rest)); }); return l.length >= 4 ? Math.round(clip(avg(l) / SD.rest, -2.5, 2.5) * 100) / 100 : null; }
   function note(m, o){ o.R.forEach(r => { if(r.type === 'W') return; const e = m.by[r.exId] = m.by[r.exId] || { pace: [], rest: [] }; if(r.work > 0 && +r.z.r > 0){ e.pace.push(r.work / r.z.r); if(e.pace.length > 40) e.pace.shift(); } if(r.rest > 0 && !r.kind && KNOWN[r.how]){ e.rest.push(r.rest); if(e.rest.length > 40) e.rest.shift(); } }); }
 
   // ---------------------------------------------------------------- the walk: predict, compare, learn
-  function walk(){ const L = list(), m = model(), C = { curve: [], rest: [], effort: [], tired: [] }, TR = { last: {}, sxx: 0, sxy: 0 }, E = new Map(), from = L.length - LAST, rated = { x: [], sxx: 0, sxy: 0 }; const RC = G('RecoveryCore'), stepOf = s => RC && RC.effortOf ? RC.effortOf(s) : null, before = {};   // before: the workouts so far that have an exercise, per exercise
+  function walk(lite){ const L = list(),   // lite: only what signals() needs (no checks, no grey numbers of that day), for RECOVERY+ when the app opens
+      m = model(), C = { curve: [], rest: [], effort: [], tired: [] }, TR = { last: {}, sxx: 0, sxy: 0 }, E = new Map(), Z = new Map(), from = L.length - LAST, rated = { x: [], sxx: 0, sxy: 0 }; const RC = G('RecoveryCore'), stepOf = s => RC && RC.effortOf ? RC.effortOf(s) : null, before = {};   // before: the workouts so far that have an exercise, per exercise
     L.forEach((o, k) => { const P = pairs(o), i = fit(m), mem = new Map();
-      if(k >= from && m.n >= 12) P.forEach(p => { const r = +p.b.z.r, new_ = Math.abs(p.eq * (1 - lost(m, p.id, p.T, i)) - r); C.rest.push([new_, Math.abs(p.eq * (1 - lost(m, p.id, p.T, FLAT)) - r), o.s.id]);
+      if(!lite && k >= from && m.n >= 12) P.forEach(p => { const r = +p.b.z.r, new_ = Math.abs(p.eq * (1 - lost(m, p.id, p.T, i)) - r); C.rest.push([new_, Math.abs(p.eq * (1 - lost(m, p.id, p.T, FLAT)) - r), o.s.id]);
         // the grey numbers that set would have had that day: the real setMemory(), given only the workouts before it
         if(!mem.has(p.xi)) mem.set(p.xi, on('setMemory', p.x, o.s.id, { ses: before[p.id] || [], tired: on('exTired', o.s, p.xi), day: o.s.date }) || {}); const sl = on('setSlots', p.x.sets) || [], g = mem.get(p.xi)[sl[p.x.sets.indexOf(p.b.z)]]; if(!g || !(+g.r > 0)) return; const was = asReps(p.id, g.w, +g.r, p.b.z.w); if(was > 0) C.curve.push([new_, Math.abs(was - r), o.s.id]); });
       // the same first set at another tiredness than last time (within 4 weeks, about the same reps): did their strength change as much as the estimate says?
-      firsts(o).forEach(f => { const l = TR.last[f.id]; TR.last[f.id] = f; if(!l || f.at - l.at > 28 * 864e5 || Math.abs(f.r - l.r) > 4) return; const x = (f.v - l.v) / 100, y = -Math.log(f.e / l.e); if(Math.abs(x) < .03 || Math.abs(y) > .25) return; C.tired.push([Math.abs(tireOf(TR) * x - y) * 100, Math.abs(x - y) * 100, o.s.id]); TR.sxx += x * x; TR.sxy += x * y; });
-      const h = feel(m, o, P), st = stepOf(o.s); if(h) E.set(o.s.id, h);
+      if(!lite) firsts(o).forEach(f => { const l = TR.last[f.id]; TR.last[f.id] = f; if(!l || f.at - l.at > 28 * 864e5 || Math.abs(f.r - l.r) > 4) return; const x = (f.v - l.v) / 100, y = -Math.log(f.e / l.e); if(Math.abs(x) < .03 || Math.abs(y) > .25) return; C.tired.push([Math.abs(tireOf(TR) * x - y) * 100, Math.abs(x - y) * 100, o.s.id]); TR.sxx += x * x; TR.sxy += x * y; });
+      const h = feel(m, o, P), st = stepOf(o.s), d = dense(m, o); if(h) E.set(o.s.id, h); if(h || d != null) Z.set(o.s.id, { ...(h ? { h: h.h } : {}), ...(d != null ? { d } : {}) });
       if(st != null){ if(rated.x.length >= 3){ const base = med(rated.x.slice(-20)); if(h){ C.effort.push([Math.abs(clip(base + slope(rated) * h.h, 1, 10) - st), Math.abs(base - st), o.s.id]); rated.sxx += h.h * h.h; rated.sxy += h.h * (st - base); } } rated.x.push(st); }
-      fade(m); P.forEach(p => learn(m, p)); note(m, o); new Set(o.s.exercises.map(x => x && x.exId)).forEach(id => { (before[id] = before[id] || []).push(o.s); }); });
-    return { m, E, base: rated.x.length >= 3 ? med(rated.x.slice(-20)) : null, b: slope(rated), tire: tireOf(TR), P: L.length, t: { curve: verdict(C.curve, 15, .95), rest: verdict(C.rest, 20, .98), effort: verdict(C.effort, 8, .95), tired: verdict(C.tired, 12, .97) } }; }
+      fade(m); P.forEach(p => learn(m, p)); note(m, o); if(!lite) new Set(o.s.exercises.map(x => x && x.exId)).forEach(id => { (before[id] = before[id] || []).push(o.s); }); });
+    return { m, E, Z, base: rated.x.length >= 3 ? med(rated.x.slice(-20)) : null, b: slope(rated), tire: tireOf(TR), P: L.length, t: { curve: verdict(C.curve, 15, .95), rest: verdict(C.rest, 20, .98), effort: verdict(C.effort, 8, .95), tired: verdict(C.tired, 12, .97) } }; }
   const tireOf = t => clip((t.sxy + .02) / (t.sxx + .02), .2, 2.2);   // 1 = the general estimate, until their own workouts say otherwise
   function firsts(o){ const seen = new Set(); return o.R.filter(r => r.n === 1 && !seen.has(r.exId) && seen.add(r.exId)).map(r => ({ id: r.exId, r: +r.z.r, e: on('e1rm', +r.z.w, +r.z.r, r.exId), v: on('exTired', o.s, r.xi), at: Date.parse(o.s.start || o.s.date) })).filter(f => f.e > 0 && f.v >= 0 && !on('isHold', f.id)); }
   const slope = r => clip((r.sxy + 5) / (r.sxx + 5), 0, 3);   // steps of the slider for one unit of h: 1 until their own answers say otherwise
 
-  let K = null; const S_ = G('Store'); if(S_ && S_.onChange) S_.onChange(n => { if(['sessions', 'exCustom', 'profile'].includes(n)) K = null; });
+  let K = null, gen = 0; const S_ = G('Store'); if(S_ && S_.onChange) S_.onChange(n => { if(['sessions', 'exCustom', 'profile'].includes(n)){ K = null; gen++; } });
   let busy = false;   // the walk asks setMemory(), which asks back here: then the answer is "as before"
-  const all = () => { if(busy) return null; const s = G('sessions') || [], z = s[s.length - 1] || {}, k = s.length + '|' + z.id + '|' + on('todayKey'); if(!K || K.k !== k){ let v = null; busy = true; try{ v = walk(); }catch(e){ console.warn('livelearn', e); } busy = false; K = { k, v }; } return K.v; };
+  const key = () => { const s = G('sessions') || [], z = s[s.length - 1] || {}; return s.length + '|' + z.id + '|' + on('todayKey'); };
+  const all = () => { if(busy) return null; const k = key(); if(!K || K.k !== k){ let v = null; busy = true; try{ v = walk(); }catch(e){ console.warn('livelearn', e); } busy = false; K = { k, v }; } return K.v; };
   const sure = n => n >= 30 ? 'sure' : n >= 12 ? 'fair' : 'learning';
 
   // the share of the reps that comes back on this exercise after T seconds (0-1) | null. Known from 6 rests on it, or from 30 rests on all their lifts together
@@ -101,6 +105,8 @@ const LiveLearn = (() => {
   const tire = () => { const v = all(); return v && v.t.tired.on ? v.tire : 1; };
   // how hard a finished workout was against their normal: { h, parts, step (1-10 as they would have rated it, only once the test is on) } | null
   function effort(s){ const v = all(), h = v && s && v.E.get(s.id); return h ? { ...h, step: v.t.effort.on && v.base != null ? Math.round(clip(v.base + v.b * h.h, 1, 10)) : null } : null; }
+  // what RECOVERY+ tests against the next workout (js/recovery-plus.js, strainTest): Map of session id → { h?: hidden effort, d?: how tight the rests were }
+  let KZ = null; const signals = () => { const k = key(); if(K && K.k === k && K.v) return K.v.Z; if(busy) return null; if(!KZ || KZ.k !== k || KZ.n !== gen){ let v = null; try{ v = walk(true).Z; }catch(e){ console.warn('livelearn', e); } KZ = { k, n: gen, v }; } return KZ.v; };
   function tests(){ const v = all(); return v ? { ...v.t, n: v.P, tau: v.t.rest.on ? TAU[fit(v.m)] : null, tire: Math.round(v.tire * 100) / 100 } : null; }
-  return { next, need, keep, curve, effort, tests, rushed, rested, tire, pairs: s => { const W = G('WorkoutLog'); return W && s ? pairs({ s, R: W.rows(s) }) : []; }, _clear(){ K = null; }, _: { verdict } };
+  return { next, need, keep, curve, effort, signals, tests, rushed, rested, tire, pairs: s => { const W = G('WorkoutLog'); return W && s ? pairs({ s, R: W.rows(s) }) : []; }, _clear(){ K = null; gen++; }, _: { verdict } };
 })();
