@@ -109,6 +109,8 @@ const Away = (() => {
         + `<p class="hint">${esc(T_('awSub'))}</p>` + pastH;
       ft.innerHTML = (a ? `<button type="button" class="btn" data-aw="break">${esc(T_('awBreak'))}</button>` : '') + `<button type="button" class="btn primary" data-aw="start">${esc(T_('awStart'))}</button>`; } }
   function openWin(ask){ W = { why: 'travel', ask: ask === undefined ? suspect() : ask }; draw(); $('toast').classList.remove('show'); open('ovAway'); }
+  // the slim yellow note on the Gym Buddy home while Away Mode is on (owner 27 Dec 2026); Disable = I'm Back, with Undo
+  function banner(){ const e = now(); return e ? `<div class="alert slim" id="awBanner"><span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
   const noted = k => { try{ if(typeof AthleteCheckins !== 'undefined' && k) AthleteCheckins.dismiss(k, true); }catch(e){} };
   // the answers, shared by the window and the Gym Coach's card → { text, undo } | null
   function answer(k, o){ o = o || {};
@@ -124,8 +126,9 @@ const Away = (() => {
     ui.awayT = { k: key, d: td, n: n + 1 }; saveUI();
     toast(T_(now() ? 'awNoteRev' : 'awNote', { n: a.days }), T_(now() ? 'awNoteRevB' : 'awNoteB'), () => openWin(now() ? null : a), 'coach'); return true; }
 
-  if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-away],#ovAway [data-aw],#ovAway [data-awwhy],#ovAway [data-awrm]'); if(!el) return;
+  if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-away],[data-awoff],#ovAway [data-aw],#ovAway [data-awwhy],#ovAway [data-awrm]'); if(!el) return;
     Phone.haptic(); const d = el.dataset;
+    if(d.awoff !== undefined){ const r = answer('stop'); if(r) say(r.text, r.undo); return; }
     if(d.away !== undefined) return openWin();
     if(d.awwhy){ W.why = d.awwhy; el.parentElement.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); return; }
     if(d.awrm){ const u = remove(d.awrm); draw(); if(u) say(T_('awRemoved'), () => { u(); draw(); }); return; }
@@ -133,5 +136,5 @@ const Away = (() => {
     if(!r) return toast(T_('awBad'), undefined, undefined, 'date');
     close('ovAway'); say(r.text, r.undo); });
 
-  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, settle, aiLine, answer, openWin, notify, day: D };
+  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, settle, aiLine, answer, openWin, banner, notify, day: D };
 })();
