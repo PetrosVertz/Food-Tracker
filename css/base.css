@@ -238,6 +238,9 @@ textarea.big{min-height:180px;font-size:16px;line-height:1.45}
 .card.warn{border-color:#6b3f12}
 .card.bad{border-color:var(--danger)}
 .alert{display:flex;gap:10px;align-items:center;padding:10px var(--s3);border-radius:12px;background:var(--t-alert-bg);border:1px solid var(--t-alert-edge);color:var(--t-alert-ink);font-size:14px;margin-bottom:var(--s2);cursor:pointer}
+.alert.slim{padding:8px 8px 8px 14px;border-radius:16px;cursor:default;line-height:1.3} .alert.slim>span{flex:1 1 auto;min-width:0} .alert.slim :is(b,small){display:block} .alert.slim small{font-size:13px}   /* owner 27 Dec 2026: slim note, pill button on the right */
+#gBanner:not(:empty){margin-top:10px}   /* clear of the header's fading band, like .bento */
+.alpill{position:relative;flex:0 0 auto;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--t-alert-ink);color:var(--t-alert-bg);font-family:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer} .alpill::after{content:'';position:absolute;inset:-6px} .alpill:active{transform:scale(.96)}
 .alert.red{background:var(--t-alert-red-bg);border-color:var(--t-alert-red-edge);color:var(--t-alert-red-ink)}
 .alert.green{background:var(--t-alert-ok-bg);border-color:var(--t-alert-ok-edge);color:var(--t-alert-ok-ink)}
 .usebtn{flex:0 0 auto;align-self:center;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:var(--s2) var(--s3);font-size:13px;font-weight:600;cursor:pointer}

@@ -2415,11 +2415,11 @@ function renderGymWeek(){
   const qd = Streak.qualDays(sessions);
   let n = 0;
   const pills = [1, 2, 3, 4, 5, 6, 0].map((d, i) => { const p = gymPlan[d] || {}, date = addDays(monday, i), done = qd.has(date), gym = !!p.tpl && p.tpl !== 'rest', today = d === twd;
-    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest'))), aw = skip && Away.isOff(date);   // Away Mode: a missed day while away is grey, no red X
+    const own = days[date], skip = !done && ((own && own.skipped) || (gym && date < tk && !(own && own.type === 'rest'))), aw = !done && Away.isOff(date);   // Away Mode (owner 27 Dec 2026): every away day without a workout, rest days too, is a grey circle with a plane, never a red X
     if(gym || done) n++;
     const tp = gym && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) : null, lab = aw ? t('awShort') : !gym && !done && !skip ? t('restDayS') : tp ? tp.name : t('gymL');
-    const ic = done ? svgIcon('check', 18, 3) : aw ? svgIcon('pause', 16, 2) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
-    const st = done ? 'done' : aw ? 'rest' : skip ? 'skip' : gym ? 'gym' : 'rest', aria = done ? ` aria-label="${esc(t('wpDoneA'))}"` : aw ? ` aria-label="${esc(t('awTitle'))}"` : skip ? ` aria-label="${esc(t('wpSkipA'))}"` : '';
+    const ic = done ? svgIcon('check', 18, 3) : aw ? svgIcon('plane', 18, 2) : skip ? svgIcon('x', 18, 3) : gym ? svgIcon('workouts', 18, 2) : '<u></u>';
+    const st = done ? 'done' : aw ? 'rest away' : skip ? 'skip' : gym ? 'gym' : 'rest', aria = done ? ` aria-label="${esc(t('wpDoneA'))}"` : aw ? ` aria-label="${esc(t('awTitle'))}"` : skip ? ` aria-label="${esc(t('wpSkipA'))}"` : '';
     return `<span class="wpd ${st}${today ? ' today' : ''}"><small>${esc((wd[d] || '').charAt(0))}</small><i${aria ? ' role="img"' + aria : ''}>${ic}</i><em>${esc(lab)}</em></span>`; }).join('');
   pauseOffscreen($('ghWeek'));
   if(!setHTML($('ghWeek'), ghHead('calendar', 'hubWeek', `${esc(t('ghTotal'))} <b>${n}</b>`) + `<div class="wpdays">${pills}</div>`)) return;   // unchanged: the ticker keeps running
@@ -2461,8 +2461,8 @@ function renderGym(){
   $('gStart').textContent = active ? t('resume', { m: Math.floor((Date.now() - new Date(active.start)) / 60000) }) : tp ? t('startToday', { n: tp.name }) : t('startAny');
   $('gStart').classList.toggle('hide', !!sec);   // 0.6.1: no Start button inside the Library
   const gap = gapDays(), cb = comebackFactor();
-  $('gBanner').innerHTML = sec ? '' : cb < 1 ? `<div class="alert" style="cursor:default">${t('cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>`
-    : gap !== null && gap >= 14 && !active ? `<div class="alert" style="display:block;cursor:default"><b>${t('breakT', { n: gap })}</b><br><small>${t('breakTxt', { p: Math.round(cbBase(gap) * 100), s: Math.ceil((1 - cbBase(gap)) / .05) + 1 })}</small></div>` : '';
+  $('gBanner').innerHTML = sec ? '' : Away.now() ? Away.banner() : cb < 1 ? `<div class="alert" style="cursor:default">${t('cbActive', { k: sessions.filter(s => s.start > comeback.at).length + 1, p: Math.round(cb * 100) })}</div>`
+    : gap !== null && gap >= 14 && !active ? `<div class="alert slim"><span><b>${t('breakT', { n: gap })}</b><small>${t('breakTxt', { p: Math.round(cbBase(gap) * 100) })}</small></span></div>` : '';
   hubHead('pgGym', 'gDate', !sec);   // 0.8: bento home header (ui.js)
   { const shown = !$('pgGym').classList.contains('hide'), st = !sec && shown ? 'hub' : 'away', fresh = st === 'hub' && renderGym.st !== 'hub'; renderGym.st = st;
     if(st === 'hub') renderGymHub(fresh); else ghRecStop(); }   // drawn only while it shows (renderAll runs on every page)
