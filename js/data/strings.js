@@ -2421,7 +2421,7 @@ Object.assign(S, {   // owner 22 Dec 2026: page tips, a coach points at a page y
   ciPg_supps: ['If you take any supplements, the Supplements page keeps your daily list and lets you tick them off.', 'Αν παίρνεις συμπληρώματα, η σελίδα Συμπληρώματα κρατάει τη λίστα της μέρας και τα σημειώνεις εκεί.'],
 });
 // Week Planner redesign (owner, 24 Dec 2026)
-Object.assign(S, { wpAddPlan: ['Add Workout Plan', 'Προσθήκη Προπόνησης'], libPast: ['Past Workouts', 'Παλιές'] });
+Object.assign(S, { wpTime: ['Time', 'Ώρα'], wpAddPlan: ['Add Workout Plan', 'Προσθήκη Προπόνησης'], libPast: ['Past Workouts', 'Παλιές'] });
 // Training Style and Resting Style on the Athlete Profile page (owner, 24 Dec 2026; js/athlete/style.js)
 Object.assign(S, {
   styH: ['How You Train', 'Πώς Προπονείσαι'], styTT: ['Training Style', 'Στυλ Προπόνησης'], styRT: ['Resting Style', 'Στυλ Διαλειμμάτων'],
