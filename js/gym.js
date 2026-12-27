@@ -1405,7 +1405,8 @@ function applyRecipe(r, own){
 }
 
 // Week Planner (owner, 24 Dec 2026): each day is just Gym or Rest. Gym opens the card a little (css .wpmore) and shows one pill: Add Workout Plan, or the
-// chosen workout (tap = change it, the cross takes it off). No Advanced switch, no times, no work hours (old saved ones stay in gymPlan, unread).
+// chosen workout (tap = change it, the cross inside it takes it off) with its time in a second pill on the right (owner, 27 Dec 2026: gymPlan[wd].time, may be
+// unset). No Advanced switch, no work hours (old saved ones stay in gymPlan, unread). The time is never part of the pill's html: a redraw must not close the phone's time wheel.
 // The cards are drawn once and then only patched, so the card and the Gym / Rest knob can glide.
 const planTpl = wd => { const p = gymPlan[wd]; return p && p.tpl && p.tpl !== 'rest' && p.tpl !== 'gym' ? tpls.find(x => x.id === p.tpl) || null : null; };
 function renderGymPlan(){
@@ -1419,8 +1420,9 @@ function renderGymPlan(){
     setHTML(c.querySelector('.dcdone'), sessions.some(s => s.date === addDays(monday, i)) ? `<span class="chip ok">${svgIcon('check', 12, 2.6)} ${t('trained')}</span>` : '');
     [['gym', gym], ['rest', p.tpl === 'rest']].forEach(([k, on]) => { const b = c.querySelector(`[data-wpset="${k}"]`); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     more.classList.toggle('on', gym); more.inert = !gym;
-    if(gym) setHTML(more.querySelector('.wpplan'), tp ? `<button type="button" class="wpadd has" data-wpadd>${gymIco('card', 20, 1.8)}${mqHtml(esc(tp.name))}</button><button type="button" class="wprm" data-wprm aria-label="${t('remove')}">${svgIcon('x', 16, 2.2)}</button>`
-      : `<button type="button" class="wpadd" data-wpadd>${svgIcon('plus', 18, 2.2)}<span>${t('wpAddPlan')}</span></button>`); });
+    if(gym) setHTML(more.querySelector('.wpplan'), tp ? `<div class="wpadd has"><button type="button" class="wpname" data-wpadd>${gymIco('card', 20, 1.8)}${mqHtml(esc(tp.name))}</button><button type="button" class="wprm" data-wprm aria-label="${t('remove')}">${svgIcon('x', 16, 2.2)}</button></div><label class="wpclk">${svgIcon('clock', 16, 2)}<span></span><input type="time" class="remtime" data-wptime aria-label="${esc(names[wd] + ' · ' + t('workoutAt'))}"></label>`
+      : `<button type="button" class="wpadd" data-wpadd>${svgIcon('plus', 18, 2.2)}<span>${t('wpAddPlan')}</span></button>`);
+    const ti = gym && tp && more.querySelector('[data-wptime]'); if(ti){ if(document.activeElement !== ti) ti.value = p.time || ''; ti.previousElementSibling.textContent = fmtClock(p.time) || t('wpTime'); } });
 }
 // Add Workout Plan window (#ovWpPick): Empty Workout (build one now), Saved Workouts, Past Workouts. A past workout is first saved as a new saved workout
 // (or the same one is reused when it is already saved); the past workout itself is never changed.

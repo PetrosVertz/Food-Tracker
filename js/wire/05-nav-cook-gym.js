@@ -108,6 +108,8 @@ $('gPlanV').addEventListener('click', e => { const row = e.target.closest('[data
     gymPlan[wd] = p; saveG('plan'); renderAll(); return; }
   if(e.target.closest('[data-wprm]')){ Phone.haptic(); return setPlanTpl(wd, 'gym'); }
   if(e.target.closest('[data-wpadd]')){ Phone.haptic(); openWpPick(wd); } });
+$('gPlanV').addEventListener('change', e => { const i = e.target.closest('[data-wptime]'); if(!i) return; const wd = +i.closest('[data-wd]').dataset.wd, p = { ...(gymPlan[wd] || {}) };
+  if((p.time || '') === i.value) return; if(i.value) p.time = i.value; else delete p.time; gymPlan[wd] = p; saveG('plan'); renderAll(); });   // cleared in the phone's wheel = no time
 $('wpkBody').addEventListener('click', e => { const b = e.target.closest('[data-wpnew],[data-wptpl],[data-wpses]'); if(!b || WPD == null) return; const wd = WPD; Phone.haptic();
   if('wpnew' in b.dataset){ close('ovWpPick'); WPNEW = wd; openTpl(null); setTimeout(() => $('tpAdd').click(), 200); return; }   // straight to the first exercise, like Add Workout › Empty Workout
   const s = b.dataset.wpses && sessions.find(x => x.id === b.dataset.wpses), tp = s ? tplFromPast(s) : tpls.find(x => x.id === b.dataset.wptpl); if(!tp) return;
