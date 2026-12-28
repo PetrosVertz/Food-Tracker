@@ -19,6 +19,10 @@ const DEFAULT_MODEL = 'gemini-flash-latest';
 // shared AI do not exist in the app: nothing on screen, no request.
 const SERVER_URL = '';
 
+// Who is responsible for the data on the server, as the privacy page (privacy.html) shows it: the owner's name and an address people can write to.
+// The law asks for both, so tools/check.js refuses a SERVER_URL without them. They are public: use an address made for this.
+const PRIVACY = { name: '', contact: '' };
+
 const KEY_URL = 'https://aistudio.google.com/apikey';
 
 let lang = 'en';

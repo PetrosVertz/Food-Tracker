@@ -254,11 +254,12 @@ Return ONLY JSON: {"reply": string}`, img);
   function draw(){
     if(!cur) return; const c = CH[cur], el = $('coachList'); if(!c || !el) return;
     const k = kindOf(cur), stick = el.scrollHeight - el.scrollTop - el.clientHeight < 80 || !el.childElementCount;
+    const aiSay = `<p class="hint caisay">${esc(t('coachAiSay'))}</p>`;   // the first thing in every chat: this is an AI, no doctor
     if(c.view){ const ms = oldMsgs(c);
-      el.innerHTML = ms.length ? ms.map((m, i) => msgHtml(m, ms[i - 1], k, true)).join('') : `<p class="hint cempty">${esc(t('coachOldEmpty'))}</p>`; return; }
+      el.innerHTML = aiSay + (ms.length ? ms.map((m, i) => msgHtml(m, ms[i - 1], k, true)).join('') : `<p class="hint cempty">${esc(t('coachOldEmpty'))}</p>`); return; }
     const from = c.showAll ? 0 : Math.max(0, c.msgs.length - VIS);   // older messages stay in the chat (and with the AI), they are just not drawn
     const ms = c.msgs.slice(from).filter(m => !m.hold);   // held = not its turn yet (reveal)
-    el.innerHTML = (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
+    el.innerHTML = aiSay + (from ? `<button type="button" class="coachmore" data-more>${esc(t('coachMore', { n: from }))}</button>` : '') + ms.map((m, i) => msgHtml(m, ms[i - 1], k)).join('')
       + (c.spH ? `<div class="cspace" aria-hidden="true" style="height:${c.spH}px"></div>` : '');
     ms.forEach(m => { if(FLOW.has(m)) graphFlow(el.querySelector(`[data-pk="${m.pk}"]`), FLOW.get(m)); });
     if(c.rv || c.msgs.some(x => x.hold)) el.setAttribute('data-revealing', ''); else el.removeAttribute('data-revealing');

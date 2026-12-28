@@ -205,7 +205,7 @@
 <!-- the shared AI: what the person agrees to (js/account.js) -->
 <div class="overlay" id="ovAiOk"><div class="sheet pop pl">
   <div class="pop-hd"><button class="pbk" type="button" data-close data-ta="back"></button><h2 class="pop-t" data-t="shUseT"></h2></div>
-  <div class="pop-bd scrl fade"><p data-t="shCIntro"></p><ul class="aioklist" id="aiOkList"></ul></div>
+  <div class="pop-bd scrl fade"><p data-t="shCIntro"></p><ul class="aioklist" id="aiOkList"></ul><div id="aiOkMore"></div></div>
   <div class="pop-ft actions"><button class="btn primary" type="button" data-acc="agree" data-t="shAgree"></button></div>
 </div></div>
 <!-- a message from the app's owner to everybody signed in -->
@@ -420,7 +420,7 @@
     <button class="btn" id="importBtn" data-t="import"></button>
   </div><input type="file" id="importInput" accept="application/json,.json" class="hide"><p class="hint" data-t="chatBackupHint"></p><label class="advrow tabsw"><span data-t="su2Bk"></span><input type="checkbox" id="bkRemOn"></label></div></div>
 <div class="overlay" id="ovSBeta"><div class="sheet tall setpage"><h2 data-t="stBeta"></h2><p class="hint" data-t="betaSub"></p><pre class="betatxt" id="betaTxt"></pre><button class="btn primary" id="betaExport" type="button" data-t="betaExport"></button><p class="hint" id="betaMsg"></p></div></div>
-<div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button><button class="linkbtn" id="tourAgainBtn" data-t="trAgain" style="margin-top:4px"></button></div></div>
+<div class="overlay" id="ovSAbout"><div class="sheet tall setpage"><h2 data-t="stAbout"></h2><p class="sub aboutver" id="sAboutVer"></p><p class="hint gymcredit"><span data-t="gymBmCredit"></span> <a href="licenses/body-muscles/LICENSE.txt" target="_blank" rel="noopener" data-t="gymBmLic"></a> · <a href="licenses/body-muscles/NOTICE.txt" target="_blank" rel="noopener">NOTICE</a></p><a class="linkbtn" href="privacy.html" target="_blank" rel="noopener" id="sPrivacy" data-t="privacyT"></a><br><button class="linkbtn" id="suAgainBtn" data-t="suAgain" style="margin-top:8px"></button><button class="linkbtn" id="tourAgainBtn" data-t="trAgain" style="margin-top:4px"></button></div></div>
 
 <!-- ============ THEME (Settings › Theme, canvas ThemeMenu.dc.html) ============ -->
 <div class="overlay" id="ovTheme"><div class="sheet tall themepage">
@@ -1055,7 +1055,7 @@
 <!-- ==== end shop ==== -->
 <!-- ==== branch: shell (new App Shell & Settings sheets go on the lines below) ==== -->
 <div class="overlay" id="ovCoach"><div class="sheet coachwin">
-  <div class="chead"><button class="cback" type="button" id="coachBack" data-ta="back" aria-label="Back"></button><h2 class="ctitle"><button type="button" class="cdate" id="coachT"></button></h2></div>
+  <div class="chead"><button class="cback" type="button" id="coachBack" data-ta="back" aria-label="Back"></button><h2 class="ctitle"><button type="button" class="cdate" id="coachT"></button><span class="aibadge" id="coachAi" data-ta="coachIsAi" role="img">AI</span></h2></div>
   <div class="clist" id="coachList" aria-live="polite"></div>
   <div class="cbar cold hide" id="coachOld"><button type="button" class="btn primary cbacktoday" id="coachToday" data-t="coachBackToday"></button></div>
   <form class="cbar" id="coachForm"><div class="cchips" id="coachChips" role="group"></div><div class="cprev hide" id="coachPrev"></div><div class="crow"><div class="cpick" id="coachPick" aria-hidden="true"><button type="button" class="cpk" data-cpk="cam" tabindex="-1"></button><button type="button" class="cpk" data-cpk="scan" tabindex="-1"></button></div><button class="ccam hide" type="button" id="coachCam" data-ta="coachPhoto" aria-label="Photo"></button><div class="cbox"><textarea id="coachIn" rows="1" enterkeyhint="send" autocomplete="off"></textarea><button class="cmic hide" type="button" id="coachMic" data-ta="coachMic" aria-label="Speak Instead Of Typing" aria-pressed="false"></button><div class="clisten" id="coachListen" aria-hidden="true"><span class="cwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span data-t="coachListening"></span></div><button class="csend" type="submit" id="coachSend" data-ta="coachSend" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div></div><input type="file" id="coachFile" accept="image/*" capture="environment" hidden></form>

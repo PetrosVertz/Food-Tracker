@@ -7,6 +7,9 @@ const Acc = (() => {
   const own = () => !!settings.geminiKey || Object.values(settings.aiKeys || {}).some(Boolean) || Object.values(settings.aiBase || {}).some(Boolean);
   const inUse = () => settings.provider === 'shared' && Server.sharedOk();
   const gBtn = () => `<button type="button" class="btn gbtn" data-acc="google">${G_LOGO}<span>${esc(t('accGoogle'))}</span></button>`;
+  const young = () => +profile.age > 0 && +profile.age < 18;   // the shared AI is for adults (Anthropic's rules for apps, and the law on health data)
+  const offer = () => young() ? `<p class="hint warn">${esc(t('sh18'))}</p>` : `<p class="hint">${esc(t('shOffer'))}</p><div class="actions"><button type="button" class="btn primary" data-acc="consent">${esc(t('shUse'))}</button></div>`;
+  const policy = () => `<p class="hint"><a href="privacy.html?lang=${lang}" target="_blank" rel="noopener">${esc(t('privacyT'))}</a></p>`;
   const say = (k, bad) => toast(t(k), undefined, undefined, bad ? 'warning' : 'saved');
 
   // how much of the shared AI is left, in one or two lines
@@ -16,34 +19,36 @@ const Acc = (() => {
     return bar(t('accDay', { n: a.today, m: a.day }), a.today, a.day || 1) + bar(t('accMonth', { p: Math.round(a.month * 100) }), a.month, 1); }
 
   function draw(){ const el = $('accBody'); if(!el || !Server.on()) return; const a = Server.account();
-    el.innerHTML = !Server.signedIn() ? `<p>${esc(t('accWhy'))}</p>${gBtn()}<p class="hint">${esc(t('accStays'))}</p>`
+    el.innerHTML = !Server.signedIn() ? `<p>${esc(t('accWhy'))}</p>${gBtn()}<p class="hint">${esc(t('accStays'))}</p>${policy()}`
       : `<div class="bodybox accwho"><b>${esc(a.name || t('accNoName'))}</b><small>${esc(t('accWith'))}</small></div>`
-        + `<label>${esc(t('provShared'))}</label>${inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>` : `<p class="hint">${esc(t('shOffer'))}</p><div class="actions"><button type="button" class="btn primary" data-acc="consent">${esc(t('shUse'))}</button></div>`}`
-        + `<p class="hint">${esc(t('accStays'))}</p><div class="actions"><button type="button" class="btn" data-acc="out">${esc(t('accOut'))}</button><button type="button" class="btn danger" data-acc="del">${esc(t('accDel'))}</button></div>`; }
+        + `<label>${esc(t('provShared'))}</label>${inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>` : offer()}`
+        + `<p class="hint">${esc(t('accStays'))}</p>${policy()}<div class="actions"><button type="button" class="btn" data-acc="data">${esc(t('accData'))}</button></div><div class="actions"><button type="button" class="btn" data-acc="out">${esc(t('accOut'))}</button><button type="button" class="btn danger" data-acc="del">${esc(t('accDel'))}</button></div>`; }
 
   // Settings › AI, when Shared AI is the picked provider: no key and no model to fill in
   function drawShared(show){ const el = $('sShared'); if(!el) return; const v = show ? 'shared' : 'own'; setSeg('#sWho', v); $('sWho').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
     el.classList.toggle('hide', !show); ['sProvBox', 'sOwn', 'sSaveRow'].forEach(id => $(id).classList.toggle('hide', show)); document.querySelector('#ovSAI [data-t=coachModelSub]').textContent = t(show ? 'shCoachM' : 'coachModelSub'); if(!show) return;
     el.innerHTML = !Server.signedIn() ? `<p class="hint">${esc(t('shOffer'))}</p>${gBtn()}`
       : inUse() ? left() + `<div class="actions"><button type="button" class="btn" data-acc="stop">${esc(t('shStop'))}</button></div>`
-      : `<p class="hint">${esc(t('shOffer'))}</p><div class="actions"><button type="button" class="btn primary" data-acc="consent">${esc(t('shUse'))}</button></div>`; }
+      : offer(); }
 
   // everything that may have changed: the rows in Settings, both pages
   function sync(all){ const on = Server.on(); document.querySelectorAll('[data-server]').forEach(e => e.classList.toggle('hide', !on)); if(!on) return; draw(); if(all || SPROV === 'shared') drawAiProv(SPROV); }   // a key being typed for another provider is left alone
   const update = () => Server.refresh().then(() => { sync(); notice(); }).catch(e => { sync(); if(e.code === 'signed_out') toast(e.message, undefined, undefined, 'warning'); });
 
-  function consent(){ $('aiOkList').innerHTML = ['shC1', 'shC2', 'shC3', 'shC4'].map(k => `<li>${esc(t(k))}</li>`).join(''); open('ovAiOk'); }
+  function consent(){ $('aiOkList').innerHTML = ['shC1', 'shC2', 'shC3', 'shC5', 'shC4'].map(k => `<li>${esc(t(k))}</li>`).join(''); $('aiOkMore').innerHTML = policy(); open('ovAiOk'); }
   // the owner's message: once per text, and never on top of something the person is doing
   function notice(){ const a = Server.account(), n = a.me && a.me.notice, txt = n && (lang === 'el' ? n.el : n.en); if(!txt || a.seen === n.en + n.el) return;
     if(document.querySelector('.overlay.open') || !ui.setupDone) return; $('noticeMsg').textContent = txt; open('ovNotice'); Server.seen(n.en + n.el); }
 
+  const wrong = e => toast(e.message, undefined, undefined, 'warning');
   async function tap(b){ const what = b.dataset.acc; Phone.haptic();
     if(what === 'google'){ b.disabled = true; try{ await Server.google(); }catch(e){ toast(e.message, undefined, undefined, 'warning'); } b.disabled = false; }
     else if(what === 'consent') consent();
-    else if(what === 'agree'){ Server.useShared(); close('ovAiOk'); SPROV = 'shared'; sync(); say('shOn'); update(); }
-    else if(what === 'stop'){ Server.stopShared(); SPROV = AIProvider.active().id; sync(true); say(own() ? 'shOffOwn' : 'shOff'); }
+    else if(what === 'agree'){ if(b.disabled) return; b.disabled = true; try{ await Server.useShared(); }catch(e){ wrong(e); return; }finally{ b.disabled = false; } close('ovAiOk'); SPROV = 'shared'; sync(); say('shOn'); update(); }
+    else if(what === 'stop'){ await Server.stopShared(); SPROV = AIProvider.active().id; sync(true); say(own() ? 'shOffOwn' : 'shOff'); }
+    else if(what === 'data'){ b.disabled = true; try{ await Phone.shareFile(await Server.mine(), 'food-track-account.json'); }catch(e){ if(e.name !== 'AbortError') wrong(e); } b.disabled = false; }
     else if(what === 'out'){ if(!(await ask(t('accOutAsk'), t('accOut')))) return; await Server.signOut(); SPROV = AIProvider.active().id; sync(true); say('accOutDone'); }
-    else if(what === 'del'){ if(!(await ask(t('accDelAsk'), t('accDelYes')))) return; try{ await Server.erase(); SPROV = AIProvider.active().id; sync(true); say('accDelDone'); }catch(e){ sync(); toast(e.message, undefined, undefined, 'warning'); } } }
+    else if(what === 'del'){ if(!(await ask(t('accDelAsk') + ' ' + t('accDelStays'), t('accDelYes')))) return; try{ await Server.erase(); SPROV = AIProvider.active().id; sync(true); say('accDelDone'); }catch(e){ sync(); toast(e.message, undefined, undefined, 'warning'); } } }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-acc]'); if(b) tap(b); });
 
   // Shared AI / My Own Key (Settings › AI). Looking at the other one changes nothing yet: Use Shared AI or Save Settings does.
@@ -54,7 +59,7 @@ const Acc = (() => {
   // start-up (js/wire/08-settings-boot.js, last)
   async function boot(){ wire(); Server.heal(); if(Server.on()) Object.assign(S, { needKey: S.needAny, needKeyFirst: S.needAny, aiErrNoKey: S.needAny, aiNeedKey: S.aiNeedAny, aiKeyGo: S.aiSetIt });   // a key is not the only way any more
     sync(); if(!Server.on()) return;
-    try{ const r = await Server.finish(); if(r){ sync(); say('accIn'); if(!own()) consent(); else { fillSettings(); open('ovSAcc'); } return; } }
+    try{ const r = await Server.finish(); if(r){ sync(); say('accIn'); if(!own() && !young()) consent(); else { fillSettings(); open('ovSAcc'); } return; } }
     catch(e){ sync(); toast(e.message, undefined, undefined, 'warning'); return; }
     if(Server.signedIn()) setTimeout(update, 4000); }   // well after start-up
   return { boot, draw, drawShared, sync, update, inUse };

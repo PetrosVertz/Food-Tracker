@@ -349,6 +349,8 @@ const AnthropicProvider = (() => {
 // Shared AI: Claude through the Food Track server (js/platform/server.js), paid by the app's owner, with limits per person. Its "key" is the sign-in.
 // The same requests and answers as Claude above; the server also hears which helper asks (x-job), never keeps what is asked.
 const SharedProvider = (() => {
+  // several photos: 1200 px each, a single one (a receipt, a label) as large as Claude looks at it. One that cannot be read goes as it is.
+  const smaller = (b64, i, all) => Promise.resolve().then(() => shrink(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]), all.length > 1 ? 1200 : 1568, all.length > 1 ? .75 : .85)).catch(() => b64);
   const S0 = () => typeof Server !== 'undefined' ? Server : null, M = AnthropicProvider.models;
   return {
     id: 'shared', get name(){ return t('provShared'); }, implemented: true, capabilities: AnthropicProvider.capabilities, models: M,
@@ -357,6 +359,7 @@ const SharedProvider = (() => {
     timeoutFor: AnthropicProvider.timeoutFor,
     async generate(req, model, outer){
       if(req.search) throw aiError('unsupported', 'Shared AI: no web search', { fatal: true });
+      if((req.images || []).reduce((n, x) => n + x.length, 0) > 1.2e6) req = { ...req, images: await Promise.all(req.images.map(smaller)) };   // the server has little working time for each question
       const { base, key, head } = Server.ai, url = base() + '/v1/messages', h = { ...head(), 'x-api-key': key(), 'anthropic-version': '2023-06-01', ...(req.task ? { 'x-job': String(req.task).slice(0, 24) } : {}) };
       try{ return claudeRead(typeof req.onText === 'function' ? await claudeStream(url, h, claudeBody(req, model), req.timeoutMs, outer, req.onText) : await aiPost(url, h, claudeBody(req, model), req.timeoutMs, outer)); }
       catch(e){ throw Server.aiProblem(e); }
