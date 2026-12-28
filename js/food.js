@@ -16,7 +16,7 @@ function portion(f){
 function renderAll(){ render(); renderMeals(); renderQuickMeals(); renderSupps(); renderToday(); renderFridge(); renderGroc(); renderGym(); renderTodayRec(); drawStkBubs();
   const fab = $('fab'); if(fab.dataset.action === 'gym') { if(active) fab.textContent = t('resume', { m: Math.floor(sesMs() / 60000) }); else fab.innerHTML = fabBtn('play', t('startWk')); }
   if($('fHub').offsetParent) renderFoodHub();   // the Database tiles log and tick too: they follow every change while they show
-  syncFab2(); }
+  syncFab2(); Away.paint(); }
 
 // the second floating button (0.6.9): the same pair on Food Tracker and Fridge — scan first (line scanner icon), then ＋ Add Food
 function syncFab2(){ const a = $('fab').dataset.action, hid = $('fab').classList.contains('hide'), on = (a === 'store' || a === 'fridge') && !hid;

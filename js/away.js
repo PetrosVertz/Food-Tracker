@@ -109,8 +109,10 @@ const Away = (() => {
         + `<p class="hint">${esc(T_('awSub'))}</p>` + pastH;
       ft.innerHTML = (a ? `<button type="button" class="btn" data-aw="break">${esc(T_('awBreak'))}</button>` : '') + `<button type="button" class="btn primary" data-aw="start">${esc(T_('awStart'))}</button>`; } }
   function openWin(ask){ W = { why: 'travel', ask: ask === undefined ? suspect() : ask }; draw(); $('toast').classList.remove('show'); open('ovAway'); }
-  // the slim yellow note on the Gym Buddy home while Away Mode is on (owner 27 Dec 2026); Disable = I'm Back, with Undo
-  function banner(){ const e = now(); return e ? `<div class="alert slim" id="awBanner"><span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
+  // the slim yellow note at the top of every page while Away Mode is on (owner 27–28 Dec 2026); Disable = I'm Back, with Undo.
+  // Gym Buddy home: in #gBanner (renderGym); every other page: its .awslot, filled by paint() (renderAll and route)
+  function banner(){ const e = now(); return e ? `<div class="alert slim awban"><span><b>${esc(T_('awOnT'))}</b><small>${esc(T_('awOnS', { d: D(e.from) }))}</small></span><button type="button" class="alpill" data-awoff>${esc(T_('awOff'))}</button></div>` : ''; }
+  function paint(){ const h = banner(); document.querySelectorAll('.awslot').forEach(el => setHTML(el, h)); }
   const noted = k => { try{ if(typeof AthleteCheckins !== 'undefined' && k) AthleteCheckins.dismiss(k, true); }catch(e){} };
   // the answers, shared by the window and the Gym Coach's card → { text, undo } | null
   function answer(k, o){ o = o || {};
@@ -136,5 +138,5 @@ const Away = (() => {
     if(!r) return toast(T_('awBad'), undefined, undefined, 'date');
     close('ovAway'); say(r.text, r.undo); });
 
-  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, settle, aiLine, answer, openWin, banner, notify, day: D };
+  return { list, isOff, now, count, reach, lastTrip, start, stop, still, remove, suspect, review, settle, aiLine, answer, openWin, banner, paint, notify, day: D };
 })();
