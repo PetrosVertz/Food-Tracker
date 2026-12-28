@@ -1,0 +1,24 @@
+# Tests the server (server/) when it, or the app's Store it must match, changes. Needs no account and no secrets.
+name: server-check
+on:
+  pull_request:
+    paths: ['server/**', 'js/platform/store.js', '.github/workflows/server-*.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

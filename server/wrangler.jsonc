@@ -1,0 +1,24 @@
+{
+  // Cloudflare settings of the Food Track server. No secrets here: this repository is public.
+  "name": "food-track-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  // our own error lines only; never one line per request (addresses, headers)
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "d1_databases": [
+    // the id is filled in by .github/workflows/server-deploy.yml, which also creates the database (EU) the first time
+    { "binding": "DB", "database_name": "food-track", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    // who may call from a web view: the GitHub Pages app, then Capacitor on iPhone and on Android
+    "ALLOWED_ORIGINS": "https://petrosvertz.github.io,capacitor://localhost,https://localhost",
+    // sign-in is off until the client ids are set (they are public, not secrets). The deploy passes them in.
+    "GOOGLE_CLIENT_IDS": "",
+    "APPLE_CLIENT_IDS": "",
+    // keeps the free plan safe: no new accounts above this number
+    "MAX_USERS": "50"
+  }
+}

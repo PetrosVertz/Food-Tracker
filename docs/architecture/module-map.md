@@ -105,7 +105,7 @@ config → platform (`store`, `backup`, `phone`, `ai-provider`, `ai-usage`, `ai`
 | Texts (EN + GR) | each topic | `js/data/strings.js` (the last `Object.assign` that sets a key wins) | — | — | `check.js` strings |
 
 ## Planned owners (not built — do not create files for them until their prompt says so)
-Gym/Food Coach v2, health/watch/Strava adapters, cloud sync: see `docs/architecture/contracts.md` › Planned.
+Gym/Food Coach v2, health/watch/Strava adapters, connecting the app to the server (the server itself is built: `server/README.md`): see `docs/architecture/contracts.md` › Planned.
 
 ## Worked routes (dry runs, V3 §4F) — what to open for three typical future tasks
 
