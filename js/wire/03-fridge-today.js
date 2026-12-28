@@ -360,7 +360,7 @@ $('faFrozen').addEventListener('change', () => { const b = $('faLoc').querySelec
     addEventListener('hashchange', () => { unsink(); last = 0; }); } }
 // 0.8: My Food Log keeps its top pinned while there is room (today.js todayFit); re-checked when the top or the screen changes size
 if(typeof ResizeObserver === 'function'){ const ro = new ResizeObserver(() => { cancelAnimationFrame(todayFit.f); todayFit.f = requestAnimationFrame(todayFit); });
-  ['dBlocks', 'pgToday'].forEach(id => $(id) && ro.observe($(id))); const mc = document.querySelector('#pgToday .macrocard'); if(mc) ro.observe(mc); }
+  ['dBlocks', 'pgToday'].forEach(id => $(id) && ro.observe($(id))); const mc = document.querySelector('#pgToday .macrocard'); if(mc) ro.observe(mc); const aw = document.querySelector('#pgToday>.awslot'); if(aw) ro.observe(aw); }
 
 // Logged food cards (My Food Log) open the same editor as the Log Food bubbles, inside the Edit sheet (#amNew, js/today.js amNewOpen)
 $('amNew').addEventListener('click', e => {
