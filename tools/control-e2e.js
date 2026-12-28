@@ -14,12 +14,12 @@ let fails = 0; const ok = (name, good, got) => { if(good) console.log('ok    ' +
   const run = async (label, width, height, colorScheme) => {
     const errs = [], cx = await b.newContext({ viewport: { width, height }, colorScheme, acceptDownloads: true }), pg = await cx.newPage(), t = n => `${label}: ${n}`;
     pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if(m.type() === 'error') errs.push(m.text()); });
-    const nav = id => pg.click(`#nav [data-page=${id}]`), text = s => pg.locator(s).innerText(), toast = async s => { try { await pg.waitForFunction(x => document.querySelector('#toast.show')?.textContent === x, s, { timeout: 4000 }); return true; } catch(e){ return text('#toast'); } };
+    const nav = id => pg.click(`#nav [data-page=${id}]`), text = s => pg.locator(s).innerText(), toast = async s => { try { await pg.locator('#toast.show').and(pg.getByText(s, { exact: true })).waitFor({ timeout: 4000 }); return true; } catch(e){ return text('#toast'); } };   // never waitForFunction: older Playwright versions run it as text, which the page's own security rules forbid
     const button = (name, within = '#view') => pg.locator(within).getByRole('button', { name, exact: true }).first();
     await pg.goto(url); ok(t('without a server or password: the door is shut'), await pg.isVisible('#login') && !(await pg.isVisible('#room')));
     await pg.goto(url + '?demo'); await pg.waitForSelector('#view .card');
     ok(t('the demo says that it is one'), await pg.isVisible('#demo'));
-    for(const id of ['overview', 'people', 'ai', 'activity', 'server', 'settings']){
+    for(const id of ['overview', 'people', 'ai', 'activity', 'server', 'safety', 'settings']){
       await nav(id); await pg.waitForTimeout(250);
       const x = await pg.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, cards: document.querySelectorAll('#view .card').length, odd: /undefined|NaN|\[object|null/.test(document.getElementById('view').innerText), loading: /Loading/.test(document.getElementById('view').innerText),
         small: [...document.querySelectorAll('#view button, #nav button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 24).map(e => e.textContent).filter(s => s) }));
@@ -39,6 +39,13 @@ let fails = 0; const ok = (name, good, got) => { if(good) console.log('ok    ' +
     await button('Give Extra This Month').click(); await pg.click('#ask >> text=$1'); await pg.click('#ask-yes'); ok(t('extra for this month'), await toast('Given') === true && /\$2\.50, with \$1\.00 extra/.test(await text('.tiles')), await text('.tiles'));
     await button('Delete Account').click(); const shut = await pg.isDisabled('#ask-yes'); await pg.fill('#ask-f input', 'DELETE'); await pg.click('#ask-yes'); await toast('The account is deleted'); await pg.waitForTimeout(100);
     ok(t('delete needs the typed word, then goes back to the list'), shut && await text('#title') === 'People' && await pg.locator('.people li').count() === 12);
+    // Undo, the safety page, since the last visit
+    await nav('activity'); await pg.waitForSelector('.events .small'); await pg.locator('.events li', { hasText: 'aiMonth' }).count(); const undo = pg.locator('.events li', { hasText: /^General: signups|^General: aiOn/ });
+    await nav('overview'); await pg.locator('.switch', { hasText: 'New Accounts' }).click(); await toast('Saved'); await nav('activity'); await pg.waitForSelector('text=General: signups → false'); await undo.first().getByRole('button').click(); const said = await toast('Undone'); await nav('overview');
+    ok(t('a change is taken back in Activity'), said === true && await pg.locator('.switch', { hasText: 'New Accounts' }).locator('input').isChecked(), said);
+    ok(t('what happened since the last visit'), /Since Your Last Visit/i.test(await text('#view')) && /New people/i.test(await text('#view')));
+    await nav('safety'); await pg.waitForSelector('text=Is Everything Locked?'); const openRules = await text('#view .badge'); await pg.locator('.switch', { hasText: 'The App Stays No Doctor' }).click(); await pg.waitForSelector('text=/The App Stays No Doctor[\\s\\S]*Done on/').catch(() => {}); const after = await text('#view .badge');
+    ok(t('the list of rules keeps its ticks'), parseInt(after) === parseInt(openRules) - 1 && await pg.locator('.switch', { hasText: 'The App Stays No Doctor' }).locator('input').isChecked(), [openRules, after]);
     // settings do not get lost
     await nav('settings'); await pg.fill('[name=aiTotal]', '20'); ok(t('settings: the cost in plain words follows'), /can pay in a month is \$20\.00/.test(await text('#view')));
     await nav('ai'); ok(t('leaving without saving asks first'), await text('#ask-t') === 'Leave Without Saving?'); await pg.click('#ask-no'); await pg.waitForTimeout(100); ok(t('… and staying keeps what was typed'), await pg.inputValue('[name=aiTotal]') === '20');

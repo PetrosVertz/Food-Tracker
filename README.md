@@ -10,6 +10,7 @@ Personal food + gym web app (PWA). Plain HTML/CSS/JS, no build step — GitHub P
 | `css/*.css` | base, glass look, motion, page layout, workout mode (live workout screen = canvas design, end of workout.css) |
 | `js/data/config.js` | Version, defaults, small shared state |
 | `js/platform/store.js` | **Storage + data model.** The only code that touches localStorage. Device settings vs synced data, schema version + migrations, record ids, change times and tombstones for sync, backups, `Account` (who the user is) |
+| `privacy.html` | **The privacy page** (English + Greek). Shows the name and address in `PRIVACY` (`js/data/config.js`) |
 | `server/` | **The server** (accounts, sync, shared AI key with limits, control room; Cloudflare free plan); the app uses it for Google sign-in and the shared AI once its address is in `js/data/config.js`. See `server/README.md` |
 | `js/platform/backup.js` | **Import planner**: `Backup.plan()` merges a backup file into copies of your data (pure, no saving); Settings › Import saves the result with `Store.saveMany()` all or nothing |
 | `js/platform/phone.js` | **Phone features**: haptics, vibration, camera, barcode reader, keep screen on, share/save files, clipboard |
