@@ -6,7 +6,7 @@ import { aiError, messages, models } from './ai.js';
 import { control } from './control.js';
 import { countTraffic, note } from './settings.js';
 import { tidy } from './tidy.js';
-import { brake, seldom } from './brakes.js';
+import { brake, lineOf, seldom } from './brakes.js';
 
 const FOR_BLOCKED = ['DELETE /v1/me', 'GET /v1/me/data', 'POST /v1/auth/signout'];   // a blocked person may still take their data and go
 
@@ -42,7 +42,7 @@ const areaOf = (path, status) => path.startsWith('/control/') ? (status === 401 
 
 export default {
   async fetch(req, env, ctx) {
-    const start = Date.now(), url = new URL(req.url), ai = url.pathname.startsWith('/ai/'), from = req.headers.get('cf-connecting-ip');
+    const start = Date.now(), url = new URL(req.url), ai = url.pathname.startsWith('/ai/'), from = lineOf(req.headers.get('cf-connecting-ip'));
     const origin = req.headers.get('origin'), allowed = origin && list(env.ALLOWED_ORIGINS).includes(origin);
     let res, slow = false;
     if (req.method === 'OPTIONS') res = new Response(null, { status: 204 });
